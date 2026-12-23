@@ -1,7 +1,7 @@
 // The article of the page «Full-time four-wheel drive with a limited-slip centre» (#/drivetrains/centre-lsd), on the
 // Subaru WRX STI. Its sources, read for docs/research/drivetrains.md §3.2, §6.4, §6.5 and §7.7 and for the car's
 // records: Subaru of America's press kits of 2015 and 2018 (41:59, the mechanical limited slip, the DCCD with six
-// manual levels "up to 50:50 maximum", the helical front and the Torsen rear unit, the finals 3.90); Audi's Technology
+// manual levels "up to 50:50 maximum", the helical front and the Torsen rear unit, the front final 3.90); its service manual of the 2008 STI (the two pairs to the rear axle); Audi's Technology
 // Portal for the bevel, the Torsen, the planetary and the crown-gear centres, and Audi's page of the RS 6. That a locked
 // centre levels the speeds and leaves the split to the tyres is derived there. English: src/i18n/en/drivetrains-centre-lsd.ts.
 
@@ -16,9 +16,9 @@ export const CENTRE_LSD_ARTICLE: LayoutArticle = {
   why: () =>
     t('Під час сильного розгону на сухому вага йде назад, і поділ 41:59 майже точно повторює навантаження осей: обидві доходять до межі разом. На снігу розгін слабкий, вага лишається спереду, і сталий поділ стає невигідним. Тоді муфту блокують. Заблокований міжосьовий не ділить момент навпіл: він лише вирівнює швидкості, а поділ складається сам, за тим, що тримають шини.'),
   car: () =>
-    t('У WRX STI міжосьовий має механічний самоблок і електронно керовану муфту DCCD. У ручному режимі водій вибирає один із шести рівнів, і про верхній Subaru пише «до 50:50». Тут рівні можна перебрати повзунком: шостий блокує міжосьовий зовсім. Між передніми колесами гвинтовий самоблок, між задніми Torsen, обидві головні передачі 3,90.'),
+    t('У WRX STI міжосьовий має механічний самоблок і електронно керовану муфту DCCD. У ручному режимі водій вибирає один із шести рівнів, і про верхній Subaru пише «до 50:50». Тут рівні можна перебрати повзунком: шостий блокує міжосьовий зовсім. Між передніми колесами гвинтовий самоблок, між задніми Torsen. Передня головна передача 3,90. До задньої осі передач дві: пара 1,10 перед карданом і головна 3,55 в мосту, разом теж близько 3,9.'),
   verify: () =>
-    t('Subaru не публікує, який момент тримає муфта DCCD, тож рівні з першого по п’ятий тут оцінка: рівними частками 500 Н·м, як і в «Їзді» цього авто. Механічного самоблока в міжосьовому модель не має, бо його цифри теж невідомі, і автоматичного режиму DCCD поки теж немає. Оцінено коефіцієнти блокування мостових самоблоків, розміри валів і зчеплення, інерцію коліс. Висоту центра мас 0,53 м пораховано з коефіцієнта NHTSA для WRX 2020 року з тим самим кузовом.'),
+    t('Subaru не публікує, який момент тримає муфта DCCD, тож рівні з першого по п’ятий тут оцінка: рівними частками 500 Н·м, як і в «Їзді» цього авто. Механічного самоблока в міжосьовому модель не має, бо його цифри теж невідомі, і автоматичного режиму DCCD поки теж немає. Оцінено коефіцієнти блокування мостових самоблоків, розміри валів і зчеплення, інерцію коліс. Числа передач до задньої осі взято з сервісної книги STI 2008 року з коробкою тієї самої родини. У моделі ці дві пари зведено в одну, тож вал до задньої осі тут крутиться на десяту швидше, ніж у справжньому авто, і несе на стільки ж менший момент. Висоту центра мас 0,53 м пораховано з коефіцієнта NHTSA для WRX 2020 року з тим самим кузовом.'),
   pros: [
     () => t('Тяга переходить до осі, що тримає, без участі водія'),
     () => t('Нерівний поділ відповідає навантаженню осей під час розгону'),
@@ -62,6 +62,7 @@ export const CENTRE_LSD_ARTICLE: LayoutArticle = {
     'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti',
     'https://media.subaru.com/pressrelease/1169/1/2018-subaru-wrx-sti-press-kit',
     'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
+    'https://www.voisin.ch/subaru/docs_techniques/2008_impreza_wrx_&_sti_manuel_atelier/sti/sti_transmission/6mt_manual_trans_&_diff.pdf',
     'https://www.audi-technology-portal.de/en/download?file=667',
     'https://www.audi-technology-portal.de/en/download?file=672',
     'https://www.audi-technology-portal.de/en/download?file=670',

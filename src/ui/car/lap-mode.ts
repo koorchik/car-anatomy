@@ -308,6 +308,8 @@ export class CarLapMode {
     // Another page may give the one Drive another engine before the lap comes back: it is set again then.
     this.soundCar = '';
     if (this.model) this.rest(this.model);
+    // The section may free the car while the lap is away (kept-cars.ts): enter() gets its model again.
+    this.model = null;
     this.road?.group.removeFromParent();
     document.body.classList.remove('car-lap');
     this.name(t('Про авто'));
@@ -505,9 +507,7 @@ export class CarLapMode {
     const state = d.snapshot().state;
     if (!d.wantsRunning || state === 'off' || state === 'stopping') {
       // The mode may have been left, or the sound switched off, while the audio was starting.
-      void d.ensureAudio().then(() => {
-        if (this.active && this.soundOn && this.speed === 1) d.start();
-      });
+      void d.startWhenReady(() => this.active && this.soundOn && this.speed === 1);
     }
     if (s === 'idle') {
       if (this.soundMap) d.loadCommand({ kind: 'lap-trace', action: 'off' });
@@ -705,12 +705,5 @@ export class CarLapMode {
     fit('car-lap-gg', this.gg);
     fit('car-lap-map', this.map);
     fit('car-lap-tyres', this.circles);
-  }
-
-  dispose(): void {
-    this.runner.dispose();
-    this.road?.group.removeFromParent();
-    this.road?.dispose();
-    this.road = null;
   }
 }

@@ -7,6 +7,7 @@
 
 import type { DifferentialDef } from './spec.ts';
 import type { SuperpositionDef } from './vectoring-axle.ts';
+import type { Source } from '../shared/stated.ts';
 
 /**
  * A point in the car's FRONT-AXLE frame (ISO 8855: x forward, y left, z up, metres; origin on the road under the
@@ -25,6 +26,8 @@ export interface FinalDriveDesc {
   /** Pinion and crown wheel teeth; null when not published. */
   teeth: [number, number] | null;
   kind: 'hypoid' | 'spiral-bevel' | 'helical';
+  /** `ratio` is the product of two pairs: the first turns the propshaft, `own` is the axle's own. For the words alone. */
+  pairs?: { transfer: number; own: number };
 }
 
 export interface DrivelineGeometry {
@@ -93,7 +96,7 @@ export interface DriveCar {
   driveline: DrivelineGeometry;
   /** What the solver needs to drive it (stage K2b); absent, the car can be shown but not driven. */
   dynamics?: DrivelineDynamics;
-  sources: string[];
+  sources: readonly Source[];
   /** Field paths not confirmed against a source. */
   unverified: string[];
 }

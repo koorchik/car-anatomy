@@ -15,6 +15,8 @@ import type { CatalogueTableData } from '../src/shell/catalogue.ts';
 import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
 import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
+import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
+import { TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
 import { BRAKE_CATALOGUE } from '../src/ui/brakes/catalogue.ts';
 import { CAR_CATALOGUE } from '../src/ui/car/catalogue.ts';
 import { OVERVIEW_CARS, overviewCarId } from '../src/ui/car/overview-cars.ts';
@@ -103,8 +105,21 @@ describe('the table of all the suspensions', async () => {
 
   it('shows the 718 Cayman GT4 and the ZAZ-1102 with their axle and years', () => {
     const line = (name: string) => links(data).find((l) => l.title === name);
-    expect(line('Porsche 718 Cayman GT4 (982)')?.sub).toBe('Задня підвіска · 2020–2023');
+    expect(line('Porsche 718 Cayman GT4 (982)')?.sub).toBe('Задня підвіска · 2020–2024');
     expect(line('ЗАЗ-1102 «Таврія»')?.sub).toBe('Задня підвіска · 1987–1997');
+  });
+});
+
+describe('the table of all the tyres', async () => {
+  const data = await TYRE_CATALOGUE.table();
+
+  it('has every type of tyre with its friction on three roads, and opens each in the comparison', () => {
+    expect(data.cards.map((c) => c.id)).toEqual([...TYRE_IDS]);
+    expect(TYRE_CATALOGUE.count()).toBe(TYRE_IDS.length);
+    for (const card of data.cards) {
+      expect(card.numbers).toHaveLength(3);
+      expect(TYRE_CATALOGUE.locate(parseRoute(card.href!))).toEqual({ item: card.id });
+    }
   });
 });
 

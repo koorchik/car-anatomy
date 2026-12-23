@@ -10,7 +10,7 @@ import { resolveDesign } from '../src/designer/constraints.ts';
 import { axisAngle } from '../src/designer/crank.ts';
 import { DEFAULT_DESIGN, displacementL, type Design } from '../src/designer/design.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
-import { measureTrim } from '../src/designer/loudness.ts';
+import { LOUDNESS_TARGET_DB, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { HP_PER_KW, mapValue, peakTorque } from '../src/engine/torque-map.ts';
 import { DESIGN_ENGINE, engineSource } from '../src/gearbox-designer/engine-source.ts';
@@ -42,7 +42,7 @@ describe.each(DESIGN_ENGINES.map((e) => [e.facts.engineCode, e] as const))('%s',
   it('runs without a fatal diagnosis and keeps the measured trim of its sound', () => {
     expect(diagnose(design, evaluate(design)).filter((d) => d.severity === 'fatal')).toEqual([]);
     expect(spec.tuning?.trim).toBe(own.trim);
-    expect(Math.abs(measureTrim(spec) / own.trim - 1)).toBeLessThan(0.02);
+    expect(Math.abs(measureTrim(spec, LOUDNESS_TARGET_DB) / own.trim - 1)).toBeLessThan(0.02);
   });
 
   it('has its facts from the list, and a page of no catalogue', () => {
@@ -53,7 +53,7 @@ describe.each(DESIGN_ENGINES.map((e) => [e.facts.engineCode, e] as const))('%s',
   });
 });
 
-describe('MeMZ-969A against the figures published for it', () => {
+describe('MeMZ-969A against the plant\'s figures', () => {
   const { map } = engineSource(MEMZ_969A.id)!;
   const nm = (rpm: number) => mapValue(map, map.wotNm, rpm);
   const hp = (rpm: number) => ((nm(rpm) * rpm * Math.PI) / 30000) * HP_PER_KW;
@@ -64,9 +64,17 @@ describe('MeMZ-969A against the figures published for it', () => {
     expect(displacementL(d) * 1000).toBeCloseTo(1198, 0);
   });
 
-  it('gives 40 hp at 4100–4300 rpm and 7.6 kgf·m at 2700–2900 rpm within 10 %', () => {
-    for (const rpm of [4100, 4200, 4300]) expect(Math.abs(hp(rpm) / 40 - 1), `${rpm} rpm`).toBeLessThan(0.1);
-    for (const rpm of [2700, 2800, 2900]) expect(Math.abs(nm(rpm) / (7.6 * 9.80665) - 1), `${rpm} rpm`).toBeLessThan(0.1);
+  it('breathes by its valves of 34 and 32 mm and its timing of 20/60 and 60/20', () => {
+    const d = decodeDesign(codeOf(MEMZ_969A.id))!;
+    expect(d).toMatchObject({ intakeValve: 34, exhaustValve: 32, intakeDuration: 20 + 180 + 60, exhaustDuration: 60 + 180 + 20 });
+    // The lobes stand 110° either side of top centre: half of 180 + 60 − 20.
+    expect(d.lobeSeparation).toBe((180 + 60 - 20) / 2);
+  });
+
+  it('gives the 42 hp gross at 4200 rpm and the 74.5 N·m gross at 2700–2900 rpm within 2 %, the nominal 40 within 10 %', () => {
+    expect(Math.abs(hp(4200) / 42 - 1)).toBeLessThan(0.02);
+    for (const rpm of [2700, 2800, 2900]) expect(Math.abs(nm(rpm) / 74.5 - 1), `${rpm} rpm`).toBeLessThan(0.02);
+    for (const rpm of [4200, 4300, 4400]) expect(Math.abs(hp(rpm) / 40 - 1), `${rpm} rpm`).toBeLessThan(0.1);
     // The peaks stand where the maker has them, within 10 % in speed too.
     const powers = map.rpm.map(hp);
     expect(Math.abs(map.rpm[powers.indexOf(Math.max(...powers))]! / 4200 - 1)).toBeLessThan(0.1);

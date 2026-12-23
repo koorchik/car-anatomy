@@ -27,6 +27,7 @@ import { applyAwdScene, EDL, stepsOf, type AwdDemoControls, type AwdDemoStep } f
 import { cornerRace, cornerSteps } from '../src/ui/drivetrains/layout/corner-race.ts';
 import { launchRaceOf, launchSteps, stockFigures, variantsToM } from '../src/ui/drivetrains/layout/launch-race.ts';
 import { rampCaption } from '../src/ui/drivetrains/layout/ramp-words.ts';
+import { linksIn } from './source-links-in.ts';
 import { pageLinks } from '../src/ui/drivetrains/layout/links.ts';
 import { sceneModule } from '../src/ui/drivetrains/layout/scenes.ts';
 import { choicesOf, comparedWith, stepOff, stepResult, stepText } from '../src/ui/drivetrains/layout/timeline-words.ts';
@@ -112,7 +113,7 @@ describe('the article on another car of the page', () => {
     expect(html).not.toContain(article.verify());
     expect(html.indexOf(own.verify())).toBeLessThan(html.indexOf(article.lead()));
     expect(html).toContain(`href="${layoutHref(page)}"`);
-    for (const url of [...own.sources, ...article.sources]) expect(html).toContain(esc(url));
+    for (const url of linksIn([...own.sources, ...article.sources])) expect(html).toContain(esc(url));
     expect(html).toContain(pairHref(car, setAgainst(car)[0]!));
     const other = OTHER_GENERATION[car];
     if (other) expect(html).toContain(`href="${layoutHref(pageOfCar(other)!.id, other)}"`);
@@ -133,7 +134,8 @@ describe('the article on another car of the page', () => {
       expect(a).toContain(`${splitLabel(q5!.link.centre.frontShare)} у звичайному русі`);
       expect(a).toContain(`до ${pct(most)} % моменту вперед або до ${pct(1 - least)} % назад`);
       expect(a).toContain(num(q5!.front!.finalDrive!.ratio, 2));
-      expect(b).toContain(`${num(fy!.link.coupling.maxNm)} Н·м, запізнення ${num(fy!.link.coupling.lagS, 2)} с`);
+      expect(b).toContain(`${num(fy!.link.coupling.maxNm)} Н·м`);
+      expect(b).toContain(`запізнення ${num(fy!.link.coupling.lagS, 2)} с`);
       expect(b).toContain(num(fy!.front!.finalDrive!.ratio, 3));
       expect(c).toContain(`${num(macan!.link.coupling.maxNm)} Н·м`);
       expect(c).toContain(num(macan!.front!.finalDrive!.ratio, 3));
@@ -148,7 +150,7 @@ describe('the article on another car of the page', () => {
     const magazine = LAYOUT_CARS[MACAN]!.weighedBy!;
     expect(frontShareNote(carBodyById(MACAN)!, 0, 0)).toContain(magazine);
     expect((await LAYOUT_ROWS['hang-on-rear'].article()).variants![MACAN]!.verify()).toContain(magazine);
-    for (const id of [Q5_8R, Q5_FY]) expect(frontShareNote(carBodyById(id)!, 0, 0), id).toContain('оцінка');
+    for (const id of [Q5_8R, Q5_FY]) expect(frontShareNote(carBodyById(id)!, 0, 0), id).toContain('не від виробника');
   });
 
   it('sets every two-axle car beside one it can stand with, by a ready pair where there is one', () => {
@@ -179,7 +181,7 @@ describe('the power flow', () => {
     for (let i = 0; i < 60 * s; i++) flow.advance(1 / 60);
   };
 
-  const heard = (flow: TwoAxleFlow): { power: number[] } => ({ power: Object.values(flow.flow).flatMap((v) => (typeof v === 'number' ? [v] : [...v])) });
+  const heard = (flow: TwoAxleFlow): { power: number[] } => ({ power: Object.values<number | ArrayLike<number>>({ ...flow.flow }).flatMap((v) => (typeof v === 'number' ? [v] : Array.from(v))) });
 
   it.each(VARIANTS)('$car pulls away, and the picture has the state of its own link', ({ car }) => {
     const flow = flowOf(car, 0.5);
@@ -307,7 +309,7 @@ describe('on ice', () => {
     expect(past.readings().v).toBeLessThan(0.1);
   });
 
-  it('the second Q5: the coupling takes it on, and what it passes is what its plates hold', RUNS, () => {
+  it('the second Q5: the coupling takes it on, and its plates have torque to spare over the tyres', RUNS, () => {
     const all = steps('hang-on', Q5_FY);
     expect(all).toHaveLength(2);
     for (const s of all) {
@@ -317,11 +319,13 @@ describe('on ice', () => {
     const { link } = drivelineRecords(Q5_FY).driveline;
     if (link?.kind !== 'coupling') throw new Error('no coupling');
     const { maxNm } = link.coupling;
-    expect(all[0]!.text).toContain(`передають ${num(maxNm)} Н·м (оцінка, Audi`);
+    expect(all[0]!.text).toContain(`Audi розрахувала її на ${num(maxNm)} Н·м`);
     const { line } = play(all[0]!, Q5_FY, 13);
     about(line, Q5_FY);
     expect(line).toMatch(/розімкнена: стоїть.*працює: їде вгору/);
-    expect(line).toContain(`задній вал до ${num(maxNm)} Н·м`);
+    const passed = Number(/працює:.*задній вал до ([\d\s\u00a0\u202f]+) Н·м/.exec(line)![1]!.replace(/\D/g, ''));
+    expect(passed).toBeGreaterThan(300);
+    expect(passed).toBeLessThan(maxNm);
   });
 
   it('the diagonal: both stand on their open axles and go once the brakes hold the wheels', RUNS, () => {
@@ -353,7 +357,7 @@ describe('a wheel on the ramp', () => {
   });
 
   it.each([Q5_8R, Q5_FY])('%s stands on every step, and the last two say why: the front right wheel holds too little', RUNS, (id) => {
-    const car = id === Q5_8R ? { coupled: false, slipLimited: false, ownLockFront: 0.65 } : { coupled: true, slipLimited: false };
+    const car = id === Q5_8R ? { link: 'gears', slipLimited: false, ownLockFront: 0.65 } as const : { link: 'coupling', slipLimited: false } as const;
     for (const step of RAMP_STEPS) {
       const pose = poseOf(id, step);
       expect(pose.stands, step).toBe(true);
@@ -373,7 +377,7 @@ describe('a wheel on the ramp', () => {
     const { centre } = buildTwoAxleDrive(Q5_8R).awd;
     expect(rampSetting(centre, 'torsen').devices.centre).toBeUndefined();
     const most = ownShareRange(centre)[1];
-    const captions = RAMP_STEPS.map((step) => rampCaption(step, { coupled: false, slipLimited: false, ownLockFront: most }));
+    const captions = RAMP_STEPS.map((step) => rampCaption(step, { link: 'gears', slipLimited: false, ownLockFront: most }));
     for (const { title, text } of captions) about(`${title} ${text}`, Q5_8R);
     expect(captions[1]!.text).toContain(`до ${pct(most)} % моменту, тобто до ${num(most / (1 - most), 1)} раза`);
     expect(captions[3]!.text).toContain('не має');

@@ -20,6 +20,7 @@ import { esc, num, pct, splitLabel } from '../words.ts';
 import { centreName } from './awd-panel.ts';
 import type { PageLink } from './links.ts';
 import { deviceName } from './setup-panel.ts';
+import { numberedSources } from '../../source-links.ts';
 
 const list = (items: ReadonlyArray<() => string>): string => items.map((item) => `<li>${item()}</li>`).join('');
 
@@ -31,12 +32,13 @@ function driveRows({ driveline, gearbox }: DrivelineRecords, stock: DrivelineSet
     const { partTime, creeper } = four.car;
     const crawler = gearbox.published.crawler;
     const hubs = driveline.rear?.hubRatio;
+    const pairs = driveline.rear?.finalDrive.pairs;
     const finals = [driveline.front?.finalDrive, driveline.rear?.finalDrive].map((f) => (f ? num(f.ratio, 2) : '—'));
     return [
       ...(driveline.transfer ? ([[t('Роздавальна коробка'), t('пряма {high}, знижена {low}', { high: num(driveline.transfer.high, 3), low: num(driveline.transfer.low, 3) })]] as Array<[string, string]>) : []),
       ...(creeper && crawler ? ([[t('Знижувальна передача'), num(crawler, 2)]] as Array<[string, string]>) : []),
       [t('Між осями'), partTime ? t('зубчаста муфта, яку вмикає водій') : split === null ? centreName(four.centre, four).toLowerCase() : t('{device}, {split}', { device: centreName(four.centre, four), split: splitLabel(split) })],
-      [t('Головні передачі'), finals[0] === finals[1] ? t('{n} в обох мостах', { n: finals[0]! }) : t('{front} спереду, {rear} ззаду', { front: finals[0]!, rear: finals[1]! })],
+      [t('Головні передачі'), pairs ? t('{front} спереду, {transfer} × {own} ззаду', { front: finals[0]!, transfer: num(pairs.transfer, 2), own: num(pairs.own, 2) }) : finals[0] === finals[1] ? t('{n} в обох мостах', { n: finals[0]! }) : t('{front} спереду, {rear} ззаду', { front: finals[0]!, rear: finals[1]! })],
       ...(hubs ? ([[t('Редуктори в маточинах'), t('{n} на всіх колесах', { n: num(hubs, 3) })]] as Array<[string, string]>) : []),
       [t('У мостах'), four.car.rearLock ? t('вільні диференціали, задній водій може заблокувати') : four.frontDevice === four.rearDevice ? deviceName(four.frontDevice).toLowerCase() : t('{front} спереду, {rear} ззаду', { front: deviceName(four.frontDevice).toLowerCase(), rear: deviceName(four.rearDevice).toLowerCase() })],
     ];
@@ -143,5 +145,5 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
       .join('')}</ul>
     <h3>${t('Що тут рахується')}</h3>
     <p>${hasMotors(records) ? t('Програма моторів, їхні межі за моментом і потужністю, запізнення моменту, втрати в моторах і шестернях, закручування піввісей, шини з їхньою межею, перехід ваги. Авто розганяється до 100 км/год і тримає їх. Кузов їде прямо, без підвіски. Мотори й шестерні редукторів чути, коли час іде по-справжньому.') : t('Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски. Двигун на сталих обертах мовчить, а шини, що ковзають, чути.')}</p>
-    <p class="note small">${t('Джерела: {links}', { links: sources.map((url, i) => `<a href="${esc(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;
+    <p class="note small">${t('Джерела: {links}', { links: numberedSources(sources) })}</p>`;
 }

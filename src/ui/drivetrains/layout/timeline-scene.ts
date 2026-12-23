@@ -25,7 +25,7 @@ import { t } from '../../../i18n/t.ts';
 import { COUPLING_CHART } from '../../../scene/palette.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
-import { num } from '../words.ts';
+import { lagText, num } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
 import { FIGURES_EVERY, KMH, MAX_STEP_S, row } from './flow-scene.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
@@ -355,7 +355,7 @@ export class TimelineScene implements LayoutScene {
     this.torques.set({
       ...common,
       mark: { t: script.atS, text: what },
-      point: lag && { from: lag.from, t: lag.t, value: lag.nm, colour: COUPLING_CHART.plates, text: t('{n} % за {s} с', { n: num(100 * lag.share), s: num(four.lagS, 2) }) },
+      point: lag && { from: lag.from, t: lag.t, value: lag.nm, colour: COUPLING_CHART.plates, text: t('{n} % за {s} с', { n: num(100 * lag.share), s: lagText(four.lagS) }) },
       lines: [
         ...(beside ? [{ name: other.choice.short(), colour: line, values: beside.hungNm, width: 1.5, dashed: true }] : []),
         { name: t('диски'), colour: COUPLING_CHART.plates, values: own.holdNm },

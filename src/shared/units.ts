@@ -33,13 +33,13 @@ declare const frame: unique symbol;
  */
 type Unit =
   | 'm' | 'mm' | 'scene' | 'm²' | 'mm²' | 'm³' | 'L'
-  | 's' | 'ms'
+  | 's' | 'ms' | 'Hz'
   | 'rad' | 'deg' | 'rad/s' | 'rpm'
   | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
   | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N/m' | 'N/mm' | 'N·s/m'
   | 'J' | 'W' | 'kW' | 'hp'
   | 'Pa' | 'kPa' | 'bar' | 'L/s' | 'L/min' | 'kg/s'
-  | '°C' | 'K' | 'J/kg' | 'J/(kg·K)' | 'W/(m²·K)'
+  | '°C' | 'K' | 'J/kg' | 'J/(kg·K)' | 'J/K' | 'W/(m²·K)' | 'W/(m·K)' | 'kg/m³'
   | '1';
 /** Every kind a quantity can be of, closed for the same reason. */
 type Kind = 'crank' | 'cam' | 'wheel' | 'gauge' | 'absolute' | 'difference' | 'slip' | 'friction';
@@ -96,6 +96,8 @@ export type Seconds = Quantity<'s'>;
 export const Seconds = same as Maker<Seconds>;
 export type Milliseconds = Quantity<'ms'>;
 export const Milliseconds = same as Maker<Milliseconds>;
+export type Hertz = Quantity<'Hz'>;
+export const Hertz = same as Maker<Hertz>;
 
 // Angle and speed of turning.
 export type Radians = Quantity<'rad'>;
@@ -197,6 +199,15 @@ export const JoulesPerKgK = same as Maker<JoulesPerKgK>;
 /** Heat transfer coefficient. */
 export type WattsPerM2K = Quantity<'W/(m²·K)'>;
 export const WattsPerM2K = same as Maker<WattsPerM2K>;
+/** Heat capacity of a whole part. */
+export type JoulesPerKelvin = Quantity<'J/K'>;
+export const JoulesPerKelvin = same as Maker<JoulesPerKelvin>;
+/** Heat conductivity of a material. */
+export type WattsPerMK = Quantity<'W/(m·K)'>;
+export const WattsPerMK = same as Maker<WattsPerMK>;
+/** Density. */
+export type KilogramsPerM3 = Quantity<'kg/m³'>;
+export const KilogramsPerM3 = same as Maker<KilogramsPerM3>;
 
 // Numbers without a dimension that are easily taken for one another.
 /** Longitudinal slip (ω·r − v)/|v| of tyre.ts as a share, not per cent: positive drives, negative brakes. */

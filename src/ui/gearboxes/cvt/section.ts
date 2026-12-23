@@ -138,7 +138,7 @@ export class CvtSection implements Section {
     this.tacho = new Tacho();
     this.el('gbc-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new EngineColumn(this.el('gbc-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition = new EngineColumn(this.el('gbc-action'), { primary: () => void this.toggleIgnition() }, 'sound');
     this.ignition.follow(ctx.audio.level);
     // The gas asks for the standing start again, a silent engine starting first; S and M as on every page with sound.
     ctx.keys.bind(
@@ -408,9 +408,7 @@ export class CvtSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
-    drive.start();
+    await drive.startWhenReady();
   }
 
   // ---- Frame ----

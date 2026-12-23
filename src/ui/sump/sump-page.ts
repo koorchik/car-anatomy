@@ -24,6 +24,8 @@ import { buildersRule } from '../../lubrication/bearings.ts';
 import { worstMoments, type OilMoment, type Phase } from '../../lubrication/events.ts';
 import type { LubeRun, LubeRunner, RiskBand } from '../../lubrication/run.ts';
 import { lapAwdDrive, lapCarDrive } from '../../data/car-drive.ts';
+import { carById } from '../../data/cars.ts';
+import { publishedFigures } from '../../data/published-figures.ts';
 import { DRIVELINE, lapFor, lapGearbox, lapLevelOf, lapZeroTo100, oilRunner, setupFor, systemsWith, type OilChoice } from '../../lubrication/scenario.ts';
 import { catalogueTorqueMap, torqueMapFor } from '../../designer/torque-map.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
@@ -45,7 +47,8 @@ import { Tacho } from '../widgets/tacho.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
 import type { WalkLink } from '../../shell/title-block.ts';
-import { SiteTimes } from '../drivetrains/site-time.ts';
+import { siteTimes } from '../drivetrains/site-time.ts';
+import { factoryModelHtml } from '../widgets/factory-model.ts';
 import { nextTask } from '../next-task.ts';
 import { sumpArticleHtml } from './article.ts';
 import { GgMeter, PressureGauge, StripChart, TrackMap } from './gauges.ts';
@@ -232,7 +235,6 @@ export class SumpPage {
   private readonly sample: LapSample = newLapSample();
   private readonly follow = newLapFollow();
   /** The site's 0–100 of a car with both axles driven. */
-  private readonly siteTimes = new SiteTimes();
   /** The engine's torque map for the lap's sound, and the source it is for. */
   private soundMap: { key: string; map: EngineTorqueMap } | null = null;
   private readonly sceneFrame: SumpSceneFrame = { levelOut: 0, levelBox: 0, slopeX: 0, slopeZ: 0, pickupOil: 1, pumpSupply: 1, boxFlow: 0, heads: new Float32Array(4), tankShare: 0, accumulatorShare: 0, dt: 0, tubeSpeed: 0 };
@@ -262,6 +264,7 @@ export class SumpPage {
   private readonly rpmText: HTMLElement;
   /** Which gearbox the lap drives and the car's top speed and 0–100 (stage K7). */
   private readonly gearboxNote: HTMLElement;
+  private readonly gearboxFigures: HTMLElement;
   /** How much oil the engine takes, where that figure comes from, and where the well was put. */
   private readonly oilNote: HTMLElement;
   /** The same place of the lap in the suspensions' lap scene, for a car the suspension pages show. */
@@ -286,6 +289,7 @@ export class SumpPage {
     this.carSelect.addEventListener('change', () => this.pickCar(this.carSelect.value));
     carField.append(this.carSelect);
     this.gearboxNote = el('p', 'note small sump-gearbox');
+    this.gearboxFigures = el('div', 'sump-figures');
     this.oilNote = el('p', 'note small sump-oil-note');
     this.lapLink = el('a', 'btn sump-to-lap', t('Що тут із підвіскою'));
     this.lapLink.title = t('Те саме місце кола на сцені «Коло» підвісок, на тих самих шинах');
@@ -306,7 +310,7 @@ export class SumpPage {
     this.momentsList = el('div', 'sump-moments');
     const article = el('div', 'sump-article');
     article.innerHTML = sumpArticleHtml();
-    this.settings.append(carField, this.oilNote, this.gearboxNote, this.lapLink, this.carLapLink, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList);
+    this.settings.append(carField, this.oilNote, this.gearboxNote, this.gearboxFigures, this.lapLink, this.carLapLink, this.kindField.root, this.tyreField.root, this.oilField.root, this.placeField.root, this.accRow, el('h3', '', t('Те саме коло з іншим картером')), this.table, el('h3', '', t('Найгірші моменти кола')), this.momentsList);
     this.about.append(article);
 
     // Dash: the shared action column ('Go', the speed of playback and the restart, the sound, the revs, the bearings),
@@ -579,6 +583,7 @@ export class SumpPage {
       : t('Модель кола: точкова маса без перенесення ваги, бо в умовного авто немає центру мас і колії, перемикання без втрати часу.');
     // The stand-in box knows no rev limiter of a governed car and no real gears: its top speed is not offered.
     if (!box.gearbox) {
+      this.gearboxFigures.innerHTML = '';
       this.gearboxNote.textContent = `${t('На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, чию трансмісію описано на сайті.', { gears: box.gears, eff: fmt(DRIVELINE.efficiency, 2) })} ${level}`;
       return;
     }
@@ -593,13 +598,13 @@ export class SumpPage {
       : formatRoute({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
     const car = this.car;
     const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
-    // The model's figures beside the maker's: the gearbox section's standing start is tyre-limited and slower.
-    const p = box.published;
-    const claim = !p ? '' : p.zeroTo100S === null ? t('Виробник заявляє {kmh} км/год.', { kmh: fmt(p.vmaxKmh, 0) }) : t('Виробник заявляє {kmh} км/год і 0–100 км/год за {s} с.', { kmh: fmt(p.vmaxKmh, 0), s: fmt(p.zeroTo100S, 1) });
-    const maker = p && !p.vmaxChecked ? `${claim} ${t('Заявлену максимальну швидкість не звірено з першоджерелом.')}` : claim;
+    // The model's figures beside the maker's, with why they differ (widgets/factory-model.ts).
+    const published = publishedFigures(carById(car.carId!)!);
     const render = (zeroTo100: number | null | undefined): void => {
-      const start =
-        zeroTo100 === undefined
+      // A published 0–100 stands with the model's in the figures below.
+      const start = published.some((p) => p.figure === 'zeroTo100')
+        ? ''
+        : zeroTo100 === undefined
           ? t('0–100 км/год: рахую…')
           : zeroTo100 === null
             ? ''
@@ -611,12 +616,15 @@ export class SumpPage {
       const boxText = layout
         ? t('На колі справжня {gears}-ступінчаста коробка цього авто, {name}, з повним приводом, як на <a href="{href}">сторінці його приводу</a>.', { name: box.name ?? '', gears: box.gears, href })
         : t('На колі справжня {gears}-ступінчаста коробка цього авто, {name}, як на <a href="{href}">сторінці коробки</a>.', { name: box.name ?? '', gears: box.gears, href });
-      this.gearboxNote.innerHTML = `${boxText} ${vmax} ${start} ${maker} ${level}`;
+      this.gearboxNote.innerHTML = `${boxText} ${vmax} ${start} ${level}`;
+      this.gearboxFigures.innerHTML = factoryModelHtml(
+        published.flatMap((p) => (p.figure === 'vmax' ? [{ published: p, model: box.vmaxKmh }] : p.figure === 'zeroTo100' ? [{ published: p, model: zeroTo100 }] : [])),
+      );
     };
     render(undefined);
     if (layout) {
       // The site's one 0–100 of a car with both axles driven, which its worker works out.
-      this.siteTimes.get(car.carId!).then(
+      siteTimes.get(car.carId!).then(
         (seconds) => {
           if (this.car === car && this.active) render(seconds);
         },

@@ -55,6 +55,7 @@ export const GEARBOX_AUTOMATIC_UI_EN: Record<string, string> = {
   'вхід тримається на картері, вихід вільно крутиться': 'the input is held to the case, the output turns freely',
   'заклинило: стоять і вхід, і вихід': 'jammed: both the input and the output stand',
   'Замкнено: {list} — {what}': 'Closed: {list} — {what}',
+  'котиться': 'rolling',
   'котиться, {rpm} об/хв': 'rolling, {rpm} rpm',
   '{from} → {to}: {off} відпускає, {on} замикає': '{from} → {to}: {off} lets go, {on} closes',
   'Три замкнені елементи лишають один рух': 'Three closed elements leave one motion',

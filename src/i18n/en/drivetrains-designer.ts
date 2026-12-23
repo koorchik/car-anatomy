@@ -38,8 +38,8 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Вигідний поділ доводить шини обох осей до межі разом. Суцільна риска — сухо, пунктирна — сніг.': 'The best split brings the tires of both axles to their limit together. Solid mark: dry; dotted: snow.',
   'Розгін у таблиці рахує швидка модель: авто — одна маса, а водій не помиляється. «Проїхати» рахує все авто крок за кроком, з підвіскою, шинами й валами, тому може трохи розійтися з таблицею.':
     'The acceleration in the table comes from a quick model: the car is one mass and the driver makes no mistakes. “Drive” computes the whole car step by step, with its suspension, tires and shafts, so it may differ a little from the table.',
-  'Водій у прогоні тисне на газ, скільки тримають шини разом, і не відпускає його, коли зірвалося одне колесо. Тому на снігу повний привід із самими вільними диференціалами може розганятися помітно довше, ніж у таблиці.':
-    'In the run the driver gives as much gas as the tires hold together and does not lift when a single wheel lets go. So on snow, all-wheel drive with nothing but open differentials may take noticeably longer than the table says.',
+  'Водій у прогоні тисне на газ, скільки тримають шини разом, і не відпускає його, коли зірвалося одне колесо. Тому на снігу повний привід із самими вільними диференціалами або зі слабкою муфтою другої осі може розганятися помітно довше, ніж у таблиці, іноді на третину.':
+    'In the run the driver gives as much gas as the tires hold together and does not lift when a single wheel lets go. So on snow, all-wheel drive with nothing but open differentials, or with a weak coupling to the second axle, may take noticeably longer than the table says, sometimes by a third.',
   'Час 0–100 заводського приводу — той самий, що на решті сторінок сайту. Для твого приводу він змінений у стільки разів, у скільки каже модель.':
     'The 0–100 time of the factory drivetrain is the one the rest of the site shows. For yours it is scaled by the ratio the model gives.',
   'Маси, втрати й жорсткість доданих мостів, валів і муфт — типові, а не чиїсь виміри. Електроніка стискає муфти за простими правилами, а справжні блоки керування виробники не публікують.':
@@ -64,6 +64,7 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'До 100 км/год — нарівні із заводським приводом.': 'To 100 km/h: level with the factory drivetrain.',
   'До 100 км/год: {gap} с проти заводського приводу.': 'To 100 km/h: {gap} s against the factory drivetrain.',
   'На цьому колі {v} км/год авто не тримає: прогін показує, що воно робить замість цього.': 'The car cannot hold {v} km/h on this circle: the run shows what it does instead.',
+  'На розгоні авто розвернуло: далі його прогону немає.': 'The car spun round on its launch: its run ends there.',
   'Задні шини не втримали тягу: авто розвернуло.': 'The rear tires could not hold the drive: the car spun.',
   'Заводський привід на цьому газі розвертає авто, а цей тримає.': 'With the factory drivetrain this much gas spins the car; this one holds.',
   'Наприкінці поворотність {own}°, із заводським приводом {made}°.': 'At the end the understeer angle is {own}°, with the factory drivetrain {made}°.',
@@ -119,6 +120,7 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Що між передніми колесами': 'Between the front wheels',
   'Що між задніми колесами': 'Between the rear wheels',
   'Ємність муфти колеса': 'Wheel clutch capacity',
+  'Найбільша різниця моментів коліс': 'Largest torque difference between the wheels',
   'Перевищення накладального ступеня': 'Overdrive of the superposition stage',
   'Гальма тримають колесо, що буксує': 'Brakes hold a spinning wheel',
   'Гальма пригальмовують внутрішнє колесо в повороті': 'Brakes slow the inner wheel in a turn',
@@ -134,6 +136,8 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Момент, який самоблок тримає й без навантаження. Без нього колесо, що висить у повітрі, лишає без тяги й друге.': 'Torque the limited slip holds even without load. Without it a wheel in the air leaves the other one without drive too.',
   'У скільки разів більший момент отримує колесо, що тримає, проти того, що ковзає. Нуль, помножений на будь-що, лишається нулем.': 'How many times more torque the wheel with grip gets than the one that slips. Zero times anything is still zero.',
   'Скільки моменту передасть муфта колеса, перш ніж проковзне.': 'How much torque the wheel’s clutch passes before it slips.',
+  'На скільки більше моменту ступені можуть дати одному колесу, ніж другому. Решту моменту диференціал ділить порівну, тож тягу осі це не обмежує.':
+    'How much more torque the stages can give one wheel than the other. The differential splits the rest equally, so this does not limit the axle’s drive.',
   'Наскільки швидше за диференціал обертається ступінь, що штовхає зовнішнє колесо. Він і визначає найкрутіший поворот, у якому це ще вдається.':
     'How much faster than the differential the stage that pushes the outer wheel turns. It sets the tightest turn in which this still works.',
   'Вільний диференціал ділить момент порівну, тож слабше колесо обмежує обидва. Решта пристроїв віддає більше тому колесу, що тримає.': 'An open differential splits torque equally, so the weaker wheel limits both. The other devices give more to the wheel with grip.',
@@ -152,11 +156,13 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Наскільки самоблокувальний диференціал може збільшити частку передньої осі, коли буксує задня.': 'How much the self-locking differential can raise the front axle’s share when the rear one spins.',
   'Наскільки він може зменшити її, коли буксує передня.': 'How much it can lower that share when the front one spins.',
   'Момент на кожен радіан за секунду різниці обертів. Густіша рідина тягне другу вісь раніше, але дужче закручує вали в повороті.': 'Torque for each radian per second of speed difference. A thicker fluid drives the second axle sooner but winds the shafts up more in a turn.',
-  'Багатодискова муфта, яку стискає електроніка, паралельно до шестерень диференціала. Нуль означає, що її немає.': 'A multi-plate clutch closed by the electronics, in parallel with the differential’s gears. Zero means there is none.',
+  'Багатодискова муфта, яку стискає електроніка, паралельно до шестерень диференціала. На старті й на льоду вона замкнена, під газом у повороті відкрита. Вали закручує, якщо лишити її замкненою. Нуль означає, що її немає.':
+    'A multi-plate clutch closed by the electronics, in parallel with the differential’s gears. It is closed to pull away and on ice, and open under power in a turn. It winds the shafts up if left closed. Zero means there is none.',
   'Найбільший момент, який муфта передасть другій осі. Далі вона проковзує.': 'The most torque the clutch passes to the second axle. Beyond it the clutch slips.',
   'Скільки часу минає від команди до зусилля. За цей час перша вісь уже встигає пробуксувати.': 'The time from the command to the force. By then the first axle has already spun.',
   'Насос чекає на проковзування. Електроніка стискає муфту за педаллю, ще до нього. В’язка рідина не чекає команд узагалі.': 'A pump waits for slip. The electronics close the clutch by the pedal, before any slip. A viscous fluid waits for no command at all.',
-  'Шестерні крутять другу вісь трохи швидше, тож замкнена муфта весь час проковзує й тягне вперед. Ціна — тепло на трасі.': 'The gears turn the second axle slightly faster, so the closed clutch slips all the time and pulls ahead. The price is heat on the highway.',
+  'Шестерні крутять другу вісь трохи швидше, тож вона тягне вперед, щойно стиснуто диски. Невелику різницю беруть шини, а диски не проковзують. Що більше перевищення, то дужче осі тягнуть одна проти одної на рівній дорозі, а слабка муфта проковзує й гріється.':
+    'The gears turn the second axle slightly faster, so it pulls ahead as soon as the discs are pressed. The tires take a small difference and the discs do not slip. The larger the overspeed, the harder the axles pull against each other on a straight road, and a weak clutch slips and heats up.',
   'За коробкою розімкнена муфта відпускає весь вал до другої осі, тож із кулачком у піввісі він може стояти. Біля моста вал завжди крутиться разом із коробкою. Момент через муфту той самий.':
     'Behind the transmission an open clutch lets go of the whole shaft to the second axle, so with a dog in a halfshaft it can stand still. At the axle the shaft always turns with the transmission. The torque through the clutch is the same.',
   'Коли друга вісь не потрібна, кулачок розмикає одну піввісь, і головна передача стоїть, а з муфтою за коробкою стоїть і вал до неї. Втрат менше, але перед увімкненням муфта має спершу їх розкрутити. Із самоблоком кулачок не допоміг би: головну передачу крутила б ціла піввісь. З колісними редукторами й перевищенням швидкості модель його не рахує.':
@@ -239,15 +245,19 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Момент, який тримає муфта': 'Torque the clutch holds',
   'Муфта готова за': 'Clutch ready in',
   'Тепло муфти на трасі': 'Clutch heat on the highway',
+  'Що випередження осі забирає в шин': 'What the axle’s lead costs the tires',
+  'на 130 км/год, коли друга вісь випереджає дорогу, а диски її тримають': 'at 130 km/h, with the second axle ahead of the road and the discs holding it',
+  'колеса котяться без тяги': 'the wheels roll without drive',
   'Вт': 'W',
   'Довертає в поворотах, ширших за': 'Turns the car in on radii over',
   'Довертальний момент на колі 40 м': 'Turn-in moment on a 40 m circle',
-  'Скільки моменту доходить до коліс': 'Torque that reaches the wheels',
+  'Скільки моменту рухає авто': 'Torque that moves the car',
   'Маса з водієм': 'Mass with driver',
   'Вага на передній осі': 'Weight on the front axle',
   'найгірше колесо на льоду, решта на сухому': 'the worst wheel on ice, the others on a dry road',
   'повний газ на колі 40 м: плюс веде назовні, мінус закручує всередину': 'full gas on a 40 m circle: plus runs wide, minus tightens the turn',
-  'момент на колесах, коли осі зв’язано на сухому асфальті': 'torque at the wheels with the axles tied on dry asphalt',
+  'момент на колесах, яким осі опираються одна одній на сухому асфальті':
+    'torque at the wheels with which the axles resist each other on dry asphalt',
   'повний газ, момент усередину повороту': 'full gas, moment into the turn',
 
   // Findings
@@ -259,7 +269,8 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
     'In a turn of {r} m radius on dry asphalt the shafts wind up to {nm} N·m at the wheels, and the tires have to slip. On snow or dirt this does no harm.',
   'Підключай другу вісь лише на слизькому або постав міжосьовий диференціал.': 'Engage the second axle only on slippery ground, or fit a center differential.',
   'Муфта опирається повороту': 'The clutch resists the turn',
-  'У повороті радіусом {r} м муфта тримає {nm} Н·м на колесах, доки не проковзне.': 'In a turn of {r} m radius the clutch holds {nm} N·m at the wheels until it slips.',
+  'У повороті радіусом {r} м осі хочуть крутитися по-різному, а муфта весь час тягне їх одну до одної: {nm} Н·м на колесах. Вона не відпускає осей, хоч обидві тримають дорогу.':
+    'In a turn of {r} m radius the axles want to turn at different speeds, and the clutch keeps pulling them together: {nm} N·m at the wheels. It does not let the axles go although both of them hold the road.',
   'Колесо в повітрі зупиняє вісь: {axle}': 'A wheel in the air stops the axle: {axle}',
   'Самоблок множить момент слабшого колеса. Колесо, що висить, не бере нічого, тож і друге майже не тягне.': 'The limited slip multiplies the torque of the weaker wheel. A hanging wheel takes none, so the other barely pulls either.',
   'Допоможе попередній натяг, замок або гальма, що тримають колесо.': 'Preload, a lock or brakes that hold the wheel will help.',
@@ -269,10 +280,16 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Без диференціала: {axle}': 'No differential: {axle}',
   'Обидва колеса обертаються однаково, а в повороті мають пройти різну дорогу. Шини проковзують у кожному повороті, і авто опирається керму.': 'Both wheels turn at the same speed but have to travel different paths in a turn. The tires slip in every turn, and the car resists the steering.',
   'Муфти не штовхають зовнішнє колесо': 'The clutches do not push the outer wheel',
-  'Без перевищення швидкості вхід муфти в повороті повільніший за зовнішнє колесо, тож вона його гальмує, а не тягне.': 'Without overdrive the clutch’s input is slower than the outer wheel in a turn, so it brakes that wheel instead of driving it.',
+  'Поки передні й задні колеса просто котяться, вхід муфти в повороті повільніший за зовнішнє колесо, тож вона його гальмує, а не тягне. Без перевищення швидкості допомагає лише проковзування коліс головної осі під газом: тоді вхід біжить швидше.':
+    'While all the wheels just roll, the clutch input turns slower in a bend than the outer wheel, so the clutch brakes it instead of driving it. Without overspeed only the slip of the primary axle’s wheels under power helps: the input then runs faster.',
   'Дай другій осі перевищення швидкості.': 'Give the second axle some overdrive.',
   'У крутих поворотах не довертає': 'Does not turn in on tight bends',
-  'У поворотах радіусом від {from} до {to} м зовнішнє колесо біжить швидше за вхід муфти, і штовхнути його нічим.': 'In turns of {from} to {to} m radius the outer wheel runs faster than the clutch’s input, and nothing can push it.',
+  'Без газу в поворотах радіусом від {from} до {to} м зовнішнє колесо біжить швидше за вхід муфти, і штовхнути його нічим.':
+    'Off the gas, in turns of {from} to {to} m radius the outer wheel runs faster than the clutch input, and nothing can push it.',
+  'Під повним газом колеса головної осі проковзують і крутять вхід швидше, тож лишається проміжок від {from} до {to} м.':
+    'At full gas the wheels of the primary axle slip and turn the input faster, so the range left is {from} to {to} m.',
+  'Під повним газом колеса головної осі проковзують і крутять вхід швидше, тож муфти довертають у будь-якому повороті.':
+    'At full gas the wheels of the primary axle slip and turn the input faster, so the clutches turn the car in on any radius.',
   'У поворотах, крутіших за {to} м, зовнішнє колесо біжить швидше за ступінь, і штовхнути його нічим.': 'In turns tighter than {to} m the outer wheel runs faster than the stage, and nothing can push it.',
   'Більше перевищення швидкості зсуває цю межу до крутіших поворотів, але додає тертя.': 'More overdrive moves this limit to tighter turns but adds friction.',
   'Муфта замала для старту': 'The clutch is too small for the launch',
@@ -282,11 +299,15 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Замкнена муфта не керує поділом': 'A locked clutch does not control the split',
   'Осі обертаються однаково, тож стиснута муфта просто замикається. Далі момент ділять шини за своєю вагою, а не її ємність.': 'The axles turn at the same speed, so the closed clutch simply locks. From there the tires share the torque by the weight on them, not the clutch by its capacity.',
   'Муфта гріється на трасі': 'The clutch heats up on the highway',
-  'Друга вісь випереджає дорогу на {lead} %, і від тертя в замкненій муфті весь час іде {watts} Вт тепла.': 'The second axle runs {lead}% ahead of the road, and friction in the closed clutch gives off {watts} W of heat all the time.',
+  'Друга вісь випереджає дорогу на {lead} %, а диски слабші за шини, тож весь час проковзують: {watts} Вт тепла.':
+    'The second axle runs {lead}% ahead of the road and the discs are weaker than the tires, so they slip all the time: {watts} W of heat.',
+  'Осі тягнуть одна проти одної': 'The axles pull against each other',
+  'Друга вісь випереджає дорогу на {lead} %, а стиснуті диски її не відпускають. Різницю беруть шини: на трасі вони перетворюють на тепло {watts} Вт. Разом із дисками це {share} % того, що треба на рух.':
+    'The second axle runs {lead}% ahead of the road and the pressed discs do not let it go. The tires take the difference: on the highway they turn {watts} W into heat. With the discs that is {share}% of what it takes to move the car.',
   'Зменш перевищення швидкості.': 'Reduce the overdrive.',
   'Поділ далекий від вигідного': 'The split is far from the best one',
-  'Диференціал дає вперед {split} %, а обидві осі дійшли б до межі шин разом за {ideal} % на сухому й {snow} % на снігу.': 'The differential sends {split}% to the front, while both axles would reach their tires’ limit together at {ideal}% on a dry road and {snow}% on snow.',
-  'Зсунь частку передньої осі або постав самоблокувальний диференціал.': 'Shift the front axle’s share, or fit a self-locking differential.',
+  'Диференціал дає вперед {split} %, а обидві осі дійшли б до межі шин разом за {ideal} % на сухому й {snow} % на снігу. Сухий старт через це довший на {cost} %.': 'The differential sends {split}% to the front, while both axles would reach their tires’ limit together at {ideal}% on a dry road and {snow}% on snow. The dry launch takes {cost}% longer because of it.',
+  'Зсунь частку передньої осі або зв’яжи осі дужче: самоблокувальним диференціалом, в’язкісною чи керованою муфтою.': 'Shift the front axle’s share, or tie the axles harder with a self-locking differential, a viscous coupling or a controlled clutch.',
   'Одне колесо на льоду — і авто стоїть': 'One wheel on ice and the car stands still',
   'Найгірше, коли на льоду одне з коліс тут: {axle}. Тоді авто не рушить навіть на рівному.': 'The worst case is a wheel on ice here: {axle}. Then the car will not move even on level ground.',
   'Допоможе самоблок, замок або гальма, що тримають колесо.': 'A limited slip, a lock or brakes that hold the wheel will help.',
@@ -305,6 +326,8 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Повний газ із місця до 100 км/год.': 'Full gas from a standstill to 100 km/h.',
   'Рівне коло 40 м на {v} км/год, через секунду — повний газ. Кермо стоїть.': 'A steady 40 m circle at {v} km/h, then full gas after a second. The steering stays put.',
   'Замок міжосьового відкритий.': 'The center differential lock is open.',
+  'Муфта на міжосьовому замкнена.': 'The clutch on the center differential is closed.',
+  'Муфта на міжосьовому відкрита.': 'The clutch on the center differential is open.',
   'Авто з моторами на осях поки вміє лише старт.': 'A car with motors on its axles can only launch for now.',
   'передній міст': 'front axle',
   'задній міст': 'rear axle',

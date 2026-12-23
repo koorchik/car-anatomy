@@ -8,7 +8,8 @@
 // them) lead to the page of the car's layout in the drivetrains section, where they stand together (stage V11a); that
 // page leads on to the differential's. A car without a page of its layout falls back to the gearbox's page and the driven
 // axle's suspension. The gearbox leads there too while it has no page of its own (the WRX STI's, stage V7a). The brakes
-// and the body have no section: their card alone explains them.
+// lead to the page of the brakes section that stands on this car (stage B7c); a car without one keeps the card alone, and
+// so does the body, which has no section.
 //
 // The way back. 'Back to the car' leads to `#/car/<car>?focus=<system>`, where the system is the one the page shown is
 // about (focusForRoute). Several systems share a page (the exhaust and the engine both lead to the engine's page), so
@@ -40,6 +41,17 @@ export const LAYOUT_PAGE_OF_CAR: Readonly<Record<string, string>> = {
   'porsche-911-carrera-4-992': 'hang-on-rear',
   'ford-focus-rs-mk3': 'vectoring',
   'tesla-model-3-lr-awd': 'electric',
+};
+
+/**
+ * The brakes' page that stands on each of these cars (`#/brakes/<page>`), the other way round of BRAKE_PAGE_CAR
+ * (src/data/brake-links.ts), which this core may not read. tests/car-systems.test.ts holds the two together.
+ */
+export const BRAKE_PAGE_OF_CAR: Readonly<Record<string, string>> = {
+  'porsche-718-cayman-gt4': 'fixed',
+  'bmw-m3-e30': 'floating',
+  'luaz-969m': 'drum',
+  'tesla-model-3-lr-awd': 'blended',
 };
 
 /** The pages that show one of these cars beside their own, at an address of its own: `#/drivetrains/<page>/<car>` (held to the registry like the map above). */
@@ -103,7 +115,7 @@ export const isCarSystem = (value: string | undefined | null): value is CarSyste
 
 /** A route as the router takes it (router.ts RouteTarget), without importing the shell. */
 export interface SystemTarget {
-  section: 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions';
+  section: 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'brakes';
   page: string;
   path: string[];
   query: Record<string, string>;
@@ -112,9 +124,9 @@ export interface SystemTarget {
 /**
  * Whether a page of a section can be opened now (the shell's pageShown, by the id in its address). Given a car, whether
  * that page also lists the car among its own: a suspension page shows only its real cars, and an address with another
- * car's id opens the page's typical axle under that id; a layout's page has the cars of its row.
+ * car's id opens the page's typical axle under that id; a layout's page has the cars of its row, a brakes' page the car it stands on.
  */
-export type PageShown = (section: 'gearboxes' | 'drivetrains' | 'suspensions', page: string, car?: string) => boolean;
+export type PageShown = (section: 'gearboxes' | 'drivetrains' | 'suspensions' | 'brakes', page: string, car?: string) => boolean;
 
 /** The engines' systems layer each system of the engine bay opens (`l=`). */
 const LAYER: Partial<Record<CarSystem, string>> = { cooling: 'coolant', fuel: 'fuel', air: 'air' };
@@ -132,7 +144,7 @@ const drivenEnd = (car: CarRecord): 'front' | 'rear' => (car.drive === 'rwd' ? '
 
 /**
  * Where a system of this car leads: its section's page with the car in `car=`, or null when the system has no section
- * (the brakes, the body) or its page cannot be opened yet.
+ * (the body), no page stands on this car (the brakes of a car without a record) or its page cannot be opened yet.
  */
 export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown): SystemTarget | null {
   const query = { car: car.id };
@@ -177,7 +189,10 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
       return suspension('front', FRONT_SCENE[system]);
     case 'rear-suspension':
       return suspension('rear');
-    case 'brakes':
+    case 'brakes': {
+      const page = BRAKE_PAGE_OF_CAR[car.id];
+      return page && shown('brakes', page, car.id) ? { section: 'brakes', page: 'catalogue', path: [page], query } : null;
+    }
     case 'body':
       return null;
   }
@@ -197,7 +212,7 @@ const LAYER_SYSTEM: Record<string, CarSystem> = { oil: 'oil', coolant: 'cooling'
 /**
  * The system of `car` a page is about, for 'Back to the car': the engine for its pages and the designer, the oil for
  * the oil on track, the system of a layer when one alone is on, the gearbox, the steering and the wheels for the front
- * page's steering and tyre scenes, the final drive for the drivetrains, and otherwise the front or rear suspension by which end of the car the page's layout
+ * page's steering and tyre scenes, the final drive for the drivetrains, the brakes for their section, and otherwise the front or rear suspension by which end of the car the page's layout
  * is. Null for a page about none of them.
  */
 export function focusForRoute(route: RouteLike, car: CarRecord | undefined): CarSystem | null {
@@ -213,6 +228,8 @@ export function focusForRoute(route: RouteLike, car: CarRecord | undefined): Car
     case 'drivetrains':
       // Where the drive goes: the axles' own gears.
       return 'final-drive';
+    case 'brakes':
+      return 'brakes';
     case 'suspensions': {
       const page = route.path[0];
       if (car?.suspension && page === car.suspension.rear && page !== car.suspension.front) return 'rear-suspension';

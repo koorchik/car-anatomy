@@ -18,13 +18,15 @@ import {
 } from './heat-record.ts';
 import { QuasiBraking, type BrakingAsk, type HeatCar } from './quasi.ts';
 
-/** The longest a car may stand after a run. */
+/** The longest a car may stand after a run. @source brakes/numerics */
 export const STAND_MAX = 1800 as S;
-/** The step of a car that brakes, of one that speeds up, and of one that stands. */
+/** The step of a car that brakes, of one that speeds up, and of one that stands. @source brakes/numerics */
 export const BRAKE_STEP = 0.01 as S;
+/** @source brakes/numerics */
 const ACCELERATE_STEP = 0.05 as S;
+/** @source brakes/numerics */
 const STAND_STEP = 1 as S;
-/** Nothing in a steady descent is quick, and the heat takes as many steps of its own as it needs. */
+/** Nothing in a steady descent is quick, and the heat takes as many steps of its own as it needs. @source brakes/numerics */
 const DESCEND_STEP = 0.1 as S;
 
 /** The steps of a run: while the foot comes down on the pedal, while it holds, speeding up, down a hill, standing. */
@@ -36,11 +38,11 @@ export interface HeatSteps {
   stand: S;
 }
 export const HEAT_STEPS: Readonly<HeatSteps> = { ramp: BRAKE_STEP, brake: BRAKE_STEP, accelerate: ACCELERATE_STEP, descend: DESCEND_STEP, stand: STAND_STEP };
-/** Time between two samples of the record in each phase. */
+/** Time between two samples of the record in each phase. @source brakes/numerics */
 const SAMPLE_EVERY: Readonly<Record<HeatPhase, number>> = { brake: 0.05, accelerate: 0.25, descend: 1, lap: 0.1, stand: 5 };
-/** Steps between two looks at the clock of a portion. */
+/** Steps between two looks at the clock of a portion. @source brakes/numerics */
 const STEPS_PER_LOOK = 16;
-/** A drive that pulls less than this never gets the car to its speed. */
+/** A drive that pulls less than this never gets the car to its speed. @source brakes/numerics */
 const LEAST_PULL = 0.05 as Ms2;
 
 export interface HeatRunOptions extends HeatOptions {
@@ -61,6 +63,7 @@ interface Watch {
   hottest: [Celsius, Celsius];
 }
 
+/** @source brakes/quasi-balance */
 export class HeatRun {
   readonly car: HeatCar;
   readonly system: BrakeSystem;

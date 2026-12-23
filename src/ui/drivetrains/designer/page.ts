@@ -11,7 +11,6 @@
 // It is a page of the drivetrains section (host.ts): it borrows the shared places for as long as it is shown.
 
 import { donorById } from '../../../car-designer/build.ts';
-import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../../car-designer/store.ts';
 import { encodeDriveline } from '../../../drive-layout/designer/codec.ts';
 import { DESIGN_KEYS, factoryDesign, isFactory, resolveDriveline } from '../../../drive-layout/designer/constraints.ts';
 import type { DesignValue } from '../../../drive-layout/designer/controls.ts';
@@ -32,12 +31,13 @@ import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
+import { IntoCar } from '../../widgets/into-car.ts';
 import { DESIGNER_KEY_CONTEXTS, drivetrainKeys } from '../keys.ts';
-import { SiteTimes } from '../site-time.ts';
+import { siteTimes } from '../site-time.ts';
 import { ControlsPanel } from './controls.ts';
 import { readChanges, shownMetrics, type SiteTime } from './figures.ts';
 import { DesignerResults } from './results.ts';
-import { designFromPath, driveDesignerRoute, pairHref, saveDesign, savedDesign } from './route.ts';
+import { designFromPath, driveDesignerRoute, pairHref, savedDesign } from './route.ts';
 import { RunDeck } from './run.ts';
 import { DesignStage } from './stage.ts';
 import { designerTitle } from './title.ts';
@@ -61,7 +61,6 @@ export class DrivetrainDesignerPage {
   private deck!: RunDeck;
   stage!: DesignStage;
   private readonly labels = document.createElement('div');
-  private readonly siteTimes = new SiteTimes();
   /** The site's 0–100 of the donors asked about so far. */
   private readonly sites = new Map<string, number | null>();
   private perf: DrivelinePerformance = evaluateDriveline(factoryDesign(DEFAULT_DONOR));
@@ -84,8 +83,17 @@ export class DrivetrainDesignerPage {
   private overlaysOn = true;
   private explode = 0;
   private figuresShown = false;
-  /** The visitor came from the car builder. */
-  private inCar = false;
+  /** 'Put in the car' and the way back to the car builder. */
+  private readonly intoCar = new IntoCar({
+    kind: 'driveline',
+    card: () => this.ctx.status.card('dld-into-car'),
+    code: () => encodeDriveline(this.design),
+    unit: () => (donorById(this.design.donor) ? { driveline: this.design } : null),
+    settle: () => {
+      window.clearTimeout(this.urlTimer);
+      this.ctx.router.replace(driveDesignerRoute(this.design));
+    },
+  });
   private homedFor: FreezeOptions | null = null;
 
   mount(ctx: SectionContext): void {
@@ -154,7 +162,6 @@ export class DrivetrainDesignerPage {
   enter(route: Route): void {
     const arriving = !this.present;
     if (arriving) this.takePlaces();
-    this.inCar = cameFromCar(route);
     const wanted = designFromPath(route.path);
     if (wanted) {
       // The page's own address coming back changes nothing.
@@ -163,7 +170,7 @@ export class DrivetrainDesignerPage {
       else this.writeTitle();
     } else {
       const unread = route.path.length ? t('У цьому посиланні немає приводу, який можна прочитати.') : '';
-      if (arriving) this.setDesign(savedDesign() ?? this.design, unread, true);
+      if (arriving) this.setDesign(savedDesign(route) ?? factoryDesign(DEFAULT_DONOR), unread, true);
       else {
         // The menu's own link, or a link nobody can read, over the design shown: it stays, and the address says so again.
         if (unread) this.panel.setNote(unread);
@@ -171,6 +178,9 @@ export class DrivetrainDesignerPage {
         this.scheduleUrl();
       }
     }
+    // Whose part this is, the car's or the visitor's own, shows in the title.
+    this.intoCar.enter(route);
+    this.writeTitle();
     if (arriving) {
       this.ctx.time.refresh();
       this.ctx.time.open('real');
@@ -188,6 +198,7 @@ export class DrivetrainDesignerPage {
     for (const timer of [this.rebuildTimer, this.urlTimer, this.causesTimer]) window.clearTimeout(timer);
     this.dropCauses?.();
     this.dropCauses = null;
+    this.intoCar.leave();
     this.deck.leave();
     this.note3d?.show(false);
     this.stage.hide(this.ctx.stage);
@@ -241,7 +252,7 @@ export class DrivetrainDesignerPage {
     const { donor } = design;
     this.perf = evaluateDriveline(design, { siteTo100S: this.sites.get(donor) });
     if (this.sites.has(donor)) return;
-    this.siteTimes.get(donor).then(
+    siteTimes.get(donor).then(
       (seconds) => this.gotSite(donor, seconds),
       (error: unknown) => {
         // Without the site's figure the page shows the model's own rather than nothing.
@@ -282,6 +293,7 @@ export class DrivetrainDesignerPage {
     this.panel.sync(design, DRIVELINE_PRESETS.find((p) => p.design().donor === design.donor && encodeDriveline(p.design()) === code)?.id ?? null);
     this.panel.setPinned(pinned !== null);
     this.deck.setDesign(design);
+    this.intoCar.edited();
     this.writeTitle();
     this.scheduleCauses();
   }
@@ -378,30 +390,23 @@ export class DrivetrainDesignerPage {
   private writeTitle(): void {
     if (!this.present) return;
     this.figuresShown = this.wantsFigures();
+    const put = this.intoCar.actions();
     const pair = pairHref(this.design);
-    this.ctx.title.set(
-      designerTitle({
+    this.ctx.title.set({
+      ...this.intoCar.title(),
+      ...designerTitle({
         perf: this.perf,
         site: this.site,
         worst: worstOf(diagnoseDriveline(this.perf)),
         actions: [
+          ...put,
           ...(this.figuresShown ? [{ key: 'dld-figures', label: t('Показники'), run: () => this.toggleFigures() }] : []),
           ...(pair ? [{ key: 'dld-pair', label: t('Порівняти з іншим авто'), run: () => this.ctx.router.follow(pair) }] : []),
         ],
-        ...(this.inCar ? { putInCar: donorById(this.design.donor) ? () => this.putInCar() : null } : {}),
+        homeless: !put.length,
       }),
-    );
+    });
     document.title = t('Свій привід. Анатомія авто');
-  }
-
-  /** Back into the car builder's build with this drive (stage V9c). */
-  private putInCar(): void {
-    // The address goes in now, so Back brings the drive as left; later it would land over the builder's.
-    window.clearTimeout(this.urlTimer);
-    this.ctx.router.replace(driveDesignerRoute(this.design));
-    saveDesign(this.design);
-    putInCar({ driveline: this.design });
-    this.ctx.router.push(BACK_TO_BUILD);
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
@@ -421,8 +426,7 @@ export class DrivetrainDesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.present) return;
-      this.ctx.router.replace(driveDesignerRoute(this.design));
-      saveDesign(this.design);
+      this.intoCar.write(driveDesignerRoute(this.design));
     }, URL_MS);
   }
 

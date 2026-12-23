@@ -13,7 +13,9 @@
 //     slices too.
 //
 // "Change … in the designer" opens the unit's designer with ret=car (src/car-designer/routes.ts); "Put in the car"
-// there writes the unit into the store and comes back to #/car/designer, which opens the kept build.
+// there writes the unit into the store and comes back to #/car/designer, which opens the kept build; a card over the
+// stage then says what came, what it changed and what of it the car did not take, and brings the build before it back
+// (put-note.ts). That build stays first in the list of presets for as long as it is kept.
 //
 // The page is shown by the car section (src/ui/car/host.ts) as one of its pages: it gets the section's context and
 // borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
@@ -26,7 +28,8 @@ import { carMetrics } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
 import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
-import { keepBuild, takePut, type CarUnitKind } from '../../car-designer/store.ts';
+import { comparedWith, planPut } from '../../car-designer/put.ts';
+import { keepBuild, keepPrevious, previousBuild, takePut } from '../../car-designer/store.ts';
 import { t } from '../../i18n/t.ts';
 import { CarAssembly, carFrame } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
@@ -37,6 +40,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
+import { putCard, type PutIn } from './put-note.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
 import { carDesignerTitle } from './title.ts';
 import '../car/car.css';
@@ -79,15 +83,6 @@ const SOURCE_NOTES: Partial<Record<BuildSource, () => string>> = {
   kept: () => t('Твоя остання збірка.'),
 };
 
-/** The note after "Put in the car" in a unit's designer brought the visitor back. */
-const PUT_NOTES: Record<CarUnitKind, () => string> = {
-  engine: () => t('В авто стоїть двигун із конструктора.'),
-  gearbox: () => t('В авто стоїть коробка з конструктора.'),
-  suspension: () => t('В авто стоїть підвіска з конструктора.'),
-  driveline: () => t('В авто стоїть привід із конструктора.'),
-  'driveline-car': () => t('Цей привід зроблено для іншого авто, тож збірка почалася з нього.'),
-};
-
 export class CarDesignerPage {
   private ctx!: SectionContext;
   private panel!: BuildPanel;
@@ -119,6 +114,9 @@ export class CarDesignerPage {
   private readonly frameState = carFrame();
   /** The status card that says what the 3D cannot show of the build. */
   private note3d: StatusCard | null = null;
+  /** What came with "Put in the car", for its card, until the visitor changes the build. */
+  private put: PutIn | null = null;
+  private putNote: StatusCard | null = null;
   /** How far 'Take apart' has the assembly apart, for an assembly built after the slider moved. */
   private explode = 0;
   /** Counts the 3D rebuilds and the evaluations, for checks in the browser. */
@@ -142,6 +140,7 @@ export class CarDesignerPage {
           const base = factoryBuild(this.build?.donor ?? DEFAULT_DONOR);
           this.open(base, t('Скинуто: {car} як із заводу.', { car: DONORS.find((c) => c.id === base.donor)?.name ?? base.donor }));
         },
+        previous: () => this.openPrevious(),
         link: () => carDesignerRoute(this.build ?? factoryBuild(DEFAULT_DONOR)),
       },
       presets,
@@ -190,15 +189,21 @@ export class CarDesignerPage {
     // The page's own address coming back (its code rewritten after a change) keeps what it shows.
     // A broken link that falls back on the build already shown still says so, and every address that names this build
     // some other way (a broken link, from/<car>, none) gets its code.
-    if (this.build && JSON.stringify(raw) === JSON.stringify(this.build)) {
+    const put = takePut();
+    const kind = source === 'kept' ? put : null;
+    // A part just put in is said even when the build had it already.
+    if (!kind && this.build && JSON.stringify(raw) === JSON.stringify(this.build)) {
       if (first) this.refresh();
       if (source === 'broken-link') this.panel.setNote(SOURCE_NOTES['broken-link']!());
       this.scheduleUrl();
       this.pump();
       return;
     }
-    const put = takePut();
-    this.open(raw, put && source === 'kept' ? PUT_NOTES[put]() : (SOURCE_NOTES[source]?.() ?? ''));
+    if (put && source === 'kept') {
+      const plan = planPut(put.kind, raw, previousBuild());
+      if (plan.outcome === 'gearbox-refused') keepPrevious(null);
+      this.open(plan.raw, '', { outcome: plan.outcome, unit: put.unit });
+    } else this.open(raw, SOURCE_NOTES[source]?.() ?? '');
   }
 
   /** Borrows the shared page for as long as the builder is shown. */
@@ -212,6 +217,7 @@ export class CarDesignerPage {
       this.explode = x;
       this.model?.setExplode(x);
     });
+    this.putNote = status.card('cd-put');
     this.note3d = status.card('cd-3d-note');
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
@@ -278,6 +284,7 @@ export class CarDesignerPage {
     tools.explode(null);
     this.explode = 0;
     this.note3d?.show(false);
+    this.dropPut();
     // The builder keeps no assembly for coming back (it rebuilds from the build), so the one shown is disposed: the
     // stage's release only takes it off.
     this.dropModel();
@@ -288,17 +295,35 @@ export class CarDesignerPage {
   }
 
   /** A build to start from: a link, the kept one, a preset. What resolveBuild had to change shows among the diagnoses. */
-  open(raw: unknown, note: string): void {
+  open(raw: unknown, note: string, put: PutIn | null = null): void {
+    this.dropPut();
+    // Before the models start: a build worked out before arrives at once.
+    this.put = put;
+    this.panel.setPrevious(!!previousBuild());
     this.before = null;
     this.panel.clearEffects();
     this.panel.setNote(note);
     this.evaluate(raw, null);
   }
 
+  /** The build before the last "Put in the car"; the one shown takes its place, so the same choice brings it back. */
+  private openPrevious(): void {
+    const before = previousBuild();
+    if (!before) return;
+    if (this.build) keepPrevious(this.build);
+    this.open(before, t('Повернуто попередню збірку.'));
+  }
+
+  private dropPut(): void {
+    this.put = null;
+    this.putNote?.show(false);
+  }
+
   /** One change from the panel (the control's set, through editBuild), and what it moved once the figures are in. */
   private edit(controlId: string, next: CarBuild): void {
     if (this.perf && this.before?.id !== controlId) this.before = { id: controlId, metrics: carMetrics(this.perf) };
     this.panel.setNote('');
+    this.dropPut();
     this.evaluate(next, controlId);
   }
 
@@ -358,7 +383,29 @@ export class CarDesignerPage {
     if (controlId && this.before) this.panel.showEffects(controlId, compareMetrics(this.before.metrics, carMetrics(p)).slice(0, 6));
     this.scheduleRebuild();
     this.scheduleUrl();
-    this.laterTimer = window.setTimeout(() => this.startOil(p), OIL_DELAY_MS);
+    if (this.put) this.startPut(p, this.put);
+    else this.laterTimer = window.setTimeout(() => this.startOil(p), OIL_DELAY_MS);
+  }
+
+  /** The card of the part that came: at once, its figures as soon as the build before it has its own; oil after that. */
+  private startPut(p: CarPerformance, put: PutIn): void {
+    const before = previousBuild();
+    const build = comparedWith(before, p.donor.id);
+    const back = before ? () => this.openPrevious() : null;
+    const write = (was: CarPerformance | null): void => {
+      if (p !== this.perf || this.put !== put) return;
+      this.putNote?.set(putCard(put, p, { build, was }, { back, close: () => this.dropPut() }));
+    };
+    write(null);
+    this.putNote?.show(true);
+    this.later = {
+      steps: evaluateSteps(build),
+      done: (value) => {
+        write(value as CarPerformance);
+        this.laterTimer = window.setTimeout(() => this.startOil(p), OIL_DELAY_MS);
+      },
+    } as Job<unknown>;
+    this.pump();
   }
 
   private startOil(p: CarPerformance): void {

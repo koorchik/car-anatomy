@@ -151,7 +151,7 @@ export class DctSection implements Section {
     slots.dash.add(dashHtml());
     this.tacho = new Tacho();
     this.el('gbd-tacho').append(this.tacho.element);
-    this.ignition = new EngineColumn(this.el('gbd-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition = new EngineColumn(this.el('gbd-action'), { primary: () => void this.toggleIgnition() }, 'sound');
     this.ignition.follow(ctx.audio.level);
     // The gas asks for the shift again from the driver's request, a silent engine starting first; S and M as on every
     // page with sound.
@@ -484,11 +484,8 @@ export class DctSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
     // Held at the run's revs before it starts, so the engine runs at once instead of cranking under the hold.
-    drive.lock(Math.max(this.engine.spec.idleRpm, this.rpmShown));
-    drive.start();
+    await drive.startWhenReady(() => drive.lock(Math.max(this.engine.spec.idleRpm, this.rpmShown)));
   }
 
   // ---- Frame ----

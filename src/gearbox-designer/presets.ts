@@ -109,7 +109,7 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
     pairs,
     mainPair: main,
     reverseRatio: record.published.reverse ?? DEFAULT_GEARBOX_DESIGN.reverseRatio,
-    reverse: { teeth: [...r.teeth], module: r.module, helix: r.helix, faceWidth: r.faceWidth },
+    reverse: { teeth: [...r.teeth], module: r.module, helix: r.helix, faceWidth: r.faceWidth, ...('shift' in r && r.shift ? { shift: [...r.shift] } : {}) },
     finalDrive: layout.kind === 'layshaft' ? drive.finalDrive.ratio : (record.published.finalDrive ?? final!.teeth[1] / final!.teeth[0]),
     finalPair: !final
       ? null

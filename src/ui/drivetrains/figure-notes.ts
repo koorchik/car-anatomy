@@ -20,5 +20,5 @@ export function frontShareNote(car: CarBody, shown: number, stock: number): stri
   if (car.body.measuredOn) return t('у спокої; виміряно NHTSA на {car}', { car: car.body.measuredOn });
   const magazine = LAYOUT_CARS[car.id]?.weighedBy;
   if (magazine) return t('у спокої; зважив журнал {name}', { name: magazine });
-  return car.unverified.includes('body.frontShare') ? t('у спокої; оцінка, а не дані виробника') : t('у спокої');
+  return car.unverified.includes('body.frontShare') ? t('у спокої; цифра не від виробника') : t('у спокої');
 }

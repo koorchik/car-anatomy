@@ -157,7 +157,7 @@ export class SequentialSection implements Section {
     this.tacho = new Tacho();
     this.el('gbq-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new EngineColumn(this.el('gbq-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition = new EngineColumn(this.el('gbq-action'), { primary: () => void this.toggleIgnition() }, 'sound');
     this.ignition.follow(ctx.audio.level);
     this.lever = new GearSelector(this.el('gbq-lever'), { select: () => this.neutral(), shift: (direction) => this.tap(direction) });
     this.pedal = new Pedal(this.el('gbq-pedal-col'), { setThrottle: (value) => (this.throttle = value), press: () => void this.pressThrottle() });
@@ -452,9 +452,7 @@ export class SequentialSection implements Section {
     this.engineOn = true;
     this.ignition.show(true);
     drive.lock(Math.max(this.engine.spec.idleRpm, this.rig.sim.rpm));
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
-    drive.start();
+    await drive.startWhenReady();
   }
 
   // ---- Frame ----

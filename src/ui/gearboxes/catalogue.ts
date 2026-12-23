@@ -22,6 +22,18 @@ const TITLES: Readonly<Record<string, () => string>> = {
 
 export const gearboxPageTitle = (id: string): string => TITLES[id]?.() ?? ownPage('gearboxes', id)?.title() ?? id;
 
+/** The types in a word or two, for the neighbours' buttons. */
+const SHORT: Readonly<Record<string, () => string>> = {
+  'manual-rwd': () => t('Механічна'),
+  'manual-transaxle': () => t('Двовальна'),
+  automatic: () => t('Автомат'),
+  cvt: () => t('Варіатор'),
+  dct: () => t('Два зчеплення'),
+  'power-split': () => t('Гібрид'),
+  sequential: () => t('Кулачкова'),
+  differential: () => t('Диференціал'),
+};
+
 /** A page's real gearboxes, its own first, each named by its car as the page's list names it. */
 function variantsOf(id: string): CatalogueVariant[] {
   const page = GEARBOX_PAGES.find((p) => p.id === id);
@@ -34,7 +46,7 @@ function variantsOf(id: string): CatalogueVariant[] {
   });
 }
 
-const ITEMS: readonly CatalogueItem[] = GEARBOX_PAGES_SHOWN.map((id) => ({ id, href: href(id), title: () => gearboxPageTitle(id), variants: variantsOf(id) }));
+const ITEMS: readonly CatalogueItem[] = GEARBOX_PAGES_SHOWN.map((id) => ({ id, href: href(id), title: () => gearboxPageTitle(id), short: SHORT[id], variants: variantsOf(id) }));
 
 function locate(route: Route): { item: string; variant?: string } | null {
   if (route.section !== 'gearboxes' || route.page !== 'catalogue') return null;
@@ -57,10 +69,12 @@ export const GEARBOX_CATALOGUE: SectionCatalogue = {
     either: () => t('Попередня або наступна коробка'),
     other: () => t('інша коробка'),
     about: () => t('Про коробку'),
+    variants: () => t('Авто'),
   },
   items: () => ITEMS,
   locate,
   count: gearboxCount,
+  types: ({ n, of }) => t('Тип {n} з {of} · усього коробок {all}', { n, of, all: gearboxCount() }),
   // Only where the designer opens with the very gearbox shown: elsewhere it would open with another one or a blank.
   designerHref: (route) => {
     const at = locate(route);

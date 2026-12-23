@@ -76,6 +76,8 @@ export interface ReverseSetting {
   module: number;
   helix: number;
   faceWidth: number;
+  /** Profile shift of each gear, a layshaft box's only: a published 16-tooth spur gear needs one against undercut. Absent: none. */
+  shift?: number[];
 }
 
 /**
@@ -212,7 +214,7 @@ export const MAX_GEARS = 10;
 
 /**
  * Ratio of the constant-mesh pair a layshaft box gets from its first gear [estimate of the rule, gearbox plan]:
- * i_main = clamp(i_1^0.4, 1.2, 1.8). The E30's 23/45 is 1.96, the TR-6060's 29/38 1.31.
+ * i_main = clamp(i_1^0.4, 1.2, 1.8). The E30's 23/38 is 1.65, the TR-6060's 29/38 1.31.
  */
 export const mainTarget = (first: number): number => Math.min(1.8, Math.max(1.2, first ** 0.4));
 

@@ -43,10 +43,13 @@ import type { CarRecord } from '../../vehicle/car.ts';
 import type { DriveAssembly } from '../../car-designer/assembly-inputs.ts';
 import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
+import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { buildNoteHtml, carArticleHtml, escapeHtml } from './article.ts';
-import { systemCards, type SystemCard } from './cards.ts';
+import { partCards, systemCards, type SystemCard } from './cards.ts';
 import { withDesignedDrive } from './designed-cards.ts';
+import { DriveArticle } from './drive-article.ts';
 import { overviewFrameScale } from './frame.ts';
+import { KeptCars } from './kept-cars.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
@@ -84,6 +87,7 @@ const PAGES: PageIndex = pageIndex({
   gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!),
   drivetrains: (target) => pageShown('drivetrains', target),
   suspensions: (target) => pageShown('suspensions', target),
+  brakes: (target) => pageShown('brakes', target),
 }, { suspensions: (target, carId) => pageHasCar('suspensions', target, carId) });
 
 declare global {
@@ -100,8 +104,8 @@ export class CarSection implements Section {
   readonly id = 'car' as const;
   readonly solidLabel = t('Ціле авто');
   private ctx!: SectionContext;
-  /** Built once per car and kept while the visitor is elsewhere, so coming back is instant. */
-  private readonly built = new Map<string, { model: CarAssembly; cards: Record<CarSystem, SystemCard>; hover: Partial<Record<CarSystem, PartInfo>> }>();
+  /** The cars built and kept while the visitor is elsewhere, so coming back is instant (kept-cars.ts). */
+  private readonly built = new KeptCars<{ model: CarAssembly; cards: Record<CarSystem, SystemCard>; hover: Partial<Record<CarSystem, PartInfo>> }>();
   private model: CarAssembly | null = null;
   private car: CarRecord | null = null;
   private cards: Record<CarSystem, SystemCard> | null = null;
@@ -138,6 +142,8 @@ export class CarSection implements Section {
   private driveRoad: 'straight' | 'lap' = 'straight';
   /** The mode the address asks for and the car has: the ModeTabs' tab shown. */
   private mode: CarMode = 'overview';
+  /** Whether the article stands open beside the drive. */
+  private article!: DriveArticle;
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -147,6 +153,11 @@ export class CarSection implements Section {
     ctx.slots.panel.add(panelHtml());
     ctx.slots.status.add(focusCardHtml());
     this.focusCard = this.$('car-focus');
+    this.article = new DriveArticle(ctx.panels);
+    // The shell's own listeners, on the buttons themselves, have moved the panel already.
+    ctx.slots.root.addEventListener('click', (event) => {
+      if (this.shown && (event.target as Element).closest?.('#panel-close, #panel-toggle-closed')) this.article.pressed();
+    });
     this.listen();
     ctx.view.onChange((mode) => {
       if (!this.shown) return;
@@ -299,6 +310,7 @@ export class CarSection implements Section {
     this.mode = lap ? 'lap' : drive ? 'drive' : lift ? 'lift' : 'overview';
     const first = !this.shown;
     if (first) this.show();
+    this.article.set(this.mode === 'drive', !this.small);
     // The drive of a link keeps the car it shows: the build's own (perhaps with another engine) once it is on the road.
     const placed = linked !== null && this.model ? false : this.showCar(carId);
     const asked = route.query.focus;
@@ -478,6 +490,8 @@ export class CarSection implements Section {
       disabled: mode === this.mode || has(mode) ? undefined : modeMissing(mode),
     }));
     const chips = t('Системи авто');
+    // Over the road and the lift the car needs the stage: its systems wait behind one button.
+    const fold = this.mode === 'overview' ? undefined : t('Системи');
     const actions =
       this.mode === 'lap'
         ? []
@@ -485,6 +499,7 @@ export class CarSection implements Section {
             key: `system:${s}`,
             label: this.cards![s].name,
             chips,
+            fold,
             pressed: s === this.focused,
             run: () => this.setFocus(s === this.focused ? null : s),
           }));
@@ -537,18 +552,13 @@ export class CarSection implements Section {
     const car = carById(carId)!;
     const key = swap ? `${carId}|${swap.key}` : carId;
     this.designedDrive = swap?.driveline?.target ?? null;
-    let built = this.built.get(key);
-    if (!built) {
+    const built = this.built.take(key, !!swap, () => {
       const model = new CarAssembly(swap ? swap.inputs() : carInputs(carId));
       // A build's cards go by the axles its 3D drives, whichever its donor does.
       const own = systemCards({ ...car, drive: model.car.drive }, model);
       const cards = swap?.driveline ? withDesignedDrive(own, model, swap.driveline.name) : own;
-      const hover = Object.fromEntries(
-        CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]),
-      ) as Partial<Record<CarSystem, PartInfo>>;
-      built = { model, cards, hover };
-      this.built.set(key, built);
-    }
+      return { model, cards, hover: partCards(cards) };
+    });
     if (built.model === this.model) return false;
     const { model, cards, hover } = built;
     // Another car comes down off the lift first; enter() puts it up again if the address still asks.
@@ -576,6 +586,7 @@ export class CarSection implements Section {
     // Every car of the overview is framed for one sphere, so cars opened one after another show true size (frame.ts).
     this.ctx.stage.fitScale = this.wholeFit();
     this.ctx.stage.setModel(model, { home: HOME, frameScale: overviewFrameScale(model.group) });
+    this.built.trim(this.small);
     model.setView(this.ctx.view.mode);
     this.posed = null;
     this.ctx.slots.partCard.hidden = true;
@@ -585,7 +596,9 @@ export class CarSection implements Section {
 
   /** The car's article; its name, line and chips go to the TitleBlock (publishTitle). */
   private drawPage(car: CarRecord, build: boolean): void {
-    this.$('car-article').innerHTML = (build ? buildNoteHtml() : '') + carArticleHtml(car, PAGES);
+    const article = this.$('car-article');
+    article.innerHTML = (build ? buildNoteHtml() : '') + carArticleHtml(car, PAGES);
+    fillSiteFigures(article, car);
   }
 
   /**
@@ -608,7 +621,12 @@ export class CarSection implements Section {
     if ((system ?? undefined) !== query.focus) this.ctx.router.replace({ query: focusQuery(query, system) });
     // On a wide screen the card lives in the right panel, which a focus opens if the visitor had closed it. The page is
     // laid out before the camera moves: a relayout frames the stage again (Stage.resize), which would stop the move.
-    if (system && !this.small && !this.ctx.panels.isOpen('right')) this.ctx.panels.setOpen('right', true);
+    if (system && !this.small && !this.ctx.panels.isOpen('right')) {
+      this.ctx.panels.setOpen('right', true);
+      this.article.card(true);
+    } else if (!system) {
+      this.article.card(false);
+    }
     this.relaying = true;
     this.ctx.panels.relayout();
     this.relaying = false;
@@ -660,6 +678,8 @@ export class CarSection implements Section {
     const target = designed ?? drillTarget(this.car, system, shown);
     const open = this.$<HTMLAnchorElement>('car-focus-open');
     open.hidden = !target;
+    // Over the drive and the lift the orange action is the dash's (one a screen).
+    open.classList.toggle('primary', this.mode === 'overview');
     if (target) open.href = drillHref(target);
     const where = this.$('car-focus-where');
     where.textContent = target ? whereText(target) : '';
@@ -675,6 +695,7 @@ export class CarSection implements Section {
 
   leave(_to: Route): void {
     if (!this.shown) return;
+    this.article.set(false, !this.small);
     this.lap?.leave();
     this.lapViewFor = null;
     this.shown = false;
@@ -828,6 +849,7 @@ function whereText(target: SystemTarget): string {
   }
   if (target.section === 'drivetrains' && target.page === 'designer') return t('Конструктор приводу з приводом цієї збірки.');
   if (target.section === 'drivetrains') return t('Сторінка приводу цього авто: від коробки до коліс.');
+  if (target.section === 'brakes') return t('Сторінка гальм цього авто.');
   if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
   // A suspension page that does not list this car yet shows the layout on its typical axle.
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');

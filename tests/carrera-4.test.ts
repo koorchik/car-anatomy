@@ -18,9 +18,10 @@ import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { SLIP } from '../src/drivetrain/solver.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { peakTorque } from '../src/engine/torque-map.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
+import { linksIn } from './source-links-in.ts';
 
 const ID = 'porsche-911-carrera-4-992';
 const car = carById(ID)!;
@@ -48,11 +49,14 @@ describe('the records', () => {
     expect(car.dimensions!.heightM - carreraT.dimensions!.heightM).toBeCloseTo(0.007, 6);
     expect(carreraT.dimensions!.lengthM - car.dimensions!.lengthM).toBeCloseTo(0.011, 6);
     expect(car.massKg).toBeGreaterThan(carreraT.massKg);
-    expect(car.body.frontShare).toBeGreaterThan(carreraT.body.frontShare);
+    // Transport Canada prints 38/62 for the Carrera 4 in whole per cent, and NHTSA weighed 37.8 % on a rear-driven Carrera:
+    // the front drive's 50 kg do not show at that rounding, but they cannot lighten the front axle.
+    expect(car.body.frontShare).toBe(0.38);
+    expect(car.body.frontShare).toBeGreaterThanOrEqual(carreraT.body.frontShare);
   });
 
   it('name a source for the driveline and only real fields of it as unverified', () => {
-    for (const url of line.sources) expect(url).toMatch(/^https:\/\//);
+    for (const url of linksIn(line.sources)) expect(url).toMatch(/^https:\/\//);
     expect(new Set(line.unverified).size).toBe(line.unverified.length);
     for (const path of line.unverified) {
       const value = path.split('.').reduce<unknown>((v, key) => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined), line);

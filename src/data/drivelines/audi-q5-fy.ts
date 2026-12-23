@@ -8,10 +8,10 @@
 // front final drive's shaft inside the output shaft is what an Audi service programme says of the sister box 0CL; for this car's
 // 0CJ it is our reading.
 //
-// Audi publishes neither the clutch's capacity nor when it lets go. 600 N·m, at the gearbox's output, lies between the 400
-// and 500 N·m Porsche gave for its clutches to the front axle and the 1300 N·m we estimate for the GR Yaris
-// (docs/research/drivetrains.md §6.6): half of what first gear brings there at full load and three quarters in second, near
-// the "more than 70 percent" to the rear Audi names for the A6 allroad with the same system. The lag of 0.05 s leaves room in
+// The clutch is rated for 800 N·m: Audi's service programme of 2018 lists the four-wheel drive coupling 0CJ, transmission code
+// VTK080, "coupling with 800 Nm coupling torque" (p. 22). It sits at the gearbox's output, where first gear brings about
+// 1180 N·m at full load and second 810, so from second gear on the rear axle may take practically all of it. When it lets go Audi does not say.
+// The lag of 0.05 s leaves room in
 // the 0.2 s Audi gives that car for the whole way back in, the shaft's run-up included; the pedal and slip at which the axle
 // is wanted are DECOUPLE_ESTIMATE's.
 //
@@ -29,7 +29,7 @@ export const AUDI_Q5_FY: Driveline = {
   driven: 'both',
   transfer: null,
   link: {
-    kind: 'coupling', primary: 'front', coupling: { maxNm: 600, lagS: 0.05, control: 'predictive', decouple: DECOUPLE_ESTIMATE },
+    kind: 'coupling', primary: 'front', coupling: { maxNm: 800, lagS: 0.05, control: 'predictive', decouple: DECOUPLE_ESTIMATE },
     overspeed: 0, place: 'gearbox', decoupler: 'right',
   },
   front: {
@@ -65,11 +65,11 @@ export const AUDI_Q5_FY: Driveline = {
     'https://audi-technology-portal.de/en/download?file=1406',
     'https://www.audi-technology-portal.de/en/download?file=1602',
     'https://static.nhtsa.gov/odi/tsbs/2018/MC-10153124-9999.pdf',
+    'https://static.nhtsa.gov/odi/tsbs/2018/MC-10144688-9999.pdf',
     'https://static.nhtsa.gov/odi/tsbs/2015/MC-10118336-9999.pdf',
     'https://www.audi.com/en/press-releases/intelligent-integrated-instantly-available-quattro-ultra-in-the-audi-a6-allroad-18362/download',
   ],
   unverified: [
-    'link.coupling.maxNm',
     'link.coupling.lagS',
     'link.coupling.decouple',
     'front.shaft',

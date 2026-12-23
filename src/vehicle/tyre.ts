@@ -237,11 +237,17 @@ export interface Tyre {
   /** The load the set is centred on, N, and the peak friction it has there on a dry road at zero camber. */
   wheelLoadN: number;
   mu: number;
+  /** The set the tyre brakes on, where it is not the one it drives on (car-tyre.ts, onChassis): the two differ in the peak along only. */
+  braking?: MfSet;
 }
 
-/** Slip angle (as tan) and longitudinal slip at which a set saturates, D/K at its nominal load and zero camber. */
-const saturationAlpha = (p: MfSet): number => (p.PDY1 * p.LMUY) / Math.abs(p.PKY1 * Math.sin(2 * Math.atan(1 / p.PKY2)));
-const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
+/** The set a tyre holds a braked wheel with. */
+export const brakingSet = (t: Tyre): MfSet => t.braking ?? t.set;
+
+/** Slip angle (as tan) and longitudinal slip at which a set saturates, D/K at its nominal load and zero camber: the scale
+ *  of the combined-slip weights, for whoever changes a set's peaks or stiffness (src/tyres/size.ts). */
+export const saturationAlpha = (p: MfSet): number => (p.PDY1 * p.LMUY) / Math.abs(p.PKY1 * Math.sin(2 * Math.atan(1 / p.PKY2)));
+export const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
 
 /**
  * Tyre `id` fitted to a wheel load: LFZO·FNOMIN becomes the load, the end of the range moves with it, and LMUY and LMUX
@@ -335,9 +341,12 @@ const scratch = newMfForces();
  * One step of tyre `t` on `side`: wheel spin ω, rad/s, rolling radius r, m, wheel-centre velocity along and across the
  * wheel heading, m/s, load F_z, N, inclination γ, rad, surface share of dry friction, step dt, s. Advances `s` and
  * writes `o`. Allocates nothing.
+ *
+ * `plough` is for a loose road (SURFACE_PLOUGH, surface.ts): the wedge of stones before a sliding wheel holds it with
+ * plough·F_z times the share of the patch that slides, over the friction and past its peak.
  */
-export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, radiusM: number, vx: number, vy: number, fz: number, gamma: number, surfaceMu: number, dt: number, o: TyreForces): void {
-  const p = t.set;
+export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, radiusM: number, vx: number, vy: number, fz: number, gamma: number, surfaceMu: number, dt: number, o: TyreForces, plough = 0): void {
+  let p = t.set;
   if (!(fz > 0)) {
     s.ux = s.uy = 0;
     o.fx = o.fy = o.mz = o.dFxdOmega = o.dFxdV = o.kappa = o.alpha = o.dx = o.dy = 0;
@@ -351,6 +360,9 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
   const ay = 1 + (dt * avx) / sy;
   let ux = (s.ux + dt * vsx) / ax;
   let uy = (s.uy + dt * vy) / ay;
+  // The tyre brakes while its deflection pulls against its motion. The sets part from the same line at no slip (their
+  // stiffness is one), so the force is continuous where the deflection changes its sign.
+  if (t.braking && ux * vx < 0) p = t.braking;
 
   // Below LOW_SPEED_MS the force fades from the Magic Formula into the carcass spring K·u/σ inside the friction
   // ellipse, and a damper of the deflection fades in. A rolling patch slides in part at any slip, which bends the MF
@@ -421,6 +433,15 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
   o.alpha = alpha;
   o.dx = dxPeak;
   o.dy = dyPeak;
+  if (plough === 0) return;
+  // The slip share is |κ|, a locked wheel's 1; a wheel spinning past it digs no deeper.
+  const slides = Math.abs(kappa) < 1;
+  o.fx = fx + plough * fz * (slides ? kappa : sgn(kappa));
+  if (slides && !cappedX) {
+    const dPdu = (plough * fz) / sx;
+    o.dFxdOmega += (dPdu * dt * radiusM) / ax;
+    o.dFxdV += (dPdu * (-dt - (ux * dt * sgn(vx)) / sx)) / ax;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

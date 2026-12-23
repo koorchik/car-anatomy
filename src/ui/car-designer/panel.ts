@@ -7,7 +7,8 @@
 // slider being dragged keeps its place.
 
 import type { CarBuild } from '../../car-designer/build.ts';
-import { buildControls, CONTROL_GROUPS, type BuildControl, type ControlGroup } from '../../car-designer/controls.ts';
+import { buildControls, CONTROL_GROUPS, type BuildControl, type ChoiceOption, type ControlGroup } from '../../car-designer/controls.ts';
+import { myUnits } from '../../car-designer/mine.ts';
 import type { ControlEffects } from '../../car-designer/sensitivity.ts';
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -27,6 +28,8 @@ export interface PanelHandlers {
   /** A control moved: the build it gives (the control's own set(), through editBuild). */
   edit(controlId: string, next: CarBuild): void;
   preset(id: string): void;
+  /** The build before the last "Put in the car", from the list of presets. */
+  previous(): void;
   /** 'Reset': the donor shown as made. */
   reset(): void;
   /** The address of the build shown, for 'Copy link'. */
@@ -43,6 +46,24 @@ const JUMP_LABELS: Record<BuildUnit, () => string> = {
 };
 
 const UNIT_GROUP: Record<BuildUnit, ControlGroup> = { engine: 'engine', gearbox: 'gearbox', driveline: 'driveline', suspension: 'suspension' };
+
+/** The options of a list, those of one group under its name. */
+export function optionsHtml(options: readonly ChoiceOption[]): string {
+  let html = '';
+  let open: string | undefined;
+  for (const [value, name, extra] of options) {
+    if (extra?.group !== open) {
+      if (open !== undefined) html += '</optgroup>';
+      open = extra?.group;
+      if (open !== undefined) html += `<optgroup label="${escapeHtml(open)}">`;
+    }
+    html += `<option value="${escapeHtml(value)}"${extra?.off ? ' disabled' : ''}>${escapeHtml(name)}</option>`;
+  }
+  return open === undefined ? html : `${html}</optgroup>`;
+}
+
+/** The preset that brings the build before the last "Put in the car" back. */
+const PREVIOUS = 'previous';
 
 const digitsOf = (step: number): number => (step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
 const numberText = (v: number, step: number): string => {
@@ -87,7 +108,8 @@ export class BuildPanel {
     this.presetSelect.addEventListener('change', () => {
       const id = this.presetSelect.value;
       this.presetSelect.value = '';
-      if (id) handlers.preset(id);
+      if (id === PREVIOUS) handlers.previous();
+      else if (id) handlers.preset(id);
     });
     const actions = designerActionsRow({ reset: () => handlers.reset(), link: () => handlers.link() });
     this.note.className = 'cd-note';
@@ -106,10 +128,17 @@ export class BuildPanel {
     this.note.hidden = !text;
   }
 
+  /** Offers the build before the last "Put in the car" first in the list of presets, for as long as there is one. */
+  setPrevious(on: boolean): void {
+    const was = this.presetSelect.querySelector(`option[value="${PREVIOUS}"]`)?.closest('optgroup');
+    if (!on) was?.remove();
+    else if (!was) this.presetSelect.firstElementChild!.insertAdjacentHTML('afterend', optionsHtml([[PREVIOUS, t('Попередня збірка'), { group: t('Мої') }]]));
+  }
+
   /** The controls of a build; the jumps under the groups lead where `jumps` says (null hides one). */
   sync(b: CarBuild, jumps: Partial<Record<BuildUnit, string | null>>): void {
     this.build = b;
-    this.controls = buildControls(b);
+    this.controls = buildControls(b, myUnits());
     const shape = shapeOf(b, this.controls) + JSON.stringify(jumps);
     if (shape !== this.shape) {
       this.shape = shape;
@@ -144,8 +173,7 @@ export class BuildPanel {
       for (const c of list) {
         const id = `cd-ctl-${c.id}`;
         if (c.kind === 'choice') {
-          const options = c.options(b).map(([v, name]) => `<option value="${escapeHtml(v)}">${escapeHtml(name)}</option>`).join('');
-          parts.push(`<div class="cd-ctl" data-control="${c.id}"><label class="cd-ctl-head" for="${id}"><span>${escapeHtml(c.label)}</span></label><select class="cd-select" id="${id}">${options}</select>`);
+          parts.push(`<div class="cd-ctl" data-control="${c.id}"><label class="cd-ctl-head" for="${id}"><span>${escapeHtml(c.label)}</span></label><select class="cd-select" id="${id}">${optionsHtml(c.options(b))}</select>`);
         } else {
           const { min, max } = c.range(b);
           parts.push(

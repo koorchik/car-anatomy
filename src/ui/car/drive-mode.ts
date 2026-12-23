@@ -28,11 +28,15 @@
 //
 // Stage U9b: the dash is the shared widgets' (car-dash.ts), and the words, the live oil and the warning are status
 // cards over the stage (ctx.status).
+//
+// Brakes that heat (brakes plan, stage B7a): a car whose brakes the site has a record of drives on them
+// (drive-brakes.ts of the builder), and drive-brakes.ts here shows what the heat does to them.
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
-import { factoryBuild, type CarBuild } from '../../car-designer/build.ts';
+import { factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
+import { withOwnBrakes } from '../../car-designer/drive-brakes.ts';
 import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
 import { drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
 import { drivelineName } from '../../car-designer/driveline-words.ts';
@@ -53,6 +57,7 @@ import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { RoadRoom } from '../../scene/car/road-look.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
 import { TrackModel } from '../../scene/car/track-model.ts';
+import { dashKeys, keyMark } from '../../shell/key-words.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../../vehicle/lap-driver.ts';
@@ -62,14 +67,22 @@ import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { stopIn } from '../../data/published-figures.ts';
+import { factoryModelHtml, publishedOf, publishedText, type FigureRow } from '../widgets/factory-model.ts';
 import { CrankRpm, MetresPerS2, Milliseconds, Radians, Seconds } from '../../shared/units.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
+import { DriveBrakes } from './drive-brakes.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
 import { DriveOil } from './drive-oil.ts';
 import { focusQuery } from './modes.ts';
 import '../engines/engines.css';
 
+/** The run waits for an engine it has started: looks this often, and no longer than the second, ms. */
+const SETTLE_MS = 900;
+const CATCH_MS = 8000;
+/** The keys the sentences name; none on a touch screen. */
+const KEYS = dashKeys();
 /** The brake pedal and its key ease toward floored, and how fast, 1/s. */
 const BRAKE_RATE = 6;
 /** The clutch's key and pedal: as on the lift (lift-mode.ts) [estimate]. */
@@ -146,7 +159,7 @@ export async function prepareDrive(build: CarBuild): Promise<DriveBuild> {
   let started = performance.now();
   for (;;) {
     const r = steps.next();
-    if (r.done) return r.value;
+    if (r.done) return withOwnBrakes(r.value);
     if (performance.now() - started > 12) {
       await new Promise((resolve) => setTimeout(resolve, 0));
       started = performance.now();
@@ -154,16 +167,15 @@ export async function prepareDrive(build: CarBuild): Promise<DriveBuild> {
   }
 }
 
-/** The drive's own column of the dash: the run, the gears' owner, the clutch and the box, and the straight's or lap's figures. */
+/** The drive's own column of the dash: the gears' owner, the clutch and the box, and the straight's or lap's figures. */
 const extraHtml = (): string => `<div class="lift-buttons">
-        <button class="btn primary drive-launch" id="drive-launch" type="button" aria-pressed="false">${t('Розгін 0–100–0')} <kbd>L</kbd></button>
         <button class="btn drive-lap-gears" id="drive-lap-gears" type="button" aria-pressed="true" hidden>${t('Передачі: водій')}</button>
         <button class="btn lift-auto-clutch" id="drive-auto-clutch" type="button" aria-pressed="true">${t('Автозчеплення')}</button>
         <button class="btn drive-dct-auto" id="drive-dct-auto" type="button" aria-pressed="true" hidden title="${t('Коробка з двома зчепленнями: увімкнено — передачі вибирає вона сама (D), вимкнено — ви, кнопками передач або цифрами, як пелюстками (M)')}">${t('Передачі: коробка')}</button>
       </div>
       <dl class="lift-wheels drive-figures" id="drive-straight-figures">
-        <div><dt>0–100 ${t('км/год')}</dt><dd id="drive-to100">—</dd></div>
-        <div><dt>100–0 ${t('км/год')}</dt><dd id="drive-stop">—</dd></div>
+        <div><dt>0–100 ${t('км/год')}<small class="drive-published" id="drive-to100-published" hidden></small></dt><dd id="drive-to100">—</dd></div>
+        <div><dt>100–0 ${t('км/год')}<small class="drive-published" id="drive-stop-published" hidden></small></dt><dd id="drive-stop">—</dd></div>
       </dl>
       <dl class="lift-wheels drive-figures" id="drive-lap-figures" hidden>
         <div><dt id="drive-lap-n">${t('Коло')}</dt><dd id="drive-lap-now">—</dd></div>
@@ -183,6 +195,7 @@ const cardHtml = (): string => `<div class="drive-card" id="drive-caption">
     <p class="drive-text" id="drive-caption-text" aria-live="polite"></p>
     <p class="drive-text" id="drive-no-road" hidden>${t('Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.')}</p>
     <p class="drive-split" id="drive-lap-split" hidden></p>
+    <div class="drive-factory" id="drive-factory" hidden></div>
     <p class="drive-note" id="drive-note"></p>
   </div>`;
 
@@ -209,6 +222,8 @@ export class DriveMode {
   private readonly carDash: CarDash;
   /** The centre differential's column, on a car whose centre lock is set in levels (the WRX STI's DCCD, stage V3b). */
   private readonly centre: CentreDash;
+  /** The brakes' column, card and lines, on a car that drives on its own brakes (stage B7a). */
+  private readonly brakes: DriveBrakes;
   /** The status cards: the drive's words, the lap's map, the live oil, and the warning that offers the drive without sound. */
   private readonly card: StatusCard;
   private readonly mapCard: StatusCard;
@@ -239,7 +254,8 @@ export class DriveMode {
    *  last reached it. */
   private offered = false;
   private keptSound = false;
-  private starting = false;
+  /** The run asked for while the engine is still starting; null: none waits. */
+  private runWait: object | null = null;
   private pausedForMute = false;
   private brakePointer = false;
   private brakeKey = false;
@@ -272,7 +288,7 @@ export class DriveMode {
     });
     ctx.audio.level.onChange(() => this.syncSound());
     this.carDash = new CarDash(
-      { id: 'drive', extra: extraHtml() },
+      { id: 'drive', run: { id: 'drive-launch', label: t('Розгін 0–100–0'), note: t('водій проїде сам') }, extra: extraHtml() },
       {
         ignition: () => void this.toggleIgnition(),
         mute: (muted) => ctx.audio.level.setMuted(muted),
@@ -280,6 +296,7 @@ export class DriveMode {
         gear: (name) => this.gear(name),
         throttle: (value) => this.engineDrive?.setPedal(value),
         press: () => void this.pressThrottle(),
+        run: () => void this.launch(),
       },
     );
     this.centre = new CentreDash(ctx, 'drive-centre', 'torque', () => this.engineDrive);
@@ -294,6 +311,7 @@ export class DriveMode {
     this.oilCard.set({ title: t('Олива наживо') });
     this.gauges = fromHtml(gaugesHtml());
     this.oilCard.el.append(this.gauges);
+    this.brakes = new DriveBrakes(ctx, () => this.engineDrive);
     this.offerCard = ctx.status.card('drive-offer');
     this.offerCard.set({ text: t('Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.'), tone: 'warn' });
     this.offer = fromHtml(offerHtml());
@@ -345,7 +363,6 @@ export class DriveMode {
   }
 
   private listen(): void {
-    this.$('drive-launch').addEventListener('click', () => void this.launch());
     this.$('drive-auto-clutch').addEventListener('click', () => this.setAutoClutch(!this.autoClutch));
     this.$('drive-dct-auto').addEventListener('click', () => this.setBoxShifts(!this.boxShifts));
     this.caption.querySelector('.drive-roads')!.addEventListener('click', (event) => {
@@ -440,7 +457,9 @@ export class DriveMode {
     this.drawMine();
     this.drawRoad();
     this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
+    this.drawFactory(null);
     this.centre.setCar('awd' in drive.cd ? drive.cd : null, levelsOf(drive));
+    this.brakes.setCar(drive.perf.donor.id, !!drive.spec.brakes);
     keys.use([DRIVE_KEY_CONTEXT, ...this.centre.keys, 'car']);
     this.show(true);
   }
@@ -449,6 +468,7 @@ export class DriveMode {
   leave(): void {
     const model = this.model;
     if (!model) return;
+    this.runWait = null;
     const drive = this.engineDrive!;
     this.carDash.pedal.reset();
     drive.setLoad(null);
@@ -464,6 +484,7 @@ export class DriveMode {
     this.removeRoad();
     this.oil.stop();
     this.centre.setCar(null, null);
+    this.brakes.setCar(null, false);
     this.model = null;
     this.drive = null;
     this.pose = null;
@@ -514,10 +535,12 @@ export class DriveMode {
   setRoad(road: DriveRoad): void {
     if (!this.model || !this.drive || road === this.roadKind) return;
     this.roadKind = road;
+    this.runWait = null;
     const drive = this.engineDrive!;
     this.carDash.pedal.reset();
     drive.setLoad(this.loadSpec());
     this.centre.resend();
+    this.brakes.resend();
     this.brakeSent = this.clutchSent = -1;
     this.autoClutch = true;
     this.drawAutoClutch();
@@ -534,12 +557,13 @@ export class DriveMode {
     if (this.caption.parentElement !== this.card.el) this.card.el.append(this.caption);
     this.drawMine();
     for (const b of this.caption.querySelectorAll<HTMLButtonElement>('button[data-road]')) b.setAttribute('aria-pressed', String((b.dataset.road === 'lap') === lap));
-    this.$('drive-launch').hidden = lap;
+    this.carDash.offerRun(!lap);
     this.$('drive-lap-gears').hidden = !lap;
     this.$('drive-straight-figures').hidden = lap;
     this.$('drive-lap-figures').hidden = !lap;
     this.$('drive-pace-row').hidden = !lap;
     this.$('drive-note').hidden = lap;
+    this.$('drive-factory').hidden = lap || !this.$('drive-factory').innerHTML;
     this.mapCard.show(lap && this.on);
     this.gauges.dataset.road = this.roadKind;
     this.$<HTMLInputElement>('drive-pace').value = String(Math.round(this.pace * 100));
@@ -572,8 +596,9 @@ export class DriveMode {
   private noteText(): string {
     const d = this.drive!;
     const perf = d.perf;
-    // A car with both axles driven has the gearbox section's figure of its box and its drive together.
-    const base = 'awd' in d.cd ? t('Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) }) : t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
+    // A car as made with a published 0–100 has the model's beside it, with the reason (drawFactory). A car with both axles
+    // driven has the gearbox section's figure of its box and its drive together.
+    const base = this.published('zeroTo100') ? t('Кермо тримає водій-автомат.') : 'awd' in d.cd ? t('Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) }) : t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
     const levels = levelsOf(d);
     let centre = '';
     if (levels) {
@@ -590,31 +615,69 @@ export class DriveMode {
     return `${build}${shown}${drawn} ${base}${centre}`;
   }
 
+  /** What is published of the car on the road; nothing for a build, which is no car anybody measured. */
+  private published(figure: 'zeroTo100' | 'stop'): FigureRow['published'] | undefined {
+    const d = this.drive!;
+    return isFactory(d.build) ? publishedOf(d.perf.donor, figure) : undefined;
+  }
+
+  /** The published figures: beside the stopwatch's on the dash, and in the card with the model's and why they differ. */
+  private drawFactory(stopM: number | null): void {
+    const to100 = this.published('zeroTo100');
+    const stop = this.published('stop');
+    for (const [id, p] of [['drive-to100-published', to100], ['drive-stop-published', stop]] as const) {
+      const el = this.$(id);
+      el.hidden = !p;
+      el.textContent = p ? publishedText(p) : '';
+    }
+    const rows: FigureRow[] = [];
+    if (to100) rows.push({ published: to100, model: this.drive!.perf.zeroTo100S });
+    if (stop) rows.push({ published: stopIn('drive', stop), model: stopM ?? undefined, waits: t('після заїзду') });
+    const box = this.$('drive-factory');
+    box.innerHTML = factoryModelHtml(rows);
+    box.hidden = this.roadKind === 'lap' || !rows.length;
+  }
+
   gear(name: string): void {
     const spec = this.drive?.spec;
     if (!spec || (name !== 'N' && !spec.control.gears.some((g) => g.name === name))) return;
     this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'gear', gear: name });
   }
 
-  /** The straight's run from a standstill; pressed again during the run, it gives the car back. */
+  /** The straight's run from a standstill; pressed again during the run or while it waits for the engine, it is given up. */
   private async launch(): Promise<void> {
     const drive = this.engineDrive;
     if (!drive || this.roadKind === 'lap') return;
+    if (this.runWait) {
+      this.runWait = null;
+      return;
+    }
     const v = drive.snapshot().vehicle;
     if (v?.launch && v.launch !== 'off') {
       drive.loadCommand({ kind: 'vehicle', action: 'launch', on: false });
       return;
     }
     if (v && Math.abs(v.speed) > 0.1) {
-      this.$('drive-caption-text').textContent = t('Розгін починається з місця: зупиніть авто (B).');
+      this.$('drive-caption-text').textContent = t('Розгін починається з місця: зупиніть авто{brake}.', KEYS);
       return;
     }
     const state = drive.snapshot().state;
-    if (state !== 'running' && state !== 'cranking') {
-      await this.toggleIgnition();
-      // The engine settles at idle before the launch.
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      if (this.engineDrive !== drive) return;
+    if (state !== 'running') {
+      // Another road or car, and the button pressed again, end this wait: its run belongs to the car it was asked for.
+      const wait = (this.runWait = {});
+      // Taken back while the sound was on its way (the button pressed again, the mode left): no launch either.
+      if (state !== 'cranking' && !(await this.startEngine(drive))) {
+        if (this.runWait === wait) this.runWait = null;
+        return;
+      }
+      // The engine catches, however late on a busy machine, and settles at idle before the launch.
+      const until = performance.now() + CATCH_MS;
+      do await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+      while (this.runWait === wait && drive.wantsRunning && drive.snapshot().state === 'cranking' && performance.now() < until);
+      if (this.runWait !== wait) return;
+      this.runWait = null;
+      // The engine was switched off, or the mode left, meanwhile.
+      if (this.engineDrive !== drive || !drive.wantsRunning || drive.snapshot().state !== 'running') return;
     }
     this.carDash.pedal.reset();
     this.brakeSent = -1;
@@ -654,7 +717,7 @@ export class DriveMode {
 
   private drawAutoClutch(): void {
     this.$('drive-auto-clutch').setAttribute('aria-pressed', String(this.autoClutch));
-    this.$('drive-clutch-key').textContent = this.autoClutch ? t('авто') : 'C';
+    this.$('drive-clutch-key').textContent = this.autoClutch ? t('авто') : keyMark('KeyC');
   }
 
   private holdClutch(on: boolean, by: 'key' | 'pointer'): void {
@@ -711,22 +774,24 @@ export class DriveMode {
     const drive = this.engineDrive;
     if (!drive) return;
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       drive.stop();
       this.carDash.engine(false);
       return;
     }
-    this.starting = true;
+    await this.startEngine(drive);
+  }
+
+  /** Starts the engine with its sound; false when the start was taken back before the sound came. */
+  private startEngine(drive: Drive): Promise<boolean> {
     this.carDash.engine(true);
-    await drive.ensureAudio();
-    if (this.engineDrive !== drive) return;
-    drive.start();
-    this.starting = false;
+    return drive.startWhenReady();
   }
 
   private async pressThrottle(): Promise<void> {
-    const state = this.engineDrive?.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    const drive = this.engineDrive;
+    const state = drive?.snapshot().state;
+    if (state === 'off' || state === 'stopping') await this.startEngine(drive!);
   }
 
   /** The drive's frame: the pedals sent, the dash drawn, the car posed on the road and written into `frame`. */
@@ -756,7 +821,7 @@ export class DriveMode {
     const spec = this.drive.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
     this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
-    if (running !== this.carDash.engineOn && !this.starting) this.carDash.engine(running);
+    if (running !== this.carDash.engineOn && !drive.startPending) this.carDash.engine(running);
     if (this.autoClutch) this.fillClutch(1 - v.clutch);
     const shownBrake = Math.round(v.brake * 100);
     if (shownBrake !== this.brakeFilled) {
@@ -769,6 +834,7 @@ export class DriveMode {
     this.drawDash(v, running, known(st?.to100), known(st?.stopS), known(st?.stopM));
     if (v.lap) this.drawLap(v.lap);
     this.centre.frame(v);
+    this.brakes.frame(v, model);
 
     const pose = this.pose.update(v, dt);
     const e = frame.engine;
@@ -830,14 +896,18 @@ export class DriveMode {
     };
     // A dual-clutch box shows the gear waiting on the free side too: the swap goes there.
     const waits = !!v.dct && v.dct.waiting !== 'N' && v.gear !== 'N' && v.gear === v.selected;
-    this.carDash.speed(v.speed * 3.6, v.gear !== v.selected ? `${v.gear}→${v.selected}` : waits ? t('{gear}, чекає {next}', { gear: v.gear, next: v.dct!.waiting }) : v.gear);
     set('drive-to100', 'to100', to100 === null ? '—' : t('{s} с', { s: num(to100, 2) }));
+    const timed = to100 !== null && this.roadKind === 'straight' && v.gear === 'N' && v.selected === 'N' && Math.abs(v.speed) < 0.15;
+    this.carDash.speed(v.speed * 3.6, v.gear !== v.selected ? `${v.gear}→${v.selected}` : waits ? t('{gear}, чекає {next}', { gear: v.gear, next: v.dct!.waiting }) : v.gear, timed ? `0–100\n${s.to100}` : '');
+    const stopBefore = s.stop;
     set('drive-stop', 'stop', stopS === null || stopM === null ? '—' : t('{s} с, {m} м', { s: num(stopS, 2), m: num(stopM, 1) }));
+    if (s.stop !== stopBefore) this.drawFactory(stopM);
     this.carDash.gear(v.selected);
     const phase = v.launch ?? 'off';
-    if (phase !== s.launch) {
-      s.launch = phase;
-      this.$('drive-launch').setAttribute('aria-pressed', String(phase !== 'off'));
+    const run = this.runWait || phase !== 'off' ? 'on' : 'off';
+    if (run !== s.launch) {
+      s.launch = run;
+      this.carDash.setRun(run === 'on' ? t('Перервати') : t('Розгін 0–100–0'), run === 'on');
     }
     set('drive-caption-text', 'caption', this.captionText(v, phase, running));
   }
@@ -909,32 +979,35 @@ export class DriveMode {
           pause: num(this.drive!.spec.launch?.gears[0]?.pauseS ?? 0.25, 2),
         });
       case 'brake':
+        if (v.brakes) return t('Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): нога тисне на всю, а водій тримає кожне колесо трохи нижче межі шини. Рух авто стає теплом: дивіться на диски в показнику «Гальма».');
         return t('Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.');
       case 'off':
         break;
     }
-    if (v.speed > 2 && v.wheelOmega.some((w, i) => w * v.wheelRadius[i]! < 0.3 * v.speed)) {
+    if (!v.brakes && v.speed > 2 && v.wheelOmega.some((w, i) => w * v.wheelRadius[i]! < 0.3 * v.speed)) {
       return t('Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпустіть гальмо трохи, і колеса знову покотяться.');
     }
     if (Math.abs(v.speed) < 0.15 && v.gear === 'N') {
       return running
-        ? t('Авто стоїть на прямій. Увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.')
-        : t('Авто стоїть на старті прямої. Заведіть двигун (S), увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.');
+        ? t('Авто стоїть на прямій. Натисніть «Розгін 0–100–0»{launch}, і водій проїде сам. Або ведіть самі: увімкніть першу (1) і тисніть газ{gas}.', KEYS)
+        : t('Авто стоїть на старті прямої. Натисніть «Розгін 0–100–0»{launch}, і водій проїде сам. Або ведіть самі: заведіть двигун{start}, увімкніть першу (1) і тисніть газ{gas}.', KEYS);
     }
     if (this.dual) {
       return this.boxShifts
-        ? t('Газ (пробіл) і гальмо (B): передачі вибирає коробка (D), поки на другому валу чекає наступна. Вимкніть «Передачі: коробка», щоб перемикати самому (1–{n}).', { n: String(this.drive!.cd.gears.length) })
+        ? t('Газ{gas} і гальмо{brake}: передачі вибирає коробка (D), поки на другому валу чекає наступна. Вимкніть «Передачі: коробка», щоб перемикати самому (1–{n}).', { ...KEYS, n: String(this.drive!.cd.gears.length) })
         : t('Передачі ваші (1–{n}), як пелюстками: коробка тримає передачу до відсічки, сама понижує лише перед зупинкою й відмовляє, якщо двигун вийшов би за межу обертів.', { n: String(this.drive!.cd.gears.length) });
     }
-    return t('Газ (пробіл), гальмо (B), зчеплення (C), передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.', {
+    return t('Газ{gas}, гальмо{brake}, зчеплення{clutch}, передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.', {
+      ...KEYS,
       n: String(this.drive!.cd.gears.length),
     });
   }
 
   private lapCaption(l: LapFrame, running: boolean): string {
-    if (!running) return t('Авто стоїть на старті кола. Заведіть двигун (S), і водій-автомат поїде сам.');
+    if (!running) return t('Авто стоїть на старті кола. Заведіть двигун{start}, і водій-автомат поїде сам.', KEYS);
     if (l.phase === 'visitor') return t('Педалі ваші, поки ви їх тримаєте: водій кермує далі й візьме газ і гальмо, щойно ви їх відпустите.');
-    return t('Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ (пробіл) і гальмо (B) ваші, поки тиснете; передача (1–{n}) забирає важіль.', {
+    return t('Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ{gas} і гальмо{brake} ваші, поки тиснете; передача (1–{n}) забирає важіль.', {
+      ...KEYS,
       n: String(this.drive!.cd.gears.length),
     });
   }
@@ -942,7 +1015,7 @@ export class DriveMode {
   private show(on: boolean): void {
     // Only the dash of the mode on the road is in the page, so its ids (#ignition, #pedal) stay unique.
     const parent = this.ctx.slots.dash.parent;
-    for (const el of this.carDash.columnsWith(this.centre.column)) {
+    for (const el of this.carDash.columnsWith(this.centre.column, this.brakes.column)) {
       if (on) parent.append(el);
       else el.remove();
     }

@@ -17,6 +17,7 @@ import { TOOTH_PARTS } from '../src/scene/gearbox/tooth-parts.ts';
 import { AWD_PARTS } from '../src/scene/gearbox/awd-parts.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { DRUM_BRAKE_PARTS } from '../src/scene/brakes/drum-parts.ts';
+import { ABS_PARTS } from '../src/scene/brakes/abs-parts.ts';
 import { CORNER_BRAKE_PARTS } from '../src/scene/brakes/corner-parts.ts';
 import { BRAKE_PARTS } from '../src/scene/brakes/parts.ts';
 import { HYDRAULIC_PARTS } from '../src/scene/brakes/hydraulic-parts.ts';
@@ -38,7 +39,7 @@ const SECTIONS: Array<{ name: string; prefix: string | null; dictionaries: PartD
   { name: 'suspensions', prefix: 'susp.', dictionaries: [SUSPENSION_REGISTERED, TYRE_PARTS, STEERING_PARTS] },
   { name: 'cylinder', prefix: 'cyl.', dictionaries: [CYLINDER_PARTS] },
   { name: 'drivetrains', prefix: 'drv.', dictionaries: [DRIVELINE_PARTS] },
-  { name: 'brakes', prefix: 'brk.', dictionaries: [BRAKE_PARTS, DRUM_BRAKE_PARTS, CORNER_BRAKE_PARTS, HYDRAULIC_PARTS] },
+  { name: 'brakes', prefix: 'brk.', dictionaries: [BRAKE_PARTS, DRUM_BRAKE_PARTS, CORNER_BRAKE_PARTS, HYDRAULIC_PARTS, ABS_PARTS] },
   { name: 'car', prefix: 'car.', dictionaries: [BODY_PARTS, CAR_PARTS] },
 ];
 const PREFIXES = SECTIONS.flatMap((s) => (s.prefix ? [s.prefix] : []));

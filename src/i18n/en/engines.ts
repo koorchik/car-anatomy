@@ -162,7 +162,7 @@ export const ENGINE_TEXT_EN: Record<string, PageTextEn> = {
     },
   },
   'v6-90': {
-    title: '90° V6, uneven firing',
+    title: '90° V6',
     example: 'Buick 231 (pre-1977)',
     article: {
       lead: 'A V8 minus two cylinders: it inherited the geometry and lost the even firing.',

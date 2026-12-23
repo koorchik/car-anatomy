@@ -1,0 +1,4 @@
+{"searched":["torqueRpm","design.compression","years","design.rpmLimit","firing.order","design.blockMaterial"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"powerHp","found":110,"unit":"hp","doc":"catalogues/engine-1-6-hdi-9hz-dv6ted4-real-world-experience-common-issues-fuel-2025","quote":"· 109 hp 9HZ DV6TED4 PSA 1.6L · 110 hp","verdict":"weak","was":110,"read":"2026-12-23"}
+{"field":"torqueNm","found":240,"unit":"N·m","doc":"encyclopedia/en-ford-dld-engine","quote":"(73 kW; 98 hp) at 3850 rpm and 240 N⋅m (177 lb⋅ft) at 1750 rpm. Early 2005 saw the more","verdict":"weak","was":240,"read":"2026-12-23"}
+{"field":"torqueRpm","found":1750,"unit":"rpm","doc":"encyclopedia/en-ford-dld-engine","quote":"(73 kW; 98 hp) at 3850 rpm and 240 N⋅m (177 lb⋅ft) at 1750 rpm. Early 2005 saw the more","verdict":"weak","was":1750,"read":"2026-12-23"}

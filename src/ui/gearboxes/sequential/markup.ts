@@ -3,6 +3,7 @@
 // the other gearbox pages (gbx-…, gbc-…) are shared where the piece looks the same.
 
 import { t } from '../../../i18n/t.ts';
+import { keyMark, touchScreen } from '../../../shell/key-words.ts';
 import { gearSelectorHtml } from '../../widgets/gear-selector.ts';
 import { pedalHtml } from '../../widgets/pedal.ts';
 import { engineColumnHtml } from '../engine-column.ts';
@@ -16,7 +17,7 @@ export const toolsHtml = (): string => `<label class="check" id="gbq-glow-tool">
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbq-article" data-panel-tab="about" tabindex="0"></div>`;
 
 // 'Performance': what the page shows, the run with the cuts, its chart and the drum's figures.
-export const resultsHtml = (): string => `<p class="gbx-mode-note"><b>${t('Мотоцикл на дорозі')}</b> <span>${t('E — передача вгору, Q — вниз, пробіл — газ')}</span></p>
+export const resultsHtml = (): string => `<p class="gbx-mode-note"><b>${t('Мотоцикл на дорозі')}</b> <span>${touchScreen() ? '' : t('E — передача вгору, Q — вниз, пробіл — газ')}</span></p>
   <div class="panel-scroll gbc-results gbq-results" id="gbq-results" tabindex="0">
     <div class="gbq-actions">
       <button class="btn" id="gbq-run" type="button">${t('Розгін з відсічками')}</button>
@@ -35,11 +36,11 @@ export const resultsHtml = (): string => `<p class="gbx-mode-note"><b>${t('Мо�
 
 // The dash: the shared action column, the tachometer, the gas, the shared lever Q ▼ / E ▲ with the gear between, then
 // the speed, the cut and neutral.
-export const dashHtml = (): string => `${engineColumnHtml('gbq-action')}
+export const dashHtml = (): string => `${engineColumnHtml('gbq-action', 'sound')}
     <section class="tacho-wrap gbx-tacho" id="gbq-tacho"></section>
     <section class="pedal-col gbx-pedal" id="gbq-pedal-col">${pedalHtml()}</section>
     ${gearSelectorHtml({ variant: 'sequential', current: 'N' }, 'gbq-lever')}
     <section class="gbx-gears-col gbq-col">
       <p class="gbq-kmh"><b id="gbq-kmh">0</b> <span>${t('км/год')}</span> <span class="gbq-cut" id="gbq-cut" hidden>${t('відсічка запалювання')}</span><span class="gbq-cut gbq-refused" id="gbq-refused" role="status" hidden></span></p>
-      <button class="btn gbq-neutral" id="gbq-neutral" type="button">${t('Нейтраль')} <small>N</small></button>
+      <button class="btn gbq-neutral" id="gbq-neutral" type="button">${t('Нейтраль')} <small>${keyMark('KeyN')}</small></button>
     </section>`;

@@ -11,7 +11,8 @@ import { Kg } from '../src/brakes/units.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { SURFACE_IDS, SURFACE_MU, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
 
 const car = (id: string): BrakeCar => brakeCarOf(carBodyById(id)!);
@@ -63,11 +64,11 @@ describe('the ideal distribution', () => {
 
   it('gives the shares of the research table', () => {
     const table: Array<[BrakeCar, Array<[number, number | null]>]> = [
-      [GT4, [[0.3, 0.497], [0.8, 0.591], [1, 0.629], [1.2, 0.667]]],
+      [GT4, [[0.3, 0.487], [0.8, 0.581], [1, 0.619], [1.2, 0.657]]],
       // Not the research's row, which had the GT3 at 0.52 m: f + z·h/L with the 0.47 m of its record.
       [GT3, [[0.3, 0.447], [0.8, 0.543], [1, 0.581], [1.2, 0.62]]],
       [E30, [[0.3, 0.595], [0.8, 0.699], [1, 0.741], [1.2, 0.783]]],
-      [LUAZ, [[0.3, 0.728], [0.8, 0.909], [1, 0.981], [1.2, null]]],
+      [LUAZ, [[0.3, 0.743], [0.8, 0.924], [1, 0.996], [1.2, null]]],
       [TESLA, [[0.3, 0.547], [0.8, 0.627], [1, 0.659], [1.2, 0.691]]],
     ];
     for (const [c, row] of table)
@@ -75,19 +76,19 @@ describe('the ideal distribution', () => {
         if (share === null) expect(axleLoads(c, z).rear).toBe(0);
         else expect(Math.abs(idealFrontShare(c, z) - share), `${z}`).toBeLessThanOrEqual(0.002);
       }
-    expect(rearLiftG(LUAZ)).toBeCloseTo(1.05, 2);
+    expect(rearLiftG(LUAZ)).toBeCloseTo(1.01, 2);
   });
 });
 
 describe('a fixed split', () => {
-  it('crosses the ideal where the research says: the M3 by its piston areas at 0.65 g, the GT4 on the GT3’s share at 1.00 g', () => {
+  it('crosses the ideal where the research says: the M3 by its piston areas at 0.65 g, the GT4 on the GT3’s share at 1.05 g', () => {
     const pistons = 54 ** 2 / (54 ** 2 + 38 ** 2);
     expect(pistons).toBeCloseTo(0.669, 3);
     expect(criticalDecelG(E30, pistons)).toBeCloseTo(0.65, 2);
     const forGt3 = idealFrontShare(GT3, 1.25);
-    // The research had 0.655 and 1.13 g, with the GT3 at an ordinary car's 0.52 m; both stand at the sports class's 0.47 m.
+    // The research had 0.655 and 1.13 g (44 % in front), with the GT3 at an ordinary car's 0.52 m; both stand at the sports class's 0.47 m.
     expect(forGt3).toBeCloseTo(0.39 + (1.25 * 0.47) / 2.456, 6);
-    expect(criticalDecelG(GT4, forGt3)).toBeCloseTo(1, 2);
+    expect(criticalDecelG(GT4, forGt3)).toBeCloseTo(1.052, 2);
   });
 
   it('is held by the front axle below the critical deceleration and by the rear above it, as a search finds', () => {
@@ -210,14 +211,35 @@ describe('the car at a pedal', () => {
         }
   });
 
-  it('takes its friction from the shared tyres and surfaces, and a locked wheel holds less than a rolling one', () => {
+  it('takes its friction from the shared tyres and surfaces: a locked wheel holds less than a rolling one, but on gravel, where nothing holds more', () => {
     const body = carBodyById('porsche-718-cayman-gt4')!;
     for (const tyre of TYRE_IDS)
       for (const surface of SURFACE_IDS) {
         const { mu, slideMu } = tyreGrip(body, tyre, surface);
-        expect(slideMu).toBeGreaterThan(0.4 * mu);
-        expect(slideMu).toBeLessThan(0.9 * mu);
+        // On gravel the locked wheel ploughs up a wedge of stones, which holds it besides.
+        const rubber = slideMu - SURFACE_PLOUGH[surface];
+        const rolling = TYRE_MU[tyre] * BRAKING_OVER_CORNERING[tyre] * SURFACE_MU[surface];
+        expect(rubber).toBeGreaterThan(0.4 * rolling);
+        expect(rubber).toBeLessThan(0.9 * rolling);
+        expect(mu).toBeCloseTo(surface === 'gravel' ? slideMu : rolling, 12);
+        expect(mu).toBeGreaterThanOrEqual(slideMu);
       }
     expect(tyreGrip(body, 'semi', 'dry').mu).toBe(1.25);
+  });
+
+  it('is slowed on no road by more than its brakes ask: a wheel stands only while its brake outdoes the road', () => {
+    const body = carBodyById('bmw-m3-e30')!;
+    const c = brakeCarOf(body);
+    for (const surface of SURFACE_IDS) for (const beta of [0.6, 0.75]) for (const valve of [{ kind: 'none' }, { kind: 'ebd' }] as RearValve[]) {
+      const grip = tyreGrip(body, 'street', surface);
+      const s = split(beta, valve);
+      const points = lockPoints(c, s, grip, 1.6);
+      for (let demand = 0; demand <= 1.6; demand += 0.01) {
+        const state = brakingState(c, s, grip, points, demand);
+        const weight = c.massKg * G;
+        expect(state.frontForceN / weight, `${surface} ${beta} ${demand}`).toBeLessThanOrEqual(beta * demand + 1e-9);
+        expect(state.rearForceN / weight, `${surface} ${beta} ${demand}`).toBeLessThanOrEqual((1 - beta) * demand + 1e-9);
+      }
+    }
   });
 });

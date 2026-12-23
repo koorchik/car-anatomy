@@ -16,11 +16,13 @@ import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { brakeArticleHtml } from './article.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
 import { brakesHref, brakesOfRoute, FIRST_BRAKES } from './pages.ts';
 import { SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
 import { SCENE_MODULES, sceneModule } from './scenes.ts';
+import { showSuspensionLink } from './suspension-link.ts';
 import { esc } from './words.ts';
 import './brakes.css';
 
@@ -64,6 +66,8 @@ export class BrakePages implements SceneHost {
   /** What Space does in a scene that says nothing of it. */
   private readonly spaceHeld = this.keys[0]!.label;
   private figuresShown = false;
+  /** What the model was last framed beside (BrakeScene.cover). */
+  private covered = '';
   private homedFor: FreezeOptions | null = null;
   private recording: { timer: number; query: Record<string, string | null> } | null = null;
 
@@ -73,7 +77,7 @@ export class BrakePages implements SceneHost {
     registerParts(BRAKE_PARTS);
     registerParts(BODY_PARTS);
     const own = (part: 'panel' | 'figures'): string => [...this.scenes].map(([id, s]) => `<div ${SCENE_ATTR}="${id}">${s[part]()}</div>`).join('');
-    slots.panel.add(`<div class="panel-scroll" id="brk-setup" data-panel-tab="settings" tabindex="0">${own('panel')}</div>
+    slots.panel.add(`<div class="panel-scroll" id="brk-setup" data-panel-tab="settings" tabindex="0">${own('panel')}<p class="brk-note" hidden><a id="brk-suspension" href="#/suspensions"></a></p></div>
   <div class="panel-scroll" id="brk-about" data-panel-tab="about" tabindex="0"></div>`);
     slots.results.add(`<div class="panel-scroll brk-results" id="brk-results" tabindex="0">${own('figures')}</div>`);
     for (const [id, scene] of this.scenes) {
@@ -106,6 +110,8 @@ export class BrakePages implements SceneHost {
     const asked = scenes.find((scene) => scene === route.query.s) ?? scenes[0]!;
     this.showScene(asked, route.query, another || arriving);
     this.showTitle();
+    // The title says how high it stands only now, and another scene may keep other room.
+    if (JSON.stringify(this.coverOf(this.viewport)) !== this.covered) this.ctx.panels.relayout();
     if (arriving) {
       this.ctx.time.refresh();
       this.ctx.time.open(this.scene.opens);
@@ -120,21 +126,38 @@ export class BrakePages implements SceneHost {
     this.scene.leave();
     this.sceneOn = false;
     this.takeModelOff();
+    // What a scene that came late put on the page is not among what the host hides under another page.
+    for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = true;
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
     for (const giveBack of this.borrowed.reverse()) giveBack();
     this.borrowed.length = 0;
   }
 
-  layout({ width, small }: Viewport): PanelSizes {
+  private get viewport(): Viewport {
+    const { innerWidth: width, innerHeight: height } = window;
+    return { width, height, small: width <= PHONE };
+  }
+
+  private coverOf(viewport: Viewport): PanelSizes['cover'] {
+    return this.present ? (this.scene as BrakeScene | undefined)?.cover?.(viewport) : undefined;
+  }
+
+  layout(viewport: Viewport): PanelSizes {
+    const { width, small } = viewport;
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про гальма') };
+    const dash = this.dashPx(small);
+    const cover = this.coverOf(viewport);
+    this.covered = JSON.stringify(cover);
+    return { right: 380, left: 320, dash, rightLabel: t('Про гальма'), ...(cover ? { cover } : {}) };
   }
 
   laidOut(): void {
     // The first layout of an arrival comes before its scene.
-    if (this.present && this.scene && this.figuresShown !== this.wantsFigures()) this.showTitle();
+    if (!this.present || !this.scene) return;
+    if (this.figuresShown !== this.wantsFigures()) this.showTitle();
+    this.scene.laidOut?.();
   }
 
   time(): TimeCapabilities {
@@ -174,6 +197,8 @@ export class BrakePages implements SceneHost {
         const { query: changed } = this.recording!;
         this.recording = null;
         router.replace({ query: { ...router.current.query, ...changed } });
+        // The scenes' tabs are links that carry the settings: without this the other scene would open as made.
+        this.showTitle();
       }, RECORD_AFTER_MS),
     };
   }
@@ -212,6 +237,7 @@ export class BrakePages implements SceneHost {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;
         about.innerHTML = brakeArticleHtml(page, article, car);
+        fillSiteFigures(about, car);
         about.scrollTop = 0;
       },
       (error: unknown) => console.error(error),
@@ -259,6 +285,7 @@ export class BrakePages implements SceneHost {
 
   private showTitle(): void {
     const { page, car, scene } = this;
+    showSuspensionLink(this.el('brk-suspension'), scene.id, car.id);
     this.figuresShown = this.wantsFigures();
     const scenes = scenesHere(page.id);
     const { router } = this.ctx;

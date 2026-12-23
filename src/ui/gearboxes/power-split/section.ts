@@ -29,6 +29,7 @@ import { PowerSplitModel } from '../../../scene/gearbox/power-split-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import { dashKeys } from '../../../shell/key-words.ts';
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../../vehicle/car.ts';
 import type { HybridLoadSpec, HybridReadings } from '../../../vehicle/hybrid-load.ts';
@@ -94,7 +95,6 @@ export class PowerSplitSection implements Section {
   private sub = '';
   private mode: Mode = 'table';
   private away = false;
-  private starting = false;
   /** The car is on the crank with its system on (the car mode's ignition). */
   private ready = false;
   private tableKmh = 30;
@@ -463,16 +463,13 @@ export class PowerSplitSection implements Section {
       return;
     }
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       drive.stop();
       this.ignition.show(false);
       return;
     }
-    this.starting = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (this.mode === 'table' && !this.away) drive.start();
-    this.starting = false;
+    await drive.startWhenReady();
   }
 
   private async pressThrottle(): Promise<void> {
@@ -481,7 +478,7 @@ export class PowerSplitSection implements Section {
       return;
     }
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   // ---- Demonstration 13 ----
@@ -629,7 +626,7 @@ export class PowerSplitSection implements Section {
         mg1MaxRpm: this.desc.mg1.maxRpm,
       });
     }
-    if (this.mode === 'table' && !this.starting) {
+    if (this.mode === 'table' && !this.drive.startPending) {
       const on = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
       if (on !== this.ignition.on) this.ignition.show(on);
     }
@@ -677,7 +674,7 @@ export class PowerSplitSection implements Section {
       const mode = !this.ready ? '' : r ? this.modeName(r.mode) : '';
       this.put('gbp-mode', mode);
       note = !this.ready
-        ? t('Увімкніть систему: двигун не запуститься, доки керування його не попросить. Тисніть газ, B — гальмо.')
+        ? t('Увімкніть систему: двигун не запуститься, доки керування його не попросить. Далі тисніть газ{gas} і гальмо{brake}.', dashKeys())
         : r?.mode === 'starting'
           ? t('MG1 розкручує двигун: стартера немає')
           : r?.mode === 'ev' || r?.mode === 'standby'

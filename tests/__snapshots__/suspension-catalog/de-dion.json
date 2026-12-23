@@ -293,7 +293,7 @@
     "pivot": [-0.1, 0, 0.3705]
    },
    "spring": {
-    "rate": 15764
+    "rate": 16552
    },
    "halfshaft": {
     "diffOutput": [0, 0.15, 0.2781],
@@ -367,14 +367,14 @@
    "knuckle": "plain",
    "wheelCentre": [0, 0.6925, 0.2781],
    "spring": {
-    "rate": 46651,
+    "rate": 48872,
     "body": [-0.0712, 0.3884, 0.4957]
    },
    "halfshaft": {
     "diffOutput": [0, 0.17, 0.2781],
     "outerJoint": [0, 0.6433, 0.2781]
    },
-   "sprungKg": 186.88,
+   "sprungKg": 195.13,
    "unsprungKg": 40,
    "tyre": "street",
    "tyreRadiusM": 0.2868,

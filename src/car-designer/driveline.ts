@@ -3,8 +3,8 @@
 // both axles, and any donor put on other axles (CarBuild.driveline), drives a Driveline: the site's description of the
 // donor's drive, the counterfactual one the drivetrains section makes of it for "who pulls away first" (laneDriveline):
 // the driven axle's parts copied to the other end, geared for that end's tyres; or the drivetrain designer's (stage V9c):
-// designToDriveline on the build's own tyres and box. A design weighs what the designer says it does (evaluate.ts); a
-// simple change of axles leaves out what the new shafts and gears would weigh, as the lanes do. The engine and the
+// designToDriveline on the build's own tyres and box. The race leaves out what the new shafts and gears weigh; a build
+// carries it (drivelineChange), for a simple change of axles and for a design alike. The engine and the
 // gearbox stay where the donor has them.
 
 import { gearboxById } from '../data/gearboxes.ts';
@@ -12,8 +12,10 @@ import { drivelineById } from '../data/drivelines.ts';
 import { factoryDesign, resolveDriveline as resolveDesign } from '../drive-layout/designer/constraints.ts';
 import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
 import { DONOR_IDS } from '../drive-layout/designer/donors.ts';
+import { layoutChange } from '../drive-layout/designer/layout-mass.ts';
+import type { DrivelineMass } from '../drive-layout/designer/mass.ts';
 import { designToDriveline } from '../drive-layout/designer/to-driveline.ts';
-import { laneDriveline } from '../drive-layout/k2-lanes.ts';
+import { laneDriveline, type LaneCar } from '../drive-layout/k2-lanes.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import type { DrivenAxles, Driveline } from '../drivetrain/driveline-record.ts';
 import type { DesignLine } from '../gearbox-designer/line.ts';
@@ -78,7 +80,7 @@ export const drawnDesignOf = (build: Pick<CarBuild, 'donor' | 'driveline'>): Dri
  * `box`: the build's gearbox when it is of another kind than the donor's (an ideal box in place of a dual-clutch one).
  * The shafts to the axles follow it: behind a dual-clutch box they turn at wheel speed and are many times heavier.
  */
-export function buildDriveline(donor: CarRecord, choice: DrivelineChoice | null, car: CarRecord, box?: Pick<GearboxSpec, 'kind' | 'finalDrive'>): Driveline | null {
+export function buildDriveline(donor: CarRecord, choice: DrivelineChoice | null, car: CarRecord, box?: LaneCar['box']): Driveline | null {
   if (!choice) return ownLine(donor.id);
   const own = drivelineById(donor.id);
   if (!own || !('gearbox' in own.power)) return null;
@@ -89,6 +91,14 @@ export function buildDriveline(donor: CarRecord, choice: DrivelineChoice | null,
     return designToDriveline(choice.design, on);
   }
   return laneDriveline(own, LANE[choice.driven], on, choice.driven === 'both' ? choice.frontShare : undefined);
+}
+
+/** What the axles the build drives add to the donor's own drive, kg: the drivetrain designer's estimate, nothing for the donor's own axles. */
+export function drivelineChange(donor: CarRecord, choice: DrivelineChoice | null, car: CarRecord, box?: LaneCar['box']): DrivelineMass {
+  const own = drivelineById(donor.id);
+  const now = choice && buildDriveline(donor, choice, car, box);
+  if (!own || !now || !('gearbox' in own.power)) return { frontKg: 0, middleKg: 0, rearKg: 0 };
+  return layoutChange(own, now, { car, box: box ?? gearboxSpec(gearboxById(own.power.gearbox)!) });
 }
 
 export const buildLine = (donor: CarRecord, choice: DrivelineChoice | null, car: CarRecord, box?: Pick<GearboxSpec, 'kind' | 'finalDrive'>): DesignLine | null => {

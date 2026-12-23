@@ -12,7 +12,6 @@
 // The page is shown by the suspensions section (src/ui/suspensions/host.ts) as one of its pages: it gets the section's
 // context and borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
 
-import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
 import { t } from '../../i18n/t.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import { SUSPENSION_REGISTERED } from '../../scene/suspension/parts.ts';
@@ -37,14 +36,14 @@ import { geometryKey, rimRadiusM } from '../../suspension-designer/geometry.ts';
 import { chassisPreset, randomChassis } from '../../suspension-designer/presets.ts';
 import { chassisMetrics } from '../../suspension-designer/sensitivity.ts';
 import { chassisToSpec, springRateNm } from '../../suspension-designer/to-spec.ts';
+import { drawnRimWidthM } from '../../vehicle/tyre-size.ts';
+import { IntoCar } from '../widgets/into-car.ts';
 import { ControlsPanel } from './controls.ts';
 import { optionLabel } from './params.ts';
 import { DesignerResults, type DesignCurves } from './results.ts';
 import { designerTitle } from './title.ts';
 import './designer.css';
 
-/** Where the visitor's design is kept between visits (suspensions plan, presets and links). */
-export const STORAGE_KEY = 'car-anatomy.chassis-design';
 /** The 3D is rebuilt at most this often while a slider moves (plan: 130 ms). */
 export const REBUILD_INTERVAL_MS = 130;
 const URL_DELAY_MS = 300;
@@ -63,13 +62,9 @@ export function designFromPath(path: readonly string[]): ChassisDesign | null {
   return first ? decodeChassis(first) : null;
 }
 
-function savedDesign(): ChassisDesign | null {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? decodeChassis(saved) : null;
-  } catch {
-    return null;
-  }
+function savedDesign(route: Route): ChassisDesign | null {
+  const saved = IntoCar.savedCode('suspension', route);
+  return saved ? decodeChassis(saved) : null;
 }
 
 /** The keys of `after` the design changed by itself, beyond those the visitor set. */
@@ -171,8 +166,17 @@ export class SuspensionDesignerPage {
   private readonly axleTool = document.createElement('div');
   /** The status card that says which axles the 3D draws only as wheels. */
   private note3d: StatusCard | null = null;
-  /** The visitor came from the car builder: 'Put in the car' leads back there. */
-  private inCar = false;
+  /** 'Put in the car' and the way back to the car builder. */
+  private readonly intoCar = new IntoCar({
+    kind: 'suspension',
+    card: () => this.ctx.status.card('sd-into-car'),
+    code: () => encodeChassis(this.ev.design),
+    unit: () => ({ suspension: this.ev.design }),
+    settle: () => {
+      window.clearTimeout(this.urlTimer);
+      this.ctx.router.replace(chassisDesignerRoute(this.ev.design));
+    },
+  });
   private borrowed: Array<() => void> = [];
   private homedFor: FreezeOptions | null = null;
   /** Counts the 3D rebuilds, for checks in the browser. */
@@ -225,8 +229,13 @@ export class SuspensionDesignerPage {
     const wanted = designFromPath(route.path);
     const first = !this.shown;
     if (first) this.present();
-    this.inCar = cameFromCar(route);
+    this.show(route, wanted, first);
+    // Whose part this is, the car's or the visitor's own, shows in the title.
+    this.intoCar.enter(route);
     this.writeTitle();
+  }
+
+  private show(route: Route, wanted: ChassisDesign | null, first: boolean): void {
     if (wanted) {
       // The page's own address coming back (Back, or a reload) keeps the visitor's ghost.
       // A design carried from a page's Setup panel comes with its note.
@@ -239,8 +248,9 @@ export class SuspensionDesignerPage {
       return;
     }
     // No design in the address: the one kept from the last visit, or the one shown before.
-    const saved = first && this.base === this.ev && sameDesign(this.ev.design, DEFAULT_CHASSIS) ? savedDesign() : null;
-    if (saved) this.setDesign(saved, '');
+    // The one on the page may be the car's, or the visitor's own where the car's is asked for.
+    const saved = first ? (savedDesign(route) ?? DEFAULT_CHASSIS) : null;
+    if (saved && !sameDesign(saved, this.ev.design)) this.setDesign(saved, '');
     else this.refresh();
   }
 
@@ -298,6 +308,7 @@ export class SuspensionDesignerPage {
   leave(): void {
     if (!this.shown) return;
     this.shown = false;
+    this.intoCar.leave();
     window.clearTimeout(this.rebuildTimer);
     window.clearTimeout(this.urlTimer);
     const { stage, slots, tools } = this.ctx;
@@ -372,6 +383,7 @@ export class SuspensionDesignerPage {
   private writeNumbers(): void {
     const { perf, steering, character, diagnoses } = this.ev;
     this.results.update(perf, steering, character, diagnoses);
+    this.intoCar.edited();
     this.writeTitle();
   }
 
@@ -379,15 +391,7 @@ export class SuspensionDesignerPage {
   private writeTitle(): void {
     if (!this.shown) return;
     const { design, perf, character, diagnoses } = this.ev;
-    this.ctx.title.set(designerTitle({ design, perf, character, diagnoses, inCar: this.inCar, putInCar: () => this.putInCar() }));
-  }
-
-  /** Back into the car builder's build with this chassis (whole-car plan, the way there and back). */
-  private putInCar(): void {
-    // The address this page has yet to write would land over the builder's once the push is made: drop it.
-    window.clearTimeout(this.urlTimer);
-    putInCar({ suspension: this.ev.design });
-    this.ctx.router.push(BACK_TO_BUILD);
+    this.ctx.title.set({ ...designerTitle({ design, perf, character, diagnoses, actions: this.intoCar.actions() }), ...this.intoCar.title() });
   }
 
   /** 'Save for comparison': the design shown becomes the pale ghost of the graphs, as a preset or a link does. */
@@ -432,7 +436,7 @@ export class SuspensionDesignerPage {
     const d = this.ev.design;
     const wheel = (end: AxleEnd) => {
       const a = axleOf(d, end);
-      return { rimRadiusM: rimRadiusM(a), rimWidthM: (a.tyreWidthMm / 1000) * 0.9, tyreWidthM: a.tyreWidthMm / 1000 };
+      return { rimRadiusM: rimRadiusM(a), rimWidthM: drawnRimWidthM(a.tyreWidthMm / 1000), tyreWidthM: a.tyreWidthMm / 1000 };
     };
     let model: SpecChassisModel;
     try {
@@ -480,13 +484,7 @@ export class SuspensionDesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.shown) return;
-      const target = chassisDesignerRoute(this.ev.design);
-      this.ctx.router.replace(target);
-      try {
-        localStorage.setItem(STORAGE_KEY, target.path[0]!);
-      } catch {
-        // A private window can refuse storage. The link still holds the design.
-      }
+      this.intoCar.write(chassisDesignerRoute(this.ev.design));
     }, URL_DELAY_MS);
   }
 

@@ -14,7 +14,7 @@ import { SECTIONS, type SectionEntry } from '../shell/registry.ts';
 import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
 
 /** The pictures of the cards (home-art.ts). */
-export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'brake' | 'oil' | 'cylinder' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'suspension-designer' | 'car-designer';
+export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'tyre' | 'brake' | 'oil' | 'stop' | 'cylinder' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'suspension-designer' | 'car-designer';
 
 /** The home page as a route: no section is current, and the menu's links carry no visitor context. */
 export const HOME_ROUTE: Route = { section: 'home', page: 'home', path: [], query: {} };
@@ -30,6 +30,8 @@ export interface HomeCard {
   /** What a visitor does there, in a sentence; empty for a page nobody has described here yet. */
   text: string;
   art?: ArtId;
+  /** The way the page takes the visitor, a line of its own: the car builder's, from the parts to the drive. */
+  way?: string;
 }
 
 /** A section's card: its name in the menu, what it holds, and its pages. */
@@ -53,10 +55,16 @@ export interface CatalogueSummary {
   first: string | null;
 }
 
+/** A screen that has no pointer to hover with: the words say to touch. */
+const touchScreen = (): boolean => globalThis.matchMedia?.('(hover: none)').matches ?? false;
+
 /** The words and pictures of the sections the site has. A section not here still gets its card, with its name only. */
 const SECTION_LOOKS: Partial<Record<SectionId, { text: () => string; art: ArtId }>> = {
   car: {
-    text: () => t('Ціле авто в рентгені й у справжньому розмірі. Наведи на систему, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.'),
+    text: () =>
+      touchScreen()
+        ? t('Ціле авто в рентгені й у справжньому розмірі. Торкнись системи, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.')
+        : t('Ціле авто в рентгені й у справжньому розмірі. Наведи на систему, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.'),
     art: 'car',
   },
   engines: {
@@ -75,6 +83,10 @@ const SECTION_LOOKS: Partial<Record<SectionId, { text: () => string; art: ArtId 
     text: () => t('Десять схем, від макферсона до штовхача, на справжніх авто. Прокоти колесо через перешкоду, поміряй крен, шину й кермо.'),
     art: 'suspension',
   },
+  tyres: {
+    text: () => t('Те саме авто на п’яти різних шинах заходить у той самий поворот. Потягни температуру, намочи дорогу або засип її снігом і подивись, хто втримається, а кого винесе на траву.'),
+    art: 'tyre',
+  },
   brakes: {
     text: () => t('Загальмуй і подивись, як вага йде на передні колеса, скільки тримає кожна шина і яка вісь зірветься першою. Зміни розподіл, дорогу чи вантаж і порівняй з ідеальною кривою.'),
     art: 'brake',
@@ -92,6 +104,11 @@ const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art:
     title: () => t('Усередині циліндра'),
     text: () => t('Один циліндр у розрізі: полум’я росте від свічки, тиск штовхає поршень, а точка на графіку йде разом із ним. Посунь іскру й подивись, скільки роботи втрачено.'),
     art: 'cylinder',
+  },
+  'brakes/stop': {
+    title: () => t('Гальмівний шлях'),
+    text: () => t('Чотири авто бачать перешкоду одночасно. Вибери швидкість, реакцію, шини, дорогу й гарячі гальма і подивись, хто де зупиниться і хто в цю мить ще їде.'),
+    art: 'stop',
   },
   'engines/designer': {
     title: () => t('Конструктор двигуна'),
@@ -171,9 +188,26 @@ function pageCards(kind: 'designer' | 'tool', sections: readonly SectionEntry[])
   );
 }
 
-/** The designers of the sections and the car builder, in the registry's order. */
+/** What each section's designer gives the car builder, as its way names it. */
+const PART_WORDS: Partial<Record<SectionId, () => string>> = {
+  engines: () => t('двигун'),
+  gearboxes: () => t('коробка'),
+  drivetrains: () => t('привід'),
+  suspensions: () => t('підвіска'),
+  brakes: () => t('гальма'),
+};
+
+/** 'engine + transmission + drivetrain + suspension → a car → drive': the parts whose designers the site has. */
+function buildWay(parts: readonly HomeCard[]): string {
+  const words = parts.flatMap((card) => PART_WORDS[card.section]?.() ?? []);
+  return t('{parts} → авто → поїхати', { parts: words.join(' + ') });
+}
+
+/** The car builder first, where every part meets, then the sections' designers in the registry's order. */
 export function designerCards(sections: readonly SectionEntry[] = SECTIONS): HomeCard[] {
-  return pageCards('designer', sections);
+  const cards = pageCards('designer', sections);
+  const parts = cards.filter((card) => card.section !== 'car');
+  return [...cards.filter((card) => card.section === 'car').map((card) => ({ ...card, way: buildWay(parts) })), ...parts];
 }
 
 /** The sections' tools: pages beside a catalogue that walk their own list, such as the oil on track. */
@@ -204,7 +238,7 @@ export function readyCars(): ReadyCar[] {
   return [
     { id: 'civic-type-r-fk8', name: 'Honda Civic Type R (FK8)', years: '2017–2021', engine: 'front', drive: 'fwd', body: 'hatch', line: t('2.0 турбо, рядна четвірка · механіка · передній привід') },
     { id: 'porsche-911-carrera-t-992', name: 'Porsche 911 Carrera T (992)', years: '2022–2024', engine: 'rear', drive: 'rwd', body: 'fastback', line: t('3.0 бітурбо, опозитна шістка · механіка · задній привід') },
-    { id: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4', years: '2020–2023', engine: 'mid', drive: 'rwd', body: 'mid-coupe', line: t('4.0, опозитна шістка · PDK · задній привід') },
+    { id: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4', years: '2020–2024', engine: 'mid', drive: 'rwd', body: 'mid-coupe', line: t('4.0, опозитна шістка · PDK · задній привід') },
     { id: 'bmw-m3-e30', name: 'BMW M3 (E30)', years: '1986–1989', engine: 'front', drive: 'rwd', body: 'sedan', line: t('2.3, рядна четвірка · механіка · задній привід') },
     { id: 'subaru-wrx-sti-va', name: 'Subaru WRX STI', years: '2014–2021', engine: 'front', drive: 'awd', body: 'saloon', line: t('2.5 турбо, опозитна четвірка · механіка · повний привід') },
   ];

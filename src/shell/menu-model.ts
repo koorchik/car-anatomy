@@ -5,13 +5,13 @@
 import { carById } from '../data/cars.ts';
 import { t } from '../i18n/t.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
-import { carOfLayoutPath, DIFFERENTIAL_PAGE_CAR, focusForRoute } from '../vehicle/car-systems.ts';
+import { BRAKE_PAGE_OF_CAR, carOfLayoutPath, DIFFERENTIAL_PAGE_CAR, focusForRoute } from '../vehicle/car-systems.ts';
 import { howBackLabel, stepOfReturn } from './how-steps.ts';
 import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
 
 /** The sections in the order of the top menu. */
-export const MENU_ORDER: readonly SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'];
+export const MENU_ORDER: readonly SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'];
 
 /** Sections the menu leaves out until they have a page, instead of showing 'coming soon': the car comes with its own stage. */
 const HIDDEN_UNTIL_READY: readonly SectionId[] = ['car'];
@@ -22,6 +22,7 @@ const SECTION_LABELS: Record<SectionId, () => string> = {
   gearboxes: () => t('Коробки передач'),
   drivetrains: () => t('Приводи'),
   suspensions: () => t('Підвіски'),
+  tyres: () => t('Шини'),
   brakes: () => t('Гальма'),
 };
 
@@ -40,7 +41,9 @@ const TAB_LABELS: Record<string, () => string> = {
   'drivetrains/designer': () => t('Свій привід'),
   'suspensions/catalogue': () => t('Каталог'),
   'suspensions/designer': () => t('Своя підвіска'),
+  'tyres/compare': () => t('П’ять шин'),
   'brakes/catalogue': () => t('Каталог'),
+  'brakes/stop': () => t('Гальмівний шлях'),
   'car/overview': () => t('Огляд'),
   'car/how': () => t('Як працює авто'),
   'car/lift': () => t('На підйомнику'),
@@ -165,7 +168,7 @@ export function backLabel(route: Pick<Route, 'query'>): string {
 
 /**
  * 'On the car' (the whole-car plan, navigation): a page about a part of a car the overview shows (its engine's
- * variant, its suspension's page for it, its layout's page, its gearbox's page when no other car of the overview shares it) links to
+ * variant, its suspension's page for it, its layout's page, its brakes' page, its gearbox's page when no other car of the overview shares it) links to
  * that car, in focus on the system the page is about. Null when the visitor came from a car (backToCar leads there)
  * or the page belongs to no car of the overview.
  */
@@ -174,6 +177,7 @@ export function onCar(route: Route): { href: string; name: string } | null {
   const path = route.path.join('/');
   const cars = OVERVIEW_CARS.map((id) => carById(id)!).filter((car) => {
     if (route.section === 'engines') return route.page === 'catalogue' && path === car.engine;
+    if (route.section === 'brakes') return route.page === 'catalogue' && BRAKE_PAGE_OF_CAR[car.id] === route.path[0];
     if (route.section === 'drivetrains') return route.page === 'catalogue' && carOfLayoutPath(route.path) === car.id;
     if (route.section === 'gearboxes') {
       if (route.page !== 'catalogue') return false;

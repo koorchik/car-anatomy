@@ -9,7 +9,8 @@ import { BLEND_STRIDE, blendDuration, newBlendMoment, sampleBlend, type BlendMom
 import { ASK_RAMP_S } from '../src/brakes/runs/blend.ts';
 import { ABS_MIN_MS } from '../src/brakes/abs.ts';
 import { Celsius, Kmh, Ms, Ms2, N, S } from '../src/brakes/units.ts';
-import { blendRunOf, REGEN, type BlendRequest } from '../src/data/brake-blend.ts';
+import { blendRunOf, type BlendRequest } from '../src/data/brake-blend.ts';
+import { REGEN } from '../src/data/brake-regen.ts';
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
 import { MOTOR_EFFICIENCY } from '../src/drivetrain/battery.ts';
 import { REGEN_FADE_SPEED, REGEN_G } from '../src/drivetrain/control/motors.ts';
@@ -162,6 +163,36 @@ describe('the motors and the pads', () => {
     }
     const pads = run({ mode: 'friction' }).result;
     expect(Math.min(...pads.bulk)).toBeGreaterThan(60);
+  });
+});
+
+describe('the ways to stop', () => {
+  const first = (r: BlendRecord, below: number): BlendMoment => [...moments(r)].find((m) => m.u < below)!;
+  // The Tesla's owner's manual: in Hold it goes on recovering at lower speeds than in Roll, and once it has stopped the
+  // brakes come on without the foot.
+  it('hold: the car stops on the lifted accelerator alone, and nobody touches the brake pedal', () => {
+    const r = run({ stopping: 'hold' });
+    expect(r.result.end).toBe('stopped');
+    for (const m of moments(r)) expect(m.pedalN).toBeLessThan(1);
+    // As hard as asked down to the slow walk, and the pads have the last of it.
+    for (const m of moments(r)) if (m.t > ASK_RAMP_S + 0.5 && m.u > 0.5) expect((m.motor + m.friction) / m.asked).toBeCloseTo(1, 1);
+    expect(first(r, 1.8).motor).toBeGreaterThan(0.95 * first(r, 1.8).asked);
+    expect(first(r, 0.2).motor).toBeLessThan(0.01);
+    expect(first(r, 0.2).friction).toBeGreaterThan(0.9 * first(r, 0.2).asked);
+  });
+
+  it('roll: the foot has the last metres, and the battery gets a little less', () => {
+    const roll = run();
+    expect(roll).toEqual(run({ stopping: 'roll' }));
+    expect(Math.max(...[...moments(roll)].filter((m) => m.u < HANDOVER_TO).map((m) => m.pedalN))).toBeGreaterThan(10);
+    const more = run({ stopping: 'hold' }).result.batteryJ - roll.result.batteryJ;
+    // At most what the car has at the speed where the motors of Roll begin to let go.
+    expect(more).toBeGreaterThan(0);
+    expect(more).toBeLessThan(0.5 * REGEN_CAR.massKg * HANDOVER_FROM ** 2 * 1.05);
+  });
+
+  it('leave what a full battery does not take to the foot in both', () => {
+    for (const stopping of ['roll', 'hold'] as const) expect(first(run({ stopping, soc: 1 }), 15).pedalN).toBeGreaterThan(20);
   });
 });
 

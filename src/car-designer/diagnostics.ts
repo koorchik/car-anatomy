@@ -34,11 +34,13 @@ export const CAR_LIMITS = {
 
 const n0 = (v: number): string => Math.round(v).toLocaleString(numberLocale);
 const n1 = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const n2 = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 
 const GEARBOX_ORDER = { solid: 0, rated: 1, short: 2, doomed: 3 } as const;
 const ENGINE_ORDER = { solid: 0, sport: 1, race: 2, oneshot: 3, doomed: 4 } as const;
 
-function noteText(n: ResolveNote): { title: string; text: string } {
+/** What resolveBuild had to change, in words. */
+export function noteText(n: ResolveNote): { title: string; text: string } {
   switch (n.id) {
     case 'donor':
       return { title: t('Такого авто немає'), text: t('В посиланні авто «{id}», якого немає серед донорів. Збірка починається з Civic Type R.', { id: n.asked }) };
@@ -47,9 +49,10 @@ function noteText(n: ResolveNote): { title: string; text: string } {
     case 'gearbox':
       return { title: t('Такої коробки немає'), text: t('Коробки «{id}» немає серед тих, що пасують цьому авто, тож стоїть його власна.', { id: n.asked }) };
     case 'gearbox-type':
-      return n.donor === 'transaxle'
-        ? { title: t('Коробку замінено'), text: t('Коробка такої будови цьому авто не підійде: стоїть власна коробка авто.') }
-        : { title: t('Коробку замінено'), text: t('Двовальна коробка з головною передачею в картері не стане за поздовжнім двигуном спереду: стоїть власна коробка авто.') };
+      // Only one pair of kinds has a reason that short: the others differ in more than where the final drive sits.
+      return n.asked === 'transaxle' && n.donor === 'layshaft'
+        ? { title: t('Коробку замінено'), text: t('Двовальна коробка з головною передачею в картері не стане за поздовжнім двигуном спереду: стоїть власна коробка авто.') }
+        : { title: t('Коробку замінено'), text: t('Коробка такої будови цьому авто не підійде: стоїть власна коробка авто.') };
     case 'gearbox-axis':
       return n.donor === 'transverse'
         ? { title: t('Коробку замінено'), text: t('Коробка для поздовжнього двигуна не стане біля поперечного: стоїть власна коробка авто.') }
@@ -144,8 +147,17 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
 
   // Gearing.
   // An ideal box puts v_max at the engine's peak power: where that is the rev limit, the limiter is the best there is.
-  if (p.vmaxAtLimiter && p.gearboxKind !== 'ideal') {
-    add('limiter', 'note', t('Найвища передача впирається у відсічку'), t('На {kmh} км/год двигун доходить до межі обертів раніше, ніж опір повітря зупиняє розгін.', { kmh: n0(p.vmaxKmh) }), t('Довша головна передача.'));
+  // The advice is the gearbox model's own (vmax-cure.ts); one the car cannot go faster by is none, and then the limiter
+  // costs nothing either.
+  const cure = p.gearbox.vmaxCure;
+  if (cure && p.gearboxKind !== 'ideal') {
+    const { final, ratio } = cure;
+    const fix = final
+      ? t('Головна передача {ratio} дасть близько {kmh} км/год.', { ratio: n2(final.value), kmh: n0(final.kmh) })
+      : t('Число {ratio} у {gear}-й передачі дасть близько {kmh} км/год: змінити його можна в конструкторі коробки.', { ratio: n2(ratio!.value), gear: ratio!.gear, kmh: n0(ratio!.kmh) });
+    const values = { kmh: n0(p.vmaxKmh), gear: p.vmaxGear, next: p.vmaxGear + 1 };
+    if (p.vmaxGear < p.gearbox.gears.length) add('gap', 'note', t('Вища передача задовга для двигуна'), t('У {gear}-й передачі на {kmh} км/год двигун уже на відсічці, а в {next}-й йому не вистачає тяги їхати швидше.', values), fix);
+    else add('limiter', 'note', t('Найвища передача впирається у відсічку'), t('На {kmh} км/год двигун доходить до межі обертів раніше, ніж опір повітря зупиняє розгін.', values), fix);
   }
   if (p.donorLimitKmh !== null) {
     add('donor-limit', 'note', t('Обмежувач швидкості не перенесено'), t('Заводське авто обмежене на {kmh} км/год електронікою; збірка показує, скільки дає сам опір.', { kmh: n0(p.donorLimitKmh) }));

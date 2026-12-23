@@ -423,12 +423,14 @@ export class Stage {
     this.moveTo({ target: sphere.center.clone(), direction: this.focusDirection(options), distance: this.fittedDistance(sphere.radius) }, options);
   }
 
-  /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the camera looks now. */
-  focusWhole(options: FocusOptions = {}): void {
+  /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the
+   *  camera looks now or, with `home`, from where the model opens. */
+  focusWhole(options: FocusOptions & { home?: boolean } = {}): void {
     const box = this.framedBox();
     if (!box || box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    this.moveTo({ target: sphere.center.clone(), direction: this.focusDirection(options), distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
+    const direction = options.home ? presetDirection('home', this.homeDirection) : this.focusDirection(options);
+    this.moveTo({ target: sphere.center.clone(), direction, distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
   }
 
   /** The direction a focus looks from: the one asked for, else the camera's own now. */

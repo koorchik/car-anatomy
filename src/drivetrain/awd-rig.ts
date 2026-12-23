@@ -39,7 +39,7 @@ import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import type { RigMass, WheelGround } from './diff-rig.ts';
 import type { BrakeControlDef } from './driveline-record.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
-import { LOCKED, SLIP } from './solver.ts';
+import { LOCKED } from './solver.ts';
 
 /** What a wheel stands on. */
 export type AwdGround = WheelGround;
@@ -71,11 +71,11 @@ export const AWD_CLUTCH_CLOSE_S = 1.5;
 /** On a grade the rear brakes hold the car this long, s (drivetrain-awd: the front is spinning before it is let go). */
 export const AWD_HILL_HOLD_S = 3;
 /**
- * The Torsen centre of the comparison: 50:50 gears that give the axle with grip up to four times the other's torque,
- * the "up to 80 %" of the gearbox plan's demonstration 14 [the bias ratio of Audi's Torsen centres in the research;
- * an example here].
+ * The Torsen centre of the comparison: 50:50 gears that give the axle with grip up to three times the other's torque, the
+ * 75 % Audi states for the Torsen of its first cars, the 80 quattro of 1986 (docs/research/drivetrains.md §6.4). Its later
+ * centres, the planetary ones with up to 80 and 85 %, are not 50:50.
  */
-export const TORSEN_TBR = 4;
+export const TORSEN_TBR = 3;
 /** The comparison coupling on a car with centre gears: capacity at the gearbox output, N·m, and lag, s [estimates]. */
 export const DEMO_COUPLING = { maxNm: 1200, lagS: 0.15, control: 'slip' } as const;
 /** The time of the engine's mean torque (AwdRig.meanDrive), s [illustration]. */
@@ -203,9 +203,8 @@ export interface AwdReadings {
   rearShaftNm: number;
   /** The driver's lock closed and holding. */
   locked: boolean;
-  /** The coupling's capacity, N·m, and whether it slips; zero and false without one. */
+  /** The coupling’s capacity, N·m; zero without one. */
   couplingNm: number;
-  couplingSlipping: boolean;
   range: Range;
 }
 
@@ -509,7 +508,7 @@ export class AwdRig {
     const b = veh.bus;
     const res: AwdReadings = out ?? {
       time: 0, v: 0, ax: 0, omega: [0, 0, 0, 0], torque: [0, 0, 0, 0], force: [0, 0, 0, 0], slip: [0, 0, 0, 0], frontOmega: 0, rearOmega: 0, frontShaftNm: 0, rearShaftNm: 0,
-      locked: false, couplingNm: 0, couplingSlipping: false, range: 'high',
+      locked: false, couplingNm: 0, range: 'high',
     };
     res.time = veh.time;
     res.v = this.chassis.v;
@@ -527,7 +526,6 @@ export class AwdRig {
     res.rearShaftNm = s.springTorque(this.ix.rearShaft);
     res.locked = this.ix.lock >= 0 && s.state[this.ix.lock] === LOCKED;
     res.couplingNm = this.coupling && this.mode === 'coupling' ? this.coupling.capacity : 0;
-    res.couplingSlipping = this.ix.coupling >= 0 && s.state[this.ix.coupling] === SLIP && res.couplingNm > 1;
     res.range = this.rangeValue;
     return res;
   }

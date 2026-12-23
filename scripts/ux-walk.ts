@@ -2,7 +2,8 @@
 // Chromium and checks the shared layout's contract on each, at a desktop's and a phone's width: one h1 in the
 // TitleBlock, the Crumbs in sight on a desktop, «Усі …» on every page of a section, both neighbours on a catalogue
 // page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console, and the
-// ToolRow's groups in the order View → Speed → Tools with the four speeds always there. On the home page it checks the
+// ToolRow's groups in the order View → Speed → Tools with the four speeds always there (hidden behind one line where
+// nothing moves). On the home page it checks the
 // top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of it fitting) and a count
 // on every section's card. Every gearbox demonstration's address (?demo=, src/ui/gearboxes/demo-card.ts) is a screen
 // too, which must show the DemoCard under the page's h1. It reports the tools a section still draws outside the ToolRow
@@ -127,11 +128,17 @@ const SCREENS: Screen[] = [
   { id: 'susp-active', hash: '#/suspensions/macpherson?s=active', kind: 'catalogue' },
   { id: 'susp-beam', hash: '#/suspensions/twist-beam', kind: 'catalogue' },
   { id: 'susp-designer', hash: '#/suspensions/designer', kind: 'designer' },
+  { id: 'ty-compare', hash: '#/tyres', kind: 'catalogue' },
+  { id: 'ty-compare-snow', hash: '#/tyres?g=snow', kind: 'catalogue' },
   { id: 'brk-fixed', hash: '#/brakes', kind: 'catalogue' },
   { id: 'brk-floating', hash: '#/brakes/floating', kind: 'catalogue' },
   { id: 'brk-drum', hash: '#/brakes/drum', kind: 'catalogue' },
   { id: 'brk-blended', hash: '#/brakes/blended', kind: 'catalogue' },
+  { id: 'brk-abs', hash: '#/brakes/fixed?s=abs', kind: 'catalogue' },
+  { id: 'brk-split', hash: '#/brakes/floating?s=mu-split', kind: 'catalogue' },
   { id: 'brk-fixed-wet', hash: '#/brakes/fixed?s=balance&g=wet', kind: 'catalogue' },
+  { id: 'brk-stop', hash: '#/brakes/stop', kind: 'tool' },
+  { id: 'brk-stop-ice', hash: '#/brakes/stop?g=ice', kind: 'tool' },
   { id: 'car', hash: '#/car/civic-type-r-fk8', kind: 'catalogue' },
   { id: 'car-911', hash: '#/car/porsche-911-carrera-t-992', kind: 'catalogue' },
   { id: 'car-gt4', hash: '#/car/porsche-718-cayman-gt4', kind: 'catalogue' },

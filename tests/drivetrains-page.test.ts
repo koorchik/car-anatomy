@@ -7,6 +7,8 @@ import { cgHeightOf, DRIVE_LAYOUTS, factorySetup, LAYOUT_PAGES } from '../src/da
 import { drivelineById } from '../src/data/drivelines.ts';
 import { LAUNCH_DISTANCE_M, LAUNCH_LANES, textbookLimitG } from '../src/drive-layout/launch-bound.ts';
 import { LAUNCH_RANGES, type LaunchNumber, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
+import type { LaneRun, RaceRuns } from '../src/drive-layout/launch-replay.ts';
+import { RUN } from '../src/drivetrain/runs.ts';
 import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
 import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
@@ -19,10 +21,11 @@ import { drivetrainKeys } from '../src/ui/drivetrains/keys.ts';
 import { layoutChips } from '../src/ui/drivetrains/layout-cars.ts';
 import { OPEN_LAYOUTS } from '../src/ui/drivetrains/open-layouts.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
-import { num, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
+import { DRIVER_GRIP, HAND_SHIFT_S, makerTimeText } from '../src/ui/drivetrains/maker-time.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
+import { brokenOff, closedFormNote, deltaText, num, ownShortText, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
-import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { reachable } from './import-graph.ts';
 
 /** The figures as the page prints them: a change nobody can read does not count. */
@@ -38,15 +41,15 @@ describe('the panel of the comparison', () => {
 
   it('has no control that is dead, on any car and road', () => {
     for (const { car } of DRIVE_LAYOUTS)
-      for (const surface of SURFACE_IDS) {
+      for (const surface of ROAD_SURFACE_IDS) {
         const base = shown(raceOf(car, { surface }));
         for (const key of Object.keys(LAUNCH_RANGES) as LaunchNumber[]) {
           const change: Partial<LaunchSetup> = { surface, [key]: factorySetup(carById(car)!)[key] + steps[key] };
           expect(shown(raceOf(car, change)), `${car} ${surface} ${key}`).not.toEqual(base);
         }
       }
-    const roads = SURFACE_IDS.map((surface) => shown(raceOf(DEFAULT_COMPARE_CAR, { surface })).join());
-    expect(new Set(roads).size).toBe(SURFACE_IDS.length);
+    const roads = ROAD_SURFACE_IDS.map((surface) => shown(raceOf(DEFAULT_COMPARE_CAR, { surface })).join());
+    expect(new Set(roads).size).toBe(ROAD_SURFACE_IDS.length);
   });
 
   it('holds every car as made within the sliders', () => {
@@ -99,7 +102,7 @@ describe('the race', () => {
 
   it('gets every lane over the strip on every road', () => {
     for (const { car } of DRIVE_LAYOUTS)
-      for (const surface of SURFACE_IDS)
+      for (const surface of ROAD_SURFACE_IDS)
         for (const lane of raceOf(car, { surface }).lanes) {
           expect(lane.trace.toDistanceS, `${car} ${surface} ${lane.lane}`).not.toBeNull();
           expect(lane.trace.x.at(-1)!).toBeGreaterThanOrEqual(LAUNCH_DISTANCE_M);
@@ -126,6 +129,55 @@ describe("the site's 0–100 of the own lane", () => {
     const id = 'porsche-718-cayman-gt4';
     expect(siteZeroTo100(id)).toBe(lapZeroTo100(vehicleSpec(carById(id)!)));
     expect(siteZeroTo100(id)).toBeGreaterThan(raceOf(id).lanes[LAUNCH_LANES.indexOf('rwd')]!.trace.toSpeedS!);
+  });
+});
+
+describe('the maker’s own time beside it', () => {
+  it('names the figure and why the model is slower, by the protocol the runs keep', () => {
+    expect([DRIVER_GRIP, HAND_SHIFT_S]).toEqual([RUN.gripTarget, RUN.shiftS]);
+    const text = (id: string, modelS: number): string => makerTimeText(carById(id)!, modelS);
+    // Honda: 5.7 s, by hand; Porsche: 3.9 s with two clutches, which pause for nothing; BMW: 6.7 s on tyres of its time.
+    expect(text('civic-type-r-fk8', 6.9)).toMatch(/^Виробник називає 5,7 с\. .*98 %.*перемикання.*0,25 с/);
+    expect(text(DEFAULT_COMPARE_CAR, 4.7)).toMatch(/^Виробник називає 3,9 с\. .*98 %/);
+    expect(text(DEFAULT_COMPARE_CAR, 4.7)).not.toContain('перемикання');
+    expect(text('bmw-m3-e30', 8.2)).toContain('1980-х');
+    // Launch control is what the two-clutch Porsche was timed with; the hand-shifted cars were made without it.
+    expect(text(DEFAULT_COMPARE_CAR, 4.7)).toContain('системи старту');
+    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30']) expect(text(id, 9), id).not.toContain('системи старту');
+  });
+
+  it('says nothing where the maker’s figure is missing or not verified, and gives no reasons where the model is not slower', () => {
+    for (const { car } of DRIVE_LAYOUTS) {
+      const record = carById(car)!;
+      const known = record.published.zeroTo100S !== null && !record.unverified.includes('published.zeroTo100S');
+      expect(makerTimeText(record, 20) !== '', car).toBe(known);
+    }
+    expect(makerTimeText(carById('civic-type-r-fk8')!, 5.5)).toBe('Виробник називає 5,7 с.');
+  });
+});
+
+describe('what the page says of its runs', () => {
+  const run = (over: Partial<LaneRun>): Pick<RaceRuns, 'runs' | 'full' | 'deltaS'> =>
+    ({ runs: [{ lane: 'rwd', to100KmhS: null, to100MS: null, endS: 9, overturned: false, spun: false, ...over } as LaneRun], full: true, deltaS: [null] });
+
+  it('a car that turned round has not run out of time, and neither has one that went over', () => {
+    expect(deltaText(run({ spun: true }), 0)).toBe('розвернуло');
+    expect(brokenOff(run({ spun: true })).join()).toContain('розвертає');
+    expect(ownShortText(run({ spun: true }), 0)).toContain('розвертає');
+    expect(brokenOff(run({ overturned: true })).join()).toContain('перекидається');
+    expect(brokenOff(run({}))).toEqual([]);
+    expect(ownShortText(run({}), 0)).toContain('не дійшов');
+    expect(ownShortText(run({ to100KmhS: 5 }), 0)).toBe('');
+  });
+
+  it('the full run has a body, shifts and slip, so only the closed form is called one with an ideal gearbox', () => {
+    const missing = articleHtml().split('Чого тут немає')[1]!;
+    const [list, note] = missing.split('</ul>');
+    // What the run does model (RoadChassis, the box's shifts, the tyres past their peak) is no longer on the list.
+    for (const word of ['коробка ідеальна', 'пружин', 'піку тертя']) expect(list).not.toContain(word);
+    expect(note).toContain('замкнена формула');
+    expect(note).toContain('коробка ідеальна');
+    expect(closedFormNote()).toContain('замкнена формула');
   });
 });
 
@@ -184,7 +236,7 @@ describe('the cars of one layout', () => {
   it('are two chips with the name, the years and the address of each', () => {
     const { variants } = nav('#/drivetrains/mr');
     expect(variants!.list).toEqual([
-      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2023', current: true },
+      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2024', current: true },
       { href: `#/drivetrains/mr/${other}`, title: 'BMW M3 (E30), 1986–1989', current: false },
     ]);
   });
@@ -256,7 +308,7 @@ describe('the article', () => {
     for (const { car } of DRIVE_LAYOUTS) expect(html.split(carById(car)!.name).length - 1, car).toBe(2);
     expect(html).toContain('Підручникові числа: μ поверхні однаковий для всіх шин');
     // The 718 GT4 on a dry road, at its own height of 0.47 m (the research's table takes 0.52 m for every car).
-    for (const cell of ['0,37', '0,69', '0,64', '0,25']) expect(html).toContain(`>${cell}</td>`);
+    for (const cell of ['0,36', '0,70', '0,62', '0,24']) expect(html).toContain(`>${cell}</td>`);
   });
 });
 
