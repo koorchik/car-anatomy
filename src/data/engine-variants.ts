@@ -386,6 +386,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         rough: 0.44,
       },
       design: {
+        balanceShafts: 1,
         bore: 73.5,
         stroke: 73.5,
         rodLength: 117.5,
@@ -866,6 +867,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         valvetrain: 'dohc',
         intakeValve: 44,
         exhaustValve: 39.5,
+        // [estimate] As the phased cams still clear the pistons.
         lift: 14,
         intakeDuration: 268,
         exhaustDuration: 264,
@@ -1562,13 +1564,14 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 1750,
       voiceEvidence: 'default',
       unverified: ['firingOrder', 'redline', 'blockMaterial', 'torqueRpm'],
-      sources: ['https://en.wikipedia.org/wiki/BMW_N47', 'https://www.encycarpedia.com/bmw/12-320d-saloon', 'https://www.motor-car.net/bmw-engines/item/16071-n47-engine'],
+      sources: ['https://en.wikipedia.org/wiki/BMW_N47', 'https://de.wikipedia.org/wiki/BMW_N47', 'https://www.encycarpedia.com/bmw/12-320d-saloon', 'https://www.motor-car.net/bmw-engines/item/16071-n47-engine'],
       factory: {
         idleRpm: 850,
         revTimeS: 0.79,
         rough: 0.29,
       },
       design: {
+        balanceShafts: 2,
         bore: 84,
         stroke: 90,
         rodLength: 135,
@@ -1958,7 +1961,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 380,
       torqueRpm: 1950,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'numbering', 'fuel', 'blockMaterial', 'years', 'note', 'sump'],
+      unverified: ['firingOrder', 'numbering', 'fuel', 'blockMaterial', 'years', 'note', 'sump', 'phaseRange', 'camSwitch'],
       sources: ['https://newsroom.porsche.com/dam/jcr:86a2a46d-fa29-42ef-8480-5d50a8d9974d/PCNA18_0111_us.pdf', 'https://www.auto-data.net/en/porsche-718-cayman-982-2.0-300hp-37364', 'https://porsche.com/uk/aboutporsche/christophorusmagazine/archive/376/articleoverview/article02', 'https://flatsixes.com/?p=43382', 'https://en.wikipedia.org/wiki/Porsche_718_Boxster_and_Cayman_(982)', 'https://foreverpontiac.com/forums/topic/7704-car-and-driver-porsche%E2%80%99s-newly-four-cylinder-718-boxster-sounds-better-than-you-think/'],
       factory: {
         idleRpm: 880,
@@ -1969,6 +1972,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         order: [1, 3, 2, 4],
       },
       design: {
+        camPhaser: 'dual',
         bore: 91,
         stroke: 76.4,
         rodLength: 126,
@@ -2006,7 +2010,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 420,
       torqueRpm: 1900,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'numbering', 'fuel', 'blockMaterial', 'years', 'sump'],
+      unverified: ['firingOrder', 'numbering', 'fuel', 'blockMaterial', 'years', 'sump', 'phaseRange', 'camSwitch'],
       sources: ['https://newsroom.porsche.com/dam/jcr:86a2a46d-fa29-42ef-8480-5d50a8d9974d/PCNA18_0111_us.pdf', 'https://en.wikipedia.org/wiki/Porsche_718_Boxster_and_Cayman_(982)', 'https://porsche.com/uk/aboutporsche/christophorusmagazine/archive/376/articleoverview/article02'],
       factory: {
         idleRpm: 880,
@@ -2017,6 +2021,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         order: [1, 3, 2, 4],
       },
       design: {
+        camPhaser: 'dual',
         bore: 102,
         stroke: 76.4,
         rodLength: 128,
@@ -4309,8 +4314,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 624,
       torqueRpm: 6300,
       voiceEvidence: 'default',
-      unverified: ['powerRpm', 'firingOrder', 'fuel'],
-      sources: ['https://www.corvsport.com/2023-corvette-z06-specifications/', 'https://rerev.com/firing-orders/chevrolet/5-5l-lt6/', 'https://www.thedrive.com/news/42901/2023-corvette-z06s-lt6-v8-everything-you-ever-wanted-to-know', 'https://corvetteforum.com/how-tos/slideshows/full-official-specs-for-the-2023-c8-revealed-731211'],
+      unverified: ['powerRpm', 'firingOrder', 'fuel', 'phaseRange'],
+      sources: ['https://www.corvsport.com/2023-corvette-z06-specifications/', 'https://rerev.com/firing-orders/chevrolet/5-5l-lt6/', 'https://www.thedrive.com/news/42901/2023-corvette-z06s-lt6-v8-everything-you-ever-wanted-to-know', 'https://corvetteforum.com/how-tos/slideshows/full-official-specs-for-the-2023-c8-revealed-731211', 'https://engineprofessional.com/?p=1698'],
       factory: {
         idleRpm: 910,
         revTimeS: 0.65,
@@ -4320,6 +4325,9 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         order: [1, 4, 3, 8, 7, 6, 5, 2],
       },
       design: {
+        camPhaser: 'dual',
+        intakePhaseRange: 55,
+        exhaustPhaseRange: 24,
         numbering: 'alternating',
         veeMirror: true,
         bore: 104.25,
@@ -4327,7 +4335,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         rodLength: 140,
         intakeValve: 43.5,
         exhaustValve: 39.5,
-        lift: 17.75,
+        // [estimate] As the phased cams clear the pistons with ordinary valve reliefs.
+        lift: 13.5,
         intakeDuration: 268,
         exhaustDuration: 264,
         springForce: 1150,

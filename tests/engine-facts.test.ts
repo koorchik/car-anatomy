@@ -120,7 +120,7 @@ describe('balance shafts', () => {
   const built = (id: string) => buildEngine(row(id).spec);
 
   it('stand in the engines whose makers fit them, and only there', () => {
-    expect(ROWS.filter((r) => r.design.balanceShafts > 0).map((r) => r.id).sort()).toEqual(['i2', 'i3', 'i3/bmw-i8-15', 'v2/hd-pan-america-revolution-max']);
+    expect(ROWS.filter((r) => r.design.balanceShafts > 0).map((r) => r.id).sort()).toEqual(['i2', 'i2/tata-nano', 'i3', 'i3/bmw-i8-15', 'i4d/bmw-320d-n47', 'v2/hd-pan-america-revolution-max']);
   });
 
   it('take the first order out of the article’s chart', () => {
@@ -130,6 +130,9 @@ describe('balance shafts', () => {
     expect(balance(built('i3')).couple1).toBeCloseTo(0.866, 3);
     expect(balanceLeft(built('i3')).couple1).toBeCloseTo(0, 6);
     expect(balanceLeft(built('i2/fiat-500-f')).force1).toBeCloseTo(1, 6);
+    // BMW's pair at twice the crank speed: a four shakes with the second order alone, and they take all of it.
+    expect(balance(built('i4d/bmw-320d-n47')).force2).toBeGreaterThan(1);
+    expect(balanceLeft(built('i4d/bmw-320d-n47')).force2).toBeCloseTo(0, 6);
   });
 
   it('move the 3D model by the forces they leave, not by a share of them', () => {
@@ -187,7 +190,7 @@ describe('rotary engines', () => {
 
 describe('valve timing', () => {
   it('moves both cams where the maker says so', () => {
-    for (const id of ['i3', 'i4/civic-type-r-k20c1', 'v10', 'v10/audi-r8-52-fsi', 'v10/huracan-lp610-4', 'v8-cross/amg-c63s-m177', 'v8-flat/ferrari-488-gtb-f154', 'vr6', 'vr6/passat-r36', 'v2/hd-pan-america-revolution-max', 'b4']) {
+    for (const id of ['i3', 'i4/civic-type-r-k20c1', 'v10', 'v10/audi-r8-52-fsi', 'v10/huracan-lp610-4', 'v8-cross/amg-c63s-m177', 'v8-flat/ferrari-488-gtb-f154', 'vr6', 'vr6/passat-r36', 'v2/hd-pan-america-revolution-max', 'b4', 'b4/porsche-718-2-0', 'b4/porsche-718-2-5', 'v8-flat/corvette-z06-c8-lt6']) {
       expect(row(id).design.camPhaser, id).toBe('dual');
     }
     for (const id of ['v6-60/nissan-gtr-vr38dett', 'b6/subaru-ez30-30r']) expect(row(id).design.camPhaser, id).toBe('intake');

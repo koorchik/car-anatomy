@@ -132,7 +132,8 @@ const balanceChart = (engine: Engine): string => {
     return `<p class="note">${t('Ротор обертається, а не рухається туди-сюди, і зрівноважується противагами на ексцентриковому валу. Вільних сил майже немає, тому тут графіка немає.')}</p>${forcesAtRedline(engine)}`;
   }
   const b = balanceLeft(engine);
-  const shafts = (engine.spec.tuning?.balanceShafts ?? 0) > 0 ? ` ${t('Балансирний вал тут теж враховано.')}` : engineFacts(engine.spec.id)?.balancerNotDrawn ? ` ${t('Справжній двигун має ще балансирний вал, якого тут не враховано, тож трусить він менше.')}` : '';
+  const counted = engine.spec.tuning?.balanceShafts ?? 0;
+  const shafts = counted === 2 ? ` ${t('Балансирні вали тут теж враховано.')}` : counted === 1 ? ` ${t('Балансирний вал тут теж враховано.')}` : engineFacts(engine.spec.id)?.balancerNotDrawn ? ` ${t('Справжній двигун має ще балансирний вал, якого тут не враховано, тож трусить він менше.')}` : '';
   const max = 3;
   const rows = BAL_LABELS.map(([key, name, hint]) => {
     const value = b[key];

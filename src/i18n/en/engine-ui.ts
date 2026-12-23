@@ -130,6 +130,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Межа обертів': 'Rev limit',
   'у блоці збоку від циліндрів': 'in the block beside the cylinders',
   'Балансирний вал тут теж враховано.': 'The balance shaft is counted here too.',
+  'Балансирні вали тут теж враховано.': 'The balance shafts are counted here too.',
   'Справжній двигун має ще балансирний вал, якого тут не враховано, тож трусить він менше.': 'The real engine also has a balance shaft that is not counted here, so it shakes less.',
   'Довжину шатуна оцінено за типовим для цієї компоновки відношенням до ходу.': 'The connecting rod length is estimated from the rod-to-stroke ratio typical of this layout.',
   'тривалість впуску': 'intake duration',
