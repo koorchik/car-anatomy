@@ -17,8 +17,8 @@
 //     under it in place of 15;
 //   - the gear is held through a corner from 0.3 and 0.2 g;
 //   - the swap takes 0.9 and 0.8 of its time;
-//   - the clutch to the second axle closes 1.25 and 1.5 times as far for the throttle, wakes at 0.6 of the pedal and slip, and in
-//     Sport Plus keeps 60 N·m for good;
+//   - the clutch to the second axle closes 1.25 and 1.5 times as far for the throttle, wakes at 0.6 and 0.4 of the pedal
+//     and slip, and in Sport Plus keeps 60 N·m for good;
 //   - idle is 150 rpm up.
 // An upshift with the floor pedal stays where the car pulls best, in every mode.
 
@@ -44,8 +44,8 @@ const SPORT = { pedalPower: 0.75, shift: { later: 0.3, hysteresis: 0.13, topGear
 const SPORT_PLUS = { pedalPower: 0.6, shift: { later: 0.6, hysteresis: 0.1, topGear: null, cornerMs2: 0.2 * G, time: 0.8 }, coupling: { preloadNm: 60, gain: 1.5, wake: 0.4 } };
 const IDLE_RPM = 150;
 
-const PDK_RELEASE = 'https://newsroom.porsche.com/pdf/cee4a944-8383-4aad-91ae-292679f36277';
-const PDK_RELEASE_US = 'https://newsroom.porsche.com/pdf/ff58c04d-0f94-4c82-a778-be44a0d82653';
+const PDK_RELEASE_US = 'https://newsroom.porsche.com/pdf/cee4a944-8383-4aad-91ae-292679f36277';
+const PDK_RELEASE = 'https://newsroom.porsche.com/pdf/ff58c04d-0f94-4c82-a778-be44a0d82653';
 
 const PORSCHE: readonly DriveMode[] = [
   { ...NEUTRAL_MODE, id: 'normal', name: 'Normal', launch: 'pedal' },
@@ -60,14 +60,6 @@ const SETS: Readonly<Record<string, DriveModeSet>> = {
     sources: ['https://newsroom.porsche.com/dam/jcr:b47ff7c0-5982-4f32-8831-b3eda1ad486e/PAG_Macan_TD_EN.pdf', PDK_RELEASE],
     unverified: ['pedalPower', ...SHIFT_FIGURES, 'coupling', 'idleRaiseRpm'],
   },
-  // The 911's eight-speed PDK, whose Sport Plus swaps faster (Porsche's press kit of the 992, 2019). Its idle is not described.
-  // Without the Launch Control its start stays the site's protocol, so that the drive of a build with this box has the 0-100
-  // the car builder shows.
-  dct: {
-    modes: PORSCHE.map((m) => ({ ...m, coupling: NEUTRAL_MODE.coupling, idleRaiseRpm: 0, launch: m.launch === 'control' ? m.launch : null })),
-    sources: ['https://newsroom.porsche.com/dam/jcr:6b08630c-aa53-442c-911c-d4c2f384c031/Presskit_2020_Porsche_911_Carrera_S_and_Carrera_4S.pdf.PDF', PDK_RELEASE],
-    unverified: ['pedalPower', ...SHIFT_FIGURES],
-  },
   // The 718 GT4 has a PDK Sport button in place of the modes (its owner's manual of model year 2021, p. 165): up and down at higher
   // revs, and no upshift to seventh by itself. Its Launch Control asks for no mode, so its start is the same in both.
   'dct/porsche-718-cayman-gt4': {
@@ -75,7 +67,7 @@ const SETS: Readonly<Record<string, DriveModeSet>> = {
       { ...NEUTRAL_MODE, id: 'normal', name: 'Normal' },
       { ...NEUTRAL_MODE, id: 'pdk-sport', name: 'PDK Sport', shift: { ...SPORT_PLUS.shift, topGear: 6 } },
     ],
-    sources: ['https://www.porsche.co.jp/owner_service/manual/pdf/718_GT4_Spyder_2021.pdf', PDK_RELEASE_US],
+    sources: ['https://www.porsche.co.jp/owner_service/manual/pdf/718_GT4_Spyder_2021.pdf', PDK_RELEASE],
     unverified: SHIFT_FIGURES,
   },
   // Audi drive select has more settings than these two; only of them does Audi say what they do to the axles and the box.

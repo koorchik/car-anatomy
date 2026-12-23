@@ -40,6 +40,7 @@ export const pedalRequest = (car: string, mode: string): K2Request => ({ car, la
 interface Side {
   root: HTMLElement;
   gauge: ModeGauge;
+  bars: Record<(typeof BARS)[number], HTMLElement>;
   marks: number[];
   record: K2Record | null;
 }
@@ -76,7 +77,8 @@ export class PedalPair {
       const dial = el.querySelector<HTMLElement>('.dmp-dial')!;
       dial.append(gauge.element);
       dial.title = t('Оранжева риска показує, де коробка перемкне вгору');
-      return { root: el, gauge, marks: [], record: null };
+      const bar = (k: string): HTMLElement => el.querySelector<HTMLElement>(`[data-k="${k}-bar"]`)!;
+      return { root: el, gauge, bars: { thrust: bar('thrust'), shaft: bar('shaft') }, marks: [], record: null };
     });
     this.sides = [a!, b!];
   }
@@ -110,7 +112,10 @@ export class PedalPair {
         if (this.key === key) this.take(records);
       },
       () => {
-        if (this.key === key) this.wait(t('Заїзди не вдалося порахувати'));
+        if (this.key !== key) return;
+        // Failed, or dropped for a race of another page that shares the runner: the next time the pair is shown asks again.
+        this.key = '';
+        this.wait(t('Заїзди не вдалося порахувати'));
       },
     );
   }
@@ -167,8 +172,8 @@ export class PedalPair {
       side.gauge.update(m.rpm, side.record!.gears[gear] ?? '', side.marks[gear] ?? Number.NaN, num(Math.round(m.rpm / 50) * 50));
       const pull = thrust(m.fx);
       const shaft = this.second ? m[this.second] : 0;
-      this.bar(side.root, 'thrust', pull / this.scales.thrustN);
-      this.bar(side.root, 'shaft', shaft / this.scales.shaftNm);
+      this.bar(side.bars.thrust, pull / this.scales.thrustN);
+      this.bar(side.bars.shaft, shaft / this.scales.shaftNm);
       if (!write) continue;
       this.put(side.root, 'thrust', t('{n} кН', { n: num(pull / 1000, 1) }));
       this.put(side.root, 'shaft', t('{n} Н·м', { n: num(Math.round(shaft / 10) * 10) }));
@@ -184,8 +189,8 @@ export class PedalPair {
     this.element.classList.toggle('dmp-waiting', !!text);
   }
 
-  private bar(root: HTMLElement, key: string, share: number): void {
-    root.querySelector<HTMLElement>(`[data-k="${key}-bar"]`)!.style.setProperty('--x', Math.min(1, Math.max(0, share)).toFixed(3));
+  private bar(bar: HTMLElement, share: number): void {
+    bar.style.setProperty('--x', Math.min(1, Math.max(0, share)).toFixed(3));
   }
 
   private put(root: HTMLElement, key: string, text: string): void {

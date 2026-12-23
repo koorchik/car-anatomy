@@ -15,7 +15,8 @@ import './mode-dash.css';
 
 const FORMAT = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 0 });
 /** The marks in words go by hundreds: they follow a foot that is never still. */
-const rpm = (v: number): string => FORMAT.format(Math.round(v / 100) * 100);
+const hundreds = (v: number): number => Math.round(v / 100) * 100;
+const rpm = (v: number): string => FORMAT.format(hundreds(v));
 
 /** Where the box shifts at the pedal of this moment, in words. NaN for a shift there is not. Pure, for the tests. */
 export function shiftWords(up: number, down: number): string {
@@ -34,7 +35,8 @@ export class ModeDash {
   private readonly shift: HTMLElement;
   private set: DriveModeSet | null = null;
   private mode = '';
-  private shown = '';
+  /** The words shown now, by the hundreds they say; null: none yet. */
+  private shown: readonly [number, number] | null = null;
 
   constructor(id: string, tacho: Tacho, drive: () => Drive | null) {
     this.tacho = tacho;
@@ -60,7 +62,7 @@ export class ModeDash {
     this.mode = set.modes[0]!.id;
     this.group.innerHTML = modeButtonsHtml(set, this.mode);
     this.says.textContent = modeSentence(set);
-    this.shown = '';
+    this.shown = null;
   }
 
   /** The driver's mode again, for a new load of the same car. */
@@ -72,8 +74,10 @@ export class ModeDash {
     if (!this.set || !v.mode) return;
     const { upRpm, downRpm } = v.mode;
     this.tacho.setShift(upRpm, downRpm);
-    const words = shiftWords(upRpm, downRpm);
-    if (words !== this.shown) this.shift.textContent = this.shown = words;
+    const [up, down] = [hundreds(upRpm), hundreds(downRpm)];
+    if (this.shown && Object.is(up, this.shown[0]) && Object.is(down, this.shown[1])) return;
+    this.shown = [up, down];
+    this.shift.textContent = shiftWords(upRpm, downRpm);
   }
 
   private pick(mode: string): void {

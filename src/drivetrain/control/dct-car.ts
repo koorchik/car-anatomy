@@ -30,7 +30,7 @@ import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import { mapAt, type ShiftMap } from './automatic.ts';
 import { DCT_CONTROL_SIZE, DCT_TUNING, DctControl, type DctControlSpec } from './dct.ts';
-import { shiftSpeeds, type DriveModeSpec } from './drive-mode.ts';
+import type { DriveModeSpec } from './drive-mode.ts';
 import type { ManualControl } from './manual.ts';
 
 /** What the audio thread gets (car-load.ts): the box's control data, which manual gear each of its gears is, the map. */
@@ -121,10 +121,10 @@ export class DctDrive {
   shiftRpm(m: ManualControl, pedal: number, out: { upRpm: number; downRpm: number }): void {
     const g = this.boxGear(m.sleeve);
     const on = this.auto && g >= 0 && g < this.forward;
-    const { up, down } = on ? shiftSpeeds(this.map, g, pedal) : { up: Number.NaN, down: Number.NaN };
+    const { map } = this;
     const rpm = on ? this.spec.gears[g]!.ratio / this.spec.radiusM / RAD : 0;
-    out.upRpm = g < this.top ? up * rpm : Number.NaN;
-    out.downRpm = down * rpm;
+    out.upRpm = on && g < this.top ? mapAt(map, map.up[g]!, pedal) * rpm : Number.NaN;
+    out.downRpm = on && g > 0 ? mapAt(map, map.down[g - 1]!, pedal) * rpm : Number.NaN;
   }
 
   /** The highest gear the automatic mode takes. */

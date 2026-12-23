@@ -14,7 +14,7 @@
 // The figures are data (src/data/drive-modes.ts), found by the car's gearbox; hardly any maker publishes them. Built on
 // the main thread, plain data for the audio thread (modesOf). No DOM and no text.
 
-import { mapAt, type ShiftMap } from './automatic.ts';
+import type { ShiftMap } from './automatic.ts';
 
 /** How the coupling's control reads the driver in a mode. */
 export interface CouplingMode {
@@ -96,11 +96,4 @@ export const modesOf = (defs: readonly DriveModeDef[], map: ShiftMap | null): Dr
 /** A load of the car with its modes, ready for either thread; the load itself for a car without any. */
 export function withModes<L extends { control: { dct?: { map: ShiftMap } } }>(load: L, defs: readonly DriveModeDef[] | null | undefined): L & { modes?: DriveModeSpec[] } {
   return defs?.length ? { ...load, modes: modesOf(defs, load.control.dct?.map ?? null) } : load;
-}
-
-/** The speeds of the driven wheels, m/s, at which a map leaves gear `g` (0 the first) at a pedal: up, and down to the gear below; NaN for none. */
-export function shiftSpeeds(map: ShiftMap, g: number, pedal: number): { up: number; down: number } {
-  const up = map.up[g];
-  const down = map.down[g - 1];
-  return { up: up ? mapAt(map, up, pedal) : Number.NaN, down: down ? mapAt(map, down, pedal) : Number.NaN };
 }

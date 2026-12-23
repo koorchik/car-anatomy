@@ -96,7 +96,7 @@ const estimates = (one: PairedCar): string => {
 const PUBLISHED: Readonly<Record<string, () => string>> = {
   'porsche-macan-95b': () =>
     t('Porsche пише, що Sport і Sport Plus перемикають швидше й на вищих обертах і піднімають оберти холостого ходу, а Launch Control є лише в Sport Plus. Розгін 0–100: 6,4 с, із Sport Plus 6,2 с. Ці два числа перевіряють модель, а не задають її: у ній різниця між режимами більша, десь 0,4 с.'),
-  'audi-q5-fy': () => t('Audi пише, що в dynamic момент іде на задню вісь раніше й більший, а коробка переходить у спортивну програму.'),
+  'audi-q5-fy': () => t('Audi пише, що в dynamic момент іде на задню вісь раніше й більший. Що коробка тоді переходить у спортивну програму, Audi пише про споріднену коробку A4.'),
 };
 
 /** The modes of the pair's cars: what is published, and what is ours. '' for a pair without any. */

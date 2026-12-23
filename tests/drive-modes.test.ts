@@ -16,6 +16,7 @@ import { CouplingControl } from '../src/drivetrain/control/coupling.ts';
 import { modesOf, NEUTRAL_MODE, pedalThrottle, throttlePedal, withModes } from '../src/drivetrain/control/drive-mode.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { fullLoadNm } from '../src/engine/torque-map.ts';
 import { G } from '../src/vehicle/constants.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
@@ -129,19 +130,15 @@ describe('the Macan with its modes', () => {
       sim.attach(crank);
       sim.startImmediately();
       sim.pedal = 1;
-      let nm = 0;
-      // In neutral the engine runs up: its torque as it passes 3000 rpm, with the throttle wide open by then.
-      for (let i = 0; i < 20000 && !nm; i++) {
+      // Held at 3000 rpm, as on a dyno, until the turbo has all its boost.
+      for (let i = 0; i < 30000; i++) {
+        sim.rpm = 3000;
         sim.step(1 / 3000);
-        if (sim.rpm >= 3000) nm = crank.snapshot().engineNm;
       }
-      expect(sim.throttle).toBeGreaterThan(0.9);
-      return nm;
+      return crank.snapshot().engineNm;
     };
-    const [normal, sport, plus] = modesIn(MACAN).map((m) => torque(m.id));
-    // The run up passes 3000 rpm within a step of it, from idles 150 rpm apart: the turbo has had a little longer.
-    expect(sport! / normal!).toBeCloseTo(1, 1);
-    expect(plus!).toBeCloseTo(sport!, 6);
+    // The engine's own full load, not only the same in each.
+    for (const { id } of modesIn(MACAN)) expect(torque(id) / fullLoadNm(map, 3000), id).toBeCloseTo(1, 3);
   });
 
   it('the same pedal holds each gear to higher revs, mode by mode, and is faster for it', () => {
