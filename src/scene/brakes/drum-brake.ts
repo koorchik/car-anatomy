@@ -23,6 +23,7 @@ import {
   adjusterGeometry, axialOf, casingGeometry, cylinderGeometry, drumPort, holdDownGeometry, housingGeometry, leverGeometry, leverPlace, liningGeometry, M_TO_SCENE,
   pistonGeometry, plateGeometry, returnSpringGeometry, shoeGeometry, supportGeometry, trackGeometry, unitRodGeometry, type DrumAxial,
 } from './drum-geometry.ts';
+import { brakeMaterial, type BrakeLook } from './heat-material.ts';
 import { DrumLayout, movedY, movedZ, newMotion, type DrumSetup, type Motion, type Pt, type Which } from './drum-layout.ts';
 import type { PartDictionary } from '../parts-registry.ts';
 import { drumParts } from './drum-parts.ts';
@@ -501,6 +502,20 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
   setCut(on: boolean): void {
     this.cut = on;
     this.setView(this.view);
+  }
+
+  /**
+   * Paints the drum, the shoes, the cylinder and the hub by the temperatures of a look (heat-material.ts), the glass of the
+   * X-ray too. Once, before the first frame: the materials get their shaders then.
+   */
+  setHeat(look: BrakeLook): void {
+    const { m, layout } = this;
+    const rubbedR = layout.shoes.radiusM * S;
+    const drum = { kind: 'drum', rubbedR, wall: 0.08 * layout.k, bore: 0.2 * rubbedR } as const;
+    for (const material of [m.iron, m.ironGlass, m.section, m.track]) brakeMaterial(material, { look, heat: drum });
+    brakeMaterial(m.hub, { look, heat: { kind: 'hub' } });
+    for (const material of [m.shoe, m.lining]) brakeMaterial(material, { look, heat: { kind: 'pad' } });
+    for (const material of [m.cylinder, m.cylinderGlass, m.piston]) brakeMaterial(material, { look, heat: { kind: 'fluid' } });
   }
 
   setArrows(on: boolean): void {

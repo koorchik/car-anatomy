@@ -14,7 +14,7 @@ import { brakesOf } from '../../data/brake-records.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { t } from '../../i18n/t.ts';
 import { PressModel, type PressFrame, type PressPlace } from '../../scene/brakes/press-model.ts';
-import type { PanelSizes, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
@@ -23,9 +23,11 @@ import { brief, chainLabels, circuitWheels, force, wheelName, type ChainInput } 
 import { PressLabels } from './press-labels.ts';
 import { pressLegendHtml } from './press-legend.ts';
 import { BREAKS, choosesPedal, CIRCUITS, factoryPress, PEDALS, pistonOf, pressFromQuery, pressQuery, pressRanges, pressSpec, writeFaults, type CircuitBreak, type PedalKind, type PressNumber, type PressRanges, type PressSetup } from './press-setup.ts';
-import { SCENE_ATTR, type BrakeScene, type SceneHost } from './scene.ts';
+import type { SceneBody } from './lazy-scene.ts';
+import { SCENE_ATTR, type SceneHost } from './scene.ts';
 import { factorySetup, setupFromQuery } from './setup.ts';
 import { inG, num, surfaceName } from './words.ts';
+import './press.css';
 
 /** How fast the foot comes down and off, N/s [illustration: a panic stop is at its full force in 0.2–0.5 s]. */
 const PRESS_N_S = 900;
@@ -71,9 +73,7 @@ function closerHtml(): string {
 
 const ROWS = ['bar', 'pad', 'torque', 'road'] as const;
 
-export class PressScene implements BrakeScene {
-  readonly id = 'press' as const;
-  readonly opens = 'real' as const;
+export class PressScene implements SceneBody {
   private host!: SceneHost;
   private labels!: PressLabels;
   private pedal!: Pedal;
@@ -156,7 +156,7 @@ export class PressScene implements BrakeScene {
     const { status, slots } = host.ctx;
     const labels = document.createElement('div');
     labels.className = 'brk-p-labels';
-    labels.setAttribute(SCENE_ATTR, this.id);
+    labels.setAttribute(SCENE_ATTR, 'press');
     slots.status.add(labels);
     this.labels = new PressLabels(labels);
     this.pedal = new Pedal(host.el('brk-p-pedal-col'), {
@@ -239,11 +239,6 @@ export class PressScene implements BrakeScene {
   press(on: boolean): void {
     this.key = on;
     if (on) this.latch(false);
-  }
-
-  time(): TimeCapabilities {
-    const why = t('Тут ніщо не крутиться: рухається лише те, що штовхає нога');
-    return { modes: ['real'], unavailable: { readable: why, slow: why, slowdown: why } };
   }
 
   /** The model stands between the page's title and the labels of the wheels, which stand over the tools. */

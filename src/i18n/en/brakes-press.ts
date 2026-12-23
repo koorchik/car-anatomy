@@ -1,6 +1,5 @@
 // English for the scene 'Pedal' of the brakes section (src/ui/brakes/press-*.ts).
 export const BRAKES_PRESS_EN: Record<string, string> = {
-  'Педаль': 'Pedal',
 
   // The labels beside the parts (press-chain.ts)
   '{n} Н': '{n} N',
@@ -126,7 +125,6 @@ export const BRAKES_PRESS_EN: Record<string, string> = {
   // The tools and the time
   'Ближче': 'Closer',
   'Усе': 'All',
-  'Тут ніщо не крутиться: рухається лише те, що штовхає нога': 'Nothing turns here: only what the foot pushes moves',
 
   // The card of a fault
   'Обрив: без тиску {wheels}': 'Broken: no pressure at {wheels}',

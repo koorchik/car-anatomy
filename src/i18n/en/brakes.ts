@@ -284,4 +284,13 @@ export const BRAKES_EN: Record<string, string> = {
   'Відділяє передній багажник від салону.': 'It separates the front trunk from the cabin.',
   'Додає ваги на задні колеса, і вони тримають сильніше. Тому завантаженому авто потрібна інша частка гальмівної сили ззаду, ніж порожньому.':
     'Adds weight to the rear wheels, and they hold more. So a loaded car needs another share of the brake force at the rear than an empty one.',
+  // The scene 'Heat' (scenes.ts)
+  'Тепло': 'Heat',
+  'Стрілки тепла й повітря в каналах': 'Heat arrows and the air in the vanes',
+  'Пустити заїзд або зупинити': 'Start or pause the run',
+  'Педаль': 'Pedal',
+  'Сила ноги й сили коліс на дорозі': 'The force of the foot and those of the wheels on the road',
+  'Тиснути на педаль, доки тримаєте': 'Press the pedal while you hold it',
+  'Тут ніщо не крутиться: рухається лише те, що штовхає нога': 'Nothing turns here: only what the foot pushes moves',
+  'Нагрів': 'Heat',
 };

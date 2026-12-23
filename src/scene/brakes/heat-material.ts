@@ -9,9 +9,9 @@
 // allocated in a frame.
 
 import * as THREE from 'three';
-import { DISC_GLOW, DISC_SEEN, HEAT_SCALE } from '../palette.ts';
+import { DISC_GLOW, HEAT_SCALE } from '../palette.ts';
 
-export type HeatMode = 'glow' | 'scale';
+export { HEAT_LEGEND, type HeatMode } from './heat-legend.ts';
 
 /** Nodes through the iron, from the rubbing face to the far side of the cheek: as many as the heat model has. */
 export const RING_NODES = 8;
@@ -28,6 +28,8 @@ export type HeatField =
    * ring's heat gets into it, 1 where the two are one casting.
    */
   | { kind: 'hat'; ringX: number; hubX: number; joined: number }
+  /** A drum: through its wall by the nodes, rubbed on the inside, and in the wall that closes it down to the hub's at the bore. */
+  | { kind: 'drum'; rubbedR: number; wall: number; bore: number }
   | { kind: HeatPart };
 
 export interface BrakeLook {
@@ -94,12 +96,6 @@ const hex = (rgb: readonly number[]): string => `#${rgb.map((v) => Math.round(v 
 /** The colour of the false scale at a temperature, as it stands on the screen. */
 export const scaleColour = (celsius: number): string => hex(onRamp(SCALE_RAMP, celsius));
 
-/** What a legend shows in each mode: the scale's own stops, and for the eye's way an iron disc as the screen has it. */
-export const HEAT_LEGEND: Readonly<Record<HeatMode, ReadonlyArray<Stop>>> = {
-  glow: DISC_SEEN,
-  scale: HEAT_SCALE,
-};
-
 /** The ramp written out as a function of the shader, so that the two cannot disagree. */
 function rampGlsl(name: string, ramp: Ramp): string {
   const vec = (rgb: readonly number[]): string => `vec3(${rgb.map((v) => v.toFixed(5)).join(', ')})`;
@@ -135,6 +131,13 @@ function fieldGlsl(field: HeatField): string {
       }`;
     case 'hat':
       return `float brakeT() { return mix(uHub + ${f(field.joined)} * (uBulk - uHub), uHub, clamp((vHub.x - ${f(field.ringX)}) / ${f(field.hubX - field.ringX)}, 0.0, 1.0)); }`;
+    case 'drum':
+      return `float brakeT() {
+        float r = length(vHub.yz);
+        float at = clamp((r - ${f(field.rubbedR)}) / ${f(field.wall)}, 0.0, 1.0) * ${f(RING_NODES - 1)};
+        int i = min(int(at), ${RING_NODES - 2});
+        return mix(mix(uNodes[i], uNodes[i + 1], at - float(i)), uHub, clamp((${f(field.rubbedR)} - r) / ${f(field.rubbedR - field.bore)}, 0.0, 1.0));
+      }`;
     default:
       return `float brakeT() { return ${{ hub: 'uHub', pad: 'uPad', fluid: 'uFluid' }[field.kind]}; }`;
   }
