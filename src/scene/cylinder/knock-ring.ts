@@ -9,7 +9,7 @@ import { wrapCycle } from './moment.ts';
 /** Crank degrees of one drawn swing, and in which it falls to 1/e. */
 export const RING_DEG = 16;
 const FADES_DEG = 24;
-/** The drawn swing starts at half the bound of KnockMoment.amplitude: a burst that fast is never all at one place. */
+/** The drawn swing starts at half the bound of Knock.amplitude: a burst that fast is never all at one place. */
 const DRAWN = 0.5;
 /** The flash of the rest: how fast it comes and goes, degrees. */
 const FLASH_RISE_DEG = 3;
@@ -26,6 +26,12 @@ export function ringAt(knock: Knock | null, angle: number): Pascals {
   if (d > KNOCK_SHOWN_DEG) return 0 as Pascals;
   return (DRAWN * knock.amplitude * Math.sin((2 * Math.PI * d) / RING_DEG) * Math.exp(-d / FADES_DEG)) as Pascals;
 }
+
+/** The least of its pressure that the drawn swing leaves: half the bound can be more than all there is, late in the stroke. */
+const LEAST = 0.4;
+
+/** The cylinder's pressure with the swing on it, as the charts draw it: never below zero, which no gas can be. */
+export const ringingPressure = (pressure: number, knock: Knock | null, angle: number): Pascals => Math.max(LEAST * pressure, pressure + ringAt(knock, angle)) as Pascals;
 
 /** 0 to 1: how bright the rest of the charge flashes at an angle. `late` holds one place back by so many degrees. */
 export function flashAt(knock: Knock | null, angle: number, late = 0): number {

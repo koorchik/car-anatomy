@@ -1,7 +1,7 @@
 // The page's two charts: the pressure against the volume and against the crank's angle. The curves are drawn once for a
 // cycle onto a canvas of their own; a frame only lays that picture down and puts the dot on it, and makes nothing.
 
-import { ringAt, KNOCK_SHOWN_DEG } from '../../scene/cylinder/knock-ring.ts';
+import { KNOCK_SHOWN_DEG, ringingPressure } from '../../scene/cylinder/knock-ring.ts';
 import { signedAngle, type CylinderMoment } from '../../scene/cylinder/moment.ts';
 import { GAS_COLORS } from '../../scene/palette.ts';
 import { t } from '../../i18n/t.ts';
@@ -46,7 +46,7 @@ function peakOf({ record, knock }: CylinderCycle): number {
   if (!knock) return most;
   for (let d = 0; d < KNOCK_SHOWN_DEG; d += 1) {
     const i = Math.round((knock.angle + d) / record.step);
-    most = Math.max(most, record.pressure[((i % record.samples) + record.samples) % record.samples]! + ringAt(knock, knock.angle + d));
+    most = Math.max(most, ringingPressure(record.pressure[((i % record.samples) + record.samples) % record.samples]!, knock, knock.angle + d));
   }
   return most;
 }
@@ -125,7 +125,7 @@ export class CycleChart {
       c.stroke();
     }
     const x = this.kind === 'volume' ? this.xOfVolume(m.volume) : this.xOfAngle(signedAngle(m.angle));
-    const y = this.yOf(m.pressure + ringAt(shown.knock, m.angle));
+    const y = this.yOf(ringingPressure(m.pressure, shown.knock, m.angle));
     c.strokeStyle = RULE;
     c.lineWidth = 1;
     c.beginPath();
@@ -267,7 +267,7 @@ export class CycleChart {
     for (let k = first; k <= Math.round(to / r.step); k++) {
       const i = ((k % n) + n) % n;
       const x = this.kind === 'volume' ? this.xOfVolume(r.volume[i]!) : this.xOfAngle(k * r.step);
-      const y = this.yOf(r.pressure[i]! + ringAt(knock, k * r.step));
+      const y = this.yOf(ringingPressure(r.pressure[i]!, knock, k * r.step));
       if (k === first) c.moveTo(x, y);
       else c.lineTo(x, y);
     }
