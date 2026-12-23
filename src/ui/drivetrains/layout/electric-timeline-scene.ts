@@ -181,7 +181,7 @@ export class ElectricTimelineScene implements LayoutScene {
 
   /** What a record depends on: the wheel, the lag's owner, the motors and the masses. */
   private key({ electric, cgHeightM, frontShare }: DrivelineSetup, who: Actuator): string {
-    const { lagS, regenG: _none, ...motors } = electric!;
+    const { lagS, regenG: _g, regenKw: _kw, ...motors } = electric!;
     return JSON.stringify([this.wheel, who, who === 'motor' ? lagS : null, motors, cgHeightM, frontShare]);
   }
 

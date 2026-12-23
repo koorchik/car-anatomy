@@ -115,7 +115,6 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'шестерні': 'gears',
   'самоблок': 'diff',
   'ковзання': 'slip',
-  '{n} кВт': '{n} kW',
   'Штовхає': 'Pushes',
   'Потік потужності: двигун {engine} кВт, у коробку {gearbox} кВт, у диференціал {axle} кВт, до коліс {wheels} кВт, авто штовхають {push} кВт':
     'Power flow: engine {engine} kW, into the transmission {gearbox} kW, into the differential {axle} kW, to the wheels {wheels} kW, pushing the car {push} kW',
@@ -499,6 +498,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Хід підвіски: RTI': 'Suspension travel: RTI',
   'Стільки тисячних колісної бази переднє колесо проїжджає вгору по рампі 20°, доки якесь колесо не відірветься. Білі риски на рампі — кожна сотня. Число дає модель підвіски.':
     'That many thousandths of the wheelbase is how far a front wheel drives up a 20° ramp before some wheel lifts. The white lines on the ramp mark every hundred. The figure comes from the suspension model.',
+  'Моменти інерції оцінено з маси, бази й колії за середніми відношеннями авто, які виміряла NHTSA. Де саме стоїть двигун, ця оцінка не знає, тож тут не видно, що важке посередині легше повернути.':
+    'The moments of inertia are estimated from the mass, the wheelbase and the track by the average ratios of cars NHTSA measured. Where the engine sits is unknown to that estimate, so it does not show here that weight in the middle is easier to turn.',
   'Своєї підвіски цього авто на сайті ще немає, тут типова.': 'The site does not have this car’s own suspension yet, so a typical one stands in.',
   'Водій відпускає зчеплення, щойно колесо зірвалося, і тримає двигун трохи вище холостих. Коли авто починає сповзати, передні гальма втримують його, доки привід не потягне сам. Диференціали осей в усіх кроках вільні: порівнюємо те, що стоїть між осями.':
     'The driver releases the clutch as soon as a wheel lets go and keeps the engine a little above idle. When the car begins to roll back, the front brakes hold it until the drive can pull by itself. The axle differentials are open in every step: what we compare is the device between the axles.',
@@ -925,7 +926,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Лише задній': 'Rear only',
   'Лише передній': 'Front only',
   'Кожна вісь отримує ту частку сили, яку частку ваги вона зараз несе.': 'Each axle gets the share of the force that it now carries of the weight.',
-  'Порівну, хоч би скільки ваги несла кожна вісь.': 'Half each, whatever either axle carries.',
+  'Порівну, попри вагу на осях. Слабший мотор стримує обидва.': 'Half each, whatever the axles carry. The weaker motor holds both back.',
   'Передній мотор без струму: авто стає задньопривідним.': 'No current in the front motor: the car becomes rear-wheel drive.',
   'Задній мотор без струму: авто стає передньопривідним.': 'No current in the rear motor: the car becomes front-wheel drive.',
   'Найбільший момент переднього мотора': 'The front motor’s peak torque',
@@ -939,6 +940,10 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'At the launch the motors and the program are as from the factory. They can be changed in the scenes “Power flow” and “Who is first”; here only the height of the center of mass and the weight split act.',
   'за цей час момент проходить 63 % шляху. Типове значення — оцінка за 10 мс, які Porsche називає для своїх моторів': 'in this time the torque goes 63% of its way. The stock value is an estimate after the 10 ms Porsche gives for its motors',
   'так мотори сповільнюють авто, коли педаль відпущено. Типове значення — оцінка': 'this is how the motors slow the car with the pedal released. The stock value is an estimate',
+  'Батарея приймає не більше': 'The battery takes at most',
+  '{n} кВт': '{n} kW',
+  'що швидше їде авто, то більша потужність потрібна на те саме сповільнення. Типове значення — оцінка, і тут воно нічого не обмежує. Tesla своєї цифри не публікує, а сторонні джерела пишуть про 60–77 кВт у Model 3 (не звірено): з такою межею на швидкості авто гальмує слабше, ніж у місті':
+    'the faster the car, the more power the same deceleration takes. The stock value is an estimate and limits nothing here. Tesla publishes no figure, and secondary sources give 60–77 kW for the Model 3 (not verified): with such a limit the car slows less at speed than in town',
 
   // The electric page's power flow (electric-flow-scene.ts, electric-strip.ts)
   'дає батарея': 'given by the battery',
@@ -948,7 +953,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Енергія від старту': 'Energy since the start',
   'віддала батарея': 'given by the battery',
   'повернулося в неї': 'returned to it',
-  'Мотор з інвертором у моделі має сталий ККД 90 %, а батарея приймає все, що їй повертають. Обидва числа — оцінки.': 'In the model a motor with its inverter has a constant efficiency of 90%, and the battery takes all that is returned to it. Both are estimates.',
+  'Мотор з інвертором у моделі має сталий ККД 90 %, а батарея приймає потужність до межі з панелі «Налаштувати». Обидва числа — оцінки. У справжнього авто межа, мабуть, нижча, тож на великій швидкості рекуперація в нього слабша.': 'In the model a motor with its inverter has a constant efficiency of 90%, and the battery takes power up to the limit set in the “Setup” panel. Both are estimates. A real car’s limit is probably lower, so its regeneration is weaker at high speed.',
   'Двигуна з обертами тут немає: авто сповільнює «Уповільнення»': 'There is no engine speed here: “Slow motion” slows the car down',
   'відпущено': 'released',
   'Відпустити педаль': 'Release the pedal',
@@ -957,7 +962,15 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Програма тримає обидві осі на межі шин': 'The program holds both axles at the limit of their tires',
   'Програма тримає передню вісь на межі шин': 'The program holds the front axle at the limit of its tires',
   'Програма тримає задню вісь на межі шин': 'The program holds the rear axle at the limit of its tires',
-  'Педаль відпущено': 'The pedal is released',
+  'Мотори не дають моменту: програма ділить порівну, а одному з них лишили 0 Н·м': 'The motors give no torque: the program shares equally, and one of them is left with 0 N·m',
+  'Мотори не дають моменту: їм лишили 0 Н·м': 'The motors give no torque: they are left with 0 N·m',
+  'Педаль відпущено: авто стоїть на гальмах': 'The pedal is released: the car stands on the brakes',
+  'Котиться: моторам лишили 0 Н·м, гальмувати нічим': 'Coasting: the motors are left with 0 N·m and cannot brake',
+  'Котиться: колесам моторів нема об що гальмувати': 'Coasting: the motors’ wheels have nothing to brake against',
+  'Котиться: рекуперацію вимкнено': 'Coasting: regeneration is off',
+  'Тяги бракує, щоб рушити з місця': 'Too little thrust to pull away',
+  'Їде рівно': 'Runs at a steady speed',
+  'Сповільнюється: тяга менша за опір': 'Slowing: the thrust is less than the drag',
   'Мотор дає все, що може': 'A motor gives all it can',
   'Тримає 100 км/год': 'Holds 100 km/h',
   'Розганяється': 'Accelerating',
