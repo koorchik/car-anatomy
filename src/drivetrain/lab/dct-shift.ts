@@ -43,6 +43,11 @@ export interface DctLabInput {
 
 export const DCT_LAB_STEP_S = 0.00025;
 export const DCT_LAB_FRAME_S = 0.0025;
+/**
+ * Frames the jerk is the slope over, 10 ms [estimate]. A clutch locks within one frame, so over a single one the figure
+ * hung on where in the frame the lock fell: 38 or 49 m/s³ for the same shift, and nobody in the car feels 2.5 ms.
+ */
+const JERK_FRAMES = 4;
 export const DCT_LAB = { requestS: 0.5, durationS: 1.7 };
 
 export type DctCaseId = 'normal' | 'early' | 'late' | 'comfort' | 'fast' | 'no-cut' | 'up-2-3' | 'kick-ready' | 'kick-cold';
@@ -64,9 +69,10 @@ export const DCT_LAB_CASES: readonly DctLabCase[] = [
   { id: 'normal', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: {} },
   { id: 'early', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { release: 'early' } },
   { id: 'late', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { release: 'late' } },
-  // A longer inertia phase, as in the automatic's comfortable case (shift-quality.ts), and a slightly shorter torque
-  // phase: the output falls less before the slip, and on all three boxes of the page the jerk is below the ordinary one.
-  { id: 'comfort', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.08, inertiaS: 0.4 } },
+  // A longer inertia phase, as in the automatic's comfortable case (shift-quality.ts), and a longer torque phase: there the
+  // output falls by what the ratios ask, and the slower, the softer. On all three boxes of the page the jerk is below the
+  // ordinary one over any window from 5 to 50 ms.
+  { id: 'comfort', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.14, inertiaS: 0.4 } },
   { id: 'fast', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.06, inertiaS: 0.12 } },
   // The physics without the engine's torque cut (drivetrain-dynamics 12); not a button of the page.
   { id: 'no-cut', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { reduce: false } },
@@ -228,8 +234,7 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
   let frameCount = 0;
   let damped = 0;
   let accel = 0;
-  let lastAccel = Number.NaN;
-  let jerk = 0;
+  const accels = f32();
   let shifting = false;
   let ended = false;
   let before = Number.NaN;
@@ -298,8 +303,8 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
       outputNm = frameSum / Math.max(1, frameCount);
       frameSum = 0;
       frameCount = 0;
-      jerk = Number.isNaN(lastAccel) ? 0 : (accel - lastAccel) / DCT_LAB_FRAME_S;
-      lastAccel = accel;
+      accels[frame] = accel;
+      const jerk = (accel - accels[Math.max(0, frame - JERK_FRAMES)]!) / (JERK_FRAMES * DCT_LAB_FRAME_S);
       const wo = s.memberSpeed(spec.output);
       run.outputNm[frame] = outputNm;
       run.jerk[frame] = jerk;
