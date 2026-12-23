@@ -30,6 +30,13 @@ function element(): HTMLElement {
 }
 
 const body = element();
+/** The body's own inline properties, kept: what the section leaves there is what the next one is laid out by. */
+const inline = new Map<string, string>();
+Object.assign(body.style, {
+  setProperty: (name: string, value: string) => void inline.set(name, value),
+  removeProperty: (name: string) => void inline.delete(name),
+  getPropertyValue: (name: string) => inline.get(name) ?? '',
+});
 vi.stubGlobal('document', { body, title: '', activeElement: null });
 vi.stubGlobal('window', { innerWidth: 1440, matchMedia: () => ({ matches: false }) });
 vi.stubGlobal('ResizeObserver', class { observe(): void {} });
@@ -78,6 +85,14 @@ describe('coming to the comparison', () => {
     }
     expect(shell.frames).toBe(2);
     expect(shell.suspended).toBe(2);
+  });
+
+  it('takes the height of its dash away with it: a page without a dash, such as the car overview, keeps the whole height', () => {
+    section.enter(here, engines);
+    section.layout({ width: 1440, height: 900, small: false });
+    expect(inline.get('--dash-h')).toBe('168px');
+    section.leave();
+    expect(inline.has('--dash-h')).toBe(false);
   });
 
   it('gives the lanes of a narrow desktop their room: the left panel gives way to the right one', () => {

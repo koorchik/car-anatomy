@@ -493,12 +493,12 @@ export class PlanetaryModel extends GearboxSceneBase implements SceneModel<Plane
     }
   }
 
-  setView(view: ViewMode): void {
+  override setView(view: ViewMode): void {
     super.setView(view);
     for (const label of this.labels) label.visible = view !== 'solid';
   }
 
-  dispose(): void {
+  override dispose(): void {
     for (const d of this.disposables) d.dispose();
     this.disposables.length = 0;
     super.dispose();

@@ -15,7 +15,7 @@ import { partInfo, registerParts } from '../src/scene/parts-registry.ts';
 import { layerPlan, LAYER_IDS } from '../src/scene/systems/index.ts';
 import { addScavenge, mainBearingZ, OIL_SIZES, oilPlan } from '../src/scene/systems/routes-oil.ts';
 import { distanceToOutline, insidePolygon, segmentDistance, toBank, type LayerPlan } from '../src/scene/systems/route.ts';
-import { sumpLayout } from '../src/systems/sump.ts';
+import { sumpLayout } from '../src/scene/systems/sump-layout.ts';
 import { JACKET, jacketY } from '../src/scene/systems/routes-coolant.ts';
 
 registerParts(PARTS);

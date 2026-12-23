@@ -18,21 +18,24 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { designFromRecord } from '../src/gearbox-designer/presets.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
+import { designLineDrive } from '../src/gearbox-designer/line.ts';
+import { awdSteadyTopSpeed } from '../src/drivetrain/awd-figures.ts';
+import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
+import { dynamicRun } from '../src/drivetrain/runs.ts';
 import { lapFor, lapGearbox, lapLevelOf, lapPowertrain, lapTopSpeed, lapZeroTo100, pointLapFor, testTrack } from '../src/lubrication/scenario.ts';
-import { lapAwdDrive, lapCarDrive } from '../src/data/car-drive.ts';
+import { buildAwdDrive, lapAwdDrive, lapCarDrive } from '../src/data/car-drive.ts';
 import { CAR_LIST } from '../src/data/cars.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
-import { awdSteadyTopSpeed } from '../src/drivetrain/awd-figures.ts';
 import { fullLoadTorque } from '../src/drivetrain/engine-stub.ts';
-import { lapTorqueCurve } from '../src/lubrication/torque.ts';
+import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { awdPowertrain, drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap } from '../src/vehicle/lap.ts';
-import { TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
 import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
 import { lapSceneData } from '../src/ui/suspensions/lap-job.ts';
 import { carLapData } from '../src/ui/car/lap-job.ts';
@@ -52,6 +55,34 @@ describe('the car builder against the sections', () => {
     expect(Math.abs(p.vmaxKmh / page.vmaxKmh - 1)).toBeLessThan(0.03);
     const oil = lapFor(designFromSpec(engineById(car.engine)!), engineFacts(car.engine) ?? null, vehicleSpec(car), car.tyre.id);
     expect(p.lapTimeS).toBe(oil.lapTime);
+  });
+
+  it('the WRX STI as made: the 0–100, the 400 m and the top speed of the all-wheel-drive page\'s own run', () => {
+    const ad = buildAwdDrive('subaru-wrx-sti-va');
+    const run = awdDynamicRun(ad);
+    const p = evaluateBuild(factoryBuild('subaru-wrx-sti-va'));
+    expect(p.car.drive).toBe('awd');
+    // The figure both pages print is the same to the tenth.
+    expect(p.zeroTo100S!.toFixed(1)).toBe(run.zeroTo100S!.toFixed(1));
+    expect(Math.abs(p.zeroTo100S! / run.zeroTo100S! - 1)).toBeLessThan(0.01);
+    expect(Math.abs(p.gearbox.zeroTo400mS! / run.zeroTo400mS! - 1)).toBeLessThan(0.005);
+    const top = awdSteadyTopSpeed(ad);
+    expect(Math.abs(p.vmaxKmh / (top.v * 3.6) - 1)).toBeLessThan(0.01);
+    expect(String(p.vmaxGear)).toBe(top.gear);
+  });
+
+  // The quasi-static model of a build on a driveline against the full core of the same drive, whichever axles it has.
+  it.each([
+    ['the STI with a short final drive', { donor: 'subaru-wrx-sti-va', finalDrive: 4.4 }],
+    ['the STI on semi-slicks with the Civic\'s engine', { donor: 'subaru-wrx-sti-va', engine: { catalogue: 'i4/civic-type-r-k20c1' }, tyre: { id: 'semi', size: '245/40 R18' } }],
+    ['the STI on its front axle', { donor: 'subaru-wrx-sti-va', driveline: { driven: 'front' } }],
+    ['the STI on its rear axle', { donor: 'subaru-wrx-sti-va', driveline: { driven: 'rear' } }],
+    ['the Civic with both axles driven', { donor: 'civic-type-r-fk8', driveline: { driven: 'both', frontShare: 0.5 } }],
+  ])('%s: the builder\'s 0–100 is the core\'s within 3 %%', (_label, raw) => {
+    const p = evaluateBuild(resolveBuild(raw));
+    const d = designLineDrive(p.gearboxDesign, { ...p.line!, car: p.car });
+    const run = 'awd' in d ? awdDynamicRun(d) : dynamicRun(d);
+    expect(Math.abs(p.zeroTo100S! / run.zeroTo100S! - 1)).toBeLessThan(0.03);
   });
 
   it.each(['civic-type-r-fk8', 'bmw-m3-e30'])('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {
@@ -239,7 +270,7 @@ describe('the canonical lap (L2) across the pages', () => {
 
   it.each(SUMP_CARS.map((c) => c.car!))('%s: one lap time on the oil page and in the lap scene, on every tyre', (id) => {
     const c = SUMP_CARS.find((x) => x.car === id)!;
-    for (const tyre of TYRE_IDS) {
+    for (const tyre of TRACK_TYRE_IDS) {
       const oil = lapFor(designOf(c.engineId), publishedOf(c.engineId), c.vehicle, tyre);
       const scene = lapSceneData(id, tyre);
       expect(scene.transfer.trace.lapTime, tyre).toBe(oil.lapTime);
@@ -264,7 +295,7 @@ describe('the canonical lap (L2) across the pages', () => {
   });
 
   it.each(SUMP_CARS.map((c) => c.car!))('%s: the loads rebuilt from the L2 trace keep every wheel in its friction circle within 1e-3', (id) => {
-    for (const tyre of TYRE_IDS) {
+    for (const tyre of TRACK_TYRE_IDS) {
       const d = lapSceneData(id, tyre);
       const { worst } = traceWheelUsage(d.gc, d.transfer.trace, 'grip');
       let most = 0;

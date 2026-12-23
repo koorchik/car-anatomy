@@ -2,6 +2,7 @@
 // (systemsOf, for specs built by hand) and the designer, which cannot be imported from src/engine.
 
 import type { SumpKind } from '../engine/systems-spec.ts';
+import { Litres } from '../shared/units.ts';
 
 /**
  * Oil capacity with the filter, litres, fitted to the sourced capacities of the catalogue (tests/oil-capacity.test.ts),
@@ -18,5 +19,5 @@ export function derivedOilL(litres: number, sump: SumpKind, diesel = false): num
   return Math.round(wet * factor * 10) / 10;
 }
 
-/** Oil that stays in the filter, the galleries and the cooler while the engine runs, litres (estimate). */
-export const fixedOilL = (litres: number): number => 0.05 + 0.12 * Math.max(0, litres);
+/** Oil that stays in the filter, the galleries and the cooler while the engine runs, from its displacement (estimate). */
+export const fixedOilL = (displacement: Litres): Litres => Litres(0.05 + 0.12 * Math.max(0, displacement));

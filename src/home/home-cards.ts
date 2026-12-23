@@ -14,7 +14,7 @@ import { SECTIONS, type SectionEntry } from '../shell/registry.ts';
 import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
 
 /** The pictures of the cards (home-art.ts). */
-export type ArtId = 'car' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'oil' | 'engine-designer' | 'gearbox-designer' | 'suspension-designer' | 'car-designer';
+export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'brake' | 'oil' | 'cylinder' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'suspension-designer' | 'car-designer';
 
 /** The home page as a route: no section is current, and the menu's links carry no visitor context. */
 export const HOME_ROUTE: Route = { section: 'home', page: 'home', path: [], query: {} };
@@ -75,6 +75,10 @@ const SECTION_LOOKS: Partial<Record<SectionId, { text: () => string; art: ArtId 
     text: () => t('Десять схем, від макферсона до штовхача, на справжніх авто. Прокоти колесо через перешкоду, поміряй крен, шину й кермо.'),
     art: 'suspension',
   },
+  brakes: {
+    text: () => t('Загальмуй і подивись, як вага йде на передні колеса, скільки тримає кожна шина і яка вісь зірветься першою. Зміни розподіл, дорогу чи вантаж і порівняй з ідеальною кривою.'),
+    art: 'brake',
+  },
 };
 
 /** The words and pictures of the designers and tools, `<section>/<key>` as the registry names their pages. */
@@ -83,6 +87,11 @@ const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art:
     title: () => t('Олива на треку'),
     text: () => t('Як мокрий і сухий картер тримають оливу біля забірника, поки авто їде коло: олива хлюпає, тиск падає, вкладиші зношуються.'),
     art: 'oil',
+  },
+  'engines/cylinder': {
+    title: () => t('Усередині циліндра'),
+    text: () => t('Один циліндр у розрізі: полум’я росте від свічки, тиск штовхає поршень, а точка на графіку йде разом із ним. Посунь іскру й подивись, скільки роботи втрачено.'),
+    art: 'cylinder',
   },
   'engines/designer': {
     title: () => t('Конструктор двигуна'),
@@ -94,10 +103,20 @@ const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art:
     text: () => t('Підбери передачі й зубці, а модель порахує передаточні числа, міцність, синхронізатори й масу.'),
     art: 'gearbox-designer',
   },
+  'drivetrains/designer': {
+    title: () => t('Конструктор приводу'),
+    text: () => t('Дай справжньому авто інші ведучі осі, муфти й самоблоки, а модель порахує розгін на сухому й на снігу, лід під одним колесом і ціну в поворотах.'),
+    art: 'drivetrain-designer',
+  },
   'suspensions/designer': {
     title: () => t('Конструктор підвіски'),
     text: () => t('Збери передню й задню осі з будь-яких схем і налаштувань і подивись, що з цього вийде на дорозі.'),
     art: 'suspension-designer',
+  },
+  'car/how': {
+    title: () => t('Як працює авто'),
+    text: () => t('Десять коротких кроків для того, хто нічого не знає про авто: від краплі пального крізь двигун і коробку до колеса, на одній машині.'),
+    art: 'how',
   },
   'car/designer': {
     title: () => t('Зібрати авто'),
@@ -214,6 +233,11 @@ export interface Demo {
 /** Demonstrations that show a page at its most telling, to start from. */
 export function demos(): Demo[] {
   return [
+    {
+      title: t('Як працює авто: 10 кроків'),
+      text: t('Ніколи не заглядав під капот? Почни тут: камера веде від краплі пального до колеса, по одній думці на крок.'),
+      href: '#/how',
+    },
     {
       title: t('Чому хрестовий V8 не трясе'),
       text: t('Заведи V8 і ввімкни «Сили інерції»: многокутник покаже, які сили гасять одна одну, а що лишається противагам.'),

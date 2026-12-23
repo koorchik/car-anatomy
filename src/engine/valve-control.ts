@@ -61,6 +61,18 @@ export interface ValveState {
 /** No cylinder resting. Shared, so the controller allocates nothing while it runs; never mutated. */
 const ALL_FIRING: number[] = [];
 
+/**
+ * The controller's whole state for the hand-over between the audio thread and the main-thread copy. Which cylinders
+ * rest goes as whether any does: the list itself is one of the gear's own sets.
+ */
+export interface ValveSnapshot {
+  state: Omit<ValveState, 'off'>;
+  resting: boolean;
+  holdTime: number;
+  alternateTime: number;
+  setIndex: number;
+}
+
 export const restingState = (): ValveState => ({ intakeShift: 0, exhaustShift: 0, highCam: false, liftShare: 1, lateOpen: false, off: [], active: 1 });
 
 /** What the controller reads from the crank simulation. */
@@ -120,6 +132,23 @@ export class ValveControl {
     this.holdTime = 0;
     this.alternateTime = 0;
     this.setIndex = 0;
+  }
+
+  /** Null for an engine without variable valve gear: nothing of it moves. */
+  snapshot(): ValveSnapshot | null {
+    if (!this.vvt) return null;
+    const { off, ...state } = this.state;
+    return { state, resting: off.length > 0, holdTime: this.holdTime, alternateTime: this.alternateTime, setIndex: this.setIndex };
+  }
+
+  restore(s: ValveSnapshot | null): void {
+    if (!this.vvt || !s) return;
+    const sets = this.vvt.deactivation?.sets;
+    Object.assign(this.state, s.state);
+    this.state.off = s.resting && sets?.length ? sets[s.setIndex % sets.length]! : ALL_FIRING;
+    this.holdTime = s.holdTime;
+    this.alternateTime = s.alternateTime;
+    this.setIndex = s.setIndex;
   }
 
   /** Where the phasers are asked to be. */

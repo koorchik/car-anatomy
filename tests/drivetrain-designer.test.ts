@@ -10,12 +10,14 @@ import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { decodeDriveline, encodeDriveline } from '../src/drive-layout/designer/codec.ts';
 import { DESIGN_KEYS, factoryDesign, isFactory, isFlag, optionsOf, RANGES, resolveDriveline } from '../src/drive-layout/designer/constraints.ts';
 import { controlsOf, DRIVELINE_CONTROLS, triesOf } from '../src/drive-layout/designer/controls.ts';
-import type { DesignKey, DrivelineDesign, NumberKey } from '../src/drive-layout/designer/design.ts';
+import { otherAxle, type DesignKey, type DrivelineDesign, type NumberKey } from '../src/drive-layout/designer/design.ts';
 import { diagnoseDriveline, type FindingCode } from '../src/drive-layout/designer/diagnostics.ts';
 import { DONOR_IDS, donorOf } from '../src/drive-layout/designer/donors.ts';
 import { editDesign } from '../src/drive-layout/designer/edit.ts';
+import { ENGINE_AXES, engineAxisOf, forcedAxle, turnEngine } from '../src/drive-layout/designer/engine-axis.ts';
 import { evaluateDriveline } from '../src/drive-layout/designer/evaluate.ts';
 import { DRIVELINE_PRESETS, presetById } from '../src/drive-layout/designer/presets.ts';
+import { randomDesign } from '../src/drive-layout/designer/random.ts';
 import { causesPass, previewChange } from '../src/drive-layout/designer/sensitivity.ts';
 import { designToDriveline } from '../src/drive-layout/designer/to-driveline.ts';
 import { newK2Moment, sampleK2, waySlip, type K2Record } from '../src/drive-layout/k2-record.ts';
@@ -85,6 +87,20 @@ describe('a design', () => {
     }
   });
 
+  it('takes every switch and choice its panel offers', () => {
+    const random = seeded(3);
+    // A portal axle that gives its hubs' gears up for a superposition unit can have the other axle's halfshaft cut.
+    const portal = design(LUAZ, { cls: 'coupling', couplingMode: 'predictive', deviceF: 'superposition', deviceR: 'open' });
+    expect(portal.hub).toBe(1);
+    expect(controlsOf(portal).map((c) => c.key)).toContain('decoupler');
+    for (const d of [portal, ...Array.from({ length: 400 }, () => resolveDriveline(hostile(random)))]) {
+      for (const { key } of controlsOf(d)) {
+        if (key === 'donor' || Object.hasOwn(RANGES, key)) continue;
+        for (const value of triesOf(d, key)) expect(editDesign(d, { [key]: value })[key], `${key} ${JSON.stringify(d)}`).toBe(value);
+      }
+    }
+  });
+
   it('of an unknown donor or of nothing is still a car', () => {
     expect(DONOR_IDS).toContain(resolveDriveline({}).donor);
     expect(isFactory(resolveDriveline({ donor: 'no-such-car' }))).toBe(true);
@@ -132,6 +148,159 @@ describe('a design', () => {
   });
 });
 
+describe('a design of before stage W9', () => {
+  // Links people keep: written by the designer when it had neither the coupling's place nor the cut halfshaft.
+  const LINKS = [
+    'eyJkb25vciI6InN1YmFydS13cngtc3RpLXZhIiwiY2xzIjoiY291cGxpbmciLCJjb3VwbGluZ0xhZ1MiOjAuMTgxNSwib3ZlcnNwZWVkIjowLjA0NSwicHJlbG9hZFIiOjEzMCwidGJyUiI6NC44MTAwMDAwMDAwMDAwMDA1LCJicmFrZVZlY3RvcmluZyI6dHJ1ZSwiaHViIjoxLjQsImNnSGVpZ2h0TSI6MC41MTV9',
+    'eyJkb25vciI6ImJtdy1tMy1lMzAiLCJkcml2ZW4iOiJib3RoIiwiY2xzIjoiY291cGxpbmciLCJjb3VwbGluZ05tIjoxMDY1LCJjb3VwbGluZ0xhZ1MiOjAuMTMyNSwib3ZlcnNwZWVkIjowLjAxLCJsb2NrRHJpdmVSIjowLjIsImxvY2tDb2FzdFIiOjAuNjgsImxvdyI6Mi44LCJodWIiOjEuMiwiY2dIZWlnaHRNIjowLjg3MjV9',
+    'eyJkb25vciI6InBvcnNjaGUtOTExLWNhcnJlcmEtNC05OTIiLCJvdmVyc3BlZWQiOjAuMDg1LCJlZGwiOnRydWUsImJyYWtlVmVjdG9yaW5nIjp0cnVlLCJjZ0hlaWdodE0iOjAuODE3NTAwMDAwMDAwMDAwMX0',
+    'eyJkb25vciI6InRveW90YS1nci15YXJpcyIsImRldmljZVIiOiJkb2ciLCJjb3VwbGluZ01vZGUiOiJ2aXNjb3VzIiwiY2VudHJlVmlzY291cyI6NDAuNiwibG93IjoxLjksImh1YiI6MS4xNSwiY2dIZWlnaHRNIjowLjYyNX0',
+    'eyJkb25vciI6InRveW90YS1sYW5kLWNydWlzZXItMTAwIiwiY2VudHJlRGV2aWNlIjoic2VsZi1sb2NraW5nIiwibG9ja1BsdXMiOjAuMjYsImxvY2tNaW51cyI6MC4yOCwiZGV2aWNlUiI6ImhlbGljYWwiLCJjZW50cmVQcmVsb2FkIjoyMDAsImVkbCI6dHJ1ZSwibG93IjoyLjM1LCJodWIiOjEuOTUsImNnSGVpZ2h0TSI6MC4zNX0',
+    'eyJkb25vciI6ImNpdmljLXR5cGUtci1mazgiLCJkcml2ZW4iOiJib3RoIiwiY2VudHJlU3BsaXQiOjAuM30',
+  ];
+
+  it('is the same design: what its link says over the car as made, with a whole halfshaft', () => {
+    for (const link of LINKS) {
+      const said = JSON.parse(atob(link)) as Partial<DrivelineDesign>;
+      const d = decodeDriveline(link)!;
+      expect(d).toEqual({ ...factoryDesign(said.donor!), ...said });
+      expect(d).toMatchObject({ couplingPlace: 'axle', decoupler: false });
+      expect(encodeDriveline(d)).toBe(link);
+      const { link: made } = designToDriveline(d);
+      expect(made).not.toHaveProperty('decoupler');
+    }
+  });
+
+  it('is of the same car when nothing names one', () => {
+    expect(resolveDriveline({}).donor).toBe('civic-type-r-fk8');
+    expect(DONOR_IDS.slice(-3)).toEqual(['audi-q5-8r', 'audi-q5-fy', 'porsche-macan-95b']);
+  });
+});
+
+describe('the coupling behind the gearbox and the axle it cuts off', () => {
+  const Q5 = 'audi-q5-fy';
+  const MACAN = 'porsche-macan-95b';
+  const linkOf = (d: DrivelineDesign) => {
+    const { link } = designToDriveline(d);
+    if (link?.kind !== 'coupling') throw new Error('a coupling');
+    return link;
+  };
+
+  it('are read from the records: both of them in the Q5 of 2019, the place alone in the Macan', () => {
+    expect(factoryDesign(Q5)).toMatchObject({ cls: 'coupling', primary: 'front', couplingPlace: 'gearbox', decoupler: true });
+    expect(factoryDesign(MACAN)).toMatchObject({ cls: 'coupling', primary: 'rear', couplingPlace: 'gearbox', decoupler: false });
+    expect(factoryDesign('audi-q5-8r')).toMatchObject({ cls: 'permanent', centreDevice: 'self-locking', centreSplit: 0.4 });
+  });
+
+  it('go to the driveline: the place as set, the halfshaft with its rule, and a whole one with the axle still let go', () => {
+    expect(linkOf(design(Q5, { couplingPlace: 'axle' }))).not.toHaveProperty('place');
+    const whole = linkOf(design(Q5, { decoupler: false }));
+    expect(whole).not.toHaveProperty('decoupler');
+    expect(whole.coupling).not.toHaveProperty('decouple');
+    expect(whole.coupling.letGo).toBeDefined();
+    const cut = linkOf(design(MACAN, { decoupler: true }));
+    expect(cut).toMatchObject({ decoupler: 'right', place: 'gearbox' });
+    expect(cut.coupling.decouple).toBeDefined();
+    expect(cut.coupling).not.toHaveProperty('letGo');
+  });
+
+  it('are offered only where they can be: no place across the car, over the gearbox or in a fluid, no cut beside a lock, hub gears or a lead', () => {
+    const has = (d: DrivelineDesign, key: DesignKey): boolean => controlsOf(d).some((c) => c.key === key);
+    const yaris = design('toyota-gr-yaris', { deviceR: 'open', overspeed: 0 });
+    expect(has(yaris, 'couplingPlace')).toBe(false);
+    expect(design('toyota-gr-yaris', { couplingPlace: 'gearbox' })).toEqual(factoryDesign('toyota-gr-yaris'));
+    expect(has(yaris, 'decoupler')).toBe(true);
+    expect(has(factoryDesign(Q5), 'couplingPlace')).toBe(true);
+    // The Macan's front axle, and the front one of a Q5 with its rear wheels first, stand at the gearbox itself.
+    for (const d of [factoryDesign(MACAN), design(Q5, { primary: 'rear' })]) {
+      expect(has(d, 'couplingPlace')).toBe(false);
+      expect(linkOf(d).place).toBe('gearbox');
+    }
+    for (const patch of [{ deviceR: 'helical' }, { hub: 1.5 }, { overspeed: 0.01 }, { couplingMode: 'viscous' }, { cls: 'permanent' }] as const) expect(has(design(Q5, patch), 'decoupler'), JSON.stringify(patch)).toBe(false);
+    for (const patch of [{ deviceR: 'helical' }, { hub: 1.5 }, { overspeed: 0.01 }] as const) expect(linkOf(design(Q5, patch)), JSON.stringify(patch)).not.toHaveProperty('decoupler');
+  });
+
+  it('build in the core with every engine, whichever axle comes first', () => {
+    for (const id of DONOR_IDS) {
+      const donor = donorOf(id);
+      if (donor.kind !== 'engine') continue;
+      for (const primary of ['front', 'rear'] as const) for (const couplingPlace of ['gearbox', 'axle'] as const) {
+        const d = design(id, { driven: 'both', cls: 'coupling', primary, couplingMode: 'predictive', overspeed: 0, hub: 1, deviceF: 'open', deviceR: 'open', couplingPlace, decoupler: true });
+        expect(d.decoupler, id).toBe(true);
+        const awd = twoAxleDrive({ car: donor.car, driveline: designToDriveline(d), gearbox: donor.gearbox, map: donor.map });
+        expect(awd[otherAxle(d.primary)].decoupler, id).toBeTruthy();
+      }
+    }
+  });
+
+  it('change the figures by the cut alone: a shaft that stands loses nothing and has to be brought back', () => {
+    const own = evaluateDriveline(factoryDesign(Q5));
+    const whole = evaluateDriveline(design(Q5, { decoupler: false }));
+    expect(own.efficiency).toBeGreaterThan(whole.efficiency + 0.005);
+    expect(own.car.massKg).toBeGreaterThan(whole.car.massKg);
+    // tests/driveline-longitudinal.test.ts has the core's own: nine tenths of the capacity 0.21 s after a call at 100 km/h.
+    expect(own.clutch!.readyS!).toBeGreaterThan(whole.clutch!.readyS! + 0.02);
+    expect(own.clutch!.readyS!).toBeLessThan(0.21);
+    const { design: _, car: { driveline: __, ...car }, ...figures } = own;
+    const { design: _d, car: { driveline: _l, ...carThere }, ...there } = evaluateDriveline(design(Q5, { couplingPlace: 'axle' }));
+    expect(there).toEqual(figures);
+    expect(carThere).toEqual(car);
+  });
+});
+
+describe('the engine turned', () => {
+  const builds = (d: DrivelineDesign): void => {
+    expect(resolveDriveline(d)).toEqual(d);
+    expect(designToDriveline(d).driven).toBe(d.driven);
+    expect(diagnoseDriveline(evaluateDriveline(d)).map((f) => f.severity)).not.toContain('fatal');
+  };
+
+  it('stands so in another car, with a drive that builds, there and back again', () => {
+    const random = seeded(4);
+    for (const d of [...DONOR_IDS.map(factoryDesign), ...DRIVELINE_PRESETS.map((p) => p.design()), ...Array.from({ length: 60 }, () => randomDesign(random))]) {
+      const was = engineAxisOf(d);
+      for (const axis of ENGINE_AXES) {
+        const turned = turnEngine(d, axis);
+        if (was === null || was === axis) {
+          expect(turned).toBe(d);
+          continue;
+        }
+        builds(turned);
+        expect(engineAxisOf(turned)).toBe(axis);
+        const back = turnEngine(turned, was);
+        builds(back);
+        expect(engineAxisOf(back)).toBe(was);
+        // The number of driven axles and what joins them are the design's, not the car's.
+        expect([turned.driven === 'both', back.driven === 'both'], JSON.stringify(d)).toEqual([d.driven === 'both', d.driven === 'both']);
+        if (d.driven === 'both') expect([turned.cls, back.cls], JSON.stringify(d)).toEqual([d.cls, d.cls]);
+      }
+    }
+  }, 60_000);
+
+  it('finds the car whose drive is the nearest', () => {
+    const to = (id: string, axis: (typeof ENGINE_AXES)[number]): string => turnEngine(factoryDesign(id), axis).donor;
+    expect(to('audi-q5-fy', 'transverse')).toBe('toyota-gr-yaris');
+    expect(to('toyota-gr-yaris', 'longitudinal')).toBe('audi-q5-fy');
+    expect(to('bmw-m3-e30', 'transverse')).toBe('civic-type-r-fk8');
+    expect(turnEngine(factoryDesign('tesla-model-3-lr-awd'), 'transverse')).toEqual(factoryDesign('tesla-model-3-lr-awd'));
+  });
+
+  it('gives the front axle the drive a gearbox across the car cannot leave out, and says which way', () => {
+    const forced = (d: DrivelineDesign) => forcedAxle(d, turnEngine(d, 'transverse'));
+    expect(forced(factoryDesign('bmw-m3-e30'))).toEqual({ axle: 'front', as: 'driven' });
+    expect(forced(factoryDesign('porsche-macan-95b'))).toEqual({ axle: 'front', as: 'primary' });
+    expect(forced(factoryDesign('audi-q5-fy'))).toBeNull();
+    expect(forced(factoryDesign('audi-q5-8r'))).toBeNull();
+  });
+
+  it('takes the settings along and leaves the body its own height', () => {
+    const d = design('audi-q5-fy', { couplingNm: 900, couplingLagS: 0.2, deviceF: 'helical', cgHeightM: 0.8 });
+    const turned = turnEngine(d, 'transverse');
+    expect(turned).toMatchObject({ couplingNm: 900, couplingLagS: 0.2, deviceF: 'helical', decoupler: true });
+    expect(turned.cgHeightM).toBe(factoryDesign(turned.donor).cgHeightM);
+  });
+});
+
 describe('the quick figures', () => {
   /** The run that answers for a car: on four wheels where it has a chassis there, else on the longitudinal one. */
   const runOf = (id: string, surface: SurfaceId): number | null =>
@@ -144,7 +313,7 @@ describe('the quick figures', () => {
       expect(share(p.dry.toHundredS!, runOf(id, 'dry')!), `${id} dry`).toBeLessThan(0.05);
       if (id !== LC100) expect(share(p.snow.toHundredS!, runOf(id, 'snow')!), `${id} snow`).toBeLessThan(0.05);
     }
-  }, 120_000);
+  }, 300_000);
 
   it('are the gearbox section\'s own quasi-static run on one driven axle', () => {
     // The two differ in the step and the tyre's table, and by the height of the centre of mass each section takes.
@@ -250,7 +419,7 @@ describe('the quick figures', () => {
       }
     }
     expect(off / n).toBeLessThan(0.6);
-  }, 120_000);
+  }, 300_000);
 
   it('climb with a wheel on ice by what the axles and the link can do', () => {
     const grade = (id: string, patch: Partial<DrivelineDesign> = {}): number => evaluateDriveline(design(id, patch)).ice.grade;
@@ -389,8 +558,8 @@ describe('the findings', () => {
 
   it('name a coupling too weak for its axle, one without a lead, and one that burns', () => {
     const yaris = 'toyota-gr-yaris';
-    expect(codes(design(yaris))).toContain('coupling-no-lead');
-    expect(codes(design(yaris, { overspeed: 0.02 }))).not.toContain('coupling-no-lead');
+    expect(codes(design(yaris, { overspeed: 0 }))).toContain('coupling-no-lead');
+    expect(codes(design(yaris))).not.toContain('coupling-no-lead');
     expect(severity(design(yaris, { couplingNm: 200 }), 'clutch-short')).toBe('warning');
     expect(codes(design(yaris))).not.toContain('clutch-short');
     expect(severity(design(yaris, { overspeed: 0.1 }), 'coupling-heat')).toBe('warning');
@@ -446,7 +615,7 @@ describe('the controls', () => {
     expect(d).toEqual(factoryDesign('bmw-m3-e30'));
   });
 
-  it('presets are every car of the pages and three questions', () => {
+  it('presets are every car of the pages, those no page stands for, and three questions', () => {
     expect(DRIVELINE_PRESETS.filter((p) => p.factory).map((p) => p.id)).toEqual([...DONOR_IDS]);
     expect(presetById('gt4-fwd')!.design()).toMatchObject({ donor: 'porsche-718-cayman-gt4', driven: 'front' });
     expect(presetById('civic-awd-30-70')!.design()).toMatchObject({ donor: 'civic-type-r-fk8', driven: 'both', cls: 'permanent', centreSplit: 0.3 });

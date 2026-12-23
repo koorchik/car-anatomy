@@ -14,26 +14,13 @@ import { groupIntervals, type BalanceReport, type Engine } from '../engine/kinem
 import { ASPIRATION_NAMES, VALVETRAIN_NAMES } from '../data/engine-names.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import { balanceLeft } from '../engine/vibration.ts';
-import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { pageShown } from '../shell/registry.ts';
 import { carLinks, carsWithEngine, pageIndex } from '../vehicle/links.ts';
+import { intervalPattern, num } from './article-format.ts';
 import { VALVETRAIN_FIELD_NAMES, valvetrainArticleHtml, valvetrainFigures } from './valvetrain-article.ts';
 
-const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
-
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-
-/** Collapses a list of gaps to its repeating pattern, e.g. 150, 90. */
-export const intervalPattern = (values: number[]): string => {
-  const rounded = values.map((v) => Math.round(v * 10) / 10);
-  for (let size = 1; size <= rounded.length; size++) {
-    if (rounded.length % size !== 0) continue;
-    const head = rounded.slice(0, size);
-    if (rounded.every((v, i) => v === head[i % size])) return head.map((v) => `${num(v, v % 1 ? 1 : 0)}°`).join(', ');
-  }
-  return rounded.map((v) => `${v}°`).join(', ');
-};
 
 /** One rotor's chamber: the maker's figure where the facts have it, for makers round it their own way. */
 const chamberCc = (engine: Engine): number => engineFacts(engine.spec.id)?.chamberCc ?? engine.displacementCc / engine.spec.cylinders;
@@ -200,12 +187,13 @@ export const siblingsOf = (spec: EngineSpec): EngineSpec[] => ENGINES.filter((e)
 export const FIELD_NAMES: Record<string, string> = {
   intakeDuration: t('тривалість впуску'), bore: t('діаметр'), stroke: t('хід'), compression: t('ступінь стиснення'), rodLength: t('довжину шатуна'), valvesPerCyl: t('кількість клапанів'),
   valvetrain: t('привод клапанів'), charger: t('тип наддуву'), boostBar: t('тиск наддуву'), directInjection: t('тип упорскування'), blockMaterial: t('матеріал блока'),
-  fuel: t('паливо'), years: t('роки випуску'), redline: t('межу обертів'), idle: t('холостий хід'), powerHp: t('потужність'), powerRpm: t('оберти потужності'), torqueNm: t('момент'), torqueRpm: t('оберти моменту'),
+  engineCode: t('код двигуна'), fuel: t('паливо'), years: t('роки випуску'), redline: t('межу обертів'), idle: t('холостий хід'), powerHp: t('потужність'), powerRpm: t('оберти потужності'), torqueNm: t('момент'), torqueRpm: t('оберти моменту'),
   firingOrder: t('порядок запалювання'), numbering: t('нумерацію циліндрів'), veeAngle: t('кут розвалу'), firingIntervals: t('інтервали спалахів'), exhaust: t('характер вихлопу'),
   rotorR: t('радіус ротора'), rotorE: t('ексцентриситет'), rotorWidth: t('ширину ротора'),
   fuelSystem: t('систему живлення'), cooling: t('тип охолодження'), oilCooler: t('оливний радіатор'), pistonJets: t('охолодження поршнів оливою'), sparkPlugs: t('кількість свічок'), ignition: t('систему запалювання'), glowPlugs: t('свічки розжарювання'), oilPump: t('привід оливного насоса'), oilFilter: t('оливний фільтр'),
   sump: t('тип мащення'), oilL: t('об’єм оливи'),
   flywheelKg: t('масу маховика'),
+  turboSizeHp: t('розмір турбіни'), headerLength: t('довжину випускних труб'),
   ...VALVETRAIN_FIELD_NAMES,
 };
 

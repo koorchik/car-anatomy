@@ -26,7 +26,7 @@ import {
   type TyreLongForce,
 } from '../src/vehicle/tyre.ts';
 import { BRUSH_SLIP_STIFFNESS, MF_185_80R14, PEAK_OVER_MU, SEDAN_PAC02, TYRE_FILES, TYRE_SETS, type MfSet } from '../src/vehicle/tyre-data.ts';
-import { G, TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { G, TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 import { aligningPeak, camberNumbers, frictionEnvelope, lateralPeak, toeNumbers, tyrePoint } from '../src/vehicle/tyre-curves.ts';
 import { contactPatch, shearAt, slidesAt } from '../src/vehicle/tyre-patch.ts';
 import { decodeSidewall, isInchSize, LOAD_INDEX_KG, SPEED_SYMBOL_KMH } from '../src/vehicle/tyre-sidewall.ts';
@@ -206,7 +206,7 @@ describe('the tyre fitted to a car', () => {
     for (const car of LAP_CARS) {
       const load = (drivingMassKg(car) * G) / 4;
       expect(staticWheelLoadN(car)).toBeCloseTo(load, 9);
-      for (const id of TYRE_IDS) {
+      for (const id of TRACK_TYRE_IDS) {
         const tyre = tyreFor(car, id);
         expect(tyre.set.LFZO * tyre.set.FNOMIN, `${car.id} ${id}`).toBeCloseTo(load, 6);
         expect(Math.abs(meanPeakMuY(tyre.set, load) / TYRES[id].mu - 1), `${car.id} ${id} across`).toBeLessThan(0.005);

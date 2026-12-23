@@ -62,14 +62,31 @@ export interface LimitGradeCar {
   drive: 'fwd' | 'rwd';
 }
 
-/** The grade at which this car with one driven wheel on ice stops climbing, for its device. */
-export function limitGradeOf(car: LimitGradeCar, device: DifferentialDef): LimitGrade {
+/** Where the car carries its mass, for a page that lets the visitor move it; absent: the record's. */
+export interface RigMass {
+  frontShare?: number;
+  cgHeightM?: number;
+}
+
+/** What a scene adds to the limit grade: the visitor's own masses, and the torque a brake holds the wheel on ice with, N·m. */
+export interface LimitGradeExtra {
+  mass?: RigMass;
+  brakeNm?: number;
+}
+
+/**
+ * The grade at which this car with one driven wheel on ice stops climbing, for its device. A brake on the wheel on ice
+ * (the EDL) adds its torque to what the device has to pass, so the device multiplies it too.
+ */
+export function limitGradeOf(car: LimitGradeCar, device: DifferentialDef, brakeNm = 0): LimitGrade {
   const ch = new LongitudinalChassis(car.chassis);
   const rollN = ch.spec.roadLoad.a;
   const massKg = ch.spec.roadLoad.massKg;
   const tbr = biasRatio(device);
   const front = car.drive === 'fwd';
-  const preloadN = preloadGain(device) / (front ? ch.spec.radiusFront : ch.spec.radiusRear);
+  const radius = front ? ch.spec.radiusFront : ch.spec.radiusRear;
+  const preloadN = preloadGain(device) / radius;
+  const brakeN = brakeNm / radius;
   let iceN = 0;
   let driveN = 0;
   let theta = 0;
@@ -81,12 +98,15 @@ export function limitGradeOf(car: LimitGradeCar, device: DifferentialDef): Limit
     const fz = (front ? loads.front : loads.rear) / 2;
     iceN = longitudinalPeakN(car.tyre.set, fz, 0, SURFACE_MU.ice);
     const dryN = longitudinalPeakN(car.tyre.set, fz, 0, SURFACE_MU.dry);
-    driveN = iceN + Math.min(dryN, iceN * tbr + preloadN);
+    driveN = iceN + Math.min(dryN, (iceN + brakeN) * tbr + preloadN);
     theta = Math.asin(Math.max(-1, Math.min(1, (driveN - rollN) / (massKg * G))));
   }
   return { iceN, driveN, rollN, massKg, grade: Math.tan(theta) };
 }
 
 /** The same for a car of the core (the open differential when no device is given). */
-export const limitGrade = (cd: CarDrive, device: DifferentialDef = { kind: 'open' }): LimitGrade =>
-  limitGradeOf({ chassis: longitudinalSpec(cd.car), tyre: cd.tyre, drive: cd.car.drive === 'fwd' ? 'fwd' : 'rwd' }, device);
+export function limitGrade(cd: CarDrive, device: DifferentialDef = { kind: 'open' }, { mass, brakeNm }: LimitGradeExtra = {}): LimitGrade {
+  const own = longitudinalSpec(cd.car);
+  const chassis = { ...own, frontShare: mass?.frontShare ?? own.frontShare, cgHeightM: mass?.cgHeightM ?? own.cgHeightM };
+  return limitGradeOf({ chassis, tyre: cd.tyre, drive: cd.car.drive === 'fwd' ? 'fwd' : 'rwd' }, device, brakeNm);
+}

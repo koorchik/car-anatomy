@@ -3,11 +3,11 @@
 
 import { t } from '../../i18n/t.ts';
 
-/** The pedal's markup, for a dash column (`.pedal-col`). */
-export const pedalHtml = (): string => `
-      <div class="pedal" id="pedal" role="slider" tabindex="0" aria-label="${t('Педаль газу')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+/** The pedal's markup, for a dash column (`.pedal-col`). Another pedal than the gas brings its own words. */
+export const pedalHtml = (words: { aria: string; name: string } = { aria: t('Педаль газу'), name: t('Газ') }): string => `
+      <div class="pedal" id="pedal" role="slider" tabindex="0" aria-label="${words.aria}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="pedal-fill" id="pedal-fill"></div>
-        <div class="pedal-text">${t('Газ')}<small>${t('тисни і тримай')}</small></div>
+        <div class="pedal-text">${words.name}<small>${t('тисни і тримай')}</small></div>
       </div>
       <button class="latch" id="latch" type="button" aria-pressed="false">${t('Утримувати')}</button>
     `;
@@ -87,6 +87,12 @@ export class Pedal {
   /** The gas key went down or up. */
   holdKey(on: boolean): void {
     this.keyHeld = on;
+  }
+
+  /** Draws the pedal at `value` that something else than it holds (the page's button), until it is touched again. */
+  show(value: number): void {
+    this.fill.style.height = `${value * 100}%`;
+    this.pedal.setAttribute('aria-valuenow', String(Math.round(value * 100)));
   }
 
   /** Lets go of the pedal and of the latch: the throttle closes. */

@@ -3,6 +3,11 @@
 export const ENGINE_UI_EN: Record<string, string> = {
   // The page around the engine: title, tools, dash, table (src/ui/engines/markup.ts)
   'Олива на треку: як картер тримає оливу в поворотах': 'Oil on track: how the sump keeps oil at the pickup in corners',
+  'Усередині циліндра: як горить суміш і що штовхає поршень': 'Inside the cylinder: how the mixture burns and what pushes the piston',
+  'Про циліндр': 'About the cylinder',
+  'Крутити або пауза': 'Play or pause',
+  'пауза': 'pause',
+  'На градус назад або вперед': 'A degree back or forward',
   'Попередній двигун': 'Previous engine',
   'Попередній': 'Previous',
   'Попередній або наступний двигун': 'Previous or next engine',
@@ -43,7 +48,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   '{count} спалахи за секунду': '{count} firing events per second',
   '{count} спалахів за секунду': '{count} firing events per second',
   'основний тон {hz} Гц': 'fundamental {hz} Hz',
-  'Газ': 'Gas',
   // The catalogue (src/ui/engines/catalogue-page.ts)
   '{title}. Анатомія авто': '{title}. Car Anatomy',
   // The designer in the page (src/ui/engines/designer-host.ts)
@@ -54,9 +58,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   // The start button (src/ui/widgets/ignition.ts)
   'Заглушити': 'Shut off',
   // The pedal (src/ui/widgets/pedal.ts)
-  'Педаль газу': 'Gas pedal',
-  'тисни і тримай': 'press and hold',
-  'Утримувати': 'Hold',
   // The tachometer (src/ui/widgets/tacho.ts)
   'Тахометр': 'Tachometer',
   'об/хв': 'rpm',
@@ -178,11 +179,14 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'привод клапанів': 'valvetrain',
   'тип наддуву': 'boost type',
   'тиск наддуву': 'boost pressure',
+  'розмір турбіни': 'turbocharger size',
+  'довжину випускних труб': 'exhaust primary length',
   'тип упорскування': 'injection type',
   'матеріал блока': 'block material',
   'паливо': 'fuel',
   'роки випуску': 'production years',
   'межу обертів': 'rev limit',
+  'код двигуна': 'engine code',
   'холостий хід': 'idle',
   'потужність': 'power',
   'оберти потужності': 'peak power rpm',
@@ -267,6 +271,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'мітка на роторі фазообертача відходить від мітки на зірочці': 'the mark on the phaser rotor moves away from the mark on the sprocket',
   'Тиск оливи заганяє штифт у середнє коромисло, і клапани йдуть за третім, високим кулачком.': 'Oil pressure pushes a pin into the middle rocker arm, and the valves follow the third, high lobe.',
   'Кулачковий блок зсувається вздовж вала, і під штовхачем опиняється інший профіль.': 'The cam block slides along the shaft, and a different profile comes under the follower.',
+  'На випускному валу два профілі. Низький на малих обертах відкриває клапан пізніше й ненадовго, тож імпульс газів краще розкручує турбіну. Високий на верхах вільніше випускає гази. Блок керування перемикає їх на {rpm} об/хв під навантаженням.': 'The exhaust camshaft carries two profiles. At low engine speeds the low one opens the valve later and briefly, so the exhaust pulse spools the turbo up better. The high one lets the exhaust out more freely at the top end. The computer switches between them at {rpm} rpm under load.',
   'На валу два профілі. Низький дає рівний холостий хід і економію, високий наповнює циліндр на верхах. Блок керування перемикає їх на {rpm} об/хв під навантаженням, близько до того, де криві моменту двох кулачків перетинаються.': 'The camshaft carries two profiles. The low one gives a smooth idle and economy, the high one fills the cylinder at the top end. The computer switches between them at {rpm} rpm under load, close to where the torque curves of the two cams cross.',
   'Після перемикання в циліндр потрапляє більше заряду, тому звук стає голоснішим. Toyota на 2ZZ-GE перемикає впуск із кулачка 228° і 7,6 мм на 292° і 11,2 мм.': 'After the switch more charge gets into the cylinder, so the sound turns louder. On the 2ZZ-GE Toyota switches the intake from a 228° and 7.6 mm cam to 292° and 11.2 mm.',
   'Після перемикання випуск відкривається раніше, коли тиск у циліндрі ще вищий, тому звук стає голоснішим і жорсткішим. Toyota на 2ZZ-GE перемикає впуск із кулачка 228° і 7,6 мм на 292° і 11,2 мм.': 'After the switch the exhaust opens earlier, while the cylinder pressure is still higher, so the sound turns louder and harder. On the 2ZZ-GE Toyota switches the intake from a 228° and 7.6 mm cam to 292° and 11.2 mm.',

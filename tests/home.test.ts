@@ -90,7 +90,7 @@ describe('home', () => {
       expect(parseRoute(hash, ENGINES), hash).toEqual(parseRoute(hash, HOME_PAGE));
     }
     // And each still opens the section its first word names, whichever page the root shows.
-    const sectionOf: Record<string, string> = { engines: 'engines', designer: 'engines', sump: 'engines', gearboxes: 'gearboxes', suspensions: 'suspensions', car: 'car' };
+    const sectionOf: Record<string, string> = { engines: 'engines', designer: 'engines', sump: 'engines', cylinder: 'engines', gearboxes: 'gearboxes', suspensions: 'suspensions', car: 'car' };
     for (const hash of OLD_LINKS) {
       const first = hash.slice(2).split(/[/?]/)[0]!;
       expect(parseRoute(hash).section, hash).toBe(sectionOf[first] ?? 'not-found');
@@ -245,6 +245,17 @@ describe('home', () => {
   it('starts from demonstrations that exist', () => {
     for (const demo of demos()) expect(parseRoute(demo.href).section, demo.href).not.toBe('not-found');
     expect(demos().length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('leads a beginner to the route «How a car works» first, then to the whole car and the engines', () => {
+    const hero = homeHtml().match(/<div class="hero-actions">([\s\S]*?)<\/div>/)![1]!;
+    expect([...hero.matchAll(/<a class="([^"]*)" href="([^"]*)"/g)].map((m) => [m[1], m[2]])).toEqual([
+      ['cta primary', '#/how'],
+      ['cta', menuHref('car', 'overview')],
+      ['cta', menuHref('engines', 'catalogue')],
+    ]);
+    expect(demos()[0]!.href).toBe('#/how');
+    expect(toolCards().map((card) => `${card.section}/${card.page}`)).toContain('car/how');
   });
 
   it('says how the models are made with the words of the card every page opens', () => {

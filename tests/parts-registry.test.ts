@@ -16,8 +16,13 @@ import { DCT_PARTS } from '../src/scene/gearbox/dct-parts.ts';
 import { TOOTH_PARTS } from '../src/scene/gearbox/tooth-parts.ts';
 import { AWD_PARTS } from '../src/scene/gearbox/awd-parts.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
+import { DRUM_BRAKE_PARTS } from '../src/scene/brakes/drum-parts.ts';
+import { CORNER_BRAKE_PARTS } from '../src/scene/brakes/corner-parts.ts';
+import { BRAKE_PARTS } from '../src/scene/brakes/parts.ts';
+import { HYDRAULIC_PARTS } from '../src/scene/brakes/hydraulic-parts.ts';
 import { BODY_PARTS, CAR_PARTS } from '../src/scene/car/parts.ts';
 import { SUMP_PARTS } from '../src/scene/lubrication/parts.ts';
+import { CYLINDER_PARTS } from '../src/scene/cylinder/parts.ts';
 import { PARTS } from '../src/scene/parts-info.ts';
 import { partInfo, registerParts, type PartDictionary } from '../src/scene/parts-registry.ts';
 import { AXLE_PARTS, SUSPENSION_PARTS, SUSPENSION_REGISTERED } from '../src/scene/suspension/parts.ts';
@@ -31,7 +36,9 @@ const SECTIONS: Array<{ name: string; prefix: string | null; dictionaries: PartD
   { name: 'engines', prefix: null, dictionaries: [PARTS, SYSTEM_PARTS, SUMP_PARTS] },
   { name: 'gearboxes', prefix: 'gbx-', dictionaries: [GEARBOX_PARTS, PLANETARY_PARTS, POWER_SPLIT_PARTS, CVT_PARTS, SEQUENTIAL_PARTS, DIFF_AXLE_PARTS, DCT_PARTS, TOOTH_PARTS, AWD_PARTS] },
   { name: 'suspensions', prefix: 'susp.', dictionaries: [SUSPENSION_REGISTERED, TYRE_PARTS, STEERING_PARTS] },
+  { name: 'cylinder', prefix: 'cyl.', dictionaries: [CYLINDER_PARTS] },
   { name: 'drivetrains', prefix: 'drv.', dictionaries: [DRIVELINE_PARTS] },
+  { name: 'brakes', prefix: 'brk.', dictionaries: [BRAKE_PARTS, DRUM_BRAKE_PARTS, CORNER_BRAKE_PARTS, HYDRAULIC_PARTS] },
   { name: 'car', prefix: 'car.', dictionaries: [BODY_PARTS, CAR_PARTS] },
 ];
 const PREFIXES = SECTIONS.flatMap((s) => (s.prefix ? [s.prefix] : []));

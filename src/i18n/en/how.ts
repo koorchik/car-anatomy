@@ -1,0 +1,181 @@
+// English for «How a car works», the beginner's route (src/ui/how/): the words of its ten steps, the page around them
+// and «About the route». The page's chunk registers it (src/ui/car/load.ts and host.ts), before the 3D's own.
+export const HOW_EN: Record<string, string> = {
+  // The steps (steps.ts); their names are the shell's too and stand in UI_EN (src/shell/how-steps.ts)
+  'У циліндр, металеву трубу всередині двигуна, заходить повітря, а крихітний розпилювач додає до нього бензин: на повному газі лише одну краплю. Свічка підпалює цю суміш іскрою. За дві тисячні секунди все згоряє, і розжарений газ шукає, куди розширитися.':
+    'Air enters the cylinder, a metal tube inside the engine, and a tiny nozzle adds gasoline to it: at full throttle just one drop. A spark plug lights the mixture. In two thousandths of a second it has all burned, and the red-hot gas looks for a way to expand.',
+  'зменш краплю і подивись, як слабшає спалах.': 'make the drop smaller and watch the flash get weaker.',
+  'Тікати газу нікуди, тож він штовхає поршень униз, наче на нього стали три таких авто. Потім поршень виганяє відпрацьований газ, набирає свіже повітря, стискає його, і все починається знову.':
+    'The gas has nowhere to go, so it pushes the piston down as if three of these cars were standing on it. Then the piston drives out the burned gas, draws in fresh air, squeezes it, and it all starts over.',
+  'покрути двигун рукою і знайди мить, коли газ штовхає.': 'turn the engine by hand and find the moment when the gas pushes.',
+  'Поршень рухається вгору й униз, а колесу треба обертання: стрижень і зігнутий вал роблять одне з іншого, як нога й педаль велосипеда. Кожен циліндр штовхає лише раз на два оберти. Тому їх тут чотири, і працюють вони по черзі.':
+    'A piston moves up and down, but a wheel needs to turn: a rod and a bent shaft make one out of the other, like a leg and a bicycle pedal. Each cylinder pushes only once in two turns. That is why there are four of them here, taking turns.',
+  'заведи двигун і натисни газ.': 'start the engine and press the gas.',
+  'Двигун не вміє крутитися дуже повільно: він заглухне. Тому між ним і колесами стоїть зчеплення: диск, який можна притиснути або відсунути. Поки він ковзає, колеса розкручуються плавно; коли притиснеться, двигун і колеса крутяться разом.':
+    'An engine cannot turn very slowly: it would stall. So between it and the wheels there is a clutch, a disc that can be pressed on or moved away. While it slips, the wheels gain speed smoothly; once it is pressed tight, the engine and the wheels turn together.',
+  'повільно відпусти педаль, і диск притиснеться.': 'let the pedal up slowly, and the disc will press on.',
+  'Мала шестерня крутить велику повільніше, зате сильніше. На першій передачі двигун робить 12 обертів, поки колеса роблять один, тож сили вистачає, щоб рушити. На п\'ятій досить трохи більше ніж трьох, і авто їде швидко.':
+    'A small gear turns a big one more slowly but with more force. In first gear the engine makes 12 turns while the wheels make one, so there is enough force to get moving. In fifth a little over three will do, and the car goes fast.',
+  'перемкни передачу й порівняй, як крутяться двигун і колеса.': 'shift gears and compare how the engine and the wheels turn.',
+  'На повороті зовнішнє колесо їде довшим шляхом: за повне коло різниця майже 9 метрів. Диференціал крутить обидва колеса й водночас дозволяє одному обганяти друге.':
+    'In a turn the outer wheel has further to go: over a full circle the difference is almost 9 meters. The differential turns both wheels and still lets one run ahead of the other.',
+  'притримай одне колесо й подивись на друге.': 'hold one wheel and watch the other.',
+  'Колесо відштовхує дорогу назад, а дорога штовхає авто вперед. Авто тримається за неї чотирма плямами, кожна завбільшки з листівку. Попросиш у шини більше, ніж вона втримає, і колесо крутиться на місці.':
+    'The wheel pushes the road back, and the road pushes the car forward. The car holds on to it by four patches, each the size of a postcard. Ask the tire for more than it can hold, and the wheel spins in place.',
+  'газ до підлоги на сухому, а потім на снігу.': 'floor it on a dry road, then on snow.',
+  'Колесо підстрибує на горбі, а кузов майже спокійний: поштовх забирає пружина. Сама вона ще довго гойдала б авто, тому поруч стоїть амортизатор, який гасить рух.':
+    'The wheel jumps over a bump while the body stays almost still: the spring takes the jolt. On its own it would keep rocking the car for a long time, so next to it sits a damper that calms the motion.',
+  'прибери амортизатор і наїдь ще раз.': 'take the damper away and hit the bump again.',
+  'Педаль притискає колодки до диска, що крутиться разом із колесом, і рух стає теплом. Зупинка зі 100 км/год могла б закип\'ятити півтора літра води. А тримає авто зрештою шина: на снігу зупинка втричі довша.':
+    'The pedal presses the pads against a disc that turns with the wheel, and motion becomes heat. A stop from 100 km/h could boil a liter and a half of water. But in the end it is the tire that holds the car: on snow the stop is three times as long.',
+  'натискай сильніше, доки колесо не перестане крутитися.': 'press harder until the wheel stops turning.',
+  'Увесь шлях пройдено: крапля, поршень, колінвал, зчеплення, коробка, диференціал, шина. Майже кожну з цих частин роблять по-різному, і двигун може стояти спереду, посередині чи ззаду. Тут можна роздивитися інші варіанти й скласти власне авто.':
+    'That is the whole way: drop, piston, crankshaft, clutch, transmission, differential, tire. Almost every one of these parts is made in different ways, and the engine can sit in the front, in the middle or in the back. Here you can look at the other versions and build a car of your own.',
+  'постав інше авто: Porsche 911 чи Honda Civic.': 'bring in another car: a Porsche 911 or a Honda Civic.',
+
+  // «Other ways», the ways deeper into the site (steps.ts, others.ts)
+  'Буває інакше': 'Other ways',
+  'Буває інакше:': 'Other ways:',
+  'дизель, де іскри немає': 'a diesel, which has no spark',
+  'упорскування просто в циліндр': 'fuel sprayed straight into the cylinder',
+  'лежачі поршні': 'pistons lying flat',
+  'замість поршня ротор': 'a rotor instead of a piston',
+  'один циліндр': 'one cylinder',
+  'вісім': 'eight',
+  'шістнадцять': 'sixteen',
+  'зчеплення з оливи, гідротрансформатор': 'a clutch made of oil, the torque converter',
+  'два зчеплення': 'two clutches',
+  'автомат': 'an automatic',
+  'ланцюг замість шестерень': 'a chain instead of gears',
+  'склади свою': 'build your own',
+  'сила на передні колеса': 'force to the front wheels',
+  'на всі чотири': 'to all four',
+  'хто рушить першим': 'who gets away first',
+  'шина зблизька': 'the tire up close',
+  'п\'ять важелів на колесо': 'five arms per wheel',
+  'колеса на одній балці': 'wheels on one beam',
+  'розділ «Гальма»': 'the Brakes section',
+  'як авто клює носом під час гальмування': 'how a car dives under braking',
+
+  // The page (page.ts)
+  'Десять кроків від краплі пального до колеса на BMW M3 (E30)': 'Ten steps from a drop of fuel to the wheel on a BMW M3 (E30)',
+  'Попередній': 'Previous',
+  'Наступний': 'Next',
+  'Попередній крок': 'Previous step',
+  'Наступний крок': 'Next step',
+  'інший крок': 'another step',
+  'Крок {n} з {count}': 'Step {n} of {count}',
+  'Крок маршруту': 'Step of the route',
+  'Спробуй:': 'Try it:',
+  'Збираю авто…': 'Putting the car together…',
+  'Не вдалося завантажити модель. Слова кроків читаються й без неї.': 'The model did not load. The steps can still be read without it.',
+  'Тривимірна модель авто на кроці маршруту. Перетягуй, щоб обертати, коліщатком наближай, клацни деталь, щоб дізнатися, що це.':
+    '3D model of the car at a step of the route. Drag to turn it, scroll to zoom, click a part to learn what it is.',
+
+  // On the road, steps 7 to 9 (page.ts, road-controls.ts)
+  'На дорозі показано записаний заїзд: у справжньому часі або сповільнено.': 'On the road a recorded run is shown: in real time or slowed down.',
+  'Поїхати': 'Drive',
+  'Плавно': 'Gently',
+  'До підлоги': 'Floor it',
+  'Дорога': 'Road',
+  'Сухо': 'Dry',
+  'Сніг': 'Snow',
+  'Авто їде': 'Car goes',
+  'Колесо крутиться': 'Wheel turns',
+  'дорога штовхає авто': 'the road pushes the car',
+  'колесо штовхає дорогу': 'the wheel pushes the road',
+  'Чути двигун': 'Hear the engine',
+  'Наїхати': 'Drive over',
+  'Амортизатор:': 'Damper:',
+  'є': 'yes',
+  'немає': 'none',
+  'шлях кузова': 'path of the body',
+  'шлях колеса': 'path of the wheel',
+  'Педаль': 'Pedal',
+  'Гальмувати': 'Brake',
+  'з 50 км/год': 'from 50 km/h',
+  'Минулого разу: {m} м, педаль {p}, сухо': 'Last time: {m} m, pedal {p}, dry',
+  'Минулого разу: {m} м, педаль {p}, сніг': 'Last time: {m} m, pedal {p}, snow',
+  'Не вдалося порахувати заїзд.': 'The run could not be worked out.',
+  'Рахую заїзд…': 'Working out the run…',
+  'Колеса стали, і авто ковзає. Сучасне авто саме попустило б гальма (це робить ABS), а в цій моделі ABS немає.':
+    'The wheels have locked and the car slides. A modern car would ease the brakes by itself (that is what ABS does), but this model has no ABS.',
+  'Колесо крутиться швидше, ніж їде авто: шина ковзає.': 'The wheel turns faster than the car moves: the tire slips.',
+  '{v} км/год': '{v} km/h',
+  '{m} м': '{m} m',
+  '— м': '— m',
+  '{n} %': '{n}%',
+
+  // «About the route» (page.ts, about.ts)
+  'Про маршрут': 'About the route',
+  'Маршрут стоїть на одному авто від першого до останнього кроку: BMW M3 (E30). Його двигун, коробка, кардан і диференціал стоять один за одним, тож шлях сили видно як лінію. Зчеплення тут із педаллю, а циліндрів чотири.':
+    'The route stays with one car from the first step to the last: the BMW M3 (E30). Its engine, transmission, driveshaft and differential stand one behind another, so the path of the force shows as a line. It has a clutch pedal and four cylinders.',
+  'Більшість сучасних авто влаштовані інакше: двигун стоїть упоперек, а сила йде на передні колеса.': 'Most modern cars are built differently: the engine sits sideways and the force goes to the front wheels.',
+  'Звідки числа': 'Where the numbers come from',
+  'одна крапля пального': 'one drop of fuel',
+  'За один робочий хід на повному газі циліндр бере близько {ml} мл бензину. Крапля води з піпетки — приблизно 0,05 мл. Наповнення циліндра повітрям — оцінка.': 'For one power stroke at full throttle a cylinder takes about {ml} mL of gasoline. A drop of water from a dropper is roughly 0.05 mL. How full of air the cylinder gets is an estimate.',
+  'дві тисячні секунди': 'two thousandths of a second',
+  'Дев\'ять десятих суміші згоряє за 37° повороту колінвала. На 3000 об/хв це {ms} мс. Кут — оцінка.': 'Nine tenths of the mixture burn in 37° of crankshaft rotation. At 3,000 rpm that is {ms} ms. The angle is an estimate.',
+  'три таких авто': 'three of these cars',
+  'На піку газ тисне приблизно на 65 бар сильніше за повітря знадвору. На поршень такого діаметра це сила, з якою важать {cars} таких авто з водієм. Тиск — оцінка.':
+    'At its peak the gas presses about 65 bar harder than the air outside. On a piston this wide that is the weight of {cars} such cars with a driver. The pressure is an estimate.',
+  '12 обертів і трохи більше ніж три': '12 turns and a little over three',
+  'Число першої передачі, помножене на число головної передачі, дає {first}, число п\'ятої — {fifth}.': 'The first gear ratio times the final drive ratio gives {first}, and the fifth gives {fifth}.',
+  'майже 9 метрів': 'almost 9 meters',
+  'Зовнішнє колесо їде по колу, радіус якого більший на відстань між колесами, тож різниця дорівнює 2π на цю відстань: {m} м. Сам радіус повороту на неї не впливає.':
+    'The outer wheel follows a circle whose radius is larger by the distance between the wheels, so the difference is 2π times that distance: {m} m. How tight the turn is does not matter.',
+  'листівка': 'a postcard',
+  'На колесо припадає чверть ваги. Якщо в шині {bar} бар, дороги торкається близько {cm} см², а листівка А6 має 155 см². Тиск — оцінка.':
+    'Each wheel carries a quarter of the weight. With {bar} bar in the tire about {cm} cm² touch the road, and an A6 postcard has 155 cm². The pressure is an estimate.',
+  'півтора літра води': 'a liter and a half of water',
+  'Енергія авто масою {kg} кг на {v} км/год нагріває від 20 до 100 °C {l} л води.': 'The energy of a car of {kg} kg at {v} km/h heats {l} L of water from 20 to 100 °C.',
+  'на снігу втричі довша': 'three times as long on snow',
+  'У моделі сайту сніг тримає шину в {times} раза слабше, ніж сухий асфальт, і в стільки ж разів довша зупинка.': 'In the site’s model snow holds the tire {times} times more weakly than dry asphalt, and the stop is longer by as much.',
+  'Заїзди на дорозі': 'The runs on the road',
+  'На кроках із шиною, пружиною й гальмами авто їде розрахунковим заїздом: двигун, коробка, підвіска й чотири шини рахуються разом, а сторінка показує записане. Метри до зупинки, швидкість авто й швидкість колеса взято просто із цього запису, і в уповільненні вони ті самі.':
+    'On the steps of the tire, the spring and the brake the car goes through a computed run: the engine, the transmission, the suspension and the four tires are worked out together, and the page shows what was recorded. The meters to a stop, the speed of the car and the speed of the wheel are read straight from that record, and in slow motion they are the same.',
+  'Світіння диска — ілюстрація: воно тим яскравіше, чим більше тепла гальмо забрало за заїзд. Справжній диск від однієї зупинки з 50 км/год лише теплішає. Коли колеса стали, диск майже не гріється: тепло йде в шину й дорогу.':
+    'The glow of the disc is an illustration: the more heat the brake took in the run, the brighter it is. A real disc only grows warmer from one stop from 50 km/h. Once the wheels have locked the disc hardly heats at all: the heat goes into the tire and the road.',
+  'Без амортизатора в моделі лишаються два відсотки його сили. Горб, газ і швидкості вибрали ми самі. ABS модель не має, хоча майже кожне сучасне авто її має.':
+    'Without the damper the model keeps two percent of its force. The bump, the gas and the speeds are our own choice. The model has no ABS, though almost every modern car does.',
+  // The controls of the first six steps (src/ui/how/controls.ts, how-keys.ts).
+  'Пальне': 'Fuel',
+  'ціла крапля': 'a whole drop',
+  '{n} % краплі': '{n}% of a drop',
+  'Ручка колінвала': 'Crankshaft handle',
+  'набирає': 'draws in',
+  'стискає': 'squeezes',
+  'штовхає': 'pushes',
+  'виганяє': 'drives out',
+  'Завести': 'Start',
+  'Заглушити': 'Shut off',
+  'об/хв': 'rpm',
+  'Запустити двигун': 'Start engine',
+  'запуск': 'start',
+  'Педаль зчеплення': 'Clutch pedal',
+  'натиснута': 'pressed',
+  'відпущена': 'released',
+  'відпущена на {n} %': '{n}% released',
+  'Диск': 'Disc',
+  'Двигун заглух: диск притиснувся надто швидко. Зараз двигун заведеться знову, а ти відпусти педаль повільніше.':
+    'The engine stalled: the disc was pressed too quickly. The engine will start again now, and you can release the pedal more slowly.',
+  'оберта двигуна': 'turns of the engine',
+  'оберт колеса': 'turn of the wheel',
+  'Притримати ліве колесо': 'Hold the left wheel',
+  'Відпустити ліве колесо': 'Let the left wheel go',
+  'Ліве колесо': 'Left wheel',
+  'Праве колесо': 'Right wheel',
+  'Двигун і колеса крутяться разом зі звуком, тож сповільнити тут можна лише картинку: для цього є «Наочно».':
+    'The engine and the wheels turn along with the sound, so only the picture can be slowed here: that is what “Readable” is for.',
+  'На цьому кроці двигун крутиться сповільнено, щоб кожен рух було видно.': 'On this step the engine turns slowly, so that every movement can be seen.',
+  'пів краплі': 'half a drop',
+  'Разом із пальним удвічі менше й повітря: заряд той самий, лише половинний. Довжина стрілки йде за тиском газу, а його крива між спалахом і випуском — спрощена.':
+    'Along with the fuel there is half the air: the same charge, only half as much. The arrow is as long as the gas pressure is high, and its curve between the flash and the exhaust is simplified.',
+  'педаль зчеплення': 'the clutch pedal',
+  'Авто стоїть на підйомнику, тож замість його ваги задні колеса легко притримують гальма. Увімкнена четверта передача: на ній двигун легше заглушити, ніж на першій. Проміжок біля диска намальовано більшим, ніж він є.':
+    'The car stands on a lift, so its brakes hold the rear wheels lightly in place of its weight. Fourth gear is engaged: the engine stalls in it more easily than in first. The gap beside the disc is drawn wider than it is.',
+  'притримане колесо': 'the wheel held back',
+  'Диференціал ділить оберти між колесами: коли одне стоїть, друге крутиться вдвічі швидше. У цього авто в диференціалі є ще й тертя пластин, тож двигунові доводиться його долати. Коли колесо відпустити, гальмо другого вирівнює їхні оберти.':
+    "The differential shares its turns between the wheels: while one stands, the other turns twice as fast. This car's differential also has friction plates, and the engine has to overcome them. When the wheel is let go, the other one's brake evens their speeds.",
+  'Що спрощено': 'What is simplified',
+};

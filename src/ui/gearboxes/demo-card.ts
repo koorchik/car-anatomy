@@ -112,21 +112,7 @@ export class CardBody {
   }
 }
 
-/** The shell's card on the screen, for a page that frames its stage beside it; null when it is closed. */
-export function demoCardRect(): DOMRect | null {
-  const card = document.getElementById('demo-card');
-  return card && !card.hidden ? card.getBoundingClientRect() : null;
-}
-
-/**
- * Where the stage's model is framed beside the open card on a desktop: the card stands at the left of the stage, 18 px
- * right of the left panel (tools.css, .demo-card). `leftW` is the left panel's width as the page is laid out, which the
- * shell sets only after the page's layout(). None on a phone, where the card is a sheet over the dash.
- */
-export function demoCardCover(leftW: number, small: boolean): { cover: { left: number } } | Record<string, never> {
-  const card = small ? null : demoCardRect();
-  return card && card.width > 0 ? { cover: { left: Math.round(leftW + 18 + card.width + 8) } } : {};
-}
+export { demoCardCover, demoCardRect } from '../widgets/demo-cover.ts';
 
 /** A step's result line under its words, in the card's place for it: empty and hidden until the step says something. */
 export function resultLine(extra: HTMLElement): HTMLElement {

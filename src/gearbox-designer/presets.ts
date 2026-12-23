@@ -14,6 +14,8 @@ import { engineById } from '../data/engines.ts';
 import { ALL_GEARBOXES } from '../data/gearboxes.ts';
 import { catalogueTorqueMap } from '../designer/torque-map.ts';
 import type { GearboxRecord } from '../drivetrain/catalogue.ts';
+import type { DriveCar } from '../drivetrain/drive-car.ts';
+import type { Driveline } from '../drivetrain/driveline-record.ts';
 import { dryClutch } from '../drivetrain/elements.ts';
 import { helixForCentre } from '../drivetrain/gear-geometry.ts';
 import { peakTorque } from '../engine/torque-map.ts';
@@ -24,6 +26,8 @@ import { roadLoadCoeffs } from '../vehicle/road-load.ts';
 import { DCT_CARS } from '../data/gearboxes/dct.ts';
 import { drivenSize, resolveGearboxDesign, typeStart } from './constraints.ts';
 import { hasDesignCopy } from './copyable.ts';
+import { mainAxle, ownLine } from './line-car.ts';
+import { designDiff } from './vehicle.ts';
 import { axleOutside, DEFAULT_GEARBOX_DESIGN, GEAR_COUNTS, ladder, type GearboxDesign, type GearboxType, type PairSetting } from './design.ts';
 import { clampToHold, clutchHoldNm } from './vehicle.ts';
 
@@ -49,11 +53,19 @@ const mostCommon = (values: number[]): number => {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0];
 };
 
+/** The same parts of a car whose engine turns both axles (line.ts): the axle a design's own fields set, and the clutch. */
+function awdParts(carId: string): Pick<DriveCar, 'finalDrive' | 'differential'> & { dynamics: { clutch: Driveline['clutch'] } } | null {
+  const line = ownLine(carId);
+  if (!line) return null;
+  const { finalDrive, device } = line[mainAxle(line)]!;
+  return { finalDrive, differential: device.kind === 'twin-clutch' || device.kind === 'superposition' ? { kind: 'open' } : device, dynamics: { clutch: line.clutch } };
+}
+
 /** A catalogue gearbox in its car as a design; throws for a record hasDesignCopy (copyable.ts) refuses. */
 export function designFromRecord(record: GearboxRecord): GearboxDesign {
   if (!record.car) throw new Error(`${record.id} sits in no car`);
   const car = CARS[record.car]!;
-  const drive = driveCarById(record.car);
+  const drive = driveCarById(record.car) ?? awdParts(record.car);
   if (!drive) throw new Error(`no DriveCar for ${record.car}`);
   const layout = record.layout;
   if (layout.kind === 'planetary') throw new Error(`${record.id}: the designer has no planetary type`);
@@ -114,11 +126,7 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
     cones: pairs.map(() => 1),
     clutchMm,
     clampN,
-    diff: diff.kind === 'plate' || diff.kind === 'open' || diff.kind === 'locked' ? diff.kind : diff.kind === 'torsen' || diff.kind === 'helical' ? 'helical' : 'open',
-    lockDrive: diff.kind === 'plate' ? (diff.lockDrive ?? DEFAULT_GEARBOX_DESIGN.lockDrive) : DEFAULT_GEARBOX_DESIGN.lockDrive,
-    lockCoast: diff.kind === 'plate' ? (diff.lockCoast ?? DEFAULT_GEARBOX_DESIGN.lockCoast) : DEFAULT_GEARBOX_DESIGN.lockCoast,
-    preloadNm: diff.kind === 'plate' || diff.kind === 'torsen' || diff.kind === 'helical' ? (diff.preloadNm ?? 0) : 0,
-    tbr: diff.kind === 'torsen' || diff.kind === 'helical' ? (diff.tbr ?? DEFAULT_GEARBOX_DESIGN.tbr) : DEFAULT_GEARBOX_DESIGN.tbr,
+    ...designDiff(diff),
     car: car.id,
     engine: car.engine,
     massKg: m,
@@ -182,11 +190,7 @@ function dctDesignFromRecord(record: GearboxRecord): GearboxDesign {
     clutchMm: 2 * desc.clutches.odd.rOut,
     clampN: desc.clutches.odd.clampN,
     damper: 'dmf',
-    diff: diff.kind === 'plate' || diff.kind === 'open' || diff.kind === 'locked' ? diff.kind : diff.kind === 'torsen' || diff.kind === 'helical' ? 'helical' : 'open',
-    lockDrive: diff.kind === 'plate' ? (diff.lockDrive ?? DEFAULT_GEARBOX_DESIGN.lockDrive) : DEFAULT_GEARBOX_DESIGN.lockDrive,
-    lockCoast: diff.kind === 'plate' ? (diff.lockCoast ?? DEFAULT_GEARBOX_DESIGN.lockCoast) : DEFAULT_GEARBOX_DESIGN.lockCoast,
-    preloadNm: diff.kind === 'plate' || diff.kind === 'torsen' || diff.kind === 'helical' ? (diff.preloadNm ?? 0) : 0,
-    tbr: diff.kind === 'torsen' || diff.kind === 'helical' ? (diff.tbr ?? DEFAULT_GEARBOX_DESIGN.tbr) : DEFAULT_GEARBOX_DESIGN.tbr,
+    ...designDiff(diff),
     car: car.id,
     engine: car.engine,
     massKg: m,

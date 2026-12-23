@@ -21,9 +21,8 @@ import { BELL_HOUSING_C, DISC_COOLING_S, staticCapacity } from '../drivetrain/el
 import { mapValue, peakTorque } from '../engine/torque-map.ts';
 import { G } from '../vehicle/constants.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
-import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { GearboxDesign } from './design.ts';
-import { clutchKineticNm, designClutches, type DesignVehicle } from './vehicle.ts';
+import { axleGripN, clutchKineticNm, designClutches, type DesignVehicle } from './vehicle.ts';
 
 const RPM = 30 / Math.PI;
 /** Engine speed of the standard launch, rpm (gearbox plan). */
@@ -73,7 +72,7 @@ export function clutchFigures(
   const staticNm = Math.min(...designClutches(d).map(staticCapacity));
   const omegaE = LAUNCH_RPM / RPM;
   const eff = first.efficiency * v.axleEfficiency;
-  const grip = 2 * longitudinalPeakN(v.tyre.set, (v.massKg * G * (v.drive === 'rwd' ? 1 - v.frontShare : v.frontShare)) / 2);
+  const grip = axleGripN(v, v.massKg * G * v.frontShare, v.massKg * G * (1 - v.frontShare));
   const torque = Math.min(mapValue(map, map.wotNm, Math.min(LAUNCH_RPM, map.limitRpm)), clutchKineticNm(f), (grip * v.radius) / (first.overall * eff));
   const vLock = (omegaE * v.radius) / first.overall;
   const accel = ((torque * first.overall * eff) / v.radius - roadLoadN(v.roadLoad, vLock / 2, 0)) / first.mDown;

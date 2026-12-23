@@ -16,7 +16,7 @@ import { SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
 import { biasRatio } from '../../drivetrain/diff-rig.ts';
 import { sideClutchMaxNm } from '../../drivetrain/vectoring-axle.ts';
 import { fullLoadTorque } from '../../drivetrain/engine-stub.ts';
-import { FINAL_DRIVE_EFFICIENCY } from '../../drivetrain/final-drive.ts';
+import { CASE_INERTIA, FINAL_DRIVE_EFFICIENCY, PINION_INERTIA, PROPSHAFT_FITTINGS, tubeInertia } from '../../drivetrain/final-drive.ts';
 import { BRAKE_GRIP, BRAKE_YAW_PER_TURN } from '../../drivetrain/control/brakes.ts';
 import { YAW_PER_TURN } from '../../drivetrain/control/vectoring.ts';
 import { COUPLING_FULL_SLIP } from '../../drivetrain/control/coupling.ts';
@@ -37,7 +37,7 @@ import { donorOf, type Donor } from './donors.ts';
 import { gain, linkLawOf, linkPartsOf, type LinkParts, type LinkState } from './drive-law.ts';
 import { GAS_S, gasStep, type GasStep } from './gas-step.ts';
 import { frontForceN, mostThrustN, ONE_AXLE, type LinkLaw } from './link-law.ts';
-import { drivelineMass } from './mass.ts';
+import { drivelineMass, type DrivelineMass } from './mass.ts';
 import { powerOf } from './power.ts';
 import { gearedForceN, quasiLaunch, tyreTable, type GearedPower, type MotorPower, type QuasiLaunch, type TyreTable } from './quasi-launch.ts';
 import { tightTurn } from './tight-turn.ts';
@@ -99,7 +99,10 @@ export interface ClutchDemand {
   /** The most of the drive the second axle gets at that start, and what its load would ask. */
   share: number;
   idealShare: number;
-  /** Time its clutches take to nine tenths of their capacity, s; null for a fluid, which waits for nobody. */
+  /**
+   * Time its clutches take to nine tenths of their capacity, s, with the time an axle cut off at a halfshaft takes to
+   * bring its shaft back up to its wheels at 100 km/h; null for a fluid, which waits for nobody.
+   */
   readyS: number | null;
   /** How far the second axle runs ahead of the road with its clutches shut, by its gears and both axles' tyres, as a share; 0 for a fluid. */
   lead: number;
@@ -144,8 +147,7 @@ export function designCar(d: DrivelineDesign): DesignCar {
   const driveline = designToDriveline(d);
   const { car } = donor;
   const kerb = drivingMassKg(car);
-  const [was, now] = [drivelineMass(donor.own, boxAxle(donor, donor.own)), drivelineMass(driveline, boxAxle(donor, driveline))];
-  const [front, middle, rear] = [now.frontKg - was.frontKg, now.middleKg - was.middleKg, now.rearKg - was.rearKg];
+  const { frontKg: front, middleKg: middle, rearKg: rear } = addedMass(donor, driveline);
   const addedKg = driveline === donor.own ? 0 : front + middle + rear;
   const massKg = kerb + addedKg;
   const own = roadLoadCoeffs(car);
@@ -162,6 +164,15 @@ export function designCar(d: DrivelineDesign): DesignCar {
     table: tyreTable(tyre, (kerb * G) / 4),
   };
 }
+
+/** What a driveline of the donor weighs over the donor's own, at each end and between them, kg. */
+function addedMass(donor: Donor, driveline: Driveline): DrivelineMass {
+  const [was, now] = [drivelineMass(donor.own, boxAxle(donor, donor.own)), drivelineMass(driveline, boxAxle(donor, driveline))];
+  return { frontKg: now.frontKg - was.frontKg, middleKg: now.middleKg - was.middleKg, rearKg: now.rearKg - was.rearKg };
+}
+
+/** The same of a design, for the car builder, which puts it into a car with other units moved too. */
+export const designAddedMass = (d: DrivelineDesign): DrivelineMass => addedMass(donorOf(d.donor), designToDriveline(d));
 
 /** The axle whose final drive stands in the gearbox's case. */
 function boxAxle(donor: Donor, d: Driveline): AxleName | null {
@@ -227,7 +238,8 @@ function icyAxle(device: AxleDevice, iceN: number, dryN: number, radiusM: number
       const bias = biasRatio(device);
       return biased(bias, (((bias + 1) / 2) * (device.preloadNm ?? 0)) / radiusM);
     }
-    default:
+    case 'viscous':
+    case 'coupling':
       return biased(1, 0);
   }
 }
@@ -419,6 +431,25 @@ function windupOf(car: DesignCar, parts: LinkParts | null): Windup {
   return { shaftNm, wheelNm: shaftNm * rear.ratio, by: dog ? 'dog' : 'clutch', speedGap: ahead - 1 };
 }
 
+/** Road speed the shaft of a cut-off axle is brought back up at, m/s: the one its rule was sized by (decouple-estimates.ts). */
+const RETURN_MS = 100 / 3.6;
+
+/** What lets a hung-on axle go while nobody needs it: 'dog': its shaft stands too; 'plates': the shaft still turns along; null: nothing. */
+function lets({ link }: Driveline): 'dog' | 'plates' | null {
+  if (link?.kind !== 'coupling') return null;
+  return link.coupling.decouple ? 'dog' : link.coupling.letGo ? 'plates' : null;
+}
+
+/** Time the coupling takes to bring a standing shaft with its pinion and crown wheel up to its wheels, s. */
+function returnS({ link, ...driveline }: Driveline, parts: LinkParts, axle: AxleName): number {
+  const rule = link?.kind === 'coupling' ? link.coupling.decouple : undefined;
+  if (!rule) return 0;
+  const shaft = driveline[axle]?.shaft;
+  const { ratio, radiusM } = parts[axle];
+  const inertia = PINION_INERTIA + 2 * PROPSHAFT_FITTINGS + (shaft ? tubeInertia(shaft.tubeOuterMm, shaft.tubeWallMm, shaft.lengthM) : 0) + CASE_INERTIA / ratio ** 2;
+  return (inertia * RETURN_MS * ratio) / radiusM / rule.syncNm;
+}
+
 function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, pull: number): ClutchDemand | null {
   if (!parts || d.cls !== 'coupling') return null;
   const axle = otherAxle(d.primary);
@@ -438,15 +469,17 @@ function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | nul
   // A viscous coupling has no capacity of its own: it gives what the slip shears out of it.
   const holds = d.couplingMode === 'viscous' && !twinClutchAxle(d) ? law.extraN : cap;
   const k = gain(parts, axle);
+  // Plates that have let the axle go have nothing to rub.
+  const lead = leadOf(d, parts);
   const lagS = parts[axle].twin?.lagS ?? (parts.centre.device.kind === 'coupling' ? parts.centre.device.lagS : null);
   return {
     axle, idealShare,
     needNm: (idealShare * thrust) / k,
     capacityNm: holds / k,
     share: Math.min(1, bound === 0 ? holds / thrust : bound, holds / thrust),
-    readyS: lagS === null ? null : lagS * Math.LN10,
-    lead: leadOf(d, parts),
-    heatW: roadLoadN(car.roadLoad, CRUISE_MS, 0) * CRUISE_MS * HUNG_SHARE * Math.abs(leadOf(d, parts)),
+    readyS: lagS === null ? null : lagS * Math.LN10 + returnS(car.driveline, parts, axle),
+    lead,
+    heatW: roadLoadN(car.roadLoad, CRUISE_MS, 0) * CRUISE_MS * (lets(car.driveline) ? 0 : HUNG_SHARE * Math.abs(lead)),
   };
 }
 
@@ -485,7 +518,10 @@ function efficiencyOf(d: DrivelineDesign, driveline: Driveline, parts: LinkParts
     sum += (name === 'front' ? front : 1 - front) * eta;
   }
   if (!both || electric || d.cls === 'permanent') return sum;
-  return sum - LOSS.idle - HUNG_SHARE * Math.abs(leadOf(d, parts));
+  // An axle that is let go of takes nothing through its plates, and one cut off at a halfshaft has no shaft to turn along
+  // (counted so for a pack at the axle too, where the propshaft would still turn: the core has the pack ahead of it).
+  const letGo = lets(driveline);
+  return sum - (letGo === 'dog' ? 0 : LOSS.idle) - (letGo ? 0 : HUNG_SHARE * Math.abs(leadOf(d, parts)));
 }
 
 const references = new Map<string, readonly number[]>();

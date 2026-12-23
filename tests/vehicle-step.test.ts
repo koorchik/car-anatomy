@@ -22,6 +22,7 @@ import type { CrankInput } from '../src/engine/load.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { StraightClock } from '../src/vehicle/straight-clock.ts';
 import { CRANK_SLOT, VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { driveCarById } from '../src/data/drive-cars.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
@@ -352,15 +353,14 @@ describe('on the lift (stage C2)', () => {
     const b = onLift();
     b.sim.start();
     b.sim.pedal = a.sim.pedal;
-    b.load.restore(structuredClone(a.load.snapshot()));
-    b.sim.adopt(a.sim.state, a.sim.rpm);
+    b.sim.restore(structuredClone(a.sim.snapshot()));
     // At the hand-over the wheels are where they were, to the bit.
     expect(b.load.vehicle.bus.omega[right]).toBe(a.load.vehicle.bus.omega[right]);
     expect(b.load.vehicle.bus.angle[right]).toBe(a.load.vehicle.bus.angle[right]);
     run(a.sim, 1);
     run(b.sim, 1);
     expect(b.load.vehicle.bus.omega[lcd.driven[0]]).toBe(0);
-    expect(Math.abs(b.load.vehicle.bus.omega[right]! / a.load.vehicle.bus.omega[right]! - 1)).toBeLessThan(0.02);
+    expect(b.load.vehicle.bus.omega[right]).toBe(a.load.vehicle.bus.omega[right]);
   });
 });
 
@@ -495,19 +495,19 @@ describe('on the whole chassis (stage C6a)', () => {
   });
 
   it('mute mid-launch: the other thread\'s copy goes on from the same speed and keeps driving the run', () => {
-    // As Drive does it: the copy restores the car and adopts the engine's state and speed.
+    // As Drive does it: the copy takes the whole engine, the car on its crank with it.
     const a = launch(civicRun, 1 / 3000, 2.5);
     const b = onRoad();
     b.sim.start();
-    b.load.restore(structuredClone(a.load.snapshot()));
-    b.sim.adopt(a.sim.state, a.sim.rpm);
+    b.sim.pedal = a.sim.pedal;
+    b.sim.restore(structuredClone(a.sim.snapshot()));
     expect(b.load.chassis.v).toBe(a.load.chassis.v);
     expect(b.load.launch!.phase).toBe(a.load.launch!.phase);
     for (let i = 0; i < 3000; i++) {
       a.sim.step(1 / 3000);
       b.sim.step(1 / 3000);
     }
-    expect(Math.abs(b.load.chassis.v / a.load.chassis.v - 1)).toBeLessThan(0.01);
+    expect(b.load.chassis.v).toBe(a.load.chassis.v);
   });
 
   it('the stopwatch in the load times 0–100 and 100–0 by the clock, the same as the speeds the test reads', () => {
@@ -520,6 +520,27 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(clock.stopM).toBeGreaterThan(30);
     expect(clock.stopM).toBeLessThan(60);
     expect(load.frame().straight!.to100).toBe(clock.to100);
+  });
+
+  it('the stopwatch keeps the last 0–100 while the car rocks back from a hard stop, and drops it at the next start', () => {
+    const clock = new StraightClock();
+    let t = 0;
+    let x = 0;
+    const go = (speeds: number[], brake: number): void => {
+      for (const v of speeds) clock.step((t += 0.1), v, (x += 0.1 * v), brake);
+    };
+    const ramp = Array.from({ length: 61 }, (_, i) => i / 2);
+    go(ramp, 0);
+    const run = clock.to100;
+    expect(run).toBeGreaterThan(5);
+    // The springs throw the car back at 0.3 m/s as its brakes stop it.
+    go([...[...ramp].reverse(), -0.18, -0.3, -0.1, 0, 0], 1);
+    expect(clock.stopS).toBeGreaterThan(4);
+    expect(clock.to100).toBe(run);
+    go([0.1, 0.5, 2, 4], 0);
+    expect(clock.to100).toBeNaN();
+    go([15, 28], 0);
+    expect(clock.to100).toBeGreaterThan(0);
   });
 
   it('a copy that drove elsewhere takes the snapshot and goes on bit for bit: nothing of its own past stays', () => {

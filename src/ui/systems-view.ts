@@ -10,7 +10,7 @@ import { t } from '../i18n/t.ts';
 import type { EngineModel, ViewMode } from '../scene/model-types.ts';
 import type { SystemsLayers } from '../scene/systems/index.ts';
 import { LAYER_STYLES, type LayerId } from '../scene/systems/styles.ts';
-import { RELIEF_BAR, RELIEF_BAR_HEAVY } from '../systems/oil.ts';
+import { RELIEF_BAR, reliefBarOf } from '../systems/oil.ts';
 import { SystemsSim, type SystemsFrame, type SystemsState } from '../systems/sim.ts';
 import { WARMUP_SPEED } from '../systems/thermal.ts';
 import type { CycleMarkers } from './firing-diagram.ts';
@@ -357,7 +357,7 @@ export class SystemsView {
     if (oil && this.on.has('oil')) {
       const o = s.oil;
       const spec = this.sim.engine?.spec;
-      const relief = spec && (spec.aspiration !== 'na' || spec.fuel === 'diesel') ? RELIEF_BAR_HEAVY : RELIEF_BAR;
+      const relief = spec ? reliefBarOf(spec) : RELIEF_BAR;
       oil.lines[0]!.textContent = `${t('Тиск оливи {p} бар', { p: fmt(o.pressure) })} · ${t('олива {t} °C', { t: Math.round(s.thermal.oilC) })}`;
       oil.gauge!.fill.style.width = `${Math.min(100, (o.pressure / GAUGE_BAR) * 100)}%`;
       oil.gauge!.mark.style.left = `${(relief / GAUGE_BAR) * 100}%`;

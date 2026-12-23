@@ -12,7 +12,7 @@ import { decodeGearboxDesign, encodeGearboxDesign } from '../../gearbox-designer
 import { resolveGearboxDesign } from '../../gearbox-designer/constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from '../../gearbox-designer/design.ts';
 import { diagnoseGearbox, type GearboxDiagnostic } from '../../gearbox-designer/diagnostics.ts';
-import { designRun, runnable, type DesignRun } from '../../gearbox-designer/drive-run.ts';
+import { designRun, fullRun, type DesignRun } from '../../gearbox-designer/drive-run.ts';
 import { editGearboxDesign } from '../../gearbox-designer/edit.ts';
 import { evaluateGearbox, type GearboxPerformance } from '../../gearbox-designer/evaluate.ts';
 import { DESIGN_ENGINE, engineSource } from '../../gearbox-designer/engine-source.ts';
@@ -391,7 +391,7 @@ export class GearboxDesignerPage {
 
   /** "Drive": the whole core's run, computed after the button has shown it is busy, then played back. */
   private async drive(): Promise<void> {
-    if (this.running || !runnable(this.design)) return;
+    if (this.running || !fullRun(this.design)) return;
     this.running = true;
     this.host.startEngine();
     this.results.setRun(null, true);

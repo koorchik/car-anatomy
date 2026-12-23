@@ -10,7 +10,8 @@ import { lapFor } from '../src/lubrication/scenario.ts';
 import { momentKind, newWheelGrip, OVERFULL, wheelGrip, wheelGripAt } from '../src/suspension/lap-wheels.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { timeAtDistance } from '../src/vehicle/lap.ts';
-import { TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { Metres } from '../src/shared/units.ts';
 import { lapSceneData, type LapSceneData } from '../src/ui/suspensions/lap-job.ts';
 
 const cache = new Map<string, LapSceneData>();
@@ -38,7 +39,7 @@ describe('the lap scene', () => {
 
   it('shows the oil page\'s lap time for the lap with transfer, on every car and tyre', () => {
     for (const c of SUMP_CARS) {
-      for (const tyre of TYRE_IDS) {
+      for (const tyre of TRACK_TYRE_IDS) {
         const page = lapFor(designFromSpec(engineById(c.engineId)!), engineFacts(c.engineId) ?? null, c.vehicle, tyre);
         const d = data(c.car!, tyre);
         expect(d.transfer.trace.lapTime, `${c.car} ${tyre}`).toBe(page.lapTime);
@@ -49,7 +50,7 @@ describe('the lap scene', () => {
 
   it('turns friction circles red only on the point lap', () => {
     for (const c of SUMP_CARS) {
-      for (const tyre of TYRE_IDS) {
+      for (const tyre of TRACK_TYRE_IDS) {
         const d = data(c.car!, tyre);
         expect(max(d.transfer.worst), `${c.car} ${tyre} with transfer`).toBeLessThanOrEqual(OVERFULL);
         // On the slicks, whose load sensitivity is illustrative and whose fitted peak is the highest, the point lap
@@ -96,7 +97,7 @@ describe('the lap scene', () => {
 
   it('has the friction circles of every car at the fitted tyre\'s peak at rest, at or above the lap\'s μ', () => {
     for (const c of SUMP_CARS) {
-      for (const tyre of TYRE_IDS) {
+      for (const tyre of TRACK_TYRE_IDS) {
         const gc = data(c.car!, tyre).gc;
         expect(gc.tyres[0].mu, `${c.car} ${tyre}`).toBeGreaterThanOrEqual(TYRES[tyre].mu);
         const w = wheelGrip(gc, 0, 0, 0, G, 'grip', newWheelGrip());
@@ -128,7 +129,7 @@ describe('the lap scene', () => {
             expect(Math.min(ds, length - ds)).toBeGreaterThanOrEqual(150);
           }
           // The moment's time is the trace's at its place: a link by distance lands on it.
-          expect(timeAtDistance(lap.trace, m[i]!.s)).toBeCloseTo(m[i]!.time, 6);
+          expect(timeAtDistance(lap.trace, Metres(m[i]!.s))).toBeCloseTo(m[i]!.time, 6);
           expect(m[i]!.sector).toBeGreaterThanOrEqual(0);
         }
       }

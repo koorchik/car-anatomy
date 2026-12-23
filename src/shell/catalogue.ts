@@ -98,8 +98,8 @@ export interface SectionCatalogue {
   /** The table's cards, made when the table opens: a card may compute its sketch. */
   table(): Promise<CatalogueTableData>;
   /** Where '✎ Change in the designer' leads from this route; null hides it. */
-  designerHref?(route: Route): string | null;
-  /** Query keys a step to a neighbour keeps: the car's mode stays when ← goes to the next car. */
+  designerHref?: (route: Route) => string | null;
+  /** Query keys a step to a neighbour or to a variant keeps: the car's mode stays when ← goes to the next car. */
   readonly keep?: readonly string[];
   /**
    * Whether a step from `route` stops at `item`; one that does not is passed over. The cars' walk passes over a car
@@ -142,8 +142,8 @@ function withQuery(href: string, query: Record<string, string>): string {
   return `${at < 0 ? href : href.slice(0, at)}?${params.toString().replace(/%2C/gi, ',')}`;
 }
 
-/** The address of a neighbour, with the query keys the catalogue keeps from the route (the car's mode). */
-export function neighbourHref(catalogue: SectionCatalogue, route: Route, item: CatalogueItem): string {
+/** The address of a neighbour or of a variant, with the query keys the catalogue keeps from the route (the car's mode). */
+export function neighbourHref(catalogue: SectionCatalogue, route: Route, item: Pick<CatalogueItem, 'href'>): string {
   const kept: Record<string, string> = {};
   for (const key of catalogue.keep ?? []) {
     const value = route.query[key];

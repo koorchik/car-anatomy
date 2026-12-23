@@ -8,13 +8,15 @@
 // No DOM; LubeRunner works in slices so a page can spread it over idle time.
 
 import { starvationLoad, wearRateAt } from '../designer/wear.ts';
-import { newOilState, oilStep, type OilInput } from '../systems/oil.ts';
+import { deliveredOil, newOilState, oilStep, type OilInput } from '../systems/oil.ts';
+import { SCAVENGE_BELL } from '../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../vehicle/lap.ts';
-import { surfaceSlope } from '../vehicle/mount.ts';
+import { BarGauge, CrankRpm, G, Litres, LitresPerS, M_PER_SCENE, Metres, MetresPerS2, Millimetres, perMinToPerS, perSToPerMin, SCENE_PER_MM, SceneUnits, sceneToM, sceneToMm, Seconds, type Along } from '../shared/units.ts';
+import { surfaceSlope, type Vec3 } from '../vehicle/mount.ts';
 import { Accumulator } from './accumulator.ts';
 import { FilmReserve, pressureNeed } from './bearings.ts';
-import { CATCH_TURNS, DT, G, HEAD_FLOW_SHARE, REFILL_ABOVE, WELL_RAIN, HEAD_TAU_S, HEAD_TAU_SCAVENGED_S, PRESSURE_TAU_S, SCAVENGE_TAU_S, T_OIL_TRACK, TANK_LOW_L, TANK_SPAN_L, WALL_TAU_S } from './constants.ts';
-import { capacity, newLevelSolve, solveLevel, volumeUnder, wettedSize } from './pan.ts';
+import { CATCH_TURNS, DT, HEAD_FLOW_SHARE, REFILL_ABOVE, WELL_RAIN, HEAD_TAU_S, HEAD_TAU_SCAVENGED_S, PRESSURE_TAU_S, SCAVENGE_TAU_S, T_OIL_TRACK, TANK_LOW_L, TANK_SPAN_L, WALL_TAU_S } from './constants.ts';
+import { capacity, newLevelSolve, solveLevel, volumeUnder, wettedSize, type WettedSize } from './pan.ts';
 import { SloshAxis, sloshOmega } from './slosh.ts';
 import type { LubeSetup } from './setup.ts';
 import { cavitationAeration, DelayLine, inletPressure, pickupOil, windageAeration } from './supply.ts';
@@ -65,7 +67,7 @@ export interface LubeRun {
   boxFlow: Float32Array;
   /** Litres per second the counterweights strip off the oil that reaches their orbit. */
   crankCatch: Float32Array;
-  /** Surface over the top of the screen's bell, mm. */
+  /** Surface over the top of the screen's bell, mm. Infinity on a dry sump, whose pump draws from its tank. */
   immersion: Float32Array;
   /** Absolute pressure at the pump's inlet, bar. */
   inletBar: Float32Array;
@@ -83,28 +85,30 @@ export interface LubeRun {
 /** What one step of the oil reads of the car: the engine's speed and throttle, and the accelerations the oil feels. */
 export type OilSample = Pick<LapSample, 'rpm' | 'throttle' | 'axF' | 'ayF' | 'avF'>;
 
-/** What the last step left, recorded lap or not: the live drive reads it (stepLive). Units as in LubeRun. */
+export const newOilSample = (): OilSample => ({ rpm: CrankRpm(0), throttle: 0, axF: MetresPerS2(0), ayF: MetresPerS2(0), avF: MetresPerS2(0) });
+
+/** What the last step left, recorded lap or not: the live drive reads it (stepLive). The fields as in LubeRun. */
 export interface LiveOil {
-  pressure: number;
-  need: number;
+  pressure: BarGauge;
+  need: BarGauge;
   pickupOil: number;
   pumpSupply: number;
   aeration: number;
-  panL: number;
-  boxL: number;
-  tankL: number;
-  levelOut: number;
-  levelBox: number;
+  panL: Litres;
+  boxL: Litres;
+  tankL: Litres;
+  levelOut: SceneUnits;
+  levelBox: SceneUnits;
   slopeX: number;
   slopeZ: number;
-  immersion: number;
-  reserve: number;
+  immersion: Millimetres;
+  reserve: Seconds;
   wearRate: number;
 }
 
 const newLiveOil = (): LiveOil => ({
-  pressure: 0, need: 0, pickupOil: 1, pumpSupply: 1, aeration: 0, panL: 0, boxL: 0, tankL: 0,
-  levelOut: 0, levelBox: 0, slopeX: 0, slopeZ: 0, immersion: 0, reserve: 0, wearRate: 0,
+  pressure: BarGauge(0), need: BarGauge(0), pickupOil: 1, pumpSupply: 1, aeration: 0, panL: Litres(0), boxL: Litres(0), tankL: Litres(0),
+  levelOut: SceneUnits(0), levelBox: SceneUnits(0), slopeX: 0, slopeZ: 0, immersion: Millimetres(0), reserve: Seconds(0), wearRate: 0,
 });
 
 export const bandOf = (wearPerLap: number): RiskBand => {
@@ -125,32 +129,32 @@ export class LubeRunner {
   private step = 0;
   private readonly lapSteps: number;
   private readonly sample = newLapSample();
-  private readonly slope = { x: 0, y: 0, z: 0 };
+  private readonly slope: Vec3 & Along<'engine'> = { x: 0, y: 0, z: 0 };
   private readonly sx = new SloshAxis();
   private readonly sz = new SloshAxis();
-  private readonly size = { lengthX: 1, lengthZ: 1, depth: 0.5 };
+  private readonly size: WettedSize = { lengthX: SceneUnits(1), lengthZ: SceneUnits(1), depth: SceneUnits(0.5) };
   private readonly solve = newLevelSolve();
-  private readonly oilIn: OilInput = { rpm: 0, tempC: T_OIL_TRACK, supply: 1, running: true, live: false };
+  private readonly oilIn: OilInput = { rpm: CrankRpm(0), tempC: T_OIL_TRACK, supply: 1, running: true, live: false };
   private readonly oilOut = newOilState();
   private readonly tube: DelayLine;
   private readonly gallery: DelayLine;
   private readonly reserve = new FilmReserve();
-  private hEq = 0;
-  private hBox = 0;
-  private hOut = 0;
-  private hDry = 0;
-  private boxL = 0;
-  private wallsL = 0;
+  private hEq = SceneUnits(0);
+  private hBox = SceneUnits(0);
+  private hOut = SceneUnits(0);
+  private hDry = SceneUnits(0);
+  private boxL = Litres(0);
+  private wallsL = Litres(0);
   private readonly headL: Float64Array;
-  private dryPanL = 0;
-  private pressure = 0;
+  private dryPanL = Litres(0);
+  private pressure = BarGauge(0);
   private reliefShare = 0;
-  private accumulatorCharge = 0;
-  private wallReturn = 0;
+  private accumulatorCharge = Litres(0);
+  private wallReturn = LitresPerS(0);
   /** Where the returning oil comes from: the counterweights' orbit across, the crank's length along, how far drops fall, the pan's side walls. */
   private readonly crank: { x0: number; x1: number; z0: number; z1: number; drop: number; wallL: number; wallR: number };
-  private readonly boxCap: number;
-  private readonly outCap: number;
+  private readonly boxCap: Litres;
+  private readonly outCap: Litres;
   /** Per column of the whole pan: the bottom of the counterweights' orbit over it, Infinity where they never reach. */
   private readonly orbitFloor: Float64Array;
 
@@ -161,13 +165,13 @@ export class LubeRunner {
     this.total = 2 * this.lapSteps;
     this.accumulator = accumulator && setup.kind !== 'dry' ? new Accumulator() : null;
     this.headL = new Float64Array(setup.heads.length);
-    this.tube = new DelayLine(Math.max(1e-4, setup.tube.litres));
-    this.gallery = new DelayLine(Math.max(1e-3, setup.galleryL));
+    this.tube = new DelayLine(Litres(Math.max(1e-4, setup.tube.litres)));
+    this.gallery = new DelayLine(Litres(Math.max(1e-3, setup.galleryL)));
     this.boxCap = capacity(setup.grid.box);
     const e = setup.engine;
-    const orbit = (e.r + 0.3 * e.spec.bore) * 0.01;
+    const orbit = (e.r + 0.3 * e.spec.bore) * SCENE_PER_MM;
     const sh = setup.shape;
-    this.crank = { x0: -orbit, x1: orbit, z0: e.zMin * 0.01, z1: e.zMax * 0.01, drop: Math.max(0, -sh.yFull), wallL: -sh.halfW, wallR: sh.halfW };
+    this.crank = { x0: -orbit, x1: orbit, z0: e.zMin * SCENE_PER_MM, z1: e.zMax * SCENE_PER_MM, drop: Math.max(0, -sh.yFull), wallL: -sh.halfW, wallR: sh.halfW };
     this.outCap = capacity(setup.grid.outside);
     const all = setup.grid.all;
     this.orbitFloor = new Float64Array(all.count).fill(Infinity);
@@ -190,9 +194,9 @@ export class LubeRunner {
     };
     if (trace) sampleLap(trace, 0, this.sample);
     else {
-      this.sample.rpm = setup.engine.spec.idleRpm;
+      this.sample.rpm = CrankRpm(setup.engine.spec.idleRpm);
       this.sample.throttle = 0;
-      this.sample.axF = this.sample.ayF = this.sample.avF = 0;
+      this.sample.axF = this.sample.ayF = this.sample.avF = MetresPerS2(0);
     }
     this.start(this.sample);
   }
@@ -220,14 +224,14 @@ export class LubeRunner {
     const rpm = smp.rpm;
     // A live drive settles again from what it has now (startLive): what the last steps left goes.
     this.reliefShare = 0;
-    this.wallReturn = 0;
-    this.dryPanL = 0;
-    this.boxL = 0;
+    this.wallReturn = 0 as LitresPerS;
+    this.dryPanL = 0 as Litres;
+    this.boxL = 0 as Litres;
     this.oilIn.rpm = rpm;
     this.oilIn.supply = 1;
     oilStep(s.oil, this.oilIn, this.oilOut);
-    const q = this.deliveredOf(this.oilOut);
-    this.wallsL = (1 - HEAD_FLOW_SHARE) * q * WALL_TAU_S;
+    const q = perMinToPerS(deliveredOil(this.oilOut));
+    this.wallsL = ((1 - HEAD_FLOW_SHARE) * q * WALL_TAU_S) as Litres;
     const tauH = s.k.headScavenge ? HEAD_TAU_SCAVENGED_S : HEAD_TAU_S;
     for (let i = 0; i < this.headL.length; i++) this.headL[i] = Math.min(s.heads[i]!.capacityL, ((HEAD_FLOW_SHARE * q) / s.heads.length) * tauH);
     this.pressure = this.oilOut.pressure;
@@ -245,13 +249,13 @@ export class LubeRunner {
     if (s.kind !== 'dry') {
       solveLevel(s.grid.all, pan, this.sx.slope, this.sz.slope, this.hEq, this.solve);
       this.hEq = this.solve.h;
-      this.boxL = Math.min(pan, volumeUnder(s.grid.box, this.hEq, this.sx.slope, this.sz.slope));
+      this.boxL = Math.min(pan, volumeUnder(s.grid.box, this.hEq, this.sx.slope, this.sz.slope)) as Litres;
       wettedSize(s.grid.all, this.hEq, this.sx.slope, this.sz.slope, this.size, s.grid.dx, s.grid.dz);
     }
   }
 
-  /** Oil of the settled surface that stands inside the counterweights' orbit, litres. */
-  private inOrbit(h: number, sx: number, sz: number): number {
+  /** Oil of the settled surface that stands inside the counterweights' orbit. */
+  private inOrbit(h: SceneUnits, sx: number, sz: number): Litres {
     const r = this.setup.grid.all;
     let v = 0;
     for (let i = 0; i < r.count; i++) {
@@ -261,7 +265,7 @@ export class LubeRunner {
       const d = surface - Math.max(o, r.floor[i]!);
       if (d > 0) v += d;
     }
-    return v * r.area;
+    return (v * r.area) as Litres;
   }
 
   /**
@@ -285,19 +289,15 @@ export class LubeRunner {
     return bays * (WELL_RAIN * drops + (1 - WELL_RAIN) * walls);
   }
 
-  private deliveredOf(o: { mains: number; head: number; chain: number; turbo: number; jets: number }): number {
-    return (o.mains + o.head + o.chain + o.turbo + o.jets) / 60;
-  }
-
-  private feltSlope(ax: number, ay: number, av: number): void {
+  private feltSlope(ax: MetresPerS2, ay: MetresPerS2, av: MetresPerS2): void {
     surfaceSlope(this.setup.mount, ax, ay, av, G, this.slope);
   }
 
-  /** Oil in the pan of a wet kind, or in the tank of a dry sump, litres. */
-  private panVolume(): number {
-    let hung = this.wallsL;
+  /** Oil in the pan of a wet kind, or in the tank of a dry sump. */
+  private panVolume(): Litres {
+    let hung: number = this.wallsL;
     for (let i = 0; i < this.headL.length; i++) hung += this.headL[i]!;
-    return this.setup.totalL + this.accumulatorCharge - this.setup.fixedL - hung - (this.accumulator?.oil ?? 0) - this.dryPanL;
+    return (this.setup.totalL + this.accumulatorCharge - this.setup.fixedL - hung - (this.accumulator?.oil ?? 0) - this.dryPanL) as Litres;
   }
 
   /** Runs up to `maxSteps` steps; true once both laps are done. Slicing gives exactly the result of one go. */
@@ -326,20 +326,20 @@ export class LubeRunner {
     const grid = s.grid;
     const k = s.k;
     const rpm = smp.rpm;
-    const gn = Math.max(0.5 * G, G + smp.avF);
+    const gn = Math.max(0.5 * G, G + smp.avF) as MetresPerS2;
 
     // The surface: felt gravity's slope, lagged by the first slosh mode of the oil as it now lies.
     this.feltSlope(smp.axF, smp.ayF, smp.avF);
-    const wX = sloshOmega(this.size.lengthX * 0.1, this.size.depth * 0.1, gn);
-    const wZ = sloshOmega(this.size.lengthZ * 0.1, this.size.depth * 0.1, gn);
+    const wX = sloshOmega(sceneToM(this.size.lengthX), sceneToM(this.size.depth), gn);
+    const wZ = sloshOmega(sceneToM(this.size.lengthZ), sceneToM(this.size.depth), gn);
     this.sx.step(this.slope.x, wX, k.zeta, DT);
     this.sz.step(this.slope.z, wZ, k.zeta, DT);
     const sx = this.sx.slope;
     const sz = this.sz.slope;
 
-    let immersion = 0;
+    let immersion = Infinity as SceneUnits;
     let atScreen = 1;
-    let level = shape.yFull;
+    let level: number = shape.yFull;
     let boxFlow = 0;
     let caught = 0;
     let pan = this.panVolume();
@@ -353,64 +353,63 @@ export class LubeRunner {
       if (k.crankCatch > 0 && rpm > 0) {
         const tau = (CATCH_TURNS * 60) / rpm;
         caught = Math.min(1, DT / tau) * k.crankCatch * this.inOrbit(this.hEq, sx, sz);
-        this.wallsL += caught;
-        pan -= caught;
+        this.wallsL = (this.wallsL + caught) as Litres;
+        pan = (pan - caught) as Litres;
       }
       const eq = Math.min(pan, volumeUnder(grid.box, this.hEq, sx, sz));
       const period = (2 * Math.PI) / Math.max(1, Math.min(wX || Infinity, wZ || Infinity));
       const tau = Math.max(1e-3, (eq > this.boxL ? k.kIn : k.kOut) * Math.min(3, Math.max(0.2, period)));
       const before = this.boxL;
-      this.boxL = eq + (this.boxL - eq) * Math.exp(-DT / tau);
+      let box = eq + (this.boxL - eq) * Math.exp(-DT / tau);
       // What comes down from the crankcase into the compartment joins it at once; the rest joins the pan as a whole,
       // and so does the oil an integrated dry sump scavenges from its heads (where its pumps discharge is not known).
-      this.boxL += this.wallReturn * this.returnShare(this.slope.x) * DT;
-      this.boxL = Math.min(this.boxL, this.boxCap, pan);
-      this.boxL = Math.max(this.boxL, pan - this.outCap, 0);
+      box += this.wallReturn * this.returnShare(this.slope.x) * DT;
+      box = Math.min(box, this.boxCap, pan);
+      this.boxL = Math.max(box, pan - this.outCap, 0) as Litres;
       boxFlow = (this.boxL - before) / DT;
       solveLevel(grid.box, this.boxL, sx, sz, this.hBox, this.solve);
       this.hBox = this.solve.h;
-      solveLevel(grid.outside, Math.max(0, pan - this.boxL), sx, sz, this.hOut, this.solve);
+      solveLevel(grid.outside, Math.max(0, pan - this.boxL) as Litres, sx, sz, this.hOut, this.solve);
       this.hOut = this.solve.h;
       const p = shape.pickup!;
       level = this.hBox + sx * p.x + sz * p.z;
       // The plane of a full or steeply tilted compartment can stand above its lid; over the pickup the oil cannot.
       if (shape.box) level = Math.min(level, shape.box.top);
-      immersion = level - (p.y + p.bell) - p.radius * Math.hypot(sx, sz);
+      immersion = (level - (p.y + p.bell) - p.radius * Math.hypot(sx, sz)) as SceneUnits;
       atScreen = pickupOil(immersion, p.bell);
     } else {
       // A dry sump's pressure stage draws from the tank's bottom outlet, which tilting doesn't uncover.
       atScreen = Math.min(1, Math.max(0, (pan - TANK_LOW_L) / TANK_SPAN_L)) ** 2;
-      immersion = (pan - TANK_LOW_L) * 10;
     }
 
     // Through the suction tube: what the pump gets is what entered the screen a tube's volume ago.
     const displaced = (s.oil.pumpLitresPerRev * rpm) / 60;
-    const tubeFlow = displaced * (1 - this.reliefShare);
-    const atPump = this.tube.push(atScreen, tubeFlow * DT);
-    const lift = (s.tube.inletY - level) * 0.1;
+    const tubeFlow = (displaced * (1 - this.reliefShare)) as LitresPerS;
+    const atPump = this.tube.push(atScreen, (tubeFlow * DT) as Litres);
+    const lift = ((s.tube.inletY - level) * M_PER_SCENE) as Metres;
     const inlet = inletPressure(lift, tubeFlow, s.tube.d, s.tube.length);
-    const aeration = windageAeration(rpm, s.engine.spec.redlineRpm, k.aeration) + cavitationAeration(inlet);
+    const aeration = windageAeration(rpm, s.engine.spec.redlineRpm as CrankRpm, k.aeration) + cavitationAeration(inlet);
     const supply = Math.max(0, atPump * (1 - aeration));
 
     // Gallery pressure with the accumulator's flow, lagged by the gallery's compliance. It refills only from the
     // pressure the bearings can spare, so refilling never starves them.
     const need = pressureNeed(rpm, s.journalR);
     const acc = this.accumulator;
-    let accFlow = acc ? acc.flow(this.pressure) : 0;
-    if (accFlow < 0) accFlow *= Math.min(1, Math.max(0, (this.pressure - REFILL_ABOVE * need) / (0.5 * need)));
+    let accFlow = acc ? acc.flow(this.pressure) : 0 as LitresPerS;
+    if (accFlow < 0) accFlow = (accFlow * Math.min(1, Math.max(0, (this.pressure - REFILL_ABOVE * need) / (0.5 * need)))) as LitresPerS;
     this.oilIn.rpm = rpm;
     this.oilIn.supply = supply;
-    this.oilIn.extraFlow = accFlow * 60;
+    this.oilIn.extraFlow = perSToPerMin(accFlow);
     this.oilIn.scavengeSupply = 1;
     oilStep(s.oil, this.oilIn, this.oilOut);
-    this.pressure += (this.oilOut.pressure - this.pressure) * (1 - Math.exp(-DT / PRESSURE_TAU_S));
+    this.pressure = (this.pressure + (this.oilOut.pressure - this.pressure) * (1 - Math.exp(-DT / PRESSURE_TAU_S))) as BarGauge;
     this.reliefShare = this.oilOut.pumpFlow > 1e-9 ? this.oilOut.reliefFlow / this.oilOut.pumpFlow : 0;
     acc?.step(accFlow, DT);
 
     // Oil in circulation: up to the heads and off the bearings onto the walls, back down by gravity or scavenge.
-    const q = this.deliveredOf(this.oilOut);
-    const wallsOut = this.wallsL / WALL_TAU_S;
-    this.wallsL += ((1 - HEAD_FLOW_SHARE) * q - wallsOut) * DT;
+    const q = perMinToPerS(deliveredOil(this.oilOut));
+    const wallsOut = (this.wallsL / WALL_TAU_S) as LitresPerS;
+    this.wallsL = (this.wallsL + ((1 - HEAD_FLOW_SHARE) * q - wallsOut) * DT) as Litres;
     const heads = s.heads;
     const tauH = k.headScavenge ? HEAD_TAU_SCAVENGED_S : HEAD_TAU_S;
     // Felt gravity in the engine's cross-section, (gX, -gn): which way each head drains. slope.x = -a_X / gn.
@@ -430,26 +429,26 @@ export class LubeRunner {
       let next = this.headL[i]! + ((HEAD_FLOW_SHARE * q) / heads.length - out) * DT;
       if (next > heads[i]!.capacityL) {
         // A full head overflows down the other paths into the crankcase.
-        this.wallsL += next - heads[i]!.capacityL;
+        this.wallsL = (this.wallsL + (next - heads[i]!.capacityL)) as Litres;
         next = heads[i]!.capacityL;
       }
       this.headL[i] = Math.max(0, next);
       headsOut += out;
     }
-    this.wallReturn = s.kind !== 'dry' ? wallsOut : 0;
+    this.wallReturn = s.kind !== 'dry' ? wallsOut : 0 as LitresPerS;
 
-    let tank = 0;
+    let tank = 0 as Litres;
     if (s.kind === 'dry') {
       // The shallow pan collects what falls; the scavenge stages empty it while their pickups are covered.
       const ret = wallsOut + headsOut;
       solveLevel(grid.all, this.dryPanL, sx, sz, this.hDry, this.solve);
       this.hDry = this.solve.h;
       let covered = 0;
-      for (const p of shape.scavenge) covered += pickupOil(this.hDry + sx * p.x + sz * p.z - (shape.yFloor + 0.06), 0.06);
+      for (const p of shape.scavenge) covered += pickupOil((this.hDry + sx * p.x + sz * p.z - (shape.yFloor + SCAVENGE_BELL)) as SceneUnits, SCAVENGE_BELL);
       covered /= Math.max(1, shape.scavenge.length);
       const capacityLs = (s.oil.scavengeLitresPerRev * rpm) / 60;
       const scavenged = Math.min(this.dryPanL / SCAVENGE_TAU_S, capacityLs * Math.max(0.15, covered));
-      this.dryPanL = Math.max(0, this.dryPanL + (ret - scavenged) * DT);
+      this.dryPanL = Math.max(0, this.dryPanL + (ret - scavenged) * DT) as Litres;
       tank = this.panVolume();
       wettedSize(grid.all, this.hDry, sx, sz, this.size, grid.dx, grid.dz);
       level = this.hDry;
@@ -461,7 +460,7 @@ export class LubeRunner {
     const wear = wearRateAt(load);
     // Lifters see the gallery's oil a gallery's volume later.
     const bad = supply < 0.85 || this.pressure < 0.5 * need ? 1 : 0;
-    const atLifters = this.gallery.push(bad, q * DT);
+    const atLifters = this.gallery.push(bad, (q * DT) as Litres);
 
     const now = this.now;
     now.pressure = this.pressure;
@@ -469,14 +468,14 @@ export class LubeRunner {
     now.pickupOil = atScreen;
     now.pumpSupply = supply;
     now.aeration = aeration;
-    now.panL = s.kind === 'dry' ? 0 : this.panVolume();
+    now.panL = s.kind === 'dry' ? 0 as Litres : this.panVolume();
     now.boxL = this.boxL;
     now.tankL = tank;
     now.levelOut = s.kind === 'dry' ? this.hDry : this.hOut;
     now.levelBox = s.kind === 'dry' ? this.hDry : this.hBox;
     now.slopeX = sx;
     now.slopeZ = sz;
-    now.immersion = immersion * 100;
+    now.immersion = sceneToMm(immersion);
     now.reserve = this.reserve.seconds;
     now.wearRate = wear;
 
@@ -501,7 +500,7 @@ export class LubeRunner {
       r.slopeZ[i] = sz;
       r.boxFlow[i] = boxFlow;
       r.crankCatch[i] = caught / DT;
-      r.immersion[i] = immersion * 100;
+      r.immersion[i] = now.immersion;
       r.inletBar[i] = inlet;
       r.reserve[i] = this.reserve.seconds;
       r.wearRate[i] = wear;

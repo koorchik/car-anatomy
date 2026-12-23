@@ -38,6 +38,12 @@ export interface DrivelineGeometry {
    * flange, in order. Null for a transaxle.
    */
   propshaft: { points: CarPoint[] } | null;
+  /**
+   * The way from the unit behind the gearbox to a front final drive in the gearbox's own case, on a car that drives both
+   * axles: 'inside' the hollow output shaft, or a shaft of its own beside the box, from the unit to the pinion. Only the
+   * drawing reads it. Absent: not stated.
+   */
+  frontShaft?: 'inside' | { points: CarPoint[] };
 }
 
 /** A propshaft as built: the tube's size and what joins it. Its length is the polyline of `driveline.propshaft.points`. */

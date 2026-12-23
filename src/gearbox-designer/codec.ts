@@ -4,21 +4,11 @@
 
 import { resolveGearboxDesign } from './constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from './design.ts';
+import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 
 /** What a link leaves out: the starting design as the first links knew it. Its car, the M3 E30, stood on 225/45 R16 until
  *  its record took the size of its data sheet, and a link of that time still means that tyre. */
 const LINK_BASE: GearboxDesign = Object.freeze({ ...DEFAULT_GEARBOX_DESIGN, tyreSize: '225/45 R16' });
-
-const toBase64Url = (text: string): string =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(text)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-const fromBase64Url = (text: string): string => {
-  const padded = text.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(text.length / 4) * 4, '=');
-  return new TextDecoder().decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)));
-};
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 

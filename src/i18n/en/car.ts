@@ -46,6 +46,12 @@ export const CAR_EN: Record<string, string> = {
     'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and moves the center of mass least as it empties. Its shape here is schematic.',
   // The fuel line (stage C8d).
   'Паливна магістраль': 'Fuel line',
+  'Диск зчеплення': 'Clutch disc',
+  'Сидить на валу коробки, між маховиком і натискним диском. Коли його притиснуто, він крутиться разом із двигуном; поки ковзає, гріється. Розмір тут типовий, а проміжок біля натиснутої педалі намальовано в багато разів ширшим за справжній.':
+    'It sits on the gearbox’s shaft, between the flywheel and the pressure plate. Pressed, it turns with the engine; while it slips, it heats up. The size here is typical, and the gap with the pedal down is drawn many times wider than the real one.',
+  'Натискний диск': 'Pressure plate',
+  'Крутиться разом із маховиком і сильною пружиною притискає до нього диск зчеплення. Педаль відтягує його назад. Справжній диск суцільний, а тут у ньому прорізи, щоб було видно диск зчеплення за ним.':
+    'It turns with the flywheel, and a strong spring makes it press the clutch disc against it. The pedal pulls it back. The real plate is a full ring; here it has gaps, so that the clutch disc behind it can be seen.',
   'Трубка, якою насос у баку жене паливо під днищем до двигуна. Тут вона закінчується там, де на сторінці двигуна шар палива бере паливо: біля насоса високого тиску або паливної рампи. Коли у фокусі двигун або паливо, трубку позначено штрихами кольору шару палива. Шлях трубки тут типовий.':
     'The line through which the pump in the tank sends fuel under the floor to the engine. Here it ends where the engine page’s fuel layer takes its fuel: at the high-pressure fuel pump or the fuel rail. With the engine or the fuel in focus, the line carries dashes in the fuel layer’s color. The line’s path here is typical.',
   'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма тут умовна.':
@@ -320,7 +326,7 @@ export const CAR_EN: Record<string, string> = {
   'Передача': 'Gear',
   'Нейтраль': 'Neutral',
   'Педаль гальма': 'Brake pedal',
-  'Гальма': 'Brake',
+  'Гальма': 'Brakes',
   'Пригальмувати ліве колесо': 'Brake the left wheel',
   'Гальмо лівого': 'Brake left',
   'Автозчеплення': 'Auto clutch',
@@ -443,8 +449,8 @@ export const CAR_EN: Record<string, string> = {
   '{crown} : {pinion}': '{crown}:{pinion}',
   'Блокування під тягою': 'Locking under power',
   'Блокування під час гальмування двигуном': 'Locking under engine braking',
-  'Попереднє стиснення самоблока виробник не публікує.': 'The maker does not publish the preload of the limited-slip differential.',
   '{pct} %': '{pct}%',
+  'Попереднє стиснення самоблока виробник не публікує.': 'The maker does not publish the preload of the limited-slip differential.',
   'Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.':
     'The maker publishes neither the locking under engine braking nor the preload of the limited-slip differential.',
   'косі важелі': 'semi-trailing arms',
@@ -459,7 +465,6 @@ export const CAR_EN: Record<string, string> = {
     'NHTSA measured the weight split, the center of mass height and the moments of inertia on another car with the same body, the {car}, so for this car they are approximate.',
   'моменти інерції': 'moments of inertia',
   'Задній міст і кардан': 'Rear axle and driveshaft',
-  'Сторінка диференціала з заднім мостом цього авто.': 'The differential page with this car’s rear axle.',
   'розмір шин': 'tire size',
   'коефіцієнт аеродинамічного опору': 'drag coefficient',
   'площа лобової проєкції': 'frontal area',
@@ -469,14 +474,21 @@ export const CAR_EN: Record<string, string> = {
   // «The drive» (stage C6a).
   'Поїхати': 'Drive',
   'Їзда: пряма': 'The drive: the straight',
+  'Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.':
+    'The Whole car and Mechanism views show the road: with the X-ray it is too much for a phone.',
   'Моя збірка': 'My build',
   'Цю збірку поки не можна повести, тому їде {car}.': 'This build cannot be driven yet, so the {car} drives instead.',
   'Розгін 0–100–0': 'Launch 0–100–0',
   '{s} с, {m} м': '{s} s, {m} m',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
   'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver holds the steering. 0–100 by the model of the gearbox and the drivetrain: {qs} s.',
-  'Збірка: {donor} з двигуном {engine}, {mass} кг.': 'Build: {donor} with the {engine} engine, {mass} kg.',
+  'На дорозі збірка, а ця стаття про авто, з якого її зроблено. Двигун, привід і маса збірки можуть бути інші: їх називає картка «Їзда» над сценою.':
+    'A build is on the road, and this article is about the car it was made from. The build may have another engine, drive and mass: “The drive” card over the scene names them.',
+  'Конструктор приводу з приводом цієї збірки.': 'The drivetrain designer with the drive of this build.',
+  'Збірка: {donor} з двигуном {engine}, {mass} кг із водієм.': 'Build: {donor} with the {engine} engine, {mass} kg with the driver.',
   'Роторний двигун в авто 3D поки не малює: на моделі двигун донора.': 'The 3D cannot draw a rotary engine in a car yet: the model shows the donor\'s engine.',
+  'Привід збірки: {name}.': 'Drive of this build: {name}.',
+  'На моделі привід донора: іншого приводу 3D поки не малює.': "The model shows the donor's driveline: the 3D cannot draw another one yet.",
   'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',
   'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':
     'Launch: the throttle floored, but the engine gives no more torque than the tires take, and the clutch slips to hold the revs until the input shaft catches up.',
@@ -495,7 +507,6 @@ export const CAR_EN: Record<string, string> = {
   // Stage C8b: the WRX STI's four-wheel drive, its double-wishbone rear and its top-mounted intercooler.
   'максимальна швидкість': 'top speed',
   'чи обмежено максимальну швидкість': 'whether the top speed is limited',
-  'Повний привід: коробка, міжосьовий диференціал і мости': 'All-wheel drive: gearbox, center differential and axles',
   'конічний': 'bevel',
   'планетарний': 'planetary',
   '{kind}, з блокуванням': '{kind}, lockable',
@@ -530,7 +541,11 @@ export const CAR_EN: Record<string, string> = {
   'Задній диференціал': 'Rear differential',
   'Двигун стоїть уздовж спереду, перед передньою віссю, а коробка позаду нього. У картері коробки стоїть передня головна передача з диференціалом, а з хвоста коробки міжосьовий диференціал через кардан крутить задній міст. Тягнуть усі чотири колеса, тож на слизькій дорозі й на виході з повороту авто втрачає зчеплення пізніше, але три диференціали й кардан додають маси й тертя.':
     'The engine sits lengthwise at the front, ahead of the front axle, and the gearbox behind it. The front final drive and its differential sit in the gearbox case, and from the gearbox’s tail the center differential turns the rear axle through the driveshaft. All four wheels pull, so on a slippery road and out of a turn the car loses grip later, but the three differentials and the driveshaft add mass and friction.',
-  'Сторінка повного приводу з цим авто.': 'The all-wheel drive page with this car.',
+  // Stage V11a: every car leads to the page of its layout in the drivetrains section.
+  'Сторінка приводу цього авто: від коробки до коліс.': 'This car’s drivetrain page: from the gearbox to the wheels.',
+  'Привід: передній': 'Drivetrain: front-wheel drive',
+  'Привід: задній': 'Drivetrain: rear-wheel drive',
+  'Привід: повний': 'Drivetrain: all-wheel drive',
   // The drive on the lap and the live oil (stage C6b).
   'Їзда: коло': 'The drive: the lap',
   'Траса': 'Road',
@@ -568,4 +583,14 @@ export const CAR_EN: Record<string, string> = {
   'Лишити звук': 'Keep the sound',
   'Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпустіть гальмо трохи, і колеса знову покотяться.':
     'The wheels are locked and sliding: the model has no ABS, though the real car does. Ease off the brake and they will roll again.',
+  // The cards of a drive from the drivetrain designer (stage V9c).
+  'Де стоять ці деталі, оцінено за розмірами авто: це привід із конструктора, а не заводський.': 'Where these parts sit is estimated from the car\'s size: this drive comes from the designer, not from the factory.',
+  'Цей привід зібрано в конструкторі: тягне лише вісь біля коробки, а її головна передача з диференціалом стоїть у картері коробки.':
+    'This drive was put together in the designer: only the axle next to the gearbox pulls, and its final drive and differential sit in the gearbox\'s case.',
+  'Цей привід зібрано в конструкторі. Одна головна передача з диференціалом стоїть у картері коробки, друга на іншій осі, а обертання до неї несе кардан.':
+    'This drive was put together in the designer. One final drive and differential sit in the gearbox\'s case, the other on the far axle, and a propshaft takes the drive to it.',
+  'Цей привід зібрано в конструкторі. Тягне вісь, далека від коробки: її головна передача з диференціалом стоїть окремо, а обертання до неї несе кардан.':
+    'This drive was put together in the designer. The axle away from the gearbox pulls: its final drive and differential stand on their own, and a propshaft takes the drive to them.',
+  'Кардан іде від коробки до дальньої осі, а до кожного ведучого колеса йде піввісь із шарнірами рівних кутових швидкостей.':
+    'The propshaft runs from the gearbox to the far axle, and a halfshaft with constant-velocity joints goes to each driven wheel.',
 };

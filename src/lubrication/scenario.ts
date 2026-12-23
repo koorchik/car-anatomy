@@ -14,6 +14,7 @@ import type { CarDrive } from '../drivetrain/car-model.ts';
 import { evaluate, type Performance } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SumpKind, SystemsSpec } from '../engine/systems-spec.ts';
+import { Litres } from '../shared/units.ts';
 import type { WellPlace } from '../systems/sump.ts';
 import { gripChassisFor, transferLap } from '../suspension/lap.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
@@ -22,7 +23,7 @@ import { buildTrack, TEST_CIRCUIT, type Track } from '../vehicle/track.ts';
 import { dragForce, TYRES, type TyreId, type VehicleSpec } from '../vehicle/vehicle.ts';
 import { LubeRunner, runLubrication, type LubeRun } from './run.ts';
 import { lubeSetup, type LubeSetup } from './setup.ts';
-import { lapTorqueCurve } from './torque.ts';
+import { lapTorqueCurve } from '../designer/lap-torque.ts';
 
 /** Driveline efficiency, gear count and spread of the stand-in gearbox (estimates for six-speed boxes). */
 export const DRIVELINE = { efficiency: 0.85, gears: 6, spread: 4.3 };
@@ -194,7 +195,7 @@ export const systemsWith = (systems: SystemsSpec, choice: OilChoice, car: Vehicl
 });
 
 export function setupFor(engine: Engine, systems: SystemsSpec, car: VehicleSpec, choice: OilChoice): LubeSetup {
-  return lubeSetup(engine, systemsWith(systems, choice, car), car.mount, { oilDeltaL: choice.oilDeltaL, accumulator: choice.accumulator, place: choice.place });
+  return lubeSetup(engine, systemsWith(systems, choice, car), car.mount, { oilDeltaL: Litres(choice.oilDeltaL), accumulator: choice.accumulator, place: choice.place });
 }
 
 export function oilRun(engine: Engine, systems: SystemsSpec, car: VehicleSpec, trace: LapTrace, choice: OilChoice): LubeRun {

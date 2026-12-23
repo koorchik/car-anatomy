@@ -13,7 +13,8 @@
 // so this core file imports no data.
 
 import { type CarDrive, carVehicle, gearHeld } from './car-model.ts';
-import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
+import type { RigMass } from './limit-grade.ts';
+import { BrakeControl, brakeControlSpec, type BrakeControlSpec } from './control/brakes.ts';
 import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import type { BrakeControlDef } from './driveline-record.ts';
 import {
@@ -27,7 +28,7 @@ import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR, type WheelBus } from '../vehicle/wheel-bus.ts';
 
-export { biasRatio, limitGrade, type LimitGrade } from './limit-grade.ts';
+export { biasRatio, limitGrade, type LimitGrade, type RigMass } from './limit-grade.ts';
 
 /** The devices the page's switch offers on the same axle. */
 export type DiffDevice = 'open' | 'plate' | 'helical' | 'locked';
@@ -145,12 +146,6 @@ export interface DiffRigOptions {
   start?: DifferentialDef;
 }
 
-/** Where the car carries its mass, for a page that lets the visitor move it; absent: the record's. */
-export interface RigMass {
-  frontShare?: number;
-  cgHeightM?: number;
-}
-
 /**
  * The scene: one car on its axle, rebuilt when the device changes, standing until it is told to go. Changing the
  * grounds, the grade or the turn keeps the motion going; a new device starts again from rest (its drivetrain differs).
@@ -222,7 +217,14 @@ export class DiffRig {
    */
   setBrakeControl(def: BrakeControlDef | null): void {
     this.brakeDef = def;
-    this.brakes = def && new BrakeControl(brakeControlSpec(this.cd.car, def));
+    this.brakes = def && new BrakeControl(this.brakeSpec(def));
+  }
+
+  /** The control's data with the mass where the page has it: its limit is what the driven tyres carry. */
+  private brakeSpec(def: BrakeControlDef): BrakeControlSpec {
+    const { car } = this.cd;
+    const { frontShare } = this.mass;
+    return brakeControlSpec(frontShare === undefined ? car : { ...car, body: { ...car.body, frontShare } }, def);
   }
 
   setGround(side: 0 | 1, ground: WheelGround): void {
@@ -244,6 +246,7 @@ export class DiffRig {
   setMass(mass: RigMass): void {
     this.mass = mass;
     this.applyMass();
+    if (this.brakeDef) this.brakes?.setLimits(this.brakeSpec(this.brakeDef));
   }
 
   /**

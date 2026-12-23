@@ -4,7 +4,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY as COLOR } from '../palette.ts';
-import type { OverlayLayer } from './overlays.ts';
+import type { OverlayGain, OverlayLayer } from './overlays.ts';
 
 export interface LegendItem {
   /** What it is drawn as, for the swatch. */
@@ -20,6 +20,12 @@ export interface LegendGroup {
   /** The scale the layer is drawn on, where it has one. */
   scale: string | null;
   items: readonly LegendItem[];
+}
+
+/** The scale a layer has in a scene that draws it `gain` times larger (DrivelineOverlays.setGain); null: a layer it does not enlarge. */
+export function gainScale(layer: OverlayLayer, gain: OverlayGain): string | null {
+  if (layer === 'forces' || layer === 'circles') return t('1 кН = {mm} мм', { mm: 40 * gain.forces });
+  return layer === 'yaw' ? t('1 кН·м = {mm} мм дуги', { mm: 500 * gain.yaw }) : null;
 }
 
 const force = t('1 кН = 40 мм');

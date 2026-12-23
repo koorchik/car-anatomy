@@ -18,11 +18,14 @@ export type CgKnown =
  *   risk of 7.1 %, a factor of 1.66), stands at 0.46 m;
  * - passenger: saloons, hatches and coupés of an ordinary height. NHTSA measured 0.50-0.57 m, and the BMW 3 Series and
  *   the Civic come out of its ratings at 0.52-0.53 m;
+ * - crossover: a tall car on a car's underpinnings (the Porsche Macan, which NHTSA never rated). 0.62 m gives the Macan
+ *   a factor of 1.33, between a car's and the 1.24-1.27 of the Audi Q5s: it stands 4 cm lower than the newer one, on a
+ *   wider track;
  * - lightOffRoader: short, on independent suspension, with a low flat floor (the LuAZ);
  * - frameOffRoader: tall, body on frame. 0.72 m gives the Land Cruiser 100 a factor of 1.12, among the 1.10-1.20 NHTSA
  *   gives Toyota's other cars of the kind.
  */
-export const CG_CLASS_M = { sports: 0.47, passenger: 0.52, lightOffRoader: 0.65, frameOffRoader: 0.72 } as const;
+export const CG_CLASS_M = { sports: 0.47, passenger: 0.52, crossover: 0.62, lightOffRoader: 0.65, frameOffRoader: 0.72 } as const;
 
 /** The height a static stability factor means on the car's own tracks, m, to a centimetre: the factor has two decimals. */
 export const ssfHeightM = (trackFrontM: number, trackRearM: number, factor: number): number =>

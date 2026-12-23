@@ -29,6 +29,9 @@ export const K2_CAR = [
   /** The torque the two axles hold against each other through a tied centre, N·m in the shaft to the rear axle on top of
    *  its share of the drive (windup.ts), and the energy it keeps in the two shafts, J. 0 with one driven axle. */
   'windupNm', 'windupJ',
+  /** Up a ramp (stage V8b): what it pushes the car back with, and what the drive would push it on with were the front
+   *  brakes off, N; 0 on every other run. */
+  'slopeN', 'pullN',
 ] as const;
 
 /** What is recorded of every wheel, FL, FR, RL, RR. */
@@ -40,6 +43,12 @@ export const K2_WHEEL = [
   'driveNm', 'omega', 'angle', 'travel',
   /** Speed of the wheel over the road along its own heading, m/s, and its slip angle, rad (stage V2c2). */
   'vx', 'alpha',
+  /** What the wheel's brake is set to, N·m, and the heat it has taken since the first sample, J (stage V8c). */
+  'brakeNm', 'brakeJ',
+  /** The height of the road under the wheel, m (stage V8b). */
+  'road',
+  /** Capacity of the wheel's own clutch, N·m, and its friction power, W; 0 on an axle without them (vectoring-axle.ts). */
+  'sideNm', 'sideW',
 ] as const;
 
 export type K2CarChannel = (typeof K2_CAR)[number];
@@ -55,6 +64,12 @@ const WHEEL_AT = Object.fromEntries(K2_WHEEL.map((c, i) => [c, K2_CAR.length + i
 /** Where a channel stands within a sample. */
 export const carChannel = (c: K2CarChannel): number => CAR_AT[c];
 export const wheelChannel = (c: K2WheelChannel, wheel: number): number => WHEEL_AT[c] + wheel;
+
+/** A blow of the driveline's backlash: when in the run, s, and its energy, J. */
+export interface K2Knock {
+  t: number;
+  joules: number;
+}
 
 export interface K2Record {
   /** Seconds between samples. The first, t = 0, is the moment the clutch starts to pass torque, and on the circle a
@@ -75,6 +90,8 @@ export interface K2Record {
   /** The circle's car held the speed asked for on its radius when the record began; false: its tyres or its engine did
    *  not let it, and the record shows what it did instead. True for every other run. */
   steady: boolean;
+  /** What the backlash struck between one sample and the next, at the later one; only a run with backlash has them. */
+  knocks?: K2Knock[];
 }
 
 export type K2Moment = Record<K2CarChannel, number> & Record<K2WheelChannel, Float64Array>;

@@ -6,21 +6,11 @@
 import { DEFAULT_CHASSIS } from './defaults.ts';
 import { resolveChassis } from './constraints.ts';
 import type { ChassisDesign } from './design.ts';
+import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 
 /** What a link leaves out: the default design as the first links knew it. The brake share was 0.7 for every car until it
  *  followed the car's own loads (src/vehicle/brake-share.ts), and a link of that time still means 0.7. */
 const LINK_BASE: ChassisDesign = Object.freeze({ ...DEFAULT_CHASSIS, brakeFront: 0.7 });
-
-const toBase64Url = (text: string): string =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(text)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-const fromBase64Url = (text: string): string => {
-  const padded = text.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(text.length / 4) * 4, '=');
-  return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)));
-};
 
 export function encodeChassis(d: ChassisDesign): string {
   const diff: Record<string, unknown> = {};

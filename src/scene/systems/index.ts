@@ -7,7 +7,7 @@ import { systemsOf } from '../../engine/systems-spec.ts';
 import type { SystemsState } from '../../systems/sim.ts';
 import { turboCountOf } from '../../systems/size.ts';
 import { airFlowShare, flapShare } from '../../systems/thermal.ts';
-import { sumpLayout } from '../../systems/sump.ts';
+import { sumpLayout } from './sump-layout.ts';
 import type { EngineModel, ViewMode } from '../model-types.ts';
 import { FLUID } from '../palette.ts';
 import { registerParts } from '../parts-registry.ts';

@@ -4,24 +4,24 @@
 // any Driveline, stage V2a) goes the same way, with the control of what sits between its axles beside the gearbox's.
 
 import { GEAR_TRIM } from '../audio/gear-trim.ts';
-import { peakTorque } from '../engine/torque-map.ts';
+import { fullLoadNm, peakTorque } from '../engine/torque-map.ts';
 import { brakeFrontShare } from '../vehicle/brake-share.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { CRANK_SLOT, type VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { fullLoadNm } from './automatic-car.ts';
 import { dctControlSpecOf, gearParts, isDualClutch, PROPSHAFT, type CarDrive } from './car-model.ts';
 import { shiftMap } from './control/automatic.ts';
 import type { DctCarSpec } from './control/dct-car.ts';
 import { DCT_SLEEVE_N } from './control/dct.ts';
 import type { ManualSpec } from './control/manual.ts';
 import {
-  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive,
+  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, couplingIds, FRONT, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR, REAR_SHAFT, type AwdDrive,
 } from './awd.ts';
 import { brakeControlSpec } from './control/brakes.ts';
-import { NOTHING_BETWEEN, type DrivelineControlSpec } from './control/driveline.ts';
+import { NOTHING_BETWEEN, type DrivelineControlSpec, type VectoringAxleSpec } from './control/driveline.ts';
+import { vectoringBodyOf } from './control/vectoring.ts';
 import type { Driveline } from './driveline-record.ts';
 import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
 import { rattleSpec } from './gear-rattle.ts';
@@ -101,9 +101,12 @@ function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: Manual
     limitRpm: cd.map.limitRpm,
     fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
   });
+  // Ahead of the final drives the output is a shaft of the box, which turns that much faster and against the crank.
+  const ahead = control.gears[0]!.ratio < 0;
+  const perOutput = ahead && 'awd' in cd ? (-radiusM * cd.gears[0]!.ratio) / overallRatio(cd, cd.gears[0]!.name) : radiusM;
   const undriven = [FL, FR, RL, RR].filter((i) => !driven.includes(i)) as [number, number];
   return {
-    ...control, manual, map, radiusM, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
+    ...control, manual, map, radiusM: perOutput, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
     idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm,
   };
 }
@@ -123,7 +126,7 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): Drivel
   let coupling: DrivelineControlSpec['coupling'] = null;
   if (device.kind === 'coupling') {
     const { kind: _, ...def } = device;
-    coupling = { def, ids: { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR } };
+    coupling = { def, ids: couplingIds(ad) };
   }
   const hot = humpOf(ad.centre);
   const { partTime } = ad.centre;
@@ -140,20 +143,29 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): Drivel
   };
 }
 
+/** The axles with a clutch for each wheel, for the control that steps them. */
+function vectoringSpecs(cd: CarDrive | AwdDrive): VectoringAxleSpec[] {
+  if (!('awd' in cd)) {
+    const { vectoring: unit, ratio } = cd.axle;
+    return unit ? [{ unit, body: vectoringBodyOf(cd.car, cd.driven[0] === FL ? 'front' : 'rear'), prefix: '', ratios: [ratio, ratio] }] : [];
+  }
+  return ([[cd.front, 'front', FRONT], [cd.rear, 'rear', REAR]] as const).flatMap(([axle, name, prefix]) =>
+    axle.vectoring ? [{ unit: axle.vectoring, body: vectoringBodyOf(cd.car, name), prefix, ratios: [cd.front.ratio, cd.rear.ratio] as [number, number] }] : []);
+}
+
 /**
  * The car standing in neutral with the clutch up, as plain data for createLoad on either thread. It takes the drive of
  * any driveline (drivelineDrive), with one driven axle or both, and gives it the brakes' control its record has. Behind
  * both the propshaft whose torque reacts on the body is the rear axle's, and the car starts in the high range with its
- * centre open, a part-time one as its record says. A clutch for each wheel has no control in the load yet (control/vectoring.ts), and without one a twin-clutch
- * axle would roll undriven, so such a car is refused.
+ * centre open, a part-time one as its record says. An axle with a clutch for each wheel brings its control (control/vectoring.ts).
  */
 export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
-  if (('awd' in cd ? [cd.front, cd.rear] : [cd.axle]).some((axle) => axle.vectoring)) throw new Error(`${cd.car.id}: a vectoring axle's control is not yet in the car's load`);
   const core = buildCore(anchorCrank(cd.draft, CRANK_SLOT));
   const control = manualSpec(cd, core);
   // Only a drive built from a Driveline says what its brakes do (OneAxleDrive, TwoAxleDrive).
   const def = (cd as { driveline?: Driveline }).driveline?.brake;
-  const between = 'awd' in cd ? drivelineControlSpec(cd, core) : def ? NOTHING_BETWEEN : null;
+  const vectoring = vectoringSpecs(cd);
+  const between = 'awd' in cd ? drivelineControlSpec(cd, core) : def || vectoring.length ? NOTHING_BETWEEN : null;
   return {
     kind: 'vehicle',
     drivetrain: core,
@@ -162,7 +174,7 @@ export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
     wheelInertia: Array.from(cd.wheelInertia),
     propshaft: core.springs.ids.indexOf('awd' in cd ? REAR_SHAFT : PROPSHAFT),
     control,
-    ...(between ? { driveline: { ...between, ...(def ? { brake: brakeControlSpec(cd.car, def) } : {}) } } : {}),
+    ...(between ? { driveline: { ...between, ...(def ? { brake: brakeControlSpec(cd.car, def) } : {}), ...(vectoring.length ? { vectoring } : {}) } } : {}),
     maxStepS: Math.min(0.001, stableStep(core)),
     whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1, control.gears.map((g) => g.clutch ?? control.clutch)),
     rattle: rattleSpec(cd.box, core),

@@ -270,6 +270,16 @@ describe('the brake vectoring', () => {
     expect(brakeYawNm(spec, -5, steer)).toBe(0);
   });
 
+  it('keeps its own limit whatever the device between the wheels leaves the EDL', () => {
+    const { car } = buildCarDrive(M3);
+    const [open] = brakeControlSpec(car, VECTORING).axles;
+    for (const bias of [2.5, Number.POSITIVE_INFINITY]) {
+      const [axle] = brakeControlSpec(car, { ...VECTORING, bias }).axles;
+      expect(axle!.maxNm).toBe(open!.maxNm);
+      expect(axle!.edlNm).toBeCloseTo(open!.maxNm / bias, 9);
+    }
+  });
+
   it('holds the inner wheel less as it nears lock', () => {
     const spec = brakeControlSpec(buildCarDrive(M3).car, VECTORING);
     const held = (slip: number): number => {

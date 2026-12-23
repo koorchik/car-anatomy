@@ -3,7 +3,8 @@
 // its steps 1–4 on the WRX STI open the ice of `centre-lsd`, its step 5, the low range on the same hill with the Land
 // Cruiser 100, is the scene 'low' of `full-time`. Their figures are what they were (tests/drive-layout-awd-steps.test.ts).
 // The rest is this section's own: the diagonal with the brakes' traction control, the Land Cruiser with one axle on ice
-// behind the open and the locked centre, the GR Yaris whose coupling passes the torque back.
+// behind the open and the locked centre, the GR Yaris whose coupling passes the torque back, the LuAZ-969M on the hill
+// its first gear cannot climb and its creeper can (stage V7d).
 //
 // Each step sets the scene (the car, the centre device, the four grounds, the grade, the range, the brakes) and reads
 // its result from the running model; the figures in the captions come from the scene's own functions (iceLimitGrade,
@@ -11,13 +12,15 @@
 // and the clutch closes for good, whatever the page's panel says: iceFrontLimitGrade is worked out for that car.
 
 import type { DriveLayoutId, SceneId } from '../../../data/drive-layouts.ts';
-import type { AwdDrive, Range } from '../../../drivetrain/awd.ts';
-import { tyreHoldN } from '../../../drivetrain/awd-figures.ts';
+import { overallRatio, primaryRadius, type AwdDrive, type Range } from '../../../drivetrain/awd.ts';
+import { awdWheelForceN, tyreHoldN } from '../../../drivetrain/awd-figures.ts';
 import {
   AWD_CLUTCH_CLOSE_S, AWD_HILL_HOLD_S, AWD_RIG_RPM, DEMO_COUPLING, iceLimitGrade, rangeForces, TORSEN_TBR, type AwdGround, type AwdReadings, type AwdRig, type CentreMode,
 } from '../../../drivetrain/awd-rig.ts';
+import { mapValue } from '../../../engine/torque-map.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { G } from '../../../vehicle/constants.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../../../vehicle/surface.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';
@@ -31,6 +34,7 @@ const RPM = 30 / Math.PI;
 export const STI = 'subaru-wrx-sti-va';
 export const LAND_CRUISER = 'toyota-land-cruiser-100';
 export const GR_YARIS = 'toyota-gr-yaris';
+export const LUAZ = 'luaz-969m';
 /** How long each phase of a step with phases runs, s of the scene: the hold on a hill and three seconds of climbing. */
 export const HILL_PHASE_S = AWD_HILL_HOLD_S + 3;
 export const LEVEL_PHASE_S = 4;
@@ -58,6 +62,12 @@ export interface AwdDemoScene {
   range?: Range;
   /** The brakes' traction control on both axles. */
   edl?: boolean;
+  /** The gear it drives in, by its name (AwdRig.setGear); absent: first. */
+  gear?: string;
+  /** The driver's lock of the rear differential. */
+  rearLock?: boolean;
+  /** The clutch passes what the engine gives at the held speed and no more: a hill too steep for the gear then shows. */
+  engineTorque?: boolean;
 }
 
 export interface AwdDemoView {
@@ -66,6 +76,8 @@ export interface AwdDemoView {
   car: string;
   /** What the brakes hold each wheel with for the driveline, N·m, and their heat since the start, J; absent without them. */
   brakes?: { torque: ArrayLike<number>; heatJ: ArrayLike<number> };
+  /** The torque at each wheel, N·m. */
+  wheelNm?: ArrayLike<number>;
 }
 
 export interface AwdDemoControls {
@@ -75,6 +87,9 @@ export interface AwdDemoControls {
   setRange(range: Range): void;
   /** The brakes' traction control on or off on the same road; the car starts again from rest. */
   setEdl(on: boolean): void;
+  /** Another gear, and the lock of the rear differential on or off, on the same road; the car starts again from rest. */
+  setGear(gear: string): void;
+  setRearLock(on: boolean): void;
 }
 
 export interface AwdDemoStep {
@@ -222,6 +237,8 @@ function hillDevicesStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, Aw
     locked: () => t('блокування (верхній рівень DCCD)'),
     torsen: () => t('Torsen 50:50, TBR {tbr}', { tbr: TORSEN_TBR }),
     coupling: () => t('муфта підключення'),
+    // The STI has none to switch to.
+    viscous: () => '',
   };
   let frontSpinAt: number | null = null;
   let halfAt: number | null = null;
@@ -320,6 +337,8 @@ function lowRangeStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, AwdGr
   };
 }
 
+/** Below this at either wheel in the air, N·m, the brakes have let go: the car has caught up with the engine, and the line says no more of them. */
+const BRAKES_HOLD_NM = 10;
 /** The traction control alone: the scenes have no turn to vector in. */
 export const EDL = { edl: true, vectoring: false } as const;
 
@@ -369,7 +388,7 @@ function edlStep(title: string, text: string, scene: Omit<AwdDemoScene, 'grounds
       if (!rig) return '';
       pulled(rig);
       const { lines, now } = run(rig, controls, view);
-      const held = brakes && now && rig.time >= AWD_CLUTCH_CLOSE_S && sum(brakes.torque) > 1 ? t('Гальма тримають колеса в повітрі моментом {a} і {b} Н·м.', { a: num(brakes.torque[0]!), b: num(brakes.torque[3]!) }) : '';
+      const held = brakes && now && rig.time >= AWD_CLUTCH_CLOSE_S && Math.min(brakes.torque[0]!, brakes.torque[3]!) >= BRAKES_HOLD_NM ? t('Гальма тримають колеса в повітрі моментом {a} і {b} Н·м.', { a: num(brakes.torque[0]!), b: num(brakes.torque[3]!) }) : '';
       return finish(lines, now, held, holding(rig, false));
     },
   };
@@ -390,10 +409,16 @@ export interface LandCruiserFacts {
 }
 export const landCruiserFacts = (lc: AwdDrive): LandCruiserFacts => ({ limits: { open: iceLimitGrade(lc, 'open')!, locked: iceLimitGrade(lc, 'locked')! } });
 
+/**
+ * How long after the brakes on a hill let go the most of a reading counts, s: the shafts they held wound up spring back
+ * first and ring for a few tenths of a second, a peak that belongs to the brakes and that a frame catches by chance.
+ */
+const UNWOUND_S = 0.5;
+
 /** Two centres one after the other on the same road; `line` says what each found. */
 function centreStep(title: string, text: string, scene: AwdDemoScene, modes: CentreMode[], names: Partial<Record<CentreMode, () => string>>, line: (r: AwdReadings, rearMost: { n: number; nm: number }) => string, phaseS: number): AwdDemoStep {
   const hill = scene.grade > 0;
-  const fromS = hill ? AWD_HILL_HOLD_S : 0;
+  const fromS = hill ? AWD_HILL_HOLD_S + UNWOUND_S : 0;
   const [most, mostNm] = [mostOf(rear, fromS), mostOf((r) => r.rearShaftNm, fromS)];
   const run = phased<CentreMode>(
     modes,
@@ -482,6 +507,97 @@ export function grYarisSteps(f: GrYarisFacts): AwdDemoStep[] {
   ];
 }
 
+/** What the LuAZ's captions need, from its own drive. */
+export interface LuazFacts {
+  /** The names of first and the creeper. */
+  gears: readonly [string, string];
+  /** Of first and of the creeper: the box's own ratio, the whole one to the wheels, and the force at full load at the held speed, N. */
+  box: readonly [number, number];
+  overall: readonly [number, number];
+  forceN: readonly [number, number];
+  /** The steepest grade that force holds the car on in first. */
+  firstLimit: number;
+  finalDrive: number;
+  hubRatio: number;
+  /** Under load, as the plant's chief designer gives it (the car's record). */
+  clearanceMm: number;
+}
+
+export function luazFacts(ad: AwdDrive): LuazFacts {
+  const [first, creeper] = [ad.gears[0]!, ad.crawler!];
+  const overall = [first, creeper].map((g) => overallRatio(ad, g.name)) as [number, number];
+  const forceN = [first, creeper].map((g, i) => awdWheelForceN(ad, g, (AWD_RIG_RPM / RPM / overall[i]!) * primaryRadius(ad))!) as [number, number];
+  const { roadLoad } = longitudinalSpec(ad.car);
+  const hubRatio = ad.rear.hubRatio!;
+  return {
+    gears: [first.name, creeper.name], box: [Math.abs(first.ratio), Math.abs(creeper.ratio)], overall, forceN,
+    firstLimit: Math.tan(Math.asin((forceN[0] - roadLoad.a) / (roadLoad.massKg * G))),
+    finalDrive: ad.rear.ratio / hubRatio, hubRatio,
+    clearanceMm: Math.round(1000 * ad.car.dimensions!.groundClearanceM),
+  };
+}
+
+/** Past what first holds by this much: steep enough to stand on, not so steep that the brakes of the rear axle slide. */
+const PAST_FIRST = 0.05;
+
+/** 'Low range' of the page `part-time`: the LuAZ-969M's creeper, its hub reductions and the lock of its rear differential. */
+export function luazSteps(f: LuazFacts): AwdDemoStep[] {
+  const grade = Math.round(100 * (f.firstLimit + PAST_FIRST)) / 100;
+  const road: AwdDemoScene['grounds'] = ['dry', 'dry', 'dry', 'dry'];
+  const [first, creeper] = f.gears;
+  const gearName = (gear: string): string => (gear === first ? t('перша') : t('знижувальна'));
+  const climb = phased<string>(
+    [first, creeper],
+    HILL_PHASE_S + 1,
+    (gear, c) => c.setGear(gear),
+    (gear, r) => t('{gear}: {state}, {kmh} км/год', { gear: gearName(gear), state: motion(r), kmh: num(Math.abs(r.v) * 3.6, 1) }),
+    (gear) => t('Зараз: {gear}.', { gear: gearName(gear) }),
+  );
+  const lock = phased<boolean>(
+    [false, true],
+    LEVEL_PHASE_S,
+    (on, c) => c.setRearLock(on),
+    (on, r) => t('{device}: {kmh} км/год', { device: on ? t('заблокований') : t('вільний'), kmh: num(r.v * 3.6, 1) }),
+    (on) => (on ? t('Зараз задній диференціал заблоковано.') : t('Зараз задній диференціал вільний.')),
+  );
+  return [
+    {
+      title: t('Перша проти знижувальної'),
+      text: t('ЛуАЗ-969М на сухому підйомі {grade} %, обидва мости ввімкнено. На першій від двигуна до коліс {b1} · {fd} · {hub} = {o1}, і на 2000 об/хв усього моменту двигуна вистачає лише до {limit} %: авто стоїть, а зчеплення ковзає. Знижувальна передача {b2} дає {o2}: сила в {k} раза більша, а швидкість у стільки ж разів менша. У справжньому авто вона вмикається тим самим важелем, що й задній міст, і лише стоячи.', {
+        grade: num(100 * grade), b1: num(f.box[0], 1), b2: num(f.box[1], 1), fd: num(f.finalDrive, 3), hub: num(f.hubRatio, 3), o1: num(f.overall[0], 1), o2: num(f.overall[1], 1), limit: num(100 * f.firstLimit), k: num(f.box[1] / f.box[0], 1),
+      }),
+      scene: { car: LUAZ, mode: 'locked', grounds: road, grade, gear: first, engineTorque: true },
+      result: ({ rig }, controls) => {
+        if (!rig) return '';
+        const { lines, now } = climb(rig, controls);
+        return finish(lines, now, holding(rig, true));
+      },
+    },
+    {
+      title: t('Редуктори в маточинах'),
+      text: t('Той самий підйом на знижувальній. Остання пара шестерень, {hub}, стоїть у самому колесі, тож піввісі, диференціал і головна передача несуть у {hub} раза менший момент, ніж колеса, і можуть бути меншими. Піввісь заходить у маточину вище від осі колеса, тому й картери мостів стоять вище: під навантаженням під авто лишається {mm} мм.', { hub: num(f.hubRatio, 3), mm: num(f.clearanceMm) }),
+      scene: { car: LUAZ, mode: 'locked', grounds: road, grade, gear: creeper, engineTorque: true },
+      result: ({ rig, wheelNm }) => {
+        if (!rig || !wheelNm) return '';
+        const wait = holding(rig, true);
+        if (wait) return wait;
+        const nm = (wheelNm[2]! + wheelNm[3]!) / 2;
+        return t('На задньому колесі {wheel} Н·м, а в його піввісі {shaft} Н·м. Авто {state}, {kmh} км/год.', { wheel: num(nm), shaft: num(nm / f.hubRatio), state: motion(rig), kmh: num(Math.abs(rig.v) * 3.6, 1) });
+      },
+    },
+    {
+      title: t('Діагональ і блокування заднього диференціала'),
+      text: t('Переднє ліве й заднє праве колеса в повітрі, обидва мости ввімкнено, перша передача. Поки диференціали вільні, усе йде в колеса, що крутяться в повітрі. Потім водій блокує задній диференціал: муфта з’єднує його напівосьову шестерню з корпусом, обидва задні колеса крутяться як одне, і те, що на землі, везе авто.'),
+      scene: { car: LUAZ, mode: 'locked', grounds: DIAGONAL, grade: 0 },
+      result: ({ rig }, controls) => {
+        if (!rig) return '';
+        const { lines, now } = lock(rig, controls);
+        return finish(lines, now, holding(rig, false));
+      },
+    },
+  ];
+}
+
 /** Builds a car's drive as made, by its id. */
 type Build = (car: string) => AwdDrive;
 
@@ -491,6 +607,7 @@ export function stepsOf(page: DriveLayoutId, scene: SceneId, build: Build): AwdD
   if (page === 'centre-lsd' && scene === 'ice') return [...demo().slice(0, 4), diagonalWithBrakes()];
   if (page === 'full-time' && scene === 'low') return demo().slice(4);
   if (page === 'full-time' && scene === 'ice') return landCruiserSteps(landCruiserFacts(build(LAND_CRUISER)));
+  if (page === 'part-time' && scene === 'low') return luazSteps(luazFacts(build(LUAZ)));
   if (page === 'hang-on' && scene === 'ice') return grYarisSteps(grYarisFacts(build(GR_YARIS)));
   return [];
 }
@@ -500,6 +617,9 @@ export function applyAwdScene(rig: AwdRig, scene: AwdDemoScene): void {
   rig.setMode(scene.mode, scene.openAxles ?? false);
   scene.grounds.forEach((g, k) => rig.setGround(k, g));
   rig.setGrade(scene.grade);
+  rig.setGear(scene.gear ?? null);
+  rig.setRearLock(scene.rearLock ?? false);
+  rig.setInput(scene.engineTorque ? mapValue(rig.ad.map, rig.ad.map.wotNm, AWD_RIG_RPM) : null);
   rig.restart();
   if (rig.hasLowRange) rig.setRange(scene.range ?? 'high');
   rig.setBrakeControl(scene.edl ? EDL : null);

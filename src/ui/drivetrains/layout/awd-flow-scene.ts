@@ -7,7 +7,7 @@ import { centreLevelsOf } from '../../../data/centre-levels.ts';
 import { cgHeightOf } from '../../../data/drive-layouts.ts';
 import { TwoAxleFlow, type FourFlowReadings } from '../../../drive-layout/awd-flow.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
-import { centreHold, nominalSplit } from '../../../drive-layout/edit-awd.ts';
+import { centreHold, hangingAxle, nominalSplit } from '../../../drive-layout/edit-awd.ts';
 import { groundAt, type DrivelineSetup, type FourGrounds } from '../../../drive-layout/edit-driveline.ts';
 import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
@@ -78,7 +78,7 @@ export class FourFlowScene implements LayoutScene {
     return `${fourFiguresHtml(P)}
     <h3>${t('Потужність, кВт')}</h3>
     <dl class="dl-speeds dlp-power">
-      ${POWERS.map(([id, label]) => row(`${P}-p-${id}`, label())).join('')}
+      ${POWERS.map(([id, label]) => row(`${P}-p-${id}`, id === 'device' ? `<span id="${P}-p-device-name">${label()}</span>` : label())).join('')}
     </dl>`;
   }
 
@@ -111,7 +111,7 @@ export class FourFlowScene implements LayoutScene {
     this.rig.props = stage.props;
     this.rig.apply(setup);
     this.readings = this.rig.readings();
-    this.figuresOf = Object.assign(this.readings, { slip: this.slip });
+    this.figuresOf = Object.assign(this.readings, { slip: this.slip, hubRatio: this.rig.rig.ad.rear.hubRatio ?? 1 });
     this.untouched = true;
     this.write();
     this.since = Number.POSITIVE_INFINITY;
@@ -189,7 +189,12 @@ export class FourFlowScene implements LayoutScene {
       input.setAttribute('aria-valuetext', text[key]);
       host.put(`${P}-${key}-value`, text[key]);
     }
-    host.put(`${P}-input-note`, t('Скільки моменту двигуна пропускає зчеплення на першій передачі. Двигун тримає 2000 об/хв.'));
+    host.put(
+      `${P}-input-note`,
+      host.setup.four!.creeper
+        ? t('Скільки моменту двигуна пропускає зчеплення на знижувальній передачі. Двигун тримає 2000 об/хв.')
+        : t('Скільки моменту двигуна пропускає зчеплення на першій передачі. Двигун тримає 2000 об/хв.'),
+    );
     setup.grounds.forEach((g, k) => {
       const select = host.el<HTMLSelectElement>(`${P}-wheel-${k}`);
       if (select.value !== g) select.value = g;
@@ -198,6 +203,7 @@ export class FourFlowScene implements LayoutScene {
       const preset = PRESETS.find((p) => p.id === button.dataset.v)!;
       button.setAttribute('aria-pressed', String(preset.grounds.every((g, k) => g === setup.grounds[k])));
     }
+    host.put(`${P}-p-device-name`, setup.four!.car.twinClutch ? t('гріють муфти задніх коліс') : t('гріють самоблоки мостів'));
     this.action.setLabel(rig.isGoing ? t('Стоп') : t('Їхати'), rig.isGoing);
     this.action.setStatus(this.state());
     this.card(this.untouched);
@@ -234,15 +240,26 @@ export class FourFlowScene implements LayoutScene {
     const { four } = this.host.setup;
     const split = nominalSplit(four!);
     const hold = centreHold(four!);
+    if (four!.car.partTime && hold === 'none') {
+      card.set({
+        title: t('Ще до старту'),
+        text: t('Зараз 2WD: тягнуть лише передні колеса, а задній міст від’єднано. Рушайте, потім поставте передню вісь на лід і ввімкніть задній міст у «Налаштувати».'),
+      });
+      return;
+    }
     card.set({
       title: t('Ще до старту'),
-      text: hold === 'whole'
+      text: four!.car.twinClutch
+        ? t('Вал до заднього моста крутиться завжди, а кожне заднє колесо тягне через свою муфту. Рушайте й дивіться, скільки забирають муфти, а потім поставте передню вісь на лід.')
+        : hold === 'whole'
         ? t('Обидва вали крутяться як один, тож тягне та вісь, що тримає. Рушайте, а потім поставте передню вісь на лід.')
         : split !== null
           ? hold === 'none'
-            ? t('Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушайте, а потім поставте передню вісь на лід.', { split: splitLabel(split) })
+            ? four!.centre === 'open' && four!.car.levels
+              ? t('Муфту DCCD відпущено, тож шестерні лише ділять момент {split}. Рушайте, поставте передню вісь на лід, а потім підніміть рівень DCCD на вкладці «Налаштувати».', { split: splitLabel(split) })
+              : t('Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушайте, а потім поставте передню вісь на лід.', { split: splitLabel(split) })
             : t('Шестерні між осями ділять момент {split}, але блокування віддає більше тій осі, що тримає. Рушайте, а потім поставте передню вісь на лід.', { split: splitLabel(split) })
-          : t('Передня вісь тягне завжди, а задня отримує лише те, що пропустить муфта. Рушайте, а потім поставте передню вісь на лід.'),
+          : hangingAxle(four!) === 'front' ? t('Задня вісь тягне завжди, а передня отримує лише те, що пропустить муфта. Рушайте, а потім поставте задню вісь на лід.') : t('Передня вісь тягне завжди, а задня отримує лише те, що пропустить муфта. Рушайте, а потім поставте передню вісь на лід.'),
     });
   }
 

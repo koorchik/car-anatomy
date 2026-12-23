@@ -17,14 +17,17 @@ import type { GearboxRecord } from '../drivetrain/catalogue.ts';
 import { buildCore, gearboxDraft, gearLossDraft, launchDraft, memberIndex, mergeDrafts } from '../drivetrain/core.ts';
 import type { DriveCar } from '../drivetrain/drive-car.ts';
 import { axleDraft, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts } from '../drivetrain/final-drive.ts';
-import { dynamicRun, type RunResult } from '../drivetrain/runs.ts';
+import { awdDynamicRun } from '../drivetrain/awd-runs.ts';
+import { dynamicRun, type RunOptions, type RunResult } from '../drivetrain/runs.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import { runnable, type GearboxDesign } from './design.ts';
+import { designLineDrive } from './line.ts';
+import { ownLine } from './line-car.ts';
 import { designBuild, designLayout } from './to-spec.ts';
-import { designDifferential, designVehicle, type DesignEngine } from './vehicle.ts';
+import { designDifferential, designLaunch, designVehicle, type DesignEngine } from './vehicle.ts';
 
 const RPM = 30 / Math.PI;
 const KMH = 3.6;
@@ -52,8 +55,11 @@ function designCar(d: GearboxDesign): CarRecord {
   };
 }
 
-/** Whether the whole core can drive the design (design.ts: kept there so pages can ask without the core). */
-export { runnable };
+/**
+ * Whether designRun can drive the design: the whole core can (runnable in design.ts), and on a car with both axles driven (awd-runs.ts) the scripted driver shifts
+ * through one clutch and the sleeves, and does not swap the two clutches of a dual-clutch box.
+ */
+export const fullRun = (d: Pick<GearboxDesign, 'type' | 'car'>): boolean => runnable(d) && !(d.type === 'dct' && ownLine(d.car));
 
 /** The design in its car as the core drives it; `engineOf`: an engine of the engine designer, as the car builder's. */
 export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDrive {
@@ -92,11 +98,7 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
     slots: driven,
   };
   // A dual-clutch box's two clutches are elements of the box itself: nothing slips in the launch.
-  // The core keeps the disc's facings on the damper's ring; the synchronisers feel them through the hub, which gets the
-  // whole disc here, and the ring's share comes off the engine, so the car's inertia stays what it is (elements.ts).
-  const launch = d.type === 'dct'
-    ? { engineInertia: v.map.inertia, damper: v.damper, clutch: null }
-    : { engineInertia: v.map.inertia + v.flywheelInertia - v.damper.inertia, damper: v.damper, clutch: v.clutch, discHub: v.discInertia };
+  const launch = { engineInertia: v.map.inertia, clutch: null, ...designLaunch(d, v) };
   const draft = mergeDrafts(launchDraft(box.spec.input, launch), gearboxDraft(box), gearLossDraft(box), axleDraft(box.spec.output, axle));
   const gears: CarGear[] = carGears(box);
   const front = d.drive === 'fwd' ? v.radius : v.otherRadius;
@@ -143,11 +145,13 @@ export const RUN_SAMPLE_S = 1 / 30;
 
 /** The standing start to 100 km/h and over 400 m by the whole core, sampled for playback. */
 export function designRun(d: GearboxDesign): DesignRun {
-  const cd = designCarDrive(d);
+  // A car whose engine turns both axles runs by the protocol of its own runs (awd-runs.ts).
+  const driveline = ownLine(d.car);
+  const cd = driveline ? designLineDrive(d, { driveline }) : designCarDrive(d);
   const samples: RunSample[] = [];
   let next = 0;
   let crank = -1;
-  const result = dynamicRun(cd, {
+  const options: RunOptions = {
     sampleS: RUN_SAMPLE_S,
     sleeveN: d.shiftForceN,
     observe: (veh, phase, gear) => {
@@ -163,6 +167,7 @@ export function designRun(d: GearboxDesign): DesignRun {
         throttle: phase === 'shift' || phase === 'close' ? 0 : 1,
       });
     },
-  });
+  };
+  const result = 'awd' in cd ? awdDynamicRun(cd, options) : dynamicRun(cd, options);
   return { ...result, samples, gearNames: cd.gears.map((g) => g.name) };
 }

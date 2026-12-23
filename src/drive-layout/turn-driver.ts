@@ -10,7 +10,7 @@
 // is no brake: a tied driveline and the scrubbing tyres slow the car by themselves. No DOM, nothing allocated per step.
 
 import type { EngineSim } from '../engine/sim.ts';
-import { mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
+import { chargeFor, mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
 import { DEFAULT_DRIVER, SpeedController, type DriverParams } from '../suspension/driver.ts';
 import { G } from '../vehicle/constants.ts';
 import type { LaunchSpec } from '../vehicle/launch-driver.ts';
@@ -133,6 +133,31 @@ export class TurnDriver {
     return Math.min(1, Math.max(0, 2 - slip / (this.peakSlip * way)));
   }
 
+  /**
+   * The pedal at which the driven wheels push the car with `forceN` together, in its gear at `rpm`. Nothing corrects this
+   * one afterwards, as the speed's controller does the one below, so it counts what light gas goes to first: the
+   * engine's own losses, and the flywheel, which in a low gear takes as much as a tenth of it.
+   */
+  pedalForThrust(forceN: number, rpm: number): number {
+    const { map } = this;
+    const { car, spec } = this.road;
+    const radius = spec.radius[this.wheel]!;
+    const ratio = this.ratio(this.gear);
+    const accel = Math.max(0, forceN - roadLoadN(car.chassis.spec.longitudinal.roadLoad, car.u, 0)) / car.chassis.massKg;
+    const nm = (forceN * radius) / (ratio * this.gears[this.gear]!.efficiency) + (map.inertia * ratio * accel) / radius;
+    // The pedal asks for a share of the full charge, boost and all (LoadedCrank).
+    return Math.min(1, chargeFor(map, rpm, nm) / (map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, rpm))));
+  }
+
+  /** The pedal for this acceleration, m/s², in its gear at `rpm`, with the road load on top, as a share of full load. */
+  private pedalFor(accel: number, rpm: number): number {
+    const { car } = this.road;
+    const force = car.chassis.massKg * accel + roadLoadN(car.chassis.spec.longitudinal.roadLoad, car.u, 0);
+    const k = this.gear;
+    const full = (mapValue(this.map, this.map.wotNm, rpm) * this.ratio(k) * this.gears[k]!.efficiency) / this.road.spec.radius[this.wheel]!;
+    return Math.min(1, Math.max(0, force / Math.max(1, full)));
+  }
+
   /** Sets the pedal and the lever for the coming step. */
   step(sim: EngineSim, dt: number): void {
     if (this.foot !== null) {
@@ -149,11 +174,7 @@ export class TurnDriver {
     const rate = inGear && this.aim < this.speedMs ? this.gather : 0;
     this.aim = Math.min(this.speedMs, this.aim + rate * dt);
     const asked = this.speed.accel(this.aim, rate, v, dt);
-    const m = car.chassis.massKg;
-    const force = m * asked + roadLoadN(car.chassis.spec.longitudinal.roadLoad, v, 0);
-    const k = this.gear;
-    const full = (mapValue(this.map, this.map.wotNm, sim.rpm) * this.ratio(k) * this.gears[k]!.efficiency) / this.road.spec.radius[this.wheel]!;
-    sim.pedal = inGear ? this.grip() * Math.min(1, Math.max(0, force / Math.max(1, full))) : 0;
+    sim.pedal = inGear ? this.grip() * this.pedalFor(asked, sim.rpm) : 0;
     const still = Math.abs(car.steer - this.steer) <= HELD_STEER * dt && Math.abs(this.road.driver.offset) <= HELD_OFFSET_M;
     this.steer = car.steer;
     const held = still && inGear && this.gear === this.goal && Math.abs(v - this.speedMs) <= HELD_SHARE * this.speedMs;

@@ -2,6 +2,7 @@
 
 import type { DriveLayoutGroup, J1952 } from '../../data/drive-layouts.ts';
 import type { LaunchLane, LimitedBy } from '../../drive-layout/launch-bound.ts';
+import type { RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
@@ -19,6 +20,15 @@ export const TIE_S = 0.005;
 
 /** A difference of two times, s: tenths, but hundredths for one that tenths would call nothing. */
 export const signedGap = (s: number): string => signed(s, Math.abs(s) < 0.05 && Math.abs(s) >= TIE_S ? 2 : 1);
+
+/** How much sooner or later than the car's own drive a lane reaches 100 km/h, or in a word why there is no such figure. */
+export function deltaText({ runs, deltaS, full }: Pick<RaceRuns, 'runs' | 'deltaS' | 'full'>, i: number): string {
+  const { to100KmhS, overturned } = runs[i]!;
+  if (overturned) return t('перекид');
+  if (to100KmhS === null) return full ? t('не дійшло') : t('не дійде');
+  const d = deltaS[i];
+  return d === null || d === undefined ? t('дійде') : t('{d} с', { d: signedGap(d) });
+}
 
 export const pct = (share: number): string => num(100 * share);
 
@@ -53,6 +63,9 @@ export const surfaceName = (id: SurfaceId): string =>
   })[id]();
 
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** A label whose unit, its last word, stays whole when a narrow column wraps it: a line may break after the slash of m/s. */
+export const unitWhole = (label: string): string => label.replace(/\S+$/, (unit) => `<span class="dlp-unit">${unit}</span>`);
 
 /** The two groups of the section's navigation. */
 export const groupName = (group: DriveLayoutGroup): string => (group === 'one-axle' ? t('Один ведучий міст') : t('Повний привід'));

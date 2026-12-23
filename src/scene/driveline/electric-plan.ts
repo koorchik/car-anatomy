@@ -150,7 +150,7 @@ function finalOf(m: MotorPlan): FinalPlan {
  * The luggage room under the bonnet stands in for the engine bay a body is drawn round: under the lid, from the
  * windscreen to the nose. The bulkhead is at its cabin end, or behind the front motor where that reaches further back.
  */
-function shellOf(car: ElectricInputs['car'], front: MotorPlan | null): ShellCar {
+export function shellOf(car: ElectricInputs['car'], front: MotorPlan | null): ShellCar {
   const d = car.dimensions;
   if (!d) return { ...car, mount: { position: 'front' } };
   const { bonnetFront, cowl } = d.profile;

@@ -279,9 +279,11 @@ export class Shell {
         router.swap(parseRoute(written));
         return;
       }
+      // «All engines: 132» of another section's page: the table opens over the page it leads to.
+      if (link.hasAttribute('data-table')) this.nav.tableOn(router.link(written));
       if (router.link(written) === written) return;
       event.preventDefault();
-      router.push(parseRoute(written));
+      router.follow(written);
     });
     window.__app = {
       router,
@@ -315,6 +317,9 @@ export class Shell {
     // The status cards stand under the hint of the keys, whose lines each page's keys decide.
     const hint = this.elements.hint;
     new ResizeObserver(() => document.documentElement.style.setProperty('--hint-bottom', `${Math.ceil(hint.getBoundingClientRect().bottom)}px`)).observe(hint);
+    // On a phone the first visit's hint stands over their strip, whose title may take two lines and which a tap opens.
+    const cards = this.elements.statusCards;
+    new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
     this.relayout();
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
@@ -480,6 +485,9 @@ export class Shell {
   private enter(section: Section, route: Route): void {
     const from = this.route;
     this.route = route;
+    // The table lies over the page it was opened on: another address (a link in it, Back) closes it, within the section
+    // too. A page whose own address asks for the table opens it after this (ShellNav.tableOn, from mark).
+    this.context.slots.table.open(false);
     this.mark(route);
     // The card of a lost address and the home page have already left the section under them (leaveForCover).
     const left = this.away;
@@ -489,8 +497,6 @@ export class Shell {
       this.showHome(false);
     }
     if (section !== this.shown) {
-      // The table is the section's: another section's address (a link in it, Back) closes it.
-      this.context.slots.table.open(false);
       if (this.shown) {
         if (!left) this.shown.leave(route);
         this.sectionDom.claim(this.shown.id);
@@ -645,7 +651,8 @@ export class Shell {
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
     const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);
-    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)) });
+    const bottomH = Math.max(sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)), sizes.cover?.bottom ?? 0);
+    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH });
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);
     section.laidOut?.();
@@ -655,7 +662,7 @@ export class Shell {
     requestAnimationFrame(this.frame);
     const frozen = this.time.frozen !== null;
     // A frozen page stands still: nothing drawn gets any time to move.
-    const dt = frozen ? 0 : Math.min(0.1, (now - this.lastFrame) / 1000);
+    const dt = frozen ? 0 : Math.max(0, Math.min(0.1, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
     this.audio.tick(dt, frozen);
     this.idle.run();

@@ -18,13 +18,13 @@
 // The page is shown by the car section (src/ui/car/host.ts) as one of its pages: it gets the section's context and
 // borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
 
-import { assemblyGap, assemblyInputs, assemblyKey } from '../../car-designer/assembly-inputs.ts';
+import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
 import { DEFAULT_DONOR, DONORS, factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
 import { carMetrics } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
-import { buildFromRoute, carDesignerRoute, driveProblem, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
+import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
 import { keepBuild, takePut, type CarUnitKind } from '../../car-designer/store.ts';
 import { t } from '../../i18n/t.ts';
@@ -84,6 +84,8 @@ const PUT_NOTES: Record<CarUnitKind, () => string> = {
   engine: () => t('В авто стоїть двигун із конструктора.'),
   gearbox: () => t('В авто стоїть коробка з конструктора.'),
   suspension: () => t('В авто стоїть підвіска з конструктора.'),
+  driveline: () => t('В авто стоїть привід із конструктора.'),
+  'driveline-car': () => t('Цей привід зроблено для іншого авто, тож збірка почалася з нього.'),
 };
 
 export class CarDesignerPage {
@@ -401,7 +403,8 @@ export class CarDesignerPage {
   private jumps(p: CarPerformance): Partial<Record<BuildUnit, string | null>> {
     const router = this.ctx.router;
     const suspension = suspensionJump(p);
-    return { engine: router.href(engineJump(p)), gearbox: router.href(gearboxJump(p)), suspension: suspension ? router.href(suspension) : null };
+    const driveline = drivelineJump(p);
+    return { engine: router.href(engineJump(p)), gearbox: router.href(gearboxJump(p)), driveline: driveline ? router.href(driveline) : null, suspension: suspension ? router.href(suspension) : null };
   }
 
   /** The title's line, the headline and the results. */
@@ -499,7 +502,12 @@ export class CarDesignerPage {
     if (gap === 'donor') text = t('У 3D цього авто поки немає: його шасі ще не описано. Цифри рахуються.');
     else if (gap === 'rotary') text = t('Роторний двигун в авто 3D поки не малює. Цифри рахуються.');
     else if (this.builtKey === assemblyKey(p) && !this.model) text = t('Цю збірку 3D не змогло скласти. Цифри рахуються.');
-    else if (p.build.suspension) text = t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.');
+    else {
+      const kept: string[] = [];
+      if (p.build.suspension) kept.push(t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.'));
+      if (!drawsBuildDrive(p)) kept.push(t('Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.'));
+      text = kept.join(' ');
+    }
     if (text) note.set({ text, tone: 'info' });
     note.show(!!text);
   }

@@ -769,7 +769,7 @@ describe('no control is dead', () => {
 
   it('the differential shows on the grade with one wheel on ice: open under plate under helical under locked, and preload adds', () => {
     const base = resolveGearboxDesign({ ...DEFAULT_GEARBOX_DESIGN });
-    const ice = (patch: Partial<GearboxDesign>): number => evaluateGearbox(editGearboxDesign(base, patch)).iceGradePct;
+    const ice = (patch: Partial<GearboxDesign>): number => evaluateGearbox(editGearboxDesign(base, patch)).iceGradePct!;
     const open = ice({ diff: 'open' });
     const plate = ice({ diff: 'plate', lockDrive: 0.3, preloadNm: 0 });
     const preloaded = ice({ diff: 'plate', lockDrive: 0.3, preloadNm: 200 });

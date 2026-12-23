@@ -8,65 +8,9 @@ import { driveOf } from '../src/car-designer/drive.ts';
 import { centreLevelsOf } from '../src/data/centre-levels.ts';
 import { centreCommand } from '../src/drivetrain/control/centre-level.ts';
 import type { VehicleFrame } from '../src/vehicle/vehicle-frame.ts';
+import { frame, standIns, thread } from './audio-thread.ts';
 
 const STI = 'subaru-wrx-sti-va';
-const RATE = 48000;
-const BLOCK = 128;
-
-interface Port {
-  onmessage: ((event: { data: unknown }) => void) | null;
-  postMessage(data: unknown): void;
-}
-interface Processor {
-  port: Port;
-  process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean;
-}
-
-/** The audio thread: its processor, and the samples of a block it still owes the clock. */
-const thread: { processor: Processor | null; owed: number; state: string } = { processor: null, owed: 0, state: 'suspended' };
-
-/** An audio node of the graph after the engine: every property and method there is, none of which does anything here. */
-const node = (): unknown => new Proxy(() => undefined, { get: (_t, key) => (key === 'then' ? undefined : node()), apply: () => node(), set: () => true });
-
-function standIns(): void {
-  let ctor: (new () => Processor) | null = null;
-  let waiting: Port | null = null;
-  vi.stubGlobal('sampleRate', RATE);
-  vi.stubGlobal('AudioWorkletProcessor', class {
-    port = waiting!;
-  });
-  vi.stubGlobal('registerProcessor', (_name: string, c: new () => Processor) => (ctor = c));
-  vi.stubGlobal('document', { hidden: false, addEventListener: () => undefined });
-  vi.stubGlobal('AudioContext', class {
-    sampleRate = RATE;
-    destination = node();
-    currentTime = 0;
-    audioWorklet = { addModule: () => import('../src/audio/worklet.ts') };
-    get state(): string {
-      return thread.state;
-    }
-    resume = async (): Promise<void> => void (thread.state = 'running');
-    suspend = async (): Promise<void> => void (thread.state = 'suspended');
-    createGain = node;
-    createConvolver = node;
-    createDynamicsCompressor = node;
-    createAnalyser = node;
-    createBuffer = (_channels: number, length: number) => ({ getChannelData: () => new Float32Array(length) });
-  });
-  vi.stubGlobal('AudioWorkletNode', class {
-    port: Port;
-    connect = node;
-    constructor() {
-      const page: Port = { onmessage: null, postMessage: (data) => audio.onmessage?.({ data: structuredClone(data) }) };
-      const audio: Port = { onmessage: null, postMessage: (data) => page.onmessage?.({ data: structuredClone(data) }) };
-      this.port = page;
-      waiting = audio;
-      thread.processor = new ctor!();
-    }
-  });
-}
-
-const out = [new Float32Array(BLOCK), new Float32Array(BLOCK)];
 const drive = driveOf(factoryBuild(STI));
 let sound: Drive;
 
@@ -74,10 +18,7 @@ let sound: Drive;
 function run(seconds: number, each?: (v: VehicleFrame) => void): VehicleFrame {
   const dt = 1 / 60;
   for (let i = 0; i < Math.round(seconds / dt); i++) {
-    if (thread.state === 'running' && thread.processor) {
-      for (thread.owed += dt * RATE; thread.owed >= BLOCK; thread.owed -= BLOCK) thread.processor.process([], [out]);
-    }
-    const v = sound.tick(dt).vehicle!;
+    const v = frame(sound, dt).vehicle!;
     each?.(v);
   }
   return sound.snapshot().vehicle!;
@@ -152,5 +93,37 @@ describe('the WRX STI on the road with its sound', () => {
     expect(Math.abs(run(6).speed)).toBeLessThan(0.1);
     // The auto clutch keeps the engine alive.
     expect(sound.snapshot().state).toBe('running');
+  }, 120_000);
+
+  it('silenced for another page and put on the crank again, is a new car: at rest, in neutral, its engine off', () => {
+    send({ action: 'brake', value: 0 });
+    send({ action: 'gear', gear: '1' });
+    run(0.6);
+    sound.setPedal(0.5);
+    expect(run(2).speed).toBeGreaterThan(1);
+    // As ShellAudio.suspend does it, and then the next page as it resumes the sound and brings its own car.
+    sound.setLoad(null);
+    sound.setPedal(0);
+    sound.stop();
+    sound.halt();
+    sound.pause(true);
+    sound.pause(false);
+    sound.setLoad(drive.spec);
+    // The browser wakes the audio some frames after it is asked to.
+    thread.state = 'suspended';
+    run(0.1);
+    thread.state = 'running';
+    const seen = { fastest: 0, gears: new Set<string>(), rpm: 0 };
+    run(0.5, (v) => {
+      if (!v) return;
+      seen.fastest = Math.max(seen.fastest, Math.abs(v.speed));
+      seen.gears.add(v.gear);
+      seen.rpm = Math.max(seen.rpm, sound.snapshot().rpm);
+    });
+    expect(sound.readingsSource).toBe('worklet');
+    expect(seen.fastest).toBeLessThan(0.01);
+    expect([...seen.gears]).toEqual(['N']);
+    expect(seen.rpm).toBe(0);
+    expect(sound.snapshot().state).toBe('off');
   }, 120_000);
 });

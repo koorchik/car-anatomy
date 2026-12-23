@@ -6,19 +6,10 @@
 import { decodeDesign, encodeDesign } from '../designer/codec.ts';
 import { decodeGearboxDesign, encodeGearboxDesign } from '../gearbox-designer/codec.ts';
 import { decodeChassis, encodeChassis } from '../suspension-designer/codec.ts';
+import { decodeDriveline, encodeDriveline } from '../drive-layout/designer/codec.ts';
 import type { CarBuild } from './build.ts';
 import { resolveBuild } from './resolve.ts';
-
-const toBase64Url = (text: string): string =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(text)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-const fromBase64Url = (text: string): string => {
-  const padded = text.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(text.length / 4) * 4, '=');
-  return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)));
-};
+import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const own = (o: Record<string, unknown>, key: string): unknown => (Object.hasOwn(o, key) ? o[key] : undefined);
@@ -32,6 +23,7 @@ export function encodeBuild(b: CarBuild): string {
   if (b.suspension) out.suspension = 'design' in b.suspension ? { code: encodeChassis(b.suspension.design) } : b.suspension;
   if (b.tyre) out.tyre = b.tyre;
   if (b.lubrication) out.lubrication = b.lubrication;
+  if (b.driveline) out.driveline = 'design' in b.driveline ? { code: encodeDriveline(b.driveline.design) } : b.driveline;
   return toBase64Url(JSON.stringify(out));
 }
 
@@ -61,6 +53,7 @@ export function decodeBuildRaw(text: string): Record<string, unknown> | null {
     engine: unwrap(own(raw, 'engine'), decodeDesign),
     gearbox: unwrap(own(raw, 'gearbox'), decodeGearboxDesign),
     suspension: unwrap(own(raw, 'suspension'), decodeChassis),
+    driveline: unwrap(own(raw, 'driveline'), decodeDriveline),
   };
 }
 

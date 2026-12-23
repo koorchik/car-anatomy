@@ -26,6 +26,13 @@ export interface LayoutCar {
   readonly compared: boolean;
   /** What the model drives with in place of the car's own, for the page to say; absent: everything is the car's. */
   readonly note?: () => string;
+  /** Its K2 runs stand on typical suspension (k2-chassis.ts, k2-electric.ts), which a page with such a run says. The table
+   *  that knows is too heavy for a page: tests/drive-layout-launch-scene.test.ts holds the two together. */
+  readonly standInChassis?: true;
+  /** Its ramp travel index as made, by k2RampIndex (k2-car.ts): how far up a 20° ramp a front wheel gets before a wheel
+   *  lifts, thousandths of the wheelbase. The run takes half a second, so the figure stands here and
+   *  tests/drive-layout-ramp.test.ts holds it to the model. */
+  readonly rti?: number;
 }
 
 export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
@@ -33,18 +40,21 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'bmw-m3-e30': { powerHp: 200, compared: true },
   'porsche-718-cayman-gt4': { powerHp: 420, compared: true },
   'porsche-911-carrera-t-992': { powerHp: 385, compared: true },
-  'toyota-land-cruiser-100': { powerHp: 205, compared: true },
-  'subaru-wrx-sti-va': { powerHp: 309, compared: true },
-  'luaz-969m': { powerHp: 40, compared: false },
-  'toyota-gr-yaris': { powerHp: 261, compared: false },
+  'toyota-land-cruiser-100': { powerHp: 205, compared: true, standInChassis: true, rti: 481 },
+  'subaru-wrx-sti-va': { powerHp: 309, compared: true, rti: 300 },
+  'luaz-969m': { powerHp: 40, compared: false, standInChassis: true },
+  'toyota-gr-yaris': { powerHp: 261, compared: false, standInChassis: true, rti: 294 },
   'porsche-911-carrera-4-992': {
     powerHp: 385, compared: false,
     note: () =>
       t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
   },
-  'ford-focus-rs-mk3': { powerHp: 350, compared: false },
+  'ford-focus-rs-mk3': { powerHp: 350, compared: false, standInChassis: true },
   // 137 + 180 kW.
-  'tesla-model-3-lr-awd': { powerHp: 431, compared: false },
+  'tesla-model-3-lr-awd': { powerHp: 431, compared: false, standInChassis: true },
+  'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true },
+  'audi-q5-fy': { powerHp: 265, compared: false, standInChassis: true },
+  'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true },
 };
 
 export type DriveLayoutId =
@@ -74,6 +84,8 @@ export interface LayoutArticle {
   readonly verify: () => string;
   readonly pros: ReadonlyArray<() => string>;
   readonly cons: ReadonlyArray<() => string>;
+  /** How the device came to what it is, a line a generation. */
+  readonly timeline?: { readonly title: () => string; readonly steps: ReadonlyArray<{ readonly year: number; readonly text: () => string }>; readonly note: () => string };
   /** Other cars of the kind, a line each, without a model. */
   readonly others: ReadonlyArray<() => string>;
   /** Neighbouring layouts, for the article's last section. */
@@ -123,17 +135,19 @@ const EVERY_PAGE = LAYOUT_PAGES.map((p) => p.id);
 
 /** The scenes (`?s=`) in the order a page lists them; the first one a page shows is what it opens on. */
 export const DRIVE_SCENES: readonly DriveScene[] = [
-  { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
-  { id: 'launch', pages: EVERY_PAGE, shown: [] },
-  { id: 'corner', pages: EVERY_PAGE, shown: [] },
-  { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['full-time', 'centre-lsd', 'hang-on'] },
+  { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'part-time', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear', 'vectoring', 'electric'] },
+  // Not on the pages of a coupling, neither this nor the turn: the race holds the car's own split, and a coupling has
+  // none (factorySplitOf gives it one axle alone); the turn has not been judged behind a coupling or a dog yet.
+  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'part-time', 'full-time', 'centre-lsd', 'vectoring', 'electric'] },
+  { id: 'corner', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'vectoring'] },
+  { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
-  { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: [] },
-  { id: 'split', pages: ['centre-lsd'], shown: [] },
-  { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: [] },
-  { id: 'low', pages: ['part-time', 'full-time'], shown: ['full-time'] },
-  { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: [] },
-  { id: 'vector', pages: ['mr', 'vectoring'], shown: [] },
+  { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: ['full-time', 'centre-lsd', 'hang-on'] },
+  { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'] },
+  { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
+  { id: 'low', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
+  { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: ['hang-on', 'hang-on-rear', 'electric'] },
+  { id: 'vector', pages: ['mr', 'vectoring'], shown: ['mr', 'vectoring'] },
 ];
 
 /** The scenes a page shows now. */
@@ -189,6 +203,12 @@ export function factorySplitOf(carId: string): number | null {
   if (!link || link.kind === 'none') return null;
   if (link.kind === 'centre') return link.centre.frontShare;
   return link.primary === 'front' ? 1 : 0;
+}
+
+/** The axle a part-time drive goes on alone on a road, its dog open; null for every other drive. */
+export function roadAxleOf(carId: string): 'front' | 'rear' | null {
+  const link = drivelineById(carId)?.link;
+  return link?.kind === 'dog' ? link.primary : null;
 }
 
 /** The split a car with one driven axle gets in the fixed-split lane until the visitor moves it. */

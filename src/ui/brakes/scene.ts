@@ -1,0 +1,60 @@
+// What a scene of a brakes page is (`?s=`, src/data/brakes.ts lists which page shows which). The page owns what every
+// scene shares: the car, the panel's tabs with the article, the title, the time and the view. A scene brings its own
+// model for the stage, its panel, its part of the left panel and of the dash, and its own keys of the address, and draws
+// the frame. A new scene is a module with a BrakeScene and a row of SCENE_MODULES (scenes.ts), not a branch in the page.
+
+import type { BrakePage, BrakeSceneId } from '../../data/brakes.ts';
+import type { ModelOptions } from '../../scene/stage.ts';
+import type { SceneModel } from '../../scene/model-types.ts';
+import type { SectionContext, TimeCapabilities, TimeMode } from '../../shell/section.ts';
+import type { CarBody } from '../../vehicle/car.ts';
+
+/** The page as a scene sees it. */
+export interface SceneHost {
+  readonly ctx: SectionContext;
+  readonly page: BrakePage;
+  readonly car: CarBody;
+  readonly phone: boolean;
+  /** Puts the scene's model on the stage in place of whatever stands there, in the view and pulled apart as the visitor has it. */
+  show(model: BrakeModel, options: ModelOptions): void;
+  /** Writes keys of the scene into the address, a moment after the last change: null drops a key. */
+  record(query: Record<string, string | null>): void;
+  /** An element of the page by id, wherever the page put it. */
+  el<T extends HTMLElement = HTMLElement>(id: string): T;
+  /** Writes a text only when it changed. */
+  put: (id: string, text: string) => void;
+}
+
+export type BrakeModel = SceneModel<unknown> & {
+  /** The forces over the model, on or off. */
+  setOverlays(on: boolean): void;
+};
+
+export interface BrakeScene {
+  readonly id: BrakeSceneId;
+  /** The pace the scene opens at. */
+  readonly opens: TimeMode;
+  /** The panel's 'Setup', the scene's part of the left panel, and columns of the dash, each a `.dash-col`. The page hides them while another scene is on. */
+  panel(): string;
+  figures(): string;
+  dash(): string;
+  /** Once, after the markup is on the page. */
+  mount(host: SceneHost): void;
+  /** The scene is shown: first, after another one, or on another page. It takes its keys from the address and shows its model. */
+  enter(query: Readonly<Record<string, string>>): void;
+  /** The same page and scene with another address: it takes its keys anew. */
+  open(query: Readonly<Record<string, string>>): void;
+  /** Another scene, page or section comes: the scene lets go of everything held. The page takes its model off the stage. */
+  leave(): void;
+  /** Draws a frame; `dt` is 0 while the page is held still. */
+  frame(dt: number): void;
+  time(): TimeCapabilities;
+  /** What Space does while it is held. */
+  press(on: boolean): void;
+  /** What the shared switch over the model shows here, and what the help says of Space; without them the forces, and the brake held. */
+  overlays?(): { label: string; title: string };
+  spaceLabel?(): string;
+}
+
+/** The scene's own elements: markup with this attribute belongs to the scene of this id. */
+export const SCENE_ATTR = 'data-brk-scene';

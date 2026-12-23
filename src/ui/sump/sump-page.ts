@@ -32,13 +32,15 @@ import { router } from '../../shell/router.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import type { Route } from '../../shell/routes.ts';
 import { SumpScene, type SumpSceneFrame } from '../../scene/lubrication/sump-scene.ts';
-import { RELIEF_BAR, RELIEF_BAR_HEAVY } from '../../systems/oil.ts';
+import { RELIEF_BAR, reliefBarOf } from '../../systems/oil.ts';
+import { oneOf } from '../../shared/parse.ts';
+import { BarGauge } from '../../shared/units.ts';
 import { WELL_PLACES, type WellPlace } from '../../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../vehicle/lap.ts';
 import { LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
 import { lapMomentTime } from '../../vehicle/lap-moment.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
-import { TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
 import { Tacho } from '../widgets/tacho.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
@@ -67,7 +69,7 @@ export interface SumpHost {
   heading(title: string, sub: string, walk: { prev: WalkLink; next: WalkLink }): void;
   /** The live card over the stage: the oil now. `more` holds the card's further lines, put under its title and line. */
   status(content: StatusCardContent, more: HTMLElement): void;
-  /** The engine pages' one volume, which the action column's slider shares with the catalogue's dash. */
+  /** The site's one volume (src/shell/sound-level.ts), which the action column's slider works. */
   volume: { get(): number; set(value: number): void; unmute(): void };
   /**
    * Starts the engine's sound on the first call; then the lap drives the engine under load (lap-trace-load.ts), so a
@@ -292,7 +294,7 @@ export class SumpPage {
     this.carLapLink.title = t('Ціле авто на тому самому місці траси, на його заводських шинах');
     this.carLapLink.hidden = true;
     this.kindField = segmented(t('Картер'), SUMP_KINDS.map((k) => [k, KIND_SHORT[k]]), (v) => this.choose({ kind: v as SumpKind }), 'sump-two');
-    this.tyreField = segmented(t('Шини'), TYRE_IDS.map((id) => [id, TYRE_NAMES[id]]), (v) => this.choose({ tyre: v as TyreId }));
+    this.tyreField = segmented(t('Шини'), TRACK_TYRE_IDS.map((id) => [id, TYRE_NAMES[id]]), (v) => this.choose({ tyre: v as TyreId }));
     this.oilField = segmented(t('Олива'), OIL_LEVELS.map(([v, text]) => [String(v), text]), (v) => this.choose({ oil: Number(v) }), 'sump-oil');
     this.placeField = segmented(t('Колодязь піддона'), WELL_PLACES.map((p) => [p, PLACE_TEXT[p]]), (v) => this.choose({ place: v as WellPlace }));
     this.accRow = el('label', 'check sump-check');
@@ -399,25 +401,21 @@ export class SumpPage {
   enter(route: Route): void {
     const wasActive = this.active;
     this.active = true;
-    // The catalogue's dash may have moved the volume they share since the page was last shown.
-    const volume = this.dash.querySelector<HTMLInputElement>('.action-volume');
-    if (volume) volume.value = String(this.host.volume.get());
+    // Another page may have moved the site's one volume since the page was last shown.
+    this.showVolume();
     const { source, params } = SumpPage.parse(route);
     const nextSource = source ?? (wasActive ? this.source : { kind: 'car', car: DEFAULT_SUMP_CAR });
     const changedEngine = !wasActive || this.sourceKey(nextSource) !== this.sourceKey(this.source);
     this.source = nextSource;
     const spec = this.specOf(nextSource);
     const factoryKind = systemsOf(spec).sump;
-    const k = params.get('k');
-    this.sumpKind = (SUMP_KINDS as readonly string[]).includes(k ?? '') ? (k as SumpKind) : changedEngine ? factoryKind : this.sumpKind;
-    const ty = params.get('t');
-    this.tyre = (TYRE_IDS as readonly string[]).includes(ty ?? '') ? (ty as TyreId) : changedEngine ? 'street' : this.tyre;
+    this.sumpKind = oneOf(SUMP_KINDS, params.get('k')) ?? (changedEngine ? factoryKind : this.sumpKind);
+    this.tyre = oneOf(TRACK_TYRE_IDS, params.get('t')) ?? (changedEngine ? 'street' : this.tyre);
     const o = OIL_LEVELS.find(([v]) => String(v) === params.get('o'));
     this.oilDeltaL = o ? o[0] : changedEngine ? 0 : this.oilDeltaL;
     this.accumulator = params.get('a') === '1' ? true : params.get('a') === '0' ? false : changedEngine ? false : this.accumulator;
-    const w = params.get('w');
     const factoryPlace = nextSource.kind === 'car' ? nextSource.car.well : 'middle';
-    this.place = (WELL_PLACES as readonly string[]).includes(w ?? '') ? (w as WellPlace) : changedEngine ? factoryPlace : this.place;
+    this.place = oneOf(WELL_PLACES, params.get('w')) ?? (changedEngine ? factoryPlace : this.place);
     this.fillCarSelect();
     this.rebuild(changedEngine);
     // A link's moment: the same place of the track (ls=) on this page's own lap, whatever its settings.
@@ -752,10 +750,18 @@ export class SumpPage {
     this.idling = false;
   }
 
+  private showVolume(): void {
+    const slider = this.dash.querySelector<HTMLInputElement>('.action-volume');
+    if (slider) slider.value = String(this.host.volume.get());
+  }
+
   private setSound(on: boolean): void {
     this.soundOn = on;
     // The button is the page's sound: on, it is heard, whatever mute the catalogue's dash was left with.
-    if (on) this.host.volume.unmute();
+    if (on) {
+      this.host.volume.unmute();
+      this.showVolume();
+    }
     if (!this.soundOn) this.host.sound(null);
     this.lastSound = 0;
     this.idling = false;
@@ -848,8 +854,8 @@ export class SumpPage {
       }
     }
     this.tacho.update(smp.rpm, false);
-    const relief = this.engine && (this.engine.spec.aspiration !== 'na' || this.engine.spec.fuel === 'diesel') ? RELIEF_BAR_HEAVY : RELIEF_BAR;
-    if (run) this.gauge.draw(run.pressure[i]!, run.need[i]!, relief, buildersRule(smp.rpm));
+    const relief = this.engine ? reliefBarOf(this.engine.spec) : RELIEF_BAR;
+    if (run) this.gauge.draw(BarGauge(run.pressure[i]!), BarGauge(run.need[i]!), relief, buildersRule(smp.rpm));
     this.gg.draw(smp.axF, smp.ayF, this.tyre, this.playing);
     this.map.draw(smp.index);
     if (run) this.strip.draw(run, trace, this.time);

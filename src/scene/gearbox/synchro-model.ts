@@ -291,7 +291,7 @@ export class SynchroModel extends GearboxSceneBase {
     this.update({ x: 0, ring: 0, gear: 0, slip: 0, cone: 0, crunch: false, force: 0 });
   }
 
-  dispose(): void {
+  override dispose(): void {
     this.arrowMaterial.dispose();
     this.forceMaterial.dispose();
     // The arc on the arrow goes with the group; the cached ones not on it now go here.

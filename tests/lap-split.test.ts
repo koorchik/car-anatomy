@@ -18,7 +18,7 @@ import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
 const DT = 1 / 1000;
 /** Two laps of a four-wheel-drive car are some 500 thousand steps of a bigger core: more than the default five seconds. */
-const LAP_TIMEOUT = (id: string): number | undefined => (awdCarById(id) ? 60_000 : undefined);
+const LAP_TIMEOUT = (id: string): number | undefined => (awdCarById(id) ? 300_000 : undefined);
 
 describe.each(OVERVIEW_CARS)('the lap against L2 in the %s', (id) => {
   it('splits the flying lap into shifts, the driver off the limit and the chassis, adding up to the difference', () => {

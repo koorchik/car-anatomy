@@ -23,7 +23,7 @@ import { fourWheelDrive } from '../src/data/driveline-drive.ts';
 import { awdBestWheelForce, awdSteadyTopSpeed } from '../src/drivetrain/awd-figures.ts';
 import { bestWheelForce, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { DRIVELINE } from '../src/lubrication/scenario.ts';
-import { lapTorqueCurve } from '../src/lubrication/torque.ts';
+import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
 import { AIR_DENSITY, G } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';

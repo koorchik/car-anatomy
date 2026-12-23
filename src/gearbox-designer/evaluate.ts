@@ -39,11 +39,13 @@ import type { Gearbox, StateInfo } from '../drivetrain/topology.ts';
 import { mapValue, peakPower, peakTorque, powerKw, type EngineTorqueMap } from '../engine/torque-map.ts';
 import { G } from '../vehicle/constants.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
-import { longitudinalPeakN, mfEval, newMfForces } from '../vehicle/tyre.ts';
+import { mfEval, newMfForces } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { clutchFigures, type ClutchFigures } from './clutch.ts';
 import { axleOutside, type GearboxDesign } from './design.ts';
 import { DOG_SHIFT_S, dogFigures, type DogFigures } from './dog-layout.ts';
+import { lineModel, type DesignLine } from './line.ts';
+import { ownLine } from './line-car.ts';
 import { gearboxMass, type MassFigures } from './mass.ts';
 import { gearTones, type GearTones } from './mesh-sound.ts';
 import { reconstructedPairs } from './reconstructed.ts';
@@ -52,7 +54,7 @@ import { shiftTime, synchroFigures, type SynchroFigures } from './synchro.ts';
 import { designBuild, type DesignLayout, type DesignTeeth } from './to-spec.ts';
 import type { PickedPair } from './teeth.ts';
 import { limitGradeOf } from '../drivetrain/limit-grade.ts';
-import { clutchKineticNm, designClutches, designDifferential, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
+import { axleGripN, clutchKineticNm, designClutches, designDifferential, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
 
 const RPM = 30 / Math.PI;
 const KMH = 3.6;
@@ -126,7 +128,7 @@ export interface GearboxPerformance {
   startGradePct: number;
   startGradeLimit: StartGradeLimit;
   /** Steepest grade, per cent, the car climbs with one driven wheel on ice: what the differential is for (limit-grade.ts). */
-  iceGradePct: number;
+  iceGradePct: number | null;
   zeroTo100S: number | null;
   zeroTo400mS: number | null;
   at400mKmh: number | null;
@@ -172,7 +174,7 @@ const peaks = new WeakMap<MfSet, Map<number, { kappa: number; fx: number }>>();
 /** The peak of the force along the road at this load, by golden section below κ = 0.5, cached per 10 N of load. */
 function peakSlip(set: MfSet, fz: number): { kappa: number; fx: number } {
   let cache = peaks.get(set);
-  if (!cache) peaks.set(set, (cache = new Map()));
+  if (!cache) peaks.set(set, (cache = new Map<number, { kappa: number; fx: number }>()));
   const key = Math.round(fz / 10);
   const hit = cache.get(key);
   if (hit) return hit;
@@ -297,12 +299,24 @@ function upshiftOmega(v: DesignVehicle, from: GearModel, to: GearModel): number 
   return floor;
 }
 
-/** Driven axle load at acceleration ax on a grade, N (longitudinal.ts). */
-function drivenAxleN(v: DesignVehicle, ax: number, grade = 0): number {
+/** Axle loads at acceleration ax on a grade, N (longitudinal.ts). */
+function axleLoads(v: DesignVehicle, ax: number, grade = 0): { front: number; rear: number } {
   const m = v.massKg;
   const a = v.wheelbaseM * (1 - v.frontShare);
   const rear = (m * G * (a * Math.cos(grade) + v.cgHeightM * Math.sin(grade))) / v.wheelbaseM + (m * ax * v.cgHeightM) / v.wheelbaseM;
-  return v.drive === 'rwd' ? rear : m * G * Math.cos(grade) - rear;
+  return { front: m * G * Math.cos(grade) - rear, rear };
+}
+
+/** The most the driven tyres pull at this acceleration and on this grade, N (axleGripN). */
+function tyreGripN(v: DesignVehicle, ax: number, grade = 0, at?: { t: number; v: number }): number {
+  const { front, rear } = axleLoads(v, ax, grade);
+  return axleGripN(v, front, rear, at);
+}
+
+/** The driven tyres as one slip has them: how many, and the load on each, the mean one where both axles pull. */
+function drivenTyres(v: DesignVehicle, ax: number): { count: number; loadN: number } {
+  const { front, rear } = axleLoads(v, ax);
+  return v.both ? { count: 4, loadN: (front + rear) / 4 } : { count: 2, loadN: (v.drive === 'rwd' ? rear : front) / 2 };
 }
 
 /**
@@ -311,7 +325,7 @@ function drivenAxleN(v: DesignVehicle, ax: number, grade = 0): number {
  * car builder (stage C4) reads it for wheelspin and for elasticity, so its grip is this model's.
  */
 export function drivenGripN(v: DesignVehicle, resistN: number): number {
-  const peak = (ax: number): number => 2 * longitudinalPeakN(v.tyre.set, drivenAxleN(v, ax) / 2);
+  const peak = (ax: number): number => tyreGripN(v, ax);
   let f = peak(0);
   for (let k = 0; k < 8; k++) f = peak(Math.max(0, (f - resistN) / v.massKg));
   return f;
@@ -331,22 +345,41 @@ function toothTorque({ v }: Model, g: GearModel, peakNm: number): number {
   return Math.min(peakNm, g.holdNm, GRIP_SHOCK * torqueFor({ v }, g, drivenGripN(v, 0), 0));
 }
 
-function buildModel(d: GearboxDesign, own?: DesignEngine): Model {
+/**
+ * The design's vehicle as the model drives it: on its own axle, or on a driveline (line.ts). A car whose engine turns
+ * both axles always takes its own.
+ */
+export function modelVehicle(d: GearboxDesign, own?: DesignEngine, line?: DesignLine | null): DesignVehicle {
+  const on = lineOf(d, line);
+  return on ? lineModel(d, on, own).v : designVehicle(d, own);
+}
+
+const lineOf = (d: GearboxDesign, line?: DesignLine | null): DesignLine | null => {
+  if (line) return line;
+  const driveline = ownLine(d.car);
+  return driveline && { driveline };
+};
+
+function buildModel(d: GearboxDesign, own?: DesignEngine, line?: DesignLine | null): Model {
   const { box, teeth, layout } = designBuild(d);
-  const v = designVehicle(d, own);
+  const on = lineOf(d, line);
+  const lined = on && lineModel(d, on, own);
+  const v = lined ? lined.v : designVehicle(d, own);
   const map = v.map;
   const states = forwardStates(box);
   const inertia = box.inertia;
   const r = v.radius;
-  const mBody = v.massKg + (2 * v.wheelInertia) / v.otherRadius ** 2;
+  const mBody = lined ? lined.mBody : v.massKg + (2 * v.wheelInertia) / v.otherRadius ** 2;
   const engineSide = map.inertia + v.flywheelInertia;
   const clutches = designClutches(d);
   const gears = states.map((s, i): GearModel => {
+    // A dual-clutch box drives its even gears through its second clutch.
+    const clutch = clutches[i % clutches.length]!;
+    const holds = { holdNm: staticCapacity(clutch), slipNm: clutchKineticNm(clutch) };
+    if (lined) return { ...lined.gears[i]!, ...holds };
     const overall = Math.abs(s.ratio!) * v.axleRatio;
     let box2 = 0;
     s.speeds!.forEach((w, j) => (box2 += inertia[j]! * w * w));
-    // A dual-clutch box drives its even gears through its second clutch.
-    const clutch = clutches[i % clutches.length]!;
     // Per unit wheel speed: the box and the clutch disc at the input's speed, the axle beyond it, the driven wheels.
     const down = (box2 + v.discInertia) * overall * overall + v.axleInertia + 2 * v.wheelInertia;
     return {
@@ -354,8 +387,7 @@ function buildModel(d: GearboxDesign, own?: DesignEngine): Model {
       efficiency: s.efficiency ?? 1,
       mLocked: (down + engineSide * overall * overall) / (r * r) + mBody,
       mDown: down / (r * r) + mBody,
-      holdNm: staticCapacity(clutch),
-      slipNm: clutchKineticNm(clutch),
+      ...holds,
     };
   });
   // The input side with the clutch open and the output held: the input coordinate's column of P.
@@ -380,8 +412,9 @@ function buildModel(d: GearboxDesign, own?: DesignEngine): Model {
 
 /** Force per unit slip of the driven tyres at rest on the level, N: at road-load forces the slip is linear in the force. */
 function slipStiffness(m: Model): number {
-  mfEval(m.v.tyre.set, 0, 0, 0, drivenAxleN(m.v, 0) / 2, 1, mf);
-  return 2 * mf.dFxdKappa;
+  const { count, loadN } = drivenTyres(m.v, 0);
+  mfEval(m.v.tyre.set, 0, 0, 0, loadN, 1, mf);
+  return count * mf.dFxdKappa;
 }
 
 /** Road speed at which gear g brings the engine to its rev limit while the tyres pull only the road load, m/s. */
@@ -429,11 +462,11 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
 
   /** Slip, input speed and acceleration at (t, vel) with the weight transfer and slip of acceleration `aw`. */
   const state = (tt: number, vv: number, aw: number): { a: number; omegaIn: number; slips: boolean } => {
-    const fz = drivenAxleN(v, aw) / 2;
-    const grip = 2 * RUN.gripTarget * longitudinalPeakN(set, fz);
+    const { count, loadN: fz } = drivenTyres(v, aw);
+    const grip = RUN.gripTarget * tyreGripN(v, aw, 0, { t: tt, v: vv });
     const resist = vv > 0 ? roadLoadN(rl, vv, 0) : 0;
     const gear = gears[g]!;
-    const kappa = vv > SLIP_SPEED ? steadySlip(set, (m.mBody * aw + resist) / 2, fz) : 0;
+    const kappa = vv > SLIP_SPEED ? steadySlip(set, (m.mBody * aw + resist) / count, fz) : 0;
     const omegaIn = ((vv * (1 + kappa)) / r) * gear.overall;
     let a: number;
     let gives = false;
@@ -589,7 +622,7 @@ function startGrade(m: Model): { pct: number; limit: StartGradeLimit } {
   const peakNm = peakTorque(v.map).nm;
   const torque = Math.min(peakNm, first.slipNm);
   const engine = forceFrom(m, first, torque, 0);
-  const gripAt = (theta: number): number => 2 * longitudinalPeakN(v.tyre.set, drivenAxleN(v, 0, theta) / 2);
+  const gripAt = (theta: number): number => tyreGripN(v, 0, theta);
   const limitAt = (theta: number): StartGradeLimit => (gripAt(theta) < engine ? 'grip' : first.slipNm < peakNm ? 'clutch' : 'ratio');
   const pulls = (theta: number): boolean => {
     const grip = gripAt(theta);
@@ -634,8 +667,12 @@ function traction(m: Model, vTop: number): TractionCurves {
   return { kmh, gears, roadLoadN: kmh.map((k) => roadLoadN(m.v.roadLoad, k / KMH, 0)) };
 }
 
-/** With one driven wheel on ice, per cent: by the differential, and never steeper than the car pulls away on dry road. */
-function iceGrade(d: GearboxDesign, v: DesignVehicle, startPct: number): number {
+/**
+ * With one driven wheel on ice, per cent: by the differential, and never steeper than the car pulls away on dry road.
+ * Null on a driveline that drives both axles: there the centre decides too, and the drivetrain designer works it out.
+ */
+function iceGrade(d: GearboxDesign, v: DesignVehicle, startPct: number): number | null {
+  if (v.both) return null;
   const front = v.drive === 'fwd';
   const chassis = {
     roadLoad: v.roadLoad, frontShare: v.frontShare, cgHeightM: v.cgHeightM, wheelbaseM: v.wheelbaseM,
@@ -645,9 +682,12 @@ function iceGrade(d: GearboxDesign, v: DesignVehicle, startPct: number): number 
   return Math.min(startPct, Math.max(0, 100 * grade));
 }
 
-/** Everything the designer shows of a resolved design; `engine` drives it with an engine of the engine designer (vehicle.ts). */
-export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine): GearboxPerformance {
-  const m = buildModel(d, engine);
+/**
+ * Everything the designer shows of a resolved design; `engine` drives it with an engine of the engine designer
+ * (vehicle.ts), `line` on other axles than its car's own (line.ts).
+ */
+export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine, line?: DesignLine | null): GearboxPerformance {
+  const m = buildModel(d, engine, line);
   const { v, box, teeth, layout } = m;
   const map = v.map;
   const peakNm = peakTorque(map).nm;
@@ -684,7 +724,7 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine): Gearbo
   });
   return {
     gears,
-    reverse: rev && teeth.reverse ? { ratio: Math.abs(own(rev)), overall: Math.abs(rev.ratio! * v.axleRatio), teeth: teeth.reverse.teeth } : null,
+    reverse: rev && teeth.reverse ? { ratio: Math.abs(own(rev)), overall: Math.abs(rev.ratio! * (v.both ? m.gears[0]!.overall / m.states[0]!.ratio! : v.axleRatio)), teeth: teeth.reverse.teeth } : null,
     mainRatio: d.type === 'layshaft' ? teeth.mainRatio : null,
     finalDrive: axleOutside(d.type) ? d.finalDrive : teeth.final!.ratio,
     range: gears[0]!.ratio / gears[gears.length - 1]!.ratio,

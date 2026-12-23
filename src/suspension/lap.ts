@@ -27,7 +27,7 @@ import type { Chassis } from './chassis.ts';
 import { rollModel } from './statics.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from './wheel-forces.ts';
 import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';
-import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
+import { cgHeightM, type CarBody } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { newGripLimit, simulateLap, type GripLimit, type GripModel, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
@@ -193,7 +193,7 @@ export function typicalPeaks(tyre: TyreSpec): { across: number; along: number } 
  * the estimated height. The same mass and road load as vehicleSpec(car), so the lap's two levels drive one car. `made`
  * is the car as its maker built it when `car` is a changed copy of it (the car builder's).
  */
-export function gripChassisFor(car: CarRecord, tyre: TyreSpec = TYRES[car.tyre.id], made: CarRecord = car): GripChassis {
+export function gripChassisFor(car: CarBody, tyre: TyreSpec = TYRES[car.tyre.id], made: CarBody = car): GripChassis {
   if (made !== car) return refitted(car, tyre, made);
   const m = drivingMassKg(car);
   const h = cgHeightM(car);
@@ -222,9 +222,9 @@ export function gripChassisFor(car: CarRecord, tyre: TyreSpec = TYRES[car.tyre.i
  * the size of each axle's tyres (tyre-rating.ts). So wider tyres carry the car nearer the easy end of their curve, more
  * weight takes it the other way, and a wider pair on one axle moves the balance.
  */
-function refitted(car: CarRecord, tyre: TyreSpec, made: CarRecord): GripChassis {
+function refitted(car: CarBody, tyre: TyreSpec, made: CarBody): GripChassis {
   const [stock] = gripChassisFor(made, tyre).tyres;
-  const sizes = (c: CarRecord): readonly [string, string] => [c.tyre.size, c.tyre.sizeRear ?? c.tyre.size];
+  const sizes = (c: CarBody): readonly [string, string] => [c.tyre.size, c.tyre.sizeRear ?? c.tyre.size];
   const at = (k: 0 | 1): Tyre => {
     const ratio = loadRatio(parseTyreSize(sizes(car)[k]), parseTyreSize(sizes(made)[k]));
     return ratio === 1 ? stock : tyreAt(tyre.id, stock.wheelLoadN * ratio, stock.set.PDY1 * stock.set.LMUY, stock.set.PDX1 * stock.set.LMUX);

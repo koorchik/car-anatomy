@@ -529,6 +529,8 @@ describe.each(ONE_AXLE)('the page %s', (id) => {
       expect(part.text, key).toContain('<a href="#/');
       if (key.startsWith('drv.')) expect(DRIVELINE_PARTS[key], key).toBeDefined();
     }
+    // The propshaft leads to the differentials' page only from the car that page shows it on.
+    expect('drv.prop-rear' in linkedParts(links)).toBe(id === 'fr');
   });
 });
 

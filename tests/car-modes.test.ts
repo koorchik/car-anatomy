@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { menuItems } from '../src/shell/menu-model.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
+import { Router } from '../src/shell/router.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { CAR_CATALOGUE } from '../src/ui/car/catalogue.ts';
 import { hasCarLap } from '../src/ui/car/lap-cars.ts';
-import { CAR_MODES, carHasMode, carMode, carModeHref } from '../src/ui/car/modes.ts';
+import { CAR_MODES, carHasMode, carMode, carModeHref, focusQuery } from '../src/ui/car/modes.ts';
 import { hasDrive, hasLift, OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 
 const car = SECTIONS.find((s) => s.id === 'car')!;
@@ -37,15 +38,17 @@ describe('the car’s modes', () => {
     expect(carMode(parseRoute('#/car/designer'))).toBeNull();
   });
 
-  it('gives the section the tabs of the whole-car plan, the modes in the ModeTabs’ order and the builder last', () => {
+  it('gives the section the tabs of the whole-car plan, the route after the overview, the modes in the ModeTabs’ order and the builder last', () => {
     expect(carTabs('#/car/civic-type-r-fk8').map((tab) => [tab.key, tab.label])).toEqual([
       ['overview', 'Огляд'],
+      ['how', 'Як працює авто'],
       ['lift', 'На підйомнику'],
       ['drive', 'Їзда'],
       ['lap', 'Коло'],
       ['designer', 'Зібрати авто'],
     ]);
-    expect(car.pages!.slice(0, CAR_MODES.length).map((p) => p.key)).toEqual([...CAR_MODES]);
+    // The beginner's route stands right after the overview, which the menu item itself leads to.
+    expect(car.pages!.map((p) => p.key)).toEqual(['overview', 'how', ...CAR_MODES.slice(1), 'designer']);
   });
 
   it('marks the mode shown and leads each tab to that mode of the car shown, or of a car that has it', () => {
@@ -59,6 +62,37 @@ describe('the car’s modes', () => {
     expect(carTabs('#/car/designer/abc?m=drive').filter((tab) => tab.current).map((tab) => tab.key)).toEqual(['drive']);
     // From another section the tabs lead to the first car's modes, as the registry lists them.
     expect(menuItems(SECTIONS, parseRoute('#/engines/i4')).find((item) => item.id === 'car')!.tabs.map((tab) => tab.href)).toEqual(car.pages!.map((p) => p.href));
+  });
+
+  it('keeps the mode and its road in the address while a system is in focus and after it', () => {
+    const win = {
+      location: { hash: '', origin: '', pathname: '/', search: '', replace: () => undefined },
+      history: { replaceState: (_data: unknown, _unused: string, url?: string | null) => void (win.location.hash = url!) },
+    };
+    const router = new Router(() => win);
+    for (const address of ['#/car/subaru-wrx-sti-va?m=drive&road=lap', '#/car/subaru-wrx-sti-va?m=lift', '#/car/designer/abc?m=drive', '#/car/subaru-wrx-sti-va']) {
+      win.location.hash = address;
+      const before = router.current;
+      router.replace({ query: focusQuery(router.current.query, 'final-drive') });
+      expect(router.current.query, address).toEqual({ ...before.query, focus: 'final-drive' });
+      expect(carMode(router.current), address).toBe(carMode(before));
+      router.replace({ query: focusQuery(router.current.query, null) });
+      expect(router.current, address).toEqual(before);
+    }
+  });
+
+  it('keeps the system in focus when the drive moves to its other road', () => {
+    const win = {
+      location: { hash: '#/car/subaru-wrx-sti-va?m=drive&road=lap&focus=final-drive', origin: '', pathname: '/', search: '', replace: () => undefined },
+      history: { replaceState: () => undefined },
+    };
+    const router = new Router(() => win);
+    router.push({ section: 'car', page: 'overview', path: ['subaru-wrx-sti-va'], query: focusQuery({ m: 'drive', road: null }, router.current.query.focus ?? null) });
+    expect(router.current.query).toEqual({ m: 'drive', focus: 'final-drive' });
+    // The road it is on already: the same address, so the click opens nothing anew.
+    const there = win.location.hash;
+    router.push({ section: 'car', page: 'overview', path: ['subaru-wrx-sti-va'], query: focusQuery({ m: 'drive', road: null }, 'final-drive') });
+    expect(win.location.hash).toBe(there);
   });
 
   it('finds the car on every mode’s address, and ← → keep the mode, past a car without it', () => {

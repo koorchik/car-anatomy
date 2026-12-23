@@ -3,6 +3,8 @@
 // the torque the car builder computed for it, with its sump, tyres and final drive.
 
 import { describe, expect, it } from 'vitest';
+import { applyRung } from '../src/audio/load-ladder.ts';
+import { synthConfig } from '../src/audio/synth.ts';
 import { DONORS, factoryBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
 import { driveOf, driveOfPerformance } from '../src/car-designer/drive.ts';
@@ -10,11 +12,17 @@ import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { carDesignerRoute, driveProblem, driveRoute } from '../src/car-designer/routes.ts';
 import { forgetHeldBuild, keepBuild, keptBuild, resetBuildStore } from '../src/car-designer/store.ts';
-import type { CarDrive } from '../src/drivetrain/car-model.ts';
+import { factoryDesign, resolveDriveline } from '../src/drive-layout/designer/constraints.ts';
+import type { DrivelineDesign } from '../src/drive-layout/designer/design.ts';
+import { presetById } from '../src/drive-layout/designer/presets.ts';
+import { overallRatio, primaryRadius } from '../src/drivetrain/awd.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { isDriveRoute } from '../src/ui/car/overview-cars.ts';
+import { LoadedCrank } from '../src/engine/loaded-crank.ts';
+import { EngineSim } from '../src/engine/sim.ts';
 import { peakTorque } from '../src/engine/torque-map.ts';
+import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { engineById } from '../src/data/engines.ts';
 
@@ -30,6 +38,16 @@ const BUILDS = {
   'the Civic with an engine from the engine designer': resolveBuild({
     donor: 'civic-type-r-fk8', engine: { design: { ...designFromSpec(engineById('i4/civic-type-r-k20c1')!), factory: null, boostBar: 1.2 } },
   }),
+  // A donor that drives both axles (stage V3a2), and builds that put a donor on others than its own.
+  'the WRX STI as made': factoryBuild('subaru-wrx-sti-va'),
+  'the WRX STI with the Civic\'s engine, a short final drive and semi-slicks': resolveBuild({
+    donor: 'subaru-wrx-sti-va', engine: { catalogue: 'i4/civic-type-r-k20c1' }, finalDrive: 4.3, tyre: { id: 'semi', size: '245/40 R18' },
+  }),
+  'the WRX STI on its rear axle': resolveBuild({ donor: 'subaru-wrx-sti-va', driveline: { driven: 'rear' } }),
+  'the Civic with both axles driven': resolveBuild({ donor: 'civic-type-r-fk8', driveline: { driven: 'both', frontShare: 0.4 } }),
+  // Drives of the drivetrain designer (stage V9c).
+  'the Civic with a designed all-wheel drive': resolveBuild({ donor: 'civic-type-r-fk8', driveline: { design: presetById('civic-awd-30-70')!.design() } }),
+  'the GT4 designed to pull with its front wheels': resolveBuild({ donor: 'porsche-718-cayman-gt4', driveline: { design: presetById('gt4-fwd')!.design() } }),
 };
 
 describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, build) => {
@@ -50,10 +68,13 @@ describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, bui
   });
 
   it('has the designer\'s gears and final drive: the same speed per 1000 rpm in every gear', () => {
-    const gears = drive.cd.gears;
+    const cd = drive.cd;
+    const gears = cd.gears;
+    const overall = (g: (typeof gears)[number]): number => ('awd' in cd ? overallRatio(cd, g.name) : g.ratio * cd.axle.ratio);
+    const radius = 'awd' in cd ? primaryRadius(cd) : cd.radius[cd.driven[0]]!;
     expect(gears.length).toBe(designer.gearbox.gears.length);
     gears.forEach((g, k) => {
-      const kmhPer1000 = ((1000 * Math.PI) / 30 / (g.ratio * (drive.cd as CarDrive).axle.ratio)) * drive.cd.radius[(drive.cd as CarDrive).driven[0]]! * KMH_PER_MS;
+      const kmhPer1000 = ((1000 * Math.PI) / 30 / overall(g)) * radius * KMH_PER_MS;
       expect(kmhPer1000, `gear ${g.name}`).toBeCloseTo(designer.gearbox.gears[k]!.kmhPer1000, 6);
     });
   });
@@ -61,6 +82,83 @@ describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, bui
   it('has the designer\'s engine torque and its sump', () => {
     expect(peakTorque(drive.map).nm).toBeCloseTo(designer.engine.peakNm, 6);
     expect(drive.engine.spec.systems?.sump ?? null).toEqual(designer.engine.spec.systems?.sump ?? null);
+  });
+});
+
+describe('the axles a build drives on the road', () => {
+  const drivenOf = (name: keyof typeof BUILDS): string => {
+    const cd = driveOf(BUILDS[name]).cd;
+    return 'awd' in cd ? `both ${cd.awd.centre.frontShare}` : cd.driven[0] === 0 ? 'front' : 'rear';
+  };
+
+  it('are the donor\'s, or the ones the build names', () => {
+    expect(drivenOf('the Civic as made')).toBe('front');
+    expect(drivenOf('the WRX STI as made')).toBe('both 0.41');
+    expect(drivenOf('the WRX STI on its rear axle')).toBe('rear');
+    expect(drivenOf('the Civic with both axles driven')).toBe('both 0.4');
+    expect(drivenOf('the Civic with a designed all-wheel drive')).toBe('both 0.3');
+    expect(drivenOf('the GT4 designed to pull with its front wheels')).toBe('front');
+  });
+
+  it('carry the control of the centre in the load only where both turn', () => {
+    expect(driveOf(BUILDS['the WRX STI as made']).spec.driveline).toBeTruthy();
+    expect(driveOf(BUILDS['the WRX STI on its rear axle']).spec.driveline ?? null).toBeNull();
+  });
+});
+
+// The audio thread steps the car by whole samples, whatever the shafts ask: at 44.1 kHz 16 of them are 0.36 ms.
+const FS = 44100;
+
+/** The launch's 0–100 km/h as the audio thread steps it, s. */
+function liveTo100(raw: unknown): { live: number; panel: number; maxStepS: number } {
+  const drive = driveOf(resolveBuild(raw));
+  const sim = new EngineSim(synthConfig(drive.engine).sim);
+  const load = new VehicleLoad(structuredClone(drive.spec));
+  sim.attach(new LoadedCrank(drive.map, load));
+  sim.startImmediately();
+  const synth = { stepSamples: 16, lightGears: false };
+  applyRung(synth, 0, load.maxStepS(), FS);
+  const dt = synth.stepSamples / FS;
+  const run = (s: number): void => {
+    for (let t = 0; t < s; t += dt) sim.step(dt);
+  };
+  run(1);
+  load.command({ kind: 'vehicle', action: 'launch', on: true });
+  for (let t = 0; t < 25 && load.frame().launch !== 'off'; t += 0.25) run(0.25);
+  return { live: load.frame().straight!.to100!, panel: drive.perf.zeroTo100S!, maxStepS: load.maxStepS() };
+}
+
+describe('a designed drive on the road (stage V9c)', () => {
+  const design = (donor: string, patch: Partial<DrivelineDesign>) => ({ donor, driveline: { design: resolveDriveline({ ...factoryDesign(donor), ...patch }) } });
+
+  it.each([
+    ['the Civic with a designed all-wheel drive', BUILDS['the Civic with a designed all-wheel drive']],
+    ['the GT4 designed to pull with its front wheels', BUILDS['the GT4 designed to pull with its front wheels']],
+    // A clutch that needs time, one too small for the tyres, a viscous one, and one the driver engages.
+    ['a clutch to the Civic\'s rear axle that needs slip', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'slip', couplingNm: 300 })],
+    ['a viscous coupling to the Civic\'s rear axle', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'viscous' })],
+    // A clutch for each wheel, in place of the differential and on it, which the load's control steps (stage V8c).
+    ['a clutch for each rear wheel of the Civic', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', deviceR: 'twin-clutch' })],
+    ['a superposition unit on the WRX STI\'s rear axle', design('subaru-wrx-sti-va', { deviceR: 'superposition' })],
+    ['a part-time drive in the 911', design('porsche-911-carrera-t-992', { driven: 'both', cls: 'part-time', dogEngaged: true })],
+  ])('%s: 0–100 km/h is the panel\'s', (_name, raw) => {
+    const { live, panel } = liveTo100(raw);
+    expect(Math.abs(live / panel - 1)).toBeLessThan(0.06);
+  });
+});
+
+describe('a dual-clutch donor on both axles, whose shafts turn at wheel speed', () => {
+  const GT4 = 'porsche-718-cayman-gt4';
+
+  it.each([0.35, 0.9])('drives without the solver diverging, on a front share of %f', (frontShare) => {
+    const { live, panel } = liveTo100({ donor: GT4, driveline: { driven: 'both', frontShare } });
+    expect(Math.abs(live / panel - 1)).toBeLessThan(0.06);
+  });
+
+  it('with an ideal box in its place gets the shafts of a transaxle, which turn at the pinions\' speed', () => {
+    const { live, panel, maxStepS } = liveTo100({ donor: GT4, driveline: { driven: 'both', frontShare: 0.35 }, gearbox: { ideal: { gears: 6, spread: 4.3 } } });
+    expect(maxStepS).toBeGreaterThan(16 / FS);
+    expect(Math.abs(live / panel - 1)).toBeLessThan(0.06);
   });
 });
 

@@ -46,8 +46,8 @@ export class DrivePose {
     this.pose = { angles: new Array<number>(box.members.length).fill(0), sleeves: Object.fromEntries(this.sleeveIds.map((id) => [id, 0])), meshPower: box.meshes.map(() => 0) };
   }
 
-  /** The pose of `frame`, `dt` s after the last one. The same object every call. */
-  update(frame: VehicleFrame, dt: number): TablePose {
+  /** The pose of `frame`, `dt` s after the last one. The same object every call. A recorded run gives only what it reads. */
+  update(frame: Pick<VehicleFrame, 'phi' | 'lever' | 'gear' | 'clutch' | 'dct'>, dt: number): TablePose {
     const { core, rows, pose } = this;
     const n = core.n;
     const P = core.P;

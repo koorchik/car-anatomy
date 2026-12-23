@@ -9,7 +9,7 @@ import type { DesignRun } from '../../gearbox-designer/drive-run.ts';
 import type { GearboxPerformance } from '../../gearbox-designer/evaluate.ts';
 import type { GearboxReliability } from '../../gearbox-designer/reliability.ts';
 import { gearboxCausesOf, type GearboxCause } from '../../gearbox-designer/sensitivity.ts';
-import { runnable } from '../../gearbox-designer/drive-run.ts';
+import { fullRun } from '../../gearbox-designer/drive-run.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { DESIGNER_WORDS } from '../widgets/designer-actions.ts';
@@ -183,7 +183,7 @@ export class GearboxResultsPanel {
   private renderActions(): void {
     // The whole core's run drives a manual box through its clutch and sleeves; the two clutches of a dual-clutch box and
     // the flat shifts of a dog box need drivers of their own (stage K10b leaves them to the quick model).
-    const runs = !this.design || runnable(this.design);
+    const runs = !this.design || fullRun(this.design);
     const drive = `<button type="button" class="btn btn-primary${runs ? '' : ' gbd-off'}" data-act="drive"${this.running || !runs ? ' disabled' : ''}>${this.running ? t('Їде…') : t('Проїхати')}</button>`;
     const pin = this.pinned
       ? `<button type="button" class="btn" data-act="unpin">${DESIGNER_WORDS.unpin()}</button>`
@@ -296,7 +296,7 @@ export class GearboxResultsPanel {
       [t('Оберти на 100 і 120 км/год у вищій'), t('{a} і {b} об/хв', { a: num(perf.topRpmAt100), b: num(perf.topRpmAt120) })],
       [t('Смуга потужності'), t('{a}–{b} об/хв', { a: num(perf.powerBand[0]), b: num(perf.powerBand[1]) })],
       [t('Найкрутіший ухил рушання'), `${num(perf.startGradePct)} %`],
-      [t('Ухил, коли одне ведуче колесо на льоду'), `${num(perf.iceGradePct, 1)} %`],
+      ...(perf.iceGradePct === null ? [] : [[t('Ухил, коли одне ведуче колесо на льоду'), `${num(perf.iceGradePct, 1)} %`] as [string, string]]),
       ...this.shiftRows(),
       ...sync,
       [t('Запас зчеплення'), num(c.margin, 2)],

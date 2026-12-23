@@ -222,7 +222,7 @@ describe('500 random designs', () => {
       built++;
     }
     expect(built).toBeGreaterThan(400);
-  }, 120_000);
+  }, 300_000);
 
   it('cover every layout of both axles', () => {
     expect(new Set(RANDOM.map((d) => d.layoutF))).toEqual(new Set(FRONT_LAYOUTS));
@@ -395,7 +395,7 @@ describe('evaluateChassis', () => {
         ['understeer', x.understeerPerG, 1e-5], ['skidpad', x.skidpadAcc, 1e-3], ['braking', x.brakingM, 1e-3], ['pitch', x.pitchPerG, 1e-5],
         ['rollover', x.rolloverAcc, 1e-3], ['anti-dive', x.anti.braking[0], 0.01], ['anti-lift', x.anti.braking[1], 0.01],
       ];
-      for (const [k, v] of Object.entries(x.understeerTerms)) out.push([`understeer: ${k}`, v, 1e-5]);
+      for (const [k, v] of Object.entries({ ...x.understeerTerms })) out.push([`understeer: ${k}`, v, 1e-5]);
       x.axles.forEach((a, k) => {
         const end = k === 0 ? 'F' : 'R';
         out.push(

@@ -37,6 +37,7 @@ const MX5_ND: PageCar = {
     tyres: ['195/50 R16', '195/50 R16'],
     layouts: ['double-wishbone', 'multilink'],
   }),
+  engineAt: 'front',
   facts: [
     t('Спереду подвійні поперечні важелі, ззаду багаторичажна підвіска.'),
     t('Car and Driver на передсерійному MX-5 Club 2016 року: 0,90 g на колі діаметром 300 футів (91 м), гальмування з 70 миль/год до зупинки за 158 футів (48 м).'),
@@ -62,6 +63,7 @@ const GT3_992: PageCar = {
     tyres: ['255/35 ZR20', '315/30 ZR21'],
     layouts: ['double-wishbone', 'multilink'],
   }),
+  engineAt: 'rear',
   facts: [
     t('Перший серійний 911 з подвійними поперечними важелями спереду замість стійок Макферсон. Таку передню підвіску Porsche перенесла з гоночного 911 RSR: кулак тримають два важелі, тож розвал набирається на всьому ході, а стійка не мусить ще й тримати колесо.'),
     t('На оновленому 992.2 коротші відбійники додали 27 мм ходу спереду й 24 мм ззаду.'),
@@ -100,6 +102,7 @@ const BRZ_ZD8: PageCar = {
     tyres: ['215/40 R18', '215/40 R18'],
     layouts: ['macpherson', 'double-wishbone'],
   }),
+  engineAt: 'front',
   facts: [t('Спереду стійки Макферсон, ззаду подвійні поперечні важелі: сторінка показує задню вісь. Те саме шасі має Toyota GR86.')],
   sources: ['https://en.wikipedia.org/wiki/Toyota_86'],
   unverified: ['frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size'],

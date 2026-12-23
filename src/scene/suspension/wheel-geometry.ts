@@ -43,9 +43,9 @@ export function discGeometry(face: number, ringIn: number, ringOut: number): THR
   return merge(parts).rotateZ(-Math.PI / 2);
 }
 
-/** Wheel: the rim and five spokes from the centre disc to the outer lip, along +X from the wheel centre. */
-export function wheelGeometry(rimR: number, rimW: number, face: number): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [lathe(rimProfile(rimR, rimW), 72)];
+/** Wheel: the rim and five spokes from the centre disc to the outer lip, along +X from the wheel centre; `well` as in rimProfile. */
+export function wheelGeometry(rimR: number, rimW: number, face: number, well?: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [lathe(rimProfile(rimR, rimW, well), 72)];
   // Centre disc with the bore, at the hub face.
   parts.push(lathe([[0.36, face], [0.9, face], [0.95, face + 0.08], [0.85, face + 0.2], [0.36, face + 0.2], [0.36, face]], 48, true));
   // Lathe frame: y is the axle, x and z are radial. Spokes slope outboard from the centre disc to the outer lip.

@@ -6,18 +6,27 @@
 // A ready car of the site is the build with nothing replaced (factoryBuild): the drive mode (stage C6a) takes a build,
 // so #/car/<car>?m=drive and #/car/designer/<code>?m=drive open the same drive. Plain data, no DOM and no text.
 
-import { awdCarById } from '../data/awd-cars.ts';
 import { CAR_LIST } from '../data/cars.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import type { Design } from '../designer/design.ts';
+import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
 import type { SumpKind } from '../engine/systems-spec.ts';
 import type { DiffChoice, GearboxDesign } from '../gearbox-designer/design.ts';
+import { ownLine } from '../gearbox-designer/line-car.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 
 export type BuildEngine = { catalogue: string } | { design: Design };
 export type BuildGearbox = { catalogue: string } | { design: GearboxDesign } | { ideal: IdealGearbox };
+
+/** The donor on other driven axles than its own: one axle, or both behind free centre gears that give the front axle
+ *  `frontShare` of the torque. */
+export type SimpleDriveline = { driven: 'front' | 'rear' } | { driven: 'both'; frontShare: number };
+/** What turns the wheels in place of the donor's own drive: a simple change of axles, whose new parts weigh nothing, or
+ *  a design of the drivetrain designer on this donor (stage V9c). The engine and the gearbox do not move (driveline.ts). */
+export type DrivelineChoice = SimpleDriveline | { design: DrivelineDesign };
+export const FRONT_SHARE = { min: 0.1, max: 0.9 } as const;
 
 /** The oil page's stand-in box: this many gears in a geometric row, first over top `spread`, top at the limiter at v_max. */
 export interface IdealGearbox {
@@ -41,6 +50,8 @@ export interface CarBuild {
   tyre: { id: TyreId; size: string } | null;
   /** Piston engines only: the sump type and oil, as in the engine designer; null: the engine's own. */
   lubrication: { sump: SumpKind; oilL: number } | null;
+  /** Null: the donor's. */
+  driveline: DrivelineChoice | null;
 }
 
 /** The gear count and spread of an ideal box, when the visitor first picks one: the oil page's (DRIVELINE). */
@@ -52,25 +63,20 @@ export const FINAL_DRIVE = { min: 2, max: 5.5 } as const;
 
 /**
  * Cars a build can start from: those whose body the overview draws (dimensions and packaging, for the bay and the
- * shell) and whose driveline the gearbox section models (a DriveCar). A car gains both as the overview grows (stage C8).
+ * shell) and whose driveline the gearbox section models: a DriveCar, or a Driveline with both axles driven (the WRX STI
+ * through drivelineOfAwdCar). A car gains both as the overview grows (stage C8).
  */
-export const DONORS: readonly CarRecord[] = CAR_LIST.filter((c) => c.dimensions && c.packaging && driveCarById(c.id));
+export const DONORS: readonly CarRecord[] = CAR_LIST.filter((c) => c.dimensions && c.packaging && (driveCarById(c.id) || (c.gearbox && ownLine(c.id))));
 
 export const donorById = (id: string): CarRecord | undefined => DONORS.find((c) => c.id === id);
 
 /** The default donor: the Civic, as the plan's entry opens it. */
 export const DEFAULT_DONOR = 'civic-type-r-fk8';
 
-/**
- * A ready car with both axles driven that is no donor yet (stage V3a1): the builder does not take it, but the drive takes
- * its factory build (drive-awd.ts). It has a body to draw, as a donor has.
- */
-export const readyAwdCar = (id: string): CarRecord | undefined => CAR_LIST.find((c) => c.id === id && c.dimensions && c.packaging && awdCarById(id) && !donorById(id));
-
 /** The car as it left the factory: its own engine and nothing replaced. */
 export const factoryBuild = (donor: string): CarBuild => {
-  const car = donorById(donor) ?? readyAwdCar(donor) ?? donorById(DEFAULT_DONOR)!;
-  return { donor: car.id, engine: { catalogue: car.engine }, gearbox: null, finalDrive: null, differential: null, suspension: null, tyre: null, lubrication: null };
+  const car = donorById(donor) ?? donorById(DEFAULT_DONOR)!;
+  return { donor: car.id, engine: { catalogue: car.engine }, gearbox: null, finalDrive: null, differential: null, suspension: null, tyre: null, lubrication: null, driveline: null };
 };
 
 /** Nothing replaced: the build is its donor as made. */

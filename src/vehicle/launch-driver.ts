@@ -29,7 +29,7 @@ import type { ManualControl } from '../drivetrain/control/manual.ts';
 import { clampPedal } from '../drivetrain/elements.ts';
 import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import { LOCKED } from '../drivetrain/solver.ts';
-import type { CrankInput, EngineRequest } from '../engine/load.ts';
+import { readRequest, REQUEST_SIZE, writeRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
 import type { LongitudinalTyre } from './tyre.ts';
 import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -371,7 +371,7 @@ export class LaunchDriver {
     return this.request;
   }
 
-  static readonly SNAPSHOT = 8 + WHEELS;
+  static readonly SNAPSHOT = 8 + WHEELS + REQUEST_SIZE;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = LAUNCH_PHASES.indexOf(this.phase);
@@ -383,6 +383,7 @@ export class LaunchDriver {
     out[o + 6] = this.slipFelt;
     out[o + 7] = this.grip;
     out.set(this.brakeCap, o + 8);
+    writeRequest(this.request, out, o + 8 + WHEELS);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -395,5 +396,6 @@ export class LaunchDriver {
     this.slipFelt = from[o + 6]!;
     this.grip = from[o + 7]!;
     this.brakeCap.set(from.subarray(o + 8, o + 8 + WHEELS));
+    readRequest(this.request, from, o + 8 + WHEELS);
   }
 }

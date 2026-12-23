@@ -3,29 +3,28 @@
 // on another place of the track, while the same distance is the same corner as long as the circuit is the same. Within
 // the oil page lt= is the time into its own lap, and an old link with it opens there. No DOM, no text.
 
+import { finiteNumber } from '../shared/parse.ts';
+import { Metres, Seconds } from '../shared/units.ts';
 import { timeAtDistance, type LapTrace } from './lap.ts';
 
-/** The distance from the start as ls= carries it, m: whole metres, so a link lands within half a metre. */
-export const lapDistanceParam = (s: number): string => String(Math.round(s));
+/** The distance from the start as ls= carries it: whole metres, so a link lands within half a metre. */
+export const lapDistanceParam = (s: Metres): string => String(Math.round(s));
 
-const finite = (text: string | undefined): number | null => {
-  if (text === undefined || text.trim() === '') return null;
-  const x = Number(text);
-  return Number.isFinite(x) ? x : null;
-};
-
-/** The distance from the start an address carries (ls=), m, or null without a number there. */
-export const lapDistanceOf = (query: Readonly<Record<string, string | undefined>>): number | null => finite(query.ls);
+/** The distance from the start an address carries (ls=), or null without a number there. */
+export function lapDistanceOf(query: Readonly<Record<string, string | undefined>>): Metres | null {
+  const s = finiteNumber(query.ls);
+  return s === null ? null : Metres(s);
+}
 
 /**
  * The time on this trace a page opens at from its address: ls= (metres from the start, from another page) first, lt=
  * (seconds into this page's own lap) after, wrapped into the lap; null without either.
  */
-export function lapMomentTime(trace: LapTrace, query: Readonly<Record<string, string | undefined>>): number | null {
+export function lapMomentTime(trace: LapTrace, query: Readonly<Record<string, string | undefined>>): Seconds | null {
   const s = lapDistanceOf(query);
   if (s !== null) return timeAtDistance(trace, s);
-  const t = finite(query.lt);
+  const t = finiteNumber(query.lt);
   if (t === null) return null;
   const T = trace.lapTime;
-  return ((t % T) + T) % T;
+  return Seconds(((t % T) + T) % T);
 }
