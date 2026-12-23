@@ -23,10 +23,19 @@ export const DRIVETRAINS_CENTRE_LSD_EN: Record<string, string> = {
     'A tightly pressed clutch keeps the axles from turning differently, and the car resists turning',
   'Два колеса в повітрі по діагоналі зупинять і його, якщо диференціали в мостах вільні':
     'Two wheels in the air on a diagonal stop it too if the axle differentials are open',
-  'Audi 80 quattro 1986 року: міжосьовий Torsen, 50:50, до 75 % моменту на одну вісь':
-    'Audi 80 quattro of 1986: a Torsen center differential, 50:50, up to 75% of the torque to one axle',
-  'Audi RS 4 2005 року: планетарний самоблок 40:60, до 60 % вперед і до 80 % назад':
-    'Audi RS 4 of 2005: a planetary limited slip, 40:60, up to 60% to the front and up to 80% to the rear',
-  'Audi RS 5 2010 року: міжосьовий із коронними шестернями, до 70 % вперед і до 85 % назад':
-    'Audi RS 5 of 2010: a center differential with crown gears, up to 70% to the front and up to 85% to the rear',
+  'Покоління quattro': 'The generations of quattro',
+  'Audi quattro: конічний міжосьовий, 50:50, без самоблока. Його й задній міст блокує водій, а ABS, яку почали ставити 1983 року, із замкненим міжосьовим не працює.':
+    'Audi quattro: a bevel center differential, 50:50, without a limited slip. The driver locks it and the rear axle, and ABS, fitted from 1983, does not work while the center is locked.',
+  'Audi 80 quattro: Torsen, 50:50. Під навантаженням блокується сам і віддає до 75 % моменту осі, що тримає. Щойно водій відпускає газ, розмикається, тож ABS працює завжди.':
+    'Audi 80 quattro: a Torsen, 50:50. Under load it locks by itself and gives up to 75% of the torque to the axle that grips. It lets go as soon as the driver lifts off the gas, so ABS always works.',
+  'Audi RS 4: планетарний самоблок, 40:60. Косі зубці притискають диски, і момент переходить: до 60 % вперед або до 80 % назад.':
+    'Audi RS 4: a planetary limited slip, 40:60. Its helical teeth press the plates together, and the torque moves: up to 60% to the front or up to 80% to the rear.',
+  'Audi RS 5: коронні шестерні, 40:60. До 70 % вперед або до 85 % назад, а сам вузол важить 4,8 кг, приблизно на 2 кг менше за попередній.':
+    'Audi RS 5: crown gears, 40:60. Up to 70% to the front or up to 85% to the rear, and the unit weighs 4.8 kg, some 2 kg less than the one before it.',
+  'Три останні пристрої можна поставити на шасі STI в сцені {link}.': 'The last three devices can be put on the STI’s chassis in the scene {link}.',
+  '«Чому 41:59»': '“Why 41:59”',
+  'Audi Q7: той самий планетарний самоблок у власній роздавальній коробці, а вал до передньої осі крутить ланцюг':
+    'Audi Q7: the same planetary limited slip in a transfer case of its own, with a chain turning the shaft to the front axle',
+  'Audi RS 6 (C8): міжосьовий 40:60, до 70 % вперед і до 85 % назад':
+    'Audi RS 6 (C8): a 40:60 center, up to 70% to the front and up to 85% to the rear',
 };

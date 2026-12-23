@@ -34,6 +34,8 @@ export interface LaunchCar {
   cgHeightM: number;
   /** Peak friction of one tyre at this load on this road: the tyre's own times the surface's share. */
   peakMu(wheelLoadN: number): number;
+  /** The same of a rear tyre, on a road whose surface differs under the two axles; absent: as `peakMu`. */
+  peakMuRear?(wheelLoadN: number): number;
   /** Power at the driven wheels, W. */
   wheelPowerW: number;
   /** Rolling resistance and drag at a speed, N. */
@@ -52,6 +54,9 @@ export interface TractionLimit {
   /** Fixed-point steps the loads took. */
   iterations: number;
 }
+
+/** The friction a rear tyre has at a load: its own surface's where the road differs under the axles. */
+const rearPeakMu = (car: LaunchCar, fz: number): number => (car.peakMuRear ? car.peakMuRear(fz) : car.peakMu(fz));
 
 /** The limit in g, as the research's table counts it: thrust over weight, before rolling resistance and drag. */
 export const limitG = (car: Pick<LaunchCar, 'massKg'>, limit: Pick<TractionLimit, 'thrustN'>): number => limit.thrustN / (car.massKg * G);
@@ -102,7 +107,7 @@ export function tractionLimit(car: LaunchCar, s: number | null): TractionLimit {
   let loadF = phi * weight;
   let loadR = weight - loadF;
   let muF = car.peakMu(loadF / 2);
-  let muR = car.peakMu(loadR / 2);
+  let muR = rearPeakMu(car, loadR / 2);
   let at = closedForm(phi, k, muF, muR, s);
   let iterations = 0;
   while (iterations < MAX_ITERATIONS) {
@@ -111,7 +116,7 @@ export function tractionLimit(car: LaunchCar, s: number | null): TractionLimit {
     loadR = weight - loadF;
     // An axle off the road has no friction to ask for; keep the last one, its limit is zero either way.
     if (loadF > 0) muF = car.peakMu(loadF / 2);
-    muR = car.peakMu(loadR / 2);
+    muR = rearPeakMu(car, loadR / 2);
     const next = closedForm(phi, k, muF, muR, s);
     const settled = Math.abs(next.t - at.t) < TOLERANCE;
     at = next;
@@ -219,7 +224,7 @@ export function launchAt(car: LaunchCar, trace: LaunchTrace, splitFront: number,
   out.loadF = Math.max(0, car.frontShare * weight - moved);
   out.loadR = weight - out.loadF;
   out.capF = out.loadF > 0 ? car.peakMu(out.loadF / 2) * out.loadF : 0;
-  out.capR = car.peakMu(out.loadR / 2) * out.loadR;
+  out.capR = rearPeakMu(car, out.loadR / 2) * out.loadR;
   const s = laneShare(trace.lane, splitFront) ?? out.capF / (out.capF + out.capR);
   out.driveF = s * thrust;
   out.driveR = (1 - s) * thrust;

@@ -57,8 +57,12 @@ export class LoadLadder {
   }
 }
 
-/** What the audio thread itself gives up at a rung: the synth's step and its gears' voice (the worklet, each block). */
+/**
+ * What the audio thread itself gives up at a rung: the synth's step and its gears' voice (the worklet, each block).
+ * A load whose longest stable step is under the usual 16 samples gets 8 whatever the rung: a dual-clutch car put on
+ * both axles in the car builder has shafts so stiff (0.15 ms) that 16 samples (0.36 ms at 44.1 kHz) make them diverge.
+ */
 export function applyRung(synth: { stepSamples: number; lightGears: boolean }, rung: LadderRung, maxStepS: number, sampleRate: number): void {
-  synth.stepSamples = rung >= 1 && maxStepS >= 32 / sampleRate ? 32 : 16;
+  synth.stepSamples = rung >= 1 && maxStepS >= 32 / sampleRate ? 32 : maxStepS < 16 / sampleRate ? 8 : 16;
   synth.lightGears = rung >= 2;
 }

@@ -11,7 +11,7 @@ import { SUSPENSION_CAR_LINKS, SUSPENSION_PAGE_IDS } from '../src/data/suspensio
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import type { CatalogueTableData } from '../src/shell/catalogue.ts';
 import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
-import { pageShown } from '../src/shell/registry.ts';
+import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { CAR_CATALOGUE } from '../src/ui/car/catalogue.ts';
 import { OVERVIEW_CARS, overviewCarId } from '../src/ui/car/overview-cars.ts';
@@ -145,6 +145,16 @@ describe('the table of all the cars', async () => {
     expect(hrefs.filter((l) => l === '#/suspensions/macpherson/porsche-718-cayman-gt4')).toHaveLength(2);
     const gearbox = CAR_LIST[i]!.gearbox;
     if (gearbox) expect(hrefs).toContain(`#/gearboxes/${gearbox}`);
+  });
+
+  it('leads from every car of an open layout’s page to that page, by the name of its drive', () => {
+    const led = CAR_LIST.flatMap((car, i) => (data.cards[i]!.links ?? []).filter((l) => l.href?.startsWith('#/drivetrains/')).map((l) => ({ car: car.id, page: parseRoute(l.href!).path[0]!, title: l.title, drive: car.drive })));
+    expect(led.length).toBeGreaterThanOrEqual(OVERVIEW_CARS.length);
+    for (const id of OVERVIEW_CARS) expect(led.filter((l) => l.car === id), id).toHaveLength(1);
+    for (const { car, page, title, drive } of led) {
+      expect(pageShown('drivetrains', page) && pageHasCar('drivetrains', page, car), `${car} → ${page}`).toBe(true);
+      expect(title).toBe({ fwd: 'Передній привід', rwd: 'Задній привід', awd: 'Повний привід' }[drive]);
+    }
   });
 
   it('leads from the Focus RS to its gearbox, which its record leaves to its driveline', () => {

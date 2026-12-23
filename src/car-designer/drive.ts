@@ -5,9 +5,11 @@
 // gearbox designer's full core of that design (designCarDrive), the chassis the suspension's model of the build's
 // chassis design under the car's mass (buildChassis), handed to the audio thread as plain data (chassisCore) on the
 // whole chassis (road-chassis.ts). The engine's torque under load is the same map the gearbox model ran the build's
-// 0–100 km/h with. A ready car with both axles driven is no donor of the builder yet, so its factory build goes its own
-// way (drive-awd.ts). Main thread only: it derives.
+// 0–100 km/h with. A build that drives both axles, or another one than its donor's, takes the core of its driveline
+// (designLineDrive), with the control of what sits between the axles in the load. Main thread only: it derives.
 
+import { buildAwdLineDrive } from '../data/car-drive.ts';
+import { centreLevelOptions } from '../data/centre-levels.ts';
 import { torqueMapFor } from '../designer/torque-map.ts';
 import { vehicleLoadSpec } from '../drivetrain/car-load.ts';
 import type { AwdDrive } from '../drivetrain/awd.ts';
@@ -15,26 +17,22 @@ import type { CarDrive } from '../drivetrain/car-model.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import { launchSpecOf } from '../drivetrain/launch-spec.ts';
+import { RUN } from '../drivetrain/runs.ts';
 import { designCarDrive } from '../gearbox-designer/drive-run.ts';
+import { designLineDrive } from '../gearbox-designer/line.ts';
 import type { DesignEngine } from '../gearbox-designer/vehicle.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
-import { factoryBuild, isFactory, readyAwdCar, type CarBuild } from './build.ts';
-import { awdDriveSteps } from './drive-awd.ts';
+import { factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { driveProblem } from './routes.ts';
-import { evaluateSteps, type BuildEngineParts, type CarPerformance } from './evaluate.ts';
+import { evaluateSteps, type CarPerformance } from './evaluate.ts';
 
-/** What the drive reads of a car: the builder's evaluation of a build has it all, a ready four-wheel-drive car this much. */
-export type DrivePerformance = Pick<CarPerformance, 'build' | 'donor' | 'car' | 'vehicle' | 'massKg' | 'frontShare' | 'zeroTo100S' | 'lap' | 'lapTimeS' | 'chassisDesign'> & {
-  engine: BuildEngineParts & Pick<CarPerformance['engine'], 'peakNm'>;
-};
-
-/** A build on the road: by default whichever axles it drives (`'awd' in cd`); the builder's own evaluation drives one. */
-export interface DriveBuild<P extends DrivePerformance = CarPerformance | DrivePerformance, D extends CarDrive | AwdDrive = CarDrive | AwdDrive> {
+/** A build on the road, whichever axles it drives (`'awd' in cd`). */
+export interface DriveBuild<D extends CarDrive | AwdDrive = CarDrive | AwdDrive> {
   build: CarBuild;
-  perf: P;
+  perf: CarPerformance;
   /** The engine the Drive runs and the 3D shows, and its torque map under load. */
   engine: Engine;
   map: EngineTorqueMap;
@@ -51,18 +49,34 @@ function designEngineOf(p: CarPerformance): DesignEngine | undefined {
   return { key: JSON.stringify(d), map: torqueMapFor(d, e.perf, d.factory?.published ?? null), firingPerRev: (e.engine.cylinders.length * 360) / e.engine.cycle };
 }
 
+/**
+ * The drivetrain of an evaluated build: the design's own axle, or its driveline (driveline.ts). A car with both axles
+ * driven, as made, is the site's own drive of it to the bit, and while the build keeps the donor's centre it has the
+ * clutch of the driver's levels on a car that has them (src/data/centre-levels.ts).
+ */
+function driveOfLine(perf: CarPerformance): CarDrive | AwdDrive {
+  const { build, donor, line } = perf;
+  if (!line) return designCarDrive(perf.gearboxDesign, designEngineOf(perf));
+  const centre = build.driveline ? {} : centreLevelOptions(donor.id);
+  if (isFactory(build)) return buildAwdLineDrive(donor.id, centre);
+  return designLineDrive(perf.gearboxDesign, { ...line, car: perf.car }, designEngineOf(perf), centre);
+}
+
 /** The drive of an evaluated build. Throws when the drive cannot take it (driveProblem: the donor, the chassis or the box). */
-export function driveOfPerformance(perf: CarPerformance): DriveBuild<CarPerformance, CarDrive> {
+export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   const problem = driveProblem(perf);
   if (problem) throw new Error(`drive: the build on ${perf.donor.id} cannot be driven (${problem})`);
-  const cd = designCarDrive(perf.gearboxDesign, designEngineOf(perf));
+  const cd = driveOfLine(perf);
   if (!perf.chassisDesign) throw new Error(`drive: the build on ${perf.donor.id} has no chassis model`);
   const base = catalogueChassis(perf.chassisDesign);
   // The chassis pushes against the build's road load and turns a live axle by the build's final drive.
-  const chassis = buildChassis({ ...base, longitudinal: { ...base.longitudinal, roadLoad: perf.vehicle.roadLoad, finalDrive: cd.drive.finalDrive.ratio } });
+  const finalDrive = 'awd' in cd ? cd.awd.rear.finalDrive.ratio : cd.drive.finalDrive.ratio;
+  const chassis = buildChassis({ ...base, longitudinal: { ...base.longitudinal, roadLoad: perf.vehicle.roadLoad, finalDrive } });
   const base0 = vehicleLoadSpec(cd);
-  // The quasi-static model's upshifts and pauses, so the straight's run is the protocol of the builder's 0–100 km/h.
-  const shifts = perf.gearbox.shifts;
+  // The quasi-static model's upshifts and pauses, so the straight's run is the protocol of the builder's 0–100 km/h. A
+  // car with both axles driven shifts as in awd-runs.ts, short of the limiter; as made it is that run's own protocol.
+  const atMost = cd.map.limitRpm - RUN.shiftMarginRpm;
+  const shifts = !('awd' in cd) ? perf.gearbox.shifts : isFactory(perf.build) ? [] : perf.gearbox.shifts.map((s) => ({ ...s, rpmBefore: Math.min(s.rpmBefore, atMost) }));
   const spec: VehicleLoadSpec = {
     ...base0,
     chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: cd.tyre, radius: Array.from(cd.radius) } },
@@ -76,8 +90,6 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild<CarPerforma
  * frames (evaluateSteps).
  */
 export function* driveSteps(build: CarBuild): Generator<void, DriveBuild, void> {
-  const ready = readyAwdCar(build.donor);
-  if (ready && isFactory(build)) return yield* awdDriveSteps(ready, build);
   const steps = evaluateSteps(build);
   for (;;) {
     const r = steps.next();

@@ -455,7 +455,6 @@ export const CAR_EN: Record<string, string> = {
     'NHTSA measured the weight split, the center of mass height and the moments of inertia on another car with the same body, the {car}, so for this car they are approximate.',
   'моменти інерції': 'moments of inertia',
   'Задній міст і кардан': 'Rear axle and driveshaft',
-  'Сторінка диференціала з заднім мостом цього авто.': 'The differential page with this car’s rear axle.',
   'розмір шин': 'tire size',
   'коефіцієнт аеродинамічного опору': 'drag coefficient',
   'площа лобової проєкції': 'frontal area',
@@ -473,6 +472,10 @@ export const CAR_EN: Record<string, string> = {
   'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver holds the steering. 0–100 by the model of the gearbox and the drivetrain: {qs} s.',
   'Збірка: {donor} з двигуном {engine}, {mass} кг.': 'Build: {donor} with the {engine} engine, {mass} kg.',
   'Роторний двигун в авто 3D поки не малює: на моделі двигун донора.': 'The 3D cannot draw a rotary engine in a car yet: the model shows the donor\'s engine.',
+  'Привід збірки повний, на передню вісь іде {pct} % моменту.': 'This build drives both axles, with {pct} % of the torque to the front.',
+  'Привід збірки передній.': 'This build drives the front axle.',
+  'Привід збірки задній.': 'This build drives the rear axle.',
+  'На моделі привід донора: іншого приводу 3D поки не малює.': "The model shows the donor's driveline: the 3D cannot draw another one yet.",
   'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',
   'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':
     'Launch: the throttle floored, but the engine gives no more torque than the tires take, and the clutch slips to hold the revs until the input shaft catches up.',
@@ -491,7 +494,6 @@ export const CAR_EN: Record<string, string> = {
   // Stage C8b: the WRX STI's four-wheel drive, its double-wishbone rear and its top-mounted intercooler.
   'максимальна швидкість': 'top speed',
   'чи обмежено максимальну швидкість': 'whether the top speed is limited',
-  'Повний привід: коробка, міжосьовий диференціал і мости': 'All-wheel drive: gearbox, center differential and axles',
   'конічний': 'bevel',
   'планетарний': 'planetary',
   '{kind}, з блокуванням': '{kind}, lockable',
@@ -526,7 +528,11 @@ export const CAR_EN: Record<string, string> = {
   'Задній диференціал': 'Rear differential',
   'Двигун стоїть уздовж спереду, перед передньою віссю, а коробка позаду нього. У картері коробки стоїть передня головна передача з диференціалом, а з хвоста коробки міжосьовий диференціал через кардан крутить задній міст. Тягнуть усі чотири колеса, тож на слизькій дорозі й на виході з повороту авто втрачає зчеплення пізніше, але три диференціали й кардан додають маси й тертя.':
     'The engine sits lengthwise at the front, ahead of the front axle, and the gearbox behind it. The front final drive and its differential sit in the gearbox case, and from the gearbox’s tail the center differential turns the rear axle through the driveshaft. All four wheels pull, so on a slippery road and out of a turn the car loses grip later, but the three differentials and the driveshaft add mass and friction.',
-  'Сторінка повного приводу з цим авто.': 'The all-wheel drive page with this car.',
+  // Stage V11a: every car leads to the page of its layout in the drivetrains section.
+  'Сторінка приводу цього авто: від коробки до коліс.': 'This car’s drivetrain page: from the gearbox to the wheels.',
+  'Привід: передній': 'Drivetrain: front-wheel drive',
+  'Привід: задній': 'Drivetrain: rear-wheel drive',
+  'Привід: повний': 'Drivetrain: all-wheel drive',
   // The drive on the lap and the live oil (stage C6b).
   'Їзда: коло': 'The drive: the lap',
   'Траса': 'Road',

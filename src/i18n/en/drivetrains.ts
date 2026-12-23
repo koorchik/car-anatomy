@@ -168,4 +168,22 @@ export const DRIVETRAINS_EN: Record<string, string> = {
     'Wider rear tires: both axles carry the same model tire, fitted to the mean wheel load. The Porsche 718 GT4 and 911 have wider ones at the rear, so their real rear axle holds a little better.',
   'Різниці у втратах: до коліс доходить {n} % потужності в кожному приводі (оцінка), а справжній повний губить трохи більше.':
     'The difference in losses: {n}% of the power reaches the wheels in every drive (an estimate), while a real all-wheel drive loses a little more.',
+  'Повний': 'All-wheel',
+  'Повна модель не порахувалася: їде спрощена, без коробки й перемикань.': 'The full model could not be worked out: the simple one runs, with no transmission or shifts.',
+  'Рахую заїзд повної моделі: {n} з {of}. Поки що цифри спрощеної, без перемикань.': 'Working out the full model’s run: {n} of {of}. Until then the figures are the simple model’s, without shifts.',
+  'Їде повна модель: коробка, зчеплення, підвіска, ковзання шин. Без звуку: сповільнений запис мав би чужий тон.':
+    'The full model runs: transmission, clutch, suspension, tire slip. No sound: a slowed recording would have the wrong pitch.',
+  'Своєї підвіски цього авто на сайті ще немає, тут типова.': 'The site does not have this car’s own suspension yet, so a typical one stands in.',
+  'З таким центром мас одне з авто перекидається назад: далі його заїзду немає.': 'With the center of mass here one of the cars tips over backwards: its run ends there.',
+  'Прискорення в заїзді, тонкі лінії — межа': 'Acceleration in the run, thin lines are the limit',
+  'Прискорення чотирьох приводів у заїзді залежно від швидкості, з провалами на перемиканнях, і тонкими лініями межа шин і потужності':
+    'Acceleration of the four drives in the run against speed, with dips at the shifts, and thin lines for the limit of tires and power',
+  'перекинулось назад': 'tipped over backwards',
+  'до 100 дійшло, а свій привід за час заїзду ні': 'reached 100, its own drive did not within the run',
+  'до 100 за час заїзду не дійшло': 'did not reach 100 within the run',
+  '0–100: {d} проти свого приводу, модель: те саме авто з іншим приводом': '0–100: {d} against its own drive, a model: the same car with another drive',
+  'Решта — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. «Повний ідеальний» — повний із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням. Стовпчик «Межа» дає замкнена формула.':
+    'The rest are a model: the same car with another drive, without the weight of the extra axle and shafts. “All-wheel ideal” is all-wheel drive with a locked center: on a straight the split follows the load by itself. The “Limit” column comes from the closed-form formula.',
+  'перекид': 'tips over',
+  'не дійшло': 'not reached',
 };

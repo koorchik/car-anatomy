@@ -499,7 +499,12 @@ export class CarDesignerPage {
     if (gap === 'donor') text = t('У 3D цього авто поки немає: його шасі ще не описано. Цифри рахуються.');
     else if (gap === 'rotary') text = t('Роторний двигун в авто 3D поки не малює. Цифри рахуються.');
     else if (this.builtKey === assemblyKey(p) && !this.model) text = t('Цю збірку 3D не змогло скласти. Цифри рахуються.');
-    else if (p.build.suspension) text = t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.');
+    else {
+      const kept: string[] = [];
+      if (p.build.suspension) kept.push(t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.'));
+      if (p.build.driveline) kept.push(t('Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.'));
+      text = kept.join(' ');
+    }
     if (text) note.set({ text, tone: 'info' });
     note.show(!!text);
   }

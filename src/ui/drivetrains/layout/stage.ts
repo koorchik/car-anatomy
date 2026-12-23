@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
 import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { engineById } from '../../../data/engines.ts';
-import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
-import { newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
+import type { CentreBody, DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
+import { BRAKE_FULL_W, newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
 import { buildEngine } from '../../../engine/kinematics.ts';
 import { t } from '../../../i18n/t.ts';
 import { toScene } from '../../../scene/car/car-frame.ts';
@@ -29,6 +29,8 @@ import { num } from '../words.ts';
 const HOME: [number, number, number] = [1, 0.5, -1.05];
 const GROUND_Y = -0.2;
 const FIT = 0.74;
+/** Beside a demonstration's card the free place is narrow and the car is wider than high: it keeps clear of both sides. */
+const FIT_BESIDE = 0.89;
 const FIT_PHONE = 1.02;
 /** Friction that lights a slipping clutch fully, and the plates of a differential, W: the hardest the scenes make (illustrative). */
 const CLUTCH_FULL_W = 40e3;
@@ -95,13 +97,18 @@ export interface LayoutStageOptions {
   stiffness: { half: number; prop: number };
   /** The driven axle's inner joints in place of the record's, for a scene that tries other halfshafts. */
   innerJoints?: readonly [Vec3, Vec3];
+  /** Units between the axles a scene of the page draws in place of the car's own. */
+  centres?: readonly CentreBody[];
 }
 
-/** How a scene looks at the car: from where, and at which part of it, between two points of the car's front-axle frame, m. */
+/**
+ * How a scene looks at the car: from where, and at which part of it, between two points of the car's front-axle frame, m.
+ * Without a part it sees all the camera frames: the whole car and what the scene stands beside it.
+ */
 export interface CloseUp {
   home: readonly [number, number, number];
-  from: Vec3;
-  to: Vec3;
+  from?: Vec3;
+  to?: Vec3;
 }
 
 /** What a scene draws over the car beside the overlays, in their frame, with a label of its own. */
@@ -128,18 +135,20 @@ export class LayoutStage {
   private readonly taken: number[] = [];
   private readonly extraAt = new THREE.Vector3();
   private apart = false;
+  /** Draw calls a scene adds beside the model, for the phone's budget. */
+  private extraCalls = 0;
   private view: ViewMode = 'xray';
   /** Turned off as a whole by the page's switch. */
   private on = true;
   private extra: { on: StageExtra; tag: HTMLElement } | null = null;
   private readonly labels: HTMLElement;
 
-  constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints }: LayoutStageOptions) {
+  constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints, centres }: LayoutStageOptions) {
     const { car, driveline } = records;
     const engine = buildEngine(engineById(car.engine)!);
     this.phone = phone;
     this.labels = labels;
-    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high' }), { parts });
+    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high', ...(centres?.length ? { centres } : {}) }), { parts });
     const { plan } = this.model;
     const base = overlayCarOf(car, shaftsOf(plan, fullNm, stiffness), clutchesOf(plan, engine));
     this.weightN = drivingMassKg(car) * G;
@@ -180,6 +189,13 @@ export class LayoutStage {
     this.fit();
   }
 
+  /** A scene with a road of its own under the whole car, which draws `calls` more; null: the pads under the wheels again. */
+  setRoad(calls: number | null): void {
+    this.extraCalls = calls ?? 0;
+    this.model.showRoads(calls === null);
+    this.fit();
+  }
+
   /** The same model as another scene looks at it. */
   aim(stage: Stage, closeUp: CloseUp | null): void {
     // setModel disposes the model on the stage, this very one, unless it was taken off first.
@@ -189,6 +205,7 @@ export class LayoutStage {
 
   /** Brings the part of the car a scene is about to fill the free area. */
   look(stage: Stage, { from, to }: CloseUp): void {
+    if (!from || !to) return;
     const { group } = this.overlays;
     group.updateWorldMatrix(true, false);
     const corner = (p: Vec3): THREE.Vector3 => group.localToWorld(toScene(p));
@@ -233,6 +250,16 @@ export class LayoutStage {
     return this.model.plan.shafts.map((s) => s.axle);
   }
 
+  /** How tightly the car fills the place left to it, for the next layout: whole beside a demonstration's card. */
+  fitBeside(stage: Stage, beside: boolean): void {
+    stage.fitScale = beside ? FIT_BESIDE : this.phone ? FIT_PHONE : FIT;
+  }
+
+  /** Friction power that lights a brake disc fully, W; null: a hard stop's, which the overlays start with. */
+  setBrakeScale(fullW: number | null): void {
+    this.car.brakeFullW = fullW ?? BRAKE_FULL_W;
+  }
+
   setView(view: ViewMode): void {
     this.view = view;
     this.model.setView(view);
@@ -268,7 +295,7 @@ export class LayoutStage {
     this.model.group.remove(group);
     const calls = drawCalls(this.model.group);
     this.model.group.add(group);
-    this.overlays.fit(overlayRoom(calls));
+    this.overlays.fit(overlayRoom(calls + this.extraCalls));
   }
 
   draw(frame: DrivelineFrame): void {
