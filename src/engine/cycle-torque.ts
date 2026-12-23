@@ -5,18 +5,18 @@
 import { cyclePhase, mod, strokeAt, type Engine } from './kinematics.ts';
 import { cycleTorque, exhaustBarFor, rippleTable } from './torque-ripple.ts';
 
-/** Atmospheric pressure, bar, as the torque map takes it. */
+/** Atmospheric pressure, bar, as the torque map takes it. @source combustion/standard-atmosphere */
 const ATM_BAR = 1.013;
-/** Mean pressure an engine gives at full load when its torque was never published, bar [estimate, an unboosted engine]. */
+/** Mean pressure an engine gives at full load when its torque was never published, bar [estimate, an unboosted engine]. @source combustion/article-torque */
 const TYPICAL_BMEP = { petrol: 10, diesel: 7 };
-/** How much more a boosted engine usually gives [estimate]. */
+/** How much more a boosted engine usually gives [estimate]. @source combustion/article-torque */
 const BOOST_GAIN = 1.8;
-/** Friction as a mean pressure at middling speed, bar [estimate: the usual range is 1 to 2]. */
+/** Friction as a mean pressure at middling speed, bar [estimate: the usual range is 1 to 2]. @source combustion/article-torque */
 const FRICTION_BAR = { petrol: 1.4, diesel: 1.8 };
-/** Gross mean pressure one bar of manifold pressure can give, bar [estimate: a diesel burns with air to spare]. */
+/** Gross mean pressure one bar of manifold pressure can give, bar [estimate: a diesel burns with air to spare]. @source combustion/article-torque */
 const GROSS_PER_BAR = { petrol: 12.5, diesel: 9.5 };
 
-/** Torque through the cycle over its mean, `samples` points from firing of the first cylinder. `meanNm` is the full-load torque. */
+/** Torque through the cycle over its mean, `samples` points from firing of the first cylinder. `meanNm` is the full-load torque. @source combustion/article-torque */
 export function torqueCurve(engine: Engine, meanNm: number | null = null, samples = 360): number[] {
   const table = rippleTable(engine, 0);
   if (!table) return rotaryCurve(engine, samples);
@@ -34,7 +34,7 @@ export function torqueCurve(engine: Engine, meanNm: number | null = null, sample
 /** A rotor's chamber volume over what it sweeps, at its cycle position. */
 const chamberVolume = (compression: number, phase: number): number => 1 / (compression - 1) + (1 - Math.cos(phase * 4 * Math.PI)) / 2;
 
-/** Pressure in a rotor's chamber over the atmosphere behind it, bar: polytropic strokes and a Wiebe-style burn. */
+/** Pressure in a rotor's chamber over the atmosphere behind it, bar: polytropic strokes and a Wiebe-style burn. @source combustion/rotary-curve */
 function chamberPressure(engine: Engine, phase: number): number {
   const stroke = strokeAt(phase);
   if (stroke === 'intake') return 0;
