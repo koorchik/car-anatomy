@@ -4,6 +4,7 @@
 // LayoutScene and a row of SCENE_MODULES (scenes.ts), not a branch in the page.
 
 import type { DriveLayoutPage, SceneId } from '../../../data/drive-layouts.ts';
+import type { CentreBody } from '../../../drive-layout/driveline-frame.ts';
 import type { DrivelineChange, DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { SectionContext, TimeCapabilities, TimeMode } from '../../../shell/section.ts';
@@ -43,6 +44,10 @@ export interface LayoutScene {
   readonly opens?: TimeMode;
   /** The scene sets the car itself, step by step: the panel's controls stand aside while it is on. */
   readonly bySteps?: boolean;
+  /** The scene sets what stands between the axles itself: a line of its own stands where the panel has the devices of the drive. */
+  ownDevices?(): string;
+  /** Units between the axles the scene draws in place of the car's own: the page builds its model with them. */
+  readonly centres?: readonly CentreBody[];
   /** Columns of the dash, each a `.dash-col`, and the scene's part of the left panel. The page hides them while another scene is on. */
   dash(): string;
   figures(): string;

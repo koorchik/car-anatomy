@@ -38,6 +38,7 @@ import { LayoutStage } from './stage.ts';
 import { SceneVoice } from './voice.ts';
 import './layout.css';
 import './awd.css';
+import './split.css';
 
 const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
@@ -255,7 +256,8 @@ export class LayoutPages implements PanelHost {
     this.stage?.dispose();
     const phone = window.innerWidth <= PHONE;
     const scales = records.driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(records)) : shaftScales(oneAxleDrive(records));
-    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), ...scales, ...(this.joints ? { innerJoints: this.joints } : {}) });
+    const centres = this.scenesHere().flatMap((id) => this.scenes.get(sceneModule(id, this.page.id)!.key)!.centres ?? []);
+    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), centres, ...scales, ...(this.joints ? { innerJoints: this.joints } : {}) });
     this.stage.show(this.ctx.stage, { keep });
     this.stage.setFrontShare(this.setup.frontShare);
     for (const box of this.el('dlp-legend').querySelectorAll<HTMLInputElement>('[data-layer]')) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
@@ -300,6 +302,12 @@ export class LayoutPages implements PanelHost {
     const note = this.el('dla-by-step');
     note.hidden = !bySteps;
     this.el('dlp-setup-own').hidden = bySteps;
+    const own = bySteps ? undefined : this.scene?.ownDevices?.();
+    if (own !== undefined) {
+      this.el('dla-panel').hidden = true;
+      note.hidden = false;
+      note.textContent = own;
+    }
     if (!bySteps) return;
     this.el('dla-panel').hidden = true;
     note.innerHTML = t('Тут авто, дорогу й пристрої задає крок. Свої налаштування пробуйте в сцені {link}.', { link: `<a href="${esc(layoutHref(this.page.id))}">${t('«Потік потужності»')}</a>` });
@@ -363,7 +371,7 @@ export class LayoutPages implements PanelHost {
       this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another section's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
-      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${this.dashPx(small)}px`),
+      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${dashHeight(212, small)}px`),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.

@@ -11,6 +11,7 @@ import { RampScene } from './ramp-scene.ts';
 import { IceScene } from './ice-scene.ts';
 import { LaunchScene } from './launch-scene.ts';
 import type { LayoutScene } from './scene.ts';
+import { SplitScene } from './split-scene.ts';
 import { SteerScene } from './steer-scene.ts';
 
 export interface SceneModule {
@@ -31,6 +32,7 @@ export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'ice', key: 'ice', group: 'one-axle', label: () => t('Одне колесо на льоду'), make: () => new IceScene() },
   { id: 'ice', key: 'ice-awd', group: 'awd', label: () => t('На льоду'), make: () => new StepsScene('ice', 'dli') },
   { id: 'air', key: 'air', group: 'awd', label: () => t('Колесо на рампі'), make: () => new RampScene() },
+  { id: 'split', key: 'split', group: 'awd', label: () => t('Чому 41:59'), make: () => new SplitScene() },
   { id: 'low', key: 'low', group: 'awd', label: () => t('Знижена передача'), make: () => new StepsScene('low', 'dll') },
 ];
 
