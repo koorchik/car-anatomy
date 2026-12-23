@@ -110,7 +110,7 @@ export function foreignRows(docs: readonly Doc[], dir = libraryDir()): string[] 
 export const manifest = (docs: readonly Doc[], hidden: ReadonlyMap<string, string> = new Map()): string =>
   docs
     .filter((d) => d.file)
-    .map((d) => JSON.stringify({ id: d.id, title: d.title, publisher: d.publisher, year: d.year ?? null, url: hidden.get(d.id) ?? d.url, hidden: d.hidden, also: d.also, sha256: d.sha256, file: d.file }) + '\n')
+    .map((d) => JSON.stringify({ id: d.id, title: d.title, publisher: d.publisher, year: d.year ?? null, url: hidden.get(d.id) ?? d.url, hidden: d.hidden, page: d.page, also: d.also, sha256: d.sha256, file: d.file }) + '\n')
     .join('');
 
 export interface Hit { doc: Doc; page: string; line: string }
