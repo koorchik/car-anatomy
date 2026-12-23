@@ -460,7 +460,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Швидкість авто й ободів передніх і задніх коліс за {s} с': 'Speed of the car and of the front and rear wheel rims over {s} s',
   'Авто набирає швидкість…': 'The car is getting up to speed…',
   'Кінець запису': 'End of the run',
-  'Їде рівно': 'Rolling steadily',
+  'Розганяється на сухому': 'Accelerating on dry road',
   'Рушає на сухому': 'Pulling away on dry road',
   'Гальмує на снігу': 'Braking on snow',
   'Переднє ліве на льоду': 'Front left on ice',
@@ -490,10 +490,10 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'Full throttle, and at {at} s both front wheels meet ice. Each mode here is a limit of the coupling: the share Toyota names for the rear axle, taken of the full first-gear torque ({nm} N·m). The split that comes out is the result of this limit and the tires, not of gears.',
   'Те саме колесо на льоду, але на підйомі {grade} %. У Carrera 4 поколінь 993 і 996 передню вісь вела в’язкісна муфта. Момент вона дає лише від різниці швидкостей валів, а після довгого ковзання рідина гріється, диски торкаються, і муфта майже замикається. Числа муфти — оцінки.':
     'The same wheel on ice, but on a {grade}% climb. In the 993 and 996 Carrera 4 a viscous coupling drove the front axle. It gives torque only by the speed difference of its shafts, and after a long slip the fluid heats up, the plates touch and the coupling all but locks. The figures of the coupling are estimates.',
-  'На {at} с водій відпускає газ і різко гальмує на снігу, ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління на гальмах відпускала диски (навчальна програма VW 206). Чи робить так GR Yaris, Toyota не пише.':
-    'At {at} s the driver lifts off and brakes hard on snow; the model has no ABS. The front brakes are stronger, so the front wheels lock. The first-generation Haldex coupling released its plates under braking (VW self-study program 206). Whether the GR Yaris does so, Toyota does not say.',
-  'На {at} с водій відпускає газ і різко гальмує на снігу, ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління у VW на гальмах відпускала диски (навчальна програма 206). Чи робить так муфта Porsche, ми не знаємо.':
-    'At {at} s the driver lifts off and brakes hard on snow; the model has no ABS. The front brakes are stronger, so the front wheels lock. VW’s first-generation Haldex coupling released its plates under braking (self-study program 206). Whether Porsche’s coupling does so, we do not know.',
+  'На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління на гальмах відпускала диски (навчальна програма VW 206). Чи робить так GR Yaris, Toyota не пише.':
+    'At {at} s the car runs onto snow, the driver lifts off and brakes hard. The model has no ABS. The front brakes are stronger, so the front wheels lock. The first-generation Haldex coupling released its plates under braking (VW self-study program 206). Whether the GR Yaris does so, Toyota does not say.',
+  'На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління у VW на гальмах відпускала диски (навчальна програма 206). Чи робить так муфта Porsche, ми не знаємо.':
+    'At {at} s the car runs onto snow, the driver lifts off and brakes hard. The model has no ABS. The front brakes are stronger, so the front wheels lock. VW’s first-generation Haldex coupling released its plates under braking (self-study program 206). Whether Porsche’s coupling does so, we do not know.',
   'Муфту розімкнено на вкладці «Налаштувати»: осі за нею моменту не дістається.': 'The coupling is released on the “Setup” tab: the axle behind it gets no torque.',
   'Наприкінці обід передніх коліс іде на {front} % швидкості авто, задніх на {rear} %.': 'At the end the front wheel rims run at {front}% of the car’s speed, the rear ones at {rear}%.',
   'Для порівняння, «{name}»: {front} % і {rear} %.': 'For comparison, “{name}”: {front}% and {rear}%.',

@@ -106,8 +106,23 @@ describe('the modes of the GR-Four', () => {
 
   it('30:70: the rear torque follows the cap while the plates slip, sample by sample', () => {
     const r = run('rear', 'modes', { control: 'predictive', couplingNm: modeCapNm(ad, 0.7) });
-    const from = Math.round((r.script.atS + 0.3) / r.sampleS);
-    for (let i = from; i < r.samples; i++) expect(Math.abs(r.hungNm[i]! / r.holdNm[i]! - 1), `${i}`).toBeLessThan(0.05);
+    const front = (i: number): number => r.frontV[i]! / r.v[i]!;
+    let slipping = 0;
+    // A tenth of a second after the ice the shafts have swung out; while the front rims run well ahead the plates slip.
+    for (let i = Math.round((r.script.atS + 0.1) / r.sampleS); i < r.samples; i++) {
+      if (front(i) < 1.2) continue;
+      slipping++;
+      expect(Math.abs(r.hungNm[i]! / r.holdNm[i]! - 1), `${i}`).toBeLessThan(0.05);
+    }
+    expect(slipping).toBeGreaterThan(15);
+  });
+
+  it('on dry the plates slip under the full torque in 60:40 and 50:50, and the split is the one the mode is named for', () => {
+    for (const { id, rear } of GR_FOUR_MODES.filter((m) => m.id !== 'sport')) {
+      const f = facts('rear', 'modes', { control: 'predictive', couplingNm: modeCapNm(ad, rear) });
+      expect(Math.abs(f.hungNm / f.holdNm - 1), id).toBeLessThan(0.03);
+      expect(Math.abs(f.hungShare - rear), id).toBeLessThan(0.03);
+    }
   });
 
   it('leave the split to the tyres once the cap is more than they take: 30:70 on dry is not 70 %', () => {

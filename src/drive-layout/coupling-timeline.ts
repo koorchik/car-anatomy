@@ -48,7 +48,7 @@ const FRONT_AXLE: FourGrounds = ['ice', 'ice', 'dry', 'dry'];
 export const TIMELINE_STEPS: Readonly<Record<AxleName, readonly TimelineScript[]>> = {
   rear: [
     { step: 'launch', input: 0.6, grade: 0, runInS: 0, atS: 0.6, endS: 1.5, from: DRY, to: FRONT_LEFT },
-    { step: 'modes', input: 1, grade: 0, runInS: 0, atS: 0.6, endS: 1.2, from: DRY, to: FRONT_AXLE },
+    { step: 'modes', input: 1, grade: 0, runInS: 0, atS: 0.8, endS: 1.2, from: DRY, to: FRONT_AXLE },
     { step: 'brake', input: 0.6, grade: 0, runInS: 1, atS: 0.3, endS: 1.4, from: DRY, to: SNOW, brake: { g: 0.3, front: 0.8 } },
   ],
   front: [
@@ -280,11 +280,11 @@ export function lagMark(r: TimelineRecord, lagS: number): LagMark | null {
 
 /** What the captions say of a run. */
 export interface TimelineFacts {
-  /** At the script's moment: what the plates hold and what the second axle's shaft carries, N·m, and its share of both shafts' torque. */
+  /** Just before the script's moment, as means: what the plates hold and what the second axle's shaft carries, N·m, and its share of both shafts' torque. */
   holdNm: number;
   hungNm: number;
   hungShare: number;
-  /** Over the end of the run: the same, the shaft's torque as a mean. */
+  /** The same over the end of the run. */
   lateHoldNm: number;
   lateHungNm: number;
   lateHungShare: number;
@@ -313,6 +313,7 @@ export function timelineFacts(r: TimelineRecord): TimelineFacts {
   const before = Math.max(0, at - Math.round(BEFORE_S / r.sampleS));
   const late = Math.max(at, last - Math.round(LATE_S / r.sampleS));
   const share = (hung: number, own: number): number => Math.abs(hung) / Math.max(1e-9, Math.abs(hung) + Math.abs(own));
+  // The plates over the same stretch as the shaft: at a single instant they may hold less than the shaft's mean carried.
   const [hungNm, ownNm] = [mean(r.hungNm, before, at), mean(r.ownNm, before, at)];
   const [lateHungNm, lateOwnNm] = [mean(r.hungNm, late, last), mean(r.ownNm, late, last)];
   // The wheels the script puts on the poorer road; all four of them under the brakes, where the front ones lock first.
@@ -331,7 +332,7 @@ export function timelineFacts(r: TimelineRecord): TimelineFacts {
     hump = { t: touch * r.sampleS, beforeNm: mean(r.hungNm, Math.max(at, touch - 11), touch - 1), mostNm };
   }
   return {
-    holdNm: r.holdNm[at]!, hungNm, hungShare: share(hungNm, ownNm), lateHoldNm: r.holdNm[last]!, lateHungNm, lateHungShare: share(lateHungNm, lateOwnNm), spinV, endV: r.v[last]!,
+    holdNm: mean(r.holdNm, before, at), hungNm, hungShare: share(hungNm, ownNm), lateHoldNm: mean(r.holdNm, late, last), lateHungNm, lateHungShare: share(lateHungNm, lateOwnNm), spinV, endV: r.v[last]!,
     endRims: [r.frontV[last]! / r.v[last]!, r.rearV[last]! / r.v[last]!], hump,
   };
 }
