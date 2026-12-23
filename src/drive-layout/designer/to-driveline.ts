@@ -63,11 +63,14 @@ function linkOf(d: DrivelineDesign, donor: Donor): InterAxleLink {
   }
   // What the donor's own coupling does besides (a clamp that fades with speed, one that opens on the brakes) stays its own.
   const { decouple, ...rest } = own?.kind === 'coupling' ? own.coupling : ({} as Partial<CouplingDef>);
-  // The halfshaft that lets its axle go is that axle's, under an open differential: with another one there it is whole.
+  // The halfshaft that lets its axle go is that axle's, under an open differential and with both shafts turning alike: with
+  // a lock between its wheels, hub gears or an axle geared ahead it is whole, as the core refuses it there.
   const kept = own?.kind === 'coupling' && own.primary === d.primary ? own : null;
-  const cut = kept?.decoupler && deviceOf(d, otherAxle(d.primary), donor).kind === 'open' && d.hub === 1 ? kept.decoupler : undefined;
+  const cut = kept?.decoupler && onAxle(d, 'device', otherAxle(d.primary)) === 'open' && d.hub === 1 && d.overspeed === 0 ? kept.decoupler : undefined;
+  // A small coupling brings the shaft up with all it holds.
+  const rule = cut && decouple ? { decouple: { ...decouple, syncNm: Math.min(decouple.syncNm, d.couplingNm) } } : {};
   return {
-    kind: 'coupling', primary: d.primary, coupling: { ...rest, maxNm: d.couplingNm, lagS: d.couplingLagS, control: d.couplingMode, ...(cut && decouple ? { decouple } : {}) }, overspeed: d.overspeed,
+    kind: 'coupling', primary: d.primary, coupling: { ...rest, maxNm: d.couplingNm, lagS: d.couplingLagS, control: d.couplingMode, ...rule }, overspeed: d.overspeed,
     ...(kept?.place ? { place: kept.place } : {}), ...(cut ? { decoupler: cut } : {}),
   };
 }
