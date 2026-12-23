@@ -30,10 +30,11 @@ export const RAMP_FOOT_M = 0.4;
 /** It comes once the car has stood this long, s. */
 const HANDBRAKE_AFTER_S = 1.5;
 
-/** The pace of a car whose driver engages the second axle, km/h, half the others': at theirs the light LuAZ-969M still
+/** The pace of a car whose driver engages the second axle, km/h, under half the others': at theirs the light LuAZ-969M still
  *  lurches from pulling off when it meets the ramp, and its front right wheel lets go beside the one in the air. From 0.4
- *  to 0.65 the four steps end alike [our choice]. */
-const DOG_KMH = 0.5;
+ *  to 0.55 the car stands and goes at the same steps, but to either side of 0.45 that wheel slips once more as the
+ *  handbrake sets the car off [our choice]. */
+const DOG_KMH = 0.45;
 
 /** What a car has between its axles itself: gears, a coupling to the second axle, or a dog the driver puts in. */
 export type OwnLink = 'gears' | 'coupling' | 'dog';

@@ -109,7 +109,7 @@ describe('the words of the steps', () => {
   });
 
   it('with the axles tied say the wheel in the air spins only where the light front one slips with it', () => {
-    for (const id of [LC, STI, GR]) {
+    for (const id of [LC, STI, GR, LUAZ]) {
       const pose = run(id, 'lock');
       const states = new Set<string>();
       for (let t = 0; t <= pose.endS; t += 1 / 60) {
@@ -191,11 +191,12 @@ describe('the pose of the car on the ramp', () => {
           const gap = (hub.y - need) / 10;
           if (k === RL && t === pose.endS) expect(gap, `${id} lifted`).toBeGreaterThan(0.01);
           // The drawn tyre is not squashed by its load: a wheel that took load sinks by what its tyre gave, up to 2 cm, and
-          // one that lost it stands off by as much, more on the car that leans 17°, for the chassis leans by small angles.
+          // one that lost it stands off by as much, more on the car that leans 16° and a millimetre more on the light LuAZ,
+          // for the chassis leans by small angles.
           else {
             const pressed = m.fz[k]! >= pose.rest.fz[k]!;
             expect(gap, `${id} wheel ${k} at ${t.toFixed(1)} s`).toBeGreaterThan(pressed ? -0.02 : -1e-6);
-            expect(gap, `${id} wheel ${k} at ${t.toFixed(1)} s`).toBeLessThan(pressed ? 1e-6 : id === LC ? 0.05 : 0.02);
+            expect(gap, `${id} wheel ${k} at ${t.toFixed(1)} s`).toBeLessThan(pressed ? 1e-6 : id === LC ? 0.05 : id === LUAZ ? 0.022 : 0.02);
           }
         });
       }
