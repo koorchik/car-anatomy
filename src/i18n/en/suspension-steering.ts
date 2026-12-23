@@ -30,8 +30,8 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
 
   // Tools, panel and dash.
   'Хід моста': 'Axle travel',
-  'Авто згори: кути передніх коліс, лінії їхніх осей до центрів повороту на лінії заднього моста й кола, якими котяться колеса':
-    'The car from above: the front wheels’ angles, the lines of their axes to the turn centers on the rear axle’s line, and the circles the wheels roll on',
+  'Авто згори: кути передніх коліс, лінії їхніх осей до лінії заднього моста, спільний центр повороту й кола, якими котяться колеса':
+    'The car from above: the front wheels’ angles, the lines of their axes to the rear axle’s line, the common turn center, and the circles the wheels roll on',
   'Аккерман': 'Ackermann',
   'Зусилля': 'Effort',
   'Підрулювання': 'Bump steer',
@@ -44,6 +44,8 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Як колеса слухаються керма': 'How the wheels follow the steering wheel',
   'Внутрішнє колесо в повороті йде меншим колом, тож має повернутися на більший кут. Якщо кожне колесо котиться без бокового ковзання, лінії їхніх осей сходяться в одній точці на лінії заднього моста: це і є умова Аккермана. Рульові важелі, нахилені до середини заднього моста, дають її приблизно, а частку Аккермана сцена міряє на упорі.':
     'In a turn the inner wheel runs on a smaller circle, so it has to turn through a larger angle. If each wheel rolls without sliding sideways, the lines of their axes meet at one point on the rear axle’s line: that is the Ackermann condition. Steering arms angled toward the middle of the rear axle give it approximately, and the scene measures the Ackermann share at full lock.',
+  'Коли лінії осей не сходяться, авто котиться навколо спільного центра між ними, а обидві шини трохи ковзають убік. Тому діаметр розвороту залежить від обох коліс: якщо внутрішнє повернуте менше, ніж треба, коло стає більшим. Модель міряє його по середині зовнішньої передньої шини, а коло «від бордюру до бордюру» на ширину шини більше.':
+    'When the axis lines do not meet, the car rolls around a common center between them and both tires slide sideways a little. So the turning circle depends on both wheels: if the inner one turns less than it should, the circle grows. The model measures it at the middle of the outer front tire; a curb-to-curb circle is wider by one tire width.',
   'Вісь повороту колеса нахилена назад (кастер) і до середини авто. Тому на повороті зовнішнє колесо нахиляється верхом усередину, а ніс авто трохи піднімається: вага прагне його опустити й повертає кермо до центру.':
     'The wheel’s steering axis leans back (caster) and in toward the middle of the car. So in a turn the outer wheel leans its top inward and the nose of the car rises a little: the weight tries to bring it down and returns the steering wheel to center.',
   'На кермо тиснуть бічна сила на плечі механічного виносу (кастер виносить вісь уперед плями контакту) і стабілізуючий момент шини, який зручно описати пневматичним виносом: точка прикладання сили в плямі зміщена назад. Біля межі зчеплення пневматичний винос зникає, і кермо легшає.':
@@ -62,6 +64,12 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Підсилювач гідравлічний: електричних тоді ще не було, а чи стояв гідравлічний на цьому авто, не звірено.':
     'Hydraulic power steering: electric assist did not exist yet, and whether this car had hydraulic assist is not checked.',
   'Механізм і підсилювач для цього авто не звірено: стоять типові.': 'The steering gear and assist of this car are not checked: typical ones are shown.',
+  'Передатне число керма й діаметр розвороту цього авто опубліковані.': 'This car’s steering ratio and turning circle are published figures.',
+  'Оберти керма від упору до упору й діаметр розвороту цього авто опубліковані, а передатне число виходить із моделі.':
+    'This car’s turns from lock to lock and its turning circle are published figures; the steering ratio comes from the model.',
+  'Діаметр розвороту цього авто опубліковано, а передатне число типове.': 'This car’s turning circle is a published figure; the steering ratio is typical.',
+  'Передатне число й кут повного повороту теж типові, тож справжній діаметр розвороту може бути іншим.':
+    'The steering ratio and the full-lock angle are typical too, so the real turning circle may differ.',
   'Механізм для цього авто не звірено: стоїть типовий.': 'The steering gear of this car is not checked: a typical one is shown.',
   'Передньої підвіски цього авто конструктор не має: спереду стоїть його типова, і кермо сцена показує на ній.':
     'The designer has no front suspension like this car’s: its typical one stands in, and the scene shows the steering on that.',
@@ -112,8 +120,8 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Тяга під газом {g} g': 'Drive tug at {g} g',
   'За даними Ford, у звичайної стійки Focus і Mondeo плече 50–75 мм, у RevoKnuckle 20–30 мм; JTEKT дає для своєї стійки 68,6 мм. Honda свого числа для Civic Type R не публікує: плече «на двох осях» — оцінка, половина звичайного, у межах 30–40 мм її патенту US8205900B1. Подвійні важелі — типова геометрія конструктора.':
     'Per Ford, the conventional strut of the Focus and Mondeo has a 50–75 mm offset and the RevoKnuckle 20–30 mm; JTEKT’s strut gives 68.6 mm. Honda publishes no figure for the Civic Type R: the dual-axis offset is an estimate, half the conventional one, within the 30–40 mm of its patent US8205900B1. The double wishbones are the designer’s typical geometry.',
-  'Шарнір рульової тяги модель лишає там, де його виміряла JTEKT, тож із віссю повороту ближче до колеса рульовий важіль стоїть до неї під іншим кутом: частка Аккермана й діаметр розвороту від цього падають. Це наслідок моделі, а не виміряна властивість цих кулаків.':
-    'The model keeps the tie rod’s outer joint where JTEKT measured it, so with the steering axis nearer the wheel the steering arm meets it at another angle: the Ackermann share and the turning circle drop with it. That is the model’s doing, not a measured property of these knuckles.',
+  'Шарнір рульової тяги модель лишає там, де його виміряла JTEKT, тож із віссю повороту ближче до колеса рульовий важіль стоїть до неї під іншим кутом: частка Аккермана від цього падає, а діаметр розвороту змінюється мало. Це наслідок моделі, а не виміряна властивість цих кулаків.':
+    'The model keeps the tie rod’s outer joint where JTEKT measured it, so with the steering axis nearer the wheel the steering arm meets it at another angle: the Ackermann share drops with it, while the turning circle hardly changes. That is the model’s doing, not a measured property of these knuckles.',
   'Кут внутрішнього колеса від кута зовнішнього, °': 'Inner wheel angle against the outer wheel’s, °',
   'зовнішнє колесо, до {max}°': 'outer wheel, up to {max}°',
   'паралельно': 'parallel',

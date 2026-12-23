@@ -49,6 +49,7 @@ import { lapTorqueCurve } from '../lubrication/torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../suspension-designer/design.ts';
+import { onTyre } from '../suspension-designer/tyre-fit.ts';
 import { springRateNm } from '../suspension-designer/to-spec.ts';
 import { evaluateChassis, type ChassisPerformance } from '../suspension/evaluate-chassis.ts';
 import type { ChassisSpec } from '../suspension/spec.ts';
@@ -367,7 +368,8 @@ function rebaseChassis(d: ChassisDesign, car: CarRecord, tyre: { id: TyreId; siz
   }
   const size = parseTyreSize(tyre.size);
   const driven: AxleEnd[] = car.drive === 'fwd' ? ['F'] : car.drive === 'rwd' ? ['R'] : ['R'];
-  for (const end of driven) out = withAxle(out, end, { tyreWidthMm: size.widthMm, tyreAspect: size.aspect, rimIn: size.rimIn });
+  // The axle stands on the new tyres: its hardpoints go up or down with the hub.
+  for (const end of driven) out = withAxle(out, end, onTyre(axleOf(out, end), { tyreWidthMm: size.widthMm, tyreAspect: size.aspect, rimIn: size.rimIn }));
   return {
     ...out,
     car: car.id,

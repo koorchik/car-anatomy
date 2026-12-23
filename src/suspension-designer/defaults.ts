@@ -10,6 +10,7 @@ import { pushrodDefaults } from '../suspension/templates/pushrod.ts';
 import { PIVOT_TYPICAL } from '../suspension/templates/pivot.ts';
 import { TWIST_BEAM_TYPICAL } from '../suspension/templates/twist-beam.ts';
 import { SOLID_TYPICAL } from '../suspension/templates/solid-axle.ts';
+import { TYPICAL_TYRE } from '../suspension/templates/tyre-height.ts';
 import { TYPICAL_BRAKE_FRONT, TYPICAL_FINAL_DRIVE } from '../suspension/templates/typical-chassis.ts';
 import { designOf, type AxleEnd, type AxleParams, type CarParams, type ChassisDesign, type DesignLayout } from './design.ts';
 
@@ -44,6 +45,7 @@ export function layoutDefaults(layout: DesignLayout, end: AxleEnd): Partial<Axle
         kpiDeg: it.kpiDeg,
         casterDeg: it.casterDeg,
         scrubMm: mm(it.scrubM),
+        tieRodZMm: mm(it.tieRodZM),
         tieRodDzMm: 0,
         diffOutputYMm: mm(it.diffOutputYM),
         diffOutputDzMm: 0,
@@ -119,6 +121,7 @@ function baseAxle(end: AxleEnd): AxleParams {
     lowerBallZMm: 130,
     upperBallZMm: 470,
     svAngleDeg: front ? 5 : 6,
+    tieRodZMm: front ? 290 : 220,
     tieRodDzMm: 0,
     sweepDeg: 15,
     pivotArmMm: 350,
@@ -159,9 +162,10 @@ function baseAxle(end: AxleEnd): AxleParams {
     barWallMm: 0,
     barArmMm: 200,
     unsprungKg: 40,
-    tyreWidthMm: 225,
-    tyreAspect: 45,
-    rimIn: 17,
+    // The tyre the typical heights above are drawn on.
+    tyreWidthMm: TYPICAL_TYRE.widthMm,
+    tyreAspect: TYPICAL_TYRE.aspect,
+    rimIn: TYPICAL_TYRE.rimIn,
     brakeInboard: false,
     // Steering: a rack, 50 mm a turn, which gives the typical strut about 14:1 overall; a box of 16:1 when the
     // design takes one; a constant ratio; an electric motor on the column, as compact cars have it; the template's
@@ -172,6 +176,7 @@ function baseAxle(end: AxleEnd): AxleParams {
     variableRatio: 1,
     assist: 'electric-column',
     ackermann: null,
+    lockDeg: null,
     dragLinkDeg: 0,
   };
 }

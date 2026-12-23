@@ -10,7 +10,7 @@ import { SUSPENSION_PAGES, suspensionPage, pageCar } from '../src/data/suspensio
 import { SteeringModel } from '../src/scene/suspension/steering-model.ts';
 import { solidWheel } from '../src/scene/suspension/solid-rig-model.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
-import { turningCircleM } from '../src/suspension/steering.ts';
+import { carTurn } from '../src/suspension/turning-circle.ts';
 import type { SolidAxleLinkage } from '../src/suspension/spec.ts';
 import { splitMuPull, splitMuWith, SteeringRig, turnCentres } from '../src/suspension/steering-rig.ts';
 import { axleOf } from '../src/suspension-designer/design.ts';
@@ -50,13 +50,19 @@ describe('the turning circles follow the wheels', () => {
     expect(shared.right.y).toBeCloseTo(4, 9);
   });
 
-  it('makes the outer wheel\'s circle at the lock the car\'s turning circle', () => {
+  it('makes the circle at the lock, about the centre between the two wheels\' own, the car\'s turning circle', () => {
     for (const d of [DEFAULT_CHASSIS, steeringCar(page('live-axle'), pageCar(page('live-axle'), 'jeep-wrangler-yj')!)!.design]) {
       const rig = rigOf(d);
       const s = rig.at(rig.thetaLock);
       const c = turnCentres(s.left, s.right, rig.spec.body.wheelbaseM, rig.halfTrackM);
-      expect(2 * c.right.r).toBeCloseTo(rig.perf.turningCircleM, 6);
-      expect(rig.perf.turningCircleM).toBeCloseTo(turningCircleM(s.right, rig.spec.body.wheelbaseM), 6);
+      const turn = carTurn(s.left, s.right, rig.spec.body.wheelbaseM, rig.halfTrackM)!;
+      expect(2 * turn.rightR).toBeCloseTo(rig.perf.turningCircleM, 5);
+      expect(turn.y).toBeGreaterThan(Math.min(c.left.y, c.right.y));
+      expect(turn.y).toBeLessThan(Math.max(c.left.y, c.right.y));
+      // The right turn is the same one in the mirror.
+      const right = carTurn(-s.right, -s.left, rig.spec.body.wheelbaseM, rig.halfTrackM)!;
+      expect(right.y).toBeCloseTo(-turn.y, 9);
+      expect(right.leftR).toBeCloseTo(turn.rightR, 9);
       // The inner wheel turns more and its circle is smaller; with less than full Ackermann its centre is nearer.
       expect(s.left).toBeGreaterThan(s.right);
       expect(c.left.r).toBeLessThan(c.right.r);
