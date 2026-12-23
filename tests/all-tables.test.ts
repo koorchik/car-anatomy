@@ -222,7 +222,7 @@ describe('the table of all the drivetrains', async () => {
 
 describe('the table of every section with a designer', () => {
   it.each(SECTIONS.map((entry) => [entry.id, entry] as const))('%s: says that one can construct one’s own, and leads there', async (_id, entry) => {
-    const designer = entry.pages.find((page) => page.key === 'designer');
+    const designer = entry.pages?.find((page) => page.key === 'designer');
     const { banner } = await (await entry.catalogue()).table();
     expect(banner?.href).toBe(designer?.href);
     if (designer) expect(banner!.title && banner!.text).not.toBe('');
