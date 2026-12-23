@@ -7,9 +7,10 @@
 import { RAD_PER_DEG, type CrankDegrees, type CubicMetres, type Degrees, type Metres, type SquareMetres } from '../shared/units.ts';
 import type { Cylinder } from './cylinder.ts';
 
+/** @source combustion/numerics */
 export const RAY_COUNT = 240;
 
-/** Directions of the rays from the plug, unit vectors on a golden-angle spiral from the top down: equal solid angles. */
+/** Directions of the rays from the plug, unit vectors on a golden-angle spiral from the top down: equal solid angles. @source combustion/flame-sphere */
 export const RAYS: { readonly x: Float64Array; readonly y: Float64Array; readonly z: Float64Array } = (() => {
   const x = new Float64Array(RAY_COUNT);
   const y = new Float64Array(RAY_COUNT);
@@ -24,11 +25,11 @@ export const RAYS: { readonly x: Float64Array; readonly y: Float64Array; readonl
   return { x, y, z };
 })();
 
-/** Least mean gap between the piston at TDC and the deck [estimate: a usual squish height with its gasket]. */
+/** Least mean gap between the piston at TDC and the deck [estimate: a usual squish height with its gasket]. @source combustion/chamber-guesses */
 const LEAST_CLEARANCE_M = 0.8e-3;
-/** The plug's gap stands at this share of the roof's height [estimate]. */
+/** The plug's gap stands at this share of the roof's height [estimate]. @source combustion/chamber-guesses */
 const PLUG_HEIGHT = 0.92;
-/** Mean height of the pent roof over the bore as a share of its ridge: 1 − 4/(3π). */
+/** Mean height of the pent roof over the bore as a share of its ridge: 1 − 4/(3π). @source combustion/chamber-shape */
 const ROOF_MEAN = 1 - 4 / (3 * Math.PI);
 
 export interface Chamber {
@@ -53,6 +54,7 @@ export interface Chamber {
   readonly fixed: Float64Array;
 }
 
+/** @source combustion/chamber-shape */
 export function chamberOf(c: Cylinder): Chamber {
   const radius = c.bore / 2;
   const area = Math.PI * radius * radius;

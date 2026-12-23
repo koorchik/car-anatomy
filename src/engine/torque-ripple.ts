@@ -23,15 +23,15 @@
 
 import type { Engine } from './kinematics.ts';
 
-/** Polytropic exponent of compression and expansion [estimate: 1.3, the usual value for a firing engine's charge]. */
+/** Polytropic exponent of compression and expansion [estimate: 1.3, the usual value for a firing engine's charge]. @source combustion/ripple-pressures */
 export const POLYTROPE = 1.3;
-/** Atmospheric pressure, bar, as the torque map takes it. */
+/** Atmospheric pressure, bar, as the torque map takes it. @source combustion/standard-atmosphere */
 const ATM_BAR = 1.013;
-/** Pascals in a bar. */
+/** Pascals in a bar. @source combustion/numerics */
 const PA = 1e5;
 /** Table step, crank degrees. */
 const STEP = 1;
-/** Integration substeps per table step of the burn's pressure. */
+/** Integration substeps per table step of the burn's pressure. @source combustion/numerics */
 const SUB = 10;
 
 /**
@@ -45,10 +45,12 @@ export interface WiebeBurn {
   a: number;
   m: number;
 }
+/** @source combustion/ripple-burn */
 export const PETROL_BURN: WiebeBurn = { startDeg: -20, durationDeg: 60, a: 5, m: 2 };
+/** @source combustion/ripple-burn */
 export const DIESEL_BURN: WiebeBurn = { startDeg: -5, durationDeg: 50, a: 5, m: 1 };
 
-/** Exhaust back pressure of an engine without a turbine, over atmospheric pressure [estimate: 5 % over]. */
+/** Exhaust back pressure of an engine without a turbine, over atmospheric pressure [estimate: 5 % over]. @source combustion/ripple-pressures */
 export const BACK_PRESSURE = 1.05;
 
 /**
@@ -99,7 +101,7 @@ function piston(r: number, l: number, phiRad: number): { x: number; dx: number; 
   return { x, dx, ddx };
 }
 
-/** Burnt share of the charge at the cylinder's own angle φ, degrees from firing TDC (−360…360). */
+/** Burnt share of the charge at the cylinder's own angle φ, degrees from firing TDC (−360…360). @source combustion/ripple-burn */
 export function wiebe(burn: WiebeBurn, phiDeg: number): number {
   const u = (phiDeg - burn.startDeg) / burn.durationDeg;
   if (u <= 0) return 0;
@@ -116,6 +118,7 @@ interface CylinderLoop {
   burn: Float64Array;
 }
 
+/** @source combustion/ripple-cycle */
 function cylinderLoop(engine: Engine, burn: WiebeBurn): CylinderLoop {
   const spec = engine.spec;
   const r = engine.r / 1000;
@@ -167,6 +170,7 @@ function integrate(values: Float64Array): number[] {
 /**
  * The torque table of a piston engine, or null for a rotary (its faces have no pistons; stage 18a leaves it out).
  * `reciprocatingKg` is one piston with its pin, rings and the rod's small-end share (massesOf in balance-forces.ts).
+ * @source combustion/ripple-cycle
  */
 export function rippleTable(engine: Engine, reciprocatingKg: number): RippleTable | null {
   if (engine.isRotary || engine.cycle !== 720) return null;
@@ -216,7 +220,7 @@ function integralAt(values: number[], cycle: number, step: number, theta: number
 /** Mean over the cycle of a part, N·m per unit. */
 const meanOf = (r: RippleTable, values: number[]): number => values[values.length - 1]! / r.cycle;
 
-/** Mean over [from, to] (degrees, to > from) of a part, N·m per unit. A span of nothing reads the torque at `from`. */
+/** Mean over [from, to] (degrees, to > from) of a part, N·m per unit. A span of nothing reads the torque at `from`. @source combustion/numerics */
 function spanMean(r: RippleTable, values: number[], from: number, to: number): number {
   let a = from;
   let b = to;
@@ -271,5 +275,5 @@ export function cycleTorque(r: RippleTable, meanNm: number, motoringNm: number, 
   return Array.from({ length: samples }, (_, i) => meanNm + rippleTorque(r, i * span, (i + 1) * span, load));
 }
 
-/** Back pressure, absolute bar: a little over atmospheric, or what the turbine needs to give the boost [estimate]. */
+/** Back pressure, absolute bar: a little over atmospheric, or what the turbine needs to give the boost [estimate]. @source combustion/ripple-pressures */
 export const exhaustBarFor = (intakeBar: number, turbo: boolean): number => Math.max(BACK_PRESSURE * ATM_BAR, turbo ? intakeBar : 0);
