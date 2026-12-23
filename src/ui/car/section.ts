@@ -42,6 +42,7 @@ import type { DriveBuild } from '../../car-designer/drive.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
+import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
 import { overviewFrameScale } from './frame.ts';
@@ -577,7 +578,9 @@ export class CarSection implements Section {
 
   /** The car's article; its name, line and chips go to the TitleBlock (publishTitle). */
   private drawPage(car: CarRecord): void {
-    this.$('car-article').innerHTML = carArticleHtml(car, PAGES);
+    const article = this.$('car-article');
+    article.innerHTML = carArticleHtml(car, PAGES);
+    fillSiteFigures(article, car);
   }
 
   /**

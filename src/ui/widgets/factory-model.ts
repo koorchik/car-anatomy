@@ -1,0 +1,106 @@
+// The widget «factory · model»: one figure of a car as its maker publishes it (or a road test measured it) and as the
+// site's model gives it, and under them one line that says why they differ. Every page that has both figures writes
+// them with it, so a visitor meets the same words, the same digits and the same reason everywhere. What is published
+// and which reason belongs to it comes from src/data/published-figures.ts; the words are here.
+//
+// Two forms: a list of rows (factoryModelHtml) for a panel, an article or a card, and the published figure alone in a
+// line (publishedText) for a dash or a headline that shows the model's figure already. A page that has no model of its own
+// at hand leaves the row waiting and calls fillSiteFigures, which asks the shared worker.
+
+import { publishedFigures, reasonOf, type FigureId, type PublishedFigure, type ReasonId } from '../../data/published-figures.ts';
+import { numberLocale } from '../../i18n/locale.ts';
+import { t } from '../../i18n/t.ts';
+import type { CarBody } from '../../vehicle/car.ts';
+import { SITE_FIGURES } from './site-figures.ts';
+import './factory-model.css';
+
+const num = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+const UNITS: Record<FigureId, { digits: number; text(value: string): string }> = {
+  zeroTo100: { digits: 1, text: (value) => t('{value} с', { value }) },
+  stop: { digits: 1, text: (value) => t('{value} м', { value }) },
+  vmax: { digits: 0, text: (value) => t('{value} км/год', { value }) },
+};
+
+const REASONS: Record<ReasonId, () => string> = {
+  'careful-start': () => t('Водій моделі рушає обережно, без контролю старту й на типових шинах свого класу.'),
+  'careful-start-shifts': () => t('Водій моделі рушає обережно, на типових шинах свого класу, і перемикає по 0,25 с.'),
+  'tyre-grip': () => t('Типові шини моделі тримають уздовж дороги менше, ніж шини у випробуванні.'),
+  'repeated-stops': () => t('Виміряне — середнє з кількох зупинок підряд, а модель гальмує один раз, холодними гальмами.'),
+  'load-epa': () => t('Опір руху взято з вимірів EPA, а не підібрано під цю швидкість.'),
+  'load-fitted': () => t('Опір руху підібрано саме під заводську швидкість, тож вони сходяться.'),
+  'load-brochure': () => t('Опір руху пораховано з брошурного Cd і площі авто, а не з заїздів.'),
+  'speed-limiter': () => t('Заводську швидкість обмежує електроніка, а модель обмеження не має.'),
+  close: () => t('Модель сходиться з опублікованим.'),
+};
+
+const MPH = 1.609344;
+
+/** What the figure is. A stop names the speed it is from, in miles too where the test was run in them. */
+export function figureName(p: Pick<PublishedFigure, 'figure' | 'fromKmh'>): string {
+  if (p.figure === 'zeroTo100') return t('Розгін 0–100 км/год');
+  if (p.figure === 'vmax') return t('Максимальна швидкість');
+  const from = p.fromKmh!;
+  return Number.isInteger(from) ? t('Гальмівний шлях {from}–0 км/год', { from: num(from, 0) }) : t('Гальмівний шлях {from}–0 км/год ({mph} миль/год)', { from: num(from, 0), mph: num(from / MPH, 0) });
+}
+
+/** A figure with its unit, in the digits every page gives it. */
+export const figureText = (figure: FigureId, value: number): string => UNITS[figure].text(num(value, UNITS[figure].digits));
+
+function rangeText({ figure, range: [lo, hi] }: PublishedFigure): string {
+  const { digits, text } = UNITS[figure];
+  return text(lo === hi ? num(lo, digits) : `${num(lo, digits)}–${num(hi, digits)}`);
+}
+
+const whose = (p: PublishedFigure): string => (p.by === 'maker' ? t('завод') : t('виміряно'));
+
+/** The published figure alone, with whose it is («factory 5.7 s»), for a place that shows the model's figure itself. */
+export const publishedText = (p: PublishedFigure): string => `${whose(p)} ${rangeText(p)}`;
+
+/** The published figure of a car, or undefined; a stop only from 100 km/h, the one the models of a car give. */
+export const publishedOf = (car: CarBody, figure: FigureId): PublishedFigure | undefined => publishedFigures(car).find((p) => p.figure === figure && (p.fromKmh ?? 100) === 100);
+
+export interface FigureRow {
+  published: PublishedFigure;
+  /** The model's figure; null when it has none; undefined while it is worked out, or until `waits` happens. */
+  model: number | null | undefined;
+  /** What the model's figure waits for, in place of the dots («after the run»). */
+  waits?: string;
+}
+
+const pair = (cls: string, who: string, value: string): string => `<span class="${cls}"><small>${esc(who)}</small> <b>${esc(value)}</b></span>`;
+
+export function figureRowHtml({ published: p, model, waits }: FigureRow): string {
+  const maker = p.checked ? rangeText(p) : t('{value} (не звірено)', { value: rangeText(p) });
+  const own = model === null ? '' : ` ${pair('fm-model', t('модель'), model === undefined ? (waits ?? '…') : figureText(p.figure, model))}`;
+  // The reason stands from the start where the figure waits for the visitor; it goes when the two turn out to agree.
+  const why = model === null ? '' : model === undefined ? REASONS[p.reason]() : REASONS[reasonOf(p, model)]();
+  const waiting = model === undefined && !waits ? ' aria-busy="true"' : '';
+  return `<div class="fm-row" data-fm="${p.figure}"${p.fromKmh === undefined ? '' : ` data-fm-from="${p.fromKmh}"`}${waiting}><dt>${esc(figureName(p))}</dt><dd class="fm-pair">${pair('fm-published', whose(p), maker)}${own}</dd>${why ? `<dd class="fm-why">${esc(why)}</dd>` : ''}</div>`;
+}
+
+/** The rows as one list; empty without any. */
+export const factoryModelHtml = (rows: readonly FigureRow[]): string => (rows.length ? `<dl class="fm">${rows.map(figureRowHtml).join('')}</dl>` : '');
+
+/** The published figures of a car with the site's own still to come: fillSiteFigures writes them. */
+export const siteFigureRows = (car: CarBody, figures: readonly FigureId[]): FigureRow[] =>
+  publishedFigures(car).filter((p) => figures.includes(p.figure)).map((published) => ({ published, model: undefined }));
+
+/** Asks the shared worker for every figure under `root` that waits, and writes each as it comes. */
+export function fillSiteFigures(root: ParentNode, car: CarBody): void {
+  const published = publishedFigures(car);
+  for (const row of root.querySelectorAll<HTMLElement>('.fm-row[aria-busy]')) {
+    const p = published.find((x) => x.figure === row.dataset.fm && (x.fromKmh === undefined || String(x.fromKmh) === row.dataset.fmFrom));
+    if (!p) continue;
+    const write = (model: number | null): void => {
+      // The page may have gone on to another car while the figure was worked out.
+      if (row.isConnected) row.outerHTML = figureRowHtml({ published: p, model });
+    };
+    const request = p.figure === 'stop' ? { car: car.id, figure: p.figure, fromKmh: p.fromKmh! } : { car: car.id, figure: p.figure };
+    SITE_FIGURES.get(request).then(write, (error: unknown) => {
+      console.error(error);
+      write(null);
+    });
+  }
+}

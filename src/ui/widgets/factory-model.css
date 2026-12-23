@@ -1,0 +1,62 @@
+/* The widget «factory · model» (factory-model.ts): the two figures side by side, the reason under them. Only tokens. */
+
+.fm {
+  margin: var(--s-2) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fm-row {
+  padding: var(--s-1) 0;
+  border-top: 1px solid var(--rule);
+}
+
+.fm-row:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.fm dt {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--bone-dim);
+}
+
+.fm dd {
+  margin: 0;
+}
+
+.fm-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-4);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+.fm-pair > span {
+  white-space: nowrap;
+}
+
+.fm-pair small,
+.fm-ref {
+  font-size: 12px;
+  color: var(--bone-dim);
+}
+
+.fm-pair b {
+  font-weight: 600;
+}
+
+.fm dd.fm-why {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+/* Under a list of facts, whose last row already has the rule. */
+dl + .fm {
+  margin-top: 0;
+}
+
+dl + .fm > .fm-row:first-child {
+  border-top: 0;
+}

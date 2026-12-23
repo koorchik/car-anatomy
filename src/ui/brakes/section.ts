@@ -16,6 +16,7 @@ import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { brakeArticleHtml } from './article.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
 import { brakesHref, brakesOfRoute, FIRST_BRAKES } from './pages.ts';
@@ -205,6 +206,7 @@ export class BrakePages implements SceneHost {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;
         about.innerHTML = brakeArticleHtml(page, article, car);
+        fillSiteFigures(about, car);
         about.scrollTop = 0;
       },
       (error: unknown) => console.error(error),

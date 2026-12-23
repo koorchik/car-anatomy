@@ -4,6 +4,7 @@
 // section's tabs) and the designer form of ItemNav ('All cars: N', T) from the section's catalogue. Pure, so the tests
 // read it in Node.
 
+import { isFactory } from '../../car-designer/build.ts';
 import type { CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import type { CarPerformance } from '../../car-designer/evaluate.ts';
 import { driveProblem, driveRoute } from '../../car-designer/routes.ts';
@@ -11,15 +12,16 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import type { PageAction, TitleState } from '../../shell/title-block.ts';
+import { publishedOf, publishedText } from '../widgets/factory-model.ts';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** The figures the line under the title needs. */
-export type TitlePerformance = Pick<CarPerformance, 'donor' | 'engine' | 'gearboxKind' | 'zeroTo100S' | 'vmaxKmh' | 'lapTimeS' | 'massKg'>;
+export type TitlePerformance = Pick<CarPerformance, 'build' | 'donor' | 'engine' | 'gearboxKind' | 'zeroTo100S' | 'vmaxKmh' | 'lapTimeS' | 'massKg'>;
 
 /** And what 'Drive' needs: whether the straight can take the build, and the build itself. */
-export type DrivePerformance = TitlePerformance & Pick<CarPerformance, 'build' | 'chassisDesign' | 'gearboxDesign'>;
+export type DrivePerformance = TitlePerformance & Pick<CarPerformance, 'chassisDesign' | 'gearboxDesign'>;
 
 /** A lap time as m:ss.ss. */
 export function lapText(s: number): string {
@@ -38,10 +40,15 @@ export function summaryOf(p: TitlePerformance): string {
 export function headlineHtml(p: TitlePerformance, diagnoses: readonly Pick<CarDiagnostic, 'severity'>[]): string {
   const fatal = diagnoses.filter((d) => d.severity === 'fatal').length;
   const warnings = diagnoses.filter((d) => d.severity === 'warning').length;
-  const item = (label: string, value: string, cls = ''): string => `<span class="cd-hl${cls}"><small>${esc(label)}</small> ${esc(value)}</span>`;
+  const item = (label: string, value: string, cls = '', published = ''): string => `<span class="cd-hl${cls}"><small>${esc(label)}</small> ${esc(value)}${published && ` <small class="cd-hl-published">(${esc(published)})</small>`}</span>`;
+  // A car as made has the maker's figure beside the model's; why they differ is in the results.
+  const factory = (figure: 'zeroTo100' | 'vmax'): string => {
+    const own = isFactory(p.build) ? publishedOf(p.donor, figure) : undefined;
+    return own ? publishedText(own) : '';
+  };
   return [
-    item(t('0–100'), p.zeroTo100S === null ? '—' : t('{value} с', { value: fmt(p.zeroTo100S, 1) })),
-    item(t('Макс.'), t('{value} км/год', { value: fmt(p.vmaxKmh, 0) })),
+    item(t('0–100'), p.zeroTo100S === null ? '—' : t('{value} с', { value: fmt(p.zeroTo100S, 1) }), '', factory('zeroTo100')),
+    item(t('Макс.'), t('{value} км/год', { value: fmt(p.vmaxKmh, 0) }), '', factory('vmax')),
     item(t('Коло'), lapText(p.lapTimeS)),
     item(t('Маса'), t('{value} кг', { value: fmt(p.massKg, 0) })),
     fatal ? item(t('Небезпечно'), String(fatal), ' cd-hl-fatal') : warnings ? item(t('Увага'), String(warnings), ' cd-hl-warn') : item(t('Діагнози'), t('чисто'), ' cd-hl-ok'),

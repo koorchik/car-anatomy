@@ -259,6 +259,28 @@ export const UI_EN: Record<string, string> = {
   'Передача вгору': 'Shift up',
   'Передача вниз': 'Shift down',
   'км/год': 'km/h',
+  // The widget «factory · model» (src/ui/widgets/factory-model.ts)
+  'завод': 'factory',
+  'виміряно': 'measured',
+  'модель': 'model',
+  '{value} с': '{value} s',
+  '{value} м': '{value} m',
+  '{value} км/год': '{value} km/h',
+  '{value} (не звірено)': '{value} (not verified)',
+  'Розгін 0–100 км/год': '0–100 km/h',
+  'Максимальна швидкість': 'Top speed',
+  'Гальмівний шлях {from}–0 км/год': 'Stopping distance from {from} km/h',
+  'Гальмівний шлях {from}–0 км/год ({mph} миль/год)': 'Stopping distance from {from} km/h ({mph} mph)',
+  'Водій моделі рушає обережно, без контролю старту й на типових шинах свого класу.': 'The model’s driver launches carefully, without launch control and on tires typical of the class.',
+  'Водій моделі рушає обережно, на типових шинах свого класу, і перемикає по 0,25 с.': 'The model’s driver launches carefully, on tires typical of the class, and takes 0.25 s per shift.',
+  'Типові шини моделі тримають уздовж дороги менше, ніж шини у випробуванні.': 'The model’s typical tires grip less under braking than the tires of the road test.',
+  'Виміряне — середнє з кількох зупинок підряд, а модель гальмує один раз, холодними гальмами.': 'The measured figure is the mean of several stops in a row; the model stops once, on cold brakes.',
+  'Опір руху взято з вимірів EPA, а не підібрано під цю швидкість.': 'The road load comes from EPA measurements and is not fitted to this speed.',
+  'Опір руху підібрано саме під заводську швидкість, тож вони сходяться.': 'The road load is fitted to the factory speed itself, so the two agree.',
+  'Опір руху пораховано з брошурного Cd і площі авто, а не з заїздів.': 'The road load is worked out from the brochure’s Cd and the car’s area, not from test runs.',
+  'Заводську швидкість обмежує електроніка, а модель обмеження не має.': 'Electronics limit the factory speed, and the model has no limiter.',
+  'Модель сходиться з опублікованим.': 'The model agrees with the published figure.',
+
   // The gearbox's random design, feminine (src/ui/gearbox-designer, src/ui/widgets/designer-actions.ts)
   'Випадкова': 'Random',
 
