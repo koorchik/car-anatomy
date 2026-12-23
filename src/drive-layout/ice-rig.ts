@@ -101,7 +101,9 @@ export class IceRun {
 
   /** The control as the setup has it; the car goes on, and so do its heat and the torque the control holds. */
   private control(setup: DrivelineSetup): void {
-    const def = { edl: setup.edl, vectoring: false, edlThreshold: setup.edlThreshold, bias: setupBias(setup), preloadNm: defOf(setup).preloadNm ?? 0 };
+    const device = defOf(setup);
+    const preloadNm = 'preloadNm' in device ? (device.preloadNm ?? 0) : 0;
+    const def = { edl: setup.edl, vectoring: false, edlThreshold: setup.edlThreshold, bias: setupBias(setup), preloadNm };
     const key = JSON.stringify([def.edl, def.edlThreshold, String(def.bias), def.preloadNm]);
     this.preloadedNm = def.bias === Number.POSITIVE_INFINITY ? 0 : (def.preloadNm * (def.bias + 1)) / 2;
     if (key === this.brakes) return;

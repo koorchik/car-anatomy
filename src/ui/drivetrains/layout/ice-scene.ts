@@ -13,12 +13,13 @@ import { EDL_THRESHOLD } from '../../../drivetrain/control/brakes.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { t } from '../../../i18n/t.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
-import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
+import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { esc, num, pct } from '../words.ts';
 import { groundName, WHEEL_NAMES, WHEEL_SHORT } from './flow-scene.ts';
 import { iceCaptions, iceResult, iceState } from './ice-words.ts';
 import { pageLinks } from './links.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
+import { voiceColumn } from './voice.ts';
 
 /** A start lasts three seconds and more: half the speed is slow enough to follow the brake. */
 const READABLE = 0.5;
@@ -76,7 +77,7 @@ export class IceScene implements LayoutScene {
   private own = false;
 
   dash(): string {
-    return `${actionColumnHtml({ id: 'dlp-ice-action', label: t('Їхати'), primaryId: 'dlp-ice-go', more: [{ id: 'dlp-ice-restart', label: t('Спочатку') }] })}
+    return `${actionColumnHtml({ id: 'dlp-ice-action', label: t('Їхати'), primaryId: 'dlp-ice-go', more: [{ id: 'dlp-ice-restart', label: t('Спочатку') }], ...voiceColumn() })}
     <section class="dash-col dlp-sliders dlp-ice-set">
       <div class="dlp-presets" id="dlp-ice-edl-dash" role="group" aria-label="${t('Гальмо проти буксування, EDL')}">
         <button type="button" class="chip" data-v="on" aria-pressed="true">${t('З EDL')}</button><button type="button" class="chip" data-v="off" aria-pressed="false">${t('Без EDL')}</button>
@@ -117,7 +118,7 @@ export class IceScene implements LayoutScene {
     <p class="dl-note">${t('Скільки з моменту сухого колеса дало гальмо, видно з самої півосі на льоду: її момент складається з опору льоду й опору гальма, а диференціал передає обидва однаково.')}</p>`;
   }
 
-  setup(): string {
+  panel(): string {
     return `<h3>${t('Гальмо проти буксування, EDL')}</h3>
     <div class="dl-ctl">
       <label class="check"><input type="checkbox" id="dlp-ice-edl" checked />${t('Пригальмовувати колесо, що буксує')}</label>
@@ -129,9 +130,14 @@ export class IceScene implements LayoutScene {
     </div>`;
   }
 
+  isStock(): boolean {
+    const { setup, stock } = this.host;
+    return setup.edl === stock.edl && setup.edlThreshold === stock.edlThreshold;
+  }
+
   mount(host: SceneHost): void {
     this.host = host;
-    this.action = new ActionColumn(host.el('dlp-ice-action'), { primary: () => this.toggle() });
+    this.action = host.voice.join(host.el('dlp-ice-action'), { primary: () => this.toggle() });
     host.el('dlp-ice-restart').addEventListener('click', () => {
       this.run.restart();
       this.go(true);
@@ -269,6 +275,7 @@ export class IceScene implements LayoutScene {
     const { time } = this.host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
     if (dt > 0) this.run.advance(Math.min(MAX_STEP_S, dt * factor));
+    this.host.voice.rig(this.run.own.rig.veh, factor);
     this.run.own.frame(this.pose);
     const { stage } = this.host;
     this.run.own.overlay(stage.overlay);

@@ -6,7 +6,13 @@ import { AXLE_DEVICES, DEVICE_NUMBERS, isStock, SETUP_RANGES, setupBias, setupCo
 import { t } from '../../../i18n/t.ts';
 import { cgHeightNote, frontShareNote } from '../figure-notes.ts';
 import { num, pct, weightPct } from '../words.ts';
-import type { SceneHost } from './scene.ts';
+import type { LayoutScene, SceneHost } from './scene.ts';
+
+/** The page as the panel sees it. */
+export interface PanelHost extends SceneHost {
+  /** The scene shown; none before the first one. */
+  readonly current: LayoutScene | undefined;
+}
 
 /** The panel's own figures; the grade and the input torque stand in the dash. */
 const NUMBERS = ['lockDrive', 'lockCoast', 'preloadNm', 'tbr', 'cgHeightM', 'frontShare'] as const satisfies readonly SetupNumber[];
@@ -55,16 +61,17 @@ export const setupPanelHtml = (): string => `
     <button type="button" class="btn" id="dlp-factory">${t('Як із заводу')}</button>`;
 
 export class SetupPanel {
-  private readonly host: SceneHost;
+  private readonly host: PanelHost;
 
-  constructor(host: SceneHost) {
+  constructor(host: PanelHost) {
     this.host = host;
     host.el<HTMLSelectElement>('dlp-device').addEventListener('change', (event) => host.edit({ device: (event.target as HTMLSelectElement).value as AxleDeviceKind }));
     for (const key of NUMBERS) host.el<HTMLInputElement>(`dlp-${key}`).addEventListener('input', (event) => host.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
-    // The road, the grade, the torque and the brakes' control are the scene's and stay as the visitor set them.
+    // The road, the grade and the torque are the scene's and stay as the visitor set them.
     host.el('dlp-factory').addEventListener('click', () => {
-      const { grounds, grade, input, edl, edlThreshold } = host.setup;
-      host.edit({ ...host.stock, grounds, grade, input, edl, edlThreshold });
+      const { grounds, grade, input } = host.setup;
+      host.current?.toFactory?.();
+      host.edit({ ...host.stock, grounds, grade, input });
     });
   }
 
@@ -78,7 +85,7 @@ export class SetupPanel {
     const bias = (v: number): string => t('колесо, що тримає, отримує до {n} раза більший момент', { n: num(v, 2) });
     const texts: Record<PanelNumber, [string, string]> = {
       lockDrive: [t('{n} %', { n: pct(setup.lockDrive) }), bias(setupBias(setup))],
-      lockCoast: [t('{n} %', { n: pct(setup.lockCoast) }), t('{bias}. Працює, коли колеса крутять двигун: поставте ухил униз', { bias: bias(setupCoastBias(setup)) })],
+      lockCoast: [t('{n} %', { n: pct(setup.lockCoast) }), t('{bias}. Працює, коли колеса крутять двигун: у «Потоці потужності» поставте ухил униз', { bias: bias(setupCoastBias(setup)) })],
       preloadNm: [t('{nm} Н·м', { nm: num(setup.preloadNm) }), t('цей момент самоблок тримає й без навантаження')],
       tbr: [num(setup.tbr, 1), bias(setup.tbr)],
       cgHeightM: [
@@ -100,6 +107,6 @@ export class SetupPanel {
       host.put(`dlp-${key}-value`, value);
       host.put(`dlp-${key}-note`, note);
     }
-    host.el<HTMLButtonElement>('dlp-factory').disabled = isStock(setup, stock);
+    host.el<HTMLButtonElement>('dlp-factory').disabled = isStock(setup, stock) && (host.current?.isStock?.() ?? true);
   }
 }

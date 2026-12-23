@@ -7,7 +7,9 @@ import type { DriveLayoutPage, SceneId } from '../../../data/drive-layouts.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { SectionContext, TimeCapabilities } from '../../../shell/section.ts';
-import type { LayoutStage } from './stage.ts';
+import type { Vec3 } from '../../../vehicle/car.ts';
+import type { CloseUp, LayoutStage } from './stage.ts';
+import type { SceneVoice } from './voice.ts';
 
 /** The page as a scene sees it. */
 export interface SceneHost {
@@ -19,7 +21,16 @@ export interface SceneHost {
   readonly stock: DrivelineSetup;
   /** The 3D of the car shown; another car's is another one. */
   readonly stage: LayoutStage;
+  /** The page's sound: a scene joins its action column to it and says in frame() what its car sounds like (voice.ts). */
+  readonly voice: SceneVoice;
   edit(change: Partial<DrivelineSetup>): void;
+  /** The scene's own part of the panel changed: the page's 'As from the factory' goes by it too. */
+  sceneSet(): void;
+  /**
+   * Builds the driven axle with other inner joints than the record's, left and right (null: the record's), the camera
+   * where it is. `stage` is another one afterwards. The page goes back to the record's when the scene leaves.
+   */
+  setInnerJoints(joints: readonly [Vec3, Vec3] | null): void;
   /** An element of the page by id, wherever the page put it. */
   el<T extends HTMLElement = HTMLElement>(id: string): T;
   /** Writes a text only when it changed. */
@@ -33,8 +44,12 @@ export interface LayoutScene {
   figures(): string;
   /** A demonstration's card stands over the stage: the car is framed beside it. */
   readonly demo?: boolean;
-  /** The scene's own rows of the panel 'Setup', above the car's; absent when it has none. */
-  setup?(): string;
+  /** The scene's own controls in the panel's 'Setup', over the page's; whether they are as the car is made, and back to that. */
+  panel?(): string;
+  isStock?(): boolean;
+  toFactory?(): void;
+  /** How the scene looks at the car; absent: the whole of it, as every page opens. */
+  closeUp?(): CloseUp;
   /** Once, after the markup is on the page. */
   mount(host: SceneHost): void;
   /** The scene is shown: first, after another one, or with another car. It starts anew. */
