@@ -239,10 +239,13 @@ function refitted(car: CarBody, tyre: TyreSpec, made: CarBody): GripChassis {
 
 const slippery = (tyre: Tyre, share: number): Tyre => ({ ...tyre, set: { ...tyre.set, LMUX: tyre.set.LMUX * share, LMUY: tyre.set.LMUY * share } });
 
-/** The same tyres on a road with a share of their dry friction (SURFACE_MU, or surfaceShare of a type), as every peak of the shared model takes it. */
-export const onSurface = (grip: GripChassis, share: number): GripChassis => ({
+/**
+ * The same tyres on a road with a share of their dry friction (SURFACE_MU, or surfaceShare of a type), as every peak of
+ * the shared model takes it. The rear axle's own share is for standing water, which lifts a wider tyre earlier.
+ */
+export const onSurface = (grip: GripChassis, share: number, rearShare = share): GripChassis => ({
   ...grip,
-  tyres: [slippery(grip.tyres[0], share), slippery(grip.tyres[1], share)],
+  tyres: [slippery(grip.tyres[0], share), slippery(grip.tyres[1], rearShare)],
 });
 
 /**
