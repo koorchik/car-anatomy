@@ -1093,6 +1093,11 @@ input[type='range']::-moz-range-thumb {
     overflow: visible;
   }
 
+  /* A long button (a page's demonstration) breaks its words instead of making the panel wider than the phone. */
+  .panel > .panel-scroll .btn {
+    white-space: normal;
+  }
+
   .panel > .panel-head,
   .panel > .panel-tabs {
     position: sticky;
