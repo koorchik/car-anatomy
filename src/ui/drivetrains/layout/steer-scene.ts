@@ -11,7 +11,7 @@ import type { K2Request } from '../../../data/k2-car.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { setupBias, setupCoastBias, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { shaftScales } from '../../../drive-layout/flow-rig.ts';
-import { k2Duration, newK2Moment, sampleK2, type K2Record } from '../../../drive-layout/k2-record.ts';
+import { newK2Moment, sampleK2, type K2Record } from '../../../drive-layout/k2-record.ts';
 import { PeakSlip } from '../../../drive-layout/overlay-frame.ts';
 import {
   editSteer, evenDiameterMm, FULL_BIAS_RAD_S, isStockSteer, newSteerMoment, sampleSteer, shaftsOf, STEER_LAUNCH, STEER_RANGES, steerBias, steerRun, stockSteer,
@@ -39,6 +39,8 @@ const FIGURES_EVERY = 0.1;
 const THUMB_PX = 6;
 /** The model is built anew this long after the last move of the length's slider, ms. */
 const REBUILD_MS = 250;
+/** Another launch is worked out this long after the last move of the masses' sliders, ms: it takes the worker a third of a second. */
+const RERUN_MS = 200;
 /** What the camera sees past the track on either side, m: the tyre and some road. */
 const TYRE_HALF_M = 0.3;
 /** Less than this at the peak is no pull a driver would name, N. */
@@ -92,6 +94,9 @@ export class SteerScene implements LayoutScene {
   private failed = false;
   private ticket = 0;
   private rebuild: ReturnType<typeof setTimeout> | undefined;
+  private rerun: ReturnType<typeof setTimeout> | undefined;
+  /** A launch with other masses is on its way; until it comes the page shows the last one. */
+  private waiting = false;
   private overlay: SteerOverlay | null = null;
   private at = 0;
   private playing = false;
@@ -159,7 +164,8 @@ export class SteerScene implements LayoutScene {
       ${swatch(RACK_FORCE.linkage, t('рейка, тяги й осі повороту коліс'))}
     </ul><p class="dl-note">${t('1 кН = 400 мм, удесятеро більше за сили шин')}</p></div>
     <h3>${t('Що модель не знає')}</h3>
-    <p class="dl-note">${t('Руки тримають кермо нерухомо, підсилювач не допомагає. Старт записано з однаковими піввісями, тож стрілки тяги біля шин у лівого й правого колеса рівні: інший поділ моменту рахуємо поверх запису. Невдовзі після 1,6 с зчеплення замикається й привід коротко хитається: цього тут не показано.')}</p>`;
+    <p class="dl-note">${t('Руки тримають кермо нерухомо, підсилювач не допомагає. Старт записано з однаковими піввісями, тож стрілки тяги біля шин у лівого й правого колеса рівні: інший поділ моменту рахуємо поверх запису. Запис кінчається перед тим, як замкнеться зчеплення: далі привід коротко хитається, і цього тут не показано.')}</p>
+    <p class="dl-note">${t('Рівняння взято зі статті інженерів Honda 2019 року. Момент шарніра в ній пропорційний синусу кута, а ідеальний шарнір рівних швидкостей дає вдвічі менше, тож частка шарнірів тут радше завищена. Розміри піввісей, проміжний вал і відношення моментів самоблока — оцінки. На скількох обертах за хвилину самоблок береться на повну ({n}), прочитано з графіка тієї статті, а він про інше авто.', { n: num(FULL_BIAS_RAD_S * RPM, 1) })}</p>`;
   }
 
   panel(): string {
@@ -231,6 +237,7 @@ export class SteerScene implements LayoutScene {
     this.playing = false;
     this.ticket++;
     clearTimeout(this.rebuild);
+    clearTimeout(this.rerun);
     this.dropOverlay();
     this.host.ctx.status.card('dlp-steer').show(false);
   }
@@ -238,8 +245,11 @@ export class SteerScene implements LayoutScene {
   edited(was: DrivelineSetup): void {
     const now = this.host.setup;
     // The masses change the launch itself, the differential only how its torque is shared.
-    if (now.cgHeightM !== was.cgHeightM || now.frontShare !== was.frontShare) void this.load();
-    else this.solve();
+    if (now.cgHeightM === was.cgHeightM && now.frontShare === was.frontShare) return this.solve();
+    this.waiting = true;
+    clearTimeout(this.rerun);
+    this.rerun = setTimeout(() => void this.load(), RERUN_MS);
+    this.solve();
   }
 
   isStock(): boolean {
@@ -290,7 +300,7 @@ export class SteerScene implements LayoutScene {
     sampleSteer(run, this.at, moment);
     sampleK2(this.record, this.at, k2);
     steerFrame(k2, moment, car, pose);
-    pose.devices = [host.setup.device, null];
+    if (pose.devices?.[0] !== host.setup.device) pose.devices = [host.setup.device, null];
     steerOverlay(k2, moment, run.shafts, car, host.stage.overlay);
     host.stage.draw(pose);
     this.overlay?.update(moment);
@@ -319,7 +329,7 @@ export class SteerScene implements LayoutScene {
   // ---- The run ----
 
   private get end(): number {
-    return Math.min(STEER_LAUNCH.maxS, this.record ? k2Duration(this.record) : STEER_LAUNCH.maxS);
+    return this.run ? Math.min(STEER_LAUNCH.maxS, (this.run.samples - 1) * this.run.sampleS) : STEER_LAUNCH.maxS;
   }
 
   private request(cgHeightM: number, frontShare: number): K2Request {
@@ -330,6 +340,7 @@ export class SteerScene implements LayoutScene {
   private async load(): Promise<void> {
     const { records, setup, stock } = this.host;
     const ticket = ++this.ticket;
+    this.waiting = true;
     try {
       const [axle, record, stockRecord] = await Promise.all([
         this.axle ?? withDictionaries(['engines', 'presets', 'systems', 'suspension'], () => import('../../../data/torque-steer-car.ts')).then((m) => m.steerAxleOf(records)),
@@ -343,13 +354,14 @@ export class SteerScene implements LayoutScene {
       }
       this.record = record;
       this.stockRecord = stockRecord;
-      this.failed = false;
+      this.failed = this.waiting = false;
       this.stockRun = steerRun(stockRecord, axle, this.stock, this.biasOf(stock));
       this.fit();
       this.solve();
     } catch (error) {
       if (ticket !== this.ticket) return;
       this.failed = true;
+      this.waiting = false;
       console.error(error);
       this.write();
     }
@@ -398,6 +410,7 @@ export class SteerScene implements LayoutScene {
     this.overlay?.setOffset(this.setup.kingpinOffsetMm / 1000);
     if (this.atPeak) this.at = this.run.peak * this.run.sampleS;
     this.at = Math.min(this.at, this.end);
+    host.el<HTMLInputElement>('dlp-steer-time').max = String(this.end);
     this.chart();
     this.write();
     this.redraw();
@@ -474,7 +487,7 @@ export class SteerScene implements LayoutScene {
 
   private state(): string {
     if (this.failed) return t('Старт порахувати не вдалося');
-    if (!this.run) return t('Рахуємо старт…');
+    if (!this.run || this.waiting) return t('Рахуємо старт…');
     if (this.playing) return t('Зчеплення ковзає, авто рушає');
     return this.atPeak ? t('Мить піку: старт зупинено') : this.at >= this.end ? t('Момент сталий, піввісі вже закручені') : t('Старт зупинено');
   }
@@ -515,7 +528,9 @@ export class SteerScene implements LayoutScene {
       'dlp-intermediate-note',
       setup.intermediate
         ? t('Від диференціала йде вал {between} мм, за ним піввісь {right} мм: така сама, як ліва із заводу.', { between: num(intermediateM * 1000), right: num(spanM[1] * 1000) })
-        : t('Одна піввісь {right} мм через пів авто. Вона м’якша за ліву ({left} мм) і закручується швидше.', { right: num(spanM[1] * 1000), left: num(spanM[0] * 1000) }),
+        : stiffness[1] < stiffness[0]
+          ? t('Одна піввісь {right} мм через пів авто. Вона м’якша за ліву ({left} мм) і закручується швидше.', { right: num(spanM[1] * 1000), left: num(spanM[0] * 1000) })
+          : t('Одна піввісь {right} мм через пів авто. Навіть вона жорсткіша за тонку ліву ({left} мм), і швидше закручується ліва.', { right: num(spanM[1] * 1000), left: num(spanM[0] * 1000) }),
     );
     const card = host.ctx.status.card('dlp-steer');
     card.show(this.run !== null);
@@ -528,11 +543,14 @@ export class SteerScene implements LayoutScene {
     if (Math.abs(this.peakN) < NOTHING_N) return t('Два боки майже однакові й гасять один одного.');
     const pull = Math.abs(run.pullN[run.peak]!);
     const joint = Math.abs(run.jointN[run.peak]!);
-    const stiff = run.shafts.stiffness[0] > run.shafts.stiffness[1] ? t('ліва') : t('права');
-    if (this.host.setup.device === 'locked') return t('Заблокований диференціал ділить момент так, як тверді піввісі: більше бере жорсткіша, {side}, і не лише поки момент росте.', { side: stiff });
+    const leftStiffer = run.shafts.stiffness[0] > run.shafts.stiffness[1];
+    const stiff = leftStiffer ? t('ліва') : t('права');
+    if (this.host.setup.device === 'locked') return t('Заблокований диференціал не дає бокам крутитися врізнобіч, тож момент ділиться за жорсткістю піввісей: більше бере жорсткіша, {side}, і не лише поки момент росте.', { side: stiff });
+    // The peak may come as the torque eases off after its rise, when the split is the other way round.
+    if (pull >= joint && run.totalNm[run.peak]! * run.slope[run.peak]! < 0) return t('Момент дійшов верху й трохи спадає: м’якша піввісь, {side}, розкручується швидше, і через самоблок на мить бере більше моменту. Поки момент ріс, більше брала жорсткіша, і тяга повертала колеса в інший бік.', { side: leftStiffer ? t('права') : t('ліва') });
     return pull >= joint
       ? t('Поки момент росте, м’якша піввісь закручується швидше, і через самоблок більше моменту бере жорсткіша, {side}. Рівні піввісі зменшують цю різницю тяги, а коротше плече на осі колеса зменшує її важіль.', { side: stiff })
-      : t('Різниці тяги майже немає: колеса повертають шарніри, бо піввісі стоять під різними кутами. Рівні піввісі це прибирають.');
+      : t('Найдужче колеса тут повертають шарніри, бо піввісі стоять під різними кутами. Рівні піввісі це прибирають.');
   }
 
   private writeMoment(): void {

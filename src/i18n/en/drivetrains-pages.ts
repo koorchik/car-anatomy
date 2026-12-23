@@ -44,8 +44,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Відношення моментів TBR': 'Torque bias ratio (TBR)',
   'Із заводу тут {device}.': 'The car comes with: {device}.',
   'колесо, що тримає, отримує до {n} раза більший момент': 'the wheel that grips gets up to {n} times the torque',
-  '{bias}. Працює, коли колеса крутять двигун: поставте ухил униз':
-    '{bias}. Works when the wheels turn the engine: set the grade downhill',
+  '{bias}. Працює, коли колеса крутять двигун: у «Потоці потужності» поставте ухил униз':
+    '{bias}. Works when the wheels turn the engine: set a downhill grade in “Power flow”',
   'цей момент самоблок тримає й без навантаження': 'the differential holds this much torque even with no load',
   'Сили й навантаження': 'Forces and loads',
   'Сили': 'Forces',
@@ -154,8 +154,10 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'лишається водієві: сума двох': 'left for the driver: the sum of the two',
   'рейка, тяги й осі повороту коліс': 'the rack, the tie rods and the kingpin axes',
   '1 кН = 400 мм, удесятеро більше за сили шин': '1 kN = 400 mm, ten times the scale of the tire forces',
-  'Руки тримають кермо нерухомо, підсилювач не допомагає. Старт записано з однаковими піввісями, тож стрілки тяги біля шин у лівого й правого колеса рівні: інший поділ моменту рахуємо поверх запису. Невдовзі після 1,6 с зчеплення замикається й привід коротко хитається: цього тут не показано.':
-    'The hands hold the wheel still, and the power steering does not help. The launch was recorded with equal halfshafts, so the pull arrows at the left and right tires are equal: the other split of torque is worked out on top of the record. Soon after 1.6 s the clutch locks and the driveline shudders for a moment: that is not shown here.',
+  'Руки тримають кермо нерухомо, підсилювач не допомагає. Старт записано з однаковими піввісями, тож стрілки тяги біля шин у лівого й правого колеса рівні: інший поділ моменту рахуємо поверх запису. Запис кінчається перед тим, як замкнеться зчеплення: далі привід коротко хитається, і цього тут не показано.':
+    'The hands hold the wheel still, and the power steering does not help. The launch was recorded with equal halfshafts, so the pull arrows at the left and right tires are equal: the other split of torque is worked out on top of the record. The record ends before the clutch locks: after that the driveline shudders for a moment, which is not shown here.',
+  'Рівняння взято зі статті інженерів Honda 2019 року. Момент шарніра в ній пропорційний синусу кута, а ідеальний шарнір рівних швидкостей дає вдвічі менше, тож частка шарнірів тут радше завищена. Розміри піввісей, проміжний вал і відношення моментів самоблока — оцінки. На скількох обертах за хвилину самоблок береться на повну ({n}), прочитано з графіка тієї статті, а він про інше авто.':
+    'The equations come from a 2019 paper by Honda engineers. There the joint’s moment goes with the sine of the angle, while an ideal constant-velocity joint gives half as much, so the joints’ share here is rather too large. The halfshafts’ sizes, the intermediate shaft and the differential’s torque bias ratio are estimates. The speed at which the differential bites in full ({n} rpm) is read off a chart of that paper, which is about another car.',
   'пік {n} Н, {s} с': 'peak {n} N, {s} s',
   'із заводу': 'stock',
   'від тяги': 'from pull',
@@ -183,13 +185,17 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'A {between} mm shaft leaves the differential, then a {right} mm halfshaft: the same as the stock left one.',
   'Одна піввісь {right} мм через пів авто. Вона м’якша за ліву ({left} мм) і закручується швидше.':
     'One {right} mm halfshaft across half the car. It is softer than the left one ({left} mm) and winds up faster.',
+  'Одна піввісь {right} мм через пів авто. Навіть вона жорсткіша за тонку ліву ({left} мм), і швидше закручується ліва.':
+    'One {right} mm halfshaft across half the car. Even so it is stiffer than the thin left one ({left} mm), and the left one winds up faster.',
   'Два боки майже однакові й гасять один одного.': 'The two sides are nearly the same and cancel each other.',
-  'Заблокований диференціал ділить момент так, як тверді піввісі: більше бере жорсткіша, {side}, і не лише поки момент росте.':
-    'A locked differential splits the torque by the stiffness of the halfshafts: the stiffer one, the {side}, takes more, and not only while the torque rises.',
+  'Заблокований диференціал не дає бокам крутитися врізнобіч, тож момент ділиться за жорсткістю піввісей: більше бере жорсткіша, {side}, і не лише поки момент росте.':
+    'A locked differential does not let the sides turn apart, so the torque splits by the stiffness of the halfshafts: the stiffer one, the {side}, takes more, and not only while the torque rises.',
   'Поки момент росте, м’якша піввісь закручується швидше, і через самоблок більше моменту бере жорсткіша, {side}. Рівні піввісі зменшують цю різницю тяги, а коротше плече на осі колеса зменшує її важіль.':
     'While the torque rises, the softer halfshaft winds up faster, and the limited-slip differential gives more to the stiffer one, the {side}. Equal halfshafts make this difference in pull smaller, and a shorter spindle offset gives it less leverage.',
-  'Різниці тяги майже немає: колеса повертають шарніри, бо піввісі стоять під різними кутами. Рівні піввісі це прибирають.':
-    'There is hardly any difference in pull: the joints steer the wheels, because the halfshafts stand at different angles. Equal halfshafts remove this.',
+  'Момент дійшов верху й трохи спадає: м’якша піввісь, {side}, розкручується швидше, і через самоблок на мить бере більше моменту. Поки момент ріс, більше брала жорсткіша, і тяга повертала колеса в інший бік.':
+    'The torque has reached its top and falls back a little: the softer halfshaft, the {side}, unwinds faster, and through the limited-slip differential it takes more torque for a moment. While the torque was rising, the stiffer one took more, and the pull steered the wheels the other way.',
+  'Найдужче колеса тут повертають шарніри, бо піввісі стоять під різними кутами. Рівні піввісі це прибирають.':
+    'Here the joints steer the wheels the hardest, because the halfshafts stand at different angles. Equal halfshafts remove this.',
   'на рейці майже нічого': 'hardly anything on the rack',
   '{n} Н {way}': '{n} N {way}',
   '0 Н': '0 N',
