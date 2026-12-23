@@ -40,7 +40,10 @@ export function figuresIn(value: unknown, notFigures: readonly string[] = [], no
 export function figuresOf(record: string): Figure[] {
   const domain = domainOfRecord(record);
   const kind = domain?.records[kindOf(record)];
-  return kind ? figuresIn(writtenOf(record), kind.notFigures, kind.noneCounts) : [];
+  if (!kind) return [];
+  const written = writtenOf(record);
+  const figures = figuresIn(written, kind.notFigures, kind.noneCounts);
+  return kind.applies ? figures.filter((f) => kind.applies!(written, f.path)) : figures;
 }
 
 const facts = new Map<string, Fact[]>();
@@ -49,6 +52,9 @@ export function factsFor(record: string): Fact[] {
   if (facts.size === 0) for (const r of factRecords()) facts.set(r, factsOf(r));
   return facts.get(record) ?? [];
 }
+
+/** Our own word on every record of its kind. */
+export const commonOf = (record: string): readonly Basis[] => domainOfRecord(record)?.records[kindOf(record)]?.common ?? [];
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -86,7 +92,8 @@ export function originOf(record: string, { path, value }: Figure, trust: Readonl
   }
   const strong = found.filter((f) => f.verdict !== 'weak' && trust.get(f.doc)?.trust !== 'weak');
   if (strong.length) return { state: strong.every((f) => f.verdict === 'derived') ? 'derived' : 'source', findings: strong };
-  const own = longest(said);
+  // What is said of the record itself goes before what is said of all of its kind.
+  const own = longest(said) ?? longest(commonOf(record).flatMap((basis) => [basis.field].flat().filter((field) => covers(field, path)).map((field) => ({ path: field, basis }))));
   if (own) return { state: own.basis.basis, findings: [], basis: own.basis };
   return { state: found.length ? 'weak source' : 'open', findings: found };
 }

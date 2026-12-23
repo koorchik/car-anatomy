@@ -6,6 +6,8 @@
 //   sources/open/<id>.json            what is still without an origin
 //   src/data/stated/<kind>.ts         what the page shows of it, written by the program
 
+import type { Basis } from './register.ts';
+
 export interface RecordKind {
   /** Fields that are no figure of the thing: «measured[].by». What lies under them is none either. */
   notFigures?: readonly string[];
@@ -13,6 +15,10 @@ export interface RecordKind {
   noneCounts?: readonly string[];
   /** Parts of the record beside which the page puts the source itself: «measured[]». */
   beside?: readonly string[];
+  /** Whether a figure means anything in this very record: the upper arm of a strut does not, though the design has one. */
+  applies?: (record: unknown, path: string) => boolean;
+  /** Our own word that holds for every record of the kind, as that the rasp of an engine's voice is an estimate. */
+  common?: readonly Basis[];
   /**
    * The records of this kind take their sources and their unverified fields from the register, through the file that
    * «write» makes. Until then they keep lists of their own.

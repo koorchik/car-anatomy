@@ -19,6 +19,8 @@ import { ENGINE_VARIANTS } from '../../src/data/engine-variants.ts';
 import { CATALOGUE } from '../../src/data/engines.ts';
 import { ALL_GEARBOXES } from '../../src/data/gearboxes.ts';
 import { HYBRID_CARS } from '../../src/data/hybrid-cars.ts';
+import { STEERING_EXAMPLES } from '../../src/data/steering-examples.ts';
+import { SUMP_CARS } from '../../src/data/sump-cars.ts';
 import { SUSPENSION_PAGES } from '../../src/data/suspensions.ts';
 import { catalogueDesign } from '../../src/designer/catalogue.ts';
 import { DRIVER_KG } from '../../src/vehicle/mass.ts';
@@ -53,6 +55,8 @@ const build = (): Map<string, Known> => {
   add('cvt-cars', byCar(CVT_CARS));
   add('hybrid-cars', byCar(HYBRID_CARS));
   add('drivelines', byCar(OWN_DRIVELINES));
+  add('sump-cars', SUMP_CARS.flatMap((s) => (s.car ? [[s.car, s] as const] : [])));
+  add('steering-examples', STEERING_EXAMPLES.map((e) => [e.id, e]));
   add('bikes', BIKES.map((b) => [b.id, b]));
   // An engine the designer stands for goes by its car: its own id is the whole code of the design.
   add('design-engines', DESIGN_ENGINES.flatMap((e) => CAR_LIST.filter((c) => c.engine === e.id).map((c) => [c.id, e] as const)));

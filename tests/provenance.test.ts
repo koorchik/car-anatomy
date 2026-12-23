@@ -54,13 +54,15 @@ describe('the domains', () => {
 describe('our own word on a figure', () => {
   const own = factRecords().flatMap((record) => factsOf(record).filter(isBasis).map((basis) => ({ record, basis })));
 
+  const common = DOMAINS.flatMap((d) => Object.entries(d.records).flatMap(([kind, { common: rows = [] }]) => rows.map((basis) => ({ record: `every one of ${kind}`, basis }))));
+
   it('is one for each field', () => {
-    const of = own.flatMap(({ record, basis }) => [basis.field].flat().map((f) => `${record} ${f}`));
+    const of = [...own, ...common].flatMap(({ record, basis }) => [basis.field].flat().map((f) => `${record} ${f}`));
     expect(twice(of)).toEqual([]);
   });
 
   it('says what it leans on', () => {
-    const wrong = own.flatMap(({ record, basis }) => {
+    const wrong = [...own, ...common].flatMap(({ record, basis }) => {
       const say = (why: string): string => `${record} ${[basis.field].flat()[0]}: ${why}`;
       const out: string[] = [];
       if (!(basis.basis in BASES)) out.push(say(`no basis «${String(basis.basis)}»`));
@@ -69,6 +71,7 @@ describe('our own word on a figure', () => {
       if (basis.by && LOOKS_LIKE_AN_ENTRY.test(basis.by) && !ids.has(basis.by)) out.push(say(`no entry ${basis.by}`));
       for (const from of basis.from ?? []) {
         const [other, field] = from.includes('#') ? (from.split('#') as [string, string]) : [record, from];
+        if (record.startsWith('every one of ') && other === record) continue; // Each record is asked by its own figures.
         const place = recordExists(other) ? placeOf(other, field) : null;
         if (!place?.ok || !place.present) out.push(say(`no ${from} to work it out from`));
       }

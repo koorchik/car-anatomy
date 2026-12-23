@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Source, Stated } from '../../src/shared/stated.ts';
 import { DOMAINS, domainOfRecord, kindOf } from './domains.ts';
-import { factsFor, originsOf, type Figure, type Origin } from './figures.ts';
+import { commonOf, factsFor, originsOf, type Figure, type Origin } from './figures.ts';
 import { ROOT, TRUST, factRecords, isBasis, isFinding, type Doc, type Finding, type Trust } from './register.ts';
 import { recordNames } from './records.ts';
 
@@ -42,7 +42,7 @@ function unsupported(record: string, origins: ReadonlyMap<Figure, Origin>): stri
   const under = (path: string): string[] => all.filter((p) => p === path || p.startsWith(`${path}.`) || p.startsWith(`${path}[`));
   const out: string[] = [];
   const told = new Set<string>();
-  for (const path of factsFor(record).flatMap((f) => (isBasis(f) ? [f.field].flat() : []))) {
+  for (const path of [...factsFor(record).filter(isBasis), ...commonOf(record)].flatMap((f) => f.field)) {
     const leaves = under(path);
     if (leaves.length === 0 || !leaves.every((p) => without.has(p)) || leaves.some((p) => told.has(p))) continue;
     out.push(path);

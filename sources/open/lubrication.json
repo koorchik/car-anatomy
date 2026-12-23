@@ -1,5 +1,14 @@
 {
- "figures": {},
+ "figures": {
+  "sump-cars/chevrolet-camaro-ss-gen6": 1,
+  "sump-cars/chevrolet-corvette-z06-c8": 1,
+  "sump-cars/civic-type-r-fk8": 1,
+  "sump-cars/porsche-718-cayman-gt4": 1,
+  "sump-cars/porsche-911-carrera-t-992": 1,
+  "sump-cars/porsche-911-gt3-991-2": 1,
+  "sump-cars/porsche-cayman-s-981": 1,
+  "sump-cars/subaru-wrx-sti-va": 1
+ },
  "code": {
   "src/data/sump-cars.ts": 1,
   "src/designer/lubrication-figures.ts": 1,
