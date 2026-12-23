@@ -76,6 +76,8 @@ export const DICTIONARIES = {
   'brakes-floating': { module: 'src/i18n/en/brakes-floating.ts', load: () => import('./en/brakes-floating.ts').then((m) => m.BRAKES_FLOATING_EN) },
   'brakes-drum': { module: 'src/i18n/en/brakes-drum.ts', load: () => import('./en/brakes-drum.ts').then((m) => m.BRAKES_DRUM_EN) },
   'brakes-blended': { module: 'src/i18n/en/brakes-blended.ts', load: () => import('./en/brakes-blended.ts').then((m) => m.BRAKES_BLENDED_EN) },
+  /** The brakes' scene 'Regeneration' with its model's part cards, for the chunk of the brakes' pages. */
+  'brakes-regen': { module: 'src/i18n/en/brakes-regen.ts', load: () => import('./en/brakes-regen.ts').then((m) => m.BRAKES_REGEN_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },

@@ -296,3 +296,12 @@ export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0' } as 
 
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
+
+/**
+ * Who slows the car in the brakes' scene 'Regeneration', in its column, its chart, its arrows and its balls of energy: the
+ * motors in the green of a motor that gives back, the pads in the red of friction's heat.
+ */
+export const BRAKING_SHARE = { motor: MOTOR_POWER.regen, friction: DRIVE_OVERLAY.heat } as const;
+
+/** The battery in the floor: how full it is, and the frost over a cold one. */
+export const TRACTION_BATTERY = { charge: '#4f9d8c', case: '#b9cbd3', cold: '#8fd6ff' } as const;

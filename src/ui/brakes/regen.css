@@ -1,0 +1,211 @@
+/* The scene 'Regeneration' (regen-scene.ts). --m and --f, the motors' colour and the pads', come from the palette with
+ * the markup. Only tokens here (tests/ui-tokens.test.ts). */
+
+#brk-rg-to-handover {
+  width: 100%;
+  white-space: normal;
+}
+
+.dash > .brk-regen-gauge-col {
+  flex: 0 0 auto;
+  padding-block: 8px 4px;
+}
+
+.dash > .brk-regen-chart-col {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-block: 8px 4px;
+}
+
+.brk-regen-chart {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+}
+
+.brk-regen-svg {
+  display: block;
+  width: auto;
+  height: 100%;
+  min-height: 0;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.brk-regen-svg text {
+  font-size: 13px;
+  fill: var(--bone-dim);
+}
+
+.brk-regen-svg .brk-r-value {
+  font-size: 16px;
+  font-weight: 600;
+  fill: var(--bone);
+}
+
+.brk-regen-svg .brk-r-halo {
+  paint-order: stroke;
+  stroke: var(--petrol-deep);
+  stroke-width: 4px;
+}
+
+.brk-r-well {
+  fill: var(--petrol-up);
+}
+
+.brk-r-motor {
+  fill: var(--m);
+}
+
+.brk-r-friction {
+  fill: var(--f);
+}
+
+.brk-r-asked {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.brk-r-to-come {
+  opacity: 0.3;
+}
+
+.brk-r-band {
+  fill: var(--petrol-up);
+}
+
+.brk-r-grid,
+.brk-r-axis {
+  fill: none;
+  stroke: var(--rule);
+}
+
+.brk-r-axis {
+  stroke: var(--bone-dim);
+}
+
+.brk-r-cursor {
+  stroke: var(--bone);
+  stroke-width: 2;
+}
+
+/* The moment is moved by the whole chart; the range is there for the hand and the keys, and not seen until it has focus. */
+.brk-regen-seek {
+  position: absolute;
+  inset: 0 calc(100% * 10 / 470) 0 calc(100% * 38 / 470);
+  width: calc(100% * 422 / 470);
+  height: 100%;
+  margin: 0;
+  cursor: ew-resize;
+  opacity: 0;
+}
+
+.brk-regen-chart:has(.brk-regen-seek:focus-visible) {
+  outline: 2px solid var(--ignition);
+}
+
+.dash > .brk-regen-now {
+  flex: 1 1 200px;
+  min-width: 200px;
+}
+
+.brk-regen-now .brk-now-table {
+  max-width: 260px;
+}
+
+.brk-regen-now .brk-note {
+  min-height: 2.7em;
+}
+
+/* The left panel */
+#brk-rg-figures.stale {
+  opacity: 0.5;
+}
+
+.brk-energy-bar {
+  display: flex;
+  height: 14px;
+  margin: var(--s-2) 0;
+  background: var(--petrol-up);
+}
+
+.brk-energy .brk-key {
+  position: static;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--s-2);
+}
+
+.brk-energy [data-energy='battery'] {
+  background: var(--m);
+}
+
+.brk-energy [data-energy='motors'] {
+  background: var(--m);
+  opacity: 0.45;
+}
+
+.brk-energy [data-energy='pads'] {
+  background: var(--f);
+}
+
+.brk-energy [data-energy='tyres'] {
+  background: var(--bone);
+}
+
+.brk-energy [data-energy='road'] {
+  background: var(--bone-dim);
+}
+
+.brk-regen-scale {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: var(--s-3);
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.brk-regen-scale i {
+  flex: 0 0 100%;
+  height: 8px;
+}
+
+/* A phone: the action, the column and the chart, then the figures a swipe away. */
+@media (max-width: 860px) {
+  .dash > #brk-rg-action {
+    flex-basis: 128px;
+  }
+
+  .dash > .brk-regen-gauge-col,
+  .dash > .brk-regen-chart-col {
+    padding-inline: 8px;
+  }
+
+  .dash > .brk-regen-chart-col {
+    flex: 0 0 auto;
+    justify-content: center;
+  }
+
+  .brk-regen-chart {
+    width: 376px;
+    height: auto;
+  }
+
+  .brk-regen-chart .brk-regen-svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .brk-regen-svg text {
+    font-size: 15px;
+  }
+
+  .dash > .brk-regen-now {
+    flex: 0 0 220px;
+    padding-block: 4px;
+  }
+}

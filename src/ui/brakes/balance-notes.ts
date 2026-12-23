@@ -45,7 +45,7 @@ const NOTES: Readonly<Record<BrakePageId, (page: PageBalance, car: BrakeCar, bod
     const { mu } = tyreGrip(body, tyre, 'dry');
     return {
       title: t('Мотори тут не гальмують'),
-      text: t('Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу.'),
+      text: t('Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу: це показує сцена «Рекуперація».'),
       small: t('Батарея лежить у підлозі, і центр мас низький: {height} м. Тому навіть на {grip} на задніх колесах лишається {n} % ваги.', { height: num(car.cgHeightM, 2), grip: inG(mu), n: num(100 * rearShareAt(car, mu)) }),
     };
   },

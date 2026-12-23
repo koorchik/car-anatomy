@@ -37,7 +37,6 @@ export const BRAKES_EN: Record<string, string> = {
 
   // The page's frame (section.ts, keys.ts, scenes.ts)
   'Ціле авто': 'Whole car',
-  'Гальмувати, доки тримаєте': 'Brake while held',
   'Між осями': 'Between axles',
   'Сцена': 'Scene',
   'Сили': 'Forces',
@@ -104,8 +103,8 @@ export const BRAKES_EN: Record<string, string> = {
     'The car is short and tall: a wheelbase of {base} m and a center of mass {height} m up. At {grip}, the limit of its tires, only {n}% of the weight is left on the rear wheels. They can brake almost nothing, and the booster helps only the front ones.',
   'Висота центра мас — оцінка, як і розподіл сили.': 'The height of the center of mass is an estimate, and so is the split of the force.',
   'Мотори тут не гальмують': 'The motors do not brake here',
-  'Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу.':
-    'The scene counts the pads alone. In the real Tesla the motors slow the car before the brake pedal is touched, as soon as the driver lifts off the accelerator.',
+  'Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу: це показує сцена «Рекуперація».':
+    'The scene counts the pads alone. In the real Tesla the motors slow the car before the brake pedal is touched, as soon as the driver lifts off the accelerator: the scene “Regeneration” shows this.',
   'Батарея лежить у підлозі, і центр мас низький: {height} м. Тому навіть на {grip} на задніх колесах лишається {n} % ваги.':
     'The battery lies in the floor, and the center of mass is low: {height} m. So even at {grip} the rear wheels still carry {n}% of the weight.',
   'Лінії графіка': 'Lines of the chart',
