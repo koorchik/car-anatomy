@@ -6,11 +6,13 @@
 // here is to the left, a positive yaw moment turns the car into it, and a positive change of the understeer angle runs it
 // wide. Wheels go FL, FR, RL, RR. No DOM, no three.js, no text.
 
+import type { DriverParams } from '../suspension/driver.ts';
 import { G } from '../vehicle/constants.ts';
 import { carChannel, K2_STRIDE, k2Duration, newK2Moment, sampleK2, type K2Record } from './k2-record.ts';
 import { CIRCLE_RUN, type CircleRun } from './k2-runs.ts';
 import { LaunchPose } from './launch-pose.ts';
-import { driveYawNm, type OverlayFrame } from './overlay-frame.ts';
+import { driveYawNm, PeakSlip, type OverlayFrame } from './overlay-frame.ts';
+import { CIRCLE_DRIVER } from './turn-driver.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 
@@ -32,8 +34,15 @@ export const CORNER_RANGES: Readonly<Record<CornerNumber, { min: number; max: nu
 
 export const CORNER_STOCK: CornerSetup = Object.freeze({ radiusM: CIRCLE_RUN.radiusM, speedKmh: CIRCLE_RUN.speedKmh, pedal: CIRCLE_RUN.step!.pedal });
 
-/** The hardest steady turn the speed's slider asks for, g [our choice: the site's street tyres hold a little more]. */
-const MOST_G = 0.85;
+/** The hardest steady turn the speed's slider asks for, g [our choice]: what the Cayman still holds on any circle. The
+ *  others leave a wide one earlier, the E30 and the Land Cruiser from some 0.55 g on, and the scene says so. */
+const MOST_G = 0.7;
+
+/**
+ * The hands on the scene's circles [our choice]: those of the K2 circle, quicker to catch up with the yaw rate. With the
+ * slower ones the E30 and the Land Cruiser weave ever wider at 79 km/h on 100 m, at half a g their tyres hold on 40 m.
+ */
+export const CORNER_DRIVER: DriverParams = Object.freeze({ ...CIRCLE_DRIVER, yawIntegral: 0.9 });
 
 /** Lateral acceleration of the steady turn, as a share of g. */
 export const lateralG = ({ radiusM, speedKmh }: Pick<CornerSetup, 'radiusM' | 'speedKmh'>): number => (speedKmh / 3.6) ** 2 / radiusM / G;
@@ -59,7 +68,7 @@ export const isStockCorner = (s: CornerSetup): boolean => (Object.keys(CORNER_ST
 /** When the gas goes down in the record, s, and how long the record goes on. */
 export const GAS_S = CIRCLE_RUN.step!.atS;
 
-export const cornerRun = ({ radiusM, speedKmh, pedal }: CornerSetup): Pick<CircleRun, 'kind' | 'radiusM' | 'speedKmh' | 'step'> => ({ kind: 'circle', radiusM, speedKmh, step: { atS: GAS_S, pedal, hands: 'held' } });
+export const cornerRun = ({ radiusM, speedKmh, pedal }: CornerSetup): Pick<CircleRun, 'kind' | 'radiusM' | 'speedKmh' | 'step' | 'driver'> => ({ kind: 'circle', radiusM, speedKmh, step: { atS: GAS_S, pedal, hands: 'held' }, driver: CORNER_DRIVER });
 
 /** Front share of the all-wheel drive a car with one driven axle is measured against: the WRX STI's 41:59. */
 export const CORNER_SPLIT = 0.41;
@@ -128,6 +137,25 @@ export function understeerChange(record: K2Record, afterS = ANSWER_S): number {
   const m = newK2Moment();
   const before = sampleK2(record, GAS_S, m).understeer;
   return sampleK2(record, GAS_S + afterS, m).understeer - before;
+}
+
+/** Outside the circle by more than this, m, the car was leaving it when the record began. */
+const OFF_CIRCLE_M = 1;
+/** The scene asks each frame, so the sample is kept. */
+const START = newK2Moment();
+
+/** How the car went round before the gas: steadily, not steadily but still on the circle, or it had left it. */
+export type CircleStart = 'steady' | 'uneven' | 'left';
+export function circleStart(record: K2Record): CircleStart {
+  if (record.steady) return 'steady';
+  if (k2Duration(record) < GAS_S) return 'left';
+  return Math.abs(sampleK2(record, 0, START).offset) > OFF_CIRCLE_M ? 'left' : 'uneven';
+}
+
+/** Whether an inner wheel (0 front, 1 rear axle; the turn is to the left) spins `t` seconds into a record on a dry road: its slip is past the tyre's peak. */
+export function innerSpins(record: K2Record, t: number, tyre: MfSet, axle: 0 | 1): boolean {
+  const { fz, kappa } = sampleK2(record, t, newK2Moment());
+  return kappa[2 * axle]! > new PeakSlip(tyre).at(Math.max(0, fz[2 * axle]!), 1);
 }
 
 /** Mean yaw moment of the drive forces over the first `forS` after the gas, N·m: positive turns the car into the turn. */

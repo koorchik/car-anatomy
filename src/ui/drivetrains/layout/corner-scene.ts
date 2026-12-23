@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { factorySetup, LAYOUT_CARS } from '../../../data/drive-layouts.ts';
 import { FOUR_CLUTCHES, fourShaftScales } from '../../../drive-layout/awd-flow.ts';
 import {
-  axleGrip, CORNER_RANGES, CORNER_STOCK, CornerPlace, CornerPose, editCorner, GAS_S, isStockCorner, lateralG, newAxleGrip, pathOf, topSpeedKmh, understeerChange,
+  axleGrip, circleStart, CORNER_RANGES, CORNER_STOCK, CornerPlace, CornerPose, editCorner, GAS_S, isStockCorner, lateralG, newAxleGrip, pathOf, topSpeedKmh, understeerChange,
   type CornerNumber, type CornerSetup, type PlanePose,
 } from '../../../drive-layout/corner.ts';
 import { newDrivelineFrame, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
@@ -466,7 +466,7 @@ export class CornerScene implements LayoutScene {
     const own = runs?.[0];
     const over = own !== undefined && clock >= this.endS;
     this.action.setStatus(
-      !own ? '' : paused ? t('Пауза') : over ? (own.spun ? t('Авто розвернуло') : own.overturned ? t('Авто перекинулося') : t('Кінець запису')) : !own.steady ? t('Шини не тримають цього кола') : !playing ? '' : clock < GAS_S ? t('Рівно по колу') : t('Газ є, кермо стоїть'),
+      !own ? '' : paused ? t('Пауза') : over ? (own.spun ? t('Авто розвернуло') : own.overturned ? t('Авто перекинулося') : t('Кінець запису')) : !own.steady ? t('Не рівно по колу') : !playing ? '' : clock < GAS_S ? t('Рівно по колу') : t('Газ є, кермо стоїть'),
     );
   }
 
@@ -596,15 +596,15 @@ export class CornerScene implements LayoutScene {
         host.el(`dlp-turn-${at}${k}-chip`).dataset.lane = lane.color;
       }
       const run = runs?.[k];
-      host.put(`dlp-turn-row-${k}-deg`, run ? signed(understeerChange(run) * DEG, 1) : '…');
-      host.put(`dlp-turn-row-${k}-nm`, run ? signed(Math.round(yawOf(race, run) / 10) * 10, 0) : '…');
+      host.put(`dlp-turn-row-${k}-deg`, !run ? '…' : run.steady ? signed(understeerChange(run) * DEG, 1) : '—');
+      host.put(`dlp-turn-row-${k}-nm`, !run ? '…' : run.steady ? signed(Math.round(yawOf(race, run) / 10) * 10, 0) : '—');
       if (!run) for (const cell of ['deg', 'word']) host.put(`dlp-turn-${k}-${cell}`, '');
     }
     host.put(
       'dlp-corner-note',
       [
         turnText(corner),
-        ...(runs?.some((r) => !r.steady) ? [t('На цьому колі шини не всіх авто тримають такої швидкості: те авто сходить із нього ще до газу.')] : []),
+        ...(runs?.some((r) => !r.steady) ? [t('Риска замість числа: на цьому колі авто не пішло рівно з такою швидкістю, тож газ порівняти ні з чим.')] : []),
         ...(LAYOUT_CARS[host.records.car.id]!.standInChassis ? [t('Своєї підвіски цього авто на сайті ще немає, тут типова.')] : []),
       ].join(' '),
     );
@@ -617,8 +617,8 @@ export class CornerScene implements LayoutScene {
       const change = pose.moment.understeer - before;
       const answered = this.clock > GAS_S;
       const spun = record.spun && this.clock >= k2Duration(record);
-      host.put(`dlp-turn-${k}-deg`, !answered || spun ? '' : t('{n}°', { n: signed(change * DEG, 1) }));
-      host.put(`dlp-turn-${k}-word`, !record.steady ? t('зійшло з кола') : !answered ? t('по колу') : spun ? t('розвернуло') : answerWord(answerOf(change)));
+      host.put(`dlp-turn-${k}-deg`, !answered || spun || !record.steady ? '' : t('{n}°', { n: signed(change * DEG, 1) }));
+      host.put(`dlp-turn-${k}-word`, !record.steady ? (circleStart(record) === 'left' ? t('зійшло з кола') : t('не рівно')) : !answered ? t('по колу') : spun ? t('розвернуло') : answerWord(answerOf(change)));
     });
     const { moment } = going[0]!.pose;
     host.put('dlp-corner-now', t('{v} км/год, {g} g убік, педаль {n} %', { v: num(moment.v * KMH), g: num(Math.abs(moment.ay) / 9.81, 2), n: pct(moment.pedal) }));

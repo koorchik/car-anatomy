@@ -8,7 +8,7 @@
 
 import { buildOf } from '../../../drive-layout/edit-awd.ts';
 import { defOf, DEVICE_NUMBERS, type AxleDeviceKind, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
-import { ANSWER_S, CORNER_SPLIT, cornerRun, GAS_S, gripTaken, lateralG, meanDriveYawNm, understeerChange, type CornerSetup } from '../../../drive-layout/corner.ts';
+import { ANSWER_S, circleStart, CORNER_SPLIT, cornerRun, GAS_S, gripTaken, innerSpins, lateralG, meanDriveYawNm, understeerChange, type CornerSetup } from '../../../drive-layout/corner.ts';
 import type { LaunchLane } from '../../../drive-layout/launch-bound.ts';
 import { k2Duration, type K2Record } from '../../../drive-layout/k2-record.ts';
 import type { K2Request } from '../../../data/k2-car.ts';
@@ -98,9 +98,19 @@ export type CornerAnswer = 'wide' | 'in' | 'even';
 export const answerOf = (changeRad: number): CornerAnswer => (Math.abs(changeRad) * DEG < HARDLY_DEG ? 'even' : changeRad > 0 ? 'wide' : 'in');
 export const answerWord = (a: CornerAnswer): string => ({ wide: () => t('виносить'), in: () => t('закручує'), even: () => t('майже рівно') })[a]();
 
+/** Why a car's run says nothing about the gas: it did not go round steadily before it. Null for one that did. */
+export function startText(record: K2Record): string | null {
+  return {
+    steady: () => null,
+    left: () => t('На цьому колі авто не втримало такої швидкості: шинам або вивороту коліс забракло запасу, і воно зійшло з кола ще до газу.'),
+    uneven: () => t('На цьому колі авто не пішло рівно з такою швидкістю, тож газ тут порівняти ні з чим.'),
+  }[circleStart(record)]();
+}
+
 /** What a car did with the gas, a sentence on its own; the angle is of the front wheels, which stand still. */
 export function answerText(record: K2Record): string {
-  if (!record.steady) return t('На цьому колі шини не тримають такої швидкості: авто зійшло з нього ще до газу.');
+  const unsteady = startText(record);
+  if (unsteady) return unsteady;
   if (record.overturned) return t('Авто перекинулося: його центр мас зависоко для такого повороту.');
   const change = understeerChange(record);
   const n = num(Math.abs(change) * DEG, 1);
@@ -126,18 +136,23 @@ export const turnText = (corner: CornerSetup): string =>
 
 /** What the drive takes of each axle's lateral grip half a second after the gas (research §3.3). */
 export function gripText(race: CornerRace, record: K2Record): string {
+  const unsteady = startText(record);
+  if (unsteady) return unsteady;
   const { car, driveline } = race.records;
   const { set } = tyreFor(car);
   const at = Math.min(k2Duration(record), GAS_S + ANSWER_S);
   const [front, rear] = [gripTaken(record, at, set, 0), gripTaken(record, at, set, 1)].map((v) => pct(v)) as [string, string];
   const rule = t('Шина має одне зчеплення на обидва напрямки: що пішло в тягу, того бракує вбік.');
+  const answer = answerOf(understeerChange(record));
   const said =
     driveline.driven === 'both'
       ? t('Тяга ділиться на дві осі: за півсекунди після газу вона забрала {front} % бічного зчеплення передньої і {rear} % задньої.', { front, rear })
       : driveline.driven === 'front'
-        ? t('За півсекунди після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %. Перед тримає гірше, і авто виносить.', { front, rear })
-        : t('За півсекунди після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %. Зад тримає гірше, і авто закручує.', { front, rear });
-  return `${rule} ${said} ${t('Дивіться на кола тертя: стрілка тяги росте, і вбік місця лишається менше.')}`;
+        ? t('За півсекунди після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %.', { front, rear })
+        : t('За півсекунди після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %.', { front, rear });
+  // The rule of thumb, where the run bears it out: on a tight circle at a crawl a front drive may pull its nose in.
+  const so = driveline.driven === 'front' && answer === 'wide' ? ` ${t('Перед тримає гірше, і авто виносить.')}` : driveline.driven === 'rear' && answer === 'in' ? ` ${t('Зад тримає гірше, і авто закручує.')}` : '';
+  return `${rule} ${said}${so} ${t('Дивіться на кола тертя: стрілка тяги росте, і вбік місця лишається менше.')}`;
 }
 
 /** The yaw moment of the drive with its way: 'into the turn' or 'out of it'. */
@@ -153,12 +168,16 @@ export const yawOf = (race: CornerRace, record: K2Record): number => meanDriveYa
 
 /** The two devices against each other, by the moment each gave and by what it came from. */
 export function deviceText(race: CornerRace, runs: readonly K2Record[]): string {
+  const unsteady = startText(runs[0]!) ?? startText(runs[1]!);
+  if (unsteady) return unsteady;
   const [a, b] = [yawOf(race, runs[0]!), yawOf(race, runs[1]!)];
   const [mine, other] = race.lanes;
   const said = t('Різна тяга коліс повертає авто (дуга рискання). Середня за півсекунди: {a} — {na}, {b} — {nb}.', { a: mine!.name.toLowerCase(), na: yawText(a), b: other!.name.toLowerCase(), nb: yawText(b) });
   if (race.device !== 'plate' && race.device !== 'helical') return said;
   const why = a > Math.max(0, b)
-    ? t('Внутрішнє колесо розвантажене й прокручується, тож самоблок віддає більше моменту зовнішньому.')
+    ? innerSpins(runs[0]!, GAS_S + ANSWER_S, tyreFor(race.records.car).set, race.records.driveline.driven === 'front' ? 0 : 1)
+      ? t('Внутрішнє колесо розвантажене й прокручується, тож самоблок віддає більше моменту зовнішньому.')
+      : t('Внутрішнє колесо розвантажене й тримає менше, тож самоблок віддає більше моменту зовнішньому.')
     : a < Math.min(0, b)
       ? t('Колеса ще тримають, внутрішнє йде коротшим шляхом і крутиться повільніше, тож самоблок віддає більше моменту йому й випрямляє авто.')
       : '';
@@ -174,7 +193,7 @@ export interface CornerStep {
   words(race: CornerRace, runs: readonly K2Record[] | null): DemoStep;
 }
 
-/** Enough gas to pull, and too little for the inner wheel to spin. */
+/** Enough gas to pull, and too little for the inner wheel to spin on the stock circle. */
 export const LIGHT_PEDAL = 0.4;
 
 const working = (): string => t('Рахую поворот повної моделі…');

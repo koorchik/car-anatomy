@@ -10,7 +10,7 @@ import { cgHeightOf, DRIVE_SCENES, layoutPage } from '../src/data/drive-layouts.
 import { k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { k2ChassisDesign } from '../src/data/k2-chassis.ts';
 import {
-  axleGrip, CORNER_RANGES, CORNER_STOCK, CornerPlace, cornerRun, editCorner, GAS_S, gripTaken, isStockCorner, lateralG, newAxleGrip, pathOf, topSpeedKmh, understeerChange,
+  axleGrip, circleStart, CORNER_RANGES, CORNER_STOCK, CornerPlace, cornerRun, editCorner, GAS_S, gripTaken, isStockCorner, lateralG, newAxleGrip, pathOf, topSpeedKmh, understeerChange,
   type PlanePose,
 } from '../src/drive-layout/corner.ts';
 import type { DrivelineSetup } from '../src/drive-layout/edit-driveline.ts';
@@ -20,12 +20,13 @@ import { newK2Moment, sampleK2, type K2Record } from '../src/drive-layout/k2-rec
 import { driveYawNm } from '../src/drive-layout/overlay-frame.ts';
 import { leanBody } from '../src/scene/driveline/car-body.ts';
 import { onGround, TurnGround, WheelTrails } from '../src/scene/driveline/turn-ground.ts';
-import { answerText, cornerRace, cornerSteps, yawOf, type CornerCompare, type CornerRace } from '../src/ui/drivetrains/layout/corner-race.ts';
+import { answerText, cornerRace, cornerSteps, deviceText, gripText, yawOf, type CornerCompare, type CornerRace } from '../src/ui/drivetrains/layout/corner-race.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import { num, pct } from '../src/ui/drivetrains/words.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
+const E30 = 'bmw-m3-e30';
 const CIVIC = 'civic-type-r-fk8';
 const STI = 'subaru-wrx-sti-va';
 const DEG = 180 / Math.PI;
@@ -152,9 +153,29 @@ describe('the steps', () => {
     }
   });
 
-  it('say so when the tyres do not hold the circle, or the car lies on its roof', RUNS, () => {
+  it('say nothing of the gas for a car that did not go round steadily before it', RUNS, () => {
+    // A tenth over what its tyres hold: the E30 leaves the circle on its way up to the speed.
+    const tooFast = (compare: CornerCompare): CornerRace => {
+      const race = raceIn(E30, compare);
+      return { ...race, lanes: race.lanes.map((l) => ({ ...l, request: { ...l.request, run: cornerRun(editCorner(CORNER_STOCK, { speedKmh: topSpeedKmh(CORNER_STOCK.radiusM) })) } })) };
+    };
+    const race = tooFast('drives');
+    const [own] = runsOf(race) as [K2Record];
+    expect(own.steady).toBe(false);
+    expect(circleStart(own)).toBe('left');
+    const device = tooFast('device');
+    for (const text of [answerText(own), gripText(race, own), deviceText(device, runsOf(device))]) {
+      expect(text).toContain('до газу');
+      expect(text).not.toMatch(/виносить|закручує|Н·м|За півсекунди/);
+    }
+  });
+
+  it('tell a car that wavers on its circle from one that left it, and see one on its roof', RUNS, () => {
     const run = recordOf(raceIn(GT4).lanes[1]!.request);
-    expect(answerText({ ...run, steady: false } as K2Record)).toContain('до газу');
+    expect(circleStart(run)).toBe('steady');
+    expect(circleStart({ ...run, steady: false } as K2Record)).toBe('uneven');
+    expect(circleStart({ ...run, steady: false, samples: 2 } as K2Record)).toBe('left');
+    expect(answerText({ ...run, steady: false } as K2Record)).toContain('не пішло рівно');
     expect(answerText({ ...run, overturned: true } as K2Record)).toContain('перекинулося');
   });
 });
@@ -178,6 +199,15 @@ describe('what the visitor sets', () => {
     const wide = editCorner(CORNER_STOCK, { radiusM: 90 });
     expect(lateralG(wide)).toBeCloseTo(lateralG(CORNER_STOCK), 1);
     expect(topSpeedKmh(4)).toBeGreaterThan(CORNER_RANGES.speedKmh.min);
+  });
+
+  it('goes steadily round the widest circle in every car at half a g, which its tyres hold on 40 m', RUNS, () => {
+    const wide = editCorner(CORNER_STOCK, { radiusM: CORNER_RANGES.radiusM.max });
+    for (const page of DRIVE_SCENES.find((s) => s.id === 'corner')!.shown) {
+      const { request } = raceIn(layoutPage(page)!.car).lanes[0]!;
+      expect(recordOf(request).steady, page).toBe(true);
+      expect(recordOf({ ...request, run: { ...cornerRun(wide), step: null, maxS: 0.1 } }).steady, page).toBe(true);
+    }
   });
 
   it('has a run on the smallest and the widest circle', RUNS, () => {

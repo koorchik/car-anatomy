@@ -517,10 +517,10 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'За півсекунди авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.':
     'After half a second the car turns as if the front wheels had been turned {n}° further: it turns in.',
   'За півсекунди після газу': 'Half a second after the gas',
-  'За півсекунди після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %. Перед тримає гірше, і авто виносить.':
-    'Half a second after the gas the thrust has taken {front}% of the front axle’s side grip and {rear}% of the rear one’s. The front holds less, and the car runs wide.',
-  'За півсекунди після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %. Зад тримає гірше, і авто закручує.':
-    'Half a second after the gas the thrust has taken {rear}% of the rear axle’s side grip and {front}% of the front one’s. The rear holds less, and the car turns in.',
+  'За півсекунди після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %.':
+    'Half a second after the gas the thrust has taken {front}% of the front axle’s side grip and {rear}% of the rear one’s.',
+  'За півсекунди після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %.':
+    'Half a second after the gas the thrust has taken {rear}% of the rear axle’s side grip and {front}% of the front one’s.',
   'За півсекунди поворот майже не змінився: різниця {n}°.': 'After half a second the turn has hardly changed: {n}° of difference.',
   'Згори': 'From above',
   'зійшло з кола': 'left the circle',
@@ -543,9 +543,17 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'майже рівно': 'almost even',
   'На скільки градусів кожне авто повертає слабше або сильніше, ніж перед газом, за часом': 'By how many degrees each car turns less or more than before the gas, over time',
   'на стільки натиснуто педаль, а не скільки дає двигун': 'how far the pedal is down, not what the engine gives',
-  'На цьому колі шини не всіх авто тримають такої швидкості: те авто сходить із нього ще до газу.':
-    'Not every car’s tyres hold this speed on this circle: that car leaves it before the gas.',
-  'На цьому колі шини не тримають такої швидкості: авто зійшло з нього ще до газу.': 'The tyres do not hold this speed on this circle: the car left it before the gas.',
+  'Внутрішнє колесо розвантажене й тримає менше, тож самоблок віддає більше моменту зовнішньому.':
+    'The inner wheel is unloaded and holds less, so the limited-slip differential gives more torque to the outer one.',
+  'Зад тримає гірше, і авто закручує.': 'The rear holds less, and the car turns in.',
+  'На цьому колі авто не втримало такої швидкості: шинам або вивороту коліс забракло запасу, і воно зійшло з кола ще до газу.':
+    'The car could not keep this speed on this circle: its tyres or its steering lock ran out, and it left the circle before the gas.',
+  'На цьому колі авто не пішло рівно з такою швидкістю, тож газ тут порівняти ні з чим.': 'The car did not go steadily round this circle at this speed, so there is nothing to compare the gas with.',
+  'не рівно': 'not steady',
+  'Не рівно по колу': 'Not steady on the circle',
+  'Перед тримає гірше, і авто виносить.': 'The front holds less, and the car runs wide.',
+  'Риска замість числа: на цьому колі авто не пішло рівно з такою швидкістю, тож газ порівняти ні з чим.':
+    'A dash for a number: the car did not go steadily round this circle at this speed, so there is nothing to compare the gas with.',
   'педаль до підлоги': 'pedal to the floor',
   'Передній привід на газу': 'Front-wheel drive under gas',
   'Повний привід на газу': 'All-wheel drive under gas',
@@ -569,7 +577,6 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Через {s} с після газу воно вже стоїть боком.': '{s} s after the gas it is already sideways.',
   'Швидкість перед газом': 'Speed before the gas',
   'Шина має одне зчеплення на обидва напрямки: що пішло в тягу, того бракує вбік.': 'A tyre has one grip for both directions: what goes into thrust is missing sideways.',
-  'Шини не тримають цього кола': 'The tyres do not hold this circle',
   'шини тримають убік': 'the tyres hold sideways',
   'Що модель не знає': 'What the model does not know',
   'Що тяга забирає вбік': 'What the thrust takes sideways',
