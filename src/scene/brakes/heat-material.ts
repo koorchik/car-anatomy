@@ -28,6 +28,8 @@ export type HeatField =
    * ring's heat gets into it, 1 where the two are one casting.
    */
   | { kind: 'hat'; ringX: number; hubX: number; joined: number }
+  /** A drum: through its wall by the nodes, rubbed on the inside, and in the wall that closes it down to the hub's at the bore. */
+  | { kind: 'drum'; rubbedR: number; wall: number; bore: number }
   | { kind: HeatPart };
 
 export interface BrakeLook {
@@ -135,6 +137,13 @@ function fieldGlsl(field: HeatField): string {
       }`;
     case 'hat':
       return `float brakeT() { return mix(uHub + ${f(field.joined)} * (uBulk - uHub), uHub, clamp((vHub.x - ${f(field.ringX)}) / ${f(field.hubX - field.ringX)}, 0.0, 1.0)); }`;
+    case 'drum':
+      return `float brakeT() {
+        float r = length(vHub.yz);
+        float at = clamp((r - ${f(field.rubbedR)}) / ${f(field.wall)}, 0.0, 1.0) * ${f(RING_NODES - 1)};
+        int i = min(int(at), ${RING_NODES - 2});
+        return mix(mix(uNodes[i], uNodes[i + 1], at - float(i)), uHub, clamp((${f(field.rubbedR)} - r) / ${f(field.rubbedR - field.bore)}, 0.0, 1.0));
+      }`;
     default:
       return `float brakeT() { return ${{ hub: 'uHub', pad: 'uPad', fluid: 'uFluid' }[field.kind]}; }`;
   }

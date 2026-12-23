@@ -41,6 +41,8 @@ export interface BrakeTemperatures {
   fluid: Celsius;
   /** Through the cheek from the rubbing face inwards, any number of them; without them the face's heat fades to the bulk. */
   nodes?: ArrayLike<number>;
+  /** The hottest the bulk has been in a run that is played back: the paint goes by it, back as well. Without it the model remembers for itself. */
+  hottest?: Celsius;
 }
 
 export interface BrakeFrame {
@@ -407,7 +409,9 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
     uHub.value = t.hub;
     uPad.value = t.pad;
     uFluid.value = t.fluid;
-    if (t.bulk > this.hottest) this.heatPaint(t.bulk);
+    if (t.hottest !== undefined && t.hottest < this.hottest) this.resetPaint();
+    const hot = t.hottest ?? t.bulk;
+    if (hot > this.hottest) this.heatPaint(hot);
   }
 
   /** Turns the dabs whose temperature the disc passes, once and for all. */
