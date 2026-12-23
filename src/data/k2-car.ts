@@ -10,7 +10,7 @@ import { CIRCLE_RUN, k2CarOf, K2Run, LAUNCH_RUN, RAMP_RUN, TIGHT_TURN_RUN, type 
 import type { AwdDrive, AwdDriveOptions } from '../drivetrain/awd.ts';
 import type { CarDrive } from '../drivetrain/car-model.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
-import { drivelineOfAwdCar, drivelineOfDriveCar, oneAxleDrive, twoAxleDrive, type Driveline } from '../drivetrain/driveline.ts';
+import { oneAxleDrive, twoAxleDrive, type Driveline } from '../drivetrain/driveline.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
@@ -18,9 +18,8 @@ import { rampIndex, type RampIndex } from '../suspension/articulation.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
-import { awdCarById } from './awd-cars.ts';
 import { carById } from './cars.ts';
-import { driveCarById } from './drive-cars.ts';
+import { drivelineById } from './drivelines.ts';
 import { engineById } from './engines.ts';
 import { gearboxById } from './gearboxes.ts';
 import { k2ChassisDesign } from './k2-chassis.ts';
@@ -68,12 +67,7 @@ export type K2RunRequest = Partial<LaunchRun> | ({ kind: 'circle' } & Partial<Ci
 const RUNS: Readonly<Record<K2RunKind, K2RunSpec>> = { launch: LAUNCH_RUN, circle: CIRCLE_RUN, 'tight-turn': TIGHT_TURN_RUN, ramp: RAMP_RUN };
 
 /** The car's own driveline, whichever record of the site holds it; undefined for a car without one. */
-export function ownDriveline(carId: string): Driveline | undefined {
-  const awd = awdCarById(carId);
-  if (awd) return drivelineOfAwdCar(awd);
-  const drive = driveCarById(carId);
-  return drive?.dynamics ? drivelineOfDriveCar(drive) : undefined;
-}
+export const ownDriveline: (carId: string) => Driveline | undefined = drivelineById;
 
 /** Whether a car can run at K2: it has a driveline with its dynamics and a chassis, the suspension section's or a stand-in (k2-chassis.ts). */
 export const hasK2Car = (carId: string): boolean => !!k2ChassisDesign(carId) && !!ownDriveline(carId);

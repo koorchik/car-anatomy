@@ -3,7 +3,7 @@
 // (src/data/drive-layouts.ts), which also says what scenes it has; a stage that makes a page names it in open-layouts.ts,
 // adds its row here and turns its scenes on there. Pure and light: the catalogue reads it.
 
-import { layoutPage, type DriveLayoutId, type LayoutArticle } from '../../data/drive-layouts.ts';
+import { LAYOUT_PAGES, layoutPage, type DriveLayoutId, type DriveLayoutPage, type LayoutArticle } from '../../data/drive-layouts.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { formatRoute, type Route } from '../../shell/routes.ts';
 import { OPEN_LAYOUTS, type OpenLayoutId } from './open-layouts.ts';
@@ -31,10 +31,10 @@ export const layoutHref = (id: DriveLayoutId, car?: string): string =>
   formatRoute({ section: 'drivetrains', page: 'catalogue', path: car && car !== layoutPage(id)!.car ? [id, car] : [id], query: {} });
 
 /** The page and the car an address asks for: a layout nobody knows or whose page is still to come gives null, a car the page has not its own. */
-export function layoutOfRoute(route: Route): { id: OpenLayoutId; car: string } | null {
+export function layoutOfRoute(route: Route, pages: readonly DriveLayoutPage[] = LAYOUT_PAGES): { id: OpenLayoutId; car: string } | null {
   const id = route.path[0] ?? '';
-  if (!layoutOpen(id)) return null;
-  const page = layoutPage(id)!;
+  const page = pages.find((p) => p.id === id);
+  if (!page || !layoutOpen(id)) return null;
   const car = route.path[1];
   return { id, car: car !== undefined && page.variants.includes(car) ? car : page.car };
 }

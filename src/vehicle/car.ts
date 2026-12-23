@@ -89,15 +89,19 @@ export interface CarBody {
   massBasis: 'kerb' | 'eu' | 'measured';
   drive: 'fwd' | 'rwd' | 'awd';
   body: VehicleBody;
-  /** '245/30 R20'; sizeRear only on staggered cars. Radii come from the sizes (tyre-size.ts) and are never typed in. */
-  tyre: { size: string; sizeRear?: string; id: TyreId };
+  /**
+   * '245/30 R20'; sizeRear only on staggered cars. Radii come from the sizes (tyre-size.ts) and are never typed in.
+   * `measuredOn`: the standard set the maker's figures are for, on a car that stands here on another of its factory sets.
+   */
+  tyre: { size: string; sizeRear?: string; id: TyreId; measuredOn?: { size: string; sizeRear?: string } };
   /** EPA coast-down in SI, if the car is in the EPA test car list for this model year. */
   roadLoad: RoadLoad | null;
   /** Maker's Cd and frontal area, for cars without an EPA row whose top speed says nothing about drag. */
   aero: { cd: number; areaM2: number } | null;
   /** Filled for the cars of the overview (stage A1c) and of the drivetrains section (stage V4a), which draws a body without a packaging. */
   dimensions?: CarDimensions;
-  published: { vmaxKmh: number; vmaxLimited: boolean; vmaxGear: number | null; zeroTo100S: number | null };
+  /** `quicker`: the maker's second time, in the driving mode it names; the site's runs are held to `zeroTo100S`. */
+  published: { vmaxKmh: number; vmaxLimited: boolean; vmaxGear: number | null; zeroTo100S: number | null; quicker?: { mode: string; zeroTo100S: number } };
   sources: string[];
   /** Fields not confirmed by a source, as paths into the record: 'massKg', 'body.trackFrontM', 'tyre.size'. */
   unverified: string[];

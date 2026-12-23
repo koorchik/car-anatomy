@@ -38,7 +38,10 @@ export interface DctCarSpec extends DctControlSpec {
   manual: number[];
   /** Upshift and downshift lines of the automatic mode, road speeds of the driven wheels (shiftMap). */
   map: ShiftMap;
-  /** Rolling radius of the driven tyres, m. */
+  /**
+   * Rolling radius of the driven tyres, m, behind the differential case; from an output shaft ahead of the final drive,
+   * the way the car goes per radian of that shaft, negative where it turns against the crank.
+   */
   radiusM: number;
   /**
    * The undriven wheels (WheelBus slots) and their rolling radius, m: the road speed the map reads, as the box's unit
@@ -112,8 +115,8 @@ export class DctDrive {
 
   /**
    * Sets the clutches, the sleeves and the brakes for the coming step. `leverHeld`: a driver in the load works the lever
-   * (the straight's run, the lap's driver), so the automatic mode leaves the gear to it. `foot` is the throttle of whoever
-   * drives, 0…1: such a driver asks the engine itself, and the pedal under it stays up.
+   * (the straight's run, the lap's driver), so the automatic mode leaves the gear to it. `foot`: the throttle of whoever
+   * drives, 0–1, which such a driver asks for past the visitor's pedal; the gear that waits goes by it.
    */
   step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number, leverHeld: boolean, foot = input.pedal): void {
     const tcu = this.tcu;

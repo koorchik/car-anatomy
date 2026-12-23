@@ -245,8 +245,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.lap?.beforeControl(this.control, veh.bus, input, this.time, dt);
     // The pedals of whoever drives: the straight's run and the lap's driver ask for their own throttle.
     const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
+    const foot = run?.throttle ?? input.pedal;
     // A driver in the load works a dual-clutch box's lever itself: the box's own map waits.
-    if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, !!this.launch?.on || !!this.lap?.ownGears, run?.throttle ?? input.pedal);
+    if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, !!this.launch?.on || !!this.lap?.ownGears, foot);
     else if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
     const bus = veh.bus;
@@ -260,7 +261,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     // After the drivers' own limit on their pedal: the EDL brakes a spinning wheel with far more than its tyre holds.
     if (this.driveline) {
       const steer = this.chassis instanceof RoadChassis ? this.chassis.car.steer : 0;
-      this.driveline.step(s, run?.throttle ?? input.pedal, this.control.brake, this.chassis.v, dt, bus, steer);
+      this.driveline.step(s, foot, this.control.brake, this.chassis.v, dt, bus, steer);
     }
     veh.step(dt);
     this.driveline?.afterStep(bus, dt);

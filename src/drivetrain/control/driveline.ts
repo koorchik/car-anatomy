@@ -1,7 +1,8 @@
 // What the car itself does with its four-wheel drive while it drives (stage V2a; drivetrains plan, the control): one
 // control for everything between the gearbox and the axles that the rigs set by hand, so that the car on the crank
 // (VehicleLoad) has it on either thread:
-//   - the Haldex-type coupling (coupling.ts), fed with the throttle, the brake pedal and the road speed;
+//   - the Haldex-type coupling (coupling.ts), fed with the throttle, the brake pedal and the road speed, with the dog on a
+//     halfshaft of its axle, if the car can cut that axle off;
 //   - the hump of a viscous coupling (viscous-hump.ts), a thermal state of its own;
 //   - the transfer case's range (setRange in awd.ts does the same on a rig);
 //   - the driver's centre lock (setCentreLock) and the set centre clutch's level, the DCCD's dial (setCentreClutch);
@@ -31,7 +32,7 @@ import type { ViscousHumpDef } from '../spec.ts';
 import type { Range } from '../awd.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { BrakeControl, type BrakeControlFrame, type BrakeControlSpec } from './brakes.ts';
-import { CouplingControl, type CouplingDef } from './coupling.ts';
+import { CouplingControl, type CouplingDef, type CouplingIds } from './coupling.ts';
 import { ViscousHumpControl } from './viscous-hump.ts';
 
 /** The range changes below this road speed, m/s [estimate: makers ask for a standing car or a walking pace]. */
@@ -41,7 +42,7 @@ export const DOG_IN_SLIP = 5;
 
 /** Plain data for either thread: element and spring indices of the load's core, −1 or null for what the car has not. */
 export interface DrivelineControlSpec {
-  coupling: { def: CouplingDef; ids: { element: string; front: string; rear: string } } | null;
+  coupling: { def: CouplingDef; ids: CouplingIds } | null;
   /** The hump of a viscous coupling between the axles. */
   hump: { def: { nmPerRadS: number; hump: ViscousHumpDef }; ids: { element: string; front: string; rear: string } } | null;
   /** The transfer case's two range dogs. */
@@ -78,6 +79,8 @@ export interface DrivelineFrame {
   clutchLevel: number;
   clutchHeld: boolean;
   couplingNm: number;
+  /** The axle behind the coupling is cut off, on a car that can (AwdAxle.decoupler). */
+  apart?: boolean;
   /** Torque in the shaft to each axle, N·m, positive driving the car forward. */
   frontNm: number;
   rearNm: number;
@@ -187,17 +190,22 @@ export class DrivelineControl {
     f.clutchLevel = this.clutchLevel;
     f.clutchHeld = sp.clutch >= 0 && s.state[sp.clutch] === LOCKED;
     f.couplingNm = this.coupling?.capacity ?? 0;
+    if (this.coupling?.cuts) f.apart = this.coupling.apart;
     f.frontNm = sp.shafts[0] >= 0 ? s.springApplied[sp.shafts[0]]! : 0;
     f.rearNm = sp.shafts[1] >= 0 ? s.springApplied[sp.shafts[1]]! : 0;
     if (this.brakes) f.brake = this.brakes.frame(f.brake);
     return f;
   }
 
-  /** Numbers in a snapshot without the brakes' own, and with them. */
+  /** Numbers in a snapshot without the brakes' own and the cut halfshaft's, and with them, in that order. */
   static readonly SNAPSHOT = 10;
 
-  snapshotSize(): number {
+  private cutAt(): number {
     return DrivelineControl.SNAPSHOT + (this.brakes ? BrakeControl.SNAPSHOT : 0);
+  }
+
+  snapshotSize(): number {
+    return this.cutAt() + (this.coupling?.snapshotSize() ?? 0);
   }
 
   snapshot(out: Float64Array, o: number): void {
@@ -210,6 +218,7 @@ export class DrivelineControl {
     out[o + 6] = this.dogIn ? 1 : 0;
     this.hump?.snapshot(out, o + 7);
     this.brakes?.snapshot(out, o + DrivelineControl.SNAPSHOT);
+    this.coupling?.snapshot(out, o + this.cutAt());
   }
 
   restore(from: Float64Array, o: number): void {
@@ -222,5 +231,6 @@ export class DrivelineControl {
     this.dogIn = from[o + 6] !== 0;
     this.hump?.restore(from, o + 7);
     this.brakes?.restore(from, o + DrivelineControl.SNAPSHOT);
+    this.coupling?.restore(from, o + this.cutAt());
   }
 }

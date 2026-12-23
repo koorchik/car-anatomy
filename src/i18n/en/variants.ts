@@ -217,6 +217,24 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
     cars: ['Ford Focus RS Mk3'],
     years: '2016-2018',
   },
+  'i4/audi-20-tfsi-155': {
+    name: 'Audi Q5 2.0 TFSI (2008)',
+    note: 'It stands lengthwise in the car: 1984 cc with a long 92.8 mm stroke. The turbocharger holds 350 N·m flat from 1500 to 4200 rpm. The exhaust valves have two cam profiles: at low engine speeds the low one keeps one cylinder’s exhaust from disturbing its neighbor, so the turbine spools up earlier. Two balance shafts cancel the second-order forces, while this page shows the engine without them. The figures come from Audi’s 2008 press release as posted on a third-party site. It gives no speed for peak power: 4300 rpm (a plateau up to 6000) comes from Audi’s training program for the CDNC engine.',
+    cars: ['Audi Q5 (8R)'],
+    years: '2008-2012',
+  },
+  'i4/audi-20-tfsi-195': {
+    name: 'Audi Q5 45 TFSI',
+    note: 'The bore, stroke and compression ratio are those of the 2008 Q5, but there is 54 hp more: 265 hp from 5250 to 6500 rpm and 370 N·m from 1600 to 4500 rpm. Both camshafts, intake and exhaust, have variable timing. The engine stands lengthwise in the car. The Porsche Macan has the same dimensions and power, only its torque is higher. Audi’s data sheet also lists a 12 V mild hybrid system, which the model leaves out.',
+    cars: ['Audi Q5 45 TFSI (FY)'],
+    years: '2020-2024',
+  },
+  'i4/porsche-macan-20': {
+    name: 'Porsche Macan 2.0',
+    note: 'The dimensions, compression ratio and 265 hp are the same as in the Q5 45 TFSI, but there is 30 N·m more torque: 400 N·m from 1800 to 4500 rpm. The turbocharger is larger than in the previous Macan. Power holds from 5000 to 6500 rpm, with a 6800 rpm limit. VarioCam varies the timing of both camshafts, and the lift of the exhaust valves as well. The engine stands lengthwise in the car. The sports exhaust is only an option, so this one has the ordinary road exhaust.',
+    cars: ['Porsche Macan (95B)'],
+    years: '2021-2024',
+  },
 
   i4d: {
     name: 'Volkswagen 1.9 TDI PD',

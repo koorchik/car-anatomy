@@ -8,11 +8,16 @@ import { drivelineById } from '../src/data/drivelines.ts';
 import { LAUNCH_DISTANCE_M, LAUNCH_LANES } from '../src/drive-layout/launch-bound.ts';
 import { LAUNCH_RANGES, type LaunchNumber, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
 import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
+import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
+import { itemNavModel } from '../src/shell/nav.ts';
+import { SECTIONS } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { panelTabs } from '../src/shell/panels.ts';
-import { COUPLED_LANE, DRIVETRAIN_CATALOGUE, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
+import { COUPLED_LANE, DRIVETRAIN_CATALOGUE, drivetrainCatalogue, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
 import { articleHtml } from '../src/ui/drivetrains/article.ts';
 import { drivetrainKeys } from '../src/ui/drivetrains/keys.ts';
+import { layoutChips } from '../src/ui/drivetrains/layout-cars.ts';
+import { OPEN_LAYOUTS } from '../src/ui/drivetrains/open-layouts.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
 import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
 import { num, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
@@ -143,6 +148,66 @@ describe('the limit in the table', () => {
       expect(values).toContain(`${num(raceOf(car).lanes.find((l) => l.lane === COUPLED_LANE)!.limitG, 2)} g`);
       expect(values.join()).not.toContain('100:0');
     }
+  });
+});
+
+
+describe('the cars of one layout', () => {
+  const [own, other] = ['porsche-718-cayman-gt4', 'bmw-m3-e30'];
+  /** The registry as it will be once a layout has a second car; which car it is does not matter here. */
+  const pages = LAYOUT_PAGES.map((p) => (p.id === 'mr' ? { ...p, variants: [other] } : p));
+  const catalogue = drivetrainCatalogue(pages);
+  const entry = SECTIONS.find((s) => s.id === 'drivetrains')!;
+  const nav = (hash: string) => itemNavModel(entry, catalogue, parseRoute(hash));
+
+  it('are two chips with the name, the years and the address of each', () => {
+    const { variants } = nav('#/drivetrains/mr');
+    expect(variants!.list).toEqual([
+      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2023', current: true },
+      { href: `#/drivetrains/mr/${other}`, title: 'BMW M3 (E30), 1986–1989', current: false },
+    ]);
+  });
+
+  it('are found again from the address: the second by its id, the page’s own by the layout’s', () => {
+    expect(catalogue.locate(parseRoute(`#/drivetrains/mr/${other}`))).toEqual({ item: 'mr', variant: other });
+    for (const hash of ['#/drivetrains/mr', `#/drivetrains/mr/${own}`, '#/drivetrains/mr/nobody']) expect(catalogue.locate(parseRoute(hash)), hash).toEqual({ item: 'mr', variant: 'mr' });
+    expect(nav(`#/drivetrains/mr/${other}`).variants!.list.map((v) => v.current)).toEqual([false, true]);
+  });
+
+  it('keep the scene when the visitor goes from one to the other, and ← → go on to the next layout', () => {
+    const { nav: walk, variants } = nav(`#/drivetrains/mr/${other}?s=flow`);
+    expect(variants!.list.map((v) => v.href)).toEqual(['#/drivetrains/mr?s=flow', `#/drivetrains/mr/${other}?s=flow`]);
+    expect([walk!.prev!.href, walk!.next!.href]).toEqual(['#/drivetrains/fr?s=flow', '#/drivetrains/rr?s=flow']);
+  });
+
+  it('stand on the layout’s card, the one shown marked, and count in «Усі приводи»', async () => {
+    const data = await catalogue.table();
+    const card = data.cards.find((c) => c.id === 'mr')!;
+    expect(card.links!.map((l) => l.href)).toEqual(['#/drivetrains/mr', `#/drivetrains/mr/${other}`]);
+    expect(data.cards.filter((c) => c.links).map((c) => c.id)).toEqual(['mr']);
+    const html = catalogueBodyHtml(data, catalogue.locate(parseRoute(`#/drivetrains/mr/${other}`)));
+    expect([...html.matchAll(/href="([^"]*)" aria-current="page"/g)].map((m) => m[1])).toEqual([`#/drivetrains/mr/${other}`]);
+    expect(catalogue.count()).toBe(DRIVETRAIN_CATALOGUE.count() + 1);
+  });
+
+  it('are no choice on a page with one car, nor on a page still to open', () => {
+    for (const page of LAYOUT_PAGES.filter((p) => !p.variants.length)) expect(itemNavModel(entry, DRIVETRAIN_CATALOGUE, parseRoute(`#/drivetrains/${page.id}`)).variants, page.id).toBeUndefined();
+    const closed = LAYOUT_PAGES.map((p) => ({ ...p, variants: [other] }));
+    for (const item of drivetrainCatalogue(closed).items()) expect(item.variants.length, item.id).toBe((OPEN_LAYOUTS as readonly string[]).includes(item.id) ? 2 : 0);
+  });
+});
+
+describe('the layouts on the comparison', () => {
+  it('are a row of chips, one for each open page in the order of the pages, one driven axle first', () => {
+    const went: string[] = [];
+    const chips = layoutChips((href) => went.push(href));
+    expect(new Set(chips.map((c) => c.chips)).size).toBe(1);
+    for (const chip of chips) chip.run();
+    const open = LAYOUT_PAGES.filter((p) => (OPEN_LAYOUTS as readonly string[]).includes(p.id));
+    expect(went).toEqual(open.map((p) => `#/drivetrains/${p.id}`));
+    expect(open).toHaveLength(OPEN_LAYOUTS.length);
+    const groups = open.map((p) => p.group);
+    expect(groups).toEqual([...groups].sort((a, b) => Number(a === 'awd') - Number(b === 'awd')));
   });
 });
 

@@ -1,8 +1,9 @@
 // The pages of the layouts, #/drivetrains/<layout>[/<car>]?s=<scene> (stage V5b1): one page for every row of pages.ts.
 // It owns what the scenes share: the car with its records, the 3D (stage.ts), the visitor's setup, the panels, the title
-// and the address. The scene shown (scenes.ts) steps its rig and draws; another scene keeps the car and the setup, and
-// another car or layout starts from that car as made. The scenes step on this thread with the engine held at its speed,
-// so it is not heard: the page's voice is that of the tyres and the driveline (voice.ts).
+// and the address. The scene shown (scenes.ts) steps its rig and draws; another scene keeps the car and the setup.
+// Another layout starts from its car as made; so does another car of the same layout, but on the road the visitor set.
+// The scenes step on this thread with the engine held at its speed, so it is not heard: the page's voice is that of the
+// tyres and the driveline (voice.ts).
 
 import { centreLevelsOf } from '../../../data/centre-levels.ts';
 import { cgHeightOf, layoutLabel, layoutPage, scenesOf, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
@@ -229,12 +230,14 @@ export class LayoutPages implements PanelHost {
   // ---- The car ----
 
   private setCar(id: OpenLayoutId, car: string): void {
+    // Two cars of one layout are there to be set against each other: the road, the grade and the torque at the input stay.
+    const road = this.page?.id === id ? { grounds: this.setup.grounds, grade: this.setup.grade, input: this.setup.input } : OPENING;
     this.joints = null;
     this.page = layoutPage(id)!;
     this.records = drivelineRecords(car);
     const cg = cgHeightOf(this.records.car).m;
     this.stock = this.records.driveline.driven === 'both' ? fourStockOf(this.records, cg, centreLevelsOf(this.records.car.id)) : stockOf(this.records, cg);
-    this.setup = editDriveline(this.stock, OPENING, this.stock);
+    this.setup = editDriveline(this.stock, road, this.stock);
     this.writePanel();
     const about = this.el('dlp-about');
     about.textContent = '';

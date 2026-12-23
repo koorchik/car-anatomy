@@ -2392,8 +2392,11 @@ body.dyno-mode {
   }
 }
 
+/* Its English label is longer than the panel is wide. */
 .forces-show {
   margin-top: 8px;
+  white-space: normal;
+  text-align: left;
 }
 
 /* The right panel's tab 'Setup' on a catalogue page (settings.ts): the page's switches, one group under another. */

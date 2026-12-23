@@ -29,6 +29,7 @@ import { boundRuns, k2RaceRequests, k2RaceRuns } from './k2-race.ts';
 import { k2Runs } from './k2-runner.ts';
 import { DRIVETRAIN_KEY_CONTEXTS, drivetrainKeys } from './keys.ts';
 import { dashHtml, raceHtml, resultsHtml, settingsHtml } from './markup.ts';
+import { layoutChips } from './layout-cars.ts';
 import { layoutHref, layoutOpen } from './pages.ts';
 import { COMPARE_CARS, compareCarOf, raceOf, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
@@ -494,6 +495,7 @@ export class DrivetrainsSection implements Section {
       actions: [
         ...(this.figuresShown ? [{ key: 'dl-figures', label: leftLabel(), run: () => this.toggleFigures() }] : []),
         ...(layoutOpen(layout) ? [{ key: 'dl-layout', label: t('Його привід у 3D'), run: () => this.ctx.router.push(parseRoute(layoutHref(layout))) }] : []),
+        ...layoutChips((href) => this.ctx.router.push(parseRoute(href))),
       ],
       walk: this.walk(),
     });

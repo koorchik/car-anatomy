@@ -84,6 +84,8 @@ export interface DrivelineFrame {
   locked: boolean;
   /** The coupling's capacity as a share of its most, 0–1; the friction of a viscous or a self-locking unit the same way. */
   coupling: number;
+  /** The dog in a halfshaft of the axle behind the coupling is out, so its shaft and crown wheel can stand; absent: in. */
+  decoupled?: boolean;
   /** Capacity of each wheel's own clutch as a share of its most, 0–1, on an axle that has them; absent: all open. */
   sideClutches?: readonly number[];
   range: Range;

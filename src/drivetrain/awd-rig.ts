@@ -22,10 +22,11 @@ import { mapValue } from '../engine/torque-map.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../vehicle/surface.ts';
+import type { DrivelineFrame, DrivelineGround } from '../drive-layout/driveline-frame.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
-  awdVehicle, CENTRE_CASE, CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT, FRONT_SHAFT, humpOf, overallRatio, primaryRadius, RANGE_HIGH_GEAR, RANGE_LOW_GEAR, REAR, REAR_SHAFT, setCentreClutch, setCentreLock,
+  awdVehicle, CENTRE_CASE, CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, couplingIds, FRONT, FRONT_SHAFT, humpOf, overallRatio, primaryRadius, RANGE_HIGH_GEAR, RANGE_LOW_GEAR, REAR, REAR_SHAFT, setCentreClutch, setCentreLock,
   setPartTime, setRange, type AwdDrive, type AwdDriveOptions, type Range,
 } from './awd.ts';
 import { awdWheelForceN, iceFrontLimitGrade } from './awd-figures.ts';
@@ -33,7 +34,7 @@ import { primaryAxle, type CentreDef } from './awd-car.ts';
 import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
 import { CouplingControl } from './control/coupling.ts';
 import { ViscousHumpControl } from './control/viscous-hump.ts';
-import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
+import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import type { RigMass, WheelGround } from './diff-rig.ts';
 import type { BrakeControlDef } from './driveline-record.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
@@ -447,6 +448,31 @@ export class AwdRig {
     return out;
   }
 
+  /**
+   * The angles, the grounds and the state between the axles for the car as drawn (DrivelineModel); how much each shaft
+   * carries and the axles' devices are the caller's. A coupling at its axle, wet or viscous, has the shaft ahead of it turn
+   * with the other axle, so the frame's `prop` there is that output of the gearbox and not the core's member behind the plates.
+   */
+  frame(out: DrivelineFrame): DrivelineFrame {
+    const { solver } = this.veh;
+    const { device, place } = this.ad.centre;
+    this.angles(out.angles as AwdAngles);
+    out.angles.engine = solver.memberAngle(memberIndex(solver.core, CRANK));
+    const own = this.ad.awd.centre;
+    const primary = own.device.kind === 'coupling' || own.device.kind === 'viscous' ? primaryAxle(own) : null;
+    if (primary && place !== 'gearbox') {
+      out.angles.axles[primary === 'front' ? 1 : 0]!.prop = solver.memberAngle(primary === 'front' ? this.ix.front : this.ix.rear);
+    }
+    const grounds = out.grounds as DrivelineGround[];
+    for (let k = 0; k < SLOTS.length; k++) grounds[k] = this.grounds[k]!;
+    out.mode = this.mode;
+    out.range = this.rangeValue;
+    out.locked = this.mode === 'locked';
+    out.coupling = device.kind === 'coupling' && this.mode === 'coupling' ? this.coupling!.capacity / device.maxNm : 0;
+    out.decoupled = this.coupling?.apart ?? false;
+    return out;
+  }
+
   /** The mass the road load carries, kg. */
   get massKg(): number {
     return this.chassis.spec.roadLoad.massKg;
@@ -508,7 +534,8 @@ export class AwdRig {
       left: memberIndex(core, prefix + SIDE_LEFT),
       right: memberIndex(core, prefix + SIDE_RIGHT),
     });
-    const clutch = elementIndex(core, CLUTCH);
+    // First gear's own: a dual-clutch box drives it through one of its two.
+    const clutch = elementIndex(core, this.ad.gears[0]!.clutch);
     this.ix = {
       output: memberIndex(core, this.ad.box.spec.output),
       rangeHigh: member(RANGE_HIGH_GEAR),
@@ -526,7 +553,7 @@ export class AwdRig {
       axles: [axle(FRONT), axle(REAR)],
     };
     const dev = this.ad.centre.device;
-    this.coupling = dev.kind === 'coupling' ? new CouplingControl(s, dev, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR }) : null;
+    this.coupling = dev.kind === 'coupling' ? new CouplingControl(s, dev, couplingIds(this.ad)) : null;
     const hump = humpOf(this.ad.centre);
     this.hump = hump && new ViscousHumpControl(s, hump, { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR });
     this.pedal = null;
