@@ -1,4 +1,4 @@
-// What another size or pressure does to the tyre a car was made with (docs/tyre-model.md, «Ширина, тиск і профіль»).
+// What another size or pressure does to the tyre a car was made with (docs/tyre-model.md).
 //
 // The factory tyre is the zero of every rule here, and that is the size in the car's own record: the friction of the lap
 // comes from tests of whole cars on their own widths, so the width is in it already. With the factory size and pressure

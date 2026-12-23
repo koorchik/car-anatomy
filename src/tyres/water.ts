@@ -1,4 +1,4 @@
-// A tyre on standing water (docs/tyre-model.md, «Вода»). Water that the tread cannot take away in time lifts the front of
+// A tyre on standing water (docs/tyre-model.md). Water that the tread cannot take away in time lifts the front of
 // the patch; at the spin-up speed V_a the whole patch floats, and below it the water carries the share (V/V_a)² of the
 // load, as its pressure grows with the square of speed. What is left, the dry share, multiplies the wet friction of
 // grip.ts, which was measured on a thin film.
