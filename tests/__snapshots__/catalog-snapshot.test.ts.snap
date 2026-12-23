@@ -2823,7 +2823,7 @@ exports[`catalogue engine i5 has not changed 1`] = `
       "highGain": [
         1,
         1,
-        1,
+        1.01,
         1,
         1,
         1,

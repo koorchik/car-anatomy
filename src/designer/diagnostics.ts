@@ -56,10 +56,10 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
   if (perf.peakTorque.torqueNm <= 0) {
     add('no-torque', 'fatal', t('Двигун не може крутити сам себе'), t('Втрати на тертя й прокачування більші за роботу згоряння на всіх обертах, тому після стартера він зупиняється.'), t('Найчастіше допомагають більший об’єм, вище стиснення або менше обмежень на впуску й випуску.'));
   }
-  if (!rotary && perf.failureRpm < d.rpmLimit) {
-    add('rod-failure', 'fatal', t('Шатуни не витримають після {rpm} об/хв', { rpm: round(perf.failureRpm) }), t('На межі обертів сила інерції дає в шатуні близько {stress} МПа. Двигун зруйнується, якщо доведеш його туди.', { stress: Math.round(perf.rodStressMpa) }), t('Зменш хід або межу обертів, полегши поршень чи постав титанові шатуни.'));
-  } else if (!rotary && perf.failureRpm < d.rpmLimit * 1.12) {
-    add('rod-margin', 'warning', t('Запас міцності шатунів малий'), t('Руйнування очікується близько {rpm} об/хв, лише трохи вище межі обертів.', { rpm: round(perf.failureRpm) }), t('Менший хід або легший поршень дадуть більший запас.'));
+  if (!rotary && perf.rodFailureRpm < d.rpmLimit) {
+    add('rod-failure', 'fatal', t('Шатуни не витримають після {rpm} об/хв', { rpm: round(perf.rodFailureRpm) }), t('На межі обертів сила інерції дає в шатуні близько {stress} МПа. Двигун зруйнується, якщо доведеш його туди.', { stress: Math.round(perf.rodStressMpa) }), t('Зменш хід або межу обертів, полегши поршень чи постав титанові шатуни.'));
+  } else if (!rotary && perf.rodFailureRpm < d.rpmLimit * 1.12) {
+    add('rod-margin', 'warning', t('Запас міцності шатунів малий'), t('Руйнування очікується близько {rpm} об/хв, лише трохи вище межі обертів.', { rpm: round(perf.rodFailureRpm) }), t('Менший хід або легший поршень дадуть більший запас.'));
   }
   if (rotary && perf.failureRpm < d.rpmLimit) {
     add('rotor-failure', 'fatal', t('Ротор не витримає після {rpm} об/хв', { rpm: round(perf.failureRpm) }), t('Ексцентрик і підшипники навантажуються відцентровою силою ротора.'), t('Зменш межу обертів або ексцентриситет.'));

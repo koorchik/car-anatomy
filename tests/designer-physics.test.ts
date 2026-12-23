@@ -7,7 +7,7 @@ import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
 import { FUELS } from '../src/designer/fuels.ts';
-import { CRUISE_KW, brakeEfficiency, chargerEfficiency, compressorOutletK, dieselHaste, evaluate, smokeLambda, turbineInletPressure } from '../src/designer/physics.ts';
+import { CRUISE_KW, PISTON_SPEED_LIMIT, brakeEfficiency, chargerEfficiency, compressorOutletK, dieselHaste, evaluate, smokeLambda, turbineInletPressure } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { assessReliability } from '../src/designer/reliability.ts';
 import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
@@ -193,6 +193,33 @@ describe('limits are explained, not hidden', () => {
     const steel = evaluate(base());
     expect(evaluate(base({ rodMaterial: 'titanium' })).failureRpm).toBeGreaterThan(steel.failureRpm);
     expect(evaluate(base({ stroke: 60 })).failureRpm).toBeGreaterThan(steel.failureRpm);
+  });
+
+  it('an ordinary cast-piston engine gives up not far above its red line, by the weakest of rod and piston', () => {
+    const d = base();
+    const perf = evaluate(d);
+    expect(perf.failureRpm / d.rpmLimit).toBeGreaterThan(1.15);
+    // No road engine survives the 34 m/s it used to be given; Formula 1 V8s ran at about 24.
+    expect((2 * d.stroke * perf.failureRpm) / 60000).toBeLessThanOrEqual(PISTON_SPEED_LIMIT);
+    expect(perf.failureRpm).toBeLessThan(10500);
+    expect(perf.failureRpm).toBeLessThan(evaluate(base({ pistonMaterial: 'forged' })).rodFailureRpm);
+    expect(perf.floatRpm / d.rpmLimit).toBeLessThan(1.5);
+    // Strong rods in a long stroke: the piston goes first, and the page says that speed, not the rod's.
+    const long = evaluate(base({ stroke: 110, rodLength: 190, pistonMaterial: 'forged', rodMaterial: 'titanium' }));
+    expect(long.failureRpm).toBeCloseTo((PISTON_SPEED_LIMIT * 30000) / 110, 0);
+    expect(long.failureRpm).toBeLessThan(long.rodFailureRpm);
+  });
+
+  it('every engine page has valves that follow the cam to its limit, with springs no stiffer than that needs', () => {
+    for (const e of CATALOGUE) {
+      const d = catalogueDesign(e);
+      const perf = evaluate(d);
+      if (!Number.isFinite(perf.floatRpm)) continue;
+      expect(perf.floatRpm / d.rpmLimit, e.id).toBeGreaterThan(1.1);
+      // Slow old engines carry springs far beyond their speed; the fast ones have no room for it.
+      if (d.rpmLimit > 6500) expect(perf.floatRpm / d.rpmLimit, e.id).toBeLessThan(1.55);
+      expect(perf.failureRpm / d.rpmLimit, e.id).toBeGreaterThan(1.05);
+    }
   });
 
   it('reports valve float with soft springs and drops the torque past it', () => {

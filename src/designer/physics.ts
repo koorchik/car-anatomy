@@ -209,8 +209,10 @@ export interface Performance {
   revTimeS: number;
   /** Valve spring starts to lose control of the valve. */
   floatRpm: number;
-  /** Rod or piston fails from inertia. */
+  /** The least speed at which speed alone breaks the engine: rod, piston or rotor. */
   failureRpm: number;
+  /** The rod's own, whatever the piston does before it. */
+  rodFailureRpm: number;
   /** Peak piston acceleration at the rev limit, m/s2. */
   pistonAccel: number;
   rodStressMpa: number;
@@ -369,14 +371,23 @@ const rodStressAt = (d: Design, rpm: number): number => {
   return (reciprocatingMass(d) * pistonAccelAt(d, rpm)) / area;
 };
 
-/** Stress where we expect the rod or its bolts to fail, MPa. */
-const rodFailStress = (d: Design): number => ({ steel: 235, titanium: 250 })[d.rodMaterial];
+/**
+ * Stress in the rod's section at which something in the chain from crown to bolts gives way, MPa. A cast piston tears at
+ * its pin boss long before a forged one, and the rods and bolts that come with it are made for no more [estimate].
+ */
+const rodFailStress = (d: Design): number => ({ steel: 235, titanium: 250 })[d.rodMaterial] * (d.pistonMaterial === 'cast' ? 0.735 : 1);
 
-const failureRpm = (d: Design): number => {
+/** Mean piston speed at which rings and oil film give up, m/s. Racing engines stay near 25. */
+export const PISTON_SPEED_LIMIT = 30;
+
+const rodFailureRpm = (d: Design): number => {
   if (isRotary(d)) return 14000 * (15 / d.rotorE) ** 0.5;
   const reference = 1000;
   return reference * Math.sqrt(rodFailStress(d) / rodStressAt(d, reference));
 };
+
+/** What speed alone breaks first: the rod, the piston or, in a rotary, the rotor. */
+const failureRpm = (d: Design): number => (isRotary(d) ? rodFailureRpm(d) : Math.min(rodFailureRpm(d), (PISTON_SPEED_LIMIT * 30000) / d.stroke));
 
 const floatRpm = (d: Design): number => {
   if (isRotary(d)) return Infinity;
@@ -615,7 +626,7 @@ export class Model {
     if (isRotary(d)) return 0.35 + 0.004 * peakBar + 0.0016 * sp * sp + 0.012 * sp;
     const ratio = d.rodLength / d.stroke;
     const sideLoad = 1 + 0.25 * Math.max(0, 1.7 / ratio - 1);
-    const train = { dohc: 0.06, sohc: 0.04, ohv: 0.02 }[d.valvetrain] + 0.012 * d.valvesPerCyl + 0.1 * Math.max(0, d.springForce / 700 - 1);
+    const train = { dohc: 0.06, sohc: 0.04, ohv: 0.02 }[d.valvetrain] + 0.012 * d.valvesPerCyl + 0.07 * Math.max(0, (d.springForce - 400) / 700);
     const smallBore = (86 / d.bore) ** 0.5;
     const shafts = 0.05 * d.balanceShafts + (d.directInjection ? 0.03 : 0);
     return (0.34 * smallBore + train + shafts + mechanismFrictionBar(d)) + 0.0055 * peakBar + sideLoad * (0.012 * sp + 0.00105 * sp * sp) + sumpFrictionBar(d, sp);
@@ -1251,6 +1262,7 @@ function compute(d: Design): Performance {
     revTimeS,
     floatRpm: floatRpm(d),
     failureRpm: failure,
+    rodFailureRpm: rodFailureRpm(d),
     pistonAccel: isRotary(d) ? 0 : pistonAccelAt(d, limit),
     rodStressMpa: stress,
     valveClearance: valvetrain ? Math.min(...phaserCorners(d).map((c) => valveClearance(d, c.events))) + valvetrain.reliefMm : valveClearance(d, events),

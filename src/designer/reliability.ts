@@ -9,7 +9,7 @@ import { t } from '../i18n/t.ts';
 import { designBalance } from './diagnostics.ts';
 import { isRotary, isTurbo, type Design } from './design.ts';
 import { FUELS, exhaustLimitC } from './fuels.ts';
-import { rodFailStress, rodStressAt, type Performance, type RpmPoint } from './physics.ts';
+import { PISTON_SPEED_LIMIT, rodFailStress, rodStressAt, type Performance, type RpmPoint } from './physics.ts';
 import { SAFE_LOAD, SECONDS_AT_LIMIT, starvationLoad, type OilCondition } from './wear.ts';
 
 // The wear rates live in wear.ts, which has no text: the oil on track uses them without loading the limits' words.
@@ -127,7 +127,6 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
       part: 'piston',
       at: (rpm, throttle) => (nearest(points, rpm).peakPressureBar * (0.3 + 0.7 * throttle)) / pistonBar,
     });
-    const speedLimit = 30;
     const atLimit = points[points.length - 1]!;
     items.push({
       id: 'piston-speed',
@@ -136,7 +135,7 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
       fix: t('Менший хід або нижча межа обертів.'),
       failure: t('Заклинило поршень: кільця й оливна плівка не витримали такої швидкості.'),
       part: 'piston',
-      at: (rpm) => (2 * (d.stroke / 1000) * rpm) / 60 / speedLimit,
+      at: (rpm) => (2 * (d.stroke / 1000) * rpm) / 60 / PISTON_SPEED_LIMIT,
     });
     items.push({
       id: 'valve-float',
