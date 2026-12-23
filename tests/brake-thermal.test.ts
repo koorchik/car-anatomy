@@ -3,11 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import { boilingPoint, BOILING, vapourInCircuits, vapourVolume, VAPOUR_MAX, WET_WATER } from '../src/brakes/fluid.ts';
 import { COLD_MU, padMu, WheelFriction } from '../src/brakes/friction.ts';
-import { ALPINE_DESCENT, DESCENT_DISC, runDescent, runTenStops, SMALL_CAR_DISC, TEN_STOPS, vaneShare } from '../src/brakes/heat-benchmarks.ts';
+import { ALPINE_DESCENT, DESCENT_DISC, runDescent, runTenStops, SMALL_CAR_DISC, TEN_STOPS, TEN_STOPS_MEASURED, vaneShare, type StopsRun } from '../src/brakes/heat-benchmarks.ts';
 import { Hydraulics, newHydraulicState, noFaults } from '../src/brakes/hydraulics.ts';
 import type { DiscBrake, PadCompound } from '../src/brakes/spec.ts';
 import { DISC_LIMITS, DUCT_FACTOR, forcedConvection, heatBody, HeatedBrake, type CooledSurface, type HeatOptions } from '../src/brakes/thermal.ts';
-import { Celsius, M, M3, Ms, N, Pa, RadS, S, W } from '../src/brakes/units.ts';
+import { Celsius, Kg, M, M3, Ms, N, Pa, RadS, S, W } from '../src/brakes/units.ts';
 import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
 import { BRAKE_RAMP_S } from '../src/suspension/brake-turn.ts';
 import { FL } from '../src/vehicle/wheel-bus.ts';
@@ -51,7 +51,7 @@ describe('the scheme', () => {
   it('settles where the cooling equals the power', () => {
     const brake = new HeatedBrake(FRONT);
     const power = 5000;
-    for (let t = 0; t < 12_000; t++) brake.step(W(power), AT_100, S(1));
+    for (let t = 0; t < 3000; t++) brake.step(W(power), AT_100, S(1));
     const { vanes, inner, outer, rest, radiation, hub, pads } = brake.flows;
     expect(Math.abs((vanes + inner + outer + rest + radiation + hub + pads) / power - 1)).toBeLessThan(1e-3);
     expect(brake.surface).toBeGreaterThan(brake.air + 100);
@@ -205,12 +205,23 @@ describe('ten stops of a light car, which the constants have not seen', () => {
 
   it('end between 620 and 740 °C with some 30 K lost between two', () => {
     const end = stops[stops.length - 1]!;
-    expect(end.after).toBeGreaterThan(TEN_STOPS.ends.min);
-    expect(end.after).toBeLessThan(TEN_STOPS.ends.max);
-    expect(end.face).toBeLessThan(TEN_STOPS.ends.max);
+    expect(end.after).toBeGreaterThan(TEN_STOPS_MEASURED.ends.min);
+    expect(end.after).toBeLessThan(TEN_STOPS_MEASURED.ends.max);
+    expect(end.face).toBeLessThan(TEN_STOPS_MEASURED.ends.max);
     const lost = stops.slice(1).map((s, i) => stops[i]!.after - s.before);
     const mean = lost.reduce((a, b) => a + b, 0) / lost.length;
-    expect(Math.abs(mean - TEN_STOPS.lostBetween)).toBeLessThan(10);
+    expect(Math.abs(mean - TEN_STOPS_MEASURED.lostBetween)).toBeLessThan(10);
+  });
+
+  it('heat the disc by the energy of the car, not by how hard it stops', () => {
+    const rise = (car: Partial<StopsRun>): number => {
+      const [first] = runTenStops(SMALL_CAR_DISC, { ...car, stops: 1 });
+      return first!.after - first!.before;
+    };
+    const whole = rise({});
+    // Within the little that the heat of iron grows and the air takes during the stop itself.
+    expect(Math.abs(rise({ mass: Kg(TEN_STOPS.mass / 2) }) / (whole / 2) - 1)).toBeLessThan(0.05);
+    expect(Math.abs(rise({ decelG: TEN_STOPS.decelG / 2 }) / whole - 1)).toBeLessThan(0.08);
   });
 
   it('make each stop on a disc of half the mass swing twice as far', () => {

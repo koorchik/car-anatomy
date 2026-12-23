@@ -60,27 +60,42 @@ export const DESCENT_DISC: DiscBrake = {
   pad: 'street',
 };
 
+/** A car and how it is driven through a row of stops. */
+export interface StopsRun {
+  stops: number;
+  from: Ms;
+  mass: Kg;
+  decelG: number;
+  /** From standing back to `from`. */
+  accelerates: S;
+  /** Of the brake force. */
+  frontShare: number;
+  wheelRadius: M;
+  /** Of the car's energy, what is left for the brakes after the air, the rolling and the slip of the tyres. */
+  intoBrakes: number;
+}
+
 /**
  * Ten stops from 100 km/h with the car's hardest acceleration between them (auto motor und sport's test, told by the
  * patent US 6247560): a front-driven car of 1000 kg at the kerb and 1350 kg loaded, about 700 °C at the end, some 30 K
- * lost between two stops. The magazine drives these ten with the car loaded to its limit (read in a search excerpt), so
- * the mass is the loaded one; with the kerb mass alone the model ends near 505 °C.
+ * lost between two stops. The patent does not say how the car was loaded; the magazine loads it to its gross weight for
+ * these ten (told in Zwischengas, read in a search excerpt), so the mass is the loaded one. It was chosen after a first
+ * run at the kerb mass had ended near 505 °C, out of the band: the check is weaker for that, and brake-table.ts prints both.
  * The source gives neither the disc nor the car's pace; all but the masses and the speed is an estimate for its kind.
  */
-export const TEN_STOPS = {
+export const TEN_STOPS: StopsRun = {
   stops: 10,
   from: Ms(100 / 3.6),
-  kerbMass: Kg(1000),
   mass: Kg(1350),
   decelG: 0.95,
   accelerates: S(12),
   frontShare: 0.78,
   wheelRadius: M(0.285),
-  /** Of the car's energy, what is left for the brakes after the air, the rolling and the slip of the tyres. */
   intoBrakes: 0.92,
-  ends: { min: Celsius(620), max: Celsius(740) },
-  lostBetween: 30,
-} as const;
+};
+/** The same car at the kerb, and what was measured on it. */
+export const TEN_STOPS_KERB = Kg(1000);
+export const TEN_STOPS_MEASURED = { ends: { min: Celsius(620), max: Celsius(740) }, lostBetween: 30 } as const;
 
 export const SMALL_CAR_DISC: DiscBrake = {
   kind: 'disc',
@@ -124,7 +139,7 @@ export interface StopTemps {
 }
 
 /** One front brake through ten stops of a car. */
-export function runTenStops(disc: DiscBrake = SMALL_CAR_DISC, car: Partial<typeof TEN_STOPS> = {}, options: HeatOptions = {}): StopTemps[] {
+export function runTenStops(disc: DiscBrake = SMALL_CAR_DISC, car: Partial<StopsRun> = {}, options: HeatOptions = {}): StopTemps[] {
   const c = { ...TEN_STOPS, ...car };
   const brake = new HeatedBrake(disc, options);
   const out: StopTemps[] = [];
