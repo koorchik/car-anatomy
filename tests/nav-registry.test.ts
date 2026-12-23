@@ -163,7 +163,7 @@ describe('the shared navigation on old addresses', () => {
         expect(n!.next!.href, hash).toMatch(/\?s=roll$/);
         expect(n!.prev!.href, hash).toMatch(/\?s=roll$/);
         expect(n!.all.text).toMatch(/^Усі підвіски: \d/);
-        expect(n!.designer?.href).toBe('#/suspensions/designer');
+        expect(n!.designer?.href).toBe(`#/suspensions/designer/from/${car.link.car}`);
         const current = variants!.list.filter((v) => v.current);
         expect(current.map((v) => parseRoute(v.href).path), hash).toEqual([[page.id, car.link.car]]);
         // Another car opens on the same scene.

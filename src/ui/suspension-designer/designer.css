@@ -16,8 +16,13 @@ body.susp-designer {
 }
 
 /* The line under the title: the layouts, the drive and the mass, then the character and the few figures that say most. */
-.sd-summary {
+.sd-line {
   display: block;
+}
+
+/* Whose suspension it is: the one word of the line a phone keeps. */
+.sd-car {
+  color: var(--bone);
 }
 
 .sd-headline {

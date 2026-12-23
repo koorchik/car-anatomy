@@ -38,14 +38,20 @@ export function headlineHtml(perf: ChassisPerformance, character: ChassisCharact
 
 export interface DesignerTitleInput {
   design: ChassisDesign;
+  /** The real car the design is of (starts.ts carOfDesign). */
+  car?: { name: string; changed: boolean } | null;
   perf: ChassisPerformance;
   character: ChassisCharacter;
   diagnoses: readonly ChassisDiagnostic[];
   actions: PageAction[];
 }
 
+/** The car before the design's line: its name, and that the visitor has changed it. */
+const carLine = (car: DesignerTitleInput['car']): string =>
+  car ? `<span class="sd-car">${esc(car.changed ? t('{car}, змінено', { car: car.name }) : car.name)}</span>` : '';
+
 /** The page's TitleState: the name, the line with the figures, the actions. */
 export function designerTitle(input: DesignerTitleInput): TitleState {
-  const sub = `<span class="sd-summary">${esc(summaryOf(input.design))}</span><span class="sd-headline">${headlineHtml(input.perf, input.character, input.diagnoses)}</span>`;
+  const sub = `<span class="sd-line">${carLine(input.car)}<span class="sd-summary">${input.car ? ' · ' : ''}${esc(summaryOf(input.design))}</span></span><span class="sd-headline">${headlineHtml(input.perf, input.character, input.diagnoses)}</span>`;
   return { title: t('Своя підвіска'), sub, actions: input.actions };
 }
