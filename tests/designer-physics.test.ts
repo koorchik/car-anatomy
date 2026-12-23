@@ -264,6 +264,21 @@ describe('limits are explained, not hidden', () => {
     expect(evaluate(na).cruise.reachable).toBe(false);
   });
 
+  it('an engine that cannot make the cruise power is not said to cruise, and least of all cheaply', () => {
+    const diesel = { fuel: 'diesel', charger: 'turbo', boostBar: 1.3, compression: 16.5, lambda: 1.35, rpmLimit: 4800 } as const;
+    // Tiny valves: it peaks near 1600 rpm with less power than the cruise takes, and has none left where the search ends.
+    const strangled = evaluate(base({ ...diesel, intakeValve: 12.5 }));
+    expect(strangled.peakPower.powerKw).toBeLessThan(1.05 * CRUISE_KW);
+    expect(strangled.cruise.reachable).toBe(false);
+    expect(strangled.cruise.rpm).toBe(2500);
+    // Whatever cruises delivers the power: what it burns an hour, over what a kilowatt hour takes.
+    const DIESEL_KG_PER_L = 0.84;
+    for (const intakeValve of [13, 14, 16, 20, 28]) {
+      const { cruise } = evaluate(base({ ...diesel, intakeValve }));
+      if (cruise.reachable) expect((cruise.fuelLh * DIESEL_KG_PER_L * 1000) / cruise.bsfc, `${intakeValve} mm`).toBeCloseTo(CRUISE_KW, 1);
+    }
+  });
+
   it('the cruise is what an ordinary car needs, at the speed the engine makes it', () => {
     // Engine power at a steady 100 km/h by the road load of the site's own cars: the middle of them is the figure used here.
     const needs = Object.values(CARS).filter((c) => roadLoadCoeffs(c)).map((c) => (roadLoadN(roadLoadCoeffs(c)!, 100 / 3.6, 0) * (100 / 3.6)) / 1000 / 0.92).sort((a, b) => a - b);
