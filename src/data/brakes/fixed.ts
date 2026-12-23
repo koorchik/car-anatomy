@@ -84,9 +84,10 @@ export const BRAKES = brakeRecord({
       unverified: UNPUBLISHED,
     },
   ],
+  // auto motor und sport drove at 6 °C, on tyres made for the summer.
   measured: [
-    { fromKmh: 100, toKmh: 0, metres: 34.4, on: 'Cup 2 N1, PCCB, 6 °C', url: 'https://www.auto-motor-und-sport.de/test/porsche-718-cayman-gt4-bremsentest/' },
-    { fromKmh: 100, toKmh: 0, metres: 33.9, on: 'cold brakes', url: 'https://www.autozeitung.de/porsche-718-cayman-gt4-test-198406.html' },
-    { fromKmh: 100, toKmh: 0, metres: 32.2, on: 'warm brakes', url: 'https://www.autozeitung.de/porsche-718-cayman-gt4-test-198406.html' },
+    { fromKmh: 100, toKmh: 0, metres: 34.4, tyres: 'Michelin Pilot Sport Cup 2 N1', option: 'pccb', stop: null, url: 'https://www.auto-motor-und-sport.de/test/porsche-718-cayman-gt4-bremsentest/' },
+    { fromKmh: 100, toKmh: 0, metres: 33.9, tyres: null, option: null, stop: 'cold', url: 'https://www.autozeitung.de/porsche-718-cayman-gt4-test-198406.html' },
+    { fromKmh: 100, toKmh: 0, metres: 32.2, tyres: null, option: null, stop: 'warm', url: 'https://www.autozeitung.de/porsche-718-cayman-gt4-test-198406.html' },
   ],
 });

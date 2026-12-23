@@ -326,6 +326,16 @@ describe('the records of the cars', () => {
     expect(foot).toBeLessThan(500);
   });
 
+  it('name the option a stop was measured with, when it is one of theirs', () => {
+    for (const r of BRAKE_RECORDS) {
+      for (const stop of r.measured) {
+        if (stop.option !== null) expect(r.options.map((o) => o.id)).toContain(stop.option);
+        // Shown to the visitor as it is, so it may hold a name and a size and no words.
+        if (stop.tyres !== null) expect(stop.tyres).toMatch(/\d/);
+      }
+    }
+  });
+
   it('are refused when they cannot be built', () => {
     const fields = (spec: BrakeSpec): string[] => specProblems(spec).map((p) => p.field);
     const disc = GT4.front as DiscBrake;

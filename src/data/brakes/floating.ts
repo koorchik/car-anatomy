@@ -55,5 +55,6 @@ export const BRAKES = brakeRecord({
     'fluid', 'abs', 'esp', 'regen',
   ],
   options: [],
-  measured: [{ fromKmh: 100, toKmh: 0, metres: 39.5, on: '205/55 R15, a test of 2022', url: null }],
+  // auto motor und sport's test of 2022, on new tyres; read as a search excerpt.
+  measured: [{ fromKmh: 100, toKmh: 0, metres: 39.5, tyres: '205/55 R15', option: null, stop: null, url: null }],
 });

@@ -22,8 +22,12 @@ export interface MeasuredStop {
   fromKmh: Kmh;
   toKmh: Kmh;
   metres: M;
-  /** Tyres and state of the brakes as the source names them; Latin letters only. */
-  on: string;
+  /** The tyres by their makers' own name and size, shown as they are; null where the source does not say. */
+  tyres: string | null;
+  /** The option of the record the car had (BrakeOption.id); null for the standard brakes, or where the source does not say. */
+  option: string | null;
+  /** Which stop the figure is; the page has the words. */
+  stop: 'cold' | 'warm' | 'mean' | null;
   url: string | null;
 }
 
