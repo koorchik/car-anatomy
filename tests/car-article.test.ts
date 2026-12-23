@@ -170,7 +170,7 @@ describe('the final drive’s card of a plate limited-slip', () => {
   it('gives both lockings of the GT4, as its drive’s page does, and calls only the preload unpublished', () => {
     const { rows, note } = card('porsche-718-cayman-gt4');
     expect(rows).toContainEqual(['Блокування під тягою', '30 %']);
-    expect(rows).toContainEqual(['Блокування під гальмуванням двигуном', '37 %']);
+    expect(rows).toContainEqual(['Блокування під час гальмування двигуном', '37 %']);
     expect(note).toBe('Попереднє стиснення самоблока виробник не публікує.');
   });
 
