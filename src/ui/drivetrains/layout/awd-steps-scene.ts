@@ -36,6 +36,7 @@ export class StepsScene implements LayoutScene {
   /** The steps last ten seconds or so of the car's time. */
   readonly opens = 'real' as const;
   readonly bySteps = true;
+  readonly shoes: boolean;
   private readonly p: string;
   private host!: SceneHost;
   private action!: ActionColumn;
@@ -53,6 +54,7 @@ export class StepsScene implements LayoutScene {
   /** `p` starts the ids of this scene's elements. */
   constructor(id: SceneId, p: string) {
     this.id = id;
+    this.shoes = id === 'ice';
     this.p = p;
   }
 

@@ -61,6 +61,7 @@ const PHONE = 860;
 
 export class IceScene implements LayoutScene {
   readonly id = 'ice' as const;
+  readonly shoes = true;
   private host!: SceneHost;
   private run!: IceRun;
   private facts!: IceFacts;

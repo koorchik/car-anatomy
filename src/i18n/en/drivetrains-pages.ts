@@ -1142,4 +1142,5 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   // The tyres of the scenes on ice and in a turn (tyre-control.ts)
   'Шини': 'Tires',
   'Порівняти шини': 'Compare tires',
+  'шини: {name}': 'tires: {name}',
 };
