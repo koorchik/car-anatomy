@@ -47,6 +47,7 @@ node scripts/suspension-sweep.ts [damper=worn ride=-40 …]  # кінемати�
 node scripts/suspension-templates.ts [upperAngleDeg=3 …]    # статичні числа й криві всіх незалежних шаблонів
 node scripts/suspension-ride.ts [class=C speed=140 …]       # погана дорога ISO 8608 і стенд: частотна оцінка проти часу
 node scripts/car-table.ts [id...]             # конструктор авто: донори проти заводських цифр, діагнози дивних заготовок
+node scripts/coupling-table.ts [timeline|low|ramp]  # повний привід: таблиці «Хто перший», знижувальної ЛуАЗ і рампи для docs
 node scripts/brake-table.ts                   # гальма проти вимірів: шлях, нагрів, рідина, тиск
 node scripts/brake-heat.ts [car=… run=stops|descent|laps gear=3 pace=0.7 ducts=1 …]  # нагрів гальм авто: ряд зупинок, спуск, кола
 node scripts/cylinder-table.ts                # цикл у циліндрі проти джерел за обертами й час одного циклу
@@ -513,6 +514,7 @@ Q5 і Macan (W3): `audi-q5-8r`, `audi-q5-fy`, `porsche-macan-95b`. Їхні ко
 - Двигун донора не рухається: поперечний завжди крутить передню вісь. Заводський дизайн віддає запис донора тим самим об'єктом, тож не переписуй `designToDriveline` на копію.
 - Нове поле: тип у `design.ts`, межа в `RANGES` або `optionsOf`, умова в `applies`, місце в `ORDER` (межа читає лише те, що стоїть раніше) і рядок у `controls.ts`. Воно має рухати цифру `driveMetrics` або мати мітку `only`, інакше впаде `no control is dead` у `tests/drivetrain-designer.test.ts`. Зміни з панелі йдуть лише через `editDesign`. Поле, якого `applies` не дає, тримає значення донора, тож цифру рахуй зі зібраного `Driveline`, а не з поля (`low` авто з одним ведучим мостом).
 - `evaluateDriveline` стоїть поруч із прогонами K2 і йде за їхнім протоколом: змінив `k2-runs.ts`, `runs.ts` чи `awd-runs.ts` — зміни й `quasi-launch.ts`, тест тримає їх у 5 %. Нова ланка між осями — це ще один випадок у `linkLawOf`, а не гілка в розрахунку розгону.
+- Скільки просить муфта між осями, каже лише `couplingTarget` (`src/drivetrain/control/coupling.ts`), і конструктор питає саму цю функцію, а не вважає муфту замкненою: у тісному повороті керована майже відпущена (`parkingShare`). Випередження осі на трасі ділить між дисками й шинами `cruise.ts`: диски гріються, лише коли ковзають. `lagS` муфти — стала часу (63 % шляху), а не час відповіді з прес-релізу.
 - 0–100 авто бере лише `siteZeroTo100` (`src/data/site-time.ts`): передай її в `evaluateDriveline` як `siteTo100S`, і дизайн масштабується від неї. Замок і муфта міжосьового, які ставить водій, у розгоні й на колі відкриті, а на льоду й у тісному повороті замкнені, як у прогонах.
 
 Сторінка конструктора (`#/drivetrains/designer[/<код>|/from/<заготовка>]`, `src/ui/drivetrains/designer/`, свій шматок і словник `drivetrains-designer`) — ще один рядок `PAGES` у `host.ts`. Цифри вона рахує на кожну зміну, 3D не частіше ніж раз на 130 мс і лише коли змінився `designModelKey`, «Що це змінює» в `ctx.idle` після паузи, прогін на «Проїхати», а адресу й збережений дизайн ще пізніше.
