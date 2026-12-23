@@ -34,6 +34,12 @@ function leftOutText(item: LeftOut, p: Pick<CarPerformance, 'engine'>): string {
       return t('маса: {car} кг, а не {part} кг', { car: n0(item.car), part: n0(item.part) });
     case 'wheelbase':
       return t('колісна база: {car} мм, а не {part} мм', { car: n0(item.car), part: n0(item.part) });
+    case 'split':
+      return t('розподіл ваги');
+    case 'cg':
+      return t('висота центра мас');
+    case 'tyres':
+      return t('шини');
     case 'engine':
       return t('двигун: {car}, а не {part}', { car: p.engine.name || t('двигун із конструктора'), part: engineSource(item.part)?.name ?? item.part });
   }

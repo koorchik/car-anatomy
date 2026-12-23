@@ -119,6 +119,15 @@ describe('a part opened from the car builder', () => {
     expect(unitForCar('engine')).toBeNull();
   });
 
+  it('is kept when the page goes before its delayed write', () => {
+    const own = page('engine', 'a');
+    own.into.enter(NATURAL);
+    own.state.code = 'b';
+    own.into.edited();
+    own.into.leave();
+    expect(ownDesign('engine')).toBe('b');
+  });
+
   it('that no car of the builder takes cannot be put in, and the question says so', () => {
     const { into, state } = page('driveline', 'a', () => null);
     into.enter(FROM_CAR);
@@ -148,6 +157,10 @@ describe('«Поставити в авто»', () => {
     putInCar({ suspension: DEFAULT_CHASSIS });
     expect(previousBuild()).toEqual(first);
     expect(comparedWith(previousBuild(), CIVIC)).toEqual(first);
+    // The same part once more changes nothing, the build to go back to included.
+    keepBuild(resolveBuild(keptBuild()));
+    putInCar({ suspension: DEFAULT_CHASSIS });
+    expect(previousBuild()).toEqual(first);
     // After a reload as well.
     resetBuildStore(null);
     expect(previousBuild()).toEqual(first);
@@ -166,6 +179,8 @@ describe('«Поставити в авто»', () => {
     keepBuild(civic);
     putInCar({ gearbox: withGearboxType(box, 'dog') });
     expect(planPut('gearbox', keptBuild(), previousBuild())).toEqual({ raw: civic, outcome: 'gearbox-refused' });
+    // With no build there was none to turn the box away.
+    expect(planPut('gearbox', { gearbox: { design: box }, donor: CIVIC }, null).outcome).toBe('gearbox');
     // A box that fits goes into the build as it is.
     const e30 = factoryBuild(box.car);
     keepBuild(e30);
@@ -176,8 +191,8 @@ describe('«Поставити в авто»', () => {
   it('says what came, what it changed, what the car did not take, and the way back', { timeout: 60_000 }, () => {
     const was = evaluateBuild(factoryBuild(CIVIC));
     const p = evaluateBuild({ ...factoryBuild(CIVIC), suspension: { design: { ...DEFAULT_CHASSIS, drive: 'rwd', massKg: 1000, wheelbaseMm: 2400 } } });
-    expect(leftOut('suspension', p).map((x) => x.id)).toEqual(['drive', 'mass', 'wheelbase']);
-    expect(leftOutLine('suspension', p)).toMatch(/^Авто лишило своє: передній привід, а не задній привід; маса: 1\s\d{3} кг, а не 1\s000 кг; колісна база: 2\s\d{3} мм, а не 2\s400 мм\.$/);
+    expect(leftOut('suspension', p).map((x) => x.id)).toEqual(['drive', 'mass', 'wheelbase', 'split', 'cg', 'tyres']);
+    expect(leftOutLine('suspension', p)).toMatch(/^Авто лишило своє: передній привід, а не задній привід; маса: 1\s\d{3} кг, а не 1\s000 кг; колісна база: 2\s\d{3} мм, а не 2\s400 мм; розподіл ваги; висота центра мас; шини\.$/);
     const back = vi.fn();
     const close = vi.fn();
     const card = putCard('suspension', p, was, { back, close });

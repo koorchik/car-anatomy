@@ -8,7 +8,7 @@
 import { encodeDesign } from '../designer/codec.ts';
 import { DESIGN_ENGINE } from '../gearbox-designer/engine-source.ts';
 import type { GearboxDesign } from '../gearbox-designer/design.ts';
-import type { ChassisDesign } from '../suspension-designer/design.ts';
+import { axleOf, type AxleEnd, type ChassisDesign } from '../suspension-designer/design.ts';
 import { DEFAULT_DONOR, donorById, factoryBuild, type CarBuild } from './build.ts';
 import type { CarPerformance } from './evaluate.ts';
 import { donorGearboxType, resolveBuild } from './resolve.ts';
@@ -30,7 +30,8 @@ export function planPut(kind: CarUnitKind, raw: unknown, before: unknown): PutPl
   const donor = donorById(build.donor ?? DEFAULT_DONOR) ?? donorById(DEFAULT_DONOR)!;
   if (!box || donorGearboxType(donor) === box.type) return { raw, outcome: kind };
   const home = donorById(box.car);
-  if (home && donorGearboxType(home) === box.type) return { raw: withUnit(factoryBuild(home.id), { gearbox: box }), outcome: 'gearbox-car' };
+  // Where there was no build, none was turned away: the box simply starts one of its car.
+  if (home && donorGearboxType(home) === box.type) return { raw: withUnit(factoryBuild(home.id), { gearbox: box }), outcome: before ? 'gearbox-car' : kind };
   return { raw: before ?? factoryBuild(donor.id), outcome: 'gearbox-refused' };
 }
 
@@ -38,9 +39,14 @@ export function planPut(kind: CarUnitKind, raw: unknown, before: unknown): PutPl
 export type LeftOut =
   | { id: 'drive'; car: ChassisDesign['drive']; part: ChassisDesign['drive'] }
   | { id: 'mass' | 'wheelbase'; car: number; part: number }
+  // Named without figures: the card has room for the few that say most.
+  | { id: 'split' | 'cg' | 'tyres' }
   | { id: 'engine'; part: string };
 
 const engineIdOf = (p: CarPerformance): GearboxDesign['engine'] => p.engine.catalogueId ?? `${DESIGN_ENGINE}${encodeDesign(p.engine.design)}`;
+
+const AXLES: readonly AxleEnd[] = ['F', 'R'];
+const TYRE_FIELDS = ['tyreWidthMm', 'tyreAspect', 'rimIn'] as const;
 
 export function leftOut(kind: PutOutcome, p: Pick<CarPerformance, 'build' | 'chassisDesign' | 'engine'>): LeftOut[] {
   const out: LeftOut[] = [];
@@ -51,6 +57,9 @@ export function leftOut(kind: PutOutcome, p: Pick<CarPerformance, 'build' | 'cha
     if (part.drive !== car.drive) out.push({ id: 'drive', car: car.drive, part: part.drive });
     if (Math.abs(part.massKg - car.massKg) >= 1) out.push({ id: 'mass', car: car.massKg, part: part.massKg });
     if (Math.abs(part.wheelbaseMm - car.wheelbaseMm) >= 1) out.push({ id: 'wheelbase', car: car.wheelbaseMm, part: part.wheelbaseMm });
+    if (Math.abs(part.frontShare - car.frontShare) >= 0.005) out.push({ id: 'split' });
+    if (Math.abs(part.cgHeightMm - car.cgHeightMm) >= 1) out.push({ id: 'cg' });
+    if (part.tyre !== car.tyre || AXLES.some((end) => TYRE_FIELDS.some((key) => axleOf(part, end)[key] !== axleOf(car, end)[key]))) out.push({ id: 'tyres' });
   }
   if ((kind === 'gearbox' || kind === 'gearbox-car') && gearbox && 'design' in gearbox && gearbox.design.engine !== engineIdOf(p as CarPerformance)) out.push({ id: 'engine', part: gearbox.design.engine });
   return out;
