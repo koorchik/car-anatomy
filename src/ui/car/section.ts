@@ -82,6 +82,7 @@ const PAGES: PageIndex = pageIndex({
   gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!),
   drivetrains: (target) => pageShown('drivetrains', target),
   suspensions: (target) => pageShown('suspensions', target),
+  brakes: (target) => pageShown('brakes', target),
 }, { suspensions: (target, carId) => pageHasCar('suspensions', target, carId) });
 
 declare global {
@@ -817,6 +818,7 @@ function whereText(target: SystemTarget): string {
     return target.query.l ? t('Сторінка двигуна цього авто з увімкненим шаром системи.') : t('Сторінка двигуна цього авто.');
   }
   if (target.section === 'drivetrains') return t('Сторінка приводу цього авто: від коробки до коліс.');
+  if (target.section === 'brakes') return t('Сторінка гальм цього авто.');
   if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
   // A suspension page that does not list this car yet shows the layout on its typical axle.
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');

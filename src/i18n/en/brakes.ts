@@ -4,6 +4,8 @@
 export const BRAKES_EN: Record<string, string> = {
   // The types and the section's words (src/data/brakes.ts, catalogue.ts)
   'Нерухома скоба': 'Fixed caliper',
+  'Підвіски: як кузов клює на гальмуванні': 'Suspensions: how the body dives under braking',
+  'Підвіски: як авто гальмує в повороті': 'Suspensions: how a car brakes in a turn',
   'Поршні з обох боків диска, скоба прикручена намертво': 'Pistons on both sides of the rotor, the caliper bolted down solid',
   'наш розрахунок: частка, ідеальна для 911 GT3 991.2 на 1,25 g. Porsche розподілу не публікує': 'our calculation: the share that is ideal for the 911 GT3 991.2 at 1.25 g. Porsche does not publish the split',
   'розрахунок за поршнями з каталогу Brembo, {front} мм спереду й {rear} мм ззаду. Радіуси, на яких тиснуть колодки, взято однаковими':
