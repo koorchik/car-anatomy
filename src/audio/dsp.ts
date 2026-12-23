@@ -137,6 +137,26 @@ export class Pipe {
   }
 }
 
+/** Schroeder all-pass: every frequency keeps its level, but the energy of a click spreads over several echoes. */
+export class AllPass {
+  private readonly buf: Float32Array;
+  private readonly g: number;
+  private i = 0;
+
+  constructor(delayS: number, g: number, fs: number) {
+    this.buf = new Float32Array(Math.max(1, Math.round(delayS * fs)));
+    this.g = g;
+  }
+
+  process(x: number): number {
+    const old = this.buf[this.i]!;
+    const v = x + this.g * old;
+    this.buf[this.i] = v;
+    if (++this.i === this.buf.length) this.i = 0;
+    return old - this.g * v;
+  }
+}
+
 /** Fast noise source. xorshift32. */
 export class Noise {
   private s: number;

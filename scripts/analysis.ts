@@ -1,5 +1,5 @@
 import { engineById } from '../src/data/engines.ts';
-import { synthConfig } from '../src/audio/synth.ts';
+import { synthConfig, type SynthConfig } from '../src/audio/synth.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { render, type Rendered, type Step } from './render-audio.ts';
@@ -73,8 +73,8 @@ export interface Measured {
   signal: Float32Array;
 }
 
-/** Orders of a render held at one speed, over its last `seconds`. */
-export function measureOrders(id: string, rpm: number, mode: OrderMode, pedal: number, channel: 'l' | 'r' = 'l', maxOrder = 16): Measured {
+/** Orders of a render held at one speed, over its last `seconds`. `config` changes the synth's configuration, for experiments. */
+export function measureOrders(id: string, rpm: number, mode: OrderMode, pedal: number, channel: 'l' | 'r' = 'l', maxOrder = 16, config?: (cfg: SynthConfig) => SynthConfig): Measured {
   let steps: Step[];
   const seconds = 3;
   if (mode === 'locked') {
@@ -87,7 +87,7 @@ export function measureOrders(id: string, rpm: number, mode: OrderMode, pedal: n
   } else {
     steps = [{ seconds: 1, pedal: 0, dyno: 'off' }, { seconds: 6, pedal, dyno: { hold: rpm } }, { seconds: 3, pedal }];
   }
-  const out = render(id, steps);
+  const out = render(id, steps, undefined, { config });
   const signal = out[channel].subarray(out[channel].length - Math.floor(seconds * FS));
   const base = rpm / 60;
   const rows: OrderRow[] = [];
