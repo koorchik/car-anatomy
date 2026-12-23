@@ -29,6 +29,6 @@ tester.run('no-page-keys', rule('no-page-keys'), {
 });
 
 tester.run('no-address-write', rule('no-address-write'), {
-  valid: ['const route = parseRoute(location.hash);', 'if (win.location.hash === hash) stay();', "url.hash = '#a';"],
-  invalid: ["location.hash = '#/engines';", 'win.location.hash = href;', "win().location['hash'] = href;", "(win as Page).location!.hash = '#a';"].map((code) => ({ code, errors: 1 })),
+  valid: ['const route = parseRoute(location.hash);', 'if (win.location.hash === hash) stay();', "url.hash = '#a';", "const plain = location.hash.replace('#', '');", 'location.reload();', "router.replace(location.hash);"],
+  invalid: ["location.hash = '#/engines';", 'win.location.hash = href;', "win().location['hash'] = href;", "(win as Page).location!.hash = '#a';", "location.href = '#a';", "window.location.replace('#a');", "location.assign('#a');"].map((code) => ({ code, errors: 1 })),
 });

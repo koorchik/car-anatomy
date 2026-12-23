@@ -12,8 +12,9 @@ const SOUND = 'src/audio/**';
 const SOUND_HOSTS = ['src/audio/drive.ts', 'src/audio/page-sound.ts'];
 
 const PAGE_GLOBALS = [
-  'window', 'document', 'navigator', 'location', 'history', 'localStorage', 'sessionStorage', 'requestAnimationFrame',
-  'AudioContext', 'OfflineAudioContext', 'AudioWorkletNode', 'HTMLElement', 'Element', 'Worker',
+  'window', 'document', 'navigator', 'location', 'history', 'localStorage', 'sessionStorage', 'matchMedia',
+  'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'addEventListener', 'Element', 'HTMLElement',
+  'HTMLCanvasElement', 'Image', 'Audio', 'AudioContext', 'OfflineAudioContext', 'AudioBuffer', 'AudioWorkletNode', 'Worker',
 ];
 
 const restrictedGlobals = PAGE_GLOBALS.map((name) => ({ name, message: 'Core code also runs in the audio thread, in workers and in Node: no DOM and no Web Audio here.' }));
@@ -63,7 +64,7 @@ export default defineConfig({
     {
       files: [...CORES, SOUND],
       excludeFiles: SOUND_HOSTS,
-      rules: { 'no-restricted-globals': ['error', ...restrictedGlobals] },
+      rules: { 'no-restricted-globals': ['error', { globals: restrictedGlobals, checkGlobalObject: true }] },
     },
     {
       files: ['src/**'],

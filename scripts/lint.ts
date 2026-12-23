@@ -13,14 +13,14 @@ const FOLDERS = ['src', 'tests', 'scripts', 'dev'];
 
 interface Diagnostic {
   message: string;
-  /** `typescript(no-floating-promises)`; missing when a file does not parse. */
+  /** `typescript(no-floating-promises)`; missing when a file does not parse or a disable comment has nothing to disable. */
   code?: string;
   filename: string;
   labels: Array<{ span: { line: number; column: number } }>;
 }
 
 /** The rule's name as the configuration writes it: `typescript/no-floating-promises`, `no-restricted-globals`. */
-const ruleOf = (d: Diagnostic): string => (d.code ?? 'parse-error').replace(/^eslint\((.+)\)$/, '$1').replace(/^(.+)\((.+)\)$/, '$1/$2');
+const ruleOf = (d: Diagnostic): string => (d.code ?? 'syntax-or-directive').replace(/^eslint\((.+)\)$/, '$1').replace(/^(.+)\((.+)\)$/, '$1/$2');
 
 const started = performance.now();
 const run = spawnSync(process.execPath, [join(ROOT, 'node_modules/oxlint/bin/oxlint'), ...FOLDERS, '--format', 'json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });

@@ -53,12 +53,16 @@ const noPageKeys = {
 
 const ADDRESS_MESSAGE = 'Only the router writes the address (router.push, replace or swap in src/shell/router.ts): it keeps car= and ret=.';
 
-/** A new address past the router: `location.hash = …`. Reading it is free. */
+/** A new address past the router: `location.hash = …`, `location.href = …`, `location.replace(…)`. Reading it is free. */
 const noAddressWrite = {
   create: (context: Context) => ({
     AssignmentExpression(node: Node): void {
       const { left } = node;
-      if (left?.type === 'MemberExpression' && nameOf(left) === 'hash' && nameOf(left.object) === 'location') context.report({ node, message: ADDRESS_MESSAGE });
+      if (left?.type === 'MemberExpression' && ['hash', 'href'].includes(nameOf(left) ?? '') && nameOf(left.object) === 'location') context.report({ node, message: ADDRESS_MESSAGE });
+    },
+    CallExpression(node: Node): void {
+      const { callee } = node;
+      if (callee?.type === 'MemberExpression' && ['assign', 'replace'].includes(nameOf(callee) ?? '') && nameOf(callee.object) === 'location') context.report({ node, message: ADDRESS_MESSAGE });
     },
   }),
 };
