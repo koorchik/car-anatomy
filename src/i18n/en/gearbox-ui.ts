@@ -49,8 +49,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   // The page's demonstrations in the TitleBlock's menu (page-frame.ts).
   'Чому шестерні крутяться завжди': 'Why the gears always turn',
   'Синхронізатор у повільному русі': 'The synchronizer in slow motion',
-  'Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.':
-    'Grind: the speeds did not match, and the sleeve forced its way past the synchronizer ring. Press the clutch (C) or match the revs: blip the throttle in neutral before a lower gear, lift off before a higher one.',
+  'Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення{clutch} або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.':
+    'Grind: the speeds did not match, and the sleeve forced its way past the synchronizer ring. Press the clutch{clutch} or match the revs: blip the throttle in neutral before a lower gear, lift off before a higher one.',
   'Шлях потужності': 'Power flow',
   'Назад': 'Back',
   'Далі': 'Next',
@@ -65,6 +65,10 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'нейтраль': 'neutral',
   'число {ratio}': 'ratio {ratio}',
   'Шестерні крутяться, вторинний вал стоїть': 'The gears turn, the output shaft stands still',
+  'показ без двигуна, вали крутяться повільно': 'shown without the engine, the shafts turn slowly',
+  'Двигун стоїть, тож вали теж': 'The engine is stopped, and so are the shafts',
+  'Увімкнути звук двигуна': 'Turn the engine sound on',
+  'Вимкнути звук двигуна': 'Turn the engine sound off',
   'Пряма: момент іде крізь муфту, без зачеплень': 'Direct drive: torque goes through the sleeve, with no mesh',
   'Три зачеплення, вал крутиться назад': 'Three meshes, the shaft turns backward',
   'Два зачеплення: головна пара й пара передачі': 'Two meshes: the constant-mesh pair and the speed pair',
@@ -130,14 +134,14 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   '{c} °C': '{c} °C',
   'Куліса: {pattern}': 'Shift gate: {pattern}',
   'З двигуном': 'With the engine',
-  'Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).': 'To start the engine, press the clutch (C) or select neutral (N).',
-  'Двигун заглух: зчеплення замкнулося, а обертів не вистачило. Вичавіть зчеплення (C) або поставте нейтраль і заведіть знову.':
-    'The engine stalled: the clutch locked up without enough revs. Press the clutch (C) or select neutral, and start it again.',
+  'Щоб завести, вичавіть зчеплення{clutch} або поставте нейтраль{neutral}.': 'To start the engine, press the clutch{clutch} or select neutral{neutral}.',
+  'Двигун заглух: зчеплення замкнулося, а обертів не вистачило. Вичавіть зчеплення{clutch} або поставте нейтраль і заведіть знову.':
+    'The engine stalled: the clutch locked up without enough revs. Press the clutch{clutch} or select neutral, and start it again.',
   'Перемкніть вище: {gear}': 'Shift up: {gear}',
   'Перемкніть нижче: {gear}': 'Shift down: {gear}',
   'Помічники': 'Driver aids',
   'Автозчеплення': 'Auto clutch',
-  'Вимкніть його, щоб рушати самому педаллю зчеплення (C) і газом.': 'Turn it off to pull away yourself with the clutch pedal (C) and the gas.',
+  'Вимкніть його, щоб рушати самому педаллю зчеплення{clutch} і газом.': 'Turn it off to pull away yourself with the clutch pedal{clutch} and the gas.',
   'Підгазовка': 'Rev matching',
   'Перемикаючи вниз, система піднімає оберти до тих, які матиме нижча передача, і зчеплення замикається без ривка.':
     'On a downshift the system raises the revs to what the lower gear will need, and the clutch engages without a jolt.',

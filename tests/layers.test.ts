@@ -54,8 +54,9 @@ const FORBIDDEN: Partial<Record<Layer, readonly Layer[]>> = {
  * What the shell offers to the sections as code. The rest a section gets through its SectionContext, and types are free.
  * demos.ts gives the page «How a car works» the card of a step, so that its steps look like a demonstration's;
  * how-steps.ts holds the steps' ids for it and the addresses, and catalogue-table.ts the label 'All engines: N'.
+ * key-words.ts names the keys inside a page's own sentences and on its pedals, and leaves them out on a touch screen.
  */
-const SHELL_INTERFACE = ['catalogue-table', 'demos', 'how-steps', 'model-note', 'panels', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'time'].map((name) => `src/shell/${name}.ts`);
+const SHELL_INTERFACE = ['catalogue-table', 'demos', 'how-steps', 'key-words', 'model-note', 'panels', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'time'].map((name) => `src/shell/${name}.ts`);
 /** The home page draws the shell's top row with no shell there, from its parts. */
 const HOME_INTERFACE = [...SHELL_INTERFACE, ...['key-help', 'keys', 'menu', 'menu-model', 'top-bar'].map((name) => `src/shell/${name}.ts`)];
 
@@ -87,8 +88,8 @@ interface Exception {
 
 const EXCEPTIONS: Exception[] = [
   { from: 'src/car-designer/assembly-inputs.ts', to: 'src/scene/car/assembly.ts', kind: 'value', why: 'The inputs of the 3D car are declared beside the model that reads them; this file only fills them in from a build.' },
-  { from: 'src/car-designer/designed-drive.ts', to: 'src/scene/car/designed-line.ts', kind: 'type', why: 'The part of those inputs that says where a drive of the designer stands.' },
-  { from: 'src/car-designer/designed-drive.ts', to: 'src/scene/driveline/design-inputs.ts', kind: 'value', why: 'It stands where the page of the drivetrain designer draws it, so that both show one car.' },
+  { from: 'src/car-designer/designed-drive.ts', to: 'src/scene/car/designed-line.ts', kind: 'type', why: 'The inputs of the drive in the 3D car are declared beside the model that reads them.' },
+  { from: 'src/car-designer/designed-drive.ts', to: 'src/scene/driveline/design-inputs.ts', kind: 'value', why: 'Where a drive stands in the car is worked out once, for the drivetrain designer, and the builder shows the same car.' },
   { from: 'src/car-designer/routes.ts', to: 'src/ui/car/overview-cars.ts', kind: 'value', why: 'Which donors have a 3D overview is a list of the page; it belongs to the records.' },
   { from: 'src/car-designer/routes.ts', to: 'src/shell/router.ts', kind: 'type', why: 'An address is a type of the shell.' },
   { from: 'src/car-designer/routes.ts', to: 'src/shell/routes.ts', kind: 'type', why: 'An address is a type of the shell.' },

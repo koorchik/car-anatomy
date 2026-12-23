@@ -4,7 +4,7 @@
 // road load. Stage K7's part: a car the gearbox section drives laps on the oil page on its real gearbox, and the oil
 // page gives that gearbox page's top speed and 0–100. Stage C3a's part: the canonical lap is L2, the oil page and the
 // suspensions' lap scene show one time for one car, and on that lap no wheel leaves its friction circle. Stage C3b's
-// part: the car's lap shows that same time.
+// part: the car's lap shows that same time. Stage X15's part: every section reads one height of a car's centre of mass.
 
 import { describe, expect, it } from 'vitest';
 import { DONORS, factoryBuild } from '../src/car-designer/build.ts';
@@ -24,7 +24,7 @@ import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
 import { dynamicRun } from '../src/drivetrain/runs.ts';
 import { lapFor, lapGearbox, lapLevelOf, lapPowertrain, lapTopSpeed, lapZeroTo100, pointLapFor, testTrack } from '../src/lubrication/scenario.ts';
 import { buildAwdDrive, lapAwdDrive, lapCarDrive } from '../src/data/car-drive.ts';
-import { CAR_LIST } from '../src/data/cars.ts';
+import { CAR_LIST, carById } from '../src/data/cars.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { evaluate } from '../src/designer/physics.ts';
@@ -41,10 +41,23 @@ import { lapSceneData } from '../src/ui/suspensions/lap-job.ts';
 import { carLapData } from '../src/ui/car/lap-job.ts';
 import { hasCarLap } from '../src/ui/car/lap-cars.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
-import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
+import { catalogueChassis, catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
+import { brakeCarOf } from '../src/data/brake-cars.ts';
+import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
+import { brakeChassis } from '../src/data/brake-stops.ts';
+import { carBodyById } from '../src/data/car-bodies.ts';
+import { cgHeightOf, factorySetup } from '../src/data/drive-layouts.ts';
+import { ELECTRIC_CARS } from '../src/data/electric-cars.ts';
+import { k2ChassisDesign } from '../src/data/k2-chassis.ts';
+import { publishedFigures } from '../src/data/published-figures.ts';
+import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { DONOR_IDS, donorOf } from '../src/drive-layout/designer/donors.ts';
+import { buildChassis } from '../src/suspension/chassis.ts';
+import { gripChassisFor } from '../src/suspension/lap.ts';
+import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 
 describe('the car builder against the sections', () => {
   it.each(DONORS.map((c) => c.id))('%s as made: the gearbox section\'s 0–100 and v_max, the oil page\'s lap', (id) => {
@@ -181,7 +194,6 @@ describe('the oil page and the gearbox page', () => {
     const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, published, c.vehicle));
     expect(Math.abs((lapTop.v * 3.6) / (steadyTopSpeed(cd).v * 3.6) - 1)).toBeLessThan(0.01);
     expect(String(lapTop.gear)).toBe(steadyTopSpeed(cd).gear);
-    expect(box.published).toEqual({ vmaxKmh: cd.car.published.vmaxKmh, vmaxChecked: !cd.car.unverified.includes('published.vmaxKmh'), zeroTo100S: cd.car.published.zeroTo100S });
     // 0–100 is the gearbox section's own standing start, so the two pages give one figure.
     const start = lapZeroTo100(c.vehicle);
     expect(start).toBe(quasiStaticRun(cd).zeroTo100S);
@@ -229,7 +241,7 @@ describe('the WRX STI on its own six-speed', () => {
     const top = awdSteadyTopSpeed(lapAwdDrive(ID)!, c.vehicle.roadLoad);
     expect(box.vmaxKmh).toBe(top.v * 3.6);
     // Its 255 km/h has no primary source, so the page must not pass it for a checked claim.
-    expect(box.published).toMatchObject({ vmaxKmh: 255, vmaxChecked: false });
+    expect(publishedFigures(carById(ID)!).find((p) => p.figure === 'vmax')).toMatchObject({ range: [255, 255], checked: false });
     const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, published, c.vehicle));
     expect(Math.abs((lapTop.v * 3.6) / box.vmaxKmh - 1)).toBeLessThan(0.01);
     // Its 0–100 is the site's, from the worker the page asks; the lap's own cached one is for one driven axle only.
@@ -302,5 +314,39 @@ describe('the canonical lap (L2) across the pages', () => {
       for (let i = 0; i < worst.length; i++) most = Math.max(most, worst[i]!);
       expect(most, tyre).toBeLessThanOrEqual(1 + 1e-3);
     }
+  });
+});
+
+describe('the height of the centre of mass', () => {
+  /** What each section works with for this car, m; a section that does not have the car says nothing. */
+  function heights(id: string): Record<string, number> {
+    const body = carBodyById(id)!;
+    const car = CAR_LIST.find((c) => c.id === id);
+    const out: Record<string, number> = {
+      'the lap': gripChassisFor(body).cgHeightM,
+      'the drivetrains': factorySetup(body).cgHeightM,
+      'the gearboxes\' car on the road': longitudinalSpec(body).cgHeightM,
+      'the brakes\' balance': brakeCarOf(body).cgHeightM,
+    };
+    if (BRAKE_RECORDS.some((r) => r.car === id)) out['the brakes\' stops'] = brakeChassis(id).cgHeightM;
+    if (DONOR_IDS.includes(id)) out['the drivetrain designer'] = donorOf(id).cgHeightM;
+    const own = catalogueEntry(id);
+    if (own) out['the suspensions'] = buildChassis(catalogueChassis(own)).cgHeightM;
+    const run = k2ChassisDesign(id);
+    if (run) out['the drivetrains\' runs'] = run.cgHeightMm / 1000;
+    for (const page of SUSPENSION_PAGES) for (const c of page.cars) if (c.design.car === id) out[`the suspension page ${page.id}`] = c.design.cgHeightMm / 1000;
+    if (car && DONORS.includes(car)) out['the car builder'] = evaluateBuild(factoryBuild(id)).cgHeightM;
+    const box = car?.gearbox ? gearboxById(car.gearbox) : undefined;
+    if (box && car && lapCarDrive(id)) out['the gearbox designer'] = designVehicle(designFromRecord(box)).cgHeightM;
+    return out;
+  }
+
+  it.each([...CAR_LIST, ...ELECTRIC_CARS].map((c) => c.id))('%s: one in every section', (id) => {
+    const { m } = cgHeightOf(carBodyById(id)!);
+    for (const [section, h] of Object.entries(heights(id))) expect(h, section).toBeCloseTo(m, 6);
+  });
+
+  it('is asked of every section that has the 718 Cayman GT4', () => {
+    expect(Object.keys(heights('porsche-718-cayman-gt4')).length).toBeGreaterThanOrEqual(10);
   });
 });

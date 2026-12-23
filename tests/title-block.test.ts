@@ -124,4 +124,15 @@ describe('the title block', () => {
     expect(actions).toMatch(/^<button class="btn" type="button" data-action="demos">/);
     expect(actions).toContain('<div class="action-chips" role="group" aria-label="Системи авто" data-fold-rows="1"><button class="chip" type="button" data-action="system:engine" aria-pressed="true">Двигун</button><button class="chip" type="button" data-action="system:body" aria-pressed="false">Кузов</button><button class="chip chip-more" type="button" data-chip-more aria-expanded="false" hidden></button></div>');
   });
+
+  it('folds a row of chips behind one button that names the chip pressed', () => {
+    const run = (): void => undefined;
+    const row = (pressed: boolean): string =>
+      titleBlockHtml({ title: 'x', actions: [{ key: 'system:engine', label: 'Двигун', run, pressed, chips: 'Системи авто', fold: 'Системи' }, { key: 'system:body', label: 'Кузов', run, pressed: false, chips: 'Системи авто', fold: 'Системи' }] });
+    expect(row(false)).toContain('<button class="btn chips-open" type="button" aria-expanded="false" aria-label="Системи авто">Системи ▾</button>');
+    expect(row(true)).toContain('aria-label="Системи авто: Двигун">Системи: Двигун ▾</button>');
+    expect(row(false)).toContain('<div class="action-chips" role="group" aria-label="Системи авто" hidden>');
+    // Opened, it shows them all: no 'N more ▾' inside a row that has a button of its own.
+    expect(row(false)).not.toContain('data-chip-more');
+  });
 });

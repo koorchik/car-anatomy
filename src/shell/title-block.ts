@@ -43,6 +43,11 @@ export interface PageAction {
    * chip never hides (chip-fold.ts). Left out, the action is a button.
    */
   chips?: string;
+  /**
+   * On a page whose stage has no room for the row (the car's drive): the word on the button the row of chips waits
+   * behind, 'Systems ▾', with the chip pressed named on it. Every chip of the row carries it.
+   */
+  fold?: string;
 }
 
 /** A neighbour on a page's own list (TitleState.walk). */
@@ -82,6 +87,11 @@ export interface TitleState {
    * (a route's steps) leaves out the side that leads nowhere, and `words` name neighbours that are not the section's items.
    */
   walk?: { prev?: WalkLink; next?: WalkLink; words?: WalkWords };
+  /**
+   * The visitor takes the way back over the name ('← To the car builder', in the phone's sheet as well): true, and the
+   * page asks something first instead of being left. Left out, the link is followed.
+   */
+  wayBack?(): boolean;
 }
 
 /** A neighbour's button: `text` is its short name (`short`), or 'Previous' and 'Next'; `label` names it in full. */
@@ -187,7 +197,13 @@ export function actionsHtml(actions: readonly PageAction[]): string {
     }
     let j = i;
     while (j < actions.length && actions[j]!.chips === row) j++;
-    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}" data-fold-rows="1">${actions.slice(i, j).map(button).join('')}${chipFoldHtml()}</div>`);
+    // A row behind a button of its own (fold) opens whole: no second 'N more ▾' inside it.
+    const { fold } = actions[i]!;
+    if (fold !== undefined) {
+      const pressed = actions.slice(i, j).find((a) => a.pressed);
+      parts.push(`<button class="btn chips-open" type="button" aria-expanded="false" aria-label="${esc(pressed ? `${row}: ${pressed.label}` : row)}">${esc(pressed ? `${fold}: ${pressed.label}` : fold)} ▾</button>`);
+    }
+    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}"${fold === undefined ? ' data-fold-rows="1"' : ' hidden'}>${actions.slice(i, j).map(button).join('')}${fold === undefined ? chipFoldHtml() : ''}</div>`);
     i = j;
   }
   return `<div class="page-actions" data-region="actions">${parts.join('')}</div>`;
@@ -260,6 +276,14 @@ function fitSteps(block: HTMLElement, names: readonly string[] | undefined): voi
   block.style.setProperty('--step-w', `${Math.ceil(widest)}px`);
 }
 
+/** Brings a folded row of chips out under its button, or puts it back; written anew (a chip chosen), it is folded. */
+function openChips(button: HTMLElement, open: boolean): void {
+  button.setAttribute('aria-expanded', String(open));
+  const row = button.nextElementSibling as HTMLElement;
+  row.hidden = !open;
+  if (open) showCurrent(row);
+}
+
 /**
  * The block on the page: the rows after the Crumbs (which the menu keeps, menu.ts) in a container of the skeleton. Only
  * a row whose markup changed is written again, so a link under the pointer or in focus stays put when another row
@@ -280,6 +304,11 @@ export class TitleBlock {
       const action = target.closest<HTMLElement>('[data-action]');
       if (action) {
         this.actions.find((a) => a.key === action.dataset.action)?.run();
+        return;
+      }
+      const fold = target.closest<HTMLButtonElement>('.chips-open');
+      if (fold) {
+        openChips(fold, fold.getAttribute('aria-expanded') !== 'true');
         return;
       }
       // An inactive mode says why under the tabs: its hint shows only under a mouse, never on a phone.
@@ -306,6 +335,15 @@ export class TitleBlock {
         event.preventDefault();
         event.stopPropagation();
         this.explainMode(off);
+        return;
+      }
+      const at = event.target as HTMLElement;
+      const fold = at.closest?.('.chips-open') ?? at.closest?.('.action-chips')?.previousElementSibling;
+      // A row already folded leaves Esc to the page, which closes the system's card with it.
+      if (event.key === 'Escape' && fold instanceof HTMLButtonElement && fold.getAttribute('aria-expanded') === 'true') {
+        event.preventDefault();
+        openChips(fold, false);
+        fold.focus();
         return;
       }
       const list = this.el.querySelector<HTMLElement>('.mode-menu-list');
@@ -348,7 +386,9 @@ export class TitleBlock {
       }
       // A button pressed from the keyboard keeps the focus when its row is written again (a chip toggled).
       const active = document.activeElement as HTMLElement | null;
-      const focused = active && was?.node?.contains(active) ? active.dataset.action : undefined;
+      const held = active && was?.node?.contains(active) ? active : null;
+      const focused = held?.dataset.action;
+      const folded = held?.classList.contains('chips-open');
       // A phone's row of chips stays where it was scrolled to.
       const scrolled = [...(was?.node?.querySelectorAll('.action-chips') ?? [])].map((row) => row.scrollLeft);
       was?.node?.remove();
@@ -365,9 +405,17 @@ export class TitleBlock {
             row.scrollLeft = scrolled[i] ?? 0;
             showCurrent(row);
           });
-          const button = focused === undefined ? undefined : [...node.querySelectorAll<HTMLElement>('[data-action]')].find((b) => b.dataset.action === focused);
-          // After the row is folded: a chip let go of may fold away, and the focus then stands on the button that brings it back.
-          if (button) refocus = () => (button.hidden ? button.parentElement?.querySelector<HTMLElement>('[data-chip-more]') : button)?.focus();
+          if (focused !== undefined) {
+            const button = [...node.querySelectorAll<HTMLElement>('[data-action]')].find((b) => b.dataset.action === focused);
+            // After the row is folded: a chip let go of may fold away, or its whole row, and the focus then stands on
+            // the button that brings it back.
+            const row = button?.closest<HTMLElement>('.action-chips');
+            refocus = () => (row?.hidden ? (row.previousElementSibling as HTMLElement) : button?.hidden ? row?.querySelector<HTMLElement>('[data-chip-more]') : button)?.focus();
+          } else if (folded) {
+            // Esc on that button let the system go, and the button is written without its name.
+            const open = node.querySelector<HTMLElement>('.chips-open');
+            refocus = () => open?.focus();
+          }
         }
       }
       this.drawn.set(region, { html, node });

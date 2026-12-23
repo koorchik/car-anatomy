@@ -2,7 +2,8 @@
 // Chromium and checks the shared layout's contract on each, at a desktop's and a phone's width: one h1 in the
 // TitleBlock, the Crumbs in sight on a desktop, «Усі …» on every page of a section, both neighbours on a catalogue
 // page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console, and the
-// ToolRow's groups in the order View → Speed → Tools with the four speeds always there. On the home page it checks the
+// ToolRow's groups in the order View → Speed → Tools with the four speeds always there (hidden behind one line where
+// nothing moves). On the home page it checks the
 // top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of it fitting) and a count
 // on every section's card. Every gearbox demonstration's address (?demo=, src/ui/gearboxes/demo-card.ts) is a screen
 // too, which must show the DemoCard under the page's h1. It reports the tools a section still draws outside the ToolRow
