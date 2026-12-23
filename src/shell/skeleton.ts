@@ -129,6 +129,8 @@ export interface SkeletonElements {
   stageLoading: HTMLElement;
   panelLoading: HTMLElement;
   panelLoadingTitle: HTMLElement;
+  /** The right panel's head: its name and the button that closes it. */
+  panelTitleRow: HTMLElement;
   panelTabs: HTMLElement;
   view: HTMLElement;
   speed: HTMLElement;
@@ -226,6 +228,7 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     stageLoading: $('#stage-loading'),
     panelLoading: $('#panel-loading'),
     panelLoadingTitle: $('#panel-loading-title'),
+    panelTitleRow: $('#panel > .panel-head'),
     panelTabs: $('#panel-tabs'),
     view: $('#view'),
     speed: $('#speed'),
