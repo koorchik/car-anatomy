@@ -2,24 +2,16 @@
 // and tabs lead to this car's own page of a section, not to the page the section opens with. Which page that is says
 // drillTarget (src/vehicle/car-systems.ts), the same that the overview's chips and cards follow, so the menu and the
 // overview cannot differ. A page of a section that names something itself (an engine's oil page beside its article) goes
-// first: MenuPage.at in the registry. Pure and in the shell's chunk: car records and ids, no section's data.
+// first: MenuPage.at in the registry. Pure, but it reads the car records, so the shell alone imports it and hands it to its
+// menu: the home page, which comes with the loader, has no chosen car and must not wait for them (bundle-report.ts).
 
 import { CARS } from '../data/cars.ts';
-import { suspensionCarLink } from '../data/suspension-links.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
 import type { CarRecord } from '../vehicle/car.ts';
-import { drillTarget, LAYOUT_PAGE_OF_CAR, type CarSystem, type PageShown } from '../vehicle/car-systems.ts';
-import type { SectionEntry } from './registry.ts';
+import { drillTarget, type CarSystem, type PageShown } from '../vehicle/car-systems.ts';
+import type { CarPages } from './menu-model.ts';
+import { pageHasCar, type SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
-
-/**
- * Whether a page of a section shows this car among its own: a suspension page lists its real cars (suspension-links.ts),
- * the page of a layout the car it stands on (stage V7a).
- */
-export function pageHasCar(section: SectionId, page: string, car: string): boolean {
-  if (section === 'drivetrains') return LAYOUT_PAGE_OF_CAR[car] === page;
-  return section !== 'suspensions' || suspensionCarLink(page, car) !== undefined;
-}
 
 /** The car the visitor has with them: the one they came from, or the one the overview shows; none on the builder. */
 export function chosenCar(route: Route): CarRecord | null {
@@ -54,3 +46,9 @@ export function carPageHref(car: CarRecord, section: SectionId, key: string, sec
   const target = drillTarget(car, system, shown);
   return target?.section === section ? formatRoute({ ...target, section }) : null;
 }
+
+/** The pages of the route's chosen car, for the menu (menuItems); null when the visitor has no car with them. */
+export const chosenCarPages: CarPages = (route, sections) => {
+  const car = chosenCar(route);
+  return car && ((section, key) => carPageHref(car, section, key, sections));
+};

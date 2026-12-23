@@ -7,7 +7,6 @@ import { t } from '../i18n/t.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
 import { DIFFERENTIAL_PAGE_CAR, focusForRoute, LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 import { howBackLabel, stepOfReturn } from './how-steps.ts';
-import { carPageHref, chosenCar } from './car-pages.ts';
 import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
 
@@ -108,21 +107,25 @@ export function keyContextLabel(context: string): string {
   return (MENU_ORDER as readonly string[]).includes(section) ? sectionLabel(section as SectionId) : t('Ця сторінка');
 }
 
+/** Where the route's chosen car stands on a page of the menu; null when the visitor has no car (car-pages.ts). */
+export type CarPages = (route: Route, sections: readonly SectionEntry[]) => ((section: SectionId, key: string) => string | null) | null;
+
 /**
  * The menu for `route`. A section's item leads to the chosen car's page there, else to its first page; a tab to what the
- * route itself shows (MenuPage.at), else to the chosen car's page (car-pages.ts), else to its own address. `link` turns a page's `#/…` into the href the menu gives it, so that the router can keep the
- * visitor's context (car=, ret=) on the way.
+ * route itself shows (MenuPage.at), else to the chosen car's page, else to its own address. `link` turns a page's `#/…`
+ * into the href the menu gives it, so that the router can keep the visitor's context (car=, ret=) on the way. The shell
+ * passes `carPages`; the home page has no chosen car and passes none.
  */
-export function menuItems(sections: readonly SectionEntry[], route: Route, link: (hash: string) => string = (hash) => hash): MenuItem[] {
+export function menuItems(sections: readonly SectionEntry[], route: Route, link: (hash: string) => string = (hash) => hash, carPages?: CarPages): MenuItem[] {
   const items: MenuItem[] = [];
-  const car = chosenCar(route);
+  const car = carPages?.(route, sections);
   for (const id of MENU_ORDER) {
     const entry = sections.find((s) => s.id === id);
     const pages = entry?.pages ?? [];
     if (!pages.length && HIDDEN_UNTIL_READY.includes(id)) continue;
     const here = route.section === id;
     const shown = here && entry ? (entry.tab?.(route) ?? route.page) : null;
-    const own = pages.map((page) => (car ? carPageHref(car, id, page.key, sections) : null));
+    const own = pages.map((page) => car?.(id, page.key) ?? null);
     // The cars' item keeps the car as its overview tab does; another section's page of the car is its catalogue's.
     const first = own[pages.findIndex((page) => page.key === 'catalogue')] ?? (id === 'car' ? pages[0]?.at?.(route) : null) ?? pages[0]?.href;
     items.push({

@@ -18,6 +18,7 @@ import { steeringCar } from '../src/suspension-designer/steering-cars.ts';
 import { carOfDesign, designStart } from '../src/ui/suspension-designer/starts.ts';
 import { choiceOf } from '../src/ui/suspensions/pages.ts';
 import { pageScenesOf, scenesOf } from '../src/ui/suspensions/scenes.ts';
+import { chosenCarPages } from '../src/shell/car-pages.ts';
 import { backLabel, backToCar, menuItems, onCar } from '../src/shell/menu-model.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
 import { pageHasCar, pageShown, SECTIONS } from '../src/shell/registry.ts';
@@ -259,7 +260,7 @@ describe('the drivetrain designer and the way back (stage V9c)', () => {
 });
 
 describe('the chosen car stays chosen (stage X10)', () => {
-  const items = (hash: string) => menuItems(SECTIONS, parseRoute(hash), (link) => link);
+  const items = (hash: string) => menuItems(SECTIONS, parseRoute(hash), (link) => link, chosenCarPages);
   const itemHref = (hash: string, id: string): string => items(hash).find((item) => item.id === id)!.href!;
   const tabHref = (hash: string, id: string, key: string): string => items(hash).find((item) => item.id === id)!.tabs.find((tab) => tab.key === key)!.href;
 

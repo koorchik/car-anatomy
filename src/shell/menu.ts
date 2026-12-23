@@ -3,7 +3,7 @@
 // menu-model.ts; this module only draws it and keeps the sheet's focus.
 
 import { t } from '../i18n/t.ts';
-import { backLabel, backToCar, menuItems, onCar, type MenuItem } from './menu-model.ts';
+import { backLabel, backToCar, menuItems, onCar, type CarPages, type MenuItem } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
 import type { Route } from './routes.ts';
@@ -26,14 +26,16 @@ export class ShellMenu {
   private readonly el: MenuElements;
   private readonly sections: readonly SectionEntry[];
   private readonly router: Router;
+  private readonly carPages: CarPages | undefined;
   /** What the menu was last drawn from, so that a route that changes nothing in it draws nothing. */
   private drawn = '';
   items: MenuItem[] = [];
 
-  constructor(el: MenuElements, sections: readonly SectionEntry[], router: Router) {
+  constructor(el: MenuElements, sections: readonly SectionEntry[], router: Router, carPages?: CarPages) {
     this.el = el;
     this.sections = sections;
     this.router = router;
+    this.carPages = carPages;
     el.back.textContent = t('← До авто');
     el.sheetOpen.addEventListener('click', () => this.openSheet(true));
     // A page rewrites its own address without a route's change (a designer's code): the links are drawn from the address
@@ -53,7 +55,7 @@ export class ShellMenu {
 
   /** Draws the menu for the route shown: which item and tab are current, the visitor's context on every link. */
   update(route: Route): void {
-    const items = menuItems(this.sections, route, (hash) => this.router.link(hash));
+    const items = menuItems(this.sections, route, (hash) => this.router.link(hash), this.carPages);
     const back = backToCar(route);
     const on = back === null ? onCar(route) : null;
     const key = JSON.stringify([items, back, on]);

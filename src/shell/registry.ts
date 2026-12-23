@@ -11,7 +11,7 @@ import { withDictionaries } from '../i18n/dictionaries.ts';
 import { cylinderAt, DEFAULT_ENGINE, engineCatalogueAt, sumpAt } from '../ui/engines/routes.ts';
 import { loadEngines } from '../ui/engines/load.ts';
 import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
-import { SUSPENSION_PAGE_IDS } from '../data/suspension-links.ts';
+import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
 import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
 import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
@@ -20,6 +20,7 @@ import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
+import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 import type { PageKind, SectionCatalogue } from './catalogue.ts';
 import type { Route, SectionId } from './routes.ts';
 import type { Section } from './section.ts';
@@ -163,4 +164,11 @@ export function pageShown(section: SectionId, page: string): boolean {
   return entry !== undefined && (entry.openPages === undefined || entry.openPages.includes(page));
 }
 
-export { pageHasCar } from './car-pages.ts';
+/**
+ * Whether a page of a section shows this car among its own: a suspension page lists its real cars (suspension-links.ts),
+ * the page of a layout the car it stands on (stage V7a).
+ */
+export function pageHasCar(section: SectionId, page: string, car: string): boolean {
+  if (section === 'drivetrains') return LAYOUT_PAGE_OF_CAR[car] === page;
+  return section !== 'suspensions' || suspensionCarLink(page, car) !== undefined;
+}
