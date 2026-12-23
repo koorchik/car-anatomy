@@ -23,6 +23,7 @@ export interface ElectricSetup {
 
 export type ElectricNumber = Exclude<keyof ElectricSetup, 'mode'>;
 
+/** @source drivetrains/panel-ranges */
 export const ELECTRIC_RANGES: Readonly<Record<ElectricNumber, { min: number; max: number; step: number }>> = {
   frontNm: { min: 0, max: 400, step: 1 },
   rearNm: { min: 0, max: 400, step: 1 },

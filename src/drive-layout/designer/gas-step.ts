@@ -31,8 +31,9 @@ const mf = newMfForces();
 /** What a tyre spun by the engine still holds across, as a share of all it holds, and the time in which the forces of full
  *  gas come up on the tyres, s. Both are fitted once, for every car, to the K2 circles of six cars with front, rear and
  *  all-wheel drive: the friction ellipse alone would leave a spinning tyre nothing, the Magic Formula leaves it a fifth or
- *  more, and the shafts, the load and the tyres need a moment to follow the pedal. */
+ *  more, and the shafts, the load and the tyres need a moment to follow the pedal. @source drivetrains/designer-circle-fit */
 const SPINNING = 0.2;
+/** @source drivetrains/designer-circle-fit */
 const BUILD_S = 0.15;
 
 /** An axle's tyres in the turn: what they hold across with their drive force on them, and how stiff they are, N, N/rad. */
@@ -85,8 +86,9 @@ export interface GasStep {
   slides: 'front' | 'rear' | null;
 }
 
-/** Seconds after the gas at which the change is read, as at K2. */
+/** Seconds after the gas at which the change is read, as at K2. @source drivetrains/designer-circle */
 export const GAS_S = 0.5;
+/** @source drivetrains/numerics */
 const STEP_S = 0.005;
 
 /** Force of each axle at the tyres, N, and the car's acceleration, m/s². */
@@ -96,7 +98,7 @@ export interface GasDrive {
   ax: number;
 }
 
-/** `held` and `gas`: what the axles push while the speed is held and under full gas; `yawNm`: the vectoring's moment into the turn. */
+/** `held` and `gas`: what the axles push while the speed is held and under full gas; `yawNm`: the vectoring's moment into the turn. @source drivetrains/designer-circle */
 export function gasStep(car: GasCar, mu: number, radiusM: number, speedMs: number, held: GasDrive, gas: GasDrive, yawNm: number): GasStep {
   const { massKg: m, cgHeightM: h, wheelbaseM: L, frontShare, tyre } = car;
   const ay = (speedMs * speedMs) / radiusM;

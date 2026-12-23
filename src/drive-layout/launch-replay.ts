@@ -28,8 +28,9 @@ export interface AccelCurve {
   readonly a: Float64Array;
 }
 
-/** Half the window the acceleration is taken over, s: the shafts of a hard launch swing some ten times a second. */
+/** Half the window the acceleration is taken over, s: the shafts of a hard launch swing some ten times a second. @source drivetrains/numerics */
 const EVEN_S = 0.1;
+/** @source drivetrains/numerics */
 const CURVE_EVERY = 3;
 
 /** The speed gained over a window round each point: the recorded acceleration itself carries every swing of the shafts. */

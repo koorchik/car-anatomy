@@ -29,27 +29,30 @@ import { electricPower } from '../battery.ts';
 import type { DrivetrainSolver } from '../solver.ts';
 import { limitMotor, type MotorLimits } from './ths.ts';
 
-/** Lag of a motor's torque behind its command, s: Porsche says its ePTM answers slip «within 10 milliseconds» (research §6.8). */
+/** Lag of a motor's torque behind its command, s: Porsche says its ePTM answers slip «within 10 milliseconds» (research §6.8). @source drivetrains/motor-lag */
 export const MOTOR_LAG_S = 0.01;
-/** Deceleration by the motors at full recovery, in g [estimate: a firm lift-off, well short of the friction brakes]. */
+/** Deceleration by the motors at full recovery, in g [estimate: a firm lift-off, well short of the friction brakes]. @source drivetrains/motor-recovery */
 export const REGEN_G = 0.2;
-/** Below this road speed recovery fades to nothing, m/s [estimate, as the hybrid's in ths.ts]: it never pushes a stopping car back. */
+/** Below this road speed recovery fades to nothing, m/s [estimate, as the hybrid's in ths.ts]: it never pushes a stopping car back. @source drivetrains/motor-recovery */
 export const REGEN_FADE_SPEED = 2;
 /**
  * Slip the control lets an axle run at [ours]. The model's street tyre peaks at 0.13 on a dry road and at 0.04 on snow; at
  * 0.08 it still gives over nine tenths of either peak, and the control does not know which road it is on.
+ * @source drivetrains/motor-slip
  */
 export const SLIP_TARGET = 0.08;
 /**
  * The same as a speed near standstill, m/s, where a ratio to the road speed says nothing [ours: less than this starves
  * the first metre on a dry road, where the tyre still needs over 0.25 m/s to pull fully].
+ * @source drivetrains/motor-slip
  */
 export const SLIP_FLOOR_MS = 0.4;
-/** Over this last share of its speed range a motor's drive torque fades to nothing, so the limit is no switch. */
+/** Over this last share of its speed range a motor's drive torque fades to nothing, so the limit is no switch. @source drivetrains/motor-limits */
 const SPEED_FADE = 0.02;
 /**
  * The slip loop is tuned by the symmetrical optimum on the axle's inertia and the torque's lag τ: it crosses at 1/(a·τ)
  * and its integral acts over a²·τ, which leaves a phase margin of atan((a² − 1)/(2a)), 53° at a = 3.
+ * @source drivetrains/motor-slip
  */
 const LOOP_A = 3;
 
@@ -111,6 +114,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 /**
  * Torque a motor can give at this speed in the direction `dir` (±1), N·m, positive: its peak up to the speed where that
  * is its peak power, constant power from there on, and no torque that would take it past its highest speed.
+ * @source drivetrains/motor-limits
  */
 export function motorLimitNm(limits: MotorLimits, omega: number, dir: number): number {
   const nm = limitMotor(limits.maxNm, omega, limits);
@@ -118,7 +122,7 @@ export function motorLimitNm(limits: MotorLimits, omega: number, dir: number): n
   return nm * clamp((limits.maxOmega - Math.abs(omega)) / (SPEED_FADE * limits.maxOmega), 0, 1);
 }
 
-/** The front axle's share of the load on the axles at this acceleration and grade: the law of the 'load' mode. */
+/** The front axle's share of the load on the axles at this acceleration and grade: the law of the 'load' mode. @source drivetrains/motor-split */
 export function dynamicFrontShare(l: LoadLayout, ax: number, gradeRad = 0): number {
   const cos = Math.cos(gradeRad);
   return clamp(l.frontShare - ((l.cgHeightM / l.wheelbaseM) * (ax + G * Math.sin(gradeRad))) / (G * cos), 0, 1);
@@ -128,7 +132,7 @@ export function dynamicFrontShare(l: LoadLayout, ax: number, gradeRad = 0): numb
 export const splitModes = (spec: Pick<MotorControlSpec, 'front' | 'rear'>): readonly SplitMode[] =>
   spec.front && spec.rear ? SPLIT_MODES : [spec.front ? 'front' : 'rear'];
 
-/** One motor's state and what its last step did. */
+/** One motor's state and what its last step did. @source drivetrains/motor-slip */
 export class MotorAxle {
   readonly spec: MotorAxleSpec;
   /** Torque at the rotor, N·m, and the speed it was set at, rad/s. */
@@ -216,6 +220,7 @@ export class MotorAxle {
   }
 }
 
+/** @source drivetrains/motor-split */
 export class MotorControl {
   readonly spec: MotorControlSpec;
   /** The driver's accelerator, 0…1, and how much of the recovery is asked with it up, 0…1. */

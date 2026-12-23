@@ -15,6 +15,7 @@ export interface DrivelinePreset {
 
 const asked = (id: string, donor: string, patch: Partial<DrivelineDesign>): DrivelinePreset => ({ id, factory: false, design: () => resolveDriveline({ ...factoryDesign(donor), ...patch }) });
 
+/** @source drivetrains/designer-presets */
 export const DRIVELINE_PRESETS: readonly DrivelinePreset[] = [
   ...DONOR_IDS.map((id): DrivelinePreset => ({ id, factory: true, design: () => factoryDesign(id) })),
   asked('gt4-fwd', 'porsche-718-cayman-gt4', { driven: 'front' }),

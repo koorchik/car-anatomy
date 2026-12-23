@@ -44,7 +44,7 @@ const FRONT_LEFT: FourGrounds = ['ice', 'dry', 'dry', 'dry'];
 const REAR_LEFT: FourGrounds = ['dry', 'dry', 'ice', 'dry'];
 const FRONT_AXLE: FourGrounds = ['ice', 'ice', 'dry', 'dry'];
 
-/** The steps of a page by the axle its coupling hangs. */
+/** The steps of a page by the axle its coupling hangs. @source drivetrains/timeline-scenes */
 export const TIMELINE_STEPS: Readonly<Record<AxleName, readonly TimelineScript[]>> = {
   rear: [
     { step: 'launch', input: 0.6, grade: 0, runInS: 0, atS: 0.6, endS: 1.5, from: DRY, to: FRONT_LEFT },
@@ -59,7 +59,7 @@ export const TIMELINE_STEPS: Readonly<Record<AxleName, readonly TimelineScript[]
   ],
 };
 
-/** The modes of Toyota's GR-Four, by the share they name for the rear axle [Toyota (GB), 2020]. */
+/** The modes of Toyota's GR-Four, by the share they name for the rear axle [Toyota (GB), 2020]. @source drivetrains/gr-four-modes */
 export const GR_FOUR_MODES = [
   { id: 'normal', rear: 0.4 },
   { id: 'sport', rear: 0.7 },
@@ -81,7 +81,7 @@ export interface TimelineCar {
   readonly setup: DrivelineSetup;
 }
 
-/** Steps between two samples of the record, and the time they take, s. */
+/** Steps between two samples of the record, and the time they take, s. @source drivetrains/numerics */
 const SAMPLE_STEPS = 30;
 export const TIMELINE_SAMPLE_S = SAMPLE_STEPS * AWD_RIG_STEP;
 
@@ -256,9 +256,9 @@ export interface LagMark {
   share: number;
 }
 
-/** A step of the control counts as one while what it asks for stays within this share. */
+/** A step of the control counts as one while what it asks for stays within this share. @source drivetrains/timeline-scenes */
 const STEADY = 0.01;
-/** A step smaller than this share of what is asked for shows nothing. */
+/** A step smaller than this share of what is asked for shows nothing. @source drivetrains/timeline-scenes */
 const LEAST_STEP = 0.2;
 
 /** The first time the control asked for more and then for the same through a whole lag; null when it never did. */
@@ -301,11 +301,12 @@ export interface TimelineFacts {
   hump: { t: number; beforeNm: number; mostNm: number } | null;
 }
 
-/** The end of a run its late figures are taken over, s. */
+/** The end of a run its late figures are taken over, s. @source drivetrains/timeline-scenes */
 export const LATE_S = 0.3;
-/** Just before the moment, s: a mean over it is free of the shafts' swing. */
+/** Just before the moment, s: a mean over it is free of the shafts' swing. @source drivetrains/timeline-scenes */
 const BEFORE_S = 0.1;
 
+/** @source drivetrains/timeline-scenes */
 export function timelineFacts(r: TimelineRecord): TimelineFacts {
   const at = Math.round(r.script.atS / r.sampleS);
   const last = r.samples - 1;

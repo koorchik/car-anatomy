@@ -185,7 +185,7 @@ export interface IceFacts {
   settles(threshold: number): number;
 }
 
-/** How much steeper than the car's own limit the steps' grade is. */
+/** How much steeper than the car's own limit the steps' grade is. @source drivetrains/ice-scene */
 const PAST_LIMIT = 0.05;
 
 export function iceFacts(run: IceRun): IceFacts {

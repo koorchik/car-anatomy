@@ -52,7 +52,7 @@ export function splitCar(car: CarRecord, powerHp: number, mass: Pick<DrivelineSe
   return { ...own, peakMuRear: (fz) => own.peakMu(fz) * share };
 }
 
-/** Front shares the curve is computed at: hundredths, from rear drive to front drive. */
+/** Front shares the curve is computed at: hundredths, from rear drive to front drive. @source drivetrains/numerics */
 export const CURVE_POINTS = 101;
 
 export interface SplitCurve {
@@ -76,16 +76,17 @@ export function splitCurve(car: LaunchCar): SplitCurve {
 /** The limit of a centre that holds a front share of `s`, g. */
 export const curveG = (curve: SplitCurve, s: number): number => limitG(curve.car, tractionLimit(curve.car, s));
 
-/** The engine's held speed, rpm: twice the pages', so that on a dry road the tyres come to their limit before the car has caught up with the engine. */
+/** The engine's held speed, rpm: twice the pages', so that on a dry road the tyres come to their limit before the car has caught up with the engine. @source drivetrains/split-scene */
 export const SPLIT_RPM = 4000;
-/** The longest run, s. */
+/** The longest run, s. @source drivetrains/split-scene */
 export const RUN_S = 3;
-/** What the clutch lets in over what the tyres hold with the centre that stands there, as far as the engine has it. */
+/** What the clutch lets in over what the tyres hold with the centre that stands there, as far as the engine has it. @source drivetrains/split-scene */
 const OVER = 1.05;
+/** @source drivetrains/numerics */
 const SLICE_S = 1 / 300;
-/** The share and the acceleration are read through a lag, s: a share of two torques that both swing jumps about. */
+/** The share and the acceleration are read through a lag, s: a share of two torques that both swing jumps about. @source drivetrains/split-scene */
 const LAG_S = 0.1;
-/** Under this part of the run's input there is no share to speak of. */
+/** Under this part of the run's input there is no share to speak of. @source drivetrains/split-scene */
 const LEAST = 0.05;
 
 /**
