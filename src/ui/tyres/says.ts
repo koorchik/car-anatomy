@@ -2,12 +2,14 @@
 // visitor does.
 
 import { t } from '../../i18n/t.ts';
-import { mpsToKmh, type Celsius, type MetresPerS } from '../../shared/units.ts';
+import { Millimetres, mpsToKmh, type Celsius, type MetresPerS } from '../../shared/units.ts';
 import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
+import { friction } from '../../tyres/shod.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { crossing, type Comparison, type Lane, type Outcome } from './compare.ts';
+import { roadOf } from './lanes.ts';
 import type { Differ } from './state.ts';
 import { bar, degrees, inSentence, mm, num, speedText } from './words.ts';
 
@@ -53,12 +55,19 @@ const frictionAt = (type: TyreId, surface: SurfaceId, road: Celsius): number => 
 /** The speed the first axle of a car floats up at. */
 const afloatAt = ({ floats }: Lane): string => speedText(Math.min(...floats) as MetresPerS);
 
+/** Whether the grooves of a lane still take all this water: it holds what it holds on a thin film. */
+const drains = ({ state, speed }: Comparison, { car, friction: held }: Lane): boolean =>
+  held === friction(car, { ...roadOf(state), water: Millimetres(0) }, speed);
+const allDrain = (c: Comparison): boolean => c.lanes.every((lane) => drains(c, lane));
+
 /** Why it came out so. */
 export function reason(c: Comparison): string {
   const { differ, water } = c.state;
   const first = c.lanes[0]!;
   const last = c.lanes.at(-1)!;
   const stands = water > 0;
+  const { surface } = c.state;
+  const loose = surface === 'snow' || surface === 'ice';
   const deep = mm(water, water % 1 ? 1 : 0);
   const ends = { water: deep, a: afloatAt(first), b: afloatAt(last), first: laneName(first, differ), last: laneName(last, differ) };
   switch (differ) {
@@ -66,29 +75,34 @@ export function reason(c: Comparison): string {
     case 'width': {
       if (stands && last.limitSpeed < first.limitSpeed) return t('У воді {water} ширша програє: вузька шина спливає на {a}, найширша вже на {b}. На сухому вона виграла б, але зовсім трохи.', ends);
       const gain = num(mpsToKmh(last.limitSpeed) - mpsToKmh(first.limitSpeed), 1);
+      if (loose) return t('Площа плями в усіх однакова, міняється лише форма. Чи допомагає ширина на снігу й льоду, модель не знає: {gain} км/год різниці дає правило сухої дороги (оцінка). У прочитаному тесті зимових шин на снігу найшвидшими були не найширші, а 225 мм.', { gain });
       return stands
         ? t('Воду {water} канавки ще відводять, тож ширша тримає на {gain} км/год більше. Але спливе вона раніше: на {b} проти {a}.', { ...ends, gain })
-        : t('Площа плями в усіх однакова: її задають вага й тиск. Ширша шина робить пляму коротшою й ширшою, гума навантажена рівніше, і виходить лише на {gain} км/год більше.', { gain });
+        : t('Площа плями в усіх однакова: її задають вага й тиск. Ширша шина робить пляму коротшою й ширшою, тож гума в ній менше ковзає й гріється, і виходить лише на {gain} км/год більше.', { gain });
     }
     case 'pressure':
       return stands
         ? t('Вищий тиск сильніше видавлює воду з-під шини: з {first} вона спливає на {a}, а з {last} на {b}.', ends)
-        : t('Найбільшого тертя тиск тут не міняє: надійних вимірів цього ми не знайшли. Міняються довжина плями, просідання й відгук на кермо. Додай води, і різниця стане видною.');
+        : t('Найбільшого тертя тиск тут не міняє: на стенді він на нього теж майже не впливав. Міняються довжина плями, просідання й відгук на кермо. Помітна різниця з’являється в калюжі.');
     case 'tread':
-      if (stands) return t('Воду {water} відводять канавки: нова шина спливає на {a}, а стерта до {last} вже на {b}. Гума й пляма в них однакові.', ends);
-      return c.state.surface === 'snow' || c.state.surface === 'ice'
+      if (stands && first.car.set.type === 'slick') return t('У сліка канавок немає, тож глибина його гуми води не відводить: і новий, і стертий спливають на {a}.', ends);
+      if (stands && allDrain(c)) return t('Воду {water} відводять навіть стерті канавки. Додай води, і різниця з’явиться.', ends);
+      if (stands && !drains(c, first) && mpsToKmh(first.limitSpeed) - mpsToKmh(last.limitSpeed) < 1) return t('Для {water} води замало й нових канавок: нова шина спливає на {a}, а стерта до {last} на {b}.', ends);
+      if (stands) return t('Воду {water} відводять канавки: нова шина спливає на {a}, а стерта до {last} вже на {b}. Гума в них та сама.', ends);
+      return loose
         ? t('Насправді стерта шина на снігу тримає гірше, бо їй нема чим зачепитися. Цього модель ще не рахує: протектор у ній працює лише у воді.')
         : t('Без калюж глибина канавок у моделі нічого не міняє: вона знає лише, як вони відводять воду. Додай води, і різниця з’явиться.');
   }
 }
 
-/** Five types in standing water: the grooves decide, not the rubber. */
+/** Five types in standing water: the grooves decide with the rubber, once they no longer take all of it. */
 function watered(c: Comparison, water: string): string {
+  if (allDrain(c)) return t('Воду {water} канавки всіх п’яти ще відводять, тож вирішує гума, як і на тонкій плівці.', { water });
   const order = [...c.lanes].sort((a, b) => Math.min(...a.floats) - Math.min(...b.floats));
-  const [first, last] = [order[0]!, order.at(-1)!];
-  return t('У воді {water} вирішують канавки, а не гума: першими спливають {first}, на {a}, останніми {last}, на {b}.', {
-    water, first: inSentence(first.type), a: afloatAt(first), last: inSentence(last.type), b: afloatAt(last),
-  });
+  const [a, b] = [afloatAt(order[0]!), afloatAt(order.at(-1)!)];
+  // Types with the same grooves and tread float up together: all of them are named.
+  const at = (speed: string): string => c.lanes.filter((lane) => afloatAt(lane) === speed).map((lane) => inSentence(lane.type)).join(', ');
+  return t('У воді {water} важить не лише гума, а й канавки: першими спливають {first}, на {a}, останніми {last}, на {b}.', { water, first: at(a), a, last: at(b), b });
 }
 
 /** Five types with no water standing: the road and its temperature decide. */

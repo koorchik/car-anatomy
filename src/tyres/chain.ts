@@ -4,8 +4,8 @@
 //
 // A cell holds the largest of its own effects, for the axle where it is the largest. The car keeps its two largest: what
 // the bend shows first (its highest speed there, and the speed the tyres float up at), then what is felt elsewhere (the
-// speed at the same revs, how sharply an axle answers). Where no water stands, floating is asked of a puddle of 8 mm, the
-// depth the tests take, and `puddle` says so.
+// speed at the same revs, how sharply an axle answers). Where no water stands on asphalt, floating is asked of a puddle
+// of 8 mm, the depth the tests take, and `puddle` says so; on snow and ice there is none to float in.
 
 import { Millimetres, type BarGauge, type Celsius, type FrictionCoefficient, type Metres, type MetresPerS } from '../shared/units.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
@@ -36,7 +36,7 @@ export type TyreChange =
   | ({ readonly of: 'surface' } & Between<SurfaceId>)
   | ({ readonly of: 'speed' } & Between<MetresPerS>);
 
-/** `change` is after over before less 1; an axle is null for the whole car. */
+/** `change` is after over before less 1, and 1 where there was nothing before; an axle is null for the whole car. */
 interface Told<T> extends Between<T> {
   readonly axle: Axle | null;
   readonly change: number;
@@ -54,8 +54,12 @@ export type CarEffect =
   | ({ readonly of: 'sameRevs' | 'response' } & Told<number>);
 export type Effect = PatchEffect | FrictionEffect | CarEffect;
 
-/** Why a change moves fewer than two cells: it works in standing water alone, or the model has no such law for this road. */
-export type OnlyWhere = 'inWater' | 'noLaw';
+/**
+ * Why a change moves fewer than two cells: it works in standing water alone; the tyres are afloat before it and after it,
+ * so there is no friction to change; the model has no such law for this road; or it has one, and here it gives next to
+ * nothing (two types alike on this road, water the grooves still take away, a worn slick).
+ */
+export type OnlyWhere = 'inWater' | 'afloat' | 'noLaw' | 'little';
 
 export interface Chain {
   readonly changed: readonly TyreChange[];
@@ -109,8 +113,11 @@ function patchEffects(a: ChainRun, b: ChainRun): readonly PatchEffect[] {
   return shape.some(moved) || !sag.some(moved) ? shape : sag;
 }
 
+const paved = ({ road: { surface } }: ChainRun): boolean => surface === 'dry' || surface === 'wet';
+const stands = ({ road }: ChainRun): Millimetres => (road.surface === 'wet' && road.water > 0 ? road.water : Millimetres(0));
+
 const floatEffects = (a: ChainRun, b: ChainRun): readonly CarEffect[] => {
-  const stands = ({ road }: ChainRun): Millimetres => (road.surface === 'wet' && road.water > 0 ? road.water : Millimetres(0));
+  if (!paved(a) || !paved(b)) return [];
   // A tyre off a dry road onto water has no speed to compare the new one with.
   if (stands(a) > 0 !== stands(b) > 0) return [];
   const puddle = !(stands(a) > 0);
@@ -118,13 +125,23 @@ const floatEffects = (a: ChainRun, b: ChainRun): readonly CarEffect[] => {
   return AXLES.map((axle) => ({ of: 'floats', puddle, ...told(axle, before[axle], after[axle]) }));
 };
 
+/** Why so little came of these changes; asked where fewer than two cells moved. */
+function onlyWhere(changed: readonly TyreChange[], frictions: readonly FrictionEffect[], a: ChainRun, b: ChainRun): OnlyWhere {
+  if (frictions.every(({ before, after }) => before === 0 && after === 0)) return 'afloat';
+  const all = (...of: readonly TyreChange['of'][]): boolean => changed.every((change) => of.includes(change.of));
+  if (all('tread') && paved(b)) return stands(a) > 0 ? 'little' : 'inWater';
+  // Nobody we have read measured friction on snow against its temperature, and no law of the tread is for snow or ice yet.
+  return all('tread', 'temperature') && (b.road.surface === 'snow' || (b.road.surface === 'ice' && all('tread'))) ? 'noLaw' : 'little';
+}
+
 /** What the change from one run to the other does, by the model run on both. */
 export function chainOf(before: ChainRun, after: ChainRun): Chain {
   const changed = changesOf(before, after);
   const patch = largest(patchEffects(before, after));
-  const friction = largest(AXLES.map((axle): FrictionEffect => ({
+  const frictions = AXLES.map((axle): FrictionEffect => ({
     of: 'friction', ...told(axle, axleFriction(before.car, before.road, axle, before.speed), axleFriction(after.car, after.road, axle, after.speed)),
-  })));
+  }));
+  const friction = largest(frictions);
   const bend: CarEffect = { of: 'bend', ...told(null, bendSpeed(before.car, before.road, before.bend), bendSpeed(after.car, after.road, after.bend)) };
   const floats = floatEffects(before, after);
   const felt = (of: 'sameRevs' | 'response', by: (car: ShodCar, axle: Axle) => number): CarEffect =>
@@ -135,6 +152,6 @@ export function chainOf(before: ChainRun, after: ChainRun): Chain {
   const cells = [patch, friction].filter(moved).length + (outcomes.length ? 1 : 0);
   return {
     changed, patch, friction, car: outcomes[0] ?? bend, outcomes,
-    only: !changed.length || cells >= 2 ? null : changed.some(({ of }) => of === 'tread') ? 'inWater' : 'noLaw',
+    only: !changed.length || cells >= 2 ? null : onlyWhere(changed, frictions, before, after),
   };
 }

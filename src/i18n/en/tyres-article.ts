@@ -29,8 +29,8 @@ export const TYRES_ARTICLE_EN: Record<string, string> = {
   'Що дає ширина, а чого не дає': 'What width gives and what it does not',
   'Ширша шина не ставить на дорогу більше гуми. Площу плями задають вага авто й тиск у шині, тож від ширини вона лише міняє форму: стає ширшою й коротшою.':
     'A wider tire puts no more rubber on the road. The weight of the car and the pressure in the tire set the area of the patch, so the width only changes its shape: wider and shorter.',
-  'Виграш на сухому є, але малий: гума навантажена рівніше й тримає трохи більше. У цьому повороті зайві 20 мм ширини дають близько 1 км/год. Помітніше міняється відгук: коротка широка пляма гостріше відповідає на кермо.':
-    'There is a gain in the dry, but a small one: the rubber is loaded more evenly and holds a little more. In this bend an extra 20 mm of width gives about 1 km/h. The response changes more: a short wide patch answers the steering more sharply.',
+  'Виграш на сухому є, але малий: у коротшій плямі гума менше ковзає й гріється, тож тримає трохи більше. У цьому повороті зайві 20 мм ширини дають близько 1 км/год. Помітніше міняється відгук: коротка широка пляма гостріше відповідає на кермо.':
+    'There is a gain in the dry, but a small one: in a shorter patch the rubber slides and heats less, so it holds a little more. In this bend an extra 20 mm of width gives about 1 km/h. The response changes more: a short wide patch answers the steering more sharply.',
   'У воді ширина шкодить, і це виміряно: той самий VW Golf на шинах 195 мм сплив на {narrow} км/год, а на 225 мм уже на {wide}.':
     'In water width does harm, and that is measured: the same VW Golf floated at {narrow} km/h on 195 mm tires and already at {wide} on 225 mm ones.',
   'Вода, тиск і протектор': 'Water, pressure and tread',
@@ -41,12 +41,12 @@ export const TYRES_ARTICLE_EN: Record<string, string> = {
   'Ланцюг над поворотом': 'The chain over the bend',
   'Смуга над картинкою показує, що робить одна зміна: пляма, тертя, авто. Відсотки ніхто не писав: модель рахує авто до зміни й після неї. Коли передні й задні шини міняються по-різному, стоїть більша з двох змін. Посунь повзунок у панелі, і ланцюг розкаже про нього.':
     'The strip over the picture shows what one change does: the patch, the friction, the car. Nobody wrote the percentages: the model runs the car before the change and after it. Where the front and the rear tires change by different amounts, the larger change is given. Move a slider in the panel and the chain will tell about it.',
-  'Впливу тиску й зносу на сухе тертя: надійної залежності ми поки не маємо, тож пік тертя від них не міняється.':
-    'What pressure and wear do to dry friction: we have no reliable relation yet, so the peak friction does not change with them.',
+  'Впливу тиску й зносу на сухе тертя. Тиск на стенді його майже не міняв, а стерта на 60 % літня шина там тримала на сухому приблизно на 10 % більше за нову: цього модель поки не рахує.':
+    'What pressure and wear do to dry friction. On a test rig pressure hardly changed it, while a summer tire with 60% of its tread worn off held about 10% more there in the dry than a new one: the model does not count that yet.',
   'Сліду передніх коліс: насправді вони розганяють воду перед задніми. Тут задні мають ту саму воду, тож широкі задні шини спливають раніше, ніж насправді.':
     'The track of the front wheels: in reality they clear the water ahead of the rear ones. Here the rear ones meet the same water, so wide rear tires float sooner than they really do.',
-  'Глибшої води, ніж уміщує модель: на 10 мм стерта й нова шина вже спливають майже однаково, і це груба оцінка.':
-    'Water deeper than the model can take: at 10 mm a worn and a new tire float almost alike, and that is a rough estimate.',
+  'Глибшої води, ніж уміщує модель: на 10 мм широкі шини, стерті й нові, спливають майже однаково, і це груба оцінка.':
+    'Water deeper than the model can take: at 10 mm wide tires, worn and new, float almost alike, and that is a rough estimate.',
   'Обода: вважаємо, що до 40 мм різниці він приймає (оцінка). Перед покупкою дивись, що дозволяє виробник.':
     'The rim: it is taken to accept up to 40 mm of difference (an estimate). Before you buy, see what the manufacturer allows.',
 };

@@ -7,7 +7,7 @@
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import type { StatusCard } from '../../shell/section.ts';
-import { moved, PUDDLE, type Chain, type Effect, type TyreChange } from '../../tyres/chain.ts';
+import { moved, PUDDLE, type Chain, type Effect, type OnlyWhere, type TyreChange } from '../../tyres/chain.ts';
 import type { Axle } from '../../tyres/shod.ts';
 import { mpsToKmh } from '../../shared/units.ts';
 import { degrees, esc, inSentence, num, signed, sizeText, surfaceName } from './words.ts';
@@ -39,6 +39,9 @@ const percent = (change: number): string => {
   const points = 100 * change;
   return t('{n} %', { n: signed(points, Math.abs(points) < 9.95 ? 1 : 0) });
 };
+
+/** An effect as its cell writes it: there is no per cent of nothing, as of the friction of a tyre that was afloat. */
+const share = ({ before, change }: Effect): string => (before === 0 && change !== 0 ? t('було 0') : percent(change));
 
 interface Cell {
   readonly icon: string;
@@ -78,12 +81,12 @@ function patchCell(chain: Chain): Cell {
     : patch.of === 'length' ? byAxle(axle, t('довжина плями'), t('довжина плями спереду'), t('довжина плями ззаду'))
       : patch.of === 'dry' ? byAxle(axle, t('суха пляма'), t('суха пляма спереду'), t('суха пляма ззаду'))
         : byAxle(axle, t('просідання'), t('просідання спереду'), t('просідання ззаду'));
-  return { icon: PATCH_ICON, number: percent(patch.change), words };
+  return { icon: PATCH_ICON, number: share(patch), words };
 }
 
 const frictionCell = (chain: Chain): Cell => ({
   icon: FRICTION_ICON,
-  number: percent(chain.friction.change),
+  number: share(chain.friction),
   words: moved(chain.friction) ? byAxle(axleOf(chain), t('тертя'), t('тертя спереду'), t('тертя ззаду')) : t('тертя те саме'),
 });
 
@@ -94,18 +97,25 @@ function carCell(chain: Chain, car = chain.car): Cell {
       : car.of === 'floats' ? byAxle(axle, t('швидкість спливання'), t('швидкість спливання спереду'), t('швидкість спливання ззаду'))
         : car.of === 'sameRevs' ? t('швидкість на тих самих обертах')
           : byAxle(axle, t('відгук на кермо'), t('відгук передніх шин'), t('відгук задніх шин'));
-  return { icon: CAR_ICONS[car.of], number: percent(car.change), words };
+  return { icon: CAR_ICONS[car.of], number: share(car), words };
 }
+
+const ONLY_WORDS: Readonly<Record<OnlyWhere, () => string>> = {
+  inWater: () => t('Без води протектор у цій моделі нічого не міняє.'),
+  afloat: () => t('Шини вже спливли, тож тримати нічим.'),
+  noLaw: () => t('Тут модель такого зв’язку не знає.'),
+  little: () => t('Тут ця зміна майже нічого не дає.'),
+};
 
 /** What stands after the chain: the second outcome, and what the figures do not cover. */
 export function chainNote(chain: Chain): string {
   const second = chain.outcomes[1];
   const also = second ? carCell(chain, second) : null;
-  const { car, only } = chain;
+  const { only, outcomes } = chain;
   return [
-    only === 'inWater' ? t('Без води на дорозі протектор тут нічого не міняє.') : only === 'noLaw' ? t('Тут модель такого зв’язку не знає.') : '',
+    only ? ONLY_WORDS[only]() : '',
     also ? t('А ще {what}: {n}.', { what: also.words, n: also.number }) : '',
-    moved(car) && car.of === 'floats' && car.puddle ? t('Калюжа {n} мм.', { n: num(PUDDLE) }) : '',
+    outcomes.some((effect) => effect.of === 'floats' && effect.puddle) ? t('Калюжа {n} мм.', { n: num(PUDDLE) }) : '',
   ].filter(Boolean).join(' ');
 }
 
@@ -115,7 +125,7 @@ const cellsOf = (chain: Chain): readonly Cell[] => [changeCell(chain), patchCell
 export function chainText(chain: Chain): string {
   const { car, friction, patch } = chain;
   const change = changeCell(chain);
-  const by = ({ change: share }: Effect): { n: string } => ({ n: percent(share) });
+  const by = (effect: Effect): { n: string } => ({ n: share(effect) });
   const off = percent(Math.abs(car.change)).slice(1);
   const outcome = !moved(car) ? t('авто те саме')
     : car.of === 'bend' ? t('межа {n}', by(car))

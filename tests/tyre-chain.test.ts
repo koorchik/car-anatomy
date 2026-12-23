@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { BarGauge, Celsius, KmPerH, kmhToMps, Metres, Millimetres, mpsToKmh } from '../src/shared/units.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
-import { chainOf, moved, type Chain, type ChainRun } from '../src/tyres/chain.ts';
+import { chainOf, moved, type Chain, type ChainRun, type OnlyWhere } from '../src/tyres/chain.ts';
 import { surfaceShare } from '../src/tyres/grip.ts';
 import { bendSpeed, floatsAt, floatSpeed, newTread, nominalPressure, patchOf, shoe, turnLimit, type PerAxle, type ShodCar, type TyreRoad, type TyreSet } from '../src/tyres/shod.ts';
 import { DIAMETER_TOLERANCE, diameterChange, profileSteps, sizeAt, widthRange, WIDTH_CHANGE } from '../src/tyres/widths.ts';
@@ -65,13 +65,44 @@ describe('the chain of a change', () => {
   };
   const roads = { dry: DRY, 'a wet film': FILM, 'standing water': POOL, snow: { ...DRY, surface: 'snow' as const, temperature: Celsius(-5) } };
 
+  // Where a control does less, and why: the grooves have nothing to do without a puddle, and no law of the tread or of the
+  // temperature is for snow. Everywhere else it must move two cells.
+  const only: Record<string, Partial<Record<keyof typeof roads, OnlyWhere>>> = {
+    tread: { dry: 'inWater', 'a wet film': 'inWater', snow: 'noLaw' },
+    temperature: { snow: 'noLaw' },
+  };
+
   it.each(Object.keys(controls))('%s moves at least two cells or says where it works', (control) => {
     const { set, road } = controls[control]!;
-    for (const [name, on] of Object.entries(roads)) {
+    for (const [name, on] of Object.entries(roads) as [keyof typeof roads, TyreRoad][]) {
+      // Water stands on a wet road alone, and snow for snow is no change.
+      if ((control === 'water' && on.surface !== 'wet') || (control === 'surface' && on.surface === 'snow')) continue;
       const chain = chainOf(run(on), run({ ...on, ...road }, set));
-      expect(chain.only === null, `${control} on ${name}: ${cells(chain)} cells, ${chain.only}`).toBe(cells(chain) >= 2 || !chain.changed.length);
+      const why = only[control]?.[name] ?? null;
+      expect(chain.only, `${control} on ${name}`).toBe(why);
+      if (why === null) expect(cells(chain), `${control} on ${name}`).toBeGreaterThanOrEqual(2);
+      else expect(cells(chain), `${control} on ${name}`).toBeLessThan(2);
       if (moved(chain.car)) expect(chain.outcomes[0]).toBe(chain.car);
       expect(chain.outcomes.length).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('does not blame the road where the tyres are afloat anyway, or the grooves do nothing', () => {
+    const fast = (set: Partial<TyreSet> = {}, road: TyreRoad = POOL): ChainRun => ({ ...run(road, set), speed: kmhToMps(KmPerH(90)) });
+    expect(chainOf(fast(), fast({ tread: Millimetres(4) }))).toMatchObject({ only: 'afloat', friction: { before: 0, after: 0 }, car: { of: 'floats', puddle: false } });
+    expect(chainOf(fast(), fast({}, { ...POOL, temperature: Celsius(5) }))).toMatchObject({ only: 'afloat', car: { of: 'bend' } });
+    // A slick has no grooves, and a worn tyre still takes a millimetre away.
+    expect(chainOf(run(POOL, { type: 'slick' }), run(POOL, { type: 'slick', tread: Millimetres(1.6) })).only).toBe('little');
+    const shallow = { ...FILM, water: Millimetres(1) };
+    expect(chainOf(run(shallow), run(shallow, { tread: Millimetres(1.6) })).only).toBe('little');
+  });
+
+  it('asks no puddle of a road that is frozen', () => {
+    for (const surface of ['snow', 'ice'] as const) {
+      const frozen = { ...DRY, surface, temperature: Celsius(-5) };
+      const { outcomes } = chainOf(run(frozen), run(frozen, { sizes: wider(20), pressure: BarGauge(2) }));
+      expect(outcomes.map(({ of }) => of), surface).not.toContain('floats');
+      expect(outcomes.length, surface).toBeGreaterThan(0);
     }
   });
 

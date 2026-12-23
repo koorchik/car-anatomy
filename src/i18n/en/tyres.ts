@@ -197,7 +197,10 @@ export const TYRES_EN: Record<string, string> = {
   'швидкість на тих самих обертах': 'speed at the same revs',
   'відгук передніх шин': 'response of the front tires',
   'відгук задніх шин': 'response of the rear tires',
-  'Без води на дорозі протектор тут нічого не міняє.': 'Without water on the road the tread changes nothing here.',
+  'було 0': 'was 0',
+  'Без води протектор у цій моделі нічого не міняє.': 'Without water the tread changes nothing in this model.',
+  'Шини вже спливли, тож тримати нічим.': 'The tires are afloat already, so there is nothing to hold with.',
+  'Тут ця зміна майже нічого не дає.': 'Here this change does next to nothing.',
   'Тут модель такого зв’язку не знає.': 'The model knows no such link here.',
   'А ще {what}: {n}.': 'Also {what}: {n}.',
   'Калюжа {n} мм.': 'A puddle of {n} mm.',
@@ -220,20 +223,29 @@ export const TYRES_EN: Record<string, string> = {
     'In {water} of water the wider tire loses: the narrow one floats at {a}, the widest already at {b}. In the dry it would win, but only just.',
   'Воду {water} канавки ще відводять, тож ширша тримає на {gain} км/год більше. Але спливе вона раніше: на {b} проти {a}.':
     'The grooves still take {water} of water away, so the wider tire holds {gain} km/h more. But it will float sooner: at {b} against {a}.',
-  'Площа плями в усіх однакова: її задають вага й тиск. Ширша шина робить пляму коротшою й ширшою, гума навантажена рівніше, і виходить лише на {gain} км/год більше.':
-    'The area of the patch is the same for all: the weight and the pressure set it. A wider tire makes the patch shorter and wider, the rubber is loaded more evenly, and that gives only {gain} km/h more.',
+  'Площа плями в усіх однакова: її задають вага й тиск. Ширша шина робить пляму коротшою й ширшою, тож гума в ній менше ковзає й гріється, і виходить лише на {gain} км/год більше.':
+    'The area of the patch is the same for all: the weight and the pressure set it. A wider tire makes the patch shorter and wider, so the rubber in it slides and heats less, and that gives only {gain} km/h more.',
+  'Площа плями в усіх однакова, міняється лише форма. Чи допомагає ширина на снігу й льоду, модель не знає: {gain} км/год різниці дає правило сухої дороги (оцінка). У прочитаному тесті зимових шин на снігу найшвидшими були не найширші, а 225 мм.':
+    'The area of the patch is the same for all, only its shape changes. Whether width helps on snow and ice the model does not know: the {gain} km/h come from the rule of a dry road (an estimate). In a test of winter tires on snow that we read, the fastest were not the widest but the 225 mm ones.',
   'Вищий тиск сильніше видавлює воду з-під шини: з {first} вона спливає на {a}, а з {last} на {b}.':
     'A higher pressure squeezes the water out from under the tire harder: at {first} it floats at {a}, at {last} at {b}.',
-  'Найбільшого тертя тиск тут не міняє: надійних вимірів цього ми не знайшли. Міняються довжина плями, просідання й відгук на кермо. Додай води, і різниця стане видною.':
-    'The pressure does not change the peak friction here: we found no reliable measurements of that. The length of the patch, the sag and the response to the wheel do change. Add water and the difference shows.',
-  'Воду {water} відводять канавки: нова шина спливає на {a}, а стерта до {last} вже на {b}. Гума й пляма в них однакові.':
-    'It is the grooves that take {water} of water away: a new tire floats at {a}, one worn to {last} already at {b}. Their rubber and their patch are the same.',
+  'Найбільшого тертя тиск тут не міняє: на стенді він на нього теж майже не впливав. Міняються довжина плями, просідання й відгук на кермо. Помітна різниця з’являється в калюжі.':
+    'The pressure does not change the peak friction here: on a test rig it hardly did either. The length of the patch, the sag and the response to the wheel do change. The difference shows in a puddle.',
+  'Воду {water} відводять канавки: нова шина спливає на {a}, а стерта до {last} вже на {b}. Гума в них та сама.':
+    'It is the grooves that take {water} of water away: a new tire floats at {a}, one worn to {last} already at {b}. Their rubber is the same.',
+  'У сліка канавок немає, тож глибина його гуми води не відводить: і новий, і стертий спливають на {a}.':
+    'A slick has no grooves, so the depth of its rubber takes no water away: new or worn, it floats at {a}.',
+  'Воду {water} відводять навіть стерті канавки. Додай води, і різниця з’явиться.': 'Even worn grooves take {water} of water away. Add water and the difference appears.',
+  'Для {water} води замало й нових канавок: нова шина спливає на {a}, а стерта до {last} на {b}.':
+    'For {water} of water even new grooves are not enough: a new tire floats at {a}, one worn to {last} at {b}.',
   'Насправді стерта шина на снігу тримає гірше, бо їй нема чим зачепитися. Цього модель ще не рахує: протектор у ній працює лише у воді.':
     'In reality a worn tire holds snow worse, for it has nothing to bite with. The model does not count that yet: its tread works in water only.',
   'Без калюж глибина канавок у моделі нічого не міняє: вона знає лише, як вони відводять воду. Додай води, і різниця з’явиться.':
     'Without puddles the depth of the grooves changes nothing in the model: it only knows how they take water away. Add water and the difference appears.',
-  'У воді {water} вирішують канавки, а не гума: першими спливають {first}, на {a}, останніми {last}, на {b}.':
-    'In {water} of water the grooves decide, not the rubber: {first} float first, at {a}, {last} last, at {b}.',
+  'У воді {water} важить не лише гума, а й канавки: першими спливають {first}, на {a}, останніми {last}, на {b}.':
+    'In {water} of water the grooves count along with the rubber: {first} float first, at {a}, {last} last, at {b}.',
+  'Воду {water} канавки всіх п’яти ще відводять, тож вирішує гума, як і на тонкій плівці.':
+    'The grooves of all five still take {water} of water away, so the rubber decides, as on a thin film.',
 
   // The figures and the chart of the water.
   'Спливає, км/год': 'Floats, km/h',

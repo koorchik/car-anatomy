@@ -152,10 +152,26 @@ describe('five of one type', () => {
     const film = at({ differ: 'pressure' });
     expect(new Set(limits(film)).size).toBe(1);
     expect(film.lanes.every((lane) => lane.outcome === 'holds')).toBe(true);
-    expect(reason(film)).toContain('надійних вимірів');
+    expect(reason(film)).toContain('на стенді');
     const wet = at({ differ: 'pressure', ...POOL });
     expect(rising(limits(wet))).toBe(true);
     expect(rising(wet.lanes.map((lane) => Math.min(...lane.floats)))).toBe(true);
+  });
+
+  it('say of water only what it does: nothing while the grooves take it, and nothing of a slick\'s', () => {
+    for (const water of [0.5, 1]) {
+      expect(reason(at({ water: Millimetres(water) }))).toContain('вирішує гума');
+      expect(reason(at({ differ: 'tread', water: Millimetres(water) }))).toContain('навіть стерті');
+    }
+    // All that float up together are named.
+    expect(reason(at(POOL))).toContain('останніми зимові, шиповані');
+    expect(reason(at({ differ: 'tread', ...POOL, types: typesOf('slick') }))).toContain('У сліка канавок немає');
+    expect(reason(at({ differ: 'tread', water: Millimetres(10) }))).toContain('замало й нових канавок');
+    expect(reason(at({ differ: 'tread', ...POOL }))).toContain('Воду 8 мм відводять канавки');
+  });
+
+  it('do not promise more of a wide tyre on snow than anybody measured', () => {
+    for (const surface of ['snow', 'ice'] as const) expect(reason(at({ differ: 'width', surface })), surface).toContain('модель не знає');
   });
 
   it('treads: from the new one to 1.6 mm, told apart by water alone', () => {
@@ -225,6 +241,16 @@ describe('the chain of effects over the bend', () => {
     expect(chainNote(chain({ front: Millimetres(20) }, 'front'))).toContain('Калюжа 8 мм');
     expect(chainNote(chain({ differ: 'tread' }))).toContain('Без води');
     expect(chainNote(chain({ surface: 'snow', temperature: Celsius(-9) }, 'temperature'))).toContain('не знає');
+    // Afloat in a puddle: neither is there no water, nor does the model not know.
+    expect(chainNote(chain({ differ: 'tread', water: Millimetres(8), speed: KmPerH(90) }))).toContain('вже спливли');
+    // The puddle is named wherever floating is told of, in the second place too.
+    expect(chainNote(chain({}))).toContain('Калюжа 8 мм');
+  });
+
+  it('gives no per cent of nothing: a tyre that was afloat and is no more', () => {
+    const text = chainText(chain({ water: Millimetres(8), speed: KmPerH(82), pressure: BarDifference(0.6) }, 'pressure'));
+    expect(text).toContain('тертя було 0');
+    expect(text).not.toContain('100');
   });
 });
 

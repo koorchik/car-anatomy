@@ -158,6 +158,8 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
       this.touched = null;
       this.lane = tellingLane(state);
     }
+    // Another address brings water of its own, which is not the page's to take away.
+    if (arriving || state.water !== this.state.water) this.poured = false;
     this.set(state);
     if (arriving) {
       this.dropFitting = this.ctx.idle.add(fitAhead(this.state.types));
@@ -290,6 +292,8 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   private set(state: CompareState): void {
     const was = this.state as CompareState | undefined;
     this.state = state;
+    // Another car's usual width may stand in the very lane that was chosen (the LuAZ has no narrower ones).
+    if (this.lane === usualLane(state)) this.lane = tellingLane(state);
     const over = this.comparison === undefined || this.clock >= this.last;
     this.comparison = compare(state);
     // Cars that stood at the end of the drive stand at the end of the new one: a dragged line moves them at once.

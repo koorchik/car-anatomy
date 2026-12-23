@@ -139,4 +139,13 @@ describe('coming to the comparison of tyres', () => {
       section.leave();
     }
   });
+
+  it('keeps a chain to tell of when the car changes to one with other widths', () => {
+    // The outermost lane of the LuAZ is its factory width, which the Cayman has in the middle.
+    section.enter(parseRoute('#/tyres?x=width'), here);
+    (section as unknown as { follows(lane: number): void }).follows(0);
+    section.enter(parseRoute('#/tyres?x=width&c=luaz-969m'), here);
+    expect((shell.chains.at(-1) as { changed: { of: string }[] }).changed.map(({ of }) => of)).toEqual(['width', 'width']);
+    section.leave();
+  });
 });
