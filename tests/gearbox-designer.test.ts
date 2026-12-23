@@ -30,6 +30,7 @@ import { CONE_TEST_LIMITS } from '../src/drivetrain/synchro-math.ts';
 import { gearboxControls } from '../src/gearbox-designer/controls.ts';
 import { diagnoseGearbox } from '../src/gearbox-designer/diagnostics.ts';
 import { editGearboxDesign } from '../src/gearbox-designer/edit.ts';
+import { offeredRange } from '../src/gearbox-designer/module-fit.ts';
 import { gearboxMass, TR6060_MASS_KG, tr6060Design } from '../src/gearbox-designer/mass.ts';
 import { assessGearbox } from '../src/gearbox-designer/reliability.ts';
 import { controlTries, gearboxCausesOf, gearboxSnapshot, previewGearboxEffects } from '../src/gearbox-designer/sensitivity.ts';
@@ -719,6 +720,32 @@ describe('the factory record and edits', () => {
     const wide = editGearboxDesign(e30, { faceWidth: e30.faceWidth + 2 });
     wide.pairs.forEach((p, i) => p && expect(p.teeth).toEqual(e30.pairs[i]!.teeth));
     expect(wide.pairs[1]!.faceWidth).toBeGreaterThan(e30.pairs[1]!.faceWidth);
+  });
+
+  it('a module slider goes where it is dragged: the box gets the value asked, or the last on the way to it that its teeth allow', () => {
+    for (const { id, design: d } of [...catalogueGearboxPresets(), ...publishedRatioPresets()]) {
+      for (const key of ['module', 'lowModule', 'mainModule'] as const) {
+        if (!gearboxControls(d).some((c) => c.key === key)) continue;
+        const range = offeredRange(d, key);
+        const now = d[key];
+        expect(range.min, `${id} ${key}`).toBeLessThanOrEqual(now);
+        expect(range.max, `${id} ${key}`).toBeGreaterThanOrEqual(now);
+        // Past the range too: a number may be typed in.
+        for (const asked of [1.5, 1.8, 2.05, 2.4, 2.7, 2.95, 3.3, 3.75, 4.5, range.min, range.max]) {
+          const got = editGearboxDesign(d, { [key]: asked });
+          const label = `${id}: ${key} ${now}, asked ${asked}, got ${got[key]}`;
+          expect(got[key], label).toBeGreaterThanOrEqual(Math.min(now, asked) - 1e-9);
+          expect(got[key], label).toBeLessThanOrEqual(Math.max(now, asked) + 1e-9);
+          expect(resolveGearboxDesign(got), label).toEqual(got);
+        }
+        for (const end of [range.min, range.max]) expect(editGearboxDesign(d, { [key]: end })[key], `${id}: the end of the ${key} slider`).toBeCloseTo(end, 9);
+      }
+    }
+    // A coarser first gear than the picker would cut keeps the teeth of the copy, on another helix.
+    const carrera = catalogueGearboxPresets().find((p) => p.id === 'manual-transaxle/porsche-911-carrera-t-992')!.design;
+    const coarser = editGearboxDesign(carrera, { lowModule: carrera.lowModule + 0.05 });
+    expect(coarser.pairs[0]!.teeth).toEqual(carrera.pairs[0]!.teeth);
+    expect(designBuild(coarser).teeth.speeds[0]!.module).toBeCloseTo(carrera.lowModule + 0.05, 9);
   });
 
   it('a new number of gears gives every gear its synchroniser, and edits stay resolved', () => {

@@ -3,13 +3,14 @@
 //
 // - Teeth set by hand (a catalogue copy's, or a gearbox page's panel) belong to the ratios, modules, helix and centre
 //   distance they were cut for. A change of one of those hands the pairs it touches back to the picker, each keeping
-//   its ratio as a typed-in one, so a copy of the E30's box with a coarser module still has the E30's ratios. A wider
-//   face only widens the hand-set pairs.
+//   its ratio as a typed-in one, so a copy of the E30's box with a coarser module still has the E30's ratios. A pair the
+//   picker cannot cut at the new module keeps its teeth (module-fit.ts). A wider face only widens the hand-set pairs.
 // - The first engineering change (anything but the name) drops the factory record: from then on the model's figures
 //   stand alone.
 
 import { drivenSize, resolveGearboxDesign } from './constraints.ts';
 import type { GearboxDesign, PairSetting } from './design.ts';
+import { isModuleKey, mainPickable, moduleAsked, pickedAt, recut } from './module-fit.ts';
 import { withGearboxType } from './presets.ts';
 import { faceFor, handRatios, speedPart, type WidePart } from './to-spec.ts';
 
@@ -18,7 +19,10 @@ const COSMETIC: ReadonlySet<keyof GearboxDesign> = new Set(['name']);
 
 const widen = (d: GearboxDesign, p: PairSetting, part: WidePart): PairSetting => ({ ...p, faceWidth: Math.min(14 * p.module, Math.max(6 * p.module, faceFor(d, part))) });
 
-export function editGearboxDesign(d: GearboxDesign, patch: Partial<GearboxDesign>): GearboxDesign {
+export function editGearboxDesign(d: GearboxDesign, asked: Partial<GearboxDesign>): GearboxDesign {
+  const patch = { ...asked };
+  // A module no pair of the box can be cut at stops at the last one they can.
+  for (const key of Object.keys(patch)) if (isModuleKey(key) && Number.isFinite(patch[key])) patch[key] = moduleAsked(d, key, patch[key]!);
   if (patch.type !== undefined && patch.type !== d.type) return withGearboxType({ ...d, ...patch }, patch.type);
   const next: GearboxDesign = { ...d, ...patch, ratios: [...(patch.ratios ?? d.ratios)], pairs: [...(patch.pairs ?? d.pairs)], cones: [...(patch.cones ?? d.cones)] };
   const has = (key: keyof GearboxDesign): boolean => key in patch && patch[key] !== d[key];
@@ -60,13 +64,24 @@ export function editGearboxDesign(d: GearboxDesign, patch: Partial<GearboxDesign
     }
     if (has('directGear')) releaseAll();
     if ('ratios' in patch) d.ratios.forEach((r, i) => r !== next.ratios[i] && (next.pairs[i] = null));
-    if (has('module')) for (let i = 1; i < n; i++) release(i);
+    // The gears a module cuts: the picker's where it can, else the same teeth at the new module.
+    const cut = (key: 'module' | 'lowModule', gears: number[]): void => {
+      const picked = pickedAt(d, key, next[key]);
+      for (const i of gears) {
+        const same = !picked.includes(i) && next.pairs[i] ? recut(next, next.pairs[i]!, next[key]) : null;
+        if (same) next.pairs[i] = same;
+        else release(i);
+      }
+    };
+    if (has('module')) cut('module', Array.from({ length: n - 1 }, (_, i) => i + 1));
     if (has('lowModule')) {
-      release(0);
+      cut('lowModule', [0]);
       next.reverse = null;
     }
     if (has('mainModule')) {
-      if (d.type === 'layshaft') {
+      const same = d.type === 'layshaft' && d.mainPair && !mainPickable(d, next.mainModule) ? recut(next, d.mainPair, next.mainModule) : null;
+      if (same) next.mainPair = same;
+      else if (d.type === 'layshaft') {
         releaseAll();
         next.mainPair = null;
       } else next.finalPair = null;
