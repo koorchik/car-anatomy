@@ -153,8 +153,18 @@ export class HowScene {
   async putCar(id: string): Promise<boolean> {
     const asked = ++this.asked;
     if (id === this.shown.car.id) return true;
-    const guest = id === HOW_CAR ? null : await buildGuest(id, this.ctx.stage, () => asked !== this.asked);
-    if (asked !== this.asked || (!guest && id !== HOW_CAR)) return false;
+    let guest: Guest | null = null;
+    if (id !== HOW_CAR) {
+      const { stage, view } = this.ctx;
+      try {
+        guest = await buildGuest(id, stage, () => this.shown, () => view.mode, () => asked !== this.asked);
+      } catch (error) {
+        // One the visitor no longer waits for has nothing to say on the card.
+        if (asked === this.asked) throw error;
+        console.error(error);
+      }
+      if (!guest) return false;
+    }
     this.exchange(guest);
     this.lightUp(this.step!);
     this.shown.setCards({}, null);

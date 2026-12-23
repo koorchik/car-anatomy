@@ -8,11 +8,12 @@
 //
 // The route's own car stays built for the whole route; another one is a guest, built when it is asked for and freed as
 // it leaves. It is built a model at a time (assemblySteps) with a frame of the present car between, and its shaders are
-// ready before the two change places.
+// ready before the two change places (compileFor).
 
 import { memberAngles, poseAt, type TablePose } from '../../drivetrain/table-drive.ts';
 import { assemblySteps, carFrame, type CarAssembly, type CarFrame } from '../../scene/car/assembly.ts';
 import { LiftRig } from '../../scene/car/lift-model.ts';
+import type { ViewMode } from '../../scene/model-types.ts';
 import type { Stage } from '../../scene/stage.ts';
 import { RAD_PER_DEG, type Degrees } from '../../shared/units.ts';
 import type { TurnedAngles } from '../car/lift-drive.ts';
@@ -96,13 +97,29 @@ export function disposeGuest(guest: Guest): void {
   guest.model.dispose();
 }
 
+/**
+ * Compiles a car's shaders for the scene as it will be with that car in it, in place of `present`. A shader is written
+ * for the number of lights, and an engine brings its own (what burns in its cylinders): counted beside the present
+ * car's, every shader would come out for a scene that is never drawn, and all would be compiled again, at once, in the
+ * frame of the swap. The lights are read before the call returns, so the present car is out of sight for no frame.
+ */
+function compileFor(model: CarAssembly, present: CarAssembly, stage: Stage): Promise<unknown> {
+  const { visible } = present.group;
+  present.group.visible = false;
+  try {
+    return stage.renderer.compileAsync(model.group, stage.camera, stage.scene);
+  } finally {
+    present.group.visible = visible;
+  }
+}
+
 const nextFrame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
 
 /**
- * Builds a car while the present one goes on turning. Null when `stale` says that the visitor has gone or has asked for
- * another car meanwhile: nothing of it is left then.
+ * Builds a car in the view the page shows while the `present` one goes on turning. Null when `stale` says that the
+ * visitor has gone or has asked for another car meanwhile: nothing of it is left then.
  */
-export async function buildGuest(carId: string, stage: Stage, stale: () => boolean): Promise<Guest | null> {
+export async function buildGuest(carId: string, stage: Stage, present: () => CarAssembly, view: () => ViewMode, stale: () => boolean): Promise<Guest | null> {
   const steps = assemblySteps(carId);
   let model: CarAssembly;
   for (;;) {
@@ -123,8 +140,9 @@ export async function buildGuest(carId: string, stage: Stage, stale: () => boole
     guest.engage();
     guest.turn(0 as Degrees);
     model.update(guest.frame);
+    model.setView(view());
     await nextFrame();
-    await stage.renderer.compileAsync(model.group, stage.camera, stage.scene);
+    if (!stale()) await compileFor(model, present(), stage);
     if (!stale()) return guest;
   } catch (error) {
     disposeGuest(guest);
