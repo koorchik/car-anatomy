@@ -2,10 +2,6 @@
  * a demonstration's (tools.css): under the TitleBlock on a wide screen, a sheet at the bottom of a phone. The page's
  * chunk loads it without the overview's styles, so the rule that hides the other page's elements stands here as well. */
 
-body.section-how {
-  --dash-h: 0px;
-}
-
 body.section-how .dash {
   display: none;
 }
@@ -435,7 +431,7 @@ body.section-how .engine-name::after {
 }
 
 @media (max-width: 860px) {
-  /* The sheet stands on the window's edge and is itself what the other regions keep above of (--dash-h, page.ts). */
+  /* The sheet stands on the window's edge and is itself what the other regions keep above of (--dash-h). */
   .how-card {
     bottom: 0;
     max-height: 50vh;

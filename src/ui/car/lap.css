@@ -1,10 +1,6 @@
 /* The car's lap (stage C3b): its dash under the stage and its part of the panel. The dash is the shared one (stage
  * U9b): the action column as on the oil page, then the instruments, each a column; on a phone they scroll sideways. */
 
-body.section-car.car-lap {
-  --dash-h: 212px;
-}
-
 body.section-car.car-lap #car-article {
   display: none;
 }
@@ -143,10 +139,6 @@ body.section-car .dash > .car-lap-map {
 }
 
 @media (max-width: 860px) {
-  body.section-car.car-lap {
-    --dash-h: 176px;
-  }
-
   body.section-car .dash > .car-lap-tacho {
     flex: 0 0 150px;
   }
