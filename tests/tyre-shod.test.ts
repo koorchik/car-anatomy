@@ -12,7 +12,7 @@ import { roadShareOf } from '../src/drive-layout/launch-car.ts';
 import { CORNER_STOCK } from '../src/drive-layout/corner.ts';
 import { editDriveline } from '../src/drive-layout/edit-driveline.ts';
 import { stockOf } from '../src/drive-layout/flow-rig.ts';
-import { IceRun, iceFacts, iceUnder } from '../src/drive-layout/ice-rig.ts';
+import { IceRun, iceFacts, iceSteps, iceUnder, LATE_THRESHOLD } from '../src/drive-layout/ice-rig.ts';
 import { AwdRig } from '../src/drivetrain/awd-rig.ts';
 import { HILL_HOLD_S } from '../src/drivetrain/diff-rig.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
@@ -143,6 +143,27 @@ describe('one wheel on ice', () => {
       expect(r.v, tyre).toBeGreaterThan(0.3);
       expect(r.plainV, tyre).toBeLessThan(-0.05);
     }
+  });
+});
+
+describe('one wheel on ice of the front-driven car on studs, whose two limits stand close', () => {
+  it('still shows what the captions say: the brake carries the car up well under its limit, and a higher threshold holds it slower', { timeout: 60_000 }, () => {
+    const run = iceOf('fwd');
+    run.apply(editDriveline(run.stock, { tyre: 'studded' }, run.stock));
+    const facts = iceFacts(run);
+    expect(facts.edlLimit - facts.limit).toBeLessThan(0.07);
+    const [, climb, late] = iceSteps(facts, run.slots[0]);
+    const after10s = [climb!, late!].map(({ change }) => {
+      run.apply(editDriveline(run.stock, { tyre: 'studded', ...change }, run.stock));
+      run.restart();
+      run.go(true);
+      run.advance(10);
+      return { ...run.readings() };
+    });
+    const [low, high] = after10s;
+    expect(low!.plainV).toBeLessThan(-0.05);
+    expect(high!.v).toBeCloseTo(facts.settles(LATE_THRESHOLD), 0);
+    expect(low!.v).toBeGreaterThan(1.3 * high!.v);
   });
 });
 

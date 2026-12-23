@@ -191,8 +191,13 @@ export interface IceFacts {
   settles(threshold: number): number;
 }
 
-/** How much steeper than the car's own limit the steps' grade is. */
+/**
+ * How much steeper than the car's own limit the steps' grade is, and the share of the way to the limit with the brake it
+ * takes at most: studs on a front-driven car hold the ice so well that the two limits stand close, and a hill right under
+ * the second is climbed too slowly to come to the speeds the captions name.
+ */
 const PAST_LIMIT = 0.05;
+const MOST_OF_WAY = 0.5;
 
 export function iceFacts(run: IceRun): IceFacts {
   const { cd } = run.own.rig;
@@ -201,13 +206,14 @@ export function iceFacts(run: IceRun): IceFacts {
   const mass = { frontShare: stock.frontShare, cgHeightM: stock.cgHeightM };
   const limit = limitGrade(cd, defOf(stock), { mass, share }).grade;
   const { caseRad, brakeMaxNm } = run;
+  const edlLimit = limitGrade(cd, defOf(stock), { mass, brakeNm: brakeMaxNm, share }).grade;
   return {
     bias,
     brakeNm: brakeMaxNm,
     gainNm: bias * brakeMaxNm,
     limit,
-    edlLimit: limitGrade(cd, defOf(stock), { mass, brakeNm: brakeMaxNm, share }).grade,
-    grade: Math.round(100 * (limit + PAST_LIMIT)) / 100,
+    edlLimit,
+    grade: Math.round(100 * (limit + Math.min(PAST_LIMIT, MOST_OF_WAY * (edlLimit - limit)))) / 100,
     settles: (threshold) => (caseRad - threshold) * cd.radius[run.slots[0]]!,
   };
 }
