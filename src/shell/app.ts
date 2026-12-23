@@ -279,9 +279,11 @@ export class Shell {
         router.swap(parseRoute(written));
         return;
       }
+      // «All engines: 132» of another section's page: the table opens over the page it leads to.
+      if (link.hasAttribute('data-table')) this.nav.tableOn(router.link(written));
       if (router.link(written) === written) return;
       event.preventDefault();
-      router.push(parseRoute(written));
+      router.follow(written);
     });
     window.__app = {
       router,

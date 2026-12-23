@@ -12,7 +12,7 @@ import { allLabel, catalogueBodyHtml, catalogueHeadHtml } from './catalogue-tabl
 import { sectionLabel } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
-import { parseRoute, type Route, type SectionId } from './routes.ts';
+import { formatRoute, parseRoute, type Route, type SectionId } from './routes.ts';
 import type { KeyBinding, TableOverlay } from './section.ts';
 import { TitleBlock, type PageAction, type TitleBlockModel, type TitleState } from './title-block.ts';
 
@@ -145,6 +145,8 @@ export class ShellNav {
   private readonly states = new Map<SectionId, TitleState>();
   private entry: SectionEntry | null = null;
   private route: Route | null = null;
+  /** The address whose table opens as soon as its page is here (tableOn). */
+  private tableAt: string | null = null;
   readonly keys: KeyBinding[];
   /** What each section says of its page (SectionContext.title); set while that section is shown. */
   readonly title: { set(state: TitleState | null): void };
@@ -188,15 +190,20 @@ export class ShellNav {
   update(entry: SectionEntry, route: Route): void {
     this.entry = entry;
     this.route = route;
+    const table = this.tableAt === formatRoute(route);
+    this.tableAt = null;
     if (this.catalogues.has(entry.id)) {
       this.render();
+      if (table) void this.openTable();
       return;
     }
     this.render();
     entry.catalogue().then(
       (catalogue) => {
         this.catalogues.set(entry.id, catalogue);
-        if (this.entry === entry) this.render();
+        if (this.entry !== entry) return;
+        this.render();
+        if (table) void this.openTable();
       },
       (error: unknown) => console.error(error),
     );
@@ -274,6 +281,11 @@ export class ShellNav {
     if (next.replace) this.router.swap(parseRoute(next.href));
     else this.router.push(parseRoute(next.href));
     return true;
+  }
+
+  /** The next page, if it is the one at `hash`, opens with its section's table 'All …' over it: a link from another section. */
+  tableOn(hash: string): void {
+    this.tableAt = formatRoute(parseRoute(hash));
   }
 
   /** The table 'All …' of the section shown, the item shown marked. */

@@ -8,13 +8,20 @@
 // wide screen, a sheet at the bottom of a phone, where a swipe turns the steps. ← → and ItemNav walk the steps too
 // (TitleState.walk). «About the route» on the right is closed until the visitor asks.
 //
+// Under the step's words the card has the row «Other ways» (others.ts): the ways deeper into the site, each with the way
+// back to this step. The page stays mounted while the visitor is there, so the step waits as it was left.
+//
 // The card is as tall as its tallest step, so its buttons stay under the finger, and the page is laid out once: a new
 // layout frames the whole car again (Stage.resize), which between two steps would be a jump.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
+import { allLabel } from '../../shell/catalogue-table.ts';
 import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
+import { SECTIONS } from '../../shell/registry.ts';
+import { CONTEXT_KEYS, type SectionId } from '../../shell/routes.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
+import { othersHtml } from './others.ts';
 import type { HowScene } from './scene.ts';
 import { HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep } from './steps.ts';
 import './how.css';
@@ -23,6 +30,8 @@ const BODY_CLASS = 'section-how';
 /** The shell's class for a closed right panel, which its layout keeps on <body> whatever the section. */
 const PANEL_CLOSED = 'panel-closed';
 const PANEL_W = 380;
+/** Stands in for 'All engines: 132' while the card is measured. */
+const WIDEST_ALL = '0'.repeat(22);
 /** A swipe over the card: this far, and at least twice as far across as along. */
 const SWIPE_PX = 50;
 
@@ -55,8 +64,8 @@ export function howTitle(at: number): TitleState {
   };
 }
 
-/** The card of step `at`. */
-export const howCardHtml = (at: number): string =>
+/** The card of step `at`; `all` is 'All engines: 132' of its section once that is known. */
+export const howCardHtml = (at: number, all?: string): string =>
   stepCardHtml({
     name: t('Як працює авто'),
     at,
@@ -64,6 +73,7 @@ export const howCardHtml = (at: number): string =>
     counter: t('Крок {n} з {count}', { n: at + 1, count: HOW_STEPS.length }),
     title: HOW_STEPS[at]!.title(),
     text: HOW_STEPS[at]!.text(),
+    more: othersHtml(HOW_STEPS[at]!, all),
   });
 
 /** Which way a finger that moved this far turns the steps: a swipe to the left goes on, as a page is turned. */
@@ -96,6 +106,8 @@ export class HowPage {
   private borrowed: Array<() => void> = [];
   /** The card's width and the window's height its height was measured at. */
   private measured = '';
+  /** 'All engines: 132' of each section asked for; undefined while its catalogue is on its way. */
+  private readonly all = new Map<SectionId, string | undefined>();
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -114,7 +126,7 @@ export class HowPage {
     let down: { id: number; x: number; y: number } | null = null;
     card.addEventListener('pointerdown', (event) => {
       // A slider or another control of the step takes the finger itself.
-      const control = (event.target as Element).closest('input, [role="slider"]');
+      const control = (event.target as Element).closest('input, [role="slider"], .how-others');
       down = event.pointerType !== 'mouse' && !control ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
     });
     card.addEventListener('pointerup', (event) => {
@@ -147,7 +159,9 @@ export class HowPage {
 
   enter(route: Route, _from: Route | null): void {
     const at = howStepAt(route.path);
-    if (route.path.length !== 1 || route.path[0] !== HOW_STEP_IDS[at]) this.ctx.router.replace(howRoute(HOW_STEPS[at]!.id));
+    // The way back to a step ends here, whatever address the visitor came by.
+    const context = CONTEXT_KEYS.some((key) => route.query[key] !== undefined);
+    if (context || route.path.length !== 1 || route.path[0] !== HOW_STEP_IDS[at]) this.ctx.router.replace({ ...howRoute(HOW_STEPS[at]!.id), query: { car: null, ret: null } });
     const first = !this.shown;
     const moved = at !== this.at;
     this.at = at;
@@ -170,13 +184,38 @@ export class HowPage {
     document.title = t('{title}. Анатомія авто', { title: `${step.title()}. ${t('Як працює авто')}` });
     // A button pressed keeps the focus over the drawing, or the other one once it has gone inactive at an end.
     const pressed = this.card.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.demoMove : undefined;
-    this.card.innerHTML = howCardHtml(this.at);
+    this.card.innerHTML = howCardHtml(this.at, this.all.get(step.all));
     if (step.live) this.card.querySelector('.demo-card-extra')!.innerHTML = `<p class="how-try"><strong>${t('Спробуй:')}</strong> ${step.try()}</p>`;
     this.card.scrollTop = 0;
     if (pressed) {
       const button = (move: string) => this.card.querySelector<HTMLButtonElement>(`[data-demo-move="${move}"]:not(:disabled)`);
       (button(pressed) ?? button(pressed === 'next' ? 'prev' : 'next'))?.focus();
     }
+    if (this.scene) this.count(step.all);
+  }
+
+  /**
+   * 'All engines: 132' for the row's end, from the section's catalogue, as the home page's cards have it: once the page is idle,
+   * and after the 3D, which the visitor is waiting for. A catalogue that does not come leaves the row its chips.
+   */
+  private count(section: SectionId): void {
+    if (this.all.has(section)) return;
+    this.all.set(section, undefined);
+    const fetch = (): void => {
+      SECTIONS.find((s) => s.id === section)!
+        .catalogue()
+        .then((catalogue) => {
+          this.all.set(section, allLabel(catalogue.words, catalogue.count()));
+          const step = HOW_STEPS[this.at]!;
+          if (step.all === section) this.card.querySelector('.how-others')!.outerHTML = othersHtml(step, this.all.get(section));
+        })
+        .catch((error: unknown) => {
+          this.all.delete(section);
+          console.error(error);
+        });
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(fetch, { timeout: 1200 });
+    else setTimeout(fetch, 200);
   }
 
   /** The 3D's chunk, after the card has been painted: building the car takes the main thread for a moment. */
@@ -188,6 +227,7 @@ export class HowPage {
       this.scene = new scene.HowScene(this.ctx);
       this.ctx.slots.root.querySelector('#how-from')!.innerHTML = about.whereFromHtml(figures.howFigures());
       if (this.shown) this.stand();
+      this.count(HOW_STEPS[this.at]!.all);
     } catch (error) {
       console.error(error);
       this.loading = null;
@@ -290,7 +330,8 @@ export class HowPage {
     card.after(trial);
     let tallest = 0;
     for (let at = 0; at < HOW_STEPS.length; at++) {
-      trial.innerHTML = howCardHtml(at);
+      // With the longest of the counts, which come later than the card.
+      trial.innerHTML = howCardHtml(at, WIDEST_ALL);
       tallest = Math.max(tallest, trial.offsetHeight);
     }
     trial.remove();
