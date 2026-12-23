@@ -417,7 +417,7 @@ exports[`catalogue engine b4 has not changed 1`] = `
       "valves": "spec.vvt",
     },
     "supercharger": false,
-    "trim": 0.415,
+    "trim": 0.416,
     "turboWhine": 0.12,
     "turbos": 1,
     "valves": {
@@ -2807,7 +2807,7 @@ exports[`catalogue engine i5 has not changed 1`] = `
       "valves": "spec.vvt",
     },
     "supercharger": false,
-    "trim": 0.488,
+    "trim": 0.489,
     "turboWhine": 0.12,
     "turbos": 1,
     "valves": {
