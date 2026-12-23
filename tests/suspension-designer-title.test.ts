@@ -18,6 +18,7 @@ import { editChassis } from '../src/suspension-designer/edit.ts';
 import { chassisPreset } from '../src/suspension-designer/presets.ts';
 import { chassisToSpec } from '../src/suspension-designer/to-spec.ts';
 import type { ChassisDesign } from '../src/suspension-designer/design.ts';
+import { headlineRows } from '../src/ui/suspension-designer/results.ts';
 import { designerTitle, summaryOf } from '../src/ui/suspension-designer/title.ts';
 
 const regionsOf = (html: string): string[] => [...html.matchAll(/data-region="([a-z-]+)"/g)].map((m) => m[1]!).filter((r) => r !== 'title-block');
@@ -64,6 +65,11 @@ describe('the suspension designer in the TitleBlock', () => {
     expect(state.title).toBe('Конструктор підвіски');
     expect(state.sub).toContain(summaryOf(DEFAULT_CHASSIS));
     for (const label of ['Характер', 'Скідпед', 'Недостатня', 'Частота F / R']) expect(state.figures?.map((f) => f.label)).toContain(label);
+    // The same figure in «Показники» beside it reads the same, to the last digit.
+    const row = (id: string): string => headlineRows(evaluateChassis(chassisToSpec(DEFAULT_CHASSIS)), null).find((r) => r[0] === id)![2];
+    const figure = (label: string): string => state.figures!.find((f) => f.label === label)!.value;
+    expect(figure('Скідпед')).toBe(row('skidpad'));
+    expect(row('understeer')).toContain(figure('Недостатня'));
     // A design the diagnoses call dangerous says so in the line.
     const odd = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: 20, tyreWidthMmF: 225 });
     expect(titleBlockHtml(titleOf(odd, false))).toMatch(/data-tone="bad"><small>Небезпечно<\/small> [1-9]/);

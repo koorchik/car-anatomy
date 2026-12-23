@@ -6,13 +6,13 @@
 import { t } from '../../i18n/t.ts';
 import type { PageAction, TitleFigure, TitleState } from '../../shell/title-block.ts';
 import type { ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
+import { G } from '../../suspension/forces.ts';
 import type { ChassisDesign } from '../../suspension-designer/design.ts';
 import type { ChassisCharacter, ChassisDiagnostic } from '../../suspension-designer/diagnostics.ts';
 import { fmt } from './charts.ts';
 import { optionLabel } from './params.ts';
 
 const DEG = 180 / Math.PI;
-const G = 9.80665;
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 
