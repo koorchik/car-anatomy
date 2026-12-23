@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ENGINES } from '../src/data/engines.ts';
+import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
+import { engineById, ENGINES } from '../src/data/engines.ts';
 import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
 import { cylinderChoices, idealRotaryCompression, minRodLength, paramRange, resolveDesign, safeCounterweight, type NumericKey } from '../src/designer/constraints.ts';
 import { axisAngle, balancedOrder, crankForPreset, firingFromCrank } from '../src/designer/crank.ts';
@@ -420,7 +421,8 @@ describe('links', () => {
 });
 
 describe('the name of a changed engine', () => {
-  it.each(ENGINES.map((e) => [e.id, designFromSpec(e)] as const))('%s: a changed engine says so, whichever change came first', (_id, made) => {
+  const real = Object.entries(ENGINE_VARIANTS).flatMap(([page, { variants }]) => variants.map((v) => engineById(`${page}/${v.id}`)!));
+  it.each([...ENGINES, ...real].map((e) => [e.id, designFromSpec(e)] as const))('%s: a changed engine says so, whichever change came first', (_id, made) => {
     const changed = `Мій ${made.name}, змінений`;
     expect(editDesign(made, { ignitionOffset: made.ignitionOffset - 2 }).name).toBe(changed);
     expect(editDesign(made, { layout: made.layout === 'inline' ? 'vee' : 'inline' }).name).toBe(changed);
