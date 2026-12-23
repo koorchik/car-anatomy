@@ -315,10 +315,17 @@ export class Drive {
   /**
    * The engine stands still at once, with no run-down: for a section that silences the engine (ShellAudio.suspend).
    * A stop would only freeze the run-down with the audio thread, and the visitor would hear the rest of it on coming back.
+   * Take the load off first: its state on the audio thread is given up.
    */
   halt(): void {
     this.wanted = false;
     this.local.adopt('off', 0);
+    // The local copy is the newest from here on. Taken over from the audio thread's last report instead (takeOver), the
+    // engine would be running again, and a load put on since would get the state of the one it replaced.
+    if (this.wasWorklet) {
+      this.local.angle = this.shownAngle;
+      this.wasWorklet = false;
+    }
     this.post({ type: 'halt' });
   }
 
