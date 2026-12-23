@@ -64,7 +64,7 @@ export const fourFiguresHtml = (p: string): string => `<h3>${t('Момент м�
 const couplingText = (f: FourFigures, mode: CentreMode): string => (mode === 'coupling' ? ` ${t('Диски стиснуто на {nm} Н·м.', { nm: num(f.couplingNm) })}` : '');
 
 /** What the torque does between the axles, in a line. */
-export function shaftText(f: Pick<FourFigures, 'frontNm' | 'rearNm' | 'frontOmega' | 'rearOmega'>, mode: CentreMode): string {
+export function shaftText(f: Pick<FourFigures, 'frontNm' | 'rearNm' | 'frontOmega' | 'rearOmega' | 'sideNm'>, mode: CentreMode): string {
   const both = Math.abs(f.frontNm) + Math.abs(f.rearNm);
   if (both < LEAST_NM) return t('Вали майже без моменту.');
   if (f.frontNm * f.rearNm < 0 && Math.min(Math.abs(f.frontNm), Math.abs(f.rearNm)) >= DRAG_NM) return t('Осі закручують вали одна проти одної: одна тягне, другу тягнуть.');
