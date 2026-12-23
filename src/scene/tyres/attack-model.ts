@@ -10,7 +10,7 @@
 // the circuit. Wheels in the order FL, FR, RL, RR.
 
 import * as THREE from 'three';
-import { Celsius, G, Metres, MetresPerS2, Radians } from '../../shared/units.ts';
+import { Celsius, G, Metres, MetresPerS2, Radians, type PerMetre } from '../../shared/units.ts';
 import { cgBehindFrontAxleM } from '../../vehicle/car.ts';
 import type { Track } from '../../vehicle/track.ts';
 import { outerDiameterM, parseTyreSize, rollingRadiusM, type TyreSize } from '../../vehicle/tyre-size.ts';
@@ -76,8 +76,8 @@ export const newAttackFrame = (ghosts = 0): AttackFrame => ({
   ghosts: Array.from({ length: ghosts }, () => ({ ahead: Metres(0), hidden: false })),
 });
 
-/** The front wheels' angle that takes a car round a bend of curvature `kappa` (1/m, left positive), slip left out. */
-export const bendSteer = (wheelbase: Metres, kappa: number): Radians => Math.atan(wheelbase * kappa) as Radians;
+/** The front wheels' angle that takes a car round a bend of curvature `kappa` (left positive), slip left out. */
+export const bendSteer = (wheelbase: Metres, kappa: PerMetre): Radians => Math.atan(wheelbase * kappa) as Radians;
 
 export interface AttackModelOptions {
   car: AttackCar;
@@ -113,8 +113,8 @@ export class AttackModel implements SceneModel<AttackFrame> {
   private readonly shellCar: ShellCar;
   private readonly arches: WheelArch[];
   private readonly sizes: readonly [TyreSize, TyreSize];
-  /** The centre of mass behind the front axle, m. */
-  private readonly cgBehind: number;
+  /** The centre of mass behind the front axle. */
+  private readonly cgBehind: Metres;
   private readonly wheelMaterial = new THREE.MeshStandardMaterial({ color: '#a7adb2', metalness: 0.85, roughness: 0.38 });
   private ghosts: Array<{ mesh: THREE.Mesh; material: THREE.MeshStandardMaterial }> = [];
   private ghostGeometry: THREE.BufferGeometry | null = null;
@@ -128,7 +128,7 @@ export class AttackModel implements SceneModel<AttackFrame> {
     const { car, track, sizes } = options;
     this.tyreType = options.tyre;
     const { wheelbaseM, trackFrontM, trackRearM } = car.body;
-    this.cgBehind = cgBehindFrontAxleM(car);
+    this.cgBehind = Metres(cgBehindFrontAxleM(car));
     const front = parseTyreSize(sizes?.front ?? car.tyre.size);
     const rear = parseTyreSize(sizes?.rear ?? sizes?.front ?? car.tyre.sizeRear ?? car.tyre.size);
     this.sizes = [front, rear];
@@ -153,7 +153,7 @@ export class AttackModel implements SceneModel<AttackFrame> {
     ] as const) {
       const tyre = tyreGeometry(size);
       const disc = wheelWithDisc(size);
-      for (const side of [1, -1] as const) this.wheels.push(this.wheel(size, tyre, disc, this.cgBehind + x, (side * trackM) / 2));
+      for (const side of [1, -1] as const) this.wheels.push(this.wheel(size, tyre, disc, Metres(this.cgBehind + x), Metres((side * trackM) / 2)));
     }
 
     // ---- Road ----
@@ -169,7 +169,7 @@ export class AttackModel implements SceneModel<AttackFrame> {
     this.step = -1;
   }
 
-  private wheel(size: TyreSize, tyre: THREE.BufferGeometry, disc: THREE.BufferGeometry, forward: number, left: number): Wheel {
+  private wheel(size: TyreSize, tyre: THREE.BufferGeometry, disc: THREE.BufferGeometry, forward: Metres, left: Metres): Wheel {
     const material = new THREE.MeshStandardMaterial({ metalness: 0, roughness: 0.85 });
     const steer = new THREE.Group();
     const spin = new THREE.Group();
@@ -182,7 +182,7 @@ export class AttackModel implements SceneModel<AttackFrame> {
     if (left < 0) mesh.rotation.y = rim.rotation.y = Math.PI;
     spin.add(mesh, rim);
     steer.add(spin);
-    return { steer, spin, tyre: mesh, material, forward, left, radius, width: size.widthMm / 1000 };
+    return { steer, spin, tyre: mesh, material, forward, left, radius, width: Metres(size.widthMm / 1000) };
   }
 
   /** The tyre on the car, for its window. */

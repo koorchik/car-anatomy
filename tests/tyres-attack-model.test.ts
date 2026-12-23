@@ -11,7 +11,7 @@ import { TYRE_HEAT } from '../src/scene/palette.ts';
 import { AttackModel, bendSteer, GHOST_LANES, newAttackFrame, type AttackCar, type AttackFrame } from '../src/scene/tyres/attack-model.ts';
 import { treadColour } from '../src/scene/tyres/heat-colour.ts';
 import { lapShell } from '../src/scene/tyres/shell-car.ts';
-import { Celsius, Metres, MetresPerS2, Radians } from '../src/shared/units.ts';
+import { Celsius, Metres, MetresPerS2, PerMetre, Radians } from '../src/shared/units.ts';
 import { surfaceGrip } from '../src/tyres/grip.ts';
 import { TYRE_TYPES } from '../src/tyres/types.ts';
 import { FULL_LOSS, treadMarks, treadState, treadWarmth, WORKING_LOSS } from '../src/tyres/warmth.ts';
@@ -42,29 +42,28 @@ const luminance = (c: THREE.Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.07
 const lightness = (hex: string): number => 116 * Math.cbrt(luminance(new THREE.Color(hex))) - 16;
 
 describe('the car', () => {
-  it('stands on the wheelbase, the tracks and the tyres of its record, for every car of the site', () => {
-    for (const car of CAR_LIST) {
-      const model = build(car);
-      const tyres = tyresOf(model);
-      expect(tyres.length, car.id).toBe(4);
-      const [fl, fr, rl, rr] = tyres.map(placeOf) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
-      const { wheelbaseM, trackFrontM, trackRearM } = car.body;
-      expect((fl.z - rl.z) / 10, car.id).toBeCloseTo(wheelbaseM, 6);
-      // Left is +x, and the centre of mass is over the origin.
-      expect((fl.x - fr.x) / 10, car.id).toBeCloseTo(trackFrontM, 6);
-      expect((rl.x - rr.x) / 10, car.id).toBeCloseTo(trackRearM, 6);
-      expect(fl.z / 10, car.id).toBeCloseTo(cgBehindFrontAxleM(car), 6);
-      [car.tyre.size, car.tyre.size, car.tyre.sizeRear ?? car.tyre.size, car.tyre.sizeRear ?? car.tyre.size].forEach((text, k) => {
-        const size = parseTyreSize(text);
-        const box = boxOf(tyres[k]!);
-        // To 1 mm: a scene unit is 100 mm.
-        expect(Math.abs(box.y * 100 - outerDiameterM(size) * 1000), `${car.id} ${text}`).toBeLessThan(1);
-        expect(Math.abs(box.x * 100 - size.widthMm), `${car.id} ${text}`).toBeLessThan(1);
-        expect(placeOf(tyres[k]!).y / 10).toBeCloseTo(rollingRadiusM(size), 6);
-      });
-      expect(model.simplified, car.id).toBe(!car.dimensions);
-      model.dispose();
-    }
+  // A test a car: all of them in one outlast a test's time on a busy machine.
+  it.each(CAR_LIST)('stands on the wheelbase, the tracks and the tyres of its record: $id', (car) => {
+    const model = build(car);
+    const tyres = tyresOf(model);
+    expect(tyres.length, car.id).toBe(4);
+    const [fl, fr, rl, rr] = tyres.map(placeOf) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
+    const { wheelbaseM, trackFrontM, trackRearM } = car.body;
+    expect((fl.z - rl.z) / 10, car.id).toBeCloseTo(wheelbaseM, 6);
+    // Left is +x, and the centre of mass is over the origin.
+    expect((fl.x - fr.x) / 10, car.id).toBeCloseTo(trackFrontM, 6);
+    expect((rl.x - rr.x) / 10, car.id).toBeCloseTo(trackRearM, 6);
+    expect(fl.z / 10, car.id).toBeCloseTo(cgBehindFrontAxleM(car), 6);
+    [car.tyre.size, car.tyre.size, car.tyre.sizeRear ?? car.tyre.size, car.tyre.sizeRear ?? car.tyre.size].forEach((text, k) => {
+      const size = parseTyreSize(text);
+      const box = boxOf(tyres[k]!);
+      // To 1 mm: a scene unit is 100 mm.
+      expect(Math.abs(box.y * 100 - outerDiameterM(size) * 1000), `${car.id} ${text}`).toBeLessThan(1);
+      expect(Math.abs(box.x * 100 - size.widthMm), `${car.id} ${text}`).toBeLessThan(1);
+      expect(placeOf(tyres[k]!).y / 10).toBeCloseTo(rollingRadiusM(size), 6);
+    });
+    expect(model.simplified, car.id).toBe(!car.dimensions);
+    model.dispose();
   });
 
   it('gives a car without dimensions about the height its centre of mass says', () => {
@@ -82,11 +81,11 @@ describe('the car', () => {
     expect(tyresOf(model).map((t) => Math.round(boxOf(t).x * 100))).toEqual([265, 265, 305, 305]);
   });
 
-  it('keeps the wheels out of the body at full lean and lock', () => {
-    const model = build();
+  it.each([GT4, carById('porsche-cayman-s-981')!])('keeps the wheels out of the body at full lean and lock: $id', (car) => {
+    const model = build(car);
     const f = newAttackFrame();
     f.ay = MetresPerS2(16);
-    f.steer = bendSteer(Metres(GT4.body.wheelbaseM), 1 / 20);
+    f.steer = bendSteer(Metres(car.body.wheelbaseM), PerMetre(1 / 20));
     model.update(f);
     model.group.updateMatrixWorld(true);
     const { shape, group } = (model as unknown as { shell: { shape: { contains(p: [number, number, number]): boolean }; group: THREE.Group } }).shell;
@@ -124,9 +123,9 @@ describe('the car', () => {
   });
 
   it('steers into a bend and leaves a straight alone', () => {
-    expect(bendSteer(Metres(2.5), 0)).toBe(0);
-    expect(Math.tan(bendSteer(Metres(2.5), 1 / 20)) * 20).toBeCloseTo(2.5, 9);
-    expect(bendSteer(Metres(2.5), -1 / 20)).toBeLessThan(0);
+    expect(bendSteer(Metres(2.5), PerMetre(0))).toBe(0);
+    expect(Math.tan(bendSteer(Metres(2.5), PerMetre(1 / 20))) * 20).toBeCloseTo(2.5, 9);
+    expect(bendSteer(Metres(2.5), PerMetre(-1 / 20))).toBeLessThan(0);
   });
 });
 

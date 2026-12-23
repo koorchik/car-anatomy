@@ -3,7 +3,7 @@
 
 import { CAR_LIST, carById } from '../../src/data/cars.ts';
 import { AttackModel, bendSteer, newAttackFrame, type GhostState } from '../../src/scene/tyres/attack-model.ts';
-import { Celsius, Metres, MetresPerS2 } from '../../src/shared/units.ts';
+import { Celsius, Metres, MetresPerS2, PerMetre } from '../../src/shared/units.ts';
 import { treadMarks } from '../../src/tyres/warmth.ts';
 import { buildTrack, TEST_CIRCUIT } from '../../src/vehicle/track.ts';
 import { TYRE_IDS, type TyreId } from '../../src/vehicle/vehicle.ts';
@@ -45,7 +45,7 @@ export default defineModel({
       for (let k = -n; k <= n; k++) kappa += track.kappa[(Math.round(distance / track.ds) + k + track.n) % track.n]! / (2 * n + 1);
       const speed = Math.max(Number(v.kmh), 60) / 3.6;
       frame.distance = Metres(distance);
-      frame.steer = bendSteer(Metres(car.body.wheelbaseM), kappa);
+      frame.steer = bendSteer(Metres(car.body.wheelbaseM), PerMetre(kappa));
       // The slider's speed is for watching: past the tyres' grip the lean says a bend at 1.3 g.
       frame.ay = MetresPerS2(Math.max(-13, Math.min(13, speed * speed * kappa)));
       frame.ax = MetresPerS2(Number(v.ax) * 9.81);

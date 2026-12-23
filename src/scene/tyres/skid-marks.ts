@@ -18,11 +18,11 @@ const WHEELS = 4;
 /** Numbers a wheel keeps of its last piece's end. */
 const END = 5;
 
-/** A tread's place from the car's centre, m forward and left, and its width. */
+/** A tread's place from the car's centre, and its width. */
 export interface Foot {
-  forward: number;
-  left: number;
-  width: number;
+  forward: Metres;
+  left: Metres;
+  width: Metres;
 }
 
 export class SkidMarks {
