@@ -114,7 +114,7 @@ export interface RampRun {
   /** Once the car has stood for `afterS` the driver pulls the handbrake until the car goes, to `nm` at each rear wheel at the most; null: never. */
   brake: { afterS: number; nm: number } | null;
   /** The run ends this far, m, past the point where a wheel left the ground, or after the car has stood this long, s, and
-   *  rocks no more; with a handbrake, this long since that was pulled all the way. */
+   *  rocks no more or only in place; with a handbrake, this long since that was pulled all the way. */
   pastM: number;
   standsS: number;
   maxS: number;
@@ -154,6 +154,9 @@ export const UNDERSTEER_MIN_MS = 0.1;
 /** A car that stands on the ramp has settled on its springs after this long without moving, s: what the record ends on is
  *  held on the screen, and must not be a moment of a swing. */
 const SETTLED_S = 0.5;
+/** Some cars never settle: where the spinning wheel just grazes the road, each touch pushes all four through the open gears
+ *  and rocks the car by a few millimetres (the Land Cruiser). It has stood long enough after this much more, s. */
+const ROCKS_S = 5;
 /** Below this a rolling car has stopped, m/s. */
 const STILL_MS = 0.02;
 
@@ -395,7 +398,8 @@ export class K2Run {
     this.sample();
     const { bus } = this.load.vehicle;
     if (Number.isNaN(this.liftedX) && bus.fz.some((n) => n <= 0)) this.liftedX = this.chassis.x;
-    const stands = driver.stoodS >= p.standsS && driver.quietS >= SETTLED_S && (!p.brake || this.t >= this.brakedAt + p.brake.nm / LEVER_NM_S + p.standsS);
+    const settled = driver.quietS >= SETTLED_S || driver.stoodS >= p.standsS + ROCKS_S;
+    const stands = driver.stoodS >= p.standsS && settled && (!p.brake || this.t >= this.brakedAt + p.brake.nm / LEVER_NM_S + p.standsS);
     this.done = this.t >= p.maxS - 1e-9 || stands || this.chassis.x >= this.liftedX + p.pastM;
   }
 
