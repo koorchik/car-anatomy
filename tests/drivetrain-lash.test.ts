@@ -189,8 +189,7 @@ describe('the shunt on every car the gearbox pages drive', () => {
     const fourth = run(fourthGear, 1);
     const worn = run(cd.gears[0]!.name, 3);
     // Gearbox plan, demonstration 16: 2–4 Hz in first, 4–12 Hz in fourth (a little room for the 911's short first).
-    // The Civic stood on the edge at 2.02 Hz and swings at 1.80 since its engine counts real knock.
-    expect(first.shuntHz).toBeGreaterThan(id === 'civic-type-r-fk8' ? 1.7 : 2);
+    expect(first.shuntHz).toBeGreaterThan(2);
     expect(first.shuntHz).toBeLessThan(4.5);
     expect(fourth.shuntHz).toBeGreaterThan(4);
     expect(fourth.shuntHz).toBeLessThan(12);
@@ -202,5 +201,7 @@ describe('the shunt on every car the gearbox pages drive', () => {
     }
     expect(worn.knocks[0]!).toBeGreaterThan(first.knocks[0]!);
     expect(worn.clunkJ).toBeGreaterThan(first.clunkJ);
+    // The gap has no stiffness of its own, so the page says the swing stays as fast. Spinning tyres would give another.
+    expect(Math.abs(worn.shuntHz / first.shuntHz - 1)).toBeLessThan(0.15);
   }, 60_000);
 });
