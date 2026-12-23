@@ -124,6 +124,8 @@ export class BrakePages implements SceneHost {
     this.scene.leave();
     this.sceneOn = false;
     this.takeModelOff();
+    // What a scene that came late put on the page is not among what the host hides under another page.
+    for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = true;
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
     for (const giveBack of this.borrowed.reverse()) giveBack();
@@ -151,7 +153,9 @@ export class BrakePages implements SceneHost {
 
   laidOut(): void {
     // The first layout of an arrival comes before its scene.
-    if (this.present && this.scene && this.figuresShown !== this.wantsFigures()) this.showTitle();
+    if (!this.present || !this.scene) return;
+    if (this.figuresShown !== this.wantsFigures()) this.showTitle();
+    this.scene.laidOut?.();
   }
 
   time(): TimeCapabilities {
@@ -191,6 +195,8 @@ export class BrakePages implements SceneHost {
         const { query: changed } = this.recording!;
         this.recording = null;
         router.replace({ query: { ...router.current.query, ...changed } });
+        // The scenes' tabs are links that carry the settings: without this the other scene would open as made.
+        this.showTitle();
       }, RECORD_AFTER_MS),
     };
   }

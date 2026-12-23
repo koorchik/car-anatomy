@@ -293,4 +293,7 @@ export const BRAKES_EN: Record<string, string> = {
   'Тиснути на педаль, доки тримаєте': 'Press the pedal while you hold it',
   'Тут ніщо не крутиться: рухається лише те, що штовхає нога': 'Nothing turns here: only what the foot pushes moves',
   'Нагрів': 'Heat',
+  // The scene 'Self-servo'
+  'Самопідсилення': 'Self-servo',
+  'Тут крутиться колесо, а не двигун': 'A wheel turns here, not an engine',
 };

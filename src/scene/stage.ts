@@ -413,19 +413,21 @@ export class Stage {
     this.moveTo({ target, direction: presetDirection(name, this.homeDirection), distance }, options);
   }
 
-  /** Brings a part of the model, such as one system of a car, to fill the free area, from where the camera looks now. */
-  focus(box: THREE.Box3, options: MoveOptions = {}): void {
+  /** Brings a part of the model, such as one system of a car, to fill the free area, from where the camera looks now or from `from`. */
+  focus(box: THREE.Box3, options: MoveOptions & { from?: readonly [number, number, number] } = {}): void {
     if (box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    this.moveTo({ target: sphere.center.clone(), direction: this.pose().direction, distance: this.fittedDistance(sphere.radius) }, options);
+    const direction = options.from ? new THREE.Vector3(...options.from).normalize() : this.pose().direction;
+    this.moveTo({ target: sphere.center.clone(), direction, distance: this.fittedDistance(sphere.radius) }, options);
   }
 
-  /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the camera looks now. */
-  focusWhole(options: MoveOptions = {}): void {
+  /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the camera looks now or, with `home`, from where the model opens. */
+  focusWhole(options: MoveOptions & { home?: boolean } = {}): void {
     const box = this.framedBox();
     if (!box || box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    this.moveTo({ target: sphere.center.clone(), direction: this.pose().direction, distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
+    const direction = options.home ? presetDirection('home', this.homeDirection) : this.pose().direction;
+    this.moveTo({ target: sphere.center.clone(), direction, distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
   }
 
   /** True while the camera is on its way to a view. */

@@ -38,6 +38,8 @@ export const HOME_EN: Record<string, string> = {
     'Ten layouts, from the MacPherson strut to the pushrod, on real cars. Roll a wheel over a bump, measure body roll, the tire and the steering.',
   'Як мокрий і сухий картер тримають оливу біля забірника, поки авто їде коло: олива хлюпає, тиск падає, вкладиші зношуються.':
     'How a wet and a dry sump keep the oil at the pickup while the car drives a lap: the oil sloshes, the pressure drops, the bearings wear.',
+  'Чотири авто бачать перешкоду одночасно. Вибери швидкість, реакцію, шини, дорогу й гарячі гальма і подивись, хто де зупиниться і хто в цю мить ще їде.':
+    'Four cars see an obstacle at the same moment. Choose the speed, the reaction, the tires, the road and hot brakes, and see who stops where and who is still moving at that moment.',
   'Конструктор двигуна': 'Engine designer',
   'Компоновка, колінвал, клапани, наддув, вихлоп: потужність, момент і надійність перераховуються одразу, а двигун можна завести й послухати.':
     'Layout, crankshaft, valves, boost, exhaust: power, torque and reliability update at once, and the engine can be started and heard.',
