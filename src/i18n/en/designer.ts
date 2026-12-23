@@ -322,7 +322,7 @@ export const DESIGNER_EN: Record<string, string> = {
   'Хрестовий вал': 'Cross-plane',
   '«Великий удар»': 'Big bang',
   'Власні кути': 'Custom angles',
-  'Рівні спалахи підбирають порядок із найменшою вібрацією. Плоский дає рівний ритм у кожному ряді, хрестовий бурчить, а «великий удар» скупчує спалахи докупи.': 'Even firing picks the order with the least vibration. Flat-plane gives an even rhythm on each bank, cross-plane burbles, and big bang bunches the firing events together.',
+  'Рівні спалахи підбирають порядок із найменшою вібрацією. Плоский дає рівний ритм у кожному ряді, хрестовий бурчить, а «великий удар» скупчує спалахи докупи. У плоскому V180 шатуни навпроти завжди на одній шийці, тому з 2, 6 або 10 циліндрами спалахи там нерівні.': 'Even firing picks the order with the least vibration. Flat-plane gives an even rhythm on each bank, cross-plane burbles, and big bang bunches the firing events together. In a flat 180° V opposite rods always share a crankpin, so with 2, 6 or 10 cylinders its firing is uneven.',
   'Маховик': 'Flywheel',
   'Важкий маховик згладжує оберти між спалахами, особливо на малій кількості циліндрів, але двигун повільніше реагує на газ.': 'A heavy flywheel smooths rpm between firing events, especially with few cylinders, but the engine responds more slowly to the throttle.',
   'Балансирні вали': 'Balance shafts',

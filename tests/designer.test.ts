@@ -166,7 +166,9 @@ describe('crank table', () => {
       for (const cylinders of cylinderChoices(layout)) {
         const d = base({ layout, cylinders });
         const plan = firingFromCrank(d, d.throws);
-        for (const gap of plan.intervals) expect(gap).toBeCloseTo(720 / cylinders, 6);
+        // Two pistons of a V180 on one pin reach the top half a turn apart, which only divides 720 evenly by fours.
+        if (layout === 'flatvee' && cylinders % 4 !== 0) continue;
+        for (const gap of plan.intervals) expect(gap, `${layout} ${cylinders}`).toBeCloseTo(720 / cylinders, 6);
       }
     }
   });
@@ -181,6 +183,45 @@ describe('crank table', () => {
     const i4 = balance(toEngine(base({ cylinders: 4 })));
     expect(i4.force1).toBeLessThan(0.01);
     expect(i4.couple1).toBeLessThan(0.01);
+  });
+
+  // A V180's one difference from a boxer: opposed rods share a pin, so opposed pistons move the same way.
+  it.each(cylinderChoices('flatvee').map((n) => [n] as const))('a V180 of %s cylinders has one crankpin for every opposed pair', (cylinders) => {
+    const d = base({ layout: 'flatvee', cylinders });
+    const engine = toEngine(d);
+    expect(engine.throws).toHaveLength(cylinders / 2);
+    for (const t of engine.throws) expect(t.cylinders).toHaveLength(2);
+    // Cylinder 1 rises as the one opposite falls: both pistons go left together.
+    const [a, b] = engine.throws[0]!.cylinders.map((n) => engine.cylinders.find((c) => c.n === n)!);
+    const deadCentresApart = mod(a!.alpha - a!.pin - (b!.alpha - b!.pin), 360);
+    expect(deadCentresApart).toBeCloseTo(180, 6);
+    const gaps = firingFromCrank(d, d.throws).intervals;
+    expect(gaps.reduce((x, y) => x + y, 0)).toBeCloseTo(720, 6);
+    expect(Math.min(...gaps)).toBeGreaterThan((720 / cylinders) * 0.45);
+  });
+
+  it('a V180 twelve is as balanced as the Ferrari and Porsche ones of the catalogue', () => {
+    const b = balance(toEngine(base({ layout: 'flatvee', cylinders: 12 })));
+    for (const v of Object.values(b)) expect(v).toBeLessThan(0.01);
+  });
+
+  it('rods share a pin where that costs no balance: 6 throws in a 60° V12, 8 in a 45° V16, 4 in a 90° V8', () => {
+    for (const [cylinders, veeAngle] of [[12, 60], [16, 45], [8, 90]] as const) {
+      const engine = toEngine(base({ layout: 'vee', cylinders, veeAngle }));
+      expect(engine.throws, `V${cylinders}`).toHaveLength(cylinders / 2);
+      for (const v of Object.values(balance(engine))) expect(v, `V${cylinders}`).toBeLessThan(0.01);
+    }
+  });
+
+  it('up to eight cylinders no firing order shakes less than the preset, even where a climb by swaps gets stuck', () => {
+    // A V8 at 120 degrees: the climb stopped at twice this couple.
+    const b = balance(toEngine(base({ layout: 'vee', cylinders: 8, veeAngle: 120 })));
+    expect(b.force1 + b.force2 + b.couple1 + b.couple2).toBeLessThan(0.45);
+  });
+
+  it('a step that does not divide the circle leaves no pair of cylinders firing together', () => {
+    const d = base({ layout: 'vee', cylinders: 14, veeAngle: 51.43 });
+    for (const gap of firingFromCrank(d, d.throws).intervals) expect(gap).toBeCloseTo(720 / 14, 6);
   });
 
   it('flat crank pins are 0 and 180 only; cross crank uses four quadrants', () => {
