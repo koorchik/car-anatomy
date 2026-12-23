@@ -109,9 +109,11 @@ export interface CarBody {
   /** `quicker`: the maker's second time, in the driving mode it names; the site's runs are held to `zeroTo100S`.
    *  @source vehicle/top-speed-rule */
   published: { vmaxKmh: number; vmaxLimited: boolean; vmaxGear: number | null; zeroTo100S: number | null; quicker?: { mode: string; zeroTo100S: number } };
+  /** The strongest documents first, and the press, catalogues and encyclopaedias: written from the register (docs/sources.md). */
   sources: readonly Source[];
+  secondary: readonly Source[];
   /** Fields not confirmed by a source, as paths into the record: 'massKg', 'body.trackFrontM', 'tyre.size'. */
-  unverified: string[];
+  unverified: readonly string[];
 }
 
 export interface CarRecord extends CarBody {

@@ -15,6 +15,8 @@
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-911-carrera-t-992',
@@ -52,25 +54,5 @@ export const CAR: CarRecord = {
     intercooler: { at: [-2.85, 0.2, 0.72], side: 'both' },
   },
   published: { vmaxKmh: 291, vmaxLimited: false, vmaxGear: null, zeroTo100S: 4.5 },
-  sources: [
-    'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
-    'https://www.epa.gov/system/files/documents/2024-05/23-testcar-2024-05-17_0.xlsx',
-    'https://newsroom.porsche.com/en/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html',
-    'https://newsroom.porsche.com/en/2022/products/porsche-new-911-carrera-t-touring-world-premiere-30087.html',
-    'https://newsroom.porsche.com/en/press-kits/Porsche-Heritage-Experience/Porsche-911-(Typ-992)-Carrera-T.html',
-    'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v15500/v15500R002.pdf',
-  ],
-  unverified: [
-    'years',
-    'body.frontShare',
-    'body.cgHeightM',
-    'dimensions.groundClearanceM',
-    'dimensions.profile',
-    'packaging.crankFront',
-    'packaging.bay',
-    'packaging.exhaustExit',
-    'packaging.fuelTank',
-    'packaging.radiator',
-    'packaging.intercooler.at',
-  ],
+  ...statedOf(STATED, 'porsche-911-carrera-t-992'),
 };
