@@ -146,5 +146,16 @@ describe('the chart', () => {
 
   it('has no crossing to mark where the split is never ideal', () => {
     expect(lines({ ...factory, frontShare: 0.4 }).crossing).toBeNull();
+    expect(lines({ ...factory, valve: 'ebd' }).crossing).toBeNull();
+  });
+
+  it('marks the crossing on the line as the limiter bends it, not on the split’s own', () => {
+    const { split, crossing } = lines({ ...factory, valve: 'limiter' });
+    const { at, g } = crossing!;
+    expect(g).toBeGreaterThan(criticalDecelG(car, factory.frontShare) + 0.1);
+    // Between two points of the drawn line that stand on either side of it.
+    const i = split.findIndex((p) => p[0] >= at[0]);
+    const [a, b] = [split[i - 1]!, split[i]!];
+    expect(a[1] + ((b[1] - a[1]) * (at[0] - a[0])) / (b[0] - a[0])).toBeCloseTo(at[1], 6);
   });
 });

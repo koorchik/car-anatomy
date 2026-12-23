@@ -249,11 +249,6 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     return length > 1e-3;
   }
 
-  /** Takes the marks off the road: another car, or a still picture. */
-  clearMarks(): void {
-    for (const mark of this.marks) mark.head = mark.tail = MARK_MAX_M;
-  }
-
   setOverlays(on: boolean): void {
     this.overlaysOn = on;
     this.overlays.group.visible = on && this.apart <= APART_HIDES;

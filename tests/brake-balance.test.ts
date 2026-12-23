@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  axleLoads, brakeForces, brakingState, criticalDecelG, fixedSplitLimit, frontLimitG, idealFrontShare, idealRearForce, LIMITER_SLOPE, lockPoints, rearLiftG, rearLimitG, withRearLoad,
+  axleLoads, brakeForces, brakingState, criticalDecelG, fixedSplitLimit, frontLimitG, idealDecelG, idealFrontShare, idealRearForce, LIMITER_SLOPE, lockPoints, rearLiftG, rearLimitG, withRearLoad,
   type BrakeCar, type BrakeSplit, type RearValve,
 } from '../src/brakes/balance.ts';
 import { tyreGrip } from '../src/brakes/grip.ts';
@@ -156,6 +156,36 @@ describe('the car at a pedal', () => {
     const grip = { mu: 1, slideMu: 0.7 };
     expect(lockPoints(E30, split(0.669), grip, MAX).first).toBe('rear');
     expect(lockPoints(E30, split(0.669, valve), grip, MAX).first).toBe('front');
+  });
+
+  it('finds where the brakes with their valve are ideal, as a search along the pedal does', () => {
+    const valves: RearValve[] = [NONE, { kind: 'ebd' }, ...[0.3, 0.6, 1, 1.2].map((kneeG): RearValve => ({ kind: 'limiter', kneeG, slope: LIMITER_SLOPE }))];
+    let found = 0;
+    for (const [name, c] of Object.entries(CARS))
+      for (const share of [0.42, 0.5, 0.6, 0.655, 0.75])
+        for (const valve of valves) {
+          // The first deceleration at which the axle that uses more of its friction gives place to the other.
+          let first: number | null = null;
+          let before = 0;
+          for (let demand = 1e-3; demand < 4 && first === null; demand += 1e-3) {
+            const { front, rear } = brakeForces(c, split(share, valve), demand);
+            const z = front + rear;
+            const load = axleLoads(c, z);
+            if (load.rear <= 0) break;
+            const side = Math.sign(front / load.front - rear / load.rear);
+            if (before !== 0 && side !== before) first = z;
+            before = side;
+          }
+          const closed = idealDecelG(c, split(share, valve));
+          const where = `${name} β=${share} ${JSON.stringify(valve)}`;
+          if (first === null) expect(closed, where).toBeNull();
+          else {
+            expect(closed, where).not.toBeNull();
+            expect(Math.abs(closed! - first), where).toBeLessThan(2e-3);
+            found++;
+          }
+        }
+    expect(found).toBeGreaterThan(40);
   });
 
   it('keeps the balance of forces in every state and each tyre inside its circle', () => {

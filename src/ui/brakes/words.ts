@@ -6,8 +6,10 @@ import { t } from '../../i18n/t.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 import type { ValveKind } from './setup.ts';
 
+/** One a number of digits: toLocaleString makes a formatter at every call, and the dash writes ten numbers a frame. */
+const formats: Intl.NumberFormat[] = [];
 export const num = (v: number, digits = 0): string =>
-  (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
+  (formats[digits] ??= new Intl.NumberFormat(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits })).format(Number(v.toFixed(digits)) === 0 ? 0 : v).replace('-', '−');
 
 /** A share as its percent: 65.5 but 60. */
 export const pct = (share: number): string => num(100 * share, Math.abs(100 * share - Math.round(100 * share)) < 0.05 ? 0 : 1);

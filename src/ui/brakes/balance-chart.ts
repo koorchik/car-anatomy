@@ -6,7 +6,7 @@
 //
 // chartLines() is pure, for the tests; BalanceChart draws it and moves the points.
 
-import { brakeForces, criticalDecelG, idealFrontShare, rearLiftG, transferPerG, type BrakeCar, type BrakeSplit } from '../../brakes/balance.ts';
+import { brakeForces, idealDecelG, idealFrontShare, rearLiftG, transferPerG, type BrakeCar, type BrakeSplit } from '../../brakes/balance.ts';
 import { t } from '../../i18n/t.ts';
 import { esc, inG } from './words.ts';
 
@@ -20,7 +20,7 @@ export interface ChartLines {
   frontEdge: Point[];
   rearEdge: Point[];
   twin: Point[] | null;
-  /** Where the split without its valve is ideal; null when that is no braking the chart shows. */
+  /** Where the brakes with their valve are ideal; null when they never are, or that is no braking the chart shows. */
   crossing: { at: Point; g: number } | null;
 }
 
@@ -41,7 +41,7 @@ export function chartLines(car: BrakeCar, split: BrakeSplit, mu: number, twin: B
   const k = transferPerG(car);
   const f = car.frontShare;
   const span = (at: (s: number) => Point): Point[] => [at(0), at(1)];
-  const g = criticalDecelG(car, split.frontShare);
+  const g = idealDecelG(car, split);
   return {
     ideal: parabola(car, Math.min(rearLiftG(car), CHART.front + CHART.rear)),
     split: Array.from({ length: STEPS + 1 }, (_, i): Point => {
@@ -52,7 +52,7 @@ export function chartLines(car: BrakeCar, split: BrakeSplit, mu: number, twin: B
     frontEdge: span((s) => [(mu * (f + k * s * CHART.rear)) / (1 - mu * k), s * CHART.rear]),
     rearEdge: span((s) => [s * CHART.front, Math.max(0, (mu * (1 - f - k * s * CHART.front)) / (1 + mu * k))]),
     twin: twin && parabola(twin, Math.min(rearLiftG(twin), CHART.front + CHART.rear)),
-    crossing: g > 0.05 && g < rearLiftG(car) ? { at: [split.frontShare * g, (1 - split.frontShare) * g], g } : null,
+    crossing: g !== null && g > 0.05 ? { at: [idealFrontShare(car, g) * g, (1 - idealFrontShare(car, g)) * g], g } : null,
   };
 }
 
@@ -110,8 +110,8 @@ export class BalanceChart {
     this.svg.setAttribute(
       'aria-label',
       crossing
-        ? t('Гальмівна сила передньої осі проти задньої: сталий розподіл перетинає ідеальну криву на {g}', { g: inG(crossing.g) })
-        : t('Гальмівна сила передньої осі проти задньої: сталий розподіл не перетинає ідеальної кривої'),
+        ? t('Гальмівна сила передньої осі проти задньої: лінія гальм перетинає ідеальну криву на {g}', { g: inG(crossing.g) })
+        : t('Гальмівна сила передньої осі проти задньої: лінія гальм не перетинає ідеальної кривої'),
     );
     this.svg.dataset.twin = twinName ?? '';
   }

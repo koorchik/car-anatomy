@@ -137,6 +137,28 @@ export function brakeForces(car: BrakeCar, split: BrakeSplit, demandG: number, o
   return out;
 }
 
+/**
+ * The deceleration at which the brakes with their valve use both axles alike, g; null when they never do. Past a limiter's
+ * knee the rear follows a flatter line, which meets the parabola elsewhere than the split alone would, or again. EBD
+ * keeps the rear a little under the ideal everywhere, so it has no such point.
+ */
+export function idealDecelG(car: BrakeCar, { frontShare, valve }: BrakeSplit): number | null {
+  if (valve.kind === 'ebd') return null;
+  const lift = rearLiftG(car);
+  const open = criticalDecelG(car, frontShare);
+  if (open > 0 && (valve.kind === 'none' || open <= valve.kneeG)) return open < lift ? open : null;
+  if (valve.kind === 'none') return null;
+  // Past the knee z = a + b·demand, and the front force is β·demand; the ideal one is (f + z·h/L)·z.
+  const a = (1 - frontShare) * (1 - valve.slope) * valve.kneeG;
+  const b = frontShare + (1 - frontShare) * valve.slope;
+  const k = transferPerG(car);
+  const half = (frontShare / b - car.frontShare) / 2;
+  const square = half * half - (k * frontShare * a) / b;
+  if (square < 0) return null;
+  const root = Math.sqrt(square);
+  return [(half - root) / k, (half + root) / k].find((z) => z > valve.kneeG && z < lift) ?? null;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // The car at a pedal
 

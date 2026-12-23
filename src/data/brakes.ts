@@ -6,7 +6,7 @@
 import { idealFrontShare } from '../brakes/balance.ts';
 import { t } from '../i18n/t.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, OPEN_BRAKE_PAGES, type BrakePageId } from './brake-links.ts';
+import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from './brake-links.ts';
 import { brakeCarOf } from './brake-cars.ts';
 import { carById } from './cars.ts';
 
@@ -76,7 +76,6 @@ const BRAKE_PAGE_WORDS: Readonly<Record<BrakePageId, Pick<BrakePage, 'title' | '
 export const BRAKE_PAGES: readonly BrakePage[] = BRAKE_PAGE_IDS.map((id) => ({ id, car: BRAKE_PAGE_CAR[id], ...BRAKE_PAGE_WORDS[id] }));
 
 export const brakePage = (id: string): BrakePage | undefined => BRAKE_PAGES.find((p) => p.id === id);
-export const brakePageOpen = (id: string): boolean => (OPEN_BRAKE_PAGES as readonly string[]).includes(id);
 
 /** The scenes of the plan's table, their pages in the catalogue's order; the pages of `first` open on the scene. */
 export interface BrakeSceneRow {

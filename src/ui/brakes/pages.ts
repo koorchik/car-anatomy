@@ -1,7 +1,7 @@
 // The addresses of the brakes section's catalogue pages, #/brakes/<type>?s=<scene>. Pure and light: the catalogue of the
 // section, the links of other sections and the page itself read it.
 
-import { BRAKE_PAGE_CAR, OPEN_BRAKE_PAGES, type BrakePageId } from '../../data/brake-links.ts';
+import { OPEN_BRAKE_PAGES, type BrakePageId } from '../../data/brake-links.ts';
 import { formatRoute, type Route } from '../../shell/routes.ts';
 
 /** The page of #/brakes itself. */
@@ -17,6 +17,3 @@ export function brakesOfRoute(route: Pick<Route, 'path'>): BrakePageId | null {
   if (id === undefined) return FIRST_BRAKES;
   return brakesOpen(id) ? id : null;
 }
-
-/** The type of brake whose page stands on this car; null when none that is open does. */
-export const brakesOfCar = (car: string): BrakePageId | null => OPEN_BRAKE_PAGES.find((id) => BRAKE_PAGE_CAR[id] === car) ?? null;
