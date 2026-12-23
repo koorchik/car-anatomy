@@ -22,6 +22,7 @@ import type { CrankInput } from '../src/engine/load.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { StraightClock } from '../src/vehicle/straight-clock.ts';
 import { CRANK_SLOT, VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { driveCarById } from '../src/data/drive-cars.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
@@ -502,6 +503,27 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(clock.stopM).toBeGreaterThan(30);
     expect(clock.stopM).toBeLessThan(60);
     expect(load.frame().straight!.to100).toBe(clock.to100);
+  });
+
+  it('the stopwatch keeps the last 0–100 while the car rocks back from a hard stop, and drops it at the next start', () => {
+    const clock = new StraightClock();
+    let t = 0;
+    let x = 0;
+    const go = (speeds: number[], brake: number): void => {
+      for (const v of speeds) clock.step((t += 0.1), v, (x += 0.1 * v), brake);
+    };
+    const ramp = Array.from({ length: 61 }, (_, i) => i / 2);
+    go(ramp, 0);
+    const run = clock.to100;
+    expect(run).toBeGreaterThan(5);
+    // The springs throw the car back at 0.3 m/s as its brakes stop it.
+    go([...[...ramp].reverse(), -0.18, -0.3, -0.1, 0, 0], 1);
+    expect(clock.stopS).toBeGreaterThan(4);
+    expect(clock.to100).toBe(run);
+    go([0.1, 0.5, 2, 4], 0);
+    expect(clock.to100).toBeNaN();
+    go([15, 28], 0);
+    expect(clock.to100).toBeGreaterThan(0);
   });
 
   it('a copy that drove elsewhere takes the snapshot and goes on bit for bit: nothing of its own past stays', () => {
