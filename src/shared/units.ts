@@ -115,8 +115,6 @@ export const JoulesPerKg = same as Maker<JoulesPerKg>;
 /** Metric horsepower, 75 kgf·m/s. */
 export type MetricHp = Quantity<'hp'>;
 export const MetricHp = same as Maker<MetricHp>;
-export type Joules = Quantity<'J'>;
-export const Joules = same as Maker<Joules>;
 
 // Pressure, flow, temperature.
 export type Pascals = Quantity<'Pa'>;
