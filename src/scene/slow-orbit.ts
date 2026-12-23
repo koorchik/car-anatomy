@@ -29,7 +29,7 @@ export class SlowOrbit {
   /** The page allows the orbit, or forbids it. */
   allow(on: boolean): void {
     this.allowed = on;
-    this.apply();
+    if (!this.held) this.apply();
   }
 
   /** The visitor's prefers-reduced-motion, as the page opens and whenever it changes. */

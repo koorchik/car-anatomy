@@ -57,6 +57,8 @@ describe('the slow orbit', () => {
     orbit.hold(false);
     orbit.step(1e9);
     orbit.reduce(false);
+    // A lap that closes, or a page that opens, while the page is held still.
+    orbit.allow(true);
     expect(controls.autoRotate).toBe(false);
     orbit.hold(null);
     expect(controls.autoRotate).toBe(true);
