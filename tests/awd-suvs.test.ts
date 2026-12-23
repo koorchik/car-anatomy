@@ -55,10 +55,10 @@ describe('the gearboxes', () => {
     expect(ratios).toHaveLength(7);
     published.ratios.forEach((r, i) => expect(Math.abs(ratios[i]! / r! - 1), `gear ${i + 1}`).toBeLessThan(0.004));
     expect(Math.abs(dctReverseRatio(desc) / published.reverse! - 1)).toBeLessThan(0.002);
-    // Porsche prints two decimals, and its box rounds to every one of theirs; the 0B5 has its own teeth, which its third
-    // decimal (cut, not rounded, for sixth and seventh) follows.
+    // Porsche prints two decimals, and its box rounds to every one of theirs. The 0B5 has Audi's own teeth, which must
+    // give the three decimals Audi prints beside them.
     if (id === MACAN) expect(ratios.map((r) => r.toFixed(2)), id).toEqual(published.ratios.map((r) => r!.toFixed(2)));
-    if (id === Q5_8R) published.ratios.forEach((r, i) => expect(Math.abs(ratios[i]! - r!), `gear ${i + 1}`).toBeLessThan(0.001));
+    if (id === Q5_8R) published.ratios.forEach((r, i) => expect(Math.abs(ratios[i]! - r!), `gear ${i + 1}`).toBeLessThan(0.000501));
     expect(unverified.includes('teeth')).toBe(id !== Q5_8R);
     expect(verifyNote).toMatch(/реконструкц/i);
   });

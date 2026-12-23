@@ -138,8 +138,8 @@ describe('speed count', () => {
     const r = ratios(six);
     ratios(e30Desc).forEach((ratio, i) => expect(r[i]).toBeCloseTo(ratio, 12));
     // Teeth come in whole numbers: within a few per cent of 1.000²/1.263.
-    expect(r[5]! / (1 / 1.26359)).toBeGreaterThan(0.97);
-    expect(r[5]! / (1 / 1.26359)).toBeLessThan(1.03);
+    expect(r[5]! / (1 / 1.26343)).toBeGreaterThan(0.97);
+    expect(r[5]! / (1 / 1.26343)).toBeLessThan(1.03);
     expect(six.sleeves[six.sleeves.length - 1]).toEqual({ id: '6', front: 6, back: null });
     const pair = six.speeds[5] as { teeth: [number, number]; module: number; faceWidth: number };
     const shape = { module: pair.module, pressureAngle: 20, shift: 0, faceWidth: pair.faceWidth };
