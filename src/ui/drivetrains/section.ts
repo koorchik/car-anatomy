@@ -19,7 +19,7 @@ import { leftLabel } from '../../shell/panels.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { formatRoute, parseRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
-import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { AccelChart } from './accel-chart.ts';
@@ -102,7 +102,7 @@ export class DrivetrainsSection implements Section {
       const here = ctx.router.current;
       ctx.router.push({ ...here, query: { ...here.query, c: (event.target as HTMLSelectElement).value } });
     });
-    onSegment(this.el('dl-surface'), (value) => this.edit({ surface: value as SurfaceId }));
+    onSegment(this.el('dl-surface'), (value) => this.edit({ surface: value as RoadSurfaceId }));
     for (const key of NUMBERS) this.el<HTMLInputElement>(`dl-${key}`).addEventListener('input', (event) => this.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
     this.el('dl-factory').addEventListener('click', () => {
       this.change = {};
@@ -130,8 +130,8 @@ export class DrivetrainsSection implements Section {
     const arriving = !this.present;
     if (arriving) this.takePlaces();
     const car = compareCarOf(route.query);
-    const asked = route.query.g as SurfaceId | undefined;
-    const surface = asked !== undefined && SURFACE_IDS.includes(asked) ? asked : 'dry';
+    const asked = route.query.g as RoadSurfaceId | undefined;
+    const surface = asked !== undefined && ROAD_SURFACE_IDS.includes(asked) ? asked : 'dry';
     const was = this.change.surface ?? 'dry';
     if (car !== this.carId) {
       this.carId = car;
@@ -252,7 +252,7 @@ export class DrivetrainsSection implements Section {
     this.recompute();
   }
 
-  private writeSurface(surface: SurfaceId): void {
+  private writeSurface(surface: RoadSurfaceId): void {
     const { g: _g, ...query } = this.ctx.router.current.query;
     this.ctx.router.replace({ query: surface === 'dry' ? query : { ...query, g: surface } });
   }

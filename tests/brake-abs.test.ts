@@ -22,7 +22,7 @@ import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-sto
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
+import { ROAD_SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 import { longitudinalPeakN } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf, ROOT } from './import-graph.ts';
@@ -121,7 +121,7 @@ describe('the anti-lock', () => {
   // From a town's speed the tyre's relaxation length and the error of the estimated speed weigh the most: an anti-lock
   // that lets go before the tyre has taken up its slip, or believes a wheel that springs forward, all but coasts there.
   for (const car of [E30, GT4, TESLA]) {
-    for (const surface of SURFACE_IDS) {
+    for (const surface of ROAD_SURFACE_IDS) {
       it(`${car}, ${surface}: from 30 and 50 km/h too it needs no longer way than locked wheels`, () => {
         const tyre = car === GT4 ? 'semi' : 'street';
         for (const fromKmh of [30, 50]) {
@@ -131,6 +131,14 @@ describe('the anti-lock', () => {
       });
     }
   }
+
+  // The wedge of stones before a sliding wheel (SURFACE_PLOUGH): an anti-lock that keeps the wheels turning goes without it.
+  it('on gravel alone it needs the longer way', () => {
+    for (const car of [E30, GT4, TESLA]) for (const fromKmh of [50, 80]) {
+      const locked = stop({ car, surface: 'gravel', fromKmh, electronics: false }).result.brakingM;
+      expect(stop({ car, surface: 'gravel', fromKmh }).result.brakingM, `${car} from ${fromKmh}`).toBeGreaterThan(locked);
+    }
+  });
 
   it('puts the heat in the discs, and locked wheels put it in the tyres', () => {
     // A tyre takes its slip's share of the heat. The unit lets a wheel go at RELEASE_OVER_PEAK of the slip at which its

@@ -20,7 +20,7 @@ import { drivelineOfAwdCar, twoAxleDrive } from '../src/drivetrain/driveline.ts'
 import { awdRunMasses, drivenWheels } from '../src/drivetrain/launch-spec.ts';
 import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
 import { cgHeightM, drivingMassKg, tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
-import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
+import { SURFACE_MU, type RoadSurfaceId } from '../src/vehicle/surface.ts';
 import { k2Key, K2Runner } from '../src/ui/drivetrains/k2-runner.ts';
 
 const CIVIC = 'civic-type-r-fk8';
@@ -32,14 +32,14 @@ const ONE_AXLE = [CIVIC, E30, GT4, CARRERA];
 const CARS = [...ONE_AXLE, STI];
 const DRIVEN: Record<'fwd' | 'rwd' | 'split' | 'ideal', number[]> = { fwd: [0, 1], rwd: [2, 3], split: [0, 1, 2, 3], ideal: [0, 1, 2, 3] };
 
-const all = (surface: SurfaceId): [number, number, number, number] => {
+const all = (surface: RoadSurfaceId): [number, number, number, number] => {
   const mu = SURFACE_MU[surface];
   return [mu, mu, mu, mu];
 };
-const request = (car: string, lane: K2Lane, surface: SurfaceId = 'dry', run: K2Request['run'] = {}): K2Request => ({ car, lane, surfaceMu: all(surface), run });
+const request = (car: string, lane: K2Lane, surface: RoadSurfaceId = 'dry', run: K2Request['run'] = {}): K2Request => ({ car, lane, surfaceMu: all(surface), run });
 
 /** The bound's car with the mass, the weight split and the height of the centre of mass its chassis has. */
-const boundCar = (id: string, surface: SurfaceId): LaunchCar => {
+const boundCar = (id: string, surface: RoadSurfaceId): LaunchCar => {
   const car = carById(id)!;
   return launchCarOf(car, layoutOfCar(id)!.powerHp, { surface, massKg: drivingMassKg(car), frontShare: car.body.frontShare, cgHeightM: cgHeightM(car), splitFront: 0.5 });
 };
@@ -90,7 +90,7 @@ describe('the traction limit', () => {
   });
 
   it('puts the lanes in the order of the bound', () => {
-    const strip = (car: string, lane: K2Lane, surface: SurfaceId): number => k2RunOf(request(car, lane, surface, { toKmh: 0, toM: 12 })).finish().samples;
+    const strip = (car: string, lane: K2Lane, surface: RoadSurfaceId): number => k2RunOf(request(car, lane, surface, { toKmh: 0, toM: 12 })).finish().samples;
     for (const surface of ['dry', 'snow'] as const) {
       expect(strip(GT4, 'ideal', surface)).toBeLessThan(strip(GT4, 'rwd', surface));
       expect(strip(GT4, 'rwd', surface)).toBeLessThan(strip(GT4, 'fwd', surface));
@@ -159,7 +159,7 @@ const stiRecords = {
 
 describe('the best split of a free centre (K1)', () => {
   /** The STI's speed after a second with its centre free and holding front share `s`. */
-  const speed = (s: number, surface: SurfaceId): number =>
+  const speed = (s: number, surface: RoadSurfaceId): number =>
     awdDynamicRun(twoAxleDrive(stiRecords, { centre: { frontShare: s, device: { kind: 'open' } } }), { maxS: 1.1, sampleS: 0.5, surfaceMu: SURFACE_MU[surface] }).speeds[2]!;
 
   it.each(['dry', 'snow'] as const)('peaks on %s where the bound says', (surface) => {

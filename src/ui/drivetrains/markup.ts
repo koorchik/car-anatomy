@@ -7,7 +7,7 @@ import { carById } from '../../data/cars.ts';
 import { LAUNCH_LANES } from '../../drive-layout/launch-bound.ts';
 import { LAUNCH_RANGES, type LaunchNumber } from '../../drive-layout/launch-car.ts';
 import { t } from '../../i18n/t.ts';
-import { SURFACE_IDS } from '../../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS } from '../../vehicle/surface.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { esc, surfaceName } from './words.ts';
 
@@ -44,7 +44,7 @@ export const settingsHtml = (): string => `<div class="panel-scroll dl-settings"
     </div>
     <div class="dl-ctl">
       <span class="dl-ctl-head"><span>${t('Дорога')}</span></span>
-      <div class="segmented dl-surface" id="dl-surface" role="group" aria-label="${t('Дорога')}">${SURFACE_IDS.map((s) => `<button type="button" data-v="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
+      <div class="segmented dl-surface" id="dl-surface" role="group" aria-label="${t('Дорога')}">${ROAD_SURFACE_IDS.map((s) => `<button type="button" data-v="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
     </div>
     ${slider('cgHeightM', t('Висота центра мас'))}
     ${slider('frontShare', t('Вага на передній осі'))}

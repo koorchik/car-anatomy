@@ -11,7 +11,7 @@ import { Kg } from '../src/brakes/units.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { SURFACE_IDS, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
 
 const car = (id: string): BrakeCar => brakeCarOf(carBodyById(id)!);
@@ -210,13 +210,16 @@ describe('the car at a pedal', () => {
         }
   });
 
-  it('takes its friction from the shared tyres and surfaces, and a locked wheel holds less than a rolling one', () => {
+  it('takes its friction from the shared tyres and surfaces, and a locked wheel holds less than a rolling one, but on gravel', () => {
     const body = carBodyById('porsche-718-cayman-gt4')!;
     for (const tyre of TYRE_IDS)
       for (const surface of SURFACE_IDS) {
         const { mu, slideMu } = tyreGrip(body, tyre, surface);
-        expect(slideMu).toBeGreaterThan(0.4 * mu);
-        expect(slideMu).toBeLessThan(0.9 * mu);
+        // On gravel the locked wheel ploughs up a wedge of stones, which holds it besides.
+        const rubber = slideMu - SURFACE_PLOUGH[surface];
+        expect(rubber).toBeGreaterThan(0.4 * mu);
+        expect(rubber).toBeLessThan(0.9 * mu);
+        expect(slideMu > mu).toBe(surface === 'gravel');
       }
     expect(tyreGrip(body, 'semi', 'dry').mu).toBe(1.25);
   });

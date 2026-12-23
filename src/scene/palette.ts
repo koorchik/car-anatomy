@@ -347,8 +347,8 @@ export const HEAT_PAINT = [
   { celsius: 610, fresh: '#c9202b', turned: '#f1f0ea' },
 ] as const;
 
-/** What lies on the road of the brakes' scenes over the asphalt, by the surface chosen: the wet's dark sheen, snow, ice. */
-export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0' } as const;
+/** What lies on the road of the brakes' scenes over the asphalt, by the surface chosen: the wet's dark sheen, snow, ice, loose stones. */
+export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0', gravel: '#9a8f7e' } as const;
 
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';

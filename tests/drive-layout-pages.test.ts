@@ -22,7 +22,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { DrivelineModel } from '../src/scene/driveline/model.ts';
 import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
-import type { SurfaceId } from '../src/vehicle/surface.ts';
+import type { RoadSurfaceId } from '../src/vehicle/surface.ts';
 import { LAYOUT_PAGE_OF_CAR } from '../src/vehicle/car-systems.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import { parseRoute } from '../src/shell/routes.ts';
@@ -351,7 +351,7 @@ describe('where the weight goes on the pages of one driven axle', () => {
     for (const id of ['fwd', 'fr', 'mr'] as const) expect(rr.share, id).toBeGreaterThan(swing(id).share + 0.05);
   });
 
-  const boundG = (id: DriveLayoutId, surface: SurfaceId): number => {
+  const boundG = (id: DriveLayoutId, surface: RoadSurfaceId): number => {
     const car = carById(carOf(id))!;
     const own = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, { ...factorySetup(car), surface });
     return limitG(own, laneLimit(own, ownLane(car), 0.5));
@@ -362,7 +362,7 @@ describe('where the weight goes on the pages of one driven axle', () => {
     expect(boundG('fwd', 'snow')).toBeGreaterThan(boundG('fr', 'snow'));
     // The same car, tyres and weight with its rear axle driven instead.
     const civic = carById(carOf('fwd'))!;
-    const lead = (surface: SurfaceId): number => {
+    const lead = (surface: RoadSurfaceId): number => {
       const car = launchCarOf(civic, LAYOUT_CARS[civic.id]!.powerHp, { ...factorySetup(civic), surface });
       return laneLimit(car, 'fwd', 0.5).thrustN / laneLimit(car, 'rwd', 0.5).thrustN;
     };

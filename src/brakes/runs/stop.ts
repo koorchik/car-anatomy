@@ -63,6 +63,8 @@ export interface StopSetup {
   fromMs: Ms;
   /** Each wheel's surface as a share of dry friction (SURFACE_MU); dry by default. */
   surfaceMu?: ArrayLike<number>;
+  /** What each wheel ploughs up on a loose surface when it slides (SURFACE_PLOUGH); nothing by default. */
+  plough?: ArrayLike<number>;
   /** Between seeing and pressing; 0 by default. */
   reactionS?: S;
   /** The foot's force, PEDAL_MAX by default, and how long it takes to get there. */
@@ -114,6 +116,7 @@ export class StopRun {
     const car = (this.car = new FreeCar(setup.chassis, { tyre: setup.tyre }));
     this.hands = setup.hands?.(car) ?? null;
     if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
+    if (setup.plough) car.plough.set(setup.plough);
     const unitCar = unitCarOf(car);
     this.unit = new BrakeUnit(unitCar, setup.electronics?.(unitCar));
     this.brakeStep = Math.round((setup.reactionS ?? 0) / this.dt);
@@ -296,9 +299,10 @@ export class StopRun {
  * rear axle hops under it on a dry road, so a real unit stops that car shorter.
  * NaN when the car goes over its nose, which nothing here holds down: the short, tall LuAZ on a dry road.
  */
-export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu'>, stepS = STOP_STEP_S as S): M {
+export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu' | 'plough'>, stepS = STOP_STEP_S as S): M {
   const car = new FreeCar(setup.chassis, { tyre: setup.tyre });
   if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
+  if (setup.plough) car.plough.set(setup.plough);
   const abs = new AntiLock(car);
   car.place(0, 0, 0, setup.fromMs, 0);
   while (car.u > STOPPED_MS && car.t < 120) {

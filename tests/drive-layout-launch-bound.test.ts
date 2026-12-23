@@ -18,7 +18,7 @@ import {
 } from '../src/drive-layout/launch-bound.ts';
 import { clampSetup, launchCarOf, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 
 // docs/research/drivetrains.md §3.2: thrust over weight for front drive, rear drive, 50:50, 41:59 and s_f*.
 const TABLE: Record<string, { dry: number[]; snow: number[] }> = {
@@ -61,7 +61,7 @@ describe('the textbook bound', () => {
 describe('the bound on the tyres of the model', () => {
   it('settles in under 20 steps, on every car, surface and drive', () => {
     for (const { car: id } of DRIVE_LAYOUTS)
-      for (const surface of SURFACE_IDS)
+      for (const surface of ROAD_SURFACE_IDS)
         for (const h of [0.4, 0.55, 0.9])
           for (const s of [null, 0, 0.1, 0.41, 0.5, 0.9, 1]) {
             const limit = tractionLimit(carOf(id, { surface, cgHeightM: h }), s);
@@ -151,7 +151,7 @@ describe('the launch', () => {
   it('says a car never gets to 100 exactly when its thrust there is no more than its resistance', () => {
     let never = 0;
     for (const { car: each } of DRIVE_LAYOUTS)
-      for (const surface of SURFACE_IDS)
+      for (const surface of ROAD_SURFACE_IDS)
         for (const massKg of [800, 1600, 3000]) {
           const c = carOf(each, { surface, massKg });
           const v = 100 / 3.6;

@@ -125,7 +125,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'l', sections: ['engines'], meaning: 'systems layers shown, comma-separated' },
   { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code' },
   { key: 'c', sections: ['drivetrains', 'brakes'], meaning: 'car of the comparison of drives, or of the stopping distance' },
-  { key: 'g', sections: ['drivetrains', 'brakes'], meaning: 'road under the comparison of drives, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice'] } },
+  { key: 'g', sections: ['drivetrains', 'brakes'], meaning: 'road under the comparison of drives, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice', 'gravel'] } },
   { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'], meaning: 'the car the visitor came from: context and the way back' },
   {
     key: 'ret',

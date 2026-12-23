@@ -6,7 +6,7 @@
 // Plain data with no page, no records and no text: the audio worklet, the lap's workers and Node run this folder.
 
 import { Celsius, FrictionCoefficient, KelvinDifference, Millimetres } from '../shared/units.ts';
-import type { SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import { TYRE_MU } from '../vehicle/tyre-data.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 
@@ -54,6 +54,8 @@ export interface TyreType {
   readonly wet: SurfaceFriction;
   readonly snow: SurfaceFriction;
   readonly ice: IceFriction;
+  /** Loose stones; what a locked wheel ploughs up comes on top (SURFACE_PLOUGH, surface.ts). */
+  readonly gravel: SurfaceFriction;
   /** Tread of a new tyre. */
   readonly tread: Figure<Millimetres>;
   /** φ: the share of its tread depth that takes water out of the patch. */
@@ -62,7 +64,7 @@ export interface TyreType {
 }
 
 /** What the friction of the table belongs to on each surface but the dry one, where it is the type's own. */
-export const REFERENCE: Readonly<Record<Exclude<SurfaceId, 'dry'>, Celsius>> = { wet: Celsius(16), snow: Celsius(-3), ice: Celsius(-5) };
+export const REFERENCE: Readonly<Record<Exclude<SurfaceId, 'dry'>, Celsius>> = { wet: Celsius(16), snow: Celsius(-3), ice: Celsius(-5), gravel: Celsius(16) };
 /** The tread of a road tyre in a test on a warm day: asphalt of 30 °C and the 20 K of treadTemperature. */
 const ROAD_TREAD = Celsius(50);
 
@@ -107,16 +109,22 @@ const snow = (mu: Figure<number>, band: Figure<number> = UNKNOWN_BAND.snow): Sur
 const ice = (ofNordic: Figure<number>, band: Figure<number> = UNKNOWN_BAND.ice, studs = false): IceFriction => ({ ofNordic, studs, band });
 const mm = (depth: Figure<number>): Figure<Millimetres> => ({ value: Millimetres(depth.value), status: depth.status });
 
+/** On loose stones it is they that give way, so every type has one friction there, at no particular temperature [estimate]. */
+const GRAVEL: SurfaceFriction = {
+  mu: estimate(FrictionCoefficient(SURFACE_MU.gravel)), reference: REFERENCE.gravel, window: estimate(null), band: estimate(0.15),
+};
+
 /** φ of a tread with a road pattern and of a semi-slick's few grooves (research §7), fitted with the water law. */
 const ROAD_GROOVES = estimate(0.6);
 const FEW_GROOVES = estimate(0.3);
 
-type Entry = Omit<TyreType, 'id' | 'dryShare' | 'tread'> & { readonly tread: Figure<number> };
+type Entry = Omit<TyreType, 'id' | 'dryShare' | 'tread' | 'gravel'> & { readonly tread: Figure<number> };
 const type = (id: TyreId, entry: Entry): TyreType => ({
   id,
   dryShare: { value: TYRE_MU[id] / TYRE_MU.street, status: entry.dry.mu.status },
   ...entry,
   tread: mm(entry.tread),
+  gravel: GRAVEL,
 });
 
 export const TYRE_TYPES: Readonly<Record<TyreId, TyreType>> = {

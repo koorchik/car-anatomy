@@ -16,7 +16,7 @@ export const GRIP_FLOOR = 0.75;
 const DRY_TREAD_RISE = KelvinDifference(20);
 
 /** The temperature friction goes by when nobody runs a heat model: the road's own where water, snow or ice cools the tread. */
-export const treadTemperature = (surface: SurfaceId, road: Celsius): Celsius => (surface === 'dry' ? ((road + DRY_TREAD_RISE) as Celsius) : road);
+export const treadTemperature = (surface: SurfaceId, road: Celsius): Celsius => (surface === 'dry' || surface === 'gravel' ? ((road + DRY_TREAD_RISE) as Celsius) : road);
 
 /** Friction over that at the reference temperature: exactly 1 there. */
 function relativeGrip(s: SurfaceFriction, tread: Celsius): number {

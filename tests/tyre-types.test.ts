@@ -123,12 +123,12 @@ describe('the table of types', () => {
         expect(type[surface].band.value, `${id} ${surface}`).toBeLessThan(0.3);
       }
       const all = figures(type, id);
-      // Friction, window and band on three surfaces, share and band on ice, dry share, tread, grooves, rolling.
-      expect(all, id).toHaveLength(15);
+      // Friction, window and band on four surfaces, share and band on ice, dry share, tread, grooves, rolling.
+      expect(all, id).toHaveLength(18);
       for (const [path, { status }] of all) expect(['measured', 'secondary', 'estimate'], path).toContain(status);
       // A bare number has no status: only the reference temperatures are such.
       const bare = [...SURFACE_IDS].flatMap((s) => Object.entries(type[s]).filter(([, v]) => typeof v === 'number').map(([key]) => key));
-      expect(bare, id).toEqual(['reference', 'reference', 'reference']);
+      expect(bare, id).toEqual(['reference', 'reference', 'reference', 'reference']);
     }
   });
 

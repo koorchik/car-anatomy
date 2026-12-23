@@ -336,8 +336,11 @@ const scratch = newMfForces();
  * One step of tyre `t` on `side`: wheel spin ω, rad/s, rolling radius r, m, wheel-centre velocity along and across the
  * wheel heading, m/s, load F_z, N, inclination γ, rad, surface share of dry friction, step dt, s. Advances `s` and
  * writes `o`. Allocates nothing.
+ *
+ * `plough` is for a loose road (SURFACE_PLOUGH, surface.ts): the wedge of stones before a sliding wheel holds it with
+ * plough·F_z times the share of the patch that slides, over the friction and past its peak.
  */
-export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, radiusM: number, vx: number, vy: number, fz: number, gamma: number, surfaceMu: number, dt: number, o: TyreForces): void {
+export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, radiusM: number, vx: number, vy: number, fz: number, gamma: number, surfaceMu: number, dt: number, o: TyreForces, plough = 0): void {
   const p = t.set;
   if (!(fz > 0)) {
     s.ux = s.uy = 0;
@@ -422,6 +425,15 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
   o.alpha = alpha;
   o.dx = dxPeak;
   o.dy = dyPeak;
+  if (plough === 0) return;
+  // The slip share is |κ|, a locked wheel's 1; a wheel spinning past it digs no deeper.
+  const slides = Math.abs(kappa) < 1;
+  o.fx = fx + plough * fz * (slides ? kappa : sgn(kappa));
+  if (slides && !cappedX) {
+    const dPdu = (plough * fz) / sx;
+    o.dFxdOmega += (dPdu * dt * radiusM) / ax;
+    o.dFxdV += (dPdu * (-dt - (ux * dt * sgn(vx)) / sx)) / ax;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

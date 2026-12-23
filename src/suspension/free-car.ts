@@ -163,6 +163,8 @@ export class FreeCar implements ChassisPort {
   readonly alongSlope = new Float64Array(WHEELS).fill(1);
   /** The enveloped profile under each wheel; null everywhere on a flat road. */
   private ground: readonly (RoadBuffer | null)[] | null = null;
+  /** What each wheel ploughs up when it slides, over its load: SURFACE_PLOUGH of a loose road, nothing on a hard one. */
+  readonly plough = new Float64Array(WHEELS);
   private readonly states: TyreState[] = Array.from({ length: WHEELS }, newTyreState);
   private readonly force = newTyreForces();
   private readonly rEff = new Float64Array(WHEELS);
@@ -353,7 +355,7 @@ export class FreeCar implements ChassisPort {
       }
       const side = c[i]!.side;
       const f = this.force;
-      stepTyre(this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.vy[i]!, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, dt, f);
+      stepTyre(this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.vy[i]!, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, dt, f, this.plough[i]!);
       bus.fx[i] = f.fx;
       bus.fy[i] = f.fy;
       bus.mz[i] = f.mz;

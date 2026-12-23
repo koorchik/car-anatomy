@@ -14,7 +14,7 @@ import type { HeatOptions } from '../brakes/thermal.ts';
 import { Celsius, Kg, Ms, Pa, type Kmh, type S } from '../brakes/units.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakeSpecOf } from './brake-heat.ts';
 import { brakeChassis } from './brake-stops.ts';
@@ -107,6 +107,7 @@ export function blendRunOf(r: BlendRequest): BlendRun {
     soc: r.soc ?? DEFAULT_SOC,
     batteryC: r.batteryC ?? DEFAULT_BATTERY_C,
     surfaceMu: new Float64Array(4).fill(SURFACE_MU[r.surface ?? 'dry']),
+    plough: new Float64Array(4).fill(SURFACE_PLOUGH[r.surface ?? 'dry']),
     rampS: r.rampS,
     heat: r.heat,
     maxS: r.maxS,

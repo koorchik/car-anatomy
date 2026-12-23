@@ -326,13 +326,19 @@ export class BalanceScene implements BrakeScene {
     );
     put('brk-bootKg-value', t('{n} кг', { n: num(setup.bootKg) }));
     put('brk-bootKg-note', t('з ним ідеальна крива піднімається: задні колеса тримають більше'));
-    put('brk-surface-note', t('шина тримає {n} від ваги, що на неї тисне', { n: num(this.grip.mu, 2) }));
-    const dryMu = num(this.grip.mu / SURFACE_MU[setup.surface], 2);
+    const { mu, slideMu } = this.grip;
+    put(
+      'brk-surface-note',
+      slideMu > mu
+        ? t('шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}', { n: num(mu, 2), locked: num(slideMu, 2) })
+        : t('шина тримає {n} від ваги, що на неї тисне', { n: num(mu, 2) }),
+    );
+    const dryMu = num(mu / SURFACE_MU[setup.surface], 2);
     put(
       'brk-tyre-note',
       setup.surface === 'dry'
         ? t('на сухому μ {n}: спільне число сайту для таких шин', { n: dryMu })
-        : t('на сухому μ {n}. Мокре, сніг і лід поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно', { n: dryMu }),
+        : t('на сухому μ {n}. Мокре, сніг, лід і гравій поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно', { n: dryMu }),
     );
     setSegment(host.el('brk-valve'), setup.valve);
     setSegment(host.el('brk-surface'), setup.surface);

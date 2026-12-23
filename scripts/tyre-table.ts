@@ -79,7 +79,7 @@ table(TYRE_TESTS.filter((t) => t.status === 'measured'));
 console.log('\nExcerpts nobody has checked: not shown on the site');
 table(TYRE_TESTS.filter((t) => t.status === 'unchecked'));
 
-const ROADS: Readonly<Record<SurfaceId, readonly number[]>> = { dry: [-20, -4, 7, 20, 33, 45], wet: [2, 7, 16, 30], snow: [-3], ice: [0, -5, -14] };
+const ROADS: Readonly<Record<SurfaceId, readonly number[]>> = { dry: [-20, -4, 7, 20, 33, 45], wet: [2, 7, 16, 30], snow: [-3], ice: [0, -5, -14], gravel: [16] };
 console.log('\nThe model: friction by the temperature of the road, °C (dry: without a heat model the tread stands 20 K above it)');
 console.log(`${''.padEnd(10)}${Object.entries(ROADS).flatMap(([s, ts]) => ts.map((t) => `${s} ${t}`.padStart(9))).join('')}`);
 for (const id of Object.keys(TYRE_TYPES) as TyreId[]) {
