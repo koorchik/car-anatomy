@@ -1,12 +1,13 @@
-// The petrol cycle of src/combustion/ against its sources, at every speed and not only where the tests hold it, and what a
+// The cycle of src/combustion/, petrol and diesel, against its sources, at every speed and not only where the tests hold it, and what a
 // cycle costs. Codes of the sources as in docs/research/in-cylinder.md; docs/in-cylinder-model.md reads this table.
 //
 //   node scripts/cylinder-table.ts
 
 import type { Operating } from '../src/combustion/cylinder.ts';
 import { runCycle } from '../src/combustion/cycle.ts';
+import { firstBurnRate, peakBurnRate, steepestRise } from '../src/combustion/diesel.ts';
 import { findMbt } from '../src/combustion/mbt.ts';
-import { AJ133, AJ133_FIRED, FULL_THROTTLE, PART_THROTTLE, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
+import { AJ133, AJ133_FIRED, F1A, F1A_PLAIN, F1A_POINTS, F1A_UNSEEN, FULL_THROTTLE, PART_THROTTLE, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
 import { CrankRpm, Degrees, kelvinToCelsius, Pascals, PA_PER_BAR } from '../src/shared/units.ts';
 
 const SPEEDS = [1000, 1500, 2000, 3000, 4500, 6000];
@@ -71,3 +72,32 @@ for (const step of [1, 0.5, 0.25]) {
   }
   cells(`${step}°`, `${(100 * error).toFixed(3)} %`, best.toFixed(2));
 }
+
+console.log('\nDiesel F1A against Politecnico di Torino, with a pilot (burn rate ± 30 %, angle ± 1.5°; the last two were never fitted)');
+cells('rpm', 'load', 'burn, %/°', 'measured', 'peak at', 'measured', 'peak, bar', 'delay, ms', 'main lit', 'left over');
+for (const { name, burnRate, peakAngle, operating } of [...F1A_POINTS, ...F1A_UNSEEN]) {
+  const r = runCycle(F1A, { ...operating, step: Degrees(1) });
+  const rate = peakBurnRate(r).rate;
+  cells(operating.speed, name.split(', ')[1]!, mark(100 * rate, 70 * burnRate, 130 * burnRate), (100 * burnRate).toFixed(1),
+    mark(r.sums.peakAngle, peakAngle - 1.5, peakAngle + 1.5), peakAngle, bar(r.sums.peakPressure).toFixed(0),
+    r.diesel!.delay!.toFixed(2), r.diesel!.mainIgnition!.toFixed(1), `${(100 * Math.abs(r.sums.energyError)).toFixed(3)} %`);
+}
+
+const plain = (title: string, rows: [string, typeof F1A, Operating][]): void => {
+  console.log(title);
+  cells('', 'delay, ms', 'first burn', 'rise, bar/°', 'peak, bar', 'at', 'burnt, %', 'exhaust, C', 'efficiency');
+  for (const [name, c, o] of rows) {
+    const r = runCycle(c, o);
+    const { sums } = r;
+    cells(name, r.diesel!.delay!.toFixed(2), (100 * firstBurnRate(r)).toFixed(1), (steepestRise(r) / PA_PER_BAR).toFixed(1), bar(sums.peakPressure).toFixed(1),
+      sums.peakAngle.toFixed(1), (100 * sums.burnt).toFixed(1), kelvinToCelsius(sums.exhaustTemperature).toFixed(0), sums.efficiency.toFixed(3));
+  }
+};
+const { injection } = F1A_PLAIN;
+plain('\nCompression: the F1A at 2000 rpm, no boost, no pilot, 20° of injection from 10° before TDC, λ 1.5\n(first burn: right after the ignition, %/°)',
+  [12, 13.5, 15, 16.5, 18, 19.5, 21].map((compression) => [String(compression), { ...F1A, compression }, F1A_PLAIN]));
+plain('\nLess fuel into the same air: the injector stays open shorter',
+  [1.45, 2, 3, 4, 5].map((lambda) => [`λ ${lambda}`, F1A, { ...F1A_PLAIN, lambda, injection: { ...injection!, duration: Degrees(30 / lambda) } }]));
+plain('\nA pilot, 1.5° of injection from 18° before TDC, ahead of the main one from 6° before TDC',
+  [0, 0.05, 0.1].map((share) => [`${100 * share} %`, F1A,
+    { ...F1A_PLAIN, injection: { ...injection!, start: Degrees(-6), pilot: { start: Degrees(-18), duration: Degrees(1.5), share } } }]));
