@@ -90,7 +90,7 @@ const drawnValves = (v: Engine['spec']['vvt']): unknown =>
 /** Everything about the spec that changes what the 3D model looks like. */
 const geometryKey = (engine: Engine): string => {
   const s = engine.spec;
-  return JSON.stringify([s.layout, s.bore, s.stroke, s.rodRatio, s.compression, s.firingOrder, s.firingIntervals, s.valvetrain, s.valvesPerCyl, s.aspiration, s.valves, s.timing, s.blockMaterial, s.exhaust.groups, s.coverColor, s.tuning?.flywheelKg, s.tuning?.vibrationGain, s.tuning?.counterweightMm, drawnValves(s.vvt)]);
+  return JSON.stringify([s.layout, s.bore, s.stroke, s.rodRatio, s.compression, s.firingOrder, s.firingIntervals, s.valvetrain, s.valvesPerCyl, s.aspiration, s.valves, s.timing, s.blockMaterial, s.exhaust.groups, s.coverColor, s.tuning?.flywheelKg, s.tuning?.balanceShafts, s.tuning?.counterweightMm, drawnValves(s.vvt)]);
 };
 
 export class DesignerPage {

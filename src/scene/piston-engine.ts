@@ -8,11 +8,11 @@ import {
   mod,
   pistonPin,
   strokeAt,
-  vibrationTable,
   type Cylinder,
   type Engine,
   type VibrationTable,
 } from '../engine/kinematics.ts';
+import { shakeTable } from '../engine/vibration.ts';
 import {
   MM,
   hullShape,
@@ -134,7 +134,6 @@ export class PistonEngineModel implements EngineModel {
   private roll = 0;
   private rollVel = 0;
   private readonly valveLift: number;
-  private readonly shakeGain: number;
   /** Phasers, switching cams, lift control and resting cylinders. Inert on engines without them. */
   private gear!: VariableValveGear;
   private readonly live = liveScratch();
@@ -164,13 +163,12 @@ export class PistonEngineModel implements EngineModel {
 
   constructor(engine: Engine) {
     this.engine = engine;
-    this.vib = vibrationTable(engine);
+    this.vib = shakeTable(engine);
     const spec = engine.spec;
     this.materials = createMaterials(spec.coverColor, spec.blockMaterial);
     this.bore = spec.bore * MM;
     this.deck = engine.deck * MM;
     this.valveLift = spec.valves ? spec.valves.lift * MM : this.bore * 0.115;
-    this.shakeGain = spec.tuning?.vibrationGain ?? 1;
     this.group.add(this.mounted);
 
     this.crank = this.buildCrank();
@@ -1318,7 +1316,7 @@ export class PistonEngineModel implements EngineModel {
     const i = Math.floor(mod(state.theta, 360));
     const vib = this.vib;
     const speed = Math.min(1, state.rpm / e.spec.idleRpm);
-    const a = state.shake * 0.0075 * speed * this.shakeGain;
+    const a = state.shake * 0.0075 * speed;
     const x = (vib.fx[i] ?? 0) * a;
     const y = (vib.fy[i] ?? 0) * a;
     const pitch = (vib.pitch[i] ?? 0) * a * 0.28;
