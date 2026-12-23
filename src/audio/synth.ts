@@ -25,10 +25,11 @@ export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
  * others: SMT measured a mature electric car's gear orders at the driver's ear more than 20 dBA under the total noise,
  * with only the road to mask them (research §18.1), so with an engine running they sit at least that far under
  * anywhere. The cabin's filter takes the engine's highs and the bay's mix has less exhaust, so the whine's share grows
- * there by itself: these gains keep it 20–25 dBA under on the pull in second (tests/drivetrain-sound.test.ts 5), the
- * largest share in the cabin, where the box reaches through the floor and the tunnel.
+ * there by itself: these gains keep it 20–25 dBA under on the pull in second in every car that whines
+ * (tests/drivetrain-sound.test.ts 5), the largest share in the cabin, where the box reaches through the floor and the
+ * tunnel. The M3 E46, whose cabin hears the least of its engine, sets the cabin's.
  */
-export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, cabin: 0.72 };
+export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, cabin: 0.7 };
 /**
  * "Gearbox only": the engine falls silent and the gears are heard as in an electric car, where no engine masks them.
  * A linear gain over the whine's level by the exhaust, +20 dB: most of the margin the trim took away comes back, and
