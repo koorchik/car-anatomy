@@ -66,6 +66,7 @@ export class DrivetrainDesignerPage {
   private pinned: DrivelineDesign | null = null;
   /** The figures before the control being moved was first touched, to say what moving it did. */
   private before: { key: DesignKey; metrics: DriveMetric[] } | null = null;
+  private compared: { design: DrivelineDesign; site: SiteTime; metrics: DriveMetric[] } | null = null;
   private note3d: StatusCard | null = null;
   private present = false;
   private readonly borrowed: Array<() => void> = [];
@@ -151,8 +152,16 @@ export class DrivetrainDesignerPage {
       const same = encodeDriveline(wanted) === encodeDriveline(this.design);
       if (!same || arriving) this.setDesign(wanted, this.noteOf(route), arriving);
       else this.writeTitle();
-    } else if (arriving) this.setDesign(savedDesign() ?? this.design, route.path.length ? t('У цьому посиланні немає приводу, який можна прочитати.') : '', true);
-    else this.writeTitle();
+    } else {
+      const unread = route.path.length ? t('У цьому посиланні немає приводу, який можна прочитати.') : '';
+      if (arriving) this.setDesign(savedDesign() ?? this.design, unread, true);
+      else {
+        // The menu's own link, or a link nobody can read, over the design shown: it stays, and the address says so again.
+        if (unread) this.panel.setNote(unread);
+        this.writeTitle();
+        this.scheduleUrl();
+      }
+    }
     if (arriving) {
       this.ctx.time.refresh();
       this.ctx.time.open('real');
@@ -248,7 +257,7 @@ export class DrivetrainDesignerPage {
   private write(): void {
     const { perf, design, site, pinned } = this;
     const compared = pinned ?? (isFactory(design) ? null : factoryDesign(design.donor));
-    const was = compared && shownMetrics(evaluateDriveline(compared, { siteTo100S: site }), site);
+    const was = compared && this.comparedMetrics(compared);
     this.results.update({ perf, now: shownMetrics(perf, site), was, wasName: pinned ? t('Зафіксований') : t('Заводський'), waiting: site === undefined });
     const code = encodeDriveline(design);
     this.panel.sync(design, DRIVELINE_PRESETS.find((p) => p.design().donor === design.donor && encodeDriveline(p.design()) === code)?.id ?? null);
@@ -256,6 +265,13 @@ export class DrivetrainDesignerPage {
     this.deck.setDesign(design);
     this.writeTitle();
     this.scheduleCauses();
+  }
+
+  /** The figures of the design to compare with, which stays the same while a slider moves: asked of the model once. */
+  private comparedMetrics(design: DrivelineDesign): DriveMetric[] {
+    const { site } = this;
+    if (this.compared?.design !== design || this.compared.site !== site) this.compared = { design, site, metrics: shownMetrics(evaluateDriveline(design, { siteTo100S: site }), site) };
+    return this.compared.metrics;
   }
 
   // ---- What moves a figure ----

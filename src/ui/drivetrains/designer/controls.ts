@@ -35,6 +35,8 @@ const SLIDER_STEPS = 100;
 const SIDE_BY_SIDE: ReadonlySet<DesignKey> = new Set<DesignKey>(['driven', 'primary']);
 /** Options tried behind «?». */
 const PREVIEWS = 4;
+/** An open «?» is written anew this long after the last change. */
+const HELP_MS = 300;
 /** Groups closed at first: what most visitors come for is above them. */
 const CLOSED: ReadonlySet<ControlGroup> = new Set<ControlGroup>(['brakes', 'gears']);
 
@@ -49,6 +51,8 @@ interface Row {
   control: DrivelineControl;
   root: HTMLElement;
   sync(d: DrivelineDesign): void;
+  /** Writes an open «?» anew for the design as it now stands. */
+  explain(): void;
 }
 
 /** A slider's step: a hundredth of the range, rounded to what the figure shows. */
@@ -72,6 +76,7 @@ export class ControlsPanel {
   private readonly note: HTMLElement;
   private readonly pinButton: HTMLButtonElement;
   private readonly body = make('div');
+  private helpTimer = 0;
   private readonly groups = new Map<ControlGroup, { node: HTMLDetailsElement; body: HTMLElement }>();
   private rows: Row[] = [];
   private signature = '';
@@ -131,7 +136,7 @@ export class ControlsPanel {
     this.pinButton.setAttribute('aria-pressed', String(on));
   }
 
-  /** Every control as the design has it; the rows are built anew only when other ones apply. `preset` is the starting design shown, if it still is one. */
+  /** Every control as the design has it; a row stays as it is, with its open «?», while its control applies. `preset` is the starting design shown, if it still is one. */
   sync(d: DrivelineDesign, preset: string | null): void {
     this.design = d;
     const controls = controlsOf(d);
@@ -140,7 +145,8 @@ export class ControlsPanel {
       this.signature = signature;
       // The control being moved keeps the focus, for the arrow keys.
       const focused = this.rows.find((r) => r.root.contains(document.activeElement))?.control.key;
-      this.rows = controls.map((c) => this.row(c));
+      const kept = new Map(this.rows.map((r) => [r.control.key, r]));
+      this.rows = controls.map((c) => kept.get(c.key) ?? this.row(c));
       for (const [id, { node, body }] of this.groups) {
         const mine = this.rows.filter((r) => r.control.group === id);
         body.replaceChildren(...mine.map((r) => r.root));
@@ -151,6 +157,11 @@ export class ControlsPanel {
     }
     for (const row of this.rows) row.sync(d);
     this.start.value = preset ?? '';
+    // What an open «?» says a move would do is true of one design only. Each try runs the model, so it waits for a pause.
+    window.clearTimeout(this.helpTimer);
+    this.helpTimer = window.setTimeout(() => {
+      for (const row of this.rows) row.explain();
+    }, HELP_MS);
   }
 
   /** What the last move of a control did, under it. */
@@ -211,8 +222,7 @@ export class ControlsPanel {
       root.innerHTML = `<div class="dl-ctl-head"><label class="check" for="${id}"><input type="checkbox" id="${id}" /><span>${FIELD_NAMES[key]()}</span></label></div>`;
       const box = root.querySelector('input')!;
       box.addEventListener('change', () => this.host.edit(key, box.checked));
-      this.help(root, control);
-      return { control, root, sync: (d) => void (box.checked = d[key]) };
+      return { control, root, explain: this.help(root, control), sync: (d) => void (box.checked = d[key]) };
     }
     if (choicesOf(this.design, key)) return this.choice(control, root, id);
     const number = key as NumberKey;
@@ -224,10 +234,11 @@ export class ControlsPanel {
       const { min, max } = rangeOf(this.design, number);
       this.host.edit(key, Math.min(max, Math.max(min, Number(slider.value))));
     });
-    this.help(root, control);
+    const explain = this.help(root, control);
     return {
       control,
       root,
+      explain,
       sync: (d) => {
         const { min, max } = rangeOf(d, number);
         slider.min = String(min);
@@ -251,10 +262,11 @@ export class ControlsPanel {
     const box = root.lastElementChild as HTMLElement;
     let drawn = '';
     if (!side) box.addEventListener('change', () => this.host.edit(key, (box as HTMLSelectElement).value as DesignValue));
-    this.help(root, control);
+    const explain = this.help(root, control);
     return {
       control,
       root,
+      explain,
       sync: (d) => {
         const options = choicesOf(d, key)!;
         if (options.join() !== drawn) {
@@ -269,7 +281,7 @@ export class ControlsPanel {
   }
 
   /** «?» beside a control: what it is, and what the model says moving it would do. */
-  private help(root: HTMLElement, control: DrivelineControl): void {
+  private help(root: HTMLElement, control: DrivelineControl): () => void {
     const { key } = control;
     const button = make('button', 'dld-help-button', '?');
     button.type = 'button';
@@ -279,11 +291,15 @@ export class ControlsPanel {
     text.hidden = true;
     root.querySelector('.dl-ctl-head')!.append(button);
     root.append(text);
+    const explain = (): void => {
+      if (!text.hidden) text.innerHTML = `<p>${FIELD_HELP[key]()}</p>${this.previews(control)}`;
+    };
     button.addEventListener('click', () => {
       text.hidden = !text.hidden;
       button.setAttribute('aria-expanded', String(!text.hidden));
-      if (!text.hidden) text.innerHTML = `<p>${FIELD_HELP[key]()}</p>${this.previews(control)}`;
+      explain();
     });
+    return explain;
   }
 
   private previews(control: DrivelineControl): string {
