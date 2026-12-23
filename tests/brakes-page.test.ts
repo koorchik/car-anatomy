@@ -239,7 +239,7 @@ describe('the figures of the articles', () => {
 
   it('lead to the whole car, the engine and the suspension the site has', () => {
     const hrefs = (id: string): string[] => carPages(carBodyById(id)!).map((l) => l.href);
-    expect(hrefs('porsche-718-cayman-gt4')).toEqual(expect.arrayContaining(['#/car/porsche-718-cayman-gt4', '#/engines/b6/porsche-718-gt4-4-0-pdk', '#/suspensions/macpherson/porsche-718-cayman-gt4', '#/drivetrains/mr']));
+    expect(hrefs('porsche-718-cayman-gt4')).toEqual(expect.arrayContaining(['#/car/porsche-718-cayman-gt4', '#/engines/b6/porsche-718-gt4-4-0-pdk', '#/suspensions/macpherson/porsche-718-cayman-gt4?axle=front', '#/suspensions/macpherson/porsche-718-cayman-gt4?axle=rear', '#/drivetrains/mr']));
     expect(hrefs('bmw-m3-e30')).toEqual(expect.arrayContaining(['#/car/bmw-m3-e30', '#/engines/i4/bmw-m3-e30-s14', '#/suspensions/semi-trailing', '#/drivetrains/fr']));
     expect(hrefs('luaz-969m')[0]).toMatch(/^#\/designer\//);
     // The Tesla has neither an engine nor an overview: only its layout's page may join, once it opens.
