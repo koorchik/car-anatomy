@@ -113,6 +113,12 @@ describe('the knock limit', () => {
     expect(e85.limit).toBeLessThanOrEqual(e85.best);
   });
 
+  it('does let E85 have it from 3000 rpm, where the end gas has half the time', () => {
+    const o = burning('e85', { speed: CrankRpm(3000) });
+    const { spark } = findMbt(squeezed(12.5), o);
+    expect(knockLimitedSpark(squeezed(12.5), { ...o, spark })).toBeLessThan(spark);
+  });
+
   it('lies between a spark that knocks and one that does not', () => {
     for (const { cylinder, o, limit } of [a92, a98, e85]) {
       const share = (spark: number): number => knockOf(runCycle(cylinder, { ...o, spark: Degrees(spark) }))?.share ?? 0;
