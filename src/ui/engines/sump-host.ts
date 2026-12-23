@@ -246,7 +246,7 @@ export class SumpMode {
       systems.sim.oilSupply = 1;
       if (this.forcesBefore) balance?.show(true);
       stage.fitScale = 0.68;
-      stage.setOrbit(!s.reducedMotion);
+      stage.setOrbit(true);
     }
     // Space plays the lap here and , . move through it; the layer keys and the ignition stay off. The speeds stand
     // inactive here (EnginesSection.time) and come back after.
