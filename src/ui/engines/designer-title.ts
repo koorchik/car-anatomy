@@ -1,9 +1,9 @@
 // What the engine designer's page says to the shell's TitleBlock (the plan of one layout): the design's name, its line,
-// and the modes 'Overview / On the dyno'. The shell adds the Crumbs and 'All engines: N', and no neighbours: the
+// the modes 'Overview / On the dyno' and 'Put in the car' (src/ui/widgets/into-car.ts). The shell adds the Crumbs and 'All engines: N', and no neighbours: the
 // designer is no item of the catalogue. Pure, so the tests read it in Node.
 
 import { t } from '../../i18n/t.ts';
-import type { PageMode, TitleState } from '../../shell/title-block.ts';
+import type { PageAction, PageMode, TitleState } from '../../shell/title-block.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -20,6 +20,6 @@ export function designerModes(onDyno: boolean): PageMode[] {
 }
 
 /** What the designer says of its page to the shell's TitleBlock. */
-export function designerTitle(name: string, summary: string, onDyno: boolean): TitleState {
-  return { title: name, sub: esc(summary), modes: designerModes(onDyno) };
+export function designerTitle(name: string, summary: string, onDyno: boolean, actions: PageAction[] = []): TitleState {
+  return { title: name, sub: esc(summary), modes: designerModes(onDyno), actions };
 }

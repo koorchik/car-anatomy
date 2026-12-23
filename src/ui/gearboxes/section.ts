@@ -526,7 +526,7 @@ export class GearboxSection implements Section {
   private showTitle(): void {
     if (this.away) return;
     if (this.onDesigner) {
-      // The designer says what it is itself (its title.ts), 'Put in the car' among its actions after the car builder.
+      // The designer says what it is itself (its title.ts), 'Put in the car' its main action.
       this.ctx.demos.offer([]);
       if (this.designer) this.ctx.title.set(this.designer.titleState());
       return;
@@ -849,7 +849,7 @@ export class GearboxSection implements Section {
       this.present();
     } else if (wanted && module.gearboxDesignerRoute(page.current).path[0] !== route.path[0]) {
       // Another design's link opened over this one.
-      page.setDesign(wanted);
+      page.open(wanted);
     }
   }
 
@@ -869,6 +869,7 @@ export class GearboxSection implements Section {
         this.playback = { run, time: 0, gear: '', at };
       },
       stopPlay: () => this.stopPlayback(),
+      carCard: () => this.ctx.status.card('into-car'),
     });
     this.el('gbx-designer-params').append(page.controlsHost);
     this.el('gbx-designer-results').append(page.results.root);

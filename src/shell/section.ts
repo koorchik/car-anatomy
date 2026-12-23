@@ -298,6 +298,17 @@ export interface StatusCardContent {
   title?: string;
   text?: string;
   tone?: StatusTone;
+  /** A few short rows between the title and the text: figures before and after. */
+  lines?: readonly string[];
+  /** What the visitor can do about it. A card with buttons asks for an answer: a phone opens its strip with it. */
+  actions?: readonly StatusAction[];
+}
+
+export interface StatusAction {
+  key: string;
+  label: string;
+  primary?: boolean;
+  run(): void;
 }
 
 /** A live card over the stage (status-cards.ts). It starts hidden. */
