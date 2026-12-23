@@ -440,7 +440,9 @@ export const CAR_EN: Record<string, string> = {
   'Зубці головної передачі': 'Final drive teeth',
   '{crown} : {pinion}': '{crown}:{pinion}',
   'Блокування під тягою': 'Locking under power',
+  'Блокування під гальмуванням двигуном': 'Locking on overrun',
   '{pct} %': '{pct}%',
+  'Попереднє стиснення самоблока виробник не публікує.': 'The maker does not publish the preload of the limited-slip differential.',
   'Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.':
     'The maker publishes neither the locking under engine braking nor the preload of the limited-slip differential.',
   'косі важелі': 'semi-trailing arms',
