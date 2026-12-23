@@ -367,13 +367,16 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
   const bevelBox = hung === 'rear' || (through && front.drive?.final.kind === 'helical');
   const shafts: ShaftPlan[] = [];
   let centre: CentrePlan | null = null;
-  const far: AxleName = hung ?? 'rear';
+  // A front axle driven alone from a gearbox away from it has the car's one shaft (a drivetrain design, design-inputs.ts).
+  const frontAlone = d.link === null && front.drive !== null && !front.drive.inBox;
+  const far: AxleName = hung ?? (frontAlone ? 'front' : 'rear');
   const farDrive = (far === 'front' ? front : rear).drive;
   // A beam lifted by its hubs takes the shaft's end up with its pinion.
   const lift = farDrive?.solid && farDrive.hub ? farDrive.centre[2] - d.driveline.diffOutputs[far]![2] : 0;
   const path = points?.map((p, k): Vec3 => (k === points.length - 1 ? [p[0], p[1], p[2] + lift] : p));
   const farShaft = d[far]?.shaft;
-  if (path && farDrive && farShaft) {
+  // The axle in the gearbox's own case needs no shaft to it, unless something hangs it there.
+  if (path && farDrive && farShaft && (hung !== null || !farDrive.inBox)) {
     const [c, end] = [farDrive.centre, path.at(-1)!];
     const out = unit([c[0] - end[0], c[1] - end[1], c[2] - end[2]]);
     const behindUnit = d.link !== null && hung === null && !bevelBox;

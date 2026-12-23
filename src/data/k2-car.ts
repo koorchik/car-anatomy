@@ -34,6 +34,8 @@ export interface K2Request {
   /** Shared car id: a car with a chassis (hasK2Car). */
   car: string;
   lane: K2Lane;
+  /** A design of the drivetrain designer by its code (design-run.ts), in place of the lane and the figures. */
+  design?: string;
   figures?: K2Figures;
   /** Front share of the free centre in the 'split' lane. */
   splitFront?: number;

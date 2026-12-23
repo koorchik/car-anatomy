@@ -7,7 +7,7 @@ import { G } from '../vehicle/constants.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import type { LaunchSpec } from '../vehicle/launch-driver.ts';
 import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
-import { CENTRE_FRONT, CENTRE_REAR, freeCentreShare, FRONT, HUB_LOCKS, overallRatio, RANGE_HIGH, REAR, type AwdDrive } from './awd.ts';
+import { CENTRE_BIAS_FRONT, CENTRE_BIAS_REAR, CENTRE_FRONT, CENTRE_REAR, freeCentreShare, FRONT, HUB_LOCKS, overallRatio, RANGE_HIGH, REAR, type AwdDrive } from './awd.ts';
 import { primaryAxle } from './awd-car.ts';
 import { CRANK, gearHeld, isDualClutch, rigidMass, WHEEL_LEFT, type CarDrive } from './car-model.ts';
 import { buildCore, type CoreDraft } from './core.ts';
@@ -39,7 +39,8 @@ export function awdRunMasses(ad: AwdDrive): { locked: number[]; down: number[]; 
   };
   const core = buildCore(draft);
   const has = (id: string): boolean => core.elements.ids.includes(id);
-  const own = [RANGE_HIGH, ...(partTime?.engaged ? HUB_LOCKS : [])].filter(has);
+  // The plates of a centre with a lock of its own each way (biasDraft) float behind one-way clutches; here they turn with their outputs.
+  const own = [RANGE_HIGH, CENTRE_BIAS_FRONT, CENTRE_BIAS_REAR, ...(partTime?.engaged ? HUB_LOCKS : [])].filter(has);
   const standing = partTime && !partTime.engaged && HUB_LOCKS.some(has) ? (first === FL ? [CENTRE_REAR, REAR + SIDE_LEFT] : [CENTRE_FRONT, FRONT + SIDE_LEFT]) : [];
   const wheels = { radius: ad.radius, driven: slots };
   return {
