@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { finiteNumber, oneOf } from '../src/shared/parse.ts';
 import {
-  BarAbsolute, BarGauge, CrankRpm, Degrees, degToRad, KmPerH, kmhToMps, Kilograms, Litres, LitresPerMin, Metres, MetresPerS, Millimetres, mmToM,
+  BarAbsolute, BarGauge, barToPa, Celsius, celsiusToKelvin, CrankRpm, Degrees, degToRad, KmPerH, kmhToMps, Kelvin, kelvinToCelsius, Kilograms, Litres, LitresPerMin, Metres, MetresPerS, Millimetres, mmToM,
   mmToScene, mpsToKmh, Pascals, paToBar, perMinToPerS, perSToPerMin, Radians, radToDeg, radSToRpm, RadPerS, Rpm, rpmToRadS, SceneUnits, sceneToM, sceneToMm,
   type Along, type Bar, type Plain,
 } from '../src/shared/units.ts';
@@ -45,6 +45,9 @@ export function refused(m: Metres, mm: Millimetres, rpm: Rpm, engine: CrankRpm, 
   radSToRpm(engine);
   // @ts-expect-error absolute pressure for gauge
   takesGauge(absolute);
+  const takesKelvin = (_: Kelvin): void => {};
+  // @ts-expect-error a gas's temperature counts from absolute zero
+  takesKelvin(Celsius(20));
 
   const felt: { x: Metres } & Along<'body'> = { x: m };
   const inCar = (_: { x: Metres } & Along<'car'>): void => {};
@@ -80,6 +83,9 @@ describe('units', () => {
     expect(sceneToM(SceneUnits(10))).toBe(1);
     expect(sceneToMm(SceneUnits(1))).toBe(100);
     expect(paToBar(Pascals(100_000))).toBe(1);
+    expect(barToPa(BarAbsolute(1.5))).toBe(150_000);
+    expect(celsiusToKelvin(Celsius(25))).toBeCloseTo(298.15, 12);
+    expect(kelvinToCelsius(Kelvin(273.15))).toBe(0);
     expect(perSToPerMin(perMinToPerS(LitresPerMin(30)))).toBe(30);
   });
 });
