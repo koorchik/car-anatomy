@@ -169,7 +169,7 @@ export class ControlsPanel {
       }
       this.placeEffects();
       turning?.focus({ preventScroll: true });
-      if (focused) this.rowOf(focused)?.root.querySelector<HTMLElement>('input, select, [aria-pressed="true"]')?.focus({ preventScroll: true });
+      if (focused) this.focusRow(this.rowOf(focused));
     }
     for (const row of this.rows) row.sync(d);
     const axis = engineAxisOf(d);
@@ -215,9 +215,13 @@ export class ControlsPanel {
     if (!row) return;
     this.groups.get(row.control.group)!.node.open = true;
     row.root.scrollIntoView({ block: 'center' });
-    // The «?» stands before the control in the row.
-    row.root.querySelector<HTMLElement>('input, select, button[data-v]')?.focus({ preventScroll: true });
+    this.focusRow(row);
     this.flash([key]);
+  }
+
+  /** The control itself, the chosen one of several buttons, and not the «?» that stands before it in the row. */
+  private focusRow(row: Row | undefined): void {
+    row?.root.querySelector<HTMLElement>('input, select, [aria-pressed="true"]')?.focus({ preventScroll: true });
   }
 
   private rowOf(key: DesignKey): Row | undefined {
