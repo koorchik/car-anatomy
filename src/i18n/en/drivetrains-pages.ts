@@ -1139,4 +1139,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Друга вісь не бере нічого: так вирішує вибрана програма, а не запізнення.': 'The other axle takes nothing over: the program chosen decides that, not the lag.',
   'Передня вісь підхоплює тягу через {a} з мотором, {b} з дисками PTM і {c} з муфтою.': 'The front axle takes the thrust over after {a} with the motor, {b} with the PTM plates and {c} with the coupling.',
   'Задня вісь підхоплює тягу через {a} з мотором, {b} з дисками PTM і {c} з муфтою.': 'The rear axle takes the thrust over after {a} with the motor, {b} with the PTM plates and {c} with the coupling.',
+  // The tyres of the scenes on ice and in a turn (tyre-control.ts)
+  'Шини': 'Tires',
+  'Порівняти шини': 'Compare tires',
 };

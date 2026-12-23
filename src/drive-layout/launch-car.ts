@@ -5,7 +5,8 @@
 import { HP_PER_KW } from '../engine/torque-map.ts';
 import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { roadLoadCoeffs, roadLoadN } from '../vehicle/road-load.ts';
-import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { shodShare, shoeOf, type Shoe } from '../tyres/shod.ts';
+import { SURFACE_IDS, type SurfaceId } from '../vehicle/surface.ts';
 import { longitudinalOf, tyreFor } from '../vehicle/tyre.ts';
 import type { LaunchCar, LaunchLane } from './launch-bound.ts';
 
@@ -18,13 +19,15 @@ export const DRIVE_EFFICIENCY = 0.9;
 /** What the visitor sets. Mass with the driver; splitFront is the front share the fixed centre holds. */
 export interface LaunchSetup {
   surface: SurfaceId;
+  /** The tyres on it; absent: shod for the weather (SURFACE_MU). */
+  tyre?: Shoe;
   massKg: number;
   frontShare: number;
   cgHeightM: number;
   splitFront: number;
 }
 
-export type LaunchNumber = Exclude<keyof LaunchSetup, 'surface'>;
+export type LaunchNumber = Exclude<keyof LaunchSetup, 'surface' | 'tyre'>;
 
 export const LAUNCH_RANGES: Readonly<Record<LaunchNumber, { min: number; max: number; step: number }>> = {
   massKg: { min: 800, max: 3000, step: 10 },
@@ -40,7 +43,9 @@ export function clampSetup(setup: LaunchSetup, factory: LaunchSetup): LaunchSetu
     const value = setup[key];
     return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : factory[key];
   };
+  const tyre = shoeOf(setup.tyre);
   return {
+    ...(tyre === 'weather' ? {} : { tyre }),
     surface: SURFACE_IDS.includes(setup.surface) ? setup.surface : factory.surface,
     massKg: number('massKg'),
     frontShare: number('frontShare'),
@@ -57,10 +62,13 @@ export function clampSetup(setup: LaunchSetup, factory: LaunchSetup): LaunchSetu
 export const ownLane = (car: Pick<CarBody, 'drive'>, alone: 'front' | 'rear' | null = null): LaunchLane =>
   car.drive !== 'awd' ? car.drive : alone === null ? 'split' : alone === 'front' ? 'fwd' : 'rwd';
 
+/** The road's share of the dry friction of the car's own tyre under a setup: what each wheel's surfaceMu takes. */
+export const roadShareOf = (car: Pick<CarBody, 'tyre'>, { surface, tyre = 'weather' }: Pick<LaunchSetup, 'surface' | 'tyre'>): number => shodShare(tyre, surface, car.tyre.id);
+
 /** The car of a setup. Rolling resistance grows with the mass, drag does not. */
 export function launchCarOf(car: CarBody, powerHp: number, setup: LaunchSetup): LaunchCar {
   const tyre = longitudinalOf(tyreFor(car));
-  const share = SURFACE_MU[setup.surface];
+  const share = roadShareOf(car, setup);
   const load = roadLoadCoeffs(car);
   const rolling = setup.massKg / drivingMassKg(car);
   const scaled = { ...load, a: load.a * rolling, b: load.b * rolling, massKg: setup.massKg };

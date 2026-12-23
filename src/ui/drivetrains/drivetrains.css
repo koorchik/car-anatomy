@@ -133,6 +133,28 @@ body.section-drivetrains .hint {
   color: var(--bone);
 }
 
+.dl-shod td {
+  white-space: nowrap;
+}
+
+/* The name of a row that puts its road and tyres on the race. */
+.dl-watch {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.dl-watch:hover {
+  text-decoration-color: currentcolor;
+}
+
 /* The dash */
 .dash > .dl-now {
   flex: 0 0 330px;

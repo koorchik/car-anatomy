@@ -9,6 +9,7 @@ import { LAUNCH_RANGES, type LaunchNumber } from '../../drive-layout/launch-car.
 import { t } from '../../i18n/t.ts';
 import { SURFACE_IDS } from '../../vehicle/surface.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
+import { shoeSelectHtml } from '../widgets/shoe.ts';
 import { esc, surfaceName } from './words.ts';
 
 const chip = (lane: string): string => `<i class="dl-chip" data-lane="${lane}" aria-hidden="true"></i>`;
@@ -46,6 +47,11 @@ export const settingsHtml = (): string => `<div class="panel-scroll dl-settings"
       <span class="dl-ctl-head"><span>${t('Дорога')}</span></span>
       <div class="segmented dl-surface" id="dl-surface" role="group" aria-label="${t('Дорога')}">${SURFACE_IDS.map((s) => `<button type="button" data-v="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
     </div>
+    <div class="dl-ctl">
+      <label class="dl-ctl-head" for="dl-tyre"><span>${t('Шини')}</span></label>
+      ${shoeSelectHtml('dl-tyre')}
+      <p class="dl-note"><span id="dl-tyre-note"></span> <a id="dl-tyre-link" href="#/" hidden>${t('Порівняти шини')}</a></p>
+    </div>
     ${slider('cgHeightM', t('Висота центра мас'))}
     ${slider('frontShare', t('Вага на передній осі'))}
     ${slider('splitFront', t('Поділ повного приводу'))}
@@ -61,6 +67,12 @@ export const resultsHtml = (): string => `<div class="panel-scroll dl-results" i
       <tbody>${LAUNCH_LANES.map((lane) => `<tr data-lane="${lane}"><th scope="row">${chip(lane)}<span data-cell="name"></span><small data-cell="by"></small></th><td data-cell="limit"></td><td><span data-cell="time"></span><small data-cell="when"></small></td></tr>`).join('')}</tbody>
     </table>
     <p class="dl-note" id="dl-time-note"></p>
+    <h3>${t('Привід чи шини')}</h3>
+    <table class="dl-table dl-shod">
+      <thead><tr><th scope="col" id="dl-shod-road"></th><th scope="col">${t('Рушає')}</th><th scope="col">${t('У повороті')}</th></tr></thead>
+      <tbody>${(['four', 'two'] as const).map((side) => `<tr><th scope="row"><i class="dl-chip" id="dl-shod-${side}-chip" aria-hidden="true"></i><button type="button" class="dl-watch" id="dl-shod-${side}" title="${t('Показати цей заїзд')}"></button></th><td id="dl-shod-${side}-pull"></td><td id="dl-shod-${side}-bend"></td></tr>`).join('')}</tbody>
+    </table>
+    <p class="dl-note" id="dl-shod-note"></p>
     <h3>${t('Найкращий поділ')}</h3>
     <p class="dl-big"><b id="dl-ideal"></b> <span>${t('вперед : назад')}</span></p>
     <p id="dl-ideal-note"></p>

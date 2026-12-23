@@ -187,4 +187,27 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'перекид': 'tips over',
   'не дійшло': 'not reached',
   'Мотор на кожній осі': 'A motor on each axle',
+  // The choice of tyres and what it does beside the drive (section.ts, four-or-winter-text.ts)
+  'Шини': 'Tires',
+  'Порівняти шини': 'Compare tires',
+  'шини: {name}': 'tires: {name}',
+  '{drive}: {tyres}': '{drive}: {tyres}',
+  'Привід чи шини': 'Drive or tires',
+  'Рушає': 'Pulls away',
+  'У повороті': 'In a bend',
+  'На снігу': 'On snow',
+  'На льоду': 'On ice',
+  'Показати цей заїзд': 'Show this race',
+  'На снігу два ведучі колеса на зимових шинах рушають краще за чотири на літніх: {a} g проти {b}.':
+    'On snow, two driven wheels on winter tires pull away better than four on touring tires: {a} g against {b}.',
+  'На льоду два ведучі колеса на зимових шинах рушають краще за чотири на літніх: {a} g проти {b}.':
+    'On ice, two driven wheels on winter tires pull away better than four on touring tires: {a} g against {b}.',
+  'На снігу чотири ведучі колеса на літніх шинах ще рушають краще за два на зимових: {b} g проти {a}.':
+    'On snow, four driven wheels on touring tires still pull away better than two on winter tires: {b} g against {a}.',
+  'На льоду чотири ведучі колеса на літніх шинах ще рушають краще за два на зимових: {b} g проти {a}.':
+    'On ice, four driven wheels on touring tires still pull away better than two on winter tires: {b} g against {a}.',
+  'У повороті авто на зимових тримає в {k} раза більше, на гальмах теж: кермо й гальма не питають, скільки коліс ведучі.':
+    'In a bend the car on winter tires holds {k} times as much, and under braking too: the steering and the brakes do not ask how many wheels are driven.',
+  'Це те саме авто як із заводу; тертя типів шин оцінено за тестами.': 'This is the same car as made; the friction of the tire types is estimated from tests.',
+  'Гальмівний шлях на них': 'Stopping distance on them',
 };
