@@ -18,7 +18,7 @@ import {
   driverTorque, manualTorque, sideForceMoment, spindleMoment, splitMuSteer, standstillMoment, tyreAligning,
 } from './steering-forces.ts';
 import { G } from './forces.ts';
-import { tyreAt } from '../vehicle/tyre.ts';
+import { carTyre } from '../vehicle/car-tyre.ts';
 import { TYRE_MU } from '../vehicle/tyre-data.ts';
 
 /** Lateral acceleration of the bend whose steering-wheel torque is reported, and longitudinal acceleration of the drive
@@ -186,7 +186,7 @@ export function evaluateSteering(spec: ChassisSpec): SteeringPerformance | null 
   const m = spec.body.massKg;
   const frontN = m * G * spec.body.frontShare;
   const fz = frontN / 2;
-  const tyre = tyreAt(spec.tyre, (m * G) / 4);
+  const tyre = carTyre(spec.tyre, (m * G) / 4);
   const fy = (m * STEER_LEVEL_G * G * spec.body.frontShare) / 2;
   const aligning = tyreAligning(tyre, fz, fy);
   const bendNm = 2 * sideForceMoment(fy, aligning.mz, k.trail, k.caster, k.kpi);

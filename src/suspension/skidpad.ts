@@ -248,7 +248,10 @@ export class SkidpadRun {
       // The settling at the start is not part of the slow rise.
       if (k * SAMPLE_EVERY_S < SKIDPAD_SETTLE_S) continue;
       const g = tr.ay[k]! / G;
-      if (g >= lo && g <= hi) {
+      // Only the first rise through the range: once the car has run wide or spun, a_y falls back through it with the
+      // front wheels far past their peak, and those points say nothing of the gradient.
+      if (g > hi) break;
+      if (g >= lo) {
         xs.push(g);
         ys.push(tr.understeer[k]!);
       }
