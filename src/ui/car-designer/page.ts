@@ -231,7 +231,6 @@ export class CarDesignerPage {
     );
     attribute(canvas, 'aria-label', t('Тривимірна модель твоєї збірки. Перетягуй, щоб обертати, коліщатком наближай.'));
     attribute(root.querySelector('#panel'), 'aria-label', t('Параметри'));
-    attribute(results, 'aria-label', t('Показники'));
     attribute(root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі'));
     text('#panel-toggle-closed', t('Параметри'));
     const body = document.body;

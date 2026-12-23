@@ -208,6 +208,34 @@ function showCurrent(row: Element): void {
 }
 
 /**
+ * Which of a row's links and buttons has focus, to find its like in the row written again: an action by its key, a
+ * neighbour by its side, anything else (a chip, a mode, 'All …') by its place, since its address follows the page's.
+ */
+export interface FocusKey {
+  action?: string;
+  rel?: string;
+  at: number;
+}
+
+/** What focusKey and focusAgain need of an element, for the tests. */
+type FocusItem = Pick<HTMLElement, 'dataset' | 'getAttribute'>;
+
+export function focusKey(items: readonly FocusItem[], focused: unknown): FocusKey | null {
+  const at = items.findIndex((el) => el === focused);
+  if (at < 0) return null;
+  return { action: items[at]!.dataset.action, rel: items[at]!.getAttribute('rel') ?? undefined, at };
+}
+
+/** The like of what had focus among the row's new items; a list's end has no neighbour on that side, so the other one. */
+export function focusAgain<T extends FocusItem>(items: readonly T[], key: FocusKey): T | undefined {
+  if (key.action !== undefined) return items.find((el) => el.dataset.action === key.action);
+  if (key.rel !== undefined) return items.find((el) => el.getAttribute('rel') === key.rel) ?? items.find((el) => el.getAttribute('rel') !== null);
+  return items[Math.min(key.at, items.length - 1)];
+}
+
+const itemsOf = (row: Element | null | undefined): HTMLElement[] => (row ? [...row.querySelectorAll<HTMLElement>('a, button')] : []);
+
+/**
  * The block on the page: the rows after the Crumbs (which the menu keeps, menu.ts) in a container of the skeleton. Only
  * a row whose markup changed is written again, so a link under the pointer or in focus stays put when another row
  * changes. Clicks on the actions and the list of modes are handled here.
@@ -218,6 +246,8 @@ export class TitleBlock {
   private actions: readonly PageAction[] = [];
   /** The reason shown under the tabs for an inactive mode tapped, and the timer that takes it away. */
   private why: { node: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
+  /** The focus a row taken away had, for the same row of the page that comes in its place (a section's pages change). */
+  private lostFocus: { region: Region; key: FocusKey } | null = null;
 
   constructor(el: HTMLElement) {
     this.el = el;
@@ -236,7 +266,10 @@ export class TitleBlock {
       }
       const open = target.closest<HTMLButtonElement>('.mode-menu-open');
       if (open) this.openModes(open.getAttribute('aria-expanded') !== 'true');
-      else if (target.closest('.mode-menu-list a')) this.openModes(false);
+      else if (target.closest('.mode-menu-list a')) {
+        this.openModes(false);
+        this.el.querySelector<HTMLElement>('.mode-menu-open')?.focus();
+      }
     });
     // An inactive tab stays reachable from the keyboard, and Enter or Space says why, as a tap does. The list of modes
     // is a listbox: ↑ ↓ go through it, Esc closes it back onto its button. Both are taken here, before the shell's keys
@@ -262,8 +295,14 @@ export class TitleBlock {
         links[(at + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length]?.focus();
       }
     });
+    // Tabbing out of the list closes it, as the demonstrations' menu does.
+    el.addEventListener('focusout', (event) => {
+      const to = event.relatedTarget as Element | null;
+      if (to && (event.target as Element).closest('.mode-menu') && !to.closest('.mode-menu')) this.openModes(false);
+    });
     // A click anywhere else closes the list, as a menu does.
     el.ownerDocument.addEventListener('pointerdown', (event) => {
+      this.lostFocus = null;
       if (!(event.target as Element).closest?.('.mode-menu')) this.openModes(false);
     });
   }
@@ -284,9 +323,11 @@ export class TitleBlock {
         after = was.node ?? after;
         continue;
       }
-      // A button pressed from the keyboard keeps the focus when its row is written again (a chip toggled).
-      const active = document.activeElement as HTMLElement | null;
-      const focused = active && was?.node?.contains(active) ? active.dataset.action : undefined;
+      // What was pressed from the keyboard keeps the focus when its row is written again: a chip toggled, the next
+      // engine, a mode. A row that goes with its page leaves it to the same row of the next one, unless focus has moved on.
+      const key = focusKey(itemsOf(was?.node), document.activeElement);
+      if (key) this.lostFocus = { region, key };
+      else if (this.lostFocus && document.activeElement !== document.body) this.lostFocus = null;
       was?.node?.remove();
       let node: Element | null = null;
       if (html) {
@@ -297,7 +338,10 @@ export class TitleBlock {
           if (after) after.after(node);
           else this.el.prepend(node);
           if (region === 'variants' || region === 'modes') showCurrent(node);
-          if (focused !== undefined) [...node.querySelectorAll<HTMLElement>('[data-action]')].find((b) => b.dataset.action === focused)?.focus();
+          if (this.lostFocus?.region === region) {
+            focusAgain(itemsOf(node), this.lostFocus.key)?.focus();
+            this.lostFocus = null;
+          }
         }
       }
       this.drawn.set(region, { html, node });

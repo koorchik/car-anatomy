@@ -7,6 +7,7 @@ import { t } from '../i18n/t.ts';
 import { helpHtml, keyHelp } from '../shell/key-help.ts';
 import { SHELL_KEYS, shellBindings } from '../shell/keys.ts';
 import { ShellMenu } from '../shell/menu.ts';
+import { keepFocusInModals } from '../shell/modal.ts';
 import { SECTIONS } from '../shell/registry.ts';
 import { router } from '../shell/router.ts';
 import { keysHelpHtml, sectionsSheetHtml, topBarHtml, wireLanguages } from '../shell/top-bar.ts';
@@ -70,6 +71,7 @@ export class HomeTopBar {
       if (event.target === this.help) this.showHelp(false);
     });
     window.addEventListener('keydown', (event) => this.key(event));
+    keepFocusInModals();
   }
 
   /** «?» opens the help and Esc closes what is open, while the home page is shown. */
