@@ -46,7 +46,13 @@ body.section-how .engine-name::after {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  overflow: hidden auto;
   touch-action: pan-y;
+}
+
+/* The control and what it answers stay in sight; it is the text that scrolls where the window is low. */
+.how-card > :not(.demo-card-text) {
+  flex: none;
 }
 
 .how-card .demo-card-foot {
@@ -59,6 +65,9 @@ body.section-how .engine-name::after {
 }
 
 .how-card .demo-card-text {
+  flex: 0 1 auto;
+  min-height: 3em;
+  overflow-y: auto;
   font-size: 15.5px;
   line-height: 1.42;
 }
@@ -68,10 +77,417 @@ body.section-how .engine-name::after {
   font-size: 15px;
 }
 
+/* The step's one control (controls.ts, stage H3), under what it asks to try. */
+.how-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin: 0 0 var(--s-3);
+  touch-action: pan-y;
+}
+
+.how-control p {
+  margin: 0;
+}
+
+.how-control input[type='range'] {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--ignition);
+  touch-action: none;
+}
+
+.how-control b {
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.how-slider {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.how-ends {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.how-ends b {
+  font-family: inherit;
+  font-size: 15px;
+}
+
+/* On the light card the site's bone thumb would not be seen. */
+.how-control input[type='range']::-webkit-slider-runnable-track {
+  background: color-mix(in srgb, var(--petrol-deep) 45%, transparent);
+}
+
+.how-control input[type='range']::-moz-range-track {
+  background: color-mix(in srgb, var(--petrol-deep) 45%, transparent);
+}
+
+.how-control input[type='range']::-webkit-slider-thumb {
+  background: var(--petrol-deep);
+}
+
+.how-control input[type='range']::-moz-range-thumb {
+  background: var(--petrol-deep);
+}
+
+.how-slider input[type='range']::-webkit-slider-thumb {
+  width: 18px;
+  height: 26px;
+  margin-top: -11px;
+  background: var(--ignition);
+  border: 1px solid var(--petrol-deep);
+}
+
+.how-slider input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 26px;
+  background: var(--ignition);
+  border: 1px solid var(--petrol-deep);
+}
+
+/* The drop in its own size, as wide as its volume makes it. */
+.how-drop {
+  flex: 0 0 44px;
+  height: 62px;
+}
+
+.how-drop path {
+  fill: var(--ignition);
+  stroke: var(--petrol-deep);
+  transform: scale(var(--drop, 1));
+  transform-origin: 12px 32px;
+}
+
+/* The crank's handle: its own turn is the crank's. */
+.how-crank {
+  flex: 0 0 104px;
+  height: 104px;
+  border-radius: var(--r-pill);
+  cursor: grab;
+  touch-action: none;
+}
+
+.how-crank:active {
+  cursor: grabbing;
+}
+
+.how-crank-rim {
+  fill: none;
+  stroke: var(--petrol-lit);
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+}
+
+.how-crank-arm {
+  fill: var(--petrol-lit);
+}
+
+.how-crank-knob {
+  fill: var(--ignition);
+  stroke: var(--petrol-deep);
+  stroke-width: 1.5;
+}
+
+.how-crank-hub {
+  fill: var(--bone);
+}
+
+.how-strokes {
+  flex: 1 1 150px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how-strokes li {
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-1);
+  font-size: 17px;
+  opacity: 0.55;
+}
+
+.how-strokes li.on {
+  background: var(--petrol);
+  color: var(--bone);
+  opacity: 1;
+}
+
+.how-strokes li.on[data-stroke='power'] {
+  background: var(--ignition);
+  color: var(--ignition-ink);
+  font-weight: 600;
+}
+
+/* The engine's column of the dash and the gas, side by side in the card. */
+.how-control .action-col {
+  flex: 1 1 150px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.how-control .action-col .action-primary {
+  background: var(--ignition);
+  border-color: var(--ignition);
+  color: var(--ignition-ink);
+}
+
+.how-control .action-col .btn.action-primary.on {
+  background: transparent;
+  border-color: var(--petrol-deep);
+  color: var(--petrol-deep);
+}
+
+.how-pedal {
+  flex: 0 0 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 96px;
+}
+
+.how-pedal .pedal {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--r-2);
+  background: var(--petrol-deep);
+  color: var(--bone);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.how-pedal .pedal-fill {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0;
+  background: var(--ignition);
+}
+
+.how-pedal .pedal-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.how-pedal .pedal-text small {
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+/* One figure on a step: the latch of the site's other pedals would be a second control here. */
+.how-pedal .latch {
+  display: none;
+}
+
+.how-figure {
+  flex: 0 0 72px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.how-figure b {
+  display: block;
+  font-size: 32px;
+  line-height: 1;
+}
+
+/* Two speeds, one over the other. */
+.how-speeds {
+  flex: 1 1 100%;
+  display: grid;
+  gap: var(--s-1);
+}
+
+.how-speed {
+  display: grid;
+  grid-template-columns: 58px 1fr 84px;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 15px;
+}
+
+.how-speed b {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.how-rpm {
+  font-size: 12px;
+  text-align: right;
+}
+
+.how-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--r-1);
+  background: color-mix(in srgb, var(--petrol-deep) 16%, transparent);
+}
+
+.how-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ignition);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.how-said {
+  flex: 1 1 100%;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.how-said:empty {
+  display: none;
+}
+
+/* While it says why the engine stalled, the words stand where the speeds and the sound were: the card keeps its height. */
+.how-clutch.stalled .how-speeds,
+.how-clutch.stalled .how-sound {
+  display: none;
+}
+
+.how-lever {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--s-1);
+}
+
+.how-lever .btn {
+  min-height: 44px;
+  padding: 0;
+  font-family: var(--display);
+  font-size: 24px;
+}
+
+.how-control .btn[aria-pressed='true'],
+.how-control .btn[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--petrol-deep);
+  color: var(--bone);
+}
+
+.how-turns {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-2);
+}
+
+.how-turns span {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+.how-turns b {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.how-hold {
+  flex: 1 1 100%;
+  min-height: 44px;
+}
+
+.how-differential .how-speeds {
+  grid-template-columns: 1fr 1fr;
+}
+
+.how-differential .how-speed {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.how-differential .how-speed b {
+  font-size: 34px;
+}
+
+.how-differential .how-rpm {
+  text-align: left;
+}
+
+.how-sound {
+  flex: 0 1 auto;
+}
+
 @media (max-width: 860px) {
   /* The sheet stands on the window's edge and is itself what the other regions keep above of (--dash-h, page.ts). */
   .how-card {
     bottom: 0;
+  }
+
+  .how-card .demo-card-text {
+    font-size: 15px;
+    line-height: 1.32;
+  }
+
+  .how-card .demo-card-title {
+    margin-top: 0;
+    font-size: 24px;
+  }
+
+  .how-card .how-try {
+    margin-bottom: var(--s-1);
+    line-height: 1.3;
+  }
+
+  .how-control {
+    gap: var(--s-1) var(--s-3);
+    margin-bottom: var(--s-1);
+  }
+
+  .how-crank {
+    flex-basis: 96px;
+    height: 96px;
+  }
+
+  .how-turns,
+  .how-clutch .how-speeds,
+  .how-differential .how-speeds {
+    flex: 1 1 200px;
+  }
+}
+
+/* A small phone: the step's count is in the title's row, and the control needs the line. */
+@media (max-width: 860px) and (max-height: 700px) {
+  .how-card .demo-card-head {
+    display: none;
+  }
+
+  .how-card .demo-card-foot {
+    padding-block: var(--s-1) var(--s-2);
+  }
+
+  .how-card .how-try {
+    font-size: 14px;
+  }
+
+  .how-control input[type='range'] {
+    height: 26px;
   }
 }
 

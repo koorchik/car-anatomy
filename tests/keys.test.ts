@@ -24,6 +24,8 @@ import { CENTRE_KEY_CONTEXT, centreKeys } from '../src/ui/car/centre-keys.ts';
 import { DRIVE_KEY_CONTEXT, driveKeys } from '../src/ui/car/drive-keys.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from '../src/ui/car/lap-keys.ts';
 import { gearSelectorKeys } from '../src/ui/widgets/gear-selector.ts';
+import { howKeyContext, howKeys } from '../src/ui/how/how-keys.ts';
+import type { HowStepId } from '../src/ui/how/steps.ts';
 
 const noop = (): void => undefined;
 
@@ -63,6 +65,8 @@ function siteKeys(): ShellKeys {
   keys.bind(CENTRE_KEY_CONTEXT, centreKeys(noop));
   keys.bind(LAP_KEY_CONTEXT, lapKeys(() => true));
   keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys(() => false));
+  const done = (): boolean => true;
+  for (const [step, bindings] of Object.entries(howKeys({ gas: done, ignition: done, mute: done, clutch: done, shift: done }))) keys.bind(howKeyContext(step as HowStepId), bindings);
   return keys;
 }
 
@@ -82,6 +86,10 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
   [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
+  [howKeyContext('crank'), SHELL_KEYS],
+  [howKeyContext('clutch'), SHELL_KEYS],
+  [howKeyContext('gears'), SHELL_KEYS],
+  [howKeyContext('differential'), SHELL_KEYS],
   [DRIVE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [DRIVE_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],

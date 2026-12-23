@@ -57,6 +57,11 @@ export const GAS_COLORS = {
 /** A part that failed (markDamaged), and a part past its limit (a bump stop squeezed hard, a joint over its angle). */
 export const DAMAGE = '#ff2a10';
 
+/** The push of the burning gas on a piston, an arrow over the engine: the flame's own yellow-white, so it reads as the gas's. */
+export const GAS_PUSH = '#ffe08a';
+/** The rim of an arrow that stands on metal as light as itself. */
+export const ARROW_RIM = '#3a1604';
+
 /** The gearbox's power path: warm orange, as bright as the share of the input power a mesh carries. */
 export const POWER = '#ea6a15';
 

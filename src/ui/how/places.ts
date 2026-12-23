@@ -79,8 +79,9 @@ export function stepBox(model: CarAssembly, step: HowStep): THREE.Box3 | null {
  * which the caller takes off before the next step. On a phone the focus brings a model
  * back whole beside every ghost, and on some steps that is more than the overview's calls or triangles: the ghosts of the inner
  * models then go, those the step does not speak of first, and the body and the wheels stay to say which car it is.
+ * `beside`: the draws of what stands on the stage outside the car, the lift.
  */
-export function showStep(model: CarAssembly, step: HowStep, phone: boolean): HighlightOverlay | null {
+export function showStep(model: CarAssembly, step: HowStep, phone: boolean, beside = 0): HighlightOverlay | null {
   const ghosts = [
     { root: model.engineModel.group, systems: ['engine', 'gearbox'] },
     { root: model.gearboxModel.group, systems: ['gearbox', 'final-drive', 'engine'] },
@@ -93,15 +94,16 @@ export function showStep(model: CarAssembly, step: HowStep, phone: boolean): Hig
   model.fuelTank?.setFlow(step.id === 'fuel');
   const parts = LIT[step.id];
   const light = parts ? new HighlightOverlay(partsOf(model, parts).filter(({ mesh }) => mesh.layers.isEnabled(0)), POWER) : null;
-  const room = (): number => PHONE_DRAWS.budget - PHONE_DRAWS.reserve - drawCalls(model.group);
+  const room = (): number => PHONE_DRAWS.budget - PHONE_DRAWS.reserve - beside - drawCalls(model.group);
   if (phone && step.system) {
     for (const { root, systems } of [...ghosts].reverse()) {
       if (room() >= 0 && drawnTriangles(model.group) <= PHONE_TRIANGLES) break;
       if (!systems.includes(step.system)) root.visible = false;
     }
   }
-  // The whole way lit from the engine to the wheels, as much of it as a phone has calls left for.
-  if (!step.system) model.glowPower(true, phone, room());
+  // The whole way lit from the engine to the wheels, as much of it as a phone has calls left for, and on the gearbox's
+  // step what the lever's gear sends the force to.
+  if (!step.system || step.id === 'gears') model.glowPower(true, phone, room());
   return light;
 }
 

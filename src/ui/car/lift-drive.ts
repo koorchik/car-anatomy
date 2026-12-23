@@ -26,7 +26,7 @@ export interface TurnedAngles {
   angles: number[];
 }
 
-export const turnedAngles = (): TurnedAngles => ({ theta: 0, wheels: new Float64Array(4), angles: [] });
+const turnedAngles = (): TurnedAngles => ({ theta: 0, wheels: new Float64Array(4), angles: [] });
 
 export class LiftDrive {
   readonly model: CarAssembly;
@@ -71,6 +71,12 @@ export class LiftDrive {
     if (muted === this.pausedForMute) return;
     this.pausedForMute = muted;
     this.drive.pause(muted);
+  }
+
+  /** «Readable» time as a share of the real speed at these revs: every angle turns by it. */
+  readable(rpm: number): number {
+    const { idleRpm, redlineRpm } = this.model.engine.spec;
+    return rpm > 1 ? readableDegreesPerSecond(rpm, idleRpm, redlineRpm) / (6 * rpm) : 1;
   }
 
   /** Gives the Drive back with the car off it and the engine running down. */
@@ -135,19 +141,11 @@ export class LiftDrive {
     shown.meshPower = pose.meshPower;
     if (pose.clutch) shown.clutch = pose.clutch;
     frame.gearbox = shown;
-    turnWheels(frame, view.wheels);
+    // In place: the axles copy the values, and a frame allocates nothing for them.
+    const { front, rear } = frame.chassis;
+    front.spin[0] = view.wheels[FL]!;
+    front.spin[1] = view.wheels[FR]!;
+    rear.spin[0] = view.wheels[RL]!;
+    rear.spin[1] = view.wheels[RR]!;
   }
 }
-
-/** The wheels' angles into the frame, in place: the axles copy the values, and a frame allocates nothing for them. */
-export function turnWheels(frame: CarFrame, wheels: Float64Array): void {
-  const { front, rear } = frame.chassis;
-  front.spin[0] = wheels[FL]!;
-  front.spin[1] = wheels[FR]!;
-  rear.spin[0] = wheels[RL]!;
-  rear.spin[1] = wheels[RR]!;
-}
-
-/** «Readable» time as a share of the real speed at these revs: every angle turns by it. */
-export const readableShare = (rpm: number, engine: { idleRpm: number; redlineRpm: number }): number =>
-  rpm > 1 ? readableDegreesPerSecond(rpm, engine.idleRpm, engine.redlineRpm) / (6 * rpm) : 1;

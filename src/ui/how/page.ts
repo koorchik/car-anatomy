@@ -8,6 +8,9 @@
 // wide screen, a sheet at the bottom of a phone, where a swipe turns the steps. ← → and ItemNav walk the steps too
 // (TitleState.walk). «About the route» on the right is closed until the visitor asks.
 //
+// The first six steps have a control in the card (controls.ts, stage H3): it writes into the route's state (live.ts), and
+// the 3D reads that state and works the engine and the car on the lift by it.
+//
 // The card is as tall as its tallest step, so its buttons stay under the finger, and the page is laid out once: a new
 // layout frames the whole car again (Stage.resize), which between two steps would be a jump.
 
@@ -15,8 +18,11 @@ import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
+import { HowControls, stepExtraHtml } from './controls.ts';
+import { howKeyContext, howKeys } from './how-keys.ts';
+import { drives, HowLive, isLive } from './live.ts';
 import type { HowScene } from './scene.ts';
-import { HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep } from './steps.ts';
+import { HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep, type HowStepId } from './steps.ts';
 import './how.css';
 
 const BODY_CLASS = 'section-how';
@@ -82,6 +88,11 @@ export class HowPage {
   private ctx!: SectionContext;
   private card!: HTMLElement;
   private at = 0;
+  /** The controls of the first six steps: their state, which outlives the card and the 3D, and their hands. */
+  private readonly live = new HowLive();
+  private controls!: HowControls;
+  /** Engine turns for one of the wheels, once the car's data is here. */
+  private turns: ((gear: string) => number) | null = null;
   private shown = false;
   private small = false;
   private scene: HowScene | null = null;
@@ -111,10 +122,20 @@ export class HowPage {
       const move = (event.target as Element).closest<HTMLButtonElement>('[data-demo-move]')?.dataset.demoMove;
       if (move === 'prev' || move === 'next') this.go(move);
     });
+    this.controls = new HowControls(this.live, { sound: () => this.scene?.sound(), turns: (gear) => this.turns?.(gear) ?? null });
+    const { controls } = this;
+    const keys = howKeys({
+      gas: (on) => controls.gas(on),
+      ignition: () => controls.ignition(),
+      mute: () => controls.mute(!this.live.muted),
+      clutch: (on) => controls.clutch(on),
+      shift: (direction) => controls.shift(direction),
+    });
+    for (const [step, bindings] of Object.entries(keys)) ctx.keys.bind(howKeyContext(step as HowStepId), bindings);
     let down: { id: number; x: number; y: number } | null = null;
     card.addEventListener('pointerdown', (event) => {
       // A slider or another control of the step takes the finger itself.
-      const control = (event.target as Element).closest('input, [role="slider"]');
+      const control = (event.target as Element).closest('input, [role="slider"], .how-pedal');
       down = event.pointerType !== 'mouse' && !control ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
     });
     card.addEventListener('pointerup', (event) => {
@@ -150,10 +171,16 @@ export class HowPage {
     if (route.path.length !== 1 || route.path[0] !== HOW_STEP_IDS[at]) this.ctx.router.replace(howRoute(HOW_STEPS[at]!.id));
     const first = !this.shown;
     const moved = at !== this.at;
+    const from = HOW_STEPS[this.at]!.id;
     this.at = at;
+    const { id } = HOW_STEPS[at]!;
+    if (isLive(id)) this.live.enter(id);
     if (first) this.show();
+    this.ctx.keys.use([howKeyContext(id)]);
     this.draw();
     this.ctx.time.refresh();
+    // The car is driven in real time from the first step that drives it; a visitor who has slowed it down there keeps that.
+    if (drives(id) && (first || (moved && !drives(from)))) this.ctx.time.open('real');
     if (this.scene) {
       if (first) this.stand();
       else if (moved) this.scene.show(HOW_STEPS[at]!);
@@ -171,7 +198,9 @@ export class HowPage {
     // A button pressed keeps the focus over the drawing, or the other one once it has gone inactive at an end.
     const pressed = this.card.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.demoMove : undefined;
     this.card.innerHTML = howCardHtml(this.at);
-    if (step.live) this.card.querySelector('.demo-card-extra')!.innerHTML = `<p class="how-try"><strong>${t('Спробуй:')}</strong> ${step.try()}</p>`;
+    const extra = this.card.querySelector('.demo-card-extra')!;
+    extra.innerHTML = stepExtraHtml(step);
+    this.controls.mount(step.id, extra);
     this.card.scrollTop = 0;
     if (pressed) {
       const button = (move: string) => this.card.querySelector<HTMLButtonElement>(`[data-demo-move="${move}"]:not(:disabled)`);
@@ -185,7 +214,8 @@ export class HowPage {
     notice.set({ text: t('Збираю авто…') });
     try {
       const [[scene, about, figures]] = await Promise.all([loadScene(), painted()]);
-      this.scene = new scene.HowScene(this.ctx);
+      this.scene = new scene.HowScene(this.ctx, this.live);
+      this.turns = figures.howTurns();
       this.ctx.slots.root.querySelector('#how-from')!.innerHTML = about.whereFromHtml(figures.howFigures());
       if (this.shown) this.stand();
     } catch (error) {
@@ -201,14 +231,14 @@ export class HowPage {
   private stand(): void {
     const scene = this.scene!;
     scene.layout(this.small);
-    scene.enter(!this.opened);
+    scene.enter(!this.opened, HOW_STEPS[this.at]!);
     scene.show(HOW_STEPS[this.at]!, this.opened ? 0 : undefined);
     this.opened = true;
   }
 
   private show(): void {
     this.shown = true;
-    const { stage, slots, audio, keys, panels, view } = this.ctx;
+    const { stage, slots, audio, panels, view } = this.ctx;
     audio.suspend();
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
@@ -237,7 +267,6 @@ export class HowPage {
       });
     }
     slots.partCard.hidden = true;
-    keys.use(['car/how']);
     panels.frame({ kind: 'catalogue', about: t('Про маршрут') });
   }
 
@@ -245,6 +274,9 @@ export class HowPage {
     if (!this.shown) return;
     this.shown = false;
     this.scene?.leave();
+    this.controls.leave();
+    // The gas and its latch have ids the lift's dash uses too: they leave the page with the step.
+    this.card.querySelector('.demo-card-extra')!.replaceChildren();
     this.notice?.show(false);
     this.ctx.slots.partCard.hidden = true;
     for (const giveBack of this.borrowed.reverse()) giveBack();
@@ -254,6 +286,7 @@ export class HowPage {
 
   frame(dt: number): void {
     this.scene?.frame(dt);
+    this.controls.frame(dt);
   }
 
   layout(viewport: Viewport): PanelSizes {
@@ -291,6 +324,7 @@ export class HowPage {
     let tallest = 0;
     for (let at = 0; at < HOW_STEPS.length; at++) {
       trial.innerHTML = howCardHtml(at);
+      trial.querySelector('.demo-card-extra')!.innerHTML = stepExtraHtml(HOW_STEPS[at]!);
       tallest = Math.max(tallest, trial.offsetHeight);
     }
     trial.remove();
@@ -298,9 +332,14 @@ export class HowPage {
   }
 
   time(): TimeCapabilities {
-    if (HOW_STEPS[this.at]!.motion === 'rest') return { modes: [] };
-    const why = t('На маршруті двигун крутиться сповільнено, щоб кожен рух було видно.');
-    return { modes: ['readable'], unavailable: { slow: why, real: why, slowdown: why } };
+    const { id, motion } = HOW_STEPS[this.at]!;
+    if (motion === 'rest') return { modes: [] };
+    if (drives(id)) {
+      const why = t('Двигун і колеса крутяться разом зі звуком, тож сповільнити тут можна лише картинку: для цього є «Наочно».');
+      return { modes: ['real', 'readable'], unavailable: { slow: why, slowdown: why } };
+    }
+    const why = t('На цьому кроці двигун крутиться сповільнено, щоб кожен рух було видно.');
+    return isLive(id) ? { modes: ['slow'], unavailable: { readable: why, real: why, slowdown: why } } : { modes: ['readable'], unavailable: { slow: why, real: why, slowdown: why } };
   }
 }
 

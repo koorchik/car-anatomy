@@ -34,7 +34,7 @@ import { dashHeight } from '../widgets/dash-size.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
 import type { CentreReadings } from './centre-readings.ts';
-import { LiftDrive, readableShare } from './lift-drive.ts';
+import { LiftDrive } from './lift-drive.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from './lift-keys.ts';
 import { liftReadings, type LiftReadings } from './lift-readings.ts';
 import '../engines/engines.css';
@@ -479,7 +479,7 @@ export class LiftMode {
     if (r) this.drawDash(r);
 
     // The angles: as reported in real time, slowed by k(n) in «Readable» time.
-    lifted.frame(dt, snap, frame, readable ? readableShare(snap.rpm, spec) : null);
+    lifted.frame(dt, snap, frame, readable ? lifted.readable(snap.rpm) : null);
 
     // The power's way glows while a gear holds and the clutch passes torque to the wheels.
     const glow = v.gear !== 'N' && v.clutch > 0.5 && running;

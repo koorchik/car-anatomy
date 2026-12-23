@@ -46,8 +46,28 @@ export function whereFrom(f: HowFigures): Array<{ words: string; from: string }>
   ];
 }
 
+/** Where the controls of the first six steps stand in for something else, or show it simpler than it is. */
+export function simplified(): Array<{ words: string; from: string }> {
+  return [
+    {
+      words: t('пів краплі'),
+      from: t('Разом із пальним удвічі менше й повітря: заряд той самий, лише половинний. Довжина стрілки йде за тиском газу, а його крива між спалахом і випуском — спрощена.'),
+    },
+    {
+      words: t('педаль зчеплення'),
+      from: t('Авто стоїть на підйомнику, тож замість його ваги задні колеса легко притримують гальма. Увімкнена четверта передача: на ній двигун легше заглушити, ніж на першій. Проміжок біля диска намальовано більшим, ніж він є.'),
+    },
+    {
+      words: t('притримане колесо'),
+      from: t('Диференціал ділить оберти між колесами: коли одне стоїть, друге крутиться вдвічі швидше. У цього авто в диференціалі є ще й тертя пластин, тож двигунові доводиться його долати. Коли колесо відпустити, гальмо другого вирівнює їхні оберти.'),
+    },
+  ];
+}
+
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-export const whereFromHtml = (f: HowFigures): string =>
-  `<h3>${esc(t('Звідки числа'))}</h3>
-    <dl class="how-from">${whereFrom(f).map(({ words, from }) => `<div><dt>${esc(words)}</dt><dd>${esc(from)}</dd></div>`).join('')}</dl>`;
+const listHtml = (title: string, lines: Array<{ words: string; from: string }>): string =>
+  `<h3>${esc(title)}</h3>
+    <dl class="how-from">${lines.map(({ words, from }) => `<div><dt>${esc(words)}</dt><dd>${esc(from)}</dd></div>`).join('')}</dl>`;
+
+export const whereFromHtml = (f: HowFigures): string => listHtml(t('Звідки числа'), whereFrom(f)) + listHtml(t('Що спрощено'), simplified());

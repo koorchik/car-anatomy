@@ -57,7 +57,6 @@ export const HOW_EN: Record<string, string> = {
   'Не вдалося завантажити модель. Слова кроків читаються й без неї.': 'The model did not load. The steps can still be read without it.',
   'Тривимірна модель авто на кроці маршруту. Перетягуй, щоб обертати, коліщатком наближай, клацни деталь, щоб дізнатися, що це.':
     '3D model of the car at a step of the route. Drag to turn it, scroll to zoom, click a part to learn what it is.',
-  'На маршруті двигун крутиться сповільнено, щоб кожен рух було видно.': 'On the route the engine turns slowly so that every motion can be seen.',
 
   // «About the route» (page.ts, about.ts)
   'Про маршрут': 'About the route',
@@ -84,4 +83,44 @@ export const HOW_EN: Record<string, string> = {
   'Енергія авто масою {kg} кг на {v} км/год нагріває від 20 до 100 °C {l} л води.': 'The energy of a car of {kg} kg at {v} km/h heats {l} L of water from 20 to 100 °C.',
   'на снігу втричі довша': 'three times as long on snow',
   'У моделі сайту сніг тримає шину в {times} раза слабше, ніж сухий асфальт, і в стільки ж разів довша зупинка.': 'In the site’s model snow holds the tire {times} times more weakly than dry asphalt, and the stop is longer by as much.',
+  // The controls of the first six steps (src/ui/how/controls.ts, how-keys.ts).
+  'Пальне': 'Fuel',
+  'ціла крапля': 'a whole drop',
+  '{n} % краплі': '{n}% of a drop',
+  'Ручка колінвала': 'Crankshaft handle',
+  'набирає': 'draws in',
+  'стискає': 'squeezes',
+  'штовхає': 'pushes',
+  'виганяє': 'drives out',
+  'Завести': 'Start',
+  'Заглушити': 'Shut off',
+  'об/хв': 'rpm',
+  'Запустити двигун': 'Start engine',
+  'запуск': 'start',
+  'Педаль зчеплення': 'Clutch pedal',
+  'натиснута': 'pressed',
+  'відпущена': 'released',
+  'відпущена на {n} %': '{n}% released',
+  'Диск': 'Disc',
+  'Двигун заглух: диск притиснувся надто швидко. Зараз двигун заведеться знову, а ти відпусти педаль повільніше.':
+    'The engine stalled: the disc was pressed too quickly. The engine will start again now, and you can release the pedal more slowly.',
+  'оберта двигуна': 'turns of the engine',
+  'оберт колеса': 'turn of the wheel',
+  'Притримати ліве колесо': 'Hold the left wheel',
+  'Відпустити ліве колесо': 'Let the left wheel go',
+  'Ліве колесо': 'Left wheel',
+  'Праве колесо': 'Right wheel',
+  'Двигун і колеса крутяться разом зі звуком, тож сповільнити тут можна лише картинку: для цього є «Наочно».':
+    'The engine and the wheels turn along with the sound, so only the picture can be slowed here: that is what “Readable” is for.',
+  'На цьому кроці двигун крутиться сповільнено, щоб кожен рух було видно.': 'On this step the engine turns slowly, so that every movement can be seen.',
+  'пів краплі': 'half a drop',
+  'Разом із пальним удвічі менше й повітря: заряд той самий, лише половинний. Довжина стрілки йде за тиском газу, а його крива між спалахом і випуском — спрощена.':
+    'Along with the fuel there is half the air: the same charge, only half as much. The arrow is as long as the gas pressure is high, and its curve between the flash and the exhaust is simplified.',
+  'педаль зчеплення': 'the clutch pedal',
+  'Авто стоїть на підйомнику, тож замість його ваги задні колеса легко притримують гальма. Увімкнена четверта передача: на ній двигун легше заглушити, ніж на першій. Проміжок біля диска намальовано більшим, ніж він є.':
+    'The car stands on a lift, so its brakes hold the rear wheels lightly in place of its weight. Fourth gear is engaged: the engine stalls in it more easily than in first. The gap beside the disc is drawn wider than it is.',
+  'притримане колесо': 'the wheel held back',
+  'Диференціал ділить оберти між колесами: коли одне стоїть, друге крутиться вдвічі швидше. У цього авто в диференціалі є ще й тертя пластин, тож двигунові доводиться його долати. Коли колесо відпустити, гальмо другого вирівнює їхні оберти.':
+    "The differential shares its turns between the wheels: while one stands, the other turns twice as fast. This car's differential also has friction plates, and the engine has to overcome them. When the wheel is let go, the other one's brake evens their speeds.",
+  'Що спрощено': 'What is simplified',
 };
