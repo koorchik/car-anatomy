@@ -455,7 +455,6 @@ export const CAR_EN: Record<string, string> = {
     'NHTSA measured the weight split, the center of mass height and the moments of inertia on another car with the same body, the {car}, so for this car they are approximate.',
   'моменти інерції': 'moments of inertia',
   'Задній міст і кардан': 'Rear axle and driveshaft',
-  'Сторінка диференціала з заднім мостом цього авто.': 'The differential page with this car’s rear axle.',
   'розмір шин': 'tire size',
   'коефіцієнт аеродинамічного опору': 'drag coefficient',
   'площа лобової проєкції': 'frontal area',
@@ -495,7 +494,6 @@ export const CAR_EN: Record<string, string> = {
   // Stage C8b: the WRX STI's four-wheel drive, its double-wishbone rear and its top-mounted intercooler.
   'максимальна швидкість': 'top speed',
   'чи обмежено максимальну швидкість': 'whether the top speed is limited',
-  'Повний привід: коробка, міжосьовий диференціал і мости': 'All-wheel drive: gearbox, center differential and axles',
   'конічний': 'bevel',
   'планетарний': 'planetary',
   '{kind}, з блокуванням': '{kind}, lockable',
@@ -530,7 +528,11 @@ export const CAR_EN: Record<string, string> = {
   'Задній диференціал': 'Rear differential',
   'Двигун стоїть уздовж спереду, перед передньою віссю, а коробка позаду нього. У картері коробки стоїть передня головна передача з диференціалом, а з хвоста коробки міжосьовий диференціал через кардан крутить задній міст. Тягнуть усі чотири колеса, тож на слизькій дорозі й на виході з повороту авто втрачає зчеплення пізніше, але три диференціали й кардан додають маси й тертя.':
     'The engine sits lengthwise at the front, ahead of the front axle, and the gearbox behind it. The front final drive and its differential sit in the gearbox case, and from the gearbox’s tail the center differential turns the rear axle through the driveshaft. All four wheels pull, so on a slippery road and out of a turn the car loses grip later, but the three differentials and the driveshaft add mass and friction.',
-  'Сторінка повного приводу з цим авто.': 'The all-wheel drive page with this car.',
+  // Stage V11a: every car leads to the page of its layout in the drivetrains section.
+  'Сторінка приводу цього авто: від коробки до коліс.': 'This car’s drivetrain page: from the gearbox to the wheels.',
+  'Привід: передній': 'Drivetrain: front-wheel drive',
+  'Привід: задній': 'Drivetrain: rear-wheel drive',
+  'Привід: повний': 'Drivetrain: all-wheel drive',
   // The drive on the lap and the live oil (stage C6b).
   'Їзда: коло': 'The drive: the lap',
   'Траса': 'Road',
