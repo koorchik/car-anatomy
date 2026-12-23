@@ -33,9 +33,9 @@ export class RoadSound {
     this.engine = engine;
   }
 
-  /** The visitor's own choice, or the engine they started on a step before. */
+  /** The visitor's own choice, or the engine they started on a step before; off while another page has the site muted. */
   get on(): boolean {
-    return this.wanted ?? this.audio.current?.wantsRunning ?? false;
+    return !this.audio.level.muted && (this.wanted ?? this.audio.current?.wantsRunning ?? false);
   }
 
   /**
