@@ -280,10 +280,10 @@ export class GearboxDesignerPage {
 
   setDesign(design: GearboxDesign): void {
     this.dropRun();
-    this.intoCar.edited();
     this.before = null;
     this.controls.clearEffects();
     this.design = resolveGearboxDesign(design);
+    this.intoCar.edited();
     this.recompute();
     this.nameInput.value = this.design.name;
     this.requestDraw();

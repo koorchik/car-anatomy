@@ -293,10 +293,10 @@ export class DesignerPage {
 
   setDesign(design: Design): void {
     this.repair();
-    this.intoCar.edited();
     this.before = null;
     this.controls.clearEffects();
     this.design = resolveDesign(design);
+    this.intoCar.edited();
     this.recompute();
     this.nameInput.value = this.design.name;
     this.requestDraw();

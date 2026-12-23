@@ -38,6 +38,8 @@ export class IntoCar {
   private question: StatusCard | null = null;
   /** The design the question on the page is about. */
   private asked: string | null = null;
+  /** The design changed since it was last kept. */
+  private unkept = false;
 
   constructor(page: PartPage) {
     this.page = page;
@@ -57,19 +59,23 @@ export class IntoCar {
     if (unitForCar(this.page.kind)?.now !== code) keepUnitForCar(this.page.kind, { opened: code, now: code });
   }
 
-  /** The page shows the design anew: a question about another one goes. A page may call it when only its figures came. */
+  /** The page shows the design anew, already the new one: a question about another goes. A page may call it when only its figures came. */
   edited(): void {
+    this.unkept = true;
     if (this.asked !== null && this.asked !== this.page.code()) this.ask(false);
   }
 
   /** Keeps the design shown between visits: the car's part apart from the visitor's own. */
   keep(): void {
+    this.unkept = false;
     const code = this.page.code();
     if (this.forCar) keepUnitForCar(this.page.kind, { opened: unitForCar(this.page.kind)?.opened ?? code, now: code });
     else keepOwnDesign(this.page.kind, code);
   }
 
+  /** The page goes. A change made right before it, which the page's delayed write has not kept yet, is kept now. */
   leave(): void {
+    if (this.unkept) this.keep();
     this.ask(false);
   }
 
