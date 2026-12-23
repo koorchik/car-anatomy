@@ -12,6 +12,7 @@
 // No DOM and no text: the page and the tests run it. The car's drive comes from a builder (src/data/car-drive.ts), so
 // this core file imports no data.
 
+import { mapValue } from '../engine/torque-map.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../vehicle/surface.ts';
@@ -184,7 +185,10 @@ export class AwdRig {
   private brakeDef: BrakeControlDef | null = null;
   /** The engine's held speed, rpm. */
   rpm = AWD_RIG_RPM;
+  /** The hill hold lets go as soon as the tyres pull more than the grade, not after AWD_HILL_HOLD_S. */
+  holdToPull = false;
   private coupling: CouplingControl | null = null;
+  private inputNm: number | null = null;
   private readonly grounds: [AwdGround, AwdGround, AwdGround, AwdGround] = ['dry', 'dry', 'dry', 'dry'];
   private gradeValue = 0;
   private rangeValue: Range = 'high';
@@ -194,7 +198,7 @@ export class AwdRig {
   private readonly roads: [number, number, number, number] = [0, 0, 0, 0];
   private carryS = 0;
   private ix!: {
-    output: number; rangeHigh: number; rangeLow: number; centreCase: number; front: number; rear: number; clutch: number; lock: number; coupling: number;
+    output: number; rangeHigh: number; rangeLow: number; centreCase: number; front: number; rear: number; clutch: number; /** The clutch's kinetic torque at full clamp, N·m. */ clutchNm: number; lock: number; coupling: number;
     frontShaft: number; rearShaft: number; axles: Array<{ prop: number; pinion: number; diffCase: number; left: number; right: number }>;
   };
 
@@ -229,6 +233,11 @@ export class AwdRig {
       this.rebuild();
       if (wasGoing) this.go(true);
     } else this.applyCommands();
+  }
+
+  /** The most torque the clutch lets into the gearbox, N·m; null: it closes and holds, as in the demonstration. */
+  setInput(nm: number | null): void {
+    this.inputNm = nm;
   }
 
   /** The brakes' traction control on both axles, or null for none; the motion goes on. The scene has no turn to vector in. */
@@ -290,14 +299,15 @@ export class AwdRig {
     const veh = this.veh;
     const since = veh.time - this.goneAt;
     const s = veh.solver;
-    s.command[this.ix.clutch] = this.going ? Math.min(1, since / AWD_CLUTCH_CLOSE_S) : 0;
+    s.command[this.ix.clutch] = this.going ? Math.min(this.inputNm === null ? 1 : this.inputNm / this.ix.clutchNm, since / AWD_CLUTCH_CLOSE_S) : 0;
+    if (this.holdToPull && this.holdS > 0 && this.pulls()) this.holdS = 0;
     const all = !this.going ? HOLD_NM : 0;
     const rear = !this.going || since < this.holdS ? HOLD_NM : 0;
     veh.bus.brakeNm[FL] = veh.bus.brakeNm[FR] = all;
     veh.bus.brakeNm[RL] = veh.bus.brakeNm[RR] = rear;
     // A coupling held open (the GR Yaris's 'open') keeps no capacity; its own control otherwise.
     if (this.coupling) {
-      if (this.mode === 'coupling') this.coupling.step(s, AWD_RIG_STEP, this.going ? 1 : 0, 0, this.chassis.v);
+      if (this.mode === 'coupling') this.coupling.step(s, AWD_RIG_STEP, this.going ? this.throttle : 0, 0, this.chassis.v);
       else s.command[this.ix.coupling] = 0;
     }
     const b = veh.bus;
@@ -399,6 +409,22 @@ export class AwdRig {
     return rl.a + rl.massKg * G * Math.sin(Math.atan(this.gradeValue));
   }
 
+  /** The pedal a predictive coupling reads: the torque asked for as a share of the engine's most. */
+  private get throttle(): number {
+    return this.inputNm === null ? 1 : Math.min(1, this.inputNm / mapValue(this.ad.map, this.ad.map.wotNm, this.rpm));
+  }
+
+  /**
+   * Whether the drive would push harder than the grade holds the car back: the torque at the four hubs, each up to about
+   * what its tyre holds. The tyres' own forces cannot say it, since the rear ones, on the brakes, carry the car's weight.
+   */
+  private pulls(): boolean {
+    const b = this.veh.bus;
+    let push = 0;
+    for (let i = 0; i < 4; i++) if (b.fz[i]! > 0) push += Math.min(b.driveNm[i]! / b.rEff[i]!, b.surfaceMu[i]! * b.fz[i]!);
+    return push > this.climbN;
+  }
+
   private sameBuild(a: CentreMode, b: CentreMode): boolean {
     const gears = (m: CentreMode) => m === 'open' || m === 'locked';
     return a === b || (gears(a) && gears(b) && this.ad.awd.centre.lock) || this.ad.awd.centre.device.kind === 'coupling';
@@ -430,6 +456,8 @@ export class AwdRig {
       left: memberIndex(core, prefix + SIDE_LEFT),
       right: memberIndex(core, prefix + SIDE_RIGHT),
     });
+    // First gear's own: a dual-clutch box drives it through one of its two.
+    const clutch = elementIndex(core, this.ad.gears[0]!.clutch);
     this.ix = {
       output: memberIndex(core, this.ad.box.spec.output),
       rangeHigh: member(RANGE_HIGH_GEAR),
@@ -437,8 +465,8 @@ export class AwdRig {
       centreCase: memberIndex(core, CENTRE_CASE),
       front: memberIndex(core, CENTRE_FRONT),
       rear: memberIndex(core, CENTRE_REAR),
-      // First gear's own: a dual-clutch box drives it through one of its two.
-      clutch: elementIndex(core, this.ad.gears[0]!.clutch),
+      clutch,
+      clutchNm: core.elements.scale[clutch]! * core.elements.muKinetic[clutch]!,
       lock: core.elements.ids.indexOf(CENTRE_LOCK),
       coupling: core.elements.ids.indexOf(COUPLING),
       frontShaft: core.springs.ids.indexOf(FRONT_SHAFT),

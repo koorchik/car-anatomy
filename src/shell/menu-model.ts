@@ -50,6 +50,7 @@ const TAB_LABELS: Record<string, () => string> = {
  */
 const KEY_CONTEXT_LABELS: Record<string, () => string> = {
   'car/centre': () => t('Міжосьовий диференціал'),
+  'drivetrains/pair': () => t('Дві схеми поруч'),
   'gearboxes/automatic': () => t('Гідромеханічний автомат'),
   'gearboxes/automatic/drive': () => t('Гідромеханічний автомат в авто'),
   'gearboxes/cvt': () => t('Варіатор'),
