@@ -24,7 +24,7 @@ export interface MeasuredStop {
   metres: M;
   /** The tyres by their makers' own name and size, shown as they are; null where the source does not say. */
   tyres: string | null;
-  /** The option of the record the car had (BrakeOption.id); null for the standard brakes, or where the source does not say. */
+  /** The option of the record the car had (BrakeOption.id); null for the brakes of the record's own spec, or where the source does not say. */
   option: string | null;
   /** Which stop the figure is; the page has the words. */
   stop: 'cold' | 'warm' | 'mean' | null;
@@ -42,7 +42,7 @@ export interface BrakeRecord extends Omit<BrakeOption, 'id'> {
   /** The car's shared id. */
   car: string;
   page: BrakePageId;
-  /** Other brakes the maker offered on the same car. */
+  /** Other brakes the same car came with. The record's own spec is what the site's car wears, which may be an extra. */
   options: readonly BrakeOption[];
   measured: readonly MeasuredStop[];
 }

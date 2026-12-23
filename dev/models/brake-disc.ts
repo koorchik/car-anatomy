@@ -12,8 +12,8 @@ import type { HeatMode } from '../../src/scene/brakes/heat-material.ts';
 import { defineModel, type Values } from '../model-api.ts';
 
 const CARS: Record<string, { title: string; car: string; option?: string }> = {
-  gt4: { title: '718 GT4, чавун', car: 'porsche-718-cayman-gt4' },
-  pccb: { title: '718 GT4, PCCB', car: 'porsche-718-cayman-gt4', option: 'pccb' },
+  pccb: { title: '718 GT4, PCCB', car: 'porsche-718-cayman-gt4' },
+  gt4: { title: '718 GT4, чавун', car: 'porsche-718-cayman-gt4', option: 'iron' },
   e30: { title: 'BMW M3 E30', car: 'bmw-m3-e30' },
   tesla: { title: 'Tesla Model 3', car: 'tesla-model-3-lr-awd' },
 };
@@ -51,7 +51,7 @@ const temperatures = (v: Values): BrakeTemperatures => {
 export default defineModel({
   title: 'Дискове гальмо в кутку авто',
   controls: [
-    { key: 'car', label: 'Авто', kind: 'choice', value: 'gt4', rebuild: true, options: Object.entries(CARS).map(([value, c]) => ({ value, label: c.title })) },
+    { key: 'car', label: 'Авто', kind: 'choice', value: 'pccb', rebuild: true, options: Object.entries(CARS).map(([value, c]) => ({ value, label: c.title })) },
     { key: 'axle', label: 'Вісь', kind: 'choice', buttons: true, value: 'front', rebuild: true, options: [{ value: 'front', label: 'Передня' }, { value: 'rear', label: 'Задня' }] },
     { key: 'pressure', label: 'Тиск, бар', kind: 'range', min: 0, max: 120, step: 0.5, value: 0 },
     { key: 'surface', label: 'Поверхня диска, °C', kind: 'range', min: 20, max: 950, step: 5, value: 20 },
