@@ -74,12 +74,15 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
   private readonly bankJ = new Float64Array(WHEELS);
   private readonly bankTurn = new Float64Array(WHEELS);
   private bankS = 0;
+  /** The heat of brakes nobody has used yet, for cool(). */
+  private readonly start: ReadonlyArray<readonly number[]>;
 
   constructor(spec: BrakeSpec, options: BrakeSystemOptions<Sensors>) {
     this.spec = spec;
     this.hydraulics = new Hydraulics(spec);
     this.wheels = Array.from({ length: WHEELS }, (_, w) => new WheelFriction(axleBrake(spec, w)));
     this.heat = this.wheels.map(({ brake }) => new HeatedBrake(brake, options));
+    this.start = this.heat.map((brake) => brake.snapshot());
     this.unit = options.unit ?? null;
     this.radius = Float64Array.from(options.radius);
     this.slide = Float64Array.from(this.wheels, (w) => w.radius);
@@ -145,6 +148,15 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
     for (let w = 0; w < WHEELS; w++) {
       this.heat[w]!.step((this.bankJ[w]! / this.bankS) as W, (this.bankTurn[w]! / this.bankS) as RadS, this.bankS as S);
     }
+    this.bankJ.fill(0);
+    this.bankTurn.fill(0);
+    this.bankS = 0;
+    this.boil();
+  }
+
+  /** Every brake back at the temperature it started with, at once; what the electronics hold and a visitor has broken stay. */
+  cool(): void {
+    this.heat.forEach((brake, w) => brake.restore(this.start[w]!));
     this.bankJ.fill(0);
     this.bankTurn.fill(0);
     this.bankS = 0;

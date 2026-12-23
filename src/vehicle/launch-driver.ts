@@ -75,7 +75,7 @@ const GRIP = 0.98;
 /** The clutch closes after a shift in this time, s: about the quasi-static pause's own, which closes at once. */
 const CLOSE_S = 0.05;
 /** The brakes take each tyre to this share of its peak: short of the peak, where a wheel would lock [estimate]. */
-const BRAKE_GRIP = 0.95;
+export const BRAKE_GRIP = 0.95;
 /** The launch brakes from this speed, km/h, so 100–0 starts from a car already past 100. */
 export const STOP_KMH = 105;
 /** The engine counts as held by the tyres from this share of what they allow: the torque it reports is a step old. */
