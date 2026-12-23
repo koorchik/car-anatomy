@@ -70,12 +70,24 @@ body.section-car .dash > .brake-col[hidden] {
   white-space: nowrap;
 }
 
-.brake-fade .btn {
-  margin-top: 6px;
+/* A warning comes in sight: on top of the drive's own cards, which fill a laptop's column. A phone's cards open upwards
+ * from their strip, so there it stays the last, right over it. */
+@media (min-width: 861px) {
+  .status-card[data-card='drive-brakes'] {
+    order: -1;
+  }
 }
 
 .brake-fade p {
   margin: 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.brake-fade .btn.link {
+  margin-top: 4px;
+  padding-left: 0;
+  font-size: 13.5px;
 }
 
 /* One column more than the other cars' dash: a laptop takes the narrow columns of car.css earlier, and a narrow window
