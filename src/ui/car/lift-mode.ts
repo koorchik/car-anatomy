@@ -104,7 +104,6 @@ export class LiftMode {
   private rig: LiftRig | null = null;
   /** How far up the car is, m, toward LIFT.heightM. */
   private height = 0;
-  private starting = false;
   private volume = 0.8;
   private muted = false;
   private pausedForMute = false;
@@ -431,7 +430,7 @@ export class LiftMode {
     const drive = this.drive;
     if (!drive) return;
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       this.stopAsked = true;
       drive.stop();
       this.carDash.engine(false);
@@ -445,12 +444,8 @@ export class LiftMode {
     }
     this.stopAsked = false;
     this.noteFor = 0;
-    this.starting = true;
     this.carDash.engine(true);
-    await drive.ensureAudio();
-    if (this.drive !== drive) return;
-    drive.start();
-    this.starting = false;
+    await drive.startWhenReady();
   }
 
   /** A note in the caption for NOTE_S, over the scenario's own words. */
@@ -460,8 +455,9 @@ export class LiftMode {
   }
 
   private async pressThrottle(): Promise<void> {
-    const state = this.drive?.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    const drive = this.drive;
+    const state = drive?.snapshot().state;
+    if ((state === 'off' || state === 'stopping') && !drive!.startPending) await this.toggleIgnition();
   }
 
   /**
@@ -495,8 +491,8 @@ export class LiftMode {
     const spec = model.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
     this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
-    if (running !== this.carDash.engineOn && !this.starting) this.carDash.engine(running);
-    if (this.wasRunning && !running && !this.stopAsked && !this.starting) {
+    if (running !== this.carDash.engineOn && !drive.startPending) this.carDash.engine(running);
+    if (this.wasRunning && !running && !this.stopAsked && !drive.startPending) {
       this.say(t('Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення (C) або поставте нейтраль (N) і заведіть знову (S).'));
     }
     this.wasRunning = running;

@@ -508,9 +508,7 @@ export class CarLapMode {
       // At the action column's volume, whatever another page left the sound at.
       d.setVolume(this.volume, false);
       // The mode may have been left, or the sound switched off, while the audio was starting.
-      void d.ensureAudio().then(() => {
-        if (this.active && this.soundOn && this.speed === 1) d.start();
-      });
+      void d.startWhenReady(() => this.active && this.soundOn && this.speed === 1);
     }
     if (s === 'idle') {
       if (this.soundMap) d.loadCommand({ kind: 'lap-trace', action: 'off' });

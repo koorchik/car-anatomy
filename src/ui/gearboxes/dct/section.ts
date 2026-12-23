@@ -501,11 +501,8 @@ export class DctSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
     // Held at the run's revs before it starts, so the engine runs at once instead of cranking under the hold.
-    drive.lock(Math.max(this.engine.spec.idleRpm, this.rpmShown));
-    drive.start();
+    await drive.startWhenReady(() => drive.lock(Math.max(this.engine.spec.idleRpm, this.rpmShown)));
   }
 
   // ---- Frame ----

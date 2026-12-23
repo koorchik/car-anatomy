@@ -469,9 +469,7 @@ export class SequentialSection implements Section {
     this.engineOn = true;
     this.ignition.show(true);
     drive.lock(Math.max(this.engine.spec.idleRpm, this.rig.sim.rpm));
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
-    drive.start();
+    await drive.startWhenReady();
   }
 
   // ---- Frame ----

@@ -94,7 +94,6 @@ export class PowerSplitSection implements Section {
   private sub = '';
   private mode: Mode = 'table';
   private away = false;
-  private starting = false;
   /** The car is on the crank with its system on (the car mode's ignition). */
   private ready = false;
   private tableKmh = 30;
@@ -481,17 +480,13 @@ export class PowerSplitSection implements Section {
       return;
     }
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       drive.stop();
       this.ignition.show(false);
       return;
     }
-    this.starting = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    this.syncSound();
-    if (this.mode === 'table' && !this.away) drive.start();
-    this.starting = false;
+    await drive.startWhenReady(() => this.syncSound());
   }
 
   private async pressThrottle(): Promise<void> {
@@ -500,7 +495,7 @@ export class PowerSplitSection implements Section {
       return;
     }
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   // ---- Demonstration 13 ----
@@ -648,7 +643,7 @@ export class PowerSplitSection implements Section {
         mg1MaxRpm: this.desc.mg1.maxRpm,
       });
     }
-    if (this.mode === 'table' && !this.starting) {
+    if (this.mode === 'table' && !this.drive.startPending) {
       const on = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
       if (on !== this.ignition.on) this.ignition.show(on);
     }

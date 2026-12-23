@@ -88,9 +88,7 @@ export class SumpMode {
         if (!drive.wantsRunning || state === 'off' || state === 'stopping') {
           s.demoMode = false;
           // The page may have been left, or the sound switched off, while the audio was starting.
-          void drive.ensureAudio().then(() => {
-            if (this.soundWanted && this.on) drive.start();
-          });
+          void drive.startWhenReady(() => this.soundWanted && this.on);
         }
         if (!was) drive.lock(null);
         if (lap === 'idle') {

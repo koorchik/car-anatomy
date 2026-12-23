@@ -237,7 +237,6 @@ export class DriveMode {
    *  last reached it. */
   private offered = false;
   private keptSound = false;
-  private starting = false;
   private volume = 0.8;
   private muted = false;
   private pausedForMute = false;
@@ -617,7 +616,8 @@ export class DriveMode {
     }
     const state = drive.snapshot().state;
     if (state !== 'running' && state !== 'cranking') {
-      await this.toggleIgnition();
+      // Taken back while the sound was on its way (the button pressed again, the mode left): no launch either.
+      if (!(await this.startEngine(drive))) return;
       // The engine settles at idle before the launch.
       await new Promise((resolve) => setTimeout(resolve, 900));
       if (this.engineDrive !== drive) return;
@@ -723,22 +723,24 @@ export class DriveMode {
     const drive = this.engineDrive;
     if (!drive) return;
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       drive.stop();
       this.carDash.engine(false);
       return;
     }
-    this.starting = true;
+    await this.startEngine(drive);
+  }
+
+  /** Starts the engine with its sound; false when the start was taken back before the sound came. */
+  private startEngine(drive: Drive): Promise<boolean> {
     this.carDash.engine(true);
-    await drive.ensureAudio();
-    if (this.engineDrive !== drive) return;
-    drive.start();
-    this.starting = false;
+    return drive.startWhenReady();
   }
 
   private async pressThrottle(): Promise<void> {
-    const state = this.engineDrive?.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    const drive = this.engineDrive;
+    const state = drive?.snapshot().state;
+    if (state === 'off' || state === 'stopping') await this.startEngine(drive!);
   }
 
   /** The drive's frame: the pedals sent, the dash drawn, the car posed on the road and written into `frame`. */
@@ -768,7 +770,7 @@ export class DriveMode {
     const spec = this.drive.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
     this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
-    if (running !== this.carDash.engineOn && !this.starting) this.carDash.engine(running);
+    if (running !== this.carDash.engineOn && !drive.startPending) this.carDash.engine(running);
     if (this.autoClutch) this.fillClutch(1 - v.clutch);
     const shownBrake = Math.round(v.brake * 100);
     if (shownBrake !== this.brakeFilled) {

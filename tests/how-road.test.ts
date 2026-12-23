@@ -37,8 +37,7 @@ const engineDrive = {
   setEngine: () => {}, lock: () => {}, setPedal: () => {}, setTorqueMap: () => {}, setLoad: (spec: unknown) => void heard.push(spec ? 'load' : 'no load'),
   loadCommand: (c: { action: string }) => void (heard.at(-1) !== c.action && heard.push(c.action)),
   pause: (on: boolean) => void heard.push(on ? 'pause' : 'go on'),
-  ensureAudio: () => ({ then: (go: () => void) => go() }),
-  start: () => void ((engineDrive.wantsRunning = true), heard.push('start')),
+  startWhenReady: (before: () => boolean) => void (before() && ((engineDrive.wantsRunning = true), heard.push('start'))),
 };
 const audio = { current: null, snapshot: null, drive: () => engineDrive, suspend: () => void ((engineDrive.wantsRunning = false), heard.push('off')), resume: () => {} };
 const scene = new HowScene({ stage, view, idle, time, audio } as unknown as ConstructorParameters<typeof HowScene>[0]);

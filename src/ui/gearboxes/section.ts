@@ -160,7 +160,6 @@ export class GearboxSection implements Section {
   private sinceRebuild = 0;
   /** Before the first start the box turns as at idle. */
   private demoMode = true;
-  private starting = false;
   private slowRpm = SLOW_RPM_DEFAULT;
   private explode = 0;
   private glow = true;
@@ -1089,7 +1088,7 @@ export class GearboxSection implements Section {
   private async toggleIgnition(): Promise<void> {
     const drive = this.drive;
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       this.car?.stopping();
       drive.stop();
       this.ignition.show(false);
@@ -1104,16 +1103,13 @@ export class GearboxSection implements Section {
     // The engine is the box's: starting it closes the lab, which plays a shift of its own.
     if (this.lab) this.ctx.demos.open(null);
     this.demoMode = false;
-    this.starting = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    drive.start();
-    this.starting = false;
+    await drive.startWhenReady();
   }
 
   private async pressThrottle(): Promise<void> {
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   // ---- Demonstration 1 ----
@@ -1278,10 +1274,7 @@ export class GearboxSection implements Section {
     at = Math.max(0, Math.min(demo.steps.length - 1, at));
     const step = car.startDemo(demo, at, {
       gas: (value) => this.drive.setPedal(value),
-      start: () => {
-        const state = this.drive.snapshot().state;
-        if (state === 'off' || state === 'stopping') void this.toggleIgnition();
-      },
+      start: () => void this.pressThrottle(),
     });
     this.carDemo = { id, at, words: demo.steps.map((s) => ({ title: s.title, text: s.text })), result: '' };
     // The card read a placeholder while the car came: now the demonstration's own steps.
@@ -1417,7 +1410,7 @@ export class GearboxSection implements Section {
     this.tacho.update(this.demoMode ? spec.idleRpm : engineRpm, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
     if (!this.car?.on) this.readouts(figuresRpm);
     else this.showCarDemoResult();
-    if (running !== this.ignition.on && !this.demoMode && !this.starting) this.ignition.show(running);
+    if (running !== this.ignition.on && !this.demoMode && !this.drive.startPending) this.ignition.show(running);
   }
 
   /** The engine in front of the box turns by the crank angle, as on its own page in real time. */
