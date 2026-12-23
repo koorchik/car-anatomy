@@ -36,7 +36,14 @@ export const HEAT_WHEEL = [
   'surface', 'bulk', 'hottest', 'hub', 'pad', 'calliper', 'fluid',
   /** Vapour in the calliper, m³ at the atmosphere's pressure. */
   'vapour',
+  /** °C through the cheek from the rubbed face inwards, at DEPTHS of it: with 'surface' an even row for the drawing. */
+  'third', 'twoThirds', 'inside',
+  /** Where the disc's heat goes, W: the channels, the faces with the rim and the hat, by its own light, the hub, the pads; and into the fluid. */
+  'toVanes', 'toAir', 'toLight', 'toHub', 'toPads', 'toFluid',
 ] as const;
+
+/** The depths of the channels 'third', 'twoThirds' and 'inside', shares of the cheek. */
+export const DEPTHS = { third: 1 / 3, twoThirds: 2 / 3, inside: 1 } as const;
 
 export type HeatCarChannel = (typeof HEAT_CAR)[number];
 export type HeatWheelChannel = (typeof HEAT_WHEEL)[number];

@@ -14,7 +14,7 @@ import { BrakeSystem } from '../system.ts';
 import type { HeatOptions } from '../thermal.ts';
 import type { Celsius, J, M, Ms, Ms2, N, S } from '../units.ts';
 import {
-  HEAT_CAR, HEAT_STRIDE, HEAT_WHEEL, PHASES, type HeatCarChannel, type HeatPhase, type HeatRecord, type HeatResult, type HeatWheelChannel,
+  DEPTHS, HEAT_CAR, HEAT_STRIDE, HEAT_WHEEL, PHASES, type HeatCarChannel, type HeatPhase, type HeatRecord, type HeatResult, type HeatWheelChannel,
 } from './heat-record.ts';
 import { QuasiBraking, type BrakingAsk, type HeatCar } from './quasi.ts';
 
@@ -93,7 +93,19 @@ export class HeatRun {
 
   finish(): HeatRecord {
     while (!this.finished) this.finished = this.script.next().done === true;
-    return { samples: this.samples, data: this.rows.slice(0, this.samples * HEAT_STRIDE), result: this.result };
+    return this.record(this.result);
+  }
+
+  /**
+   * What the run has recorded so far, once its first lap is done, so that a page can start to play it while the rest is
+   * worked out; null before that, and for a run without laps. The whole record begins with the same samples.
+   */
+  early(): HeatRecord | null {
+    return this.result.laps.length > 0 ? this.record(structuredClone(this.result)) : null;
+  }
+
+  private record(result: HeatResult): HeatRecord {
+    return { samples: this.samples, data: this.rows.slice(0, this.samples * HEAT_STRIDE), result };
   }
 
   private *all(script: (run: HeatRun) => Generator<void, void>, stand: number): Generator<void, void> {
@@ -207,6 +219,18 @@ export class HeatRun {
       case 'powerW': return braking.powerAt(w, this.v);
       case 'mu': return system.friction(w, braking.omegaAt(w, this.v));
       case 'vapour': return system.vapour[w]!;
+      case 'third':
+      case 'twoThirds':
+      case 'inside': return system.heat[w]!.through(DEPTHS[channel]);
+      case 'toVanes': return system.heat[w]!.flows.vanes;
+      case 'toAir': {
+        const { inner, outer, rest } = system.heat[w]!.flows;
+        return inner + outer + rest;
+      }
+      case 'toLight': return system.heat[w]!.flows.radiation;
+      case 'toHub': return system.heat[w]!.flows.hub;
+      case 'toPads': return system.heat[w]!.flows.pads;
+      case 'toFluid': return system.heat[w]!.flows.fluid;
       default: return system.heat[w]![channel];
     }
   }

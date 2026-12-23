@@ -1,14 +1,15 @@
 // The heat runs of a car by its id: finds its brakes, tyres, engine and gears, and hands them to the runs of
 // src/brakes/runs/, which know no catalogue. The worker (brake-heat-worker.ts), the script and the tests ask here.
 
+import { changedBrakes, type BrakeChange } from '../brakes/change.ts';
 import { descentRun, type DescentProtocol } from '../brakes/runs/descent.ts';
 import type { HeatRun, HeatRunOptions } from '../brakes/runs/heat-run.ts';
 import { lapsRun, type LapsProtocol } from '../brakes/runs/laps.ts';
 import { overrunOf, type Overrun } from '../brakes/runs/overrun.ts';
-import { onSurface, type HeatCar } from '../brakes/runs/quasi.ts';
+import { onSurface, withLoad, type HeatCar } from '../brakes/runs/quasi.ts';
 import { stopsRun, TEN_STOPS_RUN, type StopsProtocol } from '../brakes/runs/ten-stops.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
-import { M, Ms, N } from '../brakes/units.ts';
+import { Kg, M, Ms, N } from '../brakes/units.ts';
 import { decodeDesign } from '../designer/codec.ts';
 import type { Design } from '../designer/design.ts';
 import { designFromSpec } from '../designer/presets.ts';
@@ -38,6 +39,10 @@ export interface HeatRequest {
   surface?: SurfaceId;
   run: ({ kind: 'stops' } & Partial<StopsProtocol>) | ({ kind: 'descent' } & Partial<DescentProtocol>) | ({ kind: 'laps' } & Partial<LapsProtocol>);
   heat?: HeatRunOptions;
+  /** What is changed on those brakes: discs, pads, fluid. */
+  change?: BrakeChange;
+  /** Load over the rear axle, kg. A lap keeps the speeds of the car without it. */
+  rearLoadKg?: number;
 }
 
 /** The brakes of a car, or of one of its options. */
@@ -131,9 +136,10 @@ function stopsFrom(id: string): Ms {
 
 /** The run of a request, to be advanced. The same request gives the same bits. */
 export function heatRunOf(request: HeatRequest): HeatRun {
-  const { car: id, option, tyre, surface, run, heat } = request;
-  const spec = brakeSpecOf(id, option);
-  if (run.kind === 'laps') return lapsRun(heatCarOf(id, tyre), spec, heatLapOf(id, tyre), run, heat);
-  const car = heatCarOf(id, tyre, surface);
+  const { car: id, option, tyre, surface, run, heat, change, rearLoadKg = 0 } = request;
+  const spec = changedBrakes(brakeSpecOf(id, option), change);
+  const loaded = (car: HeatCar): HeatCar => (rearLoadKg > 0 ? withLoad(car, Kg(rearLoadKg)) : car);
+  if (run.kind === 'laps') return lapsRun(loaded(heatCarOf(id, tyre)), spec, heatLapOf(id, tyre), run, heat);
+  const car = loaded(heatCarOf(id, tyre, surface));
   return run.kind === 'stops' ? stopsRun(car, spec, { from: stopsFrom(id), ...run }, heat) : descentRun(car, spec, run, heat);
 }
