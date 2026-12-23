@@ -7,8 +7,8 @@
 // the engine gives its part of B in the gear it is in, and the brakes the rest, N.
 //
 // What the tyres have at the loads of that very state is axleGripLimit's (src/suspension/lap.ts), less what the turn
-// takes of them. The loads move with the deceleration, so the state is found by going round until it stands still. With
-// an anti-lock its unit also shares the force between the axles: the rear one never uses more of its tyres than the
+// takes of them. The loads move with the deceleration, so the force of the brakes is the root of an equation. With an
+// anti-lock its unit also shares the force between the axles: the rear one never uses more of its tyres than the
 // front (axleUsage gives that split). Without one the driver stays just under the pedal at which the first axle locks.
 //
 // Then the foot: it presses as hard as it must for N with the friction the pads have now, up to PEDAL_MAX. So a hot pad
