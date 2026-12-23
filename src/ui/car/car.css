@@ -278,6 +278,18 @@ body.section-car #hint {
   }
 }
 
+/* A phone held sideways: a sheet would leave the car a strip of a hundred pixels, so the card stands beside it for the
+ * height under the page's row, as a demonstration's does (layout() frames the car in the rest). */
+@media (max-height: 500px) and (min-width: 560px) {
+  .car-focus {
+    top: calc(var(--top-h) + 48px);
+    right: auto;
+    width: min(380px, 44vw);
+    height: auto;
+    border-radius: 0 var(--r-2) 0 0;
+  }
+}
+
 /* What one page of the section (the overview or the car builder) put into the shared places, while the other is shown
  * (CarHost, PAGE_AWAY). */
 [data-car-away] {

@@ -33,6 +33,7 @@ import type { PartInfo } from '../../scene/parts-info.ts';
 import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { tabLabel } from '../../shell/menu-model.ts';
+import { lowLayout } from '../../shell/phone.ts';
 import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
@@ -758,10 +759,13 @@ export class CarSection implements Section {
       if (viewport.small) home.append(this.focusCard);
       else home.prepend(this.focusCard);
     }
-    const sheet = viewport.small && this.focused ? Math.min(viewport.height * 0.42, 320) : 0;
+    // Held sideways there is no height for a sheet: the card stands at the left, and the model is framed beside it.
+    const beside = !!this.focused && lowLayout(viewport.width, viewport.height);
+    const sheet = viewport.small && this.focused && !beside ? Math.min(viewport.height * 0.42, 320) : 0;
     if (this.lap?.isActive) return { right: PANEL_W, left: 0, dash: this.lap.layout(viewport), rightLabel: t('Про коло') };
     const dash = this.lift?.on ? this.lift.dashHeight(viewport.small) : this.drive?.on ? this.drive.dashHeight(viewport.small) : 0;
-    return { right: PANEL_W, left: 0, dash: Math.max(sheet, dash), rightLabel: t('Про авто') };
+    const cover = beside ? { left: this.focusCard.getBoundingClientRect().right } : undefined;
+    return { right: PANEL_W, left: 0, dash: Math.max(sheet, dash), cover, rightLabel: t('Про авто') };
   }
 
   time(): TimeCapabilities {

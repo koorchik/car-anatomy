@@ -349,8 +349,9 @@
     right: 10px;
     width: auto;
     bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + var(--s-3));
-    /* The open cards reach up to the top bar and no further: the list scrolls, the strip that closes it stays. */
-    max-height: calc(100dvh - var(--top-h) - var(--dash-h) - var(--tool-row-h, 52px) - 2 * var(--s-3));
+    /* The open cards reach up to the top bar, over the page's whole name, and no further: the list scrolls, the strip
+     * that closes it stays. */
+    max-height: calc(100dvh - var(--top-h) - var(--dash-h) - var(--tool-row-h, 52px) - var(--s-3));
   }
 
   .status-cards.expanded .status-list {
