@@ -70,9 +70,6 @@ Blank means not found. Units are as published.
 | Mercedes W201, 1983-93 | / 5-link | | | | | | | [W](https://en.wikipedia.org/wiki/Mercedes-Benz_W201) |
 | Porsche 944 | / semi-trailing arms (new cast-alloy arms from 1985) | pre-1988 1180 kg, 1988 on 1330 kg, 944 S 1296 kg, 1986 Turbo 1360 kg ("some figures are dry weight") | 50.7/49.3 | 2400 mm | | | | [W](https://en.wikipedia.org/wiki/Porsche_944) |
 | Jeep Wrangler YJ, 1987-95 | leaf springs, track bars, ARBs; Dana 30 front, Dana 35 rear (Dana 44 optional some years) | | | | | | | [W](https://en.wikipedia.org/wiki/Jeep_Wrangler_(YJ)) |
-| UAZ-469, standard wheelbase | live axle, coil / live axle, leaf | 1700 kg infobox vs 1650 kg with fuel in the specs section (the article does not reconcile them) | | 2380 mm | 1453/1453 mm | | 215 SR 15 | [W](https://en.wikipedia.org/wiki/UAZ-469) |
-| Lada Riva 2105/2107 (2107: 1982-2012) | "coil spring suspension all round" | | | 2424 mm | | | | [W](https://en.wikipedia.org/wiki/Lada_Riva) |
-| VAZ-2107, 1.5 L, 72 hp | independent coil / dependent coil | | | | | | | [W](https://en.wikipedia.org/wiki/Lada_Riva) gives coil springs all round; the layout per axle, engine and power are not verified |
 | Daewoo/ZAZ Lanos | "built upon that of a Daewoo Nexia" | 990-1177 kg range | | 2520 mm | | | | [W](https://en.wikipedia.org/wiki/Daewoo_Lanos) |
 | VW Golf Mk3 (1H) FWD; syncro variants | spring strut / torsion beam; syncro semi-trailing arm | | | | | | | [Workshop manual](https://workshop-manuals.com/volkswagen/golf-mk3/running_gear/wheels_tyres._axle_align/wheel_alignment/specifications_for_wheel_alignment_vehicles_with_front_and_four-wheel_drive/), X |
 | Skoda Octavia Mk1 (1U) FWD | spring strut / twist beam | | | | | | | [Workshop manual](https://workshop-manuals.com/skoda/octavia-mk1/chassis/technical_data/technical_data/chassis_specified_values/), X |
@@ -110,7 +107,6 @@ Blank means not found. Units are as published.
 | Tesla Model S 2021+, non-Track Package | −0.75° ±0.45° | 4.90° ±0.50° | limits in 0.10° / out 0.20° | −1.75° ±1.00° | limits in 0.05° / in 0.35° | not stated on this page | unladen chassis height 134.2 mm F, 133.5 mm R | [Tesla manual](https://service.tesla.com/docs/ModelS/ServiceManual/Palladium/en-us/GUID-6537652C-5A32-4F97-95B9-A624A267EA2C.html), X |
 | Tesla Model S 2021+, Track Package | −1.0° (min −0.8°, max −1.5°) | 5.00° ±0.30° | in 0.05° / out 0.15° | | in 0.15° / in 0.25° | | revised 2023-09-26 | same |
 | Renault Logan L90, first generation | −0°10′ ±30′ | 2°42′ ±30′ | out 0°10′ ±10′, both wheels | −0°51′ ±15′ | in 0°44′ ±15′, both wheels | camber, caster and pivot not adjustable; toe by the track rod sleeves | W1 188.4 mm, W2 291.6 mm on 14-inch rims, empty, half-full tank | [Renault workshop manual, 2005, pages 30A-15 to 30A-18](https://archive.org/details/ManualDeTallerRenaultLogan), X |
-| VAZ-2103/-2106/-2107 | | 3°40′…4°20′ (E, from a search excerpt whose source page I could not identify among the results) | | | | caster set by suspension geometry, adjusted at the lower arm mounts (source removed, not verified) | | none usable |
 
 #### Table C: Independent performance data
 
@@ -167,7 +163,7 @@ Do not use aftermarket spring values as OEM. Examples are ND [Swift 4.8/2.4 kg/m
 
 ### Gaps
 - **No primary-source spring rate or ARB diameter was found for any car.**
-- No usable record was found for these requested cars or items: Corolla modern, Clio, Polo, Yaris, Mazda3 BP, Civic EG/EK alignment, BMW F30, Audi A4, C-Class, 2CV dynamics, C5, Renault Logan verified specs, ZAZ-968/Tavria mass and dimensions, VAZ camber and toe.
+- No usable record was found for these requested cars or items: Corolla modern, Clio, Polo, Yaris, Mazda3 BP, Civic EG/EK alignment, BMW F30, Audi A4, C-Class, 2CV dynamics, C5, Renault Logan verified specs, ZAZ-968/Tavria mass and dimensions.
 - MX-5 ND alignment: an [ND owner found no official Mazda spec](https://forum.mx5oc.co.uk/t/nd-alignment-spec/121103), and forum caster figures disagree (about 6° vs 8°). I did not treat these as values.
 - E30 alignment: only [third-party Beissbarth targets via a forum](https://bimmersport.co.nz/topic/9937-wheel-alignment) (rear camber −2°00′ ±0°30′, caster +8°30′ ±0°30′). Not BMW-sourced.
 - Suspension type for the 1988 Mustang, 1976 Corolla, Yugo and Audi 4000 was not sourced. Civic rear layouts were not sourced either. A classification from memory would break the rule above, so those cells stay empty.
@@ -259,7 +255,7 @@ NHTSA is the only strong public database. CommonRoad is a usable cross-check at 
 - NHTSA cars are US-market, mostly pre-1999. That fits Mustang, Wrangler, W201, E30 and Beetle, but not Ukrainian-market cars.
 
 ### Gaps
-- A text search of the 1999 listing finds no Skoda, Lada, Daewoo, Zastava, Citroën, Porsche, Alfa Romeo, Smart, Peugeot or Fiat entries. Renault appears only as a 1982 LeCar tilt-table row. The Yugo GV is the nearest thing to the cars Ukrainian readers know. I could not check the paywalled 2010 and 2021 lists.
+- A text search of the 1999 listing finds no Skoda, Daewoo, Zastava, Citroën, Porsche, Alfa Romeo, Smart, Peugeot or Fiat entries. Renault appears only as a 1982 LeCar tilt-table row. The Yugo GV is the nearest thing to the cars Ukrainian readers know. I could not check the paywalled 2010 and 2021 lists.
 - I could not read the CommonRoad PDF that documents the parameters (gitlab timed out), so the "DOT" origin is taken from the YAML comments.
 - NHTSA's rollover Phase IV reports were found ([presentation](https://www.nhtsa.gov/sites/nhtsa.gov/files/031402rollover_short.pdf), [document](https://www.nhtsa.gov/document/light-vehicle-dynamic-rollover-propensity-phases-iv-v-and-vi)) but roll gradient tables were not confirmed.
 

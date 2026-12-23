@@ -4,15 +4,15 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { offences, russianSites } from './no-russian-rule.ts';
+import { noteOffences, offences } from './no-russian-rule.ts';
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    return statSync(path).isDirectory() ? walk(path) : /\.(?:ts|css|html|json|svg|md)$/.test(path) ? [path] : [];
+    return statSync(path).isDirectory() ? walk(path) : /\.(?:ts|css|html|json|svg|md|mjs|py)$/.test(path) ? [path] : [];
   });
 const files = [...walk('src'), 'index.html'];
-// The working notes may name a car while they explain why it is not on the site, but rest on no Russian source.
+// The working notes: no Russian car as an example and no Russian source either (the owner, 2026-12-23).
 const notes = [...walk('docs'), 'CLAUDE.md', 'README.md'];
 
 describe('no Russian cars', () => {
@@ -25,8 +25,14 @@ describe('no Russian cars', () => {
     expect(offences("'https://uk.wikipedia.org/wiki/Природний_газ', 'https://en.wikipedia.org/wiki/Natural_gas_vehicle', 'https://www.ultimatespecs.com/car-specs/Brazil', 'https://magazine.example.com/thesaurus', 'https://ru.example.com.ua/'")).toEqual([]);
   });
 
-  it.each(notes)('%s rests on no Russian site', (file) => {
-    expect(russianSites(readFileSync(file, 'utf8'))).toEqual([]);
+  it('knows a name in another case, an id and the magazine, and lets a note state the rule', () => {
+    expect(offences("понижена передача «Ниви», `i4/vaz-2101`, «За рулём» 1978, стаття «За рулем»")).toEqual(['Ниви', 'За рулём', '«За рулем»', 'vaz-2101']);
+    expect(offences('Водій сидить за рулем. За рулем видно тахометр; жнива, ниви')).toEqual([]);
+    expect(noteOffences('власник: «не треба мені російських автомобілів, типу ВАЗ»\nдалі ВАЗ-2101')).toEqual(['ВАЗ']);
+  });
+
+  it.each(notes)('%s names none and rests on no Russian site', (file) => {
+    expect(noteOffences(readFileSync(file, 'utf8'))).toEqual([]);
   });
 
   it.each(files)('%s names none and links to no Russian site', (file) => {
