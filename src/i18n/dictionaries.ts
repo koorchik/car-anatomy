@@ -62,6 +62,8 @@ export const DICTIONARIES = {
   drivetrains: { module: 'src/i18n/en/drivetrains.ts', load: () => import('./en/drivetrains.ts').then((m) => m.DRIVETRAINS_EN) },
   /** The layouts' own pages (src/ui/drivetrains/layout/): their scenes, panels and the frame of the article. */
   'drivetrains-pages': { module: 'src/i18n/en/drivetrains-pages.ts', load: () => import('./en/drivetrains-pages.ts').then((m) => m.DRIVETRAINS_PAGES_EN) },
+  /** Two cars side by side (src/ui/drivetrains/pair/) and the ready pairs. */
+  'drivetrains-pair': { module: 'src/i18n/en/drivetrains-pair.ts', load: () => import('./en/drivetrains-pair.ts').then((m) => m.DRIVETRAINS_PAIR_EN) },
   /** A page's own article, one dictionary a page (src/data/drive-layouts/<page>.ts). */
   'drivetrains-fwd': { module: 'src/i18n/en/drivetrains-fwd.ts', load: () => import('./en/drivetrains-fwd.ts').then((m) => m.DRIVETRAINS_FWD_EN) },
   'drivetrains-fr': { module: 'src/i18n/en/drivetrains-fr.ts', load: () => import('./en/drivetrains-fr.ts').then((m) => m.DRIVETRAINS_FR_EN) },

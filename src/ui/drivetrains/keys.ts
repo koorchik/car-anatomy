@@ -7,6 +7,7 @@ import type { KeyBinding } from '../../shell/section.ts';
 
 export const DRIVETRAIN_KEY_CONTEXTS = ['drivetrains'] as const;
 export const LAYOUT_KEY_CONTEXTS = ['drivetrains/catalogue'] as const;
+export const PAIR_KEY_CONTEXTS = ['drivetrains/pair'] as const;
 
 export function drivetrainKeys(actions: { toggle(): void; mute?(): boolean }, label = t('Старт або пауза')): KeyBinding[] {
   return [

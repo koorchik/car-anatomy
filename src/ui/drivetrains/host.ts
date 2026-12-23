@@ -1,5 +1,6 @@
-// The drivetrains section as the shell sees it: two pages under one section id, the comparison of drives (#/drivetrains,
-// section.ts) and the layouts' own pages (#/drivetrains/<layout>, layout/page.ts, stage V5b1). As in the car's section
+// The drivetrains section as the shell sees it: its pages under one section id, the comparison of drives (#/drivetrains,
+// section.ts), two cars side by side (#/drivetrains/pair, pair/page.ts, stage W6) and the layouts' own pages
+// (#/drivetrains/<layout>, layout/page.ts, stage V5b1). As in the car's section
 // (src/ui/car/host.ts), each page is written as if it were a section of its own and comes as a chunk of its own: the
 // host fetches it the first time its address is opened, leaves one page before entering the other, clears the shell's
 // TitleBlock and panels' frame between them, and hides what the page not shown put into the shared places. A page is a
@@ -21,6 +22,8 @@ const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
   compare: () => withDictionaries(['drivetrains'], () => import('./section.ts')).then((m) => new m.DrivetrainsSection()),
   catalogue: () =>
     withDictionaries(['drivetrains', 'drivetrains-pages', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./layout/page.ts')).then((m) => new m.LayoutPages()),
+  pair: () =>
+    withDictionaries(['drivetrains', 'drivetrains-pair', 'driveline-parts', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./pair/page.ts')).then((m) => new m.PairPage()),
 };
 const FIRST = 'compare';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);
