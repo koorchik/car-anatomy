@@ -11,7 +11,7 @@ import { brakesOf } from '../src/data/brake-records.ts';
 import { brakePage, scenesOfPage } from '../src/data/brakes.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { HeatModel } from '../src/scene/brakes/heat-model.ts';
-import { HEAT_WAYS } from '../src/scene/brakes/heat-flows.ts';
+import { HEAT_WAYS } from '../src/scene/brakes/heat-legend.ts';
 import { AP_WINDOW, heatScale, RUN_SHARE, timeAxis } from '../src/ui/brakes/heat-chart.ts';
 import { HeatFailures, type HeatFailure } from '../src/ui/brakes/heat-failure.ts';
 import { lapPower } from '../src/ui/brakes/heat-map.ts';

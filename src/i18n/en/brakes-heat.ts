@@ -1,4 +1,5 @@
-// English for the scene 'Heat' of the brakes' pages (src/ui/brakes/heat-*.ts). The chunk of the types' pages registers it.
+// English for the scene 'Heat' of the brakes' pages (src/ui/brakes/heat-*.ts). It comes with the scene
+// (src/ui/brakes/scenes.ts); what the page says before the scene has come is in brakes.ts.
 export const BRAKES_HEAT_EN: Record<string, string> = {
   'поверхня': 'surface',
   'педаль': 'pedal',
@@ -31,9 +32,6 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'Десять стопів': 'Ten stops',
   'Стати й чекати': 'Park and wait',
   'Заїзд': 'Run',
-  'Тепло': 'Heat',
-  'Стрілки тепла й повітря в каналах': 'Heat arrows and the air in the vanes',
-  'Пустити заїзд або зупинити': 'Start or pause the run',
   '{n} км/год': '{n} km/h',
   'яку частку зчеплення шин бере водій; 100 % — межа': 'the share of the tires’ grip the driver uses; 100% is the limit',
   'авто тримають самі гальма': 'the brakes alone hold the car',
@@ -137,5 +135,4 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'рідина кипить, {n} °C': 'the fluid boils, {n} °C',
   'чавун на треку: 400–600 °C': 'iron on track: 400–600 °C',
   'Коло згори: товста лінія там, де гріються передні гальма': 'The lap from above: the line is thick where the front brakes heat up',
-  'Нагрів': 'Heat',
 };

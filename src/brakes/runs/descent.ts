@@ -4,20 +4,12 @@
 
 import { G } from '../../vehicle/constants.ts';
 import type { BrakeSpec } from '../spec.ts';
-import type { Ms, Ms2, S } from '../units.ts';
+import type { Ms2, S } from '../units.ts';
 import { BRAKE_STEP, HeatRun, type HeatRunOptions } from './heat-run.ts';
+import { ALPINE_RUN, type DescentProtocol } from './protocols.ts';
 import type { BrakingAsk, HeatCar } from './quasi.ts';
 
-export interface DescentProtocol {
-  /** Fall over way, 0.08 for 8 %. */
-  grade: number;
-  speed: Ms;
-  lasts: S;
-  /** 0-based; null: the clutch is open, or the box in neutral. */
-  gear: number | null;
-}
-
-export const ALPINE_RUN: DescentProtocol = { grade: 0.08, speed: (60 / 3.6) as Ms, lasts: 1200 as S, gear: null };
+export { ALPINE_RUN, type DescentProtocol };
 
 /** Nothing in a steady descent is quick, and the heat takes as many steps of its own as it needs. */
 const STEP = 0.1 as S;

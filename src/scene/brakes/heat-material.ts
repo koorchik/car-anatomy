@@ -9,9 +9,9 @@
 // allocated in a frame.
 
 import * as THREE from 'three';
-import { DISC_GLOW, DISC_SEEN, HEAT_SCALE } from '../palette.ts';
+import { DISC_GLOW, HEAT_SCALE } from '../palette.ts';
 
-export type HeatMode = 'glow' | 'scale';
+export { HEAT_LEGEND, type HeatMode } from './heat-legend.ts';
 
 /** Nodes through the iron, from the rubbing face to the far side of the cheek: as many as the heat model has. */
 export const RING_NODES = 8;
@@ -95,12 +95,6 @@ const hex = (rgb: readonly number[]): string => `#${rgb.map((v) => Math.round(v 
 
 /** The colour of the false scale at a temperature, as it stands on the screen. */
 export const scaleColour = (celsius: number): string => hex(onRamp(SCALE_RAMP, celsius));
-
-/** What a legend shows in each mode: the scale's own stops, and for the eye's way an iron disc as the screen has it. */
-export const HEAT_LEGEND: Readonly<Record<HeatMode, ReadonlyArray<Stop>>> = {
-  glow: DISC_SEEN,
-  scale: HEAT_SCALE,
-};
 
 /** The ramp written out as a function of the shader, so that the two cannot disagree. */
 function rampGlsl(name: string, ramp: Ramp): string {

@@ -5,7 +5,7 @@
 import { boilingPoint, vapourInCircuits } from '../../brakes/fluid.ts';
 import { padMu } from '../../brakes/friction.ts';
 import { Hydraulics, newHydraulicState, noFaults } from '../../brakes/hydraulics.ts';
-import { PEDAL_MAX } from '../../brakes/runs/quasi.ts';
+import { PEDAL_MAX } from '../../brakes/runs/protocols.ts';
 import { PHASES, type HeatMoment } from '../../brakes/runs/heat-record.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
 import { Celsius, Ms, N } from '../../brakes/units.ts';

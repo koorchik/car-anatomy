@@ -30,9 +30,9 @@ import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
 import type { BrakeSystem } from '../system.ts';
 import type { Kg, M, Ms, Ms2, N, RadS, S, W } from '../units.ts';
 import { heldGear, type Overrun } from './overrun.ts';
+import { PEDAL_MAX } from './protocols.ts';
 
-/** The most a test's driver presses (FMVSS 135: 65–500 N). */
-export const PEDAL_MAX = 500 as N;
+export { PEDAL_MAX };
 
 /** The car of a heat run, besides its brakes. */
 export interface HeatCar {

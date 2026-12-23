@@ -6,7 +6,7 @@ import { HEAT_STRIDE, heatWheelChannel, PHASES, type HeatMoment, type HeatRecord
 import type { BrakeRecord } from '../../brakes/record.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
 import { plural, t } from '../../i18n/t.ts';
-import type { HeatWay } from '../../scene/brakes/heat-flows.ts';
+import type { HeatWay } from '../../scene/brakes/heat-legend.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
 import { G } from '../../vehicle/constants.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';

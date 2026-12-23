@@ -4,9 +4,7 @@
 // The load over the rear axle is the balance scene's own field (`bootKg`, setup.ts), so it stays from scene to scene.
 
 import type { BrakeRecord } from '../../brakes/record.ts';
-import { TEN_STOPS_RUN } from '../../brakes/runs/ten-stops.ts';
-import { ALPINE_RUN } from '../../brakes/runs/descent.ts';
-import { LAPS_MAX, PACE } from '../../brakes/runs/laps.ts';
+import { ALPINE_RUN, LAPS_MAX, PACE, TEN_STOPS_RUN } from '../../brakes/runs/protocols.ts';
 import type { BrakeFluid, BrakeSpec, DiscFace, PadCompound } from '../../brakes/spec.ts';
 import { WET_WATER } from '../../brakes/fluid.ts';
 import { DUCT_FACTOR } from '../../brakes/thermal.ts';

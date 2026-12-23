@@ -12,11 +12,10 @@ import type { BrakeSpec, DiscFace, PadCompound } from '../../brakes/spec.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { t } from '../../i18n/t.ts';
-import { HEAT_WAYS } from '../../scene/brakes/heat-flows.ts';
-import { HEAT_LEGEND, type HeatMode } from '../../scene/brakes/heat-material.ts';
+import { HEAT_LEGEND, HEAT_WAYS, type HeatMode } from '../../scene/brakes/heat-legend.ts';
 import { HEAT_HOME, HeatModel } from '../../scene/brakes/heat-model.ts';
 import { BRAKE_FLUID, HEAT_CURVE, HEAT_PAINT, HEAT_WAY } from '../../scene/palette.ts';
-import type { StatusCard, TimeCapabilities } from '../../shell/section.ts';
+import type { StatusCard } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
@@ -34,7 +33,8 @@ import {
   type Ducts, type Gear, type HeatNumber, type HeatPage, type HeatRunKind, type HeatSetup,
 } from './heat-setup.ts';
 import { discsName, ductsName, endName, faceName, failureCard, gearName, heatFigures, heatNotesHtml, padName, phaseText, runName, soakCard, wayName } from './heat-words.ts';
-import type { BrakeScene, SceneHost } from './scene.ts';
+import type { SceneBody } from './lazy-scene.ts';
+import type { SceneHost } from './scene.ts';
 import { tyresOf } from './setup.ts';
 import { esc, inG, num } from './words.ts';
 import './heat.css';
@@ -84,9 +84,7 @@ const READINGS = [
 /** Fluid that stays cooler than this gives the driver nothing to think of, °C. */
 const SOAK_WORTH = 50;
 
-export class HeatScene implements BrakeScene {
-  readonly id = 'heat' as const;
-  readonly opens = 'readable' as const;
+export class HeatScene implements SceneBody {
   private host!: SceneHost;
   private action!: ActionColumn;
   private chart!: HeatChart;
@@ -275,20 +273,8 @@ export class HeatScene implements BrakeScene {
     this.record = this.recordA = null;
   }
 
-  overlays(): { label: string; title: string } {
-    return { label: t('Тепло'), title: t('Стрілки тепла й повітря в каналах') };
-  }
-
-  spaceLabel(): string {
-    return t('Пустити заїзд або зупинити');
-  }
-
   press(on: boolean): void {
     if (on) this.toggle();
-  }
-
-  time(): TimeCapabilities {
-    return { modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } };
   }
 
   // ---- What the visitor does ----

@@ -15,18 +15,7 @@ import { BRAKE_GAS, FLUID, HEAT_WAY, OVERLAY_WHITE } from '../palette.ts';
 import type { CornerLayout } from './layout.ts';
 import { sidePlanes } from './calliper.ts';
 import type { DrumBrakeModel } from './drum-brake.ts';
-
-/** Watts on their ways out of one brake: the names of the record's channels without 'to'. */
-export interface HeatWays {
-  vanes: number;
-  air: number;
-  light: number;
-  hub: number;
-  pads: number;
-  fluid: number;
-}
-export type HeatWay = keyof HeatWays;
-export const HEAT_WAYS: readonly HeatWay[] = ['vanes', 'air', 'light', 'hub', 'pads', 'fluid'];
+import { HEAT_WAYS, type HeatWay, type HeatWays } from './heat-legend.ts';
 
 /** Radius of a shaft that carries a watt, scene units: 10 kW in one arrow are drawn 38 mm thick. */
 export const SHAFT_PER_ROOT_WATT = 0.0019;

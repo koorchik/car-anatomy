@@ -16,7 +16,8 @@ import type { PartDictionary } from '../parts-registry.ts';
 import { CornerBrakeModel, discCorner, type BrakeFrame } from './corner-brake.ts';
 import { DrumBrakeModel, type DrumFrame } from './drum-brake.ts';
 import { drumSetup } from './drum-layout.ts';
-import { discPlaces, drumPlaces, HeatFlows, type HeatWays } from './heat-flows.ts';
+import { discPlaces, drumPlaces, HeatFlows } from './heat-flows.ts';
+import type { HeatWays } from './heat-legend.ts';
 import { newBrakeLook, RING_NODES, type HeatMode } from './heat-material.ts';
 import { TOUCH_PA } from './layout.ts';
 
