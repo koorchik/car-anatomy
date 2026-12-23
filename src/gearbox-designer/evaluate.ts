@@ -744,7 +744,7 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine, line?: 
     vmaxAtLimiter: top.atLimiter,
     vmaxCure: top.atLimiter
       ? vmaxCure({
-          gears, finalDrive, finalRange: paramRange(d, 'finalDrive'), vmaxKmh: top.v * KMH, vmaxGear: top.gear,
+          gears, directGear: d.directGear, finalDrive, finalRange: paramRange(d, 'finalDrive'), vmaxKmh: top.v * KMH, vmaxGear: top.gear,
           cutFinal: (ratio) => (cased ? pickFinal(cased.kind, ratio, cased.module, cased.helix, cased.faceWidth, d.pressureAngle).ratio : ratio),
           topKmh: (i, overall) => gearTopSpeed(m, { ...m.gears[i]!, overall }, stiffness).v * KMH,
         })

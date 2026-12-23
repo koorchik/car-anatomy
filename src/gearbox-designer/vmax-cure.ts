@@ -16,13 +16,15 @@ export interface CureStep {
 export interface VmaxCure {
   /** The final drive, where one in its range gains; by itself it is enough. */
   final: CureStep | null;
-  /** The ratio of one gear: the one after the gear on the limiter, or top itself when that is the last. */
+  /** The ratio of one gear: the one after the gear on the limiter, or top itself when that is the last. None for a direct gear. */
   ratio: (CureStep & { gear: number }) | null;
 }
 
 export interface CureInput {
   /** Forward gears, first first: each one's own ratio and its overall one. */
   gears: readonly { ratio: number; overall: number }[];
+  /** The gear that locks the output to the input, counted from 1: its ratio is 1 and no setting moves it. 0: none. */
+  directGear: number;
   finalDrive: number;
   finalRange: { min: number; max: number };
   /** The final drive a car asked for `ratio` gets: a pair in the gearbox's case has whole teeth. */
@@ -68,12 +70,12 @@ function fastest(i: number, now: number, topKmh: CureInput['topKmh']): number {
 }
 
 /** The gearing that lets a car held by its limiter in `vmaxGear` go faster; null when nothing gains, for it is as fast as its power. */
-export function vmaxCure({ gears, finalDrive, finalRange, cutFinal, vmaxKmh, vmaxGear, topKmh }: CureInput): VmaxCure | null {
+export function vmaxCure({ gears, directGear, finalDrive, finalRange, cutFinal, vmaxKmh, vmaxGear, topKmh }: CureInput): VmaxCure | null {
   const k = vmaxGear - 1;
   const best = fastest(k, gears[k]!.overall, topKmh);
   const rounded = (x: number): number => Math.round(x * STEPS) / STEPS;
 
-  const finals = gears
+  const near = gears
     .flatMap(({ overall }, i) => {
       const value = rounded((finalDrive * best) / overall);
       // Whole teeth may land the asked ratio on the wrong side of the peak: then a neighbouring pair is the better one.
@@ -83,12 +85,14 @@ export function vmaxCure({ gears, finalDrive, finalRange, cutFinal, vmaxKmh, vma
       return steps.sort((a, b) => b.kmh - a.kmh).slice(0, 1);
     })
     .filter((step) => step.kmh > vmaxKmh + WORTH_KMH)
-    .sort((a, b) => Math.abs(Math.log(a.value / finalDrive)) - Math.abs(Math.log(b.value / finalDrive)));
+    .sort((a, b) => Math.abs(Math.log(a.value / finalDrive)) - Math.abs(Math.log(b.value / finalDrive)))[0];
+  // The final drive moves every gear, and a direct one, which loses less, may then be the fastest of them.
+  const final = near ? { value: near.value, kmh: Math.max(...gears.map(({ overall }, i) => topKmh(i, (overall * cutFinal(near.value)) / finalDrive))) } : null;
 
   const j = Math.min(k + 1, gears.length - 1);
   const { ratio, overall } = gears[j]!;
   const value = rounded((ratio * best) / overall);
   const kmh = topKmh(j, (overall * value) / ratio);
-  const next = kmh > vmaxKmh * (1 + WORTH_RATIO) ? { gear: j + 1, value, kmh } : null;
-  return finals.length || next ? { final: finals[0] ?? null, ratio: next } : null;
+  const next = j + 1 !== directGear && kmh > vmaxKmh * (1 + WORTH_RATIO) ? { gear: j + 1, value, kmh } : null;
+  return final || next ? { final, ratio: next } : null;
 }

@@ -11,6 +11,7 @@ import { resolveGearboxDesign } from '../src/gearbox-designer/constraints.ts';
 import { diagnoseGearbox } from '../src/gearbox-designer/diagnostics.ts';
 import { editGearboxDesign } from '../src/gearbox-designer/edit.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
+import { catalogueGearboxPresets } from '../src/gearbox-designer/presets.ts';
 import { assessGearbox } from '../src/gearbox-designer/reliability.ts';
 import { vmaxCure } from '../src/gearbox-designer/vmax-cure.ts';
 
@@ -79,10 +80,35 @@ describe('the advice of the gearbox designer', () => {
   }, 60_000);
 });
 
+describe('the advice on a copy of a real gearbox', () => {
+  it('names only numbers the designer can set, so each lever gains', () => {
+    for (const { design } of catalogueGearboxPresets()) {
+      let levers = 0;
+      for (const finalDrive of [2, 3.2, 3.95, 5.4]) {
+        const d = editGearboxDesign(design, { finalDrive });
+        const e = evaluateGearbox(d);
+        if (!e.vmaxCure) continue;
+        const { final, ratio } = e.vmaxCure;
+        const at = `${d.car} ${d.type} ${finalDrive}`;
+        levers++;
+        if (final) {
+          const after = evaluateGearbox(editGearboxDesign(d, { finalDrive: final.value })).vmaxKmh;
+          expect(after, at).toBeGreaterThan(e.vmaxKmh);
+          expect(Math.abs(after - final.kmh), at).toBeLessThan(1);
+        }
+        if (!ratio) continue;
+        const ratios = Array.from({ length: d.gears }, (_, i) => (i === ratio.gear - 1 ? ratio.value : (d.ratios[i] ?? null)));
+        expect(evaluateGearbox(editGearboxDesign(d, { ratios })).vmaxKmh, `${at}, gear ${ratio.gear}`).toBeGreaterThan(e.vmaxKmh);
+      }
+      expect(levers, `${design.car} ${design.type}`).toBeGreaterThan(0);
+    }
+  }, 60_000);
+});
+
 describe('vmaxCure', () => {
   // The limiter gives 800 / i, the drag 50 · i: the two meet at an overall ratio of 4, at 200 km/h.
   const topKmh = (_: number, overall: number): number => Math.min(800 / overall, 50 * overall);
-  const car = { finalDrive: 4, finalRange: { min: 2, max: 8.5 }, cutFinal: (ratio: number): number => ratio, topKmh };
+  const car = { directGear: 0, finalDrive: 4, finalRange: { min: 2, max: 8.5 }, cutFinal: (ratio: number): number => ratio, topKmh };
 
   it('brings a gear to where the limiter and the drag meet, by the smaller change of the final drive', () => {
     const cure = vmaxCure({ ...car, gears: [{ ratio: 1.5, overall: 6 }, { ratio: 0.5, overall: 2 }], vmaxKmh: 800 / 6, vmaxGear: 1 })!;
@@ -101,6 +127,12 @@ describe('vmaxCure', () => {
     const cure = vmaxCure({ ...car, cutFinal, gears: [{ ratio: 1.5, overall: 6 }], vmaxKmh: 800 / 6, vmaxGear: 1 })!;
     expect(cure.final!.kmh).toBeCloseTo(topKmh(0, (6 * cutFinal(cure.final!.value)) / 4), 9);
     expect(cure.final!.kmh).toBeGreaterThan(195);
+  });
+
+  it('leaves a direct gear alone, for its shafts are locked together and it has no teeth to change', () => {
+    const cure = vmaxCure({ ...car, directGear: 1, gears: [{ ratio: 1, overall: 6 }], vmaxKmh: 800 / 6, vmaxGear: 1 })!;
+    expect(cure.ratio).toBeNull();
+    expect(cure.final!.kmh).toBeCloseTo(200, 0);
   });
 
   it('has none for a car as fast as its power', () => {
