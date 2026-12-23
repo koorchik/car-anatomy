@@ -38,7 +38,7 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
   'Рахую те саме гальмування лише колодками…': 'Working out the same stop on the pads alone…',
   'Куди поділася енергія': 'Where the energy went',
   'енергії авто повернулося в батарею за це гальмування': 'of the car’s energy returned to the battery during this stop',
-  'Диски наприкінці': 'Rotors at the end',
+  'Найбільший нагрів дисків': 'Hottest the rotors got',
   Шлях: 'Distance',
   '{m} м за {s} с': '{m} m in {s} s',
   'ще котиться': 'still rolling',
@@ -89,7 +89,7 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
   'Не вдалося порахувати це гальмування. Змініть щось і спробуйте ще раз.': 'This stop could not be worked out. Change something and try again.',
   'спокійне гальмування в місті': 'calm braking in town',
   'відчутне гальмування': 'firm braking',
-  'різке гальмування: мотори дають лише частину': 'hard braking: the motors give only a part',
+  'різке гальмування: самих моторів для нього замало': 'hard braking: the motors alone are not enough for it',
   '{n} °C': '{n} °C',
   'така батарея прийме до {n} кВт (оцінка)': 'such a battery takes up to {n} kW (estimate)',
   'холодна приймає менше, ніж тепла': 'a cold one takes less than a warm one',
@@ -117,6 +117,8 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
   'Вона не бере стільки енергії, тож мотори гальмують слабше, ніж просять.': 'It cannot take that much energy, so the motors brake less than asked.',
   'Вона не бере стільки енергії, тож решту роботи роблять колодки, і ця енергія стає теплом.':
     'It cannot take that much energy, so the pads do the rest of the work, and that energy becomes heat.',
+  'Вона не бере нічого, тож мотори не гальмують, і авто просто котиться.': 'It takes nothing, so the motors do not brake, and the car just rolls.',
+  'Вона не бере нічого, тож усю роботу роблять колодки, і вся енергія стає теплом.': 'It takes nothing, so the pads do all the work, and all the energy becomes heat.',
   'Працює ABS': 'ABS is working',
   'Шини на межі, тож мотори відпустили колеса, і далі гальмують лише колодки.':
     'The tires are at their limit, so the motors let go of the wheels, and only the pads brake from here.',

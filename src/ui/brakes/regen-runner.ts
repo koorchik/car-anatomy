@@ -1,6 +1,7 @@
 // Where the scene 'Regeneration' gets its records: a worker works them out (src/brakes/runs/blend-worker.ts). The scene
 // says each time which it wants, the most wanted first: what it no longer wants is dropped, what it has seen is kept.
-// Where a worker cannot start, the same runs go on the page's thread in portions, in a chunk of their own after the dictionaries their modules name.
+// Where a worker cannot start, the same runs go on the page's thread in portions, in a chunk of their own after the
+// dictionaries their modules name.
 
 import type { BlendRecord } from '../../brakes/runs/blend-record.ts';
 import type { RunAnswer, RunMessage } from '../../brakes/runs/serve.ts';

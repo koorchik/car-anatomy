@@ -1,10 +1,11 @@
 // The scene 'Regeneration' (stage B5f): the page's car brakes with its motors and its pads. The whole stop is worked out
 // beforehand by the core (src/brakes/runs/blend.ts, in a worker) and played here, so the picture, the dash and the figures
-// read the same numbers at any pace. The page's code does not wait for it (lazy-scene.ts; its facts are in scenes.ts). Beside it the same stop on the pads alone, for the discs it would have heated.
+// read the same numbers at any pace. Beside it stands the same stop on the pads alone, for the discs it would have
+// heated. The page's code does not wait for the scene (lazy-scene.ts; its facts are in scenes.ts).
 //
 // Until it is told to brake, the car rolls along at the speed it will brake from.
 
-import { ACCEPT_FULL_TO, ACCEPT_WARM, BLEND_MODES, BLEND_SCHEMES, HANDOVER_FROM, REGEN_LIMITS, acceptedW, type BlendMode, type BlendScheme } from '../../brakes/blend.ts';
+import { ACCEPT_WARM, BLEND_MODES, BLEND_SCHEMES, HANDOVER_FROM, REGEN_LIMITS, acceptedW, type BlendMode, type BlendScheme } from '../../brakes/blend.ts';
 import { blendDuration, newBlendMoment, sampleBlend, type BlendRecord } from '../../brakes/runs/blend-record.ts';
 import { Celsius } from '../../brakes/units.ts';
 import { brakesOf } from '../../data/brake-records.ts';
@@ -23,7 +24,7 @@ import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import type { SceneBody } from './lazy-scene.ts';
 import { RegenChart, regenChartHtml, regenGaugeHtml } from './regen-chart.ts';
 import { handoverOf, regenCurves, type Handover } from './regen-figures.ts';
-import { handoverHtml, limitText, modeName, regenFiguresHtml, regenLegendHtml, regenNotesHtml, schemeName, schemeNote } from './regen-notes.ts';
+import { batteryShort, handoverHtml, limitText, modeName, regenFiguresHtml, regenLegendHtml, regenNotesHtml, schemeName, schemeNote } from './regen-notes.ts';
 import { RegenRuns } from './regen-runner.ts';
 import { factoryRegen, padsRequest, REGEN_RANGES, regenFromQuery, regenQuery, regenRequest, type RegenNumber, type RegenSetup } from './regen-setup.ts';
 import type { SceneHost } from './scene.ts';
@@ -310,7 +311,7 @@ export class RegenScene implements SceneBody {
       if (input.value !== text) input.value = text;
     }
     put('brk-rg-askG-value', inG(setup.askG));
-    put('brk-rg-askG-note', setup.askG <= 0.25 ? t('спокійне гальмування в місті') : setup.askG <= 0.5 ? t('відчутне гальмування') : t('різке гальмування: мотори дають лише частину'));
+    put('brk-rg-askG-note', setup.askG <= 0.25 ? t('спокійне гальмування в місті') : setup.askG <= 0.5 ? t('відчутне гальмування') : t('різке гальмування: самих моторів для нього замало'));
     put('brk-rg-soc-value', t('{n} %', { n: num(100 * setup.soc) }));
     put('brk-rg-batteryC-value', t('{n} °C', { n: num(setup.batteryC) }));
     const { battery } = REGEN[host.car.id]!;
@@ -340,7 +341,7 @@ export class RegenScene implements SceneBody {
     put('brk-rg-accept', kw(braking ? moment.acceptW : acceptedW(battery, setup.soc, Celsius(setup.batteryC))));
     put('brk-rg-discs', kw(discsW));
     put('brk-rg-foot', t('{n} Н', { n: num(moving ? moment.pedalN : 0) }));
-    put('brk-rg-limit', moving ? t('Мотори: {why}', { why: limitText(limit, setup) }) : '');
+    put('brk-rg-limit', moving ? t('Мотори: {why}', { why: limitText(limit, battery, setup) }) : '');
 
     const done = this.at !== null && this.at >= this.duration;
     this.action.setLabel(this.playing ? t('Пауза') : this.at === null ? t('Гальмувати') : done ? t('Спочатку') : t('Продовжити'), this.playing);
@@ -359,12 +360,17 @@ export class RegenScene implements SceneBody {
         title: t('Мотори відпускають, колодки підхоплюють'),
         text: setup.scheme === 'by-wire' ? t('Сума обох майже не змінюється, тож пасажири цього не помічають.') : t('Сума на мить просідає, доки водій не натисне сильніше.'),
       });
-    else if (short)
+    else if (short) {
+      const why = batteryShort(REGEN[this.host.car.id]!.battery, setup);
+      const alone = setup.mode === 'motor';
       card.set({
         tone: 'warn',
-        title: setup.soc >= 1 ? t('Батарея повна') : setup.soc > ACCEPT_FULL_TO ? t('Батарея майже повна') : t('Батарея холодна'),
-        text: setup.mode === 'motor' ? t('Вона не бере стільки енергії, тож мотори гальмують слабше, ніж просять.') : t('Вона не бере стільки енергії, тож решту роботи роблять колодки, і ця енергія стає теплом.'),
+        title: { full: () => t('Батарея повна'), 'nearly-full': () => t('Батарея майже повна'), cold: () => t('Батарея холодна') }[why](),
+        text:
+          moment.acceptW <= 0
+            ? alone ? t('Вона не бере нічого, тож мотори не гальмують, і авто просто котиться.') : t('Вона не бере нічого, тож усю роботу роблять колодки, і вся енергія стає теплом.')
+            : alone ? t('Вона не бере стільки енергії, тож мотори гальмують слабше, ніж просять.') : t('Вона не бере стільки енергії, тож решту роботи роблять колодки, і ця енергія стає теплом.'),
       });
-    else if (locked) card.set({ tone: 'warn', title: t('Працює ABS'), text: t('Шини на межі, тож мотори відпустили колеса, і далі гальмують лише колодки.') });
+    } else if (locked) card.set({ tone: 'warn', title: t('Працює ABS'), text: t('Шини на межі, тож мотори відпустили колеса, і далі гальмують лише колодки.') });
   }
 }

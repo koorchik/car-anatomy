@@ -1,8 +1,9 @@
 // The words of the scene 'Regeneration': what holds the motors back, what the left panel tells of a record, and the
 // legend. The numbers are the record's (regen-figures.ts).
 
-import { ACCEPT_COLD, ACCEPT_FULL_TO, ACCEPT_WARM, HANDOVER_FROM, HANDOVER_TO, REGEN_LEVEL_G, type BlendMode, type BlendScheme, type RegenLimit } from '../../brakes/blend.ts';
+import { ACCEPT_COLD, ACCEPT_FULL_TO, ACCEPT_WARM, acceptedW, HANDOVER_FROM, HANDOVER_TO, REGEN_LEVEL_G, type BlendMode, type BlendScheme, type RegenLimit, type TractionBattery } from '../../brakes/blend.ts';
 import type { BlendRecord } from '../../brakes/runs/blend-record.ts';
+import { Celsius } from '../../brakes/units.ts';
 import { t } from '../../i18n/t.ts';
 import { PORTION_J } from '../../scene/brakes/energy-flow.ts';
 import { HEAT_LEGEND } from '../../scene/brakes/heat-material.ts';
@@ -16,20 +17,36 @@ export const modeName = (id: BlendMode): string => ({ motor: () => t('Лише �
 
 export const schemeName = (id: BlendScheme): string => ({ accelerator: () => t('Як у Tesla'), 'by-wire': () => t('Як у Prius') })[id]();
 
+/** A figure keeps its unit at the end of a line. */
+const kept = (text: string): string => text.replace(/(\d) (g|°C)(?!\w)/g, '$1\u00a0$2');
+
 export const schemeNote = (id: BlendScheme): string =>
-  ({
-    accelerator: () => t('мотори гальмують, коли водій відпускає газ, до {g}. Чого бракує, він помічає й додає ногою', { g: inG(REGEN_LEVEL_G.accelerator) }),
-    'by-wire': () => t('одна педаль, а силу ділить електроніка: мотори до {g}, решту додає насос. Авто те саме, змінено лише педаль', { g: inG(REGEN_LEVEL_G['by-wire']) }),
-  })[id]();
+  kept(
+    {
+      accelerator: () => t('мотори гальмують, коли водій відпускає газ, до {g}. Чого бракує, він помічає й додає ногою', { g: inG(REGEN_LEVEL_G.accelerator) }),
+      'by-wire': () => t('одна педаль, а силу ділить електроніка: мотори до {g}, решту додає насос. Авто те саме, змінено лише педаль', { g: inG(REGEN_LEVEL_G['by-wire']) }),
+    }[id](),
+  );
+
+/** What keeps a battery from taking all it could: it is full, or the worse of nearly full and cold. */
+export function batteryShort(battery: TractionBattery, { soc, batteryC }: Pick<RegenSetup, 'soc' | 'batteryC'>): 'full' | 'nearly-full' | 'cold' {
+  if (soc >= 1) return 'full';
+  return acceptedW(battery, soc, ACCEPT_WARM) < acceptedW(battery, 0, Celsius(batteryC)) ? 'nearly-full' : 'cold';
+}
 
 /** Why the motors give what they give at this moment. */
-export function limitText(limit: RegenLimit, { soc, scheme }: Pick<RegenSetup, 'soc' | 'scheme'>): string {
+export function limitText(limit: RegenLimit, battery: TractionBattery, setup: Pick<RegenSetup, 'soc' | 'batteryC' | 'scheme'>): string {
   return {
     asked: () => t('дають усе, що просять'),
-    level: () => t('дають свій найбільший рівень, {g}', { g: inG(REGEN_LEVEL_G[scheme]) }),
+    level: () => t('дають свій найбільший рівень, {g}', { g: inG(REGEN_LEVEL_G[setup.scheme]) }),
     torque: () => t('більшого моменту не мають'),
     power: () => t('більшої потужності не мають'),
-    battery: () => (soc >= 1 ? t('батарея повна й нічого не бере') : soc > ACCEPT_FULL_TO ? t('майже повна батарея бере мало') : t('холодна батарея бере мало')),
+    battery: () =>
+      ({
+        full: () => t('батарея повна й нічого не бере'),
+        'nearly-full': () => t('майже повна батарея бере мало'),
+        cold: () => t('холодна батарея бере мало'),
+      })[batteryShort(battery, setup)](),
     speed: () => t('майже на місці відпускають'),
     grip: () => t('шини не тримають більше'),
     'anti-lock': () => t('працює ABS, мотори відпустили'),
@@ -56,8 +73,7 @@ export function regenFiguresHtml(r: BlendRecord, pads: BlendRecord | null, setup
   ] as const;
   const bar = parts.map(([key, , j]) => `<i data-energy="${key}" style="width:${((100 * j) / all).toFixed(2)}%"></i>`).join('');
   const own = setup.mode === 'friction';
-  // A figure keeps its unit at the end of a line.
-  const discs = t('спереду {a} °C, ззаду {b} °C', { a: num(result.surface[0]), b: num(result.surface[1]) }).replaceAll(' °C', '\u00a0°C');
+  const discs = kept(t('спереду {a} °C, ззаду {b} °C', { a: num(result.surface[0]), b: num(result.surface[1]) }));
   const against = own
     ? t('Мотори вимкнено, тож усе дісталося дискам.')
     : pads
@@ -69,7 +85,7 @@ export function regenFiguresHtml(r: BlendRecord, pads: BlendRecord | null, setup
     <p>${t('енергії авто повернулося в батарею за це гальмування')}</p>
     <div class="brk-energy" style="--m:${BRAKING_SHARE.motor};--f:${BRAKING_SHARE.friction}"><div class="brk-energy-bar" aria-hidden="true">${bar}</div>
     <dl class="brk-facts">${parts.filter(([, , j]) => j >= 500).map(([key, name, j]) => row(key, name, j)).join('')}</dl></div>
-    <h3>${t('Диски наприкінці')}</h3>
+    <h3>${t('Найбільший нагрів дисків')}</h3>
     <p class="brk-big"><b>${discs}</b></p>
     <p>${against}</p>
     <h3>${t('Шлях')}</h3>

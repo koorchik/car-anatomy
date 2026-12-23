@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { REGEN_LEVEL_G } from '../src/brakes/blend.ts';
+import { REGEN } from '../src/data/regen-cars.ts';
 import { blendDuration, newBlendMoment, sampleBlend, type BlendRecord } from '../src/brakes/runs/blend-record.ts';
 import { blendRunOf, type BlendRequest } from '../src/data/brake-blend.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
@@ -23,7 +24,7 @@ const { drawCalls } = await import('../src/scene/car/detail.ts');
 const { PHONE_DRAWS } = await import('../src/scene/car/road-look.ts');
 const { BODY_PARTS } = await import('../src/scene/car/body-parts.ts');
 const { RegenModel } = await import('../src/scene/brakes/regen-model.ts');
-const { handoverHtml, regenFiguresHtml, regenLegendHtml, regenNotesHtml } = await import('../src/ui/brakes/regen-notes.ts');
+const { batteryShort, handoverHtml, regenFiguresHtml, regenLegendHtml, regenNotesHtml, schemeNote } = await import('../src/ui/brakes/regen-notes.ts');
 
 const CAR = 'tesla-model-3-lr-awd';
 const factory = factoryRegen(CAR);
@@ -59,10 +60,30 @@ describe('the figures of the scene', () => {
     for (const change of [{}, { mode: 'motor' }, { mode: 'friction' }, { scheme: 'by-wire' }, { soc: 1 }] as Array<Partial<RegenSetup>>) {
       const setup = { ...town, ...change };
       const record = stop(setup);
-      const html = regenFiguresHtml(record, null, setup) + handoverHtml(handoverOf(record), setup) + regenLegendHtml() + regenNotesHtml();
+      const html = regenFiguresHtml(record, null, setup) + handoverHtml(handoverOf(record), setup) + regenLegendHtml() + regenNotesHtml() + schemeNote(setup.scheme);
       expect(html).not.toMatch(/\{\w+\}|NaN|undefined/);
     }
   }, 60_000);
+
+  it('call the discs by the hottest they were, which a hard stop passes before its end', () => {
+    const record = stop({ ...town, askG: 1, mode: 'friction' });
+    const end = sampleBlend(record, blendDuration(record), newBlendMoment()).surface[0]!;
+    const [front] = record.result.surface;
+    expect(front).toBeGreaterThan(end + 3);
+    const html = regenFiguresHtml(record, null, { ...town, askG: 1, mode: 'friction' });
+    expect(html).toContain('Найбільший нагрів дисків');
+    expect(html).toContain(`${Math.round(front)}\u00a0°C`);
+  }, 60_000);
+
+  it('blame the battery’s charge or its cold, whichever holds it back more', () => {
+    const { battery } = REGEN[CAR]!;
+    const why = (soc: number, batteryC: number): string => batteryShort(battery, { soc, batteryC });
+    expect(why(1, -10)).toBe('full');
+    expect(why(0.98, 25)).toBe('nearly-full');
+    expect(why(0.98, 10)).toBe('nearly-full');
+    expect(why(0.95, -8)).toBe('cold');
+    expect(why(0.4, 0)).toBe('cold');
+  });
 
   it('put the whole braking on the pads with a full battery, and most of it on the motors at 40 % of charge', () => {
     const half = { ...town, soc: 0.4, askG: 0.35 };
