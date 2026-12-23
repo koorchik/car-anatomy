@@ -2,13 +2,17 @@
 // of the same name (TIGHT_TURN_RUN in k2-runs.ts: the middle of the rear axle on 6 m at 8 km/h), out of a balance of
 // forces instead of a car settling on its circle for nine seconds.
 //
-// The four wheels' ways are the geometry's. Both axles turn at the one speed, or as far apart as a slipping clutch lets them, that the balance along the car sets, the
-// front tyres' drag taken at the front axle's longer way (their power, not their force, is what the rear ones make up):
+// The four wheels' ways are the geometry's. The axles turn at the one speed that the balance along the car sets, or as far
+// apart as a slipping clutch lets them, the front tyres' drag taken at the front axle's longer way (their power, not their
+// force, is what the rear ones make up):
 //   F_rear + a·F_front = rolling resistance + the front tyres' sideways slip · their force,   a = √(1 + (L/R)²).
 // An open axle gives both its wheels the same force; one that locks leaves them apart by what its lock holds. The front
 // wheels point one way, so on two circles they slip sideways by different angles, and the steering is what holds the car
 // on its circle against the drag. The tyre is the model's own at this speed (stepTyre at its steady state): between the
-// Magic Formula and the carcass spring of a crawling wheel. No DOM, no text.
+// Magic Formula and the carcass spring of a crawling wheel.
+//
+// What joins the axles sets how their wheels turn against each other, `frontPerRear`: a dog leaves them what their gears
+// make of it, and a clutch that slips lets the front ones go some of the way to rolling freely, which is `a`. No DOM, no text.
 
 import { G } from '../../vehicle/constants.ts';
 import { lateralPeakN, longitudinalPeakN, LOW_SPEED_MS, lowSpeedShare, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
@@ -16,7 +20,6 @@ import { axleSpeedRatio } from '../windup.ts';
 
 export interface TightTurnAxle {
   trackM: number;
-  radiusM: number;
   /** What the device between the wheels holds of the axle's torque, and at rest, N at the tyres. */
   lock: number;
   preloadN: number;
@@ -100,10 +103,10 @@ function root(f: (x: number) => number, from: number, to: number, tolerance: num
 }
 
 /**
- * The steady tight turn on a surface of `mu` of dry friction, of a car whose front wheels run `frontWay` times the way of the
- * rear ones: with the shafts turning alike what the gears and the tyres make of it, and more where a clutch between them slips.
+ * The steady tight turn on a surface of `mu` of dry friction. `frontPerRear` is the surface speed of the front wheels over
+ * that of the rear ones, as what joins the axles holds it: 1 for axles tied by gears that suit their tyres.
  */
-export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedMs: number, frontWay = 1): TightTurn {
+export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedMs: number, frontPerRear: number): TightTurn {
   const { tyre, wheelbaseM: L } = car;
   const weight = car.massKg * G;
   const ay = (speedMs * speedMs) / radiusM;
@@ -140,7 +143,7 @@ export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedM
   for (let pass = 0; pass < 8; pass++) {
     for (const w of front) w.alpha = steer - w.heading;
     root((u) => {
-      frontN = axleForce(front, car.front, u * frontWay);
+      frontN = axleForce(front, car.front, u * frontPerRear);
       rearN = axleForce(rear, car.rear, u);
       const scrub = front.reduce((s, w) => s + w.fy * Math.sin(w.alpha) * (w.v / speedMs), 0);
       return rearN + a * frontN - car.rollingN - scrub;

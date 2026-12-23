@@ -15,6 +15,7 @@ import { t } from '../../i18n/t.ts';
 import { modelOpening } from '../../shell/model-note.ts';
 import type { RiskBand } from '../../lubrication/run.ts';
 import { tractionSvg } from '../gearbox-designer/charts.ts';
+import { CG_HEIGHT_ESTIMATE_M } from '../../vehicle/car.ts';
 import { lapSpeedSvg } from './charts.ts';
 
 /** A build kept for comparison: its figures stay pale beside the build shown. */
@@ -167,6 +168,7 @@ export class BuildResults {
     limits.innerHTML = `<h3>${t('Чесні межі')}</h3><p>${escapeHtml(modelOpening())}</p><ul>${[
       t('Кузов, гальма й аеродинаміка донора не підлаштовуються під новий двигун.'),
       t('Маси дають моделі конструкторів, а не ваги.'),
+      t('Висоту центру мас, якої виробник не дає, узято однаковою, {m} м. Конструктор приводу оцінює її за компоновкою авто: у спортивних Porsche вона там нижча, тож і вага на розгоні переходить менше.', { m: fmt(CG_HEIGHT_ESTIMATE_M, 2) }),
       t('Охолодження й впуск на нову потужність не перевіряються.'),
       t('Кермо не перераховується під нову масу.'),
       t('Розгін квазістатичний: обережний водій тримає шини на 98 % зчеплення й перемикає по 0,25 с, без контролю старту, тож він буває повільніший за заводський. Коло без часу перемикань і без притискної сили.'),
