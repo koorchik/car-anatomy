@@ -49,6 +49,22 @@ describe('one height of the centre of mass per car', () => {
     }
   });
 
+  it('stands the cars of the suspension pages that NHTSA rated where its risk puts them', () => {
+    // NCAP's rollover risk of the Mustang of 2011-2014, the fortwo of 2012 and the three-door Golf of 2015 and 2016.
+    for (const [page, id, risk] of [
+      ['live-axle', 'ford-mustang-gt-s197', 87],
+      ['de-dion', 'smart-fortwo-451', 212],
+      ['multilink', 'vw-golf-7', 111],
+      ['twist-beam', 'vw-golf-7-12-tsi', 111],
+    ] as const) {
+      const { design, unverified } = pageCar(page, id);
+      const factor = Array.from({ length: 100 }, (_, i) => (100 + i) / 100).find((ssf) => Math.round(rolloverRisk(ssf) * 1000) === risk)!;
+      // To the centimetre the two decimals of the factor allow.
+      expect(Math.abs(design.cgHeightMm - (design.trackMmF + design.trackMmR) / 4 / factor), id).toBeLessThan(5.1);
+      expect(unverified, id).toContain('cgHeightMm');
+    }
+  });
+
   it('stands the low sports cars lower than a hatchback and the off-roader higher, as their stability factors have it', () => {
     const factor = (id: string) => {
       const b = carById(id)!.body;

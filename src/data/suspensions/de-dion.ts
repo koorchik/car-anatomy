@@ -10,7 +10,8 @@
 //   engine, from an aggregator (cars-data): 2.0 1368/1358 mm, 3.0 V6 1396/1382 mm, the design takes the 2.0's. The mass the design takes (1200 kg, the middle of the range), the exact split, the centre
 //   of mass, the tyres and how the tube is held along the car are not checked.
 // - Smart Fortwo (451, 2006–2014): engine at the rear, rear-wheel drive, a de Dion rear axle; 1867 mm wheelbase;
-//   750–795 kg for the coupé; the lightest production car on sale in Europe (Wikipedia, «Smart Fortwo»). The tracks,
+//   750–795 kg for the coupé; the lightest production car on sale in Europe (Wikipedia, «Smart Fortwo»). The centre
+//   of mass follows from NHTSA's rollover risk of the 2012 car, 21.2 %, a static stability factor of 1.16 (cg-height.ts). The tracks,
 //   the tyres, the weight split, the front suspension and how the tube is held are not checked.
 
 import { t } from '../../i18n/t.ts';
