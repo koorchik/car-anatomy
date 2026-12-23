@@ -1329,6 +1329,25 @@ describe('11. the Prius power-split hybrid', () => {
     }
   }, 60_000);
 
+  it('a car standing with a low battery charges it in one go and then rests its engine: the fuel does not switch on and off', () => {
+    for (const brake of [0, 0.5]) {
+      const r = hybridRig(pd, { soc: 0.44 });
+      const c = r.load.control;
+      c.brake = brake;
+      let switches = 0;
+      let last = -1;
+      runRig(r, 60, () => {
+        if (r.sim.state !== 'running') return;
+        const fuel = c.request.throttle > 0 ? 1 : 0;
+        if (last >= 0 && fuel !== last) switches++;
+        last = fuel;
+      });
+      expect(switches, `brake ${brake}`).toBeLessThanOrEqual(1);
+      expect(c.soc, `brake ${brake}`).toBeGreaterThan(0.49);
+      expect(r.sim.state, `brake ${brake}`).toBe('off');
+    }
+  }, 60_000);
+
   it('the brake pedal stops the car and holds it: recovery only slows it, and MG2 never drives it backward', () => {
     const r = hybridRig(pd);
     const c = r.load.control;

@@ -170,7 +170,7 @@ export class CvtControl {
   }
 
   /**
-   * The throttle the control asks for at this engine speed, rad/s; null leaves the pedal to the driver. Eco gives the
+   * The throttle eco asks for at this engine speed, rad/s (sport and steps leave the pedal to the driver): it gives the
    * power the pedal stands for at any speed, up to LINE_SHARE of the full load (more only for the last of the peak
    * power); over the first tenth of the pedal it fades in from the shut throttle, so a lifted foot still slows the car.
    */

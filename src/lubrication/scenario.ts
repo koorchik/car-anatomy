@@ -161,7 +161,8 @@ const standingStarts = new Map<string, number | null>();
 /**
  * 0–100 km/h of a car with a real gearbox: the gearbox section's standing start (runs.ts quasiStaticRun, its shifts
  * taking their time, which the lap's do not), so the oil page gives the gearbox page's figure. A car with both axles
- * driven has it from data/site-time.ts. Null for that car and for one on the stand-in box. Cached: the run takes a few hundred milliseconds.
+ * driven has it from data/site-time.ts. Null for that car and for one on the stand-in box. Cached: the run takes a few
+ * hundred milliseconds.
  */
 export function lapZeroTo100(car: VehicleSpec): number | null {
   const id = car.carId;

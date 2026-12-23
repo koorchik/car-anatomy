@@ -228,9 +228,9 @@ export class SumpPage {
   private lastAnnounce = '';
   private readonly sample: LapSample = newLapSample();
   private readonly follow = newLapFollow();
-  /** The engine's torque map for the lap's sound, and the source it is for. */
   /** The site's 0–100 of a car with both axles driven. */
   private readonly siteTimes = new SiteTimes();
+  /** The engine's torque map for the lap's sound, and the source it is for. */
   private soundMap: { key: string; map: EngineTorqueMap } | null = null;
   private readonly sceneFrame: SumpSceneFrame = { levelOut: 0, levelBox: 0, slopeX: 0, slopeZ: 0, pickupOil: 1, pumpSupply: 1, boxFlow: 0, heads: new Float32Array(4), tankShare: 0, accumulatorShare: 0, dt: 0, tubeSpeed: 0 };
   // Widgets.

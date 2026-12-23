@@ -88,6 +88,8 @@ const CHARGE_W_PER_SOC = 60000;
 const SOC_TARGET = 0.6;
 /** Below this state of charge the engine runs whatever the driver asks. */
 const SOC_LOW = 0.45;
+/** An engine that began to charge at SOC_LOW goes on to here, so neither it nor its fuel switches at one threshold. */
+const SOC_ENOUGH = SOC_LOW + 0.05;
 /** MG1's speed loop: bandwidth, rad/s, and damping [estimate]. */
 const SPEED_W = 9;
 const SPEED_ZETA = 0.9;
@@ -145,6 +147,8 @@ export class ThsControl {
   outputNm = 0;
   engineTargetOmega = 0;
   mode: ThsMode = 'standby';
+  /** The battery fell to SOC_LOW and the engine is bringing it back to SOC_ENOUGH. */
+  private charging = false;
   private integral = 0;
   private offTime = 0;
   private readonly energy: number;
@@ -204,12 +208,13 @@ export class ThsControl {
     // speed limit the engine must turn.
     const mg1Stopped = Math.abs(k.mg1[1] * wo);
     const hold = !Number.isNaN(this.holdOmega);
-    const must = hold || roadSpeed > sp.evMaxSpeed || this.soc < SOC_LOW || mg1Stopped > 0.9 * sp.mg1Limits.maxOmega;
+    this.charging = this.soc < (this.charging ? SOC_ENOUGH : SOC_LOW);
+    const must = hold || roadSpeed > sp.evMaxSpeed || this.charging || mg1Stopped > 0.9 * sp.mg1Limits.maxOmega;
     if (!this.engineOn && (must || asked > ENGINE_ON_W)) {
       this.engineOn = true;
       this.integral = 0;
     }
-    if (this.engineOn && !must && asked < ENGINE_OFF_W && this.soc > SOC_LOW + 0.05 && mg1Stopped < 0.8 * sp.mg1Limits.maxOmega) {
+    if (this.engineOn && !must && asked < ENGINE_OFF_W && mg1Stopped < 0.8 * sp.mg1Limits.maxOmega) {
       this.offTime += dt;
       if (this.offTime > ENGINE_OFF_S) {
         this.engineOn = false;
@@ -233,8 +238,8 @@ export class ThsControl {
       target = clamp(Math.max(target, floor, sp.minOmega), sp.minOmega, Math.min(sp.maxOmega, ceiling));
       if (!running) target = Math.max(sp.startOmega, Math.min(target, sp.startOmega * 1.2));
       const full = brakeTorque(sp.map, we * RPM, 1);
-      // Slowing the car, the engine turns without fuel, unless the battery needs its charge.
-      const dry = demand <= 0 && this.soc > SOC_LOW;
+      // Slowing the car, the engine turns without fuel, unless it charges a low battery.
+      const dry = demand <= 0 && !this.charging;
       engineNm = hold ? this.holdShare * full : dry ? 0 : Math.min(full, power / Math.max(we, sp.minOmega));
       fuel = hold || !dry;
     }
@@ -334,7 +339,7 @@ export class ThsControl {
 
   /** Numbers in a snapshot. */
   snapshotSize(): number {
-    return 10;
+    return 11;
   }
 
   snapshot(out: Float64Array, o: number): void {
@@ -348,6 +353,7 @@ export class ThsControl {
     out[o + 7] = this.integral;
     out[o + 8] = this.offTime;
     out[o + 9] = this.request.throttle;
+    out[o + 10] = this.charging ? 1 : 0;
   }
 
   restore(from: Float64Array, o: number): void {
@@ -361,6 +367,7 @@ export class ThsControl {
     this.integral = from[o + 7]!;
     this.offTime = from[o + 8]!;
     this.request.throttle = from[o + 9]!;
+    this.charging = from[o + 10]! === 1;
     this.request.ignition = this.engineOn;
   }
 }

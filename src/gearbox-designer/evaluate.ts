@@ -634,7 +634,6 @@ function traction(m: Model, vTop: number): TractionCurves {
   return { kmh, gears, roadLoadN: kmh.map((k) => roadLoadN(m.v.roadLoad, k / KMH, 0)) };
 }
 
-/** Everything the designer shows of a resolved design; `engine` drives it with an engine of the engine designer (vehicle.ts). */
 /** With one driven wheel on ice, per cent: by the differential, and never steeper than the car pulls away on dry road. */
 function iceGrade(d: GearboxDesign, v: DesignVehicle, startPct: number): number {
   const front = v.drive === 'fwd';
@@ -646,6 +645,7 @@ function iceGrade(d: GearboxDesign, v: DesignVehicle, startPct: number): number 
   return Math.min(startPct, Math.max(0, 100 * grade));
 }
 
+/** Everything the designer shows of a resolved design; `engine` drives it with an engine of the engine designer (vehicle.ts). */
 export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine): GearboxPerformance {
   const m = buildModel(d, engine);
   const { v, box, teeth, layout } = m;

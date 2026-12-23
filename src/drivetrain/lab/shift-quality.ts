@@ -231,7 +231,8 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
     {
       box, map, gears, reverse, finalDrive: load.finalDrive, radiusM: load.radiusM,
       shiftMap: shiftMap({ ratios: gears.map((g) => g.ratio), efficiencies: gears.map((g) => g.efficiency), finalDrive: load.finalDrive, radiusM: load.radiusM, idleRpm: map.idleRpm, limitRpm: map.limitRpm, fullLoadNm: (rpm) => fullLoadNm(map, rpm) }),
-      brakeNm: [0, 0, 0, 0], driven: [2, 3], vmaxCap: null, // The lab's car runs without road load.
+      brakeNm: [0, 0, 0, 0], driven: [2, 3], vmaxCap: null,
+      // The lab's car runs without road load.
       massKg: load.wheelInertia / load.radiusM ** 2, roadLoad: coeffsFromDrag(0, 0, 0),
     },
     core,
