@@ -132,8 +132,9 @@ export class BendView {
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     const { comparison } = at;
     const place = newPlace();
-    // Every circle to one scale: the wheel that holds most fills the room there is.
-    const most = Math.max(...comparison.lanes.flatMap((lane) => lane.wheels.map((w) => w.holds)));
+    // Every circle to one scale: the wheel that holds most fills the room there is. Afloat none holds anything, and the
+    // arrows of what is asked keep to the room.
+    const most = Math.max(...comparison.lanes.flatMap((lane) => lane.wheels.map((w) => Math.max(w.holds, w.asked * 0.6))));
     const perN = Math.min(0.5 * at.outline.trackM[0], 0.42 * at.outline.wheelbaseM) * 1.15 * (f.car / most);
     const look = GROUND[comparison.state.surface];
     const gone = comparison.lanes.map((lane) => distanceAt(lane, comparison.speed, at.time));

@@ -1,32 +1,36 @@
 // What the comparison of tyres was set to, and its address: `t` the five types (one type alone opens the first lane on
-// it), `c` the car, `g` the road, `x` what differs between the cars, `y` the temperature and the speed as one code. What
-// stands as the page opens it is left out, so a plain link stays plain. Anything unreadable falls back to that too.
+// it), `c` the car, `g` the road, `x` what differs between the cars, `y` every setting of the panel as one code
+// (state-code.ts). What stands as the page opens it is left out, so a plain link stays plain. Anything unreadable falls
+// back to that too.
 
 import { CAR_LIST } from '../../data/cars.ts';
 import { ELECTRIC_CARS } from '../../data/electric-cars.ts';
-import { fromBase64Url, toBase64Url } from '../../shared/base64url.ts';
-import { Celsius, KmPerH } from '../../shared/units.ts';
+import { KmPerH, Millimetres } from '../../shared/units.ts';
+import { newTread, type PerAxle } from '../../tyres/shod.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
+import type { TyreDims } from '../../vehicle/tyre-rating.ts';
+import { parseTyreSize } from '../../vehicle/tyre-size.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
+import { clamp, decode, DEFAULT_SETTINGS, encode, type TyreSettings } from './state-code.ts';
+
+export { SPEED, TEMPERATURE } from './state-code.ts';
 
 export const LANES = 5;
 
-export interface CompareState {
+/** What differs between the five cars; all the rest they have alike. */
+export const DIFFERS = ['type', 'width', 'pressure', 'tread'] as const;
+export type Differ = (typeof DIFFERS)[number];
+
+export interface CompareState extends TyreSettings {
   readonly car: string;
-  /** Five different types, in the order of the lanes. */
+  /** Five different types, in the order of the lanes. Where the types do not differ, all five cars stand on the first. */
   readonly types: readonly TyreId[];
   readonly surface: SurfaceId;
-  /** Of the road, as the visitor asked: the road itself may not go there (roadTemperature). */
-  readonly temperature: Celsius;
-  /** Null for the speed that tells this road's tyres apart (TELLING_KMH). */
-  readonly speed: KmPerH | null;
+  readonly differ: Differ;
 }
 
-export const TEMPERATURE = { min: Celsius(-20), max: Celsius(45) } as const;
-export const SPEED = { min: KmPerH(15), max: KmPerH(120) } as const;
-
-/** The speed at which the five types the page opens with part on each road. */
+/** The speed at which the five types the page opens with part on each road, with no water standing on it. */
 export const TELLING_KMH: Readonly<Record<SurfaceId, KmPerH>> = { dry: KmPerH(80), wet: KmPerH(68), snow: KmPerH(43), ice: KmPerH(30) };
 
 export const DEFAULT_TYPES: readonly TyreId[] = ['touring', 'allseason', 'winter', 'semi', 'studded'];
@@ -37,9 +41,29 @@ export const COMPARE_CARS: readonly CarBody[] = [...CAR_LIST, ...ELECTRIC_CARS].
   (a, b) => Number(b.id === FIRST_CAR) - Number(a.id === FIRST_CAR) || a.name.localeCompare(b.name, 'en'),
 );
 
-export const DEFAULT_STATE: CompareState = { car: FIRST_CAR, types: DEFAULT_TYPES, surface: 'wet', temperature: Celsius(20), speed: null };
+const sizes = new Map<string, PerAxle<TyreDims>>();
 
-export const speedOf = (state: CompareState): KmPerH => state.speed ?? TELLING_KMH[state.surface];
+/** The sizes a car was made with, front and rear, the same two objects at every call. */
+export function factorySizes(carId: string): PerAxle<TyreDims> {
+  let pair = sizes.get(carId);
+  if (!pair) {
+    const { tyre } = COMPARE_CARS.find((car) => car.id === carId)!;
+    const front = parseTyreSize(tyre.size);
+    sizes.set(carId, (pair = [front, tyre.sizeRear ? parseTyreSize(tyre.sizeRear) : front]));
+  }
+  return pair;
+}
+
+export const DEFAULT_STATE: CompareState = { ...DEFAULT_SETTINGS, car: FIRST_CAR, types: DEFAULT_TYPES, surface: 'wet', differ: 'type' };
+
+/** The types the five cars stand on. */
+export const typesUsed = ({ types, differ }: Pick<CompareState, 'types' | 'differ'>): readonly TyreId[] => (differ === 'type' ? types : types.slice(0, 1));
+
+/** The state with its settings inside what the car, the tyres and the road allow; taken twice it is the same. */
+export const allowed = (state: CompareState): CompareState => ({
+  ...state,
+  ...clamp(state, { factory: factorySizes(state.car), surface: state.surface, deepest: Math.max(...typesUsed(state).map(newTread)) as Millimetres }),
+});
 
 /** `type` into lane `lane`; the lane that had it takes what stood here, so that no type is raced twice. */
 export function withType(types: readonly TyreId[], lane: number, type: TyreId): readonly TyreId[] {
@@ -67,41 +91,20 @@ function listOf(types: readonly TyreId[]): string | null {
   return same(types, typesOf(types[0])) ? types[0]! : types.join();
 }
 
-const within = (v: unknown, { min, max }: { min: number; max: number }): number | null =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : null;
-
-/** The page's code: only what differs from what it opens with, null when nothing does. */
-function codeOf({ temperature, speed }: CompareState): string | null {
-  const rest = { ...(temperature === DEFAULT_STATE.temperature ? {} : { temperature }), ...(speed === null ? {} : { speed }) };
-  return Object.keys(rest).length ? toBase64Url(JSON.stringify(rest)) : null;
-}
-
-function readCode(code: string | undefined): Pick<CompareState, 'temperature' | 'speed'> {
-  let read: { temperature?: unknown; speed?: unknown } = {};
-  try {
-    if (code) read = (JSON.parse(fromBase64Url(code)) as typeof read | null) ?? {};
-  } catch {
-    // A cut link opens the page as it stands.
-  }
-  const temperature = within(read.temperature, TEMPERATURE);
-  const speed = within(read.speed, SPEED);
-  return { temperature: temperature === null ? DEFAULT_STATE.temperature : Celsius(temperature), speed: speed === null ? null : KmPerH(speed) };
-}
-
-export function stateOf(query: Readonly<Record<string, string>>): CompareState {
-  return {
+export const stateOf = (query: Readonly<Record<string, string>>): CompareState =>
+  allowed({
+    ...decode(query.y),
     car: COMPARE_CARS.some((car) => car.id === query.c) ? query.c! : FIRST_CAR,
     types: typesOf(query.t),
     surface: SURFACE_IDS.find((id) => id === query.g) ?? DEFAULT_STATE.surface,
-    ...readCode(query.y),
-  };
-}
+    differ: DIFFERS.find((id) => id === query.x) ?? DEFAULT_STATE.differ,
+  });
 
-/** The page's own keys of the address; undefined takes a key out. `x` has one value so far, the type, and goes unsaid. */
+/** The page's own keys of the address; undefined takes a key out. */
 export const queryOf = (state: CompareState): Record<'c' | 't' | 'g' | 'x' | 'y', string | undefined> => ({
   c: state.car === FIRST_CAR ? undefined : state.car,
   t: listOf(state.types) ?? undefined,
   g: state.surface === DEFAULT_STATE.surface ? undefined : state.surface,
-  x: undefined,
-  y: codeOf(state) ?? undefined,
+  x: state.differ === DEFAULT_STATE.differ ? undefined : state.differ,
+  y: encode(state) ?? undefined,
 });

@@ -8,7 +8,7 @@ import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
 import { TYRE_TYPES } from '../../tyres/types.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
-import { roadTemperature } from './compare.ts';
+import { roadTemperature } from './lanes.ts';
 import { TEMPERATURE } from './state.ts';
 
 export interface ChartPoint {

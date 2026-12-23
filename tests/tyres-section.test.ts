@@ -8,6 +8,8 @@ import type { SectionContext } from '../src/shell/section.ts';
 
 vi.mock('../src/ui/tyres/compare-view.ts', () => ({ BendView: class { resize(): void {} draw(): void {} enlarged = () => 1; }, outlineOf: () => ({}) }));
 vi.mock('../src/ui/tyres/friction-view.ts', () => ({ FrictionView: class { resize(): void {} draw(): void {} } }));
+vi.mock('../src/ui/tyres/water-view.ts', () => ({ WaterView: class { resize(): void {} draw(): void {} } }));
+vi.mock('../src/ui/tyres/chain-strip.ts', () => ({ ChainStrip: class { show(chain: unknown): void { shell.chains.push(chain); } } }));
 vi.mock('../src/ui/widgets/action-column.ts', () => ({ ActionColumn: class {}, actionColumnHtml: () => '' }));
 
 /** An element that takes whatever the section writes and answers with more of the same. */
@@ -42,7 +44,7 @@ afterAll(() => vi.unstubAllGlobals());
 
 const { CompareTyres } = await import('../src/ui/tyres/section.ts');
 
-const shell = { keys: [] as readonly string[], frames: 0, suspended: 0, title: '', sub: '', fitting: 0, clock: null as number | null };
+const shell = { chains: [] as unknown[], keys: [] as readonly string[], frames: 0, suspended: 0, title: '', sub: '', fitting: 0, clock: null as number | null };
 const open = { left: false, right: false };
 
 function context(): SectionContext {
@@ -55,6 +57,7 @@ function context(): SectionContext {
     panels: { frame: () => shell.frames++, setOpen: (side: 'left' | 'right', on: boolean) => (open[side] = on), isOpen: (side: 'left' | 'right') => open[side], relayout: () => undefined },
     time: { onChange: () => undefined, refresh: () => undefined, clock: (s: number | null) => (shell.clock = s), factor: 1 },
     view: { onChange: () => undefined, mode: 'xray' },
+    status: { card: () => ({ el: element(), set: () => undefined, show: () => undefined }) },
     title: { set: (model: { title: string; sub: string }) => Object.assign(shell, { title: model.title, sub: model.sub }) },
     router: { current: parseRoute('#/tyres'), replace: () => undefined, push: () => undefined },
   } as unknown as SectionContext;
@@ -122,5 +125,18 @@ describe('coming to the comparison of tyres', () => {
     expect(shell.sub).toContain('сніг, 0 °C');
     expect(shell.clock).toBeGreaterThan(3);
     expect(shell.frames).toBe(1);
+  });
+
+  it('opens each comparison of its address, with its tyre and its water in the title and its chain over the bend', () => {
+    const water = Buffer.from('{"water":8}').toString('base64url');
+    for (const x of ['width', 'pressure', 'tread']) {
+      shell.chains.length = 0;
+      section.enter(parseRoute(`#/tyres?x=${x}&t=street&y=${water}`), here);
+      section.frame(0);
+      expect(there(), x).toBe(true);
+      expect(shell.sub, x).toContain('дорожні · мокро, вода 8 мм');
+      expect((shell.chains.at(-1) as { changed: { of: string }[] }).changed[0]!.of).toBe(x);
+      section.leave();
+    }
   });
 });

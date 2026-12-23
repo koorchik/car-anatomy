@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { shownTests, TYRE_SOURCES, TYRE_TESTS } from '../src/data/tyre-tests.ts';
-import { Celsius, G, KmPerH, Metres, Seconds } from '../src/shared/units.ts';
+import { BarDifference, Celsius, G, KmPerH, Metres, Millimetres, mpsToKmh, Seconds } from '../src/shared/units.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
@@ -11,15 +11,20 @@ import { surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
 import { TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
-import { BEND, best, compare, crossing, distanceAt, LEAVES_AT_M, offsetOf, placeOnPath, roadTemperature, type Comparison } from '../src/ui/tyres/compare.ts';
+import { BEND, best, compare, crossing, distanceAt, LEAVES_AT_M, offsetOf, placeOnPath, type Comparison } from '../src/ui/tyres/compare.ts';
+import { laneTreads, laneWidths, roadTemperature, usualLane } from '../src/ui/tyres/lanes.ts';
+import { chainNote, chainText } from '../src/ui/tyres/chain-strip.ts';
+import { pickChain, tellingLane, type Control } from '../src/ui/tyres/chain-pick.ts';
 import { outlineOf } from '../src/ui/tyres/compare-view.ts';
 import { pointCardHtml, testsHtml } from '../src/ui/tyres/evidence.ts';
 import { curveOf, isMeasured } from '../src/ui/tyres/friction-chart.ts';
 import { stopHref } from '../src/ui/tyres/pages.ts';
 import { clampNote, reason, verdict } from '../src/ui/tyres/says.ts';
-import { COMPARE_CARS, DEFAULT_STATE, DEFAULT_TYPES, queryOf, SPEED, stateOf, TELLING_KMH, TEMPERATURE, typesOf, withType, type CompareState } from '../src/ui/tyres/state.ts';
+import { clamp, decode, DEFAULT_SETTINGS, encode, PRESSURE, WATER, type TyreSettings } from '../src/ui/tyres/state-code.ts';
+import { floatTests, waterCurves } from '../src/ui/tyres/water-chart.ts';
+import { allowed, COMPARE_CARS, DEFAULT_STATE, DEFAULT_TYPES, DIFFERS, factorySizes, queryOf, SPEED, stateOf, TELLING_KMH, TEMPERATURE, typesOf, withType, type CompareState } from '../src/ui/tyres/state.ts';
 
-const at = (change: Partial<CompareState> = {}): Comparison => compare({ ...DEFAULT_STATE, ...change });
+const at = (change: Partial<CompareState> = {}): Comparison => compare(allowed({ ...DEFAULT_STATE, ...change }));
 const lost = (c: Comparison): string[] => c.lanes.filter((lane) => lane.outcome === 'leaves').map((lane) => lane.type);
 
 describe('the address', () => {
@@ -35,7 +40,7 @@ describe('the address', () => {
   it('carries every control there and back, and a plain page carries nothing', () => {
     expect(Object.values(queryOf(DEFAULT_STATE)).filter((v) => v !== undefined)).toEqual([]);
     expect(stateOf({})).toEqual(DEFAULT_STATE);
-    const state: CompareState = { car: 'tesla-model-3-lr-awd', types: ['slick', 'nordic', 'classic', 'offroad', 'street'], surface: 'snow', temperature: Celsius(-12), speed: KmPerH(38) };
+    const state: CompareState = { ...DEFAULT_STATE, car: 'tesla-model-3-lr-awd', types: ['slick', 'nordic', 'classic', 'offroad', 'street'], surface: 'snow', temperature: Celsius(-12), speed: KmPerH(38) };
     const query = Object.fromEntries(Object.entries(queryOf(state)).filter((e): e is [string, string] => e[1] !== undefined));
     const back = parseRoute(formatRoute({ section: 'tyres', page: 'compare', path: [], query }));
     expect(stateOf(back.section === 'not-found' ? {} : back.query)).toEqual(state);
@@ -60,6 +65,180 @@ describe('the address', () => {
   it('gives each type its place in the walk of the section', () => {
     expect(TYRE_CATALOGUE.items().map((item) => item.id)).toEqual([...TYRE_IDS]);
     for (const item of TYRE_CATALOGUE.items()) expect(TYRE_CATALOGUE.locate(parseRoute(item.href))).toEqual({ item: item.id });
+  });
+});
+
+describe('the code of the settings', () => {
+  const built: TyreSettings = {
+    temperature: Celsius(4), speed: KmPerH(71), water: Millimetres(6.5), front: Millimetres(20), rear: Millimetres(-10), profile: 1, pressure: BarDifference(-0.4), tread: Millimetres(3.4),
+  };
+  const bounds = { factory: factorySizes('porsche-718-cayman-gt4'), deepest: Millimetres(8), surface: 'wet' as const };
+
+  it('goes there and back, says only what was changed and nothing as made', () => {
+    expect(decode(encode(built)!)).toEqual(built);
+    expect(encode(DEFAULT_SETTINGS)).toBeNull();
+    expect(decode(undefined)).toEqual(DEFAULT_SETTINGS);
+    for (const key of Object.keys(built) as (keyof TyreSettings)[]) {
+      const one = { ...DEFAULT_SETTINGS, [key]: built[key] };
+      expect(Object.keys(JSON.parse(Buffer.from(encode(one)!, 'base64url').toString()) as object)).toEqual([key]);
+      expect(decode(encode(one)!)).toEqual(one);
+    }
+  });
+
+  it('reads the links of before, and a stranger\'s as far as it can', () => {
+    const of = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString('base64url');
+    expect(decode(of({ temperature: -12, speed: 38 }))).toEqual({ ...DEFAULT_SETTINGS, temperature: -12, speed: 38 });
+    for (const junk of ['%%%', of(null), of([]), of('x'), of({ water: '8', front: null, tread: [], other: 1 })]) expect(decode(junk)).toEqual(DEFAULT_SETTINGS);
+    expect(decode(of({ water: 99, pressure: -7, front: 13, profile: 0.4 }))).toEqual({ ...DEFAULT_SETTINGS, water: WATER.max, pressure: PRESSURE.min, front: 10, profile: 0 });
+  });
+
+  it('is taken to what the car, the tyre and the road allow, and then stays', () => {
+    const wild: TyreSettings = { ...built, front: Millimetres(-40), rear: Millimetres(40), profile: 3, tread: Millimetres(9) };
+    for (const car of COMPARE_CARS) for (const surface of SURFACE_IDS) {
+      const once = clamp(wild, { factory: factorySizes(car.id), deepest: Millimetres(7), surface });
+      expect(clamp(once, { factory: factorySizes(car.id), deepest: Millimetres(7), surface }), car.id).toEqual(once);
+      expect(once.water, surface).toBe(surface === 'wet' ? 6.5 : 0);
+      expect(once.tread).toBeNull();
+    }
+    expect(clamp(built, bounds)).toEqual(built);
+    // Narrower than the LuAZ's own there is no tyre of its diameter.
+    expect(clamp({ ...built, front: Millimetres(-20) }, { ...bounds, factory: factorySizes('luaz-969m') }).front).toBe(0);
+  });
+
+  it('comes with what differs in the address', () => {
+    for (const differ of DIFFERS) {
+      const state = allowed({ ...DEFAULT_STATE, ...built, differ });
+      const query = Object.fromEntries(Object.entries(queryOf(state)).filter((e): e is [string, string] => e[1] !== undefined));
+      const back = parseRoute(formatRoute({ section: 'tyres', page: 'compare', path: [], query }));
+      expect(stateOf(back.section === 'not-found' ? {} : back.query), differ).toEqual(state);
+      expect(queryOf(allowed({ ...DEFAULT_STATE, differ })).x, differ).toBe(differ === 'type' ? undefined : differ);
+    }
+    expect(stateOf({ x: 'colour' }).differ).toBe('type');
+  });
+});
+
+describe('five of one type', () => {
+  const POOL = { water: Millimetres(8) };
+  const limits = (c: Comparison): number[] => c.lanes.map((lane) => mpsToKmh(lane.limitSpeed));
+  const rising = (v: readonly number[]): boolean => v.every((x, i) => i === 0 || x > v[i - 1]!);
+
+  it('widths: five sizes around the factory one, which hold a little more on dry the wider they are, and less in water', () => {
+    const dry = at({ differ: 'width', surface: 'dry' });
+    expect(dry.lanes.map((lane) => lane.car.set.sizes.map((size) => size.widthMm))).toEqual([[225, 275], [235, 285], [245, 295], [265, 315], [285, 335]]);
+    expect(dry.lanes[usualLane(dry.state)]!.car.set.sizes).toEqual(factorySizes(dry.state.car));
+    expect(rising(limits(dry))).toBe(true);
+    expect(limits(dry)[4]! - limits(dry)[0]!).toBeLessThan(3);
+    const area = dry.lanes.map(({ patch }) => patch.length * patch.width);
+    for (const a of area) expect(a / area[0]!).toBeCloseTo(1, 9);
+    expect(reason(dry)).toContain('Площа плями в усіх однакова');
+
+    const wet = at({ differ: 'width', ...POOL });
+    expect(rising(limits(wet).reverse())).toBe(true);
+    expect(rising(wet.lanes.map((lane) => Math.min(...lane.floats)).reverse())).toBe(true);
+    expect(reason(wet)).toContain('ширша програє');
+  });
+
+  it('widths: there are five for every car, whatever bounds it', () => {
+    for (const car of COMPARE_CARS) {
+      const widths = laneWidths(factorySizes(car.id));
+      expect(new Set(widths).size, car.id).toBe(5);
+      expect(widths, car.id).toContain(0);
+      expect(rising(widths), car.id).toBe(true);
+    }
+    expect(laneWidths(factorySizes('luaz-969m'))).toEqual([0, 10, 20, 30, 40]);
+  });
+
+  it('pressures: nothing for the limit without water, and in water the harder tyre floats later', () => {
+    const film = at({ differ: 'pressure' });
+    expect(new Set(limits(film)).size).toBe(1);
+    expect(film.lanes.every((lane) => lane.outcome === 'holds')).toBe(true);
+    expect(reason(film)).toContain('надійних вимірів');
+    const wet = at({ differ: 'pressure', ...POOL });
+    expect(rising(limits(wet))).toBe(true);
+    expect(rising(wet.lanes.map((lane) => Math.min(...lane.floats)))).toBe(true);
+  });
+
+  it('treads: from the new one to 1.6 mm, told apart by water alone', () => {
+    expect(laneTreads('touring')).toEqual([8, 6.4, 4.8, 3.2, 1.6]);
+    expect(new Set(limits(at({ differ: 'tread', surface: 'dry' }))).size).toBe(1);
+    const wet = at({ differ: 'tread', water: Millimetres(5) });
+    expect(rising(limits(wet).reverse())).toBe(true);
+    expect(wet.lanes[0]!.outcome).toBe('holds');
+    // Worn out it is already afloat at a speed the new one holds the bend at.
+    expect(wet.lanes[4]!.outcome).toBe('floats');
+  });
+
+  it('go straight on once they float, and the page says so', () => {
+    const c = at({ differ: 'width', ...POOL, speed: KmPerH(74) });
+    expect(c.lanes.map((lane) => lane.outcome)).toEqual(['leaves', 'leaves', 'leaves', 'floats', 'floats']);
+    const afloat = c.lanes[3]!;
+    expect(afloat.limit).toBe(0);
+    for (const wheel of afloat.wheels) expect(wheel).toMatchObject({ holds: 0 });
+    // Straight on: its heading is still the one it came in with.
+    const enters = placeOnPath(BEND.radius, Metres(0)).heading;
+    expect(placeOnPath(afloat.radius, distanceAt(afloat, c.speed, afloat.ends)).heading).toBeCloseTo(enters, 2);
+    expect(afloat.leaves).toBeGreaterThan(0);
+    expect(afloat.offset).toBeLessThan(5);
+    expect(verdict(c)).toContain('Спливли й поїхали прямо: 265\u00a0мм, 285\u00a0мм.');
+    expect(verdict(at({ differ: 'tread', water: Millimetres(10), speed: KmPerH(90) }))).toContain('Спливли всі п’ять');
+  });
+
+  it('come in at the speed the best of them just holds, so that the difference is seen', () => {
+    for (const differ of ['width', 'pressure', 'tread'] as const) for (const water of [0, 4, 8]) for (const car of ['porsche-718-cayman-gt4', 'luaz-969m']) {
+      const c = at({ differ, car, water: Millimetres(water) });
+      expect(mpsToKmh(c.speed), `${differ} ${water}`).toBeCloseTo(c.telling, 9);
+      expect(best(c).outcome, `${differ} ${water}`).toBe('holds');
+    }
+  });
+});
+
+describe('the chain of effects over the bend', () => {
+  const chain = (change: Partial<CompareState>, control: Control | null = null) => {
+    const c = at(change);
+    return pickChain(c, control, tellingLane(c.state));
+  };
+
+  it('opens on a lane beside the usual one', () => {
+    // A type brings its own depth of tread.
+    expect(chain({}).changed).toEqual([{ of: 'type', before: 'touring', after: 'winter' }, { of: 'tread', before: 8, after: 9 }]);
+    expect(chain({ differ: 'width' }).changed).toMatchObject([{ of: 'width', axle: 0 }, { of: 'width', axle: 1 }]);
+    expect(chain({ differ: 'pressure' }).changed).toMatchObject([{ of: 'pressure' }]);
+    expect(chain({ differ: 'tread' }).changed).toMatchObject([{ of: 'tread', before: 8, after: 1.6 }]);
+  });
+
+  it('follows the control touched last from what the car was made with, until it is back there', () => {
+    const changes: Partial<Record<Control, Partial<CompareState>>> = {
+      temperature: { temperature: Celsius(5) }, water: { water: Millimetres(6) }, front: { front: Millimetres(20) }, rear: { rear: Millimetres(-10) },
+      pressure: { pressure: BarDifference(0.4) }, tread: { tread: Millimetres(4) }, surface: { surface: 'snow' },
+    };
+    for (const [control, change] of Object.entries(changes)) {
+      const { changed } = chain(change, control as Control);
+      expect(changed[0]!.of, control).toBe(control === 'front' || control === 'rear' ? 'width' : control);
+      // Snow is no warmer than 0 °C, so it brings its temperature along.
+      expect(changed.length, control).toBe(control === 'surface' ? 2 : 1);
+      expect(chain({}, control as Control).changed[0]!.of, control).toBe(control === 'surface' ? 'surface' : 'type');
+    }
+  });
+
+  it('is told in one line, signed, and says where a change works', () => {
+    expect(chainText(chain({ front: Millimetres(20) }, 'front'))).toBe('+20 мм → пляма −7,5 % → тертя +1,1 % → спливає на 3,8 % раніше');
+    expect(chainNote(chain({ front: Millimetres(20) }, 'front'))).toContain('Калюжа 8 мм');
+    expect(chainNote(chain({ differ: 'tread' }))).toContain('Без води');
+    expect(chainNote(chain({ surface: 'snow', temperature: Celsius(-9) }, 'temperature'))).toContain('не знає');
+  });
+});
+
+describe('the chart of the water', () => {
+  it('passes through the five cars at every depth, and nobody holds the bend faster than the tyres float', () => {
+    const curves = waterCurves(at({ differ: 'tread', surface: 'dry' }).state);
+    const c = at({ differ: 'tread', water: Millimetres(6) });
+    c.lanes.forEach((lane, i) => expect(curves[i]!.holds[12]).toBeCloseTo(mpsToKmh(lane.limitSpeed), 1));
+    for (const { holds, floats } of curves) holds.forEach((v, k) => expect(v).toBeLessThan(floats[k]!));
+  });
+
+  it('marks only tests that name the depth', () => {
+    expect(floatTests('touring').map(({ test, water }) => [test.id, water])).toEqual([['tcs26-aquaplaning', 8]]);
+    expect(floatTests('allseason')).toEqual([]);
   });
 });
 
