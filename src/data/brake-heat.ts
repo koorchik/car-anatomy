@@ -125,12 +125,15 @@ export function heatLapOf(id: string, tyre?: TyreId): LapTrace {
 
 const TEN_KMH = 10 / 3.6;
 
-/** From where a car stops when nobody says: 100 km/h, or the whole tens that it reaches with ease, on the road it is on. */
-export function stopsFrom(id: string, on: HeatCar): Ms {
+/**
+ * From where a car stops when nobody says: 100 km/h, or the whole tens that it reaches with ease. For a row of stops
+ * `again` is the car on its road.
+ */
+export function stopsFrom(id: string, again: HeatCar | null = null): Ms {
   const top = carBodyById(id)!.published.vmaxKmh * 0.95;
   let from = top > 100 ? TEN_STOPS_RUN.from : Ms(Math.floor(top / 10) * TEN_KMH);
-  // Between two stops it must come to that speed again, and on ice not every car does.
-  while (from > 1.5 * TEN_KMH && !reaches(on, from)) from = Ms(Math.round(from / TEN_KMH - 1) * TEN_KMH);
+  // Between two stops it must come to that speed once more, and on ice not every car does.
+  while (again && from > 1.5 * TEN_KMH && !reaches(again, from)) from = Ms(Math.round(from / TEN_KMH - 1) * TEN_KMH);
   return from;
 }
 
@@ -140,5 +143,5 @@ export function heatRunOf(request: HeatRequest): HeatRun {
   const spec = brakeSpecOf(id, option);
   if (run.kind === 'laps') return lapsRun(heatCarOf(id, tyre), spec, heatLapOf(id, tyre), run, heat);
   const car = heatCarOf(id, tyre, surface);
-  return run.kind === 'stops' ? stopsRun(car, spec, { from: stopsFrom(id, car), ...run }, heat) : descentRun(car, spec, run, heat);
+  return run.kind === 'stops' ? stopsRun(car, spec, { from: stopsFrom(id, run.stops === 1 ? null : car), ...run }, heat) : descentRun(car, spec, run, heat);
 }
