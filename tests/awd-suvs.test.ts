@@ -23,8 +23,12 @@ import { drivelineDrive } from '../src/drivetrain/driveline.ts';
 import { dctFinalRatio, dctRatios, dctReverseRatio, type DctDesc } from '../src/drivetrain/layouts/dct.ts';
 import { DrivetrainSolver } from '../src/drivetrain/solver.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
+import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
+import { dctFrame } from '../src/drivetrain/layouts/dct.ts';
+import { createLoad } from '../src/engine/loads.ts';
 import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
 import { drivingMassKg, tyreRadiiM } from '../src/vehicle/car.ts';
+import type { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
@@ -124,6 +128,21 @@ describe('the records', () => {
       expect((Math.atan(Math.hypot(b![1] - a![1], b![2] - a![2]) / (b![0] - a![0])) * 180) / Math.PI, id).toBeCloseTo(7.2, 1);
     }
     expect(lineOf(Q5_FY).driveline.frontShaft).toBe('inside');
+  });
+
+  it('the unit between the axles stands behind the back wall of the drawn gearbox, and the shafts are as long as their ways', () => {
+    for (const id of IDS) {
+      const { front, rear, driveline } = lineOf(id);
+      const box = dctFrame(gearboxSpec(boxOf(id)));
+      const points = driveline.propshaft!.points;
+      // From the front axle, whose crown wheel is in the case, back to its wall; the unit's housing starts 0.13 m ahead of its middle.
+      const wall = driveline.diffOutputs.front![0] - (box.back - box.diff.centre[2]) / 1000;
+      expect(points[0]![0], id).toBeLessThan(wall - 0.13);
+      const way = (p: ReadonlyArray<readonly number[]>): number => p.slice(1).reduce((sum, q, k) => sum + Math.hypot(...q.map((v, i) => v - p[k]![i]!)), 0);
+      expect(rear!.shaft!.lengthM, id).toBeCloseTo(way(points), 2);
+      const forward = driveline.frontShaft;
+      if (forward && forward !== 'inside') expect(front!.shaft!.lengthM, id).toBeCloseTo(way(forward.points), 2);
+    }
   });
 
   it('the centre of mass: from NHTSA’s factor for the Q5s, the class’s for the Macan', () => {
@@ -277,6 +296,11 @@ describe('the coupling that lets go without a dog', () => {
     b!.step(s, H, 0.5);
     expect(b!.lettingGo).toBe(false);
     expect(b!.capacity).toBeGreaterThan(0);
+  });
+
+  it('is not told as an axle that can be cut off: only the newer Q5 reports that', () => {
+    const says = IDS.map((id) => 'apart' in (createLoad(vehicleLoadSpec(fourWheelDrive(id)!)) as VehicleLoad).frame().driveline!);
+    expect(says).toEqual([false, true, false]);
   });
 
   it('refuses a rule beside a cut halfshaft and thresholds that say nothing', () => {

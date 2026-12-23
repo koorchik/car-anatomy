@@ -122,6 +122,11 @@ export class CouplingControl {
     }
   }
 
+  /** Whether the axle behind the coupling has a cut halfshaft, whatever the control does with it. */
+  get cuts(): boolean {
+    return this.cut !== null;
+  }
+
   /** Whether the dog is out: the axle behind the coupling is cut off. */
   get apart(): boolean {
     return this.phase === 'apart' || this.phase === 'syncing';
