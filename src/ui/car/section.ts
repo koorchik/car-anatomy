@@ -413,12 +413,13 @@ export class CarSection implements Section {
   private closeLap(): void {
     if (!this.lap?.isActive) return;
     this.lap.leave();
+    const stage = this.ctx.stage;
+    // Another car opened from the lap already stands as the overview frames it; the slow turn is the page's, not the car's.
     if (this.model && this.lapViewFor === this.model) {
-      const stage = this.ctx.stage;
       stage.release(this.model);
       stage.setModel(this.model, { home: HOME, frameScale: overviewFrameScale(this.model.group) });
-      stage.setOrbit(true);
     }
+    if (this.lapViewFor) stage.setOrbit(true);
     this.lapViewFor = null;
     this.posed = null;
     this.ctx.keys.use([this.id]);

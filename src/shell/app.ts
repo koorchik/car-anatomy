@@ -264,7 +264,6 @@ export class Shell {
     elements.tableClose.addEventListener('click', () => slots.table.open(false));
     partUi(this.stage, { canvas: elements.canvas, tip: elements.partTip, card: slots.partCard, callout: elements.partsCallout });
     this.scaleBar = new ScaleBar(this.stage, elements.scaleLine, elements.scaleLabel);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) this.stage.setOrbit(false);
     window.addEventListener('hashchange', () => this.go(router.current));
     // The pages' own links (a variant, the way to the designer, a row of the table) are plain `#/…` in their markup.
     // Followed, they keep the visitor's context as the router's writes do, so 'back to the car' stays on the next page.

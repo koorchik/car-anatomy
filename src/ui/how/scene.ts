@@ -121,7 +121,7 @@ export class HowScene {
     // Parts of the system in focus answer with their own cards, the rest with their system's.
     this.model.setCards({}, step.system);
     // Only the last step, the whole car, turns slowly on show.
-    stage.setOrbit(!step.system && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    stage.setOrbit(!step.system);
     if (this.opening === null) this.look(durationS);
   }
 
