@@ -12,6 +12,7 @@ import { allLabel } from '../shell/catalogue-table.ts';
 import { menuItems, sectionLabel, tabLabel } from '../shell/menu-model.ts';
 import { SECTIONS, type SectionEntry } from '../shell/registry.ts';
 import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
+import { CAR_BODY_SHAPE, type CarLayout } from '../ui/car/car-art.ts';
 
 /** The pictures of the cards (home-art.ts). */
 export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'brake' | 'oil' | 'cylinder' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'suspension-designer' | 'car-designer';
@@ -181,14 +182,6 @@ export function toolCards(sections: readonly SectionEntry[] = SECTIONS): HomeCar
   return pageCards('tool', sections);
 }
 
-/** Where the engine sits and which wheels it drives: the car's small picture shows both. */
-export interface CarLayout {
-  engine: 'front' | 'mid' | 'rear';
-  drive: 'fwd' | 'rwd' | 'awd';
-  /** The outline of the body (home-art.ts). */
-  body: 'hatch' | 'fastback' | 'sedan' | 'saloon' | 'mid-coupe';
-}
-
 export interface ReadyCar extends CarLayout {
   /** The shared car id (src/data/cars/). */
   id: string;
@@ -202,11 +195,11 @@ export interface ReadyCar extends CarLayout {
 /** The cars of the overview (src/ui/car/overview-cars.ts), in its order: every system of each has its model. */
 export function readyCars(): ReadyCar[] {
   return [
-    { id: 'civic-type-r-fk8', name: 'Honda Civic Type R (FK8)', years: '2017–2021', engine: 'front', drive: 'fwd', body: 'hatch', line: t('2.0 турбо, рядна четвірка · механіка · передній привід') },
-    { id: 'porsche-911-carrera-t-992', name: 'Porsche 911 Carrera T (992)', years: '2022–2024', engine: 'rear', drive: 'rwd', body: 'fastback', line: t('3.0 бітурбо, опозитна шістка · механіка · задній привід') },
-    { id: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4', years: '2020–2023', engine: 'mid', drive: 'rwd', body: 'mid-coupe', line: t('4.0, опозитна шістка · PDK · задній привід') },
-    { id: 'bmw-m3-e30', name: 'BMW M3 (E30)', years: '1986–1989', engine: 'front', drive: 'rwd', body: 'sedan', line: t('2.3, рядна четвірка · механіка · задній привід') },
-    { id: 'subaru-wrx-sti-va', name: 'Subaru WRX STI', years: '2014–2021', engine: 'front', drive: 'awd', body: 'saloon', line: t('2.5 турбо, опозитна четвірка · механіка · повний привід') },
+    { id: 'civic-type-r-fk8', name: 'Honda Civic Type R (FK8)', years: '2017–2021', engine: 'front', drive: 'fwd', body: CAR_BODY_SHAPE['civic-type-r-fk8'], line: t('2.0 турбо, рядна четвірка · механіка · передній привід') },
+    { id: 'porsche-911-carrera-t-992', name: 'Porsche 911 Carrera T (992)', years: '2022–2024', engine: 'rear', drive: 'rwd', body: CAR_BODY_SHAPE['porsche-911-carrera-t-992'], line: t('3.0 бітурбо, опозитна шістка · механіка · задній привід') },
+    { id: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4', years: '2020–2023', engine: 'mid', drive: 'rwd', body: CAR_BODY_SHAPE['porsche-718-cayman-gt4'], line: t('4.0, опозитна шістка · PDK · задній привід') },
+    { id: 'bmw-m3-e30', name: 'BMW M3 (E30)', years: '1986–1989', engine: 'front', drive: 'rwd', body: CAR_BODY_SHAPE['bmw-m3-e30'], line: t('2.3, рядна четвірка · механіка · задній привід') },
+    { id: 'subaru-wrx-sti-va', name: 'Subaru WRX STI', years: '2014–2021', engine: 'front', drive: 'awd', body: CAR_BODY_SHAPE['subaru-wrx-sti-va'], line: t('2.5 турбо, опозитна четвірка · механіка · повний привід') },
   ];
 }
 

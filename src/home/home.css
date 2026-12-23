@@ -599,65 +599,19 @@ a.home-car:hover {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * The pictures (home-art.ts) */
-
-.art * {
-  transform-box: view-box;
-  vector-effect: non-scaling-stroke;
-}
-
-.art path,
-.art circle,
-.art rect {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.art .a-line {
-  stroke: rgba(236, 230, 214, 0.55);
-}
-
-.art .a-strong {
-  stroke: rgba(236, 230, 214, 0.92);
-}
-
-.art .a-ghost {
-  stroke: rgba(236, 230, 214, 0.18);
-}
+ * The pictures (home-art.ts); the lines and fills they share with the table of cars are in src/ui/car/car-art.css */
 
 .art .a-grid {
   stroke: rgba(98, 198, 236, 0.09);
   stroke-width: 1;
 }
 
-.art .a-hot {
-  stroke: var(--ignition);
-}
-
-.art .a-cool {
-  stroke: var(--intake);
-}
-
 .art .a-hot-fill {
   fill: var(--ignition);
 }
 
-.art .a-hot-soft {
-  fill: rgba(255, 122, 26, 0.22);
-}
-
-.art .a-fill-dark {
-  fill: #0f2c35;
-}
-
 .art .a-fill-dim {
   fill: rgba(236, 230, 214, 0.08);
-}
-
-.art .a-fill-body {
-  fill: rgba(98, 198, 236, 0.07);
 }
 
 .art .a-oil {
@@ -683,19 +637,6 @@ a.home-car:hover {
   fill: var(--ignition);
   stroke: none;
   opacity: 0;
-}
-
-/* Cars on a box 220 × 84: their strokes stay thin at the cards' small sizes. */
-.art-car path,
-.art-car circle,
-.art-car rect {
-  stroke-width: 1.6;
-}
-
-.art-hero path,
-.art-hero circle,
-.art-hero rect {
-  stroke-width: 2.2;
 }
 
 /* Motion: every moving part has its animation from the start, paused, so it stands at its own phase; hovering or
