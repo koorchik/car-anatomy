@@ -96,7 +96,8 @@ export const newGripLimit = (): GripLimit => ({ ayMax: 0, brakeMax: 0, driveMax:
  * state whose own loads allow it, because the loads depend on the accelerations they allow.
  *
  * Wrappers stand one on another in any order (withTyreHeat, src/tyres/lap-heat.ts; a brake that fades). For that a
- * wrapper starts from the model it wraps, `{ ...grip, limit }`, so whatever it does not know is passed on.
+ * wrapper starts from the model it wraps, `{ ...grip, limit }`, so whatever it does not know is passed on; one with an
+ * `at` of its own calls the wrapped model's from it.
  */
 export interface GripModel {
   /**

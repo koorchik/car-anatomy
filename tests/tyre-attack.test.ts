@@ -10,7 +10,7 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { attackSpec, type AttackChoice } from '../src/lubrication/attack-scenario.ts';
 import { lapFor, lapPowertrain } from '../src/lubrication/scenario.ts';
 import { BarGauge, Celsius } from '../src/shared/units.ts';
-import { gripChassisFor, gripModel } from '../src/suspension/lap.ts';
+import { axleUsage, gripChassisFor, gripModel, onSurface } from '../src/suspension/lap.ts';
 import { AttackRun, bestLap, lapOnShares, runAttack, type AttackLap, type AttackSpec } from '../src/tyres/attack.ts';
 import { evenShares, withTyreHeat, type AxleShares } from '../src/tyres/lap-heat.ts';
 import { coldPressure, hotPressure } from '../src/tyres/thermal.ts';
@@ -76,6 +76,21 @@ describe('the grip of a warm tyre on the lap', () => {
     expect(front.driveMax).toBe(own.driveMax);
     expect(front.brakeMax).toBeGreaterThan(both.brakeMax);
     expect(front.brakeMax).toBeLessThan(own.brakeMax);
+  });
+
+  it('is asked of the very sample the car is at, where the road changes from one metre to the next', () => {
+    const patches = Float64Array.from({ length: n }, (_, i) => (Math.floor(i / 25) % 2 ? 0.7 : 1));
+    const lap = lapOnShares(car, { front: patches, rear: patches });
+    const on = { 1: car.chassis, 0.7: onSurface(car.chassis, 0.7) };
+    /** Samples at the limit of their own patch: driving or steady, and braking, on each of the two. */
+    const atLimit = { 1: [0, 0], 0.7: [0, 0] };
+    for (let i = 0; i < n; i++) {
+      const patch = patches[i] as 1 | 0.7;
+      const { worst } = axleUsage(on[patch], lap.v[i]!, lap.ax[i]!, lap.ay[i]!, G + lap.av[i]!);
+      expect(worst, `sample ${i}`).toBeLessThan(1.01);
+      if (worst > 0.98) atLimit[patch][lap.ax[i]! < -5 ? 1 : 0]!++;
+    }
+    for (const samples of [...atLimit[1], ...atLimit[0.7]]) expect(samples).toBeGreaterThan(40);
   });
 
   it('stands with fading brakes in either order', () => {
