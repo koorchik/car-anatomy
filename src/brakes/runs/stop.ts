@@ -20,6 +20,7 @@
 // force times the speed at which it slides over the road. No DOM.
 
 import { BRAKE_RAMP_S, AntiLock } from '../../suspension/brake-turn.ts';
+import { ROLLOVER_RAD } from '../../suspension/chassis-sim.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import { FreeCar } from '../../suspension/free-car.ts';
 import { G } from '../../vehicle/constants.ts';
@@ -44,6 +45,8 @@ export const PEDAL_MAX = 500 as N;
 const STOPPED_MS = 0.05;
 /** Slip and cycles are counted above this speed, m/s: slower, a slip says little. */
 const COUNT_ABOVE_MS = 3;
+/** The body's pitch among the chassis's positions (ChassisSim.pos). */
+const PITCH = 2;
 /** Slower than this a recorded slip is read at it, m/s. */
 const SLOWEST_MS = 0.5;
 
@@ -191,7 +194,8 @@ export class StopRun {
     this.roadLoadJ += Math.abs(roadLoadN(load, u, 0) * u) * dt;
     this.account(since + dt);
     this.maxYaw = Math.max(this.maxYaw, Math.abs(car.yaw));
-    if (car.sim.rolledOver) this.ended = 'rollover';
+    // The chassis stops itself past this roll only; a short tall car on sticky tyres goes over its nose.
+    if (car.sim.rolledOver || Math.abs(car.sim.pos[PITCH]!) > ROLLOVER_RAD) this.ended = 'rollover';
     else if (Math.hypot(car.u, car.v) < STOPPED_MS) this.ended = 'stopped';
     else if (this.steps >= this.lastStep) this.ended = 'time';
   }

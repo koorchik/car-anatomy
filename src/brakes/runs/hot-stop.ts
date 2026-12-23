@@ -1,6 +1,7 @@
 // A stop on hot brakes: a row of stops one after another heats them (ten-stops.ts, on a dry road as the magazines do it),
 // the car speeds up again, which cools them a little, and then the recorded stop (stop.ts) goes with the very same
-// brakes: the friction of their pads as hot as they are, the vapour of their fluid, and what this stop adds to both.
+// brakes: the friction of their pads as hot as they are, what this stop adds to that, and the vapour of their fluid as it
+// is when the foot comes down (seconds are too short for the fluid to warm further).
 //
 // The pads lose friction long before the car needs more road: while the foot has force left, it presses harder. So the
 // run says as well how much the foot pressed in the last stop of the row. No DOM, no t().

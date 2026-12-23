@@ -2,7 +2,7 @@
 // while the foot has force left the heat costs force and not metres (docs/superpowers/plans/2026-12-23-brakes.md,
 // tests 8 and 9).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PEDAL_MAX } from '../src/brakes/runs/quasi.ts';
 import type { StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { Kmh } from '../src/brakes/units.ts';
@@ -10,6 +10,9 @@ import { easyTop, stopsFrom } from '../src/data/brake-heat.ts';
 import { hotStopRunOf, type HotStopRequest } from '../src/data/brake-hot-stops.ts';
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
+
+// Whole runs, four cars of them in one test: seconds of a busy machine.
+vi.setConfig({ testTimeout: 120_000 });
 
 const GT4 = 'porsche-718-cayman-gt4';
 const LUAZ = 'luaz-969m';
