@@ -52,7 +52,6 @@ const REGEN_GLOW = new THREE.Color(MOTOR_POWER.regen).multiplyScalar(2.5);
 /** The body draws after everything inside it. */
 const BODY_ORDER = 60;
 
-
 export class DrivelineModel extends DrivelineTrain implements SceneModel<DrivelineFrame> {
   readonly plan: CarPlan;
   /** Denser than on the bare driveline: these cases stand inside a glass body. */
@@ -320,7 +319,8 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     const turn = this.centreTurn;
     if (this.plan.centre!.atGearbox) {
       // Every shaft here turns with the pinion it goes to, by the drawn teeth, so that they stay in step with the axles.
-      [turn.front, turn.rear] = [0, 1].map((a) => this.axles[a]!.ratio * axles[a]!.diffCase) as [number, number];
+      turn.front = this.axles[0]!.ratio * axles[0]!.diffCase;
+      turn.rear = this.axles[1]!.ratio * axles[1]!.diffCase;
       turn.drive = hung === 'rear' ? turn.front : turn.rear;
     } else if (hung) {
       // Seen along the way the shaft runs, like the shaft itself (spinSign).
@@ -356,7 +356,7 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     this.turnCentre(frame);
     this.axles.forEach((axle, a) => {
       const { wheels } = frame.angles;
-      if (axle) axle.turn(axles[a]!, frame.devices?.[a] ?? undefined, axle.isCut ? [wheels[2 * a]!, wheels[2 * a + 1]!] : undefined, frame.decoupled);
+      if (axle) axle.turn(axles[a]!, frame.devices?.[a] ?? undefined, wheels[2 * a]!, wheels[2 * a + 1]!, frame.decoupled);
       this.motors[a]?.turn(axles[a]!.diffCase);
       const materials = this.motorMaterials[a];
       if (!materials) return;

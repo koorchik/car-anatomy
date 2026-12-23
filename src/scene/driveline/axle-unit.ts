@@ -331,10 +331,10 @@ export class AxleUnit {
   }
 
   /**
-   * `device` is a comparison's in place of the axle's own. `wheels` are the angles of its two wheels, which a cut halfshaft
-   * turns with, and `apart` says that its dog is out.
+   * `device` is a comparison's in place of the axle's own. `leftWheel` and `rightWheel` are the angles of its two wheels: a
+   * cut halfshaft turns with its wheel, and `apart` says that its dog is out.
    */
-  turn(a: AxleAngles, device: DiffDevice | null = this.plan.device, wheels: readonly [number, number] = a.sides, apart = false): void {
+  turn(a: AxleAngles, device: DiffDevice | null = this.plan.device, leftWheel = a.sides[0], rightWheel = a.sides[1], apart = false): void {
     // The case and everything on it turn about −X when the car goes forward, about +X ahead of hub reductions.
     const { way } = this;
     const left = way * a.sides[0];
@@ -349,12 +349,13 @@ export class AxleUnit {
       this.gears.turn(left, right);
     }
     this.stages?.turn(way * a.diffCase);
+    const cutWheel = this.cut?.side === 0 ? leftWheel : rightWheel;
     if (this.cut) {
-      this.cut.spin.rotation.x = -wrap(wheels[this.cut.side]);
+      this.cut.spin.rotation.x = -wrap(cutWheel);
       this.cut.dog.set(!apart);
     }
     this.sides.forEach((side, s) => {
-      const angle = s === this.cut?.side ? wheels[s]! : s === 0 ? left : right;
+      const angle = s === this.cut?.side ? cutWheel : s === 0 ? left : right;
       side.spin.rotation.z = wrap(side.sign * angle);
       side.outerCup.rotation.x = -wrap(angle);
     });
@@ -376,11 +377,6 @@ export class AxleUnit {
   /** What turns with the pinion, its Z along the pinion's shaft: a motor's reduction hangs its first wheel on it. */
   get pinionShaft(): THREE.Group {
     return this.pinionSpin;
-  }
-
-  /** One of its halfshafts has a dog that cuts it. */
-  get isCut(): boolean {
-    return this.cut !== null;
   }
 
   /** The case's angle as drawn, forward positive, rad. */

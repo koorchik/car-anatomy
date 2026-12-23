@@ -299,6 +299,23 @@ describe('the coupling behind the gearbox', () => {
     expect(() => planDriveline({ ...rest, driveline: { ...driveline, driveline: { ...driveline.driveline, frontShaft: bent } } })).toThrow(/two points/);
     const near = { points: [[-0.51, 0.03, 0.335], [-0.12, 0.03, 0.335]] as [number, number, number][] };
     expect(() => planDriveline({ ...rest, driveline: { ...driveline, driveline: { ...driveline.driveline, frontShaft: near } } })).toThrow(/too near/);
+    const turned = { points: [[-0.118, 0.12, 0.347], [-0.51, 0.124, 0.335]] as [number, number, number][] };
+    expect(() => planDriveline({ ...rest, driveline: { ...driveline, driveline: { ...driveline.driveline, frontShaft: turned } } })).toThrow(/forward to the pinion/);
+  });
+
+  it.each(['q5-ultra', 'macan-like'])('refuses the way forward of %s when its coupling is not said to stand behind the gearbox', (id) => {
+    const { driveline, ...rest } = sampleInputs(id);
+    const { place: _, ...silent } = driveline.link as Extract<InterAxleLink, { kind: 'coupling' }>;
+    for (const link of [silent, { ...silent, place: 'axle' as const }]) expect(() => planDriveline({ ...rest, driveline: { ...driveline, link } })).toThrow(/not drawn yet/);
+  });
+
+  it('takes the shaft through the box for a record that is silent about the way forward, and says so', () => {
+    const { driveline, ...rest } = sampleInputs('q5-ultra');
+    const { frontShaft: _, ...silent } = driveline.driveline;
+    const plan = planDriveline({ ...rest, driveline: { ...driveline, driveline: silent } });
+    expect(plan.centre!.forward).toEqual({ kind: 'inside' });
+    expect(plan.estimated).toContain('front-shaft');
+    expect(planDriveline(sampleInputs('q5-ultra')).estimated).not.toContain('front-shaft');
   });
 });
 
@@ -384,6 +401,19 @@ describe('the frame of the rig', () => {
     behind.go(true);
     behind.advance(2);
     expect(behind.frame(newDrivelineFrame()).angles.axles[1]!.prop).toBeCloseTo(behind.angles().axles[1]!.prop, 9);
+  });
+
+  it.each(['front', 'rear'] as const)('does the same with a viscous unit behind which the axle other than the %s one hangs', (primary) => {
+    const hung = primary === 'front' ? 1 : 0;
+    const rig = rigOf({ kind: 'centre', centre: { device: { kind: 'viscous', nmPerRadS: 10 }, frontShare: primary === 'front' ? 1 : 0, lock: false } });
+    // The driven axle in the air runs ahead of the one that hangs.
+    for (const side of [0, 1]) rig.setGround(2 * (1 - hung) + side, 'air');
+    rig.go(true);
+    rig.advance(2);
+    const { angles } = rig.frame(newDrivelineFrame());
+    const own = rig.angles();
+    expect(angles.axles[hung]!.prop).toBeCloseTo(primary === 'front' ? own.centreFront : own.centreRear, 9);
+    expect(Math.abs(angles.axles[hung]!.prop - own.axles[hung]!.prop)).toBeGreaterThan(1);
   });
 
   it('has no coupling to show with gears between the axles', () => {

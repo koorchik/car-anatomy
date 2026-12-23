@@ -365,16 +365,17 @@ export class AwdRig {
 
   /**
    * The angles, the grounds and the state between the axles for the car as drawn (DrivelineModel); how much each shaft
-   * carries and the axles' devices are the caller's. A coupling at its axle has the shaft ahead of it turn with the other
-   * axle, so the frame's `prop` there is that output of the gearbox and not the core's member behind the plates.
+   * carries and the axles' devices are the caller's. A coupling at its axle, wet or viscous, has the shaft ahead of it turn
+   * with the other axle, so the frame's `prop` there is that output of the gearbox and not the core's member behind the plates.
    */
   frame(out: DrivelineFrame): DrivelineFrame {
     const { solver } = this.veh;
     const { device, place } = this.ad.centre;
     this.angles(out.angles as AwdAngles);
     out.angles.engine = solver.memberAngle(memberIndex(solver.core, CRANK));
-    const primary = this.coupling ? primaryAxle(this.ad.centre) : null;
-    if (primary && this.ad.awd.centre.device.kind === 'coupling' && place !== 'gearbox') {
+    const own = this.ad.awd.centre;
+    const primary = own.device.kind === 'coupling' || own.device.kind === 'viscous' ? primaryAxle(own) : null;
+    if (primary && place !== 'gearbox') {
       out.angles.axles[primary === 'front' ? 1 : 0]!.prop = solver.memberAngle(primary === 'front' ? this.ix.front : this.ix.rear);
     }
     const grounds = out.grounds as DrivelineGround[];

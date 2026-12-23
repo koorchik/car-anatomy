@@ -2,7 +2,8 @@
 // says is taken from it: the inner joints and the propshaft's points (DrivelineGeometry), the wheelbase, the tracks and
 // the tyres, and where the record has the engine placed (CarPackaging), the gearbox's own shafts and final drive through
 // gearbox-place.ts. What no record says is estimated here, in one place, and the plan lists it (`estimated`): where the
-// engine of a car without packaging stands, and the front propshaft of a car with a transfer case.
+// engine of a car without packaging stands, the front propshaft of a car with a transfer case, and the way forward from a
+// coupling behind the gearbox when its record gives none.
 //
 // Front-axle frame of the car (x forward, y left, z up, metres, the origin on the road under the front axle). No three.js
 // of its own, but gearbox-place.ts brings it along, so only the main thread, scripts and tests import this.
@@ -174,7 +175,7 @@ export interface DrivelinePlan extends CarPlan {
   placed: CarRecord;
   /** Height the engine's pan keeps above, m: the top of a separate front axle's housing under it; 0 without one. */
   panOverM: number;
-  /** What is estimated: the engine's place, the front propshaft's, the size of the hub gears and which side of the wheel's axis the halfshaft is. */
+  /** What is estimated: the engine's place, the front propshaft's or the way forward no record gives, the size of the hub gears and which side of the wheel's axis the halfshaft is. */
   estimated: Array<'engine' | 'front-shaft' | 'hubs'>;
 }
 
@@ -373,9 +374,12 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
   const wayForward = d.driveline.frontShaft ?? (atGearbox ? 'inside' : undefined);
   let points = recorded && hung === 'front' && !atGearbox && recorded[0]![0] > recorded.at(-1)![0] ? [...recorded].reverse() : recorded;
   if (wayForward) {
+    // With the coupling at its axle there is no unit behind the box for a way forward to start from.
+    if (hung && !atGearbox) throw notDrawn(d, `a way forward (driveline.frontShaft) with a coupling that does not stand behind the gearbox (place: 'gearbox') is`);
     // The unit stands behind a longitudinal box that has the front final drive in its case, and its propshaft runs back.
     if (!(inCase && boxAxle === 'front' && car.mount.axis === 'longitudinal' && d.front && d.rear)) throw notDrawn(d, `a ${atGearbox ? 'coupling' : 'shaft forward'} behind a gearbox other than a front-engined car's longitudinal one with the final drive in its case is`);
     if (!points) throw new Error(`${d.car}: a drive to both axles needs the propshaft's points`);
+    if (!d.driveline.frontShaft) estimated.push('front-shaft');
     const caseBack = toCar([0, 0, (gearbox.kind === 'dct' ? dctFrame(gearbox) : transaxleFrame(gearbox)).back])[0];
     const [first, ...rest] = points as [Vec3, ...Vec3[]];
     const front = d.driveline.diffOutputs.front;
@@ -496,6 +500,7 @@ function shaftForward(car: string, way: NonNullable<DrivelineGeometry['frontShaf
   }
   if (way.points.length !== 2) throw new Error(`${car}: a shaft beside the gearbox (driveline.frontShaft) is drawn as one tube between two points`);
   const [from, to] = way.points as [Vec3, Vec3];
+  if (from[0] >= to[0]) throw new Error(`${car}: a shaft beside the gearbox (driveline.frontShaft) runs from the unit behind it forward to the pinion`);
   // The record says how far out and how high the tube runs; along the car its gears stand where both ends have room for them.
   const rear = spurPair(clamp(from[0], at[0] + SIDE_GEAR_AHEAD_M[0], at[0] + SIDE_GEAR_AHEAD_M[1]), from, [at[1], at[2]], car);
   const fore = spurPair(Math.min(to[0], x - PINION_GEAR_BEHIND_M), to, [0, z], car);
