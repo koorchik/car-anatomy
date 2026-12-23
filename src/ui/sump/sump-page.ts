@@ -40,7 +40,7 @@ import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../ve
 import { LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
 import { lapMomentTime } from '../../vehicle/lap-moment.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
-import { TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
 import { Tacho } from '../widgets/tacho.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
@@ -69,7 +69,7 @@ export interface SumpHost {
   heading(title: string, sub: string, walk: { prev: WalkLink; next: WalkLink }): void;
   /** The live card over the stage: the oil now. `more` holds the card's further lines, put under its title and line. */
   status(content: StatusCardContent, more: HTMLElement): void;
-  /** The engine pages' one volume, which the action column's slider shares with the catalogue's dash. */
+  /** The site's one volume (src/shell/sound-level.ts), which the action column's slider works. */
   volume: { get(): number; set(value: number): void; unmute(): void };
   /**
    * Starts the engine's sound on the first call; then the lap drives the engine under load (lap-trace-load.ts), so a
@@ -294,7 +294,7 @@ export class SumpPage {
     this.carLapLink.title = t('Ціле авто на тому самому місці траси, на його заводських шинах');
     this.carLapLink.hidden = true;
     this.kindField = segmented(t('Картер'), SUMP_KINDS.map((k) => [k, KIND_SHORT[k]]), (v) => this.choose({ kind: v as SumpKind }), 'sump-two');
-    this.tyreField = segmented(t('Шини'), TYRE_IDS.map((id) => [id, TYRE_NAMES[id]]), (v) => this.choose({ tyre: v as TyreId }));
+    this.tyreField = segmented(t('Шини'), TRACK_TYRE_IDS.map((id) => [id, TYRE_NAMES[id]]), (v) => this.choose({ tyre: v as TyreId }));
     this.oilField = segmented(t('Олива'), OIL_LEVELS.map(([v, text]) => [String(v), text]), (v) => this.choose({ oil: Number(v) }), 'sump-oil');
     this.placeField = segmented(t('Колодязь піддона'), WELL_PLACES.map((p) => [p, PLACE_TEXT[p]]), (v) => this.choose({ place: v as WellPlace }));
     this.accRow = el('label', 'check sump-check');
@@ -401,9 +401,8 @@ export class SumpPage {
   enter(route: Route): void {
     const wasActive = this.active;
     this.active = true;
-    // The catalogue's dash may have moved the volume they share since the page was last shown.
-    const volume = this.dash.querySelector<HTMLInputElement>('.action-volume');
-    if (volume) volume.value = String(this.host.volume.get());
+    // Another page may have moved the site's one volume since the page was last shown.
+    this.showVolume();
     const { source, params } = SumpPage.parse(route);
     const nextSource = source ?? (wasActive ? this.source : { kind: 'car', car: DEFAULT_SUMP_CAR });
     const changedEngine = !wasActive || this.sourceKey(nextSource) !== this.sourceKey(this.source);
@@ -411,7 +410,7 @@ export class SumpPage {
     const spec = this.specOf(nextSource);
     const factoryKind = systemsOf(spec).sump;
     this.sumpKind = oneOf(SUMP_KINDS, params.get('k')) ?? (changedEngine ? factoryKind : this.sumpKind);
-    this.tyre = oneOf(TYRE_IDS, params.get('t')) ?? (changedEngine ? 'street' : this.tyre);
+    this.tyre = oneOf(TRACK_TYRE_IDS, params.get('t')) ?? (changedEngine ? 'street' : this.tyre);
     const o = OIL_LEVELS.find(([v]) => String(v) === params.get('o'));
     this.oilDeltaL = o ? o[0] : changedEngine ? 0 : this.oilDeltaL;
     this.accumulator = params.get('a') === '1' ? true : params.get('a') === '0' ? false : changedEngine ? false : this.accumulator;
@@ -751,10 +750,18 @@ export class SumpPage {
     this.idling = false;
   }
 
+  private showVolume(): void {
+    const slider = this.dash.querySelector<HTMLInputElement>('.action-volume');
+    if (slider) slider.value = String(this.host.volume.get());
+  }
+
   private setSound(on: boolean): void {
     this.soundOn = on;
     // The button is the page's sound: on, it is heard, whatever mute the catalogue's dash was left with.
-    if (on) this.host.volume.unmute();
+    if (on) {
+      this.host.volume.unmute();
+      this.showVolume();
+    }
     if (!this.soundOn) this.host.sound(null);
     this.lastSound = 0;
     this.idling = false;

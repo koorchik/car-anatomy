@@ -17,12 +17,14 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   '0–100 сухо': '0–100 dry',
   'на снігу': 'on snow',
   'колесо на льоду': 'one wheel on ice',
+  'Порівняти з іншим авто': 'Compare with another car',
 
   // The parameters (controls.ts)
   'Як зробив виробник': 'As the maker built it',
   'Що, якби': 'What if',
   'Діє, коли колеса крутять двигун: на ці цифри не впливає.': 'It works when the wheels turn the engine and does not affect these figures.',
   'На цьому приводі майже нічого не змінилося.': 'On this drivetrain almost nothing changed.',
+  'Змінює лише місце муфти в моделі: на ці цифри не впливає.': 'It only moves the clutch in the model and does not change these figures.',
   'Якщо ввімкнути': 'If switched on',
   'Якщо вимкнути': 'If switched off',
   'Більше: {value}': 'More: {value}',
@@ -107,6 +109,8 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Може додати передній осі': 'Can add to the front axle',
   'Може забрати в передньої осі': 'Can take from the front axle',
   'Опір в’язкої рідини': 'Resistance of the viscous fluid',
+  'Де стоїть муфта': 'Where the clutch stands',
+  'Кулачок у піввісі відчіпляє другу вісь': 'A dog in a halfshaft cuts off the second axle',
   'Керована муфта на міжосьовому': 'Controlled clutch on the center differential',
   'Ємність муфти': 'Clutch capacity',
   'Запізнення муфти': 'Coupling lag',
@@ -153,6 +157,10 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Скільки часу минає від команди до зусилля. За цей час перша вісь уже встигає пробуксувати.': 'The time from the command to the force. By then the first axle has already spun.',
   'Насос чекає на проковзування. Електроніка стискає муфту за педаллю, ще до нього. В’язка рідина не чекає команд узагалі.': 'A pump waits for slip. The electronics close the clutch by the pedal, before any slip. A viscous fluid waits for no command at all.',
   'Шестерні крутять другу вісь трохи швидше, тож замкнена муфта весь час проковзує й тягне вперед. Ціна — тепло на трасі.': 'The gears turn the second axle slightly faster, so the closed clutch slips all the time and pulls ahead. The price is heat on the highway.',
+  'За коробкою розімкнена муфта відпускає весь вал до другої осі, тож із кулачком у піввісі він може стояти. Біля моста вал завжди крутиться разом із коробкою. Момент через муфту той самий.':
+    'Behind the transmission an open clutch lets go of the whole shaft to the second axle, so with a dog in a halfshaft it can stand still. At the axle the shaft always turns with the transmission. The torque through the clutch is the same.',
+  'Коли друга вісь не потрібна, кулачок розмикає одну піввісь, і головна передача стоїть, а з муфтою за коробкою стоїть і вал до неї. Втрат менше, але перед увімкненням муфта має спершу їх розкрутити. Із самоблоком кулачок не допоміг би: головну передачу крутила б ціла піввісь. З колісними редукторами й перевищенням швидкості модель його не рахує.':
+    'When the second axle is not needed, a dog clutch opens one halfshaft and the final drive stands still; with the clutch behind the transmission, so does the shaft to it. Losses are lower, but the clutch has to spin them up before the axle engages. With a limited slip the dog would not help: the whole halfshaft would keep the final drive turning. The model does not cover it with hub reductions or overdrive.',
   'Діє, коли колеса крутять двигун: авто на спуску або без газу. На цифри ліворуч не впливає.': 'It works when the wheels turn the engine: downhill or off the gas. It does not affect the figures on the left.',
   'Електроніка пригальмовує колесо, що буксує. Частину тяги з’їдає гальмо, зате працює з вільним диференціалом.': 'The electronics brake the spinning wheel. The brake eats part of the drive, but it works with an open differential.',
   'Гальмо на внутрішньому колесі довертає авто в поворот. Тяги від цього менше, а не більше.': 'A brake on the inner wheel turns the car into the corner. It costs drive rather than adding any.',
@@ -185,6 +193,9 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'повний привід, в’язкісна муфта': 'all-wheel drive, viscous coupling',
   'повний привід, муфта другої осі': 'all-wheel drive, clutch to the second axle',
 
+  'За коробкою': 'Behind the transmission',
+  'Біля моста': 'At the axle',
+
   // Starting designs
   '718 Cayman GT4 з переднім приводом': '718 Cayman GT4 with front-wheel drive',
   'Civic Type R з повним приводом 30:70': 'Civic Type R with 30:70 all-wheel drive',
@@ -192,6 +203,27 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Двигун у базі, а тягнуть передні колеса: під час розгону вага тікає саме з них.': 'The engine is amidships and the front wheels drive: under acceleration the weight leaves exactly those.',
   'Передньопривідне авто дістало задній міст і вільний міжосьовий, який більше дає назад.': 'A front-wheel-drive car gets a rear axle and an open center differential that sends more to the rear.',
   'Замість кулачків — вільний міжосьовий із замком: можна їхати з чотирма ведучими й асфальтом.': 'An open center differential with a lock in place of the dogs: four driven wheels work on asphalt too.',
+  'Audi Q5 2008': 'Audi Q5 2008',
+  'Як в Audi Q5 ultra': 'Like the Audi Q5 ultra',
+  'Як у Porsche Macan': 'Like the Porsche Macan',
+  'За коробкою стоїть самоблокувальний міжосьовий диференціал: чотири колеса тягнуть завжди, 40:60.': 'A self-locking center differential stands behind the transmission: all four wheels always drive, 40:60.',
+  'Тягнуть передні колеса. Муфта за коробкою підключає задні, а кулачок у задній піввісі дає кардану стояти, коли вони не потрібні.':
+    'The front wheels drive. A clutch behind the transmission engages the rear ones, and a dog in a rear halfshaft lets the driveshaft stand still when they are not needed.',
+  'Тягнуть задні колеса, а муфта за коробкою підключає передні. Вал до них крутиться завжди.': 'The rear wheels drive, and a clutch behind the transmission engages the front ones. The shaft to them always turns.',
+
+  // Which way the engine lies
+  'Двигун': 'Engine',
+  'Уздовж': 'Longitudinal',
+  'Поперек': 'Transverse',
+  'Двигун у своєму авто не повернеш, тому конструктор бере інше авто: те, де двигун стоїть так, а привід найближчий до твого. Уздовж коробка лежить на осі авто, тож вал до другої осі виходить просто з неї. Поперек вона лежить біля передніх коліс, і назад потрібна ще конічна пара.':
+    'An engine cannot be turned in its own car, so the designer takes another one: the car whose engine lies that way and whose drivetrain is nearest to yours. Lengthwise, the transmission lies along the car, so the shaft to the second axle comes straight out of it. Crosswise, it lies next to the front wheels, and going rearward takes one more pair of bevel gears.',
+  'Двигун стоїть поперек, і коробка лежить біля передніх коліс. Тому передня вісь завжди ведуча й перша, а задню можна лише додати.':
+    'The engine is transverse, and the transmission lies next to the front wheels. So the front axle is always driven and comes first, and the rear one can only be added.',
+  'Двигун стоїть, як стояв: знову {car} з тим самим приводом.': 'The engine is back the way it was: the {car} again, with the same drivetrain.',
+  'Поперек двигун стоїть у {car}: його коробка лежить біля передніх коліс, тож тепер тягнуть вони.': 'The car with a transverse engine is the {car}: its transmission lies next to the front wheels, so now they drive.',
+  'Поперек двигун стоїть у {car}: його коробка лежить біля передніх коліс, тож головною стала передня вісь.': 'The car with a transverse engine is the {car}: its transmission lies next to the front wheels, so the front axle became the primary one.',
+  'Поперек двигун стоїть у {car}, тож тепер це твоє авто, а привід перейшов на нього.': 'The car with a transverse engine is the {car}, so it is your car now, and the drivetrain moved over to it.',
+  'Уздовж двигун стоїть у {car}, тож тепер це твоє авто, а привід перейшов на нього.': 'The car with a longitudinal engine is the {car}, so it is your car now, and the drivetrain moved over to it.',
   'Привід цього авто, як його зробив виробник.': 'This car’s drivetrain as the maker built it.',
 
   // Figures
@@ -273,7 +305,6 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Повний газ із місця до 100 км/год.': 'Full gas from a standstill to 100 km/h.',
   'Рівне коло 40 м на {v} км/год, через секунду — повний газ. Кермо стоїть.': 'A steady 40 m circle at {v} km/h, then full gas after a second. The steering stays put.',
   'Замок міжосьового відкритий.': 'The center differential lock is open.',
-  'Прогін поки не вміє керувати окремою муфтою кожного колеса. Цифри ліворуч її враховують.': 'The run cannot control a separate clutch for each wheel yet. The figures on the left do count it.',
   'Авто з моторами на осях поки вміє лише старт.': 'A car with motors on its axles can only launch for now.',
   'передній міст': 'front axle',
   'задній міст': 'rear axle',

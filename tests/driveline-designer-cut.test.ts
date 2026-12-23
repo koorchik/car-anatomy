@@ -1,5 +1,6 @@
-// The drivetrain designer on a donor whose coupling cuts its axle off (stage W1). No car of the site has one yet, so the
-// GR Yaris stands in with a cut halfshaft on an open rear axle, geared like its front one rather than to lag it. Whatever the visitor sets, the design must build and its
+// The drivetrain designer on a donor whose coupling cuts its axle off (stage W1). The site's own, the Audi Q5 of 2019, has
+// its engine along the car (tests/drivetrain-designer.test.ts), so the GR Yaris stands in with a cut halfshaft on an open
+// rear axle, geared like its front one rather than to lag it. Whatever the visitor sets, the design must build and its
 // control must start: what the cut halfshaft cannot go with makes it a whole one.
 import { describe, expect, it, vi } from 'vitest';
 import { factoryDesign, RANGES } from '../src/drive-layout/designer/constraints.ts';

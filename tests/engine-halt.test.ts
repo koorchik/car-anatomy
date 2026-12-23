@@ -41,7 +41,7 @@ describe('an engine silenced by a section', () => {
     stopped.sim.stop();
     rms(stopped, 0.2);
     const halted = revving();
-    halted.sim.adopt('off', 0);
+    halted.sim.halt();
     rms(halted, 0.2);
     // What would be heard on coming back, after the first fifth of a second the pipes take to ring out.
     expect(rms(stopped, 0.3) / loud).toBeGreaterThan(0.05);

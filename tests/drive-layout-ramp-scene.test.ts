@@ -33,6 +33,7 @@ import { LOW_SPEED_MS, tyreFor } from '../src/vehicle/tyre.ts';
 const LC = 'toyota-land-cruiser-100';
 const STI = 'subaru-wrx-sti-va';
 const GR = 'toyota-gr-yaris';
+const FR = 1;
 const RL = 2;
 
 const request = (id: string, step: RampStep): K2Request => ({ car: id, lane: 'own', figures: { cgHeightM: cgHeightOf(carById(id)!).m }, surfaceMu: [1, 1, 1, 1], ...rampSetting(awdCarById(id)!.centre, step) });
@@ -46,7 +47,7 @@ const planOf = (id: string): CarPlan => {
   const car = carById(id)!;
   return planDriveline({ car, driveline: drivelineById(id)!, engine: buildEngine(engineById(car.engine)!), gearbox: gearboxSpec(gearboxById(awdCarById(id)!.gearbox)!) });
 };
-const rim = (pose: RampPose): number => pose.moment.kappa[RL]! * Math.max(LOW_SPEED_MS, Math.abs(pose.moment.vx[RL]!));
+const rim = (pose: RampPose, wheel = RL): number => pose.moment.kappa[wheel]! * Math.max(LOW_SPEED_MS, Math.abs(pose.moment.vx[wheel]!));
 
 const poses = new Map<string, RampPose>();
 const run = (id: string, step: RampStep): RampPose => poses.get(`${id} ${step}`)!;
@@ -103,6 +104,23 @@ describe('the words of the steps', () => {
       pose.read(t);
       expect(pose.push(push).pullN, t.toFixed(2)).toBeLessThan(4000);
     }
+  });
+
+  it('with the axles tied say the wheel in the air spins only where the light front one slips with it', () => {
+    for (const id of [LC, STI, GR]) {
+      const pose = run(id, 'lock');
+      const states = new Set<string>();
+      for (let t = 0; t <= pose.endS; t += 1 / 60) {
+        pose.read(t);
+        states.add(rampState(pose.moment, rim(pose), RAMP_FOOT_M, rim(pose, FR)));
+      }
+      expect(states.has('spins'), id).toBe(false);
+      expect(states.has('stands'), id).toBe(false);
+      // The Land Cruiser's front right wheel holds less than the ramp's push; the others' hold it.
+      expect(states.has('scrabbles'), id).toBe(id === LC);
+    }
+    const { moment: m } = run(LC, 'lock');
+    expect(rampResult(m, { slopeN: 0, pullN: 0 }, 2, RAMP_FOOT_M, 1, 2)).toContain('разом із заднім лівим');
   });
 
   it('end with the car standing on the first two and going on the last two', () => {

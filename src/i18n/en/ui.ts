@@ -14,6 +14,7 @@ export const UI_EN: Record<string, string> = {
   'Порівняти': 'Compare',
   'Компоновки': 'Layouts',
   'Свій привід': 'Design your own',
+  'Дві схеми поруч': 'Two layouts side by side',
   'Підвіски': 'Suspensions',
   'Гальма': 'Brakes',
   'готуємо': 'coming soon',
@@ -28,6 +29,9 @@ export const UI_EN: Record<string, string> = {
   'Наочно': 'Visual',
   'Реально': 'Real',
   'Перетягни модель, щоб покрутити': 'Drag the model to rotate it',
+  // The arrows at the edges of a dash that scrolls sideways (src/shell/dash-edges.ts)
+  'Далі на панелі приладів': 'More of the dashboard',
+  'Назад на панелі приладів': 'Back along the dashboard',
   'Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше': 'Hover over a part to see its name, click to learn more',
   'У межах однієї сторінки всі двигуни показано в однаковому масштабі': 'All engines on one page are shown at the same scale',
   'Сховати': 'Hide',
@@ -45,7 +49,9 @@ export const UI_EN: Record<string, string> = {
   // navigation, the table 'All …' and the loading of a section
   '{all}: {count}': '{all}: {count}',
   '{section}: {prev} і {next}': '{section}: {prev} and {next}',
-  'Реальні приклади: {title}': 'Real examples: {title}',
+  'Реальні приклади': 'Real examples',
+  'ще {n} ▾': '{n} more ▾',
+  'згорнути ▴': 'show less ▴',
   '✎ Змінити в конструкторі': '✎ Edit in the designer',
   'Режим': 'Mode',
   'Демонстрації': 'Demonstrations',
@@ -199,6 +205,7 @@ export const UI_EN: Record<string, string> = {
 
   // The menu (src/shell/skeleton.ts)
   'Олива на треку': 'Oil on track',
+  'Усередині циліндра': 'Inside the cylinder',
   // Part cards of the dyno and the valve gear (src/scene/parts-info.ts)
   'Гальмо стенда': 'Dyno absorber',
   'Ротор, який крутить двигун, гальмують вихрові струми або вода. Корпус гальма підвішено на опорах, тому момент, з яким ротор тягне його за собою, і є моментом двигуна. Уся потужність двигуна стає тут теплом в охолодній воді.':
@@ -241,6 +248,12 @@ export const UI_EN: Record<string, string> = {
   'Розібрати': 'Take apart',
   'Інструменти': 'Tools',
   'Тут модель стоїть': 'The model stands still here',
+  'Двигун ледь крутиться, і звук такий самий повільний': 'The engine barely turns, and its sound is as slow',
+  'Сповільнено лише картинку, щоб устежити оком': 'Only the picture is slowed, so the eye can follow',
+  'Усе сповільнено настільки, щоб устежити оком': 'Everything is slowed enough for the eye to follow',
+  'Після запуску двигуна швидкість буде справжня': 'True speed once the engine is started',
+  'Справжня швидкість, нічого не сповільнено': 'The true speed, nothing is slowed',
+  'Уся модель, як на сповільненому відео': 'The whole model, as in a slow-motion video',
   'На цій сторінці цього режиму немає': 'This page has no such mode',
   '{name} · ще {count}': '{name} · {count} more',
   '{n} з {count}': '{n} of {count}',
@@ -252,7 +265,11 @@ export const UI_EN: Record<string, string> = {
   'Ще раз': 'Again',
   'Далі': 'Next',
   'Попередній або наступний крок': 'Previous or next step',
-  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts)
+  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts, pedal.ts)
+  'Газ': 'Gas',
+  'Педаль газу': 'Gas pedal',
+  'тисни і тримай': 'press and hold',
+  'Утримувати': 'Hold',
   'Вимкнути звук': 'Mute',
   'Увімкнути звук': 'Unmute',
   'Гучність': 'Volume',

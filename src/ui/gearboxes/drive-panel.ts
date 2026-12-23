@@ -10,6 +10,7 @@ import type { CarDrive } from '../../drivetrain/car-model.ts';
 import { tractionGapS } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { dashKeys } from '../../shell/key-words.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import type { DynoRuns } from '../dyno/dyno-panel.ts';
@@ -74,7 +75,7 @@ export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id
     <section class="gbx-drive-block">
       <h3>${t('Помічники')}</h3>
       <label class="check"><input type="checkbox" id="gbx-auto-clutch" checked /> ${t('Автозчеплення')}</label>
-      <p class="note" id="gbx-auto-clutch-note">${t('Вимкніть його, щоб рушати самому педаллю зчеплення (C) і газом.')}</p>
+      <p class="note" id="gbx-auto-clutch-note">${t('Вимкніть його, щоб рушати самому педаллю зчеплення{clutch} і газом.', dashKeys())}</p>
       <label class="check"><input type="checkbox" id="gbx-rev-match" /> ${t('Підгазовка')}</label>
       <p class="note">${t('Перемикаючи вниз, система піднімає оберти до тих, які матиме нижча передача, і зчеплення замикається без ривка.')}</p>
       <p class="note" id="gbx-rev-match-factory" hidden>${t('У цього авто підгазовка заводська: виробник ставить її в коробку, і її можна вимкнути в налаштуваннях авто.')}</p>

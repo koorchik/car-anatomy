@@ -19,7 +19,7 @@ const list = (items: ReadonlyArray<() => string>): string => items.map((item) =>
 function cgNote(car: CarBody): string {
   const h = cgHeightOf(car);
   if (h.method === 'measured') return car.body.measuredOn ? t('виміряна NHTSA на {car}', { car: car.body.measuredOn }) : t('виміряна');
-  if (h.ssf) return t('розрахунок із коефіцієнта стійкості NHTSA {n} для {car}', { n: num(h.ssf.factor, 2), car: h.ssf.ratedCar });
+  if (h.method === 'ssf') return t('розрахунок із коефіцієнта стійкості NHTSA {n} для {car}', { n: num(h.factor, 2), car: h.ratedCar });
   return t('оцінка за класом авто: виробник її не публікує');
 }
 

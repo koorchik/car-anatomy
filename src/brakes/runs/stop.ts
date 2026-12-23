@@ -294,6 +294,7 @@ export class StopRun {
  * The same stop with the ideal anti-lock of the suspension section, which knows the true slip and works without
  * valves: brakingDistance on any surface. A yardstick and no lower bound: it steers the torque smoothly, and the E30's
  * rear axle hops under it on a dry road, so a real unit stops that car shorter.
+ * NaN when the car goes over its nose, which nothing here holds down: the short, tall LuAZ on a dry road.
  */
 export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu'>, stepS = STOP_STEP_S as S): M {
   const car = new FreeCar(setup.chassis, { tyre: setup.tyre });

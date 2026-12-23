@@ -4,24 +4,14 @@
 
 import { G } from '../../vehicle/constants.ts';
 import type { BrakeSpec } from '../spec.ts';
-import type { Ms, Ms2, S } from '../units.ts';
-import { BRAKE_STEP, HeatRun, type HeatRunOptions } from './heat-run.ts';
+import type { Ms2 } from '../units.ts';
+import { HeatRun, type HeatRunOptions } from './heat-run.ts';
+import { ALPINE_RUN, type DescentProtocol } from './protocols.ts';
 import type { BrakingAsk, HeatCar } from './quasi.ts';
 
-export interface DescentProtocol {
-  /** Fall over way, 0.08 for 8 %. */
-  grade: number;
-  speed: Ms;
-  lasts: S;
-  /** 0-based; null: the clutch is open, or the box in neutral. */
-  gear: number | null;
-}
+export { ALPINE_RUN, type DescentProtocol };
 
-export const ALPINE_RUN: DescentProtocol = { grade: 0.08, speed: (60 / 3.6) as Ms, lasts: 1200 as S, gear: null };
-
-/** Nothing in a steady descent is quick, and the heat takes as many steps of its own as it needs. */
-const STEP = 0.1 as S;
-/** The driver takes back what the car has gained within about this time, s. */
+/** The driver takes back what the car has gained within about this time, s, and no quicker than the run steps. */
 const CORRECT_S = 2;
 /** So much over the asked speed, and the brakes have lost the car. */
 const LOST = 1.1;
@@ -41,11 +31,13 @@ function* descent(run: HeatRun, { grade, speed, lasts, gear }: DescentProtocol):
   run.v = speed;
   run.phase = 'descend';
   run.rewatch();
-  const steps = Math.round(lasts / STEP);
+  const { descend, brake } = run.steps;
+  const correct = Math.max(CORRECT_S, descend);
+  const steps = Math.round(lasts / descend);
   for (let i = 0; i < steps; i++) {
     ask.v = run.v;
-    ask.decel = ((run.v - speed) / CORRECT_S) as Ms2;
-    run.brake(ask, STEP);
+    ask.decel = ((run.v - speed) / correct) as Ms2;
+    run.brake(ask, descend);
     if (run.v > LOST * speed) run.result.lostAt ??= run.t;
     if (run.v > RUNAWAY * speed) return;
     yield;
@@ -58,7 +50,7 @@ function* descent(run: HeatRun, { grade, speed, lasts, gear }: DescentProtocol):
   ask.decel = HALT;
   while (run.v > 0) {
     ask.v = run.v;
-    run.brake(ask, BRAKE_STEP);
+    run.brake(ask, brake);
     yield;
   }
 }

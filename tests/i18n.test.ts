@@ -178,8 +178,8 @@ describe('the catalogues and their tables «All …» running in English', () =>
         const catalogue = await entry.catalogue();
         const words = catalogue.words;
         const data = await catalogue.table();
-        const items = catalogue.items().flatMap((item) => [item.title(), item.group?.() ?? '', ...item.variants.map((v) => v.title())]);
-        tables[entry.id] = [catalogueHeadHtml(words, catalogue.count(), data), catalogueBodyHtml(data, null), ...Object.values(words).map((word) => word()), ...items].join(' ');
+        const items = catalogue.items().flatMap((item) => [item.title(), item.short?.() ?? '', item.group?.() ?? '', ...item.variants.map((v) => v.title())]);
+        tables[entry.id] = [catalogue.types({ n: 1, of: 2 }), catalogueHeadHtml(words, catalogue.count(), data), catalogueBodyHtml(data, null), ...Object.values(words).map((word) => word()), ...items].join(' ');
       }
       for (const [name, html] of Object.entries(tables)) {
         const text = html.replace(/href="[^"]*"/g, '');

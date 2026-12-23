@@ -13,6 +13,7 @@ import { layoutGlyph } from './glyph.ts';
 import { carLine, layoutCardLinks, layoutVariants, locateLayout } from './layout-cars.ts';
 import { layoutHref, layoutOfRoute, layoutOpen } from './pages.ts';
 import { compareCarOf, raceOf } from './race.ts';
+import { layoutShort } from './short-names.ts';
 import { groupName, j1952Name, laneName, num, weightPct } from './words.ts';
 
 /** The comparison's address for a car. */
@@ -41,9 +42,13 @@ const itemOf = (page: DriveLayoutPage): CatalogueItem => ({
   id: page.id,
   href: layoutItemHref(page.id),
   title: () => layoutLabel(page.id),
+  short: () => layoutShort(page.id),
   group: () => groupName(page.group),
   variants: layoutVariants(page),
 });
+
+/** Every car a layout's page shows, as the other sections count their variants. */
+const countOf = (pages: readonly DriveLayoutPage[]): number => shownOf(pages).reduce((n, page) => n + Math.max(1, layoutVariants(page).length), 0);
 
 const withClass = (text: string, j1952: J1952 | null): string => (j1952 ? `${text} · ${j1952Name(j1952)}` : text);
 
@@ -58,6 +63,7 @@ export const drivetrainCatalogue = (pages: readonly DriveLayoutPage[]): SectionC
     either: () => t('Попередній або наступний привід'),
     other: () => t('інший привід'),
     about: () => t('Про привід'),
+    variants: () => t('Авто'),
   },
   items: () => shownOf(pages).map(itemOf),
   locate: (route: Route) => {
@@ -65,8 +71,11 @@ export const drivetrainCatalogue = (pages: readonly DriveLayoutPage[]): SectionC
     if (route.page === 'compare') return { item: layoutOfCar(compareCarOf(route.query))!.id };
     return route.page === 'catalogue' ? locateLayout(route, pages) : null;
   },
-  // Every car a layout's page shows, as the other sections count their variants.
-  count: () => shownOf(pages).reduce((n, page) => n + Math.max(1, layoutVariants(page).length), 0),
+  count: () => countOf(pages),
+  types: ({ n, of }) => {
+    const all = countOf(pages);
+    return all > of ? t('Тип {n} з {of} · усього авто {all}', { n, of, all }) : t('Тип {n} з {of}', { n, of });
+  },
   // A layout's page opens the designer on its own car, the comparison on the car it shows.
   designerHref: (route) => {
     if (route.section !== 'drivetrains' || route.page === 'designer') return null;

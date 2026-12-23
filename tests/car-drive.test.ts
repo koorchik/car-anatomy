@@ -137,16 +137,13 @@ describe('a designed drive on the road (stage V9c)', () => {
     // A clutch that needs time, one too small for the tyres, a viscous one, and one the driver engages.
     ['a clutch to the Civic\'s rear axle that needs slip', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'slip', couplingNm: 300 })],
     ['a viscous coupling to the Civic\'s rear axle', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'viscous' })],
+    // A clutch for each wheel, in place of the differential and on it, which the load's control steps (stage V8c).
+    ['a clutch for each rear wheel of the Civic', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', deviceR: 'twin-clutch' })],
+    ['a superposition unit on the WRX STI\'s rear axle', design('subaru-wrx-sti-va', { deviceR: 'superposition' })],
     ['a part-time drive in the 911', design('porsche-911-carrera-t-992', { driven: 'both', cls: 'part-time', dogEngaged: true })],
   ])('%s: 0–100 km/h is the panel\'s', (_name, raw) => {
     const { live, panel } = liveTo100(raw);
     expect(Math.abs(live / panel - 1)).toBeLessThan(0.06);
-  });
-
-  it('does not take off with a clutch for each wheel, whose control the load has not got, and says so', () => {
-    const p = evaluateBuild(resolveBuild(design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', deviceR: 'twin-clutch' })));
-    expect(driveProblem(p)).toBe('driveline');
-    expect(p.zeroTo100S!).toBeGreaterThan(3);
   });
 });
 

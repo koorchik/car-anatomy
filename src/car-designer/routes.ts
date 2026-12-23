@@ -20,7 +20,6 @@ import type { CarPerformance } from './evaluate.ts';
 import { encodeDriveline } from '../drive-layout/designer/codec.ts';
 import { runnable } from '../gearbox-designer/design.ts';
 import type { SystemTarget } from '../vehicle/car-systems.ts';
-import { drivable } from '../vehicle/drivable.ts';
 import { resolveDriveline } from '../drive-layout/designer/constraints.ts';
 import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
 import { axleBringsDiff, designable, drivelineDesignOf } from './driveline.ts';
@@ -41,14 +40,13 @@ export const driveRoute = (b: CarBuild): RouteTarget =>
 
 /**
  * Why the drive cannot take a build, or null when it can: it draws the donor with the overview's 3D, drives the
- * suspension's model of its chassis, its run shifts through a clutch and sleeves (runnable), and nothing in the car's load
- * steps the control of an axle with a clutch for each wheel (drivable).
+ * suspension's model of its chassis, and its run shifts through a clutch and sleeves (runnable). Any drive will do: the
+ * car's load steps the control of whatever joins its axles and its wheels.
  */
-export function driveProblem(p: Pick<CarPerformance, 'donor' | 'chassisDesign' | 'gearboxDesign' | 'line'>): 'donor' | 'chassis' | 'gearbox' | 'driveline' | null {
+export function driveProblem(p: Pick<CarPerformance, 'donor' | 'chassisDesign' | 'gearboxDesign'>): 'donor' | 'chassis' | 'gearbox' | null {
   if (!OVERVIEW_CARS.includes(p.donor.id)) return 'donor';
   if (!p.chassisDesign) return 'chassis';
   if (!runnable(p.gearboxDesign)) return 'gearbox';
-  if (p.line && !drivable(p.line.driveline)) return 'driveline';
   return null;
 }
 

@@ -10,11 +10,13 @@ import { locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { Stage } from '../scene/stage.ts';
 import { ShellAudio } from './audio-host.ts';
+import { DashEdges, dashPage } from './dash-edges.ts';
 import { ShellDemos } from './demos.ts';
 import type { FreezeOptions } from './freeze.ts';
 import { ShellIdle } from './idle.ts';
 import { helpHtml, keyHelp } from './key-help.ts';
 import { keyHintHtml } from './key-hint.ts';
+import { touchScreen } from './key-words.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from './keys.ts';
 import { routeEntry, sectionLabel } from './menu-model.ts';
 import { ShellMenu } from './menu.ts';
@@ -86,6 +88,8 @@ export class Shell {
   private readonly scaleBar: ScaleBar;
   /** Hides what a section put into the shared places while another one is shown. */
   private readonly sectionDom: SectionDom;
+  /** The arrows at the edges of a dash that scrolls sideways (dash-edges.ts). */
+  private readonly dashEdges: DashEdges;
   private readonly menu: ShellMenu;
   private readonly keys: ShellKeys;
   /** The shared navigation: 'All …', ItemNav, VariantList, the table and the keys ← → T [ ] D (nav.ts). */
@@ -137,6 +141,7 @@ export class Shell {
     // The first layout places the panel without sliding (start): a phone's would otherwise slide away across the whole
     // page at every load, and take the taps meant for the page while it does.
     elements.panel.classList.add('no-slide');
+    this.dashEdges = new DashEdges(root, () => router.current);
     const places = [slots.backdrop, slots.actions, slots.title, slots.tools, slots.panel, slots.results, slots.dash, slots.table.head].map((slot) => slot.parent);
     this.sectionDom = new SectionDom([root, ...places, elements.toolSection, elements.speedExtra, elements.statusList]);
     try {
@@ -157,7 +162,7 @@ export class Shell {
     // Under an overlay only the keys that reach everywhere work: Esc, mostly.
     const keys = new ShellKeys(window, () => slots.table.isOpen || this.menu.sheetOpen || !help.hidden || !about.hidden || this.away);
     this.keys = keys;
-    this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote });
+    this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote, what: elements.timeWhat, box: elements.speed.closest<HTMLElement>('.tool-group') });
     this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection, speedExtra: elements.speedExtra });
     this.status = new ShellStatus({ box: elements.statusCards, strip: elements.statusStrip, list: elements.statusList });
     const demos = new ShellDemos({ card: elements.demoCard, menu: elements.demoMenu }, router, () => this.nav?.redraw());
@@ -326,6 +331,8 @@ export class Shell {
     const cards = this.elements.statusCards;
     new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
     this.relayout();
+    // The title block measures its words, which a font changes when it comes: some come only with the first page that uses them.
+    document.fonts.addEventListener('loadingdone', () => this.nav.fit());
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
     this.mark(route);
@@ -423,7 +430,7 @@ export class Shell {
   /** The hint over the stage, from the keys the page has in use (key-hint.ts); empty until it has put any in use. */
   private refreshHint(): void {
     const keys = this.keys;
-    this.elements.hint.innerHTML = keyHintHtml(keys.used ? keys.stack : null, (context) => keys.of(context));
+    this.elements.hint.innerHTML = keyHintHtml(keys.used ? keys.stack : null, (context) => keys.of(context), touchScreen());
   }
 
   /**
@@ -514,6 +521,8 @@ export class Shell {
       this.relayout();
     }
     section.enter(route, from);
+    // Another page or mode starts at its dash's own start, whatever the one before was scrolled to.
+    if (!from || dashPage(from) !== dashPage(route)) this.dashEdges.reset();
     this.demos.fromRoute(route);
   }
 
@@ -653,10 +662,12 @@ export class Shell {
     css.setProperty('--stage-left', `${leftW}px`);
     css.setProperty('--panel-w', `${panelW}px`);
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
+    this.nav.fit();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
     const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);
-    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)) });
+    const bottomH = Math.max(sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)), sizes.cover?.bottom ?? 0);
+    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH });
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);
     section.laidOut?.();
@@ -666,7 +677,7 @@ export class Shell {
     requestAnimationFrame(this.frame);
     const frozen = this.time.frozen !== null;
     // A frozen page stands still: nothing drawn gets any time to move.
-    const dt = frozen ? 0 : Math.min(0.1, (now - this.lastFrame) / 1000);
+    const dt = frozen ? 0 : Math.max(0, Math.min(0.1, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
     this.audio.tick(dt, frozen);
     this.idle.run();
@@ -675,5 +686,6 @@ export class Shell {
     this.shown?.frame(dt, now);
     this.stage.render(dt);
     this.scaleBar.update();
+    this.dashEdges.update(now);
   };
 }

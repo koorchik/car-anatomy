@@ -18,6 +18,7 @@ import type { DesignKey, DrivelineDesign } from '../../../drive-layout/designer/
 import { diagnoseDriveline, worstOf } from '../../../drive-layout/designer/diagnostics.ts';
 import { DEFAULT_DONOR } from '../../../drive-layout/designer/donors.ts';
 import { editDesign } from '../../../drive-layout/designer/edit.ts';
+import { engineAxisOf, turnEngine, type EngineAxis } from '../../../drive-layout/designer/engine-axis.ts';
 import { evaluateDriveline, type DrivelinePerformance } from '../../../drive-layout/designer/evaluate.ts';
 import { DRIVELINE_PRESETS, presetById } from '../../../drive-layout/designer/presets.ts';
 import { randomDesign } from '../../../drive-layout/designer/random.ts';
@@ -36,11 +37,11 @@ import { SiteTimes } from '../site-time.ts';
 import { ControlsPanel } from './controls.ts';
 import { readChanges, shownMetrics, type SiteTime } from './figures.ts';
 import { DesignerResults } from './results.ts';
-import { designFromPath, driveDesignerRoute, savedDesign } from './route.ts';
+import { designFromPath, driveDesignerRoute, pairHref, savedDesign } from './route.ts';
 import { RunDeck } from './run.ts';
 import { DesignStage } from './stage.ts';
 import { designerTitle } from './title.ts';
-import { ADDED, presetNote } from './words.ts';
+import { ADDED, presetNote, turnNote } from './words.ts';
 import './designer.css';
 
 const PHONE = 860;
@@ -66,6 +67,8 @@ export class DrivetrainDesignerPage {
   private perf: DrivelinePerformance = evaluateDriveline(factoryDesign(DEFAULT_DONOR));
   /** The design the visitor kept to compare with; null: the donor as made. */
   private pinned: DrivelineDesign | null = null;
+  /** The last turn of the engine: from which design to which. */
+  private turned: { was: DrivelineDesign; now: DrivelineDesign } | null = null;
   /** The figures before the control being moved was first touched, to say what moving it did. */
   private before: { key: DesignKey; metrics: DriveMetric[] } | null = null;
   private compared: { design: DrivelineDesign; site: SiteTime; metrics: DriveMetric[] } | null = null;
@@ -105,6 +108,7 @@ export class DrivetrainDesignerPage {
     slots.status.add(this.labels);
     this.panel = new ControlsPanel({
       edit: (key, value) => this.edit(key, value),
+      turn: (axis) => this.turn(axis),
       preset: (id) => {
         const p = presetById(id);
         if (p) this.setDesign(p.design(), presetNote(p));
@@ -233,6 +237,16 @@ export class DrivetrainDesignerPage {
     this.panel.flash(DESIGN_KEYS.filter((k) => k !== key && was[k] !== next[k]));
     this.scheduleBuild();
     this.scheduleUrl();
+  }
+
+  /** The engine the other way. Straight back again it is the design the visitor turned, and not the nearest car once more. */
+  private turn(axis: EngineAxis): void {
+    const was = this.design;
+    if (engineAxisOf(was) === axis) return;
+    const back = this.turned && encodeDriveline(this.turned.now) === encodeDriveline(was) ? this.turned.was : null;
+    const now = back ?? turnEngine(was, axis);
+    this.turned = { was, now };
+    this.setDesign(now, turnNote(was, now, back !== null));
   }
 
   private evaluate(design: DrivelineDesign): void {
@@ -378,13 +392,18 @@ export class DrivetrainDesignerPage {
     if (!this.present) return;
     this.figuresShown = this.wantsFigures();
     const put = this.intoCar.actions();
+    const pair = pairHref(this.design);
     this.ctx.title.set({
       ...this.intoCar.title(),
       ...designerTitle({
         perf: this.perf,
         site: this.site,
         worst: worstOf(diagnoseDriveline(this.perf)),
-        actions: [...put, ...(this.figuresShown ? [{ key: 'dld-figures', label: t('Показники'), run: () => this.toggleFigures() }] : [])],
+        actions: [
+          ...put,
+          ...(this.figuresShown ? [{ key: 'dld-figures', label: t('Показники'), run: () => this.toggleFigures() }] : []),
+          ...(pair ? [{ key: 'dld-pair', label: t('Порівняти з іншим авто'), run: () => this.ctx.router.follow(pair) }] : []),
+        ],
         homeless: !put.length,
       }),
     });

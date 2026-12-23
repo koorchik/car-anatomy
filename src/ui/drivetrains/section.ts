@@ -24,6 +24,7 @@ import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { AccelChart } from './accel-chart.ts';
 import { articleHtml } from './article.ts';
+import { compareModes } from './compare-modes.ts';
 import { cgHeightNote, frontShareNote } from './figure-notes.ts';
 import { boundRuns, k2RaceRequests, k2RaceRuns } from './k2-race.ts';
 import { k2Runs } from './k2-runner.ts';
@@ -33,6 +34,7 @@ import { layoutChips } from './layout-cars.ts';
 import { layoutHref, layoutOpen } from './pages.ts';
 import { COMPARE_CARS, compareCarOf, raceOf, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
+import { layoutShort } from './short-names.ts';
 import { SiteTimes } from './site-time.ts';
 import { deltaText, esc, laneName, limitWord, num, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
 import './lanes.css';
@@ -492,6 +494,7 @@ export class DrivetrainsSection implements Section {
     this.ctx.title.set({
       title: t('Хто рушить першим'),
       sub: `${esc(record.name)} · ${esc(surfaceName(setup.surface).toLowerCase())}`,
+      modes: compareModes('compare'),
       actions: [
         ...(this.figuresShown ? [{ key: 'dl-figures', label: leftLabel(), run: () => this.toggleFigures() }] : []),
         ...(layoutOpen(layout) ? [{ key: 'dl-layout', label: t('Його привід у 3D'), run: () => this.ctx.router.push(parseRoute(layoutHref(layout))) }] : []),
@@ -508,7 +511,7 @@ export class DrivetrainsSection implements Section {
     const at = COMPARE_CARS.indexOf(this.carId);
     const link = (step: number) => {
       const car = COMPARE_CARS[(at + step + COMPARE_CARS.length) % COMPARE_CARS.length]!;
-      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id) };
+      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id), short: layoutShort(layoutOfCar(car)!.id) };
     };
     return { prev: link(-1), next: link(1) };
   }

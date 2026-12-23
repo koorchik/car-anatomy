@@ -7,7 +7,7 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { systemsOf, SUMP_KINDS } from '../src/engine/systems-spec.ts';
 import { lapFor, oilRun } from '../src/lubrication/scenario.ts';
-import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS } from '../src/vehicle/vehicle.ts';
 
 const wanted = process.argv.slice(2);
 const cars = wanted.length ? SUMP_CARS.filter((c) => wanted.includes(c.engineId)) : SUMP_CARS;
@@ -20,7 +20,7 @@ for (const car of cars) {
   const facts = engineFacts(car.engineId);
   console.log(`\n${car.vehicle.name} (${car.engineId}), factory sump ${systems.sump}, ${systems.oilL} L`);
   console.log('sump            tyres   oil   lap s   min bar  below s  longest  wear %/lap  band');
-  for (const tyre of TYRE_IDS) {
+  for (const tyre of TRACK_TYRE_IDS) {
     const t0 = performance.now();
     const lap = lapFor(design, facts ?? null, car.vehicle, tyre);
     const lapMs = performance.now() - t0;

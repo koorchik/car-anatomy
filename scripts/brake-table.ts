@@ -12,6 +12,8 @@ import type { BrakeSpec } from '../src/brakes/spec.ts';
 import { DISC_LIMITS, DUCT_FACTOR, FITTED, heatBody } from '../src/brakes/thermal.ts';
 import { Kmh, Nm, PA_PER_BAR } from '../src/brakes/units.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
+import { idealFrontShare } from '../src/brakes/balance.ts';
+import { brakeCarOf } from '../src/data/brake-cars.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
 import { carById } from '../src/data/cars.ts';
@@ -68,8 +70,8 @@ later('Ideal split, formula against FreeCar', 'the axle loads of the settled car
 // With the split the GT3's ideal curve gives at 1.25 g, the GT4 crosses its own at β − share over h/L.
 {
   const car = carById(GT4)!;
-  const critical = (0.655 - car.body.frontShare!) / (cgHeightOf(car).m / car.body.wheelbaseM);
-  figure("GT4 with the GT3's split, where the rear locks first", 'docs/research/brakes.md, 2', 'check', critical, 1.11, 1.15, 'g', 2);
+  const critical = (idealFrontShare(brakeCarOf(carById('porsche-911-gt3-991-2')!), 1.25) - car.body.frontShare!) / (cgHeightOf(car).m / car.body.wheelbaseM);
+  figure("GT4 with the GT3's split, where the rear locks first", 'docs/research/brakes.md, 2', 'check', critical, 0.98, 1.02, 'g', 2);
 }
 
 const at = new Map<number, { surface: number; fluid: number }>();

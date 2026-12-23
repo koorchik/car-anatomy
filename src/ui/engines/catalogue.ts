@@ -15,10 +15,23 @@ const href = (id: string): string => `#/engines/${id}`;
 /** The families in the order the table groups them. */
 const FAMILIES: readonly Family[] = ['inline', 'vee', 'flat', 'narrow', 'rotary'];
 
+/** The layouts whose badge another one has too, or says too little. */
+const SHORT: Readonly<Record<string, () => string>> = {
+  i4d: () => t('I4 дизель'),
+  i6d: () => t('I6 дизель'),
+  'v6-60': () => 'V6 60°',
+  'v6-90': () => 'V6 90°',
+  'v8-cross': () => t('V8 хрестовий'),
+  'v8-flat': () => t('V8 плоский'),
+  r2: () => t('2 ротори'),
+  r4: () => t('4 ротори'),
+};
+
 const ITEMS: readonly CatalogueItem[] = ENGINES.map((spec) => ({
   id: spec.id,
   href: href(spec.id),
   title: () => spec.title,
+  short: SHORT[spec.id] ?? (() => spec.badge),
   group: () => FAMILY_NAMES[spec.family],
   variants: pageChoices(spec.id).map((choice) => ({ id: choice.id, href: href(choice.id), title: () => choice.name })),
 }));
@@ -50,6 +63,7 @@ export const ENGINE_CATALOGUE: SectionCatalogue = {
   items: () => ITEMS,
   locate,
   count: () => COUNT,
+  types: ({ n, of }) => t('Тип {n} з {of} · усього двигунів {all}', { n, of, all: COUNT }),
   designerHref(route) {
     const at = locate(route);
     return at ? `#/designer/from/${at.variant ?? at.item}` : null;
@@ -70,7 +84,10 @@ export const ENGINE_CATALOGUE: SectionCatalogue = {
     );
     return {
       intro: t('Кожна компоновка зі своїми реальними двигунами. На значках видно напрям циліндрів, якщо дивитись на двигун спереду.'),
-      more: [{ href: '#/sump', title: t('Олива на треку: як картер тримає оливу в поворотах') }],
+      more: [
+        { href: '#/sump', title: t('Олива на треку: як картер тримає оливу в поворотах') },
+        { href: '#/cylinder', title: t('Усередині циліндра: як горить суміш і що штовхає поршень') },
+      ],
       banner: {
         href: '#/designer',
         title: t('Сконструюй свій двигун'),
