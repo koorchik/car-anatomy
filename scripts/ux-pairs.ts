@@ -140,24 +140,32 @@ export async function walkPairs(browser: Browser, options: { url: string; sizes:
     }
     for (const a of screens) {
       let { tab } = await load(a);
-      for (const b of screens) {
+      let retries = 2;
+      for (let at = 0; at < screens.length; at++) {
+        const b = screens[at]!;
         if (a === b) continue;
         let broken = false;
+        let lost = false;
         for (const [path, to] of [[`${a.id} > ${b.id}`, b], [`${a.id} > ${b.id} > ${a.id}`, a]] as const) {
           const wrong = await arrive(tab, to, fresh.get(to.id)!);
           const errors = tab.errors.splice(0);
+          // The machine's network came or went under the browser: nothing is said of the pages, and the pair goes again.
+          lost = errors.some((e) => e.includes('ERR_NETWORK_CHANGED'));
+          if (lost && retries-- > 0) break;
           report.push({ size, path, wrong, errors });
           if (!wrong.length && !errors.length) continue;
           broken = true;
-          console.log(`FAIL ${path} @${size}: ${[...wrong, ...errors.map((e) => e.slice(0, 200))].join('; ')}`);
+          console.log(`FAIL ${path} @${size}: ${[...wrong, ...errors.slice(0, 3).map((e) => e.slice(0, 200))].join('; ')}`);
           const { data } = await tab.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
           writeFileSync(join(options.out, `${path.replaceAll(' > ', '_')}@${size}.png`), Buffer.from(data, 'base64'));
         }
         // What went wrong here must not be blamed on the next pair.
-        if (broken) {
+        if (broken || lost) {
           await tab.close();
           ({ tab } = await load(a));
         }
+        if (lost && retries >= 0) at--;
+        else retries = 2;
       }
       await tab.close();
       console.log(`     from ${a.id}@${size} to every other and back`);
