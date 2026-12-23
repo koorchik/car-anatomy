@@ -29,6 +29,7 @@ import type { SectionContext } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { RAD_PER_DEG, RPM_PER_RAD_S, type Degrees, type Rpm } from '../../shared/units.ts';
 import { LIFT } from '../../vehicle/lift.ts';
+import { partCards, systemCards } from '../car/cards.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import type { LiftDrive, TurnedAngles } from '../car/lift-drive.ts';
 import { discRpm, drives, gasPush, isLive, Pace, type HowLive, type LiveReading, type PushShape } from './live.ts';
@@ -69,6 +70,8 @@ export class HowScene {
   /** Another car in its place on the last step, and which one the visitor has asked for last. */
   private guest: Guest | null = null;
   private asked = 0;
+  /** The words for the parts of each car shown, worked out once. */
+  private readonly partWords = new WeakMap<CarAssembly, ReturnType<typeof partCards>>();
   /** The angles of the picture, whoever turns it. */
   private readonly turned: TurnedAngles;
   private readonly delta: number[];
@@ -167,8 +170,19 @@ export class HowScene {
     }
     this.exchange(guest);
     this.lightUp(this.step!);
-    this.shown.setCards({}, null);
+    this.nameParts(null);
     return true;
+  }
+
+  /**
+   * What the parts answer a click with: those of the system in focus with their own cards, the rest with their system's,
+   * in the overview's words for the car shown. The 911's coolers lie over its engine, not at a radiator in the nose.
+   */
+  private nameParts(focus: HowStep['system']): void {
+    const { shown } = this;
+    let cards = this.partWords.get(shown);
+    if (!cards) this.partWords.set(shown, (cards = partCards(systemCards(shown.car, shown))));
+    shown.setCards(cards, focus);
   }
 
   /** Changes the car on the stage: a guest in, or (null) the route's own back. The one that leaves is freed, unless it is the route's. */
@@ -335,8 +349,7 @@ export class HowScene {
     }
     this.lightUp(step);
     void this.driveFor(step);
-    // Parts of the system in focus answer with their own cards, the rest with their system's.
-    this.shown.setCards({}, step.system);
+    this.nameParts(step.system);
     // Only the last step, the whole car, turns slowly on show.
     stage.setOrbit(!step.system && !matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (this.opening === null) this.look(durationS);
