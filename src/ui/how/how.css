@@ -14,7 +14,7 @@ body.section-how .dash {
   display: none !important;
 }
 
-/* The camera comes close, and bright metal passes behind the title: a soft shade keeps the words readable. */
+/* The camera comes close, and bright metal passes behind the menu and the title: a soft shade keeps the words readable. */
 body.section-how .engine-name {
   isolation: isolate;
 }
@@ -26,6 +26,19 @@ body.section-how .engine-name::before {
   z-index: -1;
   pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--petrol-deep) 80%, transparent) 45%, transparent);
+}
+
+/* Under the menu across the stage. It hangs on the title, whose layer lies below the menu's and the hints'. */
+body.section-how .engine-name::after {
+  content: '';
+  position: absolute;
+  top: calc(-4px - var(--top-h));
+  left: -18px;
+  width: calc(100vw - var(--panel-w));
+  height: calc(2 * var(--top-h));
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(color-mix(in srgb, var(--petrol-deep) 82%, transparent) 45%, transparent);
 }
 
 /* As tall as the tallest step (page.ts), its buttons at its foot: they stay in place from step to step. */

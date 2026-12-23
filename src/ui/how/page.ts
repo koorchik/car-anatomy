@@ -14,7 +14,7 @@
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
-import type { PanelSizes, Route, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
+import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
 import type { HowScene } from './scene.ts';
 import { HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep } from './steps.ts';
 import './how.css';
@@ -86,11 +86,16 @@ export class HowPage {
   private small = false;
   private scene: HowScene | null = null;
   private loading: Promise<void> | null = null;
+  /**
+   * Says that the 3D is on its way or did not come. The stage's cards are the section's, not the page's (CarHost claims
+   * only what a page mounts with), so the page takes its own off when it leaves.
+   */
+  private notice: StatusCard | null = null;
   /** The visitor has seen the car whole before the first flight. */
   private opened = false;
   private borrowed: Array<() => void> = [];
-  /** The card's width its height was measured at. */
-  private measured = 0;
+  /** The card's width and the window's height its height was measured at. */
+  private measured = '';
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -120,6 +125,13 @@ export class HowPage {
     });
     card.addEventListener('pointercancel', () => (down = null));
     ctx.view.onChange((mode) => this.scene?.setView(mode));
+    // The card is on the screen before the site's font may be: its tallest step is measured again in the font that came.
+    document.fonts.addEventListener('loadingdone', () => {
+      const before = card.style.minHeight;
+      this.measured = '';
+      this.measure();
+      if (this.shown && card.style.minHeight !== before) ctx.panels.relayout();
+    });
     window.__how = { page: this, stage: ctx.stage };
   }
 
@@ -147,6 +159,7 @@ export class HowPage {
       else if (moved) this.scene.show(HOW_STEPS[at]!);
     } else {
       void (this.loading ??= this.bring());
+      this.notice?.show(true);
     }
   }
 
@@ -168,9 +181,8 @@ export class HowPage {
 
   /** The 3D's chunk, after the card has been painted: building the car takes the main thread for a moment. */
   private async bring(): Promise<void> {
-    const status = this.ctx.status.card('how-loading');
-    status.set({ text: t('Збираю авто…') });
-    status.show(true);
+    const notice = (this.notice ??= this.ctx.status.card('how-loading'));
+    notice.set({ text: t('Збираю авто…') });
     try {
       const [[scene, about, figures]] = await Promise.all([loadScene(), painted()]);
       this.scene = new scene.HowScene(this.ctx);
@@ -179,10 +191,10 @@ export class HowPage {
     } catch (error) {
       console.error(error);
       this.loading = null;
-      status.set({ text: t('Не вдалося завантажити модель. Слова кроків читаються й без неї.'), tone: 'bad' });
+      notice.set({ text: t('Не вдалося завантажити модель. Слова кроків читаються й без неї.'), tone: 'bad' });
       return;
     }
-    status.show(false);
+    notice.show(false);
   }
 
   /** The car on the stage at the step shown: whole first for a visitor who comes to the route, then the flight. */
@@ -233,6 +245,7 @@ export class HowPage {
     if (!this.shown) return;
     this.shown = false;
     this.scene?.leave();
+    this.notice?.show(false);
     this.ctx.slots.partCard.hidden = true;
     for (const giveBack of this.borrowed.reverse()) giveBack();
     this.borrowed = [];
@@ -261,19 +274,26 @@ export class HowPage {
     this.scene?.laidOut();
   }
 
-  /** Makes the card as tall as its tallest step at this width. */
+  /**
+   * Makes the card as tall as its tallest step in this window. The steps are tried in a hidden copy: the card itself is
+   * a live region and may hold the focus.
+   */
   private measure(): void {
     const { card } = this;
-    if (!this.shown || !card.offsetWidth || card.offsetWidth === this.measured) return;
-    this.measured = card.offsetWidth;
-    card.style.minHeight = '';
-    const kept = [...card.childNodes];
-    let tallest = card.offsetHeight;
+    const size = `${card.offsetWidth} ${window.innerHeight}`;
+    if (!this.shown || !card.offsetWidth || size === this.measured) return;
+    this.measured = size;
+    const trial = card.cloneNode(false) as HTMLElement;
+    trial.removeAttribute('id');
+    trial.removeAttribute('aria-live');
+    trial.style.cssText = 'visibility: hidden; min-height: 0';
+    card.after(trial);
+    let tallest = 0;
     for (let at = 0; at < HOW_STEPS.length; at++) {
-      card.innerHTML = howCardHtml(at);
-      tallest = Math.max(tallest, card.offsetHeight);
+      trial.innerHTML = howCardHtml(at);
+      tallest = Math.max(tallest, trial.offsetHeight);
     }
-    card.replaceChildren(...kept);
+    trial.remove();
     card.style.minHeight = `${tallest}px`;
   }
 
