@@ -104,6 +104,7 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
   Спочатку: 'Restart',
   Продовжити: 'Resume',
   'Рахую гальмування…': 'Working out the stop…',
+  'Гальмування не пораховано': 'The stop was not worked out',
   'Авто котиться рівно': 'The car rolls steadily',
   'Авто зупинилося': 'The car has stopped',
   'Авто ще котиться': 'The car is still rolling',

@@ -71,6 +71,8 @@ export class RegenScene implements SceneBody {
   private playing = false;
   /** Told to brake before the record was there: it plays as soon as it comes. */
   private eager = false;
+  /** The run of this setup could not be worked out. */
+  private lost = false;
   /** What the car rolled before this braking, m. */
   private rolledM = 0;
   private wheelRadiusM = 0.34;
@@ -191,6 +193,7 @@ export class RegenScene implements SceneBody {
   private toggle(): void {
     if (!this.record) {
       this.eager = true;
+      if (this.lost) this.apply(0);
       return;
     }
     if (this.playing) this.playing = false;
@@ -219,6 +222,7 @@ export class RegenScene implements SceneBody {
   /** Writes the setup and asks for its runs, `after` a pause. */
   private apply(after: number): void {
     this.writePanel();
+    this.lost = false;
     window.clearTimeout(this.asking);
     if (this.runs.get(this.request())) this.arrived();
     else this.host.el('brk-rg-figures').classList.add('stale');
@@ -240,6 +244,11 @@ export class RegenScene implements SceneBody {
     if (this.runs.failed(this.request()) || this.runs.get(this.request())) host.el('brk-rg-figures').classList.remove('stale');
     if (this.runs.failed(this.request())) {
       host.el('brk-rg-figures').innerHTML = `<p>${t('Не вдалося порахувати це гальмування. Змініть щось і спробуйте ще раз.')}</p>`;
+      // The stop before it is not this setup's: nothing is left to play, and the button tries again.
+      this.lost = true;
+      this.record = this.at = this.handover = null;
+      this.playing = this.eager = false;
+      host.el<HTMLButtonElement>('brk-rg-to-handover').disabled = true;
       return;
     }
     const record = this.runs.get(this.request());
@@ -345,7 +354,7 @@ export class RegenScene implements SceneBody {
 
     const done = this.at !== null && this.at >= this.duration;
     this.action.setLabel(this.playing ? t('Пауза') : this.at === null ? t('Гальмувати') : done ? t('Спочатку') : t('Продовжити'), this.playing);
-    this.action.setStatus(!record ? t('Рахую гальмування…') : this.at === null ? t('Авто котиться рівно') : done ? (record.result.end === 'stopped' ? t('Авто зупинилося') : t('Авто ще котиться')) : t('Гальмує'));
+    this.action.setStatus(this.lost ? t('Гальмування не пораховано') : !record ? t('Рахую гальмування…') : this.at === null ? t('Авто котиться рівно') : done ? (record.result.end === 'stopped' ? t('Авто зупинилося') : t('Авто ще котиться')) : t('Гальмує'));
     this.writeCard(moving, limit);
   }
 
