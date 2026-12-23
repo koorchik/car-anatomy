@@ -4,6 +4,7 @@
 // the gas, and at last the engine back with the margin that masks the gears. Every figure comes from the box on the
 // page (gear-whine.ts and the shift matrix). No DOM: the section shows the words and lends the controls.
 
+import type { AwdDrive } from '../../drivetrain/awd.ts';
 import type { CarDrive } from '../../drivetrain/car-model.ts';
 import { GEAR_MARGIN_DB, helixGainDb } from '../../drivetrain/gear-whine.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
@@ -56,7 +57,7 @@ const pairsText = (tones: Tone[]): string => list(tones.map((x) => `${x.teethA}/
 const tonesText = (tones: Tone[], rpm: number): string =>
   tones.map((x) => t('{a}/{b} — {hz} Гц', { a: x.teethA, b: x.teethB, hz: num((x.order * rpm) / 60) })).join(', ');
 
-export function gearSoundDemo(cd: CarDrive): CarDemo {
+export function gearSoundDemo(cd: CarDrive | AwdDrive): CarDemo {
   const box = cd.box;
   const torque = peakTorque(cd.map).nm;
   const top = Math.min(6500, cd.map.limitRpm - 300);

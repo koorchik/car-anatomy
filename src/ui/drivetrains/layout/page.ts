@@ -3,6 +3,7 @@
 // and the address. The scene shown (scenes.ts) steps its rig and draws; another scene keeps the car and the setup, and
 // another car or layout starts from that car as made. No engine and no sound here: the scenes step on this thread.
 
+import { centreLevelsOf } from '../../../data/centre-levels.ts';
 import { cgHeightOf, layoutLabel, layoutPage, scenesOf, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
 import { drivelineRecords } from '../../../data/driveline-drive.ts';
 import { fourShaftScales, fourStockOf } from '../../../drive-layout/awd-flow.ts';
@@ -192,7 +193,7 @@ export class LayoutPages implements SceneHost {
     this.page = layoutPage(id)!;
     this.records = drivelineRecords(car);
     const cg = cgHeightOf(this.records.car).m;
-    this.stock = this.records.driveline.driven === 'both' ? fourStockOf(this.records, cg) : stockOf(this.records, cg);
+    this.stock = this.records.driveline.driven === 'both' ? fourStockOf(this.records, cg, centreLevelsOf(this.records.car.id)) : stockOf(this.records, cg);
     this.setup = editDriveline(this.stock, OPENING, this.stock);
     this.writePanel();
     const about = this.el('dlp-about');

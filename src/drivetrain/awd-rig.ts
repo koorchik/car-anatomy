@@ -1,4 +1,4 @@
-// The four-wheel-drive page's scene (stage K16b, demonstration 14): an AWD car's own drive on the longitudinal chassis,
+// The rig of the four-wheel drives (stage K16b, demonstration 14; the scenes of #/drivetrains/<layout> now): an AWD car's own drive on the longitudinal chassis,
 // each of the four wheels on its own ground (dry, ice or in the air), a grade, the centre device switched (the gears
 // alone, locked, a Torsen or a coupling for comparison) and, on a car with a transfer case, the range. As on the
 // differential page (diff-rig.ts) the engine is held at a steady speed in first, so what happens to the wheels is the

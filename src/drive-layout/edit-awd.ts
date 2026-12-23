@@ -10,17 +10,9 @@
 import type { AwdDrive, AwdDriveOptions, Range } from '../drivetrain/awd.ts';
 import type { CentreDef } from '../drivetrain/awd-car.ts';
 import { centreModes, centreOptions, DEMO_COUPLING, ownCentreMode, type CentreMode } from '../drivetrain/awd-rig.ts';
+import { centreCommand, clampLevel, type CentreLevels } from '../drivetrain/control/centre-level.ts';
 import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
-
-/** The WRX STI's dial: six levels, the top one a lock (Subaru's press kit, 2015: "up to 50:50 maximum"). */
-export const DCCD_TOP = 6;
-/**
- * What the DCCD's clutch would hold with all it has, N·m between the centre outputs [illustration: Subaru publishes no
- * figure]: about what the rear tyres of this car take on a dry road, so the levels run evenly up to the lock. Level n
- * holds n sixths of it; the top level is the lock the rig and the 'Drive' already close (setCentreLock).
- */
-export const DCCD_NM = 600;
 
 /** What the visitor may put in each axle's differential. */
 export type FourAxleDevice = 'open' | 'plate' | 'helical' | 'locked';
@@ -30,9 +22,10 @@ const PLATE: DifferentialDef = { kind: 'plate', lockDrive: 0.3, lockCoast: 0.3 }
 
 /** What the car itself has, which no control changes. */
 export interface FourWheelCar {
-  /** The centre devices the page offers, the car's own among them; a car with a DCCD locks by its dial, not by a mode. */
+  /** The centre devices the page offers, the car's own among them; a car whose lock is set in levels locks by the top one, not by a mode. */
   readonly modes: readonly CentreMode[];
-  readonly dccd: boolean;
+  /** The levels of the centre's lock (src/data/centre-levels.ts); null for a car without them. */
+  readonly levels: CentreLevels | null;
   readonly lowRange: boolean;
 }
 
@@ -41,8 +34,8 @@ export interface FourWheelSetup {
   readonly centre: CentreMode;
   /** Front share of the torque the centre gears give. */
   readonly split: number;
-  /** The DCCD's level, 0 open to DCCD_TOP locked. */
-  readonly dccd: number;
+  /** The level of the centre's lock, 0 open to the top one locked; 0 on a car without levels. */
+  readonly level: number;
   /** The coupling: its most, N·m at the gearbox output, its lag, s, and what it closes by. */
   readonly couplingNm: number;
   readonly lagS: number;
@@ -54,36 +47,37 @@ export interface FourWheelSetup {
   readonly edl: boolean;
 }
 
-export type FourNumber = 'split' | 'dccd' | 'couplingNm' | 'lagS';
+export type FourNumber = 'split' | 'level' | 'couplingNm' | 'lagS';
 
 export const FOUR_RANGES: Readonly<Record<FourNumber, { min: number; max: number; step: number }>> = {
   split: { min: 0.3, max: 0.6, step: 0.01 },
-  dccd: { min: 0, max: DCCD_TOP, step: 1 },
+  /** The STI's dial; a car's own levels clamp it further (editFour). */
+  level: { min: 0, max: 6, step: 1 },
   couplingNm: { min: 50, max: 1500, step: 50 },
   lagS: { min: 0.01, max: 0.5, step: 0.01 },
 };
 const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
 
-/** The figures each centre device takes; `dccd` only on a car that has it. */
-export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>> = { open: ['split', 'dccd'], locked: [], torsen: [], coupling: ['couplingNm', 'lagS'] };
+/** The figures each centre device takes; `level` only on a car that has them. */
+export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>> = { open: ['split', 'level'], locked: [], torsen: [], coupling: ['couplingNm', 'lagS'] };
 
 /** The figures the panel shows for this setup: the split and the dial mean nothing to a car without centre gears. */
 export function shownNumbers(s: FourWheelSetup): readonly FourNumber[] {
   const geared = s.car.modes.includes('torsen');
-  return CENTRE_NUMBERS[s.centre].filter((key) => (key === 'dccd' ? s.car.dccd : key === 'split' ? geared : true));
+  return CENTRE_NUMBERS[s.centre].filter((key) => (key === 'level' ? s.car.levels !== null : key === 'split' ? geared : true));
 }
 
 const kindOf = (def: DifferentialDef): FourAxleDevice => (def.kind === 'torsen' || def.kind === 'helical' ? 'helical' : def.kind === 'plate' || def.kind === 'locked' ? def.kind : 'open');
 
-/** The car as made; `dccd`: its lock is the top of a dial. */
-export function fourStock(ad: AwdDrive, dccd = false): FourWheelSetup {
+/** The car as made; `levels`: its lock is set in levels. */
+export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null): FourWheelSetup {
   const own = ad.awd.centre;
   const coupling = own.device.kind === 'coupling' ? own.device : DEMO_COUPLING;
   return {
-    car: { modes: centreModes(ad).filter((mode) => !(dccd && mode === 'locked')), dccd, lowRange: ad.awd.transfer !== null },
+    car: { modes: centreModes(ad).filter((mode) => !(levels && mode === 'locked')), levels, lowRange: ad.awd.transfer !== null },
     centre: ownCentreMode(ad),
     split: own.frontShare,
-    dccd: 0,
+    level: 0,
     couplingNm: coupling.maxNm,
     lagS: coupling.lagS,
     control: coupling.control,
@@ -108,7 +102,7 @@ export function editFour(four: FourWheelSetup, change: Partial<FourWheelSetup>, 
     const { min, max } = FOUR_RANGES[key];
     next[key] = key === 'split' && fixed ? stock.split : Number.isFinite(next[key]) ? Math.min(max, Math.max(min, next[key])) : four[key];
   }
-  next.dccd = four.car.dccd ? Math.round(next.dccd) : 0;
+  next.level = four.car.levels ? clampLevel(four.car.levels, next.level) : 0;
   if (next.control !== 'slip' && next.control !== 'predictive') next.control = four.control;
   if (!FOUR_AXLE_DEVICES.includes(next.frontDevice)) next.frontDevice = four.frontDevice;
   if (!FOUR_AXLE_DEVICES.includes(next.rearDevice)) next.rearDevice = four.rearDevice;
@@ -134,7 +128,9 @@ export interface FourWheelBuild {
 export function buildOf(s: FourWheelSetup, own: AwdDrive, stock: FourWheelSetup): FourWheelBuild {
   const { device } = own.awd.centre;
   const figures = { maxNm: s.couplingNm, lagS: s.lagS, control: s.control };
-  const locked = s.centre === 'locked' || (s.centre === 'open' && s.car.dccd && s.dccd === DCCD_TOP);
+  const { levels } = s.car;
+  const lock = levels && s.centre === 'open' ? centreCommand(levels, s.level) : null;
+  const locked = s.centre === 'locked' || (lock?.locked ?? false);
   let centre: Partial<CentreDef>;
   if (device.kind === 'coupling') centre = { device: { ...device, ...figures } };
   else {
@@ -142,7 +138,7 @@ export function buildOf(s: FourWheelSetup, own: AwdDrive, stock: FourWheelSetup)
     if (s.centre === 'coupling') centre.device = { kind: 'coupling', ...figures };
     else if (s.centre !== 'torsen') {
       centre.frontShare = s.split;
-      if (s.car.dccd) centre.clutchNm = DCCD_NM;
+      if (levels) centre.clutchNm = levels.clutchNm;
     }
   }
   const axle = (kind: FourAxleDevice, was: FourAxleDevice): DifferentialDef | undefined =>
@@ -152,6 +148,6 @@ export function buildOf(s: FourWheelSetup, own: AwdDrive, stock: FourWheelSetup)
   return {
     options: { centre, ...(front ? { frontDifferential: front } : {}), ...(rear ? { rearDifferential: rear } : {}) },
     mode: locked ? 'locked' : s.centre,
-    level: s.car.dccd && s.centre === 'open' && !locked ? s.dccd / DCCD_TOP : 0,
+    level: lock && !locked ? lock.clutch : 0,
   };
 }

@@ -16,6 +16,7 @@ import { CLUTCH, CRANK, FRICTION, memberIndex } from '../drivetrain/core.ts';
 import { twoAxleDrive, type DrivelineRecords, type TwoAxleDrive } from '../drivetrain/driveline.ts';
 import { PINION } from '../drivetrain/final-drive.ts';
 import { SLIP } from '../drivetrain/solver.ts';
+import type { CentreLevels } from '../drivetrain/control/centre-level.ts';
 import { mapValue } from '../engine/torque-map.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
@@ -69,13 +70,10 @@ export const FOUR_CLUTCHES = ['clutch', 'centre', 'front-device', 'rear-device']
 /** The least window the powers are averaged over, s, as in flow-rig.ts. */
 const WINDOW_S = 1 / 60;
 const RAD = Math.PI / 30;
-/** The STI's lock stands for the top level of its dial (the record's own words); no other car of the site has one. */
-export const DCCD_CARS: ReadonlySet<string> = new Set(['subaru-wrx-sti-va']);
-
 /** The setup of a car with both axles driven as it is made, on a level dry road. */
-export function fourStockOf(records: DrivelineRecords, cgHeightM: number): DrivelineSetup {
+export function fourStockOf(records: DrivelineRecords, cgHeightM: number, levels: CentreLevels | null): DrivelineSetup {
   const { car } = records;
-  return { ...stockSetup({ def: { kind: 'open' }, cgHeightM, frontShare: car.body.frontShare }), four: fourStock(twoAxleDrive(records), DCCD_CARS.has(car.id)) };
+  return { ...stockSetup({ def: { kind: 'open' }, cgHeightM, frontShare: car.body.frontShare }), four: fourStock(twoAxleDrive(records), levels) };
 }
 
 export class TwoAxleFlow implements FlowRig {
@@ -96,9 +94,10 @@ export class TwoAxleFlow implements FlowRig {
   private readonly now: AwdReadings;
   private ix!: { solver: object; crank: number; clutch: number; lock: number; centre: number[]; axles: [number[], number[]]; finals: [number, number]; shafts: [number, number]; pinions: [number, number] };
 
-  constructor(records: DrivelineRecords, stock: { cgHeightM: number }) {
+  /** `stock`: the height of the car's centre of mass and the levels of its centre lock, which its records do not hold. */
+  constructor(records: DrivelineRecords, stock: { cgHeightM: number; levels: CentreLevels | null }) {
     this.own = twoAxleDrive(records);
-    this.stock = fourStockOf(records, stock.cgHeightM);
+    this.stock = fourStockOf(records, stock.cgHeightM, stock.levels);
     this.current = this.stock;
     this.rig = new AwdRig({ build: (o) => twoAxleDrive(records, o) });
     this.peak = new PeakSlip(this.own.tyre.set);

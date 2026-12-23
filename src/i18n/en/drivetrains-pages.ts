@@ -202,8 +202,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'у цього авто {split}': 'this car has {split}',
   'муфту відпущено: лишилися самі шестерні': 'the clutch is released: only the gears are left',
   'повне блокування: осі крутяться разом': 'fully locked: the axles turn together',
-  'муфта тримає до {nm} Н·м. Subaru цієї цифри не публікує: це ілюстрація':
-    'the clutch holds up to {nm} N·m. Subaru does not publish this figure: it is an illustration',
+  'муфта тримає до {nm} Н·м (оцінка)': 'the clutch holds up to {nm} N·m (estimate)',
   'Виробник цієї цифри не публікує: типове значення — оцінка': 'The maker does not publish this figure: the default is an estimate',
   'за цей час муфта проходить 63 % шляху. Типове значення — оцінка': 'in this time the coupling covers 63% of the way. The default is an estimate',
   'Знижена передача {low}: сила на колесах у стільки ж разів більша, швидкість менша. Авто рушає знову з місця.':

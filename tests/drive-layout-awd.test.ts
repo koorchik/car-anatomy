@@ -1,17 +1,19 @@
 // The pages of a car with both axles driven (stage V7a): the scene 'Power flow' shows the powers the solver has, the
 // panel's setup stays inside its ranges and comes back to the car as made, and no control of the panel is dead.
 import { describe, expect, it, vi } from 'vitest';
+import { centreLevelsOf } from '../src/data/centre-levels.ts';
 import { cgHeightOf, layoutPage, type DriveLayoutId } from '../src/data/drive-layouts.ts';
 import { drivelineRecords } from '../src/data/driveline-drive.ts';
 import { engineById } from '../src/data/engines.ts';
 import { FOUR_CLUTCHES, fourShaftScales, TwoAxleFlow, type FourFlowReadings } from '../src/drive-layout/awd-flow.ts';
 import { newDrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
-import { DCCD_NM, DCCD_TOP, FOUR_AXLE_DEVICES, FOUR_RANGES, nominalSplit, shownNumbers, type FourNumber, type FourWheelSetup } from '../src/drive-layout/edit-awd.ts';
+import { FOUR_AXLE_DEVICES, FOUR_RANGES, nominalSplit, shownNumbers, type FourNumber, type FourWheelSetup } from '../src/drive-layout/edit-awd.ts';
 import { editDriveline, isStock, type DrivelineChange, type DrivelineSetup, type FourGrounds } from '../src/drive-layout/edit-driveline.ts';
 import { newOverlayFrame, overlayCarOf, twistEnergyJ } from '../src/drive-layout/overlay-frame.ts';
 import { AwdRig } from '../src/drivetrain/awd-rig.ts';
 import { buildAwdDrive } from '../src/data/car-drive.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
+import { levelNm } from '../src/drivetrain/control/centre-level.ts';
 import { CLUTCH } from '../src/drivetrain/core.ts';
 import { twoAxleDrive } from '../src/drivetrain/driveline.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
@@ -32,10 +34,12 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 
 const PAGES = ['full-time', 'centre-lsd', 'hang-on'] as const satisfies readonly DriveLayoutId[];
 type Page = (typeof PAGES)[number];
+/** The levels of the STI's centre lock, the ones its drive and its lift have. */
+const LEVELS = centreLevelsOf('subaru-wrx-sti-va')!;
 const carOf = (id: Page): string => layoutPage(id)!.car;
 const flowOf = (id: Page): TwoAxleFlow => {
   const records = drivelineRecords(carOf(id));
-  return new TwoAxleFlow(records, { cgHeightM: cgHeightOf(records.car).m });
+  return new TwoAxleFlow(records, { cgHeightM: cgHeightOf(records.car).m, levels: centreLevelsOf(records.car.id) });
 };
 /** The rig of the page with a change made, going. */
 const going = (id: Page, change: DrivelineChange, seconds = 0): TwoAxleFlow => {
@@ -53,7 +57,7 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
   // The clutch and the centre slip, a wheel past its axle's device runs away and the brakes hold it: what can turn power into heat does.
   const slipping: Record<Page, { grounds: FourGrounds; input: number; four: Partial<FourWheelSetup> }> = {
     'full-time': { grounds: ['ice', 'ice', 'ice', 'dry'], input: 0.7, four: { centre: 'torsen' } },
-    'centre-lsd': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.3, four: { dccd: 1, frontDevice: 'plate', rearDevice: 'open' } },
+    'centre-lsd': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.3, four: { level: 1, frontDevice: 'plate', rearDevice: 'open' } },
     'hang-on': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', couplingNm: 50 } },
   };
 
@@ -182,7 +186,7 @@ describe('the rig of these pages', () => {
 
   it('lets a faster shaft drive a slower one and never the other way', () => {
     // The GR Yaris on ice in front: the coupling takes torque back; the STI's clutch and the Torsen do the same.
-    for (const [id, four] of [['hang-on', { couplingNm: 300 }], ['centre-lsd', { dccd: 2 }], ['full-time', { centre: 'torsen' }]] as const) {
+    for (const [id, four] of [['hang-on', { couplingNm: 300 }], ['centre-lsd', { level: 2 }], ['full-time', { centre: 'torsen' }]] as const) {
       const r = going(id, { grounds: FRONT_ON_ICE, input: 1, four }, 1).readings() as FourFlowReadings;
       expect(r.frontOmega, id).toBeGreaterThan(r.rearOmega + 1);
       expect(r.centreNm, id).toBeGreaterThan(50);
@@ -248,10 +252,10 @@ describe('the setup of the four-wheel drives', () => {
   it('starts from the car as made', () => {
     const [lc, sti, yaris] = PAGES.map((id) => stockOf(id).four!) as [FourWheelSetup, FourWheelSetup, FourWheelSetup];
     expect(lc).toMatchObject({ centre: 'open', split: 0.5, frontDevice: 'open', rearDevice: 'open', range: 'high', edl: false });
-    expect(lc.car).toMatchObject({ lowRange: true, dccd: false });
-    expect(sti).toMatchObject({ centre: 'open', split: 0.41, dccd: 0, frontDevice: 'helical', rearDevice: 'helical' });
+    expect(lc.car).toMatchObject({ lowRange: true, levels: null });
+    expect(sti).toMatchObject({ centre: 'open', split: 0.41, level: 0, frontDevice: 'helical', rearDevice: 'helical' });
     // The STI locks by the top level of its dial, not by a mode of its own.
-    expect(sti.car).toMatchObject({ lowRange: false, dccd: true });
+    expect(sti.car).toMatchObject({ lowRange: false, levels: LEVELS });
     expect(sti.car.modes).not.toContain('locked');
     expect(yaris).toMatchObject({ centre: 'coupling', couplingNm: 1300, frontDevice: 'open', rearDevice: 'open' });
     expect(nominalSplit(sti)).toBe(0.41);
@@ -265,7 +269,7 @@ describe('the setup of the four-wheel drives', () => {
       const edit = (four: Partial<FourWheelSetup>): FourWheelSetup => editDriveline(stock, { four }, stock).four!;
       for (const key of Object.keys(FOUR_RANGES) as FourNumber[]) {
         const { min, max } = FOUR_RANGES[key];
-        const fixed = (key === 'dccd' && id !== 'centre-lsd') || (key === 'split' && id === 'hang-on');
+        const fixed = (key === 'level' && id !== 'centre-lsd') || (key === 'split' && id === 'hang-on');
         expect(edit({ [key]: 1e9 })[key], `${id} ${key}`).toBe(fixed ? stock.four![key] : max);
         expect(edit({ [key]: -1e9 })[key], `${id} ${key}`).toBe(fixed ? stock.four![key] : min);
         expect(edit({ [key]: Number.NaN })[key], `${id} ${key}`).toBe(stock.four![key]);
@@ -280,20 +284,20 @@ describe('the setup of the four-wheel drives', () => {
 
   it('brings the figures of the centre back to the stock ones when another device goes in', () => {
     const stock = stockOf('centre-lsd');
-    const tuned = editDriveline(stock, { four: { dccd: 4, split: 0.5 }, grade: 0.1 }, stock);
+    const tuned = editDriveline(stock, { four: { level: 4, split: 0.5 }, grade: 0.1 }, stock);
     expect(isStock(tuned, stock)).toBe(false);
     const coupling = editDriveline(tuned, { four: { centre: 'coupling' } }, stock);
-    expect(coupling.four).toMatchObject({ dccd: 0, split: 0.41 });
+    expect(coupling.four).toMatchObject({ level: 0, split: 0.41 });
     expect(coupling.grade).toBe(0.1);
     expect(isStock(editDriveline(coupling, { four: { centre: 'open' } }, stock), stock)).toBe(true);
   });
 
   it('closes the DCCD’s clutch by its level, evenly up to the lock', () => {
-    const at = (dccd: number): FourFlowReadings => going('centre-lsd', { grounds: FRONT_ON_ICE, input: 1, four: { dccd } }, 1).readings() as FourFlowReadings;
-    for (const level of [1, 2]) expect(at(level).centreNm).toBeCloseTo((level / DCCD_TOP) * DCCD_NM, 0);
-    // Closed further than this start needs, the plates stick: the shafts turn as one and the clutch carries what it must.
-    for (const level of [3, 4, 5]) expect(at(level).centreNm).toBeLessThanOrEqual((level / DCCD_TOP) * DCCD_NM + 0.5);
-    const top = at(DCCD_TOP);
+    const at = (level: number): FourFlowReadings => going('centre-lsd', { grounds: FRONT_ON_ICE, input: 1, four: { level } }, 1).readings() as FourFlowReadings;
+    for (const level of [1, 2]) expect(at(level).centreNm).toBeCloseTo(levelNm(LEVELS, level), 0);
+    // Closed further than this start needs, the plates stick, and the shafts turn as one.
+    for (const level of [4, 5]) expect(at(level).frontOmega, String(level)).toBeCloseTo(at(level).rearOmega, 1);
+    const top = at(LEVELS.levels);
     expect(top.locked).toBe(true);
     expect(top.frontOmega).toBeCloseTo(top.rearOmega, 1);
     expect(at(0).centreNm).toBe(0);
@@ -324,7 +328,7 @@ describe.each(PAGES)('no control is dead on the page %s', (id) => {
     const base: DrivelineChange = { grounds: FRONT_ON_ICE, input: 1 };
     const seen = four.car.modes.map((centre) => figures({ ...base, four: { centre } }));
     for (let i = 0; i < seen.length; i++) for (let j = 0; j < i; j++) expect(moved(seen[i]!, seen[j]!), `${four.car.modes[i]} ${four.car.modes[j]}`).toBe(true);
-    const values: Record<FourNumber, number> = { split: 0.55, dccd: 4, couplingNm: 100, lagS: 0.5 };
+    const values: Record<FourNumber, number> = { split: 0.55, level: 4, couplingNm: 100, lagS: 0.5 };
     for (const centre of four.car.modes) {
       const own = editDriveline(stock, { four: { centre } }, stock).four!;
       // The lag shows while the coupling closes, the rest once the car goes.
@@ -359,7 +363,7 @@ describe('the articles of the four-wheel drives', () => {
     const sti = await words('centre-lsd');
     const front = flowOf('centre-lsd').four.split;
     expect(sti).toContain(`${uk(100 * front)}:${uk(100 * (1 - front))}`);
-    expect(sti).toContain(`до ${DCCD_NM} Н·м`);
+    expect(sti).toContain(`рівними частками ${LEVELS.clutchNm} Н·м`);
     const { couplingNm, lagS } = flowOf('hang-on').four;
     expect(await words('hang-on')).toContain(`${couplingNm} Н·м і запізнення ${uk(lagS, 1)} с`);
   });

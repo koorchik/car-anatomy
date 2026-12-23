@@ -64,6 +64,8 @@ export interface WorkletReport {
   frame?: LoadFrame;
   /** The last hand-over this thread has taken (loadRestore's seq). */
   seq: number;
+  /** How many load commands this thread has taken, so the main thread knows which of its own the report is without. */
+  commands: number;
   /** Share of the blocks' time process() took over the last window (process-meter.ts), and how it was timed. */
   processShare: number;
   loadMethod: LoadMethod;
@@ -81,6 +83,7 @@ class EngineProcessor extends AudioWorkletProcessor {
   private torqueMap: EngineTorqueMap | null = null;
   private loadSpec: LoadSpec | null = null;
   private seq = 0;
+  private commands = 0;
   private readonly clock = scopeClock();
   private readonly meter = new ProcessMeter(this.clock, sampleRate);
   private burden = 0;
@@ -144,6 +147,7 @@ class EngineProcessor extends AudioWorkletProcessor {
         this.couple(true);
         break;
       case 'loadCommand':
+        this.commands++;
         this.synth?.sim.crank?.load.command(cmd.command);
         break;
       case 'burden':
@@ -207,6 +211,7 @@ class EngineProcessor extends AudioWorkletProcessor {
         loadSnapshot: sim.crank?.load.snapshot?.(),
         frame: sim.crank?.load.frame?.(),
         seq: this.seq,
+        commands: this.commands,
         processShare: meter.share,
         loadMethod: meter.method,
         stepSamples: synth.stepSamples,

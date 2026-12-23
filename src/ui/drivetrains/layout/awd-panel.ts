@@ -3,9 +3,10 @@
 // control. The masses and 'As the factory made it' under them are the page's own (setup-panel.ts). Every change goes
 // through the page's edit(), so through editFour(); the panel only shows what came out.
 
-import { DCCD_NM, DCCD_TOP, FOUR_AXLE_DEVICES, FOUR_RANGES, shownNumbers, type FourAxleDevice, type FourNumber, type FourWheelSetup } from '../../../drive-layout/edit-awd.ts';
+import { FOUR_AXLE_DEVICES, FOUR_RANGES, shownNumbers, type FourAxleDevice, type FourNumber, type FourWheelSetup } from '../../../drive-layout/edit-awd.ts';
 import { TORSEN_TBR, type CentreMode } from '../../../drivetrain/awd-rig.ts';
 import type { Range } from '../../../drivetrain/awd.ts';
+import { levelNm } from '../../../drivetrain/control/centre-level.ts';
 import { t } from '../../../i18n/t.ts';
 import { num, splitLabel } from '../words.ts';
 import type { SceneHost } from './scene.ts';
@@ -20,7 +21,7 @@ export function centreName(mode: CentreMode, s: FourWheelSetup): string {
   if (!geared(s)) return mode === 'coupling' ? t('Муфта до задньої осі') : t('Муфту розімкнено');
   switch (mode) {
     case 'open':
-      return s.car.dccd ? t('Планетарний диференціал із муфтою DCCD') : t('Вільний диференціал');
+      return s.car.levels ? t('Планетарний диференціал із муфтою DCCD') : t('Вільний диференціал');
     case 'locked':
       return t('Диференціал заблоковано');
     case 'torsen':
@@ -34,7 +35,7 @@ function centreNote(s: FourWheelSetup): string {
   if (!geared(s)) return s.centre === 'coupling' ? t('Передня вісь зв’язана з коробкою напряму, а задня отримує момент через пакет дисків.') : t('Задню вісь від’єднано: авто передньопривідне.');
   switch (s.centre) {
     case 'open':
-      return s.car.dccd ? t('Шестерні ділять момент у сталій пропорції, а муфта поруч із ними стримує різницю швидкостей осей.') : t('Шестерні ділять момент у сталій пропорції: вісь на льоду лишає без тяги й другу.');
+      return s.car.levels ? t('Шестерні ділять момент у сталій пропорції, а муфта поруч із ними стримує різницю швидкостей осей.') : t('Шестерні ділять момент у сталій пропорції: вісь на льоду лишає без тяги й другу.');
     case 'locked':
       return t('Обидва вали крутяться як один: тягне та вісь, що тримає.');
     case 'torsen':
@@ -46,7 +47,7 @@ function centreNote(s: FourWheelSetup): string {
 
 const LABELS: Record<FourNumber, () => string> = {
   split: () => t('Поділ моменту шестернями'),
-  dccd: () => t('Рівень DCCD'),
+  level: () => t('Рівень DCCD'),
   couplingNm: () => t('Найбільший момент муфти'),
   lagS: () => t('Запізнення муфти'),
 };
@@ -125,15 +126,16 @@ export class FourPanel {
     if (modes !== this.modes) centre.innerHTML = this.modes = modes;
     centre.value = four.centre;
     host.put('dla-centre-note', centreNote(four));
+    const { levels } = four.car;
     const texts: Record<FourNumber, [string, string]> = {
       split: [splitLabel(four.split), four.split === own.split ? t('перед : зад, як у цього авто') : t('у цього авто {split}', { split: splitLabel(own.split) })],
-      dccd: [
-        num(four.dccd),
-        four.dccd === 0
+      level: [
+        num(four.level),
+        four.level === 0
           ? t('муфту відпущено: лишилися самі шестерні')
-          : four.dccd === DCCD_TOP
+          : four.level === levels?.levels
             ? t('повне блокування: осі крутяться разом')
-            : t('муфта тримає до {nm} Н·м. Subaru цієї цифри не публікує: це ілюстрація', { nm: num((DCCD_NM * four.dccd) / DCCD_TOP) }),
+            : t('муфта тримає до {nm} Н·м (оцінка)', { nm: num(levels ? levelNm(levels, four.level) : 0) }),
       ],
       couplingNm: [t('{nm} Н·м', { nm: num(four.couplingNm) }), t('Виробник цієї цифри не публікує: типове значення — оцінка')],
       lagS: [t('{s} с', { s: num(four.lagS, 2) }), t('за цей час муфта проходить 63 % шляху. Типове значення — оцінка')],

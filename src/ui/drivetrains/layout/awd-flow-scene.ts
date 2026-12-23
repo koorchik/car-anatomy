@@ -3,6 +3,7 @@
 // the dash are the same; the strip parts at the centre, the panel has four wheels, and a row of buttons puts a whole
 // axle on ice or lifts the diagonal, for this is where the devices between the axles differ.
 
+import { centreLevelsOf } from '../../../data/centre-levels.ts';
 import { cgHeightOf } from '../../../data/drive-layouts.ts';
 import { TwoAxleFlow, type FourFlowReadings } from '../../../drive-layout/awd-flow.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
@@ -105,7 +106,7 @@ export class FourFlowScene implements LayoutScene {
 
   enter(): void {
     const { records, setup, stage } = this.host;
-    this.rig = new TwoAxleFlow(records, { cgHeightM: cgHeightOf(records.car).m });
+    this.rig = new TwoAxleFlow(records, { cgHeightM: cgHeightOf(records.car).m, levels: centreLevelsOf(records.car.id) });
     this.rig.props = stage.props;
     this.rig.apply(setup);
     this.readings = this.rig.readings();
