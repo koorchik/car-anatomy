@@ -412,7 +412,6 @@ export class LayoutPages implements PanelHost {
     this.borrowed.push(
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про привід')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
-      this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another section's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
       this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${dashHeight(212, small)}px`),

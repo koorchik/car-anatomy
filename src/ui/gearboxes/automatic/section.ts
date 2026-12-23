@@ -408,7 +408,7 @@ export class AutomaticSection implements Section {
 
   private renderMatrix(): void {
     const ids = this.box.spec.elements.map((e) => e.id);
-    const head = `<thead><tr><th>${t('Передача')}</th>${ids.map((id, i) => `<th style="color:${elementColor(id, i)}">${id}</th>`).join('')}<th>${t('Число')}</th></tr></thead>`;
+    const head = `<thead><tr><th>${t('Передача')}</th>${ids.map((id, i) => `<th><span class="gba-element" style="border-color:${elementColor(id, i)}">${id}</span></th>`).join('')}<th>${t('Число')}</th></tr></thead>`;
     const rows = this.box.states
       .filter((s) => s.kind === 'gear')
       .map((s) => {
@@ -817,7 +817,9 @@ export class AutomaticSection implements Section {
     // Before the first start the box turns gently; with the input held nothing turns it, but the output rolls.
     const revs = tableRevs(time.mode, { show: this.demoMode, running, rpm: engineRpm, idleRpm: spec.idleRpm, redlineRpm: spec.redlineRpm, slowRpm: this.slowRpm });
     const rollBase = time.mode === 'slow' ? this.slowRpm : time.mode === 'readable' || this.demoMode ? readableDegreesPerSecond(spec.idleRpm, spec.idleRpm, spec.redlineRpm) / 6 : spec.idleRpm;
-    this.table.step(frozen ? 0 : dt, held ? 0 : revs.seen, ROLL_SHARE * rollBase);
+    // It turns by itself before the first start only for a visitor who has nothing against it.
+    const still = this.demoMode && time.calm && time.mode !== 'slow';
+    this.table.step(frozen || still ? 0 : dt, held ? 0 : revs.seen, ROLL_SHARE * rollBase);
     if (this.model) {
       const pose = this.table.frame();
       if (this.glow) this.model.update(pose);

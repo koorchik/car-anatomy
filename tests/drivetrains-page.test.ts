@@ -285,15 +285,12 @@ describe('the layouts on the comparison', () => {
 });
 
 describe('the keys', () => {
-  it('starts and pauses with Space, once for a key held down, and leaves a focused button its own', () => {
+  it('starts and pauses with Space, once for a key held down', () => {
     let toggles = 0;
     const [space] = drivetrainKeys({ toggle: () => toggles++ });
-    const press = (repeat: boolean, button = false): unknown =>
-      space!.down!({ repeat, preventDefault: () => undefined, target: { closest: () => (button ? {} : null) } } as unknown as KeyboardEvent);
+    const press = (repeat: boolean): unknown => space!.down!({ repeat, preventDefault: () => undefined } as unknown as KeyboardEvent);
     press(false);
     press(true);
-    expect(toggles).toBe(1);
-    expect(press(false, true)).toBe(false);
     expect(toggles).toBe(1);
   });
 });

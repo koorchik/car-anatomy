@@ -1091,7 +1091,6 @@ export class GearboxSection implements Section {
     const button = this.el('gbx-mute');
     button.innerHTML = muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
     button.setAttribute('aria-pressed', String(muted));
-    button.setAttribute('aria-label', muted ? t('Увімкнути звук') : t('Вимкнути звук'));
     const slider = this.el<HTMLInputElement>('gbx-volume');
     if (Number(slider.value) !== volume) slider.value = String(volume);
     this.designerDash?.muted(muted);
@@ -1386,8 +1385,10 @@ export class GearboxSection implements Section {
     const running = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
     const engineRpm = snap?.rpm ?? 0;
     const revs = tableRevs(time.mode, { show: this.demoMode, running, rpm: engineRpm, idleRpm: spec.idleRpm, redlineRpm: spec.redlineRpm, slowRpm: this.slowRpm });
+    // The box turns by itself before the first start only for a visitor who has nothing against it.
+    const still = this.demoMode && time.calm && time.mode !== 'slow';
     const carPose = this.car?.on ? this.car.frame(frozen ? 0 : dt, snap, this.ctx.panels.isOpen('left')) : null;
-    if (!this.car?.on) this.table.step(frozen ? 0 : dt, revs.seen);
+    if (!this.car?.on) this.table.step(frozen ? 0 : dt, still ? 0 : revs.seen);
     else if (snap?.vehicle) this.pressGear(snap.vehicle.selected);
     if (this.model) {
       if (this.rebuildDue && (this.sinceRebuild += dt) >= REBUILD_S) this.buildModel(true);

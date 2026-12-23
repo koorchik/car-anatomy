@@ -103,7 +103,7 @@ interface Edits {
 const factoryEdits = (): Edits => ({ camber: [null, null], toe: [null, null], bars: ['factory', 'factory'], tyre: null, rearSteer: 0 });
 const copyEdits = (e: Edits): Edits => ({ camber: [...e.camber], toe: [...e.toe], bars: [...e.bars], tyre: e.tyre, rearSteer: e.rearSteer });
 
-const slider = (id: string, label: string, min: number, max: number, step: number): string => `<label class="susp-ctl">
+const slider = (id: string, label: string, min: number, max: number, step: number): string => `<label class="susp-ctl" for="${id}">
       <span class="susp-ctl-head"><span>${label}</span><output id="${id}-value" for="${id}"></output></span>
       <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" />
     </label>`;
@@ -210,6 +210,8 @@ export interface HandlingHost {
   camera(view: Camera): void;
   timeFactor(): number;
   frozen(): boolean;
+  /** Whether the visitor asks for less motion (TimeControl.calm): the manoeuvre waits for its start and plays once. */
+  calm(): boolean;
   clock(seconds: number | null): void;
 }
 
@@ -361,6 +363,7 @@ export class HandlingScene {
     this.dirty = true;
     this.modelKey = '';
     this.editedAt = -Infinity;
+    if (this.host.calm()) this.setPaused(true);
     this.apply();
   }
 
@@ -796,8 +799,10 @@ export class HandlingScene {
     // Played no further than computed; past the end the last moment holds, then the run starts over.
     const seconds = secondsOf(run);
     const done = runDone(run);
-    if (done && this.tau > seconds + HOLD_S) this.tau = 0;
-    else if (!done) this.tau = Math.min(this.tau, seconds);
+    if (done && this.tau > seconds + HOLD_S) {
+      this.tau = 0;
+      if (this.host.calm()) this.setPaused(true);
+    } else if (!done) this.tau = Math.min(this.tau, seconds);
     const s = sampleSkidpad(traceOf(run), this.tau, this.sample);
     this.frameOf(s, this.steering, this.drawn);
     let ghost: HandlingFrame | null = null;

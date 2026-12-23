@@ -111,6 +111,8 @@ export class StepsScene implements LayoutScene {
     this.steps = stepsOf(page.id, this.id, (id) => buildTwoAxleDrive(id), car.id);
     this.host.el(`${this.p}-steps`).innerHTML = this.steps.map((s, i) => `<button type="button" class="chip" data-step="${i}" aria-pressed="false">${i + 1}. ${s.title}</button>`).join('');
     this.play(0);
+    // With less motion asked for, the car waits on its brakes for 'Go'.
+    if (this.host.ctx.time.calm) this.rig.go(false);
   }
 
   leave(): void {

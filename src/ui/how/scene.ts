@@ -351,7 +351,7 @@ export class HowScene {
     void this.driveFor(step);
     this.nameParts(step.system);
     // Only the last step, the whole car, turns slowly on show.
-    stage.setOrbit(!step.system && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    stage.setOrbit(!step.system);
     if (this.opening === null) this.look(durationS);
   }
 
@@ -462,7 +462,8 @@ export class HowScene {
       lifted.frame(dt, snap, this.frameState, share);
     } else this.pace.toward(slow ? SLOW_SHARE : 1, dt);
     if (slow) {
-      this.turnFree(crank.advance(step.id as 'fuel' | 'piston', this.phase, dt));
+      // A visitor who asks for less motion sees the picture stand.
+      this.turnFree(crank.advance(step.id as 'fuel' | 'piston', this.phase, ctx.time.calm ? 0 : dt));
       // The picture's own fire: the engine of the Drive is off or running down out of sight.
       e.running = true;
       e.fuelCut = false;
@@ -491,7 +492,7 @@ export class HowScene {
   /** The last step: the car shown in gear, from its engine to its wheels, once it hangs on the lift. */
   private frameWhole(dt: number, frozenAt?: number): void {
     const car = this.guest ?? this.geared;
-    this.spin = frozenAt !== undefined ? 1 : this.spin + ((this.height === LIFT.heightM ? 1 : 0) - this.spin) * Math.min(1, SPIN_RATE * dt);
+    this.spin = frozenAt !== undefined ? 1 : this.spin + ((this.height === LIFT.heightM && !this.ctx.time.calm ? 1 : 0) - this.spin) * Math.min(1, SPIN_RATE * dt);
     const e = car.frame.engine;
     const speed = this.idle(car.model, e);
     car.turn((frozenAt !== undefined ? frozenAt - car.turned.theta : speed * dt) as Degrees);

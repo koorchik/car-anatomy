@@ -63,7 +63,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Зношується: {part}': 'Wearing out: {part}',
   'Двигун зламався': 'The engine broke',
   // The dash (src/ui/engines/dash.ts)
-  'Увімкнути звук': 'Unmute',
   // The start button (src/ui/widgets/ignition.ts)
   'Заглушити': 'Shut off',
   // The pedal (src/ui/widgets/pedal.ts)

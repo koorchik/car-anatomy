@@ -3,7 +3,6 @@
 
 import { t } from '../../../i18n/t.ts';
 import type { KeyBinding } from '../../../shell/section.ts';
-import { takesSpace } from '../keys.ts';
 
 export const STOP_KEY_CONTEXTS = ['brakes/stop'] as const;
 
@@ -13,7 +12,6 @@ export function stopKeys(actions: { toggle(): void }): KeyBinding[] {
       codes: ['Space'],
       label: t('Старт або пауза'),
       down: (event) => {
-        if (takesSpace(event)) return false;
         event.preventDefault();
         if (!event.repeat) actions.toggle();
         return true;
