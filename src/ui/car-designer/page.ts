@@ -203,8 +203,7 @@ export class CarDesignerPage {
     if (kind) {
       const plan = planPut(kind, raw, previousBuild());
       if (plan.outcome === 'gearbox-refused') keepPrevious(null);
-      this.open(plan.raw, '');
-      this.put = plan.outcome;
+      this.open(plan.raw, '', plan.outcome);
     } else this.open(raw, SOURCE_NOTES[source]?.() ?? '');
   }
 
@@ -297,8 +296,10 @@ export class CarDesignerPage {
   }
 
   /** A build to start from: a link, the kept one, a preset. What resolveBuild had to change shows among the diagnoses. */
-  open(raw: unknown, note: string): void {
+  open(raw: unknown, note: string, put: PutOutcome | null = null): void {
     this.dropPut();
+    // Before the models start: a build worked out before arrives at once.
+    this.put = put;
     this.panel.setPrevious(!!previousBuild());
     this.before = null;
     this.panel.clearEffects();

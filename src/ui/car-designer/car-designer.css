@@ -370,6 +370,17 @@ body.car-designer {
   stroke-linejoin: round;
 }
 
+/* The card of a part that came stands with the note about the 3D: wide enough for its buttons side by side, and the
+ * column stops above the tool row and scrolls instead of running under it. */
+@media (min-width: 861px) {
+  body.car-designer .status-cards {
+    width: min(340px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
+    max-height: max(200px, calc(100dvh - max(var(--hint-bottom, 120px), var(--top-h), var(--status-clear, 0px)) - var(--dash-h) - var(--tools-h, 66px) - 2 * var(--s-3)));
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
 @media (max-width: 860px) {
   /* The shell hides the line under a page's name on a phone; the figures stay, the summary goes. */
   .engine-name .title-sub:has(> .cd-headline) {
