@@ -154,7 +154,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   '720° вала': '720° crank angle',
   'Обертальний момент за цикл. Найбільше значення {max} середнього, найменше {min}.': 'Torque over the cycle. Highest value {max} times the mean, lowest {min}.',
   'середнє': 'mean',
-  'Момент на валу за цикл, відносно середнього: пік {peak}, мінімум {min}. Спрощена модель тиску в камері. Що рівніша лінія, то легший маховик потрібен двигуну.': 'Shaft torque over the cycle, relative to the mean: peak {peak}, minimum {min}. Simplified model of chamber pressure. The flatter the line, the lighter the flywheel the engine needs.',
+  'Момент на валу за цикл, відносно середнього: пік {peak}, мінімум {min}. Повний газ, спрощена модель тиску в камері, без інерції поршнів. Що рівніша лінія, то легший маховик потрібен двигуну.': 'Shaft torque over the cycle, relative to the mean: peak {peak}, minimum {min}. Full throttle, a simplified model of chamber pressure, without piston inertia. The flatter the line, the lighter the flywheel the engine needs.',
   'діаметр': 'bore',
   'хід': 'stroke',
   'ступінь стиснення': 'compression ratio',

@@ -8,7 +8,8 @@ import type { EngineFacts } from '../designer/catalogue.ts';
 import { ALL_LAYERS, BalanceForces, atRpm, massesOf, roughly } from '../engine/balance-forces.ts';
 import { COOLING_NAMES, FUEL_SYSTEM_NAMES } from '../designer/systems.ts';
 import { SUMP_NAMES } from '../designer/lubrication.ts';
-import { balance, groupIntervals, torqueCurve, type Engine } from '../engine/kinematics.ts';
+import { torqueCurve } from '../engine/cycle-torque.ts';
+import { balance, groupIntervals, type Engine } from '../engine/kinematics.ts';
 import { ASPIRATION_NAMES, VALVETRAIN_NAMES } from '../data/engine-names.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import { numberLocale } from '../i18n/locale.ts';
@@ -144,7 +145,7 @@ const balanceChart = (engine: Engine): string => {
 };
 
 const torqueSvg = (engine: Engine): string => {
-  const curve = torqueCurve(engine, 360);
+  const curve = torqueCurve(engine, engineFacts(engine.spec.id)?.torqueNm ?? null);
   const w = 340;
   const h = 96;
   const pad = { l: 2, r: 2, t: 8, b: 16 };
@@ -172,7 +173,7 @@ const torqueSvg = (engine: Engine): string => {
     <text x="${pad.l}" y="${h - 3}" class="chart-label">0°</text>
     <text x="${w - pad.r}" y="${h - 3}" text-anchor="end" class="chart-label">${cycleLabel}</text>
   </svg>
-  <p class="note">${t('Момент на валу за цикл, відносно середнього: пік {peak}, мінімум {min}. Спрощена модель тиску в камері. Що рівніша лінія, то легший маховик потрібен двигуну.', { peak: num(Math.max(...curve), 1), min: num(Math.min(...curve), 1) })}</p>`;
+  <p class="note">${t('Момент на валу за цикл, відносно середнього: пік {peak}, мінімум {min}. Повний газ, спрощена модель тиску в камері, без інерції поршнів. Що рівніша лінія, то легший маховик потрібен двигуну.', { peak: num(Math.max(...curve), 1), min: num(Math.min(...curve), 1) })}</p>`;
 };
 
 const list = (items: string[]): string => items.map((t) => `<li>${escapeHtml(t)}</li>`).join('');
