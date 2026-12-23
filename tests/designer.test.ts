@@ -5,9 +5,11 @@ import { cylinderChoices, idealRotaryCompression, minRodLength, paramRange, reso
 import { axisAngle, balancedOrder, crankForPreset, firingFromCrank } from '../src/designer/crank.ts';
 import { DEFAULT_DESIGN, displacementL, type Design, type DesignLayout } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
-import { designFromSpec, ODD_PRESETS, randomDesign } from '../src/designer/presets.ts';
+import { pipeTables } from '../src/designer/pipes.ts';
+import { designFromSpec, editDesign, ODD_PRESETS, randomDesign, withLayout } from '../src/designer/presets.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { balance, buildEngine, cyclePhase, mod, pistonPin } from '../src/engine/kinematics.ts';
+import { PARAM_GROUPS } from '../src/ui/designer/params.ts';
 
 const seeded = (seed: number): (() => number) => {
   let s = seed;
@@ -63,6 +65,14 @@ describe('any design resolves to something buildable', () => {
       const twice = resolveDesign(once);
       expect(twice).toEqual(once);
     }
+  });
+
+  it('settles the collectors before the pans that follow their number', () => {
+    // An inline engine has no banks to give a collector each, whatever a link says.
+    const once = resolveDesign({ ...DEFAULT_DESIGN, layout: 'inline', collector: 'bybank', pans: [-0.5, 0.5] });
+    expect(once.collector).toBe('single');
+    expect(once.pans).toBeNull();
+    expect(resolveDesign(once)).toEqual(once);
   });
 
   it('every random design is geometrically valid in every respect', () => {
@@ -340,6 +350,32 @@ describe('crank table', () => {
     const order = balancedOrder({ ...d, wAngle: 91 });
     expect(performance.now() - start).toBeLessThan(400);
     expect(balancedOrder({ ...d, wAngle: 91 })).toEqual(order);
+  });
+});
+
+describe('pipes and covers the panel starts from', () => {
+  const spec = (d: Design) => designToSpec(d, evaluate(d));
+
+  it('setting each pipe by hand starts from the pipes the engine has', () => {
+    const boxer = withLayout(base({ cylinders: 4 }), 'boxer');
+    expect(boxer.headerSpread, 'the unequal pipes of a boxer four').toBeGreaterThan(0);
+    const catalogue = ENGINES.map((e) => designFromSpec(e)).filter((d) => d.layout !== 'rotary');
+    for (const d of [boxer, base({ cylinders: 6 }), withLayout(boxer, 'vr'), withLayout(boxer, 'w'), ...catalogue]) {
+      const before = spec(d).exhaust;
+      const after = spec(editDesign(d, pipeTables(d))).exhaust;
+      expect(after.groups, d.name).toEqual(before.groups);
+      const lengths = Array.isArray(before.headerM) ? before.headerM : Array(d.cylinders).fill(before.headerM as number);
+      // To the millimetre the panel shows.
+      (after.headerM as number[]).forEach((m, i) => expect(Math.abs(m - lengths[i]!), `${d.name}, pipe ${i + 1}`).toBeLessThan(0.000501));
+    }
+  });
+
+  it('the colour control shows the covers the 3D draws', () => {
+    const covers = PARAM_GROUPS.flatMap((g) => g.params).find((p) => p.kind === 'color')!;
+    for (const layout of LAYOUTS) {
+      const d = base({ layout });
+      expect(covers.kind === 'color' && covers.shown(d), layout).toBe(spec(d).coverColor);
+    }
   });
 });
 
