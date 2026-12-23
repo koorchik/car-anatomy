@@ -11,14 +11,14 @@ import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { KmPerH, Metres } from '../../shared/units.ts';
 import { newRoadReading, PEDAL, type RoadChoice, type RoadGas, type RoadReading, type RoadStepId, type RoadSurface, type Stop } from './road-steps.ts';
 
-/** The keys of the road's steps, over the route's own. */
-export const ROAD_KEY_CONTEXT = 'car/how/road';
+/** What Space does on each step, in the words of the step's own button. */
+const PRESS_WORDS: Record<RoadStepId, () => string> = { tyre: () => t('Поїхати'), spring: () => t('Наїхати'), brakes: () => t('Гальмувати') };
 
 /** Space does what the step's button does; without the DOM, for the test of the keys. */
-export const roadKeys = (press: () => void): KeyBinding[] => [
+export const roadKeys = (step: RoadStepId, press: () => void): KeyBinding[] => [
   {
     codes: ['Space'],
-    label: t('Поїхати'),
+    label: PRESS_WORDS[step](),
     // After the pedal's slider has been moved too; a checkbox keeps its own Space.
     reach: 'controls',
     down: (event) => {
@@ -50,7 +50,7 @@ const key = (colour: string, text: string): string => `<span class="how-key"><i 
 export function roadControlsHtml(step: RoadStepId, c: RoadChoice, sound: boolean): string {
   const hear = `<label class="how-sound"><input type="checkbox" data-road="sound"${sound ? ' checked' : ''} />${t('Чути двигун')}</label>`;
   const body = {
-    tyre: () => `<div class="how-row">${button('data-road-press="gentle"', t('Плавно'))}${button('data-road-press="floored"', t('До підлоги'))}${surface(c)}</div>
+    tyre: () => `<div class="how-row"><span>${t('Газ:')}</span>${button('data-road-press="gentle"', t('Плавно'))}${button('data-road-press="floored"', t('До підлоги'))}${surface(c)}</div>
       ${bar('car', t('Авто їде'))}${bar('wheel', t('Колесо крутиться'))}
       <div class="how-keys">${key(SUSPENSION_FORCE.tyre, t('дорога штовхає авто'))}${key(ROAD_PUSH, t('колесо штовхає дорогу'))}</div>
       ${hear}`,
@@ -73,7 +73,7 @@ const stopWords = (s: Stop): string =>
 function noteOf(r: RoadReading): string {
   if (r.state === 'failed') return t('Не вдалося порахувати заїзд.');
   if (r.state === 'waiting') return t('Рахую заїзд…');
-  if (r.step === 'brakes' && (r.locked || r.stop?.locked)) return t('Колеса стали, і авто ковзає. Сучасне авто саме попустило б гальма (це робить ABS), а в цій моделі ABS немає.');
+  if (r.step === 'brakes' && (r.locked || r.stop?.locked)) return t('Колеса перестали крутитися, і авто ковзає. Сучасне авто саме попустило б гальма (це робить ABS), а в цій моделі ABS немає.');
   if (r.step === 'tyre' && r.wheel > r.car + 5) return t('Колесо крутиться швидше, ніж їде авто: шина ковзає.');
   return '';
 }

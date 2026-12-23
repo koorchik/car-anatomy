@@ -70,6 +70,19 @@ body.section-how .engine-name::after {
   overflow-y: auto;
   font-size: 15.5px;
   line-height: 1.42;
+  /* A scroller of its own, so the card's rule does not reach it: without this a swipe over the words is the browser's. */
+  touch-action: pan-y;
+}
+
+/* More words below: a phone draws no scrollbar, and a line cut between two rows looks like the end. */
+.how-card .demo-card-text[data-more] {
+  mask-image: linear-gradient(var(--bone) calc(100% - 1.8em), transparent);
+}
+
+.how-card .demo-card-foot-count {
+  display: none;
+  font-size: 13px;
+  opacity: 0.8;
 }
 
 .how-card .how-try {
@@ -441,9 +454,18 @@ body.section-how .engine-name::after {
     max-height: 50vh;
   }
 
-  /* The clutch, the gears and the wheels turn where the first visit's hint would lie. */
-  body.section-how:has(.how-clutch, .how-gears, .how-differential) .parts-callout {
+  /* The step's part turns where the first visit's hint would lie, and the card asks for something else to try. */
+  body.section-how .parts-callout {
     display: none;
+  }
+
+  /* The route's name stands over the car already: its line goes to the words, and the counter between the buttons. */
+  .how-card .demo-card-head {
+    display: none;
+  }
+
+  .how-card .demo-card-foot-count {
+    display: inline;
   }
 }
 
@@ -485,10 +507,15 @@ body.section-how .engine-name::after {
     height: 96px;
   }
 
+  /* Beside the sound's button in the narrowest card there is, 336 px inside. */
   .how-turns,
   .how-clutch .how-speeds,
   .how-differential .how-speeds {
-    flex: 1 1 200px;
+    flex: 1 1 180px;
+  }
+
+  .how-control .action-col {
+    flex-basis: 130px;
   }
 
   /* The controls of steps 7 to 9 and their figures fit the card without scrolling. */
@@ -524,6 +551,10 @@ body.section-how .engine-name::after {
     display: none;
   }
 
+  .how-card .demo-card-foot-count {
+    display: inline;
+  }
+
   .how-card .demo-card-foot {
     padding-block: var(--s-1) var(--s-2);
   }
@@ -534,6 +565,27 @@ body.section-how .engine-name::after {
 
   .how-control input[type='range'] {
     height: 26px;
+  }
+
+  /* What a step answers with stays over the buttons: smaller figures, and each under one line of words. */
+  .how-turns b,
+  .how-differential .how-speed b {
+    font-size: 28px;
+  }
+
+  .how-turns span,
+  .how-differential .how-speed {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .how-control:is(.how-gears, .how-differential) > .btn:not(.how-hold) {
+    padding-inline: var(--s-2);
+    font-size: 13px;
+  }
+
+  .how-hold {
+    min-height: 40px;
   }
 }
 
@@ -627,7 +679,7 @@ body.section-how .engine-name::after {
   font-size: 15px;
 }
 
-.how-whole .segmented button:hover:not(:disabled) {
+.how-whole .segmented button:hover:not(:disabled, [aria-pressed='true']) {
   background: var(--bone-dim);
 }
 
@@ -705,13 +757,6 @@ body.section-how .engine-name::after {
 
   .how-card .how-doors .btn {
     min-height: 34px;
-  }
-}
-
-/* The car stands where the first visit's hint would lie. */
-@media (max-width: 860px) {
-  body.section-how:has(.how-whole) .parts-callout {
-    display: none;
   }
 }
 
@@ -880,13 +925,6 @@ body.section-how .engine-name::after {
 
 .how-road[data-step='brakes'] .how-note {
   min-height: 3.9em;
-}
-
-@media (max-width: 860px) {
-  /* What these steps show happens at the tyre's foot, where the first visit's hint would lie. */
-  body.section-how:has(.how-road) .parts-callout {
-    display: none;
-  }
 }
 
 /* On a phone and in a low window. */

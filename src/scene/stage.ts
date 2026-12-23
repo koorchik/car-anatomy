@@ -77,8 +77,8 @@ export interface PartPick {
 
 /**
  * The part a ray names among its hits, nearest first: a drilling drawn over everything as it is seen, then the first
- * solid part, then the first glass one, and an outer shell that wraps everything (a car's body, userData.pickLast) only
- * when no other glass answers. Hidden objects and parts without a card are passed over.
+ * solid part, then the first glass one, then a ghost's (a model faded while another part is in focus, userData.pickGhost on it), and
+ * an outer shell that wraps everything (a car's body, userData.pickLast) only when no other glass answers. Hidden objects and parts without a card are passed over.
  */
 export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => PartInfo | null): PartPick | null {
   const shown = (hit: THREE.Intersection): boolean => {
@@ -95,6 +95,8 @@ export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => Pa
   let fallback: PartPick | null = null;
   // An outer shell that wraps everything (a car's body, userData.pickLast) answers only when no other glass does.
   let last: PartPick | null = null;
+  const ofGhost = (o: THREE.Object3D | null): boolean => !!o && (o.userData.pickGhost === true || ofGhost(o.parent));
+  let ghost: PartPick | null = null;
   for (const hit of hits) {
     if (!shown(hit)) continue;
     const key = partKeyOf(hit);
@@ -104,12 +106,13 @@ export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => Pa
     const material = (hit.object as THREE.Mesh).material as THREE.Material;
     if (material.transparent) {
       if (hit.object.userData.pickLast) last ??= picked(hit, key, info);
+      else if (ofGhost(hit.object)) ghost ??= picked(hit, key, info);
       else fallback ??= picked(hit, key, info);
       continue;
     }
     return picked(hit, key, info);
   }
-  return fallback ?? last;
+  return fallback ?? ghost ?? last;
 }
 
 /** How a model arrives on the stage. */
