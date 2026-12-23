@@ -1,0 +1,69 @@
+// What «How a car works» draws on each step (src/ui/how/places.ts), without WebGL: the place a step names is there and
+// is a part of the car, what its card speaks of is lit, and every step keeps the budget of the overview
+// (tests/car-detail.test.ts) on a desktop with shadows and on a phone without.
+
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { HOW_CAR, HOW_STEPS } from '../src/ui/how/steps.ts';
+
+const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
+vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
+
+const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
+const { drawCalls, drawn } = await import('../src/scene/car/detail.ts');
+const { PHONE_DRAWS } = await import('../src/scene/car/road-look.ts');
+const { drawnTriangles, PHONE_TRIANGLES, showStep, stepBox } = await import('../src/ui/how/places.ts');
+
+const BUDGET = { meshes: 450, calls: 600 };
+
+const model = new CarAssembly(carInputs(HOW_CAR));
+model.setView('xray');
+const whole = new THREE.Box3().setFromObject(model.group);
+const count = (): { meshes: number; casters: number; lit: number } => {
+  const n = { meshes: 0, casters: 0, lit: 0 };
+  model.group.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || !drawn(mesh)) return;
+    n.meshes++;
+    if (mesh.castShadow) n.casters++;
+    if (mesh.renderOrder === 95) n.lit++;
+  });
+  return n;
+};
+
+describe.each(HOW_STEPS.map((step) => [step.id, step] as const))('step %s', (id, step) => {
+  it('has a part of the car to fill the picture with, or the whole of it', () => {
+    const box = stepBox(model, step);
+    if (!step.system) return expect(box).toBeNull();
+    expect(box!.isEmpty()).toBe(false);
+    expect(whole.clone().expandByScalar(0.01).containsBox(box!)).toBe(true);
+    const size = box!.getSize(new THREE.Vector3()).length();
+    expect(size).toBeLessThan(0.7 * whole.getSize(new THREE.Vector3()).length());
+    // One side of the car and the front cylinder where the step speaks of one of several.
+    if (id === 'tyre' || id === 'spring' || id === 'brakes') expect(box!.min.x).toBeGreaterThan(0);
+  });
+
+  it('lights what its card speaks of and gives the light back', () => {
+    const light = showStep(model, step, false);
+    // The drop is seen in the cylinder itself, and the gearbox in focus is its own subject.
+    if (id !== 'fuel' && id !== 'gears' && id !== 'whole') expect(count().lit).toBeGreaterThan(0);
+    light?.dispose();
+    model.glowPower(false);
+    expect(count().lit).toBe(0);
+  });
+
+  it('keeps the overview’s budget on a desktop and on a phone', () => {
+    let light = showStep(model, step, false);
+    const { meshes, casters } = count();
+    expect(meshes).toBeLessThanOrEqual(BUDGET.meshes);
+    expect(drawCalls(model.group) + casters).toBeLessThanOrEqual(BUDGET.calls);
+    light?.dispose();
+    light = showStep(model, step, true);
+    expect(drawCalls(model.group)).toBeLessThanOrEqual(PHONE_DRAWS.budget - PHONE_DRAWS.reserve);
+    // Counted for the whole model: the renderer leaves out what is outside the picture and draws fewer.
+    expect(PHONE_TRIANGLES).toBe(300_000);
+    expect(drawnTriangles(model.group)).toBeLessThanOrEqual(PHONE_TRIANGLES);
+    light?.dispose();
+    model.glowPower(false);
+  });
+});

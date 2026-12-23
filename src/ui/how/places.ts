@@ -1,0 +1,118 @@
+// What of the car fills the picture on a step of «How a car works»: a system is often wider than the one part the step
+// speaks of (one cylinder of the engine, one wheel of four), so a step may name a place (steps.ts), and the place is
+// found here as the bounds of the drawn parts with these keys, on one side or nearest one end. And what a phone leaves
+// out of the ghosts, so that every step keeps the overview's budget. No DOM: tests/how-scene.test.ts checks both.
+
+import * as THREE from 'three';
+import type { CarAssembly } from '../../scene/car/assembly.ts';
+import { drawCalls, drawn } from '../../scene/car/detail.ts';
+import { PHONE_DRAWS } from '../../scene/car/road-look.ts';
+import { HighlightOverlay } from '../../scene/car/highlight-overlay.ts';
+import { POWER } from '../../scene/palette.ts';
+import type { HowPlace, HowStep, HowStepId } from './steps.ts';
+
+interface PlaceParts {
+  keys: readonly string[];
+  /** Which of several alike: the one furthest ahead (a cylinder), or those on the car's left. */
+  pick?: 'front' | 'left';
+}
+
+const PLACES: Record<HowPlace, PlaceParts> = {
+  cylinder: { keys: ['liner', 'gas', 'piston'], pick: 'front' },
+  piston: { keys: ['liner', 'piston', 'rod'], pick: 'front' },
+  clutch: { keys: ['flywheel', 'gbx-bellhousing', 'gbx-input'] },
+  axle: { keys: ['gbx-axle-housing', 'gbx-axle-pinion', 'susp.rear.halfshaft', 'susp.rear.wheel'] },
+  'rear-wheel': { keys: ['susp.rear.tyre'], pick: 'left' },
+  'front-spring': { keys: ['susp.front.spring', 'susp.front.strut', 'susp.front.knuckle', 'susp.front.brake-disc'], pick: 'left' },
+  'front-brake': { keys: ['susp.front.brake-disc', 'susp.front.caliper'], pick: 'left' },
+};
+
+/**
+ * What the card speaks of, lit in the colour of the power's way: a system is wider than that (the front suspension has
+ * the subframe in it), and on some steps the part belongs to a model that has faded with the rest (the flywheel). A step
+ * without parts here speaks of all that is not a ghost.
+ */
+const LIT: Partial<Record<HowStepId, PlaceParts>> = {
+  piston: { keys: ['piston'], pick: 'front' },
+  crank: { keys: ['crank', 'rod'] },
+  clutch: { keys: ['flywheel', 'gbx-input'] },
+  differential: { keys: ['gbx-axle-crown', 'gbx-axle-pinion', 'gbx-axle-spider', 'gbx-axle-side-gear', 'susp.rear.halfshaft', 'susp.rear.wheel'] },
+  tyre: { keys: ['susp.rear.tyre'], pick: 'left' },
+  spring: { keys: ['susp.front.spring', 'susp.front.strut', 'susp.front.damper-rod'], pick: 'left' },
+  brakes: { keys: ['susp.front.brake-disc', 'susp.front.caliper'], pick: 'left' },
+};
+
+/** The triangles a phone may draw in the overview (the whole-car plan), here of the whole model, however the visitor turns it. */
+export const PHONE_TRIANGLES = 300_000;
+
+/** How close two parts of one cylinder stand along the crank, scene units (its bore is just under one). */
+const SAME_CYLINDER = 0.55;
+
+/** The meshes of a choice of parts, each with its bounds in the scene. */
+function partsOf(model: CarAssembly, { keys, pick }: PlaceParts): Array<{ mesh: THREE.Mesh; box: THREE.Box3 }> {
+  model.group.updateMatrixWorld(true);
+  const found: Array<{ mesh: THREE.Mesh; box: THREE.Box3; at: THREE.Vector3 }> = [];
+  model.group.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || !keys.includes(o.userData.part as string)) return;
+    mesh.geometry.boundingBox ?? mesh.geometry.computeBoundingBox();
+    const box = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld);
+    found.push({ mesh, box, at: box.getCenter(new THREE.Vector3()) });
+  });
+  const ahead = Math.max(...found.map((f) => f.at.z));
+  return found.filter(({ at }) => (pick === 'left' ? at.x > 0 : pick === 'front' ? ahead - at.z < SAME_CYLINDER : true));
+}
+
+/** The bounds of a place of the car, in the scene. */
+export function placeBox(model: CarAssembly, place: HowPlace): THREE.Box3 {
+  return partsOf(model, PLACES[place]).reduce((box, f) => box.union(f.box), new THREE.Box3());
+}
+
+/** What the camera brings into the picture on a step: its place, else its system; null for the whole car. */
+export function stepBox(model: CarAssembly, step: HowStep): THREE.Box3 | null {
+  if (step.place) return placeBox(model, step.place);
+  return step.system ? model.systemBox(step.system) : null;
+}
+
+/**
+ * Puts a step's system in focus: the rest fades to a ghost, and what the card speaks of is lit. Gives back the light,
+ * which the caller takes off before the next step. On a phone the focus brings a model
+ * back whole beside every ghost, and on some steps that is more than the overview's calls or triangles: the ghosts of the inner
+ * models then go, those the step does not speak of first, and the body and the wheels stay to say which car it is.
+ */
+export function showStep(model: CarAssembly, step: HowStep, phone: boolean): HighlightOverlay | null {
+  const ghosts = [
+    { root: model.engineModel.group, systems: ['engine', 'gearbox'] },
+    { root: model.gearboxModel.group, systems: ['gearbox', 'final-drive', 'engine'] },
+    ...(model.axleModel ? [{ root: model.axleModel.group, systems: ['final-drive'] }] : []),
+  ];
+  for (const { root } of ghosts) root.visible = true;
+  model.glowPower(false);
+  model.focusSystem(step.system);
+  // The line of fuel, which the engine in focus shows running, belongs to the step of the drop alone.
+  model.fuelTank?.setFlow(step.id === 'fuel');
+  const parts = LIT[step.id];
+  const light = parts ? new HighlightOverlay(partsOf(model, parts).filter(({ mesh }) => mesh.layers.isEnabled(0)), POWER) : null;
+  const room = (): number => PHONE_DRAWS.budget - PHONE_DRAWS.reserve - drawCalls(model.group);
+  if (phone && step.system) {
+    for (const { root, systems } of [...ghosts].reverse()) {
+      if (room() >= 0 && drawnTriangles(model.group) <= PHONE_TRIANGLES) break;
+      if (!systems.includes(step.system)) root.visible = false;
+    }
+  }
+  // The whole way lit from the engine to the wheels, as much of it as a phone has calls left for.
+  if (!step.system) model.glowPower(true, phone, room());
+  return light;
+}
+
+/** Triangles of what is drawn now, for the budget. */
+export function drawnTriangles(root: THREE.Object3D): number {
+  let n = 0;
+  root.traverse((o) => {
+    const mesh = o as THREE.InstancedMesh;
+    if (!mesh.isMesh || !drawn(mesh)) return;
+    const { index, attributes } = mesh.geometry;
+    n += ((index ? index.count : attributes.position!.count) / 3) * (mesh.isInstancedMesh ? mesh.count : 1);
+  });
+  return Math.round(n);
+}

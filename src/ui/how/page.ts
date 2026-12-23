@@ -1,0 +1,302 @@
+// «How a car works» (#/how[/<step>]), the beginner's route: ten steps from a drop of fuel to the wheel on one real car
+// (steps.ts), the third page of the car section, which CarHost mounts and hides like the builder. The page is light: it
+// draws the TitleBlock and the card of the step at once, and the 3D (scene.ts, a chunk with the car's models) comes
+// after the card is on the screen.
+//
+// Moving between steps is another address (router.push), so Back returns to the step before; the car stays on the stage
+// and only the camera flies. The card is the shell's card of a demonstration (stepCardHtml): under the TitleBlock on a
+// wide screen, a sheet at the bottom of a phone, where a swipe turns the steps. ← → and ItemNav walk the steps too
+// (TitleState.walk). «About the route» on the right is closed until the visitor asks.
+//
+// The card is as tall as its tallest step, so its buttons stay under the finger, and the page is laid out once: a new
+// layout frames the whole car again (Stage.resize), which between two steps would be a jump.
+
+import { withDictionaries } from '../../i18n/dictionaries.ts';
+import { t } from '../../i18n/t.ts';
+import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
+import type { PanelSizes, Route, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
+import type { HowScene } from './scene.ts';
+import { HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep } from './steps.ts';
+import './how.css';
+
+const BODY_CLASS = 'section-how';
+/** The shell's class for a closed right panel, which its layout keeps on <body> whatever the section. */
+const PANEL_CLOSED = 'panel-closed';
+const PANEL_W = 380;
+/** A swipe over the card: this far, and at least twice as far across as along. */
+const SWIPE_PX = 50;
+
+/** The 3D and what the panel says about the numbers, each after its English: the cards of the car's parts come with it. */
+const loadScene = () =>
+  Promise.all([
+    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./scene.ts')),
+    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./about.ts')),
+    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./figures.ts')),
+  ]);
+
+/** The TitleBlock of a step: the route's name, its car, and the steps on both sides. */
+export function howTitle(at: number): TitleState {
+  const link = (step: HowStep | undefined) => (step ? { href: howHref(step.id), title: step.title() } : undefined);
+  return {
+    title: t('Як працює авто'),
+    sub: t('Десять кроків від краплі пального до колеса на BMW M3 (E30)'),
+    walk: {
+      prev: link(HOW_STEPS[at - 1]),
+      next: link(HOW_STEPS[at + 1]),
+      words: {
+        prev: t('Попередній'),
+        next: t('Наступний'),
+        prevItem: t('Попередній крок'),
+        nextItem: t('Наступний крок'),
+        either: t('Попередній або наступний крок'),
+        other: t('інший крок'),
+      },
+    },
+  };
+}
+
+/** The card of step `at`. */
+export const howCardHtml = (at: number): string =>
+  stepCardHtml({
+    name: t('Як працює авто'),
+    at,
+    count: HOW_STEPS.length,
+    counter: t('Крок {n} з {count}', { n: at + 1, count: HOW_STEPS.length }),
+    title: HOW_STEPS[at]!.title(),
+    text: HOW_STEPS[at]!.text(),
+  });
+
+/** Which way a finger that moved this far turns the steps: a swipe to the left goes on, as a page is turned. */
+export function swipeMove(dx: number, dy: number): 'prev' | 'next' | null {
+  if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < 2 * Math.abs(dy)) return null;
+  return dx < 0 ? 'next' : 'prev';
+}
+
+const panelHtml = (): string => `<div class="panel-scroll how-panel" id="how-panel" tabindex="0">
+    <p>${t('Маршрут стоїть на одному авто від першого до останнього кроку: BMW M3 (E30). Його двигун, коробка, кардан і диференціал стоять один за одним, тож шлях сили видно як лінію. Зчеплення тут із педаллю, а циліндрів чотири.')}</p>
+    <p>${t('Більшість сучасних авто влаштовані інакше: двигун стоїть упоперек, а сила йде на передні колеса.')}</p>
+    <div id="how-from"></div>
+  </div>`;
+
+export class HowPage {
+  private ctx!: SectionContext;
+  private card!: HTMLElement;
+  private at = 0;
+  private shown = false;
+  private small = false;
+  private scene: HowScene | null = null;
+  private loading: Promise<void> | null = null;
+  /** The visitor has seen the car whole before the first flight. */
+  private opened = false;
+  private borrowed: Array<() => void> = [];
+  /** The card's width its height was measured at. */
+  private measured = 0;
+
+  mount(ctx: SectionContext): void {
+    this.ctx = ctx;
+    ctx.slots.panel.add(panelHtml());
+    const card = document.createElement('section');
+    card.className = 'demo-card how-card';
+    card.id = 'how-card';
+    card.setAttribute('aria-label', t('Крок маршруту'));
+    card.setAttribute('aria-live', 'polite');
+    ctx.slots.status.add(card);
+    this.card = card;
+    card.addEventListener('click', (event) => {
+      const move = (event.target as Element).closest<HTMLButtonElement>('[data-demo-move]')?.dataset.demoMove;
+      if (move === 'prev' || move === 'next') this.go(move);
+    });
+    let down: { id: number; x: number; y: number } | null = null;
+    card.addEventListener('pointerdown', (event) => {
+      // A slider or another control of the step takes the finger itself.
+      const control = (event.target as Element).closest('input, [role="slider"]');
+      down = event.pointerType !== 'mouse' && !control ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+    });
+    card.addEventListener('pointerup', (event) => {
+      if (down?.id !== event.pointerId) return;
+      const move = swipeMove(event.clientX - down.x, event.clientY - down.y);
+      down = null;
+      if (move) this.go(move);
+    });
+    card.addEventListener('pointercancel', () => (down = null));
+    ctx.view.onChange((mode) => this.scene?.setView(mode));
+    window.__how = { page: this, stage: ctx.stage };
+  }
+
+  /** The 3D, for checks in the browser; null until its chunk has come. */
+  get view(): HowScene | null {
+    return this.scene;
+  }
+
+  private go(move: 'prev' | 'next'): void {
+    const to = demoStepAfter(this.at, HOW_STEPS.length, move)!;
+    if (to !== this.at) this.ctx.router.push(howRoute(HOW_STEPS[to]!.id));
+  }
+
+  enter(route: Route, _from: Route | null): void {
+    const at = howStepAt(route.path);
+    if (route.path.length !== 1 || route.path[0] !== HOW_STEP_IDS[at]) this.ctx.router.replace(howRoute(HOW_STEPS[at]!.id));
+    const first = !this.shown;
+    const moved = at !== this.at;
+    this.at = at;
+    if (first) this.show();
+    this.draw();
+    this.ctx.time.refresh();
+    if (this.scene) {
+      if (first) this.stand();
+      else if (moved) this.scene.show(HOW_STEPS[at]!);
+    } else {
+      void (this.loading ??= this.bring());
+    }
+  }
+
+  /** The step's words: the TitleBlock, the tab's title and the card. */
+  private draw(): void {
+    const step = HOW_STEPS[this.at]!;
+    this.ctx.title.set(howTitle(this.at));
+    document.title = t('{title}. Анатомія авто', { title: `${step.title()}. ${t('Як працює авто')}` });
+    // A button pressed keeps the focus over the drawing, or the other one once it has gone inactive at an end.
+    const pressed = this.card.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.demoMove : undefined;
+    this.card.innerHTML = howCardHtml(this.at);
+    if (step.live) this.card.querySelector('.demo-card-extra')!.innerHTML = `<p class="how-try"><strong>${t('Спробуй:')}</strong> ${step.try()}</p>`;
+    this.card.scrollTop = 0;
+    if (pressed) {
+      const button = (move: string) => this.card.querySelector<HTMLButtonElement>(`[data-demo-move="${move}"]:not(:disabled)`);
+      (button(pressed) ?? button(pressed === 'next' ? 'prev' : 'next'))?.focus();
+    }
+  }
+
+  /** The 3D's chunk, after the card has been painted: building the car takes the main thread for a moment. */
+  private async bring(): Promise<void> {
+    const status = this.ctx.status.card('how-loading');
+    status.set({ text: t('Збираю авто…') });
+    status.show(true);
+    try {
+      const [[scene, about, figures]] = await Promise.all([loadScene(), painted()]);
+      this.scene = new scene.HowScene(this.ctx);
+      this.ctx.slots.root.querySelector('#how-from')!.innerHTML = about.whereFromHtml(figures.howFigures());
+      if (this.shown) this.stand();
+    } catch (error) {
+      console.error(error);
+      this.loading = null;
+      status.set({ text: t('Не вдалося завантажити модель. Слова кроків читаються й без неї.'), tone: 'bad' });
+      return;
+    }
+    status.show(false);
+  }
+
+  /** The car on the stage at the step shown: whole first for a visitor who comes to the route, then the flight. */
+  private stand(): void {
+    const scene = this.scene!;
+    scene.layout(this.small);
+    scene.enter(!this.opened);
+    scene.show(HOW_STEPS[this.at]!, this.opened ? 0 : undefined);
+    this.opened = true;
+  }
+
+  private show(): void {
+    this.shown = true;
+    const { stage, slots, audio, keys, panels, view } = this.ctx;
+    audio.suspend();
+    const canvas = stage.renderer.domElement;
+    const results = slots.results.parent;
+    const body = document.body;
+    const panelToggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
+    this.borrowed = [
+      borrow(() => document.title, (v) => (document.title = v)),
+      borrow(() => slots.panelTitle.textContent, (v) => (slots.panelTitle.textContent = v)),
+      borrow(() => canvas.getAttribute('aria-label') ?? '', (v) => canvas.setAttribute('aria-label', v), t('Тривимірна модель авто на кроці маршруту. Перетягуй, щоб обертати, коліщатком наближай, клацни деталь, щоб дізнатися, що це.')),
+      borrow(() => results.hidden, (v) => (results.hidden = v), true),
+      borrow(() => stage.fitScale, (v) => (stage.fitScale = v)),
+      borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
+      // As in the overview: no floor shadow on a phone, which would draw every big body a second time.
+      borrow(() => stage.shadows, (v) => stage.setShadows(v), !this.small),
+      borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
+      // The route is read on its card; what stands behind the numbers waits, closed, on the right.
+      borrow(() => panels.isOpen('right'), (v) => panels.setOpen('right', v), false),
+    ];
+    if (panelToggle) this.borrowed.push(borrow(() => panelToggle.textContent, (v) => (panelToggle.textContent = v), t('Про маршрут')));
+    // Inside a car seen whole there is nothing to see: the route opens in the X-ray and gives the view back unless the
+    // visitor has chosen another meanwhile.
+    if (view.mode === 'solid') {
+      view.set('xray');
+      this.borrowed.push(() => {
+        if (view.mode === 'xray') view.set('solid');
+      });
+    }
+    slots.partCard.hidden = true;
+    keys.use(['car/how']);
+    panels.frame({ kind: 'catalogue', about: t('Про маршрут') });
+  }
+
+  leave(_to: Route): void {
+    if (!this.shown) return;
+    this.shown = false;
+    this.scene?.leave();
+    this.ctx.slots.partCard.hidden = true;
+    for (const giveBack of this.borrowed.reverse()) giveBack();
+    this.borrowed = [];
+    document.body.style.removeProperty('--dash-h');
+  }
+
+  frame(dt: number): void {
+    this.scene?.frame(dt);
+  }
+
+  layout(viewport: Viewport): PanelSizes {
+    this.small = viewport.small;
+    if (this.shown) this.ctx.stage.setShadows(!viewport.small);
+    this.scene?.layout(viewport.small);
+    this.measure();
+    const dash = viewport.small && this.shown ? this.card.offsetHeight : 0;
+    // The car is framed beside the card on a wide screen, and under the TitleBlock on a phone.
+    const title = this.ctx.slots.title.parent.getBoundingClientRect().bottom;
+    const cover = !this.shown ? undefined : viewport.small ? { top: title } : { left: this.card.getBoundingClientRect().right };
+    // What stands on the dash of another page (the row of tools, the scale) stands on the sheet here.
+    if (this.shown) document.body.style.setProperty('--dash-h', `${dash}px`);
+    return { right: PANEL_W, left: 0, dash, cover, rightLabel: t('Про маршрут') };
+  }
+
+  laidOut(): void {
+    this.scene?.laidOut();
+  }
+
+  /** Makes the card as tall as its tallest step at this width. */
+  private measure(): void {
+    const { card } = this;
+    if (!this.shown || !card.offsetWidth || card.offsetWidth === this.measured) return;
+    this.measured = card.offsetWidth;
+    card.style.minHeight = '';
+    const kept = [...card.childNodes];
+    let tallest = card.offsetHeight;
+    for (let at = 0; at < HOW_STEPS.length; at++) {
+      card.innerHTML = howCardHtml(at);
+      tallest = Math.max(tallest, card.offsetHeight);
+    }
+    card.replaceChildren(...kept);
+    card.style.minHeight = `${tallest}px`;
+  }
+
+  time(): TimeCapabilities {
+    if (HOW_STEPS[this.at]!.motion === 'rest') return { modes: [] };
+    const why = t('На маршруті двигун крутиться сповільнено, щоб кожен рух було видно.');
+    return { modes: ['readable'], unavailable: { slow: why, real: why, slowdown: why } };
+  }
+}
+
+/** Two frames: the first draws what has just been written, the second comes after it is on the screen. */
+const painted = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+
+/** Sets a shared value for as long as the page is shown, or only notes it; gives back what restores it. */
+function borrow<T>(get: () => T, set: (value: T) => void, value?: T): () => void {
+  const before = get();
+  if (value !== undefined) set(value);
+  return () => set(before);
+}
+
+declare global {
+  interface Window {
+    /** For checks in the browser console, like window.__car. */
+    __how?: { page: HowPage; stage: SectionContext['stage'] };
+  }
+}

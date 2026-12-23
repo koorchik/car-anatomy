@@ -119,16 +119,18 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'car',
     load: loadCar,
     catalogue: () => withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension'], () => import('../ui/car/catalogue.ts')).then((m) => m.CAR_CATALOGUE),
-    // A build's drive (#/car/designer/<code>?m=drive) is the builder's, though the overview's page shows it.
-    kind: designerOr,
+    // A build's drive (#/car/designer/<code>?m=drive) is the builder's, though the overview's page shows it. «How a car
+    // works» (#/how/<step>) walks its own ten steps.
+    kind: (route) => (route.page === 'how' ? 'tool' : designerOr(route)),
     pages: [
       { key: 'overview', href: `#/car/${DEFAULT_CAR}`, at: (route) => carModeTabHref(route, 'overview') },
+      { key: 'how', href: '#/how' },
       { key: 'lift', href: carModeHref(DEFAULT_CAR, 'lift'), at: (route) => carModeTabHref(route, 'lift') },
       { key: 'drive', href: carModeHref(DEFAULT_CAR, 'drive'), at: (route) => carModeTabHref(route, 'drive') },
       { key: 'lap', href: carModeHref(DEFAULT_CAR, 'lap'), at: (route) => carModeTabHref(route, 'lap') },
       { key: 'designer', href: '#/car/designer' },
     ],
-    tab: (route) => carMode(route) ?? 'designer',
+    tab: (route) => (route.page === 'how' ? 'how' : (carMode(route) ?? 'designer')),
   },
 ];
 
