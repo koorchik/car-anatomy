@@ -33,6 +33,8 @@ export class SceneVoice {
   private volume = VOLUME;
   private muted = false;
   private listen: ListenPosition = 'exhaust';
+  /** The visitor picked the place here: it stays, whatever the engine is heard from. */
+  private picked = false;
   // What the scene said on this frame.
   private readonly slip: TyreSlip = newTyreSlip();
   private onRoad = false;
@@ -48,7 +50,10 @@ export class SceneVoice {
       volume: (volume) => this.set({ volume, muted: volume === 0 }),
     });
     const places = root.querySelector<HTMLSelectElement>('.dlp-listen')!;
-    places.addEventListener('change', () => this.set({ listen: places.value as ListenPosition }));
+    places.addEventListener('change', () => {
+      this.picked = true;
+      this.set({ listen: places.value as ListenPosition });
+    });
     // Any press in the column is a gesture the browser lets the sound start from.
     root.addEventListener('click', () => this.wake());
     this.columns.push({ column, root });
@@ -82,13 +87,15 @@ export class SceneVoice {
     return true;
   }
 
-  /** The page came. It is heard from where the site's engine was last heard from. */
+  /** The page came. Until the visitor picks a place here, it is heard from where the site's engine was last heard from. */
   enter(listen: ListenPosition | undefined): void {
-    if (listen) this.set({ listen });
+    if (listen && !this.picked) this.set({ listen });
     this.sound.pause(false);
   }
 
   leave(): void {
+    // The voice waits with its last note: without this the visitor would hear it again on coming back.
+    this.send(0);
     this.sound.pause(true);
   }
 

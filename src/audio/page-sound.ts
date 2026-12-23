@@ -91,6 +91,7 @@ export class PageSound {
     gain?.gain.setTargetAtTime(quiet ? 0 : this.level, ctx.currentTime, HUSH_S / 4);
     if (this.hush !== null) clearTimeout(this.hush);
     this.hush = quiet ? setTimeout(() => void ctx.suspend(), HUSH_S * 1000) : null;
-    if (!quiet && ctx.state !== 'running') void ctx.resume();
+    // Not only when it says suspended: a suspend() still on its way would win over a visitor who came straight back.
+    if (!quiet) void ctx.resume();
   }
 }
