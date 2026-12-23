@@ -29,6 +29,7 @@ import { DctDrive } from '../drivetrain/control/dct-car.ts';
 import { DrivelineControl, type DrivelineControlSpec } from '../drivetrain/control/driveline.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
 import { LiveBrakes, type LiveBrakesSpec } from '../brakes/live.ts';
+import type { MetresPerS, Seconds } from '../shared/units.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
@@ -261,7 +262,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     else this.control.step(s, veh.bus, input, dt);
     const bus = veh.bus;
     // In place of the pedal's torque that the control has just written.
-    this.brakes?.step(this.control.brake, bus, dt);
+    this.brakes?.step(this.control.brake, bus, dt as Seconds);
     const floored = this.control.spec.brakeNm;
     for (let i = 0; i < WHEELS; i++) {
       const own = this.wheelBrake[i]! * floored[i]!;
@@ -276,7 +277,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     }
     veh.step(dt);
     this.driveline?.afterStep(bus, dt);
-    this.brakes?.afterStep(bus, this.chassis.v, dt);
+    this.brakes?.afterStep(bus, this.chassis.v as MetresPerS, dt as Seconds);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.chassis.v, this.chassis.ax, dt);
     this.lap?.afterStep(this.control, bus, this.drivenTyre, this.amt?.active);
     this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);

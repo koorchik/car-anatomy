@@ -123,6 +123,39 @@ describe.each(CARS)('the brakes of the %s', (id) => {
   }, RUNS_MS);
 });
 
+describe("the visitor's own foot on the straight", () => {
+  /** From 100 km/h with the pedal held where it is: the way, m, and how long the anti-lock works and is told of, ms. */
+  const stop = (d: DriveBuild, pedal: number) => {
+    const { sim, load } = onCrank(d);
+    load.command({ kind: 'vehicle', action: 'launch', on: true });
+    while (load.chassis.v < 100 / 3.6) sim.step(DT);
+    load.command({ kind: 'vehicle', action: 'launch', on: false });
+    load.command({ kind: 'vehicle', action: 'brake', value: pedal });
+    const from = load.chassis.x;
+    let [works, held] = [0, 0];
+    while (load.chassis.v > 0.1) {
+      sim.step(DT);
+      if (!load.brakes) continue;
+      if (load.brakes.frame().antiLock) works++;
+      else if (load.brakes.system.pressure[RL]! < load.brakes.system.foot.pressure[RL]!) held++;
+    }
+    return { metres: load.chassis.x - from, works, held };
+  };
+
+  it('all the way down has the anti-lock at work, and stops the car in less than brakes that lock', () => {
+    const d = drives[GT4];
+    const [locked, own] = [stop(d, 1), stop(withOwnBrakes(d), 1)];
+    expect(own.metres).toBeLessThan(0.9 * locked.metres);
+    expect(own.works).toBeGreaterThan(1500);
+  }, RUNS_MS);
+
+  it('a light one has it asleep, though the unit holds the rear axle back a little', () => {
+    const own = stop(withOwnBrakes(drives[GT4]), 0.1);
+    expect(own.works).toBe(0);
+    expect(own.held).toBeGreaterThan(100);
+  }, RUNS_MS);
+});
+
 describe('the hand-over between threads', () => {
   it('goes on bit for bit from the middle of a braking, on a copy that had other brakes before included', () => {
     const d = withOwnBrakes(drives[GT4]);

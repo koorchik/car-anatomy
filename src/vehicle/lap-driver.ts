@@ -38,6 +38,7 @@
 
 import type { ManualControl } from '../drivetrain/control/manual.ts';
 import type { CrankInput, EngineRequest } from '../engine/load.ts';
+import type { Newtons } from '../shared/units.ts';
 import type { PathPoint } from '../suspension/driver.ts';
 import { BrakeFeel } from './brake-feel.ts';
 import type { RoadChassis } from './road-chassis.ts';
@@ -110,10 +111,12 @@ const LINE_M = 40;
 
 /** The brakes under the driver's foot when they are the car's own (src/brakes/live.ts): what the foot knows of them cold. */
 export interface FootBrakes {
-  /** The pedal, 0 … 1, for a force at the road, N. */
-  pedalFor(force: number): number;
-  /** And back: the force at the road, N, of a pedal, 0 … 1. */
-  forceAt(pedal: number): number;
+  /** The pedal, 0 … 1, for a force at the road. */
+  pedalFor(force: Newtons): number;
+  /** And back: the force at the road of a pedal, 0 … 1. */
+  forceAt(pedal: number): Newtons;
+  /** The car's own anti-lock works under the foot. */
+  readonly trembles: boolean;
 }
 
 const PHASE_NAMES = ['idle', 'drive', 'visitor'] as const;
@@ -345,7 +348,7 @@ export class LapDriver {
     let throttle = 0;
     let brake = 0;
     if (asked >= -COAST) throttle = Math.min(1, Math.max(0, (sp.massKg * Math.max(0, asked)) / Math.max(1, driveMaxN)));
-    else if (this.brakes) brake = this.brakes.pedalFor(this.feel!.effort * sp.massKg * -asked);
+    else if (this.brakes) brake = this.brakes.pedalFor((this.feel!.effort * sp.massKg * -asked) as Newtons);
     else brake = Math.min(1, Math.max(0, (sp.massKg * -asked) / Math.max(1, brakeMaxN)));
     // The integral grows only while the pedals are free to answer it.
     const free = (throttle > 0 && throttle < 1) || (brake > 0 && brake < 1) || (throttle === 0 && brake === 0);
@@ -362,7 +365,7 @@ export class LapDriver {
     if (this.feel) {
       const own = brake > 0 && !visitorGas && !visitorBrake && asked < -COAST;
       const { massKg } = sp;
-      if (own) this.feel.press(this.brakes!.forceAt(brake) / massKg, -road.ax, this.trembles, dt);
+      if (own) this.feel.press(this.brakes!.forceAt(brake) / massKg, -road.ax, this.trembles || this.brakes!.trembles, dt);
       else if (this.feel.release(this.brakes!.forceAt(1) / massKg, sp.brakeDecel * this.pace * this.pace, -road.ax, dt)) this.replan();
     }
     if (visitorGas || visitorBrake) {

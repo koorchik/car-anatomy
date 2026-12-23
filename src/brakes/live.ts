@@ -15,15 +15,15 @@
 
 import type { FreeCar } from '../suspension/free-car.ts';
 import { RL, WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
-import { electronicsOf } from './abs.ts';
-import { BrakeUnit, newSensorReadings, VALVE, type SensorReadings } from './control.ts';
+import { AntiLockControl, electronicsOf, PHASE } from './abs.ts';
+import { BrakeUnit, newSensorReadings, type SensorReadings } from './control.ts';
 import { padMu } from './friction.ts';
 import { Hydraulics, newHydraulicState } from './hydraulics.ts';
 import { readSensors, unitCarOf } from './runs/free-car-unit.ts';
 import { PEDAL_MAX } from './pedal.ts';
 import { axleBrake, type BrakeSpec } from './spec.ts';
 import { BrakeSystem } from './system.ts';
-import type { Celsius, Ms, N, S } from './units.ts';
+import type { Celsius, M, Ms, N, S } from './units.ts';
 import { ColdBrakes } from './wheel-brakes.ts';
 
 /** The foot's force with the pedal at 1. */
@@ -32,8 +32,8 @@ export const FOOT_MAX = PEDAL_MAX;
 /** Plain data for either thread. */
 export interface LiveBrakesSpec {
   spec: BrakeSpec;
-  /** Rolling radius of each wheel, m, in the order of wheel-bus.ts. */
-  radius: number[];
+  /** Rolling radius of each wheel, in the order of wheel-bus.ts. */
+  radius: M[];
 }
 
 /** What a page shows of the brakes; wheels in the order FL, FR, RL, RR. */
@@ -41,21 +41,21 @@ export interface LiveBrakesFrame {
   /** Mean temperature of each disc or drum, and of its rubbed face, °C. */
   discC: Float64Array;
   faceC: Float64Array;
-  /** The hottest calliper's fluid, and where it boils, °C. */
-  fluidC: number;
-  boilsC: number;
-  /** The foot's force, N, and the pedal on the floor with no more pressure to come. */
-  footN: number;
+  /** The hottest calliper's fluid, and where it boils. */
+  fluidC: Celsius;
+  boilsC: Celsius;
+  /** The foot's force, and the pedal on the floor with no more pressure to come. */
+  footN: N;
   floored: boolean;
   /** Share of the cold brakes' force that the hot pads have lost at the same pressure, 0 … 1. */
   fade: number;
-  /** The anti-lock holds a wheel back now. */
+  /** The anti-lock works on a wheel now, and the pedal trembles. The quiet hold on the rear axle (EBD) does not count. */
   antiLock: boolean;
   coldOnly: boolean;
 }
 
 export const newLiveBrakesFrame = (): LiveBrakesFrame => ({
-  discC: new Float64Array(WHEELS), faceC: new Float64Array(WHEELS), fluidC: 0, boilsC: 0, footN: 0, floored: false, fade: 0, antiLock: false, coldOnly: false,
+  discC: new Float64Array(WHEELS), faceC: new Float64Array(WHEELS), fluidC: 0 as Celsius, boilsC: 0 as Celsius, footN: 0 as N, floored: false, fade: 0, antiLock: false, coldOnly: false,
 });
 
 /** Points of the cold brakes' force over the pedal. */
@@ -70,6 +70,7 @@ export class LiveBrakes {
   private readonly car: FreeCar | null;
   private readonly sensors = newSensorReadings();
   private readonly unit: BrakeUnit | null;
+  private readonly antiLock: AntiLockControl | null;
   private readonly systemSize: number;
   private held = false;
   /** Speed of each wheel as the step began, rad/s, and its mean over the step. */
@@ -82,6 +83,7 @@ export class LiveBrakes {
     this.car = car;
     const unitCar = car && spec.abs ? unitCarOf(car) : null;
     this.unit = unitCar && new BrakeUnit(unitCar, electronicsOf(spec, unitCar));
+    this.antiLock = this.unit?.controllers.find((c) => c instanceof AntiLockControl) ?? null;
     this.system = new BrakeSystem(spec, { radius, ...(this.unit ? { unit: this.unit } : {}) });
     this.systemSize = this.system.snapshotSize();
     const hydraulics = new Hydraulics(spec);
@@ -108,8 +110,15 @@ export class LiveBrakes {
     this.system.cool();
   }
 
-  /** The pedal, 0 … 1, at which the brakes, were they cold, hold the car back with a force at the road, N; 1 past what they have. */
-  pedalFor(force: number): number {
+  /** The anti-lock works on a wheel, and the driver's foot feels its pump. */
+  get trembles(): boolean {
+    const phase = this.antiLock?.phase;
+    if (phase) for (let w = 0; w < WHEELS; w++) if (phase[w] !== PHASE.off) return true;
+    return false;
+  }
+
+  /** The pedal, 0 … 1, at which the brakes, were they cold, hold the car back with a force at the road; 1 past what they have. */
+  pedalFor(force: N): number {
     const F = this.coldForce;
     if (!(force > 0)) return 0;
     if (force >= F[PEDAL_POINTS]!) return 1;
@@ -123,28 +132,28 @@ export class LiveBrakes {
     return (lo + (force - F[lo]!) / (F[hi]! - F[lo]!)) / PEDAL_POINTS;
   }
 
-  /** The force at the road, N, that a pedal, 0 … 1, gives with the brakes cold. */
-  forceAt(pedal: number): number {
+  /** The force at the road that a pedal, 0 … 1, gives with the brakes cold. */
+  forceAt(pedal: number): N {
     const at = pedal * PEDAL_POINTS;
     const i = Math.min(PEDAL_POINTS - 1, Math.floor(at));
-    return this.coldForce[i]! + (at - i) * (this.coldForce[i + 1]! - this.coldForce[i]!);
+    return (this.coldForce[i]! + (at - i) * (this.coldForce[i + 1]! - this.coldForce[i]!)) as N;
   }
 
   /** Before the car's step of dt: the torque each brake holds under the pedal, into bus.brakeNm. */
-  step(pedal: number, bus: WheelBus, dt: number): void {
+  step(pedal: number, bus: WheelBus, dt: S): void {
     const { system, pedalNm } = this;
     this.spin.set(bus.omega);
-    const pressure = system.press((pedal * FOOT_MAX) as N, this.unit ? readSensors(this.car!, this.sensors) : undefined, dt as S);
+    const pressure = system.press((pedal * FOOT_MAX) as N, this.unit ? readSensors(this.car!, this.sensors) : undefined, dt);
     system.torques(pressure, bus.omega, pedalNm);
     bus.brakeNm.set(pedalNm);
   }
 
   /** After the car's step: the heat of what every brake took from its wheel, with the wheel's mean speed over the step. */
-  afterStep(bus: WheelBus, v: number, dt: number): void {
+  afterStep(bus: WheelBus, v: Ms, dt: S): void {
     if (this.held) return;
     const { spin } = this;
     for (let w = 0; w < WHEELS; w++) spin[w] = (spin[w]! + bus.omega[w]!) / 2;
-    this.system.afterStep(bus.brakeNm, spin, v as Ms, dt as S);
+    this.system.afterStep(bus.brakeNm, spin, v, dt);
   }
 
   frame(into?: LiveBrakesFrame): LiveBrakesFrame {
@@ -164,12 +173,12 @@ export class LiveBrakes {
       hot += size * wheel.cStar(this.muAt(w, surface), true);
       cold += size * wheel.cStar(this.muAt(w, system.heat[w]!.air), true);
     }
-    f.fluidC = fluid;
+    f.fluidC = fluid as Celsius;
     f.boilsC = system.boiling;
-    f.footN = system.foot.pushrodN / system.spec.pedalRatio;
+    f.footN = (system.foot.pushrodN / system.spec.pedalRatio) as N;
     f.floored = system.foot.floored;
     f.fade = Math.max(0, 1 - hot / cold);
-    f.antiLock = this.unit !== null && this.unit.modulator.valve.some((v) => v !== VALVE.open);
+    f.antiLock = this.trembles;
     f.coldOnly = this.held;
     return f;
   }
