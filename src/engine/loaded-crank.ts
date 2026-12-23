@@ -51,6 +51,7 @@ export interface CrankSnapshot {
   idleIntegral: number;
   limiter: boolean;
   stallTime: number;
+  stoodTime: number;
   engaged: boolean;
   caught: boolean;
   engineNm: number;
@@ -114,6 +115,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
       idleIntegral: this.idleIntegral,
       limiter: this.limiter,
       stallTime: this.stallTime,
+      stoodTime: this.stoodTime,
       engaged: this.engaged,
       caught: this.caught,
       engineNm: this.engineNm,
@@ -129,6 +131,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     this.idleIntegral = s.idleIntegral;
     this.limiter = s.limiter;
     this.stallTime = s.stallTime;
+    this.stoodTime = s.stoodTime;
     this.engaged = s.engaged && s.load !== null;
     this.caught = s.caught;
     this.engineNm = s.engineNm;
