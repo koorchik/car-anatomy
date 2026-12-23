@@ -748,7 +748,7 @@ export function simulate(cylinder: Cylinder, operating: Operating, out: CycleRec
   sums.exhaustTemperature = g.exhaustK as KelvinAbsolute;
   sums.netPressure = (sums.netWork / s.chamber.swept) as Pascals;
   sums.pumpingPressure = (sums.grossPressure - sums.netPressure) as Pascals;
-  sums.efficiency = s.fire ? sums.netWork / (sums.fuel * operating.fuel.heat) : 0;
+  sums.efficiency = s.fire && sums.fuel > 0 ? sums.netWork / (sums.fuel * operating.fuel.heat) : 0;
   findPeak(record);
   return record;
 }
