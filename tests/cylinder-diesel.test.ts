@@ -4,11 +4,11 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { fireRise, firstBurnRate } from '../src/combustion/diesel.ts';
-import { INJECTION_PRESSURE, injectionOf, ownStart } from '../src/combustion/injector.ts';
+import { injectionOf, ownStart } from '../src/combustion/injector.ts';
 import { breakupTime, jetLength } from '../src/combustion/jet.ts';
 import { engineById, ENGINES } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import type { CrankDegrees, CrankRpm, Kilograms, KgPerM3, Metres, Seconds } from '../src/shared/units.ts';
+import type { CrankDegrees, CrankRpm, Kilograms, KgPerM3, Metres, Pascals, Seconds } from '../src/shared/units.ts';
 
 const context = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, style: {}, setAttribute: () => {}, getContext: () => context }) });
@@ -16,7 +16,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, style: 
 const { DieselRun } = await import('../src/ui/cylinder/diesel-run.ts');
 const { DIESEL_CONTROLS } = await import('../src/ui/cylinder/diesel-controls.ts');
 const { DIESEL_DEMO } = await import('../src/ui/cylinder/diesel-demos.ts');
-const { dieselFigures, dieselLine } = await import('../src/ui/cylinder/diesel-figures.ts');
+const { dieselFigures, dieselLine, mainWait } = await import('../src/ui/cylinder/diesel-figures.ts');
 const { clampDiesel } = await import('../src/ui/cylinder/diesel-setup.ts');
 const { finish } = await import('../src/ui/cylinder/run.ts');
 const { CYLINDER_WALK, DIESEL_WALK } = await import('../src/ui/cylinder/choice.ts');
@@ -67,10 +67,29 @@ describe('the injector and its jets', () => {
       expect(now).toBeGreaterThanOrEqual(last);
       last = now;
     }
-    // Zhou et al. measured 40 to 60 mm after 1 ms at 1200 bar, 0.28 mm and these densities; here the hole is half that.
-    expect(at(1)).toBeGreaterThan(0.02);
-    expect(at(1)).toBeLessThan(0.06);
-    expect(INJECTION_PRESSURE).toBeGreaterThan(0);
+  });
+
+  it('reach as far as measured jets do', () => {
+    // Zhou et al. (ICLASS 2021), figure 4a, read off: 1200 bar through 0.28 mm for 2 ms; density, ms, mm.
+    for (const [air, ms, mm] of [[20, 1, 80], [40, 1, 64], [60, 1, 56], [20, 2, 110], [40, 2, 92], [60, 2, 78], [40, 8, 157], [60, 8, 140]] as const) {
+      const length = 1e3 * jetLength((ms / 1e3) as Seconds, 2e-3 as Seconds, 0.28e-3 as Metres, air as KgPerM3, 1200e5 as Pascals);
+      expect(Math.abs(length / mm - 1), `${air} kg/m³ after ${ms} ms: ${length.toFixed(0)} mm for ${mm}`).toBeLessThan(0.12);
+    }
+  });
+
+  it('never draw back, however short the injection', () => {
+    const [hole, air] = [150e-6 as Metres, 15 as KgPerM3];
+    for (const open of [0.1, 0.4, 0.6, 1, 4]) {
+      const breaks = breakupTime(hole, air);
+      let last = 0;
+      for (let k = 1; k <= 400; k++) {
+        const now = jetLength((k * 0.02 * breaks) as Seconds, (open * breaks) as Seconds, hole, air);
+        expect(now, `open for ${open} of the break-up`).toBeGreaterThanOrEqual(last);
+        // Nor leap: a fiftieth of the break-up time is at most a fiftieth of its length.
+        expect(now - last).toBeLessThan(0.0201 * jetLength((0.9999 * breaks) as Seconds, breaks, hole, air));
+        last = now;
+      }
+    }
   });
 });
 
@@ -160,7 +179,11 @@ describe('the controls of a diesel', () => {
       const without = set(run, { pilot: false, rpm });
       const start = without.operating.injection!.start;
       const plain = { wait: without.diesel!.mainIgnition! - start, rise: fireRise(without).rate, first: firstBurnRate(without) };
+      const waited = mainWait(without)!;
       const record = set(run, { pilot: true, rpm });
+      // The line under the charts speaks of the same wait, not of the pilot's own longer one.
+      expect(mainWait(record)!, id).toBeLessThan(0.8 * waited);
+      expect(dieselLine(run).map((part) => part.text).join(''), id).toContain('Головна порція чекала');
       expect(record.diesel!.mainIgnition! - start, id).toBeLessThan(0.8 * plain.wait);
       expect(fireRise(record).rate, id).toBeLessThan(0.96 * plain.rise);
       expect(firstBurnRate(record), id).toBeLessThan(0.6 * plain.first);
@@ -195,7 +218,8 @@ describe('the diesel\'s demonstration', () => {
       const share = wait!.record.diesel!.vaporised[at(wait!.record, lit)]! / wait!.record.diesel!.injected[at(wait!.record, lit)]!;
       expect(share, id).toBeGreaterThan(0.2);
       expect(share, id).toBeLessThan(0.95);
-      expect(fire!.record.sums.peakPressure, id).toBeGreaterThan(1.1 * fire!.record.pressure[0]! * 0.9);
+      // The pressure leaps from where the fuel lights, though the piston is about to let go.
+      expect(fire!.record.sums.peakPressure, id).toBeGreaterThan(1.1 * fire!.record.pressure[at(fire!.record, lit)]!);
       // Half the fuel in the same air: all of it burns, the exhaust is far colder.
       const [a, b] = [half!.record.sums, half!.before!.sums];
       expect(a.fuel / b.fuel, id).toBeCloseTo(0.5, 1);

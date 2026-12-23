@@ -4,6 +4,7 @@
 import { runInNewContext } from 'node:vm';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { pistonTravel } from '../src/combustion/chamber.ts';
 import { CYCLE_DEG } from '../src/combustion/cycle.ts';
 import { HOLES } from '../src/combustion/injector.ts';
 import { engineById } from '../src/data/engines.ts';
@@ -19,6 +20,8 @@ const { DieselGas } = await import('../src/scene/cylinder/diesel-gas.ts');
 const { CYLINDER_PARTS } = await import('../src/scene/cylinder/parts.ts');
 const { momentAt, newMoment } = await import('../src/scene/cylinder/moment.ts');
 const { UNITS } = await import('../src/scene/cylinder/scale.ts');
+const { TIP } = await import('../src/scene/cylinder/spray-shape.ts');
+const { DIESEL_ASIDE, placeValves } = await import('../src/scene/cylinder/valve-places.ts');
 const { ALONG_GLSL } = await import('../src/scene/cylinder/spray-volume.ts');
 const { DieselRun } = await import('../src/ui/cylinder/diesel-run.ts');
 const { finish } = await import('../src/ui/cylinder/run.ts');
@@ -238,7 +241,15 @@ describe('a diesel drawn', () => {
       expect(meshes).toBeLessThan(60);
       expect(triangles).toBeLessThan(80_000);
 
-      // The valves clear the injector, and the piston at the top clears the valves.
+      // The valves clear the injector, and the piston stays off them while both are open.
+      const gas = model.inside as InstanceType<typeof DieselGas>;
+      for (const v of placeValves(run.own, gas.chamber, DIESEL_ASIDE)) expect(Math.hypot(v.x, v.z) - v.radius, IDS[k]).toBeGreaterThan(1.2 * TIP.r);
+      for (let i = 0; i < record.samples; i++) {
+        const lift = Math.max(record.intakeLift[i]!, record.exhaustLift[i]!) * UNITS;
+        const room = gas.bowl.squish + pistonTravel(gas.chamber, (i * record.step) as CrankDegrees) * UNITS;
+        expect(lift, `${IDS[k]} at ${i * record.step}`).toBeLessThan(room);
+      }
+      // The piston is cut: nothing of its bowl stands in front of the plane one looks at.
       const box = new THREE.Box3();
       model.group.traverse((o) => {
         if (o.userData.part === 'cyl.bowl') box.expandByObject(o);
