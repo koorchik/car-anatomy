@@ -1,5 +1,4 @@
 {
-  "import/no-cycle": 2,
   "no-unused-private-class-members": 1,
   "typescript/no-base-to-string": 3,
   "typescript/no-redundant-type-constituents": 4,
@@ -8,6 +7,6 @@
   "typescript/no-unsafe-member-access": 49,
   "typescript/require-array-sort-compare": 12,
   "typescript/restrict-template-expressions": 3,
-  "typescript/switch-exhaustiveness-check": 17,
-  "typescript/unbound-method": 19
+  "typescript/switch-exhaustiveness-check": 15,
+  "typescript/unbound-method": 14
 }

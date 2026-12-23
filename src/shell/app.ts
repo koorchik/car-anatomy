@@ -279,9 +279,11 @@ export class Shell {
         router.swap(parseRoute(written));
         return;
       }
+      // «All engines: 132» of another section's page: the table opens over the page it leads to.
+      if (link.hasAttribute('data-table')) this.nav.tableOn(router.link(written));
       if (router.link(written) === written) return;
       event.preventDefault();
-      router.push(parseRoute(written));
+      router.follow(written);
     });
     window.__app = {
       router,
@@ -483,6 +485,9 @@ export class Shell {
   private enter(section: Section, route: Route): void {
     const from = this.route;
     this.route = route;
+    // The table lies over the page it was opened on: another address (a link in it, Back) closes it, within the section
+    // too. A page whose own address asks for the table opens it after this (ShellNav.tableOn, from mark).
+    this.context.slots.table.open(false);
     this.mark(route);
     // The card of a lost address and the home page have already left the section under them (leaveForCover).
     const left = this.away;
@@ -492,8 +497,6 @@ export class Shell {
       this.showHome(false);
     }
     if (section !== this.shown) {
-      // The table is the section's: another section's address (a link in it, Back) closes it.
-      this.context.slots.table.open(false);
       if (this.shown) {
         if (!left) this.shown.leave(route);
         this.sectionDom.claim(this.shown.id);

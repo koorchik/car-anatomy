@@ -8,14 +8,24 @@
 // wide screen, a sheet at the bottom of a phone, where a swipe turns the steps. ← → and ItemNav walk the steps too
 // (TitleState.walk). «About the route» on the right is closed until the visitor asks.
 //
+// Under the step's words the card has the row «Other ways» (others.ts): the ways deeper into the site, each with the way
+// back to this step. The page stays mounted while the visitor is there, so the step waits as it was left.
+//
 // The card is as tall as its tallest step, so its buttons stay under the finger, and the page is laid out once: a new
 // layout frames the whole car again (Stage.resize), which between two steps would be a jump.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
+import { allLabel } from '../../shell/catalogue-table.ts';
 import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
+import { SECTIONS } from '../../shell/registry.ts';
+import { CONTEXT_KEYS, type SectionId } from '../../shell/routes.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
+import { addAll, allSection, othersHtml } from './others.ts';
 import type { HowScene } from './scene.ts';
+import type { HowRoad } from './road.ts';
+import { fullestReading, ROAD_KEY_CONTEXT, RoadControls, roadControlsHtml, roadFigures, roadKeys, writeRoadFigures } from './road-controls.ts';
+import { HUMP_FACTOR, isRoadStep, newRoadChoice, newRoadReading, ROAD_READY_FROM, roadTime } from './road-steps.ts';
 import { HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep } from './steps.ts';
 import './how.css';
 
@@ -23,6 +33,8 @@ const BODY_CLASS = 'section-how';
 /** The shell's class for a closed right panel, which its layout keeps on <body> whatever the section. */
 const PANEL_CLOSED = 'panel-closed';
 const PANEL_W = 380;
+/** Stands in for 'All engines: 132' while the card is measured. */
+const WIDEST_ALL = '0'.repeat(22);
 /** A swipe over the card: this far, and at least twice as far across as along. */
 const SWIPE_PX = 50;
 
@@ -33,6 +45,13 @@ const loadScene = () =>
     withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./about.ts')),
     withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./figures.ts')),
   ]);
+
+/** Steps 7 to 9 on the road: the car builder's evaluation comes with it, and so do its words. */
+const loadRoad = () =>
+  withDictionaries(
+    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer'],
+    () => import('./road.ts'),
+  );
 
 /** The TitleBlock of a step: the route's name, its car, and the steps on both sides. */
 export function howTitle(at: number): TitleState {
@@ -55,8 +74,8 @@ export function howTitle(at: number): TitleState {
   };
 }
 
-/** The card of step `at`. */
-export const howCardHtml = (at: number): string =>
+/** The card of step `at`; `all` is 'All engines: 132' of its section once that is known. */
+export const howCardHtml = (at: number, all?: string): string =>
   stepCardHtml({
     name: t('Як працює авто'),
     at,
@@ -64,6 +83,7 @@ export const howCardHtml = (at: number): string =>
     counter: t('Крок {n} з {count}', { n: at + 1, count: HOW_STEPS.length }),
     title: HOW_STEPS[at]!.title(),
     text: HOW_STEPS[at]!.text(),
+    more: othersHtml(HOW_STEPS[at]!, all),
   });
 
 /** Which way a finger that moved this far turns the steps: a swipe to the left goes on, as a page is turned. */
@@ -96,6 +116,15 @@ export class HowPage {
   private borrowed: Array<() => void> = [];
   /** The card's width and the window's height its height was measured at. */
   private measured = '';
+  /** 'All engines: 132' of each section asked for; undefined while its catalogue is on its way. */
+  private readonly all = new Map<SectionId, string | undefined>();
+  /** Steps 7 to 9: what the visitor has chosen, the controls on the card, the runs once their chunk has come, and a press that waits for it. */
+  private readonly choice = newRoadChoice();
+  private controls: RoadControls | null = null;
+  private road: HowRoad | null = null;
+  private roadLoading: Promise<void> | null = null;
+  private roadFailed = false;
+  private pressed = false;
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -114,7 +143,7 @@ export class HowPage {
     let down: { id: number; x: number; y: number } | null = null;
     card.addEventListener('pointerdown', (event) => {
       // A slider or another control of the step takes the finger itself.
-      const control = (event.target as Element).closest('input, [role="slider"]');
+      const control = (event.target as Element).closest('input, [role="slider"], .how-others');
       down = event.pointerType !== 'mouse' && !control ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
     });
     card.addEventListener('pointerup', (event) => {
@@ -125,6 +154,7 @@ export class HowPage {
     });
     card.addEventListener('pointercancel', () => (down = null));
     ctx.view.onChange((mode) => this.scene?.setView(mode));
+    ctx.keys.bind(ROAD_KEY_CONTEXT, roadKeys(() => this.press()));
     // The card is on the screen before the site's font may be: its tallest step is measured again in the font that came.
     document.fonts.addEventListener('loadingdone', () => {
       const before = card.style.minHeight;
@@ -147,16 +177,20 @@ export class HowPage {
 
   enter(route: Route, _from: Route | null): void {
     const at = howStepAt(route.path);
-    if (route.path.length !== 1 || route.path[0] !== HOW_STEP_IDS[at]) this.ctx.router.replace(howRoute(HOW_STEPS[at]!.id));
+    // The way back to a step ends here, whatever address the visitor came by.
+    const context = CONTEXT_KEYS.some((key) => route.query[key] !== undefined);
+    if (context || route.path.length !== 1 || route.path[0] !== HOW_STEP_IDS[at]) this.ctx.router.replace({ ...howRoute(HOW_STEPS[at]!.id), query: { car: null, ret: null } });
     const first = !this.shown;
     const moved = at !== this.at;
     this.at = at;
     if (first) this.show();
     this.draw();
     this.ctx.time.refresh();
+    if (first || moved) this.startRoadStep();
     if (this.scene) {
       if (first) this.stand();
       else if (moved) this.scene.show(HOW_STEPS[at]!);
+      this.readyRoad();
     } else {
       void (this.loading ??= this.bring());
       this.notice?.show(true);
@@ -170,13 +204,109 @@ export class HowPage {
     document.title = t('{title}. Анатомія авто', { title: `${step.title()}. ${t('Як працює авто')}` });
     // A button pressed keeps the focus over the drawing, or the other one once it has gone inactive at an end.
     const pressed = this.card.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.demoMove : undefined;
-    this.card.innerHTML = howCardHtml(this.at);
-    if (step.live) this.card.querySelector('.demo-card-extra')!.innerHTML = `<p class="how-try"><strong>${t('Спробуй:')}</strong> ${step.try()}</p>`;
+    this.card.innerHTML = howCardHtml(this.at, this.all.get(allSection(step)));
+    const extra = this.card.querySelector<HTMLElement>('.demo-card-extra')!;
+    extra.innerHTML = this.extraHtml(this.at);
+    this.controls = isRoadStep(step.id)
+      ? new RoadControls(extra, this.choice, { chosen: () => this.road?.chosen(), press: () => this.press(), sound: (on) => this.setSound(on) })
+      : null;
     this.card.scrollTop = 0;
     if (pressed) {
       const button = (move: string) => this.card.querySelector<HTMLButtonElement>(`[data-demo-move="${move}"]:not(:disabled)`);
       (button(pressed) ?? button(pressed === 'next' ? 'prev' : 'next'))?.focus();
     }
+    if (this.scene) this.count(allSection(step));
+  }
+
+  /**
+   * 'All engines: 132' for the row's end, from the section's catalogue, as the home page's cards have it: once the page is idle,
+   * and after the 3D, which the visitor is waiting for. A catalogue that does not come leaves the row its chips.
+   */
+  private count(section: SectionId): void {
+    if (this.all.has(section)) return;
+    this.all.set(section, undefined);
+    const fetch = (): void => {
+      SECTIONS.find((s) => s.id === section)!
+        .catalogue()
+        .then((catalogue) => {
+          const all = allLabel(catalogue.words, catalogue.count());
+          this.all.set(section, all);
+          const step = HOW_STEPS[this.at]!;
+          if (allSection(step) === section) addAll(this.card.querySelector('.how-others')!, step, all);
+        })
+        .catch((error: unknown) => {
+          this.all.delete(section);
+          console.error(error);
+        });
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(fetch, { timeout: 1200 });
+    else setTimeout(fetch, 200);
+  }
+
+  /** Under the step's text: the thing to try, once its control is on the page, and the control. */
+  private extraHtml(at: number): string {
+    const { live, id, try: words } = HOW_STEPS[at]!;
+    const line = live ? `<p class="how-try"><strong>${t('Спробуй:')}</strong> ${words()}</p>` : '';
+    return isRoadStep(id) ? line + roadControlsHtml(id, this.choice, this.road?.soundOn ?? this.soundWanted) : line;
+  }
+
+  /** The step's own start on the road: its speed and its keys. */
+  private startRoadStep(): void {
+    const { id } = HOW_STEPS[this.at]!;
+    const road = isRoadStep(id);
+    this.pressed = false;
+    this.ctx.keys.use(road ? [ROAD_KEY_CONTEXT, 'car/how'] : ['car/how']);
+    // The hump is over in a tenth of a second: slowed down from the start, the other two in their own time.
+    if (road) this.ctx.time.open(id === 'spring' ? 'slowdown' : 'real', HUMP_FACTOR);
+  }
+
+  private press(): void {
+    if (this.road) {
+      this.road.press();
+      return;
+    }
+    this.pressed = true;
+    // A chunk that did not come is asked for again.
+    this.readyRoad();
+  }
+
+  /** The visitor may switch the sound on before the runs have come. */
+  private soundWanted = false;
+  private setSound(on: boolean): void {
+    this.soundWanted = on;
+    this.road?.setSound(on);
+  }
+
+  /** The runs of the steps on the road, worked out from the step before them on. */
+  private readyRoad(): void {
+    if (this.at < ROAD_READY_FROM || !this.scene) return;
+    if (this.road) this.road.ready(HOW_STEPS[this.at]!.id);
+    else void (this.roadLoading ??= this.bringRoad());
+  }
+
+  private async bringRoad(): Promise<void> {
+    this.roadFailed = false;
+    try {
+      const { HowRoad } = await loadRoad();
+      this.road = this.scene!.bringRoad(HowRoad, this.choice);
+      if (this.soundWanted) this.road.setSound(true);
+      if (!this.shown) return;
+      this.road.ready(HOW_STEPS[this.at]!.id);
+      if (this.pressed) this.road.press();
+      this.pressed = false;
+    } catch (error) {
+      console.error(error);
+      this.roadLoading = null;
+      this.roadFailed = true;
+    }
+  }
+
+  /** What the card shows of the run now, before the runs have come too. */
+  private read(): void {
+    const { id } = HOW_STEPS[this.at]!;
+    if (!this.controls || !isRoadStep(id)) return;
+    if (this.road?.reading.step === id) this.controls.update(this.road.reading);
+    else this.controls.update({ ...newRoadReading(id), state: this.roadFailed ? 'failed' : this.pressed ? 'waiting' : 'idle' });
   }
 
   /** The 3D's chunk, after the card has been painted: building the car takes the main thread for a moment. */
@@ -188,6 +318,7 @@ export class HowPage {
       this.scene = new scene.HowScene(this.ctx);
       this.ctx.slots.root.querySelector('#how-from')!.innerHTML = about.whereFromHtml(figures.howFigures());
       if (this.shown) this.stand();
+      this.count(allSection(HOW_STEPS[this.at]!));
     } catch (error) {
       console.error(error);
       this.loading = null;
@@ -204,11 +335,12 @@ export class HowPage {
     scene.enter(!this.opened);
     scene.show(HOW_STEPS[this.at]!, this.opened ? 0 : undefined);
     this.opened = true;
+    this.readyRoad();
   }
 
   private show(): void {
     this.shown = true;
-    const { stage, slots, audio, keys, panels, view } = this.ctx;
+    const { stage, slots, audio, panels, view } = this.ctx;
     audio.suspend();
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
@@ -237,7 +369,6 @@ export class HowPage {
       });
     }
     slots.partCard.hidden = true;
-    keys.use(['car/how']);
     panels.frame({ kind: 'catalogue', about: t('Про маршрут') });
   }
 
@@ -245,6 +376,7 @@ export class HowPage {
     if (!this.shown) return;
     this.shown = false;
     this.scene?.leave();
+    this.road?.rest();
     this.notice?.show(false);
     this.ctx.slots.partCard.hidden = true;
     for (const giveBack of this.borrowed.reverse()) giveBack();
@@ -254,6 +386,7 @@ export class HowPage {
 
   frame(dt: number): void {
     this.scene?.frame(dt);
+    this.read();
   }
 
   layout(viewport: Viewport): PanelSizes {
@@ -290,7 +423,13 @@ export class HowPage {
     card.after(trial);
     let tallest = 0;
     for (let at = 0; at < HOW_STEPS.length; at++) {
-      trial.innerHTML = howCardHtml(at);
+      // With the longest of the counts, which come later than the card.
+      trial.innerHTML = howCardHtml(at, WIDEST_ALL);
+      const extra = trial.querySelector<HTMLElement>('.demo-card-extra')!;
+      extra.innerHTML = this.extraHtml(at);
+      const { id } = HOW_STEPS[at]!;
+      // With all a run may say: the card must not grow under the finger once the car has stopped.
+      if (isRoadStep(id)) writeRoadFigures(extra, roadFigures(fullestReading(id)));
       tallest = Math.max(tallest, trial.offsetHeight);
     }
     trial.remove();
@@ -298,7 +437,9 @@ export class HowPage {
   }
 
   time(): TimeCapabilities {
-    if (HOW_STEPS[this.at]!.motion === 'rest') return { modes: [] };
+    const step = HOW_STEPS[this.at]!;
+    if (isRoadStep(step.id)) return roadTime(t('На дорозі показано записаний заїзд: у справжньому часі або сповільнено.'));
+    if (step.motion === 'rest') return { modes: [] };
     const why = t('На маршруті двигун крутиться сповільнено, щоб кожен рух було видно.');
     return { modes: ['readable'], unavailable: { slow: why, real: why, slowdown: why } };
   }

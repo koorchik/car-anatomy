@@ -7,18 +7,27 @@
 // The words are the plan's own and their numbers follow from the car's records (figures.ts, the same test).
 
 import { t } from '../../i18n/t.ts';
+import { HOW_STEP_IDS, HOW_STEP_TITLES, type HowStepId } from '../../shell/how-steps.ts';
 import { formatRoute, type Route } from '../../shell/routes.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
 
 /** The car of the whole route: engine, gearbox, propshaft and final drive one behind another, and a clutch pedal. */
 export const HOW_CAR = 'bmw-m3-e30';
 
-/** In the order of the route. */
-export const HOW_STEP_IDS = ['fuel', 'piston', 'crank', 'clutch', 'gears', 'differential', 'tyre', 'spring', 'brakes', 'whole'] as const;
-export type HowStepId = (typeof HOW_STEP_IDS)[number];
+export { HOW_STEP_IDS, type HowStepId };
 
 /** What fills the picture on a step where the system in focus is too much of it (places.ts finds the parts). */
 export type HowPlace = 'cylinder' | 'piston' | 'clutch' | 'axle' | 'rear-wheel' | 'front-spring' | 'front-brake';
+
+/** A chip of the row «Other ways» on the card: another kind of the step's part, on its page. */
+export interface HowOther {
+  /** Reads on after the row's heading, so in a small letter. */
+  readonly label: () => string;
+  /** `#/…`. The chip shows only while the registry has the page open (others.ts). */
+  readonly href: string;
+  /** Shown in its place until its page is open. */
+  readonly until?: HowOther;
+}
 
 export interface HowStep {
   readonly id: HowStepId;
@@ -41,12 +50,14 @@ export interface HowStep {
   readonly from: readonly [number, number, number];
   /** 'turning': the engine turns at the readable speed; 'rest': the part stands still. */
   readonly motion: 'turning' | 'rest';
+  /** «Other ways»: other kinds of the same part, the plan's list. */
+  readonly others: readonly HowOther[];
 }
 
 export const HOW_STEPS: readonly HowStep[] = [
   {
     id: 'fuel',
-    title: () => t('Крапля пального'),
+    title: HOW_STEP_TITLES.fuel,
     text: () => t('У циліндр, металеву трубу всередині двигуна, заходить повітря, а крихітний розпилювач додає до нього бензин: на повному газі лише одну краплю. Свічка підпалює цю суміш іскрою. За дві тисячні секунди все згоряє, і розжарений газ шукає, куди розширитися.'),
     try: () => t('зменш краплю і подивись, як слабшає спалах.'),
     live: false,
@@ -54,10 +65,14 @@ export const HOW_STEPS: readonly HowStep[] = [
     place: 'cylinder',
     from: [-1, 0.05, 0.3],
     motion: 'turning',
+    others: [
+      { label: () => t('дизель, де іскри немає'), href: '#/engines/i4d' },
+      { label: () => t('упорскування просто в циліндр'), href: '#/cylinder' },
+    ],
   },
   {
     id: 'piston',
-    title: () => t('Поршень'),
+    title: HOW_STEP_TITLES.piston,
     text: () => t('Тікати газу нікуди, тож він штовхає поршень униз, наче на нього стали три таких авто. Потім поршень виганяє відпрацьований газ, набирає свіже повітря, стискає його, і все починається знову.'),
     try: () => t('покрути двигун рукою і знайди мить, коли газ штовхає.'),
     live: false,
@@ -65,20 +80,29 @@ export const HOW_STEPS: readonly HowStep[] = [
     place: 'piston',
     from: [-1, 0.02, 0.4],
     motion: 'turning',
+    others: [
+      { label: () => t('лежачі поршні'), href: '#/engines/b4' },
+      { label: () => t('замість поршня ротор'), href: '#/engines/r2' },
+    ],
   },
   {
     id: 'crank',
-    title: () => t('Колінвал'),
+    title: HOW_STEP_TITLES.crank,
     text: () => t('Поршень рухається вгору й униз, а колесу треба обертання: стрижень і зігнутий вал роблять одне з іншого, як нога й педаль велосипеда. Кожен циліндр штовхає лише раз на два оберти. Тому їх тут чотири, і працюють вони по черзі.'),
     try: () => t('заведи двигун і натисни газ.'),
     live: false,
     system: 'engine',
     from: [-0.95, 0.12, 0.55],
     motion: 'turning',
+    others: [
+      { label: () => t('один циліндр'), href: '#/engines/i1' },
+      { label: () => t('вісім'), href: '#/engines/v8-cross' },
+      { label: () => t('шістнадцять'), href: '#/engines/w16' },
+    ],
   },
   {
     id: 'clutch',
-    title: () => t('Зчеплення'),
+    title: HOW_STEP_TITLES.clutch,
     text: () => t('Двигун не вміє крутитися дуже повільно: він заглухне. Тому між ним і колесами стоїть зчеплення: диск, який можна притиснути або відсунути. Поки він ковзає, колеса розкручуються плавно; коли притиснеться, двигун і колеса крутяться разом.'),
     try: () => t('повільно відпусти педаль, і диск притиснеться.'),
     live: false,
@@ -86,20 +110,29 @@ export const HOW_STEPS: readonly HowStep[] = [
     place: 'clutch',
     from: [-0.95, 0.28, 0.4],
     motion: 'turning',
+    others: [
+      { label: () => t('зчеплення з оливи, гідротрансформатор'), href: '#/gearboxes/automatic' },
+      { label: () => t('два зчеплення'), href: '#/gearboxes/dct' },
+    ],
   },
   {
     id: 'gears',
-    title: () => t('Коробка передач'),
+    title: HOW_STEP_TITLES.gears,
     text: () => t('Мала шестерня крутить велику повільніше, зате сильніше. На першій передачі двигун робить 12 обертів, поки колеса роблять один, тож сили вистачає, щоб рушити. На п\'ятій досить трохи більше ніж трьох, і авто їде швидко.'),
     try: () => t('перемкни передачу й порівняй, як крутяться двигун і колеса.'),
     live: false,
     system: 'gearbox',
     from: [-1, 0.28, -0.1],
     motion: 'turning',
+    others: [
+      { label: () => t('автомат'), href: '#/gearboxes/automatic' },
+      { label: () => t('ланцюг замість шестерень'), href: '#/gearboxes/cvt' },
+      { label: () => t('склади свою'), href: '#/gearboxes/designer' },
+    ],
   },
   {
     id: 'differential',
-    title: () => t('Диференціал'),
+    title: HOW_STEP_TITLES.differential,
     text: () => t('На повороті зовнішнє колесо їде довшим шляхом: за повне коло різниця майже 9 метрів. Диференціал крутить обидва колеса й водночас дозволяє одному обганяти друге.'),
     try: () => t('притримай одне колесо й подивись на друге.'),
     live: false,
@@ -107,50 +140,67 @@ export const HOW_STEPS: readonly HowStep[] = [
     place: 'axle',
     from: [-0.45, 0.6, -1],
     motion: 'turning',
+    others: [
+      { label: () => t('сила на передні колеса'), href: '#/drivetrains/fwd' },
+      { label: () => t('на всі чотири'), href: '#/drivetrains/full-time' },
+    ],
   },
   {
     id: 'tyre',
-    title: () => t('Шина'),
+    title: HOW_STEP_TITLES.tyre,
     text: () => t('Колесо відштовхує дорогу назад, а дорога штовхає авто вперед. Авто тримається за неї чотирма плямами, кожна завбільшки з листівку. Попросиш у шини більше, ніж вона втримає, і колесо крутиться на місці.'),
     try: () => t('газ до підлоги на сухому, а потім на снігу.'),
-    live: false,
+    live: true,
     system: 'wheels',
     place: 'rear-wheel',
     from: [1, 0.22, -0.55],
     motion: 'rest',
+    others: [
+      { label: () => t('хто рушить першим'), href: '#/drivetrains' },
+      { label: () => t('шина зблизька'), href: '#/suspensions/macpherson?s=tyre' },
+    ],
   },
   {
     id: 'spring',
-    title: () => t('Пружина й амортизатор'),
+    title: HOW_STEP_TITLES.spring,
     text: () => t('Колесо підстрибує на горбі, а кузов майже спокійний: поштовх забирає пружина. Сама вона ще довго гойдала б авто, тому поруч стоїть амортизатор, який гасить рух.'),
     try: () => t('прибери амортизатор і наїдь ще раз.'),
-    live: false,
+    live: true,
     system: 'front-suspension',
     place: 'front-spring',
-    from: [0.35, 0.22, 1],
+    from: [0.3, 0.26, 1],
     motion: 'rest',
+    others: [
+      { label: () => t('п\'ять важелів на колесо'), href: '#/suspensions/multilink' },
+      { label: () => t('колеса на одній балці'), href: '#/suspensions/twist-beam' },
+      { label: () => t('склади свою'), href: '#/suspensions/designer' },
+    ],
   },
   {
     id: 'brakes',
-    // In the plural: one t() text has one English, and the singular is already the dynamometer's absorber.
-    title: () => t('Гальма'),
+    title: HOW_STEP_TITLES.brakes,
     text: () => t('Педаль притискає колодки до диска, що крутиться разом із колесом, і рух стає теплом. Зупинка зі 100 км/год могла б закип\'ятити півтора літра води. А тримає авто зрештою шина: на снігу зупинка втричі довша.'),
     try: () => t('натискай сильніше, доки колесо не перестане крутитися.'),
-    live: false,
+    live: true,
     system: 'brakes',
     place: 'front-brake',
     from: [1, 0.2, -0.45],
     motion: 'rest',
+    others: [
+      { label: () => t('розділ «Гальма»'), href: '#/brakes', until: { label: () => t('як авто клює носом під час гальмування'), href: '#/suspensions/macpherson?s=pitch' } },
+    ],
   },
   {
     id: 'whole',
-    title: () => t('Одне авто з багатьох'),
+    title: HOW_STEP_TITLES.whole,
     text: () => t('Увесь шлях пройдено: крапля, поршень, колінвал, зчеплення, коробка, диференціал, шина. Майже кожну з цих частин роблять по-різному, і двигун може стояти спереду, посередині чи ззаду. Тут можна роздивитися інші варіанти й скласти власне авто.'),
     try: () => t('постав інше авто: Porsche 911 чи Honda Civic.'),
     live: false,
     system: null,
     from: [0.82, 0.42, 0.92],
     motion: 'turning',
+    // Its ways on are doors into the whole catalogues (stage H6).
+    others: [],
   },
 ];
 

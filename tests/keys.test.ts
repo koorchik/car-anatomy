@@ -24,6 +24,7 @@ import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
 import { CENTRE_KEY_CONTEXT, centreKeys } from '../src/ui/car/centre-keys.ts';
 import { DRIVE_KEY_CONTEXT, driveKeys } from '../src/ui/car/drive-keys.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from '../src/ui/car/lap-keys.ts';
+import { ROAD_KEY_CONTEXT, roadKeys } from '../src/ui/how/road-controls.ts';
 import { gearSelectorKeys } from '../src/ui/widgets/gear-selector.ts';
 
 const noop = (): void => undefined;
@@ -66,6 +67,7 @@ function siteKeys(): ShellKeys {
   keys.bind(CENTRE_KEY_CONTEXT, centreKeys(noop));
   keys.bind(LAP_KEY_CONTEXT, lapKeys(() => true));
   keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys(() => false));
+  keys.bind(ROAD_KEY_CONTEXT, roadKeys(noop));
   return keys;
 }
 
@@ -91,6 +93,7 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [LIFT_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [DRIVE_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LAP_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
+  [ROAD_KEY_CONTEXT, 'car/how', SHELL_KEYS],
   [SHELL_KEYS],
 ];
 

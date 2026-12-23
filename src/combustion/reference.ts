@@ -1,8 +1,7 @@
-// The two cylinders and the operating points the petrol cycle was held against, shared by its tests and by
-// scripts/cylinder-table.ts. What a source gives and what is ours stands beside each figure.
+// The cylinders and the operating points the cycle was held against, shared by its tests and by scripts/cylinder-table.ts. What a source gives and what is ours stands beside each figure.
 
 import { CrankDegrees, CrankRpm, Degrees, JoulesPerKg, KelvinAbsolute, Metres, Pascals } from '../shared/units.ts';
-import type { Cylinder, Operating, Petrol } from './cylinder.ts';
+import type { Cylinder, Diesel, Injection, Operating, Petrol } from './cylinder.ts';
 
 export const PETROL: Petrol = { airPerFuel: 14.6, heat: JoulesPerKg(43e6) };
 
@@ -62,4 +61,85 @@ export const AJ133_FIRED: Operating = {
   spark: CrankDegrees(-7),
   fuel: PETROL,
   trapped: { pressure: Pascals(1e5), temperature: KelvinAbsolute(309), residual: 0.04 },
+};
+
+/** Cetane 51 is the least EN 590 allows; heat and air as fuels.ts of the designer has them. */
+export const DIESEL: Diesel = { airPerFuel: 14.5, heat: JoulesPerKg(42.7e6), cetane: 51 };
+
+/**
+ * Fiat's F1A 2.3 L four, whose pressures and burn rates the Politecnico di Torino's thesis draws (Polito). That one gives no
+ * dimensions: bore, stroke, rod and compression are the Euro 6 F1A's, from another thesis of the same university
+ * (Polito-2021 in docs/in-cylinder-model.md). Valves and their timing are ours.
+ */
+export const F1A: Cylinder = {
+  bore: Metres(0.088),
+  stroke: Metres(0.094),
+  rod: Metres(0.146),
+  compression: 16.3,
+  roof: Degrees(0),
+  plugOffset: Metres(0),
+  intake: { count: 2, diameter: Metres(0.029), lift: Metres(0.0085), opens: CrankDegrees(350), closes: CrankDegrees(575) },
+  exhaust: { count: 2, diameter: Metres(0.026), lift: Metres(0.0085), opens: CrankDegrees(135), closes: CrankDegrees(370) },
+};
+
+export interface DieselPoint {
+  name: string;
+  /** Of the thesis. */
+  figure: number;
+  /** Measured: the highest burn rate, share of the fuel per degree, and where the pressure peaks. */
+  burnRate: number;
+  peakAngle: CrankDegrees;
+  operating: Operating;
+}
+
+/** Intake pressure in bar; the exhaust's stands a little over it, as before a turbine. */
+const point = (name: string, figure: number, burnRate: number, peak: number, speed: number, intake: number, lambda: number, injection: Injection): DieselPoint => ({
+  name,
+  figure,
+  burnRate,
+  peakAngle: CrankDegrees(peak),
+  operating: {
+    speed: CrankRpm(speed),
+    intakePressure: Pascals(intake * 1e5),
+    intakeTemperature: KelvinAbsolute(320),
+    exhaustPressure: Pascals(intake * 1.15e5),
+    lambda,
+    spark: CrankDegrees(0),
+    fuel: DIESEL,
+    injection,
+  },
+});
+const injection = (start: number, duration: number, pilotStart: number, pilotDuration: number, share: number): Injection => ({
+  start: CrankDegrees(start),
+  duration: CrankDegrees(duration),
+  pilot: { start: CrankDegrees(pilotStart), duration: CrankDegrees(pilotDuration), share },
+});
+
+/**
+ * The injections are measured on the drawn injection rate: the main one starts at half its height and lasts what its area
+ * and height give, and what comes before it, one pilot or two, is one pilot here. Boost and λ are not in the thesis: ours,
+ * usual for such an engine at that load. Boost hardly moves the angle of the peak, 10 % of λ move it by 1°.
+ */
+export const F1A_POINTS: readonly DieselPoint[] = [
+  point('2500 rpm, high load', 45, 0.037, 12, 2500, 2.3, 1.4, injection(-4.9, 27.9, -15.5, 1.1, 0.02)),
+  point('1000 rpm, middle load', 44, 0.082, 18, 1000, 1.2, 1.7, injection(7.5, 9.2, -6.6, 0.8, 0.08)),
+  point('4000 rpm, middle load', 42, 0.033, 8, 4000, 2.2, 1.8, injection(-13.7, 29.4, -31, 1.5, 0.03)),
+];
+/**
+ * Two more of its points, which nothing was fitted to. At low load the angle is that of the second hump, the fire's: the
+ * measured pressure is a little higher at TDC, before it.
+ */
+export const F1A_UNSEEN: readonly DieselPoint[] = [
+  point('2500 rpm, middle load', 43, 0.042, 14, 2500, 1.9, 1.8, injection(-1.9, 18.5, -12.4, 1.1, 0.05)),
+  point('2500 rpm, low load', 47, 0.07, 14, 2500, 1.3, 3, injection(2.3, 8.7, -8.6, 1.2, 0.14)),
+];
+
+/** The F1A without boost or a pilot at 2000 rpm: for what compression and the amount of fuel change. */
+export const F1A_PLAIN: Operating = {
+  ...F1A_POINTS[0]!.operating,
+  speed: CrankRpm(2000),
+  intakePressure: Pascals(1e5),
+  exhaustPressure: Pascals(1.05e5),
+  lambda: 1.5,
+  injection: { start: CrankDegrees(-10), duration: CrankDegrees(20) },
 };

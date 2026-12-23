@@ -81,6 +81,8 @@ export interface StepCard {
   counter: string;
   title: string;
   text: string;
+  /** Markup between what the step brings to try and the buttons: the route's ways to other kinds of the part. */
+  more?: string;
   /** The buttons besides Back and Next: Close in the head, Again between them. A page's own steps have neither. */
   close?: boolean;
   again?: boolean;
@@ -94,7 +96,7 @@ export function stepCardHtml(card: StepCard): string {
       <h3 class="demo-card-title">${esc(card.title)}</h3>
       <p class="demo-card-text">${esc(card.text)}</p>
       <div class="demo-card-extra"></div>
-      <footer class="demo-card-foot">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${button('next', t('Далі'), at === count - 1)}</footer>`;
+      ${card.more ?? ''}<footer class="demo-card-foot">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${button('next', t('Далі'), at === count - 1)}</footer>`;
 }
 
 /** The card for step `at` of a demonstration. */

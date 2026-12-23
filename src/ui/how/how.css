@@ -72,6 +72,33 @@ body.section-how .engine-name::after {
   /* The sheet stands on the window's edge and is itself what the other regions keep above of (--dash-h, page.ts). */
   .how-card {
     bottom: 0;
+    max-height: 50vh;
+  }
+
+  /* The controls of steps 7 to 9 and their figures fit the sheet without scrolling. */
+  .how-card .demo-card-title {
+    font-size: 23px;
+  }
+
+  .how-card .demo-card-text,
+  .how-card .how-try {
+    margin-bottom: 6px;
+    font-size: 14.5px;
+    line-height: 1.33;
+  }
+
+  .how-card .how-road {
+    gap: 6px;
+    margin-bottom: 0;
+    font-size: 13.5px;
+  }
+
+  .how-card .how-act {
+    min-height: 40px;
+  }
+
+  .how-card .how-road .segmented button {
+    min-height: 38px;
   }
 }
 
@@ -99,4 +126,252 @@ body.section-how .engine-name::after {
 .how-from dd {
   margin: 2px 0 var(--s-3);
   line-height: 1.4;
+}
+
+/* «Other ways»: chips in the card's own ink, and a quiet link to the whole catalogue after them. */
+.how-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--s-2);
+  font-size: 13.5px;
+}
+
+.how-others-name {
+  font-weight: 600;
+}
+
+.how-others .chip {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--petrol-deep) 45%, transparent);
+  color: var(--petrol-deep);
+}
+
+.how-others .chip:hover {
+  background: var(--bone-dim);
+}
+
+.how-others .how-all {
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* On a phone the row is one line that scrolls sideways, out to the sheet's edges, and a swipe on it turns no step. */
+@media (max-width: 860px) {
+  .how-others {
+    flex-wrap: nowrap;
+    min-height: 36px;
+    margin: 0 calc(-1 * var(--s-3)) var(--s-1);
+    padding: 0 var(--s-3);
+    overflow-x: auto;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;
+  }
+
+  .how-others > * {
+    flex: none;
+  }
+
+  .how-others .chip {
+    padding: 6px var(--s-3);
+  }
+}
+
+/* Steps 7 to 9 (road-controls.ts): the step's action, its switches and what the run answers with. */
+.how-road {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+  font-size: 14px;
+}
+
+.how-row,
+.how-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.how-keys {
+  gap: var(--s-1) var(--s-3);
+  font-size: 13px;
+}
+
+.how-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The arrow's or the trace's own colour, outlined to be told from the card. */
+.how-key i {
+  width: 18px;
+  height: 6px;
+  border: 1px solid var(--petrol-deep);
+  border-radius: var(--r-1);
+  background: var(--key);
+}
+
+.how-card .how-act {
+  background: var(--petrol-deep);
+  color: var(--bone);
+  font-weight: 600;
+}
+
+.how-card .how-act:hover:not(:disabled) {
+  background: var(--petrol);
+}
+
+.how-road[data-step] .segmented {
+  background: transparent;
+  border-color: var(--petrol-deep);
+}
+
+.how-road .segmented button {
+  border-color: var(--petrol-deep);
+}
+
+.how-road .segmented button:hover {
+  background: var(--bone-dim);
+}
+
+.how-road .segmented button[aria-pressed='true'] {
+  background: var(--petrol-deep);
+  color: var(--bone);
+}
+
+/* The car's speed over the wheel's, on one scale: the longer bar of the two is what slips. */
+.how-bar,
+.how-pedal {
+  display: grid;
+  grid-template-columns: max-content 1fr 72px;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.how-bar {
+  grid-template-columns: 116px 1fr 72px;
+}
+
+.how-bar b,
+.how-pedal b {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.how-bar-line {
+  height: 10px;
+  border-radius: var(--r-1);
+  background: var(--bone-dim);
+  overflow: hidden;
+}
+
+.how-bar-line i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--petrol-deep);
+}
+
+.how-bar-line i[data-road='wheel-bar'] {
+  background: var(--ignition);
+}
+
+.how-pedal input[type='range'] {
+  width: 100%;
+}
+
+.how-pedal input[type='range']::-webkit-slider-runnable-track {
+  background: var(--petrol-deep);
+}
+
+.how-pedal input[type='range']::-moz-range-track {
+  background: var(--petrol-deep);
+}
+
+.how-pedal input[type='range']::-webkit-slider-thumb {
+  background: var(--petrol-deep);
+}
+
+.how-pedal input[type='range']::-moz-range-thumb {
+  background: var(--petrol-deep);
+}
+
+.how-sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* One large figure, and the attempt before it beside it. */
+.how-stop {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-3);
+  min-height: 46px;
+}
+
+.how-metres {
+  display: inline-flex;
+  flex-direction: column;
+  flex: none;
+}
+
+.how-metres b {
+  font-family: var(--display);
+  font-size: 34px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.how-before {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+/* Its room is kept, so the controls stay under the finger when it speaks. */
+.how-note {
+  margin: 0;
+  min-height: 2.6em;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.how-road[data-step='brakes'] .how-note {
+  min-height: 3.9em;
+}
+
+@media (max-width: 860px) {
+  /* What these steps show happens at the tyre's foot, where the first visit's hint would lie. */
+  body.section-how:has(.how-road) .parts-callout {
+    display: none;
+  }
+
+  .how-stop {
+    min-height: 34px;
+  }
+
+  .how-metres b {
+    font-size: 26px;
+  }
+
+  .how-road .how-note,
+  .how-road[data-step='brakes'] .how-note {
+    min-height: 0;
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+
+  .how-road[data-step='brakes'] .how-note {
+    min-height: 2.5em;
+  }
+
+  /* The bars say it already, and their room is needed. */
+  .how-road[data-step='tyre']:not([data-waiting]) .how-note {
+    display: none;
+  }
 }

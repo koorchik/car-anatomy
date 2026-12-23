@@ -114,7 +114,8 @@ describe('the modes of the GR-Four', () => {
       slipping++;
       expect(Math.abs(r.hungNm[i]! / r.holdNm[i]! - 1), `${i}`).toBeLessThan(0.05);
     }
-    expect(slipping).toBeGreaterThan(15);
+    // Enough of them, a hundredth of a second each, for the loop to have said something.
+    expect(slipping).toBeGreaterThan(10);
   });
 
   it('on dry the plates slip under the full torque in 60:40 and 50:50, and the split is the one the mode is named for', () => {

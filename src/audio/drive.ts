@@ -240,6 +240,8 @@ export class Drive {
       if (this.keptCommand) this.post({ type: 'loadCommand', command: this.keptCommand });
       // The hand-over (loadRestore) follows on the first frame with the context running (tick).
       await ctx.resume();
+      // Silenced while the sound was still on its way: that pause had no thread to suspend yet.
+      if (this.paused) void ctx.suspend();
       return true;
     } catch (error) {
       console.warn('Sound is unavailable:', error);

@@ -52,11 +52,12 @@ const FORBIDDEN: Partial<Record<Layer, readonly Layer[]>> = {
 
 /**
  * What the shell offers to the sections as code. The rest a section gets through its SectionContext, and types are free.
- * demos.ts gives the page «How a car works» the card of a step, so that its steps look like a demonstration's.
+ * demos.ts gives the page «How a car works» the card of a step, so that its steps look like a demonstration's;
+ * how-steps.ts holds the steps' ids for it and the addresses, and catalogue-table.ts the label 'All engines: N'.
  */
-const SHELL_INTERFACE = ['demos', 'model-note', 'panels', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'time'].map((name) => `src/shell/${name}.ts`);
+const SHELL_INTERFACE = ['catalogue-table', 'demos', 'how-steps', 'model-note', 'panels', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'time'].map((name) => `src/shell/${name}.ts`);
 /** The home page draws the shell's top row with no shell there, from its parts. */
-const HOME_INTERFACE = [...SHELL_INTERFACE, ...['catalogue-table', 'key-help', 'keys', 'menu', 'menu-model', 'top-bar'].map((name) => `src/shell/${name}.ts`)];
+const HOME_INTERFACE = [...SHELL_INTERFACE, ...['key-help', 'keys', 'menu', 'menu-model', 'top-bar'].map((name) => `src/shell/${name}.ts`)];
 
 /** Chunks that load the first time they are used: a static import would put them into their importer's. */
 const LAZY = ['src/scene/systems/index.ts'];

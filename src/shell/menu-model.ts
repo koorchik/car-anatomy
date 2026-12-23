@@ -6,6 +6,7 @@ import { carById } from '../data/cars.ts';
 import { t } from '../i18n/t.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
 import { DIFFERENTIAL_PAGE_CAR, focusForRoute, LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
+import { howBackLabel, stepOfReturn } from './how-steps.ts';
 import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
 
@@ -52,6 +53,7 @@ const TAB_LABELS: Record<string, () => string> = {
  * The help takes every heading from here (keyContextLabel), so it never shows a context's id.
  */
 const KEY_CONTEXT_LABELS: Record<string, () => string> = {
+  'car/how/road': () => t('Як працює авто'),
   'car/centre': () => t('Міжосьовий диференціал'),
   'gearboxes/automatic': () => t('Гідромеханічний автомат'),
   'gearboxes/automatic/drive': () => t('Гідромеханічний автомат в авто'),
@@ -131,10 +133,14 @@ export function routeEntry(route: Route, sections: readonly SectionEntry[]): Sec
 
 /**
  * 'Back to the car': the overview of the car the visitor came from, with this section's system in focus; the car
- * builder with its kept build when they came from there (ret=car). Null without car= or ret=.
+ * builder with its kept build when they came from there (ret=car); the step of «How a car works» they left (ret=how-<step>),
+ * from the car's own pages too. Null without car= or ret=.
  */
 export function backToCar(route: Route): string | null {
-  if (route.section === 'car' || route.section === 'home' || route.section === 'not-found') return null;
+  if (route.section === 'home' || route.section === 'not-found') return null;
+  const step = stepOfReturn(route.query.ret);
+  if (step && route.page !== 'how') return formatRoute({ section: 'car', page: 'how', path: [step], query: {} });
+  if (route.section === 'car') return null;
   if (route.query.ret === 'car') return formatRoute({ section: 'car', page: 'designer', path: [], query: {} });
   const car = route.query.car;
   if (!car) return null;
@@ -143,8 +149,10 @@ export function backToCar(route: Route): string | null {
   return formatRoute({ section: 'car', page: 'overview', path: [car], query: focus ? { focus } : {} });
 }
 
-/** What the way back says: to the car builder after ret=car (backToCar leads there), to the car otherwise. */
+/** What the way back says: to the step of the route it leads to, to the car builder after ret=car, to the car otherwise. */
 export function backLabel(route: Pick<Route, 'query'>): string {
+  const step = stepOfReturn(route.query.ret);
+  if (step) return howBackLabel(step);
   return route.query.ret === 'car' ? t('← До конструктора авто') : t('← До авто');
 }
 
