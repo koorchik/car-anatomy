@@ -13,6 +13,9 @@ export interface Gas {
 /** Enthalpies count from here. */
 export const REFERENCE_K = 298 as Kelvin;
 
+/** What a diesel compresses. Its γ follows the enthalpy of dry air within 1.3 % from 500 to 1200 K. */
+export const AIR: Gas = { a: 1.42, b: 8e-5, r: 287 };
+
 /** Air and fuel vapour before the flame; fuelPerAir by mass. The vapour is heavier, so more of it leaves less room for air. */
 export function freshMixture(fuelPerAir: number): Gas {
   return { a: 1.383, b: 9.5e-5, r: 287 - (125 * fuelPerAir) / (1 + fuelPerAir) };

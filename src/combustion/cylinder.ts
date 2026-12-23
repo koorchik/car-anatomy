@@ -35,6 +35,27 @@ export interface Petrol {
   heat: JoulesPerKg;
 }
 
+/** A fuel that lights by itself: the higher its cetane number, the sooner. */
+export interface Diesel extends Petrol {
+  cetane: number;
+}
+
+/** When a diesel's fuel enters. How much of it there is follows from the air and λ; it flows evenly while the injector is open. */
+export interface Injection {
+  /** Of the main injection's flow, from firing TDC: −8 is 8° before it. */
+  start: Degrees;
+  duration: Degrees;
+  pilot?: Pilot | null;
+}
+
+/** A little fuel ahead of the main injection, so that this meets fire instead of waiting. */
+export interface Pilot {
+  start: Degrees;
+  duration: Degrees;
+  /** Of the cycle's fuel. */
+  share: number;
+}
+
 /** The gas in the cylinder at one moment. */
 export interface ChargeState {
   pressure: Pascals;
@@ -49,11 +70,14 @@ export interface Operating {
   intakePressure: Pascals;
   intakeTemperature: Kelvin;
   exhaustPressure: Pascals;
+  /** Air in the cylinder over what its fuel needs. */
   lambda: number;
-  /** When the spark comes, from firing TDC: −20 is 20° before it. */
+  /** When the spark comes, from firing TDC: −20 is 20° before it. Nothing reads it where there is an injection. */
   spark: Degrees;
-  fuel: Petrol;
-  /** false turns the engine without a spark. */
+  fuel: Petrol | Diesel;
+  /** Makes the engine a diesel: it breathes air alone, and the fuel, which must have a cetane number, lights by itself. */
+  injection?: Injection;
+  /** false turns the engine without a spark or without fuel in its injector. */
   fire?: boolean;
   /** Crank angle of one step; 0.5 when left out. The cycle takes the nearest that divides it. */
   step?: Degrees;
