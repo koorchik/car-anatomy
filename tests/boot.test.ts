@@ -120,6 +120,17 @@ describe('a visit whose download fails', () => {
     expect([v.notices.length, v.asked.at(-1)!.what]).toEqual([0, 'suspensions']);
   });
 
+  it('leaves the home page looking still while it waits, and loading again once asked', async () => {
+    const v = visit('');
+    await v.comes();
+    await v.go('#/engines/i4');
+    await v.fails();
+    expect(v.home.leaving).toBe(false);
+    v.notices[0]!();
+    await settle();
+    expect(v.home.leaving).toBe(true);
+  });
+
   it('offers to try again for the home page too', async () => {
     const v = visit('');
     await v.fails();

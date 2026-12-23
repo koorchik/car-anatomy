@@ -215,6 +215,24 @@ describe('«Other ways» on the cards', () => {
   });
 });
 
+describe('the words a section gives the shell', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // The brakes left their «About the brakes» over the engine's panel: the navigation goes to the coming section before
+  // the one shown leaves, which then took the new name for its own and brought it back with it.
+  it('name the panel of their own section only, whichever the address has gone on to', async () => {
+    vi.stubGlobal('document', { activeElement: null });
+    const el = (): unknown => ({ hidden: false, innerHTML: '', textContent: '', addEventListener: () => undefined, querySelector: el, ownerDocument: { addEventListener: () => undefined } });
+    const nav = new ShellNav({ topButton: el(), title: el(), tableHead: el(), table: { show: () => undefined } } as unknown as NavElements, browser('#/how/gears').router);
+    const [engines, gearboxes] = ['engines', 'gearboxes'].map((id) => SECTIONS.find((s) => s.id === id)!) as [(typeof SECTIONS)[number], (typeof SECTIONS)[number]];
+    nav.update(engines, parseRoute('#/engines/i4'));
+    await vi.waitFor(() => expect(nav.wordsOf('engines')).not.toBeNull());
+    nav.update(gearboxes, parseRoute('#/gearboxes/manual-rwd'));
+    await vi.waitFor(() => expect(nav.wordsOf('gearboxes')).not.toBeNull());
+    expect(nav.wordsOf('engines')).toBeNull();
+  });
+});
+
 describe('the link «All …: N» and its table', () => {
   afterEach(() => vi.unstubAllGlobals());
 

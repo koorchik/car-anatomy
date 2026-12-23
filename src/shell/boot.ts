@@ -53,7 +53,11 @@ export async function begin<T>(host: BootHost<T>): Promise<{ made: T; home: Boot
     } catch (error) {
       console.error(error);
       // The visitor has gone on: the address they went to is tried next. Otherwise they say when.
-      if (same(host.route(), route)) await host.retry(host.changed());
+      if (!same(host.route(), route)) continue;
+      // The home page under the notice no longer says that a page is coming, until it is asked for again.
+      home?.show(true);
+      await host.retry(host.changed());
+      if (!isHome(host.route())) home?.leaving();
     }
   }
 }

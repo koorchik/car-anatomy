@@ -192,8 +192,8 @@ export class Shell {
         this.refreshHint();
         // The frame names the panel after the section's words, which come with its catalogue: once they are here. A
         // TitleBlock drawn again with the same words (a designer's name as it is typed) lays nothing out again.
-        const words = this.nav?.words ?? null;
-        if (this.shown && this.frames.has(this.shown.id) && words !== this.framedWords) {
+        const words = this.shown ? (this.nav?.wordsOf(this.shown.id) ?? null) : null;
+        if (words && this.frames.has(this.shown!.id) && words !== this.framedWords) {
           this.framedWords = words;
           this.applyFrame();
           this.relayout();
@@ -393,7 +393,7 @@ export class Shell {
   private applyFrame(): void {
     const el = this.elements;
     const spec = this.shown ? this.frames.get(this.shown.id) : undefined;
-    const words = this.nav.words;
+    const words = this.shown ? this.nav.wordsOf(this.shown.id) : null;
     // A page that leaves the frame, or a tab chosen anew, shows again the bodies the frame's tabs hid; a body its section
     // hid itself (another page of the section) stays hidden.
     for (const body of this.frameHidden) body.hidden = false;
@@ -434,6 +434,7 @@ export class Shell {
     const whole = state !== null && !state.part;
     el.titleBlock.classList.toggle('loading', whole);
     el.sectionLoading.hidden = !whole && !state?.failed;
+    el.sectionLoading.classList.toggle('of-part', !whole);
     el.stageLoading.hidden = state === null || state.failed;
     el.panelLoading.hidden = !whole;
     // The hint names the keys of the page in use; the coming section's are not in use yet.
@@ -657,7 +658,7 @@ export class Shell {
     }
     const asked = section.layout({ width, height, small });
     const frame = this.frames.get(section.id);
-    const words = this.nav.words;
+    const words = this.nav.wordsOf(section.id);
     const sizes = frame && words ? framedSizes(frame, asked, words) : asked;
     const panelW = this.open.right && !small ? sizes.right : 0;
     const leftW = this.open.left && !small ? sizes.left : 0;
