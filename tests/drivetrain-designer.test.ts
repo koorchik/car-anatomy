@@ -265,6 +265,28 @@ describe('the quick figures', () => {
     expect(windup.wheelNm / windup.shaftNm).toBeCloseTo(fourWheelDrive(YARIS)!.rear.ratio, 9);
   }, 60_000);
 
+  it('wind an axle geared ahead up at 6 m as the run does: the control takes off what the real angle of the wheels makes, not what the circle does', () => {
+    // The front tyres slip sideways, so the wheels are held further round than the circle's own atan(L/R).
+    const cases: Array<[string, Partial<DrivelineDesign>]> = [
+      [YARIS, { overspeed: 0.05 }],
+      [YARIS, { overspeed: 0.1, couplingNm: 1500 }],
+      // Geared a tenth ahead, the front shaft lags the rear one even in the turn: there is no lead of the turn's to take off.
+      [STI, { cls: 'coupling', primary: 'rear', couplingMode: 'slip', couplingNm: 1500, overspeed: 0.1 }],
+    ];
+    const both = (car: string, patch: Partial<DrivelineDesign>): [number, number] => {
+      const d = design(car, patch);
+      const { centre } = awdCarOf(designToDriveline(d));
+      const run = k2RunOf({ car, lane: 'own', devices: { centre }, surfaceMu: wheels('dry'), figures: { cgHeightM: d.cgHeightM }, run: { kind: 'tight-turn', maxS: 11 } }).finish();
+      const m = newK2Moment();
+      let sum = 0;
+      for (let i = 0; i < 100; i++) sum += Math.abs(sampleK2(run, 9 + i / 50, m).windupNm) / 100;
+      return [evaluateDriveline(d).windup.shaftNm, sum];
+    };
+    for (const [car, patch] of cases) expect(share(...both(car, patch)), `${car} ${JSON.stringify(patch)}`).toBeLessThan(0.1);
+    // A coupling that only answers to slip finds none in the turn and lets the axles go.
+    for (const nm of both(YARIS, { couplingMode: 'slip' })) expect(nm).toBeLessThan(1);
+  }, 60_000);
+
   it('push the car out of its circle, or its tail, the way the run does', () => {
     const deg = 180 / Math.PI;
     const understeer = (run: K2Record): number => {

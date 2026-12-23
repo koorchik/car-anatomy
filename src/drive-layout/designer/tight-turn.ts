@@ -33,10 +33,12 @@ export interface TightTurnCar {
   rear: TightTurnAxle;
 }
 
-/** The forces of the two axles at their tyres along the wheels, N: the front one drags, the rear one pushes. */
+/** The forces of the two axles at their tyres along the wheels, N: the front one drags, the rear one pushes; and the steering. */
 export interface TightTurn {
   frontN: number;
   rearN: number;
+  /** The angle the front wheels are held at, rad. */
+  steerRad: number;
 }
 
 /** One wheel on its way: its speed along its heading, its load, and what of the tyre does not change with its slip. */
@@ -153,5 +155,5 @@ export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedM
     steer = Math.min(1.2, Math.max(0, next));
     if (settled) break;
   }
-  return { frontN, rearN };
+  return { frontN, rearN, steerRad: steer };
 }

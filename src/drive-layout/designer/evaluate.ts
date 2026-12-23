@@ -19,7 +19,7 @@ import { fullLoadTorque } from '../../drivetrain/engine-stub.ts';
 import { FINAL_DRIVE_EFFICIENCY } from '../../drivetrain/final-drive.ts';
 import { BRAKE_GRIP, BRAKE_YAW_PER_TURN } from '../../drivetrain/control/brakes.ts';
 import { LEAD_BAND, TWIN_CLUTCH_MAX_SHARE, YAW_PER_TURN } from '../../drivetrain/control/vectoring.ts';
-import { couplingSlip, couplingTarget, parkingShare, steerLead, taperShare } from '../../drivetrain/control/coupling.ts';
+import { couplingSlip, couplingTarget, parkingShare, steerLead, taperShare, type CouplingDef } from '../../drivetrain/control/coupling.ts';
 import type { AxleName } from '../../drivetrain/awd-car.ts';
 import type { AxleDevice, Driveline } from '../../drivetrain/driveline-record.ts';
 import { REDUCTION_MESHES } from '../../drivetrain/electric.ts';
@@ -401,6 +401,12 @@ function wheelLock(device: AxleDevice, radiusM: number): { lock: number; preload
   return { lock: (bias - 1) / (bias + 1), preloadN: (device.preloadNm ?? 0) / radiusM };
 }
 
+/** Whether a coupling that may let its axle go does so under a light pedal, with no wheel slipping (control/coupling.ts). */
+function letsGo({ decouple, letGo }: Pick<CouplingDef, 'decouple' | 'letGo'>, pedal: number): boolean {
+  const rule = decouple ?? letGo;
+  return !!rule && pedal <= rule.throttle;
+}
+
 /** The pedal of a car that creeps through the tight turn: the K2 run's own on the cars with a coupling. */
 const CREEP_PEDAL = 0.17;
 
@@ -420,45 +426,53 @@ function windupOf(car: DesignCar, parts: LinkParts | null): Windup {
   // Tyres that push the final drive backwards lose in it, those it drives gain nothing.
   const shaft = (n: number, a: typeof front): number => ((n * a.radiusM) / a.ratio) * (n < 0 ? a.efficiency : 1 / a.efficiency);
   const alike = (front.radiusM / front.ratio) / (rear.radiusM / rear.ratio);
-  /** What the shafts hold each other with while the front one turns faster than the rear one by the share `slip`, N·m. */
-  const wound = (slip: number): number => {
-    const turn = tightTurn(turning, 1, R, v, alike * (1 + slip));
-    return windupTorque(shaft(turn.frontN, front), shaft(turn.rearN, rear), centre.frontShare);
-  };
   const rearRad = (v * rear.ratio) / rear.radiusM;
-  const lead = steerLead(Math.atan(body.wheelbaseM / R));
-  /** What the clutches between the axles hold at that slip, N·m. */
-  const holds = (slip: number): number => {
-    const apart = Math.abs(slip) * rearRad;
+  /** With the front shaft faster than the rear one by the share `slip`: what the tyres twist the two against each other with, and
+   *  what the clutches between them hold there, N·m. The control reads the angle the wheels are really held at. */
+  const at = (slip: number): TurnBalance => {
+    const turn = tightTurn(turning, 1, R, v, alike * (1 + slip));
+    const lead = steerLead(turn.steerRad);
+    const apart = slip * rearRad;
     const link =
-      device.kind === 'coupling' ? couplingTarget(device, couplingSlip(apart, rearRad, lead), CREEP_PEDAL, parkingShare(v, CREEP_PEDAL, lead)) : device.kind === 'viscous' ? device.nmPerRadS * apart : 0;
-    return link + (centre.clutchNm ?? 0);
+      device.kind === 'coupling' ? (letsGo(device, CREEP_PEDAL) ? 0 : 1) * couplingTarget(device, couplingSlip(apart, rearRad, lead), CREEP_PEDAL, parkingShare(v, CREEP_PEDAL, lead)) : device.kind === 'viscous' ? device.nmPerRadS * Math.abs(apart) : 0;
+    return { tyresNm: Math.abs(windupTorque(shaft(turn.frontN, front), shaft(turn.rearN, rear), centre.frontShare)), holdsNm: link + (centre.clutchNm ?? 0) };
   };
   const dog = centre.lock || device.kind === 'locked';
   // The slip of shafts that nothing ties, both axles rolling.
   const free = ahead / alike - 1;
-  if (!dog && !(holds(free) > 0)) return none;
-  const tied = Math.abs(wound(0));
-  const shaftNm = dog ? tied : heldBetween(tied, (slip) => Math.abs(wound(slip)), holds, free);
+  const loose = dog ? null : at(free);
+  if (loose && !(loose.holdsNm > 0)) return none;
+  const fast = at(0);
+  const tied = fast.tyresNm;
+  const shaftNm = loose ? heldBetween(fast, loose, at, free) : tied;
   // The torque is that of the shaft to the axle behind the link.
   const { ratio } = centre.frontShare === 0 ? front : rear;
   return { shaftNm, wheelNm: shaftNm * ratio, ofTied: tied > 0 ? shaftNm / tied : 0, by: dog ? 'dog' : 'clutch', speedGap: ahead - 1 };
 }
 
+interface TurnBalance {
+  tyresNm: number;
+  holdsNm: number;
+}
+
 /**
  * The torque of clutches in one line with the tyres: the two share the gap between the axles, so the tyres' torque falls
- * with the clutch's slip from `tied`, and where the clutch holds as much the car goes round. `free`: the slip of a clutch that holds nothing.
+ * with the clutch's slip from what tied shafts have (`fast`) to little where a clutch holds nothing (`loose`, at the slip
+ * `free`), and where the clutch holds as much the car goes round.
  */
-function heldBetween(tied: number, tyresNm: (slip: number) => number, holdsNm: (slip: number) => number, free: number): number {
-  if (holdsNm(0) >= tied) return tied;
+function heldBetween(fast: TurnBalance, loose: TurnBalance, at: (slip: number) => TurnBalance, free: number): number {
+  const tied = fast.tyresNm;
+  if (fast.holdsNm >= tied) return tied;
   let [a, b] = [0, free];
-  let [fa, fb] = [tied - holdsNm(0), tyresNm(free) - holdsNm(free)];
-  if (fb >= 0) return Math.min(tied, holdsNm(free));
-  let slip = 0;
+  let [fa, fb] = [tied - fast.holdsNm, loose.tyresNm - loose.holdsNm];
+  if (fb >= 0) return Math.min(tied, loose.holdsNm);
+  let holdsNm = 0;
   let side = 0;
   for (let i = 0; i < 12; i++) {
-    slip = (a * fb - b * fa) / (fb - fa);
-    const f = tyresNm(slip) - holdsNm(slip);
+    const slip = (a * fb - b * fa) / (fb - fa);
+    const now = at(slip);
+    holdsNm = now.holdsNm;
+    const f = now.tyresNm - holdsNm;
     if (Math.abs(f) < 0.5) break;
     if (f > 0) {
       [a, fa] = [slip, f];
@@ -470,7 +484,7 @@ function heldBetween(tied: number, tyresNm: (slip: number) => number, holdsNm: (
       side = -1;
     }
   }
-  return Math.min(tied, holdsNm(slip));
+  return Math.min(tied, holdsNm);
 }
 
 function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, pull: number, cruise: CruiseLoss | null): ClutchDemand | null {
@@ -542,9 +556,8 @@ function cruiseOf(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, p
     const share = Math.min(twin.maxShare ?? TWIN_CLUTCH_MAX_SHARE, loadOf(hung) / weight) * Math.min(1, Math.max(0, lead / LEAD_BAND));
     holdsN = () => Math.min(share * roadN, (2 * twin.maxNm) / radiusM);
   } else if (device.kind === 'coupling') {
-    const rule = device.decouple ?? device.letGo;
     const k = gain(parts, hung) * (device.taper ? taperShare(device.taper, v) : 1);
-    holdsN = (slip, pedal) => (rule && pedal <= rule.throttle ? 0 : k * couplingTarget(device, (slip * v * ratio) / radiusM, pedal));
+    holdsN = (slip, pedal) => (letsGo(device, pedal) ? 0 : k * couplingTarget(device, (slip * v * ratio) / radiusM, pedal));
   } else return null;
   return cruiseLoss({ v, roadN, tyre: car.tyre, loadN: [loadOf(d.primary), loadOf(hung)], lead, fullN: gearedForceN(power, gear, fullLoadTorque(power.map, omega), omega), holdsN });
 }
