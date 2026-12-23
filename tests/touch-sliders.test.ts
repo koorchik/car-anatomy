@@ -91,7 +91,7 @@ describe('a slider under a finger', () => {
     browser(slider, '52');
     finger('pointermove', slider, 296, 600);
     expect(heard).toEqual([]);
-    finger('pointermove', slider, 285, 604);
+    finger('pointermove', slider, 283, 604);
     browser(slider, '50');
     // Down and away from it later is still the drag of the slider.
     finger('pointermove', slider, 280, 700);
@@ -99,6 +99,45 @@ describe('a slider under a finger', () => {
     finger('pointerup', slider, 280, 700);
     browser(slider, '48', 'change');
     expect(heard).toEqual(['input 52', 'input 50', 'input 48', 'change 48']);
+  });
+
+  it('is not heard of in a swipe that starts a little sideways, before the browser has taken the finger', () => {
+    finger('pointerdown', slider, 300, 600);
+    browser(slider, '52');
+    finger('pointermove', slider, 296, 598);
+    finger('pointermove', slider, 288, 596);
+    finger('pointermove', slider, 286, 584);
+    finger('pointercancel', slider, 0, 0);
+    expect(slider.value).toBe('77');
+    expect(heard).toEqual([]);
+  });
+
+  it('is left alone by the tap that stops a running panel, but not by a drag there', () => {
+    const panel = { contains: (node: unknown) => node === slider };
+    send('scroll', { target: panel, timeStamp: 1000 });
+    finger('pointerdown', slider, 300, 600, { timeStamp: 1030 });
+    browser(slider, '52');
+    finger('pointerup', slider, 300, 600);
+    browser(slider, '52', 'change');
+    expect(slider.value).toBe('77');
+    expect(heard).toEqual([]);
+
+    finger('pointerdown', slider, 300, 600, { timeStamp: 1060 });
+    browser(slider, '52');
+    finger('pointermove', slider, 280, 600);
+    expect(heard).toEqual(['input 52']);
+  });
+
+  it('is set by a tap once the panel stands, or while something else scrolls', () => {
+    send('scroll', { target: { contains: () => true }, timeStamp: 1000 });
+    finger('pointerdown', slider, 300, 600, { timeStamp: 1400 });
+    browser(slider, '52');
+    finger('pointerup', slider, 300, 600);
+    send('scroll', { target: { contains: () => false }, timeStamp: 2000 });
+    finger('pointerdown', slider, 300, 600, { timeStamp: 2010 });
+    browser(slider, '60');
+    finger('pointerup', slider, 300, 600);
+    expect(heard).toEqual(['input 52', 'input 60']);
   });
 
   it('goes back, and says so, when a drag the page has heard of is taken away', () => {

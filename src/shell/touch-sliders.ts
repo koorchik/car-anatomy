@@ -5,10 +5,19 @@
 //
 // So a touched slider's events wait at the window until the gesture has shown what it is. A tap or a sideways drag lets
 // them through; a scroll (the browser takes the pointer, or the finger has gone up or down) puts the thumb back, and the
-// page never hears of it. One handler for every input[type=range] of the site: a page listens to its sliders as ever.
+// page never hears of it. A tap that only stops the panel's own run after a flick is a part of the scroll. One handler for every input[type=range] of the site: a page listens to its sliders as ever.
 
-/** How far sideways a finger goes before it drags the slider, px. */
-const DRAG_PX = 8;
+/**
+ * How far sideways a finger goes before it drags the slider, px. A browser lets a finger go up to 15 px before it says
+ * whether it scrolls, and a thumb that swipes up often starts sideways: told sooner, the page would hear of that start.
+ */
+const DRAG_PX = 16;
+
+/** How far up or down a finger has gone when it did not mean the slider, px. */
+const SCROLL_PX = 8;
+
+/** A panel that scrolled this short a time ago still runs, ms: several frames of a slow phone. */
+const RUNNING_MS = 150;
 
 /** How long after the finger has left a scrolled slider its last events may still come, ms. */
 const LATE_MS = 300;
@@ -24,12 +33,16 @@ interface Touch {
   wanted: string | null;
   /** Undecided, the slider's own drag, or a scroll whose late events are dropped. */
   state: 'waiting' | 'dragging' | 'scrolling';
+  /** The panel was still running from a flick as the finger landed: without a drag, it only stopped the panel. */
+  stops: boolean;
 }
 
 const isSlider = (target: EventTarget | null): target is HTMLInputElement => (target as Partial<HTMLInputElement> | null)?.type === 'range';
 
 export class TouchSliders {
   private touch: Touch | null = null;
+  /** What scrolled last, and when. */
+  private scrolled: { box: Node; at: number } | null = null;
 
   /** Hears every slider in `win`, before the page's own listeners. */
   constructor(win: Pick<Window, 'addEventListener' | 'setTimeout'>) {
@@ -40,6 +53,7 @@ export class TouchSliders {
     on('pointercancel', (event) => {
       if (event.pointerId === this.touch?.pointer) this.scroll(this.touch);
     });
+    on('scroll', (event) => (this.scrolled = { box: event.target as Node, at: event.timeStamp }));
     on('input', (event) => this.hold(event));
     on('change', (event) => this.hold(event));
     // A keyboard may set a slider the finger has just left.
@@ -58,7 +72,9 @@ export class TouchSliders {
     this.touch = null;
     const slider = event.target;
     if (event.pointerType === 'mouse' || !isSlider(slider)) return;
-    this.touch = { pointer: event.pointerId, slider, x: event.clientX, y: event.clientY, before: slider.value, wanted: null, state: 'waiting' };
+    const { scrolled } = this;
+    const stops = scrolled !== null && event.timeStamp - scrolled.at < RUNNING_MS && scrolled.box.contains(slider);
+    this.touch = { pointer: event.pointerId, slider, x: event.clientX, y: event.clientY, before: slider.value, wanted: null, state: 'waiting', stops };
   }
 
   private move(event: PointerEvent): void {
@@ -73,7 +89,7 @@ export class TouchSliders {
     if (touch?.state !== 'waiting' || touch.pointer !== event.pointerId) return;
     // Up or down without the browser taking the pointer: where nothing can scroll, or a gesture a tool made.
     const along = Math.abs(event.clientY - touch.y);
-    if (along >= DRAG_PX && along > Math.abs(event.clientX - touch.x)) this.scroll(touch);
+    if (touch.stops || (along >= SCROLL_PX && along > Math.abs(event.clientX - touch.x))) this.scroll(touch);
     else this.drag(touch);
   }
 
