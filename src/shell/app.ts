@@ -442,7 +442,7 @@ export class Shell {
     const whole = state !== null && !state.part;
     el.titleBlock.classList.toggle('loading', whole);
     el.sectionLoading.hidden = !whole && !state?.failed;
-    el.sectionLoading.classList.toggle('of-part', !whole);
+    el.sectionLoading.classList.toggle('of-part', state?.part === true);
     el.stageLoading.hidden = state === null || state.failed;
     el.panelLoading.hidden = !whole;
     // The hint names the keys of the page in use; the coming section's are not in use yet.
