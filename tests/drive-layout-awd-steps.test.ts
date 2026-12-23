@@ -12,9 +12,10 @@ import { buildAwdDrive } from '../src/data/car-drive.ts';
 import { carById } from '../src/data/cars.ts';
 import { buildTwoAxleDrive } from '../src/data/driveline-drive.ts';
 import { iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
-import { AwdRig, centreModes, DEMO_COUPLING, iceLimitGrade, newAwdAngles, rangeForces, type AwdReadings } from '../src/drivetrain/awd-rig.ts';
+import { AwdRig, centreModes, DEMO_COUPLING, iceLimitGrade, newAwdAngles, rangeForces, TORSEN_TBR, type AwdReadings } from '../src/drivetrain/awd-rig.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import { AwdModel } from '../src/scene/gearbox/awd-model.ts';
+import { AWD_PARTS } from '../src/scene/gearbox/awd-parts.ts';
 import {
   applyAwdScene, awdDemo, awdDemoFacts, demoGrade, EDL, GR_YARIS, HILL_PHASE_S, ICE_READ_S, LAND_CRUISER, LEVEL_PHASE_S, LUAZ, luazFacts, STI, stepsOf, type AwdDemoControls, type AwdDemoStep,
 } from '../src/ui/drivetrains/layout/awd-steps.ts';
@@ -222,6 +223,14 @@ describe('demonstration 14 after the move', () => {
     const limits = (id: string) => (['open', 'locked', 'torsen'] as const).map((mode) => iceLimitGrade(buildAwdDrive(id), mode)!);
     [0.04873941020724976, 0.5610238702787391, 0.2110525723130513].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
     [0.08053789006027828, 0.44635434494526055, 0.16358939279618648].forEach((v, i) => near(limits(LAND_CRUISER)[i]!, v));
+  });
+
+  it('gives the Torsen of the comparison one bias in the step and on its part card', () => {
+    const share = `${Math.round((100 * TORSEN_TBR) / (1 + TORSEN_TBR))} %`;
+    for (const text of [awdDemo(facts)[2]!.text, AWD_PARTS['gbx-awd-torsen']!.text]) {
+      expect(text).toContain(`TBR ${TORSEN_TBR}`);
+      expect(text).toContain(share);
+    }
   });
 
   // The seconds each step ran on `next`, where the car stood then and the line the page said.
