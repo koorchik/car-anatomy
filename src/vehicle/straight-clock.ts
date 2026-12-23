@@ -8,6 +8,8 @@ const HUNDRED = 100 / 3.6;
 const STILL = 0.15;
 /** The brake counts as on above this share of the pedal. */
 const BRAKING = 0.05;
+/** A new start takes the last 0–100 off the dash from this speed, m/s: below it the car may only rock on its springs. */
+const GOING = 1;
 
 /** Where within a step from speed v0 to v the speed crossed `mark`, as a share of the step. */
 const share = (mark: number, v0: number, v: number): number => (v === v0 ? 1 : Math.min(1, Math.max(0, (mark - v0) / (v - v0))));
@@ -39,8 +41,9 @@ export class StraightClock {
     if (!(t > t0)) return;
     if (v0 < STILL && v >= STILL) {
       this.from = t0 + share(STILL, v0, v) * (t - t0);
-      this.to100 = Number.NaN;
     } else if (v < STILL) this.from = Number.NaN;
+    // A hard stop rocks the car back at some 0.3 m/s: that is no start, and the run just made keeps its figure.
+    if (!Number.isNaN(this.from) && v0 < GOING && v >= GOING) this.to100 = Number.NaN;
     if (!Number.isNaN(this.from) && v0 < HUNDRED && v >= HUNDRED) {
       this.to100 = t0 + share(HUNDRED, v0, v) * (t - t0) - this.from;
       this.from = Number.NaN;

@@ -129,6 +129,8 @@ const SCREENS: Screen[] = [
   // A second car for each mode (stage U9b): a front-drive car on the lift, the dual-clutch GT4 on the road, the 911's lap.
   { id: 'car-lift-civic', hash: '#/car/civic-type-r-fk8?m=lift', kind: 'catalogue' },
   { id: 'car-drive-gt4', hash: '#/car/porsche-718-cayman-gt4?m=drive', kind: 'catalogue' },
+  { id: 'car-lift-wrx', hash: '#/car/subaru-wrx-sti-va?m=lift', kind: 'catalogue' },
+  { id: 'car-drive-wrx', hash: '#/car/subaru-wrx-sti-va?m=drive&focus=final-drive', kind: 'catalogue' },
   { id: 'car-lap-911', hash: '#/car/porsche-911-carrera-t-992?m=lap', kind: 'catalogue' },
   { id: 'car-designer', hash: '#/car/designer', kind: 'designer' },
   { id: 'home', hash: '#/', kind: null },
