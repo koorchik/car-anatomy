@@ -20,6 +20,7 @@ import { SpecChassisModel } from '../../scene/suspension/spec-chassis-model.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { DesignAddress } from '../../shell/design-address.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import { evaluateChassis, type ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
 import { evaluateSteering, type SteeringPerformance } from '../../suspension/evaluate-steering.ts';
@@ -47,7 +48,6 @@ import './designer.css';
 export const STORAGE_KEY = 'car-anatomy.chassis-design';
 /** The 3D is rebuilt at most this often while a slider moves (plan: 130 ms). */
 export const REBUILD_INTERVAL_MS = 130;
-const URL_DELAY_MS = 300;
 /** The whole car seen from the front left and above. */
 const HOME: readonly [number, number, number] = [-0.9, 0.55, 1];
 const BODY_CLASS = 'section-suspensions susp-designer';
@@ -163,7 +163,8 @@ export class SuspensionDesignerPage {
   private builtKey = '';
   private lastRebuild = -Infinity;
   private rebuildTimer = 0;
-  private urlTimer = 0;
+  /** The address with the design's code, and the design kept for the next visit; from mount on. */
+  private address!: DesignAddress;
   private drawRequested = false;
   private shown = false;
   private axleView: 'both' | 'front' | 'rear' = 'both';
@@ -180,6 +181,16 @@ export class SuspensionDesignerPage {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
+    this.address = new DesignAddress(ctx.router, {
+      target: () => chassisDesignerRoute(this.ev.design),
+      keep: (target) => {
+        try {
+          localStorage.setItem(STORAGE_KEY, target.path[0]!);
+        } catch {
+          // A private window can refuse storage. The link still holds the design.
+        }
+      },
+    });
     registerParts(SUSPENSION_REGISTERED);
     this.panel = new ControlsPanel({
       edit: (patch) => this.edit(patch),
@@ -299,7 +310,7 @@ export class SuspensionDesignerPage {
     if (!this.shown) return;
     this.shown = false;
     window.clearTimeout(this.rebuildTimer);
-    window.clearTimeout(this.urlTimer);
+    this.address.leave();
     const { stage, slots, tools } = this.ctx;
     // The page's tools leave the row with it: the catalogue's pages have tools of their own. The switch goes first, so
     // that the row's refresh in explode(null) finds the phone's menu '⋯ Tools' empty and hides it.
@@ -356,7 +367,7 @@ export class SuspensionDesignerPage {
     if (moved.length) this.panel.flash(moved);
     this.requestDraw();
     this.scheduleRebuild();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** Everything again for the design shown: figures, panel, graphs, 3D now and the address soon. */
@@ -365,7 +376,7 @@ export class SuspensionDesignerPage {
     this.panel.sync(this.ev.design);
     this.requestDraw();
     this.rebuildNow();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** The figures, the headline and the title: on every change, at once. */
@@ -384,8 +395,8 @@ export class SuspensionDesignerPage {
 
   /** Back into the car builder's build with this chassis (whole-car plan, the way there and back). */
   private putInCar(): void {
-    // The address this page has yet to write would land over the builder's once the push is made: drop it.
-    window.clearTimeout(this.urlTimer);
+    // The change not in the address yet goes in first, so Back from the builder brings the design as put.
+    this.address.commit();
     putInCar({ suspension: this.ev.design });
     this.ctx.router.push(BACK_TO_BUILD);
   }
@@ -474,20 +485,6 @@ export class SuspensionDesignerPage {
     this.model.show(which);
     // Framed afresh on what is shown.
     this.ctx.stage.setModel(this.model, { home: HOME });
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.shown) return;
-      const target = chassisDesignerRoute(this.ev.design);
-      this.ctx.router.replace(target);
-      try {
-        localStorage.setItem(STORAGE_KEY, target.path[0]!);
-      } catch {
-        // A private window can refuse storage. The link still holds the design.
-      }
-    }, URL_DELAY_MS);
   }
 
   private async copyLink(button: HTMLButtonElement): Promise<void> {

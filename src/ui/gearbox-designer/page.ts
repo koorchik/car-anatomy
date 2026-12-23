@@ -25,6 +25,7 @@ import { compareGearboxMetrics, gearboxMetrics, gearboxSnapshot, type GearboxMet
 import { geometryKey } from '../../gearbox-designer/to-spec.ts';
 import { t } from '../../i18n/t.ts';
 import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
+import { DesignAddress } from '../../shell/design-address.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { TitleState } from '../../shell/title-block.ts';
@@ -38,7 +39,6 @@ import './gearbox-designer.css';
 const STORAGE_KEY = 'car-anatomy.gearbox-design';
 const REBUILD_INTERVAL_MS = 130;
 const SOUND_DELAY_MS = 240;
-const URL_DELAY_MS = 300;
 
 export { designFromTable, designTableLayout, designTableRecord, engineSource };
 export { GearboxDesignerDash } from './dash.ts';
@@ -85,7 +85,17 @@ export class GearboxDesignerPage {
   private lastRebuild = 0;
   private rebuildTimer = 0;
   private soundTimer = 0;
-  private urlTimer = 0;
+  /** The address with the design's code, and the design kept for the next visit. */
+  private readonly address = new DesignAddress(router, {
+    target: () => gearboxDesignerRoute(this.design),
+    keep: (target) => {
+      try {
+        localStorage.setItem(STORAGE_KEY, target.path[0]!);
+      } catch {
+        // A private window can refuse storage; the address still holds the design.
+      }
+    },
+  });
   private drawRequested = false;
   private active = false;
   private running = false;
@@ -137,8 +147,8 @@ export class GearboxDesignerPage {
 
   /** Back into the car builder's build with this gearbox (whole-car plan, the way there and back). */
   putInCar(): void {
-    // The address this page has yet to write would land over the builder's once the push is made: drop it.
-    window.clearTimeout(this.urlTimer);
+    // The change not in the address yet goes in first, so Back from the builder brings the design as put.
+    this.address.commit();
     putInCar({ gearbox: this.design });
     router.push(BACK_TO_BUILD);
   }
@@ -266,7 +276,7 @@ export class GearboxDesignerPage {
     this.active = false;
     window.clearTimeout(this.rebuildTimer);
     window.clearTimeout(this.soundTimer);
-    window.clearTimeout(this.urlTimer);
+    this.address.leave();
   }
 
   setDesign(design: GearboxDesign): void {
@@ -279,7 +289,7 @@ export class GearboxDesignerPage {
     this.requestDraw();
     this.rebuildNow();
     this.pushSound();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   private apply(patch: GearboxPatch, id: string): void {
@@ -294,7 +304,7 @@ export class GearboxDesignerPage {
     this.requestDraw();
     this.scheduleRebuild();
     this.scheduleSound();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** The model's own figures: a factory copy's with its record set aside. */
@@ -359,20 +369,6 @@ export class GearboxDesignerPage {
     if (key === this.lastSound) return;
     this.lastSound = key;
     this.host.soundEngine(this.design);
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.active) return;
-      const target = gearboxDesignerRoute(this.design);
-      router.replace(target);
-      try {
-        localStorage.setItem(STORAGE_KEY, target.path[0]!);
-      } catch {
-        // A private window can refuse storage; the address still holds the design.
-      }
-    }, URL_DELAY_MS);
   }
 
   private pin(on: boolean): void {

@@ -478,7 +478,7 @@ export class SumpPage {
   private writeRoute(): void {
     const s = this.source;
     const path = s.kind === 'car' ? s.car.engineId : `design/${s.code}`;
-    router.replace({ section: 'engines', page: 'sump', path: path.split('/'), query: { k: this.sumpKind, t: this.tyre, o: String(this.oilDeltaL), a: this.accumulator ? '1' : '0', w: this.place } });
+    router.replaceOwn({ section: 'engines', page: 'sump', path: path.split('/'), query: { k: this.sumpKind, t: this.tyre, o: String(this.oilDeltaL), a: this.accumulator ? '1' : '0', w: this.place } });
   }
 
   private choose(c: { kind?: SumpKind; tyre?: TyreId; oil?: number; place?: WellPlace; accumulator?: boolean }): void {

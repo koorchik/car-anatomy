@@ -19,6 +19,7 @@ import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
+import { DesignAddress } from '../../shell/design-address.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import { keptFeatures } from '../engines/routes.ts';
@@ -119,7 +120,17 @@ export class DesignerPage {
   private trimTimer = 0;
   /** The loudness the engine plays at: the factory's, then the last one measured. */
   private trim: number | undefined;
-  private urlTimer = 0;
+  /** The address with the design's code, and the design kept for the next visit. */
+  private readonly address = new DesignAddress(router, {
+    target: () => designerAddress(this.design, router.current),
+    keep: (target) => {
+      try {
+        localStorage.setItem(STORAGE_KEY, target.path[0]!);
+      } catch {
+        // A private window can refuse storage. The link still holds the design.
+      }
+    },
+  });
   private drawRequested = false;
   private active = false;
   private broken = false;
@@ -216,7 +227,10 @@ export class DesignerPage {
     gearbox.type = 'button';
     gearbox.className = 'btn';
     gearbox.textContent = t('Підібрати коробку');
-    gearbox.addEventListener('click', () => router.push({ section: 'gearboxes', page: 'designer', path: ['engine', encodeDesign(this.design)], query: {} }));
+    gearbox.addEventListener('click', () => {
+      this.address.commit();
+      router.push({ section: 'gearboxes', page: 'designer', path: ['engine', encodeDesign(this.design)], query: {} });
+    });
     // Back into the car builder's build with this engine (whole-car plan, the way there and back).
     this.putButton.type = 'button';
     this.putButton.className = 'btn primary';
@@ -224,8 +238,8 @@ export class DesignerPage {
     this.putButton.textContent = t('Поставити в авто');
     this.putButton.hidden = true;
     this.putButton.addEventListener('click', () => {
-      // The address this page has yet to write would land over the builder's once the push is made: drop it.
-      window.clearTimeout(this.urlTimer);
+      // The change not in the address yet goes in first, so Back from the builder brings the design as put.
+      this.address.commit();
       putInCar({ engine: this.design });
       router.push(BACK_TO_BUILD);
     });
@@ -293,7 +307,7 @@ export class DesignerPage {
     window.clearTimeout(this.rebuildTimer);
     window.clearTimeout(this.soundTimer);
     window.clearTimeout(this.trimTimer);
-    window.clearTimeout(this.urlTimer);
+    this.address.leave();
     // The rattle of a worn engine belongs to this design: the next page's engine is on the same synth.
     this.host.health(this.condition, null, 0);
   }
@@ -310,7 +324,7 @@ export class DesignerPage {
     this.pushSound();
     // Another design altogether: its loudness has nothing to do with the last one's, so it is measured at once.
     this.scheduleTrim(0);
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   private apply(patch: DesignPatch): void {
@@ -329,7 +343,7 @@ export class DesignerPage {
     this.scheduleRebuild();
     this.scheduleSound();
     this.scheduleTrim();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** Called when a slider is let go: the sound can catch up right away. */
@@ -407,21 +421,6 @@ export class DesignerPage {
       this.trim = measureTrim(this.engine.spec);
       this.host.setTrim(this.trim);
     }, delay);
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.active) return;
-      const target = designerAddress(this.design, router.current);
-      const code = target.path[0]!;
-      router.replace(target);
-      try {
-        localStorage.setItem(STORAGE_KEY, code);
-      } catch {
-        // A private window can refuse storage. The link still holds the design.
-      }
-    }, 300);
   }
 
   /** A rebuilt or repaired engine is as good as new. */

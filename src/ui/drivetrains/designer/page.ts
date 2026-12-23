@@ -25,6 +25,7 @@ import { t } from '../../../i18n/t.ts';
 import { BODY_PARTS } from '../../../scene/car/parts.ts';
 import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { DesignAddress } from '../../../shell/design-address.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -45,7 +46,6 @@ const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
 const REBUILD_MS = 130;
-const URL_MS = 300;
 /** The causes start this long after the last change. */
 const CAUSES_MS = 350;
 const BODY_CLASS = 'section-drive-designer';
@@ -72,7 +72,8 @@ export class DrivetrainDesignerPage {
   private readonly found = new Map<string, HTMLElement>();
   private lastBuild = -Infinity;
   private rebuildTimer = 0;
-  private urlTimer = 0;
+  /** The address with the design's code, and the design kept for the next visit; from mount on. */
+  private address!: DesignAddress;
   private causesTimer = 0;
   private dropCauses: (() => void) | null = null;
   private overlaysOn = true;
@@ -82,6 +83,7 @@ export class DrivetrainDesignerPage {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
+    this.address = new DesignAddress(ctx.router, { target: () => driveDesignerRoute(this.design), keep: () => saveDesign(this.design) });
     const { slots } = ctx;
     registerParts(DRIVELINE_PARTS);
     registerParts(BODY_PARTS);
@@ -158,7 +160,7 @@ export class DrivetrainDesignerPage {
         // The menu's own link, or a link nobody can read, over the design shown: it stays, and the address says so again.
         if (unread) this.panel.setNote(unread);
         this.writeTitle();
-        this.scheduleUrl();
+        this.address.schedule();
       }
     }
     if (arriving) {
@@ -175,7 +177,8 @@ export class DrivetrainDesignerPage {
   leave(): void {
     if (!this.present) return;
     this.present = false;
-    for (const timer of [this.rebuildTimer, this.urlTimer, this.causesTimer]) window.clearTimeout(timer);
+    for (const timer of [this.rebuildTimer, this.causesTimer]) window.clearTimeout(timer);
+    this.address.leave();
     this.dropCauses?.();
     this.dropCauses = null;
     this.deck.leave();
@@ -199,7 +202,7 @@ export class DrivetrainDesignerPage {
     this.panel.setNote(note);
     this.write();
     this.build(home || another);
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** One change from the panel, with what follows from it (editDesign), and what it moved. */
@@ -214,7 +217,7 @@ export class DrivetrainDesignerPage {
     this.panel.showEffects(key, readChanges(this.before.metrics, shownMetrics(this.perf, this.site)));
     this.panel.flash(DESIGN_KEYS.filter((k) => k !== key && was[k] !== next[k]));
     this.scheduleBuild();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   private evaluate(design: DrivelineDesign): void {
@@ -380,15 +383,6 @@ export class DrivetrainDesignerPage {
     panels.setOpen('left', open);
     if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
     panels.relayout();
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.present) return;
-      this.ctx.router.replace(driveDesignerRoute(this.design));
-      saveDesign(this.design);
-    }, URL_MS);
   }
 
   layout({ width, small }: Viewport): PanelSizes {

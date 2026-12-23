@@ -35,6 +35,12 @@ function withContext(current: Record<string, string>, query: Record<string, stri
 }
 
 export class Router {
+  /**
+   * The section shown, which the shell sets as it enters it; null before. While the visitor has gone to another section
+   * and its code is still loading, the page they left goes on working under an address no longer its own: replace()
+   * leaves that address alone, whichever timer, demonstration or button of the old page asks.
+   */
+  owner: Route['section'] | null = null;
   private readonly win: () => RouterWindow;
 
   constructor(win: () => RouterWindow) {
@@ -46,9 +52,13 @@ export class Router {
     return parseRoute(this.win().location.hash);
   }
 
-  /** Rewrites the address in place: no history entry and no hashchange. */
+  /**
+   * Rewrites the address in place: no history entry and no hashchange. Not while the address already belongs to another
+   * section than the one shown (owner).
+   */
   replace(patch: RoutePatch): void {
     const now = this.current;
+    if (this.owner !== null && now.section !== this.owner) return;
     const hash = formatRoute({
       section: patch.section ?? now.section,
       page: patch.page ?? now.page,
@@ -57,6 +67,18 @@ export class Router {
     });
     const win = this.win();
     if (win.location.hash !== hash) win.history.replaceState(null, '', hash);
+  }
+
+  /**
+   * replace() for a write that comes later than what caused it (a designer's code after the changes pause, a page's
+   * settings): only while the address is still that page's. False when the visitor has gone elsewhere meanwhile, within
+   * the section too.
+   */
+  replaceOwn(target: RouteTarget): boolean {
+    const now = this.current;
+    if (now.section !== target.section || now.page !== target.page) return false;
+    this.replace(target);
+    return true;
   }
 
   /** Goes to a route: a new history entry, and the hashchange that opens it. */

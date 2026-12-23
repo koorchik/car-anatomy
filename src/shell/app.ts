@@ -300,6 +300,7 @@ export class Shell {
   start(section: Section): void {
     const route = router.current;
     this.loaded.set(section.id, Promise.resolve(section));
+    router.owner = section.id;
     this.show(section);
     new ResizeObserver(() => this.relayout()).observe(this.root);
     // On a phone the scale bar stands under the page's title block, whose height each page's buttons, cars and chips
@@ -484,6 +485,8 @@ export class Shell {
   private enter(section: Section, route: Route): void {
     const from = this.route;
     this.route = route;
+    // From here on the address is this section's to write; until now the one shown had lost it already.
+    router.owner = section.id;
     // The table lies over the page it was opened on: another address (a link in it, Back) closes it, within the section
     // too. A page whose own address asks for the table opens it after this (ShellNav.tableOn, from mark).
     this.context.slots.table.open(false);
