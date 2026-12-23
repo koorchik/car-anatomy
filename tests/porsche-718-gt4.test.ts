@@ -34,7 +34,7 @@ import { engineBoxInCar } from '../src/vehicle/packaging.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 
 const ID = 'porsche-718-cayman-gt4';
-const ENGINE = 'b6/porsche-718-gt4-4-0';
+const ENGINE = 'b6/porsche-718-gt4-4-0-pdk';
 const PDK = 'dct/porsche-718-cayman-gt4';
 const car = carById(ID)!;
 const IN = 0.0254;

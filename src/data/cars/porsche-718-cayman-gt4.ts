@@ -25,7 +25,7 @@ export const CAR: CarRecord = {
   id: 'porsche-718-cayman-gt4',
   name: 'Porsche 718 Cayman GT4',
   years: '2020-2023',
-  engine: 'b6/porsche-718-gt4-4-0',
+  engine: 'b6/porsche-718-gt4-4-0-pdk',
   gearbox: 'dct/porsche-718-cayman-gt4',
   suspension: { front: 'macpherson', rear: 'macpherson' },
   mount: { axis: 'longitudinal', front: 'forward', position: 'mid' },

@@ -63,6 +63,7 @@ export const CATALOGUE: CatalogueEntry[] = [
     firing: { order: [1, 2] },
     factory: { idleRpm: 850, revTimeS: 1.2, rough: 0.85 },
     design: {
+      balanceShafts: 1,
       liftControl: 'multiair',
       pops: 0,
       turboWhine: 0.12,
@@ -202,6 +203,8 @@ export const CATALOGUE: CatalogueEntry[] = [
     firing: { order: [1, 2, 3] },
     factory: { idleRpm: 800, revTimeS: 0.9, rough: 0.55 },
     design: {
+      camPhaser: 'dual',
+      balanceShafts: 1,
       pops: 0,
       turboWhine: 0.5,
       blowoff: 'soft',
@@ -350,7 +353,7 @@ export const CATALOGUE: CatalogueEntry[] = [
     firing: { order: [1, 3, 2, 4] },
     factory: { idleRpm: 850, revTimeS: 1, rough: 0.75 },
     design: {
-      camPhaser: 'intake',
+      camPhaser: 'dual',
       intakePhaseRange: 50,
       pops: 0,
       turboWhine: 0.12,
@@ -425,7 +428,7 @@ export const CATALOGUE: CatalogueEntry[] = [
       intakeDuration: 240,
       charger: 'turbo',
       boostBar: 1.2,
-      turboSizeHp: 420,
+      turboSizeHp: 300,
       fuel: 'ai98',
       lambda: 0.88,
       headerLength: 550,
@@ -484,7 +487,6 @@ export const CATALOGUE: CatalogueEntry[] = [
       pans: [-0.15, 0.15],
       rpmLimit: 6800,
     },
-    systems: { ignition: 'wasted-spark' },
     article: {
       lead: 'Зрівноважений сам собою: сили й моменти першого та другого порядку гасяться без балансирних валів.',
       how: 'По суті це два трициліндрові двигуни один за одним, де кожна половина компенсує момент іншої. Шийки стоять попарно через 120°, спалах настає кожні 120°, а робочі ходи перекриваються, тому момент майже не падає до нуля. Чавунний блок 2JZ витримує потужність, у кілька разів більшу за заводську, і за це двигун полюбили тюнери.',
@@ -545,7 +547,7 @@ export const CATALOGUE: CatalogueEntry[] = [
       cons: ['Дуже важкий', 'Низька межа обертів', 'Шум і вібрації в салоні'],
       cars: ['Dodge Ram 2500', 'Вантажівки й автобуси з Cummins B', 'Судна і генератори'],
     },
-    verifyNote: 'Заводську межу обертів 2900 об/хв не вдалося звірити: для піку потужності дають 2500 об/хв.',
+    verifyNote: 'Заводську межу обертів 2900 об/хв не вдалося звірити: для піку потужності дають 2600 об/хв.',
   },
   {
     id: 'v6-60',
@@ -646,6 +648,9 @@ export const CATALOGUE: CatalogueEntry[] = [
     firing: { order: [1, 5, 3, 6, 2, 4] },
     factory: { idleRpm: 700, revTimeS: 1, rough: 0.3 },
     design: {
+      camPhaser: 'dual',
+      intakePhaseRange: 52,
+      exhaustPhaseRange: 22,
       pops: 0,
       layout: 'vr',
       cylinders: 6,
@@ -804,7 +809,7 @@ export const CATALOGUE: CatalogueEntry[] = [
       flywheelKg: 12,
       valvetrain: 'ohv',
       valvesPerCyl: 2,
-      intakeValve: 53.5,
+      intakeValve: 55,
       exhaustValve: 40,
       lift: 13.5,
       intakeDuration: 240,
@@ -895,6 +900,7 @@ export const CATALOGUE: CatalogueEntry[] = [
     firing: { order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9] },
     factory: { idleRpm: 900, revTimeS: 0.6, rough: 0.25 },
     design: {
+      camPhaser: 'dual',
       pops: 0,
       layout: 'vee',
       cylinders: 10,
@@ -1114,7 +1120,7 @@ export const CATALOGUE: CatalogueEntry[] = [
       intakeDuration: 240,
       charger: 'quadturbo',
       boostBar: 0.95,
-      turboSizeHp: 280,
+      turboSizeHp: 200,
       fuel: 'ai98',
       lambda: 0.88,
       headerLength: 600,
