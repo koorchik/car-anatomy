@@ -28,6 +28,7 @@ import type { TimeCapabilities } from '../../../shell/section.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { K2Runner } from '../k2-runner.ts';
 import { num, signed } from '../words.ts';
+import { PHONE } from './circle-camera.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 import { TimeChart } from './time-chart.ts';
@@ -145,6 +146,7 @@ export class SteerScene implements LayoutScene {
       ${row('dlp-steer-top-pull', t('з неї від різниці тяги'))}
       ${row('dlp-steer-top-joint', t('з неї від шарнірів'))}
     </dl>
+    <p class="dl-note" id="dlp-steer-why"></p>
     <h3>${t('Що повертає колеса')}</h3>
     <table class="dl-table dlp-wheel-table">
       <thead><tr><th scope="col"></th><th scope="col">${t('Ліве')}</th><th scope="col">${t('Праве')}</th></tr></thead>
@@ -535,7 +537,12 @@ export class SteerScene implements LayoutScene {
     );
     const card = host.ctx.status.card('dlp-steer');
     card.show(this.run !== null);
-    if (this.run) card.set({ title: this.verdict(), text: this.reason() });
+    if (!this.run) return;
+    // The scene is about the left wheel against the right one, and a whole card would stand over the right: beside the
+    // open figures it is the verdict alone. A phone keeps its cards in a strip and the figures behind a button.
+    const reason = this.reason();
+    host.put('dlp-steer-why', reason);
+    card.set({ title: this.verdict(), text: window.innerWidth <= PHONE || !host.ctx.panels.isOpen('left') ? reason : undefined });
   }
 
   /** Why the rack is pulled, in the terms the panel can change. */
