@@ -110,8 +110,6 @@ export class Drive {
   // A load on the crank, mirrored in the local copy and on the audio thread.
   private torqueMap: EngineTorqueMap | null = null;
   private loadSpec: LoadSpec | null = null;
-  /** The last command that sets a lasting mode, replayed when the audio thread starts. */
-  private keptCommand: LoadCommand | null = null;
   private readingQueue: CrankReadings<AnyLoadReadings>[] = [];
   /** The last frame ran on the audio thread: when that stops, the local copy goes on from its last report. */
   private wasWorklet = false;
@@ -123,12 +121,14 @@ export class Drive {
   /** A hand-over has been sent and its first report has not come yet: the local copy goes on meanwhile. */
   private awaiting = false;
   /**
-   * The load commands posted to the audio thread, counted, and those its last report was made without. When the thread
-   * stops (takeOver) the local copy goes on from that report, so it takes them again: a gear or a level set just
+   * The messages posted to the audio thread, counted, and the load commands its last report was made without. When the
+   * thread stops (takeOver) the local copy goes on from that report, so it takes them again: a gear or a level set just
    * before a mute would be lost on both threads.
    */
   private sent = 0;
   private unreported: Array<{ n: number; command: LoadCommand }> = [];
+  /** Which of the messages was the last to change the engine, the load on its crank, or to start it: 0, none yet. */
+  private readonly lastSent = { config: 0, load: 0, start: 0 };
   /** The load's frame as shown (DriveSnapshot.vehicle), and the local copy's, filled in place every frame. */
   private shownFrame: LoadFrame | null = null;
   private localFrame: LoadFrame | null = null;
@@ -176,7 +176,8 @@ export class Drive {
   /** Has to be called from a user gesture the first time, because browsers require it. */
   ensureAudio(): Promise<boolean> {
     this.audioStarting ??= this.startAudio();
-    void this.ctx?.resume();
+    // Muted by the page (pause): the engine started now runs in the main-thread copy, and the thread stays asleep.
+    if (!this.paused) void this.ctx?.resume();
     return this.audioStarting;
   }
 
@@ -189,7 +190,7 @@ export class Drive {
       node.port.onmessage = (event: MessageEvent<WorkletReport>) => {
         this.report = event.data;
         this.reportAt = performance.now();
-        while (this.unreported.length && this.unreported[0]!.n <= event.data.commands) this.unreported.shift();
+        while (this.unreported.length && this.unreported[0]!.n <= event.data.taken) this.unreported.shift();
         if (event.data.crank) this.queueReading(event.data.crank);
       };
       this.node = node;
@@ -237,7 +238,6 @@ export class Drive {
       if (this.lockedRpm !== null) this.post({ type: 'lock', rpm: this.lockedRpm, running: false });
       if (this.torqueMap) this.post({ type: 'torqueMap', map: this.torqueMap });
       if (this.loadSpec) this.post({ type: 'load', spec: this.loadSpec });
-      if (this.keptCommand) this.post({ type: 'loadCommand', command: this.keptCommand });
       // The hand-over (loadRestore) follows on the first frame with the context running (tick).
       await ctx.resume();
       // Silenced while the sound was still on its way: that pause had no thread to suspend yet.
@@ -252,8 +252,9 @@ export class Drive {
 
   private post(cmd: WorkletCommand): void {
     if (!this.node) return;
+    this.sent++;
+    if (cmd.type === 'config' || cmd.type === 'load' || cmd.type === 'start') this.lastSent[cmd.type] = this.sent;
     if (cmd.type === 'loadCommand') {
-      this.sent++;
       // While the local copy runs it has taken the command itself, and hands it over in its state.
       if (this.wasWorklet || this.awaiting) this.unreported.push({ n: this.sent, command: cmd.command });
     }
@@ -302,10 +303,14 @@ export class Drive {
 
   start(): void {
     this.wanted = true;
-    this.local.start();
-    if (this.lockedRpm !== null) this.local.startImmediately();
+    this.startLocal();
     this.post({ type: 'start' });
     if (this.lockedRpm !== null) this.post({ type: 'lock', rpm: this.lockedRpm, running: true });
+  }
+
+  private startLocal(): void {
+    this.local.start();
+    if (this.lockedRpm !== null) this.local.startImmediately();
   }
 
   stop(): void {
@@ -320,7 +325,14 @@ export class Drive {
    */
   halt(): void {
     this.wanted = false;
-    this.local.adopt('off', 0);
+    // Both copies stand now, and the local one is the newest: a last report from before the halt says the engine still
+    // runs, and taken over from there it would run down after all, on the audio thread, on the page that comes back.
+    if (this.wasWorklet && Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
+    this.wasWorklet = false;
+    this.awaiting = false;
+    this.unreported = [];
+    this.seq++;
+    this.local.halt();
     this.post({ type: 'halt' });
   }
 
@@ -367,7 +379,6 @@ export class Drive {
   /** Puts a load on the crank, or takes it off with null. A new load starts in its resting state. */
   setLoad(spec: LoadSpec | null): void {
     this.loadSpec = spec;
-    this.keptCommand = null;
     // A new load starts at rest: its angles are not eased toward from the old one's (the box would spin back).
     this.shownFrame = null;
     this.localFrame = null;
@@ -379,10 +390,6 @@ export class Drive {
   loadCommand(command: LoadCommand): void {
     this.local.crank?.load.command(command);
     this.post({ type: 'loadCommand', command });
-    // A car keeps its controls in its state (loadRestore); the dyno's lasting modes are replayed.
-    if (command.kind === 'dyno' && (command.action === 'hold' || command.action === 'off' || command.action === 'free')) this.keptCommand = command;
-    // The lap's last command, so an audio thread that starts between two of them follows the lap at once.
-    if (command.kind === 'lap-trace') this.keptCommand = command;
   }
 
   private coupleLocal(newLoad: boolean): void {
@@ -414,7 +421,9 @@ export class Drive {
   }
 
   /** Advance one frame and report the engine's state. */
-  tick(dt: number): DriveSnapshot {
+  tick(elapsed: number): DriveSnapshot {
+    // Two frames may carry one timestamp, or a page's clock step back: then nothing moves.
+    const dt = Math.max(0, elapsed);
     const audioRunning = this.node !== null && this.ctx?.state === 'running';
     // The audio thread starts or comes back: it takes the state of the local copy, which runs on until it answers.
     if (!audioRunning) this.awaiting = false;
@@ -425,10 +434,10 @@ export class Drive {
       // A slow frame must not become one big step: the pedal's speed control would overshoot, and a car's drivetrain
       // is stable only below its own step.
       const longest = Math.min(0.005, this.local.crank?.load.maxStepS?.() ?? Number.POSITIVE_INFINITY);
-      const steps = Math.max(1, Math.ceil(dt / longest));
+      const steps = Math.ceil(dt / longest);
       for (let i = 0; i < steps; i++) this.local.step(dt / steps);
       this.shownAngle = this.local.angle;
-      if (this.local.crank) this.queueReading(this.local.crank.readings());
+      if (this.local.crank && steps > 0) this.queueReading(this.local.crank.readings());
       const frame = this.local.crank?.load.frame?.(this.localFrame ?? undefined);
       this.localFrame = frame ?? null;
       this.continueFrame(frame, 0, dt);
@@ -440,8 +449,11 @@ export class Drive {
     const cycle = this.config.sim.cycle;
     const age = (performance.now() - this.reportAt) / 1000;
     this.continueFrame(r.frame, age, dt);
-    const predicted = r.angle + r.rpm * 6 * Math.min(age, 0.1);
-    this.shownAngle += r.rpm * 6 * dt;
+    const { angle, rpm } = r.engine;
+    const predicted = angle + rpm * 6 * Math.min(age, 0.1);
+    // An angle gone wrong would stay so through the easing: the reported one takes its place.
+    if (Number.isFinite(this.shownAngle)) this.shownAngle += rpm * 6 * dt;
+    else this.shownAngle = predicted;
     // Ease toward the audio thread's angle rather than jumping on each message.
     let error = (predicted - this.shownAngle) % cycle;
     if (error > cycle / 2) error -= cycle;
@@ -452,16 +464,15 @@ export class Drive {
   }
 
   /**
-   * The audio thread takes over. A load that hands its state over (a car) goes on there from where the local copy has
-   * it; any other load and the engine alone go on with the audio thread's own state, as before.
+   * The audio thread takes over: the engine goes on there from where the local copy has it, its throttle, boost and
+   * controllers with it, and so does the load on its crank. What the page does next is posted after it, in order.
    */
   private handOver(): void {
     this.seq++;
     this.awaiting = true;
     // The state handed over has them all.
     this.unreported = [];
-    const kept = this.local.crank?.load.snapshot?.() ?? null;
-    this.post({ type: 'loadRestore', snapshot: kept, state: this.local.state, rpm: this.local.rpm, seq: this.seq });
+    this.post({ type: 'loadRestore', engine: this.local.snapshot(), seq: this.seq });
   }
 
   /** The shown frame of the load from the one reported `age` s ago (or from the local copy, age 0). */
@@ -537,24 +548,25 @@ export class Drive {
   }
 
   /**
-   * The audio thread stopped: the local copy goes on from its last report, the load from its snapshot. The local engine
-   * was not stepped while the audio thread ran, so it takes the reported state too (it may still be cranking from the
-   * start), unless the page has stopped it since.
+   * The audio thread stopped: the local copy, not stepped while it ran, goes on from its last report, the engine and
+   * its load. What the page has done since that report comes on top: another engine or load, a start, a stop.
    */
   private takeOver(): void {
     this.wasWorklet = false;
     const r = this.report;
     if (!r) return;
-    const load = this.local.crank?.load;
-    if (r.loadSnapshot && load?.restore) {
-      load.restore(r.loadSnapshot);
-      for (const { command } of this.unreported) load.command(command);
-    }
+    const { config, load, start } = this.lastSent;
+    const sameLoad = r.taken >= load;
+    this.local.restore(r.engine, sameLoad);
+    // The report is of the engine before this one: its valve gear and its revs are not for the new one.
+    if (r.taken < config) this.local.configure(this.config.sim);
+    // The local load has taken every command itself, but has just gone back to the report's state.
+    if (sameLoad) for (const { command } of this.unreported) this.local.crank?.load.command(command);
     this.unreported = [];
-    this.local.adopt(r.state as EngineState, r.rpm);
-    // The crank goes on from where the picture showed it, not from where the local copy stopped.
-    this.local.angle = this.shownAngle;
+    // The crank goes on from where the picture showed it.
+    if (Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
     if (!this.wanted) this.local.stop();
+    else if (r.taken < start) this.startLocal();
   }
 
   snapshot(): DriveSnapshot {
@@ -563,12 +575,12 @@ export class Drive {
       const r = this.report!;
       return {
         angle: this.shownAngle,
-        rpm: r.rpm,
-        state: r.state as EngineState,
-        load: r.load,
-        throttle: r.throttle,
-        fuelCut: r.fuelCut,
-        boost: r.boost,
+        rpm: r.engine.rpm,
+        state: r.engine.state,
+        load: r.engine.load,
+        throttle: r.engine.throttle,
+        fuelCut: r.engine.fuelCut,
+        boost: r.engine.boost,
         valves: r.valves,
         vehicle: this.shownFrame ?? undefined,
         processShare: r.processShare,

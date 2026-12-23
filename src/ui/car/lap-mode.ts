@@ -110,7 +110,6 @@ export class CarLapMode {
   /** The dash's columns, in the page while the mode is on. */
   private readonly dash: HTMLElement[];
   private readonly action: ActionColumn;
-  private volume = 0.8;
   private readonly panel: HTMLElement;
   private readonly tacho = new Tacho();
   private readonly gauge = new PressureGauge();
@@ -158,7 +157,7 @@ export class CarLapMode {
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
     const holder = document.createElement('div');
-    holder.innerHTML = `${actionColumnHtml({ id: 'car-lap-play', label: t('Поїхали'), sound: true, volume: this.volume })}
+    holder.innerHTML = `${actionColumnHtml({ id: 'car-lap-play', label: t('Поїхали'), sound: true, volume: ctx.audio.level.volume })}
       <section class="dash-col car-lap-tacho"><div id="car-lap-tacho"></div><p class="car-lap-readout" id="car-lap-readout"></p></section>
       <section class="dash-col car-lap-box car-lap-oil"><h4>${t('Тиск оливи')}</h4><div class="car-lap-canvas" id="car-lap-oil"></div></section>
       <section class="dash-col car-lap-box car-lap-gg"><h4>${t('Перевантаження')}</h4><div class="car-lap-canvas" id="car-lap-gg"></div></section>
@@ -175,11 +174,9 @@ export class CarLapMode {
         if (!muted && this.model) void this.ctx.audio.drive(this.model.engine).ensureAudio();
         this.setSoundOn(!muted);
       },
-      volume: (value) => {
-        this.volume = value;
-        this.ctx.audio.current?.setVolume(value, false);
-      },
+      volume: (value) => ctx.audio.level.setVolume(value),
     });
+    ctx.audio.level.onChange(() => this.action.setVolume(ctx.audio.level.volume));
     this.action.setMuted(true);
     const row = document.createElement('div');
     row.className = 'car-lap-row';
@@ -421,6 +418,8 @@ export class CarLapMode {
 
   setSoundOn(on: boolean): void {
     this.soundOn = on;
+    // The lap's sound button is its sound on and off: switched on it is heard, whatever mute another page left.
+    if (on) this.ctx.audio.level.setMuted(false);
     if (!on) this.setSound(null);
     this.idling = false;
     this.lastSound = 0;
@@ -505,8 +504,6 @@ export class CarLapMode {
     }
     const state = d.snapshot().state;
     if (!d.wantsRunning || state === 'off' || state === 'stopping') {
-      // At the action column's volume, whatever another page left the sound at.
-      d.setVolume(this.volume, false);
       // The mode may have been left, or the sound switched off, while the audio was starting.
       void d.ensureAudio().then(() => {
         if (this.active && this.soundOn && this.speed === 1) d.start();
