@@ -15,6 +15,9 @@ import { importsOf } from './import-graph.ts';
 
 const E30 = brakesOf('bmw-m3-e30')!.spec;
 const GT4 = brakesOf('porsche-718-cayman-gt4')!;
+/** The site's car wears the ceramic discs; the iron ones it comes with as standard are the option. */
+const CERAMIC = GT4.spec;
+const IRON = GT4.options.find((o) => o.id === 'iron')!.spec;
 const LUAZ = brakesOf('luaz-969m')!.spec;
 const FRONT = E30.front as DiscBrake;
 /** The table's wheel turns so at 100 km/h. */
@@ -35,7 +38,7 @@ function stop(brake: HeatedBrake, peak: number, seconds = 2.8): number {
 
 describe('the scheme', () => {
   it('keeps every joule when nothing cools the brake', () => {
-    for (const spec of [FRONT, GT4.options[0]!.spec.front, LUAZ.front]) {
+    for (const spec of [FRONT, CERAMIC.front, LUAZ.front]) {
       const brake = new HeatedBrake(spec, { insulated: true });
       const before = brake.stored;
       let put = 0;
@@ -60,7 +63,7 @@ describe('the scheme', () => {
   it('needs no more than its 8 nodes: 16 move the surface by less than 5 K', () => {
     // The hardest stop of each disc, W at its start: 1 g for the E30, 1.25 g from 200 km/h for the GT4. The power comes as
     // fast as the site's drivers press; one that jumped to its height would ask for the first millimetre alone.
-    const hardest = [[FRONT, 125_000], [E30.rear, 60_000], [GT4.spec.front, 300_000], [GT4.options[0]!.spec.front, 300_000]] as const;
+    const hardest = [[FRONT, 125_000], [E30.rear, 60_000], [IRON.front, 300_000], [CERAMIC.front, 300_000]] as const;
     for (const [spec, peak] of hardest) {
       const coarse = new HeatedBrake(spec, { start: Celsius(200) });
       const fine = new HeatedBrake(spec, { start: Celsius(200), nodes: 16 });
@@ -87,9 +90,9 @@ describe('the scheme', () => {
   });
 
   it('goes on from a snapshot bit for bit', () => {
-    const one = new HeatedBrake(GT4.spec.front);
+    const one = new HeatedBrake(IRON.front);
     stop(one, 250_000, 1.4);
-    const two = new HeatedBrake(GT4.spec.front);
+    const two = new HeatedBrake(IRON.front);
     two.restore(one.snapshot());
     for (const b of [one, two]) stop(b, 180_000);
     expect(two.snapshot()).toEqual(one.snapshot());
@@ -240,8 +243,8 @@ describe('ten stops of a light car, which the constants have not seen', () => {
   });
 
   it('swing the light ceramic of the GT4 further than its iron at every stop', () => {
-    const iron = new HeatedBrake(GT4.spec.front);
-    const ceramic = new HeatedBrake(GT4.options[0]!.spec.front);
+    const iron = new HeatedBrake(IRON.front);
+    const ceramic = new HeatedBrake(CERAMIC.front);
     for (const b of [iron, ceramic]) stop(b, 300_000);
     expect(ceramic.bulk).toBeGreaterThan(iron.bulk * 1.1);
   });
@@ -364,7 +367,7 @@ describe('the records and the core', () => {
       }
     }
     // A ring of iron and one of the ceramic of the same car: about half (owners weigh 10.9 and 6.8 kg with the hats).
-    const share = heatBody(GT4.options[0]!.spec.front).mass / heatBody(GT4.spec.front).mass;
+    const share = heatBody(CERAMIC.front).mass / heatBody(IRON.front).mass;
     expect(share).toBeGreaterThan(0.35);
     expect(share).toBeLessThan(0.65);
   });
