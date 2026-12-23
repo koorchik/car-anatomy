@@ -44,6 +44,8 @@ describe('a folded row of chips', () => {
     // Without one, the first ones; with no room at all, the one shown alone.
     expect(foldChips(row(chips, { current: -1 }))).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(foldChips(row(chips, { current: 5, room: 150 }))).toEqual([5]);
+    // And none when none is shown: the button alone keeps the row to its lines.
+    expect(foldChips(row(chips, { label: 90, current: -1, room: 200, rows: 1 }))).toEqual([]);
   });
 
   it('does not take a third row for a fraction of a pixel', () => {

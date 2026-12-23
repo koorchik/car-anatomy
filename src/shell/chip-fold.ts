@@ -2,7 +2,8 @@
 // the rest and folds them again. The chip of what is shown never hides. A phone's row scrolls sideways instead and
 // folds nothing. foldChips() is pure, over the measured widths, so the tests lay rows out in Node; ChipFold measures a
 // row on the page. A row takes part by its markup (chipFoldHtml's button after its chips): the variants' and an action's
-// row that is named (title-block.ts). A page with less room gives its row fewer lines in CSS, --fold-rows.
+// row that is named (title-block.ts). A page with less room gives its row fewer lines in CSS, --fold-rows; a row opened
+// says how much taller it became in --fold-over, so that a row can lie over the page instead of pressing it together.
 
 import { t } from '../i18n/t.ts';
 
@@ -42,7 +43,8 @@ function fits(widths: readonly number[], gap: number, room: number, rows: number
 
 /**
  * Which chips a folded row shows, by their place; null when all of them fit. The first ones stay, as many as leave
- * room for 'N more ▾' after them, and the current one, which takes the last place when it is further on.
+ * room for 'N more ▾' after them, and the current one, which takes the last place when it is further on. Where not even
+ * one has room, the current one stays, or none.
  */
 export function foldChips({ chips, label, more, gap, room, current, rows = FOLD_ROWS }: ChipRow): number[] | null {
   const lead = label > 0 ? [label] : [];
@@ -54,7 +56,7 @@ export function foldChips({ chips, label, more, gap, room, current, rows = FOLD_
     if (current >= n) shown[n - 1] = current;
     if (fits([...lead, ...shown.map((i) => chips[i]!), more], gap, within, rows)) return shown;
   }
-  return [Math.max(0, current)];
+  return current >= 0 ? [current] : [];
 }
 
 /** The button after a row's chips; hidden until the row is measured and found too long. */
@@ -66,6 +68,7 @@ export function foldRow(row: HTMLElement): void {
   if (!button) return;
   const chips = [...row.querySelectorAll<HTMLElement>('.chip:not([data-chip-more])')];
   for (const chip of chips) chip.hidden = false;
+  row.style.removeProperty('--fold-over');
   const style = getComputedStyle(row);
   if (style.flexWrap !== 'wrap') {
     button.hidden = true;
@@ -86,12 +89,13 @@ export function foldRow(row: HTMLElement): void {
   });
   button.hidden = shown === null;
   if (!shown) return;
-  if (open) {
-    button.textContent = t('згорнути ▴');
-    return;
-  }
   chips.forEach((chip, i) => (chip.hidden = !shown.includes(i)));
   button.textContent = t('ще {n} ▾', { n: chips.length - shown.length });
+  if (!open) return;
+  const folded = row.getBoundingClientRect().height;
+  for (const chip of chips) chip.hidden = false;
+  button.textContent = t('згорнути ▴');
+  row.style.setProperty('--fold-over', `${row.getBoundingClientRect().height - folded}px`);
 }
 
 /** The button was pressed: the rest of its row opens, or folds again. */
