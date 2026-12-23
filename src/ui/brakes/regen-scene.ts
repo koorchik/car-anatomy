@@ -344,7 +344,7 @@ export class RegenScene implements SceneBody {
 
     const done = this.at !== null && this.at >= this.duration;
     this.action.setLabel(this.playing ? t('Пауза') : this.at === null ? t('Гальмувати') : done ? t('Спочатку') : t('Продовжити'), this.playing);
-    this.action.setStatus(!record ? t('Рахую гальмування…') : this.at === null ? t('Авто котиться рівно') : done ? (record.result.end === 'stopped' ? t('Авто стоїть') : t('Авто ще котиться')) : t('Гальмує'));
+    this.action.setStatus(!record ? t('Рахую гальмування…') : this.at === null ? t('Авто котиться рівно') : done ? (record.result.end === 'stopped' ? t('Авто зупинилося') : t('Авто ще котиться')) : t('Гальмує'));
     this.writeCard(moving, limit);
   }
 

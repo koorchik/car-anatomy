@@ -3,6 +3,7 @@
 // page can say of any figure which of the two it is. A path covers all that lies under it: 'front.calliper' stands for
 // its kind and its pistons. Plain data keyed by the car's shared id; the names of cars live in the cars' own records.
 
+import type { TyreId } from '../vehicle/vehicle.ts';
 import type { BrakeSpec } from './spec.ts';
 import type { Kmh, M, Plain } from './units.ts';
 
@@ -24,6 +25,8 @@ export interface MeasuredStop {
   metres: M;
   /** The tyres by their makers' own name and size, shown as they are; null where the source does not say. */
   tyres: string | null;
+  /** The site's kind of tyre nearest to those, for a car whose page opens on another; left out where it is the page's own. */
+  kind?: TyreId;
   /** The option of the record the car had (BrakeOption.id); null for the brakes of the record's own spec, or where the source does not say. */
   option: string | null;
   /** Which stop the figure is; the page has the words. */

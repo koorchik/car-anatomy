@@ -3,7 +3,7 @@
 // this one instead: it answers at once what the page asks before the scene has come, keeps the places of its markup, and
 // hands everything on afterwards.
 
-import type { TimeCapabilities } from '../../shell/section.ts';
+import type { PanelSizes, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { SCENE_ATTR, type BrakeScene, type SceneHost } from './scene.ts';
 
 /** What the page needs to know of a scene that has not come yet. Its words are in the pages' own dictionary. */
@@ -85,6 +85,14 @@ export class LazyScene implements BrakeScene {
     if (this.mounted) this.body!.press(on);
   }
 
+  cover(viewport: Viewport): PanelSizes['cover'] {
+    return this.mounted ? this.body!.cover?.(viewport) : undefined;
+  }
+
+  laidOut(): void {
+    if (this.mounted) this.body!.laidOut?.();
+  }
+
   private fetch(): void {
     if (this.loading) return;
     this.loading = true;
@@ -92,7 +100,10 @@ export class LazyScene implements BrakeScene {
       .then((body) => {
         this.body = body;
         // Whoever has gone to another scene meanwhile keeps that one.
-        if (this.query) this.start(body, this.query);
+        if (!this.query) return;
+        this.start(body, this.query);
+        // The page was laid out before the scene could say what it keeps of the stage.
+        this.host.ctx.panels.relayout();
       })
       .catch((error: unknown) => console.error(error))
       .finally(() => (this.loading = false));

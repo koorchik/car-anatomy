@@ -14,7 +14,7 @@ import { SECTIONS, type SectionEntry } from '../shell/registry.ts';
 import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
 
 /** The pictures of the cards (home-art.ts). */
-export type ArtId = 'car' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'brake' | 'oil' | 'engine-designer' | 'gearbox-designer' | 'suspension-designer' | 'car-designer';
+export type ArtId = 'car' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'brake' | 'oil' | 'stop' | 'engine-designer' | 'gearbox-designer' | 'suspension-designer' | 'car-designer';
 
 /** The home page as a route: no section is current, and the menu's links carry no visitor context. */
 export const HOME_ROUTE: Route = { section: 'home', page: 'home', path: [], query: {} };
@@ -87,6 +87,11 @@ const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art:
     title: () => t('Олива на треку'),
     text: () => t('Як мокрий і сухий картер тримають оливу біля забірника, поки авто їде коло: олива хлюпає, тиск падає, вкладиші зношуються.'),
     art: 'oil',
+  },
+  'brakes/stop': {
+    title: () => t('Гальмівний шлях'),
+    text: () => t('Чотири авто бачать перешкоду одночасно. Вибери швидкість, реакцію, шини, дорогу й гарячі гальма і подивись, хто де зупиниться і хто в цю мить ще їде.'),
+    art: 'stop',
   },
   'engines/designer': {
     title: () => t('Конструктор двигуна'),

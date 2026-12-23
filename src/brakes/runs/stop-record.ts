@@ -2,7 +2,7 @@
 // step, so the picture, the captions and the tests read the same ones. Light, for the page. No DOM, no text.
 
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
-import type { J, M, Ms, Rad, S } from '../units.ts';
+import type { Celsius, J, M, Ms, N, Rad, S } from '../units.ts';
 
 /** What is recorded of the car, in this order; SI. */
 export const STOP_CAR = [
@@ -76,6 +76,18 @@ export interface StopRecord {
   brakeAtS: S;
   fromMs: Ms;
   result: StopResult;
+  /** How the brakes were heated before this stop (hot-stop.ts); left out for one on cold brakes. */
+  warm?: WarmBrakes;
+}
+
+/** What a row of stops before the recorded one did to the brakes: the rings of a front and of a rear one as it starts. */
+export interface WarmBrakes {
+  stops: number;
+  /** The speed those stops were made from, on a dry road. */
+  from: Ms;
+  bulk: [Celsius, Celsius];
+  /** The most the foot pressed in the last of them for all that the tyres have. */
+  pedalN: N;
 }
 
 export type StopMoment = Record<StopCarChannel, number> & Record<StopWheelChannel, Float64Array>;
