@@ -71,7 +71,6 @@ export const HOW_EN: Record<string, string> = {
   'Не вдалося завантажити модель. Слова кроків читаються й без неї.': 'The model did not load. The steps can still be read without it.',
   'Тривимірна модель авто на кроці маршруту. Перетягуй, щоб обертати, коліщатком наближай, клацни деталь, щоб дізнатися, що це.':
     '3D model of the car at a step of the route. Drag to turn it, scroll to zoom, click a part to learn what it is.',
-  'На маршруті двигун крутиться сповільнено, щоб кожен рух було видно.': 'On the route the engine turns slowly so that every motion can be seen.',
 
   // On the road, steps 7 to 9 (page.ts, road-controls.ts)
   'На дорозі показано записаний заїзд: у справжньому часі або сповільнено.': 'On the road a recorded run is shown: in real time or slowed down.',
@@ -139,4 +138,44 @@ export const HOW_EN: Record<string, string> = {
     'The glow of the disc is an illustration: the more heat the brake took in the run, the brighter it is. A real disc only grows warmer from one stop from 50 km/h. Once the wheels have locked the disc hardly heats at all: the heat goes into the tire and the road.',
   'Без амортизатора в моделі лишаються два відсотки його сили. Горб, газ і швидкості вибрали ми самі. ABS модель не має, хоча майже кожне сучасне авто її має.':
     'Without the damper the model keeps two percent of its force. The bump, the gas and the speeds are our own choice. The model has no ABS, though almost every modern car does.',
+  // The controls of the first six steps (src/ui/how/controls.ts, how-keys.ts).
+  'Пальне': 'Fuel',
+  'ціла крапля': 'a whole drop',
+  '{n} % краплі': '{n}% of a drop',
+  'Ручка колінвала': 'Crankshaft handle',
+  'набирає': 'draws in',
+  'стискає': 'squeezes',
+  'штовхає': 'pushes',
+  'виганяє': 'drives out',
+  'Завести': 'Start',
+  'Заглушити': 'Shut off',
+  'об/хв': 'rpm',
+  'Запустити двигун': 'Start engine',
+  'запуск': 'start',
+  'Педаль зчеплення': 'Clutch pedal',
+  'натиснута': 'pressed',
+  'відпущена': 'released',
+  'відпущена на {n} %': '{n}% released',
+  'Диск': 'Disc',
+  'Двигун заглух: диск притиснувся надто швидко. Зараз двигун заведеться знову, а ти відпусти педаль повільніше.':
+    'The engine stalled: the disc was pressed too quickly. The engine will start again now, and you can release the pedal more slowly.',
+  'оберта двигуна': 'turns of the engine',
+  'оберт колеса': 'turn of the wheel',
+  'Притримати ліве колесо': 'Hold the left wheel',
+  'Відпустити ліве колесо': 'Let the left wheel go',
+  'Ліве колесо': 'Left wheel',
+  'Праве колесо': 'Right wheel',
+  'Двигун і колеса крутяться разом зі звуком, тож сповільнити тут можна лише картинку: для цього є «Наочно».':
+    'The engine and the wheels turn along with the sound, so only the picture can be slowed here: that is what “Readable” is for.',
+  'На цьому кроці двигун крутиться сповільнено, щоб кожен рух було видно.': 'On this step the engine turns slowly, so that every movement can be seen.',
+  'пів краплі': 'half a drop',
+  'Разом із пальним удвічі менше й повітря: заряд той самий, лише половинний. Довжина стрілки йде за тиском газу, а його крива між спалахом і випуском — спрощена.':
+    'Along with the fuel there is half the air: the same charge, only half as much. The arrow is as long as the gas pressure is high, and its curve between the flash and the exhaust is simplified.',
+  'педаль зчеплення': 'the clutch pedal',
+  'Авто стоїть на підйомнику, тож замість його ваги задні колеса легко притримують гальма. Увімкнена четверта передача: на ній двигун легше заглушити, ніж на першій. Проміжок біля диска намальовано більшим, ніж він є.':
+    'The car stands on a lift, so its brakes hold the rear wheels lightly in place of its weight. Fourth gear is engaged: the engine stalls in it more easily than in first. The gap beside the disc is drawn wider than it is.',
+  'притримане колесо': 'the wheel held back',
+  'Диференціал ділить оберти між колесами: коли одне стоїть, друге крутиться вдвічі швидше. У цього авто в диференціалі є ще й тертя пластин, тож двигунові доводиться його долати. Коли колесо відпустити, гальмо другого вирівнює їхні оберти.':
+    "The differential shares its turns between the wheels: while one stands, the other turns twice as fast. This car's differential also has friction plates, and the engine has to overcome them. When the wheel is let go, the other one's brake evens their speeds.",
+  'Що спрощено': 'What is simplified',
 };

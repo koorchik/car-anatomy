@@ -17,7 +17,9 @@ const EVERY_MS = 50;
 export class RoadSound {
   private readonly audio: AudioHost;
   private readonly engine: Engine;
-  private wanted: boolean | null = null;
+  private volume = 0;
+  /** The volume and the mute the Drive came with: they go back with it. */
+  private before: Drive['sound'] | null = null;
   /** The site's engine while it is heard on the road. */
   private drive: Drive | null = null;
   private paused = false;
@@ -33,17 +35,16 @@ export class RoadSound {
     this.engine = engine;
   }
 
-  /** The visitor's own choice, or the engine they started on a step before. */
-  get on(): boolean {
-    return this.wanted ?? this.audio.current?.wantsRunning ?? false;
-  }
+  /** The visitor hears the engine: switched on here, or started on a step before (HowLive.muted). */
+  on = false;
 
   /**
    * From the visitor's own gesture: a browser lets a sound start only out of one. Off the road (`here` false) the wish
    * is only kept: the engine starts with the first frame on it.
    */
-  set(on: boolean, here: boolean): void {
-    this.wanted = on;
+  set(on: boolean, volume: number, here: boolean): void {
+    this.on = on;
+    this.volume = volume;
     if (!on) this.leave();
     else if (here) this.start();
   }
@@ -90,6 +91,7 @@ export class RoadSound {
     }
     drive.setPedal(0);
     this.audio.suspend();
+    if (this.before) drive.setVolume(this.before.volume, this.before.muted);
   }
 
   private start(): void {
@@ -97,6 +99,8 @@ export class RoadSound {
     this.audio.resume();
     const drive = (this.drive = this.audio.drive(this.engine));
     this.paused = false;
+    this.before = drive.sound;
+    drive.setVolume(this.volume, false);
     drive.setEngine(this.engine);
     drive.lock(null);
     if (drive.wantsRunning) return;
