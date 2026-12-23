@@ -1,6 +1,6 @@
 // The keys of the brakes section, as bindings for the shell's KeyMap: Space is the foot on the brake, held while it is
-// held; in the designer it also starts and pauses a run. ← →, T, [ ], the views and the help are the shell's. Without the DOM, so the test of the keys binds them as the
-// section does.
+// held; in the designer it also starts and pauses a run. ← →, T, [ ], the views and the help are the shell's. Without
+// the DOM, so the test of the keys binds them as the section does.
 
 import { t } from '../../i18n/t.ts';
 import type { KeyBinding } from '../../shell/section.ts';
@@ -13,10 +13,12 @@ export function brakeKeys(actions: { press(on: boolean): void }, label = t('Га
     {
       codes: ['Space'],
       label,
+      // After a move of a slider the foot is a press of Space away, as the gas is on the engines' pages.
+      reach: 'controls',
       down: (event) => {
-        // A focused button or link takes Space itself, as a keyboard expects.
+        // What Space itself works, a button, a link or a checkbox, takes it, as a keyboard expects.
         const el = event.target as { closest?: (selector: string) => unknown } | null;
-        if (typeof el?.closest === 'function' && el.closest('button, a[href], [role="button"], select')) return false;
+        if (typeof el?.closest === 'function' && el.closest('button, a[href], [role="button"], select, summary, input[type="checkbox"]')) return false;
         event.preventDefault();
         if (!event.repeat) actions.press(true);
         return true;

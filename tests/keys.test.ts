@@ -200,6 +200,13 @@ describe('keys of the site', () => {
     expect(events).toBe(1);
   });
 
+  it('puts the foot on the brake from a slider too, and leaves Space to a checkbox', () => {
+    const [space] = brakeKeys({ press: noop });
+    expect(space!.reach).toBe('controls');
+    const press = (tag: string) => space!.down({ code: 'Space', target: { closest: (selector: string) => (selector.split(', ').includes(tag) ? {} : null) }, preventDefault: noop } as unknown as KeyboardEvent) !== false;
+    expect(['input[type="range"]', 'input[type="checkbox"]', 'summary', 'button'].map(press)).toEqual([true, false, false, false]);
+  });
+
   it('gives the suspension pages the scenes on [ and ] from the shell, Space for the event and V for the views', () => {
     const keys = siteKeys();
     const help = keyHelp([...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS], (context) => keys.of(context));
