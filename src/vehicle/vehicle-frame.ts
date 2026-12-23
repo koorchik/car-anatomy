@@ -64,6 +64,11 @@ export interface VehicleFrame {
   driveline?: DrivelineFrame;
   /** The car's own brakes, on a car that has them (src/brakes/live.ts): the discs' temperatures, the fluid, the foot. */
   brakes?: LiveBrakesFrame;
+  /**
+   * The drive mode (VehicleLoadSpec.modes) by its id, and the engine speeds at which the gearbox leaves its gear at this
+   * pedal, rpm: up, and down to the gear below; NaN for a gear it does not leave that way, and while the driver has the lever.
+   */
+  mode?: { id: string; upRpm: number; downRpm: number };
   /** The straight's run (launch-driver.ts), on a car that has one: its phase, 'off' while the visitor drives. */
   launch?: LaunchPhase;
   /** The straight's stopwatch (straight-clock.ts): 0–100 km/h, s, and 100–0 km/h, s and m; NaN until done. */
@@ -193,6 +198,13 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
     // Each clutch's clamp share, K1 (odd) and K2 (even): what the 3D lights and the dash shows.
     d.clutch[0] = s.command[dct.clutches[0]]!;
     d.clutch[1] = s.command[dct.clutches[1]]!;
+  }
+  const { mode } = load;
+  if (mode) {
+    const m = (f.mode ??= { id: mode.id, upRpm: Number.NaN, downRpm: Number.NaN });
+    m.id = mode.id;
+    m.upRpm = m.downRpm = Number.NaN;
+    if (!load.leverHeld) dct?.shiftRpm(control, load.pedalNow, load.sideways, m);
   }
   if (load.driveline) f.driveline = load.driveline.frame(s, f.driveline);
   if (load.brakes) f.brakes = load.brakes.frame(f.brakes);

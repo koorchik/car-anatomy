@@ -629,7 +629,7 @@ export class LiftMode {
   private show(on: boolean): void {
     // Only the dash of the mode on show is in the page, so its ids (#ignition, #pedal) stay unique beside the drive's.
     const parent = this.ctx.slots.dash.parent;
-    for (const el of this.carDash.columnsWith(this.centre.column)) {
+    for (const el of this.carDash.columnsWith([this.centre.column])) {
       if (on) parent.append(el);
       else el.remove();
     }

@@ -8,6 +8,7 @@ import { t } from '../../../i18n/t.ts';
 import { DRIVE_OVERLAY, PAIR_ENGINE, PAIR_LOAD, POWER, TORQUE_WAY } from '../../../scene/palette.ts';
 import { actionColumnHtml } from '../../widgets/action-column.ts';
 import { esc } from '../words.ts';
+import { modesHtml } from './modes.ts';
 
 export const labelsHtml = (): string => '<div class="dlx-labels" id="dlx-labels" aria-hidden="true"></div>';
 
@@ -27,6 +28,7 @@ const slider = (key: 'throttle' | 'grade', label: string): string => {
 const swatch = (color: string, text: string): string => `<li><i class="dlx-swatch" style="--c:${color}" aria-hidden="true"></i>${text}</li>`;
 
 export const dashHtml = (): string => `${actionColumnHtml({ id: 'dlx-action', label: t('Їхати'), primaryId: 'dlx-go', more: [{ id: 'dlx-restart', label: t('Спочатку') }] })}
+    ${modesHtml()}
     <section class="dash-col dlx-sliders">
       ${slider('throttle', t('Газ'))}
       ${slider('grade', t('Ухил'))}

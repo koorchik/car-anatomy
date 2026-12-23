@@ -22,7 +22,7 @@ import { menuItems } from '../src/shell/menu-model.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { compareModes } from '../src/ui/drivetrains/compare-modes.ts';
-import { aboutHtml, driveSentence, estimatesOf, linksOf, pairedCar } from '../src/ui/drivetrains/pair/about.ts';
+import { aboutHtml, driveSentence, estimatesOf, linksOf, modesText, pairedCar } from '../src/ui/drivetrains/pair/about.ts';
 import { pairHref } from '../src/ui/drivetrains/pages.ts';
 import { labelText, pairRow, pairWalk, stageLine, wayLine } from '../src/ui/drivetrains/pair/words.ts';
 import { engineBoxInCar } from '../src/vehicle/packaging.ts';
@@ -410,5 +410,19 @@ describe('the chunk of the page', () => {
     const files = [...reachable('src/ui/drivetrains/pair/page.ts').keys()];
     expect(files.filter((f) => f.startsWith('src/data/drive-layouts/') || f.startsWith('src/ui/drivetrains/layout/'))).toEqual([]);
     expect(files).toContain('src/scene/driveline/pair-model.ts');
+  });
+});
+
+describe('the modes of the pair’s cars', () => {
+  it('are told as the makers’ words, our estimates and a check, and only for a car that has them', () => {
+    const model = pairModel(Q5, MACAN);
+    const [a, b] = [pairedCar(Q5, model.figures('a')), pairedCar(MACAN, model.figures('b'))];
+    const text = modesText([a, b]);
+    for (const words of ['Normal, Sport, Sport Plus', 'auto, dynamic', '6,4', '6,2', 'наша оцінка', 'той самий момент двигуна в кожному режимі']) expect(text).toContain(words);
+    expect(aboutHtml(a, b)).toContain(text);
+    model.dispose();
+    const plain = pairModel(STI, TESLA);
+    expect(modesText([pairedCar(STI, plain.figures('a')), pairedCar(TESLA, plain.figures('b'))])).toBe('');
+    plain.dispose();
   });
 });
