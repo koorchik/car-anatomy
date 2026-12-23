@@ -31,12 +31,12 @@
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
-import { factoryBuild, type CarBuild } from '../../car-designer/build.ts';
+import { factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
 import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
 import { drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
-import { drivelineName } from '../../car-designer/driveline-words.ts';
-// The car section loads this chunk for the drive, and builds the 3D of a build with it.
+import { evaluateSteps, type CarPerformance } from '../../car-designer/evaluate.ts';
+// The car section loads this chunk for the drive, and shows a build with it: the 3D, the title, the panel.
 export { driveAssembly } from '../../car-designer/assembly-inputs.ts';
 import { lapDriveSpec } from '../../car-designer/drive-lap.ts';
 import { resolveBuild } from '../../car-designer/resolve.ts';
@@ -64,6 +64,8 @@ import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { CrankRpm, MetresPerS2, Milliseconds, Radians, Seconds } from '../../shared/units.ts';
+import { buildArticleHtml } from './build-article.ts';
+export { buildTitle } from './build-title.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
@@ -134,6 +136,9 @@ export function linkChoice(code: string, donors: readonly string[]): DriveChoice
 /** The build a choice drives. */
 export const choiceBuild = (c: DriveChoice): CarBuild => (c.kind === 'car' ? factoryBuild(c.id) : c.build);
 
+/** Whether a choice drives a car as its maker made it: a link may hold a build with nothing changed. */
+export const isReadyCar = (c: DriveChoice): boolean => c.kind === 'car' || isFactory(c.build);
+
 /** The visitor's build kept by the builder, if any, judged as a link from someone else is (resolveBuild). */
 export function storedBuild(): CarBuild | null {
   const kept = keptBuild();
@@ -146,9 +151,23 @@ export function driveTarget(c: DriveChoice, road: DriveRoad = 'straight'): Route
   return { ...target, query: { ...target.query, road: road === 'lap' ? 'lap' : null } };
 }
 
-/** The build's drive in portions over frames, so the page does not stall on the builder's evaluation. */
-export async function prepareDrive(build: CarBuild): Promise<DriveBuild> {
-  const steps = driveSteps(build);
+/** The build's drive, prepared over frames. */
+export const prepareDrive = (build: CarBuild): Promise<DriveBuild> => inPortions(driveSteps(build));
+
+const factory = new Map<string, CarPerformance>();
+
+/** Writes the build beside its donor as made (build-article.ts) into `el`; the donor's column once it is counted. */
+export async function showBuildArticle(el: HTMLElement, perf: CarPerformance, still: () => boolean): Promise<void> {
+  const { id } = perf.donor;
+  el.innerHTML = buildArticleHtml(perf, factory.get(id) ?? null);
+  el.hidden = false;
+  if (factory.has(id)) return;
+  factory.set(id, await inPortions(evaluateSteps(factoryBuild(id))));
+  if (still()) el.innerHTML = buildArticleHtml(perf, factory.get(id)!);
+}
+
+/** The builder's models in portions over frames, so the page does not stall on them. */
+async function inPortions<T>(steps: Generator<void, T, void>): Promise<T> {
   let started = performance.now();
   for (;;) {
     const r = steps.next();
@@ -577,7 +596,7 @@ export class DriveMode {
     if (!link.hidden) link.href = href;
   }
 
-  /** What the build is, in a line: a ready car says nothing, a build names its donor and engine. */
+  /** What the drive cannot show of a build, and the model's 0–100 km/h; what the build is made of, the title says. */
   private noteText(): string {
     const d = this.drive!;
     const perf = d.perf;
@@ -591,12 +610,9 @@ export class DriveMode {
       centre = ` ${t('{name} має {levels} (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка. Автоматичного режиму й механічного самоблока, що стоїть поруч у міжосьовому, в моделі немає.', { name: levels.name, levels: count, nm: num(levels.clutchNm) })}`;
     }
     if (this.choice?.kind !== 'build') return `${base}${centre}`;
-    const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг із водієм.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
-    const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';
-    const axles = perf.build.driveline;
-    const driven = axles ? t('Привід збірки: {name}.', { name: drivelineName(axles) }) : '';
-    const drawn = driven && drawsBuildDrive(perf) ? ` ${driven}` : driven && ` ${driven} ${t('На моделі привід донора: іншого приводу 3D поки не малює.')}`;
-    return `${build}${shown}${drawn} ${base}${centre}`;
+    const shown = perf.engine.engine.isRotary ? `${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')} ` : '';
+    const drawn = perf.build.driveline && !drawsBuildDrive(perf) ? `${t('На моделі привід донора: іншого приводу 3D поки не малює.')} ` : '';
+    return `${shown}${drawn}${base}${centre}`;
   }
 
   gear(name: string): void {
