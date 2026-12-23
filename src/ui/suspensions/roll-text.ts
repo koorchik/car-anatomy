@@ -85,8 +85,8 @@ export interface UndersteerFacts {
 export function understeerCaption(u: UndersteerFacts): string {
   const now = fmt(u.now * DEG, 1);
   const head = !u.changed || Math.abs(u.now - u.factory) * DEG < 0.05
-    ? t('Недостатня поворотність {us}°/g: передня вісь бере {share} % перенесення ваги.', { us: now, share: pct(u.share) })
-    : t('Недостатня поворотність {us}°/g замість {us0}°/g із заводськими стабілізаторами: передня вісь бере {share} % перенесення замість {share0} %.', {
+    ? t('Недостатня поворотність від самих шин і ваги {us}°/g: передня вісь бере {share} % перенесення ваги.', { us: now, share: pct(u.share) })
+    : t('Недостатня поворотність від самих шин і ваги {us}°/g замість {us0}°/g із заводськими стабілізаторами: передня вісь бере {share} % перенесення замість {share0} %.', {
         us: now,
         us0: fmt(u.factory * DEG, 1),
         share: pct(u.share),
@@ -98,10 +98,10 @@ export function understeerCaption(u: UndersteerFacts): string {
       ? ' ' + t('Авто охочіше йде прямо, ніж повертає.')
       : ' ' + t('Авто повертає охочіше, а задня вісь ближча до заносу.')
     : '';
-  const over = u.now < 0 ? ' ' + t('Від’ємне число — надмірна поворотність: задні шини потребують більшого кута, ніж передні.') : '';
+  const over = u.now < 0 ? ' ' + t('Від’ємне число означає, що самі шини потребують більшого кута ззаду, ніж спереду; у серійного авто це здебільшого перекриває податливість.') : '';
   // The model's tyres are one set on both axles and it has no compliance, which gives a road car most of its understeer
   // (docs/research/suspensions.md, GM do Brasil): only the change is the model's to tell.
-  const model = ' ' + t('Модель ставить однакові шини на обидві осі й не має податливості підвіски та керма, яка в серійного авто дає більшу частину недостатньої поворотності. Тож важить, як змінюється число, а не саме число.');
+  const model = ' ' + t('Модель ставить однакові шини на обидві осі, а податливості підвіски та керма, яка в серійного авто дає більшу частину недостатньої поворотності, тут немає. Тож важить, як змінюється число, а не саме число; повну оцінку показує конструктор підвіски.');
   return `${head} ${why}${turn}${over}${model}`;
 }
 
