@@ -3,7 +3,7 @@
 
 import { yawMoments, type WheelPlaces, type YawMoments } from '../../brakes/runs/mu-split.ts';
 import { surfacesUnder } from '../../brakes/runs/split-road.ts';
-import { newStopMoment, sampleStop, STOP_STRIDE, stopCarAt, stopDuration, type StopMoment, type StopRecord } from '../../brakes/runs/stop-record.ts';
+import { newStopMoment, sampleStop, STOP_STRIDE, stopCarAt, stopDuration, stopWheelAt, type StopMoment, type StopRecord } from '../../brakes/runs/stop-record.ts';
 import type { M, Nm, Rad } from '../../brakes/units.ts';
 import type { OverlayFrame, PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import { ROAD } from '../../scene/car/road-model.ts';
@@ -21,6 +21,8 @@ export const STEERING_RATIO = 13.8;
 export const LANE_HALF_M = ROAD.laneM / 2;
 /** Slower than this nothing turns the car any more, m/s. */
 const CREEPS_MS = 0.3;
+/** The card speaks of the braking over this long round the moment, s: the anti-lock lets a wheel go for a tenth of one. */
+const STEADY_S = 0.5;
 /** A slip nearer to standing than this is a locked wheel. */
 const STANDS = -0.95;
 const DEG = Math.PI / 180;
@@ -57,12 +59,16 @@ export class SplitPlayback {
   /** What turns the car now: the brakes, and the tyres' side forces, N·m, to the left positive. */
   readonly moments: YawMoments = { along: 0 as Nm, aside: 0 as Nm };
   private readonly places: WheelPlaces;
+  /** Sums over the samples of the braking force of the wheels that started on the left, and on the right, N. */
+  private readonly braked: readonly [Float64Array, Float64Array];
 
   constructor(record: StopRecord, places: WheelPlaces) {
     this.record = record;
     this.places = places;
     const { data, samples, result } = record;
     const [cy, cyaw, csteer] = [stopCarAt('y'), stopCarAt('yaw'), stopCarAt('steer')];
+    const fx = stopWheelAt('fx', 0);
+    const braked = (this.braked = [new Float64Array(samples + 1), new Float64Array(samples + 1)]);
     let [outM, steer] = [0, 0];
     for (let i = 0; i < samples; i++) {
       const row = i * STOP_STRIDE;
@@ -70,6 +76,7 @@ export class SplitPlayback {
       const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
       for (let w = 0; w < 4; w++) outM = Math.max(outM, Math.abs(data[row + cy]! + places.x[w]! * sin + places.y[w]! * cos) - LANE_HALF_M);
       steer = Math.max(steer, Math.abs(data[row + csteer]!));
+      for (const side of [0, 1] as const) braked[side][i + 1] = braked[side][i]! + Math.max(0, -(data[row + fx + side]! + data[row + fx + side + 2]!));
     }
     this.end = {
       brakingM: result.brakingM,
@@ -124,6 +131,15 @@ export class SplitPlayback {
   sides(): readonly [left: number, right: number] {
     const { fx } = this.moment;
     return this.going ? [Math.max(0, -(fx[0]! + fx[2]!)), Math.max(0, -(fx[1]! + fx[3]!))] : [0, 0];
+  }
+
+  /** The same over STEADY_S round `t`, s: at one moment the anti-lock may have let a whole side go. */
+  steadySide(side: 0 | 1, t: number): number {
+    const { sampleS, samples, brakeAtS } = this.record;
+    const at = (s: number): number => Math.min(samples - 1, Math.max(0, Math.round(s / sampleS)));
+    const from = at(Math.max(brakeAtS, t - STEADY_S / 2));
+    const to = Math.max(from, at(t + STEADY_S / 2));
+    return (this.braked[side][to + 1]! - this.braked[side][from]!) / (to + 1 - from);
   }
 
   /** When the hands first turn the wheel, s; null when they never do. */

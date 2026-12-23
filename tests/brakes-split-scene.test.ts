@@ -109,8 +109,11 @@ describe('the scene «A split road»', () => {
   });
 
   it('draws the pad as wide as a lost car needs', () => {
-    const lost = playOf('floating', { splitKmh: SPLIT_RANGES.splitKmh.max });
-    expect(Math.abs(lost.end.aside)).toBeLessThan(PAD_M - 5);
+    // The furthest of a sweep over both cars, their tyres and the hands: a car that spins on goes by chance, hence the room.
+    const lost = playOf('fixed', { splitKmh: SPLIT_RANGES.splitKmh.max, tyre: 'street', gradual: false, handRate: 15 });
+    const far = Math.max(...lost.path(1).map(([, y]) => Math.abs(y)));
+    expect(far).toBeGreaterThan(50);
+    expect(far).toBeLessThan(0.8 * PAD_M);
     const ground = new SplitGround('ice', 'dry');
     let meshes = 0;
     ground.group.traverse((o) => (meshes += o instanceof THREE.Mesh ? 1 : 0));
@@ -191,7 +194,11 @@ describe('what the page says', () => {
     for (const gradual of [true, false]) expect(fateOf(playOf(page, { steers: false, gradual }).end), String(gradual)).not.toBe('kept');
     const [held, gone] = [playOf(page).end, playOf(page, { steers: false }).end];
     expect(gone.brakingM).toBeLessThan(held.brakingM);
-    expect(splitCompare(held, gone, own)).toContain('лише тому');
+    expect(splitCompare(held, gone, own, otherHands(own))).toContain('лише тому');
+    // The reason holds for the same road, speed, tyres and rear brakes alone.
+    for (const change of [{ splitKmh: 50 }, { onLeft: 'snow' }, { tyre: 'slick' }] as Array<Partial<SplitSetup>>)
+      expect(splitCompare(held, gone, own, { ...own, ...change }), JSON.stringify(change)).toContain('не порівнюємо');
+    expect(splitCompare(held, playOf(page, { selectLow: false }).end, own, { ...own, selectLow: false })).not.toContain('лише тому');
   }, 60_000);
 
   it.each(PAGES)('%s: without the weaker wheel’s pressure at the rear not even the hands hold it', (page) => {
@@ -224,6 +231,30 @@ describe('what the page says', () => {
           expect(splitCard(play, play.duration, setup).text!).not.toContain(from);
         } else expect(titles).toContain('Авто спинилося у своїй смузі');
       }
+  }, 60_000);
+
+  it.each(PAGES)('%s: the card’s figures are ones a road gives, though the anti-lock lets a whole side go', (page) => {
+    // The better side holds by the ratio of the surfaces, a little more for the load that came forward.
+    const most = 2 * (SURFACE_MU.dry / SURFACE_MU.ice);
+    for (const change of [{}, { steers: false }, { steers: false, gradual: false, splitKmh: 40 }, { selectLow: false, gradual: false }] as Array<Partial<SplitSetup>>) {
+      const setup = { ...factoryOf(page), ...change };
+      const play = playOf(page, change);
+      let titles = 0;
+      let last = '';
+      for (let t: number = play.record.brakeAtS; t < play.duration; t += 1 / 60) {
+        play.at(t);
+        const { title, text } = splitCard(play, t, setup);
+        const n = /у (\d+) раз/.exec(text ?? '');
+        if (n) expect(Number(n[1]), `${JSON.stringify(change)} ${t}`).toBeLessThan(most);
+        // The title goes by what the car does.
+        if (title!.startsWith('Авто крутить') && Math.abs(play.moment.yawRate) > 0.05) expect(title).toBe(play.moment.yawRate > 0 ? 'Авто крутить ліворуч' : 'Авто крутить праворуч');
+        if (title === 'Гальмує рівно') expect(Math.abs(play.moment.yaw)).toBeLessThan(0.06);
+        if (title !== last) titles++;
+        last = title!;
+      }
+      // It is read, so it does not follow the valves.
+      expect(titles, JSON.stringify(change)).toBeLessThan(12);
+    }
   }, 60_000);
 
   it('tells how a kept run differs', () => {

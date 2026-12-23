@@ -56,7 +56,9 @@ export const BRAKES_SPLIT_EN: Dictionary = {
   'Заїзд, що втратив смугу, ще й спинився на {n} м далі.': 'The run that lost its lane also stopped {n} m later.',
   'Заїзд, що виїхав зі смуги, спинився на {n} м раніше, але лише тому, що з’їхав туди, де шини тримають. На дорозі там може стояти інше авто.':
     'The run that left the lane stopped {n} m sooner, but only because it went where the tires hold. On a real road another car may be standing there.',
-  'Заїзд, що виїхав зі смуги, спинився на {n} м раніше, але вже боком і не там.': 'The run that left the lane stopped {n} m sooner, but sideways and in the wrong place.',
+  'Заїзд, що виїхав зі смуги, спинився на {n} м раніше, але вже поза нею.': 'The run that left the lane stopped {n} m sooner, but outside it.',
+  'Один заїзд лишився в смузі, а другий виїхав. Умови в них різні, тож шлях не порівнюємо.': 'One run stayed in the lane and the other left it. Their conditions differ, so the distances are not compared.',
+  'Шлях майже однаковий, але один заїзд виїхав зі смуги.': 'The distances are almost the same, but one run left the lane.',
 
   // The dash
   'Шлях авто згори проти прямої, поруч із другим заїздом': 'The car’s path from above against the straight, beside the other run',
@@ -88,8 +90,13 @@ export const BRAKES_SPLIT_EN: Dictionary = {
   'Гальмує рівно': 'Braking straight',
   'Обидва боки тримають однаково, тож авто не крутить.': 'Both sides hold alike, so nothing turns the car.',
   'Обидва боки тягнуть майже однаково.': 'Both sides pull almost alike.',
-  'Ліві колеса гальмують у {n} раза сильніше за праві.': 'The left wheels brake {n} times as hard as the right ones.',
-  'Праві колеса гальмують у {n} раза сильніше за ліві.': 'The right wheels brake {n} times as hard as the left ones.',
+  'у {n} раз': '{n} times',
+  'у {n} рази': '{n} times',
+  'у {n} разів': '{n} times',
+  'Ліві колеса гальмують {times} сильніше за праві.': 'The left wheels brake {times} as hard as the right ones.',
+  'Праві колеса гальмують {times} сильніше за ліві.': 'The right wheels brake {times} as hard as the left ones.',
+  'Гальмують майже самі ліві колеса.': 'Almost only the left wheels brake.',
+  'Гальмують майже самі праві колеса.': 'Almost only the right wheels brake.',
   'Авто крутить ліворуч': 'The car is turning left',
   'Авто крутить праворуч': 'The car is turning right',
   'Кермо стоїть прямо, і назад авто тягнуть лише шини задніх коліс.': 'The wheel stands straight, and only the rear tires pull the car back.',
@@ -121,16 +128,16 @@ export const BRAKES_SPLIT_EN: Dictionary = {
     'What the delay is worth shows when the hands are late: at {kmh} km/h, with hands that start after {s} s, the car loses its lane if the pressure comes at once and keeps it if it comes by degrees.',
   'Показати цей заїзд': 'Show this run',
   'Навіщо задній осі тиск слабшого колеса': 'Why the rear axle gets the weaker wheel’s pressure',
-  'Колесо, що майже не гальмує, може тримати вбік. Тому обидва задні гальма отримують стільки, скільки витримує колесо на льоду (select-low), і хвіст лишається позаду. Гальмівний шлях від цього довший, зате без цього авто не втримують навіть руки.':
-    'A wheel that hardly brakes can hold sideways. So both rear brakes get as much as the wheel on the ice can take (select-low), and the tail stays behind. The stop is longer for it, but without it not even the hands hold the car.',
+  'Колесо, що майже не гальмує, може тримати вбік. Тому обидва задні гальма отримують стільки, скільки витримує колесо на льоду (select-low), і хвіст лишається позаду. Гальмівний шлях від цього довший, зате без цього на {kmh} км/год авто не втримують навіть руки.':
+    'A wheel that hardly brakes can hold sideways. So both rear brakes get as much as the wheel on the ice can take (select-low), and the tail stays behind. The stop is longer for it, but without it not even the hands hold the car at {kmh} km/h.',
   'Що намальовано': 'What is drawn',
   'сила, з якою дорога гальмує кожне колесо': 'the force the road brakes each wheel with',
-  'бічна сила шини і дуга, якою ці сили крутять авто назад': 'a tire’s side force, and the arc these forces turn the car back with',
+  'бічна сила шини і дуга, якою ці сили крутять авто: з руками на кермі назад': 'a tire’s side force, and the arc these forces turn the car with: back, with hands on the wheel',
   'дуга, якою гальма крутять авто': 'the arc the brakes turn the car with',
   'шлях цього заїзду': 'the path of this run',
   'шлях і контур авто із заїзду A': 'the path of run A and the outline of its car',
-  'Кільце біля колеса — межа його шини на тому, що під нею. Дуги однаково довгі, коли поворот зупинено. 1 кН = 15 см, 1 кН·м = 50 см дуги.':
-    'The ring at a wheel is the limit of its tire on what lies under it. The arcs are equally long when the turn is held. 1 kN = 15 cm, 1 kN·m = 50 cm of arc.',
+  'Кільце біля колеса — межа його шини на тому, що під нею. Коли дуги однакові й дивляться назустріч, поворот уже не пришвидшується. 1 кН = 15 см, 1 кН·м = 50 см дуги.':
+    'The ring at a wheel is the limit of its tire on what lies under it. When the arcs are equal and opposed, the turn no longer speeds up. 1 kN = 15 cm, 1 kN·m = 50 cm of arc.',
   'Чого модель не знає': 'What the model does not know',
   'Водія ми не вимірювали: швидкість рук і час до їхнього першого руху — оцінка. Справжній водій не чекає льоду під лівими колесами й може взятися за кермо пізніше.':
     'We measured no driver: the speed of the hands and the time to their first move are an estimate. A real driver does not expect ice under the left wheels and may start later.',

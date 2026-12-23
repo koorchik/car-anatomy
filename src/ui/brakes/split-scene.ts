@@ -92,6 +92,8 @@ export class SplitScene implements SceneBody {
   private peak!: PeakSlip;
   private patchM = M(0.2);
   private asking = 0;
+  /** How long the other car has gone on since this one stood, s. */
+  private onS = 0;
   /** How far the status card reaches over the road, px, and whether it has been measured since the last layout. */
   private cardPx = 0;
   private measured = false;
@@ -168,7 +170,7 @@ export class SplitScene implements SceneBody {
     this.kept = null;
     this.patchM = M(parseTyreSize(host.car.tyre.size).widthMm / 1000);
     host.el('brk-s-tyre').innerHTML = buttons(tyresOf(this.factory.tyre), (id) => TYRE_NAMES[id]);
-    host.el('brk-s-notes').innerHTML = splitNotesHtml(LATE_HANDS[host.page.id]);
+    host.el('brk-s-notes').innerHTML = splitNotesHtml(this.factory.splitKmh, LATE_HANDS[host.page.id]);
     this.model = new SplitModel(host.car, brakesOf(host.car.id)!.spec, [this.setup.onLeft, this.setup.onRight], { phone: host.phone });
     host.show(this.model, { home: [0.42, 0.9, -0.04], fitScale: host.phone ? 0.98 : 0.8 });
     this.lookFromAbove(0);
@@ -187,6 +189,7 @@ export class SplitScene implements SceneBody {
     this.now = this.other = null;
     this.card.show(false);
     this.cardPx = 0;
+    this.measured = false;
     this.host.ctx.time.clock(null);
     this.model = null;
   }
@@ -252,12 +255,12 @@ export class SplitScene implements SceneBody {
     this.writePanel();
   }
 
-  /** Where the delay shows what it is for: these hands lose the car with the pressure at once, and hold it by degrees. */
+  /** On the page's own tyres, whose limits these moments were chosen by. Where the delay shows what it is for: these hands lose the car with the pressure at once, and hold it by degrees. */
   private showLate(): void {
-    const late = { ...this.factory, ...LATE_HANDS[this.host.page.id]!, tyre: this.setup.tyre };
+    const late = { ...this.factory, ...LATE_HANDS[this.host.page.id]! };
     this.kept = { ...late, gradual: false };
     this.edit({ ...late, gradual: true });
-    this.clock.replay();
+    this.again();
   }
 
   // ---- The stops ----
@@ -311,7 +314,7 @@ export class SplitScene implements SceneBody {
       put('yaw', (e) => `${num(e.maxYaw)}°`);
       put('deg', (e) => `${num(e.wheelDeg)}°`);
     }
-    host.put('brk-s-compare', now && other ? splitCompare(now.play.end, other.play.end, setup) : t('Рахуємо…'));
+    host.put('brk-s-compare', now && other ? splitCompare(now.play.end, other.play.end, setup, this.kept ?? otherHands(setup)) : t('Рахуємо…'));
   }
 
   // ---- The frame ----
@@ -325,13 +328,15 @@ export class SplitScene implements SceneBody {
       this.card.show(false);
       return;
     }
-    clock.frame(dt, time.mode === 'readable' ? READABLE : time.factor);
+    const pace = time.mode === 'readable' ? READABLE : time.factor;
+    clock.frame(dt, pace);
     const at = Math.min(clock.t, now.play.duration);
     const m = now.play.at(at);
     const { moments, going } = now.play;
     now.play.overlay(this.tyre.set, this.peak, { left: SURFACE_MU[setup.onLeft], right: SURFACE_MU[setup.onRight], patchM: this.patchM }, model.overlay);
-    // The other car goes on by the same clock and, once this one stands, to where it stopped.
-    const otherS = clock.state === 'done' ? Infinity : at;
+    // The other car goes by the same clock and, once this one stands, on to where it stopped.
+    this.onS = clock.state === 'done' ? (this.calm.matches ? Infinity : this.onS + dt * pace) : 0;
+    const otherS = at + this.onS;
     model.updateSplit({ t: at, x: m.x, y: m.y, yaw: m.yaw, pitch: going ? (-m.ax / G) * PITCH_PER_G : 0, angle: m.angle, steer: m.steer }, moments.aside, otherS);
     this.chart.move([m.x, m.y, m.yaw, at], other && placeAt(other.play, otherS));
     const deg = (m.steer * 180 * STEERING_RATIO) / Math.PI;
