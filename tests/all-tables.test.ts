@@ -13,11 +13,12 @@ import { SUSPENSION_CAR_LINKS, SUSPENSION_PAGE_IDS } from '../src/data/suspensio
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import type { CatalogueTableData } from '../src/shell/catalogue.ts';
 import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
-import { pageHasCar, pageShown } from '../src/shell/registry.ts';
+import { pageHasCar, pageShown, SECTIONS } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { BRAKE_CATALOGUE } from '../src/ui/brakes/catalogue.ts';
 import { CAR_CATALOGUE } from '../src/ui/car/catalogue.ts';
 import { OVERVIEW_CARS, overviewCarId } from '../src/ui/car/overview-cars.ts';
+import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
 import { gearboxCount, gearboxRows } from '../src/ui/gearboxes/all-gearboxes.ts';
 import { GEARBOX_CATALOGUE } from '../src/ui/gearboxes/catalogue.ts';
 import { GEARBOX_PAGES_SHOWN } from '../src/ui/gearboxes/load.ts';
@@ -61,6 +62,14 @@ describe('the table of all the gearboxes', async () => {
       expect(pageShown('gearboxes', route.path[0]!), href).toBe(true);
     });
     expect(data.banner?.href).toBe('#/gearboxes/designer');
+  });
+
+  it('puts what stands after the gearbox into the last group, the differential without a gearbox’s numbers', () => {
+    const after = data.cards.filter((c) => c.group !== undefined);
+    expect(after.map((c) => [c.id, c.group])).toEqual([['differential', 'Після коробки'], ['drivetrains', 'Після коробки']]);
+    expect(data.cards.slice(-after.length)).toEqual(after);
+    expect(after[0]!.numbers).toBeUndefined();
+    expect([...catalogueBodyHtml(data, null).matchAll(/<h3 class="cat-group">([^<]*)</g)].map((m) => m[1])).toEqual(['Після коробки']);
   });
 
   it('marks the gearbox shown, and a page’s first row for the page’s own address', () => {
@@ -197,6 +206,26 @@ describe('the table of all the cars', async () => {
   it('leads from the Focus RS to its gearbox, which its record leaves to its driveline', () => {
     const card = cardOf('ford-focus-rs-mk3');
     expect((card.links ?? []).map((l) => l.href)).toContain('#/gearboxes/manual-transaxle/ford-focus-rs-mk3');
+  });
+});
+
+describe('the table of all the drivetrains', async () => {
+  const data = await DRIVETRAIN_CATALOGUE.table();
+
+  it('leads to the comparison and to the differential, which is a page of the gearboxes', () => {
+    expect(data.more?.map((l) => l.href)).toEqual(['#/drivetrains', '#/gearboxes/differential']);
+    const route = parseRoute(data.more![1]!.href);
+    expect(pageShown('gearboxes', route.path[0]!)).toBe(true);
+    expect(GEARBOX_CATALOGUE.items().find((i) => i.id === route.path[0])!.title()).toBe(data.more![1]!.title);
+  });
+});
+
+describe('the table of every section with a designer', () => {
+  it.each(SECTIONS.map((entry) => [entry.id, entry] as const))('%s: says that one can construct one’s own, and leads there', async (_id, entry) => {
+    const designer = entry.pages.find((page) => page.key === 'designer');
+    const { banner } = await (await entry.catalogue()).table();
+    expect(banner?.href).toBe(designer?.href);
+    if (designer) expect(banner!.title && banner!.text).not.toBe('');
   });
 });
 

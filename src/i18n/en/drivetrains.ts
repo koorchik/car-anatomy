@@ -52,6 +52,11 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   // The race and its legend (race-view.ts, markup.ts)
   'Ціле авто': 'Whole car',
   'Хто рушить першим': 'Who pulls away first',
+  'Передній, задній чи повний: хто рушить першим': 'Front, rear or all-wheel drive: who pulls away first',
+  'Відкрити тип': 'Open the type',
+  'Сконструюй свій привід': 'Design your own drivetrain',
+  'Обери ведучі осі, муфти й самоблоки справжньому авто, а тоді подивись, як воно рушає на сухому, на снігу й на льоду.':
+    'Pick the driven axles, clutches and limited-slip differentials of a real car, then watch it pull away on a dry road, on snow and on ice.',
   'Старт': 'Start',
   'Пауза': 'Pause',
   'Старт або пауза': 'Start or pause',

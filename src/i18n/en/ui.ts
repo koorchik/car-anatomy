@@ -12,7 +12,6 @@ export const UI_EN: Record<string, string> = {
   'Коробки передач': 'Transmissions',
   'Приводи': 'Drivetrains',
   'Порівняти': 'Compare',
-  'Компоновки': 'Layouts',
   'Свій привід': 'Design your own',
   'Дві схеми поруч': 'Two layouts side by side',
   'Підвіски': 'Suspensions',

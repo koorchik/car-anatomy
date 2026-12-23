@@ -125,6 +125,11 @@ describe('the title block', () => {
     expect(actions).toContain('<div class="action-chips" role="group" aria-label="Системи авто"><button class="chip" type="button" data-action="system:engine" aria-pressed="true">Двигун</button><button class="chip" type="button" data-action="system:body" aria-pressed="false">Кузов</button></div>');
   });
 
+  it('names a row of chips before them and keeps the rest of it behind «ще N ▾», where the page asks', () => {
+    const html = titleBlockHtml({ title: 'x', actions: [{ key: 'type:a', label: 'Самоблок', hint: 'Повний привід, самоблок', run: () => undefined, chips: 'Відкрити тип', named: true }] });
+    expect(html).toContain('<div class="action-chips" role="group" aria-label="Відкрити тип"><span class="chip-label" aria-hidden="true">Відкрити тип:</span><button class="chip" type="button" data-action="type:a" title="Повний привід, самоблок">Самоблок</button><button class="chip chip-more" type="button" data-chip-more aria-expanded="false" hidden></button></div>');
+  });
+
   it('folds a row of chips behind one button that names the chip pressed', () => {
     const run = (): void => undefined;
     const row = (pressed: boolean): string =>

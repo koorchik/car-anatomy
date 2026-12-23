@@ -377,6 +377,7 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'З двома зчепленнями': 'Dual-clutch',
   '{type}, також робот': '{type}, also as an automated manual',
   'Диференціал і кардан': 'Differential and driveshaft',
+  'Після коробки': 'After the transmission',
   'Задній міст': 'Rear axle',
   'Тип': 'Type',
   'Діапазон чисел': 'Ratio spread',

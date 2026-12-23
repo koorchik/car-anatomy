@@ -1,7 +1,8 @@
 // A row of chips that keeps two rows on a desktop: what does not fit stands behind a last chip 'N more ▾', which opens
 // the rest and folds them again. The chip of what is shown never hides. A phone's row scrolls sideways instead and
 // folds nothing. foldChips() is pure, over the measured widths, so the tests lay rows out in Node; ChipFold measures a
-// row on the page. A row takes part by its markup (chipFoldHtml's button after its chips): the variants' (title-block.ts).
+// row on the page. A row takes part by its markup (chipFoldHtml's button after its chips): the variants' and an action's
+// row that is named (title-block.ts). A page with less room gives its row fewer lines in CSS, --fold-rows.
 
 import { t } from '../i18n/t.ts';
 
@@ -81,6 +82,7 @@ export function foldRow(row: HTMLElement): void {
     gap: Number.parseFloat(style.columnGap) || 0,
     room: width(row),
     current: chips.findIndex((chip) => chip.hasAttribute('aria-current') || chip.getAttribute('aria-pressed') === 'true'),
+    rows: Number(style.getPropertyValue('--fold-rows')) || FOLD_ROWS,
   });
   button.hidden = shown === null;
   if (!shown) return;

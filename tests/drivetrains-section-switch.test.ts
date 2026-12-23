@@ -66,7 +66,7 @@ describe('coming to the comparison', () => {
   const engines = parseRoute('#/engines/v8-cross');
   let section: InstanceType<typeof DrivetrainsSection>;
 
-  const there = (): boolean => body.className === 'section-drivetrains' && shell.keys.includes('drivetrains') && shell.title === 'Хто рушить першим';
+  const there = (): boolean => body.className === 'section-drivetrains' && shell.keys.includes('drivetrains') && shell.title === 'Передній, задній чи повний: хто рушить першим';
 
   beforeEach(() => {
     Object.assign(shell, { keys: [], frames: 0, suspended: 0, title: '' });

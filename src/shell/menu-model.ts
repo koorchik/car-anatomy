@@ -36,7 +36,7 @@ const TAB_LABELS: Record<string, () => string> = {
   // Not a tab: the car mode's keys in the help «?» (src/ui/gearboxes/keys.ts).
   'gearboxes/drive': () => t('В авто'),
   'drivetrains/compare': () => t('Порівняти'),
-  'drivetrains/catalogue': () => t('Компоновки'),
+  'drivetrains/catalogue': () => t('Каталог'),
   'drivetrains/designer': () => t('Свій привід'),
   'suspensions/catalogue': () => t('Каталог'),
   'suspensions/designer': () => t('Своя підвіска'),

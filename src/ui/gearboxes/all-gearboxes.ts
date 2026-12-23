@@ -107,10 +107,16 @@ export const gearboxCount = (): number => gearboxRows().length;
 
 const none = '—';
 
+/** The table's last group: the differential with the driveshaft, and the four-wheel drives in their own section. */
+const afterTheBox = (): string => t('Після коробки');
+
 /** The card of a page: its own gearbox's type and numbers, and a link to each gearbox of it with its cars. */
 function pageCard(id: string, title: string, rows: readonly GearboxRow[]): CatalogueCardData {
   const base = rows[0];
-  const numbers = base
+  // No gearbox: what the drive goes through after one. The page comes last of the section's (own-pages.ts), so its card
+  // stands in one group with the way to the drivetrains.
+  const after = id === 'differential';
+  const numbers = base && !after
     ? [
         { label: t('Передач'), value: base.speeds === null ? none : num(base.speeds) },
         { label: t('Діапазон чисел'), value: base.spread === null ? none : num(base.spread, 2) },
@@ -122,7 +128,7 @@ function pageCard(id: string, title: string, rows: readonly GearboxRow[]): Catal
     href: `#/gearboxes/${id}`,
     title,
     sub: base?.type,
-    numbers,
+    ...(after ? { group: afterTheBox() } : { numbers }),
     links: rows.map((row) => ({ id: row.path, href: `#/gearboxes/${row.path}`, title: row.name, sub: row.cars.join(', ') || undefined })),
   };
 }
@@ -133,6 +139,7 @@ const drivetrainsCard = (): CatalogueCardData => ({
   href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: [LAYOUT_PAGE_OF_CAR['subaru-wrx-sti-va']!], query: {} }),
   title: t('Повний привід → розділ «Приводи»'),
   sub: t('Міжосьові диференціали, муфти й роздавальна коробка'),
+  group: afterTheBox(),
   // A car with motors never was on the page that moved.
   links: Object.entries(LAYOUT_PAGE_OF_CAR).filter(([car]) => carById(car)?.drive === 'awd').map(([car, page]) => ({ href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: [page], query: {} }), title: carById(car)!.name })),
 });

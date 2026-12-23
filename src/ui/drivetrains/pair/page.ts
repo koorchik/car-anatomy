@@ -449,7 +449,7 @@ export class PairPage {
       modes: compareModes('pair'),
       walk: pairWalk(preset),
       actions: [
-        ...DRIVELINE_PAIRS.map((p) => ({ key: `dlx-${p.id}`, label: p.label(), pressed: p === preset, chips: t('Готові пари'), run: () => this.ctx.router.push(parseRoute(pairHref(p.a, p.b))) })),
+        ...DRIVELINE_PAIRS.map((p) => ({ key: `dlx-${p.id}`, label: p.label(), pressed: p === preset, chips: t('Готові пари'), named: true, run: () => this.ctx.router.push(parseRoute(pairHref(p.a, p.b))) })),
         ...(this.figuresShown ? [{ key: 'dlx-figures', label: t('Показники'), run: () => this.toggleFigures() }] : []),
       ],
     });

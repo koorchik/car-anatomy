@@ -85,7 +85,16 @@ export const drivetrainCatalogue = (pages: readonly DriveLayoutPage[]): SectionC
   keep: ['g', 's'],
   table: async () => ({
     intro: t('Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, поки авто рушає своїм приводом.'),
-    more: [{ href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: {} }), title: t('Порівняти: хто рушить першим') }],
+    more: [
+      { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: {} }), title: t('Порівняти: хто рушить першим') },
+      // The axle's gears and the shafts to them are a page of the gearboxes, and a visitor looks for them here.
+      { href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} }), title: t('Диференціал і кардан') },
+    ],
+    banner: {
+      href: '#/drivetrains/designer',
+      title: t('Сконструюй свій привід'),
+      text: t('Обери ведучі осі, муфти й самоблоки справжньому авто, а тоді подивись, як воно рушає на сухому, на снігу й на льоду.'),
+    },
     cards: shownOf(pages).map((page) => {
       const race = raceOf(page.car);
       const coupled = drivelineById(page.car)?.link?.kind === 'coupling';
