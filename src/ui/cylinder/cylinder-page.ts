@@ -27,15 +27,17 @@ import './cylinder.css';
 export interface CylinderHost {
   readonly idle: IdleQueue;
   readonly time: TimeControl;
-  /** Puts this cylinder on the stage in place of the one before, which the stage disposes. */
-  show(model: CylinderModel): void;
+  /** Puts this cylinder on the stage; the page's one before, on the stage or waiting off it, is disposed. */
+  show(model: CylinderModel, before: CylinderModel | null): void;
+  /** Says over the stage why the engine asked for is not the one shown, or null. */
+  refused(why: string | null): void;
   heading(title: string, sub: string, walk: { prev: WalkLink; next: WalkLink }): void;
 }
 
 /** 'Readable': a cycle, two turns, in this many seconds. */
-const READABLE_CYCLE_S = 6;
-/** The factors of the slow-down: from 180° a second at 3000 rpm down to 18. */
-export const CYLINDER_SLOWDOWN = [0.01, 0.005, 0.002, 0.001] as const;
+export const READABLE_CYCLE_S = 6;
+/** The factors of the slow-down, all slower than 'readable': from 90° a second at 3000 rpm down to 18. */
+export const CYLINDER_SLOWDOWN = [0.005, 0.002, 0.001] as const;
 /** The spark reruns the cycle at most this often, and a pause this long ends one move of the slider, ms. */
 const RERUN_MS = 100;
 const MOVE_ENDS_MS = 800;
@@ -100,7 +102,6 @@ export class CylinderPage {
   private readonly now: Record<'angle' | 'pressure' | 'force' | 'gas', HTMLElement>;
   private readonly result: HTMLElement;
   private readonly table: HTMLElement;
-  private readonly note: HTMLElement;
   private readonly tabs: HTMLElement;
 
   constructor(host: CylinderHost, reducedMotion: boolean) {
@@ -111,10 +112,8 @@ export class CylinderPage {
     this.sparks = [new SparkControl('cyl-spark', pick), new SparkControl('cyl-spark-dash', pick)];
 
     // Setup: the spark, what it changed, and the colours of the gas.
-    this.note = el('p', 'note small');
-    this.note.hidden = true;
     this.table = el('div', 'cyl-table');
-    this.settings.append(this.note, this.sparks[0]!.element, el('p', 'cyl-hint', t('Посунь повзунок: бліда лінія на графіках лишиться від циклу до зміни.')), this.table, el('h3', '', t('Колір газу')), legend());
+    this.settings.append(this.sparks[0]!.element, el('p', 'cyl-hint', t('Посунь повзунок: бліда лінія на графіках лишиться від циклу до зміни.')), this.table, el('h3', '', t('Колір газу')), legend());
     this.about.innerHTML = cylinderArticleHtml();
 
     // The dash: play, the numbers now, the two charts with one line in words under them.
@@ -147,7 +146,7 @@ export class CylinderPage {
     this.result.setAttribute('role', 'status');
     this.result.textContent = t('Рахую цикл…');
     plots.append(this.tabs, row, this.result);
-    this.dash.append(column, phoneSpark, plots);
+    this.dash.append(column, plots, phoneSpark);
     this.scrub(this.charts.angle);
   }
 
@@ -159,19 +158,21 @@ export class CylinderPage {
   enter(route: Route): void {
     this.active = true;
     const { id, name, spec, refused } = cylinderChoice(route);
-    this.note.hidden = refused === null;
-    this.note.textContent = refused ? WHY[refused]() : '';
+    this.host.refused(refused ? WHY[refused]() : null);
     if (id !== this.engineId) {
       this.engineId = id;
       this.forget();
       const run = new CylinderRun(buildEngine(spec));
       this.run = run;
       this.work = run.prepare();
+      const before = this.model;
       this.model = new CylinderModel(run.cylinder, spec.blockMaterial);
       this.showCycle();
-      this.host.show(this.model);
+      this.host.show(this.model, before);
       this.host.time.refresh();
     }
+    // A move of the slider that leaving cut short is forgotten: the control goes back to the cycle on show.
+    else this.showCycle();
     const { cylinder } = this.run!;
     const size = t('{bore} × {stroke} мм, стиснення {ratio}', { bore: fmt(cylinder.bore * 1e3, 1), stroke: fmt(cylinder.stroke * 1e3, 1), ratio: fmt(cylinder.compression, 1) });
     const point = t('повний газ, {rpm} об/хв', { rpm: fmt(pageRpm(this.run!.engine)) });
@@ -246,7 +247,9 @@ export class CylinderPage {
     const { sums } = shown;
     const share = run.workShare;
     const work = share === null ? '' : `${t('Робота {n} % від найбільшої.', { n: fmt(share * 100) })} `;
-    this.result.textContent = `${work}${t('Найбільший тиск {p} {angle}, вихлоп {t}.', { p: bar(sums.peakPressure), angle: angleText(sums.peakAngle), t: celsius(sums.exhaustTemperature) })}`;
+    const rest = el('span', 'cyl-result-more');
+    rest.textContent = t('Найбільший тиск {p} {angle}, вихлоп {t}.', { p: bar(sums.peakPressure), angle: angleText(sums.peakAngle), t: celsius(sums.exhaustTemperature) });
+    this.result.replaceChildren(work, rest);
     const old = before?.sums;
     const best = run.best?.work;
     const rows: Array<[string, string, string]> = [

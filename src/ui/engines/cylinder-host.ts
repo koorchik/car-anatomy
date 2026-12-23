@@ -8,7 +8,7 @@
 import { t } from '../../i18n/t.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
-import type { TimeCapabilities, TimeMode, TitleState } from '../../shell/section.ts';
+import type { StatusCard, TimeCapabilities, TimeMode, TitleState } from '../../shell/section.ts';
 import type { CylinderPage } from '../cylinder/cylinder-page.ts';
 import { CYLINDER } from './chunks.ts';
 import { $ } from './dom.ts';
@@ -33,6 +33,8 @@ export class CylinderMode {
   /** The section's switches in the tool row, which are the engine's: put away on this page. */
   private toolsAway: HTMLElement[] = [];
   private heading: TitleState | null = null;
+  /** Why the engine asked for is not shown; made when there is first something to say. */
+  private card: StatusCard | null = null;
   /** The freeze the camera has gone home for (TimeControl.frozen). */
   private homedFor: FreezeOptions | null = null;
   /** The tab 'Setup' and the dash, made on the first visit: the other pages of the engines carry nothing of this one. */
@@ -83,6 +85,7 @@ export class CylinderMode {
     }
     this.panelFrame(on);
     if (!on) {
+      this.card?.show(false);
       settings.hidden = true;
       if (about) about.hidden = true;
     }
@@ -199,13 +202,24 @@ export class CylinderMode {
           {
             idle: ctx.idle,
             time: ctx.time,
-            show: (model) => {
+            show: (model, before) => {
+              // The one before may wait off the stage, where the stage would never dispose it.
+              if (before) {
+                ctx.stage.release(before);
+                before.dispose();
+              }
               model.setView(ctx.view.mode);
               ctx.stage.setModel(model, { home: HOME, fitScale: FIT });
             },
             heading: (title, sub, walk) => {
               this.heading = { title, sub: esc(sub), walk };
               this.syncHeading();
+            },
+            refused: (why) => {
+              if (!why && !this.card) return;
+              this.card ??= ctx.status.card('cylinder');
+              if (why) this.card.set({ text: why });
+              this.card.show(why !== null);
             },
           },
           s.reducedMotion,

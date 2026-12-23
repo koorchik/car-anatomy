@@ -230,14 +230,31 @@
     padding: var(--s-2);
   }
 
-  .cyl-spark-col {
-    display: block;
-    flex: 0 0 210px;
-    border-right: 1px solid var(--rule);
+  /* The chart with its dot stands beside the action column, the edge of the spark behind it. Scrolled to the end, the
+   * chart and the spark that changes it fill the width together. */
+  .cyl-plots {
+    flex: 0 0 calc(100vw - 172px);
+    max-width: 420px;
   }
 
-  .cyl-plots {
-    flex: 0 0 330px;
+  .cyl-spark-col {
+    display: block;
+    flex: 1 0 172px;
+    border-left: 1px solid var(--rule);
+  }
+
+  .cyl-spark-head {
+    font-size: 14px;
+  }
+
+  .cyl-spark-best {
+    width: 100%;
+    padding-inline: var(--s-1);
+    font-size: 13px;
+  }
+
+  .cyl-result-more {
+    display: none;
   }
 
   .cyl-tabs {

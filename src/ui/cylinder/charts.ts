@@ -14,7 +14,7 @@ const CURVE = GAS_COLORS.fire;
 const PALE = 'rgba(236, 230, 214, 0.42)';
 const SPARK = '#9fd0ff';
 const FONT = '12px Fira Sans, sans-serif';
-const MARGIN = { left: 34, right: 10, top: 20, bottom: 20 };
+const MARGIN = { left: 34, right: 10, top: 26, bottom: 20 };
 
 export type ChartKind = 'volume' | 'angle';
 
