@@ -38,6 +38,7 @@ const DRAWING = {
 
 /** Length of the force arrow for a bar of pressure on the piston, of the bore. */
 const ARROW_PER_BAR = 0.011;
+
 export interface CylinderFrame {
   moment: CylinderMoment;
   /** When the spark comes, from firing TDC. */

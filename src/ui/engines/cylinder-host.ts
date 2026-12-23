@@ -89,14 +89,17 @@ export class CylinderMode {
     return box;
   }
 
-  /** Brings the camera to a view; `at once` where the page was laid out anew and the stage has framed the whole again. */
-  lookAt(look: Look, atOnce = false): void {
+  /**
+   * Brings the camera to a view; `atOnce` where the page was laid out anew and the stage has framed the whole again,
+   * `sameSide` to look from where the visitor has turned the camera to.
+   */
+  lookAt(look: Look, atOnce = false, sameSide = false): void {
     this.look = look;
     for (const button of this.lookTool?.querySelectorAll<HTMLElement>('[data-look]') ?? []) button.setAttribute('aria-pressed', String(button.dataset.look === look));
     const { stage } = this.section.ctx;
     const model = this.page?.model;
     if (!model || !this.on) return;
-    const options = { direction: HOME, ...(atOnce ? { durationS: 0 } : {}) };
+    const options = { ...(sameSide ? {} : { direction: HOME }), ...(atOnce ? { durationS: 0 } : {}) };
     // On a phone the page's name takes the top of the stage, and the width is what bounds the picture; a demonstration's
     // sheet takes the bottom half too.
     const phone = window.innerWidth <= 860;
@@ -285,8 +288,8 @@ export class CylinderMode {
               }
               model.setView(ctx.view.mode);
               ctx.stage.setModel(model, { home: HOME, fitScale: FIT, keepCamera: same, keepScale: same });
-              // Another chamber leaves the camera where the visitor has it.
-              if (!same) this.lookAt(this.look, true);
+              // The stage has framed the whole cylinder again: a close look at the chamber comes back, from where it was taken.
+              this.lookAt(this.look, true, same);
             },
             heading: (title, sub, walk) => {
               this.heading = { title, sub: esc(sub), walk };

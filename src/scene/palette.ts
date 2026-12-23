@@ -69,10 +69,11 @@ export const GAS_HEAT: ReadonlyArray<readonly [kelvin: number, color: string]> =
   [2600, '#ffd070'],
 ];
 
-/** Heat on its way out of the gas into the walls round it (the cylinder page), from its first glow to its strongest. */
-export const WALL_HEAT = { faint: '#ff5a1e', strong: '#ffc46a' } as const;
 /** The rest of the charge lighting by itself: whiter and colder than the flame, so that the two are told apart. */
 export const KNOCK_FLASH = '#f3f6ff';
+
+/** Heat on its way out of the gas into the walls round it (the cylinder page), from its first glow to its strongest. */
+export const WALL_HEAT = { faint: '#ff5a1e', strong: '#ffc46a' } as const;
 
 /** The soot in a diesel's flame: the yellow light that hides all else in it (the cylinder page). */
 export const SOOT_GLOW = '#ffb648';

@@ -6,9 +6,10 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { chamberOf, pistonTravel } from '../src/combustion/chamber.ts';
 import { meanPistonSpeed, type CycleRecord } from '../src/combustion/cycle.ts';
+import type { Knock } from '../src/combustion/knock.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import type { MetresPerS } from '../src/shared/units.ts';
+import type { CrankDegrees, MetresPerS } from '../src/shared/units.ts';
 
 const context = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, style: {}, setAttribute: () => {}, getContext: () => context }) });
@@ -52,7 +53,7 @@ describe('the dots of the charge', () => {
       const run = new CylinderRun(buildEngine(engineById(id)!));
       const work = run.prepare();
       while (!run.shown) work.next();
-      return [id, run.shown.record] as const;
+      return [id, run.shown!.record] as const;
     });
     for (const [id, r] of [...records, ...more]) {
       const { ch, dots } = dotsOf(r);
@@ -263,12 +264,37 @@ describe('the gas as a part for any model', () => {
     expect(picture([300, 500, 8])).toEqual(picture([8]));
   });
 
+  it('flashes the rest of the charge in a knock, and is the same as before without one', () => {
+    const r = s14.shown!.record;
+    const gas = new CylinderGas(s14.own);
+    gas.setCycle(r);
+    const m = momentAt(r, 5, newMoment());
+    const knock = { angle: 0, share: 0.3, amplitude: 1e6, frequency: 6400 } as unknown as Knock;
+    const colours = () => [gas.gas.tint.getHex(), gas.dotsView.fresh.getHex(), gas.dotsView.burnt.getHex()];
+    gas.update(m, s14.spark);
+    const quiet = colours();
+    expect(gas.flash.points.visible).toBe(false);
+    gas.update(m, s14.spark, knock);
+    const loud = colours();
+    expect(gas.flash.points.visible).toBe(true);
+    // Only what the flame has not reached lights by itself.
+    expect(loud[0]).not.toBe(quiet[0]);
+    expect(loud[1]).not.toBe(quiet[1]);
+    expect(loud[2]).toBe(quiet[2]);
+    gas.update(m, s14.spark);
+    expect(colours()).toEqual(quiet);
+    gas.update(m, s14.spark, knock);
+    gas.hide();
+    expect(gas.flash.points.visible).toBe(false);
+    gas.dispose();
+  });
+
   it('hides what there is no cycle for', () => {
     const gas = new CylinderGas(s14.own);
     gas.hide();
     gas.group.traverse((o) => void ((o as THREE.Mesh).isMesh && expect(o.visible).toBe(false)));
     gas.setCycle(s14.shown!.record);
-    gas.update(momentAt(s14.shown!.record, 100, newMoment()), s14.spark);
+    gas.update(momentAt(s14.shown!.record, 100 as CrankDegrees, newMoment()), s14.spark);
     expect(gas.gas.mesh.visible).toBe(true);
     gas.dispose();
   });
