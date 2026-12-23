@@ -237,7 +237,10 @@ describe('the car', () => {
     expect(scene.model.group.rotation.x).toBeGreaterThan(0.005);
     scene.show(HOW_STEPS.at(-1)!, 0);
     expect(scene.model.group.rotation.x).toBe(0);
-    expect(scene.model.group.position.length()).toBe(0);
+    // The last step has the car up on the lift (how-whole.test.ts), and nowhere else than over its place.
+    const { position } = scene.model.group;
+    expect([position.x, position.z]).toEqual([0, 0]);
+    expect(position.y).toBeCloseTo(LIFT.heightM * 10, 9);
     expect(road.road.group.parent).toBeNull();
     expect(world.getObjectByName('road')).toBeUndefined();
     expect(time.seconds).toBeNull();

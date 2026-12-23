@@ -197,6 +197,11 @@ describe('«Other ways» on the cards', () => {
 
   it('end with the section’s whole catalogue, counted as on the home page, once it has come', async () => {
     for (const [at, step] of HOW_STEPS.entries()) {
+      // The last step has the doors to every catalogue instead (how-whole.test.ts).
+      if (step.id === 'whole') {
+        expect(howCardHtml(at, 'x')).not.toContain('how-all');
+        continue;
+      }
       const entry = SECTIONS.find((s) => s.id === allSection(step))!;
       const catalogue = await entry.catalogue();
       const label = allLabel(catalogue.words, catalogue.count());
