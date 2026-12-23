@@ -161,6 +161,22 @@ describe('keys of the site', () => {
     expect(['KeyS', 'Digit4', 'ArrowLeft', 'Escape', 'Slash'].map(keyCap)).toEqual(['S', '4', '←', 'Esc', '?']);
   });
 
+  it('hears the route’s own keys while a slider of its card has the focus, and leaves the arrows to the slider', () => {
+    const slider = Object.assign(new EventTarget(), { tagName: 'INPUT', type: 'range' });
+    const keys = new ShellKeys(slider, () => false);
+    const heard: string[] = [];
+    const note = (name: string) => (): boolean => heard.push(name) > 0;
+    for (const [step, bindings] of Object.entries(howKeys({ gas: note('gas'), ignition: note('start'), mute: note('mute'), clutch: note('clutch'), shift: note('shift') }))) {
+      keys.bind(howKeyContext(step as HowStepId), bindings);
+    }
+    const press = (code: string): void => void slider.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code, key: code }));
+    keys.use([howKeyContext('clutch')]);
+    for (const code of ['KeyC', 'KeyM', 'ArrowUp']) press(code);
+    keys.use([howKeyContext('crank')]);
+    for (const code of ['KeyS', 'KeyM', 'Space', 'ArrowUp']) press(code);
+    expect(heard).toEqual(['clutch', 'mute', 'start', 'mute', 'gas']);
+  });
+
   it('lets a key held back by a page hide what the contexts under it would do', () => {
     const keys = siteKeys();
     const sump = keyHelp([...ENGINE_KEY_CONTEXTS.sump, SHELL_KEYS], (context) => keys.of(context));

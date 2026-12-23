@@ -28,15 +28,16 @@ export function howKeys(actions: HowKeyActions): Partial<Record<HowStepId, KeyBi
     },
     up: () => void act(false),
   });
-  const mute: KeyBinding = { codes: ['KeyM'], label: t('Вимкнути звук'), down: () => actions.mute() };
+  // These reach the page also from the card's own sliders (the clutch, the volume), where a mouse leaves the focus.
+  const mute: KeyBinding = { codes: ['KeyM'], reach: 'controls', label: t('Вимкнути звук'), down: () => actions.mute() };
   return {
     crank: [
       { codes: ['Space'], reach: 'controls', label: t('Газ'), ...held((on) => actions.gas(on)) },
       { codes: ['ArrowUp'], label: t('Газ'), ...held((on) => actions.gas(on)) },
-      { codes: ['KeyS'], label: t('Запустити двигун'), hint: t('запуск'), down: () => actions.ignition() },
+      { codes: ['KeyS'], reach: 'controls', label: t('Запустити двигун'), hint: t('запуск'), down: () => actions.ignition() },
       mute,
     ],
-    clutch: [{ codes: ['KeyC'], label: t('Педаль зчеплення'), ...held((on) => actions.clutch(on)) }, mute],
+    clutch: [{ codes: ['KeyC'], reach: 'controls', label: t('Педаль зчеплення'), ...held((on) => actions.clutch(on)) }, mute],
     gears: [
       { codes: ['KeyE'], label: t('Передача вгору'), down: () => actions.shift(1) },
       { codes: ['KeyQ'], label: t('Передача вниз'), down: () => actions.shift(-1) },
