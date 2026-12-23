@@ -4,18 +4,19 @@
 import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
 import { DRIVE_LAYOUTS, factorySetup, LAYOUT_PAGES } from '../src/data/drive-layouts.ts';
+import { drivelineById } from '../src/data/drivelines.ts';
 import { LAUNCH_DISTANCE_M, LAUNCH_LANES } from '../src/drive-layout/launch-bound.ts';
 import { LAUNCH_RANGES, type LaunchNumber, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
 import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { panelTabs } from '../src/shell/panels.ts';
-import { DRIVETRAIN_CATALOGUE, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
+import { COUPLED_LANE, DRIVETRAIN_CATALOGUE, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
 import { articleHtml } from '../src/ui/drivetrains/article.ts';
 import { drivetrainKeys } from '../src/ui/drivetrains/keys.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
 import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
 import { num, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
-import { vehicleSpec } from '../src/vehicle/car.ts';
+import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
 
 /** The figures as the page prints them: a change nobody can read does not count. */
@@ -120,6 +121,27 @@ describe('the addresses', () => {
       expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(card.href!))).toEqual({ item: card.id });
       expect(card.glyph).toContain('<svg');
       expect(card.glyph).not.toContain('NaN');
+    }
+  });
+});
+
+describe('the limit in the table', () => {
+  it('of a car with a coupling is of both axles pulling, which the coupling can pass, and not of its released split', async () => {
+    const { cards } = await DRIVETRAIN_CATALOGUE.table();
+    const coupled = LAYOUT_PAGES.filter((p) => layoutShown(p.id) && drivelineById(p.car)?.link?.kind === 'coupling');
+    expect(coupled.map((p) => p.id)).toContain('hang-on');
+    for (const { id, car } of coupled) {
+      const link = drivelineById(car)!.link!;
+      if (link.kind !== 'coupling') throw new Error(car);
+      const { limit } = raceOf(car).lanes.find((l) => l.lane === COUPLED_LANE)!.trace;
+      const second = link.primary === 'front' ? 'rear' : 'front';
+      const [loadN, mu] = second === 'rear' ? [limit.loadRN, limit.muR] : [limit.loadFN, limit.muF];
+      const couplingN = (link.coupling.maxNm * drivelineById(car)![second]!.finalDrive.ratio) / tyreRadiiM(carById(car)!)[second];
+      expect(couplingN, car).toBeGreaterThan(loadN * mu);
+      const card = cards.find((c) => c.id === id)!;
+      const values = card.numbers!.map((n) => n.value);
+      expect(values).toContain(`${num(raceOf(car).lanes.find((l) => l.lane === COUPLED_LANE)!.limitG, 2)} g`);
+      expect(values.join()).not.toContain('100:0');
     }
   });
 });

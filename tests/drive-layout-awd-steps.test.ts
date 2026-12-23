@@ -28,7 +28,7 @@ const facts = awdDemoFacts(buildAwdDrive(STI), buildAwdDrive(LAND_CRUISER));
 const numbers = (line: string) => (line.match(/-?\d[\d\s]*(?:,\d+)?/g) ?? []).length;
 
 /** Runs step `index` on a rig of its car for `seconds`, calling the result each 1/30 s; `each` sees every frame. */
-function run(which: number | AwdDemoStep, seconds: number, each?: (r: AwdReadings, line: string, rig: AwdRig) => void): { rig: AwdRig; line: string } {
+function run(which: number | AwdDemoStep, seconds: number, each?: (r: AwdReadings, line: string, rig: AwdRig) => void, fps = 30): { rig: AwdRig; line: string } {
   const step = typeof which === 'number' ? awdDemo(facts)[which]! : which;
   const rig = rigOf(step.scene.car);
   const controls: AwdDemoControls = {
@@ -50,8 +50,8 @@ function run(which: number | AwdDemoStep, seconds: number, each?: (r: AwdReading
   };
   applyAwdScene(rig, step.scene);
   let line = '';
-  for (let k = 0; k < Math.round(seconds * 30); k++) {
-    rig.advance(1 / 30);
+  for (let k = 0; k < Math.round(seconds * fps); k++) {
+    rig.advance(1 / fps);
     const r = rig.readings();
     const { brakes } = rig;
     line = step.result({ rig: r, car: step.scene.car, ...(brakes ? { brakes: { torque: brakes.torque, heatJ: brakes.heatJ } } : {}) }, controls);
@@ -288,6 +288,15 @@ describe('the steps of the pages', () => {
     // The open axles give the wheels on the road what the ones in the air hold: nothing, once those have spun up.
     expect(n(/без EDL: колеса на землі тягнуть ([\d\s\u00a0\u202f]+) Н/.exec(lines)![1]!)).toBeLessThan(5);
     expect(lines).toMatch(/у гальма пішло [\d,]+ кДж/);
+  });
+
+  it('the GR Yaris’s shaft torque on the hill is the climb’s, not the wind-up the brakes let go of, and the same at any frame rate', () => {
+    const [back] = stepsOf('hang-on', 'ice', build);
+    const said = [30, 60, 144].map((fps) => run(back!, 2 * HILL_PHASE_S + 0.3, undefined, fps).line);
+    const nm = said.map((line) => n(/муфта працює: .*задній вал до ([\d\s\u00a0\u202f]+) Н·м/.exec(line)![1]!));
+    for (const v of nm) expect(Math.abs(v / nm[0]! - 1), said.join('\n')).toBeLessThan(0.03);
+    // The rear tyres set it and not the coupling, as the caption says: well under what the plates can pass.
+    expect(nm[0]!).toBeLessThan(0.6 * 1300);
   });
 
   it('say something at every moment and never a broken number', () => {
