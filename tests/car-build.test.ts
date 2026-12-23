@@ -19,6 +19,8 @@ import { controlTries, runPass, sensitivityPass } from '../src/car-designer/sens
 import { engineById, engineFacts } from '../src/data/engines.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { editDesign, designFromSpec } from '../src/designer/presets.ts';
+import { factoryDesign, resolveDriveline } from '../src/drive-layout/designer/constraints.ts';
+import { evaluateDriveline } from '../src/drive-layout/designer/evaluate.ts';
 import { crankFrontZMm, engineEnvelope } from '../src/engine/envelope.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { drivenGripN, evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
@@ -89,7 +91,8 @@ describe('the axles a build drives', () => {
       const one = of({ donor: STI, driveline: { driven } });
       expect(one.zeroTo100S!, driven).toBeGreaterThan(own.zeroTo100S! + 1);
       expect(one.car.drive).toBe(driven === 'front' ? 'fwd' : 'rwd');
-      expect(one.massKg).toBe(own.massKg);
+      // The STI sheds the axle it no longer drives, and what leads to it.
+      expect(one.massKg, driven).toBeLessThan(own.massKg - 15);
       expect(one.gearbox.gears.map((g) => g.ratio)).toEqual(own.gearbox.gears.map((g) => g.ratio));
     }
     const civic = of({ donor: 'civic-type-r-fk8' });
@@ -102,6 +105,22 @@ describe('the axles a build drives', () => {
     expect(at(0.45)).toBeLessThan(at(0.85));
   });
 
+  it('weigh what the drivetrain designer says the same layout weighs, and carry it where it hangs', () => {
+    for (const [donor, driven] of [[STI, 'front'], [STI, 'rear'], ['porsche-718-cayman-gt4', 'front'], ['porsche-911-carrera-t-992', 'front']] as const) {
+      const own = of({ donor });
+      const p = of({ donor, driveline: { driven } });
+      const open = resolveDriveline({ ...factoryDesign(donor), driven, deviceF: 'open', deviceR: 'open' });
+      const { addedKg, frontShare } = evaluateDriveline(open).car;
+      // The build copies the differential the donor has, some kilogram heavier than an open one.
+      expect(Math.abs(p.massDeltaKg - addedKg), `${donor} ${driven}`).toBeLessThan(3.5);
+      expect(p.frontShare, `${donor} ${driven}`).toBeCloseTo(frontShare, 2);
+      expect(own.massDeltaKg).toBe(0);
+    }
+    const both = of({ donor: 'civic-type-r-fk8', driveline: { driven: 'both', frontShare: 0.5 } });
+    expect(both.massDeltaKg).toBeGreaterThan(40);
+    expect(both.frontShare).toBeLessThan(both.donor.body.frontShare);
+  });
+
   it('reach the chassis: the split is the build\'s, and the donor\'s own stays its chassis design\'s', () => {
     expect(of({ donor: STI, driveline: { driven: 'both', frontShare: 0.3 } }).chassisDesign!.driveFront).toBe(0.3);
     expect(of({ donor: STI }).chassisDesign!.driveFront).toBe(catalogueEntry(STI)!.design.driveFront);
@@ -111,6 +130,22 @@ describe('the axles a build drives', () => {
   it('leave the STI\'s gearbox to the STI: its case holds the drive of the other axle', () => {
     expect(gearboxChoices(DONORS.find((c) => c.id === STI)!)).toContain('subaru-ty856');
     expect(gearboxChoices(DONORS.find((c) => c.id === 'porsche-911-carrera-t-992')!)).not.toContain('subaru-ty856');
+  });
+});
+
+describe('80–120 km/h in one gear', () => {
+  it('spins the engine up with the car, as the standing start does', () => {
+    for (const donor of ['bmw-m3-e30', 'porsche-911-carrera-t-992']) {
+      const p = evaluateBuild(factoryBuild(donor));
+      const g = p.gearbox.gears[p.elasticGear - 1]!;
+      const v = designVehicle(p.gearboxDesign);
+      // Behind this gear's ratio the engine and its flywheel alone are worth J·(i/r)² of mass at the tyres.
+      expect(g.movedKg, donor).toBeGreaterThan(v.massKg + (v.map.inertia + v.flywheelInertia) * (g.overall / v.radius) ** 2);
+      // The time is the change of momentum over what is left of the engine's force, so it cannot beat the best force there.
+      const { kmh, gears, roadLoadN } = p.gearbox.traction;
+      const left = Math.max(...kmh.map((x, i) => (x >= 80 && x <= 120 ? (gears[p.elasticGear - 1]![i] ?? 0) - roadLoadN[i]! : 0)));
+      expect(p.eightyTo120S!, donor).toBeGreaterThan(((40 / 3.6) * g.movedKg) / left);
+    }
   });
 });
 

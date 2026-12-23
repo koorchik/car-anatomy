@@ -21,7 +21,7 @@
 // A build that drives both axles, or another one than its donor's, goes to the gearbox model on its driveline
 // (driveline.ts): the grip of every tyre that pulls under the split of the centre, and the masses, losses and shifts of the
 // core awd-runs.ts steps, so the WRX STI as made shows the time of that run (tests/vehicle-consistency). What a new
-// drive would weigh is left out.
+// drive weighs, and where, is the drivetrain designer's own estimate (layout-mass.ts), so both designers change a car alike.
 //
 // evaluateSteps yields between the heavy parts so that a page or the "what this changes" pass can spread a build over
 // frames (sensitivity.ts); evaluateBuild runs it through. The input goes through resolveBuild first.
@@ -52,6 +52,7 @@ import { designFromRecord, withGearboxType } from '../gearbox-designer/presets.t
 import { assessGearbox, type GearboxReliability, type GearboxVerdictId } from '../gearbox-designer/reliability.ts';
 import { designBuild } from '../gearbox-designer/to-spec.ts';
 import { clampToHold, clutchHoldNm, designDiff, designVehicle, type DesignEngine, type DesignVehicle } from '../gearbox-designer/vehicle.ts';
+import type { LaneCar } from '../drive-layout/k2-lanes.ts';
 import { DRIVELINE, oilRunner } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../designer/lap-torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
@@ -70,7 +71,7 @@ import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { TyreId, VehicleSpec } from '../vehicle/vehicle.ts';
 import { donorById, type CarBuild, type IdealGearbox } from './build.ts';
-import { buildLine, onAxles } from './driveline.ts';
+import { buildLine, drivelineChange, onAxles } from './driveline.ts';
 import { buildLap, buildLapPowertrain, type LapBox } from './lap.ts';
 import { donorGearboxType, drivenTyreSize, resolveBuildWithNotes, type ResolveNote } from './resolve.ts';
 
@@ -333,11 +334,13 @@ function rebaseGearbox(g: GearboxDesign, donor: CarRecord, car: CarRecord, rl: R
 }
 
 /** 80–120 km/h at full load in one gear, s, from the gearbox model's traction curve, no more than the driven tyres
- *  pull (drivenGripN); null if the gear cannot. */
+ *  pull (drivenGripN); null if the gear cannot. The engine's force has to spin up everything that turns with the wheels
+ *  too, as in the standing start; the tyres' own only moves the car. */
 function elasticity(perf: GearboxPerformance, v: DesignVehicle, gear: number, massKg: number): number | null {
   const tr = perf.traction;
   const forces = tr.gears[gear - 1];
   if (!forces) return null;
+  const { movedKg } = perf.gears[gear - 1]!;
   const at = (kmh: number): number | null => {
     const k = tr.kmh;
     for (let i = 1; i < k.length; i++) {
@@ -349,7 +352,7 @@ function elasticity(perf: GearboxPerformance, v: DesignVehicle, gear: number, ma
         if (a === null || a === undefined || b === null || b === undefined) return null;
         const s = (kmh - k[i - 1]!) / (k[i]! - k[i - 1]!);
         const road = ra + (rb - ra) * s;
-        return Math.min(a + (b - a) * s, drivenGripN(v, road)) - road;
+        return Math.min((a + (b - a) * s - road) / movedKg, (drivenGripN(v, road) - road) / massKg);
       }
     }
     return null;
@@ -357,9 +360,9 @@ function elasticity(perf: GearboxPerformance, v: DesignVehicle, gear: number, ma
   let t = 0;
   const dv = (120 - 80) / KMH / ELASTIC_STEPS;
   for (let i = 0; i < ELASTIC_STEPS; i++) {
-    const surplus = at(80 + (i + 0.5) * dv * KMH);
-    if (surplus === null || surplus <= 0) return null;
-    t += (massKg * dv) / surplus;
+    const gain = at(80 + (i + 0.5) * dv * KMH);
+    if (gain === null || gain <= 0) return null;
+    t += dv / gain;
   }
   return t;
 }
@@ -555,9 +558,12 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   const kind: CarPerformance['gearboxKind'] = g === null ? 'donor' : 'catalogue' in g ? 'catalogue' : 'design' in g ? 'design' : 'ideal';
   const donorGearboxMassKg = donorBox ? gearboxMassKg(donorBox) : 0;
 
-  // The car with the new units, before the gearbox's own mass is known for an ideal box (it weighs the donor's).
-  const place = (gearboxDelta: number): CarRecord => {
-    if (engineDelta === 0 && gearboxDelta === 0 && fit.crankDropMm === 0 && !build.tyre) return base;
+  // The car with the new units, before the gearbox's own mass is known for an ideal box (it weighs the donor's). `box`: the
+  // gearbox when it is of another kind than the donor's, which the shafts to a second axle follow.
+  const place = (gearboxDelta: number, box?: LaneCar['box']): CarRecord => {
+    const drive = drivelineChange(donor, build.driveline, base, box);
+    const driveKg = drive.frontKg + drive.middleKg + drive.rearKg;
+    if (engineDelta === 0 && gearboxDelta === 0 && driveKg === 0 && fit.crankDropMm === 0 && !build.tyre) return base;
     const M = drivingMassKg(donor);
     const a = donor.body.wheelbaseM * (1 - donor.body.frontShare);
     const x0 = -a;
@@ -567,20 +573,25 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
     // The gearbox bolts to the end of the donor engine's crank.
     const gz = engineToCar(donor.mount, [0, 0, donorOwn.box.min[2]]);
     const gAt: Vec3 = [gz[0] + donor.packaging!.crankFront[0], gz[1] + donor.packaging!.crankFront[1], gz[2] + donor.packaging!.crankFront[2]];
-    const M1 = M + engineDelta + gearboxDelta;
-    const x1 = (M * x0 + perf.massKg * e1[0] - donorPerf.massKg * e0[0] + gearboxDelta * gAt[0]) / M1;
-    const z1 = (M * z0 + perf.massKg * e1[2] - donorPerf.massKg * e0[2] + gearboxDelta * gAt[2]) / M1;
+    const M1 = M + engineDelta + gearboxDelta + driveKg;
+    // The axles weigh on their own wheels, the shafts between them on both alike. Their height is left out, as the
+    // drivetrain designer leaves it.
+    const driveX = -donor.body.wheelbaseM * (drive.rearKg + drive.middleKg / 2);
+    const x1 = (M * x0 + perf.massKg * e1[0] - donorPerf.massKg * e0[0] + gearboxDelta * gAt[0] + driveX) / M1;
+    const z1 = ((M + driveKg) * z0 + perf.massKg * e1[2] - donorPerf.massKg * e0[2] + gearboxDelta * gAt[2]) / M1;
     const size = tyre.size;
     const tyres = base.drive === 'fwd' ? { ...donor.tyre, id: tyre.id, size } : { ...donor.tyre, id: tyre.id, ...(donor.tyre.sizeRear ? { sizeRear: size } : { size }) };
-    const moved = engineDelta !== 0 || gearboxDelta !== 0 || fit.crankDropMm !== 0;
+    const moved = engineDelta !== 0 || gearboxDelta !== 0 || driveKg !== 0 || fit.crankDropMm !== 0;
     return {
       ...base,
       engine: engineId,
-      massKg: donor.massKg + engineDelta + gearboxDelta,
+      massKg: donor.massKg + engineDelta + gearboxDelta + driveKg,
       body: moved ? { ...donor.body, frontShare: 1 + x1 / donor.body.wheelbaseM, cgHeightM: z1 } : donor.body,
       tyre: tyres,
     };
   };
+
+  const otherBox = (own: GearboxDesign): LaneCar['box'] | undefined => (build.driveline && own.type !== type ? designBuild(own).box.spec : undefined);
 
   let gearboxDesign: GearboxDesign;
   let lapBox: LapBox;
@@ -588,24 +599,30 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   let car: CarRecord;
   if (kind === 'ideal') {
     const ideal = (g as { ideal: IdealGearbox }).ideal;
+    const guess = (now: CarRecord): GearboxDesign => {
+      const vehicle = { ...vehicleSpec(now), roadLoad: buildRoadLoad(donor, now) };
+      // A first guess as the lap's stand-in box has it: top gear at the limiter where full power meets the road load.
+      const vtop = topSpeed(vehicle, lapTorque.peakPowerW, DRIVELINE.efficiency);
+      return idealDesign(donor, type, ideal, ((parts.design.rpmLimit / RPM) * vehicle.tyreRadiusM) / vtop);
+    };
     car = place(0);
-    const vehicle = { ...vehicleSpec(car), roadLoad: buildRoadLoad(donor, car) };
-    // A first guess as the lap's stand-in box has it: top gear at the limiter where full power meets the road load.
-    const vtop = topSpeed(vehicle, lapTorque.peakPowerW, DRIVELINE.efficiency);
-    gearboxDesign = idealDesign(donor, type, ideal, ((parts.design.rpmLimit / RPM) * vehicle.tyreRadiusM) / vtop);
+    gearboxDesign = guess(car);
+    // The stand-in for a dual-clutch box is a transaxle, whose shafts to a second axle are lighter.
+    const other = otherBox(gearboxDesign);
+    if (other) gearboxDesign = guess((car = place(0, other)));
     lapBox = { kind: 'ideal', ideal };
   } else {
     const own = kind === 'donor' ? donorBox! : kind === 'catalogue' ? gearboxCopy((g as { catalogue: string }).catalogue) : (g as { design: GearboxDesign }).design;
     // A new box's copy picks its teeth, and its mass builds it: two heavy parts.
     if (kind !== 'donor') yield;
     gearboxMassKgNow = kind === 'donor' ? donorGearboxMassKg : gearboxMassKg(own);
-    car = place(gearboxMassKgNow - donorGearboxMassKg);
+    car = place(gearboxMassKgNow - donorGearboxMassKg, otherBox(own));
     gearboxDesign = own;
     lapBox = { kind: 'donor' };
   }
   const roadLoad = buildRoadLoad(donor, car);
   const vehicle: VehicleSpec = { ...vehicleSpec(car), roadLoad };
-  const line = buildLine(donor, build.driveline, car, build.driveline && gearboxDesign.type !== type ? designBuild(gearboxDesign).box.spec : undefined);
+  const line = buildLine(donor, build.driveline, car, otherBox(gearboxDesign));
   gearboxDesign = rebaseGearbox(gearboxDesign, donor, car, roadLoad, build, engineId, tyre, line);
   yield;
 

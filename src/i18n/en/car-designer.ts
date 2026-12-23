@@ -199,6 +199,8 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   '{value} м/с²': '{value} m/s²',
   'Чесні межі': 'Honest limits',
   'Кузов, гальма й аеродинаміка донора не підлаштовуються під новий двигун.': "The donor's body, brakes and aerodynamics do not adapt to the new engine.",
+  'Висоту центру мас, якої виробник не дає, узято однаковою, {m} м. Конструктор приводу оцінює її за компоновкою авто: у спортивних Porsche вона там нижча, тож і вага на розгоні переходить менше.':
+    'A center of mass whose height the maker does not publish is taken at the same {m} m for every car. The drivetrain designer estimates it by the car’s layout: for the Porsche sports cars it is lower there, so less weight shifts under acceleration.',
   'Маси дають моделі конструкторів, а не ваги.': "The masses come from the designers' models, not from scales.",
   'Охолодження й впуск на нову потужність не перевіряються.': 'Cooling and intake are not checked against the new power.',
   'Кермо не перераховується під нову масу.': 'The steering is not worked out again for the new mass.',
