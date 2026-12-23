@@ -53,7 +53,8 @@ export function* mbtSearch(cylinder: Cylinder, operating: Operating, out?: Cycle
   for (;;) {
     const early = best - COARSE >= SPARK_EARLIEST ? yield* work(best - COARSE) : -Infinity;
     const late = best + COARSE <= SPARK_LATEST ? yield* work(best + COARSE) : -Infinity;
-    if (early <= top && late <= top) {
+    // Written so that a cycle without a number (NaN) ends the walk instead of leading it on for ever.
+    if (!(early > top || late > top)) {
       if (Number.isFinite(early) && Number.isFinite(late)) best = crest(best, COARSE, early, top, late);
       break;
     }

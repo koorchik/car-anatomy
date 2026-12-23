@@ -4,7 +4,7 @@
 // pressure is found that brings the same mass of air in.
 
 import type { ChargeState, Cylinder, Operating, ValveSet } from '../combustion/cylinder.ts';
-import { runCycle } from '../combustion/cycle.ts';
+import { newRecord, runCycle } from '../combustion/cycle.ts';
 import { mmToM, type Degrees, type Kilograms, type Metres, type Millimetres, type Pascals } from '../shared/units.ts';
 import type { Engine } from './kinematics.ts';
 import type { LiveTiming } from './valve-control.ts';
@@ -59,8 +59,10 @@ export const airPerCylinder = (engine: Engine, fillRatio: number): Kilograms =>
  */
 export function chargedWith(cylinder: Cylinder, operating: Operating, air: Kilograms): Operating {
   let from: ChargeState | null = null;
+  const trial: Operating = { ...operating, step: 1 as Degrees };
+  const scratch = newRecord(cylinder, trial);
   const trapped = (p: number): number => {
-    const { sums } = runCycle(cylinder, { ...operating, step: 1 as Degrees, intakePressure: p as Pascals }, null, from);
+    const { sums } = runCycle(cylinder, { ...trial, intakePressure: p as Pascals }, scratch, from);
     from = sums.next;
     return sums.air;
   };

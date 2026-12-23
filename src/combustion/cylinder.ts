@@ -57,7 +57,7 @@ export interface Operating {
   fire?: boolean;
   /** Crank angle of one step; 0.5 when left out. The cycle takes the nearest that divides it. */
   step?: Degrees;
-  /** Prescribes the charge at inlet closing, as a test bed's record does, instead of drawing it in. Runs one cycle. */
+  /** Prescribes the charge at inlet closing, as a test bed's record does, instead of drawing it in. Runs one cycle, whose end does not meet its start: the sample at inlet closing holds the end. */
   trapped?: ChargeState;
 }
 

@@ -2,7 +2,6 @@
 // radius that holds a given volume.
 
 import type { CubicMetres, Metres, SquareMetres } from '../shared/units.ts';
-import { RAY_COUNT } from './chamber.ts';
 
 export interface Flame {
   radius: Metres;
@@ -18,7 +17,10 @@ export const newFlame = (): Flame => ({ radius: 0 as Metres, volume: 0 as CubicM
  */
 export function raySolidAngle(walls: Float64Array, chamber: CubicMetres): number {
   let v = 0;
-  for (let i = 0; i < RAY_COUNT; i++) v += walls[i]! ** 3;
+  for (let i = 0; i < walls.length; i++) {
+    const d = walls[i]!;
+    v += d * d * d;
+  }
   return (3 * chamber) / v;
 }
 
@@ -28,7 +30,7 @@ export function flameOf(walls: Float64Array, solidAngle: number, radius: Metres,
   const r3 = r2 * radius;
   let v = 0;
   let free = 0;
-  for (let i = 0; i < RAY_COUNT; i++) {
+  for (let i = 0; i < walls.length; i++) {
     const d = walls[i]!;
     if (d > radius) free++;
     else v += d * d * d;
@@ -44,7 +46,7 @@ export function flameHolding(walls: Float64Array, solidAngle: number, volume: Cu
   // Between a radius that is too small and one that is too large; the farthest wall holds all there is.
   let low = 0;
   let high = 0;
-  for (let i = 0; i < RAY_COUNT; i++) if (walls[i]! > high) high = walls[i]!;
+  for (let i = 0; i < walls.length; i++) if (walls[i]! > high) high = walls[i]!;
   let r = Math.min(Math.max(near, 1e-4), high);
   for (let i = 0; i < 24; i++) {
     flameOf(walls, solidAngle, r as Metres, out);
