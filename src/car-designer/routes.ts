@@ -75,10 +75,12 @@ export function engineJump(p: CarPerformance): RouteTarget {
   return { section: 'engines', page: 'designer', path, query: jumpQuery(p) };
 }
 
+/** The build's engine as the gearbox designer names one. */
+export const gearboxEngine = (p: Pick<CarPerformance, 'engine'>): string => p.engine.catalogueId ?? `${DESIGN_ENGINE}${encodeDesign(p.engine.design)}`;
+
 /** "Change the gearbox in the designer": the box as it runs in this car, with this car's engine. */
 export function gearboxJump(p: CarPerformance): RouteTarget {
-  const engine = p.engine.catalogueId ?? `${DESIGN_ENGINE}${encodeDesign(p.engine.design)}`;
-  const design = { ...p.gearboxDesign, engine };
+  const design = { ...p.gearboxDesign, engine: gearboxEngine(p) };
   return { section: 'gearboxes', page: 'designer', path: [encodeGearboxDesign(design)], query: jumpQuery(p) };
 }
 

@@ -9,7 +9,8 @@
 //
 // patchBuild holds the rules of what a change of one unit takes along, so that the builder's panel (editBuild) and a
 // designer's "Put in the car" follow one set: another donor brings its own tyres, final drive and driven axles, another engine its
-// own sump and oil, another gearbox its own final drive and differential.
+// own sump and oil, another gearbox its own final drive and differential. A gearbox or a suspension put in the car brings the
+// tyres the visitor chose with it (tyreOf); the mass and the rest of the car stay the build's (put-note.ts says so).
 
 import type { Design } from '../designer/design.ts';
 import type { GearboxDesign } from '../gearbox-designer/design.ts';
@@ -40,7 +41,7 @@ export interface BuildStorage {
 
 let held: unknown = null;
 /** The unit "Put in the car" brought last, until the builder says so (takePut). */
-let lastPut: CarUnitKind | null = null;
+let lastPut: CarUnit | null = null;
 let storage: () => BuildStorage | null = () => {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage;
@@ -103,13 +104,25 @@ export function patchBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
 
 /** A unit a designer puts into the car. */
 export type CarUnit = { engine: Design } | { gearbox: GearboxDesign } | { suspension: ChassisDesign };
-export type CarUnitKind = 'engine' | 'gearbox' | 'suspension';
 
-/** The unit "Put in the car" brought since the builder last asked, once: the builder names it in its note. */
-export function takePut(): CarUnitKind | null {
-  const kind = lastPut;
+/** The unit "Put in the car" brought since the builder last asked, once: the builder's note tells what became of it. */
+export function takePut(): CarUnit | null {
+  const unit = lastPut;
   lastPut = null;
-  return kind;
+  return unit;
+}
+
+/**
+ * The tyres a unit was designed on, for the build: its compound and the driven axle's size. Null for a design that
+ * stands on another car (a preset's), whose tyres are not this visitor's choice for this one.
+ */
+function tyreOf(unit: CarUnit, donor: unknown): CarBuild['tyre'] {
+  if ('engine' in unit) return null;
+  if ('gearbox' in unit) return unit.gearbox.car === donor ? { id: unit.gearbox.tyre, size: unit.gearbox.tyreSize } : null;
+  const d = unit.suspension;
+  if (d.car !== donor) return null;
+  const size = d.drive === 'fwd' ? `${d.tyreWidthMmF}/${d.tyreAspectF} R${d.rimInF}` : `${d.tyreWidthMmR}/${d.tyreAspectR} R${d.rimInR}`;
+  return { id: d.tyre, size };
 }
 
 /**
@@ -121,6 +134,8 @@ export function putInCar(unit: CarUnit): void {
   const base = (typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? raw : {}) as CarBuild;
   const patch: Partial<CarBuild> =
     'engine' in unit ? { engine: { design: unit.engine } } : 'gearbox' in unit ? { gearbox: { design: unit.gearbox } } : { suspension: { design: unit.suspension } };
+  const tyre = tyreOf(unit, base.donor);
+  if (tyre) patch.tyre = tyre;
   keepBuild(patchBuild(base, patch));
-  lastPut = 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension';
+  lastPut = unit;
 }

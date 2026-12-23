@@ -38,6 +38,24 @@
   margin: 14px 0 4px;
 }
 
+/* Why the car builder's car does not take this box, in place of "Put in the car". */
+.gbd-refused {
+  display: block;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+/* A phone has no room for the line under the name, but the reason must show there too. */
+@media (max-width: 860px) {
+  .engine-name .title-sub:has(> .gbd-refused) {
+    display: block;
+  }
+
+  .title-sub > .gbd-summary {
+    display: none;
+  }
+}
+
 .gbd-panel .param-slider {
   width: 100%;
 }
