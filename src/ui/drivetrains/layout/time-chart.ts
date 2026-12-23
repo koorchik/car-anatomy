@@ -9,6 +9,8 @@ const FONT = "'Fira Sans', system-ui, sans-serif";
 const NAME_GAP = 13;
 /** What is less than this share of the largest value under zero is let run over the axis. */
 const NEGLIGIBLE = 0.02;
+/** A run longer than this has its seconds further apart than half a one, s. */
+const LONG_S = 4;
 
 export interface ChartLine {
   name: string;
@@ -118,7 +120,8 @@ export class TimeChart {
       line(left, at, right, at, zero ? dim : rule);
       text(num(v), left - 5, at + 4, 'right');
     }
-    for (let s = 0; s < end - 0.2; s += 0.5) text(num(s, 1), x(s), this.height - 3, 'center');
+    const every = end > LONG_S ? axisStep(end, 6) : 0.5;
+    for (let s = 0; s < end - 0.6 * every; s += every) text(num(s, every < 1 ? 1 : 0), x(s), this.height - 3, 'center');
     text(model.endName, right, this.height - 3, 'right');
     if (model.mark) {
       const at = x(model.mark.t);

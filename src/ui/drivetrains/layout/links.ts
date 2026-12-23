@@ -2,7 +2,8 @@
 // and the cards of the parts in 3D end with the one that is about that part. Only pages the registry has open are linked
 // (pageShown), so a link never meets the card of a page that is not there.
 
-import { engineById } from '../../../data/engines.ts';
+import { carEngineSpec } from '../../../data/car-engine.ts';
+import { designEngineById, engineHref } from '../../../data/design-engines.ts';
 import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { BODY_PARTS } from '../../../scene/car/parts.ts';
@@ -21,8 +22,10 @@ export interface PageLink {
 }
 
 export function pageLinks({ car, gearbox }: DrivelineRecords): PageLink[] {
+  const name = carEngineSpec(car.engine)!.example;
   const links: PageLink[] = [
-    { id: 'engine', href: formatRoute({ section: 'engines', page: 'catalogue', path: car.engine.split('/'), query: {} }), text: t('Двигун: {name}', { name: engineById(car.engine)!.example }) },
+    // An engine the catalogue has no page for opens in the engine designer, and the link says whose curve it is.
+    { id: 'engine', href: engineHref(car.engine), text: designEngineById(car.engine) ? t('Двигун: {name}, модель конструктора', { name }) : t('Двигун: {name}', { name }) },
   ];
   const box = gearbox.id.split('/');
   if (pageShown('gearboxes', box[0]!)) links.push({ id: 'gearbox', href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: box, query: {} }), text: t('Коробка: {name}', { name: gearbox.name }) });

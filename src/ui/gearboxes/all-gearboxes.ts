@@ -132,7 +132,7 @@ const drivetrainsCard = (): CatalogueCardData => ({
   id: 'drivetrains',
   href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: [LAYOUT_PAGE_OF_CAR['subaru-wrx-sti-va']!], query: {} }),
   title: t('Повний привід → розділ «Приводи»'),
-  sub: t('Міжосьові диференціали, муфти й роздавальна коробка на трьох авто'),
+  sub: t('Міжосьові диференціали, муфти й роздавальна коробка на чотирьох авто'),
   links: Object.entries(LAYOUT_PAGE_OF_CAR).filter(([car]) => carById(car)!.drive === 'awd').map(([car, page]) => ({ href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: [page], query: {} }), title: carById(car)!.name })),
 });
 

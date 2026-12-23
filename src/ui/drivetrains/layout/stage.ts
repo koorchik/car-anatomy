@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
 import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.ts';
-import { engineById } from '../../../data/engines.ts';
+import { carEngineSpec } from '../../../data/car-engine.ts';
 import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
 import { buildEngine } from '../../../engine/kinematics.ts';
@@ -136,7 +136,7 @@ export class LayoutStage {
 
   constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints }: LayoutStageOptions) {
     const { car, driveline } = records;
-    const engine = buildEngine(engineById(car.engine)!);
+    const engine = buildEngine(carEngineSpec(car.engine)!);
     this.phone = phone;
     this.labels = labels;
     this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high' }), { parts });

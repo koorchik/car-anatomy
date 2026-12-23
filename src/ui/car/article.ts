@@ -13,6 +13,7 @@ import { carLinks, type PageIndex } from '../../vehicle/links.ts';
 import { sourceLinks } from '../source-links.ts';
 import { summaryLine } from './markup.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
+import { layoutLinkName } from './layout-link.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 export const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -77,7 +78,7 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
   // A car of a layout's page has its centre unit, propshaft and both axles there, behind its gearbox (stage V7a).
   const layout = car.drive === 'awd' ? LAYOUT_PAGE_OF_CAR[car.id] : undefined;
   if (layout && pages.has('drivetrains', layout)) {
-    axle.push(`<a class="sibling" href="#/drivetrains/${layout}">${t('Повний привід: коробка, міжосьовий диференціал і мости')}</a>`);
+    axle.push(`<a class="sibling" href="#/drivetrains/${layout}">${layoutLinkName(layout)}</a>`);
   }
   const links = carLinks(car, pages)
     .filter((link) => link.section !== 'car')

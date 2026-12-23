@@ -44,7 +44,7 @@ describe('the table of all the gearboxes', async () => {
     // One card more than the pages: the way to the four-wheel drives, which have a section of their own.
     expect(data.cards.map((c) => c.id)).toEqual([...GEARBOX_PAGES_SHOWN, 'drivetrains']);
     const moved = data.cards.at(-1)!;
-    expect(moved.links!.map((l) => l.href)).toEqual(['#/drivetrains/full-time', '#/drivetrains/centre-lsd', '#/drivetrains/hang-on']);
+    expect(moved.links!.map((l) => l.href)).toEqual(['#/drivetrains/part-time', '#/drivetrains/full-time', '#/drivetrains/centre-lsd', '#/drivetrains/hang-on']);
     for (const link of moved.links!) expect(pageShown('drivetrains', parseRoute(link.href!).path[0]!), link.title).toBe(true);
     const all = links(data).slice(0, -moved.links!.length);
     expect(all).toHaveLength(gearboxCount());
@@ -129,11 +129,12 @@ describe('the table of all the cars', async () => {
     expect([...html.matchAll(/class="cat-card current"><a class="cat-card-head" href="([^"]*)"/g)].map((m) => m[1])).toEqual([`#/car/${OVERVIEW_CARS[0]}`]);
   });
 
-  it('leads from the LuAZ-969M to its engine in the engine designer, said to be the model, and to its gearbox', () => {
+  it('leads from the LuAZ-969M to its engine in the engine designer, said to be the model, to its gearbox and to its drivetrain', () => {
     const luaz = CAR_LIST.find((c) => c.id === 'luaz-969m')!;
     expect(data.cards[CAR_LIST.indexOf(luaz)]!.links).toEqual([
       { href: engineHref(luaz.engine), title: 'МеМЗ-969А, 40 к.с.', sub: 'Двигун, модель конструктора' },
       { href: '#/gearboxes/manual-transaxle/luaz-969m', title: 'LuAZ 4MT', sub: 'Коробка' },
+      { href: '#/drivetrains/part-time', title: 'Повний привід: коробка, муфта заднього моста й обидва мости' },
     ]);
   });
 

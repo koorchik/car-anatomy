@@ -33,6 +33,7 @@ export const LAYOUT_PAGE_OF_CAR: Readonly<Record<string, string>> = {
   'bmw-m3-e30': 'fr',
   'porsche-718-cayman-gt4': 'mr',
   'porsche-911-carrera-t-992': 'rr',
+  'luaz-969m': 'part-time',
   'toyota-land-cruiser-100': 'full-time',
   'subaru-wrx-sti-va': 'centre-lsd',
   'toyota-gr-yaris': 'hang-on',

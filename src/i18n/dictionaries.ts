@@ -67,6 +67,7 @@ export const DICTIONARIES = {
   'drivetrains-fr': { module: 'src/i18n/en/drivetrains-fr.ts', load: () => import('./en/drivetrains-fr.ts').then((m) => m.DRIVETRAINS_FR_EN) },
   'drivetrains-mr': { module: 'src/i18n/en/drivetrains-mr.ts', load: () => import('./en/drivetrains-mr.ts').then((m) => m.DRIVETRAINS_MR_EN) },
   'drivetrains-rr': { module: 'src/i18n/en/drivetrains-rr.ts', load: () => import('./en/drivetrains-rr.ts').then((m) => m.DRIVETRAINS_RR_EN) },
+  'drivetrains-part-time': { module: 'src/i18n/en/drivetrains-part-time.ts', load: () => import('./en/drivetrains-part-time.ts').then((m) => m.DRIVETRAINS_PART_TIME_EN) },
   'drivetrains-full-time': { module: 'src/i18n/en/drivetrains-full-time.ts', load: () => import('./en/drivetrains-full-time.ts').then((m) => m.DRIVETRAINS_FULL_TIME_EN) },
   'drivetrains-centre-lsd': { module: 'src/i18n/en/drivetrains-centre-lsd.ts', load: () => import('./en/drivetrains-centre-lsd.ts').then((m) => m.DRIVETRAINS_CENTRE_LSD_EN) },
   'drivetrains-hang-on': { module: 'src/i18n/en/drivetrains-hang-on.ts', load: () => import('./en/drivetrains-hang-on.ts').then((m) => m.DRIVETRAINS_HANG_ON_EN) },

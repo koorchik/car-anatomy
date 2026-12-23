@@ -385,5 +385,5 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Диференціал у повороті': 'The differential in a turn',
   'Кардан і ШРУС': 'Driveshaft and CV joint',
   'Повний привід → розділ «Приводи»': 'Four-wheel drive → the Drivetrains section',
-  'Міжосьові диференціали, муфти й роздавальна коробка на трьох авто': 'Center differentials, couplings and a transfer case on three cars',
+  'Міжосьові диференціали, муфти й роздавальна коробка на чотирьох авто': 'Center differentials, couplings and a transfer case on four cars',
 };

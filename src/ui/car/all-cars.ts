@@ -17,6 +17,7 @@ import type { CatalogueCardData, CatalogueCardLink, CatalogueTableData } from '.
 import { suspensionPageName } from './article.ts';
 import { DRIVE, LAYOUT } from './markup.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
+import { layoutLinkName } from './layout-link.ts';
 
 const num = (v: number): string => v.toLocaleString(numberLocale);
 
@@ -40,7 +41,7 @@ function gearboxLinks(car: CarRecord, pages: PageIndex): Link[] {
   if (box && pages.has('gearboxes', box)) links.push({ href: `#/gearboxes/${box}`, title: GEARBOX_PAGE_NAMES[box] ?? box, sub: t('Коробка') });
   // A car of a layout's page has its centre unit, propshaft and both axles there, behind its gearbox (stage V7a).
   const layout = car.drive === 'awd' ? LAYOUT_PAGE_OF_CAR[car.id] : undefined;
-  if (layout && pages.has('drivetrains', layout)) links.push({ href: `#/drivetrains/${layout}`, title: t('Повний привід: коробка, міжосьовий диференціал і мости') });
+  if (layout && pages.has('drivetrains', layout)) links.push({ href: `#/drivetrains/${layout}`, title: layoutLinkName(layout) });
   if (car.id === DIFFERENTIAL_PAGE_CAR && pages.has('gearboxes', 'differential')) links.push({ href: '#/gearboxes/differential', title: t('Задній міст і кардан') });
   return links;
 }

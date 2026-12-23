@@ -491,6 +491,7 @@ export const CAR_EN: Record<string, string> = {
   // Stage C8b: the WRX STI's four-wheel drive, its double-wishbone rear and its top-mounted intercooler.
   'максимальна швидкість': 'top speed',
   'чи обмежено максимальну швидкість': 'whether the top speed is limited',
+  'Повний привід: коробка, муфта заднього моста й обидва мости': 'Four-wheel drive: gearbox, rear axle engagement and both axles',
   'Повний привід: коробка, міжосьовий диференціал і мости': 'All-wheel drive: gearbox, center differential and axles',
   'конічний': 'bevel',
   'планетарний': 'planetary',
