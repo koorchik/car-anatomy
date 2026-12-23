@@ -191,6 +191,7 @@ export class CvtSection implements Section {
         },
         run: (step) => this.playDemo(step),
         close: () => {
+          if (this.demo) this.ctx.time.restore();
           this.demo = false;
         },
       },
@@ -393,7 +394,7 @@ export class CvtSection implements Section {
     if (mode !== this.mode) this.setMode(mode);
     this.again();
     // Slow enough to see the sheaves and read the caption; a visitor who has changed it keeps his own.
-    if (opened) this.ctx.time.set('slowdown', 0.25);
+    if (opened) this.ctx.time.open('slowdown', 0.25);
   }
 
   private async toggleIgnition(): Promise<void> {

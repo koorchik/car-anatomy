@@ -86,7 +86,7 @@ function context(): SectionContext {
     panels: { frame: (spec: unknown) => (shell.frame = spec) },
     demos: { offer: () => undefined },
     keys: { use: () => undefined },
-    time: { refresh: () => undefined },
+    time: { refresh: () => undefined, restore: () => undefined },
   } as unknown as SectionContext;
 }
 

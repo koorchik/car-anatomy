@@ -112,6 +112,9 @@ export class GearboxPages implements Section {
     const switched = fromForPage === null && from !== null;
     this.away = false;
     this.show(key);
+    // Another page of the section starts at the visitor's own speed, as another section does: not at the one the page
+    // before slowed down to by itself. Before it enters, so that it can open at a speed of its own.
+    if (switched) this.ctx.time.restore();
     this.current!.page.enter(route, fromForPage);
     // Another page of the section offers its own time modes.
     if (switched) this.ctx.time.refresh();

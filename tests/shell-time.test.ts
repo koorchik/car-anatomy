@@ -124,6 +124,36 @@ describe('ShellTime', () => {
     expect(time.mode).toBe('readable');
   });
 
+  it('gives the table back its speed when a lab that slowed it down closes', () => {
+    const { time, state } = setup({ modes: ['slow', 'readable', 'real'] });
+    time.set('slow');
+    // The converter's lab over the automatic's table opens a hundred times slowed down.
+    state.offer = { modes: ['slowdown', 'real'], slowdown: [0.05, 0.01] };
+    time.refresh();
+    time.open('slowdown', 0.01);
+    // The lab closes.
+    state.offer = { modes: ['slow', 'readable', 'real'] };
+    time.restore();
+    expect(time.mode).toBe('slow');
+  });
+
+  it('does not let a factor chosen in a lab take away the slow motion chosen on the engine before it', () => {
+    const { time, state } = setup({ modes: ['slow', 'readable', 'real'] });
+    time.set('slow');
+    state.offer = { modes: ['slowdown', 'real'], slowdown: [0.05, 0.01] };
+    time.showSection();
+    time.open('slowdown', 0.05);
+    // The visitor slows the lab down further by hand.
+    time.set('slowdown', 0.01);
+    state.offer = { modes: ['slow', 'readable', 'real'] };
+    time.showSection();
+    expect(time.mode).toBe('slow');
+    // Where a slow-down is offered, their latest choice is that one.
+    state.offer = { modes: ['slowdown', 'real'], slowdown: [0.05, 0.01] };
+    time.showSection();
+    expect([time.mode, time.factor]).toEqual(['slowdown', 0.01]);
+  });
+
   it('gives the reason a mode cannot be chosen in its hint, and takes it away once it can', () => {
     const { time, state, buttons } = setup({ modes: ['slow', 'readable', 'real'], unavailable: { slow: 'Стенд не працює на 40 об/хв' } });
     time.refresh();

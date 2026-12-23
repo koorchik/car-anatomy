@@ -212,7 +212,7 @@ export class EngineFeatures {
         stage.fit(false, true);
       },
       leaveSlowMotion() {
-        if (time.mode === 'slow') time.set('readable');
+        if (time.mode === 'slow') time.open('readable');
       },
       // Slow motion locks the crank at walking pace, where no absorber can work (EnginesSection.time).
       changed: () => {

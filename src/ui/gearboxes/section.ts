@@ -39,7 +39,7 @@ import { t } from '../../i18n/t.ts';
 import { GEARBOX_PARTS } from '../../scene/gearbox/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
-import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
+import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../vehicle/car.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
@@ -194,8 +194,6 @@ export class GearboxSection implements Section {
   car: CarMode | null = null;
   /** Counts mode changes, so a car mode that loads late does not override a later choice. */
   private modeTicket = 0;
-  /** The time mode before the car took it to the real one, to give back on the table. */
-  private timeBefore: TimeMode | null = null;
   /** The audio thread was stopped for the mute in the car (Drive.pause). */
   private pausedForMute = false;
   /** The gear the buttons show pressed, so the DOM is touched only on a change. */
@@ -774,7 +772,6 @@ export class GearboxSection implements Section {
       const { record } = this.data;
       if (ticket !== this.modeTicket || this.away || !record.car || !this.carModeOffered()) return;
       this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${CARS[record.car!]!.engine}?m=dyno`);
-      if (this.mode !== 'drive') this.timeBefore = time.mode;
       this.mode = 'drive';
       this.car.enter(module.pageCarRecords(record.car, record, this.desc as TableDesc, this.setup.finalDrive));
       this.demoMode = false;
@@ -797,11 +794,8 @@ export class GearboxSection implements Section {
       panels.setOpen('left', window.innerWidth > PHONE && window.innerWidth >= BOTH_PANELS);
       panels.relayout();
     }
-    time.refresh();
-    if (mode === 'table' && this.timeBefore) {
-      time.set(this.timeBefore);
-      this.timeBefore = null;
-    }
+    // In the car only the real time runs; back on the table, whatever the visitor had chosen.
+    time.restore();
     keys.use(this.keyContexts());
     // The modes, and the demonstrations of the mode now shown, in the TitleBlock; what the mode does over the stage.
     this.showTitle();
@@ -1198,7 +1192,6 @@ export class GearboxSection implements Section {
       this.ctx.slots.partCard.hidden = true;
       this.labSlowdown = module.LAB_SLOWDOWN;
       host.hidden = false;
-      this.timeBefore ??= time.mode;
       // The close-up needs the middle of the stage beside the card: the settings make room on a desktop.
       const { panels } = this.ctx;
       this.leftBeforeLab = panels.isOpen('left');
@@ -1227,7 +1220,6 @@ export class GearboxSection implements Section {
     host.hidden = true;
     host.innerHTML = '';
     if (!rebuild) {
-      this.timeBefore = null;
       const model = lab.sceneModel;
       if (model) {
         this.ctx.stage.release(model);
@@ -1240,9 +1232,7 @@ export class GearboxSection implements Section {
     if (this.leftBeforeLab && this.mode === 'table') panels.setOpen('left', true);
     if (this.rightBeforeLab) panels.setOpen('right', true);
     panels.relayout();
-    time.refresh();
-    if (this.timeBefore && this.mode === 'table') time.set(this.timeBefore);
-    this.timeBefore = null;
+    time.restore();
   }
 
   // ---- Demonstrations 2 and 3, in the car ----

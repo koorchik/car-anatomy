@@ -180,6 +180,11 @@ export interface TimeControl {
    * Another section goes back to the visitor's own choice, and never starts slowed down because this one did.
    */
   open(mode: TimeMode, factor?: number): boolean;
+  /**
+   * Back to the visitor's own choice, as on coming to another section: a page calls it when what it slowed down by
+   * itself closes (a lab, a demonstration, the car). Of the modes the page offers now, the one they chose last.
+   */
+  restore(): void;
   /** Called after every accepted set(). Gives back the function that removes the listener. */
   onChange(listener: (mode: TimeMode) => void): () => void;
   /**

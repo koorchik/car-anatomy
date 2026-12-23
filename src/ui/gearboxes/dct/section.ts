@@ -29,7 +29,7 @@ import { DctModel, type DctFrame } from '../../../scene/gearbox/dct-model.ts';
 import { GEARBOX_PARTS } from '../../../scene/gearbox/parts.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
-import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../../shell/section.ts';
 import { dctShiftCases, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
@@ -98,8 +98,10 @@ export class DctSection implements Section {
   private explode = 0;
   private glow = true;
   private engineOn = false;
-  /** The page has opened slowed down once; later visits keep the visitor's choice. */
-  private slowed = false;
+  /** The speed the page opens at: slowed down at first, since a shift takes a few tenths of a second; then as it was left. */
+  private speed: { mode: TimeMode; factor: number } = { mode: 'slowdown', factor: START_SLOWDOWN };
+  /** The page takes its speed on the way in, not while it is shown. */
+  private entered = false;
   /** Engine speed in the frame shown, rpm. */
   private rpmShown = 0;
   private homedFor: FreezeOptions | null = null;
@@ -190,8 +192,9 @@ export class DctSection implements Section {
       this.present();
     }
     if (from === null) this.ctx.time.refresh();
-    // The first visit opens slowed down: a shift takes a few tenths of a second.
-    if (!this.slowed) this.slowed = this.ctx.time.set('slowdown', START_SLOWDOWN);
+    // Its own speed (open), not one chosen for the pages after it.
+    if (!this.entered) this.ctx.time.open(this.speed.mode, this.speed.factor);
+    this.entered = true;
     this.showTitle();
   }
 
@@ -239,6 +242,8 @@ export class DctSection implements Section {
 
   leave(): void {
     this.away = true;
+    this.speed = { mode: this.ctx.time.mode, factor: this.ctx.time.factor };
+    this.entered = false;
     const drive = this.drive;
     drive.lock(null);
     drive.setPedal(0);
@@ -458,7 +463,7 @@ export class DctSection implements Section {
     } else if (which !== 'lab' && this.lab) {
       this.lab = null;
     }
-    if (which) this.ctx.time.set('slowdown', START_SLOWDOWN);
+    if (which) this.ctx.time.open('slowdown', START_SLOWDOWN);
     this.showStep();
     this.again();
   }

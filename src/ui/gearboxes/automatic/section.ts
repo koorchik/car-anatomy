@@ -590,8 +590,8 @@ export class AutomaticSection implements Section {
       this.readoutsFor.key = '';
       this.stateChanged();
     }
-    time.refresh();
-    if (mode === 'drive' && time.mode !== 'real') time.set('real');
+    // In the car only the real time runs; back on the table, whatever the visitor had chosen there.
+    time.restore();
     this.ctx.keys.use(mode === 'drive' ? [DRIVE_CONTEXT, KEY_CONTEXT] : [KEY_CONTEXT]);
     this.showModeNote();
     this.showTitle();
@@ -647,7 +647,7 @@ export class AutomaticSection implements Section {
       this.ctx.demos.follow(0, this.shift.caseWords);
       const { time } = this.ctx;
       time.refresh();
-      time.set('slowdown', LAB_START);
+      time.open('slowdown', LAB_START);
       this.stateChanged();
     });
   }
@@ -661,7 +661,7 @@ export class AutomaticSection implements Section {
     this.beforeLab = null;
     const { time } = this.ctx;
     time.clock(null);
-    time.refresh();
+    time.restore();
     this.stateChanged();
   }
 
@@ -729,7 +729,7 @@ export class AutomaticSection implements Section {
     this.ctx.demos.follow(this.labStep);
     const { time } = this.ctx;
     time.refresh();
-    time.set('slowdown', LAB_START);
+    time.open('slowdown', LAB_START);
     this.stateChanged();
   }
 
@@ -742,7 +742,7 @@ export class AutomaticSection implements Section {
     this.beforeLab = null;
     const { time } = this.ctx;
     time.clock(null);
-    time.refresh();
+    time.restore();
     this.stateChanged();
   }
 

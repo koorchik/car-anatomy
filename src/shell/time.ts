@@ -100,8 +100,12 @@ export class ShellTime implements TimeControl {
   mode: TimeMode = 'readable';
   factor = 1;
   frozen: FreezeOptions | null = null;
-  /** The mode last chosen by the visitor or a page's set(), which open() and a fallback in refresh() do not replace. */
-  private chosen: { mode: TimeMode; factor: number } = { mode: 'readable', factor: 1 };
+  /**
+   * The modes the visitor has chosen (or a page's set() for them), the latest first and each once: open() and a fallback
+   * in refresh() leave them alone. More than the latest, since a slow-down chosen in a lab must not lose the 'slow' of
+   * the pages that have no slow-down.
+   */
+  private chosen: ReadonlyArray<{ mode: TimeMode; factor: number }> = [{ mode: 'readable', factor: 1 }];
   private readonly group: HTMLElement;
   private readonly capabilities: () => TimeCapabilities;
   private readonly listeners = new Set<(mode: TimeMode) => void>();
@@ -146,7 +150,7 @@ export class ShellTime implements TimeControl {
 
   set(mode: TimeMode, factor?: number): boolean {
     if (!this.apply(mode, factor)) return false;
-    this.chosen = { mode, factor: this.factor };
+    this.chosen = [{ mode, factor: this.factor }, ...this.chosen.filter((c) => c.mode !== mode)];
     return true;
   }
 
@@ -208,18 +212,22 @@ export class ShellTime implements TimeControl {
     }
   }
 
-  /**
-   * The shell shows another section: refresh(), and back to the mode the visitor chose if this page offers it. A
-   * section that offers fewer modes (the suspensions' rig, only the real time) does not take the engine pages' slow
-   * or readable mode away for good.
-   */
+  /** The shell shows another section. */
   showSection(): void {
+    this.restore();
+  }
+
+  /**
+   * refresh(), and back to the mode the visitor chose if this page offers it. A section that offers fewer modes (the
+   * suspensions' rig, only the real time) does not take the engine pages' slow or readable mode away for good.
+   */
+  restore(): void {
     this.refresh();
-    const { mode, factor } = this.chosen;
-    if ((mode === this.mode && factor === this.factor) || this.apply(mode, factor)) return;
+    const offered = this.capabilities();
+    const own = this.chosen.find((c) => choosable(offered, c.mode));
+    if (own && ((own.mode === this.mode && own.factor === this.factor) || this.apply(own.mode, own.factor))) return;
     // The chosen mode is not here, and the one that is came from the page before (open(), a fallback): this page starts
     // where any page without the chosen mode does.
-    const offered = this.capabilities();
     const next = FALLBACK.find((m) => choosable(offered, m));
     if (next && next !== this.mode) this.apply(next);
   }
