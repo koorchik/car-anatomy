@@ -1,57 +1,57 @@
 /* The scene 'A split road' of the brakes' pages: the steering wheel, the plan with the two ways, the figures. Only tokens here. */
 
 /* The steering wheel */
-.dash > .brk-s-wheel-col {
+.dash > .brk-sp-wheel-col {
   flex: 0 0 158px;
   align-items: center;
   gap: 2px;
   padding: 8px;
 }
 
-.brk-s-wheel {
+.brk-sp-wheel {
   flex: 1;
   width: 100%;
   min-height: 0;
 }
 
-.brk-s-rim,
-.brk-s-spoke {
+.brk-sp-rim,
+.brk-sp-spoke {
   fill: none;
   stroke: var(--petrol-lit);
   stroke-width: 9;
 }
 
-.brk-s-spoke {
+.brk-sp-spoke {
   stroke-width: 8;
 }
 
-.brk-s-hub {
+.brk-sp-hub {
   fill: var(--petrol-lit);
 }
 
-.brk-s-top {
+.brk-sp-top {
   stroke: var(--ignition);
   stroke-width: 5;
 }
 
-.brk-s-hands path,
-.brk-s-off path {
+.brk-sp-hands path,
+.brk-sp-off path {
   fill: var(--bone);
   stroke: var(--petrol-deep);
   stroke-width: 1.5;
 }
 
-.brk-s-off,
-.brk-s-wheel.off .brk-s-hands {
+.brk-sp-off,
+.brk-sp-wheel.off .brk-sp-hands {
   display: none;
 }
 
-.brk-s-wheel.off .brk-s-off {
+.brk-sp-wheel.off .brk-sp-off {
   display: inline;
   opacity: 0.6;
 }
 
-.brk-s-wheel-text {
+.brk-sp-wheel-text {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -62,137 +62,137 @@
   color: var(--bone-dim);
 }
 
-.brk-s-wheel-text b {
+.brk-sp-wheel-text b {
   font-size: 16px;
   font-variant-numeric: tabular-nums;
   color: var(--bone);
 }
 
 /* The plan */
-.dash > .brk-s-plan-col {
+.dash > .brk-sp-plan-col {
   flex: 1 1 420px;
   min-width: 0;
   max-width: 620px;
   padding-block: 8px 4px;
 }
 
-.brk-s-plan {
+.brk-sp-plan {
   width: 100%;
 }
 
-.brk-s-side {
+.brk-sp-side {
   fill: var(--petrol-up);
 }
 
-.brk-s-side.ice {
+.brk-sp-side.ice {
   fill: var(--intake);
   fill-opacity: 0.55;
 }
 
-.brk-s-side.snow {
+.brk-sp-side.snow {
   fill: var(--bone);
   fill-opacity: 0.45;
 }
 
-.brk-s-side.wet {
+.brk-sp-side.wet {
   fill: var(--intake);
   fill-opacity: 0.22;
 }
 
-.brk-s-lane {
+.brk-sp-lane {
   stroke: var(--bone);
   stroke-width: 1;
   stroke-dasharray: 5 4;
 }
 
-.brk-s-line {
+.brk-sp-line {
   stroke: var(--petrol-deep);
   stroke-width: 1;
 }
 
-.brk-chart .brk-s-way {
+.brk-chart .brk-sp-way {
   fill: none;
   stroke-width: 2.5;
 }
 
-.brk-s-now .brk-s-way {
+.brk-sp-now .brk-sp-way {
   stroke: var(--ignition);
 }
 
-.brk-s-now .brk-s-way.ahead {
+.brk-sp-now .brk-sp-way.ahead {
   stroke-opacity: 0.4;
 }
 
-.brk-s-other .brk-s-way {
+.brk-sp-other .brk-sp-way {
   stroke: var(--bone);
   stroke-width: 1.8;
 }
 
-.brk-chart .brk-s-car {
+.brk-chart .brk-sp-car {
   stroke: var(--petrol-deep);
 }
 
-.brk-chart .brk-s-now .brk-s-car {
+.brk-chart .brk-sp-now .brk-sp-car {
   fill: var(--ignition);
 }
 
-.brk-chart .brk-s-other .brk-s-car {
+.brk-chart .brk-sp-other .brk-sp-car {
   fill: var(--bone);
 }
 
-.brk-chart .brk-s-was {
+.brk-chart .brk-sp-was {
   stroke-opacity: 0.55;
 }
 
-.brk-s-now .brk-s-was {
+.brk-sp-now .brk-sp-was {
   stroke: var(--ignition);
 }
 
-.brk-s-other .brk-s-was {
+.brk-sp-other .brk-sp-was {
   stroke: var(--bone);
 }
 
-.brk-s-plan .brk-c-num {
+.brk-sp-plan .brk-c-num {
   fill: var(--bone-dim);
 }
 
-.brk-s-plan .brk-c-name {
+.brk-sp-plan .brk-c-name {
   fill: var(--bone);
 }
 
 /* The figures */
-.brk-s-table {
+.brk-sp-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 
-.brk-s-table th,
-.brk-s-table td {
+.brk-sp-table th,
+.brk-sp-table td {
   padding: 2px 0 2px var(--s-2);
   font-weight: 400;
   text-align: right;
   white-space: nowrap;
 }
 
-.brk-s-table th:first-child {
+.brk-sp-table th:first-child {
   padding-left: 0;
   text-align: left;
   color: var(--bone-dim);
 }
 
-.dash > .brk-s-now-col {
+.dash > .brk-sp-now-col {
   flex: 1 1 290px;
   min-width: 270px;
   justify-content: center;
 }
 
-.brk-s-now-col .brk-s-table {
+.brk-sp-now-col .brk-sp-table {
   max-width: 340px;
 }
 
-.brk-s-dot {
+.brk-sp-dot {
   display: inline-block;
   width: 9px;
   height: 9px;
@@ -202,29 +202,29 @@
 }
 
 /* The page's names are read over ice and snow here, too light for the dim ink. */
-body.section-brakes:has(.dash > .brk-s-wheel-col:not([hidden])) :is(h1, .title-sub, .topbar .brand, .topbar .sections a) {
+body.section-brakes:has(.dash > .brk-sp-wheel-col:not([hidden])) :is(h1, .title-sub, .topbar .brand, .topbar .sections a) {
   color: var(--bone);
   text-shadow: 0 0 6px var(--petrol-deep), 0 0 2px var(--petrol-deep);
 }
 
 @media (max-width: 860px) {
-  .dash > #brk-s-action {
+  .dash > #brk-sp-action {
     flex-basis: 132px;
     padding-inline: 6px;
   }
 
-  .dash > .brk-s-wheel-col {
+  .dash > .brk-sp-wheel-col {
     flex-basis: 140px;
   }
 
   /* The plan is as wide as the screen but for the edge of the next column. */
-  .dash > .brk-s-plan-col {
+  .dash > .brk-sp-plan-col {
     flex: 0 0 min(440px, calc(100vw - 24px));
     justify-content: center;
     padding-inline: 8px;
   }
 
-  .brk-chart.brk-s-plan {
+  .brk-chart.brk-sp-plan {
     width: 100%;
     height: auto;
   }

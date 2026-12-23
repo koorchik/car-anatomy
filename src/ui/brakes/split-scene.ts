@@ -52,15 +52,15 @@ const ROOM = { wide: new Box3(new Vector3(-24, 0, -34), new Vector3(24, 10, 40))
 const buttons = <T extends string>(ids: readonly T[], name: (v: T) => string): string => ids.map((v) => `<button type="button" data-v="${v}" aria-pressed="false">${name(v)}</button>`).join('');
 const choice = <T extends string>(id: string, label: string, ids: readonly T[], name: (v: T) => string): string => `<div class="brk-ctl">
       <span class="brk-ctl-head"><span>${label}</span></span>
-      <div class="segmented" id="brk-s-${id}" role="group" aria-label="${label}">${buttons(ids, name)}</div>
-      <p class="brk-note" id="brk-s-${id}-note"></p>
+      <div class="segmented" id="brk-sp-${id}" role="group" aria-label="${label}">${buttons(ids, name)}</div>
+      <p class="brk-note" id="brk-sp-${id}-note"></p>
     </div>`;
 const slider = (key: SplitNumber, label: string): string => {
   const { min, max, step } = SPLIT_RANGES[key];
-  return `<div class="brk-ctl" id="brk-s-${key}-ctl">
-      <label class="brk-ctl-head" for="brk-s-${key}"><span>${label}</span><output id="brk-s-${key}-value" for="brk-s-${key}"></output></label>
-      <input type="range" id="brk-s-${key}" min="${min}" max="${max}" step="${step}" />
-      <p class="brk-note" id="brk-s-${key}-note"></p>
+  return `<div class="brk-ctl" id="brk-sp-${key}-ctl">
+      <label class="brk-ctl-head" for="brk-sp-${key}"><span>${label}</span><output id="brk-sp-${key}-value" for="brk-sp-${key}"></output></label>
+      <input type="range" id="brk-sp-${key}" min="${min}" max="${max}" step="${step}" />
+      <p class="brk-note" id="brk-sp-${key}-note"></p>
     </div>`;
 };
 const YES_NO = ['yes', 'no'] as const;
@@ -111,32 +111,32 @@ export class SplitScene implements SceneBody {
     ${choice('onRight', t('Під правими колесами'), SURFACE_IDS, surfaceName)}
     ${slider('splitKmh', t('Швидкість на початку'))}
     ${choice<TyreId>('tyre', t('Шини'), [], (id) => TYRE_NAMES[id])}
-    <button type="button" class="btn" id="brk-s-factory">${t('Як на початку')}</button>`;
+    <button type="button" class="btn" id="brk-sp-factory">${t('Як на початку')}</button>`;
   }
 
   figures(): string {
-    const row = (id: string, label: string): string => `<tr><th scope="row">${label}</th><td id="brk-s-${id}-now"></td><td id="brk-s-${id}-other"></td></tr>`;
+    const row = (id: string, label: string): string => `<tr><th scope="row">${label}</th><td id="brk-sp-${id}-now"></td><td id="brk-sp-${id}-other"></td></tr>`;
     return `<h3>${t('Два заїзди')}</h3>
-    <table class="brk-s-table"><thead><tr><td></td><th scope="col">${t('Цей')}</th><th scope="col">A</th></tr></thead><tbody>
+    <table class="brk-sp-table"><thead><tr><td></td><th scope="col">${t('Цей')}</th><th scope="col">A</th></tr></thead><tbody>
       ${row('m', t('Шлях, м'))}${row('s', t('Час, с'))}${row('aside', t('Убік від лінії, м'))}${row('yaw', t('Найбільший поворот'))}${row('deg', t('Кермо, найбільше'))}
     </tbody></table>
-    <p class="brk-note" id="brk-s-a-is"></p>
-    <p id="brk-s-compare"></p>
-    <button type="button" class="btn" id="brk-s-keep"></button>
-    <div id="brk-s-notes"></div>`;
+    <p class="brk-note" id="brk-sp-a-is"></p>
+    <p id="brk-sp-compare"></p>
+    <button type="button" class="btn" id="brk-sp-keep"></button>
+    <div id="brk-sp-notes"></div>`;
   }
 
   dash(): string {
-    return `${actionColumnHtml({ id: 'brk-s-action', label: t('Загальмувати'), primaryId: 'brk-s-go', more: [{ id: 'brk-s-again', label: t('З початку') }] })}
+    return `${actionColumnHtml({ id: 'brk-sp-action', label: t('Загальмувати'), primaryId: 'brk-sp-go', more: [{ id: 'brk-sp-again', label: t('З початку') }] })}
     ${splitWheelHtml()}
     ${splitChartHtml()}
-    <section class="dash-col brk-s-now-col">
-      <p class="brk-z"><b id="brk-s-v"></b><span>${t('км/год')}</span></p>
-      <table class="brk-s-table"><tbody>
-        <tr><th scope="row">${t('Повернуло на')}</th><td id="brk-s-yaw"></td></tr>
-        <tr><th scope="row"><i class="brk-s-dot" style="--c:${DRIVE_OVERLAY.yaw}" aria-hidden="true"></i>${t('Гальма крутять, кН·м')}</th><td id="brk-s-along"></td></tr>
-        <tr><th scope="row"><i class="brk-s-dot" style="--c:${DRIVE_OVERLAY.across}" aria-hidden="true"></i>${t('Бічні сили крутять, кН·м')}</th><td id="brk-s-asidenm"></td></tr>
-        <tr><th scope="row">${t('Ліві | праві гальмують, кН')}</th><td id="brk-s-sides"></td></tr>
+    <section class="dash-col brk-sp-now-col">
+      <p class="brk-z"><b id="brk-sp-v"></b><span>${t('км/год')}</span></p>
+      <table class="brk-sp-table"><tbody>
+        <tr><th scope="row">${t('Повернуло на')}</th><td id="brk-sp-yaw"></td></tr>
+        <tr><th scope="row"><i class="brk-sp-dot" style="--c:${DRIVE_OVERLAY.yaw}" aria-hidden="true"></i>${t('Гальма крутять, кН·м')}</th><td id="brk-sp-along"></td></tr>
+        <tr><th scope="row"><i class="brk-sp-dot" style="--c:${DRIVE_OVERLAY.across}" aria-hidden="true"></i>${t('Бічні сили крутять, кН·м')}</th><td id="brk-sp-asidenm"></td></tr>
+        <tr><th scope="row">${t('Ліві | праві гальмують, кН')}</th><td id="brk-sp-sides"></td></tr>
       </tbody></table>
     </section>`;
   }
@@ -146,18 +146,18 @@ export class SplitScene implements SceneBody {
     const { root } = host.ctx.slots;
     this.chart = new SplitChart(root);
     this.wheel = new SplitWheel(root);
-    this.action = new ActionColumn(host.el('brk-s-action'), { primary: () => this.toggle() });
-    host.el('brk-s-again').addEventListener('click', () => this.again());
+    this.action = new ActionColumn(host.el('brk-sp-action'), { primary: () => this.toggle() });
+    host.el('brk-sp-again').addEventListener('click', () => this.again());
     this.card = host.ctx.status.card('brk-split');
     this.card.show(false);
-    for (const key of NUMBERS) host.el<HTMLInputElement>(`brk-s-${key}`).addEventListener('input', (event) => this.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
-    for (const key of ['steers', 'selectLow', 'gradual'] as const) onSegment(host.el(`brk-s-${key}`), (v) => this.edit({ [key]: v === 'yes' }));
-    for (const key of ['onLeft', 'onRight'] as const) onSegment(host.el(`brk-s-${key}`), (v) => this.edit({ [key]: v as SurfaceId }));
-    onSegment(host.el('brk-s-tyre'), (v) => this.edit({ tyre: v as TyreId }));
-    host.el('brk-s-factory').addEventListener('click', () => this.edit(this.factory));
-    host.el('brk-s-keep').addEventListener('click', () => this.keep(this.kept === null));
-    host.el('brk-s-notes').addEventListener('click', (event) => {
-      if ((event.target as HTMLElement).closest('#brk-s-late')) this.showLate();
+    for (const key of NUMBERS) host.el<HTMLInputElement>(`brk-sp-${key}`).addEventListener('input', (event) => this.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
+    for (const key of ['steers', 'selectLow', 'gradual'] as const) onSegment(host.el(`brk-sp-${key}`), (v) => this.edit({ [key]: v === 'yes' }));
+    for (const key of ['onLeft', 'onRight'] as const) onSegment(host.el(`brk-sp-${key}`), (v) => this.edit({ [key]: v as SurfaceId }));
+    onSegment(host.el('brk-sp-tyre'), (v) => this.edit({ tyre: v as TyreId }));
+    host.el('brk-sp-factory').addEventListener('click', () => this.edit(this.factory));
+    host.el('brk-sp-keep').addEventListener('click', () => this.keep(this.kept === null));
+    host.el('brk-sp-notes').addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('#brk-sp-late')) this.showLate();
     });
   }
 
@@ -169,8 +169,8 @@ export class SplitScene implements SceneBody {
     this.setup = splitFromQuery(query, this.factory);
     this.kept = null;
     this.patchM = M(parseTyreSize(host.car.tyre.size).widthMm / 1000);
-    host.el('brk-s-tyre').innerHTML = buttons(tyresOf(this.factory.tyre), (id) => TYRE_NAMES[id]);
-    host.el('brk-s-notes').innerHTML = splitNotesHtml(this.factory.splitKmh, LATE_HANDS[host.page.id]);
+    host.el('brk-sp-tyre').innerHTML = buttons(tyresOf(this.factory.tyre), (id) => TYRE_NAMES[id]);
+    host.el('brk-sp-notes').innerHTML = splitNotesHtml(this.factory.splitKmh, LATE_HANDS[host.page.id]);
     this.model = new SplitModel(host.car, brakesOf(host.car.id)!.spec, [this.setup.onLeft, this.setup.onRight], { phone: host.phone });
     host.show(this.model, { home: [0.42, 0.9, -0.04], fitScale: host.phone ? 0.98 : 0.8 });
     this.lookFromAbove(0);
@@ -307,14 +307,14 @@ export class SplitScene implements SceneBody {
     if (now) this.chart.show(now.path, other?.path ?? null, this.model!.plan, [setup.onLeft, setup.onRight], LANE_HALF_M, now.play.record.result.reactionM);
     for (const [lane, lap] of [['now', now], ['other', other]] as const) {
       const end = lap?.play.end;
-      const put = (id: string, text: (e: NonNullable<typeof end>) => string): void => host.put(`brk-s-${id}-${lane}`, end ? text(end) : '…');
+      const put = (id: string, text: (e: NonNullable<typeof end>) => string): void => host.put(`brk-sp-${id}-${lane}`, end ? text(end) : '…');
       put('m', (e) => num(e.brakingM, 1));
       put('s', (e) => num(e.brakingS, 1));
       put('aside', (e) => num(Math.abs(e.aside), 1));
       put('yaw', (e) => `${num(e.maxYaw)}°`);
       put('deg', (e) => `${num(e.wheelDeg)}°`);
     }
-    host.put('brk-s-compare', now && other ? splitCompare(now.play.end, other.play.end, setup, this.kept ?? otherHands(setup)) : t('Рахуємо…'));
+    host.put('brk-sp-compare', now && other ? splitCompare(now.play.end, other.play.end, setup, this.kept ?? otherHands(setup)) : t('Рахуємо…'));
   }
 
   // ---- The frame ----
@@ -344,14 +344,14 @@ export class SplitScene implements SceneBody {
     time.clock(Math.max(0, at - now.play.record.brakeAtS));
 
     const { put } = host;
-    put('brk-s-wheel-deg', wheelText(deg));
-    put('brk-s-wheel-says', !setup.steers ? t('Водій відпустив кермо') : Math.abs(deg) < 1 ? t('Руки на кермі') : t('Руки повертають назустріч'));
-    put('brk-s-v', num(3.6 * Math.hypot(m.u, m.v)));
-    put('brk-s-yaw', turnText((m.yaw * 180) / Math.PI, '°', 0));
-    put('brk-s-along', turnText(moments.along / 1000, '', 1));
-    put('brk-s-asidenm', turnText(moments.aside / 1000, '', 1));
+    put('brk-sp-wheel-deg', wheelText(deg));
+    put('brk-sp-wheel-says', !setup.steers ? t('Водій відпустив кермо') : Math.abs(deg) < 1 ? t('Руки на кермі') : t('Руки повертають назустріч'));
+    put('brk-sp-v', num(3.6 * Math.hypot(m.u, m.v)));
+    put('brk-sp-yaw', turnText((m.yaw * 180) / Math.PI, '°', 0));
+    put('brk-sp-along', turnText(moments.along / 1000, '', 1));
+    put('brk-sp-asidenm', turnText(moments.aside / 1000, '', 1));
     const [left, right] = now.play.sides();
-    put('brk-s-sides', `${num(left / 1000, 1)} | ${num(right / 1000, 1)}`);
+    put('brk-sp-sides', `${num(left / 1000, 1)} | ${num(right / 1000, 1)}`);
     this.card.show(true);
     this.card.set(splitCard(now.play, at, setup));
     if (!this.measured) this.measure();
@@ -369,30 +369,30 @@ export class SplitScene implements SceneBody {
     const { host, setup, factory, kept } = this;
     const { put } = host;
     for (const key of NUMBERS) {
-      const input = host.el<HTMLInputElement>(`brk-s-${key}`);
+      const input = host.el<HTMLInputElement>(`brk-sp-${key}`);
       if (key === 'splitKmh') input.max = String(splitKmhMax(setup));
       if (key !== 'splitKmh') input.disabled = !setup.steers;
       input.value = String(setup[key]);
     }
-    for (const key of ['steers', 'selectLow', 'gradual'] as const) setSegment(host.el(`brk-s-${key}`), setup[key] ? 'yes' : 'no');
-    for (const key of ['onLeft', 'onRight', 'tyre'] as const) setSegment(host.el(`brk-s-${key}`), setup[key]);
-    put('brk-s-handRate-value', t('{n}°/с на кермі', { n: num(wheelRate(setup.handRate)) }));
-    put('brk-s-handDelay-value', t('{n} с', { n: num(setup.handDelay, 1) }));
-    put('brk-s-splitKmh-value', t('{n} км/год', { n: num(setup.splitKmh) }));
-    put('brk-s-steers-note', setup.steers ? t('водій повертає кермо назустріч і втримує авто') : t('кермо стоїть прямо, хоч куди крутить авто'));
-    put('brk-s-handRate-note', t('передні колеса повертаються на {n}° за секунду', { n: num(setup.handRate) }));
-    put('brk-s-handDelay-note', t('від миті, коли авто почало повертатися'));
-    put('brk-s-selectLow-note', setup.selectLow ? t('обидва задні гальма мають стільки, скільки витримує гірше колесо (select-low)') : t('краще заднє колесо гальмує щосили й уже не тримає вбік'));
-    put('brk-s-gradual-note', setup.gradual ? t('різниця між передніми гальмами росте за секунди: рукам є коли відповісти') : t('краще переднє гальмо одразу бере все, що тримає шина'));
+    for (const key of ['steers', 'selectLow', 'gradual'] as const) setSegment(host.el(`brk-sp-${key}`), setup[key] ? 'yes' : 'no');
+    for (const key of ['onLeft', 'onRight', 'tyre'] as const) setSegment(host.el(`brk-sp-${key}`), setup[key]);
+    put('brk-sp-handRate-value', t('{n}°/с на кермі', { n: num(wheelRate(setup.handRate)) }));
+    put('brk-sp-handDelay-value', t('{n} с', { n: num(setup.handDelay, 1) }));
+    put('brk-sp-splitKmh-value', t('{n} км/год', { n: num(setup.splitKmh) }));
+    put('brk-sp-steers-note', setup.steers ? t('водій повертає кермо назустріч і втримує авто') : t('кермо стоїть прямо, хоч куди крутить авто'));
+    put('brk-sp-handRate-note', t('передні колеса повертаються на {n}° за секунду', { n: num(setup.handRate) }));
+    put('brk-sp-handDelay-note', t('від миті, коли авто почало повертатися'));
+    put('brk-sp-selectLow-note', setup.selectLow ? t('обидва задні гальма мають стільки, скільки витримує гірше колесо (select-low)') : t('краще заднє колесо гальмує щосили й уже не тримає вбік'));
+    put('brk-sp-gradual-note', setup.gradual ? t('різниця між передніми гальмами росте за секунди: рукам є коли відповісти') : t('краще переднє гальмо одразу бере все, що тримає шина'));
     const holds = (id: SurfaceId): string => t('зчеплення {n} % від сухого асфальту', { n: pct(SURFACE_MU[id]) });
-    put('brk-s-onLeft-note', holds(setup.onLeft));
-    put('brk-s-onRight-note', betterSide(setup) === 0 ? t('те саме, що ліворуч: крутити нема чому') : holds(setup.onRight));
-    put('brk-s-splitKmh-note', '');
-    put('brk-s-tyre-note', t('на сухому μ {n}: спільне число сайту для таких шин', { n: num(this.tyre.mu, 2) }));
-    put('brk-s-a-is', kept ? t('A — ваш заїзд: {what}', { what: differsText(kept, setup) }) : setup.steers ? t('A — той самий заїзд, але водій відпустив кермо') : t('A — той самий заїзд, але водій тримає кермо'));
-    put('brk-s-keep', kept ? t('Прибрати A') : t('Запам’ятати як A'));
-    host.el('brk-s-keep').setAttribute('aria-pressed', String(kept !== null));
-    host.el<HTMLButtonElement>('brk-s-factory').disabled = (Object.keys(factory) as Array<keyof SplitSetup>).every((key) => setup[key] === factory[key]);
+    put('brk-sp-onLeft-note', holds(setup.onLeft));
+    put('brk-sp-onRight-note', betterSide(setup) === 0 ? t('те саме, що ліворуч: крутити нема чому') : holds(setup.onRight));
+    put('brk-sp-splitKmh-note', '');
+    put('brk-sp-tyre-note', t('на сухому μ {n}: спільне число сайту для таких шин', { n: num(this.tyre.mu, 2) }));
+    put('brk-sp-a-is', kept ? t('A — ваш заїзд: {what}', { what: differsText(kept, setup) }) : setup.steers ? t('A — той самий заїзд, але водій відпустив кермо') : t('A — той самий заїзд, але водій тримає кермо'));
+    put('brk-sp-keep', kept ? t('Прибрати A') : t('Запам’ятати як A'));
+    host.el('brk-sp-keep').setAttribute('aria-pressed', String(kept !== null));
+    host.el<HTMLButtonElement>('brk-sp-factory').disabled = (Object.keys(factory) as Array<keyof SplitSetup>).every((key) => setup[key] === factory[key]);
   }
 }
 

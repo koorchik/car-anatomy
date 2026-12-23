@@ -7,18 +7,18 @@ import { num } from './words.ts';
 
 const HAND = 'M-9 -13q9 -6 18 0l2 17q-1 10 -11 10t-11 -10z';
 
-export const splitWheelHtml = (): string => `<section class="dash-col brk-s-wheel-col">
-      <svg class="brk-s-wheel" id="brk-s-wheel" viewBox="0 0 132 132" aria-hidden="true">
-        <g class="brk-s-turns" id="brk-s-turns">
-          <circle class="brk-s-rim" cx="66" cy="66" r="50"/>
-          <path class="brk-s-spoke" d="M20 62h32M80 62h32M66 78v36"/>
-          <circle class="brk-s-hub" cx="66" cy="66" r="16"/>
-          <path class="brk-s-top" d="M66 10v12"/>
-          <g class="brk-s-hands"><path d="${HAND}" transform="translate(16 64)"/><path d="${HAND}" transform="translate(116 64) scale(-1 1)"/></g>
+export const splitWheelHtml = (): string => `<section class="dash-col brk-sp-wheel-col">
+      <svg class="brk-sp-wheel" id="brk-sp-wheel" viewBox="0 0 132 132" aria-hidden="true">
+        <g class="brk-sp-turns" id="brk-sp-turns">
+          <circle class="brk-sp-rim" cx="66" cy="66" r="50"/>
+          <path class="brk-sp-spoke" d="M20 62h32M80 62h32M66 78v36"/>
+          <circle class="brk-sp-hub" cx="66" cy="66" r="16"/>
+          <path class="brk-sp-top" d="M66 10v12"/>
+          <g class="brk-sp-hands"><path d="${HAND}" transform="translate(16 64)"/><path d="${HAND}" transform="translate(116 64) scale(-1 1)"/></g>
         </g>
-        <g class="brk-s-off"><path d="${HAND}" transform="translate(22 118) rotate(-24)"/><path d="${HAND}" transform="translate(110 118) scale(-1 1) rotate(-24)"/></g>
+        <g class="brk-sp-off"><path d="${HAND}" transform="translate(22 118) rotate(-24)"/><path d="${HAND}" transform="translate(110 118) scale(-1 1) rotate(-24)"/></g>
       </svg>
-      <p class="brk-s-wheel-text"><b id="brk-s-wheel-deg"></b><span id="brk-s-wheel-says"></span></p>
+      <p class="brk-sp-wheel-text"><b id="brk-sp-wheel-deg"></b><span id="brk-sp-wheel-says"></span></p>
     </section>`;
 
 /** Turned less than this the wheel stands straight, °. */
@@ -34,8 +34,8 @@ export class SplitWheel {
   private at = '';
 
   constructor(root: ParentNode) {
-    this.root = root.querySelector<SVGElement>('#brk-s-wheel')!;
-    this.turns = root.querySelector<SVGElement>('#brk-s-turns')!;
+    this.root = root.querySelector<SVGElement>('#brk-sp-wheel')!;
+    this.turns = root.querySelector<SVGElement>('#brk-sp-turns')!;
   }
 
   setHands(on: boolean): void {

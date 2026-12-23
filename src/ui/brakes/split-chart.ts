@@ -42,11 +42,11 @@ export function splitPlan(ways: ReadonlyArray<readonly PathPoint[]>, laneHalfM: 
 const r1 = (v: number): string => String(Math.round(v * 10) / 10);
 const line = (way: readonly PathPoint[], s: PlanScale): string => way.map(([x, y], i) => `${i ? 'L' : 'M'}${r1(s.x(x))} ${r1(s.y(y))}`).join('');
 
-export const splitChartHtml = (): string => `<section class="dash-col brk-s-plan-col"><svg class="brk-chart brk-s-plan" id="brk-s-plan" viewBox="0 0 ${PLAN.w} ${PLAN.h}" role="img" aria-label="${esc(t('Шлях авто згори проти прямої, поруч із другим заїздом'))}">
-      <g id="brk-s-plan-road"></g>
-      <g class="brk-s-other"><path class="brk-s-way" id="brk-s-plan-other"/><g id="brk-s-plan-other-was"></g><path class="brk-s-car" id="brk-s-plan-other-car"/><text class="brk-c-name" id="brk-s-plan-other-a">A</text></g>
-      <g class="brk-s-now"><path class="brk-s-way ahead" id="brk-s-plan-ahead"/><path class="brk-s-way" id="brk-s-plan-now" pathLength="1"/><g id="brk-s-plan-now-was"></g><path class="brk-s-car" id="brk-s-plan-now-car"/></g>
-      <g id="brk-s-plan-text"></g>
+export const splitChartHtml = (): string => `<section class="dash-col brk-sp-plan-col"><svg class="brk-chart brk-sp-plan" id="brk-sp-plan" viewBox="0 0 ${PLAN.w} ${PLAN.h}" role="img" aria-label="${esc(t('Шлях авто згори проти прямої, поруч із другим заїздом'))}">
+      <g id="brk-sp-plan-road"></g>
+      <g class="brk-sp-other"><path class="brk-sp-way" id="brk-sp-plan-other"/><g id="brk-sp-plan-other-was"></g><path class="brk-sp-car" id="brk-sp-plan-other-car"/><text class="brk-c-name" id="brk-sp-plan-other-a">A</text></g>
+      <g class="brk-sp-now"><path class="brk-sp-way ahead" id="brk-sp-plan-ahead"/><path class="brk-sp-way" id="brk-sp-plan-now" pathLength="1"/><g id="brk-sp-plan-now-was"></g><path class="brk-sp-car" id="brk-sp-plan-now-car"/></g>
+      <g id="brk-sp-plan-text"></g>
     </svg></section>`;
 
 export class SplitChart {
@@ -57,7 +57,7 @@ export class SplitChart {
   private way: readonly PathPoint[] = [];
 
   constructor(root: ParentNode) {
-    this.el = (id) => root.querySelector<SVGElement>(`#brk-s-plan-${id}`)!;
+    this.el = (id) => root.querySelector<SVGElement>(`#brk-sp-plan-${id}`)!;
   }
 
   /** The two ways over the road; `brakeAtM` is where the foot came down. */
@@ -69,18 +69,18 @@ export class SplitChart {
     for (let i = 1; i < now.length; i++) this.gone.push(this.gone[i - 1]! + Math.hypot(now[i]![0] - now[i - 1]![0], now[i]![1] - now[i - 1]![1]));
     const base = PLAN.h - PLAN.bottom;
     const mid = s.y(0);
-    const edge = (m: number): string => `<path class="brk-s-lane" d="M0 ${r1(s.y(m))}H${PLAN.w}"/>`;
+    const edge = (m: number): string => `<path class="brk-sp-lane" d="M0 ${r1(s.y(m))}H${PLAN.w}"/>`;
     const span = (PLAN.w - PLAN.left - PLAN.right) / s.px;
     const step = [10, 20, 50, 100, 200].find((m) => span / m <= 7) ?? 500;
     const ticks = Array.from({ length: Math.floor((span - brakeAtM) / step) + 1 }, (_, i) => i * step).filter((m) => s.x(brakeAtM + m) < PLAN.w - 14);
-    this.el('road').innerHTML = `<rect class="brk-s-side ${sides[0]}" x="0" y="0" width="${PLAN.w}" height="${r1(mid)}"/>
-      <rect class="brk-s-side ${sides[1]}" x="0" y="${r1(mid)}" width="${PLAN.w}" height="${r1(base - mid)}"/>
-      ${edge(laneHalfM)}${edge(-laneHalfM)}<path class="brk-s-line" d="M0 ${r1(mid)}H${PLAN.w}"/>
+    this.el('road').innerHTML = `<rect class="brk-sp-side ${sides[0]}" x="0" y="0" width="${PLAN.w}" height="${r1(mid)}"/>
+      <rect class="brk-sp-side ${sides[1]}" x="0" y="${r1(mid)}" width="${PLAN.w}" height="${r1(base - mid)}"/>
+      ${edge(laneHalfM)}${edge(-laneHalfM)}<path class="brk-sp-line" d="M0 ${r1(mid)}H${PLAN.w}"/>
       ${ticks.map((m, i) => `<path class="brk-c-axis" d="M${r1(s.x(brakeAtM + m))} ${base}v4"/><text class="brk-c-num" x="${r1(s.x(brakeAtM + m))}" y="${PLAN.h - 2}" text-anchor="${i ? 'middle' : 'start'}">${i ? esc(t('{n} м', { n: num(m) })) : '0'}</text>`).join('')}`;
     this.el('text').innerHTML = `<text class="brk-c-name" x="${PLAN.w - 6}" y="${PLAN.top + 11}" text-anchor="end">${esc(sideText(sides[0]))}</text><text class="brk-c-name" x="${PLAN.w - 6}" y="${base - 5}" text-anchor="end">${esc(sideText(sides[1]))}</text>`;
     const outline = carOutline(car);
     const shape = outline.map(([ahead, left], i) => `${i ? 'L' : 'M'}${r1(ahead * s.px)} ${r1(-left * s.px)}`).join('') + 'Z';
-    const was = (way: readonly PathPoint[]): string => strobes(way).map((p) => `<path class="brk-s-was" d="${shape}" transform="${this.place(p)}"/>`).join('');
+    const was = (way: readonly PathPoint[]): string => strobes(way).map((p) => `<path class="brk-sp-was" d="${shape}" transform="${this.place(p)}"/>`).join('');
     const path = line(now, s);
     this.el('now').setAttribute('d', path);
     this.el('ahead').setAttribute('d', path);

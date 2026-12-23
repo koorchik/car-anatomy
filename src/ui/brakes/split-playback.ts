@@ -175,4 +175,3 @@ export function stills(play: SplitPlayback): number[] {
   const out = [brakeAtS + 0.25, ...(hands === null ? [] : [hands + 0.3]), brakeAtS + 0.4 * (duration - brakeAtS), brakeAtS + 0.7 * (duration - brakeAtS)];
   return out.filter((t, i) => t < duration && (i === 0 || t > out[i - 1]! + 0.05));
 }
-
