@@ -13,7 +13,7 @@
 import type { Bare, Quantity } from '../shared/units.ts';
 
 export {
-  Celsius, Degrees as Deg, Kilograms as Kg, KmPerH as Kmh, Metres as M, MetresPerS as Ms, NewtonMetres as Nm, Newtons as N, PA_PER_BAR,
+  Celsius, Degrees as Deg, Kilograms as Kg, KmPerH as Kmh, Metres as M, MetresPerS as Ms, MetresPerS2 as Ms2, NewtonMetres as Nm, Newtons as N, PA_PER_BAR,
   Pascals as Pa, Radians as Rad, RadPerS as RadS, Seconds as S, Watts as W,
 } from '../shared/units.ts';
 export type { Plain, Quantity } from '../shared/units.ts';
