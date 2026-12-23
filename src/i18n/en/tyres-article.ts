@@ -12,12 +12,16 @@ export const TYRES_ARTICLE_EN: Record<string, string> = {
     'The car’s limit here is the same as on the site’s lap, with the weight moving to the outer wheels. The friction of each type comes from the curves on the chart: parabolas about the best temperature.',
   'На сухому гуму рахуємо на 20 °C теплішою за дорогу (оцінка), а на мокрому, снігу й льоду вона має температуру дороги. Далеко від найкращої температури тертя падає не більше ніж на {n} % (теж оцінка).':
     'In the dry the rubber is taken as 20 °C warmer than the road (an estimate); on a wet road, snow and ice it has the road’s temperature. Far from the best temperature friction falls by no more than {n}% (an estimate too).',
+  'Межа не йде точно за тертям: що слизькіша дорога, то менше ваги переходить на зовнішні колеса і то рівніше працюють шини. Тому напівсліки на мокрому можуть мати менше тертя, ніж всесезонні, а межу не нижчу. Модель це завищує, найбільше для напівсліків: у тертя з тестів перенесення ваги вже входить.':
+    'The limit does not follow friction exactly: the more slippery the road, the less weight moves to the outer wheels and the more evenly the tires work. So semi-slicks in the wet can have less friction than all-season tires and a limit no lower. The model overstates this, most of all for semi-slicks: the friction of the tests already includes the weight transfer.',
   'Чому авто майже не міняє відповіді': 'Why the car hardly changes the answer',
   'Важче авто міцніше притискає шини, але рівно на стільки ж більше просить у них у повороті. Тому гранична швидкість майже однакова в усіх, а міняються сили під колесами: їх видно в лівій панелі.':
     'A heavier car presses its tires down harder but asks exactly as much more of them in the bend. So the limit of speed is almost the same for all, and it is the forces under the wheels that change: the left panel shows them.',
   'Що виміряно': 'What is measured',
   'Суцільна ділянка кривої лежить між температурами справжніх тестів, пунктир — оцінка. Прозора смуга показує, як розходяться шини одного типу різних марок. Кружок або стовпчик — тест: торкнися його, щоб відкрити джерело.':
     'The solid part of a curve lies between the temperatures of real tests, the dashed part is an estimate. The translucent band shows how far tires of one type but different brands lie apart. A circle or a bar is a test: tap it to open the source.',
+  'Кривої сухого тертя від температури для дорожніх шин ми не знайшли: прочитані тести міряли лише теплий асфальт, а мороз — наша оцінка. І тести гальмують, а не повертають: бічне тертя вважаємо таким самим (теж оцінка).':
+    'We found no curve of dry friction against temperature for road tires: the tests we read measured warm asphalt only, and frost is our estimate. The tests also brake rather than turn: friction sideways is taken to be the same (an estimate too).',
   'Чого тут немає': 'What is left out',
   'Заносу, рук водія й електроніки: це усталений поворот, а не динаміка. Поза дорогою авто просто зупиняємо, далі модель не рахує.':
     'Skids, the driver’s hands and the electronics: this is a steady turn, not dynamics. Off the road a car is simply stopped; the model goes no further.',
