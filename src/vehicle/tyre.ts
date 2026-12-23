@@ -239,9 +239,10 @@ export interface Tyre {
   mu: number;
 }
 
-/** Slip angle (as tan) and longitudinal slip at which a set saturates, D/K at its nominal load and zero camber. */
-const saturationAlpha = (p: MfSet): number => (p.PDY1 * p.LMUY) / Math.abs(p.PKY1 * Math.sin(2 * Math.atan(1 / p.PKY2)));
-const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
+/** Slip angle (as tan) and longitudinal slip at which a set saturates, D/K at its nominal load and zero camber: the scale
+ *  of the combined-slip weights, for whoever changes a set's peaks or stiffness (src/tyres/size.ts). */
+export const saturationAlpha = (p: MfSet): number => (p.PDY1 * p.LMUY) / Math.abs(p.PKY1 * Math.sin(2 * Math.atan(1 / p.PKY2)));
+export const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
 
 /**
  * Tyre `id` fitted to a wheel load: LFZO·FNOMIN becomes the load, the end of the range moves with it, and LMUY and LMUX

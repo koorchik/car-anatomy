@@ -26,7 +26,9 @@
 import type { Chassis } from './chassis.ts';
 import { rollModel } from './statics.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from './wheel-forces.ts';
-import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';
+import { fitTyre, sizeFactors } from '../tyres/size.ts';
+import { BarGauge } from '../shared/units.ts';
+import { onBothAxles, type AxleSizes, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { cgHeightM, type CarBody } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { newGripLimit, simulateLap, type GripLimit, type GripModel, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
@@ -35,8 +37,8 @@ import type { Powertrain } from '../vehicle/powertrain.ts';
 import { aeroDragN, roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import type { Track } from '../vehicle/track.ts';
 import { lateralPeakN, longitudinalPeakN, tyreAt, type Tyre } from '../vehicle/tyre.ts';
-import { BRAKING_OVER_CORNERING } from '../vehicle/tyre-data.ts';
-import { loadRatio } from '../vehicle/tyre-rating.ts';
+import { BRAKING_OVER_CORNERING, tyreVertical } from '../vehicle/tyre-data.ts';
+import { FILE_SIZE, loadRatio, type TyreDims } from '../vehicle/tyre-rating.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { TYRES, type TyreId, type TyreSpec, type VehicleSpec } from '../vehicle/vehicle.ts';
 
@@ -74,7 +76,8 @@ export interface GripChassis {
   /**
    * The front and the rear tyres. A car as made rides on one tyre, fitted to the mean static wheel load, its peaks there
    * raised over the lap's μ so that the whole car holds the lap's μ on a steady skidpad and braking straight
-   * (lapFitted); a build that changes the size or the weight keeps those peaks and moves the load (refitted).
+   * (lapFitted); a build that changes the size or the weight keeps those peaks and moves the load (refitted), and
+   * tyres of another size put on an axle read their friction at the load of their width (onSizes).
    */
   tyres: AxleTyres;
 }
@@ -191,9 +194,11 @@ export function typicalPeaks(tyre: TyreSpec): { across: number; along: number } 
  * A car from its shared record alone: mass, centre of mass, wheelbase and tracks from the record (the centre of mass
  * height its estimate where the record has none), the lateral transfer split by the estimated baseline, the drag at
  * the estimated height. The same mass and road load as vehicleSpec(car), so the lap's two levels drive one car. `made`
- * is the car as its maker built it when `car` is a changed copy of it (the car builder's).
+ * is the car as its maker built it when `car` is a changed copy of it (the car builder's). `sizes` puts tyres of other
+ * sizes on the axles in place of the record's own, the lap's fit kept (onSizes).
  */
-export function gripChassisFor(car: CarBody, tyre: TyreSpec = TYRES[car.tyre.id], made: CarBody = car): GripChassis {
+export function gripChassisFor(car: CarBody, tyre: TyreSpec = TYRES[car.tyre.id], made: CarBody = car, sizes?: AxleSizes): GripChassis {
+  if (sizes) return onSizes(gripChassisFor(car, tyre, made), [parseTyreSize(car.tyre.size), parseTyreSize(car.tyre.sizeRear ?? car.tyre.size)], sizes);
   if (made !== car) return refitted(car, tyre, made);
   const m = drivingMassKg(car);
   const h = cgHeightM(car);
@@ -232,8 +237,30 @@ function refitted(car: CarBody, tyre: TyreSpec, made: CarBody): GripChassis {
   return { ...gripChassisFor(car, tyre), tyres: [at(0), at(1)] };
 }
 
-/** A chassis of the suspension section: its own roll model splits the transfer, its own drag height and road load. */
-export function gripChassisOf(chassis: Chassis, tyre: TyreSpec = TYRES[chassis.spec.tyre]): GripChassis {
+/**
+ * Tyres of other sizes on a fitted chassis, null for an axle that keeps its own. The zero is the car's `factory` sizes,
+ * front and rear apart: the lap's μ was measured on whole cars on their own widths, so the fit has them in it. Pressure
+ * moves no peak (src/tyres/size.ts), and the lap reads nothing but peaks, so it has no place here.
+ */
+function onSizes(gc: GripChassis, factory: readonly [TyreDims, TyreDims], sizes: AxleSizes): GripChassis {
+  const at = (k: 0 | 1): Tyre => {
+    const [size, own] = [sizes[k], gc.tyres[k]];
+    const bar = BarGauge(tyreVertical(own.id).nominalBar);
+    return size ? fitTyre(own, sizeFactors(size, factory[k], bar, bar)) : own;
+  };
+  return { ...gc, tyres: [at(0), at(1)] };
+}
+
+/**
+ * A chassis of the suspension section: its own roll model splits the transfer, its own drag height and road load.
+ * `sizes` as for gripChassisFor, in place of the sizes the chassis names (an axle that names none rides on the tyre
+ * file's own).
+ */
+export function gripChassisOf(chassis: Chassis, tyre: TyreSpec = TYRES[chassis.spec.tyre], sizes?: AxleSizes): GripChassis {
+  if (sizes) {
+    const file = FILE_SIZE[tyreVertical(chassis.spec.tyre).file];
+    return onSizes(gripChassisOf(chassis, tyre), [chassis.spec.front.tyreSize ?? file, chassis.spec.rear.tyreSize ?? file], sizes);
+  }
   const roll = rollModel(chassis);
   const lon = chassis.spec.longitudinal;
   return lapFitted({

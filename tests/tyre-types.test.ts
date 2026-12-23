@@ -27,12 +27,13 @@ describe('the types against published tests', () => {
     }
   });
 
-  it('keep every other stop and friction that was read inside the band, but for one good all-season tyre', () => {
+  it('keep every other row that was read inside the band, but for two of one good all-season tyre', () => {
     // The Golf of the size test wore one brand of all-season tyre, and a good one: 7 % over the type on a dry road.
+    // Its lowest profile, 225/40 R18, floated at 76 km/h, 10 km/h before the model, which knows no profile in water.
     // The laps of road tyre, semi-slick and slick stand apart: the site's steps between them are the owner's to change
     // (docs/research/tyres.md, §8), and the table prints them.
     const out = TYRE_TESTS.filter((test) => test.status === 'measured' && checkTest(test)?.inside === false).map((test) => test.id);
-    expect(out).toEqual(['golf-dry']);
+    expect(out).toEqual(['golf-dry', 'golf-aquaplaning-225']);
   });
 
   it('cross on a wet road between 7 and 15 °C: the winter tyre ahead below, the summer one above', () => {
@@ -169,7 +170,7 @@ describe('the published tests', () => {
 describe('src/tyres', () => {
   it('reaches no records, no Three.js and no text, so any thread may run it', () => {
     const files = filesUnder('src/tyres');
-    expect(files).toContain('src/tyres/grip.ts');
+    for (const file of ['grip', 'size', 'types', 'water']) expect(files).toContain(`src/tyres/${file}.ts`);
     for (const file of files) {
       const all = [file, ...reachable(file).keys()];
       expect(all.filter((f) => !/^src\/(tyres|vehicle|shared)\//.test(f)), file).toEqual([]);
