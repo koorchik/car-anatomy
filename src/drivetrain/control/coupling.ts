@@ -23,12 +23,14 @@
 // While the dog is out the coupling's own slip is the whole speed of the driven shaft, so the control reads the slip there
 // would be with the dog in, off the wheels: through the open differential the two wheels' mean is the crown wheel's speed
 // less half the dog's slip.
+// `letGo` (stage W3): the same thresholds on an axle with whole halfshafts. The coupling holds nothing while nobody needs the
+// axle, and clamps as its control has it the moment somebody does; the shafts behind it turn with the wheels all along.
 // No DOM: the worklet may run it.
 
 import { memberIndex, elementIndex } from '../core.ts';
 import { DECOUPLED_DRAG_NM } from '../final-drive.ts';
 import type { DrivetrainSolver } from '../solver.ts';
-import type { DecoupleRule, SpeedTaper } from '../spec.ts';
+import type { DecoupleRule, LetGoRule, SpeedTaper } from '../spec.ts';
 
 /** Slip between the front-driven shaft and the rear propshaft at which a slip-driven coupling reaches full capacity, rad/s [estimate]. */
 export const COUPLING_FULL_SLIP = 5;
@@ -44,6 +46,8 @@ export const DECOUPLER_IN_SLIP = 2;
  * of some 0.05 s lag the axle is back within the 0.2 s that Audi gives for the A6 allroad (docs/research/awd-layouts.md §1.2).
  */
 export const DECOUPLE_ESTIMATE: Readonly<DecoupleRule> = { throttle: 0.25, slip: 0.03, holdS: 1, syncNm: 100 };
+/** The same estimates for an axle on whole halfshafts, so that two such cars differ by their axles and not by a guess about their controls. */
+export const LET_GO_ESTIMATE: Readonly<LetGoRule> = { throttle: DECOUPLE_ESTIMATE.throttle, slip: DECOUPLE_ESTIMATE.slip, holdS: DECOUPLE_ESTIMATE.holdS };
 
 export interface CouplingDef {
   maxNm: number;
@@ -55,6 +59,8 @@ export interface CouplingDef {
   taper?: SpeedTaper;
   /** It cuts its axle off while nobody needs it, with the dog of CouplingIds.decoupler. Absent: the dog stays in. */
   decouple?: DecoupleRule;
+  /** It holds nothing while nobody needs its axle, without a dog: never beside `decouple`. Absent: its control always has a say. */
+  letGo?: LetGoRule;
 }
 
 /** What the control works on, as ids of the core (couplingIds in awd.ts). */
@@ -105,6 +111,9 @@ export class CouplingControl {
     if (rule && !(rule.throttle >= 0 && rule.throttle < 1 && rule.slip > 0 && rule.holdS > 0 && rule.syncNm > 0 && rule.syncNm <= def.maxNm)) {
       throw new Error('coupling: a decoupling rule needs a throttle from 0 to 1, a positive slip and hold, and a synchronising torque within the capacity');
     }
+    const idle = def.letGo;
+    if (idle && (rule || ids.decoupler)) throw new Error('coupling: letting go is for an axle on whole halfshafts, decoupling for a cut one');
+    if (idle && !(idle.throttle >= 0 && idle.throttle < 1 && idle.slip > 0 && idle.holdS > 0)) throw new Error('coupling: a rule to let go needs a throttle from 0 to 1, a positive slip and hold');
     if (ids.decoupler) {
       const { dog, drag, hung, ratio } = ids.decoupler;
       const E = solver.core.elements;
@@ -145,15 +154,28 @@ export class CouplingControl {
     if (cut) {
       target = this.decouple(solver, h, slip, behind, throttle, open, target);
       this.lastBehind = behind;
+    } else if (this.def.letGo) {
+      this.quietS = !open && this.wanted(this.def.letGo, slip, solver.memberSpeed(this.front), throttle) ? 0 : this.quietS + h;
+      if (this.quietS >= this.def.letGo.holdS) target = 0;
     }
     this.capacity = target + (this.capacity - target) * Math.exp(-h / lagS);
     // The lag alone would leave a trace of clamp for ever, and any command above zero can hold the plates.
-    if ((open || this.phase === 'opening' || this.phase === 'apart') && this.capacity < OPEN_SHARE * maxNm) this.capacity = 0;
+    if ((open || this.phase === 'opening' || this.phase === 'apart' || this.lettingGo) && this.capacity < OPEN_SHARE * maxNm) this.capacity = 0;
     solver.command[this.element] = this.capacity;
     if (cut) {
       solver.command[cut.dog] = this.apart ? 0 : 1;
       solver.command[cut.drag] = this.apart ? DECOUPLED_DRAG_NM : 0;
     }
+  }
+
+  /** Whether the coupling holds its plates open because nobody needs the axle (`letGo`). */
+  get lettingGo(): boolean {
+    return !!this.def.letGo && this.quietS >= this.def.letGo.holdS;
+  }
+
+  /** Whether the pedal or the slip, against the driven shaft's speed, asks for the axle behind the coupling. */
+  private wanted(rule: LetGoRule, slip: number, driven: number, throttle: number): boolean {
+    return throttle > rule.throttle || Math.abs(slip) > Math.max(COUPLING_FULL_SLIP, rule.slip * Math.abs(driven));
   }
 
   /**
@@ -166,7 +188,7 @@ export class CouplingControl {
     const { cut, front, rear } = this;
     const { hung } = cut!;
     const driven = solver.memberSpeed(hung === 1 ? front : rear);
-    const wanted = !open && (throttle > rule.throttle || Math.abs(slip) > Math.max(COUPLING_FULL_SLIP, rule.slip * Math.abs(driven)));
+    const wanted = !open && this.wanted(rule, slip, driven, throttle);
     if (this.phase === 'joined') {
       this.quietS = wanted ? 0 : this.quietS + h;
       if (this.quietS < rule.holdS) return target;
@@ -198,12 +220,13 @@ export class CouplingControl {
     return target;
   }
 
-  /** Numbers a snapshot takes besides `capacity`, which its reader keeps (DrivelineControl): none without a cut halfshaft. */
+  /** Numbers a snapshot takes besides `capacity`, which its reader keeps (DrivelineControl): none without a rule to let go or a cut halfshaft. */
   snapshotSize(): number {
-    return this.cut ? 3 : 0;
+    return this.cut ? 3 : this.def.letGo ? 1 : 0;
   }
 
   snapshot(out: Float64Array, o: number): void {
+    if (this.def.letGo) out[o] = this.quietS;
     if (!this.cut) return;
     out[o] = DECOUPLE_PHASES.indexOf(this.phase);
     out[o + 1] = this.quietS;
@@ -211,6 +234,7 @@ export class CouplingControl {
   }
 
   restore(from: Float64Array, o: number): void {
+    if (this.def.letGo) this.quietS = from[o]!;
     if (!this.cut) return;
     this.phase = DECOUPLE_PHASES[from[o]!] ?? 'joined';
     this.quietS = from[o + 1]!;

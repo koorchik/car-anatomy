@@ -6,7 +6,8 @@
 // no more than the weaker axle takes at their split. A coupling car's coupling (control/coupling.ts) is
 // stepped with the pedal as its throttle, and an axle with a clutch for each wheel by its own control (control/vectoring.ts),
 // which without a turn only shares the drive; a car with a transfer case drives in the high range. A limited car's
-// electronics cut the torque above its published top speed (`limitKmh`), the way the Prius's cap does.
+// electronics cut the torque above its published top speed (`limitKmh`), the way the Prius's cap does. A dual-clutch box
+// (stage W3) starts on the clutch of first gear, with second waiting, and swaps its clutches under load, as runs.ts has it.
 //
 // The protocol is the one of runs.ts [estimate]; the figures are checked against the maker's 0–100 within ±25 % and
 // the EPA cars' top speed within ±7 % (drivetrain-vehicle 3). Scripts and tests only.
@@ -16,10 +17,12 @@ import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { awdVehicle, CENTRE_FRONT, CENTRE_HUMP, CENTRE_REAR, couplingIds, freeCentreShare, FRONT, humpOf, overallRatio, primaryRadius, REAR, type AwdDrive } from './awd.ts';
+import { dctControlSpecOf, isDualClutch } from './car-model.ts';
 import { CouplingControl } from './control/coupling.ts';
+import { DCT_TUNING, DctControl } from './control/dct.ts';
 import { VectoringControl, vectoringBodyOf, type VectoringInput } from './control/vectoring.ts';
 import { ViscousHumpControl } from './control/viscous-hump.ts';
-import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
+import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import { stribeckMu } from './elements.ts';
 import { fullLoadTorque, stubTorque } from './engine-stub.ts';
 import { stableStep } from './modes.ts';
@@ -86,7 +89,12 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
   const sampleS = o.sampleS ?? 0.1;
   const result: AwdRunResult = { zeroTo100S: null, zeroTo400mS: null, at400mKmh: null, speeds: [], sampleS, endKmh: 0, driftKmh: 0, gear: '1' };
   const crank = memberIndex(core, CRANK);
-  const clutch = elementIndex(core, CLUTCH);
+  // The clutch first gear drives through: the one clutch, or a dual-clutch box's odd one.
+  const clutch = elementIndex(core, ad.gears[0]!.clutch);
+  const dct = isDualClutch(ad.box) ? new DctControl(dctControlSpecOf(ad, core)) : null;
+  /** The box asks for the next gear this much before the limit: the swap's torque phase ends so long after it (runs.ts). */
+  const swapLead = DCT_TUNING.fillS + DCT_TUNING.torqueS;
+  let lastOmega = 0;
   const E = core.elements;
   const r = primaryRadius(ad);
   const driven = drivenWheels(ad);
@@ -111,7 +119,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
     const gear = ad.gears[g]!;
     return ((force * r) / (overallRatio(ad, gear.name) * eta) + spin(omegaIn)) / gear.efficiency;
   };
-  let phase: 'launch' | 'drive' | 'lift' | 'shift' | 'close' = 'launch';
+  let phase: 'launch' | 'drive' | 'lift' | 'shift' | 'close' | 'swap' = 'launch';
   let g = 0;
   let shiftT = 0;
   let liftT = 0;
@@ -128,6 +136,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
     if (id === CRANK || id === DISC) s.phiDot[k] = omegaL;
   });
   s.command[elementIndex(core, ad.gears[0]!.element)] = RUN.sleeveN;
+  if (dct && ad.gears[1]) s.command[elementIndex(core, ad.gears[1].element)] = dct.spec.sleeveN;
   const maxS = o.maxS ?? 60;
   while (veh.time < maxS) {
     const b = veh.bus;
@@ -158,13 +167,35 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
         s.drive[crank] = Number.NaN;
         s.command[clutch] = 1;
         phase = 'drive';
+        dct?.place(s, 0, ad.gears.length > 1 ? 1 : -1);
+      }
+    } else if (phase === 'swap') {
+      // Under full load; past the torque phase the oncoming clutch carries the drive through the new gear.
+      const k = dct!.phase === 'inertia' || dct!.phase === 'finish' ? g + 1 : g;
+      const carried = grip + (masses.locked[k]! - masses.body) * Math.max(0, feel);
+      const full = fullLoadTorque(ad.map, omegaE);
+      const want = easing * limiter * Math.min(full, inputFor(k, carried, wheel * overallRatio(ad, ad.gears[k]!.name)));
+      pedal = full > 0 ? want / full : 0;
+      dct!.step(s, s.memberTorque[crank]!, dt);
+      s.memberTorque[crank] = omegaE * RPM > ad.map.limitRpm ? stubTorque(ad.map, omegaE, 1) : Math.min(want, dct!.maxNm);
+      if (dct!.phase === 'engaged' && dct!.gear === g + 1) {
+        g++;
+        phase = 'drive';
       }
     } else if (phase === 'drive' || phase === 'lift') {
-      if (phase === 'drive' && omegaE >= shiftOmega && g < ad.gears.length - 1) {
+      const rising = Math.max(0, (omegaE - lastOmega) / dt);
+      // Between shifts the box keeps the next gear waiting on the free side.
+      if (dct) dct.step(s, s.memberTorque[crank]!, dt);
+      if (dct && omegaE + rising * swapLead >= shiftOmega && g < ad.gears.length - 1) {
+        dct.request(s, g + 1, s.memberTorque[crank]!);
+        phase = 'swap';
+      } else if (phase === 'drive' && omegaE >= shiftOmega && g < ad.gears.length - 1) {
         phase = 'lift';
         liftT = veh.time;
       }
-      if (phase === 'lift' && veh.time - liftT >= RUN.torqueRampS) {
+      if (phase === 'swap') {
+        // Asked for above: the swap's first step comes on the next round.
+      } else if (phase === 'lift' && veh.time - liftT >= RUN.torqueRampS) {
         phase = 'shift';
         shiftT = veh.time;
         s.memberTorque[crank] = 0;
@@ -194,6 +225,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
         backT = veh.time;
       }
     }
+    lastOmega = omegaE;
     coupling?.step(s, dt, pedal, 0, ch.v);
     hump?.step(s, dt);
     if (vectoring.length) {
