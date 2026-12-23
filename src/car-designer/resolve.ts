@@ -30,7 +30,7 @@ import { CARS } from '../data/cars.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
-import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
+import { DESIGNER_TYRE_IDS, type TyreId } from '../vehicle/vehicle.ts';
 import {
   DEFAULT_DONOR, donorById, FINAL_DRIVE, FRONT_SHARE, IDEAL_GEARS, IDEAL_SPREAD, type BuildEngine, type BuildGearbox, type CarBuild, type DrivelineChoice,
 } from './build.ts';
@@ -164,7 +164,7 @@ function resolveTyre(raw: unknown, car: CarRecord, notes: ResolveNote[]): CarBui
   if (!isObject(raw)) return null;
   const id = own(raw, 'id');
   const size = own(raw, 'size');
-  if (typeof id !== 'string' || !Object.hasOwn(TYRES, id) || typeof size !== 'string' || !validSize(size)) {
+  if (!DESIGNER_TYRE_IDS.includes(id as TyreId) || typeof size !== 'string' || !validSize(size)) {
     notes.push({ id: 'tyre' });
     return null;
   }

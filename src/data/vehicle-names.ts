@@ -10,6 +10,14 @@ export const TYRE_NAMES: Record<TyreId, string> = {
   street: t('Дорожні'),
   semi: t('Напівсліки'),
   slick: t('Сліки'),
+  touring: t('Літні звичайні'),
+  track200: t('Дорожні 200TW'),
+  allseason: t('Всесезонні'),
+  winter: t('Зимові'),
+  nordic: t('Фрикційні'),
+  studded: t('Шиповані'),
+  offroad: t('Позашляхові'),
+  rain: t('Гоночні дощові'),
 };
 
 export const SECTOR_NAMES: Record<TestSectorId, string> = {
