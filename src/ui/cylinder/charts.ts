@@ -206,6 +206,7 @@ export class CycleChart {
         c.moveTo(x, this.above);
         c.lineTo(x, bottom);
         c.stroke();
+        // A phone's chart has no room for every label: the ends and TDC are left.
         if (quarter < 50 && Math.abs(a) === 180) continue;
         c.textAlign = a === -360 ? 'left' : a === 360 ? 'right' : 'center';
         c.fillText(a === 0 ? t('ВМТ') : `${fmt(a)}°`, x, h - 6);

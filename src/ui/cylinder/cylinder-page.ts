@@ -202,6 +202,8 @@ export class CylinderPage {
     this.result.setAttribute('role', 'status');
     this.result.textContent = t('Рахую цикл…');
     plots.append(this.tabs, row, this.result);
+    // The words under the charts take a line or two, with the cycle and the font: the charts get what is left.
+    new ResizeObserver(() => this.resize(this.small)).observe(row);
     this.dash.append(column, plots, phoneSpark);
     this.scrub(this.charts.angle);
     this.phoneOffer(PHONE_CONTROLS);
@@ -225,7 +227,7 @@ export class CylinderPage {
       this.aim = null;
       this.work = this.preparing = run.prepare();
       const before = this.model;
-      this.model = new CylinderModel(run.own, spec.blockMaterial);
+      this.model = new CylinderModel(run.own, spec.blockMaterial, this.reducedMotion);
       this.showCycle();
       this.host.show(this.model, before, false);
       this.settled();
@@ -470,10 +472,12 @@ export class CylinderPage {
     this.charts.angle.set(cycle);
     this.showControls();
     this.showResult(shown);
-    // The roof comes down on the piston with more compression: another chamber is another model.
-    if (shown && shown.record.cylinder.compression !== model.cylinder.compression) {
-      this.model = new CylinderModel(shown.record.cylinder, run.engine.spec.blockMaterial);
-      this.host.show(this.model, model, true);
+    if (shown) {
+      // The roof comes down on the piston with more compression: another chamber is another model.
+      const another = shown.record.cylinder.compression !== model.cylinder.compression;
+      if (another) this.model = new CylinderModel(shown.record.cylinder, run.engine.spec.blockMaterial, this.reducedMotion);
+      this.model!.setCycle(shown.record);
+      if (another) this.host.show(this.model!, model, true);
     }
     this.numbersAt = 0;
   }
