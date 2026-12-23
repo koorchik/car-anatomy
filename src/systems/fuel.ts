@@ -3,7 +3,8 @@
 
 import { mod, type Engine } from '../engine/kinematics.ts';
 import type { ValveTiming } from '../engine/spec.ts';
-import { hasDirectInjectors, hasPortInjectors, isDieselSystem, type SystemsSpec } from '../engine/systems-spec.ts';
+import { hasPetrolRail, hasPortInjectors, isDieselSystem, type SystemsSpec } from '../engine/systems-spec.ts';
+import { interpolate } from '../engine/valve-control.ts';
 import { airParams, airStep, newAirState } from './air.ts';
 
 /** Injector dead time, s: it opens late by about this much (port injection). */
@@ -13,8 +14,20 @@ const PORT_DUTY = 0.8;
 const DIRECT_SPAN = 160;
 /** Port injection ends this far before the intake valve opens. */
 const PORT_END_BEFORE_IVO = 20;
-/** Direct injection starts 60 degrees after the gas-exchange TDC, on the intake stroke. */
-const DIRECT_START = 420;
+/** Direct injection starts this share of a stroke into the intake: 60 degrees after the gas-exchange TDC of a piston engine. */
+const DIRECT_AFTER_TDC = 1 / 12;
+/** Rail pressure of a petrol direct injection at full load where no source gives its own, bar: the first generations'. */
+export const RAIL_MAX_BAR = 200;
+const RAIL_IDLE_BAR = 50;
+/**
+ * Degrees a bar of boost takes off the typical map, and how many of them are the denser charge burning faster (estimate:
+ * the slope the map has for load at speed). The rest is that map's guess at knock, which gives way where the model
+ * has computed the knock of this very engine.
+ */
+const BOOST_RETARD = 12;
+const BOOST_BURN = 5;
+/** Load below which the charge is too thin to knock at the speeds the full-throttle retard was computed for (estimate). */
+const KNOCK_FREE_LOAD = 0.5;
 /** The trailing plug of a rotary fires this much after the leading one (13B-REW: 10-15). */
 export const TRAILING_LAG = 12;
 
@@ -72,9 +85,9 @@ export interface FuelInput {
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Spark advance at a speed, load and boost: about 12 at idle, 36 cruising at 4000, 31 at full throttle, less with boost. */
-export function sparkAdvance(rpm: number, idleRpm: number, load: number, pressureRatio: number, offset: number): number {
+export function sparkAdvance(rpm: number, idleRpm: number, load: number, pressureRatio: number, offset: number, perBar = BOOST_RETARD): number {
   const r = clamp((rpm - idleRpm) / Math.max(4000 - idleRpm, 1), 0, 1);
-  return clamp(12 + 24 * r - 10 * load * (1 - 0.5 * r) - 12 * (pressureRatio - 1) + offset, -5, 45);
+  return clamp(12 + 24 * r - 10 * load * (1 - 0.5 * r) - perBar * (pressureRatio - 1) + offset, -5, 45);
 }
 
 /** Main diesel injection, degrees before TDC: from about TDC with no load to 6-15 before it at full load (Autospeed). */
@@ -141,7 +154,9 @@ export class FuelModel {
     const diesel = isDieselSystem(system);
     const timing = input.timing ?? e.timing;
 
-    st.advance = diesel ? 0 : sparkAdvance(rpm, spec.idleRpm, input.load, input.pressureRatio, s.ignitionOffset);
+    // The designer's model knows how far knock holds this engine's ignition back; the typical map does not.
+    const retard = s.breathing ? interpolate(s.breathing.rpm, s.breathing.retard, rpm) * clamp((input.load - KNOCK_FREE_LOAD) / (1 - KNOCK_FREE_LOAD), 0, 1) : 0;
+    st.advance = diesel ? 0 : sparkAdvance(rpm, spec.idleRpm, input.load, input.pressureRatio, s.ignitionOffset - retard, s.breathing ? BOOST_BURN : BOOST_RETARD);
     if (e.isRotary) {
       // A rotary lights late: the leading plug fires near TDC at idle, the trailing one after it.
       st.advance -= 15;
@@ -164,7 +179,7 @@ export class FuelModel {
     if (system === 'carburettor' || system === 'mechanical') {
       st.continuous = fuelling ? clamp(share, 0.05, 1) : 0;
       st.railBar = system === 'mechanical' ? 5 : null;
-    } else if (system === 'port' || system === 'mechanical-timed' || system === 'dual' || system === 'direct') {
+    } else if (system === 'port' || system === 'mechanical-timed' || system === 'dual' || system === 'direct' || system === 'mechanical-direct') {
       if (fuelling) {
         const tCycleRed = (60 / spec.redlineRpm) * (cycle / 360);
         const portRate = this.maxPerCycle / (PORT_DUTY * tCycleRed);
@@ -178,7 +193,7 @@ export class FuelModel {
         if (st.portShare < 1) {
           const pw = (mass * (1 - st.portShare)) / directRate + DEAD_TIME / 2;
           // A dual system's direct injectors have the pilot slots, so the port injectors keep the inject ones.
-          const start = DIRECT_START;
+          const start = cycle * (0.5 + DIRECT_AFTER_TDC);
           const end = Math.min(start + pw * degPerSecond, intakeClose);
           if (system === 'dual') {
             st.pilotStart = start;
@@ -190,7 +205,7 @@ export class FuelModel {
           if (st.portShare === 0) {
             st.pulseMs = pw * 1000;
             // A cold engine splits off a second shot before compression TDC to heat the catalyst (VW).
-            if (input.engineC < 40) {
+            if (system !== 'mechanical-direct' && input.engineC < 40) {
               const second = 0.15 * pw * degPerSecond;
               st.secondEnd = cycle - 20;
               st.secondStart = st.secondEnd - Math.max(second, 2);
@@ -198,7 +213,9 @@ export class FuelModel {
           }
         }
       }
-      st.railBar = hasDirectInjectors(system) ? Math.min(200, 50 + 150 * Math.max(input.load, rpm / spec.redlineRpm)) : system === 'port' ? 3.5 : null;
+      // A plunger pump's lines hold pressure only while its plunger pushes, so there is no rail to read.
+      const railMax = s.railMaxBar ?? RAIL_MAX_BAR;
+      st.railBar = hasPetrolRail(system) ? Math.min(railMax, RAIL_IDLE_BAR + (railMax - RAIL_IDLE_BAR) * Math.max(input.load, rpm / spec.redlineRpm)) : system === 'port' ? 3.5 : null;
     } else if (fuelling) {
       const soi = dieselStart(input.load, rpm, spec.redlineRpm);
       const span = 4 + 28 * input.load;

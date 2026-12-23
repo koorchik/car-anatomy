@@ -26,6 +26,7 @@
 import type { Chassis } from './chassis.ts';
 import { rollModel } from './statics.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from './wheel-forces.ts';
+import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { cgHeightM, type CarBody } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { newGripLimit, simulateLap, type GripLimit, type GripModel, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
@@ -34,6 +35,9 @@ import type { Powertrain } from '../vehicle/powertrain.ts';
 import { aeroDragN, roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import type { Track } from '../vehicle/track.ts';
 import { lateralPeakN, longitudinalPeakN, tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { BRAKING_OVER_CORNERING } from '../vehicle/tyre-data.ts';
+import { loadRatio } from '../vehicle/tyre-rating.ts';
+import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { TYRES, type TyreId, type TyreSpec, type VehicleSpec } from '../vehicle/vehicle.ts';
 
 /** The level of the lap this module computes (src/vehicle/lap.ts, LapLevel): the site's canonical lap since stage C3a. */
@@ -68,10 +72,11 @@ export interface GripChassis {
   /** The lap's μ (TyreSpec.mu): what this chassis holds on a steady skidpad and braking straight, in g (lapFitted). */
   mu: number;
   /**
-   * The tyre on all four wheels, fitted to the mean static wheel load, its peaks there raised over the lap's μ so that
-   * the whole car holds the lap's μ on a steady skidpad and braking straight (lapFitted).
+   * The front and the rear tyres. A car as made rides on one tyre, fitted to the mean static wheel load, its peaks there
+   * raised over the lap's μ so that the whole car holds the lap's μ on a steady skidpad and braking straight
+   * (lapFitted); a build that changes the size or the weight keeps those peaks and moves the load (refitted).
    */
-  tyre: Tyre;
+  tyres: AxleTyres;
 }
 
 /** The lap's tyre fitted to a car of mass `massKg`: nominal load m·g/4, peaks across and along at that load (tyreAt). */
@@ -145,11 +150,11 @@ function fitPeak(start: number, target: number, held: (peak: number) => number):
  * what it does beyond those two steady states: one axle at its limit before the other, the load on the driven wheels,
  * braking and driving in a turn.
  */
-function lapFitted(gc: Omit<GripChassis, 'tyre'>, tyre: TyreSpec): GripChassis {
+function lapFitted(gc: Omit<GripChassis, 'tyres'>, tyre: TyreSpec, braking = 1): GripChassis {
   const target = tyre.mu * G;
-  const at = (across: number, along: number): GripChassis => ({ ...gc, tyre: fittedTyre(tyre.id, gc.massKg, across, along) });
+  const at = (across: number, along: number): GripChassis => ({ ...gc, tyres: onBothAxles(fittedTyre(tyre.id, gc.massKg, across, along)) });
   const across = fitPeak(tyre.mu, target, (p) => skidpadOf(at(p, tyre.mu)));
-  const along = fitPeak(tyre.mu, target, (p) => brakingOf(at(tyre.mu, p)));
+  const along = fitPeak(tyre.mu, target * braking, (p) => brakingOf(at(tyre.mu, p)));
   return at(across, along);
 }
 
@@ -158,6 +163,8 @@ function lapFitted(gc: Omit<GripChassis, 'tyre'>, tyre: TyreSpec): GripChassis {
  * at its estimate, 1500 kg, the transfer split by the baseline): the peaks across and along its tyre gets. The models
  * whose limit must move with the design (the designer's estimate, the free car) take these peaks for every car
  * (src/vehicle/car-tyre.ts) instead of a fit of their own, which would hand every design the same μ whatever its bars.
+ * Braking they hold more than the lap: what a measured tyre has along the road over what it has across it
+ * (BRAKING_OVER_CORNERING).
  */
 export function typicalPeaks(tyre: TyreSpec): { across: number; along: number } {
   const massKg = 1500;
@@ -176,16 +183,18 @@ export function typicalPeaks(tyre: TyreSpec): { across: number; along: number } 
     roadLoad: { a: 0, b: 0, c: 0, aeroC: 0, massKg },
     driven: [true, true],
     mu: tyre.mu,
-  }, tyre).tyre.set;
+  }, tyre, BRAKING_OVER_CORNERING[tyre.id]).tyres[0].set;
   return { across: set.PDY1 * set.LMUY, along: set.PDX1 * set.LMUX };
 }
 
 /**
  * A car from its shared record alone: mass, centre of mass, wheelbase and tracks from the record (the centre of mass
  * height its estimate where the record has none), the lateral transfer split by the estimated baseline, the drag at
- * the estimated height. The same mass and road load as vehicleSpec(car), so the lap's two levels drive one car.
+ * the estimated height. The same mass and road load as vehicleSpec(car), so the lap's two levels drive one car. `made`
+ * is the car as its maker built it when `car` is a changed copy of it (the car builder's).
  */
-export function gripChassisFor(car: CarBody, tyre: TyreSpec = TYRES[car.tyre.id]): GripChassis {
+export function gripChassisFor(car: CarBody, tyre: TyreSpec = TYRES[car.tyre.id], made: CarBody = car): GripChassis {
+  if (made !== car) return refitted(car, tyre, made);
   const m = drivingMassKg(car);
   const h = cgHeightM(car);
   const fs = car.body.frontShare;
@@ -205,6 +214,22 @@ export function gripChassisFor(car: CarBody, tyre: TyreSpec = TYRES[car.tyre.id]
     driven: [car.drive !== 'rwd', car.drive !== 'fwd'],
     mu: tyre.mu,
   }, tyre);
+}
+
+/**
+ * A changed copy of a car on the tyres of the car as made. A fresh fit would hand every build the same μ, whatever the
+ * visitor put on it: here the tyre keeps the peaks the lap fitted to the car as made, and its nominal load follows only
+ * the size of each axle's tyres (tyre-rating.ts). So wider tyres carry the car nearer the easy end of their curve, more
+ * weight takes it the other way, and a wider pair on one axle moves the balance.
+ */
+function refitted(car: CarBody, tyre: TyreSpec, made: CarBody): GripChassis {
+  const [stock] = gripChassisFor(made, tyre).tyres;
+  const sizes = (c: CarBody): readonly [string, string] => [c.tyre.size, c.tyre.sizeRear ?? c.tyre.size];
+  const at = (k: 0 | 1): Tyre => {
+    const ratio = loadRatio(parseTyreSize(sizes(car)[k]), parseTyreSize(sizes(made)[k]));
+    return ratio === 1 ? stock : tyreAt(tyre.id, stock.wheelLoadN * ratio, stock.set.PDY1 * stock.set.LMUY, stock.set.PDX1 * stock.set.LMUX);
+  };
+  return { ...gripChassisFor(car, tyre), tyres: [at(0), at(1)] };
 }
 
 /** A chassis of the suspension section: its own roll model splits the transfer, its own drag height and road load. */
@@ -272,11 +297,17 @@ export const newAxleGrip = (): AxleGrip => ({ fz: [0, 0, 0, 0], lateralN: [0, 0]
 export function axleGripLimit(gc: GripChassis, v: number, ax: number, ay: number, n = G, out: AxleGrip = newAxleGrip()): AxleGrip {
   const fz = out.fz;
   wheelLoads(gc, v, ax, ay, n, fz);
-  const p = gc.tyre.set;
-  out.lateralN[0] = lateralPeakN(p, fz[0]!) + lateralPeakN(p, fz[1]!);
-  out.lateralN[1] = lateralPeakN(p, fz[2]!) + lateralPeakN(p, fz[3]!);
-  out.longitudinalN[0] = longitudinalPeakN(p, fz[0]!) + longitudinalPeakN(p, fz[1]!);
-  out.longitudinalN[1] = longitudinalPeakN(p, fz[2]!) + longitudinalPeakN(p, fz[3]!);
+  return peaksAt(gc, out);
+}
+
+/** Each axle's peak forces at the wheel loads already in `out`. */
+function peaksAt(gc: GripChassis, out: AxleGrip): AxleGrip {
+  const fz = out.fz;
+  for (let k = 0; k < 2; k++) {
+    const p = gc.tyres[k as 0 | 1].set;
+    out.lateralN[k] = lateralPeakN(p, fz[2 * k]!) + lateralPeakN(p, fz[2 * k + 1]!);
+    out.longitudinalN[k] = longitudinalPeakN(p, fz[2 * k]!) + longitudinalPeakN(p, fz[2 * k + 1]!);
+  }
   return out;
 }
 
@@ -354,13 +385,8 @@ export function axleUsage(gc: GripChassis, v: number, ax: number, ay: number, n 
  */
 export function axleUsageAtLoads(gc: GripChassis, fz: ArrayLike<number>, v: number, ax: number, ay: number, out: AxleUsage = newAxleUsage()): AxleUsage {
   const g = usageGrip;
-  const p = gc.tyre.set;
   for (let i = 0; i < 4; i++) g.fz[i] = Math.max(0, fz[i]!);
-  g.lateralN[0] = lateralPeakN(p, g.fz[0]!) + lateralPeakN(p, g.fz[1]!);
-  g.lateralN[1] = lateralPeakN(p, g.fz[2]!) + lateralPeakN(p, g.fz[3]!);
-  g.longitudinalN[0] = longitudinalPeakN(p, g.fz[0]!) + longitudinalPeakN(p, g.fz[1]!);
-  g.longitudinalN[1] = longitudinalPeakN(p, g.fz[2]!) + longitudinalPeakN(p, g.fz[3]!);
-  return usageOfGrip(gc, g, v, ax, ay, out);
+  return usageOfGrip(gc, peaksAt(gc, g), v, ax, ay, out);
 }
 
 /** What the state asks of each axle with these peak forces (axleUsage's rules). */
@@ -417,7 +443,7 @@ export function traceUsage(gc: GripChassis, trace: LapTrace): Float32Array {
  * chassis must be built for this tyre and this mass, or the trace would carry one tyre's label and another's grip.
  */
 export function transferLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: Powertrain, gc: GripChassis): LapTrace {
-  if (gc.tyre.id !== tyre.id || gc.mu !== tyre.mu) throw new Error(`Grip chassis is fitted to ${gc.tyre.id} (μ ${gc.mu}), the lap runs on ${tyre.id} (μ ${tyre.mu})`);
+  if (gc.tyres[0].id !== tyre.id || gc.mu !== tyre.mu) throw new Error(`Grip chassis is fitted to ${gc.tyres[0].id} (μ ${gc.mu}), the lap runs on ${tyre.id} (μ ${tyre.mu})`);
   if (Math.abs(gc.massKg - car.massKg) > 1e-6 * car.massKg) throw new Error(`Grip chassis weighs ${gc.massKg} kg, the lap's car ${car.massKg} kg`);
   return simulateLap(track, car, tyre, pt, { grip: gripModel(gc) });
 }

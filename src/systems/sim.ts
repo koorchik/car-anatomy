@@ -10,6 +10,9 @@ import { Celsius, CrankRpm } from '../shared/units.ts';
 import { newOilState, oilParams, oilStep, type OilInput, type OilParams, type OilState } from './oil.ts';
 import { ThermalModel, thermalParams, type ThermalInput, type ThermalState } from './thermal.ts';
 
+/** Load EngineSim holds a warm idle on, for a page that shows idle without running it. */
+export const IDLE_LOAD = 0.15;
+
 export interface SystemsFrame {
   /** Shown crank angle, the one the pistons are drawn at. */
   theta: number;
@@ -98,7 +101,7 @@ export class SystemsSim {
     const params = thermalParams(engine, s, this.peakAir.fuelKw, this.peakAir.pressureRatio);
     if (this.thermal) {
       this.thermal.params = params;
-      if (params.cooling !== 'liquid') this.thermal.state.thermostat = 0;
+      if (params.cooling === 'ram') this.thermal.state.thermostat = 0;
     } else {
       this.thermal = new ThermalModel(params);
       this.thermal.reset('warm');

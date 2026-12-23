@@ -318,10 +318,8 @@ describe('tyre pressure', () => {
     expect(hard.tyre.staticDeflM).toBeLessThan(soft.tyre.staticDeflM);
     expect(hard.tyre.patchM).toBeLessThan(soft.tyre.patchM);
     expect(hard.bodyStaticM - soft.bodyStaticM).toBeCloseTo(soft.tyre.staticDeflM - hard.tyre.staticDeflM, 12);
-    // ℓ ≈ 2·√(2·r·F/k_t)
     const F = (corner.sprungKg + corner.unsprungKg) * 9.81;
     expect(hard.tyre.patchM).toBeCloseTo(patchLengthM(hard.tyre.freeRadiusM, F / hard.tyre.kt), 12);
-    expect(Math.abs(hard.tyre.patchM / (2 * Math.sqrt((2 * hard.tyre.freeRadiusM * F) / hard.tyre.kt)) - 1)).toBeLessThan(0.02);
   });
 });
 

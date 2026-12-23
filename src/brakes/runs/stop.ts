@@ -25,7 +25,7 @@ import { FreeCar } from '../../suspension/free-car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import { inclinationOf, lateralPeakN, longitudinalPeakN, type Tyre } from '../../vehicle/tyre.ts';
-import { WHEELS } from '../../vehicle/wheel-bus.ts';
+import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
 import { wheelEnergy } from '../../vehicle/wheel.ts';
 import { BrakeUnit, newSensorReadings, VALVE, type BrakeController, type UnitCar } from '../control.ts';
 import { newHydraulicState, type Hydraulics } from '../hydraulics.ts';
@@ -229,7 +229,7 @@ export class StopRun {
       this.data = more;
     }
     const { car, unit } = this;
-    const { bus, tyre } = car;
+    const { bus } = car;
     const o = car.sim.out;
     const own: Record<(typeof STOP_CAR)[number], number> = {
       u: car.u, v: car.v, x: car.x, y: car.y, yaw: car.yaw, yawRate: car.r, ax: car.ax, ay: car.ay,
@@ -238,6 +238,7 @@ export class StopRun {
     STOP_CAR.forEach((c, k) => (this.data[at + k] = own[c]));
     for (let w = 0; w < WHEELS; w++) {
       const side = car.chassis.corners[w]!.side;
+      const { set } = car.tyres[w < RL ? 0 : 1];
       const fz = bus.fz[w]!;
       const gamma = inclinationOf(side, bus.camber[w]!);
       const mu = bus.surfaceMu[w]!;
@@ -245,7 +246,7 @@ export class StopRun {
       const wheel: Record<(typeof STOP_WHEEL)[number], number> = {
         pressure: unit.modulator.pressure[w]!, driver: this.foot.pressure[w]!, valve: unit.modulator.valve[w]!,
         fz, fx: bus.fx[w]!, fy: bus.fy[w]!,
-        use: fz > 0 ? Math.hypot(bus.fx[w]! / longitudinalPeakN(tyre.set, fz, gamma, mu), bus.fy[w]! / lateralPeakN(tyre.set, fz, gamma, mu)) : 0,
+        use: fz > 0 ? Math.hypot(bus.fx[w]! / longitudinalPeakN(set, fz, gamma, mu), bus.fy[w]! / lateralPeakN(set, fz, gamma, mu)) : 0,
         slip: (bus.omega[w]! * bus.rEff[w]! - vx) / Math.max(SLOWEST_MS, Math.abs(vx)), alpha: car.alpha[w]!,
         torqueNm: this.torque(w), omega: bus.omega[w]!, angle: bus.angle[w]!, travel: o.travel[w]!,
         brakeJ: this.brakeJ[w]!, tyreJ: this.tyreJ[w]!,

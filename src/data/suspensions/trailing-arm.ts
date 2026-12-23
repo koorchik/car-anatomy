@@ -25,6 +25,8 @@ const CITROEN_2CV: PageCar = {
     trackMm: [1260, 1260],
     drive: 'fwd',
     tyres: ['125/80 R15', '125/80 R15'],
+    tyre: 'classic',
+    camberDeg: [0, 0],
     layouts: ['macpherson', 'trailing-arm'],
     bars: [false, false],
   }),

@@ -139,6 +139,7 @@ export const CAR_EN: Record<string, string> = {
   'Як ще буває': 'Other layouts',
   'Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу), звиси й профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.': 'Manufacturers mostly do not publish the layout points (where the engine, tank, radiator and exhaust exit sit), the overhangs or the body profile: they are estimated from drawings and photos.',
   '{value} (оцінка)': '{value} (estimate)',
+  '{value} (не звірено)': '{value} (not verified)',
   'Зчеплення й коробка': 'Clutch and transmission',
   'вільний': 'open',
   'дисковий самоблок': 'plate limited-slip',
@@ -571,4 +572,6 @@ export const CAR_EN: Record<string, string> = {
     'This device cannot compute the sound of the whole car in time, so it may crackle. Without sound the car drives on just as it was.',
   'Без звуку': 'No sound',
   'Лишити звук': 'Keep the sound',
+  'Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпустіть гальмо трохи, і колеса знову покотяться.':
+    'The wheels are locked and sliding: the model has no ABS, though the real car does. Ease off the brake and they will roll again.',
 };

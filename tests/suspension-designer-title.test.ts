@@ -65,7 +65,7 @@ describe('the suspension designer in the TitleBlock', () => {
     expect(state.sub).toContain(summaryOf(DEFAULT_CHASSIS));
     for (const label of ['Характер', 'Скідпед', 'Недостатня', 'Частота F / R']) expect(state.sub).toContain(`<small>${label}</small>`);
     // A design the diagnoses call dangerous says so in the line.
-    const odd = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: 20 });
+    const odd = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: 20, tyreWidthMmF: 225 });
     expect(titleOf(odd, false).sub).toMatch(/sd-hl-fatal"><small>Небезпечно<\/small> [1-9]/);
   });
 

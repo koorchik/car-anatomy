@@ -12,7 +12,6 @@
 
 import { CARS } from '../data/cars.ts';
 import { RIM_CLEARANCE_M } from '../suspension/templates/tyre-height.ts';
-import { tyreVertical } from '../vehicle/tyre-data.ts';
 import {
   AXLE_KEYS, BOX_GEARS, CAR_KEYS, DAMPER_CHOICES, DAMPER_KINDS, DRIVES, FRONT_LAYOUTS, KNUCKLES, REAR_LAYOUTS, STRUT_DAMPERS,
   SOLID_LATERALS, SOLID_LINKS, SPRING_KINDS, STEERING_ASSISTS, STEERING_GEARS, TYRES,
@@ -20,7 +19,7 @@ import {
   type DesignLayout,
 } from './design.ts';
 import { DEFAULT_CHASSIS, typicalAxle } from './defaults.ts';
-import { axleGeometryOf, rimRadiusM, wheelCentreZM, type AxleGeometry } from './geometry.ts';
+import { axleGeometryOf, axleStiffnessNm, rimRadiusM, wheelCentreZM, type AxleGeometry } from './geometry.ts';
 import { typicalGeometryOn, type TyreFields } from './tyre-fit.ts';
 
 /** Why a limit sits where it does when another parameter (or the model) sets it. */
@@ -116,7 +115,7 @@ export function springForRideHz(sprungKg: number, kt: number, mrSpring: number, 
 function springRange(d: ChassisDesign, end: AxleEnd, g: AxleGeometry | Error, own: number | null): Range {
   if (g instanceof Error) return fixed(5, 500);
   const m = cornerSprungKg(d, end);
-  const kt = tyreVertical(d.tyre).ktNm;
+  const kt = axleStiffnessNm(d, end);
   const at = (hz: number): number => Math.round(springForRideHz(m, kt, g.mrSpring, hz)) / 1000;
   const hardest = at(RIDE_HZ[1]);
   const useful = Math.round(springForRideHz(m, kt, g.mrSpring, RIDE_HZ[1], STIFFEST_OF_TYRE)) / 1000;

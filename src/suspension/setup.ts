@@ -17,6 +17,7 @@ import { Axle, newCornerSample, type CornerSample } from './kinematics.ts';
 import { CornerSolver } from './solve.ts';
 import { coilCompression, coilForce, bumpStopForce, dampingFromZeta, G } from './forces.ts';
 import { patchLengthM, tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
+import { sizedVertical } from '../vehicle/tyre-rating.ts';
 
 export type DamperPreset = 'worn' | 'comfort' | 'sport' | 'track';
 
@@ -277,7 +278,7 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
   axle.sample('left', 0, 0, design);
 
   // Tyre at rest.
-  const tyreData = tyreVertical(corner.tyre);
+  const tyreData = sizedVertical(corner.tyre, corner.tyreSize);
   const freeRadiusM = corner.tyreRadiusM ?? tyreData.freeRadiusM;
   const kt = verticalStiffness(tyreData, setup.pressureBar);
   const ms = corner.sprungKg;

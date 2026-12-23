@@ -15,16 +15,18 @@ import { TyreModel, type Carcass } from '../../scene/suspension/tyre-model.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { tyreAt, type Tyre } from '../../vehicle/tyre.ts';
 import { aligningCurve, aligningPeak, camberNumbers, frictionEnvelope, lateralCurve, lateralPeak, longitudinalCurve, span, tyrePoint, type CamberNumbers } from '../../vehicle/tyre-curves.ts';
-import { tyreVertical, verticalStiffness } from '../../vehicle/tyre-data.ts';
+import { verticalStiffness } from '../../vehicle/tyre-data.ts';
 import { contactPatch, type ContactPatch } from '../../vehicle/tyre-patch.ts';
-import { decodeSidewall, type SidewallCode } from '../../vehicle/tyre-sidewall.ts';
+import { loadRatio, sizedVertical } from '../../vehicle/tyre-rating.ts';
+import { decodeSidewall, isInchSize, type SidewallCode } from '../../vehicle/tyre-sidewall.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { Chart, type Series } from './tyre-charts.ts';
 import { tyreArticleHtml } from './tyre-article.ts';
 
 const DEG = Math.PI / 180;
 
-/** The load every tyre is fitted to (tyreAt), N: a wheel of a 1630 kg car. The slider moves the load away from it. */
+/** The load a tyre of the scene's first size is fitted to (tyreAt), N: a wheel of a 1630 kg car. The slider moves the
+ *  load away from it, and another size takes the load it is made for next to this one (tyre-rating.ts). */
 export const FIT_LOAD_N = 4000;
 /** Ranges of the sliders (suspensions plan, the tyre scene, steps 1, 4 and 7). */
 export const TYRE_RANGES = {
@@ -107,10 +109,17 @@ export interface TyreReading {
   ktNm: number;
 }
 
+/** The size of a state's code, or the first size where the text is no code. */
+const codeOf = (code: string): SidewallCode => decodeSidewall(code) ?? decodeSidewall(DEFAULT_CODE)!;
+
+/** The tyre of a state: its kind, made for the load its size carries next to the scene's first size. */
+export const fitTyre = (s: Pick<TyreState, 'tyre' | 'code'>): Tyre =>
+  tyreAt(s.tyre, FIT_LOAD_N * loadRatio(codeOf(s.code).size, codeOf(DEFAULT_CODE).size));
+
 /** The scene's numbers for a state, without the page: tested and used by the panel. */
-export function readTyre(s: TyreState, fitted: Tyre = tyreAt(s.tyre, FIT_LOAD_N)): TyreReading {
-  const code = decodeSidewall(s.code) ?? decodeSidewall(DEFAULT_CODE)!;
-  const vertical = tyreVertical(s.tyre);
+export function readTyre(s: TyreState, fitted: Tyre = fitTyre(s)): TyreReading {
+  const code = codeOf(s.code);
+  const vertical = sizedVertical(s.tyre, code.size);
   const ktNm = verticalStiffness(vertical, vertical.nominalBar * (1 + s.pressurePct / 100));
   const fz = s.loadKn * 1000;
   const p = tyrePoint(fitted.set, fz, s.alphaDeg * DEG, s.kappaPct / 100, s.camberDeg * DEG);
@@ -168,6 +177,7 @@ export const tyrePanelHtml = (): string => `<section class="susp-bump-controls s
         ${row('tyre-r-patch', t('Пляма, довжина × ширина'))}
       </dl>
       <p class="susp-caption" id="tyre-caption"></p>
+      <p class="susp-note">${t('Коли всі повзунки на нулі, сили не зовсім нульові: справжня шина трохи тягне вбік і рівно, бо так лежать її нитки й так її зроблено.')}</p>
     </section>
     <section class="susp-only-tyre tyre-charts">
       <h3>${t('Сила вздовж і еліпс тертя')}</h3>
@@ -212,7 +222,7 @@ export const tyrePanelHtml = (): string => `<section class="susp-bump-controls s
         ${row('tyre-r-defl', t('Прогин шини'))}
         ${row('tyre-r-len', t('Довжина плями'))}
       </dl>
-      <p class="susp-note">${t('Оцінка: жорсткість росте лінійно з тиском, k = k₀·(1 + 0,8·Δp/p₀), а довжина плями ℓ ≈ 2·√(2·r·F/k): це хорда кола, яке не сплющується, тож справжня пляма коротша. Як тиск змінює бічну й поздовжню силу, модель не знає. Тиск спільний зі сценою «Перешкода» й панеллю «Налаштувати».')}</p>
+      <p class="susp-note">${t('Оцінка: жорсткість росте лінійно з тиском, k = k₀·(1 + 0,8·Δp/p₀), а довжина плями йде за прогином шини δ = F/k за Magic Formula 6.1 з числами однієї виміряної шини. Від розміру шини залежать і її жорсткість, і навантаження, на яке її розраховано. Як тиск змінює бічну й поздовжню силу, модель не знає. Тиск спільний зі сценою «Перешкода» й панеллю «Налаштувати».')}</p>
     </section>`;
 
 /** The scene's article, in the panel's tab about the suspension. */
@@ -224,7 +234,7 @@ export class TyreScene {
   private readonly root: HTMLElement;
   private readonly pressure: { get(): number; set(pct: number): void };
   private state: TyreState = { ...TYRE_DEFAULT };
-  private fitted: Tyre = tyreAt(TYRE_DEFAULT.tyre, FIT_LOAD_N);
+  private fitted: Tyre = fitTyre(TYRE_DEFAULT);
   private readonly charts: { patch: HTMLCanvasElement; lateral: Chart; long: Chart; ellipse: Chart; mz: Chart };
   private patchSize = { w: 0, h: 0 };
   private dirty = true;
@@ -289,7 +299,11 @@ export class TyreScene {
   /** Changes the scene as the panel would. Out-of-range numbers are held at the ends. */
   edit(patch: Partial<TyreState>): void {
     const next = editTyreState(this.state, patch);
-    if (next.tyre !== this.fitted.id) this.fitted = tyreAt(next.tyre, FIT_LOAD_N);
+    if (next.tyre !== this.state.tyre || next.code !== this.state.code) {
+      this.fitted = fitTyre(next);
+      this.curves = null;
+      this.slipCurves = null;
+    }
     this.state = next;
     this.dirty = true;
   }
@@ -355,7 +369,7 @@ export class TyreScene {
     put('tyre-alpha', s.alphaDeg, `${fmt(s.alphaDeg, 1)}°`);
     put('tyre-kappa', s.kappaPct, `${signed(s.kappaPct, 1)} %`);
     put('tyre-camber', s.camberDeg, `${signed(s.camberDeg, 1)}°`);
-    const vertical = tyreVertical(s.tyre);
+    const vertical = sizedVertical(s.tyre, null);
     put('tyre-pressure', s.pressurePct, t('{bar} бар ({pct} %)', { bar: fmt(vertical.nominalBar * (1 + s.pressurePct / 100), 2), pct: signed(s.pressurePct, 0) }));
     setSegment(this.$('tyre-choice'), s.tyre);
     setSegment(this.$('tyre-carcass'), s.carcass);
@@ -393,7 +407,7 @@ export class TyreScene {
     const c = r.code;
     const rows: Array<[string, string]> = [
       [t('Ширина профілю'), t('{value} мм', { value: fmt(c.size.widthMm, 0) })],
-      [t('Висота боковини'), t('{value} мм ({aspect} % ширини)', { value: fmt(c.sidewallMm, 0), aspect: fmt(c.size.aspect, 0) })],
+      [t('Висота боковини'), c.aspectAssumed ? t('близько {value} мм: у написі її немає, старі шини мали 80–82 % ширини', { value: fmt(c.sidewallMm, 0) }) : t('{value} мм ({aspect} % ширини)', { value: fmt(c.sidewallMm, 0), aspect: fmt(c.size.aspect, 0) })],
       [t('Будова каркаса'), c.construction === 'radial' ? t('R — радіальна') : c.construction === 'bias-belted' ? t('B — діагональна з брекером') : t('D — діагональна')],
       [t('Діаметр обода'), t('{inch}″ = {value} мм', { inch: fmt(c.size.rimIn, 0), value: fmt(c.rimMm, 0) })],
       [t('Повний діаметр колеса'), t('{value} мм', { value: fmt(c.outerDiameterMm, 0) })],
@@ -402,7 +416,7 @@ export class TyreScene {
     ];
     const valid = decodeSidewall(s.code) !== null;
     this.$('tyre-decoded').innerHTML =
-      (valid ? '' : `<dt class="tyre-code-bad">${t('Не схоже на розмір шини; показано {code}', { code: DEFAULT_CODE })}</dt><dd></dd>`) +
+      (valid ? '' : `<dt class="tyre-code-bad">${isInchSize(s.code) ? t('Це розмір у дюймах, а ми розбираємо метричний напис; показано {code}', { code: DEFAULT_CODE }) : t('Не схоже на розмір шини; показано {code}', { code: DEFAULT_CODE })}</dt><dd></dd>`) +
       rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   }
 

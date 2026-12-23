@@ -5,7 +5,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { ABS_MIN_MS, AntiLockControl, AxleSplitControl, electronicsOf } from '../src/brakes/abs.ts';
+import { ABS_MIN_MS, AntiLockControl, AxleSplitControl, electronicsOf, RELEASE_OVER_PEAK } from '../src/brakes/abs.ts';
+import { axleLoads, frontLimitG, rearLimitG, type BrakeCar } from '../src/brakes/balance.ts';
 import {
   askAtLeast, askAtMost, BrakeUnit, Modulator, newBrakeDemand, newSensorReadings, OUTLET_PA_S, VALVE, type BrakeController, type BrakeDemand,
 } from '../src/brakes/control.ts';
@@ -13,13 +14,16 @@ import { Hydraulics, newHydraulicState } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { brakeShare, newStopMoment, sampleStop, stopDuration, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
-import { Kmh, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
+import { Kg, Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
 import type { StopWorkerAnswer, StopWorkerRequest } from '../src/data/brake-stops-worker.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
+import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
+import { G } from '../src/vehicle/constants.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
+import { longitudinalPeakN } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf, ROOT } from './import-graph.ts';
 
@@ -40,6 +44,29 @@ const e30 = (surface: SurfaceId, electronics = true): StopRecord => stop({ car: 
 const gt4 = (surface: SurfaceId, electronics = true): StopRecord => stop({ car: GT4, tyre: 'semi', surface, fromKmh: 100, electronics });
 const CARS = [['E30 on street tyres', e30], ['GT4 on semi-slicks', gt4]] as const;
 const ROADS: readonly SurfaceId[] = ['dry', 'wet', 'ice'];
+
+/**
+ * The decelerations at which each axle of the E30 on street tyres locks under a fixed front share, g: the formulas of
+ * the page (balance.ts) with what the axle's own tyre holds along the road under the load it carries then. The feet of
+ * the runs below are taken from here: a tyre that holds more asks for a harder foot and not for another claim.
+ */
+function e30Locks(front: number): { front: number; rear: number } {
+  const chassis = brakeChassis(E30, 'street');
+  const { corners } = chassis;
+  const weight = chassis.massKg * G;
+  const car: BrakeCar = { massKg: Kg(chassis.massKg), frontShare: (2 * corners[FL]!.staticN) / weight, cgHeightM: M(chassis.cgHeightM), wheelbaseM: M(chassis.wheelbaseM) };
+  const limitOf = (axle: 'front' | 'rear'): number => {
+    const { set } = chassisTyres(chassis)[axle === 'front' ? 0 : 1];
+    let z = 1;
+    // The friction follows the load and the load the deceleration; a few rounds settle it.
+    for (let k = 0; k < 20; k++) {
+      const load = axleLoads(car, z)[axle] / 2;
+      z = (axle === 'front' ? frontLimitG : rearLimitG)(car, front, longitudinalPeakN(set, load) / load);
+    }
+    return z;
+  };
+  return { front: limitOf('front'), rear: limitOf('rear') };
+}
 
 /** Every sample of a record, through the same function a scene plays it with. */
 function* moments(r: StopRecord) {
@@ -106,9 +133,12 @@ describe('the anti-lock', () => {
   }
 
   it('puts the heat in the discs, and locked wheels put it in the tyres', () => {
-    expect(brakeShare(e30('dry').result)).toBeGreaterThan(0.85);
-    // The rest is the mean slip, and the Tesla's heavy rear axle slips a little more than the E30's.
-    expect(brakeShare(stop({ car: TESLA, tyre: 'street', fromKmh: 100 }).result)).toBeGreaterThan(0.84);
+    // A tyre takes its slip's share of the heat. The unit lets a wheel go at RELEASE_OVER_PEAK of the slip at which its
+    // tyre holds the most, so on average the wheels slip no more than that, and the discs have the rest.
+    for (const [car, record] of [[E30, e30('dry')], [TESLA, stop({ car: TESLA, tyre: 'street', fromKmh: 100 })]] as const) {
+      const { peakSlip } = unitCarOf(new FreeCar(brakeChassis(car, 'street')));
+      expect(brakeShare(record.result), car).toBeGreaterThan(1 - RELEASE_OVER_PEAK * Math.max(...peakSlip));
+    }
     for (const [, of] of CARS) for (const surface of ROADS) expect(brakeShare(of(surface, false).result)).toBeLessThan(0.1);
   });
 
@@ -170,7 +200,7 @@ describe('stops against road tests', () => {
     expect(Math.abs(tesla() / (130 * 0.3048) - 1)).toBeLessThan(0.15);
   });
 
-  // The plan asks for 15 % of the mean, 46.3 m. The model is 16 % short of it, and so is the ideal anti-lock: on the
+  // The plan asks for 15 % of the mean, 46.3 m. The model is 23 % short of it, and so is the ideal anti-lock: on the
   // site's street tyre no brake makes that stop. When the tyres or the heat close the gap, `it.fails` becomes `it`.
   it.fails('Tesla 60–0 mph within 15 % of the mean of the series, 46.3 m', () => {
     expect(published(TESLA)).toBe(46.3);
@@ -185,22 +215,31 @@ describe('stops against road tests', () => {
 });
 
 describe('locked wheels', () => {
+  const REAR_FIRST = 0.6;
+  const FRONT_FIRST = 0.85;
+  // One foot for both cars: past what locks the axle that each locks first, short of what locks its other one.
+  const [rearFirst, frontFirst] = [e30Locks(REAR_FIRST), e30Locks(FRONT_FIRST)];
+  const enough = Math.max(rearFirst.rear, frontFirst.front);
+  const tooMuch = Math.min(rearFirst.front, frontFirst.rear);
   const swing = (front: number): StopRecord =>
-    stop({ car: E30, tyre: 'street', fromKmh: 160, electronics: false, yawRate: RadS(0.03), split: { front, decelG: 0.88 } });
+    stop({ car: E30, tyre: 'street', fromKmh: 160, electronics: false, yawRate: RadS(0.03), split: { front, decelG: (enough + tooMuch) / 2 } });
+  /** The slips at the first moment at which both wheels of an axle stand. */
+  const asBothLock = (r: StopRecord, a: number, b: number): Float64Array => {
+    for (const m of moments(r)) if (Math.max(m.slip[a]!, m.slip[b]!) < -0.95) return Float64Array.from(m.slip);
+    throw new Error('The axle never locked');
+  };
 
   it('a locked rear axle turns the car round, a locked front one does not', () => {
-    const rear = swing(0.6);
+    expect(tooMuch).toBeGreaterThan(enough);
+    const rear = swing(REAR_FIRST);
     expect(rear.result.maxYaw / DEG).toBeGreaterThan(60);
-    const front = swing(0.85);
+    const front = swing(FRONT_FIRST);
     expect(front.result.maxYaw / DEG).toBeLessThan(5);
     // Each locks the axle it says first, and the other still rolls; the swing itself locks the front wheels later.
-    const m = newStopMoment();
-    sampleStop(rear, 1.7, m);
-    expect(Math.max(m.slip[RL]!, m.slip[RR]!)).toBeLessThan(-0.95);
-    expect(Math.min(m.slip[FL]!, m.slip[FR]!)).toBeGreaterThan(-0.3);
-    sampleStop(front, 1, m);
-    expect(Math.max(m.slip[FL]!, m.slip[FR]!)).toBeLessThan(-0.95);
-    expect(Math.min(m.slip[RL]!, m.slip[RR]!)).toBeGreaterThan(-0.3);
+    const rearLocked = asBothLock(rear, RL, RR);
+    expect(Math.min(rearLocked[FL]!, rearLocked[FR]!)).toBeGreaterThan(-0.3);
+    const frontLocked = asBothLock(front, FL, FR);
+    expect(Math.min(frontLocked[RL]!, frontLocked[RR]!)).toBeGreaterThan(-0.3);
   });
 
   it('with its electronics the same car, disturbed the same, goes straight', () => {
@@ -215,8 +254,18 @@ const setup = (more: Partial<StopSetup>): StopSetup => {
 };
 
 describe('the electronic split of the axles', () => {
-  // The E30's own share would lock its rear first past 0.65 g.
-  const pedal = new Hydraulics(brakesOf(E30)!.spec).pedalFor(Pa(55 * PA_PER_BAR));
+  // On any road that holds more than 0.65 g the E30's own share locks its rear axle first. The foot asks a tenth more
+  // than that takes on these tyres, which is still short of locking the front one.
+  const { spec } = brakesOf(E30)!;
+  const brakes = new ColdBrakes(spec);
+  const locks = e30Locks(brakes.frontShare());
+  const askedG = 1.1 * locks.rear;
+  const chassis = brakeChassis(E30, 'street');
+  const nmPerBar = new Float64Array(WHEELS);
+  brakes.torques(new Float64Array(WHEELS).fill(PA_PER_BAR), new Float64Array(WHEELS), nmPerBar);
+  const newtonsPerBar = nmPerBar.reduce((sum, nm, w) => sum + nm / chassis.corners[w]!.restWheelZM, 0);
+  const bar = (askedG * G * chassis.massKg) / newtonsPerBar;
+  const pedal = new Hydraulics(spec).pedalFor(Pa(bar * PA_PER_BAR));
   const worstRear = (r: StopRecord): number => {
     let worst = 0;
     for (const m of moments(r)) if (m.u > 5) worst = Math.min(worst, m.slip[RL]!);
@@ -224,6 +273,7 @@ describe('the electronic split of the axles', () => {
   };
 
   it('keeps the rear axle from locking where the foot alone would lock it', () => {
+    expect(askedG).toBeLessThan(locks.front);
     const plain = new StopRun(setup({ pedal })).finish();
     const split = new StopRun(setup({ pedal, electronics: (car) => [new AxleSplitControl(car)] })).finish();
     expect(worstRear(plain)).toBeLessThan(-0.95);

@@ -3,8 +3,8 @@
 export const GEAR_TRIM: Record<string, number> = {
   'bmw-m3-e30': 0.347,
   'bmw-m3-e46': 0.193,
-  'civic-type-r-fk8': 0.305,
+  'civic-type-r-fk8': 0.303,
   'porsche-718-cayman-gt4': 0.218,
-  'porsche-911-carrera-t-992': 0.366,
-  'subaru-wrx-sti-va': 0.296,
+  'porsche-911-carrera-t-992': 0.367,
+  'subaru-wrx-sti-va': 0.294,
 };

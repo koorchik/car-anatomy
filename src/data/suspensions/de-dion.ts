@@ -29,6 +29,7 @@ const ALFA_75: PageCar = {
     trackMm: [1368, 1358],
     drive: 'rwd',
     tyres: ['195/60 R14', '195/60 R14'],
+    tyre: 'classic',
     layouts: ['double-wishbone', 'de-dion'],
     axles: [{}, { solidLateral: 'watt', brakeInboard: true }],
   }),

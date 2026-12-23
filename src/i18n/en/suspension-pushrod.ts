@@ -27,4 +27,6 @@ export const SUSPENSION_PUSHROD_EN: Record<string, string> = {
     'The 1965 BRM P261 already had coil-overs worked by rockers. Among road cars, the 2011 Lamborghini Aventador has them: the dampers lie across the car under the windshield and next to the engine. Lamborghini called it the first production car with this suspension, but that is probably an overstatement (to verify).',
   'Геометрія типова: шаблон сайту ставить коромисло на подвійні поперечні важелі. Авто сторінки — заготовка конструктора «Гоночний на коромислах»: 900 кг, сліки, треті пружини на обох осях; усі його цифри ілюстративні.':
     'The geometry is typical: the site’s template puts a rocker on double wishbones. The page’s car is the designer’s “Pushrod racer” preset: 900 kg, slicks, third springs on both axles; all its numbers are illustrative.',
+  'Притискної сили модель не має, тож її межа в повороті й гальмівний шлях цього авто — лише самі шини. Справжнє на швидкості тримає значно більше.':
+    'The model has no downforce, so its cornering limit and stopping distance for this car are the tires alone. The real one holds far more at speed.',
 };

@@ -13,8 +13,12 @@ import { valvetrainDiagnostics } from './valvetrain-diagnostics.ts';
 
 export type Severity = 'fatal' | 'warning' | 'note';
 
-/** Crank axis over the pan's floor beyond which the engine can't sit low in a car (estimate: the deepest catalogue pan, the V2's, has 241 mm). */
-export const DEEP_PAN_MM = 250;
+/**
+ * Crank axis over the pan's floor beyond which the engine can't sit low in its vehicle, mm (estimate). In a car the room
+ * under the crank is what the road leaves: a little more than the deepest car pan of the catalogue takes, the W12's with
+ * 260 mm. A crankcase too big for a car stands in a truck, whose frame leaves room in proportion.
+ */
+export const deepPanMm = (bore: number, stroke: number): number => Math.max(270, 2.2 * (stroke / 2 + 0.55 * bore));
 /** Oil over the pickup's bell at the limiter on a level road below which a pan is short of oil (estimate). */
 export const LOW_OIL_MM = 20;
 
@@ -184,7 +188,7 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
   }
   if (!rotary) {
     const lube = lubricationFigures(d);
-    if (lube.crankHeightMm > DEEP_PAN_MM) {
+    if (lube.crankHeightMm > deepPanMm(d.bore, d.stroke)) {
       add('deep-pan', 'warning', t('Глибокий піддон'), t('Вісь колінвала стоїть на {mm} мм над дном піддона: двигун доведеться посадити вище, або піддон зачепить дорогу.', { mm: Math.round(lube.crankHeightMm) }), t('Менше оливи або сухий картер з окремим баком.'));
     }
     if (lube.immersionMm < LOW_OIL_MM) {

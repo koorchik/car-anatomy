@@ -98,7 +98,7 @@
     "min": [
       -2.5161,
       -0.3549,
-      0.1666
+      0.1437
     ],
     "max": [
       -1.921,
@@ -151,17 +151,17 @@
     ],
     "front.left.rackEnd": [
       0.077,
-      0.3195,
+      0.3155,
       0.3776
     ],
     "front.left.strutTop": [
       -0.057,
-      0.5995,
+      0.5955,
       0.7996
     ],
     "front.left.wheelCentre": [
       0,
-      0.7695,
+      0.7655,
       0.3296
     ],
     "front.right.contact": [
@@ -171,17 +171,17 @@
     ],
     "front.right.rackEnd": [
       0.077,
-      -0.3195,
+      -0.3155,
       0.3776
     ],
     "front.right.strutTop": [
       -0.057,
-      -0.5995,
+      -0.5955,
       0.7996
     ],
     "front.right.wheelCentre": [
       0,
-      -0.7695,
+      -0.7655,
       0.3296
     ],
     "rear.left.contact": [
@@ -196,12 +196,12 @@
     ],
     "rear.left.strutTop": [
       -2.427,
-      0.597,
+      0.59,
       0.8022
     ],
     "rear.left.wheelCentre": [
       -2.484,
-      0.767,
+      0.76,
       0.3322
     ],
     "rear.right.contact": [
@@ -216,12 +216,12 @@
     ],
     "rear.right.strutTop": [
       -2.427,
-      -0.597,
+      -0.59,
       0.8022
     ],
     "rear.right.wheelCentre": [
       -2.484,
-      -0.767,
+      -0.76,
       0.3322
     ]
   },

@@ -678,7 +678,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
 
   // The lap.
   const pt = buildLapPowertrain(parts.design, parts.published, vehicle, perf, lapBox);
-  const lap = buildLap(car, vehicle, tyre.id, pt);
+  const lap = buildLap(car, donor, vehicle, tyre.id, pt);
   yield;
 
   // Cruise fuel in top gear.
