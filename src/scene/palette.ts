@@ -57,6 +57,12 @@ export const GAS_COLORS = {
 /** A part that failed (markDamaged), and a part past its limit (a bump stop squeezed hard, a joint over its angle). */
 export const DAMAGE = '#ff2a10';
 
+/**
+ * The five lanes of the comparison of tyres, in their order: the lane, its curve on the chart and its row in the tables.
+ * Told apart by every kind of colour vision on the site's dark ground; a lane keeps its colour whatever stands in it.
+ */
+export const TYRE_LANE = ['#b89736', '#25966a', '#0f92f7', '#d54d1d', '#af76bc'] as const;
+
 /** The gearbox's power path: warm orange, as bright as the share of the input power a mesh carries. */
 export const POWER = '#ea6a15';
 

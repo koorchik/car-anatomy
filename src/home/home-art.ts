@@ -470,6 +470,33 @@ function carDesignerArt(): string {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The tyres: five of them from the front, each with its own tread, and a bend one of them does not hold.
+
+function tyreArt(): string {
+  const treads = [
+    // Ribs and slanted grooves, the summer tyre's.
+    'M-7 -34 V34 M0 -34 V34 M7 -34 V34 M-13 -20 L-7 -26 M13 -20 L7 -26 M-13 4 L-7 -2 M13 4 L7 -2 M-13 28 L-7 22 M13 28 L7 22',
+    // Blocks, the winter one's.
+    'M0 -34 V34 M-13 -24 L0 -16 L13 -24 M-13 -8 L0 0 L13 -8 M-13 8 L0 16 L13 8 M-13 24 L0 32 L13 24',
+    // The two grooves of a semi-slick.
+    'M-5 -34 V34 M5 -34 V34',
+  ];
+  const tyre = (x: number, tread: string, hot: boolean): string => `<g transform="translate(${x} 66)">
+      <rect class="${hot ? 'a-hot' : 'a-strong'} a-fill-dark" x="-15" y="-36" width="30" height="72" rx="8" />
+      <path class="${hot ? 'a-hot' : 'a-line'}" d="${tread}" />
+    </g>`;
+  return svg(
+    '0 0 240 140',
+    `${tyre(38, treads[0]!, false)}${tyre(82, treads[1]!, true)}${tyre(126, treads[2]!, false)}
+    <path class="a-line" d="M160 126 C160 74 186 38 232 30 M184 126 C184 88 202 62 232 56" />
+    <path class="a-hot" d="M172 126 C172 92 168 62 152 28" stroke-dasharray="6 5" />
+    <path class="a-cool" d="M176 126 C176 80 196 50 232 43" />
+    <path class="a-ghost" d="M12 104 H148" />`,
+    'art-tyre',
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // The brake: a drilled disc that turns between the pads of its caliper.
 
 function brakeArt(): string {
@@ -529,6 +556,7 @@ const ARTS: Record<ArtId, () => string> = {
   gearbox: gearboxArt,
   drivetrain: drivetrainArt,
   suspension: suspensionArt,
+  tyre: tyreArt,
   brake: brakeArt,
   oil: oilArt,
   'engine-designer': engineDesignerArt,

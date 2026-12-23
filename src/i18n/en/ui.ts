@@ -15,6 +15,8 @@ export const UI_EN: Record<string, string> = {
   'Компоновки': 'Layouts',
   'Свій привід': 'Design your own',
   'Підвіски': 'Suspensions',
+  'Шини': 'Tires',
+  'П’ять шин': 'Five tires',
   'Гальма': 'Brakes',
   'готуємо': 'coming soon',
   'Показники': 'Performance',
