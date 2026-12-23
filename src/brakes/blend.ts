@@ -37,40 +37,46 @@ export type BlendMode = (typeof BLEND_MODES)[number];
 /**
  * The hardest the motors brake, g. On the accelerator the site's own lift-off level [estimate, control/motors.ts]; under a
  * by-wire pedal what Bosch gives for its unit, up to 0.3 g (docs/research/brakes.md, 1).
+ * @source brakes/regen-level
  */
 export const REGEN_LEVEL_G: Readonly<Record<BlendScheme, number>> = { accelerator: REGEN_G, 'by-wire': 0.3 };
 
-/** The motors start to let go here, and are done at REGEN_FADE_SPEED [estimate]. */
+/** The motors start to let go here, and are done at REGEN_FADE_SPEED [estimate]. @source brakes/blend-lags */
 export const HANDOVER_FROM = (2 * REGEN_FADE_SPEED) as Ms;
+/** @source brakes/blend-lags */
 export const HANDOVER_TO = REGEN_FADE_SPEED as Ms;
 
-/** How late the by-wire unit hears what the motors gave, s, as a first-order lag [estimate]. */
+/** How late the by-wire unit hears what the motors gave, s, as a first-order lag [estimate]. @source brakes/blend-lags */
 export const ANSWER_LAG_S = 0.05 as S;
-/** How late a driver's foot follows a deceleration that is missing, s, as a first-order lag [estimate]. */
+/** How late a driver's foot follows a deceleration that is missing, s, as a first-order lag [estimate]. @source brakes/blend-lags */
 export const DRIVER_LAG_S = 0.3 as S;
 
 /**
  * What a battery takes. All of it an estimate: makers do not publish the limits of their batteries' control.
  * At most ACCEPT_PER_H of its energy an hour, for the seconds of a braking; less from ACCEPT_FULL_TO on, in proportion, to
  * nothing when full; all of it from ACCEPT_WARM up, and nothing from ACCEPT_COLD down.
+ * @source brakes/battery-accept
  */
 export const ACCEPT_PER_H = 2.5;
+/** @source brakes/battery-accept */
 export const ACCEPT_FULL_TO = 0.9;
+/** @source brakes/battery-accept */
 export const ACCEPT_WARM = 20 as Celsius;
+/** @source brakes/battery-accept */
 export const ACCEPT_COLD = -10 as Celsius;
 
 export type TractionBattery = Pick<BatteryDef, 'nominalV' | 'capacityAh'>;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-/** The electric power a battery takes at this charge, 0…1, and temperature, W. */
+/** The electric power a battery takes at this charge, 0…1, and temperature, W. @source brakes/battery-accept */
 export function acceptedW(b: TractionBattery, soc: number, temp: Celsius): W {
   const room = clamp((1 - soc) / (1 - ACCEPT_FULL_TO), 0, 1);
   const warmth = clamp((temp - ACCEPT_COLD) / (ACCEPT_WARM - ACCEPT_COLD), 0, 1);
   return ((batteryEnergyJ(b) / 3600) * ACCEPT_PER_H * room * warmth) as W;
 }
 
-/** The motors' share left at this speed by the hand-over to the pads. */
+/** The motors' share left at this speed by the hand-over to the pads. @source brakes/regen-share */
 export const handover = (v: Ms): number => clamp((v - HANDOVER_TO) / (HANDOVER_FROM - HANDOVER_TO), 0, 1);
 
 /** What holds the motors' part where it is. */
@@ -115,6 +121,7 @@ export interface BlendInput {
   antiLock: boolean;
 }
 
+/** @source brakes/regen-share */
 export class RegenBlend {
   readonly car: BlendCar;
   readonly scheme: BlendScheme;

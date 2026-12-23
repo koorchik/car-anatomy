@@ -25,7 +25,7 @@ import { HeatedBrake, type HeatOptions } from './thermal.ts';
 import type { Celsius, M3, Ms, N, Pa, RadS, S, W } from './units.ts';
 import type { WheelBrakes } from './wheel-brakes.ts';
 
-/** How often the banked joules go into the heat, s: the plan's 10 ms. */
+/** How often the banked joules go into the heat, s: the plan's 10 ms. @source brakes/heat-bank */
 export const HEAT_STEP = 0.01 as S;
 
 /** The electronics as the system sees them: the foot's pressure at each wheel in, the valves' out. */
@@ -42,6 +42,7 @@ export interface BrakeSystemOptions<Sensors> extends HeatOptions {
   unit?: PressureUnit<Sensors>;
 }
 
+/** @source brakes/heat-bank */
 export class BrakeSystem<Sensors = never> implements WheelBrakes {
   readonly spec: BrakeSpec;
   readonly hydraulics: Hydraulics;
@@ -210,4 +211,5 @@ export class BrakeSystem<Sensors = never> implements WheelBrakes {
   }
 }
 
+/** @source brakes/numerics */
 const SCALARS = 8;

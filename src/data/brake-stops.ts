@@ -78,7 +78,7 @@ export function brakeChassis(id: string, tyre?: TyreId): Chassis {
   return made;
 }
 
-/** The pressure at which the brakes of a request with a split of its own ask what it says, Pa: any will do. */
+/** The pressure at which the brakes of a request with a split of its own ask what it says, Pa: any will do. @source brakes/numerics */
 const SPLIT_PA = Pa(1e7);
 /** Lines that give that pressure at every wheel for the foot of the request: no booster, no limiter. */
 const plainLines = (spec: BrakeSpec): Hydraulics => new Hydraulics({ ...spec, booster: { kind: 'none' }, rearLimiter: null });

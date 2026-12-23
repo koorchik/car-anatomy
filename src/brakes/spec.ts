@@ -163,6 +163,7 @@ export interface SpecProblem {
 /**
  * What is impossible about a spec, an empty list for a sound one. It repairs nothing: the designer's resolve moves
  * values, this only says which cannot stand. Bounds are those of road cars, wide.
+ * @source brakes/spec-limits
  */
 export function specProblems(spec: BrakeSpec): SpecProblem[] {
   const out: SpecProblem[] = [];

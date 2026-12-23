@@ -34,17 +34,17 @@ import type { WheelBrakes } from '../wheel-brakes.ts';
 import { readSensors, unitCarOf } from './free-car-unit.ts';
 import { STOP_CAR, STOP_STRIDE, STOP_WHEEL, type StopEnd, type StopRecord, type StopResult } from './stop-record.ts';
 
-/** The step of the run: short enough for the tyre's slip under a valve that opens and shuts, s. */
+/** The step of the run: short enough for the tyre's slip under a valve that opens and shuts, s. @source brakes/numerics */
 export const STOP_STEP_S = 1 / 3000;
-/** Steps between two samples of the record: 5 ms. */
+/** Steps between two samples of the record: 5 ms. @source brakes/numerics */
 const STEPS_PER_SAMPLE = 15;
-/** The most a test's driver presses, N (FMVSS 135: 65–500 N). */
+/** The most a test's driver presses, N (FMVSS 135: 65–500 N). @source brakes/test-pedal */
 export const PEDAL_MAX = 500 as N;
-/** The car has stopped below this speed, m/s. */
+/** The car has stopped below this speed, m/s. @source brakes/numerics */
 const STOPPED_MS = 0.05;
-/** Slip and cycles are counted above this speed, m/s: slower, a slip says little. */
+/** Slip and cycles are counted above this speed, m/s: slower, a slip says little. @source brakes/numerics */
 const COUNT_ABOVE_MS = 3;
-/** Slower than this a recorded slip is read at it, m/s. */
+/** Slower than this a recorded slip is read at it, m/s. @source brakes/numerics */
 const SLOWEST_MS = 0.5;
 
 /** Who turns the steering wheel: the front wheels' steer for this step, positive to the left, from what the car does. */
@@ -77,6 +77,7 @@ export interface StopSetup {
   maxS?: S;
 }
 
+/** @source brakes/stop-energy */
 export class StopRun {
   readonly car: FreeCar;
   readonly unit: BrakeUnit;
@@ -294,6 +295,7 @@ export class StopRun {
  * The same stop with the ideal anti-lock of the suspension section, which knows the true slip and works without
  * valves: brakingDistance on any surface. A yardstick and no lower bound: it steers the torque smoothly, and the E30's
  * rear axle hops under it on a dry road, so a real unit stops that car shorter.
+ * @source brakes/ideal-stop
  */
 export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu'>, stepS = STOP_STEP_S as S): M {
   const car = new FreeCar(setup.chassis, { tyre: setup.tyre });

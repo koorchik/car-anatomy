@@ -78,6 +78,7 @@ function overrunFor(car: string): Overrun {
 /**
  * The pull of a car whose drive the site has no gears of: its published 0–100 km/h as one constant power, an estimate.
  * The runs only need how long the brakes cool between two stops.
+ * @source brakes/stops-start
  */
 function pullOfFigure(car: CarBody): (v: Ms) => N {
   const seconds = car.published.zeroTo100S;
@@ -123,7 +124,7 @@ export function heatLapOf(id: string, tyre?: TyreId): LapTrace {
   return lapFor(design, engineFacts(car.engine) ?? design.factory?.published ?? null, vehicleSpec(car), tyre ?? car.tyre.id);
 }
 
-/** From where a car stops when nobody says: 100 km/h, or the whole tens that it reaches with ease. */
+/** From where a car stops when nobody says: 100 km/h, or the whole tens that it reaches with ease. @source brakes/stops-start */
 function stopsFrom(id: string): Ms {
   const top = carBodyById(id)!.published.vmaxKmh * 0.95;
   return top > 100 ? TEN_STOPS_RUN.from : Ms((Math.floor(top / 10) * 10) / 3.6);
