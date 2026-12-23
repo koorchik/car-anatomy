@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { offences } from './no-russian-rule.ts';
+import { offences, russianSites } from './no-russian-rule.ts';
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -12,6 +12,8 @@ const walk = (dir: string): string[] =>
     return statSync(path).isDirectory() ? walk(path) : /\.(?:ts|css|html|json|svg|md)$/.test(path) ? [path] : [];
   });
 const files = [...walk('src'), 'index.html'];
+// The working notes may name a car while they explain why it is not on the site, but rest on no Russian source.
+const notes = [...walk('docs'), 'CLAUDE.md', 'README.md'];
 
 describe('no Russian cars', () => {
   it('the search would find what it is for', () => {
@@ -21,6 +23,10 @@ describe('no Russian cars', () => {
     expect(offences("'https://www.auto-data.net/en/lada-2107-1.5-71hp', 'https://uk.wikipedia.org/wiki/%D0%92%D0%90%D0%97-2101'")).toEqual(['ВАЗ', 'lada']);
     expect(offences('ValveState, газ, нива, лада, PLURAL, натуральний, ЗАЗ-1102 «Таврія», МеМЗ-245, https://www.auto-data.net/ru-x')).toEqual([]);
     expect(offences("'https://uk.wikipedia.org/wiki/Природний_газ', 'https://en.wikipedia.org/wiki/Natural_gas_vehicle', 'https://www.ultimatespecs.com/car-specs/Brazil', 'https://magazine.example.com/thesaurus', 'https://ru.example.com.ua/'")).toEqual([]);
+  });
+
+  it.each(notes)('%s rests on no Russian site', (file) => {
+    expect(russianSites(readFileSync(file, 'utf8'))).toEqual([]);
   });
 
   it.each(files)('%s names none and links to no Russian site', (file) => {

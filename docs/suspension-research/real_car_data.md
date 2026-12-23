@@ -10,7 +10,7 @@
 | **W** | Wikipedia via fetch. Use for classifying layouts, not for calibration. |
 | **D** | Derived by me from a cited number (unit conversion, slope). The arithmetic is mine, not the source's. |
 
-Research effort: this ran well past the suggested tool-call budget because the car list is long, and many cells are still empty. Several sites could not be opened at all: caranddriver.com (blocked for the search tool), edmunds.com, s2ki.com and jlwranglerforums.com (403), core.ac.uk (403), vazbook.ru and aubito.ru (DNS failure), gitlab.lrz.de (timeout), mazdausa portal (connection refused).
+Research effort: this ran well past the suggested tool-call budget because the car list is long, and many cells are still empty. Several sites could not be opened at all: caranddriver.com (blocked for the search tool), edmunds.com, s2ki.com and jlwranglerforums.com (403), core.ac.uk (403), gitlab.lrz.de (timeout), mazdausa portal (connection refused).
 
 ## Which real cars have verified numbers, and for which parameters?
 
@@ -72,7 +72,7 @@ Blank means not found. Units are as published.
 | Jeep Wrangler YJ, 1987-95 | leaf springs, track bars, ARBs; Dana 30 front, Dana 35 rear (Dana 44 optional some years) | | | | | | | [W](https://en.wikipedia.org/wiki/Jeep_Wrangler_(YJ)) |
 | UAZ-469, standard wheelbase | live axle, coil / live axle, leaf | 1700 kg infobox vs 1650 kg with fuel in the specs section (the article does not reconcile them) | | 2380 mm | 1453/1453 mm | | 215 SR 15 | [W](https://en.wikipedia.org/wiki/UAZ-469) |
 | Lada Riva 2105/2107 (2107: 1982-2012) | "coil spring suspension all round" | | | 2424 mm | | | | [W](https://en.wikipedia.org/wiki/Lada_Riva) |
-| VAZ-2107, 1.5 L, 72 hp | independent coil / dependent coil | | | | | | | [Auto.ru](https://auto.ru/catalog/cars/vaz/2107/2307270/2307271/specifications/), E |
+| VAZ-2107, 1.5 L, 72 hp | independent coil / dependent coil | | | | | | | [W](https://en.wikipedia.org/wiki/Lada_Riva) gives coil springs all round; the layout per axle, engine and power are not verified |
 | Daewoo/ZAZ Lanos | "built upon that of a Daewoo Nexia" | 990-1177 kg range | | 2520 mm | | | | [W](https://en.wikipedia.org/wiki/Daewoo_Lanos) |
 | VW Golf Mk3 (1H) FWD; syncro variants | spring strut / torsion beam; syncro semi-trailing arm | | | | | | | [Workshop manual](https://workshop-manuals.com/volkswagen/golf-mk3/running_gear/wheels_tyres._axle_align/wheel_alignment/specifications_for_wheel_alignment_vehicles_with_front_and_four-wheel_drive/), X |
 | Skoda Octavia Mk1 (1U) FWD | spring strut / twist beam | | | | | | | [Workshop manual](https://workshop-manuals.com/skoda/octavia-mk1/chassis/technical_data/technical_data/chassis_specified_values/), X |
@@ -109,8 +109,8 @@ Blank means not found. Units are as published.
 | Honda Civic Si 2008 | | | 0 ±2 mm | | 2 (+2/−1) mm | | | [Manual](https://manuals.autorepairshq.com/Honda/2008/Civic%20Si%20L4-2.0L/Repair%20and%20Diagnosis/Maintenance/Alignment/Specifications), E |
 | Tesla Model S 2021+, non-Track Package | −0.75° ±0.45° | 4.90° ±0.50° | limits in 0.10° / out 0.20° | −1.75° ±1.00° | limits in 0.05° / in 0.35° | not stated on this page | unladen chassis height 134.2 mm F, 133.5 mm R | [Tesla manual](https://service.tesla.com/docs/ModelS/ServiceManual/Palladium/en-us/GUID-6537652C-5A32-4F97-95B9-A624A267EA2C.html), X |
 | Tesla Model S 2021+, Track Package | −1.0° (min −0.8°, max −1.5°) | 5.00° ±0.30° | in 0.05° / out 0.15° | | in 0.15° / in 0.25° | | revised 2023-09-26 | same |
-| Renault Logan, generation not stated | 0°10′ ±30′ | 2°42′ ±30′ | 0°10′ ±10′ | | | [camber, castor, pivot not adjustable; toe by track rod sleeves](https://www.scribd.com/doc/287080102/Service-Logan) (E, garbled) | | [aubito.ru](https://aubito.ru/en/renault-logan/wheel-alignment-angles-for-renault-logan), E, could not open |
-| VAZ-2103/-2106/-2107 | | 3°40′…4°20′ (E, from a search excerpt whose source page I could not identify among the results) | | | | [caster set by suspension geometry, adjusted at lower arm mounts, most labour-intensive](https://www.zr.ru/archive/zr/2010/10/temnyi-ugol) (X) | | none usable |
+| Renault Logan L90, first generation | −0°10′ ±30′ | 2°42′ ±30′ | out 0°10′ ±10′, both wheels | −0°51′ ±15′ | in 0°44′ ±15′, both wheels | camber, caster and pivot not adjustable; toe by the track rod sleeves | W1 188.4 mm, W2 291.6 mm on 14-inch rims, empty, half-full tank | [Renault workshop manual, 2005, pages 30A-15 to 30A-18](https://archive.org/details/ManualDeTallerRenaultLogan), X |
+| VAZ-2103/-2106/-2107 | | 3°40′…4°20′ (E, from a search excerpt whose source page I could not identify among the results) | | | | caster set by suspension geometry, adjusted at the lower arm mounts (source removed, not verified) | | none usable |
 
 #### Table C: Independent performance data
 

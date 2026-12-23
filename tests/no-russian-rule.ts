@@ -27,6 +27,11 @@ const decoded = (url: string): string => {
   }
 };
 
+/** Every distinct link to a Russian site in the text, for the working notes, where a car may still be named. */
+export const russianSites = (text: string): string[] => [
+  ...new Set([text, ...[...text.matchAll(LINK)].map(([url]) => decoded(url))].flatMap((part) => [...part.matchAll(SITE)].map((m) => m[0]))),
+];
+
 /** Every distinct offending name or site in the text. */
 export const offences = (text: string): string[] => {
   const links = [...text.matchAll(LINK)].map(([url]) => decoded(url));
