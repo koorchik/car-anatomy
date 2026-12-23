@@ -547,7 +547,7 @@ export class SumpPage {
   private renderOil(litres: number): void {
     const s = this.source;
     const text = { litres: fmt(litres, Number.isInteger(Math.round(litres * 100) / 10) ? 1 : 2) };
-    const mark = s.kind === 'car' ? oilMark(s.car.engineId) : 'sourced';
+    const mark = s.kind === 'car' ? oilMark(s.car.engineId) : s.design.oilL === null ? 'estimate' : 'sourced';
     const oil = mark === 'estimate'
       ? t('Оливи з фільтром {litres} л: оцінка за об’ємом двигуна.', text)
       : mark === 'unverified'
