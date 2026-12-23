@@ -19,9 +19,17 @@ import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { designFromRecord } from '../src/gearbox-designer/presets.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
 import { lapFor, lapGearbox, lapLevelOf, lapPowertrain, lapTopSpeed, lapZeroTo100, pointLapFor, testTrack } from '../src/lubrication/scenario.ts';
-import { lapCarDrive } from '../src/data/car-drive.ts';
+import { lapAwdDrive, lapCarDrive } from '../src/data/car-drive.ts';
+import { CAR_LIST } from '../src/data/cars.ts';
+import { awdCarById } from '../src/data/awd-cars.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
+import { evaluate } from '../src/designer/physics.ts';
+import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
+import { awdSteadyTopSpeed } from '../src/drivetrain/awd-figures.ts';
+import { fullLoadTorque } from '../src/drivetrain/engine-stub.ts';
+import { lapTorqueCurve } from '../src/lubrication/torque.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
-import { drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
+import { awdPowertrain, drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap } from '../src/vehicle/lap.ts';
 import { TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
@@ -42,7 +50,7 @@ describe('the car builder against the sections', () => {
     const page = evaluateGearbox(designFromRecord(gearboxById(car.gearbox!)!));
     expect(Math.abs(p.zeroTo100S! / page.zeroTo100S! - 1)).toBeLessThan(0.03);
     expect(Math.abs(p.vmaxKmh / page.vmaxKmh - 1)).toBeLessThan(0.03);
-    const oil = lapFor(designFromSpec(engineById(car.engine)!), engineFacts(car.engine)?.powerHp ?? null, vehicleSpec(car), car.tyre.id);
+    const oil = lapFor(designFromSpec(engineById(car.engine)!), engineFacts(car.engine) ?? null, vehicleSpec(car), car.tyre.id);
     expect(p.lapTimeS).toBe(oil.lapTime);
   });
 
@@ -97,25 +105,25 @@ describe('the oil page and the gearbox page', () => {
   const page = (id: string) => {
     const c = SUMP_CARS.find((x) => x.car === id)!;
     const design = designFromSpec(engineById(c.engineId)!);
-    const hp = engineFacts(c.engineId)?.powerHp ?? null;
-    return { c, design, hp };
+    const published = engineFacts(c.engineId) ?? null;
+    return { c, design, published };
   };
   const geared = SUMP_CARS.filter((c) => c.car && lapCarDrive(c.car)).map((c) => c.car!);
 
-  it('drive the Civic Type R FK8, the 911 Carrera T and the 718 Cayman GT4 (its PDK) on their real gearboxes and the other cars on the stand-in box', () => {
+  it('drive the Civic Type R FK8, the 911 Carrera T, the 718 Cayman GT4 (its PDK) and the four-wheel-drive WRX STI on their real gearboxes and the other cars on the stand-in box', () => {
     expect([...geared].sort()).toEqual(['civic-type-r-fk8', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992']);
     for (const c of SUMP_CARS) {
-      const box = lapGearbox(page(c.car!).design, page(c.car!).hp, c.vehicle);
-      expect(box.gearbox, c.car).toBe(geared.includes(c.car!) ? driveCarById(c.car!)!.gearbox : null);
+      const box = lapGearbox(page(c.car!).design, page(c.car!).published, c.vehicle);
+      expect(box.gearbox, c.car).toBe(geared.includes(c.car!) ? driveCarById(c.car!)!.gearbox : (awdCarById(c.car!)?.gearbox ?? null));
     }
   });
 
   it.each(geared)('%s: every sample of the lap turns the engine at the speed of its real gear', (id) => {
-    const { c, design, hp } = page(id);
+    const { c, design, published } = page(id);
     const cd = lapCarDrive(id)!;
-    const pt = lapPowertrain(design, hp, c.vehicle);
+    const pt = lapPowertrain(design, published, c.vehicle);
     const real = drivetrainPowertrain(cd, { torqueAt: () => 0, idleRpm: pt.idleRpm, redlineRpm: pt.redlineRpm, tyreRadiusM: c.vehicle.tyreRadiusM });
-    const trace = lapFor(design, hp, c.vehicle, 'street');
+    const trace = lapFor(design, published, c.vehicle, 'street');
     const used = new Set<number>();
     for (let i = 0; i < trace.v.length; i++) {
       const g = trace.gear[i]!;
@@ -128,9 +136,9 @@ describe('the oil page and the gearbox page', () => {
   });
 
   it.each(geared)('%s: the oil page\'s top speed and 0–100 are the gearbox page\'s', (id) => {
-    const { c, design, hp } = page(id);
+    const { c, design, published } = page(id);
     const cd = lapCarDrive(id)!;
-    const box = lapGearbox(design, hp, c.vehicle);
+    const box = lapGearbox(design, published, c.vehicle);
     const gearboxPage = evaluateGearbox(designFromRecord(gearboxById(driveCarById(id)!.gearbox)!));
     const builder = evaluateBuild(factoryBuild(id));
     // The figure the oil page prints is the one the gearbox designer and the car builder print.
@@ -139,7 +147,7 @@ describe('the oil page and the gearbox page', () => {
     expect(box.vmaxGear).toBe(gearboxPage.vmaxGear);
     // And the lap really drives that car: its own drive, which has no tyre slip in the engine's speed, meets the road
     // load within 1 % of the gearbox page's steady top speed, in the same gear.
-    const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, hp, c.vehicle));
+    const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, published, c.vehicle));
     expect(Math.abs((lapTop.v * 3.6) / (steadyTopSpeed(cd).v * 3.6) - 1)).toBeLessThan(0.01);
     expect(String(lapTop.gear)).toBe(steadyTopSpeed(cd).gear);
     expect(box.published).toEqual({ vmaxKmh: cd.car.published.vmaxKmh, zeroTo100S: cd.car.published.zeroTo100S });
@@ -150,18 +158,75 @@ describe('the oil page and the gearbox page', () => {
   });
 
   it.each(geared)('%s: the real gearbox changes the lap', (id) => {
-    const { c, design, hp } = page(id);
+    const { c, design, published } = page(id);
     const { carId: _, ...generic } = c.vehicle;
     // Both as point laps: the generic car has no record to transfer weight with.
-    const ideal = simulateLap(testTrack(), generic, TYRES.street, lapPowertrain(design, hp, generic));
-    const real = pointLapFor(design, hp, c.vehicle, 'street');
+    const ideal = simulateLap(testTrack(), generic, TYRES.street, lapPowertrain(design, published, generic));
+    const real = pointLapFor(design, published, c.vehicle, 'street');
     expect(Math.abs(real.lapTime - ideal.lapTime)).toBeGreaterThan(0.2);
+  });
+});
+
+describe('the WRX STI on its own six-speed', () => {
+  const ID = 'subaru-wrx-sti-va';
+  const c = SUMP_CARS.find((x) => x.car === ID)!;
+  const design = designFromSpec(engineById(c.engineId)!);
+  const published = engineFacts(c.engineId)!;
+
+  // Subaru of America's 2015 press kit: 3.636, 2.235, 1.521, 1.137, 0.971 and 0.756 with a 3.90 final drive. The
+  // record's teeth and rolling radius put them within 1.5 % here; the evenly stepped stand-in was out by up to 27 %.
+  const RATIOS = [3.636, 2.235, 1.521, 1.137, 0.971, 0.756];
+  const FINAL = 3.9;
+
+  it('turns the engine at the speed of its real gears, on the lap too', () => {
+    const pt = lapPowertrain(design, published, c.vehicle);
+    const real = awdPowertrain(lapAwdDrive(ID)!, { torqueAt: () => 0, idleRpm: pt.idleRpm, redlineRpm: pt.redlineRpm, tyreRadiusM: c.vehicle.tyreRadiusM });
+    RATIOS.forEach((ratio, k) => {
+      const rpm = ((100 / 3.6 / c.vehicle.tyreRadiusM) * ratio * FINAL * 30) / Math.PI;
+      expect(Math.abs(real.gearRpm(k, 100 / 3.6) / rpm - 1), `gear ${k + 1}`).toBeLessThan(0.015);
+    });
+    const trace = lapFor(design, published, c.vehicle, 'street');
+    for (let i = 0; i < trace.v.length; i++) {
+      const g = trace.gear[i]!;
+      const rpm = real.gearRpm(g - 1, trace.v[i]!);
+      expect(trace.rpm[i]!).toBeCloseTo(g === 1 ? Math.max(rpm, real.launchRpm) : rpm, 0);
+    }
+  });
+
+  it('has the top speed and the 0–100 of the drivetrains\' pages', () => {
+    const box = lapGearbox(design, published, c.vehicle);
+    const top = awdSteadyTopSpeed(lapAwdDrive(ID)!, c.vehicle.roadLoad);
+    expect(box.vmaxKmh).toBe(top.v * 3.6);
+    const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, published, c.vehicle));
+    expect(Math.abs((lapTop.v * 3.6) / box.vmaxKmh - 1)).toBeLessThan(0.01);
+    // Its 0–100 is the site's, from the worker the page asks; the lap's own cached one is for one driven axle only.
+    expect(lapZeroTo100(c.vehicle)).toBeNull();
+    expect(siteZeroTo100(ID)).toBeGreaterThan(4);
+  });
+});
+
+describe('one engine on the lap, the dyno and the gearbox pages', () => {
+  const engines = [...new Set(CAR_LIST.map((car) => car.engine))].filter((id) => engineById(id) && engineFacts(id)?.torqueNm);
+
+  it.each(engines)('%s: the lap pulls the published power and torque, and the dyno\'s torque at every speed', (id) => {
+    const spec = engineById(id)!;
+    const facts = engineFacts(id)!;
+    const points = evaluate({ ...designFromSpec(spec), factory: null }).points;
+    const curve = lapTorqueCurve(points, facts);
+    const map = catalogueTorqueMap(spec);
+    let peak = 0;
+    for (const p of points) {
+      peak = Math.max(peak, curve.at(p.rpm));
+      expect(curve.at(p.rpm), `${p.rpm} rpm`).toBeCloseTo(fullLoadTorque(map, (p.rpm * Math.PI) / 30), 3);
+    }
+    expect(Math.abs(peak / facts.torqueNm! - 1)).toBeLessThan(0.03);
+    expect(Math.abs(curve.peakPowerW / 735.5 / facts.powerHp - 1)).toBeLessThan(0.03);
   });
 });
 
 describe('the canonical lap (L2) across the pages', () => {
   const designOf = (engineId: string) => designFromSpec(engineById(engineId)!);
-  const hpOf = (engineId: string) => engineFacts(engineId)?.powerHp ?? null;
+  const publishedOf = (engineId: string) => engineFacts(engineId) ?? null;
 
   it('is L2 for every car of the oil page, and the point lap only for a visitor\'s engine in the generic car', () => {
     expect(CANONICAL_LAP_LEVEL).toBe('L2');
@@ -173,14 +238,14 @@ describe('the canonical lap (L2) across the pages', () => {
   it.each(SUMP_CARS.map((c) => c.car!))('%s: one lap time on the oil page and in the lap scene, on every tyre', (id) => {
     const c = SUMP_CARS.find((x) => x.car === id)!;
     for (const tyre of TYRE_IDS) {
-      const oil = lapFor(designOf(c.engineId), hpOf(c.engineId), c.vehicle, tyre);
+      const oil = lapFor(designOf(c.engineId), publishedOf(c.engineId), c.vehicle, tyre);
       const scene = lapSceneData(id, tyre);
       expect(scene.transfer.trace.lapTime, tyre).toBe(oil.lapTime);
     }
     // And the car builder, on the car's own tyres, for a car it builds.
     const donor = DONORS.find((d) => d.id === id);
     if (donor) {
-      const oil = lapFor(designOf(donor.engine), hpOf(donor.engine), vehicleSpec(donor), donor.tyre.id);
+      const oil = lapFor(designOf(donor.engine), publishedOf(donor.engine), vehicleSpec(donor), donor.tyre.id);
       expect(evaluateBuild(factoryBuild(id)).lapTimeS).toBe(oil.lapTime);
     }
   });
@@ -188,7 +253,7 @@ describe('the canonical lap (L2) across the pages', () => {
   it.each(OVERVIEW_CARS.filter((id) => hasCarLap(id)))('%s: one lap time on the car\'s lap, the oil page and the lap scene', (id) => {
     const car = carLapData(id);
     const c = SUMP_CARS.find((x) => x.car === id)!;
-    const oil = lapFor(designOf(c.engineId), hpOf(c.engineId), c.vehicle, car.tyre);
+    const oil = lapFor(designOf(c.engineId), publishedOf(c.engineId), c.vehicle, car.tyre);
     expect(car.level).toBe(CANONICAL_LAP_LEVEL);
     expect(car.trace.lapTime).toBe(oil.lapTime);
     expect(car.trace.lapTime).toBe(lapSceneData(id, car.tyre).transfer.trace.lapTime);

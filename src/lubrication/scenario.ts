@@ -4,11 +4,13 @@
 // (src/suspension/lap.ts). The generic car (an engine from the catalogue outside the page's cars, or from the
 // designer) has no record to transfer weight with and laps as a point mass (L1); the page says which.
 
-import { lapCarDrive } from '../data/car-drive.ts';
+import { lapAwdDrive, lapCarDrive } from '../data/car-drive.ts';
 import { CARS } from '../data/cars.ts';
-import type { Design } from '../designer/design.ts';
-import { drivetrainPowertrain } from '../drivetrain/powertrain.ts';
+import type { Design, PublishedFigures } from '../designer/design.ts';
+import { awdSteadyTopSpeed } from '../drivetrain/awd-figures.ts';
+import { awdPowertrain, drivetrainPowertrain } from '../drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../drivetrain/runs.ts';
+import type { CarDrive } from '../drivetrain/car-model.ts';
 import { evaluate, type Performance } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SumpKind, SystemsSpec } from '../engine/systems-spec.ts';
@@ -32,15 +34,19 @@ const laps = new Map<string, LapTrace>();
 
 /**
  * The powertrain of this engine in this car: the one the oil page's lap drives, and the lap with weight transfer. A car
- * whose record the gearbox section can drive (lapCarDrive) laps on its real gearbox (stage K7, lap level L1); every
+ * whose record the gearbox section can drive (lapCarDrive, or lapAwdDrive with both axles driven) laps on its real
+ * gearbox (stage K7, lap level L1); every
  * other car on the stand-in box. `perf` saves a caller that already ran the model the second run: only its points are
  * read, and they do not depend on the factory calibration.
  */
-export function lapPowertrain(design: Design, publishedHp: number | null, car: VehicleSpec, perf: Pick<Performance, 'points'> = evaluate({ ...design, factory: null })): Powertrain {
-  const torque = lapTorqueCurve(perf.points, publishedHp);
+export function lapPowertrain(design: Design, published: PublishedFigures | null, car: VehicleSpec, perf: Pick<Performance, 'points'> = evaluate({ ...design, factory: null })): Powertrain {
+  const torque = lapTorqueCurve(perf.points, published);
   const idleRpm = Math.max(600, design.factory?.idleRpm ?? 800);
   const drive = car.carId ? lapCarDrive(car.carId) : null;
-  if (drive) return drivetrainPowertrain(drive, { torqueAt: torque.at, idleRpm, redlineRpm: design.rpmLimit, tyreRadiusM: car.tyreRadiusM });
+  const own = { torqueAt: torque.at, idleRpm, redlineRpm: design.rpmLimit, tyreRadiusM: car.tyreRadiusM };
+  if (drive) return drivetrainPowertrain(drive, own);
+  const four = car.carId ? lapAwdDrive(car.carId) : null;
+  if (four) return awdPowertrain(four, own);
   return idealGearbox({
     torqueAt: torque.at,
     idleRpm,
@@ -59,11 +65,12 @@ export function lapPowertrain(design: Design, publishedHp: number | null, car: V
  */
 export const lapLevelOf = (car: VehicleSpec): LapLevel => (car.carId && CARS[car.carId] ? CANONICAL_LAP_LEVEL : 'L1');
 
-function cachedLap(level: LapLevel, design: Design, publishedHp: number | null, car: VehicleSpec, tyre: TyreId): LapTrace {
-  const key = JSON.stringify([level, design, publishedHp, car, tyre]);
+function cachedLap(level: LapLevel, design: Design, published: PublishedFigures | null, car: VehicleSpec, tyre: TyreId): LapTrace {
+  const figures = published && [published.powerHp, published.powerRpm, published.torqueNm, published.torqueRpm];
+  const key = JSON.stringify([level, design, figures, car, tyre]);
   const hit = laps.get(key);
   if (hit) return hit;
-  const pt = lapPowertrain(design, publishedHp, car);
+  const pt = lapPowertrain(design, published, car);
   const record = level === 'L2' && car.carId ? CARS[car.carId] : undefined;
   const lap = record ? transferLap(testTrack(), car, TYRES[tyre], pt, gripChassisFor(record, TYRES[tyre])) : simulateLap(testTrack(), car, TYRES[tyre], pt);
   if (laps.size > 24) laps.clear();
@@ -72,13 +79,13 @@ function cachedLap(level: LapLevel, design: Design, publishedHp: number | null, 
 }
 
 /** The lap of this car with this engine on these tyres, at its level (lapLevelOf). Cached: the oil runs share it. */
-export function lapFor(design: Design, publishedHp: number | null, car: VehicleSpec, tyre: TyreId): LapTrace {
-  return cachedLap(lapLevelOf(car), design, publishedHp, car, tyre);
+export function lapFor(design: Design, published: PublishedFigures | null, car: VehicleSpec, tyre: TyreId): LapTrace {
+  return cachedLap(lapLevelOf(car), design, published, car, tyre);
 }
 
 /** The same car's point lap (L1), with no weight transfer: the lesson of the suspensions' lap scene. */
-export function pointLapFor(design: Design, publishedHp: number | null, car: VehicleSpec, tyre: TyreId): LapTrace {
-  return cachedLap('L1', design, publishedHp, car, tyre);
+export function pointLapFor(design: Design, published: PublishedFigures | null, car: VehicleSpec, tyre: TyreId): LapTrace {
+  return cachedLap('L1', design, published, car, tyre);
 }
 
 /** The gearbox the lap drives, as the oil page names it. */
@@ -122,13 +129,22 @@ export function lapTopSpeed(car: VehicleSpec, pt: Powertrain): { v: number; gear
  * Which gearbox the lap of this engine in this car drives, and its top speed. A car on its real gearbox is the car of
  * its record, engine included (the oil page's catalogue cars), so its top speed is the gearbox section's.
  */
-export function lapGearbox(design: Design, publishedHp: number | null, car: VehicleSpec): LapGearbox {
+export function lapGearbox(design: Design, published: PublishedFigures | null, car: VehicleSpec): LapGearbox {
+  const four = car.carId ? lapAwdDrive(car.carId) : null;
+  if (four) {
+    const top = awdSteadyTopSpeed(four, car.roadLoad);
+    return ownBox(four, top);
+  }
   const drive = car.carId ? lapCarDrive(car.carId) : null;
   if (!drive) {
-    const top = lapTopSpeed(car, lapPowertrain(design, publishedHp, car));
+    const top = lapTopSpeed(car, lapPowertrain(design, published, car));
     return { gearbox: null, name: null, gears: DRIVELINE.gears, vmaxKmh: top.v * 3.6, vmaxGear: top.gear, published: null };
   }
-  const top = steadyTopSpeed(drive, car.roadLoad);
+  return ownBox(drive, steadyTopSpeed(drive, car.roadLoad));
+}
+
+/** The figures of a car on its own gearbox. */
+function ownBox(drive: Pick<CarDrive, 'car' | 'gearbox' | 'gears'>, top: { v: number; gear: string }): LapGearbox {
   const p = drive.car.published;
   return {
     gearbox: drive.gearbox.id,
@@ -144,8 +160,8 @@ const standingStarts = new Map<string, number | null>();
 
 /**
  * 0–100 km/h of a car with a real gearbox: the gearbox section's standing start (runs.ts quasiStaticRun, its shifts
- * taking their time, which the lap's do not), so the oil page gives the gearbox page's figure. Null for a car on the
- * stand-in box. Cached: the run takes a few hundred milliseconds.
+ * taking their time, which the lap's do not), so the oil page gives the gearbox page's figure. A car with both axles
+ * driven has it from data/site-time.ts. Null for that car and for one on the stand-in box. Cached: the run takes a few hundred milliseconds.
  */
 export function lapZeroTo100(car: VehicleSpec): number | null {
   const id = car.carId;

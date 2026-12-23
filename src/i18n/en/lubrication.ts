@@ -212,11 +212,14 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Ціле авто на тому самому місці траси, на його заводських шинах': 'The whole car at the same place of the track, on its factory tires',
   'Те саме місце кола на сцені «Коло» підвісок, на тих самих шинах': 'The same place of the lap in the suspensions’ “Lap” scene, on the same tires',
   'Максимальна швидкість {kmh} км/год ({gear}-а передача).': 'Top speed {kmh} km/h (gear {gear}).',
-  'На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, яке їздить у розділі «Коробки передач».':
-    'The lap uses a stand-in {gears}-speed transmission with an efficiency of {eff}. It takes a real transmission only for a car that drives in the Transmissions section.',
+  'На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, чию трансмісію описано на сайті.':
+    'The lap uses a stand-in {gears}-speed transmission with an efficiency of {eff}. It takes a real transmission only for a car whose drivetrain the site describes.',
   'На колі справжня {gears}-ступінчаста коробка цього авто, {name}, як на <a href="{href}">сторінці коробки</a>.':
     'The lap uses this car’s real {gears}-speed transmission, the {name}, as on <a href="{href}">the transmission page</a>.',
   '0–100 км/год: рахую…': '0–100 km/h: working it out…',
+  'На колі справжня {gears}-ступінчаста коробка цього авто, {name}, з повним приводом, як на <a href="{href}">сторінці його приводу</a>.':
+    'The lap uses this car’s real {gears}-speed transmission, the {name}, with all four wheels driven, as on <a href="{href}">the page of its drivetrain</a>.',
+  '0–100 км/год за {s} с: розгін з місця всіма чотирма колесами, з часом на перемикання.': '0–100 km/h in {s} s: a standing start on all four wheels, with time for the shifts.',
   '0–100 км/год за {s} с: розгін з місця, як на сторінці коробки, з часом на перемикання.': '0–100 km/h in {s} s: a standing start as on the transmission page, with time for the shifts.',
   '0–100 км/год за {s} с: розгін з місця, як у конструкторі коробки; перемикання тут без розриву тяги.': '0–100 km/h in {s} s: a standing start as in the transmission designer; here the shifts do not break the pull.',
   'Виробник заявляє {kmh} км/год.': 'The maker claims {kmh} km/h.',

@@ -40,7 +40,7 @@ export function* awdDriveSteps(car: CarRecord, build: CarBuild): Generator<void,
   yield;
   const run = yield* awdRunSteps(cd);
   const vehicle = vehicleSpec(car);
-  const lap = lapFor(design, engine.publishedHp, vehicle, car.tyre.id);
+  const lap = lapFor(design, engine.published, vehicle, car.tyre.id);
   yield;
   const chassisDesign = catalogueEntry(car.id)?.design;
   if (!chassisDesign) throw new Error(`drive: ${car.id} has no chassis model`);

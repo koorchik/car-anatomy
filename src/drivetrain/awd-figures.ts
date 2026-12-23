@@ -22,14 +22,17 @@ const RPM = 30 / Math.PI;
  * case's gears lose nothing in the model. Tyre slip is left out: a few per cent of speed at most.
  */
 export function awdWheelForceN(ad: AwdDrive, g: CarGear, v: number, range: Range = 'high'): number | null {
-  const r = primaryRadius(ad);
-  const overall = overallRatio(ad, g.name, range);
-  const omegaIn = (v / r) * overall;
+  const omegaIn = (v / primaryRadius(ad)) * overallRatio(ad, g.name, range);
   if (omegaIn * RPM > ad.map.limitRpm) return null;
+  return awdForceFromInput(ad, g, fullLoadTorque(ad.map, omegaIn), omegaIn, range);
+}
+
+/** The same force from torque T at the gearbox input, N: runs.ts forceFromInput on four wheels. */
+export function awdForceFromInput(ad: AwdDrive, g: CarGear, torque: number, omegaIn: number, range: Range = 'high'): number {
   const spin = ad.spinLoss.a * Math.sign(omegaIn) + ad.spinLoss.b * omegaIn;
   const s = ad.centre.frontShare;
   const axles = s * ad.front.efficiency + (1 - s) * ad.rear.efficiency;
-  return (overall * axles * (g.efficiency * fullLoadTorque(ad.map, omegaIn) - spin)) / r;
+  return (overallRatio(ad, g.name, range) * axles * (g.efficiency * torque - spin)) / primaryRadius(ad);
 }
 
 /** The best force any forward gear gives at v in this range, with the gear; null when every gear is past its limit. */

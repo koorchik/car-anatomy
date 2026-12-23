@@ -170,7 +170,7 @@ function lapPeakPowerW(car: CarRecord): number {
   // An engine the catalogue has no page for is a design to begin with (src/data/design-engines.ts).
   const design = spec ? designFromSpec(spec) : designEngineById(car.engine) && decodeDesign(car.engine.slice(DESIGN_ENGINE_PREFIX.length));
   if (!design) throw new Error(`${car.id}: no engine ${car.engine}`);
-  return lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine)?.powerHp ?? null).peakPowerW;
+  return lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine) ?? null).peakPowerW;
 }
 
 export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibration {

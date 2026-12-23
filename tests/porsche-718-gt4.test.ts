@@ -137,7 +137,7 @@ describe('the same record on every page', () => {
     expect(SUMP_CARS.map((s) => s.car)).toContain('porsche-cayman-s-981');
     expect(c.vehicle).toEqual(vehicleSpec(car));
     const spec = engineById(ENGINE)!;
-    const lap = lapFor(designFromSpec(spec), engineFacts(ENGINE)?.powerHp ?? null, c.vehicle, 'street');
+    const lap = lapFor(designFromSpec(spec), engineFacts(ENGINE) ?? null, c.vehicle, 'street');
     const run = oilRun(buildEngine(spec), systemsOf(spec), c.vehicle, lap, { kind: 'integrated-dry', oilDeltaL: 0, accumulator: false, place: c.well });
     expect(run.summary.belowNeedS).toBe(0);
   });
@@ -167,7 +167,7 @@ describe('a ready car of the site', () => {
   it('laps the oil page on its PDK, not on the stand-in box', () => {
     expect(lapCarDrive(ID)?.gearbox.id).toBe(PDK);
     const c = sumpCarFor(ENGINE)!;
-    const box = lapGearbox(designFromSpec(engineById(ENGINE)!), engineFacts(ENGINE)?.powerHp ?? null, c.vehicle);
+    const box = lapGearbox(designFromSpec(engineById(ENGINE)!), engineFacts(ENGINE) ?? null, c.vehicle);
     expect(box.gearbox).toBe(PDK);
     expect(box.gears).toBe(7);
   });
