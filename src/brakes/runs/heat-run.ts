@@ -24,6 +24,18 @@ export const STAND_MAX = 1800 as S;
 export const BRAKE_STEP = 0.01 as S;
 const ACCELERATE_STEP = 0.05 as S;
 const STAND_STEP = 1 as S;
+/** Nothing in a steady descent is quick, and the heat takes as many steps of its own as it needs. */
+const DESCEND_STEP = 0.1 as S;
+
+/** The steps of a run: while the foot comes down on the pedal, while it holds, speeding up, down a hill, standing. */
+export interface HeatSteps {
+  ramp: S;
+  brake: S;
+  accelerate: S;
+  descend: S;
+  stand: S;
+}
+export const HEAT_STEPS: Readonly<HeatSteps> = { ramp: BRAKE_STEP, brake: BRAKE_STEP, accelerate: ACCELERATE_STEP, descend: DESCEND_STEP, stand: STAND_STEP };
 /** Time between two samples of the record in each phase. */
 const SAMPLE_EVERY: Readonly<Record<HeatPhase, number>> = { brake: 0.05, accelerate: 0.25, descend: 1, lap: 0.1, stand: 5 };
 /** Steps between two looks at the clock of a portion. */
@@ -36,6 +48,8 @@ export interface HeatRunOptions extends HeatOptions {
   water?: number;
   /** How long the car stands after the run with its brakes off, up to STAND_MAX. */
   stand?: S;
+  /** Coarser steps for figures that must come at once (the brake designer's); HEAT_STEPS by default. */
+  steps?: Readonly<HeatSteps>;
 }
 
 /** The most and the least since it was reset: a stop's figures, or a lap's. */
@@ -51,6 +65,7 @@ export class HeatRun {
   readonly car: HeatCar;
   readonly system: BrakeSystem;
   readonly braking: QuasiBraking;
+  readonly steps: Readonly<HeatSteps>;
   readonly result: HeatResult = {
     stops: [], laps: [], fluidAt: 0 as S, fluidMax: -Infinity as Celsius, lostAt: null, standsAt: null,
     energy: { kinetic: 0 as J, grade: 0 as J, brakes: 0 as J, tyres: 0 as J, drag: 0 as J, engine: 0 as J },
@@ -74,6 +89,7 @@ export class HeatRun {
 
   constructor(car: HeatCar, spec: BrakeSpec, options: HeatRunOptions, script: (run: HeatRun) => Generator<void, void>) {
     this.car = car;
+    this.steps = options.steps ?? HEAT_STEPS;
     const [front, rear] = car.radius;
     this.system = new BrakeSystem(spec, { ...options, radius: [front, front, rear, rear] });
     if (options.water !== undefined) this.system.water = options.water;
@@ -104,8 +120,9 @@ export class HeatRun {
       this.v = 0 as Ms;
       this.braking.release();
       this.braking.decel = 0 as Ms2;
-      for (let left = stand; left > 1e-9; left -= STAND_STEP) {
-        this.move(0 as Ms, Math.min(STAND_STEP, left) as S);
+      const step = this.steps.stand;
+      for (let left = stand; left > 1e-9; left -= step) {
+        this.move(0 as Ms, Math.min(step, left) as S);
         yield;
       }
     }
@@ -159,12 +176,13 @@ export class HeatRun {
   *accelerate(to: Ms): Generator<void, void> {
     this.phase = 'accelerate';
     this.braking.release();
+    const step = this.steps.accelerate;
     while (this.v < to) {
       const a = fullThrottle(this.car, this.v);
       if (a < LEAST_PULL) throw new Error(`the car does not reach ${(to * 3.6).toFixed(0)} km/h`);
       this.braking.decel = -a as Ms2;
-      const dt = Math.min(ACCELERATE_STEP, (to - this.v) / a) as S;
-      this.move(dt < ACCELERATE_STEP ? to : ((this.v + a * dt) as Ms), dt);
+      const dt = Math.min(step, (to - this.v) / a) as S;
+      this.move(dt < step ? to : ((this.v + a * dt) as Ms), dt);
       yield;
     }
   }
@@ -187,15 +205,14 @@ export class HeatRun {
     if (braking.missing > watch.missing) watch.missing = braking.missing;
     for (let k = 0; k < 2; k++) {
       const brake = system.heat[k * RL]!;
-      const { surface, bulk } = brake;
+      const { surface, bulk, fluid } = brake;
       if (surface > watch.face[k]!) watch.face[k] = surface;
       if (bulk < watch.coldest[k]!) watch.coldest[k] = bulk;
       if (bulk > watch.hottest[k]!) watch.hottest[k] = bulk;
-    }
-    const { fluid } = system.heat[0]!;
-    if (fluid > result.fluidMax) {
-      result.fluidMax = fluid;
-      result.fluidAt = this.t;
+      if (fluid > result.fluidMax) {
+        result.fluidMax = fluid;
+        result.fluidAt = this.t;
+      }
     }
   }
 
