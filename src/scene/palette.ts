@@ -262,3 +262,15 @@ export const HEAT_PAINT = [
   { celsius: 560, fresh: '#f07a1c', turned: '#f4d435' },
   { celsius: 610, fresh: '#c9202b', turned: '#f1f0ea' },
 ] as const;
+
+/**
+ * The forces on a drum brake's shoes (src/scene/brakes/drum-brake.ts): the drum's pressure along the lining, the push
+ * of the cylinder or the cable and of the link between floating shoes, and the drum's drag, by whether it pulls the
+ * shoe further on or throws it off.
+ */
+export const SHOE_FORCE = {
+  pressure: '#4fd2c2',
+  push: '#a5e06a',
+  dragOn: '#ff7a3a',
+  dragOff: '#6fa8ff',
+} as const;
