@@ -34,7 +34,8 @@ import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { BRAKE_CATALOGUE } from '../src/ui/brakes/catalogue.ts';
 import { limitText, slid, stepOf } from '../src/ui/brakes/designer/controls.ts';
 import { effectsHtml, figureRows, metricsOf, tone } from '../src/ui/brakes/designer/figures.ts';
-import { busyLines, firstLock, footState, newFootState } from '../src/ui/brakes/designer/foot.ts';
+import { busyLines, firstLock, footState, gripOf, newFootState } from '../src/ui/brakes/designer/foot.ts';
+import { BrakeRunner } from '../src/ui/brakes/designer/runner.ts';
 import { findingHtml, tableHtml } from '../src/ui/brakes/designer/results.ts';
 import { brakeDesignerRoute, designFromPath, DESIGNER_SCENES, ownTyre, presetFromPath, stateFromQuery, type PageState } from '../src/ui/brakes/designer/route.ts';
 import { designerTitle } from '../src/ui/brakes/designer/title.ts';
@@ -322,6 +323,31 @@ describe('The two brakes in 3D', () => {
       const model = pair(d, 'high');
       model.update([coldCorner(), coldCorner()]);
       model.setView('mechanism');
+  it('are worked out as long as anybody waits for them', async () => {
+    const sent: { id?: number; drop?: number }[] = [];
+    let answer: (e: { data: unknown }) => void = () => {};
+    vi.stubGlobal('Worker', class {
+      set onmessage(f: typeof answer) { answer = f; }
+      postMessage(m: { id?: number; drop?: number }): void { sent.push(m); }
+    });
+    const runner = new BrakeRunner();
+    const request = { code: 'x', run: 'laps' } as const;
+    // The findings want the laps, and the scene shows the same ones until the visitor picks another run.
+    const findings = runner.get(request);
+    void runner.get(request);
+    runner.drop(request);
+    expect(sent).toHaveLength(1);
+    answer({ data: { id: sent[0]!.id, record: 'laps' } });
+    expect(await findings).toBe('laps');
+    // One nobody waits for is dropped, and asked for anew.
+    const other = { code: 'y', run: 'laps' } as const;
+    void runner.get(other);
+    runner.drop(other);
+    expect(sent.at(-1)).toEqual({ drop: sent[1]!.id });
+    void runner.get(other);
+    expect(sent).toHaveLength(4);
+  });
+
       model.setView('solid');
       model.setCut(true);
       model.setHeatMode('scale');

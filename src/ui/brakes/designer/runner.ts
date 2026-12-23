@@ -27,6 +27,8 @@ export class BrakeRunner {
   private worker: Worker | null | undefined;
   private readonly jobs = new Map<number, Job>();
   private readonly kept = new Map<string, Promise<AnyRecord>>();
+  /** How many wait for each run in work: the page's findings and a scene may want the same laps. */
+  private readonly wanted = new Map<string, number>();
   private next = 1;
 
   get<K extends DesignRunKind>(request: DesignRunRequest & { run: K }): Promise<RecordOf<K>> {
@@ -38,10 +40,15 @@ export class BrakeRunner {
       run = this.start(request);
       // A failed run is not kept: the next request tries again.
       const mine = run;
-      run.catch(() => {
+      const done = (): void => void this.wanted.delete(key);
+      run.then(done, () => {
+        done();
         if (this.kept.get(key) === mine) this.kept.delete(key);
       });
+      this.wanted.set(key, 0);
     }
+    const waiting = this.wanted.get(key);
+    if (waiting !== undefined) this.wanted.set(key, waiting + 1);
     this.kept.set(key, run);
     if (this.kept.size > KEEP) this.kept.delete(this.kept.keys().next().value!);
     return run as Promise<RecordOf<K>>;
@@ -49,10 +56,14 @@ export class BrakeRunner {
 
   /** A run nobody waits for any more, a design changed meanwhile, is not finished. */
   drop(request: DesignRunRequest): void {
+    const key = keyOf(request);
+    const waiting = this.wanted.get(key) ?? 0;
+    if (waiting > 1) return void this.wanted.set(key, waiting - 1);
     for (const [id, job] of this.jobs) {
-      if (keyOf(job.request) !== keyOf(request)) continue;
+      if (keyOf(job.request) !== key) continue;
       this.jobs.delete(id);
-      this.kept.delete(keyOf(request));
+      this.kept.delete(key);
+      this.wanted.delete(key);
       this.worker?.postMessage({ drop: id } satisfies RunMessage<DesignRunRequest>);
     }
   }
