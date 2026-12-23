@@ -310,3 +310,6 @@ export const SKID_MARK = '#101315';
 
 /** The lamps at the tail of a car that brakes, on the flat pictures of a stop. */
 export const STOP_LAMP = '#ff3320';
+
+/** The most the tyre could give under the wheel now, behind the force it does give (src/scene/brakes/abs-corner.ts). */
+export const GRIP_LIMIT = '#ece6d6';

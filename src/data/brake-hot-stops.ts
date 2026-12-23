@@ -7,8 +7,8 @@ import { Ms } from '../brakes/units.ts';
 import { easyTop, heatCarOf, stopsFrom } from './brake-heat.ts';
 import { stopPartsOf, type StopRequest } from './brake-stops.ts';
 
-/** `split` is not here: brakes with a chosen split have no heat, only the car's own do. */
-export type HotStopRequest = Omit<StopRequest, 'split'>;
+/** `split` and `panel` are not here: brakes with a chosen split have no heat, only the car's own do. */
+export type HotStopRequest = Omit<StopRequest, 'split' | 'panel'>;
 
 /** The recorded stop after ten from 100 km/h, or from the most that the car reaches with ease, on a dry road and the same tyres. */
 export function hotStopRunOf(request: HotStopRequest): HotStopRun {

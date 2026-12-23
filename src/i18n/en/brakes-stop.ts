@@ -48,7 +48,7 @@ export const BRAKES_STOP_EN: Record<string, string> = {
   'Позначки: перші три з огляду Green (2000), 2,5 с закладають у розрахунок доріг. Ці оцінки оскаржують, тому тут повзунок.':
     'The marks: the first three are from Green’s review (2000), 2.5 s is what roads are designed for. The estimates are disputed, hence a slider.',
   'у кожного авто свої': 'each car on its own',
-  'Працює': 'Working',
+  'Працює': 'On',
   'Вимкнено': 'Off',
   'Холодні': 'Cold',
   'Після 10 зупинок': 'After 10 stops',

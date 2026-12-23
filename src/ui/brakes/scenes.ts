@@ -30,10 +30,20 @@ const SERVO: SceneFacts = {
 };
 const loadServo = () => withDictionaries(['brakes-servo', 'brake-drum', 'brakes-corner'], () => import('./servo-scene.ts')).then((m) => new m.ServoScene());
 
+const ABS: SceneFacts = {
+  id: 'abs',
+  opens: 'readable',
+  overlays: () => ({ label: t('Сили'), title: t('Сила дороги, пляма контакту й мітки ковзання') }),
+  spaceLabel: () => t('Загальмувати або зупинити показ'),
+  time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.1, 0.05, 0.02], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
+};
+const loadAbs = () => withDictionaries(['brakes-abs', 'brakes-corner', 'brake-hydraulics'], () => import('./abs-scene.ts')).then((m) => new m.AbsScene());
+
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() },
   { id: 'servo', label: () => t('Самопідсилення'), make: () => new LazyScene(SERVO, loadServo) },
   { id: 'heat', label: () => t('Нагрів'), make: () => new LazyScene(HEAT, loadHeat) },
+  { id: 'abs', label: () => t('ABS'), make: () => new LazyScene(ABS, loadAbs) },
 ];
 
 export const sceneModule = (id: string): SceneModule | undefined => SCENE_MODULES.find((m) => m.id === id);

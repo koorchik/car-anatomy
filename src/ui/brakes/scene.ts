@@ -6,7 +6,7 @@
 import type { BrakePage, BrakeSceneId } from '../../data/brakes.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
 import type { SceneModel } from '../../scene/model-types.ts';
-import type { SectionContext, TimeCapabilities, TimeMode } from '../../shell/section.ts';
+import type { PanelSizes, SectionContext, StatusCard, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 
 /** The page as a scene sees it. */
@@ -49,11 +49,22 @@ export interface BrakeScene {
   /** Draws a frame; `dt` is 0 while the page is held still. */
   frame(dt: number): void;
   time(): TimeCapabilities;
+  /** What the scene's labels and the page's title keep of the stage, so that the model stands clear of them; without it the shell's own framing holds. */
+  cover?(viewport: Viewport): PanelSizes['cover'];
+  /** After every layout, which frames the whole model anew: a scene with a look of its own takes it again. */
+  laidOut?(): void;
   /** What Space does while it is held. */
   press(on: boolean): void;
   /** What the shared switch over the model shows here, and what the help says of Space; without them the forces, and the brake held. */
   overlays?(): { label: string; title: string } | undefined;
   spaceLabel?(): string | undefined;
+}
+
+/** How far a status card reaches from the window's right edge where a long title has pushed it down beside the model, px; 0 up beside the title, and on a phone, where the cards are a strip. */
+export function cardReachPx(host: SceneHost, card: StatusCard): number {
+  if (host.phone) return 0;
+  const box = card.el.getBoundingClientRect();
+  return box.height > 0 && box.top > host.ctx.slots.title.parent.getBoundingClientRect().bottom ? Math.ceil(window.innerWidth - box.left) : 0;
 }
 
 /** The scene's own elements: markup with this attribute belongs to the scene of this id. */

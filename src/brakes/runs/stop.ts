@@ -55,6 +55,11 @@ export interface StopHands {
   steer(car: FreeCar, dt: S): Rad;
 }
 
+/** Whose foot is on the pedal: the force now, from what the car does, `since` the foot touched it. */
+export interface StopFoot {
+  force(car: FreeCar, since: S): N;
+}
+
 export interface StopSetup {
   chassis: Chassis;
   /** The tyre; the chassis's own by default. */
@@ -72,6 +77,8 @@ export interface StopSetup {
   /** The foot's force, PEDAL_MAX by default, and how long it takes to get there. */
   pedal?: N;
   pedalRampS?: S;
+  /** A foot of its own in place of both. */
+  foot?: StopFoot;
   /** The disturbance: a yaw rate the car has as the foot comes down. */
   yawRate?: RadS;
   /** Who steers this car; held straight without. */
@@ -180,7 +187,7 @@ export class StopRun {
       return;
     }
     const since = (this.steps - this.brakeStep) * dt;
-    const force = (setup.pedal ?? PEDAL_MAX) * Math.min(1, since / (setup.pedalRampS ?? BRAKE_RAMP_S));
+    const force = setup.foot ? setup.foot.force(car, since as S) : (setup.pedal ?? PEDAL_MAX) * Math.min(1, since / (setup.pedalRampS ?? BRAKE_RAMP_S));
     if (force !== this.pedal || since === 0) {
       this.pedal = force;
       setup.hydraulics.solve(force as N, this.foot);

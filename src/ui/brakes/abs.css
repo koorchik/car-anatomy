@@ -1,0 +1,355 @@
+/* The scene 'ABS' of the brakes' pages: its charts, its counter and the strip with both cars. Only tokens here. */
+
+/* The first visit's hint and the scale bar stand over the strip. */
+body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-section-away])) {
+  --tools-h: calc(var(--tool-row-h, 62px) + 104px);
+}
+
+/* The modulator's names over the model */
+.brk-a-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.brk-a-labels[hidden],
+.brk-a-labels.off {
+  display: none;
+}
+
+.brk-a-labels span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 6px;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  background: var(--status-glass);
+  border-radius: var(--r-1);
+}
+
+.brk-a-labels span.on {
+  color: var(--warn);
+}
+
+/* The strip over the tools */
+.brk-a-strip {
+  position: absolute;
+  left: calc(var(--stage-left, 0px) + 18px);
+  right: calc(var(--stage-right, 0px) + 18px);
+  bottom: calc(var(--dash-h) + var(--tool-row-h, 62px) + var(--s-4));
+  max-width: 900px;
+  margin-inline: auto;
+  padding: var(--s-1) var(--s-3);
+  pointer-events: none;
+  background: var(--status-glass);
+  border-radius: var(--r-2);
+}
+
+.brk-a-strip[hidden] {
+  display: none;
+}
+
+.brk-a-lane {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 23px;
+}
+
+.brk-a-lane-name {
+  flex: 0 0 84px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.brk-a-track {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  /* A car on the line stands before it. */
+  margin-left: 44px;
+  border-bottom: 1px solid var(--bone-dim);
+  background: repeating-linear-gradient(90deg, var(--bone-dim) 0 1px, transparent 1px var(--tick, 10%)) 0 100% / 100% 6px no-repeat;
+}
+
+.brk-a-car,
+.brk-a-stop,
+.brk-a-skid {
+  position: absolute;
+  bottom: 0;
+}
+
+/* The nose is where the distance is read. */
+.brk-a-car {
+  width: 44px;
+  margin-left: -44px;
+}
+
+.brk-a-car svg {
+  display: block;
+  width: 44px;
+  height: 16px;
+  fill: var(--intake);
+}
+
+.brk-a-car circle {
+  fill: var(--petrol-deep);
+  stroke: var(--bone);
+}
+
+#brk-a-lane-without .brk-a-car svg {
+  fill: var(--bad);
+}
+
+.brk-a-lane.ghost .brk-a-car svg {
+  fill-opacity: 0.25;
+  stroke: var(--bone);
+  stroke-dasharray: 3 2;
+}
+
+.brk-a-stop {
+  margin-left: 6px;
+  font-size: 16px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.brk-a-skid {
+  height: 3px;
+  margin-left: -8px;
+  background: var(--bad);
+}
+
+.brk-a-lane.waiting .brk-a-track > * {
+  visibility: hidden;
+}
+
+.brk-a-scale {
+  margin: 1px 0 0 136px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--bone-dim);
+}
+
+/* The charts */
+.dash > .brk-a-chart-col {
+  flex: 1 1 300px;
+  min-width: 0;
+  max-width: 470px;
+  padding-block: 8px 4px;
+}
+
+.brk-a-chart {
+  width: 100%;
+}
+
+.brk-a-curve {
+  stroke: var(--bone);
+  stroke-width: 2.5;
+}
+
+.brk-a-peak {
+  stroke: var(--intake);
+  stroke-width: 1.5;
+}
+
+.brk-a-tail {
+  stroke: var(--ignition);
+  stroke-width: 2;
+  stroke-opacity: 0.6;
+}
+
+.brk-a-now {
+  stroke: var(--bone);
+  stroke-opacity: 0.5;
+}
+
+.brk-a-car-line {
+  stroke: var(--bone);
+  stroke-width: 2;
+}
+
+.brk-a-wheel-line {
+  stroke: var(--intake);
+  stroke-width: 2;
+}
+
+.brk-a-foot-line {
+  stroke: var(--bone-dim);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.brk-a-press-line {
+  stroke: var(--ignition);
+  stroke-width: 2.5;
+}
+
+.brk-a-band {
+  fill: var(--petrol-lit);
+}
+
+.brk-a-band[data-phase='hold'] {
+  fill: var(--warn);
+}
+
+.brk-a-band[data-phase='dump'] {
+  fill: var(--bad);
+}
+
+.brk-a-band[data-phase='build'] {
+  fill: var(--intake);
+}
+
+/* The figures now */
+.dash > .brk-a-now-col {
+  flex: 0 1 236px;
+  min-width: 216px;
+  justify-content: center;
+  gap: 3px;
+}
+
+.brk-a-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.brk-a-table th,
+.brk-a-table td {
+  padding: 2px 0 2px var(--s-2);
+  font-weight: 400;
+  text-align: right;
+}
+
+.brk-a-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+  color: var(--bone-dim);
+}
+
+.brk-a-table td {
+  font-weight: 600;
+}
+
+.brk-a-heat {
+  display: flex;
+  height: 9px;
+  margin-top: 3px;
+  background: var(--petrol-up);
+}
+
+.brk-a-heat i:first-child {
+  width: var(--disc, 0);
+  background: var(--ignition);
+}
+
+.brk-a-heat i:last-child {
+  width: var(--tyre, 0);
+  background: var(--bad);
+}
+
+.brk-a-heat-text {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.brk-a-heat-text span:first-child {
+  color: var(--ignition);
+}
+
+.brk-a-heat-text span:last-child {
+  color: var(--bad);
+}
+
+/* The legend's keys */
+.brk-key[data-line^='a-'] {
+  top: 9px;
+  height: 5px;
+  background: var(--bone);
+}
+
+.brk-key[data-line='a-wheel'],
+.brk-key[data-line='a-build'] {
+  background: var(--intake);
+}
+
+.brk-key[data-line='a-press'] {
+  background: var(--ignition);
+}
+
+.brk-key[data-line='a-foot'] {
+  height: 0;
+  background: none;
+  border-top: 2px dashed var(--bone-dim);
+}
+
+.brk-key[data-line='a-hold'] {
+  background: var(--warn);
+}
+
+.brk-key[data-line='a-dump'] {
+  background: var(--bad);
+}
+
+@media (max-width: 860px) {
+  .brk-a-strip {
+    left: 10px;
+    right: 10px;
+    bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + var(--s-2));
+  }
+
+  .brk-a-labels span {
+    font-size: 12px;
+  }
+
+  .brk-a-lane-name {
+    flex-basis: 74px;
+    font-size: 12.5px;
+  }
+
+  .brk-a-scale {
+    display: none;
+  }
+
+  /* The shell's own strip of the state stands over this one. */
+  body:has(.brk-a-strip:not([hidden], [data-brk-away], [data-section-away])) .status-cards {
+    bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + 62px + 2 * var(--s-2));
+  }
+
+  .dash > #brk-a-action {
+    flex-basis: 124px;
+  }
+
+  #brk-a-action .btn {
+    padding-inline: 4px;
+    font-size: 15px;
+  }
+
+  .dash > .brk-a-chart-col {
+    flex: 0 0 min(320px, calc(100vw - 150px));
+    justify-content: center;
+    padding-inline: 8px;
+  }
+
+  .brk-a-chart {
+    width: 100%;
+    height: auto;
+  }
+
+  .dash > .brk-a-now-col {
+    flex: 0 0 230px;
+    padding-block: 4px;
+  }
+}
