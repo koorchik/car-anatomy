@@ -56,11 +56,10 @@ export const BRAKES_DEMOS_EN: Dictionary = {
   'Край диска ходить на {mm} мм за оберт. Плаваюча скоба їздить за ним на пальцях, обидві колодки рухаються разом, і рідина лишається на місці. Биття збільшено у 200 разів.':
     'The edge of the rotor moves by {mm} mm in a turn. The floating caliper follows it on its pins, both pads move together, and the fluid stays where it is. The run-out is enlarged 200 times.',
   'Слід колодки чує нога': 'The foot feels a pad deposit',
-  'Цей диск рівний, але на ньому лишився шар матеріалу колодки, {mm} мм. Раз за оберт він розсовує колодки, поршень відступає, і педаль підкидає на {pedal} мм. На {kmh} км/год це {n} разів на секунду.':
-    'This rotor is true, but a layer of pad material, {mm} mm, is left on it. Once a turn it pushes the pads apart, the piston backs off, and the pedal is kicked up by {pedal} mm. At {kmh} km/h that is {n} times a second.',
+  'Диск рівний, але на ньому лишився шар колодки, {mm} мм. Раз за оберт він розсовує колодки, і педаль підкидає на {pedal} мм. На {kmh} км/год це {n} разів на секунду.':
+    'The rotor is true, but a layer of pad material, {mm} mm, is left on it. Once a turn it pushes the pads apart, and the pedal is kicked up by {pedal} mm. At {kmh} km/h that is {n} times a second.',
   'То диск повело чи ні': 'So is the rotor warped or not',
   'Здебільшого ні: під «поведеним» диском знаходять саме такий нерівний шар. Чавун справді змінюється, але вище приблизно {a}. Тут навіть десять стопів поспіль нагрівають його лише до {b}.':
     'Mostly not: what is found on a “warped” rotor is just such an uneven layer. Iron does change, but above about {a}. Here even ten stops in a row heat it to only {b}.',
-  'Педаль під ногою': 'The pedal under the foot',
   'Висота педалі: лінія вгору означає, що педаль штовхає ногу': 'Height of the pedal: a line going up means that the pedal pushes the foot',
 };

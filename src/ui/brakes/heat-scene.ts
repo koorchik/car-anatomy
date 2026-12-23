@@ -15,7 +15,7 @@ import { brakesOf } from '../../data/brake-records.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { t } from '../../i18n/t.ts';
 import { HEAT_LEGEND, HEAT_WAYS, type HeatMode } from '../../scene/brakes/heat-legend.ts';
-import { HEAT_HOME, HeatModel } from '../../scene/brakes/heat-model.ts';
+import { HEAT_EDGE, HEAT_HOME, HeatModel } from '../../scene/brakes/heat-model.ts';
 import { BRAKE_FLUID, HEAT_CURVE, HEAT_PAINT, HEAT_WAY } from '../../scene/palette.ts';
 import type { StatusCard } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
@@ -283,7 +283,7 @@ export class HeatScene implements SceneBody {
   leave(): void {
     window.clearTimeout(this.asking);
     this.then = null;
-    this.onward = false;
+    this.onward = this.edge = false;
     this.runner.forget('now');
     this.runner.forget('a');
     for (const later of LATER) this.runner.forget(later);
@@ -313,6 +313,7 @@ export class HeatScene implements SceneBody {
         }
       };
       this.take(clampHeat({ ...factoryHeat(this.page), ...act.setup }, this.page), false);
+      this.lookAlong(act.edge ?? false);
     },
     keep: () => {
       const { a } = this;
@@ -326,14 +327,29 @@ export class HeatScene implements SceneBody {
         this.ask();
         this.showModel();
         this.write();
+        this.lookAlong(false);
       };
     },
     pedal: () => this.pedalCurve(),
   };
   /** What waits for the whole of the run asked for. */
   private then: ((record: HeatRecord) => void) | null = null;
+  /** The camera looks along the disc. */
+  private edge = false;
   /** The car's stand follows the halt by itself. */
   private onward = false;
+
+  private lookAlong(edge: boolean): void {
+    if (edge === this.edge) return;
+    this.edge = edge;
+    if (edge) this.laidOut();
+    else this.host.ctx.stage.focusWhole({ home: true, durationS: 0 });
+  }
+
+  /** A layout frames the model from where the camera looked. */
+  laidOut(): void {
+    if (this.edge && this.model) this.host.ctx.stage.focusWhole({ from: HEAT_EDGE, durationS: 0 });
+  }
 
   /** The pedal over the last turns of the wheel, with the pads on the disc: the print lifts it. */
   private pedalCurve(): PedalCurve | null {
@@ -343,7 +359,7 @@ export class HeatScene implements SceneBody {
     const on = moment.pressure[this.wheel]! > 0 ? 1 : 0;
     const up = (turns: number): number => 1000 * pulse.pedalM * on * model.printUnder(2 * Math.PI * turns);
     const at = this.spin / (2 * Math.PI);
-    return { at, span: PEDAL_TURNS, height: up, lo: 0, hi: PEDAL_TOP_MM, now: t('на {n} мм угору', { n: num(up(at), 2) }), axis: t('останні два оберти колеса') };
+    return { at, span: PEDAL_TURNS, height: up, lo: 0, hi: PEDAL_TOP_MM, now: t('на {n} мм угору', { n: num(up(at), 2) }), axis: t('Педаль за два оберти колеса') };
   }
 
   // ---- What the visitor does ----
@@ -351,6 +367,7 @@ export class HeatScene implements SceneBody {
   /** Any change of the setup, from the panel or a demonstration. */
   edit(change: Partial<HeatSetup>): void {
     const next = clampHeat({ ...this.setup, ...change }, this.page);
+    this.edge = false;
     this.take(next, false);
     this.host.record(heatQuery(this.setup, this.page, this.host.ctx.router.current.query.b));
   }

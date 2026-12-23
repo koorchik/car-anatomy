@@ -9,16 +9,19 @@
 .brk-demo-pedal canvas {
   display: block;
   width: 100%;
-  height: 64px;
-}
-
-.brk-demo-pedal p.brk-demo-axis {
-  justify-content: flex-end;
-  margin-bottom: var(--s-2);
-  font-size: 12px;
-  opacity: 0.8;
+  height: 40px;
 }
 
 .brk-demo-pedal.waits {
   visibility: hidden;
+}
+
+/* Where the text and the trace do not both fit, the text scrolls and the trace stays in sight over the buttons, whose row
+ * reaches 44 px into the card. A card with too little room for that scrolls whole. */
+@media (min-height: 820px) {
+  .demo-card-extra:has(> .brk-demo-pedal) {
+    position: sticky;
+    bottom: 44px;
+    background: var(--bone);
+  }
 }

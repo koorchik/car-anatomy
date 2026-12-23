@@ -16,7 +16,7 @@ import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
-import { demoCardCover } from '../widgets/demo-cover.ts';
+import { demoCardCover, demoSheetCover } from '../widgets/demo-cover.ts';
 import { brakeArticleHtml } from './article.ts';
 import { DemoPlayer, type DemoStage } from './demo-player.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
@@ -149,7 +149,9 @@ export class BrakePages implements SceneHost, DemoStage {
   private coverOf(viewport: Viewport): PanelSizes['cover'] {
     if (!this.present) return undefined;
     const own = (this.scene as BrakeScene | undefined)?.cover?.(viewport);
-    const { cover: card } = demoCardCover(this.ctx.panels.isOpen('left') ? LEFT_PX : 0, viewport.small);
+    const card = viewport.small
+      ? demoSheetCover(this.ctx.slots.title.parent.getBoundingClientRect().bottom, viewport.height)
+      : demoCardCover(this.ctx.panels.isOpen('left') ? LEFT_PX : 0, false).cover;
     return own || card ? { ...own, ...card } : undefined;
   }
 

@@ -172,12 +172,12 @@ function warped(): BrakeDemoStep[] {
     {
       title: t('Диск б’є, а педаль мовчить'),
       text: t('Край диска ходить на {mm} мм за оберт. Плаваюча скоба їздить за ним на пальцях, обидві колодки рухаються разом, і рідина лишається на місці. Биття збільшено у 200 разів.', { mm: num(f.runoutMm, 2) }),
-      act: { scene: 'heat', setup: { runoutMm: f.runoutMm }, from: 'start' },
+      act: { scene: 'heat', setup: { runoutMm: f.runoutMm }, from: 'start', edge: true },
       ...slow,
     },
     {
       title: t('Слід колодки чує нога'),
-      text: t('Цей диск рівний, але на ньому лишився шар матеріалу колодки, {mm} мм. Раз за оберт він розсовує колодки, поршень відступає, і педаль підкидає на {pedal} мм. На {kmh} км/год це {n} разів на секунду.', {
+      text: t('Диск рівний, але на ньому лишився шар колодки, {mm} мм. Раз за оберт він розсовує колодки, і педаль підкидає на {pedal} мм. На {kmh} км/год це {n} разів на секунду.', {
         mm: num(f.depositMm, 2), pedal: num(f.pedalMm, 2), kmh: num(f.kmh), n: num(f.turnsPerS),
       }),
       act: { scene: 'heat', setup: { depositMm: f.depositMm }, from: 'start' },
@@ -188,7 +188,6 @@ function warped(): BrakeDemoStep[] {
       text: t('Здебільшого ні: під «поведеним» диском знаходять саме такий нерівний шар. Чавун справді змінюється, але вище приблизно {a}. Тут навіть десять стопів поспіль нагрівають його лише до {b}.', { a: degrees(f.structureC), b: degrees(f.discC) }),
       act: { scene: 'heat', setup: { depositMm: f.depositMm }, from: 'start' },
       mode: 'readable',
-      pedal: true,
     },
   ];
 }

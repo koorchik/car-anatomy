@@ -421,12 +421,12 @@ export class Stage {
     this.moveTo({ target: sphere.center.clone(), direction, distance: this.fittedDistance(sphere.radius) }, options);
   }
 
-  /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the camera looks now or, with `home`, from where the model opens. */
-  focusWhole(options: MoveOptions & { home?: boolean } = {}): void {
+  /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the camera looks now, with `home` from where the model opens, or from `from`. */
+  focusWhole(options: MoveOptions & { home?: boolean; from?: readonly [number, number, number] } = {}): void {
     const box = this.framedBox();
     if (!box || box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const direction = options.home ? presetDirection('home', this.homeDirection) : this.pose().direction;
+    const direction = options.from ? new THREE.Vector3(...options.from).normalize() : options.home ? presetDirection('home', this.homeDirection) : this.pose().direction;
     this.moveTo({ target: sphere.center.clone(), direction, distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
   }
 

@@ -246,7 +246,7 @@ export class AbsScene implements SceneBody {
     const { travel } = this.pedalOf;
     return {
       at: clock.t, span: PEDAL_SPAN_S, height: (t) => -travel.at(t), lo: -travel.most, hi: -travel.least,
-      now: t('хід {n} мм', { n: num(travel.at(clock.t)) }), axis: t('останні {n} с', { n: num(PEDAL_SPAN_S, 1) }),
+      now: t('хід {n} мм', { n: num(travel.at(clock.t)) }), axis: t('Педаль за останні {n} с', { n: num(PEDAL_SPAN_S, 1) }),
     };
   }
 

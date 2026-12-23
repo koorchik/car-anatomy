@@ -5,7 +5,7 @@ import { t } from '../../i18n/t.ts';
 import type { PedalCurve } from './scene.ts';
 import './demo.css';
 
-const HEIGHT = 64;
+const HEIGHT = 40;
 const POINTS = 120;
 const PAD = 5;
 
@@ -16,11 +16,11 @@ export class PedalTrace {
   private readonly box: HTMLElement;
 
   constructor(extra: HTMLElement) {
-    extra.innerHTML = `<div class="brk-demo-pedal"><p><span>${t('Педаль під ногою')}</span><b></b></p><canvas role="img" aria-label="${t('Висота педалі: лінія вгору означає, що педаль штовхає ногу')}"></canvas><p class="brk-demo-axis"></p></div>`;
+    extra.innerHTML = `<div class="brk-demo-pedal"><p><span></span><b></b></p><canvas role="img" aria-label="${t('Висота педалі: лінія вгору означає, що педаль штовхає ногу')}"></canvas></div>`;
     this.box = extra.firstElementChild as HTMLElement;
     this.canvas = this.box.querySelector('canvas')!;
     this.now = this.box.querySelector('b')!;
-    this.axis = this.box.querySelector('.brk-demo-axis')!;
+    this.axis = this.box.querySelector('span')!;
   }
 
   draw(curve: PedalCurve | null): void {

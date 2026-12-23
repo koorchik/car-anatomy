@@ -166,5 +166,5 @@ export const BRAKES_ABS_EN: Dictionary = {
   'ABS': 'ABS',
   // The pedal in the card of a demonstration
   'хід {n} мм': 'travel {n} mm',
-  'останні {n} с': 'the last {n} s',
+  'Педаль за останні {n} с': 'The pedal over the last {n} s',
 };

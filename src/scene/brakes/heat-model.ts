@@ -26,6 +26,8 @@ export type BrakeAxle = 'front' | 'rear';
 
 /** Direction of the camera at first: over the calliper's side of the wheel, into the section. */
 export const HEAT_HOME = [0.92, 0.32, -0.26] as const;
+/** From behind, along the disc: what wobbles sideways, and the pads that go with it, are seen only from here. */
+export const HEAT_EDGE = [0.18, 0.3, -1] as const;
 /** Along the screen from left to right in that view. */
 const ACROSS = new THREE.Vector3(HEAT_HOME[2], 0, -HEAT_HOME[0]).normalize();
 /** Air between two brakes, scene units: room for the arrows of both. */

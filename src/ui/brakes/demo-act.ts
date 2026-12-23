@@ -13,5 +13,5 @@ export type DemoAct =
   /** The foot that asks the sound brakes for 1 g. */
   | { readonly scene: 'press'; readonly setup: Partial<PressSetup> }
   | { readonly scene: 'abs'; readonly setup: Partial<AbsSetup>; readonly stretch: AbsStretch }
-  /** From the start of the run, from so many laps before its end, or from the halt; `on` goes on past the halt by itself. */
-  | { readonly scene: 'heat'; readonly setup: Partial<HeatSetup>; readonly from: 'start' | 'stand' | { readonly lapsLeft: number }; readonly on?: boolean };
+  /** From the start of the run, from so many laps before its end, or from the halt; `on` goes on past the halt by itself, `edge` looks along the disc. */
+  | { readonly scene: 'heat'; readonly setup: Partial<HeatSetup>; readonly from: 'start' | 'stand' | { readonly lapsLeft: number }; readonly on?: boolean; readonly edge?: boolean };
