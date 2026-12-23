@@ -74,6 +74,8 @@ export interface IndependentAxleOptions {
   /** The car's wheel (CornerModelOptions.wheel). */
   wheel?: CornerModelOptions['wheel'];
   antiRollBar: boolean;
+  /** How fine the corners are (CornerModelOptions.quality). */
+  quality?: CornerModelOptions['quality'];
   /** A stripe along the bar that shows its twist (the roll scene); left off elsewhere, where the bar is just a part. */
   barStripe?: boolean;
 }
@@ -283,7 +285,7 @@ export class IndependentAxleModel implements AxleModel {
     this.which = options.which;
     const space = options.which;
     const key = (k: string): string => spacedKey(k, space);
-    const cornerOptions: CornerModelOptions = { road: false, bodyPieces: false, rackEnd: false, partSpace: space, ...(options.wheel ? { wheel: options.wheel } : {}) };
+    const cornerOptions: CornerModelOptions = { road: false, bodyPieces: false, rackEnd: false, partSpace: space, quality: options.quality ?? 'high', ...(options.wheel ? { wheel: options.wheel } : {}) };
     this.left = new CornerModel(options.corner, null, cornerOptions);
     this.right = new CornerModel(options.corner, null, cornerOptions);
     for (const c of [this.left, this.right]) c.setOverlays({ forces: false, laser: false });

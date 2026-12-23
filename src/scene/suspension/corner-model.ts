@@ -136,7 +136,12 @@ export interface CornerModelOptions {
    * different cards for the same part (a strut's spring, a link's), and the keys must tell them apart.
    */
   partSpace?: string;
+  /** 'low' where the corner is one of a whole car's: the tyre is the axle's most triangles, and turned finer than a car shows. */
+  quality?: 'low' | 'high';
 }
+
+/** How finely the tyre is turned: segments round the wheel, steps across its section. */
+const TYRE_DETAIL = { high: { round: 120, across: 44 }, low: { round: 84, across: 24 } } as const;
 
 /** A part key in a space: susp.spring → susp.front.spring. */
 export const spacedKey = (key: string, space: string | undefined): string => (space && key.startsWith('susp.') ? `susp.${space}.${key.slice(5)}` : key);
@@ -543,7 +548,8 @@ export class CornerModel implements SceneModel<CornerFrame> {
     }
     this.nuts = tag(new THREE.Mesh(merge(nutParts), m.nut), 'susp.wheel');
     const tyreWidth = (options.wheel?.tyreWidthM ?? resolved.tyre.widthM) * 10;
-    const tyreGeo = lathe(tyreProfile(resolved.tyre.freeRadiusM * 10, rimR, tyreWidth, rimW), 120).rotateZ(-Math.PI / 2);
+    const fine = TYRE_DETAIL[options.quality ?? 'high'];
+    const tyreGeo = lathe(tyreProfile(resolved.tyre.freeRadiusM * 10, rimR, tyreWidth, rimW, fine.across), fine.round).rotateZ(-Math.PI / 2);
     this.tyre = tag(new THREE.Mesh(tyreGeo, m.tyre), 'susp.tyre');
     this.tyre.customDepthMaterial = m.tyreDepth;
     this.tyre.frustumCulled = false;

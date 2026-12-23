@@ -560,6 +560,7 @@ export class CarSection implements Section {
     this.hoverCards = hover;
     this.focused = null;
     this.touched = null;
+    model.setPhone(this.small);
     model.focusSystem(null);
     model.highlightSystem(null);
     model.setCards(hover, null);
@@ -746,6 +747,7 @@ export class CarSection implements Section {
 
   layout(viewport: Viewport): PanelSizes {
     this.small = viewport.small;
+    this.model?.setPhone(viewport.small);
     if (this.shown) this.ctx.stage.setShadows(!viewport.small);
     // A long car seen from three quarters reaches past a phone's narrow sides at the engines' fit.
     if (this.shown) this.ctx.stage.fitScale = this.focused ? (viewport.small ? FOCUS_FIT.phone : FOCUS_FIT.wide) : this.wholeFit();

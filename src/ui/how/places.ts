@@ -5,7 +5,8 @@
 
 import * as THREE from 'three';
 import type { CarAssembly } from '../../scene/car/assembly.ts';
-import { drawCalls, drawn } from '../../scene/car/detail.ts';
+import { drawCalls } from '../../scene/car/detail.ts';
+import { drawnTriangles, PHONE_TRIANGLES } from '../../scene/car/phone-room.ts';
 import { PHONE_DRAWS } from '../../scene/car/road-look.ts';
 import { HighlightOverlay } from '../../scene/car/highlight-overlay.ts';
 import { POWER } from '../../scene/palette.ts';
@@ -48,9 +49,6 @@ const LIT: Partial<Record<HowStepId, PlaceParts>> = {
 
 /** What a phone leaves free on the steps of the road for what stands there beside the car (road.ts): draws and triangles. */
 export const ROAD_ROOM = { draws: 10, triangles: 12_000 } as const;
-
-/** The triangles a phone may draw in the overview (the whole-car plan), here of the whole model, however the visitor turns it. */
-export const PHONE_TRIANGLES = 300_000;
 
 /** How close two parts of one cylinder stand along the crank, scene units (its bore is just under one). */
 const SAME_CYLINDER = 0.55;
@@ -111,16 +109,4 @@ export function showStep(model: CarAssembly, step: HowStep, phone: boolean): Hig
   // The whole way lit from the engine to the wheels, as much of it as a phone has calls left for.
   if (!step.system) model.glowPower(true, phone, room());
   return light;
-}
-
-/** Triangles of what is drawn now, for the budget. */
-export function drawnTriangles(root: THREE.Object3D): number {
-  let n = 0;
-  root.traverse((o) => {
-    const mesh = o as THREE.InstancedMesh;
-    if (!mesh.isMesh || !drawn(mesh)) return;
-    const { index, attributes } = mesh.geometry;
-    n += ((index ? index.count : attributes.position!.count) / 3) * (mesh.isInstancedMesh ? mesh.count : 1);
-  });
-  return Math.round(n);
 }

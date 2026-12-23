@@ -22,7 +22,7 @@ const { drawCalls, drawn } = await import('../src/scene/car/detail.ts');
 const { PHONE_DRAWS, ROAD_Y } = await import('../src/scene/car/road-look.ts');
 const { ShellIdle } = await import('../src/shell/idle.ts');
 const { SoundLevel } = await import('../src/shell/sound-level.ts');
-const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/ui/how/places.ts');
+const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/scene/car/phone-room.ts');
 const { HowRoad } = await import('../src/ui/how/road.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
 

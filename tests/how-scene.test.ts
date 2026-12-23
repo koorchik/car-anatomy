@@ -13,7 +13,8 @@ const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
 const { drawCalls, drawn } = await import('../src/scene/car/detail.ts');
 const { PHONE_DRAWS } = await import('../src/scene/car/road-look.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
-const { drawnTriangles, PHONE_TRIANGLES, showStep, stepBox } = await import('../src/ui/how/places.ts');
+const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/scene/car/phone-room.ts');
+const { showStep, stepBox } = await import('../src/ui/how/places.ts');
 
 const BUDGET = { meshes: 450, calls: 600 };
 

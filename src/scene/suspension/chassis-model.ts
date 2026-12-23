@@ -38,13 +38,15 @@ export interface ChassisModelOptions {
    * them from the car's design, with the bars it chose). The chassis then owns and disposes of them.
    */
   axles?: { front: AxleModel; rear: AxleModel };
+  /** 'low' in a whole car, whose engine and gearbox share the frame's triangles. Default 'high'. */
+  quality?: 'low' | 'high';
 }
 
 /** An independent axle of the chassis, from its resolved left corner. */
-function independentAxle(axle: ChassisAxle): AxleModel {
+function independentAxle(axle: ChassisAxle, quality: 'low' | 'high'): AxleModel {
   const resolved = resolveCorner(axle.corner, factorySetup(axle.corner));
   const { rimRadiusM, rimWidthM, tyreWidthM } = axle.wheel;
-  return new IndependentAxleModel({ which: axle.which, corner: resolved, wheel: { rimRadiusM, rimWidthM, tyreWidthM }, antiRollBar: axle.antiRollBar });
+  return new IndependentAxleModel({ which: axle.which, corner: resolved, wheel: { rimRadiusM, rimWidthM, tyreWidthM }, antiRollBar: axle.antiRollBar, quality });
 }
 
 export class ChassisModel implements SceneModel<ChassisFrame> {
@@ -61,8 +63,8 @@ export class ChassisModel implements SceneModel<ChassisFrame> {
   constructor(chassis: CarChassis, options: ChassisModelOptions = {}) {
     this.chassis = chassis;
     const car = chassis.car;
-    this.front = options.axles?.front ?? independentAxle(chassis.front);
-    this.rear = options.axles?.rear ?? independentAxle(chassis.rear);
+    this.front = options.axles?.front ?? independentAxle(chassis.front, options.quality ?? 'high');
+    this.rear = options.axles?.rear ?? independentAxle(chassis.rear, options.quality ?? 'high');
     // Each axle's own frame sits on its axle line in the CG frame.
     this.front.group.position.set(0, 0, chassis.front.xCg * 10);
     this.rear.group.position.set(0, 0, chassis.rear.xCg * 10);
