@@ -570,8 +570,8 @@ export function simulate(cylinder: Cylinder, operating: Operating, out: CycleRec
   const { sums } = record;
   const first = operating.trapped ?? from;
   const g: GasState = { p: 0, t: 0, fresh: 0, burnt: 0, exhaustK: s.fire ? FIRST_EXHAUST_K : operating.intakeTemperature };
-  let p = first?.pressure ?? operating.intakePressure;
-  let t = first?.temperature ?? operating.intakeTemperature + FIRST_WARMING_K;
+  let p: number = first?.pressure ?? operating.intakePressure;
+  let t: number = first?.temperature ?? operating.intakeTemperature + FIRST_WARMING_K;
   let f = first?.residual ?? FIRST_RESIDUAL;
   const v = record.volume[(((s.shut % record.samples) + record.samples) % record.samples)]!;
 

@@ -1,5 +1,5 @@
 // The gases of the cylinder: heat capacity ratio falling linearly with temperature, γ = a − b·T, so that enthalpy has
-// a closed form. Constants and their status: docs/in-cylinder-model.md, «Газ».
+// a closed form. Constants and their status: docs/in-cylinder-model.md.
 
 import type { JoulesPerKg, Kelvin } from '../shared/units.ts';
 

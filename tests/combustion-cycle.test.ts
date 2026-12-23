@@ -259,14 +259,14 @@ describe('the mixture', () => {
   const best = (speed: number): CycleRecord[] => lambdas.map((lambda) => findMbt(SQUARE_HALF_LITRE, at(speed, { lambda })).record);
 
   it.each([3000, 6000])('makes the most torque at λ 0.85 to 0.95 at %s rpm: dissociation costs the most at λ = 1', (speed) => {
-    const w = best(speed).map((r) => r.sums.netWork);
+    const w: number[] = best(speed).map((r) => r.sums.netWork);
     const top = lambdas[w.indexOf(Math.max(...w))]!;
     expect(top).toBeGreaterThanOrEqual(0.85);
     expect(top).toBeLessThanOrEqual(0.95);
   });
 
   it('leaves the hottest exhaust within λ 0.95 to 1.05', () => {
-    const t = best(3000).map((r) => r.sums.exhaustTemperature);
+    const t: number[] = best(3000).map((r) => r.sums.exhaustTemperature);
     const hottest = lambdas[t.indexOf(Math.max(...t))]!;
     expect(hottest).toBeGreaterThanOrEqual(0.95);
     expect(hottest).toBeLessThanOrEqual(1.05);
