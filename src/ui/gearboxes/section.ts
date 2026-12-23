@@ -41,6 +41,7 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
+import { shoeOf, type Shoe } from '../../tyres/shod.ts';
 import { drivenTyreRadiusM } from '../../vehicle/car.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
 import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
@@ -179,6 +180,8 @@ export class GearboxSection implements Section {
   private carDemo: { id: CarDemoId; at: number; words: Array<{ title: string; text: string }>; result: string } | null = null;
   private carChart: HTMLElement | null = null;
   private carResult: HTMLElement | null = null;
+  /** The tyres the address asked for, until the car is on the crank. */
+  private askedTyre: Shoe | null = null;
   private pendingCarDemo: CarDemoId | null = null;
   private pendingCarStep = 0;
   /** The synchroniser's lab while it is open, and whether it was asked for while its chunk loads. */
@@ -327,6 +330,11 @@ export class GearboxSection implements Section {
       this.tacho.configure(this.data.engine.spec.redlineRpm);
       this.showPage();
       this.present();
+    }
+    // The tyres an address names; one without them leaves the car on those it has.
+    if (route.query.t !== undefined) {
+      if (this.car?.on && !otherPage) this.car.panel.set({ tyre: shoeOf(route.query.t) });
+      else this.askedTyre = shoeOf(route.query.t);
     }
     const carDemo = (CAR_DEMO_IDS as readonly string[]).includes(route.query.demo ?? '') ? (route.query.demo as CarDemoId) : null;
     // A demonstration in the car takes the page into the car.
@@ -774,9 +782,11 @@ export class GearboxSection implements Section {
       const module = await loadCarMode();
       const { record } = this.data;
       if (ticket !== this.modeTicket || this.away || !record.car || !this.carModeOffered()) return;
-      this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${CARS[record.car!]!.engine}?m=dyno`);
+      this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${CARS[record.car!]!.engine}?m=dyno`, (tyre) => this.writeTyre(tyre));
       if (this.mode !== 'drive') this.timeBefore = time.mode;
       this.mode = 'drive';
+      if (this.askedTyre) this.car.panel.settings.tyre = this.askedTyre;
+      this.askedTyre = null;
       this.car.enter(module.pageCarRecords(record.car, record, this.desc as TableDesc, this.setup.finalDrive));
       this.demoMode = false;
       if (this.pendingCarDemo) {
@@ -811,6 +821,14 @@ export class GearboxSection implements Section {
     // The engine stands in front of the box only in the car.
     if ((this.composite !== null) !== (this.withEngine && mode === 'drive' && this.engineView !== null)) this.buildModel(false);
     this.syncSound();
+  }
+
+  /** The tyres of the car into the address; shod for the weather, as a car starts, goes unsaid. */
+  private writeTyre(tyre: Shoe): void {
+    const { router } = this.ctx;
+    const { t: was, ...query } = router.current.query;
+    if (this.away || shoeOf(was) === tyre) return;
+    router.replace({ query: tyre === 'weather' ? query : { ...query, t: tyre } });
   }
 
   /**
