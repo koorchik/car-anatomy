@@ -28,8 +28,8 @@ const PA_PER_ATM = 101325;
 /** First root of J₁′: the gas swings from one side of the bore to the other. */
 const FIRST_MODE = 1.841;
 
-/** Douaud and Eyzat's delay of the fresh charge at a steady pressure (Pa) and temperature (K). */
-export const ignitionDelay = (octane: number, p: number, t: number): Milliseconds =>
+/** Douaud and Eyzat's delay of the fresh charge at a steady pressure and temperature. */
+export const ignitionDelay = (octane: number, p: Pascals, t: Kelvin): Milliseconds =>
   (17.68 * (octane / 100) ** 3.402 * (p / PA_PER_ATM) ** -1.7 * Math.exp(3800 / t)) as Milliseconds;
 
 /** The speed of sound in the burnt gas over 1.841/(π·B): what a bore rings at. */
@@ -52,7 +52,7 @@ export function knockOf(r: CycleRecord): Knock | null {
   const ms = (1000 * step) / (6 * operating.speed);
   const at = (k: number): number => ((k % n) + n) % n;
   // The rate the delay passes at, 1/ms, on a straight line between two samples.
-  const pace = (i: number): number => 1 / ignitionDelay(octane, r.pressure[i]!, r.freshTemperature[i]!);
+  const pace = (i: number): number => 1 / ignitionDelay(octane, r.pressure[i]! as Pascals, r.freshTemperature[i]! as Kelvin);
   const first = Math.ceil((cylinder.intake.closes - CYCLE_DEG) / step - 1e-9);
   const last = Math.floor(cylinder.exhaust.opens / step + 1e-9);
   let passed = 0;

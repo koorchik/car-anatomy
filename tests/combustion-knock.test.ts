@@ -25,9 +25,9 @@ const squeezed = (compression: number): Cylinder => ({ ...SQUARE_HALF_LITRE, com
 describe('the end gas', () => {
   it('stands as long as Douaud and Eyzat say', () => {
     // By hand: 17.68·0.95^3.402·40^−1.7·e^(3800/900).
-    expect(ignitionDelay(95, 40 * 101325, 900)).toBeCloseTo(17.68 * 0.83988 * 0.0018902 * 68.18, 1);
-    expect(ignitionDelay(95, 40 * 101325, 900)).toBeLessThan(ignitionDelay(98, 40 * 101325, 900));
-    expect(ignitionDelay(95, 40 * 101325, 900)).toBeGreaterThan(ignitionDelay(95, 50 * 101325, 900));
+    expect(ignitionDelay(95, Pascals(40 * 101325), Kelvin(900))).toBeCloseTo(17.68 * 0.83988 * 0.0018902 * 68.18, 1);
+    expect(ignitionDelay(95, Pascals(40 * 101325), Kelvin(900))).toBeLessThan(ignitionDelay(98, Pascals(40 * 101325), Kelvin(900)));
+    expect(ignitionDelay(95, Pascals(40 * 101325), Kelvin(900))).toBeGreaterThan(ignitionDelay(95, Pascals(50 * 101325), Kelvin(900)));
   });
 
   it('lights when the shares of the delay add up to one, however coarse the step', () => {
@@ -38,7 +38,7 @@ describe('the end gas', () => {
     let angle = NaN;
     for (let k = Math.ceil((fine.cylinder.intake.closes - 720) / fine.step); passed < 1; k++) {
       const i = (k + fine.samples) % fine.samples;
-      passed += (1000 * fine.step) / (6 * o.speed) / ignitionDelay(92, fine.pressure[i]!, fine.freshTemperature[i]!);
+      passed += (1000 * fine.step) / (6 * o.speed) / ignitionDelay(92, Pascals(fine.pressure[i]!), Kelvin(fine.freshTemperature[i]!));
       angle = k * fine.step;
     }
     expect(Math.abs(knock.angle - angle)).toBeLessThan(0.2);
