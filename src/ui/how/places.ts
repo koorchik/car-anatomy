@@ -49,6 +49,9 @@ const LIT: Partial<Record<HowStepId, PlaceParts>> = {
 /** What a phone leaves free on the steps of the road for what stands there beside the car (road.ts): draws and triangles. */
 export const ROAD_ROOM = { draws: 10, triangles: 12_000 } as const;
 
+/** The draws the computed fire of the first two steps takes at most, beside the engine's own (fire.ts). */
+export const FIRE_ROOM = 6;
+
 /** The triangles a phone may draw in the overview (the whole-car plan), here of the whole model, however the visitor turns it. */
 export const PHONE_TRIANGLES = 300_000;
 

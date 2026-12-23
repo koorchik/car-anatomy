@@ -85,8 +85,8 @@ describe('the drop', () => {
       while (cyclePhase(engine, cylinder, theta) < 0.3 || cyclePhase(engine, cylinder, theta) > 0.31) theta++;
       if (hurry) crank.hurry();
       let t = 0;
-      for (; cyclePhase(engine, cylinder, theta) < 0.965; t += FRAME) theta += crank.advance('fuel', cyclePhase(engine, cylinder, theta), FRAME);
-      expect(cyclePhase(engine, cylinder, theta)).toBeLessThan(0.98);
+      for (; cyclePhase(engine, cylinder, theta) < 0.945; t += FRAME) theta += crank.advance('fuel', cyclePhase(engine, cylinder, theta), FRAME);
+      expect(cyclePhase(engine, cylinder, theta)).toBeLessThan(0.958);
       return t;
     };
     expect(cycle(true)).toBeLessThan(1);
