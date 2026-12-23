@@ -267,7 +267,7 @@ describe('a descent of 8 %, 20 minutes at 60 km/h', () => {
   it('gives its energy to the brakes, the tyres, the engine and the air', () => {
     const { kinetic, grade, brakes, tyres, drag, engine } = vented.result.energy;
     const way = 1200 * kmh(60);
-    expect(grade / (heatCarOf(E30).grip.massKg * 9.80665 * way * Math.sin(Math.atan(0.08)))).toBeCloseTo(1, 4);
+    expect(grade / (heatCarOf(E30).grip.massKg * 9.81 * way * Math.sin(Math.atan(0.08)))).toBeCloseTo(1, 4);
     expect(Math.abs((brakes + tyres + drag + engine) / (kinetic + grade) - 1)).toBeLessThan(0.005);
     expect(vented.result.lostAt).toBeNull();
   });
