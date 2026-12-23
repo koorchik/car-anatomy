@@ -53,6 +53,7 @@
 }
 
 .cyl-chart {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
@@ -68,6 +69,17 @@
 
 .cyl-chart-angle canvas {
   cursor: ew-resize;
+}
+
+/* Over the angle chart, on the side the pressure has left. */
+.cyl-zoom {
+  position: absolute;
+  top: 30px;
+  right: 10px;
+  padding: 2px var(--s-2);
+  min-height: 0;
+  height: auto;
+  font-size: 12.5px;
 }
 
 .cyl-result {
@@ -90,6 +102,31 @@
 .cyl-panel ul {
   margin: 0 0 var(--s-3);
   padding-left: 18px;
+}
+
+/* What the cylinder burns: the two kinds of engine side by side. */
+.cyl-fuels,
+.cyl-control-pair {
+  display: flex;
+}
+
+.cyl-fuels button,
+.cyl-control-pair button {
+  flex: 1 1 0;
+}
+
+.cyl-fuels {
+  margin-top: var(--s-3);
+}
+
+.cyl-control-pair {
+  margin-top: var(--s-1);
+}
+
+.cyl-aside {
+  margin: var(--s-2) 0 0;
+  font-size: 13.5px;
+  line-height: 1.35;
 }
 
 .cyl-hint {

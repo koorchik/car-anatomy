@@ -11,7 +11,7 @@ import { chamberOf, pistonTravel, type Chamber } from '../../combustion/chamber.
 import type { CycleRecord } from '../../combustion/cycle.ts';
 import type { Cylinder } from '../../combustion/cylinder.ts';
 import type { Knock } from '../../combustion/knock.ts';
-import { RAD_PER_DEG, type CrankDegrees } from '../../shared/units.ts';
+import { RAD_PER_DEG, type CrankDegrees, type Metres } from '../../shared/units.ts';
 import { arrowHeadGeometry, Arrows, arrowShaftGeometry, overlayMaterial } from '../arrows.ts';
 import { crankGeometry, pistonGeometry, rodGeometry, valveGeometry, zCylinder } from '../geometry.ts';
 import { createMaterials, type EngineMaterials } from '../materials.ts';
@@ -19,11 +19,13 @@ import { disposeTree, tag, type SceneModel, type ViewMode } from '../model-types
 import { GAS_FORCE, OVERLAY_WHITE } from '../palette.ts';
 import { cutGlass, cutMetal } from './cut-metal.ts';
 import { CylinderGas } from './cylinder-gas.ts';
+import { DieselGas } from './diesel-gas.ts';
+import { cutPiston, injectorMetal } from './diesel-metal.ts';
 import type { FlameShape } from './flame-shape.ts';
 import { CYLINDER_PARTS } from './parts.ts';
 import type { CylinderMoment } from './moment.ts';
 import { UNITS } from './scale.ts';
-import { HEAD, placeValves, portOf, type ValvePlace } from './valve-places.ts';
+import { DIESEL_ASIDE, HEAD, placeValves, portOf, type ValvePlace } from './valve-places.ts';
 
 /** How the drawing goes where the core has no figure: of the bore, unless named otherwise. Physics reads none of it. */
 const DRAWING = {
@@ -55,12 +57,16 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   /** What the arrow stands for now, N, and its length. */
   arrowLength = 0;
   /** The gas, the flame, the dots of the charge: the part another model may take too. */
-  readonly inside: CylinderGas;
+  readonly inside: CylinderGas | DieselGas;
   readonly cylinder: Cylinder;
   private readonly materials: EngineMaterials;
   private readonly rod: THREE.Mesh;
   private readonly crank: THREE.Mesh;
   private readonly pinToCrown: number;
+  /** Where the force arrow starts under the crown: below a diesel's bowl, whose jets it would hide. */
+  private readonly under: number;
+  /** Between the crown and the deck at TDC, scene units. */
+  private readonly gap: number;
   private readonly valves: ValvePlace[];
   private readonly valveMeshes: Array<{ mesh: THREE.InstancedMesh; places: ValvePlace[] }> = [];
   private readonly arrow: Arrows;
@@ -72,7 +78,8 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   private readonly size = new THREE.Vector3(1, 1, 1);
   private readonly axis = new THREE.Vector3(0, 0, 1);
 
-  constructor(cylinder: Cylinder, blockMaterial: 'aluminium' | 'iron', calm = false) {
+  /** A diesel's has a bowl in the piston, an injector in place of the plug and fuel in jets. */
+  constructor(cylinder: Cylinder, blockMaterial: 'aluminium' | 'iron', calm = false, diesel = false) {
     this.cylinder = cylinder;
     const ch = chamberOf(cylinder);
     this.chamber = ch;
@@ -83,7 +90,11 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.pinToCrown = 2 * crank * DRAWING.crown;
     const counterweight = crank + bore * 0.3;
     this.axisY = Math.max(counterweight, crank + bore * 0.31) + 0.02;
-    this.deckY = crank + rod + this.pinToCrown + ch.gap * UNITS;
+    // The room over the piston is under a flat crown, or most of it in a diesel's bowl: then the crown stands higher.
+    this.inside = diesel ? new DieselGas(cylinder, { calm, cutWall: bore * DRAWING.liner }) : new CylinderGas(cylinder, { calm, cutWall: bore * DRAWING.liner });
+    this.gap = this.inside instanceof DieselGas ? this.inside.bowl.squish : ch.gap * UNITS;
+    this.under = this.inside instanceof DieselGas ? this.inside.bowl.depth + bore * 0.02 : 0;
+    this.deckY = crank + rod + this.pinToCrown + this.gap;
     this.group.position.y = this.axisY;
 
     // Crank and rod reach far below what the page is about: the camera frames the chamber and the stroke.
@@ -94,14 +105,17 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.rod.castShadow = true;
     this.rod.userData.noFit = true;
     this.group.add(this.crank, this.rod);
-    this.buildPiston(bore);
+    if (this.inside instanceof DieselGas) {
+      cutPiston(this.piston, this.inside.bowl, bore, this.pinToCrown, bore * DRAWING.skirt, this.materials, cutMetal());
+      this.addPiston();
+    } else this.buildPiston(bore);
 
-    this.valves = placeValves(cylinder, ch);
+    this.valves = placeValves(cylinder, ch, diesel ? DIESEL_ASIDE : undefined);
     this.buildMetal(bore);
     this.buildValves();
-    this.buildPlug(bore);
+    if (diesel) this.addToShell(injectorMetal(bore, ch.ridge * UNITS, this.materials));
+    else this.buildPlug(bore);
 
-    this.inside = new CylinderGas(cylinder, { calm, cutWall: bore * DRAWING.liner });
     this.inside.group.position.y = this.deckY;
     this.group.add(this.inside.group);
 
@@ -110,12 +124,13 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.setView('solid');
   }
 
+  /** Of a petrol engine. */
   get flame(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
-    return this.inside.flame.mesh;
+    return (this.inside as CylinderGas).flame.mesh;
   }
 
   get shape(): FlameShape {
-    return this.inside.flame.shape;
+    return (this.inside as CylinderGas).flame.shape;
   }
 
   private buildPiston(bore: number): void {
@@ -140,6 +155,10 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     solid.receiveShadow = true;
     const pin = tag(new THREE.Mesh(zCylinder(bore * 0.115, bore * 0.78, 24), this.materials.pin), 'piston');
     this.piston.add(solid, tag(new THREE.Mesh(rings, this.materials.ring), 'piston'), pin);
+    this.addPiston();
+  }
+
+  private addPiston(): void {
     // Its box is the crown's highest way: framing must not depend on where the piston happens to stand.
     this.piston.traverse((o) => {
       o.userData.noFit = true;
@@ -276,12 +295,19 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.group.add(plug);
   }
 
+  /** On the deck, and gone with the head in the view of the mechanism. */
+  private addToShell(part: THREE.Group): void {
+    part.position.y = this.deckY;
+    this.shellOnly.push(part);
+    this.group.add(part);
+  }
+
   /** Piston, rod, crank and the gas's floor at an angle; gives back the crown's height. */
   private turnTo(degrees: CrankDegrees): number {
     const { chamber: ch, deckY } = this;
     const angle = degrees * RAD_PER_DEG;
     const crank = ch.crank * UNITS;
-    const crownY = deckY - (ch.gap + pistonTravel(ch, degrees)) * UNITS;
+    const crownY = deckY - this.gap - pistonTravel(ch, degrees) * UNITS;
     this.piston.position.y = crownY - this.pinToCrown;
     const pinX = crank * Math.sin(angle);
     const pinY = crank * Math.cos(angle);
@@ -292,8 +318,9 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   }
 
   /** A new cycle, or the last one's record written over. */
-  setCycle(record: CycleRecord): void {
-    this.inside.setCycle(record);
+  setCycle(record: CycleRecord, hole = 0 as Metres): void {
+    if (this.inside instanceof DieselGas) this.inside.setCycle(record, hole);
+    else this.inside.setCycle(record);
   }
 
   /** The mechanism alone turns while there is no cycle to show yet. */
@@ -308,10 +335,11 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     const crownY = this.turnTo(m.angle);
     this.moveValves(this.valveMeshes[0]!.mesh, this.valveMeshes[0]!.places, m.intakeLift * UNITS);
     this.moveValves(this.valveMeshes[1]!.mesh, this.valveMeshes[1]!.places, m.exhaustLift * UNITS);
-    this.inside.update(m, spark, knock);
+    if (this.inside instanceof DieselGas) this.inside.update(m);
+    else this.inside.update(m, spark, knock);
 
     this.arrowLength = arrowLength(m.force, this.cylinder);
-    if (this.arrowLength > 0) this.arrow.set(0, 0, crownY, 0, 0, -this.arrowLength, 0);
+    if (this.arrowLength > 0) this.arrow.set(0, 0, crownY - this.under, 0, 0, -this.arrowLength, 0);
     else this.arrow.hide(0);
     this.arrow.commit();
   }
@@ -329,12 +357,12 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
 
   /**
    * What a close look at the chamber takes in, in the group's parent's frame: the roof, the gas round TDC and the crown.
-   * `above` is how much over the deck, in radii: more of it stands the chamber lower.
+   * `above` and `below` are how much over the deck and under it, in radii: more above stands the chamber lower.
    */
-  chamberBox(above = 1.25): THREE.Box3 {
+  chamberBox(above = 1.25, below = 0.95): THREE.Box3 {
     const R = this.chamber.radius * UNITS;
     const deck = this.group.position.y + this.deckY;
-    return new THREE.Box3(new THREE.Vector3(-R, deck - 0.95 * R, -0.2 * R), new THREE.Vector3(R, deck + above * R, 0.2 * R));
+    return new THREE.Box3(new THREE.Vector3(-R, deck - below * R, -0.2 * R), new THREE.Vector3(R, deck + above * R, 0.2 * R));
   }
 
   /** The cylinder is shown cut, not taken apart. */

@@ -1,7 +1,7 @@
 // The page «Inside the cylinder» (#/cylinder[/<engine id>]): one cylinder of an engine cut open, the gas and the flame of
 // a computed cycle in it, and the pressure on two charts with a dot that moves with the piston. The visitor sets the spark,
 // the compression, the fuel, the mixture and the speed, or lets a demonstration do it (demos.ts). The cycles are worked out
-// in the idle queue (run.ts), for a slider at most ten times a second. A frame only reads the record (moment.ts).
+// in the idle queue (run.ts, a diesel's in diesel-run.ts: kind.ts is what the page needs of either), for a slider at most ten times a second. A frame only reads the record (moment.ts).
 //
 // The model on stage, the shared regions and the keys are the host's (src/ui/engines/cylinder-host.ts).
 
@@ -11,6 +11,7 @@ import { plural, t } from '../../i18n/t.ts';
 import { CylinderModel, type CylinderFrame } from '../../scene/cylinder/cylinder-model.ts';
 import { momentAt, newMoment, signedAngle, wrapCycle } from '../../scene/cylinder/moment.ts';
 import { GAS_HEAT } from '../../scene/palette.ts';
+import type { RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { DemoEntry, IdleQueue, TimeCapabilities, TimeControl } from '../../shell/section.ts';
@@ -19,15 +20,12 @@ import type { WalkLink } from '../../shell/title-block.ts';
 import type { CrankDegrees, CrankRpm } from '../../shared/units.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { cylinderArticleHtml } from './article.ts';
-import { CycleChart, type ChartKind } from './charts.ts';
-import { cylinderChoice, cylinderWalk, type Refusal } from './choice.ts';
+import { CycleChart, NEAR, WHOLE, type ChartKind } from './charts.ts';
+import { cylinderChoice, cylinderWalk, DEFAULTS, routeOf, type Refusal } from './choice.ts';
 import { Control } from './control.ts';
-import { CONTROLS, type ControlKey, type ControlSpec } from './controls.ts';
-import { CYLINDER_DEMOS, type CylinderDemo, type Stretch } from './demos.ts';
-import { resultLine } from './figures.ts';
 import { KnockSound } from './knock-sound.ts';
-import { CylinderRun, type CylinderCycle } from './run.ts';
-import { PETROLS, type CylinderSetup } from './setup.ts';
+import type { ControlKey, CylinderKind, KindId, PageControl, PageCycle, PageDemo, PageRun, PageSetup, PageStep, Stretch } from './kind.ts';
+import { kindOf, KINDS } from './kinds.ts';
 import { angleText, bar, celsius, fmt, strokeAt } from './words.ts';
 import './cylinder.css';
 
@@ -44,6 +42,10 @@ export interface CylinderHost {
   /** Says over the stage why the engine asked for is not the one shown, or null. */
   refused(why: string | null): void;
   heading(title: string, sub: string, walk: { prev: WalkLink; next: WalkLink }): void;
+  /** Whether the camera looks at the chamber alone. Says how it was. */
+  closeUp(on: boolean): boolean;
+  /** Opens another address of the page: in the history a step of its own, or in place of this one. */
+  go(to: RouteTarget, inPlace: boolean): void;
 }
 
 /** 'Readable': a cycle, two turns, in this many seconds. */
@@ -59,12 +61,9 @@ const OPENING_ANGLE = 610;
 const STILL_ANGLE = 8;
 /** The numbers beside the picture change this often, ms. */
 const NUMBERS_MS = 100;
-/** What a phone's dash offers while no demonstration is open. */
-const PHONE_CONTROLS: readonly ControlKey[] = ['spark'];
 
 const WHY: Record<Refusal, () => string> = {
   rotary: () => t('Роторний двигун поршня не має, тож тут циліндр BMW M3.'),
-  diesel: () => t('Дизеля ця модель ще не рахує, тож тут циліндр BMW M3.'),
   unknown: () => t('Такого двигуна в каталозі немає, тож тут циліндр BMW M3.'),
 };
 
@@ -87,15 +86,23 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', html 
 
 /** A demonstration open: its step on show, and what the page goes back to when it closes. */
 interface OpenDemo {
-  demo: CylinderDemo;
+  demo: PageDemo;
   step: number;
   extra: HTMLElement;
   /** Where the step's figures go; empty again once the visitor changes something. */
   found: HTMLElement;
   /** 'Hear the knock' beside them, for a step that has it. */
   hear: HTMLButtonElement | null;
-  setup: CylinderSetup;
+  setup: PageSetup;
   playing: boolean;
+  /** How the camera was, once a step has moved it. */
+  closeUp: boolean | null;
+}
+
+/** The controls of one kind of cylinder: the panel's and a phone's dash's. */
+interface ControlSet {
+  panel: readonly Control[];
+  phone: readonly Control[];
 }
 
 export class CylinderPage {
@@ -107,7 +114,8 @@ export class CylinderPage {
   model: CylinderModel | null = null;
   /** Crank angle on show, 0 to 720. */
   angle = OPENING_ANGLE;
-  run: CylinderRun | null = null;
+  run: PageRun | null = null;
+  private kind: CylinderKind = KINDS.petrol;
   private readonly host: CylinderHost;
   private readonly reducedMotion: boolean;
   private engineId = '';
@@ -117,7 +125,7 @@ export class CylinderPage {
   private work: Generator<void, void, void> | null = null;
   private dropWork: (() => void) | null = null;
   /** The setup the work going on is for: the run takes it up only on the way. */
-  private aim: CylinderSetup | null = null;
+  private aim: PageSetup | null = null;
   private active = false;
   private playing: boolean;
   private demo: OpenDemo | null = null;
@@ -126,7 +134,7 @@ export class CylinderPage {
   private lastMove = 0;
   private lastRun = 0;
   private rerun: ReturnType<typeof setTimeout> | null = null;
-  private wanted: { setup: CylinderSetup; key: ControlKey | null; value: number; fresh: boolean } | null = null;
+  private wanted: { setup: PageSetup; key: ControlKey | null; value: number; fresh: boolean } | null = null;
   private lastKey: ControlKey | null = null;
   private numbersAt = 0;
   /** Of the line in words: a second row of it takes its room from the charts, px. */
@@ -135,9 +143,20 @@ export class CylinderPage {
   private phoneChart: ChartKind = 'angle';
   private readonly frameOf: CylinderFrame = { moment: newMoment(), spark: 0 as CrankDegrees, knock: null };
   private readonly charts = { volume: new CycleChart('volume'), angle: new CycleChart('angle') } as const;
+  /** The angle chart shows the fire close by. */
+  private near = false;
+  private readonly zoom = el('button', 'btn cyl-zoom');
   private readonly holders: Record<ChartKind, HTMLElement>;
-  private readonly controls: readonly Control[];
-  private readonly phoneControls: readonly Control[];
+  /** Made for the first engine of its kind. */
+  private readonly sets = new Map<KindId, ControlSet>();
+  private readonly panelControls = el('div', 'cyl-controls');
+  private readonly phoneControls = el('section', 'cyl-col cyl-spark-col');
+  /** The engine last shown of each kind: where the switch goes. */
+  private readonly lastOf: Record<KindId, string> = { ...DEFAULTS };
+  private readonly fuels = el('div', 'segmented cyl-fuels', `<button type="button" data-kind="petrol">${t('Бензин')}</button><button type="button" data-kind="diesel">${t('Дизель')}</button>`);
+  private readonly aside = el('p', 'cyl-aside');
+  /** A step of the other kind's demonstration, asked for before its engine was here. */
+  private waiting: (() => void) | null = null;
   private readonly action: ActionColumn;
   private readonly now: Record<'angle' | 'pressure' | 'force' | 'gas', HTMLElement>;
   private readonly result: HTMLElement;
@@ -151,10 +170,12 @@ export class CylinderPage {
     this.reducedMotion = reducedMotion;
     this.playing = !reducedMotion;
     if (reducedMotion) this.angle = STILL_ANGLE;
-    const make = (suffix: string): Control[] =>
-      CONTROLS.map((spec) => new Control(spec, `cyl-${spec.key}${suffix}`, (value) => this.pick(spec, value), () => this.ask({ ...this.asked(), spark: 'best' })));
-    this.controls = make('');
-    this.phoneControls = make('-dash');
+    this.fuels.setAttribute('role', 'group');
+    this.fuels.setAttribute('aria-label', t('Чим живиться двигун'));
+    this.fuels.addEventListener('click', (event) => {
+      const kind = (event.target as HTMLElement).closest<HTMLElement>('[data-kind]')?.dataset.kind as KindId | undefined;
+      if (kind && kind !== this.kind.id) this.host.go(routeOf(this.lastOf[kind]), false);
+    });
 
     // Setup: what the visitor changes, the knock to hear, the way back, and the colours of the gas.
     this.hear = this.soundButton();
@@ -164,8 +185,10 @@ export class CylinderPage {
     const buttons = el('div', 'cyl-buttons');
     buttons.append(this.reset, this.hear);
     this.settings.append(
+      this.fuels,
+      this.aside,
       el('p', 'cyl-hint', t('Змінюй будь-що: бліда лінія на графіках лишиться від циклу до зміни.')),
-      ...this.controls.map((c) => c.element),
+      this.panelControls,
       buttons,
       el('h3', '', t('Колір газу')),
       legend(),
@@ -183,8 +206,6 @@ export class CylinderPage {
     this.action.setLabel(this.playLabel(), this.playing);
     const cell = (name: string): HTMLElement => column.querySelector<HTMLElement>(`[data-now="${name}"]`)!;
     this.now = { angle: cell('angle'), pressure: cell('pressure'), force: cell('force'), gas: cell('gas') };
-    const phoneSpark = el('section', 'cyl-col cyl-spark-col');
-    phoneSpark.append(...this.phoneControls.map((c) => c.element));
     const plots = el('section', 'cyl-col cyl-plots');
     this.tabs = el('div', 'segmented cyl-tabs', `<button type="button" data-v="angle">${t('За кутом')}</button><button type="button" data-v="volume">${t('За об’ємом')}</button>`);
     this.tabs.setAttribute('role', 'group');
@@ -197,6 +218,9 @@ export class CylinderPage {
     this.holders = { volume: el('div', 'cyl-chart'), angle: el('div', 'cyl-chart cyl-chart-angle') };
     this.holders.volume.append(this.charts.volume.element);
     this.holders.angle.append(this.charts.angle.element);
+    this.zoom.type = 'button';
+    this.zoom.addEventListener('click', () => this.lookNear(!this.near));
+    this.holders.angle.append(this.zoom);
     row.append(this.holders.volume, this.holders.angle);
     this.result = el('p', 'cyl-result');
     this.result.setAttribute('role', 'status');
@@ -204,13 +228,43 @@ export class CylinderPage {
     plots.append(this.tabs, row, this.result);
     // The words under the charts take a line or two, with the cycle and the font: the charts get what is left.
     new ResizeObserver(() => this.resize(this.small)).observe(row);
-    this.dash.append(column, plots, phoneSpark);
+    this.dash.append(column, plots, this.phoneControls);
     this.scrub(this.charts.angle);
-    this.phoneOffer(PHONE_CONTROLS);
   }
 
   get rpm(): CrankRpm | null {
     return this.run?.setup.rpm ?? null;
+  }
+
+  /** The controls of the kind on show, made the first time, with the other kind's put away. */
+  private get controls(): ControlSet {
+    const { kind } = this;
+    let set = this.sets.get(kind.id);
+    if (!set) {
+      const prefix = kind.id === 'petrol' ? 'cyl' : 'cyl-d';
+      const make = (suffix: string): Control[] =>
+        kind.controls.map((spec) => new Control(spec, `${prefix}-${spec.key}${suffix}`, (value) => this.pick(spec, value), () => this.ask({ ...this.asked(), spark: 'best' } as PageSetup)));
+      set = { panel: make(''), phone: make('-dash') };
+      this.sets.set(kind.id, set);
+    }
+    return set;
+  }
+
+  private showKind(): void {
+    const { panel, phone } = this.controls;
+    this.panelControls.replaceChildren(...panel.map((c) => c.element));
+    this.phoneControls.replaceChildren(...phone.map((c) => c.element));
+    this.phoneOffer(this.kind.phone);
+    this.hear.hidden = this.kind.id === 'diesel';
+    // What a diesel's fuel does takes a few degrees: a line in a chart of the whole cycle.
+    this.lookNear(this.kind.id === 'diesel');
+    for (const button of this.fuels.querySelectorAll<HTMLElement>('[data-kind]')) button.setAttribute('aria-pressed', String(button.dataset.kind === this.kind.id));
+  }
+
+  private lookNear(near: boolean): void {
+    this.near = near;
+    this.charts.angle.window(near ? NEAR : WHOLE);
+    this.zoom.textContent = near ? t('Увесь цикл') : t('Ближче до ВМТ');
   }
 
   /** Each address of the page: another engine makes another cylinder, the same one goes on. */
@@ -222,17 +276,34 @@ export class CylinderPage {
       this.engineId = id;
       this.name = name;
       this.forget();
-      const run = new CylinderRun(buildEngine(spec));
+      const kind = KINDS[kindOf(spec)];
+      if (kind !== this.kind || !this.run) {
+        this.kind = kind;
+        // The other kind's demonstration has nothing to show here; the shell closes its card after the address.
+        this.demo = null;
+        this.stretch = null;
+        this.reveal(false);
+        this.sound.stop();
+        this.showKind();
+      }
+      this.lastOf[kind.id] = id;
+      const run = kind.run(buildEngine(spec));
+      const aside = kind.aside(run);
+      this.aside.textContent = aside ?? '';
+      this.aside.hidden = aside === null;
       this.run = run;
       this.aim = null;
       this.work = this.preparing = run.prepare();
       const before = this.model;
-      this.model = new CylinderModel(run.own, spec.blockMaterial, this.reducedMotion);
+      this.model = new CylinderModel(run.own, spec.blockMaterial, this.reducedMotion, kind.id === 'diesel');
       this.showCycle();
       this.host.show(this.model, before, false);
       this.settled();
+      const { waiting } = this;
+      this.waiting = null;
+      if (waiting) waiting();
       // A demonstration open on the engine before goes on with this one.
-      if (this.demo) {
+      else if (this.demo) {
         this.demo.setup = run.factory;
         this.playStep();
       }
@@ -249,16 +320,14 @@ export class CylinderPage {
     const { run } = this;
     if (!run) return;
     const { bore, stroke } = run.own;
-    const { compression, fuel, lambda, rpm } = run.setup;
-    const size = t('{bore} × {stroke} мм, стиснення {ratio}', { bore: fmt(bore * 1e3, 1), stroke: fmt(stroke * 1e3, 1), ratio: fmt(compression, 1) });
-    const point = t('повний газ, {rpm} об/хв', { rpm: fmt(rpm) });
-    const petrol = CONTROLS.find((c) => c.key === 'fuel')!.text(PETROLS.indexOf(fuel));
-    this.host.heading(t('Усередині циліндра'), `${this.name}: ${size}; ${petrol}, ${t('λ {n}', { n: fmt(lambda, 2) })}; ${point}`, cylinderWalk(this.engineId));
+    const size = t('{bore} × {stroke} мм, стиснення {ratio}', { bore: fmt(bore * 1e3, 1), stroke: fmt(stroke * 1e3, 1), ratio: fmt(run.setup.compression, 1) });
+    this.host.heading(t('Усередині циліндра'), `${this.name}: ${size}; ${this.kind.point(run.setup)}`, cylinderWalk(this.engineId));
   }
 
   leave(): void {
     this.active = false;
     this.forget();
+    this.waiting = null;
     this.sound.leave();
     this.host.time.clock(null);
   }
@@ -286,7 +355,7 @@ export class CylinderPage {
   }
 
   /** Other work, for the setup `aim`, in place of what still goes on; what the page cannot be without comes first. */
-  private start(aim: CylinderSetup, work: Generator<void, void, void>, then: () => void = () => {}): void {
+  private start(aim: PageSetup, work: Generator<void, void, void>, then: () => void = () => {}): void {
     const first = this.run!.factoryWork === null ? this.preparing : null;
     this.dropWork?.();
     this.dropWork = null;
@@ -314,16 +383,16 @@ export class CylinderPage {
   }
 
   /** The setup with what the page has been set to and the run has not taken up yet: another change counts from it. */
-  private asked(): CylinderSetup {
+  private asked(): PageSetup {
     return this.wanted?.setup ?? this.aim ?? this.run!.setup;
   }
 
-  private pick(spec: ControlSpec, value: number): void {
+  private pick(spec: PageControl, value: number): void {
     if (this.run) this.ask(spec.with(this.asked(), value), spec.key, value);
   }
 
   /** The visitor changed the setup: the cycle follows outside the frame, at most every RERUN_MS. */
-  private ask(setup: CylinderSetup, key: ControlKey | null = null, value = 0): void {
+  private ask(setup: PageSetup, key: ControlKey | null = null, value = 0): void {
     const { run, demo } = this;
     if (!run) return;
     const now = performance.now();
@@ -351,18 +420,31 @@ export class CylinderPage {
 
   /** The page's demonstrations for the shell's menu and card. */
   demos(): DemoEntry[] {
-    return CYLINDER_DEMOS.map((demo) => ({
+    const kinds = [KINDS.petrol, KINDS.diesel];
+    return kinds.flatMap((kind) => kind.demos.map((demo) => ({ kind, demo }))).map(({ kind, demo }) => ({
       id: demo.id,
       title: demo.title,
       steps: demo.steps,
       run: (step, extra) => {
         const { run } = this;
         if (!run) return;
-        this.demo = { demo, step, extra, found: el('p', 'cyl-found'), hear: null, setup: this.demo?.setup ?? this.asked(), playing: this.demo?.playing ?? this.playing };
+        if (kind !== this.kind) {
+          // The step is played once the engine of its kind is on the page, in place of this address: Back skips it.
+          const entry = this.demos().find((d) => d.id === demo.id)!;
+          this.waiting = () => entry.run(step, extra);
+          this.host.go(routeOf(this.lastOf[kind.id], { demo: demo.id }), true);
+          return;
+        }
+        this.demo = { demo, step, extra, found: el('p', 'cyl-found'), hear: null, setup: this.demo?.setup ?? this.asked(), playing: this.demo?.playing ?? this.playing, closeUp: this.demo?.closeUp ?? null };
         this.playStep();
       },
       close: () => this.closeDemo(),
     }));
+  }
+
+  /** Its card, on a phone a sheet over the stage, is open. */
+  get inDemo(): boolean {
+    return this.demo !== null;
   }
 
   /** Sets the page to the open step and plays its part of the cycle from the start. */
@@ -379,28 +461,44 @@ export class CylinderPage {
     open.extra.replaceChildren(row);
     this.phoneOffer(open.demo.controls);
     // Both cycles are asked for once the run knows the factory's: some steps count from its best spark.
-    const wanted = (): CylinderSetup => ({ ...run.factory, ...step.setup(run) });
+    const wanted = (): PageSetup => ({ ...run.factory, ...step.setup(run) });
     const work = function* (page: CylinderPage): Generator<void, void, void> {
       const against = step.against?.(run) ?? null;
       page.aim = wanted();
       yield* run.compare(page.aim, against && { ...run.factory, ...against });
     };
     this.start(wanted(), work(this), () => {
-      open.found.textContent = step.found(run, run.shown!, run.before);
+      // A percent sign never starts a line.
+      open.found.textContent = step.found(run, run.shown!, run.before).replaceAll(' %', '\u00a0%');
       if (step.heard && run.shown!.knock) row.append((open.hear = this.soundButton()));
-      if (this.reducedMotion) this.angle = wrapCycle(this.still(step.stretch));
+      // A stretch that follows the cycle knows its ends only now; the crank goes on from where it is, or from the start.
+      if (step.along && this.stretch) {
+        this.stretch = step.along(run);
+        const at = signedAngle(this.angle);
+        if (at < this.stretch.from || at > this.stretch.to) this.angle = wrapCycle(this.stretch.from);
+      }
+      if (this.reducedMotion) this.angle = wrapCycle(this.still(step));
       this.numbersAt = 0;
     });
-    this.stretch = step.stretch;
+    if (step.closeUp !== undefined) {
+      const was = this.host.closeUp(step.closeUp);
+      open.closeUp ??= was;
+    }
+    this.stretch = step.along?.(run) ?? step.stretch!;
     this.reveal(step.draws ?? false);
-    this.angle = wrapCycle(step.stretch.from);
+    if (this.near && (this.stretch.from < NEAR[0] || this.stretch.to > NEAR[1])) this.lookNear(false);
+    else if (this.kind.id === 'diesel' && !step.draws) this.lookNear(true);
+    this.angle = wrapCycle(this.stretch.from);
     this.setPlaying(!this.reducedMotion);
   }
 
   /** The angle that says the most of a step to a visitor who asked for less motion. */
-  private still(stretch: Stretch): number {
+  private still(step: PageStep): number {
+    const run = this.run!;
+    if (step.still) return step.still(run);
+    const stretch = this.stretch!;
     if (!stretch.loop) return stretch.to;
-    const { record, knock } = this.run!.shown!;
+    const { record, knock } = run.shown!;
     return knock ? knock.angle + 4 : record.sums.peakAngle;
   }
 
@@ -411,8 +509,9 @@ export class CylinderPage {
     this.stretch = null;
     this.sound.stop();
     this.reveal(false);
-    this.phoneOffer(PHONE_CONTROLS);
+    this.phoneOffer(this.kind.phone);
     this.setPlaying(demo.playing);
+    if (demo.closeUp !== null) this.host.closeUp(demo.closeUp);
     this.forgetMove();
     const run = this.run!;
     this.start(demo.setup, run.compare(demo.setup, null));
@@ -432,7 +531,7 @@ export class CylinderPage {
 
   /** Of a phone's controls only these, the first on top. */
   private phoneOffer(keys: readonly ControlKey[]): void {
-    for (const { element, spec } of this.phoneControls) {
+    for (const { element, spec } of this.controls.phone) {
       const at = keys.indexOf(spec.key);
       element.hidden = at < 0;
       element.style.order = String(at);
@@ -456,7 +555,7 @@ export class CylinderPage {
   private showControls(): void {
     const run = this.run!;
     const { wanted } = this;
-    for (const control of [...this.controls, ...this.phoneControls]) {
+    for (const control of [...this.controls.panel, ...this.controls.phone]) {
       control.set(run, wanted && wanted.key === control.spec.key ? wanted.value : null);
     }
     this.reset.disabled = run.isFactory;
@@ -474,17 +573,17 @@ export class CylinderPage {
     this.showResult(shown);
     // The roof comes down on the piston with more compression: another chamber is another model.
     if (shown && shown.record.cylinder.compression !== model.cylinder.compression) {
-      this.model = new CylinderModel(shown.record.cylinder, run.engine.spec.blockMaterial, this.reducedMotion);
-      this.model.setCycle(shown.record);
+      this.model = new CylinderModel(shown.record.cylinder, run.engine.spec.blockMaterial, this.reducedMotion, this.kind.id === 'diesel');
+      this.model.setCycle(shown.record, run.hole);
       this.host.show(this.model, model, true);
-    } else if (shown) model.setCycle(shown.record);
+    } else if (shown) model.setCycle(shown.record, run.hole);
     this.numbersAt = 0;
   }
 
-  private showResult(shown: CylinderCycle | null): void {
+  private showResult(shown: PageCycle | null): void {
     this.hear.disabled = !shown?.knock;
     this.result.replaceChildren(
-      ...resultLine(this.run!, this.small).map(({ text, bad }) => {
+      ...this.kind.result(this.run!, this.small).map(({ text, bad }) => {
         const part = el('span', bad ? 'cyl-result-bad' : '');
         part.textContent = `${text} `;
         return part;
@@ -564,6 +663,8 @@ export class CylinderPage {
       if (this.run) this.showResult(this.run.shown);
     }
     this.resultHeight = this.result.offsetHeight;
+    // On a phone it would hide the curve; there the chart looks where the cycle on show is.
+    this.zoom.hidden = small;
     for (const kind of ['volume', 'angle'] as const) this.holders[kind].hidden = small && kind !== this.phoneChart;
     for (const button of this.tabs.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.v === this.phoneChart));
     for (const kind of ['volume', 'angle'] as const) {
@@ -615,8 +716,9 @@ export class CylinderPage {
     put(this.now.angle, `${angleText(m.angle)}, ${strokeAt(m.angle).toLocaleLowerCase()}`);
     put(this.now.pressure, bar(m.pressure, 1));
     put(this.now.force, t('{n} кН', { n: fmt(m.force / 1e3, 1) }));
-    const burning = m.flameRadius > 0 && m.burnt < 0.99;
-    put(this.now.gas, burning ? t('{fresh}, за полум’ям {burnt}', { fresh: celsius(m.freshTemperature), burnt: celsius(m.burntTemperature) }) : celsius(m.flameRadius > 0 ? m.burntTemperature : m.freshTemperature));
+    const burning = (m.flameRadius > 0 && m.burnt < 0.99) || (m.fire > 0 && m.fire < 0.99);
+    const words = m.fire > 0 ? t('{fresh}, у вогні {burnt}', { fresh: celsius(m.freshTemperature), burnt: celsius(m.burntTemperature) }) : t('{fresh}, за полум’ям {burnt}', { fresh: celsius(m.freshTemperature), burnt: celsius(m.burntTemperature) });
+    put(this.now.gas, burning ? words : celsius(m.flameRadius > 0 || m.fire > 0 ? m.burntTemperature : m.freshTemperature));
   }
 }
 

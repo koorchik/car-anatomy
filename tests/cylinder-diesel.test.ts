@@ -1,0 +1,208 @@
+// The diesel on the page «Inside the cylinder»: its injector's rules and jets (src/combustion/injector.ts, jet.ts), what a
+// visitor can set, and what the demonstration says, for every diesel the page walks through and the variants it can be
+// linked to. The drawing of it: tests/cylinder-spray.test.ts.
+
+import { describe, expect, it, vi } from 'vitest';
+import { fireRise, firstBurnRate } from '../src/combustion/diesel.ts';
+import { INJECTION_PRESSURE, injectionOf, ownStart } from '../src/combustion/injector.ts';
+import { breakupTime, jetLength } from '../src/combustion/jet.ts';
+import { engineById, ENGINES } from '../src/data/engines.ts';
+import { buildEngine } from '../src/engine/kinematics.ts';
+import type { CrankDegrees, CrankRpm, Kilograms, KgPerM3, Metres, Seconds } from '../src/shared/units.ts';
+
+const context = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
+vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, style: {}, setAttribute: () => {}, getContext: () => context }) });
+
+const { DieselRun } = await import('../src/ui/cylinder/diesel-run.ts');
+const { DIESEL_CONTROLS } = await import('../src/ui/cylinder/diesel-controls.ts');
+const { DIESEL_DEMO } = await import('../src/ui/cylinder/diesel-demos.ts');
+const { dieselFigures, dieselLine } = await import('../src/ui/cylinder/diesel-figures.ts');
+const { clampDiesel } = await import('../src/ui/cylinder/diesel-setup.ts');
+const { finish } = await import('../src/ui/cylinder/run.ts');
+const { CYLINDER_WALK, DIESEL_WALK } = await import('../src/ui/cylinder/choice.ts');
+const { KINDS, kindOf } = await import('../src/ui/cylinder/kinds.ts');
+
+type Run = InstanceType<typeof DieselRun>;
+const ready = (id: string): Run => {
+  const run = new DieselRun(buildEngine(engineById(id)!));
+  finish(run.prepare());
+  return run;
+};
+const set = (run: Run, change: Partial<Run['setup']>) => {
+  finish(run.compare({ ...run.factory, ...change }, null));
+  return run.shown!.record;
+};
+const ALL = [...DIESEL_WALK.map((w) => w.id), 'i4d/vw-20-tdi-ea288', 'i6d/toyota-1hd-fte'];
+
+describe('the injector and its jets', () => {
+  it('spread the fuel over the crank as a pump does: half of it takes half the time, and a pilot is part of it', () => {
+    const full = 50e-6 as Kilograms;
+    const start = ownStart(3000 as CrankRpm);
+    const whole = injectionOf(full, full, start, false);
+    expect(injectionOf(25e-6 as Kilograms, full, start, false).duration).toBeCloseTo(whole.duration / 2, 9);
+    for (const fuel of [8e-6, 25e-6, 50e-6] as Kilograms[]) {
+      const { duration, pilot } = injectionOf(fuel, full, start, true);
+      expect(duration + pilot!.duration).toBeCloseTo((whole.duration * fuel) / full, 9);
+      // The pilot is over before the main injection.
+      expect(pilot!.start + pilot!.duration).toBeLessThan(start);
+      expect(pilot!.share).toBeGreaterThan(0);
+      expect(pilot!.share).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it('grow evenly to the break-up and with the square root of time after it, without a step between', () => {
+    const [hole, air] = [150e-6 as Metres, 40 as KgPerM3];
+    const at = (ms: number, open = 2): number => jetLength((ms / 1e3) as Seconds, (open / 1e3) as Seconds, hole, air);
+    const breaks = breakupTime(hole, air) * 1e3;
+    expect(breaks).toBeGreaterThan(0.02);
+    expect(breaks).toBeLessThan(0.15);
+    expect(at(breaks / 2) / at(breaks * 0.999)).toBeCloseTo(0.5, 2);
+    expect(at(breaks * 1.001) / at(breaks * 0.999)).toBeCloseTo(1, 1);
+    expect(at(1) / at(0.25)).toBeCloseTo(2, 9);
+    // Past twice the injection the tip slows further, and it never comes back.
+    expect(at(0.401, 0.2) / at(0.399, 0.2)).toBeCloseTo(1, 2);
+    expect(at(1.6, 0.2) / at(0.8, 0.2)).toBeLessThan(1.3);
+    for (let ms = 0, last = 0; ms < 3; ms += 0.01) {
+      const now = at(ms, 0.2);
+      expect(now).toBeGreaterThanOrEqual(last);
+      last = now;
+    }
+    // Zhou et al. measured 40 to 60 mm after 1 ms at 1200 bar, 0.28 mm and these densities; here the hole is half that.
+    expect(at(1)).toBeGreaterThan(0.02);
+    expect(at(1)).toBeLessThan(0.06);
+    expect(INJECTION_PRESSURE).toBeGreaterThan(0);
+  });
+});
+
+describe('the diesels of the page', () => {
+  it('are the catalogue\'s three, and the petrol list has none of them', () => {
+    expect(DIESEL_WALK.map((w) => w.id)).toEqual(['i4d', 'i5/mercedes-300d-om617', 'i6d']);
+    // A diesel added to the catalogue's layouts belongs into the list as well.
+    for (const spec of ENGINES.filter((e) => e.layout.kind !== 'wankel')) expect((kindOf(spec) === 'diesel' ? DIESEL_WALK : CYLINDER_WALK).includes(spec), spec.id).toBe(true);
+    for (const spec of CYLINDER_WALK) expect(kindOf(spec), spec.id).toBe('petrol');
+  });
+
+  it('stand at a sound point as the page opens: lit about TDC, burnt out, under a believable pressure', () => {
+    for (const id of ALL) {
+      const run = ready(id);
+      const { sums, diesel } = run.shown!.record;
+      expect(diesel!.mainIgnition, id).toBeGreaterThan(-6);
+      expect(diesel!.mainIgnition, id).toBeLessThan(4);
+      expect(sums.burnt, id).toBeGreaterThan(0.98);
+      expect(sums.peakPressure, id).toBeGreaterThan(80e5);
+      expect(sums.peakPressure, id).toBeLessThan(190e5);
+      expect(sums.peakAngle, id).toBeGreaterThan(2);
+      expect(run.isFactory, id).toBe(true);
+      // Common nozzles: 0.1 to 0.35 mm.
+      expect(run.hole, id).toBeGreaterThan(80e-6);
+      expect(run.hole, id).toBeLessThan(400e-6);
+      expect(dieselLine(run).every((part) => !part.bad), id).toBe(true);
+    }
+  });
+
+  it('say when the real one burns its fuel beside the cylinder', () => {
+    expect(KINDS.diesel.aside(ready('i5/mercedes-300d-om617'))).toContain('передкамері');
+    expect(KINDS.diesel.aside(ready('i4d'))).toBeNull();
+  });
+});
+
+describe('the controls of a diesel', () => {
+  it('no control is dead: each moves a figure of the page', () => {
+    for (const id of ALL) {
+      const run = ready(id);
+      for (const spec of DIESEL_CONTROLS) {
+        const { from, to, step } = spec.range(run);
+        const own = spec.value(run);
+        const by = spec.options ? 1 : Math.round((to - from) / 5 / step) * step;
+        for (const value of [own - by, own + by].filter((v) => v >= from && v <= to)) {
+          finish(run.compare(run.factory, null));
+          const before = dieselFigures(run);
+          finish(run.change(spec.with(run.setup, value), true));
+          const after = dieselFigures(run);
+          expect((Object.keys(after) as Array<keyof typeof after>).some((k) => Math.abs(after[k] / before[k] - 1) > 1e-3), `${id} ${spec.key} ${value}`).toBe(true);
+          expect(run.before, id).not.toBeNull();
+        }
+      }
+    }
+  }, 60_000);
+
+  it('keeps a setup from anywhere inside its sliders, and a kept one as it is', () => {
+    const { engine, factory } = ready('i6d');
+    const wild = clampDiesel({ rpm: 1 as CrankRpm, compression: 99, lambda: 0, start: -400 as CrankDegrees, pilot: 'yes' as never }, engine);
+    expect(wild).toMatchObject({ compression: 24, lambda: 1.1, start: -30, pilot: false });
+    expect(clampDiesel(wild, engine)).toEqual(wild);
+    expect(clampDiesel(factory, engine)).toEqual(factory);
+  });
+
+  it('gives every corner of the sliders a cycle, says a fuel that does not light, and that a cold start is not there', () => {
+    const run = ready('i4d');
+    for (const change of [
+      { start: 10, compression: 13, lambda: 1.1, rpm: 4800 },
+      { start: 10, compression: 13, lambda: 6, rpm: 1000 },
+      { start: -30, compression: 24, lambda: 1.1, rpm: 1000 },
+      { start: -30, compression: 24, lambda: 6, rpm: 4800 },
+    ] as Array<Partial<Run['setup']>>) {
+      for (const pilot of [true, false]) {
+        const { sums } = set(run, { ...change, pilot });
+        for (const v of [sums.netWork, sums.peakPressure, sums.exhaustTemperature]) expect(Number.isFinite(v)).toBe(true);
+        const start = DIESEL_CONTROLS.find((c) => c.key === 'start')!;
+        expect(start.note(run)).toMatch(run.shown!.record.diesel!.ignition === null ? /не спалахує/ : /займається/i);
+      }
+    }
+    expect(DIESEL_CONTROLS.find((c) => c.key === 'rpm')!.note(run)).toContain('Холодного пуску модель не рахує');
+  });
+
+  it('a pilot shortens the main fuel\'s wait and softens the fire\'s first push', () => {
+    for (const id of ALL) {
+      const run = ready(id);
+      // The lowest revs of the slider, where the note of the control says it is best seen.
+      const rpm = DIESEL_CONTROLS.find((c) => c.key === 'rpm')!.range(run).from as CrankRpm;
+      const without = set(run, { pilot: false, rpm });
+      const start = without.operating.injection!.start;
+      const plain = { wait: without.diesel!.mainIgnition! - start, rise: fireRise(without).rate, first: firstBurnRate(without) };
+      const record = set(run, { pilot: true, rpm });
+      expect(record.diesel!.mainIgnition! - start, id).toBeLessThan(0.8 * plain.wait);
+      expect(fireRise(record).rate, id).toBeLessThan(0.96 * plain.rise);
+      expect(firstBurnRate(record), id).toBeLessThan(0.6 * plain.first);
+      // The same fuel, and about the same work.
+      expect(record.sums.netWork / without.sums.netWork, id).toBeCloseTo(1, 1);
+    }
+  });
+});
+
+describe('the diesel\'s demonstration', () => {
+  it('claims only what the model gives, for every diesel', () => {
+    for (const id of ALL) {
+      const run = ready(id);
+      const played = DIESEL_DEMO.steps.map((step) => {
+        const against = step.against?.(run);
+        finish(run.compare({ ...run.factory, ...step.setup(run) }, against ? { ...run.factory, ...against } : null));
+        const text = step.found(run, run.shown!, run.before);
+        expect(text, id).not.toMatch(/NaN|undefined|null|\{/);
+        const stretch = step.along!(run);
+        expect(stretch.to, id).toBeGreaterThan(stretch.from);
+        return { text, stretch, record: run.shown!.record, before: run.before?.record };
+      });
+      const [air, wait, fire, half] = played;
+      const at = (r: typeof air.record, angle: number): number => (Math.floor(angle / r.step) + r.samples) % r.samples;
+      const start = air!.record.operating.injection!.start;
+      // Hotter than the 800 K or so that fuel needs to light by itself, with no fuel in it yet.
+      expect(air!.record.freshTemperature[at(air!.record, start)]!, id).toBeGreaterThan(850);
+      expect(air!.stretch.to, id).toBeLessThan(start);
+      const lit = wait!.record.diesel!.ignition!;
+      expect(lit, id).toBeGreaterThan(start);
+      expect(wait!.stretch.to, id).toBeGreaterThan(lit);
+      const share = wait!.record.diesel!.vaporised[at(wait!.record, lit)]! / wait!.record.diesel!.injected[at(wait!.record, lit)]!;
+      expect(share, id).toBeGreaterThan(0.2);
+      expect(share, id).toBeLessThan(0.95);
+      expect(fire!.record.sums.peakPressure, id).toBeGreaterThan(1.1 * fire!.record.pressure[0]! * 0.9);
+      // Half the fuel in the same air: all of it burns, the exhaust is far colder.
+      const [a, b] = [half!.record.sums, half!.before!.sums];
+      expect(a.fuel / b.fuel, id).toBeCloseTo(0.5, 1);
+      expect(a.air / b.air, id).toBeCloseTo(1, 1);
+      expect(a.burnt, id).toBeGreaterThan(0.99);
+      expect(a.efficiency, id).toBeGreaterThan(0.98 * b.efficiency);
+      expect(a.exhaustTemperature, id).toBeLessThan(b.exhaustTemperature - 100);
+    }
+  });
+});

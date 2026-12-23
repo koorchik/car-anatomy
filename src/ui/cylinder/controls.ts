@@ -5,29 +5,12 @@ import { OCTANE_CHECKED } from '../../combustion/knock.ts';
 import { FUELS } from '../../designer/fuels.ts';
 import { t } from '../../i18n/t.ts';
 import type { CrankDegrees, CrankRpm } from '../../shared/units.ts';
+import type { PageControl } from './kind.ts';
 import type { CylinderRun } from './run.ts';
 import { COMPRESSION, LAMBDA, PETROLS, rpmRange, RPM_STEP, SPARK_FROM, SPARK_TO, type CylinderSetup } from './setup.ts';
 import { angleText, fmt } from './words.ts';
 
-export type ControlKey = 'spark' | 'compression' | 'lambda' | 'fuel' | 'rpm';
-
-export interface ControlSpec {
-  key: ControlKey;
-  label: string;
-  /** Words at the ends of the slider. */
-  ends?: readonly [string, string];
-  /** The fuels' names in place of a slider; the value is then a place in this list. */
-  options?: readonly string[];
-  range(run: CylinderRun): { from: number; to: number; step: number };
-  /** Of the setup asked for; the spark's while the page keeps finding it is the one on show. */
-  value(run: CylinderRun): number;
-  /** Pointed at over the slider: the best spark, any other's own value as the engine left the factory. */
-  mark(run: CylinderRun): number | null;
-  text(value: number): string;
-  with(setup: CylinderSetup, value: number): CylinderSetup;
-  /** What the control has to say at this setup: a limit of the model, or why it changes nothing. */
-  note(run: CylinderRun): string | null;
-}
+export type ControlSpec = PageControl<CylinderSetup, CylinderRun>;
 
 const spark: ControlSpec = {
   key: 'spark',

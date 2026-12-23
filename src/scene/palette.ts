@@ -74,6 +74,9 @@ export const WALL_HEAT = { faint: '#ff5a1e', strong: '#ffc46a' } as const;
 /** The rest of the charge lighting by itself: whiter and colder than the flame, so that the two are told apart. */
 export const KNOCK_FLASH = '#f3f6ff';
 
+/** The soot in a diesel's flame: the yellow light that hides all else in it (the cylinder page). */
+export const SOOT_GLOW = '#ffb648';
+
 /** The force of the gas on the piston (the cylinder page). */
 export const GAS_FORCE = '#ffffff';
 

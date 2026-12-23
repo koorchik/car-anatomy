@@ -391,7 +391,7 @@ describe('the cylinder\'s run', () => {
     expect(shown('#/cylinder/v8-flat')).toEqual(['v8-flat', null]);
     expect(shown('#/cylinder/i4/civic-type-r-k20c1')).toEqual(['i4/civic-type-r-k20c1', null]);
     expect(shown('#/cylinder/r2')).toEqual([DEFAULT_CYLINDER, 'rotary']);
-    expect(shown('#/cylinder/i6d')).toEqual([DEFAULT_CYLINDER, 'diesel']);
+    expect(shown('#/cylinder/i6d')).toEqual(['i6d', null]);
     expect(shown('#/cylinder/nothing')).toEqual([DEFAULT_CYLINDER, 'unknown']);
   });
 
