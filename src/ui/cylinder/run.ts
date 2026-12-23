@@ -10,7 +10,7 @@ import { mbtSearch } from '../../combustion/mbt.ts';
 import { PETROL } from '../../combustion/reference.ts';
 import { evaluate } from '../../designer/physics.ts';
 import { designFromSpec } from '../../designer/presets.ts';
-import { airPerCylinder, chargedWith, cylinderOf } from '../../engine/cylinder-of.ts';
+import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { CrankRpm, Degrees, Joules, Kelvin, Pascals } from '../../shared/units.ts';
 
@@ -70,19 +70,13 @@ export class CylinderRun {
       spark: FIRST_SPARK,
       fuel: PETROL,
     };
-    this.operating = chargedWith(cylinder, open, airPerCylinder(engine, point.fillRatio));
-    yield;
+    this.operating = yield* chargeSearch(cylinder, open, airPerCylinder(engine, point.fillRatio));
     this.compute(this.spark);
     yield;
-    const search = mbtSearch(cylinder, this.operating);
-    let step = search.next();
-    while (!step.done) {
-      yield;
-      step = search.next();
-    }
-    const spark = clampSpark(step.value.spark);
+    const found = yield* mbtSearch(cylinder, this.operating);
+    const spark = clampSpark(found.spark);
     // The slider has whole degrees: the best of them is run itself, so that its share of the best work is 100 %.
-    const record = runCycle(cylinder, { ...this.operating, spark }, step.value.record, step.value.record.sums.next);
+    const record = runCycle(cylinder, { ...this.operating, spark }, found.record, found.record.sums.next);
     this.best = { spark, work: record.sums.netWork };
     if (!this.touched) {
       this.spark = spark;
