@@ -14,7 +14,10 @@ export interface LayoutPageRow {
 }
 
 export const LAYOUT_ROWS: Readonly<Record<OpenLayoutId, LayoutPageRow>> = {
+  fwd: { article: () => withDictionaries(['drivetrains-fwd'], () => import('../../data/drive-layouts/fwd.ts')).then((m) => m.FWD_ARTICLE) },
+  fr: { article: () => withDictionaries(['drivetrains-fr'], () => import('../../data/drive-layouts/fr.ts')).then((m) => m.FR_ARTICLE) },
   mr: { article: () => withDictionaries(['drivetrains-mr'], () => import('../../data/drive-layouts/mr.ts')).then((m) => m.MR_ARTICLE) },
+  rr: { article: () => withDictionaries(['drivetrains-rr'], () => import('../../data/drive-layouts/rr.ts')).then((m) => m.RR_ARTICLE) },
 };
 
 export const layoutOpen = (id: string): id is OpenLayoutId => OPEN_LAYOUTS.some((open) => open === id);

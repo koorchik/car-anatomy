@@ -188,7 +188,9 @@ export class LayoutStage {
       const other = this.screen[this.partner[i]!]!;
       // The two halfshafts of an axle meet at the differential: their labels lean outwards, apart.
       const lean = at.x < other.x ? -80 : at.x > other.x ? -20 : -50;
-      tag.style.transform = `translate(${(box.left + ((at.x + 1) / 2) * box.width).toFixed(1)}px, ${(box.top + ((1 - at.y) / 2) * box.height).toFixed(1)}px) translate(${lean}%, -140%)`;
+      // A propshaft's middle is close to them on the screen: its label hangs under the shaft.
+      const rise = this.partner[i] === i ? 40 : -140;
+      tag.style.transform = `translate(${(box.left + ((at.x + 1) / 2) * box.width).toFixed(1)}px, ${(box.top + ((1 - at.y) / 2) * box.height).toFixed(1)}px) translate(${lean}%, ${rise}%)`;
     });
   }
 

@@ -2,15 +2,17 @@
 // 'Power flow' shows the powers the solver has, and no control of the panel is dead.
 import { describe, expect, it, vi } from 'vitest';
 import { carById } from '../src/data/cars.ts';
-import { cgHeightOf, layoutPage, LAYOUT_PAGES, scenesOf, type DriveLayoutId } from '../src/data/drive-layouts.ts';
+import { cgHeightOf, factorySetup, LAYOUT_CARS, layoutPage, LAYOUT_PAGES, scenesOf, type DriveLayoutId } from '../src/data/drive-layouts.ts';
 import { drivelineRecords } from '../src/data/driveline-drive.ts';
 import { newDrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
 import {
-  AXLE_DEVICES, defOf, DEVICE_NUMBERS, editDriveline, groundAt, isStock, SETUP_RANGES, setupBias, setupCoastBias, type DrivelineSetup, type SetupNumber,
+  AXLE_DEVICES, defOf, DEVICE_NUMBERS, editDriveline, groundAt, isStock, SETUP_RANGES, setupBias, setupCoastBias, type DrivelineSetup, type FourGrounds, type SetupNumber,
 } from '../src/drive-layout/edit-driveline.ts';
 import { OneAxleFlow, shaftScales } from '../src/drive-layout/flow-rig.ts';
-import { DiffRig, RIG_STEP } from '../src/drivetrain/diff-rig.ts';
-import { LSD } from '../src/drivetrain/final-drive.ts';
+import { limitG, laneLimit } from '../src/drive-layout/launch-bound.ts';
+import { launchCarOf, ownLane } from '../src/drive-layout/launch-car.ts';
+import { DiffRig, RIG_STEP, type WheelGround } from '../src/drivetrain/diff-rig.ts';
+import { HELICAL_TBR_ESTIMATE, LSD } from '../src/drivetrain/final-drive.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { newOverlayFrame, overlayCarOf, twistEnergyJ } from '../src/drive-layout/overlay-frame.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
@@ -20,6 +22,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { DrivelineModel } from '../src/scene/driveline/model.ts';
 import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
+import type { SurfaceId } from '../src/vehicle/surface.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { compareHref, DRIVETRAIN_CATALOGUE, layoutItemHref, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
@@ -36,7 +39,7 @@ import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../src/ui/drivetrains/pa
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-/** The pages of one driven axle whose records are here, open or not: the next stage opens them on the same rig. */
+/** The pages of one driven axle, all on the same rig. */
 const ONE_AXLE = LAYOUT_PAGES.filter((p) => p.group === 'one-axle').map((p) => p.id);
 const OPEN = LAYOUT_PAGES.filter((p) => scenesOf(p.id).length > 0).map((p) => p.id);
 const carOf = (id: DriveLayoutId): string => layoutPage(id)!.car;
@@ -245,18 +248,22 @@ describe('editDriveline', () => {
   });
 });
 
-describe('no control is dead', () => {
+describe.each(OPEN)('no control is dead on the page %s', (id) => {
+  const car = carOf(id);
   // Each control against the scene it is for: the figures of the page a second into the launch.
   const figures = (setup: DrivelineSetup, seconds: number): number[] => {
-    const rig = flowOf(GT4);
+    const rig = flowOf(car);
     rig.apply(setup);
     rig.go(true);
     rig.advance(seconds);
     const r = rig.readings();
     return [r.v, r.frontN, r.rearN, r.deviceNm, ...rig.flow.wheelW, ...rig.flow.tyreW, rig.flow.clutchW];
   };
-  const { stock } = flowOf(GT4);
-  const split = editDriveline(stock, { grounds: ['dry', 'dry', 'ice', 'dry'] }, stock);
+  const { stock, axle } = flowOf(car);
+  /** The left driven wheel's slot, and the four grounds with these two under the driven pair. */
+  const slot = axle === 'front' ? 0 : 2;
+  const under = (left: WheelGround, right: WheelGround): FourGrounds => (slot === 0 ? [left, right, 'dry', 'dry'] : ['dry', 'dry', left, right]);
+  const split = editDriveline(stock, { grounds: under('ice', 'dry') }, stock);
   const moved = (a: number[], b: number[]): boolean => a.some((v, i) => Math.abs(v - b[i]!) > 0.02 * Math.max(1, Math.abs(v)));
 
   it.each<[SetupNumber, number, 'open' | 'plate' | 'helical']>([
@@ -268,21 +275,22 @@ describe('no control is dead', () => {
     ['preloadNm', 150, 'plate'],
     ['tbr', 4.5, 'helical'],
   ])('%s', (key, value, device) => {
-    const base = editDriveline(split, { device }, stock);
+    // Where the car carries its mass shows in a hard launch on a dry road, the rest with one driven wheel on ice.
+    const base = editDriveline(key === 'cgHeightM' || key === 'frontShare' ? editDriveline(stock, { input: 1 }, stock) : split, { device }, stock);
     expect(moved(figures(base, 1), figures(editDriveline(base, { [key]: value }, stock), 1))).toBe(true);
   });
 
   it('the overrun’s locking value, downhill, where the wheels turn the engine', () => {
-    const down = editDriveline(split, { grade: -0.2, input: 1 }, stock);
+    const down = editDriveline(split, { device: 'plate', grade: -0.2, input: 1 }, stock);
     const [asMade, firm] = [down, editDriveline(down, { lockCoast: 0.6 }, stock)].map((setup) => {
-      const rig = flowOf(GT4);
+      const rig = flowOf(car);
       rig.apply(setup);
       rig.go(true);
       rig.advance(4);
       rig.advance(0.05);
       expect(rig.flow.engineW).toBeLessThan(-1000);
       const { driveNm } = rig.rig.veh.bus;
-      return { ratio: driveNm[3]! / driveNm[2]!, v: rig.readings().v, wanted: setupCoastBias(setup) };
+      return { ratio: driveNm[slot + 1]! / driveNm[slot]!, v: rig.readings().v, wanted: setupCoastBias(setup) };
     });
     // The pack slips: the wheel that holds brakes the car with its ratio of the torque the wheel on ice has.
     expect(asMade!.ratio).toBeCloseTo(asMade!.wanted, 1);
@@ -294,14 +302,116 @@ describe('no control is dead', () => {
     const seen = AXLE_DEVICES.map((device) => figures(editDriveline(split, { device }, stock), 1));
     for (let i = 0; i < seen.length; i++) for (let j = 0; j < i; j++) expect(moved(seen[i]!, seen[j]!), `${AXLE_DEVICES[i]} ${AXLE_DEVICES[j]}`).toBe(true);
     const full = editDriveline(stock, { input: 1 }, stock);
-    const grounds = (['dry', 'wet', 'snow', 'ice', 'air'] as const).map((g) => figures({ ...full, grounds: ['dry', 'dry', g, g] }, 1));
+    const grounds = (['dry', 'wet', 'snow', 'ice', 'air'] as const).map((g) => figures({ ...full, grounds: under(g, g) }, 1));
     for (let i = 1; i < grounds.length; i++) expect(moved(grounds[i]!, grounds[i - 1]!), String(i)).toBe(true);
     // The free wheels' ground shows only in what their tyres hold: the overlays' circles.
   });
+});
 
-  it('every figure of a device is one of the panel’s', () => {
-    for (const keys of Object.values(DEVICE_NUMBERS)) for (const key of keys) expect(SETUP_RANGES[key]).toBeDefined();
-    expect(OPEN).toContain('mr');
+it('every figure of a device is one of the panel’s', () => {
+  for (const keys of Object.values(DEVICE_NUMBERS)) for (const key of keys) expect(SETUP_RANGES[key]).toBeDefined();
+});
+
+describe('where the weight goes on the pages of one driven axle', () => {
+  /** The load on the driven axle over a full launch on a dry road, against its load at rest: the least and the most of it,
+   *  and the axle's share of the car's weight, at rest and at the most. */
+  const swing = (id: DriveLayoutId): { least: number; most: number; restShare: number; share: number } => {
+    const rig = flowOf(carOf(id));
+    rig.apply(editDriveline(rig.setup, { input: 1 }, rig.stock));
+    rig.go(true);
+    const rest = rig.readings();
+    const at = rig.axle === 'front' ? rest.restFrontN : rest.restRearN;
+    let [least, most] = [Number.POSITIVE_INFINITY, 0];
+    for (let n = 0; n < 24; n++) {
+      rig.advance(0.05);
+      const r = rig.readings();
+      const now = (rig.axle === 'front' ? r.frontN : r.rearN) / at;
+      least = Math.min(least, now);
+      most = Math.max(most, now);
+    }
+    const restShare = at / (rest.restFrontN + rest.restRearN);
+    return { least, most, restShare, share: most * restShare };
+  };
+
+  it('off the driven axle on the Civic alone, whose bars are the shortest while it accelerates; onto it on the others', () => {
+    const { least, most } = swing('fwd');
+    expect(least).toBeLessThan(0.9);
+    expect(most).toBeLessThan(1);
+    for (const id of ['fr', 'mr', 'rr'] as const) {
+      const s = swing(id);
+      expect(s.most, id).toBeGreaterThan(1.1);
+      expect(s.least, id).toBeGreaterThan(1);
+    }
+  });
+
+  it('most onto the 911’s driven axle, though the Civic’s carries as much of the car before the start', () => {
+    const rr = swing('rr');
+    expect(rr.restShare).toBeCloseTo(swing('fwd').restShare, 2);
+    for (const id of ['fwd', 'fr', 'mr'] as const) expect(rr.share, id).toBeGreaterThan(swing(id).share + 0.05);
+  });
+
+  const boundG = (id: DriveLayoutId, surface: SurfaceId): number => {
+    const car = carById(carOf(id))!;
+    const own = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, { ...factorySetup(car), surface });
+    return limitG(own, laneLimit(own, ownLane(car), 0.5));
+  };
+
+  it('so the articles’ words hold: the 911 pulls away best of the four, the Civic easier than the E30 on snow, and its lead over a rear-driven twin melts on a dry road', () => {
+    for (const surface of ['dry', 'snow'] as const) for (const id of ['fwd', 'fr', 'mr'] as const) expect(boundG('rr', surface), `${id} ${surface}`).toBeGreaterThan(boundG(id, surface));
+    expect(boundG('fwd', 'snow')).toBeGreaterThan(boundG('fr', 'snow'));
+    // The same car, tyres and weight with its rear axle driven instead.
+    const civic = carById(carOf('fwd'))!;
+    const lead = (surface: SurfaceId): number => {
+      const car = launchCarOf(civic, LAYOUT_CARS[civic.id]!.powerHp, { ...factorySetup(civic), surface });
+      return laneLimit(car, 'fwd', 0.5).thrustN / laneLimit(car, 'rwd', 0.5).thrustN;
+    };
+    expect(lead('snow')).toBeGreaterThan(1.3);
+    expect(lead('dry')).toBeLessThan(lead('snow') - 0.2);
+  });
+
+  it('and the E30’s limited slip pulls harder than an open differential with one wheel on ice', () => {
+    const push = (device: 'plate' | 'open'): number => {
+      const rig = flowOf(carOf('fr'));
+      rig.apply(editDriveline(rig.setup, { device, input: 1, grounds: ['dry', 'dry', 'ice', 'dry'] }, rig.stock));
+      rig.go(true);
+      rig.advance(3);
+      const { fx } = rig.rig.veh.bus;
+      return fx[2]! + fx[3]!;
+    };
+    // (1 + 1.67)/2 of the open one's by the torques; the wheel on ice spins up meanwhile and its tyre holds a little less.
+    expect(push('plate') / push('open')).toBeGreaterThan(1.2);
+    expect(push('plate') / push('open')).toBeLessThan(1.34);
+  });
+});
+
+describe('the articles', () => {
+  const text = async (id: 'fwd' | 'fr' | 'mr' | 'rr'): Promise<string> => {
+    const a = await LAYOUT_ROWS[id].article();
+    return [a.lead, a.how, a.why, a.car, a.verify, ...a.pros, ...a.cons, ...a.others].map((f) => f()).join(' ');
+  };
+  const uk = (v: number, digits = 0): string => v.toFixed(digits).replace('.', ',');
+
+  it.each(['fwd', 'fr', 'mr', 'rr'] as const)('%s tells the figures of the records', async (id) => {
+    const { car } = drivelineRecords(carOf(id));
+    const words = await text(id);
+    const { stock } = flowOf(car.id);
+    expect(words).toContain(`${uk(100 * car.body.frontShare)}:${uk(100 * (1 - car.body.frontShare))}`);
+    expect(words).toContain(`${uk(cgHeightOf(car).m, 2)} м`);
+    if (stock.device === 'plate') expect(words).toContain(`${uk(setupBias(stock), 2)} раза`);
+    else expect(words).toContain(`у моделі ${uk(HELICAL_TBR_ESTIMATE, 1)}`);
+    if (id !== 'mr') expect(words).toContain(`${LAYOUT_CARS[car.id]!.powerHp} к.с.`);
+  });
+
+  it('name the Ukrainian cars of their kinds, quoted without the magazine', async () => {
+    expect(await text('fwd')).toContain('ЗАЗ-1102 «Таврія»');
+    const rr = await text('rr');
+    expect(rr).toContain('ЗАЗ-968М');
+    expect(rr).toContain('Заводські дані ЗАЗ-968А і 968М, опубліковані 1975 і 1980');
+    expect(rr).toMatch(/40,5 %.*59,5 %/);
+    for (const id of OPEN_LAYOUTS) {
+      const article = await LAYOUT_ROWS[id].article();
+      expect(`${await text(id)} ${article.sources.join(' ')}`, id).not.toMatch(/рул[ьеё]|рулём|zr\.ru|журнал/i);
+    }
   });
 });
 
@@ -323,6 +433,15 @@ describe('the pages and their addresses', () => {
     expect(layoutOfRoute(parseRoute('#/drivetrains/mr/bmw-m3-e30'))).toEqual({ id: 'mr', car: GT4 });
     expect(layoutOfRoute(parseRoute('#/drivetrains/nothing'))).toBeNull();
     expect(layoutHref('mr', GT4)).toBe('#/drivetrains/mr');
+  });
+
+  it('take every page with its own car named or not', () => {
+    for (const id of OPEN_LAYOUTS) {
+      const car = carOf(id);
+      expect(layoutOfRoute(parseRoute(layoutHref(id)))).toEqual({ id, car });
+      expect(layoutOfRoute(parseRoute(`#/drivetrains/${id}/${car}?s=flow`))).toEqual({ id, car });
+    }
+    expect([...OPEN_LAYOUTS]).toEqual(ONE_AXLE);
   });
 
   it('the catalogue leads to a layout’s page when it is open and to the comparison until then', () => {
