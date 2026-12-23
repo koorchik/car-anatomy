@@ -39,7 +39,7 @@ const PANEL_CLOSED = 'panel-closed';
 /** From ahead and above: both noses side by side, the engines' reach and the shafts in one look. */
 const HOME: readonly [number, number, number] = [0.07, 0.8, -1];
 const HOME_PHONE: readonly [number, number, number] = [0.05, 1.5, -1];
-const FIT = 1;
+const FIT = 1.04;
 const FIT_PHONE = 1.05;
 const GROUND_Y = -0.2;
 
@@ -55,6 +55,9 @@ const AHEAD_MS = 14;
 const LABEL_ORDER: readonly PairLabelKind[] = ['halfshaft-left', 'halfshaft-right', 'load-front', 'load-rear', 'engine', 'name'];
 /** Rolling back faster than this, a car has not enough pull for the hill, m/s. */
 const ROLLS_BACK = -0.3;
+/** Going for this long without moving, s of its own time, a car does not start: longer than a rig holds it on the hill. */
+const STUCK_S = 4;
+const STANDS_MS = 0.05;
 /** How long the walk stays on a step, and on the finished picture, s of the visitor's time. */
 const STEP_S = 1.5;
 const WHOLE_S = 4;
@@ -70,8 +73,10 @@ export class PairPage {
   private about!: Record<PairSide, PairedCar>;
   /** Left on its brakes because it rolled back. */
   private readonly held: Record<PairSide, boolean> = { a: false, b: false };
+  /** How long a car that is told to go has stood still, s of its own time. */
+  private readonly stoodS: Record<PairSide, number> = { a: 0, b: 0 };
   private readonly poses: Record<PairSide, DrivelineFrame> = { a: newDrivelineFrame(), b: newDrivelineFrame() };
-  private readonly read: Partial<Record<PairSide, PairReadings>> = {};
+  private read!: Record<PairSide, PairReadings>;
   private aheadS = 0;
   private since = Number.POSITIVE_INFINITY;
   /** The step of the way lit now; the number of stages shows the whole way; null: off. */
@@ -85,6 +90,10 @@ export class PairPage {
   private readonly spot = new Vector3();
   /** The captions' sizes, px, read once: they do not change with the camera. */
   private tagSizes: Array<readonly [number, number]> = [];
+  /** Where the captions stand, px: x and y of each. */
+  private tagSpots = new Float64Array(0);
+  /** The top of the tool row, px of the captions' layer: on a low window it would cover the names. */
+  private tagFloor = Number.POSITIVE_INFINITY;
   private action!: ActionColumn;
   private figuresShown = false;
   private homedFor: FreezeOptions | null = null;
@@ -165,6 +174,8 @@ export class PairPage {
   }
 
   laidOut(): void {
+    const tools = this.ctx.slots.root.querySelector<HTMLElement>('.view-tools');
+    if (this.present && tools) this.tagFloor = tools.getBoundingClientRect().top - this.el('dlx-labels').getBoundingClientRect().top;
     if (this.present && this.model && this.figuresShown !== this.wantsFigures()) this.showTitle();
   }
 
@@ -225,7 +236,9 @@ export class PairPage {
     slots.partCard.hidden = true;
     this.cars = { a: pairCar(a), b: pairCar(b) };
     this.about = { a: pairedCar(a, this.model.figures('a')), b: pairedCar(b, this.model.figures('b')) };
+    this.read = { a: this.cars.a.readings(), b: this.cars.b.readings() };
     this.held.a = this.held.b = false;
+    this.stoodS.a = this.stoodS.b = 0;
     this.el('dlx-about').innerHTML = aboutHtml(this.about.a, this.about.b);
     this.el('dlx-about').scrollTop = 0;
     PAIR_SIDES.forEach((side, i) => {
@@ -273,6 +286,7 @@ export class PairPage {
     this.going = on;
     for (const side of PAIR_SIDES) {
       if (on) this.tryAgain(side);
+      this.stoodS[side] = 0;
       this.cars[side].go(on);
     }
     this.write();
@@ -284,6 +298,7 @@ export class PairPage {
     this.going = true;
     for (const side of PAIR_SIDES) {
       this.held[side] = false;
+      this.stoodS[side] = 0;
       this.cars[side].restart();
       this.cars[side].go(true);
     }
@@ -306,11 +321,20 @@ export class PairPage {
       const car = this.cars[side];
       car.advance(seconds);
       if (!car.isGoing || this.held[side]) continue;
-      if (car.readings(this.read[side]).v > ROLLS_BACK) continue;
-      this.held[side] = true;
-      car.go(false);
+      const { v } = car.readings(this.read[side]);
+      const stuck = this.stuck(side);
+      this.stoodS[side] = Math.abs(v) < STANDS_MS ? this.stoodS[side] + seconds : 0;
+      if (v <= ROLLS_BACK) {
+        this.held[side] = true;
+        car.go(false);
+      } else if (stuck === this.stuck(side)) continue;
       this.write();
     }
+  }
+
+  /** Told to go, and neither climbing nor rolling back: the tyres or the pedal give just too little. */
+  private stuck(side: PairSide): boolean {
+    return this.stoodS[side] > STUCK_S;
   }
 
   private draw(): void {
@@ -380,7 +404,7 @@ export class PairPage {
       this.put('dlx-lever-name', t('{car}: друга вісь увімкнена', { car: this.name(levers[0]!) }));
     }
     this.action.setLabel(this.going ? t('Стоп') : t('Їхати'), this.going);
-    const rolled = PAIR_SIDES.filter((side) => this.held[side]).map((side) => this.name(side));
+    const rolled = PAIR_SIDES.filter((side) => this.held[side] || (this.going && this.stuck(side))).map((side) => this.name(side));
     this.action.setStatus(rolled.length ? t('Не рушає на цей ухил: {cars}', { cars: rolled.join(', ') }) : this.going ? '' : t('Обидва стоять на гальмах'));
     const way = this.el('dlx-way');
     way.setAttribute('aria-pressed', String(this.step !== null));
@@ -408,7 +432,7 @@ export class PairPage {
 
   private writeFigures(): void {
     for (const side of PAIR_SIDES) {
-      const r = (this.read[side] = this.cars[side].readings(this.read[side]));
+      const r = this.cars[side].readings(this.read[side]);
       const row = pairRow(r, this.about[side].driveline);
       for (const key of ['front', 'prop', 'losses', 'speed'] as const) this.put(`dlx-${key}-${side}`, row[key]);
     }
@@ -420,7 +444,7 @@ export class PairPage {
     const title = t('Дві схеми поруч');
     this.ctx.title.set({
       title,
-      sub: `${esc(this.name('a'))} · ${esc(this.name('b'))}`,
+      sub: PAIR_SIDES.map((side) => esc(`${this.name(side)}, ${this.about[side].car.years.replace('-', '–')}`)).join(' · '),
       modes: compareModes('pair'),
       walk: pairWalk(preset),
       actions: [
@@ -456,29 +480,51 @@ export class PairPage {
     });
     this.el('dlx-labels').replaceChildren(...this.tags);
     this.tagSizes = this.tags.map((tag) => [tag.offsetWidth, tag.offsetHeight]);
+    this.tagSpots = new Float64Array(2 * this.tags.length).fill(Number.NaN);
   }
 
   private placeLabels(): void {
     const { stage } = this.ctx;
+    const { labels } = this.model!;
+    const { tags, tagSizes, tagSpots } = this;
     const box = this.el('dlx-labels').getBoundingClientRect();
     const canvas = stage.renderer.domElement.getBoundingClientRect();
-    const placed: Array<readonly [number, number, number, number]> = [];
     for (const kind of LABEL_ORDER) {
-      this.model!.labels.forEach((label, i) => {
-        if (label.kind !== kind) return;
-        const tag = this.tags[i]!;
-        const seen = kind === 'name' || this.model!.shows(kind.startsWith('load') ? 'loads' : 'sizes');
+      const seen = kind === 'name' || this.model!.shows(kind.startsWith('load') ? 'loads' : 'sizes');
+      for (let i = 0; i < labels.length; i++) {
+        if (labels[i]!.kind !== kind) continue;
+        const tag = tags[i]!;
         if (tag.hidden === seen) tag.hidden = !seen;
-        if (!seen) return;
-        const at = this.spot.copy(label.at).project(stage.camera);
-        const [w, h] = this.tagSizes[i]!;
-        const x = canvas.left - box.left + ((at.x + 1) / 2) * canvas.width;
+        if (!seen) continue;
+        const at = this.spot.copy(labels[i]!.at).project(stage.camera);
+        const [w, h] = tagSizes[i]!;
+        let x = canvas.left - box.left + ((at.x + 1) / 2) * canvas.width;
         let y = canvas.top - box.top + ((1 - at.y) / 2) * canvas.height;
-        // On a small screen two captions may fall on one place: the later one goes under the earlier.
-        for (const [px, py, pw, ph] of placed) if (Math.abs(x - px) < (w + pw) / 2 && Math.abs(y - py) < (h + ph) / 2) y = py + (h + ph) / 2 + 1;
-        placed.push([x, y, w, h]);
+        const floor = kind === 'name' ? this.tagFloor - h / 2 - 2 : Number.POSITIVE_INFINITY;
+        // On a small screen two captions may fall on one place: the later one goes under the earlier. Where only the tools
+        // are under it, a name moves aside from its own car's caption, but never so far that it could name the other car.
+        const before = LABEL_ORDER.indexOf(kind);
+        for (let k = 0; k < labels.length; k++) {
+          const order = LABEL_ORDER.indexOf(labels[k]!.kind);
+          if (tags[k]!.hidden || order > before || (order === before && k >= i)) continue;
+          const [pw, ph] = tagSizes[k]!;
+          const px = tagSpots[2 * k]!;
+          const py = tagSpots[2 * k + 1]!;
+          if (Math.abs(x - px) >= (w + pw) / 2 || Math.abs(Math.min(y, floor) - py) >= (h + ph) / 2) continue;
+          const under = py + (h + ph) / 2 + 1;
+          if (under <= floor) y = under;
+          else if (labels[k]!.side === labels[i]!.side) {
+            const aside = px + (x < px ? -1 : 1) * ((w + pw) / 2 + 4);
+            if (Math.abs(aside - x) < w / 2) x = aside;
+          }
+        }
+        y = Math.min(y, floor);
+        // A still camera writes nothing.
+        if (Math.abs(x - tagSpots[2 * i]!) < 0.05 && Math.abs(y - tagSpots[2 * i + 1]!) < 0.05) continue;
+        tagSpots[2 * i] = x;
+        tagSpots[2 * i + 1] = y;
         tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
-      });
+      }
     }
   }
 

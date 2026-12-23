@@ -21,7 +21,7 @@ import { menuItems } from '../src/shell/menu-model.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { compareModes } from '../src/ui/drivetrains/compare-modes.ts';
-import { aboutHtml, linksOf, pairedCar } from '../src/ui/drivetrains/pair/about.ts';
+import { aboutHtml, driveSentence, estimatesOf, linksOf, pairedCar } from '../src/ui/drivetrains/pair/about.ts';
 import { labelText, pairHref, pairRow, pairWalk, stageLine, wayLine } from '../src/ui/drivetrains/pair/words.ts';
 import { engineBoxInCar } from '../src/vehicle/packaging.ts';
 import { reachable } from './import-graph.ts';
@@ -110,6 +110,7 @@ describe('the ready pairs', () => {
     expect(DRIVELINE_PAIRS.map((p) => [p.a, p.b])).toEqual([[Q5, MACAN], [Q5_2008, Q5], [Q5, 'toyota-gr-yaris'], [STI, Q5_2008]]);
     for (const p of DRIVELINE_PAIRS) {
       expect(presetOf(p.a, p.b)).toBe(p);
+      expect(presetOf(p.b, p.a), 'the other way round').toBe(p);
       expect(p.differs().match(/[.!?](?:\s|$)/g), p.id).toHaveLength(1);
     }
   });
@@ -313,6 +314,19 @@ describe('the pair under way', () => {
     expect(Math.abs(mean.pull / mean.n / car.rig.climbN - 1)).toBeLessThan(0.05);
   });
 
+  it.each(PAIR_CARS)('comes to one share of the axles on a dry hill, and does not swing between them: %s', (id) => {
+    // The slowest of them catches up with its engine after 11 s.
+    const car = run(id, 18);
+    let [least, most] = [1, 0];
+    for (let k = 0; k < 120; k++) {
+      car.advance(1 / 60);
+      const { frontShare } = car.readings();
+      least = Math.min(least, frontShare);
+      most = Math.max(most, frontShare);
+    }
+    expect(most - least).toBeLessThan(0.01);
+  }, 30_000);
+
   it('shows in the panel what the rig reads, and in the glow what the hubs get', () => {
     const car = run(Q5_2008, 6) as BothAxlesCar;
     const r = car.readings();
@@ -359,6 +373,22 @@ describe('about the pair', () => {
     expect(html.match(/<h3>/g)!.length).toBeLessThanOrEqual(4);
     expect(html).toContain(labelText('halfshaft-left', model.figures('a')));
     for (const link of [...linksOf(a), ...linksOf(b)]) expect(SECTIONS.some((s) => s.id === parseRoute(link.href).section)).toBe(true);
+    model.dispose();
+  });
+
+  it('says the same of the Q5 and the Macan whichever stands on the left', () => {
+    const model = pairModel(MACAN, Q5);
+    const html = aboutHtml(pairedCar(MACAN, model.figures('a')), pairedCar(Q5, model.figures('b')));
+    for (const words of ['завжди веде передню', 'завжди веде задню', '40:60', 'class="dlx-lead"']) expect(html).toContain(words);
+    model.dispose();
+  });
+
+  it('owns up to the engine’s reach being a model’s, and to why the 911’s front axle pulls so much', () => {
+    const model = pairModel(Q5, 'porsche-911-carrera-4-992');
+    const [q5, porsche] = [pairedCar(Q5, model.figures('a')), pairedCar('porsche-911-carrera-4-992', model.figures('b'))];
+    expect(estimatesOf(q5)).toContain('виступ двигуна');
+    expect(driveSentence(porsche)).toContain('це оцінка');
+    expect(driveSentence(q5)).not.toContain('це оцінка');
     model.dispose();
   });
 

@@ -59,4 +59,5 @@ export function pairOf(path: readonly string[]): readonly [string, string] {
   return a !== undefined && b !== undefined && PAIR_CARS.includes(a) && PAIR_CARS.includes(b) ? [a, b] : DEFAULT_PAIR;
 }
 
-export const presetOf = (a: string, b: string): DrivelinePair | undefined => DRIVELINE_PAIRS.find((p) => p.a === a && p.b === b);
+/** The ready pair of two cars, whichever of them stands on the left: the sentences name the cars, not the sides. */
+export const presetOf = (a: string, b: string): DrivelinePair | undefined => DRIVELINE_PAIRS.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));

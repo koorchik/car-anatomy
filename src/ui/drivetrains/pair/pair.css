@@ -28,6 +28,7 @@ body:not(.section-drive-pair) .dlx-labels {
 }
 
 .dlx-label[data-kind='name'] {
+  z-index: 1;
   font-size: 15px;
   font-weight: 600;
 }

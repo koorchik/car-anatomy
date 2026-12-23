@@ -123,6 +123,8 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   '{car} завжди веде задню вісь, а передню підключає муфта.': 'The {car} always drives the rear axle, and a clutch brings in the front one.',
   'Коли друга вісь не потрібна, муфта розмикається, а кулачкова муфта роз’єднує ще й піввісь, тож кардан стоїть.':
     'When the second axle is not needed, the clutch opens and a dog clutch also parts a halfshaft, so the driveshaft stands still.',
+  'Вісь за муфтою в моделі крутиться трохи швидше, а муфту притискає вже малий газ, тож, коли тяги треба мало, більшу її частину бере саме ця вісь. На скільки вона швидша, виробник не публікує, це оцінка.':
+    'In the model the axle behind the clutch turns slightly faster, and even a light throttle closes the clutch, so when little pull is needed that axle takes most of it. The maker does not publish how much faster it turns; this is an estimate.',
   '{car} завжди веде передню вісь, а задню водій підключає важелем.': 'The {car} always drives the front axle, and the driver engages the rear one with a lever.',
   '{car} завжди веде задню вісь, а передню водій підключає важелем.': 'The {car} always drives the rear axle, and the driver engages the front one with a lever.',
   '{car}: обидві осі сидять на одному валу, а скільки тягне задня, вирішують муфти її коліс.': '{car}: both axles are on one shaft, and the clutches of the rear wheels decide how much the rear pulls.',
@@ -141,6 +143,7 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   'Скільки ваги на осях': 'How much weight the axles carry',
   'На передній осі в спокої {x} % ваги {a} і {y} % ваги {b}: це смужки під осями. Скільки тяги шини тримають, залежить від ваги над ними, а котра вісь її отримує, вирішує привід.':
     'At rest the front axle carries {x}% of the weight of the {a} and {y}% of the {b}: these are the bars under the axles. How much pull the tires hold depends on the weight above them, and the drivetrain decides which axle gets it.',
+  'виступ двигуна': 'the engine’s reach',
   'частка ваги': 'the weight share',
   'довжина піввісей і місце диференціала': 'the halfshaft length and the place of the differential',
   'місткість муфти': 'the clutch capacity',
@@ -148,6 +151,8 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   'Оцінки, а не дані виробника, для {car}: {list}.': 'Estimates, not the maker’s data, for the {car}: {list}.',
   'Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.':
     'The engines of both cars hold 2000 rpm in first gear, so the pull equals the resistance and the grade. An electric car holds a similar speed.',
+  'На льоду під ведучою віссю й малому газу муфта то вмикає другу вісь, то відпускає її: модель не пам’ятає, що дорога слизька.':
+    'With ice under the driven axle and a light throttle, the clutch keeps bringing in the second axle and letting it go: the model does not remember that the road is slippery.',
   'Сторінки цих авто': 'The pages of these cars',
   '{car}: {layout}': '{car}: {layout}',
   '{car}: усе авто': '{car}: the whole car',

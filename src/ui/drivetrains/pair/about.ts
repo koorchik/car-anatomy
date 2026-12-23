@@ -35,6 +35,10 @@ export function driveSentence(one: PairedCar): string {
     case 'coupling': {
       const front = link.primary === 'front';
       const text = front ? t('{car} завжди веде передню вісь, а задню підключає муфта.', { car }) : t('{car} завжди веде задню вісь, а передню підключає муфта.', { car });
+      // Geared ahead and never let go, the clutch drags its axle along even when little pull is needed.
+      if (link.overspeed > 0 && !link.coupling.letGo && !link.coupling.decouple) {
+        return `${text} ${t('Вісь за муфтою в моделі крутиться трохи швидше, а муфту притискає вже малий газ, тож, коли тяги треба мало, більшу її частину бере саме ця вісь. На скільки вона швидша, виробник не публікує, це оцінка.')}`;
+      }
       return link.decoupler ? `${text} ${t('Коли друга вісь не потрібна, муфта розмикається, а кулачкова муфта роз’єднує ще й піввісь, тож кардан стоїть.')}` : text;
     }
     case 'dog':
@@ -68,9 +72,11 @@ function halfshaftSentence(one: PairedCar): string {
 }
 
 /** What the maker does not publish and the model estimates, of the figures this page shows. */
-export function estimatesOf({ car, driveline: d }: PairedCar): string[] {
+export function estimatesOf({ car, driveline: d, figures }: PairedCar): string[] {
   const unsure = (prefix: string): boolean => d.unverified.some((path) => path.startsWith(prefix));
   return [
+    // The engine's own size is the model's, and no maker says where it stands over the axle.
+    ...(figures.engineAheadM === null ? [] : [t('виступ двигуна')]),
     ...(car.unverified.includes('body.frontShare') ? [t('частка ваги')] : []),
     ...(unsure('front.halfshaft') || unsure('rear.halfshaft') || unsure('driveline.diffOutputs') ? [t('довжина піввісей і місце диференціала')] : []),
     ...(d.link?.kind === 'coupling' && unsure('link.coupling.maxNm') ? [t('місткість муфти')] : []),
@@ -100,7 +106,8 @@ export function linksOf({ car }: PairedCar): Link[] {
 
 export function aboutHtml(a: PairedCar, b: PairedCar): string {
   const preset = presetOf(a.car.id, b.car.id);
-  const asked = a.car.id === DEFAULT_PAIR[0] && b.car.id === DEFAULT_PAIR[1];
+  const asked = preset !== undefined && preset === presetOf(...DEFAULT_PAIR);
+  const lets = [a, b].some(({ driveline: { link } }) => link?.kind === 'coupling' && (link.coupling.letGo || link.coupling.decouple));
   const links = [...linksOf(a), ...linksOf(b)];
   const sources = [...new Set([...a.driveline.sources, ...b.driveline.sources, ...(asked ? drivelineById('audi-q5-8r')!.sources : [])])];
   const drives = asked
@@ -117,7 +124,7 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
     <h3>${t('Скільки ваги на осях')}</h3>
     <p>${t('На передній осі в спокої {x} % ваги {a} і {y} % ваги {b}: це смужки під осями. Скільки тяги шини тримають, залежить від ваги над ними, а котра вісь її отримує, вирішує привід.', { x: weightPct(a.figures.frontShare), y: weightPct(b.figures.frontShare), a: nameOf(a), b: nameOf(b) })}</p>
     ${note ? `<p class="dl-note">${note}</p>` : ''}
-    <p class="note small">${t('Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.')}</p>
+    <p class="note small">${t('Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.')}${lets ? ` ${t('На льоду під ведучою віссю й малому газу муфта то вмикає другу вісь, то відпускає її: модель не пам’ятає, що дорога слизька.')}` : ''}</p>
     ${links.length ? `<h3>${t('Сторінки цих авто')}</h3><ul class="dlx-links">${links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : ''}
     ${sources.length ? `<p class="note small">${t('Джерела: {links}', { links: sources.map((url, i) => `<a href="${esc(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>` : ''}`;
 }

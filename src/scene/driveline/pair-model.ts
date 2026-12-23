@@ -69,7 +69,7 @@ const ABOVE_SHAFT = 1.7;
 /** How far apart the units of a car go beside another car, a share of what they do on their own page. */
 const APART = 0.55;
 /** How far under the middle of the free area the cars stand: the page's name and its tabs take the top of it. */
-const UNDER_TITLE = 2.4;
+const UNDER_TITLE = 2.8;
 
 interface Box {
   at: THREE.Vector3;
