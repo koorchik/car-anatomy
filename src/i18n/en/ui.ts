@@ -7,6 +7,7 @@ export const UI_EN: Record<string, string> = {
   'Тривимірна модель: {name}. Перетягуй, щоб обертати, коліщатком наближай.': '3D model: {name}. Drag to rotate, scroll to zoom.',
   'Анатомія авто': 'Car Anatomy',
   'Розділи': 'Sections',
+  'Головна': 'Home',
   'Двигуни': 'Engines',
   'Свій двигун': 'Design your own',
   'Коробки передач': 'Transmissions',

@@ -1,6 +1,6 @@
 // What the home page shows, without the DOM: a card for every section of the menu, the designers and the tools of the
 // sections, the ready cars of the overview, a car whose parts have their pages before the car itself does, and
-// demonstrations to start from. The cards come from the sections' registry: a section that registers (an entry in
+// demonstrations to try. The cards come from the sections' registry: a section that registers (an entry in
 // SECTIONS and MENU_ORDER) gets its card with its catalogue's count, a link to the item it opens on and its other pages,
 // and a designer or a tool page its own card, without a line here. What is written here is the words and pictures of
 // the sections the site has. tests/home.test.ts checks that every section has its card with its count, every page of
@@ -63,28 +63,28 @@ const SECTION_LOOKS: Partial<Record<SectionId, { text: () => string; art: ArtId 
   car: {
     text: () =>
       touchScreen()
-        ? t('Ціле авто в рентгені й у справжньому розмірі. Торкнись системи, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.')
-        : t('Ціле авто в рентгені й у справжньому розмірі. Наведи на систему, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.'),
+        ? t('Ціле авто в рентгені й у справжньому розмірі. Торкнись системи, наблизь її й перейди в її розділ.')
+        : t('Ціле авто в рентгені й у справжньому розмірі. Наведи на систему, наблизь її й перейди в її розділ.'),
     art: 'car',
   },
   engines: {
-    text: () => t('Від двоциліндрового опозитника до V12 і роторного, понад сотня справжніх двигунів. Покрути, заведи, погазуй і послухай, постав на стенд.'),
+    text: () => t('Рядні, V-подібні, опозитні й роторні, від 1 до 16 циліндрів. Заведи, послухай, постав на стенд.'),
     art: 'engine',
   },
   gearboxes: {
-    text: () => t('Механічні, автомат, варіатор, з двома зчепленнями, кулачкова, гібрид, диференціали й повний привід. Перемикай передачі на столі або в авто.'),
+    text: () => t('Механіка, автомат, варіатор, з двома зчепленнями, кулачкова, гібрид. Перемикай передачі на столі або в авто.'),
     art: 'gearbox',
   },
   drivetrains: {
-    text: () => t('Передній, задній і повний привід на тих самих авто. Постав їх на лінію старту на сухому чи на снігу й подивись, чиї колеса тримають, а чиї зриваються.'),
+    text: () => t('Передній, задній і повний. Постав авто на старт на сухому чи на снігу й подивись, хто рушить першим.'),
     art: 'drivetrain',
   },
   suspensions: {
-    text: () => t('Десять схем, від макферсона до штовхача, на справжніх авто. Прокоти колесо через перешкоду, поміряй крен, шину й кермо.'),
+    text: () => t('Десять схем, від макферсона до штовхача. Прокоти колесо через перешкоду, поміряй крен і кермо.'),
     art: 'suspension',
   },
   brakes: {
-    text: () => t('Загальмуй і подивись, як вага йде на передні колеса, скільки тримає кожна шина і яка вісь зірветься першою. Зміни розподіл, дорогу чи вантаж і порівняй з ідеальною кривою.'),
+    text: () => t('Дискові, барабанні й рекуперативні. Загальмуй і подивись, яка вісь зірветься першою.'),
     art: 'brake',
   },
 };
@@ -93,7 +93,7 @@ const SECTION_LOOKS: Partial<Record<SectionId, { text: () => string; art: ArtId 
 const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art: ArtId }> = {
   'engines/sump': {
     title: () => t('Олива на треку'),
-    text: () => t('Як мокрий і сухий картер тримають оливу біля забірника, поки авто їде коло: олива хлюпає, тиск падає, вкладиші зношуються.'),
+    text: () => t('Як мокрий і сухий картер тримають оливу біля забірника, поки авто їде коло.'),
     art: 'oil',
   },
   'engines/designer': {
@@ -118,7 +118,7 @@ const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art:
   },
   'car/how': {
     title: () => t('Як працює авто'),
-    text: () => t('Десять коротких кроків для того, хто нічого не знає про авто: від краплі пального крізь двигун і коробку до колеса, на одній машині.'),
+    text: () => t('Для того, хто нічого не знає про авто: десять коротких кроків від краплі пального до колеса.'),
     art: 'how',
   },
   'car/designer': {
@@ -246,42 +246,16 @@ export function partsCars(): PartsCar[] {
 
 export interface Demo {
   title: string;
-  text: string;
   href: string;
 }
 
-/** Demonstrations that show a page at its most telling, to start from. */
+/** Pages at their most telling, to try at once. The route for a beginner is the page's main button, so it is not here. */
 export function demos(): Demo[] {
   return [
-    {
-      title: t('Як працює авто: 10 кроків'),
-      text: t('Ніколи не заглядав під капот? Почни тут: камера веде від краплі пального до колеса, по одній думці на крок.'),
-      href: '#/how',
-    },
-    {
-      title: t('Чому хрестовий V8 не трясе'),
-      text: t('Заведи V8 і ввімкни «Сили інерції»: многокутник покаже, які сили гасять одна одну, а що лишається противагам.'),
-      href: '#/engines/v8-cross',
-    },
-    {
-      title: t('Макферсон на перешкоді'),
-      text: t('Колесо переїжджає перешкоду в уповільненні: видно хід стійки, зміну розвалу й силу в шині.'),
-      href: '#/suspensions/macpherson?s=bump',
-    },
-    {
-      title: t('BMW M3 E30: коробка в авто'),
-      text: t('Getrag 265 між справжнім двигуном і колесами: рушай, перемикай і слухай шестерні.'),
-      href: '#/gearboxes/manual-rwd?m=drive',
-    },
-    {
-      title: t('Олива на сліках'),
-      text: t('На сліках перевантаження більші: подивись, де на колі олива відходить від забірника.'),
-      href: '#/sump?t=slick',
-    },
-    {
-      title: t('Коло на Porsche 911'),
-      text: t('Коло траси зі звуком, тиском оливи, перевантаженнями й колами тертя шин.'),
-      href: '#/car/porsche-911-carrera-t-992?m=lap',
-    },
+    { title: t('Чому хрестовий V8 не трясе'), href: '#/engines/v8-cross?l=forces' },
+    { title: t('Макферсон на перешкоді'), href: '#/suspensions/macpherson?s=bump' },
+    { title: t('BMW M3 E30: коробка в авто'), href: '#/gearboxes/manual-rwd?m=drive' },
+    { title: t('Олива на сліках'), href: '#/sump?t=slick' },
+    { title: t('Коло на Porsche 911'), href: '#/car/porsche-911-carrera-t-992?m=lap' },
   ];
 }

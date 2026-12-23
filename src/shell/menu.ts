@@ -53,7 +53,8 @@ export class ShellMenu {
     const items = menuItems(this.sections, route, (hash) => this.router.link(hash));
     const back = backToCar(route);
     const on = back === null ? onCar(route) : null;
-    const key = JSON.stringify([items, back, on]);
+    const home = route.section === 'home';
+    const key = JSON.stringify([items, back, on, home]);
     if (key === this.drawn) return;
     this.drawn = key;
     this.items = items;
@@ -68,8 +69,8 @@ export class ShellMenu {
     if (back !== null) el.back.href = back;
     else if (on) el.back.href = on.href;
     el.sheetBody.innerHTML = [
-      // The site's name leads home, as in the top bar, which has no room for it on a narrow phone.
-      `<a class="sheet-home" href="#/">${t('Анатомія авто')}</a>`,
+      // The way home first, an item like the others: the top bar has no room for the site's name on a narrow phone.
+      `<div class="sheet-section${home ? ' current' : ''}"><a class="sheet-home" href="#/"${home ? ' aria-current="page"' : ''}>${t('Головна')}</a></div>`,
       back !== null
         ? `<a class="sheet-back" href="${esc(back)}">${esc(backLabel(route))}</a>`
         : on
@@ -113,7 +114,7 @@ export class ShellMenu {
       this.openSheet(false);
       source.click();
     });
-    const after = body.querySelector('.sheet-back') ?? body.querySelector('.sheet-home');
+    const after = body.querySelector('.sheet-back') ?? body.querySelector('.sheet-home')?.parentElement;
     if (after) after.after(offer);
     else body.prepend(offer);
   }
