@@ -147,7 +147,7 @@ export class StopDeck extends ReplayDeck<'stop'> {
     const { host } = this;
     const { donor, surface, compared } = host.shown();
     host.put('bkd-stop-note', runNote('stop', donor.from * 3.6));
-    host.put('bkd-stop-road', t('Дорога: {road}. Шлях трохи інший, ніж у таблиці: там авто — одна маса без підвіски.', { road: surfaceName(surface) }));
+    host.put('bkd-stop-road', t('Дорога: {road}. Шлях не такий, як у таблиці: там авто — одна маса без підвіски.', { road: surfaceName(surface) }));
     host.put('bkd-stop-title', this.made && compared ? t('Швидкість, км/год. Пунктир — {name}', { name: compared.name }) : t('Швидкість, км/год'));
     host.el('bkd-stop-chart').setAttribute('aria-label', t('Швидкість від часу'));
   }
