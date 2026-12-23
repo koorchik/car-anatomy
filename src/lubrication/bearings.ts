@@ -4,14 +4,14 @@
 // clearance and the drillings, a fraction of a second.
 
 import { FILM_BAR, FILM_RESERVE_S, MAIN_JOURNAL_SHARE, OIL_DENSITY, RESERVE_REFILL } from './constants.ts';
-import { BarGauge, Metres, PA_PER_BAR, rpmToRadS, Seconds, type CrankRpm, type Millimetres } from '../shared/units.ts';
+import { BarGauge, Metres, PA_PER_BAR, Seconds, type CrankRpm, type Millimetres } from '../shared/units.ts';
 
 /** Main journal radius from the bore. */
 export const mainJournalRadius = (bore: Millimetres): Metres => Metres((MAIN_JOURNAL_SHARE * bore) / 2000);
 
 /** Gallery pressure the rod bearings need at a crank speed. */
 export function pressureNeed(rpm: CrankRpm, journalRadius: Metres): BarGauge {
-  const w = rpmToRadS(rpm);
+  const w = (rpm * 2 * Math.PI) / 60;
   return ((0.5 * OIL_DENSITY * w * w * journalRadius * journalRadius) / PA_PER_BAR + FILM_BAR) as BarGauge;
 }
 
