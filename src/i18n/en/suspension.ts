@@ -169,6 +169,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Обертається на підшипнику в кулаці. До її фланця кріпляться гальмівний диск і колесо, а всередину заходить шліцьований хвостовик ШРУСа.':
     'Turns on a bearing in the knuckle. The brake rotor and the wheel bolt to its flange, and the splined stub of the CV joint goes into it.',
   'Гальмівний диск': 'Brake rotor',
+  'Гальма: звідки береться ця частка й котра вісь блокується першою': 'Brakes: where this share comes from and which axle locks first',
+  'Гальма: коли під лівими й правими колесами різний ґрунт': 'Brakes: when the left and right wheels stand on different ground',
   'Обертається разом із колесом. Колодки супорта стискають його, і тертя перетворює рух на тепло. Канали між двома половинами диска продувають його повітрям.':
     'Turns with the wheel. The caliper’s pads clamp it, and friction turns motion into heat. Vanes between its two halves pump air through it.',
   'Супорт': 'Brake caliper',

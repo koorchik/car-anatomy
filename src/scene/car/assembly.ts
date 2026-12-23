@@ -72,6 +72,7 @@ import type { PistonAnchors } from '../systems/anchors.ts';
 import type { LayerPlan } from '../systems/route.ts';
 import { ANCILLARY, IntercoolerModel, RadiatorModel, underfloorCoolantY, type HoseEnd, type TankTunnel } from './ancillaries.ts';
 import { attachGearbox } from './attach.ts';
+import { ownBrakes } from './car-brakes.ts';
 import { CAR_TO_SCENE, fromScene, toScene } from './car-frame.ts';
 import { CarDetail, drawn } from './detail.ts';
 import { EXHAUST, ExhaustModel, exhaustRoute, mufflerTopZ } from './exhaust.ts';
@@ -386,7 +387,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     // ---- Chassis and body, with the lid open where the engine comes through ----
     this.overflow = bayOverflow(car, engine);
     const cut = this.overflow.throughLid;
-    this.chassisModel = new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [] });
+    this.chassisModel = new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [], brakes: ownBrakes(car.id) });
     this.chassisModel.group.position.copy(toScene(cgPoint(car)).setY(0));
     this.group.add(this.chassisModel.group);
 

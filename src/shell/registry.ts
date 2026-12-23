@@ -20,7 +20,7 @@ import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
-import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
+import { BRAKE_PAGE_OF_CAR, LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 import type { PageKind, SectionCatalogue } from './catalogue.ts';
 import type { Route, SectionId } from './routes.ts';
 import type { Section } from './section.ts';
@@ -160,9 +160,10 @@ export function pageShown(section: SectionId, page: string): boolean {
 
 /**
  * Whether a page of a section shows this car among its own: a suspension page lists its real cars (suspension-links.ts),
- * the page of a layout the car it stands on (stage V7a).
+ * the page of a layout the car it stands on (stage V7a), and so does a brakes' page (stage B7c).
  */
 export function pageHasCar(section: SectionId, page: string, car: string): boolean {
   if (section === 'drivetrains') return LAYOUT_PAGE_OF_CAR[car] === page;
+  if (section === 'brakes') return BRAKE_PAGE_OF_CAR[car] === page;
   return section !== 'suspensions' || suspensionCarLink(page, car) !== undefined;
 }

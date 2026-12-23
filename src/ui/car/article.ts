@@ -3,7 +3,7 @@
 // and "Other layouts": the other cars of the overview with another layout. Every figure is the record's own.
 
 import { carById } from '../../data/cars.ts';
-import { DIFFERENTIAL_PAGE_CAR, LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
+import { BRAKE_PAGE_OF_CAR, DIFFERENTIAL_PAGE_CAR, LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGE_NAMES } from '../../data/gearbox-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -96,6 +96,12 @@ function otherRow(car: CarRecord, pages: PageIndex): string {
   return `<li><a class="sibling" href="#/car/${escapeHtml(car.id)}">${escapeHtml(car.name)}</a>: ${summary}</li>`;
 }
 
+/** The brakes' page that stands on this car, by its type of calliper: the page's own title. */
+const BRAKE_LINK: Record<string, () => string> = {
+  fixed: () => t('Гальма: нерухома скоба'),
+  floating: () => t('Гальма: плаваюча скоба'),
+};
+
 /** The pages of this car in the sections, as links. */
 export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
   // Behind the gearbox comes the page of the car's layout, with all that stands between the gearbox and the wheels
@@ -114,6 +120,7 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
         gearboxes: () => t('Коробка: {name}', { name: escapeHtml(GEARBOX_PAGE_NAMES[link.target] ?? link.target) }),
         suspensions: () => `${link.axles === 'both' ? t('Підвіска спереду й ззаду') : link.axles === 'front' ? t('Підвіска спереду') : t('Підвіска ззаду')}: ${escapeHtml(suspensionPageName(link.target))}`,
         drivetrains: () => '',
+        brakes: () => '',
         car: () => '',
       }[link.section]();
       return `<a class="sibling" href="${escapeHtml(link.href)}">${text}</a>`;
@@ -121,7 +128,9 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
   // After the gearbox's link, or after the engine's and the oil's when the gearbox has no page of its own.
   const gearbox = links.findIndex((l) => l.includes('#/gearboxes/')) + 1;
   const after = gearbox > 0 ? gearbox : links.filter((l) => l.includes('#/engines/') || l.includes('#/sump/')).length;
-  return [...links.slice(0, after), ...drive, ...links.slice(after)];
+  const page = BRAKE_PAGE_OF_CAR[car.id];
+  const brakes = page && pages.has('brakes', page) ? [`<a class="sibling" href="#/brakes/${page}">${(BRAKE_LINK[page] ?? (() => t('Гальма')))()}</a>`] : [];
+  return [...links.slice(0, after), ...drive, ...links.slice(after), ...brakes];
 }
 
 export function carArticleHtml(car: CarRecord, pages: PageIndex): string {

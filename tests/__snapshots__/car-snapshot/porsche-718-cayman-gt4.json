@@ -282,6 +282,30 @@
       "alongPipe": false
     }
   },
+  "brakes": {
+    "front": {
+      "disc": [
+        410,
+        36
+      ],
+      "calliper": [
+        -82.9,
+        68.9,
+        227
+      ]
+    },
+    "rear": {
+      "disc": [
+        390,
+        32
+      ],
+      "calliper": [
+        -78.9,
+        68.9,
+        217
+      ]
+    }
+  },
   "systems": [
     "body",
     "cooling",
