@@ -1,7 +1,8 @@
 // The rows of the panel 'Setup' a car with a motor on each axle has in place of the device between its wheels: the
 // program that shares the thrust, the most torque of each motor, how far the torque lags behind its command, how hard the
-// motors brake the car and how much power the battery takes then. The masses and 'As from the factory' under them are the page's own (setup-panel.ts). Every
-// change goes through the page's edit(), so through editElectric(); the panel only shows what came out.
+// motors brake the car and how much power the battery takes then. The masses and 'As from the factory' under them are the
+// page's own (setup-panel.ts). Every change goes through the page's edit(), so through editElectric(); the panel only
+// shows what came out.
 
 import { ELECTRIC_RANGES, type ElectricNumber, type ElectricSetup } from '../../../drive-layout/edit-electric.ts';
 import { SPLIT_MODES, type SplitMode } from '../../../drivetrain/control/motors.ts';

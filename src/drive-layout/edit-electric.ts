@@ -1,7 +1,8 @@
 // What a page of a car with a motor on each axle adds to the visitor's setup (edit-driveline.ts): the program that
 // shares the torque between the motors, the most torque each may give, how far the torque lags behind its command, how
-// hard the motors brake the car with the pedal up and the most power the battery takes then. It hangs on DrivelineSetup as `electric`, as `four` does on a
-// mechanical four-wheel drive, and changes only through editDriveline(), which calls editElectric().
+// hard the motors brake the car with the pedal up and the most power the battery takes then. It hangs on DrivelineSetup
+// as `electric`, as `four` does on a mechanical four-wheel drive, and changes only through editDriveline(), which calls
+// editElectric().
 //
 // The record's powers and speeds stay: a motor allowed more torque keeps its peak power, so it only pulls harder below
 // the speed that power comes at. No DOM, no text.

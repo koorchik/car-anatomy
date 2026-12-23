@@ -962,6 +962,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Мотори не дають моменту: їм лишили 0 Н·м': 'The motors give no torque: they are left with 0 N·m',
   'Педаль відпущено: авто стоїть на гальмах': 'The pedal is released: the car stands on the brakes',
   'Котиться: моторам лишили 0 Н·м, гальмувати нічим': 'Coasting: the motors are left with 0 N·m and cannot brake',
+  'Котиться: колесам моторів нема об що гальмувати': 'Coasting: the motors’ wheels have nothing to brake against',
   'Котиться: рекуперацію вимкнено': 'Coasting: regeneration is off',
   'Тяги бракує, щоб рушити з місця': 'Too little thrust to pull away',
   'Їде рівно': 'Runs at a steady speed',

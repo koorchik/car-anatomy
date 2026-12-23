@@ -51,6 +51,8 @@ export function drivingState(r: ElectricReadings, setup: DrivelineSetup, now: Dr
   if (!down) {
     if (r.brakes) return t('Гальмує');
     if (idle) return t('Котиться: моторам лишили 0 Н·м, гальмувати нічим');
+    // The slip loop holds the motors at next to nothing: their wheels hang in the air.
+    if (r.front.limiting || r.rear.limiting) return t('Котиться: колесам моторів нема об що гальмувати');
     // The torque turns within a few hundredths of a second: with a recovery set the motors are about to brake.
     return electric.regenG > 0 ? t('Мотори гальмують, енергія повертається в батарею') : t('Котиться: рекуперацію вимкнено');
   }

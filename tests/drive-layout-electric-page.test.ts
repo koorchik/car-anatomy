@@ -120,6 +120,12 @@ describe('the words of the page', () => {
       expect(after({ regenG: 0 }), release).toBe('Котиться: рекуперацію вимкнено');
       expect(after({ frontNm: 0, rearNm: 0 }), release).toContain('Котиться: моторам лишили');
     }
+    // The motor that is to brake has both its wheels in the air: nothing slows the car, however much recovery is set.
+    const hanging = with_({ input: 1 }, 4);
+    hanging.apply(editDriveline(hanging.setup, { input: 0, electric: { mode: 'front' }, grounds: ['air', 'air', 'dry', 'dry'] }, hanging.stock));
+    hanging.advance(1);
+    expect(-hanging.readings().ax / 9.81).toBeLessThan(0.03);
+    expect(state(hanging)).toBe('Котиться: колесам моторів нема об що гальмувати');
     expect(state(with_({ input: 0, grade: -0.1 }, 5))).toContain('стоїть на гальмах');
     // A little pedal after a lot of it: the car loses speed.
     const eased = with_({ input: 1 }, 4);
