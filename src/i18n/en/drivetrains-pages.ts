@@ -121,7 +121,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'Power flow: engine {engine} kW, into the transmission {gearbox} kW, into the differential {axle} kW, to the wheels {wheels} kW, pushing the car {push} kW',
 
   // The two-axle rows of the article (article.ts)
-  'Між осями': 'Between the axles',
+  'Між осями': 'Between axles',
   '{device}, {split}': '{device}, {split}',
   'Головні передачі': 'Final drives',
   '{n} в обох мостах': '{n} in both axles',
@@ -161,7 +161,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'The front axle always pulls, and the rear one gets only what the coupling lets through. Drive off, and then put the front axle on ice.',
   'Осі': 'Axles',
   'муфта': 'coupling',
-  'гальма, самоблоки': 'brakes, diffs',
+  'у мостах': 'in the axles',
   'Потік потужності: двигун {engine} кВт, у коробку {gearbox} кВт, на передню вісь {front} кВт, на задню {rear} кВт, авто штовхають {push} кВт':
     'Power flow: engine {engine} kW, into the transmission {gearbox} kW, to the front axle {front} kW, to the rear {rear} kW, pushing the car {push} kW',
 

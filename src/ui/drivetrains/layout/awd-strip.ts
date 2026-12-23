@@ -54,7 +54,7 @@ const LOSS_NAMES: Record<FourStripLoss['id'], () => string> = {
   clutch: () => t('зчеплення'),
   gears: () => t('шестерні'),
   centre: () => t('муфта'),
-  axles: () => t('гальма, самоблоки'),
+  axles: () => t('у мостах'),
   tyres: () => t('ковзання'),
 };
 

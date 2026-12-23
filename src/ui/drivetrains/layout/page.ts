@@ -121,6 +121,8 @@ export class LayoutPages implements SceneHost {
     const asked = route.query.s as SceneId | undefined;
     this.showScene(asked !== undefined && scenes.includes(asked) ? asked : scenes[0]!, another || arriving);
     this.showTitle();
+    // An old address of this page (routes.ts, movedAwd) becomes the one it has now, in the same history entry.
+    this.ctx.router.replace({});
     if (arriving) {
       this.ctx.time.refresh();
       // Most scenes last a second or two: they open slowed down, and the visitor's own choice waits for the next section.
