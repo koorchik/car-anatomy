@@ -110,7 +110,8 @@ export interface PanelSizes {
   cover?: { top?: number; left?: number; right?: number; bottom?: number };
   /**
    * The right panel's name: its heading, the buttons that open it on a phone and bring it back on a desktop, and what a
-   * screen reader calls it. The shell writes all four; a framed page's comes from its frame (panels.ts).
+   * screen reader calls it. The shell writes all four; a framed page's comes from its frame (panels.ts). Empty while the
+   * page's code is still loading: the shell then names the section.
    */
   rightLabel: string;
 }

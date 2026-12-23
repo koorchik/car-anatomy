@@ -626,8 +626,10 @@ export class Shell {
     el.resultsOpen.hidden = !(small && sizes.left > 0);
     // The right panel's name on every place that says it, written here alone: a section that named the heading itself
     // took the next section's words for its own as it left, and came back under them.
-    for (const named of [this.context.slots.panelTitle, el.panelToggleClosed, el.panelOpen]) named.textContent = sizes.rightLabel;
-    el.panel.setAttribute('aria-label', sizes.rightLabel);
+    // A page whose code is still on its way has no words yet: the section's name stands, as while a section loads.
+    const label = sizes.rightLabel || sectionLabel(section.id);
+    for (const named of [this.context.slots.panelTitle, el.panelToggleClosed, el.panelOpen]) named.textContent = label;
+    el.panel.setAttribute('aria-label', label);
     // A framed page's left button and panel are named the same on every page (panels.ts); another page names its own.
     if (frame && words) {
       el.resultsOpen.textContent = leftLabel();
