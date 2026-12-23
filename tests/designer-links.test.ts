@@ -41,7 +41,8 @@ const DESIGNERS: Array<{ name: string; link: string; design: () => unknown; deco
   {
     name: 'suspension',
     link: 'eyJtYXNzS2ciOjE1MDAsImxheW91dFIiOiJsaXZlLWF4bGUiLCJzdGVlcmluZ0dlYXJSIjoicmVjaXJjdWxhdGluZy1iYWxsIn0',
-    design: () => resolveChassis({ ...DEFAULT_CHASSIS, massKg: 1500, layoutR: 'live-axle' }),
+    // Nor does this one of the brakes' split, which the default takes from the car's loads since then (LINK_BASE in suspension-designer/codec.ts).
+    design: () => resolveChassis({ ...DEFAULT_CHASSIS, brakeFront: 0.7, massKg: 1500, layoutR: 'live-axle' }),
     decode: decodeChassis,
     encode: encodeChassis,
   },
