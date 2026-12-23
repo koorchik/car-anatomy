@@ -72,6 +72,8 @@ const PAGES: PagePath[] = [
   { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: 400, limitText: '400' },
   // The loaders of the suspensions and the car fetch the host of their two pages alongside the page (load.ts of each).
   { id: 'overview', label: 'огляд авто', exists: 'src/ui/car/section.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts'], limit: 450, limitText: '450' },
+  // «How a car works» opens on its card, then takes the overview's models without the overview's page.
+  { id: 'how', label: 'як працює авто', exists: 'src/ui/how/page.ts', modules: ['src/ui/car/host.ts', 'src/ui/how/page.ts', 'src/ui/how/scene.ts', 'src/ui/how/about.ts', 'src/ui/how/figures.ts'], limit: 450, limitText: '450' },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------
