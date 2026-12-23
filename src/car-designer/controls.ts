@@ -24,7 +24,7 @@ import { designDiff } from '../gearbox-designer/vehicle.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../gearbox-designer/design.ts';
 import { mainAxle } from '../gearbox-designer/line-car.ts';
 import { designFromRecord } from '../gearbox-designer/presets.ts';
-import { donorById, FINAL_DRIVE, FRONT_SHARE, IDEAL_DEFAULT, IDEAL_GEARS, IDEAL_SPREAD, type CarBuild } from './build.ts';
+import { donorById, DONORS, FINAL_DRIVE, FRONT_SHARE, IDEAL_DEFAULT, IDEAL_GEARS, IDEAL_SPREAD, type CarBuild } from './build.ts';
 import { rangeOf, resolveDriveline } from '../drive-layout/designer/constraints.ts';
 import { hasCentreGears } from '../drive-layout/designer/design.ts';
 import { axleBringsDiff, buildDriveline, designable, drivelineDesignOf, onAxles, plainDesign } from './driveline.ts';
@@ -49,6 +49,8 @@ interface ControlBase {
   label: string;
   applies?: (b: CarBuild) => boolean;
   only?: 'drive' | 'oil';
+  /** A line under the control, there all the time: why its list is what it is. */
+  note?: string;
 }
 
 export interface ChoiceControl extends ControlBase {
@@ -162,7 +164,8 @@ export function buildControls(b: CarBuild): BuildControl[] {
   const list: BuildControl[] = [
     {
       kind: 'choice', id: 'donor', group: 'car', label: t('Донор'),
-      options: () => CAR_LIST.filter((c) => donorById(c.id)).map((c) => [c.id, c.name]),
+      note: t('Донорів {n} з {all}: лише для них є кузов, відсік і привід.', { n: DONORS.length, all: CAR_LIST.length }),
+      options: () => DONORS.map((c) => [c.id, c.name]),
       get: (x) => x.donor,
       set: (x, v) => editBuild(x, { donor: v }),
     },
