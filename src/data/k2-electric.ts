@@ -16,6 +16,7 @@ import { buildChassis, type Chassis } from '../suspension/chassis.ts';
 import { drivingMassKg, type ElectricCar } from '../vehicle/car.ts';
 import { roadLoadCoeffs } from '../vehicle/road-load.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
+import { designRunOf } from './design-run.ts';
 import { cgHeightOf } from './drive-layouts.ts';
 import { drivelineById } from './drivelines.ts';
 import { electricCarById } from './electric-cars.ts';
@@ -73,5 +74,5 @@ export function electricRunOf(r: K2Request, stepS?: number): ElectricK2Run {
 /** Whether a car can run at K2, with a gearbox or with motors. */
 export const hasK2Run = (id: string): boolean => hasK2Car(id) || !!electricCarById(id);
 
-/** Any car's K2 run, to be advanced. */
-export const anyK2RunOf = (r: K2Request): K2Runnable => (electricCarById(r.car) ? electricRunOf(r) : k2RunOf(r));
+/** Any car's K2 run, or a drivetrain design's, to be advanced. */
+export const anyK2RunOf = (r: K2Request): K2Runnable => (r.design !== undefined ? designRunOf(r) : electricCarById(r.car) ? electricRunOf(r) : k2RunOf(r));

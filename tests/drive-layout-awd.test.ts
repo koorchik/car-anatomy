@@ -32,7 +32,7 @@ import { wheelEnergy } from '../src/vehicle/wheel.ts';
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-const PAGES = ['full-time', 'centre-lsd', 'hang-on'] as const satisfies readonly DriveLayoutId[];
+const PAGES = ['full-time', 'centre-lsd', 'hang-on', 'hang-on-rear'] as const satisfies readonly DriveLayoutId[];
 type Page = (typeof PAGES)[number];
 /** The levels of the STI's centre lock, the ones its drive and its lift have. */
 const LEVELS = centreLevelsOf('subaru-wrx-sti-va')!;
@@ -59,6 +59,7 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     'full-time': { grounds: ['ice', 'ice', 'ice', 'dry'], input: 0.7, four: { centre: 'torsen' } },
     'centre-lsd': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.3, four: { level: 1, frontDevice: 'plate', rearDevice: 'open' } },
     'hang-on': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', couplingNm: 50 } },
+    'hang-on-rear': { grounds: ['dry', 'air', 'ice', 'dry'], input: 0.7, four: { centre: 'viscous', rearDevice: 'plate' } },
   };
 
   it('equals the powers of the solver’s elements within 1 %', () => {
@@ -105,7 +106,8 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     const near = (a: number, b: number): void => expect(Math.abs(a - b)).toBeLessThan(0.01 * shown.engine);
     expect(shown.engine).toBeGreaterThan(1000);
     expect(shown.clutch).toBeCloseTo(clutch, 3);
-    expect(shown.centre).toBeCloseTo(centre, 3);
+    // A viscous coupling heats its fluid and no plates: the solver keeps no count of it, and the balance of what is stored holds it to the rest.
+    if (four.centre !== 'viscous') expect(shown.centre).toBeCloseTo(centre, 3);
     expect(shown.device).toBeCloseTo(device, 3);
     expect(shown.gears).toBeCloseTo(gears, 3);
     expect(shown.finals).toBeCloseTo(0, 6);
@@ -167,7 +169,8 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
 
 describe('the rig of these pages', () => {
   it('is the demonstration’s own, bit for bit, while the visitor asks for no input, mass or level', () => {
-    for (const id of PAGES) {
+    // The section of the gearboxes demonstrates these three; the 911 is this section's own.
+    for (const id of ['full-time', 'centre-lsd', 'hang-on'] as const) {
       const car = carOf(id);
       const [a, b] = [0, 1].map(() => new AwdRig({ build: (o) => buildAwdDrive(car, o) })) as [AwdRig, AwdRig];
       b.setMass({});
@@ -299,7 +302,7 @@ describe('the setup of the four-wheel drives', () => {
       const edit = (four: Partial<FourWheelSetup>): FourWheelSetup => editDriveline(stock, { four }, stock).four!;
       for (const key of Object.keys(FOUR_RANGES) as FourNumber[]) {
         const { min, max } = FOUR_RANGES[key];
-        const fixed = (key === 'level' && id !== 'centre-lsd') || (key === 'split' && id === 'hang-on');
+        const fixed = (key === 'level' && id !== 'centre-lsd') || (key === 'split' && (id === 'hang-on' || id === 'hang-on-rear'));
         expect(edit({ [key]: 1e9 })[key], `${id} ${key}`).toBe(fixed ? stock.four![key] : max);
         expect(edit({ [key]: -1e9 })[key], `${id} ${key}`).toBe(fixed ? stock.four![key] : min);
         expect(edit({ [key]: Number.NaN })[key], `${id} ${key}`).toBe(stock.four![key]);
@@ -320,6 +323,16 @@ describe('the setup of the four-wheel drives', () => {
     expect(coupling.four).toMatchObject({ level: 0, split: 0.41 });
     expect(coupling.grade).toBe(0.1);
     expect(isStock(editDriveline(coupling, { four: { centre: 'open' } }, stock), stock)).toBe(true);
+  });
+
+  it('keeps the lead of the hung axle when another coupling goes in: it is in the final drive, not in the coupling', () => {
+    const stock = stockOf('hang-on-rear');
+    const tuned = editDriveline(stock, { four: { overspeed: 0.03, couplingNm: 200 } }, stock);
+    const viscous = editDriveline(tuned, { four: { centre: 'viscous' } }, stock);
+    expect(viscous.four).toMatchObject({ overspeed: 0.03, couplingNm: stock.four!.couplingNm });
+    const flow = flowOf('hang-on-rear');
+    flow.apply(viscous);
+    expect(flow.rig.ad.centre).toMatchObject({ device: { kind: 'viscous' }, overspeed: 0.03 });
   });
 
   it('says the gears’ split holds whatever is under the wheels only where it does: the rear’s share on ice in front', () => {
@@ -374,7 +387,7 @@ describe.each(PAGES)('no control is dead on the page %s', (id) => {
     const base: DrivelineChange = { grounds: FRONT_ON_ICE, input: 1 };
     const seen = four.car.modes.map((centre) => figures({ ...base, four: { centre } }));
     for (let i = 0; i < seen.length; i++) for (let j = 0; j < i; j++) expect(moved(seen[i]!, seen[j]!), `${four.car.modes[i]} ${four.car.modes[j]}`).toBe(true);
-    const values: Record<FourNumber, number> = { split: 0.55, level: 4, couplingNm: 100, lagS: 0.5 };
+    const values: Record<FourNumber, number> = { split: 0.55, level: 4, couplingNm: 100, lagS: 0.5, overspeed: 0.05 };
     for (const centre of four.car.modes) {
       const own = editDriveline(stock, { four: { centre } }, stock).four!;
       // The lag shows while the coupling closes, the rest once the car goes.
@@ -410,8 +423,11 @@ describe('the articles of the four-wheel drives', () => {
     const front = flowOf('centre-lsd').four.split;
     expect(sti).toContain(`${uk(100 * front)}:${uk(100 * (1 - front))}`);
     expect(sti).toContain(`рівними частками ${LEVELS.clutchNm} Н·м`);
-    const { couplingNm, lagS } = flowOf('hang-on').four;
-    expect(await words('hang-on')).toContain(`${couplingNm} Н·м і запізнення ${uk(lagS, 1)} с`);
+    for (const [id, lead] of [['hang-on', 'на {n} % повільніше'], ['hang-on-rear', 'на {n} % понад різницю']] as const) {
+      const { couplingNm, lagS, overspeed } = flowOf(id).four;
+      expect(await words(id)).toContain(`${couplingNm} Н·м і запізнення ${uk(lagS, 1)} с`);
+      expect(await words(id)).toContain(lead.replace('{n}', uk(100 * overspeed, overspeed < 0.01 ? 1 : 0)));
+    }
   });
 
   it('and the STI’s words about the weight hold: 41:59 on a dry road at full throttle, nose-heavy on snow', () => {

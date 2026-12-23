@@ -12,7 +12,7 @@ export const DRIVETRAINS_FULL_TIME_EN: Record<string, string> = {
   'Не звірено: висота центра мас 0,72 м (оцінка за класом, NHTSA це авто не оцінювала), розміри валів, зчеплення й інерція коліс. Розмір шин узято з виноски в документі Toyota. Опір руху взято з рядка EPA того самого кузова з бензиновим V8, бо дизель із механікою в США не продавали.':
     'Not checked: the 0.72 m height of the center of mass (an estimate of the class; NHTSA never rated this car), the sizes of the shafts and the clutch, and the inertia of the wheels. The tire size comes from a footnote in Toyota’s document. The road load is the EPA row of the same body with the gasoline V8, because the diesel with a manual was not sold in the US.',
   'Повний привід працює завжди, і на сухому асфальті теж':
-    'The four-wheel drive always works, on dry pavement too',
+    'The all-wheel drive always works, on dry pavement too',
   'Заблокований міжосьовий віддає всю тягу осі, що тримає':
     'A locked center gives all the pull to the axle that grips',
   'Знижена передача: повільно й сильно, без ковзання зчеплення':

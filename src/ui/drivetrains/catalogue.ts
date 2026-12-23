@@ -5,6 +5,7 @@
 
 import { carById } from '../../data/cars.ts';
 import { LAYOUT_PAGES, layoutLabel, layoutOfCar, layoutPage, type DriveLayoutId, type J1952 } from '../../data/drive-layouts.ts';
+import { drivelineById } from '../../data/drivelines.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
 import { formatRoute, type Route } from '../../shell/routes.ts';
@@ -27,6 +28,13 @@ export const layoutShown = (id: DriveLayoutId): boolean => layoutOpen(id) || lay
 
 /** The layouts the section has something to show of; the comparison races only those whose car `compared` says so. */
 const SHOWN = LAYOUT_PAGES.filter((p) => layoutShown(p.id));
+
+/**
+ * How a car with a coupling between its axles pulls away: the plates are pressed from the throttle, the axles turn as one
+ * and each puts down what its tyres hold. Its 100:0 is the split of the released coupling, which would give the car the
+ * limit of a front-wheel drive. tests/drivetrains-page.test.ts checks that the coupling can pass that much.
+ */
+export const COUPLED_LANE = 'ideal';
 
 const ITEMS: readonly CatalogueItem[] = SHOWN.map((r) => ({
   id: r.id,
@@ -57,13 +65,21 @@ export const DRIVETRAIN_CATALOGUE: SectionCatalogue = {
     return at && { item: at.id };
   },
   count: () => SHOWN.length,
+  // A layout's page opens the designer on its own car, the comparison on the car it shows.
+  designerHref: (route) => {
+    if (route.section !== 'drivetrains' || route.page === 'designer') return null;
+    const car = route.page === 'compare' ? compareCarOf(route.query) : layoutOfRoute(route)?.car;
+    return car === undefined ? '#/drivetrains/designer' : formatRoute({ section: 'drivetrains', page: 'designer', path: ['from', car], query: {} });
+  },
   keep: ['g', 's'],
   table: async () => ({
     intro: t('Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, поки авто рушає своїм приводом.'),
     more: [{ href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: {} }), title: t('Порівняти: хто рушить першим') }],
     cards: SHOWN.map((page) => {
       const race = raceOf(page.car);
-      const own = race.lanes.find((l) => l.lane === race.own)!;
+      const coupled = drivelineById(page.car)?.link?.kind === 'coupling';
+      const lane = coupled ? COUPLED_LANE : race.own;
+      const own = race.lanes.find((l) => l.lane === lane)!;
       const car = carById(page.car)!;
       return {
         id: page.id,
@@ -74,7 +90,7 @@ export const DRIVETRAIN_CATALOGUE: SectionCatalogue = {
         glyph: layoutGlyph(car),
         numbers: [
           { label: t('Вага спереду'), value: t('{n} %', { n: weightPct(car.body.frontShare) }) },
-          { label: t('Привід'), value: laneName(race.own, race.setup.splitFront) },
+          { label: t('Привід'), value: coupled ? t('Повний із муфтою') : laneName(race.own, race.setup.splitFront) },
           { label: t('Межа'), value: t('{g} g', { g: num(own.limitG, 2) }) },
         ],
       };

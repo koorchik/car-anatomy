@@ -59,12 +59,12 @@ export class StepsScene implements LayoutScene {
     <section class="dash-col dla-steps">
       <h4>${t('Кроки')}</h4>
       <div class="dla-step-list" id="${p}-steps" role="group" aria-label="${t('Кроки')}"></div>
-      ${this.id === 'ice' ? `<p class="dl-note">${t('Вільний міст дає обом колесам момент слабшого.')} <a href="${DIFFERENTIAL}">${t('Як працює сам диференціал')}</a></p>` : ''}
     </section>
     <section class="dash-col dla-told" tabindex="0">
       <h4><span id="${p}-title"></span><span class="dla-speed" id="${p}-speed"></span></h4>
       <p class="dla-text" id="${p}-text"></p>
       <p class="dla-result" id="${p}-result" role="status"></p>
+      ${this.id === 'ice' ? `<p class="dl-note">${t('Вільний міст дає обом колесам момент слабшого.')} <a href="${DIFFERENTIAL}">${t('Як працює сам диференціал')}</a></p>` : ''}
     </section>`;
   }
 

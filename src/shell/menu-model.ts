@@ -34,6 +34,7 @@ const TAB_LABELS: Record<string, () => string> = {
   'gearboxes/drive': () => t('В авто'),
   'drivetrains/compare': () => t('Порівняти'),
   'drivetrains/catalogue': () => t('Компоновки'),
+  'drivetrains/designer': () => t('Свій привід'),
   'suspensions/catalogue': () => t('Каталог'),
   'suspensions/designer': () => t('Своя підвіска'),
   'car/overview': () => t('Огляд'),

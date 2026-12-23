@@ -15,6 +15,8 @@ import { carById } from './cars.ts';
 const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
   // An independent front axle and a solid rear one on links (its AwdCar record): the kind of locator is typical.
   'toyota-land-cruiser-100': ['double-wishbone', 'live-axle'],
+  // MacPherson struts in front and double wishbones behind: Toyota (GB)'s launch release of 2020, the record's source.
+  'toyota-gr-yaris': ['macpherson', 'double-wishbone'],
 };
 
 const made = new Map<string, ChassisDesign>();
