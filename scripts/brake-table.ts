@@ -23,6 +23,7 @@ import { G } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import { blendTables } from './brake-table-blend.ts';
 import { splitTables } from './brake-table-split.ts';
 import { stopTables } from './brake-table-stops.ts';
 
@@ -147,3 +148,4 @@ if (rows.some((r) => r.ok === false)) process.exitCode = 1;
 
 stopTables();
 splitTables();
+blendTables();
