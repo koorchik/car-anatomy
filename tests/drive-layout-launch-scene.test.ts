@@ -172,6 +172,20 @@ describe('a car with a motor on each axle', () => {
     expect(dry.powerKmh).toBeLessThan(80);
   });
 
+  it('is split off the line by the size of the motors on dry road, and says so', () => {
+    const race = raceIn(TESLA, 'dry');
+    const m = newK2Moment();
+    sampleK2(recordOf(k2RaceRequests(race, variantsToM(race))[0]!), 1, m);
+    const [front, rear] = [m.driveNm[0]! + m.driveNm[1]!, m.driveNm[2]! + m.driveNm[3]!];
+    // Both give all their torque: 219 N·m of 545, more than the front axle carries of the weight then.
+    expect(front / (front + rear)).toBeCloseTo(219 / (219 + 326), 2);
+    expect(m.fz[0]! + m.fz[1]!).toBeLessThan(0.395 * (m.fz[0]! + m.fz[1]! + m.fz[2]! + m.fz[3]!));
+    expect(launchSteps(TESLA)[0]!.words(race, sceneRunsOf(race)).text).toContain('а не програма');
+    // With the weight far back the front tyres cannot take their motor's torque, and the program holds it.
+    const tail = launchRaceOf(TESLA, 'dry', { ...stockFigures(electricCarById(TESLA)!), frontShare: 0.35 });
+    expect(launchSteps(TESLA)[0]!.words(tail, sceneRunsOf(tail)).text).toContain('на межі шин');
+  });
+
   it('has steps of its own, whose words come from the runs and name no engine’s crossover', () => {
     expect(launchSteps(TESLA).map((s) => s.id)).toEqual(['dry', 'snow', 'crossover']);
     for (const step of launchSteps(TESLA)) {

@@ -5,6 +5,7 @@
 
 import type { DriveLayoutPage, SceneId } from '../../../data/drive-layouts.ts';
 import type { DrivelineChange, DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
+import type { ElectricSetup } from '../../../drive-layout/edit-electric.ts';
 import type { ElectricRecords } from '../../../drive-layout/electric-flow.ts';
 import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { SectionContext, TimeCapabilities, TimeMode } from '../../../shell/section.ts';
@@ -48,6 +49,8 @@ export interface LayoutScene {
   readonly opens?: TimeMode;
   /** The scene sets the car itself, step by step: the panel's controls stand aside while it is on. */
   readonly bySteps?: boolean;
+  /** On a car with motors: which of their controls act on what the scene plays, the others stand aside; absent: all of them. */
+  readonly motorControls?: ReadonlyArray<keyof ElectricSetup>;
   /** Columns of the dash, each a `.dash-col`, and the scene's part of the left panel. The page hides them while another scene is on. */
   dash(): string;
   figures(): string;

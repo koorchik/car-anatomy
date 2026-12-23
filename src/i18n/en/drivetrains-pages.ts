@@ -523,6 +523,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'цифра з посібника Tesla. Потужність лишається тією самою': 'the figure of Tesla’s manual. The power stays the same',
   'у цього авто {nm} Н·м. Потужність лишається тією самою': '{nm} N·m on this car. The power stays the same',
   '{n} мс': '{n} ms',
+  'Мотори й програма на старті такі, як із заводу. Змінити їх можна в сценах «Потік потужності» й «Хто перший», а тут діють лише висота центра мас і розподіл ваги.':
+    'At the launch the motors and the program are as from the factory. They can be changed in the scenes “Power flow” and “Who is first”; here only the height of the center of mass and the weight split act.',
   'за цей час момент проходить 63 % шляху. Типове значення — оцінка за 10 мс, які Porsche називає для своїх моторів': 'in this time the torque goes 63% of its way. The stock value is an estimate after the 10 ms Porsche gives for its motors',
   'так мотори сповільнюють авто, коли педаль відпущено. Типове значення — оцінка': 'this is how the motors slow the car with the pedal released. The stock value is an estimate',
 
@@ -558,12 +560,13 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
 
   // A car with motors at the start: both against one (launch-race.ts, launch-scene.ts)
   'Обидва мотори': 'Both motors',
-  'з самим переднім мотором': 'with the front motor alone',
-  'із самим заднім мотором': 'with the rear motor alone',
+  'лише з переднім мотором': 'with the front motor alone',
+  'лише із заднім мотором': 'with the rear motor alone',
   'Два мотори проти одного': 'Two motors against one',
-  'Програма слідом за вагою дає більше задньому мотору. Розгін до сотні проти авто з обома моторами: {gaps}.':
-    'The program follows the weight and gives the rear motor more. To 100 km/h against the car with both motors: {gaps}.',
-  'Шини тримають до {both} g з обома моторами, {front} g з самим переднім і {rear} g із самим заднім: на снігу вирішує вага на ведучих колесах, а не потужність.':
+  'Одна з осей уже на межі шин, і програма притримує її мотор.': 'One of the axles is already at the limit of its tires, and the program holds its motor back.',
+  'Шини мають запас, і обидва мотори дають увесь момент, тож скільки тягне кожна вісь, тут вирішує розмір мотора, а не програма.':
+    'The tires have a reserve and both motors give all their torque, so how much each axle pulls is decided here by the size of its motor, not by the program.',
+  'Шини тримають до {both} g з обома моторами, {front} g лише з переднім і {rear} g лише із заднім: на снігу вирішує вага на ведучих колесах, а не потужність.':
     'The tires hold up to {both} g with both motors, {front} g with the front one alone and {rear} g with the rear one alone: on snow the weight on the driven wheels decides, not the power.',
   'Розгін до сотні проти авто з обома моторами: {gaps}.': 'To 100 km/h against the car with both motors: {gaps}.',
   'Чому відрив не закінчується': 'Why the gap goes on growing',
@@ -579,8 +582,9 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'далі обмежує потужність, від': 'then the power limits it, from',
   'Повна модель: мотори, програма, підвіска, ковзання шин.': 'The full model: motors, program, suspension, tire slip.',
   'Мотори дають усе, шини мають запас': 'The motors give all they can, the tires have a reserve',
+  'Tesla 2019 року називала {s} с: модель не рахує меж батареї, тому може бути швидша.': 'Tesla gave {s} s in 2019: the model leaves out the battery’s limits, so it may be quicker.',
   'Час — розрахунок цієї моделі для вибраних умов, а не цифра Tesla.': 'The time is this model’s calculation for the conditions chosen, not Tesla’s figure.',
-  'Інші авто — модель: той самий кузов із самим переднім або самим заднім мотором і його власною потужністю. Вагу знятого мотора не віднято.':
+  'Інші авто — модель: той самий кузов лише з переднім або лише із заднім мотором і його власною потужністю. Вагу знятого мотора не віднято.':
     'The other cars are a model: the same body with the front or the rear motor alone and that motor’s own power. The weight of the motor taken off is not subtracted.',
   'Старт: два мотори проти одного': 'Launch: two motors against one',
   'Ніс опустився на {n}°.': 'The nose dropped by {n}°.',
@@ -613,11 +617,12 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Обід на льоду швидший за дорогу на, км/год': 'The rim on ice is faster than the road by, km/h',
   '«Підхопила» — друга вісь набрала 80 % того, що їй дає найшвидше з трьох авто. Педаль натиснуто на {n} %.':
     '“Took over”: the other axle has 80% of what the quickest of the three cars gives it. The pedal is {n}% down.',
-  'В усіх трьох авто ті самі мотори й програма, різне лише запізнення моменту: {a} у мотора, до {b} у дисків PTM (Porsche про 911 Turbo 997), {c} в електромагнітної муфти (оцінка). Решти того, чим муфта відрізняється від мотора, тут немає.':
-    'All three cars have the same motors and program, only the lag of the torque differs: {a} for the motor, up to {b} for the PTM plates (Porsche on the 911 Turbo 997), {c} for an electromagnetic coupling (an estimate). What else sets a coupling apart from a motor is not here.',
+  'В усіх трьох авто ті самі мотори й програма, різне лише запізнення моменту: {a} у мотора, до {b} у дисків PTM (Porsche про 911 Turbo 997), {c} в електромагнітної муфти (оцінка). Це час, за який момент проходить 63 % шляху. Повільнішу ланку програма й веде повільніше, інакше момент розгойдався б. Решти того, чим муфта відрізняється від мотора, тут немає.':
+    'All three cars have the same motors and program, only the lag of the torque differs: {a} for the motor, up to {b} for the PTM plates (Porsche on the 911 Turbo 997), {c} for an electromagnetic coupling (an estimate). In this time the torque goes 63% of its way. The program also steers a slower carrier more slowly, or the torque would swing. What else sets a coupling apart from a motor is not here.',
   'Різниця у швидкості невелика: головний виграш мотора в іншому, бо колесо, що крутиться набагато швидше за дорогу, майже не тримає авто збоку.':
     'The difference in speed is small. The motor’s main advantage is elsewhere: a wheel that turns much faster than the road holds the car sideways hardly at all.',
-  'Це колесо програма зараз не крутить, тож лід під ним нічого не змінює. Поверніть поділ «За навантаженням».': 'The program does not drive this wheel now, so ice under it changes nothing. Set the split back to “By the load”.',
+  'Це колесо отримує менше, ніж тримає навіть лід, тож під ним нічого не змінюється. Дайте його осі більше: поділом «За навантаженням» або моментом її мотора.':
+    'This wheel gets less than even ice holds, so nothing changes under it. Give its axle more: by the split “By the load” or by its motor’s torque.',
   'Обід на льоду обганяє дорогу щонайбільше на {a} км/год із мотором, на {b} з дисками PTM і на {c} з муфтою.': 'The rim on ice outruns the road by {a} km/h at most with the motor, by {b} with the PTM plates and by {c} with the coupling.',
   'Друга вісь не бере нічого: так вирішує вибрана програма, а не запізнення.': 'The other axle takes nothing over: the program chosen decides that, not the lag.',
   'Передня вісь підхоплює тягу через {a} з мотором, {b} з дисками PTM і {c} з муфтою.': 'The front axle takes the thrust over after {a} with the motor, {b} with the PTM plates and {c} with the coupling.',

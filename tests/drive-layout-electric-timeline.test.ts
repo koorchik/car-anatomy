@@ -50,7 +50,7 @@ describe('who is first', () => {
     expect(timelineResult(2, facts, false)).toContain('вирішує вибрана програма');
     // Ice under a wheel that is not driven changes nothing.
     const idle = factsOf(ACTUATORS.map((who) => record(0, who, change)));
-    expect(timelineResult(0, idle.facts, false)).toContain('не крутить');
+    expect(timelineResult(0, idle.facts, false)).toContain('навіть лід');
   });
 });
 

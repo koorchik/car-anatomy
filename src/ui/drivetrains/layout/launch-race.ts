@@ -59,7 +59,7 @@ export const variantName = (lane: LaunchLane, own: LaunchLane): string =>
 
 /** 'with front-wheel drive', for a sentence about the same car. */
 const withDrive = (lane: LaunchLane, own: LaunchLane): string =>
-  own === 'ideal' ? (lane === 'fwd' ? t('з самим переднім мотором') : t('із самим заднім мотором')) : lane === 'fwd' ? t('з переднім приводом') : lane === 'rwd' ? t('із заднім приводом') : own === 'split' ? t('із заблокованим міжосьовим') : t('з повним приводом');
+  own === 'ideal' ? (lane === 'fwd' ? t('лише з переднім мотором') : t('лише із заднім мотором')) : lane === 'fwd' ? t('з переднім приводом') : lane === 'rwd' ? t('із заднім приводом') : own === 'split' ? t('із заблокованим міжосьовим') : t('з повним приводом');
 
 /** The lanes against the own drive, a clause each: 'with front-wheel drive 3.3 s later, with all-wheel drive 1.0 s sooner'. */
 export function gapsText(race: Race, runs: RaceRuns): string {
@@ -136,11 +136,17 @@ export function motorsText(race: Race): string {
   return `${start} ${t('З одним мотором меншою стає й потужність, тому відрив росте на будь-якій швидкості. У повнопривідного авто з двигуном не так: там обидві осі ділять ту саму потужність.')}`;
 }
 
+/** Who sets the split off the line: the motors by their size while both give all they have, the program once a tyre slips. */
+const fullText = (runs: RaceRuns): string =>
+  runs.runs[0]!.at(LOOK_S, newLaunchMoment()).onLimit
+    ? t('Одна з осей уже на межі шин, і програма притримує її мотор.')
+    : t('Шини мають запас, і обидва мотори дають увесь момент, тож скільки тягне кожна вісь, тут вирішує розмір мотора, а не програма.');
+
 const MOTOR_STEPS: readonly LaunchStep[] = [
   {
     id: 'dry',
     surface: 'dry',
-    words: (race, runs) => ({ title: t('Два мотори проти одного'), text: runs ? `${transferText(race, runs)} ${t('Програма слідом за вагою дає більше задньому мотору. Розгін до сотні проти авто з обома моторами: {gaps}.', { gaps: gapsText(race, runs) })}` : working() }),
+    words: (race, runs) => ({ title: t('Два мотори проти одного'), text: runs ? `${transferText(race, runs)} ${fullText(runs)} ${t('Розгін до сотні проти авто з обома моторами: {gaps}.', { gaps: gapsText(race, runs) })}` : working() }),
   },
   {
     id: 'snow',
@@ -150,7 +156,7 @@ const MOTOR_STEPS: readonly LaunchStep[] = [
       return {
         title: t('Той самий старт на снігу'),
         text: runs
-          ? `${t('Шини тримають до {both} g з обома моторами, {front} g з самим переднім і {rear} g із самим заднім: на снігу вирішує вага на ведучих колесах, а не потужність.', { both: g('ideal'), front: g('fwd'), rear: g('rwd') })} ${t('Розгін до сотні проти авто з обома моторами: {gaps}.', { gaps: gapsText(race, runs) })}`
+          ? `${t('Шини тримають до {both} g з обома моторами, {front} g лише з переднім і {rear} g лише із заднім: на снігу вирішує вага на ведучих колесах, а не потужність.', { both: g('ideal'), front: g('fwd'), rear: g('rwd') })} ${t('Розгін до сотні проти авто з обома моторами: {gaps}.', { gaps: gapsText(race, runs) })}`
           : working(),
       };
     },

@@ -5,12 +5,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { layoutRecords, hasMotors, electricRecords } from '../src/data/electric-records.ts';
 import { ELECTRIC_ARTICLE } from '../src/data/drive-layouts/electric.ts';
 import { cgHeightOf, scenesOf } from '../src/data/drive-layouts.ts';
+import { editDriveline } from '../src/drive-layout/edit-driveline.ts';
+import type { ElectricSetup } from '../src/drive-layout/edit-electric.ts';
+import { ElectricTimelineRecorder } from '../src/drive-layout/electric-timeline.ts';
 import { ElectricFlow } from '../src/drive-layout/electric-flow.ts';
 import { planElectric } from '../src/scene/driveline/electric-plan.ts';
 import type { SceneVoice } from '../src/ui/drivetrains/layout/voice.ts';
 import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
 
 vi.stubGlobal('document', { createElement: () => ({ style: {}, getContext: () => null }) });
+vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
 
 const { electricStrip, electricStripSvg } = await import('../src/ui/drivetrains/layout/electric-strip.ts');
 const { shareText } = await import('../src/ui/drivetrains/layout/electric-figures.ts');
@@ -123,6 +127,21 @@ describe('the page', () => {
     expect(sceneModule('flow', 'electric')?.key).toBe('flow-electric');
     expect(sceneModule('flow', 'full-time')?.key).toBe('flow-awd');
     expect(sceneModule('flow', 'mr')?.key).toBe('flow');
+  });
+
+  it('offers in each scene only the motors’ controls that act there', { timeout: 60_000 }, () => {
+    const of = (scene: 'flow' | 'launch' | 'timeline') => sceneModule(scene, 'electric')!.make().motorControls;
+    expect(of('flow')).toBeUndefined();
+    // The K2 launch takes its motors from the record.
+    expect(of('launch')).toEqual([]);
+    const { stock } = flowOf();
+    const others: ElectricSetup = { mode: '50:50', frontNm: 100, rearNm: 150, lagS: 0.05, regenG: 0.1 };
+    const run = (electric: Partial<ElectricSetup>) => new ElectricTimelineRecorder(records, editDriveline(stock, { electric }, stock), 2, 'motor').work(() => true)!;
+    const plain = run({});
+    for (const key of Object.keys(others) as Array<keyof ElectricSetup>) {
+      const same = run({ [key]: others[key] }).v.every((v, i) => v === plain.v[i]);
+      expect(of('timeline')!.includes(key), key).toBe(!same);
+    }
   });
 
   it('stands in the table with a motor on each axle and nothing between them', async () => {

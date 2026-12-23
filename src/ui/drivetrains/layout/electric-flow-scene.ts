@@ -218,7 +218,7 @@ export class ElectricFlowScene implements LayoutScene {
     const { grounds, input } = this.host.setup;
     if (rig.hangs) return t('Усі колеса в повітрі: авто висить на місці');
     if (r.v < -0.1) return t('Тяги бракує: авто котиться назад');
-    if (r.held) return rig.isGoing ? t('Гальма тримають авто, доки мотори не потягнуть') : t('Стоїть на гальмах');
+    if (r.held) return t('Гальма тримають авто, доки мотори не потягнуть');
     if (Math.abs(r.v) < 0.05 && !rig.isGoing) return t('Стоїть на гальмах');
     if (r.recovers) return t('Мотори гальмують, енергія повертається в батарею');
     if (!rig.isGoing) return t('Гальмує');

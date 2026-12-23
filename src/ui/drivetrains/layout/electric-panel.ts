@@ -3,11 +3,11 @@
 // the motors brake the car. The masses and 'As from the factory' under them are the page's own (setup-panel.ts). Every
 // change goes through the page's edit(), so through editElectric(); the panel only shows what came out.
 
-import { ELECTRIC_RANGES, type ElectricNumber } from '../../../drive-layout/edit-electric.ts';
+import { ELECTRIC_RANGES, type ElectricNumber, type ElectricSetup } from '../../../drive-layout/edit-electric.ts';
 import { SPLIT_MODES, type SplitMode } from '../../../drivetrain/control/motors.ts';
 import { t } from '../../../i18n/t.ts';
 import { num } from '../words.ts';
-import type { SceneHost } from './scene.ts';
+import type { PanelHost } from './setup-panel.ts';
 
 const NUMBERS = Object.keys(ELECTRIC_RANGES) as ElectricNumber[];
 
@@ -46,7 +46,7 @@ const LABELS: Record<ElectricNumber, () => string> = {
 
 const slider = (key: ElectricNumber): string => {
   const { min, max, step } = ELECTRIC_RANGES[key];
-  return `<div class="dl-ctl">
+  return `<div class="dl-ctl" id="dle-${key}-row">
       <label class="dl-ctl-head" for="dle-${key}"><span>${LABELS[key]()}</span><output id="dle-${key}-value" for="dle-${key}"></output></label>
       <span class="dl-track"><input type="range" id="dle-${key}" min="${min}" max="${max}" step="${step}" /></span>
       <p class="dl-note" id="dle-${key}-note"></p>
@@ -54,7 +54,8 @@ const slider = (key: ElectricNumber): string => {
 };
 
 export const electricPanelHtml = (): string => `<div id="dle-panel" hidden>
-    <div class="dl-ctl">
+    <p class="dl-note" id="dle-as-made"></p>
+    <div class="dl-ctl" id="dle-mode-row">
       <label class="dl-ctl-head" for="dle-mode"><span>${t('Програма моторів')}</span></label>
       <select id="dle-mode">${SPLIT_MODES.map((m) => `<option value="${m}">${modeName(m)}</option>`).join('')}</select>
       <p class="dl-note" id="dle-mode-note"></p>
@@ -63,20 +64,24 @@ export const electricPanelHtml = (): string => `<div id="dle-panel" hidden>
   </div>`;
 
 export class ElectricPanel {
-  private readonly host: SceneHost;
+  private readonly host: PanelHost;
 
-  constructor(host: SceneHost) {
+  constructor(host: PanelHost) {
     this.host = host;
     host.el<HTMLSelectElement>('dle-mode').addEventListener('change', (event) => host.edit({ electric: { mode: (event.target as HTMLSelectElement).value as SplitMode } }));
     for (const key of NUMBERS) host.el<HTMLInputElement>(`dle-${key}`).addEventListener('input', (event) => host.edit({ electric: { [key]: Number((event.target as HTMLInputElement).value) } }));
   }
 
-  /** Shows the rows of a car with motors, or hides them all. */
+  /** Shows the rows of a car with motors that act in the scene shown, or hides them all. */
   write(): void {
     const { host } = this;
     const { electric } = host.setup;
     host.el('dle-panel').hidden = !electric;
     if (!electric) return;
+    const acting: ReadonlyArray<keyof ElectricSetup> = host.current?.motorControls ?? ['mode', ...NUMBERS];
+    for (const key of ['mode', ...NUMBERS] as const) host.el(`dle-${key}-row`).hidden = !acting.includes(key);
+    host.el('dle-as-made').hidden = acting.length > 0;
+    if (acting.length === 0) host.put('dle-as-made', t('Мотори й програма на старті такі, як із заводу. Змінити їх можна в сценах «Потік потужності» й «Хто перший», а тут діють лише висота центра мас і розподіл ваги.'));
     const own = host.stock.electric!;
     host.el<HTMLSelectElement>('dle-mode').value = electric.mode;
     host.put('dle-mode-note', modeNote(electric.mode));

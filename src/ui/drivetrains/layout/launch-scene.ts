@@ -74,6 +74,8 @@ interface Ghost {
 
 export class LaunchScene implements LayoutScene {
   readonly id = 'launch' as const;
+  /** The K2 runs take the motors and their program from the record: the panel's masses alone reach them. */
+  readonly motorControls = [] as const;
   private host!: SceneHost;
   private action!: ActionColumn;
   private chart!: AccelChart;
@@ -557,7 +559,8 @@ export class LaunchScene implements LayoutScene {
         ...(motors
           ? [
               t('Час — розрахунок цієї моделі для вибраних умов, а не цифра Tesla.'),
-              t('Інші авто — модель: той самий кузов із самим переднім або самим заднім мотором і його власною потужністю. Вагу знятого мотора не віднято.'),
+              ...(stock && car.published.zeroTo100S ? [t('Tesla 2019 року називала {s} с: модель не рахує меж батареї, тому може бути швидша.', { s: num(car.published.zeroTo100S, 1) })] : []),
+              t('Інші авто — модель: той самий кузов лише з переднім або лише із заднім мотором і його власною потужністю. Вагу знятого мотора не віднято.'),
             ]
           : [
               boxed ? t('Час свого приводу той самий, що в розділі коробок.') : t('Час свого приводу дає повний заїзд моделі з коробкою.'),
