@@ -19,6 +19,7 @@
 // is estimated: the overhangs, the clearance and the side profile.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-macan-95b',
@@ -31,7 +32,7 @@ export const CAR: CarRecord = {
   massKg: 1845,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.544, cgHeightM: null, wheelbaseM: 2.807, trackFrontM: 1.655, trackRearM: 1.651, inertia: null, seat: null },
+  body: { frontShare: 0.544, cgHeightM: CG_CLASS_M.crossover, cgKnown: { method: 'class' }, wheelbaseM: 2.807, trackFrontM: 1.655, trackRearM: 1.651, inertia: null, seat: null },
   tyre: { size: '265/45 R20', sizeRear: '295/40 R20', id: 'street', measuredOn: { size: '235/55 R19', sizeRear: '255/50 R19' } },
   roadLoad: { a: 205.7, b: 2.0052, c: 0.58437, source: 'EPA test car list MY2022 (22-testcar-2023-06-13.xlsx): Macan, 2.0 L, 261 hp, 7-speed, 4.67 axle, vehicle ECFE-95BII-22, configurations 4 and 8' },
   aero: null,

@@ -36,7 +36,7 @@ const DEVICE_NOTES: Record<AxleDeviceKind, () => string> = {
 
 const LABELS: Record<PanelNumber, () => string> = {
   lockDrive: () => t('Блокування під тягою'),
-  lockCoast: () => t('Блокування під гальмуванням двигуном'),
+  lockCoast: () => t('Блокування під час гальмування двигуном'),
   preloadNm: () => t('Попередній натяг'),
   tbr: () => t('Відношення моментів TBR'),
   cgHeightM: () => t('Висота центра мас'),

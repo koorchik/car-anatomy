@@ -22,7 +22,7 @@ import { add, scale, sub, unit } from '../vec.ts';
 import { tyreVertical, type TyreChoice } from '../../vehicle/tyre-data.ts';
 import { estimateInertia } from '../../vehicle/body-estimate.ts';
 import { brakeFrontShare } from '../../vehicle/brake-share.ts';
-import { CG_HEIGHT_ESTIMATE_M, type VehicleBody } from '../../vehicle/car.ts';
+import type { VehicleBody } from '../../vehicle/car.ts';
 import { coeffsFromDrag } from '../../vehicle/road-load.ts';
 import { GENERIC_CAR } from '../../vehicle/constants.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from '../wheel-forces.ts';
@@ -65,7 +65,7 @@ export interface ChassisIntent {
  *  axles are driven, the generic car's drag and rolling resistance, the drag at the estimated height. */
 export function typicalLongitudinal(massKg: number, body: Pick<VehicleBody, 'frontShare' | 'cgHeightM' | 'wheelbaseM'>): ChassisLongitudinal {
   return {
-    brakeFront: brakeFrontShare(body.frontShare, body.cgHeightM ?? CG_HEIGHT_ESTIMATE_M, body.wheelbaseM),
+    brakeFront: brakeFrontShare(body.frontShare, body.cgHeightM, body.wheelbaseM),
     brakeInboard: [false, false],
     driveFront: 0.5,
     finalDrive: TYPICAL_FINAL_DRIVE,

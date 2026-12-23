@@ -13,6 +13,7 @@
 // axle's line (stage K6a-3d moved crankFront 0.15 m back from A1c's first estimate for that).
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-911-carrera-t-992',
@@ -25,7 +26,7 @@ export const CAR: CarRecord = {
   massKg: 1476,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.38, cgHeightM: null, wheelbaseM: 2.45, trackFrontM: 1.589, trackRearM: 1.557, inertia: null, seat: null },
+  body: { frontShare: 0.38, cgHeightM: CG_CLASS_M.sports, cgKnown: { method: 'class' }, wheelbaseM: 2.45, trackFrontM: 1.589, trackRearM: 1.557, inertia: null, seat: null },
   tyre: { size: '245/35 ZR20', sizeRear: '305/30 ZR21', id: 'street' },
   roadLoad: { a: 186.5, b: 5.868, c: 0.3375, source: 'EPA test car list MY2023 (23-testcar-2024-05-17_0.xlsx): 911 T, 3.0 L, 7MT, vehicle FE-992-MT-23' },
   aero: null,

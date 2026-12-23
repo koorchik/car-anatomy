@@ -238,7 +238,8 @@ describe('the WRX STI on the lift', () => {
     r.run(0.5);
     r.sim.pedal = 0.3;
     r.run(3);
-    r.send({ action: 'wheelBrake', wheel: RL, value: 0.3 });
+    // Hard enough that the shafts' swing under the locked centre never drags the wheel round.
+    r.send({ action: 'wheelBrake', wheel: RL, value: 0.7 });
     r.run(3);
     const { omega } = r.load.vehicle.bus;
     const axle = (l: number, right: number): number => (omega[l]! + omega[right]!) / 2;

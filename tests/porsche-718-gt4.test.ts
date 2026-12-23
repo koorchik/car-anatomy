@@ -50,10 +50,10 @@ describe('the 718 Cayman GT4 record', () => {
 
   it('has Porsche\'s figures: wheelbase, tracks, length, height, staggered 20-inch tyres, Cd and Cd·A', () => {
     expect(car.body.wheelbaseM).toBeCloseTo(97.8 * IN, 3);
-    expect(car.body.trackFrontM).toBeCloseTo(60.6 * IN, 3);
-    expect(car.body.trackRearM).toBeCloseTo(60.4 * IN, 3);
-    expect(car.dimensions!.lengthM).toBeCloseTo(175.5 * IN, 3);
-    expect(car.dimensions!.heightM).toBeCloseTo(50.0 * IN, 3);
+    // The US sheet gives inches to a tenth, the European one the millimetres the record holds: they agree to 0.1 in.
+    const { trackFrontM, trackRearM } = car.body;
+    const { lengthM, heightM } = car.dimensions!;
+    for (const [m, inches] of [[trackFrontM, 60.6], [trackRearM, 60.4], [lengthM, 175.5], [heightM, 50]] as const) expect(Math.abs(m / IN - inches), `${inches} in`).toBeLessThan(0.1);
     expect(car.tyre).toMatchObject({ size: '245/35 ZR20', sizeRear: '295/30 ZR20' });
     expect(tyreRadiiM(car).rear).toBeGreaterThan(tyreRadiiM(car).front);
     expect(car.aero!.cd).toBe(0.34);

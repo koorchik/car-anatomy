@@ -37,7 +37,7 @@ const DRIVELINE: Driveline = {
 export const ELECTRIC_DEMO: ElectricInputs = {
   car: {
     id: 'electric-demo',
-    body: { frontShare: 0.499, cgHeightM: null, wheelbaseM: 2.875, trackFrontM: 1.58, trackRearM: 1.58, inertia: null, seat: null },
+    body: { frontShare: 0.499, cgHeightM: 0.46, wheelbaseM: 2.875, trackFrontM: 1.58, trackRearM: 1.58, inertia: null, seat: null },
     tyre: { size: '235/45 R18', id: 'street' },
   },
   driveline: DRIVELINE,

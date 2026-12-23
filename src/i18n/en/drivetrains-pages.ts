@@ -40,7 +40,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   рівно: 'level',
   'Усі колеса в повітрі: авто висить на місці': 'Every wheel is in the air: the car hangs in place',
   'Гальма не тримають: авто сповзає': 'The brakes do not hold: the car slides down',
-  'Блокування під гальмуванням двигуном': 'Locking on overrun',
+  'Блокування під час гальмування двигуном': 'Locking under engine braking',
   'Попередній натяг': 'Preload',
   'Відношення моментів TBR': 'Torque bias ratio (TBR)',
   'Із заводу тут {device}.': 'The car comes with: {device}.',
