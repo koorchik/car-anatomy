@@ -13,7 +13,7 @@ import { designToSpec } from '../../designer/to-spec.ts';
 import { engineById } from '../../data/engines.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { liveTiming, type ValveState } from '../../engine/valve-control.ts';
-import { assessReliability, restartOutlook, wearNow, type LimitItem, type Reliability } from '../../designer/reliability.ts';
+import { assessReliability, restartOutlook, speedFailure, wearNow, type LimitItem, type Reliability } from '../../designer/reliability.ts';
 import { compareMetrics, snapshot, type Metric } from '../../designer/sensitivity.ts';
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -439,8 +439,7 @@ export class DesignerPage {
     if (overSpeed || this.condition <= 0) {
       this.broken = true;
       this.condition = 0;
-      const speedItem = this.reliability.items.find((i) => i.id === 'rod-tension' || i.id === 'rotor');
-      this.failedItem = overSpeed && speedItem ? speedItem : (wear.worst ?? this.reliability.worst);
+      this.failedItem = overSpeed ? speedFailure(this.reliability) : (wear.worst ?? this.reliability.worst);
       this.host.health(0, null, 0);
       this.host.showFailure(this.failedItem.part);
       this.host.wreck();

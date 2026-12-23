@@ -216,7 +216,7 @@ export const DEFAULT_DESIGN: Design = {
   intakeDuration: 245,
   exhaustDuration: 245,
   lobeSeparation: 112,
-  springForce: 700,
+  springForce: 400,
   runnerLength: 320,
   runnerDia: 40,
   charger: 'none',

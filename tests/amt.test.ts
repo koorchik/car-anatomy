@@ -208,6 +208,7 @@ describe('a 2→3 at full throttle', () => {
     expect(manual.gapEnd - manual.gapStart).toBeGreaterThan(3 * (amt.gapEnd - amt.gapStart));
     expect(amt.locked).toBeLessThan(manual.locked);
     expect(amt.speedAfter).toBeGreaterThan(manual.speedAfter);
-    expect(amt.t.length).toBe(manual.t.length);
+    // The same stretch of time, give or take the one sample its start may fall on either side of.
+    expect(Math.abs(amt.t.length - manual.t.length)).toBeLessThanOrEqual(1);
   }, 60_000);
 });

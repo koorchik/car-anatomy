@@ -1,5 +1,6 @@
 // The steering scene's two canvases (stage P13). The plan: the car from above, its front wheels at their steer, the line
-// of each wheel's axis to its turn centre on the rear axle's line and the arc its contact patch runs on; with a split-μ
+// of each wheel's axis to where the wheel alone would turn about on the rear axle's line, and the arcs both contact
+// patches really run on, round the one centre the car finds between those points (turning-circle.ts); with a split-μ
 // stop, ice under the left wheels, the brake forces and which way the car and the steering wheel are pulled. The chart:
 // a few lines over one axis with a cursor (the Ackermann curve, the torque at the steering wheel, a steered axle's bump
 // steer). Canvas only; the scene gives them numbers.
@@ -7,6 +8,7 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { turnCentres } from '../../suspension/steering-rig.ts';
+import { carTurn } from '../../suspension/turning-circle.ts';
 
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 
@@ -79,6 +81,7 @@ export class PlanView {
     const L = s.wheelbaseM;
     const ht = s.halfTrackM;
     const centres = turnCentres(s.left, s.right, L, ht);
+    const turn = carTurn(s.left, s.right, L, ht);
     // The scale shows the car and, as the wheels turn, the turn centres (up to 7 m to the side): the same reach either
     // side, so the car stays in the middle and the scale changes smoothly through straight ahead.
     const nearest = Math.min(Math.abs(centres.left.y), Math.abs(centres.right.y), 7);
@@ -126,10 +129,10 @@ export class PlanView {
     };
     tyre(-L, ht, 0, BONE_DIM);
     tyre(-L, -ht, 0, BONE_DIM);
-    // Each front wheel: its axis to the turn centre and the arc its patch runs on.
-    const wheels: Array<{ y: number; steer: number; c: (typeof centres)['left']; color: string }> = [
-      { y: ht, steer: s.left, c: centres.left, color: WHEEL_COLORS.left },
-      { y: -ht, steer: s.right, c: centres.right, color: WHEEL_COLORS.right },
+    // Each front wheel: its axis to its own centre and the arc its patch runs on round the car's.
+    const wheels: Array<{ y: number; steer: number; c: (typeof centres)['left']; r: number; color: string }> = [
+      { y: ht, steer: s.left, c: centres.left, r: turn?.leftR ?? Infinity, color: WHEEL_COLORS.left },
+      { y: -ht, steer: s.right, c: centres.right, r: turn?.rightR ?? Infinity, color: WHEEL_COLORS.right },
     ];
     for (const w of wheels) {
       if (Number.isFinite(w.c.r)) {
@@ -144,17 +147,28 @@ export class PlanView {
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(u1, v1, w.c.r * scale, 0, 2 * Math.PI);
-        ctx.stroke();
-        ctx.lineWidth = 1;
         ctx.fillStyle = w.color;
         ctx.beginPath();
-        ctx.arc(u1, v1, 3, 0, 2 * Math.PI);
+        ctx.arc(u1, v1, 2, 0, 2 * Math.PI);
         ctx.fill();
       }
+      if (turn && Number.isFinite(w.r)) {
+        const [u, v] = px(-L, turn.y);
+        ctx.strokeStyle = w.color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(u, v, w.r * scale, 0, 2 * Math.PI);
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
       tyre(0, w.y, w.steer, w.color);
+    }
+    if (turn) {
+      const [u, v] = px(-L, turn.y);
+      ctx.fillStyle = BONE;
+      ctx.beginPath();
+      ctx.arc(u, v, 3.5, 0, 2 * Math.PI);
+      ctx.fill();
     }
     if (s.splitMu) {
       // Brake forces: short on the ice, long on the dry road; the car yaws toward the dry side.

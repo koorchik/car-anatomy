@@ -1679,7 +1679,7 @@ exports[`catalogue engine i2 has not changed 1`] = `
     "intakeOpen": 348,
   },
   "title": "Рядний двоциліндровий",
-  "turboHp": 75,
+  "turboHp": 95,
   "turboWhine": 0.12,
   "valves": {
     "exhaust": 26.7,
@@ -3871,7 +3871,7 @@ exports[`catalogue engine i8 has not changed 1`] = `
     "ignition": "distributor",
     "ignitionOffset": 0,
     "intercooler": 0,
-    "lambda": 0.92,
+    "lambda": 0.88,
     "lhvMJ": 43,
     "oilCooler": "none",
     "oilFilter": true,
@@ -5718,8 +5718,8 @@ exports[`catalogue engine v8-cross has not changed 1`] = `
   "turboHp": 0,
   "turboWhine": 0,
   "valves": {
-    "exhaust": 40,
-    "intake": 53.5,
+    "exhaust": 40.4,
+    "intake": 55,
     "lift": 13.5,
   },
   "valvesPerCyl": 2,

@@ -208,8 +208,8 @@
     ],
     "rear.left.damperTop": [
       -2.7702,
-      0.4906,
-      0.5131
+      0.4895,
+      0.5231
     ],
     "rear.left.wheelCentre": [
       -2.699,
@@ -223,8 +223,8 @@
     ],
     "rear.right.damperTop": [
       -2.7702,
-      -0.4906,
-      0.5131
+      -0.4895,
+      0.5231
     ],
     "rear.right.wheelCentre": [
       -2.699,

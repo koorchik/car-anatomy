@@ -154,6 +154,33 @@ function lapFitted(gc: Omit<GripChassis, 'tyre'>, tyre: TyreSpec): GripChassis {
 }
 
 /**
+ * The lap's rule (lapFitted) on one typical car, a front-engined saloon of the site's records (55/45, the centre of mass
+ * at its estimate, 1500 kg, the transfer split by the baseline): the peaks across and along its tyre gets. The models
+ * whose limit must move with the design (the designer's estimate, the free car) take these peaks for every car
+ * (src/vehicle/car-tyre.ts) instead of a fit of their own, which would hand every design the same μ whatever its bars.
+ */
+export function typicalPeaks(tyre: TyreSpec): { across: number; along: number } {
+  const massKg = 1500;
+  const cgHeight = 0.52;
+  const track = 1.55;
+  const front = 0.55 + ESTIMATED_FRONT_TRANSFER_EXTRA;
+  const set = lapFitted({
+    massKg,
+    frontShare: 0.55,
+    cgHeightM: cgHeight,
+    wheelbaseM: 2.65,
+    tracks: [track, track],
+    transferPerAy: [(front * massKg * cgHeight) / track, ((1 - front) * massKg * cgHeight) / track],
+    transferFrom: 'estimate',
+    aeroHeightM: AERO_HEIGHT_ESTIMATE_M,
+    roadLoad: { a: 0, b: 0, c: 0, aeroC: 0, massKg },
+    driven: [true, true],
+    mu: tyre.mu,
+  }, tyre).tyre.set;
+  return { across: set.PDY1 * set.LMUY, along: set.PDX1 * set.LMUX };
+}
+
+/**
  * A car from its shared record alone: mass, centre of mass, wheelbase and tracks from the record (the centre of mass
  * height its estimate where the record has none), the lateral transfer split by the estimated baseline, the drag at
  * the estimated height. The same mass and road load as vehicleSpec(car), so the lap's two levels drive one car.

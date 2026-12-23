@@ -11,12 +11,12 @@
 import { drivenSize, resolveGearboxDesign } from './constraints.ts';
 import type { GearboxDesign, PairSetting } from './design.ts';
 import { withGearboxType } from './presets.ts';
-import { faceFor, handRatios } from './to-spec.ts';
+import { faceFor, handRatios, speedPart, type WidePart } from './to-spec.ts';
 
 /** Changes that do not touch the engineering. */
 const COSMETIC: ReadonlySet<keyof GearboxDesign> = new Set(['name']);
 
-const widen = (d: GearboxDesign, p: PairSetting): PairSetting => ({ ...p, faceWidth: Math.min(14 * p.module, Math.max(6 * p.module, faceFor(d, p.module))) });
+const widen = (d: GearboxDesign, p: PairSetting, part: WidePart): PairSetting => ({ ...p, faceWidth: Math.min(14 * p.module, Math.max(6 * p.module, faceFor(d, part))) });
 
 export function editGearboxDesign(d: GearboxDesign, patch: Partial<GearboxDesign>): GearboxDesign {
   if (patch.type !== undefined && patch.type !== d.type) return withGearboxType({ ...d, ...patch }, patch.type);
@@ -78,10 +78,10 @@ export function editGearboxDesign(d: GearboxDesign, patch: Partial<GearboxDesign
       if (!has('centreMm')) next.finalPair = null;
     }
     if (has('faceWidth')) {
-      next.pairs = next.pairs.map((p) => (p ? widen(next, p) : null));
-      if (next.mainPair) next.mainPair = widen(next, next.mainPair);
-      if (next.reverse) next.reverse = { ...next.reverse, faceWidth: faceFor(next, next.reverse.module) };
-      if (next.finalPair) next.finalPair = { ...next.finalPair, faceWidth: faceFor(next, next.finalPair.module) };
+      next.pairs = next.pairs.map((p, i) => (p ? widen(next, p, speedPart(next, i + 1)) : null));
+      if (next.mainPair) next.mainPair = widen(next, next.mainPair, 'main');
+      if (next.reverse) next.reverse = { ...next.reverse, faceWidth: faceFor(next, 'low') };
+      if (next.finalPair) next.finalPair = { ...next.finalPair, faceWidth: faceFor(next, 'final') };
     }
   }
   if (has('reverseRatio')) next.reverse = null;

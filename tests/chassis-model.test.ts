@@ -10,7 +10,8 @@ import { CHASSIS_CARS, chassisCarById } from '../src/data/chassis.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { bodyOf, cgBehindFrontAxleM, cgToCarFrame, drivingMassKg, tyreRadiiM, type CarRecord } from '../src/vehicle/car.ts';
 import { wheelCentre } from '../src/vehicle/packaging.ts';
-import { carChassis, lockFromTurning, sweepPoints, type CarChassis } from '../src/suspension/car-chassis.ts';
+import { middleDiameterM, turningCircleM } from '../src/suspension/turning-circle.ts';
+import { carChassis, sweepPoints, type CarChassis } from '../src/suspension/car-chassis.ts';
 import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { CornerSolver } from '../src/suspension/solve.ts';
 import type { LayoutId, Vec3 } from '../src/suspension/spec.ts';
@@ -163,8 +164,10 @@ describe.each(IDS)('%s', (id) => {
 
   it('steers to the lock its published turning circle gives', () => {
     const lock = chassis.front.lock!;
-    const outer = lockFromTurning(CHASSIS_CARS[id]!.turning, car.body.wheelbaseM, chassis.front.wheel.tyreWidthM);
-    expect(lock.outerRad).toBe(outer);
+    const outer = lock.outerRad;
+    // Both wheels together turn the car in the maker's circle.
+    const published = middleDiameterM(CHASSIS_CARS[id]!.turning, chassis.front.wheel.tyreWidthM);
+    expect(turningCircleM(lock.innerRad, outer, car.body.wheelbaseM, car.body.trackFrontM / 2)).toBeCloseTo(published, 2);
     // Within the 25–35° of road cars, and the left wheel in by that much at the lock's rack.
     expect((outer * 180) / Math.PI).toBeGreaterThan(25);
     expect((outer * 180) / Math.PI).toBeLessThan(35);

@@ -1103,7 +1103,9 @@ export class PistonEngineModel implements EngineModel {
     this.undoFailure = null;
     if (!part) return;
     const m = this.materials;
-    const target = { rod: m.rod, piston: m.piston, valve: m.valveExhaust, exhaust: m.valveExhaust, gasket: m.head, turbo: m.turboHot, mounts: m.sump, bearing: m.crank }[part];
+    // A blower stands on the plenum and is drawn as one piece with it.
+    const compressor = this.engine.spec.aspiration === 'supercharged' ? m.intake : m.turboHot;
+    const target = { rod: m.rod, piston: m.piston, valve: m.valveExhaust, exhaust: m.valveExhaust, gasket: m.head, turbo: compressor, mounts: m.sump, bearing: m.crank }[part];
     if (target) this.undoFailure = markDamaged(target);
   }
 

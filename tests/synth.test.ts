@@ -366,10 +366,10 @@ describe('on the dyno', () => {
     ['i3', true],
     ['i3/fiesta-10-ecoboost', false],
   ] as const)('%s: when the cell shuts the throttle after a sweep, a blow-off valve vents (%s)', (id, vents) => {
-    // The valve opens on a throttle that shuts fast with boost behind it. The same run with the valve taken out is the
-    // same to the bit until then, so the first sample that differs is the moment it opens. How loud it is, is not
-    // asked: a road car's quiet valve adds about 1 dB to its own exhaust, less than the noise of any one band reading.
-    // The Fiesta 1.0 recirculates into the intake, so nothing is heard and nothing ever differs.
+    // The valve opens on a throttle that shuts fast with boost behind it: a burst of noise around 2.8 kHz in the first
+    // 0.3 s of the ramp down. At its own level it is a decibel or two over the exhaust in that band, less than two takes
+    // of the noise differ by, so its place in time is read from the first sample that differs from the run without the
+    // valve, and its pitch from a run with the valve thirty times as loud. The Fiesta 1.0 recirculates: nothing is heard.
     const map = catalogueTorqueMap(engineById(id)!);
     const dyno = sizeAbsorber(map, 'eddy');
     const from = sweepStartRpm(map, dyno);
@@ -380,15 +380,27 @@ describe('on the dyno', () => {
     ];
     const valve = render(id, steps);
     const none = render(id, steps, undefined, { config: (c) => ({ ...c, blowoff: 0 }) });
+    const loud = render(id, steps, undefined, { config: (c) => ({ ...c, blowoff: c.blowoff * 30 }) });
     let top = 0;
     valve.rpm.forEach((v, i) => {
       if (v > valve.rpm[top]!) top = i;
     });
-    const opens = valve.l.findIndex((v, i) => v !== none.l[i]);
+    const band = (x: Float32Array): number => {
+      const window = x.subarray(top * 128, top * 128 + 0.3 * 48000);
+      let sum = 0;
+      for (let f = 2200; f <= 3400; f += 100) sum += goertzel(window, f) ** 2;
+      return sum;
+    };
+    const opened = valve.l.findIndex((v, i) => v !== none.l[i]);
+    const db = 10 * Math.log10(band(loud.l) / band(none.l));
     if (vents) {
-      expect(opens / 48000).toBeGreaterThan((top * 128) / 48000);
-      expect(opens / 48000).toBeLessThan((top * 128) / 48000 + 0.15);
-    } else expect(opens).toBe(-1);
+      expect(opened).toBeGreaterThan(top * 128);
+      expect(opened).toBeLessThan(top * 128 + 0.3 * 48000);
+      expect(db).toBeGreaterThan(5);
+    } else {
+      expect(opened).toBe(-1);
+      expect(db).toBe(0);
+    }
   });
 
   it.each(['i1', 'v8-cross', 'i3', 'i4d', 'r2', 'w16'])('%s has no NaN or overload through a held point, a fast sweep and the ramp down', (id) => {
