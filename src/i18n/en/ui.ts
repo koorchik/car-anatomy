@@ -231,6 +231,12 @@ export const UI_EN: Record<string, string> = {
   'ЛуАЗ-969М': 'LuAZ-969M',
   'МеМЗ-969А': 'MeMZ-969A',
   'Поставити в авто': 'Put in the car',
+  // The way of a designed part into the car (src/ui/widgets/into-car.ts)
+  'Зміни ще не в авто': 'The changes are not in the car yet',
+  'Поставити змінену деталь у збірку чи повернутися до неї, як була?': 'Put the changed part into the build, or go back to the build as it was?',
+  'У конструкторі авто для цієї деталі немає авто, тож зміни туди не потраплять.': 'The car builder has no car for this part, so the changes cannot go there.',
+  'Поставити змінене': 'Put the changes in',
+  'Повернутися без змін': 'Go back without them',
   // The shared regions under and over the stage (src/shell/tool-row.ts, time.ts, status-cards.ts, demos.ts)
   'Розібрати': 'Take apart',
   'Інструменти': 'Tools',

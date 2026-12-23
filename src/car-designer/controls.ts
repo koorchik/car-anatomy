@@ -25,12 +25,13 @@ import { DEFAULT_GEARBOX_DESIGN } from '../gearbox-designer/design.ts';
 import { mainAxle } from '../gearbox-designer/line-car.ts';
 import { designFromRecord } from '../gearbox-designer/presets.ts';
 import { donorById, FINAL_DRIVE, FRONT_SHARE, IDEAL_DEFAULT, IDEAL_GEARS, IDEAL_SPREAD, type CarBuild } from './build.ts';
-import { rangeOf, resolveDriveline } from '../drive-layout/designer/constraints.ts';
+import { isFactory as isOwnDriveline, rangeOf, resolveDriveline } from '../drive-layout/designer/constraints.ts';
 import { hasCentreGears } from '../drive-layout/designer/design.ts';
 import { axleBringsDiff, buildDriveline, designable, drivelineDesignOf, onAxles, plainDesign } from './driveline.ts';
 import { drivelineName } from './driveline-words.ts';
-import { drivenTyreSize, engineDesignOf, gearboxChoices, resolveBuild } from './resolve.ts';
-import { patchBuild } from './store.ts';
+import { hasMine, type MyUnits } from './mine.ts';
+import { donorGearboxType, drivenTyreSize, engineDesignOf, gearboxChoices, resolveBuild } from './resolve.ts';
+import { patchBuild, withUnit, type CarUnit } from './store.ts';
 
 export type ControlGroup = 'car' | 'engine' | 'gearbox' | 'driveline' | 'suspension' | 'tyres';
 
@@ -51,9 +52,12 @@ interface ControlBase {
   only?: 'drive' | 'oil';
 }
 
+/** A value and its name; one that stands in a group of the list, or cannot be picked for this build, says so. */
+export type ChoiceOption = [value: string, name: string, extra?: { group?: string; off?: boolean }];
+
 export interface ChoiceControl extends ControlBase {
   kind: 'choice';
-  options: (b: CarBuild) => Array<[string, string]>;
+  options: (b: CarBuild) => ChoiceOption[];
   get: (b: CarBuild) => string;
   set: (b: CarBuild, value: string) => CarBuild;
 }
@@ -131,6 +135,14 @@ const drivelineOption = (b: CarBuild): string => {
 const simpleSplit = ({ driveline }: CarBuild): number | null => (driveline && !('design' in driveline) && driveline.driven === 'both' ? driveline.frontShare : null);
 const DRIVEN_NAMES: Record<Plain, string> = { front: t('Передні колеса'), rear: t('Задні колеса'), both: t('Усі колеса, вільний міжосьовий') };
 
+/** The value of the visitor's own unit in the lists: the last design of its designer (mine.ts). */
+export const MINE = 'mine';
+const MINE_GROUP = { group: t('Мої') } as const;
+const mineOption = (has: boolean, name: string, off = false): ChoiceOption[] => (has ? [[MINE, name, { ...MINE_GROUP, off }]] : []);
+/** Two units of one name in a list: the one that stands in the build now says that it does. */
+const inBuild = (name: string, mine: string | null): string => (name === mine ? t('{name} (зараз у збірці)', { name }) : name);
+const take = (b: CarBuild, unit: CarUnit): CarBuild => resolveBuild(withUnit(b, unit));
+
 const isIdeal = (b: CarBuild): boolean => !!b.gearbox && 'ideal' in b.gearbox;
 const isPiston = (b: CarBuild): boolean => engineDesignOf(b.engine).layout !== 'rotary';
 const ideal = (b: CarBuild) => (b.gearbox && 'ideal' in b.gearbox ? b.gearbox.ideal : IDEAL_DEFAULT);
@@ -158,7 +170,10 @@ const lubeOf = (b: CarBuild): { sump: SumpKind; oilL: number } => {
   return { sump: effectiveSump(d), oilL: Math.round(effectiveOilL(d) * 10) / 10 };
 };
 
-export function buildControls(b: CarBuild): BuildControl[] {
+/** The controls of a build; with the visitor's own units (myUnits), each unit's list starts with "Mine". */
+export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
+  const engineName = (d: { name: string }): string => d.name || t('Двигун із конструктора');
+  const boxName = (d: { name: string }): string => d.name || t('Коробка з конструктора');
   const list: BuildControl[] = [
     {
       kind: 'choice', id: 'donor', group: 'car', label: t('Донор'),
@@ -168,23 +183,30 @@ export function buildControls(b: CarBuild): BuildControl[] {
     },
     {
       kind: 'choice', id: 'engine', group: 'engine', label: t('Двигун'),
-      options: (x) => [...('design' in x.engine ? [['design', x.engine.design.name || t('Двигун із конструктора')] as [string, string]] : []), ...CATALOGUE_CHOICES.map((c): [string, string] => [c.id, c.name])],
-      get: (x) => ('catalogue' in x.engine ? x.engine.catalogue : 'design'),
-      set: (x, v) => (v === 'design' ? x : editBuild(x, { engine: { catalogue: v } })),
+      options: (x) => [
+        ...mineOption(!!my.engine, engineName(my.engine ?? { name: '' })),
+        ...('design' in x.engine && !hasMine(x, 'engine', my) ? [['design', inBuild(engineName(x.engine.design), my.engine ? engineName(my.engine) : null)] as ChoiceOption] : []),
+        ...CATALOGUE_CHOICES.map((c): ChoiceOption => [c.id, c.name]),
+      ],
+      get: (x) => ('catalogue' in x.engine ? x.engine.catalogue : hasMine(x, 'engine', my) ? MINE : 'design'),
+      set: (x, v) => (v === 'design' ? x : v === MINE && my.engine ? take(x, { engine: my.engine }) : editBuild(x, { engine: { catalogue: v } })),
     },
     {
       kind: 'choice', id: 'gearbox', group: 'gearbox', label: t('Коробка'),
       options: (x) => {
         const car = donorById(x.donor)!;
+        const fits = my.gearbox?.type === donorGearboxType(car);
+        const own = boxName(my.gearbox ?? { name: '' });
         return [
+          ...mineOption(!!my.gearbox, fits ? own : t('{name} (не стане в це авто)', { name: own }), !fits),
           ['donor', t('Власна коробка авто')],
-          ...gearboxChoices(car).filter((id) => id !== car.gearbox).map((id): [string, string] => [id, gearboxName(id)]),
+          ...gearboxChoices(car).filter((id) => id !== car.gearbox).map((id): ChoiceOption => [id, gearboxName(id)]),
           ['ideal', t('Ідеальна коробка')],
-          ...(x.gearbox && 'design' in x.gearbox ? [['design', x.gearbox.design.name || t('Коробка з конструктора')] as [string, string]] : []),
+          ...(x.gearbox && 'design' in x.gearbox && !hasMine(x, 'gearbox', my) ? [['design', inBuild(boxName(x.gearbox.design), my.gearbox ? own : null)] as ChoiceOption] : []),
         ];
       },
-      get: (x) => (x.gearbox === null ? 'donor' : 'catalogue' in x.gearbox ? x.gearbox.catalogue : 'ideal' in x.gearbox ? 'ideal' : 'design'),
-      set: (x, v) => (v === 'design' ? x : editBuild(x, { gearbox: v === 'donor' ? null : v === 'ideal' ? { ideal: { ...IDEAL_DEFAULT } } : { catalogue: v } })),
+      get: (x) => (x.gearbox === null ? 'donor' : 'catalogue' in x.gearbox ? x.gearbox.catalogue : 'ideal' in x.gearbox ? 'ideal' : hasMine(x, 'gearbox', my) ? MINE : 'design'),
+      set: (x, v) => (v === 'design' ? x : v === MINE && my.gearbox ? take(x, { gearbox: my.gearbox }) : editBuild(x, { gearbox: v === 'donor' ? null : v === 'ideal' ? { ideal: { ...IDEAL_DEFAULT } } : { catalogue: v } })),
     },
     {
       kind: 'number', id: 'idealGears', group: 'gearbox', label: t('Число передач'), step: 1, applies: isIdeal,
@@ -212,13 +234,20 @@ export function buildControls(b: CarBuild): BuildControl[] {
     },
     {
       kind: 'choice', id: 'driveline', group: 'driveline', label: t('Ведучі колеса'), applies: (x) => designable(x.donor),
-      options: (x) => [
-        ['donor', t('Власний привід авто')],
-        ...plainDrives(x).map((driven): [string, string] => [driven, DRIVEN_NAMES[driven]]),
-        ...(x.driveline && drivelineOption(x) === 'design' ? [['design', t('Свій: {name}', { name: drivelineName(x.driveline) })] as [string, string]] : []),
-      ],
-      get: drivelineOption,
-      set: (x, v) => (v === 'design' ? x : editBuild(x, { driveline: v === 'donor' ? null : { design: plainDesign(x.donor, v as Plain) } })),
+      options: (x) => {
+        // A drive made on another car stays that car's: it is named here, and "Put in the car" starts a build of its car.
+        const mine = my.driveline && !isOwnDriveline(my.driveline) ? my.driveline : null;
+        const name = mine ? drivelineName({ design: mine }) : '';
+        const here = mine?.donor === x.donor;
+        return [
+          ...mineOption(!!mine, here ? name : t('{name} (зроблено для {car})', { name, car: CARS[mine?.donor ?? '']?.name ?? (mine?.donor ?? '') }), !here),
+          ['donor', t('Власний привід авто')],
+          ...plainDrives(x).map((driven): ChoiceOption => [driven, DRIVEN_NAMES[driven]]),
+          ...(x.driveline && drivelineOption(x) === 'design' && !hasMine(x, 'driveline', my) ? [['design', t('Свій: {name}', { name: drivelineName(x.driveline) })] as ChoiceOption] : []),
+        ];
+      },
+      get: (x) => (hasMine(x, 'driveline', my) ? MINE : drivelineOption(x)),
+      set: (x, v) => (v === 'design' ? x : v === MINE && my.driveline ? take(x, { driveline: my.driveline }) : editBuild(x, { driveline: v === 'donor' ? null : { design: plainDesign(x.donor, v as Plain) } })),
     },
     {
       kind: 'number', id: 'frontSplit', group: 'driveline', label: t('Частка моменту на передню вісь'), step: 0.01, applies: (x) => designable(x.donor) && hasCentreGears(drivelineDesignOf(x)),
@@ -230,12 +259,13 @@ export function buildControls(b: CarBuild): BuildControl[] {
     {
       kind: 'choice', id: 'suspension', group: 'suspension', label: t('Підвіска'),
       options: (x) => [
+        ...mineOption(!!my.suspension, t('Підвіска з конструктора')),
         ['donor', t('Власна підвіска авто')],
-        ...CHASSIS_CATALOGUE.filter((e) => e.id !== x.donor).map((e): [string, string] => [e.id, CARS[e.id]?.name ?? e.id]),
-        ...(x.suspension && 'design' in x.suspension ? [['design', t('Підвіска з конструктора')] as [string, string]] : []),
+        ...CHASSIS_CATALOGUE.filter((e) => e.id !== x.donor).map((e): ChoiceOption => [e.id, CARS[e.id]?.name ?? e.id]),
+        ...(x.suspension && 'design' in x.suspension && !hasMine(x, 'suspension', my) ? [['design', inBuild(t('Підвіска з конструктора'), my.suspension ? t('Підвіска з конструктора') : null)] as ChoiceOption] : []),
       ],
-      get: (x) => (x.suspension === null ? 'donor' : 'catalogue' in x.suspension ? x.suspension.catalogue : 'design'),
-      set: (x, v) => (v === 'design' ? x : editBuild(x, { suspension: v === 'donor' ? null : { catalogue: v } })),
+      get: (x) => (x.suspension === null ? 'donor' : 'catalogue' in x.suspension ? x.suspension.catalogue : hasMine(x, 'suspension', my) ? MINE : 'design'),
+      set: (x, v) => (v === 'design' ? x : v === MINE && my.suspension ? take(x, { suspension: my.suspension }) : editBuild(x, { suspension: v === 'donor' ? null : { catalogue: v } })),
     },
     {
       kind: 'choice', id: 'tyre', group: 'tyres', label: t('Шини'),

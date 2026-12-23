@@ -6,9 +6,8 @@ import { decodeDriveline, encodeDriveline } from '../../../drive-layout/designer
 import type { DrivelineDesign } from '../../../drive-layout/designer/design.ts';
 import { presetById } from '../../../drive-layout/designer/presets.ts';
 import type { RouteTarget } from '../../../shell/router.ts';
-
-/** Where the visitor's design is kept between visits. */
-export const STORAGE_KEY = 'car-anatomy.driveline-design';
+import type { Route } from '../../../shell/routes.ts';
+import { IntoCar } from '../../widgets/into-car.ts';
 
 export const driveDesignerRoute = (design: DrivelineDesign): RouteTarget => ({ section: 'drivetrains', page: 'designer', path: [encodeDriveline(design)], query: {} });
 
@@ -19,19 +18,7 @@ export function designFromPath(path: readonly string[]): DrivelineDesign | null 
   return first ? decodeDriveline(first) : null;
 }
 
-export function savedDesign(): DrivelineDesign | null {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? decodeDriveline(saved) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveDesign(design: DrivelineDesign): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, encodeDriveline(design));
-  } catch {
-    // A private window can refuse storage. The link still holds the design.
-  }
+export function savedDesign(route: Pick<Route, 'query'>): DrivelineDesign | null {
+  const saved = IntoCar.savedCode('driveline', route);
+  return saved ? decodeDriveline(saved) : null;
 }

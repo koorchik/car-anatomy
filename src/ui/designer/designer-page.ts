@@ -18,15 +18,15 @@ import { compareMetrics, snapshot, type Metric } from '../../designer/sensitivit
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
+import type { StatusCard } from '../../shell/section.ts';
 import { keptFeatures } from '../engines/routes.ts';
+import { IntoCar } from '../widgets/into-car.ts';
 import { probesFor } from './probes.ts';
 import { DesignerControls, type DesignPatch } from './controls.ts';
 import { DesignerResults } from './results.ts';
 
-const STORAGE_KEY = 'car-anatomy.design';
 const REBUILD_INTERVAL_MS = 130;
 const SOUND_DELAY_MS = 240;
 const TRIM_DELAY_MS = 700;
@@ -55,6 +55,8 @@ export interface DesignerHost {
   health(share: number, suffering: string | null, distress: number): void;
   /** The model should show this part as broken, or nothing when null. */
   showFailure(part: string | null): void;
+  /** The status card that asks about changes the car has not got (into-car.ts). */
+  carCard(): StatusCard;
 }
 
 const CHARGER_WORDS: Record<Design['charger'], string> = {
@@ -101,8 +103,6 @@ export class DesignerPage {
   private readonly nameInput = document.createElement('input');
   private readonly presetSelect = document.createElement('select');
   private readonly copyButton = document.createElement('button');
-  /** "Put in the car", shown when the visitor came from the car builder (ret=car). */
-  private readonly putButton = document.createElement('button');
   private readonly factoryNote = document.createElement('p');
   private design: Design = resolveDesign({ ...DEFAULT_DESIGN, throws: [] });
   private perf: Performance = evaluate(this.design);
@@ -121,6 +121,17 @@ export class DesignerPage {
   private drawRequested = false;
   private active = false;
   private broken = false;
+  /** 'Put in the car' and the way back to the car builder. */
+  readonly intoCar = new IntoCar({
+    kind: 'engine',
+    card: () => this.host.carCard(),
+    code: () => encodeDesign(this.design),
+    unit: () => ({ engine: this.design }),
+    settle: () => {
+      window.clearTimeout(this.urlTimer);
+      router.replace(designerAddress(this.design, router.current));
+    },
+  });
 
   constructor(host: DesignerHost) {
     this.host = host;
@@ -215,19 +226,7 @@ export class DesignerPage {
     gearbox.className = 'btn';
     gearbox.textContent = t('Підібрати коробку');
     gearbox.addEventListener('click', () => router.push({ section: 'gearboxes', page: 'designer', path: ['engine', encodeDesign(this.design)], query: {} }));
-    // Back into the car builder's build with this engine (whole-car plan, the way there and back).
-    this.putButton.type = 'button';
-    this.putButton.className = 'btn primary';
-    this.putButton.id = 'designer-put-in-car';
-    this.putButton.textContent = t('Поставити в авто');
-    this.putButton.hidden = true;
-    this.putButton.addEventListener('click', () => {
-      // The address this page has yet to write would land over the builder's once the push is made: drop it.
-      window.clearTimeout(this.urlTimer);
-      putInCar({ engine: this.design });
-      router.push(BACK_TO_BUILD);
-    });
-    actions.append(this.putButton, random, reset, this.copyButton, gearbox);
+    actions.append(random, reset, this.copyButton, gearbox);
 
     this.factoryNote.className = 'factory-note';
     this.factoryNote.textContent = t('Двигун із каталогу без змін: той самий механізм, звук і поведінка, що на його сторінці. Перша зміна вмикає розрахунок за моделлю.');
@@ -270,24 +269,22 @@ export class DesignerPage {
       return spec ? designFromSpec(spec) : null;
     }
     if (first) return decodeDesign(first);
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? decodeDesign(saved) : null;
-    } catch {
-      return null;
-    }
+    const saved = IntoCar.savedCode('engine', route);
+    return saved ? decodeDesign(saved) : null;
   }
 
+  /** Opens a design; without one, the starting design: the one on the page may be the car's. */
   enter(design: Design | null): void {
     this.active = true;
-    this.putButton.hidden = !cameFromCar(router.current);
     this.lastGeometry = '';
     this.lastSound = '';
-    this.setDesign(design ?? this.design);
+    this.setDesign(design ?? resolveDesign({ ...DEFAULT_DESIGN, throws: [] }));
+    this.intoCar.enter(router.current);
   }
 
   leave(): void {
     this.active = false;
+    this.intoCar.leave();
     window.clearTimeout(this.rebuildTimer);
     window.clearTimeout(this.soundTimer);
     window.clearTimeout(this.trimTimer);
@@ -296,6 +293,7 @@ export class DesignerPage {
 
   setDesign(design: Design): void {
     this.repair();
+    this.intoCar.edited();
     this.before = null;
     this.controls.clearEffects();
     this.design = resolveDesign(design);
@@ -317,6 +315,7 @@ export class DesignerPage {
     const moved = adjustedKeys(wanted, resolved).filter((k) => !(k in patch));
     this.design = resolved;
     this.repair();
+    this.intoCar.edited();
     this.recompute();
     if (key !== 'name') this.controls.showEffects(key, compareMetrics(this.before.metrics, snapshot(this.design)).slice(0, 6));
     if (moved.length) this.controls.flash(moved);
@@ -402,14 +401,8 @@ export class DesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.active) return;
-      const target = designerAddress(this.design, router.current);
-      const code = target.path[0]!;
-      router.replace(target);
-      try {
-        localStorage.setItem(STORAGE_KEY, code);
-      } catch {
-        // A private window can refuse storage. The link still holds the design.
-      }
+      router.replace(designerAddress(this.design, router.current));
+      this.intoCar.keep();
     }, 300);
   }
 

@@ -161,16 +161,10 @@ describe('The figures of the drivetrain designer', () => {
     }
   });
 
-  it('offers «Поставити в авто» to a visitor from the car builder, and says why where that has no such car', () => {
+  it('says why nothing puts the drive into a car where the car builder has no such car', () => {
     const perf = perfOf(presetById('civic-awd-30-70')!.design());
-    const actions = (extra: object) => (designerTitle({ perf, site: 6, worst: null, ...extra }).actions ?? []).map(({ key, label, primary }) => ({ key, label, primary }));
-    expect(actions({})).toEqual([]);
-    let put = 0;
-    expect(actions({ putInCar: () => put++ })).toEqual([{ key: 'put-in-car', label: 'Поставити в авто', primary: true }]);
-    designerTitle({ perf, site: 6, worst: null, putInCar: () => put++ }).actions![0]!.run();
-    expect(put).toBe(1);
-    expect(actions({ putInCar: null })).toEqual([]);
-    expect(designerTitle({ perf, site: 6, worst: null, putInCar: null }).sub).toContain('у конструкторі авто поки немає');
+    expect(designerTitle({ perf, site: 6, worst: null }).sub).not.toContain('у конструкторі авто поки немає');
+    expect(designerTitle({ perf, site: 6, worst: null, homeless: true }).sub).toContain('у конструкторі авто поки немає');
   });
 });
 
