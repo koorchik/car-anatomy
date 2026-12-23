@@ -10,3 +10,6 @@
 {"field":"torqueRpm","found":6800,"unit":"rpm","doc":"fia/fia-homologation-250-porsche-917-group-4-1969","quote":"152. Größtes Drehmoment 46 mkg bei 6800 U/min","verdict":"corrects","read":"2026-12-23","note":"Extra, not marked unverified on the site. The site has no figure."}
 {"searched":["firing.order","design.numbering"],"read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"design.bore","found":85,"unit":"mm","doc":"catalogues/porsche-917-4-5-v12-520-hp-1969","quote":"Cylinder Bore 85 mm 3.35 in.","verdict":"weak","was":85,"read":"2026-12-23"}
+{"field":"design.stroke","found":66,"unit":"mm","doc":"catalogues/porsche-917-4-5-v12-520-hp-1969","quote":"Piston Stroke 66 mm 2.6 in.","verdict":"weak","was":66,"read":"2026-12-23"}
+{"field":"powerRpm","found":8000,"unit":"rpm","doc":"catalogues/porsche-917-4-5-v12-520-hp-1969","quote":"520 Hp @ 8000 rpm.","verdict":"weak","was":8000,"read":"2026-12-23"}

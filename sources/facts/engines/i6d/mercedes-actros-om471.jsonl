@@ -3,3 +3,6 @@
 {"field":"design.stroke","found":156,"unit":"mm","doc":"manual-copies/mercedes-benz-om-471-service-manual","quote":"Stroke (mm) 156","verdict":"confirms","was":156,"read":"2026-12-23"}
 {"field":"design.valvetrain","found":"dohc","doc":"manual-copies/mercedes-benz-om-471-service-manual","quote":"Valve control DOHC","verdict":"confirms","was":"dohc","read":"2026-12-23"}
 {"field":"design.blockMaterial","found":"cast iron","doc":"manual-copies/mercedes-benz-om-471-service-manual","quote":"The crankcase consists of cast iron","verdict":"confirms","was":"iron","read":"2026-12-23"}
+{"field":"design.compression","found":18.3,"unit":":1","doc":"press/mercedes-om-471-die-nachste-generation-2015","quote":"sowie das von 17,3 zu 1 auf 18,3 zu 1 angehobene","verdict":"confirms","was":18.3,"read":"2026-12-23"}
+{"field":"powerHp","found":530,"unit":"PS","doc":"press/mercedes-om-471-die-nachste-generation-2015","quote":"eine fünfte Leistungsstufe mit 530 PS und 2.600 Nm Drehmoment sprechen.","verdict":"confirms","was":530,"read":"2026-12-23"}
+{"field":"torqueNm","found":2600,"unit":"N·m","doc":"press/mercedes-om-471-die-nachste-generation-2015","quote":"Leistungsstufe mit 530 PS und 2.600 Nm Drehmoment sprechen.","verdict":"confirms","was":2600,"read":"2026-12-23"}

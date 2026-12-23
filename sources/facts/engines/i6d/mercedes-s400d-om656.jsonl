@@ -1,1 +1,8 @@
 {"searched":["design.rpmLimit","firing.order","design.flywheelKg"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.bore","found":82,"unit":"mm","doc":"encyclopedia/en-mercedes-benz-om656-engine","quote":"Cylinder bore | 82 mm (3.23 in)","verdict":"weak","was":82,"read":"2026-12-23"}
+{"field":"design.stroke","found":92.4,"unit":"mm","doc":"encyclopedia/en-mercedes-benz-om656-engine","quote":"Piston stroke | 92.4 mm (3.64 in)","verdict":"weak","was":92.4,"read":"2026-12-23"}
+{"field":"design.compression","found":15.5,"unit":":1","doc":"encyclopedia/en-mercedes-benz-om656-engine","quote":"Compression ratio | 15.5:1","verdict":"weak","was":15.5,"read":"2026-12-23"}
+{"field":"powerHp","found":340,"unit":"PS","doc":"encyclopedia/en-mercedes-benz-om656-engine","also":["encyclopedia/de-mercedes-benz-om-656"],"quote":"OM656 D29T SCR | 250 kW (340 PS; 335 hp)","verdict":"weak","was":340,"read":"2026-12-23"}
+{"field":"torqueNm","found":700,"unit":"N·m","doc":"encyclopedia/en-mercedes-benz-om656-engine","also":["encyclopedia/de-mercedes-benz-om-656"],"quote":"at 3,600–4,400 rpm | 700 N⋅m (516 lb⋅ft)","verdict":"weak","was":700,"read":"2026-12-23"}
+{"field":"powerRpm","found":4400,"unit":"rpm","doc":"encyclopedia/de-mercedes-benz-om-656","quote":"Leistung: 250 kW (340 PS) bei 3600–4400/min, Drehmoment: 700 Nm bei","verdict":"weak","was":4400,"read":"2026-12-23"}
+{"field":"torqueRpm","found":1200,"unit":"rpm","doc":"encyclopedia/de-mercedes-benz-om-656","quote":"bei 3600–4000/min, Drehmoment: 700 Nm bei 1200–3000/min","verdict":"weak","was":1200,"read":"2026-12-23"}

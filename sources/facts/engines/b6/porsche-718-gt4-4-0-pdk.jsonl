@@ -4,3 +4,9 @@
 {"field":["design.intakePhaseRange","design.exhaustPhaseRange"],"found":"exhaust 30 (intake not stated)","unit":"deg crank","doc":"porsche/engine-and-performance","quote":"over an adjustment range of 30 crankshaft degrees on the outlet side","verdict":"confirms","was":"intake 50, exhaust 30","read":"2026-12-23","note":"Only the exhaust half; the intake 50 stays unverified."}
 {"searched":["design.blockMaterial","design.oilL"],"read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"design.bore","found":102,"unit":"mm","doc":"porsche/porsche-718-spyder-pdk-technical-data-2020","at":"p. 1","verdict":"confirms","was":102,"read":"2026-12-23"}
+{"field":"design.stroke","found":81.5,"unit":"mm","doc":"porsche/porsche-718-spyder-pdk-technical-data-2020","at":"p. 1","verdict":"confirms","was":81.5,"read":"2026-12-23"}
+{"field":"design.compression","found":13,"unit":":1","doc":"porsche/porsche-718-spyder-pdk-technical-data-2020","at":"p. 1","verdict":"confirms","was":13,"read":"2026-12-23"}
+{"field":"powerHp","found":420,"unit":"PS","doc":"porsche/porsche-718-spyder-pdk-technical-data-2020","also":["porsche/porsche-dual-clutch-transmission-now-also-for-flagship-718-models","porsche/engine-and-performance"],"at":"p. 1","quote":"kW (420 PS)","verdict":"confirms","was":420,"read":"2026-12-23"}
+{"field":"torqueNm","found":430,"unit":"N·m","doc":"porsche/porsche-718-spyder-pdk-technical-data-2020","at":"p. 1","verdict":"confirms","was":430,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":8000,"unit":"rpm","doc":"porsche/engine-and-performance","quote":"sound. It is happy to rev up to 8,000 rpm and reaches peak power at","verdict":"confirms","was":8000,"read":"2026-12-23"}

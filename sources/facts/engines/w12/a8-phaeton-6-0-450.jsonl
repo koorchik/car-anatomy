@@ -1,2 +1,9 @@
 {"searched":["design.rpmLimit","design.compression","design.oilL"],"read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":["design.bore","design.stroke"],"found":[84,90.2],"unit":"mm","doc":"encyclopedia/en-volkswagen-group-w-12-engine","quote":"72° W12 engine; bore x stroke: 84.0 mm × 90.2 mm (3.31 in × 3.55 in), stroke","verdict":"weak","was":[84,90.2],"read":"2026-12-23"}
+{"field":"design.compression","found":10.7,"unit":":1","doc":"encyclopedia/en-volkswagen-group-w-12-engine","quote":"Compression ratio | 10.7:1","verdict":"weak","was":10.7,"read":"2026-12-23"}
+{"field":"powerHp","found":450,"unit":"hp","doc":"catalogues/volkswagen-phaeton-6-0-w12-48v-450-hp-2005","quote":"Volkswagen Phaeton 6.0 W12 48V (450 Hp, 2005)","verdict":"weak","was":450,"read":"2026-12-23"}
+{"field":"powerRpm","found":6200,"unit":"rpm","doc":"encyclopedia/en-volkswagen-group-w-12-engine","quote":"331 kW (450 PS; 444 bhp) at 6,200 rpm, 580 N⋅m (430 lbf⋅ft) at","verdict":"weak","was":6200,"read":"2026-12-23"}
+{"field":"torqueNm","found":580,"unit":"N·m","doc":"encyclopedia/en-volkswagen-group-w-12-engine","quote":"(450 PS; 444 bhp) at 6,200 rpm, 580 N⋅m (430 lbf⋅ft) at 4,000 rpm, 560 N⋅m (413 lbf⋅ft) at","verdict":"weak","was":580,"read":"2026-12-23"}
+{"field":"torqueRpm","found":4000,"unit":"rpm","doc":"encyclopedia/en-volkswagen-group-w-12-engine","quote":"(450 PS; 444 bhp) at 6,200 rpm, 580 N⋅m (430 lbf⋅ft) at 4,000 rpm, 560 N⋅m (413 lbf⋅ft) at","verdict":"weak","was":4000,"read":"2026-12-23"}
+{"field":"torqueNm","found":550,"unit":"N·m","doc":"catalogues/volkswagen-phaeton-6-0-w12-48v-450-hp-2005","quote":"550 Nm @ 3500 rpm. 406 lb.-ft.","verdict":"weak","was":580,"read":"2026-12-23","note":"The Phaeton. The site gives the 580 of the Audi A8 and says in its text that the Phaeton has 560."}

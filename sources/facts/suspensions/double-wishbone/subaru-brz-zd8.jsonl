@@ -3,3 +3,5 @@
 {"field":["design.tyreWidthMmF","design.tyreAspectF","design.rimInF"],"found":"215/40 R18","doc":"subaru/subaru-brz-my2022-specifications-australia","quote":"Tyres (width, profile, size, load index and speed rating) 215/40 R18 85Y","verdict":"confirms","was":"215/40 R18","read":"2026-12-23"}
 {"searched":["design.frontShare"],"read":"2026-12-23","note":"Not found for the ZD8. NHTSA weighed the first generation (2014 Scion FR-S, manual) at 55.1/44.9 %.","near":["nhtsa/nhtsa-v08495-frontal-ncap-2014-scion-fr-s"]}
 {"field":"design.cgHeightMm","found":456,"unit":"mm","doc":"subaru/subaru-brz-my2025-specifications-us-2024","quote":"Center of gravity 17.95 in.","verdict":"corrects","was":"520 (cgHeightMm: null, the site-wide estimate CG_HEIGHT_ESTIMATE_M)","read":"2026-12-23","note":"17.95 in = 455.9 mm. The US car of 2025, the same ZD8; the sheet does not say in what load."}
+{"field":"design.wheelbaseMm","found":2575,"unit":"mm","doc":"encyclopedia/en-toyota-86","verdict":"weak","was":2575,"read":"2026-12-23"}
+{"field":"kerbMassKg","found":1270,"unit":"kg","doc":"encyclopedia/en-toyota-86","verdict":"weak","was":1270,"read":"2026-12-23"}

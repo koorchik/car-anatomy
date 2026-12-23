@@ -1,2 +1,10 @@
 {"searched":["firing.order"],"read":"2026-12-23","note":"The same order is printed by Audi for its 5.2 V10 (SSP 923603), not by Lexus for the 1LR-GUE."}
 {"searched":["design.numbering","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23"}
+{"field":"powerHp","found":560,"unit":"PS","doc":"toyota/lexus-debuts-lfa","quote":"412kW (560PS)/8,700rpm","verdict":"confirms","was":560,"read":"2026-12-23"}
+{"field":"powerRpm","found":8700,"unit":"rpm","doc":"toyota/lexus-debuts-lfa","quote":"412kW (560PS)/8,700rpm","verdict":"confirms","was":8700,"read":"2026-12-23"}
+{"field":"torqueNm","found":480,"unit":"N·m","doc":"toyota/lexus-debuts-lfa","quote":"480N-m (48.9kgf-m)/6,800rpm","verdict":"confirms","was":480,"read":"2026-12-23"}
+{"field":"torqueRpm","found":6800,"unit":"rpm","doc":"toyota/lexus-debuts-lfa","quote":"480N-m (48.9kgf-m)/6,800rpm","verdict":"confirms","was":6800,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":9000,"unit":"rpm","doc":"toyota/lexus-debuts-lfa","quote":"acceleration right up to the 9,000rpm redline. The LFA’s","verdict":"confirms","was":9000,"read":"2026-12-23"}
+{"field":"design.bore","found":88,"unit":"mm","doc":"encyclopedia/en-toyota-lr-engine","quote":"Cylinder bore | 88 mm (3.5 in)","verdict":"weak","was":88,"read":"2026-12-23"}
+{"field":"design.stroke","found":79,"unit":"mm","doc":"encyclopedia/en-toyota-lr-engine","quote":"Piston stroke | 79 mm (3.11 in)","verdict":"weak","was":79,"read":"2026-12-23"}
+{"field":"design.compression","found":12,"unit":":1","doc":"encyclopedia/en-toyota-lr-engine","quote":"Compression ratio | 12.0:1","verdict":"weak","was":12,"read":"2026-12-23"}

@@ -4,3 +4,7 @@
 {"field":"firing.intervals","found":[270,450],"unit":"deg crank","doc":"bmw/bmw-technical-training-w20-engine-i3-range-extender-2014","quote":"An unequal firing interval from 450° [CA] and 270° [CA] results from the crankpin offset.","verdict":"confirms","was":[270,450],"read":"2026-12-23"}
 {"field":"design.blockMaterial","found":"aluminium","doc":"bmw/bmw-technical-training-w20-engine-i3-range-extender-2014","quote":"die-cast aluminium crankcase","verdict":"confirms","was":"aluminium","read":"2026-12-23"}
 {"field":"design.directInjection","found":"no","doc":"bmw/bmw-technical-training-w20-engine-i3-range-extender-2014","quote":"intake pipe fuel injection","verdict":"confirms","was":false,"read":"2026-12-23"}
+{"field":["design.bore","design.stroke"],"found":[79,66],"unit":"mm","doc":"press/bmw-2w20-2026","also":["press/bmw-scooter-features-647cc-twin-2011"],"quote":"ボア×ストローク：79.0×66.0mm","verdict":"confirms","was":[79,66],"read":"2026-12-23"}
+{"field":"design.compression","found":10.6,"unit":":1","doc":"press/bmw-2w20-2026","quote":"圧縮比：10.6:1","verdict":"confirms","was":10.6,"read":"2026-12-23"}
+{"field":"torqueNm","found":56,"unit":"N·m","doc":"press/bmw-2w20-2026","quote":"最大トルク：56Nm/4500rpm","verdict":"confirms","was":56,"read":"2026-12-23"}
+{"field":"torqueRpm","found":4500,"unit":"rpm","doc":"press/bmw-2w20-2026","quote":"最大トルク：56Nm/4500rpm","verdict":"confirms","was":4500,"read":"2026-12-23"}

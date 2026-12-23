@@ -1,1 +1,5 @@
 {"searched":["design.intakePhaseRange","design.exhaustPhaseRange","design.lowLift","design.lowDuration","design.pistonJets"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.bore","found":86,"unit":"mm","doc":"encyclopedia/en-honda-k-engine","quote":"Cylinder bore | 86 mm (3.39 in)","verdict":"weak","was":86,"read":"2026-12-23"}
+{"field":"design.compression","found":11.5,"unit":":1","doc":"encyclopedia/en-honda-k-engine","quote":"Honda Civic Type R (JDM) | 11.5:1 | 212 hp (158 kW) at 8000 rpm |","verdict":"weak","was":11.5,"read":"2026-12-23"}
+{"field":"torqueNm","found":202,"unit":"N·m","doc":"encyclopedia/en-honda-k-engine","quote":"kW) at 8000 rpm | 149 lb⋅ft (202 N⋅m) at 7000 rpm | | 8400 rpm | 6000 rpm | PRC","verdict":"weak","was":202,"read":"2026-12-23"}
+{"field":"torqueRpm","found":7000,"unit":"rpm","doc":"encyclopedia/en-honda-k-engine","quote":"kW) at 8000 rpm | 149 lb⋅ft (202 N⋅m) at 7000 rpm | | 8400 rpm | 6000 rpm | PRC","verdict":"weak","was":7000,"read":"2026-12-23"}

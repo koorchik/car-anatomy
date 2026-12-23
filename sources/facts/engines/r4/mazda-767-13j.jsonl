@@ -2,3 +2,5 @@
 {"searched":["design.rotorR"],"read":"2026-12-23","note":"Mazda’s R26B page: “Later 3-rotor and 4-rotor engines utilized the same dimensions and shapes as components from the 13B”; the numbers are not printed."}
 {"searched":["design.rotorE","design.rotorWidth"],"read":"2026-12-23","note":"Same Mazda statement: dimensions of the 13B, no numbers."}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"powerHp","found":550,"unit":"PS","doc":"catalogues/asahi-net-or-jp-767","quote":"Max Power | 550PS / 8500rpm | 450PS / 8500rpm","verdict":"weak","was":550,"read":"2026-12-23"}
+{"field":"powerRpm","found":8500,"unit":"rpm","doc":"catalogues/asahi-net-or-jp-767","quote":"Max Power | 550PS / 8500rpm | 450PS / 8500rpm","verdict":"weak","was":8500,"read":"2026-12-23"}

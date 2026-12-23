@@ -1,1 +1,7 @@
 {"searched":["design.rpmLimit","firing.order"],"read":"2026-12-23"}
+{"field":"design.compression","found":9.3,"unit":":1","doc":"encyclopedia/en-ferrari-testarossa","quote":"has a compression ratio of 9.30:1.[14] These combine to provide a","verdict":"weak","was":9.3,"read":"2026-12-23"}
+{"field":"powerHp","found":390,"unit":"PS","doc":"encyclopedia/en-ferrari-testarossa","also":["encyclopedia/en-ferrari-flat-12-engine"],"quote":"a maximum power of 287 kW (390 PS; 385 hp) at 6,300 rpm and maximum torque of 490","verdict":"weak","was":390,"read":"2026-12-23"}
+{"field":"powerRpm","found":6300,"unit":"rpm","doc":"encyclopedia/en-ferrari-testarossa","also":["encyclopedia/en-ferrari-flat-12-engine"],"quote":"a maximum power of 287 kW (390 PS; 385 hp) at 6,300 rpm and maximum torque of 490","verdict":"weak","was":6300,"read":"2026-12-23"}
+{"field":"torqueNm","found":490,"unit":"N·m","doc":"encyclopedia/en-ferrari-testarossa","quote":"6,300 rpm and maximum torque of 490 N⋅m (361 lb⋅ft) at 4,500 rpm.[3][15] Early U.S. versions","verdict":"weak","was":490,"read":"2026-12-23"}
+{"field":"torqueRpm","found":4500,"unit":"rpm","doc":"encyclopedia/en-ferrari-testarossa","quote":"6,300 rpm and maximum torque of 490 N⋅m (361 lb⋅ft) at 4,500 rpm.[3][15] Early U.S. versions","verdict":"weak","was":4500,"read":"2026-12-23"}
+{"field":["design.bore","design.stroke"],"found":[82,78],"unit":"mm","doc":"encyclopedia/en-ferrari-flat-12-engine","quote":"cc. Bore and stroke were now 82 mm x 78 mm and the compression ratio was","verdict":"weak","was":[82,78],"read":"2026-12-23"}

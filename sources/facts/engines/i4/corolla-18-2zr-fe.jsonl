@@ -1,2 +1,7 @@
 {"searched":["design.fuel"],"read":"2026-12-23","note":"US manual: RON 91 or higher; no European requirement was found.","near":["toyota/toyota-corolla-2014-owners-manual"]}
 {"searched":["firing.order","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":["design.bore","design.stroke"],"found":[80.5,88.3],"unit":"mm","doc":"toyota/toyota-corolla-2014-owners-manual","quote":"3.17 X 3.48 in. (80.5 x 88.3 mm)","verdict":"confirms","was":[80.5,88.3],"read":"2026-12-23"}
+{"field":"design.compression","found":10,"unit":":1","doc":"encyclopedia/en-toyota-zr-engine","quote":"Compression Ratio : 10.0:1","verdict":"weak","was":10,"read":"2026-12-23"}
+{"field":"torqueNm","found":173,"unit":"N·m","doc":"encyclopedia/en-toyota-zr-engine","quote":"kW (132–138 hp) at 6000 rpm and 173 N⋅m (127.5 lb⋅ft) of torque at 4400 rpm for the Corolla, Matri","verdict":"weak","was":173,"read":"2026-12-23"}
+{"field":"torqueRpm","found":4400,"unit":"rpm","doc":"encyclopedia/en-toyota-zr-engine","quote":"kW (132–138 hp) at 6000 rpm and 173 N⋅m (127.5 lb⋅ft) of torque at 4400 rpm for the Corolla, Matri","verdict":"weak","was":4400,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":6600,"unit":"rpm","doc":"encyclopedia/en-toyota-zr-engine","quote":"to 10.7:1, red line is at 6600 rpm. VVT-i varies the intake","verdict":"weak","was":6600,"read":"2026-12-23"}

@@ -1,1 +1,7 @@
 {"searched":["firing.order","factory.idleRpm","design.boostBar","design.rodLength"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.compression","found":9.4,"unit":":1","doc":"ford/ford-focus-rs-technical-specifications-europe-2016","at":"p. 3","verdict":"confirms","was":9.4,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":6800,"unit":"rpm","doc":"press/all-new-ford-focus-rs-makes-global-auto-show-debut-pioneers-innovative-awd-and-2015","quote":"if the engine hits the limit of 6,800 rpm.","verdict":"confirms","was":6800,"read":"2026-12-23"}
+{"field":"powerHp","found":350,"unit":"PS","doc":"ford/ford-focus-rs-mk3-press-kit-german-2017","at":"p. 16","quote":"eine Leistung von 257 kW (350 PS) erreicht wird","verdict":"confirms","was":350,"read":"2026-12-23"}
+{"field":"design.bore","found":87.5,"unit":"mm","doc":"motorsport-australia/motorsport-australia-group-3e-3-17-007-ford-focus-rs-2023","at":"p. 2","quote":"314. Bore 87.5 +0/- 0.1 mm","verdict":"confirms","was":87.5,"read":"2026-12-23"}
+{"field":"design.stroke","found":94,"unit":"mm","doc":"motorsport-australia/motorsport-australia-group-3e-3-17-007-ford-focus-rs-2023","at":"p. 2","quote":"316. Stroke 94 +0/- 0.1 mm","verdict":"confirms","was":94,"read":"2026-12-23"}
+{"field":"powerRpm","found":6000,"unit":"rpm","doc":"adac/adac-autotest-ford-focus-rs-2017","at":"p. 11","quote":"kW / 350 PS (bei 6.000","verdict":"confirms","was":6000,"read":"2026-12-23"}

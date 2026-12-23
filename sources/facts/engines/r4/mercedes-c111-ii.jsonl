@@ -1,2 +1,7 @@
 {"searched":["powerRpm","torqueNm","torqueRpm","design.rpmLimit","design.fuel","design.blockMaterial","design.ignition","design.rotorR"],"read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"powerHp","found":350,"unit":"hp","doc":"press/mercedes-c-111-ii","also":["forums/mercedes-benz-c-111-ii-premiere-vor-50-jahren-auf-genfer-automobilsalon-1970-2020"],"quote":"2,400 cc – 4 rotary pistons – 350 hp@7,000 rpm","verdict":"confirms","was":350,"read":"2026-12-23"}
+{"field":"powerRpm","found":6000,"unit":"rpm","doc":"encyclopedia/de-mercedes-benz-c-111","quote":"eine Leistung von 257 kW (350 PS) bei 6000/min.[2] Damit erreichte er eine","verdict":"weak","was":6000,"read":"2026-12-23"}
+{"field":"torqueNm","found":433,"unit":"N·m","doc":"encyclopedia/de-mercedes-benz-c-111","quote":"ein maximales Drehmoment von 433 Nm bei 5000/min (entsprechend einem","verdict":"weak","was":433,"read":"2026-12-23"}
+{"field":"torqueRpm","found":5000,"unit":"rpm","doc":"encyclopedia/de-mercedes-benz-c-111","quote":"ein maximales Drehmoment von 433 Nm bei 5000/min (entsprechend einem","verdict":"weak","was":5000,"read":"2026-12-23"}
+{"field":"design.compression","found":9.3,"unit":":1","doc":"encyclopedia/en-mercedes-benz-m950f","also":["encyclopedia/en-mercedes-benz-m-950"],"quote":"Compression ratio | 9.3","verdict":"weak","was":9.3,"read":"2026-12-23"}

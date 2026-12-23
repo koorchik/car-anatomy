@@ -1,2 +1,4 @@
 {"searched":["published.ratedTorqueNm","name"],"read":"2026-12-23","note":"Only Wikipedia and shop pages give 250 N·m. Gears Magazine, a trade journal (https://gearsmagazine.com/magazine/worth-another-look-subaru-lineartronic-failures-faults-and-fixes/), names the TR580 but not its rating or the car's model year."}
 {"searched":["layout.desc.variator","layout.desc.reduction","layout.desc.forward","layout.desc.spinLoss","layout.desc.variatorEfficiency","layout.desc.pulleyInertia"],"read":"2026-12-23"}
+{"field":"published.ratios.0","found":3.581,"doc":"encyclopedia/en-list-of-subaru-transmissions","quote":"Gear Ratio Range: 3.581:1 - 0.570:1 (varies by trim and","verdict":"weak","was":3.581,"read":"2026-12-23"}
+{"field":"published.ratedTorqueNm","found":250,"unit":"N","doc":"encyclopedia/en-list-of-subaru-transmissions","quote":"Maximum torque 250Nm","verdict":"weak","was":250,"read":"2026-12-23"}

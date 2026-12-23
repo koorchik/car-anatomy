@@ -1,2 +1,10 @@
 {"searched":["powerHp"],"read":"2026-12-23","note":"Grandprixengines.co.uk (a researcher’s paper) gives 286 bhp at 8500; no Mercedes document opened."}
 {"searched":["torqueNm","design.rpmLimit","firing.order","design.blockMaterial","design.sump","design.sparkPlugs","design.flywheelKg"],"read":"2026-12-23"}
+{"field":["design.bore","design.stroke"],"found":[76,68.8],"unit":"mm","doc":"catalogues/1954-1955-mercedes-benz-w196-specifications","quote":"Bore / Stroke | 76.0 mm (3 in) / 68.8 mm (2.7 in)","verdict":"weak","was":[76,68.8],"read":"2026-12-23"}
+{"field":"design.compression","found":12,"unit":":1","doc":"catalogues/1954-1955-mercedes-benz-w196-specifications","quote":"Compression | 12.0:1","verdict":"weak","was":12,"read":"2026-12-23"}
+{"field":"powerHp","found":290,"unit":"hp","doc":"catalogues/1954-1955-mercedes-benz-w196-specifications","quote":"Power | 290 bhp / 216 kW @ 8,500 rpm","verdict":"weak","was":290,"read":"2026-12-23"}
+{"field":"powerRpm","found":8500,"unit":"rpm","doc":"catalogues/1954-1955-mercedes-benz-w196-specifications","quote":"Power | 290 bhp / 216 kW @ 8,500 rpm","verdict":"weak","was":8500,"read":"2026-12-23"}
+{"field":"torqueNm","found":253,"unit":"N·m","doc":"encyclopedia/en-mercedes-benz-m196-engine","quote":"a maximum torque of 25.8 kp⋅m (253 N⋅m) at 6450/min, equivalent to a BMEP of 13","verdict":"weak","was":253,"read":"2026-12-23"}
+{"field":"torqueRpm","found":6450,"unit":"rpm","doc":"encyclopedia/en-mercedes-benz-m196-engine","quote":"a maximum torque of 25.8 kp⋅m (253 N⋅m) at 6450/min, equivalent to a BMEP of 13","verdict":"weak","was":6450,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":9500,"unit":"rpm","doc":"catalogues/1954-1955-mercedes-benz-w196-specifications","quote":"Red Line | 9,500 rpm","verdict":"weak","was":9500,"read":"2026-12-23"}
+{"field":"torqueNm","found":247,"unit":"N·m","doc":"catalogues/1954-1955-mercedes-benz-w196-specifications","also":["encyclopedia/en-mercedes-benz-w196"],"quote":"Torque | 247 Nm / 182 ft lbs @ 6,300 rpm","verdict":"weak","was":253,"read":"2026-12-23","note":"Both are pages without a source of their own, so they do not decide it; the site has 253."}

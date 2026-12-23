@@ -5,3 +5,5 @@
 {"searched":["torqueNm"],"read":"2026-12-23","note":"Not the Jeep: the 1964 AMA form of the Buick 225 V-6 gives 225 lb-ft at 2400, 155 hp, 9.0:1."}
 {"searched":["design.fuel"],"read":"2026-12-23","note":"The 1964 AMA form of the same Buick 225 asks for “Regular”; no Jeep paper found."}
 {"searched":["firing.intervals"],"read":"2026-12-23","note":"The 1964 AMA form of the Buick 225 gives the order 1-6-5-4-3-2; the intervals are not printed."}
+{"field":"design.compression","found":9,"unit":":1","doc":"buick/general-specifications-for-the-198-and-225-cubic-inch-v-6","also":["explainers/buick-225-v6-jeep-tech-pages"],"quote":"Compression Ratio | 9.0 to 1","verdict":"weak","was":9,"read":"2026-12-23"}
+{"field":"firing.order","found":[1,6,5,4,3,2],"doc":"buick/general-specifications-for-the-198-and-225-cubic-inch-v-6","also":["forums/jeepster-commando-parts-restoration-and-technical-resource-2022"],"quote":"Firing Order | 1-6-5-4-3-2","verdict":"weak","was":[1,6,5,4,3,2],"read":"2026-12-23"}

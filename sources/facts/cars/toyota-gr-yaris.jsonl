@@ -8,3 +8,10 @@
 {"searched":["aero.areaM2"],"read":"2026-12-23","note":"Toyota's sheets and brochure give the drag coefficient without the area."}
 {"searched":["dimensions.profile"],"read":"2026-12-23","note":"No dimensioned side view was found."}
 {"searched":["body.cgHeightM"],"read":"2026-12-23","note":"Toyota says only that the centre of gravity is lower than the standard Yaris's."}
+{"field":"massKg","found":1280,"unit":"kg","doc":"toyota/the-new-toyota-gr-yaris-forged-in-the-heat-of-world-rally-competition-2020","quote":"a B-segment machine (kerb weight 1,280kg). Its power-to-weight ratio of","verdict":"confirms","was":1280,"read":"2026-12-23"}
+{"field":"body.wheelbaseM","found":2558,"unit":"mm","doc":"toyota/the-new-toyota-gr-yaris-forged-in-the-heat-of-world-rally-competition-2020","quote":"Wheelbase (mm) | 2,558","verdict":"confirms","was":2558,"read":"2026-12-23"}
+{"field":"body.trackFrontM","found":1530,"unit":"mm","doc":"toyota/the-new-toyota-gr-yaris-forged-in-the-heat-of-world-rally-competition-2020","quote":"Front track (mm) | 1,530","verdict":"confirms","was":1530,"read":"2026-12-23"}
+{"field":"body.trackRearM","found":1560,"unit":"mm","doc":"toyota/the-new-toyota-gr-yaris-forged-in-the-heat-of-world-rally-competition-2020","quote":"Rear track (mm) | 1,560","verdict":"confirms","was":1560,"read":"2026-12-23"}
+{"field":"dimensions.lengthM","found":3995,"unit":"mm","doc":"toyota/the-new-toyota-gr-yaris-forged-in-the-heat-of-world-rally-competition-2020","quote":"Overall length (mm) | 3,995","verdict":"confirms","was":3995,"read":"2026-12-23"}
+{"field":"dimensions.widthM","found":1805,"unit":"mm","doc":"toyota/the-new-toyota-gr-yaris-forged-in-the-heat-of-world-rally-competition-2020","quote":"Overall width (mm) | 1,805","verdict":"confirms","was":1805,"read":"2026-12-23"}
+{"field":"dimensions.heightM","found":1460,"unit":"mm","doc":"toyota/the-new-toyota-gr-yaris-forged-in-the-heat-of-world-rally-competition-2020","quote":"Overall height (mm) | 1,460","verdict":"confirms","was":1460,"read":"2026-12-23"}

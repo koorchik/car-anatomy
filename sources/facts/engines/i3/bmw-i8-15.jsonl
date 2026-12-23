@@ -2,3 +2,10 @@
 {"searched":["design.rpmLimit","firing.order","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
 {"field":"design.fuel","found":"RON 98","unit":"RON","doc":"bmw/bmw-technical-training-i8-i12-powertrain-2014","quote":"Fuel [RON] 98","verdict":"confirms","was":"ai98","read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"No first-hand source with this figure was opened. (The field has no single value in the entry; the unverified mark covers the whole group.)"}
+{"field":"design.bore","found":82,"unit":"mm","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 10","verdict":"weak","was":82,"read":"2026-12-23","note":"The column is of the six-cylinder B58 of the same modular family, not of the three-cylinder of the i8."}
+{"field":"design.stroke","found":94.6,"unit":"mm","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 10","verdict":"weak","was":94.6,"read":"2026-12-23","note":"The column is of the six-cylinder B58 of the same modular family, not of the three-cylinder of the i8."}
+{"field":"torqueNm","found":320,"unit":"N·m","doc":"catalogues/bmw-i8-2014-no-badge-carsales-com-au","quote":"320Nm @ 3700rpm","verdict":"weak","was":320,"read":"2026-12-23"}
+{"field":"design.compression","found":9.5,"unit":":1","doc":"catalogues/bmw-i8-2014-no-badge-carsales-com-au","quote":"Compression ratio 9.5","verdict":"weak","was":9.5,"read":"2026-12-23"}
+{"field":"torqueRpm","found":3700,"unit":"rpm","doc":"catalogues/bmw-i8-2014-no-badge-carsales-com-au","quote":"320Nm @ 3700rpm","verdict":"weak","was":3700,"read":"2026-12-23"}
+{"field":"powerHp","found":231,"unit":"PS","doc":"encyclopedia/de-bmw-b38","quote":"B38K15T0 | 170 kW (231 PS) bei 5800 | 320 Nm bei 3700 | BMW i8","verdict":"weak","was":231,"read":"2026-12-23"}
+{"field":"powerRpm","found":5800,"unit":"rpm","doc":"encyclopedia/de-bmw-b38","quote":"B38K15T0 | 170 kW (231 PS) bei 5800 | 320 Nm bei 3700 | BMW i8","verdict":"weak","was":5800,"read":"2026-12-23"}

@@ -1,3 +1,5 @@
 {"searched":["design.rpmLimit"],"read":"2026-12-23","note":"No rev limit in the release.","near":["press/harley-davidsons-milwaukee-eight-engine-debuts-2016"]}
 {"searched":["design.sump"],"read":"2026-12-23","note":"No first-hand source with this figure was opened. (The field has no single value in the entry; the unverified mark covers the whole group.)"}
 {"searched":["design.oilCooler"],"read":"2026-12-23","note":"Oil-cooled heads need a cooler; the type is not stated. The release also gives idle lowered from 1000 to 850 rpm.","near":["press/harley-davidsons-milwaukee-eight-engine-debuts-2016"]}
+{"field":"factory.idleRpm","found":850,"unit":"rpm","doc":"harley-davidson/harley-davidson-milwaukee-eight-news-release-2016","at":"p. 2","quote":"is lowered from 1,000 rpm to 850 rpm.","verdict":"confirms","was":850,"read":"2026-12-23"}
+{"field":"design.compression","found":10,"unit":":1","doc":"press/milwaukee-eight-harley-davidson-reveal-new-107-and-114-engines-2016","also":["press/2020-harley-davidson-road-glide-buyers-guide-specs-and-prices"],"quote":"Compression Ratio: 10.0:1","verdict":"confirms","was":10,"read":"2026-12-23"}

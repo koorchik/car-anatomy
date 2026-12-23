@@ -7,3 +7,4 @@
 {"searched":["roadLoad"],"read":"2026-12-23","note":"The row is EPA's; no document found says which of the two test cars wore the Z07 package."}
 {"searched":["body.cgHeightM"],"read":"2026-12-23","note":"No measured height of the centre of mass was found for this car."}
 {"field":"body.wheelbaseM","found":2.722,"unit":"m","doc":"chevrolet/2023-chevrolet-corvette-z06-elevates-the-american-supercar","quote":"wheelbase 107.2 / 2722","verdict":"corrects","was":2.723,"read":"2026-12-23","note":"1 mm; Chevrolet Europe's 2024 sheet: 2722 mm."}
+{"field":"published.vmaxKmh","found":314,"unit":"km/h","doc":"encyclopedia/en-chevrolet-corvette-c8","quote":"to reach top speeds of 195 mph (314 km/h). The Z06 model posted a","verdict":"weak","was":314,"read":"2026-12-23"}

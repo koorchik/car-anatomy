@@ -3,3 +3,7 @@
 {"field":"design.rpmLimit","found":7100,"unit":"rpm","doc":"bugatti/bugatti-chiron-super-sport-press-release-2021","quote":"increased by 300 to up to 7,100 rpm","verdict":"confirms","was":7100,"read":"2026-12-23"}
 {"searched":["years","design.fuel","firing.order","design.blockMaterial","design.directInjection","design.oilL"],"read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"powerHp","found":1600,"unit":"PS","doc":"bugatti/bugatti-w16-engine-the-last-of-its-kind-2022","at":"p. 2","quote":"subsequently increased to 1,600 PS, and maximum torque of 1,600 Nm,","verdict":"confirms","was":1600,"read":"2026-12-23"}
+{"field":"torqueNm","found":1600,"unit":"N·m","doc":"bugatti/bugatti-w16-engine-the-last-of-its-kind-2022","at":"p. 2","quote":"1,600 PS, and maximum torque of 1,600 Nm, the W16 engine","verdict":"confirms","was":1600,"read":"2026-12-23"}
+{"field":"design.bore","found":86,"unit":"mm","doc":"encyclopedia/en-bugatti-w16-engine","quote":"Cylinder bore | 86 mm (3.39 in)","verdict":"weak","was":86,"read":"2026-12-23"}
+{"field":"design.stroke","found":86,"unit":"mm","doc":"encyclopedia/en-bugatti-w16-engine","quote":"Piston stroke | 86 mm (3.39 in)","verdict":"weak","was":86,"read":"2026-12-23"}

@@ -4,3 +4,5 @@
 {"searched":["design.rpmLimit"],"read":"2026-12-23","note":"A tester's remark that supports 6500; not a stated limit.","near":["press/if-its-individuality-you-want-the-panhard-pl17-tigre-merits-careful-2014"]}
 {"searched":["design.fuel"],"read":"2026-12-23","note":"Suggests a higher grade than the ai92 of the site; no octane number.","near":["press/if-its-individuality-you-want-the-panhard-pl17-tigre-merits-careful-2014"]}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"No first-hand source with this figure was opened. (The field has no single value in the entry; the unverified mark covers the whole group.)"}
+{"field":["design.bore","design.stroke"],"found":[84.85,75],"unit":"mm","doc":"catalogues/cd-panhard-retro","quote":"Alésage x course (mm): 84,85 x 75","verdict":"weak","was":[84.85,75],"read":"2026-12-23"}
+{"field":"powerHp","found":50,"unit":"PS","doc":"catalogues/cd-panhard-retro","quote":"SAE au programme (soit environ 50 ch DIN).","verdict":"weak","was":50,"read":"2026-12-23"}

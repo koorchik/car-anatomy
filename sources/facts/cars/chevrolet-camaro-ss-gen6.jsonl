@@ -8,3 +8,4 @@
 {"field":"body.trackRearM","found":1.6035,"unit":"m","doc":"chevrolet/chevrolet-camaro-technical-data-export-october-2018","at":"column Coupe","quote":"Tread rear (mm): Coupe 6.2L 1603,5","verdict":"corrects","was":1.598,"read":"2026-12-23","note":"Found at the check. European car of 2018; copies of the American sheet are said to give 1598 mm (not opened)."}
 {"searched":["published.vmaxLimited"],"read":"2026-12-23","note":"GM's European data give 290 km/h for the coupe and 250 for the convertible and do not mention a limiter."}
 {"searched":["body.cgHeightM"],"read":"2026-12-23","note":"No measured height of the centre of mass was found for this car."}
+{"field":"body.wheelbaseM","found":2812,"unit":"mm","doc":"encyclopedia/en-chevrolet-camaro-sixth-generation","quote":"Wheelbase | 110.7 in (2,812 mm)","verdict":"weak","was":2812,"read":"2026-12-23"}

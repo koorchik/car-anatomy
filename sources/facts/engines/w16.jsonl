@@ -1,2 +1,6 @@
 {"searched":["design.rpmLimit","design.compression","design.oilL"],"read":"2026-12-23"}
 {"searched":["firing.order"],"read":"2026-12-23","note":"Bugatti says only “asymmetric firing order with firing gaps of just 45 degrees”."}
+{"field":["design.bore","design.stroke"],"found":[86,86],"unit":"mm","doc":"bugatti/the-bugatti-revue-eb-16-4-veyron-in-the-series-of-bugatti-brochures","quote":"Bore x stroke | 86.0 mm x 86.0 mm","verdict":"weak","was":[86,86],"read":"2026-12-23"}
+{"field":"powerHp","found":1001,"unit":"PS","doc":"bugatti/bugatti-w16-engine-the-last-of-its-kind-2022","at":"p. 1","quote":"Displacement of 8 liters. 1,001 PS. When Bugatti published the ﬁrst","verdict":"confirms","was":1001,"read":"2026-12-23"}
+{"field":"powerRpm","found":6000,"unit":"rpm","doc":"bugatti/bugatti-veyron-16-4-brochure-2008","at":"p. 9","quote":"736 KW (1 001 hp) at 6 000 rpm CO2-EMISSION","verdict":"confirms","was":6000,"read":"2026-12-23"}
+{"field":"torqueNm","found":1250,"unit":"N·m","doc":"bugatti/bugatti-veyron-16-4-brochure-2008","at":"p. 9","quote":"Max. torque 1 250 Nm from 2 200–5 500 rpm In","verdict":"confirms","was":1250,"read":"2026-12-23"}

@@ -1,1 +1,6 @@
 {"searched":["design.compression","engineCode","design.rpmLimit","firing.order","design.flywheelKg"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.bore","found":84,"unit":"mm","doc":"encyclopedia/en-bmw-b57","quote":"Cylinder bore | 84 mm (3.31 in)","verdict":"weak","was":84,"read":"2026-12-23"}
+{"field":"design.stroke","found":90,"unit":"mm","doc":"encyclopedia/en-bmw-b57","quote":"Piston stroke | 90 mm (3.54 in)","verdict":"weak","was":90,"read":"2026-12-23"}
+{"field":"design.compression","found":16.5,"unit":":1","doc":"encyclopedia/en-bmw-b57","quote":"ratio | 16.0:1 (B57D30C), 16.5:1","verdict":"weak","was":16.5,"read":"2026-12-23"}
+{"field":"torqueNm","found":760,"unit":"N·m","doc":"encyclopedia/en-bmw-b57","quote":"| 294 kW (394 hp) at 4,400 rpm | 760 N⋅m (561 lb⋅ft) at 2,000–3,000 rpm | 2016–2020","verdict":"weak","was":760,"read":"2026-12-23"}
+{"field":"torqueRpm","found":2000,"unit":"rpm","doc":"encyclopedia/en-bmw-b57","quote":"| 294 kW (394 hp) at 4,400 rpm | 760 N⋅m (561 lb⋅ft) at 2,000–3,000 rpm | 2016–2020","verdict":"weak","was":2000,"read":"2026-12-23"}

@@ -2,3 +2,7 @@
 {"field":"design.fuel","found":"110-octane racing petrol","unit":"octane","doc":"bugatti/bugatti-bolide-is-real-photo-release-2020","quote":"When using 110-octane racing petrol","verdict":"confirms","was":"race","read":"2026-12-23"}
 {"searched":["design.rpmLimit","firing.order","design.blockMaterial","design.directInjection","design.oilL"],"read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"powerHp","found":1850,"unit":"PS","doc":"bugatti/bugatti-bolide-is-real-photo-release-2020","at":"p. 2","quote":"“An output of up to 1,850 PS˚ is combined with a weight of","verdict":"confirms","was":1850,"read":"2026-12-23"}
+{"field":"design.bore","found":86,"unit":"mm","doc":"encyclopedia/en-bugatti-w16-engine","quote":"Cylinder bore | 86 mm (3.39 in)","verdict":"weak","was":86,"read":"2026-12-23"}
+{"field":"design.stroke","found":86,"unit":"mm","doc":"encyclopedia/en-bugatti-w16-engine","quote":"Piston stroke | 86 mm (3.39 in)","verdict":"weak","was":86,"read":"2026-12-23"}
+{"field":"powerRpm","found":7000,"unit":"rpm","doc":"encyclopedia/en-bugatti-w16-engine","quote":"generates 1,361 kW (1,825 hp; 1,850 PS) at 7,000 rpm, and 1,364 lb⋅ft (1,849","verdict":"weak","was":7000,"read":"2026-12-23"}

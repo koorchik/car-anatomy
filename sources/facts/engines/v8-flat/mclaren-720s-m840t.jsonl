@@ -1,1 +1,9 @@
 {"searched":["design.compression","design.boostBar","design.fuel","firing.order","design.numbering","design.blockMaterial","design.directInjection"],"read":"2026-12-23"}
+{"field":"design.bore","found":93,"unit":"mm","doc":"encyclopedia/en-mclaren-m840t-engine","quote":"Cylinder bore | 93 mm (3.66 in)","verdict":"weak","was":93,"read":"2026-12-23"}
+{"field":"design.stroke","found":73.5,"unit":"mm","doc":"encyclopedia/en-mclaren-m840t-engine","quote":"Piston stroke | 73.5 mm (2.89 in)","verdict":"weak","was":73.5,"read":"2026-12-23"}
+{"field":"powerHp","found":720,"unit":"PS","doc":"mclaren/mclaren-720s-brochure-2020","quote":"There's 720PS and 770ONm of torque behind","verdict":"confirms","was":720,"read":"2026-12-23"}
+{"field":"powerRpm","found":7500,"unit":"rpm","doc":"encyclopedia/en-mclaren-m840t-engine","quote":"was rated at a power output of 720 PS (530 kW; 710 hp) at 7,500 rpm,(although McLaren famously","verdict":"weak","was":7500,"read":"2026-12-23"}
+{"field":"torqueNm","found":770,"unit":"N·m","doc":"encyclopedia/en-mclaren-m840t-engine","quote":"the maximum torque is 568 lb⋅ft (770 N⋅m) at 5,500 rpm.[23]","verdict":"weak","was":770,"read":"2026-12-23"}
+{"field":"torqueRpm","found":5500,"unit":"rpm","doc":"encyclopedia/en-mclaren-m840t-engine","quote":"the maximum torque is 568 lb⋅ft (770 N⋅m) at 5,500 rpm.[23]","verdict":"weak","was":5500,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":8500,"unit":"rpm","doc":"encyclopedia/en-mclaren-m840t-engine","quote":"Ricardo, the engine redlines at 8500 rpm, but 80% of the engine's","verdict":"weak","was":8500,"read":"2026-12-23"}
+{"field":"design.boostBar","found":1.3,"unit":"bar","doc":"encyclopedia/en-mclaren-m840t-engine","quote":"twin-turbo that produced over 1.3 bar (18.85 psi) of turbo boosting","verdict":"weak","was":1.3,"read":"2026-12-23"}

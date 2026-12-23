@@ -1,1 +1,3 @@
 {"searched":["powerHp","torqueNm","torqueRpm","design.rpmLimit","design.compression","design.fuel","firing.order","design.blockMaterial","design.fuelSystem","design.sump","design.flywheelKg"],"read":"2026-12-23"}
+{"field":["design.bore","design.stroke"],"found":[65,88],"unit":"mm","doc":"catalogues/1931-1934-alfa-romeo-8c-2300-touring-spider-specifications","quote":"Bore / Stroke | 65.0 mm (2.6 in) / 88.0 mm (3.5 in)","verdict":"weak","was":[65,88],"read":"2026-12-23"}
+{"field":"design.compression","found":6.6,"unit":":1","doc":"catalogues/1931-1934-alfa-romeo-8c-2300-touring-spider-specifications","quote":"Compression | 6.6:1","verdict":"weak","was":6.6,"read":"2026-12-23"}

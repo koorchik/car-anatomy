@@ -2,3 +2,5 @@
 {"field":"design.trackMmR","found":1553,"unit":"mm","doc":"press/porsche-911-gt3-992-im-supertest-technische-daten-2021","quote":"Spurweite vorn/hinten 1601 / 1553 mm","verdict":"corrects","was":1557,"read":"2026-12-23","note":"The site uses the Carrera's tracks. Porsche's release also says the GT3's front track is wider than the Carrera's by 1.9 in."}
 {"field":"design.frontShare","found":0.395,"unit":"share","doc":"press/tested-2022-porsche-911-gt3-pdk-rockets-to-60-in-2-7-seconds-2021","quote":"With 60.5 percent of the weight over the drive wheels","verdict":"confirms","was":0.39,"read":"2026-12-23","note":"100 - 60.5 = 39.5 % in front."}
 {"searched":["design.cgHeightMm"],"read":"2026-12-23","note":"No first-hand figure opened."}
+{"field":"design.wheelbaseMm","found":2457,"unit":"mm","doc":"encyclopedia/en-porsche-911-gt3","quote":"Wheelbase | 2,457 mm (96.75 in)","verdict":"weak","was":2457,"read":"2026-12-23"}
+{"field":"kerbMassKg","found":1435,"unit":"kg","doc":"encyclopedia/en-porsche-911-gt3","verdict":"weak","was":1435,"read":"2026-12-23"}

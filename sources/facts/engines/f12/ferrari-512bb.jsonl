@@ -4,3 +4,7 @@
 {"field":"powerRpm","found":6800,"unit":"rpm","doc":"ferrari/ferrari-512-bb-1976","quote":"Maximum power 265 kW (360 hp) at 6800 rpm","verdict":"corrects","was":6200,"read":"2026-12-23","note":"Extra, not marked unverified on the site. Goes with the 360 hp of the same line."}
 {"searched":["design.fuel","firing.order","design.numbering"],"read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":["design.bore","design.stroke"],"found":[82,78],"unit":"mm","doc":"ferrari/ferrari-512-bb-1976","quote":"a cubic capacity of 4943cc, and 82mm x 78mm bore and stroke, with factory","verdict":"confirms","was":[82,78],"read":"2026-12-23"}
+{"field":"design.compression","found":9.2,"unit":":1","doc":"ferrari/ferrari-512-bb-1976","quote":"Compression ratio9.2 : 1","verdict":"confirms","was":9.2,"read":"2026-12-23"}
+{"field":"torqueNm","found":451,"unit":"N·m","doc":"encyclopedia/en-ferrari-berlinetta-boxer","quote":"3900 rpm | 46 kg⋅m (333 lb⋅ft; 451 N⋅m) at 4600 rpm | 46 kg⋅m (333 lb⋅ft; 451","verdict":"weak","was":451,"read":"2026-12-23"}
+{"field":"torqueRpm","found":4600,"unit":"rpm","doc":"encyclopedia/en-ferrari-berlinetta-boxer","quote":"3900 rpm | 46 kg⋅m (333 lb⋅ft; 451 N⋅m) at 4600 rpm | 46 kg⋅m (333 lb⋅ft; 451","verdict":"weak","was":4600,"read":"2026-12-23"}

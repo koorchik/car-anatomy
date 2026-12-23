@@ -1,2 +1,10 @@
 {"field":"design.fuel","found":"91 AKI required","unit":"octane","doc":"dodge/dodge-viper-2016-owners-manual","quote":"We recommend you use Unleaded 91 Octane Only or Higher … The use of 91 or higher octane …","verdict":"confirms","was":"ai95","read":"2026-12-23"}
 {"searched":["design.rpmLimit","firing.intervals"],"read":"2026-12-23"}
+{"field":"design.bore","found":103,"unit":"mm","doc":"encyclopedia/en-viper-engine","quote":"The bore was now 4.055 in (103.0 mm), the same as Chrysler's 6.1 L","verdict":"weak","was":103,"read":"2026-12-23"}
+{"field":"design.stroke","found":100.6,"unit":"mm","doc":"encyclopedia/en-viper-engine","quote":"a bore x stroke of 102.4 mm × 100.6 mm (4.03 in × 3.96 in), rated at","verdict":"weak","was":100.6,"read":"2026-12-23"}
+{"field":"design.compression","found":10.2,"unit":":1","doc":"encyclopedia/en-viper-engine","verdict":"weak","was":10.2,"read":"2026-12-23"}
+{"field":"powerHp","found":649,"unit":"PS","doc":"encyclopedia/en-viper-engine","quote":"further boosted power to 640 hp (649 PS; 477 kW) at 6150 rpm and 600 lb⋅ft (813 N⋅m) at","verdict":"weak","was":649,"read":"2026-12-23"}
+{"field":"powerRpm","found":6150,"unit":"rpm","doc":"encyclopedia/en-viper-engine","quote":"further boosted power to 640 hp (649 PS; 477 kW) at 6150 rpm and 600 lb⋅ft (813 N⋅m) at","verdict":"weak","was":6150,"read":"2026-12-23"}
+{"field":"torqueNm","found":813,"unit":"N·m","doc":"encyclopedia/en-viper-engine","quote":"kW) at 6150 rpm and 600 lb⋅ft (813 N⋅m) at 4950 rpm of torque.[13] Since 2015,","verdict":"weak","was":813,"read":"2026-12-23"}
+{"field":"torqueRpm","found":4950,"unit":"rpm","doc":"encyclopedia/en-viper-engine","quote":"kW) at 6150 rpm and 600 lb⋅ft (813 N⋅m) at 4950 rpm of torque.[13] Since 2015,","verdict":"weak","was":4950,"read":"2026-12-23"}
+{"field":"firing.order","found":[1,10,9,4,3,6,5,8,7,2],"doc":"catalogues/dodge-8-4l-firing-order-rerev-com-2023","also":["parts/dodge-viper-v10"],"quote":"Dodge 8.4L firing order is 1-10-9-4-3-6-5-8-7-2. Cylinder layout diagram and","verdict":"weak","was":[1,10,9,4,3,6,5,8,7,2],"read":"2026-12-23"}

@@ -1,3 +1,10 @@
 {"field":"design.sump","found":"dry on the Audi A8, wet on the Volkswagen Phaeton","doc":"volkswagen/volkswagen-ssp-248-the-w-engine-concept-2003","quote":"The W8 and W12 engine for VW models have a wet-sump lubrication system. The W12 engine for …","verdict":"corrects","was":"dry","read":"2026-12-23","note":"Right for the A8, wrong for the Phaeton listed in the same entry."}
 {"searched":["torqueRpm","design.rpmLimit","design.oilL"],"read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"firing.order","found":[1,12,5,8,3,10,6,7,2,11,4,9],"doc":"volkswagen/volkswagen-ssp-248-the-w-engine-concept-2003","at":"p. 12","quote":"1-12-5-8-3-10-6-7-2-11-4-9","verdict":"confirms","was":[1,12,5,8,3,10,6,7,2,11,4,9],"read":"2026-12-23"}
+{"field":["design.bore","design.stroke"],"found":[84,90.2],"unit":"mm","doc":"encyclopedia/en-volkswagen-group-w-12-engine","quote":"72° W12 engine; bore x stroke: 84.0 mm × 90.2 mm (3.31 in × 3.55 in), stroke","verdict":"weak","was":[84,90.2],"read":"2026-12-23"}
+{"field":"powerHp","found":420,"unit":"hp","doc":"catalogues/volkswagen-phaeton-6-0-w12-48v-420-hp-2002","quote":"420 Hp @ 6000 rpm.","verdict":"weak","was":420,"read":"2026-12-23"}
+{"field":"torqueNm","found":550,"unit":"N·m","doc":"catalogues/volkswagen-phaeton-6-0-w12-48v-420-hp-2002","quote":"550 Nm @ 3500 rpm. 406 lb.-ft. @ 3500 rpm.","verdict":"weak","was":550,"read":"2026-12-23"}
+{"field":"design.compression","found":10.75,"unit":":1","doc":"catalogues/volkswagen-phaeton-6-0-w12-48v-420-hp-2002","verdict":"weak","was":10.75,"read":"2026-12-23"}
+{"field":"powerRpm","found":6000,"unit":"rpm","doc":"catalogues/volkswagen-phaeton-6-0-w12-48v-420-hp-2002","quote":"420 Hp @ 6000 rpm.","verdict":"weak","was":6000,"read":"2026-12-23"}
+{"field":"torqueRpm","found":3500,"unit":"rpm","doc":"catalogues/volkswagen-phaeton-6-0-w12-48v-420-hp-2002","quote":"550 Nm @ 3500 rpm. 406 lb.-ft. @ 3500 rpm.","verdict":"weak","was":3500,"read":"2026-12-23"}

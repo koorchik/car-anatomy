@@ -8,3 +8,4 @@
 {"searched":["packaging.crankFront","packaging.bay","packaging.exhaustExit","packaging.fuelTank","packaging.radiator"],"read":"2026-12-23","note":"No document with coordinates was found."}
 {"searched":["packaging.intercooler.at"],"read":"2026-12-23","note":"No document with coordinates was found. The layout alone is backed: Porsche Australia's product highlights (https://newsroom.porsche.com/pdf/b2332bec-5627-4373-8e34-9edea5220ac5) say \"two charge air coolers located centrally over the engine under the rear grille\"."}
 {"searched":["body.cgHeightM"],"read":"2026-12-23","note":"NHTSA rates no Porsche 911; Porsche publishes none."}
+{"field":"published.vmaxKmh","found":291,"unit":"km/h","doc":"porsche/new-lightweight-sports-car-porsche-911-carrera-t","quote":"seconds and to a top speed of 291 km/h, from the entry-level 911.","verdict":"confirms","was":291,"read":"2026-12-23"}

@@ -1,1 +1,5 @@
 {"searched":["design.rpmLimit","design.fuel","firing.order"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.bore","found":83,"unit":"mm","doc":"encyclopedia/en-mercedes-benz-m256-engine","verdict":"weak","was":83,"read":"2026-12-23"}
+{"field":"design.stroke","found":92.4,"unit":"mm","doc":"encyclopedia/en-mercedes-benz-m256-engine","verdict":"weak","was":92.4,"read":"2026-12-23"}
+{"field":"design.compression","found":10.5,"unit":":1","doc":"mercedes-benz/2023-cls-450-4matic-coupe","quote":"Compression ratio 10.5:1","verdict":"confirms","was":10.5,"read":"2026-12-23"}
+{"field":"powerHp","found":367,"unit":"PS","doc":"encyclopedia/en-mercedes-benz-m256-engine","quote":"kW (313 PS; 308 hp) - 270 kW (367 PS; 362 hp)","verdict":"weak","was":367,"read":"2026-12-23"}

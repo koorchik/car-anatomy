@@ -1,2 +1,7 @@
 {"searched":["engine","body.trackFrontM","body.trackRearM","body.frontShare","dimensions.frontOverhangM","dimensions.rearOverhangM","tyre.id","body.cgHeightM"],"read":"2026-12-23","note":"No first-hand source outside Russian sites, which the task excludes. auto-data and similar listings are not proof."}
 {"searched":["dimensions.profile"],"read":"2026-12-23","note":"Makers print no such points and no scale drawing was measured."}
+{"field":"massKg","found":960,"unit":"kg","doc":"encyclopedia/uk-969-2","quote":"Маса | 960 кг","verdict":"weak","was":960,"read":"2026-12-23"}
+{"field":"body.wheelbaseM","found":1800,"unit":"mm","doc":"encyclopedia/uk-969-2","verdict":"weak","was":1800,"read":"2026-12-23"}
+{"field":"dimensions.lengthM","found":3370,"unit":"mm","doc":"encyclopedia/uk-969-2","verdict":"weak","was":3370,"read":"2026-12-23"}
+{"field":"dimensions.widthM","found":1640,"unit":"mm","doc":"encyclopedia/uk-969-2","verdict":"weak","was":1640,"read":"2026-12-23"}
+{"field":"dimensions.heightM","found":1770,"unit":"mm","doc":"encyclopedia/uk-969-2","verdict":"weak","was":1770,"read":"2026-12-23"}

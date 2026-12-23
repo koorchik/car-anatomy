@@ -4,3 +4,4 @@
 {"searched":["design.frontShare"],"read":"2026-12-23","note":"Nearest: NHTSA weighed a US two-door 2015 Golf (petrol) at 60.0/40.0 %; another engine, so not a proof.","near":["nhtsa/nhtsa-v09078-frontal-ncap-2015-volkswagen-golf"]}
 {"searched":["design.cgHeightMm"],"read":"2026-12-23","note":"Nearest: NHTSA SSF 1.40 for the US two-door Golf 7 gives a derived 548 mm (1534.5 / 2.80); another engine, so not a proof.","near":["nhtsa/nhtsa-safercar-data-every-ncap-test-2026"]}
 {"searched":["design.barMmF"],"read":"2026-12-23","note":"No diameter found."}
+{"field":"design.wheelbaseMm","found":2637,"unit":"mm","doc":"encyclopedia/en-volkswagen-golf-mk7","verdict":"weak","was":2637,"read":"2026-12-23"}

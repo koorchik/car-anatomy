@@ -5,3 +5,8 @@
 {"field":"firing.order","found":"1-12-5-8-3-10-6-7-2-11-4-9","doc":"mercedes-benz/mercedes-benz-s-class-2008-operators-manual-internet-archive-text","at":"page 716","quote":"S 600 (221.176): Firing order 1-12-5-8-3-10-6-7-2-11-4-9","verdict":"corrects","was":"1-7-5-11-3-9-6-12-2-8-4-10","read":"2026-12-23","note":"The text layer of the PDF itself, page 717 of the file, reads clearly."}
 {"searched":["design.numbering"],"read":"2026-12-23"}
 {"searched":["design.sparkPlugs"],"read":"2026-12-23","note":"Mercedes’ M 279 AMG brochure describes two plugs for the successor; nothing opened says it of the M 275."}
+{"field":["design.bore","design.stroke"],"found":[82,87],"unit":"mm","doc":"encyclopedia/en-mercedes-benz-m275-engine","quote":"Bore and stroke is 82 mm × 87 mm (3.23 in × 3.43 in) giving a","verdict":"weak","was":[82,87],"read":"2026-12-23"}
+{"field":"powerHp","found":517,"unit":"PS","doc":"catalogues/2012-2013-mercedes-s-600-lwb-v221-encycarpedia-com","quote":"517 ps @ 5,000 RPM","verdict":"weak","was":517,"read":"2026-12-23"}
+{"field":"powerRpm","found":5000,"unit":"rpm","doc":"catalogues/2012-2013-mercedes-s-600-lwb-v221-encycarpedia-com","quote":"517 ps @ 5,000 RPM","verdict":"weak","was":5000,"read":"2026-12-23"}
+{"field":"torqueNm","found":830,"unit":"N·m","doc":"mercedes-benz/mercedes-benz-s-class-2008-operators-manual-internet-archive-text","also":["catalogues/2012-2013-mercedes-s-600-lwb-v221-encycarpedia-com"],"quote":"(830 Nm/1 800 - 3500 rpm)","verdict":"confirms","was":830,"read":"2026-12-23"}
+{"field":"design.oilL","found":9,"unit":"L","doc":"catalogues/mercedes-m-137-v12-engine-1999","quote":"Engine oil change 9.0 litres","verdict":"weak","was":9,"read":"2026-12-23"}

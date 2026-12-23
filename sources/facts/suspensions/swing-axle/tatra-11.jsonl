@@ -3,3 +3,4 @@
 {"field":"design.trackMmR","found":1200,"unit":"mm","doc":"press/tatra-11-and-12-tom-hyan-th-auto-06-2017","quote":"rozchod kol 1200/1200 mm","verdict":"confirms","was":1200,"read":"2026-12-23"}
 {"field":["design.tyreWidthMmF","design.tyreAspectF","design.rimInF"],"found":"4,00-18 (710 x 90)","doc":"press/tatra-11-and-12-tom-hyan-th-auto-06-2017","quote":"pneumatiky 4,00 - 18 (710 x 90)","verdict":"corrects","was":"135/80 R19","read":"2026-12-23","note":"An 18-inch rim, not 19; outer diameter 710 mm against 699 mm of the stand-in, width 90-102 mm against 135."}
 {"searched":["design.frontShare","design.cgHeightMm"],"read":"2026-12-23","note":"No first-hand figure opened."}
+{"field":"design.wheelbaseMm","found":2635,"unit":"mm","doc":"encyclopedia/en-tatra-11","quote":"Wheelbase | 2,635 mm (103.7 in)","verdict":"weak","was":2635,"read":"2026-12-23"}

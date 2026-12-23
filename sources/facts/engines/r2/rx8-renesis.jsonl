@@ -2,3 +2,5 @@
 {"searched":["design.rpmLimit"],"read":"2026-12-23","note":"Mazda’s US specification sheet (portal.mazdausa.com, specs_RX8.pdf) should have it, the host did not answer. The owner’s manual draws a red zone without a number."}
 {"searched":["design.blockMaterial"],"read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"powerHp","found":250,"unit":"PS","doc":"catalogues/mazda-rx-8-250-ultimatespecs-com","verdict":"weak","was":250,"read":"2026-12-23"}
+{"field":"torqueNm","found":216,"unit":"N·m","doc":"catalogues/mazda-rx-8-250-ultimatespecs-com","verdict":"weak","was":216,"read":"2026-12-23"}

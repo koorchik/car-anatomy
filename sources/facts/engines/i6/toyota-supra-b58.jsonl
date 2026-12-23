@@ -2,3 +2,8 @@
 {"searched":["design.fuel"],"read":"2026-12-23","note":"Toyota USA asks for \"Premium\"; RON 98 itself was not found.","near":["bmw/bmw-technical-training-b58-engine-2015"]}
 {"searched":["firing.order","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
 {"field":"design.oilL","found":6.5,"unit":"l","doc":"toyota/toyota-gr-supra-my2020-brochure-us","quote":"Engine oil capacity 6.5 liters","verdict":"confirms","was":6.5,"read":"2026-12-23"}
+{"field":"design.bore","found":82,"unit":"mm","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 10","verdict":"confirms","was":82,"read":"2026-12-23"}
+{"field":"design.stroke","found":94.6,"unit":"mm","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 10","verdict":"confirms","was":94.6,"read":"2026-12-23"}
+{"field":"powerHp","found":340,"unit":"PS","doc":"encyclopedia/en-bmw-b58","quote":"250 kW (340 PS; 335 hp)","verdict":"weak","was":340,"read":"2026-12-23"}
+{"field":"torqueNm","found":500,"unit":"N·m","doc":"toyota/toyota-gr-supra-full-release-february-2021","at":"p. 1","quote":"500Nm of torque. Coupled to an","verdict":"confirms","was":500,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":7000,"unit":"rpm","doc":"encyclopedia/en-bmw-b58","quote":"The redline remains at 7,000 rpm, the bore and the stroke is","verdict":"weak","was":7000,"read":"2026-12-23"}

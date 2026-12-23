@@ -4,3 +4,4 @@
 {"searched":["design.frontShare","design.cgHeightMm"],"read":"2026-12-23","note":"No first-hand figure opened."}
 {"field":"design.solidLateralR","found":"watt","doc":"fia/fia-homologation-a-5326-alfa-romeo-75-2-0-super-group-a-1987","quote":"701 b) AR/Post. Essieu rigide type De Dion + parallélogramme de Watt / Assale rigido tipo …","verdict":"confirms","was":"watt","read":"2026-12-23"}
 {"searched":["design.solidLinksR"],"read":"2026-12-23","note":"The FIA form does not say how the tube is held along the car."}
+{"field":"design.wheelbaseMm","found":2510,"unit":"mm","doc":"encyclopedia/en-alfa-romeo-75","also":["encyclopedia/en-alfa-romeo-alfetta"],"verdict":"weak","was":2510,"read":"2026-12-23"}

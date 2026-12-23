@@ -2,3 +2,7 @@
 {"field":"design.stroke","found":78,"unit":"mm","doc":"ferrari/ferrari-f512-m-1994","quote":"an 82mm x 78mm bore and stroke","verdict":"confirms","was":78,"read":"2026-12-23"}
 {"searched":["design.fuel","firing.order","design.numbering","design.blockMaterial"],"read":"2026-12-23"}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"design.compression","found":10.4,"unit":":1","doc":"ferrari/ferrari-f512-m-1994","quote":"compression ratio from 10:1 to 10.4:1.","verdict":"confirms","was":10.4,"read":"2026-12-23"}
+{"field":"torqueNm","found":500,"unit":"N·m","doc":"ferrari/ferrari-f512-m-1994","quote":"Maximum torque500 Nm (51 kgm) at 5500 rpm","verdict":"confirms","was":500,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":7500,"unit":"rpm","doc":"encyclopedia/en-ferrari-testarossa","quote":"they replace, the engine has a 7,500 rpm electronic rev limit.","verdict":"weak","was":7500,"read":"2026-12-23"}
+{"field":["powerHp","powerRpm"],"found":[440,6750],"unit":"hp, rpm","doc":"ferrari/ferrari-f512-m-1994","quote":"Maximum power324 kW (440 hp) at 6750 rpm","verdict":"confirms","was":[440,6750],"read":"2026-12-23"}

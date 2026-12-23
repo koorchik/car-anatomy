@@ -3,3 +3,4 @@
 {"field":"design.trackMmR","found":1678,"unit":"mm","doc":"chevrolet/2023-chevrolet-corvette-z06-elevates-the-american-supercar","quote":"Track (in. / mm): Front: 66.3 / 1685, Rear: 66.1 / 1678","verdict":"confirms","was":1679,"read":"2026-12-23","note":"1 mm of rounding. Chevrolet Europe's sheet prints 1685 and 1678 mm as well."}
 {"searched":["design.frontShare"],"read":"2026-12-23","note":"Nearest: NHTSA weighed a 2024 Corvette Stingray (245/35 and 305/30 tyres) at 38.9/61.1 %; not a Z06.","near":["nhtsa/nhtsa-v15499-fmvss-208-2024-chevrolet-corvette"]}
 {"searched":["design.cgHeightMm"],"read":"2026-12-23","note":"No first-hand figure opened."}
+{"field":"design.wheelbaseMm","found":2723,"unit":"mm","doc":"encyclopedia/en-chevrolet-corvette-c8","quote":"Wheelbase | 107.2 in (2,723 mm)","verdict":"weak","was":2723,"read":"2026-12-23"}

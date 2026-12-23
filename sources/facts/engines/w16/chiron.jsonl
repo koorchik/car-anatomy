@@ -3,3 +3,7 @@
 {"searched":["firing.order","design.blockMaterial","design.oilL"],"read":"2026-12-23"}
 {"searched":["design.directInjection"],"read":"2026-12-23","note":"Bugatti says “duplex fuel injection with 32 injectors”, neither port nor direct."}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"powerHp","found":1500,"unit":"PS","doc":"bugatti/bugatti-w16-engine-the-last-of-its-kind-2022","also":["press/bugatti-divo-unveiled-2018"],"at":"p. 2","quote":"weight. With its power output of 1,500 PS initially,","verdict":"confirms","was":1500,"read":"2026-12-23"}
+{"field":"powerRpm","found":6700,"unit":"rpm","doc":"bugatti/bugatti-chiron-technical-specifications-uk-2017","at":"p. 1","quote":"1,103 kw / 1,500 hp at 6,700","verdict":"confirms","was":6700,"read":"2026-12-23"}
+{"field":"torqueNm","found":1600,"unit":"N·m","doc":"bugatti/bugatti-w16-engine-the-last-of-its-kind-2022","at":"p. 2","quote":"1,600 PS, and maximum torque of 1,600 Nm, the W16 engine","verdict":"confirms","was":1600,"read":"2026-12-23"}
+{"field":"torqueRpm","found":2000,"unit":"rpm","doc":"bugatti/bugatti-chiron-technical-specifications-uk-2017","at":"p. 1","quote":"max. torque 1,600 nm (2,000 to 6,000","verdict":"confirms","was":2000,"read":"2026-12-23"}
