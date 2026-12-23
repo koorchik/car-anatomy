@@ -7,7 +7,7 @@ import { centreLevelsOf } from '../../../data/centre-levels.ts';
 import { cgHeightOf } from '../../../data/drive-layouts.ts';
 import { TwoAxleFlow, type FourFlowReadings } from '../../../drive-layout/awd-flow.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
-import { nominalSplit } from '../../../drive-layout/edit-awd.ts';
+import { centreHold, nominalSplit } from '../../../drive-layout/edit-awd.ts';
 import { groundAt, type DrivelineSetup, type FourGrounds } from '../../../drive-layout/edit-driveline.ts';
 import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
@@ -233,12 +233,15 @@ export class FourFlowScene implements LayoutScene {
     if (!on) return;
     const { four } = this.host.setup;
     const split = nominalSplit(four!);
+    const hold = centreHold(four!);
     card.set({
       title: t('Ще до старту'),
-      text: split !== null
-        ? t('Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушайте, а потім поставте передню вісь на лід.', { split: splitLabel(split) })
-        : four!.centre === 'locked'
-          ? t('Обидва вали крутяться як один, тож тягне та вісь, що тримає. Рушайте, а потім поставте передню вісь на лід.')
+      text: hold === 'whole'
+        ? t('Обидва вали крутяться як один, тож тягне та вісь, що тримає. Рушайте, а потім поставте передню вісь на лід.')
+        : split !== null
+          ? hold === 'none'
+            ? t('Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушайте, а потім поставте передню вісь на лід.', { split: splitLabel(split) })
+            : t('Шестерні між осями ділять момент {split}, але блокування віддає більше тій осі, що тримає. Рушайте, а потім поставте передню вісь на лід.', { split: splitLabel(split) })
           : t('Передня вісь тягне завжди, а задня отримує лише те, що пропустить муфта. Рушайте, а потім поставте передню вісь на лід.'),
     });
   }

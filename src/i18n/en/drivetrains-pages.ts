@@ -155,6 +155,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Момент тікає в колеса, що висять: авто стоїть': 'The torque escapes into the wheels in the air: the car stands still',
   'Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушайте, а потім поставте передню вісь на лід.':
     'The gears between the axles split the torque {split}, whatever is under the wheels. Drive off, and then put the front axle on ice.',
+  'Шестерні між осями ділять момент {split}, але блокування віддає більше тій осі, що тримає. Рушайте, а потім поставте передню вісь на лід.':
+    'The gears between the axles split the torque {split}, but the locking gives more to the axle that grips. Drive off, and then put the front axle on ice.',
   'Обидва вали крутяться як один, тож тягне та вісь, що тримає. Рушайте, а потім поставте передню вісь на лід.':
     'Both shafts turn as one, so the axle that grips does the pulling. Drive off, and then put the front axle on ice.',
   'Передня вісь тягне завжди, а задня отримує лише те, що пропустить муфта. Рушайте, а потім поставте передню вісь на лід.':
@@ -168,10 +170,10 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   // The panel of a car with both axles driven (awd-panel.ts)
   'Муфта до задньої осі': 'Coupling to the rear axle',
   'Муфту розімкнено': 'Coupling released',
-  'Планетарний диференціал із муфтою DCCD': 'Planetary differential with the DCCD clutch',
+  'Диференціал із муфтою DCCD': 'Differential with the DCCD clutch',
   'Диференціал заблоковано': 'Differential locked',
   'Torsen 50:50, для порівняння': 'Torsen 50:50, for comparison',
-  'Муфта замість диференціала, для порівняння': 'A coupling in place of the differential, for comparison',
+  'Муфта, для порівняння': 'A coupling, for comparison',
   'Передня вісь зв’язана з коробкою напряму, а задня отримує момент через пакет дисків.':
     'The front axle is tied to the transmission directly, and the rear one gets its torque through a pack of plates.',
   'Задню вісь від’єднано: авто передньопривідне.': 'The rear axle is disconnected: the car is front-wheel drive.',
@@ -282,9 +284,9 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'знижений діапазон': 'low range',
   '{range}: {kmh} км/год': '{range}: {kmh} km/h',
   'Зараз: {range}.': 'Now: {range}.',
-  'Знижена передача на тому самому підйомі': 'Low range on the same hill',
-  'Land Cruiser 100 на тому самому ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу на колесах: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша.':
-    'The Land Cruiser 100 on the same {grade}% grade, front axle on ice, center locked. The engine holds {rpm} rpm in first. The transfer case’s low range of {low} (Toyota’s figure) multiplies the force at the wheels: at full throttle at this speed {high} N in high range and {lowN} N in low, {k} times as much, and the speed as many times lower.',
+  'Знижена передача на підйомі': 'Low range on a hill',
+  'Land Cruiser 100 на ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу на колесах: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша.':
+    'The Land Cruiser 100 on a {grade}% grade, front axle on ice, center locked. The engine holds {rpm} rpm in first. The transfer case’s low range of {low} (Toyota’s figure) multiplies the force at the wheels: at full throttle at this speed {high} N in high range and {lowN} N in low, {k} times as much, and the speed as many times lower.',
   'Швидкість у {k} раза менша на тих самих обертах.': 'The speed is {k} times lower at the same engine speed.',
 
   'Тягне кермо': 'Torque steer',

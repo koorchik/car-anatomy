@@ -271,7 +271,7 @@ function diagonalStep(): AwdDemoStep {
   };
 }
 
-/** Step 5: the Land Cruiser on the same hill, centre locked, first in high and then in low. */
+/** Step 5: the Land Cruiser on the demonstration's hill (its page shows no other step on it, so the words do not say 'the same'), centre locked, first in high and then in low. */
 function lowRangeStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, AwdGround, AwdGround, AwdGround]): AwdDemoStep {
   const names: Record<Range, () => string> = { high: () => t('прямий діапазон'), low: () => t('знижений діапазон') };
   const speeds: Partial<Record<Range, number>> = {};
@@ -286,8 +286,8 @@ function lowRangeStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, AwdGr
     (range) => t('Зараз: {range}.', { range: names[range]() }),
   );
   return {
-    title: t('Знижена передача на тому самому підйомі'),
-    text: t('Land Cruiser 100 на тому самому ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу на колесах: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша.', {
+    title: t('Знижена передача на підйомі'),
+    text: t('Land Cruiser 100 на ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу на колесах: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша.', {
       grade: pct(grade),
       rpm: num(AWD_RIG_RPM),
       low: num(f.lcLow, 3),
@@ -339,8 +339,10 @@ function edlStep(title: string, text: string, scene: Omit<AwdDemoScene, 'grounds
     LEVEL_PHASE_S,
     (on, c) => c.setEdl(on),
     (on, r, { brakes }) => {
+      // Without the brakes the wheels on the road pull only while the ones in the air spin up: what is left after that counts.
+      if (!on) return t('{device}: колеса на землі тягнуть {n} Н, {kmh} км/год', { device: names(on), n: num(onGround(r)), kmh: num(r.v * 3.6, 1) });
       const base = t('{device}: колеса на землі тягнули до {n} Н, {kmh} км/год', { device: names(on), n: num(pulled(r)), kmh: num(r.v * 3.6, 1) });
-      return on && brakes ? `${base}, ${t('у гальма пішло {kj} кДж тепла', { kj: num(sum(brakes.heatJ) / 1000, 1) })}` : base;
+      return brakes ? `${base}, ${t('у гальма пішло {kj} кДж тепла', { kj: num(sum(brakes.heatJ) / 1000, 1) })}` : base;
     },
     (on) => t('Зараз: {device}.', { device: names(on) }),
   );

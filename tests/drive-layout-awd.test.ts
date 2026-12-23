@@ -7,7 +7,7 @@ import { drivelineRecords } from '../src/data/driveline-drive.ts';
 import { engineById } from '../src/data/engines.ts';
 import { FOUR_CLUTCHES, fourShaftScales, TwoAxleFlow, type FourFlowReadings } from '../src/drive-layout/awd-flow.ts';
 import { newDrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
-import { FOUR_AXLE_DEVICES, FOUR_RANGES, nominalSplit, shownNumbers, type FourNumber, type FourWheelSetup } from '../src/drive-layout/edit-awd.ts';
+import { centreHold, FOUR_AXLE_DEVICES, FOUR_RANGES, nominalSplit, shownNumbers, type FourNumber, type FourWheelSetup } from '../src/drive-layout/edit-awd.ts';
 import { editDriveline, isStock, type DrivelineChange, type DrivelineSetup, type FourGrounds } from '../src/drive-layout/edit-driveline.ts';
 import { newOverlayFrame, overlayCarOf, twistEnergyJ } from '../src/drive-layout/overlay-frame.ts';
 import { AwdRig } from '../src/drivetrain/awd-rig.ts';
@@ -320,6 +320,22 @@ describe('the setup of the four-wheel drives', () => {
     expect(coupling.four).toMatchObject({ level: 0, split: 0.41 });
     expect(coupling.grade).toBe(0.1);
     expect(isStock(editDriveline(coupling, { four: { centre: 'open' } }, stock), stock)).toBe(true);
+  });
+
+  it('says the gears’ split holds whatever is under the wheels only where it does: the rear’s share on ice in front', () => {
+    const cases: Array<[Page, Partial<FourWheelSetup>, ReturnType<typeof centreHold>]> = [
+      ['full-time', {}, 'none'], ['full-time', { centre: 'torsen' }, 'some'], ['full-time', { centre: 'locked' }, 'whole'],
+      ['centre-lsd', {}, 'none'], ['centre-lsd', { level: 2 }, 'some'], ['centre-lsd', { level: 6 }, 'whole'],
+    ];
+    for (const [id, four, hold] of cases) {
+      const rig = going(id, { grounds: FRONT_ON_ICE, input: 1, four }, 1);
+      expect(centreHold(rig.four), `${id} ${JSON.stringify(four)}`).toBe(hold);
+      const r = rig.readings() as FourFlowReadings;
+      const geared = nominalSplit(rig.four) ?? 0.5;
+      if (hold === 'none') expect(r.frontPart).toBeCloseTo(geared, 1);
+      else expect(r.frontPart).toBeLessThan(geared - 0.1);
+      expect(Math.abs(r.frontOmega - r.rearOmega) < 0.5, `${id} ${hold}`).toBe(hold === 'whole');
+    }
   });
 
   it('closes the DCCD’s clutch by its level, evenly up to the lock', () => {

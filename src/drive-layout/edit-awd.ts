@@ -118,6 +118,14 @@ export const fourIsStock = (s: FourWheelSetup, stock: FourWheelSetup): boolean =
 /** The setup's front share of the torque while nothing between the axles slips the other way; null when no gears set one. */
 export const nominalSplit = (s: FourWheelSetup): number | null => (!s.car.modes.includes('torsen') || s.centre === 'coupling' || s.centre === 'locked' ? null : s.centre === 'torsen' ? 0.5 : s.split);
 
+/** How far the device between the axles overrules the split of the gears: not at all, giving the axle with grip more, or joining the axles as one. */
+export function centreHold(s: FourWheelSetup): 'none' | 'some' | 'whole' {
+  if (s.centre === 'locked') return 'whole';
+  if (s.centre !== 'open') return 'some';
+  const lock = s.car.levels && centreCommand(s.car.levels, s.level);
+  return !lock ? 'none' : lock.locked ? 'whole' : lock.clutch > 0 ? 'some' : 'none';
+}
+
 /** What AwdRig builds for the setup: the options of the drivetrain, the mode for its commands and the centre clutch's level. */
 export interface FourWheelBuild {
   readonly options: AwdDriveOptions;

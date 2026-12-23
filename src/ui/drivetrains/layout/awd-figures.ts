@@ -27,8 +27,8 @@ export interface FourFigures {
 }
 
 const RPM = 30 / Math.PI;
-/** Less than this in both shafts is no share to speak of, N·m. */
-const LEAST_NM = 5;
+/** Less than this in both shafts is no share to speak of, N·m: a car that only rolls still turns its gears and bearings. */
+const LEAST_NM = 15;
 
 const shaftRow = (p: string, axle: 'front' | 'rear', label: string): string =>
   `<div class="dlp-load"><span>${label}</span><b id="${p}-shaft-${axle}"></b><span class="dlp-load-bar dla-shaft-bar" aria-hidden="true"><i id="${p}-shaft-${axle}-bar"></i></span></div>`;

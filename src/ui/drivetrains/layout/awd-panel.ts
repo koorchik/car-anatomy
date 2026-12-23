@@ -21,13 +21,13 @@ export function centreName(mode: CentreMode, s: FourWheelSetup): string {
   if (!geared(s)) return mode === 'coupling' ? t('Муфта до задньої осі') : t('Муфту розімкнено');
   switch (mode) {
     case 'open':
-      return s.car.levels ? t('Планетарний диференціал із муфтою DCCD') : t('Вільний диференціал');
+      return s.car.levels ? t('Диференціал із муфтою DCCD') : t('Вільний диференціал');
     case 'locked':
       return t('Диференціал заблоковано');
     case 'torsen':
       return t('Torsen 50:50, для порівняння');
     case 'coupling':
-      return t('Муфта замість диференціала, для порівняння');
+      return t('Муфта, для порівняння');
   }
 }
 

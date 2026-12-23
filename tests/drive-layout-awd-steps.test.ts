@@ -285,6 +285,8 @@ describe('the steps of the pages', () => {
     const speeds = [...lines.matchAll(/([\d,]+) км\/год/g)].map((m) => n(m[1]!));
     expect(speeds[0]).toBeLessThan(0.2);
     expect(speeds[1]).toBeGreaterThan(3);
+    // The open axles give the wheels on the road what the ones in the air hold: nothing, once those have spun up.
+    expect(n(/без EDL: колеса на землі тягнуть ([\d\s\u00a0\u202f]+) Н/.exec(lines)![1]!)).toBeLessThan(5);
     expect(lines).toMatch(/у гальма пішло [\d,]+ кДж/);
   });
 
