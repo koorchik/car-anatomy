@@ -13,8 +13,13 @@ const FS = 48000;
 const config = (id: string): SynthConfig => synthConfig(buildEngine(engineById(id)!));
 const withValves = (cfg: SynthConfig, change: Partial<VariableValves>): SynthConfig => ({ ...cfg, sim: { ...cfg.sim, valves: { ...cfg.sim.valves!, ...change } } });
 
-function render(cfg: SynthConfig, seconds: number, pedal: number, rpm: number): { l: Float32Array; r: Float32Array; synth: EngineSynth } {
+/** `openAt`: hold the exhaust opening at the main cam's moment, whatever the cam in use, and leave all else to the cam. */
+function render(cfg: SynthConfig, seconds: number, pedal: number, rpm: number, openAt?: 'main'): { l: Float32Array; r: Float32Array; synth: EngineSynth } {
   const synth = new EngineSynth(cfg, FS);
+  if (openAt) {
+    let live: { evoShift: number } | null = null;
+    Object.defineProperty(synth, 'live', { get: () => live, set: (v: { evoShift: number } | null) => void (live = v && { ...v, evoShift: 0 }) });
+  }
   synth.sim.start();
   synth.sim.pedal = pedal;
   synth.sim.lockedRpm = rpm;
@@ -90,14 +95,19 @@ describe('the sound of the valve gear', () => {
       expect(liveOf(high).intakeGain / liveOf(low).intakeGain, `${rpm}`).toBeCloseTo(intake, 1);
 
       // The output is the exhaust path, scaled by the blowdown, plus the intake path; the mechanical noise
-      // doesn't move. So the step in level lies between the two paths' own steps. The 0.4 dB allowance covers
-      // the soft clipper on the output and the share of the unchanged noise. About 1 dB is the smallest change
-      // in level a listener notices, and the switch has to clear it.
+      // doesn't move. So with the exhaust opening at one moment on both cams the step in level lies between the two
+      // paths' own steps. The 0.4 dB allowance covers what bends the scaling: waves that steepen in the pipe and the
+      // soft clipper on the output.
       const exDb = 20 * Math.log10(exhaust);
       const inDb = 20 * Math.log10(intake);
-      const step = rmsDb(high.l, FS / 2, FS) - rmsDb(low.l, FS / 2, FS);
-      expect(step, `${rpm}`).toBeGreaterThan(Math.min(exDb, inDb) - 0.4);
-      expect(step, `${rpm}`).toBeLessThan(Math.max(exDb, inDb) + 0.4);
+      const level = (x: { l: Float32Array }): number => rmsDb(x.l, FS / 2, FS);
+      const gains = level(high) - level(render(withValves(k20, { switching: { ...sw, rpm: 9000 } }), 1, 1, rpm, 'main'));
+      expect(gains, `${rpm}`).toBeGreaterThan(Math.min(exDb, inDb) - 0.4);
+      expect(gains, `${rpm}`).toBeLessThan(Math.max(exDb, inDb) + 0.4);
+      // The low cam opens later as well: its blowdown runs into the push of the rising piston, which is quieter still.
+      // About 1 dB is the smallest change in level a listener notices, and the whole switch has to clear it.
+      const step = level(high) - level(low);
+      expect(step, `${rpm}`).toBeGreaterThan(gains);
       expect(step, `${rpm}`).toBeGreaterThan(1);
 
       if (rpm !== 6500) continue;

@@ -211,7 +211,8 @@ function voiceText(s: EngineSpec): string {
   const turbo = s.aspiration === 'turbo' || s.aspiration === 'twin-turbo' || s.aspiration === 'quad-turbo';
   if (turbo) parts.push(s.turboWhine >= 0.8 ? t('гучний свист турбіни') : s.turboWhine >= 0.3 ? t('чутний свист турбіни') : t('свист турбіни ледь чутний'));
   if (turbo && s.fuel !== 'diesel') parts.push(s.blowoff >= 0.8 ? t('скид тиску в атмосферу') : s.blowoff > 0 ? t('тихий скид тиску') : t('скид тиску назад у впуск, без пшику'));
-  if (s.exhaust.groups.length > 1) parts.push(t('випускні групи розділені'));
+  // Two manifolds into one turbine are apart only as far as the turbine.
+  if (s.exhaust.groups.length > 1) parts.push(s.aspiration === 'turbo' && s.layout.kind !== 'inline' ? t('випускні колектори рядів сходяться в одній турбіні') : t('випускні групи розділені'));
   if (s.fuel !== 'diesel') parts.push(s.pops >= 0.7 ? t('часті прострели') : s.pops >= 0.3 ? t('заводські прострели у спортивному режимі') : s.pops > 0 ? t('зрідка хлопки на скиданні газу') : t('без прострелів'));
   return t('Голос: {parts}.', { parts: parts.join(', ') });
 }

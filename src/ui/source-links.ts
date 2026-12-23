@@ -6,7 +6,12 @@ import { t } from '../i18n/t.ts';
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-const hostOf = (href: string): string => href.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]!;
+/** ADAC keeps its test sheets with a file host, whose name says nothing to a reader. */
+const ADAC_FILES = 'res.cloudinary.com/adacde/';
+const hostOf = (href: string): string => {
+  const address = href.replace(/^https?:\/\/(www\.)?/, '');
+  return address.startsWith(ADAC_FILES) ? 'adac.de' : address.split('/')[0]!;
+};
 const link = (href: string, text: string): string => `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`;
 
 /** «Bosch, Automotive Handbook, 2018, p. 812». */

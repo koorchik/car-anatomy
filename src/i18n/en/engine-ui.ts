@@ -212,6 +212,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'тихий скид тиску': 'quiet blow-off',
   'скид тиску назад у впуск, без пшику': 'blow-off recirculated to the intake, no hiss',
   'випускні групи розділені': 'exhaust groups kept separate',
+  'випускні колектори рядів сходяться в одній турбіні': 'both banks’ exhaust manifolds meet in one turbine',
   'часті прострели': 'frequent overrun pops',
   'заводські прострели у спортивному режимі': 'factory overrun pops in sport mode',
   'зрідка хлопки на скиданні газу': 'occasional pops on lift-off',
