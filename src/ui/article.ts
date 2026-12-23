@@ -188,6 +188,7 @@ export const FIELD_NAMES: Record<string, string> = {
   fuelSystem: t('систему живлення'), cooling: t('тип охолодження'), oilCooler: t('оливний радіатор'), pistonJets: t('охолодження поршнів оливою'), sparkPlugs: t('кількість свічок'), ignition: t('систему запалювання'), glowPlugs: t('свічки розжарювання'), oilPump: t('привід оливного насоса'), oilFilter: t('оливний фільтр'),
   sump: t('тип мащення'), oilL: t('об’єм оливи'),
   flywheelKg: t('масу маховика'),
+  turboSizeHp: t('розмір турбіни'), headerLength: t('довжину випускних труб'),
   ...VALVETRAIN_FIELD_NAMES,
 };
 
