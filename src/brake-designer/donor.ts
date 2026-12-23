@@ -25,8 +25,10 @@ export interface BrakeDonor {
   readonly radii: { readonly front: M; readonly rear: M };
   /** The hardest its tyres slow it with both axles used to the full, no drag counted, g. */
   readonly tyreG: number;
-  /** From where it stops: 100 km/h, or the whole tens a slow car reaches with ease. */
+  /** From where it stops: 100 km/h, or the whole tens a slow car reaches with ease on this road. */
   readonly from: Ms;
+  /** The road's share of dry friction. */
+  readonly roadMu: number;
 }
 
 const donors = new Map<string, BrakeDonor>();
@@ -47,7 +49,8 @@ export function donorOf(car: string, tyre?: TyreId, surface: SurfaceId = 'dry'):
       body: brakeCarOf(record),
       radii: { front: own.radius[0], rear: own.radius[1] },
       tyreG: steadyLimits(heat.grip).braking / G,
-      from: stopsFrom(car),
+      from: stopsFrom(car, heat),
+      roadMu: SURFACE_MU[surface],
     };
     donors.set(key, made);
   }
