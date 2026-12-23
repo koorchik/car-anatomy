@@ -103,6 +103,8 @@ export const DRIVELINE_PARTS_EN: Dictionary = {
   'Лід': 'Ice',
   'Тримає приблизно в десять разів слабше за сухий асфальт, тож колесо легко зривається в буксування.': 'It holds about ten times less than dry asphalt, so the wheel breaks into a spin easily.',
   'Сніг': 'Snow',
+  'Гравій під колесом': 'Gravel under the wheel',
+  'Камінці зсуваються під шиною, тож гравій тримає слабше за сухий асфальт, і колесу легше проковзнути.': 'The stones shift under the tire, so gravel holds less than dry asphalt, and the wheel slips more easily.',
   'Укочений сніг тримає в кілька разів слабше за сухий асфальт, але сильніше за лід.': 'Packed snow holds several times less than dry asphalt but more than ice.',
   'Рампа': 'Ramp',
   'Піднімає одне колесо, щоб показати, як ідуть за ним піввісь і міст.': 'It lifts one wheel to show how the halfshaft and the axle follow it.',

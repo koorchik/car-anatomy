@@ -37,7 +37,7 @@ import { clampPedal } from '../../drivetrain/elements.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
-import type { CentreReadings } from './centre-readings.ts';
+import { whole, type CentreReadings } from './centre-readings.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from './lift-keys.ts';
 import { liftReadings, type LiftReadings } from './lift-readings.ts';
 import '../engines/engines.css';
@@ -71,7 +71,7 @@ const NOTE_S = 6;
 
 // Built once: the dash writes its figures every frame, and toLocaleString with options builds a formatter per call.
 const FORMATS = [0, 1, 2, 3].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
-const num = (v: number, digits = 0): string => FORMATS[digits]!.format(v);
+const num = (v: number, digits = 0): string => FORMATS[digits]!.format(digits ? v : whole(v));
 
 /** The lift's own column of the dash: the left wheel's brake, the auto clutch and the wheels' speeds. */
 const extraHtml = (): string => `<div class="lift-buttons">

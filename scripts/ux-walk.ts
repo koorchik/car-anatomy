@@ -86,6 +86,12 @@ const SCREENS: Screen[] = [
   { id: 'drv-hang-on-timeline', hash: '#/drivetrains/hang-on?s=timeline', kind: 'catalogue' },
   { id: 'drv-hang-on-rear', hash: '#/drivetrains/hang-on-rear', kind: 'catalogue' },
   { id: 'drv-hang-on-rear-timeline', hash: '#/drivetrains/hang-on-rear?s=timeline', kind: 'catalogue' },
+  { id: 'drv-part-time', hash: '#/drivetrains/part-time', kind: 'catalogue' },
+  { id: 'drv-part-time-turn', hash: '#/drivetrains/part-time?s=tight-turn', kind: 'catalogue' },
+  { id: 'drv-part-time-low', hash: '#/drivetrains/part-time?s=low', kind: 'catalogue' },
+  { id: 'drv-electric', hash: '#/drivetrains/electric', kind: 'catalogue' },
+  { id: 'drv-electric-launch', hash: '#/drivetrains/electric?s=launch', kind: 'catalogue' },
+  { id: 'drv-electric-timeline', hash: '#/drivetrains/electric?s=timeline', kind: 'catalogue' },
   // The address this page had among the gearboxes.
   { id: 'drv-moved-awd', hash: '#/gearboxes/awd/toyota-gr-yaris', kind: 'catalogue', own: { h1: 'Повний привід, муфта до задньої осі', article: 'під’єднує муфта' } },
   { id: 'drv-mr-launch', hash: '#/drivetrains/mr?s=launch', kind: 'catalogue' },
@@ -126,6 +132,8 @@ const SCREENS: Screen[] = [
   // A second car for each mode (stage U9b): a front-drive car on the lift, the dual-clutch GT4 on the road, the 911's lap.
   { id: 'car-lift-civic', hash: '#/car/civic-type-r-fk8?m=lift', kind: 'catalogue' },
   { id: 'car-drive-gt4', hash: '#/car/porsche-718-cayman-gt4?m=drive', kind: 'catalogue' },
+  { id: 'car-lift-wrx', hash: '#/car/subaru-wrx-sti-va?m=lift', kind: 'catalogue' },
+  { id: 'car-drive-wrx', hash: '#/car/subaru-wrx-sti-va?m=drive&focus=final-drive', kind: 'catalogue' },
   { id: 'car-lap-911', hash: '#/car/porsche-911-carrera-t-992?m=lap', kind: 'catalogue' },
   { id: 'car-designer', hash: '#/car/designer', kind: 'designer' },
   { id: 'home', hash: '#/', kind: null },

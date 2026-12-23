@@ -186,4 +186,5 @@ export const DRIVETRAINS_EN: Record<string, string> = {
     'The rest are a model: the same car with another drive, without the weight of the extra axle and shafts. “All-wheel ideal” is all-wheel drive with a locked center: on a straight the split follows the load by itself. The “Limit” column comes from the closed-form formula.',
   'перекид': 'tips over',
   'не дійшло': 'not reached',
+  'Мотор на кожній осі': 'A motor on each axle',
 };

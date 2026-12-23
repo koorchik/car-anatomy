@@ -12,11 +12,11 @@ import { t } from '../../i18n/t.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import { CENTRE_KEY_CONTEXT, centreKeys } from './centre-keys.ts';
-import { CentreMeter, type CentreReadings } from './centre-readings.ts';
+import { CentreMeter, whole, type CentreReadings } from './centre-readings.ts';
 import './centre-dash.css';
 
 const FORMAT = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 0 });
-const num = (v: number): string => FORMAT.format(v);
+const num = (v: number): string => FORMAT.format(whole(v));
 
 /** Axles this close in speed turn as one, whatever the clutch between them was doing a moment ago. */
 const TOGETHER_RPM = 0.5;

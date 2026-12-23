@@ -5,7 +5,8 @@
 // the ranges. The rig (flow-rig.ts) takes the result and works out for itself what it must build again.
 //
 // A car with both axles driven has a block of its own on top, `four` (edit-awd.ts); the device and its figures here then
-// mean nothing, since each of its axles has one there.
+// mean nothing, since each of its axles has one there. So has a car with a motor on each axle: `electric`
+// (edit-electric.ts).
 //
 // Wheels go FL, FR, RL, RR. No DOM, no text.
 
@@ -14,6 +15,7 @@ import { biasRatio, type WheelGround } from '../drivetrain/diff-rig.ts';
 import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
 import { editFour, fourIsStock, type FourWheelSetup } from './edit-awd.ts';
+import { editElectric, electricIsStock, type ElectricSetup } from './edit-electric.ts';
 
 /** The devices the panel offers on a driven axle. */
 export type AxleDeviceKind = 'open' | 'plate' | 'helical' | 'locked';
@@ -43,12 +45,14 @@ export interface DrivelineSetup {
   readonly edlThreshold: number;
   /** What stands between the axles and in each of them, on a car with both driven; absent on the others. */
   readonly four?: FourWheelSetup;
+  /** The motors and the program that shares the torque between them, on a car that has them; absent on the others. */
+  readonly electric?: ElectricSetup;
 }
 
 /** A change of the setup: the block of a car with both axles driven may come in part. */
-export type DrivelineChange = Partial<Omit<DrivelineSetup, 'four'>> & { readonly four?: Partial<FourWheelSetup> };
+export type DrivelineChange = Partial<Omit<DrivelineSetup, 'four' | 'electric'>> & { readonly four?: Partial<FourWheelSetup>; readonly electric?: Partial<ElectricSetup> };
 
-export type SetupNumber = Exclude<keyof DrivelineSetup, 'device' | 'grounds' | 'edl' | 'four'>;
+export type SetupNumber = Exclude<keyof DrivelineSetup, 'device' | 'grounds' | 'edl' | 'four' | 'electric'>;
 
 export const SETUP_RANGES: Readonly<Record<SetupNumber, { min: number; max: number; step: number }>> = {
   lockDrive: { min: 0, max: 0.8, step: 0.01 },
@@ -107,9 +111,10 @@ export function stockSetup({ def, cgHeightM, frontShare }: StockDriveline): Driv
  * value set on the last plate pack says nothing about the next. A number that is no number keeps what was there.
  */
 export function editDriveline(setup: DrivelineSetup, change: DrivelineChange, stock: DrivelineSetup): DrivelineSetup {
-  const { four, ...rest } = change;
+  const { four, electric, ...rest } = change;
   const next = { ...setup, ...rest };
   if (setup.four && four) next.four = editFour(setup.four, four, stock.four!);
+  if (setup.electric && electric) next.electric = editElectric(setup.electric, electric);
   if (!AXLE_DEVICES.includes(next.device)) next.device = setup.device;
   if (typeof next.edl !== 'boolean') next.edl = setup.edl;
   if (next.device !== setup.device) for (const key of new Set(Object.values(DEVICE_NUMBERS).flat())) if (change[key] === undefined) next[key] = stock[key];
@@ -144,4 +149,4 @@ export const setupCoastBias = (setup: DrivelineSetup): number => biasRatio(defOf
 
 /** Whether anything the panel holds (the device and the masses) differs from the car as made. */
 export const isStock = (setup: DrivelineSetup, stock: DrivelineSetup): boolean =>
-  setup.device === stock.device && setup.cgHeightM === stock.cgHeightM && setup.frontShare === stock.frontShare && DEVICE_NUMBERS[setup.device].every((k) => setup[k] === stock[k]) && (!setup.four || fourIsStock(setup.four, stock.four!));
+  setup.device === stock.device && setup.cgHeightM === stock.cgHeightM && setup.frontShare === stock.frontShare && DEVICE_NUMBERS[setup.device].every((k) => setup[k] === stock[k]) && (!setup.four || fourIsStock(setup.four, stock.four!)) && (!setup.electric || electricIsStock(setup.electric, stock.electric!));

@@ -18,10 +18,12 @@ export const LAYOUT_ROWS: Readonly<Record<OpenLayoutId, LayoutPageRow>> = {
   fr: { article: () => withDictionaries(['drivetrains-fr'], () => import('../../data/drive-layouts/fr.ts')).then((m) => m.FR_ARTICLE) },
   mr: { article: () => withDictionaries(['drivetrains-mr'], () => import('../../data/drive-layouts/mr.ts')).then((m) => m.MR_ARTICLE) },
   rr: { article: () => withDictionaries(['drivetrains-rr'], () => import('../../data/drive-layouts/rr.ts')).then((m) => m.RR_ARTICLE) },
+  'part-time': { article: () => withDictionaries(['drivetrains-part-time'], () => import('../../data/drive-layouts/part-time.ts')).then((m) => m.PART_TIME_ARTICLE) },
   'full-time': { article: () => withDictionaries(['drivetrains-full-time'], () => import('../../data/drive-layouts/full-time.ts')).then((m) => m.FULL_TIME_ARTICLE) },
   'centre-lsd': { article: () => withDictionaries(['drivetrains-centre-lsd'], () => import('../../data/drive-layouts/centre-lsd.ts')).then((m) => m.CENTRE_LSD_ARTICLE) },
   'hang-on': { article: () => withDictionaries(['drivetrains-hang-on'], () => import('../../data/drive-layouts/hang-on.ts')).then((m) => m.HANG_ON_ARTICLE) },
   'hang-on-rear': { article: () => withDictionaries(['drivetrains-hang-on-rear'], () => import('../../data/drive-layouts/hang-on-rear.ts')).then((m) => m.HANG_ON_REAR_ARTICLE) },
+  electric: { article: () => withDictionaries(['drivetrains-electric'], () => import('../../data/drive-layouts/electric.ts')).then((m) => m.ELECTRIC_ARTICLE) },
 };
 
 export const layoutOpen = (id: string): id is OpenLayoutId => OPEN_LAYOUTS.some((open) => open === id);

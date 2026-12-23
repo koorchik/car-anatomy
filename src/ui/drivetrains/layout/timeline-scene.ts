@@ -239,7 +239,7 @@ export class TimelineScene implements LayoutScene {
   private play(): void {
     this.run = new TimelineRun(this.car(this.host.setup), this.script, this.host.stage.props);
     this.readings = this.run.flow.readings();
-    this.figuresOf = Object.assign(this.readings, { slip: this.slip });
+    this.figuresOf = Object.assign(this.readings, { slip: this.slip, hubRatio: this.host.records.driveline.rear?.hubRatio ?? 1 });
     this.carryS = 0;
     this.due = true;
     this.playing = true;

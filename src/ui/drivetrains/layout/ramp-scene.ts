@@ -82,7 +82,7 @@ export class RampScene implements LayoutScene {
   private readonly rims = new Float64Array(WHEELS);
   private readonly push: RampPush = { slopeN: 0, pullN: 0 };
   private readonly lifts = new Float64Array(WHEELS);
-  private readonly figuresOf: FourFigures = { frontN: 0, rearN: 0, restFrontN: 1, restRearN: 1, frontNm: 0, rearNm: 0, frontOmega: 0, rearOmega: 0, couplingNm: 0, slip: this.rims };
+  private readonly figuresOf: FourFigures = { frontN: 0, rearN: 0, restFrontN: 1, restRearN: 1, frontNm: 0, rearNm: 0, frontOmega: 0, rearOmega: 0, couplingNm: 0, slip: this.rims, hubRatio: 1 };
 
   dash(): string {
     return `${actionColumnHtml({ id: 'dlr-action', label: t('Їхати'), primaryId: 'dlr-go', more: [{ id: 'dlr-restart', label: t('Спочатку') }] })}
@@ -391,6 +391,7 @@ export class RampScene implements LayoutScene {
     host.put('dlr-slope', num(Math.round(this.push.slopeN / 10) * 10));
     host.put('dlr-pull', num(Math.round(this.push.pullN / 10) * 10));
     host.put('dlr-lean', `${num((run.body().roll * 180) / Math.PI, 1)}°`);
+    f.hubRatio = host.records.driveline.rear?.hubRatio ?? 1;
     f.frontN = m.fz[0]! + m.fz[1]!;
     f.rearN = m.fz[2]! + m.fz[3]!;
     f.restFrontN = rest.fz[0]! + rest.fz[1]!;

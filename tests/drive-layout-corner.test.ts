@@ -8,7 +8,7 @@ import { centreLevelsOf } from '../src/data/centre-levels.ts';
 import { drivelineRecords } from '../src/data/driveline-drive.ts';
 import { cgHeightOf, DRIVE_SCENES, layoutPage } from '../src/data/drive-layouts.ts';
 import { k2RunOf, type K2Request } from '../src/data/k2-car.ts';
-import { awdCarById } from '../src/data/awd-cars.ts';
+import { drivelineById } from '../src/data/drivelines.ts';
 import { k2ChassisDesign } from '../src/data/k2-chassis.ts';
 import {
   axleGrip, circleStart, CORNER_RANGES, CORNER_STOCK, CornerPlace, cornerRun, editCorner, GAS_S, gripTaken, isStockCorner, lateralG, newAxleGrip, pathOf, topSpeedKmh, understeerChange,
@@ -125,8 +125,11 @@ describe('the lanes', () => {
   });
 
   it('are open on every page the section has open whose car has a chassis to drive and gears between its axles', () => {
-    const coupled = (id: string): boolean => awdCarById(id)?.centre.device.kind === 'coupling';
-    const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => k2ChassisDesign(layoutPage(id)!.car) && !coupled(layoutPage(id)!.car));
+    const geared = (car: string): boolean => {
+      const link = drivelineById(car)?.link;
+      return link?.kind !== 'coupling' && link?.kind !== 'dog';
+    };
+    const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => k2ChassisDesign(layoutPage(id)!.car) && geared(layoutPage(id)!.car));
     expect(DRIVE_SCENES.find((s) => s.id === 'corner')!.shown).toEqual(open);
   });
 });

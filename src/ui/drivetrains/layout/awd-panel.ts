@@ -16,6 +16,7 @@ const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
 
 /** What stands between the axles, by its name; a device the car does not have says it is there for comparison. */
 export function centreName(mode: CentreMode, s: FourWheelSetup): string {
+  if (s.car.partTime) return mode === 'locked' ? t('4WD: задній міст увімкнено') : t('2WD: тягне лише перед');
   const hung = hangingAxle(s);
   if (hung && mode === 'coupling') return hung === 'rear' ? t('Муфта до задньої осі') : t('Муфта до передньої осі');
   if (hung && mode === 'open') return t('Муфту розімкнено');
@@ -34,6 +35,11 @@ export function centreName(mode: CentreMode, s: FourWheelSetup): string {
 }
 
 function centreNote(s: FourWheelSetup): string {
+  if (s.car.partTime) {
+    return s.centre === 'locked'
+      ? t('Зубчаста муфта з’єднує обидва мости в один вал, диференціала між ними немає. На сухому асфальті так не їздять: у повороті вали закручуються.')
+      : t('Задній міст від’єднано, його колеса просто котяться.');
+  }
   const hung = hangingAxle(s);
   if (hung === 'rear') return s.centre === 'coupling' ? t('Передня вісь зв’язана з коробкою напряму, а задня отримує момент через пакет дисків.') : t('Задню вісь від’єднано: авто передньопривідне.');
   if (hung && s.centre !== 'viscous') return s.centre === 'coupling' ? t('Задня вісь зв’язана з коробкою напряму, а передня отримує момент через пакет дисків.') : t('Передню вісь від’єднано: авто задньопривідне.');
@@ -94,7 +100,15 @@ export const fourPanelHtml = (): string => `<div id="dla-panel" hidden>
     </div>
     ${axleRow('front', t('У передньому мосту'))}
     ${axleRow('rear', t('У задньому мосту'))}
-    <div class="dl-ctl">
+    <div class="dl-ctl" id="dla-rear-lock-row">
+      <label class="check"><input type="checkbox" id="dla-rear-lock" />${t('Заблокувати задній диференціал')}</label>
+      <p class="dl-note" id="dla-rear-lock-note"></p>
+    </div>
+    <div class="dl-ctl" id="dla-creeper-row">
+      <label class="check"><input type="checkbox" id="dla-creeper" />${t('Знижувальна передача')}</label>
+      <p class="dl-note" id="dla-creeper-note"></p>
+    </div>
+    <div class="dl-ctl" id="dla-edl-row">
       <label class="check"><input type="checkbox" id="dla-edl" />${t('Гальма стримують колесо, що буксує (EDL)')}</label>
       <p class="dl-note">${t('Диференціал тоді віддає момент другому колесу моста. Закон цього регулятора ілюстративний.')}</p>
     </div>
@@ -117,6 +131,12 @@ export class FourPanel {
     host.el('dla-range').addEventListener('click', (event) => {
       const range = (event.target as HTMLElement).closest<HTMLElement>('button[data-v]')?.dataset.v;
       if (range) host.edit({ four: { range: range as Range } });
+    });
+    host.el('dla-rear-lock').addEventListener('change', (event) => host.edit({ four: { rearLock: (event.target as HTMLInputElement).checked } }));
+    // The car's one lever has the rear axle in before the creeper.
+    host.el('dla-creeper').addEventListener('change', (event) => {
+      const creeper = (event.target as HTMLInputElement).checked;
+      host.edit({ four: { creeper, ...(creeper ? { centre: 'locked' } : {}) } });
     });
     host.el('dla-edl').addEventListener('change', (event) => host.edit({ four: { edl: (event.target as HTMLInputElement).checked } }));
   }
@@ -175,5 +195,18 @@ export class FourPanel {
     host.el<HTMLSelectElement>('dla-front-device').value = four.frontDevice;
     host.el<HTMLSelectElement>('dla-rear-device').value = four.rearDevice;
     host.el<HTMLInputElement>('dla-edl').checked = four.edl;
+    // A car of the seventies with levers for its locks has no brakes that work by themselves.
+    host.el('dla-edl-row').hidden = four.car.partTime;
+    // Its own lock has a switch; a welded axle beside it would say the same twice.
+    host.el<HTMLSelectElement>('dla-rear-device').querySelector<HTMLOptionElement>('option[value="locked"]')!.hidden = four.car.rearLock;
+    host.el('dla-rear-lock-row').hidden = !four.car.rearLock;
+    const lock = host.el<HTMLInputElement>('dla-rear-lock');
+    lock.checked = four.rearLock;
+    lock.disabled = four.rearDevice !== own.rearDevice;
+    host.put('dla-rear-lock-note', lock.disabled ? t('Блокування є лише в заводському диференціалі.') : t('Обидва задні колеса крутяться як одне: рятує, коли одне висить або стоїть на льоду.'));
+    const { crawler } = host.records.gearbox.published;
+    host.el('dla-creeper-row').hidden = !four.car.creeper;
+    host.el<HTMLInputElement>('dla-creeper').checked = four.creeper;
+    if (four.car.creeper && crawler) host.put('dla-creeper-note', t('Число {creeper} замість {first} на першій: сила більша, швидкість менша. Вмикається лише разом із заднім мостом, і авто рушає знову з місця.', { creeper: num(crawler, 1), first: num(host.records.gearbox.published.ratios[0]!, 1) }));
   }
 }

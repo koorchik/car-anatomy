@@ -8,6 +8,7 @@ import { awdCarById } from '../src/data/awd-cars.ts';
 import { cgHeightOf, DRIVE_SCENES, LAYOUT_CARS, layoutPage } from '../src/data/drive-layouts.ts';
 import { engineById } from '../src/data/engines.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
+import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
 import type { K2Request } from '../src/data/k2-car.ts';
 import { isStandIn, k2ChassisDesign } from '../src/data/k2-chassis.ts';
@@ -26,10 +27,10 @@ import { newOverlayFrame } from '../src/drive-layout/overlay-frame.ts';
 import { leanBody } from '../src/scene/driveline/car-body.ts';
 import { LAUNCH_HOME, launchFrame, LaunchLanes, STRIP, type GhostPose } from '../src/scene/driveline/launch-lanes.ts';
 import { planDriveline } from '../src/scene/driveline/plan.ts';
-import { crossoverText, gapsText, launchRaceOf, launchSteps, stockFigures, variantsToM, type LaunchSurface } from '../src/ui/drivetrains/layout/launch-race.ts';
+import { crossoverText, gapsText, launchRaceOf, launchSteps, motorLimits, stockFigures, variantName, variantsToM, wayDeltaS, type LaunchSurface } from '../src/ui/drivetrains/layout/launch-race.ts';
 import { boundRuns, k2RaceRequests, k2RaceRuns } from '../src/ui/drivetrains/k2-race.ts';
 import { K2Dropped, K2Runner, k2Key } from '../src/ui/drivetrains/k2-runner.ts';
-import { raceOf, type Race } from '../src/ui/drivetrains/race.ts';
+import { raceOf, shortOf100, type Race } from '../src/ui/drivetrains/race.ts';
 import { num, pct } from '../src/ui/drivetrains/words.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 import { G } from '../src/vehicle/constants.ts';
@@ -37,6 +38,8 @@ import { tyreFor } from '../src/vehicle/tyre.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
 const STI = 'subaru-wrx-sti-va';
+const TESLA = 'tesla-model-3-lr-awd';
+const LUAZ = 'luaz-969m';
 
 const kept = new Map<string, K2Record>();
 /** A run, whole, as the worker works it out. */
@@ -50,7 +53,7 @@ function recordOf(request: K2Request): K2Record {
   }
   return record;
 }
-const raceIn = (id: string, surface: LaunchSurface): Race => launchRaceOf(id, surface, stockFigures(carById(id)!));
+const raceIn = (id: string, surface: LaunchSurface): Race => launchRaceOf(id, surface, stockFigures(carBodyById(id)!));
 const runsOf = (race: Race) => k2RaceRuns(race, k2RaceRequests(race).map(recordOf));
 const sceneRunsOf = (race: Race) => k2RaceRuns(race, k2RaceRequests(race, variantsToM(race)).map(recordOf));
 
@@ -67,10 +70,11 @@ describe('the lanes of the scene', () => {
     expect(raceIn(STI, 'dry').lanes.map((l) => l.lane)).toEqual(['split', 'fwd', 'rwd', 'ideal']);
   });
 
-  it('is open on every page the section has open whose car has a chassis to drive and gears between its axles', () => {
+  it('is open on every page the section has open whose car has a chassis to drive and gears between its axles, or motors', () => {
     // A coupling holds no split of its own for the race to keep: the bound would run the car on its front axle alone.
     const coupled = (id: string): boolean => awdCarById(id)?.centre.device.kind === 'coupling';
-    const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => k2ChassisDesign(layoutPage(id)!.car) && !coupled(layoutPage(id)!.car));
+    const drives = (car: string): boolean => (!!k2ChassisDesign(car) && !coupled(car)) || !!electricCarById(car);
+    const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => drives(layoutPage(id)!.car));
     expect(open).toContain('centre-lsd');
     expect(DRIVE_SCENES.find((s) => s.id === 'launch')!.shown).toEqual(open);
   });
@@ -139,16 +143,114 @@ describe('the steps on the GT4', () => {
     expect(gapsText(race, { ...never(1), deltaS: [0, null, runs.deltaS[2]!] })).toContain('з переднім приводом за час заїзду не доходить');
   });
 
+  it('races the LuAZ as it goes on a road, by its front axle, over the strip it has the power for', { timeout: 60_000 }, () => {
+    const dry = raceIn(LUAZ, 'dry');
+    expect(dry.own).toBe('fwd');
+    expect(dry.lanes.map((l) => l.lane)).toEqual(['fwd', 'rwd', 'ideal']);
+    // It never gets to 100 km/h, so no run waits for it and the words speak of the strip.
+    expect(shortOf100(dry)).toBe(true);
+    expect(k2RaceRequests(dry).every((r) => (r.run as { toKmh?: number }).toKmh === 0)).toBe(true);
+    expect(k2RaceRequests(raceIn(GT4, 'dry')).every((r) => r.run === undefined)).toBe(true);
+    for (const surface of ['dry', 'snow'] as const) {
+      const race = raceIn(LUAZ, surface);
+      const runs = sceneRunsOf(race);
+      const engaged = wayDeltaS(runs, 2)!;
+      // On dry its 40 hp hardly need the second axle, on snow it gives seconds.
+      if (surface === 'dry') expect(Math.abs(engaged)).toBeLessThan(0.5);
+      else expect(engaged).toBeLessThan(-2);
+      const { text } = launchSteps(LUAZ).find((s) => s.id === surface)!.words(race, runs);
+      expect(text).toContain('Перші 100 м проти свого приводу');
+      expect(text).toContain(`з повним приводом на ${num(-engaged, 1)} с швидше`);
+      expect(text).not.toMatch(/сотні|NaN|undefined|\{/);
+    }
+  });
+
   it("only the owner's car has the owner's step", () => {
     expect(launchSteps(GT4).map((s) => s.id)).toEqual(['dry', 'snow', 'crossover', 'owner']);
     expect(launchSteps('bmw-m3-e30').map((s) => s.id)).toEqual(['dry', 'snow', 'crossover']);
   });
 });
 
+describe('a car with a motor on each axle', () => {
+  it('races itself with one motor, each with that motor’s own torque and power', { timeout: 60_000 }, () => {
+    const race = raceIn(TESLA, 'dry');
+    expect(race.lanes.map((l) => l.lane)).toEqual(['ideal', 'fwd', 'rwd']);
+    expect(race.lanes.map((l) => variantName(l.lane, race.own))).toEqual(['Обидва мотори', 'Лише передній', 'Лише задній']);
+    const { runs, deltaS } = sceneRunsOf(race);
+    for (const surface of ['dry', 'snow'] as const) {
+      const d = surface === 'dry' ? deltaS : sceneRunsOf(raceIn(TESLA, surface)).deltaS;
+      expect(d[0]).toBe(0);
+      expect(d[1]!, surface).toBeGreaterThan(d[2]!);
+      expect(d[2]!, surface).toBeGreaterThan(1);
+    }
+    // The model's own time stands near the bound of its two limits: torque off the line, power after.
+    expect(runs[0]!.to100KmhS! / race.lanes[0]!.trace.toSpeedS!).toBeCloseTo(1.05, 0);
+    // The rear motor alone is the stronger, and the car gains on it all the way, past the speed where the power sets in too.
+    const gap = (s: number): number => runs[0]!.at(s, newLaunchMoment()).v - runs[2]!.at(s, newLaunchMoment()).v;
+    for (let s = 1; s <= 5; s++) expect(gap(s), `${s} s`).toBeGreaterThan(gap(s - 1));
+  });
+
+  it('starts at the motors’ torque on dry road, and at its tyres’ limit on snow', () => {
+    const [dry, snow] = [motorLimits(raceIn(TESLA, 'dry')), motorLimits(raceIn(TESLA, 'snow'))];
+    expect(dry.motorsG).toBeLessThan(dry.tyresG);
+    expect(snow.motorsG).toBeGreaterThan(snow.tyresG);
+    // Peak power over peak thrust.
+    expect(dry.powerKmh).toBeGreaterThan(70);
+    expect(dry.powerKmh).toBeLessThan(80);
+  });
+
+  it('is split off the line by the size of the motors on dry road, and says so', () => {
+    const race = raceIn(TESLA, 'dry');
+    const m = newK2Moment();
+    sampleK2(recordOf(k2RaceRequests(race, variantsToM(race))[0]!), 1, m);
+    const [front, rear] = [m.driveNm[0]! + m.driveNm[1]!, m.driveNm[2]! + m.driveNm[3]!];
+    // Both give all their torque: 219 N·m of 545, more than the front axle carries of the weight then.
+    expect(front / (front + rear)).toBeCloseTo(219 / (219 + 326), 2);
+    expect(m.fz[0]! + m.fz[1]!).toBeLessThan(0.395 * (m.fz[0]! + m.fz[1]! + m.fz[2]! + m.fz[3]!));
+    expect(launchSteps(TESLA)[0]!.words(race, sceneRunsOf(race)).text).toContain('а не програма');
+    // With the weight far back the front tyres cannot take their motor's torque, and the program holds it.
+    const tail = launchRaceOf(TESLA, 'dry', { ...stockFigures(electricCarById(TESLA)!), frontShare: 0.35 });
+    expect(launchSteps(TESLA)[0]!.words(tail, sceneRunsOf(tail)).text).toContain('на межі шин');
+  });
+
+  it('has steps of its own, whose words come from the runs and name no engine’s crossover', () => {
+    expect(launchSteps(TESLA).map((s) => s.id)).toEqual(['dry', 'snow', 'crossover']);
+    for (const step of launchSteps(TESLA)) {
+      const race = raceIn(TESLA, step.surface);
+      const runs = sceneRunsOf(race);
+      const { text } = step.words(race, runs);
+      expect(text, step.id).not.toMatch(/NaN|undefined|\{|передач/);
+      if (step.id !== 'crossover') expect(text, step.id).toContain(gapsText(race, runs));
+    }
+  });
+
+  it('poses both rotors from the record, and only the one a lane has', () => {
+    const electric = electricCarById(TESLA)!;
+    const race = raceIn(TESLA, 'dry');
+    const [own, front] = k2RaceRequests(race, variantsToM(race)).map(recordOf);
+    const of = (record: K2Record, motorKw: readonly [number, number]) =>
+      new LaunchPose(
+        { car: electric, driveline: drivelineById(TESLA)!, tyre: tyreFor(electric).set, surfaceMu: 1, ground: 'dry', shafts: [], clutches: [], stiffness: { half: 1e4, prop: 1e4 }, fullW: race.car.wheelPowerW, motorKw },
+        record,
+      );
+    const out = newDrivelineFrame();
+    const both = of(own!, [137, 180]);
+    both.read(2);
+    both.frame(out);
+    expect(out.motors![0]).toBeGreaterThan(0.3);
+    expect(out.motors![1]).toBeGreaterThan(0.3);
+    expect(out.motors![1]).toBeLessThanOrEqual(1);
+    const one = of(front!, [137, 0]);
+    one.read(2);
+    one.frame(out);
+    expect(out.motors![1]).toBe(0);
+  });
+});
+
 describe('up to what speed all-wheel drive leads', () => {
   it('is the crossover of launch-bound.ts for every car of the section', () => {
     for (const id of Object.keys(LAYOUT_CARS)) {
-      // Motors on both axles have no other lanes to race (k2-electric.ts).
+      // A car with motors has words of its own: less power, not a crossover, sets the other lanes back.
       if (electricCarById(id)) continue;
       const race = raceIn(id, 'dry');
       const car = carById(id)!;

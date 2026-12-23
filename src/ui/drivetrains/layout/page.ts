@@ -6,16 +6,18 @@
 
 import { centreLevelsOf } from '../../../data/centre-levels.ts';
 import { cgHeightOf, layoutLabel, layoutPage, scenesOf, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
-import { drivelineRecords } from '../../../data/driveline-drive.ts';
+import { hasMotors, layoutRecords, type LayoutRecords } from '../../../data/electric-records.ts';
 import { fourShaftScales, fourStockOf } from '../../../drive-layout/awd-flow.ts';
 import { editDriveline, type DrivelineChange, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
+import { electricShaftScales, electricStockOf, type ElectricRecords } from '../../../drive-layout/electric-flow.ts';
 import { shaftScales, stockOf } from '../../../drive-layout/flow-rig.ts';
 import { oneAxleDrive, twoAxleDrive, type DrivelineRecords } from '../../../drivetrain/driveline.ts';
+import { electricBodyOf, electricDriveOf } from '../../../drivetrain/electric.ts';
 import { t } from '../../../i18n/t.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import { BODY_PARTS } from '../../../scene/car/parts.ts';
 import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
-import type { Vec3 } from '../../../vehicle/car.ts';
+import type { CarBody, Vec3 } from '../../../vehicle/car.ts';
 import type { OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
@@ -29,6 +31,7 @@ import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../pages.ts';
 import { esc, j1952Name } from '../words.ts';
 import { layoutArticleHtml } from './article.ts';
 import { FourPanel } from './awd-panel.ts';
+import { ElectricPanel } from './electric-panel.ts';
 import { linkedParts, pageLinks } from './links.ts';
 import { labelsHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
 import { SCENE_ATTR, type LayoutScene } from './scene.ts';
@@ -39,19 +42,21 @@ import { SceneVoice } from './voice.ts';
 import './layout.css';
 import './awd.css';
 import './split.css';
+import './electric.css';
 
 const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
 const BODY_CLASS = 'section-drive-layout';
 const PANEL_CLOSED = 'panel-closed';
-/** How a page opens: up a gentle hill, where the power goes on flowing once the car has caught up with the engine. */
+/** How a page with an engine opens: up a gentle hill, where the power goes on flowing once the car has caught up with it. */
 const OPENING = { grade: 0.1 };
 
 export class LayoutPages implements PanelHost {
   ctx!: SectionContext;
   page!: DriveLayoutPage;
-  records!: DrivelineRecords;
+  /** The car shown: with a gearbox, or with motors on its axles. */
+  private made!: LayoutRecords;
   setup!: DrivelineSetup;
   stock!: DrivelineSetup;
   stage!: LayoutStage;
@@ -61,6 +66,7 @@ export class LayoutPages implements PanelHost {
   private scene!: LayoutScene;
   private panel!: SetupPanel;
   private fourPanel!: FourPanel;
+  private electricPanel!: ElectricPanel;
   private present = false;
   private readonly borrowed: Array<() => void> = [];
   private readonly shown = new Map<string, string>();
@@ -90,6 +96,7 @@ export class LayoutPages implements PanelHost {
     }
     this.panel = new SetupPanel(this);
     this.fourPanel = new FourPanel(this);
+    this.electricPanel = new ElectricPanel(this);
     for (const scene of scenes.values()) scene.mount(this);
     this.el('dlp-legend').addEventListener('change', (event) => {
       const box = event.target as HTMLInputElement;
@@ -117,7 +124,7 @@ export class LayoutPages implements PanelHost {
     }
     const { id, car } = at;
     const arriving = !this.present;
-    const another = !this.page || id !== this.page.id || car !== this.records.car.id;
+    const another = !this.page || id !== this.page.id || car !== this.car.id;
     if (another) this.setCar(id, car);
     if (arriving) this.takePlaces();
     if (another || arriving) this.buildModel();
@@ -189,6 +196,19 @@ export class LayoutPages implements PanelHost {
 
   // ---- For the scenes ----
 
+  get car(): CarBody {
+    return this.made.car;
+  }
+
+  get records(): DrivelineRecords {
+    if (hasMotors(this.made)) throw new Error(`${this.made.car.id} has motors: a scene of its page reads \`electric\``);
+    return this.made;
+  }
+
+  get electric(): ElectricRecords | null {
+    return hasMotors(this.made) ? this.made : null;
+  }
+
   edit(change: DrivelineChange): void {
     const was = this.setup;
     this.setup = editDriveline(was, change, this.stock);
@@ -231,10 +251,10 @@ export class LayoutPages implements PanelHost {
   private setCar(id: OpenLayoutId, car: string): void {
     this.joints = null;
     this.page = layoutPage(id)!;
-    this.records = drivelineRecords(car);
-    const cg = cgHeightOf(this.records.car).m;
-    this.stock = this.records.driveline.driven === 'both' ? fourStockOf(this.records, cg, centreLevelsOf(this.records.car.id)) : stockOf(this.records, cg);
-    this.setup = editDriveline(this.stock, OPENING, this.stock);
+    const made = (this.made = layoutRecords(car));
+    const cg = cgHeightOf(made.car).m;
+    this.stock = hasMotors(made) ? electricStockOf(made, cg) : made.driveline.driven === 'both' ? fourStockOf(made, cg, centreLevelsOf(made.car.id)) : stockOf(made, cg);
+    this.setup = editDriveline(this.stock, hasMotors(made) ? {} : OPENING, this.stock);
     this.writePanel();
     const about = this.el('dlp-about');
     about.textContent = '';
@@ -243,8 +263,8 @@ export class LayoutPages implements PanelHost {
       .then(
         (article) => {
           // The visitor may have gone on to another car while the article came.
-          if (this.page.id !== id || this.records.car.id !== car) return;
-          about.innerHTML = layoutArticleHtml({ article, records: this.records, stock: this.stock, links: pageLinks(this.records), compareHref: layoutCompared(car) ? compareHref(car) : null });
+          if (this.page.id !== id || this.car.id !== car) return;
+          about.innerHTML = layoutArticleHtml({ article, records: made, stock: this.stock, links: pageLinks(made), compareHref: layoutCompared(car) ? compareHref(car) : null });
           about.scrollTop = 0;
         },
         (error: unknown) => console.error(error),
@@ -252,12 +272,14 @@ export class LayoutPages implements PanelHost {
   }
 
   private buildModel(keep = false): void {
-    const { records } = this;
+    const { made } = this;
     this.stage?.dispose();
     const phone = window.innerWidth <= PHONE;
-    const scales = records.driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(records)) : shaftScales(oneAxleDrive(records));
+    const scales = hasMotors(made)
+      ? electricShaftScales(electricDriveOf(electricBodyOf(made.car), made.driveline))
+      : made.driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(made)) : shaftScales(oneAxleDrive(made));
     const centres = this.scenesHere().flatMap((id) => this.scenes.get(sceneModule(id, this.page.id)!.key)!.centres ?? []);
-    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), centres, ...scales, ...(this.joints ? { innerJoints: this.joints } : {}) });
+    this.stage = new LayoutStage({ records: made, parts: linkedParts(pageLinks(made)), phone, labels: this.el('dlp-shafts'), centres, ...scales, ...(this.joints ? { innerJoints: this.joints } : {}) });
     this.stage.show(this.ctx.stage, { keep });
     this.stage.setFrontShare(this.setup.frontShare);
     for (const box of this.el('dlp-legend').querySelectorAll<HTMLInputElement>('[data-layer]')) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
@@ -298,6 +320,7 @@ export class LayoutPages implements PanelHost {
   private writePanel(): void {
     this.panel.write();
     this.fourPanel.write();
+    this.electricPanel.write();
     const bySteps = this.scene?.bySteps === true;
     const note = this.el('dla-by-step');
     note.hidden = !bySteps;
@@ -309,15 +332,14 @@ export class LayoutPages implements PanelHost {
       note.textContent = own;
     }
     if (!bySteps) return;
-    this.el('dla-panel').hidden = true;
-    note.innerHTML = t('Тут авто, дорогу й пристрої задає крок. Свої налаштування пробуйте в сцені {link}.', { link: `<a href="${esc(layoutHref(this.page.id))}">${t('«Потік потужності»')}</a>` });
+    this.el('dla-panel').hidden = this.el('dle-panel').hidden = true;
+    note.innerHTML = t('Тут дорогу й пристрої задає сама сцена. Свої налаштування пробуйте в сцені {link}.', { link: `<a href="${esc(layoutHref(this.page.id))}">${t('«Потік потужності»')}</a>` });
   }
 
   // ---- What the page says ----
 
   private showTitle(): void {
-    const { page, records, scene } = this;
-    const { car } = records;
+    const { page, car, scene } = this;
     this.figuresShown = this.wantsFigures();
     const scenes = this.scenesHere();
     const { router } = this.ctx;
