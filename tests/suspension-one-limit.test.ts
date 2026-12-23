@@ -8,7 +8,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import type { ChassisDesign } from '../src/suspension-designer/design.ts';
+import { editChassis } from '../src/suspension-designer/edit.ts';
 import { CHASSIS_CATALOGUE, catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { diagnoseChassis } from '../src/suspension-designer/diagnostics.ts';
 import { HANDLING_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
@@ -90,11 +92,12 @@ describe('one meaning of the tyre’s μ', () => {
     }
   });
 
-  it('a catalogue car holds the lap’s μ within a few per cent, and on slicks within some 15 %', () => {
+  it('a catalogue car holds the lap’s μ within a few per cent, and on slicks within a quarter', () => {
+    // The lap leaves out how the wheels lean in the turn, which costs a tyre some per cent, more at a slick’s loads.
     for (const e of CHASSIS_CATALOGUE) {
       for (const tyre of [e.design.tyre, 'slick'] as const) {
         const held = estimate({ ...e.design, tyre }).skidpadAcc / G / TYRE_MU[tyre];
-        expect(Math.abs(held - 1), `${e.id} ${tyre} ${held.toFixed(3)}`).toBeLessThan(tyre === 'slick' ? 0.15 : 0.05);
+        expect(Math.abs(held - 1), `${e.id} ${tyre} ${held.toFixed(3)}`).toBeLessThan(tyre === 'slick' ? 0.25 : 0.08);
       }
     }
   });
@@ -105,6 +108,30 @@ describe('one meaning of the tyre’s μ', () => {
     expect(estimate(nose).frontTransferShare).toBeGreaterThan(estimate(d).frontTransferShare + 0.05);
     expect(estimate(nose).skidpadAcc).toBeLessThan(0.98 * estimate(d).skidpadAcc);
   });
+});
+
+describe('the lean of the tyres at the limit', () => {
+  // A tyre that leans into the turn pushes that way (camber thrust), one that leans out of it pushes the other way, so
+  // more negative static camber raises the limit of a car on an ordinary road tyre and positive camber lowers it.
+  const at = (camber: number) => editChassis(DEFAULT_CHASSIS, { camberDegF: camber, camberDegR: camber });
+
+  it('every degree of negative camber adds to the limit, by as much in the estimate as in the free car', () => {
+    const cambers = [-3, -2, -1, 0, 1];
+    const quick = cambers.map((c) => estimate(at(c)).skidpadAcc);
+    for (let i = 1; i < quick.length; i++) expect(quick[i]!, `${cambers[i]}°`).toBeLessThan(quick[i - 1]!);
+    const driven = [-3, 1].map((c) => runSkidpad(free(at(c))).result.limitAy);
+    expect(Math.abs(quick[0]! / quick[4]! - driven[0]! / driven[1]!)).toBeLessThan(0.02);
+  }, 60_000);
+
+  it('the estimate stands above the free car by the drag of the tyres in the turn, for the softest car too', () => {
+    // The 2CV leans its wheels some 8° out of the turn: without the camber thrust the estimate stood a half above it.
+    for (const id of ['trailing-arm citroen-2cv', 'catalogue civic-type-r-fk8', 'double-wishbone mazda-mx5-nd', 'twist-beam zaz-1102']) {
+      const d = CARS_SHOWN.get(id)!;
+      const share = runSkidpad(free(d)).result.limitAy / estimate(d).skidpadAcc;
+      expect(share, id).toBeGreaterThan(0.75);
+      expect(share, id).toBeLessThan(0.95);
+    }
+  }, 60_000);
 });
 
 describe('the step of the steering', () => {

@@ -38,7 +38,7 @@ import {
   type QuarterLinear, type QuarterMode, type RoughRoadEstimate,
 } from './evaluate.ts';
 import { comfortBands, type ComfortBand } from './comfort.ts';
-import { inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { camberThrustN, inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreAt, type Tyre } from '../vehicle/tyre.ts';
 import { patchLengthM } from '../vehicle/tyre-data.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 
@@ -147,10 +147,11 @@ export interface ChassisPerformance {
    *  oversteering car, m/s (Infinity when it understeers). The compliance is illustrative, the same for every car
    *  (COMPLIANCE_ILLUSTRATIVE): the spec has no bush rates (docs/suspension-model.md). */
   understeerPerG: number;
-  understeerTerms: UndersteerTerms;
+  readonly understeerTerms: UndersteerTerms;
   criticalSpeedMs: number;
   /** Steady skidpad limit, m/s², and the axle that saturates first (0 front, 1 rear). The tyres' peaks at the turn's
-   *  loads, as the lap has it: nothing pulls the car against its tyres' drag, which costs the free car some 15 %. */
+   *  loads, as the lap has it, less what their lean to the road costs, which the lap leaves out. Nothing pulls the car
+   *  against its tyres' drag, which costs the free car some 15 %. */
   skidpadAcc: number;
   limitAxle: 0 | 1;
   /** Lateral acceleration at which the car would tip, m/s²: half the mean track over the centre of mass height, less
@@ -592,23 +593,32 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
     staticN: [staticN[0]!, staticN[1]!], compliance: COMPLIANCE_ILLUSTRATIVE,
   };
   const sweep = (terms: TurnTerms): number => linearSlope((a) => understeerAngle(turnCar, a, terms));
-  const upTo = { transfer: false, aligning: false, compliance: false, camber: false };
-  const kTyres = sweep({ ...upTo });
-  const kTransfer = sweep({ ...upTo, transfer: true });
-  const kAligning = sweep({ ...upTo, transfer: true, aligning: true });
-  const kCompliance = sweep({ ...ALL_TURN_TERMS, camber: false });
-  const kCamber = sweep(ALL_TURN_TERMS);
+  const kSlip = sweep(ALL_TURN_TERMS);
   const kRollSteer = linearSlope((a) => steerOf(1, a * suspensionShare) - steerOf(0, a * suspensionShare));
-  const understeerPerG = kCamber + kRollSteer;
+  const understeerPerG = kSlip + kRollSteer;
+  // The parts cost four more sweeps, and only the breakdown's chart reads them: solved when asked.
+  let parts: UndersteerTerms | null = null;
+  const understeerTerms = (): UndersteerTerms => {
+    const upTo: TurnTerms = { transfer: false, aligning: false, compliance: false, camber: false };
+    const kTyres = sweep(upTo);
+    const kTransfer = sweep({ ...upTo, transfer: true });
+    const kAligning = sweep({ ...upTo, transfer: true, aligning: true });
+    const kCompliance = sweep({ ...ALL_TURN_TERMS, camber: false });
+    return {
+      tyres: kTyres, transfer: kTransfer - kTyres, aligning: kAligning - kTransfer, compliance: kCompliance - kAligning,
+      camber: kSlip - kCompliance, rollSteer: kRollSteer,
+    };
+  };
   const L = c.wheelbaseM;
   const criticalSpeedMs = understeerPerG < 0 ? Math.sqrt((-L * G) / understeerPerG) : Infinity;
 
-  // Skidpad: the highest lateral acceleration both axles can hold at their loads and cambers.
+  // Skidpad: the highest lateral acceleration both axles can hold at their loads and cambers: D_y with the camber thrust,
+  // which takes from a tyre that leans out of the turn and gives to one that leans in.
   const holds = (a: number): -1 | 0 | 1 => {
     for (const k of [0, 1] as const) {
       const [fzL, fzR] = loads(k, a, true);
       const [gL, gR] = inclinations(k, a, true);
-      const peak = lateralPeakN(tyre.set, fzL, gL) + lateralPeakN(tyre.set, fzR, gR);
+      const peak = lateralPeakN(tyre.set, fzL, gL) + camberThrustN(tyre.set, fzL, gL) + lateralPeakN(tyre.set, fzR, gR) + camberThrustN(tyre.set, fzR, gR);
       if (m * a * share[k] > peak) return k;
     }
     return -1;
@@ -777,9 +787,8 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
     geometricShare: geometric / totalTransfer,
     elasticShare: elastic / totalTransfer,
     understeerPerG,
-    understeerTerms: {
-      tyres: kTyres, transfer: kTransfer - kTyres, aligning: kAligning - kTransfer, compliance: kCompliance - kAligning,
-      camber: kCamber - kCompliance, rollSteer: kRollSteer,
+    get understeerTerms() {
+      return (parts ??= understeerTerms());
     },
     criticalSpeedMs,
     skidpadAcc,
