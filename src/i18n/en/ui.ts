@@ -301,6 +301,5 @@ export const UI_EN: Record<string, string> = {
   'Тертя {mu} за {c} °C ({status}), для типу шин, а не марки. Крива ковзання лишається від штатних.':
     'Friction {mu} at {c} °C ({status}), for a type of tire, not a brand. The slip curve stays that of the car’s own.',
   'виміряно': 'measured',
-  'за переказом тестів': 'from accounts of tests',
   'оцінка': 'estimate',
 };

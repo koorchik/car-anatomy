@@ -16,8 +16,11 @@ import { IceRun, iceFacts, iceUnder } from '../src/drive-layout/ice-rig.ts';
 import { AwdRig } from '../src/drivetrain/awd-rig.ts';
 import { HILL_HOLD_S } from '../src/drivetrain/diff-rig.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
+import { neighbourHref, neighbours } from '../src/shell/catalogue.ts';
+import { parseRoute } from '../src/shell/routes.ts';
 import { icyRoadShare, SHOD_ROAD, SHOD_TYPES, shodShare, SHOES, shoeOf } from '../src/tyres/shod.ts';
 import { surfaceGrip, treadTemperature } from '../src/tyres/grip.ts';
+import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
 import { fourOrWinter } from '../src/ui/drivetrains/four-or-winter.ts';
 import { fourOrWinterText } from '../src/ui/drivetrains/four-or-winter-text.ts';
 import { k2RaceRequests } from '../src/ui/drivetrains/k2-race.ts';
@@ -26,6 +29,7 @@ import { applyAwdScene, stepsOf } from '../src/ui/drivetrains/layout/awd-steps.t
 import { COMPARE_CARS, raceOf } from '../src/ui/drivetrains/race.ts';
 import { num } from '../src/ui/drivetrains/words.ts';
 import { DEFAULT_DRIVE_SETTINGS, roadMu } from '../src/ui/gearboxes/drive-panel.ts';
+import { shoeNote } from '../src/ui/widgets/shoe.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
@@ -81,6 +85,20 @@ describe('a type of tyre', () => {
         const share = roadShareOf(race.record, race.setup);
         for (const request of k2RaceRequests(race)) expect(request.surfaceMu).toEqual([share, share, share, share]);
       }
+  });
+
+  it('says measured only of a figure a test gave: an account of one, and all between the tests, is an estimate', () => {
+    expect(shoeNote('winter', 'snow')).toMatch(/0,34 .*\(виміряно\)/);
+    expect(shoeNote('touring', 'snow')).toMatch(/0,16 .*\(виміряно\)/);
+    // docs/research/tyres.md marks these [В]: nobody has read the tests themselves.
+    for (const [type, surface] of [['nordic', 'snow'], ['studded', 'snow'], ['offroad', 'wet']] as const) expect(shoeNote(type, surface), `${type} ${surface}`).toContain('(оцінка)');
+    for (const type of SHOD_TYPES) expect(shoeNote(type, 'ice'), type).toContain('(оцінка)');
+    expect(shoeNote('winter', 'dry', SHOD_ROAD.ice)).toContain('(оцінка)');
+  });
+
+  it('goes with the visitor to the next layout, as the scene does', () => {
+    const { next } = neighbours(DRIVETRAIN_CATALOGUE, parseRoute('#/drivetrains/fwd?s=ice&t=winter'))!;
+    expect(parseRoute(neighbourHref(DRIVETRAIN_CATALOGUE, parseRoute('#/drivetrains/fwd?s=ice&t=winter'), next)).query).toMatchObject({ s: 'ice', t: 'winter' });
   });
 
   it('moves the road of the car in the gearbox section', () => {

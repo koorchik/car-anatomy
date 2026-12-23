@@ -9,7 +9,7 @@ import { parseRoute } from '../../shell/routes.ts';
 import type { Celsius } from '../../shared/units.ts';
 import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
 import { SHOD_ROAD, SHOES, type Shoe } from '../../tyres/shod.ts';
-import { TYRE_TYPES, type FigureStatus } from '../../tyres/types.ts';
+import { TYRE_TYPES } from '../../tyres/types.ts';
 import { SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
@@ -18,12 +18,6 @@ export const shoeName = (shoe: Shoe): string => (shoe === 'weather' ? t('За п
 
 export const shoeSelectHtml = (id: string): string =>
   `<select id="${id}">${SHOES.map((s) => `<option value="${s}">${shoeName(s)}</option>`).join('')}</select>`;
-
-const STATUS: Record<FigureStatus, () => string> = {
-  measured: () => t('виміряно'),
-  secondary: () => t('за переказом тестів'),
-  estimate: () => t('оцінка'),
-};
 
 /** What the choice holds on this road: a line under the control. */
 export function shoeNote(shoe: Shoe, surface: SurfaceId, road: Celsius = SHOD_ROAD[surface]): string {
@@ -34,9 +28,10 @@ export function shoeNote(shoe: Shoe, surface: SurfaceId, road: Celsius = SHOD_RO
   }
   const tread = treadTemperature(surface, road);
   const { mu, reference } = surface === 'ice' ? { mu: null, reference: road } : TYRE_TYPES[shoe][surface];
-  // Away from the temperature of the test, and on ice, the figure is our curve between the tests.
-  const status = mu !== null && tread === reference ? mu.status : 'estimate';
-  return t('Тертя {mu} за {c} °C ({status}), для типу шин, а не марки. Крива ковзання лишається від штатних.', { mu: num(surfaceGrip(shoe, surface, tread), 2), c: num(road), status: STATUS[status]() });
+  // Away from the temperature of the test, and on ice, the figure is our curve between the tests. One known only from
+  // someone's account of a test is no measurement either: the comparison of tyres marks it as an estimate too.
+  const status = mu?.status === 'measured' && tread === reference ? t('виміряно') : t('оцінка');
+  return t('Тертя {mu} за {c} °C ({status}), для типу шин, а не марки. Крива ковзання лишається від штатних.', { mu: num(surfaceGrip(shoe, surface, tread), 2), c: num(road), status });
 }
 
 /** The comparison of tyres on this type, road and car; null while the site has no such page. */
