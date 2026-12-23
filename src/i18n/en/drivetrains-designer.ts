@@ -232,8 +232,8 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
     'In a turn of {r} m radius on dry asphalt the shafts wind up to {nm} N·m at the wheels, and the tires have to slip. On snow or dirt this does no harm.',
   'Підключай другу вісь лише на слизькому або постав міжосьовий диференціал.': 'Engage the second axle only on slippery ground, or fit a center differential.',
   'Муфта опирається повороту': 'The clutch resists the turn',
-  'У повороті радіусом {r} м осі хочуть крутитися по-різному, а муфта весь час тягне їх одну до одної: {nm} Н·м на колесах. Відпустити її нікому.':
-    'In a turn of {r} m radius the axles want to turn at different speeds, and the clutch keeps pulling them together: {nm} N·m at the wheels. Nothing lets it go.',
+  'У повороті радіусом {r} м осі хочуть крутитися по-різному, а муфта весь час тягне їх одну до одної: {nm} Н·м на колесах. Вона не відпускає осей, хоч обидві тримають дорогу.':
+    'In a turn of {r} m radius the axles want to turn at different speeds, and the clutch keeps pulling them together: {nm} N·m at the wheels. It does not let the axles go although both of them hold the road.',
   'Колесо в повітрі зупиняє вісь: {axle}': 'A wheel in the air stops the axle: {axle}',
   'Самоблок множить момент слабшого колеса. Колесо, що висить, не бере нічого, тож і друге майже не тягне.': 'The limited slip multiplies the torque of the weaker wheel. A hanging wheel takes none, so the other barely pulls either.',
   'Допоможе попередній натяг, замок або гальма, що тримають колесо.': 'Preload, a lock or brakes that hold the wheel will help.',
