@@ -87,6 +87,11 @@ export interface Finding {
   note?: string;
   /** The record has no such field: the site states the number in a text or leaves it out. */
   absent?: true;
+  /**
+   * «tests/suspension-tyre.test.ts#the name of the test»: a table taken over whole, which that test compares with the
+   * document's file. The document then stands for every figure under the field, and `found` says what was taken.
+   */
+  checked?: string;
 }
 
 /** Fields that were looked for and not found, so that nobody looks in the same places again. */

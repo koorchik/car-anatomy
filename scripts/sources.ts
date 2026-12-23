@@ -37,7 +37,7 @@ import { agreement } from './sources/compare.ts';
 import { coverageOf, slips, wholeCoverage } from './sources/coverage.ts';
 import { domainById, domainOfRecord } from './sources/domains.ts';
 import { STATES } from './sources/figures.ts';
-import { NO_LFS, download, hasLfs, hashOf, heldAs, hiddenAddresses, libraryAddress, libraryDir, manifest, put, searchTexts, textFile, textOfDocument } from './sources/library.ts';
+import { NO_LFS, download, hasLfs, hashOf, heldAs, hiddenAddresses, libraryAddress, libraryDir, foreignRows, manifest, put, searchTexts, textFile, textOfDocument } from './sources/library.ts';
 import { decodePage, pageFile } from './sources/page-text.ts';
 import { placeOf, recordExists, recordNames } from './sources/records.ts';
 import {
@@ -155,7 +155,8 @@ const writeText = (doc: Doc): boolean => {
   return text !== null;
 };
 const hidden = hiddenAddresses(DIR);
-const writeManifest = (all: readonly Doc[]): void => put(DIR, 'manifest.jsonl', manifest(all, hidden));
+const listOf = (all: readonly Doc[]): string => manifest(all, hidden) + foreignRows(all, DIR).map((row) => `${row}\n`).join('');
+const writeManifest = (all: readonly Doc[]): void => put(DIR, 'manifest.jsonl', listOf(all));
 
 function clone(): void {
   if (existsSync(DIR)) {
@@ -364,11 +365,12 @@ async function check(): Promise<void> {
     if (bad) wrong++;
   }
   const list = join(DIR, 'manifest.jsonl');
-  if (!existsSync(list) || readFileSync(list, 'utf8') !== manifest(docs, hidden)) {
+  if (!existsSync(list) || readFileSync(list, 'utf8') !== listOf(docs)) {
     say('manifest.jsonl does not match the register: node scripts/sources.ts manifest');
     wrong++;
   }
-  say(`${docs.filter((d) => d.file).length} documents, ${wrong} not in order.`);
+  const foreign = foreignRows(docs, DIR).length;
+  say(`${docs.filter((d) => d.file).length} documents, ${wrong} not in order${foreign ? `; ${foreign} more belong to another branch` : ''}.`);
   process.exitCode = wrong ? 1 : 0;
 }
 

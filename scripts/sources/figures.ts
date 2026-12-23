@@ -78,7 +78,8 @@ export function originOf(record: string, { path, value }: Figure, trust: Readonl
   for (const fact of factsFor(record)) {
     if (isFinding(fact)) {
       const i = [fact.field].flat().indexOf(path);
-      if (i >= 0 && !fact.absent && supports(fact, i, path, value)) found.push(fact);
+      if (fact.checked && [fact.field].flat().some((field) => covers(field, path))) found.push(fact);
+      else if (i >= 0 && !fact.absent && supports(fact, i, path, value)) found.push(fact);
     } else if (isBasis(fact)) {
       for (const field of [fact.field].flat()) if (covers(field, path)) said.push({ path: field, basis: fact });
     }

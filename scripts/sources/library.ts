@@ -93,6 +93,17 @@ export function hiddenAddresses(dir = libraryDir()): Map<string, string> {
   return new Map(rows.flatMap((r) => (r.hidden && r.url ? [[r.id, r.url] as const] : [])));
 }
 
+/** Rows of the library's list whose documents lie there but are not in this register: another branch is adding them. */
+export function foreignRows(docs: readonly Doc[], dir = libraryDir()): string[] {
+  const list = join(dir, 'manifest.jsonl');
+  if (!existsSync(list)) return [];
+  const known = new Set(docs.map((d) => d.id));
+  return readFileSync(list, 'utf8').split('\n').filter(Boolean).filter((line) => {
+    const { id, file } = JSON.parse(line) as { id: string; file: string };
+    return !known.has(id) && existsSync(join(dir, file));
+  });
+}
+
 /** What the library says about itself, from the register, so that the two cannot drift apart. */
 export const manifest = (docs: readonly Doc[], hidden: ReadonlyMap<string, string> = new Map()): string =>
   docs

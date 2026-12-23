@@ -9,7 +9,7 @@ import { coverageOf, slips } from '../scripts/sources/coverage.ts';
 import { DOMAINS, domainById, domainOfFile, domainOfRecord } from '../scripts/sources/domains.ts';
 import { figuresIn, originOf } from '../scripts/sources/figures.ts';
 import { placeOf, recordExists, recordNames } from '../scripts/sources/records.ts';
-import { BASES, MODEL_BASES, MODEL_KINDS, documents, factRecords, factsOf, isBasis, models, openOf } from '../scripts/sources/register.ts';
+import { BASES, MODEL_BASES, MODEL_KINDS, documents, factRecords, factsOf, isBasis, isFinding, models, openOf } from '../scripts/sources/register.ts';
 import { readFile, statedFiles } from '../scripts/sources/stated.ts';
 
 const docs = new Map(documents().map((d) => [d.id, d]));
@@ -78,6 +78,21 @@ describe('our own word on a figure', () => {
   });
 });
 
+/** Why the test «tests/x.test.ts#its name» does not count, or nothing. */
+function noTest(t: string): string | null {
+  const at = t.indexOf('#');
+  const file = t.slice(0, at);
+  // A quote inside a name is escaped in the file of the test.
+  return at > 0 && existsSync(file) && readFileSync(file, 'utf8').replaceAll("\\'", "'").includes(t.slice(at + 1)) ? null : `no ${t}`;
+}
+
+describe('a table taken over whole', () => {
+  it('names the test that compares it with the document’s file', () => {
+    const wrong = factRecords().flatMap((record) => factsOf(record).filter(isFinding).flatMap((f) => (f.checked && noTest(f.checked) ? [`${record}: ${noTest(f.checked)}`] : [])));
+    expect(wrong).toEqual([]);
+  });
+});
+
 describe('the entries of the physics', () => {
   const carried = new Set(code().flatMap((f) => f.carriers.map((c) => c.id)));
 
@@ -108,13 +123,7 @@ describe('the entries of the physics', () => {
   it('are proved by tests that are there; only an estimate may have none', () => {
     const wrong = entries.flatMap((m) => [
       ...(m.tests.length === 0 && m.basis !== 'estimate' ? [`${m.id}: which test proves it?`] : []),
-      ...m.tests.flatMap((t) => {
-        const at = t.indexOf('#');
-        const file = t.slice(0, at);
-        // A quote inside a name is escaped in the file of the test.
-        const there = at > 0 && existsSync(file) && readFileSync(file, 'utf8').replaceAll("\\'", "'").includes(t.slice(at + 1));
-        return there ? [] : [`${m.id}: no ${t}`];
-      }),
+      ...m.tests.flatMap((t) => (noTest(t) ? [`${m.id}: ${noTest(t)}`] : [])),
     ]);
     expect(wrong).toEqual([]);
   });
