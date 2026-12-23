@@ -53,6 +53,8 @@ export const GAS_COLORS = {
   /** The light a combustion throws on the chamber walls. */
   flame: '#ff8a3a',
 } as const;
+/** The intake and the exhaust valves on a dial or a chart: the colours of their strokes in the firing diagram. */
+export const VALVE_SIDES = { intake: '#62c6ec', exhaust: '#a96ca2' } as const;
 
 /**
  * The gas inside a cylinder by its temperature, kelvin: blue while it is cold, as the intake stroke's, violet once

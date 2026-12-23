@@ -54,7 +54,7 @@ export class Control {
     }
     const value = picked ?? spec.value(run);
     if (Number(input.value) !== value) input.value = String(value);
-    const text = spec.text(value);
+    const text = spec.text(value, run);
     if (this.value) {
       input.setAttribute('aria-valuetext', text);
       this.value.textContent = text;

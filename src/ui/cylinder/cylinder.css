@@ -58,6 +58,26 @@
   overflow: hidden;
 }
 
+.cyl-chart {
+  position: relative;
+}
+
+/* Over the empty corner of the loop: right and high there is neither curve nor axis. */
+.cyl-near {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: auto;
+  min-height: 26px;
+  padding: 2px var(--s-2);
+  font-size: 13px;
+}
+
+.cyl-near[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--petrol-deep);
+}
+
 .cyl-chart-angle {
   flex-grow: 1.35;
 }
@@ -178,6 +198,89 @@
 
 .cyl-control-best {
   margin-top: var(--s-2);
+}
+
+/* The dial of the valves: its ring, and the four events in words. */
+.cyl-dial svg {
+  display: block;
+  width: min(100%, 236px);
+  margin: 0 auto;
+  user-select: none;
+}
+
+.cyl-dial path,
+.cyl-dial-ring {
+  fill: none;
+}
+
+.cyl-dial-cross,
+.cyl-dial-ring {
+  stroke: var(--rule);
+}
+
+.cyl-dial-arc {
+  stroke-width: 9;
+}
+
+.cyl-dial-factory {
+  stroke-width: 3;
+  opacity: 0.55;
+  stroke-dasharray: 2 4;
+}
+
+.cyl-dial-hand {
+  stroke: var(--bone);
+  stroke-width: 2;
+  fill: var(--bone);
+}
+
+.cyl-dial text {
+  font-size: 12px;
+  text-anchor: middle;
+  fill: var(--bone-dim);
+}
+
+.cyl-dial .cyl-dial-overlap {
+  fill: var(--bone);
+}
+
+.cyl-dial-knob {
+  stroke: var(--bone);
+  stroke-width: 2;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cyl-dial-knob.focus,
+.cyl-dial-knob.held {
+  stroke: var(--ignition);
+  stroke-width: 4;
+}
+
+.cyl-dial-events {
+  display: grid;
+  gap: var(--s-1);
+  margin: var(--s-2) 0 var(--s-4);
+  font-size: 14.5px;
+}
+
+.cyl-dial-event {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.cyl-dial-event i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.cyl-dial-event output {
+  margin-left: auto;
+  font-weight: 500;
 }
 
 .cyl-buttons {
@@ -315,6 +418,15 @@
   .cyl-tabs {
     display: flex;
     align-self: flex-start;
+  }
+
+  .cyl-tabs button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+
+  .cyl-near {
+    display: none;
   }
 
   .cyl-result {

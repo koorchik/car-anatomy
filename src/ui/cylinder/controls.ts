@@ -4,15 +4,17 @@
 import { OCTANE_CHECKED } from '../../combustion/knock.ts';
 import { FUELS } from '../../designer/fuels.ts';
 import { t } from '../../i18n/t.ts';
-import type { CrankDegrees, CrankRpm } from '../../shared/units.ts';
+import type { BarGauge, CrankDegrees, CrankRpm, Millimetres } from '../../shared/units.ts';
 import type { CylinderRun } from './run.ts';
-import { COMPRESSION, LAMBDA, PETROLS, rpmRange, RPM_STEP, SPARK_FROM, SPARK_TO, type CylinderSetup } from './setup.ts';
-import { angleText, fmt } from './words.ts';
+import { BOOST, COMPRESSION, EVENTS, LAMBDA, LIFT, PETROLS, rpmRange, RPM_STEP, SPARK_FROM, SPARK_TO, THROTTLE, type CylinderSetup, type LiftKey, type ValveKey } from './setup.ts';
+import { angleText, bar, eventText, fmt } from './words.ts';
 
-export type ControlKey = 'spark' | 'compression' | 'lambda' | 'fuel' | 'rpm';
+export type ControlKey = 'spark' | 'compression' | 'lambda' | 'fuel' | 'rpm' | 'throttle' | 'boost' | ValveKey | LiftKey;
 
 export interface ControlSpec {
   key: ControlKey;
+  /** The panel shows it on the dial of the valves (valve-dial.ts) in place of a slider. */
+  onDial?: 'intake' | 'exhaust';
   label: string;
   /** Words at the ends of the slider. */
   ends?: readonly [string, string];
@@ -23,7 +25,7 @@ export interface ControlSpec {
   value(run: CylinderRun): number;
   /** Pointed at over the slider: the best spark, any other's own value as the engine left the factory. */
   mark(run: CylinderRun): number | null;
-  text(value: number): string;
+  text(value: number, run: CylinderRun): string;
   with(setup: CylinderSetup, value: number): CylinderSetup;
   /** What the control has to say at this setup: a limit of the model, or why it changes nothing. */
   note(run: CylinderRun): string | null;
@@ -97,4 +99,84 @@ const rpm: ControlSpec = {
   note: () => null,
 };
 
-export const CONTROLS: readonly ControlSpec[] = [spark, compression, fuel, lambda, rpm];
+/** Less than this in front of the valves the slider does not offer. */
+const LEAST_INLET = 0.3e5;
+
+const throttle: ControlSpec = {
+  key: 'throttle',
+  label: t('Дросель'),
+  ends: [t('прикрито'), t('відкрито')],
+  range: (run) => {
+    const open = run.inletAt({ ...run.setup, throttle: 1 });
+    return { ...THROTTLE, from: open ? Math.max(THROTTLE.from, Math.ceil((100 * LEAST_INLET) / open) / 100) : THROTTLE.from };
+  },
+  value: (run) => run.setup.throttle,
+  mark: () => 1,
+  text: (value, run) => {
+    const inlet = run.inletAt({ ...run.setup, throttle: value });
+    return inlet === null ? '' : t('{p} перед клапанами', { p: bar(inlet, 2) });
+  },
+  with: (setup, value) => ({ ...setup, throttle: value }),
+  note: (run) => {
+    const inlet = run.inletAt(run.setup);
+    const boost = run.boostAt(run.setup);
+    if (inlet === null || run.setup.throttle < 1 || inlet < 1.07e5 * (1.013 + boost)) return null;
+    if (boost > 0) return t('Понад тиск наддуву додано те, що в справжньому двигуні дотискають хвилі в трубах: самих хвиль модель не має.');
+    return t('Наддуву тут немає. Понад атмосферу додано те, що в справжньому двигуні дотискають хвилі в трубах: самих хвиль модель не має.');
+  },
+};
+
+const boost: ControlSpec = {
+  key: 'boost',
+  label: t('Наддув'),
+  range: () => BOOST,
+  value: (run) => run.boostAt(run.setup),
+  mark: (run) => (run.boosted ? run.boostAt({ ...run.setup, boost: null }) : null),
+  text: (value) => (value === 0 ? t('немає') : t('+{p} бар', { p: fmt(value, 2) })),
+  with: (setup, value) => ({ ...setup, boost: value as BarGauge }),
+  note: (run) => {
+    if (run.boostAt(run.setup) === 0) return null;
+    if (run.boosted && !run.turbocharged) return t('Нагнітач крутить сам колінвал. Роботу на це тут не відраховано.');
+    const added = run.boosted ? '' : `${t('Сам цей двигун наддуву не має.')} `;
+    return `${added}${t('Турбіна тримає у вихлопі такий самий тиск, який дає на впуску; повітря після неї охолоджено.')}`;
+  },
+};
+
+const valveEvent = (key: ValveKey, onDial: 'intake' | 'exhaust', centre: 'top' | 'bottom', label: string): ControlSpec => ({
+  key,
+  onDial,
+  label,
+  range: () => ({ ...EVENTS[key], step: 1 }),
+  value: (run) => run.setup[key],
+  mark: (run) => run.factory[key],
+  text: (value) => eventText(value, centre),
+  with: (setup, value) => ({ ...setup, [key]: value as CrankDegrees }),
+  note: () => null,
+});
+
+const valveLift = (key: LiftKey, label: string): ControlSpec => ({
+  key,
+  label,
+  range: (run) => ({ ...LIFT, to: Math.min(LIFT.to, Math.ceil(run.factory[key] * 1.3)) }),
+  value: (run) => run.setup[key],
+  mark: (run) => run.factory[key],
+  text: (value) => t('{n} мм', { n: fmt(value, 1) }),
+  with: (setup, value) => ({ ...setup, [key]: value as Millimetres }),
+  note: () => null,
+});
+
+export const CONTROLS: readonly ControlSpec[] = [
+  spark,
+  throttle,
+  boost,
+  compression,
+  fuel,
+  lambda,
+  rpm,
+  valveEvent('exhaustOpens', 'exhaust', 'bottom', t('Випуск відкривається')),
+  valveEvent('exhaustCloses', 'exhaust', 'top', t('Випуск закривається')),
+  valveEvent('intakeOpens', 'intake', 'top', t('Впуск відкривається')),
+  valveEvent('intakeCloses', 'intake', 'bottom', t('Впуск закривається')),
+  valveLift('exhaustLift', t('Підйом випускних')),
+  valveLift('intakeLift', t('Підйом впускних')),
+];

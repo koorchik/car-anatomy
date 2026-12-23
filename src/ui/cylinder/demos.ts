@@ -3,16 +3,17 @@
 // words claim only what tests/cylinder-setup.test.ts holds for every engine of the page's list. Pure.
 
 import { t } from '../../i18n/t.ts';
-import type { CrankDegrees } from '../../shared/units.ts';
+import type { BarGauge, CrankDegrees, Millimetres } from '../../shared/units.ts';
+import type { Closeup } from './charts.ts';
 import type { ControlKey } from './controls.ts';
-import { exhaustChange, workChange } from './figures.ts';
+import { exhaustChange, loopShare, loopText, workChange } from './figures.ts';
 import type { CylinderCycle, CylinderRun } from './run.ts';
 import { clampSpark, COMPRESSION, type CylinderSetup } from './setup.ts';
-import { angleText, bar, celsius, fmt, percent } from './words.ts';
+import { angleText, bar, celsius, eventText, fmt, percent } from './words.ts';
 
-export type DemoId = 'cycle' | 'spark' | 'knock' | 'compression' | 'mixture';
+export type DemoId = 'cycle' | 'spark' | 'knock' | 'compression' | 'throttle' | 'mixture' | 'valves' | 'boost';
 
-/** What of the cycle a step plays: signed degrees from firing TDC, −360 to 360. */
+/** What of the cycle a step plays: signed degrees from firing TDC, −360 to 360; one over the overlap ends past 360. */
 export interface Stretch {
   from: number;
   to: number;
@@ -20,6 +21,8 @@ export interface Stretch {
   loop: boolean;
   /** Of the page's readable speed. */
   pace: number;
+  /** The angle that says the most to a visitor who asked for less motion, where it is not the peak. */
+  still?: number;
 }
 
 export interface CylinderStep {
@@ -31,6 +34,11 @@ export interface CylinderStep {
   stretch: Stretch;
   /** The dot draws the curve as it goes. */
   draws?: boolean;
+  /** The volume chart's bottom close by, and only the volume chart on a phone. */
+  closeup?: Closeup;
+  byVolume?: boolean;
+  /** Something the setup needs that takes more than a cycle to find: kept on the run (run.earlyClosing). */
+  finds?(run: CylinderRun): Generator<void, void, void>;
   /** Its knock may be heard. */
   heard?: boolean;
   /** The figures under the words, once the cycles are there. */
@@ -141,7 +149,7 @@ const LESS = 3;
  */
 const knocking = (run: CylinderRun): Partial<CylinderSetup> => {
   const own = run.factory.compression;
-  return { compression: run.boosted ? Math.max(COMPRESSION.from + 1.5, own) : Math.max(own, Math.min(12.5, own + LESS)), fuel: 'ai92' };
+  return { compression: run.boosted ? Math.max(COMPRESSION.from + 1.5, Math.min(own, 9.5)) : Math.max(own, Math.min(12.5, own + LESS)), fuel: 'ai92' };
 };
 /** What a cure did, or that at this compression no spark is late enough. */
 const cured = (a: CylinderCycle, text: string): string => (a.knock ? t('Стукає навіть з іскрою {angle}: для цього палива стиснення завелике.', { angle: sparkOf(a) }) : text);
@@ -276,7 +284,169 @@ const mixture: CylinderDemo = {
   ],
 };
 
-export const CYLINDER_DEMOS: readonly CylinderDemo[] = [cycle, spark, knock, compression, mixture];
+/** The gas exchange: down with the intake open after the exhaust stroke. */
+const exchange: Stretch = { from: 120, to: 580, loop: true, pace: 0.9, still: 450 };
+const release: Stretch = { from: 60, to: 370, loop: true, pace: 0.7, still: 180 };
+
+/** The lower loop's share of the work that is no longer little with the throttle open. */
+const DEAR = 0.1;
+/** The throttle of the demonstration: an even drive on a level road, about [estimate]. */
+const CRUISE = 0.45;
+/** A turbo's own engine without its boost too: at so little throttle there is none. */
+const open: Partial<CylinderSetup> = { boost: 0 as BarGauge };
+const closed: Partial<CylinderSetup> = { ...open, throttle: CRUISE };
+/** So short an opening has a low cam, as the engines with a variable lift have it. */
+const low = (run: CylinderRun): Partial<CylinderSetup> => ({ ...open, intakeLift: (run.factory.intakeLift / 2) as Millimetres });
+const early = (run: CylinderRun): Partial<CylinderSetup> => ({ ...low(run), intakeCloses: run.earlyClosing ?? run.factory.intakeCloses });
+
+const throttle: CylinderDemo = {
+  id: 'throttle',
+  title: t('Чому малий газ неощадний'),
+  controls: ['throttle', 'intakeCloses'],
+  steps: [
+    {
+      title: t('Дросель відкрито'),
+      text: t('Це низ великої петлі зблизька: поршень виштовхує старий газ і втягує нове повітря. Лінії йдуть поруч, тож це коштує мало.'),
+      setup: () => open,
+      stretch: exchange,
+      closeup: 'loop',
+      found: (_, a) => {
+        const said = t('Перед клапанами {p}, у вихлопі {q}: {loop}. ККД {e}.', { p: inletOf(a), q: outletOf(a), loop: loopText(a), e: efficiencyOf(a) });
+        return loopShare(a) > DEAR ? `${said} ${t('Це багато: клапани цього двигуна для таких обертів малі.')}` : said;
+      },
+    },
+    {
+      title: t('Дросель прикрито'),
+      text: t('Дросель лишає повітрю щілину, і поршень тягне його, наче крізь соломинку. Зафарбоване — робота, що йде лише на зміну газу.'),
+      setup: () => closed,
+      against: () => open,
+      stretch: exchange,
+      closeup: 'loop',
+      found: (_, a, b) => t('Перед клапанами {p}, у вихлопі {q}: {loop}. ККД {e} замість {f}.', { p: inletOf(a), q: outletOf(a), loop: loopText(a), e: efficiencyOf(a), f: efficiencyOf(b!) }),
+    },
+    {
+      title: t('Те саме повітря без щілини'),
+      text: t('Дросель відкрито, але впускні клапани піднімаються невисоко й зачиняються рано. Повітря стільки ж, а тягнути його легше. Бліда лінія — з дроселем.'),
+      finds: function* (run) {
+        run.earlyClosing ??= yield* run.sameAir({ ...run.factory, ...low(run) }, { ...run.factory, ...closed });
+      },
+      setup: early,
+      against: () => closed,
+      stretch: exchange,
+      closeup: 'loop',
+      found: (_, a, b) => t('Впуск закрито {angle}: {loop}, ККД {e} замість {f}, {w}.', { angle: eventText(a.setup.intakeCloses, 'bottom'), loop: loopText(a), e: efficiencyOf(a), f: efficiencyOf(b!), w: workChange(a, b!) }),
+    },
+  ],
+};
+
+/** When the exhaust opens in the three steps: the model's best lies near the middle one for every engine of the page. */
+const EXHAUST_OPENS = { early: 80 as CrankDegrees, right: 130 as CrankDegrees, late: 185 as CrankDegrees };
+const lets = (when: keyof typeof EXHAUST_OPENS) => (): Partial<CylinderSetup> => ({ exhaustOpens: EXHAUST_OPENS[when] });
+/** Valves too small for the revs let the gas out so slowly that an early exhaust is worth its price. */
+const slowOut = (early: CylinderCycle, right: CylinderCycle): boolean => early.record.sums.netWork >= right.record.sums.netWork;
+const opensAt = (c: CylinderCycle): string => eventText(c.setup.exhaustOpens, 'bottom');
+/** Both valves open together for so long at the last step, degrees. */
+const OVERLAP = 50;
+const overlapped = (run: CylinderRun, by: number): Partial<CylinderSetup> => ({ ...closed, intakeOpens: (run.factory.exhaustCloses - by) as CrankDegrees });
+const residualOf = (c: CylinderCycle): string => percent(c.record.sums.residual);
+
+const valves: CylinderDemo = {
+  id: 'valves',
+  title: t('Коли відкрити клапани'),
+  controls: ['exhaustOpens', 'intakeOpens'],
+  steps: [
+    {
+      title: t('Випуск зарано'),
+      text: t('Клапан відкрився, коли газ іще сильно тисне на поршень. Цей тиск міг би штовхати далі, а натомість одразу вилітає. Бліда лінія — вчасний випуск.'),
+      setup: lets('early'),
+      against: lets('right'),
+      stretch: release,
+      closeup: 'release',
+      found: (_, a, b) => {
+        const said = t('Випуск відкрито {angle} замість {before}: {w}.', { angle: opensAt(a), before: opensAt(b!), w: workChange(a, b!) });
+        return slowOut(a, b!) ? `${said} ${t('Клапани цього двигуна малі, газ виходить довго, тож йому вигідно починати й так рано.')}` : said;
+      },
+    },
+    {
+      title: t('Саме вчасно'),
+      text: t('Поршень уже майже внизу: штовхати далі майже нікуди, а газ устигає вирватися сам, доки поршень рушить угору.'),
+      setup: lets('right'),
+      against: lets('early'),
+      stretch: release,
+      closeup: 'release',
+      found: (run, a, b) => t('Випуск відкрито {angle}: {w}, {loop}. Завод відкриває {own}.', { angle: opensAt(a), w: workChange(a, b!), loop: loopText(a), own: eventText(run.factory.exhaustOpens, 'bottom') }),
+    },
+    {
+      title: t('Випуск запізно'),
+      text: t('Поршень дійшов донизу, а газ іще не вийшов. Тепер його доводиться виштовхувати вгору проти його ж тиску.'),
+      setup: lets('late'),
+      against: lets('right'),
+      stretch: release,
+      closeup: 'release',
+      found: (_, a, b) => t('Випуск відкрито {angle} замість {before}: {w}.', { angle: opensAt(a), before: opensAt(b!), w: workChange(a, b!) }),
+    },
+    {
+      title: t('Перекриття'),
+      text: t('Коло верхньої точки відкрито й випуск, і впуск. На малому газу тиск у вихлопі більший, тож старий газ вертається в циліндр і сповільнює полум’я.'),
+      setup: (run) => overlapped(run, OVERLAP),
+      against: (run) => overlapped(run, 0),
+      stretch: { from: 290, to: 440, loop: true, pace: 0.3, still: 360 },
+      closeup: 'loop',
+      found: (_, a, b) => t('Перекриття {d}: старого газу {n} замість {m}, полум’ю треба {f} повороту замість {g}.', { d: `${fmt(OVERLAP)}°`, n: residualOf(a), m: residualOf(b!), f: flameDegrees(a), g: flameDegrees(b!) }),
+    },
+  ],
+};
+
+const BOOSTED = 0.6 as BarGauge;
+/** The engine's own boost where it has one worth showing. */
+const pressed = (run: CylinderRun): Partial<CylinderSetup> => ({ boost: run.boostAt(run.factory) > BOOSTED ? null : BOOSTED });
+
+const boost: CylinderDemo = {
+  id: 'boost',
+  title: t('Наддув'),
+  controls: ['boost', 'spark'],
+  steps: [
+    {
+      title: t('Лише атмосфера'),
+      text: t('Повітря в циліндр заштовхує сам атмосферний тиск. Скільки його зайшло, стільки палива й можна спалити.'),
+      setup: () => ({ ...open, spark: 'most' }),
+      stretch: fire,
+      byVolume: true,
+      found: (_, { record }) => t('За цикл заходить {n} мг повітря, і це дає {j} Дж.', { n: fmt(record.sums.air * 1e6), j: fmt(record.sums.netWork) }),
+    },
+    {
+      title: t('Більше повітря'),
+      text: t('Турбіна чи нагнітач заштовхує більше повітря й палива, і петля вища. Але під більшим тиском суміш раніше спалахує сама.'),
+      setup: (run) => ({ ...pressed(run), spark: 'most' }),
+      against: () => ({ ...open, spark: 'most' }),
+      stretch: burst,
+      byVolume: true,
+      heard: true,
+      found: (run, a, b) => {
+        const more = t('Наддув {p}: повітря більше на {n} %, {w}.', { p: bar(run.boostAt(a.setup) * 1e5, 2), n: fmt(100 * (a.record.sums.air / b!.record.sums.air - 1)), w: workChange(a, b!) });
+        return a.knock ? `${more} ${t('Та {n} % заряду спалахує саме.', { n: fmt(a.knock.share * 100) })}` : more;
+      },
+    },
+    {
+      title: t('Іскра мусить чекати'),
+      text: t('Щоб не стукало, іскру дають пізніше, ніж хотілося б, і частина виграшу йде теплом у вихлоп. Тому такі двигуни здебільшого менше стискають заряд.'),
+      setup: pressed,
+      against: (run) => ({ ...pressed(run), spark: 'most' }),
+      stretch: fire,
+      byVolume: true,
+      found: (run, a, b) => {
+        if (a.knock) return t('Стукає навіть з іскрою {angle}: для цього палива тиску забагато.', { angle: sparkOf(a) });
+        if (sparkOf(a) === sparkOf(b!)) return t('Цей двигун не стукає й так: він стискає заряд лише в {n} раза.', { n: fmt(run.factory.compression, 1) });
+        return t('Іскра {angle} замість {before}: {w}, {t}.', { angle: sparkOf(a), before: sparkOf(b!), w: workChange(a, b!), t: exhaustChange(a, b!) });
+      },
+    },
+  ],
+};
+
+const inletOf = (c: CylinderCycle): string => bar(c.record.operating.intakePressure, 2);
+const outletOf = (c: CylinderCycle): string => bar(c.record.operating.exhaustPressure, 2);
+
+export const CYLINDER_DEMOS: readonly CylinderDemo[] = [cycle, spark, knock, compression, throttle, mixture, valves, boost];
 
 /** The record's value where the spark falls. */
 function sampleAt({ record }: CylinderCycle, of: 'pressure' | 'freshTemperature'): number {

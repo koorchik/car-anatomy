@@ -3,7 +3,7 @@
 
 import { KNOCK_SHOWN_DEG, ringingPressure } from '../../scene/cylinder/knock-ring.ts';
 import { signedAngle, type CylinderMoment } from '../../scene/cylinder/moment.ts';
-import { GAS_COLORS } from '../../scene/palette.ts';
+import { GAS_COLORS, VALVE_SIDES } from '../../scene/palette.ts';
 import { t } from '../../i18n/t.ts';
 import type { CylinderCycle } from './run.ts';
 import { fmt, STROKES } from './words.ts';
@@ -16,10 +16,16 @@ const PALE = 'rgba(236, 230, 214, 0.42)';
 const SPARK = '#9fd0ff';
 const FONT = '12px Fira Sans, sans-serif';
 const MARGIN = { left: 34, right: 10, top: 26, bottom: 20 };
-/** Under this height, px, the angle chart keeps no row for the words over it. */
+/** Under this height, px, the charts keep no row for the words over them. */
 const LOW = 120;
 
 export type ChartKind = 'volume' | 'angle';
+
+/**
+ * The bottom of the volume chart close by: 'loop' has the strokes that change the gas, a hundredth of the peak high;
+ * 'release' reaches up to where the exhaust opens.
+ */
+export type Closeup = 'loop' | 'release';
 
 export interface ChartCycle {
   shown: CylinderCycle;
@@ -51,6 +57,17 @@ function peakOf({ record, knock }: CylinderCycle): number {
   return most;
 }
 
+/** The top of the pressure axis close by, bar: over both pressures the valves meet, or over what an early exhaust lets go. */
+export function closeupTop(cycle: ChartCycle, look: Closeup): number {
+  let most = 0;
+  for (const { record: r } of cycle.before ? [cycle.shown, cycle.before] : [cycle.shown]) {
+    const { intakePressure, exhaustPressure } = r.operating;
+    // At 130° most exhausts are open: a chart that ends there shows how the pressure falls and not only that it does.
+    most = Math.max(most, 1.35 * intakePressure, 1.35 * exhaustPressure, look === 'release' ? 1.3 * r.pressure[Math.round(130 / r.step)]! : 0);
+  }
+  return Math.max(1.5, Math.ceil((most / 1e5) * 2) / 2);
+}
+
 export class CycleChart {
   readonly element = document.createElement('canvas');
   private readonly kind: ChartKind;
@@ -66,6 +83,7 @@ export class CycleChart {
   private most = 600;
   /** The dot draws the curve as it goes, from the start of the intake; otherwise the whole of it is there. */
   private draws = false;
+  private near: Closeup | null = null;
 
   constructor(kind: ChartKind) {
     this.kind = kind;
@@ -91,13 +109,25 @@ export class CycleChart {
   set(cycle: ChartCycle | null): void {
     this.cycle = cycle;
     if (cycle) {
-      this.top = pressureTop(cycle);
+      this.scale();
       // Less compression is a larger chamber: the axis holds both cycles.
       let most = 0;
       for (const { record } of cycle.before ? [cycle.shown, cycle.before] : [cycle.shown]) for (let i = 0; i < record.samples; i++) most = Math.max(most, record.volume[i]!);
       this.most = most * 1e6;
     }
     this.paint();
+  }
+
+  /** The bottom of the chart close by, or all of it. */
+  closeup(look: Closeup | null): void {
+    if (this.near === look) return;
+    this.near = look;
+    this.scale();
+    this.paint();
+  }
+
+  private scale(): void {
+    if (this.cycle) this.top = this.near ? closeupTop(this.cycle, this.near) : pressureTop(this.cycle);
   }
 
   /** Lets the dot draw the curve, or shows it whole. */
@@ -121,11 +151,16 @@ export class CycleChart {
       c.strokeStyle = CURVE;
       c.lineWidth = 2;
       c.lineJoin = 'round';
+      c.save();
+      this.clip(c);
       this.trace(c, shown, -360, signedAngle(m.angle));
       c.stroke();
+      c.restore();
     }
     const x = this.kind === 'volume' ? this.xOfVolume(m.volume) : this.xOfAngle(signedAngle(m.angle));
-    const y = this.yOf(ringingPressure(m.pressure, shown.knock, m.angle));
+    const high = this.yOf(ringingPressure(m.pressure, shown.knock, m.angle));
+    // Close by the peak is far over the chart: a hollow dot waits at its top till the pressure is back.
+    const y = Math.max(high, this.above);
     c.strokeStyle = RULE;
     c.lineWidth = 1;
     c.beginPath();
@@ -135,7 +170,7 @@ export class CycleChart {
     c.beginPath();
     c.arc(x, y, 5.5, 0, Math.PI * 2);
     c.fillStyle = BONE;
-    c.fill();
+    if (y === high) c.fill();
     c.lineWidth = 2;
     c.strokeStyle = CURVE;
     c.stroke();
@@ -156,7 +191,7 @@ export class CycleChart {
   }
 
   private get above(): number {
-    return this.kind === 'angle' && this.h < LOW ? 8 : MARGIN.top;
+    return this.h < LOW ? 8 : MARGIN.top;
   }
 
   private yOf(p: number): number {
@@ -172,7 +207,7 @@ export class CycleChart {
     c.font = FONT;
     const bottom = h - MARGIN.bottom;
     // Pressure up the side, in steps the height has room for.
-    const step = this.top / 20 > (h - 40) / 26 ? 40 : 20;
+    const step = this.near ? (this.top > 6 ? 2 : this.top > 3 ? 1 : 0.5) : this.top / 20 > (h - 40) / 26 ? 40 : 20;
     c.lineWidth = 1;
     c.textAlign = 'right';
     c.textBaseline = 'middle';
@@ -184,19 +219,21 @@ export class CycleChart {
       c.lineTo(w - MARGIN.right, y);
       c.stroke();
       c.fillStyle = DIM;
-      c.fillText(fmt(p), MARGIN.left - 5, y);
+      c.fillText(fmt(p, step < 1 ? 1 : 0), MARGIN.left - 5, y);
     }
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
     c.fillStyle = DIM;
     if (this.above === MARGIN.top) c.fillText(t('бар'), 4, 12);
-    else c.fillText(t('бар'), MARGIN.left + 4, this.above + 10);
+    else c.fillText(t('бар'), MARGIN.left + 4, this.near === 'loop' ? bottom - 5 : this.above + 10);
     c.textAlign = 'center';
     if (kind === 'volume') {
       const every = axisStep(this.most);
-      for (let v = 0; v <= this.most; v += every) c.fillText(fmt(v), this.xOfVolume(v / 1e6), h - 6);
-      c.textAlign = 'right';
-      c.fillText(t('об’єм, см³'), w - MARGIN.right, 12);
+      const low = this.above < MARGIN.top;
+      for (let v = low ? every : 0; v <= this.most; v += every) c.fillText(fmt(v), this.xOfVolume(v / 1e6), h - 6);
+      c.textAlign = 'left';
+      if (low) c.fillText(t('{n} см³', { n: fmt(0) }), MARGIN.left - 4, h - 6);
+      else c.fillText(t('об’єм, см³'), MARGIN.left + 6, 12);
     } else {
       const quarter = (w - MARGIN.left - MARGIN.right) / 4;
       for (let a = -360; a <= 360; a += 180) {
@@ -215,8 +252,11 @@ export class CycleChart {
       if (this.above === MARGIN.top && quarter > 62) [2, 3, 0, 1].forEach((stroke, i) => c.fillText(STROKES[stroke]!.toLocaleLowerCase(), MARGIN.left + quarter * (i + 0.5), 12));
     }
     if (!cycle) return;
+    c.save();
+    this.clip(c);
+    if (this.near === 'loop') this.levels(cycle.shown);
     if (cycle.before) this.curve(cycle.before, PALE, 1.5);
-    if (kind === 'volume' && !this.draws) {
+    if (kind === 'volume' && !this.draws && !this.near) {
       // The loop's area is the work: lightly filled between the two strokes that make it.
       c.globalAlpha = 0.13;
       c.fillStyle = CURVE;
@@ -225,8 +265,20 @@ export class CycleChart {
       c.fill();
       c.globalAlpha = 1;
     }
+    if (this.near && !this.draws) {
+      // What the strokes that change the gas cost is the other loop's area, in the colour of the air that is drawn in.
+      const gives = cycle.shown.record.sums.pumpingPressure < 0;
+      c.globalAlpha = 0.3;
+      c.fillStyle = gives ? CURVE : VALVE_SIDES.intake;
+      this.trace(c, cycle.shown, 180, 540);
+      c.closePath();
+      c.fill();
+      c.globalAlpha = 1;
+    }
     if (!this.draws) this.curve(cycle.shown, CURVE, 2);
+    c.restore();
     if (kind === 'angle') {
+      this.openValves(cycle.shown);
       const { knock, record } = cycle.shown;
       const words = this.above + (this.above === MARGIN.top ? 22 : 10);
       if (knock) {
@@ -247,6 +299,57 @@ export class CycleChart {
       c.fillStyle = SPARK;
       c.textAlign = 'right';
       c.fillText(t('іскра'), x - 4, words);
+    }
+  }
+
+  /** Nothing of a curve leaves the axes: close by, most of the cycle is over their top. */
+  private clip(c: CanvasRenderingContext2D): void {
+    c.beginPath();
+    c.rect(MARGIN.left, this.above - 2, this.w - MARGIN.left - MARGIN.right + 2, this.h - MARGIN.bottom - this.above + 3);
+    c.clip();
+  }
+
+  /** The pressures on the other side of the valves, which the piston works between. */
+  private levels({ record }: CylinderCycle): void {
+    const c = this.backCtx;
+    const { intakePressure, exhaustPressure } = record.operating;
+    const right = this.w - MARGIN.right;
+    // Where the two stand close together their words go to different sides of the lines.
+    const over = exhaustPressure >= intakePressure;
+    for (const [p, color, text, up] of [
+      [exhaustPressure, VALVE_SIDES.exhaust, t('у вихлопі {p}', { p: fmt(exhaustPressure / 1e5, 2) }), over],
+      [intakePressure, VALVE_SIDES.intake, t('перед клапанами {p}', { p: fmt(intakePressure / 1e5, 2) }), !over],
+    ] as const) {
+      const y = this.yOf(p);
+      c.strokeStyle = color;
+      c.lineWidth = 1;
+      c.setLineDash([5, 4]);
+      c.beginPath();
+      c.moveTo(MARGIN.left, y);
+      c.lineTo(right, y);
+      c.stroke();
+      c.setLineDash([]);
+      // A phone's chart is too low for words between its lines; the step and the line under it say the figures.
+      if (this.above < MARGIN.top) continue;
+      c.fillStyle = color;
+      c.textAlign = 'right';
+      c.fillText(text, right - 4, up ? y - 6 : y + 14);
+    }
+  }
+
+  /** When each side's valves stand open, as strips along the bottom of the angle chart. */
+  private openValves({ record }: CylinderCycle): void {
+    const c = this.backCtx;
+    const bottom = this.h - MARGIN.bottom;
+    const { intake, exhaust } = record.cylinder;
+    for (const [set, color, up] of [[exhaust, VALVE_SIDES.exhaust, 4], [intake, VALVE_SIDES.intake, 8]] as const) {
+      c.fillStyle = color;
+      // From −360 to 360 an opening may run over the edge: its two parts stand at both ends.
+      for (const turn of [-720, 0]) {
+        const from = Math.max(-360, set.opens + turn);
+        const to = Math.min(360, set.closes + turn);
+        if (to > from) c.fillRect(this.xOfAngle(from), bottom - up, this.xOfAngle(to) - this.xOfAngle(from), 3);
+      }
     }
   }
 

@@ -3,7 +3,7 @@
 import type { Petrol } from '../../combustion/cylinder.ts';
 import { FUELS, type FuelId } from '../../designer/fuels.ts';
 import type { Engine } from '../../engine/kinematics.ts';
-import type { CrankDegrees, CrankRpm, JoulesPerKg, KelvinAbsolute } from '../../shared/units.ts';
+import type { BarGauge, CrankDegrees, CrankRpm, JoulesPerKg, KelvinAbsolute, Millimetres } from '../../shared/units.ts';
 
 export type PetrolId = Exclude<FuelId, 'diesel'>;
 /** In the order of what each stands before it knocks. */
@@ -21,7 +21,21 @@ export interface CylinderSetup {
   lambda: number;
   fuel: PetrolId;
   spark: SparkChoice;
+  /** Pressure in front of the intake valves over the one with the throttle open: 1 is open. */
+  throttle: number;
+  /** What a charger adds to the outside's pressure; null leaves it as the engine has it at these revs. */
+  boost: BarGauge | null;
+  /** The valve events from firing TDC, as in src/engine/kinematics.ts, and the lifts of the valves. */
+  exhaustOpens: CrankDegrees;
+  exhaustCloses: CrankDegrees;
+  intakeOpens: CrankDegrees;
+  intakeCloses: CrankDegrees;
+  exhaustLift: Millimetres;
+  intakeLift: Millimetres;
 }
+
+export type ValveKey = 'exhaustOpens' | 'exhaustCloses' | 'intakeOpens' | 'intakeCloses';
+export type LiftKey = 'exhaustLift' | 'intakeLift';
 
 /**
  * The sliders. The spark's is in whole degrees from firing TDC: boost and a poor fuel hold it back well past TDC, and the
@@ -32,6 +46,19 @@ export const SPARK_TO = 30;
 export const COMPRESSION = { from: 7, to: 16, step: 0.1 } as const;
 export const LAMBDA = { from: 0.7, to: 1.4, step: 0.01 } as const;
 export const RPM_STEP = 100;
+/** The core stands less, but there the charge is mostly old gas and the flame dies. */
+export const THROTTLE = { from: 0.1, to: 1, step: 0.01 } as const;
+export const BOOST = { from: 0, to: 2, step: 0.05 } as const;
+/** Every engine of the catalogue has its events well inside, and each pair stays in its order. */
+export const EVENTS: Readonly<Record<ValveKey, { from: number; to: number }>> = {
+  exhaustOpens: { from: 70, to: 190 },
+  exhaustCloses: { from: 320, to: 400 },
+  intakeOpens: { from: 290, to: 400 },
+  intakeCloses: { from: 430, to: 680 },
+};
+export const LIFT = { from: 1, to: 25, step: 0.1 } as const;
+/** An opening shorter than this no cam gives [estimate]. */
+const SHORTEST_OPENING = 50;
 
 /** Middling revs, kept inside what the engine turns: where the page opens. */
 const PAGE_RPM = 3000;
@@ -50,16 +77,33 @@ const within = (v: number, from: number, to: number): number => Math.min(to, Mat
 /** Kept on the slider. */
 export const clampSpark = (spark: number): CrankDegrees => within(Math.round(spark), SPARK_FROM, SPARK_TO) as CrankDegrees;
 
+const round = (v: number, step: number): number => Math.round(v / step) / Math.round(1 / step);
+const event = (s: CylinderSetup, key: ValveKey): CrankDegrees => within(Math.round(s[key]), EVENTS[key].from, EVENTS[key].to) as CrankDegrees;
+const lift = (mm: number): Millimetres => round(within(mm, LIFT.from, LIFT.to), LIFT.step) as Millimetres;
+
 export function clampSetup(s: CylinderSetup, engine: Engine): CylinderSetup {
   const rpm = rpmRange(engine);
+  const intakeOpens = event(s, 'intakeOpens');
   return {
     rpm: within(Math.round(s.rpm / RPM_STEP) * RPM_STEP, rpm.from, rpm.to) as CrankRpm,
     compression: Math.round(within(s.compression, COMPRESSION.from, COMPRESSION.to) * 10) / 10,
     lambda: Math.round(within(s.lambda, LAMBDA.from, LAMBDA.to) * 100) / 100,
     fuel: PETROLS.includes(s.fuel) ? s.fuel : 'ai95',
     spark: typeof s.spark === 'number' ? clampSpark(s.spark) : s.spark,
+    throttle: round(within(s.throttle, THROTTLE.from, THROTTLE.to), THROTTLE.step),
+    boost: s.boost === null ? null : (round(within(s.boost, BOOST.from, BOOST.to), BOOST.step) as BarGauge),
+    exhaustOpens: event(s, 'exhaustOpens'),
+    exhaustCloses: event(s, 'exhaustCloses'),
+    intakeOpens,
+    intakeCloses: Math.max(event(s, 'intakeCloses'), intakeOpens + SHORTEST_OPENING) as CrankDegrees,
+    exhaustLift: lift(s.exhaustLift),
+    intakeLift: lift(s.intakeLift),
   };
 }
+
+/** Every key but the spark's: two setups with these alike have the same sparks to choose from. */
+const POINT_KEYS = ['rpm', 'compression', 'lambda', 'fuel', 'throttle', 'boost', 'exhaustOpens', 'exhaustCloses', 'intakeOpens', 'intakeCloses', 'exhaustLift', 'intakeLift'] as const satisfies ReadonlyArray<Exclude<keyof CylinderSetup, 'spark'>>;
+export const samePoint = (a: CylinderSetup, b: CylinderSetup): boolean => POINT_KEYS.every((key) => a[key] === b[key]);
 
 /** Under the bonnet the air comes in warmer than outside [estimate]; petrol's vapour has cooled it already. */
 const INTAKE_AIR = 312;
