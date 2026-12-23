@@ -233,7 +233,11 @@ export const UI_EN: Record<string, string> = {
   'Ще раз': 'Again',
   'Далі': 'Next',
   'Попередній або наступний крок': 'Previous or next step',
-  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts)
+  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, pedal.ts, speedo.ts)
+  'Газ': 'Gas',
+  'Педаль газу': 'Gas pedal',
+  'тисни і тримай': 'press and hold',
+  'Утримувати': 'Hold',
   'Вимкнути звук': 'Mute',
   'Увімкнути звук': 'Unmute',
   'Гучність': 'Volume',

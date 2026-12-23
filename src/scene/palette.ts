@@ -318,3 +318,12 @@ export const STOP_LAMP = '#ff3320';
 
 /** The most the tyre could give under the wheel now, behind the force it does give (src/scene/brakes/abs-corner.ts). */
 export const GRIP_LIMIT = '#ece6d6';
+
+/**
+ * Who slows the car in the brakes' scene 'Regeneration', in its column, its chart, its arrows and its balls of energy: the
+ * motors in the green of a motor that gives back, the pads in the red of friction's heat.
+ */
+export const BRAKING_SHARE = { motor: MOTOR_POWER.regen, friction: DRIVE_OVERLAY.heat } as const;
+
+/** The battery in the floor: how full it is, and the frost over a cold one. */
+export const TRACTION_BATTERY = { charge: '#4f9d8c', case: '#b9cbd3', cold: '#8fd6ff' } as const;
