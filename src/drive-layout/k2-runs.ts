@@ -63,6 +63,8 @@ export interface K2Ground {
   /** Ties the axles before the start or leaves them free: the centre's lock, or a part-time drive's dog. Only a car with
    *  one takes it; absent, the car starts as its record has it. */
   lockCentre?: boolean;
+  /** How far the clutch beside the centre gears is closed, 0 to 1 (a DCCD's level); absent: open. A car without one has nothing to close. */
+  centreClutch?: number;
 }
 
 export interface LaunchRun {
@@ -210,6 +212,7 @@ export class K2Run {
       this.command({ kind: 'vehicle', action: 'centreLock', locked: protocol.lockCentre });
       this.command({ kind: 'vehicle', action: 'axleDog', engaged: protocol.lockCentre });
     }
+    if (protocol.centreClutch !== undefined) this.command({ kind: 'vehicle', action: 'centreClutch', level: protocol.centreClutch });
     this.turn = protocol.kind === 'launch' ? null : new TurnDriver(this.load, car.map, protocol.speedKmh / 3.6, protocol.kind === 'circle');
   }
 
