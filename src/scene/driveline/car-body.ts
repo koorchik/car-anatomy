@@ -47,9 +47,9 @@ const arch = (car: ShellCar, axle: AxlePlan): WheelArch => {
 };
 
 /** The car's own shell, painted in the view from outside. */
-function shellBody(plan: CarPlan): DrivelineBody {
+function shellBody(plan: CarPlan, paint: string): DrivelineBody {
   const car = plan.shell;
-  const shell = new BodyShell(car, [arch(car, plan.front), arch(car, plan.rear)], { paint: BODY_PAINT });
+  const shell = new BodyShell(car, [arch(car, plan.front), arch(car, plan.rear)], { paint });
   // The shell's own scene looks forward along +Z with its origin under the front axle.
   shell.group.rotation.y = Math.PI;
   const group = new THREE.Group();
@@ -107,13 +107,14 @@ class StandInBody implements DrivelineBody {
   readonly group = new THREE.Group();
   readonly simplified = true;
   readonly heightM: number;
-  private readonly paint = new THREE.MeshStandardMaterial({ color: BODY_PAINT, metalness: 0.35, roughness: 0.5 });
+  private readonly paint: THREE.MeshStandardMaterial;
   private readonly glass: THREE.MeshStandardMaterial;
   private readonly lines = new THREE.LineBasicMaterial({ color: '#d4ebf2', transparent: true, opacity: 0.45, depthWrite: false });
   private readonly shell: THREE.Mesh;
   private readonly edges: THREE.LineSegments;
 
-  constructor(plan: CarPlan) {
+  constructor(plan: CarPlan, paint: string) {
+    this.paint = new THREE.MeshStandardMaterial({ color: paint, metalness: 0.35, roughness: 0.5 });
     const r = Math.max(plan.front.tyre.radiusMm, plan.rear.tyre.radiusMm) / 1000;
     this.heightM = r * HEIGHT_IN_RADII;
     const wide = Math.max(...[plan.front, plan.rear].map((a) => 2 * a.wheels[0][1] + a.tyre.widthMm / 1000)) + 0.04;
@@ -171,4 +172,14 @@ class StandInBody implements DrivelineBody {
 }
 
 /** The body of the car whose driveline this is: its own from its dimensions, a stand-in without them. */
-export const drivelineBody = (plan: CarPlan): DrivelineBody => (plan.shell.dimensions ? shellBody(plan) : new StandInBody(plan));
+export const drivelineBody = (plan: CarPlan, paint = BODY_PAINT): DrivelineBody => (plan.shell.dimensions ? shellBody(plan, paint) : new StandInBody(plan, paint));
+
+const turned = new THREE.Vector3();
+const ACROSS = new THREE.Vector3(1, 0, 0);
+
+/** Turns a body's holder about a point of the scene, the nose down by `pitch`, rad, and lifts it by `heaveM`. Forward is −Z. */
+export function leanBody(holder: THREE.Object3D, about: THREE.Vector3, heaveM: number, pitch: number): void {
+  holder.rotation.x = -pitch;
+  holder.position.copy(about).sub(turned.copy(about).applyAxisAngle(ACROSS, -pitch));
+  holder.position.y += heaveM * M;
+}

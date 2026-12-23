@@ -8,7 +8,9 @@ import { designCarDrive, designRun } from '../src/gearbox-designer/drive-run.ts'
 import { lockOfTbr } from '../src/drivetrain/final-drive.ts';
 import { editGearboxDesign } from '../src/gearbox-designer/edit.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
-import { catalogueGearboxPresets } from '../src/gearbox-designer/presets.ts';
+import { catalogueGearboxPresets, designFromRecord } from '../src/gearbox-designer/presets.ts';
+import { awdCarById } from '../src/data/awd-cars.ts';
+import { gearboxById } from '../src/data/gearboxes.ts';
 
 const own = resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN);
 const copies = catalogueGearboxPresets();
@@ -19,6 +21,8 @@ const cases = [
   ['the E30 copy', copies.find((c) => c.id === 'manual-rwd')!.design],
   ['the Civic copy (a front-wheel-drive transaxle)', copies.find((c) => c.id === 'manual-transaxle')!.design],
   ['the 911 copy (a rear-engined transaxle held by its tyres in first)', copies.find((c) => c.id === 'manual-transaxle/porsche-911-carrera-t-992')!.design],
+  // Cars whose engine turns both axles run by awd-runs.ts: free centre gears, a coupling and a part-time drive.
+  ...['subaru-wrx-sti-va', 'toyota-gr-yaris', 'toyota-land-cruiser-100'].map((id) => [`the ${id} copy`, designFromRecord(gearboxById(awdCarById(id)!.gearbox)!)] as const),
 ] as const;
 
 describe('«Проїхати»: the whole core against the panel', () => {

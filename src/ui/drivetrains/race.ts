@@ -55,7 +55,7 @@ export function raceOf(carId: string, change: Partial<LaunchSetup> = {}): Race {
   const setup = clampSetup({ ...factory, ...change }, factory);
   const { powerHp } = LAYOUT_CARS[carId]!;
   const car = launchCarOf(record, powerHp, setup);
-  const own = ownLane(record);
+  const own = ownLane(record, factory.splitFront);
   const traces = LAUNCH_LANES.map((lane) => launch(car, lane, setup.splitFront));
   const ownTrace = traces[LAUNCH_LANES.indexOf(own)]!;
   // An all-wheel drive's lane follows the split the visitor sets: its reference keeps the split the car was made with.
@@ -81,6 +81,9 @@ export function raceOf(carId: string, change: Partial<LaunchSetup> = {}): Race {
     lastS: Math.max(...traces.map(endOf)),
   };
 }
+
+/** Whether the car's top speed is under 100 km/h: its race is read by the time over the strip. */
+export const shortOf100 = (race: Pick<Race, 'record'>): boolean => race.record.published.vmaxKmh < 100;
 
 /** Acceleration of a lane at a speed, m/s²: what the chart draws. */
 export function accelAt(race: Race, lane: LaneResult, v: number): number {

@@ -408,6 +408,11 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     });
   }
 
+  /** Hides the pads under the wheels: a scene that draws a whole road has no use for them. */
+  showRoads(on: boolean): void {
+    for (const { group } of this.roads) group.visible = on;
+  }
+
   // ---- Frame ----
 
   /** Each wheel's spin as drawn, about the car's −X for forward (FL, FR, RL, RR), rad. */

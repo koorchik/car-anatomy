@@ -7,6 +7,8 @@ import { t } from '../../../i18n/t.ts';
 import { FourFlowScene } from './awd-flow-scene.ts';
 import { StepsScene } from './awd-steps-scene.ts';
 import { FlowScene } from './flow-scene.ts';
+import { IceScene } from './ice-scene.ts';
+import { LaunchScene } from './launch-scene.ts';
 import type { LayoutScene } from './scene.ts';
 import { SteerScene } from './steer-scene.ts';
 import { TurnScene } from './turn-scene.ts';
@@ -24,7 +26,9 @@ export interface SceneModule {
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'flow', key: 'flow', group: 'one-axle', label: () => t('Потік потужності'), make: () => new FlowScene() },
   { id: 'flow', key: 'flow-awd', group: 'awd', label: () => t('Потік потужності'), make: () => new FourFlowScene() },
+  { id: 'launch', key: 'launch', label: () => t('Старт'), make: () => new LaunchScene() },
   { id: 'steer', key: 'steer', label: () => t('Тягне кермо'), make: () => new SteerScene() },
+  { id: 'ice', key: 'ice', group: 'one-axle', label: () => t('Одне колесо на льоду'), make: () => new IceScene() },
   { id: 'ice', key: 'ice-awd', group: 'awd', label: () => t('На льоду'), make: () => new StepsScene('ice', 'dli') },
   { id: 'tight-turn', key: 'tight-turn', group: 'awd', label: () => t('Тісний поворот'), make: () => new TurnScene() },
   { id: 'low', key: 'low', group: 'awd', label: () => t('Знижена передача'), make: () => new StepsScene('low', 'dll') },

@@ -83,9 +83,9 @@ describe('which cars the site drives', () => {
 });
 
 describe('the drive of the WRX STI as made', () => {
-  it('is the STI\'s own factory build, while the car builder still has no four-wheel-drive donor', () => {
+  it('is the STI\'s own factory build, a donor of the car builder as any other', () => {
     expect(factoryBuild(STI).donor).toBe(STI);
-    expect(DONORS.map((d) => d.id)).not.toContain(STI);
+    expect(DONORS.map((d) => d.id)).toContain(STI);
     expect(drive.perf.donor).toBe(car);
     // A car the site has no body for falls back as before.
     expect(factoryBuild('toyota-gr-yaris').donor).toBe('civic-type-r-fk8');
@@ -112,7 +112,9 @@ describe('the drive of the WRX STI as made', () => {
   });
 
   it('shows the site\'s one 0–100 of the car and its canonical lap', () => {
-    expect(drive.perf.zeroTo100S).toBe(awdDynamicRun(page).zeroTo100S);
+    // The builder's figure is the gearbox designer's quasi-static model of the run awd-runs.ts steps.
+    expect(Math.abs(drive.perf.zeroTo100S! / awdDynamicRun(page).zeroTo100S! - 1)).toBeLessThan(0.005);
+    expect(drive.perf.zeroTo100S!.toFixed(1)).toBe(awdDynamicRun(page).zeroTo100S!.toFixed(1));
     const lap = lapFor(designFromSpec(engineById(car.engine)!), drive.perf.engine.publishedHp, vehicleSpec(car), car.tyre.id);
     expect(drive.perf.lapTimeS).toBe(lap.lapTime);
   });

@@ -21,9 +21,10 @@ import { lathe } from '../gearbox/scene-base.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
 import type { SceneModel, ViewMode } from '../model-types.ts';
 import { MOTOR_POWER } from '../palette.ts';
+import type { Vec3 } from '../../vehicle/car.ts';
 import { gearboxToCar } from '../../vehicle/gearbox-place.ts';
 import { AxleUnit } from './axle-unit.ts';
-import { drivelineBody, type DrivelineBody } from './car-body.ts';
+import { drivelineBody, leanBody, type DrivelineBody } from './car-body.ts';
 import { buildCentreBody, type CentreTurn, type CentreUnitBody } from './centre-bodies.ts';
 import { isElectric, planElectric, type ElectricInputs } from './electric-plan.ts';
 import { FreewheelHub } from './hub-unit.ts';
@@ -62,6 +63,8 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   private readonly motors: [MotorUnit | null, MotorUnit | null] = [null, null];
   private readonly motorMaterials: [MotorMaterials | null, MotorMaterials | null] = [null, null];
   private readonly body: DrivelineBody | null;
+  /** Holds the body, so it can lean over its wheels (setBodyPose). */
+  private readonly sprung = new THREE.Group();
   private readonly units = new Map<UnitName, { group: THREE.Group; x: number }>();
   private readonly lockable: boolean;
   private readonly coupled: boolean;
@@ -129,7 +132,8 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     this.buildRoads(both.flatMap((axle) => axle.wheels.map(([x, y]): [number, number, number] => [x, y, 0])), true, (k) => this.units.get(k < 2 ? 'front' : 'rear')!.group);
     this.body = options.body === false ? null : drivelineBody(plan);
     if (this.body) {
-      this.group.add(this.body.group);
+      this.sprung.add(this.body.group);
+      this.group.add(this.sprung);
       this.body.setRenderBand(BODY_ORDER);
     }
     this.spreadUnits();
@@ -145,6 +149,14 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   /** The record has no dimensions: the body drawn is a stand-in for the page to caption. */
   get simplifiedBody(): boolean {
     return this.body?.simplified ?? false;
+  }
+
+  /**
+   * Leans the body from its rest: `pitch` with the nose down, rad, about `cg` of the car's frame, and `heaveM` up. The
+   * driveline stays where it is: its angles are small here, and the drawn shafts have no joints to follow the engine.
+   */
+  setBodyPose(heaveM: number, pitch: number, cg: Vec3): void {
+    leanBody(this.sprung, this.at(cg), heaveM, pitch);
   }
 
   /** What the plan had to estimate, for the page's note. */

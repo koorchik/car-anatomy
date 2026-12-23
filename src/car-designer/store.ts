@@ -8,7 +8,7 @@
 // through resolveBuild, as it reads a link from someone else.
 //
 // patchBuild holds the rules of what a change of one unit takes along, so that the builder's panel (editBuild) and a
-// designer's "Put in the car" follow one set: another donor brings its own tyres and final drive, another engine its
+// designer's "Put in the car" follow one set: another donor brings its own tyres, final drive and driven axles, another engine its
 // own sump and oil, another gearbox its own final drive and differential.
 
 import type { Design } from '../designer/design.ts';
@@ -91,6 +91,7 @@ export function patchBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
   if (patch.donor !== undefined && patch.donor !== b.donor) {
     if (!('tyre' in patch)) out.tyre = null;
     if (!('finalDrive' in patch)) out.finalDrive = null;
+    if (!('driveline' in patch)) out.driveline = null;
   }
   if (patch.engine !== undefined && !same(patch.engine, b.engine) && !('lubrication' in patch)) out.lubrication = null;
   if (patch.gearbox !== undefined && !same(patch.gearbox, b.gearbox)) {

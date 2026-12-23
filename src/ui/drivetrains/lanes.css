@@ -1,0 +1,48 @@
+/* What the comparison page and the launch scene of a layout page share: a colour for each drive, its chip, the road's
+ * switch and the chart's column. Each of them imports this before its own rules. */
+
+:root {
+  /* One colour for each drive: its lane, its curve in the chart, its chip in the tables. */
+  --lane-fwd: var(--intake);
+  --lane-rwd: var(--ignition);
+  --lane-split: #2fd3a0;
+  --lane-ideal: var(--bone);
+}
+
+.dl-chip {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: var(--r-1);
+}
+
+.dl-chip[data-lane='fwd'] {
+  background: var(--lane-fwd);
+}
+
+.dl-chip[data-lane='rwd'] {
+  background: var(--lane-rwd);
+}
+
+.dl-chip[data-lane='split'] {
+  background: var(--lane-split);
+}
+
+.dl-chip[data-lane='ideal'] {
+  background: var(--lane-ideal);
+}
+
+/* The surfaces */
+.dl-surface {
+  display: flex;
+}
+
+.dl-surface button {
+  flex: 1;
+}
+
+.dl-chart-col {
+  display: flex;
+  flex-direction: column;
+}
