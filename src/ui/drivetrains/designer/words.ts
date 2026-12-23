@@ -5,7 +5,7 @@
 import { donorOf } from '../../../drive-layout/designer/donors.ts';
 import type { ControlGroup } from '../../../drive-layout/designer/controls.ts';
 import type { AxleDeviceId, CentreDeviceId, CouplingMode, DesignKey, DriveClass, DrivelineDesign, NumberKey } from '../../../drive-layout/designer/design.ts';
-import { hangsOnCoupling, twinClutchAxle } from '../../../drive-layout/designer/design.ts';
+import { hangsOnCoupling, hasCentreGears, twinClutchAxle } from '../../../drive-layout/designer/design.ts';
 import type { Finding, FindingCode, Severity } from '../../../drive-layout/designer/diagnostics.ts';
 import type { DriveMetricId } from '../../../drive-layout/designer/sensitivity.ts';
 import type { DrivelinePreset } from '../../../drive-layout/designer/presets.ts';
@@ -99,7 +99,7 @@ export const FIELD_HELP: Record<DesignKey, Word> = {
   cls: () => t('Осі проходять у повороті різну відстань. Диференціал пускає їх крутитися по-різному, муфта проковзує, а жорстке підключення водієм — ні.'),
   primary: () => t('Цю вісь двигун крутить завжди. Другу вмикає водій або муфта.'),
   dogEngaged: () => t('Жорстке з’єднання осей. На слизькому тягнуть усі чотири колеса, а на сухому асфальті вали закручуються в кожному повороті.'),
-  centreDevice: () => t('Вільний завжди ділить однаково. Самоблокувальний зсуває її до осі, що краще тримає. В’язкісна муфта тягне повільнішу вісь, коли осі вже розійшлися.'),
+  centreDevice: () => t('Вільний завжди ділить однаково. Самоблокувальний додає моменту осі, що краще тримає. В’язкісна муфта тягне повільнішу вісь, коли осі вже розійшлися.'),
   centreSplit: () => t('Скільки моменту йде вперед, поки ніхто не буксує. Найвигідніша частка залежить від ваги на осях і зчеплення.'),
   centreLock: () => t('Водій може жорстко з’єднати осі. Для бездоріжжя, а не для асфальту.'),
   lockPlus: () => t('Наскільки самоблокувальний диференціал може збільшити частку передньої осі, коли буксує задня.'),
@@ -331,7 +331,7 @@ export const FINDINGS: Record<FindingCode, FindingWords> = {
   },
   'ice-stuck': {
     title: () => t('Одне колесо на льоду — і авто стоїть'),
-    text: (f) => t('Гірше за все, коли на лід потрапляє {axle}: тоді авто не рушить навіть на рівному.', { axle: axleOf(f) }),
+    text: (f) => t('Найгірше, коли на льоду одне з коліс тут: {axle}. Тоді авто не рушить навіть на рівному.', { axle: axleOf(f) }),
     fix: () => t('Допоможе самоблок, замок або гальма, що тримають колесо.'),
   },
   'ice-weak': {
@@ -362,6 +362,9 @@ export const RUN_NOTES: Record<DesignRunKind, (kmh: number) => string> = {
   launch: () => t('Повний газ із місця до 100 км/год.'),
   circle: (kmh) => t('Рівне коло 40 м на {v} км/год, через секунду — повний газ. Кермо стоїть.', { v: num(kmh) }),
 };
+/** The run's words for a design: its driver leaves a centre lock open. */
+export const runNote = (d: DrivelineDesign, kind: DesignRunKind, kmh: number): string =>
+  [RUN_NOTES[kind](kmh), hasCentreGears(d) && d.centreLock ? t('Замок міжосьового відкритий.') : ''].filter(Boolean).join(' ');
 export const PROBLEMS: Record<RunProblem, Word> = {
   'side-clutches': () => t('Прогін поки не вміє керувати окремою муфтою кожного колеса. Цифри ліворуч її враховують.'),
   motors: () => t('Авто з моторами на осях поки вміє лише старт.'),

@@ -30,7 +30,10 @@ export interface ReplayCar {
   hung: 'front' | 'rear' | null;
   /** Capacity of that clutch, N·m; 0 where it is not known. */
   couplingNm: number;
-  /** The axles are tied: a dog or a lock is shut. */
+  /** Turns of the drawn shaft ahead of that clutch for one of the first axle's differential case (aheadRatio): it runs with
+   *  the axle that is always driven, and only a shut clutch brings the other one to its speed. */
+  ahead: number;
+  /** The axles are tied through the run: the part-time dog is shut. */
   locked: boolean;
   /** Peak power of the front and the rear motor, kW; null for a car with an engine. */
   motorKw: readonly [number, number] | null;
@@ -40,6 +43,12 @@ export interface ReplayAxle {
   ratio: number;
   hub: number;
 }
+
+/**
+ * ReplayCar.ahead: `ratios` are the real final drives of the first and the hung axle, whose clutch runs `overspeed` ahead,
+ * and `drawn` the hung axle's teeth in the picture. With the clutch shut the shaft then turns with the drawn pinion.
+ */
+export const aheadRatio = (ratios: readonly [number, number], overspeed: number, drawn: number): number => (ratios[0] / ratios[1]) * (1 + overspeed) * drawn;
 
 /** Torque of an axle's halfshaft and of the shaft that turns the axle, N·m, from the torques on its wheels. */
 const halfNm = (m: K2Moment, wheel: number, axle: ReplayAxle): number => m.driveNm[wheel]! / axle.hub;
@@ -101,6 +110,10 @@ export function replayFrame(m: K2Moment, car: ReplayCar, turn: number, way: numb
     driven++;
   }
   angles.centreCase = driven ? centre / driven : 0;
+  if (car.hung) {
+    const [first, second] = car.hung === 'front' ? [1, 0] : [0, 1];
+    angles.centreCase = angles.axles[second]!.prop = angles.axles[first]!.diffCase * car.ahead;
+  }
   const [front, rear] = car.axles;
   out.glowFront = front ? share(propNm(m, 0, front), car.fullNm.prop) : 0;
   out.glowRear = rear ? share(propNm(m, 1, rear), car.fullNm.prop) : 0;
@@ -112,8 +125,15 @@ export function replayFrame(m: K2Moment, car: ReplayCar, turn: number, way: numb
     };
     out.motors = [power(0), power(1)];
   }
-  const hung = car.hung === 'front' ? front : car.hung === 'rear' ? rear : null;
-  out.coupling = hung && car.couplingNm > 0 ? share(propNm(m, car.hung === 'front' ? 0 : 1, hung), car.couplingNm) : 0;
+  // The clutch's own torque and not the drawn shaft's: behind a dual-clutch box the two differ by the final drive.
+  out.coupling = car.hung && car.couplingNm > 0 ? share(car.hung === 'front' ? m.shaftFrontNm : m.shaftRearNm, car.couplingNm) : 0;
+}
+
+/** The run is gone: the car stands with nothing in its shafts, and its angles stay where they are. */
+export function restFrame(out: DrivelineFrame): void {
+  (out.glowWheels as number[]).fill(0);
+  out.glowFront = out.glowRear = out.coupling = 0;
+  if (out.motors) out.motors = [0, 0];
 }
 
 /** The forces and loads over the car; `shafts` and `clutches` are the ids the overlays were built with, in their order. */

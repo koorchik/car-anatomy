@@ -25,7 +25,7 @@ import { K2Runner } from '../k2-runner.ts';
 import { TimeChart } from '../layout/time-chart.ts';
 import { num, pct, signed, signedGap, surfaceName, TIE_S } from '../words.ts';
 import type { DesignStage } from './stage.ts';
-import { PROBLEMS, RUN_NAMES, RUN_NOTES } from './words.ts';
+import { PROBLEMS, RUN_NAMES, runNote } from './words.ts';
 
 /** The run's own slow speed: a start to 100 km/h in a third of a minute. */
 const READABLE = 0.3;
@@ -46,9 +46,16 @@ const SLOW_CIRCLE_KMH = 30;
 export type RunSurface = Extract<SurfaceId, 'dry' | 'snow'>;
 export const RUN_SURFACES: readonly RunSurface[] = ['dry', 'snow'];
 
+/** Whether a donor as made comes to 100 km/h on a dry road; asked of the model once a donor. */
+const strong = new Map<string, boolean>();
+
 /** The speed a donor's circle starts at: the design's own and the donor's as made alike. */
-export const circleKmh = (donor: string, surface: RunSurface): number =>
-  surface === 'dry' && evaluateDriveline(factoryDesign(donor)).dry.toHundredS !== null ? CIRCLE_KMH : SLOW_CIRCLE_KMH;
+export function circleKmh(donor: string, surface: RunSurface): number {
+  if (surface !== 'dry') return SLOW_CIRCLE_KMH;
+  let fast = strong.get(donor);
+  if (fast === undefined) strong.set(donor, (fast = evaluateDriveline(factoryDesign(donor)).dry.toHundredS !== null));
+  return fast ? CIRCLE_KMH : SLOW_CIRCLE_KMH;
+}
 
 /** The request of a design's run. */
 export function runRequest(d: DrivelineDesign, kind: DesignRunKind, surface: RunSurface): K2Request {
@@ -220,7 +227,7 @@ export class RunDeck {
     this.way = null;
     this.at = 0;
     this.playing = this.waiting = this.failed = false;
-    this.host.stage.setRunning(false);
+    this.host.stage.rest(this.surface);
   }
 
   private async load(): Promise<void> {
@@ -322,7 +329,7 @@ export class RunDeck {
   private write(): void {
     const { host, kind, surface, problem } = this;
     for (const [id, v] of [['dld-kind', kind], ['dld-surface', surface]] as const) for (const b of host.el(id).querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
-    this.put('dld-run-note', problem ? PROBLEMS[problem]() : RUN_NOTES[kind](circleKmh(this.design.donor, surface)));
+    this.put('dld-run-note', problem ? PROBLEMS[problem]() : runNote(this.design, kind, circleKmh(this.design.donor, surface)));
     this.put('dld-chart-title', kind === 'launch' ? t('Швидкість, км/год') : t('Поворотність, °: плюс — назовні'));
     host.el('dld-chart').setAttribute('aria-label', kind === 'launch' ? t('Швидкість від часу') : t('Поворотність від часу'));
     host.el('dld-chart').parentElement!.classList.toggle('dld-idle', !this.record);

@@ -25,7 +25,7 @@ import { findingHtml, splitHtml, tableHtml } from '../src/ui/drivetrains/designe
 import { designFromPath, driveDesignerRoute } from '../src/ui/drivetrains/designer/route.ts';
 import { chartValues, circleKmh, outcomeText, runRequest } from '../src/ui/drivetrains/designer/run.ts';
 import { designerTitle } from '../src/ui/drivetrains/designer/title.ts';
-import { FIELD_HELP, FIELD_NAMES, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES } from '../src/ui/drivetrains/designer/words.ts';
+import { FIELD_HELP, FIELD_NAMES, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote } from '../src/ui/drivetrains/designer/words.ts';
 
 /** A random number of a seed, for the same designs every run. */
 function seeded(seed: number): () => number {
@@ -197,6 +197,8 @@ describe('A run of the drivetrain designer', () => {
     expect(runRequest(factoryDesign('luaz-969m'), 'circle', 'dry').run).toMatchObject({ kind: 'circle', speedKmh: 30 });
     for (const run of DESIGN_RUNS) for (const words of [RUN_NAMES[run](), RUN_NOTES[run](50)]) expect(words).not.toBe('');
     for (const words of Object.values(PROBLEMS)) expect(words()).not.toBe('');
+    expect(runNote(presetById('luaz-full-time')!.design(), 'launch', 50)).toContain('Замок міжосьового відкритий');
+    expect(runNote(factoryDesign('luaz-969m'), 'launch', 50)).toBe(RUN_NOTES.launch(50));
   });
 
   it('says only how much sooner or later than the car as made it gets there', () => {

@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { anyK2RunOf } from '../src/data/k2-electric.ts';
 import type { K2Request } from '../src/data/k2-car.ts';
-import { centreHeatW, frontDriveShare, replayFrame, replayOverlay, replayWay, wayAt, type ReplayCar } from '../src/drive-layout/design-replay.ts';
+import { aheadRatio, centreHeatW, frontDriveShare, replayFrame, replayOverlay, replayWay, restFrame, wayAt, type ReplayCar } from '../src/drive-layout/design-replay.ts';
 import { newDrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
 import { encodeDriveline } from '../src/drive-layout/designer/codec.ts';
 import { DESIGN_KEYS, factoryDesign, isFlag, optionsOf, rangeOf, resolveDriveline } from '../src/drive-layout/designer/constraints.ts';
@@ -127,7 +127,7 @@ describe('The replay of a run', () => {
     axles: [{ ratio: own.front!.finalDrive.ratio, hub: 1 }, { ratio: own.rear!.finalDrive.ratio, hub: 1 }],
     tracksM: [donor.car.body.trackFrontM, donor.car.body.trackRearM],
     tyre: donor.tyre.set, peak: new PeakSlip(donor.tyre.set), surfaceMu: 1,
-    fullNm: { half: 3000, prop: 2000 }, hung: 'rear', couplingNm: 1000, locked: false, motorKw: null,
+    fullNm: { half: 3000, prop: 2000 }, hung: 'rear', couplingNm: 1000, ahead: own.rear!.finalDrive.ratio, locked: false, motorKw: null,
   };
 
   it('turns the shafts with the wheels and lights them by their torque', { timeout: 60_000 }, () => {
@@ -144,7 +144,8 @@ describe('The replay of a run', () => {
       for (const a of [0, 1] as const) {
         const { sides, diffCase, prop } = frame.angles.axles[a]!;
         expect(sides[0] + sides[1]).toBeCloseTo(2 * diffCase, 9);
-        expect(prop).toBeCloseTo(diffCase * car.axles[a]!.ratio, 6);
+        // The rear shaft stands ahead of its clutch and turns with the front axle.
+        expect(prop).toBeCloseTo((a === 1 ? frame.angles.axles[0]!.diffCase : diffCase) * car.axles[a]!.ratio, 6);
       }
       for (const g of [...frame.glowWheels, frame.glowFront, frame.glowRear, frame.coupling]) {
         expect(g).toBeGreaterThanOrEqual(0);
@@ -160,6 +161,58 @@ describe('The replay of a run', () => {
     const [from, to] = [0, 1e3].map((t) => sampleK2(record, t, newK2Moment()).x);
     expect(wayAt(way, record.sampleS, 1e3)).toBeCloseTo(to! - from!, 1);
     expect(wayAt(turn, record.sampleS, 1e3)).toBeGreaterThan(100);
+  });
+
+  it('shows a clutch slip as the car’s own shafts do, also behind a dual-clutch box', { timeout: 60_000 }, () => {
+    // A clutch far too small for the GT4's front axle, on snow: the rear wheels spin and the front ones lag.
+    const small = resolveDriveline({ ...factoryDesign('porsche-718-cayman-gt4'), driven: 'both', cls: 'coupling', primary: 'rear', couplingNm: 300 });
+    const { front, rear, link } = designToDriveline(small);
+    if (link?.kind !== 'coupling') throw new Error('a coupling is expected');
+    // Behind this box the core's shafts turn at wheel speed, the drawn ones through a final drive.
+    const drawn = 3.89;
+    expect(front!.finalDrive.ratio).toBeLessThan(1.1);
+    const gt4: ReplayCar = {
+      ...car, axles: [{ ratio: drawn, hub: 1 }, { ratio: drawn, hub: 1 }], hung: 'front', couplingNm: link.coupling.maxNm,
+      ahead: aheadRatio([rear!.finalDrive.ratio, front!.finalDrive.ratio], link.overspeed, drawn),
+    };
+    const record = anyK2RunOf({ ...request(small, { maxS: 4 }), surfaceMu: [0.3, 0.3, 0.3, 0.3] }).finish();
+    const m = newK2Moment();
+    const frame = newDrivelineFrame();
+    const at = (t: number): { ahead: number; behind: number } => {
+      replayFrame(sampleK2(record, t, m), gt4, 0, 0, frame);
+      return { ahead: frame.angles.axles[0]!.prop, behind: frame.angles.axles[0]!.diffCase * drawn };
+    };
+    // The core's own two shafts, summed over the same second, say how far one ran ahead of the other.
+    const [from, to] = [at(1), at(3)];
+    let [first, hung] = [0, 0];
+    for (let t = 1; t < 3; t += record.sampleS) {
+      sampleK2(record, t + record.sampleS / 2, m);
+      first += m.shaftRearRad;
+      hung += m.shaftFrontRad;
+    }
+    expect(first / hung).toBeGreaterThan(1.05);
+    expect((to.ahead - from.ahead) / (to.behind - from.behind)).toBeCloseTo(first / hung, 2);
+    // It slips at its capacity, and lights up as such.
+    expect(frame.coupling).toBeGreaterThan(0.95);
+  });
+
+  it('goes dark when the run is gone', () => {
+    const frame = newDrivelineFrame();
+    Object.assign(frame, { glowWheels: [0.2, 0.3, 0.4, 0.5], glowFront: 0.6, glowRear: 0.7, coupling: 0.8, motors: [0.9, 1] });
+    restFrame(frame);
+    expect([...frame.glowWheels, frame.glowFront, frame.glowRear, frame.coupling, ...frame.motors!]).toEqual(Array(9).fill(0));
+  });
+
+  it('drives with the centre’s lock open, which the page says', () => {
+    const record = finish(presetById('luaz-full-time')!.design(), { maxS: 8 });
+    // Tied, the two shafts could not part at all.
+    const m = newK2Moment();
+    let apart = 0;
+    for (let t = 1; t < k2Duration(record); t += 0.1) {
+      sampleK2(record, t, m);
+      apart = Math.max(apart, Math.abs(m.shaftFrontRad - m.shaftRearRad));
+    }
+    expect(apart).toBeGreaterThan(0.2);
   });
 
   it('gives the share of the drive in front only while the car is driven', () => {

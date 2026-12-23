@@ -141,7 +141,7 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Осі проходять у повороті різну відстань. Диференціал пускає їх крутитися по-різному, муфта проковзує, а жорстке підключення водієм — ні.': 'The axles travel different distances in a turn. A differential lets them turn at different speeds, a clutch slips, and a rigid link engaged by the driver does neither.',
   'Цю вісь двигун крутить завжди. Другу вмикає водій або муфта.': 'The engine always drives this axle. The driver or a clutch engages the other.',
   'Жорстке з’єднання осей. На слизькому тягнуть усі чотири колеса, а на сухому асфальті вали закручуються в кожному повороті.': 'A rigid link between the axles. On a slippery road all four wheels pull; on dry asphalt the shafts wind up in every turn.',
-  'Вільний завжди ділить однаково. Самоблокувальний зсуває її до осі, що краще тримає. В’язкісна муфта тягне повільнішу вісь, коли осі вже розійшлися.':
+  'Вільний завжди ділить однаково. Самоблокувальний додає моменту осі, що краще тримає. В’язкісна муфта тягне повільнішу вісь, коли осі вже розійшлися.':
     'An open one always splits the same way. A self-locking one gives more to the axle with better grip. A viscous coupling drives the slower axle once the axles have come apart.',
   'Скільки моменту йде вперед, поки ніхто не буксує. Найвигідніша частка залежить від ваги на осях і зчеплення.': 'How much torque goes to the front while nothing slips. The best share depends on the weight on the axles and on the grip.',
   'Водій може жорстко з’єднати осі. Для бездоріжжя, а не для асфальту.': 'The driver can tie the axles rigidly. For off-road, not for asphalt.',
@@ -256,7 +256,7 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Диференціал дає вперед {split} %, а обидві осі дійшли б до межі шин разом за {ideal} % на сухому й {snow} % на снігу.': 'The differential sends {split}% to the front, while both axles would reach their tires’ limit together at {ideal}% on a dry road and {snow}% on snow.',
   'Зсунь частку передньої осі або постав самоблокувальний диференціал.': 'Shift the front axle’s share, or fit a self-locking differential.',
   'Одне колесо на льоду — і авто стоїть': 'One wheel on ice and the car stands still',
-  'Гірше за все, коли на лід потрапляє {axle}: тоді авто не рушить навіть на рівному.': 'The worst case is a wheel on ice here: {axle}. Then the car will not move even on level ground.',
+  'Найгірше, коли на льоду одне з коліс тут: {axle}. Тоді авто не рушить навіть на рівному.': 'The worst case is a wheel on ice here: {axle}. Then the car will not move even on level ground.',
   'Допоможе самоблок, замок або гальма, що тримають колесо.': 'A limited slip, a lock or brakes that hold the wheel will help.',
   'Одне колесо на льоду майже зупиняє авто': 'One wheel on ice almost stops the car',
   'Коли колесо на льоду має {axle}, авто виїде лише на ухил {grade} %.': 'With a wheel on ice here ({axle}), the car climbs a grade of only {grade}%.',
@@ -272,6 +272,7 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Газ у повороті': 'Gas in a turn',
   'Повний газ із місця до 100 км/год.': 'Full gas from a standstill to 100 km/h.',
   'Рівне коло 40 м на {v} км/год, через секунду — повний газ. Кермо стоїть.': 'A steady 40 m circle at {v} km/h, then full gas after a second. The steering stays put.',
+  'Замок міжосьового відкритий.': 'The center differential lock is open.',
   'Прогін поки не вміє керувати окремою муфтою кожного колеса. Цифри ліворуч її враховують.': 'The run cannot control a separate clutch for each wheel yet. The figures on the left do count it.',
   'Авто з моторами на осях поки вміє лише старт.': 'A car with motors on its axles can only launch for now.',
   'передній міст': 'front axle',

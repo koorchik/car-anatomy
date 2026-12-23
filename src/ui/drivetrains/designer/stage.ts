@@ -3,12 +3,12 @@
 // the design sets, the capacity of a clutch or the masses, goes into the replay's car at every change.
 
 import * as THREE from 'three';
-import type { ReplayCar } from '../../../drive-layout/design-replay.ts';
-import type { DrivelineDesign } from '../../../drive-layout/designer/design.ts';
+import { aheadRatio, restFrame, type ReplayCar } from '../../../drive-layout/design-replay.ts';
+import { hasDog, type DrivelineDesign } from '../../../drive-layout/designer/design.ts';
 import { donorOf } from '../../../drive-layout/designer/donors.ts';
 import type { DrivelinePerformance } from '../../../drive-layout/designer/evaluate.ts';
 import { designToDriveline } from '../../../drive-layout/designer/to-driveline.ts';
-import { hungAxle, newDrivelineFrame, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
+import { hungAxle, newDrivelineFrame, type DrivelineFrame, type DrivelineGround } from '../../../drive-layout/driveline-frame.ts';
 import { newOverlayFrame, overlayCarOf, PeakSlip, type OverlayCar, type OverlayClutch, type OverlayFrame } from '../../../drive-layout/overlay-frame.ts';
 import { shaftTorsion } from '../../../drivetrain/final-drive.ts';
 import { t } from '../../../i18n/t.ts';
@@ -126,7 +126,7 @@ export class DesignStage {
     model.group.add(this.overlays.group);
     this.replay = {
       axles: drawn, tracksM: base.tracksM, tyre: donor.tyre.set, peak: new PeakSlip(donor.tyre.set), surfaceMu: 1, fullNm,
-      hung: null, couplingNm: 0, locked: false, motorKw: null,
+      hung: null, couplingNm: 0, ahead: 1, locked: false, motorKw: null,
     };
     // The stage disposes the model it had.
     const { camera, controls } = stage;
@@ -162,10 +162,15 @@ export class DesignStage {
     const weight = car.massKg * G;
     this.restN[0] = weight * car.frontShare;
     this.restN[1] = weight * (1 - car.frontShare);
-    const { link, power } = designToDriveline(design);
+    const { link, power, front, rear } = designToDriveline(design);
     replay.hung = hungAxle(link);
+    if (replay.hung) {
+      const [first, second] = replay.hung === 'front' ? [rear!, front!] : [front!, rear!];
+      replay.ahead = aheadRatio([first.finalDrive.ratio, second.finalDrive.ratio], link!.kind === 'coupling' ? link!.overspeed : 0, replay.axles[replay.hung === 'front' ? 0 : 1]!.ratio);
+    }
     replay.couplingNm = clutch?.capacityNm ?? design.centreViscous * VISCOUS_FULL_RAD_S;
-    replay.locked = design.driven === 'both' && ((design.cls === 'part-time' && design.dogEngaged) || (design.cls === 'permanent' && design.centreLock));
+    // A centre's lock is the driver's to shut, and the runs leave it open; a part-time dog starts as the design has it.
+    replay.locked = hasDog(design) && design.dogEngaged;
     replay.motorKw = 'motors' in power ? [design.motorKwF, design.motorKwR] : null;
     const { mode } = this.inputs;
     if (mode) frame.mode = mode;
@@ -195,6 +200,13 @@ export class DesignStage {
     if (this.running === on) return;
     this.running = on;
     this.showOverlays();
+  }
+
+  /** No run is shown: nothing in the shafts lights up, and the car stands on the road the next run is for. */
+  rest(ground: DrivelineGround): void {
+    this.setRunning(false);
+    restFrame(this.frame);
+    (this.frame.grounds as DrivelineGround[]).fill(ground);
   }
 
   private showOverlays(): void {
