@@ -33,6 +33,8 @@ import { newHydraulicState, type Hydraulics } from '../hydraulics.ts';
 import type { J, M, Ms, N, Rad, RadS, S } from '../units.ts';
 import type { WheelBrakes } from '../wheel-brakes.ts';
 import { readSensors, unitCarOf } from './free-car-unit.ts';
+import type { WheelPlaces } from './mu-split.ts';
+import { surfacesUnder, type SplitRoad } from './split-road.ts';
 import { STOP_CAR, STOP_STRIDE, STOP_WHEEL, type StopEnd, type StopRecord, type StopResult } from './stop-record.ts';
 
 /** The step of the run: short enough for the tyre's slip under a valve that opens and shuts, s. */
@@ -72,6 +74,8 @@ export interface StopSetup {
   fromMs: Ms;
   /** Each wheel's surface as a share of dry friction (SURFACE_MU); dry by default. */
   surfaceMu?: ArrayLike<number>;
+  /** A road whose sides differ by its place, in place of `surfaceMu`: a wheel that crosses the line changes surface. */
+  road?: SplitRoad;
   /** Between seeing and pressing; 0 by default. */
   reactionS?: S;
   /** The foot's force, PEDAL_MAX by default, and how long it takes to get there. */
@@ -94,6 +98,7 @@ export class StopRun {
   private readonly setup: StopSetup;
   private readonly dt: number;
   private readonly hands: StopHands | null;
+  private readonly places: WheelPlaces;
   private readonly foot = newHydraulicState();
   private readonly sensors = newSensorReadings();
   private readonly brakeStep: number;
@@ -129,6 +134,8 @@ export class StopRun {
     this.hands = setup.hands?.(car) ?? null;
     if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
     const unitCar = unitCarOf(car);
+    this.places = unitCar;
+    this.lay();
     this.unit = new BrakeUnit(unitCar, setup.electronics?.(unitCar));
     this.brakeStep = Math.round((setup.reactionS ?? 0) / this.dt);
     this.lastStep = this.brakeStep + Math.round((setup.maxS ?? 120) / this.dt);
@@ -172,10 +179,17 @@ export class StopRun {
     this.kineticJ = 0.5 * car.chassis.massKg * (car.u ** 2 + car.v ** 2) + wheelEnergy(car.bus, car.wheelInertia);
   }
 
+  /** The road under the wheels where the car now is. */
+  private lay(): void {
+    const { road } = this.setup;
+    if (road) surfacesUnder(road, this.places, this.car.y as M, this.car.yaw as Rad, this.car.sim.surfaceMu);
+  }
+
   private step(): void {
     const { car, dt, setup } = this;
     const { bus } = car;
     const load = car.chassis.spec.longitudinal.roadLoad;
+    this.lay();
     if (this.hands) car.steer = this.hands.steer(car, dt as S);
     if (this.steps < this.brakeStep) {
       // The driver still holds the speed: as much drive as the air and the rolling take.

@@ -185,6 +185,7 @@ export class DrivelineOverlays {
   readonly labels: readonly ShaftLabel[];
   private readonly car: OverlayCar;
   private readonly scale: number;
+  private readonly arrow: number;
   private readonly forces: Arrows;
   private readonly circles: Instances;
   private readonly dots: Instances;
@@ -208,9 +209,10 @@ export class DrivelineOverlays {
   private readonly axis = new THREE.Vector3();
   private readonly upright = new THREE.Quaternion();
 
-  /** `scale` is scene units a newton, for a scene that needs its forces larger than the site's 1 kN = 40 mm and says so in its legend. */
-  constructor(car: OverlayCar, scale = FORCE_SCALE) {
+  /** `scale` is scene units a newton, for a scene that needs its forces larger than the site's 1 kN = 40 mm and says so in its legend; `arrow` is the width of their shafts, for one seen from afar. */
+  constructor(car: OverlayCar, scale = FORCE_SCALE, arrow = ARROW_WIDTH) {
     this.car = car;
+    this.arrow = arrow;
     this.scale = scale;
     const shaft = arrowShaftGeometry();
     const head = arrowHeadGeometry();
@@ -229,7 +231,7 @@ export class DrivelineOverlays {
     // Each axle's bar: the load it keeps, what it gained or lost, and the tick at rest.
     this.bars = new Instances(box, flat, 2 * 3, ON_TOP - 2);
     const colors = Array.from({ length: 2 * WHEELS }, (_, i) => (i % 2 === 0 ? COLOR.along : COLOR.across));
-    this.forces = new Arrows(shaft, head, flat, colors, colors.map(() => ARROW_WIDTH));
+    this.forces = new Arrows(shaft, head, flat, colors, colors.map(() => arrow));
     this.dots = new Instances(ball, flat, WHEELS, ON_TOP + 1);
     const yawMaterial = overlayMaterial(COLOR.yaw);
     this.yaw = new CoupleArcs(YAW_RADIUS, YAW_WIDTH, head, yawMaterial);
@@ -327,7 +329,7 @@ export class DrivelineOverlays {
       const fx = f.fx[i]! * this.scale;
       const fy = f.fy[i]! * this.scale;
       // Arrows hides what is shorter than half its width: such a wheel must not keep the empty meshes drawn.
-      if (forces && Math.max(Math.abs(fx), Math.abs(fy)) >= ARROW_WIDTH / 2) {
+      if (forces && Math.max(Math.abs(fx), Math.abs(fy)) >= this.arrow / 2) {
         this.forces.set(2 * i, x, y, z, fx * s, 0, fx * c);
         this.forces.set(2 * i + 1, x, y, z, fy * c, 0, -fy * s);
         arrows = true;

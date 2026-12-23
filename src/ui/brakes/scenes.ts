@@ -39,11 +39,21 @@ const ABS: SceneFacts = {
 };
 const loadAbs = () => withDictionaries(['brakes-abs', 'brakes-corner', 'brake-hydraulics'], () => import('./abs-scene.ts')).then((m) => new m.AbsScene());
 
+const SPLIT: SceneFacts = {
+  id: 'mu-split',
+  opens: 'readable',
+  overlays: () => ({ label: t('Сили'), title: t('Сили шин, їхні межі й дуги, що крутять авто') }),
+  spaceLabel: () => t('Загальмувати або зупинити показ'),
+  time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
+};
+const loadSplit = () => withDictionaries(['brakes-split'], () => import('./split-scene.ts')).then((m) => new m.SplitScene());
+
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() },
   { id: 'servo', label: () => t('Самопідсилення'), make: () => new LazyScene(SERVO, loadServo) },
   { id: 'heat', label: () => t('Нагрів'), make: () => new LazyScene(HEAT, loadHeat) },
   { id: 'abs', label: () => t('ABS'), make: () => new LazyScene(ABS, loadAbs) },
+  { id: 'mu-split', label: () => t('Різний ґрунт'), make: () => new LazyScene(SPLIT, loadSplit) },
 ];
 
 export const sceneModule = (id: string): SceneModule | undefined => SCENE_MODULES.find((m) => m.id === id);
