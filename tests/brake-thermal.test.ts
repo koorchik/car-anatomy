@@ -240,8 +240,8 @@ describe('ten stops of a light car, which the constants have not seen', () => {
   });
 
   it('swing the light ceramic of the GT4 further than its iron at every stop', () => {
-    const iron = new HeatedBrake(GT4.spec.front);
-    const ceramic = new HeatedBrake(GT4.options[0]!.spec.front);
+    const iron = new HeatedBrake(GT4.options[0]!.spec.front);
+    const ceramic = new HeatedBrake(GT4.spec.front);
     for (const b of [iron, ceramic]) stop(b, 300_000);
     expect(ceramic.bulk).toBeGreaterThan(iron.bulk * 1.1);
   });
@@ -364,7 +364,7 @@ describe('the records and the core', () => {
       }
     }
     // A ring of iron and one of the ceramic of the same car: about half (owners weigh 10.9 and 6.8 kg with the hats).
-    const share = heatBody(GT4.options[0]!.spec.front).mass / heatBody(GT4.spec.front).mass;
+    const share = heatBody(GT4.spec.front).mass / heatBody(GT4.options[0]!.spec.front).mass;
     expect(share).toBeGreaterThan(0.35);
     expect(share).toBeLessThan(0.65);
   });
