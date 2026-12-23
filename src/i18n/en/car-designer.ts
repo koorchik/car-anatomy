@@ -222,7 +222,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Як вісь ділить момент між лівим і правим колесом. Показники збірки від нього не змінюються, різницю видно в «Їзді».': 'How the axle splits torque between the left and right wheels. The build’s figures do not change with it; the difference shows in the drive.',
   'Які колеса тягнуть авто й що ділить момент між осями.': 'Which wheels pull the car and what splits the torque between the axles.',
   'Яку частку моменту міжосьовий диференціал віддає передній осі: 0,40 — це 40 %.': 'The share of the torque the center differential gives the front axle: 0.40 is 40%.',
-  'Передня й задня підвіска разом: власна, з іншого авто чи зі свого конструктора.': 'The front and rear suspension together: the car’s own, another car’s, or one from the designer.',
+  'Передня й задня підвіска разом: заводська, з іншого авто чи зі свого конструктора.': 'The front and rear suspension together: the factory one, another car’s, or one from the designer.',
   'Клас шини: від нього залежить, як міцно вона тримає дорогу.': 'The tire’s class: it decides how firmly the tire holds the road.',
   'Напис на боковині: ширина в міліметрах, висота профілю у відсотках ширини й діаметр диска в дюймах.': 'What the sidewall says: the width in millimeters, the profile height in percent of the width, and the wheel diameter in inches.',
   'Наприклад, з донором «{option}» {effects}': 'For example, with the donor “{option}”, {effects}',

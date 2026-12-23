@@ -56,7 +56,7 @@ export const CONTROL_WORDS: Record<string, ControlWords> = {
     example: (v) => t('Наприклад, з часткою {option} {effects}', v),
   },
   suspension: {
-    help: () => t('Передня й задня підвіска разом: власна, з іншого авто чи зі свого конструктора.'),
+    help: () => t('Передня й задня підвіска разом: заводська, з іншого авто чи зі свого конструктора.'),
     example: (v) => t('Наприклад, з підвіскою «{option}» {effects}', v),
   },
   tyre: {
