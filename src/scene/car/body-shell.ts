@@ -21,7 +21,7 @@ import { markDamaged, tag, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT } from '../palette.ts';
 import type { PartInfo } from '../parts-info.ts';
 import type { CarPackaging, CarRecord, Vec3 } from '../../vehicle/car.ts';
-import { BODY_PARTS } from './parts.ts';
+import { BODY_PARTS } from './body-parts.ts';
 
 /** What a body is drawn from: a car's record, or as much of one as a car without an engine has. */
 export type ShellCar = Pick<CarRecord, 'id' | 'body' | 'dimensions'> & {

@@ -100,6 +100,8 @@ const SCREENS: Screen[] = [
   { id: 'susp-active', hash: '#/suspensions/macpherson?s=active', kind: 'catalogue' },
   { id: 'susp-beam', hash: '#/suspensions/twist-beam', kind: 'catalogue' },
   { id: 'susp-designer', hash: '#/suspensions/designer', kind: 'designer' },
+  { id: 'brk-fixed', hash: '#/brakes', kind: 'catalogue' },
+  { id: 'brk-fixed-wet', hash: '#/brakes/fixed?s=balance&g=wet', kind: 'catalogue' },
   { id: 'car', hash: '#/car/civic-type-r-fk8', kind: 'catalogue' },
   { id: 'car-911', hash: '#/car/porsche-911-carrera-t-992', kind: 'catalogue' },
   { id: 'car-gt4', hash: '#/car/porsche-718-cayman-gt4', kind: 'catalogue' },

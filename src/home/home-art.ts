@@ -452,12 +452,43 @@ function carDesignerArt(): string {
   );
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The brake: a drilled disc that turns between the pads of its caliper.
+
+function brakeArt(): string {
+  const holes: string[] = [];
+  for (let i = 0; i < 36; i++) {
+    const a = (i * Math.PI) / 18;
+    const r = [35, 42, 49][i % 3]!;
+    holes.push(`<circle class="a-line" cx="${r1(Math.cos(a) * r)}" cy="${r1(Math.sin(a) * r)}" r="1.6" />`);
+  }
+  const bolts = Array.from({ length: 5 }, (_, i) => `<circle class="a-strong" cx="${r1(Math.cos((i * Math.PI * 2) / 5) * 14)}" cy="${r1(Math.sin((i * Math.PI * 2) / 5) * 14)}" r="2.6" />`);
+  return svg(
+    '0 0 240 140',
+    `<g transform="translate(112 70)">
+      <circle class="a-ghost" r="66" />
+      <g class="spin-a">
+        <circle class="a-strong" r="56" />
+        <circle class="a-line" r="29" />
+        <circle class="a-line" r="21" />
+        <circle class="a-line" r="6" />
+        ${holes.join('')}${bolts.join('')}
+      </g>
+      <path class="a-hot a-fill-dark" d="M28 -56 A63 63 0 0 1 28 56 L14 28 A31 31 0 0 0 14 -28 Z" stroke-width="3" />
+      <circle class="a-hot" cx="39" cy="-29" r="7" /><circle class="a-hot" cx="47" cy="0" r="8" /><circle class="a-hot" cx="39" cy="29" r="7" />
+      <path class="a-cool" d="M63 0 H104 V-40 H128" />
+    </g>`,
+    'art-brake',
+  );
+}
+
 const ARTS: Record<ArtId, () => string> = {
   car: wholeCarArt,
   engine: engineArt,
   gearbox: gearboxArt,
   drivetrain: drivetrainArt,
   suspension: suspensionArt,
+  brake: brakeArt,
   oil: oilArt,
   'engine-designer': engineDesignerArt,
   'gearbox-designer': gearboxDesignerArt,

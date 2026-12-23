@@ -35,8 +35,9 @@ export class EngineDash {
     $('firing-body').append(this.firing.element);
     this.spectrum = new Spectrum();
     $('spectrum-body').append(this.spectrum.element);
-    const dash = section.ctx.slots.dash.parent;
-    this.pedal = new Pedal(dash, {
+    // Its own column, the one after the tachometer: the dash also holds the pedals of the sections visited before, with
+    // the same ids.
+    this.pedal = new Pedal($('tacho-wrap').nextElementSibling!, {
       setThrottle: (value) => section.drive.setPedal(value),
       press: () => void section.pressThrottle(),
     });
