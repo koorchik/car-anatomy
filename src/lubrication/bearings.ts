@@ -4,31 +4,32 @@
 // clearance and the drillings, a fraction of a second.
 
 import { FILM_BAR, FILM_RESERVE_S, MAIN_JOURNAL_SHARE, OIL_DENSITY, RESERVE_REFILL } from './constants.ts';
+import { BarGauge, Metres, PA_PER_BAR, rpmToRadS, Seconds, type CrankRpm, type Millimetres } from '../shared/units.ts';
 
-/** Main journal radius, metres, from the bore in mm. */
-export const mainJournalRadius = (boreMm: number): number => (MAIN_JOURNAL_SHARE * boreMm) / 2000;
+/** Main journal radius from the bore. */
+export const mainJournalRadius = (bore: Millimetres): Metres => Metres((MAIN_JOURNAL_SHARE * bore) / 2000);
 
-/** Gallery pressure the rod bearings need at a crank speed, bar gauge. */
-export function pressureNeed(rpm: number, journalRadius: number): number {
-  const w = (rpm * 2 * Math.PI) / 60;
-  return (0.5 * OIL_DENSITY * w * w * journalRadius * journalRadius) / 1e5 + FILM_BAR;
+/** Gallery pressure the rod bearings need at a crank speed. */
+export function pressureNeed(rpm: CrankRpm, journalRadius: Metres): BarGauge {
+  const w = rpmToRadS(rpm);
+  return ((0.5 * OIL_DENSITY * w * w * journalRadius * journalRadius) / PA_PER_BAR + FILM_BAR) as BarGauge;
 }
 
-/** The builders' rule of thumb, 10 psi per 1000 rpm, bar: drawn on the gauge for comparison only. */
-export const buildersRule = (rpm: number): number => (10 * 0.0689476 * rpm) / 1000;
+/** The builders' rule of thumb, 10 psi per 1000 rpm: drawn on the gauge for comparison only. */
+export const buildersRule = (rpm: CrankRpm): BarGauge => BarGauge((10 * 0.0689476 * rpm) / 1000);
 
 /** The film left in the bearings, seconds of running. */
 export class FilmReserve {
-  seconds = FILM_RESERVE_S;
+  seconds: Seconds = FILM_RESERVE_S;
 
   reset(): void {
     this.seconds = FILM_RESERVE_S;
   }
 
   /** Uses it up as fast as the pressure falls short, fills it again once the pressure is back. */
-  step(pressure: number, need: number, dt: number): void {
-    if (pressure < need) this.seconds = Math.max(0, this.seconds - dt * (1 - pressure / need));
-    else this.seconds = Math.min(FILM_RESERVE_S, this.seconds + dt * RESERVE_REFILL);
+  step(pressure: BarGauge, need: BarGauge, dt: Seconds): void {
+    if (pressure < need) this.seconds = Math.max(0, this.seconds - dt * (1 - pressure / need)) as Seconds;
+    else this.seconds = Math.min(FILM_RESERVE_S, this.seconds + dt * RESERVE_REFILL) as Seconds;
   }
 
   get left(): boolean {

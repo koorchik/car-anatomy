@@ -9,10 +9,11 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { buildersRule } from '../../lubrication/bearings.ts';
 import { bodyFelt, LiveOilFeed, type Accel3, type LiveOilPoint } from '../../lubrication/live.ts';
-import { LubeRunner, type LiveOil } from '../../lubrication/run.ts';
+import { LubeRunner, newOilSample, type LiveOil } from '../../lubrication/run.ts';
 import { setupFor } from '../../lubrication/scenario.ts';
 import { FLUID } from '../../scene/palette.ts';
-import { RELIEF_BAR, RELIEF_BAR_HEAVY } from '../../systems/oil.ts';
+import { CrankRpm, MetresPerS2, Seconds, type BarGauge, type Milliseconds, type Radians } from '../../shared/units.ts';
+import { RELIEF_BAR, reliefBarOf } from '../../systems/oil.ts';
 import type { EngineMount } from '../../vehicle/vehicle.ts';
 import { PressureGauge } from '../sump/gauges.ts';
 
@@ -134,11 +135,11 @@ export class DriveOil {
   private readonly line = document.createElement('p');
   private feed: LiveOilFeed | null = null;
   private mount: EngineMount | null = null;
-  private relief = RELIEF_BAR;
+  private relief: BarGauge = RELIEF_BAR;
   private dry = false;
   private drawn = 0;
-  private readonly point: LiveOilPoint = { time: 0, rpm: 0, throttle: 0, axF: 0, ayF: 0, avF: 0 };
-  private readonly felt: Accel3 = { ax: 0, ay: 0, av: 0 };
+  private readonly point: LiveOilPoint = { time: Seconds(0), ...newOilSample() };
+  private readonly felt: Accel3<'body'> = { ax: MetresPerS2(0), ay: MetresPerS2(0), av: MetresPerS2(0) };
   private readonly slopes = { along: 0, across: 0 };
   private shownLine = '';
 
@@ -171,7 +172,7 @@ export class DriveOil {
     this.mount = setup.mount;
     this.dry = setup.kind === 'dry';
     const spec = engine.engine.spec;
-    this.relief = spec.aspiration !== 'na' || spec.fuel === 'diesel' ? RELIEF_BAR_HEAVY : RELIEF_BAR;
+    this.relief = reliefBarOf(spec);
     this.feed = new LiveOilFeed(new LubeRunner(setup, null, false));
   }
 
@@ -180,16 +181,16 @@ export class DriveOil {
   }
 
   /**
-   * The car at simulation time `time`, s: its engine's speed and throttle, its accelerations forward and to the left,
-   * m/s², and the body's roll and pitch from rest, rad. Steps the oil; draws now and then.
+   * The car at simulation time `time`: its engine's speed and throttle, its accelerations forward and to the left,
+   * and the body's roll and pitch from rest. Steps the oil; draws now and then.
    */
-  frame(time: number, rpm: number, throttle: number, ax: number, ay: number, roll: number, pitch: number, nowMs: number): void {
+  frame(time: Seconds, rpm: CrankRpm, throttle: number, ax: MetresPerS2, ay: MetresPerS2, roll: Radians, pitch: Radians, nowMs: Milliseconds): void {
     const feed = this.feed;
     if (!feed) return;
-    bodyFelt(ax, ay, 0, roll, pitch, this.felt);
+    bodyFelt(ax, ay, MetresPerS2(0), roll, pitch, this.felt);
     const p = this.point;
     p.time = time;
-    p.rpm = Math.max(0, rpm);
+    p.rpm = CrankRpm(Math.max(0, rpm));
     p.throttle = Math.min(1, Math.max(0, throttle));
     p.axF = this.felt.ax;
     p.ayF = this.felt.ay;
@@ -200,8 +201,8 @@ export class DriveOil {
     this.draw(feed.now, rpm);
   }
 
-  private draw(now: LiveOil, rpm: number): void {
-    this.gauge.draw(now.pressure, now.need, this.relief, buildersRule(Math.max(0, rpm)));
+  private draw(now: LiveOil, rpm: CrankRpm): void {
+    this.gauge.draw(now.pressure, now.need, this.relief, buildersRule(CrankRpm(Math.max(0, rpm))));
     const s = carSlopes(this.mount!, now.slopeX, now.slopeZ, this.slopes);
     const starved = now.pickupOil < 0.9;
     this.pan.draw(s.across, s.along, starved);

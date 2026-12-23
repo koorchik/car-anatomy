@@ -2,6 +2,7 @@
 
 import type { Engine } from '../engine/kinematics.ts';
 import type { EngineSpec } from '../engine/spec.ts';
+import { Litres } from '../shared/units.ts';
 
 /**
  * Air taken in per crank (or eccentric shaft) turn, litres. Every chamber breathes once per cycle, so this is
@@ -12,7 +13,7 @@ export const litresPerRev = (engine: Engine): number =>
   ((engine.cylinders.length * (engine.displacementCc / engine.spec.cylinders)) / 1000) * (360 / engine.cycle);
 
 /** Displacement as a four-stroke engine taking the same air in two turns: 2.6 L for a 13B. */
-export const fourStrokeLitres = (engine: Engine): number => 2 * litresPerRev(engine);
+export const fourStrokeLitres = (engine: Engine): Litres => Litres(2 * litresPerRev(engine));
 
 export const turboCountOf = (spec: EngineSpec): number => ({ turbo: 1, 'twin-turbo': 2, 'quad-turbo': 4 } as Record<string, number>)[spec.aspiration] ?? 0;
 
