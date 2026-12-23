@@ -428,9 +428,15 @@ export class AwdRig {
     return this.inputNm === null ? 1 : Math.min(1, this.inputNm / mapValue(this.ad.map, this.ad.map.wotNm, this.rpm));
   }
 
+  /**
+   * Whether the drive would push harder than the grade holds the car back: the torque at the four hubs, each up to about
+   * what its tyre holds. The tyres' own forces cannot say it, since the rear ones, on the brakes, carry the car's weight.
+   */
   private pulls(): boolean {
-    const { fx } = this.veh.bus;
-    return fx[FL]! + fx[FR]! + fx[RL]! + fx[RR]! > this.climbN;
+    const b = this.veh.bus;
+    let push = 0;
+    for (let i = 0; i < 4; i++) if (b.fz[i]! > 0) push += Math.min(b.driveNm[i]! / b.rEff[i]!, b.surfaceMu[i]! * b.fz[i]!);
+    return push > this.climbN;
   }
 
   private sameBuild(a: CentreMode, b: CentreMode): boolean {

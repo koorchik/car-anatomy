@@ -194,6 +194,36 @@ describe('the rig of these pages', () => {
     }
   });
 
+  it('holds the car on a hill until the drive pulls more than the hill, and three seconds at the most', () => {
+    // What the rear tyres hold the car with while they stand on the brakes is no pull of the drive.
+    const start = (id: Page, change: DrivelineChange): { least: number; heldS: number; rig: TwoAxleFlow } => {
+      const rig = flowOf(id);
+      rig.apply(editDriveline(rig.setup, { input: 1, grade: 0.3, ...change }, rig.stock));
+      // Standing on the hill first, as on the page: its weight settles into the tyres.
+      rig.advance(0.5);
+      rig.go(true);
+      let [least, heldS] = [0, 0];
+      for (let n = 0; n < 400; n++) {
+        rig.advance(0.01);
+        const r = rig.readings();
+        least = Math.min(least, r.v);
+        if (r.held) heldS += 0.01;
+      }
+      return { least, heldS, rig };
+    };
+    for (const id of ['centre-lsd', 'hang-on'] as const) {
+      const { least, heldS, rig } = start(id, {});
+      expect(least, id).toBeGreaterThan(-0.1);
+      expect(heldS, id).toBeGreaterThan(0.2);
+      expect(heldS, id).toBeLessThan(1.5);
+      expect(rig.readings().v, id).toBeGreaterThan(3);
+    }
+    // Free centre gears with the front on ice never pull that much: the brakes let go on time, and the car runs back.
+    const back = start('centre-lsd', { grounds: FRONT_ON_ICE });
+    expect(back.heldS).toBeCloseTo(3, 1);
+    expect(back.rig.readings().v).toBeLessThan(-0.5);
+  });
+
   it('starts from rest in the other range, and as many times slower at the same engine speed', () => {
     const rig = going('full-time', {}, 5);
     const high = rig.readings().v;
