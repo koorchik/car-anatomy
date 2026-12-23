@@ -31,7 +31,7 @@ const NOTES: Readonly<Record<BrakePageId, (page: PageBalance, car: BrakeCar, bod
   floating: ({ frontForceShare, tyre }, car, body) => ({
     title: t('Чому задню вісь доводиться стримувати'),
     text: t('Гальма ділять силу {split} завжди, а ідеально це лише на {own}. Шини цього авто тримають {grip}, тож на сильному гальмуванні першою зривається задня вісь. Тут допомагає клапан у задньому контурі або ABS: спробуйте регулятор у «Налаштувати».', { split: splitLabel(frontForceShare), own: inG(criticalDecelG(car, frontForceShare)), grip: inG(tyreGrip(body, tyre, 'dry').mu) }),
-    small: t('Чи був такий клапан у самого M3, ми не звірили.'),
+    small: t('Омологаційна форма FISA каже, що регулятор гальмівної сили у M3 є, але не пояснює, що це за пристрій і з якого тиску він діє.'),
   }),
   drum: ({ tyre }, car, body) => {
     const { mu } = tyreGrip(body, tyre, 'dry');
