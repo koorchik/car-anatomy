@@ -31,7 +31,7 @@ import { GEARBOX_PAGES } from '../../data/gearboxes.ts';
 import type { GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { TableDrive } from '../../drivetrain/table-drive.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
-import { hasLevel, levelSteps } from '../../designer/engine-level.ts';
+import { levelWhenIdle } from '../../designer/engine-level.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -946,17 +946,15 @@ export class GearboxSection implements Section {
 
   /** An engine from the engine designer has no loudness of its own: it is measured while the page is idle. */
   private levelEngine(engine: Engine): void {
-    if (hasLevel(engine)) return;
-    const steps = levelSteps(engine);
-    this.ctx.idle.add(() => {
-      if (this.data.engine !== engine) return true;
-      const r = steps.next();
-      if (!r.done) return false;
-      this.data = { ...this.data, engine: r.value };
-      const trim = r.value.spec.tuning?.trim;
-      if (trim !== undefined && !this.away) this.drive.setTrim(trim);
-      return true;
-    });
+    levelWhenIdle(
+      engine,
+      (step) => this.ctx.idle.add(step),
+      () => this.data.engine === engine,
+      (levelled, trim) => {
+        this.data = { ...this.data, engine: levelled };
+        if (!this.away) this.drive.setTrim(trim);
+      },
+    );
   }
 
   /** The panel "Set up" carries its box to the designer, as a design of its own when it was changed. */

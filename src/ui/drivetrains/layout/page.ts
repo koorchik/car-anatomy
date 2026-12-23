@@ -80,6 +80,7 @@ export class LayoutPages implements PanelHost {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
+    this.voice.follow(ctx.audio.level);
     const { slots } = ctx;
     registerParts(DRIVELINE_PARTS);
     registerParts(BODY_PARTS);

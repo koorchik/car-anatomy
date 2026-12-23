@@ -7,6 +7,7 @@
 // frame; the live readout is a status card; the tool row has the views, and the speeds stand inactive with their
 // reason, because the lap keeps its own clock (×1 and ×¼ in the dash).
 
+import { levelWhenIdle } from '../../designer/engine-level.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { SystemLayer } from '../../scene/systems/layer.ts';
@@ -53,6 +54,8 @@ export class SumpMode {
       showEngine: (next, keepCamera) => {
         s.drive.setEngine(next);
         s.showEngine(next, keepCamera);
+        // An engine from the designer has no loudness of its own.
+        levelWhenIdle(next, (step) => s.ctx.idle.add(step), () => this.on && s.engine === next, (_, trim) => s.drive.setTrim(trim));
         if (!keepCamera) this.lookAtOil();
         return s.model!;
       },

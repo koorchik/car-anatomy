@@ -12,6 +12,7 @@ import { standIns } from './audio-thread.ts';
 
 standIns();
 const { ShellAudio } = await import('../src/shell/audio-host.ts');
+const { SceneVoice } = await import('../src/ui/drivetrains/layout/voice.ts');
 
 /** The sound's button and slider of a page, as far as ActionColumn works them. */
 class Control {
@@ -37,7 +38,7 @@ class Control {
   }
 }
 
-function site(): { audio: InstanceType<typeof ShellAudio>; page(): { button: Control; slider: Control } } {
+function site(): { audio: InstanceType<typeof ShellAudio>; page: () => { button: Control; slider: Control } } {
   const audio = new ShellAudio();
   const page = (): { button: Control; slider: Control } => {
     const parts: Record<string, Control> = { '.action-primary': new Control(), '.action-mute': new Control(), '.action-volume': new Control() };
@@ -96,5 +97,21 @@ describe('the sound of the site', () => {
     expect(set).not.toHaveBeenCalled();
     audio.level.setMuted(true);
     expect(set).toHaveBeenCalledTimes(1);
+  });
+
+  it('the drivetrain pages, whose sound is not the Drive\'s, keep to it too', () => {
+    const { audio, page } = site();
+    const engines = page();
+    const voice = new SceneVoice();
+    const heardAt = vi.spyOn(voice.sound, 'setLevel');
+    voice.follow(audio.level);
+    const parts: Record<string, Control> = { '.action-primary': new Control(), '.action-mute': new Control(), '.action-volume': new Control(), '.dlp-listen': new Control() };
+    voice.join({ querySelector: (s: string) => parts[s], addEventListener: () => undefined, hidden: false } as unknown as HTMLElement, { primary: () => undefined });
+    engines.slider.slide(0.4);
+    expect(heardAt).toHaveBeenLastCalledWith(0.4);
+    expect(Number(parts['.action-volume']!.value)).toBe(0.4);
+    parts['.action-mute']!.click();
+    expect(heardAt).toHaveBeenLastCalledWith(0);
+    expect(engines.button.muted).toBe(true);
   });
 });

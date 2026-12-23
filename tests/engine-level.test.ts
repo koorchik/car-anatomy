@@ -9,7 +9,8 @@ import { driveOf } from '../src/car-designer/drive.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { engineById } from '../src/data/engines.ts';
 import type { Design } from '../src/designer/design.ts';
-import { hasLevel, levelSteps } from '../src/designer/engine-level.ts';
+import { hasLevel, levelSteps, levelWhenIdle } from '../src/designer/engine-level.ts';
+import { measureTrim } from '../src/designer/loudness.ts';
 import { ODD_PRESETS, designFromSpec } from '../src/designer/presets.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
@@ -69,6 +70,26 @@ describe('an engine from the designer on another section\'s page', () => {
     const copy = buildEngine(designToSpec(design, evaluate(design)));
     expect(levelled(copy)).toBe(copy);
   });
+
+  it('on a page that plays it already it is measured in idle time, once: the same sound again has its level at once', () => {
+    const design = { ...ODD_PRESETS.find((p) => p.id === 'big-single')!.design(), factory: null, bore: 101.5 };
+    const engine = buildEngine(designToSpec(design, evaluate(design)));
+    const trims: number[] = [];
+    const queue: Array<() => boolean> = [];
+    const play = (played = true): void => levelWhenIdle(engine, (step) => queue.push(step), () => played, (e, trim) => {
+      expect(hasLevel(e)).toBe(true);
+      trims.push(trim);
+    });
+    play();
+    expect(trims).toEqual([]);
+    while (queue.length) if (queue[0]!()) queue.shift();
+    expect(trims).toEqual([measureTrim(engine.spec)]);
+    play();
+    expect([trims.length, queue.length]).toEqual([2, 0]);
+    // Another engine has come on meanwhile: nothing is said of this one.
+    play(false);
+    expect([trims.length, queue.length]).toEqual([2, 0]);
+  }, 60_000);
 
   it('comes levelled into a car\'s drive, in no longer pieces than the rest of it', () => {
     const own = { ...designFromSpec(engineById('i4/civic-type-r-k20c1')!), factory: null, boostBar: 1.2 };
