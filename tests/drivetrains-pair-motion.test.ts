@@ -315,6 +315,37 @@ describe('the pair on the move in 3D', () => {
     }
   });
 
+  it('turns the shafts as the record has them: the Q5’s rear one stands until the gas, and then its clutch lights up', () => {
+    const { cars, model: m } = model(RIVALS);
+    const frame = newDrivelineFrame();
+    const pose = cars[0]!.pose('turn', gas.made[0], { mu: 1, name: 'dry' }, m.overlayCar('a'));
+    const turned = (from: number, to: number): { prop: number; wheel: number } => {
+      const of = (t: number) => {
+        pose.read(t);
+        pose.frame(frame);
+        return { prop: frame.angles.axles[1]!.prop, wheel: frame.angles.wheels[2] };
+      };
+      const [a, b] = [of(from), of(to)];
+      return { prop: b.prop - a.prop, wheel: b.wheel - a.wheel };
+    };
+    const before = turned(0.2, 0.8);
+    expect(before.wheel).toBeGreaterThan(10);
+    expect(Math.abs(before.prop)).toBeLessThan(0.1);
+    expect([frame.decoupled, frame.coupling]).toEqual([true, 0]);
+    const after = turned(1.5, 2);
+    // The left halfshaft is whole and the right one cut and joined again: the pinion turns with the mean of the two.
+    expect(after.prop / after.wheel).toBeCloseTo(5.302, 0);
+    expect(frame.decoupled).toBe(false);
+    expect(frame.coupling).toBeGreaterThan(0.9);
+    // The same frame under another car keeps nothing of this one.
+    const sti = motionCar(STI, null);
+    const other = sti.pose('turn', farGas.made[0], { mu: 1, name: 'dry' }, m.overlayCar('a'));
+    other.read(2);
+    other.frame(frame);
+    expect([frame.decoupled, frame.coupling]).toEqual([false, 0]);
+    m.dispose();
+  });
+
   it('stands the cars where the way they have gone puts them', () => {
     const { cars, model: m } = model(RIVALS);
     expect(m.middle('a')).toBeLessThan(m.middle('b'));

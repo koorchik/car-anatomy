@@ -20,7 +20,7 @@ const mean = (a: ArrayLike<number>, axle: number): number => (a[2 * axle]! + a[2
 
 export interface PoseCar {
   car: Pick<CarBody, 'body'>;
-  driveline: Pick<Driveline, 'front' | 'rear'> & Partial<Pick<Driveline, 'transfer'>>;
+  driveline: Pick<Driveline, 'front' | 'rear'> & Partial<Pick<Driveline, 'transfer' | 'link'>>;
   tyre: MfSet;
   /** The rear axle's tyre where a run gives each axle one of its own size; absent: the same on all four wheels. */
   tyreRear?: MfSet;
@@ -49,6 +49,10 @@ export class LaunchPose {
   private readonly grounds: readonly DrivelineGround[];
   /** The angle of the shaft to a rear axle that runs ahead of its wheels, rad, a sample; null where the wheels tell it. */
   private readonly ahead: Float64Array | null;
+  /** The most the coupling between the axles holds, N·m; 0 without one. */
+  private readonly clampNm: number;
+  /** An axle a dog cuts off (`decoupler`): which, the side of its cut halfshaft, and the angle of its pinion, rad, a sample. */
+  private readonly cut: { axle: 0 | 1; side: 0 | 1; pinion: Float64Array } | null = null;
   /** The body's pose the car stands in on the line: the picture leans from it. */
   private readonly rest: { heave: number; pitch: number };
 
@@ -59,6 +63,12 @@ export class LaunchPose {
     this.grounds = [car.ground, car.ground, car.ground, car.ground];
     this.crank = this.turned(carChannel('rpm'), RAD);
     this.ahead = car.driveline.rear?.device.kind === 'twin-clutch' ? this.turned(carChannel('shaftRearRad'), 1) : null;
+    const { link } = car.driveline;
+    this.clampNm = link?.kind === 'coupling' ? link.coupling.maxNm : 0;
+    if (link?.kind === 'coupling' && link.decoupler) {
+      const axle = link.primary === 'front' ? 1 : 0;
+      this.cut = { axle, side: link.decoupler === 'left' ? 0 : 1, pinion: this.turned(carChannel(axle ? 'shaftRearRad' : 'shaftFrontRad'), 1) };
+    }
     const { heave, pitch } = sampleK2(record, 0, this.moment);
     this.rest = { heave, pitch };
   }
@@ -109,12 +119,22 @@ export class LaunchPose {
         const pressed = (out.sideClutches ??= [0, 0, 0, 0]) as number[];
         for (const k of [2, 3] as const) pressed[k] = m.sideNm[k]! / sideClutchMaxNm(unit);
       }
+      if (axle && this.cut?.axle === a) {
+        // With the dog out the shaft stands while the wheels roll; the differential shares its turning with the whole halfshaft.
+        at.prop = at.pinion = this.angleAt(this.cut.pinion);
+        at.diffCase = at.pinion / axle.finalDrive.ratio;
+        at.sides[this.cut.side] = 2 * at.diffCase - at.sides[1 - this.cut.side]!;
+        continue;
+      }
       if (axle) {
         prop += at.prop;
         driven++;
       }
     }
     angles.centreCase = driven ? prop / driven : 0;
+    // Written on every car: the frame may have been another's before.
+    out.coupling = this.clampNm ? share(m.couplingNm, this.clampNm) : 0;
+    out.decoupled = this.cut !== null && m.apart > 0.5;
     // A launch is in the high range: its gear turns with the centre, the low one idles at its own ratio.
     const { transfer } = car.driveline;
     angles.rangeHigh = angles.centreCase;
