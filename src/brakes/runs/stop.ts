@@ -56,7 +56,8 @@ export interface StopSetup {
   chassis: Chassis;
   /** The tyre; the chassis's own by default. */
   tyre?: Tyre;
-  hydraulics: Hydraulics;
+  /** What the foot's force makes at the wheels: the car's lines, or those of a BrakeSystem with vapour in them. */
+  hydraulics: Pick<Hydraulics, 'solve'>;
   brakes: WheelBrakes;
   /** The electronics for this car; none by default. */
   electronics?: (car: UnitCar) => readonly BrakeController[];
@@ -90,6 +91,9 @@ export class StopRun {
   private readonly brakeJ = new Float64Array(WHEELS);
   private readonly tyreJ = new Float64Array(WHEELS);
   private readonly before = new Float64Array(WHEELS);
+  /** What brakes that heat are told after a step: the torques they held and the wheels' mean speeds. */
+  private readonly held = new Float64Array(WHEELS);
+  private readonly turned = new Float64Array(WHEELS);
   /** Cycles: releases of each wheel, whether pressure came back since the last, and when the first and the last were. */
   private readonly releases = new Uint32Array(WHEELS);
   private readonly built = new Uint8Array(WHEELS).fill(1);
@@ -198,7 +202,9 @@ export class StopRun {
     const { valve } = this.unit.modulator;
     for (let w = 0; w < WHEELS; w++) {
       const omega = (this.before[w]! + bus.omega[w]!) / 2;
-      this.brakeJ[w]! += this.torque(w) * Math.abs(omega) * this.dt;
+      this.held[w] = this.torque(w);
+      this.turned[w] = omega;
+      this.brakeJ[w]! += this.held[w]! * Math.abs(omega) * this.dt;
       this.tyreJ[w]! += (bus.fx[w]! * (omega * bus.rEff[w]! - bus.vx[w]!) - bus.fy[w]! * bus.vy[w]!) * this.dt;
       if (!(bus.vx[w]! > COUNT_ABOVE_MS)) continue;
       if (valve[w] === VALVE.build) this.built[w] = 1;
@@ -212,6 +218,7 @@ export class StopRun {
         this.slipSteps[w]!++;
       }
     }
+    this.setup.brakes.afterStep?.(this.held, this.turned, this.car.u as Ms, this.dt as S);
   }
 
   /** Torque the brake of a wheel holds it with: all it can while the wheel turns, what the road asks once it stands. */
