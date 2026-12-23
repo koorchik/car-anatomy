@@ -222,8 +222,8 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Двигун стоїть, як стояв: знову {car} з тим самим приводом.': 'The engine is back the way it was: the {car} again, with the same drivetrain.',
   'Поперек двигун стоїть у {car}: його коробка лежить біля передніх коліс, тож тепер тягнуть вони.': 'The car with a transverse engine is the {car}: its transmission lies next to the front wheels, so now they drive.',
   'Поперек двигун стоїть у {car}: його коробка лежить біля передніх коліс, тож головною стала передня вісь.': 'The car with a transverse engine is the {car}: its transmission lies next to the front wheels, so the front axle became the primary one.',
-  'Поперек двигун стоїть у {car}, тож авто тепер це, а привід перейшов на нього.': 'The car with a transverse engine is the {car}, so that is the car now, and the drivetrain moved over to it.',
-  'Уздовж двигун стоїть у {car}, тож авто тепер це, а привід перейшов на нього.': 'The car with a longitudinal engine is the {car}, so that is the car now, and the drivetrain moved over to it.',
+  'Поперек двигун стоїть у {car}, тож тепер це твоє авто, а привід перейшов на нього.': 'The car with a transverse engine is the {car}, so it is your car now, and the drivetrain moved over to it.',
+  'Уздовж двигун стоїть у {car}, тож тепер це твоє авто, а привід перейшов на нього.': 'The car with a longitudinal engine is the {car}, so it is your car now, and the drivetrain moved over to it.',
   'Привід цього авто, як його зробив виробник.': 'This car’s drivetrain as the maker built it.',
 
   // Figures
