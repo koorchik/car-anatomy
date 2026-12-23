@@ -4,14 +4,15 @@
 //
 // What is sourced (docs/suspension-model.md, the twist-beam page's section):
 // - Volkswagen Golf 7 1.2 TSI: versions under 90 kW / 122 PS have the 38 kg light rear axle, «a transverse profile open
-//   at the bottom» with an insert plate welded in at its outer ends, whose length sets the torsion rate: «a considerable
-//   weight advantage compared to a welded-in tubular anti-roll bar», so the axle has no bar; 11 kg lighter than the
-//   modular multilink of the stronger versions (VW newsroom). ADAC's test of the 1.2 TSI BMT Comfortline
-//   (77 kW, five doors) calls that rear axle a Verbundlenkerachse (twist beam), found no real drawback to it against the
+//   at the bottom» with an insert plate welded in at its outer ends, whose length sets the torsion rate: «a
+//   considerable weight advantage compared to a welded-in tubular anti-roll bar», so the axle has no bar; 11 kg lighter
+//   than the modular multilink of the stronger versions (VW newsroom). ADAC's test of the 1.2 TSI BMT Comfortline (77
+//   kW, five doors) calls that rear axle a Verbundlenkerachse (twist beam), found no real drawback to it against the
 //   stronger Golfs, and gives 1260 kg unladen and 205/55 R16 tyres as standard. The wheelbase is Wikipedia's (2637 mm
-//   before the facelift). The tracks are one figure for every launch version in Volkswagen's press kit of 2012. ADAC weighed the
-//   1260 kg itself and gives 470 kg of payload beside it; whether a driver is in it the sheet does not say, and the design
-//   adds one. The weight split and the centre of mass are not checked.
+//   before the facelift). The tracks are one figure for every launch version in Volkswagen's press kit of 2012. ADAC
+//   weighed the 1260 kg itself, and no driver is in it: with the 470 kg of payload it makes 1730 kg, a gross mass like
+//   the 1720 kg the press kit gives the 63 kW car, whose own mass and payload count the driver twice (1205 + 590 − 75).
+//   So the design adds one. The weight split and the centre of mass are not checked.
 // - Volkswagen Golf 3: a twist beam (Verbundlenkerachse) at the rear and struts in front (de.wikipedia, «VW Golf III»);
 //   the workshop manual's alignment of the beam, camber −1°30′ ±10′ and toe +20′ ±10′ in total, as the research cites
 //   it (docs/suspension-research/real_car_data.md). ADAC's data of the 1.4 (44 kW, three doors, 03/96–08/97): 1075 kg EU

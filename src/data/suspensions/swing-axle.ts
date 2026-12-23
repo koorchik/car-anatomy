@@ -4,15 +4,16 @@
 // What is sourced (docs/suspension-model.md, the pivot pages' section):
 // - Chevrolet Corvair (1960–1963): rear engine and a rear swing axle; a front anti-roll bar as an option for 1962 and
 //   standard for 1964, when a transverse leaf between the rear wheels began to limit their camber; a new independent
-//   rear in 1965, like the Corvette's, its half-axles jointed at both ends and the roll centre at half its height; 108 in (2743 mm) wheelbase (Wikipedia,
-//   «Chevrolet Corvair»; its 2270–2305 lb are nearer to the shipping weights). Chevrolet's 1961 shop manual: a curb
-//   weight of 2422 lb for the lightest car, 54 in of tread on both axles, 6.50-13 four-ply tyres, long and short control
-//   arms on ball joints in front. NHTSA's 1972 report (DOT HS-820 198, as the research read it): understeer to about 0.4 g,
-//   the turn through neutral to oversteer between 0.4 and 0.5 g, a limit of control near 0.6 g, and no abnormal
-//   potential for loss of control, stable oversteer from 0.5 to 0.6 g; the tests ran from 1970 to the summer of 1972
-//   on an early Corvair, a 1962 Falcon, a 1960 Valiant, a 1962 Beetle, a 1963 Renault and a 1967 Corvair, the 0.6 g
-//   limit being GM's data and an expert witness's testimony as the report cites them (Ate Up With Motor, quoting the
-//   report with its page numbers). The weight split and the centre of mass are not checked.
+//   rear in 1965, like the Corvette's, its half-axles jointed at both ends and the roll centre at half its height; 108
+//   in (2743 mm) wheelbase (Wikipedia, «Chevrolet Corvair»; its 2270–2305 lb are nearer to the shipping weights).
+//   Chevrolet's 1961 shop manual: a curb weight of 2422 lb for the lightest car, 54 in of tread on both axles, 6.50-13
+//   four-ply tyres, long and short control arms on ball joints in front. NHTSA's 1972 report (DOT HS-820 198, as the
+//   research read it): understeer to about 0.4 g, the turn through neutral to oversteer between 0.4 and 0.5 g, a limit
+//   of control near 0.6 g, and no abnormal potential for loss of control, stable oversteer from 0.5 to 0.6 g; the tests
+//   ran from 1970 to the summer of 1972 on an early Corvair, a 1962 Falcon, a 1960 Valiant, a 1962 Beetle, a 1963
+//   Renault and a 1967 Corvair, the 0.6 g limit being GM's data and an expert witness's testimony as the report cites
+//   them (Ate Up With Motor, quoting the report with its page numbers). The weight split and the centre of mass are not
+//   checked.
 // - Volkswagen Beetle: a swing axle at the rear on torsion bars (Wikipedia, «Swing axle») and trailing arms in front
 //   (Wikipedia, «Volkswagen Beetle»); the tyre-pressure split it shared with the Corvair and the Dauphine
 //   (Wikipedia, «Swing axle»). Which later versions changed the rear and when is not checked, so the page stops at
@@ -23,10 +24,10 @@
 //   research warns is not a confirmed swing axle: it stands as an estimate. The designer has no front trailing arms.
 // - Tatra 11 (1923–1927): the first Tatra with a backbone tube, swing half-axles and an air-cooled engine; the final
 //   drive bolted to the tube lets the half-axles swing without flexible joints; a beam axle on a transverse leaf in
-//   front; wheelbase 2635 mm and 680–900 kg (Wikipedia, «Tatra 11», a page flagged as resting on one source). The
-//   Czech magazine THauto (06/2017) gives 690–800 kg by the body, from 680, tracks of 1200 mm and «4,00-18 (710 x 90)»
-//   tyres. The two sizes are not one tyre: 4 in of sidewall on an 18 in rim stand about 650 mm tall, not 710. The design
-//   takes the first, and the size stays unverified, as do the weight split and the centre of mass.
+//   front; wheelbase 2635 mm and 680–900 kg (Wikipedia, «Tatra 11», a page flagged as resting on one source). The Czech
+//   magazine THauto (06/2017) gives 690–800 kg by the body, from 680, tracks of 1200 mm and «4,00-18 (710 x 90)» tyres.
+//   The two sizes are not one tyre: 4 in of sidewall on an 18 in rim stand about 650 mm tall, not 710. The design takes
+//   the first, and the size stays unverified, as do the weight split and the centre of mass.
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, TYPICAL_REAR_ENGINE, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';

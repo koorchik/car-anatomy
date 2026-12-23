@@ -22,9 +22,9 @@ const CIVIC_FK8: PageCar = {
     'https://www.honda.co.jp/auto-archive/civic/type-r/2021/common/pdf/civictype-r_spec_list.pdf',
     'https://hondanews.com/en-US/releases/release-76077cde3e21424d8dc94793aa0807d4-2018-civic-type-r-specifications-features',
   ],
-  // The weight split is the shared record's; Honda's US sheets give 61.8 to 62.1 % in front for the same body and engine.
-  // The centre of mass is the record's estimate. The knuckle's own axis: Honda gives no figures, the split axis is the
-  // template's (SPLIT_KNUCKLE_DEFAULTS).
+  // The weight split is the shared record's; Honda's US sheets give 61.8 to 62.1 % in front for the same body and
+  // engine. The centre of mass is the record's estimate. The knuckle's own axis: Honda gives no figures, the split axis
+  // is the template's (SPLIT_KNUCKLE_DEFAULTS).
   unverified: ['cgHeightMm', 'kingpinOffsetMmF', 'kpiDegF'],
 };
 
@@ -48,8 +48,8 @@ const CAYMAN_GT4: PageCar = {
     'https://newsroom.porsche.com/dam/jcr:c3c85a80-ec8c-4621-b26c-bd857871e973/PAG_718_Cayman_GT4_PDK_EN.pdf',
   ],
   // The PDK car's 1450 kg DIN is Porsche AG's technical data of that car. The shared record's own estimates: the weight
-  // split and the centre of mass. The hardpoints are JTEKT's strut on the car's tracks, the rear one with a toe link: Porsche publishes none. The front dampers may be
-  // inverted too.
+  // split and the centre of mass. The hardpoints are JTEKT's strut on the car's tracks, the rear one with a toe link:
+  // Porsche publishes none. The front dampers may be inverted too.
   unverified: ['frontShare', 'cgHeightMm', 'strutDamperF'],
 };
 

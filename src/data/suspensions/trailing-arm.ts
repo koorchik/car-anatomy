@@ -6,10 +6,10 @@
 //   springs of a side in one horizontal cylinder (Wikipedia, «Citroën 2CV», after Reynolds 2005); production 1948–1990
 //   and the 2400 mm wheelbase (Wikipedia; Auto Motor und Sport's data as the research cites it); 560 kg for the 1970
 //   2CV 4 and 2CV 6 (Citroënët, as the research cites it). The tracks, and no anti-roll bar on either axle: FIA
-//   homologation 5033 (2 CV AZ, 1965), whose stabiliser rows name only the inertia damper at each wheel. The weight split
-//   (59.1 % in front, 601 kg with half a tank) and the 125-15 Michelin radials: Autocar's test of a 2CV6 (1975); the 80 %
-//   sidewall is our reading of a size that prints none. The centre of mass is not checked. The designer has no leading arm: the design's front axle
-//   is the typical strut, and the page shows the rear one.
+//   homologation 5033 (2 CV AZ, 1965), whose stabiliser rows name only the inertia damper at each wheel. The weight
+//   split (59.1 % in front, 601 kg with half a tank) and the 125-15 Michelin radials: Autocar's test of a 2CV6 (1975);
+//   the 80 % sidewall is our reading of a size that prints none. The centre of mass is not checked. The designer has no
+//   leading arm: the design's front axle is the typical strut, and the page shows the rear one.
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, TYPICAL_FWD_TRAILING, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';

@@ -9,10 +9,10 @@
 //   wheelbase 2570 mm, tracks 1402 and 1394 mm. The tyre size: the placard of the 1990 325i
 //   NHTSA tested.
 // - Porsche 944: front engine and a rear transaxle, 50.7 % of the weight in front; cast alloy control arms and
-//   semi-trailing arms from mid-1985; wheelbase 2400 mm; built 1982–1991 (Wikipedia, «Porsche 944»). 1180 kg: Porsche's own data sheet of the 1981
-//   coupe, which does not say on which basis (Wikipedia warns it may be dry). Tracks: auto motor und sport's data of the
-//   2.5. The centre of mass is not checked; 215/60 R15 is one of several sizes Porsche approves for the car, so whether it
-//   was the standard one is not checked either.
+//   semi-trailing arms from mid-1985; wheelbase 2400 mm; built 1982–1991 (Wikipedia, «Porsche 944»). 1180 kg: Porsche's
+//   own data sheet of the 1981 coupe, which does not say on which basis (Wikipedia warns it may be dry). Tracks: auto
+//   motor und sport's data of the 2.5. The centre of mass is not checked; 215/60 R15 is one of several sizes Porsche
+//   approves for the car, so whether it was the standard one is not checked either.
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, TYPICAL_RWD_SEMI, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';

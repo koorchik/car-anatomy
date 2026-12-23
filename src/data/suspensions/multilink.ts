@@ -6,18 +6,18 @@
 //   measurement of a 1987 190 (Heydinger et al. 1999, through a copy, docs/suspension-research/real_car_data.md): 1302
 //   kg on the test, 54.4 % in front, centre of mass 0.559 m up, wheelbase 2664 mm, tracks 1438 and 1417 mm. The
 //   tyre size: the placard of the 1990 190E 2.6 NHTSA tested.
-// - Toyota GR Supra (A90): wheelbase 2470 mm and 1410–1520 kg (Wikipedia). The
-//   strut in front and the five links at the rear, the tracks and the tyres are Toyota GB's technical specifications,
-//   which also give the 3.0 automatic's 1495 kg without a driver, as the shared record has it; 50:50 is Toyota's own
-//   rounded claim (press pack), the centre of mass Car and Driver's measurement (19.5 in).
+// - Toyota GR Supra (A90): wheelbase 2470 mm and 1410–1520 kg (Wikipedia). The strut in front and the five links at the
+//   rear, the tracks and the tyres are Toyota GB's technical specifications, which also give the 3.0 automatic's 1495
+//   kg without a driver, as the shared record has it; 50:50 is Toyota's own rounded claim (press pack), the centre of
+//   mass Car and Driver's measurement (19.5 in).
 // - Volkswagen Golf 7: the «modular performance suspension» at the rear, 49 kg, on the stronger versions (a trailing
 //   link, the spring link, the upper transverse link and the tie rod: four links, as the launch text names them), and
-//   the 38 kg «modular lightweight» axle, a transverse profile with torsion inserts (a twist beam), on those under 90 kW
-//   (Volkswagen's 2012 launch text; another page of it puts the line
-//   at 110 kW, which the 2.0 TDI's 110 kW meets either way); wheelbase 2637 mm (Wikipedia). The mass is the five-door
-//   2.0 TDI Highline's as ADAC weighed it with its options: 1385 kg, which with the 475 kg of payload makes the 1860 kg
-//   gross mass, so no driver is in it; the standard tyres are the same sheet's, the tracks Volkswagen's press kit of 2012.
-//   The weight split is the Mk6 GTI's from Car and Driver.
+//   the 38 kg «modular lightweight» axle, a transverse profile with torsion inserts (a twist beam), on those under 90
+//   kW (Volkswagen's 2012 launch text; another page of it puts the line at 110 kW, which the 2.0 TDI's 110 kW meets
+//   either way); wheelbase 2637 mm (Wikipedia). The mass is the five-door 2.0 TDI Highline's as ADAC weighed it with
+//   its options: 1385 kg, which with the 475 kg of payload makes the 1860 kg gross mass, so no driver is in it; the
+//   standard tyres are the same sheet's, the tracks Volkswagen's press kit of 2012. The weight split is the Mk6 GTI's
+//   from Car and Driver.
 // - Honda Civic Type R (FK8): the car of the overview, so that its rear suspension leads here. Its design is the
 //   catalogue's own, as on the macpherson page. The rear multi-link with upper, lower and trailing arms unique to the
 //   Type R, and the stability under braking with less roll, are Honda Europe's 2017 press text; the hardpoints are the

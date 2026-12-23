@@ -5,19 +5,20 @@
 // - Mazda MX-5 ND: double wishbones in front and a multilink at the rear (cars.co.za's pre-launch report, secondary);
 //   wheelbase 2310 mm and the 1.5 MT's 2183 lb (990 kg) from Wikipedia after Car and Driver and Mazda USA; Car and
 //   Driver's test of a pre-production 2016 MX-5 Club, in a third-party reprint: 0.90 g on a 300 ft skidpad, 70-0 mph in
-//   158 ft. Tracks and the 1.5's tyres: Mazda Motor Europe's 2024 press kit. The weight split is not checked (Mazda USA's
-//   52:48 is the 2.0's).
+//   158 ft. Tracks and the 1.5's tyres: Mazda Motor Europe's 2024 press kit. The weight split is not checked (Mazda
+//   USA's 52:48 is the 2.0's).
 // - Porsche 911 GT3 (992): the double wishbone front axle, the first on a production 911, taken from the 911 RSR
 //   (Porsche's 2021 release); tyres 255/35 ZR 20 and 315/30 ZR 21, and the 992.2's shorter bump stops giving 27 mm more
-//   travel in front and 24 mm at the rear (Porsche's press kit); wheelbase 2457 mm and 1435 kg from Wikipedia; tracks from
-//   auto motor und sport's data of its Nordschleife Supertest; 60.5 % of the weight at the rear on Car and Driver's scales.
+//   travel in front and 24 mm at the rear (Porsche's press kit); wheelbase 2457 mm and 1435 kg from Wikipedia; tracks
+//   from auto motor und sport's data of its Nordschleife Supertest; 60.5 % of the weight at the rear on Car and
+//   Driver's scales.
 // - Chevrolet Corvette Z06 (C8): the shared car record (src/data/cars/chevrolet-corvette-z06-c8.ts); unequal-length
 //   forged aluminum wishbones front and rear and coilovers in place of the earlier cars' transverse leaf at the rear
 //   (Wikipedia). GM's 2021 release gives the tracks, and calls its 1561 kg a dry weight; Chevrolet Europe's 1789 kg in
 //   running order would be 1714 kg without the driver, so the record's mass stays an estimate.
 // - Subaru BRZ (ZD8): a strut in front and double wishbones at the rear (Wikipedia, «Toyota 86»); wheelbase 2575 mm and
-//   1270 kg, the lightest version (Wikipedia). Tracks and tyres: Subaru Australia's MY22 sheet; the centre of mass, 17.95 in,
-//   Subaru of America's 2025 specifications, which do not name the load. The weight split is not checked.
+//   1270 kg, the lightest version (Wikipedia). Tracks and tyres: Subaru Australia's MY22 sheet; the centre of mass,
+//   17.95 in, Subaru of America's 2025 specifications, which do not name the load. The weight split is not checked.
 
 import { CAR as CORVETTE_Z06 } from '../cars/chevrolet-corvette-z06-c8.ts';
 import { t } from '../../i18n/t.ts';

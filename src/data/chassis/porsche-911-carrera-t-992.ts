@@ -3,8 +3,9 @@
 // Porsche's US technical specifications (November 2022, primary): a MacPherson strut front axle and an aluminium
 // multilink rear axle, variable-ratio electromechanical steering, and a turning circle of 36.8 ft (11.2 m) without
 // rear-axle steering. The sheet clips the axle rows after "with anti-" and "with"; anti-roll bars at both ends are in
-// Porsche Cars Australia's text on the T. That 36.8 ft is the diameter the outer front tyre's outer edge traces (kerb to kerb) is our reading of
-// the US sheet. The hardpoints are not published: the corners are typical geometry (src/suspension/car-chassis.ts).
+// Porsche Cars Australia's text on the T. That 36.8 ft is the diameter the outer front tyre's outer edge traces (kerb
+// to kerb) is our reading of the US sheet. The hardpoints are not published: the corners are typical geometry
+// (src/suspension/car-chassis.ts).
 
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
 
