@@ -98,10 +98,10 @@ describe('the lap scene', () => {
     for (const c of SUMP_CARS) {
       for (const tyre of TYRE_IDS) {
         const gc = data(c.car!, tyre).gc;
-        expect(gc.tyre.mu, `${c.car} ${tyre}`).toBeGreaterThanOrEqual(TYRES[tyre].mu);
+        expect(gc.tyres[0].mu, `${c.car} ${tyre}`).toBeGreaterThanOrEqual(TYRES[tyre].mu);
         const w = wheelGrip(gc, 0, 0, 0, G, 'grip', newWheelGrip());
         for (let k = 0; k < 4; k++) {
-          expect(Math.abs(w.dy[k]! / w.fz[k]! / gc.tyre.mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
+          expect(Math.abs(w.dy[k]! / w.fz[k]! / gc.tyres[0].mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
           // Standing, the driven wheels only hold the rolling resistance.
           expect(w.usage[k]!).toBeLessThan(0.03);
         }

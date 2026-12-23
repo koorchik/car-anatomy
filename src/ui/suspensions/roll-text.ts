@@ -99,9 +99,9 @@ export function understeerCaption(u: UndersteerFacts): string {
       : ' ' + t('Авто повертає охочіше, а задня вісь ближча до заносу.')
     : '';
   const over = u.now < 0 ? ' ' + t('Від’ємне число означає, що самі шини потребують більшого кута ззаду, ніж спереду; у серійного авто це здебільшого перекриває податливість.') : '';
-  // The model's tyres are one set on both axles and it has no compliance, which gives a road car most of its understeer
+  // The model's tyres are one compound on both axles and it has no compliance, which gives a road car most of its understeer
   // (docs/research/suspensions.md, GM do Brasil): only the change is the model's to tell.
-  const model = ' ' + t('Модель ставить однакові шини на обидві осі, а податливості підвіски та керма, яка в серійного авто дає більшу частину недостатньої поворотності, тут немає. Тож важить, як змінюється число, а не саме число; повну оцінку показує конструктор підвіски.');
+  const model = ' ' + t('Склад гуми в моделі на обох осях однаковий, а податливості підвіски та керма, яка в серійного авто дає більшу частину недостатньої поворотності, тут немає. Тож важить, як змінюється число, а не саме число; повну оцінку показує конструктор підвіски.');
   return `${head} ${why}${turn}${over}${model}`;
 }
 

@@ -480,8 +480,9 @@ describe('snapshot and restore across threads', () => {
     run(a, 1);
     run(b, 1);
     expect(a.load.chassis.v).toBeGreaterThan(5);
-    // The copy's turbo starts without boost, so a second later it is some 2 % slower.
-    expect(Math.abs(b.load.chassis.v / a.load.chassis.v - 1)).toBeLessThan(0.025);
+    // The throttle and the manifold's charge do not travel: the copy fills it again, 3.3 % behind at once and 2.0 %
+    // after a second.
+    expect(Math.abs(b.load.chassis.v / a.load.chassis.v - 1)).toBeLessThan(0.022);
   });
 });
 

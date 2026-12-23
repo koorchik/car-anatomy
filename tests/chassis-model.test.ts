@@ -112,14 +112,16 @@ describe.each(IDS)('%s', (id) => {
       for (const side of ['left', 'right'] as const) {
         const at = toCar(car, anchors[`${axle}.${side}.wheelCentre`]!);
         const want = wheelCentre(car, axle, side);
-        for (let k = 0; k < 3; k++) expect(at[k], `${axle} ${side} ${k}`).toBeCloseTo(want[k]!, 9);
+        for (const k of [0, 2]) expect(at[k], `${axle} ${side} ${k}`).toBeCloseTo(want[k]!, 9);
+        // The track is measured on the road, where a wheel that leans in stands a little outboard of its centre.
+        const spec = chassis[axle].corner.axle;
+        const lean = Math.asin(spec.spinAxis[2]);
+        expect(Math.abs(at[1]!) + at[2]! * Math.sin(lean), `${axle} ${side} on the road`).toBeCloseTo(Math.abs(want[1]!), 6);
       }
     }
     const fl = anchors['front.left.wheelCentre']!;
     const rl = anchors['rear.left.wheelCentre']!;
     expect((fl.z - rl.z) / 10).toBeCloseTo(car.body.wheelbaseM, 9);
-    expect((anchors['front.left.wheelCentre']!.x - anchors['front.right.wheelCentre']!.x) / 10).toBeCloseTo(car.body.trackFrontM, 9);
-    expect((anchors['rear.left.wheelCentre']!.x - anchors['rear.right.wheelCentre']!.x) / 10).toBeCloseTo(car.body.trackRearM, 9);
     // The tyres are the record's sizes: the 911's rear is the larger.
     expect(chassis.front.corner.tyreRadiusM).toBeGreaterThan(tyreRadiiM(car).front);
     expect(chassis.rear.wheel.outerRadiusM).toBeCloseTo(chassis.rear.corner.tyreRadiusM!, 12);

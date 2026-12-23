@@ -20,6 +20,7 @@ import type { DesignEngine } from '../gearbox-designer/vehicle.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
+import { chassisSizes } from '../suspension/chassis-tyres.ts';
 import { onChassis } from '../vehicle/car-tyre.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { factoryBuild, isFactory, readyAwdCar, type CarBuild } from './build.ts';
@@ -66,7 +67,7 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild<CarPerforma
   const shifts = perf.gearbox.shifts;
   const spec: VehicleLoadSpec = {
     ...base0,
-    chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: onChassis(cd.tyre), radius: Array.from(cd.radius) } },
+    chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: onChassis(cd.tyre, chassisSizes(chassis.spec)), radius: Array.from(cd.radius) } },
     launch: launchSpecOf(cd, base0, shifts),
   };
   return { build: perf.build, perf, engine: perf.engine.engine, map: cd.map, cd, spec };

@@ -5,6 +5,7 @@
 
 import { GEAR_TRIM } from '../audio/gear-trim.ts';
 import { peakTorque } from '../engine/torque-map.ts';
+import { brakeFrontShare } from '../vehicle/brake-share.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -34,16 +35,14 @@ import { RUN } from './runs.ts';
  * hold more, so on them a floored pedal stops short of the limit. The car's own brakes are not in the data.
  */
 export const BRAKE_FLOORED_G = 1.2;
-/** Deceleration at which the brake balance matches the axle loads, in g [estimate: a typical design point]. */
-const BALANCE_G = 0.8;
 
 /**
  * Brake torque each wheel holds with the pedal floored, N·m: BRAKE_FLOORED_G of the car's weight at the tyres, split
- * front to rear as the axle loads are at BALANCE_G (static share plus the transfer h/L·a/g).
+ * front to rear by the site's one rule (brakeFrontShare).
  */
 export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>): number[] {
   const { car } = cd;
-  const front = Math.min(0.9, car.body.frontShare + (cgHeightM(car) / car.body.wheelbaseM) * BALANCE_G);
+  const front = brakeFrontShare(car.body.frontShare, cgHeightM(car), car.body.wheelbaseM);
   const force = BRAKE_FLOORED_G * drivingMassKg(car) * G;
   const at = (i: number) => (force * (i === FL || i === FR ? front : 1 - front) * cd.radius[i]!) / 2;
   return [at(FL), at(FR), at(RL), at(RR)];

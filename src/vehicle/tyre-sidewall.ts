@@ -45,6 +45,8 @@ export const OLD_SPEED_KMH: Readonly<Record<string, { kmh: number; above?: true 
 export interface SidewallCode {
   size: TyreSize;
   construction: Construction;
+  /** True when the code leaves the aspect ratio out and size.aspect is OLD_RADIAL_ASPECT, not a printed number. */
+  aspectAssumed: boolean;
   /** Sidewall height, mm: width × aspect / 100. */
   sidewallMm: number;
   /** Rim diameter, mm. */
@@ -61,23 +63,37 @@ export interface SidewallCode {
   speedAbove: boolean;
 }
 
-// Width / aspect, an optional old speed letter, the construction (R, D, B or a dash; «R-18» as some makers print it),
-// the rim, the C of a van tyre, then whatever follows.
-const CODE = /^\s*(?:P|LT)?\s*(\d{3})\s*\/\s*(\d{2})\s*([SHVZ]?)\s*(R|D|B|-)\s*-?\s*(\d{2}(?:\.\d)?)(?![\d.])\s*C?(?![A-Z])(.*)$/;
+/** Sidewall height, % of the width, of a metric code without a ratio, as tyres were marked before low profiles
+ *  («165 R13»): such tyres were the 80–82 series [estimate; the middle of what references give for them]. */
+export const OLD_RADIAL_ASPECT = 81;
+
+// The width, the aspect ratio unless the code is an old one, an optional old speed letter, the construction (R, D, B or
+// a dash; «R-18» as some makers print it), the rim, the C of a van tyre, then whatever follows. P, LT, T (a temporary
+// spare) and HL (high load) may stand in front.
+const CODE = /^\s*(?:P|LT|T|HL)?\s*(\d{3})(?:\s*\/\s*(\d{2}))?\s*([SHVZ]?)\s*(R|D|B|-)\s*-?\s*(\d{2}(?:\.\d)?)(?![\d.])\s*C?(?![A-Z])(.*)$/;
 // The service description after the rim: a load index and a speed symbol, «97Y», or open-ended in parentheses, «(97Y)»
 // or «97(Y)». A van tyre gives two indices, single and dual fitting, «104/102R»: the first is the tyre's own.
 const SERVICE = /^(\()?(\d{2,3})(?:\/\d{2,3})?(\()?([A-Z])?\)?$/;
 // Marks printed after the service description that change none of its numbers: XL or RF (reinforced: the load index
 // already says how much more it carries), SL (standard load), and the winter marks a shop lists with the size, M+S and
-// 3PMSF. A code may carry several («95Y XL M+S»): they come off one by one from the end.
-const TRAILING = /(?:XL|RF|SL|REINFORCED|EXTRALOAD|M\+S|M&S|3PMSF)$/;
+// 3PMSF; HL (high load); run-flat marks (RFT, ZP, SSR, RUNFLAT); a carmaker's own version of the tyre (N0–N9 Porsche,
+// MO and MOE Mercedes, AO Audi, RO1 and RO2 Audi Sport, * BMW); and DOT, which opens the plant code. A code may carry
+// several («95Y XL N0»): they come off one by one from the end. A list and not «anything», so a slip of the finger is
+// still told from a mark.
+const TRAILING = /(?:XL|HL|RF|RFT|ZP|SSR|RUN-?FLAT|SL|REINFORCED|EXTRALOAD|M\+S|M&S|3PMSF|N\d|MOE?|AO|RO[12]|\*|DOT)$/;
+// Sizes in inches: a cross-ply «5.90-13», and an off-road «31x10.50 R15», whose first number is the whole diameter.
+const INCHES = /^\s*(?:\d{1,2}[.,]\d{1,2}\s*(?:[SHV]?R|[-–D/])\s*\d{2}|(?:LT)?\s*\d{2}(?:[.,]\d{1,2})?\s*[X×]\s*\d{1,2}(?:[.,]\d{1,2})?\s*(?:R|[-–D])?\s*\d{2})(?!\d)/;
+
+/** Whether a text is a size in inches: a true tyre code, but one that says other things than the metric code read here. */
+export const isInchSize = (code: string): boolean => INCHES.test(code.toUpperCase());
 
 /** Reads a sidewall code; null for anything that is not one, so the visitor's typing never throws. */
 export function decodeSidewall(code: string): SidewallCode | null {
   const m = CODE.exec(code.toUpperCase());
   if (!m) return null;
   const widthMm = Number(m[1]);
-  const aspect = Number(m[2]);
+  const aspectAssumed = m[2] === undefined;
+  const aspect = aspectAssumed ? OLD_RADIAL_ASPECT : Number(m[2]);
   const rimIn = Number(m[5]);
   if (widthMm < 100 || aspect < 20 || rimIn < 8 || rimIn > 26) return null;
   let rest = m[6]!.replace(/\s+/g, '');
@@ -96,6 +112,7 @@ export function decodeSidewall(code: string): SidewallCode | null {
   return {
     size,
     construction,
+    aspectAssumed,
     sidewallMm: (widthMm * aspect) / 100,
     rimMm: rimIn * 25.4,
     outerDiameterMm: outerDiameterM(size) * 1000,

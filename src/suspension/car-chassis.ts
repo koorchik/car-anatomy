@@ -21,6 +21,7 @@ import type { AxleSpec, CornerLinkage, CornerSpec, KnuckleKind, LayoutId, StrutD
 import { doubleWishbone, wishboneDefaults } from './templates/double-wishbone.ts';
 import { macphersonJtekt } from './templates/macpherson.ts';
 import { multilink, multilinkDefaults } from './templates/multilink.ts';
+import { aligned, hubTrackM, typicalCamberDeg } from './templates/static-camber.ts';
 import { typicalHeightsOn } from './templates/tyre-height.ts';
 import { asLinksCorner } from './pivot-links.ts';
 import { CornerSteering } from './steering.ts';
@@ -263,8 +264,17 @@ class MeasuredSweep implements WheelSweep {
  * driven axle's inner joint, 'typical' for a driven axle whose joint the template places, null for an undriven one.
  */
 function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: Vec3 | 'typical' | null): AxleSpec {
-  const track = which === 'front' ? car.body.trackFrontM : car.body.trackRearM;
+  const camberDeg = typicalCamberDeg(choice.layout, which === 'front' ? 'F' : 'R');
+  const drawn = uprightAxle(choice, which, car, diffOutput, camberDeg);
+  // An arm written as links takes its points from the wheel's plane, so it was aligned before that.
+  const spinAxis = choice.layout === 'semi-trailing' ? drawn.spinAxis : aligned(drawn.spinAxis, camberDeg, 0);
+  return { ...drawn, track: which === 'front' ? car.body.trackFrontM : car.body.trackRearM, spinAxis };
+}
+
+/** The axle with its wheels upright, their centres where the static camber wants them. */
+function uprightAxle(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, diffOutput: Vec3 | 'typical' | null, camberDeg: number): AxleSpec {
   const h = tyreRadiiM(car)[which];
+  const track = hubTrackM(which === 'front' ? car.body.trackFrontM : car.body.trackRearM, h, camberDeg);
   const { rimIn } = parseTyreSize(which === 'rear' ? (car.tyre.sizeRear ?? car.tyre.size) : car.tyre.size);
   const driven = diffOutput !== null;
   const joint = diffOutput === 'typical' ? null : diffOutput;
@@ -280,7 +290,8 @@ function axleSpec(choice: AxleChoice, which: 'front' | 'rear', car: CarRecord, d
     // centre, as the designer's typical axle does (defaults.ts), so its catalogue and this chassis share the points.
     const typical = PIVOT_TYPICAL['semi-trailing'];
     const pivotZM = h + (typical.pivotZM - typical.wheelCentreZM);
-    spec = asLinksCorner(pivotAxle({ ...typical, trackM: track, wheelCentreZM: h, pivotZM, driven, diffOutputYM: joint ? joint[1] : typical.diffOutputYM }));
+    const arm = pivotAxle({ ...typical, trackM: track, wheelCentreZM: h, pivotZM, driven, diffOutputYM: joint ? joint[1] : typical.diffOutputYM });
+    spec = asLinksCorner({ ...arm, spinAxis: aligned(arm.spinAxis, camberDeg, 0) });
   } else if (choice.layout === 'double-wishbone') {
     // The template's typical double wishbone (the WRX STI's rear, stage C8b), as the designer's typical axle has it.
     const defaults = wishboneDefaults(which);
@@ -359,6 +370,7 @@ export function carChassis(
       unsprungKg: UNSPRUNG_KG,
       tyre: car.tyre.id,
       tyreRadiusM: wheel.outerRadiusM,
+      tyreSize: parseTyreSize(which === 'rear' ? (car.tyre.sizeRear ?? car.tyre.size) : car.tyre.size),
     };
     const steered = spec.linkage.rods.some((r) => r.steer);
     const lock = steered ? steerLock(spec, chassis.turning, L, wheel.tyreWidthM) : null;

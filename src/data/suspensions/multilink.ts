@@ -6,23 +6,28 @@
 //   measurement of a 1987 190 (Heydinger et al. 1999, through a copy, docs/suspension-research/real_car_data.md): 1302
 //   kg on the test, 54.4 % in front, centre of mass 0.559 m up, wheelbase 2664 mm, tracks 1438 and 1417 mm. The tyre
 //   size is not checked.
-// - Toyota GR Supra (A90): wheelbase 2470 mm and 1410–1520 kg (Wikipedia; the heavier is the 3.0 the page shows). The
-//   strut with a double-joint lower arm in front and the five links at the rear are Toyota's press pack as the plan
-//   cites it; not seen again here. Tracks, tyres and the weight split are not checked.
+// - Toyota GR Supra (A90): the shared car record (src/data/cars/toyota-gr-supra-a90.ts): Toyota GB's mass, wheelbase,
+//   tracks and tyres. The strut with a double-joint lower arm in front and the five links at the rear are Toyota's press
+//   pack as the plan cites it; not seen again here. The weight split is an estimate.
 // - Volkswagen Golf 7: the «modular performance suspension» at the rear, 49 kg, on the stronger versions (a trailing
 //   link, the spring link, the upper transverse link and the tie rod: four links, as the launch text names them), and
 //   the 38 kg «modular lightweight» axle, a transverse profile with torsion inserts (a twist beam), on those under 90 kW
 //   (Volkswagen's 2012 launch text; another page of it puts the line
 //   at 110 kW, which the 2.0 TDI's 110 kW meets either way); wheelbase 2637 mm (Wikipedia). The mass is a value inside
-//   Wikipedia's 1205–1500 kg range, the weight split the Mk6 GTI's from Car and Driver; tracks and tyres not checked.
+//   Wikipedia's 1205–1500 kg range, the weight split the Mk6 GTI's from Car and Driver; tracks and tyres not checked. The centre of mass follows from NHTSA's rollover
+//   risk of the three-door Golf of 2015 and 2016, 11.1 %, a static stability factor of 1.40 (cg-height.ts). Its 13.4 %
+//   of the five-door would make 0.58 m, but one figure stands there for the five-door, the R and the SportWagen
+//   estate alike, so it is not the hatchback's own.
 // - Honda Civic Type R (FK8): the car of the overview, so that its rear suspension leads here. Its design is the
 //   catalogue's own, as on the macpherson page. The rear multi-link with upper, lower and trailing arms unique to the
 //   Type R, and the stability under braking with less roll, are Honda Europe's 2017 press text; the hardpoints are the
 //   template's, as for every car of this page.
 
+import { CAR as SUPRA } from '../cars/toyota-gr-supra-a90.ts';
 import { t } from '../../i18n/t.ts';
 import { catalogueEntry } from '../../suspension-designer/catalogue.ts';
-import { figuresDesign, TYPICAL_RWD, designCorner, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { figuresDesign, recordFigures, TYPICAL_RWD, designCorner, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -37,6 +42,7 @@ const W201: PageCar = {
     trackMm: [1438, 1417],
     drive: 'rwd',
     tyres: ['185/65 R15', '185/65 R15'],
+    tyre: 'classic',
     layouts: ['macpherson', 'multilink'],
   }),
   facts: [
@@ -49,20 +55,10 @@ const W201: PageCar = {
 
 const SUPRA_A90: PageCar = {
   link: suspensionCarLink('multilink', 'toyota-gr-supra-a90')!,
-  design: figuresDesign({
-    car: 'toyota-gr-supra-a90',
-    massKg: 1520 + DRIVER_KG,
-    frontShare: 0.5,
-    cgHeightMm: null,
-    wheelbaseMm: 2470,
-    trackMm: [1594, 1589],
-    drive: 'rwd',
-    tyres: ['255/35 R19', '275/35 R19'],
-    layouts: ['macpherson', 'multilink'],
-  }),
+  design: figuresDesign(recordFigures(SUPRA, ['macpherson', 'multilink'])),
   facts: [t('Спереду стійка Макферсон із подвійним шарніром унизу, ззаду п’ять тяг, важелі алюмінієві.')],
-  sources: ['https://en.wikipedia.org/wiki/Toyota_GR_Supra'],
-  unverified: ['frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size', 'suspension layout'],
+  sources: ['https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240429-GR-Supra-Tech-Specs.pdf', 'https://en.wikipedia.org/wiki/Toyota_GR_Supra'],
+  unverified: ['frontShare', 'cgHeightMm', 'suspension layout'],
 };
 
 const GOLF_7: PageCar = {
@@ -71,7 +67,7 @@ const GOLF_7: PageCar = {
     car: 'vw-golf-7',
     massKg: 1350 + DRIVER_KG,
     frontShare: 0.615,
-    cgHeightMm: null,
+    cgHeightMm: ssfHeightM(1.549, 1.52, 1.4) * 1000,
     wheelbaseMm: 2637,
     trackMm: [1549, 1520],
     drive: 'fwd',

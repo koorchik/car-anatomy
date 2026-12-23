@@ -139,6 +139,7 @@ export const CAR_EN: Record<string, string> = {
   'Як ще буває': 'Other layouts',
   'Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу), звиси й профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.': 'Manufacturers mostly do not publish the layout points (where the engine, tank, radiator and exhaust exit sit), the overhangs or the body profile: they are estimated from drawings and photos.',
   '{value} (оцінка)': '{value} (estimate)',
+  '{value} (не звірено)': '{value} (not verified)',
   'Зчеплення й коробка': 'Clutch and transmission',
   'вільний': 'open',
   'дисковий самоблок': 'plate limited-slip',
@@ -417,8 +418,8 @@ export const CAR_EN: Record<string, string> = {
     'Impossible moments: {share}% of the lap, {events} events, the longest {long} s, up to {peak}% over an axle’s friction ellipse. At such a moment an axle of the chassis model needs more than it can give. There are two reasons. The body overshoots after turning in or braking hard, which the quasi-static lap does not know. And the lap splits the load transfer between the axles by an estimate from the car’s record, while the chassis model splits it by its own springs and anti-roll bars, so in a long corner and on the way out of it an axle may fall short for several seconds. The model does not cut these moments off.',
   'Коло авто їде лише на заводських шинах: на напівсліках і сліках модель шасі з типовою геометрією й оцінкою центру мас відриває внутрішні колеса або перекидається раніше, ніж відпускають шини.':
     'The car’s lap runs on the factory tires only: on semi-slicks and slicks the chassis model, with typical geometry and an estimated center of mass, lifts its inner wheels or rolls over before the tires let go.',
-  'Притискної сили немає, опір повітря один для всіх швидкостей. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.':
-    'There is no downforce, and the drag is one for all speeds. There are no tire, brake or oil temperatures: the oil stays at 120 °C. There is no ABS or ESC, only the ideal limit of grip.',
+  'Притискної сили немає, а коефіцієнт опору повітря однаковий на всіх швидкостях: сама сила росте з квадратом швидкості. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.':
+    'There is no downforce, and the drag coefficient is the same at all speeds: the force itself grows with the square of speed. There are no tire, brake or oil temperatures: the oil stays at 120 °C. There is no ABS or ESC, only the ideal limit of grip.',
   'Олива рахується для заводського картера, повного рівня й без акумулятора, як на сторінці оливи. Двигун у моделі оливи не нахиляється разом із креном кузова.':
     'The oil is worked out for the factory sump, a full level and no accumulator, as on the oil page. In the oil model the engine does not lean with the body’s roll.',
   'На ×¼ звук вимкнено': 'At ×¼ the sound is off',
@@ -441,6 +442,8 @@ export const CAR_EN: Record<string, string> = {
   'Зубці головної передачі': 'Final drive teeth',
   '{crown} : {pinion}': '{crown}:{pinion}',
   'Блокування під тягою': 'Locking under power',
+  'Блокування під час гальмування двигуном': 'Locking under engine braking',
+  'Попереднє стиснення самоблока виробник не публікує.': 'The maker does not publish the preload of the limited-slip differential.',
   '{pct} %': '{pct}%',
   'Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.':
     'The maker publishes neither the locking under engine braking nor the preload of the limited-slip differential.',
@@ -563,4 +566,6 @@ export const CAR_EN: Record<string, string> = {
     'This device cannot compute the sound of the whole car in time, so it may crackle. Without sound the car drives on just as it was.',
   'Без звуку': 'No sound',
   'Лишити звук': 'Keep the sound',
+  'Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпустіть гальмо трохи, і колеса знову покотяться.':
+    'The wheels are locked and sliding: the model has no ABS, though the real car does. Ease off the brake and they will roll again.',
 };

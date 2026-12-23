@@ -97,6 +97,8 @@ export const TANK_SPAN_L = 0.2;
 // Bearings (src/lubrication/bearings.ts).
 /** Main journal diameter over bore: an LS has 65 mm journals and a 103.25 mm bore (estimate for other engines). */
 export const MAIN_JOURNAL_SHARE = 0.63;
+/** The bore counts up to this many strokes: an LS, 103.25 x 92 mm, is just inside it (estimate). */
+export const JOURNAL_STROKES = 1.13;
 /** Film pressure the bearings need over the centrifugal head, bar: Toyota's hot-idle minimum is 29 kPa. */
 export const FILM_BAR = 0.3;
 /** Seconds a bearing runs on the oil left in its clearance and the crank's drillings (estimate). */

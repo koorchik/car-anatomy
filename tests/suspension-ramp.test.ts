@@ -12,7 +12,7 @@ import { G } from '../src/suspension/forces.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
 import { CREEP_MS } from '../src/suspension/driver.ts';
 import { diagonalDitchPaths, DITCH, EventRoad, pathRoads, RAMP_RAD, rampPaths, type PathEvents } from '../src/suspension/road.ts';
-import { chassisTyre } from '../src/suspension/statics.ts';
+import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { RoadChassis, type RoadSpec } from '../src/vehicle/road-chassis.ts';
 import { stepWheels } from '../src/vehicle/wheel.ts';
 
@@ -251,7 +251,7 @@ describe('the diagonal ditch', () => {
 describe('RoadChassis over a ramp', () => {
   const wheel = 0.33;
   const spec: RoadSpec = {
-    chassis: chassisCore(rwd), tyre: chassisTyre(rwd), radius: [wheel, wheel, wheel, wheel], paths: rampPaths(rwd.a + 1),
+    chassis: chassisCore(rwd), tyre: chassisTyres(rwd), radius: [wheel, wheel, wheel, wheel], paths: rampPaths(rwd.a + 1),
   };
   const drive = (road: RoadChassis, seconds: number): void => {
     const bus = road.bus;

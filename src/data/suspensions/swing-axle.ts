@@ -24,6 +24,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, TYPICAL_REAR_ENGINE, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -33,11 +34,13 @@ const CORVAIR: PageCar = {
     car: 'chevrolet-corvair',
     massKg: 1046 + DRIVER_KG,
     frontShare: 0.38,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2743,
     trackMm: [1384, 1384],
     drive: 'rwd',
     tyres: ['165/80 R13', '165/80 R13'],
+    tyre: 'classic',
+    camberDeg: [0, 0],
     layouts: ['double-wishbone', 'swing-axle'],
     bars: [false, false],
   }),
@@ -65,6 +68,8 @@ const BEETLE: PageCar = {
     trackMm: [1313, 1328],
     drive: 'rwd',
     tyres: ['145/80 R15', '145/80 R15'],
+    tyre: 'classic',
+    camberDeg: [0, 0],
     layouts: ['macpherson', 'swing-axle'],
     bars: [true, false],
   }),
@@ -84,11 +89,13 @@ const TATRA_11: PageCar = {
     car: 'tatra-11',
     massKg: 680 + DRIVER_KG,
     frontShare: 0.5,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2635,
     trackMm: [1200, 1200],
     drive: 'rwd',
     tyres: ['135/80 R19', '135/80 R19'],
+    tyre: 'classic',
+    camberDeg: [0, 0],
     layouts: ['live-axle', 'swing-axle'],
     bars: [false, false],
   }),

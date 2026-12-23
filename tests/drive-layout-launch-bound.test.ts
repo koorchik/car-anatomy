@@ -38,7 +38,8 @@ describe('the textbook bound', () => {
     expect(Object.keys(TABLE).sort()).toEqual(DRIVE_LAYOUTS.map((r) => r.car).sort());
     for (const [id, row] of Object.entries(TABLE)) {
       const body = carById(id)!.body;
-      const car = { frontShare: body.frontShare, wheelbaseM: body.wheelbaseM, cgHeightM: body.cgHeightM ?? 0.52 };
+      // The research took one height, 0.52 m, for every car without a measurement of its own (drivetrains.md §3.2).
+      const car = { frontShare: body.frontShare, wheelbaseM: body.wheelbaseM, cgHeightM: body.cgKnown!.method === 'measured' ? body.cgHeightM : 0.52 };
       for (const [mu, want] of [
         [1, row.dry],
         [0.3, row.snow],
@@ -196,7 +197,7 @@ describe("the section's cars", () => {
       const record = carById(id)!;
       expect(record, id).toBeDefined();
       const h = cgHeightOf(record);
-      expect(h.method === 'measured').toBe(record.body.cgHeightM !== null);
+      expect(h.m).toBe(record.body.cgHeightM);
       expect(h.m).toBeGreaterThan(0.4);
       expect(h.m).toBeLessThan(0.8);
       expect(layoutOfCar(id)!.powerHp, id).toBe(engineFacts(record.engine)?.powerHp);

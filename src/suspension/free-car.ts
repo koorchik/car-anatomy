@@ -57,7 +57,8 @@ import type { Chassis } from './chassis.ts';
 import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import { G } from './forces.ts';
 import { RoadBuffer, type WheelPaths } from './road.ts';
-import { chassisTyre } from './statics.ts';
+import { chassisTyres } from './chassis-tyres.ts';
+import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';
 import type { ChassisPort } from '../vehicle/chassis-port.ts';
 import { aeroDragN, roadLoadN } from '../vehicle/road-load.ts';
 import { patchLengthM } from '../vehicle/tyre-data.ts';
@@ -101,8 +102,8 @@ export interface FreeCarTerms {
 export const ALL_TERMS: FreeCarTerms = Object.freeze({ camberOnRoll: true, rollSteer: true, aligning: true });
 
 export interface FreeCarOptions {
-  /** The Magic Formula tyre; the chassis's own (statics.ts, chassisTyre) by default. */
-  tyre?: Tyre;
+  /** The Magic Formula tyre, one or a pair front and rear; the chassis's own (chassis-tyres.ts) by default. */
+  tyre?: Tyre | AxleTyres;
   /** The linear limit instead (see the header). */
   linear?: LinearTyres | null;
   /** Compliance steer; COMPLIANCE_ILLUSTRATIVE by default, null for none. */
@@ -128,7 +129,7 @@ export class FreeCar implements ChassisPort {
   readonly chassis: Chassis;
   readonly sim: ChassisSim;
   readonly bus: WheelBus;
-  readonly tyre: Tyre;
+  readonly tyres: AxleTyres;
   readonly linear: LinearTyres | null;
   readonly compliance: Compliance | null;
   readonly rearSteerShare: number;
@@ -178,7 +179,7 @@ export class FreeCar implements ChassisPort {
     this.sim = new ChassisSim(chassis);
     this.sim.externalForces = true;
     this.bus = options.bus ?? newWheelBus();
-    this.tyre = options.tyre ?? chassisTyre(chassis);
+    this.tyres = onBothAxles(options.tyre ?? chassisTyres(chassis));
     this.linear = options.linear ?? null;
     this.compliance = this.linear ? null : options.compliance === undefined ? COMPLIANCE_ILLUSTRATIVE : options.compliance;
     this.rearSteerShare = options.rearSteerShare ?? 0;
@@ -352,7 +353,7 @@ export class FreeCar implements ChassisPort {
       }
       const side = c[i]!.side;
       const f = this.force;
-      stepTyre(this.tyre, side, this.states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.vy[i]!, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, dt, f);
+      stepTyre(this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.vy[i]!, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, dt, f);
       bus.fx[i] = f.fx;
       bus.fy[i] = f.fy;
       bus.mz[i] = f.mz;

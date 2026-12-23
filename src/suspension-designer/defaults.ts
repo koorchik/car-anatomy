@@ -10,8 +10,9 @@ import { pushrodDefaults } from '../suspension/templates/pushrod.ts';
 import { PIVOT_TYPICAL } from '../suspension/templates/pivot.ts';
 import { TWIST_BEAM_TYPICAL } from '../suspension/templates/twist-beam.ts';
 import { SOLID_TYPICAL } from '../suspension/templates/solid-axle.ts';
+import { brakeFrontShare } from '../vehicle/brake-share.ts';
 import { TYPICAL_TYRE } from '../suspension/templates/tyre-height.ts';
-import { TYPICAL_BRAKE_FRONT, TYPICAL_FINAL_DRIVE } from '../suspension/templates/typical-chassis.ts';
+import { TYPICAL_FINAL_DRIVE } from '../suspension/templates/typical-chassis.ts';
 import { designOf, type AxleEnd, type AxleParams, type CarParams, type ChassisDesign, type DesignLayout } from './design.ts';
 
 const mm = (m: number): number => Math.round(m * 1e6) / 1e3;
@@ -186,6 +187,17 @@ export function typicalAxle(layout: DesignLayout, end: AxleEnd): AxleParams {
   return { ...baseAxle(end), ...layoutDefaults(layout, end), layout };
 }
 
+/** The brake share a car of these figures gets when nothing gives its own (src/vehicle/brake-share.ts), to a tenth of a
+ *  per cent. */
+const typicalBrakeFront = (c: Pick<CarParams, 'frontShare' | 'cgHeightMm' | 'wheelbaseMm'>): number =>
+  Math.round(brakeFrontShare(c.frontShare, c.cgHeightMm / 1000, c.wheelbaseMm / 1000) * 1000) / 1000;
+
+/** A car of the given figures on the default ones, its brakes shared by its own axle loads. */
+export function carParams(own: Partial<CarParams>): CarParams {
+  const car = { ...DEFAULT_CAR, ...own };
+  return own.brakeFront === undefined ? { ...car, brakeFront: typicalBrakeFront(car) } : car;
+}
+
 /** The default design: a typical compact front-wheel-drive car on a strut and a multilink, the research's worked
  *  example in mass and centre of mass (1400 kg, 60 % in front, 0.55 m); estimates throughout. */
 export const DEFAULT_CAR: CarParams = {
@@ -195,7 +207,7 @@ export const DEFAULT_CAR: CarParams = {
   cgHeightMm: 550,
   wheelbaseMm: 2650,
   drive: 'fwd',
-  brakeFront: TYPICAL_BRAKE_FRONT,
+  brakeFront: typicalBrakeFront({ frontShare: 0.6, cgHeightMm: 550, wheelbaseMm: 2650 }),
   driveFront: 0.5,
   finalDrive: TYPICAL_FINAL_DRIVE,
   tyre: 'street',

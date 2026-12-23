@@ -149,8 +149,8 @@ describe('car records', () => {
       for (const url of car.sources) expect(url).toMatch(/^https:\/\//);
       expect(new Set(car.unverified).size).toBe(car.unverified.length);
       for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
-      // A missing CG height means the estimate, and an estimate is unverified.
-      if (car.body.cgHeightM === null) expect(car.unverified).toContain('body.cgHeightM');
+      // Only this very car's own measurement of the centre of mass is verified: a factor or a class is an estimate.
+      if (car.body.cgKnown!.method !== 'measured' || car.body.measuredOn) expect(car.unverified).toContain('body.cgHeightM');
       if (car.roadLoad) expect(car.roadLoad.source).not.toBe('');
     });
   });

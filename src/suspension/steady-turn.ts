@@ -27,7 +27,8 @@ export interface TurnCar {
   wheelbaseM: number;
   /** Each axle's share of the side force: its static share of the weight. */
   share: readonly [number, number];
-  tyre: Tyre;
+  /** Front and rear. */
+  tyres: readonly [Tyre, Tyre];
   /** Wheel loads of axle k at lateral acceleration a, N; without the lateral transfer when asked. */
   loads(k: 0 | 1, a: number, withTransfer: boolean): readonly [number, number];
   /** The tyres' inclinations of axle k at a, rad; those at rest when not `rolled`. */
@@ -82,6 +83,7 @@ function axleSlip(car: TurnCar, k: 0 | 1, a: number, f: number, terms: TurnTerms
   const c = cm ? (k === 0 ? 1 : -1) * cm.steerPerN[k] : 0;
   const cap = cm ? cm.limitG * car.staticN[k] : 0;
   const slip = slips[k];
+  const set = car.tyres[k].set;
   if (fresh) slip[0] = slip[1] = 0;
   for (let n = 0; n < NEWTON_STEPS; n++) {
     let sum = 0;
@@ -93,9 +95,9 @@ function axleSlip(car: TurnCar, k: 0 | 1, a: number, f: number, terms: TurnTerms
         force[i] = slope[i] = 0;
         continue;
       }
-      mfForces(car.tyre.set, SIDES[i], 0, -(slip[i]! + DS), gamma[i], fz[i], 1, o);
+      mfForces(set, SIDES[i], 0, -(slip[i]! + DS), gamma[i], fz[i], 1, o);
       const ahead = o.fy;
-      mfForces(car.tyre.set, SIDES[i], 0, -slip[i]!, gamma[i], fz[i], 1, o);
+      mfForces(set, SIDES[i], 0, -slip[i]!, gamma[i], fz[i], 1, o);
       force[i] = o.fy;
       slope[i] = (ahead - o.fy) / DS;
       mz += o.mz;

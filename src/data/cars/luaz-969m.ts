@@ -8,12 +8,14 @@
 // its page of the whole family has 3390 × 1610 × 1780 mm. The axle split is the closely related 969A's, 38 % at the
 // rear with the car empty; laden to 1360 kg the 969M itself puts 49.2 % there, which is where the driver's 75 kg and
 // the load go. The overhangs, the profile and the height of the centre of mass were not published.
+// The class's 0.65 m is a static stability factor of 1.02 on the narrow track, under the wider Land Cruiser's.
 //
 // The engine is not a catalogue engine but a design of the engine designer fitted to the published 40 hp and 74.5 N·m
 // (src/data/design-engines.ts), and the road load follows from the top speed. Two axles' suspension: independent,
 // trailing arms on torsion bars with a gear hub on each wheel, a layout the suspensions section does not have.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { t } from '../../i18n/t.ts';
 import { MEMZ_969A } from '../design-engines.ts';
 
@@ -28,7 +30,7 @@ export const CAR: CarRecord = {
   massKg: 960,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.62, cgHeightM: null, wheelbaseM: 1.8, trackFrontM: 1.325, trackRearM: 1.32, inertia: null, seat: null },
+  body: { frontShare: 0.62, cgHeightM: CG_CLASS_M.lightOffRoader, cgKnown: { method: 'class' }, wheelbaseM: 1.8, trackFrontM: 1.325, trackRearM: 1.32, inertia: null, seat: null },
   tyre: { size: '5.90-13', id: 'classic' },
   roadLoad: null,
   aero: null,

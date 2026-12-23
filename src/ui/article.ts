@@ -2,6 +2,7 @@
 
 import { CAR_LIST } from '../data/cars.ts';
 import { ENGINES, engineFacts } from '../data/engines.ts';
+import { assumedSystems, oilMark, type SystemKey } from '../data/stated-systems.ts';
 import { GEARBOX_PAGE_NAMES, gearboxPageOf } from '../data/gearbox-names.ts';
 import { SUSPENSION_CAR_LINKS } from '../data/suspension-links.ts';
 import type { EngineFacts } from '../designer/catalogue.ts';
@@ -37,6 +38,15 @@ export const intervalPattern = (values: number[]): string => {
 /** One rotor's chamber: the maker's figure where the facts have it, for makers round it their own way. */
 const chamberCc = (engine: Engine): number => engineFacts(engine.spec.id)?.chamberCc ?? engine.displacementCc / engine.spec.cylinders;
 
+/** The sump and its oil, saying when nobody published the capacity or its source is not the maker's. */
+function oilText(s: EngineSpec): string {
+  const { sump, oilL } = s.systems!;
+  const text = { kind: SUMP_NAMES[sump], litres: num(oilL, oilL % 1 ? (Number.isInteger(oilL * 10) ? 1 : 2) : 0) };
+  const mark = engineFacts(s.id) ? oilMark(s.id) : 'sourced';
+  if (mark === 'estimate') return t('{kind}, {litres} л оливи (оцінка за об’ємом двигуна)', text);
+  return mark === 'unverified' ? t('{kind}, {litres} л оливи (не звірено)', text) : t('{kind}, {litres} л оливи', text);
+}
+
 export const figures = (engine: Engine): Array<[string, string]> => {
   const s = engine.spec;
   const rows: Array<[string, string]> = [];
@@ -57,7 +67,7 @@ export const figures = (engine: Engine): Array<[string, string]> => {
   rows.push([t('Ступінь стиснення'), `${num(s.compression, s.compression % 1 ? 1 : 0)} : 1`]);
   rows.push([t('Живлення'), s.fuel === 'diesel' ? t('дизель, {aspiration}', { aspiration: ASPIRATION_NAMES[s.aspiration] }) : t('бензин, {aspiration}', { aspiration: ASPIRATION_NAMES[s.aspiration] })]);
   if (s.systems) rows.push([t('Подача палива'), FUEL_SYSTEM_NAMES[s.systems.fuelSystem]], [t('Охолодження'), COOLING_NAMES[s.systems.cooling]]);
-  if (s.systems) rows.push([t('Мащення'), t('{kind}, {litres} л оливи', { kind: SUMP_NAMES[s.systems.sump], litres: num(s.systems.oilL, s.systems.oilL % 1 ? 1 : 0) })]);
+  if (s.systems) rows.push([t('Мащення'), oilText(s)]);
   const limit = { rpm: num(s.redlineRpm) };
   rows.push([t('Межа обертів'), engineFacts(s.id)?.unverified.includes('redline') ? t('{rpm} об/хв, оцінка', limit) : t('{rpm} об/хв', limit)]);
   rows.push(...valvetrainFigures(engine));
@@ -199,6 +209,11 @@ export const FIELD_NAMES: Record<string, string> = {
   ...VALVETRAIN_FIELD_NAMES,
 };
 
+/** The same hardware in the nominative, for the list of what was taken as typical. */
+const ASSUMED_NAMES: Partial<Record<SystemKey, string>> = {
+  ignition: t('система запалювання'), sparkPlugs: t('кількість свічок'), oilCooler: t('оливний радіатор'), pistonJets: t('форсунки, що охолоджують поршні'), oilPump: t('привід оливного насоса'),
+};
+
 /** What this engine's exhaust is set to, in words, so the difference between engines of a page can be read as well as heard. */
 function voiceText(s: EngineSpec): string {
   const open = s.exhaust.open;
@@ -222,7 +237,7 @@ const VOICE_EVIDENCE: Record<EngineFacts['voiceEvidence'], string> = {
   default: t('Окремих свідчень про свист, скид тиску й прострели не знайшлося, тому взято тихе значення, типове для заводського авто.'),
 };
 
-function factsHtml(facts: EngineFacts, voice: string, rotary: boolean): string {
+function factsHtml(facts: EngineFacts, voice: string, rotary: boolean, assumed: string[]): string {
   const line = [facts.cars.join(', '), facts.years, facts.engineCode].filter(Boolean).join('; ');
   const figure = (value: number | null, unit: string, rpm: number | null): string =>
     value === null ? '' : rpm === null ? `${num(value)} ${unit}` : t('{value} {unit} при {rpm} об/хв', { value: num(value), unit, rpm: num(rpm) });
@@ -232,6 +247,7 @@ function factsHtml(facts: EngineFacts, voice: string, rotary: boolean): string {
   const rod = rotary || facts.rodLengthSourced ? '' : ` ${t('Довжину шатуна оцінено за типовим для цієї компоновки відношенням до ходу.')}`;
   const unknown = facts.unverified.filter((f) => rod === '' || f !== 'rodLength').map((f) => FIELD_NAMES[f]).filter(Boolean);
   const verify = unknown.length || rod ? `<p class="verify">${unknown.length ? t('Не вдалося звірити з першоджерелом: {fields}.', { fields: unknown.join(', ') }) : ''}${rod}</p>` : '';
+  const typical = assumed.length ? `<p class="verify">${t('У джерелах цього немає, тож узято типове для такого двигуна: {fields}.', { fields: assumed.join(', ') })}</p>` : '';
   const sources = facts.sources.length
     ? `<p class="note small">${t('Джерела: {links}', { links: facts.sources.slice(0, 5).map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`
     : '';
@@ -240,7 +256,7 @@ function factsHtml(facts: EngineFacts, voice: string, rotary: boolean): string {
     ${facts.sideValve ? `<p class="note">${t('Такої головки сайт поки не малює: модель показує замість неї головку зі штангами, а канали в розрахунку звужено, щоб потужність збіглася зі справжньою.')}</p>` : ''}
     ${facts.sumpNote ? `<p class="note">${escapeHtml(facts.sumpNote)}</p>` : ''}
     <p>${escapeHtml(voice)} <span class="note small">${VOICE_EVIDENCE[facts.voiceEvidence]}</span></p>
-    <p class="note">${escapeHtml(about)}.</p>${verify}${sources}`;
+    <p class="note">${escapeHtml(about)}.</p>${verify}${typical}${sources}`;
 }
 
 export function articleHtml(engine: Engine): string {
@@ -262,7 +278,7 @@ export function articleHtml(engine: Engine): string {
       .join('')}${gearboxRows(s)}${suspensionRows(s)}</dl>
     ${verify}
     ${engine.isRotary ? '' : `<p class="note">${t('{link}: як олива в піддоні поводиться на треку і чи дістане її насос.', { link: `<a class="sibling" href="#/sump/${s.id}">${t('Мащення на треку')}</a>` })}</p>`}
-    ${facts ? factsHtml(facts, voiceText(s), engine.isRotary) : ''}
+    ${facts ? factsHtml(facts, voiceText(s), engine.isRotary, assumedSystems(s).map((key) => ASSUMED_NAMES[key]!)) : ''}
     <p>${t('{link} і подивитись, що зміниться.', { link: `<a class="sibling" href="#/designer/from/${s.id}">${t('Відкрити цей двигун у конструкторі')}</a>` })}</p>
     ${valvetrainArticleHtml(engine)}
     ${isVariant ? `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2><p class="lead">${escapeHtml(a.lead)}</p>` : ''}

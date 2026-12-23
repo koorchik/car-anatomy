@@ -12,7 +12,7 @@
 import { cgBehindFrontAxleM, drivingMassKg, tyreRadiiM, type CarRecord, type Vec3 } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
-import { lateralPeakN, longitudinalPeakN, LOW_SPEED_MS, MU_MIN } from '../vehicle/tyre.ts';
+import { lateralPeakN, loadChange, longitudinalPeakN, LOW_SPEED_MS, MU_MIN } from '../vehicle/tyre.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
 
@@ -174,7 +174,7 @@ export class PeakSlip {
     this.stepN = (PEAK_SPAN * fz0) / PEAK_NODES;
     for (let i = 0; i < PEAK_NODES; i++) {
       const fz = this.stepN * (i + 1);
-      const dfz = (fz - fz0) / fz0;
+      const dfz = loadChange(p, fz);
       const e = Math.min(1, (p.PEX1 + p.PEX2 * dfz + p.PEX3 * dfz * dfz) * (1 - p.PEX4));
       const k = fz * (p.PKX1 + p.PKX2 * dfz) * Math.exp(p.PKX3 * dfz);
       this.table[i] = (peakArgument(p.PCX1, e) * p.PCX1 * longitudinalPeakN(p, fz)) / k;

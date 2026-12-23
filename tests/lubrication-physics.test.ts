@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { engineById } from '../src/data/engines.ts';
+import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
 import { sumpCarFor } from '../src/data/sump-cars.ts';
 import { starvationLoad, wearRateAt } from '../src/designer/reliability.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
@@ -194,13 +194,27 @@ describe('the accumulator', () => {
 
 describe('the bearings', () => {
   it('need the centrifugal head of the crank drilling: rising with the square of speed and with the journal size', () => {
-    const r = mainJournalRadius(103.25);
+    const r = mainJournalRadius(103.25, 92);
     const at = (n: number): number => pressureNeed(n, r) - FILM_BAR;
     expect(at(6000) / at(3000)).toBeCloseTo(4, 6);
-    expect(pressureNeed(6000, mainJournalRadius(110))).toBeGreaterThan(pressureNeed(6000, r));
+    expect(pressureNeed(6000, mainJournalRadius(110, 100))).toBeGreaterThan(pressureNeed(6000, r));
+    expect(r * 2000).toBeCloseTo(65, 0);
     // About 1.7 bar at 6000 rpm on an LS's 65 mm journals (½ρω²R²).
     expect(at(6000)).toBeGreaterThan(1.5);
     expect(at(6000)).toBeLessThan(1.9);
+  });
+
+  it('get enough of it at the limiter of every production engine, full of hot oil: a big bore on a short stroke has small journals', () => {
+    for (const page of ENGINES) {
+      for (const { id } of pageChoices(page.id)) {
+        const engine = buildEngine(engineById(id)!);
+        if (engine.isRotary) continue;
+        const spec = engine.spec;
+        const oil = newOilState();
+        oilStep(oilParams(engine, systemsOf(spec)), { rpm: spec.redlineRpm, tempC: T_OIL_TRACK, supply: 1, scavengeSupply: 1, running: true, live: true }, oil);
+        expect(oil.pressure / pressureNeed(spec.redlineRpm, mainJournalRadius(spec.bore, spec.stroke)), id).toBeGreaterThan(1);
+      }
+    }
   });
 
   it('survive a one-second dip: full starvation for 1 s at 6000 rpm costs under 3 % of their life', () => {

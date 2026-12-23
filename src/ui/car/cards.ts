@@ -5,9 +5,9 @@
 import { awdCarById } from '../../data/awd-cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
-import { CATALOGUE, engineFacts } from '../../data/engines.ts';
+import { engineFacts } from '../../data/engines.ts';
+import { oilMark } from '../../data/stated-systems.ts';
 import { gearboxById } from '../../data/gearboxes.ts';
-import type { EngineVariant } from '../../designer/catalogue.ts';
 import { gearboxSpec } from '../../drivetrain/catalogue.ts';
 import type { DifferentialDef } from '../../drivetrain/spec.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
@@ -106,13 +106,6 @@ const FUEL: Record<string, () => string> = {
   dual: () => t('упорскування в канали й у циліндри'),
 };
 
-/** Whether the catalogue gives this engine's oil capacity: a variant's own systems, or its page's (variants don't inherit). */
-function oilGiven(engineId: string): boolean {
-  const [page, variant] = engineId.split('/');
-  const systems = variant ? (engineFacts(engineId) as EngineVariant | undefined)?.systems : CATALOGUE.find((e) => e.id === page)?.systems;
-  return systems?.oilL !== undefined;
-}
-
 /** Built once per car: the figures do not change while the car is shown. */
 export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSystem, SystemCard> {
   const spec = assembly.engine.spec;
@@ -194,9 +187,11 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   );
   const finalRatio = drive?.finalDrive.ratio ?? record?.published.finalDrive ?? null;
   const diff = drive?.differential;
-  const unpublishedDiff = drive?.unverified.some((f) => f.startsWith('differential.')) ?? false;
   // A plate differential's locking value under power, when the record has it from a source (the E30's 25 %).
-  const lockShare = diff?.kind === 'plate' && diff.lockDrive !== undefined && !drive!.unverified.includes('differential.lockDrive') ? diff.lockDrive : null;
+  const known = (field: 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr'): boolean => !drive?.unverified.includes(`differential.${field}`);
+  const lockShare = diff?.kind === 'plate' && diff.lockDrive !== undefined && known('lockDrive') ? diff.lockDrive : null;
+  // And under engine braking, which its maker may publish too (the 718 GT4's 37 %).
+  const coastShare = diff?.kind === 'plate' && diff.lockCoast !== undefined && known('lockCoast') ? diff.lockCoast : null;
   const teeth = drive?.finalDrive.teeth && !drive.unverified.includes('finalDrive.teeth') ? drive.finalDrive.teeth : null;
   const finalDrive = card(
     'final-drive',
@@ -211,12 +206,16 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       ...(teeth ? [[t('Зубці головної передачі'), t('{crown} : {pinion}', { crown: teeth[1], pinion: teeth[0] })] as [string, string]] : []),
       ...(diff ? [[t('Диференціал'), DIFFERENTIAL[diff.kind]()] as [string, string]] : []),
       ...(lockShare !== null ? [[t('Блокування під тягою'), t('{pct} %', { pct: num(lockShare * 100) })] as [string, string]] : []),
+      ...(coastShare !== null ? [[t('Блокування під час гальмування двигуном'), t('{pct} %', { pct: num(coastShare * 100) })] as [string, string]] : []),
     ],
-    unpublishedDiff
-      ? lockShare !== null
-        ? t('Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.')
-        : t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.')
-      : null,
+    // Only what the record itself holds as an estimate: an open differential has nothing to publish.
+    known('lockDrive') && known('lockCoast') && known('tbr') && known('preloadNm')
+      ? null
+      : lockShare === null
+        ? t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.')
+        : coastShare === null
+          ? t('Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.')
+          : t('Попереднє стиснення самоблока виробник не публікує.'),
   );
 
   // ---- Halfshafts: inner joint to wheel centre, both sides ----
@@ -404,8 +403,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     ],
     t('Як вихлоп формує звук, пояснює стаття двигуна.'),
   );
-  // A capacity the catalogue does not give is the systems model's estimate from the displacement.
-  const oilUnverified = (facts?.unverified?.includes('oilL') ?? false) || !oilGiven(car.engine);
+  const mark = oilMark(car.engine);
   const litresOil = t('{litres} л', { litres: num(systems.oilL, systems.oilL % 1 ? 1 : 0) });
   const oil = card(
     'oil',
@@ -413,7 +411,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     OIL_TEXT[systems.sump]?.() ?? OIL_TEXT.wet!(),
     [
       [t('Картер'), SUMP[systems.sump]?.() ?? systems.sump],
-      [t('Олива з фільтром'), oilUnverified ? estimate(litresOil) : litresOil],
+      [t('Олива з фільтром'), mark === 'estimate' ? estimate(litresOil) : mark === 'unverified' ? t('{value} (не звірено)', { value: litresOil }) : litresOil],
     ],
   );
   const cooling = card(
@@ -457,7 +455,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
           [t('Колісна база'), fig(['body.wheelbaseM'], t('{mm} мм', { mm: num(car.body.wheelbaseM * 1000) }))],
           [t('Колія спереду, ззаду'), fig(['body.trackFrontM', 'body.trackRearM'], t('{front} мм, {rear} мм', { front: num(car.body.trackFrontM * 1000), rear: num(car.body.trackRearM * 1000) }))],
           [t('Дорожній просвіт'), fig(['dimensions.groundClearanceM'], t('{mm} мм', { mm: num(d.groundClearanceM * 1000) }))],
-          ...(car.body.cgHeightM !== null ? [[t('Висота центра мас'), fig(['body.cgHeightM'], t('{mm} мм', { mm: num(car.body.cgHeightM * 1000) }))] as [string, string]] : []),
+          [t('Висота центра мас'), fig(['body.cgHeightM'], t('{mm} мм', { mm: num(car.body.cgHeightM * 1000) }))],
           ...(car.body.inertia && car.body.inertia.source !== 'estimate'
             ? [[t('Моменти інерції: крен, тангаж, рискання'), fig(['body.inertia'], t('{ixx}, {iyy}, {izz} кг·м²', { ixx: num(car.body.inertia.ixx), iyy: num(car.body.inertia.iyy), izz: num(car.body.inertia.izz) }))] as [string, string]]
             : []),

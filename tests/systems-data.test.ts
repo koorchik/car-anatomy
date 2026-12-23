@@ -29,6 +29,7 @@ const junk = (random: () => number): Partial<Design> => {
   const any = [null, 'nonsense', 3, true, false, undefined, {}];
   return {
     fuelSystem: pick([...FUEL_SYSTEMS, ...any]),
+    railMaxBar: pick([350, -5, 1e9, Number.NaN, ...any]),
     cooling: pick([...COOLINGS, ...any]),
     oilCooler: pick([...OIL_COOLERS, ...any]),
     ignition: pick([...IGNITIONS, ...any]),
@@ -48,6 +49,11 @@ describe('systems fields in a design', () => {
       expect(resolveDesign(once)).toEqual(once);
       for (const key of ['pistonJets', 'glowPlugs', 'oilFilter'] as const) expect([null, true, false]).toContain(once[key]);
       if (once.fuelSystem !== null) expect(fuelSystemsFor(once)).toContain(once.fuelSystem);
+      if (once.railMaxBar !== null) {
+        expect(once.railMaxBar).toBeGreaterThanOrEqual(100);
+        expect(once.railMaxBar).toBeLessThanOrEqual(700);
+        expect(['direct', 'dual']).toContain(systemsOfDesign(once).fuelSystem);
+      }
       expect(once.cooling === null || COOLINGS.includes(once.cooling)).toBe(true);
       expect(once.sparkPlugs === null || once.sparkPlugs === 1 || once.sparkPlugs === 2).toBe(true);
     }
@@ -116,6 +122,14 @@ describe('editDesign and the systems fields', () => {
     for (const [key, value] of [['fuelSystem', 'carburettor'], ['cooling', 'fan'], ['pistonJets', true], ['oilFilter', false], ['oilPump', 'shaft']] as const) {
       expect(editDesign(catalogue, { [key]: value }).factory).not.toBeNull();
     }
+  });
+
+  it('an engineering change leaves the rail its pressure: a Z06 with other pistons keeps its 350 bar pump', () => {
+    const z06 = editDesign(designFromSpec(engineById('v8-flat/corvette-z06-c8-lt6')!), { compression: 11 });
+    expect(z06.factory).toBeNull();
+    expect(systemsOfDesign(z06).railMaxBar).toBe(350);
+    expect(decodeDesign(encodeDesign(z06))).toEqual(z06);
+    expect(systemsOfDesign(editDesign(z06, { directInjection: false })).railMaxBar).toBeUndefined();
   });
 
   it('switching the injection resets the fuel system', () => {
@@ -206,7 +220,10 @@ describe('catalogue systems', () => {
   it('every design is the same through designToSpec as through the catalogue', () => {
     for (const spec of all) {
       const d = designFromSpec(spec);
-      expect(designToSpec({ ...d, factory: null }, evaluate({ ...d, factory: null })).systems, spec.id).toEqual(spec.systems);
+      const { breathing, ...systems } = designToSpec({ ...d, factory: null }, evaluate({ ...d, factory: null })).systems!;
+      // The model that has run brings its filling along.
+      expect(breathing!.ve.length, spec.id).toBe(breathing!.rpm.length);
+      expect(systems, spec.id).toEqual(spec.systems);
     }
   });
 });

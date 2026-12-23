@@ -81,7 +81,7 @@ export function mfEval(p: MfSet, kappa: number, alpha: number, gamma: number, fz
   }
   const mu = Math.max(MU_MIN, muScale);
   const fz0 = p.LFZO * p.FNOMIN;
-  const dfz = (fz - fz0) / fz0;
+  const dfz = loadChange(p, fz);
   const lmux = p.LMUX * mu;
   const lmuy = p.LMUY * mu;
   const g2 = gamma * gamma;
@@ -181,7 +181,13 @@ export function mfForces(p: MfSet, side: TyreSide, kappa: number, alpha: number,
   o.mz = -o.mz;
 }
 
-const loadChange = (p: MfSet, fz: number): number => (fz - p.LFZO * p.FNOMIN) / (p.LFZO * p.FNOMIN);
+/**
+ * How far a load stands from the one the set is centred on, dfz. Past the end of the file's own range (FZMAX, 2.2–2.6
+ * nominal loads) the coefficients stay where they were there: run on, the straight line of μ against load would take the
+ * friction of an overloaded small tyre to nothing, and a wheel would hold less the harder it is pressed. So the friction
+ * and the slip stiffness of such a tyre stop changing and its force goes on growing with the load [our choice].
+ */
+export const loadChange = (p: MfSet, fz: number): number => (Math.min(fz, p.FZMAX) - p.LFZO * p.FNOMIN) / (p.LFZO * p.FNOMIN);
 
 /** Peak side force D_y, N: the grip available across at this load (friction circles, the lap). */
 export function lateralPeakN(p: MfSet, fz: number, gamma = 0, muScale = 1): number {
@@ -224,7 +230,7 @@ export function sigmaAlpha(p: MfSet, fz: number, gamma = 0): number {
 // ---------------------------------------------------------------------------------------------------------------------
 // A tyre fitted to a car.
 
-/** A tyre choice fitted to one wheel load and one μ. Everything but LFZO, LMUX, LMUY, RBX1 and RBY1 is as in TYRE_SETS. */
+/** A tyre choice fitted to one wheel load and one μ. Everything but LFZO, FZMAX, LMUX, LMUY, RBX1 and RBY1 is as in TYRE_SETS. */
 export interface Tyre {
   id: TyreId;
   set: MfSet;
@@ -238,8 +244,8 @@ const saturationAlpha = (p: MfSet): number => (p.PDY1 * p.LMUY) / Math.abs(p.PKY
 const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
 
 /**
- * Tyre `id` fitted to a wheel load: LFZO·FNOMIN becomes the load, and LMUY and LMUX are set so that the peak friction
- * there, at zero camber and averaged over the two directions, is `mu` (the lap's μ unless given). The peaks of the two
+ * Tyre `id` fitted to a wheel load: LFZO·FNOMIN becomes the load, the end of the range moves with it, and LMUY and LMUX
+ * are set so that the peak friction there, at zero camber and averaged over the two directions, is `mu` (the lap's μ unless given). The peaks of the two
  * directions are D ± S_V, so their mean is D = PDY1·LMUY·F_z exactly, and the fit needs no search. Without it a set
  * with one nominal load would give a light car more μ than a heavy one, and the lap would no longer match the
  * chassis (suspensions plan, the tyre fitted to a car).
@@ -256,7 +262,7 @@ const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
 export function tyreAt(id: TyreId, wheelLoadN: number, mu: number = TYRE_MU[id], muAlong: number = mu): Tyre {
   if (!(wheelLoadN > 0)) throw new Error(`Wheel load must be positive: ${wheelLoadN}`);
   const base = TYRE_SETS[id];
-  const fitted: MfSet = { ...base, LFZO: wheelLoadN / base.FNOMIN, LMUX: muAlong / base.PDX1, LMUY: mu / base.PDY1 };
+  const fitted: MfSet = { ...base, LFZO: wheelLoadN / base.FNOMIN, FZMAX: (base.FZMAX * wheelLoadN) / (base.LFZO * base.FNOMIN), LMUX: muAlong / base.PDX1, LMUY: mu / base.PDY1 };
   const set: MfSet = {
     ...fitted,
     RBX1: (base.RBX1 * saturationAlpha(MF_185_80R14)) / saturationAlpha(fitted),
@@ -361,7 +367,7 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
   const dxPeak = longitudinalPeakN(p, fz, gamma, mu);
   const dyPeak = lateralPeakN(p, fz, gamma, mu);
   const fz0 = p.LFZO * p.FNOMIN;
-  const dfz = (fz - fz0) / fz0;
+  const dfz = loadChange(p, fz);
   const kxk = fz * (p.PKX1 + p.PKX2 * dfz) * Math.exp(p.PKX3 * dfz);
   const kyk = Math.abs(p.PKY1 * fz0 * Math.sin(2 * Math.atan(fz / (p.PKY2 * fz0))) * (1 - p.PKY3 * Math.abs(gamma)));
   const vRef = Math.max(avx, VXLOW_MS);

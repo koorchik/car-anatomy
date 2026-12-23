@@ -56,8 +56,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 41,
       torqueRpm: 4000,
       voiceEvidence: 'estimate',
-      unverified: ['cooling', 'oilCooler', 'sump'],
-      sources: ['https://1000ps.com/en-gb/model/5851/royal-enfield-bullet-500-efi', 'https://www.cyclechaos.com/wiki/Royal_Enfield_BULLET_500_EFI'],
+      unverified: ['cooling', 'oilCooler'],
+      sources: ['https://1000ps.com/en-gb/model/5851/royal-enfield-bullet-500-efi', 'https://www.cyclechaos.com/wiki/Royal_Enfield_BULLET_500_EFI', 'https://archive.org/details/manualzilla-id-7431825'],
     },
     variants: [{
       id: 'honda-cg125',
@@ -108,7 +108,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'ktm-690-duke',
-      systems: { sparkPlugs: 2 },
+      systems: { sparkPlugs: 2, oilL: 1.7 },
       name: 'KTM 690 Duke (LC4)',
       cars: ['KTM 690 Duke (мотоцикл)'],
       years: '2016-2019',
@@ -120,7 +120,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 6500,
       voiceEvidence: 'default',
       unverified: ['compression', 'torqueNm', 'redline', 'blockMaterial', 'fuel', 'sparkPlugs', 'sump', 'flywheelKg'],
-      sources: ['https://www.totalmotorcycle.com/motorcycles/2016/2016-KTM-690-Duke', 'https://www.motorcycle.com/specs/ktm/sport/2018/duke/690/detail.html', 'https://en.wikipedia.org/wiki/KTM_690_Duke'],
+      sources: ['https://www.totalmotorcycle.com/motorcycles/2016/2016-KTM-690-Duke', 'https://www.motorcycle.com/specs/ktm/sport/2018/duke/690/detail.html', 'https://en.wikipedia.org/wiki/KTM_690_Duke', 'https://archive.org/details/manualzilla-id-5927001'],
       factory: {
         idleRpm: 1740,
         revTimeS: 6.21,
@@ -272,7 +272,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'fiat-126-594',
-      systems: { fuelSystem: 'carburettor', cooling: 'fan' },
+      systems: { fuelSystem: 'carburettor', cooling: 'fan', oilL: 2.5 },
       name: 'Fiat 126 (594 см³)',
       cars: ['Fiat 126'],
       years: '1972-1977',
@@ -284,7 +284,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 3400,
       voiceEvidence: 'estimate',
       unverified: ['redline', 'blockMaterial', 'fuel', 'valvetrain', 'fuelSystem', 'cooling'],
-      sources: ['https://webshop.fiat500126.com/en/sites/429', 'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/fiat/126/1generation-facelift/263155/', 'https://en.wikipedia.org/wiki/Fiat_126'],
+      sources: ['https://webshop.fiat500126.com/en/sites/429', 'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/fiat/126/1generation-facelift/263155/', 'https://en.wikipedia.org/wiki/Fiat_126', 'https://archive.org/details/126_20260805'],
       factory: {
         idleRpm: 1100,
         revTimeS: 3.64,
@@ -331,7 +331,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4500,
       voiceEvidence: 'default',
       unverified: ['firingIntervals', 'redline', 'blockMaterial', 'fuel', 'directInjection', 'years'],
-      sources: ['https://motor-fan.jp/article/1547149/', 'https://en.wikipedia.org/wiki/BMW_C600_Sport_and_C650GT', 'https://www.bmwmotorcycle.com/2013_bmw_c650gt_info', 'https://www.mcnews.com.au/?p=15740'],
+      sources: ['https://motor-fan.jp/article/1547149/', 'https://en.wikipedia.org/wiki/BMW_C600_Sport_and_C650GT', 'https://www.bmwmotorcycle.com/2013_bmw_c650gt_info', 'https://www.mcnews.com.au/?p=15740', 'https://archive.org/details/BMWTechnicalTrainingDocuments'],
       factory: {
         idleRpm: 1100,
         revTimeS: 2.74,
@@ -366,6 +366,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         rasp: 0.08,
         rpmLimit: 5500,
       },
+      systems: { oilL: 2.6 },
     }, {
       id: 'tata-nano',
       name: 'Tata Nano 624 см³',
@@ -776,7 +777,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'ktm-1290-super-duke-r',
-      systems: { sparkPlugs: 2 },
+      systems: { sparkPlugs: 2, oilL: 3.6 },
       name: 'KTM 1290 Super Duke R LC8',
       cars: ['KTM 1290 Super Duke R'],
       years: '2020-2023',
@@ -788,7 +789,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 8000,
       voiceEvidence: 'default',
       unverified: ['redline', 'fuel', 'blockMaterial', 'firingIntervals', 'years', 'sparkPlugs', 'sump', 'flywheelKg'],
-      sources: ['https://moto-data.net/ktm/1290-super-duke-r-2020', 'https://www.visordown.com/news/new-bikes/2020-ktm-1290-super-duke-r-revealed-–-overview-full-specs'],
+      sources: ['https://moto-data.net/ktm/1290-super-duke-r-2020', 'https://www.visordown.com/news/new-bikes/2020-ktm-1290-super-duke-r-revealed-–-overview-full-specs', 'https://archive.org/details/manualzilla-id-5749835'],
       factory: {
         idleRpm: 1280,
         revTimeS: 4.6,
@@ -975,7 +976,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 1400,
       voiceEvidence: 'owner',
       unverified: ['firingOrder', 'redline', 'fuel', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Ford_EcoBoost_engine', 'https://www.thetruthaboutcars.com/2014/10/deep-dive-ford-1-0l-ecoboost/', 'https://www.wardsauto.com/news/archive-wards-ford-s-3-cyl-gutsy-efficient-and-fun-to-drive/787341/'],
+      sources: ['https://en.wikipedia.org/wiki/Ford_EcoBoost_engine', 'https://www.thetruthaboutcars.com/2014/10/deep-dive-ford-1-0l-ecoboost/', 'https://www.wardsauto.com/news/archive-wards-ford-s-3-cyl-gutsy-efficient-and-fun-to-drive/787341/', 'https://archive.org/details/ford_2015-fiesta'],
       factory: {
         idleRpm: 930,
         revTimeS: 1.45,
@@ -1011,6 +1012,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         blowoff: 'recirculated',
         rpmLimit: 6600,
       },
+      systems: { oilL: 4.1 },
     }, {
       id: 'fiesta-st-15-ecoboost',
       name: 'Ford Fiesta ST 1.5 EcoBoost',
@@ -1190,7 +1192,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4400,
       voiceEvidence: 'default',
       unverified: ['firingOrder', 'fuel', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Toyota_ZR_engine'],
+      sources: ['https://en.wikipedia.org/wiki/Toyota_ZR_engine', 'https://archive.org/details/toyota_2014-corolla'],
       factory: {
         idleRpm: 880,
         revTimeS: 1.58,
@@ -1222,6 +1224,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         rasp: 0.08,
         rpmLimit: 6600,
       },
+      systems: { oilL: 4.2 },
     }, {
       id: 'prius-2zr-fxe',
       name: 'Toyota Prius 1.8 (XW30)',
@@ -1242,6 +1245,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         'https://web.archive.org/web/20101226001731/http://pressroom.toyota.com/pr/tms/toyota/document/10_Prius_Product_Info_final.pdf',
         'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf',
         'https://en.wikipedia.org/wiki/Toyota_ZR_engine',
+        'https://archive.org/details/toyota_2011-prius',
       ],
       factory: {
         idleRpm: 1000,
@@ -1275,6 +1279,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         rasp: 0.08,
         rpmLimit: 5200,
       },
+      systems: { oilL: 4.2 },
     }, {
       id: 'bmw-m3-e30-s14',
       systems: { ignition: 'distributor' },
@@ -1391,8 +1396,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 400,
       torqueRpm: 2500,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'fuel', 'oilL', 'phaseRange', 'switchRpm', 'lowCam'],
-      sources: ['https://en.wikipedia.org/wiki/Honda_K_engine', 'https://en.wikipedia.org/wiki/VTEC', 'https://hondanews.com/releases/honda-civic-type-r-powertrain'],
+      unverified: ['firingOrder', 'fuel', 'phaseRange', 'switchRpm', 'lowCam'],
+      sources: ['https://en.wikipedia.org/wiki/Honda_K_engine', 'https://en.wikipedia.org/wiki/VTEC', 'https://hondanews.com/releases/honda-civic-type-r-powertrain', 'https://archive.org/details/honda_2019-civichatchback'],
       factory: {
         idleRpm: 880,
         revTimeS: 0.86,
@@ -1704,11 +1709,12 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 393,
       torqueRpm: 4000,
       voiceEvidence: 'default',
-      unverified: ['oilL', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Subaru_EJ_engine', 'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti', 'https://media.subaru.com/download.do?id=559'],
+      unverified: ['phaseRange'],
+      sources: ['https://en.wikipedia.org/wiki/Subaru_EJ_engine', 'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti', 'https://media.subaru.com/download.do?id=559', 'https://archive.org/details/subaru_2019-wrx'],
     },
     variants: [{
       id: 'impreza-ej201',
+      systems: { ignition: 'wasted-spark' },
       name: 'Subaru Impreza 2.0 EJ201',
       cars: ['Subaru Impreza GD/GG 2.0'],
       years: '2000-2005',
@@ -1719,7 +1725,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 184,
       torqueRpm: 3600,
       voiceEvidence: 'default',
-      unverified: ['compression', 'redline', 'fuel', 'exhaust'],
+      unverified: ['compression', 'redline', 'fuel', 'exhaust', 'ignition'],
       sources: ['https://en.wikipedia.org/wiki/Subaru_EJ_engine', 'https://legacypic.uk/car/specs.php?id=3996', 'https://australiancar.reviews/?p=52476', 'https://www.slashgear.com/1970710/subaru-unequal-length-headers-rumble-sound'],
       factory: {
         idleRpm: 850,
@@ -1767,7 +1773,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4400,
       voiceEvidence: 'default',
       unverified: ['idle', 'redline', 'fuel', 'exhaust', 'firingOrder', 'switchRpm', 'lowCam'],
-      sources: ['https://legacypic.uk/car/specs.php?id=10256', 'https://en.wikipedia.org/wiki/Subaru_EJ_engine', 'https://www.australiancar.reviews/review-subaru-sh-forester-2008-12/', 'https://comeanddriveit.com/engine/equal-vs-unequal-length-exhaust-manifolds'],
+      sources: ['https://legacypic.uk/car/specs.php?id=10256', 'https://en.wikipedia.org/wiki/Subaru_EJ_engine', 'https://www.australiancar.reviews/review-subaru-sh-forester-2008-12/', 'https://comeanddriveit.com/engine/equal-vs-unequal-length-exhaust-manifolds', 'https://archive.org/details/manualzilla-id-6010969', 'https://archive.org/details/subaru_2009-outback'],
       factory: {
         idleRpm: 850,
         revTimeS: 1.18,
@@ -1803,6 +1809,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         headerLengths: null,
         rpmLimit: 6400,
       },
+      systems: { ignition: 'wasted-spark', oilL: 4 },
     }, {
       id: 'subaru-fb25',
       name: 'Subaru Forester / Outback 2.5 FB25',
@@ -1816,7 +1823,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4100,
       voiceEvidence: 'default',
       unverified: ['rodLength', 'idle', 'redline', 'fuel', 'exhaust', 'firingOrder', 'phaseRange'],
-      sources: ['https://legacypic.uk/car/specs.php?id=3055', 'https://en.wikipedia.org/wiki/Subaru_FB_engine', 'https://www.australiancar.reviews/subaru-fb25-engine/', 'https://www.australiancar.reviews/review-subaru-sj-forester-2013-18/'],
+      sources: ['https://legacypic.uk/car/specs.php?id=3055', 'https://en.wikipedia.org/wiki/Subaru_FB_engine', 'https://www.australiancar.reviews/subaru-fb25-engine/', 'https://www.australiancar.reviews/review-subaru-sj-forester-2013-18/', 'https://archive.org/details/subaru_2018-outback'],
       factory: {
         idleRpm: 850,
         revTimeS: 1.2,
@@ -1850,9 +1857,10 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         headerLengths: null,
         rpmLimit: 6400,
       },
+      systems: { oilL: 4.8 },
     }, {
       id: 'gr86-fa24',
-      systems: { fuelSystem: 'dual' },
+      systems: { fuelSystem: 'dual', oilL: 5 },
       name: 'Toyota GR86 / Subaru BRZ 2.4 FA24',
       cars: ['Toyota GR86', 'Subaru BRZ (друге покоління)'],
       years: '2021-present',
@@ -1864,7 +1872,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 3700,
       variableValves: true,
       voiceEvidence: 'default',
-      unverified: ['redline', 'fuel', 'blockMaterial', 'exhaust', 'fuelSystem'],
+      unverified: ['redline', 'fuel', 'blockMaterial', 'exhaust', 'fuelSystem', 'oilL'],
       sources: ['https://en.wikipedia.org/wiki/Subaru_FA_engine', 'https://www.cars.com/research/toyota-gr86-2022/specs/426312', 'https://www.motormatchup.com/catalog/Toyota/GR86/2022/Premium-2DR-Coupe', 'https://driven.media/products/hks-gt-spec-fa24-super-maifold-w-catalyzer-2022-subaru-brz-toyota-gr86', 'https://revzone.com.au/brands/korsh/korsh-unequal-length-headers-subaru-brz-toyota-gr86-2022/'],
       factory: {
         idleRpm: 900,
@@ -1897,7 +1905,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'beetle-1600',
-      systems: { fuelSystem: 'carburettor', cooling: 'fan', oilPump: 'shaft', oilFilter: false },
+      systems: { fuelSystem: 'carburettor', cooling: 'fan', oilPump: 'shaft', oilFilter: false, oilL: 2.5 },
       name: 'Volkswagen Beetle 1.6 повітряного охолодження',
       cars: ['Volkswagen Beetle 1303 LS/S', 'Volkswagen Beetle 1600 (Typ 113)'],
       years: '1970-1992',
@@ -1910,7 +1918,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       rodLengthSourced: true,
       voiceEvidence: 'default',
       unverified: ['compression', 'torqueNm', 'fuel', 'blockMaterial', 'exhaust', 'engineCode', 'fuelSystem', 'cooling', 'oilPump', 'oilFilter', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Volkswagen_air-cooled_engine', 'https://www.volkswagen-newsroom.com/en/vehicle-data-beetle-kaefer-16001600i-profile-19604', 'https://www.classic-trader.com/ch/automobile/inserat/volkswagen/kaefer/kaefer-1303-ls/1976/457915', 'https://www.mecatechnic.com/en-GB/b-volkswagen/m-buggy/motorizations', 'https://dunebuggywarehouse.com/products/connecting-rod-311105401b'],
+      sources: ['https://en.wikipedia.org/wiki/Volkswagen_air-cooled_engine', 'https://www.volkswagen-newsroom.com/en/vehicle-data-beetle-kaefer-16001600i-profile-19604', 'https://www.classic-trader.com/ch/automobile/inserat/volkswagen/kaefer/kaefer-1303-ls/1976/457915', 'https://www.mecatechnic.com/en-GB/b-volkswagen/m-buggy/motorizations', 'https://dunebuggywarehouse.com/products/connecting-rod-311105401b', 'https://archive.org/details/manualzilla-id-7344493'],
       factory: {
         idleRpm: 850,
         revTimeS: 1.35,
@@ -1962,8 +1970,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 380,
       torqueRpm: 1950,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'numbering', 'fuel', 'blockMaterial', 'years', 'note', 'sump', 'phaseRange', 'camSwitch'],
-      sources: ['https://newsroom.porsche.com/dam/jcr:86a2a46d-fa29-42ef-8480-5d50a8d9974d/PCNA18_0111_us.pdf', 'https://www.auto-data.net/en/porsche-718-cayman-982-2.0-300hp-37364', 'https://porsche.com/uk/aboutporsche/christophorusmagazine/archive/376/articleoverview/article02', 'https://flatsixes.com/?p=43382', 'https://en.wikipedia.org/wiki/Porsche_718_Boxster_and_Cayman_(982)', 'https://foreverpontiac.com/forums/topic/7704-car-and-driver-porsche%E2%80%99s-newly-four-cylinder-718-boxster-sounds-better-than-you-think/'],
+      unverified: ['firingOrder', 'numbering', 'fuel', 'blockMaterial', 'years', 'note', 'sump', 'phaseRange', 'camSwitch', 'oilL'],
+      sources: ['https://newsroom.porsche.com/dam/jcr:86a2a46d-fa29-42ef-8480-5d50a8d9974d/PCNA18_0111_us.pdf', 'https://www.auto-data.net/en/porsche-718-cayman-982-2.0-300hp-37364', 'https://porsche.com/uk/aboutporsche/christophorusmagazine/archive/376/articleoverview/article02', 'https://flatsixes.com/?p=43382', 'https://en.wikipedia.org/wiki/Porsche_718_Boxster_and_Cayman_(982)', 'https://foreverpontiac.com/forums/topic/7704-car-and-driver-porsche%E2%80%99s-newly-four-cylinder-718-boxster-sounds-better-than-you-think/', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: {
         idleRpm: 880,
         revTimeS: 0.92,
@@ -1999,6 +2007,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         headerLengths: null,
         rpmLimit: 7500,
       },
+      systems: { oilL: 5.7 },
     }, {
       id: 'porsche-718-2-5',
       name: 'Porsche 718 Cayman S 2.5 турбо VTG',
@@ -2011,8 +2020,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 420,
       torqueRpm: 1900,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'numbering', 'fuel', 'blockMaterial', 'years', 'sump', 'phaseRange', 'camSwitch'],
-      sources: ['https://newsroom.porsche.com/dam/jcr:86a2a46d-fa29-42ef-8480-5d50a8d9974d/PCNA18_0111_us.pdf', 'https://en.wikipedia.org/wiki/Porsche_718_Boxster_and_Cayman_(982)', 'https://porsche.com/uk/aboutporsche/christophorusmagazine/archive/376/articleoverview/article02'],
+      unverified: ['firingOrder', 'numbering', 'fuel', 'blockMaterial', 'years', 'sump', 'phaseRange', 'camSwitch', 'oilL'],
+      sources: ['https://newsroom.porsche.com/dam/jcr:86a2a46d-fa29-42ef-8480-5d50a8d9974d/PCNA18_0111_us.pdf', 'https://en.wikipedia.org/wiki/Porsche_718_Boxster_and_Cayman_(982)', 'https://porsche.com/uk/aboutporsche/christophorusmagazine/archive/376/articleoverview/article02', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: {
         idleRpm: 880,
         revTimeS: 0.85,
@@ -2048,6 +2057,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         headerLengths: null,
         rpmLimit: 7500,
       },
+      systems: { oilL: 5.7 },
     }],
   },
   i5: {
@@ -2119,7 +2129,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'volvo-850-t5',
-      systems: { ignition: 'distributor' },
+      systems: { ignition: 'distributor', oilL: 5.3 },
       name: 'Volvo 850 T5',
       cars: ['Volvo 850 T5'],
       years: '1994-1996',
@@ -2131,7 +2141,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 2000,
       voiceEvidence: 'default',
       unverified: ['firingOrder', 'redline', 'fuel', 'powerRpm', 'ignition'],
-      sources: ['https://en.wikipedia.org/wiki/Volvo_Modular_engine', 'https://www.auto-data.net/en/volvo-850-combi-lw-2.3-t5-225hp-9199', 'https://www.ultimatespecs.com/car-specs/Volvo/1072/Volvo-850-T-5.html'],
+      sources: ['https://en.wikipedia.org/wiki/Volvo_Modular_engine', 'https://www.auto-data.net/en/volvo-850-combi-lw-2.3-t5-225hp-9199', 'https://www.ultimatespecs.com/car-specs/Volvo/1072/Volvo-850-T-5.html', 'https://archive.org/details/manualsbase-id-552167'],
       factory: {
         idleRpm: 790,
         revTimeS: 0.84,
@@ -2435,7 +2445,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 500,
       torqueRpm: 1600,
       voiceEvidence: 'sourced',
-      unverified: ['compression', 'firingOrder', 'fuel', 'phaseRange'],
+      unverified: ['compression', 'firingOrder', 'fuel', 'phaseRange', 'oilL'],
       sources: ['https://www.evo.co.uk/toyota/supra/22654/toyota-gr-supra-review-japans-sports-car-hero-driven-on-road-and-track/performance', 'https://www.supramkv.com/threads/exhaust-pops-and-burbles-gone.13904/post-207553', 'https://en.wikipedia.org/wiki/BMW_B58', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST1505%20B58%20Engine/B58%20Engine.pdf'],
       factory: {
         idleRpm: 940,
@@ -2478,6 +2488,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         pans: null,
         rpmLimit: 7000,
       },
+      systems: { oilL: 6.5 },
     }],
   },
   i6d: {
@@ -2492,8 +2503,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 597,
       torqueRpm: 1600,
       voiceEvidence: 'estimate',
-      unverified: ['redline'],
-      sources: ['https://en.wikipedia.org/wiki/Cummins_B_Series_engine', 'https://mopar1973man.com/cummins/articles.html/12-valve-2nd-generation/31_engine/12v-engine-specs-r375'],
+      unverified: ['redline', 'oilL'],
+      sources: ['https://en.wikipedia.org/wiki/Cummins_B_Series_engine', 'https://mopar1973man.com/cummins/articles.html/12-valve-2nd-generation/31_engine/12v-engine-specs-r375', 'https://archive.org/details/manualsbase-id-550382'],
     },
     variants: [{
       id: 'bmw-530d-b57',
@@ -2663,7 +2674,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 2600,
       torqueRpm: 1100,
       voiceEvidence: 'default',
-      unverified: ['bore', 'stroke', 'valvetrain', 'firingOrder', 'redline', 'blockMaterial', 'torqueRpm'],
+      unverified: ['bore', 'stroke', 'valvetrain', 'firingOrder', 'redline', 'blockMaterial', 'torqueRpm', 'oilL'],
       sources: ['https://www.eurotransport.de/fahrzeuge/lkw/mercedes-om-471-2-generation-die-naechste-generation/', 'https://resale.info/en/mercedes-benz-om471la-471900-used-engines/No-166045813', 'https://mymotorlist.com/engines/mercedes/om471/'],
       factory: {
         idleRpm: 720,
@@ -2699,6 +2710,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         turboWhine: 0.12,
         rpmLimit: 1800,
       },
+      systems: { oilL: 39 },
     }, {
       id: 'toyota-1hd-fte',
       systems: { fuelSystem: 'diesel-pump' },
@@ -2764,7 +2776,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4800,
       voiceEvidence: 'default',
       unverified: ['phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Nissan_VQ_engine', 'https://www.encycarpedia.com/nissan/03-350z-coupe', 'https://www.pakwheels.com/forums/misc-items/4165-specifications-nissan-350z-rx8'],
+      sources: ['https://en.wikipedia.org/wiki/Nissan_VQ_engine', 'https://www.encycarpedia.com/nissan/03-350z-coupe', 'https://www.pakwheels.com/forums/misc-items/4165-specifications-nissan-350z-rx8', 'https://archive.org/details/manualzilla-id-6017405'],
     },
     variants: [{
       id: 'alfa-147-gta-busso-32',
@@ -2821,7 +2833,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4700,
       voiceEvidence: 'default',
       unverified: ['compression', 'redline', 'firingOrder', 'numbering', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Toyota_GR_engine', 'https://www.rerev.com/firing-orders/toyota/3-5l/', 'https://www.drifted.com/2gr-fe/', 'https://www.autohints.com/toyota-2gr-fe-35l-268hp-v-engine-6-cylinder-engine-8271', 'https://en.wikipedia.org/wiki/VVT-i'],
+      sources: ['https://en.wikipedia.org/wiki/Toyota_GR_engine', 'https://www.rerev.com/firing-orders/toyota/3-5l/', 'https://www.drifted.com/2gr-fe/', 'https://www.autohints.com/toyota-2gr-fe-35l-268hp-v-engine-6-cylinder-engine-8271', 'https://en.wikipedia.org/wiki/VVT-i', 'https://archive.org/details/toyota_2012-camry'],
       factory: {
         idleRpm: 760,
         revTimeS: 1,
@@ -2856,9 +2868,10 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         pans: null,
         rpmLimit: 6800,
       },
+      systems: { oilL: 6.1 },
     }, {
       id: 'nissan-gtr-vr38dett',
-      systems: { sump: 'baffled' },
+      systems: { sump: 'baffled', oilL: 5 },
       name: 'Nissan GT-R VR38DETT',
       cars: ['Nissan GT-R R35'],
       years: '2017-2025',
@@ -2871,7 +2884,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       voiceEvidence: 'estimate',
       unverified: ['fuel', 'numbering', 'boostBar', 'phaseRange'],
       sumpNote: 'Nissan називає систему гібридною мокрою і сухою: насос відкачування повертає оливу в піддон, але окремого бака немає.',
-      sources: ['https://en.wikipedia.org/wiki/Nissan_VR_engine', 'https://www.rerev.com/firing-orders/nissan/3-8l/', 'https://motoiq.com/the-2017-nissan-gt-r-is-faster-and-stronger-than-ever', 'https://www.kbb.com/nissan/gt-r/2017/specs/', 'https://usa.nissannews.com/en-US/releases/2023-nissan-gt-r-press-kit'],
+      sources: ['https://en.wikipedia.org/wiki/Nissan_VR_engine', 'https://www.rerev.com/firing-orders/nissan/3-8l/', 'https://motoiq.com/the-2017-nissan-gt-r-is-faster-and-stronger-than-ever', 'https://www.kbb.com/nissan/gt-r/2017/specs/', 'https://usa.nissannews.com/en-US/releases/2023-nissan-gt-r-press-kit', 'https://archive.org/details/nissan_2017-gtr'],
       factory: {
         idleRpm: 940,
         revTimeS: 0.68,
@@ -2924,7 +2937,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 5200,
       voiceEvidence: 'default',
       unverified: ['fuel', 'numbering', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Nissan_VQ_engine', 'https://www.rerev.com/firing-orders/nissan/3-7l/', 'https://usa.nissannews.com/en-US/releases/us-2017-nissan-370z-coupe-press-kit'],
+      sources: ['https://en.wikipedia.org/wiki/Nissan_VQ_engine', 'https://www.rerev.com/firing-orders/nissan/3-7l/', 'https://usa.nissannews.com/en-US/releases/us-2017-nissan-370z-coupe-press-kit', 'https://archive.org/details/manualzilla-id-6010851'],
       factory: {
         idleRpm: 820,
         revTimeS: 1.04,
@@ -2959,6 +2972,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         pans: null,
         rpmLimit: 7500,
       },
+      systems: { oilL: 4.9 },
     }],
   },
   'v6-90': {
@@ -3469,11 +3483,11 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 6000,
       voiceEvidence: 'default',
       unverified: ['pistonJets', 'oilCooler', 'oilL', 'phaseRange'],
-      sources: ['https://www.carfolio.com/porsche-911-gt3-512270', 'https://www.auto-data.net/en/porsche-911-991-ii-gt3-4.0-500hp-29495', 'https://newsroom.porsche.com/christophorus/en/2017/381/technique-porsche-gt3-991-motor.html', 'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/motor-und-performance.html'],
+      sources: ['https://www.carfolio.com/porsche-911-gt3-512270', 'https://www.auto-data.net/en/porsche-911-991-ii-gt3-4.0-500hp-29495', 'https://newsroom.porsche.com/christophorus/en/2017/381/technique-porsche-gt3-991-motor.html', 'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/motor-und-performance.html', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
     },
     variants: [{
       id: 'porsche-992-carrera-3-0',
-      systems: { sump: 'integrated-dry' },
+      systems: { sump: 'integrated-dry', oilL: 8 },
       name: 'Porsche 911 Carrera (992) 3.0 твін-турбо',
       cars: ['Porsche 911 Carrera (992)', 'Porsche 911 Carrera 4 (992)', 'Porsche 911 Carrera T (992)'],
       years: '2019-2024',
@@ -3484,8 +3498,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 450,
       torqueRpm: 1950,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'blockMaterial', 'exhaust', 'phaseRange', 'switchRpm', 'lowCam'],
-      sources: ['https://www.auto-data.net/en/porsche-911-992-carrera-t-3.0-385hp-pdk-46703', 'https://www.thecarspec.net/car-detail/porsche-911-992-carrera-30-385-hp-pdk-2019', 'https://download.newsroom.porsche.com/dam/jcr:683ce58d-5a57-4bd0-bf5f-b1bf5fe1931d/2020_911_Carrera_and_911_Carrera_Cabriolet_US_specifications.pdf', 'https://newsroom.porsche.com/en/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html', 'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf'],
+      unverified: ['fuel', 'blockMaterial', 'exhaust', 'phaseRange', 'switchRpm', 'lowCam', 'oilL'],
+      sources: ['https://www.auto-data.net/en/porsche-911-992-carrera-t-3.0-385hp-pdk-46703', 'https://www.thecarspec.net/car-detail/porsche-911-992-carrera-30-385-hp-pdk-2019', 'https://download.newsroom.porsche.com/dam/jcr:683ce58d-5a57-4bd0-bf5f-b1bf5fe1931d/2020_911_Carrera_and_911_Carrera_Cabriolet_US_specifications.pdf', 'https://newsroom.porsche.com/en/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html', 'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: {
         idleRpm: 800,
         revTimeS: 0.56,
@@ -3529,7 +3543,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'porsche-718-gt4-4-0',
-      systems: { sump: 'integrated-dry' },
+      systems: { sump: 'integrated-dry', oilL: 8 },
       name: 'Porsche 718 Cayman GT4 4.0',
       cars: ['Porsche 718 Cayman GT4', 'Porsche 718 Spyder'],
       years: '2019-2023',
@@ -3540,13 +3554,13 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 420,
       torqueRpm: 5000,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'blockMaterial', 'exhaust', 'valvesPerCyl', 'sump', 'phaseRange'],
-      sources: ['https://www.auto-data.net/en/porsche-718-cayman-982-gt4-4.0-420hp-41345', 'https://www.carexpert.co.nz/porsche/718/2020/cayman-gt4/powertrain-and-performance', 'https://www.autocosmos.com.ar/catalogo/2021/porsche/718-cayman-gt4/40l/165434', 'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/motor-und-performance.html'],
+      unverified: ['fuel', 'blockMaterial', 'exhaust', 'valvesPerCyl', 'sump', 'phaseRange', 'oilL'],
+      sources: ['https://www.auto-data.net/en/porsche-718-cayman-982-gt4-4.0-420hp-41345', 'https://www.carexpert.co.nz/porsche/718/2020/cayman-gt4/powertrain-and-performance', 'https://www.autocosmos.com.ar/catalogo/2021/porsche/718-cayman-gt4/40l/165434', 'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/motor-und-performance.html', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: GT4_FACTORY,
       design: GT4_DESIGN,
     }, {
       id: 'porsche-718-gt4-4-0-pdk',
-      systems: { sump: 'integrated-dry' },
+      systems: { sump: 'integrated-dry', oilL: 8 },
       name: 'Porsche 718 Cayman GT4 4.0 (PDK)',
       cars: ['Porsche 718 Cayman GT4 (PDK)', 'Porsche 718 Spyder (PDK)'],
       years: '2020-2023',
@@ -3557,8 +3571,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 430,
       torqueRpm: 5500,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'blockMaterial', 'exhaust', 'valvesPerCyl', 'sump', 'phaseRange'],
-      sources: ['https://newsroom.porsche.com/dam/jcr:1db20d79-c699-4911-831e-d9045d25157c/PAG_718_Spyder_PDK_EN.pdf', 'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html', 'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/motor-und-performance.html'],
+      unverified: ['fuel', 'blockMaterial', 'exhaust', 'valvesPerCyl', 'sump', 'phaseRange', 'oilL'],
+      sources: ['https://newsroom.porsche.com/dam/jcr:1db20d79-c699-4911-831e-d9045d25157c/PAG_718_Spyder_PDK_EN.pdf', 'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html', 'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/motor-und-performance.html', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: GT4_FACTORY,
       design: GT4_DESIGN,
     }, {
@@ -3575,7 +3589,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4500,
       voiceEvidence: 'default',
       unverified: ['rodLength', 'idle', 'exhaust', 'firingOrder', 'oilL', 'phaseRange', 'switchRpm', 'lowCam'],
-      sources: ['https://newsroom.porsche.com/dam/jcr:0036dadf-873b-46b8-86b2-841009f188af/2014_Cayman_Technical_Specifications.pdf', 'https://www.auto-data.net/en/porsche-cayman-981c-s-3.4-325hp-21384', 'https://en.wikipedia.org/wiki/Porsche_Boxster_and_Cayman_(981)'],
+      sources: ['https://newsroom.porsche.com/dam/jcr:0036dadf-873b-46b8-86b2-841009f188af/2014_Cayman_Technical_Specifications.pdf', 'https://www.auto-data.net/en/porsche-cayman-981c-s-3.4-325hp-21384', 'https://en.wikipedia.org/wiki/Porsche_Boxster_and_Cayman_(981)', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: {
         idleRpm: 770,
         revTimeS: 1.07,
@@ -3629,7 +3643,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4200,
       voiceEvidence: 'default',
       unverified: ['valvesPerCyl', 'redline', 'fuel', 'exhaust', 'phaseRange', 'camSwitch'],
-      sources: ['https://en.wikipedia.org/wiki/Subaru_EZ_engine', 'https://www.manualsdir.com/manuals/746553/subaru-2006-legacy.html?page=392', 'https://australiancar.reviews/?p=52489', 'https://en.wikipedia.org/wiki/Subaru_six-cylinder_engines'],
+      sources: ['https://en.wikipedia.org/wiki/Subaru_EZ_engine', 'https://www.manualsdir.com/manuals/746553/subaru-2006-legacy.html?page=392', 'https://australiancar.reviews/?p=52489', 'https://en.wikipedia.org/wiki/Subaru_six-cylinder_engines', 'https://archive.org/details/subaru_2009-outback'],
       factory: {
         idleRpm: 800,
         revTimeS: 0.79,
@@ -3671,6 +3685,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         pans: null,
         rpmLimit: 7300,
       },
+      systems: { oilL: 5.5 },
     }, {
       id: 'porsche-993-carrera',
       systems: { cooling: 'fan', sparkPlugs: 2, ignition: 'distributor', sump: 'dry' },
@@ -3831,12 +3846,13 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'mercedes-w196',
-      systems: { sparkPlugs: 2, sump: 'dry' },
+      // A plunger pump and a magneto, which the site draws as a distributor: both turn a rotor arm to share out the spark.
+      systems: { fuelSystem: 'mechanical-direct', ignition: 'distributor', sparkPlugs: 2, sump: 'dry' },
       name: 'Mercedes-Benz W196 R (M196)',
       cars: ['Mercedes-Benz W196 R'],
       years: '1954-1955',
       engineCode: 'M196 R',
-      note: 'Гоночний двигун 2,5 л із десмодромними клапанами, безпосереднім упорскуванням і відбором потужності від середини колінвала. На піку 8500 об/хв це 567 спалахів на секунду, вдвічі частіше, ніж у Model J, і без глушника, тому звук різкий і дуже високий.',
+      note: 'Гоночний двигун 2,5 л із десмодромними клапанами, безпосереднім упорскуванням і відбором потужності від середини колінвала. На піку 8500 об/хв це 567 спалахів на секунду, вдвічі частіше, ніж у Model J, і без глушника, тому звук різкий і дуже високий. Іскру давало магнето; у 3D замість нього намальовано розподільник.',
       powerHp: 290,
       powerRpm: 8500,
       torqueNm: 253,
@@ -3942,7 +3958,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4600,
       voiceEvidence: 'default',
       unverified: [],
-      sources: ['https://en.wikipedia.org/wiki/GM_LS-based_small-block_engine', 'https://rerev.com/firing-orders/chevrolet/6-2l-ls3/'],
+      sources: ['https://en.wikipedia.org/wiki/GM_LS-based_small-block_engine', 'https://rerev.com/firing-orders/chevrolet/6-2l-ls3/', 'https://archive.org/details/chevrolet_2008-corvette'],
     },
     variants: [{
       id: 'camaro-ss-lt1',
@@ -3995,7 +4011,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'mustang-gt-coyote-50',
-      systems: { fuelSystem: 'dual' },
+      systems: { fuelSystem: 'dual', oilL: 9.5 },
       name: 'Ford Mustang GT 5.0 Coyote',
       cars: ['Ford Mustang GT'],
       years: '2018-2023',
@@ -4007,7 +4023,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4600,
       voiceEvidence: 'default',
       unverified: ['fuel', 'fuelSystem', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Ford_Modular_engine', 'https://www.f150hub.com/specs/ford-5.0.html', 'https://fordauthority.com/fmc/ford-motor-company-engines/ford-modular-family/ford-5-0l-coyote-engine/amp', 'https://en.wikipedia.org/wiki/Firing_order'],
+      sources: ['https://en.wikipedia.org/wiki/Ford_Modular_engine', 'https://www.f150hub.com/specs/ford-5.0.html', 'https://fordauthority.com/fmc/ford-motor-company-engines/ford-modular-family/ford-5-0l-coyote-engine/amp', 'https://en.wikipedia.org/wiki/Firing_order', 'https://archive.org/details/ford_2018-mustang'],
       factory: {
         idleRpm: 900,
         revTimeS: 1.15,
@@ -4049,7 +4065,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'challenger-srt-392',
-      systems: { sparkPlugs: 2 },
+      systems: { sparkPlugs: 2, oilL: 6.6 },
       name: 'Dodge Challenger SRT 392 6.4 HEMI',
       cars: ['Dodge Challenger SRT 392', 'Dodge Charger SRT 392'],
       years: '2015-2023',
@@ -4061,7 +4077,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4200,
       voiceEvidence: 'default',
       unverified: ['compression', 'rodLength', 'torqueRpm', 'fuel', 'sparkPlugs', 'phaseRange', 'deactivation'],
-      sources: ['https://8020automotive.com/6-4-hemi-ultimate-engine-guide/', 'https://highhorseperformance.com/hemi-engine-specs', 'https://rerev.com/firing-orders/dodge/6-4l/', 'https://www.cars.com/research/dodge-challenger-2015/specs/369301', 'https://www.holley.com/products/discontinued_product/parts/68303090AA', 'https://en.wikipedia.org/wiki/Firing_order', 'https://en.wikipedia.org/wiki/Chrysler_Hemi_engine', 'https://en.wikipedia.org/wiki/Multi-Displacement_System'],
+      sources: ['https://8020automotive.com/6-4-hemi-ultimate-engine-guide/', 'https://highhorseperformance.com/hemi-engine-specs', 'https://rerev.com/firing-orders/dodge/6-4l/', 'https://www.cars.com/research/dodge-challenger-2015/specs/369301', 'https://www.holley.com/products/discontinued_product/parts/68303090AA', 'https://en.wikipedia.org/wiki/Firing_order', 'https://en.wikipedia.org/wiki/Chrysler_Hemi_engine', 'https://en.wikipedia.org/wiki/Multi-Displacement_System', 'https://archive.org/details/manualzilla-id-7402356'],
       factory: {
         idleRpm: 740,
         revTimeS: 0.9,
@@ -4381,7 +4397,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'corvette-z06-c8-lt6',
-      systems: { sump: 'dry', oilL: 7.6 },
+      systems: { sump: 'dry', oilL: 7.6, railMaxBar: 350 },
       name: 'Chevrolet Corvette Z06 C8 LT6',
       cars: ['Chevrolet Corvette Z06 C8'],
       years: '2023-',
@@ -4555,7 +4571,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'bmw-m5-e60-s85',
-      systems: { sump: 'baffled' },
+      systems: { sump: 'baffled', oilL: 9.3 },
       name: 'BMW M5 E60 S85',
       cars: ['BMW M5 E60', 'BMW M5 E61', 'BMW M6 E63'],
       years: '2005-2010',
@@ -4568,7 +4584,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       voiceEvidence: 'default',
       unverified: ['numbering', 'fuel', 'phaseRange'],
       sumpNote: 'Два піддони: електричні насоси переганяють оливу з меншого в більший на поворотах. Головки не відкачуються, тому це не сухий картер.',
-      sources: ['https://en.wikipedia.org/wiki/BMW_S85', 'https://www.bmwblog.com/2020/08/23/bmw-s85-v10-engine', 'https://australiancar.reviews/bmw-s85-engine-2005-10/', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST505%20E60%20M5%20Complete%20Vehicle/03_M%20Engines.pdf'],
+      sources: ['https://en.wikipedia.org/wiki/BMW_S85', 'https://www.bmwblog.com/2020/08/23/bmw-s85-v10-engine', 'https://australiancar.reviews/bmw-s85-engine-2005-10/', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST505%20E60%20M5%20Complete%20Vehicle/03_M%20Engines.pdf', 'https://archive.org/details/BMWTechnicalTrainingDocuments'],
       factory: {
         idleRpm: 740,
         revTimeS: 0.59,
@@ -4624,7 +4640,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       variableValves: true,
       voiceEvidence: 'default',
       unverified: ['redline', 'fuel', 'firingIntervals'],
-      sources: ['https://en.wikipedia.org/wiki/Viper_engine', 'https://www.viperclub.org/vca/goto/post?id=2943014', 'https://www.rerev.com/firing-orders/dodge/8-4l/', 'https://maxxecu.com/webhelp/wirings-engine_specifics-dodge_viper_v10.html', 'https://en.wikipedia.org/wiki/Firing_order'],
+      sources: ['https://en.wikipedia.org/wiki/Viper_engine', 'https://www.viperclub.org/vca/goto/post?id=2943014', 'https://www.rerev.com/firing-orders/dodge/8-4l/', 'https://maxxecu.com/webhelp/wirings-engine_specifics-dodge_viper_v10.html', 'https://en.wikipedia.org/wiki/Firing_order', 'https://archive.org/details/dodge_2016-viper'],
       factory: {
         idleRpm: 890,
         revTimeS: 0.52,
@@ -4666,6 +4682,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         pans: null,
         rpmLimit: 6400,
       },
+      systems: { oilL: 10.4 },
     }, {
       id: 'gallardo-50-even-fire',
       systems: { sump: 'dry' },
@@ -4882,7 +4899,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'mercedes-s600-m275',
-      systems: { sparkPlugs: 2 },
+      systems: { sparkPlugs: 2, oilL: 9 },
       name: 'Mercedes-Benz S 600 M275',
       cars: ['Mercedes-Benz S 600 W221'],
       years: '2005-2013',
@@ -4894,7 +4911,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 1900,
       voiceEvidence: 'default',
       unverified: ['compression', 'redline', 'torqueRpm', 'fuel', 'firingOrder', 'numbering', 'sparkPlugs'],
-      sources: ['https://en.wikipedia.org/wiki/Mercedes-Benz_M275_engine', 'https://australiancar.reviews/mercedes-benz-m275-engine-2002-13/', 'https://motor-car.net/mercedes-engines/item/13778-mercedes-m137-v12-engine', 'https://www.encycarpedia.com/us/mercedes/12-s-600-lwb-sedan'],
+      sources: ['https://en.wikipedia.org/wiki/Mercedes-Benz_M275_engine', 'https://australiancar.reviews/mercedes-benz-m275-engine-2002-13/', 'https://motor-car.net/mercedes-engines/item/13778-mercedes-m137-v12-engine', 'https://www.encycarpedia.com/us/mercedes/12-s-600-lwb-sedan', 'https://archive.org/details/mercedes_2008-sclass'],
       factory: {
         idleRpm: 670,
         revTimeS: 0.43,
@@ -5202,7 +5219,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
     },
     variants: [{
       id: 'a8-phaeton-6-0-420',
-      systems: { sump: 'dry' },
+      systems: { sump: 'dry', oilL: 12 },
       name: 'Audi A8 / VW Phaeton 6.0 W12 420 к.с.',
       cars: ['Audi A8 W12 (D2)', 'Volkswagen Phaeton W12'],
       years: '2001-2005',
@@ -5213,7 +5230,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 550,
       torqueRpm: 3500,
       voiceEvidence: 'default',
-      unverified: ['torqueRpm', 'exhaust', 'sump', 'redline'],
+      unverified: ['torqueRpm', 'exhaust', 'sump', 'redline', 'oilL'],
       sources: ['https://www.thedrive.com/uploads/2023/08/02/SSP_248.pdf', 'https://en.wikipedia.org/wiki/Volkswagen_Group_W-12_engine', 'https://www.auto-data.net/en/volkswagen-phaeton-6.0-w12-48v-420hp-9156'],
       factory: {
         idleRpm: 690,
@@ -5258,7 +5275,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 580,
       torqueRpm: 4000,
       voiceEvidence: 'default',
-      unverified: ['compression', 'exhaust', 'redline'],
+      unverified: ['compression', 'exhaust', 'redline', 'oilL'],
       sources: ['https://en.wikipedia.org/wiki/Volkswagen_Group_W-12_engine', 'https://www.auto-data.net/en/volkswagen-phaeton-6.0-w12-48v-450hp-tiptronic-4motion-9157'],
       factory: {
         idleRpm: 690,
@@ -5290,6 +5307,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         pans: null,
         rpmLimit: 6800,
       },
+      systems: { oilL: 12 },
     }, {
       id: 'touareg-6-0',
       name: 'Volkswagen Touareg 6.0 W12',
@@ -5618,7 +5636,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       chamberCc: 654,
       voiceEvidence: 'default',
       unverified: ['fuel', 'blockMaterial', 'redline', 'exhaust'],
-      sources: ['https://www.ultimatespecs.com/car-specs/Mazda/137871/Mazda-RX-8-250.html', 'https://en.wikipedia.org/wiki/Mazda_Wankel_engine', 'https://australiancar.reviews/?p=52354'],
+      sources: ['https://www.ultimatespecs.com/car-specs/Mazda/137871/Mazda-RX-8-250.html', 'https://en.wikipedia.org/wiki/Mazda_Wankel_engine', 'https://australiancar.reviews/?p=52354', 'https://archive.org/details/mazda_2005-rx8'],
       factory: {
         idleRpm: 1100,
         revTimeS: 1.81,
@@ -5636,6 +5654,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         rasp: 0.34,
         rpmLimit: 9000,
       },
+      systems: { oilL: 3.5 },
     }, {
       id: 'rx7-sa22-12a',
       systems: { fuelSystem: 'carburettor', ignition: 'distributor' },
@@ -5763,7 +5782,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'mercedes-c111-ii',
-      systems: { sump: 'wet', sparkPlugs: 1 },
+      systems: { fuelSystem: 'mechanical-direct', sump: 'wet', sparkPlugs: 1 },
       name: 'Mercedes-Benz C111-II M 950 4 ротори',
       cars: ['Mercedes-Benz C111-II'],
       years: '1970',
@@ -5774,7 +5793,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 433,
       torqueRpm: 5000,
       voiceEvidence: 'estimate',
-      unverified: ['powerRpm', 'torqueNm', 'torqueRpm', 'rotorR', 'fuel', 'blockMaterial', 'exhaust', 'redline'],
+      unverified: ['powerRpm', 'torqueNm', 'torqueRpm', 'rotorR', 'fuel', 'blockMaterial', 'exhaust', 'redline', 'ignition'],
       sources: ['https://de.wikipedia.org/wiki/Mercedes-Benz_C_111', 'https://en.wikipedia.org/wiki/Mercedes-Benz_M950F', 'https://stern-freunde.de/article/16-mercedes-benz-c-111-ii-premiere-vor-50-jahren-auf-genfer-automobilsalon-1970', 'https://www.autoworld.be/en/detail-pages-of-expo-cars/mercedes-c-111-ii', 'https://en.wikipedia.org/wiki/Mercedes-Benz_M_950'],
       factory: {
         idleRpm: 850,

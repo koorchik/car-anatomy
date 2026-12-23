@@ -27,10 +27,11 @@ import { buildAxleLite, LITE_ROLL_RAD, type AxleLite } from './axle-lite.ts';
 import { TwistBeamAxle, newBeamSample } from './beam-kinematics.ts';
 import { TwistBeamSolver } from './solve-twist-beam.ts';
 import { SolidAxle, newSolidSample } from './solid-kinematics.ts';
-import { chassisTyre, rollModel, type RollModel } from './statics.ts';
+import { rollModel, type RollModel } from './statics.ts';
 import { COMPLIANCE_ILLUSTRATIVE } from './free-car.ts';
 import { ALL_TURN_TERMS, linearSlope, understeerAngle, type TurnCar, type TurnTerms } from './steady-turn.ts';
 import { antiGeometry, type AntiGeometry } from './anti.ts';
+import { chassisTyres } from './chassis-tyres.ts';
 import { G, gasSpringRate, levelGasSpring, springForce } from './forces.ts';
 import { ADAPTIVE_SCALES, controlledLinear } from './damper-control.ts';
 import {
@@ -531,7 +532,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const roll = rollModel(c);
   const anti = antiGeometry(c);
   const m = c.massKg;
-  const tyre = chassisTyre(c);
+  const tyres = chassisTyres(c);
   const probe = [probeOf(spec.front.axle, keys[0]), probeOf(spec.rear.axle, keys[1])] as const;
   const sL = newWheelSample();
   const sR = newWheelSample();
@@ -589,7 +590,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
 
   // Understeer: the steer beyond L/R of a steady turn by parts (steady-turn.ts), and the roll steer δ_r − δ_f.
   const turnCar: TurnCar = {
-    massKg: m, wheelbaseM: c.wheelbaseM, share: [share[0], share[1]], tyre, loads, inclinations,
+    massKg: m, wheelbaseM: c.wheelbaseM, share: [share[0], share[1]], tyres, loads, inclinations,
     staticN: [staticN[0]!, staticN[1]!], compliance: COMPLIANCE_ILLUSTRATIVE,
   };
   const sweep = (terms: TurnTerms): number => linearSlope((a) => understeerAngle(turnCar, a, terms));
@@ -618,7 +619,8 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
     for (const k of [0, 1] as const) {
       const [fzL, fzR] = loads(k, a, true);
       const [gL, gR] = inclinations(k, a, true);
-      const peak = lateralPeakN(tyre.set, fzL, gL) + camberThrustN(tyre.set, fzL, gL) + lateralPeakN(tyre.set, fzR, gR) + camberThrustN(tyre.set, fzR, gR);
+      const { set } = tyres[k];
+      const peak = lateralPeakN(set, fzL, gL) + camberThrustN(set, fzL, gL) + lateralPeakN(set, fzR, gR) + camberThrustN(set, fzR, gR);
       if (m * a * share[k] > peak) return k;
     }
     return -1;
@@ -654,7 +656,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const axleLoad = (a: number): [number, number] => [m * G * c.frontShare + (m * a * h) / L, m * G * (1 - c.frontShare) - (m * a * h) / L];
   const peaks = (a: number): [number, number] => {
     const [ff, fr] = axleLoad(a);
-    return [2 * longitudinalPeakN(tyre.set, ff / 2), 2 * longitudinalPeakN(tyre.set, Math.max(0, fr) / 2)];
+    return [2 * longitudinalPeakN(tyres[0].set, ff / 2), 2 * longitudinalPeakN(tyres[1].set, Math.max(0, fr) / 2)];
   };
   const search = (holds: (a: number) => boolean): [number, number] => {
     let lo = 0;
@@ -709,7 +711,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   for (const k of [0, 1] as const) {
     const [, , toeL] = anglesAt(k, 0);
     const fz = staticN[k];
-    const ca = Math.abs(sideForce(tyre, 'left', 1e-4, 0, fz) - sideForce(tyre, 'left', -1e-4, 0, fz)) / 2e-4;
+    const ca = Math.abs(sideForce(tyres[k], 'left', 1e-4, 0, fz) - sideForce(tyres[k], 'left', -1e-4, 0, fz)) / 2e-4;
     toeDragN += 2 * ca * toeL * toeL;
   }
   const toeDragShare = rl.a > 0 ? toeDragN / rl.a : NaN;
