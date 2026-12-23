@@ -40,8 +40,8 @@ const P = 'dlt';
 const MAX_STEP_S = 1 / 15;
 /** Half the thumb of the slider under the chart, px. */
 const THUMB_PX = 6;
-/** Where the camera stands: ahead, to the car's right and well above. */
-const HOME_ABOVE: CloseUp['home'] = [0.62, 0.78, -0.72];
+/** Where the camera stands: ahead, a little to the car's right and well above, so that no wheel is under the status card. */
+const HOME_ABOVE: CloseUp['home'] = [0.35, 0.78, -0.9];
 const DEG = 180 / Math.PI;
 const RPM = 30 / Math.PI;
 /** Less wind-up than this is no more than the bearings' and gears' drag, N·m. */
@@ -131,7 +131,7 @@ export class TurnScene implements LayoutScene {
     <h3>${t('Чого це коштує')}</h3>
     <dl class="dl-speeds dlp-power">
       ${row(`${P}-crank`, t('момент двигуна, щоб тримати хід, Н·м'))}
-      ${row(`${P}-rolled`, t('без газу прокотиться, м'))}
+      ${row(`${P}-rolled`, t('на нейтралі прокотиться, м'))}
     </dl>
     <p class="dl-note" id="${P}-cost"></p>
     <h3>${t('Що модель не знає')}</h3>
@@ -351,7 +351,7 @@ export class TurnScene implements LayoutScene {
     const [run, other] = [this.run!, this.other!];
     const { samples, sampleS } = run.record;
     const endName = t('{s} с', { s: num(this.end, 1) });
-    const mark = this.end > TURN_COAST_S ? { t: TURN_COAST_S, text: t('газ відпущено') } : null;
+    const mark = this.end > TURN_COAST_S ? { t: TURN_COAST_S, text: t('нейтраль') } : null;
     // The other run on this one's samples: a run that ended first has come to a stand.
     const beside = Float64Array.from({ length: samples }, (_, i) => other.speedKmh[i] ?? 0);
     this.windupChart.set({
@@ -379,7 +379,7 @@ export class TurnScene implements LayoutScene {
     if (!run) return t('Рахуємо поворот…');
     if (this.at <= TURN_COAST_S) return this.at < 1 ? t('Рушає на першій передачі') : t('Тримає {v} км/год по колу', { v: num(this.turn.speedKmh) });
     if (m.v * KMH < 0.5) return run.tied ? t('Стоїть, а вали лишилися закручені') : t('Зупинилося само');
-    return run.tied ? t('Газ відпущено: осі гальмують одна одну') : t('Газ відпущено: котиться');
+    return run.tied ? t('На нейтралі: осі гальмують одна одну') : t('На нейтралі: котиться');
   }
 
   private write(): void {
@@ -445,7 +445,7 @@ export class TurnScene implements LayoutScene {
     if (!run || !other) return '';
     const [tied, free] = run.tied ? [run, other] : [other, run];
     const rolled = (r: TurnRun): string => (r.stoodS === null ? t('понад {m} м', { m: num(r.rolledM, 1) }) : t('{m} м', { m: num(r.rolledM, 1) }));
-    return t('Із зв’язаними осями двигун дає {tied} Н·м, нарізно {free} Н·м. Без газу перше авто прокотиться {a}, друге {b}.', { tied: num(tied.steady.crankNm), free: num(free.steady.crankNm), a: rolled(tied), b: rolled(free) });
+    return t('Із зв’язаними осями двигун дає {tied} Н·м, нарізно {free} Н·м. На нейтралі перше авто прокотиться {a}, друге {b}.', { tied: num(tied.steady.crankNm), free: num(free.steady.crankNm), a: rolled(tied), b: rolled(free) });
   }
 
   private writeMoment(): void {

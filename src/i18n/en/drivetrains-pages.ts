@@ -507,9 +507,9 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'у них сидить, Дж': 'stored in them, J',
   'Чого це коштує': 'What it costs',
   'момент двигуна, щоб тримати хід, Н·м': 'engine torque to keep moving, N·m',
-  'без газу прокотиться, м': 'rolls off the throttle, m',
+  'на нейтралі прокотиться, м': 'rolls in neutral, m',
   'Що модель не знає': 'What the model does not know',
-  'газ відпущено': 'off the throttle',
+  'нейтраль': 'neutral',
   'межа шин': 'tire limit',
   'у валах': 'in the shafts',
   'нарізно': 'apart',
@@ -522,8 +522,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Тримає {v} км/год по колу': 'Holding {v} km/h round the circle',
   'Стоїть, а вали лишилися закручені': 'Standing, and the shafts are still wound up',
   'Зупинилося само': 'It has rolled to a stop',
-  'Газ відпущено: осі гальмують одна одну': 'Off the throttle: the axles brake each other',
-  'Газ відпущено: котиться': 'Off the throttle: rolling',
+  'На нейтралі: осі гальмують одна одну': 'In neutral: the axles brake each other',
+  'На нейтралі: котиться': 'In neutral: rolling',
   'Шини тримають найдужче.': 'The tires grip the hardest.',
   'Зчеплення {n} % від сухого асфальту{estimate}.': 'Grip is {n}% of dry pavement’s{estimate}.',
   ', оцінка': ', an estimate',
@@ -549,8 +549,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'понад {m} м': 'more than {m} m',
   '{m} м': '{m} m',
   '{s} с': '{s} s',
-  'Із зв’язаними осями двигун дає {tied} Н·м, нарізно {free} Н·м. Без газу перше авто прокотиться {a}, друге {b}.':
-    'With the axles tied the engine gives {tied} N·m, apart {free} N·m. Off the throttle the first car rolls {a}, the second {b}.',
+  'Із зв’язаними осями двигун дає {tied} Н·м, нарізно {free} Н·м. На нейтралі перше авто прокотиться {a}, друге {b}.':
+    'With the axles tied the engine gives {tied} N·m, apart {free} N·m. In neutral the first car rolls {a}, the second {b}.',
   '{s} с, закручування {nm} Н·м': '{s} s, wind-up {nm} N·m',
   'понад {n}': 'more than {n}',
   'Зараз 2WD: тягнуть лише передні колеса, а задній міст від’єднано. Рушайте, потім поставте передню вісь на лід і ввімкніть задній міст у «Налаштувати».':
