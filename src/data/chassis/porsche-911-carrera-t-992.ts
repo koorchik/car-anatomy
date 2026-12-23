@@ -2,9 +2,8 @@
 //
 // Porsche's US technical specifications (November 2022, primary): a MacPherson strut front axle and an aluminium
 // multilink rear axle, variable-ratio electromechanical steering, and a turning circle of 36.8 ft (11.2 m) without
-// rear-axle steering. The sheet clips the axle rows after "with anti-" and "with"; anti-roll bars at both ends are
-// auto motor und sport's data for the 992 Carrera (docs/suspension-research/real_car_data.md), so they stay
-// unverified. That 36.8 ft is the diameter the outer front tyre's outer edge traces (kerb to kerb) is our reading of
+// rear-axle steering. The sheet clips the axle rows after "with anti-" and "with"; anti-roll bars at both ends are in
+// Porsche Cars Australia's text on the T. That 36.8 ft is the diameter the outer front tyre's outer edge traces (kerb to kerb) is our reading of
 // the US sheet. The hardpoints are not published: the corners are typical geometry (src/suspension/car-chassis.ts).
 
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
@@ -20,7 +19,7 @@ export const PORSCHE_911_CARRERA_T_992: ChassisCar = {
   antiRollBars: { front: true, rear: true },
   sources: [
     'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
-    'https://www.auto-motor-und-sport.de/test/porsche-911-carrera-992-im-test/technische-daten/',
+    'https://newsroom.porsche.com/en_AU/2023/products/porsche-911-carrera-t-product-highlights-32961.html',
   ],
-  unverified: ['turning.kind', 'antiRollBars'],
+  unverified: ['turning.kind'],
 };
