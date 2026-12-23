@@ -408,3 +408,18 @@ body.section-drive-layout {
 .dlp-launch-table td {
   font-variant-numeric: tabular-nums;
 }
+
+/* On a phone the dash scrolls sideways: each column keeps the width its rows need. */
+@media (max-width: 860px) {
+  .dash > .dlp-launch-lanes {
+    flex: 0 0 352px;
+  }
+
+  .dash > .dlp-launch-chart-col {
+    flex: 0 0 340px;
+  }
+
+  .dlp-lane {
+    grid-template-columns: auto 104px 1fr 76px 58px;
+  }
+}
