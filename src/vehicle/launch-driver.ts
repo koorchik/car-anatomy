@@ -41,11 +41,11 @@ export interface LaunchSpec {
    */
   driven: number[];
   /**
-   * Centre gears with nothing across them: the front share of the thrust they hold, and the dog that locks them, an element
-   * of the load's core (−1 for none). While it is out the weaker axle sets what the tyres take. Absent: one driven
-   * axle, or a device that moves the torque by itself.
+   * Centre gears with nothing across them: the front share of the thrust they hold, and the dog that locks them and the
+   * clutch the driver sets, elements of the load's core (−1 for none). While both are out the weaker axle sets what the
+   * tyres take. Absent: one driven axle, or a device that moves the torque by itself.
    */
-  freeCentre?: { front: number; lock: number };
+  freeCentre?: { front: number; lock: number; clutch: number };
   /** The final drive outside the box (1 in a transaxle, whose gears are overall already), with a transfer case's high range. */
   axleRatio: number;
   /**
@@ -232,7 +232,7 @@ export class LaunchDriver {
     const clutch = control.activeClutch;
     const grip = this.grip;
     const centre = sp.freeCentre;
-    this.centreFree = !!centre && !(centre.lock >= 0 && s.state[centre.lock] === LOCKED);
+    this.centreFree = !!centre && !(centre.lock >= 0 && s.state[centre.lock] === LOCKED) && !(centre.clutch >= 0 && s.command[centre.clutch]! > 0);
     switch (this.phase) {
       case 'rev':
         this.clamp = 0;

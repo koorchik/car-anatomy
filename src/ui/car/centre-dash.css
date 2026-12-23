@@ -1,0 +1,150 @@
+/* The dash's column of the centre differential on the lift and in the drive (centre-dash.ts, stage V3b). */
+
+body.section-car .dash > .centre-col {
+  flex: 0 0 236px;
+  gap: 6px;
+  justify-content: flex-start;
+}
+
+.centre-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.centre-names {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13.5px;
+  line-height: 1.2;
+}
+
+.centre-names b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The bar is the whole torque: the front axle's share from the left, the rear one's the rest. */
+.centre-bar {
+  position: relative;
+  height: 12px;
+  border-radius: var(--r-1);
+  background: var(--bone-dim);
+}
+
+.centre-front {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--r-1) 0 0 var(--r-1);
+  background: var(--ignition);
+}
+
+.centre-bar.centre-idle {
+  background: var(--rule);
+}
+
+/* The gears' own split. */
+.centre-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--petrol-deep);
+  outline: 1px solid var(--bone);
+}
+
+.centre-speeds {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.centre-speeds > div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.centre-speeds dt {
+  color: var(--bone-dim);
+}
+
+.centre-speeds dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.centre-level {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.centre-level .btn {
+  min-width: 34px;
+  padding: 3px 8px;
+}
+
+.centre-value {
+  font-size: 13.5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.centre-pips {
+  display: flex;
+  gap: 3px;
+}
+
+.centre-pips i {
+  width: 6px;
+  height: 14px;
+  border-radius: var(--r-1);
+  background: var(--rule);
+}
+
+.centre-pips i.on {
+  background: var(--ignition);
+}
+
+.centre-state {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--bone-dim);
+}
+
+/* One column more than the other cars' dash: a laptop takes the narrow columns of car.css earlier, so that the mode's own
+ * column keeps its room, and a narrow window scrolls the dash sideways as a phone does. */
+@media (min-width: 861px) and (max-width: 1400px) {
+  body.section-car .dash:has(> .centre-col:not([hidden])) {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  body.section-car .dash:has(> .centre-col:not([hidden])) > .car-dash-tacho {
+    flex-basis: 150px;
+  }
+
+  body.section-car .dash:has(> .centre-col:not([hidden])) > .car-dash-pedals {
+    flex-basis: 200px;
+  }
+
+  body.section-car .dash:has(> .centre-col:not([hidden])) > .gear-col .gear-gate {
+    grid-template-columns: repeat(3, 38px);
+  }
+
+  body.section-car .dash:has(> .centre-col:not([hidden])) > .gear-col .gear-pos {
+    height: 38px;
+  }
+
+  body.section-car .dash:has(> .centre-col:not([hidden])) > .car-dash-extra {
+    flex: 1 0 200px;
+  }
+}
+
+@media (max-width: 860px) {
+  body.section-car .dash > .centre-col {
+    flex-basis: 220px;
+  }
+}
