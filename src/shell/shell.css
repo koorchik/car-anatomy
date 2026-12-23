@@ -496,7 +496,7 @@ button.chip {
 }
 
 .keys-help-body dt {
-  white-space: nowrap;
+  line-height: 1.5;
 }
 
 .keys-help-body dd {
@@ -504,6 +504,7 @@ button.chip {
 }
 
 .keys-help-body kbd {
+  white-space: nowrap;
   font: inherit;
   font-size: 13px;
   border: 1px solid var(--rule);

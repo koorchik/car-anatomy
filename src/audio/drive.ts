@@ -122,6 +122,13 @@ export class Drive {
   private seq = 0;
   /** A hand-over has been sent and its first report has not come yet: the local copy goes on meanwhile. */
   private awaiting = false;
+  /**
+   * The load commands posted to the audio thread, counted, and those its last report was made without. When the thread
+   * stops (takeOver) the local copy goes on from that report, so it takes them again: a gear or a level set just
+   * before a mute would be lost on both threads.
+   */
+  private sent = 0;
+  private unreported: Array<{ n: number; command: LoadCommand }> = [];
   /** The load's frame as shown (DriveSnapshot.vehicle), and the local copy's, filled in place every frame. */
   private shownFrame: LoadFrame | null = null;
   private localFrame: LoadFrame | null = null;
@@ -182,6 +189,7 @@ export class Drive {
       node.port.onmessage = (event: MessageEvent<WorkletReport>) => {
         this.report = event.data;
         this.reportAt = performance.now();
+        while (this.unreported.length && this.unreported[0]!.n <= event.data.commands) this.unreported.shift();
         if (event.data.crank) this.queueReading(event.data.crank);
       };
       this.node = node;
@@ -241,7 +249,13 @@ export class Drive {
   }
 
   private post(cmd: WorkletCommand): void {
-    this.node?.port.postMessage(cmd);
+    if (!this.node) return;
+    if (cmd.type === 'loadCommand') {
+      this.sent++;
+      // While the local copy runs it has taken the command itself, and hands it over in its state.
+      if (this.wasWorklet || this.awaiting) this.unreported.push({ n: this.sent, command: cmd.command });
+    }
+    this.node.port.postMessage(cmd);
   }
 
   /** Started and not stopped since. */
@@ -355,6 +369,7 @@ export class Drive {
     // A new load starts at rest: its angles are not eased toward from the old one's (the box would spin back).
     this.shownFrame = null;
     this.localFrame = null;
+    this.unreported = [];
     this.coupleLocal(true);
     this.post({ type: 'load', spec });
   }
@@ -441,6 +456,8 @@ export class Drive {
   private handOver(): void {
     this.seq++;
     this.awaiting = true;
+    // The state handed over has them all.
+    this.unreported = [];
     const kept = this.local.crank?.load.snapshot?.() ?? null;
     this.post({ type: 'loadRestore', snapshot: kept, state: this.local.state, rpm: this.local.rpm, seq: this.seq });
   }
@@ -526,7 +543,12 @@ export class Drive {
     this.wasWorklet = false;
     const r = this.report;
     if (!r) return;
-    if (r.loadSnapshot) this.local.crank?.load.restore?.(r.loadSnapshot);
+    const load = this.local.crank?.load;
+    if (r.loadSnapshot && load?.restore) {
+      load.restore(r.loadSnapshot);
+      for (const { command } of this.unreported) load.command(command);
+    }
+    this.unreported = [];
     this.local.adopt(r.state as EngineState, r.rpm);
     // The crank goes on from where the picture showed it, not from where the local copy stopped.
     this.local.angle = this.shownAngle;

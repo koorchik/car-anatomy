@@ -280,7 +280,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
             [t('Задній диференціал'), DIFFERENTIAL[awd.rear.differential.kind]()],
           ],
           awd.unverified.includes('centre.lock')
-            ? t('Коефіцієнти блокування самоблоків і проміжні рівні блокування міжосьового виробник не публікує, тож міжосьовий тут — шестерні й повне блокування.')
+            ? t('Коефіцієнти блокування самоблоків і моменти проміжних рівнів міжосьового виробник не публікує, тож у моделі це наші оцінки.')
             : t('Коефіцієнти блокування самоблоків виробник не публікує.'),
         );
         // The propshaft as drawn: from the centre unit over the record's bearing to the rear pinion's flange.

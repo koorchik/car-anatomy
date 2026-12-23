@@ -31,6 +31,8 @@ const NAMED: Record<string, () => string> = {
   BracketRight: () => ']',
   Comma: () => ',',
   Period: () => '.',
+  Minus: () => '−',
+  Equal: () => '+',
 };
 
 /** The key as printed on it, from KeyboardEvent.code. */

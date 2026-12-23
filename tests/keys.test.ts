@@ -20,6 +20,7 @@ import { OVERVIEW_KEY_CONTEXT, overviewKeys } from '../src/ui/car/overview-keys.
 import { ENGINE_CATALOGUE } from '../src/ui/engines/catalogue.ts';
 import { designerTitle } from '../src/ui/engines/designer-title.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
+import { CENTRE_KEY_CONTEXT, centreKeys } from '../src/ui/car/centre-keys.ts';
 import { DRIVE_KEY_CONTEXT, driveKeys } from '../src/ui/car/drive-keys.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from '../src/ui/car/lap-keys.ts';
 import { gearSelectorKeys } from '../src/ui/widgets/gear-selector.ts';
@@ -59,6 +60,7 @@ function siteKeys(): ShellKeys {
   keys.bind(OWN_KEY_CONTEXTS.powerSplit, powerSplitKeys({ gas: noop, ignition: noop, mute: noop, brake: noop }));
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
   keys.bind(DRIVE_KEY_CONTEXT, driveKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop, launch: noop }));
+  keys.bind(CENTRE_KEY_CONTEXT, centreKeys(noop));
   keys.bind(LAP_KEY_CONTEXT, lapKeys(() => true));
   keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys(() => false));
   return keys;
@@ -81,6 +83,8 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [DRIVE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
+  [LIFT_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
+  [DRIVE_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LAP_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [SHELL_KEYS],
 ];
@@ -354,6 +358,22 @@ describe('keys of the site', () => {
     expect(keys.of(LIFT_KEY_CONTEXT).flatMap((b) => b.codes)).not.toContain('KeyL');
   });
 
+  it('lists − and + for the levels of the centre lock on the lift and in the drive of a car that has them, and only there', () => {
+    const keys = siteKeys();
+    const help = (contexts: readonly string[]) => keyHelp([...contexts, OVERVIEW_KEY_CONTEXT, SHELL_KEYS], (context) => keys.of(context));
+    for (const mode of [LIFT_KEY_CONTEXT, DRIVE_KEY_CONTEXT]) {
+      const group = help([mode, CENTRE_KEY_CONTEXT]).find((g) => g.context === CENTRE_KEY_CONTEXT)!;
+      expect(group).toEqual({ context: CENTRE_KEY_CONTEXT, title: 'Міжосьовий диференціал', rows: [{ caps: ['−', '+'], label: 'Блокування міжосьового слабше або сильніше' }] });
+      expect(help([mode]).flatMap((g) => g.rows.flatMap((row) => row.caps))).not.toContain('−');
+    }
+    // [ and ] keep walking the page's modes there, as on every page.
+    expect(shellCaps(help([DRIVE_KEY_CONTEXT, CENTRE_KEY_CONTEXT]))).toEqual(expect.arrayContaining(['[', ']']));
+    const steps: number[] = [];
+    const [key] = centreKeys((by) => steps.push(by));
+    for (const code of ['Equal', 'Minus']) key!.down({ code } as KeyboardEvent);
+    expect(steps).toEqual([1, -1]);
+  });
+
   it('plays the car\'s lap with the oil page\'s keys: Space, , and ., M', () => {
     const keys = siteKeys();
     const names = (context: string) => new Map(keys.of(context).flatMap((b) => b.codes.map((code) => [code, b.label] as const)));
@@ -425,8 +445,8 @@ describe('keys of the site', () => {
     const drive = keys.of(OWN_KEY_CONTEXTS.automaticDrive);
     const codes = drive.flatMap((b) => b.codes);
     expect(codes).toEqual(expect.arrayContaining(['KeyP', 'KeyR', 'KeyN', 'KeyD', 'KeyE', 'KeyQ', 'KeyB']));
-    // No key anywhere shifts on + or −.
-    for (const { binding } of keys.bindings()) for (const code of ['Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']) expect(binding.codes, code).not.toContain(code);
+    // No key anywhere shifts on + or −: they are the centre lock's levels alone.
+    for (const { context, binding } of keys.bindings()) if (context !== CENTRE_KEY_CONTEXT) for (const code of ['Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']) expect(binding.codes, code).not.toContain(code);
     const label = (context: string, code: string) => keys.of(context).find((b) => b.codes.includes(code))?.label;
     for (const code of ['KeyE', 'KeyQ', 'KeyN']) expect(label(OWN_KEY_CONTEXTS.automaticDrive, code), code).toBe(label(OWN_KEY_CONTEXTS.sequential, code));
     const taps: number[] = [];

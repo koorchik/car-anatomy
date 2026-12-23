@@ -83,6 +83,7 @@ export const UI_EN: Record<string, string> = {
   'Своя підвіска': 'Design your own',
   'Огляд': 'Overview',
   'На підйомнику': 'On the lift',
+  'Міжосьовий диференціал': 'Center differential',
   'Коло': 'Lap',
   'Їзда': 'Drive',
   'Зібрати авто': 'Build a car',
