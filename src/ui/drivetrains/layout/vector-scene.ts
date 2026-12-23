@@ -14,7 +14,7 @@ import { fourShaftScales } from '../../../drive-layout/awd-flow.ts';
 import { circleStart, CornerPlace, CornerPose, GAS_S, pathOf, type PlanePose } from '../../../drive-layout/corner.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { FOUR_RANGES } from '../../../drive-layout/edit-awd.ts';
-import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
+import type { DrivelineChange, DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { shaftScales } from '../../../drive-layout/flow-rig.ts';
 import { K2_STRIDE, k2Duration, wheelChannel, type K2Record } from '../../../drive-layout/k2-record.ts';
 import type { LaunchLane } from '../../../drive-layout/launch-bound.ts';
@@ -36,7 +36,7 @@ import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { k2Key, k2Runs } from '../k2-runner.ts';
 import { laneColours } from '../race-view.ts';
 import { num, pct, signed } from '../words.ts';
-import { CIRCLE_HOME, CircleCamera } from './circle-camera.ts';
+import { CIRCLE_HOME, CircleCamera, PHONE } from './circle-camera.ts';
 import { yawText } from './corner-race.ts';
 import { RadiusChart, type RadiusDot } from './radius-chart.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
@@ -84,6 +84,10 @@ const WHEELS = ['inner', 'outer'] as const;
 const bar = (id: string, label: string): string =>
   `<div class="dlp-load" id="${P}-${id}"><span>${label}</span><b id="${P}-${id}-value"></b><span class="dlp-load-bar ${P}-bar" aria-hidden="true"><i id="${P}-${id}-bar"></i></span><small id="${P}-${id}-note"></small></div>`;
 
+/** The change that puts this setup's devices in the car: what the steps speak of, and what the visitor may have set otherwise. */
+const devicesOf = ({ four, device, lockDrive, lockCoast, preloadNm, tbr }: DrivelineSetup): DrivelineChange =>
+  four ? { four: { lead: four.lead, frontDevice: four.frontDevice } } : { device, lockDrive, lockCoast, preloadNm, tbr };
+
 /** The run shown on the stage. */
 interface Going {
   lane: VectorLane;
@@ -124,10 +128,12 @@ export class VectorScene implements LayoutScene {
   private askTimer: ReturnType<typeof setTimeout> | undefined;
   private since = 0;
   private step: VectorStep | null = null;
-  /** What the visitor had before the steps set the circle and the lane. */
-  private kept: { vector: VectorSetup; lane: VectorLaneId } | null = null;
-  /** Whether the visitor had the friction circles on: at this scale they run into each other, so they rest here. */
-  private circlesWere = true;
+  /** What the visitor had before the steps set the circle, the lane and the devices. */
+  private kept: { vector: VectorSetup; lane: VectorLaneId; setup: DrivelineSetup } | null = null;
+  /** The steps are setting the car, not the visitor. */
+  private fitting = false;
+  /** Whether the visitor had the friction circles on: at this scale they run into each other, so they rest here. Null while the scene is away. */
+  private circlesWere: boolean | null = null;
   private colours: Record<LaunchLane, string> | null = null;
   private cg: Vec3 = [0, 0, 0];
 
@@ -188,8 +194,7 @@ export class VectorScene implements LayoutScene {
     host.el(`${P}-top`).addEventListener('click', () => this.lookFrom(!this.view.top));
     for (const k of SLOTS) {
       host.el(`${P}-lane-${k}`).addEventListener('click', () => {
-        this.kept = null;
-        this.closeSteps();
+        this.takeOver();
         this.showLane(this.race.lanes[k]!.id);
       });
     }
@@ -224,7 +229,7 @@ export class VectorScene implements LayoutScene {
     this.enlarge(GAIN);
     stage.setBrakeScale(BRAKE_FULL_W);
     const circles = this.circlesBox();
-    this.circlesWere = circles.checked;
+    this.circlesWere ??= circles.checked;
     if (circles.checked) circles.click();
     this.lookFrom(false);
     this.ask(0);
@@ -250,6 +255,7 @@ export class VectorScene implements LayoutScene {
     stage.setBrakeScale(null);
     const circles = this.circlesBox();
     if (this.circlesWere && !circles.checked) circles.click();
+    this.circlesWere = null;
     stage.setRoad(null);
     stage.model.setBodyPose(0, 0, [0, 0, 0]);
     stage.model.steerWheels(0);
@@ -258,8 +264,11 @@ export class VectorScene implements LayoutScene {
 
   edited(_was: DrivelineSetup): void {
     // The ground under the wheels, the hill and the clutch are other scenes': the same runs stay.
+    if (!this.present) return;
     const next = this.raceNow();
-    if (next.lanes.map((l) => k2Key(l.request)).join() !== this.race.lanes.map((l) => k2Key(l.request)).join()) this.ask(SETTLE_MS);
+    if (next.lanes.map((l) => k2Key(l.request)).join() === this.race.lanes.map((l) => k2Key(l.request)).join()) return;
+    if (!this.fitting) this.takeOver();
+    this.ask(SETTLE_MS);
   }
 
   isStock(): boolean {
@@ -267,7 +276,7 @@ export class VectorScene implements LayoutScene {
   }
 
   toFactory(): void {
-    this.kept = null;
+    this.takeOver();
     if (!this.isStock()) this.setVector(VECTOR_STOCK);
   }
 
@@ -300,7 +309,7 @@ export class VectorScene implements LayoutScene {
   }
 
   private setVector(change: Partial<VectorSetup>): void {
-    this.kept = null;
+    this.takeOver();
     this.vector = editVector(this.vector, change);
     this.host.sceneSet();
     this.ask(SETTLE_MS);
@@ -503,7 +512,8 @@ export class VectorScene implements LayoutScene {
     const { pose, place, at, trails, record } = going;
     place.at(pose.read(this.clock), at, model.plan.midX - this.cg[0]);
     trails.upTo(this.clock / record.sampleS);
-    this.pose.sideClutches = NONE;
+    // Only the car's own clutches are pressed: another device's lane leaves them as this puts them.
+    (this.pose.sideClutches as number[] | undefined)?.fill(0);
     pose.frame(this.pose);
     pose.overlay(host.stage.overlay);
     const lean = pose.body();
@@ -557,8 +567,10 @@ export class VectorScene implements LayoutScene {
       const lane = race.lanes[k];
       for (const id of [`lane-${k}`, `row-${k}`, `cost-${k}`]) host.el(`${P}-${id}`).hidden = !lane;
       if (!lane) continue;
+      // On a phone the moment must stand beside the name without a scroll of the dash.
+      host.put(`${P}-lane-${k}-name`, window.innerWidth <= PHONE ? lane.short : lane.name);
+      host.put(`${P}-row-${k}-name`, lane.name);
       for (const id of ['lane', 'row']) {
-        host.put(`${P}-${id}-${k}-name`, lane.name);
         host.el(`${P}-${id}-${k}-chip`).dataset.lane = lane.color;
       }
       host.put(`${P}-cost-${k}-name`, lane.name);
@@ -645,8 +657,9 @@ export class VectorScene implements LayoutScene {
       })),
       run: (i) => {
         const opening = this.step === null;
-        this.kept ??= { vector: this.vector, lane: this.lane };
+        this.kept ??= { vector: this.vector, lane: this.lane, setup: this.host.setup };
         const step = (this.step = steps[i]!);
+        this.fit(this.host.stock);
         this.vector = editVector(this.vector, step.vector);
         this.lane = step.lane;
         this.host.sceneSet();
@@ -658,6 +671,7 @@ export class VectorScene implements LayoutScene {
         this.step = null;
         const { kept } = this;
         this.kept = null;
+        if (kept) this.fit(kept.setup);
         if (!this.present) return;
         if (kept) {
           this.vector = kept.vector;
@@ -670,7 +684,16 @@ export class VectorScene implements LayoutScene {
     };
   }
 
-  private closeSteps(): void {
+  /** Puts a setup's devices in the car for the steps, or back after them. */
+  private fit(setup: DrivelineSetup): void {
+    this.fitting = true;
+    this.host.edit(devicesOf(setup));
+    this.fitting = false;
+  }
+
+  /** The visitor sets something: the card's words are of what the step had set, so it closes, and nothing is put back. */
+  private takeOver(): void {
+    this.kept = null;
     if (this.host.ctx.demos.current?.id === 'vector') this.host.ctx.demos.open(null);
   }
 
@@ -679,6 +702,3 @@ export class VectorScene implements LayoutScene {
     if (this.step && demos.current?.id === 'vector') demos.follow(demos.current.step);
   }
 }
-
-/** Every wheel's clutch let go, or none there. */
-const NONE = [0, 0, 0, 0] as const;

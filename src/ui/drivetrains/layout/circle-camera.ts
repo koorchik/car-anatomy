@@ -14,7 +14,7 @@ const TOP_TURN = 0.5;
 /** What the camera frames, scene units: the car and the ground round it, more of it ahead, where the page's title stands. */
 const ROOM = { home: [[-30, 0, -58], [30, 10, 36]], top: [[-62, 0, -100], [62, 10, 62]], topPhone: [[-40, 0, -70], [40, 10, 46]] } as const;
 /** The shell's own width of a phone, px (base.css). */
-const PHONE = 860;
+export const PHONE = 860;
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class CircleCamera {
