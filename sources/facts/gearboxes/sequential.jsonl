@@ -11,4 +11,3 @@
 {"field":["layout.desc.rings","layout.desc.drum"],"basis":"estimate","note":"Which gears a dog ring stands between is ours; the order of the drum, with neutral between first and second, is the lever's."}
 {"field":"layout.desc.dogs","basis":"estimate","by":"gearboxes/dog-clutch","note":"Few big dogs with wide windows and a back cut are how such gearboxes are made; the counts and the angles are ours."}
 {"field":["layout.desc.spinLoss","layout.desc.meshEfficiency"],"basis":"estimate","by":"gearboxes/losses","note":"No measurement was found: a small box in oil that it shares with the engine, spur teeth."}
-{"field":"layout.desc.speeds[0].teeth","basis":"derived","from":["published.ratios"],"by":"gearboxes/tooth-pick","note":"Makers publish ratios and no teeth. Picked for the published ratios: whole teeth, coprime where they can be, on the centre distance of the gearbox."}

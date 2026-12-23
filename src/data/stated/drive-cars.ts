@@ -17,12 +17,12 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'driveline.propshaft',
       'finalDrive.kind',
       'differential.kind',
+      'dynamics.clutch.innerMm',
       'dynamics.propshaft.tubeOuterMm',
       'dynamics.propshaft.tubeWallMm',
       'dynamics.propshaft.couplingNmPerRad',
       'dynamics.halfshaft',
       'dynamics.wheelInertia',
-      'dynamics.clutch.innerMm',
     ],
   },
   'bmw-m3-e46': {
