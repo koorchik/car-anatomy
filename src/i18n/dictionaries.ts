@@ -121,6 +121,8 @@ export const DICTIONARIES = {
   'brakes-corner': { module: 'src/i18n/en/brakes-corner.ts', load: () => import('./en/brakes-corner.ts').then((m) => m.BRAKES_CORNER_EN) },
   /** The part cards of the brake hydraulics (src/scene/brakes/hydraulic-parts.ts), for every chunk that shows HydraulicsModel. */
   'brake-hydraulics': { module: 'src/i18n/en/brake-hydraulics.ts', load: () => import('./en/brake-hydraulics.ts').then((m) => m.BRAKE_HYDRAULICS_EN) },
+  /** The lap against the clock of the tyres section: the cards of its 3D (src/scene/tyres/attack-parts.ts). */
+  'tyres-attack': { module: 'src/i18n/en/tyres-attack.ts', load: () => import('./en/tyres-attack.ts').then((m) => m.TYRES_ATTACK_EN) },
 } satisfies Record<string, DictionaryModule>;
 
 export type DictionaryName = keyof typeof DICTIONARIES;
