@@ -86,6 +86,7 @@ export class CylinderPage {
   private work: Generator<void, void, void> | null = null;
   private dropWork: (() => void) | null = null;
   private active = false;
+  private readonly calm: boolean;
   private playing: boolean;
   private lastMove = 0;
   private lastRun = 0;
@@ -106,6 +107,7 @@ export class CylinderPage {
 
   constructor(host: CylinderHost, reducedMotion: boolean) {
     this.host = host;
+    this.calm = reducedMotion;
     this.playing = !reducedMotion;
     if (reducedMotion) this.angle = STILL_ANGLE;
     const pick = (spark: number): void => this.pickSpark(spark);
@@ -146,6 +148,8 @@ export class CylinderPage {
     this.result.setAttribute('role', 'status');
     this.result.textContent = t('Рахую цикл…');
     plots.append(this.tabs, row, this.result);
+    // The words under the charts take a line or two, with the cycle and the font: the charts get what is left.
+    new ResizeObserver(() => this.resize(this.small)).observe(row);
     this.dash.append(column, plots, phoneSpark);
     this.scrub(this.charts.angle);
   }
@@ -166,7 +170,7 @@ export class CylinderPage {
       this.run = run;
       this.work = run.prepare();
       const before = this.model;
-      this.model = new CylinderModel(run.cylinder, spec.blockMaterial);
+      this.model = new CylinderModel(run.cylinder, spec.blockMaterial, this.calm);
       this.showCycle();
       this.host.show(this.model, before);
       this.host.time.refresh();
@@ -239,6 +243,7 @@ export class CylinderPage {
     this.charts.volume.set(cycle);
     this.charts.angle.set(cycle);
     for (const control of this.sparks) control.set(this.wanted?.spark ?? run.spark, run.best?.spark ?? null);
+    if (shown) this.model?.setCycle(shown);
     if (!shown) {
       this.result.textContent = t('Рахую цикл…');
       this.table.replaceChildren();

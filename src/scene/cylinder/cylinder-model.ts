@@ -1,28 +1,28 @@
 // One cylinder cut open in front (the plan of the cylinder's inside, 3D): the back halves of the liner and the head with
 // their cut faces, the valves that move, the plug, the piston, its rod and one crank throw, all to the engine's own
-// dimensions, and between them the gas and the flame of a computed cycle.
+// dimensions, and between them the gas and the flame of a computed cycle (cylinder-gas.ts).
 //
 // Frame: the crank's axis is Z at y = 0 and the front is +Z, as in kinematics.ts; the bore's axis is x = z = 0. The core's
 // axes (chamber.ts: z up from the deck, x along the ridge, y across it) turn into Z along the ridge, X across, Y up.
 // The ridge lies along the crank, so the intake valves are on the left and the exhaust ones on the right.
 
 import * as THREE from 'three';
-import { chamberOf, pistonTravel, RAY_COUNT, type Chamber } from '../../combustion/chamber.ts';
-import type { Cylinder, ValveSet } from '../../combustion/cylinder.ts';
-import { RAD_PER_DEG, type Degrees, type Metres } from '../../shared/units.ts';
+import { chamberOf, pistonTravel, type Chamber } from '../../combustion/chamber.ts';
+import type { CycleRecord } from '../../combustion/cycle.ts';
+import type { Cylinder } from '../../combustion/cylinder.ts';
+import { RAD_PER_DEG, type Degrees } from '../../shared/units.ts';
 import { arrowHeadGeometry, Arrows, arrowShaftGeometry, overlayMaterial } from '../arrows.ts';
 import { crankGeometry, pistonGeometry, rodGeometry, valveGeometry, zCylinder } from '../geometry.ts';
-import { createMaterials, glowTexture, type EngineMaterials } from '../materials.ts';
+import { createMaterials, type EngineMaterials } from '../materials.ts';
 import { disposeTree, tag, type SceneModel, type ViewMode } from '../model-types.ts';
-import { GAS_COLORS, GAS_FORCE, OVERLAY_WHITE, SPARK } from '../palette.ts';
-import { flameMaterial, GasVolume } from './gas-volume.ts';
-import { FlameShape, flameTriangles } from './flame-shape.ts';
-import { gasColor } from './gas-color.ts';
+import { GAS_FORCE, OVERLAY_WHITE } from '../palette.ts';
+import { cutGlass, cutMetal } from './cut-metal.ts';
+import { CylinderGas } from './cylinder-gas.ts';
+import type { FlameShape } from './flame-shape.ts';
 import { CYLINDER_PARTS } from './parts.ts';
 import type { CylinderMoment } from './moment.ts';
-
-/** Scene units in a metre: 1 unit is 100 mm. */
-const UNITS = 10;
+import { UNITS } from './scale.ts';
+import { HEAD, placeValves, portOf, type ValvePlace } from './valve-places.ts';
 
 /** How the drawing goes where the core has no figure: of the bore, unless named otherwise. Physics reads none of it. */
 const DRAWING = {
@@ -30,64 +30,15 @@ const DRAWING = {
   crown: 0.42,
   skirt: 0.34,
   liner: 0.075,
-  head: 0.62,
-  headSide: 0.2,
-  stem: 0.98,
-  /** Between two valve heads, m. */
-  between: 0.0015,
-  /** Two valves and a plug beside them: how far the valves stand back from it. */
-  aside: 0.07,
+  stem: 0.86,
 } as const;
 
 /** Length of the force arrow for a bar of pressure on the piston, of the bore. */
 const ARROW_PER_BAR = 0.011;
-/** Crank degrees the spark is seen for: the arc is over in a millisecond or two. */
-const SPARK_SHOWN_DEG = 5;
-/** The flame's surface gives way to the gas behind it as the last of the charge burns, of the charge. */
-const FLAME_ENDS = 0.96;
-/** Between these the burnt gas begins to glow and glows fully, kelvin. */
-const GLOWS_K = [1300, 2200] as const;
-
 export interface CylinderFrame {
   moment: CylinderMoment;
   /** When the spark comes, from firing TDC. */
   spark: Degrees;
-}
-
-interface ValvePlace {
-  /** Seat's centre in the frame of the deck, scene units, and the lean of the stem from the bore's axis. */
-  x: number;
-  y: number;
-  z: number;
-  lean: number;
-  radius: number;
-  intake: boolean;
-}
-
-const smooth = (from: number, to: number, x: number): number => {
-  const f = Math.min(1, Math.max(0, (x - from) / (to - from)));
-  return f * f * (3 - 2 * f);
-};
-
-/**
- * Where the valves of one side stand in the roof: their seats on its plane, side by side along the ridge. A head that
- * would leave the bore is drawn a little smaller.
- */
-function placeValves(set: ValveSet, side: -1 | 1, ch: Chamber): ValvePlace[] {
-  const slope = ch.ridge / ch.radius;
-  const lean = Math.atan(slope);
-  const places: ValvePlace[] = [];
-  let d = set.diameter as number;
-  const gap = DRAWING.between;
-  const across = (): number => (d / 2) * Math.cos(lean) + gap / 2;
-  const along = (i: number): number => (i - (set.count - 1) / 2) * (d + gap) - (ch.plugOffset > 0 ? DRAWING.aside * 2 * ch.radius : 0);
-  const outmost = (): number => Math.hypot(across(), Math.max(Math.abs(along(0)), Math.abs(along(set.count - 1)))) + d / 2;
-  while (outmost() > ch.radius - 0.0004 && d > 0.004) d *= 0.985;
-  for (let i = 0; i < set.count; i++) {
-    const x = side * across();
-    places.push({ x: x * UNITS, y: (ch.ridge - slope * Math.abs(x)) * UNITS, z: along(i) * UNITS, lean: -side * lean, radius: (d / 2) * UNITS, intake: side < 0 });
-  }
-  return places;
 }
 
 export class CylinderModel implements SceneModel<CylinderFrame> {
@@ -98,10 +49,10 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   readonly axisY: number;
   readonly deckY: number;
   readonly piston = new THREE.Group();
-  readonly shape = new FlameShape();
   /** What the arrow stands for now, N, and its length. */
   arrowLength = 0;
-  readonly flame: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  /** The gas, the flame, the dots of the charge: the part another model may take too. */
+  readonly inside: CylinderGas;
   private readonly cylinder: Cylinder;
   private readonly materials: EngineMaterials;
   private readonly rod: THREE.Mesh;
@@ -109,11 +60,6 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   private readonly pinToCrown: number;
   private readonly valves: ValvePlace[];
   private readonly valveMeshes: Array<{ mesh: THREE.InstancedMesh; places: ValvePlace[] }> = [];
-  private readonly gas: GasVolume;
-  private readonly flameColor = new THREE.Color();
-  private readonly spare = new THREE.Color();
-  private readonly spark: THREE.Sprite;
-  private readonly light: THREE.PointLight;
   private readonly arrow: Arrows;
   private readonly shell: Array<{ mesh: THREE.Mesh; solid: THREE.Material | THREE.Material[]; glass: THREE.Material | THREE.Material[] }> = [];
   private readonly shellOnly: THREE.Object3D[] = [];
@@ -123,7 +69,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   private readonly size = new THREE.Vector3(1, 1, 1);
   private readonly axis = new THREE.Vector3(0, 0, 1);
 
-  constructor(cylinder: Cylinder, blockMaterial: 'aluminium' | 'iron') {
+  constructor(cylinder: Cylinder, blockMaterial: 'aluminium' | 'iron', calm = false) {
     this.cylinder = cylinder;
     const ch = chamberOf(cylinder);
     this.chamber = ch;
@@ -147,44 +93,26 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.group.add(this.crank, this.rod);
     this.buildPiston(bore);
 
-    this.valves = [...placeValves(cylinder.intake, -1, ch), ...placeValves(cylinder.exhaust, 1, ch)];
+    this.valves = placeValves(cylinder, ch);
     this.buildMetal(bore);
     this.buildValves();
     this.buildPlug(bore);
 
-    this.gas = new GasVolume({ radius: ch.radius * UNITS - 0.003, ridge: ch.ridge * UNITS, slope: ch.ridge / ch.radius });
-    tag(this.gas.mesh, 'cyl.gas');
-    const deck = new THREE.Group();
-    deck.position.y = this.deckY;
-    deck.add(this.gas.mesh);
-    this.group.add(deck);
-
-    const geometry = new THREE.BufferGeometry();
-    for (const [name, size] of [['position', 3], ['normal', 3], ['front', 1]] as const) {
-      geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(RAY_COUNT * size), size).setUsage(THREE.DynamicDrawUsage));
-    }
-    geometry.setIndex(new THREE.BufferAttribute(flameTriangles(), 1));
-    geometry.boundingBox = new THREE.Box3();
-    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), cylinder.bore * UNITS * 2);
-    this.flame = tag(new THREE.Mesh(geometry, flameMaterial(this.flameColor, new THREE.Color(GAS_COLORS.flash))), 'cyl.flame');
-    this.flame.position.set(0, ch.plugHeight * UNITS, ch.plugOffset * UNITS);
-    this.flame.renderOrder = 4;
-    this.flame.frustumCulled = false;
-    deck.add(this.flame);
-
-    this.spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: SPARK.plug, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true }));
-    this.spark.position.copy(this.flame.position);
-    this.spark.scale.setScalar(bore * 0.42);
-    this.spark.renderOrder = 6;
-    this.spark.userData.noFit = true;
-    this.spark.raycast = () => {};
-    this.light = new THREE.PointLight(GAS_COLORS.flame, 0, bore * 4, 2);
-    this.light.position.set(0, -0.02, bore * 0.1);
-    deck.add(this.spark, this.light);
+    this.inside = new CylinderGas(cylinder, { calm, cutWall: bore * DRAWING.liner });
+    this.inside.group.position.y = this.deckY;
+    this.group.add(this.inside.group);
 
     this.arrow = new Arrows(arrowShaftGeometry(), arrowHeadGeometry(), overlayMaterial(OVERLAY_WHITE), [GAS_FORCE], [bore * 0.022]);
     this.group.add(this.arrow.shafts, this.arrow.heads);
     this.setView('solid');
+  }
+
+  get flame(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+    return this.inside.flame.mesh;
+  }
+
+  get shape(): FlameShape {
+    return this.inside.flame.shape;
   }
 
   private buildPiston(bore: number): void {
@@ -193,6 +121,16 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     const at = body.getAttribute('position') as THREE.BufferAttribute;
     const dish = this.pinToCrown - bore * 0.012;
     for (let i = 0; i < at.count; i++) if (Math.abs(at.getY(i) - dish) < 1e-5) at.setY(i, this.pinToCrown);
+    // The engines' piston is wound inside out: its front is culled, and one looks through it at its far wall. Not here,
+    // where the crown is what the gas pushes on.
+    const faces = body.getIndex()!;
+    for (let i = 0; i < faces.count; i += 3) {
+      const b = faces.getX(i + 1);
+      faces.setX(i + 1, faces.getX(i + 2));
+      faces.setX(i + 2, b);
+    }
+    // The lathe's seam goes to the back: its two edges are shaded apart.
+    body.rotateY(Math.PI);
     body.computeVertexNormals();
     const solid = tag(new THREE.Mesh(body, this.materials.piston), 'piston');
     solid.castShadow = true;
@@ -212,8 +150,8 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     const R = ch.radius * UNITS;
     const wall = bore * DRAWING.liner;
     const deck = this.deckY;
-    const cut = new THREE.MeshStandardMaterial({ color: '#c4573a', metalness: 0.15, roughness: 0.75 });
-    const cutGlass = new THREE.MeshStandardMaterial({ color: '#c4573a', metalness: 0.1, roughness: 0.7, transparent: true, opacity: 0.55, depthWrite: false });
+    const cut = cutMetal();
+    const seen = cutGlass();
 
     // The liner: half a ring standing on end, open to the front.
     const bottom = deck - (2 * ch.crank * UNITS + this.pinToCrown + bore * DRAWING.skirt * 0.75);
@@ -225,19 +163,19 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.addShell(tag(new THREE.Mesh(liner), 'liner'), materials.block, materials.linerGlass);
     for (const side of [-1, 1]) {
       const face = new THREE.PlaneGeometry(wall, deck - bottom).translate(side * (R + wall / 2), (deck + bottom) / 2, 0.002);
-      this.addShell(tag(new THREE.Mesh(face), 'liner'), cut, cutGlass);
+      this.addShell(tag(new THREE.Mesh(face), 'liner'), cut, seen);
     }
 
     // The head: its outline with the roof cut into it, and the ports of the valves that stand in its face.
     const slope = ch.ridge / ch.radius;
     const ridge = ch.ridge * UNITS;
-    const half = R + bore * DRAWING.headSide;
-    const height = bore * DRAWING.head;
+    const half = R + bore * HEAD.side;
+    const height = bore * HEAD.height;
     const outline = (ports: readonly ValvePlace[]): THREE.Shape => {
       const s = new THREE.Shape();
       const port = (side: -1 | 1): void => {
         const v = ports.find((p) => p.x * side > 0);
-        if (v) cutPort(s, v, half, height);
+        if (v) cutPort(s, portOf(v, half, height), side);
       };
       s.moveTo(-half, 0);
       s.lineTo(-R, 0);
@@ -262,7 +200,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     ];
     for (const [shape, z, depth, isCut] of pieces) {
       const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 20 }).translate(0, deck, z - depth);
-      this.addShell(tag(new THREE.Mesh(geometry), 'head'), [isCut ? cut : materials.head, materials.head], [isCut ? cutGlass : materials.blockGlass, materials.blockGlass]);
+      this.addShell(tag(new THREE.Mesh(geometry), 'head'), [isCut ? cut : materials.head, materials.head], [isCut ? seen : materials.blockGlass, materials.blockGlass]);
     }
 
     // Behind the roof the bore's own wall goes on up to it.
@@ -350,79 +288,29 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     return crownY;
   }
 
+  /** A new cycle, or the last one's record written over. */
+  setCycle(record: CycleRecord): void {
+    this.inside.setCycle(record);
+  }
+
   /** The mechanism alone turns while there is no cycle to show yet. */
   idle(degrees: Degrees): void {
     this.turnTo(degrees);
-    this.gas.mesh.visible = false;
-    this.flame.visible = false;
-    this.spark.visible = false;
-    this.light.intensity = 0;
+    this.inside.hide();
     this.arrow.hide(0);
     this.arrow.commit();
   }
 
   update({ moment: m, spark }: CylinderFrame): void {
-    const travel = pistonTravel(this.chamber, m.angle);
     const crownY = this.turnTo(m.angle);
-    this.gas.mesh.visible = true;
     this.moveValves(this.valveMeshes[0]!.mesh, this.valveMeshes[0]!.places, m.intakeLift * UNITS);
     this.moveValves(this.valveMeshes[1]!.mesh, this.valveMeshes[1]!.places, m.exhaustLift * UNITS);
-    this.updateGas(m, crownY);
-    this.updateFlame(m, travel);
-
-    // The spark stands for a few degrees after it comes; the flame is still a point then.
-    const since = (((m.angle - spark) % 720) + 720) % 720;
-    this.spark.visible = since < SPARK_SHOWN_DEG;
-    this.spark.material.opacity = 1 - 0.6 * (since / SPARK_SHOWN_DEG);
+    this.inside.update(m, spark);
 
     this.arrowLength = arrowLength(m.force, this.cylinder);
     if (this.arrowLength > 0) this.arrow.set(0, 0, crownY, 0, 0, -this.arrowLength, 0);
     else this.arrow.hide(0);
     this.arrow.commit();
-  }
-
-  private updateGas(m: CylinderMoment, crownY: number): void {
-    // What the flame has not reached is the fresh charge; once the last of it burns, all the gas is the burnt one.
-    const done = m.flameRadius > 0 ? smooth(FLAME_ENDS, 1, m.burnt) : 1;
-    gasColor(m.freshTemperature, this.gas.tint);
-    if (done > 0) this.gas.tint.lerp(gasColor(m.burntTemperature, this.spare), done);
-    // Denser gas is drawn denser, though far less than by its mass: pressed twenty times it would be a wall.
-    // Very hot gas glows on top of that. All of it goes by the gas's own state, so nothing jumps when the valves open.
-    const kelvin = m.freshTemperature + (m.burntTemperature - m.freshTemperature) * done;
-    const pressed = Math.sqrt(m.pressure / 1e5 / (kelvin / 300));
-    this.gas.set(crownY - this.deckY, Math.min(2.2, 0.45 + 0.42 * pressed) + 1.1 * smooth(GLOWS_K[0], GLOWS_K[1], kelvin));
-  }
-
-  private updateFlame(m: CylinderMoment, travel: Metres): void {
-    const share = 1 - smooth(FLAME_ENDS, 1, m.burnt);
-    const shown = m.flameRadius > 0;
-    this.flame.visible = shown && share > 0;
-    this.light.intensity = 0;
-    if (!shown) return;
-    const { shape } = this;
-    shape.set(this.chamber, travel, m.flameRadius, m.volume);
-    const geometry = this.flame.geometry;
-    const position = geometry.getAttribute('position') as THREE.BufferAttribute;
-    const normal = geometry.getAttribute('normal') as THREE.BufferAttribute;
-    const front = geometry.getAttribute('front') as THREE.BufferAttribute;
-    const p = position.array as Float32Array;
-    for (let i = 0; i < RAY_COUNT; i++) {
-      // The core's y across the ridge is X, its z up is Y, and its x along the ridge is Z: a turn, not a mirror.
-      p[i * 3] = shape.points[i * 3 + 1]! * UNITS;
-      p[i * 3 + 1] = shape.points[i * 3 + 2]! * UNITS;
-      p[i * 3 + 2] = shape.points[i * 3]! * UNITS;
-    }
-    writeNormals(p, normal.array as Float32Array, flameTriangles());
-    (front.array as Float32Array).set(shape.free);
-    position.needsUpdate = true;
-    normal.needsUpdate = true;
-    front.needsUpdate = true;
-    gasColor(m.burntTemperature, this.flameColor);
-    const u = this.flame.material.uniforms;
-    u.burning!.value = 1 - smooth(0.85, 0.99, m.burnt);
-    u.opacity!.value = share;
-    this.light.color.copy(this.flameColor);
-    this.light.intensity = 1.6 * Math.min(1, m.flameRadius / this.chamber.radius) * share;
   }
 
   setView(view: ViewMode): void {
@@ -435,12 +323,20 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     for (const part of this.shellOnly) part.visible = view !== 'mechanism';
   }
 
+  /** What a close look at the chamber takes in, in the group's parent's frame: the roof, the gas round TDC and the crown. */
+  chamberBox(): THREE.Box3 {
+    const R = this.chamber.radius * UNITS;
+    const deck = this.group.position.y + this.deckY;
+    return new THREE.Box3(new THREE.Vector3(-R, deck - 0.95 * R, -0.2 * R), new THREE.Vector3(R, deck + 1.25 * R, 0.2 * R));
+  }
+
   /** The cylinder is shown cut, not taken apart. */
   setExplode(_amount: number): void {}
 
   setFailure(_part: string | null): void {}
 
   dispose(): void {
+    this.inside.dispose();
     this.arrow.dispose();
     for (const part of this.shell) {
       for (const material of [part.solid, part.glass].flat()) material.dispose();
@@ -455,65 +351,13 @@ export const arrowLength = (force: number, c: Cylinder): number => {
   return Math.max(0, bar) * ARROW_PER_BAR * c.bore * UNITS;
 };
 
-/**
- * Takes a valve's port out of the head's outline, which comes along the roof from the left: up behind the seat, out
- * towards the side and back.
- */
-function cutPort(s: THREE.Shape, v: ValvePlace, half: number, height: number): void {
-  const side = v.x < 0 ? -1 : 1;
-  const w = v.radius * 0.9;
-  const sin = Math.sin(Math.abs(v.lean));
-  const cos = Math.cos(v.lean);
-  // `a` runs outwards along the seat's plane, `u` up along the stem.
-  const at = (a: number, u: number): [number, number] => [v.x + side * (cos * a + sin * u), v.y - sin * a + cos * u];
-  const end = side * half * 0.94;
-  const top = height * 0.74;
-  const low = height * 0.4;
-  const inner = at(-w, height * 0.52);
-  const outer = at(w, height * 0.16);
-  if (side < 0) {
-    s.lineTo(...at(w, 0));
-    s.bezierCurveTo(...outer, end * 0.86, low, end, low);
-    s.lineTo(end, top);
-    s.bezierCurveTo(end * 0.62, top, ...inner, ...at(-w, 0));
-  } else {
-    s.lineTo(...at(-w, 0));
-    s.bezierCurveTo(...inner, end * 0.62, top, end, top);
-    s.lineTo(end, low);
-    s.bezierCurveTo(end * 0.86, low, ...outer, ...at(w, 0));
-  }
-}
-
-/** Smooth normals of a closed surface that moves every frame, without making anything. */
-function writeNormals(p: Float32Array, n: Float32Array, faces: Uint16Array): void {
-  n.fill(0);
-  for (let k = 0; k < faces.length; k += 3) {
-    const a = faces[k]! * 3;
-    const b = faces[k + 1]! * 3;
-    const c = faces[k + 2]! * 3;
-    const ux = p[b]! - p[a]!;
-    const uy = p[b + 1]! - p[a + 1]!;
-    const uz = p[b + 2]! - p[a + 2]!;
-    const vx = p[c]! - p[a]!;
-    const vy = p[c + 1]! - p[a + 1]!;
-    const vz = p[c + 2]! - p[a + 2]!;
-    const x = uy * vz - uz * vy;
-    const y = uz * vx - ux * vz;
-    const z = ux * vy - uy * vx;
-    n[a] = n[a]! + x;
-    n[a + 1] = n[a + 1]! + y;
-    n[a + 2] = n[a + 2]! + z;
-    n[b] = n[b]! + x;
-    n[b + 1] = n[b + 1]! + y;
-    n[b + 2] = n[b + 2]! + z;
-    n[c] = n[c]! + x;
-    n[c + 1] = n[c + 1]! + y;
-    n[c + 2] = n[c + 2]! + z;
-  }
-  for (let i = 0; i < n.length; i += 3) {
-    const long = Math.sqrt(n[i]! * n[i]! + n[i + 1]! * n[i + 1]! + n[i + 2]! * n[i + 2]!) || 1;
-    n[i] = n[i]! / long;
-    n[i + 1] = n[i + 1]! / long;
-    n[i + 2] = n[i + 2]! / long;
-  }
+/** Takes a valve's port out of the head's outline, which comes along the roof from the left. */
+function cutPort(s: THREE.Shape, port: ReturnType<typeof portOf>, side: -1 | 1): void {
+  const along = (p: (typeof port)['outer'], back: boolean): void => {
+    const [a, b, c, d] = back ? [p[3], p[2], p[1], p[0]] : p;
+    s.lineTo(...a);
+    s.bezierCurveTo(...b, ...c, ...d);
+  };
+  along(side < 0 ? port.outer : port.inner, false);
+  along(side < 0 ? port.inner : port.outer, true);
 }

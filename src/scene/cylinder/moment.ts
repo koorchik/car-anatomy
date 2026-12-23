@@ -3,7 +3,7 @@
 // Three.js, and nothing is made in a frame.
 
 import { CYCLE_DEG, type CycleRecord } from '../../combustion/cycle.ts';
-import { Pascals, type CubicMetres, type Degrees, type Kelvin, type Metres, type Newtons } from '../../shared/units.ts';
+import { Pascals, type CubicMetres, type Degrees, type Kelvin, type Metres, type Newtons, type Watts } from '../../shared/units.ts';
 
 /** The air under the piston, against which the gas pushes: about the outside's. */
 export const CRANKCASE = Pascals(1e5);
@@ -24,6 +24,8 @@ export interface CylinderMoment {
   exhaustLift: Metres;
   /** Of the gas on the piston, against the crankcase's air. */
   force: Newtons;
+  /** Out of the gas into the walls: the roof, the crown and the liner over the piston. */
+  wallHeat: Watts;
 }
 
 export const newMoment = (): CylinderMoment => ({
@@ -37,6 +39,7 @@ export const newMoment = (): CylinderMoment => ({
   intakeLift: 0 as Metres,
   exhaustLift: 0 as Metres,
   force: 0 as Newtons,
+  wallHeat: 0 as Watts,
 });
 
 /** An angle within the cycle, 0 to 720. */
@@ -68,6 +71,7 @@ export function momentAt(record: CycleRecord, angle: number, out: CylinderMoment
   out.flameRadius = (gone ? r.flameRadius[i]! : r.flameRadius[i]! + (r.flameRadius[j]! - r.flameRadius[i]!) * f) as Metres;
   out.intakeLift = (r.intakeLift[i]! + (r.intakeLift[j]! - r.intakeLift[i]!) * f) as Metres;
   out.exhaustLift = (r.exhaustLift[i]! + (r.exhaustLift[j]! - r.exhaustLift[i]!) * f) as Metres;
+  out.wallHeat = (r.wallHeat[i]! + (r.wallHeat[j]! - r.wallHeat[i]!) * f) as Watts;
   const radius = r.cylinder.bore / 2;
   out.force = ((out.pressure - CRANKCASE) * Math.PI * radius * radius) as Newtons;
   return out;
