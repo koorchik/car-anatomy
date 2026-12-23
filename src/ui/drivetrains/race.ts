@@ -3,7 +3,7 @@
 
 import { carBodyById } from '../../data/car-bodies.ts';
 import { drivelineById } from '../../data/drivelines.ts';
-import { DRIVE_LAYOUTS, factorySetup, LAYOUT_CARS, layoutOfCar } from '../../data/drive-layouts.ts';
+import { DRIVE_LAYOUTS, factorySetup, LAYOUT_CARS, layoutOfCar, roadAxleOf } from '../../data/drive-layouts.ts';
 import { electricLanes } from '../../drive-layout/electric-lanes.ts';
 import { idealFrontShare, LAUNCH_LANES, launch, laneDrive, limitG, powerCrossover, type LaunchCar, type LaunchLane, type LaunchTrace, type LimitedBy } from '../../drive-layout/launch-bound.ts';
 import { clampSetup, launchCarOf, ownLane, type LaunchSetup } from '../../drive-layout/launch-car.ts';
@@ -59,7 +59,7 @@ export function raceOf(carId: string, change: Partial<LaunchSetup> = {}): Race {
   const motors = electricLanes(record, drivelineById(carId));
   const car = { ...launchCarOf(record, powerHp, setup), ...(motors ? { lanes: motors } : {}) };
   // Motors on both axles share the thrust as the load falls: no fixed split.
-  const own = motors ? 'ideal' : ownLane(record);
+  const own = motors ? 'ideal' : ownLane(record, roadAxleOf(carId));
   const traces = LAUNCH_LANES.map((lane) => launch(car, lane, setup.splitFront));
   const ownTrace = traces[LAUNCH_LANES.indexOf(own)]!;
   // An all-wheel drive's lane follows the split the visitor sets: its reference keeps the split the car was made with.
@@ -89,6 +89,9 @@ export function raceOf(carId: string, change: Partial<LaunchSetup> = {}): Race {
     lastS: Math.max(...traces.map(endOf)),
   };
 }
+
+/** Whether the car's top speed is under 100 km/h: its race is read by the time over the strip. */
+export const shortOf100 = (race: Pick<Race, 'record'>): boolean => race.record.published.vmaxKmh < 100;
 
 /** Acceleration of a lane at a speed, m/s²: what the chart draws. */
 export function accelAt(race: Race, lane: LaneResult, v: number): number {

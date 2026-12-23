@@ -16,7 +16,7 @@ import { t } from '../../../i18n/t.ts';
 import type { DemoStep } from '../../../shell/section.ts';
 import type { CarBody } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
-import { raceOf, type Race } from '../race.ts';
+import { raceOf, shortOf100, type Race } from '../race.ts';
 import { num, pct, TIE_S } from '../words.ts';
 
 export type LaunchSurface = 'dry' | 'snow';
@@ -61,11 +61,17 @@ export const variantName = (lane: LaunchLane, own: LaunchLane): string =>
 const withDrive = (lane: LaunchLane, own: LaunchLane): string =>
   own === 'ideal' ? (lane === 'fwd' ? t('лише з переднім мотором') : t('лише із заднім мотором')) : lane === 'fwd' ? t('з переднім приводом') : lane === 'rwd' ? t('із заднім приводом') : own === 'split' ? t('із заблокованим міжосьовим') : t('з повним приводом');
 
-/** The lanes against the own drive, a clause each: 'with front-wheel drive 3.3 s later, with all-wheel drive 1.0 s sooner'. */
+/** How much later than the own drive a lane is over the 100 m strip, s; null when either has not crossed it. */
+export function wayDeltaS(runs: RaceRuns, i: number): number | null {
+  const [own, it] = [runs.runs[0]!.to100MS, runs.runs[i]!.to100MS];
+  return own === null || it === null ? null : it - own;
+}
+
+/** The lanes against the own drive, a clause each: 'with front-wheel drive 3.3 s later, with all-wheel drive 1.0 s sooner'. To 100 km/h, or over the strip for a car that never gets there. */
 export function gapsText(race: Race, runs: RaceRuns): string {
   const clause = (lane: LaunchLane, i: number): string => {
     const who = withDrive(lane, race.own);
-    const d = runs.deltaS[i]!;
+    const d = shortOf100(race) ? wayDeltaS(runs, i) : runs.deltaS[i]!;
     if (runs.runs[i]!.overturned) return t('{who} перекидається', { who });
     // Without a difference one of the two did not get there within the run, and which one is the whole point.
     if (d === null) return runs.runs[i]!.to100KmhS === null ? t('{who} за час заїзду не доходить', { who }) : t('{who} доходить, а свій за час заїзду ні', { who });
@@ -75,6 +81,10 @@ export function gapsText(race: Race, runs: RaceRuns): string {
   };
   return race.lanes.slice(1).map(({ lane }, i) => clause(lane, i + 1)).join(', ');
 }
+
+/** What the gaps of a race are of, with them. */
+const against = (race: Race, runs: RaceRuns): string =>
+  shortOf100(race) ? t('Перші 100 м проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) }) : t('Розгін до сотні проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) });
 
 /** Whether a speed lies past what the car can reach, so the crossover never comes. */
 const never = (race: Race, kmh: number): boolean => kmh > (race.record.published.vmaxKmh ?? Number.POSITIVE_INFINITY);
@@ -168,14 +178,14 @@ const STEPS: readonly LaunchStep[] = [
   {
     id: 'dry',
     surface: 'dry',
-    words: (race, runs) => ({ title: t('Старт на сухому'), text: runs ? `${transferText(race, runs)} ${t('Розгін до сотні проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) })}` : working() }),
+    words: (race, runs) => ({ title: t('Старт на сухому'), text: runs ? `${transferText(race, runs)} ${against(race, runs)}` : working() }),
   },
   {
     id: 'snow',
     surface: 'snow',
     words: (race, runs) => ({
       title: t('Той самий старт на снігу'),
-      text: runs ? `${snowText(race)} ${t('Розгін до сотні проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) })}` : working(),
+      text: runs ? `${snowText(race)} ${against(race, runs)}` : working(),
     }),
   },
   { id: 'crossover', surface: 'dry', words: (race) => ({ title: t('До якої швидкості веде повний'), text: crossoverText(race) }) },

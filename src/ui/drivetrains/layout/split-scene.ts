@@ -142,7 +142,7 @@ export class SplitScene implements LayoutScene {
     this.run.flow.props = stage.props;
     this.run.set(setup, 'free', 'dry');
     this.readings = this.run.flow.readings();
-    this.figuresOf = Object.assign(this.readings, { slip: this.slip });
+    this.figuresOf = Object.assign(this.readings, { slip: this.slip, hubRatio: records.driveline.rear?.hubRatio ?? 1 });
     this.results.clear();
     this.started = false;
     this.write();

@@ -17,6 +17,8 @@ const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
   'toyota-land-cruiser-100': ['double-wishbone', 'live-axle'],
   // MacPherson struts in front and double wishbones behind: Toyota (GB)'s launch release of 2020, the record's source.
   'toyota-gr-yaris': ['macpherson', 'double-wishbone'],
+  // Trailing arms on torsion bars at all four wheels (its record): the section draws no car with steered ones.
+  'luaz-969m': ['trailing-arm', 'trailing-arm'],
 };
 
 const made = new Map<string, ChassisDesign>();

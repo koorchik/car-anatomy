@@ -57,7 +57,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true, rti: 300 },
   // The LuAZ's height was not published. 0.65 m is the class's (short off-roaders on independent suspension): a factor of
   // 1.02 on its narrow track, under the wider Land Cruiser's, and the low flat-floored body keeps it under that car's height.
-  'luaz-969m': { powerHp: 40, cgHeight: { m: 0.65, method: 'class' }, compared: false },
+  'luaz-969m': { powerHp: 40, cgHeight: { m: 0.65, method: 'class' }, compared: false, standInChassis: true },
   'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false, standInChassis: true, rti: 293 },
   'porsche-911-carrera-4-992': {
     powerHp: 385, cgHeight: { m: 0.47, method: 'class' }, compared: false,
@@ -148,17 +148,17 @@ const EVERY_PAGE = LAYOUT_PAGES.map((p) => p.id);
 
 /** The scenes (`?s=`) in the order a page lists them; the first one a page shows is what it opens on. */
 export const DRIVE_SCENES: readonly DriveScene[] = [
-  { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear', 'electric'] },
+  { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'part-time', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear', 'electric'] },
   // Not on the pages of a coupling, neither this nor the turn: the race holds the car's own split, and a coupling has
-  // none (factorySplitOf gives it one axle alone); the turn has not been judged behind a coupling yet.
-  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'electric'] },
+  // none (factorySplitOf gives it one axle alone); the turn has not been judged behind a coupling or a dog yet.
+  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'part-time', 'full-time', 'centre-lsd', 'electric'] },
   { id: 'corner', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd'] },
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
   { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: ['full-time', 'centre-lsd', 'hang-on'] },
   { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'] },
-  { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: [] },
-  { id: 'low', pages: ['part-time', 'full-time'], shown: ['full-time'] },
+  { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
+  { id: 'low', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
   { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: ['hang-on', 'hang-on-rear', 'electric'] },
   { id: 'vector', pages: ['mr', 'vectoring'], shown: [] },
 ];
@@ -219,6 +219,12 @@ export function factorySplitOf(carId: string): number | null {
   if (!link || link.kind === 'none') return null;
   if (link.kind === 'centre') return link.centre.frontShare;
   return link.primary === 'front' ? 1 : 0;
+}
+
+/** The axle a part-time drive goes on alone on a road, its dog open; null for every other drive. */
+export function roadAxleOf(carId: string): 'front' | 'rear' | null {
+  const link = drivelineById(carId)?.link;
+  return link?.kind === 'dog' ? link.primary : null;
 }
 
 /** The split a car with one driven axle gets in the fixed-split lane until the visitor moves it. */

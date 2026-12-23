@@ -27,10 +27,10 @@ import { newOverlayFrame } from '../src/drive-layout/overlay-frame.ts';
 import { leanBody } from '../src/scene/driveline/car-body.ts';
 import { LAUNCH_HOME, launchFrame, LaunchLanes, STRIP, type GhostPose } from '../src/scene/driveline/launch-lanes.ts';
 import { planDriveline } from '../src/scene/driveline/plan.ts';
-import { crossoverText, gapsText, launchRaceOf, launchSteps, motorLimits, stockFigures, variantName, variantsToM, type LaunchSurface } from '../src/ui/drivetrains/layout/launch-race.ts';
+import { crossoverText, gapsText, launchRaceOf, launchSteps, motorLimits, stockFigures, variantName, variantsToM, wayDeltaS, type LaunchSurface } from '../src/ui/drivetrains/layout/launch-race.ts';
 import { boundRuns, k2RaceRequests, k2RaceRuns } from '../src/ui/drivetrains/k2-race.ts';
 import { K2Dropped, K2Runner, k2Key } from '../src/ui/drivetrains/k2-runner.ts';
-import { raceOf, type Race } from '../src/ui/drivetrains/race.ts';
+import { raceOf, shortOf100, type Race } from '../src/ui/drivetrains/race.ts';
 import { num, pct } from '../src/ui/drivetrains/words.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 import { G } from '../src/vehicle/constants.ts';
@@ -39,6 +39,7 @@ import { tyreFor } from '../src/vehicle/tyre.ts';
 const GT4 = 'porsche-718-cayman-gt4';
 const STI = 'subaru-wrx-sti-va';
 const TESLA = 'tesla-model-3-lr-awd';
+const LUAZ = 'luaz-969m';
 
 const kept = new Map<string, K2Record>();
 /** A run, whole, as the worker works it out. */
@@ -140,6 +141,28 @@ describe('the steps on the GT4', () => {
     expect(ownOut).toContain('з повним приводом доходить, а свій');
     expect(ownOut).not.toContain('не доходить');
     expect(gapsText(race, { ...never(1), deltaS: [0, null, runs.deltaS[2]!] })).toContain('з переднім приводом за час заїзду не доходить');
+  });
+
+  it('races the LuAZ as it goes on a road, by its front axle, over the strip it has the power for', { timeout: 60_000 }, () => {
+    const dry = raceIn(LUAZ, 'dry');
+    expect(dry.own).toBe('fwd');
+    expect(dry.lanes.map((l) => l.lane)).toEqual(['fwd', 'rwd', 'ideal']);
+    // It never gets to 100 km/h, so no run waits for it and the words speak of the strip.
+    expect(shortOf100(dry)).toBe(true);
+    expect(k2RaceRequests(dry).every((r) => (r.run as { toKmh?: number }).toKmh === 0)).toBe(true);
+    expect(k2RaceRequests(raceIn(GT4, 'dry')).every((r) => r.run === undefined)).toBe(true);
+    for (const surface of ['dry', 'snow'] as const) {
+      const race = raceIn(LUAZ, surface);
+      const runs = sceneRunsOf(race);
+      const engaged = wayDeltaS(runs, 2)!;
+      // On dry its 40 hp hardly need the second axle, on snow it gives seconds.
+      if (surface === 'dry') expect(Math.abs(engaged)).toBeLessThan(0.5);
+      else expect(engaged).toBeLessThan(-2);
+      const { text } = launchSteps(LUAZ).find((s) => s.id === surface)!.words(race, runs);
+      expect(text).toContain('Перші 100 м проти свого приводу');
+      expect(text).toContain(`з повним приводом на ${num(-engaged, 1)} с швидше`);
+      expect(text).not.toMatch(/сотні|NaN|undefined|\{/);
+    }
   });
 
   it("only the owner's car has the owner's step", () => {

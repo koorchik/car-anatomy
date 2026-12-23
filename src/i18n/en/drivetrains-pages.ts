@@ -212,8 +212,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'за цей час муфта проходить 63 % шляху. Типове значення — оцінка': 'in this time the coupling covers 63% of the way. The default is an estimate',
   'Знижена передача {low}: сила на колесах у стільки ж разів більша, швидкість менша. Авто рушає знову з місця.':
     'Low range {low}: the force at the wheels is as many times greater, the speed lower. The car starts again from rest.',
-  'Тут авто, дорогу й пристрої задає крок. Свої налаштування пробуйте в сцені {link}.':
-    'Here the step sets the car, the road and the devices. Try your own settings in the scene {link}.',
+  'Тут дорогу й пристрої задає сама сцена. Свої налаштування пробуйте в сцені {link}.':
+    'Here the scene itself sets the road and the devices. Try your own settings in the scene {link}.',
   '«Потік потужності»': '“Power flow”',
 
   // The scenes by steps, 'On ice' and 'Low range' (awd-steps-scene.ts, awd-steps.ts)
@@ -536,6 +536,122 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Стоїть. Далі це авто з таким приводом не заїде.': 'It stands still. With this drive the car gets no further.',
   'Стоїть, лише на {cm} см далі, ніж із вільним міжосьовим.': 'It stands still, only {cm} cm further than with an open center differential.',
 
+  // Part-time four-wheel drive: its panel, the tight turn and the steps of the creeper (stage V7d).
+  'Двигун: {name}, модель конструктора': 'Engine: {name}, the designer’s model',
+  'Тісний поворот': 'Tight turn',
+  'Гравій': 'Gravel',
+  'Закручування валів, Н·м': 'Wind-up of the shafts, N·m',
+  'Мить повороту': 'Moment of the turn',
+  'Вал до осі, об/хв': 'Shaft to the axle, rpm',
+  'Момент у валу, Н·м': 'Torque in the shaft, N·m',
+  'Сила шин уздовж, Н': 'Tire force lengthwise, N',
+  'Ковзання, %': 'Slip, %',
+  'Довший шлях': 'The longer way',
+  'радіус задньої осі, м': 'radius of the rear axle, m',
+  'передня вісь має йти швидше на, %': 'the front axle has to go faster by, %',
+  'її вал швидший на, %': 'its shaft is faster by, %',
+  'Перше число з формули √(1 + (L/R)²), де L — база, а R — радіус задньої осі. Друге рахує модель.':
+    'The first figure is from the formula √(1 + (L/R)²), where L is the wheelbase and R the radius of the rear axle. The second is the model’s.',
+  'Осі одна проти одної': 'Axle against axle',
+  'Мінус гальмує авто, плюс штовхає.': 'Minus brakes the car, plus pushes it.',
+  'Закручування': 'Wind-up',
+  'момент, Н·м': 'torque, N·m',
+  'найбільше, що пустять шини, Н·м': 'the most the tires let through, N·m',
+  'вали закручено на, °': 'the shafts are twisted by, °',
+  'у них сидить, Дж': 'stored in them, J',
+  'Чого це коштує': 'What it costs',
+  'момент двигуна, щоб тримати хід, Н·м': 'engine torque to keep moving, N·m',
+  'на нейтралі прокотиться, м': 'rolls in neutral, m',
+  'Що модель не знає': 'What the model does not know',
+  'нейтраль': 'neutral',
+  'межа шин': 'tire limit',
+  'у валах': 'in the shafts',
+  'нарізно': 'apart',
+  'зв’язані': 'tied',
+  'Закручування валів під газом {nm} Н·м, шини пустять не більше {cap} Н·м':
+    'Wind-up of the shafts under throttle {nm} N·m; the tires let no more than {cap} N·m through',
+  'Поворот порахувати не вдалося': 'The turn could not be worked out',
+  'Рахуємо поворот…': 'Working out the turn…',
+  'Рушає на першій передачі': 'Setting off in first gear',
+  'Тримає {v} км/год по колу': 'Holding {v} km/h round the circle',
+  'Стоїть, а вали лишилися закручені': 'Standing, and the shafts are still wound up',
+  'Зупинилося само': 'It has rolled to a stop',
+  'На нейтралі: осі гальмують одна одну': 'In neutral: the axles brake each other',
+  'На нейтралі: котиться': 'In neutral: rolling',
+  'Шини тримають найдужче.': 'The tires grip the hardest.',
+  'Зчеплення {n} % від сухого асфальту{estimate}.': 'Grip is {n}% of dry pavement’s{estimate}.',
+  ', оцінка': ', an estimate',
+  'Кермо вивернуто до упору: радіус пораховано з 5 м по зовнішньому передньому колесу. Обидва передні колеса моделі повертають на один кут, а не кожне на свій.':
+    'The steering is at full lock: the radius is worked out from 5 m at the outer front wheel. Both front wheels of the model steer by one angle, not each by its own.',
+  'Обидва передні колеса моделі повертають на один кут, а не кожне на свій.': 'Both front wheels of the model steer by one angle, not each by its own.',
+  'Шини для всіх авто сайту одні, лише підігнані під навантаження, розміри валів — оцінка. Сипке під колесом не зсувається: гравій і сніг тут лише тримають слабше.':
+    'All cars of the site share one tire, only fitted to the load, and the sizes of the shafts are estimates. Loose ground does not shift under the wheel: gravel and snow here only grip less.',
+  'Підвіску ЛуАЗ модель бере найближчу з тих, що має: на поздовжніх важелях спереду й ззаду.':
+    'For the suspension of the LuAZ the model takes the nearest it has: trailing arms front and rear.',
+  'Задню вісь від’єднано: валам нічого ділити': 'The rear axle is disconnected: the shafts have nothing to share',
+  'Вали крутяться нарізно, закручувати нічого': 'The shafts turn apart: there is nothing to wind up',
+  'Вали закручено на {nm} Н·м': 'The shafts are wound up to {nm} N·m',
+  'Передні колеса йдуть на {n} % довшим шляхом, та задні тепер просто котяться своїм. Вал до них крутиться повільніше, і шини не ковзають.':
+    'The front wheels cover a way {n}% longer, but the rear ones now simply roll along their own. The shaft to them turns slower, and the tires do not slip.',
+  'Передні колеса йдуть на {n} % довшим шляхом, і вільний міжосьовий дає передньому валу крутитися на стільки ж швидше.':
+    'The front wheels cover a way {n}% longer, and the open center differential lets the front shaft turn faster by as much.',
+  'Передні колеса йдуть на {n} % довшим шляхом, а вали крутяться як один. Різницю беруть шини: передні гальмують, задні штовхають.':
+    'The front wheels cover a way {n}% longer, while the shafts turn as one. The tires take the difference: the front ones brake, the rear ones push.',
+  'Більше {cap} Н·м не буде: далі шини легшої осі вже ковзають.': 'It will not pass {cap} N·m: beyond that the tires of the lighter axle slide.',
+  'Тут шини ковзають уже за {cap} Н·м, і зайве зникає під колесами.': 'Here the tires slide at only {cap} N·m, and the rest disappears under the wheels.',
+  'Шини слабшої за зчепленням осі пустять не більше {cap} Н·м.': 'The tires of the axle with less grip let no more than {cap} N·m through.',
+  'понад {m} м': 'more than {m} m',
+  '{m} м': '{m} m',
+  '{s} с': '{s} s',
+  'Із зв’язаними осями двигун дає {tied} Н·м, нарізно {free} Н·м. На нейтралі перше авто прокотиться {a}, друге {b}.':
+    'With the axles tied the engine gives {tied} N·m, apart {free} N·m. In neutral the first car rolls {a}, the second {b}.',
+  '{s} с, закручування {nm} Н·м': '{s} s, wind-up {nm} N·m',
+  'понад {n}': 'more than {n}',
+  'Зараз 2WD: тягнуть лише передні колеса, а задній міст від’єднано. Рушайте, потім поставте передню вісь на лід і ввімкніть задній міст у «Налаштувати».':
+    'This is 2WD: only the front wheels pull, and the rear axle is disconnected. Set off, then put the front axle on ice and engage the rear one under “Settings”.',
+  '4WD: задній міст увімкнено': '4WD: rear axle engaged',
+  '2WD: тягне лише перед': '2WD: only the front pulls',
+  'Зубчаста муфта з’єднує обидва мости в один вал, диференціала між ними немає. На сухому асфальті так не їздять: у повороті вали закручуються.':
+    'A dog clutch joins both axles into one shaft, with no differential between them. That is not for dry pavement: in a turn the shafts wind up.',
+  'Задній міст від’єднано, його колеса просто котяться.': 'The rear axle is disconnected, and its wheels simply roll.',
+  'Заблокувати задній диференціал': 'Lock the rear differential',
+  'Знижувальна передача': 'Creeper gear',
+  'Блокування є лише в заводському диференціалі.': 'Only the stock differential has the lock.',
+  'Обидва задні колеса крутяться як одне: рятує, коли одне висить або стоїть на льоду.':
+    'Both rear wheels turn as one: it helps when one hangs in the air or stands on ice.',
+  'Число {creeper} замість {first} на першій: сила більша, швидкість менша. Вмикається лише разом із заднім мостом, і авто рушає знову з місця.':
+    'A ratio of {creeper} in place of first gear’s {first}: more force, less speed. It engages only together with the rear axle, and the car starts again from rest.',
+  'вільний': 'open',
+  'заблокований': 'locked',
+  'перша': 'first',
+  'знижувальна': 'creeper',
+  '{gear}: {state}, {kmh} км/год': '{gear}: {state}, {kmh} km/h',
+  'Зараз: {gear}.': 'Now: {gear}.',
+  '{device}: {kmh} км/год': '{device}: {kmh} km/h',
+  'Зараз задній диференціал заблоковано.': 'The rear differential is locked now.',
+  'Зараз задній диференціал вільний.': 'The rear differential is open now.',
+  'Перша проти знижувальної': 'First against the creeper',
+  'ЛуАЗ-969М на сухому підйомі {grade} %, обидва мости ввімкнено. На першій від двигуна до коліс {b1} · {fd} · {hub} = {o1}, і на 2000 об/хв усього моменту двигуна вистачає лише до {limit} %: авто стоїть, а зчеплення ковзає. Знижувальна передача {b2} дає {o2}: сила в {k} раза більша, а швидкість у стільки ж разів менша. У справжньому авто вона вмикається тим самим важелем, що й задній міст, і лише стоячи.':
+    'The LuAZ-969M on a dry {grade}% climb with both axles engaged. In first the ratio from the engine to the wheels is {b1} · {fd} · {hub} = {o1}, and at 2,000 rpm all of the engine’s torque is enough for only {limit}%: the car stands and the clutch slips. The {b2} creeper gear gives {o2}: the force is {k} times greater and the speed as many times lower. In the real car it is engaged with the same lever as the rear axle, and only at a standstill.',
+  'Редуктори в маточинах': 'Hub reductions',
+  'Той самий підйом на знижувальній. Остання пара шестерень, {hub}, стоїть у самому колесі, тож піввісі, диференціал і головна передача несуть у {hub} раза менший момент, ніж колеса, і можуть бути меншими. Піввісь заходить у маточину вище від осі колеса, тому й картери мостів стоять вище: під навантаженням під авто лишається {mm} мм.':
+    'The same climb in the creeper gear. The last pair of gears, {hub}, sits in the wheel itself, so the halfshafts, the differential and the final drive carry {hub} times less torque than the wheels and can be smaller. The halfshaft enters the hub above the wheel’s axis, so the axle cases stand higher too: {mm} mm are left under the laden car.',
+  'На задньому колесі {wheel} Н·м, а в його піввісі {shaft} Н·м. Авто {state}, {kmh} км/год.':
+    '{wheel} N·m at the rear wheel and {shaft} N·m in its halfshaft. The car {state}, {kmh} km/h.',
+  'Діагональ і блокування заднього диференціала': 'The diagonal and the rear differential lock',
+  'Переднє ліве й заднє праве колеса в повітрі, обидва мости ввімкнено, перша передача. Поки диференціали вільні, усе йде в колеса, що крутяться в повітрі. Потім водій блокує задній диференціал: муфта з’єднує його напівосьову шестерню з корпусом, обидва задні колеса крутяться як одне, і те, що на землі, везе авто.':
+    'The front left and the rear right wheels are in the air, both axles are engaged, first gear. While the differentials are open, everything goes to the wheels that spin in the air. Then the driver locks the rear differential: a clutch joins its side gear to the case, both rear wheels turn as one, and the one on the ground drives the car.',
+  'зубчаста муфта, яку вмикає водій': 'a dog clutch the driver engages',
+  '{n} на всіх колесах': '{n} at every wheel',
+  'вільні диференціали, задній водій може заблокувати': 'open differentials; the driver can lock the rear one',
+  'У піввісі, Н·м': 'In the halfshaft, N·m',
+  'Скільки моменту двигуна пропускає зчеплення на знижувальній передачі. Двигун тримає 2000 об/хв.':
+    'How much of the engine’s torque the clutch lets through in the creeper gear. The engine holds 2000 rpm.',
+  'Перші 100 м проти свого приводу: {gaps}.': 'The first 100 m against its own drive: {gaps}.',
+  'До 100 км/год це авто не доходить: його найвища швидкість {v} км/год. Порівнюйте час на 100 м.':
+    'This car does not reach 100 km/h: its top speed is {v} km/h. Compare the time over 100 m.',
+  'Свій привід тут 2WD, а повний — це те саме авто з увімкненим заднім мостом.':
+    'Its own drive here is 2WD, and all-wheel drive is the same car with the rear axle engaged.',
   // The scene «Why 41:59» (split-scene.ts, split-chart.ts)
   'Чому 41:59': 'Why 41:59',
   'найкращий {split}': 'best {split}',
@@ -688,7 +804,6 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Швидкість перед газом': 'Speed before the gas',
   'Шина має одне зчеплення на обидва напрямки: що пішло в тягу, того бракує вбік.': 'A tyre has one grip for both directions: what goes into thrust is missing sideways.',
   'шини тримають убік': 'the tyres hold sideways',
-  'Що модель не знає': 'What the model does not know',
   'Що тяга забирає вбік': 'What the thrust takes sideways',
   'Що тяга лишила осям убік': 'What the thrust leaves the axles sideways',
   // The front axle on a coupling, and the viscous one in its place (awd-panel.ts, awd-flow-scene.ts)

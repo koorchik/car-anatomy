@@ -19,7 +19,7 @@ import { gearboxById } from './gearboxes.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 
 /** The torque map of a CarRecord's engine: the catalogue's, or a design's own; undefined for an id nobody knows. */
-function engineMap(id: string): EngineTorqueMap | undefined {
+export function carEngineMap(id: string): EngineTorqueMap | undefined {
   if (!id.startsWith(DESIGN_ENGINE_PREFIX)) {
     const spec = engineById(id);
     return spec && catalogueTorqueMap(spec);
@@ -35,7 +35,7 @@ export function drivelineRecords(carId: string): DrivelineRecords {
   if (!car || !driveline) throw new Error(`no driveline of ${carId}`);
   if (!('gearbox' in driveline.power)) throw new Error(`${carId}: its axles are driven by motors, not by a gearbox`);
   const gearbox = gearboxById(driveline.power.gearbox);
-  const map = engineMap(car.engine);
+  const map = carEngineMap(car.engine);
   if (!gearbox || !map) throw new Error(`${carId}: its gearbox or its engine is not on the site`);
   return { car, driveline, gearbox, map };
 }

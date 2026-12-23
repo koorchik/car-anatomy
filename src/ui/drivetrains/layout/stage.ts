@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
 import type { AxleName } from '../../../drivetrain/driveline.ts';
 import { hasMotors, type LayoutRecords } from '../../../data/electric-records.ts';
-import { engineById } from '../../../data/engines.ts';
+import { carEngineSpec } from '../../../data/car-engine.ts';
 import { hungAxle, type CentreBody, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { BRAKE_FULL_W, newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
 import type { BodyLean } from '../../../drive-layout/ramp-pose.ts';
@@ -149,7 +149,7 @@ export class LayoutStage {
 
   constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints, centres }: LayoutStageOptions) {
     const { car, driveline } = records;
-    const engine = hasMotors(records) ? null : buildEngine(engineById(records.car.engine)!);
+    const engine = hasMotors(records) ? null : buildEngine(carEngineSpec(records.car.engine)!);
     const inputs = hasMotors(records) ? { car: records.car, driveline } : { car: records.car, driveline, engine: engine!, gearbox: gearboxSpec(records.gearbox) };
     this.phone = phone;
     this.labels = labels;

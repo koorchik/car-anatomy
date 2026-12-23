@@ -21,16 +21,21 @@ import { deviceName } from './setup-panel.ts';
 const list = (items: ReadonlyArray<() => string>): string => items.map((item) => `<li>${item()}</li>`).join('');
 
 /** What stands in the way of the torque: with one driven axle its final drive and device, with both the case, the centre and each axle's. */
-function driveRows({ driveline }: DrivelineRecords, stock: DrivelineSetup): Array<[string, string]> {
+function driveRows({ driveline, gearbox }: DrivelineRecords, stock: DrivelineSetup): Array<[string, string]> {
   const { four } = stock;
   if (four) {
     const split = nominalSplit(four);
+    const { partTime, creeper } = four.car;
+    const crawler = gearbox.published.crawler;
+    const hubs = driveline.rear?.hubRatio;
     const finals = [driveline.front?.finalDrive, driveline.rear?.finalDrive].map((f) => (f ? num(f.ratio, 2) : '—'));
     return [
       ...(driveline.transfer ? ([[t('Роздавальна коробка'), t('пряма {high}, знижена {low}', { high: num(driveline.transfer.high, 3), low: num(driveline.transfer.low, 3) })]] as Array<[string, string]>) : []),
-      [t('Між осями'), split === null ? centreName(four.centre, four).toLowerCase() : t('{device}, {split}', { device: centreName(four.centre, four), split: splitLabel(split) })],
+      ...(creeper && crawler ? ([[t('Знижувальна передача'), num(crawler, 2)]] as Array<[string, string]>) : []),
+      [t('Між осями'), partTime ? t('зубчаста муфта, яку вмикає водій') : split === null ? centreName(four.centre, four).toLowerCase() : t('{device}, {split}', { device: centreName(four.centre, four), split: splitLabel(split) })],
       [t('Головні передачі'), finals[0] === finals[1] ? t('{n} в обох мостах', { n: finals[0]! }) : t('{front} спереду, {rear} ззаду', { front: finals[0]!, rear: finals[1]! })],
-      [t('У мостах'), four.frontDevice === four.rearDevice ? deviceName(four.frontDevice).toLowerCase() : t('{front} спереду, {rear} ззаду', { front: deviceName(four.frontDevice).toLowerCase(), rear: deviceName(four.rearDevice).toLowerCase() })],
+      ...(hubs ? ([[t('Редуктори в маточинах'), t('{n} на всіх колесах', { n: num(hubs, 3) })]] as Array<[string, string]>) : []),
+      [t('У мостах'), four.car.rearLock ? t('вільні диференціали, задній водій може заблокувати') : four.frontDevice === four.rearDevice ? deviceName(four.frontDevice).toLowerCase() : t('{front} спереду, {rear} ззаду', { front: deviceName(four.frontDevice).toLowerCase(), rear: deviceName(four.rearDevice).toLowerCase() })],
     ];
   }
   const axle = driveline.driven === 'front' ? driveline.front : driveline.rear;

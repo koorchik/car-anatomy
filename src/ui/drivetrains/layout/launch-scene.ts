@@ -33,12 +33,12 @@ import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { AccelChart } from '../accel-chart.ts';
 import { boundRuns, k2RaceRequests, k2RaceRuns } from '../k2-race.ts';
 import { k2Runs } from '../k2-runner.ts';
-import type { Race } from '../race.ts';
+import { shortOf100, type Race } from '../race.ts';
 import { laneColours } from '../race-view.ts';
 import { SiteTimes } from '../site-time.ts';
 import { deltaText, num, pct, signed, signedGap, surfaceName } from '../words.ts';
 import { GhostLabels } from './ghost-labels.ts';
-import { crossoverSpeeds, launchRaceOf, launchSteps, motorLimits, motorRace, variantName, variantsToM, type LaunchStep, type LaunchSurface } from './launch-race.ts';
+import { crossoverSpeeds, launchRaceOf, launchSteps, motorLimits, motorRace, variantName, variantsToM, wayDeltaS, type LaunchStep, type LaunchSurface } from './launch-race.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 import { StageRoom } from './stage-room.ts';
@@ -470,10 +470,9 @@ export class LaunchScene implements LayoutScene {
     const motors = motorRace(race);
     if (motors) this.siteS = runs ? runs.runs[0]!.to100KmhS : undefined;
     race.lanes.forEach((_, k) => {
-      host.put(`dlp-row-${k}-time`, k === 0 ? (this.siteS === undefined ? t('рахую…') : this.siteS === null ? '—' : t('{s} с', { s: num(this.siteS, 1) })) : runs ? deltaText(runs, k) : '…');
-      const own = runs?.runs[0]!.to100MS ?? null;
-      const it = runs?.runs[k]!.to100MS ?? null;
-      host.put(`dlp-row-${k}-way`, k === 0 || own === null || it === null ? '' : t('{d} с', { d: signedGap(it - own) }));
+      host.put(`dlp-row-${k}-time`, k === 0 ? (this.siteS === undefined ? t('рахую…') : this.siteS === null ? '—' : t('{s} с', { s: num(this.siteS, 1) })) : shortOf100(race) ? '—' : runs ? deltaText(runs, k) : '…');
+      const way = k === 0 || !runs ? null : wayDeltaS(runs, k);
+      host.put(`dlp-row-${k}-way`, way === null ? '' : t('{d} с', { d: signedGap(way) }));
     });
     const stock = this.surface === 'dry' && host.setup.cgHeightM === host.stock.cgHeightM && host.setup.frontShare === host.stock.frontShare;
     host.put(
@@ -486,8 +485,10 @@ export class LaunchScene implements LayoutScene {
               t('Інші авто — модель: той самий кузов лише з переднім або лише із заднім мотором і його власною потужністю. Вагу знятого мотора не віднято.'),
             ]
           : [
-              boxed ? t('Час свого приводу той самий, що в розділі коробок.') : t('Час свого приводу дає повний заїзд моделі з коробкою.'),
-              ...(stock ? [] : [t('Це час заводського авто на сухому, а різниці пораховано для вибраних умов.')]),
+              ...(shortOf100(race) ? [t('До 100 км/год це авто не доходить: його найвища швидкість {v} км/год. Порівнюйте час на 100 м.', { v: num(car.published.vmaxKmh) })] : []),
+              ...(host.setup.four?.car.partTime ? [t('Свій привід тут 2WD, а повний — це те саме авто з увімкненим заднім мостом.')] : []),
+              ...(shortOf100(race) ? [] : [boxed ? t('Час свого приводу той самий, що в розділі коробок.') : t('Час свого приводу дає повний заїзд моделі з коробкою.')]),
+              ...(stock || shortOf100(race) ? [] : [t('Це час заводського авто на сухому, а різниці пораховано для вибраних умов.')]),
               t('Інші приводи — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. Повний тут із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням.'),
             ]),
         ...(LAYOUT_CARS[car.id]!.standInChassis ? [t('Своєї підвіски цього авто на сайті ще немає, тут типова.')] : []),

@@ -19,7 +19,7 @@ import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
-  centreDraft, CENTRE_FRONT, CENTRE_REAR, checkAxles, drivenRatio, freewheels, FRONT, REAR, withoutFinalDrive, type AwdDrive, type AwdDriveOptions,
+  addLash, centreDraft, CENTRE_FRONT, CENTRE_REAR, checkAxles, drivenRatio, freewheels, FRONT, REAR, withoutFinalDrive, type AwdDrive, type AwdDriveOptions,
 } from './awd.ts';
 import type { AwdAxle, CentreDef } from './awd-car.ts';
 import { gearParts, isDualClutch, type CarDrive, type CarDriveOptions, type CarGear } from './car-model.ts';
@@ -212,6 +212,7 @@ export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions & Lau
   const front = axleParts({ ...awd.front, ...deviceOf(awd.front, o.frontDifferential), freewheelHubs: freewheels(awd.front, centre) }, drivenRatio(awd.front, 'front', centre), d.wheelInertia, [FL, FR]);
   const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential), freewheelHubs: freewheels(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
   checkTwinClutches(d.car, centre.device, front.vectoring, rear.vectoring);
+  addLash([front, rear], o.lashScale);
   return { ...common(records, { box, launch: launchParts(d, box, map, o), centre, front, rear }), awd, centre, front, rear };
 }
 
