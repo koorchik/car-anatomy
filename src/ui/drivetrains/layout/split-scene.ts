@@ -288,9 +288,12 @@ export class SplitScene implements LayoutScene {
       return `${device} ${fits ? t('Найкращий поділ, {best}, він дістає сам.', { best }) : t('Найкращий тут {best}, тож пристрій упирається в {limit} %.', { best, limit: pct(curve.best < least ? least : most) })}`;
     }
     if (!alike) return t('Вільні шестерні тримають свій поділ {split}, хоч найкращий тут {best}: вісь на льоду ковзає, а друга не отримує більше. Поставте блокування.', { split: splitLabel(run.split), best });
-    const figures = { best, own: splitLabel(own), ownG: num(curveG(curve, own), 2), evenG: num(curveG(curve, 0.5), 2) };
-    if (road === 'snow' && curve.best > own + SAME) return t('На снігу розгін слабкий, вага лишається спереду, і найкращий поділ зсувається вперед: {best}. Там 50:50 дає {evenG} g, а {own} лише {ownG} g.', figures);
-    if (road === 'dry' && Math.abs(curve.best - own) <= SAME) {
+    const [ownG, evenG] = [curveG(curve, own), curveG(curve, 0.5)];
+    const figures = { best, own: splitLabel(own), ownG: num(ownG, 2), evenG: num(evenG, 2) };
+    if (road === 'snow' && curve.best > own + SAME && evenG > ownG) return t('На снігу розгін слабкий, вага лишається спереду, і найкращий поділ зсувається вперед: {best}. Там 50:50 дає {evenG} g, а {own} лише {ownG} g.', figures);
+    // The estimates are ours only until the visitor moves them.
+    const ours = setup.cgHeightM === stock.cgHeightM && setup.frontShare === stock.frontShare;
+    if (road === 'dry' && ours && Math.abs(curve.best - own) <= SAME) {
       return t('За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум збігається з {own}; посуньте висоту центра мас.', { phi: weightPct(setup.frontShare), h: num(setup.cgHeightM, 2), own: figures.own });
     }
     return t('Найкращий поділ тепер {best}: до {bestG} g. {own} дає {ownG} g.', { ...figures, bestG: num(curve.bestG, 2) });
