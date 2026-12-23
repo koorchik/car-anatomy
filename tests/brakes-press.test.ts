@@ -156,6 +156,39 @@ describe.each(CASES)('the chain of $id', (page) => {
     expect(harder.slowsG).toBeLessThan(harder.askedG - 1e-4);
   });
 
+  it('finds that first lock whatever pistons the visitor takes and whatever is lost', () => {
+    const { own, factory, car } = page;
+    const ranges = pressRanges(own);
+    const between = ({ min, max }: { min: number; max: number }): number[] => [0, 0.25, 0.5, 0.75, 1].map((k) => min + (max - min) * k);
+    const state = newPedalState();
+    for (const pistonFrontMm of between(ranges.pistonFrontMm))
+      for (const pistonRearMm of between(ranges.pistonRearMm))
+        for (const change of [{}, { boosterFailed: true }, { broken: 'first' as const }, { circuits: 'diagonal' as const, broken: 'second' as const }]) {
+          const setup = { ...factory, pistonFrontMm, pistonRearMm, ...change };
+          // Any of the cars, as if it had no ABS.
+          const chain = new PedalChain({ ...pressSpec(own, setup), abs: false }, car);
+          const faults = writeFaults(setup, noFaults());
+          const best = chain.hardest(TEST_PEDAL, faults);
+          /** What the axles' wheels ask of their tyres under a foot: force over load. */
+          const use = (foot: number): { front: number; rear: number } => {
+            const { askedG, roadN } = chain.solve(N(foot), faults, state);
+            const weight = car.massKg * G;
+            const front = weight * (car.frontShare + (askedG * car.cgHeightM) / car.wheelbaseM);
+            return { front: (2 * Math.max(roadN[FL]!, roadN[FR]!)) / front, rear: (2 * Math.max(roadN[RL]!, roadN[RR]!)) / (weight - front) };
+          };
+          const what = JSON.stringify(setup);
+          // Every softer foot leaves all the wheels turning, and at this one the axle named is at its tyres' limit.
+          for (let k = 1; k < 20; k++) {
+            const { front, rear } = use((best.footN * k) / 20);
+            expect(Math.max(front, rear), what).toBeLessThan(car.mu);
+          }
+          const last = use(best.footN);
+          expect(Math.max(last.front, last.rear), what).toBeLessThan(car.mu + 1e-6);
+          if (best.locks) expect(last[best.locks], what).toBeCloseTo(car.mu, 6);
+          else expect(best.footN, what).toBe(TEST_PEDAL);
+        }
+  });
+
   it('names what its forces are estimated from', () => {
     const words = pressEstimates(brakesOf(brakePage(page.id)!.car)!);
     expect(words).toContain('важіль педалі');

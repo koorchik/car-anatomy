@@ -129,23 +129,29 @@ export class PedalChain {
   /** The hardest the car stops with no wheel locked and the foot no harder than `max`. */
   hardest(max: N, faults: Readonly<HydraulicFaults> = HEALTHY): HardestStop {
     const { scratch } = this;
-    const holds = (foot: number): boolean => {
-      this.solve(foot as N, faults, scratch);
-      // A wheel past its tyre is one whose force slows the car by less than it was asked to.
-      return scratch.slowsG >= scratch.askedG - 1e-9;
-    };
-    if (this.abs || holds(max)) return { g: this.solve(max, faults, scratch).slowsG, footN: max, locks: null };
+    if (this.abs || this.locking(this.solve(max, faults, scratch)) === null) return { g: this.solve(max, faults, scratch).slowsG, footN: max, locks: null };
     let lo = 0;
     let hi: number = max;
     for (let n = 0; n < 40; n++) {
       const foot = (lo + hi) / 2;
-      if (holds(foot)) lo = foot;
+      if (this.locking(this.solve(foot as N, faults, scratch)) === null) lo = foot;
       else hi = foot;
     }
-    const { roadN, slowsG } = this.solve(lo as N, faults, scratch);
-    const front = frontLoadShare(this.car, slowsG);
-    const use = (left: number, right: number, load: number): number => Math.max(roadN[left]!, roadN[right]!) / load;
-    return { g: slowsG, footN: lo as N, locks: use(FL, FR, front) > use(RL, RR, 1 - front) ? 'front' : 'rear' };
+    const locks = this.locking(this.solve(hi as N, faults, scratch));
+    return { g: this.solve(lo as N, faults, scratch).askedG, footN: lo as N, locks };
+  }
+
+  /**
+   * The axle with a wheel asked for more than its tyre holds while the car slows by all its brakes ask, the further past of
+   * the two; null while every wheel turns. It weighs each wheel, not `slowsG` against `askedG`: rounding alone parts those.
+   */
+  private locking({ roadN, askedG }: PedalState): AxleEnd | null {
+    const load = frontLoadShare(this.car, askedG);
+    const holds = (this.car.mu * this.weight) / 2;
+    const front = Math.max(roadN[FL]!, roadN[FR]!) / (holds * load);
+    const rear = Math.max(roadN[RL]!, roadN[RR]!) / (holds * (1 - load));
+    if (!(front > 1 || rear > 1)) return null;
+    return front > rear ? 'front' : 'rear';
   }
 
   /** Torque of a wheel's brake over the force on each of its pads or shoes: 2·μ·r of a disc. */
