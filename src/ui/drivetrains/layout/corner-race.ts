@@ -1,0 +1,213 @@
+// The scene of the gas in a turn without the page (stage V5d): which cars go round the circle, and what the steps say.
+// Every number of a caption is read from the runs the picture plays, so the tests run the steps in Node through the same
+// requests (tests/drive-layout-corner.test.ts).
+//
+// Two comparisons. 'drives': the page's car against itself with front, rear and all-wheel drive; one with a single driven
+// axle gets the WRX STI's 41:59, one with both driven keeps its own link. 'device': the same car on the same axle with an
+// open differential, or with a plate pack where the visitor's own is the open one.
+
+import { buildOf } from '../../../drive-layout/edit-awd.ts';
+import { defOf, DEVICE_NUMBERS, type AxleDeviceKind, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
+import { ANSWER_S, CORNER_SPLIT, cornerRun, GAS_S, gripTaken, lateralG, meanDriveYawNm, understeerChange, type CornerSetup } from '../../../drive-layout/corner.ts';
+import type { LaunchLane } from '../../../drive-layout/launch-bound.ts';
+import { k2Duration, type K2Record } from '../../../drive-layout/k2-record.ts';
+import type { K2Request } from '../../../data/k2-car.ts';
+import { twoAxleDrive, type DrivelineRecords } from '../../../drivetrain/driveline.ts';
+import type { DifferentialDef } from '../../../drivetrain/spec.ts';
+import { t } from '../../../i18n/t.ts';
+import type { DemoStep } from '../../../shell/section.ts';
+import { tyreFor } from '../../../vehicle/tyre.ts';
+import { num, pct, splitLabel } from '../words.ts';
+import { deviceName } from './setup-panel.ts';
+
+export type CornerCompare = 'drives' | 'device';
+
+export interface CornerLane {
+  readonly id: 'own' | 'fwd' | 'rwd' | 'split' | 'device';
+  /** The axles it drives. */
+  readonly drive: LaunchLane;
+  /** Whose colour it has on the page. */
+  readonly color: LaunchLane;
+  readonly name: string;
+  /** The name at the end of its line in the chart. */
+  readonly short: string;
+  readonly request: K2Request;
+}
+
+export interface CornerRace {
+  readonly records: DrivelineRecords;
+  readonly corner: CornerSetup;
+  readonly compare: CornerCompare;
+  /** What stands between the driven wheels of the page's car; null with both axles driven. */
+  readonly device: AxleDeviceKind | null;
+  /** The page's car first. */
+  readonly lanes: readonly CornerLane[];
+}
+
+const DRY: K2Request['surfaceMu'] = [1, 1, 1, 1];
+const OPEN: DifferentialDef = { kind: 'open' };
+/** A pack for a car whose own differential is open: the middle of the road cars' published locking values. */
+const PLATE: DifferentialDef = { kind: 'plate', lockDrive: 0.3, lockCoast: 0.3 };
+
+const sameDevice = (a: DrivelineSetup, b: DrivelineSetup): boolean => a.device === b.device && DEVICE_NUMBERS[a.device].every((k) => a[k] === b[k]);
+
+/** 'All-wheel 41:59': the drive by its name; the page's own four-wheel drive has whatever link it has. */
+const driveName = (lane: 'fwd' | 'rwd' | 'split', split?: number): string => (lane === 'fwd' ? t('Передній') : lane === 'rwd' ? t('Задній') : split === undefined ? t('Повний') : t('Повний {split}', { split: splitLabel(split) }));
+
+const named = (name: string): Pick<CornerLane, 'name' | 'short'> => ({ name, short: name });
+
+/** The runs of the scene for the car as the visitor set it. */
+export function cornerRace(records: DrivelineRecords, setup: DrivelineSetup, stock: DrivelineSetup, corner: CornerSetup, compare: CornerCompare): CornerRace {
+  const { car, driveline } = records;
+  const own: 'fwd' | 'rwd' | 'split' = driveline.driven === 'both' ? 'split' : driveline.driven === 'front' ? 'fwd' : 'rwd';
+  const base = {
+    car: car.id, surfaceMu: DRY, run: cornerRun(corner),
+    figures: { cgHeightM: setup.cgHeightM, ...(setup.frontShare === stock.frontShare ? {} : { frontShare: setup.frontShare }) },
+  };
+  const called = (name: string): string => t('{drive}, свій', { drive: name });
+  if (setup.four) {
+    const build = buildOf(setup.four, twoAxleDrive(records), stock.four!);
+    const { centre, frontDifferential: front, rearDifferential: rear } = build.options;
+    const axles = { ...(front ? { front } : {}), ...(rear ? { rear } : {}) };
+    const other = (lane: 'fwd' | 'rwd'): CornerLane => ({ id: lane, drive: lane, color: lane, ...named(driveName(lane)), request: { ...base, lane, devices: axles } });
+    const request: K2Request = { ...base, lane: 'own', devices: { ...axles, ...(centre ? { centre } : {}) }, ...(build.mode === 'locked' ? { lockCentre: true } : {}), ...(build.level > 0 ? { centreClutch: build.level } : {}) };
+    return { records, corner, compare: 'drives', device: null, lanes: [{ id: 'own', drive: own, color: own, name: called(driveName(own)), short: driveName(own), request }, other('fwd'), other('rwd')] };
+  }
+  /** The device goes with the drive to whichever axle a lane has. */
+  const on = (def: DifferentialDef): Pick<K2Request, 'devices'> => ({ devices: { front: def, rear: def } });
+  const devices = sameDevice(setup, stock) ? {} : on(defOf(setup));
+  const mine: CornerLane = { id: 'own', drive: own, color: own, ...(compare === 'device' ? named(deviceName(setup.device)) : { name: called(driveName(own)), short: driveName(own) }), request: { ...base, lane: 'own', ...devices } };
+  if (compare === 'device') {
+    const [kind, def]: [AxleDeviceKind, DifferentialDef] = setup.device !== 'open' ? ['open', OPEN] : stock.device === 'open' ? ['plate', PLATE] : [stock.device, defOf(stock)];
+    return { records, corner, compare, device: setup.device, lanes: [mine, { id: 'device', drive: own, color: 'ideal', ...named(deviceName(kind)), request: { ...base, lane: 'own', ...on(def) } }] };
+  }
+  const others = (['fwd', 'rwd', 'split'] as const).filter((lane) => lane !== own);
+  return {
+    records, corner, compare, device: setup.device,
+    lanes: [mine, ...others.map((lane): CornerLane => ({ id: lane, drive: lane, color: lane, ...named(driveName(lane, lane === 'split' ? CORNER_SPLIT : undefined)), request: { ...base, lane, ...devices, ...(lane === 'split' ? { splitFront: CORNER_SPLIT } : {}) } }))],
+  };
+}
+
+const DEG = 180 / Math.PI;
+/** Less than this no driver would call running wide or turning in, degrees. */
+const HARDLY_DEG = 0.3;
+/** A car that answered one way and later went this far the other way is said to, degrees. */
+const TURNED_DEG = 1;
+
+export type CornerAnswer = 'wide' | 'in' | 'even';
+export const answerOf = (changeRad: number): CornerAnswer => (Math.abs(changeRad) * DEG < HARDLY_DEG ? 'even' : changeRad > 0 ? 'wide' : 'in');
+export const answerWord = (a: CornerAnswer): string => ({ wide: () => t('виносить'), in: () => t('закручує'), even: () => t('майже рівно') })[a]();
+
+/** What a car did with the gas, a sentence on its own; the angle is of the front wheels, which stand still. */
+export function answerText(record: K2Record): string {
+  if (!record.steady) return t('На цьому колі шини не тримають такої швидкості: авто зійшло з нього ще до газу.');
+  if (record.overturned) return t('Авто перекинулося: його центр мас зависоко для такого повороту.');
+  const change = understeerChange(record);
+  const n = num(Math.abs(change) * DEG, 1);
+  const said = {
+    wide: () => t('За півсекунди авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.', { n }),
+    in: () => t('За півсекунди авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.', { n }),
+    even: () => t('За півсекунди поворот майже не змінився: різниця {n}°.', { n }),
+  }[answerOf(change)]();
+  const goneS = k2Duration(record) - GAS_S;
+  const s = num(goneS, 1);
+  if (record.spun) return `${said} ${t('Через {s} с після газу воно вже стоїть боком.', { s })}`;
+  const last = understeerChange(record, goneS);
+  if (Math.abs(last) * DEG < TURNED_DEG || Math.sign(last) === Math.sign(change)) return said;
+  return `${said} ${last < 0 ? t('Але далі зад не тримає: через {s} с після газу його вже закручує.', { s }) : t('Але далі перед не тримає: через {s} с після газу його вже виносить.', { s })}`;
+}
+
+/** 'The gas to the floor', or how much of it. */
+const gasText = ({ pedal }: CornerSetup): string => (pedal === 1 ? t('газ до підлоги') : t('газ на {n} %', { n: pct(pedal) }));
+
+/** The turn every car starts in. */
+export const turnText = (corner: CornerSetup): string =>
+  t('Коло {r} м, {v} км/год, {g} g убік. На помаранчевій смузі {gas}, а кермо стоїть.', { r: num(corner.radiusM), v: num(corner.speedKmh), g: num(lateralG(corner), 2), gas: gasText(corner) });
+
+/** What the drive takes of each axle's lateral grip half a second after the gas (research §3.3). */
+export function gripText(race: CornerRace, record: K2Record): string {
+  const { car, driveline } = race.records;
+  const { set } = tyreFor(car);
+  const at = Math.min(k2Duration(record), GAS_S + ANSWER_S);
+  const [front, rear] = [gripTaken(record, at, set, 0), gripTaken(record, at, set, 1)].map((v) => pct(v)) as [string, string];
+  const rule = t('Шина має одне зчеплення на обидва напрямки: що пішло в тягу, того бракує вбік.');
+  const said =
+    driveline.driven === 'both'
+      ? t('Тяга ділиться на дві осі: за півсекунди після газу вона забрала {front} % бічного зчеплення передньої і {rear} % задньої.', { front, rear })
+      : driveline.driven === 'front'
+        ? t('За півсекунди після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %. Перед тримає гірше, і авто виносить.', { front, rear })
+        : t('За півсекунди після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %. Зад тримає гірше, і авто закручує.', { front, rear });
+  return `${rule} ${said} ${t('Дивіться на кола тертя: стрілка тяги росте, і вбік місця лишається менше.')}`;
+}
+
+/** The yaw moment of the drive with its way: 'into the turn' or 'out of it'. */
+export const yawText = (nm: number): string => {
+  const n = num(Math.round(Math.abs(nm) / 10) * 10);
+  return n === num(0) ? t('майже нуль') : nm > 0 ? t('{n} Н·м у поворот', { n }) : t('{n} Н·м з повороту', { n });
+};
+
+const tracksOf = (race: CornerRace): [number, number] => [race.records.car.body.trackFrontM, race.records.car.body.trackRearM];
+
+/** Mean yaw moment of the drive over the first half a second of the gas, N·m, a lane. */
+export const yawOf = (race: CornerRace, record: K2Record): number => meanDriveYawNm(record, tracksOf(race));
+
+/** The two devices against each other, by the moment each gave and by what it came from. */
+export function deviceText(race: CornerRace, runs: readonly K2Record[]): string {
+  const [a, b] = [yawOf(race, runs[0]!), yawOf(race, runs[1]!)];
+  const [mine, other] = race.lanes;
+  const said = t('Різна тяга коліс повертає авто (дуга рискання). Середня за півсекунди: {a} — {na}, {b} — {nb}.', { a: mine!.name.toLowerCase(), na: yawText(a), b: other!.name.toLowerCase(), nb: yawText(b) });
+  if (race.device !== 'plate' && race.device !== 'helical') return said;
+  const why = a > Math.max(0, b)
+    ? t('Внутрішнє колесо розвантажене й прокручується, тож самоблок віддає більше моменту зовнішньому.')
+    : a < Math.min(0, b)
+      ? t('Колеса ще тримають, внутрішнє йде коротшим шляхом і крутиться повільніше, тож самоблок віддає більше моменту йому й випрямляє авто.')
+      : '';
+  return why ? `${why} ${said}` : said;
+}
+
+export interface CornerStep {
+  readonly id: 'fwd' | 'rwd' | 'awd' | 'grip' | 'device' | 'light';
+  readonly compare: CornerCompare;
+  readonly pedal: number;
+  /** The one other car in the picture; 'own' has the page's car alone, null all of them. */
+  readonly only: CornerLane['id'] | null;
+  words(race: CornerRace, runs: readonly K2Record[] | null): DemoStep;
+}
+
+/** Enough gas to pull, and too little for the inner wheel to spin. */
+export const LIGHT_PEDAL = 0.4;
+
+const working = (): string => t('Рахую поворот повної моделі…');
+
+const driveStep = (id: 'fwd' | 'rwd' | 'awd', own: LaunchLane): CornerStep => {
+  const lane = id === 'awd' ? 'split' : id;
+  const mine = lane === own;
+  const title = (): string => (id === 'fwd' ? t('Передній привід на газу') : id === 'rwd' ? t('Задній привід на газу') : t('Повний привід на газу'));
+  return {
+    id, compare: 'drives', pedal: 1, only: mine ? 'own' : lane,
+    words: (race, runs) => {
+      const i = mine ? 0 : race.lanes.findIndex((l) => l.id === lane);
+      const run = runs?.[i];
+      const turn = mine ? turnText(race.corner) : `${t('Те саме авто з іншим приводом.')} ${turnText(race.corner)}`;
+      return { title: title(), text: `${turn} ${run ? answerText(run) : working()}` };
+    },
+  };
+};
+
+/** The steps of a page: the three drives, where the grip goes, and the differential of a car with one driven axle. */
+export function cornerSteps(records: DrivelineRecords): readonly CornerStep[] {
+  const { driven } = records.driveline;
+  const own: LaunchLane = driven === 'both' ? 'split' : driven === 'front' ? 'fwd' : 'rwd';
+  const steps: CornerStep[] = [
+    driveStep('fwd', own),
+    driveStep('rwd', own),
+    driveStep('awd', own),
+    { id: 'grip', compare: 'drives', pedal: 1, only: 'own', words: (race, runs) => ({ title: t('Що тяга забирає вбік'), text: runs ? gripText(race, runs[0]!) : working() }) },
+  ];
+  if (driven === 'both') return steps;
+  return [
+    ...steps,
+    { id: 'device', compare: 'device', pedal: 1, only: null, words: (race, runs) => ({ title: t('Самоблок на виході з повороту'), text: runs ? deviceText(race, runs) : working() }) },
+    { id: 'light', compare: 'device', pedal: LIGHT_PEDAL, only: null, words: (race, runs) => ({ title: t('Той самий вихід на малому газу'), text: runs ? `${t('Газ лише на {n} %.', { n: pct(race.corner.pedal) })} ${deviceText(race, runs)}` : working() }) },
+  ];
+}

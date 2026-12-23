@@ -7,13 +7,15 @@ import { num } from '../words.ts';
 const FONT = "'Fira Sans', system-ui, sans-serif";
 /** Two names at the right end stand at least this far apart, px. */
 const NAME_GAP = 13;
+/** And two times on the axis, px. */
+const TICK_PX = 30;
 /** What is less than this share of the largest value under zero is let run over the axis. */
 const NEGLIGIBLE = 0.02;
 
 export interface ChartLine {
   name: string;
   colour: string;
-  /** A number a sample. */
+  /** A number a sample; NaN where the line has ended. */
   values: Float64Array;
   width?: number;
   dashed?: boolean;
@@ -34,6 +36,13 @@ export function axisStep(span: number, lines: number): number {
   const raw = span / lines;
   const power = 10 ** Math.floor(Math.log10(raw));
   return power * ([1, 2, 5].find((k) => k * power >= raw) ?? 10);
+}
+
+/** Where a line ends. */
+function lastOf(values: Float64Array): number {
+  let i = values.length - 1;
+  while (i > 0 && Number.isNaN(values[i])) i--;
+  return values[i]!;
 }
 
 export class TimeChart {
@@ -116,9 +125,11 @@ export class TimeChart {
       const at = Math.round(y(v)) + 0.5;
       const zero = Math.abs(v) < this.step / 2;
       line(left, at, right, at, zero ? dim : rule);
-      text(num(v), left - 5, at + 4, 'right');
+      text(num(v, this.step < 1 ? 1 : 0), left - 5, at + 4, 'right');
     }
-    for (let s = 0; s < end - 0.2; s += 0.5) text(num(s, 1), x(s), this.height - 3, 'center');
+    // A label every half a second, or every second where they would touch.
+    const every = x(0.5) - x(0) < TICK_PX ? 1 : 0.5;
+    for (let s = 0; s < end - 0.2; s += every) text(num(s, 1), x(s), this.height - 3, s === 0 && this.low < 0 ? 'left' : 'center');
     text(model.endName, right, this.height - 3, 'right');
     if (model.mark) {
       const at = x(model.mark.t);
@@ -128,7 +139,7 @@ export class TimeChart {
       text(model.mark.text, at + 4, top - 5, 'left', bone);
     }
     // The names at the ends of their lines, moved apart where two would run into each other.
-    const ends = model.lines.map((l) => ({ l, y: y(l.values[model.samples - 1]!) })).sort((a, b) => a.y - b.y);
+    const ends = model.lines.map((l) => ({ l, y: y(lastOf(l.values)) })).sort((a, b) => a.y - b.y);
     ends.forEach((e, i) => (e.y = i ? Math.max(e.y, ends[i - 1]!.y + NAME_GAP) : Math.max(e.y, top)));
     for (let i = ends.length - 1; i >= 0; i--) ends[i]!.y = Math.min(ends[i]!.y, i === ends.length - 1 ? bottom : ends[i + 1]!.y - NAME_GAP);
     for (const { l, y: at } of ends) text(l.name, right + 6, at + 4, 'left', l.colour);
@@ -138,7 +149,7 @@ export class TimeChart {
       g.lineWidth = width;
       g.setLineDash(dashed ? [5, 4] : []);
       g.beginPath();
-      for (let i = 0; i < model.samples; i++) g[i ? 'lineTo' : 'moveTo'](x(i * model.sampleS), y(values[i]!));
+      for (let i = 0; i < model.samples; i++) if (!Number.isNaN(values[i])) g[i ? 'lineTo' : 'moveTo'](x(i * model.sampleS), y(values[i]!));
       g.stroke();
       g.setLineDash([]);
     }
@@ -146,7 +157,7 @@ export class TimeChart {
     const i = Math.min(model.samples - 2, Math.floor(at / model.sampleS));
     const f = at / model.sampleS - i;
     for (const { values, colour, dashed } of model.lines) {
-      if (dashed) continue;
+      if (dashed || Number.isNaN(values[i]! + values[i + 1]!)) continue;
       g.beginPath();
       g.arc(x(at), y(values[i]! + (values[i + 1]! - values[i]!) * f), 3.5, 0, 2 * Math.PI);
       g.fillStyle = colour;
