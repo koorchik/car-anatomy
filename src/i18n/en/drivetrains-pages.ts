@@ -1070,7 +1070,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'There is no shaft between the axles: the program of the two motors shares the force. Pull away, then put the front axle on ice, and once up to speed release the pedal.',
   '{n} Вт·год': '{n} Wh',
   'Батарея': 'Battery',
-  'у моторах': 'in the motors',
+  'у моторах': 'motors',
   'гальма': 'brakes',
   'Потік потужності: батарея {battery} кВт, передній мотор {front} кВт, задній {rear} кВт, авто штовхають {push} кВт':
     'Power flow: battery {battery} kW, front motor {front} kW, rear motor {rear} kW, {push} kW push the car',
