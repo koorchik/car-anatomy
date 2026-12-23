@@ -6,5 +6,5 @@ export const GEAR_TRIM: Record<string, number> = {
   'civic-type-r-fk8': 0.303,
   'porsche-718-cayman-gt4': 0.218,
   'porsche-911-carrera-t-992': 0.367,
-  'subaru-wrx-sti-va': 0.294,
+  'subaru-wrx-sti-va': 0.282,
 };
