@@ -18,6 +18,9 @@ import './centre-dash.css';
 const FORMAT = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 0 });
 const num = (v: number): string => FORMAT.format(v);
 
+/** Axles this close in speed turn as one, whatever the clutch between them was doing a moment ago. */
+const TOGETHER_RPM = 0.5;
+
 /** What the column is told of the car: its drive, whose centre has the levels. */
 interface Car {
   cd: AwdDrive;
@@ -152,7 +155,9 @@ export class CentreDash {
       this.write('front', t('{rpm} об/хв', { rpm: num(r.frontRpm) }));
       this.write('rear', t('{rpm} об/хв', { rpm: num(r.rearRpm) }));
     }
-    this.write('state', centreState(car.levels, this.level, r.held, car.cd.centre.frontShare));
+    // A clutch slips only with its axles apart: a level set on a standing car holds before the meter has settled on it.
+    const together = r.held || Math.abs(r.frontRpm - r.rearRpm) < TOGETHER_RPM;
+    this.write('state', centreState(car.levels, this.level, together, car.cd.centre.frontShare));
     return r;
   }
 

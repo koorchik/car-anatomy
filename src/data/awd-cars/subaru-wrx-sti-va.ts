@@ -6,9 +6,9 @@
 // six locking levels "up to 50:50 maximum"; a helical limited-slip front differential and a Torsen rear one. Neither
 // bias ratio, the DCCD clutch's capacity nor the mechanical lock's value is published, so the centre is the gears with
 // the driver's top level as a lock, the helical and the Torsen take the site's estimated bias ratio
-// (HELICAL_TBR_ESTIMATE), and the intermediate DCCD levels wait for figures. Both final drives 3.90: the EPA test car
-// list's axle ratio of the 2015 car (primary) and Wikipedia's list of Subaru transmissions (secondary, the front
-// one); their teeth are not published.
+// (HELICAL_TBR_ESTIMATE), and the DCCD's levels in between, whose clutch is estimated, are kept out of the record, in
+// src/data/centre-levels.ts. Both final drives 3.90: the EPA test car list's axle ratio of the 2015 car (primary) and
+// Wikipedia's list of Subaru transmissions (secondary, the front one); their teeth are not published.
 //
 // The dynamics are estimates until a workshop manual gives the sizes: a 240 mm dry clutch; the front drive pinion
 // shaft inside the gearbox as a 32 × 6 mm tube 0.35 m long; a two-piece 63.5 × 1.6 mm propshaft with a centre bearing

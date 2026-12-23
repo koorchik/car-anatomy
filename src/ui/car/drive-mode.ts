@@ -45,7 +45,7 @@ import { DrivePose } from '../../drivetrain/drive-pose.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
 import { numberLocale } from '../../i18n/locale.ts';
-import { t } from '../../i18n/t.ts';
+import { plural, t } from '../../i18n/t.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { RoadRoom } from '../../scene/car/road-look.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
@@ -558,7 +558,11 @@ export class DriveMode {
     // The builder does not evaluate a car with both axles driven yet: its figure is the gearbox section's run of the car.
     const base = 'awd' in d.cd ? t('Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) }) : t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
     const levels = 'awd' in d.cd ? centreLevelsOf(d.cd.car.id) : null;
-    if (levels) return `${base} ${t('{name} — {n} ручних рівнів (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка, а автоматичного режиму в моделі немає.', { name: levels.name, n: levels.levels, nm: num(levels.clutchNm) })}`;
+    if (levels) {
+      const n = levels.levels;
+      const count = plural(n, { one: t('{n} ручний рівень', { n }), few: t('{n} ручні рівні', { n }), many: t('{n} ручних рівнів', { n }) });
+      return `${base} ${t('{name} має {levels} (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка. Автоматичного режиму й механічного самоблока, що стоїть поруч у міжосьовому, в моделі немає.', { name: levels.name, levels: count, nm: num(levels.clutchNm) })}`;
+    }
     if (this.choice?.kind !== 'build') return base;
     const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
     const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';

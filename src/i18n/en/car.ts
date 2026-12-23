@@ -285,8 +285,11 @@ export const CAR_EN: Record<string, string> = {
   'Блокування слабше': 'Weaker lock',
   'Блокування сильніше': 'Stronger lock',
   'Поділ шестерень: {front}:{rear}': 'The gears\' split: {front}:{rear}',
-  '{name} — {n} ручних рівнів (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка, а автоматичного режиму в моделі немає.':
-    '{name}: {n} manual levels (− and +). The capacity of its clutch is not published, {nm} N·m is our estimate, and the model has no automatic mode.',
+  '{n} ручний рівень': '{n} manual level',
+  '{n} ручні рівні': '{n} manual levels',
+  '{n} ручних рівнів': '{n} manual levels',
+  '{name} має {levels} (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка. Автоматичного режиму й механічного самоблока, що стоїть поруч у міжосьовому, в моделі немає.':
+    'The {name} has {levels} (− and +). The capacity of its clutch is not published, {nm} N·m is our estimate. The model has neither the automatic mode nor the mechanical limited-slip that sits beside the clutch in the center differential.',
   'Пригальмувати одне колесо': 'Brake one wheel',
   'Гальмо колеса': 'Brake wheel',
   'Корпус заднього': 'Rear case',
@@ -294,6 +297,8 @@ export const CAR_EN: Record<string, string> = {
   'Заднє праве': 'Rear right',
   'Задні колеса крутяться по-різному: ліве {left} об/хв, праве {right} об/хв. Диференціал тримає лише їхню суму, а міжосьовий — лише зважене середнє осей, тож різниця тримається довго: на підйомнику, без опору дороги, вирівнювати їх майже нічому.':
     'The rear wheels turn at different speeds: left {left} rpm, right {right} rpm. The differential holds only their sum, and the center one only the axles\' weighted mean, so the difference lasts long: on the lift, with no road to push against, there is next to nothing to even them out.',
+  'Задні колеса крутяться по-різному: ліве {left} об/хв, праве {right} об/хв. {name} тримає осі разом, але лише їхні середні оберти, а між колесами однієї осі стоїть ще її диференціал. Різниця тримається довго: на підйомнику, без опору дороги, вирівнювати їх майже нічому.':
+    'The rear wheels turn at different speeds: left {left} rpm, right {right} rpm. The {name} holds the axles together, but only their mean speeds, and between the wheels of an axle there is still its own differential. The difference lasts long: on the lift, with no road to push against, there is next to nothing to even them out.',
   'Передача {gear}: колеса крутяться в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. {name} тримає міжосьовий, тож передня й задня осі крутяться разом. Пригальмуйте одне колесо, а тоді відпустіть {name} (−) до 0, і осі розійдуться.':
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The {name} holds the center differential, so the front and rear axles turn together. Brake one wheel, then take the {name} (−) down to 0, and the axles part.',
   'Заднє ліве колесо стоїть, але {name} тримає осі разом: передня {front} об/хв, задня {rear} об/хв. Швидкість, якої воно не взяло, дістається лише сусідньому: праве заднє крутиться вдвічі швидше за свою вісь, {right} об/хв.':
@@ -499,8 +504,8 @@ export const CAR_EN: Record<string, string> = {
   '{front} спереду, {rear} ззаду': '{front} front, {rear} rear',
   'Розподіл моменту між осями': 'Torque split between the axles',
   '{front} : {rear}': '{front}:{rear}',
-  'Коефіцієнти блокування самоблоків і проміжні рівні блокування міжосьового виробник не публікує, тож міжосьовий тут — шестерні й повне блокування.':
-    'The maker publishes neither the limited-slip differentials’ locking ratios nor the center differential’s intermediate locking levels, so the center differential here is its gears and full locking.',
+  'Коефіцієнти блокування самоблоків і моменти проміжних рівнів міжосьового виробник не публікує, тож у моделі це наші оцінки.':
+    'The maker publishes neither the limited-slip differentials’ locking ratios nor the torque of the center differential’s intermediate levels, so in the model both are our estimates.',
   'Коефіцієнти блокування самоблоків виробник не публікує.': 'The maker does not publish the limited-slip differentials’ locking ratios.',
   'кардан і чотири піввісі': 'driveshaft and four halfshafts',
   'Кардан несе обертання від міжосьового диференціала за коробкою до заднього моста: посередині його тримає проміжна опора, а карданні шарніри дають валу згинатися. До всіх чотирьох коліс ідуть піввісі з шарнірами рівних кутових швидкостей: передні від диференціала в коробці, задні від заднього моста.':
