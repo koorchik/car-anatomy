@@ -140,6 +140,8 @@ export function refusedKinds(
  * What the compiler lets through, written down so that nobody counts on it (docs/units.md). A line that stops
  * compiling here is good news: move it above. Never called.
  */
+// The any is one of the ways round shown here.
+// oxlint-disable-next-line typescript/no-explicit-any
 export function unseen(m: Metres, mm: Millimetres, celsius: Celsius, ax: MetresPerS2, ay: MetresPerS2, absolute: BarAbsolute, n: number, anything: any): void {
   const takesMetres = (_: Metres): void => {};
   // Two units in one sum, one comparison, one Math.max.
@@ -153,6 +155,7 @@ export function unseen(m: Metres, mm: Millimetres, celsius: Celsius, ax: MetresP
   felt(ay, ax);
   // any, a way round by number (said aloud, or by a choice between a quantity and a number), and a mixed array under
   // an assertion.
+  // oxlint-disable-next-line typescript/no-unsafe-argument
   takesMetres(anything);
   takesMetres(mm as number as Metres);
   takesMetres(Metres(n > 0 ? mm : n));
