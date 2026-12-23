@@ -303,7 +303,7 @@ export class PitchScene {
       design,
       carId,
       name: choice.car ? choice.car.link.name : pageName(choice.page.id),
-      propshaft: hasPropshaft(design, carId, choice.car ? null : choice.page.id),
+      propshaft: hasPropshaft(design, choice.car, choice.car ? null : choice.page.id),
     };
   }
 
