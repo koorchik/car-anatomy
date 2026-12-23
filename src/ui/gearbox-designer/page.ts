@@ -25,6 +25,7 @@ import { compareGearboxMetrics, gearboxMetrics, gearboxSnapshot, type GearboxMet
 import { geometryKey } from '../../gearbox-designer/to-spec.ts';
 import { t } from '../../i18n/t.ts';
 import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
+import { CARS } from '../../data/cars.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { TitleState } from '../../shell/title-block.ts';
@@ -132,7 +133,7 @@ export class GearboxDesignerPage {
 
   /** What the TitleBlock shows (title.ts): 'Put in the car' among the actions when the visitor came from the car builder. */
   titleState(): TitleState {
-    return gearboxDesignerTitle(this.design, cameFromCar(router.current) ? () => this.putInCar() : null);
+    return gearboxDesignerTitle(this.design, cameFromCar(router.current) ? () => this.putInCar() : null, CARS[router.current.query.car ?? '']);
   }
 
   /** Back into the car builder's build with this gearbox (whole-car plan, the way there and back). */
