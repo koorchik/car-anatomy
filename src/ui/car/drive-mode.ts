@@ -571,7 +571,13 @@ export class DriveMode {
     if (this.choice?.kind !== 'build') return `${base}${centre}`;
     const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
     const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';
-    const drawn = perf.build.driveline ? ` ${t('На моделі привід донора: іншого приводу 3D поки не малює.')}` : '';
+    const axles = perf.build.driveline;
+    const driven = !axles
+      ? ''
+      : axles.driven === 'both'
+        ? t('Привід збірки повний, на передню вісь іде {pct} % моменту.', { pct: num(axles.frontShare * 100) })
+        : axles.driven === 'front' ? t('Привід збірки передній.') : t('Привід збірки задній.');
+    const drawn = driven && ` ${driven} ${t('На моделі привід донора: іншого приводу 3D поки не малює.')}`;
     return `${build}${shown}${drawn} ${base}${centre}`;
   }
 
