@@ -94,8 +94,8 @@ export function diagnoseDriveline(p: DrivelinePerformance): Finding[] {
   if (p.clutch && p.clutch.capacityNm < SHORT * p.clutch.needNm) {
     add('clutch-short', p.clutch.capacityNm < p.clutch.needNm / 2 ? 'warning' : 'note', { need: p.clutch.needNm, capacity: p.clutch.capacityNm, share: p.clutch.share, ideal: p.clutch.idealShare }, p.clutch.axle);
   }
-  if (hangsOnCoupling(d) && d.couplingMode !== 'viscous' && d.overspeed < LEAD) add('coupling-no-lead', 'note', { overspeed: d.overspeed });
-  if (p.clutch && p.clutch.heatW > HEAT_W) add('coupling-heat', 'warning', { watts: p.clutch.heatW, overspeed: d.overspeed }, p.clutch.axle);
+  if (hangsOnCoupling(d) && d.couplingMode !== 'viscous' && p.clutch && p.clutch.lead < LEAD) add('coupling-no-lead', 'note', { lead: p.clutch.lead }, p.clutch.axle);
+  if (p.clutch && p.clutch.heatW > HEAT_W) add('coupling-heat', 'warning', { watts: p.clutch.heatW, lead: p.clutch.lead }, p.clutch.axle);
 
   // Free gears hold the tyres to their share; a lock or a self-locking centre lets it move, by the lock's own reach.
   if (hasCentreGears(d)) {

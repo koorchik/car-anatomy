@@ -101,7 +101,9 @@ export interface ClutchDemand {
   idealShare: number;
   /** Time its clutches take to nine tenths of their capacity, s; null for a fluid, which waits for nobody. */
   readyS: number | null;
-  /** Heat its clutches make on a motorway for turning faster than the other axle, W; 0 for a fluid. */
+  /** How far the second axle runs ahead of the road with its clutches shut, by its gears and both axles' tyres, as a share; 0 for a fluid. */
+  lead: number;
+  /** Heat its clutches make on a motorway for that lead, W. */
   heatW: number;
 }
 
@@ -184,44 +186,77 @@ function splitOf(d: DrivelineDesign, power: GearedPower | MotorPower): number {
   return d.cls === 'permanent' ? d.centreSplit : d.primary === 'front' ? 1 : 0;
 }
 
-/** Force of the engine at the tyres in its lowest gear and range at the launch speed, or of the motors at a standstill, N. */
-function lowestForceN(d: DrivelineDesign, power: GearedPower | MotorPower): number {
+/** The low range over the high one of the transfer case the car has: with one driven axle it has none, whatever the design's field keeps. */
+const lowRange = ({ transfer }: Driveline): number => (transfer ? transfer.low / transfer.high : 1);
+
+/** Force of the engine at the tyres in its lowest gear and the high range at the launch speed, or of the motors at a standstill, N. */
+function firstGearN(power: GearedPower | MotorPower): number {
   if (power.kind === 'motors') return power.frontN(0) + power.rearN(0);
-  return gearedForceN(power, power.gears[0]!, fullLoadTorque(power.map, power.launchOmega), power.launchOmega) * d.low;
+  return gearedForceN(power, power.gears[0]!, fullLoadTorque(power.map, power.launchOmega), power.launchOmega);
 }
 
-/** The most an axle holds with one of its wheels on ice, N: `iceN` and `dryN` are the two tyres' peaks. */
-export function icyAxleN(device: AxleDevice, iceN: number, dryN: number, radiusM: number, brakeN: number): number {
-  // What the ice carries, and what the brake of the spinning wheel adds to it for the differential to go by.
-  const low = iceN + brakeN;
+/** An axle with one wheel on ice, as forces at its tyres: what the dry wheel gets, and what the brake takes of the spinning one's halfshaft, N. */
+interface IcyAxle {
+  dryN: number;
+  brakeN: number;
+}
+
+/**
+ * What an axle's device leaves the dry wheel of an axle whose other one spins on ice; `iceN` and `dryN` are the two tyres'
+ * peaks, `brakeN` the most the brake of the spinning wheel can hold, of which it takes what the dry tyre can use.
+ */
+function icyAxle(device: AxleDevice, iceN: number, dryN: number, radiusM: number, brakeN: number): IcyAxle {
+  // The dry wheel gets bias·(ice + brake) + restN.
+  const biased = (bias: number, restN: number): IcyAxle => {
+    const brake = Math.min(brakeN, Math.max(0, (dryN - restN) / bias - iceN));
+    return { dryN: Math.min(dryN, bias * (iceN + brake) + restN), brakeN: brake };
+  };
   switch (device.kind) {
     case 'open':
-      return iceN + Math.min(dryN, device.lock ? dryN : low);
+      return device.lock ? { dryN, brakeN: 0 } : biased(1, 0);
     case 'locked':
-      return iceN + dryN;
+      return { dryN, brakeN: 0 };
     case 'twin-clutch':
-      return Math.min(iceN, device.maxNm / radiusM) + Math.min(dryN, device.maxNm / radiusM);
+      return { dryN: Math.min(dryN, device.maxNm / radiusM), brakeN: 0 };
     case 'superposition':
-      return iceN + Math.min(dryN, low + device.maxDeltaNm / radiusM);
+      return biased(1, device.maxDeltaNm / radiusM);
     case 'plate':
     case 'helical':
     case 'torsen': {
       // T_high − T_low = S·(T_high + T_low) + preload, so the bias ratio grows with what a preload holds at rest.
       const bias = biasRatio(device);
-      return iceN + Math.min(dryN, bias * low + (((bias + 1) / 2) * (device.preloadNm ?? 0)) / radiusM);
+      return biased(bias, (((bias + 1) / 2) * (device.preloadNm ?? 0)) / radiusM);
     }
     default:
-      return iceN + Math.min(dryN, low);
+      return biased(1, 0);
   }
 }
 
+/** The most of a function that rises to one top and falls after it, for x from 0 to `end`. */
+function topOf(f: (x: number) => number, end: number): number {
+  let [a, b] = [0, end];
+  for (let i = 0; i < 24 && b - a > 1; i++) {
+    const third = (b - a) / 3;
+    if (f(a + third) < f(b - third)) a += third;
+    else b -= third;
+  }
+  return Math.max(f(0), f((a + b) / 2), f(end));
+}
+
+/**
+ * The link shares torque, and the brake of a spinning wheel is a part of it: the engine has to bring it, and the gears
+ * between the axles give the other axle its share of it as of any other. So the link and the engine bound the drive T with
+ * the brake in it, and what climbs is T less the brake.
+ */
 function iceGrade(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, power: GearedPower | MotorPower): IceGrade {
   const { massKg, table, driveline, radii } = car;
   const weight = massKg * G;
   const lever = car.cgHeightM / car.body.body.wheelbaseM;
-  const pull = lowestForceN(d, power);
+  const pull = firstGearN(power) * lowRange(driveline);
   // The wheels on ice spin, so the clutches have had the slip and the time they need.
   const law = lawOf(d, parts, { t: 60, v: 0, slip: 1, locked: true });
+  // An axle has no more than its own motor gives it.
+  const most: LinkLaw = power.kind === 'motors' ? { ...law, capFrontN: Math.min(law.capFrontN, power.frontN(0)), capRearN: Math.min(law.capRearN, power.rearN(0)) } : law;
   let worst: IceGrade | null = null;
   for (const icy of AXLES) {
     if (!drives(d, icy)) continue;
@@ -231,16 +266,25 @@ function iceGrade(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, p
     for (let pass = 0; pass < 14; pass++) {
       const across = weight * Math.cos(theta);
       const rearLoad = Math.min(across, across * (1 - car.frontShare) + weight * Math.sin(theta) * lever);
-      const hold = (name: AxleName): number => {
-        if (!drives(d, name)) return 0;
-        const dryN = table.peakN((name === 'rear' ? rearLoad : across - rearLoad) / 2);
-        if (name !== icy) return 2 * dryN;
-        const staticShare = name === 'front' ? car.frontShare : 1 - car.frontShare;
-        return icyAxleN(driveline[name]!.device, dryN * SURFACE_MU.ice, dryN, radii[name], d.edl ? (BRAKE_GRIP * weight * staticShare) / 2 : 0);
-      };
-      const grip = mostThrustN(law, hold('front'), hold('rear'));
-      by = grip <= pull ? 'grip' : 'power';
-      const sine = (Math.min(grip, pull) - car.roadLoad.a) / weight;
+      const dryN = (name: AxleName): number => (drives(d, name) ? table.peakN((name === 'rear' ? rearLoad : across - rearLoad) / 2) : 0);
+      const wheelN = dryN(icy);
+      const iceN = wheelN * SURFACE_MU.ice;
+      const { device } = driveline[icy]!;
+      const staticShare = icy === 'front' ? car.frontShare : 1 - car.frontShare;
+      const mostBrakeN = d.edl ? icyAxle(device, iceN, wheelN, radii[icy], (BRAKE_GRIP * weight * staticShare) / 2).brakeN : 0;
+      const otherN = 2 * dryN(otherAxle(icy));
+      const climbs = (bounds: LinkLaw, limitN: number): number =>
+        topOf((brakeN) => {
+          const axle = icyAxle(device, iceN, wheelN, radii[icy], brakeN);
+          // The ice holds its tyre's peak, or as much as a clutch of its own passes to it.
+          const low = device.kind === 'twin-clutch' ? Math.min(iceN, device.maxNm / radii[icy]) : iceN;
+          const icyN = low + axle.brakeN + axle.dryN;
+          return Math.min(limitN, icy === 'front' ? mostThrustN(bounds, icyN, otherN) : mostThrustN(bounds, otherN, icyN)) - axle.brakeN;
+        }, mostBrakeN);
+      const grip = climbs(law, Number.POSITIVE_INFINITY);
+      const has = climbs(most, pull);
+      by = has < grip - 1 ? 'power' : 'grip';
+      const sine = (has - car.roadLoad.a) / weight;
       theta = Math.asin(Math.max(-0.99, Math.min(0.99, sine)));
     }
     const grade = Math.tan(theta);
@@ -316,7 +360,10 @@ function circle(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, pow
       const geometry = { overspeed: device.overspeed, trackM, wheelbaseM: body.wheelbaseM };
       dead = twinClutchNoDrive(geometry);
       const now = twinClutchNoDrive(withFrontSlip(geometry, Math.max(0, slip)));
-      delta = now && R > now.from && R < now.to ? 0 : Math.min(asked, gas[axle] * radiusM, 2 * most);
+      // Each clutch holds its own wheel's half and what is moved to it, up to its capacity.
+      const all = gas[axle] * radiusM;
+      const across = Math.min(asked, all);
+      delta = now && R > now.from && R < now.to ? 0 : Math.max(0, Math.min(most, (all + across) / 2) - (all - across) / 2);
     } else {
       const least = superpositionMinRadius(device.ratio, trackM);
       dead = { from: 0, to: least };
@@ -398,7 +445,8 @@ function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | nul
     capacityNm: holds / k,
     share: Math.min(1, bound === 0 ? holds / thrust : bound, holds / thrust),
     readyS: lagS === null ? null : lagS * Math.LN10,
-    heatW: slipsAhead(d) ? roadLoadN(car.roadLoad, CRUISE_MS, 0) * CRUISE_MS * HUNG_SHARE * d.overspeed : 0,
+    lead: leadOf(d, parts),
+    heatW: roadLoadN(car.roadLoad, CRUISE_MS, 0) * CRUISE_MS * HUNG_SHARE * Math.abs(leadOf(d, parts)),
   };
 }
 
@@ -409,11 +457,20 @@ const LOSS = { joint: 0.005, takeOff: 0.02, hub: 0.02, idle: 0.01 } as const;
 const HUNG_SHARE = 0.3;
 /** Speed of a motorway cruise, m/s. */
 const CRUISE_MS = 130 / 3.6;
-/** Whether clutches stand between the axles and run on the lead of one of them. */
-const slipsAhead = (d: DrivelineDesign): boolean => d.cls === 'coupling' && (d.couplingMode !== 'viscous' || twinClutchAxle(d) !== null);
+/**
+ * The lead that clutches between the axles run on: a unit's own overspeed, or what the gears of a hung-on axle and the
+ * tyres of both make of it (couplingLead in awd.ts); 0 for a fluid and for a link without clutches.
+ */
+function leadOf(d: DrivelineDesign, parts: LinkParts | null): number {
+  if (!parts || d.cls !== 'coupling') return 0;
+  if (twinClutchAxle(d)) return d.overspeed;
+  if (d.couplingMode === 'viscous') return 0;
+  const way = (axle: AxleName): number => parts[axle].radiusM / parts[axle].ratio;
+  return way(otherAxle(d.primary)) / way(d.primary) - 1;
+}
 
 /** Share of the torque at the gearbox's output (or the motors') that reaches the wheels, cruising; `front`: the axles' split. */
-function efficiencyOf(d: DrivelineDesign, driveline: Driveline, front: number): number {
+function efficiencyOf(d: DrivelineDesign, driveline: Driveline, parts: LinkParts | null, front: number): number {
   const electric = d.cls === 'electric';
   const both = d.driven === 'both';
   const second: AxleName = d.cls === 'permanent' ? 'rear' : otherAxle(d.primary);
@@ -428,7 +485,7 @@ function efficiencyOf(d: DrivelineDesign, driveline: Driveline, front: number): 
     sum += (name === 'front' ? front : 1 - front) * eta;
   }
   if (!both || electric || d.cls === 'permanent') return sum;
-  return sum - LOSS.idle - (slipsAhead(d) ? HUNG_SHARE * d.overspeed : 0);
+  return sum - LOSS.idle - HUNG_SHARE * Math.abs(leadOf(d, parts));
 }
 
 const references = new Map<string, readonly number[]>();
@@ -441,7 +498,9 @@ function rankOf(d: DrivelineDesign, own: number): { place: number; of: number } 
     const plain = { ...factoryDesign(d.donor), deviceF: 'open', deviceR: 'open', overspeed: 0 } as const;
     known = ([['front', 'permanent', 1], ['rear', 'permanent', 0], ['both', 'permanent', 0.5], ['both', 'coupling', null]] as const).flatMap(([driven, cls, front]) => {
       const other = resolveDriveline({ ...plain, driven, cls, centreSplit: 0.5 });
-      return other.driven === driven ? [efficiencyOf(other, designToDriveline(other), front ?? (other.primary === 'front' ? 1 : 0))] : [];
+      if (other.driven !== driven) return [];
+      const driveline = designToDriveline(other);
+      return [efficiencyOf(other, driveline, partsOf(other, driveline, tyreRadiiM(donorOf(d.donor).car)), front ?? (other.primary === 'front' ? 1 : 0))];
     });
     references.set(d.donor, known);
   }
@@ -456,7 +515,8 @@ function launchOf(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, p
   return quasiLaunch({ massKg, frontShare, cgHeightM, wheelbaseM: car.body.body.wheelbaseM, roadLoad, tyre: table }, power, (t, v) => lawOf(d, parts, { t, v, slip, locked: false }), mu);
 }
 
-const partsOf = (d: DrivelineDesign, car: DesignCar): LinkParts | null => (d.driven === 'both' && d.cls !== 'electric' ? linkPartsOf(car.driveline, car.radii) : null);
+const partsOf = (d: DrivelineDesign, driveline: Driveline, radii: Record<AxleName, number>): LinkParts | null =>
+  d.driven === 'both' && d.cls !== 'electric' ? linkPartsOf(driveline, radii) : null;
 
 const factoryRuns = new Map<string, QuasiLaunch>();
 
@@ -466,7 +526,7 @@ function factoryRun(donor: string): QuasiLaunch {
   if (!run) {
     const d = factoryDesign(donor);
     const car = designCar(d);
-    factoryRuns.set(donor, (run = launchOf(d, car, partsOf(d, car), powerOf(d, car.massKg, launchShare(d)), 'dry')));
+    factoryRuns.set(donor, (run = launchOf(d, car, partsOf(d, car.driveline, car.radii), powerOf(d, car.massKg, launchShare(d)), 'dry')));
   }
   return run;
 }
@@ -482,15 +542,16 @@ export interface EvaluateOptions {
 export function evaluateDriveline(d: DrivelineDesign, { siteTo100S }: EvaluateOptions = {}): DrivelinePerformance {
   const car = designCar(d);
   const { driveline, massKg, table } = car;
-  const parts = partsOf(d, car);
+  const parts = partsOf(d, car.driveline, car.radii);
   const power = powerOf(d, massKg, launchShare(d));
   const dry = launchOf(d, car, parts, power, 'dry');
   const snow = launchOf(d, car, parts, power, 'snow');
   const model = siteTo100S ? factoryRun(d.donor).toHundredS : null;
   const anchored = model !== null && dry.toHundredS !== null;
   const front = splitOf(d, power);
-  const efficiency = efficiencyOf(d, driveline, front);
-  const pull = lowestForceN(d, power);
+  const efficiency = efficiencyOf(d, driveline, parts, front);
+  const first = firstGearN(power);
+  const low = lowRange(driveline);
   const { gas, vectoring } = circle(d, car, parts, power);
   const ideal = (mu: number): number =>
     idealFrontShare({ massKg, frontShare: car.frontShare, wheelbaseM: car.body.body.wheelbaseM, cgHeightM: car.cgHeightM, peakMu: (n) => (mu * table.peakN(n)) / n, wheelPowerW: 0, resistanceN: () => 0 });
@@ -500,13 +561,13 @@ export function evaluateDriveline(d: DrivelineDesign, { siteTo100S }: EvaluateOp
     dry: { ...dry, surface: 'dry', anchored, ...(anchored ? { toHundredS: siteTo100S! * (dry.toHundredS! / model) } : {}) },
     snow: { ...snow, surface: 'snow', anchored: false },
     ice: iceGrade(d, car, parts, power),
-    pullG: pull / (massKg * G),
-    crawlKmh: power.kind === 'motors' ? null : ((1000 / RPM) * power.radiusM * 3.6) / (power.outside * power.gears[0]!.ratio * d.low),
+    pullG: (first * low) / (massKg * G),
+    crawlKmh: power.kind === 'motors' ? null : ((1000 / RPM) * power.radiusM * 3.6) / (power.outside * power.gears[0]!.ratio * low),
     gas,
     windup: windupOf(car, parts),
     split: front,
     idealSplit: { dry: ideal(SURFACE_MU.dry), snow: ideal(SURFACE_MU.snow) },
-    clutch: clutchDemand(d, car, parts, pull / d.low),
+    clutch: clutchDemand(d, car, parts, first),
     vectoring,
     efficiency,
     efficiencyRank: rankOf(d, efficiency),

@@ -2,8 +2,9 @@
 // made, the quick figures stand beside the runs they stand for, and every control has something to say.
 import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
+import { buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
 import { fourWheelDrive } from '../src/data/driveline-drive.ts';
-import { k2RunOf } from '../src/data/k2-car.ts';
+import { k2RunOf, withFigures } from '../src/data/k2-car.ts';
 import { anyK2RunOf, hasK2Run } from '../src/data/k2-electric.ts';
 import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { decodeDriveline, encodeDriveline } from '../src/drive-layout/designer/codec.ts';
@@ -18,8 +19,14 @@ import { DRIVELINE_PRESETS, presetById } from '../src/drive-layout/designer/pres
 import { causesPass, previewChange } from '../src/drive-layout/designer/sensitivity.ts';
 import { designToDriveline } from '../src/drive-layout/designer/to-driveline.ts';
 import { newK2Moment, sampleK2, waySlip, type K2Record } from '../src/drive-layout/k2-record.ts';
+import { couplingLead } from '../src/drivetrain/awd.ts';
+import { iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
+import { AwdRig } from '../src/drivetrain/awd-rig.ts';
 import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
+import { limitGrade } from '../src/drivetrain/diff-rig.ts';
+import { twoAxleDrive } from '../src/drivetrain/driveline.ts';
 import { awdCarOf } from '../src/drivetrain/driveline-record.ts';
+import { cgHeightM } from '../src/vehicle/car.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 
 const LC100 = 'toyota-land-cruiser-100';
@@ -255,6 +262,86 @@ describe('the quick figures', () => {
     expect([open, helical, centre, all]).toEqual([open, helical, centre, all].sort((a, b) => a - b));
     expect(grade(STI, { edl: true })).toBeGreaterThan(centre - 1e-9);
     expect(grade('porsche-718-cayman-gt4', { deviceR: 'open' })).toBeLessThan(grade('porsche-718-cayman-gt4'));
+  });
+
+  it('climb with a wheel on ice as the core\'s own limit grades say', () => {
+    const at = (id: string, patch: Partial<DrivelineDesign>) => evaluateDriveline(design(id, { cgHeightM: cgHeightM(carById(id)!), ...patch })).ice;
+    for (const [id, axle] of [['bmw-m3-e30', 'R'], ['civic-type-r-fk8', 'F']] as const) {
+      const drive = buildCarDrive(id);
+      expect(share(at(id, { [`device${axle}`]: 'open' }).grade, limitGrade(drive).grade), `${id} open`).toBeLessThan(0.01);
+      const helical = at(id, { [`device${axle}`]: 'helical', [`tbr${axle}`]: 2.5, [`preload${axle}`]: 0 });
+      expect(share(helical.grade, limitGrade(drive, { kind: 'helical', tbr: 2.5 }).grade), `${id} helical`).toBeLessThan(0.01);
+    }
+    // One wheel on ice behind an open differential leaves its axle no more than two of them would.
+    const free = at(STI, { deviceF: 'open', deviceR: 'open', centreLock: false, centreSplit: 0.6 });
+    expect(free.axle).toBe('front');
+    expect(share(free.grade, iceFrontLimitGrade(buildAwdDrive(STI), 0.6))).toBeLessThan(0.01);
+  });
+
+  it('count the brake of a spinning wheel as torque the centre gears share, as the rig does', () => {
+    const d = design(STI, { deviceF: 'open', deviceR: 'open', centreLock: false, centreSplit: 0.5, edl: true });
+    const { car, ice } = evaluateDriveline(d);
+    expect(ice.axle).toBe('rear');
+    // By hand: each side of the icy axle carries the ice's force and the brake's, the other axle as much again.
+    const { massKg, frontShare } = car;
+    const theta = Math.atan(ice.grade);
+    const load = massKg * 9.81 * (Math.cos(theta) * (1 - frontShare) + (Math.sin(theta) * d.cgHeightM) / car.body.body.wheelbaseM);
+    const iceN = SURFACE_MU.ice * car.table.peakN(load / 2);
+    const brakeN = (0.7 * massKg * 9.81 * (1 - frontShare)) / 2;
+    expect(share(massKg * 9.81 * Math.sin(theta) + car.roadLoad.a, 4 * iceN + 3 * brakeN)).toBeLessThan(0.01);
+    const donor = donorOf(STI);
+    if (donor.kind !== 'engine') throw new Error('an engine turns the STI');
+    const records = { car: withFigures(donor.car, { massKg, frontShare, cgHeightM: d.cgHeightM }), driveline: designToDriveline(d), gearbox: donor.gearbox, map: donor.map };
+    const gains = (grade: number): number => {
+      const rig = new AwdRig({ build: (o) => ({ ...twoAxleDrive(records, o), tyre: donor.tyre }) });
+      rig.setBrakeControl({ edl: true, vectoring: false });
+      rig.setGround(2, 'ice');
+      rig.setGrade(grade);
+      rig.go(true);
+      rig.advance(8);
+      const { v } = rig.chassis;
+      rig.advance(1);
+      return rig.chassis.v > 0.05 ? rig.chassis.v - v : -1;
+    };
+    expect(gains(0.9 * ice.grade)).toBeGreaterThan(-1e-3);
+    expect(gains(1.1 * ice.grade)).toBeLessThan(-1e-3);
+  }, 60_000);
+
+  it('give an axle no more than its own motor has', () => {
+    const tesla = 'tesla-model-3-lr-awd';
+    const weak = evaluateDriveline(design(tesla, { motorNmR: 50, motorKwR: 30 }));
+    // With a front wheel on ice the rear motor's 50 N·m through 9:1 and what the ice holds twice are all there is.
+    const rearN = (50 * 9) / weak.car.radii.rear;
+    const { massKg, frontShare, table } = weak.car;
+    const most = (rearN + 2 * SURFACE_MU.ice * table.peakN((massKg * 9.81 * frontShare) / 2)) / (massKg * 9.81);
+    expect(weak.ice).toMatchObject({ axle: 'front', by: 'power' });
+    expect(weak.ice.grade).toBeGreaterThan(0);
+    expect(weak.ice.grade).toBeLessThan(Math.tan(Math.asin(most)));
+  });
+
+  it('take the low range away with the transfer case', () => {
+    const own = evaluateDriveline(factoryDesign(LC100));
+    const two = evaluateDriveline(design(LC100, { driven: 'rear' }));
+    expect(designToDriveline(two.design).transfer).toBeNull();
+    expect(two.crawlKmh! / own.crawlKmh!).toBeCloseTo(factoryDesign(LC100).low, 2);
+    expect(two.pullG).toBeLessThan(own.pullG / 2);
+  });
+
+  it('move no more torque across a twin-clutch axle than one clutch holds', () => {
+    const focus = 'ford-focus-rs-mk3';
+    for (const clutchNmR of [200, 400, 600, 1500]) {
+      const p = evaluateDriveline(design(focus, { clutchNmR }));
+      expect(p.vectoring!.yawNm, `${clutchNmR}`).toBeGreaterThan(0);
+      expect(p.vectoring!.yawNm, `${clutchNmR}`).toBeLessThanOrEqual((clutchNmR * p.car.body.body.trackRearM) / (2 * p.car.radii.rear) + 1e-6);
+    }
+  });
+
+  it('run a coupling on the lead its gears and tyres make, not on its overspeed alone', () => {
+    const c4 = 'porsche-911-carrera-4-992';
+    const { clutch } = evaluateDriveline(factoryDesign(c4));
+    expect(clutch!.lead).toBeCloseTo(couplingLead(fourWheelDrive(c4)!)!, 9);
+    expect(clutch!.lead).toBeGreaterThan(factoryDesign(c4).overspeed);
+    expect(evaluateDriveline(design(c4, { overspeed: 0 })).clutch!.heatW).toBeGreaterThan(0);
   });
 
   it('rank the losses: one driven axle loses the least, two axles for good the most', () => {
