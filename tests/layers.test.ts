@@ -11,8 +11,11 @@
 // entry nobody needs any more fails the test, so the list only gets shorter. The sources are read as text (readFileSync
 // in import-graph.ts), so a run of only the tests a change can reach must pick this one by hand.
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseSync } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { chain, filesUnder, importsOf, reachable, referencesOf, type Reference } from './import-graph.ts';
+import { chain, filesUnder, importsOf, reachable, referencesOf, ROOT, targetOf, type Reference } from './import-graph.ts';
 
 type Layer = 'core' | 'sound' | 'soundHost' | 'model' | 'data' | 'i18n' | 'scene' | 'ui' | 'home' | 'shell' | 'main' | 'three' | 'package';
 
@@ -119,6 +122,23 @@ describe('the layers of src', () => {
     const refs = FILES.flatMap(referencesOf);
     for (const kind of ['type', 'value', 'lazy', 'worker'] as const) expect(refs.some((r) => r.kind === kind), kind).toBe(true);
     expect(refs.some((r) => r.to === 'three')).toBe(true);
+  });
+
+  it('misses no import the parser finds', () => {
+    // The graph is read with regular expressions: a comment or a string that hides an import from them would hide the
+    // arrow too, here and in every other test of the graph.
+    const missed = FILES.flatMap((file) => {
+      const text = readFileSync(join(ROOT, file), 'utf8');
+      const { staticImports, staticExports, dynamicImports } = parseSync(file, text).module;
+      const specs = [
+        ...staticImports.map((i) => i.moduleRequest.value),
+        ...staticExports.flatMap((e) => e.entries.flatMap((entry) => entry.moduleRequest?.value ?? [])),
+        ...dynamicImports.map((i) => text.slice(i.moduleRequest.start + 1, i.moduleRequest.end - 1)),
+      ];
+      const seen = new Set(referencesOf(file).map((r) => r.to));
+      return specs.filter((spec) => !seen.has(targetOf(file, spec))).map((spec) => `${file} → ${spec}`);
+    });
+    expect(missed).toEqual([]);
   });
 
   it('points every arrow the way of the plan, but for the exceptions named here', () => {

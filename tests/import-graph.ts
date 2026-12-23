@@ -24,14 +24,14 @@ const WITH_DICTIONARIES = /withDictionaries\(\s*\[([^\]]*)\]\s*,\s*\(\)\s*=>\s*i
 
 /** Every import and re-export, and what it says between the keyword and the `from`. */
 const ANY = /^[ \t]*(?:import|export)[ \t]+(?:([^;=()'"]*?)[ \t\n}*]from[ \t]*)?['"]([^'"]+)['"]/gm;
+/** Every import('…'), with the `typeof` before it if there is one. */
+const ANY_CALL = /\b(typeof\s+)?import\(\s*['"]([^'"]+)['"]\s*\)/g;
 
-/** Whole lines of comment go: they may name an import as an example. */
-const code = (text: string): string =>
-  text
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n')
-    .filter((line) => !/^\s*\/\//.test(line))
-    .join('\n');
+/**
+ * Comments go: they may name an import as an example. In one pass, whichever opens first: a line comment that names
+ * `layouts/*.ts` opens no block comment, which would swallow the imports down to the next one's end.
+ */
+const code = (text: string): string => text.replace(/^[ \t]*\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
 
 const resolveFrom = (file: string, spec: string): string | null => {
   // A worker's own bundle (?worker&url) is a URL here, not code of this graph.
@@ -72,19 +72,22 @@ export interface Reference {
   kind: 'type' | 'value' | 'lazy' | 'worker';
 }
 
+/** What a specifier in a file names: a repo-relative path, or a package as it stands. */
+export const targetOf = (file: string, spec: string): string => (spec.startsWith('.') ? rel(join(dirname(join(ROOT, file)), spec.split('?')[0]!)) : spec);
+
 /** Everything a repo-relative TypeScript file refers to, with types and packages. */
 export function referencesOf(file: string): Reference[] {
   const text = code(readFileSync(join(ROOT, file), 'utf8'));
-  const at = (spec: string): string => (spec.startsWith('.') ? rel(join(dirname(join(ROOT, file)), spec.split('?')[0]!)) : spec);
+  const at = (spec: string): string => targetOf(file, spec);
   const out: Reference[] = [];
   for (const m of text.matchAll(ANY)) {
     const spec = m[2]!;
     out.push({ to: at(spec), kind: spec.includes('?worker') ? 'worker' : /^type[ \t{*]/.test(m[1] ?? '') ? 'type' : 'value' });
   }
-  for (const m of text.matchAll(DYNAMIC)) {
-    // `import('…').Name` with no await before it is a type.
-    const type = /^\.[A-Z]/.test(text.slice(m.index + m[0].length));
-    out.push({ to: at(m[1]!), kind: type ? 'type' : 'lazy' });
+  for (const m of text.matchAll(ANY_CALL)) {
+    // `import('…').Name` and `typeof import('…')` are types.
+    const type = m[1] !== undefined || /^\.[A-Z]/.test(text.slice(m.index + m[0].length));
+    out.push({ to: at(m[2]!), kind: type ? 'type' : 'lazy' });
   }
   for (const m of text.matchAll(/new URL\(\s*['"](\.[^'"]+\.ts)['"]\s*,\s*import\.meta\.url/g)) out.push({ to: at(m[1]!), kind: 'worker' });
   return out;
