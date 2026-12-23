@@ -8,6 +8,7 @@ import { VECTORING_ARTICLE } from '../src/data/drive-layouts/vectoring.ts';
 import { drivelineRecords } from '../src/data/driveline-drive.ts';
 import { centreLevelsOf } from '../src/data/centre-levels.ts';
 import { k2RunOf, type K2Request } from '../src/data/k2-car.ts';
+import { tightestRadiusM } from '../src/data/tight-turns.ts';
 import { fourStockOf } from '../src/drive-layout/awd-flow.ts';
 import { CORNER_DRIVER, GAS_S } from '../src/drive-layout/corner.ts';
 import { stockOf } from '../src/drive-layout/flow-rig.ts';
@@ -18,7 +19,7 @@ import {
   type VectorCar, type VectorFigures, type VectorSetup,
 } from '../src/drive-layout/vector.ts';
 import { twinClutchNoDrive, withFrontSlip, type TwinClutchGeometry } from '../src/drive-layout/vectoring-limits.ts';
-import { AUDI_STAGE, DEAD_M, figuresOf, limitsText, TIGHT_M, vectorRace, vectorSteps, WIDE_M, type VectorLaneId, type VectorRace } from '../src/ui/drivetrains/layout/vector-race.ts';
+import { AUDI_STAGE, DEAD_M, figuresOf, limitsText, lockText, TIGHT_M, vectorRace, vectorSteps, WIDE_M, type VectorLaneId, type VectorRace } from '../src/ui/drivetrains/layout/vector-race.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 
 const FOCUS = 'ford-focus-rs-mk3';
@@ -191,8 +192,21 @@ describe('the scene of the vector', () => {
   it('says the radii in every case the lead may give', () => {
     expect(limitsText(raceIn(FOCUS))).toMatch(/від 4,9 до 37 м/);
     expect(limitsText(raceIn(FOCUS, {}, 0.08))).toContain('на кожному радіусі');
-    expect(limitsText(raceIn(FOCUS, {}, 0))).toContain('Без випередження');
+    expect(limitsText(raceIn(FOCUS, {}, 0))).toContain('без випередження');
     expect(limitsText(raceIn(GT4))).toBe('');
+    for (const lead of [0, 0.018, 0.08]) expect(limitsText(raceIn(FOCUS, {}, lead))).toContain('без ковзання шин');
+  });
+
+  it('plays its tight step on a circle the car can turn, and says where the slider goes past it', () => {
+    // Ford: 11.8 m kerb to kerb, by the outer front wheel.
+    const least = tightestRadiusM(FOCUS)!;
+    expect(Math.hypot(least + body.trackFrontM / 2, body.wheelbaseM)).toBeCloseTo(5.9, 6);
+    expect(Math.abs(TIGHT_M - least)).toBeLessThan(0.05);
+    expect(TIGHT_M).toBeLessThan(twinClutchNoDrive(record)!.from);
+    expect(lockText(raceIn(FOCUS, { radiusM: TIGHT_M }))).toBe('');
+    expect(lockText(raceIn(FOCUS, { radiusM: 4 }))).toContain('4,5 м');
+    expect(lockText(raceIn(GT4, { radiusM: 4 }))).toContain('4,4 м');
+    expect(lockText(raceIn(GT4, { radiusM: DEAD_M }))).toBe('');
   });
 
   it('runs every step and says figures that bear its title out', RUNS, () => {

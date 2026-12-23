@@ -42,7 +42,7 @@ import { RadiusChart, type RadiusDot } from './radius-chart.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 import { TimeChart } from './time-chart.ts';
-import { figuresOf, limitsText, vectorRace, vectorSteps, vectorTurnText, type VectorLane, type VectorLaneId, type VectorRace, type VectorStep } from './vector-race.ts';
+import { figuresOf, limitsText, lockText, radiusText, vectorRace, vectorSteps, vectorTurnText, type VectorLane, type VectorLaneId, type VectorRace, type VectorStep } from './vector-race.ts';
 import '../lanes.css';
 import './vector.css';
 
@@ -541,7 +541,7 @@ export class VectorScene implements LayoutScene {
     const clutches = race.overspeed !== null;
     const figures = runs && figuresOf(race, runs);
     const texts: Record<VectorNumber, [string, string]> = {
-      radiusM: [t('{r} м', { r: num(vector.radiusM) }), t('{v} км/год: на кожному радіусі бічне прискорення те саме, {g} g', { v: num(vectorSpeedKmh(vector.radiusM)), g: num(VECTOR_LATERAL_G, 1) })],
+      radiusM: [t('{r} м', { r: radiusText(vector.radiusM) }), [t('{v} км/год: на кожному радіусі бічне прискорення те саме, {g} g', { v: num(vectorSpeedKmh(vector.radiusM)), g: num(VECTOR_LATERAL_G, 1) }), lockText(race)].filter(Boolean).join('. ')],
       pullG: [t('{n} g', { n: num(vector.pullG, 2) }), t('з такою силою колеса штовхають авто, у частках його ваги')],
     };
     for (const key of NUMBERS) {
@@ -587,12 +587,12 @@ export class VectorScene implements LayoutScene {
       host.put(`${P}-cost-${k}-note`, !f ? '' : lane.id === 'open' || Math.abs(lost) < 0.05 ? t('{v} км/год', { v: num(f.speedMs * KMH, 1) }) : lost > 0 ? t('{v} км/год, на {d} повільніше', { v: num(f.speedMs * KMH, 1), d: num(lost, 1) }) : t('{v} км/год, на {d} швидше', { v: num(f.speedMs * KMH, 1), d: num(-lost, 1) }));
     }
     const uneven = runs?.some((r) => circleStart(r) === 'uneven');
-    host.put(`${P}-note`, [vectorTurnText(race), limitsText(race), ...(uneven ? [t('На такому тісному колі не кожне авто встигло піти зовсім рівно, тож числа тут гойдаються.')] : [])].filter(Boolean).join(' '));
+    host.put(`${P}-note`, [vectorTurnText(race), lockText(race), limitsText(race), ...(uneven ? [t('На такому тісному колі не кожне авто встигло піти зовсім рівно, тож числа тут гойдаються.')] : [])].filter(Boolean).join(' '));
     host.put(
       `${P}-unknown`,
       [
         clutches
-          ? t('Порівняння пристроїв — модель: усі їдуть на шасі того самого авто, без різниці в масі. Закони керування ілюстративні, бо виробники своїх не публікують. Гальма, які справжнє авто додає до муфт, показано окремо.')
+          ? t('Порівняння пристроїв — модель: усі їдуть на шасі того самого авто, без різниці в масі. Закони керування ілюстративні, бо виробники своїх не публікують. Гальма, які справжнє авто додає до муфт, показано окремо. Крапки ступеня й гальма на графіку вищі за лінії, бо керування додає дуги, коли авто повертає слабше, ніж просить кермо, а формула без ковзання шин цього не бачить.')
           : t('Закон гальма ілюстративний: Porsche пише лише, що воно вибірково пригальмовує внутрішнє заднє колесо.'),
         t('Кермо після газу стоїть, електронної стабілізації немає, майданчик рівний і сухий.'),
         ...(LAYOUT_CARS[host.records.car.id]!.standInChassis ? [t('Своєї підвіски цього авто на сайті ще немає, тут типова.')] : []),

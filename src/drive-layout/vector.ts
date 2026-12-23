@@ -34,7 +34,7 @@ export interface VectorSetup {
 export type VectorNumber = 'radiusM' | 'pullG';
 
 export const VECTOR_RANGES: Readonly<Record<VectorNumber, { min: number; max: number; step: number }>> = {
-  radiusM: { min: 4, max: 100, step: 1 },
+  radiusM: { min: 4, max: 100, step: 0.5 },
   pullG: { min: 0.05, max: 0.3, step: 0.05 },
 };
 

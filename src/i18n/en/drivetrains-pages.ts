@@ -718,11 +718,14 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Вільний': 'Open',
   'Накладальний ступінь': 'Superposition stage',
   'Ступінь': 'Stage',
-  'З випередженням {o} % корпус муфт швидший за зовнішнє колесо на кожному радіусі.': 'With an overspeed of {o}% the clutch housing is faster than the outer wheel on every radius.',
-  'Без випередження зовнішнє колесо переганяє корпус муфт на кожному радіусі, більшому за {from} м.':
-    'With no overspeed the outer wheel outruns the clutch housing on every radius over {from} m.',
-  'З випередженням {o} % зовнішнє колесо переганяє корпус муфт на радіусах від {from} до {to} м.':
-    'With an overspeed of {o}% the outer wheel outruns the clutch housing on radii from {from} to {to} m.',
+  'За формулою без ковзання шин, з випередженням {o} % корпус муфт швидший за зовнішнє колесо на кожному радіусі.':
+    'By the formula without tire slip, with an overspeed of {o}% the clutch housing is faster than the outer wheel on every radius.',
+  'За формулою без ковзання шин, без випередження зовнішнє колесо переганяє корпус муфт на кожному радіусі, більшому за {from} м.':
+    'By the formula without tire slip, with no overspeed the outer wheel outruns the clutch housing on every radius over {from} m.',
+  'За формулою без ковзання шин, з випередженням {o} % зовнішнє колесо переганяє корпус муфт на радіусах від {from} до {to} м.':
+    'By the formula without tire slip, with an overspeed of {o}% the outer wheel outruns the clutch housing on radii from {from} to {to} m.',
+  'Справжнє авто так тісно не повертає: його найменше коло близько {r} м за серединою задньої осі.':
+    'The real car does not turn this tightly: its smallest circle is about {r} m by the middle of the rear axle.',
   'Коло {r} м, {v} км/год, {g} g убік, тяга {pull} g.': 'A {r} m circle, {v} km/h, {g} g sideways, a thrust of {pull} g.',
   'Одне з авто зійшло з кола ще до газу, тож порівнювати ні з чим.': 'One of the cars left the circle before the gas, so there is nothing to compare with.',
   'Муфта штовхає зовнішнє колесо': 'The clutch pushes the outer wheel',
@@ -734,8 +737,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Стиснута муфта гальмує зовнішнє колесо, бо корпус повільніший за нього. Дуга розвертається: {nm}. Саме тому керування муфту відпускає.':
     'The closed clutch brakes the outer wheel, because the housing is slower than it. The yaw arc turns round: {nm}. This is why the control releases the clutch.',
   'На найтіснішому колі муфта знову штовхає': 'On the tightest circle the clutch pushes again',
-  'Передні колеса тут ідуть значно довшим шляхом, ніж задні, і кардан крутиться швидше. Корпус муфт знову переганяє зовнішнє колесо: {nm}.':
-    'Here the front wheels take a much longer way than the rear ones, and the driveshaft turns faster. The clutch housing outruns the outer wheel again: {nm}.',
+  'Передні колеса тут ідуть значно довшим шляхом, ніж задні, і кардан крутиться швидше. Корпус муфт знову переганяє зовнішнє колесо: {nm}. Тісніше Focus RS уже не повертає.':
+    'Here the front wheels take a much longer way than the rear ones, and the driveshaft turns faster. The clutch housing outruns the outer wheel again: {nm}. The Focus RS turns no tighter than this.',
   'Накладальний ступінь Audi': 'Audi’s superposition stage',
   'Він крутиться на 10 % швидше за корпус свого диференціала, тож штовхає зовнішнє колесо на всіх радіусах, більших за {r} м. Тут дуга {nm}, а муфти дають: {clutches}. Це модель на шасі того самого авто.':
     'It turns 10% faster than the case of its own differential, so it pushes the outer wheel on every radius over {r} m. Here the yaw moment is {nm}, while the clutches give: {clutches}. This is a model on the chassis of the same car.',
@@ -785,8 +788,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   '{v} км/год, на {d} повільніше': '{v} km/h, {d} slower',
   '{v} км/год, на {d} швидше': '{v} km/h, {d} faster',
   'На такому тісному колі не кожне авто встигло піти зовсім рівно, тож числа тут гойдаються.': 'On so tight a circle not every car has settled fully, so the figures sway here.',
-  'Порівняння пристроїв — модель: усі їдуть на шасі того самого авто, без різниці в масі. Закони керування ілюстративні, бо виробники своїх не публікують. Гальма, які справжнє авто додає до муфт, показано окремо.':
-    'The comparison of the devices is a model: all of them ride on the chassis of the same car, with no difference in mass. The control laws are illustrative, because the makers do not publish theirs. The brakes, which the real car adds to its clutches, are shown on their own.',
+  'Порівняння пристроїв — модель: усі їдуть на шасі того самого авто, без різниці в масі. Закони керування ілюстративні, бо виробники своїх не публікують. Гальма, які справжнє авто додає до муфт, показано окремо. Крапки ступеня й гальма на графіку вищі за лінії, бо керування додає дуги, коли авто повертає слабше, ніж просить кермо, а формула без ковзання шин цього не бачить.':
+    'The comparison of the devices is a model: all of them ride on the chassis of the same car, with no difference in mass. The control laws are illustrative, because the makers do not publish theirs. The brakes, which the real car adds to its clutches, are shown on their own. The dots of the stage and the brake in the chart lie above their lines, because the control adds yaw moment when the car turns less than the steering asks for, and the formula without tire slip does not see that.',
   'Закон гальма ілюстративний: Porsche пише лише, що воно вибірково пригальмовує внутрішнє заднє колесо.':
     'The brake’s law is illustrative: Porsche says only that it brakes the inner rear wheel selectively.',
   'Кермо після газу стоїть, електронної стабілізації немає, майданчик рівний і сухий.': 'After the gas the steering stays still, there is no electronic stability control, and the ground is flat and dry.',

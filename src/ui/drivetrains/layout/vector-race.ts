@@ -10,12 +10,13 @@
 // A car with a self-locking differential and Porsche's PTV (the 718 Cayman GT4) goes against itself without the brakes.
 
 import type { K2Devices, K2Request } from '../../../data/k2-car.ts';
+import { tightestRadiusM } from '../../../data/tight-turns.ts';
 import { buildOf } from '../../../drive-layout/edit-awd.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { circleStart } from '../../../drive-layout/corner.ts';
 import type { LaunchLane } from '../../../drive-layout/launch-bound.ts';
 import type { K2Record } from '../../../drive-layout/k2-record.ts';
-import { arcOf, brakeYawNm, fordSplit, FORD_SPLIT, superpositionYawNm, twinClutchYawNm, VECTOR_LATERAL_G, vectorFigures, vectorRun, vectorSpeedKmh, type VectorCar, type VectorFigures, type VectorSetup } from '../../../drive-layout/vector.ts';
+import { arcOf, brakeYawNm, fordSplit, FORD_SPLIT, superpositionYawNm, twinClutchYawNm, VECTOR_LATERAL_G, VECTOR_RANGES, vectorFigures, vectorRun, vectorSpeedKmh, type VectorCar, type VectorFigures, type VectorSetup } from '../../../drive-layout/vector.ts';
 import { superpositionMinRadius, twinClutchNoDrive, type NoDriveInterval, type TwinClutchGeometry } from '../../../drive-layout/vectoring-limits.ts';
 import { twoAxleDrive, type DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { VectoringUnit } from '../../../drivetrain/vectoring-axle.ts';
@@ -107,15 +108,27 @@ const KMH = 3.6;
 export function limitsText({ overspeed, dead }: VectorRace): string {
   if (overspeed === null) return '';
   const o = num(100 * overspeed, 1);
-  if (!dead) return t('З випередженням {o} % корпус муфт швидший за зовнішнє колесо на кожному радіусі.', { o });
+  if (!dead) return t('За формулою без ковзання шин, з випередженням {o} % корпус муфт швидший за зовнішнє колесо на кожному радіусі.', { o });
   return dead.to === Number.POSITIVE_INFINITY
-    ? t('Без випередження зовнішнє колесо переганяє корпус муфт на кожному радіусі, більшому за {from} м.', { from: num(dead.from, 1) })
-    : t('З випередженням {o} % зовнішнє колесо переганяє корпус муфт на радіусах від {from} до {to} м.', { o, from: num(dead.from, 1), to: num(dead.to) });
+    ? t('За формулою без ковзання шин, без випередження зовнішнє колесо переганяє корпус муфт на кожному радіусі, більшому за {from} м.', { from: num(dead.from, 1) })
+    : t('За формулою без ковзання шин, з випередженням {o} % зовнішнє колесо переганяє корпус муфт на радіусах від {from} до {to} м.', { o, from: num(dead.from, 1), to: num(dead.to) });
+}
+
+/** A radius of the slider, to its half metre. */
+export const radiusText = (r: number): string => num(r, Number.isInteger(r) ? 0 : 1);
+
+/** That the circle is tighter than the steering of the real car goes, if it is; the model's wheels turn further. */
+export function lockText({ records, vector }: VectorRace): string {
+  const least = tightestRadiusM(records.car.id);
+  // Half a step of the slider: the radius the maker's figure gives lies between two of its places.
+  return least === null || vector.radiusM > least - VECTOR_RANGES.radiusM.step / 2
+    ? ''
+    : t('Справжнє авто так тісно не повертає: його найменше коло близько {r} м за серединою задньої осі.', { r: num(least, 1) });
 }
 
 /** The turn every lane starts in. */
 export const vectorTurnText = ({ vector }: VectorRace): string =>
-  t('Коло {r} м, {v} км/год, {g} g убік, тяга {pull} g.', { r: num(vector.radiusM), v: num(vectorSpeedKmh(vector.radiusM)), g: num(VECTOR_LATERAL_G, 1), pull: num(vector.pullG, 2) });
+  t('Коло {r} м, {v} км/год, {g} g убік, тяга {pull} g.', { r: radiusText(vector.radiusM), v: num(vectorSpeedKmh(vector.radiusM)), g: num(VECTOR_LATERAL_G, 1), pull: num(vector.pullG, 2) });
 
 export interface VectorStep {
   readonly id: 'push' | 'let-go' | 'held' | 'tight' | 'stage' | 'brakes' | 'plates' | 'ptv';
@@ -125,10 +138,11 @@ export interface VectorStep {
   words(race: VectorRace, runs: readonly K2Record[] | null): DemoStep;
 }
 
-/** A turn every device answers in: under it the clutches push, between the roots they cannot, on the tightest they can again. */
+/** A turn every device answers in: under it the clutches push, between the roots they cannot, and on the tightest circle
+ *  the Focus RS can turn (tightestRadiusM), just under the lower root, they can again. */
 export const WIDE_M = 50;
 export const DEAD_M = 15;
-export const TIGHT_M = 4;
+export const TIGHT_M = 4.5;
 
 type Said = (f: (id: VectorLaneId) => VectorFigures, race: VectorRace) => string;
 
@@ -155,7 +169,7 @@ const CLUTCH_STEPS: readonly VectorStep[] = [
   step('held', 'clutches', { radiusM: DEAD_M, hold: true }, () => t('А якщо муфту не відпустити'), (f) =>
     t('Стиснута муфта гальмує зовнішнє колесо, бо корпус повільніший за нього. Дуга розвертається: {nm}. Саме тому керування муфту відпускає.', { nm: yawText(f('clutches').yawNm) })),
   step('tight', 'clutches', { radiusM: TIGHT_M, hold: false }, () => t('На найтіснішому колі муфта знову штовхає'), (f) =>
-    t('Передні колеса тут ідуть значно довшим шляхом, ніж задні, і кардан крутиться швидше. Корпус муфт знову переганяє зовнішнє колесо: {nm}.', { nm: yawText(f('clutches').yawNm) })),
+    t('Передні колеса тут ідуть значно довшим шляхом, ніж задні, і кардан крутиться швидше. Корпус муфт знову переганяє зовнішнє колесо: {nm}. Тісніше Focus RS уже не повертає.', { nm: yawText(f('clutches').yawNm) })),
   step('stage', 'stage', { radiusM: DEAD_M, hold: false }, () => t('Накладальний ступінь Audi'), (f, { records }) =>
     t('Він крутиться на 10 % швидше за корпус свого диференціала, тож штовхає зовнішнє колесо на всіх радіусах, більших за {r} м. Тут дуга {nm}, а муфти дають: {clutches}. Це модель на шасі того самого авто.', { r: num(superpositionMinRadius(AUDI_STAGE.ratio, records.car.body.trackRearM), 1), nm: yawText(f('stage').yawNm), clutches: yawText(f('clutches').yawNm) })),
   step('brakes', 'brakes', { radiusM: WIDE_M, hold: false }, () => t('Те саме гальмом'), (f) =>
