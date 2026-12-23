@@ -88,10 +88,19 @@ export function verticalStiffness(tyre: TyreVertical, pressureBar: number): numb
   return tyre.ktNm * (1 + PRESSURE_KT_SLOPE * (pressureBar - tyre.nominalBar) / tyre.nominalBar);
 }
 
-/** Contact patch length of a tyre pressed by `deflectionM`: the chord of the free circle, ℓ ≈ 2·√(2·r·δ). */
+/** The two numbers of patchLengthM: Q_RA1 and Q_RA2 of the MF 6.1 example file of a 255/55 R20 tyre (mfeval). */
+const PATCH_ROOT = 0.60147;
+const PATCH_LINEAR = 0.81974;
+
+/**
+ * Contact patch length of a tyre pressed by `deflectionM`, by the Magic Formula 6.1: half of it is
+ * r·(Q_RA2·δ/r + Q_RA1·√(δ/r)). One tyre's numbers stand for every tyre here [estimate]. Until stage P2 this was the
+ * chord of the free circle, 2·√(2·r·δ): 198 mm for a 245/40 R18 under 4 kN against 108 mm by this formula, because the
+ * carcass bends away from the road at both ends of the patch instead of being cut by it.
+ */
 export function patchLengthM(freeRadiusM: number, deflectionM: number): number {
-  const d = Math.max(0, deflectionM);
-  return 2 * Math.sqrt(Math.max(0, 2 * freeRadiusM * d - d * d));
+  const share = Math.max(0, deflectionM) / freeRadiusM;
+  return 2 * freeRadiusM * (PATCH_LINEAR * share + PATCH_ROOT * Math.sqrt(share));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -194,26 +203,44 @@ export const BRUSH_SLIP_STIFFNESS: Record<TyreId, number> = { classic: 20, stree
 export const TYRE_MU: Record<TyreId, number> = { classic: 0.8, street: 1.0, semi: 1.25, slick: 1.6 };
 
 /**
+ * What a whole car holds braking over what it holds on a skidpad. A measured road tyre has more of a peak along the road
+ * than across it, as its file says (PDX1/PDY1: 1.12 on the 245/40 R18, 1.16 on the 185/80 R14), and tests of road cars
+ * say the same: 1.02–1.15 over five cars with both figures in one magazine (docs/vehicle-model.md). TYRE_MU of the
+ * semi-slick and the slick comes from no such pair, and their sets are our variants, so they keep one μ both ways.
+ * Only the whole-chassis models brake by it (car-tyre.ts); the lap and the drivetrain hold μ in both directions.
+ */
+export const BRAKING_OVER_CORNERING: Record<TyreId, number> = {
+  classic: MF_185_80R14.PDX1 / MF_185_80R14.PDY1,
+  street: SEDAN_PAC02.PDX1 / SEDAN_PAC02.PDY1,
+  semi: 1,
+  slick: 1,
+};
+
+/** The street set with its cornering stiffness multiplied, and its slip stiffness as BRUSH_SLIP_STIFFNESS has it. */
+const stiffer = (cornering: number, slip: number): MfSet => ({
+  ...SEDAN_PAC02,
+  PKY1: SEDAN_PAC02.PKY1 * cornering,
+  PHY1: SEDAN_PAC02.PHY1 / cornering,
+  PHY2: SEDAN_PAC02.PHY2 / cornering,
+  PKX1: (SEDAN_PAC02.PKX1 * slip) / BRUSH_SLIP_STIFFNESS.street,
+});
+
+/**
  * The MF set of each tyre choice, before it is fitted to a car (tyre.ts sets LFZO, LMUX and LMUY from the car's load
  * and the lap's μ). Street and classic are the Chrono files. Semi-slick and slick are illustrative variants of the
- * street set (suspensions plan, the tyre section): the semi-slick 30 % more cornering stiffness, so it peaks at a smaller slip
- * angle; the slick twice the fall of μ with load (PDY2, PDX2) and twice the cornering stiffness, so it too peaks earlier
- * than the street tyre (research §4.1: 6–10° on road tyres, about 3° in F1). Slip stiffness along the road follows
- * BRUSH_SLIP_STIFFNESS. Our estimates, not tyre data.
+ * street set (suspensions plan, the tyre section): the semi-slick 30 % more cornering stiffness, the slick twice, so
+ * both peak at a smaller slip angle than the street tyre (research §4.1: 6–10° on road tyres, about 3° in F1). Slip
+ * stiffness along the road follows BRUSH_SLIP_STIFFNESS. Our estimates, not tyre data.
+ *
+ * What a variant does not claim it keeps from the measured set. The fall of μ with load (PDY2, PDX2) is the street
+ * tyre's: a peak F_z·(p1 + p2·dfz) turns over at 1/2 + p1/(2|p2|) nominal loads, 3.4 here, and doubling p2 for the slick
+ * brought that down to 1.95, inside what an outer wheel carries, so a slick held less than a semi-slick there. And the
+ * side force of a wheel rolling straight (ply steer and conicity, K_yα·PHY1) stays the measured newtons: the shift is
+ * divided by what the stiffness was multiplied by.
  */
 export const TYRE_SETS: Record<TyreId, MfSet> = {
   classic: MF_185_80R14,
   street: SEDAN_PAC02,
-  semi: {
-    ...SEDAN_PAC02,
-    PKY1: SEDAN_PAC02.PKY1 * 1.3,
-    PKX1: (SEDAN_PAC02.PKX1 * BRUSH_SLIP_STIFFNESS.semi) / BRUSH_SLIP_STIFFNESS.street,
-  },
-  slick: {
-    ...SEDAN_PAC02,
-    PDY2: SEDAN_PAC02.PDY2 * 2,
-    PDX2: SEDAN_PAC02.PDX2 * 2,
-    PKY1: SEDAN_PAC02.PKY1 * 2,
-    PKX1: (SEDAN_PAC02.PKX1 * BRUSH_SLIP_STIFFNESS.slick) / BRUSH_SLIP_STIFFNESS.street,
-  },
+  semi: stiffer(1.3, BRUSH_SLIP_STIFFNESS.semi),
+  slick: stiffer(2, BRUSH_SLIP_STIFFNESS.slick),
 };

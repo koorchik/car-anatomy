@@ -5,6 +5,7 @@
 // src/data/.
 
 import type { TyreChoice } from '../vehicle/tyre-data.ts';
+import type { TyreDims } from '../vehicle/tyre-rating.ts';
 import type { VehicleBody } from '../vehicle/car.ts';
 import type { RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import type { SteeredBeamSpec, SteeringAssist, SteeringGear } from './steering.ts';
@@ -277,6 +278,9 @@ export interface CornerSpec {
   tyre: TyreChoice;
   /** Free tyre radius when the car's tyre size is known, m; null takes the radius of the tyre file. */
   tyreRadiusM: number | null;
+  /** The size printed on the tyre, when known: it scales the tyre file's stiffness and load (src/vehicle/tyre-rating.ts).
+   *  Left out or null, the axle rides on the file's own tyre. */
+  tyreSize?: TyreDims | null;
 }
 
 /**
@@ -311,6 +315,9 @@ export interface ChassisAxleSpec {
   unsprungKg: number;
   /** Free tyre radius when the car's tyre size is known, m; null takes the radius of the tyre file. */
   tyreRadiusM: number | null;
+  /** The size printed on the tyre, when known: it scales the tyre file's stiffness and load (src/vehicle/tyre-rating.ts).
+   *  Left out or null, the axle rides on the file's own tyre. */
+  tyreSize?: TyreDims | null;
 }
 
 /**

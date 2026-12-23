@@ -25,6 +25,7 @@ import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalog
 import { chassisCore } from '../suspension/chassis-core.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import { drivingMassKg, vehicleSpec, type CarRecord } from '../vehicle/car.ts';
+import { chassisSizes } from '../suspension/chassis-tyres.ts';
 import { onChassis } from '../vehicle/car-tyre.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import type { CarBuild } from './build.ts';
@@ -51,7 +52,7 @@ export function* awdDriveSteps(car: CarRecord, build: CarBuild): Generator<void,
   const base0 = vehicleLoadSpec(cd);
   const spec: VehicleLoadSpec = {
     ...base0,
-    chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: onChassis(cd.tyre), radius: Array.from(cd.radius) } },
+    chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: onChassis(cd.tyre, chassisSizes(chassis.spec)), radius: Array.from(cd.radius) } },
     launch: launchSpecOf(cd, base0),
   };
   const perf: DrivePerformance = {

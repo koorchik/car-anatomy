@@ -204,13 +204,13 @@ describe('friction circles and axle limits', () => {
       for (const tyre of TYRE_IDS) {
         const gc = gripChassisFor(recordOf(c), TYRES[tyre]);
         // Raised over the lap's μ by the fit (lapFitted): the whole car holds μ, each tyre at rest more.
-        const mu = gc.tyre.mu;
+        const mu = gc.tyres[0].mu;
         expect(mu, `${c.car} ${tyre}`).toBeGreaterThanOrEqual(TYRES[tyre].mu);
         const fz = [0, 0, 0, 0];
         wheelLoads(gc, 0, 0, 0, G, fz);
         // A wheel at the mean static load is the tyre's fit exactly.
-        expect(lateralPeakN(gc.tyre.set, (gc.massKg * G) / 4) / ((gc.massKg * G) / 4)).toBeCloseTo(mu, 9);
-        for (const f of fz) expect(Math.abs(lateralPeakN(gc.tyre.set, f) / f / mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
+        expect(lateralPeakN(gc.tyres[0].set, (gc.massKg * G) / 4) / ((gc.massKg * G) / 4)).toBeCloseTo(mu, 9);
+        for (const f of fz) expect(Math.abs(lateralPeakN(gc.tyres[0].set, f) / f / mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
         const rest = axleGripLimit(gc, 0, 0, 0);
         const ratio = (rest.lateralN[0] + rest.lateralN[1]) / (mu * gc.massKg * G);
         expect(ratio, `${c.car} ${tyre}`).toBeLessThanOrEqual(1 + 1e-12);
@@ -239,7 +239,7 @@ describe('friction circles and axle limits', () => {
     const gc = gripChassisOf(chassis);
     expect(gc.transferFrom).toBe('roll-model');
     const rest = axleGripLimit(gc, 0, 0, 0);
-    expect((rest.lateralN[0] + rest.lateralN[1]) / (gc.tyre.mu * gc.massKg * G)).toBeGreaterThan(0.99);
+    expect((rest.lateralN[0] + rest.lateralN[1]) / (gc.tyres[0].mu * gc.massKg * G)).toBeGreaterThan(0.99);
     expect(steadyLimits(gc).skidpad / (TYRES.street.mu * G)).toBeCloseTo(1, 6);
   });
 

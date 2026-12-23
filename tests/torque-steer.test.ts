@@ -64,7 +64,8 @@ describe('the front axle of the Civic', () => {
   });
 
   it('moves the outer joint with the wheel', () => {
-    expect(outerHeight(axle, 0)).toBeCloseTo(axle.wheelRadiusM, 3);
+    // A millimetre lower than the wheel's centre: the joint sits inboard on an axis that leans with the static camber.
+    expect(Math.abs(outerHeight(axle, 0) - axle.wheelRadiusM)).toBeLessThan(0.002);
     for (const q of [-0.06, -0.02, 0.013, 0.045]) expect(outerHeight(axle, q) - outerHeight(axle, 0)).toBeCloseTo(q, 2);
     expect(outerHeight(axle, 1)).toBe(axle.outerZ.z.at(-1));
   });
@@ -344,7 +345,10 @@ describe('the picture', () => {
 
   it('stands the kingpin axis its offset inboard of the wheel’s middle', () => {
     const { axisAt, axisUp } = axle.picture;
-    expect(records.car.body.trackFrontM / 2 - axisAt[1]).toBeCloseTo(axle.kingpinOffsetM, 3);
+    // The track is the road's; the leaning wheel's middle stands a few millimetres inboard of it.
+    const inboard = records.car.body.trackFrontM / 2 - axisAt[1] - axle.kingpinOffsetM;
+    expect(inboard).toBeGreaterThan(0.002);
+    expect(inboard).toBeLessThan(0.008);
     expect(1 / Math.hypot(...axisUp)).toBeCloseTo(axle.axisCos, 9);
   });
 });

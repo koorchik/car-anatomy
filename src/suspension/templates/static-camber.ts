@@ -1,0 +1,32 @@
+// The camber a real car stands on. Makers set it, and hardly any publishes it, so a car of the catalogue takes a typical
+// one: road cars leave the factory a little negative, the rear more than the front [estimate: −0.5° to −1.5° in
+// workshop data]. Until this stage they all stood upright, and every one of them was then told that its outer tyre
+// runs on its shoulder. An axle whose wheels stand square to its beam, its trailing arm or its shaft has none.
+// Degrees; no text, no DOM.
+
+import type { LayoutId, Vec3 } from '../spec.ts';
+
+const DEG = Math.PI / 180;
+
+const INDEPENDENT = { F: -0.7, R: -1.2 } as const;
+
+/** Layouts that set a camber: the wheel hangs on links or on an arm made with it. */
+const WITH_CAMBER: ReadonlySet<string> = new Set<LayoutId>(['macpherson', 'double-wishbone', 'multilink', 'semi-trailing', 'twist-beam']);
+
+/** Typical static camber of a road car's axle, degrees (negative: the top leans in). */
+export const typicalCamberDeg = (layout: string, end: 'F' | 'R'): number => (WITH_CAMBER.has(layout) ? INDEPENDENT[end] : 0);
+
+/** The spin axis turned to the static camber (negative: top in) and toe (positive: in), from the template's own. */
+export function aligned(spin: Vec3, camberDeg: number, toeDeg: number): Vec3 {
+  if (camberDeg === 0 && toeDeg === 0) return spin;
+  const g = Math.asin(-spin[2]) + camberDeg * DEG;
+  const t = Math.atan2(spin[0], spin[1]) + toeDeg * DEG;
+  return [Math.cos(g) * Math.sin(t), Math.cos(g) * Math.cos(t), -Math.sin(g)];
+}
+
+/**
+ * The track of the wheel centres of an axle whose track on the road is `trackM`: a wheel whose top leans in stands on
+ * the road outboard of its centre, and a track is measured on the road (ISO 8855), where makers give it too.
+ */
+export const hubTrackM = (trackM: number, wheelCentreZM: number, camberDeg: number, toeDeg = 0): number =>
+  trackM + 2 * wheelCentreZM * Math.sin(camberDeg * DEG) * Math.cos(toeDeg * DEG);

@@ -20,13 +20,11 @@ import { axleDraft, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInert
 import { dynamicRun, type RunResult } from '../drivetrain/runs.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
-import { tyreAt } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import { runnable, type GearboxDesign } from './design.ts';
 import { designBuild, designLayout } from './to-spec.ts';
 import { designDifferential, designVehicle, type DesignEngine } from './vehicle.ts';
-import { G } from '../vehicle/constants.ts';
 
 const RPM = 30 / Math.PI;
 const KMH = 3.6;
@@ -114,7 +112,7 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
     wheelInertia: Float64Array.of(v.wheelInertia, v.wheelInertia, v.wheelInertia, v.wheelInertia),
     radius: Float64Array.of(front, front, rear, rear),
     driven,
-    tyre: tyreAt(d.tyre, (d.massKg * G) / 4),
+    tyre: v.tyre,
     gears,
   };
 }

@@ -42,8 +42,12 @@ export const DIAGNOSIS_LIMITS = {
   zetaHigh: 0.8,
   /** Dynamic load coefficient on the class B road at 25 m/s. */
   dlc: 0.3,
-  /** Outer wheel's camber to the road at 0.8 g, rad (positive: top out). */
-  shoulderCamber: 0.5 / DEG,
+  /** Outer wheel's camber to the road at 0.8 g, rad (positive: top out). Ordinary cars on their typical static camber
+   *  lean 1–2° there, so only more than that sets a car apart (ours; it was 0.5°, which nearly every car crossed). */
+  shoulderCamber: 2.5 / DEG,
+  /** The rear axle may not lock first below this deceleration, g: UN R13-H, Annex 5, asks it of cars between 0.15 and
+   *  0.8 g. */
+  rearLock: 0.8,
   /** Roll centre heights, m. */
   rollCentreHigh: 0.25,
   rollCentreLow: 0,
@@ -118,6 +122,15 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       t('Зміни геометрію задньої осі так, щоб на стиску колесо йшло в сходження.'),
     );
   }
+  if (perf.firstLock === 1 && perf.lockAcc < L.rearLock * G) {
+    add(
+      'rear-lock',
+      'warning',
+      t('Без ABS першою блокується задня вісь'),
+      t('Уже на {g} g задні гальма беруть більше, ніж тримають розвантажені задні шини: без ABS авто розвертає. Правила ООН для легкових авто вимагають, щоб до 0,8 g першою блокувалася передня вісь.', { g: fmt(perf.lockAcc / G, 2) }),
+      t('Збільш частку гальм спереду.'),
+    );
+  }
   const zetas = perf.axles.map((a) => a.body.zeta);
   const low = zetas.findIndex((z) => z < L.zetaLow);
   if (low >= 0) {
@@ -166,7 +179,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'shoulder',
       'warning',
       t('Шина працює на плечі'),
-      t('На 0,8 g зовнішнє колесо {axle} нахилене назовні на {deg}°: шина спирається на зовнішнє плече й тримає гірше.', { axle: axleName(shoulder), deg: fmt(perf.axles[shoulder].outerCamberRoad * DEG, 1) }),
+      t('На 0,8 g зовнішнє колесо {axle} нахилене назовні на {deg}°: шина спирається на зовнішнє плече, стирає його й тримає трохи гірше.', { axle: axleName(shoulder), deg: fmt(perf.axles[shoulder].outerCamberRoad * DEG, 1) }),
       t('Більший від’ємний розвал, більший набір розвалу на стиску або менший крен.'),
     );
   }

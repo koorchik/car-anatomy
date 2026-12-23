@@ -77,8 +77,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
     'On a bad road (class C, 54 km/h) the wheels {axle} travel ±{travel} mm, with only {room} mm to the bump stop.',
   'Жорсткіші пружини або сильніші амортизатори.': 'Stiffer springs or firmer shock absorbers.',
   'Шина працює на плечі': 'The tire runs on its shoulder',
-  'На 0,8 g зовнішнє колесо {axle} нахилене назовні на {deg}°: шина спирається на зовнішнє плече й тримає гірше.':
-    'At 0.8 g the outer wheel {axle} leans out by {deg}°: the tire rides on its outer shoulder and grips less.',
+  'На 0,8 g зовнішнє колесо {axle} нахилене назовні на {deg}°: шина спирається на зовнішнє плече, стирає його й тримає трохи гірше.':
+    'At 0.8 g the outer wheel {axle} leans out by {deg}°: the tire rides on its outer shoulder, wears it and grips a little less.',
   'Більший від’ємний розвал, більший набір розвалу на стиску або менший крен.':
     'More negative camber, more camber gain in bump, or less roll.',
   'Кузов підкидає в повороті': 'The body jacks up in a turn',
@@ -262,8 +262,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'кг': 'kg',
   'Авто-донор': 'Donor car',
   'Маса з водієм': 'Mass with driver',
-  'Поки пружина «типова», модель добирає її до нової маси, тож частота кузова майже не змінюється. Задай жорсткість сам, і важче авто гойдатиметься повільніше. Шину модель теж добирає під вагу авто, тому зчеплення й гальмівний шлях змінюються мало.':
-    'While the spring is “typical”, the model fits it to the new mass, so the body frequency hardly changes. Set the rate yourself, and a heavier car bounces more slowly. The model also fits the tire to the car’s weight, so grip and braking distance change little.',
+  'Поки пружина «типова», модель добирає її до нової маси, тож частота кузова майже не змінюється. Задай жорсткість сам, і важче авто гойдатиметься повільніше. Шини лишаються ті самі, тож важче авто тримає в повороті менше й гальмує довше.':
+    'While the spring is “typical”, the model picks it for the new mass, so the body frequency hardly changes. Set the rate yourself, and a heavier car bounces more slowly. The tires stay the same, so a heavier car holds less in a turn and takes longer to stop.',
   'Частка маси спереду': 'Front weight share',
   'Скільки ваги лежить на передній осі. Важкий перед зазвичай дає недостатню поворотність.': 'How much of the weight is on the front axle. A heavy front usually means understeer.',
   'Висота центра мас': 'Center of mass height',
@@ -273,7 +273,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Привід': 'Driven wheels',
   'Які колеса ведучі. Від цього залежать піввісі, анти-присідання й сили на кермі.': 'Which wheels are driven. The half-shafts, the anti-squat and the forces at the steering wheel depend on it.',
   'Частка гальм спереду': 'Front brake share',
-  'Яку частку гальмівної сили бере передня вісь. Від неї залежить, яка вісь заблокується першою без ABS.': 'The share of the braking force the front axle takes. It decides which axle locks first without ABS.',
+  'Яку частку гальмівної сили бере передня вісь. Від неї залежить, яка вісь заблокується першою без ABS. Типова частка — оцінка: її виведено з розподілу ваги, висоти центра мас і бази.':
+    'The share of the braking force the front axle takes. It decides which axle locks first without ABS. The typical share is an estimate drawn from the weight distribution, the height of the center of mass and the wheelbase.',
   'Частка тяги спереду': 'Front drive share',
   'Як повний привід ділить тягу між осями.': 'How all-wheel drive splits the drive between the axles.',
   'Головна передача': 'Final drive',
@@ -383,7 +384,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Довше плече робить той самий стабілізатор м’якшим.': 'A longer lever makes the same bar softer.',
   'Колесо, гальмо, кулак і частина важелів. Що легше, то краще колесо тримає дорогу на нерівностях.': 'The wheel, the brake, the knuckle and part of the arms. The lighter, the better the wheel holds the road over bumps.',
   'Ширина шини': 'Tire width',
-  'Ширина профілю шини. Разом із нею росте й висота боковини. Зчеплення в моделі від ширини не залежить.': "The tire's section width. The sidewall grows taller with it. In the model the grip does not depend on the width.",
+  'Ширша шина розрахована на більше навантаження, тож під тим самим авто тримає краще й менше відводиться: ширші передні шини роблять авто гострішим, ширші задні — спокійнішим. Скільки саме, — оцінка. Разом із шириною росте й висота боковини.':
+    'A wider tire is made for more load, so under the same car it grips better and slips sideways less: wider front tires make the car sharper, wider rear ones calmer. How much is an estimate. The sidewall grows taller with the width.',
   'Висота профілю': 'Aspect ratio',
   'Висота боковини як частка ширини. Вища шина піднімає маточину, а з нею й опори важелів, тож нахил важелів не змінюється.': 'The sidewall height as a share of the width. A taller tire lifts the hub and the arms’ joints with it, so the arms keep their angle.',
   'Діаметр колісного диска': 'Wheel diameter',
@@ -518,8 +520,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'ліве заднє': 'rear left',
   'праве заднє': 'rear right',
   'кН': 'kN',
-  'Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а шини на обох осях однакові. Межу на скідпеді пораховано без опору шин у повороті, тож у сцені «Поворот на швидкості» те саме авто тримає здебільшого на 10–20 % менше.':
-    'Understeer is an estimate: the compliance of the suspension and steering is illustrative and the same for every car, and both axles have the same tires. The skidpad limit leaves out the drag of the tires in the turn, so in the “Cornering at speed” scene the same car mostly holds 10–20% less.',
+  'Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а склад шин на обох осях однаковий. Межу на скідпеді пораховано без опору шин у повороті, тож у сцені «Поворот на швидкості» те саме авто тримає здебільшого на 10–20 % менше. Гальмівний шлях — для ідеального ABS, розвалу коліс він не враховує. Обидві цифри для порівняння дизайнів: у тестах журналів вони різняться на кілька відсотків, а спортивні авто на липких заводських шинах тримають краще, ніж тут.':
+    'Understeer is an estimate: the suspension and steering compliance is illustrative and the same for all cars, and the tire compound is the same on both axles. The skidpad limit leaves out the drag of the tires in the turn, so in the “Turn at speed” scene the same car mostly holds 10–20% less. The stopping distance is for an ideal ABS and leaves out the camber of the wheels. Both figures are for comparing designs: magazine tests differ from them by a few percent, and sports cars on their sticky factory tires hold better than here.',
   'Шини й розподіл ваги': 'Tires and weight split',
   'Перенесення ваги': 'Weight transfer',
   'Розвал на крені': 'Camber in roll',
@@ -527,4 +529,18 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Разом': 'Total',
   '(м/с²)/м': '(m/s²)/m',
   'кН/м': 'kN/m',
+  'Без ABS першою блокується задня вісь':
+    'The rear axle locks first without ABS',
+  'Уже на {g} g задні гальма беруть більше, ніж тримають розвантажені задні шини: без ABS авто розвертає. Правила ООН для легкових авто вимагають, щоб до 0,8 g першою блокувалася передня вісь.':
+    'From {g} g on, the rear brakes ask more than the unloaded rear tires hold: without ABS the car spins. UN rules for cars require the front axle to lock first up to 0.8 g.',
+  'Збільш частку гальм спереду.':
+    'Raise the front brake share.',
+  'Без ABS першою блокується':
+    'Locks first without ABS',
+  '{axle} на {value} g':
+    '{axle} at {value} g',
+  'передня вісь':
+    'front axle',
+  'задня вісь':
+    'rear axle',
 };

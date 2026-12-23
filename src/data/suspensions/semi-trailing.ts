@@ -27,6 +27,7 @@ const BMW_325I_E30: PageCar = {
     trackMm: [1402, 1394],
     drive: 'rwd',
     tyres: ['195/65 R14', '195/65 R14'],
+    tyre: 'classic',
     layouts: ['macpherson', 'semi-trailing'],
   }),
   facts: [
@@ -49,6 +50,7 @@ const PORSCHE_944: PageCar = {
     trackMm: [1477, 1451],
     drive: 'rwd',
     tyres: ['215/60 R15', '215/60 R15'],
+    tyre: 'classic',
     layouts: ['macpherson', 'semi-trailing'],
   }),
   facts: [

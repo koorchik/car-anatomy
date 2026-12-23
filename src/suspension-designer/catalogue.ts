@@ -9,7 +9,7 @@
 // the car's DriveCar its final drive and the half-shafts' inner joints. The steering ratio is the maker's where a
 // sheet gives it (car-steering.ts), the lock follows from the published turning circle. What no maker publishes
 // stays typical and is marked so: the hardpoints (the templates' typical geometry), the springs (the typical ride
-// frequency), the dampers (the «comfort» preset), the bars' sizes (BAR_TYPICAL_MM) and the unsprung masses (40 kg a
+// frequency), the static camber (static-camber.ts), the brakes' split (brake-share.ts), the dampers (the «comfort» preset), the bars' sizes (BAR_TYPICAL_MM) and the unsprung masses (40 kg a
 // corner, as car-chassis.ts has).
 
 import { CARS } from '../data/cars.ts';
@@ -19,11 +19,12 @@ import type { DriveCar } from '../drivetrain/drive-car.ts';
 import type { AxleChoice, ChassisCar } from '../suspension/car-chassis.ts';
 import { UNSPRUNG_KG } from '../suspension/car-chassis.ts';
 import type { ChassisSpec } from '../suspension/spec.ts';
+import { typicalCamberDeg } from '../suspension/templates/static-camber.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { cgHeightM, drivingMassKg, type CarRecord } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { resolveChassis } from './constraints.ts';
-import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
+import { carParams, typicalAxle } from './defaults.ts';
 import { designOf, type AxleEnd, type AxleParams, type ChassisDesign } from './design.ts';
 import { wheelCentreZM } from './geometry.ts';
 import { chassisToSpec } from './to-spec.ts';
@@ -51,6 +52,7 @@ function carAxle(car: CarRecord, chassis: ChassisCar, drive: DriveCar | undefine
     trackMm: mm(front ? car.body.trackFrontM : car.body.trackRearM),
     barMm: (front ? chassis.antiRollBars.front : chassis.antiRollBars.rear) ? BAR_TYPICAL_MM[end] : 0,
     unsprungKg: UNSPRUNG_KG,
+    camberDeg: typicalCamberDeg(choice.layout, end),
   };
   if (choice.layout === 'macpherson') {
     a = { ...a, knuckle: choice.knuckle, strutDamper: choice.damper ?? 'conventional' };
@@ -72,17 +74,16 @@ export function designFromCar(car: CarRecord, chassis: ChassisCar, drive?: Drive
   if (chassis.car !== car.id) throw new Error(`The chassis of ${chassis.car} is not ${car.id}'s`);
   if (drive && drive.car !== car.id) throw new Error(`The drivetrain of ${drive.car} is not ${car.id}'s`);
   return designOf(
-    {
-      ...DEFAULT_CAR,
+    carParams({
       car: car.id,
       massKg: drivingMassKg(car),
       frontShare: car.body.frontShare,
       cgHeightMm: mm(cgHeightM(car)),
       wheelbaseMm: mm(car.body.wheelbaseM),
       drive: car.drive,
-      finalDrive: drive ? drive.finalDrive.ratio : DEFAULT_CAR.finalDrive,
+      ...(drive ? { finalDrive: drive.finalDrive.ratio } : {}),
       tyre: car.tyre.id,
-    },
+    }),
     carAxle(car, chassis, drive, 'F'),
     carAxle(car, chassis, drive, 'R'),
   );

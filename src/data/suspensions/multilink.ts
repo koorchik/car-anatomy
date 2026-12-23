@@ -37,6 +37,7 @@ const W201: PageCar = {
     trackMm: [1438, 1417],
     drive: 'rwd',
     tyres: ['185/65 R15', '185/65 R15'],
+    tyre: 'classic',
     layouts: ['macpherson', 'multilink'],
   }),
   facts: [

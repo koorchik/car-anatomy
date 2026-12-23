@@ -87,8 +87,8 @@ export const SUSPENSION_TYRE_EN: Record<string, string> = {
   'Вертикальна жорсткість': 'Vertical stiffness',
   'Прогин шини': 'Tire deflection',
   'Довжина плями': 'Patch length',
-  'Оцінка: жорсткість росте лінійно з тиском, k = k₀·(1 + 0,8·Δp/p₀), а довжина плями ℓ ≈ 2·√(2·r·F/k): це хорда кола, яке не сплющується, тож справжня пляма коротша. Як тиск змінює бічну й поздовжню силу, модель не знає. Тиск спільний зі сценою «Перешкода» й панеллю «Налаштувати».':
-    'An estimate: the stiffness grows linearly with pressure, k = k₀·(1 + 0.8·Δp/p₀), and the patch length is ℓ ≈ 2·√(2·r·F/k): the chord of a circle that does not flatten, so the real patch is shorter. How pressure changes the lateral and longitudinal forces the model does not know. The pressure is shared with the Obstacle scene and the Setup panel.',
+  'Оцінка: жорсткість росте лінійно з тиском, k = k₀·(1 + 0,8·Δp/p₀), а довжина плями йде за прогином шини δ = F/k за Magic Formula 6.1 з числами однієї виміряної шини. Від розміру шини залежать і її жорсткість, і навантаження, на яке її розраховано. Як тиск змінює бічну й поздовжню силу, модель не знає. Тиск спільний зі сценою «Перешкода» й панеллю «Налаштувати».':
+    'An estimate: the stiffness grows linearly with pressure, k = k₀·(1 + 0.8·Δp/p₀), and the patch length follows the tire’s deflection δ = F/k by the Magic Formula 6.1 with the numbers of one measured tire. The size of the tire sets both its stiffness and the load it is made for. How pressure changes the forces across and along the road the model does not know. The pressure is shared with the “Bump” scene and the “Setup” panel.',
   // The article (src/ui/suspensions/tyre-article.ts).
   '[П]': '[R]',
   '[В]': '[S]',
@@ -159,4 +159,10 @@ export const SUSPENSION_TYRE_EN: Record<string, string> = {
   'Пляма контакту': 'Contact patch',
   'Частина протектора, що зараз лежить на дорозі. Зелена зона — там, де протектор прилип і лише пружно зсувається; червона — де він уже ковзає. З ростом кута відведення червона зона росте від задньої кромки, а на піку сили ковзає вся пляма.':
     'The part of the tread lying on the road right now. The green zone is where the tread sticks and only shears elastically; the red, where it already slides. As the slip angle grows, the red zone grows from the trailing edge, and at the force peak the whole patch slides.',
+  'Коли всі повзунки на нулі, сили не зовсім нульові: справжня шина трохи тягне вбік і рівно, бо так лежать її нитки й так її зроблено.':
+    'With every slider at zero the forces are not quite zero: a real tire pulls a little to one side even when it rolls straight, because of how its cords lie and how it is made.',
+  'близько {value} мм: у написі її немає, старі шини мали 80–82 % ширини':
+    'about {value} mm: the code leaves it out; old tires had 80–82% of the width',
+  'Це розмір у дюймах, а ми розбираємо метричний напис; показано {code}':
+    'This is a size in inches, and we read the metric code; showing {code}',
 };

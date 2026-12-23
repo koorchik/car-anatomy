@@ -70,6 +70,7 @@ const GOLF_3: PageCar = {
     trackMm: [1450, 1420],
     drive: 'fwd',
     tyres: ['175/70 R13', '175/70 R13'],
+    tyre: 'classic',
     layouts: ['macpherson', 'twist-beam'],
   }),
   facts: [
@@ -95,6 +96,7 @@ const TAVRIA: PageCar = {
     trackMm: [1314, 1306],
     drive: 'fwd',
     tyres: ['155/70 R13', '155/70 R13'],
+    tyre: 'classic',
     layouts: ['macpherson', 'twist-beam'],
     bars: [false, false],
   }),

@@ -87,8 +87,9 @@ export function buildLapPowertrain(design: Design, publishedHp: number | null, v
   return ratioPowertrain(box.gears, torque.at, idleRpm, design.rpmLimit, vehicle.tyreRadiusM);
 }
 
-/** The canonical lap of the build's car on its tyres. L2 needs the car's record for its weight transfer. */
-export function buildLap(car: CarRecord, vehicle: VehicleSpec, tyre: TyreId, pt: Powertrain): LapTrace {
-  if (CANONICAL_LAP_LEVEL === 'L2') return transferLap(testTrack(), vehicle, TYRES[tyre], pt, gripChassisFor(car, TYRES[tyre]));
+/** The canonical lap of the build's car on its tyres. L2 needs the car's record for its weight transfer, and the donor's
+ *  for the tyres: what the build changes in weight and size moves their grip from the donor's (lap.ts, gripChassisFor). */
+export function buildLap(car: CarRecord, donor: CarRecord, vehicle: VehicleSpec, tyre: TyreId, pt: Powertrain): LapTrace {
+  if (CANONICAL_LAP_LEVEL === 'L2') return transferLap(testTrack(), vehicle, TYRES[tyre], pt, gripChassisFor(car, TYRES[tyre], donor));
   return simulateLap(testTrack(), vehicle, TYRES[tyre], pt);
 }

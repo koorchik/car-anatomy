@@ -62,10 +62,10 @@ const axle = newAxleUsage();
  */
 export function wheelGrip(gc: GripChassis, v: number, ax: number, ay: number, n: number, split: WheelSplit, out: WheelGrip): WheelGrip {
   const u = axleUsage(gc, v, ax, ay, n, axle);
-  const p = gc.tyre.set;
   out.worst = 0;
   out.worstWheel = 0;
   for (let i = 0; i < 4; i++) {
+    const p = gc.tyres[i < 2 ? 0 : 1].set;
     out.fz[i] = u.fz[i]!;
     out.dx[i] = longitudinalPeakN(p, u.fz[i]!);
     out.dy[i] = lateralPeakN(p, u.fz[i]!);

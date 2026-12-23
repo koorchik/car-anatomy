@@ -21,14 +21,15 @@ import { FreeCar } from '../suspension/free-car.ts';
 import { pathRoads, type PathEvents } from '../suspension/road.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import { TrackPath, type TrackPathSpec } from './track-path.ts';
+import type { AxleTyres } from './car-tyre.ts';
 import type { Tyre } from './tyre.ts';
 import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
 export interface RoadSpec {
   /** The car's chassis as chassisCore(buildChassis(…)) gives it, with the car's mass and road load. */
   chassis: ChassisCore;
-  /** The tyre on every wheel, as the drivetrain's (CarDrive.tyre). */
-  tyre: Tyre;
+  /** The tyre on every wheel, as the drivetrain's (CarDrive.tyre), or one on each axle (car-tyre.ts, onChassis). */
+  tyre: Tyre | AxleTyres;
   /** Each wheel's rolling radius, m, FL, FR, RL, RR: the drivetrain's, so the gears give the gearbox pages' speeds. */
   radius: number[];
   /** The circuit's centre line the driver follows (stage C6b); absent: the straight along x. */
