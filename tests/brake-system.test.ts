@@ -267,7 +267,7 @@ describe('a descent of 8 %, 20 minutes at 60 km/h', () => {
   it('gives its energy to the brakes, the tyres, the engine and the air', () => {
     const { kinetic, grade, brakes, tyres, drag, engine } = vented.result.energy;
     const way = 1200 * kmh(60);
-    expect(grade).toBeGreaterThan(heatCarOf(E30).grip.massKg * 9.81 * way * Math.sin(Math.atan(0.08)));
+    expect(grade / (heatCarOf(E30).grip.massKg * 9.80665 * way * Math.sin(Math.atan(0.08)))).toBeCloseTo(1, 4);
     expect(Math.abs((brakes + tyres + drag + engine) / (kinetic + grade) - 1)).toBeLessThan(0.005);
     expect(vented.result.lostAt).toBeNull();
   });
@@ -277,6 +277,21 @@ describe('a descent of 8 %, 20 minutes at 60 km/h', () => {
     expect(standsAt).toBeGreaterThan(1200);
     expect(fluidAt - standsAt!).toBeGreaterThan(120);
   });
+});
+
+it('a low gear on ice holds the car no harder than its tyres do', () => {
+  const its = heatRunOf({ car: E30, surface: 'ice', run: { kind: 'stops', stops: 1, gear: 0 } });
+  const { grip } = its.car;
+  const m = newHeatMoment();
+  const record = its.finish();
+  // Ice has a tenth of the dry road, and the air of 100 km/h adds half a metre per second squared at most.
+  for (let t = 0; t < heatDuration(record); t += 0.5) expect(sampleHeat(record, t, m).decel).toBeLessThan(0.1 * grip.mu * 9.81 * 1.1 + 0.5);
+  expect(record.result.stops[0]!.metres).toBeGreaterThan(kmh(100) ** 2 / (2 * (0.1 * grip.mu * 9.81 * 1.1 + 0.5)));
+});
+
+it('a hill of ice steeper than its tyres hold loses the car, and the run still ends', () => {
+  const { result } = run({ car: E30, surface: 'ice', run: { kind: 'descent', grade: 0.12, speed: kmh(30), lasts: S(200) } });
+  expect(result.lostAt).toBeGreaterThan(0);
 });
 
 it('a descent on fluid that boils loses the car, and says when', () => {

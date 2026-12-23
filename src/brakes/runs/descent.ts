@@ -27,7 +27,7 @@ const CORRECT_S = 2;
 const LOST = 1.1;
 /** So much over it, and the run is over: nobody rides it out. */
 const RUNAWAY = 1.5;
-/** How the driver stops at the foot of the hill, m/s²: as on any road. */
+/** How the driver stops on the level at the foot of the hill, m/s²: as on any road. */
 const HALT = 3 as Ms2;
 
 export const descentRun = (car: HeatCar, spec: BrakeSpec, change: Partial<DescentProtocol> = {}, options: HeatRunOptions = {}): HeatRun => {
@@ -50,13 +50,15 @@ function* descent(run: HeatRun, { grade, speed, lasts, gear }: DescentProtocol):
     if (run.v > RUNAWAY * speed) return;
     yield;
   }
+  // On the hill itself a car might never stop: ice may hold less than its slope pulls with. On the level the air and the
+  // rolling end it even without brakes.
   run.phase = 'brake';
+  ask.slope = 0;
+  ask.normal = G as Ms2;
+  ask.decel = HALT;
   while (run.v > 0) {
     ask.v = run.v;
-    ask.decel = HALT;
     run.brake(ask, BRAKE_STEP);
-    // Brakes that have nothing left on a hill do not stop the car at its foot either.
-    if (run.v > RUNAWAY * speed) return;
     yield;
   }
 }

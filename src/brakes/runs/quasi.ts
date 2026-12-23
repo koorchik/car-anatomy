@@ -4,10 +4,10 @@
 //
 // The driver wants a deceleration a. The tyres must then hold the car back with
 //   B = m·(a − g·sin θ) − drag                 (θ uphill positive: a descent asks for more),
-// the engine gives its part of B in the gear it is in, and the brakes the rest, N.
+// the engine gives its part of B in the gear it is in, as far as the tyres it turns hold it, and the brakes the rest, N.
 //
 // What the tyres have at the loads of that very state is axleGripLimit's (src/suspension/lap.ts), less what the turn
-// takes of them. The loads move with the deceleration, so the force of the brakes is the root of an equation. With an
+// takes of them. The loads move with the deceleration, so the force that holds the car is the root of an equation. With an
 // anti-lock its unit also shares the force between the axles: the rear one never uses more of its tyres than the
 // front (axleUsage gives that split). Without one the driver stays just under the pedal at which the first axle locks.
 //
@@ -84,7 +84,7 @@ export class QuasiBraking {
   decel = 0 as Ms2;
   missing = 0 as Ms2;
   pedal = 0 as N;
-  /** The engine's hold and the gear it goes through; −1 with the clutch open. */
+  /** The engine's hold, no more than its tyres have, and the gear it goes through; −1 with the clutch open. */
   engineN = 0 as N;
   gear = -1;
   /** Drag and rolling, N, and the force of the brakes at the road of each axle. */
@@ -94,8 +94,10 @@ export class QuasiBraking {
   readonly slip = new Float64Array(2);
   readonly torqueNm = new Float64Array(WHEELS);
 
-  /** The brakes' force of the last braking, N. */
+  /** What held the car in the last braking, engine and brakes, N. */
   private gave = Infinity;
+  /** The engine's part of it at each axle. */
+  private readonly engine = new Float64Array(2);
   private readonly omega = new Float64Array(WHEELS);
   private readonly usage = newAxleUsage();
   /** Force each axle's tyres still have for the brakes, N; what the turn leaves of their peak; force per pascal, N/Pa. */
@@ -132,14 +134,11 @@ export class QuasiBraking {
       if (hold > 0) this.gear = gear;
     }
     const wanted = m * (ask.decel - G * ask.slope) - drag;
-    if (wanted <= hold) {
+    if (wanted <= 0 || (wanted <= hold && this.engineAlone(ask, wanted))) {
       // The engine alone holds the car, or the driver has a foot on the gas for the rest.
-      this.engineN = wanted as N;
-      this.missing = 0 as Ms2;
       this.rest(ask, wanted);
       return;
     }
-    this.engineN = hold as N;
 
     for (let k = 0; k < 2; k++) {
       const w = k * RL;
@@ -151,38 +150,40 @@ export class QuasiBraking {
     most[0] = system.pressure[0]!;
     most[1] = system.pressure[RL]!;
 
-    const need = wanted - hold;
-    // The brake force that comes out of the loads it makes itself. More of it loads the front axle and lifts the rear, so
-    // what the brakes give over what was put in falls all the way, and there is one such force: a secant between bounds.
-    // It moves little from one step to the next, so the last one is where to start.
+    // What holds the car comes out of the loads it makes itself. More of it loads the front axle and lifts the rear, so
+    // what engine and brakes give over what was put in falls all the way, and there is one such force: a secant between
+    // bounds. It moves little from one step to the next, so the last one is where to start.
+    const { engine } = this;
     let lo = 0;
-    let hi = need;
-    let brakes = Math.min(need, this.gave);
-    let tyres = need;
-    let foot = need;
+    let hi = wanted;
+    let holds = Math.min(wanted, this.gave);
+    let tyres = wanted;
+    let foot = wanted;
     let before = NaN;
     let beforeOff = NaN;
     for (let round = 0; round < MAX_ROUNDS; round++) {
-      this.limits(ask, -(brakes + hold + drag) / m, hold);
-      tyres = Math.min(need, this.tyresGive());
-      foot = this.footGives();
+      this.limits(ask, -(holds + drag) / m, hold);
+      const engines = engine[0]! + engine[1]!;
+      tyres = Math.min(wanted, engines + this.tyresGive());
+      foot = engines + this.footGives();
       const gives = Math.min(tyres, foot);
-      const off = gives - brakes;
-      if (Math.abs(off) <= SETTLED * need) {
-        brakes = gives;
+      const off = gives - holds;
+      if (Math.abs(off) <= SETTLED * wanted) {
+        holds = gives;
         break;
       }
-      if (off > 0) lo = brakes;
-      else hi = brakes;
-      const next = round === 0 ? gives : brakes - (off * (brakes - before)) / (off - beforeOff);
-      before = brakes;
+      if (off > 0) lo = holds;
+      else hi = holds;
+      const next = round === 0 ? gives : holds - (off * (holds - before)) / (off - beforeOff);
+      before = holds;
       beforeOff = off;
-      brakes = next > lo && next < hi ? next : (lo + hi) / 2;
+      holds = next > lo && next < hi ? next : (lo + hi) / 2;
     }
-    this.gave = brakes;
+    this.gave = holds;
+    this.engineN = (engine[0]! + engine[1]!) as N;
     this.missing = (Math.max(0, tyres - foot) / m) as Ms2;
     // A driver who gets less than the road has presses as hard as a leg can.
-    this.pedal = this.missing > 0 ? PEDAL_MAX : this.footFor(brakes);
+    this.pedal = this.missing > 0 ? PEDAL_MAX : this.footFor(Math.max(0, holds - this.engineN));
 
     system.press(this.pedal);
     for (let k = 0; k < 2; k++) {
@@ -191,11 +192,11 @@ export class QuasiBraking {
       system.pressure[k * RL] = system.pressure[k * RL + 1] = p;
     }
     system.torques(system.pressure, this.omega, this.torqueNm);
-    let held = hold;
+    let held: number = this.engineN;
     for (let k = 0; k < 2; k++) {
       this.brakeN[k] = (2 * this.torqueNm[k * RL]!) / radius[k]!;
       held += this.brakeN[k]!;
-      const force = this.brakeN[k]! + hold * (overrun?.shares[k] ?? 0);
+      const force = this.brakeN[k]! + engine[k]!;
       this.slip[k] = force > 0 ? this.slipOf(force / peak[k]!) : 0;
     }
     this.decel = ((held + drag) / m + G * ask.slope) as Ms2;
@@ -206,6 +207,7 @@ export class QuasiBraking {
     this.pedal = 0 as N;
     this.gear = -1;
     this.engineN = 0 as N;
+    this.engine.fill(0);
     this.missing = 0 as Ms2;
     this.system.press(0 as N);
     this.torqueNm.fill(0);
@@ -222,7 +224,7 @@ export class QuasiBraking {
   /** What the tyres turned to heat at a mean speed over the step, W: the slip of the brakes' and the engine's force. */
   tyreHeat(v: Ms): number {
     let sum = 0;
-    for (let k = 0; k < 2; k++) sum += this.slip[k]! * (this.brakeN[k]! + this.engineShare(k));
+    for (let k = 0; k < 2; k++) sum += this.slip[k]! * (this.brakeN[k]! + this.engine[k]!);
     return sum * v;
   }
 
@@ -230,7 +232,7 @@ export class QuasiBraking {
   engineHeat(v: Ms): number {
     // A foot on the gas gives instead.
     if (this.engineN < 0) return this.engineN * v;
-    return (this.engineShare(0) * (1 - this.slip[0]!) + this.engineShare(1) * (1 - this.slip[1]!)) * v;
+    return (this.engine[0]! * (1 - this.slip[0]!) + this.engine[1]! * (1 - this.slip[1]!)) * v;
   }
 
   /** Power of a wheel's brake at a speed of the car, W. */
@@ -244,32 +246,33 @@ export class QuasiBraking {
     return ((v / this.car.radius[k]!) * (1 - this.slip[k]!)) as RadS;
   }
 
-  /** No brakes: the foot is off the pedal. */
+  /** Whether the tyres that the engine turns hold a force of its alone. Leaves its part of each axle in `engine`. */
+  private engineAlone(ask: Readonly<BrakingAsk>, force: number): boolean {
+    this.limits(ask, -(force + this.dragN) / this.car.grip.massKg, force);
+    return this.engine[0]! + this.engine[1]! >= force * (1 - SETTLED);
+  }
+
+  /** No brakes, the foot is off the pedal: the engine has the car, as engineAlone left it, or drives it. */
   private rest(ask: Readonly<BrakingAsk>, force: number): void {
-    const { system } = this;
+    const { system, engine, slip } = this;
+    this.engineN = force as N;
+    this.missing = 0 as Ms2;
     this.pedal = 0 as N;
     system.press(0 as N);
     this.torqueNm.fill(0);
     this.brakeN.fill(0);
-    this.slip.fill(0);
-    if (force > 0) {
-      this.limits(ask, -(force + this.dragN) / this.car.grip.massKg, 0);
-      for (let k = 0; k < 2; k++) this.slip[k] = this.slipOf(this.engineShare(k) / this.peak[k]!);
-    }
+    if (force <= 0) engine.fill(0);
+    for (let k = 0; k < 2; k++) slip[k] = engine[k]! > 0 ? this.slipOf(engine[k]! / this.peak[k]!) : 0;
     this.decel = ask.decel;
   }
 
-  private engineShare(axle: number): number {
-    return Math.max(0, this.engineN) * (this.car.overrun?.shares[axle] ?? 0);
-  }
-
   /**
-   * What each axle's tyres leave for the brakes while the car goes at `ax` with the slope counted in: gravity along the
-   * road acts at the centre of mass as inertia does, and moves the loads alike.
+   * What each axle's tyres have of the engine's hold, and what they leave for the brakes, while the car goes at `ax` with
+   * the slope counted in: gravity along the road acts at the centre of mass as inertia does, and moves the loads alike.
    */
   private limits(ask: Readonly<BrakingAsk>, ax: number, hold: number): void {
     const { grip, overrun } = this.car;
-    const { usage, peak, cap } = this;
+    const { usage, peak, cap, engine } = this;
     axleUsage(grip, ask.v, ax, ask.ay, ask.normal, usage);
     const set = grip.tyre.set;
     for (let k = 0; k < 2; k++) {
@@ -278,9 +281,11 @@ export class QuasiBraking {
       // An axle that the braking has lifted holds nothing and is asked for nothing.
       const across = near + far > 0 ? usage.fy[k]! / (lateralPeakN(set, near) + lateralPeakN(set, far)) : 0;
       peak[k] = (longitudinalPeakN(set, near) + longitudinalPeakN(set, far)) * Math.sqrt(Math.max(0, 1 - across * across));
-      cap[k] = Math.max(0, peak[k]! - hold * (overrun?.shares[k] ?? 0));
+      // On ice a low gear asks more of its tyres than they have; the rest of the hold is lost in their sliding.
+      engine[k] = Math.min(peak[k]!, hold * (overrun?.shares[k] ?? 0));
+      cap[k] = peak[k]! - engine[k]!;
     }
-    if (this.system.spec.abs) cap[1] = Math.min(cap[1]!, Math.max(0, -usage.fx[1] - hold * (overrun?.shares[1] ?? 0)));
+    if (this.system.spec.abs) cap[1] = Math.min(cap[1]!, Math.max(0, -usage.fx[1] - engine[1]!));
   }
 
   /** The most the tyres let the brakes have, N. */
