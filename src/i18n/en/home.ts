@@ -43,15 +43,11 @@ export const HOME_EN: Record<string, string> = {
     'How a wet and a dry sump keep the oil at the pickup while the car drives a lap: the oil sloshes, the pressure drops, the bearings wear.',
   'Один циліндр у розрізі: полум’я росте від свічки, тиск штовхає поршень, а точка на графіку йде разом із ним. Посунь іскру й подивись, скільки роботи втрачено.':
     'One cylinder cut open: the flame grows from the spark plug, the pressure pushes the piston, and the dot on the chart moves with it. Shift the spark and see how much work is lost.',
-  'Конструктор двигуна': 'Engine designer',
   'Компоновка, колінвал, клапани, наддув, вихлоп: потужність, момент і надійність перераховуються одразу, а двигун можна завести й послухати.':
     'Layout, crankshaft, valves, boost, exhaust: power, torque and reliability update at once, and the engine can be started and heard.',
-  'Конструктор коробки': 'Transmission designer',
   'Підбери передачі й зубці, а модель порахує передаточні числа, міцність, синхронізатори й масу.': 'Choose the gears and their teeth, and the model works out the ratios, strength, synchronizers and mass.',
-  'Конструктор приводу': 'Drivetrain designer',
   'Дай справжньому авто інші ведучі осі, муфти й самоблоки, а модель порахує розгін на сухому й на снігу, лід під одним колесом і ціну в поворотах.':
     'Give a real car other driven axles, clutches and limited slips, and the model works out the launch on a dry road and on snow, one wheel on ice and the price in the turns.',
-  'Конструктор підвіски': 'Suspension designer',
   'Збери передню й задню осі з будь-яких схем і налаштувань і подивись, що з цього вийде на дорозі.': 'Put together the front and rear axles from any layouts and settings and see what comes of it on the road.',
   'Постав у кузов справжнього авто двигун, коробку й підвіску з каталогів або своїх конструкторів і порахуй розгін, максимальну швидкість і час кола.':
     'Put an engine, a transmission and a suspension from the catalogs or your own designers into the body of a real car and work out acceleration, top speed and lap time.',

@@ -24,7 +24,7 @@ export interface HomeCard {
   /** The page of the menu the card leads to: its section and its key in the registry. */
   section: SectionId;
   page: string;
-  /** Where it lives in the menu, `section · tab`, through t(). */
+  /** Where it lives in the menu, through t(): its section, and its tab when the card is not called the same. */
   where: string;
   title: string;
   /** What a visitor does there, in a sentence; empty for a page nobody has described here yet. */
@@ -174,7 +174,8 @@ function pageCards(kind: 'designer' | 'tool', sections: readonly SectionEntry[])
         const key = `${entry.id}/${page.key}`;
         const looks = PAGE_LOOKS[key];
         const tab = tabLabel(key) ?? page.key;
-        return { section: entry.id, page: page.key, where: `${sectionLabel(entry.id)} · ${tab}`, title: looks?.title() ?? tab, text: looks?.text() ?? '', art: looks?.art };
+        const title = looks?.title() ?? tab;
+        return { section: entry.id, page: page.key, where: title === tab ? sectionLabel(entry.id) : `${sectionLabel(entry.id)} · ${tab}`, title, text: looks?.text() ?? '', art: looks?.art };
       }),
   );
 }

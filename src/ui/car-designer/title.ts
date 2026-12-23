@@ -12,7 +12,7 @@ import { driveProblem, driveRoute } from '../../car-designer/routes.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { RouteTarget } from '../../shell/router.ts';
-import type { PageAction, TitleState } from '../../shell/title-block.ts';
+import type { PageAction, TitleFigure, TitleState } from '../../shell/title-block.ts';
 import { publishedOf, publishedText } from '../widgets/factory-model.ts';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
@@ -37,23 +37,22 @@ export function summaryOf(p: TitlePerformance): string {
   return `${p.donor.name} · ${p.engine.name || t('двигун із конструктора')} · ${box}`;
 }
 
-/** The figures that say most and the diagnoses' verdict, as the sub line's second row: markup. */
-export function headlineHtml(p: TitlePerformance, diagnoses: readonly Pick<CarDiagnostic, 'severity'>[]): string {
+/** The figures that say most and the diagnoses' verdict. */
+export function headlineFigures(p: TitlePerformance, diagnoses: readonly Pick<CarDiagnostic, 'severity'>[]): TitleFigure[] {
   const fatal = diagnoses.filter((d) => d.severity === 'fatal').length;
   const warnings = diagnoses.filter((d) => d.severity === 'warning').length;
-  const item = (label: string, value: string, cls = '', published = ''): string => `<span class="cd-hl${cls}"><small>${esc(label)}</small> ${esc(value)}${published && ` <small class="cd-hl-published">(${esc(published)})</small>`}</span>`;
   // A car as made has the maker's figure beside the model's; why they differ is in the results.
-  const factory = (figure: 'zeroTo100' | 'vmax'): string => {
+  const factory = (figure: 'zeroTo100' | 'vmax'): string | undefined => {
     const own = isFactory(p.build) ? publishedOf(p.donor, figure) : undefined;
-    return own ? publishedText(own) : '';
+    return own && publishedText(own);
   };
   return [
-    item(t('0–100'), p.zeroTo100S === null ? '—' : t('{value} с', { value: fmt(p.zeroTo100S, 1) }), '', factory('zeroTo100')),
-    item(t('Макс.'), t('{value} км/год', { value: fmt(p.vmaxKmh, 0) }), '', factory('vmax')),
-    item(t('Коло'), lapText(p.lapTimeS)),
-    item(t('Маса'), t('{value} кг', { value: fmt(p.massKg, 0) })),
-    fatal ? item(t('Небезпечно'), String(fatal), ' cd-hl-fatal') : warnings ? item(t('Увага'), String(warnings), ' cd-hl-warn') : item(t('Діагнози'), t('чисто'), ' cd-hl-ok'),
-  ].join('');
+    { label: t('0–100'), value: p.zeroTo100S === null ? '—' : t('{value} с', { value: fmt(p.zeroTo100S, 1) }), published: factory('zeroTo100') },
+    { label: t('Макс.'), value: t('{value} км/год', { value: fmt(p.vmaxKmh, 0) }), published: factory('vmax') },
+    { label: t('Коло'), value: lapText(p.lapTimeS) },
+    { label: t('Маса'), value: t('{value} кг', { value: fmt(p.massKg, 0) }) },
+    fatal ? { label: t('Небезпечно'), value: String(fatal), tone: 'bad' } : warnings ? { label: t('Увага'), value: String(warnings), tone: 'warn' } : { label: t('Діагнози'), value: t('чисто'), tone: 'ok' },
+  ];
 }
 
 export interface CarDesignerTitleInput {
@@ -67,7 +66,7 @@ export interface CarDesignerTitleInput {
 /** The page's TitleState: the name, the line with the figures, and 'Drive' when the build can go. */
 export function carDesignerTitle(input: CarDesignerTitleInput): TitleState {
   const p = input.perf;
-  const sub = p ? `<span class="cd-summary">${esc(summaryOf(p))}${p.build.driveline ? ` · ${esc(drivelineName(p.build.driveline))}` : ''}</span><span class="cd-headline">${headlineHtml(p, input.diagnoses)}</span>` : undefined;
+  const sub = p ? `${esc(summaryOf(p))}${p.build.driveline ? ` · ${esc(drivelineName(p.build.driveline))}` : ''}` : undefined;
   const actions: PageAction[] = p && !driveProblem(p) ? [{ key: 'drive', label: t('Поїхати'), primary: true, run: () => input.drive(driveRoute(p.build)) }] : [];
-  return { title: t('Зібрати авто'), sub, actions };
+  return { title: t('Зібрати авто'), sub, figures: p ? headlineFigures(p, input.diagnoses) : undefined, actions };
 }

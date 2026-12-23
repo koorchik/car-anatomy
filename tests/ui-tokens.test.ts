@@ -13,7 +13,7 @@ const ALLOWED: Record<string, { colours: number; radii: number }> = {
   'src/home/home.css': { colours: 28, radii: 6 },
   'src/shell/shell.css': { colours: 24, radii: 18 },
   'src/ui/balance-panel.css': { colours: 3, radii: 5 },
-  'src/ui/car-designer/car-designer.css': { colours: 11, radii: 3 },
+  'src/ui/car-designer/car-designer.css': { colours: 10, radii: 3 },
   'src/ui/car/car.css': { colours: 10, radii: 2 },
   'src/ui/engines/engines.css': { colours: 52, radii: 19 },
   'src/ui/gearbox-designer/gearbox-designer.css': { colours: 3, radii: 0 },
@@ -25,7 +25,7 @@ const ALLOWED: Record<string, { colours: number; radii: number }> = {
   'src/ui/gearboxes/gearboxes.css': { colours: 59, radii: 8 },
   'src/ui/gearboxes/power-split/power-split.css': { colours: 1, radii: 0 },
   'src/ui/gearboxes/sequential/sequential.css': { colours: 5, radii: 1 },
-  'src/ui/suspension-designer/designer.css': { colours: 5, radii: 4 },
+  'src/ui/suspension-designer/designer.css': { colours: 4, radii: 4 },
   'src/ui/suspensions/suspensions.css': { colours: 25, radii: 8 },
 };
 

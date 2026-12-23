@@ -102,8 +102,8 @@ export interface PanelSizes {
   dash: number;
   /**
    * A card the page lays over the stage, as how far it reaches from the window's edges, px (a sheet over the dash is
-   * its height and the dash's together): the
-   * model is framed beside it. Left out, only the top bar and the open panels are kept clear.
+   * its height and the dash's together): the model is framed beside it. Left out, only the top bar, the open panels and
+   * the dash are kept clear.
    */
   cover?: { top?: number; left?: number; right?: number; bottom?: number };
   /** Name of the button that opens the right panel on a phone. */
@@ -116,6 +116,11 @@ export interface PanelControl {
   isOpen(side: PanelSide): boolean;
   /** Opens or closes a side panel. The page follows on the next relayout(). */
   setOpen(side: PanelSide, open: boolean): void;
+  /**
+   * Opens a side panel for something in it that the page is about to point at (a figure's cause, its slider), and lays
+   * the page out. On a phone, where the panels lie over each other, the other one closes.
+   */
+  reveal(side: PanelSide): void;
   /** Lays the page out again: the panels from Section.layout, the stage's insets, then Section.laidOut. */
   relayout(): void;
   /**

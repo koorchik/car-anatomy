@@ -43,7 +43,7 @@ describe('menu', () => {
     expect(tabs('#/designer/from/i4').map((tab) => tab.current)).toEqual([false, true, false, false]);
     expect(tabs('#/sump/i4?k=dry').map((tab) => tab.current)).toEqual([false, false, true, false]);
     expect(tabs('#/cylinder/i4').map((tab) => tab.current)).toEqual([false, false, false, true]);
-    expect(tabs('#/engines/i4').map((tab) => tab.label)).toEqual(['Каталог', 'Свій двигун', 'Олива на треку', 'Усередині циліндра']);
+    expect(tabs('#/engines/i4').map((tab) => tab.label)).toEqual(['Каталог', 'Конструктор двигуна', 'Олива на треку', 'Усередині циліндра']);
   });
 
   it('leads «Авто» to the overview of the first car, which is not the home page', () => {

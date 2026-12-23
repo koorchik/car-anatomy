@@ -215,7 +215,7 @@ export class ControlsPanel {
     if (!row) return;
     this.groups.get(row.control.group)!.node.open = true;
     row.root.scrollIntoView({ block: 'center' });
-    row.root.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true });
+    row.root.querySelector<HTMLElement>('input, select, button:not(.dld-help-button)')?.focus({ preventScroll: true });
     this.flash([key]);
   }
 

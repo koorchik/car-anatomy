@@ -861,6 +861,7 @@ export class GearboxSection implements Section {
       heading: (state) => {
         if (!this.away && this.onDesigner) this.ctx.title.set(state);
       },
+      showParams: () => this.ctx.panels.reveal('right'),
       startEngine: () => void this.pressThrottle(),
       play: (run, at) => {
         this.stopPlayback();
