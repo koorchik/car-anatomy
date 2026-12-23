@@ -13,8 +13,9 @@
 // (src/data/drive-cars/porsche-718-cayman-gt4.ts). Porsche's technical data of the 718 Spyder with PDK, the GT4's twin
 // with the same engine and box, gives 1450 kg DIN and Porsche's GT4 RS press kit has that car 35 kg lighter than the
 // GT4 at 1415 kg: both agree with the 1450 kg here, though neither is a sheet of the GT4 with PDK itself.
-// Porsche publishes no weight split, overhangs, ground clearance, side profile or positions of parts, so those are
-// estimates. The engine sits between the cabin and the rear axle with its timing end forward and the PDK behind it:
+// Porsche publishes no weight split: AUTO BILD has 57 % on the rear axle of a PDK car with the Clubsport package (March
+// 2022, whole per cent, secondary), the manual's 44 : 56 with the PDK's 30 kg behind. It publishes no overhangs, ground
+// clearance, side profile or positions of parts either, so those are estimates. The engine sits between the cabin and the rear axle with its timing end forward and the PDK behind it:
 // placed so that the PDK's crown wheel axis (its layout on the dual-clutch page, dctFrame) lies on the rear axle's
 // line, where the 718's differential sits, the box itself hanging behind the axle. The two tailpipes leave in the middle of the tail and the
 // radiators sit behind the front corners of the nose, the 718's layout as its photographs show it.
@@ -32,7 +33,7 @@ export const CAR: CarRecord = {
   massKg: 1450,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.44, cgHeightM: null, wheelbaseM: 2.484, trackFrontM: 1.539, trackRearM: 1.534, inertia: null, seat: null },
+  body: { frontShare: 0.43, cgHeightM: null, wheelbaseM: 2.484, trackFrontM: 1.539, trackRearM: 1.534, inertia: null, seat: null },
   tyre: { size: '245/35 ZR20', sizeRear: '295/30 ZR20', id: 'street' },
   roadLoad: null,
   aero: { cd: 0.34, areaM2: 2.03 },

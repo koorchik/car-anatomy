@@ -57,7 +57,6 @@ export const CAR: ElectricCar = {
     'motorCodes',
     'body.cgHeightM',
     'published.vmaxLimited',
-    'published.zeroTo100S',
     'dimensions.profile',
   ],
 };

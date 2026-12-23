@@ -1,7 +1,8 @@
 // The article of the page «Rear engine» (#/drivetrains/rr), on the Porsche 911 Carrera T (992) with the manual gearbox.
 // Its sources, read for docs/research/drivetrains.md §5.2 and §7.4: Porsche's October 2022 release for Porsche Torque
 // Vectoring «with a mechanical rear differential lock» and the tyres, its US technical specifications for the figures of
-// the record; the locking values are a secondary source's and the text says so. Porsche gives no weight split. What a
+// the record; the locking values are a secondary source's and the text says so. Porsche gives no weight split; 38 : 62 is in the
+// table of measurements of AUTO BILD's test of the car, manual, 1518 kg. What a
 // rear engine does in a turn, under braking and to the cooling is Wikipedia's article on the layout.
 //
 // The ZAZ: the plant's data for the 968A (1975) and the 968M (1980), quoted by what they are and when they came out; the
@@ -20,7 +21,7 @@ export const RR_ARTICLE: LayoutArticle = {
   car: () =>
     t('911 Carrera T віддає 385 к.с. лише на задні колеса. Porsche ставить сюди систему Porsche Torque Vectoring із механічним блокуванням заднього диференціала. У моделі це дисковий самоблок: 22 % блокування під тягою й 27 % під гальмуванням двигуном, тож колесо, що тримає, отримує до 1,56 раза більший момент, ніж те, що буксує. Задні шини ширші за передні, 305 мм проти 245: ззаду і ваги більше, і вся тяга.'),
   verify: () =>
-    t('Не звірено з першоджерелом: блокування 22 і 27 % (зі стороннього джерела, Porsche для цього авто їх не дає) і те, що самоблок саме дисковий. Поділ ваги 38:62 і висоту центра мас 0,47 м Porsche не публікує, це оцінки. Оцінені також розміри піввісей, інерція коліс і те, як стоять вали в коробці. Модель бере одну шину для обох осей, а в справжнього авто задні ширші.'),
+    t('Не звірено з першоджерелом: блокування 22 і 27 % (зі стороннього джерела, Porsche для цього авто їх не дає) і те, що самоблок саме дисковий. Поділ ваги 38:62 наміряв журнал AUTO BILD на такому самому авто: Porsche його не публікує. Висота центра мас 0,47 м — оцінка. Оцінені також розміри піввісей, інерція коліс і те, як стоять вали в коробці. Модель бере одну шину для обох осей, а в справжнього авто задні ширші.'),
   pros: [
     () => t('Під час розгону на ведучих колесах найбільше ваги: найкращий старт з одним ведучим мостом'),
     () => t('На гальмуванні вага переходить уперед, осі навантажені рівніше, і гальмують усі чотири колеса'),
@@ -40,6 +41,7 @@ export const RR_ARTICLE: LayoutArticle = {
   ],
   seeAlso: ['mr', 'fr', 'hang-on-rear'],
   sources: [
+    'https://www.autobild.de/artikel/porsche-911-carrera-t-28462099.html',
     'https://newsroom.porsche.com/en/2022/products/porsche-new-911-carrera-t-touring-world-premiere-30087.html',
     'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
     'https://drives.today/posts/525/tech/technology-explained-porsche-torque-vectoring/wilhelm-lutjeharms.html',
