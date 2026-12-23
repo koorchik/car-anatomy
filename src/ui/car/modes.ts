@@ -35,6 +35,13 @@ export function carMode(route: Pick<Route, 'page' | 'path' | 'query'>): CarMode 
 }
 
 /**
+ * The address's query with a system in focus, or without one: the mode, its road and the rest stay. A focus taken in the
+ * drive or on the lift leaves the car there, so an address without the mode would name another page than the one shown:
+ * its «Overview» tab would lead nowhere, and Back from the system's section would come to the standing car.
+ */
+export const focusQuery = (query: Readonly<Record<string, string>>, system: string | null): Record<string, string | null> => ({ ...query, focus: system });
+
+/**
  * Where the menu's tab of a mode leads from a page of the car section: the same mode of the car shown, or of the first
  * car that has it when this one has not. Elsewhere, and on the car builder, the first car's.
  */

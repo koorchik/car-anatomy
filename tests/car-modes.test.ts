@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { menuItems } from '../src/shell/menu-model.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
+import { Router } from '../src/shell/router.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { CAR_CATALOGUE } from '../src/ui/car/catalogue.ts';
 import { hasCarLap } from '../src/ui/car/lap-cars.ts';
-import { CAR_MODES, carHasMode, carMode, carModeHref } from '../src/ui/car/modes.ts';
+import { CAR_MODES, carHasMode, carMode, carModeHref, focusQuery } from '../src/ui/car/modes.ts';
 import { hasDrive, hasLift, OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 
 const car = SECTIONS.find((s) => s.id === 'car')!;
@@ -59,6 +60,23 @@ describe('the car’s modes', () => {
     expect(carTabs('#/car/designer/abc?m=drive').filter((tab) => tab.current).map((tab) => tab.key)).toEqual(['drive']);
     // From another section the tabs lead to the first car's modes, as the registry lists them.
     expect(menuItems(SECTIONS, parseRoute('#/engines/i4')).find((item) => item.id === 'car')!.tabs.map((tab) => tab.href)).toEqual(car.pages!.map((p) => p.href));
+  });
+
+  it('keeps the mode and its road in the address while a system is in focus and after it', () => {
+    const win = {
+      location: { hash: '', origin: '', pathname: '/', search: '', replace: () => undefined },
+      history: { replaceState: (_data: unknown, _unused: string, url?: string | null) => void (win.location.hash = url!) },
+    };
+    const router = new Router(() => win);
+    for (const address of ['#/car/subaru-wrx-sti-va?m=drive&road=lap', '#/car/subaru-wrx-sti-va?m=lift', '#/car/designer/abc?m=drive', '#/car/subaru-wrx-sti-va']) {
+      win.location.hash = address;
+      const before = router.current;
+      router.replace({ query: focusQuery(router.current.query, 'final-drive') });
+      expect(router.current.query, address).toEqual({ ...before.query, focus: 'final-drive' });
+      expect(carMode(router.current), address).toBe(carMode(before));
+      router.replace({ query: focusQuery(router.current.query, null) });
+      expect(router.current, address).toEqual(before);
+    }
   });
 
   it('finds the car on every mode’s address, and ← → keep the mode, past a car without it', () => {

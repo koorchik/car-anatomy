@@ -49,7 +49,7 @@ import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
 import { focusCardHtml, panelHtml, summaryLine } from './markup.ts';
-import { CAR_MODES, carHasMode, carModeHref, type CarMode } from './modes.ts';
+import { CAR_MODES, carHasMode, carModeHref, focusQuery, type CarMode } from './modes.ts';
 import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import { OVERVIEW_KEY_CONTEXT, overviewKeys } from './overview-keys.ts';
 import './car.css';
@@ -584,8 +584,8 @@ export class CarSection implements Section {
     model.setCards(this.hoverCards, system);
     this.ctx.slots.partCard.hidden = true;
     this.drawFocus();
-    const now = this.ctx.router.current.query.focus;
-    if ((system ?? undefined) !== now) this.ctx.router.replace({ query: { focus: system } });
+    const { query } = this.ctx.router.current;
+    if ((system ?? undefined) !== query.focus) this.ctx.router.replace({ query: focusQuery(query, system) });
     // On a wide screen the card lives in the right panel, which a focus opens if the visitor had closed it. The page is
     // laid out before the camera moves: a relayout frames the stage again (Stage.resize), which would stop the move.
     if (system && !this.small && !this.ctx.panels.isOpen('right')) this.ctx.panels.setOpen('right', true);
