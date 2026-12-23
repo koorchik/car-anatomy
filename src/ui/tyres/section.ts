@@ -4,7 +4,7 @@
 // of the chart can be dragged with the cars moving under the hand. The button and Space only play the drive again.
 
 import './tyres.css';
-import type { Celsius, KmPerH } from '../../shared/units.ts';
+import { mpsToKmh, Seconds, type Celsius, type KmPerH } from '../../shared/units.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
@@ -17,10 +17,10 @@ import type { SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight, type DashHeight } from '../widgets/dash-size.ts';
-import { BEND, compare, fitAhead, inKmh, type Comparison } from './compare.ts';
+import { BEND, compare, fitAhead, type Comparison } from './compare.ts';
 import { BendView, outlineOf } from './compare-view.ts';
 import { pointCardHtml, testsHtml } from './evidence.ts';
-import { curveOf, type ChartPoint, type FrictionCurve } from './friction-chart.ts';
+import { curveOf, isMeasured, type ChartPoint, type FrictionCurve } from './friction-chart.ts';
 import { FrictionView } from './friction-view.ts';
 import { TYRE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { bendHtml, dashHtml, resultsHtml, settingsHtml } from './markup.ts';
@@ -37,7 +37,7 @@ const BOTH_PANELS = 1200;
 /** From this height of the window down the chart gives some of its own to the bend, px. */
 const LOW_PX = 820;
 /** The cars stand where they came to a moment before the clock stops, s. */
-const AFTER_S = 0.4;
+const AFTER_S = Seconds(0.4);
 /** The address follows a slider only once it rests: a browser takes a hundred addresses in half a minute. */
 const ADDRESS_MS = 300;
 
@@ -47,7 +47,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   private comparison!: Comparison;
   private curves!: readonly FrictionCurve[];
   private chosen: ChartPoint | null = null;
-  private clock = 0;
+  private clock = Seconds(0);
   private playing = false;
   private present = false;
   private bend!: BendView;
@@ -163,7 +163,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
 
   frame(dt: number): void {
     if (this.playing) {
-      this.clock += dt * this.ctx.time.factor;
+      this.clock = (this.clock + dt * this.ctx.time.factor) as Seconds;
       if (this.clock >= this.last) {
         this.clock = this.last;
         this.playing = false;
@@ -182,13 +182,13 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
 
   // ---- The drive
 
-  private get last(): number {
-    return this.comparison.ends + AFTER_S;
+  private get last(): Seconds {
+    return (this.comparison.ends + AFTER_S) as Seconds;
   }
 
   /** Into the bend from the start. */
   private go(play = true): void {
-    this.clock = 0;
+    this.clock = Seconds(0);
     this.playing = play;
     this.bendDirty = true;
   }
@@ -282,7 +282,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
         for (const [cell, text] of Object.entries({ name: TYRE_NAMES[lane.type], ...cells })) row.querySelector(`[data-cell="${cell}"]`)!.textContent = text;
       };
       const kn = (force: number): string => t('{n} кН', { n: num(force / 1000, 1) });
-      put('ty-grip', { friction: num(lane.friction, 2), speed: num(Math.floor(inKmh(lane.limitSpeed))) });
+      put('ty-grip', { friction: `${isMeasured(this.curves[i]!, comparison.road) ? '' : '≈'}${num(lane.friction, 2)}`, speed: num(Math.floor(mpsToKmh(lane.limitSpeed))) });
       put('ty-wheel', { asked: kn(lane.wheels[0].asked), holds: kn(lane.wheels[0].holds) });
     });
     this.put('ty-wheel-note', t('Важче авто просить у шин більше, але й притискає їх міцніше, тож межа швидкості в усіх авто майже однакова.'));

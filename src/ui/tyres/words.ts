@@ -3,7 +3,7 @@
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import type { Celsius, MetresPerS } from '../../shared/units.ts';
+import { mpsToKmh, type Celsius, type MetresPerS } from '../../shared/units.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 
@@ -15,7 +15,7 @@ export const num = (v: number, digits = 0): string =>
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export const degrees = (at: Celsius): string => t('{n} °C', { n: num(at) });
-export const speedText = (v: MetresPerS): string => t('{v} км/год', { v: num(3.6 * v) });
+export const speedText = (v: MetresPerS): string => t('{v} км/год', { v: num(mpsToKmh(v)) });
 
 export const surfaceName = (id: SurfaceId): string =>
   ({

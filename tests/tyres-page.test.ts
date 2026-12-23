@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { shownTests, TYRE_SOURCES, TYRE_TESTS } from '../src/data/tyre-tests.ts';
-import { Celsius, KmPerH } from '../src/shared/units.ts';
+import { Celsius, G, KmPerH, Metres, Seconds } from '../src/shared/units.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
@@ -14,7 +14,7 @@ import { TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
 import { BEND, best, compare, crossing, distanceAt, LEAVES_AT_M, offsetOf, placeOnPath, roadTemperature, type Comparison } from '../src/ui/tyres/compare.ts';
 import { outlineOf } from '../src/ui/tyres/compare-view.ts';
 import { pointCardHtml, testsHtml } from '../src/ui/tyres/evidence.ts';
-import { curveOf } from '../src/ui/tyres/friction-chart.ts';
+import { curveOf, isMeasured } from '../src/ui/tyres/friction-chart.ts';
 import { stopHref } from '../src/ui/tyres/pages.ts';
 import { clampNote, reason, verdict } from '../src/ui/tyres/says.ts';
 import { COMPARE_CARS, DEFAULT_STATE, DEFAULT_TYPES, queryOf, SPEED, stateOf, TELLING_KMH, TEMPERATURE, typesOf, withType, type CompareState } from '../src/ui/tyres/state.ts';
@@ -74,6 +74,17 @@ describe('the five cars', () => {
     }
   });
 
+  it('hold what a car of that friction holds in a bend, v² = μ·g·R: exactly in the dry, somewhat more where less weight moves', () => {
+    for (const surface of SURFACE_IDS) for (const types of [DEFAULT_TYPES, typesOf('street,track200,nordic,offroad,classic')]) {
+      for (const lane of at({ surface, types }).lanes) {
+        const over = lane.limitSpeed ** 2 / (lane.friction * G * BEND.radius);
+        // The peaks were raised for the weight that moves over in the dry; docs/tyre-model.md says how much too much that is elsewhere.
+        expect(over, `${surface} ${lane.type}`).toBeGreaterThan(0.99);
+        expect(over, `${surface} ${lane.type}`).toBeLessThan(surface === 'dry' ? 1.03 : 1.3);
+      }
+    }
+  });
+
   it('keep their lane while the tyres hold, or make the tightest arc they allow', () => {
     for (const surface of SURFACE_IDS) {
       const c = at({ surface });
@@ -98,21 +109,21 @@ describe('the five cars', () => {
     const c = at();
     const wide = c.lanes.find((lane) => lane.outcome === 'leaves')!;
     // The bend is entered level with its circle and without a kink.
-    const before = placeOnPath(wide.radius, BEND.lead - 1e-6);
-    const after = placeOnPath(wide.radius, BEND.lead + 1e-6);
+    const before = placeOnPath(wide.radius, Metres(BEND.lead - 1e-6));
+    const after = placeOnPath(wide.radius, Metres(BEND.lead + 1e-6));
     expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(1e-5);
     expect(after.heading).toBeCloseTo(before.heading, 6);
     expect(offsetOf(before)).toBeCloseTo(0, 6);
-    expect(offsetOf(placeOnPath(BEND.radius, BEND.lead + 40))).toBeCloseTo(0, 9);
-    expect(offsetOf(placeOnPath(BEND.radius, BEND.lead + 200))).toBeCloseTo(0, 9);
+    expect(offsetOf(placeOnPath(BEND.radius, Metres(BEND.lead + 40)))).toBeCloseTo(0, 9);
+    expect(offsetOf(placeOnPath(BEND.radius, Metres(BEND.lead + 200)))).toBeCloseTo(0, 9);
     expect(offsetOf(placeOnPath(wide.radius, distanceAt(wide, c.speed, wide.leaves!)))).toBeCloseTo(LEAVES_AT_M, 3);
     let last = 0;
     for (let time = 0; time < c.ends + 1; time += 0.05) {
-      const s = distanceAt(wide, c.speed, time);
+      const s = distanceAt(wide, c.speed, Seconds(time));
       expect(s).toBeGreaterThanOrEqual(last);
       last = s;
     }
-    expect(distanceAt(wide, c.speed, wide.ends - 0.01)).toBeCloseTo(distanceAt(wide, c.speed, 99), 2);
+    expect(distanceAt(wide, c.speed, Seconds(wide.ends - 0.01))).toBeCloseTo(distanceAt(wide, c.speed, Seconds(99)), 2);
     for (const surface of SURFACE_IDS) for (const lane of at({ surface, speed: SPEED.max }).lanes) expect(lane.offset).toBeLessThan(5);
   });
 
@@ -206,6 +217,25 @@ describe('the words', () => {
     const says = reason(at({ surface: 'dry', temperature: Celsius(-10) }));
     for (const word of ['Мороз на сухому асфальті зимових не повертає', 'мокрому', 'снігу']) expect(says).toContain(word);
     expect(says).toContain('−10 °C');
+    // Frost was measured by nobody the site has read, and ice is a road where winter tyres lead as well.
+    expect(says).toContain('оцінка');
+    for (const surface of ['snow', 'ice'] as const) {
+      const { lanes } = at({ surface });
+      expect(lanes.find((l) => l.type === 'winter')!.friction).toBeGreaterThan(lanes.find((l) => l.type === 'touring')!.friction);
+    }
+    expect(says).toContain('на льоду');
+  });
+
+  it('never call one tyre ahead of another at the same figure, nor a road colder or warmer than itself', () => {
+    for (let t = -5; t <= TEMPERATURE.max; t++) {
+      const says = reason(at({ temperature: Celsius(t) }));
+      const figures = says.match(/0,\d\d/g)!;
+      const [road] = says.match(/−?\d+(?= °C)/g)!;
+      if (says.includes('попереду зимових') || says.includes('попереду літніх')) {
+        expect(Number(figures[0]!.replace(',', '.')), `${t} °C`).toBeGreaterThan(Number(figures[1]!.replace(',', '.')));
+        expect(Number(road), `${t} °C`).not.toBe(t);
+      } else expect(road, `${t} °C`).toBe(String(t));
+    }
   });
 });
 
@@ -230,6 +260,8 @@ describe('the chart', () => {
 
   it('calls a curve measured only between the temperatures of its tests', () => {
     expect(curveOf('touring', 'wet').measured).toEqual([7, 16]);
+    expect([6, 7, 16, 17].map((road) => isMeasured(curveOf('touring', 'wet'), Celsius(road)))).toEqual([false, true, true, false]);
+    expect(isMeasured(curveOf('studded', 'wet'), Celsius(10))).toBe(false);
     expect(curveOf('nordic', 'ice').measured).toEqual([-14, 0]);
     for (const surface of SURFACE_IDS) expect(curveOf('classic', surface).measured, surface).toBeNull();
     expect(testsHtml([curveOf('classic', 'wet')])).toContain('уся крива — оцінка');

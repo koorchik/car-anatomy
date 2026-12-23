@@ -69,7 +69,7 @@ export const resultsHtml = (): string => `<div class="panel-scroll ty-results" i
     <h3>${t('Хто тримає поворот')}</h3>
     <p class="ty-note" id="ty-asked"></p>
     ${table('ty-grip', [t('Шини'), t('Тертя'), t('Межа, км/год')], ['friction', 'speed'])}
-    <p class="ty-note">${t('Тертя з графіка внизу. «Межа» — найбільша швидкість усього авто в цьому повороті.')}</p>
+    <p class="ty-note">${t('Тертя з графіка внизу, «≈» — оцінка. «Межа» — найбільша швидкість усього авто в цьому повороті.')}</p>
     <h3>${t('Переднє зовнішнє колесо')}</h3>
     ${table('ty-wheel', [t('Шини'), t('Просить'), t('Може')], ['asked', 'holds'])}
     <p class="ty-note" id="ty-wheel-note"></p>

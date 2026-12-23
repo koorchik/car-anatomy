@@ -8,9 +8,10 @@
 import { DRIVE_OVERLAY, TYRE_LANE } from '../../scene/palette.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { CarBody } from '../../vehicle/car.ts';
+import { Metres, type MetresPerS, type Seconds } from '../../shared/units.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 import { outerDiameterM, parseTyreSize } from '../../vehicle/tyre-size.ts';
-import { BEND, distanceAt, placeOnPath, type Comparison, type Lane, type Place, type WheelAsk } from './compare.ts';
+import { BEND, distanceAt, newPlace, placeOnPath, type Comparison, type Lane, type WheelAsk } from './compare.ts';
 
 /** The ground, by the road's state [illustration]. */
 const GROUND: Readonly<Record<SurfaceId, { road: string; edge: string; ink: string; verge: string; mown: string }>> = {
@@ -29,25 +30,25 @@ const PITCH = { least: 10, most: 14 } as const;
 
 /** A car's outline, m. A record without its dimensions gets a body around its wheels [illustration]. */
 interface Outline {
-  readonly lengthM: number;
-  readonly widthM: number;
-  readonly wheelbaseM: number;
-  readonly trackM: readonly [number, number];
+  readonly lengthM: Metres;
+  readonly widthM: Metres;
+  readonly wheelbaseM: Metres;
+  readonly trackM: readonly [Metres, Metres];
   /** Wheels: diameter and width, front and rear. */
-  readonly tyres: ReadonlyArray<readonly [number, number]>;
+  readonly tyres: ReadonlyArray<readonly [Metres, Metres]>;
 }
 
 export function outlineOf(car: CarBody): Outline {
   const { wheelbaseM, trackFrontM, trackRearM } = car.body;
-  const size = (text: string): readonly [number, number] => {
+  const size = (text: string): readonly [Metres, Metres] => {
     const tyre = parseTyreSize(text);
-    return [outerDiameterM(tyre), tyre.widthMm / 1000];
+    return [Metres(outerDiameterM(tyre)), Metres(tyre.widthMm / 1000)];
   };
   return {
-    lengthM: car.dimensions?.lengthM ?? wheelbaseM + 1.8,
-    widthM: car.dimensions?.widthM ?? Math.max(trackFrontM, trackRearM) + 0.28,
-    wheelbaseM,
-    trackM: [trackFrontM, trackRearM],
+    lengthM: Metres(car.dimensions?.lengthM ?? wheelbaseM + 1.8),
+    widthM: Metres(car.dimensions?.widthM ?? Math.max(trackFrontM, trackRearM) + 0.28),
+    wheelbaseM: Metres(wheelbaseM),
+    trackM: [Metres(trackFrontM), Metres(trackRearM)],
     tyres: [size(car.tyre.size), size(car.tyre.sizeRear ?? car.tyre.size)],
   };
 }
@@ -56,7 +57,7 @@ export interface BendMoment {
   readonly comparison: Comparison;
   readonly outline: Outline;
   /** Seconds since the cars set off; past the end they stand where they came to. */
-  readonly time: number;
+  readonly time: Seconds;
   readonly view: ViewMode;
   /** What stands on each lane's asphalt, longer and, for a narrow picture, shorter. */
   readonly labels: ReadonlyArray<{ long: string; short: string }>;
@@ -77,9 +78,9 @@ const HALF = BEND.turn / 2;
 const WIDTH_M = 2 * (BEND.radius * Math.sin(HALF) + BEND.tail * Math.cos(HALF)) + 14;
 /** From the top of a lane down to its ends. */
 const DROP_M = BEND.radius * (1 - Math.cos(HALF)) + BEND.tail * Math.sin(HALF);
-/** Over the first lane for the car that leaves it, under the last for the car that is through it. */
+/** Over the first lane for the car that leaves it, under the last for the car that is through it, larger than life. */
 const ABOVE_M = 6.5;
-const BELOW_M = 4;
+const BELOW_M = 6;
 
 export class BendView {
   private readonly canvas: HTMLCanvasElement;
@@ -130,7 +131,7 @@ export class BendView {
     g.drawImage(this.ground, 0, 0);
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     const { comparison } = at;
-    const place: Place = { x: 0, y: 0, heading: 0 };
+    const place = newPlace();
     // Every circle to one scale: the wheel that holds most fills the room there is.
     const most = Math.max(...comparison.lanes.flatMap((lane) => lane.wheels.map((w) => w.holds)));
     const perN = Math.min(0.5 * at.outline.trackM[0], 0.42 * at.outline.wheelbaseM) * 1.15 * (f.car / most);
@@ -173,7 +174,7 @@ export class BendView {
   }
 
   /** The part of the bend, its angles from the top, that the car covers where it comes to rest. */
-  private restsAt(lane: Lane, speed: number, outline: Outline, f: Frame): readonly [number, number] {
+  private restsAt(lane: Lane, speed: MetresPerS, outline: Outline, f: Frame): readonly [number, number] {
     const { x, y } = placeOnPath(lane.radius, distanceAt(lane, speed, lane.ends));
     const half = (outline.lengthM * f.car) / f.s / 2 / BEND.radius;
     return [Math.atan2(x, y) - half, Math.atan2(x, y) + half];
@@ -220,8 +221,8 @@ export class BendView {
   }
 
   /**
-   * A lane's name along its own asphalt with the lane's colour before it: at the top of the bend, or past the car where
-   * the car leaves so early that it would end up standing on its name. Of `texts` the first that has the room there.
+   * A lane's name along its own asphalt with the lane's colour before it. Of `texts` the first that ends at the top of the
+   * bend before the place where the car comes to rest; past the car where it leaves so early that none does.
    */
   private roadText(texts: readonly string[], colour: string, { ink, road }: { ink: string; road: string }, f: Frame, cy: number, [rear, front]: readonly [number, number]): void {
     const g = this.g;
@@ -232,10 +233,11 @@ export class BendView {
     const r = BEND.radius * f.s - size * 0.34;
     const chip = size * 0.72;
     const halfOf = (text: string): number => (chip + size * 1.7 + g.measureText(text).width) / 2 / r;
-    const covered = rear < halfOf(texts[0]!);
-    const letters = [...((covered && texts.find((text) => front + 2 * halfOf(text) <= HALF)) || texts[covered ? texts.length - 1 : 0]!)];
-    const half = halfOf(letters.join(''));
-    const middle = covered ? Math.min(HALF - half, front + half) : 0;
+    const before = texts.find((text) => halfOf(text) <= rear);
+    const words = before ?? texts.find((text) => front + 2 * halfOf(text) <= HALF) ?? texts.at(-1)!;
+    const letters = [...words];
+    const half = halfOf(words);
+    const middle = before === undefined ? Math.min(HALF - half, front + half) : 0;
     // Measured from the start of the text, so that the letters keep their kerning.
     const ends = letters.map((_, i) => g.measureText(letters.slice(0, i + 1).join('')).width);
     const total = chip + size * 0.5 + (ends.at(-1) ?? 0);
@@ -267,14 +269,14 @@ export class BendView {
   // ---- The cars
 
   /** Where the car has been, in its lane's colour. */
-  private trail(lane: Lane, i: number, s: number, f: Frame): void {
+  private trail(lane: Lane, i: number, s: Metres, f: Frame): void {
     const g = this.g;
-    const place: Place = { x: 0, y: 0, heading: 0 };
+    const place = newPlace();
     const steps = Math.max(2, Math.ceil(s / 1.5));
     const line = (): void => {
       g.beginPath();
       for (let k = 0; k <= steps; k++) {
-        placeOnPath(lane.radius, (s * k) / steps, place);
+        placeOnPath(lane.radius, ((s * k) / steps) as Metres, place);
         if (k) g.lineTo(place.x * f.s, -place.y * f.s);
         else g.moveTo(place.x * f.s, -place.y * f.s);
       }

@@ -47,6 +47,9 @@ export function curveOf(type: TyreId, surface: SurfaceId): FrictionCurve {
   };
 }
 
+/** Whether the curve lies between tests at this temperature of the road, or is an estimate there. */
+export const isMeasured = ({ measured }: FrictionCurve, road: Celsius): boolean => measured !== null && road >= measured[0] && road <= measured[1];
+
 /** The axis from a round step under everything drawn to one above it, in three to six steps: the curves lie close, so it does not start at nothing. */
 export function axisOf(curves: readonly FrictionCurve[]): { low: number; high: number; step: number } {
   const all = curves.flatMap((c) => [...c.values.flatMap((v) => [v * (1 - c.band), v * (1 + c.band)]), ...c.points.flatMap((p) => [p.low, p.high])]);

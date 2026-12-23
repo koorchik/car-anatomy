@@ -54,10 +54,12 @@ export const TYRES_EN: Record<string, string> = {
   'Винесло з дороги: {types}.': 'Off the road: {types}.',
   'Винесло назовні, але лишилися на дорозі: {types}.': 'Ran wide but stayed on the road: {types}.',
   'Втрималися: {types}.': 'Held: {types}.',
-  'Мороз на сухому асфальті зимових не повертає: при {at} їхнє тертя {winter}, а в літніх {summer}. Зимові виходять уперед лише на мокрому, холоднішому за {cross}, і на снігу.':
-    'Frost does not bring the winter tires back on dry asphalt: at {at} their friction is {winter} against {summer} for the summer ones. They lead only on a wet road colder than {cross} and on snow.',
-  'На сухому зимові програють літнім за будь-якої погоди: зараз {winter} проти {summer}. Уперед вони виходять лише на мокрому, холоднішому за {cross}, і на снігу.':
-    'In the dry, winter tires lose to summer ones in any weather: {winter} against {summer} now. They lead only on a wet road colder than {cross} and on snow.',
+  'Мороз на сухому асфальті зимових не повертає: при {at} їхнє тертя {winter}, а в літніх {summer} (оцінка). Уперед вони виходять лише на мокрому, холоднішому за {cross}, на снігу й на льоду.':
+    'Frost does not bring the winter tires back on dry asphalt: at {at} their friction is {winter} against {summer} for the summer ones (an estimate). They lead only on a wet road colder than {cross}, on snow and on ice.',
+  'На сухому зимові програють літнім за будь-якої погоди: зараз у моделі {winter} проти {summer}. Уперед вони виходять лише на мокрому, холоднішому за {cross}, на снігу й на льоду.':
+    'In the dry, winter tires lose to summer ones in any weather: {winter} against {summer} in the model now. They lead only on a wet road colder than {cross}, on snow and on ice.',
+  'Мокра дорога при {at} — межа: зимові й літні тримають однаково, по {winter}. Холодніше попереду зимові, тепліше літні.':
+    'A wet road at {at} is the turning point: winter and summer tires hold the same, {winter}. Colder, the winter ones lead; warmer, the summer ones.',
   'Мокра дорога холодніша за {cross}, тож зимові тут попереду літніх: {winter} проти {summer}. На сухому так не буває навіть у мороз.':
     'The wet road is colder than {cross}, so the winter tires lead the summer ones here: {winter} against {summer}. In the dry that never happens, not even in frost.',
   'Мокра дорога тепліша за {cross}, тож літні тут попереду зимових: {summer} проти {winter}. Зроби її холоднішою, і вони поміняються місцями.':
@@ -72,7 +74,7 @@ export const TYRES_EN: Record<string, string> = {
   'Поворот радіусом {r} м на {speed} просить {g} g.': 'A bend of {r} m radius at {speed} asks for {g} g.',
   'Тертя': 'Friction',
   'Межа, км/год': 'Limit, km/h',
-  'Тертя з графіка внизу. «Межа» — найбільша швидкість усього авто в цьому повороті.': 'Friction is the chart’s below. “Limit” is the highest speed of the whole car in this bend.',
+  'Тертя з графіка внизу, «≈» — оцінка. «Межа» — найбільша швидкість усього авто в цьому повороті.': 'Friction is the chart’s below, “≈” is an estimate. “Limit” is the highest speed of the whole car in this bend.',
   'Переднє зовнішнє колесо': 'Front outer wheel',
   'Просить': 'Asked',
   'Може': 'Can hold',
