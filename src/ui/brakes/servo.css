@@ -1,0 +1,261 @@
+/* The self-servo scene of the drum page (servo-scene.ts). Only tokens: tests/ui-tokens.test.ts allows no literal here. */
+
+.dash > .brk-picks {
+  flex: 0 0 auto;
+  justify-content: center;
+  gap: var(--s-3);
+}
+
+.brk-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.brk-pick-name {
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.brk-pick .segmented {
+  align-self: flex-start;
+}
+
+.brk-pick .segmented button {
+  padding-inline: 10px;
+  font-size: 14px;
+}
+
+.brk-servo-chart {
+  cursor: crosshair;
+}
+
+.brk-s-line {
+  stroke: var(--bone-dim);
+  stroke-width: 1.6;
+}
+
+.brk-s-line[data-kind='disc'] {
+  stroke: var(--intake);
+  stroke-width: 2;
+}
+
+.brk-s-line.shown {
+  stroke: var(--ignition);
+  stroke-width: 3.2;
+}
+
+.brk-chart .brk-s-name {
+  font-size: 12.5px;
+}
+
+.brk-chart .brk-s-name.shown {
+  font-weight: 700;
+  fill: var(--ignition);
+}
+
+.brk-s-lock {
+  stroke: var(--bad);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.brk-chart .brk-s-lock-text {
+  font-size: 12.5px;
+  fill: var(--bad);
+}
+
+.brk-s-at {
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.brk-chart path.brk-s-dot,
+.brk-s-dot {
+  fill: var(--ignition);
+  stroke: var(--petrol-deep);
+  stroke-width: 1.5;
+}
+
+.brk-s-dot.was {
+  fill: var(--petrol-deep);
+  stroke: var(--bone);
+  stroke-width: 2;
+}
+
+.brk-s-dot.disc {
+  fill: var(--intake);
+}
+
+.dash > .brk-s-now {
+  flex: 1 1 260px;
+  min-width: 250px;
+  justify-content: center;
+  gap: var(--s-2);
+}
+
+.brk-s-now .brk-z span {
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.brk-shoe {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px var(--s-2);
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.brk-bar {
+  grid-area: 2 / 1 / 3 / 3;
+  display: block;
+  height: 9px;
+  background: var(--petrol-up);
+}
+
+.brk-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--c);
+}
+
+.brk-shoe[data-pull='on'] {
+  --c: var(--on);
+}
+
+.brk-shoe[data-pull='off'] {
+  --c: var(--off);
+}
+
+.brk-shoe[data-pull='none'] {
+  --c: var(--none);
+}
+
+.brk-s-jump {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--bone-dim);
+}
+
+.brk-s-jump.on {
+  font-weight: 700;
+  color: var(--bone);
+}
+
+.dash > .brk-slope-col {
+  flex: 0 0 176px;
+  align-items: center;
+  justify-content: center;
+}
+
+.brk-slope-col p {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.brk-slope {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.brk-slope path {
+  fill: none;
+}
+
+.brk-slope .brk-slope-road {
+  stroke: var(--bone-dim);
+  stroke-width: 3;
+}
+
+.brk-slope .brk-slope-body {
+  fill: var(--petrol-up);
+  stroke: var(--bone);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.brk-slope .brk-slope-glass {
+  fill: var(--petrol-deep);
+}
+
+.brk-slope-wheel {
+  fill: var(--petrol-deep);
+  stroke: var(--bone);
+  stroke-width: 3;
+}
+
+.brk-slope-wheel.held {
+  fill: var(--ignition);
+}
+
+.brk-slope .brk-slope-away {
+  stroke: var(--bad);
+  stroke-width: 4;
+  visibility: hidden;
+}
+
+.brk-slope[data-outcome='rolls'] .brk-slope-away,
+.brk-slope[data-outcome='slides'] .brk-slope-away {
+  visibility: visible;
+}
+
+.brk-slope[data-outcome='rolls'] .brk-slope-wheel.held,
+.brk-slope[data-outcome='slides'] .brk-slope-wheel.held {
+  fill: var(--bad);
+}
+
+.brk-key[data-shape='line'] {
+  height: 4px;
+  top: 10px;
+}
+
+.brk-s-table {
+  margin-bottom: var(--s-1);
+}
+
+.brk-s-table tr.shown > * {
+  color: var(--ignition);
+}
+
+@media (max-width: 860px) {
+  .dash > #brk-s-action {
+    flex-basis: 124px;
+  }
+
+  .dash > .brk-picks {
+    order: 1;
+    gap: var(--s-2);
+  }
+
+  .dash > .brk-s-now {
+    order: 2;
+    flex: 0 0 300px;
+    gap: 4px;
+  }
+
+  /* No room here: the figures' panel says it. */
+  .brk-s-typical {
+    display: none;
+  }
+
+  .brk-chart .brk-s-name,
+  .brk-chart .brk-s-lock-text {
+    font-size: 14px;
+  }
+
+  .brk-servo-chart {
+    width: min(330px, calc(100vw - 40px));
+  }
+
+  .dash > .brk-slope-col {
+    order: 0;
+    flex-basis: 160px;
+  }
+}

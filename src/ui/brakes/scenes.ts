@@ -5,6 +5,7 @@ import type { BrakeSceneId } from '../../data/brakes.ts';
 import { t } from '../../i18n/t.ts';
 import { BalanceScene } from './balance-scene.ts';
 import type { BrakeScene } from './scene.ts';
+import { ServoScene } from './servo-scene.ts';
 
 export interface SceneModule {
   readonly id: BrakeSceneId;
@@ -12,6 +13,9 @@ export interface SceneModule {
   make(): BrakeScene;
 }
 
-export const SCENE_MODULES: readonly SceneModule[] = [{ id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() }];
+export const SCENE_MODULES: readonly SceneModule[] = [
+  { id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() },
+  { id: 'servo', label: () => t('Самопідсилення'), make: () => new ServoScene() },
+];
 
 export const sceneModule = (id: string): SceneModule | undefined => SCENE_MODULES.find((m) => m.id === id);

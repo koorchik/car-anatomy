@@ -18,14 +18,14 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.brakes;
 
 /** The section's pages by their name in the address table (src/shell/routes.ts). */
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
-  catalogue: () => withDictionaries(['brakes', 'drivetrains', 'driveline-overlays', 'lubrication', 'engines'], () => import('./section.ts')).then((m) => new m.BrakePages()),
+  catalogue: () => withDictionaries(['brakes', 'drivetrains', 'driveline-overlays', 'lubrication', 'engines', 'brakes-servo', 'brake-drum', 'brakes-corner'], () => import('./section.ts')).then((m) => new m.BrakePages()),
 };
 const FIRST = 'catalogue';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);
 
 export class BrakesHost implements Section {
   readonly id = 'brakes' as const;
-  readonly solidLabel = t('Ціле авто');
+  readonly solidLabel = t('Гальма');
   private ctx!: SectionContext;
   private readonly pages = new Map<string, Page>();
   private readonly loading = new Map<string, Promise<Page>>();
