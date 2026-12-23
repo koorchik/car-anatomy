@@ -1,11 +1,12 @@
-// A row of chips that keeps two rows on a desktop: what does not fit stands behind a last chip 'N more ▾', which opens
-// the rest and folds them again. The chip of what is shown never hides. A phone's row scrolls sideways instead and
-// folds nothing. foldChips() is pure, over the measured widths, so the tests lay rows out in Node; ChipFold measures a
-// row on the page. A row takes part by its markup (chipFoldHtml's button after its chips): the variants' (title-block.ts).
+// A row of chips that keeps to one or two lines on a desktop: what does not fit stands behind a last chip 'N more ▾',
+// which opens the rest and folds them again. The chip of what is shown never hides. A phone's row scrolls sideways
+// instead and folds nothing. foldChips() is pure, over the measured widths, so the tests lay rows out in Node;
+// ChipFold measures a row on the page. A row takes part by its markup (chipFoldHtml's button after its chips): the
+// variants', two lines of them, and the page's own (PageAction.chips), one (title-block.ts).
 
 import { t } from '../i18n/t.ts';
 
-/** Rows a folded list takes. */
+/** Lines a folded list takes, unless its data-fold-rows says otherwise. */
 export const FOLD_ROWS = 2;
 
 export interface ChipRow {
@@ -81,6 +82,7 @@ export function foldRow(row: HTMLElement): void {
     gap: Number.parseFloat(style.columnGap) || 0,
     room: width(row),
     current: chips.findIndex((chip) => chip.hasAttribute('aria-current') || chip.getAttribute('aria-pressed') === 'true'),
+    rows: Number(row.dataset.foldRows) || FOLD_ROWS,
   });
   button.hidden = shown === null;
   if (!shown) return;

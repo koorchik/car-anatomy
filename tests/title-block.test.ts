@@ -122,6 +122,6 @@ describe('the title block', () => {
     });
     const actions = html.match(/<div class="page-actions" data-region="actions">(.*)<\/div><\/div>$/)![1]!;
     expect(actions).toMatch(/^<button class="btn" type="button" data-action="demos">/);
-    expect(actions).toContain('<div class="action-chips" role="group" aria-label="Системи авто"><button class="chip" type="button" data-action="system:engine" aria-pressed="true">Двигун</button><button class="chip" type="button" data-action="system:body" aria-pressed="false">Кузов</button></div>');
+    expect(actions).toContain('<div class="action-chips" role="group" aria-label="Системи авто" data-fold-rows="1"><button class="chip" type="button" data-action="system:engine" aria-pressed="true">Двигун</button><button class="chip" type="button" data-action="system:body" aria-pressed="false">Кузов</button><button class="chip chip-more" type="button" data-chip-more aria-expanded="false" hidden></button></div>');
   });
 });

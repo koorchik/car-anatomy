@@ -75,6 +75,8 @@ export interface MenuTab {
   label: string;
   href: string;
   current: boolean;
+  /** A mode of the section's first page (MenuPage.mode), which the Crumbs leave to the page's ModeTabs. */
+  mode?: true;
 }
 
 export interface MenuItem {
@@ -124,10 +126,19 @@ export function menuItems(sections: readonly SectionEntry[], route: Route, link:
       label: sectionLabel(id),
       href: pages.length ? link(pages[0]!.href) : null,
       current: here && pages.length > 0,
-      tabs: pages.map((page) => ({ key: page.key, label: tabLabel(`${id}/${page.key}`) ?? page.key, href: link(here && page.at ? page.at(route) : page.href), current: page.key === shown })),
+      tabs: pages.map((page) => ({ key: page.key, label: tabLabel(`${id}/${page.key}`) ?? page.key, href: link(here && page.at ? page.at(route) : page.href), current: page.key === shown, ...(page.mode ? { mode: page.mode } : {}) })),
     });
   }
   return items;
+}
+
+/**
+ * The Crumbs of a section's tabs: its pages alone. A mode stands in the page's ModeTabs, one place for it; while a
+ * page is in one, the page itself is the one shown, the section's first.
+ */
+export function crumbTabs(tabs: readonly MenuTab[]): MenuTab[] {
+  const inMode = tabs.some((tab) => tab.mode && tab.current);
+  return tabs.filter((tab) => !tab.mode).map((tab, i) => (inMode && i === 0 ? { ...tab, current: true } : tab));
 }
 
 /**

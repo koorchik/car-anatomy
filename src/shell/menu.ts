@@ -1,9 +1,9 @@
-// The menu on the page: the sections in the top bar, the tabs of the section shown over its page's name, 'Back to the car'
-// when the visitor came from a car, and on a phone the sheet 'Sections' with all of them. What it shows comes from
-// menu-model.ts; this module only draws it and keeps the sheet's focus.
+// The menu on the page: the sections in the top bar, the pages of the section shown over its page's name, 'Back to the
+// car' when the visitor came from a car, and on a phone the sheet 'Sections' with all of them and the modes of a page.
+// What it shows comes from menu-model.ts; this module only draws it and keeps the sheet's focus.
 
 import { t } from '../i18n/t.ts';
-import { backLabel, backToCar, menuItems, onCar, type MenuItem } from './menu-model.ts';
+import { backLabel, backToCar, crumbTabs, menuItems, onCar, type MenuItem } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
 import type { Route } from './routes.ts';
@@ -60,7 +60,8 @@ export class ShellMenu {
     const el = this.el;
     el.nav.innerHTML = items.map(itemHtml).join('');
     const here = items.find((item) => item.current);
-    el.tabs.innerHTML = here && here.tabs.length > 1 ? tabsHtml(here) : '';
+    const crumbs = crumbTabs(here?.tabs ?? []);
+    el.tabs.innerHTML = crumbs.length > 1 ? tabsHtml({ tabs: crumbs }) : '';
     el.tabs.hidden = el.tabs.innerHTML === '';
     // The same place says 'Back to the car' to a visitor who came from one, and 'On the car' on a page of a car's part.
     el.back.hidden = back === null && on === null;
