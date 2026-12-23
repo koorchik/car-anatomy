@@ -4,6 +4,7 @@
 // inside its tubes instead and tilts whole when one of its wheels goes up. Hub reductions (hub-unit.ts) stand between the
 // outer joints and the wheels; their mesh turns everything ahead of it but the pinion the other way. With a clutch for each
 // wheel the case is the clutches' drum instead, or a shorter one between two superposition stages (vectoring-unit.ts).
+// A halfshaft that a dog cuts (decoupler-unit.ts) turns with its wheel from the dog on, the differential's stub on its own.
 //
 // The case turns by the frame's angle and the pinion by the case's times the drawn teeth, so the teeth always mesh.
 // Tooth counts of the final drive are the record's or the nearest to its ratio; the gears' size, the case and the
@@ -21,6 +22,7 @@ import { CASE_HALF, CASE_R, DiffGears } from '../gearbox/diff-gears.ts';
 import { acquireGearGeometry } from '../gearbox/gear-mesh.ts';
 import { lathe } from '../gearbox/scene-base.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
+import { Decoupler } from './decoupler-unit.ts';
 import { HUB_GEARS_IN, HubReducer } from './hub-unit.ts';
 import type { AxlePlan, DrivePlan } from './plan.ts';
 import { M, wrap, type TrainKit } from './train.ts';
@@ -85,6 +87,8 @@ export class AxleUnit {
   /** The halfshafts' stubs start this far from the middle of the axle, mm. */
   private readonly stubFrom: number;
   private readonly sides: Side[] = [];
+  /** The dog of the cut halfshaft and what turns with the wheel inboard of the joint; null on any other axle. */
+  private cut: { side: 0 | 1; dog: Decoupler; spin: THREE.Group } | null = null;
   private readonly lifts: [number, number] = [0, 0];
   private readonly trackUnits: number;
   private readonly baseY: number;
@@ -264,16 +268,16 @@ export class AxleUnit {
     // The side gear's stub out to the inner joint's cup: the Civic's right one crosses the car as a shaft of its own.
     const from = this.stubFrom;
     const to = Math.abs(inner.x) / MM;
-    this.sideSpins[s].add(
-      kit.mesh(
-        merge([
-          alongX(zCylinder(16 * MM, Math.max(10, to - from - 10) * MM, 20, 0, 0, (sign * (to + from - 10) * MM) / 2)),
-          alongX(cup(sign).translate(0, 0, inner.x)),
-        ]),
-        material,
-        'cv',
-      ),
-    );
+    const shaft = (a: number, b: number): THREE.BufferGeometry => alongX(zCylinder(16 * MM, Math.max(10, b - a) * MM, 20, 0, 0, (sign * (b + a) * MM) / 2));
+    const innerCup = alongX(cup(sign).translate(0, 0, inner.x));
+    if (plan.cut === (s === 0 ? 'left' : 'right')) {
+      const spin = new THREE.Group();
+      this.carrier.add(spin);
+      const dog = new Decoupler(kit, { carrier: this.carrier, stub: this.sideSpins[s], shaft: spin, sign, cupAt: to - CUP - 14 });
+      this.sideSpins[s].add(kit.mesh(shaft(from, dog.stubTo), material, 'cv'));
+      spin.add(kit.mesh(merge([shaft(dog.shaftFrom, to - 10), innerCup]), material, 'cv'));
+      this.cut = { side: s, dog, spin };
+    } else this.sideSpins[s].add(kit.mesh(merge([shaft(from, to - 10), innerCup]), material, 'cv'));
     const holder = new THREE.Group();
     this.carrier.add(holder);
     const spin = new THREE.Group();
@@ -283,6 +287,8 @@ export class AxleUnit {
     spin.add(kit.mesh(merge([boot(0, 1), boot(length, -1)]), kit.rubber, 'boot'));
     const outerCup = new THREE.Group();
     outerCup.position.copy(outer);
+    // Its spin about its own axis first, then the heading of a steered wheel.
+    outerCup.rotation.order = 'YXZ';
     const knuckle = new THREE.Group();
     // Out to the hub, whose middle is where the wheel's is; a reduction draws its own shafts.
     const wheelX = Math.abs(wheel[1] - plan.outer[s][1]) * 1000;
@@ -321,12 +327,27 @@ export class AxleUnit {
     return (left + right) / 2;
   }
 
+  /**
+   * Turns the wheel's side of the halfshaft of side `s` with the wheel, rad about the scene's Y, about the outer joint,
+   * which stands where the kingpin passes. Gives that point in the axle's parent; null on a beam, whose wheels stay straight.
+   */
+  steer(s: 0 | 1, heading: number): THREE.Vector3 | null {
+    const side = this.sides[s];
+    if (!side) return null;
+    side.outerCup.rotation.y = side.knuckle.rotation.y = heading;
+    return this.reach.addVectors(this.carrier.position, side.outerAt);
+  }
+
   /** How far a beam axle tilts with its wheels at two heights, rad about the scene's Z; 0 for any other. */
   get roll(): number {
     return this.carrier.rotation.z;
   }
 
-  turn(a: AxleAngles, device: DiffDevice | null = this.plan.device): void {
+  /**
+   * `device` is a comparison's in place of the axle's own. `leftWheel` and `rightWheel` are the angles of its two wheels: a
+   * cut halfshaft turns with its wheel, and `apart` says that its dog is out.
+   */
+  turn(a: AxleAngles, device: DiffDevice | null = this.plan.device, leftWheel = a.sides[0], rightWheel = a.sides[1], apart = false): void {
     // The case and everything on it turn about −X when the car goes forward, about +X ahead of hub reductions.
     const { way } = this;
     const left = way * a.sides[0];
@@ -341,8 +362,13 @@ export class AxleUnit {
       this.gears.turn(left, right);
     }
     this.stages?.turn(way * a.diffCase);
+    const cutWheel = this.cut?.side === 0 ? leftWheel : rightWheel;
+    if (this.cut) {
+      this.cut.spin.rotation.x = -wrap(cutWheel);
+      this.cut.dog.set(!apart);
+    }
     this.sides.forEach((side, s) => {
-      const angle = s === 0 ? left : right;
+      const angle = s === this.cut?.side ? cutWheel : s === 0 ? left : right;
       side.spin.rotation.z = wrap(side.sign * angle);
       side.outerCup.rotation.x = -wrap(angle);
     });

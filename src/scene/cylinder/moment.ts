@@ -3,19 +3,19 @@
 // Three.js, and nothing is made in a frame.
 
 import { CYCLE_DEG, type CycleRecord } from '../../combustion/cycle.ts';
-import { Pascals, type CubicMetres, type Degrees, type Kelvin, type Metres, type Newtons, type Watts } from '../../shared/units.ts';
+import { Pascals, type CrankDegrees, type CubicMetres, type KelvinAbsolute, type Metres, type Newtons, type Watts } from '../../shared/units.ts';
 
 /** The air under the piston, against which the gas pushes: about the outside's. */
 export const CRANKCASE = Pascals(1e5);
 
 export interface CylinderMoment {
   /** From firing TDC, 0 to 720. */
-  angle: Degrees;
+  angle: CrankDegrees;
   pressure: Pascals;
   volume: CubicMetres;
   /** Both are the one gas's temperature while there is no flame. */
-  freshTemperature: Kelvin;
-  burntTemperature: Kelvin;
+  freshTemperature: KelvinAbsolute;
+  burntTemperature: KelvinAbsolute;
   /** Share of the charge the flame has burnt; its last value while gas is exchanged. */
   burnt: number;
   /** 0 without a flame. */
@@ -29,11 +29,11 @@ export interface CylinderMoment {
 }
 
 export const newMoment = (): CylinderMoment => ({
-  angle: 0 as Degrees,
+  angle: 0 as CrankDegrees,
   pressure: 0 as Pascals,
   volume: 0 as CubicMetres,
-  freshTemperature: 0 as Kelvin,
-  burntTemperature: 0 as Kelvin,
+  freshTemperature: 0 as KelvinAbsolute,
+  burntTemperature: 0 as KelvinAbsolute,
   burnt: 0,
   flameRadius: 0 as Metres,
   intakeLift: 0 as Metres,
@@ -43,12 +43,12 @@ export const newMoment = (): CylinderMoment => ({
 });
 
 /** An angle within the cycle, 0 to 720. */
-export const wrapCycle = (angle: number): Degrees => (((angle % CYCLE_DEG) + CYCLE_DEG) % CYCLE_DEG) as Degrees;
+export const wrapCycle = (angle: number): CrankDegrees => (((angle % CYCLE_DEG) + CYCLE_DEG) % CYCLE_DEG) as CrankDegrees;
 
 /** The same angle counted from −360 to 360, as people say it: 20° before TDC is −20. */
-export const signedAngle = (angle: number): Degrees => {
+export const signedAngle = (angle: number): CrankDegrees => {
   const a = wrapCycle(angle);
-  return (a > CYCLE_DEG / 2 ? a - CYCLE_DEG : a) as Degrees;
+  return (a > CYCLE_DEG / 2 ? a - CYCLE_DEG : a) as CrankDegrees;
 };
 
 /** The cycle at an angle, on a straight line between the two samples around it. */
@@ -62,8 +62,8 @@ export function momentAt(record: CycleRecord, angle: number, out: CylinderMoment
   out.angle = a;
   out.pressure = (r.pressure[i]! + (r.pressure[j]! - r.pressure[i]!) * f) as Pascals;
   out.volume = (r.volume[i]! + (r.volume[j]! - r.volume[i]!) * f) as CubicMetres;
-  out.freshTemperature = (r.freshTemperature[i]! + (r.freshTemperature[j]! - r.freshTemperature[i]!) * f) as Kelvin;
-  out.burntTemperature = (r.burntTemperature[i]! + (r.burntTemperature[j]! - r.burntTemperature[i]!) * f) as Kelvin;
+  out.freshTemperature = (r.freshTemperature[i]! + (r.freshTemperature[j]! - r.freshTemperature[i]!) * f) as KelvinAbsolute;
+  out.burntTemperature = (r.burntTemperature[i]! + (r.burntTemperature[j]! - r.burntTemperature[i]!) * f) as KelvinAbsolute;
   // Where the count starts again (inlet closing) there is no line to draw between the old charge and the new one.
   out.burnt = r.burnt[j]! < r.burnt[i]! ? r.burnt[i]! : r.burnt[i]! + (r.burnt[j]! - r.burnt[i]!) * f;
   // A flame is there or it is not: no half of one between the last sample with it and the first without.

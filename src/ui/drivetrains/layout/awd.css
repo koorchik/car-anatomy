@@ -56,6 +56,56 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The scene 'Wheel on a ramp': what each wheel carries, laid out as the wheels stand, and its index */
+.dash > .dlr-wheels {
+  flex: 0 0 250px;
+}
+
+.dlr-wheel-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-1) var(--s-4);
+}
+
+.dlr-rti {
+  color: var(--bone);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The scene «Tight turn» */
+.dash > .dlw-choice {
+  flex: 0 0 300px;
+  overflow-y: auto;
+}
+
+.dlw-choice h4:not(:first-child) {
+  margin-top: var(--s-2);
+}
+
+.dash > .dlw-windup {
+  flex: 1.5 1 340px;
+}
+
+.dash > .dlw-speed {
+  flex: 1 1 240px;
+}
+
+.dlw-windup canvas,
+.dlw-speed canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+
+/* As wide as the chart's plot, whose names stand at the right of it. */
+.dlw-windup input {
+  flex: none;
+  width: 100%;
+  margin: 2px 0 0;
+}
+
 /* The left panel */
 .dla-shaft-bar > i:first-child {
   background: var(--ignition);
@@ -93,5 +143,33 @@
 
   .dash > .dla-strip-col {
     flex: 0 0 440px;
+  }
+}
+
+/* The scene «Who is first»: the steps with what they are about, and the two charts. */
+.dash > .dlt-told {
+  flex: 1 1 400px;
+  overflow-y: auto;
+}
+
+.dlt-choices {
+  margin: var(--s-1) 0 var(--s-2);
+}
+
+.dash > .dlt-chart {
+  flex: 1 1 330px;
+}
+
+.dlt-chart canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+
+@media (max-width: 860px) {
+  .dash > .dlt-told,
+  .dash > .dlt-chart {
+    flex: 0 0 340px;
   }
 }

@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { finiteNumber, oneOf } from '../src/shared/parse.ts';
+import { finiteNumber, oneOf, quantityIn, quantityInText } from '../src/shared/parse.ts';
 import {
-  BarAbsolute, BarGauge, barToPa, Celsius, celsiusToKelvin, CrankRpm, Degrees, degToRad, KmPerH, kmhToMps, Kelvin, kelvinToCelsius, Kilograms, Litres, LitresPerMin, Metres, MetresPerS, Millimetres, mmToM,
-  mmToScene, mpsToKmh, Pascals, paToBar, perMinToPerS, perSToPerMin, Radians, radToDeg, radSToRpm, RadPerS, Rpm, rpmToRadS, SceneUnits, sceneToM, sceneToMm,
-  type Along, type Bar, type Plain,
+  absoluteToGauge, BarAbsolute, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius, celsiusToKelvin, CrankDegrees, CrankRadPerS, CrankRpm,
+  crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, hpToKw, KelvinAbsolute,
+  KelvinDifference, kelvinToCelsius, Kilograms, Kilopascals, Kilowatts, KmPerH, kmhToMps, kpaToBar, kwToHp, kwToW, Litres, LitresPerMin, MetresPerS, MetresPerS2,
+  MetricHp, Metres, Milliseconds, Millimetres, mm2ToM2, mmToM, mmToScene, mps2ToGravities, mpsToKmh, msToS, mToMm, Newtons, NewtonMetres, NewtonsPerMetre,
+  NewtonsPerMm, nPerMmToNPerM, nPerMToNPerMm, Pascals, paToBar, perMinToPerS, perSToPerMin, RAD_PER_DEG, RAD_S_PER_RPM, Radians, radToDeg, radSToRpm, RadPerS,
+  Rpm, RPM_PER_RAD_S, rpmToRadS, SceneUnits, sceneToM, sceneToMm, Seconds, SlipRatio, SquareMillimetres, sToMs, Watts, WheelRadPerS, wToKw,
+  type Along, type Bar, type Joules, type Of, type Plain, type Quantity,
 } from '../src/shared/units.ts';
 
 /**
@@ -45,9 +50,6 @@ export function refused(m: Metres, mm: Millimetres, rpm: Rpm, engine: CrankRpm, 
   radSToRpm(engine);
   // @ts-expect-error absolute pressure for gauge
   takesGauge(absolute);
-  const takesKelvin = (_: Kelvin): void => {};
-  // @ts-expect-error a gas's temperature counts from absolute zero
-  takesKelvin(Celsius(20));
 
   const felt: { x: Metres } & Along<'body'> = { x: m };
   const inCar = (_: { x: Metres } & Along<'car'>): void => {};
@@ -60,6 +62,116 @@ export function refused(m: Metres, mm: Millimetres, rpm: Rpm, engine: CrankRpm, 
   // @ts-expect-error the written record is not the typed one until a parser makes it so
   const typed: Car = written;
   void typed;
+}
+
+/** The kinds, the frames under `as` and the units themselves: refused as above. Never called. */
+export function refusedKinds(
+  gauge: BarGauge, absolute: BarAbsolute, crankDeg: CrankDegrees, camDeg: CamDegrees, crank: CrankRpm, crankW: CrankRadPerS, wheelW: WheelRadPerS,
+  hot: KelvinAbsolute, rise: KelvinDifference, celsius: Celsius, slip: SlipRatio, mu: FrictionCoefficient, torque: NewtonMetres, force: Newtons,
+  soft: NewtonsPerMetre, hp: MetricHp, kpa: Kilopascals, mps: MetresPerS, a: MetresPerS2, m: Metres, mm: Millimetres,
+): void {
+  const takes = <Q extends number>(_: NoInfer<Q>): void => {};
+  // @ts-expect-error a maker does not turn one kind into another: that is a conversion
+  BarGauge(absolute);
+  // @ts-expect-error the same for the shafts
+  CrankRadPerS(wheelW);
+  // @ts-expect-error and for an assertion
+  void (wheelW as CrankRadPerS);
+  // @ts-expect-error a wheel's speed for the crank's
+  takes<CrankRadPerS>(wheelW);
+  // @ts-expect-error cam degrees for the crank's
+  takes<CrankDegrees>(camDeg);
+  // @ts-expect-error the crank's degrees are halved for the cam, not renamed
+  crankToCamDeg(camDeg);
+  // @ts-expect-error a rise in temperature for a temperature
+  kelvinToCelsius(rise);
+  // @ts-expect-error degrees Celsius for kelvins
+  takes<KelvinAbsolute>(celsius);
+  // @ts-expect-error kelvins from absolute zero where the difference drives the heat
+  takes<KelvinDifference>(hot);
+  // @ts-expect-error slip for grip
+  takes<FrictionCoefficient>(slip);
+  // @ts-expect-error grip for slip, by assertion
+  void (mu as SlipRatio);
+  // @ts-expect-error a torque is no energy
+  takes<Joules>(torque);
+  // @ts-expect-error a torque is no force
+  takes<Newtons>(torque);
+  // @ts-expect-error N/m for N/mm: a spring a thousand times too soft
+  takes<NewtonsPerMm>(soft);
+  // @ts-expect-error horsepower for kilowatts
+  kwToW(hp);
+  // @ts-expect-error kilowatts for watts
+  takes<Watts>(Kilowatts(1));
+  // @ts-expect-error kilopascals for bar
+  takes<Bar>(kpa);
+  // @ts-expect-error metres per second for km/h
+  kmhToMps(mps);
+  // @ts-expect-error m/s² for gravities
+  gravitiesToMps2(a);
+  // @ts-expect-error adding to a quantity gives a bare number
+  m += 1;
+  // @ts-expect-error one of two units
+  takes<Metres>(force > 0 ? m : mm);
+  // @ts-expect-error comparing two units for equality
+  void (m === mm);
+  // @ts-expect-error a record with a field in another unit, by assertion
+  void ({ x: mm } as { x: Metres });
+  // @ts-expect-error a function that takes millimetres where one of metres is called
+  const f: (x: Metres) => void = (x: Millimetres): void => void x;
+  void f;
+
+  // The kind goes along through a change of unit, either way.
+  takes<CrankRadPerS>(rpmToRadS(crank));
+  takes<CrankRpm>(radSToRpm(crankW));
+  takes<BarAbsolute>(paToBar(barToPa(absolute)));
+  // @ts-expect-error so a gauge pressure is one in pascals too
+  takes<BarAbsolute>(paToBar(barToPa(gauge)));
+  // @ts-expect-error and the crank's radians are not the cam's
+  takes<Of<Radians, 'cam'>>(degToRad(crankDeg));
+
+  // @ts-expect-error a misspelt unit is no new unit
+  takes<Quantity<'m/s2'>>(0 as never);
+  // @ts-expect-error nor is a misspelt kind a new kind
+  takes<Of<Rpm, 'crnak'>>(0 as never);
+}
+
+/**
+ * What the compiler lets through, written down so that nobody counts on it (docs/units.md). A line that stops
+ * compiling here is good news: move it above. Never called.
+ */
+// The any is one of the ways round shown here.
+// oxlint-disable-next-line typescript/no-explicit-any
+export function unseen(m: Metres, mm: Millimetres, celsius: Celsius, ax: MetresPerS2, ay: MetresPerS2, absolute: BarAbsolute, n: number, anything: any): void {
+  const takesMetres = (_: Metres): void => {};
+  // Two units in one sum, one comparison, one Math.max.
+  takesMetres(Metres(m + mm));
+  void (m < mm);
+  takesMetres(Math.max(m, mm) as Metres);
+  // The formula itself: metres times metres named metres.
+  takesMetres(Metres(m * m));
+  // Two values of one unit swapped.
+  const felt = (_ax: MetresPerS2, _ay: MetresPerS2): void => {};
+  felt(ay, ax);
+  // any, a way round by number (said aloud, or by a choice between a quantity and a number), and a mixed array under
+  // an assertion.
+  // oxlint-disable-next-line typescript/no-unsafe-argument
+  takesMetres(anything);
+  takesMetres(mm as number as Metres);
+  takesMetres(Metres(n > 0 ? mm : n));
+  void ([m, mm] as Metres[]);
+  // A kind lost on the way through its plain unit: the absolute pressure is named a gauge one.
+  const some: Bar = absolute;
+  void BarGauge(some);
+  // Frames: an assertion between two marked records, components taken out one by one, and a record without a mark.
+  const inBody: { x: Metres } & Along<'body'> = { x: m };
+  const inCar = (_: { x: Metres } & Along<'car'>): void => {};
+  inCar(inBody as { x: Metres } & Along<'car'>);
+  inCar({ x: inBody.x });
+  const unmarked: { x: Metres } = inBody;
+  inCar(unmarked);
+  // The sign, the range and the reference: NaN metres, 900 °C of oil, slip in per cent.
+  void [Metres(Number.NaN), celsius, SlipRatio(12)];
 }
 
 describe('units', () => {
@@ -83,10 +195,65 @@ describe('units', () => {
     expect(sceneToM(SceneUnits(10))).toBe(1);
     expect(sceneToMm(SceneUnits(1))).toBe(100);
     expect(paToBar(Pascals(100_000))).toBe(1);
-    expect(barToPa(BarAbsolute(1.5))).toBe(150_000);
-    expect(celsiusToKelvin(Celsius(25))).toBeCloseTo(298.15, 12);
-    expect(kelvinToCelsius(Kelvin(273.15))).toBe(0);
+    expect(perMinToPerS(LitresPerMin(30))).toBe(0.5);
     expect(perSToPerMin(perMinToPerS(LitresPerMin(30)))).toBe(30);
+    expect(mToMm(Metres(0.25))).toBe(250);
+    expect(mm2ToM2(SquareMillimetres(2_500))).toBe(0.0025);
+    expect(msToS(Milliseconds(250))).toBe(0.25);
+    expect(sToMs(Seconds(0.25))).toBe(250);
+    // A spring of 30 N/mm holds 30 kN over a metre.
+    expect(nPerMmToNPerM(NewtonsPerMm(30))).toBe(30_000);
+    expect(nPerMToNPerMm(NewtonsPerMetre(30_000))).toBe(30);
+    expect(wToKw(Watts(1500))).toBe(1.5);
+    expect(kwToW(Kilowatts(1.5))).toBe(1500);
+    expect(gravitiesToMps2(Gravities(2))).toBe(19.62);
+    expect(mps2ToGravities(G)).toBe(1);
+  });
+
+  it('take a metric horsepower, 75 kgf·m/s', () => {
+    // The site's rounding of the figure is good to two parts in a million.
+    const kw = (75 * 9.80665) / 1000;
+    expect(Math.abs(kwToHp(Kilowatts(kw)) - 1)).toBeLessThan(2e-6);
+    expect(hpToKw(MetricHp(100))).toBeCloseTo(73.55, 3);
+    // Not the imperial one, 745.7 W.
+    expect(kwToHp(Kilowatts(0.7457))).toBeCloseTo(1.0139, 3);
+  });
+
+  it('keep bar, kilopascals and pascals, gauge and absolute apart', () => {
+    expect(barToPa(BarGauge(2.5))).toBe(250_000);
+    expect(barToKpa(BarGauge(2.5))).toBe(250);
+    expect(kpaToBar(Kilopascals(350))).toBe(3.5);
+    const atmosphere = BarAbsolute(1.013);
+    expect(gaugeToAbsolute(BarGauge(0), atmosphere)).toBe(1.013);
+    expect(absoluteToGauge(BarAbsolute(0), atmosphere)).toBe(-1.013);
+  });
+
+  it('count the crank twice for the cam, and kelvins from absolute zero', () => {
+    expect(camToCrankDeg(CamDegrees(360))).toBe(720);
+    expect(crankToCamDeg(CrankDegrees(720))).toBe(360);
+    expect(celsiusToKelvin(Celsius(-273.15))).toBe(0);
+    expect(kelvinToCelsius(KelvinAbsolute(373.15))).toBeCloseTo(100, 10);
+  });
+
+  it('name each factor by what it gives per what it takes', () => {
+    expect(180 * RAD_PER_DEG).toBe(Math.PI);
+    expect(Math.PI * DEG_PER_RAD).toBe(180);
+    expect(60 * RAD_S_PER_RPM).toBeCloseTo(2 * Math.PI, 12);
+    expect(2 * Math.PI * RPM_PER_RAD_S).toBeCloseTo(60, 12);
+  });
+
+  it('have one type for each unit of the list, and one maker under the name of its type', () => {
+    const text = readFileSync(new URL('../src/shared/units.ts', import.meta.url), 'utf8');
+    const listed = /^type Unit =([^;]*);/m.exec(text)![1]!.match(/'[^']+'/g)!;
+    const base = [...text.matchAll(/^export type (\w+) = Quantity<('[^']+')>;$/gm)].map((m) => [m[1]!, m[2]!] as const);
+    // '1' stands only under its kinds, slip and friction.
+    expect(base.map(([, u]) => u).sort()).toEqual(listed.filter((u) => u !== "'1'").sort());
+    const made = [...text.matchAll(/^export const (\w+) = same as (Kind)?Maker<([^;]+)>;$/gm)];
+    const kinds = new Map([...text.matchAll(/^export type (\w+) = Of<(.+)>;$/gm)].map((m) => [m[1]!, m[2]!]));
+    for (const [, name, kind, of] of made) expect(kind ? kinds.get(name!) : name, name).toBe(of);
+    // Bar and Kelvins have no maker, so that whoever writes one says which kind it is.
+    const names = [...base.map(([n]) => n), ...kinds.keys()];
+    expect(names.filter((n) => !made.some((m) => m[1] === n))).toEqual(['Bar', 'Kelvins']);
   });
 });
 
@@ -94,11 +261,36 @@ describe('parsers', () => {
   it('take a member of the list and nothing else', () => {
     const sumps = ['wet', 'dry'] as const;
     expect(oneOf(sumps, 'dry')).toBe('dry');
-    for (const text of ['', 'DRY', 'toString', null, undefined]) expect(oneOf(sumps, text)).toBeNull();
+    for (const text of ['', 'DRY', 'toString', 0, ['dry'], null, undefined]) expect(oneOf(sumps, text)).toBeNull();
   });
 
   it('take a finite number and nothing else', () => {
     expect(finiteNumber('-1.5')).toBe(-1.5);
     for (const text of ['', ' ', 'x', 'Infinity', 'NaN', null, undefined]) expect(finiteNumber(text)).toBeNull();
+  });
+
+  it('take a quantity in its range and say why they refuse another', () => {
+    const base = (raw: unknown) => quantityIn(Metres, raw, Metres(1.8), Metres(4));
+    for (const x of [1.8, 2.6, 4]) expect(base(x)).toEqual({ ok: true, value: x });
+    const refused = [
+      [undefined, 'missing'], [null, 'missing'], ['2.6', 'not-a-number'], [[2.6], 'not-a-number'], [true, 'not-a-number'], [Number.NaN, 'not-a-number'],
+      [Infinity, 'not-finite'], [-Infinity, 'not-finite'], [1.79, 'below'], [-2.6, 'below'], [4.01, 'above'],
+    ] as const;
+    for (const [raw, why] of refused) expect(base(raw), String(raw)).toEqual({ ok: false, why });
+    // What JSON makes of a number too big for it.
+    expect(base(JSON.parse('1e999'))).toEqual({ ok: false, why: 'not-finite' });
+    // A range that came out as no number lets nothing through.
+    expect(quantityIn(Metres, 2, Metres(Number.NaN), Metres(4)).ok).toBe(false);
+    // @ts-expect-error the range is in the unit asked for
+    quantityIn(Metres, 2600, Millimetres(1800), Millimetres(4000));
+    // A kind has its range in its kind.
+    expect(quantityIn(BarGauge, 2.3, BarGauge(1), BarGauge(4))).toEqual({ ok: true, value: 2.3 });
+  });
+
+  it('read the same quantity from a text', () => {
+    const at = (text: string | null | undefined) => quantityInText(Metres, text, Metres(0), Metres(3000));
+    expect(at('1250')).toEqual({ ok: true, value: 1250 });
+    const refused = [[undefined, 'missing'], ['', 'missing'], [' ', 'missing'], ['12 m', 'not-a-number'], ['NaN', 'not-a-number'], ['Infinity', 'not-finite'], ['-1', 'below'], ['3001', 'above']] as const;
+    for (const [text, why] of refused) expect(at(text), String(text)).toEqual({ ok: false, why });
   });
 });

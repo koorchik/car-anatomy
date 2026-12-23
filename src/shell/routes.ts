@@ -5,12 +5,12 @@
 import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 import { HOW_STEP_IDS, howReturn } from './how-steps.ts';
 
-export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions';
+export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'brakes';
 
 export interface Route {
   /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */
   section: SectionId | 'home' | 'not-found';
-  /** The page of the section: 'catalogue', 'designer', 'sump', 'cylinder', 'compare', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
+  /** The page of the section: 'catalogue', 'designer', 'sump', 'cylinder', 'compare', 'pair', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
   page: string;
   /** What follows the page's own words, split at the slashes: an engine and its variant, a design's code. */
   path: string[];
@@ -35,10 +35,13 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'engines', page: 'cylinder', prefix: ['cylinder'] },
   { section: 'gearboxes', page: 'designer', prefix: ['gearboxes', 'designer'] },
   { section: 'gearboxes', page: 'catalogue', prefix: ['gearboxes'] },
+  { section: 'drivetrains', page: 'designer', prefix: ['drivetrains', 'designer'] },
+  { section: 'drivetrains', page: 'pair', prefix: ['drivetrains', 'pair'] },
   { section: 'drivetrains', page: 'compare', prefix: ['drivetrains'], bare: true },
   { section: 'drivetrains', page: 'catalogue', prefix: ['drivetrains'] },
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
   { section: 'suspensions', page: 'catalogue', prefix: ['suspensions'] },
+  { section: 'brakes', page: 'catalogue', prefix: ['brakes'] },
   { section: 'car', page: 'designer', prefix: ['car', 'designer'] },
   // The beginner's route, a step a word: #/how/gears (src/ui/how/steps.ts).
   { section: 'car', page: 'how', prefix: ['how'] },
@@ -77,9 +80,11 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   // #/sump/design/<code> is a design, #/sump/<engine> an engine.
   engines: ['design'],
   gearboxes: ['designer'],
-  // The drivetrains' designer is still to come (stage V9b); no layout may take its word.
-  drivetrains: ['designer'],
+  // The words of the designer and of the pair of cars, which no layout may take.
+  drivetrains: ['designer', 'pair'],
   suspensions: ['designer'],
+  // The stopping distance (stage B6a) and the designer (B8c) are still to come; no type of brake may take their words.
+  brakes: ['designer', 'stop'],
   car: ['designer'],
 };
 
@@ -100,31 +105,33 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'm', sections: ['engines', 'gearboxes', 'car'], meaning: 'mode of the page', values: { engines: ['dyno', 'overview'], gearboxes: ['table', 'drive'], car: ['lift', 'lap', 'drive'] } },
   {
     key: 's',
-    sections: ['suspensions', 'drivetrains'],
+    sections: ['suspensions', 'drivetrains', 'brakes'],
     meaning: 'scene of the page',
     values: {
       suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active'],
       drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
+      brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp'],
     },
   },
-  { key: 'demo', sections: ['engines', 'gearboxes', 'drivetrains'], meaning: 'demonstration of the page' },
+  { key: 'demo', sections: ['engines', 'gearboxes', 'drivetrains', 'brakes'], meaning: 'demonstration of the page' },
   { key: 'ls', sections: ['engines', 'suspensions', 'car'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
   { key: 'lt', sections: ['engines'], meaning: "seconds into the oil page's own lap, only within that page" },
   { key: 'k', sections: ['engines'], meaning: 'sump of the oil page' },
-  { key: 't', sections: ['engines', 'suspensions', 'car'], meaning: 'tyres' },
+  { key: 't', sections: ['engines', 'suspensions', 'car', 'brakes'], meaning: 'tyres' },
   { key: 'o', sections: ['engines'], meaning: 'oil level of the oil page, litres from full' },
   { key: 'a', sections: ['engines'], meaning: 'oil accumulator of the oil page', values: { engines: ['0', '1'] } },
   { key: 'w', sections: ['engines'], meaning: "where the oil page's sump has its well", values: { engines: ['front', 'middle', 'rear'] } },
   { key: 'focus', sections: ['car'], meaning: 'system in focus on the overview' },
   { key: 'l', sections: ['engines'], meaning: 'systems layers shown, comma-separated' },
-  { key: 'c', sections: ['drivetrains'], meaning: 'car of the comparison of drives' },
-  { key: 'g', sections: ['drivetrains'], meaning: 'road under the comparison of drives', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'] } },
-  { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions'], meaning: 'the car the visitor came from: context and the way back' },
+  { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code' },
+  { key: 'c', sections: ['drivetrains', 'brakes'], meaning: 'car of the comparison of drives, or of the stopping distance' },
+  { key: 'g', sections: ['drivetrains', 'brakes'], meaning: 'road under the comparison of drives, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice'] } },
+  { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'], meaning: 'the car the visitor came from: context and the way back' },
   {
     key: 'ret',
-    sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'car'],
+    sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes', 'car'],
     meaning: "came from the car designer (car), or from a step of «How a car works» (how-<step>), which the car's own pages carry too",
-    values: { engines: ['car', ...HOW_RETURNS], gearboxes: ['car', ...HOW_RETURNS], drivetrains: ['car', ...HOW_RETURNS], suspensions: ['car', ...HOW_RETURNS], car: HOW_RETURNS },
+    values: { engines: ['car', ...HOW_RETURNS], gearboxes: ['car', ...HOW_RETURNS], drivetrains: ['car', ...HOW_RETURNS], suspensions: ['car', ...HOW_RETURNS], brakes: ['car', ...HOW_RETURNS], car: HOW_RETURNS },
   },
 ];
 

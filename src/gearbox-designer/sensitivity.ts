@@ -29,6 +29,7 @@ export function gearboxMetrics(perf: GearboxPerformance, rel: GearboxReliability
     { id: 'vmax', name: t('Найбільша швидкість'), value: perf.vmaxKmh, format: 'percent' },
     { id: 'rpm120', name: t('Оберти на 120 км/год'), value: perf.topRpmAt120, format: 'rpm' },
     { id: 'startGrade', name: t('Найкрутіший ухил рушання'), value: perf.startGradePct, format: 'percent' },
+    { id: 'iceGrade', name: t('Ухил, коли одне ведуче колесо на льоду'), value: perf.iceGradePct ?? Number.NaN, format: 'percent' },
     { id: 'range', name: t('Діапазон чисел'), value: perf.range, format: 'percent' },
     { id: 'mass', name: t('Маса коробки'), value: perf.mass.totalKg, format: 'percent' },
     { id: 'sync12', name: t('Синхронізація 1→2'), value: up12?.timeS ?? Number.NaN, format: 'percent' },

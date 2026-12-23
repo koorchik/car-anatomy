@@ -9,6 +9,7 @@ import {
   type OilCooler,
   type OilPumpDrive,
   type SystemsSpec,
+  hasPetrolRail,
 } from '../engine/systems-spec.ts';
 import { t } from '../i18n/t.ts';
 import { isBoosted, isRotary, type Design } from './design.ts';
@@ -16,7 +17,7 @@ import { FUELS } from './fuels.ts';
 import { effectiveOilL, effectiveSump } from './lubrication.ts';
 
 /** The design fields this module owns. Editing them never changes the engine's figures. */
-export const SYSTEM_KEYS = ['fuelSystem', 'cooling', 'oilCooler', 'pistonJets', 'sparkPlugs', 'ignition', 'glowPlugs', 'oilPump', 'oilFilter'] as const;
+export const SYSTEM_KEYS = ['fuelSystem', 'railMaxBar', 'cooling', 'oilCooler', 'pistonJets', 'sparkPlugs', 'ignition', 'glowPlugs', 'oilPump', 'oilFilter'] as const;
 
 export interface SystemChoices {
   fuelSystem: FuelSystem;
@@ -35,7 +36,7 @@ const isDiesel = (d: Design): boolean => FUELS[d.fuel].diesel;
 /** Fuel systems that fit the fuel and the injection the power model was told about. */
 export function fuelSystemsFor(d: Design): FuelSystem[] {
   if (isDiesel(d)) return d.directInjection ? ['diesel-pump', 'unit-injector', 'common-rail'] : ['diesel-idi'];
-  return d.directInjection ? ['direct', 'dual'] : ['carburettor', 'mechanical', 'port'];
+  return d.directInjection ? ['direct', 'dual', 'mechanical-direct'] : ['carburettor', 'mechanical', 'mechanical-timed', 'port'];
 }
 
 /**
@@ -55,8 +56,9 @@ export function systemDefaults(d: Design): SystemChoices {
     cooling,
     oilCooler,
     pistonJets: isBoosted(d) || diesel,
-    sparkPlugs: 1,
-    ignition: shownFuel === 'carburettor' || shownFuel === 'mechanical' ? 'distributor' : 'coil-on-plug',
+    // A rotary's long chamber usually takes two, leading and trailing.
+    sparkPlugs: isRotary(d) ? 2 : 1,
+    ignition: shownFuel === 'carburettor' || shownFuel.startsWith('mechanical') ? 'distributor' : 'coil-on-plug',
     glowPlugs: diesel,
     oilPump: 'crank',
     oilFilter: true,
@@ -79,7 +81,7 @@ export function shownSystems(d: Design): SystemChoices {
   };
 }
 
-/** The SystemsSpec of a design. A rotary's cooling, plugs and pump are fixed by its construction. */
+/** The SystemsSpec of a design. A rotary's cooling and pump are fixed by its construction. */
 export function systemsOfDesign(d: Design): SystemsSpec {
   const s = shownSystems(d);
   const fuel = FUELS[d.fuel];
@@ -90,7 +92,7 @@ export function systemsOfDesign(d: Design): SystemsSpec {
     cooling: rotary ? 'liquid' : s.cooling,
     oilCooler: s.oilCooler,
     pistonJets: rotary ? false : s.pistonJets,
-    sparkPlugs: fuel.diesel ? 0 : rotary ? 2 : s.sparkPlugs,
+    sparkPlugs: fuel.diesel ? 0 : s.sparkPlugs,
     ignition: fuel.diesel ? null : s.ignition,
     glowPlugs: fuel.diesel ? s.glowPlugs : false,
     oilPump: rotary ? 'chain' : s.oilPump,
@@ -104,20 +106,25 @@ export function systemsOfDesign(d: Design): SystemsSpec {
     lhvMJ: fuel.lhv,
     lambda: d.lambda,
     ignitionOffset: d.ignitionOffset,
+    ...(d.railMaxBar === null ? {} : { railMaxBar: d.railMaxBar }),
   };
 }
 
-/** Part of resolveDesign: a fuel system that no longer fits the fuel or the injection goes back to derived. */
+/** Part of resolveDesign: a fuel system that no longer fits the fuel or the injection goes back to derived, and a rail pressure stays only on a petrol rail. */
 export function resolveSystems(d: Design): void {
   if (d.fuelSystem !== null && !fuelSystemsFor(d).includes(d.fuelSystem)) d.fuelSystem = null;
+  const rail = typeof d.railMaxBar === 'number' && Number.isFinite(d.railMaxBar) && hasPetrolRail(shownSystems(d).fuelSystem);
+  d.railMaxBar = rail ? Math.min(700, Math.max(100, d.railMaxBar!)) : null;
 }
 
 export const FUEL_SYSTEM_NAMES: Record<FuelSystem, string> = {
   carburettor: t('карбюратор'),
   mechanical: t('механічне безперервне упорскування'),
+  'mechanical-timed': t('механічне упорскування з дозувальним насосом'),
   port: t('упорскування у впускні канали'),
   direct: t('безпосереднє упорскування'),
   dual: t('упорскування в канали й у циліндри'),
+  'mechanical-direct': t('механічне упорскування в циліндри'),
   'diesel-idi': t('дизель із форкамерою'),
   'diesel-pump': t('дизель із насосом високого тиску'),
   'unit-injector': t('насос-форсунки'),

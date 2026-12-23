@@ -9,7 +9,7 @@ import {
 } from '../src/combustion/diesel.ts';
 import { AIR, enthalpy } from '../src/combustion/gas.ts';
 import { DIESEL, F1A, F1A_PLAIN, F1A_POINTS, F1A_UNSEEN, FULL_THROTTLE, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
-import { CrankRpm, Degrees, Kelvin, Kilograms, MetresPerS, Pascals } from '../src/shared/units.ts';
+import { CrankRpm, CrankDegrees, KelvinAbsolute, Kilograms, MetresPerS, Pascals } from '../src/shared/units.ts';
 
 const plain = (rest: Partial<Operating> = {}): Operating => ({ ...F1A_PLAIN, ...rest });
 const injected = (rest: Partial<Injection>): Operating => plain({ injection: { ...F1A_PLAIN.injection!, ...rest } });
@@ -35,18 +35,18 @@ describe('against the F1A (Politecnico di Torino)', () => {
 describe('the ignition delay', () => {
   it('is Hardenberg and Hase, with the pressure inside the exponent', () => {
     // Worked by hand at 900 K, 50 bar, 6 m/s and cetane 51: E_A 8142.6 J/mol, exponent 0.6145 + 0.6970.
-    expect(ignitionDelay(51, MetresPerS(6), Kelvin(900), Pascals(50e5))).toBeCloseTo(1.68 * Math.exp(0.6145 + 0.697), 2);
-    expect(ignitionDelay(51, MetresPerS(6), Kelvin(900), Pascals(12e5))).toBe(Infinity);
+    expect(ignitionDelay(51, MetresPerS(6), KelvinAbsolute(900), Pascals(50e5))).toBeCloseTo(1.68 * Math.exp(0.6145 + 0.697), 2);
+    expect(ignitionDelay(51, MetresPerS(6), KelvinAbsolute(900), Pascals(12e5))).toBe(Infinity);
   });
 
   it('runs out where the inverse delays along the record add up to one', () => {
-    const r = runCycle(F1A, plain({ step: Degrees(0.1) }));
+    const r = runCycle(F1A, plain({ step: CrankDegrees(0.1) }));
     const speed = MetresPerS((2 * F1A.stroke * F1A_PLAIN.speed) / 60);
     let sum = 0;
     let angle: number = F1A_PLAIN.injection!.start;
     while (sum < 1) {
       const i = at(r, angle);
-      sum += r.step / ignitionDelay(DIESEL.cetane, speed, Kelvin(r.freshTemperature[i]!), Pascals(r.pressure[i]!));
+      sum += r.step / ignitionDelay(DIESEL.cetane, speed, KelvinAbsolute(r.freshTemperature[i]!), Pascals(r.pressure[i]!));
       angle += r.step;
     }
     expect(Math.abs(angle - r.diesel!.ignition!)).toBeLessThan(0.15);
@@ -73,13 +73,13 @@ describe('the ignition delay', () => {
 
   it('is refused for a cold start, with the reason, and never answered with a number', () => {
     const slow = plain({ speed: CrankRpm(LEAST_RPM - 1) });
-    const cold = plain({ intakeTemperature: Kelvin(LEAST_AIR_K - 1) });
-    const trapped = plain({ trapped: { pressure: Pascals(1e5), temperature: Kelvin(270), residual: 0 } });
+    const cold = plain({ intakeTemperature: KelvinAbsolute(LEAST_AIR_K - 1) });
+    const trapped = plain({ trapped: { pressure: Pascals(1e5), temperature: KelvinAbsolute(270), residual: 0 } });
     expect([slow, cold, trapped, plain({ speed: CrankRpm(NaN) }), plain()].map(coldStart)).toEqual(['slow', 'cold', 'cold', 'slow', null]);
     expect(() => runCycle(F1A, slow)).toThrow(/cold start.*499 rpm/);
     expect(() => runCycle(F1A, cold)).toThrow(/cold start.*280 K/);
     // At the edge there is an answer; a petrol engine and a diesel turned without fuel have no delay to refuse.
-    expect(runCycle(F1A, plain({ speed: CrankRpm(LEAST_RPM), intakeTemperature: Kelvin(LEAST_AIR_K) })).diesel!.ignition).not.toBeNull();
+    expect(runCycle(F1A, plain({ speed: CrankRpm(LEAST_RPM), intakeTemperature: KelvinAbsolute(LEAST_AIR_K) })).diesel!.ignition).not.toBeNull();
     expect(runCycle(F1A, { ...slow, fire: false }).sums.heatReleased).toBe(0);
     expect(coldStart({ ...FULL_THROTTLE, speed: CrankRpm(300) })).toBeNull();
   });
@@ -92,7 +92,7 @@ describe('the ignition delay', () => {
   });
 
   it('leaves the fuel unburnt where the air is never hot enough', () => {
-    const r = runCycle(squeezed(16.3), injected({ start: Degrees(70), duration: Degrees(10) }));
+    const r = runCycle(squeezed(16.3), injected({ start: CrankDegrees(70), duration: CrankDegrees(10) }));
     expect(r.diesel!.ignition).toBeNull();
     expect(r.diesel!.delay).toBeNull();
     expect(r.sums.burnt).toBe(0);
@@ -106,11 +106,11 @@ describe('the fuel on its way', () => {
   it('passes two lags, the second only from the ignition on', () => {
     // The closed form against the same equations in tiny steps, with a shut injector, an ignition and an end inside steps.
     const perDegree = 1 / (6 * 2000);
-    const spray = new Spray({ start: Degrees(-10.3), duration: Degrees(8.4) }, 51, MetresPerS(6), perDegree, Degrees(-140));
+    const spray = new Spray({ start: CrankDegrees(-10.3), duration: CrankDegrees(8.4) }, 51, MetresPerS(6), perDegree, CrankDegrees(-140));
     spray.refill(Kilograms(1));
-    for (let phi = -20; phi < 30; phi++) spray.advance(phi, 1, Kelvin(900), Pascals(60e5));
+    for (let phi = -20; phi < 30; phi++) spray.advance(phi, 1, KelvinAbsolute(900), Pascals(60e5));
     const lit = spray.ignition!;
-    expect(lit - spray.start).toBeCloseTo(ignitionDelay(51, MetresPerS(6), Kelvin(900), Pascals(60e5)), 6);
+    expect(lit - spray.start).toBeCloseTo(ignitionDelay(51, MetresPerS(6), KelvinAbsolute(900), Pascals(60e5)), 6);
     let liquid = 0;
     let vapour = 0;
     let burnt = 0;
@@ -157,21 +157,21 @@ describe('the fuel on its way', () => {
   });
 
   it('burns the main injection 0.2 ms after its start once a pilot has lit, and rises softer for it', () => {
-    const main = { start: Degrees(-6) };
+    const main = { start: CrankDegrees(-6) };
     const alone = runCycle(F1A, injected(main));
-    const r = runCycle(F1A, injected({ ...main, pilot: { start: Degrees(-18), duration: Degrees(1.5), share: 0.05 } }));
+    const r = runCycle(F1A, injected({ ...main, pilot: { start: CrankDegrees(-18), duration: CrankDegrees(1.5), share: 0.05 } }));
     expect(r.diesel!.ignition!).toBeLessThan(-6);
     expect((r.diesel!.mainIgnition! + 6) / (6 * F1A_PLAIN.speed)).toBeCloseTo(AFTER_PILOT_S, 9);
     expect(alone.diesel!.mainIgnition).toBe(alone.diesel!.ignition);
     expect(alone.diesel!.delay!).toBeGreaterThan(0.4);
     expect(steepestRise(r)).toBeLessThan(0.8 * steepestRise(alone));
     // A main injection the exhaust valve comes before has lit nowhere, though its pilot has.
-    const late = runCycle(F1A, injected({ start: Degrees(140), pilot: { start: Degrees(-10), duration: Degrees(2), share: 0.5 } }));
+    const late = runCycle(F1A, injected({ start: CrankDegrees(140), pilot: { start: CrankDegrees(-10), duration: CrankDegrees(2), share: 0.5 } }));
     expect(late.diesel!.ignition).not.toBeNull();
     expect(late.diesel!.mainIgnition).toBeNull();
     expect(late.sums.burnt).toBeCloseTo(0.5, 6);
     // A pilot without fuel is no pilot.
-    const none = runCycle(F1A, injected({ ...main, pilot: { start: Degrees(-18), duration: Degrees(1.5), share: 0 } }));
+    const none = runCycle(F1A, injected({ ...main, pilot: { start: CrankDegrees(-18), duration: CrankDegrees(1.5), share: 0 } }));
     expect(none.pressure).toEqual(alone.pressure);
   });
 });
@@ -182,7 +182,7 @@ describe('the amount of fuel', () => {
     for (const duration of [(l: number) => 30 / l, () => 20]) {
       let last = Infinity;
       for (const lambda of [1.45, 2, 3, 4, 5]) {
-        const { sums } = runCycle(F1A, { ...injected({ duration: Degrees(duration(lambda)) }), lambda });
+        const { sums } = runCycle(F1A, { ...injected({ duration: CrankDegrees(duration(lambda)) }), lambda });
         expect(sums.burnt, `λ ${lambda}`).toBeGreaterThan(0.999);
         expect(sums.air / (sums.fuel * DIESEL.airPerFuel)).toBeCloseTo(lambda, 9);
         expect(sums.exhaustTemperature).toBeLessThan(last);
@@ -222,8 +222,8 @@ describe('the zones it shares with petrol', () => {
   it.each(points)('close the first law within 1 %% at 1° and half that at 0.5° %s, wherever the ignition falls in a step', (_, c, o) => {
     for (const [step, most] of [[1, 0.01], [0.5, 0.005]] as const) {
       for (let i = 0; i < 8; i++) {
-        const start = Degrees(o.injection!.start + i * 0.17);
-        const { sums } = runCycle(c, { ...o, step: Degrees(step), injection: { ...o.injection!, start } });
+        const start = CrankDegrees(o.injection!.start + i * 0.17);
+        const { sums } = runCycle(c, { ...o, step: CrankDegrees(step), injection: { ...o.injection!, start } });
         expect(Math.abs(sums.energyError), `from ${start}°, step ${step}°`).toBeLessThan(most);
       }
     }
@@ -231,9 +231,9 @@ describe('the zones it shares with petrol', () => {
 
   it('do not depend on the step', () => {
     for (const o of [plain(), F1A_POINTS[1]!.operating]) {
-      const fine = runCycle(F1A, { ...o, step: Degrees(0.1) });
+      const fine = runCycle(F1A, { ...o, step: CrankDegrees(0.1) });
       for (const step of [1, 0.5]) {
-        const { sums, diesel } = runCycle(F1A, { ...o, step: Degrees(step) });
+        const { sums, diesel } = runCycle(F1A, { ...o, step: CrankDegrees(step) });
         expect(sums.netWork / fine.sums.netWork).toBeCloseTo(1, 2);
         expect(Math.abs(sums.peakPressure / fine.sums.peakPressure - 1)).toBeLessThan(0.01);
         expect(Math.abs(sums.ca50! - fine.sums.ca50!)).toBeLessThan(0.1);

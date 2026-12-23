@@ -175,9 +175,9 @@ describe('the overspeed of the axle behind the coupling', () => {
 
   it('0 leaves the car as it was, and the overall ratio stays that of the driven axle', () => {
     expect(coupled('front', 0).core).toEqual(coupled('front').core);
-    const gr = buildAwdDrive('toyota-gr-yaris');
-    expect(buildAwdDrive('toyota-gr-yaris', { centre: { overspeed: 0 } }).core).toEqual(gr.core);
-    const led = buildAwdDrive('toyota-gr-yaris', { centre: { overspeed: 0.01 } });
+    // The record gives the car an estimated 1 %: its drive without one is the axles at their own final drives.
+    const gr = buildAwdDrive('toyota-gr-yaris', { centre: { overspeed: 0 } });
+    const led = buildAwdDrive('toyota-gr-yaris');
     expect(led.core).not.toEqual(gr.core);
     expect(overallRatio(led, '1')).toBe(overallRatio(gr, '1'));
     expect(led.rear.ratio).toBeCloseTo(gr.rear.ratio / 1.01, 12);

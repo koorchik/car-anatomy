@@ -1,5 +1,5 @@
-// The sound of the layouts' pages (stage V10b): one PageSound for the page, whichever scene is on, with one volume, one
-// mute and one place to listen from. A scene with sound puts the controls into its action column (`...voiceColumn()` in
+// The sound of the layouts' pages (stage V10b): one PageSound for the page, whichever scene is on, at the site's volume
+// and mute (sound-level.ts) and with one place to listen from. A scene with sound puts the controls into its action column (`...voiceColumn()` in
 // actionColumnHtml), joins the column in mount(), and says every frame what its car sounds like: rig() for a rig stepped
 // on this thread, motors() for the motors on its axles, knock() for the backlash of a replayed run. A scene that says
 // nothing is silent. The page sends the frame after the scene has drawn it.
@@ -9,11 +9,11 @@ import type { PageSoundFrame } from '../../../audio/page-voice.ts';
 import type { ListenPosition } from '../../../audio/synth.ts';
 import type { MotorTones } from '../../../drivetrain/motor-sound.ts';
 import { t } from '../../../i18n/t.ts';
+import type { SoundLevel } from '../../../shell/sound-level.ts';
 import { newTyreSlip, tyreSlip, type TyreSlip } from '../../../vehicle/tyre-slip.ts';
 import type { VehicleStep } from '../../../vehicle/vehicle-step.ts';
 import { ActionColumn, type ActionColumnModel, type ActionHandlers } from '../../widgets/action-column.ts';
 
-const VOLUME = 0.8;
 const PLACES: ReadonlyArray<readonly [ListenPosition, () => string]> = [
   ['exhaust', () => t('Біля авто')],
   ['bay', () => t('Під капотом')],
@@ -21,18 +21,15 @@ const PLACES: ReadonlyArray<readonly [ListenPosition, () => string]> = [
 ];
 
 /** What a scene with sound adds to the model of its action column: the mute, the volume and where to listen from. */
-export const voiceColumn = (): Pick<ActionColumnModel, 'sound' | 'volume' | 'extra'> => ({
+export const voiceColumn = (): Pick<ActionColumnModel, 'sound' | 'extra'> => ({
   sound: true,
-  volume: VOLUME,
   extra: `<select class="dlp-listen" aria-label="${t('Звідки слухати')}" title="${t('Звідки слухати')}">${PLACES.map(([id, label]) => `<option value="${id}">${label()}</option>`).join('')}</select>`,
 });
 
 export class SceneVoice {
   readonly sound = new PageSound();
-  private readonly columns: Array<{ column: ActionColumn; root: HTMLElement }> = [];
-  private volume = VOLUME;
-  private muted = false;
-  private listen: ListenPosition = 'exhaust';
+  private readonly columns: HTMLElement[] = [];
+  private level!: SoundLevel;
   /** The visitor picked the place here: it stays, whatever the engine is heard from. */
   private picked = false;
   // What the scene said on this frame.
@@ -42,21 +39,26 @@ export class SceneVoice {
   private pace = 1;
   private tones: readonly MotorTones[] = [];
 
+  /** The site's volume and mute, for this sound and every column that joins after. */
+  follow(level: SoundLevel): void {
+    this.level = level;
+    const apply = (): void => this.sound.setLevel(level.muted ? 0 : level.volume);
+    level.onChange(apply);
+    apply();
+  }
+
   /** The action column `root` with voiceColumn()'s controls, worked by the page's sound. */
   join(root: HTMLElement, handlers: Pick<ActionHandlers, 'primary'>): ActionColumn {
-    const column = new ActionColumn(root, {
-      ...handlers,
-      mute: (muted) => this.set({ muted }),
-      volume: (volume) => this.set({ volume, muted: volume === 0 }),
-    });
+    const column = new ActionColumn(root, handlers);
+    column.follow(this.level);
     const places = root.querySelector<HTMLSelectElement>('.dlp-listen')!;
     places.addEventListener('change', () => {
       this.picked = true;
-      this.set({ listen: places.value as ListenPosition });
+      this.setListen(places.value as ListenPosition);
     });
     // Any press in the column is a gesture the browser lets the sound start from.
     root.addEventListener('click', () => this.wake());
-    this.columns.push({ column, root });
+    this.columns.push(root);
     return column;
   }
 
@@ -65,31 +67,23 @@ export class SceneVoice {
     this.sound.wake();
   }
 
-  private set(change: { volume?: number; muted?: boolean; listen?: ListenPosition }): void {
-    this.volume = change.volume ?? this.volume;
-    this.muted = change.muted ?? this.muted;
-    this.listen = change.listen ?? this.listen;
-    this.sound.setLevel(this.muted ? 0 : this.volume);
-    this.sound.setListen(this.listen);
+  private setListen(listen: ListenPosition): void {
+    this.sound.setListen(listen);
     // Every scene's column shows the same sound.
-    for (const { column, root } of this.columns) {
-      column.setMuted(this.muted);
-      column.setVolume(this.volume);
-      root.querySelector<HTMLSelectElement>('.dlp-listen')!.value = this.listen;
-    }
+    for (const root of this.columns) root.querySelector<HTMLSelectElement>('.dlp-listen')!.value = listen;
   }
 
   /** M: mutes or lets through the scene's sound; false when the scene shown has none. */
   toggleMute(): boolean {
-    if (!this.columns.some(({ root }) => !root.hidden)) return false;
+    if (!this.columns.some((root) => !root.hidden)) return false;
     this.wake();
-    this.set({ muted: !this.muted });
+    this.level.setMuted(!this.level.muted);
     return true;
   }
 
   /** The page came. Until the visitor picks a place here, it is heard from where the site's engine was last heard from. */
   enter(listen: ListenPosition | undefined): void {
-    if (listen && !this.picked) this.set({ listen });
+    if (listen && !this.picked) this.setListen(listen);
     this.sound.pause(false);
   }
 

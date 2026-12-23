@@ -35,7 +35,7 @@
 // No DOM, nothing allocated per step.
 
 import type { ManualControl } from '../drivetrain/control/manual.ts';
-import type { CrankInput, EngineRequest } from '../engine/load.ts';
+import { readRequest, REQUEST_SIZE, writeRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
 import type { PathPoint } from '../suspension/driver.ts';
 import type { RoadChassis } from './road-chassis.ts';
 import { LapSplit } from './lap-split.ts';
@@ -387,12 +387,12 @@ export class LapDriver {
       this.brakeCap[i] = locking ? 0 : Math.max(0, tyreNm + Math.min(0, bus.driveNm[i]!));
     }
     // The step against L2: a shift while the drive is broken, else how near the limit the busiest tyre is.
-    const set = this.road.car.tyre.set;
     let usage = 0;
     for (let i = 0; i < WHEELS; i++) {
       const fz = bus.fz[i]!;
       if (!(fz > 0)) continue;
       const mu = bus.surfaceMu[i]!;
+      const { set } = this.road.car.tyres[i < 2 ? 0 : 1];
       const x = bus.fx[i]! / longitudinalPeakN(set, fz, 0, mu);
       const y = bus.fy[i]! / lateralPeakN(set, fz, 0, mu);
       usage = Math.max(usage, Math.sqrt(x * x + y * y));
@@ -412,7 +412,7 @@ export class LapDriver {
     return this.spec.lapTimeS / this.pace;
   }
 
-  static readonly SNAPSHOT = 18 + WHEELS + LapSplit.SNAPSHOT;
+  static readonly SNAPSHOT = 18 + WHEELS + REQUEST_SIZE + LapSplit.SNAPSHOT;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = this.pace;
@@ -434,7 +434,8 @@ export class LapDriver {
     out.set(this.brakeCap, o + 16);
     out[o + 16 + WHEELS] = this.halfway ? 1 : 0;
     out[o + 17 + WHEELS] = this.time;
-    this.split.snapshot(out, o + 18 + WHEELS);
+    writeRequest(this.request, out, o + 18 + WHEELS);
+    this.split.snapshot(out, o + 18 + WHEELS + REQUEST_SIZE);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -458,6 +459,7 @@ export class LapDriver {
     this.brakeCap.set(from.subarray(o + 16, o + 16 + WHEELS));
     this.halfway = from[o + 16 + WHEELS] === 1;
     this.time = from[o + 17 + WHEELS]!;
-    this.split.restore(from, o + 18 + WHEELS);
+    readRequest(this.request, from, o + 18 + WHEELS);
+    this.split.restore(from, o + 18 + WHEELS + REQUEST_SIZE);
   }
 }

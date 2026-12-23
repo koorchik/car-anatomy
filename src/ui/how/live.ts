@@ -6,8 +6,9 @@
 
 import { clampPedal } from '../../drivetrain/elements.ts';
 import type { EngineState } from '../../engine/sim.ts';
-import { RAD_PER_DEG, RPM_PER_RAD_S, type Degrees, type NewtonMetres, type Rpm, type Seconds } from '../../shared/units.ts';
+import { RAD_PER_DEG, RPM_PER_RAD_S, type CrankDegrees, type NewtonMetres, type Rpm, type Seconds } from '../../shared/units.ts';
 import type { VehicleCommand } from '../../vehicle/vehicle-load.ts';
+import type { SoundLevel } from '../../shell/sound-level.ts';
 import type { HowStepId } from './steps.ts';
 
 /** The steps with a control of this stage, in the order of the route. */
@@ -26,13 +27,13 @@ export const DROP = { least: 0.5, most: 1 } as const;
 export const dropShare = (value: number): number => Math.min(DROP.most, Math.max(DROP.least, Number.isFinite(value) ? value : DROP.most));
 
 /** The gas pushes hardest this far after the top [estimate: 12 to 18° in a petrol engine at its best spark]. */
-const PEAK_AT = 15 as Degrees;
+const PEAK_AT = 15 as CrankDegrees;
 /** What the compression alone has reached at the top, of the peak at full throttle [estimate]. */
 const AT_TOP = 0.35;
 /** Exponent of the burnt gas's expansion [estimate: 1.25 to 1.35]. */
 const EXPANSION = 1.3;
 /** The exhaust valve opens about here and lets the rest of the pressure out [estimate]. */
-const LET_OUT = { from: 130 as Degrees, to: 180 as Degrees };
+const LET_OUT = { from: 130 as CrankDegrees, to: 180 as CrankDegrees };
 
 /** The crank mechanism's shape and squeeze: what the push needs of an engine. */
 export interface PushShape {
@@ -71,8 +72,8 @@ export const HAND_STROKES = ['intake', 'compression', 'power', 'exhaust'] as con
 export type HandStroke = (typeof HAND_STROKES)[number];
 
 /** The scale of the crank's handle, 0 to 720°, from the cycle's phase. */
-export const handAngle = (phase: number): Degrees => ((((phase + 0.5) % 1) + 1) % 1 * 720) as Degrees;
-export const strokeAtHand = (angle: Degrees): HandStroke => HAND_STROKES[Math.min(3, Math.floor((((angle % 720) + 720) % 720) / 180))]!;
+export const handAngle = (phase: number): CrankDegrees => ((((phase + 0.5) % 1) + 1) % 1 * 720) as CrankDegrees;
+export const strokeAtHand = (angle: CrankDegrees): HandStroke => HAND_STROKES[Math.min(3, Math.floor((((angle % 720) + 720) % 720) / 180))]!;
 
 /** How fast the crank follows the hand, of the way left a second. */
 const HAND_RATE = 14;
@@ -97,7 +98,7 @@ export class HandCrank {
   }
 
   /** The hand moves the crank by this much, on or back. */
-  turn(by: Degrees): void {
+  turn(by: CrankDegrees): void {
     this.touched = true;
     this.pending += by;
   }
@@ -108,19 +109,19 @@ export class HandCrank {
   }
 
   /** How far the crank turns in this frame, at the front cylinder's phase. */
-  advance(step: 'fuel' | 'piston', phase: number, dt: number): Degrees {
+  advance(step: 'fuel' | 'piston', phase: number, dt: number): CrankDegrees {
     if (step === 'piston') {
-      if (!this.touched) return (SELF_TURN * dt) as Degrees;
+      if (!this.touched) return (SELF_TURN * dt) as CrankDegrees;
       const by = this.pending * Math.min(1, HAND_RATE * dt);
       this.pending -= by;
-      return by as Degrees;
+      return by as CrankDegrees;
     }
     const burning = phase >= BURNING.from || phase < BURNING.to;
     if (burning) this.hurrying = false;
     const speed = this.hurrying ? BURN_TURN.hurry : burning ? BURN_TURN.burning : BURN_TURN.between;
     // Not past the start of the burning in one step, whatever the frame.
     const left = burning ? Infinity : (BURNING.from - phase) * 720 + 1;
-    return Math.min(left, speed * dt) as Degrees;
+    return Math.min(left, speed * dt) as CrankDegrees;
   }
 }
 
@@ -354,14 +355,37 @@ export class HowLive {
   drop: number = DROP.most;
   readonly crank = new HandCrank();
   readonly driver = new LiveDriver();
-  /** Nothing is heard until the visitor asks for it: the engine's button of the third step, or the sound's own. */
-  muted = true;
-  /** The visitor silenced the route: starting the engine then leaves it silent. */
-  hushed = false;
-  volume = 0.8;
+  /** Nothing is heard until the visitor asks for it here: the engine's button of the third step, or the sound's own. */
+  private asked = false;
+  /** The site's one volume and mute, which the route's own controls work too. */
+  private readonly level: SoundLevel;
   /** The car is on the crank: the controls of its steps work. */
   ready = false;
   readonly shown: LiveShown = { phase: 0, running: false, engine: 0 as Rpm, disc: 0 as Rpm, held: 0 as Rpm, other: 0 as Rpm };
+
+  constructor(level: SoundLevel) {
+    this.level = level;
+  }
+
+  /** The route is not heard: nobody has asked for it yet, or the site's sound is off. */
+  get muted(): boolean {
+    return !this.asked || this.level.muted;
+  }
+
+  /** The visitor silenced the site, here or on another page: starting the engine then leaves it silent. */
+  get silenced(): boolean {
+    return this.level.muted;
+  }
+
+  get volume(): number {
+    return this.level.volume;
+  }
+
+  /** The slider: moving it asks for the sound, moving it to nothing silences it. */
+  setVolume(volume: number): void {
+    this.level.setVolume(volume);
+    if (volume > 0) this.asked = true;
+  }
 
   enter(step: LiveStep): void {
     if (step === 'fuel' || step === 'piston') this.crank.start();
@@ -370,12 +394,13 @@ export class HowLive {
 
   /** The visitor's own switch of the sound, on whichever step. */
   mute(muted: boolean): void {
-    this.muted = this.hushed = muted;
+    if (!muted) this.asked = true;
+    this.level.setMuted(muted);
   }
 
   /** The page is left: on coming back the route is silent and the engine off until the visitor asks again, as at first. */
   leave(): void {
-    this.muted = true;
+    this.asked = false;
     this.driver.ignition(false);
   }
 }

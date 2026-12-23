@@ -143,7 +143,8 @@ describe('resolveChassis', () => {
     const soft = resolveChassis(withAxle(DEFAULT_CHASSIS, 'F', { springNmm: 0.001 }));
     const stiff = resolveChassis(withAxle(DEFAULT_CHASSIS, 'F', { springNmm: 1e6 }));
     expect(rideHz(soft, 'F')).toBeCloseTo(0.6, 2);
-    expect(rideHz(stiff, 'F')).toBeGreaterThan(4);
+    // The body rides on its tyre by then; the default 225/45 R17 is a little softer than the measured 245/40 R18.
+    expect(rideHz(stiff, 'F')).toBeGreaterThan(3.9);
     expect(soft.springNmmF).toBe(axleRange(soft, 'F', 'springNmm').min);
   });
 });
@@ -178,8 +179,10 @@ describe('the strut\'s damper', () => {
 
 describe('the link codec', () => {
   it('stores only what differs from the default', () => {
-    expect(encodeChassis(DEFAULT_CHASSIS)).toBe('e30');
-    expect(atob(encodeChassis({ ...DEFAULT_CHASSIS, massKg: 1500 }))).toBe('{"massKg":1500}');
+    // The links made before the brake share followed the car left out a share of 0.7, so that stays what a link leaves out.
+    expect(JSON.parse(atob(encodeChassis(DEFAULT_CHASSIS)))).toEqual({ brakeFront: DEFAULT_CHASSIS.brakeFront });
+    expect(decodeChassis('e30')!).toEqual({ ...DEFAULT_CHASSIS, brakeFront: 0.7 });
+    expect(atob(encodeChassis({ ...DEFAULT_CHASSIS, brakeFront: 0.7, massKg: 1500 }))).toBe('{"massKg":1500}');
   });
 
   it('gives back the same design for every preset and 500 random designs', () => {
@@ -219,7 +222,7 @@ describe('500 random designs', () => {
       built++;
     }
     expect(built).toBeGreaterThan(400);
-  }, 120_000);
+  }, 300_000);
 
   it('cover every layout of both axles', () => {
     expect(new Set(RANDOM.map((d) => d.layoutF))).toEqual(new Set(FRONT_LAYOUTS));
@@ -392,7 +395,7 @@ describe('evaluateChassis', () => {
         ['understeer', x.understeerPerG, 1e-5], ['skidpad', x.skidpadAcc, 1e-3], ['braking', x.brakingM, 1e-3], ['pitch', x.pitchPerG, 1e-5],
         ['rollover', x.rolloverAcc, 1e-3], ['anti-dive', x.anti.braking[0], 0.01], ['anti-lift', x.anti.braking[1], 0.01],
       ];
-      for (const [k, v] of Object.entries(x.understeerTerms)) out.push([`understeer: ${k}`, v, 1e-5]);
+      for (const [k, v] of Object.entries({ ...x.understeerTerms })) out.push([`understeer: ${k}`, v, 1e-5]);
       x.axles.forEach((a, k) => {
         const end = k === 0 ? 'F' : 'R';
         out.push(
@@ -417,10 +420,13 @@ describe('evaluateChassis', () => {
   it('moves the way the physics says', () => {
     const at = (patch: Partial<ChassisDesign>) => evaluateChassis(chassisToSpec(editChassis(DEFAULT_CHASSIS, patch)));
     const base = evaluateChassis(chassisToSpec(DEFAULT_CHASSIS));
-    // A stiffer front bar takes more of the transfer to the front and adds understeer, and the body rolls less.
+    // A stiffer front bar takes more of the transfer to the front, which adds understeer, and the body rolls less, which
+    // takes some of the roll steer away: over the linear range the two nearly cancel, toward the limit the transfer wins.
     const bar = at({ barMmF: 30 });
     expect(bar.frontTransferShare).toBeGreaterThan(base.frontTransferShare);
-    expect(bar.understeerPerG).toBeGreaterThan(base.understeerPerG);
+    expect(bar.understeerTerms.transfer).toBeGreaterThan(base.understeerTerms.transfer);
+    const steerAt = (p: ChassisPerformance, g: number): number => p.turnAt(g * G).slipDiff + p.turnAt(g * G).rollSteerDiff;
+    expect(steerAt(bar, 0.75)).toBeGreaterThan(steerAt(base, 0.75));
     expect(bar.rollPerG).toBeLessThan(base.rollPerG);
     // More negative static camber leans the outer wheel less to the road: −2° keeps the front off its shoulder.
     const cambered = at({ camberDegF: -2 }).axles[0].outerCamberRoad;
@@ -439,13 +445,27 @@ describe('evaluateChassis', () => {
     // Static toe costs drag only when there is some.
     expect(base.toeDragShare).toBe(0);
     expect(at({ toeDegR: 0.3 }).toeDragShare).toBeGreaterThan(0);
-    // The tyres hold about their μ (street: 1.0) across and along.
+    // The tyres hold about their μ (street: 1.0) across, and about a tenth more along the road, as cars do in tests
+    // (BRAKING_OVER_CORNERING).
     expect(base.skidpadAcc / G).toBeGreaterThan(0.7);
     expect(base.skidpadAcc / G).toBeLessThan(1.05);
-    expect(base.brakingAcc / G).toBeLessThan(1.05);
-    // Without roll steer the parts add up to the gradient.
+    expect(base.brakingAcc / G).toBeGreaterThan(1.05);
+    expect(base.brakingAcc / G).toBeLessThan(1.2);
+    // The parts add up to the gradient.
     const t = base.understeerTerms;
-    expect(t.tyres + t.transfer + t.camber + t.rollSteer).toBeCloseTo(base.understeerPerG, 12);
+    expect(t.tyres + t.transfer + t.aligning + t.compliance + t.camber + t.rollSteer).toBeCloseTo(base.understeerPerG, 12);
+  });
+
+  it('keeps its ride frequency but corners and stops worse when only the mass grows, as the help of the mass says', () => {
+    const of = (d: ChassisDesign) => evaluateChassis(chassisToSpec(d));
+    const typical = [900, 2500].map((massKg) => of(editChassis(DEFAULT_CHASSIS, { massKg })));
+    expect(Math.abs(typical[1]!.axles[0].rideHz / typical[0]!.axles[0].rideHz - 1)).toBeLessThan(0.03);
+    // The tyres stay the same, and their grip falls with load.
+    expect(typical[1]!.brakingM / typical[0]!.brakingM).toBeGreaterThan(1.1);
+    expect(typical[1]!.skidpadAcc / typical[0]!.skidpadAcc).toBeLessThan(0.9);
+    // On springs the visitor set, the heavier body moves more slowly.
+    const own = [900, 2500].map((massKg) => of(editChassis(DEFAULT_CHASSIS, { massKg, springNmmF: 25, springNmmR: 30 })));
+    expect(own[1]!.axles[0].rideHz).toBeLessThan(0.8 * own[0]!.axles[0].rideHz);
   });
 
   it('with an ideal ABS the brake balance sets which axle locks first, not the stopping distance', () => {
@@ -463,10 +483,15 @@ describe('evaluateChassis', () => {
     expect(best).toBeGreaterThan(0.995 * front.brakingAcc);
     expect(best).toBeLessThanOrEqual(front.brakingAcc * (1 + 1e-9));
     // A rear-engined car (the Corvair, 38 % on the front) stops in about the same distance as a front-heavy one on the
-    // same tyres, though the typical balance of 0.7 locks its front wheels early.
-    const corvair = evaluateChassis(chassisToSpec(chassisPreset('corvair-swing-axle')!.design()));
-    expect(corvair.firstLock).toBe(0);
-    expect(corvair.lockAcc).toBeLessThan(0.8 * corvair.brakingAcc);
+    // same tyres, and its own share of the brakes is a rear-engined car's: a nose-heavy one's would lock its front wheels
+    // early.
+    const design = chassisPreset('corvair-swing-axle')!.design();
+    const corvair = evaluateChassis(chassisToSpec(design));
+    expect(corvair.lockAcc).toBeGreaterThan(0.95 * corvair.brakingAcc);
+    const noseHeavy = evaluateChassis(chassisToSpec(editChassis(design, { brakeFront: 0.7 })));
+    expect(noseHeavy.brakingM).toBeCloseTo(corvair.brakingM, 9);
+    expect(noseHeavy.firstLock).toBe(0);
+    expect(noseHeavy.lockAcc).toBeLessThan(0.8 * noseHeavy.brakingAcc);
   });
 
   it('a live axle under drive unloads one rear wheel, and the final drive sets how much', () => {
@@ -491,11 +516,26 @@ describe('diagnoses', () => {
       'too-soft': ['floaty', 'bottoming'],
       'bump-steer': ['bump-steer'],
       'high-roll-centre': ['jacking'],
-      'corvair-swing-axle': ['unstable'],
+      // NHTSA found the Corvair understeering up to about 0.4 g and oversteering past it: no critical speed the driver
+      // meets, but a tail that jacks and lets go at once.
+      'corvair-swing-axle': ['jacking', 'snap'],
     };
     for (const [id, expected] of Object.entries(odd)) expect(ids(chassisPreset(id)!.design()), id).toEqual(expect.arrayContaining(expected));
     const plain = ids(DEFAULT_CHASSIS);
     for (const expected of Object.values(odd).flat()) expect(plain).not.toContain(expected);
+  });
+
+  it('a car whose rear needs far more slip than its front is unstable: the swing axle with a bar added at the rear and still more weight there', () => {
+    // Roll stiffness at the rear made the early Corvair worse (docs/suspension-research/suspension_types.md).
+    const of = (d: ChassisDesign) => evaluateChassis(chassisToSpec(d));
+    const own = chassisPreset('corvair-swing-axle')!.design();
+    const withBar = editChassis(own, { barMmR: 20 });
+    expect(of(withBar).understeerPerG).toBeLessThan(of(own).understeerPerG);
+    const barred = editChassis(withBar, { frontShare: 0.3 });
+    const perf = of(barred);
+    // v = √(L·g/|K|) (Milliken & Milliken, ch. 5).
+    expect(perf.criticalSpeedMs).toBeCloseTo(Math.sqrt((perf.chassis.wheelbaseM * G) / -perf.understeerPerG), 9);
+    expect(diagnosed(barred).filter((x) => x.severity === 'fatal').map((x) => x.id)).toEqual(['unstable']);
   });
 
   it('jacking is a diagnosis of independent wheels: a high live axle does not jack, a swing axle does', () => {

@@ -196,7 +196,7 @@ export class HowScene {
     if (!this.make || this.lifted || !this.onStage || !now || !drives(now.id)) return;
     const { live } = this;
     const lifted = (this.lifted = new this.make(this.ctx.audio, this.model, this.turned));
-    lifted.sound(live.volume, live.muted);
+    lifted.silence(live.muted);
     const { drive, driven, spec } = lifted;
     live.driver.attach(
       {
@@ -228,11 +228,11 @@ export class HowScene {
     this.frameState.gearbox = this.neutral;
   }
 
-  /** The volume and the mute as the visitor has them now. A press may start the browser's audio, which only a press can. */
+  /** Heard or not, as the visitor has it now. A press may start the browser's audio, which only a press can. */
   sound(): void {
     const { lifted, live } = this;
     if (!lifted) return;
-    lifted.sound(live.volume, live.muted);
+    lifted.silence(live.muted);
     if (!live.muted) void lifted.drive.ensureAudio();
   }
 

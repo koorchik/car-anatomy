@@ -1,7 +1,7 @@
 // The gases of the cylinder: heat capacity ratio falling linearly with temperature, γ = a − b·T, so that enthalpy has
 // a closed form. Constants and their status: docs/in-cylinder-model.md.
 
-import type { JoulesPerKg, Kelvin } from '../shared/units.ts';
+import type { JoulesPerKg, KelvinAbsolute } from '../shared/units.ts';
 
 /** γ = a − b·T with T in kelvin, and the gas constant R in J/(kg·K). */
 export interface Gas {
@@ -11,7 +11,7 @@ export interface Gas {
 }
 
 /** Enthalpies count from here. */
-export const REFERENCE_K = 298 as Kelvin;
+export const REFERENCE_K = 298 as KelvinAbsolute;
 
 /** What a diesel compresses. Its γ follows the enthalpy of dry air within 1.3 % from 500 to 1200 K. */
 export const AIR: Gas = { a: 1.42, b: 8e-5, r: 287 };

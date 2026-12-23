@@ -9,10 +9,10 @@
 //
 // No DOM, no three.js, no text.
 
-import { cgBehindFrontAxleM, drivingMassKg, tyreRadiiM, type CarRecord, type Vec3 } from '../vehicle/car.ts';
+import { cgBehindFrontAxleM, drivingMassKg, tyreRadiiM, type CarBody, type Vec3 } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
-import { lateralPeakN, longitudinalPeakN, LOW_SPEED_MS, MU_MIN } from '../vehicle/tyre.ts';
+import { lateralPeakN, loadChange, longitudinalPeakN, LOW_SPEED_MS, MU_MIN } from '../vehicle/tyre.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
 
@@ -59,7 +59,7 @@ export interface OverlayCar {
 export const BRAKE_FULL_W = 120e3;
 
 /** The overlays' car from the shared record, with the shafts and clutches its driveline has. */
-export function overlayCarOf(car: CarRecord, shafts: readonly OverlayShaft[] = [], clutches: readonly OverlayClutch[] = []): OverlayCar {
+export function overlayCarOf(car: CarBody, shafts: readonly OverlayShaft[] = [], clutches: readonly OverlayClutch[] = []): OverlayCar {
   const { wheelbaseM, trackFrontM, trackRearM, frontShare } = car.body;
   const radii = tyreRadiiM(car);
   const weight = drivingMassKg(car) * G;
@@ -174,7 +174,7 @@ export class PeakSlip {
     this.stepN = (PEAK_SPAN * fz0) / PEAK_NODES;
     for (let i = 0; i < PEAK_NODES; i++) {
       const fz = this.stepN * (i + 1);
-      const dfz = (fz - fz0) / fz0;
+      const dfz = loadChange(p, fz);
       const e = Math.min(1, (p.PEX1 + p.PEX2 * dfz + p.PEX3 * dfz * dfz) * (1 - p.PEX4));
       const k = fz * (p.PKX1 + p.PKX2 * dfz) * Math.exp(p.PKX3 * dfz);
       this.table[i] = (peakArgument(p.PCX1, e) * p.PCX1 * longitudinalPeakN(p, fz)) / k;

@@ -12,6 +12,9 @@ import { DIFF_DEVICES, DiffRig, deviceDef, limitGrade, type RigAngles } from '..
 import { propshaftLayout, propshaftPose } from '../src/drivetrain/propshaft-pose.ts';
 import { AxleModel, SIDE_TO_SPIDER } from '../src/scene/gearbox/axle-model.ts';
 import { CardanBenchModel } from '../src/scene/gearbox/cardan-bench-model.ts';
+import { pageShown } from '../src/shell/registry.ts';
+import { parseRoute } from '../src/shell/routes.ts';
+import { differentialArticleHtml } from '../src/ui/gearboxes/differential/article.ts';
 import { applyAxleScene, cardanDemo, demoFacts, differentialDemo, type DemoControls } from '../src/ui/gearboxes/differential/demo.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
@@ -211,5 +214,19 @@ describe('the axle model', () => {
     const pose = propshaftPose(layout, 0.3);
     model.propshaftAngles().forEach((a, k) => expect(Math.abs(unwrap(a - pose.angles[k]!))).toBeLessThan(1e-12));
     model.dispose();
+  });
+});
+
+describe('the article', () => {
+  it('leads in «Як ще буває» to the drivetrains section and the pages of the layouts it names (stage V11a)', () => {
+    const html = differentialArticleHtml({
+      car, finalDrive: { ratio: 3.25, teeth: [12, 39] }, lockPct: 25, helicalTbr: 2.5, limits: { open: 1, plate: 2, helical: 3, locked: 4 }, propAnglesDeg: [5, 5], propSwingPct: 1, sources: [],
+    });
+    const routes = [...html.split('Як ще буває')[1]!.matchAll(/href="([^"]+)"/g)].map((m) => parseRoute(m[1]!));
+    expect(routes.every((r) => r.section === 'drivetrains')).toBe(true);
+    expect(routes[0]!.page).toBe('compare');
+    const pages = routes.slice(1).map((r) => r.path[0]!);
+    expect(pages).toEqual(['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on']);
+    for (const page of pages) expect(pageShown('drivetrains', page), page).toBe(true);
   });
 });

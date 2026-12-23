@@ -5,14 +5,17 @@
 
 import { describe, expect, it } from 'vitest';
 import { engineHref } from '../src/data/design-engines.ts';
+import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS } from '../src/data/brake-links.ts';
+import { carBodyById } from '../src/data/car-bodies.ts';
 import { CAR_LIST } from '../src/data/cars.ts';
 import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
 import { SUSPENSION_CAR_LINKS, SUSPENSION_PAGE_IDS } from '../src/data/suspension-links.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import type { CatalogueTableData } from '../src/shell/catalogue.ts';
 import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
-import { pageShown } from '../src/shell/registry.ts';
+import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
+import { BRAKE_CATALOGUE } from '../src/ui/brakes/catalogue.ts';
 import { CAR_CATALOGUE } from '../src/ui/car/catalogue.ts';
 import { OVERVIEW_CARS, overviewCarId } from '../src/ui/car/overview-cars.ts';
 import { gearboxCount, gearboxRows } from '../src/ui/gearboxes/all-gearboxes.ts';
@@ -44,7 +47,7 @@ describe('the table of all the gearboxes', async () => {
     // One card more than the pages: the way to the four-wheel drives, which have a section of their own.
     expect(data.cards.map((c) => c.id)).toEqual([...GEARBOX_PAGES_SHOWN, 'drivetrains']);
     const moved = data.cards.at(-1)!;
-    expect(moved.links!.map((l) => l.href)).toEqual(['#/drivetrains/full-time', '#/drivetrains/centre-lsd', '#/drivetrains/hang-on']);
+    expect(moved.links!.map((l) => l.href)).toEqual(['#/drivetrains/part-time', '#/drivetrains/full-time', '#/drivetrains/centre-lsd', '#/drivetrains/hang-on', '#/drivetrains/hang-on-rear', '#/drivetrains/vectoring']);
     for (const link of moved.links!) expect(pageShown('drivetrains', parseRoute(link.href!).path[0]!), link.title).toBe(true);
     const all = links(data).slice(0, -moved.links!.length);
     expect(all).toHaveLength(gearboxCount());
@@ -105,6 +108,23 @@ describe('the table of all the suspensions', async () => {
   });
 });
 
+describe('the table of all the brakes', async () => {
+  const data = await BRAKE_CATALOGUE.table();
+
+  it('has a card with a drawing and its car for every type, and opens each', () => {
+    expect(data.cards.map((c) => c.id)).toEqual([...BRAKE_PAGE_IDS]);
+    expect(BRAKE_CATALOGUE.count()).toBe(data.cards.length);
+    expect(BRAKE_CATALOGUE.items().map((i) => i.id)).toEqual([...BRAKE_PAGE_IDS]);
+    for (const card of data.cards) {
+      expect(card.glyph, card.id).toContain('<svg');
+      expect(card.sub).toContain(carBodyById(BRAKE_PAGE_CAR[card.id as keyof typeof BRAKE_PAGE_CAR])!.name);
+      const route = parseRoute(card.href!);
+      expect(pageShown('brakes', route.path[0]!), card.href!).toBe(true);
+      expect(BRAKE_CATALOGUE.locate(route)).toEqual({ item: card.id });
+    }
+  });
+});
+
 describe('the table of all the cars', async () => {
   const data = await CAR_CATALOGUE.table();
 
@@ -129,22 +149,33 @@ describe('the table of all the cars', async () => {
     expect([...html.matchAll(/class="cat-card current"><a class="cat-card-head" href="([^"]*)"/g)].map((m) => m[1])).toEqual([`#/car/${OVERVIEW_CARS[0]}`]);
   });
 
-  it('leads from the LuAZ-969M to its engine in the engine designer, said to be the model, and to its gearbox', () => {
+  it('leads from the LuAZ-969M to its engine in the engine designer, said to be the model, to its gearbox and to its drivetrain', () => {
     const luaz = CAR_LIST.find((c) => c.id === 'luaz-969m')!;
     expect(data.cards[CAR_LIST.indexOf(luaz)]!.links).toEqual([
       { href: engineHref(luaz.engine), title: 'МеМЗ-969А, 40 к.с.', sub: 'Двигун, модель конструктора' },
       { href: '#/gearboxes/manual-transaxle/luaz-969m', title: 'LuAZ 4MT', sub: 'Коробка' },
+      { href: '#/drivetrains/part-time', title: 'Повний привід', sub: 'Привід' },
     ]);
   });
 
   it('leads from the 718 Cayman GT4 to its engine, its oil and both its suspensions', () => {
     const i = CAR_LIST.findIndex((c) => c.id === 'porsche-718-cayman-gt4');
     const hrefs = (data.cards[i]!.links ?? []).map((l) => l.href);
-    expect(hrefs).toContain('#/engines/b6/porsche-718-gt4-4-0');
-    expect(hrefs).toContain('#/sump/b6/porsche-718-gt4-4-0');
+    expect(hrefs).toContain('#/engines/b6/porsche-718-gt4-4-0-pdk');
+    expect(hrefs).toContain('#/sump/b6/porsche-718-gt4-4-0-pdk');
     expect(hrefs.filter((l) => l === '#/suspensions/macpherson/porsche-718-cayman-gt4')).toHaveLength(2);
     const gearbox = CAR_LIST[i]!.gearbox;
     if (gearbox) expect(hrefs).toContain(`#/gearboxes/${gearbox}`);
+  });
+
+  it('leads from every car of an open layout’s page to that page, by the name of its drive', () => {
+    const led = CAR_LIST.flatMap((car, i) => (data.cards[i]!.links ?? []).filter((l) => l.href?.startsWith('#/drivetrains/')).map((l) => ({ car: car.id, page: parseRoute(l.href!).path[0]!, title: l.title, drive: car.drive })));
+    expect(led.length).toBeGreaterThanOrEqual(OVERVIEW_CARS.length);
+    for (const id of OVERVIEW_CARS) expect(led.filter((l) => l.car === id), id).toHaveLength(1);
+    for (const { car, page, title, drive } of led) {
+      expect(pageShown('drivetrains', page) && pageHasCar('drivetrains', page, car), `${car} → ${page}`).toBe(true);
+      expect(title).toBe({ fwd: 'Передній привід', rwd: 'Задній привід', awd: 'Повний привід' }[drive]);
+    }
   });
 
   it('leads from the Focus RS to its gearbox, which its record leaves to its driveline', () => {

@@ -1,6 +1,6 @@
 // The cylinders and the operating points the cycle was held against, shared by its tests and by scripts/cylinder-table.ts. What a source gives and what is ours stands beside each figure.
 
-import { CrankRpm, Degrees, JoulesPerKg, Kelvin, Metres, Pascals } from '../shared/units.ts';
+import { CrankDegrees, CrankRpm, Degrees, JoulesPerKg, KelvinAbsolute, Metres, Pascals } from '../shared/units.ts';
 import type { Cylinder, Diesel, Injection, Operating, Petrol } from './cylinder.ts';
 
 export const PETROL: Petrol = { airPerFuel: 14.6, heat: JoulesPerKg(43e6) };
@@ -13,17 +13,17 @@ export const SQUARE_HALF_LITRE: Cylinder = {
   compression: 10,
   roof: Degrees(20),
   plugOffset: Metres(0),
-  intake: { count: 2, diameter: Metres(0.033), lift: Metres(0.0095), opens: Degrees(350), closes: Degrees(580) },
-  exhaust: { count: 2, diameter: Metres(0.028), lift: Metres(0.009), opens: Degrees(130), closes: Degrees(370) },
+  intake: { count: 2, diameter: Metres(0.033), lift: Metres(0.0095), opens: CrankDegrees(350), closes: CrankDegrees(580) },
+  exhaust: { count: 2, diameter: Metres(0.028), lift: Metres(0.009), opens: CrankDegrees(130), closes: CrankDegrees(370) },
 };
 
 export const FULL_THROTTLE: Operating = {
   speed: CrankRpm(3000),
   intakePressure: Pascals(1e5),
-  intakeTemperature: Kelvin(315),
+  intakeTemperature: KelvinAbsolute(315),
   exhaustPressure: Pascals(1.05e5),
   lambda: 1,
-  spark: Degrees(-22),
+  spark: CrankDegrees(-22),
   fuel: PETROL,
 };
 
@@ -32,7 +32,7 @@ export const PART_THROTTLE: Operating = {
   ...FULL_THROTTLE,
   speed: CrankRpm(1500),
   intakePressure: Pascals(0.38e5),
-  intakeTemperature: Kelvin(320),
+  intakeTemperature: KelvinAbsolute(320),
   exhaustPressure: Pascals(1.03e5),
 };
 
@@ -47,20 +47,20 @@ export const AJ133: Cylinder = {
   compression: 11.5,
   roof: Degrees(20),
   plugOffset: Metres(0),
-  intake: { count: 2, diameter: Metres(0.036), lift: Metres(0.01), opens: Degrees(350), closes: Degrees(580) },
-  exhaust: { count: 2, diameter: Metres(0.03), lift: Metres(0.009), opens: Degrees(130), closes: Degrees(372) },
+  intake: { count: 2, diameter: Metres(0.036), lift: Metres(0.01), opens: CrankDegrees(350), closes: CrankDegrees(580) },
+  exhaust: { count: 2, diameter: Metres(0.03), lift: Metres(0.009), opens: CrankDegrees(130), closes: CrankDegrees(372) },
 };
 
 /** Conway's figure 4.25: 1500 rpm, equivalence ratio 1.25, 1.0 bar and 309 K at inlet closing. The residual is ours. */
 export const AJ133_FIRED: Operating = {
   speed: CrankRpm(1500),
   intakePressure: Pascals(1e5),
-  intakeTemperature: Kelvin(309),
+  intakeTemperature: KelvinAbsolute(309),
   exhaustPressure: Pascals(1.03e5),
   lambda: 1 / 1.25,
-  spark: Degrees(-7),
+  spark: CrankDegrees(-7),
   fuel: PETROL,
-  trapped: { pressure: Pascals(1e5), temperature: Kelvin(309), residual: 0.04 },
+  trapped: { pressure: Pascals(1e5), temperature: KelvinAbsolute(309), residual: 0.04 },
 };
 
 /** Cetane 51 is the least EN 590 allows; heat and air as fuels.ts of the designer has them. */
@@ -78,8 +78,8 @@ export const F1A: Cylinder = {
   compression: 16.3,
   roof: Degrees(0),
   plugOffset: Metres(0),
-  intake: { count: 2, diameter: Metres(0.029), lift: Metres(0.0085), opens: Degrees(350), closes: Degrees(575) },
-  exhaust: { count: 2, diameter: Metres(0.026), lift: Metres(0.0085), opens: Degrees(135), closes: Degrees(370) },
+  intake: { count: 2, diameter: Metres(0.029), lift: Metres(0.0085), opens: CrankDegrees(350), closes: CrankDegrees(575) },
+  exhaust: { count: 2, diameter: Metres(0.026), lift: Metres(0.0085), opens: CrankDegrees(135), closes: CrankDegrees(370) },
 };
 
 export interface DieselPoint {
@@ -88,7 +88,7 @@ export interface DieselPoint {
   figure: number;
   /** Measured: the highest burn rate, share of the fuel per degree, and where the pressure peaks. */
   burnRate: number;
-  peakAngle: Degrees;
+  peakAngle: CrankDegrees;
   operating: Operating;
 }
 
@@ -97,22 +97,22 @@ const point = (name: string, figure: number, burnRate: number, peak: number, spe
   name,
   figure,
   burnRate,
-  peakAngle: Degrees(peak),
+  peakAngle: CrankDegrees(peak),
   operating: {
     speed: CrankRpm(speed),
     intakePressure: Pascals(intake * 1e5),
-    intakeTemperature: Kelvin(320),
+    intakeTemperature: KelvinAbsolute(320),
     exhaustPressure: Pascals(intake * 1.15e5),
     lambda,
-    spark: Degrees(0),
+    spark: CrankDegrees(0),
     fuel: DIESEL,
     injection,
   },
 });
 const injection = (start: number, duration: number, pilotStart: number, pilotDuration: number, share: number): Injection => ({
-  start: Degrees(start),
-  duration: Degrees(duration),
-  pilot: { start: Degrees(pilotStart), duration: Degrees(pilotDuration), share },
+  start: CrankDegrees(start),
+  duration: CrankDegrees(duration),
+  pilot: { start: CrankDegrees(pilotStart), duration: CrankDegrees(pilotDuration), share },
 });
 
 /**
@@ -141,5 +141,5 @@ export const F1A_PLAIN: Operating = {
   intakePressure: Pascals(1e5),
   exhaustPressure: Pascals(1.05e5),
   lambda: 1.5,
-  injection: { start: Degrees(-10), duration: Degrees(20) },
+  injection: { start: CrankDegrees(-10), duration: CrankDegrees(20) },
 };

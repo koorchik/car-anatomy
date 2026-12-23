@@ -11,10 +11,10 @@
 //   driveline. Its real box is 0.7 s faster over the lap than the stand-in, and moving between the two would show that as
 //   the work of a final drive that moves the lap by 0.02 s. The box shows in 0–100 km/h and v_max.
 
-import type { Design, } from '../designer/design.ts';
+import type { Design, PublishedFigures } from '../designer/design.ts';
 import type { Performance } from '../designer/physics.ts';
 import { DRIVELINE, lapPowertrain, testTrack } from '../lubrication/scenario.ts';
-import { lapTorqueCurve } from '../lubrication/torque.ts';
+import { lapTorqueCurve } from '../designer/lap-torque.ts';
 import { gripChassisFor, transferLap } from '../suspension/lap.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap, type LapTrace } from '../vehicle/lap.ts';
@@ -71,9 +71,9 @@ export function ratioPowertrain(gears: readonly RealGear[], torqueAt: (rpm: numb
 export type LapBox = { kind: 'donor' } | { kind: 'ideal'; ideal: IdealGearbox } | { kind: 'real'; gears: RealGear[] };
 
 /** The powertrain the build laps with (see the header). */
-export function buildLapPowertrain(design: Design, publishedHp: number | null, vehicle: VehicleSpec, perf: Pick<Performance, 'points'>, box: LapBox): Powertrain {
-  if (box.kind === 'donor') return lapPowertrain(design, publishedHp, vehicle, perf);
-  const torque = lapTorqueCurve(perf.points, publishedHp);
+export function buildLapPowertrain(design: Design, published: PublishedFigures | null, vehicle: VehicleSpec, perf: Pick<Performance, 'points'>, box: LapBox): Powertrain {
+  if (box.kind === 'donor') return lapPowertrain(design, published, vehicle, perf);
+  const torque = lapTorqueCurve(perf.points, published);
   const idleRpm = Math.max(600, design.factory?.idleRpm ?? 800);
   if (box.kind === 'ideal') {
     return idealGearbox({
@@ -90,8 +90,9 @@ export function buildLapPowertrain(design: Design, publishedHp: number | null, v
   return ratioPowertrain(box.gears, torque.at, idleRpm, design.rpmLimit, vehicle.tyreRadiusM);
 }
 
-/** The canonical lap of the build's car on its tyres. L2 needs the car's record for its weight transfer. */
-export function buildLap(car: CarRecord, vehicle: VehicleSpec, tyre: TyreId, pt: Powertrain): LapTrace {
-  if (CANONICAL_LAP_LEVEL === 'L2') return transferLap(testTrack(), vehicle, TYRES[tyre], pt, gripChassisFor(car, TYRES[tyre]));
+/** The canonical lap of the build's car on its tyres. L2 needs the car's record for its weight transfer, and the donor's
+ *  for the tyres: what the build changes in weight and size moves their grip from the donor's (lap.ts, gripChassisFor). */
+export function buildLap(car: CarRecord, donor: CarRecord, vehicle: VehicleSpec, tyre: TyreId, pt: Powertrain): LapTrace {
+  if (CANONICAL_LAP_LEVEL === 'L2') return transferLap(testTrack(), vehicle, TYRES[tyre], pt, gripChassisFor(car, TYRES[tyre], donor));
   return simulateLap(testTrack(), vehicle, TYRES[tyre], pt);
 }

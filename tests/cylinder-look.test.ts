@@ -8,7 +8,7 @@ import { chamberOf, pistonTravel } from '../src/combustion/chamber.ts';
 import { meanPistonSpeed, type CycleRecord } from '../src/combustion/cycle.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import type { Degrees, MetresPerS } from '../src/shared/units.ts';
+import type { MetresPerS } from '../src/shared/units.ts';
 
 const context = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, style: {}, setAttribute: () => {}, getContext: () => context }) });
@@ -30,7 +30,7 @@ const RUNS = new Map(
     return [id, run] as const;
   }),
 );
-const records = [...RUNS].map(([id, run]) => [id, run.shown!] as const);
+const records = [...RUNS].map(([id, run]) => [id, run.shown!.record] as const);
 const s14 = RUNS.get('i4/bmw-m3-e30-s14')!;
 
 const dotsOf = (r: CycleRecord, calm = false) => {
@@ -52,7 +52,7 @@ describe('the dots of the charge', () => {
       const run = new CylinderRun(buildEngine(engineById(id)!));
       const work = run.prepare();
       while (!run.shown) work.next();
-      return [id, run.shown] as const;
+      return [id, run.shown.record] as const;
     });
     for (const [id, r] of [...records, ...more]) {
       const { ch, dots } = dotsOf(r);
@@ -67,9 +67,9 @@ describe('the dots of the charge', () => {
   });
 
   it('go out through the intake again where the piston blows some of the charge back', () => {
-    const { dots } = dotsOf(RUNS.get('b6')!.shown!);
+    const { dots } = dotsOf(RUNS.get('b6')!.shown!.record);
     expect(dots.returning).toBeGreaterThan(20);
-    const r = RUNS.get('b6')!.shown!;
+    const r = RUNS.get('b6')!.shown!.record;
     for (let i = dots.count - dots.returning; i < dots.count; i++) {
       expect(dots.leaves[i]!).toBeGreaterThan(dots.enters[i]!);
       expect(dots.leaves[i]!).toBeLessThanOrEqual(r.cylinder.intake.closes);
@@ -99,7 +99,7 @@ describe('the dots of the charge', () => {
   });
 
   it('only go with the piston and through the valves for a visitor who asked for less motion', () => {
-    const r = s14.shown!;
+    const r = s14.shown!.record;
     const { dots } = dotsOf(r, true);
     const i = dots.through;
     const [a, b] = [150, 170].map((angle) => ({ ...dots.place(i, sceneAt(r, angle), newDotPlace()) }));
@@ -140,7 +140,7 @@ describe('the wrinkles of the flame', () => {
   });
 
   it('leave the volume behind the front the computed one within 1 %', () => {
-    const r = s14.shown!;
+    const r = s14.shown!.record;
     const ch = chamberOf(r.cylinder);
     const shape = new FlameShape();
     const wrinkles = new Wrinkles();
@@ -165,7 +165,7 @@ describe('the wrinkles of the flame', () => {
   });
 
   it('stand still against a wall, and no fold is longer than the room before it', () => {
-    const r = s14.shown!;
+    const r = s14.shown!.record;
     const ch = chamberOf(r.cylinder);
     const shape = new FlameShape();
     const wrinkles = new Wrinkles();
@@ -206,7 +206,7 @@ describe('the glow of the walls', () => {
   });
 
   it('leaves the liner where a view hides it, and stays on the crown', () => {
-    const gas = new CylinderGas(s14.cylinder, { cutWall: 0.1 });
+    const gas = new CylinderGas(s14.own, { cutWall: 0.1 });
     const { geometry } = gas.heat.mesh;
     const place = geometry.getAttribute('position');
     const drawn = () => {
@@ -226,14 +226,14 @@ describe('the glow of the walls', () => {
 
 describe('the gas as a part for any model', () => {
   it('disposes every geometry and material it made', () => {
-    const gas = new CylinderGas(s14.cylinder, { cutWall: 0.1 });
-    gas.setCycle(s14.shown!);
-    gas.update(momentAt(s14.shown!, 10, newMoment()), s14.spark);
+    const gas = new CylinderGas(s14.own, { cutWall: 0.1 });
+    gas.setCycle(s14.shown!.record);
+    gas.update(momentAt(s14.shown!.record, 10, newMoment()), s14.spark);
     const alive = new Set<object>();
     gas.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
       // A sprite's geometry is one for all of Three.js.
-      const made = [(o as THREE.Mesh).isMesh ? mesh.geometry : null, mesh.material].flat().filter((x) => x != null) as Array<THREE.EventDispatcher<{ dispose: object }>>;
+      const made = [(o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints ? mesh.geometry : null, mesh.material].flat().filter((x) => x != null) as Array<THREE.EventDispatcher<{ dispose: object }>>;
       for (const thing of made) {
         alive.add(thing);
         thing.addEventListener('dispose', () => alive.delete(thing));
@@ -245,9 +245,9 @@ describe('the gas as a part for any model', () => {
   });
 
   it('draws the same picture for the same angle, whatever was shown before', () => {
-    const r = s14.shown!;
+    const r = s14.shown!.record;
     const picture = (angles: number[]) => {
-      const gas = new CylinderGas(s14.cylinder);
+      const gas = new CylinderGas(s14.own);
       gas.setCycle(r);
       for (const a of angles) gas.update(momentAt(r, a, newMoment()), s14.spark);
       const out: number[] = [];
@@ -264,11 +264,11 @@ describe('the gas as a part for any model', () => {
   });
 
   it('hides what there is no cycle for', () => {
-    const gas = new CylinderGas(s14.cylinder);
+    const gas = new CylinderGas(s14.own);
     gas.hide();
     gas.group.traverse((o) => void ((o as THREE.Mesh).isMesh && expect(o.visible).toBe(false)));
-    gas.setCycle(s14.shown!);
-    gas.update(momentAt(s14.shown!, 100 as Degrees, newMoment()), s14.spark);
+    gas.setCycle(s14.shown!.record);
+    gas.update(momentAt(s14.shown!.record, 100, newMoment()), s14.spark);
     expect(gas.gas.mesh.visible).toBe(true);
     gas.dispose();
   });

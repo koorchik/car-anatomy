@@ -10,7 +10,8 @@ import * as THREE from 'three';
 import { chamberOf, pistonTravel, type Chamber } from '../../combustion/chamber.ts';
 import type { CycleRecord } from '../../combustion/cycle.ts';
 import type { Cylinder } from '../../combustion/cylinder.ts';
-import { RAD_PER_DEG, type Degrees } from '../../shared/units.ts';
+import type { Knock } from '../../combustion/knock.ts';
+import { RAD_PER_DEG, type CrankDegrees } from '../../shared/units.ts';
 import { arrowHeadGeometry, Arrows, arrowShaftGeometry, overlayMaterial } from '../arrows.ts';
 import { crankGeometry, pistonGeometry, rodGeometry, valveGeometry, zCylinder } from '../geometry.ts';
 import { createMaterials, type EngineMaterials } from '../materials.ts';
@@ -38,7 +39,9 @@ const ARROW_PER_BAR = 0.011;
 export interface CylinderFrame {
   moment: CylinderMoment;
   /** When the spark comes, from firing TDC. */
-  spark: Degrees;
+  spark: CrankDegrees;
+  /** Of the cycle on show; none when left out. */
+  knock?: Knock | null;
 }
 
 export class CylinderModel implements SceneModel<CylinderFrame> {
@@ -53,7 +56,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   arrowLength = 0;
   /** The gas, the flame, the dots of the charge: the part another model may take too. */
   readonly inside: CylinderGas;
-  private readonly cylinder: Cylinder;
+  readonly cylinder: Cylinder;
   private readonly materials: EngineMaterials;
   private readonly rod: THREE.Mesh;
   private readonly crank: THREE.Mesh;
@@ -274,7 +277,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   }
 
   /** Piston, rod, crank and the gas's floor at an angle; gives back the crown's height. */
-  private turnTo(degrees: Degrees): number {
+  private turnTo(degrees: CrankDegrees): number {
     const { chamber: ch, deckY } = this;
     const angle = degrees * RAD_PER_DEG;
     const crank = ch.crank * UNITS;
@@ -294,18 +297,18 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   }
 
   /** The mechanism alone turns while there is no cycle to show yet. */
-  idle(degrees: Degrees): void {
+  idle(degrees: CrankDegrees): void {
     this.turnTo(degrees);
     this.inside.hide();
     this.arrow.hide(0);
     this.arrow.commit();
   }
 
-  update({ moment: m, spark }: CylinderFrame): void {
+  update({ moment: m, spark, knock = null }: CylinderFrame): void {
     const crownY = this.turnTo(m.angle);
     this.moveValves(this.valveMeshes[0]!.mesh, this.valveMeshes[0]!.places, m.intakeLift * UNITS);
     this.moveValves(this.valveMeshes[1]!.mesh, this.valveMeshes[1]!.places, m.exhaustLift * UNITS);
-    this.inside.update(m, spark);
+    this.inside.update(m, spark, knock);
 
     this.arrowLength = arrowLength(m.force, this.cylinder);
     if (this.arrowLength > 0) this.arrow.set(0, 0, crownY, 0, 0, -this.arrowLength, 0);

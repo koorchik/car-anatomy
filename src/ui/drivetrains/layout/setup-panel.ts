@@ -25,7 +25,7 @@ const DEVICE_NAMES: Record<AxleDeviceKind, () => string> = {
   helical: () => t('Гвинтовий самоблок'),
   locked: () => t('Заблокований'),
 };
-export const deviceName = (kind: AxleDeviceKind): string => DEVICE_NAMES[kind]();
+export const deviceName = (kind: AxleDeviceKind | 'twin-clutch'): string => (kind === 'twin-clutch' ? t('Муфта на кожне колесо') : DEVICE_NAMES[kind]());
 
 const DEVICE_NOTES: Record<AxleDeviceKind, () => string> = {
   open: () => t('Ділить момент порівну: колесо на льоду лишає без тяги й друге.'),
@@ -36,7 +36,7 @@ const DEVICE_NOTES: Record<AxleDeviceKind, () => string> = {
 
 const LABELS: Record<PanelNumber, () => string> = {
   lockDrive: () => t('Блокування під тягою'),
-  lockCoast: () => t('Блокування під гальмуванням двигуном'),
+  lockCoast: () => t('Блокування під час гальмування двигуном'),
   preloadNm: () => t('Попередній натяг'),
   tbr: () => t('Відношення моментів TBR'),
   cgHeightM: () => t('Висота центра мас'),
@@ -78,9 +78,9 @@ export class SetupPanel {
 
   write(): void {
     const { host } = this;
-    const { setup, stock, records } = host;
-    const { car } = records;
-    host.el('dlp-device-row').hidden = setup.four !== undefined;
+    const { setup, stock, car } = host;
+    // A car with motors has no device to choose either: its axles have open differentials.
+    host.el('dlp-device-row').hidden = setup.four !== undefined || setup.electric !== undefined;
     host.el<HTMLSelectElement>('dlp-device').value = setup.device;
     host.put('dlp-device-note', `${DEVICE_NOTES[setup.device]()}${setup.device === stock.device ? '' : ` ${t('Із заводу тут {device}.', { device: deviceName(stock.device).toLowerCase() })}`}`);
     const own = DEVICE_NUMBERS[setup.device];
@@ -88,7 +88,7 @@ export class SetupPanel {
     const texts: Record<PanelNumber, [string, string]> = {
       lockDrive: [t('{n} %', { n: pct(setup.lockDrive) }), bias(setupBias(setup))],
       lockCoast: [t('{n} %', { n: pct(setup.lockCoast) }), t('{bias}. Працює, коли колеса крутять двигун: у «Потоці потужності» поставте ухил униз', { bias: bias(setupCoastBias(setup)) })],
-      preloadNm: [t('{nm} Н·м', { nm: num(setup.preloadNm) }), t('цей момент самоблок тримає й без навантаження')],
+      preloadNm: [t('{nm} Н·м', { nm: num(setup.preloadNm) }), t('на стільки більший момент може отримати одне колесо, навіть коли друге в повітрі. Якщо провертати одне колесо, а друге тримати, самоблок зрушить на половині цього')],
       tbr: [num(setup.tbr, 1), bias(setup.tbr)],
       cgHeightM: [
         t('{h} м', { h: num(setup.cgHeightM, 2) }),

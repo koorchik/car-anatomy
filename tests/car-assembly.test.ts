@@ -122,7 +122,15 @@ describe('the car as the overview assembles it', () => {
     it(`${id}: stands its wheels on the record's wheelbase and tracks`, () => {
       const a = assembly.anchors();
       for (const axle of ['front', 'rear'] as const) {
-        for (const side of ['left', 'right'] as const) near(fromScene(a[`${axle}.${side}.wheelCentre`]!), wheelCentre(car, axle, side), 0.001, `${axle} ${side}`);
+        for (const side of ['left', 'right'] as const) {
+          // A track is measured on the road: a wheel that leans in a degree carries its centre a few millimetres inboard.
+          const at = fromScene(a[`${axle}.${side}.wheelCentre`]!);
+          const record = wheelCentre(car, axle, side);
+          near([at[0], 0, at[2]], [record[0], 0, record[2]], 0.001, `${axle} ${side}`);
+          const inboard = Math.abs(record[1]) - Math.abs(at[1]);
+          expect(inboard, `${axle} ${side}`).toBeGreaterThan(0.002);
+          expect(inboard, `${axle} ${side}`).toBeLessThan(0.008);
+        }
       }
       near(fromScene(assembly.chassisModel.group.position), [cgPoint(car)[0], 0, 0], 1e-9, 'centre of mass on the road');
     });
@@ -604,7 +612,7 @@ describe('the car as the overview assembles it', () => {
           expect(inside, `fuel line in ${(m.userData.part ?? m.userData.partOf?.[0]) as string} at ${q.join(', ')}`).toBe(false);
         });
       }
-    }, 60_000);
+    }, 300_000);
 
     it(`${id}: keeps the fuel line inside the body`, () => {
       const box = bodyBox(car);

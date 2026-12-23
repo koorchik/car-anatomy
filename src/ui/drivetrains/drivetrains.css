@@ -211,6 +211,46 @@ body.section-drivetrains .hint {
   color: var(--ignition);
 }
 
+/* The chips of the layouts take two rows of the lanes' height at most, as the variants' chips do; the rest scroll. */
+@media (min-width: 861px) {
+  body.section-drivetrains .action-chips {
+    max-height: 64px;
+    overflow-y: auto;
+    scrollbar-color: var(--petrol-lit) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+/* A row that scrolls cuts off what stands outside a chip: the ring of the focus goes inside. */
+body.section-drivetrains .action-chips .chip:focus-visible {
+  outline-offset: -2px;
+}
+
+/* On a low screen they take none: one line beside the button before them, scrolling sideways. */
+@media (min-width: 861px) and (max-height: 800px) {
+  body.section-drivetrains .page-actions {
+    flex-wrap: nowrap;
+    align-items: center;
+    max-width: 100%;
+  }
+
+  body.section-drivetrains .page-actions > .btn {
+    flex: none;
+  }
+
+  body.section-drivetrains .action-chips {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-height: none;
+    overflow: auto hidden;
+  }
+
+  body.section-drivetrains .action-chips .chip {
+    flex: none;
+  }
+}
+
 /* A laptop: the tool row on one line and a shorter legend leave the lanes their height. */
 @media (min-width: 861px) and (max-width: 1599px) {
   body.section-drivetrains .view-tools {

@@ -12,15 +12,18 @@ import * as THREE from 'three';
 import { chamberOf, pistonTravel, type Chamber } from '../../combustion/chamber.ts';
 import { meanPistonSpeed, type CycleRecord } from '../../combustion/cycle.ts';
 import type { Cylinder } from '../../combustion/cylinder.ts';
-import type { Degrees } from '../../shared/units.ts';
+import type { Knock } from '../../combustion/knock.ts';
+import type { CrankDegrees } from '../../shared/units.ts';
 import { glowTexture } from '../materials.ts';
 import { tag } from '../model-types.ts';
-import { GAS_COLORS, SPARK } from '../palette.ts';
+import { GAS_COLORS, KNOCK_FLASH, SPARK } from '../palette.ts';
 import { ChargeDots, type DotScene } from './charge-dots.ts';
 import { DotsView, STREAK_DEG } from './dots-view.ts';
 import { FLAME_ENDS, FlameView } from './flame-view.ts';
 import { gasColor } from './gas-color.ts';
 import { GasVolume } from './gas-volume.ts';
+import { KnockFlash } from './knock-flash.ts';
+import { flashAt } from './knock-ring.ts';
 import type { CylinderMoment } from './moment.ts';
 import { smooth, UNITS } from './scale.ts';
 import { placeValves } from './valve-places.ts';
@@ -49,6 +52,8 @@ export class CylinderGas {
   readonly dots: ChargeDots;
   readonly dotsView = new DotsView();
   readonly heat: WallHeat;
+  private readonly flash: KnockFlash;
+  private readonly flashColor = new THREE.Color(KNOCK_FLASH);
   private readonly calm: boolean;
   private readonly spark: THREE.Sprite;
   private readonly lamp: THREE.PointLight | null;
@@ -74,7 +79,8 @@ export class CylinderGas {
     this.spark.renderOrder = 6;
     this.spark.raycast = () => {};
     this.spark.visible = false;
-    this.group.add(this.heat.mesh, this.gas.mesh, this.flame.mesh, this.dotsView.mesh, this.spark);
+    this.flash = new KnockFlash(ch.radius * UNITS);
+    this.group.add(this.heat.mesh, this.gas.mesh, this.flame.mesh, this.dotsView.mesh, this.spark, this.flash.points);
     for (const o of this.group.children) o.userData.noFit = true;
     this.lamp = lamp ? new THREE.PointLight(GAS_COLORS.flame, 0, bore * 4, 2) : null;
     if (this.lamp) {
@@ -95,12 +101,13 @@ export class CylinderGas {
     if (this.lamp) this.lamp.intensity = 0;
   }
 
-  /** The moment, with the spark's angle from firing TDC. */
-  update(m: CylinderMoment, spark: Degrees): void {
+  /** The moment, with the spark's angle from firing TDC and the cycle's knock. */
+  update(m: CylinderMoment, spark: CrankDegrees, knock: Knock | null = null): void {
     const travel = pistonTravel(this.chamber, m.angle);
     const crownY = -(this.chamber.gap + travel) * UNITS;
     this.flame.update(m, travel);
-    this.updateGas(m, crownY);
+    this.updateGas(m, crownY, knock);
+    this.flash.set(knock, m.angle, crownY / 2);
     this.updateDots(m, crownY);
     this.heat.update(m, crownY);
 
@@ -115,12 +122,15 @@ export class CylinderGas {
     }
   }
 
-  private updateGas(m: CylinderMoment, crownY: number): void {
+  private updateGas(m: CylinderMoment, crownY: number, knock: Knock | null): void {
     // What the flame has not reached is the fresh charge; once the last of it burns, all the gas is the burnt one.
     const { gas, flame } = this;
     const done = m.flameRadius > 0 ? smooth(FLAME_ENDS, 1, m.burnt) : 1;
     gasColor(m.freshTemperature, gas.tint);
     if (done > 0) gas.tint.lerp(gasColor(m.burntTemperature, this.spare), done);
+    // What the flame has not reached is what lights by itself in a knock: all of it whitens, not only its edge.
+    const flash = flashAt(knock, m.angle);
+    if (flash > 0) gas.tint.lerp(this.flashColor, 0.85 * flash * (1 - done));
     // Denser gas is drawn denser, though far less than by its mass: pressed twenty times it would be a wall.
     // Very hot gas glows on top of that. All of it goes by the gas's own state, so nothing jumps when the valves open.
     const kelvin = m.freshTemperature + (m.burntTemperature - m.freshTemperature) * done;
@@ -144,7 +154,7 @@ export class CylinderGas {
     now.lit = m.burnt > 0 || m.flameRadius > 0;
     // A moment ago all but the angle and the piston was the same to the eye.
     before.angle = Math.max(0, m.angle - STREAK_DEG);
-    before.crownY = -(this.chamber.gap + pistonTravel(this.chamber, before.angle as Degrees)) * UNITS;
+    before.crownY = -(this.chamber.gap + pistonTravel(this.chamber, before.angle as CrankDegrees)) * UNITS;
     before.intakeLift = now.intakeLift;
     before.exhaustLift = now.exhaustLift;
     before.flameRadius = now.flameRadius;
@@ -161,6 +171,8 @@ export class CylinderGas {
     this.dotsView.dispose();
     this.heat.dispose();
     this.spark.material.dispose();
+    this.flash.points.geometry.dispose();
+    this.flash.points.material.dispose();
     this.lamp?.dispose();
   }
 }

@@ -4,10 +4,11 @@
 
 import type { K2Request } from '../../data/k2-car.ts';
 import type { K2Record } from '../../drive-layout/k2-record.ts';
+import type { LaunchLane } from '../../drive-layout/launch-bound.ts';
 import type { LaunchSetup } from '../../drive-layout/launch-car.ts';
 import { boundRun, raceRuns, recordRun, type RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { SURFACE_MU } from '../../vehicle/surface.ts';
-import type { Race } from './race.ts';
+import { shortOf100, type Race } from './race.ts';
 
 /** The race as the closed form has it: the same differences as race.lanes. */
 export const boundRuns = (race: Race): RaceRuns => {
@@ -34,7 +35,13 @@ export function k2RaceRequests(race: Race, othersToM?: number): K2Request[] {
   const mu = SURFACE_MU[setup.surface];
   const base = { car: race.record.id, figures: k2Figures(setup, factory), surfaceMu: [mu, mu, mu, mu] as K2Request['surfaceMu'] };
   const lanes = [own, ...race.lanes.map((l) => l.lane).filter((l) => l !== own)];
-  const requests = lanes.map((lane): K2Request => ({ ...base, lane, ...(othersToM === undefined || lane === own ? {} : { run: { toM: othersToM } }), ...(lane === 'split' ? { splitFront: setup.splitFront } : {}) }));
+  // A car that never gets to 100 km/h would drive on to the end of the longest run for nothing.
+  const speed = shortOf100(race) ? { toKmh: 0 } : {};
+  const run = (lane: LaunchLane): Pick<K2Request, 'run'> => {
+    const asked = { ...speed, ...(othersToM === undefined || lane === own ? {} : { toM: othersToM }) };
+    return Object.keys(asked).length ? { run: asked } : {};
+  };
+  const requests = lanes.map((lane): K2Request => ({ ...base, lane, ...run(lane), ...(lane === 'split' ? { splitFront: setup.splitFront } : {}) }));
   if (own === 'split' && setup.splitFront !== factory.splitFront) requests.push({ ...base, lane: 'split', splitFront: factory.splitFront });
   return requests;
 }

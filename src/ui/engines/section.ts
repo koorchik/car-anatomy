@@ -16,7 +16,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, Section, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
-import { shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
+import { IDLE_LOAD, shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { CataloguePage } from './catalogue-page.ts';
 import { DESIGNER } from './chunks.ts';
@@ -33,6 +33,8 @@ import { SumpMode } from './sump-host.ts';
 import { engineModes } from './title.ts';
 import './engines.css';
 
+/** Load the chambers are lit for while the page turns its engine gently before the first start. */
+const DEMO_LOAD = 0.35;
 /** No cylinder resting, shared so that the frame does not make a new list each time. */
 const NONE_RESTING: number[] = [];
 
@@ -610,7 +612,7 @@ export class EnginesSection implements Section {
       this.visualTheta = (this.visualTheta + shownSpeed * dt) % this.engine.cycle;
       theta = this.visualTheta;
       shownRunning = true;
-      shownLoad = 0.35;
+      shownLoad = DEMO_LOAD;
       shownCut = false;
     } else if (time.mode === 'readable') {
       shownSpeed = snap.state === 'off' ? 0 : this.readable(snap.rpm);
@@ -650,7 +652,8 @@ export class EnginesSection implements Section {
     sf.advance = frozen ? 0 : shownAdvance(sf.theta, theta, shownSpeed * dt, this.engine.cycle);
     sf.theta = theta;
     sf.rpm = systemsRpm;
-    sf.load = shownLoad;
+    // The readout says it shows idle, so the systems get idle's load, not the one that lights the model's chambers.
+    sf.load = demo && !lap ? IDLE_LOAD : shownLoad;
     sf.throttle = snap.throttle;
     sf.boost = snap.boost;
     sf.running = shownRunning;

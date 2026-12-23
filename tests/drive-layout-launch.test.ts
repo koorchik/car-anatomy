@@ -68,8 +68,8 @@ describe('the traction limit', () => {
     for (const lane of ['fwd', 'rwd', 'ideal'] as const) {
       const r = k2RunOf(request(car, lane, surface, { maxS: 2.5 })).finish();
       const share = onLimit(r, DRIVEN[lane], laneLimit(bound, lane, 0.5).thrustN);
-      if (car === E30 && lane === 'ideal' && surface === 'dry') {
-        // Two hundred horsepower cannot reach what four of its tyres hold: the engine is the limit from the start.
+      if ((car === E30 || car === STI) && lane === 'ideal' && surface === 'dry') {
+        // Two hundred horsepower cannot reach what four of its tyres hold, nor three hundred once the clutch has closed: the engine is the limit.
         expect(share).toBeNull();
         continue;
       }
@@ -202,8 +202,8 @@ describe('one protocol', () => {
 describe('the lanes', () => {
   it('every car with a chassis and a driveline has them', () => {
     for (const car of CARS) expect(hasK2Car(car)).toBe(true);
-    expect(hasK2Car('toyota-gr-yaris')).toBe(false);
-    expect(() => k2Build({ car: 'toyota-gr-yaris', lane: 'fwd' })).toThrow(/no K2 car/);
+    expect(hasK2Car('bmw-m3-e46')).toBe(false);
+    expect(() => k2Build({ car: 'bmw-m3-e46', lane: 'fwd' })).toThrow(/no K2 car/);
   });
 
   it('change only the axles, and leave the car’s own driveline as it was', () => {

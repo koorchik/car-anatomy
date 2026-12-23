@@ -3,11 +3,9 @@
 
 import { groupIntervals, type Engine } from '../engine/kinematics.ts';
 import type { VariableValves } from '../engine/valve-control.ts';
-import { numberLocale } from '../i18n/locale.ts';
+import { engineFacts } from '../data/engines.ts';
 import { t } from '../i18n/t.ts';
-import { intervalPattern } from './article.ts';
-
-const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+import { intervalPattern, num } from './article-format.ts';
 
 /** Names of the valve gear fields that could not be confirmed, as a variant's `unverified` lists them. */
 export const VALVETRAIN_FIELD_NAMES: Record<string, string> = {
@@ -52,7 +50,11 @@ export function valvetrainFigures(engine: Engine): Array<[string, string]> {
 
 export function valvetrainArticleHtml(engine: Engine): string {
   const v = engine.spec.vvt;
-  if (!v) return '';
+  if (!v) {
+    // The real engine moves its cams, but no source says how far: the visitor learns that ours stand still.
+    if (!engineFacts(engine.spec.id)?.variableValves) return '';
+    return `<h3>${t('Керування клапанами')}</h3><p class="note">${t('У справжнього двигуна фази клапанів змінюються на ходу. На скільки градусів, з джерел дізнатися не вдалося, тому тут розподільчі вали стоять у сталому положенні.')}</p>`;
+  }
   const parts: string[] = [`<h3>${t('Керування клапанами')}</h3>`];
   const p = (text: string): void => {
     parts.push(`<p>${text}</p>`);
@@ -84,7 +86,9 @@ export function valvetrainArticleHtml(engine: Engine): string {
         ? t('Тиск оливи заганяє штифт у середнє коромисло, і клапани йдуть за третім, високим кулачком.')
         : t('Кулачковий блок зсувається вздовж вала, і під штовхачем опиняється інший профіль.');
     p(
-      t('На валу два профілі. Низький дає рівний холостий хід і економію, високий наповнює циліндр на верхах. Блок керування перемикає їх на {rpm} об/хв під навантаженням, близько до того, де криві моменту двох кулачків перетинаються.', { rpm: num(v.switching.rpm) }) +
+      (v.switching.cams === 'exhaust' && engine.spec.turboHp > 0
+        ? t('На випускному валу два профілі. Низький на малих обертах відкриває клапан пізніше й ненадовго, тож імпульс газів краще розкручує турбіну. Високий на верхах вільніше випускає гази. Блок керування перемикає їх на {rpm} об/хв під навантаженням.', { rpm: num(v.switching.rpm) })
+        : t('На валу два профілі. Низький дає рівний холостий хід і економію, високий наповнює циліндр на верхах. Блок керування перемикає їх на {rpm} об/хв під навантаженням, близько до того, де криві моменту двох кулачків перетинаються.', { rpm: num(v.switching.rpm) })) +
         ' ' +
         kind +
         ' ' +

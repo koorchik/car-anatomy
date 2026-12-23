@@ -34,7 +34,7 @@ import { engineBoxInCar } from '../src/vehicle/packaging.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 
 const ID = 'porsche-718-cayman-gt4';
-const ENGINE = 'b6/porsche-718-gt4-4-0';
+const ENGINE = 'b6/porsche-718-gt4-4-0-pdk';
 const PDK = 'dct/porsche-718-cayman-gt4';
 const car = carById(ID)!;
 const IN = 0.0254;
@@ -50,10 +50,10 @@ describe('the 718 Cayman GT4 record', () => {
 
   it('has Porsche\'s figures: wheelbase, tracks, length, height, staggered 20-inch tyres, Cd and Cd·A', () => {
     expect(car.body.wheelbaseM).toBeCloseTo(97.8 * IN, 3);
-    expect(car.body.trackFrontM).toBeCloseTo(60.6 * IN, 3);
-    expect(car.body.trackRearM).toBeCloseTo(60.4 * IN, 3);
-    expect(car.dimensions!.lengthM).toBeCloseTo(175.5 * IN, 3);
-    expect(car.dimensions!.heightM).toBeCloseTo(50.0 * IN, 3);
+    // The US sheet gives inches to a tenth, the European one the millimetres the record holds: they agree to 0.1 in.
+    const { trackFrontM, trackRearM } = car.body;
+    const { lengthM, heightM } = car.dimensions!;
+    for (const [m, inches] of [[trackFrontM, 60.6], [trackRearM, 60.4], [lengthM, 175.5], [heightM, 50]] as const) expect(Math.abs(m / IN - inches), `${inches} in`).toBeLessThan(0.1);
     expect(car.tyre).toMatchObject({ size: '245/35 ZR20', sizeRear: '295/30 ZR20' });
     expect(tyreRadiiM(car).rear).toBeGreaterThan(tyreRadiiM(car).front);
     expect(car.aero!.cd).toBe(0.34);
@@ -137,7 +137,7 @@ describe('the same record on every page', () => {
     expect(SUMP_CARS.map((s) => s.car)).toContain('porsche-cayman-s-981');
     expect(c.vehicle).toEqual(vehicleSpec(car));
     const spec = engineById(ENGINE)!;
-    const lap = lapFor(designFromSpec(spec), engineFacts(ENGINE)?.powerHp ?? null, c.vehicle, 'street');
+    const lap = lapFor(designFromSpec(spec), engineFacts(ENGINE) ?? null, c.vehicle, 'street');
     const run = oilRun(buildEngine(spec), systemsOf(spec), c.vehicle, lap, { kind: 'integrated-dry', oilDeltaL: 0, accumulator: false, place: c.well });
     expect(run.summary.belowNeedS).toBe(0);
   });
@@ -167,7 +167,7 @@ describe('a ready car of the site', () => {
   it('laps the oil page on its PDK, not on the stand-in box', () => {
     expect(lapCarDrive(ID)?.gearbox.id).toBe(PDK);
     const c = sumpCarFor(ENGINE)!;
-    const box = lapGearbox(designFromSpec(engineById(ENGINE)!), engineFacts(ENGINE)?.powerHp ?? null, c.vehicle);
+    const box = lapGearbox(designFromSpec(engineById(ENGINE)!), engineFacts(ENGINE) ?? null, c.vehicle);
     expect(box.gearbox).toBe(PDK);
     expect(box.gears).toBe(7);
   });

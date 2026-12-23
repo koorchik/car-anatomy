@@ -28,7 +28,10 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 export interface DctGear {
   name: string;
-  /** Input over output (the differential case), negative for reverse. */
+  /**
+   * Input over output (the differential case), negative for reverse; the other way round where the output is a shaft that
+   * turns against the crank (dctControlSpecOf in car-model.ts).
+   */
   ratio: number;
   /** 0 odd (K1), 1 even (K2). */
   side: 0 | 1;
@@ -79,7 +82,8 @@ const DOWN_TORQUE_S = 0.06;
 /** The oncoming clamp aims this much past the torque it takes over [estimate]. */
 const TORQUE_MARGIN = 0.15;
 const SCHEDULE_GAIN = 4;
-const MAX_CUT_SHARE = 0.7;
+/** The most of the engine's torque the box cuts in a swap [estimate]. */
+export const MAX_CUT_SHARE = 0.7;
 /** A shift that has not ended after this long is finished at once [a guard]. */
 const SHIFT_TIMEOUT_S = 2;
 

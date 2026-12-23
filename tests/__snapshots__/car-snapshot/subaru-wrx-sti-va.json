@@ -19,7 +19,12 @@
   "drivingMassKg": 1611,
   "body": {
     "frontShare": 0.6,
-    "cgHeightM": null,
+    "cgHeightM": 0.53,
+    "cgKnown": {
+      "method": "ssf",
+      "factor": 1.45,
+      "ratedCar": "Subaru WRX 2020"
+    },
     "wheelbaseM": 2.65,
     "trackFrontM": 1.529,
     "trackRearM": 1.539,
@@ -163,17 +168,17 @@
     ],
     "front.left.rackEnd": [
       0.077,
-      0.3145,
+      0.3106,
       0.3648
     ],
     "front.left.strutTop": [
       -0.057,
-      0.5945,
+      0.5906,
       0.7868
     ],
     "front.left.wheelCentre": [
       0,
-      0.7645,
+      0.7606,
       0.3168
     ],
     "front.right.contact": [
@@ -188,17 +193,17 @@
     ],
     "front.right.rackEnd": [
       0.077,
-      -0.3145,
+      -0.3106,
       0.3648
     ],
     "front.right.strutTop": [
       -0.057,
-      -0.5945,
+      -0.5906,
       0.7868
     ],
     "front.right.wheelCentre": [
       0,
-      -0.7645,
+      -0.7606,
       0.3168
     ],
     "rear.left.contact": [
@@ -208,8 +213,8 @@
     ],
     "rear.left.damperTop": [
       -2.65,
-      0.5244,
-      0.5139
+      0.5168,
+      0.5231
     ],
     "rear.left.diffOutput": [
       -2.65,
@@ -218,7 +223,7 @@
     ],
     "rear.left.wheelCentre": [
       -2.65,
-      0.7695,
+      0.7629,
       0.3168
     ],
     "rear.right.contact": [
@@ -228,8 +233,8 @@
     ],
     "rear.right.damperTop": [
       -2.65,
-      -0.5244,
-      0.5139
+      -0.5168,
+      0.5231
     ],
     "rear.right.diffOutput": [
       -2.65,
@@ -238,7 +243,7 @@
     ],
     "rear.right.wheelCentre": [
       -2.65,
-      -0.7695,
+      -0.7629,
       0.3168
     ]
   },

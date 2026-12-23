@@ -10,6 +10,7 @@
 
 import { buildAwdLineDrive } from '../data/car-drive.ts';
 import { centreLevelOptions } from '../data/centre-levels.ts';
+import { levelSteps } from '../designer/engine-level.ts';
 import { torqueMapFor } from '../designer/torque-map.ts';
 import { vehicleLoadSpec } from '../drivetrain/car-load.ts';
 import type { AwdDrive } from '../drivetrain/awd.ts';
@@ -24,6 +25,8 @@ import type { DesignEngine } from '../gearbox-designer/vehicle.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
+import { chassisSizes } from '../suspension/chassis-tyres.ts';
+import { onChassis } from '../vehicle/car-tyre.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { driveProblem } from './routes.ts';
@@ -79,7 +82,7 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   const shifts = !('awd' in cd) ? perf.gearbox.shifts : isFactory(perf.build) ? [] : perf.gearbox.shifts.map((s) => ({ ...s, rpmBefore: Math.min(s.rpmBefore, atMost) }));
   const spec: VehicleLoadSpec = {
     ...base0,
-    chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: cd.tyre, radius: Array.from(cd.radius) } },
+    chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: onChassis(cd.tyre, chassisSizes(chassis.spec)), radius: Array.from(cd.radius) } },
     launch: launchSpecOf(cd, base0, shifts),
   };
   return { build: perf.build, perf, engine: perf.engine.engine, map: cd.map, cd, spec };
@@ -95,7 +98,9 @@ export function* driveSteps(build: CarBuild): Generator<void, DriveBuild, void> 
     const r = steps.next();
     if (r.done) {
       yield;
-      return driveOfPerformance(r.value);
+      const drive = driveOfPerformance(r.value);
+      // An engine from the designer comes at no level of its own: it is measured here, before it is first heard.
+      return { ...drive, engine: yield* levelSteps(drive.engine) };
     }
     yield;
   }

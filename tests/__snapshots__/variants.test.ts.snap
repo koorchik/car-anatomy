@@ -6,11 +6,9 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "b2/bmw-700": [],
   "b2/bmw-r1250": [
     "warning:knock-limited",
-    "warning:egt",
   ],
   "b2/panhard-tigre": [],
   "b2/tatra-11": [
-    "warning:egt",
     "warning:valve-choke",
   ],
   "b2/toyota-sports-800": [],
@@ -28,6 +26,7 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "b4/subaru-fb25": [],
   "b6": [],
   "b6/porsche-718-gt4-4-0": [],
+  "b6/porsche-718-gt4-4-0-pdk": [],
   "b6/porsche-992-carrera-3-0": [
     "warning:knock-limited",
   ],
@@ -68,12 +67,15 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
     "warning:knock-limited",
   ],
   "i4": [],
-  "i4/bmw-m3-e30-s14": [],
-  "i4/civic-type-r-k20c1": [
-    "warning:knock-limited",
+  "i4/audi-20-tfsi-155": [
+    "warning:turbo-small",
   ],
+  "i4/audi-20-tfsi-195": [],
+  "i4/bmw-m3-e30-s14": [],
+  "i4/civic-type-r-k20c1": [],
   "i4/corolla-18-2zr-fe": [],
   "i4/focus-rs-mk3-ecoboost-23": [],
+  "i4/porsche-macan-20": [],
   "i4/prius-2zr-fxe": [],
   "i4/zaz-1102-memz-245": [],
   "i4d": [],
@@ -95,9 +97,7 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "i5/ford-focus-rs-mk2": [
     "warning:knock-limited",
   ],
-  "i5/mercedes-300d-om617": [
-    "warning:smoke",
-  ],
+  "i5/mercedes-300d-om617": [],
   "i5/volvo-850-t5": [],
   "i6": [],
   "i6/bmw-m3-e46-s54": [],
@@ -118,7 +118,6 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
     "warning:exhaust-choke",
   ],
   "i6d/mercedes-actros-om471": [
-    "warning:smoke",
     "warning:turbo-small",
     "warning:exhaust-choke",
   ],
@@ -127,44 +126,23 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
     "warning:turbo-small",
     "warning:exhaust-choke",
   ],
-  "i6d/toyota-1hd-fte": [
-    "warning:smoke",
-  ],
-  "i8": [
-    "warning:egt",
-  ],
+  "i6d/toyota-1hd-fte": [],
+  "i8": [],
   "i8/alfa-romeo-8c-2300": [
-    "warning:egt",
     "warning:valve-choke",
   ],
-  "i8/bugatti-type-35": [
-    "warning:egt",
-  ],
+  "i8/bugatti-type-35": [],
   "i8/mercedes-w196": [],
   "i8/packard-one-sixty": [
     "warning:exhaust-choke",
   ],
-  "r2": [
-    "warning:egt",
-  ],
-  "r2/cosmo-l10a": [
-    "warning:egt",
-  ],
-  "r2/rx7-sa22-12a": [
-    "warning:egt",
-  ],
-  "r2/rx8-renesis": [
-    "warning:egt",
-  ],
-  "r4": [
-    "warning:egt",
-  ],
-  "r4/mazda-767-13j": [
-    "warning:egt",
-  ],
-  "r4/mercedes-c111-ii": [
-    "warning:egt",
-  ],
+  "r2": [],
+  "r2/cosmo-l10a": [],
+  "r2/rx7-sa22-12a": [],
+  "r2/rx8-renesis": [],
+  "r4": [],
+  "r4/mazda-767-13j": [],
+  "r4/mercedes-c111-ii": [],
   "v10": [],
   "v10/audi-r8-52-fsi": [],
   "v10/bmw-m5-e60-s85": [],
@@ -174,25 +152,16 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
     "warning:piston-speed",
   ],
   "v12": [],
-  "v12/aston-db11-ae31": [
-    "warning:knock-limited",
-  ],
+  "v12/aston-db11-ae31": [],
   "v12/aventador-lp700-4-l539": [],
   "v12/ferrari-812-superfast-f140": [],
-  "v12/mercedes-s600-m275": [
-    "warning:knock-limited",
-    "warning:exhaust-choke",
-  ],
+  "v12/mercedes-s600-m275": [],
   "v2": [],
   "v2/ducati-1299-panigale": [
     "warning:valve-close",
   ],
-  "v2/hd-pan-america-revolution-max": [
-    "warning:knock-limited",
-  ],
-  "v2/ktm-1290-super-duke-r": [
-    "warning:knock-limited",
-  ],
+  "v2/hd-pan-america-revolution-max": [],
+  "v2/ktm-1290-super-duke-r": [],
   "v2/moto-guzzi-v85-tt": [],
   "v6-60": [],
   "v6-60/alfa-147-gta-busso-32": [],
@@ -243,18 +212,14 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "w16/bolide-race": [],
   "w16/chiron": [
     "warning:knock-limited",
-    "warning:egt",
-    "warning:turbo-small",
     "warning:exhaust-choke",
   ],
   "w16/chiron-super-sport": [
     "warning:knock-limited",
-    "warning:turbo-small",
     "warning:exhaust-choke",
   ],
   "w16/veyron-super-sport": [
     "warning:knock-limited",
-    "warning:turbo-small",
     "warning:exhaust-choke",
   ],
 }

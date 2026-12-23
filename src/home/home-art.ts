@@ -441,6 +441,23 @@ function gearboxDesignerArt(): string {
   return svg('0 0 240 140', `${boardGrid()}<path class="a-line" d="M26 112 H130" />${bars}${sliders(148)}`, 'art-designer');
 }
 
+/** A car's drive from above: the engine ahead, the shaft to a clutch before the rear axle, and one wheel that pulls. */
+function drivetrainDesignerArt(): string {
+  const wheel = (x: number, y: number, hot = false): string => `<rect class="${hot ? 'a-hot a-hot-soft' : 'a-strong a-fill-dark'}" x="${x - 13}" y="${y - 6}" width="26" height="12" rx="3" />`;
+  return svg(
+    '0 0 240 140',
+    `${boardGrid()}
+    <path class="a-line" d="M108 30 V110 M36 30 V110" />
+    <path class="a-hot" d="M96 70 H62" stroke-width="3" />
+    <rect class="a-strong a-fill-dark" x="94" y="56" width="26" height="28" rx="3" />
+    <rect class="a-hot a-hot-soft" x="50" y="62" width="12" height="16" rx="2" />
+    <circle class="a-strong a-fill-dark" cx="36" cy="70" r="9" />
+    ${wheel(108, 28)}${wheel(108, 112)}${wheel(36, 28)}${wheel(36, 112, true)}
+    ${sliders(148)}`,
+    'art-designer',
+  );
+}
+
 function suspensionDesignerArt(): string {
   return svg(
     '0 0 240 140',
@@ -475,6 +492,36 @@ function carDesignerArt(): string {
   );
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The brake: a drilled disc that turns between the pads of its caliper.
+
+function brakeArt(): string {
+  const holes: string[] = [];
+  for (let i = 0; i < 36; i++) {
+    const a = (i * Math.PI) / 18;
+    const r = [35, 42, 49][i % 3]!;
+    holes.push(`<circle class="a-line" cx="${r1(Math.cos(a) * r)}" cy="${r1(Math.sin(a) * r)}" r="1.6" />`);
+  }
+  const bolts = Array.from({ length: 5 }, (_, i) => `<circle class="a-strong" cx="${r1(Math.cos((i * Math.PI * 2) / 5) * 14)}" cy="${r1(Math.sin((i * Math.PI * 2) / 5) * 14)}" r="2.6" />`);
+  return svg(
+    '0 0 240 140',
+    `<g transform="translate(112 70)">
+      <circle class="a-ghost" r="66" />
+      <g class="spin-a">
+        <circle class="a-strong" r="56" />
+        <circle class="a-line" r="29" />
+        <circle class="a-line" r="21" />
+        <circle class="a-line" r="6" />
+        ${holes.join('')}${bolts.join('')}
+      </g>
+      <path class="a-hot a-fill-dark" d="M28 -56 A63 63 0 0 1 28 56 L14 28 A31 31 0 0 0 14 -28 Z" stroke-width="3" />
+      <circle class="a-hot" cx="39" cy="-29" r="7" /><circle class="a-hot" cx="47" cy="0" r="8" /><circle class="a-hot" cx="39" cy="29" r="7" />
+      <path class="a-cool" d="M63 0 H104 V-40 H128" />
+    </g>`,
+    'art-brake',
+  );
+}
+
 /** «How a car works»: a drop of fuel, a piston on its crank, a pair of gears and the wheel, joined by the power's way. */
 function howArt(): string {
   const steps = [30, 84, 146, 206];
@@ -505,10 +552,12 @@ const ARTS: Record<ArtId, () => string> = {
   gearbox: gearboxArt,
   drivetrain: drivetrainArt,
   suspension: suspensionArt,
+  brake: brakeArt,
   oil: oilArt,
   cylinder: cylinderArt,
   'engine-designer': engineDesignerArt,
   'gearbox-designer': gearboxDesignerArt,
+  'drivetrain-designer': drivetrainDesignerArt,
   'suspension-designer': suspensionDesignerArt,
   'car-designer': carDesignerArt,
 };

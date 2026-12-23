@@ -147,7 +147,7 @@ export const ENGINE_TEXT_EN: Record<string, PageTextEn> = {
       cons: ['Very heavy', 'Low rev limit', 'Noise and vibration in the cabin'],
       cars: ['Dodge Ram 2500', 'Trucks and buses with the Cummins B', 'Boats and generators'],
     },
-    verifyNote: 'The 2900 rpm factory rev limit could not be verified: the published peak-power figure is 2500 rpm.',
+    verifyNote: 'The 2900 rpm factory rev limit could not be verified: the published peak-power figure is 2600 rpm.',
   },
   'v6-60': {
     title: '60° V6',
@@ -279,7 +279,7 @@ export const ENGINE_TEXT_EN: Record<string, PageTextEn> = {
     title: 'W12',
     example: 'Bentley 6.0 W12 (Continental GT)',
     article: {
-      lead: 'Two VR6 engines at 72°: twelve cylinders in an engine smaller than the Volkswagen 4.2 L V8 of the time.',
+      lead: 'Two VR6 engines at 72°: twelve cylinders in an engine shorter than Audi\'s 4.2 L V8 of the time.',
       how: 'Instead of two banks of six, there are four banks of three: a zigzag in each half of the block and one shared crankshaft. The engine is shorter than a V12 and fits in the Audi A8 and Bentley, and an eight of the same layout went into the all-wheel-drive Passat W8. The price is cost and complicated manifolds.',
       sound: 'The firing events are as even as in a V12, every 60°. The two turbines damp the pulses, so the engine sounds quiet and dense, soft and deep rather than high. The Bentley is tuned to keep the cabin very quiet.',
       pros: ['Shorter than a V12', 'Very smooth running', 'High power with two turbochargers'],

@@ -13,9 +13,10 @@
 // numbers are plain: arithmetic on quantities gives a number, and the line that returns or stores the result names its
 // unit again. A quantity goes wherever a number is expected, so code that knows nothing of units reads it as before.
 //
-// What the compiler refuses: another unit in a parameter or a field, a bare number there, and Metres(x) of an x that
-// already is in another unit (convert it by the functions below). What it does not see: a sum of two units inside one
-// expression, and the contents of typed arrays, which are plain numbers.
+// What the compiler refuses: another unit in a parameter or a field, a bare number there, Metres(x) of an x that
+// already is in another unit (convert it by the functions below), and a unit that Unit does not list. What it does not
+// see is listed in docs/units.md, the guide for whoever writes with these types: a sum of two units inside one
+// expression, two fields of one unit swapped, the contents of typed arrays.
 //
 // A maker is an identity function: no wrapper, nothing on the wire. In a large function V8 runs out of its budget for
 // inlining, though, and each call left there boxes its number, hence the assertion in the hot code (measured on the oil's
@@ -26,14 +27,31 @@ declare const unit: unique symbol;
 declare const kind: unique symbol;
 declare const frame: unique symbol;
 
+/**
+ * Every unit the site has. The list is closed, so a misspelt unit is an error and not one more type that nothing else
+ * meets; tests/units.test.ts holds each to one type.
+ */
+type Unit =
+  | 'm' | 'mm' | 'scene' | 'm²' | 'mm²' | 'm³' | 'L'
+  | 's' | 'ms' | 'Hz'
+  | 'rad' | 'deg' | 'rad/s' | 'rpm'
+  | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
+  | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N/m' | 'N/mm' | 'N·s/m'
+  | 'J' | 'W' | 'kW' | 'hp'
+  | 'Pa' | 'kPa' | 'bar' | 'L/s' | 'L/min' | 'kg/s'
+  | '°C' | 'K' | 'J/kg' | 'J/(kg·K)' | 'W/(m²·K)'
+  | '1';
+/** Every kind a quantity can be of, closed for the same reason. */
+type Kind = 'crank' | 'cam' | 'wheel' | 'gauge' | 'absolute' | 'difference' | 'slip' | 'friction';
+
 /** A number in the unit U. */
-export type Quantity<U extends string> = number & { readonly [unit]: U };
+export type Quantity<U extends Unit> = number & { readonly [unit]: U };
 
 /**
  * A quantity of one kind: the crank's speed is a Rpm, and goes where any Rpm does, but a wheel's speed does not go
  * where the crank's is expected.
  */
-export type Of<Q extends number, K extends string> = Q & { readonly [kind]: K };
+export type Of<Q extends Quantity<Unit>, K extends Kind> = Q & { readonly [kind]: K };
 
 /** A number with no unit yet: what arithmetic gives, and what a maker takes. */
 export type Bare = number & { readonly [unit]?: never };
@@ -42,7 +60,7 @@ export type Bare = number & { readonly [unit]?: never };
  * The same record with plain numbers in place of its quantities: what a catalogue entry is written in. The field's name
  * says the unit there (massKg: 1410), and one function per record type turns it into the typed one.
  */
-export type Plain<T> = T extends Quantity<string>
+export type Plain<T> = T extends Quantity<Unit>
   ? number
   : T extends (...args: never[]) => unknown
     ? T
@@ -52,8 +70,8 @@ export type Plain<T> = T extends Quantity<string>
 
 /** Names the unit of a bare number. */
 type Maker<Q extends number> = (value: Bare) => Q;
-/** Names the kind too, of a bare number or of one already in the unit. */
-type KindMaker<Q extends number, K extends string> = (value: Bare | Q) => Of<Q, K>;
+/** Names the kind too, of a bare number or of one in the unit that has no kind yet: BarGauge(absolute) is refused. */
+type KindMaker<Q extends Quantity<Unit>, K extends Kind> = (value: Bare | (Q & { readonly [kind]?: never })) => Of<Q, K>;
 const same = (value: number): number => value;
 
 // Length, area, volume.
@@ -64,26 +82,40 @@ export const Millimetres = same as Maker<Millimetres>;
 /** The 3D scene's length: 1 unit is 100 mm, so a cubic unit is a litre. */
 export type SceneUnits = Quantity<'scene'>;
 export const SceneUnits = same as Maker<SceneUnits>;
-export type Litres = Quantity<'L'>;
-export const Litres = same as Maker<Litres>;
 export type SquareMetres = Quantity<'m²'>;
 export const SquareMetres = same as Maker<SquareMetres>;
+export type SquareMillimetres = Quantity<'mm²'>;
+export const SquareMillimetres = same as Maker<SquareMillimetres>;
 export type CubicMetres = Quantity<'m³'>;
 export const CubicMetres = same as Maker<CubicMetres>;
+export type Litres = Quantity<'L'>;
+export const Litres = same as Maker<Litres>;
 
 // Time.
 export type Seconds = Quantity<'s'>;
 export const Seconds = same as Maker<Seconds>;
 export type Milliseconds = Quantity<'ms'>;
 export const Milliseconds = same as Maker<Milliseconds>;
+export type Hertz = Quantity<'Hz'>;
+export const Hertz = same as Maker<Hertz>;
 
 // Angle and speed of turning.
 export type Radians = Quantity<'rad'>;
 export const Radians = same as Maker<Radians>;
 export type Degrees = Quantity<'deg'>;
 export const Degrees = same as Maker<Degrees>;
+/** An angle the crankshaft turns through: valve timing is written in these. */
+export type CrankDegrees = Of<Degrees, 'crank'>;
+export const CrankDegrees = same as KindMaker<Degrees, 'crank'>;
+/** An angle the camshaft turns through, half the crank's. */
+export type CamDegrees = Of<Degrees, 'cam'>;
+export const CamDegrees = same as KindMaker<Degrees, 'cam'>;
 export type RadPerS = Quantity<'rad/s'>;
 export const RadPerS = same as Maker<RadPerS>;
+export type CrankRadPerS = Of<RadPerS, 'crank'>;
+export const CrankRadPerS = same as KindMaker<RadPerS, 'crank'>;
+export type WheelRadPerS = Of<RadPerS, 'wheel'>;
+export const WheelRadPerS = same as KindMaker<RadPerS, 'wheel'>;
 export type Rpm = Quantity<'rpm'>;
 export const Rpm = same as Maker<Rpm>;
 /** The crankshaft's speed. */
@@ -97,21 +129,34 @@ export type KmPerH = Quantity<'km/h'>;
 export const KmPerH = same as Maker<KmPerH>;
 export type MetresPerS2 = Quantity<'m/s²'>;
 export const MetresPerS2 = same as Maker<MetresPerS2>;
+/** An acceleration in gravities, "1.2 g"; the constant G below is one of them in m/s². */
+export type Gravities = Quantity<'g₀'>;
+export const Gravities = same as Maker<Gravities>;
 
-// Mass, force, torque, power.
+// Mass, force, stiffness, torque, energy, power.
 export type Kilograms = Quantity<'kg'>;
 export const Kilograms = same as Maker<Kilograms>;
+/** Moment of inertia. */
+export type KilogramSquareMetres = Quantity<'kg·m²'>;
+export const KilogramSquareMetres = same as Maker<KilogramSquareMetres>;
 export type Newtons = Quantity<'N'>;
 export const Newtons = same as Maker<Newtons>;
 export type NewtonMetres = Quantity<'N·m'>;
 export const NewtonMetres = same as Maker<NewtonMetres>;
-export type Watts = Quantity<'W'>;
-export const Watts = same as Maker<Watts>;
+export type NewtonsPerMetre = Quantity<'N/m'>;
+export const NewtonsPerMetre = same as Maker<NewtonsPerMetre>;
+export type NewtonsPerMm = Quantity<'N/mm'>;
+export const NewtonsPerMm = same as Maker<NewtonsPerMm>;
+/** What a damper gives per speed. */
+export type NewtonSecondsPerMetre = Quantity<'N·s/m'>;
+export const NewtonSecondsPerMetre = same as Maker<NewtonSecondsPerMetre>;
+/** Energy and heat. A torque is not one, though the units multiply out alike. */
 export type Joules = Quantity<'J'>;
 export const Joules = same as Maker<Joules>;
-/** A fuel's heating value, a gas's enthalpy. */
-export type JoulesPerKg = Quantity<'J/kg'>;
-export const JoulesPerKg = same as Maker<JoulesPerKg>;
+export type Watts = Quantity<'W'>;
+export const Watts = same as Maker<Watts>;
+export type Kilowatts = Quantity<'kW'>;
+export const Kilowatts = same as Maker<Kilowatts>;
 /** Metric horsepower, 75 kgf·m/s. */
 export type MetricHp = Quantity<'hp'>;
 export const MetricHp = same as Maker<MetricHp>;
@@ -119,6 +164,9 @@ export const MetricHp = same as Maker<MetricHp>;
 // Pressure, flow, temperature.
 export type Pascals = Quantity<'Pa'>;
 export const Pascals = same as Maker<Pascals>;
+export type Kilopascals = Quantity<'kPa'>;
+export const Kilopascals = same as Maker<Kilopascals>;
+/** A pressure of either kind. It has no maker, so whoever writes a pressure down says which it is. */
 export type Bar = Quantity<'bar'>;
 /** Pressure over the atmosphere's, as a gauge on the dash shows it. */
 export type BarGauge = Of<Bar, 'gauge'>;
@@ -134,12 +182,34 @@ export type KgPerS = Quantity<'kg/s'>;
 export const KgPerS = same as Maker<KgPerS>;
 export type Celsius = Quantity<'°C'>;
 export const Celsius = same as Maker<Celsius>;
-/** Temperature from absolute zero. */
-export type Kelvin = Quantity<'K'>;
-export const Kelvin = same as Maker<Kelvin>;
+/** Kelvins of either kind, without a maker for the same reason: 50 K is a cold night or a warm disc's rise. */
+export type Kelvins = Quantity<'K'>;
+/** Temperature from absolute zero: what radiation and a gas law take. */
+export type KelvinAbsolute = Of<Kelvins, 'absolute'>;
+export const KelvinAbsolute = same as KindMaker<Kelvins, 'absolute'>;
+/** How much hotter one thing is than another: what cooling by air takes, and what two Celsius differ by. */
+export type KelvinDifference = Of<Kelvins, 'difference'>;
+export const KelvinDifference = same as KindMaker<Kelvins, 'difference'>;
+/** A fuel's heating value, a gas's enthalpy. */
+export type JoulesPerKg = Quantity<'J/kg'>;
+export const JoulesPerKg = same as Maker<JoulesPerKg>;
+/** Specific heat. */
+export type JoulesPerKgK = Quantity<'J/(kg·K)'>;
+export const JoulesPerKgK = same as Maker<JoulesPerKgK>;
+/** Heat transfer coefficient. */
+export type WattsPerM2K = Quantity<'W/(m²·K)'>;
+export const WattsPerM2K = same as Maker<WattsPerM2K>;
+
+// Numbers without a dimension that are easily taken for one another.
+/** Longitudinal slip (ω·r − v)/|v| of tyre.ts as a share, not per cent: positive drives, negative brakes. */
+export type SlipRatio = Of<Quantity<'1'>, 'slip'>;
+export const SlipRatio = same as KindMaker<Quantity<'1'>, 'slip'>;
+export type FrictionCoefficient = Of<Quantity<'1'>, 'friction'>;
+export const FrictionCoefficient = same as KindMaker<Quantity<'1'>, 'friction'>;
 
 // Factors for the inside of a formula. The name reads as the unit it gives per the unit it takes, so that the inverse
-// one cannot hide under it, as it did under DEG and RPM.
+// one cannot hide under it, as it did under DEG and RPM. x * RAD_PER_DEG and (x * Math.PI) / 180 differ in the last bit,
+// and so do x * M_PER_MM and x / 1000: code whose results have to stay the same keeps the form it has.
 export const RAD_PER_DEG = Math.PI / 180;
 export const DEG_PER_RAD = 180 / Math.PI;
 export const RAD_S_PER_RPM = Math.PI / 30;
@@ -149,28 +219,56 @@ export const SCENE_PER_MM = 0.01;
 export const M_PER_SCENE = 0.1;
 export const MM_PER_SCENE = 100;
 export const PA_PER_BAR = 1e5;
-/** Kelvin at 0 °C. */
-export const K_AT_0_C = 273.15;
+/** Metric horsepower as the whole site rounds it: 1000 / 735.49875 is 1.3596216. */
+export const HP_PER_KW = 1.35962;
+/** 0 °C from absolute zero. */
+export const KELVIN_AT_0C = 273.15;
 /** Standard gravity as the whole site takes it, m/s². */
 export const G = MetresPerS2(9.81);
 
-// Conversions between quantities.
-export const degToRad = (a: Degrees): Radians => Radians(a * RAD_PER_DEG);
-export const radToDeg = (a: Radians): Degrees => Degrees(a * DEG_PER_RAD);
-export const rpmToRadS = (n: Rpm): RadPerS => RadPerS(n * RAD_S_PER_RPM);
-export const radSToRpm = (w: RadPerS): Rpm => Rpm(w * RPM_PER_RAD_S);
-export const kmhToMps = (v: KmPerH): MetresPerS => MetresPerS(v / 3.6);
-export const mpsToKmh = (v: MetresPerS): KmPerH => KmPerH(v * 3.6);
-export const mmToM = (d: Millimetres): Metres => Metres(d / 1000);
-export const mmToScene = (d: Millimetres): SceneUnits => SceneUnits(d * SCENE_PER_MM);
-export const sceneToM = (d: SceneUnits): Metres => Metres(d * M_PER_SCENE);
-export const sceneToMm = (d: SceneUnits): Millimetres => Millimetres(d * MM_PER_SCENE);
-export const paToBar = (p: Pascals): Bar => (p / PA_PER_BAR) as Bar;
-export const barToPa = (p: Bar): Pascals => Pascals(p * PA_PER_BAR);
-export const celsiusToKelvin = (t: Celsius): Kelvin => Kelvin(t + K_AT_0_C);
-export const kelvinToCelsius = (t: Kelvin): Celsius => Celsius(t - K_AT_0_C);
-export const perMinToPerS = (q: LitresPerMin): LitresPerS => LitresPerS(q / 60);
-export const perSToPerMin = (q: LitresPerS): LitresPerMin => LitresPerMin(q * 60);
+/** To in the kind From has: the crank's rpm give the crank's rad/s, a gauge pressure in bar one in pascals. */
+type Keeping<From, To extends Quantity<Unit>> = From extends { readonly [kind]: infer K extends Kind } ? Of<To, K> : To;
+type Convert<From extends Quantity<Unit>, To extends Quantity<Unit>> = <Q extends From>(value: Q) => Keeping<Q, To>;
+
+// Conversions between units. The kind goes along.
+export const degToRad = ((a) => a * RAD_PER_DEG) as Convert<Degrees, Radians>;
+export const radToDeg = ((a) => a * DEG_PER_RAD) as Convert<Radians, Degrees>;
+export const rpmToRadS = ((n) => n * RAD_S_PER_RPM) as Convert<Rpm, RadPerS>;
+export const radSToRpm = ((w) => w * RPM_PER_RAD_S) as Convert<RadPerS, Rpm>;
+export const kmhToMps = ((v) => v / 3.6) as Convert<KmPerH, MetresPerS>;
+export const mpsToKmh = ((v) => v * 3.6) as Convert<MetresPerS, KmPerH>;
+export const mps2ToGravities = ((a) => a / G) as Convert<MetresPerS2, Gravities>;
+export const gravitiesToMps2 = ((a) => a * G) as Convert<Gravities, MetresPerS2>;
+export const msToS = ((t) => t / 1000) as Convert<Milliseconds, Seconds>;
+export const sToMs = ((t) => t * 1000) as Convert<Seconds, Milliseconds>;
+export const mmToM = ((d) => d / 1000) as Convert<Millimetres, Metres>;
+export const mToMm = ((d) => d * 1000) as Convert<Metres, Millimetres>;
+export const mm2ToM2 = ((a) => a / 1e6) as Convert<SquareMillimetres, SquareMetres>;
+export const mmToScene = ((d) => d * SCENE_PER_MM) as Convert<Millimetres, SceneUnits>;
+export const sceneToM = ((d) => d * M_PER_SCENE) as Convert<SceneUnits, Metres>;
+export const sceneToMm = ((d) => d * MM_PER_SCENE) as Convert<SceneUnits, Millimetres>;
+export const nPerMmToNPerM = ((k) => k * 1000) as Convert<NewtonsPerMm, NewtonsPerMetre>;
+export const nPerMToNPerMm = ((k) => k / 1000) as Convert<NewtonsPerMetre, NewtonsPerMm>;
+export const wToKw = ((p) => p / 1000) as Convert<Watts, Kilowatts>;
+export const kwToW = ((p) => p * 1000) as Convert<Kilowatts, Watts>;
+export const kwToHp = ((p) => p * HP_PER_KW) as Convert<Kilowatts, MetricHp>;
+export const hpToKw = ((p) => p / HP_PER_KW) as Convert<MetricHp, Kilowatts>;
+export const paToBar = ((p) => p / PA_PER_BAR) as Convert<Pascals, Bar>;
+export const barToPa = ((p) => p * PA_PER_BAR) as Convert<Bar, Pascals>;
+export const kpaToBar = ((p) => p / 100) as Convert<Kilopascals, Bar>;
+export const barToKpa = ((p) => p * 100) as Convert<Bar, Kilopascals>;
+export const perMinToPerS = ((q) => q / 60) as Convert<LitresPerMin, LitresPerS>;
+export const perSToPerMin = ((q) => q * 60) as Convert<LitresPerS, LitresPerMin>;
+
+// Conversions between kinds.
+/** The cam turns once in two turns of the crank, so 10° of its phaser move the valves by 20° of the crank. */
+export const camToCrankDeg = (a: CamDegrees): CrankDegrees => (a * 2) as CrankDegrees;
+export const crankToCamDeg = (a: CrankDegrees): CamDegrees => (a / 2) as CamDegrees;
+/** The models take different atmospheres (1.013 bar, 101 325 Pa), so each says its own. */
+export const gaugeToAbsolute = (p: BarGauge, atmosphere: BarAbsolute): BarAbsolute => (p + atmosphere) as BarAbsolute;
+export const absoluteToGauge = (p: BarAbsolute, atmosphere: BarAbsolute): BarGauge => (p - atmosphere) as BarGauge;
+export const celsiusToKelvin = (t: Celsius): KelvinAbsolute => (t + KELVIN_AT_0C) as KelvinAbsolute;
+export const kelvinToCelsius = (t: KelvinAbsolute): Celsius => (t - KELVIN_AT_0C) as Celsius;
 
 /**
  * The axes a vector's components lie along.

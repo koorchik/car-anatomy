@@ -8,7 +8,7 @@
 // This module knows only the fuel. The gas is that of the two zones in cycle.ts, which asks how much burns in a step.
 // Formulas, sources and the status of every constant: docs/in-cylinder-model.md.
 
-import { PA_PER_BAR, type Degrees, type Kelvin, type Kilograms, type MetresPerS, type Milliseconds, type Pascals, type Seconds } from '../shared/units.ts';
+import { PA_PER_BAR, type CrankDegrees, type KelvinAbsolute, type Kilograms, type MetresPerS, type Milliseconds, type Pascals, type Seconds } from '../shared/units.ts';
 import type { Injection, Operating } from './cylinder.ts';
 import type { CycleRecord } from './cycle.ts';
 
@@ -55,11 +55,11 @@ export function refuseColdStart(o: Operating): void {
 }
 
 /** Hardenberg and Hase's delay at a steady state of the charge, crank degrees. Infinite where the pressure is too low. */
-export function ignitionDelay(cetane: number, pistonSpeed: MetresPerS, t: Kelvin, p: Pascals): Degrees {
+export function ignitionDelay(cetane: number, pistonSpeed: MetresPerS, t: KelvinAbsolute, p: Pascals): CrankDegrees {
   const over = p / PA_PER_BAR - LEAST_BAR;
-  if (!(over > 0)) return Infinity as Degrees;
+  if (!(over > 0)) return Infinity as CrankDegrees;
   const activation = 618840 / (cetane + 25);
-  return ((0.36 + 0.22 * pistonSpeed) * Math.exp(activation * (1 / (GAS_CONSTANT * t) - 1 / 17190) + (21.2 / over) ** 0.63)) as Degrees;
+  return ((0.36 + 0.22 * pistonSpeed) * Math.exp(activation * (1 / (GAS_CONSTANT * t) - 1 / 17190) + (21.2 / over) ** 0.63)) as CrankDegrees;
 }
 
 /** What a diesel's record holds besides the gas. The arrays run as the record's own, kg from the start of the cycle. */
@@ -69,11 +69,11 @@ export interface DieselRecord {
   readonly vaporised: Float64Array;
   readonly burnt: Float64Array;
   /** Where the first fuel lights, from firing TDC; null when it never does. */
-  ignition: Degrees | null;
+  ignition: CrankDegrees | null;
   /** From the first fuel to that. */
   delay: Milliseconds | null;
   /** Where the main injection lights; the same as ignition without a pilot, null when the exhaust opens before it. */
-  mainIgnition: Degrees | null;
+  mainIgnition: CrankDegrees | null;
 }
 
 export const newDieselRecord = (samples: number): DieselRecord => ({
@@ -104,8 +104,8 @@ export class Spray {
   injected = 0;
   vaporised = 0;
   burnt = 0;
-  ignition: Degrees | null = null;
-  readonly start: Degrees;
+  ignition: CrankDegrees | null = null;
+  readonly start: CrankDegrees;
   private readonly shots: Shot[];
   private readonly main: Shot;
   private readonly cetane: number;
@@ -118,7 +118,7 @@ export class Spray {
   private reached = -Infinity;
 
   /** earliest is where the valves have shut: nothing is injected before it. perDegree is seconds in a degree. */
-  constructor(injection: Injection, cetane: number, pistonSpeed: MetresPerS, perDegree: number, earliest: Degrees) {
+  constructor(injection: Injection, cetane: number, pistonSpeed: MetresPerS, perDegree: number, earliest: CrankDegrees) {
     const shot = (share: number, start: number, duration: number): Shot => {
       const from = Math.max(start, earliest);
       return { share, start: from, end: from + Math.max(duration, 0.01), flow: 0, lit: Infinity, liquid: 0, vapour: 0 };
@@ -127,7 +127,7 @@ export class Spray {
     const share = pilot ? Math.min(1, Math.max(0, pilot.share)) : 0;
     this.main = shot(1 - share, injection.start, injection.duration);
     this.shots = pilot && share > 0 ? [shot(share, Math.min(pilot.start, injection.start), pilot.duration), this.main] : [this.main];
-    this.start = this.shots[0]!.start as Degrees;
+    this.start = this.shots[0]!.start as CrankDegrees;
     this.cetane = cetane;
     this.pistonSpeed = pistonSpeed;
     this.perDegree = perDegree;
@@ -147,8 +147,8 @@ export class Spray {
     }
   }
 
-  get mainIgnition(): Degrees | null {
-    return this.main.lit <= this.reached ? (this.main.lit as Degrees) : null;
+  get mainIgnition(): CrankDegrees | null {
+    return this.main.lit <= this.reached ? (this.main.lit as CrankDegrees) : null;
   }
 
   get delay(): Milliseconds | null {
@@ -156,7 +156,7 @@ export class Spray {
   }
 
   /** Moves the fuel over a step from the angle phi, with the air's state at its start. Returns the fuel burnt in it, kg. */
-  advance(phi: number, step: number, t: Kelvin, p: Pascals): number {
+  advance(phi: number, step: number, t: KelvinAbsolute, p: Pascals): number {
     if (this.ignition === null) this.wait(phi, step, t, p);
     this.reached = phi + step;
     const before = this.burnt;
@@ -176,7 +176,7 @@ export class Spray {
   }
 
   /** The delay's integral, with its rate in the middle of the step drawn on from the last two. */
-  private wait(phi: number, step: number, t: Kelvin, p: Pascals): void {
+  private wait(phi: number, step: number, t: KelvinAbsolute, p: Pascals): void {
     const end = phi + step;
     if (end + step < this.start) return;
     const rate = 1 / ignitionDelay(this.cetane, this.pistonSpeed, t, p);
@@ -190,7 +190,7 @@ export class Spray {
       return;
     }
     const lit = from + (1 - this.waited) / middle;
-    this.ignition = lit as Degrees;
+    this.ignition = lit as CrankDegrees;
     this.shots[0]!.lit = lit;
     if (this.shots[0] !== this.main) this.main.lit = Math.max(lit, this.main.start + AFTER_PILOT_S / this.perDegree);
   }
@@ -232,11 +232,11 @@ export function firstBurnRate(r: CycleRecord): number {
 }
 
 /** burnRate's highest value and where, −360 to 360. */
-export function peakBurnRate(r: CycleRecord): { rate: number; angle: Degrees } {
+export function peakBurnRate(r: CycleRecord): { rate: number; angle: CrankDegrees } {
   let best = 0;
   for (let i = 1; i < r.samples; i++) if (burnRate(r, i) > burnRate(r, best)) best = i;
   const angle = (best + 0.5) * r.step;
-  return { rate: burnRate(r, best), angle: (angle >= 360 ? angle - 720 : angle) as Degrees };
+  return { rate: burnRate(r, best), angle: (angle >= 360 ? angle - 720 : angle) as CrankDegrees };
 }
 
 /** The steepest rise of the pressure while fuel burns, Pa per crank degree: what a diesel is heard by. */

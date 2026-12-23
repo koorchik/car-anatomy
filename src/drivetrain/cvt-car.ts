@@ -209,6 +209,7 @@ export function cvtSpec(cd: CvtDrive, core: DrivetrainCore): CvtSpec {
     idleOmega: minOmega,
     powerOmega,
     limitOmega: map.limitRpm / RPM,
+    map,
     fullLoadNm: Array.from({ length: 25 }, (_, k) => brakeTorque(map, map.idleRpm + ((map.limitRpm - map.idleRpm) * k) / 24, 1)),
     ...line,
     powerW: line.lineW[line.lineW.length - 1]!,

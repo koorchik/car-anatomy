@@ -14,12 +14,12 @@ import type { GearboxRecord } from '../drivetrain/catalogue.ts';
 import { oneAxleDrive, twoAxleDrive, type AxleDevice, type DrivenAxle, type Driveline, type OneAxleDrive, type TwoAxleDrive } from '../drivetrain/driveline.ts';
 import { awdRunMasses, drivenWheels } from '../drivetrain/launch-spec.ts';
 import { runMasses } from '../drivetrain/runs.ts';
-import type { CarRecord } from '../vehicle/car.ts';
+import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
 import type { GearboxDesign } from './design.ts';
 import { mainAxle } from './line-car.ts';
 import { designLayout } from './to-spec.ts';
-import { designClutch, designDamper, designDiff, designDifferential, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
+import { designDiff, designDifferential, designLaunch, designVehicle, type DesignEngine, type DesignVehicle, type LinkGrip } from './vehicle.ts';
 
 export type LineDrive = OneAxleDrive | TwoAxleDrive;
 
@@ -28,6 +28,8 @@ export interface DesignLine {
   driveline: Driveline;
   /** The car with its mass, tyres and weight split; by default the design's own car on its figures. */
   car?: CarRecord;
+  /** What joins its two driven axles, for the quasi-static model, once the design's gears are in it; by default free gears hold their split and anything else lets each axle pull what it can. */
+  link?: (driveline: Driveline) => LinkGrip;
 }
 
 const sameDevice = (d: GearboxDesign, device: AxleDevice): boolean => {
@@ -88,7 +90,7 @@ export function designLineDrive(d: GearboxDesign, line: DesignLine, engineOf?: D
   const driveline = designDriveline(d, line.driveline, gearbox.id);
   const car = line.car ?? lineCar(d, driveline, v);
   const records = { car, driveline: car.id === driveline.car ? driveline : { ...driveline, car: car.id }, gearbox, map: v.map };
-  const launch = { damper: designDamper(d, v.map), ...(d.type === 'dct' ? {} : { clutch: designClutch(d) }) };
+  const launch = designLaunch(d, v);
   const made = driveline.driven === 'both' ? twoAxleDrive(records, { ...o, ...launch }) : oneAxleDrive(records, launch);
   if (drives.size > 24) drives.clear();
   drives.set(key, made);
@@ -109,7 +111,7 @@ export function lineModel(d: GearboxDesign, line: DesignLine, engineOf?: DesignE
   const hit = models.get(drive);
   if (hit) return hit;
   const own = designVehicle(d, engineOf);
-  const common = { ...own, tyre: drive.tyre, massKg: own.massKg, wheelInertia: drive.wheelInertia[FL]! };
+  const common = { ...own, tyre: drive.tyre, massKg: own.massKg, wheelInertia: drive.wheelInertia[FL]!, ...(line.car ? { cgHeightM: cgHeightM(line.car) } : {}) };
   let v: DesignVehicle;
   let masses: ReturnType<typeof runMasses>;
   let ratio: number;
@@ -124,7 +126,7 @@ export function lineModel(d: GearboxDesign, line: DesignLine, engineOf?: DesignE
       radius,
       otherRadius: radius,
       drive: slots[0] === FL ? 'fwd' : 'rwd',
-      ...(slots.length === 4 ? { both: { freeShare: freeCentreShare(drive.centre) } } : {}),
+      ...(slots.length === 4 ? { both: { freeShare: freeCentreShare(drive.centre), ...(line.link ? { link: line.link(drive.driveline) } : {}) } } : {}),
       axleRatio: ratio,
       axleEfficiency: s * drive.front.efficiency + (1 - s) * drive.rear.efficiency,
     };

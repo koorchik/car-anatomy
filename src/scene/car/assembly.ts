@@ -49,7 +49,7 @@ import { buildGearbox, type Gearbox } from '../../drivetrain/topology.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
-import { sumpLayout } from '../../systems/sump.ts';
+import { sumpLayout } from '../systems/sump-layout.ts';
 import { cgPoint, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
 import { gearboxToCar, transaxleStubs } from '../../vehicle/gearbox-place.ts';
 import { mountMatrix } from '../../vehicle/mount.ts';
@@ -73,6 +73,7 @@ import type { LayerPlan } from '../systems/route.ts';
 import { ANCILLARY, IntercoolerModel, RadiatorModel, underfloorCoolantY, type HoseEnd, type TankTunnel } from './ancillaries.ts';
 import { attachGearbox } from './attach.ts';
 import { CAR_TO_SCENE, fromScene, toScene } from './car-frame.ts';
+import { DesignedLineModel, type DesignedLine } from './designed-line.ts';
 import { CarDetail, drawn } from './detail.ts';
 import { EXHAUST, ExhaustModel, exhaustRoute, mufflerTopZ } from './exhaust.ts';
 import { FuelSystemModel, fuelInlet, fuelLineRoute } from './fuel-line.ts';
@@ -119,6 +120,7 @@ const PROPSHAFT_PARTS: ReadonlySet<string> = new Set([
   'gbx-axle-prop-rear',
   // A four-wheel-drive car's propshaft from its centre unit (awd-model.ts).
   'gbx-awd-prop-rear',
+  'gbx-awd-prop-front',
   'gbx-awd-ujoint',
 ]);
 
@@ -174,6 +176,9 @@ export interface CarInputs {
   joint: Vec3;
   /** A dual-clutch box's description (layouts/dct.ts), which its 3D draws from beside the derived box. */
   dct?: DctDesc;
+  /** A build on a drive that is not its donor's (stage V9c): what stands beyond the gearbox's case, null for nothing.
+   *  Absent: the car's own drive. */
+  line?: DesignedLine | null;
 }
 
 /** The device of the differential page's axle that stands for a car's own differential. */
@@ -275,6 +280,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
   /** A four-wheel-drive car's final drives: the propshaft turns `front` times as fast as the front case, `rear` times
    *  as fast as the rear one; `share` is the torque share of the front axle at the centre device. */
   private readonly awdRatios: { front: number; rear: number; share: number };
+  /** The far part of a build's drive (stage V9c); null for a car on its maker's. */
+  readonly lineModel: DesignedLineModel | null;
   readonly chassisModel: ChassisModel;
   readonly exhaust: ExhaustModel;
   readonly radiator: RadiatorModel | null;
@@ -307,7 +314,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
   readonly detail = new CarDetail(this.group);
 
   constructor(inputs: CarInputs) {
-    const { car, engine, gearbox, chassis, joint, dct } = inputs;
+    const { car, engine, gearbox, chassis, joint, dct, line } = inputs;
     this.car = car;
     this.engine = engine;
     const packaging = car.packaging!;
@@ -354,7 +361,14 @@ export class CarAssembly implements SceneModel<CarFrame> {
     }
 
     // ---- Four-wheel drive: the centre unit behind the transaxle, the propshaft and the rear axle ----
-    const awd = awdOf(car);
+    this.lineModel = line ? new DesignedLineModel(car, line, 'low') : null;
+    if (this.lineModel) {
+      // LightTrain's frame, as the four-wheel-drive model below: turned half round about the middle of the wheelbase.
+      this.lineModel.group.rotation.y = Math.PI;
+      this.lineModel.group.position.copy(toScene([-car.body.wheelbaseM / 2, 0, 0]));
+      this.group.add(this.lineModel.group);
+    }
+    const awd = line === undefined ? awdOf(car) : undefined;
     if (awd && !propshaft) {
       const record = awd.driveline.propshaft!.points;
       const points: Vec3[] = [awdCentrePoint(car, engine, gearbox.spec), ...record.slice(1)];
@@ -438,6 +452,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     // The axle is the gearbox section's and far from the gearbox's glass, so it shares the gearbox's band.
     if (this.axleModel) add('final-drive', this.axleModel, this.axleModel.group, CAR_BANDS.gearbox);
     if (this.awdModel) add('final-drive', this.awdModel, this.awdModel.group, CAR_BANDS.gearbox);
+    if (this.lineModel) add('final-drive', this.lineModel, this.lineModel.group, CAR_BANDS.gearbox);
     add('front-suspension', this.chassisModel.front, this.chassisModel.front.group, CAR_BANDS.chassis);
     add('rear-suspension', this.chassisModel.rear, this.chassisModel.rear.group, CAR_BANDS.chassis);
     if (this.chassisModel.shell) {
@@ -495,9 +510,9 @@ export class CarAssembly implements SceneModel<CarFrame> {
       if (top > -Infinity) tunnels.push({ y: L.flange[1], halfWidth: PROPSHAFT_REACH_M, top: top + PROPSHAFT_REACH_M });
     }
     const awd = this.awdModel ? awdOf(this.car) : undefined;
-    if (awd) {
-      // A four-wheel-drive car's propshaft from its centre unit (on the car's middle) over the record's points.
-      const line = [awdCentrePoint(this.car, this.engine, this.gearboxModel.box.spec), ...awd.driveline.propshaft!.points.slice(1)];
+    if (awd || this.lineModel) {
+      // A propshaft from the unit between the axles (on the car's middle) over the points of the record or of the design.
+      const line = this.lineModel?.line.points ?? [awdCentrePoint(this.car, this.engine, this.gearboxModel.box.spec), ...awd!.driveline.propshaft!.points.slice(1)];
       let top = -Infinity;
       for (let i = 1; i < line.length; i++) {
         const [a, b] = [line[i - 1]!, line[i]!];
@@ -575,6 +590,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
       a.sides[1] = a.wheels[1] = a.diffCase - half;
       this.axleModel.update(axle);
     }
+    this.lineModel?.turn(frame.chassis.front.spin, frame.chassis.rear.spin);
     const awd = this.awdFrame;
     if (this.awdModel && awd) {
       // The transaxle's output is the front differential's case, drawn in mesh with the shaft into the centre device,
@@ -607,6 +623,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.gearboxModel.setView(view);
     this.axleModel?.setView(view);
     this.awdModel?.setView(view);
+    this.lineModel?.setView(view);
     this.chassisModel.setView(view);
     for (const m of [this.exhaust, this.radiator, this.intercooler, this.fuelTank]) m?.setView(view);
     // The models cast shadows by their views; only the big bodies keep theirs.
@@ -622,6 +639,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.gearboxModel.setExplode(amount);
     this.axleModel?.setExplode(amount);
     this.awdModel?.setExplode(amount);
+    this.lineModel?.setExplode(amount);
     this.chassisModel.setExplode(amount);
   }
 

@@ -13,6 +13,7 @@ const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
 const { drawCalls, drawn } = await import('../src/scene/car/detail.ts');
 const { PHONE_DRAWS } = await import('../src/scene/car/road-look.ts');
 const { HowLive, isLive } = await import('../src/ui/how/live.ts');
+const { SoundLevel } = await import('../src/shell/sound-level.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
 const { drawnTriangles, PHONE_TRIANGLES, showStep, stepBox } = await import('../src/ui/how/places.ts');
 
@@ -74,7 +75,7 @@ describe('another view chosen on a step', () => {
   // The overview's model lays its own focus on again after a change of view: the step's light and ghosts come back over it.
   const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
-  const scene = new HowScene({ stage, view: { mode: 'xray' } } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive());
+  const scene = new HowScene({ stage, view: { mode: 'xray' } } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
   scene.layout(true);
   scene.enter(false);
 

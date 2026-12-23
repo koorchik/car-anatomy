@@ -66,14 +66,30 @@ export const DICTIONARIES = {
   drivetrains: { module: 'src/i18n/en/drivetrains.ts', load: () => import('./en/drivetrains.ts').then((m) => m.DRIVETRAINS_EN) },
   /** The layouts' own pages (src/ui/drivetrains/layout/): their scenes, panels and the frame of the article. */
   'drivetrains-pages': { module: 'src/i18n/en/drivetrains-pages.ts', load: () => import('./en/drivetrains-pages.ts').then((m) => m.DRIVETRAINS_PAGES_EN) },
+  /** The drivetrain designer's page (src/ui/drivetrains/designer/): its parameters, figures, findings and runs. */
+  'drivetrains-designer': { module: 'src/i18n/en/drivetrains-designer.ts', load: () => import('./en/drivetrains-designer.ts').then((m) => m.DRIVETRAINS_DESIGNER_EN) },
+  /** Two cars side by side (src/ui/drivetrains/pair/) and the ready pairs. */
+  'drivetrains-pair': { module: 'src/i18n/en/drivetrains-pair.ts', load: () => import('./en/drivetrains-pair.ts').then((m) => m.DRIVETRAINS_PAIR_EN) },
   /** A page's own article, one dictionary a page (src/data/drive-layouts/<page>.ts). */
   'drivetrains-fwd': { module: 'src/i18n/en/drivetrains-fwd.ts', load: () => import('./en/drivetrains-fwd.ts').then((m) => m.DRIVETRAINS_FWD_EN) },
   'drivetrains-fr': { module: 'src/i18n/en/drivetrains-fr.ts', load: () => import('./en/drivetrains-fr.ts').then((m) => m.DRIVETRAINS_FR_EN) },
   'drivetrains-mr': { module: 'src/i18n/en/drivetrains-mr.ts', load: () => import('./en/drivetrains-mr.ts').then((m) => m.DRIVETRAINS_MR_EN) },
   'drivetrains-rr': { module: 'src/i18n/en/drivetrains-rr.ts', load: () => import('./en/drivetrains-rr.ts').then((m) => m.DRIVETRAINS_RR_EN) },
+  'drivetrains-part-time': { module: 'src/i18n/en/drivetrains-part-time.ts', load: () => import('./en/drivetrains-part-time.ts').then((m) => m.DRIVETRAINS_PART_TIME_EN) },
   'drivetrains-full-time': { module: 'src/i18n/en/drivetrains-full-time.ts', load: () => import('./en/drivetrains-full-time.ts').then((m) => m.DRIVETRAINS_FULL_TIME_EN) },
   'drivetrains-centre-lsd': { module: 'src/i18n/en/drivetrains-centre-lsd.ts', load: () => import('./en/drivetrains-centre-lsd.ts').then((m) => m.DRIVETRAINS_CENTRE_LSD_EN) },
   'drivetrains-hang-on': { module: 'src/i18n/en/drivetrains-hang-on.ts', load: () => import('./en/drivetrains-hang-on.ts').then((m) => m.DRIVETRAINS_HANG_ON_EN) },
+  'drivetrains-hang-on-rear': { module: 'src/i18n/en/drivetrains-hang-on-rear.ts', load: () => import('./en/drivetrains-hang-on-rear.ts').then((m) => m.DRIVETRAINS_HANG_ON_REAR_EN) },
+  'drivetrains-vectoring': { module: 'src/i18n/en/drivetrains-vectoring.ts', load: () => import('./en/drivetrains-vectoring.ts').then((m) => m.DRIVETRAINS_VECTORING_EN) },
+  'drivetrains-electric': { module: 'src/i18n/en/drivetrains-electric.ts', load: () => import('./en/drivetrains-electric.ts').then((m) => m.DRIVETRAINS_ELECTRIC_EN) },
+  /** The brakes section: its types of brake, the scenes that work in the frame, their panels, charts and article. */
+  brakes: { module: 'src/i18n/en/brakes.ts', load: () => import('./en/brakes.ts').then((m) => m.BRAKES_EN) },
+  'brakes-fixed': { module: 'src/i18n/en/brakes-fixed.ts', load: () => import('./en/brakes-fixed.ts').then((m) => m.BRAKES_FIXED_EN) },
+  'brakes-floating': { module: 'src/i18n/en/brakes-floating.ts', load: () => import('./en/brakes-floating.ts').then((m) => m.BRAKES_FLOATING_EN) },
+  'brakes-drum': { module: 'src/i18n/en/brakes-drum.ts', load: () => import('./en/brakes-drum.ts').then((m) => m.BRAKES_DRUM_EN) },
+  /** The scene 'Heat' of the brakes' pages (src/ui/brakes/heat-*.ts). */
+  'brakes-heat': { module: 'src/i18n/en/brakes-heat.ts', load: () => import('./en/brakes-heat.ts').then((m) => m.BRAKES_HEAT_EN) },
+  'brakes-blended': { module: 'src/i18n/en/brakes-blended.ts', load: () => import('./en/brakes-blended.ts').then((m) => m.BRAKES_BLENDED_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },
@@ -85,6 +101,12 @@ export const DICTIONARIES = {
   'driveline-overlays': { module: 'src/i18n/en/driveline-overlays.ts', load: () => import('./en/driveline-overlays.ts').then((m) => m.DRIVELINE_OVERLAYS_EN) },
   /** The part cards of a driveline in its car (src/scene/driveline/parts.ts), for every chunk that shows DrivelineModel. */
   'driveline-parts': { module: 'src/i18n/en/driveline-parts.ts', load: () => import('./en/driveline-parts.ts').then((m) => m.DRIVELINE_PARTS_EN) },
+  /** The part cards of a drum brake (src/scene/brakes/drum-parts.ts), for every chunk that shows DrumBrakeModel. */
+  'brake-drum': { module: 'src/i18n/en/brake-drum.ts', load: () => import('./en/brake-drum.ts').then((m) => m.BRAKE_DRUM_EN) },
+  /** The part cards of the disc brake drawn at one corner (src/scene/brakes/corner-parts.ts), for every chunk that shows it. */
+  'brakes-corner': { module: 'src/i18n/en/brakes-corner.ts', load: () => import('./en/brakes-corner.ts').then((m) => m.BRAKES_CORNER_EN) },
+  /** The part cards of the brake hydraulics (src/scene/brakes/hydraulic-parts.ts), for every chunk that shows HydraulicsModel. */
+  'brake-hydraulics': { module: 'src/i18n/en/brake-hydraulics.ts', load: () => import('./en/brake-hydraulics.ts').then((m) => m.BRAKE_HYDRAULICS_EN) },
 } satisfies Record<string, DictionaryModule>;
 
 export type DictionaryName = keyof typeof DICTIONARIES;

@@ -23,13 +23,25 @@ const KEEP = 24;
 const pause = (): Promise<void> => new Promise((done) => setTimeout(done));
 
 /** The key of a request, in one order of its fields: the same description, the same run. */
-export const k2Key = ({ car, lane, figures: f = {}, splitFront, surfaceMu, lockCentre, run = {} }: K2Request): string =>
-  JSON.stringify([car, lane, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, lockCentre, runKey(run)]);
+export const k2Key = ({ car, lane, design, figures: f = {}, splitFront, surfaceMu, devices, lockCentre, centreClutch, lashScale, brakes, sideSplit, run = {} }: K2Request): string => {
+  // What most requests do not have, by name: absent, it leaves the key as it was.
+  const more = inOrder({ design, lashScale, brakes, sideSplit }) as unknown[];
+  return JSON.stringify([car, lane, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, inOrder(devices), lockCentre, centreClutch, runKey(run), ...(more.length ? [more] : [])]);
+};
+
+/** Plain data with every object as its pairs in the order of their names, and without the fields left undefined. */
+const inOrder = (v: unknown): unknown =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.entries(v)
+        .filter(([, x]) => x !== undefined)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([k, x]) => [k, inOrder(x)])
+    : v;
 
 /** A run's changes to its protocol, in one order of their names. */
 const runKey = (run: K2RunRequest): unknown => {
   const { kind = 'launch', step, ...rest } = run as Partial<CircleRun>;
-  return [kind, step && [step.atS, step.pedal, step.hands], step === null, Object.entries(rest).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))];
+  return [kind, step && [step.atS, step.pedal, step.hands, ...(step.pullG === undefined ? [] : [step.pullG])], step === null, Object.entries(rest).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))];
 };
 
 /** Threads a machine must have for a second worker: the page, the 3D and another worker of the section want theirs. */

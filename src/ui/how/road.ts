@@ -170,8 +170,8 @@ export class HowRoad {
   }
 
   /** The visitor lets the engine be heard this loud, or not. */
-  setSound(on: boolean, volume: number): void {
-    this.sound.set(on, volume, this.step !== null);
+  setSound(on: boolean): void {
+    this.sound.set(on, this.step !== null);
   }
 
   /** A frame of the road; true when it has posed the car. A car not `down` from the lift yet waits there, and its run with it. */
@@ -224,7 +224,7 @@ export class HowRoad {
   dispose(): void {
     this.show(null);
     for (const road of Object.values(this.roads)) road.dispose();
-    this.sound.set(false, 0, false);
+    this.sound.set(false, false);
   }
 
   /** What stands on the road in the scene, for the test. */

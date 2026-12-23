@@ -15,7 +15,7 @@ const LEVELS: Readonly<Record<string, CentreLevels>> = {
     name: 'DCCD',
     levels: 6,
     // [estimate] The gears keep the whole torque on the rear axle, with the front one on ice, once the clutch holds the
-    // front's 0.41 of it: the model's 407 N·m through second is 910 N·m at the centre, so 370 N·m there and 610 N·m in
+    // front's 0.41 of it: the model's 393 N·m through second is 880 N·m at the centre, so 360 N·m there and 590 N·m in
     // first. With 500 N·m the upper levels hold from second gear on and slip in first at full throttle.
     clutchNm: 500,
   },

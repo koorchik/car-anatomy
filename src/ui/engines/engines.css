@@ -1307,63 +1307,6 @@
   stroke-width: 10;
 }
 
-/* Real engines of one layout */
-.variant-list {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  margin-top: 10px;
-  pointer-events: auto;
-  max-width: min(320px, 34vw);
-  /* The catalogue page (fitVariants) limits the height where the compact force card would cover the end of the list. */
-  overflow-y: auto;
-  scrollbar-color: var(--petrol-lit) transparent;
-  scrollbar-width: thin;
-}
-
-/* Cut short: the fade says more engines follow, where the system hides scroll bars until used. */
-.variant-list.clipped:not(.at-end) {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
-}
-
-.variant {
-  padding: 3px 8px;
-  border-left: 3px solid transparent;
-  background: rgba(14, 42, 51, 0.55);
-  text-decoration: none;
-  font-size: 14px;
-  line-height: 1.25;
-  color: var(--bone-dim);
-}
-
-.variant:hover {
-  color: var(--bone);
-  background: rgba(14, 42, 51, 0.85);
-}
-
-.variant.active {
-  color: var(--bone);
-  border-left-color: var(--ignition);
-  background: rgba(14, 42, 51, 0.92);
-  font-weight: 500;
-}
-
-@media (max-width: 860px) {
-  .variant-list {
-    flex-direction: row;
-    max-width: calc(100vw - 24px);
-    overflow-x: auto;
-    gap: 4px;
-    padding-bottom: 2px;
-  }
-
-  .variant {
-    white-space: nowrap;
-    flex: none;
-  }
-}
-
 .layout-general {
   margin: 26px 0 8px;
   padding-top: 14px;
@@ -2461,8 +2404,11 @@ body.dyno-mode {
   }
 }
 
+/* Its English label is longer than the panel is wide. */
 .forces-show {
   margin-top: 8px;
+  white-space: normal;
+  text-align: left;
 }
 
 /* The right panel's tab 'Setup' on a catalogue page (settings.ts): the page's switches, one group under another. */

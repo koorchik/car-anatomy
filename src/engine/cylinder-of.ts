@@ -5,7 +5,7 @@
 
 import type { ChargeState, Cylinder, Operating, ValveSet } from '../combustion/cylinder.ts';
 import { newRecord, runCycle } from '../combustion/cycle.ts';
-import { mmToM, type Degrees, type Kilograms, type Metres, type Millimetres, type Pascals } from '../shared/units.ts';
+import { mmToM, type CrankDegrees, type Degrees, type Kilograms, type Metres, type Millimetres, type Pascals } from '../shared/units.ts';
 import type { Engine } from './kinematics.ts';
 import type { LiveTiming } from './valve-control.ts';
 
@@ -33,8 +33,8 @@ export function cylinderOf(engine: Engine, live?: LiveTiming | null): Cylinder {
     count: n,
     diameter: mmToM(diameter as Millimetres),
     lift: mmToM((lift * share) as Millimetres),
-    opens: opens as Degrees,
-    closes: closes as Degrees,
+    opens: opens as CrankDegrees,
+    closes: closes as CrankDegrees,
   });
   return {
     bore,
@@ -60,7 +60,7 @@ export const airPerCylinder = (engine: Engine, fillRatio: number): Kilograms =>
  */
 export function* chargeSearch(cylinder: Cylinder, operating: Operating, air: Kilograms): Generator<void, Operating, void> {
   let from: ChargeState | null = null;
-  const trial: Operating = { ...operating, step: 1 as Degrees };
+  const trial: Operating = { ...operating, step: 1 as CrankDegrees };
   const scratch = newRecord(cylinder, trial);
   const trapped = (p: number): number => {
     const { sums } = runCycle(cylinder, { ...trial, intakePressure: p as Pascals }, scratch, from);

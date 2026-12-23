@@ -1,7 +1,7 @@
 // Gas through the valves: compressible flow through an orifice, the curtain under the head or the throat at its seat,
 // whichever is smaller.
 
-import type { Degrees, KgPerS, SquareMetres } from '../shared/units.ts';
+import type { CrankDegrees, KgPerS, SquareMetres } from '../shared/units.ts';
 import type { ValveSet } from './cylinder.ts';
 
 /** Discharge coefficient [estimate, a plain orifice's]. */
@@ -10,7 +10,7 @@ export const DISCHARGE = 0.6;
 export const SEAT_SHARE = 0.75;
 
 /** Share of the full lift at an angle of the cycle: sin² over the opening, as liftWindow in kinematics.ts. */
-export function liftShare(v: ValveSet, angle: Degrees): number {
+export function liftShare(v: ValveSet, angle: CrankDegrees): number {
   const span = v.closes - v.opens;
   const x = ((((angle - v.opens) % 720) + 720) % 720) / span;
   if (!(x > 0 && x < 1)) return 0;

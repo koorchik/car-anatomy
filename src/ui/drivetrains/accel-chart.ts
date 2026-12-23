@@ -115,11 +115,12 @@ export class AccelChart {
     });
     // Where the power takes over: the ideal all-wheel drive's mark, then the own drive's, past which the all-wheel drive no longer leads it.
     const marks: Array<[number, string]> = [
-      [race.vAwdKmh, dim],
+      // The own drive that is the ideal one has one mark.
+      ...(race.own === 'ideal' ? [] : ([[race.vAwdKmh, dim]] as Array<[number, string]>)),
       [race.vOwnKmh, bone],
     ];
     // Two numbers that would run into each other stand each on its own side.
-    const close = race.vOwnKmh <= vMax && x(race.vOwnKmh) - x(race.vAwdKmh) < MARK_GAP;
+    const close = marks.length > 1 && race.vOwnKmh <= vMax && x(race.vOwnKmh) - x(race.vAwdKmh) < MARK_GAP;
     for (const [i, [v, colour]] of marks.entries()) {
       if (v > vMax) continue;
       g.strokeStyle = colour;

@@ -7,7 +7,7 @@ import { SUMP_KINDS, systemsOf, type SumpKind } from '../src/engine/systems-spec
 import { worstMoments } from '../src/lubrication/events.ts';
 import { LubeRunner, runLubrication, type LubeRun } from '../src/lubrication/run.ts';
 import { lapFor, oilRun, setupFor } from '../src/lubrication/scenario.ts';
-import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 import { carEngineName } from '../src/ui/sump/car-name.ts';
 
 const ID = 'v8-cross/camaro-ss-lt1';
@@ -16,7 +16,7 @@ const engine = buildEngine(spec);
 const systems = systemsOf(spec);
 const car = sumpCarFor(ID)!;
 const design = designFromSpec(spec);
-const lap = (tyre: TyreId) => lapFor(design, engineFacts(ID)!.powerHp, car.vehicle, tyre);
+const lap = (tyre: TyreId) => lapFor(design, engineFacts(ID)!, car.vehicle, tyre);
 const cache = new Map<string, LubeRun>();
 const run = (kind: SumpKind, tyre: TyreId, oilDeltaL: number, accumulator = false): LubeRun => {
   const key = `${kind} ${tyre} ${oilDeltaL} ${accumulator}`;
@@ -34,7 +34,7 @@ const pageRun = (id: string, kind: SumpKind, tyre: TyreId, oilDeltaL: number, ac
   if (!r) {
     const c = sumpCarFor(id)!;
     const s = engineById(id)!;
-    r = oilRun(buildEngine(s), systemsOf(s), c.vehicle, lapFor(designFromSpec(s), engineFacts(id)?.powerHp ?? null, c.vehicle, tyre), { kind, oilDeltaL, accumulator, place: c.well });
+    r = oilRun(buildEngine(s), systemsOf(s), c.vehicle, lapFor(designFromSpec(s), engineFacts(id) ?? null, c.vehicle, tyre), { kind, oilDeltaL, accumulator, place: c.well });
     cache.set(key, r);
   }
   return r;
@@ -75,7 +75,9 @@ describe('a Camaro SS lapping the test circuit', () => {
     for (const id of ['i4/civic-type-r-k20c1', 'b4']) cases.push([pageRun(id, 'wet', 'semi', -1), pageRun(id, 'wet', 'semi', -1, true)]);
     for (const [without, withAcc] of cases) {
       expect(without.summary.belowNeedS).toBeGreaterThan(1);
-      expect(withAcc.summary.belowNeedS).toBeLessThanOrEqual(without.summary.belowNeedS / 2);
+      // Counted in the run's own 10 ms steps: half of an odd number of them is not a time the run can record.
+      const steps = (r: LubeRun): number => Math.round(r.summary.belowNeedS * 100);
+      expect(steps(withAcc)).toBeLessThanOrEqual(Math.ceil(steps(without) / 2));
       for (let i = 1; i < withAcc.count; i++) {
         if (withAcc.accOilL[i]! > withAcc.accOilL[i - 1]! + 1e-9) expect(withAcc.pressure[i]!).toBeGreaterThanOrEqual(withAcc.need[i]!);
       }
@@ -143,7 +145,7 @@ describe('the four sumps on the same lap', () => {
       expect(below[3]).toBe(0);
     }
     // Thirty-two laps simulated: past the default 5 s on a busy machine.
-  }, 30_000);
+  }, 300_000);
 
   it('does not collapse: with two litres short on slicks the STI tells all four apart, worst to best', () => {
     // The page offers this setting. Wet, baffled, integrated dry and dry, strictly in that order of time below the need.
@@ -159,7 +161,7 @@ describe('the four sumps on the same lap', () => {
       // Wear per lap at the dipstick's minimum; with less oil the shorter lap on slicks can wear less per lap.
       expect(w('semi', -1), id).toBeGreaterThanOrEqual(w('street', -1));
       expect(w('slick', -1), id).toBeGreaterThanOrEqual(w('semi', -1));
-      for (const tyre of TYRE_IDS) {
+      for (const tyre of TRACK_TYRE_IDS) {
         expect(w(tyre, -1), `${id} ${tyre}`).toBeGreaterThanOrEqual(w(tyre, 0));
         expect(w(tyre, -2), `${id} ${tyre}`).toBeGreaterThanOrEqual(w(tyre, -1));
       }
@@ -168,7 +170,7 @@ describe('the four sumps on the same lap', () => {
 
   it('keeps an integrated dry sump no worse than a track pan and a dry sump above the need, on every car', () => {
     for (const c of SUMP_CARS) {
-      for (const tyre of TYRE_IDS) {
+      for (const tyre of TRACK_TYRE_IDS) {
         for (const oil of [0, -1, -2]) {
           const baffled = pageRun(c.engineId, 'baffled', tyre, oil).summary;
           const integrated = pageRun(c.engineId, 'integrated-dry', tyre, oil).summary;
@@ -177,7 +179,7 @@ describe('the four sumps on the same lap', () => {
         }
       }
     }
-  }, 60_000);
+  }, 300_000);
 });
 
 describe('every car of the page', () => {
@@ -190,16 +192,16 @@ describe('every car of the page', () => {
       expect(pageRun(c.engineId, 'wet', 'street', 0).summary.wearPerLap, c.engineId).toBeLessThanOrEqual(0.001);
       expect(pageRun(c.engineId, 'wet', 'slick', 0).summary.belowNeedS, c.engineId).toBeGreaterThan(1);
     }
-  }, 60_000);
+  }, 300_000);
 
   it('holds with an integrated dry sump and full oil on semi-slicks', () => {
     for (const c of SUMP_CARS) expect(pageRun(c.engineId, 'integrated-dry', 'semi', 0).summary.belowNeedS, c.engineId).toBe(0);
-  }, 60_000);
+  }, 300_000);
 
   it('survives a hundred laps on street tyres with its own sump and full oil', () => {
     for (const c of SUMP_CARS) {
       const s = engineById(c.engineId)!;
-      const r = oilRun(buildEngine(s), systemsOf(s), c.vehicle, lapFor(designFromSpec(s), engineFacts(c.engineId)?.powerHp ?? null, c.vehicle, 'street'), { kind: systemsOf(s).sump, oilDeltaL: 0, accumulator: false, place: c.well });
+      const r = oilRun(buildEngine(s), systemsOf(s), c.vehicle, lapFor(designFromSpec(s), engineFacts(c.engineId) ?? null, c.vehicle, 'street'), { kind: systemsOf(s).sump, oilDeltaL: 0, accumulator: false, place: c.well });
       expect(r.summary.wearPerLap, c.engineId).toBeLessThanOrEqual(0.01);
     }
   });

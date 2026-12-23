@@ -14,7 +14,7 @@ import { rolledRollCentre } from '../suspension/axle-lite.ts';
 import { TwistBeamAxle, newBeamSample } from '../suspension/beam-kinematics.ts';
 import { TwistBeamSolver } from '../suspension/solve-twist-beam.ts';
 import { SolidAxle, newSolidSample } from '../suspension/solid-kinematics.ts';
-import { frequencyResponse, type ChassisPerformance } from '../suspension/evaluate-chassis.ts';
+import { frequencyResponse, type ChassisPerformance, type UndersteerTerms } from '../suspension/evaluate-chassis.ts';
 import type { SteeringPerformance } from '../suspension/evaluate-steering.ts';
 import { G } from '../suspension/forces.ts';
 import type { AnyAxleLinkage, AxleSpec, SolidAxleLinkage, TwistBeamLinkage } from '../suspension/spec.ts';
@@ -240,12 +240,16 @@ export function turnCurves(perf: ChassisPerformance, steering: SteeringPerforman
   return out;
 }
 
+export type UndersteerPart = keyof UndersteerTerms;
+
 /** The understeer gradient's parts, rad per g, in the order the page lists them (UndersteerTerms). */
-export function understeerParts(perf: ChassisPerformance): Array<{ id: 'tyres' | 'transfer' | 'camber' | 'rollSteer'; value: number }> {
+export function understeerParts(perf: ChassisPerformance): Array<{ id: UndersteerPart; value: number }> {
   const t = perf.understeerTerms;
   return [
     { id: 'tyres', value: t.tyres },
     { id: 'transfer', value: t.transfer },
+    { id: 'aligning', value: t.aligning },
+    { id: 'compliance', value: t.compliance },
     { id: 'camber', value: t.camber },
     { id: 'rollSteer', value: t.rollSteer },
   ];

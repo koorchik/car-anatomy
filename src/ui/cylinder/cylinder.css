@@ -98,23 +98,28 @@
   color: var(--bone-dim);
 }
 
-.cyl-spark-head {
+.cyl-control {
+  margin-bottom: var(--s-4);
+}
+
+.cyl-control-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: var(--s-2);
   font-size: 16px;
 }
 
-.cyl-spark-head output {
+.cyl-control-head output {
   font-weight: 500;
 }
 
-.cyl-spark-track {
+.cyl-control-track {
   position: relative;
   padding-top: var(--s-2);
 }
 
-.cyl-spark-track input {
+.cyl-control-track input {
   display: block;
   width: 100%;
   height: 24px;
@@ -122,8 +127,20 @@
   accent-color: var(--ignition);
 }
 
-/* The best spark: a tick over the track that points at it. */
-.cyl-spark-mark {
+.cyl-control select {
+  width: 100%;
+  margin-top: var(--s-1);
+  min-height: 34px;
+  padding: 0 var(--s-2);
+  font: inherit;
+  color: var(--bone);
+  background: var(--petrol-deep);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+}
+
+/* The best spark, or the factory's own value: a tick over the track that points at it. */
+.cyl-control-mark {
   position: absolute;
   top: 0;
   width: 0;
@@ -135,49 +152,64 @@
   pointer-events: none;
 }
 
-.cyl-spark-ends {
+/* The sparks that knock: a red line over that end of the track. */
+.cyl-control-loud {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: 3px;
+  background: var(--bad);
+  pointer-events: none;
+}
+
+.cyl-control-ends {
   display: flex;
   justify-content: space-between;
   font-size: 12.5px;
   color: var(--bone-dim);
 }
 
-.cyl-spark-best {
-  margin: var(--s-2) 0 var(--s-3);
+.cyl-control-note {
+  margin: var(--s-1) 0 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--bone-dim);
 }
 
-.cyl-table table {
-  width: 100%;
-  border-collapse: collapse;
+.cyl-control-best {
+  margin-top: var(--s-2);
+}
+
+.cyl-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* A step's figures with 'Hear the knock' beside them. */
+.cyl-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.cyl-extra .btn {
+  flex: none;
+}
+
+.cyl-found {
+  margin: 0;
   font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
-.cyl-table th,
-.cyl-table td {
-  padding: var(--s-1) 0 var(--s-1) var(--s-2);
-  border-bottom: 1px solid var(--rule);
-  text-align: right;
-  font-weight: 400;
+.cyl-found:empty {
+  display: none;
 }
 
-.cyl-table td {
-  white-space: nowrap;
-}
-
-.cyl-table tbody th,
-.cyl-table thead td {
-  padding-left: 0;
-  text-align: left;
-  color: var(--bone-dim);
-}
-
-.cyl-table thead th {
-  font-size: 12.5px;
-  color: var(--bone-dim);
-}
-
-.cyl-table td:last-child {
-  color: var(--bone);
+.cyl-result-bad {
+  color: var(--bad);
 }
 
 .cyl-legend i {
@@ -202,6 +234,21 @@
 
 .cyl-legend-marks span:last-child {
   transform: translateX(-80%);
+}
+
+/* The step's card takes the room beside the cylinder, which is narrower than an engine: its figures stand in sight. */
+@media (min-width: 861px) {
+  .cylinder-mode .demo-card {
+    width: clamp(min(360px, calc(100vw - var(--panel-w) - 36px)), 32vw, 460px);
+  }
+
+  .cylinder-mode .demo-card-text {
+    margin-bottom: var(--s-1);
+  }
+
+  .cylinder-mode .demo-card-foot {
+    padding-top: var(--s-1);
+  }
 }
 
 @media (max-width: 860px) {
@@ -238,23 +285,31 @@
   }
 
   .cyl-spark-col {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
     flex: 1 0 172px;
     border-left: 1px solid var(--rule);
   }
 
-  .cyl-spark-head {
+  .cyl-spark-col .cyl-control {
+    margin-bottom: var(--s-3);
+  }
+
+  .cyl-spark-col .cyl-control-note {
+    display: none;
+  }
+
+  .cyl-control-head {
     font-size: 14px;
   }
 
-  .cyl-spark-best {
+  .cyl-control-best {
     width: 100%;
-    padding-inline: var(--s-1);
+    height: auto;
+    padding: var(--s-1);
     font-size: 13px;
-  }
-
-  .cyl-result-more {
-    display: none;
+    white-space: normal;
   }
 
   .cyl-tabs {

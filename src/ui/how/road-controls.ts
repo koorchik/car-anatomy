@@ -25,6 +25,7 @@ export const roadKeys = (press: () => void): KeyBinding[] => [
       if ((event.target as HTMLInputElement | null)?.type === 'checkbox') return false;
       event.preventDefault();
       if (!event.repeat) press();
+      return undefined;
     },
   },
 ];

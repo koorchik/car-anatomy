@@ -10,11 +10,13 @@
 //   engine, from an aggregator (cars-data): 2.0 1368/1358 mm, 3.0 V6 1396/1382 mm, the design takes the 2.0's. The mass the design takes (1200 kg, the middle of the range), the exact split, the centre
 //   of mass, the tyres and how the tube is held along the car are not checked.
 // - Smart Fortwo (451, 2006–2014): engine at the rear, rear-wheel drive, a de Dion rear axle; 1867 mm wheelbase;
-//   750–795 kg for the coupé; the lightest production car on sale in Europe (Wikipedia, «Smart Fortwo»). The tracks,
+//   750–795 kg for the coupé; the lightest production car on sale in Europe (Wikipedia, «Smart Fortwo»). The centre
+//   of mass follows from NHTSA's rollover risk of the 2012 car, 21.2 %, a static stability factor of 1.16 (cg-height.ts). The tracks,
 //   the tyres, the weight split, the front suspension and how the tube is held are not checked.
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, independentTwin, TYPICAL_DE_DION, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { CG_CLASS_M, ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -24,14 +26,16 @@ const ALFA_75: PageCar = {
     car: 'alfa-romeo-75',
     massKg: 1200 + DRIVER_KG,
     frontShare: 0.5,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2510,
     trackMm: [1368, 1358],
     drive: 'rwd',
     tyres: ['195/60 R14', '195/60 R14'],
+    tyre: 'classic',
     layouts: ['double-wishbone', 'de-dion'],
     axles: [{}, { solidLateral: 'watt', brakeInboard: true }],
   }),
+  engineAt: 'front',
   facts: [
     t('Коробка передач і зчеплення стоять ззаду в одному блоці з диференціалом, тож вага розподілена між осями майже порівну. Задні гальмівні диски сидять біля диференціала, а не в колесах, і не додають непідресореної маси.'),
     t('Ззаду труба де Діона, спереду подвійні важелі з торсіонами: так влаштована вся родина Alfetta, від Alfetta й GTV до 90 і 75. Упоперек трубу 75-ї тримає механізм Ватта, за агрегатором cars-data.'),
@@ -47,13 +51,14 @@ const SMART_FORTWO: PageCar = {
     car: 'smart-fortwo-451',
     massKg: 750 + DRIVER_KG,
     frontShare: 0.45,
-    cgHeightMm: null,
+    cgHeightMm: ssfHeightM(1.283, 1.385, 1.16) * 1000,
     wheelbaseMm: 1867,
     trackMm: [1283, 1385],
     drive: 'rwd',
     tyres: ['155/60 R15', '175/55 R15'],
     layouts: ['macpherson', 'de-dion'],
   }),
+  engineAt: 'rear',
   facts: [
     t('Двигун ззаду, привід на задні колеса, ззаду труба де Діона: як у кожного де Діона, диференціал не на трубі, а на підресореній частині авто, і труба лише тримає маточини.'),
     t('База 1867 мм, маса купе 750–795 кг. Друге покоління лишалося найлегшим серійним авто в продажу в Європі.'),

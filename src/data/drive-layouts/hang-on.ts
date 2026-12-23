@@ -3,7 +3,7 @@
 // launch release of 2020 (no centre differential, the coupling, the modes 60:40, 30:70 and 50:50, "a theoretical range
 // from 100:0 to 0:100", Torsens with the Circuit Pack alone, "slightly different gear ratios") and its sheet of 2024 for
 // the gearbox; Volkswagen's self-study programmes 206 and 333 for the Haldex coupling and the diagonal; Volkswagen's and
-// Audi's own pages for the Golf R and the quattro with ultra. That a coupling's share is what its capacity and the tyres
+// Audi's own pages for the Golf R and the quattro with ultra, BorgWarner's paper for the later Haldex generations. That a coupling's share is what its capacity and the tyres
 // make of it is derived. English: src/i18n/en/drivetrains-hang-on.ts.
 
 import { t } from '../../i18n/t.ts';
@@ -17,9 +17,9 @@ export const HANG_ON_ARTICLE: LayoutArticle = {
   why: () =>
     t('Двигун стоїть спереду впоперек, і передній привід уже готовий. Щоб додати до нього задню вісь, вистачає редуктора, кардана й муфти. А ще муфту можна будь-коли відпустити: у повороті, під гальмуванням, коли працює ABS. Відсоток на задню вісь тут не вирізано в шестернях: скільки вийде, залежить від того, наскільки стиснуто диски і що тримають шини.'),
   car: () =>
-    t('Toyota називає цю систему GR-Four і дає їй три режими: 60:40 у Normal, 30:70 у Sport і 50:50 у Track, а межі описує як «теоретично від 100:0 до 0:100». Це цілі керування, а не передаточні числа. Диференціали в мостах базового авто вільні, Torsen спереду й ззаду йде лише з пакетом Circuit Pack: поставте «Гвинтовий самоблок» обом мостам і порівняйте.'),
+    t('Toyota називає цю систему GR-Four і дає їй три режими: 60:40 у Normal, 30:70 у Sport і 50:50 у Track, а межі описує як «теоретично від 100:0 до 0:100». Це цілі керування, а не передаточні числа: у сцені «Хто перший» кожен режим задано межею муфти, і видно, що з неї виходить. Диференціали в мостах базового авто вільні, Torsen спереду й ззаду йде лише з пакетом Circuit Pack: поставте «Гвинтовий самоблок» обом мостам і порівняйте.'),
   verify: () =>
-    t('Найбільший момент муфти 1300 Н·м і запізнення 0,1 с — оцінки: Toyota їх не публікує. Закони режимів Normal, Sport і Track теж не опубліковано, тож тут муфта лише стискається від газу. Toyota пише, що передавальні числа переднього й заднього мостів трохи різні, але самих чисел не дає: у моделі вони однакові. Числа коробки взято з характеристик авто 2024 року. Оцінено також висоту центра мас 0,50 м, розміри валів і зчеплення, інерцію коліс.'),
+    t('Найбільший момент муфти 1300 Н·м і запізнення 0,1 с — оцінки: Toyota їх не публікує. Закони режимів Normal, Sport і Track теж не опубліковано, тож тут муфта лише стискається від газу. Toyota пише, що передавальні числа переднього й заднього мостів трохи різні, але самих чисел не дає. У моделі вал до задньої осі крутиться на 1 % повільніше: це оцінка за стороннім джерелом. Числа коробки взято з характеристик авто 2024 року. Оцінено також висоту центра мас 0,52 м, розміри валів і зчеплення, інерцію коліс.'),
   pros: [
     () => t('Легко додати до передньопривідного авто з поперечним двигуном'),
     () => t('Муфта відпускає задню вісь, коли вона заважає: у повороті й під гальмуванням'),
@@ -31,17 +31,21 @@ export const HANG_ON_ARTICLE: LayoutArticle = {
     () => t('Керування, що чекає на ковзання, спершу дає переднім колесам забуксувати'),
   ],
   others: [
-    () => t('Volkswagen Golf 4Motion із муфтою Haldex. У поколінні 2004 року муфта стоїть просто перед заднім диференціалом'),
-    () => t('Volkswagen Golf R 2010 року: насос муфти електричний, тож вона стискається й без ковзання коліс'),
+    () => t('Перша муфта Haldex у Volkswagen не мала чим стиснутися сама: диски стискали поршні, які рухала різниця швидкостей валів. На гальмуванні вона відпускала диски'),
+    () => t('Друге покоління, Golf 2004 року: муфта просто перед заднім диференціалом, а для стискання вистачає різниці в 1–2 об/хв, яка є й на звичайному розгоні'),
+    () => t('Volkswagen Golf R 2010 року: електричний насос тримає до 30 бар, клапан ставить тиск за потрібним моментом, тож муфта стискається й без ковзання коліс і може віддати назад майже 100 % моменту'),
+    () => t('Новіші муфти BorgWarner: відцентровий насос замість акумулятора й клапана, а далі безщітковий електродвигун'),
     () => t('Audi quattro з ultra 2016 року: муфта стоїть на виході коробки, а ще одна роз’єднує задній міст, і кардан тоді не крутиться'),
   ],
   seeAlso: ['hang-on-rear', 'centre-lsd', 'fwd'],
   sources: [
     'https://media.toyota.co.uk/?p=11533',
     'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf',
+    'https://mightycarmods.com/blogs/news/how-the-gr-yaris-and-gr-corolla-awd-system-works',
     'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_206_Haldex_AWD.pdf',
     'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_333_4Motion_With_Haldex.pdf',
     'https://www.volkswagen-newsroom.com/en/the-golf-r-international-driving-presentation-ellmau-2010-2348/all-wheel-drive-of-the-golf-r-2371',
+    'https://www.borgwarner.com/docs/default-source/default-document-library/next-generation-awd-actuators.pdf',
     'https://www.audi-technology-portal.de//en/drivetrain/quattro_en/audi-quattro-with-ultra-technology-en',
   ],
 };

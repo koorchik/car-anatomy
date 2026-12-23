@@ -14,6 +14,8 @@ import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
 import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
 import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
+import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
+import { loadBrakes } from '../ui/brakes/load.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
@@ -86,16 +88,19 @@ export const SECTIONS: readonly SectionEntry[] = [
     ],
   },
   // Which axle drives the car (docs/superpowers/plans/2026-12-05-drivetrains.md). The comparison is the first page, the
-  // layouts' own pages the next, opening on the mid-engined Porsche; the designer (V9b) joins the tabs when it exists.
+  // layouts' own pages the next, opening on the mid-engined Porsche, and the designer the last.
   {
     id: 'drivetrains',
     load: loadDrivetrains,
     openPages: OPEN_LAYOUTS,
     catalogue: () => withDictionaries(['drivetrains'], () => import('../ui/drivetrains/catalogue.ts')).then((m) => m.DRIVETRAIN_CATALOGUE),
     kind: designerOr,
+    // Two cars side by side are the other half of the comparison.
+    tab: (route) => (route.page === 'pair' ? 'compare' : route.page),
     pages: [
       { key: 'compare', href: '#/drivetrains' },
       { key: 'catalogue', href: `#/drivetrains/${FIRST_LAYOUT}` },
+      { key: 'designer', href: '#/drivetrains/designer' },
     ],
   },
   {
@@ -112,6 +117,16 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'catalogue', href: '#/suspensions' },
       { key: 'designer', href: '#/suspensions/designer' },
     ],
+  },
+  // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page. The stopping distance (B6a) and
+  // the designer (B8c) join the tabs when they exist.
+  {
+    id: 'brakes',
+    load: loadBrakes,
+    openPages: OPEN_BRAKE_PAGES,
+    catalogue: () => withDictionaries(['brakes', 'drivetrains'], () => import('../ui/brakes/catalogue.ts')).then((m) => m.BRAKE_CATALOGUE),
+    kind: designerOr,
+    pages: [{ key: 'catalogue', href: '#/brakes' }],
   },
   // The overview of a car (stage C1c gives it the menu's item; `?home=car` still opens it at the root, routes.ts homeFor).
   // Its modes are the next tabs, as the whole-car plan has them, each leading to the mode of the car shown; the car

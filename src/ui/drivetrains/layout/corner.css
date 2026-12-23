@@ -1,0 +1,52 @@
+/* The scene of the gas in a turn (corner-scene.ts): the rows of the cars in the dash, and the bars of the side grip. */
+
+.dash > .dlp-corner-lanes {
+  flex: 0 1 380px;
+}
+
+.dash > .dlp-corner-chart-col {
+  flex: 1 1 360px;
+}
+
+.dlp-corner-lanes .dl-surface {
+  margin-bottom: var(--s-2);
+}
+
+.dlp-corner-lane {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 58px 100px;
+  align-items: baseline;
+  padding: 2px 0;
+  font-size: 13.5px;
+}
+
+.dlp-corner-lane[hidden] {
+  display: none;
+}
+
+.dlp-corner-lane b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dlp-corner-word {
+  padding-left: var(--s-2);
+  color: var(--bone-dim);
+}
+
+/* What the drive took stands at the bar's far end: the side force grows toward it. */
+.dlp-grip > .dlp-grip-taken {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: var(--ignition);
+}
+
+@media (max-width: 860px) {
+  .dash > .dlp-corner-lanes {
+    flex: 0 0 330px;
+  }
+
+  .dash > .dlp-corner-chart-col {
+    flex: 0 0 340px;
+  }
+}

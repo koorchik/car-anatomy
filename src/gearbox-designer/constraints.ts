@@ -9,7 +9,7 @@ import { helixForCentre } from '../drivetrain/gear-geometry.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { flywheelRadiusMm } from '../vehicle/packaging.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
-import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
+import { DESIGNER_TYRE_IDS } from '../vehicle/vehicle.ts';
 import { dctHelicalFits } from './dct-layout.ts';
 import {
   axleOutside, CLUTCH_KINDS, DAMPER_CHOICES, DEFAULT_GEARBOX_DESIGN, DIFF_CHOICES, DRIVE_CHOICES, FACING_KINDS, GEAR_COUNTS, GEARBOX_TYPES, helixOf,
@@ -173,7 +173,7 @@ function dctRingModules(d: GearboxDesign): Range {
   const helix = helixOf(d);
   const fits: number[] = [];
   for (let m = MODULE_FLOOR; m <= 4.5 + 1e-9; m = Number((m + 0.05).toFixed(2))) {
-    const f = pickFinal('helical', d.finalDrive, m, helix, faceFor(d, m), d.pressureAngle);
+    const f = pickFinal('helical', d.finalDrive, m, helix, faceFor(d, 'final'), d.pressureAngle);
     if (dctHelicalFits(d.centreMm, m, f.teeth[0], f.teeth[1], f.helix, d.pressureAngle)) fits.push(m);
   }
   return fits.length ? { min: fits[0]!, max: fits[fits.length - 1]! } : { min: MODULE_FLOOR, max: 4.5 };
@@ -268,7 +268,7 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   d.engine = typeof raw.engine === 'string' && engineSource(raw.engine) ? raw.engine : D.engine;
   for (const key of ['massKg', 'frontShare', 'cdA', 'crr'] as const) d[key] = clamp(num(key), FIXED[key]!);
   d.tyreSize = typeof raw.tyreSize === 'string' && validTyreSize(raw.tyreSize) ? raw.tyreSize.trim() : drivenSize(d.car, d.drive);
-  d.tyre = oneOf(raw.tyre, Object.keys(TYRES) as TyreId[], D.tyre);
+  d.tyre = oneOf(raw.tyre, DESIGNER_TYRE_IDS, D.tyre);
 
   // The ladder.
   d.gears = Math.round(clamp(num('gears'), GEAR_COUNTS[d.type]));
@@ -343,7 +343,7 @@ function settleTeeth(d: GearboxDesign): void {
       d.mainModule = clamp(d.mainModule, paramRange(d, 'mainModule'));
       const pick = pickCylPair({
         ratio: mainTarget(targetRatios(d)[0]!), centreMm: d.centreMm, module: d.mainModule, helix: d.helix, pressureAngle: d.pressureAngle,
-        faceWidth: faceFor(d, d.mainModule),
+        faceWidth: faceFor(d, 'main'),
       });
       if (pick) d.mainPair = { teeth: pick.teeth, module: pick.module, faceWidth: Math.min(14 * pick.module, Math.max(6 * pick.module, pick.faceWidth)), shift: pick.shift };
       else d.pairs = d.pairs.map(() => null);

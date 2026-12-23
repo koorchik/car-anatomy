@@ -4,7 +4,7 @@
 //
 // Axes: z up along the bore from the deck, x along the roof's ridge, y across it.
 
-import { RAD_PER_DEG, type CubicMetres, type Degrees, type Metres, type SquareMetres } from '../shared/units.ts';
+import { RAD_PER_DEG, type CrankDegrees, type CubicMetres, type Degrees, type Metres, type SquareMetres } from '../shared/units.ts';
 import type { Cylinder } from './cylinder.ts';
 
 export const RAY_COUNT = 240;
@@ -94,13 +94,13 @@ export function chamberOf(c: Cylinder): Chamber {
 }
 
 /** The piston's way down from TDC. */
-export function pistonTravel(ch: Chamber, angle: Degrees): Metres {
+export function pistonTravel(ch: Chamber, angle: CrankDegrees): Metres {
   const a = angle * RAD_PER_DEG;
   const s = ch.crank * Math.sin(a);
   return (ch.crank * (1 - Math.cos(a)) + ch.rod - Math.sqrt(ch.rod * ch.rod - s * s)) as Metres;
 }
 
-export const volumeAt = (ch: Chamber, angle: Degrees): CubicMetres => (ch.clearance + ch.area * pistonTravel(ch, angle)) as CubicMetres;
+export const volumeAt = (ch: Chamber, angle: CrankDegrees): CubicMetres => (ch.clearance + ch.area * pistonTravel(ch, angle)) as CubicMetres;
 
 /** From the plug to the farthest corner: the edge of the piston, across the bore if the plug stands aside. */
 export const farthestWall = (ch: Chamber, travel: Metres): Metres =>

@@ -5,7 +5,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import type { Degrees } from '../../shared/units.ts';
+import type { CrankDegrees } from '../../shared/units.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { Pedal, pedalHtml } from '../widgets/pedal.ts';
 import { HAND_STROKES, handAngle, isLive, LEVER, dropShare, DROP, strokeAtHand, type HandStroke, type HowLive, type LiveStep } from './live.ts';
@@ -71,7 +71,7 @@ export const stepExtraHtml = (step: HowStep): string =>
   step.live ? `<p class="how-try"><strong>${t('Спробуй:')}</strong> ${step.try()}</p>${isLive(step.id) ? `<div class="how-control how-${step.id}">${controlHtml(step.id)}</div>` : ''}` : '';
 
 export interface ControlsHost {
-  /** The volume or the mute changed: the Drive has to hear of it. Inside the visitor's own press. */
+  /** Heard or not has changed: the car's drive has to know. Inside the visitor's own press. */
   sound(): void;
   /** Turns of the engine for one of the wheels in a gear, from the drive's teeth; null until the car's data is here. */
   turns(gear: string): number | null;
@@ -138,8 +138,8 @@ export class HowControls {
         primary: () => this.ignition(),
         mute: (muted) => this.mute(muted),
         volume: (value) => {
-          live.volume = value;
-          this.mute(value === 0);
+          live.setVolume(value);
+          this.host.sound();
         },
       });
       this.pedal = new Pedal(el, {
@@ -179,13 +179,13 @@ export class HowControls {
     handle.addEventListener('pointerdown', (e) => {
       handle.setPointerCapture(e.pointerId);
       last = angleOf(e);
-      crank.turn(0 as Degrees);
+      crank.turn(0 as CrankDegrees);
     });
     handle.addEventListener('pointermove', (e) => {
       if (last === null || !handle.hasPointerCapture(e.pointerId)) return;
       const at = angleOf(e);
       // The short way round between two moves, on or back.
-      crank.turn((((((at - last + 180) % 360) + 360) % 360) - 180) as Degrees);
+      crank.turn((((((at - last + 180) % 360) + 360) % 360) - 180) as CrankDegrees);
       last = at;
     });
     const release = (): void => void (last = null);
@@ -197,7 +197,7 @@ export class HowControls {
       // Elsewhere the arrows walk the steps.
       e.preventDefault();
       e.stopPropagation();
-      crank.turn(by as Degrees);
+      crank.turn(by as CrankDegrees);
     });
   }
 
@@ -210,7 +210,7 @@ export class HowControls {
     if (!on) this.pedal?.letGo();
     live.driver.ignition(on);
     // The first thing heard on the route is this press's.
-    if (on && live.muted && !live.hushed) this.mute(false);
+    if (on && !live.silenced) this.mute(false);
     return true;
   }
 

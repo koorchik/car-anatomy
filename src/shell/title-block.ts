@@ -193,10 +193,17 @@ export function titleBlockHtml(model: TitleBlockModel): string {
   return `<div class="title-block" data-region="title-block">${REGIONS.map((r) => rows[r]).join('')}</div>`;
 }
 
-/** A row that scrolls sideways (a phone's chips and modes) brings the one shown into sight, as the start of the row. */
+/**
+ * A row that scrolls brings the one shown into sight: a phone's chips and modes go sideways, to the start of the row,
+ * and a desktop's chips that wrap onto more rows than are shown go down.
+ */
 function showCurrent(row: Element): void {
   const current = row.querySelector('[aria-current]');
-  if (!current || row.scrollWidth <= row.clientWidth) return;
+  if (!current) return;
+  if (row.scrollHeight > row.clientHeight) {
+    row.scrollTop = Math.max(0, row.scrollTop + current.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom);
+  }
+  if (row.scrollWidth <= row.clientWidth) return;
   row.scrollLeft = Math.max(0, row.scrollLeft + current.getBoundingClientRect().left - row.getBoundingClientRect().left - 8);
 }
 

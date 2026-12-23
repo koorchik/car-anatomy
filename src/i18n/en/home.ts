@@ -46,6 +46,9 @@ export const HOME_EN: Record<string, string> = {
     'Layout, crankshaft, valves, boost, exhaust: power, torque and reliability update at once, and the engine can be started and heard.',
   'Конструктор коробки': 'Transmission designer',
   'Підбери передачі й зубці, а модель порахує передаточні числа, міцність, синхронізатори й масу.': 'Choose the gears and their teeth, and the model works out the ratios, strength, synchronizers and mass.',
+  'Конструктор приводу': 'Drivetrain designer',
+  'Дай справжньому авто інші ведучі осі, муфти й самоблоки, а модель порахує розгін на сухому й на снігу, лід під одним колесом і ціну в поворотах.':
+    'Give a real car other driven axles, clutches and limited slips, and the model works out the launch on a dry road and on snow, one wheel on ice and the price in the turns.',
   'Конструктор підвіски': 'Suspension designer',
   'Збери передню й задню осі з будь-яких схем і налаштувань і подивись, що з цього вийде на дорозі.': 'Put together the front and rear axles from any layouts and settings and see what comes of it on the road.',
   'Постав у кузов справжнього авто двигун, коробку й підвіску з каталогів або своїх конструкторів і порахуй розгін, максимальну швидкість і час кола.':
@@ -70,4 +73,6 @@ export const HOME_EN: Record<string, string> = {
   'На сліках перевантаження більші: подивись, де на колі олива відходить від забірника.': 'Slicks pull more g: see where on the lap the oil moves away from the pickup.',
   'Коло на Porsche 911': 'A lap in the Porsche 911',
   'Коло траси зі звуком, тиском оливи, перевантаженнями й колами тертя шин.': 'A lap of the circuit with sound, oil pressure, g-forces and the tires’ friction circles.',
+  'Загальмуй і подивись, як вага йде на передні колеса, скільки тримає кожна шина і яка вісь зірветься першою. Зміни розподіл, дорогу чи вантаж і порівняй з ідеальною кривою.':
+    'Brake and watch the weight go to the front wheels, how much each tire holds and which axle lets go first. Change the split, the road or the load and compare it with the ideal curve.',
 };

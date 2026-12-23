@@ -26,7 +26,7 @@
 import { carById } from '../../data/cars.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
-import { CarAssembly, carFrame, carInputs, type CarInputs } from '../../scene/car/assembly.ts';
+import { CarAssembly, carFrame, carInputs } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { PartInfo } from '../../scene/parts-info.ts';
@@ -40,16 +40,18 @@ import type { LiftMode } from './lift-mode.ts';
 import type { DriveChoice, DriveMode } from './drive-mode.ts';
 import type { DriveBuild } from '../../car-designer/drive.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
+import type { DriveAssembly } from '../../car-designer/assembly-inputs.ts';
 import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
-import { carArticleHtml, escapeHtml } from './article.ts';
+import { buildNoteHtml, carArticleHtml, escapeHtml } from './article.ts';
 import { systemCards, type SystemCard } from './cards.ts';
+import { withDesignedDrive } from './designed-cards.ts';
 import { overviewFrameScale } from './frame.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
 import { focusCardHtml, panelHtml, summaryLine } from './markup.ts';
-import { CAR_MODES, carHasMode, carModeHref, type CarMode } from './modes.ts';
+import { CAR_MODES, carHasMode, carModeHref, focusQuery, type CarMode } from './modes.ts';
 import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import { OVERVIEW_KEY_CONTEXT, overviewKeys } from './overview-keys.ts';
 import './car.css';
@@ -103,6 +105,8 @@ export class CarSection implements Section {
   private model: CarAssembly | null = null;
   private car: CarRecord | null = null;
   private cards: Record<CarSystem, SystemCard> | null = null;
+  /** Where the final drive and the shafts of a build with a designed drive lead: that design; null for a car's own. */
+  private designedDrive: SystemTarget | null = null;
   private hoverCards: Partial<Record<CarSystem, PartInfo>> = {};
   private readonly frameState = carFrame();
   private shown = false;
@@ -337,7 +341,7 @@ export class CarSection implements Section {
     void (async () => {
       // The drive runs the car builder's models: their text comes with them.
       const m = await withDictionaries(
-        ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer'],
+        ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
         () => import('./drive-mode.ts'),
       );
       if (ticket !== this.liftTicket || !this.shown) return;
@@ -369,9 +373,20 @@ export class CarSection implements Section {
       // The build's donor, and a build with another engine than its donor's drives that engine in the 3D too.
       // A ready car is the overview's own model; a build is drawn as the car builder draws it (driveAssembly).
       this.showCar(built.perf.donor.id, choice.kind === 'car' ? undefined : m.driveAssembly(built.perf));
+      this.focusFromAddress();
       drive.enter(this.model!, built, choice, fell, this.driveRoad);
       this.afterLift();
     })();
+  }
+
+  /**
+   * The system the address names, in focus on the car now shown. A build's own car comes on the stage only once its link
+   * is read, without the focus enter() gave the car before it: Back from a system's section would come to the whole car.
+   */
+  private focusFromAddress(): void {
+    const asked = this.ctx.router.current.query.focus;
+    const system = isCarSystem(asked) && this.model!.has(asked) ? asked : null;
+    if (system !== this.focused || asked !== (system ?? undefined)) this.setFocus(system, 0);
   }
 
   /** Into the car's lap, or another car or place in it: the mode's chunk first, then the camera behind the car. */
@@ -473,7 +488,8 @@ export class CarSection implements Section {
             pressed: s === this.focused,
             run: () => this.setFocus(s === this.focused ? null : s),
           }));
-    this.ctx.title.set({ title: car.name, sub: escapeHtml(summaryLine(car)), modes, actions });
+    // A build has its own mass and may drive other axles than the car it is made of.
+    this.ctx.title.set({ title: car.name, sub: escapeHtml(summaryLine(model.car)), modes, actions });
   }
 
   private show(): void {
@@ -517,13 +533,16 @@ export class CarSection implements Section {
   }
 
   /** Puts a car on the stage, built the first time it is shown. True when it arrived now. */
-  private showCar(carId: string, swap?: { key: string; inputs: () => CarInputs }): boolean {
+  private showCar(carId: string, swap?: DriveAssembly): boolean {
     const car = carById(carId)!;
     const key = swap ? `${carId}|${swap.key}` : carId;
+    this.designedDrive = swap?.driveline?.target ?? null;
     let built = this.built.get(key);
     if (!built) {
       const model = new CarAssembly(swap ? swap.inputs() : carInputs(carId));
-      const cards = systemCards(car, model);
+      // A build's cards go by the axles its 3D drives, whichever its donor does.
+      const own = systemCards({ ...car, drive: model.car.drive }, model);
+      const cards = swap?.driveline ? withDesignedDrive(own, model, swap.driveline.name) : own;
       const hover = Object.fromEntries(
         CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]),
       ) as Partial<Record<CarSystem, PartInfo>>;
@@ -553,7 +572,7 @@ export class CarSection implements Section {
     model.focusSystem(null);
     model.highlightSystem(null);
     model.setCards(hover, null);
-    this.drawPage(car);
+    this.drawPage(car, !!swap);
     // Every car of the overview is framed for one sphere, so cars opened one after another show true size (frame.ts).
     this.ctx.stage.fitScale = this.wholeFit();
     this.ctx.stage.setModel(model, { home: HOME, frameScale: overviewFrameScale(model.group) });
@@ -565,8 +584,8 @@ export class CarSection implements Section {
   }
 
   /** The car's article; its name, line and chips go to the TitleBlock (publishTitle). */
-  private drawPage(car: CarRecord): void {
-    this.$('car-article').innerHTML = carArticleHtml(car, PAGES);
+  private drawPage(car: CarRecord, build: boolean): void {
+    this.$('car-article').innerHTML = (build ? buildNoteHtml() : '') + carArticleHtml(car, PAGES);
   }
 
   /**
@@ -584,8 +603,9 @@ export class CarSection implements Section {
     model.setCards(this.hoverCards, system);
     this.ctx.slots.partCard.hidden = true;
     this.drawFocus();
-    const now = this.ctx.router.current.query.focus;
-    if ((system ?? undefined) !== now) this.ctx.router.replace({ query: { focus: system } });
+    // The rest of the query stays: a system in focus on the road or on the lift does not leave the mode.
+    const { query } = this.ctx.router.current;
+    if ((system ?? undefined) !== query.focus) this.ctx.router.replace({ query: focusQuery(query, system) });
     // On a wide screen the card lives in the right panel, which a focus opens if the visitor had closed it. The page is
     // laid out before the camera moves: a relayout frames the stage again (Stage.resize), which would stop the move.
     if (system && !this.small && !this.ctx.panels.isOpen('right')) this.ctx.panels.setOpen('right', true);
@@ -636,7 +656,8 @@ export class CarSection implements Section {
     const note = this.$('car-focus-note');
     note.textContent = c.note ?? '';
     note.hidden = !c.note;
-    const target = drillTarget(this.car, system, shown);
+    const designed = system === 'final-drive' || system === 'halfshafts' ? this.designedDrive : null;
+    const target = designed ?? drillTarget(this.car, system, shown);
     const open = this.$<HTMLAnchorElement>('car-focus-open');
     open.hidden = !target;
     if (target) open.href = drillHref(target);
@@ -805,8 +826,9 @@ function whereText(target: SystemTarget): string {
     if (target.page === 'sump') return t('Сторінка «Олива на треку» з двигуном цього авто.');
     return target.query.l ? t('Сторінка двигуна цього авто з увімкненим шаром системи.') : t('Сторінка двигуна цього авто.');
   }
-  if (target.section === 'drivetrains') return t('Сторінка повного приводу з цим авто.');
-  if (target.section === 'gearboxes') return target.path[0] === 'differential' ? t('Сторінка диференціала з заднім мостом цього авто.') : t('Сторінка коробки цього авто.');
+  if (target.section === 'drivetrains' && target.page === 'designer') return t('Конструктор приводу з приводом цієї збірки.');
+  if (target.section === 'drivetrains') return t('Сторінка приводу цього авто: від коробки до коліс.');
+  if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
   // A suspension page that does not list this car yet shows the layout on its typical axle.
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
   if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');

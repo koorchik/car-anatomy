@@ -29,6 +29,8 @@ const ROAD_L = 1200;
 const MARK_EVERY = 400;
 /** How far the road drops under a wheel in the air, mm. */
 const AIR_DROP = 90;
+/** The turn about the vertical that has a wheel face out of the car, on its left and right side, rad. */
+const OUTWARD = [-Math.PI / 2, Math.PI / 2] as const;
 /** Height a ramp lifts its wheel to when the frame gives none, m, and its slopes' length each way, mm. */
 export const RAMP_M = 0.1;
 const RAMP_SLOPE = 520;
@@ -237,10 +239,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     const backward: Vec3 = [centre[0] - 1, centre[1], centre[2]];
     if (unit.kind === 'coupling') {
       // The transfer gear at the front axle: a small bevel box taking the drive back to the propshaft.
-      if (!unit.toFront) {
-        const { group } = this.along([centre[0] + 0.12, centre[1], centre[2]], backward);
-        this.shell(group, lathe([[0, 0], [70, 0], [80, 40], [70, 120], [0, 120]], 28), 'ptu', 160);
-      }
+      if (!unit.toFront) this.buildTakeOff(centre);
       // The coupling stands on the nose of the axle it brings in: its plate pack at the propshaft's end.
       const end = unit.coupling!;
       this.buildCoupling(this.along(end, [end[0] + (unit.toFront ? 1 : -1), end[1], end[2]]).group, true);
@@ -291,6 +290,12 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     this.shell(group, lathe([[0, -CENTRE_AHEAD_MM], [r0, -CENTRE_AHEAD_MM], [r1, CENTRE_HALF + 40], [70, CENTRE_HALF + 90], [0, CENTRE_HALF + 90]], 36), unit.slim ?? 'centre-housing', 260);
   }
 
+  /** The bevel box that turns a transverse gearbox's drive back to a propshaft from this point. */
+  protected buildTakeOff(at: Vec3): void {
+    const { group } = this.along([at[0] + 0.12, at[1], at[2]], [at[0] - 1, at[1], at[2]]);
+    this.shell(group, lathe([[0, 0], [70, 0], [80, 40], [70, 120], [0, 120]], 28), 'ptu', 160);
+  }
+
   /** The transfer case's two range gears ahead of the centre unit's point, on the gearbox output (the Land Cruiser's). */
   protected buildTransferCase(group: THREE.Group): void {
     (['high', 'low'] as const).forEach((range, k) => {
@@ -335,7 +340,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     holder.position.copy(this.at(wheel.at));
     // Local Z outward from the car, so the spokes face out; the order lets leanWheels tilt that about the car's length.
     holder.rotation.order = 'ZYX';
-    holder.rotation.y = k % 2 === 0 ? -Math.PI / 2 : Math.PI / 2;
+    holder.rotation.y = OUTWARD[k % 2]!;
     on.add(holder);
     this.wheelHolders.push({ holder, y: holder.position.y });
     const spin = new THREE.Group();
@@ -374,6 +379,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     this.roadMaterials.ice = this.metal(ramps ? '#79c3e6' : '#bfe3f2', 0.1, 0.15);
     if (ramps) {
       this.roadMaterials.snow = this.metal('#eef3f6', 0, 1);
+      this.roadMaterials.gravel = this.metal('#8d7f69', 0, 1);
       // Water over the asphalt: darker than dry and shining like the ice, but for the colour.
       this.roadMaterials.wet = this.metal('#1f3d52', 0.35, 0.12);
     }
@@ -457,9 +463,27 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   /** The axles and the shafts of the model that draws them. */
   protected abstract turnShafts(frame: DrivelineFrame): void;
 
+  /** Turns the front wheels to the left, rad. */
+  steerWheels(rad: number): void {
+    for (const k of [0, 1]) this.wheelHolders[k]!.holder.rotation.y = OUTWARD[k]! + rad;
+  }
+
   /** Both wheels of an axle (0 front, 1 rear) lean with the beam that carries them, rad about the scene's Z. */
   protected leanWheels(axle: number, roll: number): void {
     for (const k of [2 * axle, 2 * axle + 1]) this.wheelHolders[k]!.holder.rotation.z = roll;
+  }
+
+  /** Stands a wheel and the road under it at `at` on the plane (the scene's x and z) with the wheel's heading, rad about the scene's Y. */
+  protected headWheel(k: number, at: { x: number; z: number }, heading: number): void {
+    const { holder } = this.wheelHolders[k]!;
+    holder.position.x = at.x;
+    holder.position.z = at.z;
+    holder.rotation.y = (k % 2 === 0 ? -Math.PI / 2 : Math.PI / 2) + heading;
+    const road = this.roads[k]?.group;
+    if (!road) return;
+    road.position.x = at.x;
+    road.position.z = at.z;
+    road.rotation.y = heading;
   }
 
   /** A wheel now stands `height` m above the level road: what it carries with it follows. */

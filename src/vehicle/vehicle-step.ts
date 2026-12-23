@@ -79,12 +79,16 @@ export class VehicleStep {
     this.time += dt;
   }
 
-  /** Numbers in a snapshot: the drivetrain, the wheels' spin and angle, the tyres' deflection, the chassis, the time. */
+  /** Numbers in a snapshot: the drivetrain, each wheel's (see snapshot), the chassis, the time. */
   snapshotSize(): number {
-    return this.solver.snapshotSize() + 3 * WHEELS + this.chassis.snapshotSize() + 1;
+    return this.solver.snapshotSize() + 5 * WHEELS + this.chassis.snapshotSize() + 1;
   }
 
-  /** Flat state for the hand-over between threads; everything else on the bus is rebuilt on every step. */
+  /**
+   * Flat state for the hand-over between threads: the wheels' spin and angle and the tyres' deflection, and off the bus
+   * what a control or a driver in the load reads of the last step before this one writes it anew, the wheels' speed over
+   * the road and their rolling radius. Everything else on the bus is rebuilt on every step first.
+   */
   snapshot(out: Float64Array, offset: number): void {
     let o = offset;
     this.solver.snapshot(out, o);
@@ -93,6 +97,8 @@ export class VehicleStep {
       out[o++] = this.bus.omega[i]!;
       out[o++] = this.bus.angle[i]!;
       out[o++] = this.tyreStates[i]!.u;
+      out[o++] = this.bus.vx[i]!;
+      out[o++] = this.bus.rEff[i]!;
     }
     this.chassis.snapshot(out, o);
     o += this.chassis.snapshotSize();
@@ -107,6 +113,8 @@ export class VehicleStep {
       this.bus.omega[i] = from[o++]!;
       this.bus.angle[i] = from[o++]!;
       this.tyreStates[i]!.u = from[o++]!;
+      this.bus.vx[i] = from[o++]!;
+      this.bus.rEff[i] = from[o++]!;
     }
     this.chassis.restore(from, o);
     o += this.chassis.snapshotSize();

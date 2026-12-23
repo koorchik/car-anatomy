@@ -6,8 +6,8 @@
 // by the power its cooling water can carry away. A water brake full of water holds torque as the square of speed.
 // Sizes and rotor inertias follow the Horiba WT and DT ranges. Shape factors and time constants are estimates.
 
-import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadTorque } from './load.ts';
-import { HoldRegulator } from './hold-regulator.ts';
+import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadSnapshot, LoadTorque } from './load.ts';
+import { HoldRegulator, type RegulatorState } from './hold-regulator.ts';
 import { mapValue, peakPower, peakTorque, type EngineTorqueMap } from './torque-map.ts';
 
 export type AbsorberKind = 'eddy' | 'water';
@@ -152,6 +152,28 @@ export const sweepEndRpm = (spec: DynoSpec): number => Math.min(0.98 * spec.limi
 /** Lowest and highest speed the absorber is asked to hold. */
 export const holdRange = (spec: DynoSpec): { min: number; max: number } => ({ min: spec.idleRpm + 200, max: spec.limitRpm - 150 });
 
+/** A run in progress, for the hand-over between the audio thread and the main-thread copy. */
+export interface DynoSnapshot {
+  kind: 'dyno';
+  phase: DynoPhase;
+  setpoint: number;
+  rate: number;
+  sweep: { from: number; to: number; rate: number; throttle: number };
+  phaseTime: number;
+  auto: number | null;
+  pedal: number;
+  freePedal: number;
+  actuator: number;
+  absorber: number;
+  regulator: RegulatorState;
+  tracking: Tracking;
+  weakTime: number;
+  gaveUp: boolean;
+  lastOmega: number | null;
+  lastAbsorber: number;
+  reachTime: number;
+}
+
 export class DynoLoad implements CrankLoad {
   readonly spec: DynoSpec;
   private phase: DynoPhase = 'off';
@@ -274,7 +296,7 @@ export class DynoLoad implements CrankLoad {
     const rpm = omega / RAD;
     this.pedal = clamp(input.pedal, 0, 1);
     // Measurement over the step just finished: the absorber's torque then, plus what its rotor took to accelerate.
-    const alpha = this.lastOmega === null ? 0 : (omega - this.lastOmega) / dt;
+    const alpha = this.lastOmega === null || !(dt > 0) ? 0 : (omega - this.lastOmega) / dt;
     this.lastOmega = omega;
     const measured = this.lastAbsorber + spec.inertia * alpha;
     this.accumulate(dt, rpm, alpha, measured);
@@ -319,6 +341,50 @@ export class DynoLoad implements CrankLoad {
 
     this.lastAbsorber = this.absorber;
     return { torqueNm: this.absorber, dTorque: 0 };
+  }
+
+  snapshot(): DynoSnapshot {
+    return {
+      kind: 'dyno',
+      phase: this.phase,
+      setpoint: this.setpoint,
+      rate: this.rate,
+      sweep: { ...this.sweep },
+      phaseTime: this.phaseTime,
+      auto: this.auto,
+      pedal: this.pedal,
+      freePedal: this.freePedal,
+      actuator: this.actuator,
+      absorber: this.absorber,
+      regulator: this.regulator.snapshot(),
+      tracking: this.tracking,
+      weakTime: this.weakTime,
+      gaveUp: this.gaveUp,
+      lastOmega: this.lastOmega,
+      lastAbsorber: this.lastAbsorber,
+      reachTime: this.reachTime,
+    };
+  }
+
+  restore(s: LoadSnapshot): void {
+    if (s.kind !== 'dyno') return;
+    this.phase = s.phase;
+    this.setpoint = s.setpoint;
+    this.rate = s.rate;
+    this.sweep = { ...s.sweep };
+    this.phaseTime = s.phaseTime;
+    this.auto = s.auto;
+    this.pedal = s.pedal;
+    this.freePedal = s.freePedal;
+    this.actuator = s.actuator;
+    this.absorber = s.absorber;
+    this.regulator.restore(s.regulator);
+    this.tracking = s.tracking;
+    this.weakTime = s.weakTime;
+    this.gaveUp = s.gaveUp;
+    this.lastOmega = s.lastOmega;
+    this.lastAbsorber = s.lastAbsorber;
+    this.reachTime = s.reachTime;
   }
 
   private accumulate(dt: number, rpm: number, alpha: number, measured: number): void {

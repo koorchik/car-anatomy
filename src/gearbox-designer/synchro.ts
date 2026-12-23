@@ -1,18 +1,36 @@
 // The designer's synchronisers (gearbox plan, the designer's model: synchronisers; stage K9b): one shift as a
 // synchro-math.ts case, and the hard shifts the plan judges: 1→2 and 2→3 at the shift point, and back down from them
 // at the road speed where the lower gear reaches the rev limit. Each gives the time, the friction work and the peak
-// power per square millimetre of cone against the upper end of the patent test points (2.46 J/mm², 2.67 W/mm²
-// [unverified, research §4.2]), and the blocking margin of the ring. Plain maths: no DOM, no text.
+// power per square millimetre of cone against what its lining is known to take (CONE_LIMITS), and the blocking margin of the ring. Plain maths: no DOM, no text.
 
 import { EVEN, ODD, sideOf } from '../drivetrain/layouts/dct.ts';
 import { blockingMargin, CONE_TEST_LIMITS, coneTorque, perConeArea, selfLocking, syncTime, type SyncCase } from '../drivetrain/synchro-math.ts';
 import type { SynchroDef } from '../drivetrain/spec.ts';
 import type { Gearbox } from '../drivetrain/topology.ts';
-import type { GearboxDesign } from './design.ts';
+import type { GearboxDesign, SynchroMaterial } from './design.ts';
 import type { DesignVehicle } from './vehicle.ts';
 
-/** A shift longer than this does not keep up with the driver's hand, s (gearbox plan, diagnostics). */
-export const SLOW_SYNC_S = 0.4;
+/**
+ * Synchronising longer than this the driver feels in the lever as a wait, s [estimates]: on an upshift, which goes with
+ * the lever's own half second, and on a downshift, where the driver expects to wait and can blip the throttle.
+ */
+export const SLOW_SYNC_S = { up: 0.5, down: 1.5 } as const;
+
+/**
+ * Friction work and peak power a cone takes, per mm² of its surface. Brass: the upper end of the patent test points
+ * (synchro-math.ts CONE_TEST_LIMITS). A coating gives more friction, so the same shift ends sooner at a higher power;
+ * judged by the brass figures it would come out worse than brass, against all practice (brass serves light loads,
+ * molybdenum medium ones, carbon the highest: Stockinger, dissertation, TU München, 2.2). Its power limits:
+ * - carbon: the endurance test of those linings, 20 000 shifts at 5 N/mm² and 12-14 m/s, is about 0.1 · 5 · 13 =
+ *   6.5 W/mm² at the start [Acuner's test, cited by Stockinger, table 2.1; μ ≈ 0.1 our estimate];
+ * - molybdenum: no figure found, a value between the two [estimate].
+ * The work stays the brass one for all: carbon was run at 0.5-1.2 J/mm² there and wore out at 1.9.
+ */
+export const CONE_LIMITS: Readonly<Record<SynchroMaterial, { energyJPerMm2: number; powerWPerMm2: number }>> = {
+  brass: CONE_TEST_LIMITS,
+  molybdenum: { energyJPerMm2: CONE_TEST_LIMITS.energyJPerMm2, powerWPerMm2: 4 },
+  carbon: { energyJPerMm2: CONE_TEST_LIMITS.energyJPerMm2, powerWPerMm2: 6.5 },
+};
 
 export interface SyncFigures {
   from: number;
@@ -23,7 +41,7 @@ export interface SyncFigures {
   timeS: number;
   energyJPerMm2: number;
   powerWPerMm2: number;
-  /** The larger of work and power over the test limits; Infinity when the shift fails. */
+  /** The larger of work and power over the lining's limits; Infinity when the shift fails. */
   load: number;
   /**
    * The cone cannot close the gap: on a downshift the box's spin loss holds the input back harder than the cone pulls
@@ -34,6 +52,8 @@ export interface SyncFigures {
 
 export interface SynchroFigures {
   shifts: SyncFigures[];
+  /** What the rings' lining takes (CONE_LIMITS). */
+  limits: { energyJPerMm2: number; powerWPerMm2: number };
   /** The worst load of the shifts judged that complete; a failing shift is told apart (SyncFigures.fails). */
   load: number;
   /** T_C/T_I of the rings (synchro-math.ts blockingMargin): below 1 the sleeve gets through early. */
@@ -106,11 +126,12 @@ export function synchroFigures(
   d: GearboxDesign, box: Gearbox, overall: number[], shiftOmegas: number[], limit: number, inputInertia: number, v: DesignVehicle,
 ): SynchroFigures {
   const shifts: SyncFigures[] = [];
+  const limits = CONE_LIMITS[d.synchroMaterial];
   const judge = (from: number, to: number, omega: number): void => {
     const s = shiftCase(d, box, to, overall[from - 1]!, overall[to - 1]!, omega, inputInertia, v);
     if (!s) return;
     const per = perConeArea(s.def, s.c);
-    const load = Math.max(per.energyJPerMm2 / CONE_TEST_LIMITS.energyJPerMm2, per.powerWPerMm2 / CONE_TEST_LIMITS.powerWPerMm2);
+    const load = Math.max(per.energyJPerMm2 / limits.energyJPerMm2, per.powerWPerMm2 / limits.powerWPerMm2);
     const timeS = syncTime(s.c);
     const fails = !Number.isFinite(timeS);
     shifts.push({ from, to, direction: s.c.direction, rpm: (omega * 30) / Math.PI, timeS, ...per, load: fails ? Infinity : load, fails });
@@ -123,6 +144,7 @@ export function synchroFigures(
   const defs = box.spec.elements.flatMap((e) => (e.synchro ? [e.synchro] : []));
   return {
     shifts,
+    limits,
     load: Math.max(0, ...shifts.filter((s) => !s.fails).map((s) => s.load)),
     blocking: defs.length ? Math.min(...defs.map(blockingMargin)) : Infinity,
     sticks: defs.some(selfLocking),

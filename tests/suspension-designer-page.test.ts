@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { SpecChassisModel, drawsAxle } from '../src/scene/suspension/spec-chassis-model.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
+import { linearSlope } from '../src/suspension/steady-turn.ts';
 import { evaluateSteering } from '../src/suspension/evaluate-steering.ts';
 import { G } from '../src/suspension/forces.ts';
 import { DAMPER_PRESETS, factorySetup } from '../src/suspension/setup.ts';
@@ -78,12 +79,12 @@ describe('the curves of the graphs', () => {
     expect(turn.steeringWheel[0]).toBeCloseTo(turn.neutral, 6);
     // Past an axle's peak the angle is NaN, and the graph ends there.
     expect(turn.steeringWheel.filter(Number.isFinite).at(-1)!).toBeGreaterThan(turn.neutral);
-    // The headline gradient is the slope at 0.3 g (evaluate-chassis.ts); the steady turn the graph draws is the same.
+    // The headline gradient is the slope over the linear range (steady-turn.ts); the steady turn the graph draws has it.
     const steer = (g: number): number => {
       const s = perf.turnAt(g * G);
       return s.slipDiff + s.rollSteerDiff;
     };
-    expect((steer(0.35) - steer(0.25)) / 0.1 / perf.understeerPerG).toBeCloseTo(1, 3);
+    expect(linearSlope((a) => steer(a / G)) / perf.understeerPerG).toBeCloseTo(1, 6);
   });
 
   it('split the understeer into parts that add up to the gradient', () => {

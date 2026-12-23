@@ -18,6 +18,19 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Розмір задніх шин': 'Rear tire size',
   'Розмір шин усіх коліс': 'Tire size on all wheels',
   'Задній диференціал': 'Rear differential',
+  'Передній диференціал': 'Front differential',
+  'Ведучі колеса': 'Driven wheels',
+  'Власний привід авто': "The car's own",
+  'Усі колеса, вільний міжосьовий': 'All wheels, open center differential',
+  'Свій: {name}': 'Designed: {name}',
+  'Частка моменту на передню вісь': 'Share of the torque to the front axle',
+
+  // driveline-words.ts
+  'передній привід': 'front-wheel drive',
+  'задній привід': 'rear-wheel drive',
+  'повний привід {split}': 'all-wheel drive {split}',
+  'повний привід, який підключає водій': 'all-wheel drive the driver engages',
+  'повний привід через муфту': 'all-wheel drive through a clutch',
 
   // diagnostics.ts: what resolveBuild changed
   'Такого авто немає': 'No such car',
@@ -43,6 +56,8 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Розмір шин у посиланні не прочитався, тож стоять шини авто.': "The tire size in the link could not be read, so the car keeps its own tires.",
   'Привід не прочитано': 'Driveline not read',
   'Привід із посилання не прочитався, тож авто їде зі своїм.': 'The driveline in the link could not be read, so the car keeps its own.',
+  'Привід не став': 'Driveline not fitted',
+  'Привід із посилання зроблено для іншого авто, тож це їде зі своїм.': 'The driveline in the link was made for another car, so this one keeps its own.',
   'Картер не змінюється': 'Sump unchanged',
   'Модель картера охоплює лише поршневі двигуни, тож роторний лишається зі своїм мащенням.':
     'The sump model covers piston engines only, so a rotary keeps its own lubrication.',
@@ -169,6 +184,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Дивні збірки': 'Odd builds',
   'Змінити двигун у конструкторі': 'Change the engine in the designer',
   'Змінити коробку в конструкторі': 'Change the transmission in the designer',
+  'Змінити привід у конструкторі': 'Change the driveline in the designer',
   'Змінити підвіску в конструкторі': 'Change the suspension in the designer',
   'Показники майже не змінилися': 'The figures barely moved',
   'Що це змінює ({label}):': 'What this changes ({label}):',
@@ -179,8 +195,9 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'геометрія': 'geometry',
   'Оцінка моделей конструкторів, а не вимір.': "An estimate by the designers' models, not a measurement.",
   'Квазістатичний розгін моделі коробки: обережний водій, перемикання по 0,25 с, без часу реакції й без контролю старту.': "The transmission model's quasi-static run: a careful driver, 0.25 s shifts, no reaction time and no launch control.",
-  'Канонічне коло сайту: без часу перемикань і без притискної сили.': "The site's canonical lap: no shift time and no downforce.",
-  'Швидка оцінка шасі: ідеальний ABS, лінійна податливість.': 'A quick chassis estimate: ideal ABS, linear compliance.',
+  'Канонічне коло сайту: без часу перемикань і без притискної сили. Перенесення ваги між осями взято з даних авто, тож інша підвіска часу кола не змінює.': "The site's canonical lap: no shift time and no downforce. Its load transfer between the axles comes from the car's own data, so another suspension does not change the lap time.",
+  'Швидка оцінка шасі: ідеальний ABS, однаковий склад гуми на обох осях, податливість підвіски й керма ілюстративна, однакова для всіх авто. Шину взято таку, щоб типове авто тримало стільки ж, як на колі. Але коло не враховує, що колеса в повороті нахиляються, тож тут межа відрізняється від нього на кілька відсотків, а на сліках — до чверті. Живе авто в режимі «Їзда» гальмує довше: там шини вздовж дороги тримають менше. Напівсліки гальмують тут помітно коротше за справжні.':
+    'A quick estimate of the chassis: an ideal ABS, the same tire compound on both axles, and an illustrative suspension and steering compliance, the same for all cars. The tire is chosen so that a typical car holds as much as on the lap. But the lap leaves out the lean of the wheels in a turn, so the limit here differs from it by a few percent, and on slicks by up to a quarter. The live car in the “Drive” mode takes longer to stop: its tires hold less along the road. Semi-slicks stop noticeably shorter here than real ones do.',
   'Габарит двигуна проти моторного відсіку донора.': "The engine's envelope against the donor's engine bay.",
   'знос незначний': 'wear negligible',
   'сотні кіл': 'hundreds of laps',
@@ -228,6 +245,8 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'В авто стоїть двигун із конструктора.': 'The car now has the engine from the designer.',
   'В авто стоїть коробка з конструктора.': 'The car now has the transmission from the designer.',
   'В авто стоїть підвіска з конструктора.': 'The car now has the suspension from the designer.',
+  'В авто стоїть привід із конструктора.': 'The car now has the driveline from the designer.',
+  'Цей привід зроблено для іншого авто, тож збірка почалася з нього.': 'This driveline was made for another car, so the build starts from that one.',
   // "Drive" (stage C6a): why the build cannot go on the straight.
   'Поїхати можна лише на авто, яке є в огляді: для цього донора ще немає 3D-моделі.': 'Only a car the overview shows can drive: this donor has no 3D model yet.',
   'Поїхати не можна: для шасі цього донора ще немає моделі підвіски.': 'It cannot drive: this donor\'s chassis has no suspension model yet.',

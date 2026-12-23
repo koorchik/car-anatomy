@@ -6,9 +6,11 @@
 import type { Operating } from '../src/combustion/cylinder.ts';
 import { runCycle } from '../src/combustion/cycle.ts';
 import { firstBurnRate, peakBurnRate, steepestRise } from '../src/combustion/diesel.ts';
-import { findMbt } from '../src/combustion/mbt.ts';
+import { knockOf } from '../src/combustion/knock.ts';
+import { findMbt, knockLimitedSpark } from '../src/combustion/mbt.ts';
 import { AJ133, AJ133_FIRED, F1A, F1A_PLAIN, F1A_POINTS, F1A_UNSEEN, FULL_THROTTLE, PART_THROTTLE, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
-import { CrankRpm, Degrees, kelvinToCelsius, Pascals, PA_PER_BAR } from '../src/shared/units.ts';
+import { FUELS } from '../src/designer/fuels.ts';
+import { CrankDegrees, CrankRpm, kelvinToCelsius, Pascals, PA_PER_BAR, type JoulesPerKg, type KelvinAbsolute } from '../src/shared/units.ts';
 
 const SPEEDS = [1000, 1500, 2000, 3000, 4500, 6000];
 const cylinder = SQUARE_HALF_LITRE;
@@ -39,7 +41,7 @@ cells('rpm', 'spark', 'peak, bar', 'at', 'CA50', '0-90 %', '6° late', '16° lat
 for (const speed of SPEEDS) {
   const { spark, record } = findMbt(cylinder, at(speed));
   const s = record.sums;
-  const loss = (late: number): number => 100 * (1 - runCycle(cylinder, at(speed, { spark: Degrees(spark + late) })).sums.netWork / s.netWork);
+  const loss = (late: number): number => 100 * (1 - runCycle(cylinder, at(speed, { spark: CrankDegrees(spark + late) })).sums.netWork / s.netWork);
   cells(speed, spark.toFixed(1), bar(s.peakPressure).toFixed(1), mark(s.peakAngle, 12, 18), s.ca50!.toFixed(1), (s.ca90! - spark).toFixed(1),
     mark(loss(6), 0.5, 2, 2), mark(loss(16), 6, 11, 2), kelvinToCelsius(s.exhaustTemperature).toFixed(0));
 }
@@ -55,6 +57,24 @@ for (const speed of SPEEDS) {
     mark(top(sums.map((s) => s.exhaustTemperature)), 0.95 - 1e-9, 1.05 + 1e-9, 2));
 }
 
+console.log('\nThe earliest spark without knock at compression 12.5, λ = 1, an alcohol\'s charge cooled by its vapour; the best spark beside it');
+{
+  const squeezed = { ...cylinder, compression: 12.5 };
+  const speeds = [1500, 3000, 6000];
+  cells('fuel', ...speeds.flatMap((n) => [`${n}: limit`, 'best']), 'share', 'at', 'ring, kHz');
+  for (const id of ['ai92', 'ai95', 'ai98', 'race', 'e85', 'methanol'] as const) {
+    const { octane, afr, lhv, chargeCooling } = FUELS[id];
+    const burning = (n: number): Operating => at(n, { fuel: { airPerFuel: afr, heat: (lhv * 1e6) as JoulesPerKg, octane }, intakeTemperature: (FULL_THROTTLE.intakeTemperature - (chargeCooling - FUELS.ai95.chargeCooling)) as KelvinAbsolute });
+    const pairs = speeds.map((n) => {
+      const { spark, record } = findMbt(squeezed, burning(n));
+      return { spark, limit: knockLimitedSpark(squeezed, { ...burning(n), spark }, record.sums.next), knock: knockOf(record) };
+    });
+    // The knock of the best spark at the first of the speeds.
+    const { knock } = pairs[0]!;
+    cells(id, ...pairs.flatMap((p) => [p.limit === null ? 'none' : p.limit.toFixed(1), p.spark.toFixed(1)]), ...(knock ? [`${(100 * knock.share).toFixed(0)} %`, knock.angle.toFixed(1), (knock.frequency / 1e3).toFixed(2)] : ['-', '-', '-']));
+  }
+}
+
 console.log('\nThe first law and the processor time of a cycle, 3000 rpm (limits: 1 % at 1°, 0.6 % at 0.5°; 6 ms at 0.5°)');
 cells('step', 'left over', 'ms a cycle');
 for (const step of [1, 0.5, 0.25]) {
@@ -64,7 +84,7 @@ for (const step of [1, 0.5, 0.25]) {
     const start = process.cpuUsage().user;
     let cycles = 0;
     for (let i = 0; i < 25; i++) {
-      const { sums } = runCycle(cylinder, at(3000, { step: Degrees(step), spark: Degrees(-15 - i) }));
+      const { sums } = runCycle(cylinder, at(3000, { step: CrankDegrees(step), spark: CrankDegrees(-15 - i) }));
       cycles += sums.cycles;
       error = Math.max(error, Math.abs(sums.energyError));
     }
@@ -76,7 +96,7 @@ for (const step of [1, 0.5, 0.25]) {
 console.log('\nDiesel F1A against Politecnico di Torino, with a pilot (burn rate ± 30 %, angle ± 1.5°; the last two were never fitted)');
 cells('rpm', 'load', 'burn, %/°', 'measured', 'peak at', 'measured', 'peak, bar', 'delay, ms', 'main lit', 'left over');
 for (const { name, burnRate, peakAngle, operating } of [...F1A_POINTS, ...F1A_UNSEEN]) {
-  const r = runCycle(F1A, { ...operating, step: Degrees(1) });
+  const r = runCycle(F1A, { ...operating, step: CrankDegrees(1) });
   const rate = peakBurnRate(r).rate;
   cells(operating.speed, name.split(', ')[1]!, mark(100 * rate, 70 * burnRate, 130 * burnRate), (100 * burnRate).toFixed(1),
     mark(r.sums.peakAngle, peakAngle - 1.5, peakAngle + 1.5), peakAngle, bar(r.sums.peakPressure).toFixed(0),
@@ -97,7 +117,7 @@ const { injection } = F1A_PLAIN;
 plain('\nCompression: the F1A at 2000 rpm, no boost, no pilot, 20° of injection from 10° before TDC, λ 1.5\n(first burn: right after the ignition, %/°)',
   [12, 13.5, 15, 16.5, 18, 19.5, 21].map((compression) => [String(compression), { ...F1A, compression }, F1A_PLAIN]));
 plain('\nLess fuel into the same air: the injector stays open shorter',
-  [1.45, 2, 3, 4, 5].map((lambda) => [`λ ${lambda}`, F1A, { ...F1A_PLAIN, lambda, injection: { ...injection!, duration: Degrees(30 / lambda) } }]));
+  [1.45, 2, 3, 4, 5].map((lambda) => [`λ ${lambda}`, F1A, { ...F1A_PLAIN, lambda, injection: { ...injection!, duration: CrankDegrees(30 / lambda) } }]));
 plain('\nA pilot, 1.5° of injection from 18° before TDC, ahead of the main one from 6° before TDC',
   [0, 0.05, 0.1].map((share) => [`${100 * share} %`, F1A,
-    { ...F1A_PLAIN, injection: { ...injection!, start: Degrees(-6), pilot: { start: Degrees(-18), duration: Degrees(1.5), share } } }]));
+    { ...F1A_PLAIN, injection: { ...injection!, start: CrankDegrees(-6), pilot: { start: CrankDegrees(-18), duration: CrankDegrees(1.5), share } } }]));

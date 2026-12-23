@@ -9,7 +9,8 @@ import { liftLoadSpec, liftSpec, overallRatio } from '../src/drivetrain/lift-loa
 import { buildEngine, cyclePhase } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { RPM_PER_RAD_S, type Degrees, type Rpm, type Seconds } from '../src/shared/units.ts';
+import { RPM_PER_RAD_S, type CrankDegrees, type Rpm, type Seconds } from '../src/shared/units.ts';
+import { SoundLevel } from '../src/shell/sound-level.ts';
 import { crankTurn } from '../src/ui/car/lift-drive.ts';
 import { howTurns } from '../src/ui/how/figures.ts';
 import { biteAt, discRpm, dropShare, gasPush, HandCrank, handAngle, HowLive, isLive, LEVER, LiveDriver, Pace, STALL_FOR, strokeAtHand, type LiveStep } from '../src/ui/how/live.ts';
@@ -95,9 +96,9 @@ describe('the drop', () => {
 
 describe('the crank by hand', () => {
   it('names the strokes in their order over 720 degrees, the push after the spark', () => {
-    expect([0, 180, 360, 540].map((a) => strokeAtHand((a + 5) as Degrees))).toEqual(['intake', 'compression', 'power', 'exhaust']);
-    expect(strokeAtHand(-5 as Degrees)).toBe('exhaust');
-    expect(strokeAtHand(725 as Degrees)).toBe('intake');
+    expect([0, 180, 360, 540].map((a) => strokeAtHand((a + 5) as CrankDegrees))).toEqual(['intake', 'compression', 'power', 'exhaust']);
+    expect(strokeAtHand(-5 as CrankDegrees)).toBe('exhaust');
+    expect(strokeAtHand(725 as CrankDegrees)).toBe('intake');
     expect(handAngle(0)).toBe(360);
     expect(handAngle(0.5)).toBe(0);
     expect(handAngle(0.75)).toBe(180);
@@ -107,8 +108,8 @@ describe('the crank by hand', () => {
     const crank = new HandCrank();
     expect(crank.advance('piston', 0, 0.1)).toBeGreaterThan(5);
     let turned = 0;
-    crank.turn(200 as Degrees);
-    crank.turn(-65 as Degrees);
+    crank.turn(200 as CrankDegrees);
+    crank.turn(-65 as CrankDegrees);
     for (let i = 0; i < 120; i++) turned += crank.advance('piston', 0, FRAME);
     expect(turned).toBeCloseTo(135, 3);
     expect(crank.advance('piston', 0, FRAME)).toBeCloseTo(0, 5);
@@ -300,11 +301,34 @@ describe('the walk between the steps', () => {
   });
 });
 
+describe('the sound of the route', () => {
+  it('waits to be asked for, and then goes by the mute and the volume of the whole site', () => {
+    const level = new SoundLevel();
+    const live = new HowLive(level);
+    expect(live.muted).toBe(true);
+    expect(live.silenced).toBe(false);
+    live.mute(false);
+    expect(live.muted).toBe(false);
+    // Muted on another page, it is off here too and says so; switched on here, it is on everywhere.
+    level.setMuted(true);
+    expect(live.muted).toBe(true);
+    expect(live.silenced).toBe(true);
+    live.mute(false);
+    expect(level.muted).toBe(false);
+    live.setVolume(0.3);
+    expect(level.volume).toBe(0.3);
+    // Left and come back to, it waits again, and the other pages keep their sound.
+    live.leave();
+    expect(live.muted).toBe(true);
+    expect(level.muted).toBe(false);
+  });
+});
+
 describe('leaving the page', () => {
   it('leaves the route silent and the engine off; a step past the third has it running again', () => {
-    const live = new HowLive();
+    const live = new HowLive(new SoundLevel());
     live.enter('gears');
-    live.muted = false;
+    live.mute(false);
     live.leave();
     expect(live.muted).toBe(true);
     expect(live.driver.engineOn).toBe(false);
@@ -328,7 +352,7 @@ describe('the picture of the crank slowed down', () => {
         const from = real % cycle;
         // The audio thread's reports ease the angle by some degrees either way.
         real += step + 15 * Math.sin(i);
-        turned += crankTurn(from as Degrees, (real % cycle) as Degrees, rpm as Rpm, FRAME as Seconds, cycle as Degrees);
+        turned += crankTurn(from as CrankDegrees, (real % cycle) as CrankDegrees, rpm as Rpm, FRAME as Seconds, cycle as CrankDegrees);
       }
       expect(turned, `${rpm}`).toBeCloseTo(real, 4);
     }

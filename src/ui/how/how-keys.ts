@@ -22,9 +22,10 @@ export const howKeyContext = (step: HowStepId): string => `car/how/${step}`;
 export function howKeys(actions: HowKeyActions): Partial<Record<HowStepId, KeyBinding[]>> {
   const held = (act: (on: boolean) => boolean): Pick<KeyBinding, 'down' | 'up'> => ({
     down: (event) => {
-      if (event.repeat) return;
+      if (event.repeat) return true;
       if (!act(true)) return false;
       event.preventDefault();
+      return true;
     },
     up: () => void act(false),
   });

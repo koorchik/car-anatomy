@@ -132,8 +132,9 @@ const drivetrainsCard = (): CatalogueCardData => ({
   id: 'drivetrains',
   href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: [LAYOUT_PAGE_OF_CAR['subaru-wrx-sti-va']!], query: {} }),
   title: t('Повний привід → розділ «Приводи»'),
-  sub: t('Міжосьові диференціали, муфти й роздавальна коробка на трьох авто'),
-  links: Object.entries(LAYOUT_PAGE_OF_CAR).filter(([car]) => carById(car)!.drive === 'awd').map(([car, page]) => ({ href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: [page], query: {} }), title: carById(car)!.name })),
+  sub: t('Міжосьові диференціали, муфти й роздавальна коробка'),
+  // A car with motors never was on the page that moved.
+  links: Object.entries(LAYOUT_PAGE_OF_CAR).filter(([car]) => carById(car)?.drive === 'awd').map(([car, page]) => ({ href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: [page], query: {} }), title: carById(car)!.name })),
 });
 
 /** The table: a card for every page shown, each with every gearbox of it. `titleOf` names a page as its item does. */

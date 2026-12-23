@@ -23,7 +23,7 @@ export interface BatteryDef {
 export const MOTOR_EFFICIENCY = 0.9;
 
 /** Energy between empty and full, J. */
-export const batteryEnergyJ = (b: BatteryDef): number => b.nominalV * b.capacityAh * 3600;
+export const batteryEnergyJ = (b: Pick<BatteryDef, 'nominalV' | 'capacityAh'>): number => b.nominalV * b.capacityAh * 3600;
 
 /** Electric power a motor draws (positive) or returns (negative) for this mechanical power, W. */
 export const electricPower = (mechanicalW: number): number => (mechanicalW > 0 ? mechanicalW / MOTOR_EFFICIENCY : mechanicalW * MOTOR_EFFICIENCY);

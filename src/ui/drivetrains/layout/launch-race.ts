@@ -5,15 +5,18 @@
 // The page's car as made races the same car with front drive, with rear drive and with both axles driven through a locked
 // centre (decision 19 of the plan): a tied centre turns both axles alike, so on a straight each takes the thrust its load
 // holds, and no mechanism with such a "split" is claimed. The lane that would be the car's own drive once more is left out.
+// A car with a motor on each axle is that all-wheel lane already ('ideal' is its own), and races itself with one motor.
 
 import { cgHeightOf } from '../../../data/drive-layouts.ts';
-import { LAUNCH_DISTANCE_M, limitG, newLaunchMoment, type LaunchLane } from '../../../drive-layout/launch-bound.ts';
+import { electricCarById } from '../../../data/electric-cars.ts';
+import { LAUNCH_DISTANCE_M, laneDrive, limitG, newLaunchMoment, type LaunchLane } from '../../../drive-layout/launch-bound.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import type { RaceRuns } from '../../../drive-layout/launch-replay.ts';
 import { t } from '../../../i18n/t.ts';
 import type { DemoStep } from '../../../shell/section.ts';
 import type { CarBody } from '../../../vehicle/car.ts';
-import { raceOf, type Race } from '../race.ts';
+import { G } from '../../../vehicle/constants.ts';
+import { raceOf, shortOf100, type Race } from '../race.ts';
 import { num, pct, TIE_S } from '../words.ts';
 
 export type LaunchSurface = 'dry' | 'snow';
@@ -42,24 +45,33 @@ export function launchRaceOf(carId: string, surface: LaunchSurface, setup: Pick<
   return { ...race, lanes: lanes.map((lane) => race.lanes.find((l) => l.lane === lane)!) };
 }
 
+/** Whether the car has motors on its axles: its own drive then follows the load by itself, and the others lack a motor. */
+export const motorRace = (race: Pick<Race, 'own'>): boolean => race.own === 'ideal';
+
 /** A lane's name; beside an all-wheel drive's own lane the locked centre has to say what it is. */
 export const variantName = (lane: LaunchLane, own: LaunchLane): string =>
   ({
-    fwd: () => t('Передній'),
-    rwd: () => t('Задній'),
+    fwd: () => (own === 'ideal' ? t('Лише передній') : t('Передній')),
+    rwd: () => (own === 'ideal' ? t('Лише задній') : t('Задній')),
     split: () => t('Повний'),
-    ideal: () => (own === 'split' ? t('Із замком') : t('Повний')),
+    ideal: () => (own === 'split' ? t('Із замком') : own === 'ideal' ? t('Обидва мотори') : t('Повний')),
   })[lane]();
 
 /** 'with front-wheel drive', for a sentence about the same car. */
 const withDrive = (lane: LaunchLane, own: LaunchLane): string =>
-  lane === 'fwd' ? t('з переднім приводом') : lane === 'rwd' ? t('із заднім приводом') : own === 'split' ? t('із заблокованим міжосьовим') : t('з повним приводом');
+  own === 'ideal' ? (lane === 'fwd' ? t('лише з переднім мотором') : t('лише із заднім мотором')) : lane === 'fwd' ? t('з переднім приводом') : lane === 'rwd' ? t('із заднім приводом') : own === 'split' ? t('із заблокованим міжосьовим') : t('з повним приводом');
 
-/** The lanes against the own drive, a clause each: 'with front-wheel drive 3.3 s later, with all-wheel drive 1.0 s sooner'. */
+/** How much later than the own drive a lane is over the 100 m strip, s; null when either has not crossed it. */
+export function wayDeltaS(runs: RaceRuns, i: number): number | null {
+  const [own, it] = [runs.runs[0]!.to100MS, runs.runs[i]!.to100MS];
+  return own === null || it === null ? null : it - own;
+}
+
+/** The lanes against the own drive, a clause each: 'with front-wheel drive 3.3 s later, with all-wheel drive 1.0 s sooner'. To 100 km/h, or over the strip for a car that never gets there. */
 export function gapsText(race: Race, runs: RaceRuns): string {
   const clause = (lane: LaunchLane, i: number): string => {
     const who = withDrive(lane, race.own);
-    const d = runs.deltaS[i]!;
+    const d = shortOf100(race) ? wayDeltaS(runs, i) : runs.deltaS[i]!;
     if (runs.runs[i]!.overturned) return t('{who} перекидається', { who });
     // Without a difference one of the two did not get there within the run, and which one is the whole point.
     if (d === null) return runs.runs[i]!.to100KmhS === null ? t('{who} за час заїзду не доходить', { who }) : t('{who} доходить, а свій за час заїзду ні', { who });
@@ -69,6 +81,10 @@ export function gapsText(race: Race, runs: RaceRuns): string {
   };
   return race.lanes.slice(1).map(({ lane }, i) => clause(lane, i + 1)).join(', ');
 }
+
+/** What the gaps of a race are of, with them. */
+const against = (race: Race, runs: RaceRuns): string =>
+  shortOf100(race) ? t('Перші 100 м проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) }) : t('Розгін до сотні проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) });
 
 /** Whether a speed lies past what the car can reach, so the crossover never comes. */
 const never = (race: Race, kmh: number): boolean => kmh > (race.record.published.vmaxKmh ?? Number.POSITIVE_INFINITY);
@@ -112,18 +128,64 @@ const snowText = (race: Race): string => {
   return race.own === 'split' ? t('Шини тримають до {own} g зі своїм приводом і {awd} g із заблокованим міжосьовим.', g) : t('Шини тримають до {own} g зі своїм приводом і {awd} g з повним.', g);
 };
 
+/** What stops the thrust of a car with motors, g: its tyres, or the torque of both motors together. */
+export const motorLimits = (race: Race): { tyresG: number; motorsG: number; powerKmh: number } => ({
+  tyresG: race.lanes[0]!.limitG,
+  motorsG: laneDrive(race.car, race.own).thrustN / (race.car.massKg * G),
+  powerKmh: race.vOwnKmh,
+});
+
+/** Why the car with both motors goes on drawing away: the one motor's car has less power too. */
+export function motorsText(race: Race): string {
+  const { tyresG, motorsG, powerKmh } = motorLimits(race);
+  const v = { tyres: num(tyresG, 2), motors: num(motorsG, 2), v: num(powerKmh) };
+  const start =
+    motorsG < tyresG
+      ? t('Шини тримають до {tyres} g, а обидва мотори разом дають {motors} g, тож авто рушає на повному моменті. Від {v} км/год тягу обмежує потужність.', v)
+      : t('Шини тримають до {tyres} g, а мотори дали б {motors} g, тож момент обмежує програма. Від {v} км/год тягу обмежує потужність.', v);
+  return `${start} ${t('З одним мотором меншою стає й потужність, тому відрив росте на будь-якій швидкості. У повнопривідного авто з двигуном не так: там обидві осі ділять ту саму потужність.')}`;
+}
+
+/** Who sets the split off the line: the motors by their size while both give all they have, the program once a tyre slips. */
+const fullText = (runs: RaceRuns): string =>
+  runs.runs[0]!.at(LOOK_S, newLaunchMoment()).onLimit
+    ? t('Одна з осей уже на межі шин, і програма притримує її мотор.')
+    : t('Шини мають запас, і обидва мотори дають увесь момент, тож скільки тягне кожна вісь, тут вирішує розмір мотора, а не програма.');
+
+const MOTOR_STEPS: readonly LaunchStep[] = [
+  {
+    id: 'dry',
+    surface: 'dry',
+    words: (race, runs) => ({ title: t('Два мотори проти одного'), text: runs ? `${transferText(race, runs)} ${fullText(runs)} ${t('Розгін до сотні проти авто з обома моторами: {gaps}.', { gaps: gapsText(race, runs) })}` : working() }),
+  },
+  {
+    id: 'snow',
+    surface: 'snow',
+    words: (race, runs) => {
+      const g = (lane: LaunchLane): string => num(race.lanes.find((l) => l.lane === lane)!.limitG, 2);
+      return {
+        title: t('Той самий старт на снігу'),
+        text: runs
+          ? `${t('Шини тримають до {both} g з обома моторами, {front} g лише з переднім і {rear} g лише із заднім: на снігу вирішує вага на ведучих колесах, а не потужність.', { both: g('ideal'), front: g('fwd'), rear: g('rwd') })} ${t('Розгін до сотні проти авто з обома моторами: {gaps}.', { gaps: gapsText(race, runs) })}`
+          : working(),
+      };
+    },
+  },
+  { id: 'crossover', surface: 'dry', words: (race) => ({ title: t('Чому відрив не закінчується'), text: motorsText(race) }) },
+];
+
 const STEPS: readonly LaunchStep[] = [
   {
     id: 'dry',
     surface: 'dry',
-    words: (race, runs) => ({ title: t('Старт на сухому'), text: runs ? `${transferText(race, runs)} ${t('Розгін до сотні проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) })}` : working() }),
+    words: (race, runs) => ({ title: t('Старт на сухому'), text: runs ? `${transferText(race, runs)} ${against(race, runs)}` : working() }),
   },
   {
     id: 'snow',
     surface: 'snow',
     words: (race, runs) => ({
       title: t('Той самий старт на снігу'),
-      text: runs ? `${snowText(race)} ${t('Розгін до сотні проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) })}` : working(),
+      text: runs ? `${snowText(race)} ${against(race, runs)}` : working(),
     }),
   },
   { id: 'crossover', surface: 'dry', words: (race) => ({ title: t('До якої швидкості веде повний'), text: crossoverText(race) }) },
@@ -135,14 +197,14 @@ const OWNER: LaunchStep = {
   id: 'owner',
   surface: 'dry',
   words: (race, runs) => ({
-    title: t('Авто власника: 718 Cayman GT4 з PDK'),
+    title: t('Той самий GT4, якби тягнули інші колеса'),
     text: runs
       ? t('Модель: Porsche такого GT4 не робила. Маса, двигун і PDK ті самі, розгін до сотні проти заднього: {gaps}. Справжній повний був би важчий і виграв би менше.', { gaps: gapsText(race, runs) })
       : working(),
   }),
 };
 
-export const launchSteps = (carId: string): readonly LaunchStep[] => (carId === OWNER_CAR ? [...STEPS, OWNER] : STEPS);
+export const launchSteps = (carId: string): readonly LaunchStep[] => (electricCarById(carId) ? MOTOR_STEPS : carId === OWNER_CAR ? [...STEPS, OWNER] : STEPS);
 
 /** Where a car's own setup starts, for a race without a page. */
 export const stockFigures = (car: CarBody): Pick<DrivelineSetup, 'cgHeightM' | 'frontShare'> => ({ cgHeightM: cgHeightOf(car).m, frontShare: car.body.frontShare });

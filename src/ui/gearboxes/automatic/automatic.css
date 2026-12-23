@@ -164,6 +164,15 @@
   vertical-align: middle;
 }
 
+/* Words, not numbers: what the shift and the lock-up clutch are doing wraps, or it runs off the edge of the page. */
+#gba-car-figures {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+#gba-car-figures dd {
+  white-space: normal;
+}
+
 @media (max-width: 860px) {
   .gba-gears {
     grid-template-columns: repeat(5, minmax(0, 1fr));

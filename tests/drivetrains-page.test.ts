@@ -3,20 +3,27 @@
 
 import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
-import { DRIVE_LAYOUTS, factorySetup, LAYOUT_PAGES } from '../src/data/drive-layouts.ts';
-import { LAUNCH_DISTANCE_M, LAUNCH_LANES } from '../src/drive-layout/launch-bound.ts';
+import { cgHeightOf, DRIVE_LAYOUTS, factorySetup, LAYOUT_PAGES } from '../src/data/drive-layouts.ts';
+import { drivelineById } from '../src/data/drivelines.ts';
+import { LAUNCH_DISTANCE_M, LAUNCH_LANES, textbookLimitG } from '../src/drive-layout/launch-bound.ts';
 import { LAUNCH_RANGES, type LaunchNumber, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
 import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
+import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
+import { itemNavModel } from '../src/shell/nav.ts';
+import { SECTIONS } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { panelTabs } from '../src/shell/panels.ts';
-import { DRIVETRAIN_CATALOGUE, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
+import { COUPLED_LANE, DRIVETRAIN_CATALOGUE, drivetrainCatalogue, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
 import { articleHtml } from '../src/ui/drivetrains/article.ts';
 import { drivetrainKeys } from '../src/ui/drivetrains/keys.ts';
+import { layoutChips } from '../src/ui/drivetrains/layout-cars.ts';
+import { OPEN_LAYOUTS } from '../src/ui/drivetrains/open-layouts.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
 import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
 import { num, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
-import { vehicleSpec } from '../src/vehicle/car.ts';
+import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { reachable } from './import-graph.ts';
 
 /** The figures as the page prints them: a change nobody can read does not count. */
 const shown = (race: Race): string[] => [
@@ -54,6 +61,19 @@ describe('the panel of the comparison', () => {
   });
 });
 
+describe('the textbook table', () => {
+  it('takes the same height of the centre of mass as the lanes, each car its own', () => {
+    const html = articleHtml();
+    for (const { car: id } of DRIVE_LAYOUTS) {
+      const car = carById(id)!;
+      const { frontShare, wheelbaseM } = car.body;
+      const row = html.slice(html.indexOf(`<th scope="row">${car.name}</th>`)).split('</tr>')[0]!;
+      const cells = [1, 0, 0.5, 0.41].map((s) => num(textbookLimitG({ frontShare, wheelbaseM, cgHeightM: cgHeightOf(car).m }, 1, s), 2));
+      expect([...row.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].slice(0, 4).map((m) => m[1]), id).toEqual(cells);
+    }
+  });
+});
+
 describe('the race', () => {
   it('measures the others from the own drive, which differs from itself by nothing', () => {
     for (const { car } of DRIVE_LAYOUTS) {
@@ -68,6 +88,13 @@ describe('the race', () => {
   it('measures an all-wheel drive with a moved split from the split it was made with', () => {
     const race = raceOf('subaru-wrx-sti-va', { splitFront: 0.7 });
     expect(race.lanes[LAUNCH_LANES.indexOf('split')]!.deltaS).toBeGreaterThan(0.1);
+  });
+
+  it('takes only a drive with a dog for one-axle on the road: a car whose coupling closes at the start is all-wheel drive', () => {
+    const own = (car: string) => raceOf(car).own;
+    expect(own('luaz-969m')).toBe('fwd');
+    for (const car of ['toyota-gr-yaris', 'porsche-911-carrera-4-992', 'toyota-land-cruiser-100', 'subaru-wrx-sti-va']) expect(own(car), car).toBe('split');
+    expect(own('porsche-718-cayman-gt4')).toBe('rwd');
   });
 
   it('gets every lane over the strip on every road', () => {
@@ -124,6 +151,87 @@ describe('the addresses', () => {
   });
 });
 
+describe('the limit in the table', () => {
+  it('of a car with a coupling is of both axles pulling, which the coupling can pass, and not of its released split', async () => {
+    const { cards } = await DRIVETRAIN_CATALOGUE.table();
+    const coupled = LAYOUT_PAGES.filter((p) => layoutShown(p.id) && drivelineById(p.car)?.link?.kind === 'coupling');
+    expect(coupled.map((p) => p.id)).toContain('hang-on');
+    for (const { id, car } of coupled) {
+      const link = drivelineById(car)!.link!;
+      if (link.kind !== 'coupling') throw new Error(car);
+      const { limit } = raceOf(car).lanes.find((l) => l.lane === COUPLED_LANE)!.trace;
+      const second = link.primary === 'front' ? 'rear' : 'front';
+      const [loadN, mu] = second === 'rear' ? [limit.loadRN, limit.muR] : [limit.loadFN, limit.muF];
+      const couplingN = (link.coupling.maxNm * drivelineById(car)![second]!.finalDrive.ratio) / tyreRadiiM(carById(car)!)[second];
+      expect(couplingN, car).toBeGreaterThan(loadN * mu);
+      const card = cards.find((c) => c.id === id)!;
+      const values = card.numbers!.map((n) => n.value);
+      expect(values).toContain(`${num(raceOf(car).lanes.find((l) => l.lane === COUPLED_LANE)!.limitG, 2)} g`);
+      expect(values.join()).not.toContain('100:0');
+    }
+  });
+});
+
+
+describe('the cars of one layout', () => {
+  const [own, other] = ['porsche-718-cayman-gt4', 'bmw-m3-e30'];
+  /** The registry as it will be once a layout has a second car; which car it is does not matter here. */
+  const pages = LAYOUT_PAGES.map((p) => (p.id === 'mr' ? { ...p, variants: [other] } : p));
+  const catalogue = drivetrainCatalogue(pages);
+  const entry = SECTIONS.find((s) => s.id === 'drivetrains')!;
+  const nav = (hash: string) => itemNavModel(entry, catalogue, parseRoute(hash));
+
+  it('are two chips with the name, the years and the address of each', () => {
+    const { variants } = nav('#/drivetrains/mr');
+    expect(variants!.list).toEqual([
+      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2023', current: true },
+      { href: `#/drivetrains/mr/${other}`, title: 'BMW M3 (E30), 1986–1989', current: false },
+    ]);
+  });
+
+  it('are found again from the address: the second by its id, the page’s own by the layout’s', () => {
+    expect(catalogue.locate(parseRoute(`#/drivetrains/mr/${other}`))).toEqual({ item: 'mr', variant: other });
+    for (const hash of ['#/drivetrains/mr', `#/drivetrains/mr/${own}`, '#/drivetrains/mr/nobody']) expect(catalogue.locate(parseRoute(hash)), hash).toEqual({ item: 'mr', variant: 'mr' });
+    expect(nav(`#/drivetrains/mr/${other}`).variants!.list.map((v) => v.current)).toEqual([false, true]);
+  });
+
+  it('keep the scene when the visitor goes from one to the other, and ← → go on to the next layout', () => {
+    const { nav: walk, variants } = nav(`#/drivetrains/mr/${other}?s=flow`);
+    expect(variants!.list.map((v) => v.href)).toEqual(['#/drivetrains/mr?s=flow', `#/drivetrains/mr/${other}?s=flow`]);
+    expect([walk!.prev!.href, walk!.next!.href]).toEqual(['#/drivetrains/fr?s=flow', '#/drivetrains/rr?s=flow']);
+  });
+
+  it('stand on the layout’s card, the one shown marked, and count in «Усі приводи»', async () => {
+    const data = await catalogue.table();
+    const card = data.cards.find((c) => c.id === 'mr')!;
+    expect(card.links!.map((l) => l.href)).toEqual(['#/drivetrains/mr', `#/drivetrains/mr/${other}`]);
+    expect(data.cards.filter((c) => c.links).map((c) => c.id)).toEqual(['mr']);
+    const html = catalogueBodyHtml(data, catalogue.locate(parseRoute(`#/drivetrains/mr/${other}`)));
+    expect([...html.matchAll(/href="([^"]*)" aria-current="page"/g)].map((m) => m[1])).toEqual([`#/drivetrains/mr/${other}`]);
+    expect(catalogue.count()).toBe(DRIVETRAIN_CATALOGUE.count() + 1);
+  });
+
+  it('are no choice on a page with one car, nor on a page still to open', () => {
+    for (const page of LAYOUT_PAGES.filter((p) => !p.variants.length)) expect(itemNavModel(entry, DRIVETRAIN_CATALOGUE, parseRoute(`#/drivetrains/${page.id}`)).variants, page.id).toBeUndefined();
+    const closed = LAYOUT_PAGES.map((p) => ({ ...p, variants: [other] }));
+    for (const item of drivetrainCatalogue(closed).items()) expect(item.variants.length, item.id).toBe((OPEN_LAYOUTS as readonly string[]).includes(item.id) ? 2 : 0);
+  });
+});
+
+describe('the layouts on the comparison', () => {
+  it('are a row of chips, one for each open page in the order of the pages, one driven axle first', () => {
+    const went: string[] = [];
+    const chips = layoutChips((href) => went.push(href));
+    expect(new Set(chips.map((c) => c.chips)).size).toBe(1);
+    for (const chip of chips) chip.run();
+    const open = LAYOUT_PAGES.filter((p) => (OPEN_LAYOUTS as readonly string[]).includes(p.id));
+    expect(went).toEqual(open.map((p) => `#/drivetrains/${p.id}`));
+    expect(open).toHaveLength(OPEN_LAYOUTS.length);
+    const groups = open.map((p) => p.group);
+    expect(groups).toEqual([...groups].sort((a, b) => Number(a === 'awd') - Number(b === 'awd')));
+  });
+});
+
 describe('the keys', () => {
   it('starts and pauses with Space, once for a key held down, and leaves a focused button its own', () => {
     let toggles = 0;
@@ -146,8 +254,16 @@ describe('the article', () => {
   it("shows the textbook's table for every car, with its caption", () => {
     const html = articleHtml();
     for (const { car } of DRIVE_LAYOUTS) expect(html.split(carById(car)!.name).length - 1, car).toBe(2);
-    expect(html).toContain('Підручникові числа: μ поверхні, одна висота центра мас');
-    // The 718 GT4 on a dry road: the research's own numbers.
-    for (const cell of ['0,36', '0,71', '0,62', '0,23']) expect(html).toContain(`>${cell}</td>`);
+    expect(html).toContain('Підручникові числа: μ поверхні однаковий для всіх шин');
+    // The 718 GT4 on a dry road, at its own height of 0.47 m (the research's table takes 0.52 m for every car).
+    for (const cell of ['0,37', '0,69', '0,64', '0,25']) expect(html).toContain(`>${cell}</td>`);
+  });
+});
+
+describe('what the comparison loads', () => {
+  it('has no solver in it: a thrust needs two efficiencies, not the drivetrain’s core', () => {
+    const loaded = [...reachable('src/ui/drivetrains/section.ts').keys()];
+    expect(loaded).toContain('src/drive-layout/electric-lanes.ts');
+    for (const file of ['core', 'solver', 'topology']) expect(loaded).not.toContain(`src/drivetrain/${file}.ts`);
   });
 });

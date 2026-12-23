@@ -30,6 +30,7 @@ import { longitudinalOf } from '../src/vehicle/tyre.ts';
 import { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, newWheelBus, RL, RR, WHEELS, type WheelBus } from '../src/vehicle/wheel-bus.ts';
 import { stepWheels } from '../src/vehicle/wheel.ts';
+import { gripBoundS } from './grip-bound.ts';
 
 const H = 1 / 3000;
 const KMH = 3.6;
@@ -67,9 +68,9 @@ describe('2. limited cars', () => {
 
 describe('3. independent checks', () => {
   const timed = driven.filter((c) => c.published.zeroTo100S !== null);
-  it.each(timed.map((c) => [c.id, c] as const))('%s: 0–100 km/h of the whole model is within ±25 % of the published time', (id, car) => {
+  it.each(timed.map((c) => [c.id, c] as const))('%s: 0–100 km/h of the whole model is within ±25 % of the published time, or of the least its tyres allow', (id, car) => {
     const run = dynamicRun(models[id]!);
-    expect(Math.abs(run.zeroTo100S! / car.published.zeroTo100S! - 1)).toBeLessThan(0.25);
+    expect(Math.abs(run.zeroTo100S! / Math.max(car.published.zeroTo100S!, gripBoundS(car)) - 1)).toBeLessThan(0.25);
   });
 
   // Decision 13: with an EPA coast-down the road load is the EPA's, and v_max is a check of the model, not a fit.

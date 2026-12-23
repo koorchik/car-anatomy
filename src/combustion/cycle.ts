@@ -12,7 +12,7 @@
 
 import {
   RAD_PER_DEG,
-  type CrankRpm, type CubicMetres, type Degrees, type Joules, type Kelvin, type Kilograms, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type Pascals,
+  type CrankDegrees, type CrankRpm, type CubicMetres, type Joules, type KelvinAbsolute, type Kilograms, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type Pascals,
 } from '../shared/units.ts';
 import { burnOutTime, COMBUSTION_EFFICIENCY, feltTurbulence, KERNEL_M, laminarSpeed, releasedShare, turbulence } from './burn.ts';
 import { DIESEL_EFFICIENCY, FIRE_LAMBDA, isFed, newDieselRecord, refuseColdStart, Spray, type DieselRecord } from './diesel.ts';
@@ -36,13 +36,13 @@ export interface CycleSums {
   /** Net work over the fuel's heating value. */
   efficiency: number;
   peakPressure: Pascals;
-  peakAngle: Degrees;
+  peakAngle: CrankDegrees;
   /** Where a tenth, a half and nine tenths of the charge (a diesel's fuel) have burnt; null when that much never does. */
-  ca10: Degrees | null;
-  ca50: Degrees | null;
-  ca90: Degrees | null;
+  ca10: CrankDegrees | null;
+  ca50: CrankDegrees | null;
+  ca90: CrankDegrees | null;
   /** Mean of the gas that leaves through the exhaust valves. */
-  exhaustTemperature: Kelvin;
+  exhaustTemperature: KelvinAbsolute;
   /** Heat the fire released into the gas, and what the walls took from it while the valves were shut. */
   heatReleased: Joules;
   wallLoss: Joules;
@@ -70,7 +70,7 @@ export interface CycleSums {
  */
 export interface CycleRecord {
   readonly samples: number;
-  readonly step: Degrees;
+  readonly step: CrankDegrees;
   cylinder: Cylinder;
   operating: Operating;
   /** Pa */
@@ -115,14 +115,14 @@ const FIRST_EXHAUST_K = 1100;
 const GONE = 1e-6;
 
 /** Samples of a cycle for a step: a whole number for each stroke. */
-export const samplesFor = (step: Degrees): number => 4 * Math.max(1, Math.round(180 / step));
+export const samplesFor = (step: CrankDegrees): number => 4 * Math.max(1, Math.round(180 / step));
 
 export function newRecord(cylinder: Cylinder, operating: Operating): CycleRecord {
-  const samples = samplesFor(operating.step ?? (0.5 as Degrees));
+  const samples = samplesFor(operating.step ?? (0.5 as CrankDegrees));
   const array = (): Float64Array => new Float64Array(samples);
   return {
     samples,
-    step: (CYCLE_DEG / samples) as Degrees,
+    step: (CYCLE_DEG / samples) as CrankDegrees,
     cylinder,
     operating,
     pressure: array(),
@@ -141,9 +141,9 @@ export function newRecord(cylinder: Cylinder, operating: Operating): CycleRecord
     diesel: operating.injection ? newDieselRecord(samples) : null,
     sums: {
       grossPressure: 0 as Pascals, netPressure: 0 as Pascals, pumpingPressure: 0 as Pascals, netWork: 0 as Joules, efficiency: 0,
-      peakPressure: 0 as Pascals, peakAngle: 0 as Degrees, ca10: null, ca50: null, ca90: null, exhaustTemperature: 0 as Kelvin,
+      peakPressure: 0 as Pascals, peakAngle: 0 as CrankDegrees, ca10: null, ca50: null, ca90: null, exhaustTemperature: 0 as KelvinAbsolute,
       heatReleased: 0 as Joules, wallLoss: 0 as Joules, wallShare: 0, charge: 0 as Kilograms, air: 0 as Kilograms, fuel: 0 as Kilograms,
-      residual: 0, burnt: 0, next: { pressure: 0 as Pascals, temperature: 0 as Kelvin, residual: 0 }, energyError: 0, cycles: 0,
+      residual: 0, burnt: 0, next: { pressure: 0 as Pascals, temperature: 0 as KelvinAbsolute, residual: 0 }, energyError: 0, cycles: 0,
     },
   };
 }
@@ -379,7 +379,7 @@ function shutPart(s: Setup, g: GasState): void {
     // spark's kernel; an ignition right before the step's end burns less, which then waits for the next step.
     let takes = 0;
     if (spray) {
-      owed += spray.advance(phi, step, tu as Kelvin, p as Pascals) / fed;
+      owed += spray.advance(phi, step, tu as KelvinAbsolute, p as Pascals) / fed;
       if (lit) takes = owed;
     }
     const first = lit || owed === 0 ? 0 : ((p / (ru * tu)) * (4 / 3) * Math.PI * KERNEL_M ** 3) / 2;
@@ -417,7 +417,7 @@ function shutPart(s: Setup, g: GasState): void {
     // take the burnt mass of the middle, or a small error of its temperature would grow with every kilogram that joins.
     const joined = spray ? (drive.burns / 2) * (1 + fed) : 0;
     zoneRates(s, f, p, tu, tb, mu, mb + joined, dV, drive.burns, drive.freshHeat, drive.burntHeat, fed);
-    const middle = (phi + step / 2) as Degrees;
+    const middle = (phi + step / 2) as CrankDegrees;
     const p1 = p + rate.p / 2;
     const tu1 = tu + rate.fresh / 2;
     const tb1 = tb + rate.burnt / 2;
@@ -449,9 +449,9 @@ function shutPart(s: Setup, g: GasState): void {
     write(k + 1);
     r.wallHeat[at(k + 1)] = -(drive.freshHeat + drive.burntHeat) / dt;
     const x1 = r.burnt[at(k + 1)]!;
-    if (x0 < 0.1 && x1 >= 0.1) sums.ca10 = interpolate(0.1, x0, x1, phi, step) as Degrees;
-    if (x0 < 0.5 && x1 >= 0.5) sums.ca50 = interpolate(0.5, x0, x1, phi, step) as Degrees;
-    if (x0 < 0.9 && x1 >= 0.9) sums.ca90 = interpolate(0.9, x0, x1, phi, step) as Degrees;
+    if (x0 < 0.1 && x1 >= 0.1) sums.ca10 = interpolate(0.1, x0, x1, phi, step) as CrankDegrees;
+    if (x0 < 0.5 && x1 >= 0.5) sums.ca50 = interpolate(0.5, x0, x1, phi, step) as CrankDegrees;
+    if (x0 < 0.9 && x1 >= 0.9) sums.ca90 = interpolate(0.9, x0, x1, phi, step) as CrankDegrees;
   }
 
   if (mb > 0) tiedHeat(s.makeup, tb, p, tied);
@@ -530,14 +530,14 @@ function openPart(s: Setup, g: GasState): void {
     const pStart = p;
     for (let j = 0; j < parts; j++) {
       const phi = k * step + (j + 0.5) * ds;
-      const vEnd = j === parts - 1 ? r.volume[(k + 1) % n]! : volumeAt(chamber, (k * step + (j + 1) * ds) as Degrees);
+      const vEnd = j === parts - 1 ? r.volume[(k + 1) % n]! : volumeAt(chamber, (k * step + (j + 1) * ds) as CrankDegrees);
       const dV = vEnd - v;
       const m = mf + mb;
       const gas = (mf * rf + mb * rb) / m;
       const cv = (mf * (heatCapacity(s.fresh, t) - rf) + mb * (heatCapacity(s.burnt, t) - rb)) / m;
       const g1 = 1 + gas / cv;
-      const ai = openArea(intake, liftShare(intake, phi as Degrees));
-      const ae = openArea(exhaust, liftShare(exhaust, phi as Degrees));
+      const ai = openArea(intake, liftShare(intake, phi as CrankDegrees));
+      const ae = openArea(exhaust, liftShare(exhaust, phi as CrankDegrees));
       let dFresh = 0;
       let dBurnt = 0;
       let heat = 0;
@@ -643,7 +643,7 @@ function setUp(cylinder: Cylinder, operating: Operating, record: CycleRecord): S
   const { samples: n, step } = record;
   const travel = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    const angle = (i * step) as Degrees;
+    const angle = (i * step) as CrankDegrees;
     travel[i] = pistonTravel(chamber, angle);
     record.volume[i] = chamber.clearance + chamber.area * travel[i]!;
     record.intakeLift[i] = cylinder.intake.lift * liftShare(cylinder.intake, angle);
@@ -662,7 +662,7 @@ function setUp(cylinder: Cylinder, operating: Operating, record: CycleRecord): S
   if (injection) {
     record.diesel ??= newDieselRecord(n);
     if (!('cetane' in fuel)) throw new Error('An injection needs a fuel with a cetane number');
-    if (fire) spray = new Spray(injection, fuel.cetane, pistonSpeed, perDegree, (shut * step) as Degrees);
+    if (fire) spray = new Spray(injection, fuel.cetane, pistonSpeed, perDegree, (shut * step) as CrankDegrees);
   } else {
     record.diesel = null;
   }
@@ -701,7 +701,7 @@ function findPeak(r: CycleRecord): void {
   const bend = a - 2 * b + c;
   const off = bend < 0 ? (a - c) / (2 * bend) : 0;
   sums.peakPressure = (b - ((a - c) * off) / 4) as Pascals;
-  sums.peakAngle = ((best >= n / 2 ? best - n : best) * step + off * step) as Degrees;
+  sums.peakAngle = ((best >= n / 2 ? best - n : best) * step + off * step) as CrankDegrees;
 }
 
 /**
@@ -715,7 +715,7 @@ export function runCycle(cylinder: Cylinder, operating: Operating, out?: CycleRe
 /** runCycle that stops after so many cycles, settled or not: for a search that compares cycles of one and the same charge. */
 export function simulate(cylinder: Cylinder, operating: Operating, out: CycleRecord | null | undefined, from: ChargeState | null | undefined, most: number): CycleRecord {
   refuseColdStart(operating);
-  const record = out && out.samples === samplesFor(operating.step ?? (0.5 as Degrees)) ? out : newRecord(cylinder, operating);
+  const record = out && out.samples === samplesFor(operating.step ?? (0.5 as CrankDegrees)) ? out : newRecord(cylinder, operating);
   record.cylinder = cylinder;
   record.operating = operating;
   const s = setUp(cylinder, operating, record);
@@ -741,7 +741,7 @@ export function simulate(cylinder: Cylinder, operating: Operating, out: CycleRec
     shutPart(s, g);
     openPart(s, g);
     const residual = g.burnt / (g.burnt + g.fresh);
-    sums.next = { pressure: g.p as Pascals, temperature: g.t as Kelvin, residual };
+    sums.next = { pressure: g.p as Pascals, temperature: g.t as KelvinAbsolute, residual };
     const settled = Math.abs(g.p / p - 1) < 5e-4 && Math.abs(g.t - t) < 0.2 && Math.abs(residual - f) < 2e-4;
     if (settled || cycle >= most) break;
     p = g.p;
@@ -754,7 +754,7 @@ export function simulate(cylinder: Cylinder, operating: Operating, out: CycleRec
     record.diesel.delay = s.spray?.delay ?? null;
     record.diesel.mainIgnition = s.spray?.mainIgnition ?? null;
   }
-  sums.exhaustTemperature = g.exhaustK as Kelvin;
+  sums.exhaustTemperature = g.exhaustK as KelvinAbsolute;
   sums.netPressure = (sums.netWork / s.chamber.swept) as Pascals;
   sums.pumpingPressure = (sums.grossPressure - sums.netPressure) as Pascals;
   sums.efficiency = s.fire ? sums.netWork / (sums.fuel * operating.fuel.heat) : 0;

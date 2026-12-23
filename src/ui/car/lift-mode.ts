@@ -33,7 +33,7 @@ import { clampPedal } from '../../drivetrain/elements.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
-import type { CentreReadings } from './centre-readings.ts';
+import { whole, type CentreReadings } from './centre-readings.ts';
 import { LiftDrive } from './lift-drive.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from './lift-keys.ts';
 import { liftReadings, type LiftReadings } from './lift-readings.ts';
@@ -66,7 +66,7 @@ const NOTE_S = 6;
 
 // Built once: the dash writes its figures every frame, and toLocaleString with options builds a formatter per call.
 const FORMATS = [0, 1, 2, 3].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
-const num = (v: number, digits = 0): string => FORMATS[digits]!.format(v);
+const num = (v: number, digits = 0): string => FORMATS[digits]!.format(digits ? v : whole(v));
 
 /** The lift's own column of the dash: the left wheel's brake, the auto clutch and the wheels' speeds. */
 const extraHtml = (): string => `<div class="lift-buttons">
@@ -101,8 +101,6 @@ export class LiftMode {
   /** How far up the car is, m, toward LIFT.heightM. */
   private height = 0;
   private starting = false;
-  private volume = 0.8;
-  private muted = false;
   private brakePointer = false;
   private brakeKey = false;
   private brakeValue = 0;
@@ -128,15 +126,13 @@ export class LiftMode {
 
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
+    ctx.audio.level.onChange(() => this.syncSound());
     this.carDash = new CarDash(
       { id: 'lift', speedNote: t('якби колеса торкались дороги'), extra: extraHtml() },
       {
         ignition: () => void this.toggleIgnition(),
-        mute: (muted) => this.setMuted(muted),
-        volume: (value) => {
-          this.volume = value;
-          this.setMuted(value === 0);
-        },
+        mute: (muted) => ctx.audio.level.setMuted(muted),
+        volume: (value) => ctx.audio.level.setVolume(value),
         gear: (name) => this.gear(name),
         throttle: (value) => this.drive?.setPedal(value),
         press: () => void this.pressThrottle(),
@@ -150,7 +146,7 @@ export class LiftMode {
       liftKeys({
         gas: (on) => this.carDash.pedal.holdKey(on),
         ignition: () => void this.toggleIgnition(),
-        mute: () => this.setMuted(!this.muted),
+        mute: () => ctx.audio.level.setMuted(!ctx.audio.level.muted),
         gear: (name) => this.gear(name),
         brake: (on) => (this.brakeKey = on),
         clutch: (on) => this.holdClutch(on, 'key'),
@@ -386,17 +382,13 @@ export class LiftMode {
     this.$('lift-clutch').setAttribute('aria-valuenow', String(pct));
   }
 
-  private setMuted(muted: boolean): void {
-    this.muted = muted;
-    this.syncSound();
-  }
-
-  /** The volume and the mute; muted, the audio thread stops and the main-thread copy steps the car on. */
+  /** The site's volume and mute; muted, the audio thread stops and the main-thread copy steps the car on. */
   private syncSound(): void {
     if (!this.lifted) return;
-    this.lifted.sound(this.volume, this.muted);
-    this.carDash.muted(this.muted);
-    this.carDash.volume(this.volume);
+    const { volume, muted } = this.ctx.audio.level;
+    this.lifted.silence(muted);
+    this.carDash.muted(muted);
+    this.carDash.volume(volume);
   }
 
   private async toggleIgnition(): Promise<void> {

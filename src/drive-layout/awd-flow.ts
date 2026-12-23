@@ -10,8 +10,8 @@
 // No DOM, no text.
 
 import { AWD_RIG_RPM, AWD_RIG_STEP, AwdRig, type AwdReadings } from '../drivetrain/awd-rig.ts';
-import { CENTRE_LOCK, COUPLING, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
-import type { AxleName } from '../drivetrain/awd-car.ts';
+import { CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, CENTRE_VISCOUS, COUPLING, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
+import type { AxleName, CentreDef } from '../drivetrain/awd-car.ts';
 import { CLUTCH, CRANK, FRICTION, memberIndex } from '../drivetrain/core.ts';
 import { twoAxleDrive, type DrivelineRecords, type TwoAxleDrive } from '../drivetrain/driveline.ts';
 import { PINION } from '../drivetrain/final-drive.ts';
@@ -20,6 +20,7 @@ import type { CentreLevels } from '../drivetrain/control/centre-level.ts';
 import { mapValue } from '../engine/torque-map.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
+import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm } from '../drivetrain/vectoring-axle.ts';
 import { wheelEnergy } from '../vehicle/wheel.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { buildOf, fourStock, type FourWheelSetup } from './edit-awd.ts';
@@ -62,10 +63,15 @@ export interface FourFlowReadings extends FlowReadings {
   /** What a Haldex-type coupling can hold now, N·m; 0 without one. */
   couplingNm: number;
   locked: boolean;
+  /** What the clutches of the rear wheels may hold now, left and right, N·m; null on a car without them. */
+  sideNm: readonly [number, number] | null;
 }
 
-/** The clutches the overlays light, in the order of OverlayFrame.clutchW. */
+/** The clutches the overlays light, in the order of OverlayFrame.clutchW; behind them each rear wheel's own, on a car that has them. */
 export const FOUR_CLUTCHES = ['clutch', 'centre', 'front-device', 'rear-device'] as const;
+
+/** The clutch of each rear wheel in the core. */
+const REAR_SIDES = [REAR + SIDE_CLUTCH_LEFT, REAR + SIDE_CLUTCH_RIGHT] as const;
 
 /** The least window the powers are averaged over, s, as in flow-rig.ts. */
 const WINDOW_S = 1 / 60;
@@ -73,7 +79,7 @@ const RAD = Math.PI / 30;
 /** The setup of a car with both axles driven as it is made, on a level dry road. */
 export function fourStockOf(records: DrivelineRecords, cgHeightM: number, levels: CentreLevels | null): DrivelineSetup {
   const { car } = records;
-  return { ...stockSetup({ def: { kind: 'open' }, cgHeightM, frontShare: car.body.frontShare }), four: fourStock(twoAxleDrive(records), levels) };
+  return { ...stockSetup({ def: { kind: 'open' }, cgHeightM, frontShare: car.body.frontShare }), four: fourStock(twoAxleDrive(records), levels, records.driveline.brake) };
 }
 
 export class TwoAxleFlow implements FlowRig {
@@ -85,6 +91,8 @@ export class TwoAxleFlow implements FlowRig {
   readonly fullNm: number;
   /** The axles whose shaft the picture shows, in the order of its shafts: the page sets it from the model's plan. */
   props: readonly AxleName[] = ['rear'];
+  /** Another centre in place of the setup's, for a scene that compares devices (split-run.ts); the next apply() takes it. */
+  centre: Partial<CentreDef> | null = null;
   private readonly own: AwdDrive;
   private current: DrivelineSetup;
   private readonly sum = newFlow();
@@ -92,7 +100,7 @@ export class TwoAxleFlow implements FlowRig {
   private carryS = 0;
   private readonly peak: PeakSlip;
   private readonly now: AwdReadings;
-  private ix!: { solver: object; crank: number; clutch: number; lock: number; centre: number[]; axles: [number[], number[]]; finals: [number, number]; shafts: [number, number]; pinions: [number, number] };
+  private ix!: { solver: object; crank: number; clutch: number; lock: number; centre: number[]; fluid: number; outputs: [number, number]; axles: [number[], number[]]; finals: [number, number]; shafts: [number, number]; pinions: [number, number] };
 
   /** `stock`: the height of the car's centre of mass and the levels of its centre lock, which its records do not hold. */
   constructor(records: DrivelineRecords, stock: { cgHeightM: number; levels: CentreLevels | null }) {
@@ -144,13 +152,17 @@ export class TwoAxleFlow implements FlowRig {
     const build = buildOf(four, this.own, stock);
     const { veh } = rig;
     // The level goes in with a build or under the moving car alike.
-    rig.setCentreLevel(build.level);
-    rig.setBuild(build.options, build.mode);
+    rig.setCentreLevel(this.centre ? 0 : build.level);
+    if (this.centre) rig.setBuild({ ...build.options, centre: this.centre }, 'torsen');
+    else rig.setBuild(build.options, build.mode);
     // The coupling of another axle or range winds nothing up standing still: the range changes only there, as in the car.
     if (rig.hasLowRange && rig.range !== four.range) {
       rig.setRange(four.range);
       if (was) this.again();
     }
+    rig.setRearLock(four.rearLock);
+    // A creeper goes in standing, as the range does.
+    rig.setGear(four.creeper ? rig.ad.crawler!.name : null);
     if (rig.veh !== veh) this.settle();
     rig.setMass({ frontShare: s.frontShare, cgHeightM: s.cgHeightM });
     if ((rig.brakes !== null) !== four.edl) rig.setBrakeControl(four.edl ? { edl: true, vectoring: false } : null);
@@ -202,6 +214,8 @@ export class TwoAxleFlow implements FlowRig {
       clutch: core.elements.ids.indexOf(CLUTCH),
       lock: core.elements.ids.indexOf(CENTRE_LOCK),
       centre: friction((id) => !own(id)),
+      fluid: core.springs.ids.indexOf(CENTRE_VISCOUS),
+      outputs: [memberIndex(core, CENTRE_FRONT), memberIndex(core, CENTRE_REAR)],
       axles: [friction((id) => axle(id, FRONT)), friction((id) => axle(id, REAR))],
       finals: [finalOf(FRONT), finalOf(REAR)],
       shafts: [core.springs.ids.indexOf(FRONT_SHAFT), core.springs.ids.indexOf(REAR_SHAFT)],
@@ -242,6 +256,7 @@ export class TwoAxleFlow implements FlowRig {
     rig.step();
     clutch += solver.energy[ix.clutch]!;
     for (const e of ix.centre) centre += solver.energy[e]!;
+    if (ix.fluid >= 0) centre += h * solver.springApplied[ix.fluid]! * (solver.memberSpeed(ix.outputs[0]) - solver.memberSpeed(ix.outputs[1]));
     for (const e of ix.axles[0]) front += solver.energy[e]!;
     for (const e of ix.axles[1]) rear += solver.energy[e]!;
     const engine = h * solver.driveTorque[ix.crank]! * solver.memberSpeed(ix.crank);
@@ -317,6 +332,7 @@ export class TwoAxleFlow implements FlowRig {
     res.frontPart = both > 5 ? Math.abs(d.frontShaftNm) / both : Number.NaN;
     res.frontOmega = d.frontOmega;
     res.rearOmega = d.rearOmega;
+    res.sideNm = rig.vectoring && [rig.vectoring.left, rig.vectoring.right];
     return res;
   }
 
@@ -329,7 +345,13 @@ export class TwoAxleFlow implements FlowRig {
     out.glowRear = shareOf(flow.axleW[1]!, fullW);
     const devices = (out.devices ??= [null, null]) as unknown as Array<FourWheelSetup['frontDevice'] | null>;
     devices[0] = this.four.frontDevice;
-    devices[1] = this.four.rearDevice;
+    devices[1] = this.four.rearLock ? 'locked' : this.four.rearDevice === 'twin-clutch' ? null : this.four.rearDevice;
+    const { vectoring } = this.rig;
+    if (!vectoring) return;
+    const most = sideClutchMaxNm(vectoring.unit);
+    const pressed = (out.sideClutches ??= [0, 0, 0, 0]) as number[];
+    pressed[2] = vectoring.left / most;
+    pressed[3] = vectoring.right / most;
   }
 
   overlay(out: OverlayFrame): void {
@@ -338,7 +360,14 @@ export class TwoAxleFlow implements FlowRig {
     out.clutchW[0] = flow.clutchW;
     out.clutchW[1] = flow.centreW;
     out.clutchW[2] = flow.axleDeviceW[0]!;
-    out.clutchW[3] = flow.axleDeviceW[1]!;
+    out.clutchW[3] = this.rig.vectoring ? 0 : flow.axleDeviceW[1]!;
+    if (!this.rig.vectoring) return;
+    const { solver } = this.rig.veh;
+    const { ids } = solver.core.elements;
+    for (const s of [0, 1] as const) {
+      const e = ids.indexOf(REAR_SIDES[s]);
+      out.clutchW[FOUR_CLUTCHES.length + s] = Math.abs(solver.torque[e]! * solver.slip[e]!);
+    }
   }
 }
 
@@ -353,10 +382,15 @@ export function awdPose(rig: AwdRig, out: DrivelineFrame): void {
   const grounds = out.grounds as DrivelineGround[];
   for (let k = 0; k < WHEELS; k++) grounds[k] = rig.ground(k);
   out.mode = rig.mode;
+  // Only a page of a car whose axle hangs on a coupling puts a viscous one in its place, and builds its body for that.
+  if (rig.mode === 'viscous') out.centre = 'viscous';
+  else delete out.centre;
   out.range = rig.range;
   out.locked = rig.mode === 'locked';
   const { device } = rig.ad.centre;
-  out.coupling = device.kind === 'coupling' && rig.mode === 'coupling' ? Math.min(1, solver.command[solver.core.elements.ids.indexOf(COUPLING)]! / device.maxNm) : 0;
+  const { hump } = rig;
+  if (hump) out.coupling = hump.capacity / hump.hump.maxNm;
+  else out.coupling = device.kind === 'coupling' && rig.mode === 'coupling' ? Math.min(1, solver.command[solver.core.elements.ids.indexOf(COUPLING)]! / device.maxNm) : 0;
 }
 
 /** Forces, slips, loads and the shafts' torques of an AwdRig for DrivelineOverlays: the halfshafts front and rear, then the shafts to `props`. */
@@ -367,8 +401,11 @@ export function awdOverlay(rig: AwdRig, peak: PeakSlip, props: readonly AxleName
   wheelsFromBus(bus, ad.tyre.set, peak, out);
   out.yawNm = driveYawNm(out.fx, [car.body.trackFrontM, car.body.trackRearM]);
   for (let i = 0; i < WHEELS; i++) {
-    out.shaftNm[i] = bus.driveNm[i]!;
-    out.shaftJ[i] = twistEnergyJ(bus.driveNm[i]!, (i < 2 ? ad.front : ad.rear).halfshaftStiffness);
+    const axle = i < 2 ? ad.front : ad.rear;
+    // The bus has the torque at the wheel: ahead of a hub reduction the halfshaft carries that much less.
+    const nm = bus.driveNm[i]! / (axle.hubRatio ?? 1);
+    out.shaftNm[i] = nm;
+    out.shaftJ[i] = twistEnergyJ(nm, axle.halfshaftStiffness);
   }
   props.forEach((axle, k) => {
     const spring = solver.core.springs.ids.indexOf(axle === 'front' ? FRONT_SHAFT : REAR_SHAFT);
@@ -385,7 +422,7 @@ export function fourShaftScales(ad: TwoAxleDrive): { fullNm: { half: number; pro
   const input = mapValue(ad.map, ad.map.wotNm, AWD_RIG_RPM);
   const box = Math.abs(ad.gears[0]!.ratio) * (ad.awd.transfer?.high ?? 1);
   return {
-    fullNm: { half: (input * box * ad.rear.ratio) / 4, prop: input * box },
+    fullNm: { half: (input * box * ad.rear.ratio) / (4 * (ad.rear.hubRatio ?? 1)), prop: input * box },
     stiffness: { half: ad.rear.halfshaftStiffness, prop: ad.rear.propshaft!.stiffness },
   };
 }
