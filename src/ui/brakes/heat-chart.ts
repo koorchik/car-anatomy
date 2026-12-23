@@ -49,11 +49,16 @@ export interface HeatChartData {
   now: HeatRecord;
   /** The run of the remembered set, or null. */
   a: HeatRecord | null;
-  /** The wheel drawn, and the boiling points of both fluids, °C. */
+  /** The same laps with the most and with the least air on the discs: between them lies what is estimated. */
+  band: { warm: HeatRecord; cool: HeatRecord } | null;
+  /** The wheel drawn. */
   wheel: number;
+  /** Boiling point of the fluid, and of the remembered set's where it is another, °C. */
   boils: number;
-  /** Whether the engineers' window belongs here: iron discs, on a track. */
+  boilsA: number | null;
+  /** Whether the engineers' window belongs here, for discs and not for drums, and whether the scale reaches up to it: on a track. */
   window: boolean;
+  track: boolean;
 }
 
 const BONE = '#ece6d6';
@@ -162,7 +167,7 @@ export class HeatChart {
 
   private drawLayer(): void {
     this.dirty = false;
-    const { now, a, wheel, boils, window: ap } = this.data!;
+    const { now, a, band, wheel, boils, boilsA, window: ap, track } = this.data!;
     const { w, h } = this;
     const c = this.layer.getContext('2d')!;
     const dpr = this.layer.width / w;
@@ -171,13 +176,14 @@ export class HeatChart {
     c.font = FONT;
     c.lineJoin = 'round';
     const upper = Math.round(UPPER * (h - GAP));
-    const top = heatScale(Math.max(hottestFace(now, wheel), a ? hottestFace(a, wheel) : 0), boils, ap);
+    const top = heatScale(Math.max(hottestFace(now, wheel), a ? hottestFace(a, wheel) : 0, band ? hottestFace(band.warm, wheel) : 0), Math.max(boils, boilsA ?? 0), track);
     const y = (celsius: number): number => 2 + (upper - 3) * (1 - celsius / top);
     const right = w - LEFT;
 
     if (ap && top > AP_WINDOW.from) {
       c.fillStyle = BAND;
-      c.fillRect(LEFT, y(AP_WINDOW.to), right, y(AP_WINDOW.from) - y(AP_WINDOW.to));
+      const to = y(Math.min(top, AP_WINDOW.to));
+      c.fillRect(LEFT, to, right, y(AP_WINDOW.from) - to);
     }
     c.textBaseline = 'middle';
     c.textAlign = 'right';
@@ -225,6 +231,16 @@ export class HeatChart {
       c.setLineDash([]);
     };
 
+    if (band) {
+      const bulk = heatWheelChannel('bulk', wheel);
+      c.beginPath();
+      for (let i = 0; i < band.warm.samples; i++) c.lineTo(LEFT + this.axis!.x(band.warm.data[i * HEAT_STRIDE]!) * right, y(band.warm.data[i * HEAT_STRIDE + bulk]!));
+      for (let i = band.cool.samples - 1; i >= 0; i--) c.lineTo(LEFT + this.axis!.x(band.cool.data[i * HEAT_STRIDE]!) * right, y(band.cool.data[i * HEAT_STRIDE + bulk]!));
+      c.globalAlpha = 0.3;
+      c.fillStyle = HEAT_CURVE.bulk;
+      c.fill();
+      c.globalAlpha = 1;
+    }
     draw(now, heatCarChannel('decel'), (v) => base - (low * Math.min(DECEL_TOP, Math.max(0, v / G))) / DECEL_TOP, HEAT_CURVE.decel, 0, [], true);
     draw(now, heatCarChannel('pedalN'), (v) => base - (low * Math.min(PEDAL_TOP, v)) / PEDAL_TOP, HEAT_CURVE.pedal, 1.2);
     draw(now, heatWheelChannel('surface', wheel), y, HEAT_CURVE.surface, 1);
@@ -235,12 +251,16 @@ export class HeatChart {
       draw(a, heatWheelChannel('fluid', wheel), y, HEAT_CURVE.remembered, 1.2, [2, 3]);
     }
     c.setLineDash([7, 4]);
-    c.strokeStyle = BRAKE_FLUID.fluid;
     c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(LEFT, y(boils));
-    c.lineTo(w, y(boils));
-    c.stroke();
+    const boiling = (celsius: number, color: string): void => {
+      c.strokeStyle = color;
+      c.beginPath();
+      c.moveTo(LEFT, y(celsius));
+      c.lineTo(w, y(celsius));
+      c.stroke();
+    };
+    if (boilsA !== null && boilsA !== boils) boiling(boilsA, HEAT_CURVE.remembered);
+    boiling(boils, BRAKE_FLUID.fluid);
     c.setLineDash([]);
 
     this.words = [];
@@ -254,6 +274,6 @@ export class HeatChart {
     // Little room for words on a phone: the panel has the boiling point, and the window's own is the longer.
     const small = upper < 70;
     say(small ? t('кипить') : t('рідина кипить, {n} °C', { n: num(boils) }), LEFT + 5, Math.max(9, y(boils) - 8), BRAKE_FLUID.fluid);
-    if (ap && !small && top > AP_WINDOW.from) say(t('чавун на треку: 400–600 °C'), LEFT + 5, y(AP_WINDOW.to) + 9, DIM);
+    if (ap && !small && top > AP_WINDOW.from) say(t('чавун на треку: 400–600 °C'), LEFT + 5, y(Math.min(top, AP_WINDOW.to)) + 9, DIM);
   }
 }

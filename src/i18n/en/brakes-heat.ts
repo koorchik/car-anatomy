@@ -78,6 +78,7 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'колодки': 'pads',
   '{m} хв {s} с': '{m} min {s} s',
   'Стоп {n} з {all}': 'Stop {n} of {all}',
+  'Гальмує внизу': 'Braking at the foot',
   'Коло {n} з {all}': 'Lap {n} of {all}',
   'Спуск, {time}': 'Descent, {time}',
   'Стоїть {time}': 'Parked {time}',
@@ -85,7 +86,7 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'Диск, найбільше': 'Rotor, hottest',
   'Гальмівна рідина, найбільше': 'Brake fluid, hottest',
   'Рідина кипить на': 'The fluid boils at',
-  'Перший стоп': 'First stop',
+  'Перший стоп, {n}–0 км/год': 'First stop, {n}–0 km/h',
   'Десятий стоп': 'Tenth stop',
   'Сила на педалі в десятому': 'Pedal force in the tenth',
   'Енергію взяли гальма': 'Energy taken by the brakes',
@@ -98,13 +99,18 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
     '{where}, the fluid has reached {t} °C, and it boils at {b} °C. The foot squeezes vapor instead of pressing the pads: 150 N moves the pedal {now} mm instead of {sound}.',
   'Вона вже стоїть на підлозі.': 'It is already on the floor.',
   'Колодки перегрілися: педаль тверда, а авто гальмує слабше': 'The pads are overheated: the pedal is hard, but the car brakes less',
-  'На {t} °C вони мають тертя {mu} замість {cold}. Рідина ціла, тож хід педалі звичайний, але тиснути треба сильніше.':
-    'At {t} °C their friction is {mu} instead of {cold}. The fluid is sound, so the pedal travels as usual but takes a harder push.',
+  'Колодки перегрілися: педаль тверда, тиснути треба сильніше': 'The pads are overheated: the pedal is hard and takes a harder push',
+  'На {t} °C вони мають тертя {mu} замість {cold}. Рідина ціла, тож хід педалі звичайний.':
+    'At {t} °C their friction is {mu} instead of {cold}. The fluid is sound, so the pedal travels as usual.',
+  'Щоб сповільнюватися так само, треба тиснути сильніше.': 'To slow down as before, the foot has to press harder.',
   'Нога вже тисне 500 Н, і гальмам бракує ще {g}.': 'The foot already presses with 500 N, and the brakes are still {g} short.',
   'Диск холоне, а рідина ще гріється': 'The rotor is cooling, but the fluid is still heating up',
   'Барабан холоне, а рідина ще гріється': 'The drum is cooling, but the fluid is still heating up',
-  'Вітру немає, і жар іде через колодки в {where}. Зараз рідина має {t} °C, найгарячішою буде за {m} після зупинки: {peak} °C. Тому після швидкої їзди краще проїхати трохи повільно, а не ставати одразу.':
-    'There is no wind, and the heat goes through the pads into the {where}. The fluid is at {t} °C now and will be hottest {m} after the stop: {peak} °C. That is why after fast driving it is better to go slowly for a while than to park at once.',
+  'Вітру немає, і жар іде через колодки в {where}.': 'There is no wind, and the heat goes through the pads into the {where}.',
+  'Зараз рідина має {t} °C, а за {m} після зупинки матиме {peak} °C.': 'The fluid is at {t} °C now, and {m} after the stop it will be at {peak} °C.',
+  'Зараз рідина має {t} °C, найгарячішою буде за {m} після зупинки: {peak} °C.': 'The fluid is at {t} °C now and will be hottest {m} after the stop: {peak} °C.',
+  'Тому після швидкої їзди краще проїхати трохи повільно, а не ставати одразу.':
+    'That is why after fast driving it is better to go slowly for a while than to park at once.',
   'колісний циліндр': 'wheel cylinder',
   'супорт': 'caliper',
   '{n} хвилину': '{n} minute',
@@ -113,12 +119,20 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'Що відомо про GT4 на треку': 'What is known about the GT4 on track',
   'Температур його дисків на треку ніхто не опублікував. Тут їх рахує модель, підібрана на вимірах Volvo, тож це приблизні числа, а не покази датчика. Опубліковано лише правило AP Racing: чавунні диски на гонці тримають у межах 400–600 °C. Для кераміки такого вікна ми не знайшли.':
     'Nobody has published the temperatures of its rotors on track. Here a model fitted to Volvo’s measurements works them out, so they are approximate and not a sensor’s readings. The only published guide is AP Racing’s rule: in a race, iron rotors are kept between 400 and 600 °C. We found no such window for ceramic ones.',
+  'Скільки повітря дістають диски справжнього GT4, теж не опубліковано. Тому на колах за кривою диска лежить смуга: вгорі без повітроводів, унизу з трековими.':
+    'How much air the rotors of the real GT4 get is not published either. That is why on the laps a band lies behind the rotor’s curve: no ducts at the top, track ducts at the bottom.',
+  'з трековими повітроводами й без': 'with track ducts and without',
+  '{from}–{to} °C': '{from}–{to} °C',
+  'швидкість на колі лишається та сама, тож гальма мають більше роботи': 'the speed on the lap stays the same, so the brakes have more work',
   'Чи холодніша кераміка': 'Does ceramic run cooler',
   'Керамічний диск удвічі легший, тож за один стоп гріється сильніше за чавунний. На спокійних колах він трохи холодніший, бо більший і віддає більше тепла, а на межі різниця зникає.':
     'A ceramic rotor weighs half as much, so a single stop heats it more than an iron one. On calmer laps it runs slightly cooler, because it is larger and gives off more heat, but at the limit the difference disappears.',
   'Чому тепло барабана йде в маточину': 'Why a drum’s heat goes into the hub',
   'Тертя йде всередині барабана, а вітер обдуває його лише зовні. Каналів, як у вентильованого диска, немає, тож більше тепла забирають маточина й колодки, ніж повітря.':
     'The rubbing happens inside the drum, but the wind reaches only its outside. It has no vanes like a vented rotor, so the hub and the shoes take more heat than the air does.',
+  'Чому шлях міняється від стопу до стопу': 'Why the distance changes from stop to stop',
+  'Передні барабани гріються сильніше, їхні накладки втрачають тертя, і дедалі більше гальмує зад. ABS тут немає, тож водій тисне лише доти, доки одна з осей не готова заблокуватися. Без вантажу це задня, і десятий стоп виходить довшим.':
+    'The front drums heat up more, their linings lose friction, and the rear does more and more of the braking. There is no ABS here, so the driver presses only until one of the axles is about to lock. Without a load it is the rear one, and the tenth stop comes out longer.',
   'Мотори тут не допомагають': 'The motors do not help here',
   'Заїзди рахують лише колодки. У справжньої Tesla частину енергії забирають мотори, найбільше на спуску, і диски лишаються холоднішими.':
     'The runs count the pads alone. In a real Tesla the motors take part of the energy, most of all on a descent, and the rotors stay cooler.',

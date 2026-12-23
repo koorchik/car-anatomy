@@ -9,8 +9,13 @@ import type { RunAnswer, RunMessage } from '../../brakes/runs/serve.ts';
 import type { HeatRequest } from '../../data/brake-heat.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 
-/** What a run is for: the brakes set now, the ones remembered as A, or a run the visitor may ask for next. Each has one at a time. */
-export type HeatSlot = 'now' | 'a' | 'next';
+/**
+ * What a run is for: the brakes set now, the ones remembered as A, both ends of the estimate's band, or a run the visitor
+ * may ask for next. Each has one at a time.
+ */
+export type HeatSlot = 'now' | 'a' | 'warm' | 'cool' | 'next';
+/** These wait for nobody's eyes: the worker does one run after another, so a run wanted now drops them. */
+export const LATER = ['warm', 'cool', 'next'] as const satisfies readonly HeatSlot[];
 export type HeatListener = (record: HeatRecord, whole: boolean) => void;
 
 interface Job {
@@ -22,7 +27,7 @@ interface Job {
 }
 
 /** The runs kept: a run of laps with its stand is some megabytes. */
-const KEEP = 8;
+const KEEP = 12;
 /** Of the page's thread at a time, ms, where there is no worker. */
 const HERE_MS = 8;
 
@@ -39,6 +44,7 @@ export class HeatRunner {
   ask(slot: HeatSlot, request: HeatRequest, listener: HeatListener): void {
     const key = JSON.stringify(request);
     this.forget(slot, key);
+    if (slot === 'now') for (const later of LATER) this.forget(later, key);
     const hit = this.kept.get(key);
     if (hit) {
       // The last asked for is the last to go.

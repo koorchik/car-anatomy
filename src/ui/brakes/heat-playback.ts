@@ -23,8 +23,13 @@ export class HeatPlayback {
   private end = 0;
   private halt = Infinity;
 
-  /** A record, or the first part of one: then its last moment is not the run's. */
-  load(record: HeatRecord, whole: boolean): void {
+  /**
+   * A record, or the first part of one: then its last moment is not the run's. A part that ends before the moment shown is
+   * refused, or a pad changed on the sixth lap would throw the visitor back to the first: false, and the record of before
+   * plays on until the whole one is here.
+   */
+  load(record: HeatRecord, whole: boolean): boolean {
+    if (!whole && this.at > heatDuration(record)) return false;
     const halt = whole ? (record.result.standsAt ?? heatDuration(record)) : Infinity;
     // Another pad or tyre makes the run a little longer or shorter: the car that stood still stands.
     const stood = this.at - this.halt;
@@ -33,6 +38,7 @@ export class HeatPlayback {
     this.halt = halt;
     this.end = heatDuration(record);
     this.at = Math.min(this.at, this.end);
+    return true;
   }
 
   restart(state: PlaybackState): void {

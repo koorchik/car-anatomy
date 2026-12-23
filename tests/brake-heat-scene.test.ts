@@ -16,9 +16,9 @@ import { AP_WINDOW, heatScale, RUN_SHARE, timeAxis } from '../src/ui/brakes/heat
 import { HeatFailures, type HeatFailure } from '../src/ui/brakes/heat-failure.ts';
 import { lapPower } from '../src/ui/brakes/heat-map.ts';
 import { HeatPlayback, READABLE_PACE, STAND_PACE } from '../src/ui/brakes/heat-playback.ts';
-import { HeatRunner } from '../src/ui/brakes/heat-runner.ts';
+import { HeatRunner, LATER, type HeatSlot } from '../src/ui/brakes/heat-runner.ts';
 import { clampHeat, descentMaxKmh, factoryHeat, heatControls, heatFromQuery, heatQuery, heatRequest, heatSpec, runsOf, STAND, type HeatPage, type HeatSetup } from '../src/ui/brakes/heat-setup.ts';
-import { failureCard, heatFigures, soakCard } from '../src/ui/brakes/heat-words.ts';
+import { failureCard, fluidPeak, heatFigures, highest, phaseText, soakCard } from '../src/ui/brakes/heat-words.ts';
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
 import { readChanges, writeChanges } from '../src/ui/brakes/setup.ts';
 import { TEST_CIRCUIT, buildTrack } from '../src/vehicle/track.ts';
@@ -40,6 +40,19 @@ const shown = (setup: HeatSetup, page: HeatPage): number[] => heatFigures(runOf(
 
 const fixed = pageOf('fixed');
 const drum = pageOf('drum');
+
+/** The kinds of failure over a run, and one of each. */
+const failuresOf = (setup: HeatSetup, page: HeatPage): Map<string, { at: number; failure: HeatFailure }> => {
+  const r = runOf(setup, page);
+  const failures = new HeatFailures(heatSpec(setup, page));
+  const m = newHeatMoment();
+  const out = new Map<string, { at: number; failure: HeatFailure }>();
+  for (let t = 0; t <= heatDuration(r); t += 1) {
+    const failure = failures.at(sampleHeat(r, t, m));
+    if (failure) out.set(failure.kind, { at: t, failure });
+  }
+  return out;
+};
 
 describe('the scene on the pages', () => {
   it('is a row of the scenes and is offered on all four pages', () => {
@@ -140,6 +153,23 @@ describe('the playback', () => {
     expect(p.standing).toBe(true);
   });
 
+  it('refuses the first lap of another set while a later one is shown', () => {
+    const setup = setupOf(fixed, { run: 'laps', laps: 3 });
+    const run = heatRunOf(heatRequest({ ...setup, pad: 'race' }, fixed));
+    let part: HeatRecord | null = null;
+    while (!run.advance(5)) part ??= run.early();
+    const p = new HeatPlayback();
+    p.toggle();
+    const before = runOf(setup, fixed);
+    expect(p.load(before, true)).toBe(true);
+    const inTheThird = before.result.laps[2]!.at + 10;
+    p.seek(inTheThird);
+    expect(p.load(part!, false)).toBe(false);
+    expect([p.at, p.state]).toEqual([inTheThird, 'playing']);
+    expect(p.load(run.finish(), true)).toBe(true);
+    expect(p.at).toBe(inTheThird);
+  });
+
   it('keeps a standing car standing over a change of the brakes, and sets the other set beside it by the same rule', () => {
     const longer = runOf(setupOf(page, { ducts: 'track', bootKg: 200 }), page);
     const p = new HeatPlayback();
@@ -191,19 +221,6 @@ describe('what the runs teach', () => {
     expect(sampleHeat(r, fluidAt, m).bulk[0]).toBeLessThan(disc / 2);
   });
 
-  /** The kinds of failure over a run, and one of each. */
-  const failuresOf = (setup: HeatSetup, page: HeatPage): Map<string, { at: number; failure: HeatFailure }> => {
-    const r = runOf(setup, page);
-    const failures = new HeatFailures(heatSpec(setup, page));
-    const m = newHeatMoment();
-    const out = new Map<string, { at: number; failure: HeatFailure }>();
-    for (let t = 0; t <= heatDuration(r); t += 1) {
-      const failure = failures.at(sampleHeat(r, t, m));
-      if (failure) out.set(failure.kind, { at: t, failure });
-    }
-    return out;
-  };
-
   it('old fluid boils after the stop, and the pedal goes further for the same foot', () => {
     const setup = setupOf(fixed, { option: 'iron', run: 'laps', pace: 1, old: true });
     const { at, failure } = failuresOf(setup, fixed).get('boiling')!;
@@ -231,11 +248,47 @@ describe('the cards', () => {
       { kind: 'boiling', axle: 'front', fluid: 169, boils: 155, travel: 0.08, sound: 0.02, floored: true },
       { kind: 'fade', axle: 'rear', surface: 700, mu: 0.25, cold: 0.4, missing: 0.5, legOut: true },
     ];
-    for (const { title, text } of [...failures.map((f) => failureCard(f)), ...[1, 3, 9].map((min) => soakCard(100, 60 * min, 130, min === 3))]) {
+    for (const { title, text } of [...failures.map((f) => failureCard(f)), ...[1, 3, 9].map((min) => soakCard(100, 60 * min, 130, min === 9, min === 3))]) {
       expect(title).not.toMatch(/[{}]|NaN|undefined/);
       expect(text).not.toMatch(/[{}]|NaN|undefined/);
     }
-    expect(soakCard(100, 180, 130, false).text).toContain('3 хвилини');
+    expect(soakCard(100, 180, 130, false, false).text).toContain('найгарячішою буде за 3 хвилини');
+    // The record ends while the fluid still gets hotter: that is not its peak.
+    expect(soakCard(100, 900, 130, true, false).text).not.toContain('найгарячішою');
+  });
+
+  it('say that the car slows less only when the leg has no more', () => {
+    const fade = { kind: 'fade', axle: 'front', surface: 500, mu: 0.3, cold: 0.4, missing: 0, legOut: false } as const;
+    expect(failureCard(fade).title).not.toContain('гальмує слабше');
+    expect(failureCard({ ...fade, missing: 1, legOut: true }).title).toContain('гальмує слабше');
+    // The E30's tenth stop on hot street pads is as long as its first: the foot pays, not the road.
+    const page = pageOf('floating');
+    const setup = setupOf(page, {});
+    const { stops } = runOf(setup, page).result;
+    expect([...failuresOf(setup, page).keys()]).toEqual(['fade']);
+    expect(stops[9]!.metres).toBeCloseTo(stops[0]!.metres, 1);
+    expect(stops[9]!.pedalN).toBeGreaterThan(1.15 * stops[0]!.pedalN);
+  });
+
+  it('name what the car does, and from what speed it stops', () => {
+    const at = (setup: HeatSetup, page: HeatPage, before: number): string => {
+      const r = runOf(setup, page);
+      return phaseText(sampleHeat(r, r.result.standsAt! - before, newHeatMoment()), setup.run, 10, r.result.standsAt, before === 0);
+    };
+    expect(at(setupOf(drum, {}), drum, 1)).toBe('Стоп 10 з 10');
+    expect(at(setupOf(drum, { run: 'descent' }), drum, 1)).toBe('Гальмує внизу');
+    expect(at(setupOf(drum, {}), drum, 0)).toBe('Стоїть 0 хв 00 с');
+    // The car of the drums does not reach 100 km/h.
+    const first = (page: HeatPage): string => heatFigures(runOf(setupOf(page, {}), page), 'stops', 'front', 230).find((f) => f.id === 'first')!.label;
+    expect([first(drum), first(fixed)]).toEqual(['Перший стоп, 80–0 км/год', 'Перший стоп, 100–0 км/год']);
+  });
+
+  it('give the peak of the fluid of the brake shown', () => {
+    const r = runOf(setupOf(fixed, { run: 'laps' }), fixed);
+    const [front, rear] = [fluidPeak(r, 0), fluidPeak(r, 2)];
+    expect(front.celsius).toBeCloseTo(r.result.fluidMax, 3);
+    expect(front.celsius).toBeGreaterThan(rear.celsius + 30);
+    for (const { at, rising } of [front, rear]) expect(rising).toBe(at === heatDuration(r));
   });
 });
 
@@ -255,7 +308,31 @@ describe('the runner', () => {
   });
 });
 
+describe('the runner’s queue', () => {
+  it('lets a run wanted now go before what may be asked for later', async () => {
+    const page = pageOf('floating');
+    const runner = new HeatRunner();
+    const heard: string[] = [];
+    const ask = (slot: HeatSlot, bootKg: number): Promise<void> => new Promise((done) => runner.ask(slot, heatRequest(setupOf(page, { bootKg }), page), (_, whole) => whole && (heard.push(`${slot} ${bootKg}`), done())));
+    for (const [i, slot] of LATER.entries()) void ask(slot, 50 + 10 * i);
+    // The one of them that has become the run wanted goes on.
+    const last = 50 + 10 * (LATER.length - 1);
+    await ask('now', last);
+    expect(heard).toEqual([`next ${last}`, `now ${last}`]);
+  });
+});
+
 describe('the chart and the lap', () => {
+  it('puts the laps between the estimates of their ducts', () => {
+    const top = (ducts: HeatSetup['ducts']): number => highest(runOf(setupOf(fixed, { run: 'laps', ducts }), fixed), 'bulk', 0);
+    expect(top('track')).toBeLessThan(top('weak') - 20);
+    expect(top('weak')).toBeLessThan(top('none') - 20);
+    const [warm, cool] = (['none', 'track'] as const).map((ducts) => runOf(setupOf(fixed, { run: 'laps', ducts }), fixed));
+    const setup = setupOf(fixed, { run: 'laps' });
+    const rows = heatFigures(runOf(setup, fixed), 'laps', 'front', 230, false, { warm: warm!, cool: cool! });
+    expect(rows.find((f) => f.id === 'band')!.value).toBe(`${Math.round(top('track'))}–${Math.round(top('none'))} °C`);
+  });
+
   it('gives the stand a part of the width, and finds the time under a finger', () => {
     const axis = timeAxis(100, 1000);
     expect(axis.x(100)).toBe(RUN_SHARE);

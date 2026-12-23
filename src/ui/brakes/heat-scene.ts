@@ -8,6 +8,7 @@
 
 import { boilingPoint } from '../../brakes/fluid.ts';
 import { HEAT_CAR, HEAT_STRIDE, heatCarChannel, newHeatMoment, sampleHeat, type HeatMoment, type HeatRecord } from '../../brakes/runs/heat-record.ts';
+import { TEN_STOPS_RUN } from '../../brakes/runs/protocols.ts';
 import type { BrakeSpec, DiscFace, PadCompound } from '../../brakes/spec.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -27,12 +28,12 @@ import { HeatChart } from './heat-chart.ts';
 import { HeatFailures } from './heat-failure.ts';
 import { HeatMap } from './heat-map.ts';
 import { HeatPlayback } from './heat-playback.ts';
-import { HeatRunner } from './heat-runner.ts';
+import { HeatRunner, LATER } from './heat-runner.ts';
 import {
   AXLES, BRAKES_PART, clampHeat, descentMaxKmh, DUCTS, FACES, factoryHeat, FLUIDS, GEARS, HEAT_RANGES, heatControls, heatFromQuery, heatQuery, heatRequest, HEAT_RUNS, heatSpec, PADS, runsOf, sameBrakes,
   type Ducts, type Gear, type HeatNumber, type HeatPage, type HeatRunKind, type HeatSetup,
 } from './heat-setup.ts';
-import { discsName, ductsName, endName, faceName, failureCard, gearName, heatFigures, heatNotesHtml, padName, phaseText, runName, soakCard, wayName } from './heat-words.ts';
+import { discsName, ductsName, endName, faceName, failureCard, fluidPeak, gearName, heatFigures, heatNotesHtml, padName, phaseText, runName, soakCard, wayName, type HeatBand } from './heat-words.ts';
 import type { SceneBody } from './lazy-scene.ts';
 import type { SceneHost } from './scene.ts';
 import { tyresOf } from './setup.ts';
@@ -98,8 +99,13 @@ export class HeatScene implements SceneBody {
   private a: HeatSetup | null = null;
   private record: HeatRecord | null = null;
   private recordA: HeatRecord | null = null;
+  /** The same laps without ducts and with a track's: what is not known of the car's own lies between them. */
+  private warm: HeatRecord | null = null;
+  private cool: HeatRecord | null = null;
   private whole = false;
   private prepared = false;
+  /** The pace that the dash has told. */
+  private toldPace = NaN;
   private failures!: HeatFailures;
   private model: HeatModel | null = null;
   private modelKey = '';
@@ -112,6 +118,8 @@ export class HeatScene implements SceneBody {
   private asking = 0;
   private cardFor = 0;
   private readIn = 0;
+  /** Of the fluid in the brake shown, over the whole run. */
+  private peak: ReturnType<typeof fluidPeak> | null = null;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // ---- The markup ----
@@ -267,10 +275,10 @@ export class HeatScene implements SceneBody {
     window.clearTimeout(this.asking);
     this.runner.forget('now');
     this.runner.forget('a');
-    this.runner.forget('next');
+    for (const later of LATER) this.runner.forget(later);
     this.card.show(false);
     this.model = null;
-    this.record = this.recordA = null;
+    this.record = this.recordA = this.warm = this.cool = null;
   }
 
   press(on: boolean): void {
@@ -334,11 +342,12 @@ export class HeatScene implements SceneBody {
     const before = anew ? null : this.setup;
     this.setup = setup;
     this.failures = new HeatFailures(heatSpec(setup, this.page));
-    if (before && before.run !== setup.run && this.playback.state !== 'playing') this.playback.restart('ready');
+    if (before && before.run !== setup.run) this.playback.restart(this.playback.state === 'playing' ? 'playing' : 'ready');
     window.clearTimeout(this.asking);
     if (before && before.run === setup.run) this.asking = window.setTimeout(() => this.ask(), ASK_AFTER_MS);
     else {
       this.record = this.recordA = null;
+      this.whole = false;
       this.ask();
     }
     this.showModel();
@@ -347,11 +356,15 @@ export class HeatScene implements SceneBody {
 
   private ask(): void {
     const { setup, a, page } = this;
+    this.warm = this.cool = null;
     this.runner.ask('now', heatRequest(setup, page), (record, whole) => {
+      if (!this.playback.load(record, whole)) return;
       this.record = record;
       this.whole = whole;
-      this.playback.load(record, whole);
-      if (whole) this.prepareLaps();
+      if (whole) {
+        this.askBand();
+        this.prepareLaps();
+      }
       this.showRecords();
     });
     if (!a) {
@@ -360,26 +373,57 @@ export class HeatScene implements SceneBody {
     }
     // The run follows the page: only the brakes are A's own.
     const then = { ...setup, ...Object.fromEntries(BRAKES_PART.map((key) => [key, a[key]])) };
-    this.runner.ask('a', heatRequest(then, page), (record) => {
+    this.runner.ask('a', heatRequest(then, page), (record, whole) => {
+      // What stands beside the run would stop with the first lap.
+      if (!whole && this.recordA) return;
       this.recordA = record;
       this.showRecords();
     });
+  }
+
+  /** Nobody knows the ducts of the car for the track, so its laps are shown with the most and with the least they may be [estimate]. */
+  private askBand(): void {
+    const { setup, page } = this;
+    if (setup.run !== 'laps') return;
+    for (const [end, ducts] of [['warm', 'none'], ['cool', 'track']] as const) {
+      this.runner.ask(end, heatRequest({ ...setup, ducts }, page), (record, whole) => {
+        if (!whole) return;
+        this[end] = record;
+        if (this.warm && this.cool) this.showRecords();
+      });
+    }
+  }
+
+  private get band(): HeatBand | null {
+    const { warm, cool } = this;
+    return warm && cool ? { warm, cool } : null;
   }
 
   /** The first lap wants the engine, the gearbox and the site's lap worked out: done while the visitor looks at the stops, the laps start at once. */
   private prepareLaps(): void {
     const { setup, page } = this;
     if (!page.laps || this.prepared) return;
-    this.prepared = true;
-    if (setup.run !== 'laps') this.runner.ask('next', heatRequest({ ...setup, run: 'laps' }, page), () => undefined);
+    if (setup.run === 'laps') this.prepared = true;
+    // A change of the brakes meanwhile drops it, and then it is asked for again.
+    else this.runner.ask('next', heatRequest({ ...setup, run: 'laps' }, page), (_, whole) => (this.prepared ||= whole));
   }
 
   /** The chart, the map and the figures of new records. */
   private showRecords(): void {
     const { record, recordA, setup, page, a } = this;
     if (!record) return;
-    this.chart.show({ now: record, a: a ? recordA : null, wheel: this.wheel, boils: boilingPoint(heatSpec(setup, page).fluid), window: setup.run === 'laps' });
+    this.chart.show({
+      now: record,
+      a: a ? recordA : null,
+      band: this.band,
+      wheel: this.wheel,
+      boils: this.failures.boils,
+      boilsA: a && boilingPoint(heatSpec(a, page).fluid),
+      window: !this.isDrum,
+      track: setup.run === 'laps',
+    });
     if (setup.run === 'laps') this.map.show(record);
+    this.peak = this.whole ? fluidPeak(record, this.wheel) : null;
     this.readIn = 0;
     this.writeAction();
     this.writeSummary();
@@ -419,7 +463,7 @@ export class HeatScene implements SceneBody {
     const pace = playback.pace(setup.run, time.mode, time.factor);
     const before = playback.state;
     const went = record ? playback.advance(dt * pace) : 0;
-    if (playback.state !== before) this.writeAction();
+    if (playback.state !== before || pace !== this.toldPace) this.writeAction();
     this.draw(dt, went > 0 ? this.turned(dt) : 0);
     time.clock(record ? this.moment.t : null);
     this.chart.move(playback.at);
@@ -449,8 +493,10 @@ export class HeatScene implements SceneBody {
       if (recordA) sampleHeat(recordA, playback.beside(recordA), momentA);
       else cold(momentA);
     }
+    // The air and the bubbles stand while the time does.
+    const flows = playback.state === 'paused' || this.calm.matches ? 0 : dt;
     this.spin = (this.spin + turned) % (2 * Math.PI);
-    model.update({ spin: this.spin, turned, dt, moments: model.units.length > 1 ? [momentA, moment] : [moment] });
+    model.update({ spin: this.spin, turned, dt: flows, moments: model.units.length > 1 ? [momentA, moment] : [moment] });
   }
 
   // ---- What the page says ----
@@ -469,6 +515,8 @@ export class HeatScene implements SceneBody {
     put('brk-h-pace-value', t('{n} %', { n: num(100 * setup.pace) }));
     put('brk-h-pace-note', t('яку частку зчеплення шин бере водій; 100 % — межа'));
     put('brk-h-bootKg-value', t('{n} кг', { n: num(setup.bootKg) }));
+    // The lap of the site is driven without a load, and the brakes are what is asked here.
+    put('brk-h-bootKg-note', setup.run === 'laps' ? t('швидкість на колі лишається та сама, тож гальма мають більше роботи') : '');
     put('brk-h-gear-note', setup.gear === 'n' ? t('авто тримають самі гальма') : t('двигун бере частину роботи на себе'));
     put('brk-h-old-note', setup.old ? t('увібрала 3,7 % води й кипить на {n} °C', { n: num(this.failures.boils) }) : t('без води, кипить на {n} °C', { n: num(this.failures.boils) }));
     put('brk-h-ducts-note', t('оцінка: +25 або +50 % до обдуву'));
@@ -502,6 +550,7 @@ export class HeatScene implements SceneBody {
     const label = { ready: runName(setup.run), playing: t('Пауза'), paused: t('Далі'), stopped: t('Стати й чекати'), done: t('Ще раз') }[state];
     action.setLabel(label, state === 'playing');
     const pace = playback.pace(setup.run, host.ctx.time.mode, host.ctx.time.factor);
+    this.toldPace = pace;
     action.setStatus(!record ? t('Рахуємо заїзд…') : state === 'playing' ? t('Час іде ×{n}', { n: num(pace, pace < 1 ? 2 : 0) }) : state === 'stopped' ? t('Авто щойно зупинилося') : '');
     const stand = host.el<HTMLButtonElement>('brk-h-stand');
     stand.disabled = !this.whole || state === 'stopped';
@@ -513,7 +562,7 @@ export class HeatScene implements SceneBody {
     if (!record) return;
     const degrees = (v: number): string => t('{n} °C', { n: num(v) });
     const { result } = record;
-    put('brk-h-phase', phaseText(m, setup.run === 'laps' ? setup.laps : 10, result.standsAt) + (playback.standing ? '' : `, ${t('{n} км/год', { n: num(m.v * 3.6) })}`));
+    put('brk-h-phase', phaseText(m, setup.run, setup.run === 'laps' ? setup.laps : TEN_STOPS_RUN.stops, result.standsAt, playback.standing) + (playback.standing ? '' : `, ${t('{n} км/год', { n: num(m.v * 3.6) })}`));
     put('brk-h-now-bulk', degrees(m.bulk[wheel]!));
     put('brk-h-now-surface', degrees(m.surface[wheel]!));
     put('brk-h-now-fluid', degrees(m.fluid[wheel]!));
@@ -532,19 +581,18 @@ export class HeatScene implements SceneBody {
   }
 
   private writeCard(passed: number): void {
-    const { card, record, moment: m, playback } = this;
+    const { card, record, peak, moment: m, playback } = this;
     const failure = record && playback.state !== 'ready' ? this.failures.at(m) : null;
     this.cardFor = failure ? CARD_STAYS_S : playback.state === 'playing' ? this.cardFor - passed : this.cardFor;
     if (failure) card.set(failureCard(failure));
     else if (this.cardFor > 0 && playback.state !== 'ready') return;
-    else if (record && this.whole && playback.standing) {
-      const { fluidAt, fluidMax, standsAt } = record.result;
+    else if (record && peak && playback.standing) {
       // Once it has begun to fall there is nothing left to wait for, and a drum's fluid barely warms at all.
-      if (playback.at >= fluidAt || fluidMax < SOAK_WORTH) {
+      if (playback.at >= peak.at || peak.celsius < SOAK_WORTH) {
         card.show(false);
         return;
       }
-      card.set(soakCard(m.fluid[0]!, fluidAt - standsAt!, fluidMax, this.page.record.spec.front.kind === 'drum'));
+      card.set(soakCard(m.fluid[this.wheel]!, peak.at - record.result.standsAt!, peak.celsius, peak.rising, this.isDrum));
     } else {
       this.cardFor = 0;
       card.show(false);
@@ -561,10 +609,10 @@ export class HeatScene implements SceneBody {
       table.innerHTML = `<tbody><tr><td>${t('Рахуємо заїзд…')}</td></tr></tbody>`;
       return;
     }
-    const now = heatFigures(record, setup.run, setup.axle, this.failures.boils, this.isDrum);
+    const now = heatFigures(record, setup.run, setup.axle, this.failures.boils, this.isDrum, this.band);
     const then = a && recordA && recordA.result.standsAt !== null ? heatFigures(recordA, setup.run, setup.axle, boilingPoint(heatSpec(a, page).fluid), this.isDrum) : null;
     const head = then ? `<thead><tr><td></td><th scope="col">A</th><th scope="col">${t('Зараз')}</th></tr></thead>` : '';
-    table.innerHTML = `${head}<tbody>${now.map(({ label, value }, i) => `<tr><th scope="row">${esc(label)}</th>${then ? `<td>${esc(then[i]!.value)}</td>` : ''}<td>${esc(value)}</td></tr>`).join('')}</tbody>`;
+    table.innerHTML = `${head}<tbody>${now.map(({ id, label, value }) => `<tr><th scope="row">${esc(label)}</th>${then ? `<td>${esc(then.find((f) => f.id === id)?.value ?? '')}</td>` : ''}<td>${esc(value)}</td></tr>`).join('')}</tbody>`;
     if (a && sameBrakes(a, setup)) table.insertAdjacentHTML('beforeend', `<caption>${t('Поки що обидва однакові: змініть щось у «Налаштувати».')}</caption>`);
   }
 

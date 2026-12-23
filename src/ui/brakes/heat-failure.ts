@@ -25,7 +25,7 @@ const LACKS = 0.3;
 export type HeatFailure =
   /** The hottest calliper with vapour in it; travel of the pedal under TRY_N now and with sound fluid, m. */
   | { kind: 'boiling'; axle: 'front' | 'rear'; fluid: number; boils: number; travel: number; sound: number; floored: boolean }
-  /** Friction now and what the same pads have warm at the same speed; `legOut`: the foot has no more to press with. */
+  /** Friction now and what the same pads have warm at the same speed; `legOut`: the foot has no more to press with, and only then does the car slow less. */
   | { kind: 'fade'; axle: 'front' | 'rear'; surface: number; mu: number; cold: number; missing: number; legOut: boolean };
 
 export class HeatFailures {
@@ -57,8 +57,7 @@ export class HeatFailures {
     for (const w of [0, RL]) {
       if (!(m.torqueNm[w]! > 0)) continue;
       const cold = this.warmMu(w, m.powerW[w]! / m.torqueNm[w]!);
-      const faded = m.surface[w]! > HOT && m.mu[w]! < FADED * cold;
-      if (faded || (legOut && w === 0)) return { kind: 'fade', axle: axleOf(w), surface: m.surface[w]!, mu: m.mu[w]!, cold, missing: m.missing, legOut };
+      if (m.surface[w]! > HOT && m.mu[w]! < FADED * cold) return { kind: 'fade', axle: axleOf(w), surface: m.surface[w]!, mu: m.mu[w]!, cold, missing: m.missing, legOut };
     }
     return null;
   }

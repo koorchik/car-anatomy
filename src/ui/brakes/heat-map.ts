@@ -47,6 +47,7 @@ export class HeatMap {
   private oy = 0;
   private dirty = true;
   private at = 0;
+  private drawnAt = NaN;
 
   constructor(box: HTMLElement, onSeek: (lapS: number) => void) {
     this.canvas = box.querySelector('canvas')!;
@@ -93,7 +94,8 @@ export class HeatMap {
   move(lapS: number): void {
     this.at = lapS;
     const { track, zones, c, w, h } = this;
-    if (!track || !zones) return;
+    if (!track || !zones || (!this.dirty && this.drawnAt === lapS)) return;
+    this.drawnAt = lapS;
     if (this.dirty) this.drawLayer(track, zones);
     const dpr = this.canvas.width / w;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);

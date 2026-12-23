@@ -2,7 +2,7 @@
 // nobody has measured. The figures come from the record alone.
 
 import type { DiscFace } from '../../brakes/spec.ts';
-import { HEAT_STRIDE, heatWheelChannel, PHASES, type HeatMoment, type HeatRecord } from '../../brakes/runs/heat-record.ts';
+import { HEAT_STRIDE, heatCarChannel, heatWheelChannel, PHASES, type HeatMoment, type HeatRecord } from '../../brakes/runs/heat-record.ts';
 import type { BrakeRecord } from '../../brakes/record.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
 import { plural, t } from '../../i18n/t.ts';
@@ -43,18 +43,18 @@ export function minutes(seconds: number): string {
   return t('{m} хв {s} с', { m: Math.floor(whole / 60), s: String(whole % 60).padStart(2, '0') });
 }
 
-/** What the car does at a moment. */
-export function phaseText(m: HeatMoment, of: number, standsAt: number | null): string {
-  switch (PHASES[m.phase]) {
+/** What the car does at a moment. `standing` is the playback's word: at the very halt the record's rows, rounded, may still have the car braking. */
+export function phaseText(m: HeatMoment, run: HeatRunKind, of: number, standsAt: number | null, standing: boolean): string {
+  switch (standing ? 'stand' : PHASES[m.phase]) {
     case 'brake':
     case 'accelerate':
-      return t('Стоп {n} з {all}', { n: m.count + 1, all: of });
+      return run === 'descent' ? t('Гальмує внизу') : t('Стоп {n} з {all}', { n: m.count + 1, all: of });
     case 'lap':
       return t('Коло {n} з {all}', { n: m.count + 1, all: of });
     case 'descend':
       return t('Спуск, {time}', { time: minutes(m.t) });
     default:
-      return t('Стоїть {time}', { time: minutes(m.t - (standsAt ?? m.t)) });
+      return t('Стоїть {time}', { time: minutes(Math.max(0, m.t - (standsAt ?? m.t))) });
   }
 }
 
@@ -66,6 +66,14 @@ export interface HeatFigure {
   raw: number;
 }
 
+/** When a wheel's fluid is the hottest over a record, and whether it is then still getting hotter: the record ends before its peak. */
+export function fluidPeak(r: HeatRecord, wheel: number): { at: number; celsius: number; rising: boolean } {
+  const channel = heatWheelChannel('fluid', wheel);
+  let best = 0;
+  for (let i = 1; i < r.samples; i++) if (r.data[i * HEAT_STRIDE + channel]! > r.data[best * HEAT_STRIDE + channel]!) best = i;
+  return { at: r.data[best * HEAT_STRIDE]!, celsius: r.data[best * HEAT_STRIDE + channel]!, rising: best === r.samples - 1 };
+}
+
 /** The highest of a wheel's channel over a record. */
 export function highest(r: HeatRecord, channel: Parameters<typeof heatWheelChannel>[0], wheel: number): number {
   const at = heatWheelChannel(channel, wheel);
@@ -74,20 +82,27 @@ export function highest(r: HeatRecord, channel: Parameters<typeof heatWheelChann
   return top;
 }
 
-/** What a run comes to for one brake of the axle shown: the rows of the left panel, the same ones for the remembered set. */
-export function heatFigures(r: HeatRecord, run: HeatRunKind, axle: HeatSetup['axle'], boils: number, drum = false): HeatFigure[] {
+/** The same laps with the most and with the least air on the discs. */
+export interface HeatBand {
+  warm: HeatRecord;
+  cool: HeatRecord;
+}
+
+/** What a run comes to for one brake of the axle shown: the rows of the left panel. The remembered set has them all but the band. */
+export function heatFigures(r: HeatRecord, run: HeatRunKind, axle: HeatSetup['axle'], boils: number, drum = false, band: HeatBand | null = null): HeatFigure[] {
   const wheel = axle === 'front' ? 0 : RL;
   const { result } = r;
   const degrees = (id: string, label: string, raw: number): HeatFigure => ({ id, label, value: t('{n} °C', { n: num(raw) }), raw });
   const out = [
     degrees('disc', drum ? t('Барабан, найбільше') : t('Диск, найбільше'), highest(r, 'bulk', wheel)),
+    ...(band ? [bandFigure(highest(band.cool, 'bulk', wheel), highest(band.warm, 'bulk', wheel))] : []),
     degrees('fluid', t('Гальмівна рідина, найбільше'), highest(r, 'fluid', wheel)),
     degrees('boils', t('Рідина кипить на'), boils),
   ];
   const pedal = (raw: number, label: string): HeatFigure => ({ id: 'pedal', label, value: t('{n} Н', { n: num(raw) }), raw });
   if (run === 'stops') {
     const [first, last] = [result.stops[0]!, result.stops.at(-1)!];
-    out.push({ id: 'first', label: t('Перший стоп'), value: t('{n} м', { n: num(first.metres, 1) }), raw: first.metres });
+    out.push({ id: 'first', label: t('Перший стоп, {n}–0 км/год', { n: num(r.data[heatCarChannel('v')]! * 3.6) }), value: t('{n} м', { n: num(first.metres, 1) }), raw: first.metres });
     out.push({ id: 'last', label: t('Десятий стоп'), value: t('{n} м', { n: num(last.metres, 1) }), raw: last.metres });
     out.push(pedal(last.pedalN, t('Сила на педалі в десятому')));
   } else if (run === 'descent') {
@@ -102,6 +117,8 @@ export function heatFigures(r: HeatRecord, run: HeatRunKind, axle: HeatSetup['ax
   }
   return out;
 }
+
+const bandFigure = (cool: number, warm: number): HeatFigure => ({ id: 'band', label: t('з трековими повітроводами й без'), value: t('{from}–{to} °C', { from: num(cool), to: num(warm) }), raw: warm - cool });
 
 const mm = (m: number): string => num(1000 * m);
 
@@ -122,26 +139,26 @@ export function failureCard(f: HeatFailure): StatusCardContent {
     };
   return {
     tone: f.legOut ? 'bad' : 'warn',
-    title: t('Колодки перегрілися: педаль тверда, а авто гальмує слабше'),
-    text:
-      t('На {t} °C вони мають тертя {mu} замість {cold}. Рідина ціла, тож хід педалі звичайний, але тиснути треба сильніше.', { t: num(f.surface), mu: num(f.mu, 2), cold: num(f.cold, 2) }) +
-      (f.legOut ? ` ${t('Нога вже тисне 500 Н, і гальмам бракує ще {g}.', { g: inG(f.missing / G) })}` : ''),
+    title: f.legOut ? t('Колодки перегрілися: педаль тверда, а авто гальмує слабше') : t('Колодки перегрілися: педаль тверда, тиснути треба сильніше'),
+    text: `${t('На {t} °C вони мають тертя {mu} замість {cold}. Рідина ціла, тож хід педалі звичайний.', { t: num(f.surface), mu: num(f.mu, 2), cold: num(f.cold, 2) })} ${
+      f.legOut ? t('Нога вже тисне 500 Н, і гальмам бракує ще {g}.', { g: inG(f.missing / G) }) : t('Щоб сповільнюватися так само, треба тиснути сильніше.')
+    }`,
   };
 }
 
-/** The card while the car stands and the fluid still takes heat; `peakAt` s after the halt it is the hottest. */
-export const soakCard = (fluid: number, peakAt: number, peak: number, drum: boolean): StatusCardContent => {
+/** The card while the car stands and the fluid still takes heat; `peakAt` s after the halt it is the hottest, or, still `rising`, the record ends. */
+export const soakCard = (fluid: number, peakAt: number, peak: number, rising: boolean, drum: boolean): StatusCardContent => {
   const wait = Math.max(1, Math.round(peakAt / 60));
   const n = num(wait);
+  const now = { t: num(fluid), m: plural(wait, { one: t('{n} хвилину', { n }), few: t('{n} хвилини', { n }), many: t('{n} хвилин', { n }) }), peak: num(peak) };
   return {
     tone: 'info',
     title: drum ? t('Барабан холоне, а рідина ще гріється') : t('Диск холоне, а рідина ще гріється'),
-    text: t('Вітру немає, і жар іде через колодки в {where}. Зараз рідина має {t} °C, найгарячішою буде за {m} після зупинки: {peak} °C. Тому після швидкої їзди краще проїхати трохи повільно, а не ставати одразу.', {
-      where: drum ? t('колісний циліндр') : t('супорт'),
-      t: num(fluid),
-      m: plural(wait, { one: t('{n} хвилину', { n }), few: t('{n} хвилини', { n }), many: t('{n} хвилин', { n }) }),
-      peak: num(peak),
-    }),
+    text: [
+      t('Вітру немає, і жар іде через колодки в {where}.', { where: drum ? t('колісний циліндр') : t('супорт') }),
+      rising ? t('Зараз рідина має {t} °C, а за {m} після зупинки матиме {peak} °C.', now) : t('Зараз рідина має {t} °C, найгарячішою буде за {m} після зупинки: {peak} °C.', now),
+      t('Тому після швидкої їзди краще проїхати трохи повільно, а не ставати одразу.'),
+    ].join(' '),
   };
 };
 
@@ -150,10 +167,13 @@ export function heatNotesHtml(page: BrakePageId): string {
   const own: Partial<Record<BrakePageId, string>> = {
     fixed: `<h3>${t('Що відомо про GT4 на треку')}</h3>
       <p>${t('Температур його дисків на треку ніхто не опублікував. Тут їх рахує модель, підібрана на вимірах Volvo, тож це приблизні числа, а не покази датчика. Опубліковано лише правило AP Racing: чавунні диски на гонці тримають у межах 400–600 °C. Для кераміки такого вікна ми не знайшли.')}</p>
+      <p>${t('Скільки повітря дістають диски справжнього GT4, теж не опубліковано. Тому на колах за кривою диска лежить смуга: вгорі без повітроводів, унизу з трековими.')}</p>
       <h3>${t('Чи холодніша кераміка')}</h3>
       <p>${t('Керамічний диск удвічі легший, тож за один стоп гріється сильніше за чавунний. На спокійних колах він трохи холодніший, бо більший і віддає більше тепла, а на межі різниця зникає.')}</p>`,
     drum: `<h3>${t('Чому тепло барабана йде в маточину')}</h3>
-      <p>${t('Тертя йде всередині барабана, а вітер обдуває його лише зовні. Каналів, як у вентильованого диска, немає, тож більше тепла забирають маточина й колодки, ніж повітря.')}</p>`,
+      <p>${t('Тертя йде всередині барабана, а вітер обдуває його лише зовні. Каналів, як у вентильованого диска, немає, тож більше тепла забирають маточина й колодки, ніж повітря.')}</p>
+      <h3>${t('Чому шлях міняється від стопу до стопу')}</h3>
+      <p>${t('Передні барабани гріються сильніше, їхні накладки втрачають тертя, і дедалі більше гальмує зад. ABS тут немає, тож водій тисне лише доти, доки одна з осей не готова заблокуватися. Без вантажу це задня, і десятий стоп виходить довшим.')}</p>`,
     blended: `<h3>${t('Мотори тут не допомагають')}</h3>
       <p>${t('Заїзди рахують лише колодки. У справжньої Tesla частину енергії забирають мотори, найбільше на спуску, і диски лишаються холоднішими.')}</p>`,
   };
