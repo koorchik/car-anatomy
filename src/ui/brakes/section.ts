@@ -122,7 +122,7 @@ export class BrakePages implements SceneHost {
   layout({ width, small }: Viewport): PanelSizes {
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про гальма') };
+    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про гальма') };
   }
 
   laidOut(): void {
@@ -283,15 +283,12 @@ export class BrakePages implements SceneHost {
     const small = window.innerWidth <= PHONE;
     this.phone = small;
     const results = slots.results.parent;
-    const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const { body } = document;
     this.borrowed.push(
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про гальма')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
       this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another section's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
-      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${this.dashPx(small)}px`),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.
@@ -299,7 +296,6 @@ export class BrakePages implements SceneHost {
     );
     const hint = slots.root.querySelector<HTMLElement>('#hint');
     if (hint) this.borrowed.push(this.borrow(() => hint.hidden, (v) => (hint.hidden = v), true));
-    if (toggle) this.borrowed.push(this.borrow(() => toggle.textContent ?? '', (v) => (toggle.textContent = v), t('Про гальма')));
     this.explode = 0;
     tools.explode((x) => {
       this.explode = x;
@@ -324,12 +320,6 @@ export class BrakePages implements SceneHost {
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
     panels.relayout();
-  }
-
-  private dashPx(small: boolean): number {
-    const height = dashHeight(212, small);
-    if (this.present) document.body.style.setProperty('--dash-h', `${height}px`);
-    return height;
   }
 
   /** Puts `value` in a shared place and gives back what was there on leaving. */

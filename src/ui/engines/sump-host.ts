@@ -157,8 +157,6 @@ export class SumpMode {
       delete settings.dataset.panelTab;
       if (about) delete about.dataset.panelTab;
     }
-    // Named before the section's words are here and the frame takes over, so the panel does not read as the catalogue's.
-    if (on) ctx.slots.panelTitle.textContent = t('Про оливу');
     ctx.panels.frame(on ? { kind: 'catalogue', settings: true, about: t('Про оливу') } : null);
     if (!on) {
       // The frame gives back the bodies its tabs hid: this page's stay away with it.

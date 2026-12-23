@@ -2,10 +2,6 @@
  * section's chunk loads it after the shell's styles. Each scene adds its class (susp-scene-bump, susp-scene-travel,
  * susp-scene-road, susp-scene-shaker). */
 
-body.section-suspensions {
-  --dash-h: 0px;
-}
-
 /* A control or block the page hides keeps hidden whatever its display. */
 .susp-panel [hidden],
 .susp-dash [hidden] {

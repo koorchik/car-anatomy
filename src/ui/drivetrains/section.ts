@@ -172,7 +172,7 @@ export class DrivetrainsSection implements Section {
     // narrower, or the right panel opened again beside the left one. The left one gives way.
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід') };
+    return { right: 380, left: 320, dash: dashHeight(168, small), rightLabel: t('Про привід') };
   }
 
   laidOut(): void {
@@ -555,17 +555,13 @@ export class DrivetrainsSection implements Section {
     audio.suspend();
     const small = window.innerWidth <= PHONE;
     const results = slots.results.parent;
-    const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const body = document.body;
     this.borrowed = [
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про привід')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
       this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another section's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
-      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${dashHeight(168, small)}px`),
     ];
-    if (toggle) this.borrowed.push(this.borrow(() => toggle.textContent ?? '', (v) => (toggle.textContent = v), t('Про привід')));
     slots.partCard.hidden = true;
     keys.use(DRIVETRAIN_KEY_CONTEXTS);
     panels.frame({ kind: 'catalogue', settings: true, left: true, first: 'settings' });
@@ -573,12 +569,6 @@ export class DrivetrainsSection implements Section {
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     this.ctx.time.refresh();
     panels.relayout();
-  }
-
-  private dashPx(small: boolean): number {
-    const height = dashHeight(168, small);
-    document.body.style.setProperty('--dash-h', `${height}px`);
-    return height;
   }
 
   /** Puts `value` in a shared place and gives back what was there on leaving. */

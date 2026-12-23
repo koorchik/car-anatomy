@@ -1884,10 +1884,6 @@
   font-size: 13px;
 }
 
-body.dyno-mode {
-  --dash-h: 300px;
-}
-
 .dyno-mode .dash {
   grid-template-columns: 172px 212px 108px minmax(0, 1fr);
 }
@@ -2127,10 +2123,6 @@ body.dyno-mode {
 }
 
 @media (max-width: 860px) {
-  body.dyno-mode {
-    --dash-h: 360px;
-  }
-
   .dyno-mode .dash {
     grid-template-columns: 1fr 138px 86px;
     grid-template-rows: 164px minmax(0, 1fr);

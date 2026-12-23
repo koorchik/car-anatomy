@@ -345,10 +345,8 @@ export class HowPage {
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
     const body = document.body;
-    const panelToggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     this.borrowed = [
       borrow(() => document.title, (v) => (document.title = v)),
-      borrow(() => slots.panelTitle.textContent, (v) => (slots.panelTitle.textContent = v)),
       borrow(() => canvas.getAttribute('aria-label') ?? '', (v) => canvas.setAttribute('aria-label', v), t('Тривимірна модель авто на кроці маршруту. Перетягуй, щоб обертати, коліщатком наближай, клацни деталь, щоб дізнатися, що це.')),
       borrow(() => results.hidden, (v) => (results.hidden = v), true),
       borrow(() => stage.fitScale, (v) => (stage.fitScale = v)),
@@ -359,7 +357,6 @@ export class HowPage {
       // The route is read on its card; what stands behind the numbers waits, closed, on the right.
       borrow(() => panels.isOpen('right'), (v) => panels.setOpen('right', v), false),
     ];
-    if (panelToggle) this.borrowed.push(borrow(() => panelToggle.textContent, (v) => (panelToggle.textContent = v), t('Про маршрут')));
     // Inside a car seen whole there is nothing to see: the route opens in the X-ray and gives the view back unless the
     // visitor has chosen another meanwhile.
     if (view.mode === 'solid') {
@@ -381,7 +378,6 @@ export class HowPage {
     this.ctx.slots.partCard.hidden = true;
     for (const giveBack of this.borrowed.reverse()) giveBack();
     this.borrowed = [];
-    document.body.style.removeProperty('--dash-h');
   }
 
   frame(dt: number): void {
@@ -394,12 +390,11 @@ export class HowPage {
     if (this.shown) this.ctx.stage.setShadows(!viewport.small);
     this.scene?.layout(viewport.small);
     this.measure();
+    // What stands on the dash of another page (the row of tools, the scale) stands on the sheet here.
     const dash = viewport.small && this.shown ? this.card.offsetHeight : 0;
     // The car is framed beside the card on a wide screen, and under the TitleBlock on a phone.
     const title = this.ctx.slots.title.parent.getBoundingClientRect().bottom;
     const cover = !this.shown ? undefined : viewport.small ? { top: title } : { left: this.card.getBoundingClientRect().right };
-    // What stands on the dash of another page (the row of tools, the scale) stands on the sheet here.
-    if (this.shown) document.body.style.setProperty('--dash-h', `${dash}px`);
     return { right: PANEL_W, left: 0, dash, cover, rightLabel: t('Про маршрут') };
   }
 

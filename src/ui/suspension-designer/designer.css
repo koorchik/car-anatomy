@@ -3,7 +3,6 @@
  * shell's TitleBlock under the name (title.ts). The page has no dash. */
 
 body.susp-designer {
-  --dash-h: 0px;
   /* The red of a fatal diagnosis as text: --bad itself reads at about 4 : 1 on the panel, lightened towards the bone
    * it passes 5 : 1. Borders take --bad as it is, as the shell's status cards do. */
   --sd-bad-ink: color-mix(in srgb, var(--bad) 70%, var(--bone));

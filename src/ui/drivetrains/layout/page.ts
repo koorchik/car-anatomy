@@ -161,7 +161,7 @@ export class LayoutPages implements PanelHost {
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
     const cover = this.scene?.demo ? demoCardCover(panels.isOpen('left') ? 320 : 0, small) : {};
     if (this.present) this.stage?.fitBeside(this.ctx.stage, 'cover' in cover);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід'), ...cover };
+    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про привід'), ...cover };
   }
 
   laidOut(): void {
@@ -389,15 +389,12 @@ export class LayoutPages implements PanelHost {
     this.voice.enter(audio.current?.listenPosition);
     const small = window.innerWidth <= PHONE;
     const results = slots.results.parent;
-    const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const { body } = document;
     this.borrowed.push(
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про привід')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
       this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another section's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
-      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${dashHeight(212, small)}px`),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.
@@ -405,7 +402,6 @@ export class LayoutPages implements PanelHost {
     );
     const hint = slots.root.querySelector<HTMLElement>('#hint');
     if (hint) this.borrowed.push(this.borrow(() => hint.hidden, (v) => (hint.hidden = v), true));
-    if (toggle) this.borrowed.push(this.borrow(() => toggle.textContent ?? '', (v) => (toggle.textContent = v), t('Про привід')));
     this.explode = 0;
     tools.explode((x) => {
       this.explode = x;
@@ -430,12 +426,6 @@ export class LayoutPages implements PanelHost {
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
     panels.relayout();
-  }
-
-  private dashPx(small: boolean): number {
-    const height = dashHeight(212, small);
-    if (this.present) document.body.style.setProperty('--dash-h', `${height}px`);
-    return height;
   }
 
   /** Puts `value` in a shared place and gives back what was there on leaving. */
