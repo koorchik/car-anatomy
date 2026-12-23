@@ -146,7 +146,7 @@ const HUNDRED = 100 / 3.6;
 const STRIP_M = 100;
 /** A circle whose speed the car does not reach in this time starts its record as it is, s. */
 const GATHER_MAX_S = 40;
-/** Sideways to its way by more than this, rad, the car on the circle has spun [our choice: no driver brings it back]. */
+/** Sideways to its way by more than this, rad, the car has spun [our choice: no driver brings it back]. */
 export const SPUN_RAD = Math.PI / 4;
 /** The understeer angle of a car slower than this is read at it, m/s, as skidpad.ts has it. */
 export const UNDERSTEER_MIN_MS = 0.1;
@@ -205,7 +205,7 @@ export class K2Run {
   done = false;
   /** Ended by the car going over backwards. */
   overturned = false;
-  /** Ended by the car turning round on the circle. */
+  /** Ended by the car turning round, on the circle or on the straight of a launch. */
   spun = false;
   /** The circle's speed was held when its record began. */
   steady = true;
@@ -323,6 +323,10 @@ export class K2Run {
     if (this.to100MS === null && x >= STRIP_M) this.to100MS = from + (h * (STRIP_M - this.lastX)) / (x - this.lastX);
     this.lastV = v;
     this.lastX = x;
+    if (this.slidOff()) {
+      this.done = this.spun = true;
+      return;
+    }
     if (this.since % this.every !== 0) return;
     this.sample();
     const p = this.protocol as LaunchRun;
@@ -409,7 +413,7 @@ export class K2Run {
     this.sample();
   }
 
-  /** The car on the circle goes sideways past SPUN_RAD. */
+  /** The car goes sideways past SPUN_RAD. */
   private slidOff(): boolean {
     const { car } = this.chassis;
     return Math.abs(car.v) > Math.abs(car.u) * Math.tan(SPUN_RAD) && Math.hypot(car.u, car.v) > 1;

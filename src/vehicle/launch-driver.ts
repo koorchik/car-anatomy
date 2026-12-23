@@ -14,7 +14,8 @@
 //   - a dual-clutch box (LaunchSpec.powerShift) shifts without lifting: at the shift speed, less what the engine gains
 //     over the swap's fill and torque phases (SWAP_LEAD_S), the lever asks for the next gear and the foot stays down
 //     while the box swaps its clutches (control/dct-car.ts), as its quasi-static model shifts with no pause;
-//   - with both axles driven the grip and the slip are those of all four wheels, as awd-runs.ts has them; its box may turn
+//   - with both axles driven the grip is that of all four wheels, as awd-runs.ts has it, and so is the slip while the centre
+//     is tied; behind an open one he goes by the wheel that slips the most (slipShare); its box may turn
 //     its output against the crank (ManualSpec), so the ratios count by their size. Behind centre gears with nothing
 //     across them the foot gives what the weaker axle takes at their split, as awd-runs.ts does;
 //   - brake: past STOP_KMH (or at the top speed of a build short of it) the foot comes off, the lever goes to neutral, and the brakes hold each wheel at BRAKE_GRIP
@@ -93,6 +94,9 @@ const TOP_ACCEL = 0.1;
 const TOP_S = 1;
 /** The driver feels the car's acceleration over this time, s (RUN.feelS). */
 const FEEL_S = 0.05;
+/** How hard the foot eases as the slip passes the peak's, per share of that slip. A steeper law, or one that takes the whole
+ *  torque away, swings a light wheel between spinning and rolling through the lag of the feel, some ten times a second. */
+const EASE = 0.4;
 /** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). */
 const SLIP_SPEED = 3;
 /** A dual-clutch box's swap reaches the end of its torque phase this long after it is asked for, s (DCT_TUNING). */
@@ -114,9 +118,11 @@ export class LaunchDriver {
   private clamp = 0;
   /** Share of the grip-limited torque the foot gives, for the ramps. */
   private ramp = 0;
-  /** The car's acceleration as the driver feels it, m/s², and the driven wheels' slip, m/s. */
+  /** The car's acceleration as the driver feels it, m/s², and each wheel's slip, m/s. */
   private felt = 0;
-  private slipFelt = 0;
+  private readonly slipFelt = new Float64Array(WHEELS);
+  /** The driven wheels' mean slip right now, m/s: with it the gearbox's input runs ahead of the road. */
+  private slip = 0;
   /**
    * What the tyres allow, read off the wheels' bus right after a step (afterStep), when it holds this step's loads:
    * the engine torque the grip takes, N·m, and each wheel's brake torque at its limit, N·m. They travel in the
@@ -145,7 +151,8 @@ export class LaunchDriver {
     this.clamp = 0;
     this.ramp = 0;
     this.felt = 0;
-    this.slipFelt = 0;
+    this.slipFelt.fill(0);
+    this.slip = 0;
     this.grip = 0;
     control.autoClutch = false;
     control.brake = 0;
@@ -176,6 +183,33 @@ export class LaunchDriver {
   }
 
   /**
+   * The slip the foot answers, as a share of the peak's: of the wheel furthest past the peak of its own road (which comes
+   * at a slip as much smaller as the friction, tyre.ts), for behind open gears one wheel past its peak takes the thrust of
+   * all of them, while a mean over four hides it. Tied axles turn alike, and there the mean is the car's.
+   */
+  private slipShare(bus: WheelBus, v: number): number {
+    const { driven } = this.spec;
+    const tied = driven.length > 2 && !this.centreFree;
+    let slips = 0;
+    let roads = 0;
+    let most = 0;
+    for (let k = 0; k < driven.length; k++) {
+      const i = driven[k]!;
+      const slip = this.slipFelt[i]!;
+      const mu = Math.max(bus.surfaceMu[i]!, 0.01);
+      slips += slip;
+      roads += mu;
+      most = Math.max(most, slip / mu);
+    }
+    return (tied ? slips / roads : most) / this.peakSlipMs(v);
+  }
+
+  /** The slip of the tyre's peak on a dry road at a speed, m/s. */
+  private peakSlipMs(v: number): number {
+    return this.spec.peakSlip * Math.max(v, SLIP_SPEED);
+  }
+
+  /**
    * The most engine torque the driven tyres take in the gear now at GRIP of their peak, with what spins the turning
    * parts up, N·m at the crank; eased while the wheels slip past their peak slip, as the dynamic run's driver does.
    */
@@ -183,10 +217,8 @@ export class LaunchDriver {
     const driven = this.spec.driven;
     let front = 0;
     let rear = 0;
-    let surface = 0;
     for (let k = 0; k < driven.length; k++) {
       const i = driven[k]!;
-      surface += bus.surfaceMu[i]! / driven.length;
       const peak = tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
       if (i === FL || i === FR) front += peak;
       else rear += peak;
@@ -199,10 +231,9 @@ export class LaunchDriver {
     let force = GRIP * peak;
     const gear = this.spec.gears[this.gear]!;
     force += (this.phase === 'launch' ? gear.downKg : gear.rotatingKg) * Math.max(0, this.felt);
-    // On a slippery road the tyre peaks at a slip as much smaller as the friction (tyre.ts). The foot eases no faster
-    // there than on a dry one, or the lag of the feel turns it into a swing of the driveline.
-    const dry = this.spec.peakSlip * Math.max(v, SLIP_SPEED);
-    force *= Math.min(1, Math.max(0, 1 - (this.slipFelt - surface * dry) / dry));
+    // By the share of the peak's slip: the force it eases is smaller on a slippery road by the same friction as that slip
+    // is, so the loop is as quick on any road.
+    force /= 1 + EASE * Math.max(0, this.slipShare(bus, v) - 1);
     const l = driven[0]!;
     const r = driven[1]!;
     const radius = (bus.rEff[l]! + bus.rEff[r]!) / 2;
@@ -260,7 +291,10 @@ export class LaunchDriver {
           const E = s.core.elements;
           this.clamp = Math.min(1, Math.max(0, want / (E.muKinetic[clutch]! * E.scale[clutch]!)));
           // A dual-clutch box's input is the basket ahead of its clutches: it turns with the engine from the start.
-          if (s.state[clutch] === LOCKED || (!sp.powerShift && Math.abs(s.memberSpeed(control.spec.input)) >= input.omega)) {
+          // With the wheels spinning the input catches the engine up long before the car does: the clutch slips on until
+          // they hold again, or it would drop the engine to a crawl with them.
+          const met = s.state[clutch] === LOCKED || (!sp.powerShift && Math.abs(s.memberSpeed(control.spec.input)) >= input.omega);
+          if (met && this.slip <= this.peakSlipMs(v)) {
             this.clamp = 1;
             this.to('drive');
           }
@@ -273,8 +307,9 @@ export class LaunchDriver {
         req.maxNm = this.ramp * grip;
         this.clamp = 1;
         // Past STOP_KMH, or with nothing more to gain short of a shift: a build that never reaches it (a small engine
-        // on a long final drive, held in the gear of its top speed) brakes from that speed instead of running on.
-        if (v * 3.6 >= (sp.stopKmh ?? STOP_KMH) || (this.time > TOP_S && this.felt < TOP_ACCEL)) {
+        // on a long final drive, held in the gear of its top speed) brakes from that speed instead of running on. A car
+        // that gains nothing because its wheels spin is not there yet.
+        if (v * 3.6 >= (sp.stopKmh ?? STOP_KMH) || (this.time > TOP_S && this.felt < TOP_ACCEL && this.slipShare(bus, v) <= 1)) {
           this.to('brake');
           control.target = -1;
           control.autoClutch = true;
@@ -357,9 +392,13 @@ export class LaunchDriver {
     this.felt += (dt / (FEEL_S + dt)) * (ax - this.felt);
     const driven = this.spec.driven;
     let rim = 0;
-    for (let k = 0; k < driven.length; k++) rim += bus.omega[driven[k]!]! * bus.rEff[driven[k]!]!;
-    const slip = rim / driven.length - v;
-    this.slipFelt += (dt / (FEEL_S + dt)) * (slip - this.slipFelt);
+    for (let k = 0; k < driven.length; k++) {
+      const i = driven[k]!;
+      const speed = bus.omega[i]! * bus.rEff[i]!;
+      rim += speed;
+      this.slipFelt[i]! += (dt / (FEEL_S + dt)) * (speed - v - this.slipFelt[i]!);
+    }
+    this.slip = rim / driven.length - v;
     this.grip = this.gripNm(control, bus, tyre, v);
     for (let i = 0; i < WHEELS; i++) this.brakeCap[i] = BRAKE_GRIP * brakingMu(i, bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]! * bus.rEff[i]!;
   }
@@ -370,7 +409,7 @@ export class LaunchDriver {
     return this.request;
   }
 
-  static readonly SNAPSHOT = 8 + WHEELS + REQUEST_SIZE;
+  static readonly SNAPSHOT = 8 + 2 * WHEELS + REQUEST_SIZE;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = LAUNCH_PHASES.indexOf(this.phase);
@@ -379,10 +418,11 @@ export class LaunchDriver {
     out[o + 3] = this.clamp;
     out[o + 4] = this.ramp;
     out[o + 5] = this.felt;
-    out[o + 6] = this.slipFelt;
+    out[o + 6] = this.slip;
     out[o + 7] = this.grip;
     out.set(this.brakeCap, o + 8);
-    writeRequest(this.request, out, o + 8 + WHEELS);
+    out.set(this.slipFelt, o + 8 + WHEELS);
+    writeRequest(this.request, out, o + 8 + 2 * WHEELS);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -392,9 +432,10 @@ export class LaunchDriver {
     this.clamp = from[o + 3]!;
     this.ramp = from[o + 4]!;
     this.felt = from[o + 5]!;
-    this.slipFelt = from[o + 6]!;
+    this.slip = from[o + 6]!;
     this.grip = from[o + 7]!;
     this.brakeCap.set(from.subarray(o + 8, o + 8 + WHEELS));
-    readRequest(this.request, from, o + 8 + WHEELS);
+    this.slipFelt.set(from.subarray(o + 8 + WHEELS, o + 8 + 2 * WHEELS));
+    readRequest(this.request, from, o + 8 + 2 * WHEELS);
   }
 }

@@ -16,6 +16,8 @@ export interface LaneRun {
   readonly endS: number;
   /** The front wheels lifted and the car went over: the run ends there. */
   readonly overturned: boolean;
+  /** The car turned round on the straight: the run ends there. */
+  readonly spun: boolean;
   at(t: number, out: LaunchMoment): LaunchMoment;
   /** Acceleration along the road at a moment, m/s², evened out over a shaft's swing; null for the bound, whose curve is a formula. */
   readonly curve: AccelCurve | null;
@@ -68,6 +70,7 @@ export function boundRun(car: LaunchCar, trace: LaunchTrace, splitFront: number)
     to100MS: trace.toDistanceS,
     endS: (trace.x.length - 1) * trace.dt,
     overturned: false,
+    spun: false,
     at: (t, out) => launchAt(car, trace, splitFront, t, out),
     curve: null,
   };
@@ -97,6 +100,7 @@ export function recordRun(car: Pick<LaunchCar, 'peakMu'>, lane: LaunchLane, reco
     to100MS: record.to100MS,
     endS: k2Duration(record),
     overturned: record.overturned,
+    spun: record.spun,
     at: (t, out) => launchMomentOf(car, sampleK2(record, t, moment), out),
     curve: accelCurve(record),
   };
