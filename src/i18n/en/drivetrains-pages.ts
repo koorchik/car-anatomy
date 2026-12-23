@@ -482,4 +482,54 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   '{n} із {full}': '{n} of {full}',
   'у {n} раза': '{n} times',
   'на {s} с': 'at {s} s',
+
+  // The scene 'Wheel on a ramp' (ramp-scene.ts, ramp-words.ts)
+  'Колесо на рампі': 'Wheel on a ramp',
+  'Несе колесо, кН': 'Load on each wheel, kN',
+  'Риска: у спокої на рівному.': 'The mark: at rest on the level.',
+  'Рампа проти приводу': 'The ramp against the drive',
+  'рампа штовхає назад, Н': 'the ramp pushes back, N',
+  'привід дає вперед, Н': 'the drive pushes forward, N',
+  'кузов нахилився вбік': 'the body leans sideways',
+  'Хід підвіски: RTI': 'Suspension travel: RTI',
+  'Стільки тисячних колісної бази переднє колесо проїжджає вгору по рампі 20°, доки якесь колесо не відірветься. Білі риски на рампі — кожна сотня. Число дає модель підвіски цього авто.':
+    'That many thousandths of the wheelbase is how far a front wheel drives up a 20° ramp before some wheel lifts. The white lines on the ramp mark every hundred. The figure comes from the model of this car’s suspension.',
+  'Своєї підвіски цього авто на сайті ще немає, тут типова.': 'The site does not have this car’s own suspension yet, so a typical one stands in.',
+  'Водій відпускає зчеплення, щойно колесо зірвалося, і тримає двигун трохи вище холостих. Коли авто починає сповзати, передні гальма втримують його, доки привід не потягне сам. Диференціали осей в усіх кроках вільні: порівнюємо те, що стоїть між осями.':
+    'The driver releases the clutch as soon as a wheel lets go and keeps the engine a little above idle. When the car begins to roll back, the front brakes hold it until the drive can pull by itself. The axle differentials are open in every step: what we compare is the device between the axles.',
+  'Кузов у моделі нахиляється на малі кути, тож на найвищій точці рампи навантаження коліс неточні на кілька відсотків.':
+    'The model assumes that the body leans by small angles, so high on the ramp the wheel loads are off by a few percent.',
+  'Одне колесо в повітрі на одній осі': 'One wheel in the air on a single axle',
+  'Рахую заїзд на рампу': 'Computing the run up the ramp',
+  'Відкрийте сцену ще раз, і розрахунок почнеться знову.': 'Open the scene again, and the computation will start over.',
+  'Ручне: {nm} Н·м на колесо': 'Handbrake: {nm} N·m per wheel',
+  'Передні гальма не дають сповзти': 'The front brakes stop it from rolling back',
+  'Якби міжосьовий був вільний': 'If it had an open center differential',
+  'Вільний міжосьовий': 'Open center differential',
+  'Своїх шестерень між осями це авто не має: тут вони стоять замість муфти.': 'This car has no gears of its own between the axles: here they stand in place of the coupling.',
+  'Заднє ліве колесо висить, і дорога його майже не тримає. Вільні шестерні дають решті коліс стільки, скільки взяло воно, тобто майже нічого: колесо крутиться, авто стоїть.':
+    'The rear left wheel hangs, and the road hardly holds it. Open gears give the other wheels as much as this one takes, which is almost nothing: the wheel spins and the car stands still.',
+  'Диференціали осей тут теж вільні, хоч у самого авто вони самоблокувальні.': 'The axle differentials are open here too, although the car itself has limited-slip ones.',
+  'Torsen між осями': 'Torsen between the axles',
+  'Torsen дає одній осі до {k} разів більше, ніж бере інша. Він допомагає, доки колесо хоч трохи тисне на дорогу. Коли воно в повітрі, задня вісь не бере нічого, а {k} × 0 = 0: авто знову стоїть.':
+    'A Torsen gives one axle up to {k} times what the other one takes. It helps as long as the wheel presses on the road at least a little. Once it is in the air, the rear axle takes nothing, and {k} × 0 = 0: the car stands still again.',
+  'Torsen і легке гальмо': 'Torsen and a light brake',
+  'Той самий Torsen. Коли авто стало, водій трохи підтягує ручне: {nm} Н·м на кожному задньому колесі. Тепер задня вісь має на що спертися, Torsen множить цей момент для передньої, і авто рушає.':
+    'The same Torsen. Once the car has stopped, the driver pulls the handbrake a little: {nm} N·m on each rear wheel. Now the rear axle has something to push against, the Torsen multiplies this torque for the front one, and the car moves off.',
+  'Своя муфта, стиснута': 'Its own coupling, clamped',
+  'Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може втекти, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'The coupling clamps its plates, and both shafts turn together. The wheel in the air can no longer run away, and the front axle, with both wheels on the road, does the pulling.',
+  'Заблокований міжосьовий': 'Locked center differential',
+  'Обидва вали з’єднано жорстко. Колесо в повітрі вже не може втекти, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'The two shafts are joined rigidly. The wheel in the air can no longer run away, and the front axle, with both wheels on the road, does the pulling.',
+  'рампа штовхає назад з силою {slope} кН, привід дає {pull} кН': 'the ramp pushes back with {slope} kN, the drive gives {pull} kN',
+  'Рівна дорога: заднє ліве несе {n} кН.': 'Level road: the rear left carries {n} kN.',
+  'Рампа піднімає переднє ліве. Заднє ліве несе вже {n} кН з {rest}.': 'The ramp lifts the front left. The rear left now carries {n} kN of its {rest}.',
+  'Гальмо тримає колесо, що крутиться, і авто рушає: {push}.': 'The brake holds the spinning wheel back, and the car moves off: {push}.',
+  'Заднє ліве зірвалося в буксування: {push}.': 'The rear left has broken into a spin: {push}.',
+  'Колесо крутиться, авто стоїть: {push}.': 'The wheel spins, the car stands still: {push}.',
+  'Заднє ліве в повітрі, а авто їде далі: {push}.': 'The rear left is in the air, and the car drives on: {push}.',
+  'Рушило: колесо відірвалося, а авто заїхало далі.': 'It moves: the wheel has lifted, and the car has driven on.',
+  'Стоїть. Далі це авто з таким приводом не заїде.': 'It stands still. With this drive the car gets no further.',
+  'Стоїть, лише на {cm} см далі, ніж із вільним міжосьовим.': 'It stands still, only {cm} cm further than with an open center differential.',
 };

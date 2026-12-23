@@ -7,6 +7,7 @@ import { t } from '../../../i18n/t.ts';
 import { FourFlowScene } from './awd-flow-scene.ts';
 import { StepsScene } from './awd-steps-scene.ts';
 import { FlowScene } from './flow-scene.ts';
+import { RampScene } from './ramp-scene.ts';
 import { IceScene } from './ice-scene.ts';
 import { LaunchScene } from './launch-scene.ts';
 import type { LayoutScene } from './scene.ts';
@@ -29,6 +30,7 @@ export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'steer', key: 'steer', label: () => t('Тягне кермо'), make: () => new SteerScene() },
   { id: 'ice', key: 'ice', group: 'one-axle', label: () => t('Одне колесо на льоду'), make: () => new IceScene() },
   { id: 'ice', key: 'ice-awd', group: 'awd', label: () => t('На льоду'), make: () => new StepsScene('ice', 'dli') },
+  { id: 'air', key: 'air', group: 'awd', label: () => t('Колесо на рампі'), make: () => new RampScene() },
   { id: 'low', key: 'low', group: 'awd', label: () => t('Знижена передача'), make: () => new StepsScene('low', 'dll') },
 ];
 

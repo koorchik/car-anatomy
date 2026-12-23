@@ -4,7 +4,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { carById } from '../src/data/cars.ts';
-import { cgHeightOf } from '../src/data/drive-layouts.ts';
+import { cgHeightOf, LAYOUT_CARS } from '../src/data/drive-layouts.ts';
 import { k2RampIndex, k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { k2Duration, newK2Moment, sampleK2, type K2Moment, type K2Record } from '../src/drive-layout/k2-record.ts';
 import { RAMP_HANDBRAKE_NM, RAMP_STEPS, rampSetting, type RampStep } from '../src/drive-layout/ramp.ts';
@@ -124,6 +124,8 @@ describe('the ramp travel index of the pages’ cars', () => {
   it('stands for the way up to the lifted wheel, a road car far below an off-roader', () => {
     const [lc, sti, gr] = CARS.map((car) => k2RampIndex(car, cgHeightOf(carById(car)!).m));
     for (const index of [lc!, sti!, gr!]) expect(index.lifted).toBe(RL);
+    // The figures the pages say.
+    [lc!, sti!, gr!].forEach((index, i) => expect(LAYOUT_CARS[CARS[i]!]!.rti, CARS[i]).toBe(Math.round(index.rti)));
     // Stock off-roaders measure 400–550 (docs/research/drivetrains.md, 6.9).
     expect(lc!.rti).toBeGreaterThan(400);
     expect(lc!.rti).toBeLessThan(550);

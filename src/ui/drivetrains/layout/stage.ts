@@ -9,10 +9,12 @@ import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.t
 import { engineById } from '../../../data/engines.ts';
 import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { BRAKE_FULL_W, newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
+import type { BodyLean } from '../../../drive-layout/ramp-pose.ts';
 import { buildEngine } from '../../../engine/kinematics.ts';
 import { t } from '../../../i18n/t.ts';
 import { toScene } from '../../../scene/car/car-frame.ts';
 import { drawCalls } from '../../../scene/car/detail.ts';
+import { leanBody } from '../../../scene/driveline/car-body.ts';
 import { DrivelineModel } from '../../../scene/driveline/model.ts';
 import { DrivelineOverlays, OVERLAY_LAYERS, overlayRoom, type OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import { hasEngine, type CarPlan } from '../../../scene/driveline/plan.ts';
@@ -192,6 +194,11 @@ export class LayoutStage {
     this.extraCalls = calls ?? 0;
     this.model.showRoads(calls === null);
     this.fit();
+  }
+
+  /** Leans the whole car, its overlays with it, about `cg` of the car's frame: a road that is not flat; null: upright again. */
+  lean(pose: BodyLean | null, cg: Vec3 = [0, 0, 0]): void {
+    leanBody(this.model.group, this.model.at(cg), pose?.heaveM ?? 0, pose?.pitch ?? 0, pose?.roll ?? 0);
   }
 
   /** The same model as another scene looks at it. */

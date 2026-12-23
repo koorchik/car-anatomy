@@ -21,8 +21,10 @@ import type { RampRun } from './k2-runs.ts';
 export const RAMP_STEPS = ['open', 'torsen', 'brake', 'lock'] as const;
 export type RampStep = (typeof RAMP_STEPS)[number];
 
-/** The handbrake of the third step at each rear wheel, N·m: about a tenth of what a rear brake holds in full [our choice]. */
+/** The handbrake of the third step at each rear wheel, N·m: light beside the 1800 N·m and more that the tyre on the ground would hold [our choice]. */
 export const RAMP_HANDBRAKE_NM = 250;
+/** The way of the front axle from where the car starts to the foot of the ramp, m [our choice]. */
+export const RAMP_FOOT_M = 0.4;
 /** It comes once the car has stood this long, s. */
 const HANDBRAKE_AFTER_S = 1.5;
 
@@ -45,14 +47,15 @@ export function rampSetting(own: CentreDef, step: RampStep): RampSetting {
   const coupled = onCoupling(own);
   const gears = { ...bare, device: OPEN, frontShare: coupled ? 0.5 : own.frontShare, lock: true };
   const torsen = { ...bare, device: { kind: 'torsen', tbr: TORSEN_TBR } as const, frontShare: 0.5, lock: false };
+  const run = { kind: 'ramp', footM: RAMP_FOOT_M } as const;
   switch (step) {
     case 'open':
-      return { devices: { ...axles, centre: gears }, lockCentre: false, run: { kind: 'ramp' } };
+      return { devices: { ...axles, centre: gears }, lockCentre: false, run };
     case 'torsen':
-      return { devices: { ...axles, centre: torsen }, run: { kind: 'ramp' } };
+      return { devices: { ...axles, centre: torsen }, run };
     case 'brake':
-      return { devices: { ...axles, centre: torsen }, run: { kind: 'ramp', brake: { afterS: HANDBRAKE_AFTER_S, nm: RAMP_HANDBRAKE_NM } } };
+      return { devices: { ...axles, centre: torsen }, run: { ...run, brake: { afterS: HANDBRAKE_AFTER_S, nm: RAMP_HANDBRAKE_NM } } };
     case 'lock':
-      return coupled ? { devices: axles, run: { kind: 'ramp' } } : { devices: { ...axles, centre: gears }, lockCentre: true, run: { kind: 'ramp' } };
+      return coupled ? { devices: axles, run } : { devices: { ...axles, centre: gears }, lockCentre: true, run };
   }
 }
