@@ -37,7 +37,8 @@ export function sweep(pieces: readonly SweptPiece[]): THREE.BufferGeometry {
   const [out, last] = [new THREE.Vector3(), new THREE.Vector3()];
   for (const { piece, channel, part: key } of pieces) {
     const { points, radii } = piece;
-    let along = 0;
+    // A wheel's drilling in the block runs up from where its line is measured, so nothing in the line shows there too.
+    let along = piece.drilled ? -piece.length : 0;
     for (let i = 0; i < points.length; i++) {
       const here = points[i]!;
       const [before, after] = [points[Math.max(0, i - 1)]!, points[Math.min(points.length - 1, i + 1)]!];
