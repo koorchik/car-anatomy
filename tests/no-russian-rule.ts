@@ -1,4 +1,8 @@
 // What counts as a Russian car or a Russian site, for every test that keeps them out (no-russian-cars, sources).
+//
+// One exception, of the owner's making (docs/sources.md, «Російські джерела»): Soviet-era manuals of the Ukrainian cars
+// (LuAZ, ZAZ, MeMZ) are sources whoever printed them, so a publisher in Moscow is no offence. An address on a Russian site
+// still is, and such a manual then has none.
 
 // Case-sensitive names that in car text mean a Russian or Soviet-Russian maker or model. Ukrainian words that only
 // look alike in lower case («нива», «лада», «газ» as gas) do not match, and Latin «ValveState» is not «Vesta».

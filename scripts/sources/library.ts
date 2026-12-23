@@ -53,7 +53,7 @@ export function heldAs(doc: Doc, dir = libraryDir()): Held {
 }
 
 /** The document's text beside it: «x.pdf» has «x.txt». A text is its own. */
-export const textFile = (file: string): string => (/\.(?:pdf|zip)$/i.test(file) ? file.replace(/\.\w+$/, '.txt') : file);
+export const textFile = (file: string): string => (/\.(?:pdf|zip|djvu)$/i.test(file) ? file.replace(/\.\w+$/, '.txt') : file);
 
 const pagesOf = (raw: string): string => {
   const pages = raw.replace(/\f$/, '').split('\f');
@@ -66,6 +66,8 @@ const SCAN_LETTERS = 20;
 
 /** The text of a PDF, or of every PDF in an archive, with a line at each page break. Null: there is none in it. */
 export function textOfDocument(path: string): string | null {
+  // The DjVu files here are scans without a text layer.
+  if (/\.djvu$/i.test(path)) return null;
   if (/\.pdf$/i.test(path)) {
     const raw = pdfPages(path);
     return raw.replace(/\s/g, '').length < SCAN_LETTERS * raw.split('\f').length ? null : pagesOf(raw);

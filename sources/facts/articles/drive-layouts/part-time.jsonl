@@ -1,3 +1,3 @@
-{"searched":["verify: how the LuAZ engages its rear axle"],"read":"2026-12-23","note":"Only Russian sites came up, which the project does not use."}
-{"searched":["verify: low ratio of the 969M"],"read":"2026-12-23","note":"As above."}
+{"field":"car: figures of the LuAZ-969M","found":"3.8 / 2.118 / 1.409 / 0.964, creeper 7.2, final 4.125, hubs 1.294, clearance 280 mm","doc":"luaz/luaz-969m-repair-manual-1983","also":["luaz/luaz-969m-owner-manual-1989"],"at":"pp. 3-4","verdict":"corrects","was":"3.8 / 2.12 / 1.41 / 0.96","read":"2026-12-23"}
+{"field":"car: how the rear axle and the creeper are engaged","found":"at a standstill, the creeper only with the rear axle","doc":"luaz/luaz-969m-owner-manual-1989","at":"p. 20","verdict":"confirms","read":"2026-12-23"}
 {"searched":["verify: centre of mass"],"read":"2026-12-23","note":"No first-hand source with this value was found."}

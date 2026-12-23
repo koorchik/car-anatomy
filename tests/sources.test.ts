@@ -35,6 +35,13 @@ describe('the documents', () => {
     expect(wrong.map((d) => d.id)).toEqual([]);
   });
 
+  it('of the Ukrainian cars say why they have no address, when they have none', () => {
+    // A Soviet-era manual may come from a site that must not be named, and then nobody should look for its address.
+    const own = docs.filter((d) => /^(?:luaz|zaz|memz)\//.test(d.id));
+    expect(own.length).toBeGreaterThan(0);
+    expect(own.filter((d) => d.url === null && !d.note?.includes('немає відкритої адреси')).map((d) => d.id)).toEqual([]);
+  });
+
   it('are all in the list the library gets', () => {
     expect(manifest(docs).trimEnd().split('\n')).toHaveLength(docs.filter((d) => d.file).length);
   });
