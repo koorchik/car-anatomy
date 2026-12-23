@@ -134,6 +134,22 @@ describe('the controls of the cylinder', () => {
     const early = { ...run.factory, intakeOpens: 290 as CrankDegrees };
     expect(run.valveHit(early)).toBe(0);
     expect(run.valveHit({ ...early, compression: 14, intakeLift: (run.factory.intakeLift * 1.3) as Millimetres })).toBeGreaterThan(1);
+    // Each side by its own lift: a low exhaust valve that hangs on clears the piston however high the intake goes later.
+    const hangs = { ...run.factory, compression: 16, exhaustCloses: 400 as CrankDegrees, exhaustLift: 5 as Millimetres, intakeOpens: 390 as CrankDegrees };
+    expect(run.valveHit({ ...hangs, exhaustLift: 25 as Millimetres })).toBeGreaterThan(1);
+    expect(run.valveHit({ ...hangs, intakeLift: 25 as Millimetres })).toBe(0);
+  });
+
+  it('is back at the engine\'s own setup when an added boost is taken away', () => {
+    const run = ready(S14);
+    finish(run.change({ ...run.factory, boost: 0.5 as BarGauge }, true));
+    expect(run.isFactory).toBe(false);
+    finish(run.change({ ...run.setup, boost: 0 as BarGauge }, true));
+    expect(run.isFactory).toBe(true);
+    // A turbo engine without its boost is another engine.
+    const turbo = ready('i4/civic-type-r-k20c1');
+    finish(turbo.change({ ...turbo.factory, boost: 0 as BarGauge }, true));
+    expect(turbo.isFactory).toBe(false);
   });
 
   it('finds the spark again after every change, and says so where none is quiet', () => {
@@ -248,12 +264,13 @@ describe('the demonstrations of the cylinder', () => {
       if (!chokes) expect(pumps(wide!), `${id} open`).toBeLessThan(0.05);
       expect(pumps(slit!) - pumps(wide!), `${id} slit`).toBeGreaterThan(0.08);
       expect(slit!.sums.efficiency, `${id} slit`).toBeLessThan(wide!.sums.efficiency);
-      expect(Math.abs(shut!.sums.air / slit!.sums.air - 1), `${id} same air`).toBeLessThan(0.06);
+      expect(Math.abs(shut!.sums.air / slit!.sums.air - 1), `${id} same air`).toBeLessThan(0.025);
       expect(pumps(shut!), `${id} early closing`).toBeLessThan((chokes ? 0.8 : 0.65) * pumps(slit!));
       expect(shut!.sums.efficiency, `${id} early closing`).toBeGreaterThan(1.05 * slit!.sums.efficiency);
 
       const [soon, just, tardy, both] = played.valves!;
       expect(soon!.text.includes('Клапани цього двигуна малі'), `${id} exhaust early`).toBe(chokes);
+      expect(just!.text.includes('Клапани цього двигуна малі'), `${id} exhaust in the middle`).toBe(chokes);
       if (!chokes) expect(soon!.sums.netWork, `${id} exhaust early`).toBeLessThan(0.98 * just!.sums.netWork);
       expect(tardy!.sums.netWork, `${id} exhaust late`).toBeLessThan(0.98 * just!.sums.netWork);
       expect(both!.sums.residual, `${id} overlap`).toBeGreaterThan(both!.old!.residual + 0.01);

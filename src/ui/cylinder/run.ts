@@ -13,7 +13,7 @@ import { runCycle, type CycleRecord } from '../../combustion/cycle.ts';
 import type { ChargeState, Cylinder, Operating } from '../../combustion/cylinder.ts';
 import { knockOf, type Knock } from '../../combustion/knock.ts';
 import { knockSearch, mbtSearch } from '../../combustion/mbt.ts';
-import { evaluate, valveClearance, type ValveEvents } from '../../designer/physics.ts';
+import { evaluate, valveClearance } from '../../designer/physics.ts';
 import { designFromSpec } from '../../designer/presets.ts';
 import { isTurbo, type Design } from '../../designer/design.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
@@ -60,6 +60,9 @@ interface Manifold {
   /** Of the engine's own charger. */
   boost: BarGauge;
 }
+
+/** Valves that stay off the piston: open for a degree at firing TDC, far from the overlap. */
+const SHUT = { intake: { intakeOpen: 0, intakeClose: 1 }, exhaust: { exhaustOpen: 0, exhaustClose: 1 } } as const;
 
 type Breath = { rpm: number; fillRatio: number; boostBar: number };
 
@@ -142,9 +145,11 @@ export class CylinderRun {
    */
   valveHit(setup: CylinderSetup): number {
     const { design, factory } = this;
+    // The designer has one lift for both sides, so each is measured with the other one shut.
     const clear = (s: CylinderSetup): number => {
-      const events: Pick<ValveEvents, 'exhaustOpen' | 'exhaustClose' | 'intakeOpen' | 'intakeClose'> = { exhaustOpen: s.exhaustOpens, exhaustClose: s.exhaustCloses, intakeOpen: s.intakeOpens, intakeClose: s.intakeCloses };
-      return valveClearance({ ...design, compression: s.compression, lift: Math.max(s.exhaustLift, s.intakeLift) }, events);
+      const { compression } = s;
+      const exhaust = valveClearance({ ...design, compression, lift: s.exhaustLift }, { exhaustOpen: s.exhaustOpens, exhaustClose: s.exhaustCloses, ...SHUT.intake });
+      return Math.min(exhaust, valveClearance({ ...design, compression, lift: s.intakeLift }, { ...SHUT.exhaust, intakeOpen: s.intakeOpens, intakeClose: s.intakeCloses }));
     };
     return Math.max(0, Math.min(0, clear(factory)) - clear(setup));
   }
@@ -172,7 +177,9 @@ export class CylinderRun {
    * its own. `fresh` begins a new move of the visitor's: what was on show until then stays as the cycle before.
    */
   *change(asked: CylinderSetup, fresh: boolean): Generator<void, void, void> {
-    const setup = clampSetup(asked, this.engine);
+    const kept = clampSetup(asked, this.engine);
+    // An engine without a charger is back to its own where the slider says none.
+    const setup = kept.boost === 0 && !this.boosted ? { ...kept, boost: null } : kept;
     this.setup = setup;
     this.sparks = this.known(setup);
     const point = yield* this.point(setup);
@@ -202,7 +209,8 @@ export class CylinderRun {
   *sameAir(wide: CylinderSetup, narrow: CylinderSetup): Generator<void, CrankDegrees, void> {
     const { cycle } = yield* this.settled(narrow);
     const setup = clampSetup(wide, this.engine);
-    const point = yield* this.point(setup);
+    // With the throttled charge's spark: it decides how warm the gas left over is, and so how much air has room.
+    const point = { ...(yield* this.point(setup)), spark: cycle.record.operating.spark };
     return yield* earlyClosingSearch(this.cylinder(setup), point, cycle.record.sums.air);
   }
 

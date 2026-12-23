@@ -289,7 +289,7 @@ const exchange: Stretch = { from: 120, to: 580, loop: true, pace: 0.9, still: 45
 const release: Stretch = { from: 60, to: 370, loop: true, pace: 0.7, still: 180 };
 
 /** The lower loop's share of the work that is no longer little with the throttle open. */
-const DEAR = 0.1;
+const DEAR = 0.05;
 /** The throttle of the demonstration: an even drive on a level road, about [estimate]. */
 const CRUISE = 0.45;
 /** A turbo's own engine without its boost too: at so little throttle there is none. */
@@ -306,7 +306,7 @@ const throttle: CylinderDemo = {
   steps: [
     {
       title: t('Дросель відкрито'),
-      text: t('Це низ великої петлі зблизька: поршень виштовхує старий газ і втягує нове повітря. Лінії йдуть поруч, тож це коштує мало.'),
+      text: t('Це низ великої петлі зблизька: поршень виштовхує старий газ і втягує нове повітря. Що ближче ці дві лінії, то менше це коштує.'),
       setup: () => open,
       stretch: exchange,
       closeup: 'loop',
@@ -374,7 +374,10 @@ const valves: CylinderDemo = {
       against: lets('early'),
       stretch: release,
       closeup: 'release',
-      found: (run, a, b) => t('Випуск відкрито {angle}: {w}, {loop}. Завод відкриває {own}.', { angle: opensAt(a), w: workChange(a, b!), loop: loopText(a), own: eventText(run.factory.exhaustOpens, 'bottom') }),
+      found: (run, a, b) => {
+        const said = t('Випуск відкрито {angle}: {w}, {loop}. Завод відкриває {own}.', { angle: opensAt(a), w: workChange(a, b!), loop: loopText(a), own: eventText(run.factory.exhaustOpens, 'bottom') });
+        return slowOut(b!, a) ? `${said} ${t('Клапани цього двигуна малі, тож йому краще було б іще раніше.')}` : said;
+      },
     },
     {
       title: t('Випуск запізно'),
