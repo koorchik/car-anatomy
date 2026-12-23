@@ -1,4 +1,4 @@
-// The drivetrain designer's figures (stage V9a; drivetrains plan, «Конструктор приводу»): quasi-static answers to the
+// The drivetrain designer's figures (stage V9a; the designer of the drivetrains plan): quasi-static answers to the
 // questions the section's K2 runs ask, on the same protocols (k2-runs.ts), a few milliseconds for a changed design:
 //   the launch      0–100 km/h on a dry road and on snow (quasi-launch.ts)
 //   the hill        the steepest grade with one driven wheel on ice, by the axles' devices and the link between them
@@ -101,6 +101,8 @@ export interface ClutchDemand {
   idealShare: number;
   /** Time its clutches take to nine tenths of their capacity, s; null for a fluid, which waits for nobody. */
   readyS: number | null;
+  /** Heat its clutches make on a motorway for turning faster than the other axle, W; 0 for a fluid. */
+  heatW: number;
 }
 
 export interface Vectoring {
@@ -390,7 +392,14 @@ function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | nul
   const holds = d.couplingMode === 'viscous' && !twinClutchAxle(d) ? law.extraN : cap;
   const k = gain(parts, axle);
   const lagS = parts[axle].twin?.lagS ?? (parts.centre.device.kind === 'coupling' ? parts.centre.device.lagS : null);
-  return { axle, needNm: (idealShare * thrust) / k, capacityNm: holds / k, share: Math.min(1, bound === 0 ? holds / thrust : bound, holds / thrust), idealShare, readyS: lagS === null ? null : lagS * Math.LN10 };
+  return {
+    axle, idealShare,
+    needNm: (idealShare * thrust) / k,
+    capacityNm: holds / k,
+    share: Math.min(1, bound === 0 ? holds / thrust : bound, holds / thrust),
+    readyS: lagS === null ? null : lagS * Math.LN10,
+    heatW: slipsAhead(d) ? roadLoadN(car.roadLoad, CRUISE_MS, 0) * CRUISE_MS * HUNG_SHARE * d.overspeed : 0,
+  };
 }
 
 /** Losses a layout puts on the way besides its final drives [estimates]: a universal joint at a few degrees, the pair of
@@ -398,6 +407,10 @@ function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | nul
 const LOSS = { joint: 0.005, takeOff: 0.02, hub: 0.02, idle: 0.01 } as const;
 /** Share of the drive that goes through the clutches of a hung-on axle while cruising [estimate]: what their overspeed takes. */
 const HUNG_SHARE = 0.3;
+/** Speed of a motorway cruise, m/s. */
+const CRUISE_MS = 130 / 3.6;
+/** Whether clutches stand between the axles and run on the lead of one of them. */
+const slipsAhead = (d: DrivelineDesign): boolean => d.cls === 'coupling' && (d.couplingMode !== 'viscous' || twinClutchAxle(d) !== null);
 
 /** Share of the torque at the gearbox's output (or the motors') that reaches the wheels, cruising; `front`: the axles' split. */
 function efficiencyOf(d: DrivelineDesign, driveline: Driveline, front: number): number {
@@ -415,8 +428,7 @@ function efficiencyOf(d: DrivelineDesign, driveline: Driveline, front: number): 
     sum += (name === 'front' ? front : 1 - front) * eta;
   }
   if (!both || electric || d.cls === 'permanent') return sum;
-  const slips = (d.cls === 'coupling' && d.couplingMode !== 'viscous') || twinClutchAxle(d);
-  return sum - LOSS.idle - (slips ? HUNG_SHARE * d.overspeed : 0);
+  return sum - LOSS.idle - (slipsAhead(d) ? HUNG_SHARE * d.overspeed : 0);
 }
 
 const references = new Map<string, readonly number[]>();

@@ -1,5 +1,5 @@
 // Which way the gas pushes a car in a steady turn, and how far: rung K0 of the section's ladder (stage V9a; research
-// §3.3), closed forms on two axles with no car running. The turn and the gear are those of the K2 circle (CIRCLE_RUN in
+// §3.3): two axles, no car running. The turn and the gear are those of the K2 circle (CIRCLE_RUN in
 // k2-runs.ts: 40 m at 50 km/h, then the pedal to the floor).
 //
 // Each axle has to hold its share of the turn, m·a_y·share, whatever its wheels do along the road. A drive force F_x
@@ -10,10 +10,10 @@
 // understeer the gas makes: positive pushes the nose out, negative swings the tail. A yaw moment of vectoring clutches or
 // brakes takes load off the front axle across the car and puts it on the rear one.
 //
-// That says which axle lets go. How far the car turns out of its circle in the half second a visitor sees at K2
-// is a matter of its yaw inertia, so the change itself comes from two axles on a rigid body, the bicycle model on the same
-// tyres: it starts in the steady turn, the steering stays where it was, the forces along the road become those of full
-// gas at once, and after GAS_S the understeer angle δ − L·r/u is read as the K2 run reads it.
+// That says which axle lets go. How far the car turns out of its circle in the half second a visitor sees at K2 is a
+// matter of its yaw inertia, so the change itself comes from two axles on a rigid body, the bicycle model on the same
+// tyres: it starts in the steady turn, the steering stays where it was, the forces along the road come up to
+// those of full gas with the time constant BUILD_S, and after GAS_S the understeer angle δ − L·r/u is read as the K2 run reads it.
 // tests/drivetrain-designer.test.ts holds its sign and its size to that run. No DOM, no text.
 
 import { estimateInertia } from '../../vehicle/body-estimate.ts';

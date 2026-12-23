@@ -24,7 +24,7 @@ export type FindingCode =
   | 'clutch-short'
   /** A coupling geared like the other axle locks once it holds, and then the tyres set the split and not its capacity. */
   | 'coupling-no-lead'
-  /** A coupling that slips for good at speed: heat, W, on the motorway. */
+  /** Clutches whose lead keeps them slipping on the motorway make more heat than they shed; W. */
   | 'coupling-heat'
   /** The gears' split stands far from the share at which both axles reach their limit together. */
   | 'split-far'
@@ -50,10 +50,8 @@ const SHORT = 0.9;
 const PRELOAD_HELPS = 40;
 /** A lead smaller than this is taken up by the tyres' own slip [our choice: a road tyre slips 0.5 % under light drive]. */
 const LEAD = 0.004;
-/** Motorway speed, m/s, share of the clutch's capacity that holds there, and the heat a wet clutch pack sheds for good, W [estimates]. */
-const CRUISE_MS = 130 / 3.6;
-const CRUISE_SHARE = 0.1;
-const HEAT_W = 1500;
+/** Heat clutches between the axles shed for hours, W [our choice: at the leads makers publish they make a third of it]. */
+const HEAT_W = 500;
 /** Grades a car with one wheel on ice should climb, tan θ: a level road, a garage ramp's lip [our choices]. */
 const ICE_LEVEL = 0;
 const ICE_MILD = 0.04;
@@ -96,13 +94,8 @@ export function diagnoseDriveline(p: DrivelinePerformance): Finding[] {
   if (p.clutch && p.clutch.capacityNm < SHORT * p.clutch.needNm) {
     add('clutch-short', p.clutch.capacityNm < p.clutch.needNm / 2 ? 'warning' : 'note', { need: p.clutch.needNm, capacity: p.clutch.capacityNm, share: p.clutch.share, ideal: p.clutch.idealShare }, p.clutch.axle);
   }
-  if (hangsOnCoupling(d) && d.couplingMode !== 'viscous') {
-    if (d.overspeed < LEAD) add('coupling-no-lead', 'note', { overspeed: d.overspeed });
-    const axle = d.primary === 'front' ? 'rear' : 'front';
-    const { finalDrive, hubRatio } = car.driveline[axle]!;
-    const heat = CRUISE_SHARE * d.couplingNm * d.overspeed * ((CRUISE_MS * finalDrive.ratio * (hubRatio ?? 1)) / car.radii[axle]);
-    if (heat > HEAT_W) add('coupling-heat', 'warning', { watts: heat, overspeed: d.overspeed });
-  }
+  if (hangsOnCoupling(d) && d.couplingMode !== 'viscous' && d.overspeed < LEAD) add('coupling-no-lead', 'note', { overspeed: d.overspeed });
+  if (p.clutch && p.clutch.heatW > HEAT_W) add('coupling-heat', 'warning', { watts: p.clutch.heatW, overspeed: d.overspeed }, p.clutch.axle);
 
   // Free gears hold the tyres to their share; a lock or a self-locking centre lets it move, by the lock's own reach.
   if (hasCentreGears(d)) {

@@ -8,7 +8,7 @@ import type { DesignKey, DrivelineDesign } from './design.ts';
 import { editDesign } from './edit.ts';
 import { evaluateDriveline, type DrivelinePerformance, type EvaluateOptions } from './evaluate.ts';
 
-export const DRIVE_METRICS = ['dry100', 'snow100', 'dry5s', 'snow5s', 'ice', 'pull', 'crawl', 'gas', 'windup', 'clutchHold', 'clutchReady', 'deadRadius', 'yaw', 'efficiency', 'mass', 'frontWeight'] as const;
+export const DRIVE_METRICS = ['dry100', 'snow100', 'dry5s', 'snow5s', 'ice', 'pull', 'crawl', 'gas', 'windup', 'clutchHold', 'clutchReady', 'clutchHeat', 'deadRadius', 'yaw', 'efficiency', 'mass', 'frontWeight'] as const;
 export type DriveMetricId = (typeof DRIVE_METRICS)[number];
 
 export interface DriveMetric {
@@ -33,6 +33,7 @@ export function driveMetrics(p: DrivelinePerformance): DriveMetric[] {
     { id: 'windup', value: windup.wheelNm, scale: 1000 },
     clutch && { id: 'clutchHold', value: clutch.capacityNm },
     clutch && clutch.readyS !== null ? { id: 'clutchReady', value: clutch.readyS } : null,
+    clutch && { id: 'clutchHeat', value: clutch.heatW, scale: 500 },
     vectoring ? { id: 'deadRadius', value: Math.min(200, vectoring.dead?.to ?? 0), scale: 20 } : null,
     vectoring ? { id: 'yaw', value: vectoring.yawNm, scale: 1000 } : null,
     { id: 'efficiency', value: 100 * p.efficiency },
