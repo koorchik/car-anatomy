@@ -72,6 +72,26 @@ describe('the strip of a car with two motors', () => {
   });
 });
 
+describe('the strip of power on a small laptop', () => {
+  it('keeps each loss inside its own span: a letter takes some 6 px, and the name goes under the figure where one line is too long', () => {
+    const rig = flowOf();
+    rig.go(true);
+    rig.advance(3);
+    for (const width of [320, 412, 480]) {
+      const svg = electricStripSvg(electricStrip(rig.flow), 317e3, { width, height: 150 }, ['1', '2', '3', '4']);
+      const texts = [...svg.matchAll(/<text x="([\d.]+)" y="[\d.]+" class="dlp-strip-lost"><tspan class="dlp-strip-loss">([^<]*)<\/tspan>(<tspan x[^>]*>)? ?([^<]*)/g)];
+      expect(texts).toHaveLength(4);
+      const xs = texts.map(([, x]) => Number(x));
+      const span = xs[1]! - xs[0]!;
+      for (const [, , figure, under, name] of texts) {
+        const longest = under ? Math.max(figure!.length, name!.length) : `${figure} ${name}`.length;
+        expect(6 * longest, `${width}: ${figure} ${name}`).toBeLessThanOrEqual(span + 3);
+      }
+      expect(width - 4 * span).toBeGreaterThanOrEqual(50);
+    }
+  });
+});
+
 describe('the words of the page', () => {
   it('says why the thrust is shared as it is', () => {
     const rig = flowOf();

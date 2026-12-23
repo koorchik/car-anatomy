@@ -535,14 +535,24 @@ export class SteerScene implements LayoutScene {
           ? t('Одна піввісь {right} мм через пів авто. Вона м’якша за ліву ({left} мм) і закручується швидше.', { right: num(spanM[1] * 1000), left: num(spanM[0] * 1000) })
           : t('Одна піввісь {right} мм через пів авто. Навіть вона жорсткіша за тонку ліву ({left} мм), і швидше закручується ліва.', { right: num(spanM[1] * 1000), left: num(spanM[0] * 1000) }),
     );
-    const card = host.ctx.status.card('dlp-steer');
-    card.show(this.run !== null);
-    if (!this.run) return;
-    // The scene is about the left wheel against the right one, and a whole card would stand over the right: beside the
-    // open figures it is the verdict alone. A phone keeps its cards in a strip and the figures behind a button.
-    const reason = this.reason();
-    host.put('dlp-steer-why', reason);
-    card.set({ title: this.verdict(), text: window.innerWidth <= PHONE || !host.ctx.panels.isOpen('left') ? reason : undefined });
+    if (this.run) host.put('dlp-steer-why', this.reason());
+    this.writeCard();
+  }
+
+  laidOut(): void {
+    this.writeCard();
+  }
+
+  /**
+   * The scene is about the left wheel against the right one, and a card would stand over the right. The open figures say
+   * how far the steering is pulled and why, and the label on the rack says which way, so the card is there only without
+   * them: with the figures closed, and in a phone's strip.
+   */
+  private writeCard(): void {
+    const { ctx } = this.host;
+    const card = ctx.status.card('dlp-steer');
+    card.show(this.run !== null && (window.innerWidth <= PHONE || !ctx.panels.isOpen('left')));
+    if (this.run) card.set({ title: this.verdict(), text: this.reason() });
   }
 
   /** Why the rack is pulled, in the terms the panel can change. */

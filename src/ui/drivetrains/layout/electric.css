@@ -48,6 +48,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The controls give the strip of power the room for its five figures. */
+@media (min-width: 861px) and (max-width: 1399px) {
+  .dash > .dlp-sliders:has(+ .dle-mode-col) {
+    flex-basis: 200px;
+  }
+
+  .dash > .dlp-wheels:has(#dle-presets) {
+    flex-basis: 320px;
+  }
+}
+
 @media (max-width: 860px) {
   .dash > .dlm-told,
   .dash > .dlm-chart {
