@@ -9,7 +9,8 @@
 import { Vector3 } from 'three';
 import { carBodyById } from '../../../data/car-bodies.ts';
 import { DRIVELINE_PAIRS, PAIR_CARS, pairOf, presetOf } from '../../../data/driveline-pairs.ts';
-import { pairCar, pairInputs } from '../../../data/pair-cars.ts';
+import { pairCar } from '../../../data/pair-cars.ts';
+import { pairInputs } from '../../../scene/driveline/pair-inputs.ts';
 import { newDrivelineFrame, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { PAIR_RANGES, PAIR_ROADS, PAIR_START, type PairCar, type PairDrive, type PairReadings, type PairRoad } from '../../../drive-layout/pair-rig.ts';
 import { t } from '../../../i18n/t.ts';

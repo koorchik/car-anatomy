@@ -76,6 +76,9 @@ export const AWD_HILL_HOLD_S = 3;
 export const TORSEN_TBR = 4;
 /** The comparison coupling on a car with centre gears: capacity at the gearbox output, N·m, and lag, s [estimates]. */
 export const DEMO_COUPLING = { maxNm: 1200, lagS: 0.15, control: 'slip' } as const;
+/** The time of the engine's mean torque (AwdRig.meanDrive), s [illustration]. */
+const ENGINE_MEAN_S = 1;
+const KEEP_ENGINE = Math.exp(-AWD_RIG_STEP / ENGINE_MEAN_S);
 const HOLD_NM = 4000;
 const RAD = Math.PI / 30;
 const SLOTS = [FL, FR, RL, RR] as const;
@@ -229,6 +232,13 @@ export class AwdRig {
   rpm = AWD_RIG_RPM;
   /** The hill hold lets go as soon as the tyres pull more than the grade, not after AWD_HILL_HOLD_S. */
   holdToPull = false;
+  /**
+   * The control of the clutches for each wheel is told the engine's torque as a mean over ENGINE_MEAN_S, not the shafts'
+   * at each step: at a held engine speed a closed clutch carries whatever the driveline twists back with, and with a
+   * light foot clamping by that swings the car to and fro for ever.
+   */
+  meanDrive = false;
+  private engineNm = 0;
   private coupling: CouplingControl | null = null;
   /** The heat and the touching plates of a viscous coupling between the axles; null without one that has a hump. */
   hump: ViscousHumpControl | null = null;
@@ -438,6 +448,7 @@ export class AwdRig {
       this.turn.v = this.chassis.v;
       this.turn.ax = this.chassis.ax;
       this.turn.throttle = this.going ? this.throttle : 0;
+      if (this.meanDrive) this.turn.driveNm = this.meanEngineNm() * overallRatio(this.ad, this.gear);
       this.vectoring.step(s, AWD_RIG_STEP, this.turn);
     }
     const b = veh.bus;
@@ -447,8 +458,16 @@ export class AwdRig {
     veh.step(AWD_RIG_STEP);
     this.brakes?.afterStep(b, AWD_RIG_STEP);
     if (!this.vectoring) return;
-    this.turn.driveNm = s.springApplied[this.ix.frontShaft]! * this.ad.front.ratio + s.springApplied[this.ix.rearShaft]! * this.ad.rear.ratio;
+    if (!this.meanDrive) this.turn.driveNm = s.springApplied[this.ix.frontShaft]! * this.ad.front.ratio + s.springApplied[this.ix.rearShaft]! * this.ad.rear.ratio;
     this.turn.spin = directSpin(b, FL);
+  }
+
+  /** The engine's torque through its clutch, N·m: its mean once the clutch is closed. */
+  private meanEngineNm(): number {
+    const s = this.veh.solver;
+    const nm = this.going ? Math.abs(s.torque[this.ix.clutch]!) : 0;
+    this.engineNm = s.state[this.ix.clutch] === LOCKED ? nm + (this.engineNm - nm) * KEEP_ENGINE : nm;
+    return this.engineNm;
   }
 
   readings(out?: AwdReadings): AwdReadings {
@@ -617,7 +636,7 @@ export class AwdRig {
     this.pedal = null;
     const unit = this.ad.rear.vectoring;
     this.vectoring = unit ? new VectoringControl(s, unit, vectoringBodyOf(this.ad.car, 'rear'), REAR) : null;
-    this.turn.driveNm = this.turn.spin = 0;
+    this.turn.driveNm = this.turn.spin = this.engineNm = 0;
     if (this.rangeValue === 'low' && !this.hasLowRange) this.rangeValue = 'high';
     setRange(s, this.rangeValue);
     this.applyCommands();

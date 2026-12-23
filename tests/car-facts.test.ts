@@ -39,7 +39,10 @@ describe('one height of the centre of mass per car', () => {
       'subaru-wrx-sti-va': 101, 'chevrolet-camaro-ss-gen6': 83, 'ford-focus-rs-mk3': 111, 'subaru-forester-sj': 169, 'toyota-prius-xw30': 121,
       'tesla-model-3-lr-awd': 66,
     };
-    expect(BODIES.filter(([, c]) => c.body.cgKnown!.method === 'ssf').map(([id]) => id).sort()).toEqual(Object.keys(published).sort());
+    // Of the two bodies of the Audi Q5 it prints the factors themselves.
+    const printed = { 'audi-q5-8r': 1.27, 'audi-q5-fy': 1.24 };
+    expect(BODIES.filter(([, c]) => c.body.cgKnown!.method === 'ssf').map(([id]) => id).sort()).toEqual([...Object.keys(printed), ...Object.keys(published)].sort());
+    for (const [id, factor] of Object.entries(printed)) expect(carBodyById(id)!.body.cgKnown, id).toMatchObject({ factor });
     for (const [id, risk] of Object.entries(published)) {
       const { body } = carBodyById(id)!;
       const fits = Array.from({ length: 100 }, (_, i) => (100 + i) / 100).filter((ssf) => Math.round(rolloverRisk(ssf) * 1000) === risk);

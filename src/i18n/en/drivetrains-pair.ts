@@ -83,7 +83,7 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   'роздавальна коробка': 'transfer case',
   'міжосьовий диференціал': 'center differential',
   'кулачкова муфта водія': 'driver’s dog clutch',
-  'муфта': 'clutch pack',
+  'муфта': 'coupling',
   'суцільний вал до обох осей': 'one shaft to both axles',
   'конічна пара до кардана': 'bevel gears to the driveshaft',
   'вал до передньої осі': 'shaft to the front axle',

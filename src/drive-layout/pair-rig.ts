@@ -11,11 +11,9 @@
 // No DOM, no text.
 
 import { AWD_RIG_RPM, AWD_RIG_STEP, AwdRig } from '../drivetrain/awd-rig.ts';
-import { CENTRE_FRONT, CENTRE_REAR, FRONT, overallRatio, REAR, type AwdDrive } from '../drivetrain/awd.ts';
-import { VectoringControl, vectoringBodyOf, type VectoringInput } from '../drivetrain/control/vectoring.ts';
+import { CENTRE_FRONT, CENTRE_REAR, FRONT, REAR, type AwdDrive } from '../drivetrain/awd.ts';
 import { MotorControl } from '../drivetrain/control/motors.ts';
 import { FRICTION, CRANK, elementIndex, memberIndex } from '../drivetrain/core.ts';
-import { LOCKED } from '../drivetrain/solver.ts';
 import type { AxleName, DrivelineRecords } from '../drivetrain/driveline.ts';
 import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from '../drivetrain/final-drive.ts';
@@ -98,12 +96,6 @@ const LITTLE_N = 60;
 const WINDOW_S = 1 / 60;
 /** Over the rule's own time, for the plates to open and the dog to come out, s. */
 const STAND_S = 0.3;
-/**
- * A control that shares out the engine's torque is told a mean over this time, s [illustration]. A closed clutch at a held
- * engine speed carries whatever the driveline twists back with, and clamping by that swings the car to and fro for ever.
- */
-const ENGINE_MEAN_S = 1;
-const KEEP_ENGINE = Math.exp(-AWD_RIG_STEP / ENGINE_MEAN_S);
 const HOLD_NM = 4000;
 const HILL_HOLD_S = 3;
 const RAD = Math.PI / 30;
@@ -176,15 +168,12 @@ export class BothAxlesCar implements PairCar {
   private clutch = 0;
   /** What the shaft to the far axle turns with. */
   private prop = 0;
-  private vectoring: Array<{ control: VectoringControl; axle: 0 | 1; max: number }> = [];
-  /** The engine's torque as a control of side clutches is told it, N·m. */
-  private engineNm = 0;
-  private readonly asked: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0 };
 
   /** `build` gives the car as made: nothing here puts another device between its axles. */
   constructor(build: () => AwdDrive) {
     this.rig = new AwdRig({ build });
     this.rig.holdToPull = true;
+    this.rig.meanDrive = true;
     const { car } = this.rig.ad;
     this.id = car.id;
     this.far = farAxle(car);
@@ -256,22 +245,12 @@ export class BothAxlesCar implements PairCar {
     // Ahead of a coupling on the far axle's nose the shaft turns with the near axle.
     const id = centre.device.kind === 'coupling' && centre.place !== 'gearbox' ? (this.far === 'front' ? CENTRE_REAR : CENTRE_FRONT) : core.members.includes(far + PROP_FRONT) ? far + PROP_FRONT : far + PINION;
     this.prop = memberIndex(core, id);
-    this.vectoring = ([[rig.ad.front, 'front', FRONT, 0], [rig.ad.rear, 'rear', REAR, 1]] as const).flatMap(([parts, name, prefix, axle]) =>
-      parts.vectoring ? [{ control: new VectoringControl(solver, parts.vectoring, vectoringBodyOf(rig.ad.car, name), prefix), axle, max: sideClutchMaxNm(parts.vectoring) }] : []);
   }
 
   private step(): void {
     this.take();
-    const { rig, friction, clutch, crank, vectoring, asked } = this;
+    const { rig, friction, clutch, crank } = this;
     const { solver } = rig.veh;
-    if (vectoring.length) {
-      asked.v = rig.chassis.v;
-      asked.ax = rig.chassis.ax;
-      const nm = rig.isGoing ? Math.abs(solver.torque[clutch]!) : 0;
-      this.engineNm = solver.state[clutch] === LOCKED ? nm + (this.engineNm - nm) * KEEP_ENGINE : nm;
-      asked.driveNm = this.engineNm * overallRatio(rig.ad, rig.ad.gears[0]!.name);
-      for (const { control } of vectoring) control.step(solver, AWD_RIG_STEP, asked);
-    }
     const slipped = solver.energy[clutch]!;
     let loss = -solver.lossEnergy;
     for (const e of friction) loss -= solver.energy[e]!;
@@ -295,12 +274,12 @@ export class BothAxlesCar implements PairCar {
   frame(out: DrivelineFrame): void {
     this.rig.frame(out);
     glow(this.rig.veh, this.rig.massKg, out);
-    if (!this.vectoring.length) return;
+    const { vectoring } = this.rig;
+    if (!vectoring) return;
+    const most = sideClutchMaxNm(vectoring.unit);
     const held = (out.sideClutches ??= [0, 0, 0, 0]) as number[];
-    for (const { control, axle, max } of this.vectoring) {
-      held[2 * axle] = control.left / max;
-      held[2 * axle + 1] = control.right / max;
-    }
+    held[2] = vectoring.left / most;
+    held[3] = vectoring.right / most;
   }
 }
 
