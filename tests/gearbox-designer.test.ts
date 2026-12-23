@@ -32,7 +32,7 @@ import { gearboxMass, TR6060_MASS_KG, tr6060Design } from '../src/gearbox-design
 import { assessGearbox } from '../src/gearbox-designer/reliability.ts';
 import { controlTries, gearboxCausesOf, gearboxSnapshot, previewGearboxEffects } from '../src/gearbox-designer/sensitivity.ts';
 import {
-  BENDING_LIMIT_MPA, CALIBRATION_CONTACT_LOAD, CALIBRATION_TORQUE_NM, gearboxStrength, startsAt, stateStrength,
+  BENDING_LIMIT_MPA, CALIBRATION_CONTACT_LOAD, CALIBRATION_TORQUE_NM, ENDURANCE_LOAD, gearboxStrength, REFERENCE_BENDING_MPA, startsAt, stateStrength,
 } from '../src/gearbox-designer/strength.ts';
 import { designClutches, designDifferential } from '../src/gearbox-designer/vehicle.ts';
 import { staticCapacity } from '../src/drivetrain/elements.ts';
@@ -407,13 +407,11 @@ describe('catalogue copies and presets', () => {
     for (const id of Object.values(DRIVE_CARS).filter((c) => c.dynamics).map((c) => c.car)) {
       const ours = evaluateGearbox(designFromRecord(gearboxById(DRIVE_CARS[id]!.gearbox)!));
       const theirs = quasiStaticRun(buildCarDrive(id));
-      // runs.ts keeps the clutch open for RUN.shiftS; the designer waits longer where its synchroniser needs it (the
-      // M3 E46's 1→2 from 8000 rpm on the single cone it assumes), and the run is slower by at most that wait.
-      // A dual-clutch box pauses in neither model.
-      const extra = ours.shifts.reduce((sum, sh) => sum + Math.max(0, sh.pauseS - RUN.shiftS), 0);
+      // Both wait for the synchroniser where it takes longer than the driver's RUN.shiftS (the M3 E46's 1→2 from 8000 rpm
+      // on the single cone it assumes). A dual-clutch box pauses in neither model.
+      if (id === 'bmw-m3-e46') expect(ours.shifts[0]!.pauseS).toBeGreaterThan(1.2 * RUN.shiftS);
       for (const [a, b] of [[ours.zeroTo100S!, theirs.zeroTo100S!], [ours.zeroTo400mS!, theirs.zeroTo400mS!]] as const) {
-        expect(a / b - 1, id).toBeGreaterThan(-0.005);
-        expect((a - extra) / b - 1, id).toBeLessThan(0.005);
+        expect(Math.abs(a / b - 1), id).toBeLessThan(0.005);
       }
     }
   });
@@ -550,11 +548,14 @@ describe('7. speed', () => {
 });
 
 describe('3. bending calibration', () => {
-  it('the TR-6060 MZ6 first pair 19/43 loads 1.0 in bending at its 580 N·m rating, about 1170 MPa (research §2.5)', () => {
+  it('the TR-6060 MZ6 first pair 19/43 loads 1.0 in bending at its 580 N·m rating, in the finite-life range of case-hardened steel', () => {
     const box = buildGearbox(gearboxSpec(TR6060_MZ6));
     const first = stateStrength(box, '1', CALIBRATION_TORQUE_NM).find((m) => m.teeth[0] === 19 && m.teeth[1] === 43)!;
     expect(first.bending).toBeCloseTo(1, 12);
-    expect(Math.abs(BENDING_LIMIT_MPA / 1170 - 1)).toBeLessThan(0.03);
+    // ISO 6336-3's factors for a tip load give more than research §2.5's rough 1170 MPa, and stay between the endurance
+    // stress (2σ_Flim ≈ 1000 MPa) and the static one, 2.5 times that.
+    expect(BENDING_LIMIT_MPA).toBeGreaterThan(1.1 * REFERENCE_BENDING_MPA);
+    expect(BENDING_LIMIT_MPA).toBeLessThan(1.5 * REFERENCE_BENDING_MPA);
     // The same constant reaches the contact limit: the plan expects the pair's contact load in 0.7–1.3.
     expect(CALIBRATION_CONTACT_LOAD).toBeGreaterThan(0.7);
     expect(CALIBRATION_CONTACT_LOAD).toBeLessThan(1.3);
@@ -571,12 +572,13 @@ describe('3. bending calibration', () => {
     expect(gearboxMass(d).totalKg).toBeCloseTo(TR6060_MASS_KG, 9);
   });
 
-  it('the bending load is linear in torque, and past 1 the life falls with the curve anchored on TTAC (12 000 starts at 450 lb-ft)', () => {
+  it('the bending load is linear in torque, and the life falls with the curve anchored on TTAC (12 000 starts at 450 lb-ft)', () => {
     const box = buildGearbox(gearboxSpec(TR6060_MZ6));
     const at = (nm: number) => stateStrength(box, '1', nm).find((m) => m.teeth[0] === 19)!.bending;
     expect(at(2 * CALIBRATION_TORQUE_NM)).toBeCloseTo(2, 12);
     expect(startsAt(at(450 * 1.3558179483))).toBeCloseTo(12000, 6);
-    expect(startsAt(1)).toBe(Infinity);
+    // Below the endurance load teeth do not tire.
+    expect(startsAt(ENDURANCE_LOAD)).toBe(Infinity);
     expect(startsAt(1.2)).toBeGreaterThan(startsAt(1.3));
   });
 });

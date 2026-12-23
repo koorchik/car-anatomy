@@ -48,7 +48,7 @@ import { peakTorque } from '../src/engine/torque-map.ts';
 import { RL } from '../src/vehicle/wheel-bus.ts';
 import { overallRatio } from '../src/drivetrain/awd.ts';
 import { awdWheelForceN, iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
-import { modalCore, type CarDrive } from '../src/drivetrain/car-model.ts';
+import { isDualClutch, modalCore, type CarDrive } from '../src/drivetrain/car-model.ts';
 import { dynamicRun, dynamicTopSpeed, quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
 import { AIR_DENSITY } from '../src/vehicle/constants.ts';
@@ -191,6 +191,10 @@ function printDrive(drive: DriveCar): void {
   for (const mu of [0.9, 1.0]) {
     const other: CarDrive = { ...cd, tyre: tyreAt(cd.tyre.id, staticWheelLoadN(car), mu) };
     console.log(`  with μ ${mu}: 0–100 km/h ${quasiStaticRun(other).zeroTo100S?.toFixed(2)} s (quasi-static)`);
+  }
+  if (isDualClutch(cd.box)) {
+    console.log('shunt: not linearised for a dual-clutch box, whose two clutches share the launch clutch\'s place');
+    return;
   }
   const bolted = buildCarDrive(drive.car, { propshaft: false });
   console.log('shunt, Hz (damping ratio): gear, rigid tyres, tyres at 3000 rpm, without the propshaft (tyres at 3000 rpm)');

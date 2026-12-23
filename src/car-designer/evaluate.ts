@@ -30,9 +30,11 @@ import { designFromSpec } from '../designer/presets.ts';
 import { assessReliability, wearNow, type Reliability } from '../designer/reliability.ts';
 import { designToSpec, factoryInputs } from '../designer/to-spec.ts';
 import { torqueMapFor } from '../designer/torque-map.ts';
+import { CLUTCH_RESERVE } from '../drivetrain/elements.ts';
 import { engineEnvelope, type Box3 } from '../engine/envelope.ts';
 import { buildEngine, type Engine } from '../engine/kinematics.ts';
 import type { EngineSpec } from '../engine/spec.ts';
+import { peakTorque } from '../engine/torque-map.ts';
 import { systemsOf, type SystemsSpec } from '../engine/systems-spec.ts';
 import { paramRange, resolveGearboxDesign } from '../gearbox-designer/constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN, type GearboxDesign, type GearboxType } from '../gearbox-designer/design.ts';
@@ -41,7 +43,7 @@ import { gearboxMass } from '../gearbox-designer/mass.ts';
 import { designFromRecord, withGearboxType } from '../gearbox-designer/presets.ts';
 import { assessGearbox, type GearboxReliability, type GearboxVerdictId } from '../gearbox-designer/reliability.ts';
 import { designBuild } from '../gearbox-designer/to-spec.ts';
-import { designVehicle, type DesignEngine, type DesignVehicle } from '../gearbox-designer/vehicle.ts';
+import { clampToHold, clutchHoldNm, designVehicle, type DesignEngine, type DesignVehicle } from '../gearbox-designer/vehicle.ts';
 import { DRIVELINE, oilRunner } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../lubrication/torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
@@ -588,16 +590,27 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
     const d = parts.design;
     designEngine = { key: JSON.stringify(d), map: torqueMapFor(d, perf, d.factory?.published ?? null), firingPerRev: (parts.engine.cylinders.length * 360) / parts.engine.cycle };
   }
+  // The stand-in box takes the donor's clutch, which a stronger engine would slip: an ideal box has one that holds.
+  const holding = (d: GearboxDesign): GearboxDesign => {
+    const nm = CLUTCH_RESERVE * peakTorque(designVehicle(d, designEngine).map).nm;
+    if (clutchHoldNm(d) >= nm) return d;
+    const clamped = resolveGearboxDesign({ ...d, clampN: clampToHold(d, nm) });
+    if (clutchHoldNm(clamped) >= 0.999 * nm || d.clutch === 'wet') return clamped;
+    // One disc has no spring strong enough: two.
+    const twin: GearboxDesign = { ...clamped, clutch: 'twin-dry' };
+    return resolveGearboxDesign({ ...twin, clampN: clampToHold(twin, nm) });
+  };
   const run = (d: GearboxDesign): GearboxPerformance => remember(gearboxes, JSON.stringify([d, designEngine?.key ?? null]), () => evaluateGearbox(d, designEngine));
   if (kind === 'ideal') {
     // The guess runs on the stand-in's efficiency and the published peak; the gearbox model's own top-gear power then
     // puts v_max at the engine's peak power, so the ideal box is never the one that holds the car back.
+    gearboxDesign = holding(gearboxDesign);
     const guess = run(gearboxDesign);
     const stretch = peakPowerStretch(guess, roadLoad);
     yield;
     if (stretch !== null) {
       const overallTop = guess.gears[guess.gears.length - 1]!.overall / stretch;
-      gearboxDesign = rebaseGearbox(idealDesign(donor, type, (g as { ideal: IdealGearbox }).ideal, overallTop), car, roadLoad, build, engineId, tyre);
+      gearboxDesign = holding(rebaseGearbox(idealDesign(donor, type, (g as { ideal: IdealGearbox }).ideal, overallTop), car, roadLoad, build, engineId, tyre));
     }
   }
   const gearbox = run(gearboxDesign);

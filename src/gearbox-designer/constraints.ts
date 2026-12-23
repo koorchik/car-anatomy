@@ -173,7 +173,7 @@ function dctRingModules(d: GearboxDesign): Range {
   const helix = helixOf(d);
   const fits: number[] = [];
   for (let m = MODULE_FLOOR; m <= 4.5 + 1e-9; m = Number((m + 0.05).toFixed(2))) {
-    const f = pickFinal('helical', d.finalDrive, m, helix, faceFor(d, m), d.pressureAngle);
+    const f = pickFinal('helical', d.finalDrive, m, helix, faceFor(d, 'final'), d.pressureAngle);
     if (dctHelicalFits(d.centreMm, m, f.teeth[0], f.teeth[1], f.helix, d.pressureAngle)) fits.push(m);
   }
   return fits.length ? { min: fits[0]!, max: fits[fits.length - 1]! } : { min: MODULE_FLOOR, max: 4.5 };
@@ -341,7 +341,7 @@ function settleTeeth(d: GearboxDesign): void {
       d.mainModule = clamp(d.mainModule, paramRange(d, 'mainModule'));
       const pick = pickCylPair({
         ratio: mainTarget(targetRatios(d)[0]!), centreMm: d.centreMm, module: d.mainModule, helix: d.helix, pressureAngle: d.pressureAngle,
-        faceWidth: faceFor(d, d.mainModule),
+        faceWidth: faceFor(d, 'main'),
       });
       if (pick) d.mainPair = { teeth: pick.teeth, module: pick.module, faceWidth: Math.min(14 * pick.module, Math.max(6 * pick.module, pick.faceWidth)), shift: pick.shift };
       else d.pairs = d.pairs.map(() => null);
