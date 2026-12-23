@@ -1,5 +1,6 @@
 // The page of brakes that share the work with motors, on the Tesla Model 3 (docs/research/brakes.md §7), against the
-// Prius XW30. The Tesla's regeneration and discs are its owner's manual's; that its pedal is hydraulic is press. Toyota's
+// Prius XW30. The Tesla's regeneration and discs are its owner's manual's, the pairs its callipers are bled in its service
+// manual's; that its pedal is hydraulic is press. Toyota's
 // own description of the Prius's brake control (2010 Prius, New Car Features) was read for the research and stands
 // nowhere open; Toyota's launch pack says that the system co-ordinates the two brakes, the recall notice filed with
 // Japan's ministry names the accumulator, and a trade magazine shows the simulator on the model before it.
@@ -47,9 +48,9 @@ export const BLENDED_ARTICLE: BrakeArticle = {
         t('У Toyota Prius третього покоління (XW30) нога до колодок не дістає: це і є гальма за проводом. За педаллю стоїть симулятор ходу, пружина, яка лише повторює відчуття звичайних гальм, а тиск готують насос і акумулятор. Блок керування рахує, скільки гальмування просить водій, замовляє його моторові й дізнається, скільки той справді дав. Решту він додає колодками: сила колодок дорівнює запитаній мінус справжня рекуперація. Якщо електроніка відмовить, клапани відкриють прямий шлях від педалі до скоб. Так це описує сервісна документація Toyota.'),
     },
   ],
-  verify: () => t('Tesla публікує розміри дисків, але не поршнів і не радіусів, тож розподіл сили між осями тут — оцінка. Про гідравлічну педаль пише преса, а не Tesla, і чи стоїть там саме Bosch iBooster, ми не звірили. Документа Toyota про гальма Prius у відкритому доступі немає, тому посилання нижче підтверджують опис лише частинами.'),
+  verify: () => t('Tesla публікує розміри дисків, але не поршнів і не радіусів, тож розподіл сили між осями тут — оцінка. Не пише вона й про те, як розділено контури. У моделі вони діагональні, бо за сервісною інструкцією скоби прокачують парами навхрест. Про гідравлічну педаль пише преса, а не Tesla, і чи стоїть там саме Bosch iBooster, ми не звірили. Consumer Reports зупиняв Model 3 ще до того, як з’явилася повнопривідна, тож його авто було, найімовірніше, задньопривідним. Документа Toyota про гальма Prius у відкритому доступі немає, тому посилання нижче підтверджують опис лише частинами.'),
   others: [() => t('Toyota Prius XW30: рекуперація й колодки за однією педаллю')],
   seeAlso: [{ href: '#/gearboxes/power-split', label: () => t('Привід Toyota Prius із двома моторами') }],
-  sources: ['https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf', 'https://www.mlit.go.jp/common/001003914.pdf'],
+  sources: ['https://service.tesla.com/docs/Model3/ServiceManual/en-us/GUID-242044A0-A455-4E05-A408-E9702C8BB268.html', 'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf', 'https://www.mlit.go.jp/common/001003914.pdf'],
   secondary: ['https://automotivetechinfo.com/wp-content/uploads/2022/04/Understanding-the-Toyota-Hybrid-Braking-System.pdf'],
 };

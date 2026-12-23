@@ -73,7 +73,7 @@ const BRAKE_PAGE_WORDS: Readonly<Record<BrakePageId, Pick<BrakePage, 'title' | '
   floating: {
     title: () => t('Плаваюча скоба'),
     about: () => t('Поршень з одного боку, скоба їде по пальцях і притискає другу колодку'),
-    balance: byRecord('floating', () => t('розрахунок за поршнями з каталогу Brembo, {front} мм спереду й {rear} мм ззаду. Радіуси, на яких тиснуть колодки, взято однаковими', { front: boreMm('floating', 'front'), rear: boreMm('floating', 'rear') })),
+    balance: byRecord('floating', () => t('розрахунок за поршнями з омологаційної форми FISA, {front} мм спереду й {rear} мм ззаду. Радіуси, на яких тиснуть колодки, взято однаковими', { front: boreMm('floating', 'front'), rear: boreMm('floating', 'rear') })),
   },
   drum: {
     title: () => t('Барабанні гальма'),

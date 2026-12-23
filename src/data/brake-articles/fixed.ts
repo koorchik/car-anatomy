@@ -6,9 +6,10 @@
 
 import type { DiscBrake } from '../../brakes/spec.ts';
 import { t } from '../../i18n/t.ts';
+import { ownForceShare } from '../brake-cars.ts';
 import { brakesOf } from '../brake-records.ts';
-import type { BrakeArticle } from '../brakes.ts';
-import { millimetres } from './figures.ts';
+import { brakePage, type BrakeArticle } from '../brakes.ts';
+import { figure, millimetres } from './figures.ts';
 
 const RECORD = brakesOf('porsche-718-cayman-gt4')!;
 const [CERAMIC, IRON] = [RECORD.spec, RECORD.options.find((o) => o.id === 'iron')!.spec].map((s) => ({ front: s.front as DiscBrake, rear: s.rear as DiscBrake })) as [Record<'front' | 'rear', DiscBrake>, Record<'front' | 'rear', DiscBrake>];
@@ -43,7 +44,7 @@ export const FIXED_ARTICLE: BrakeArticle = {
         t('Це вже сестринська модель, 718 Cayman GT4 RS. Спереду в неї чавунні диски 408 мм, і на них не наскрізні отвори, а лунки. Porsche пояснює, що вони так само чистять колодки, а диск із ними витримує вищу температуру. Два повітроводи NACA в капоті спрямовують повітря до передніх гальм, щоб ті витримували тривале навантаження на треку.'),
     },
   ],
-  verify: () => t('Porsche не публікує ні розподілу сили між осями, ні діаметрів поршнів, а інші джерела щодо поршнів розходяться. Тому розподіл тут — наш розрахунок. Свій стоп auto motor und sport виміряв на кераміці, а на яких дисках було авто Auto Zeitung, журнал не пише.'),
+  verify: () => t('Porsche не публікує ні розподілу сили між осями, ні діаметрів поршнів. Поршні взято у двох виробників запчастин, а де саме тиснуть колодки, не каже ніхто, тож розподіл тут — наш розрахунок. За самими поршнями й нашими радіусами спереду було б лише {own} % сили, а не {shown} %: задні гальма ще сильніші, ніж на графіку. Свій стоп auto motor und sport виміряв на кераміці, а на яких дисках було авто Auto Zeitung, журнал не пише.', { own: figure(100 * ownForceShare(RECORD.car)), shown: figure(100 * brakePage('fixed')!.balance!.frontForceShare) }),
   others: [
     () => t('Porsche 911 GT3 991.2: від нього GT4 отримав свої гальма'),
     () => t('Porsche 718 Cayman GT4 RS: шість поршнів спереду й чотири ззаду, як у GT4, але чавунні диски спереду більші'),

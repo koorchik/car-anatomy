@@ -63,10 +63,16 @@ describe('the disc', () => {
     const bar = new WheelFriction(E30.front).pressureFor(Nm(torque), COLD_MU.street, true) / PA_PER_BAR;
     expect(bar).toBeGreaterThan(65 * 0.9);
     expect(bar).toBeLessThan(65 * 1.1);
-    // A foot within the 500 N of FMVSS 135 makes that pressure even without the booster's help.
-    const hydraulics = new Hydraulics(E30);
-    expect(hydraulics.pedalFor(Pa(bar * PA_PER_BAR))).toBeLessThan(200);
-    expect(hydraulics.pedalFor(Pa(bar * PA_PER_BAR), 0, true)).toBeLessThan(500);
+    expect(new Hydraulics(E30).pedalFor(Pa(bar * PA_PER_BAR))).toBeLessThan(200);
+  });
+
+  // UN R13-H, Annex 3, 2.2, asks 2.44 m/s² of a car that has lost a part of its brakes, with 500 N on the pedal at most, and
+  // FMVSS 135 the same 168 m from 100 km/h of one that has lost its booster.
+  it.each(['bmw-m3-e30', 'porsche-718-cayman-gt4', 'luaz-969m'])('%s: brakes at 2.44 m/s² with 500 N and no booster', (id) => {
+    const car = carById(id)!;
+    const torques = wheelTorques(brakesOf(id)!.spec, 500, { boosterFailed: true });
+    const force = [FL, FR, RL, RR].reduce((sum, w) => sum + torques[w]!, 0) / rollingRadiusM(parseTyreSize(car.tyre.size));
+    expect(force / drivingMassKg(car)).toBeGreaterThan(2.44);
   });
 
   it('shares the torque of the E30 by its pistons, 54² to 38²', () => {
@@ -182,6 +188,9 @@ describe('two circuits', () => {
 });
 
 describe('the volume of the fluid', () => {
+  /** What a chamber of the E30's master cylinder moves in all, m³: air is much or little against it. */
+  const stroke = ((Math.PI * E30.master.boreM ** 2) / 4) * E30.master.strokeM;
+
   it.each(BRAKE_RECORDS.map((r) => [r.car, r.spec] as const))('%s: a hard foot stays off the floor', (_, spec) => {
     const s = press(spec, 500);
     expect(s.floored).toBe(false);
@@ -221,8 +230,8 @@ describe('the volume of the fluid', () => {
     // On the floor the circuit holds exactly the cylinder's volume, whichever side of the knee it ends on.
     const hydraulics = new Hydraulics(limited);
     const sides = new Set<boolean>();
-    for (const cm3 of [0, 2, 4.2, 6]) {
-      const air = M3(cm3 * 1e-6);
+    for (const share of [0, 0.4, 0.8, 1.2]) {
+      const air = M3(share * stroke);
       const most = hydraulics.strokePressure(1, air);
       sides.add(most > 30e5);
       expect(hydraulics.volumeAt(1, most, air) / (area * E30.master.strokeM)).toBeCloseTo(1, 9);
@@ -231,21 +240,21 @@ describe('the volume of the fluid', () => {
   });
 
   it('puts the foot on the floor when the air is more than the stroke', () => {
-    const air = (cm3: number) => ({ airM3: [M3(cm3 * 1e-6), M3(0)] as [M3, M3] });
+    const air = (share: number) => ({ airM3: [M3(share * stroke), M3(0)] as [M3, M3] });
     let last = Infinity;
-    for (const cm3 of [0, 2, 3, 4, 6]) {
-      const { pressure } = press(E30, 300, air(cm3));
+    for (const share of [0, 0.4, 0.6, 0.8, 1.2]) {
+      const { pressure } = press(E30, 300, air(share));
       expect(pressure[FL]!).toBeLessThanOrEqual(last);
       last = pressure[FL]!;
     }
-    const boiled = press(E30, 300, air(6));
+    const boiled = press(E30, 300, air(1.2));
     expect(boiled.bar[FL]).toBeLessThan(5);
     // The circuit without it still works, over a piston that stands on the bottom.
     expect(boiled.bar[RL]).toBeCloseTo(press(E30, 300).bar[RL]!, 9);
     expect(boiled.stroke[0]).toBeCloseTo(E30.master.strokeM, 9);
     // A harder foot changes nothing in it: the pedal is on the floor for that circuit.
-    expect(press(E30, 500, air(6)).bar[FL]).toBeCloseTo(boiled.bar[FL]!, 9);
-    expect(press(E30, 500, { airM3: [M3(6e-6), M3(6e-6)] }).floored).toBe(true);
+    expect(press(E30, 500, air(1.2)).bar[FL]).toBeCloseTo(boiled.bar[FL]!, 9);
+    expect(press(E30, 500, { airM3: [M3(1.2 * stroke), M3(1.2 * stroke)] }).floored).toBe(true);
   });
 });
 
