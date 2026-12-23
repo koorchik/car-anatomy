@@ -1,13 +1,17 @@
 // What a tyre's size, kind and age do to a car, and how its brakes are shared (stage P2 of the audit of 2026-12-23):
-// src/vehicle/tyre-rating.ts, tyre-data.ts, brake-share.ts, the page cars' tyres.
+// src/vehicle/tyre-rating.ts, tyre-data.ts, brake-share.ts, the page cars' tyres. And what another size or pressure does
+// next to the car's factory tyre (stage T1b of the tyres section): src/tyres/size.ts, the lap's grip on such tyres.
 
 import { describe, expect, it } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { brakeTorques } from '../src/drivetrain/car-load.ts';
+import { BarGauge } from '../src/shared/units.ts';
 import { BrakeTurnRun, BRAKE_FLOORED } from '../src/suspension/brake-turn.ts';
+import { buildChassis } from '../src/suspension/chassis.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
+import { gripChassisFor, gripChassisOf, steadyLimits } from '../src/suspension/lap.ts';
 import { catalogueChassis, CHASSIS_CATALOGUE } from '../src/suspension-designer/catalogue.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import type { ChassisDesign } from '../src/suspension-designer/design.ts';
@@ -15,12 +19,15 @@ import { diagnoseChassis } from '../src/suspension-designer/diagnostics.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
 import { CLASSIC_UNTIL } from '../src/suspension-designer/page-cars.ts';
 import { CHASSIS_PRESETS, chassisPreset } from '../src/suspension-designer/presets.ts';
+import { fitTyre, sizeFactors } from '../src/tyres/size.ts';
 import { brakeFrontShare } from '../src/vehicle/brake-share.ts';
-import { cgHeightM } from '../src/vehicle/car.ts';
+import { cgHeightM, type CarBody } from '../src/vehicle/car.ts';
 import { onChassis } from '../src/vehicle/car-tyre.ts';
-import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreAt } from '../src/vehicle/tyre.ts';
+import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, saturationAlpha, saturationKappa, tyreAt } from '../src/vehicle/tyre.ts';
 import { TYRE_MU, TYRE_SETS, tyreVertical, type TyreChoice } from '../src/vehicle/tyre-data.ts';
 import { FILE_SIZE, loadRatio, nominalLoadN, rhyneStiffnessNm, sizedVertical, type TyreDims } from '../src/vehicle/tyre-rating.ts';
+import { parseTyreSize } from '../src/vehicle/tyre-size.ts';
+import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const G = 9.80665;
 const KINDS: readonly TyreChoice[] = ['classic', 'street', 'semi', 'slick'];
@@ -224,5 +231,139 @@ describe('the camber of ordinary cars', () => {
 
   it('nor does their typical camber make the steering tug on bumps', () => {
     for (const { id, design } of CHASSIS_CATALOGUE) expect(diagnoseChassis(design, estimate(design)).map((x) => x.id), id).not.toContain('bump-steer');
+  });
+});
+
+describe('another size or pressure next to the factory tyre', () => {
+  const bar = BarGauge(2.3);
+  const factory = size(225, 45, 17);
+  const wider = (share: number): TyreDims => ({ ...factory, widthMm: factory.widthMm * share });
+  const IDS = Object.keys(TYRES) as TyreId[];
+  const LOADS = [500, 1500, 3500, 6000, 9000, 14_000];
+
+  it('is exactly nothing for the factory size and pressure: the same tyre comes back', () => {
+    for (const own of [factory, size(245, 35, 20), size(185, 80, 14)]) {
+      for (const p of [bar, BarGauge(1.9), BarGauge(2.37)]) {
+        const factors = sizeFactors(own, { ...own }, p, p);
+        expect(Object.values(factors)).toEqual([1, 1, 1, 1, 1]);
+        const tyre = tyreAt('street', 3500);
+        expect(fitTyre(tyre, factors)).toBe(tyre);
+      }
+    }
+  });
+
+  it('leaves the area of the patch alone at one pressure, so a wider patch is a shorter one', () => {
+    for (const share of [0.7, 0.9, 1.13, 1.27, 1.5]) {
+      const f = sizeFactors(wider(share), factory, bar, bar);
+      expect(Math.abs(f.patchLength * f.patchWidth - 1)).toBeLessThan(1e-9);
+      expect(f.patchLength).toBeCloseTo(1 / share, 12);
+    }
+    // More air carries the same load on less road.
+    const pumped = sizeFactors(factory, factory, BarGauge(2.3 * 1.25), bar);
+    expect(pumped.patchLength * pumped.patchWidth).toBeCloseTo(1 / 1.25, 12);
+  });
+
+  it('gives a tyre 13 % wider 0.5–4 % more dry friction, of every type', () => {
+    for (const id of IDS) {
+      const tyre = tyreAt(id, 3500);
+      const wide = fitTyre(tyre, sizeFactors(wider(1.13), factory, bar, bar));
+      for (const peak of [lateralPeakN, longitudinalPeakN]) {
+        const gain = peak(wide.set, 3500) / peak(tyre.set, 3500) - 1;
+        expect(gain, id).toBeGreaterThan(0.005);
+        expect(gain, id).toBeLessThan(0.04);
+      }
+      expect(wide.mu, id).toBeCloseTo(lateralPeakN(wide.set, 3500) / 3500, 12);
+    }
+  });
+
+  it('holds any load with the friction the factory width has at the load per millimetre', () => {
+    for (const share of [0.8, 1.13, 1.3]) {
+      const tyre = tyreAt('street', 3500);
+      const other = fitTyre(tyre, sizeFactors(wider(share), factory, bar, bar));
+      for (const peak of [lateralPeakN, longitudinalPeakN]) for (const fz of LOADS) expect(peak(other.set, fz) / fz, `${share} at ${fz} N`).toBeCloseTo(peak(tyre.set, fz / share) / (fz / share), 9);
+    }
+  });
+
+  it('corners stiffer by the width and by the root of the pressure, and holds no more for the pressure', () => {
+    const tyre = tyreAt('street', 3500);
+    const f = newMfForces();
+    const stiffness = (t: typeof tyre, fz: number): number => {
+      mfForces(t.set, 'left', 0, 0, 0, fz, 1, f);
+      return f.ky;
+    };
+    const wide = fitTyre(tyre, sizeFactors(wider(1.2), factory, bar, bar));
+    const pumped = fitTyre(tyre, sizeFactors(factory, factory, BarGauge(2.3 * 1.2), bar));
+    for (const fz of LOADS) {
+      expect(stiffness(wide, fz) / stiffness(tyre, fz)).toBeCloseTo(1.2, 9);
+      // Flat-Trac of a road tyre: 10 % more stiffness for 20 % more pressure, on a large load.
+      expect(Math.abs(stiffness(pumped, fz) / stiffness(tyre, fz) - 1.1)).toBeLessThan(0.01);
+      expect(lateralPeakN(pumped.set, fz)).toBe(lateralPeakN(tyre.set, fz));
+    }
+  });
+
+  it('keeps the straight rolling wheel and the shape of combined slip', () => {
+    const tyre = tyreAt('semi', 3500);
+    const other = fitTyre(tyre, sizeFactors(wider(1.3), factory, BarGauge(2), bar));
+    expect(other.set.PKY1 * other.set.PHY1).toBeCloseTo(tyre.set.PKY1 * tyre.set.PHY1, 9);
+    expect(other.set.RBX1 * saturationAlpha(other.set)).toBeCloseTo(tyre.set.RBX1 * saturationAlpha(tyre.set), 9);
+    expect(other.set.RBY1 * saturationKappa(other.set)).toBeCloseTo(tyre.set.RBY1 * saturationKappa(tyre.set), 9);
+  });
+
+  it('is springy as the two measured tyres are to each other', () => {
+    // Each within 8 % of its file by the value (above), and here by the ratio the factor is: the 245/40 R18 for the
+    // 185/80 R14, each at the pressure of its file.
+    const [wide, narrow] = [FILE_SIZE['sedan-pac02'], FILE_SIZE['mf-185-80r14']];
+    expect(Math.abs(rhyneStiffnessNm(wide, 2.3) / 280835 - 1)).toBeLessThan(0.08);
+    expect(Math.abs(rhyneStiffnessNm(narrow, 1.9) / 175000 - 1)).toBeLessThan(0.08);
+    const f = sizeFactors(wide, narrow, BarGauge(2.3), BarGauge(1.9));
+    expect(f.verticalStiffness).toBeCloseTo(rhyneStiffnessNm(wide, 1.9) / rhyneStiffnessNm(narrow, 1.9), 12);
+    expect(f.verticalStiffness).toBeGreaterThan(1.1);
+  });
+
+  it('by either wording of Rhyne’s formula: the ratio of two sizes is the same', () => {
+    // The research of the section quotes it as 0.0274·p·√(W·D) + 3.38, the site had 0.028 and 3.45, both from memory.
+    const quoted = (s: TyreDims, p: number): number => 0.0274 * p * Math.sqrt((1.03 - 0.004 * s.aspect) * s.widthMm * (s.rimIn * 25.4 + (2 * s.widthMm * s.aspect) / 100)) + 3.38;
+    for (const own of [factory, size(135, 80, 13), size(295, 30, 20)]) for (const other of [size(245, 40, 18), size(185, 80, 14)]) {
+      expect(sizeFactors(other, own, bar, bar).verticalStiffness / (quoted(other, bar) / quoted(own, bar))).toBeCloseTo(1, 3);
+    }
+  });
+});
+
+describe('the lap on tyres of another size', () => {
+  const car = CARS['porsche-718-cayman-gt4']!;
+  const front = parseTyreSize(car.tyre.size);
+  const rear = parseTyreSize(car.tyre.sizeRear!);
+  const wide = (s: TyreDims, by: number): TyreDims => ({ ...s, widthMm: s.widthMm + by });
+
+  it('is the lap as it was on the car’s own sizes, front and rear apart', () => {
+    for (const tyre of [TYRES.street, TYRES.semi, TYRES.slick]) {
+      const own = gripChassisFor(car, tyre);
+      expect(gripChassisFor(car, tyre, car, [front, rear])).toEqual(own);
+      expect(gripChassisFor(car, tyre, car, [null, null])).toEqual(own);
+    }
+    const chassis = buildChassis(catalogueChassis(CHASSIS_CATALOGUE.find((e) => e.id === car.id)!.design));
+    expect(gripChassisOf(chassis, undefined, [chassis.spec.front.tyreSize!, chassis.spec.rear.tyreSize!])).toEqual(gripChassisOf(chassis));
+  });
+
+  it('changes one axle at a time, and the car holds more once the axle at its limit is wider', () => {
+    const own = gripChassisFor(car);
+    const wideFront = gripChassisFor(car, undefined, undefined, [wide(front, 20), null]);
+    expect(wideFront.tyres[1]).toEqual(own.tyres[1]);
+    expect(wideFront.tyres[0].mu).toBeGreaterThan(own.tyres[0].mu);
+    const skidpad = (sizes: [TyreDims | null, TyreDims | null]): number => steadyLimits(gripChassisFor(car, undefined, undefined, sizes)).skidpad;
+    const both = skidpad([wide(front, 20), wide(rear, 20)]);
+    expect(both).toBeGreaterThan(skidpad([null, null]));
+    expect(both).toBeLessThan(1.04 * skidpad([null, null]));
+    expect(skidpad([wide(front, -20), wide(rear, -20)])).toBeLessThan(skidpad([null, null]));
+  });
+
+  it('agrees with the car designer’s build where the wheel keeps its height', () => {
+    // The build moves the load a size is made for by width times diameter (tyre-rating.ts), the lap by width alone.
+    const aspect = (front.aspect * front.widthMm) / 275;
+    const size275 = { ...front, widthMm: 275, aspect };
+    const build = { ...car, tyre: { ...car.tyre, size: '275/31 R20' } } as CarBody;
+    const [a] = gripChassisFor(build, TYRES.street, car).tyres;
+    const [b] = gripChassisFor(car, TYRES.street, car, [size275, null]).tyres;
+    for (const fz of [2000, 3500, 6000]) expect(lateralPeakN(a.set, fz) / lateralPeakN(b.set, fz)).toBeCloseTo(1, 3);
   });
 });
