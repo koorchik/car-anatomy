@@ -11,7 +11,7 @@ import { k2Build, k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { drivelineById } from '../src/data/drivelines.ts';
 import { k2ChassisDesign } from '../src/data/k2-chassis.ts';
 import {
-  axleGrip, circleStart, CORNER_RANGES, CORNER_STOCK, CornerPlace, cornerRun, editCorner, GAS_S, gripTaken, isStockCorner, lateralG, newAxleGrip, pathOf, topSpeedKmh, understeerChange,
+  ANSWER_S, axleGrip, circleStart, CORNER_RANGES, CORNER_STOCK, CornerPlace, cornerRun, editCorner, GAS_S, gripTaken, isStockCorner, lateralG, newAxleGrip, pathOf, topSpeedKmh, understeerChange,
   type PlanePose,
 } from '../src/drive-layout/corner.ts';
 import type { DrivelineSetup } from '../src/drive-layout/edit-driveline.ts';
@@ -52,9 +52,12 @@ describe('the gas in a turn', () => {
   it('runs one body wide with front drive, turns it in with rear drive, and leaves 41:59 between them', RUNS, () => {
     for (const id of [GT4, CIVIC, STI]) {
       const race = raceIn(id);
-      const change = Object.fromEntries(runsOf(race).map((r, k) => [race.lanes[k]!.drive, understeerChange(r) * DEG]));
+      const runs = Object.fromEntries(runsOf(race).map((r, k) => [race.lanes[k]!.drive, r]));
+      const change = Object.fromEntries(Object.entries(runs).map(([drive, r]) => [drive, understeerChange(r) * DEG]));
       expect(change.fwd!, id).toBeGreaterThan(1);
-      expect(change.rwd!, id).toBeLessThan(-1);
+      // The Cayman's rear tyres, with most of the car on them, hold the first second of full gas, and let go after it.
+      expect(change.rwd!, id).toBeLessThan(id === GT4 ? 0.3 : -1);
+      expect(runs.rwd!.spun, id).toBe(true);
       expect(change.split!, id).toBeGreaterThan(change.rwd! + 1);
       expect(change.split!, id).toBeLessThan(change.fwd! - 1);
     }
@@ -64,7 +67,7 @@ describe('the gas in a turn', () => {
     const race = raceIn(GT4);
     const [rwd, fwd, split] = runsOf(race) as [K2Record, K2Record, K2Record];
     const { set } = tyreFor(race.records.car);
-    const taken = (r: K2Record): [number, number] => [gripTaken(r, GAS_S + 0.5, set, 0), gripTaken(r, GAS_S + 0.5, set, 1)];
+    const taken = (r: K2Record): [number, number] => [gripTaken(r, GAS_S + ANSWER_S, set, 0), gripTaken(r, GAS_S + ANSWER_S, set, 1)];
     expect(taken(rwd)[1]).toBeGreaterThan(0.2);
     expect(taken(rwd)[0]).toBeLessThan(0.02);
     expect(taken(fwd)[0]).toBeGreaterThan(0.2);
@@ -157,12 +160,12 @@ describe('the steps', () => {
         expect(`${title} ${text}`, step.id).not.toMatch(/NaN|undefined|\{/);
         expect(step.words(race, null).text, step.id).not.toBe(text);
         if (step.id === 'fwd') expect(text).toContain('виносить');
-        if (step.id === 'rwd') expect(text).toContain('закручує');
+        if (step.id === 'rwd') expect(text).toContain(id === GT4 ? 'вже стоїть боком' : 'закручує');
         if (step.id === 'fwd' || step.id === 'rwd') {
           const run = runs[race.lanes.findIndex((l) => l.drive === step.id)]!;
           expect(text, step.id).toContain(`${num(Math.abs(understeerChange(run)) * DEG, 1)}°`);
         }
-        if (step.id === 'grip') expect(text).toContain(`${pct(gripTaken(runs[0]!, GAS_S + 0.5, tyreFor(race.records.car).set, 1))} %`);
+        if (step.id === 'grip') expect(text).toContain(`${pct(gripTaken(runs[0]!, GAS_S + ANSWER_S, tyreFor(race.records.car).set, 1))} %`);
         if (step.id === 'device') expect(text).toContain('у поворот');
         if (step.id === 'light') expect(text).toContain('з повороту');
       }
@@ -182,7 +185,7 @@ describe('the steps', () => {
     const device = tooFast('device');
     for (const text of [answerText(own), gripText(race, own), deviceText(device, runsOf(device))]) {
       expect(text).toContain('до газу');
-      expect(text).not.toMatch(/виносить|закручує|Н·м|За півсекунди/);
+      expect(text).not.toMatch(/виносить|закручує|Н·м|За секунду/);
     }
   });
 

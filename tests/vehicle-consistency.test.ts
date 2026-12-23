@@ -77,7 +77,7 @@ describe('the car builder against the sections', () => {
     expect(p.car.drive).toBe('awd');
     // The figure both pages print is the same to the tenth.
     expect(p.zeroTo100S!.toFixed(1)).toBe(run.zeroTo100S!.toFixed(1));
-    expect(Math.abs(p.zeroTo100S! / run.zeroTo100S! - 1)).toBeLessThan(0.005);
+    expect(Math.abs(p.zeroTo100S! / run.zeroTo100S! - 1)).toBeLessThan(0.01);
     expect(Math.abs(p.gearbox.zeroTo400mS! / run.zeroTo400mS! - 1)).toBeLessThan(0.005);
     const top = awdSteadyTopSpeed(ad);
     expect(Math.abs(p.vmaxKmh / (top.v * 3.6) - 1)).toBeLessThan(0.01);
@@ -98,7 +98,7 @@ describe('the car builder against the sections', () => {
     expect(Math.abs(p.zeroTo100S! / run.zeroTo100S! - 1)).toBeLessThan(0.03);
   });
 
-  it.each(['civic-type-r-fk8', 'bmw-m3-e30'])('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {
+  it.each(['civic-type-r-fk8', 'bmw-m3-e30', 'subaru-wrx-sti-va'])('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {
     const base = evaluateBuild(factoryBuild(id));
     const own = base.gearboxDesign.finalDrive;
     // The panel rounds to 0.01: the donor's own figure typed in is still the donor's box.

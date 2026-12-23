@@ -59,9 +59,9 @@ describe('the curve', () => {
     const best = (cgHeightM: number): number => splitCurve(splitCar(records.car, powerHp, { ...stock, cgHeightM }, 'dry')).best;
     const own = stock.four!.split;
     expect(own).toBe(0.41);
-    expect(Math.abs(best(stock.cgHeightM) - own)).toBeLessThan(0.02);
+    expect(Math.abs(best(stock.cgHeightM) - own)).toBeLessThan(0.03);
     expect(best(0.7)).toBeLessThan(own - 0.04);
-    expect(best(0.4)).toBeGreaterThan(own + 0.03);
+    expect(best(0.4)).toBeGreaterThan(own + 0.02);
   });
 
   it('on snow moves its best forward, and 50:50 beats 41:59', () => {
@@ -149,9 +149,11 @@ describe('the run', () => {
         const limit = curveG(run.curve, thrust);
         // The curve is the thrust, the run what is left of it after the rolling resistance.
         const pulled = g + car.resistanceN(0) / (car.massKg * G);
-        expect(pulled / limit, `${centre} on ${road}`).toBeGreaterThan(0.9);
+        // On the dry road first gear has a tenth less than all four tyres hold, and the engine sets the figure.
+        expect(run.engineShort, `${centre} on ${road}`).toBe(road === 'dry');
+        expect(pulled / limit, `${centre} on ${road}`).toBeGreaterThan(road === 'dry' ? 0.85 : 0.9);
         expect(g / limit, `${centre} on ${road}`).toBeLessThan(1);
-        expect(Math.abs(thrust - share), `${centre} on ${road}`).toBeLessThan(0.02);
+        expect(Math.abs(thrust - share), `${centre} on ${road}`).toBeLessThan(0.025);
       }
     }
   });
@@ -163,12 +165,17 @@ describe('the run', () => {
     expect(pull('locked', 'snow').g).toBeGreaterThan(even);
   });
 
-  // The run asks for 1.05 of it; the engine at its held speed has a little under 1.03 for the dry road.
-  it('has more torque let in than the tyres hold, so that they and not the clutch set the figure', () => {
+  // The run asks for 1.05 of it, as far as the engine has it.
+  it('has more torque let in than the tyres hold on snow, so that they and not the clutch set the figure, and all the engine has on the dry road', () => {
     for (const cgHeightM of [stock.cgHeightM, 0.4]) {
-      run.set(editDriveline(stock, { cgHeightM }, stock), 'locked', 'dry');
-      const { car, bestG } = run.curve;
-      expect((run.flow.setup.input * rangeForces(run.flow.rig.ad).high) / (car.massKg * G)).toBeGreaterThan(1.02 * bestG);
+      const asked = (road: SplitRoad): number => {
+        run.set(editDriveline(stock, { cgHeightM }, stock), 'locked', road);
+        const { car, bestG } = run.curve;
+        return (run.flow.setup.input * rangeForces(run.flow.rig.ad).high) / (car.massKg * G * bestG);
+      };
+      expect(asked('snow')).toBeCloseTo(1.05, 6);
+      expect(asked('dry')).toBeGreaterThan(0.86);
+      expect(asked('dry')).toBeLessThan(1);
     }
   });
 

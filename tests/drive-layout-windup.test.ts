@@ -202,8 +202,8 @@ describe('the tight turn of the Land Cruiser 100', { timeout: 120_000 }, () => {
 
 describe('a step of gas on the circle', { timeout: 120_000 }, () => {
   const GAS_S = 1;
-  /** The understeer angle just before the gas, and its change half a second after it, rad. */
-  const change = (r: K2Record): number => at(r, GAS_S + 0.5).understeer - at(r, GAS_S).understeer;
+  /** The change of the understeer angle over the second and a half after the gas, rad: the driven tyres hold more along the road than across, so a strong car needs a second to pass them. */
+  const change = (r: K2Record): number => at(r, GAS_S + 1.5).understeer - at(r, GAS_S).understeer;
   const DEG = Math.PI / 180;
 
   it('begins in the steady state: the speed, the circle and the steering hold', () => {

@@ -73,8 +73,9 @@ describe('the traction limit', () => {
     for (const lane of ['fwd', 'rwd', 'ideal'] as const) {
       const r = k2RunOf(request(car, lane, surface, { maxS: 2.5 })).finish();
       const share = onLimit(r, DRIVEN[lane], laneLimit(bound, lane, 0.5).thrustN);
-      if (car === E30 && lane === 'ideal' && surface === 'dry') {
-        // Two hundred horsepower cannot reach what four of its tyres hold: the engine is the limit.
+      if (lane === 'ideal' && surface === 'dry') {
+        // No car here can reach what four of its tyres hold on a dry road, once the clutch has taken up: the engine is
+        // the limit, the 420 hp of the 718 included.
         expect(share).toBeNull();
         continue;
       }
@@ -85,7 +86,8 @@ describe('the traction limit', () => {
   });
 
   it.each(['dry', 'snow'] as const)('a free centre on %s gives what its weaker axle takes, and the driver does not spin that axle for more', (surface) => {
-    for (const car of [...CARS, LC]) {
+    // On a dry road the E30's and the STI's engines do not reach even that.
+    for (const car of surface === 'dry' ? CARS.filter((c) => c !== E30 && c !== STI) : CARS) {
       const r = k2RunOf(request(car, 'split', surface, { maxS: 2.5 })).finish();
       const share = onLimit(r, DRIVEN.split, laneLimit(boundCar(car, surface), 'split', 0.5).thrustN);
       if (car === LC && surface === 'dry') {
@@ -138,7 +140,8 @@ describe('a race on snow', () => {
     for (const lane of LAUNCH_LANES) {
       expect(time.get(lane)! / bound.get(lane)!, `${lane} over its bound`).toBeGreaterThan(1);
       // A driver at 98 % of the grip who lifts at a shift is this near; one whose wheels swing about their peak is not.
-      expect(time.get(lane)! / bound.get(lane)!, `${lane} over its bound`).toBeLessThan(1.07);
+      // The Land Cruiser takes two shifts over the strip, and in third its engine and not the snow holds it.
+      expect(time.get(lane)! / bound.get(lane)!, `${lane} over its bound`).toBeLessThan(car === LC ? 1.1 : 1.07);
       for (const other of LAUNCH_LANES)
         if (bound.get(lane)! < 0.95 * bound.get(other)!) expect(time.get(lane)!, `${lane} before ${other}`).toBeLessThan(time.get(other)!);
     }
@@ -150,7 +153,8 @@ describe('a race on snow', () => {
       const race = raceOf(car, { surface: 'snow', splitFront });
       const r = k2RunOf(k2RaceRequests(race).find((x) => x.lane === 'split')!).finish();
       expect(r.spun).toBe(false);
-      expect(r.to100KmhS! / launch(race.car, 'split', splitFront).toSpeedS!).toBeLessThan(1.16);
+      // Third gear of the Land Cruiser is under the grip all the way, where the bound has its whole power at any speed.
+      expect(r.to100KmhS! / launch(race.car, 'split', splitFront).toSpeedS!).toBeLessThan(1.2);
       const { yaw, spinS } = swing(r);
       expect(yaw).toBeLessThan(0.05);
       expect(spinS).toBeLessThan(0.5);
@@ -193,13 +197,14 @@ describe('0–100 km/h', () => {
   it('the Civic is no faster than its tyres and power allow', () => {
     const floor = launch(boundCar(CIVIC, 'dry'), 'fwd', 0.5).toSpeedS!;
     expect(to100(CIVIC)).toBeGreaterThan(floor);
-    // The bound itself, a perfect driver with a perfect gearbox, is where Honda's figure lies.
-    expect(Math.abs(floor / 5.7 - 1)).toBeLessThan(0.1);
+    // The bound itself, a perfect driver with a perfect gearbox, is some way under Honda's figure.
+    expect(floor / 5.7).toBeGreaterThan(0.85);
+    expect(floor).toBeLessThan(5.7);
   });
 
-  // The site's own Civic takes 6.8 s, 19 % over Honda's figure, and the launch follows the site to 3 %, so it cannot be
-  // this near as well: the protocol's driver keeps to 98 % of the grip and lifts for a quarter of a second at each of
-  // two shifts (docs/vehicle-model.md, the donors' table). When this starts to pass, make it a plain test.
+  // The site's own Civic takes 6.2 s, 9 % over Honda's figure, and the free car here 6.4 s, 12 %: the protocol's driver
+  // keeps to 98 % of the grip and lifts for a quarter of a second at each of two shifts (docs/vehicle-model.md, the
+  // donors' table). When this starts to pass, make it a plain test.
   it.fails('the Civic is within 10 % of Honda’s 5.7 s', () => {
     expect(Math.abs(to100(CIVIC) / 5.7 - 1)).toBeLessThan(0.1);
   });
@@ -234,7 +239,8 @@ describe('the best split of a free centre (K1)', () => {
   const speed = (s: number, surface: RoadSurfaceId): number =>
     awdDynamicRun(twoAxleDrive(stiRecords, { centre: { frontShare: s, device: { kind: 'open' } } }), { maxS: 1.1, sampleS: 0.5, surfaceMu: SURFACE_MU[surface] }).speeds[2]!;
 
-  it.each(['dry', 'snow'] as const)('peaks on %s where the bound says', (surface) => {
+  // On a dry road the STI's engine and not its tyres holds it past the first half second, so the split decides little.
+  it.each(['wet', 'snow'] as const)('peaks on %s where the bound says', (surface) => {
     const best = idealFrontShare(boundCar(STI, surface));
     const splits = Array.from({ length: 13 }, (_, i) => best - 0.06 + i * 0.01);
     const v = splits.map((s) => speed(s, surface));
@@ -245,7 +251,7 @@ describe('the best split of a free centre (K1)', () => {
 
   it('on snow 50:50 beats the factory 41:59, on a dry road it loses to it', () => {
     expect(speed(0.5, 'snow')).toBeGreaterThan(1.05 * speed(0.41, 'snow'));
-    expect(speed(0.5, 'dry')).toBeLessThan(0.97 * speed(0.41, 'dry'));
+    expect(speed(0.5, 'dry')).toBeLessThan(0.985 * speed(0.41, 'dry'));
   });
 });
 

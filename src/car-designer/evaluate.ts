@@ -29,7 +29,7 @@
 // frames (sensitivity.ts); evaluateBuild runs it through. The input goes through resolveBuild first.
 
 import { engineById, engineFacts } from '../data/engines.ts';
-import { lapCarDrive } from '../data/car-drive.ts';
+import { lapAwdDrive, lapCarDrive } from '../data/car-drive.ts';
 import { gearboxById } from '../data/gearboxes.ts';
 import type { Design, PublishedFigures } from '../designer/design.ts';
 import { FUELS } from '../designer/fuels.ts';
@@ -649,9 +649,9 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   const gearboxReliability = assessGearbox(gearbox);
   // The donor's own box laps as the canonical lap drives it (lapPowertrain) only with its own final drive: that path
   // knows nothing of the build's, so with another final drive (the panel rounds it to 0.01) it laps on the new overall
-  // ratios, as any other box. The same goes for a build on other axles. A donor without a real box on the canonical lap
-  // stays on the stand-in (lap.ts).
-  if (kind !== 'ideal' && lapCarDrive(donor.id) && (build.driveline || kind === 'catalogue' || kind === 'design' || (kind === 'donor' && build.finalDrive !== null && Math.abs(build.finalDrive - donorBox!.finalDrive) > 0.005))) {
+  // ratios, as any other box. The same goes for a build on other axles. A donor whose canonical lap runs on the stand-in box
+  // stays on it, or a final drive would seem to move the lap by what separates the two boxes.
+  if (kind !== 'ideal' && (lapCarDrive(donor.id) || lapAwdDrive(donor.id)) && (build.driveline || kind === 'catalogue' || kind === 'design' || (kind === 'donor' && build.finalDrive !== null && Math.abs(build.finalDrive - donorBox!.finalDrive) > 0.005))) {
     lapBox = { kind: 'real', gears: gearbox.gears.map((x) => ({ overall: x.overall, efficiency: x.efficiency })) };
   }
   yield;

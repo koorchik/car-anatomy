@@ -474,7 +474,7 @@ export function landCruiserSteps(f: LandCruiserFacts): AwdDemoStep[] {
   ];
 }
 /** The level step is read while the car still gathers speed: the open centre's tyres spin, the locked one's pull. */
-export const ICE_READ_S = 2.5;
+export const ICE_READ_S = 1.45;
 
 /** What the captions of a car whose centre gears lock by themselves need: its split, the most the lock gives the rear axle, and the limits of its hill with the front axle on ice. */
 export interface SelfLockingFacts {
