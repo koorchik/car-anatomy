@@ -62,6 +62,7 @@ const KEY_CONTEXT_LABELS: Record<string, () => string> = {
   'car/how/road': () => t('Як працює авто'),
   'car/centre': () => t('Міжосьовий диференціал'),
   'drivetrains/pair': () => t('Дві схеми поруч'),
+  'drivetrains/pair-motion': () => t('Дві схеми в русі'),
   'gearboxes/automatic': () => t('Гідромеханічний автомат'),
   'gearboxes/automatic/drive': () => t('Гідромеханічний автомат в авто'),
   'gearboxes/cvt': () => t('Варіатор'),

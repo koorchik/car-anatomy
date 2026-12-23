@@ -94,15 +94,15 @@ describe('the address of a pair', () => {
     for (const id of PAIR_CARS) expect(drivelineById(id), id).toBeDefined();
   });
 
-  it('stands under «Порівняти» in the menu, and both pages of it offer each other', () => {
+  it('stands under «Порівняти» in the menu, and every page of it offers the others', () => {
     const route = parseRoute(pairHref(Q5, MACAN));
     const item = menuItems(SECTIONS, route).find((i) => i.current)!;
     expect(item.id).toBe('drivetrains');
     expect(item.tabs.filter((tab) => tab.current).map((tab) => tab.label)).toEqual(['Порівняти']);
     for (const page of ['compare', 'pair'] as const) {
       const modes = compareModes(page);
-      expect(modes.map((m) => m.label)).toEqual(['Хто рушить першим', 'Дві схеми поруч']);
-      expect(modes.map((m) => m.current)).toEqual([page === 'compare', page === 'pair']);
+      expect(modes.map((m) => m.label)).toEqual(['Хто рушить першим', 'Дві схеми поруч', 'Слизький старт', 'Газ у повороті']);
+      expect(modes.map((m) => m.current)).toEqual([page === 'compare', page === 'pair', false, false]);
     }
   });
 });

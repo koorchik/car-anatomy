@@ -30,14 +30,11 @@ import { esc, pct } from '../words.ts';
 import { aboutHtml, pairedCar, type PairedCar } from './about.ts';
 import { dashHtml, labelsHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
 import { pairHref } from '../pages.ts';
+import { BOTH_PANELS, PairPlaces, PHONE } from './places.ts';
+import { canMove } from './motion-race.ts';
 import { labelText, pairRow, pairWalk, shortName, stageLine, wayLine } from './words.ts';
 import './pair.css';
 
-const PHONE = 860;
-/** A desktop narrower than this has room for one side panel: between two, the tools wrap and cover the noses compared here. */
-const BOTH_PANELS = 1420;
-const BODY_CLASS = 'section-drive-pair';
-const PANEL_CLOSED = 'panel-closed';
 /** From ahead and above: both noses side by side, the engines' reach and the shafts in one look. */
 const HOME: readonly [number, number, number] = [0.07, 0.8, -1];
 const HOME_PHONE: readonly [number, number, number] = [0.05, 1.5, -1];
@@ -99,13 +96,14 @@ export class PairPage {
   private action!: ActionColumn;
   private figuresShown = false;
   private homedFor: FreezeOptions | null = null;
-  private readonly borrowed: Array<() => void> = [];
+  private places!: PairPlaces;
   private readonly shown = new Map<string, string>();
   private readonly found = new Map<string, HTMLElement>();
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
+    this.places = new PairPlaces(ctx);
     const { slots } = ctx;
     registerParts(DRIVELINE_PARTS);
     registerParts(BODY_PARTS);
@@ -165,8 +163,7 @@ export class PairPage {
     }
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
-    for (const giveBack of this.borrowed.reverse()) giveBack();
-    this.borrowed.length = 0;
+    this.places.giveBack();
   }
 
   layout({ width, small }: Viewport): PanelSizes {
@@ -447,7 +444,7 @@ export class PairPage {
     this.ctx.title.set({
       title,
       sub: PAIR_SIDES.map((side) => esc(`${this.name(side)}, ${this.about[side].car.years.replace('-', '–')}`)).join(' · '),
-      modes: compareModes('pair'),
+      modes: compareModes('pair', { ids: this.ids, moves: canMove(this.ids) }),
       walk: pairWalk(preset),
       actions: [
         ...DRIVELINE_PAIRS.map((p) => ({ key: `dlx-${p.id}`, label: p.label(), pressed: p === preset, chips: t('Готові пари'), run: () => this.ctx.router.push(parseRoute(pairHref(p.a, p.b))) })),
@@ -549,26 +546,8 @@ export class PairPage {
 
   private takePlaces(): void {
     this.present = true;
-    const { slots, audio, keys, panels, stage, tools } = this.ctx;
-    // Two engines held at one speed say nothing: the page is silent.
-    audio.suspend();
-    const small = window.innerWidth <= PHONE;
-    const results = slots.results.parent;
-    const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
-    const hint = slots.root.querySelector<HTMLElement>('#hint');
-    const { body } = document;
-    this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про пару'));
-    this.borrow(() => results.hidden, (v) => (results.hidden = v), false);
-    this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники'));
-    // The body's classes are another section's modes but for the shell's own.
-    this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' '));
-    this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${this.dashPx(small)}px`);
-    this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale);
-    this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false);
-    // No floor shadow on a phone: the shadow pass would draw every big body a second time.
-    this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !small);
-    if (hint) this.borrow(() => hint.hidden, (v) => (hint.hidden = v), true);
-    if (toggle) this.borrow(() => toggle.textContent ?? '', (v) => (toggle.textContent = v), t('Про пару'));
+    const { keys, tools } = this.ctx;
+    this.places.take(this.dashPx(window.innerWidth <= PHONE));
     this.explode = 0;
     tools.explode((x) => {
       this.explode = x;
@@ -586,27 +565,17 @@ export class PairPage {
       });
     }
     tools.add(box);
-    this.borrowed.push(() => {
+    this.places.onLeave(() => {
       box.remove();
       tools.explode(null);
     });
     keys.use(PAIR_KEY_CONTEXTS);
-    panels.frame({ kind: 'catalogue', settings: true, left: true, about: t('Про пару') });
-    panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
-    panels.setOpen('left', !small);
-    panels.relayout();
+    this.places.openPanels();
   }
 
   private dashPx(small: boolean): number {
     const height = dashHeight(168, small);
     if (this.present) document.body.style.setProperty('--dash-h', `${height}px`);
     return height;
-  }
-
-  /** Puts `value` in a shared place, to give back on leaving what was there. */
-  private borrow<T>(get: () => T, set: (v: T) => void, value: T): void {
-    const before = get();
-    set(value);
-    this.borrowed.push(() => set(before));
   }
 }
