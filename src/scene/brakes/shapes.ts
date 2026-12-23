@@ -97,14 +97,14 @@ export function ring(r0: number, r1: number, segments: number, holes: readonly T
 }
 
 /** A flat shape made solid between the planes x0 and x1. The bevel takes metal away, so the sizes stay as asked. */
-export function slab(shape: THREE.Shape, x0: number, x1: number, bevel = 0): THREE.BufferGeometry {
+export function slab(shape: THREE.Shape, x0: number, x1: number, bevel = 0, bevelSegments = 2): THREE.BufferGeometry {
   const g = new THREE.ExtrudeGeometry(shape, {
     depth: x1 - x0 - 2 * bevel,
     bevelEnabled: bevel > 0,
     bevelThickness: bevel,
     bevelSize: bevel,
     bevelOffset: -bevel,
-    bevelSegments: 2,
+    bevelSegments,
     curveSegments: 1,
   });
   // The shape's plane is (z, y) and its normal −X, so the extrusion starts at the outboard plane and runs inboard.
@@ -112,12 +112,20 @@ export function slab(shape: THREE.Shape, x0: number, x1: number, bevel = 0): THR
   return creased(g.translate(x1 - bevel, 0, 0));
 }
 
-export function cast(blocks: readonly Block[], boreSegments = 32): THREE.BufferGeometry {
+/** How finely a casting is cut: the steps round a bore, the longest step along an arc, rad, and the steps of a bevel. */
+export interface CastDetail {
+  bore: number;
+  arc: number;
+  bevel: number;
+}
+const FINE: CastDetail = { bore: 32, arc: Math.PI / 48, bevel: 2 };
+
+export function cast(blocks: readonly Block[], detail: CastDetail = FINE): THREE.BufferGeometry {
   return fuse(
     blocks.map((b) => {
-      const shape = b.a1 - b.a0 > 2 * Math.PI - 1e-6 ? ring(b.r0, b.r1, 72) : sector(b.r0, b.r1, b.a0, b.a1);
-      for (const bore of b.bores ?? []) shape.holes.push(circle(bore.r, bore.a, bore.radius, boreSegments));
-      return slab(shape, b.x0, b.x1, b.bevel ?? 0);
+      const shape = b.a1 - b.a0 > 2 * Math.PI - 1e-6 ? ring(b.r0, b.r1, 72) : sector(b.r0, b.r1, b.a0, b.a1, detail.arc);
+      for (const bore of b.bores ?? []) shape.holes.push(circle(bore.r, bore.a, bore.radius, detail.bore));
+      return slab(shape, b.x0, b.x1, b.bevel ?? 0, detail.bevel);
     }),
   );
 }

@@ -48,6 +48,17 @@ describe('the way to the drivetrains (stage V11a)', () => {
   });
 });
 
+describe('the way to the brakes (stage B7c)', () => {
+  const pages = pageIndex({ engines: () => true, brakes: (target) => pageShown('brakes', target) });
+
+  it('is a link last in the list, on the cars a page of the brakes stands on alone', () => {
+    const last = (id: string): string => sectionLinks(carById(id)!, pages).at(-1)!;
+    expect(last('porsche-718-cayman-gt4')).toBe('<a class="sibling" href="#/brakes/fixed">Гальма: нерухома скоба</a>');
+    expect(last('bmw-m3-e30')).toBe('<a class="sibling" href="#/brakes/floating">Гальма: плаваюча скоба</a>');
+    for (const id of OVERVIEW_CARS) expect(sectionLinks(carById(id)!, pages).some((l) => l.includes('#/brakes/')), id).toBe(['porsche-718-cayman-gt4', 'bmw-m3-e30'].includes(id));
+  });
+});
+
 describe('the article beside the overview', () => {
   it('has at least two layouts to compare: the brief puts a row of «Як ще буває» in every car’s article', () => {
     expect(new Set(OVERVIEW_CARS.map((id) => summaryLine(carById(id)!))).size).toBeGreaterThanOrEqual(2);

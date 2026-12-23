@@ -27,10 +27,10 @@ import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import { lateralPeakN, longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
+import { PEDAL_MAX } from '../pedal.ts';
 import type { BrakeSystem } from '../system.ts';
 import type { Kg, M, Ms, Ms2, N, RadS, S, W } from '../units.ts';
 import { heldGear, type Overrun } from './overrun.ts';
-import { PEDAL_MAX } from './protocols.ts';
 
 export { PEDAL_MAX };
 

@@ -97,9 +97,9 @@ export class CarDash {
     this.gearCol = col;
   }
 
-  /** The columns with one more before the mode's own, as the mode puts them in the page. */
-  columnsWith(column: HTMLElement): HTMLElement[] {
-    return [...this.columns.slice(0, -1), column, ...this.columns.slice(-1)];
+  /** The columns with more of them before the mode's own, as the mode puts them in the page. */
+  columnsWith(...more: HTMLElement[]): HTMLElement[] {
+    return [...this.columns.slice(0, -1), ...more, ...this.columns.slice(-1)];
   }
 
   /** The gear the lever asks for, pressed on the gate. */

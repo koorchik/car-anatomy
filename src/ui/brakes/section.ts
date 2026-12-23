@@ -21,6 +21,7 @@ import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
 import { brakesHref, brakesOfRoute, FIRST_BRAKES } from './pages.ts';
 import { SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
 import { SCENE_MODULES, sceneModule } from './scenes.ts';
+import { showSuspensionLink } from './suspension-link.ts';
 import { esc } from './words.ts';
 import './brakes.css';
 
@@ -75,7 +76,7 @@ export class BrakePages implements SceneHost {
     registerParts(BRAKE_PARTS);
     registerParts(BODY_PARTS);
     const own = (part: 'panel' | 'figures'): string => [...this.scenes].map(([id, s]) => `<div ${SCENE_ATTR}="${id}">${s[part]()}</div>`).join('');
-    slots.panel.add(`<div class="panel-scroll" id="brk-setup" data-panel-tab="settings" tabindex="0">${own('panel')}</div>
+    slots.panel.add(`<div class="panel-scroll" id="brk-setup" data-panel-tab="settings" tabindex="0">${own('panel')}<p class="brk-note" hidden><a id="brk-suspension" href="#/suspensions"></a></p></div>
   <div class="panel-scroll" id="brk-about" data-panel-tab="about" tabindex="0"></div>`);
     slots.results.add(`<div class="panel-scroll brk-results" id="brk-results" tabindex="0">${own('figures')}</div>`);
     for (const [id, scene] of this.scenes) {
@@ -282,6 +283,7 @@ export class BrakePages implements SceneHost {
 
   private showTitle(): void {
     const { page, car, scene } = this;
+    showSuspensionLink(this.el('brk-suspension'), scene.id, car.id);
     this.figuresShown = this.wantsFigures();
     const scenes = scenesHere(page.id);
     const { router } = this.ctx;

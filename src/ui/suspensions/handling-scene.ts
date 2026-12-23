@@ -47,6 +47,7 @@ import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../../suspen
 import { designCorner } from '../../suspension-designer/page-cars.ts';
 import { handlingBaseDesign, inertiaSource, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
 import type { TyreChoice } from '../../vehicle/tyre-data.ts';
+import { brakeLinkHtml, showBrakeLink } from './brake-link.ts';
 import { HANDLING_COLORS, HandlingChart, type SteerSeries } from './handling-chart.ts';
 import {
   BRAKE_DECELS_G, chartOf, defaultDriver, DRIVER_RANGES, groundOf, hasDriver, MANOEUVRES, manoeuvreLabel, mooseRunAt, newRun, runDone,
@@ -164,6 +165,7 @@ export const handlingPanelHtml = (): string => `<section class="susp-handling-co
       ${segmented('susp-handling-manoeuvre', t('Маневр'), MANOEUVRES.map((m) => [m, manoeuvreLabel(m)]))}
       <p class="susp-caption" id="susp-handling-car"></p>
       <p class="susp-caption" id="susp-handling-result"></p>
+      ${brakeLinkHtml('susp-handling-brakes')}
       <div class="susp-handling-breakdown" id="susp-handling-breakdown"></div>
       <dl class="susp-numbers susp-handling-numbers-phone" id="susp-handling-numbers-phone"></dl>
       <div id="susp-handling-decel-box">
@@ -560,6 +562,7 @@ export class HandlingScene {
     this.writeControls(design);
     this.writeLegend();
     this.$('susp-handling-car').textContent = this.carLine(built);
+    showBrakeLink(this.$<HTMLAnchorElement>('susp-handling-brakes'), 'handling', built.carId);
     this.$('susp-handling-article').innerHTML = article(this.manoeuvre);
     this.writeBreakdown(true);
     this.writeAge = Infinity;

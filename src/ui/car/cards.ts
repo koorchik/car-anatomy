@@ -14,6 +14,7 @@ import { systemsOf } from '../../engine/systems-spec.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarAssembly } from '../../scene/car/assembly.ts';
+import { brakeWords } from '../../scene/car/car-brakes.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../../suspension/templates/macpherson.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
@@ -380,12 +381,15 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       [t('Радіус кочення'), sizeF === sizeR ? t('{mm} мм', { mm: radiusMm(sizeF) }) : t('{front} мм спереду, {rear} мм ззаду', { front: radiusMm(sizeF), rear: radiusMm(sizeR) })],
     ],
   );
+  const own = assembly.brakesFit ? brakeWords(car.id) : null;
   const brakes = card(
     'brakes',
-    t('дискові'),
-    t('Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.'),
-    [],
-    t('Окремого розділу про гальма на сайті поки немає.'),
+    own?.kind ?? t('дискові'),
+    own
+      ? t('Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски намальовано за розмірами цього авто, скоби — за їхнім видом і поршнями, а решта форми типова.')
+      : t('Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.'),
+    own?.rows ?? [],
+    own ? own.option : !assembly.brakesFit ? t('У колеса такого розміру власні гальма цього авто не вміщаються, тому тут намальовано типові.') : t('Даних про гальма цього авто на сайті ще немає. Які бувають гальма, показує розділ «Гальма».'),
   );
 
   // ---- The car's own bodies ----

@@ -23,15 +23,17 @@ export interface Detail {
   /** Steps round the disc and round a hole. */
   round: number;
   hole: number;
+  /** Holes to a channel between two vanes; as many as are drilled when left out. */
+  perChannel?: number;
 }
 export const DETAIL: Readonly<Record<'high' | 'low', Detail>> = { high: { round: 144, hole: 10 }, low: { round: 72, hole: 6 } };
 
 /** Centres of the holes: in the middle of the channels, never over a vane. */
-function holeCentres(brake: DiscBrake, l: CornerLayout): Array<{ r: number; a: number }> {
+function holeCentres(brake: DiscBrake, l: CornerLayout, perChannel = HOLES_PER_CHANNEL): Array<{ r: number; a: number }> {
   const channels = brake.vanes || SOLID_CHANNELS;
   const from = l.innerR + 8 * MM;
   const pitch = (l.outerR - 8 * MM - from) / (HOLE_ROWS - 1);
-  return Array.from({ length: channels * HOLES_PER_CHANNEL }, (_, i) => {
+  return Array.from({ length: channels * perChannel }, (_, i) => {
     const channel = i % channels;
     const row = (channel + Math.floor(i / channels) * Math.round(HOLE_ROWS / 2)) % HOLE_ROWS;
     return { r: from + row * pitch, a: ((channel + 0.5) / channels) * 2 * Math.PI };
@@ -58,8 +60,8 @@ function grooves(l: CornerLayout): THREE.Path[] {
 export function ringGeometry(brake: DiscBrake, l: CornerLayout, detail: Detail): THREE.BufferGeometry {
   const solid = brake.vanes === 0;
   const holes =
-    brake.face === 'drilled' ? holeCentres(brake, l).map((h) => circle(h.r, h.a, (DRILL_MM * MM) / 2, detail.hole))
-    : brake.face === 'dimpled' ? holeCentres(brake, l).map((h) => circle(h.r, h.a, (DIMPLE_MM * MM) / 2, detail.hole))
+    brake.face === 'drilled' ? holeCentres(brake, l, detail.perChannel).map((h) => circle(h.r, h.a, (DRILL_MM * MM) / 2, detail.hole))
+    : brake.face === 'dimpled' ? holeCentres(brake, l, detail.perChannel).map((h) => circle(h.r, h.a, (DIMPLE_MM * MM) / 2, detail.hole))
     : brake.face === 'grooved' ? grooves(l)
     : [];
   const depth = (brake.face === 'dimpled' ? DIMPLE_DEPTH_MM : GROOVE_MM.depth) * MM;

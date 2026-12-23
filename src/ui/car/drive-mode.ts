@@ -28,11 +28,15 @@
 //
 // Stage U9b: the dash is the shared widgets' (car-dash.ts), and the words, the live oil and the warning are status
 // cards over the stage (ctx.status).
+//
+// Brakes that heat (brakes plan, stage B7a): a car whose brakes the site has a record of drives on them
+// (drive-brakes.ts of the builder), and drive-brakes.ts here shows what the heat does to them.
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
 import { factoryBuild, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
+import { withOwnBrakes } from '../../car-designer/drive-brakes.ts';
 import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
 import { drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
 import { drivelineName } from '../../car-designer/driveline-words.ts';
@@ -65,6 +69,7 @@ import { dashHeight } from '../widgets/dash-size.ts';
 import { CrankRpm, MetresPerS2, Milliseconds, Radians, Seconds } from '../../shared/units.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
+import { DriveBrakes } from './drive-brakes.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
 import { DriveOil } from './drive-oil.ts';
 import { focusQuery } from './modes.ts';
@@ -146,7 +151,7 @@ export async function prepareDrive(build: CarBuild): Promise<DriveBuild> {
   let started = performance.now();
   for (;;) {
     const r = steps.next();
-    if (r.done) return r.value;
+    if (r.done) return withOwnBrakes(r.value);
     if (performance.now() - started > 12) {
       await new Promise((resolve) => setTimeout(resolve, 0));
       started = performance.now();
@@ -209,6 +214,8 @@ export class DriveMode {
   private readonly carDash: CarDash;
   /** The centre differential's column, on a car whose centre lock is set in levels (the WRX STI's DCCD, stage V3b). */
   private readonly centre: CentreDash;
+  /** The brakes' column, card and lines, on a car that drives on its own brakes (stage B7a). */
+  private readonly brakes: DriveBrakes;
   /** The status cards: the drive's words, the lap's map, the live oil, and the warning that offers the drive without sound. */
   private readonly card: StatusCard;
   private readonly mapCard: StatusCard;
@@ -294,6 +301,7 @@ export class DriveMode {
     this.oilCard.set({ title: t('Олива наживо') });
     this.gauges = fromHtml(gaugesHtml());
     this.oilCard.el.append(this.gauges);
+    this.brakes = new DriveBrakes(ctx, () => this.engineDrive);
     this.offerCard = ctx.status.card('drive-offer');
     this.offerCard.set({ text: t('Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.'), tone: 'warn' });
     this.offer = fromHtml(offerHtml());
@@ -441,6 +449,7 @@ export class DriveMode {
     this.drawRoad();
     this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
     this.centre.setCar('awd' in drive.cd ? drive.cd : null, levelsOf(drive));
+    this.brakes.setCar(drive.perf.donor.id, !!drive.spec.brakes);
     keys.use([DRIVE_KEY_CONTEXT, ...this.centre.keys, 'car']);
     this.show(true);
   }
@@ -464,6 +473,7 @@ export class DriveMode {
     this.removeRoad();
     this.oil.stop();
     this.centre.setCar(null, null);
+    this.brakes.setCar(null, false);
     this.model = null;
     this.drive = null;
     this.pose = null;
@@ -518,6 +528,7 @@ export class DriveMode {
     this.carDash.pedal.reset();
     drive.setLoad(this.loadSpec());
     this.centre.resend();
+    this.brakes.resend();
     this.brakeSent = this.clutchSent = -1;
     this.autoClutch = true;
     this.drawAutoClutch();
@@ -769,6 +780,7 @@ export class DriveMode {
     this.drawDash(v, running, known(st?.to100), known(st?.stopS), known(st?.stopM));
     if (v.lap) this.drawLap(v.lap);
     this.centre.frame(v);
+    this.brakes.frame(v, model);
 
     const pose = this.pose.update(v, dt);
     const e = frame.engine;
@@ -909,11 +921,12 @@ export class DriveMode {
           pause: num(this.drive!.spec.launch?.gears[0]?.pauseS ?? 0.25, 2),
         });
       case 'brake':
+        if (v.brakes) return t('Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): нога тисне на всю, а водій тримає кожне колесо трохи нижче межі шини. Рух авто стає теплом: дивіться на диски в показнику «Гальма».');
         return t('Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.');
       case 'off':
         break;
     }
-    if (v.speed > 2 && v.wheelOmega.some((w, i) => w * v.wheelRadius[i]! < 0.3 * v.speed)) {
+    if (!v.brakes && v.speed > 2 && v.wheelOmega.some((w, i) => w * v.wheelRadius[i]! < 0.3 * v.speed)) {
       return t('Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпустіть гальмо трохи, і колеса знову покотяться.');
     }
     if (Math.abs(v.speed) < 0.15 && v.gear === 'N') {
@@ -942,7 +955,7 @@ export class DriveMode {
   private show(on: boolean): void {
     // Only the dash of the mode on the road is in the page, so its ids (#ignition, #pedal) stay unique.
     const parent = this.ctx.slots.dash.parent;
-    for (const el of this.carDash.columnsWith(this.centre.column)) {
+    for (const el of this.carDash.columnsWith(this.centre.column, this.brakes.column)) {
       if (on) parent.append(el);
       else el.remove();
     }

@@ -30,6 +30,7 @@ import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
 import { wheelEnergy } from '../../vehicle/wheel.ts';
 import { BrakeUnit, newSensorReadings, VALVE, type BrakeController, type UnitCar } from '../control.ts';
 import { newHydraulicState, type Hydraulics } from '../hydraulics.ts';
+import { PEDAL_MAX } from '../pedal.ts';
 import type { J, M, Ms, N, Rad, RadS, S } from '../units.ts';
 import type { WheelBrakes } from '../wheel-brakes.ts';
 import { readSensors, unitCarOf } from './free-car-unit.ts';
@@ -39,8 +40,7 @@ import { STOP_CAR, STOP_STRIDE, STOP_WHEEL, type StopEnd, type StopRecord, type 
 export const STOP_STEP_S = 1 / 3000;
 /** Steps between two samples of the record: 5 ms. */
 const STEPS_PER_SAMPLE = 15;
-/** The most a test's driver presses, N (FMVSS 135: 65–500 N). */
-export const PEDAL_MAX = 500 as N;
+export { PEDAL_MAX };
 /** The car has stopped below this speed, m/s. */
 const STOPPED_MS = 0.05;
 /** Slip and cycles are counted above this speed, m/s: slower, a slip says little. */

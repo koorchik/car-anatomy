@@ -68,8 +68,8 @@ const bossOutline = (s: Side, radius: number): Array<[x: number, r: number]> => 
 ];
 
 /** Bosses on the back of the body, one over each cylinder. */
-export const bosses = (l: CornerLayout, sides: ReadonlyArray<1 | -1>): THREE.BufferGeometry[] =>
-  sides.flatMap((out) => l.pistons.map((p) => aboutOwnAxis(bossOutline(sidePlanes(l, out), p.radius), { r: l.pistonAt, a: p.a }, 32)));
+export const bosses = (l: CornerLayout, sides: ReadonlyArray<1 | -1>, segments = 32): THREE.BufferGeometry[] =>
+  sides.flatMap((out) => l.pistons.map((p) => aboutOwnAxis(bossOutline(sidePlanes(l, out), p.radius), { r: l.pistonAt, a: p.a }, segments)));
 
 export const bossSection = (l: CornerLayout, sides: ReadonlyArray<1 | -1>): Outline[] =>
   sides.flatMap((out) => {
