@@ -3,6 +3,7 @@
 // context, car= and ret=, unless the call drops it on purpose: a page rewriting its own address must not lose the way
 // back to the car the visitor came from.
 
+import { stepOfReturn } from './how-steps.ts';
 import { CONTEXT_KEYS, formatRoute, parseRoute, type Route } from './routes.ts';
 
 /** Where to go. A query value of null drops that key, the context keys included. */
@@ -81,15 +82,26 @@ export class Router {
    * A link of a page (`#/…` in its markup) as the router would write it: the visitor's context added where the link
    * does not say. The same text when there is no context to add, so that a link without it opens as it is written,
    * for a link to the car's own pages (the context is the way back there, and those pages do not carry it) and for
-   * the home page, where a visit starts afresh.
+   * the home page, where a visit starts afresh. The way back to a step of «How a car works» (ret=how-<step>) goes on to
+   * the car's pages as well, which are places to look closer like any other, and ends on the route itself.
    */
   link(hash: string): string {
     const query = this.current.query;
     if (!CONTEXT_KEYS.some((key) => query[key] !== undefined)) return hash;
     const target = parseRoute(hash);
-    if (target.section === 'car' || target.section === 'home') return hash;
+    if (target.section === 'home') return hash;
+    if (target.section === 'car') {
+      const ret = query.ret;
+      if (target.page === 'how' || !ret || stepOfReturn(ret) === null || target.query.ret !== undefined) return hash;
+      return formatRoute({ ...target, query: { ...target.query, ret } });
+    }
     const href = this.href(target);
     return formatRoute(target) === href ? hash : href;
+  }
+
+  /** Follows a link of a page with the context link() gives it: a new history entry, as push() makes. */
+  follow(hash: string): void {
+    this.win().location.hash = this.link(hash);
   }
 
   /** A whole address to share. The visitor's context belongs to their visit, not to the page, and stays out. */
