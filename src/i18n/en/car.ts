@@ -491,12 +491,8 @@ export const CAR_EN: Record<string, string> = {
   'після заїзду': 'after the run',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
   'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver holds the steering. 0–100 by the model of the gearbox and the drivetrain: {qs} s.',
-  'На дорозі збірка, а ця стаття про авто, з якого її зроблено. Двигун, привід і маса збірки можуть бути інші: їх називає картка «Їзда» над сценою.':
-    'A build is on the road, and this article is about the car it was made from. The build may have another engine, drive and mass: “The drive” card over the scene names them.',
   'Конструктор приводу з приводом цієї збірки.': 'The drivetrain designer with the drive of this build.',
-  'Збірка: {donor} з двигуном {engine}, {mass} кг із водієм.': 'Build: {donor} with the {engine} engine, {mass} kg with the driver.',
   'Роторний двигун в авто 3D поки не малює: на моделі двигун донора.': 'The 3D cannot draw a rotary engine in a car yet: the model shows the donor\'s engine.',
-  'Привід збірки: {name}.': 'Drive of this build: {name}.',
   'На моделі привід донора: іншого приводу 3D поки не малює.': "The model shows the donor's driveline: the 3D cannot draw another one yet.",
   'Розгін починається з місця: зупиніть авто{brake}.': 'The launch starts from a standstill: stop the car{brake}.',
   'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':

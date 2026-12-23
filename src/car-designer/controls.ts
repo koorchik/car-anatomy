@@ -202,7 +202,7 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
         const own = boxName(my.gearbox ?? { name: '' });
         return [
           ...mineOption(!!my.gearbox, fits ? own : t('{name} (не стане в це авто)', { name: own }), !fits),
-          ['donor', t('Власна коробка авто')],
+          ['donor', t('Заводська коробка цього авто')],
           ...gearboxChoices(car).filter((id) => id !== car.gearbox).map((id): ChoiceOption => [id, gearboxName(id)]),
           ['ideal', t('Ідеальна коробка')],
           ...(x.gearbox && 'design' in x.gearbox && !hasMine(x, 'gearbox', my) ? [['design', inBuild(boxName(x.gearbox.design), my.gearbox ? own : null)] as ChoiceOption] : []),
@@ -244,7 +244,7 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
         const here = mine?.donor === x.donor;
         return [
           ...mineOption(!!mine, here ? name : t('{name} (зроблено для {car})', { name, car: CARS[mine?.donor ?? '']?.name ?? (mine?.donor ?? '') }), !here),
-          ['donor', t('Власний привід авто')],
+          ['donor', t('Заводський привід цього авто')],
           ...plainDrives(x).map((driven): ChoiceOption => [driven, DRIVEN_NAMES[driven]]),
           ...(x.driveline && drivelineOption(x) === 'design' && !hasMine(x, 'driveline', my) ? [['design', t('Свій: {name}', { name: drivelineName(x.driveline) })] as ChoiceOption] : []),
         ];
@@ -263,7 +263,7 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
       kind: 'choice', id: 'suspension', group: 'suspension', label: t('Підвіска'),
       options: (x) => [
         ...mineOption(!!my.suspension, t('Підвіска з конструктора')),
-        ['donor', t('Власна підвіска авто')],
+        ['donor', t('Заводська підвіска цього авто')],
         ...CHASSIS_CATALOGUE.filter((e) => e.id !== x.donor).map((e): ChoiceOption => [e.id, CARS[e.id]?.name ?? e.id]),
         ...(x.suspension && 'design' in x.suspension && !hasMine(x, 'suspension', my) ? [['design', inBuild(t('Підвіска з конструктора'), my.suspension ? t('Підвіска з конструктора') : null)] as ChoiceOption] : []),
       ],

@@ -31,11 +31,14 @@ export function lapText(s: number): string {
   return `${m}:${rest < 10 ? '0' : ''}${fmt(rest, 2)}`;
 }
 
-/** The build in a line: the donor, the engine, the gearbox. */
-export function summaryOf(p: TitlePerformance): string {
-  const box = { donor: t('власна коробка'), catalogue: t('коробка з іншого авто'), design: t('коробка з конструктора'), ideal: t('ідеальна коробка') }[p.gearboxKind];
-  return `${p.donor.name} · ${p.engine.name || t('двигун із конструктора')} · ${box}`;
+/** The units of a build in a line: the engine and the gearbox. */
+export function unitsOf(p: TitlePerformance): string {
+  const box = { donor: t('заводська коробка'), catalogue: t('коробка з іншого авто'), design: t('коробка з конструктора'), ideal: t('ідеальна коробка') }[p.gearboxKind];
+  return `${p.engine.name || t('двигун із конструктора')} · ${box}`;
 }
+
+/** The build in a line: the donor and its units. */
+export const summaryOf = (p: TitlePerformance): string => `${p.donor.name} · ${unitsOf(p)}`;
 
 /** The figures that say most and the diagnoses' verdict. */
 export function headlineFigures(p: TitlePerformance, diagnoses: readonly Pick<CarDiagnostic, 'severity'>[]): TitleFigure[] {

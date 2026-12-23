@@ -277,7 +277,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'На цій коробці майже нічого не змінилось.': 'Hardly anything changed on this transmission.',
   'Число кожної передачі можна задати вручну; порожнє поле повертає його до прогресії.': 'Any gear\'s ratio can be typed in; an empty field hands it back to the progression.',
   'пряма': 'direct',
-  '{name}, змінена': '{name}, modified',
+  'Моя {name}, змінена': 'My {name}, modified',
   'з проміжним валом': 'with a countershaft',
   'двовальна': 'two-shaft',
   'з двома зчепленнями': 'dual-clutch',

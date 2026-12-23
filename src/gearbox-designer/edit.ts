@@ -6,11 +6,11 @@
 //   its ratio as a typed-in one, so a copy of the E30's box with a coarser module still has the E30's ratios. A wider
 //   face only widens the hand-set pairs.
 // - The first engineering change (anything but the name) drops the factory record: from then on the model's figures
-//   stand alone.
+//   stand alone, and a name out of the catalogue says that the box is changed (changedName).
 
 import { drivenSize, resolveGearboxDesign } from './constraints.ts';
 import type { GearboxDesign, PairSetting } from './design.ts';
-import { withGearboxType } from './presets.ts';
+import { changedName, withGearboxType } from './presets.ts';
 import { faceFor, handRatios, speedPart, type WidePart } from './to-spec.ts';
 
 /** Changes that do not touch the engineering. */
@@ -19,7 +19,8 @@ const COSMETIC: ReadonlySet<keyof GearboxDesign> = new Set(['name']);
 const widen = (d: GearboxDesign, p: PairSetting, part: WidePart): PairSetting => ({ ...p, faceWidth: Math.min(14 * p.module, Math.max(6 * p.module, faceFor(d, part))) });
 
 export function editGearboxDesign(d: GearboxDesign, patch: Partial<GearboxDesign>): GearboxDesign {
-  if (patch.type !== undefined && patch.type !== d.type) return withGearboxType({ ...d, ...patch }, patch.type);
+  const name = patch.name ?? changedName(d.name);
+  if (patch.type !== undefined && patch.type !== d.type) return { ...withGearboxType({ ...d, ...patch }, patch.type), name };
   const next: GearboxDesign = { ...d, ...patch, ratios: [...(patch.ratios ?? d.ratios)], pairs: [...(patch.pairs ?? d.pairs)], cones: [...(patch.cones ?? d.cones)] };
   const has = (key: keyof GearboxDesign): boolean => key in patch && patch[key] !== d[key];
   const n = d.gears;
@@ -95,6 +96,6 @@ export function editGearboxDesign(d: GearboxDesign, patch: Partial<GearboxDesign
   // The first engineering change hands over from the factory record to the model's own figures. A patch that sets a
   // value it already has (a panel echoing its own state) changes nothing and keeps the record.
   const changed = (key: keyof GearboxDesign): boolean => JSON.stringify(patch[key]) !== JSON.stringify(d[key]);
-  if ((Object.keys(patch) as Array<keyof GearboxDesign>).some((key) => !COSMETIC.has(key) && changed(key))) next.factory = null;
+  if ((Object.keys(patch) as Array<keyof GearboxDesign>).some((key) => !COSMETIC.has(key) && changed(key))) Object.assign(next, { factory: null, name });
   return resolveGearboxDesign(next);
 }
