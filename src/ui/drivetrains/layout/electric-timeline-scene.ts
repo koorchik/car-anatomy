@@ -135,6 +135,8 @@ export class ElectricTimelineScene implements LayoutScene {
     this.drawn = '';
     this.motors = new MotorVoice(electric!.driveline, stage.model.plan);
     this.play();
+    // With less motion asked for, the run waits for 'Start'.
+    if (this.host.ctx.time.calm) this.playing = false;
   }
 
   leave(): void {

@@ -147,6 +147,8 @@ export class TimelineScene implements LayoutScene {
     host.el(`${P}-steps`).innerHTML = this.scripts.map(({ step }, i) => `<button type="button" class="chip" data-v="${i}" aria-pressed="false">${i + 1}. ${stepName(step)}</button>`).join('');
     host.put(`${P}-torque-name`, this.hung === 'rear' ? t('Диски муфти й вал до задньої осі, Н·м') : t('Диски муфти й вал до передньої осі, Н·м'));
     this.show(0);
+    // With less motion asked for, the run waits for 'Start'.
+    if (host.ctx.time.calm) this.playing = false;
   }
 
   leave(): void {
