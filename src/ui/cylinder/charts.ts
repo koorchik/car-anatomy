@@ -308,7 +308,18 @@ export class CycleChart {
       c.stroke();
     }
     const start = this.xOfAngle(injection.start);
-    if (angle) {
+    // A phone's low chart has no room beside the lines: its words stand in the corner that the pressure has left.
+    const low = this.above !== MARGIN.top;
+    if (angle && low) {
+      const right = this.w - MARGIN.right - 2;
+      c.textAlign = 'right';
+      c.fillStyle = FUEL;
+      c.fillText(`━ ${t('уприск')}`, right, words + 2);
+      if (ignition !== null && !this.draws) {
+        c.fillStyle = LIT;
+        c.fillText(`● ${t('займання')}`, right, words + 17);
+      }
+    } else if (angle) {
       c.fillStyle = FUEL;
       c.textAlign = 'right';
       c.fillText(t('уприск'), this.xOfAngle((pilot ?? injection).start) - 4, words + 12);
@@ -332,11 +343,11 @@ export class CycleChart {
       c.setLineDash([4, 3]);
       c.beginPath();
       c.moveTo(x, bottom);
-      c.lineTo(x, words + 18);
+      c.lineTo(x, low ? words : words + 18);
       c.stroke();
       c.setLineDash([]);
+      if (low) return;
       c.textAlign = 'right';
-      // On a phone there is hardly room between the axis and the line.
       const word = t('займання');
       c.fillText(word, Math.max(MARGIN.left + c.measureText(word).width + 2, Math.min(x, start) - 4), words + 28);
     } else {

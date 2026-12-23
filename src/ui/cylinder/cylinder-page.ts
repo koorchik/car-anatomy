@@ -321,7 +321,8 @@ export class CylinderPage {
     if (!run) return;
     const { bore, stroke } = run.own;
     const size = t('{bore} × {stroke} мм, стиснення {ratio}', { bore: fmt(bore * 1e3, 1), stroke: fmt(stroke * 1e3, 1), ratio: fmt(run.setup.compression, 1) });
-    this.host.heading(t('Усередині циліндра'), `${this.name}: ${size}; ${this.kind.point(run.setup)}`, cylinderWalk(this.engineId));
+    // λ never ends a line without its number.
+    this.host.heading(t('Усередині циліндра'), `${this.name}: ${size}; ${this.kind.point(run.setup)}`.replaceAll('λ ', 'λ\u00a0'), cylinderWalk(this.engineId));
   }
 
   leave(): void {

@@ -116,7 +116,7 @@
 }
 
 .cyl-fuels {
-  margin-top: var(--s-3);
+  margin: var(--s-3) 0;
 }
 
 .cyl-control-pair {
