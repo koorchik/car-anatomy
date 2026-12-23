@@ -139,7 +139,23 @@ describe('the anti-lock', () => {
       const { peakSlip } = unitCarOf(new FreeCar(brakeChassis(car, 'street')));
       expect(brakeShare(record.result), car).toBeGreaterThan(1 - RELEASE_OVER_PEAK * Math.max(...peakSlip));
     }
-    for (const [, of] of CARS) for (const surface of ROADS) expect(brakeShare(of(surface, false).result)).toBeLessThan(0.1);
+    // A disc that stands turns nothing into heat: the discs have what the car lost before all four wheels locked, and
+    // beside it only the spin those wheels had, a twentieth of the whole at most.
+    for (const [name, of] of CARS) {
+      for (const surface of ROADS) {
+        const record = of(surface, false);
+        let lockedMs = NaN;
+        for (const { u, slip } of moments(record)) {
+          if (slip.every((s) => s < -0.99)) {
+            lockedMs = u;
+            break;
+          }
+        }
+        const lost = 1 - (lockedMs / (100 / 3.6)) ** 2;
+        expect(lost, `${name}, ${surface}`).toBeLessThan(0.25);
+        expect(brakeShare(record.result), `${name}, ${surface}`).toBeLessThan(lost + 0.05);
+      }
+    }
   });
 
   it('leaves no joule out: brakes, tyres, air and rolling take what the car had', () => {
@@ -198,6 +214,12 @@ describe('stops against road tests', () => {
   const tesla = (): number => stop({ car: TESLA, tyre: 'street', fromKmh: brakesOf(TESLA)!.measured[0]!.fromKmh }).result.brakingM;
   it('Tesla 60–0 mph within 15 % of its first stop, 39.6 m', () => {
     expect(Math.abs(tesla() / (130 * 0.3048) - 1)).toBeLessThan(0.15);
+  });
+
+  // ADAC's stop of the very car, on summer tyres of its own time.
+  it('Tesla 100–0 within 15 % of 34.1 m', () => {
+    expect(published(TESLA, 1)).toBe(34.1);
+    expect(Math.abs(stop({ car: TESLA, tyre: 'street', fromKmh: 100 }).result.brakingM / 34.1 - 1)).toBeLessThan(0.15);
   });
 
   // The plan asks for 15 % of the mean, 46.3 m. The model is 23 % short of it, and so is the ideal anti-lock: on the

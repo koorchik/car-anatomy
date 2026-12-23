@@ -203,17 +203,20 @@ describe('the figures of the articles', () => {
     expect(html('fixed')).toContain('<dd>380 × 34 мм спереду, 380 × 30 мм ззаду</dd>');
     expect(html('fixed')).toContain('за доплату');
     expect(html('fixed')).toContain('перший стоп однаковий');
-    expect(html('fixed')).toContain('скоба</dt><dd>нерухома, 6 поршнів</dd>');
+    expect(html('fixed')).toContain('скоба</dt><dd>нерухома, 6 поршнів по 30 мм</dd>');
+    expect(html('fixed')).toContain('скоба</dt><dd>нерухома, 4 поршні по 34 мм</dd>');
   });
 
-  it('call the drums of the LuAZ and the discs of the M3 estimates, and the discs of the Tesla not', () => {
+  it('call the drums of the LuAZ estimates, and the discs of the M3 and the Tesla not', () => {
     expect(html('drum')).toContain('<dd>230 × 40 мм (оцінка)</dd>');
-    expect(html('floating')).toContain('<dd>280 × 25 мм (оцінка), вентильовані</dd>');
+    expect(html('floating')).toContain('<dd>280 × 25 мм, вентильовані</dd>');
+    expect(html('floating')).toContain('<dd>282 × 12 мм, суцільні</dd>');
     expect(html('floating')).toContain('плаваюча, 1 поршень 54 мм');
     expect(html('blended')).toContain('<dd>320 × 25 мм, вентильовані</dd>');
     // What a car has is not a quantity to estimate: without a source it is said to be unchecked.
-    expect(html('blended')).toContain('електромеханічний (не звірено)');
-    expect(html('floating')).toContain('ABS (не звірено)');
+    expect(html('blended')).toContain('по діагоналі (не звірено)');
+    expect(html('blended')).toContain('<dd>електромеханічний</dd>');
+    expect(html('floating')).toContain('<dd>ABS</dd>');
     expect(html('floating')).toContain('225/45 R16 (не звірено)');
     expect(html('fixed')).toContain('<dd>ABS, ESP</dd>');
   });

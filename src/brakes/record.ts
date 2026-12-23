@@ -29,7 +29,7 @@ export interface MeasuredStop {
   /** Which stop the figure is; the page has the words. */
   stop: 'cold' | 'warm' | 'mean' | null;
   url: string | null;
-  /** Who measured it and when, shown as it is, where there is no address to lead to. */
+  /** Who measured it and when, shown as it is; needed where there is no address to lead to. */
   by?: string;
 }
 
