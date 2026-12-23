@@ -1,7 +1,8 @@
 // The row of tools under the stage (the plan of one layout, ToolRow): 'View', 'Speed', 'Take apart', then the
 // section's own switches (systems, forces, lasers, the power's path, vibrations), always in that order, on a backing of
 // its own so that no label lies on the model. On a phone the three groups are three menu buttons in one row:
-// 'View ▾', 'Speed ▾', '⋯ Tools'.
+// 'View ▾', 'Speed ▾', '⋯ Tools'. On a page where the model stands still the speed is one line of words instead of its
+// buttons (time.ts), on a phone in the row itself, with no menu to open.
 //
 // The shell owns the first three: the view (view.ts), the time (time.ts) and the explode slider, which a section asks
 // for with ctx.tools.explode(onChange) and which keeps each section's value. The section's switches go in through
@@ -57,6 +58,7 @@ export function toolRowHtml(model: ToolRowModel): string {
             <span class="time-clock" id="time-clock" hidden></span>
             <span class="time-note" id="time-note" role="status" hidden></span>
           </div>
+          <p class="time-what" id="time-what" hidden></p>
         </div>
         <div class="tool-speed-extra" id="tool-speed-extra"></div>
       </div>
@@ -123,20 +125,32 @@ export class ShellToolRow implements ToolsControl {
         this.openMenu(this.openGroup === group ? null : group);
         return;
       }
-      // A choice of view or speed closes its menu; the tools' menu stays open for its sliders, and so does the speed's
-      // while it shows a control of the mode just chosen (the slow mode's revs) or why a mode cannot be chosen.
-      const choice = target.closest('.segmented button');
-      const open = this.openGroup;
-      if (!choice || !open || open === 'more') return;
-      if (open === 'time' && (choice.getAttribute('aria-disabled') === 'true' || this.speedExtraShown())) return;
-      this.openMenu(null);
+      // A choice of view closes its menu. The tools' menu stays open for its sliders, and the speed's for the words
+      // under its buttons, which say what the mode just chosen does or why one cannot be, and for that mode's control.
+      if (this.openGroup === 'view' && target.closest('.segmented button')) this.openMenu(null);
     });
     // What stands over the row (the status strip, a demonstration's sheet) keeps clear of it.
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => document.documentElement.style.setProperty('--tool-row-h', `${el.row.offsetHeight}px`)).observe(el.row);
+    if (typeof ResizeObserver !== 'undefined')
+      new ResizeObserver(() => {
+        this.markSpeedLine();
+        document.documentElement.style.setProperty('--tool-row-h', `${el.row.offsetHeight}px`);
+      }).observe(el.row);
     // A tap anywhere else closes the menu, as a menu does.
     el.row.ownerDocument.addEventListener('pointerdown', (event) => {
       if (this.openGroup && !el.row.contains(event.target as Node)) this.openMenu(null);
     });
+  }
+
+  /**
+   * Whether the speed stands on the row's last line on a desktop: the words under its buttons then need room of their
+   * own at the row's foot (tools.css), while above another line they stand in the gap between the two.
+   */
+  private markSpeedLine(): void {
+    const speed = this.el.row.querySelector<HTMLElement>('.tool-speed');
+    if (!speed) return;
+    const foot = (item: HTMLElement): number => item.offsetTop + item.offsetHeight;
+    const lowest = Math.max(...rowItems(this.el.row).filter((item) => item.offsetParent === this.el.row).map(foot));
+    this.el.row.classList.toggle('speed-last', foot(speed) >= lowest - 4);
   }
 
   /** The section `id` is shown: its explode slider (or none) and its switches. Called before the section mounts. */
@@ -171,11 +185,6 @@ export class ShellToolRow implements ToolsControl {
       else box.append(item);
     }
     this.refresh();
-  }
-
-  /** Whether the section shown has a control of its speed in sight now. */
-  private speedExtraShown(): boolean {
-    return Array.from(this.el.speedExtra.children).some((el) => present(el) && !(el as HTMLElement).hidden);
   }
 
   /** The group whose menu is open on a phone, or null. */

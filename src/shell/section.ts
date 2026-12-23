@@ -152,7 +152,7 @@ export type TimeMode = 'real' | 'readable' | 'slow' | 'slowdown';
 export interface TimeCapabilities {
   /**
    * The modes this page offers. The control shows all four modes whatever the page offers; none at all (a page
-   * where the model stands still) shows the group inactive with 'The model stands still here'.
+   * where the model stands still) shows the one line 'The model stands still here' instead.
    */
   modes: readonly TimeMode[];
   /**
@@ -160,6 +160,8 @@ export interface TimeCapabilities {
    * be chosen right now, and ones the page lacks (else the hint gives a plain reason).
    */
   unavailable?: Partial<Record<TimeMode, string>>;
+  /** What a mode does just now where its usual sentence (modeWords in time.ts) would not be true, such as before the engine's start. */
+  words?: Partial<Record<TimeMode, string>>;
   /** The factors k the slow-down offers, such as 0.1 for a tenth of real time. */
   slowdown?: readonly number[];
 }

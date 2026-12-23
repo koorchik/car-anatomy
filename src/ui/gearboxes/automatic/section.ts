@@ -33,11 +33,12 @@ import { PlanetaryModel, type PlanetaryFrame } from '../../../scene/gearbox/plan
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
-import { readableDegreesPerSecond } from '../../../shell/time.ts';
+import { beforeStartWords, readableDegreesPerSecond } from '../../../shell/time.ts';
 import { GearSelector } from '../../widgets/gear-selector.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
+import { ShowNote, tableRevs } from '../table-show.ts';
 import { automaticDriveKeys, gearboxKeys, OWN_KEY_CONTEXTS } from '../keys.ts';
 import { SLOW_RPM_DEFAULT } from '../markup.ts';
 import { figuresAction, gearboxSubHtml, ownPageFrame, tableDriveModes } from '../page-frame.ts';
@@ -134,6 +135,7 @@ export class AutomaticSection implements Section {
   private toolsHBefore = '';
   private shown = { input: '', output: '', gear: '', note: '' };
   private readoutsFor = { rpm: NaN, key: '' };
+  private showNote: ShowNote | null = null;
   private drawnFor = '';
   private readonly unlit = { angles: [] as ArrayLike<number>, meshPower: [] as number[], closed: new Set<string>() as ReadonlySet<string> };
   private readonly labPose: PlanetaryFrame = { angles: [], meshPower: [], closed: new Set<string>() };
@@ -348,7 +350,7 @@ export class AutomaticSection implements Section {
       const reason = t('В авто час іде справжній');
       return { modes: ['slow', 'readable', 'real'], unavailable: { slow: reason, readable: reason } };
     }
-    return { modes: ['slow', 'readable', 'real'] };
+    return { modes: ['slow', 'readable', 'real'], ...(this.demoMode ? { words: beforeStartWords() } : {}) };
   }
 
   // ---- The page ----
@@ -535,6 +537,7 @@ export class AutomaticSection implements Section {
       return;
     }
     this.demoMode = false;
+    this.ctx.time.refresh();
     this.stalled = false;
     this.readoutsFor.key = '';
     this.starting = true;
@@ -784,6 +787,9 @@ export class AutomaticSection implements Section {
     this.pedal.frame(dt);
     const { stage, time } = this.ctx;
     const frozen = time.frozen;
+    this.showNote ??= new ShowNote(this.el('gba-show-note'));
+    // The labs and the car turn the box by an engine of their own; four elements shut leave nothing that turns.
+    this.showNote.set(this.demoMode && this.mode === 'table' && !this.shift && !this.lab && this.table.state.kind !== 'locked');
     if (this.mode === 'drive' && this.car?.on) {
       this.carFrame(dt);
       if (frozen && frozen !== this.homedFor) {
@@ -813,11 +819,10 @@ export class AutomaticSection implements Section {
     const running = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
     const engineRpm = snap?.rpm ?? 0;
     const held = this.table.state.kind === 'input-locked' || this.table.state.kind === 'locked';
-    // Before the first start the box turns as at idle; with the input held nothing turns it, but the output rolls.
-    const rpm = this.demoMode ? spec.idleRpm : engineRpm;
-    const shown = time.mode === 'slow' ? (this.demoMode || running ? this.slowRpm : 0) : time.mode === 'readable' ? readableDegreesPerSecond(rpm, spec.idleRpm, spec.redlineRpm) / 6 : rpm;
-    const rollBase = time.mode === 'slow' ? this.slowRpm : time.mode === 'readable' ? readableDegreesPerSecond(spec.idleRpm, spec.idleRpm, spec.redlineRpm) / 6 : spec.idleRpm;
-    this.table.step(frozen ? 0 : dt, held ? 0 : shown, ROLL_SHARE * rollBase);
+    // Before the first start the box turns gently; with the input held nothing turns it, but the output rolls.
+    const revs = tableRevs(time.mode, { show: this.demoMode, running, rpm: engineRpm, idleRpm: spec.idleRpm, redlineRpm: spec.redlineRpm, slowRpm: this.slowRpm });
+    const rollBase = time.mode === 'slow' ? this.slowRpm : time.mode === 'readable' || this.demoMode ? readableDegreesPerSecond(spec.idleRpm, spec.idleRpm, spec.redlineRpm) / 6 : spec.idleRpm;
+    this.table.step(frozen ? 0 : dt, held ? 0 : revs.seen, ROLL_SHARE * rollBase);
     if (this.model) {
       const pose = this.table.frame();
       if (this.glow) this.model.update(pose);
@@ -832,9 +837,8 @@ export class AutomaticSection implements Section {
       this.homedFor = frozen;
       stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
     }
-    const figuresRpm = held ? 0 : time.mode === 'slow' && (running || this.demoMode) ? this.slowRpm : rpm;
-    this.tacho.update(this.demoMode ? (held ? 0 : spec.idleRpm) : engineRpm, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
-    this.readouts(figuresRpm, held ? ROLL_SHARE * (time.mode === 'slow' ? this.slowRpm : spec.idleRpm) : 0);
+    this.tacho.update(revs.tacho, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
+    this.readouts(held ? 0 : revs.figures, held ? ROLL_SHARE * (time.mode === 'slow' ? this.slowRpm : spec.idleRpm) : 0);
     if (running !== this.ignition.on && !this.demoMode && !this.starting) this.ignition.show(running);
   }
 
@@ -878,9 +882,11 @@ export class AutomaticSection implements Section {
     const input = state.kind === 'input-locked' || state.kind === 'locked' ? t('стоїть') : t('{rpm} об/хв', { rpm: num(rpm) });
     const output =
       ratio !== null
-        ? t('{rpm} об/хв', { rpm: num(Math.abs(rpm / ratio)) }) + (ratio < 0 ? ` ${t('назад')}` : '')
+        ? t('{rpm} об/хв', { rpm: num(Math.abs(rpm / ratio)) }) + (ratio < 0 && whole > 0 ? ` ${t('назад')}` : '')
         : state.kind === 'input-locked'
-          ? t('котиться, {rpm} об/хв', { rpm: num(rollRpm) })
+          ? this.demoMode
+            ? t('котиться')
+            : t('котиться, {rpm} об/хв', { rpm: num(rollRpm) })
           : t('стоїть');
     const gear = ratio !== null ? t('число {ratio}', { ratio: num(Math.abs(ratio), 3) }) : state.kind === 'neutral' ? t('нейтраль') : '';
     let note: string;
