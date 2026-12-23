@@ -12,7 +12,7 @@
 // brakes too large for this car, and the electronics hold them back. Brembo's catalogue has the parking shoes of this very
 // car, 180 × 25 mm.
 //
-// The pads, the effective radii, the inside of the discs and everything between the foot and the lines are estimates.
+// The pads (a street pad is another one on ceramic discs than on iron ones, friction.ts), the effective radii, the inside of the discs and everything between the foot and the lines are estimates.
 
 import { brakeRecord } from '../../brakes/record.ts';
 import { statedOf } from '../../shared/stated.ts';

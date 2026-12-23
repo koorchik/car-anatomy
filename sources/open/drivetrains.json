@@ -34,7 +34,7 @@
   "src/drive-layout/designer/to-driveline.ts": 2,
   "src/drive-layout/edit-awd.ts": 2,
   "src/drive-layout/edit-driveline.ts": 3,
-  "src/drive-layout/edit-electric.ts": 1,
+  "src/drive-layout/edit-electric.ts": 2,
   "src/drive-layout/electric-flow.ts": 1,
   "src/drive-layout/electric-rig.ts": 6,
   "src/drive-layout/electric-timeline.ts": 6,

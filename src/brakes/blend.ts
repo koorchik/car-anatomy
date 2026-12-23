@@ -6,7 +6,7 @@
 //   what is asked and the level the scheme lets them brake with;
 //   their map: torque at low speed, the inverter's power above the corner;
 //   what the battery takes, less near full and in the cold (acceptedW);
-//   the hand-over: from HANDOVER_FROM down to REGEN_FADE_SPEED the motors let go, and below it only the pads work;
+//   the hand-over to the pads near standstill, at the speeds of the way the car stops (STOPPING);
 //   the friction of the driven axles, which nobody knows beforehand: the motors' own slip loop (MotorControl) finds it.
 // The motors are the site's one control of them (drivetrain/control/motors.ts), with its lag, its slip loop and its split
 // between the axles; this file only says how much it is to recover. While the anti-lock works, the motors let the
@@ -18,6 +18,13 @@
 //                 they fail to give, for a full battery or near the end of the stop, he feels, and presses DRIVER_LAG_S later;
 //   by-wire       the pedal presses a simulator. The unit asks the motors, hears what they really gave ANSWER_LAG_S
 //                 later, and has the pump press for the difference (Toyota Prius).
+//
+// And two ways to stop, which Tesla lets the driver choose (its owner's manual, "Stopping Mode"):
+//   roll   the motors let go between HANDOVER_FROM and HANDOVER_TO, and the driver's foot takes over;
+//   hold   the motors brake nearly to a stand, and what they let go there the car presses the pads for by itself, so the
+//          brake pedal is not needed (HOLD_FROM, HOLD_TO).
+// With the setting that presses the pads for a battery that takes little the Tesla would do the same for what the motors
+// fail to give at any speed; that is off here, and by-wire is the nearest to it.
 //
 // No DOM, no t(); a step allocates nothing.
 
@@ -45,6 +52,14 @@ export const REGEN_LEVEL_G: Readonly<Record<BlendScheme, number>> = { accelerato
 export const HANDOVER_FROM = (2 * REGEN_FADE_SPEED) as Ms;
 /** @source brakes/blend-lags */
 export const HANDOVER_TO = REGEN_FADE_SPEED as Ms;
+
+export const STOPPINGS = ['roll', 'hold'] as const;
+export type Stopping = (typeof STOPPINGS)[number];
+
+/** The same of a car that brakes to a stand by its motors: they give their full level down to a slow walk [estimate]. @source brakes/blend-lags */
+export const HOLD_FROM = 1.5 as Ms;
+/** @source brakes/blend-lags */
+export const HOLD_TO = 0.3 as Ms;
 
 /** How late the by-wire unit hears what the motors gave, s, as a first-order lag [estimate]. @source brakes/blend-lags */
 export const ANSWER_LAG_S = 0.05 as S;
@@ -77,7 +92,10 @@ export function acceptedW(b: TractionBattery, soc: number, temp: Celsius): W {
 }
 
 /** The motors' share left at this speed by the hand-over to the pads. @source brakes/regen-share */
-export const handover = (v: Ms): number => clamp((v - HANDOVER_TO) / (HANDOVER_FROM - HANDOVER_TO), 0, 1);
+export const handover = (v: Ms, stopping: Stopping = 'roll'): number => {
+  const [from, to] = stopping === 'hold' ? [HOLD_FROM, HOLD_TO] : [HANDOVER_FROM, HANDOVER_TO];
+  return clamp((v - to) / (from - to), 0, 1);
+};
 
 /** What holds the motors' part where it is. */
 export const REGEN_LIMITS = [
@@ -104,6 +122,8 @@ export interface BlendCar {
 export interface BlendOptions {
   scheme: BlendScheme;
   mode?: BlendMode;
+  /** How the car comes to a stand; 'roll' by default. */
+  stopping?: Stopping;
   /** REGEN_LEVEL_G of the scheme by default. */
   levelG?: number;
   /** Charge at the start, 0…1, and the battery's temperature, which a stop does not change. */
@@ -126,6 +146,7 @@ export class RegenBlend {
   readonly car: BlendCar;
   readonly scheme: BlendScheme;
   readonly mode: BlendMode;
+  readonly stopping: Stopping;
   readonly levelG: number;
   readonly batteryC: Celsius;
   readonly control: MotorControl;
@@ -136,6 +157,8 @@ export class RegenBlend {
   /** The brake force of the motors at the road, and the one the pads are to give. */
   motorN = 0 as N;
   frictionN = 0 as N;
+  /** Of the pads' part, what the car presses for by itself, without the foot: 'hold' on the accelerator. */
+  heldN = 0 as N;
   /** Electric power into the battery, and the most it would take. */
   batteryW = 0 as W;
   acceptW = 0 as W;
@@ -155,10 +178,12 @@ export class RegenBlend {
     this.car = car;
     this.scheme = options.scheme;
     this.mode = options.mode ?? 'blend';
+    this.stopping = options.stopping ?? 'roll';
     this.levelG = options.levelG ?? REGEN_LEVEL_G[options.scheme];
     this.soc = options.soc;
     this.batteryC = options.batteryC;
     this.control = new MotorControl(car.motors);
+    if (this.stopping === 'hold') this.control.regenFadeMs = HOLD_TO;
     this.energy = batteryEnergyJ(car.battery) as J;
     this.most = (this.levelG * car.massKg * G) as N;
   }
@@ -186,6 +211,7 @@ export class RegenBlend {
 
   /** The motors' part before their tyres have a say, and what sets it. */
   private wanted(asked: N, v: Ms): N {
+    this.heldN = 0 as N;
     if (this.mode === 'friction') return this.bound(0, 'off');
     if (this.letGo) return this.bound(0, 'anti-lock');
     let force = this.bound(asked, 'asked');
@@ -196,7 +222,8 @@ export class RegenBlend {
     if (map < force) force = this.bound(map, this.pastCorner(front) || this.pastCorner(rear) ? 'power' : 'torque');
     const battery = -mechanicalPower(-this.acceptW) / (Math.max(v, HANDOVER_TO) * efficiency);
     if (battery < force) force = this.bound(battery, 'battery');
-    const left = handover(v) * force;
+    const left = handover(v, this.stopping) * force;
+    if (this.stopping === 'hold' && this.scheme === 'accelerator' && this.mode === 'blend') this.heldN = (force - left) as N;
     return left < force ? this.bound(left, 'speed') : force;
   }
 
@@ -217,8 +244,8 @@ export class RegenBlend {
       return Math.max(0, asked - this.heard) as N;
     }
     const usual = Math.min(asked, this.most);
-    this.heard += (1 - Math.exp(-dt / DRIVER_LAG_S)) * (usual - this.motorN - this.heard);
-    return Math.max(0, asked - usual + this.heard) as N;
+    this.heard += (1 - Math.exp(-dt / DRIVER_LAG_S)) * (usual - this.motorN - this.heldN - this.heard);
+    return (Math.max(0, asked - usual + this.heard) + this.heldN) as N;
   }
 
   /** The efficiency of the reductions as one, by what each motor can hold. */

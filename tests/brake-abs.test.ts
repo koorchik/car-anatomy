@@ -15,15 +15,18 @@ import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { Kg, Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
+import type { TyreId } from '../src/vehicle/vehicle.ts';
 import type { StopWorkerAnswer, StopWorkerRequest } from '../src/data/brake-stops-worker.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
+import { peakSlip } from '../src/suspension/brake-turn.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
-import { longitudinalPeakN } from '../src/vehicle/tyre.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
+import { longitudinalPeakN, mfEval, newMfForces } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf, ROOT } from './import-graph.ts';
 
@@ -88,15 +91,90 @@ describe('the anti-lock', () => {
         }
       });
 
+    }
+
+    const chassis = name.startsWith('E30') ? brakeChassis(E30, 'street') : brakeChassis(GT4, 'semi');
+    const ideal = (surface: SurfaceId): number =>
+      idealStopM({ chassis, fromMs: Ms(100 / 3.6), surfaceMu: new Array<number>(WHEELS).fill(SURFACE_MU[surface]) })!;
+
+    for (const surface of ['dry', 'wet'] as const) {
       it(`${name}, ${surface}: stops shorter than locked wheels, within 10 % of the ideal anti-lock`, () => {
         const abs = of(surface).result.brakingM;
         expect(abs).toBeLessThan(of(surface, false).result.brakingM);
-        const car = name.startsWith('E30') ? brakeChassis(E30, 'street') : brakeChassis(GT4, 'semi');
-        const ideal = idealStopM({ chassis: car, fromMs: Ms(100 / 3.6), surfaceMu: new Array<number>(WHEELS).fill(SURFACE_MU[surface]) });
-        expect(Math.abs(abs / ideal - 1)).toBeLessThan(0.1);
+        expect(Math.abs(abs / ideal(surface) - 1)).toBeLessThan(0.1);
+      });
+    }
+
+    // There the tyre peaks at a few percent of slip or less, and nobody tells the unit. One that let the wheels slide to the
+    // peak of a dry road would win less than half of what the ideal one wins over locked wheels.
+    for (const surface of ['snow', 'ice'] as const) {
+      it(`${name}, ${surface}: finds most of what the ideal anti-lock wins over locked wheels`, () => {
+        const locked = of(surface, false).result.brakingM;
+        const best = ideal(surface);
+        expect(best).toBeLessThan(locked);
+        expect((locked - of(surface).result.brakingM) / (locked - best)).toBeGreaterThan(surface === 'snow' ? 0.75 : 0.5);
       });
     }
   }
+
+  it('takes the ideal one to the slip each road peaks at, a tenth of the dry one on ice', () => {
+    const { corners } = brakeChassis(E30, 'street');
+    const tyre = chassisTyres(brakeChassis(E30, 'street'))[0];
+    const fz = corners[FL]!.staticN;
+    const o = newMfForces();
+    const at = (surface: SurfaceId, slip: number): number => {
+      mfEval(tyre.set, -slip, 0, 0, fz, SURFACE_MU[surface], o);
+      return -o.fx;
+    };
+    const dry = peakSlip(tyre, fz);
+    for (const surface of SURFACE_IDS) {
+      const slip = peakSlip(tyre, fz, SURFACE_MU[surface]);
+      // The slip stiffness is the tyre's own, so the peak moves in with the friction.
+      expect(slip / dry).toBeCloseTo(SURFACE_MU[surface], 1);
+      for (const aside of [0.8, 1.25]) expect(at(surface, slip)).toBeGreaterThanOrEqual(at(surface, aside * slip));
+    }
+    // Held at the dry slip the tyre slides on ice, and gives less.
+    expect(at('ice', dry)).toBeLessThan(0.9 * at('ice', peakSlip(tyre, fz, SURFACE_MU.ice)));
+  });
+
+  // The unit goes by what the road gave until now, so a road that changes under the car is where it could be caught out:
+  // still on the slip of ice it would brake at a fraction of what a dry road holds.
+  it.each([[E30, 'street'], [GT4, 'semi']] as const)('%s: finds a road that changes under it, both ways', (id, tyre) => {
+    const { spec } = brakesOf(id)!;
+    const brakes = new ColdBrakes(spec);
+    const foot = newHydraulicState();
+    new Hydraulics(spec).solve(N(500), foot);
+    /** The way from a speed to rest, on a road that comes after a second on another one. */
+    const way = (before: SurfaceId, after: SurfaceId, fromMs: number): { from: number; metres: number } => {
+      const car = new FreeCar(brakeChassis(id, tyre));
+      const unitCar = unitCarOf(car);
+      const unit = new BrakeUnit(unitCar, electronicsOf(spec, unitCar));
+      const sensors = newSensorReadings();
+      car.sim.surfaceMu.fill(SURFACE_MU[before]);
+      car.place(0, 0, 0, fromMs, 0);
+      unit.reset(readSensors(car, sensors));
+      let from = fromMs;
+      let x = 0;
+      let changed = before === after;
+      while (car.u > 0.3 && car.t < 60) {
+        if (!changed && car.t >= 1) {
+          changed = true;
+          car.sim.surfaceMu.fill(SURFACE_MU[after]);
+          from = car.u;
+          x = car.x;
+        }
+        brakes.torques(unit.step(foot.pressure, readSensors(car, sensors), S(STOP_STEP_S)), car.bus.omega, car.bus.brakeNm);
+        car.step(STOP_STEP_S);
+      }
+      return { from, metres: car.x - x };
+    };
+    for (const [before, after] of [['ice', 'dry'], ['snow', 'dry'], ['dry', 'ice']] as const) {
+      const changed = way(before, after, 100 / 3.6);
+      const same = way(after, after, changed.from);
+      expect(changed.metres / same.metres, `${before} to ${after}`).toBeGreaterThan(0.9);
+      expect(changed.metres / same.metres, `${before} to ${after}`).toBeLessThan(1.25);
+    }
+  });
 
   // The ideal anti-lock is a yardstick and no limit; what the tyres have at each moment's load is one.
   it('uses more than 90 % of what the tyres have on dry and wet roads, and never more than all of it', () => {
@@ -139,21 +217,17 @@ describe('the anti-lock', () => {
       const { peakSlip } = unitCarOf(new FreeCar(brakeChassis(car, 'street')));
       expect(brakeShare(record.result), car).toBeGreaterThan(1 - RELEASE_OVER_PEAK * Math.max(...peakSlip));
     }
-    // A disc that stands turns nothing into heat: the discs have what the car lost before all four wheels locked, and
-    // beside it only the spin those wheels had, a twentieth of the whole at most.
+    // Brakes that stand do no work, so locked ones have at most what the car lost before all four stood, and the wheels' spin.
     for (const [name, of] of CARS) {
+      const car = new FreeCar(name.startsWith('E30') ? brakeChassis(E30, 'street') : brakeChassis(GT4, 'semi'));
+      const spin = car.wheelInertia.reduce((sum, i, w) => sum + i / car.chassis.corners[w]!.restWheelZM ** 2, 0) / car.chassis.massKg;
       for (const surface of ROADS) {
-        const record = of(surface, false);
-        let lockedMs = NaN;
-        for (const { u, slip } of moments(record)) {
-          if (slip.every((s) => s < -0.99)) {
-            lockedMs = u;
-            break;
-          }
-        }
-        const lost = 1 - (lockedMs / (100 / 3.6)) ** 2;
-        expect(lost, `${name}, ${surface}`).toBeLessThan(0.25);
-        expect(brakeShare(record.result), `${name}, ${surface}`).toBeLessThan(lost + 0.05);
+        const r = of(surface, false);
+        let stood = 0;
+        for (const m of moments(r)) if ((stood = m.u) && Math.max(...m.slip) < -0.95) break;
+        const before = 1 - (stood / r.fromMs) ** 2;
+        expect(before).toBeLessThan(0.2);
+        expect(brakeShare(r.result)).toBeLessThan(before + spin + 0.01);
       }
     }
   });
@@ -250,22 +324,57 @@ describe('stops against road tests', () => {
     expect(result.end).toBe('stopped');
     expect(data[(Math.floor(data.length / STOP_STRIDE / 2) * STOP_STRIDE) + stopCarAt('pedalN')]).toBe(500);
   });
+});
 
-  // The rear wheels leave the road from a/h of deceleration, 0.66 m behind the front axle and 0.65 m up: 1.01 g, and the
-  // nose-down car goes at less. The tyres hold it, and past 20 degrees there is no stop to speak of.
-  it('LuAZ goes over its nose under a foot that presses on, and the run ends there', () => {
-    for (const fromKmh of [60, 100]) {
-      const run = stop({ car: 'luaz-969m', tyre: 'semi', fromKmh, pedal: N(500) });
-      expect(run.result.end).toBe('rollover');
-      expect(run.data.every(Number.isFinite)).toBe(true);
-      for (const m of moments(run)) expect(Math.abs(m.pitch) / DEG).toBeLessThan(20.5);
-      const last = sampleStop(run, stopDuration(run), newStopMoment());
-      expect(last.fz[RL]! + last.fz[RR]!).toBe(0);
+describe('a car that goes over its nose', () => {
+  // The rear wheels leave the road at (b/h)·g of deceleration, b from the front axle to the centre of mass. The LuAZ is
+  // short and tall, and tyres better than its own hold more than that.
+  const LUAZ = 'luaz-969m';
+  const lifts = (): number => {
+    const c = brakeChassis(LUAZ);
+    return c.axleX[0] / c.cgHeightM;
+  };
+
+  // The site's driver holds back before that (tailLimitG); this foot presses on with all it has.
+  const pressOn = (tyre: TyreId, fromKmh: number): StopRecord => stop({ car: LUAZ, tyre, fromKmh, pedal: N(500) });
+
+  it('is said to have gone over, at a finite way, and its stop is no stopping distance', () => {
+    expect(TYRE_MU.street * BRAKING_OVER_CORNERING.street).toBeGreaterThan(lifts());
+    for (const tyre of ['semi', 'slick'] as const) {
+      for (const fromKmh of [60, 100]) {
+        const run = pressOn(tyre, fromKmh);
+        const { end, brakingM } = run.result;
+        expect(end, `${tyre}, ${fromKmh}`).toBe('rollover');
+        // It goes over before it could have stopped, the 0.2 s in which the foot comes down counted.
+        expect(brakingM).toBeGreaterThan(0);
+        expect(brakingM).toBeLessThan((fromKmh / 3.6) ** 2 / (2 * lifts() * G) + (fromKmh / 3.6) * 0.2);
+        expect(run.data.every(Number.isFinite)).toBe(true);
+        for (const m of moments(run)) expect(Math.abs(m.pitch) / DEG).toBeLessThan(20.5);
+        const last = sampleStop(run, stopDuration(run), newStopMoment());
+        expect(last.fz[RL]! + last.fz[RR]!).toBe(0);
+      }
     }
-    // From 30 km/h it stands before it has turned that far: the tail comes up and drops back.
-    const slow = stop({ car: 'luaz-969m', tyre: 'semi', fromKmh: 30, pedal: N(500) });
+  });
+
+  it('stands before it has turned that far from 30 km/h: the tail comes up and drops back', () => {
+    const slow = pressOn('semi', 30);
     expect(slow.result.end).toBe('stopped');
     expect([...moments(slow)].some((m) => m.fz[RL]! + m.fz[RR]! === 0)).toBe(true);
+  });
+
+  it('gives no figure for the ideal anti-lock either, and one on every road that cannot tip it', () => {
+    const ideal = (surface: SurfaceId): M | null =>
+      idealStopM({ chassis: brakeChassis(LUAZ), fromMs: Ms(100 / 3.6), surfaceMu: new Array<number>(WHEELS).fill(SURFACE_MU[surface]) });
+    expect(ideal('dry')).toBeNull();
+    for (const surface of ['wet', 'snow', 'ice'] as const) {
+      const metres = ideal(surface)!;
+      expect(metres).toBeGreaterThan((100 / 3.6) ** 2 / (2 * lifts() * G));
+      expect(metres).toBeLessThan(400);
+    }
+  });
+
+  it('stands on its own tyres, whose front wheels it locks before that', () => {
+    for (const fromKmh of [60, 100]) expect(stop({ car: LUAZ, fromKmh }).result.end).toBe('stopped');
   });
 });
 
@@ -335,6 +444,23 @@ describe('the electronic split of the axles', () => {
     expect(worstRear(split)).toBeGreaterThan(-0.2);
     // The front axle is none of its business.
     for (const m of moments(split)) expect(m.pressure[FL]).toBe(m.driver[FL]);
+  });
+
+  // Its own page says that the rear tyres always have less to do than the front ones (balance.ts). In a car whose anti-lock
+  // has failed it is alone, and a foot that locks the front axle must not let it leave the rear one.
+  it('alone, keeps the rear axle rolling however hard the foot presses, also once the front one slides', () => {
+    for (const surface of ['dry', 'ice'] as const) {
+      for (const foot of [1.1 * pedal, 2 * pedal, 500]) {
+        const r = new StopRun(setup({
+          pedal: N(foot), surfaceMu: new Float64Array(WHEELS).fill(SURFACE_MU[surface]), electronics: (car) => [new AxleSplitControl(car)],
+        })).finish();
+        let front = 0;
+        for (const m of moments(r)) if (m.u > 5) front = Math.min(front, m.slip[FL]!);
+        if (foot === 500) expect(front).toBeLessThan(-0.95);
+        expect(worstRear(r), `${surface}, ${foot} N`).toBeGreaterThan(-0.8);
+        expect(r.result.maxYaw / DEG).toBeLessThan(1);
+      }
+    }
   });
 });
 

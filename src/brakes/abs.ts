@@ -20,11 +20,24 @@
 // again and again, and need a longer way than locked wheels do. So a dump also waits until the tyre has taken up
 // TAKEN_SHARE of the peak slip, where it gives most of its force.
 //
-// The slip is the unit's: against the estimated speed and the peak of the car's own tyre on a dry road at rest. The
-// slip a road really peaks at (a tenth of it on ice) no unit knows.
+// The slip is the unit's, against the estimated speed. The peak starts as the one of the car's own tyre on a dry road at
+// rest, but on ice that tyre holds the most at a tenth of that slip, and a wheel let go only past the dry peak spends the
+// stop sliding. No sensor reads the friction, yet once a wheel is at its limit the car's own deceleration shows what the
+// road gives. So while any wheel is worked, the peak goes down with the share of the dry road's grip that the
+// accelerometer reads, down to LEAST_SHARE and LEARNS_S behind it [ours; the makers' ways are not published]. A tyre
+// holds more of its force than of its peak slip at any slip short of the peak, so a share that is too low for the road
+// raises itself, and a road that gets dry is found.
+// The two wheels of an axle have the same brakes, so the pressures they stand under tell how it divides between them.
+// An axle goes by its better wheel: with ice under one side only it brakes nearly as on a dry road, for the wheel on the
+// ice has next to nothing to add, and the one beside it must not be let go early.
+// At a crawl the low peak would be of no use: the tyre takes up its slip so much later than the wheel (SLOW_TYRE_S) that
+// every stroke of the valves passes it, and the wheel would be let go all the time. There the dry peak comes back.
 //
 // EBD, below that: nothing but the rear axle held back when it slips more than the front one, so the rear tyres are
-// used as much as the front ones and never lock first. It compares the two axles and needs no speed.
+// used as much as the front ones and never lock first. It compares the two axles and needs no speed. Beside an anti-lock
+// it minds the rear axle up to the front one's peak, for past it the anti-lock has both. Alone, as in a car whose
+// anti-lock has failed, it goes on: a front axle that slides is no measure any more, and the rear one is held to a share
+// of its own peak instead, so it never locks whatever the front does (balance.ts says the same).
 //
 // No DOM, no t(); a step allocates nothing.
 
@@ -32,7 +45,7 @@ import { G } from '../vehicle/constants.ts';
 import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
 import { askAtMost, type BrakeController, type BrakeDemand, type BrakeSense, type UnitCar } from './control.ts';
 import type { BrakeSpec } from './spec.ts';
-import { PA_PER_BAR, type Pa, type S } from './units.ts';
+import { PA_PER_BAR, type Ms2, type Pa, type S } from './units.ts';
 
 /** The law of the header. Shares of the tyre's own peak slip, g, Pa/s and s. @source brakes/abs-thresholds */
 export const RELEASE_OVER_PEAK = 1.2;
@@ -54,6 +67,12 @@ export const PROBE_AFTER_S = 0.06;
 export const PROBE_PA_S2 = 1500 * PA_PER_BAR;
 /** Share of the peak slip the tyre itself must have taken up before a wheel counts as breaking away [ours]. @source brakes/abs-thresholds */
 const TAKEN_SHARE = 0.5;
+/** The least share of the dry peak slip the unit goes down to, and how late the share follows the deceleration, s [ours]. @source brakes/abs-thresholds */
+const LEAST_SHARE = 0.2;
+/** @source brakes/abs-thresholds */
+const LEARNS_S = 0.2;
+/** The peak is the dry one again where a tyre takes this long to take up its slip, s: its relaxation length over the speed [ours]. @source brakes/abs-thresholds */
+const SLOW_TYRE_S = 0.1;
 /** A wheel that gains speed by this much, g, has turned back for certain, and the dump ends [ours]. @source brakes/abs-thresholds */
 const RECOVERS_G = 2;
 /** Below this speed the anti-lock lets the wheels lock, m/s: the slip has no meaning there [estimate]. @source brakes/abs-thresholds */
@@ -75,6 +94,11 @@ export class AntiLockControl implements BrakeController {
   readonly phase = new Uint8Array(WHEELS);
   private readonly peak: Float64Array;
   private readonly relax: Float64Array;
+  private readonly dryGrip: Ms2;
+  /** What the road under the whole car gives, as a share of the dry one's grip, 1 while no wheel is worked. */
+  private road = 1;
+  /** Pressure of each wheel, Pa, as late as `road`. */
+  private readonly stood = new Float64Array(WHEELS);
   private readonly cap = new Float64Array(WHEELS);
   /** Pressure at which the wheel last broke away, Pa. */
   private readonly brokeAt = new Float64Array(WHEELS);
@@ -88,17 +112,47 @@ export class AntiLockControl implements BrakeController {
   constructor(car: UnitCar) {
     this.peak = car.peakSlip;
     this.relax = car.relaxM;
+    this.dryGrip = car.dryGrip;
   }
 
   reset(): void {
     for (const a of this.state()) a.fill(0);
+    this.road = 1;
   }
 
   step(sense: Readonly<BrakeSense>, demand: BrakeDemand, dt: S): void {
+    this.judge(sense, dt);
     for (let w = 0; w < WHEELS; w++) {
       this.wheel(w, sense, demand, dt);
       if (this.phase[w] !== PHASE.off) askAtMost(demand, w, this.cap[w]! as Pa);
     }
+  }
+
+  /** What the road gives, by the deceleration of a car whose wheels are at their limit. */
+  private judge(sense: Readonly<BrakeSense>, dt: S): void {
+    let worked = false;
+    for (let w = 0; w < WHEELS; w++) if (this.phase[w] !== PHASE.off) worked = true;
+    if (!worked) {
+      this.road = 1;
+      this.stood.set(sense.pressure);
+      return;
+    }
+    const gives = Math.hypot(sense.ax, sense.ay) / this.dryGrip;
+    const follows = 1 - Math.exp(-dt / LEARNS_S);
+    this.road += follows * (Math.min(1, gives) - this.road);
+    for (let w = 0; w < WHEELS; w++) this.stood[w]! += follows * (sense.pressure[w]! - this.stood[w]!);
+  }
+
+  /** The slip at which the unit takes a wheel's tyre to hold the most on this road at this speed. */
+  private peakNow(w: number, ground: number): number {
+    const lag = this.relax[w]! / (SLOW_TYRE_S * Math.max(ABS_MIN_MS, ground));
+    const slow = Math.min(1, lag ** 3);
+    const left = w - (w % 2);
+    const a = this.stood[left]!;
+    const b = this.stood[left + 1]!;
+    const better = a + b > 0 ? (2 * Math.max(a, b)) / (a + b) : 1;
+    const share = Math.min(1, Math.max(LEAST_SHARE, this.road * better));
+    return (share + (1 - share) * slow) * this.peak[w]!;
   }
 
   private wheel(w: number, sense: Readonly<BrakeSense>, demand: Readonly<BrakeDemand>, dt: S): void {
@@ -110,7 +164,7 @@ export class AntiLockControl implements BrakeController {
       this.phase[w] = PHASE.off;
       return;
     }
-    const peak = this.peak[w]!;
+    const peak = this.peakNow(w, sense.ground[w]!);
     const accel = sense.accel[w]!;
     const deep = slip > RELEASE_OVER_PEAK * peak;
     // A wheel that already stands slows no more, and has to be let go all the same.
@@ -152,19 +206,21 @@ export class AntiLockControl implements BrakeController {
   }
 
   snapshotSize(): number {
-    return 6 * WHEELS;
+    return 1 + 7 * WHEELS;
   }
 
   snapshot(out: Float64Array, offset: number): void {
-    this.state().forEach((a, k) => out.set(a, offset + k * WHEELS));
+    out[offset] = this.road;
+    this.state().forEach((a, k) => out.set(a, offset + 1 + k * WHEELS));
   }
 
   restore(from: Float64Array, offset: number): void {
-    this.state().forEach((a, k) => a.set(from.subarray(offset + k * WHEELS, offset + (k + 1) * WHEELS)));
+    this.road = from[offset]!;
+    this.state().forEach((a, k) => a.set(from.subarray(offset + 1 + k * WHEELS, offset + 1 + (k + 1) * WHEELS)));
   }
 
   private state(): Array<Float64Array | Uint8Array> {
-    return [this.phase, this.cap, this.brokeAt, this.probing, this.taken, this.first];
+    return [this.phase, this.cap, this.brokeAt, this.probing, this.taken, this.first, this.stood];
   }
 }
 
@@ -172,18 +228,26 @@ export class AntiLockControl implements BrakeController {
 const EBD_MARGIN = 0.1;
 /** How fast the rear pressure follows the foot again, Pa/s [ours]. @source brakes/ebd-control */
 const EBD_BUILD_PA_S = 100 * PA_PER_BAR;
-/** And falls while the rear still slips more by twice the margin. @source brakes/ebd-control */
+/** And falls while the rear still slips more by twice the margin; alone it has to be quick enough for a wheel on its way to locking. @source brakes/ebd-control */
 const EBD_DUMP_PA_S = 100 * PA_PER_BAR;
+/** @source brakes/ebd-control */
+const EBD_ALONE_DUMP_PA_S = 300 * PA_PER_BAR;
+/** Without an anti-lock the rear axle is let slip no more than this share of its peak, however much the front slides [ours]. */
+/** @source brakes/ebd-control */
+const EBD_ALONE_SHARE = 0.6;
 
 /** @source brakes/ebd-control */
 export class AxleSplitControl implements BrakeController {
   readonly place = 'limit' as const;
   private readonly peak: Float64Array;
+  private readonly alone: boolean;
   /** Pressure the rear axle is held at, Pa; Infinity while it is the foot's. */
   private cap = Infinity;
 
-  constructor(car: UnitCar) {
+  /** `besideAntiLock`: an anti-lock works after it and has the axles once the front one slides. */
+  constructor(car: UnitCar, besideAntiLock = false) {
     this.peak = car.peakSlip;
+    this.alone = !besideAntiLock;
   }
 
   /** Whether the rear axle is being held back. */
@@ -204,12 +268,13 @@ export class AxleSplitControl implements BrakeController {
     const front = (sensedSlip(sense, FL) + sensedSlip(sense, FR)) / 2;
     const rear = (sensedSlip(sense, RL) + sensedSlip(sense, RR)) / 2;
     const margin = EBD_MARGIN * this.peak[RL]!;
-    const over = rear - front;
+    const { alone } = this;
+    const over = rear - (alone ? Math.min(front, EBD_ALONE_SHARE * this.peak[RL]!) : front);
     // A front axle past its own peak is the anti-lock's business, and so is the rear one beside it.
-    if (over > margin && front < this.peak[FL]!) {
+    if (over > margin && (alone || front < this.peak[FL]!)) {
       const now = Math.min(sense.pressure[RL]!, sense.pressure[RR]!);
       this.cap = Math.min(this.cap, now);
-      if (over > 2 * margin) this.cap = Math.max(0, this.cap - EBD_DUMP_PA_S * dt);
+      if (over > 2 * margin) this.cap = Math.max(0, this.cap - (alone ? EBD_ALONE_DUMP_PA_S : EBD_DUMP_PA_S) * dt);
     } else if (this.cap < Infinity && over < margin / 2) {
       this.cap += EBD_BUILD_PA_S * dt;
       if (this.cap >= asked) this.cap = Infinity;
@@ -233,4 +298,4 @@ export class AxleSplitControl implements BrakeController {
 
 /** The electronics a car's record has; none for a car without an anti-lock. */
 export const electronicsOf = (spec: BrakeSpec, car: UnitCar): BrakeController[] =>
-  spec.abs ? [new AxleSplitControl(car), new AntiLockControl(car)] : [];
+  spec.abs ? [new AxleSplitControl(car, true), new AntiLockControl(car)] : [];

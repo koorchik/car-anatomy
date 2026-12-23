@@ -2,6 +2,7 @@
 // src/brakes/runs/, which know no catalogue. The worker (brake-heat-worker.ts), the script and the tests ask here.
 
 import { changedBrakes, type BrakeChange } from '../brakes/change.ts';
+import { alongBrakes } from '../brakes/grip.ts';
 import { descentRun, type DescentProtocol } from '../brakes/runs/descent.ts';
 import type { HeatRun, HeatRunOptions } from '../brakes/runs/heat-run.ts';
 import { lapsRun, type LapsProtocol } from '../brakes/runs/laps.ts';
@@ -94,17 +95,23 @@ function pullOfFigure(car: CarBody): (v: Ms) => N {
 
 const cars = new Map<string, HeatCar>();
 
-/** A car on these tyres and this road; its own tyres by default. */
-export function heatCarOf(id: string, tyre?: TyreId, surface: SurfaceId = 'dry'): HeatCar {
+/** A car on these tyres and this road; its own tyres by default. It brakes on them as the stops of brake-stops.ts do. */
+export const heatCarOf = (id: string, tyre?: TyreId, surface: SurfaceId = 'dry'): HeatCar => carOn(id, tyre, surface, false);
+
+/** The same car for lapsRun: with the one μ both ways that the canonical lap has, so that its tyres hold just what the lap asks. */
+export const lapCarOf = (id: string, tyre?: TyreId): HeatCar => carOn(id, tyre, 'dry', true);
+
+function carOn(id: string, tyre: TyreId | undefined, surface: SurfaceId, lap: boolean): HeatCar {
   const car = carBodyById(id);
   if (!car) throw new Error(`no car ${id}`);
-  const key = `${id} ${tyre ?? car.tyre.id} ${surface}`;
+  const key = `${id} ${tyre ?? car.tyre.id} ${surface} ${lap}`;
   let made = cars.get(key);
   if (!made) {
     const { front, rear } = tyreRadiiM(car);
     const overrun = carById(id) ? overrunFor(id) : null;
+    const grip = gripChassisFor(car, TYRES[tyre ?? car.tyre.id]);
     made = {
-      grip: onSurface(gripChassisFor(car, TYRES[tyre ?? car.tyre.id]), SURFACE_MU[surface]),
+      grip: onSurface(lap ? grip : alongBrakes(grip), SURFACE_MU[surface]),
       radius: [M(front), M(rear)],
       overrun,
       pull: overrun ? (v) => overrun.pull(v) : pullOfFigure(car),
@@ -140,7 +147,7 @@ export function heatRunOf(request: HeatRequest): HeatRun {
   const { car: id, option, tyre, surface, run, heat, change, rearLoadKg = 0 } = request;
   const spec = changedBrakes(brakeSpecOf(id, option), change);
   const loaded = (car: HeatCar): HeatCar => (rearLoadKg > 0 ? withLoad(car, Kg(rearLoadKg)) : car);
-  if (run.kind === 'laps') return lapsRun(loaded(heatCarOf(id, tyre)), spec, heatLapOf(id, tyre), run, heat);
+  if (run.kind === 'laps') return lapsRun(loaded(lapCarOf(id, tyre)), spec, heatLapOf(id, tyre), run, heat);
   const car = loaded(heatCarOf(id, tyre, surface));
   return run.kind === 'stops' ? stopsRun(car, spec, { from: stopsFrom(id), ...run }, heat) : descentRun(car, spec, run, heat);
 }

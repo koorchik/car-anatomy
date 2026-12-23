@@ -100,7 +100,7 @@ function stopRow(stop: MeasuredStop): FactRow {
   const which = stop.stop && { cold: t('холодні гальма'), warm: t('теплі гальма'), mean: t('середнє з кількох') }[stop.stop];
   const metres = t('{n} м', { n: num(stop.metres, 1) });
   const shown = typeof stop.source === 'string' ? `<a href="${esc(stop.source)}" target="_blank" rel="noopener">${metres}</a>` : metres;
-  const notes = [which, stop.tyres && esc(stop.tyres), stop.by && esc(stop.by), !stop.source && t('з уривка статті')].filter(Boolean).join(', ');
+  const notes = [which, stop.newTyres && t('на нових сучасних шинах'), stop.tyres && esc(stop.tyres), stop.by && esc(stop.by), !stop.source && t('з уривка статті')].filter(Boolean).join(', ');
   return [t('Виміряно, {speeds}', { speeds }), notes ? `${shown} (${notes})` : shown];
 }
 

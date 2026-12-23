@@ -16,7 +16,7 @@ import { AbsCornerModel, type AbsFrame } from '../../scene/brakes/abs-corner.ts'
 import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
-import { TYRE_MU } from '../../vehicle/tyre-data.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import { outerDiameterM } from '../../vehicle/tyre-size.ts';
 import { staticWheelLoadN, type Tyre } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
@@ -402,7 +402,7 @@ export class AbsScene implements SceneBody {
     put('brk-a-abs-note', setup.abs ? t('смуга над кнопками показує й друге авто, без ABS') : t('зблизька видно авто без ABS, а з ABS — у смузі над кнопками'));
     put('brk-a-wheel-note', t('праве колесо; авто їде праворуч'));
     put('brk-a-surface-note', t('зчеплення {n} % від сухого асфальту', { n: pct(SURFACE_MU[setup.surface]) }));
-    put('brk-a-tyre-note', t('на сухому μ {n}: спільне число сайту для таких шин', { n: num(TYRE_MU[setup.tyre], 2) }));
+    put('brk-a-tyre-note', t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre], 2) }));
     setSegment(host.el('brk-a-abs'), setup.abs ? 'on' : 'off');
     setSegment(host.el('brk-a-wheel'), setup.absWheel);
     setSegment(host.el('brk-a-surface'), setup.surface);

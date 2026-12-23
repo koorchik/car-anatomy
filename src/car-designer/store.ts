@@ -9,7 +9,9 @@
 //
 // patchBuild holds the rules of what a change of one unit takes along, so that the builder's panel (editBuild) and a
 // designer's "Put in the car" follow one set: another donor brings its own tyres, final drive and driven axles, another engine its
-// own sump and oil, another gearbox its own final drive and differential, and another drive its own differentials.
+// own sump and oil, another gearbox its own final drive and differential, and another drive its own differentials. A gearbox
+// or a suspension put in the car brings the tyres the visitor chose with it (tyreOf); the mass and the rest of the car stay
+// the build's (put-note.ts says so).
 
 import type { Design } from '../designer/design.ts';
 import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
@@ -40,8 +42,8 @@ export interface BuildStorage {
 }
 
 let held: unknown = null;
-/** The unit "Put in the car" brought last, until the builder says so (takePut). */
-let lastPut: CarUnitKind | null = null;
+/** What "Put in the car" did last, until the builder says so (takePut). */
+let lastPut: Put | null = null;
 let storage: () => BuildStorage | null = () => {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage;
@@ -105,14 +107,31 @@ export function patchBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
 
 /** A unit a designer puts into the car. */
 export type CarUnit = { engine: Design } | { gearbox: GearboxDesign } | { suspension: ChassisDesign } | { driveline: DrivelineDesign };
-/** 'driveline-car': a drive made on another car than the kept build's, which brought that car with it (putInCar). */
-export type CarUnitKind = 'engine' | 'gearbox' | 'suspension' | 'driveline' | 'driveline-car';
 
-/** The unit "Put in the car" brought since the builder last asked, once: the builder names it in its note. */
-export function takePut(): CarUnitKind | null {
-  const kind = lastPut;
+/** A unit put in the car, and the kept build it went into, unresolved. */
+export interface Put {
+  unit: CarUnit;
+  before: unknown;
+}
+
+/** What "Put in the car" did since the builder last asked, once: the builder's note tells what became of it. */
+export function takePut(): Put | null {
+  const put = lastPut;
   lastPut = null;
-  return kind;
+  return put;
+}
+
+/**
+ * The tyres a unit was designed on, for the build: its compound and the driven axle's size. Null for a design that
+ * stands on another car (a preset's), whose tyres are not this visitor's choice for this one.
+ */
+function tyreOf(unit: CarUnit, donor: unknown): CarBuild['tyre'] {
+  if ('engine' in unit || 'driveline' in unit) return null;
+  if ('gearbox' in unit) return unit.gearbox.car === donor ? { id: unit.gearbox.tyre, size: unit.gearbox.tyreSize } : null;
+  const d = unit.suspension;
+  if (d.car !== donor) return null;
+  const size = d.drive === 'fwd' ? `${d.tyreWidthMmF}/${d.tyreAspectF} R${d.rimInF}` : `${d.tyreWidthMmR}/${d.tyreAspectR} R${d.rimInR}`;
+  return { id: d.tyre, size };
 }
 
 /** The suffix of the axle a gearbox design's differential fields are about: mainAxle in line-car.ts, of a drive's design. */
@@ -157,7 +176,7 @@ export function putInCar(unit: CarUnit): void {
     // Another differential alone leaves the gearbox its final drive (patchBuild takes it for another gearbox).
     if (box && typeof box === 'object') Object.assign(patch, { gearbox: { design: withDiffFrom(box, unit.driveline) }, finalDrive: base.finalDrive ?? null });
     keepBuild(here ? patchBuild(base, patch) : ({ donor, driveline: { design: unit.driveline } } as CarBuild));
-    lastPut = here || base.donor === undefined ? 'driveline' : 'driveline-car';
+    lastPut = { unit, before: raw };
     return;
   }
   const patch: Partial<CarBuild> =
@@ -165,6 +184,8 @@ export function putInCar(unit: CarUnit): void {
   // What a kept build holds is not trusted: only an object can be a drive's design.
   const drive = base.driveline && typeof base.driveline === 'object' && 'design' in base.driveline ? base.driveline.design : null;
   if ('gearbox' in unit && drive && typeof drive === 'object') patch.driveline = { design: withDiffOf(drive, unit.gearbox) };
+  const tyre = tyreOf(unit, base.donor);
+  if (tyre) patch.tyre = tyre;
   keepBuild(patchBuild(base, patch));
-  lastPut = 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension';
+  lastPut = { unit, before: raw };
 }

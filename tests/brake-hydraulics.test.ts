@@ -9,6 +9,7 @@ import { circuitOf, specProblems, type BrakeSpec, type DiscBrake, type DrumBrake
 import { M, M3, N, Nm, Pa, PA_PER_BAR } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
+import { brakeChassis } from '../src/data/brake-stops.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf } from '../src/data/drive-layouts.ts';
 import { electricCarById } from '../src/data/electric-cars.ts';
@@ -73,6 +74,18 @@ describe('the disc', () => {
     const torques = wheelTorques(brakesOf(id)!.spec, 500, { boosterFailed: true });
     const force = [FL, FR, RL, RR].reduce((sum, w) => sum + torques[w]!, 0) / rollingRadiusM(parseTyreSize(car.tyre.size));
     expect(force / drivingMassKg(car)).toBeGreaterThan(2.44);
+  });
+
+  it.each([['E30', E30, 'bmw-m3-e30'], ['GT4', GT4, 'porsche-718-cayman-gt4']] as const)('the %s stops as FMVSS 135 asks with a dead booster, and nowhere near a full stop', (_, spec, id) => {
+    // S7.11: from 100 km/h within 168 m, with 500 N of the foot. A master cylinder of a class too small would let the leg
+    // alone brake such a car as hard as the booster does; one too big fails the rule.
+    const chassis = brakeChassis(id);
+    const nm = new Float64Array(WHEELS);
+    const foot = press(spec, 500, { boosterFailed: true });
+    new ColdBrakes(spec).torques(foot.pressure, new Float64Array(WHEELS), nm);
+    const decelG = nm.reduce((sum, x, w) => sum + x / chassis.corners[w]!.restWheelZM, 0) / (chassis.massKg * G);
+    expect(decelG).toBeGreaterThan((100 / 3.6) ** 2 / (2 * 168 * G));
+    expect(decelG).toBeLessThan(1);
   });
 
   it('shares the torque of the E30 by its pistons, 54² to 38²', () => {

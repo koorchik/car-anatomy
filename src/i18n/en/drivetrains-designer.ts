@@ -64,6 +64,7 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'До 100 км/год — нарівні із заводським приводом.': 'To 100 km/h: level with the factory drivetrain.',
   'До 100 км/год: {gap} с проти заводського приводу.': 'To 100 km/h: {gap} s against the factory drivetrain.',
   'На цьому колі {v} км/год авто не тримає: прогін показує, що воно робить замість цього.': 'The car cannot hold {v} km/h on this circle: the run shows what it does instead.',
+  'На розгоні авто розвернуло: далі його прогону немає.': 'The car spun round on its launch: its run ends there.',
   'Задні шини не втримали тягу: авто розвернуло.': 'The rear tires could not hold the drive: the car spun.',
   'Заводський привід на цьому газі розвертає авто, а цей тримає.': 'With the factory drivetrain this much gas spins the car; this one holds.',
   'Наприкінці поворотність {own}°, із заводським приводом {made}°.': 'At the end the understeer angle is {own}°, with the factory drivetrain {made}°.',

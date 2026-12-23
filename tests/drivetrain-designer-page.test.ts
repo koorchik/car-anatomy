@@ -262,6 +262,8 @@ describe('A run of the drivetrain designer', () => {
     expect(outcomeText('launch', run(5), run(5), 50)).toContain('нарівні');
     expect(outcomeText('launch', run(null), run(5), 50)).toContain('не дійшло');
     expect(outcomeText('launch', run(5, { overturned: true }), run(5), 50)).toContain('перекинулося');
+    expect(outcomeText('launch', run(null, { spun: true }), run(5), 50)).toContain('розвернуло');
+    expect(outcomeText('launch', run(5), run(null, { spun: true }), 50)).toContain('цей тримає');
     expect(outcomeText('circle', run(null, { steady: false }), null, 30)).toContain('30 км/год');
     expect(outcomeText('circle', run(null, { spun: true }), null, 50)).toContain('розвернуло');
     expect(outcomeText('circle', run(null), run(null, { spun: true }), 50)).toContain('цей тримає');

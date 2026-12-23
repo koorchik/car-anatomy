@@ -278,6 +278,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Число кожної передачі можна задати вручну; порожнє поле повертає його до прогресії.': 'Any gear\'s ratio can be typed in; an empty field hands it back to the progression.',
   'пряма': 'direct',
   '{name}, змінена': '{name}, modified',
+  'Поставити цю коробку в авто не вийде: {car} бере лише коробку іншої будови ({type}).': 'This transmission cannot go into the car: the {car} only takes one of another kind ({type}).',
   'з проміжним валом': 'with a countershaft',
   'двовальна': 'two-shaft',
   'з двома зчепленнями': 'dual-clutch',

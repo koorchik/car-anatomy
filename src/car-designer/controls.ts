@@ -13,23 +13,19 @@ import { paramRange } from '../designer/constraints.ts';
 import { effectiveOilL, effectiveSump, SUMP_NAMES } from '../designer/lubrication.ts';
 import { CATALOGUE_CHOICES } from '../designer/presets.ts';
 import { SUMP_KINDS, type SumpKind } from '../engine/systems-spec.ts';
-import type { Driveline } from '../drivetrain/driveline-record.ts';
-import { DIFF_CHOICES, type DiffChoice, type GearboxDesign } from '../gearbox-designer/design.ts';
+import { DIFF_CHOICES, type DiffChoice } from '../gearbox-designer/design.ts';
 import { t } from '../i18n/t.ts';
 import { CHASSIS_CATALOGUE } from '../suspension-designer/catalogue.ts';
 import { CARS } from '../data/cars.ts';
-import type { CarRecord } from '../vehicle/car.ts';
 import { DESIGNER_TYRE_IDS, type TyreId } from '../vehicle/vehicle.ts';
-import { designDiff } from '../gearbox-designer/vehicle.ts';
-import { DEFAULT_GEARBOX_DESIGN } from '../gearbox-designer/design.ts';
-import { mainAxle } from '../gearbox-designer/line-car.ts';
-import { designFromRecord } from '../gearbox-designer/presets.ts';
 import { donorById, FINAL_DRIVE, FRONT_SHARE, IDEAL_DEFAULT, IDEAL_GEARS, IDEAL_SPREAD, type CarBuild } from './build.ts';
 import { rangeOf, resolveDriveline } from '../drive-layout/designer/constraints.ts';
 import { hasCentreGears } from '../drive-layout/designer/design.ts';
-import { axleBringsDiff, buildDriveline, designable, drivelineDesignOf, onAxles, plainDesign } from './driveline.ts';
+import { mainAxle } from '../gearbox-designer/line-car.ts';
+import { designable, drivelineDesignOf, plainDesign } from './driveline.ts';
 import { drivelineName } from './driveline-words.ts';
-import { drivenTyreSize, engineDesignOf, gearboxChoices, resolveBuild } from './resolve.ts';
+import { carOf, gearboxBase, lineOf, ownDiff } from './own.ts';
+import { drivenTyreSize, engineDesignOf, gearboxChoices, resolveBuild, validSize } from './resolve.ts';
 import { patchBuild } from './store.ts';
 
 export type ControlGroup = 'car' | 'engine' | 'gearbox' | 'driveline' | 'suspension' | 'tyres';
@@ -77,34 +73,6 @@ export function editBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
   return resolveBuild(patchBuild(b, patch));
 }
 
-const designs = new Map<string, GearboxDesign>();
-/** The gearbox design a build starts from, before it is put in the build's car (evaluate.ts does that). */
-export function gearboxBase(b: CarBuild): GearboxDesign {
-  const g = b.gearbox;
-  if (g && 'design' in g) return g.design;
-  const id = g && 'catalogue' in g ? g.catalogue : g === null ? donorById(b.donor)!.gearbox : null;
-  if (!id) return DEFAULT_GEARBOX_DESIGN;
-  let d = designs.get(id);
-  if (!d) {
-    d = designFromRecord(gearboxById(id)!);
-    designs.set(id, d);
-  }
-  return d;
-}
-
-/** The donor on the axles the build drives. */
-const carOf = (b: CarBuild): CarRecord => onAxles(donorById(b.donor)!, b.driveline);
-/** The build's driveline where the differential sits in an axle of its own and not in the gearbox (evaluate.ts). */
-const lineOf = (b: CarBuild): Driveline | null => buildDriveline(donorById(b.donor)!, b.driveline, carOf(b));
-
-/** The differential the build drives with, by the designer's names. */
-function diffOf(b: CarBuild): DiffChoice {
-  if (b.differential) return b.differential;
-  const line = axleBringsDiff(b) ? lineOf(b) : null;
-  const device = line && line[mainAxle(line)]!.device;
-  return device && device.kind !== 'twin-clutch' && device.kind !== 'superposition' ? designDiff(device).diff : gearboxBase(b).diff;
-}
-
 /** Whether the axle the differential's control sets is the front one: on a car that drives both, the one always driven. */
 const mainInFront = (b: CarBuild): boolean => {
   const line = lineOf(b);
@@ -141,12 +109,11 @@ function gearboxName(id: string): string {
   return car ? `${g.name} · ${car.name}` : g.name;
 }
 
-/** Driven-axle sizes of the site's cars, and the build's own. */
+/** Driven-axle sizes of the site's cars that the models take, and the build's own. */
 function sizeOptions(b: CarBuild): Array<[string, string]> {
   const sizes = new Set<string>([drivenTyreSize(carOf(b)), ...(b.tyre ? [b.tyre.size] : [])]);
   for (const car of CAR_LIST) {
-    sizes.add(car.tyre.size);
-    if (car.tyre.sizeRear) sizes.add(car.tyre.sizeRear);
+    for (const size of [car.tyre.size, car.tyre.sizeRear]) if (size && validSize(size)) sizes.add(size);
   }
   return [...sizes].sort().map((s) => [s, s]);
 }
@@ -207,7 +174,7 @@ export function buildControls(b: CarBuild): BuildControl[] {
     {
       kind: 'choice', id: 'differential', group: 'gearbox', label: carOf(b).drive !== 'awd' ? t('Диференціал') : mainInFront(b) ? t('Передній диференціал') : t('Задній диференціал'), only: 'drive',
       options: () => DIFF_CHOICES.map((d): [string, string] => [d, DIFF_NAMES[d]]),
-      get: diffOf,
+      get: (x) => x.differential ?? ownDiff(x).diff,
       set: (x, v) => editBuild(x, { differential: v as DiffChoice }),
     },
     {
@@ -254,7 +221,10 @@ export function buildControls(b: CarBuild): BuildControl[] {
       options: () => SUMP_KINDS.map((k): [string, string] => [k, SUMP_NAMES[k]]),
       get: (x) => lubeOf(x).sump,
       set: (x, v) => {
-        const d = { ...engineDesignOf(x.engine), sump: v as SumpKind, oilL: null };
+        const own = engineDesignOf(x.engine);
+        // Its own sump comes back with its own oil, not with what such a sump usually holds.
+        if (v === effectiveSump(own)) return editBuild(x, { lubrication: null });
+        const d = { ...own, sump: v as SumpKind, oilL: null };
         return editBuild(x, { lubrication: { sump: v as SumpKind, oilL: effectiveOilL(d) } });
       },
     },

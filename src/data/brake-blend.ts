@@ -1,7 +1,7 @@
 // The braking with motors and pads by the car's id (src/brakes/runs/blend.ts): finds the car's motors, battery, brakes and
 // chassis. A request is plain data that crosses to the worker (brake-blend-worker.ts). Worker, scripts and tests.
 
-import type { BlendMode, BlendScheme } from '../brakes/blend.ts';
+import type { BlendMode, BlendScheme, Stopping } from '../brakes/blend.ts';
 import { BlendRun } from '../brakes/runs/blend.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import type { HeatOptions } from '../brakes/thermal.ts';
@@ -33,6 +33,8 @@ export interface BlendRequest {
   /** The car's own by default. The other one shows the same car with the other pedal. */
   scheme?: BlendScheme;
   mode?: BlendMode;
+  /** The Tesla's stopping mode: 'roll' by default, 'hold' stops without the foot. */
+  stopping?: Stopping;
   levelG?: number;
   soc?: number;
   batteryC?: Celsius;
@@ -79,6 +81,7 @@ export function blendRunOf(r: BlendRequest): BlendRun {
     askG: r.askG,
     scheme,
     mode: r.mode,
+    stopping: r.stopping,
     levelG: r.levelG,
     soc: r.soc ?? DEFAULT_SOC,
     batteryC: r.batteryC ?? DEFAULT_BATTERY_C,

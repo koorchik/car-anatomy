@@ -25,6 +25,7 @@ import { brakesHref, brakesOfRoute } from '../src/ui/brakes/pages.ts';
 import { clampSetup, factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, tyresOf, type BrakeSetup } from '../src/ui/brakes/setup.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
 
 const page = brakePage('fixed')!;
@@ -122,15 +123,18 @@ describe('the split of the other pages', () => {
     expect(criticalDecelG(car, balance.frontForceShare)).toBeCloseTo(0.65, 2);
   });
 
-  it('of the LuAZ leans on its front brakes, and at 0.8 g less than a tenth of its weight is left at the back', () => {
+  it('of the LuAZ leans on its front brakes, and at the limit of its tyres a twentieth of its weight is left at the back', () => {
     const { balance, car, body } = at('drum');
     expect(balance.frontForceShare).toBeGreaterThan(0.8);
     expect(balance.frontForceShare).toBe(ownForceShare('luaz-969m'));
     expect(rearShareAt(car, 0)).toBeCloseTo(0.365, 9);
-    expect(rearShareAt(car, 0.8)).toBeLessThan(0.1);
-    expect(rearShareAt(car, 0.8)).toBeGreaterThan(0.07);
-    // Its own tyres hold just that.
-    expect(tyreGrip(body, balance.tyre, 'dry').mu).toBeCloseTo(0.8, 6);
+    // Tyres hold more along the road than the μ of a skidpad, the same as in the stops of the free car.
+    const { mu } = tyreGrip(body, balance.tyre, 'dry');
+    expect(mu).toBeCloseTo(TYRE_MU.classic * BRAKING_OVER_CORNERING.classic, 6);
+    // 1 − f − z·h/L, of its published share, wheelbase and height.
+    expect(rearShareAt(car, mu)).toBeCloseTo(0.365 - (mu * car.cgHeightM) / car.wheelbaseM, 6);
+    expect(rearShareAt(car, mu)).toBeGreaterThan(0.03);
+    expect(rearShareAt(car, mu)).toBeLessThan(0.06);
   });
 
   it('of the Tesla crosses later than the others’, for its centre of mass is low', () => {

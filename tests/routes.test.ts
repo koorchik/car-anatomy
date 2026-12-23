@@ -560,7 +560,10 @@ describe('the car builder, there and back', async () => {
     const suspension = suspensionJump(evaluateBuild(withBox))!;
     expect(suspension.query).toEqual({ car: 'civic-type-r-fk8', ret: 'car' });
     const chassis = decodeChassis(suspension.path[0]!)!;
+    // As the car has it, it is the car's own; changed, it is the visitor's.
     store.putInCar({ suspension: chassis });
+    expect(opened().suspension).toBeNull();
+    store.putInCar({ suspension: { ...chassis, brakeFront: chassis.brakeFront - 0.05 } });
     const withChassis = opened();
     expect(withChassis.suspension && 'design' in withChassis.suspension).toBe(true);
     expect(withChassis.gearbox).toEqual(withBox.gearbox);

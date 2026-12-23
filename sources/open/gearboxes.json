@@ -107,6 +107,7 @@
   "src/gearbox-designer/evaluate.ts": 12,
   "src/gearbox-designer/line.ts": 1,
   "src/gearbox-designer/mass.ts": 5,
+  "src/gearbox-designer/module-fit.ts": 2,
   "src/gearbox-designer/presets.ts": 5,
   "src/gearbox-designer/random.ts": 1,
   "src/gearbox-designer/reliability.ts": 4,
