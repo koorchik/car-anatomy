@@ -105,8 +105,6 @@ export class LiftMode {
   /** How far up the car is, m, toward LIFT.heightM. */
   private height = 0;
   private starting = false;
-  private volume = 0.8;
-  private muted = false;
   private pausedForMute = false;
   private brakePointer = false;
   private brakeKey = false;
@@ -138,15 +136,13 @@ export class LiftMode {
 
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
+    ctx.audio.level.onChange(() => this.syncSound());
     this.carDash = new CarDash(
       { id: 'lift', speedNote: t('якби колеса торкались дороги'), extra: extraHtml() },
       {
         ignition: () => void this.toggleIgnition(),
-        mute: (muted) => this.setMuted(muted),
-        volume: (value) => {
-          this.volume = value;
-          this.setMuted(value === 0);
-        },
+        mute: (muted) => ctx.audio.level.setMuted(muted),
+        volume: (value) => ctx.audio.level.setVolume(value),
         gear: (name) => this.gear(name),
         throttle: (value) => this.drive?.setPedal(value),
         press: () => void this.pressThrottle(),
@@ -160,7 +156,7 @@ export class LiftMode {
       liftKeys({
         gas: (on) => this.carDash.pedal.holdKey(on),
         ignition: () => void this.toggleIgnition(),
-        mute: () => this.setMuted(!this.muted),
+        mute: () => ctx.audio.level.setMuted(!ctx.audio.level.muted),
         gear: (name) => this.gear(name),
         brake: (on) => (this.brakeKey = on),
         clutch: (on) => this.holdClutch(on, 'key'),
@@ -409,22 +405,17 @@ export class LiftMode {
     this.$('lift-clutch').setAttribute('aria-valuenow', String(pct));
   }
 
-  private setMuted(muted: boolean): void {
-    this.muted = muted;
-    this.syncSound();
-  }
-
-  /** The volume and the mute; muted, the audio thread stops and the main-thread copy steps the car on. */
+  /** The site's volume and mute; muted, the audio thread stops and the main-thread copy steps the car on. */
   private syncSound(): void {
     const drive = this.drive;
     if (!drive) return;
-    drive.setVolume(this.volume, this.muted);
-    if (this.muted !== this.pausedForMute) {
-      this.pausedForMute = this.muted;
-      drive.pause(this.muted);
+    const { volume, muted } = this.ctx.audio.level;
+    if (muted !== this.pausedForMute) {
+      this.pausedForMute = muted;
+      drive.pause(muted);
     }
-    this.carDash.muted(this.muted);
-    this.carDash.volume(this.volume);
+    this.carDash.muted(muted);
+    this.carDash.volume(volume);
   }
 
   private async toggleIgnition(): Promise<void> {

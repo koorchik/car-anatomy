@@ -68,9 +68,10 @@ export class SumpMode {
         if (more.parentElement !== card.el) card.el.append(more);
       },
       volume: {
-        get: () => s.dash.volume,
-        set: (value) => s.dash.setVolume(value),
-        unmute: () => s.dash.unmute(),
+        get: () => s.ctx.audio.level.volume,
+        set: (value) => s.ctx.audio.level.setVolume(value),
+        // The page's sound button is its sound on and off: switched on it must not stay silent under a mute left on.
+        unmute: () => s.ctx.audio.level.setMuted(false),
       },
       // The lap drives the engine under load (lap-trace-load.ts), not through drive.lock: the locked path has no boost.
       sound: (lap) => {

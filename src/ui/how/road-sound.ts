@@ -44,6 +44,8 @@ export class RoadSound {
    */
   set(on: boolean, here: boolean): void {
     this.wanted = on;
+    // The road's switch is its sound on and off: on, it is heard, whatever mute another page left.
+    if (on) this.audio.level.setMuted(false);
     if (!on) this.leave();
     else if (here) this.start();
   }

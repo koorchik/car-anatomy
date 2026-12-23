@@ -164,8 +164,6 @@ export class GearboxSection implements Section {
   private slowRpm = SLOW_RPM_DEFAULT;
   private explode = 0;
   private glow = true;
-  private volume = 0.8;
-  private muted = false;
   private homedFor: FreezeOptions | null = null;
   /** The glowing shell over the gear a demonstration step is about, and that gear. */
   private marker: THREE.Mesh | null = null;
@@ -280,10 +278,7 @@ export class GearboxSection implements Section {
         this.pedal.holdKey(on);
       },
       ignition: () => void this.toggleIgnition(),
-      mute: () => {
-        this.muted = !this.muted;
-        this.syncSound();
-      },
+      mute: () => this.toggleMute(),
       gear: (name) => this.selectGear(name),
       brake: (on) => this.car?.holdBrakeKey(on),
       clutch: (on) => this.car?.holdClutchKey(on),
@@ -877,21 +872,14 @@ export class GearboxSection implements Section {
       this.ctx.slots.dash.parent,
       {
         ignition: () => void this.toggleIgnition(),
-        mute: (muted) => {
-          this.muted = muted;
-          this.syncSound();
-        },
-        volume: (value) => {
-          this.volume = value;
-          this.muted = value === 0;
-          this.el<HTMLInputElement>('gbx-volume').value = String(value);
-          this.syncSound();
-        },
+        mute: (muted) => this.ctx.audio.level.setMuted(muted),
+        volume: (value) => this.ctx.audio.level.setVolume(value),
         gear: (name) => this.selectGear(name),
       },
-      this.volume,
+      this.ctx.audio.level.volume,
     );
     this.designerDash.engine(this.ignition.on);
+    this.syncSound();
     return page;
   }
 
@@ -1032,14 +1020,12 @@ export class GearboxSection implements Section {
       this.glow = (event.target as HTMLInputElement).checked;
     });
     this.el<HTMLInputElement>('gbx-volume').addEventListener('input', (event) => {
-      this.volume = Number((event.target as HTMLInputElement).value);
-      this.muted = this.volume === 0;
-      this.syncSound();
+      this.ctx.audio.level.setVolume(Number((event.target as HTMLInputElement).value));
     });
-    this.el('gbx-mute').addEventListener('click', () => {
-      this.muted = !this.muted;
-      this.syncSound();
-    });
+    this.el('gbx-mute').addEventListener('click', () => this.toggleMute());
+    // The site's one level: a mute pressed on another page shows on the button here.
+    this.ctx.audio.level.onChange(() => this.syncSound());
+    this.syncSound();
     this.el('gbx-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
@@ -1070,20 +1056,28 @@ export class GearboxSection implements Section {
     panels.relayout();
   }
 
+  private toggleMute(): void {
+    const { level } = this.ctx.audio;
+    level.setMuted(!level.muted);
+  }
+
+  /** The sound buttons as the site's level is, and what a mute does in the car. */
   private syncSound(): void {
-    this.drive.setVolume(this.volume, this.muted);
+    const { volume, muted } = this.ctx.audio.level;
     // In the car a mute stops the audio thread: the main-thread copy drives on, and the car comes back to it unmuted.
-    const pause = this.muted && this.mode === 'drive';
+    const pause = muted && this.mode === 'drive';
     if (pause !== this.pausedForMute) {
       this.pausedForMute = pause;
       this.drive.pause(pause);
     }
     const button = this.el('gbx-mute');
-    button.innerHTML = this.muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
-    button.setAttribute('aria-pressed', String(this.muted));
-    button.setAttribute('aria-label', this.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
-    this.designerDash?.muted(this.muted);
-    this.designerDash?.volume(this.volume);
+    button.innerHTML = muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
+    button.setAttribute('aria-pressed', String(muted));
+    button.setAttribute('aria-label', muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    const slider = this.el<HTMLInputElement>('gbx-volume');
+    if (Number(slider.value) !== volume) slider.value = String(volume);
+    this.designerDash?.muted(muted);
+    this.designerDash?.volume(volume);
   }
 
   private async toggleIgnition(): Promise<void> {
@@ -1164,8 +1158,8 @@ export class GearboxSection implements Section {
         stage: this.ctx.stage,
         time,
         view: () => this.ctx.view.mode,
-        muted: () => this.muted,
-        volume: () => this.volume,
+        muted: () => this.ctx.audio.level.muted,
+        volume: () => this.ctx.audio.level.volume,
         told: (step, words) => this.ctx.demos.follow(step, words),
       });
       if (!lab) {
