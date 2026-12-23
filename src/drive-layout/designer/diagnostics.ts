@@ -26,7 +26,7 @@ export type FindingCode =
   | 'coupling-no-lead'
   /** Clutches whose lead keeps them slipping on the motorway make more heat than they shed; W. */
   | 'coupling-heat'
-  /** The gears' split stands far from the share at which both axles reach their limit together. */
+  /** The gears' split stands so far from the share at which both axles reach their limit together that the launch loses by it. */
   | 'split-far'
   /** One driven wheel on ice stops the car on the level, or below a mild ramp. */
   | 'ice-stuck' | 'ice-weak'
@@ -41,8 +41,8 @@ export interface Finding {
   values: Readonly<Record<string, number>>;
 }
 
-/** Split off the ideal one that is worth a word, and one that costs a good part of the grip [our choices]. */
-const SPLIT_NOTE = 0.1;
+/** A launch longer by this share because of the split is worth a word, and by this one a warning [our choices]. */
+const SPLIT_NOTE = 0.05;
 const SPLIT_WARNING = 0.2;
 /** Capacity short of the demand at the start by this much is worth a word. */
 const SHORT = 0.9;
@@ -97,13 +97,9 @@ export function diagnoseDriveline(p: DrivelinePerformance): Finding[] {
   if (hangsOnCoupling(d) && d.couplingMode !== 'viscous' && p.clutch && p.clutch.lead < LEAD) add('coupling-no-lead', 'note', { lead: p.clutch.lead }, p.clutch.axle);
   if (p.clutch && p.clutch.heatW > HEAT_W) add('coupling-heat', 'warning', { watts: p.clutch.heatW, lead: p.clutch.lead }, p.clutch.axle);
 
-  // Free gears hold the tyres to their share; a lock or a self-locking centre lets it move, by the lock's own reach.
-  if (hasCentreGears(d)) {
-    const ideal = p.idealSplit.dry;
-    const reach = d.centreDevice === 'self-locking' ? (ideal > d.centreSplit ? d.lockPlus : d.lockMinus) : 0;
-    const off = Math.max(0, Math.abs(d.centreSplit - ideal) - reach);
-    if (off > SPLIT_NOTE) add('split-far', off > SPLIT_WARNING ? 'warning' : 'note', { split: d.centreSplit, ideal, snow: p.idealSplit.snow });
-  }
+  // Free gears hold the tyres to their share. A self-locking centre, a viscous unit or a clutch beside the gears lets it
+  // move, each by its own law, and an engine too weak for the tyres never asks: so the launch itself is the judge.
+  if (p.splitCost > SPLIT_NOTE) add('split-far', p.splitCost > SPLIT_WARNING ? 'warning' : 'note', { split: d.centreSplit, ideal: p.idealSplit.dry, snow: p.idealSplit.snow, cost: p.splitCost });
 
   if (p.ice.grade <= ICE_LEVEL) add('ice-stuck', d.driven === 'both' ? 'warning' : 'note', { grade: p.ice.grade }, p.ice.axle);
   else if (p.ice.grade < ICE_MILD) add('ice-weak', 'note', { grade: p.ice.grade }, p.ice.axle);

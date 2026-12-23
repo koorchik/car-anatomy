@@ -106,7 +106,7 @@ export const FIELD_HELP: Record<DesignKey, Word> = {
   lockMinus: () => t('Наскільки він може зменшити її, коли буксує передня.'),
   centrePreload: PRELOAD,
   centreViscous: () => t('Момент на кожен радіан за секунду різниці обертів. Густіша рідина тягне другу вісь раніше, але дужче закручує вали в повороті.'),
-  centreClutchNm: () => t('Багатодискова муфта, яку стискає електроніка, паралельно до шестерень диференціала. Нуль означає, що її немає.'),
+  centreClutchNm: () => t('Багатодискова муфта, яку стискає електроніка, паралельно до шестерень диференціала. На старті й на льоду вона замкнена, під газом у повороті відкрита. Вали закручує, якщо лишити її замкненою. Нуль означає, що її немає.'),
   couplingNm: () => t('Найбільший момент, який муфта передасть другій осі. Далі вона проковзує.'),
   couplingLagS: () => t('Скільки часу минає від команди до зусилля. За цей час перша вісь уже встигає пробуксувати.'),
   couplingMode: () => t('Насос чекає на проковзування. Електроніка стискає муфту за педаллю, ще до нього. В’язка рідина не чекає команд узагалі.'),
@@ -326,8 +326,8 @@ export const FINDINGS: Record<FindingCode, FindingWords> = {
   },
   'split-far': {
     title: () => t('Поділ далекий від вигідного'),
-    text: ({ values: v }) => t('Диференціал дає вперед {split} %, а обидві осі дійшли б до межі шин разом за {ideal} % на сухому й {snow} % на снігу.', { split: pc(v.split!), ideal: pc(v.ideal!), snow: pc(v.snow!) }),
-    fix: () => t('Зсунь частку передньої осі або постав самоблокувальний диференціал.'),
+    text: ({ values: v }) => t('Диференціал дає вперед {split} %, а обидві осі дійшли б до межі шин разом за {ideal} % на сухому й {snow} % на снігу. Сухий старт через це довший на {cost} %.', { split: pc(v.split!), ideal: pc(v.ideal!), snow: pc(v.snow!), cost: pc(v.cost!) }),
+    fix: () => t('Зсунь частку передньої осі або зв’яжи осі дужче: самоблокувальним диференціалом, в’язкісною чи керованою муфтою.'),
   },
   'ice-stuck': {
     title: () => t('Одне колесо на льоду — і авто стоїть'),
@@ -362,9 +362,13 @@ export const RUN_NOTES: Record<DesignRunKind, (kmh: number) => string> = {
   launch: () => t('Повний газ із місця до 100 км/год.'),
   circle: (kmh) => t('Рівне коло 40 м на {v} км/год, через секунду — повний газ. Кермо стоїть.', { v: num(kmh) }),
 };
-/** The run's words for a design: its driver leaves a centre lock open. */
+/** The run's words for a design: its driver leaves a centre lock open, and the electronics shut a clutch beside the gears only to pull away. */
 export const runNote = (d: DrivelineDesign, kind: DesignRunKind, kmh: number): string =>
-  [RUN_NOTES[kind](kmh), hasCentreGears(d) && d.centreLock ? t('Замок міжосьового відкритий.') : ''].filter(Boolean).join(' ');
+  [
+    RUN_NOTES[kind](kmh),
+    hasCentreGears(d) && d.centreLock ? t('Замок міжосьового відкритий.') : '',
+    hasCentreGears(d) && d.centreClutchNm > 0 ? (kind === 'launch' ? t('Муфта на міжосьовому замкнена.') : t('Муфта на міжосьовому відкрита.')) : '',
+  ].filter(Boolean).join(' ');
 export const PROBLEMS: Record<RunProblem, Word> = {
   'side-clutches': () => t('Прогін поки не вміє керувати окремою муфтою кожного колеса. Цифри ліворуч її враховують.'),
   motors: () => t('Авто з моторами на осях поки вміє лише старт.'),
