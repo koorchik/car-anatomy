@@ -153,7 +153,8 @@ export class Diaphragm {
     this.at = travel;
     const { RINGS, ROUND } = Diaphragm;
     const { plate, plateR, radius, rim } = this.servo;
-    const [r0, r1] = [plateR - 0.02, radius - mm(1)];
+    const r0 = plateR - 0.02;
+    const r1 = radius - mm(1);
     const from = plate + travel;
     // The fold hangs towards the front, the vacuum's side.
     const fold = 0.09;
@@ -165,7 +166,8 @@ export class Diaphragm {
       const long = Math.sqrt(1 + dz * dz);
       for (let k = 0; k <= ROUND; k++) {
         const a = (k / ROUND) * 2 * Math.PI;
-        const [c, d] = [Math.cos(a), Math.sin(a)];
+        const c = Math.cos(a);
+        const d = Math.sin(a);
         const o = 3 * (i * (ROUND + 1) + k);
         this.positions[o] = r * c;
         this.positions[o + 1] = r * d;
@@ -183,6 +185,12 @@ export class Diaphragm {
 /** The motor servo: the wheel on the spindle's nut and the motor's pinion, and where they and the motor stand. */
 const GEARS = { wheel: { r: mm(56), teeth: 56 }, pinion: { r: mm(20), teeth: 20 }, at: mm(18), wide: mm(12), case: mm(46) } as const;
 export const GEAR_RATIO = GEARS.wheel.teeth / GEARS.pinion.teeth;
+/**
+ * The pinion's turn that puts its teeth into the wheel's gaps. A tooth's middle stands 0.35 of a step on from where its
+ * step begins (gearShape); steps of both begin on the line between the axes, and there the two count opposite ways, so
+ * the teeth are 0.7 of a step apart, and half a step is wanted.
+ */
+export const ROTOR_PHASE = (-0.2 * 2 * Math.PI) / GEARS.pinion.teeth;
 /** The motor's axis under the pushrod's. */
 export const MOTOR_Y = -(GEARS.wheel.r + GEARS.pinion.r);
 

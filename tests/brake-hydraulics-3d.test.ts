@@ -15,7 +15,9 @@ import { CornerBrakeModel, discCorner } from '../src/scene/brakes/corner-brake.t
 import { DrumBrakeModel } from '../src/scene/brakes/drum-brake.ts';
 import { drumSetup } from '../src/scene/brakes/drum-layout.ts';
 import { HydraulicsModel, type HydraulicsFrame } from '../src/scene/brakes/hydraulics.ts';
+import { FULL_PRESSURE_PA } from '../src/scene/brakes/corner-brake.ts';
 import { carPlacement, faultWheel, hydraulicsLayout, pressPlacement, type LinePiece, type Placement } from '../src/scene/brakes/hydraulics-layout.ts';
+import { GEAR_RATIO } from '../src/scene/brakes/hydraulics-geometry.ts';
 import { M_TO_SCENE } from '../src/scene/brakes/layout.ts';
 import { drawCalls, drawn } from '../src/scene/car/detail.ts';
 import type { ViewMode } from '../src/scene/model-types.ts';
@@ -213,7 +215,8 @@ describe('the pedal and the pistons', () => {
     let went = 0;
     for (const foot of [100, 250, 500]) {
       const { state, a, b, long } = read(foot);
-      const strokes = state.stroke as unknown as Float64Array;
+      // A by-wire simulator gives without an end in the core; the pistons cannot pass the end of their bore.
+      const strokes = state.stroke.map((s) => Math.min(s, spec.master.strokeM));
       const volume = [strokes[0]! * area, strokes[1]! * area];
       for (const c of [0, 1]) {
         const drawnM3 = ((rest.long[c]! - long[c]!) / M_TO_SCENE) * area;
@@ -225,6 +228,22 @@ describe('the pedal and the pistons', () => {
       went = a;
       // Neither chamber is pressed to nothing.
       expect(Math.min(...long)).toBeGreaterThan(0);
+    }
+  });
+
+  it('leave the reservoir its level: the fluid they press comes out of their chambers', () => {
+    for (const { spec } of CASES) {
+      const model = build(spec);
+      const tank = model.group.children.find((o) => o.userData.part === 'brk.reservoir-fluid') as THREE.InstancedMesh;
+      const level = (f: HydraulicsFrame): number[] => {
+        model.update(f);
+        return [0, 1].map((c) => instance(tank, c).elements[5]!);
+      };
+      const rest = level(frame(spec, 0));
+      expect(level(frame(spec, 400))).toEqual(rest);
+      const leaked = level(frame(spec, 0, { faults: { ...noFaults(), broken: [true, false] } }));
+      expect(leaked[0]).toBeLessThan(rest[0]! / 3);
+      expect(leaked[1]).toBe(rest[1]);
     }
   });
 
@@ -240,7 +259,7 @@ describe('the pedal and the pistons', () => {
         model.update(f);
         const pin = new THREE.Vector3(0, -pedal.lever, 0).applyEuler(arm.rotation).add(arm.position);
         expect(pin.distanceTo(rod.position)).toBeLessThan(1e-9);
-        const strokes = f.state.stroke as unknown as Float64Array;
+        const strokes = f.state.stroke.map((s) => Math.min(s, spec.master.strokeM));
         const tip = placement.unit.clone().add(new THREE.Vector3(0, 0, rodEnd + (strokes[0]! + strokes[1]!) * M_TO_SCENE));
         return tip.distanceTo(rod.position);
       });
@@ -260,6 +279,58 @@ describe('the pedal and the pistons', () => {
     const rest = at(frame(spec, 0));
     expect(at(frame(spec, 200))).toBeGreaterThan(rest + 0.05);
     expect(at(frame(spec, 200, { faults: { ...noFaults(), boosterFailed: true } }))).toBeCloseTo(rest, 9);
+  });
+});
+
+describe('the servos', () => {
+  it('turn the pinion of the motor in the gaps of the wheel, wherever the pedal stands', () => {
+    const model = build(tesla.spec);
+    model.setView('xray');
+    const [wheel, pinion] = model.group.children.filter((o) => o.userData.part === 'brk.motor-gears') as [THREE.Mesh, THREE.Mesh];
+    // Looking along the axes up to the wheels' front, short of the rotor: a point there belongs to one wheel at most.
+    const along = new THREE.Vector3(0, 0, 1);
+    const ray = new THREE.Raycaster(new THREE.Vector3(), along, 0, 1.35);
+    const solidAt = (mesh: THREE.Mesh, x: number, y: number): boolean => {
+      ray.set(new THREE.Vector3(x, y, -1), along);
+      return ray.intersectObject(mesh, false).length > 0;
+    };
+    let [teeth, both] = [0, 0];
+    for (const foot of [0, 90, 210]) {
+      model.update(frame(tesla.spec, foot));
+      model.group.updateMatrixWorld(true);
+      // The pitch point parts the line between the axes by the wheels' ratio.
+      const pitch = THREE.MathUtils.lerp(wheel.position.y, pinion.position.y, GEAR_RATIO / (1 + GEAR_RATIO));
+      for (let x = -0.12; x <= 0.12; x += 0.01) {
+        for (const y of [pitch - 0.012, pitch, pitch + 0.012]) {
+          const [a, b] = [solidAt(wheel, x, y), solidAt(pinion, x, y)];
+          if (a || b) teeth++;
+          if (a && b) both++;
+        }
+      }
+    }
+    expect(teeth).toBeGreaterThan(100);
+    // The flanks are straight, so they may graze.
+    expect(both / teeth).toBeLessThan(0.02);
+  });
+
+  it('in a line stand behind the pressure that feeds them, with air past them too', () => {
+    const { spec } = drums;
+    const booster = spec.booster as Extract<Booster, { kind: 'line-vacuum' }>;
+    const model = build(spec);
+    const chambers = byPart(model, 'brk.circuit-fluid');
+    const glow = (i: number): number => (chambers.mesh.geometry.getAttribute('aLit').array[chambers.ids[i]!]!) * FULL_PRESSURE_PA;
+    const faults = noFaults();
+    // Enough air to use up the stroke: the pressure stays low, and its gain is still the servo's.
+    faults.airM3[booster.circuit] = M3(6e-6);
+    for (const f of [frame(spec, 150), frame(spec, 150, { faults })]) {
+      model.update(f);
+      const [ahead, behind] = [glow(2), glow(3)];
+      expect(ahead).toBeGreaterThan(0);
+      expect(ahead).toBeLessThan(booster.kneePa);
+      expect(behind / ahead).toBeCloseTo(booster.gain, 3);
+      // What the master cylinder gives that circuit is what the servo gets.
+      expect(glow(booster.circuit)).toBeCloseTo(ahead, 0);
+    }
   });
 });
 

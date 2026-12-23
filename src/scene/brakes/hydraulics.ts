@@ -13,7 +13,7 @@
 // line. The cut takes away the shells' half towards −X. Nothing is allocated in a frame.
 
 import * as THREE from 'three';
-import { ATMOSPHERE, boosterKnee, type HydraulicFaults, type HydraulicState } from '../../brakes/hydraulics.ts';
+import { ATMOSPHERE, boosterKnee, servoInput, type HydraulicFaults, type HydraulicState } from '../../brakes/hydraulics.ts';
 import type { BrakeSpec, CircuitIndex } from '../../brakes/spec.ts';
 import type { Rad, S } from '../../brakes/units.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
@@ -396,19 +396,22 @@ export class HydraulicsModel implements SceneModel<HydraulicsFrame> {
 
   update(f: HydraulicsFrame): void {
     const { state, faults } = f;
-    const first = state.stroke[0]! * M_TO_SCENE;
-    const second = state.stroke[1]! * M_TO_SCENE;
+    // By wire the core lets the simulator's spring give without an end; the pistons stop at the end of their bore.
+    const { stroke } = this.layout.master;
+    const first = Math.min(stroke, state.stroke[0]! * M_TO_SCENE);
+    const second = Math.min(stroke, state.stroke[1]! * M_TO_SCENE);
     this.drawPedal(first + second);
     this.drawServo(f, first + second);
     this.drawCylinders(f, first, second);
     this.drawLines(f);
     this.drawModulator(f.valves);
     this.drawDrops(f);
-    const { width, height, long } = this.tankSize;
+    const { height, long } = this.tankSize;
     for (let c = 0; c < 2; c++) {
-      const lost = (state.stroke[c]! * M_TO_SCENE * Math.PI * this.layout.master.bore ** 2) / (width * (long / 2));
-      const level = height * (faults.broken[c] ? LEVEL.leaked : LEVEL.full) - (faults.broken[c] ? 0 : lost);
-      this.tankFluid.setMatrixAt(c, this.m.makeScale(1, Math.max(mm(1), level), 1).setPosition(0, 0, ((c === 0 ? -1 : 1) * long) / 4));
+      // A pressed pedal leaves the level alone: the pistons' seals pass the tank's ports first, and what goes to the
+      // wheels comes out of the chambers ahead of them. Only a leak empties it.
+      const level = height * (faults.broken[c] ? LEVEL.leaked : LEVEL.full);
+      this.tankFluid.setMatrixAt(c, this.m.makeScale(1, level, 1).setPosition(0, 0, ((c === 0 ? -1 : 1) * long) / 4));
     }
     this.tankFluid.instanceMatrix.needsUpdate = true;
     this.place();
@@ -434,8 +437,7 @@ export class HydraulicsModel implements SceneModel<HydraulicsFrame> {
       this.move(this.electric.spindle, travel);
       const turn = works ? (travel / SPINDLE_LEAD) * 2 * Math.PI : 0;
       this.electric.gear.rotation.z = turn;
-      // Half a tooth on, so that the teeth stand in the gaps where the wheels meet.
-      this.electric.rotor.rotation.z = -turn * solid.GEAR_RATIO;
+      this.electric.rotor.rotation.z = solid.ROTOR_PHASE - turn * solid.GEAR_RATIO;
     }
     if (!this.servo) return;
     const { layout: s, at, plate, diaphragm, air, airLook, coil, spring } = this.servo;
@@ -468,9 +470,9 @@ export class HydraulicsModel implements SceneModel<HydraulicsFrame> {
   /** The pressure the master cylinder gives a circuit, ahead of a servo in its line and of a by-wire modulator, Pa. */
   private aheadOf(state: Readonly<HydraulicState>, c: CircuitIndex, faults: Readonly<HydraulicFaults>): number {
     const { booster } = this.spec;
-    const area = (Math.PI * this.spec.master.boreM ** 2) / 4;
-    if (booster.kind === 'by-wire' && !faults.boosterFailed) return state.pushrodN / area;
-    if (booster.kind === 'line-vacuum' && booster.circuit === c && !faults.broken[c]) return Math.min(state.masterN / area, state.circuit[c]!);
+    if (booster.kind === 'by-wire' && !faults.boosterFailed) return (4 * state.pushrodN) / (Math.PI * this.spec.master.boreM ** 2);
+    // Back through the servo from what came out of it, which holds for a piston at the end of its stroke too.
+    if (booster.kind === 'line-vacuum' && booster.circuit === c && !faults.boosterFailed) return servoInput(state.circuit[c]!, booster.gain, booster.kneePa);
     return state.circuit[c]!;
   }
 
