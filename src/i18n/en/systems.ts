@@ -147,6 +147,9 @@ export const SYSTEMS_EN: Record<string, string> = {
   'Дозатор механічного упорскування': 'Mechanical fuel distributor',
   'У системах на зразок Bosch K-Jetronic заслінка в потоці повітря рухає плунжер дозатора, і він ділить паливо між форсунками. Форсунки бризкають безперервно, а не імпульсами.':
     'In systems like the Bosch K-Jetronic, a plate in the airflow moves the distributor plunger, which shares the fuel among the injectors. The injectors spray all the time, not in pulses.',
+  'Дозувальний насос': 'Metering pump',
+  'Насос, який обертає сам двигун. Він відміряє кожному циліндру окрему порцію палива раз на цикл, а розмір порції задають положення газу й оберти. Так працювало упорскування гоночних двигунів до електроніки.':
+    'A pump turned by the engine itself. It measures out a separate shot of fuel for each cylinder once per cycle, and the throttle position and rpm set its size. This is how race engines injected fuel before electronics.',
   'Дизельна форсунка': 'Diesel injector',
   'Впорскує паливо в гаряче стиснене повітря біля верхньої мертвої точки, і воно спалахує саме. Сучасна форсунка робить кілька коротких упорскувань за цикл: пілотне згладжує стукіт, основне дає роботу.':
     'Injects fuel into the hot compressed air near top dead centre, where it lights by itself. A modern injector makes several short shots per cycle: the pilot softens the knock, the main one does the work.',
@@ -174,6 +177,9 @@ export const SYSTEMS_EN: Record<string, string> = {
   'Високовольтний дріт': 'Ignition lead',
   'Несе десятки тисяч вольт від котушки чи розподільника до свічки.':
     'Carries tens of thousands of volts from the coil or distributor to the plug.',
+  'Свічка ротора': 'Rotor spark plug',
+  'Єдина свічка на ротор. Більшість роторних двигунів має їх дві, бо камера довга й вузька, і від однієї іскри полум’я не встигає пройти її всю.':
+    'The only plug of its rotor. Most rotary engines have two, because the chamber is long and narrow and the flame from a single spark does not cross it in time.',
   'Провідна свічка': 'Leading plug',
   'Нижня свічка роторного двигуна. Вона спалахує першою і запалює суміш у передній за ходом ротора частині камери.':
     'The lower plug of a rotary engine. It fires first and lights the mixture in the part of the chamber ahead in the rotor’s travel.',
