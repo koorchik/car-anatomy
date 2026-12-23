@@ -4,8 +4,9 @@
 // captions; the car in 3D plays the same script beside it, so the head on the chart and the car agree to the last digit.
 //
 // The coupling and the masses are the page's own setup: a choice of a step (a control, a mode, a viscous coupling) goes
-// through the page's edit() and the panel shows it, and a figure moved in the panel plays the step anew. What a step had
-// to set to begin with it gives back when another one takes its place. The dashed line is the step's other choice with
+// through the page's edit() and the panel shows it, and a figure moved in the panel plays the step anew. What a step and
+// its choices set they give back when another step takes their place, but not what the visitor has moved in the panel
+// since. The dashed line is the step's other choice with
 // everything else as it is.
 
 import { centreLevelsOf } from '../../../data/centre-levels.ts';
@@ -15,7 +16,7 @@ import {
   lagMark, TIMELINE_STEPS, timelineFacts, TimelineRecorder, TimelineRun, type TimelineCar, type TimelineRecord, type TimelineScript,
 } from '../../../drive-layout/coupling-timeline.ts';
 import { hungAxle, newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
-import type { FourWheelSetup } from '../../../drive-layout/edit-awd.ts';
+import { fourIsStock, type FourWheelSetup } from '../../../drive-layout/edit-awd.ts';
 import { editDriveline, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { AWD_RIG_STEP } from '../../../drivetrain/awd-rig.ts';
 import type { AwdDrive } from '../../../drivetrain/awd.ts';
@@ -37,10 +38,12 @@ const P = 'dlt';
 const READABLE = 0.15;
 /** How long a frame may work on the records, ms. */
 const WORK_MS = 6;
-/** Records kept, the last ones used: going back and forth between the choices then costs nothing. */
+/** Records kept, the last ones shown: going back and forth between the choices then costs nothing. */
 const KEPT = 12;
 /** The figures of the coupling a step may set, given back after it. */
 const LENT = ['centre', 'couplingNm', 'lagS', 'control', 'overspeed', 'openOnBrake'] as const satisfies ReadonlyArray<keyof FourWheelSetup>;
+
+const couplingFigures = (four: FourWheelSetup): Partial<FourWheelSetup> => Object.fromEntries(LENT.map((key) => [key, four[key]]));
 
 export class TimelineScene implements LayoutScene {
   readonly id = 'timeline' as const;
@@ -53,8 +56,8 @@ export class TimelineScene implements LayoutScene {
   private scripts: readonly TimelineScript[] = [];
   private choices: readonly TimelineChoice[] = [];
   private at = 0;
-  /** What the step now shown set for itself, with the car it belongs to. */
-  private lent: { of: DrivelineSetup; four: Partial<FourWheelSetup> } | null = null;
+  /** What stood in the figures the step now shown has set, with the car it belongs to; null while a step's choices are the visitor's own setup. */
+  private lent: { readonly of: DrivelineSetup; four: { -readonly [K in keyof FourWheelSetup]?: FourWheelSetup[K] } } | null = null;
   private own = false;
   private present = false;
   private run!: TimelineRun;
@@ -62,6 +65,8 @@ export class TimelineScene implements LayoutScene {
   private carryS = 0;
   private readonly records = new Map<string, TimelineRecord>();
   private work: { key: string; recorder: TimelineRecorder } | null = null;
+  /** The charts still wait for a record of the step as it is set. */
+  private due = true;
   /** The records on the charts now, by their keys; the chart is set again only when they change. */
   private drawn = '';
   private result = '';
@@ -156,8 +161,16 @@ export class TimelineScene implements LayoutScene {
     return { run: this.run, record: this.records.get(this.key(this.host.setup)), result: this.result };
   }
 
-  edited(): void {
+  edited(was: DrivelineSetup): void {
     if (this.own || !this.present) return;
+    const { lent, host } = this;
+    if (lent) {
+      const four = host.setup.four!;
+      // What the visitor moves is the visitor's from here on, and 'As the factory made it' leaves nothing to give back.
+      const asMade = fourIsStock(four, host.stock.four!);
+      // The panel has no control for the brakes' rule, so that one always stays the step's.
+      for (const key of LENT) if (key !== 'openOnBrake' && (asMade || was.four![key] !== four[key])) delete lent.four[key];
+    }
     this.play();
   }
 
@@ -188,28 +201,33 @@ export class TimelineScene implements LayoutScene {
     this.at = step;
     const { script } = this;
     this.choices = choicesOf(script.step, this.ad);
-    const { setup } = this.host;
-    const four = setup.four!;
     // A step opens on its first choice, what it is about; the ice opens on the coupling as the panel has it.
     if (script.step !== 'launch') {
-      this.lent = { of: this.host.stock, four: Object.fromEntries(LENT.map((key) => [key, four[key]])) };
+      this.lent = { of: this.host.stock, four: {} };
       this.set(this.choices[0]!.change);
     }
     this.play();
   }
 
   private giveBack(): void {
-    const { lent } = this;
+    const { lent, host } = this;
     this.lent = null;
     // Another car's setup is new already: nothing of this one's goes into it.
-    if (lent && lent.of === this.host.stock) this.set(lent.four);
+    if (!lent || lent.of !== host.stock || Object.keys(lent.four).length === 0) return;
+    // Every figure by name: another device between the axles would bring the rest back to stock.
+    this.set({ ...couplingFigures(host.setup.four!), ...lent.four });
   }
 
-  /** A change of the scene's own. */
+  /** A change of the scene's own; what stood there before is kept, the first time a figure is touched. */
   private set(change: Partial<FourWheelSetup>): void {
+    const { host, lent } = this;
+    const was = couplingFigures(host.setup.four!);
     this.own = true;
-    this.host.edit({ four: change });
+    host.edit({ four: change });
     this.own = false;
+    if (!lent) return;
+    const four = host.setup.four!;
+    lent.four = { ...Object.fromEntries(LENT.filter((key) => was[key] !== four[key]).map((key) => [key, was[key]])), ...lent.four };
   }
 
   private car(setup: DrivelineSetup): TimelineCar {
@@ -223,6 +241,7 @@ export class TimelineScene implements LayoutScene {
     this.readings = this.run.flow.readings();
     this.figuresOf = Object.assign(this.readings, { slip: this.slip });
     this.carryS = 0;
+    this.due = true;
     this.playing = true;
     this.since = Number.POSITIVE_INFINITY;
   }
@@ -248,7 +267,12 @@ export class TimelineScene implements LayoutScene {
   private recordOf(setup: DrivelineSetup, until: number): TimelineRecord | null {
     const key = this.key(setup);
     const known = this.records.get(key);
-    if (known) return known;
+    if (known) {
+      // To the end of the row: the one let go first is the one not shown for longest.
+      this.records.delete(key);
+      this.records.set(key, known);
+      return known;
+    }
     if (performance.now() >= until) return null;
     if (this.work?.key !== key) this.work = { key, recorder: new TimelineRecorder(this.car(setup), this.script, this.hung) };
     const record = this.work.recorder.work(() => performance.now() < until);
@@ -294,11 +318,13 @@ export class TimelineScene implements LayoutScene {
 
   /** Sets the charts and the result once the records they need are whole. */
   private chart(until: number): void {
+    if (!this.due) return;
     const { host, hung } = this;
     const own = this.recordOf(host.setup, until);
     if (!own) return;
     const other = this.other();
     const beside = other && this.recordOf(other.setup, until);
+    this.due = other !== null && beside === null;
     const key = `${this.key(host.setup)}${beside ? other.choice.id : ''}`;
     if (key === this.drawn) return;
     this.drawn = key;
@@ -341,7 +367,7 @@ export class TimelineScene implements LayoutScene {
     if (!run.ready) return t('Авто набирає швидкість…');
     if (run.ended) return t('Кінець запису');
     if (!playing) return t('Пауза');
-    if (!run.happened) return script.brake ? t('Їде рівно') : t('Рушає на сухому');
+    if (!run.happened) return script.brake ? t('Розганяється на сухому') : t('Рушає на сухому');
     if (script.brake) return t('Гальмує на снігу');
     return script.to[0] === 'ice' ? (script.to[1] === 'ice' ? t('Передня вісь на льоду') : t('Переднє ліве на льоду')) : t('Заднє ліве на льоду');
   }

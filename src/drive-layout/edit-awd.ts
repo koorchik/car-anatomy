@@ -101,12 +101,13 @@ export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null): Fou
   };
 }
 
-/** The block with a change made, inside the ranges; another centre device brings its figures back to the stock ones. */
+/** The block with a change made, inside the ranges; another centre device brings its own figures back to the stock ones. */
 export function editFour(four: FourWheelSetup, change: Partial<FourWheelSetup>, stock: FourWheelSetup): FourWheelSetup {
   const next: { -readonly [K in keyof FourWheelSetup]: FourWheelSetup[K] } = { ...four, ...change, car: four.car };
   if (!four.car.modes.includes(next.centre)) next.centre = four.centre;
   if (next.centre !== four.centre) {
-    for (const key of NUMBERS) if (change[key] === undefined) next[key] = stock[key];
+    // The lead of the hung axle is in its final drive, whatever stands before it.
+    for (const key of NUMBERS) if (key !== 'overspeed' && change[key] === undefined) next[key] = stock[key];
     if (change.control === undefined) next.control = stock.control;
   }
   // A coupling car's front axle takes the whole of what the gearbox gives: there is no split to set.
@@ -155,7 +156,7 @@ export function buildOf(s: FourWheelSetup, own: AwdDrive, stock: FourWheelSetup)
   const locked = s.centre === 'locked' || (lock?.locked ?? false);
   let centre: Partial<CentreDef>;
   if (device.kind === 'coupling') {
-    centre = { device: s.centre === 'viscous' ? DEMO_VISCOUS : { ...device, ...figures, ...(s.openOnBrake ? { openOnBrake: true } : {}) } };
+    centre = { device: s.centre === 'viscous' ? DEMO_VISCOUS : { ...device, ...figures, openOnBrake: s.openOnBrake } };
     if (s.overspeed !== stock.overspeed) centre.overspeed = s.overspeed;
   }
   else {
