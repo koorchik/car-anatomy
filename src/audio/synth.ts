@@ -3,6 +3,7 @@
 //   cylinder blowdown pulses -> primary pipes -> collectors -> mid pipes -> mufflers (tone, then diffusion) -> tailpipe
 //   intake suction pulses    -> runners -> plenum
 //   ignition events          -> block structure resonances
+//   pumps, belts, valve gear -> machine noise that never stops between the firings
 //
 // This follows the structure of the pipe models in the Sound Design Toolkit and of
 // Baldan et al., "Physically informed car engine sound synthesis" (2015).
@@ -235,6 +236,14 @@ const TURBINE_SMOOTHING_HZ = 300;
 const CHAMBERS_M = [0.21, 0.34, 0.47, 0.62];
 const SILENCER_DIFFUSION = 0.8;
 
+/**
+ * Noise of the gas leaving the pipe. It follows the flow the silencer lets through, not each pulse: the chambers fill
+ * and empty more slowly than the cylinders fire, so the noise lasts from one pulse to the next. Peak of the spectrum at
+ * St = 0.2·U/D, some hundreds of hertz for a tailpipe [estimate]. Corner and level are fitted to idle recordings.
+ */
+const FLOW_SMOOTHING_HZ = 12;
+const FLOW_NOISE_HZ = 500;
+
 class GroupVoice {
   readonly chambers: AllPass[];
   readonly pipe: Pipe;
@@ -263,12 +272,38 @@ class GroupVoice {
     const spread = SILENCER_DIFFUSION * (1 - open);
     this.chambers = spread > 0 ? CHAMBERS_M.map((m) => new AllPass((2 * m) / HOT_SOUND_SPEED, spread, fs)) : [];
     this.rumbleCut.setCutoff(24, fs);
-    this.flowEnv.setCutoff(70, fs);
-    this.flowBand.bandpass(2400 + open * 2400, 0.6, fs);
+    this.flowEnv.setCutoff(FLOW_SMOOTHING_HZ, fs);
+    this.flowBand.bandpass(FLOW_NOISE_HZ * (1 + open), 0.5, fs);
     this.turbine.setCutoff(TURBINE_SMOOTHING_HZ, fs);
     this.pan = pan;
   }
 }
+
+/**
+ * The exhaust valve opens with the crank: its flow area grows as the square of the angle, so choked gas leaves as
+ * t²·e^(-(t/T)³) with T ∝ rpm^(-2/3). At idle the pulse is several times longer than at speed, not a click. The time at
+ * speed (blowdownTau) holds at this crank speed and above.
+ */
+const BLOWDOWN_RPM = 6000;
+const BLOWDOWN_LAST_S = 0.08;
+
+/**
+ * Machine noise: oil pump, belts, chains, injectors and valves, many small impacts that run into one another. Broad and
+ * steady, with a soft swell at every valve event: recordings beside running engines swing only 2-3 times between the
+ * loudest and the quiet moments, a direct-injection three about 6. Shape is fitted to idle recordings, the growth
+ * with speed to recordings under load, one set for every engine. That growth is slower than the 30·log N published for
+ * whole diesels: phones level the sound out, so the power is a fit, not a law. The level keeps the rise from no load
+ * to full load under the hood near the 5-6 dB(A) published for petrol engines (SCOPE 24, Lamure). It knows nothing of
+ * the engine's trim: a quiet turbo exhaust does not make the oil pump louder.
+ */
+const MACHINE_HZ = 900;
+const MACHINE_TOP_HZ = 3000;
+const MACHINE_LEVEL = 0.045;
+const MACHINE_SPEED_POWER = 0.5;
+const VALVE_SWELL = 2;
+const VALVE_SWELL_S = 0.005;
+/** The pressure rise that rings the block is no spike either: it lasts about half a millisecond [estimate]. */
+const COMBUSTION_KICK_S = 0.0005;
 
 /** Light gain matching on top of each engine's trim, so a 16-cylinder is not 12 dB above a single. */
 const pulseScale = (count: number, cc: number): number => {
@@ -335,8 +370,11 @@ export class EngineSynth {
   private readonly modeGain: number[] = [];
   private mechExcite = 0;
   private readonly body = new Biquad();
-  private tickEnv = 0;
-  private readonly tickFilter = new Biquad();
+  private valveSwell = 0;
+  private readonly swellDecay: number;
+  private readonly kickDecay: number;
+  private readonly machineBand = new Biquad();
+  private readonly machineTop = new OnePoleLP();
 
   // Turbocharger.
   private whinePhase = 0;
@@ -381,7 +419,10 @@ export class EngineSynth {
     this.snorkel.bandpass(520, 1.1, fs);
     this.hiss.bandpass(2300, 0.9, fs);
     this.airLp.setCutoff(5400, fs);
-    this.tickFilter.bandpass(6100, 1.6, fs);
+    this.machineBand.bandpass(MACHINE_HZ, 0.5, fs);
+    this.machineTop.setCutoff(MACHINE_TOP_HZ, fs);
+    this.swellDecay = Math.exp(-1 / (VALVE_SWELL_S * fs));
+    this.kickDecay = Math.exp(-1 / (COMBUSTION_KICK_S * fs));
     this.body.lowpass(180, 0.9, fs);
     this.whineLp.setCutoff(11000, fs);
     this.bovFilter.bandpass(2800, 1.2, fs);
@@ -490,6 +531,7 @@ export class EngineSynth {
     const noise = this.noise;
 
     const every = this.stepSamples;
+    let machineSpeed = 0;
     for (let s = 0; s < n; s++) {
       if (s % every === 0) {
         sim.step(dt * every);
@@ -528,6 +570,7 @@ export class EngineSynth {
       const load = live && live.active < 1 ? Math.min(1, sim.load / live.active) : sim.load;
       const firing = running && !sim.fuelCut;
       const movementAmp = rpm > 2 ? Math.min(1, rpm / 40) : 0;
+      if (s % every === 0) machineSpeed = (Math.max(0, rpm) / this.cfg.sim.idleRpm) ** MACHINE_SPEED_POWER;
 
       for (const g of this.groups) g.sum = 0;
       let intakeIn = 0;
@@ -556,7 +599,7 @@ export class EngineSynth {
             const flow = 0.1 + 0.9 * sim.throttle;
             v.intake.amp = flow * v.gain * (0.35 + 0.65 * nRpm) * (live?.intakeGain ?? 1);
             v.intake.tau = (0.0015 + 0.0024 * (1 - nRpm)) * (live?.intakeTau ?? 1);
-            this.tickEnv = Math.max(this.tickEnv, 0.4 + 0.6 * noise.unit());
+            this.valveSwell = Math.max(this.valveSwell, 0.4 + 0.6 * noise.unit());
           }
         }
         v.ivoPrev = ivoPhase;
@@ -567,13 +610,12 @@ export class EngineSynth {
         }
         v.firePrev = firePhase;
 
-        // Blowdown: a fast rise as the gas escapes, then decay. Its time scale is set by the gas,
-        // not the crank, so a pulse keeps its shape whatever the engine speed.
+        // Blowdown: rises with the opening valve and dies as the cylinder empties (BLOWDOWN_RPM has the law).
         let x = 0;
         const e = v.exhaust;
-        if (e.t < 0.05) {
+        if (e.t < BLOWDOWN_LAST_S) {
           const u = e.t / e.tau;
-          const env = u * Math.exp(1 - u);
+          const env = u * u * Math.exp((2 / 3) * (1 - u * u * u));
           x += e.amp * (env + env * noise.next() * e.bright);
           // Rarefaction following the main pulse.
           const u2 = Math.max(0, e.t - e.tau * 2.4) / (e.tau * 2.6);
@@ -617,9 +659,9 @@ export class EngineSynth {
         const shelled = g.shell.process(muffled);
         // Keep some of the bottom: the listener is close to the car, not in the far field.
         const radiated = g.radiate.process(shelled) * 1.15 + g.rumbleCut.process(shelled) * 0.5;
-        // Turbulent roar of the gas leaving the pipe follows the pulses and grows with load.
-        const pulse = g.flowEnv.process(Math.abs(muffled));
-        const flow = g.flowBand.process(noise.next()) * pulse * (0.25 + 1.1 * open) * (0.3 + 0.7 * load);
+        // Turbulent roar of the gas leaving the pipe: load and revs reach it through the flow itself.
+        const through = g.flowEnv.process(Math.abs(muffled));
+        const flow = g.flowBand.process(noise.next()) * through * (0.5 + 2.2 * open);
         const out = radiated + flow;
         const l = 0.5 - g.pan * 0.5;
         const r = 0.5 + g.pan * 0.5;
@@ -657,21 +699,19 @@ export class EngineSynth {
 
       if (this.distress > 0 && rpm > 100 && noise.unit() < this.distress * 0.0022) this.mechExcite += 0.8 + 2.2 * this.distress * noise.unit();
 
-      // Block: combustion rings the structure, valvegear ticks at high frequency.
+      // Block: combustion rings the structure, over the machine's own steady noise.
       this.mechExcite += ignitionKick;
       const exciteNoise = this.mechExcite * (0.6 + noise.next() * 0.4);
-      this.mechExcite *= this.cfg.isDiesel ? 0.82 : 0.76;
+      this.mechExcite *= this.kickDecay;
       let mech = 0;
       for (let m = 0; m < this.modes.length; m++) {
         mech += this.modes[m]!.process(exciteNoise) * this.modeGain[m]!;
       }
-      const dieselGain = this.cfg.isDiesel ? 2.5 : 1.0;
-      mech *= 0.65 * dieselGain;
+      mech *= this.cfg.isDiesel ? 0.49 : 0.195;
       mech += this.body.process(ignitionKick) * 0.8;
-      if (this.tickEnv > 0.001) {
-        mech += this.tickFilter.process(noise.next()) * this.tickEnv * 0.045;
-        this.tickEnv *= 0.9915;
-      }
+      const machine = this.machineTop.process(this.machineBand.process(noise.next()));
+      mech += machine * (1 + VALVE_SWELL * this.valveSwell) * machineSpeed * MACHINE_LEVEL;
+      this.valveSwell *= this.swellDecay;
 
       // Turbocharger: a shaft whine that follows boost, plus a blow-off when the throttle closes.
       let turbo = 0;
@@ -820,14 +860,12 @@ export class EngineSynth {
     if (firing) {
       // At closed throttle the cylinder holds little pressure when the valve opens; wide open it holds a lot.
       e.amp = (0.15 + 0.85 * load) * v.gain * jitter;
-      e.tau = Math.min(this.blowdownTau * v.tauScale, (40 / Math.max(this.sim.rpm * 6, 1)) * 0.6 + 0.0001);
       e.bright = 0.1 + 0.14 * load + cfg.rasp * 0.1;
       if (cfg.isDiesel) e.amp *= 0.72;
     } else {
       // Pumping only. The fuel is cut or the starter is turning: the exhaust just sighs.
       const starter = this.sim.state === 'cranking';
       e.amp = (starter ? 0.26 : 0.075) * v.gain * jitter;
-      e.tau = this.blowdownTau * 1.8;
       e.bright = 0.35;
       const running = this.sim.state === 'running';
       if (running && nRpm > 0.4 && cfg.pops > 0 && noise.unit() < cfg.pops * 0.09) {
@@ -835,6 +873,7 @@ export class EngineSynth {
         this.popDelay = Math.floor((0.004 + noise.unit() * 0.02) * this.fs);
       }
     }
+    e.tau = this.blowdownTau * v.tauScale * Math.max(1, BLOWDOWN_RPM / Math.max(200, this.sim.rpm)) ** (2 / 3);
     e.t = 0;
   }
 }
