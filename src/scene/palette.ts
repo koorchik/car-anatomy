@@ -262,6 +262,8 @@ export const SHOE_FORCE = {
   push: '#a5e06a',
   dragOn: '#ff7a3a',
   dragOff: '#6fa8ff',
+  /** A disc's drag on its pads, which neither helps nor hinders them. */
+  dragPlain: '#f2efe6',
 } as const;
 
 /**
@@ -352,3 +354,9 @@ export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0' } as 
 
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
+
+/** The lamps at the tail of a car that brakes, on the flat pictures of a stop. */
+export const STOP_LAMP = '#ff3320';
+
+/** The most the tyre could give under the wheel now, behind the force it does give (src/scene/brakes/abs-corner.ts). */
+export const GRIP_LIMIT = '#ece6d6';

@@ -50,7 +50,7 @@ export function brakeSources(article: Pick<BrakeArticle, 'sources' | 'secondary'
 export function brakeArticleHtml(page: BrakePage, article: BrakeArticle, car: CarBody): string {
   const record = brakesOf(car.id)!;
   const { primary, secondary } = brakeSources(article, record);
-  const links = [...carPages(car), ...article.seeAlso.map(({ href, label }) => ({ href, label: label() }))];
+  const links = [{ href: '#/brakes/stop', label: t('Гальмівний шлях') }, ...carPages(car), ...article.seeAlso.map(({ href, label }) => ({ href, label: label() }))];
   return `<p class="lead">${article.lead()}</p>
     <h3>${t('Як це влаштовано')}</h3>
     <p>${article.how()}</p>

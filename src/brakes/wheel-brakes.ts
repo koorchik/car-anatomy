@@ -8,7 +8,7 @@
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { COLD_MU, WheelFriction } from './friction.ts';
 import { axleBrake, type BrakeSpec } from './spec.ts';
-import type { Nm, Pa } from './units.ts';
+import type { Ms, Nm, Pa, S } from './units.ts';
 
 export interface WheelBrakes {
   /**
@@ -17,6 +17,11 @@ export interface WheelBrakes {
    * other; a wheel that stands counts as going forwards. Allocates nothing.
    */
   torques(pressure: ArrayLike<number>, omega: ArrayLike<number>, out: Float64Array): void;
+  /**
+   * Once the car has moved, for brakes that heat (BrakeSystem): the torque each brake held its wheel with, N·m, the
+   * wheels' mean speeds over the step, rad/s, and the car's.
+   */
+  afterStep?(torqueNm: ArrayLike<number>, omega: ArrayLike<number>, speed: Ms, dt: S): void;
 }
 
 export class ColdBrakes implements WheelBrakes {

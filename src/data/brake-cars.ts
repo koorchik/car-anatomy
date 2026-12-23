@@ -6,7 +6,11 @@
 import { Kg, M } from '../brakes/units.ts';
 import type { BrakeCar } from '../brakes/balance.ts';
 import { forceShare } from '../brakes/force-share.ts';
+import { carTyres, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { drivingMassKg, tyreRadiiM, type CarBody } from '../vehicle/car.ts';
+import { parseTyreSize } from '../vehicle/tyre-size.ts';
+import { staticWheelLoadN } from '../vehicle/tyre.ts';
+import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
 import { cgHeightOf } from './drive-layouts.ts';
@@ -17,6 +21,10 @@ export const brakeCarOf = (car: CarBody): BrakeCar => ({
   cgHeightM: M(cgHeightOf(car).m),
   wheelbaseM: M(car.body.wheelbaseM),
 });
+
+/** The tyres a car stops on, front and rear, each by its size: the ones of the stop on the free car (chassisTyres). */
+export const brakeTyresOf = (car: CarBody, id: TyreId = car.tyre.id): AxleTyres =>
+  carTyres(id, [parseTyreSize(car.tyre.size), parseTyreSize(car.tyre.sizeRear ?? car.tyre.size)], staticWheelLoadN(car));
 
 /** β: the front share of the brake force the car's own brakes give at the same foot, by its record. */
 export function ownForceShare(id: string): number {

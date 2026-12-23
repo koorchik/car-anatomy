@@ -128,11 +128,11 @@ export function heatLapOf(id: string, tyre?: TyreId): LapTrace {
   return lapFor(design, engineFacts(car.engine) ?? design.factory?.published ?? null, vehicleSpec(car), tyre ?? car.tyre.id);
 }
 
-/** From where a car stops when nobody says: 100 km/h, or the whole tens that it reaches with ease. */
-export function stopsFrom(id: string): Ms {
-  const top = carBodyById(id)!.published.vmaxKmh * 0.95;
-  return top > 100 ? TEN_STOPS_RUN.from : Ms((Math.floor(top / 10) * 10) / 3.6);
-}
+/** The whole tens of km/h that a car reaches with ease. */
+export const easyTop = (id: string): Ms => Ms((Math.floor((carBodyById(id)!.published.vmaxKmh * 0.95) / 10) * 10) / 3.6);
+
+/** From where a car stops when nobody says: 100 km/h, or the most that it reaches with ease. */
+export const stopsFrom = (id: string): Ms => Ms(Math.min(TEN_STOPS_RUN.from, easyTop(id)));
 
 /** The run of a request, to be advanced. The same request gives the same bits. */
 export function heatRunOf(request: HeatRequest): HeatRun {

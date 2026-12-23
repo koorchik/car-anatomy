@@ -291,4 +291,7 @@ export const BRAKES_EN: Record<string, string> = {
   'Стрілки тепла й повітря в каналах': 'Heat arrows and the air in the vanes',
   'Пустити заїзд або зупинити': 'Start or pause the run',
   'Нагрів': 'Heat',
+  // The scene 'Self-servo'
+  'Самопідсилення': 'Self-servo',
+  'Тут крутиться колесо, а не двигун': 'A wheel turns here, not an engine',
 };

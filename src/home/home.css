@@ -783,6 +783,12 @@ a.home-car:hover {
   animation-delay: -2.1s;
 }
 
+/* The cars that stop: fast at first, and standing where they ended until the card is hovered. */
+.art-stop .move-lane {
+  animation-timing-function: ease-out;
+  animation-delay: -2.6s;
+}
+
 @keyframes art-race {
   0% {
     transform: translateX(0);

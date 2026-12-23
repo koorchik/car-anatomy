@@ -14,7 +14,7 @@ import { SECTIONS, type SectionEntry } from '../shell/registry.ts';
 import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
 
 /** The pictures of the cards (home-art.ts). */
-export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'brake' | 'oil' | 'cylinder' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'suspension-designer' | 'car-designer';
+export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'brake' | 'oil' | 'stop' | 'cylinder' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'suspension-designer' | 'car-designer';
 
 /** The home page as a route: no section is current, and the menu's links carry no visitor context. */
 export const HOME_ROUTE: Route = { section: 'home', page: 'home', path: [], query: {} };
@@ -92,6 +92,11 @@ const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art:
     title: () => t('Усередині циліндра'),
     text: () => t('Один циліндр у розрізі: полум’я росте від свічки, тиск штовхає поршень, а точка на графіку йде разом із ним. Посунь іскру й подивись, скільки роботи втрачено.'),
     art: 'cylinder',
+  },
+  'brakes/stop': {
+    title: () => t('Гальмівний шлях'),
+    text: () => t('Чотири авто бачать перешкоду одночасно. Вибери швидкість, реакцію, шини, дорогу й гарячі гальма і подивись, хто де зупиниться і хто в цю мить ще їде.'),
+    art: 'stop',
   },
   'engines/designer': {
     title: () => t('Конструктор двигуна'),

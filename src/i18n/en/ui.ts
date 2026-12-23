@@ -82,6 +82,7 @@ export const UI_EN: Record<string, string> = {
   'Авто': 'Cars',
   'В авто': 'In the car',
   'Каталог': 'Catalog',
+  'Гальмівний шлях': 'Stopping distance',
   'Своя коробка': 'Design your own',
   'Своя підвіска': 'Design your own',
   'Огляд': 'Overview',

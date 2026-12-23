@@ -545,6 +545,35 @@ function howArt(): string {
   );
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The stopping distance: three cars from above that saw the obstacle together, each with its way behind it, dashed
+// while the driver reacted and solid where it braked. The last one goes on past the place where the first stands.
+
+function stopArt(): string {
+  const [nose, pedal] = [62, 96];
+  const car = (y: number, end: number, locked: boolean): string => {
+    const wheels = [18, 50].flatMap((x) => [y - 11, y + 11].map((w) => `<path class="${locked ? 'a-hot' : 'a-line'}" d="M${x - 5} ${w} H${x + 5}" stroke-width="5" />`)).join('');
+    return `<path class="a-cool" d="M${nose} ${y} H${pedal}" stroke-width="3" stroke-dasharray="5 7" />
+    <path class="${locked ? 'a-line' : 'a-cool'}" d="M${pedal} ${locked ? `${y - 7} H${end} M${pedal} ${y + 7}` : y} H${end}" stroke-width="4" />
+    <g class="move-lane" style="--go:${end - nose}px">
+      ${wheels}
+      <rect class="a-strong a-fill-dark" x="4" y="${y - 12}" width="58" height="24" rx="9" />
+      <path class="a-hot" d="M5 ${y - 7} V${y - 3} M5 ${y + 3} V${y + 7}" stroke-width="3" />
+    </g>`;
+  };
+  return svg(
+    '0 0 240 140',
+    `
+    <path class="a-ghost" d="M4 47 H236 M4 93 H236" />
+    <path class="a-ghost" d="M${pedal} 6 V134" />
+    <path class="a-line" d="M152 6 V134" stroke-dasharray="6 6" />
+    ${car(24, 152, false)}
+    ${car(70, 186, false)}
+    ${car(116, 230, true)}`,
+    'art-stop',
+  );
+}
+
 const ARTS: Record<ArtId, () => string> = {
   car: wholeCarArt,
   how: howArt,
@@ -555,6 +584,7 @@ const ARTS: Record<ArtId, () => string> = {
   brake: brakeArt,
   oil: oilArt,
   cylinder: cylinderArt,
+  stop: stopArt,
   'engine-designer': engineDesignerArt,
   'gearbox-designer': gearboxDesignerArt,
   'drivetrain-designer': drivetrainDesignerArt,

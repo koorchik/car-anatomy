@@ -41,6 +41,8 @@ export const HOME_EN: Record<string, string> = {
     'How a wet and a dry sump keep the oil at the pickup while the car drives a lap: the oil sloshes, the pressure drops, the bearings wear.',
   'Один циліндр у розрізі: полум’я росте від свічки, тиск штовхає поршень, а точка на графіку йде разом із ним. Посунь іскру й подивись, скільки роботи втрачено.':
     'One cylinder cut open: the flame grows from the spark plug, the pressure pushes the piston, and the dot on the chart moves with it. Shift the spark and see how much work is lost.',
+  'Чотири авто бачать перешкоду одночасно. Вибери швидкість, реакцію, шини, дорогу й гарячі гальма і подивись, хто де зупиниться і хто в цю мить ще їде.':
+    'Four cars see an obstacle at the same moment. Choose the speed, the reaction, the tires, the road and hot brakes, and see who stops where and who is still moving at that moment.',
   'Конструктор двигуна': 'Engine designer',
   'Компоновка, колінвал, клапани, наддув, вихлоп: потужність, момент і надійність перераховуються одразу, а двигун можна завести й послухати.':
     'Layout, crankshaft, valves, boost, exhaust: power, torque and reliability update at once, and the engine can be started and heard.',

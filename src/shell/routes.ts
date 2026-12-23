@@ -10,7 +10,7 @@ export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspe
 export interface Route {
   /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */
   section: SectionId | 'home' | 'not-found';
-  /** The page of the section: 'catalogue', 'designer', 'sump', 'cylinder', 'compare', 'pair', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
+  /** The page of the section: 'catalogue', 'designer', 'sump', 'cylinder', 'stop', 'compare', 'pair', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
   page: string;
   /** What follows the page's own words, split at the slashes: an engine and its variant, a design's code. */
   path: string[];
@@ -41,6 +41,7 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'drivetrains', page: 'catalogue', prefix: ['drivetrains'] },
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
   { section: 'suspensions', page: 'catalogue', prefix: ['suspensions'] },
+  { section: 'brakes', page: 'stop', prefix: ['brakes', 'stop'] },
   { section: 'brakes', page: 'catalogue', prefix: ['brakes'] },
   { section: 'car', page: 'designer', prefix: ['car', 'designer'] },
   // The beginner's route, a step a word: #/how/gears (src/ui/how/steps.ts).
@@ -83,7 +84,7 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   // The words of the designer and of the pair of cars, which no layout may take.
   drivetrains: ['designer', 'pair'],
   suspensions: ['designer'],
-  // The stopping distance (stage B6a) and the designer (B8c) are still to come; no type of brake may take their words.
+  // The stopping distance has its page; the designer (stage B8c) is still to come. No type of brake may take their words.
   brakes: ['designer', 'stop'],
   car: ['designer'],
 };
@@ -123,8 +124,8 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'w', sections: ['engines'], meaning: "where the oil page's sump has its well", values: { engines: ['front', 'middle', 'rear'] } },
   { key: 'focus', sections: ['car'], meaning: 'system in focus on the overview' },
   { key: 'l', sections: ['engines'], meaning: 'systems layers shown, comma-separated' },
-  { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code' },
-  { key: 'c', sections: ['drivetrains', 'brakes'], meaning: 'car of the comparison of drives, or of the stopping distance' },
+  { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code; what the four lanes of the stopping distance share' },
+  { key: 'c', sections: ['drivetrains', 'brakes'], meaning: 'car of the comparison of drives, or the cars in the lanes of the stopping distance' },
   { key: 'g', sections: ['drivetrains', 'brakes'], meaning: 'road under the comparison of drives, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice'] } },
   { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'], meaning: 'the car the visitor came from: context and the way back' },
   {

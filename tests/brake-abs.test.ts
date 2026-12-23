@@ -212,6 +212,21 @@ describe('stops against road tests', () => {
     expect(result.end).toBe('stopped');
     expect(result.releasedAtS).toBeNull();
   });
+
+  // The rear wheels leave the road from a/h of deceleration, 0.68 m behind the front axle and 0.65 m up: 1.05 g. The
+  // semi-slicks hold more, and past 20 degrees there is no stop to speak of, whatever the speed at which it began.
+  it('LuAZ goes over its nose on tyres that hold more than its weight does, and the run ends there', () => {
+    for (const fromKmh of [30, 100]) {
+      const run = stop({ car: 'luaz-969m', tyre: 'semi', fromKmh });
+      expect(run.result.end).toBe('rollover');
+      expect(run.data.every(Number.isFinite)).toBe(true);
+      for (const m of moments(run)) expect(Math.abs(m.pitch) / DEG).toBeLessThan(20.5);
+      const last = sampleStop(run, stopDuration(run), newStopMoment());
+      expect(last.fz[RL]! + last.fz[RR]!).toBe(0);
+    }
+    // On its own tyres it stops. A modern road tyre already holds enough to tip it.
+    expect(stop({ car: 'luaz-969m', fromKmh: 90 }).result.end).toBe('stopped');
+  });
 });
 
 describe('locked wheels', () => {

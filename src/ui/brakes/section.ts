@@ -64,6 +64,8 @@ export class BrakePages implements SceneHost {
   /** What Space does in a scene that says nothing of it. */
   private readonly spaceHeld = this.keys[0]!.label;
   private figuresShown = false;
+  /** What the model was last framed beside (BrakeScene.cover). */
+  private covered = '';
   private homedFor: FreezeOptions | null = null;
   private recording: { timer: number; query: Record<string, string | null> } | null = null;
 
@@ -106,6 +108,8 @@ export class BrakePages implements SceneHost {
     const asked = scenes.find((scene) => scene === route.query.s) ?? scenes[0]!;
     this.showScene(asked, route.query, another || arriving);
     this.showTitle();
+    // The title says how high it stands only now, and another scene may keep other room.
+    if (JSON.stringify(this.coverOf(this.viewport)) !== this.covered) this.ctx.panels.relayout();
     if (arriving) {
       this.ctx.time.refresh();
       this.ctx.time.open(this.scene.opens);
@@ -120,21 +124,38 @@ export class BrakePages implements SceneHost {
     this.scene.leave();
     this.sceneOn = false;
     this.takeModelOff();
+    // What a scene that came late put on the page is not among what the host hides under another page.
+    for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = true;
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
     for (const giveBack of this.borrowed.reverse()) giveBack();
     this.borrowed.length = 0;
   }
 
-  layout({ width, small }: Viewport): PanelSizes {
+  private get viewport(): Viewport {
+    const { innerWidth: width, innerHeight: height } = window;
+    return { width, height, small: width <= PHONE };
+  }
+
+  private coverOf(viewport: Viewport): PanelSizes['cover'] {
+    return this.present ? (this.scene as BrakeScene | undefined)?.cover?.(viewport) : undefined;
+  }
+
+  layout(viewport: Viewport): PanelSizes {
+    const { width, small } = viewport;
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про гальма') };
+    const dash = this.dashPx(small);
+    const cover = this.coverOf(viewport);
+    this.covered = JSON.stringify(cover);
+    return { right: 380, left: 320, dash, rightLabel: t('Про гальма'), ...(cover ? { cover } : {}) };
   }
 
   laidOut(): void {
     // The first layout of an arrival comes before its scene.
-    if (this.present && this.scene && this.figuresShown !== this.wantsFigures()) this.showTitle();
+    if (!this.present || !this.scene) return;
+    if (this.figuresShown !== this.wantsFigures()) this.showTitle();
+    this.scene.laidOut?.();
   }
 
   time(): TimeCapabilities {
@@ -174,6 +195,8 @@ export class BrakePages implements SceneHost {
         const { query: changed } = this.recording!;
         this.recording = null;
         router.replace({ query: { ...router.current.query, ...changed } });
+        // The scenes' tabs are links that carry the settings: without this the other scene would open as made.
+        this.showTitle();
       }, RECORD_AFTER_MS),
     };
   }
