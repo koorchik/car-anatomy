@@ -21,6 +21,7 @@ import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
+import { demoCardCover } from '../../widgets/demo-cover.ts';
 import { compareHref, layoutCompared, layoutShown } from '../catalogue.ts';
 import { drivetrainKeys, LAYOUT_KEY_CONTEXTS } from '../keys.ts';
 import { FIRST_LAYOUT, type OpenLayoutId } from '../open-layouts.ts';
@@ -149,7 +150,9 @@ export class LayoutPages implements PanelHost {
   layout({ width, small }: Viewport): PanelSizes {
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід') };
+    const cover = this.scene?.demo ? demoCardCover(panels.isOpen('left') ? 320 : 0, small) : {};
+    if (this.present) this.stage?.fitBeside(this.ctx.stage, 'cover' in cover);
+    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід'), ...cover };
   }
 
   laidOut(): void {
@@ -311,7 +314,8 @@ export class LayoutPages implements PanelHost {
     const scenes = this.scenesHere();
     const { router } = this.ctx;
     const sceneHref = (id: SceneId): string => {
-      const { s: _s, ...query } = router.current.query;
+      // Another scene has other demonstrations.
+      const { s: _s, demo: _demo, ...query } = router.current.query;
       return router.href({ ...router.current, query: id === scenes[0] ? query : { ...query, s: id } });
     };
     this.ctx.title.set({

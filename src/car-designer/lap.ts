@@ -6,7 +6,10 @@
 //   gearbox" below, because neither of those knows the build's final drive;
 // - an ideal box: the same stand-in with the visitor's gear count and spread;
 // - any other gearbox: its real overall ratios and efficiencies, the driver in the gear that pulls hardest, shifts that
-//   take no time, the clutch slipping at launch as the stand-in's does.
+//   take no time, the clutch slipping at launch as the stand-in's does;
+// - but a donor whose canonical lap runs on the stand-in box (the WRX STI) laps on it with any box, final drive or
+//   driveline. Its real box is 0.7 s faster over the lap than the stand-in, and moving between the two would show that as
+//   the work of a final drive that moves the lap by 0.02 s. The box shows in 0–100 km/h and v_max.
 
 import type { Design, } from '../designer/design.ts';
 import type { Performance } from '../designer/physics.ts';

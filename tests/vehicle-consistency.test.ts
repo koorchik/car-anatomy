@@ -18,8 +18,12 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { designFromRecord } from '../src/gearbox-designer/presets.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
+import { designLineDrive } from '../src/gearbox-designer/line.ts';
+import { awdSteadyTopSpeed } from '../src/drivetrain/awd-figures.ts';
+import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
+import { dynamicRun } from '../src/drivetrain/runs.ts';
 import { lapFor, lapGearbox, lapLevelOf, lapPowertrain, lapTopSpeed, lapZeroTo100, pointLapFor, testTrack } from '../src/lubrication/scenario.ts';
-import { lapCarDrive } from '../src/data/car-drive.ts';
+import { buildAwdDrive, lapCarDrive } from '../src/data/car-drive.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
@@ -44,6 +48,34 @@ describe('the car builder against the sections', () => {
     expect(Math.abs(p.vmaxKmh / page.vmaxKmh - 1)).toBeLessThan(0.03);
     const oil = lapFor(designFromSpec(engineById(car.engine)!), engineFacts(car.engine)?.powerHp ?? null, vehicleSpec(car), car.tyre.id);
     expect(p.lapTimeS).toBe(oil.lapTime);
+  });
+
+  it('the WRX STI as made: the 0–100, the 400 m and the top speed of the all-wheel-drive page\'s own run', () => {
+    const ad = buildAwdDrive('subaru-wrx-sti-va');
+    const run = awdDynamicRun(ad);
+    const p = evaluateBuild(factoryBuild('subaru-wrx-sti-va'));
+    expect(p.car.drive).toBe('awd');
+    // The figure both pages print is the same to the tenth.
+    expect(p.zeroTo100S!.toFixed(1)).toBe(run.zeroTo100S!.toFixed(1));
+    expect(Math.abs(p.zeroTo100S! / run.zeroTo100S! - 1)).toBeLessThan(0.005);
+    expect(Math.abs(p.gearbox.zeroTo400mS! / run.zeroTo400mS! - 1)).toBeLessThan(0.005);
+    const top = awdSteadyTopSpeed(ad);
+    expect(Math.abs(p.vmaxKmh / (top.v * 3.6) - 1)).toBeLessThan(0.01);
+    expect(String(p.vmaxGear)).toBe(top.gear);
+  });
+
+  // The quasi-static model of a build on a driveline against the full core of the same drive, whichever axles it has.
+  it.each([
+    ['the STI with a short final drive', { donor: 'subaru-wrx-sti-va', finalDrive: 4.4 }],
+    ['the STI on semi-slicks with the Civic\'s engine', { donor: 'subaru-wrx-sti-va', engine: { catalogue: 'i4/civic-type-r-k20c1' }, tyre: { id: 'semi', size: '245/40 R18' } }],
+    ['the STI on its front axle', { donor: 'subaru-wrx-sti-va', driveline: { driven: 'front' } }],
+    ['the STI on its rear axle', { donor: 'subaru-wrx-sti-va', driveline: { driven: 'rear' } }],
+    ['the Civic with both axles driven', { donor: 'civic-type-r-fk8', driveline: { driven: 'both', frontShare: 0.5 } }],
+  ])('%s: the builder\'s 0–100 is the core\'s within 3 %%', (_label, raw) => {
+    const p = evaluateBuild(resolveBuild(raw));
+    const d = designLineDrive(p.gearboxDesign, { ...p.line!, car: p.car });
+    const run = 'awd' in d ? awdDynamicRun(d) : dynamicRun(d);
+    expect(Math.abs(p.zeroTo100S! / run.zeroTo100S! - 1)).toBeLessThan(0.03);
   });
 
   it.each(['civic-type-r-fk8', 'bmw-m3-e30'])('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {

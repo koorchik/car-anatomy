@@ -17,13 +17,16 @@ import type { GearboxRecord } from '../drivetrain/catalogue.ts';
 import { buildCore, gearboxDraft, gearLossDraft, launchDraft, memberIndex, mergeDrafts } from '../drivetrain/core.ts';
 import type { DriveCar } from '../drivetrain/drive-car.ts';
 import { axleDraft, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts } from '../drivetrain/final-drive.ts';
-import { dynamicRun, type RunResult } from '../drivetrain/runs.ts';
+import { awdDynamicRun } from '../drivetrain/awd-runs.ts';
+import { dynamicRun, type RunOptions, type RunResult } from '../drivetrain/runs.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { tyreAt } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import { runnable, type GearboxDesign } from './design.ts';
+import { designLineDrive } from './line.ts';
+import { ownLine } from './line-car.ts';
 import { designBuild, designLayout } from './to-spec.ts';
 import { designDifferential, designVehicle, type DesignEngine } from './vehicle.ts';
 import { G } from '../vehicle/constants.ts';
@@ -54,8 +57,11 @@ function designCar(d: GearboxDesign): CarRecord {
   };
 }
 
-/** Whether the whole core can drive the design (design.ts: kept there so pages can ask without the core). */
-export { runnable };
+/**
+ * Whether designRun can drive the design: the whole core can (runnable in design.ts), and on a car with both axles driven (awd-runs.ts) the scripted driver shifts
+ * through one clutch and the sleeves, and does not swap the two clutches of a dual-clutch box.
+ */
+export const fullRun = (d: Pick<GearboxDesign, 'type' | 'car'>): boolean => runnable(d) && !(d.type === 'dct' && ownLine(d.car));
 
 /** The design in its car as the core drives it; `engineOf`: an engine of the engine designer, as the car builder's. */
 export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDrive {
@@ -141,11 +147,13 @@ export const RUN_SAMPLE_S = 1 / 30;
 
 /** The standing start to 100 km/h and over 400 m by the whole core, sampled for playback. */
 export function designRun(d: GearboxDesign): DesignRun {
-  const cd = designCarDrive(d);
+  // A car whose engine turns both axles runs by the protocol of its own runs (awd-runs.ts).
+  const driveline = ownLine(d.car);
+  const cd = driveline ? designLineDrive(d, { driveline }) : designCarDrive(d);
   const samples: RunSample[] = [];
   let next = 0;
   let crank = -1;
-  const result = dynamicRun(cd, {
+  const options: RunOptions = {
     sampleS: RUN_SAMPLE_S,
     sleeveN: d.shiftForceN,
     observe: (veh, phase, gear) => {
@@ -161,6 +169,7 @@ export function designRun(d: GearboxDesign): DesignRun {
         throttle: phase === 'shift' || phase === 'close' ? 0 : 1,
       });
     },
-  });
+  };
+  const result = 'awd' in cd ? awdDynamicRun(cd, options) : dynamicRun(cd, options);
   return { ...result, samples, gearNames: cd.gears.map((g) => g.name) };
 }

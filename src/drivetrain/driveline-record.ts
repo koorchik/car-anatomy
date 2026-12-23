@@ -95,6 +95,18 @@ export const THROUGH_SHAFT: InterAxleLink = { kind: 'centre', centre: { device: 
 export interface BrakeControlDef {
   edl: boolean;
   vectoring: boolean;
+  /** How far a wheel may run ahead of its axle's mean before the EDL brakes it, rad/s; absent: EDL_THRESHOLD. */
+  edlThreshold?: number;
+  /**
+   * How many times the braked wheel's torque the device between the wheels passes to the other one (its torque bias
+   * ratio); absent: 1, an open differential's. The EDL holds a wheel with that much less, or it would spin the other one.
+   */
+  bias?: number;
+  /**
+   * That device's preload, N·m; absent: none. The other wheel has preload/(1 − S) = preload·(bias + 1)/2 of it whatever
+   * the brake does, and the EDL leaves that much of its grip alone.
+   */
+  preloadNm?: number;
 }
 
 export interface Driveline {

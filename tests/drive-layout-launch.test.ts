@@ -132,6 +132,22 @@ describe('0–100 km/h', () => {
     expect(Math.abs(to100(CIVIC) / 5.7 - 1)).toBeLessThan(0.1);
   });
 
+  it.each(['own', 'ideal'] as const)('the GT4’s PDK has third waiting when it leaves second (%s): the swap is over in its own time, not on the rev limiter', (lane) => {
+    const r = k2RunOf(request(GT4, lane, 'dry', { toM: 160 })).finish();
+    const m = newK2Moment();
+    const limitRpm = engineById(carById(GT4)!.engine)!.redlineRpm;
+    let near = 0;
+    let third = false;
+    for (let i = 0; i < r.samples; i++) {
+      sampleK2(r, i * r.sampleS, m);
+      if (m.gear === 1 && m.rpm > 0.97 * limitRpm) near += r.sampleS;
+      third ||= m.gear === 2;
+    }
+    expect(third).toBe(true);
+    // Its clutches change over in 0.15 s (DCT_TUNING); taking first out and synchronising third first takes half a second.
+    expect(near).toBeLessThan(0.3);
+  });
+
   it('a step three times longer moves it by less than 1 %', () => {
     for (const car of [CIVIC, E30]) expect(Math.abs(to100(car, 1 / 1000) / to100(car, 1 / 3000) - 1)).toBeLessThan(0.01);
   });
