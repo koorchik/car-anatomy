@@ -1,6 +1,6 @@
 // What a page of a car with a motor on each axle adds to the visitor's setup (edit-driveline.ts): the program that
-// shares the torque between the motors, the most torque each may give, how far the torque lags behind its command and
-// how hard the motors brake the car with the pedal up. It hangs on DrivelineSetup as `electric`, as `four` does on a
+// shares the torque between the motors, the most torque each may give, how far the torque lags behind its command, how
+// hard the motors brake the car with the pedal up and the most power the battery takes then. It hangs on DrivelineSetup as `electric`, as `four` does on a
 // mechanical four-wheel drive, and changes only through editDriveline(), which calls editElectric().
 //
 // The record's powers and speeds stay: a motor allowed more torque keeps its peak power, so it only pulls harder below
@@ -19,6 +19,8 @@ export interface ElectricSetup {
   readonly lagS: number;
   /** Deceleration the motors give with the pedal up, in g. */
   readonly regenG: number;
+  /** The most electric power that goes back into the battery then, kW: the faster the car, the sooner it is what limits the braking. */
+  readonly regenKw: number;
 }
 
 export type ElectricNumber = Exclude<keyof ElectricSetup, 'mode'>;
@@ -29,7 +31,14 @@ export const ELECTRIC_RANGES: Readonly<Record<ElectricNumber, { min: number; max
   /** Up to that of an electromagnetic coupling, which tests/drive-layout-electric-timeline.test.ts sets it to. */
   lagS: { min: 0.01, max: 0.2, step: 0.01 },
   regenG: { min: 0, max: 0.3, step: 0.01 },
+  regenKw: { min: 20, max: 200, step: 5 },
 };
+/**
+ * What the battery takes at the start, kW [estimate]: that of the brakes section for the same car, some 200 kW (acceptedW of
+ * src/brakes/blend.ts), so that the two sections slow it alike. It is over anything the motors return on this page. Tesla
+ * publishes no figure, and secondary ones for the Model 3, 60 to 77 kW, are far lower.
+ */
+export const REGEN_KW = 200;
 const NUMBERS = Object.keys(ELECTRIC_RANGES) as ElectricNumber[];
 
 /** The car as made: the load law, the motors' own torques, the lag and the recovery of the control. */
@@ -39,6 +48,7 @@ export const electricStock = (motors: ElectricAxles): ElectricSetup => ({
   rearNm: motors.rear?.maxNm ?? 0,
   lagS: MOTOR_LAG_S,
   regenG: REGEN_G,
+  regenKw: REGEN_KW,
 });
 
 /** The block with a change made, inside the ranges; a number that is no number keeps what was there. */

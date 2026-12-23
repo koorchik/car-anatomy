@@ -1,6 +1,6 @@
 // The rows of the panel 'Setup' a car with a motor on each axle has in place of the device between its wheels: the
-// program that shares the thrust, the most torque of each motor, how far the torque lags behind its command and how hard
-// the motors brake the car. The masses and 'As from the factory' under them are the page's own (setup-panel.ts). Every
+// program that shares the thrust, the most torque of each motor, how far the torque lags behind its command, how hard the
+// motors brake the car and how much power the battery takes then. The masses and 'As from the factory' under them are the page's own (setup-panel.ts). Every
 // change goes through the page's edit(), so through editElectric(); the panel only shows what came out.
 
 import { ELECTRIC_RANGES, type ElectricNumber, type ElectricSetup } from '../../../drive-layout/edit-electric.ts';
@@ -21,7 +21,7 @@ export const modeName = (mode: SplitMode): string => MODE_NAMES[mode]();
 
 const MODE_NOTES: Record<SplitMode, () => string> = {
   load: () => t('Кожна вісь отримує ту частку сили, яку частку ваги вона зараз несе.'),
-  '50:50': () => t('Порівну, хоч би скільки ваги несла кожна вісь.'),
+  '50:50': () => t('Порівну, попри вагу на осях. Слабший мотор стримує обидва.'),
   rear: () => t('Передній мотор без струму: авто стає задньопривідним.'),
   front: () => t('Задній мотор без струму: авто стає передньопривідним.'),
 };
@@ -42,6 +42,7 @@ const LABELS: Record<ElectricNumber, () => string> = {
   rearNm: () => t('Найбільший момент заднього мотора'),
   lagS: () => t('Запізнення моменту'),
   regenG: () => t('Рекуперація без педалі'),
+  regenKw: () => t('Батарея приймає не більше'),
 };
 
 const slider = (key: ElectricNumber): string => {
@@ -94,6 +95,7 @@ export class ElectricPanel {
       rearNm: nm('rearNm'),
       lagS: [t('{n} мс', { n: num(1000 * electric.lagS) }), t('за цей час момент проходить 63 % шляху. Типове значення — оцінка за 10 мс, які Porsche називає для своїх моторів')],
       regenG: [t('{g} g', { g: num(electric.regenG, 2) }), t('так мотори сповільнюють авто, коли педаль відпущено. Типове значення — оцінка')],
+      regenKw: [t('{n} кВт', { n: num(electric.regenKw) }), t('що швидше їде авто, то більша потужність потрібна на те саме сповільнення. Типове значення — оцінка, і тут воно нічого не обмежує. Tesla своєї цифри не публікує, а сторонні джерела пишуть про 60–77 кВт у Model 3 (не звірено): з такою межею на швидкості авто гальмує слабше, ніж у місті')],
     };
     for (const key of NUMBERS) {
       const [value, note] = texts[key];
