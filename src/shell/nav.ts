@@ -147,6 +147,8 @@ export class ShellNav {
   private route: Route | null = null;
   /** The address whose table opens as soon as its page is here (tableOn). */
   private tableAt: string | null = null;
+  /** Counts the addresses shown: a table made for one does not open over the next. */
+  private visit = 0;
   readonly keys: KeyBinding[];
   /** What each section says of its page (SectionContext.title); set while that section is shown. */
   readonly title: { set(state: TitleState | null): void };
@@ -190,6 +192,7 @@ export class ShellNav {
   update(entry: SectionEntry, route: Route): void {
     this.entry = entry;
     this.route = route;
+    const visit = ++this.visit;
     const table = this.tableAt === formatRoute(route);
     this.tableAt = null;
     if (this.catalogues.has(entry.id)) {
@@ -203,7 +206,7 @@ export class ShellNav {
         this.catalogues.set(entry.id, catalogue);
         if (this.entry !== entry) return;
         this.render();
-        if (table) void this.openTable();
+        if (table && this.visit === visit) void this.openTable();
       },
       (error: unknown) => console.error(error),
     );
@@ -293,9 +296,10 @@ export class ShellNav {
     const catalogue = this.catalogue;
     const route = this.route;
     if (!catalogue || !route) return;
+    const visit = this.visit;
     const data = await catalogue.table();
     // Another page came while the cards were being made.
-    if (this.catalogue !== catalogue) return;
+    if (this.visit !== visit) return;
     const words = catalogue.words;
     this.el.tableHead.innerHTML = catalogueHeadHtml(words, catalogue.count(), data);
     this.el.table.show(allLabel(words, catalogue.count()), catalogueBodyHtml(data, catalogue.locate(route)));
