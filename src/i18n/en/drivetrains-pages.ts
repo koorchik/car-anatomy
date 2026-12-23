@@ -495,6 +495,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'кузов нахилився вбік': 'the body leans sideways',
   'Хід підвіски: RTI': 'Suspension travel: RTI',
   'Стільки тисячних колісної бази переднє колесо проїжджає вгору по рампі 20°, доки якесь колесо не відірветься. Білі риски на рампі — кожна сотня. Число дає модель підвіски.':
+  'Моменти інерції оцінено з маси, бази й колії за середніми відношеннями авто, які виміряла NHTSA. Де саме стоїть двигун, ця оцінка не знає, тож тут не видно, що важке посередині легше повернути.':
+    'The moments of inertia are estimated from the mass, the wheelbase and the track by the average ratios of cars NHTSA measured. Where the engine sits is unknown to that estimate, so it does not show here that weight in the middle is easier to turn.',
     'That many thousandths of the wheelbase is how far a front wheel drives up a 20° ramp before some wheel lifts. The white lines on the ramp mark every hundred. The figure comes from the suspension model.',
   'Своєї підвіски цього авто на сайті ще немає, тут типова.': 'The site does not have this car’s own suspension yet, so a typical one stands in.',
   'Водій відпускає зчеплення, щойно колесо зірвалося, і тримає двигун трохи вище холостих. Коли авто починає сповзати, передні гальма втримують його, доки привід не потягне сам. Диференціали осей в усіх кроках вільні: порівнюємо те, що стоїть між осями.':
