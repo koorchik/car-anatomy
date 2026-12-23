@@ -1,4 +1,4 @@
-// A driveline as the visitor sets it in the drivetrain designer (stage V9a; drivetrains plan, «Конструктор приводу»): a
+// A driveline as the visitor sets it in the drivetrain designer (stage V9a, the designer of the drivetrains plan): a
 // donor car of the section gives the body, the engine, the gearbox and the engine's place, and everything from there to
 // the wheels is the design's. Flat and plain, so a link carries it and one control sets one field; the suffix F or R
 // names the axle.
