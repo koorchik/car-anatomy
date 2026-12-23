@@ -25,3 +25,16 @@ export function electricLanes(car: CarBody, driveline: Driveline | undefined): P
   const both = { thrustN: fwd.thrustN + rwd.thrustN, powerW: fwd.powerW + rwd.powerW };
   return { fwd, rwd, ideal: both, split: both };
 }
+
+/** The driveline with the motor of one axle alone; the other axle's wheels roll. */
+export function withOneMotor(driveline: Driveline, axle: 'front' | 'rear'): Driveline {
+  if (!('motors' in driveline.power)) throw new Error(`${driveline.car}: no motors`);
+  const other = axle === 'front' ? 'rear' : 'front';
+  return { ...driveline, driven: axle, link: null, [other]: null, power: { motors: { ...driveline.power.motors, [other]: null } } };
+}
+
+/** What drives a lane of the race. Throws for a fixed split. */
+export function laneMotors(driveline: Driveline, lane: LaunchLane | 'own'): Driveline {
+  if (lane === 'split') throw new Error(`${driveline.car}: motors have no '${lane}' lane`);
+  return lane === 'fwd' ? withOneMotor(driveline, 'front') : lane === 'rwd' ? withOneMotor(driveline, 'rear') : driveline;
+}

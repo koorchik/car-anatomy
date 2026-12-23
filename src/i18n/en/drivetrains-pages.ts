@@ -555,4 +555,34 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'гальма': 'brakes',
   'Потік потужності: батарея {battery} кВт, передній мотор {front} кВт, задній {rear} кВт, авто штовхають {push} кВт':
     'Power flow: battery {battery} kW, front motor {front} kW, rear motor {rear} kW, {push} kW push the car',
+
+  // A car with motors at the start: both against one (launch-race.ts, launch-scene.ts)
+  'Обидва мотори': 'Both motors',
+  'з самим переднім мотором': 'with the front motor alone',
+  'із самим заднім мотором': 'with the rear motor alone',
+  'Два мотори проти одного': 'Two motors against one',
+  'Програма слідом за вагою дає більше задньому мотору. Розгін до сотні проти авто з обома моторами: {gaps}.':
+    'The program follows the weight and gives the rear motor more. To 100 km/h against the car with both motors: {gaps}.',
+  'Шини тримають до {both} g з обома моторами, {front} g з самим переднім і {rear} g із самим заднім: на снігу вирішує вага на ведучих колесах, а не потужність.':
+    'The tires hold up to {both} g with both motors, {front} g with the front one alone and {rear} g with the rear one alone: on snow the weight on the driven wheels decides, not the power.',
+  'Розгін до сотні проти авто з обома моторами: {gaps}.': 'To 100 km/h against the car with both motors: {gaps}.',
+  'Чому відрив не закінчується': 'Why the gap goes on growing',
+  'Шини тримають до {tyres} g, а обидва мотори разом дають {motors} g, тож авто рушає на повному моменті. Від {v} км/год тягу обмежує потужність.':
+    'The tires hold up to {tyres} g, and both motors together give {motors} g, so the car pulls away at full torque. From {v} km/h on the power limits the thrust.',
+  'Шини тримають до {tyres} g, а мотори дали б {motors} g, тож момент обмежує програма. Від {v} км/год тягу обмежує потужність.':
+    'The tires hold up to {tyres} g, and the motors would give {motors} g, so the program limits the torque. From {v} km/h on the power limits the thrust.',
+  'З одним мотором меншою стає й потужність, тому відрив росте на будь-якій швидкості. У повнопривідного авто з двигуном не так: там обидві осі ділять ту саму потужність.':
+    'With one motor there is less power too, so the gap grows at any speed. An all-wheel-drive car with an engine is not like that: there both axles share the same power.',
+  'Що обмежує тягу': 'What limits the thrust',
+  'шини тримають': 'the tires hold',
+  'обидва мотори разом дають': 'both motors together give',
+  'далі обмежує потужність, від': 'then the power limits it, from',
+  'Повна модель: мотори, програма, підвіска, ковзання шин.': 'The full model: motors, program, suspension, tire slip.',
+  'Мотори дають усе, шини мають запас': 'The motors give all they can, the tires have a reserve',
+  'Час — розрахунок цієї моделі для вибраних умов, а не цифра Tesla.': 'The time is this model’s calculation for the conditions chosen, not Tesla’s figure.',
+  'Інші авто — модель: той самий кузов із самим переднім або самим заднім мотором і його власною потужністю. Вагу знятого мотора не віднято.':
+    'The other cars are a model: the same body with the front or the rear motor alone and that motor’s own power. The weight of the motor taken off is not subtracted.',
+  'Старт: два мотори проти одного': 'Launch: two motors against one',
+  'Ніс опустився на {n}°.': 'The nose dropped by {n}°.',
+  'Розгін 0–100 км/год': '0–100 km/h',
 };

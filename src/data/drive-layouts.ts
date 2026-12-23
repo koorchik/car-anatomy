@@ -144,7 +144,7 @@ const EVERY_PAGE = LAYOUT_PAGES.map((p) => p.id);
 export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on', 'electric'] },
   // Not on hang-on: the GR Yaris has no chassis to drive (k2-chassis.ts).
-  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd'] },
+  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'electric'] },
   { id: 'corner', pages: EVERY_PAGE, shown: [] },
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
