@@ -99,10 +99,10 @@ describe('a unit put back from its designer', () => {
     expect(alike.p.chassis!.brakingM).toBeCloseTo(designer.chassis!.brakingM, 1);
     expect(note).toContain('маса й розподіл ваги');
     expect(note).not.toContain('шини');
-    expect(note).toContain('Шини теж із конструктора: 305/30 R20, сліки.');
+    expect(note).toContain('Шини взято з конструктора: 305/30 R20, сліки.');
     // Only the tyres changed: the suspension is the catalogue's, and the note still says whose the tyres are.
     expect(alike.p.build.suspension).toBeNull();
-    expect(alike.note).toContain('Шини теж із конструктора: 305/30 R20, сліки.');
+    expect(alike.note).toContain('Шини взято з конструктора: 305/30 R20, сліки.');
     expect(put(alike.p.build, { suspension: editChassis(units.suspension.suspension, { ...wide, barMmF: 27 }) }).note).toBe('В авто стоїть підвіска з конструктора.');
     const box = put(made, { gearbox: editGearboxDesign(units.gearbox.gearbox, { tyre: 'semi', massKg: 1000 }) });
     expect(box.p.build.tyre?.id).toBe('semi');

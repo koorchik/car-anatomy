@@ -67,7 +67,7 @@ export function putNote(p: PutPerformance, { unit, before }: Put): string {
   const said = [put];
   // The tyres came along with the unit, and they move the car's figures more than most units do.
   if (JSON.stringify(resolveBuild(before).tyre) !== JSON.stringify(p.build.tyre)) {
-    said.push(t('Шини теж із конструктора: {size}, {tyre}.', { size: drivenTyreSize(p.car), tyre: TYRE_NAMES[p.car.tyre.id].toLowerCase() }));
+    said.push(t('Шини взято з конструктора: {size}, {tyre}.', { size: drivenTyreSize(p.car), tyre: TYRE_NAMES[p.car.tyre.id].toLowerCase() }));
   }
   const left = refused ? [] : leftWithCar(p, unit);
   if (left.length) said.push(t('Не взято з конструктора, бо належить авто: {list}.', { list: left.join(', ') }));
