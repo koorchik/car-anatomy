@@ -4,6 +4,7 @@
 // volumes come out in litres. No DOM, no allocation per step.
 
 import type { PanShape, PanRect } from '../systems/sump.ts';
+import { Litres, SceneUnits } from '../shared/units.ts';
 import { CRANKCASE_CEIL } from './constants.ts';
 
 export const GRID_X = 12;
@@ -42,8 +43,8 @@ export interface PanGrid {
   /** The rest. */
   outside: PanRegion;
   /** Column size. */
-  dx: number;
-  dz: number;
+  dx: SceneUnits;
+  dz: SceneUnits;
 }
 
 /** The columns of a pan. On a dry sump `all` is its shallow pan. */
@@ -74,11 +75,11 @@ export function panGrid(shape: PanShape, nx = GRID_X, nz = GRID_Z): PanGrid {
       (inBox ? box : outside).push(cell);
     }
   }
-  return { all: region(all, dx * dz), box: region(box, dx * dz), outside: region(outside, dx * dz), dx, dz };
+  return { all: region(all, dx * dz), box: region(box, dx * dz), outside: region(outside, dx * dz), dx: SceneUnits(dx), dz: SceneUnits(dz) };
 }
 
-/** Oil under the plane y = h + sx·x + sz·z in a region, litres. */
-export function volumeUnder(r: PanRegion, h: number, sx: number, sz: number): number {
+/** Oil under the plane y = h + sx·x + sz·z in a region. */
+export function volumeUnder(r: PanRegion, h: SceneUnits, sx: number, sz: number): Litres {
   let v = 0;
   for (let i = 0; i < r.count; i++) {
     const d = h + sx * r.x[i]! + sz * r.z[i]! - r.floor[i]!;
@@ -86,31 +87,31 @@ export function volumeUnder(r: PanRegion, h: number, sx: number, sz: number): nu
     const cap = r.ceil[i]! - r.floor[i]!;
     v += d < cap ? d : cap;
   }
-  return v * r.area;
+  return (v * r.area) as Litres;
 }
 
-/** Most the region holds, litres. */
-export function capacity(r: PanRegion): number {
+/** Most the region holds. */
+export function capacity(r: PanRegion): Litres {
   let v = 0;
   for (let i = 0; i < r.count; i++) v += r.ceil[i]! - r.floor[i]!;
-  return v * r.area;
+  return Litres(v * r.area);
 }
 
 /** Scratch for one solve, reused. */
 export interface LevelSolve {
-  h: number;
+  h: SceneUnits;
   /** Area of the surface, columns neither dry nor full. */
   wetArea: number;
   iterations: number;
 }
 
-export const newLevelSolve = (): LevelSolve => ({ h: 0, wetArea: 0, iterations: 0 });
+export const newLevelSolve = (): LevelSolve => ({ h: SceneUnits(0), wetArea: 0, iterations: 0 });
 
 /**
  * Level h of a volume under a plane of slope (sx, sz), starting from `guess`. Writes into `out`. A volume of zero or
  * more than the region holds gives the bottom or the top of the bracket.
  */
-export function solveLevel(r: PanRegion, volume: number, sx: number, sz: number, guess: number, out: LevelSolve): void {
+export function solveLevel(r: PanRegion, volume: Litres, sx: number, sz: number, guess: SceneUnits, out: LevelSolve): void {
   let lo = Infinity;
   let hi = -Infinity;
   for (let i = 0; i < r.count; i++) {
@@ -122,11 +123,11 @@ export function solveLevel(r: PanRegion, volume: number, sx: number, sz: number,
   }
   out.iterations = 0;
   if (r.count === 0 || volume <= 0) {
-    out.h = lo;
+    out.h = lo as SceneUnits;
     out.wetArea = 0;
     return;
   }
-  let h = Math.min(hi, Math.max(lo, guess));
+  let h: number = Math.min(hi, Math.max(lo, guess));
   for (let it = 0; it < 60; it++) {
     out.iterations = it + 1;
     let v = 0;
@@ -146,7 +147,7 @@ export function solveLevel(r: PanRegion, volume: number, sx: number, sz: number,
     if (err > 0) hi = h;
     else lo = h;
     if (Math.abs(err) < 1e-7 || hi - lo < 1e-9) {
-      out.h = h;
+      out.h = h as SceneUnits;
       out.wetArea = wet;
       return;
     }
@@ -155,12 +156,19 @@ export function solveLevel(r: PanRegion, volume: number, sx: number, sz: number,
     if (!(next > lo && next < hi)) next = (lo + hi) / 2;
     h = next;
   }
-  out.h = h;
+  out.h = h as SceneUnits;
   out.wetArea = 0;
 }
 
+/** Size of the oil as it lies. */
+export interface WettedSize {
+  lengthX: SceneUnits;
+  lengthZ: SceneUnits;
+  depth: SceneUnits;
+}
+
 /** Extent of the wetted columns along x and z, and their mean depth: what the slosh frequency is worked out from. */
-export function wettedSize(r: PanRegion, h: number, sx: number, sz: number, out: { lengthX: number; lengthZ: number; depth: number }, dx: number, dz: number): void {
+export function wettedSize(r: PanRegion, h: SceneUnits, sx: number, sz: number, out: WettedSize, dx: SceneUnits, dz: SceneUnits): void {
   let x0 = Infinity;
   let x1 = -Infinity;
   let z0 = Infinity;
@@ -183,10 +191,10 @@ export function wettedSize(r: PanRegion, h: number, sx: number, sz: number, out:
   if (n === 0) {
     out.lengthX = dx;
     out.lengthZ = dz;
-    out.depth = 0;
+    out.depth = 0 as SceneUnits;
     return;
   }
-  out.lengthX = x1 - x0 + dx;
-  out.lengthZ = z1 - z0 + dz;
-  out.depth = v / n;
+  out.lengthX = (x1 - x0 + dx) as SceneUnits;
+  out.lengthZ = (z1 - z0 + dz) as SceneUnits;
+  out.depth = (v / n) as SceneUnits;
 }

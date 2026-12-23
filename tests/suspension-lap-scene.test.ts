@@ -11,6 +11,7 @@ import { momentKind, newWheelGrip, OVERFULL, wheelGrip, wheelGripAt } from '../s
 import { G } from '../src/vehicle/constants.ts';
 import { timeAtDistance } from '../src/vehicle/lap.ts';
 import { TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { Metres } from '../src/shared/units.ts';
 import { lapSceneData, type LapSceneData } from '../src/ui/suspensions/lap-job.ts';
 
 const cache = new Map<string, LapSceneData>();
@@ -128,7 +129,7 @@ describe('the lap scene', () => {
             expect(Math.min(ds, length - ds)).toBeGreaterThanOrEqual(150);
           }
           // The moment's time is the trace's at its place: a link by distance lands on it.
-          expect(timeAtDistance(lap.trace, m[i]!.s)).toBeCloseTo(m[i]!.time, 6);
+          expect(timeAtDistance(lap.trace, Metres(m[i]!.s))).toBeCloseTo(m[i]!.time, 6);
           expect(m[i]!.sector).toBeGreaterThanOrEqual(0);
         }
       }
