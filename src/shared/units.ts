@@ -66,6 +66,10 @@ export type SceneUnits = Quantity<'scene'>;
 export const SceneUnits = same as Maker<SceneUnits>;
 export type Litres = Quantity<'L'>;
 export const Litres = same as Maker<Litres>;
+export type SquareMetres = Quantity<'m²'>;
+export const SquareMetres = same as Maker<SquareMetres>;
+export type CubicMetres = Quantity<'m³'>;
+export const CubicMetres = same as Maker<CubicMetres>;
 
 // Time.
 export type Seconds = Quantity<'s'>;
@@ -103,6 +107,11 @@ export type NewtonMetres = Quantity<'N·m'>;
 export const NewtonMetres = same as Maker<NewtonMetres>;
 export type Watts = Quantity<'W'>;
 export const Watts = same as Maker<Watts>;
+export type Joules = Quantity<'J'>;
+export const Joules = same as Maker<Joules>;
+/** A fuel's heating value, a gas's enthalpy. */
+export type JoulesPerKg = Quantity<'J/kg'>;
+export const JoulesPerKg = same as Maker<JoulesPerKg>;
 /** Metric horsepower, 75 kgf·m/s. */
 export type MetricHp = Quantity<'hp'>;
 export const MetricHp = same as Maker<MetricHp>;
@@ -121,8 +130,13 @@ export type LitresPerS = Quantity<'L/s'>;
 export const LitresPerS = same as Maker<LitresPerS>;
 export type LitresPerMin = Quantity<'L/min'>;
 export const LitresPerMin = same as Maker<LitresPerMin>;
+export type KgPerS = Quantity<'kg/s'>;
+export const KgPerS = same as Maker<KgPerS>;
 export type Celsius = Quantity<'°C'>;
 export const Celsius = same as Maker<Celsius>;
+/** Temperature from absolute zero. */
+export type Kelvin = Quantity<'K'>;
+export const Kelvin = same as Maker<Kelvin>;
 
 // Factors for the inside of a formula. The name reads as the unit it gives per the unit it takes, so that the inverse
 // one cannot hide under it, as it did under DEG and RPM.
@@ -135,6 +149,8 @@ export const SCENE_PER_MM = 0.01;
 export const M_PER_SCENE = 0.1;
 export const MM_PER_SCENE = 100;
 export const PA_PER_BAR = 1e5;
+/** Kelvin at 0 °C. */
+export const K_AT_0_C = 273.15;
 /** Standard gravity as the whole site takes it, m/s². */
 export const G = MetresPerS2(9.81);
 
@@ -150,6 +166,9 @@ export const mmToScene = (d: Millimetres): SceneUnits => SceneUnits(d * SCENE_PE
 export const sceneToM = (d: SceneUnits): Metres => Metres(d * M_PER_SCENE);
 export const sceneToMm = (d: SceneUnits): Millimetres => Millimetres(d * MM_PER_SCENE);
 export const paToBar = (p: Pascals): Bar => (p / PA_PER_BAR) as Bar;
+export const barToPa = (p: Bar): Pascals => Pascals(p * PA_PER_BAR);
+export const celsiusToKelvin = (t: Celsius): Kelvin => Kelvin(t + K_AT_0_C);
+export const kelvinToCelsius = (t: Kelvin): Celsius => Celsius(t - K_AT_0_C);
 export const perMinToPerS = (q: LitresPerMin): LitresPerS => LitresPerS(q / 60);
 export const perSToPerMin = (q: LitresPerS): LitresPerMin => LitresPerMin(q * 60);
 
