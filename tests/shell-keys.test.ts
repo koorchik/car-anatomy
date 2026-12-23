@@ -37,6 +37,8 @@ interface FakeElement {
   tagName: string;
   type?: string;
   visible: boolean;
+  clicks: number;
+  click(): void;
   matches(selector: string): boolean;
   closest(selector: string): unknown;
 }
@@ -47,6 +49,10 @@ function el(tagName: string, more: { type?: string; scroller?: { scrollHeight: n
     tagName,
     type: more.type,
     visible: false,
+    clicks: 0,
+    click() {
+      this.clicks++;
+    },
     matches(selector) {
       return selector === ':focus-visible' && this.visible;
     },
@@ -184,6 +190,33 @@ describe('ShellKeys', () => {
       press('Space', button);
       expect(log, `${tag} clicked`).toEqual(['gas', 'gas']);
     }
+  });
+
+  it('follows a link the keyboard has reached with Space, once, and pages down in an article that scrolls', () => {
+    const { keys, log, press, focus, binding, state } = setup();
+    keys.bind('engines', [binding('gas', ['Space'], { reach: 'controls' })]);
+    keys.use(['engines']);
+    const link = el('A');
+    focus(link, true);
+    press('Space', link);
+    press('Space', link, { repeat: true });
+    expect(link.clicks).toBe(1);
+    // A button is the browser's to press, and a link in the text or in the table's list scrolls them.
+    const button = el('BUTTON');
+    focus(button, true);
+    press('Space', button);
+    const inText = el('A', { scroller: { scrollHeight: 2000, clientHeight: 500 } });
+    focus(inText, true);
+    press('Space', inText);
+    state.blocked = true;
+    focus(link, true);
+    press('Space', link);
+    expect([button.clicks, inText.clicks, link.clicks]).toEqual([0, 0, 1]);
+    // Clicked with the mouse, it leaves Space to the gas.
+    state.blocked = false;
+    focus(link, false);
+    press('Space', link);
+    expect([log, link.clicks]).toEqual([['gas'], 1]);
   });
 
   it('does not let the browser press a button with a Space the page took, and does with one it left', () => {

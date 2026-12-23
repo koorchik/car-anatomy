@@ -51,6 +51,15 @@ function scrolls(target: EventTarget | null): boolean {
   return box !== null && box.scrollHeight > box.clientHeight;
 }
 
+/**
+ * The link Space follows, or null. A browser follows a link on Enter alone, but the site's links are its tabs, chips
+ * and neighbours and look like its buttons, so Space on one the keyboard has reached must not be a dead key. In a text
+ * that scrolls it pages down, as it does natively.
+ */
+function linkOf(target: EventTarget | null): HTMLElement | null {
+  return scrolls(target) ? null : (target as Element).closest<HTMLElement>('a[href]');
+}
+
 function focusOf(target: EventTarget | null): Focus {
   const el = target as HTMLInputElement | null;
   if (!el || !el.tagName) return 'page';
@@ -171,6 +180,12 @@ export class ShellKeys implements KeyMap {
     const blocked = this.blocked();
     const code = codeOf(event);
     const kept = keeps(event.target, focus, code, this.byKeyboard);
+    const link = kept && !blocked && focus === 'button' ? linkOf(event.target) : null;
+    if (link && code === 'Space') {
+      event.preventDefault();
+      if (!event.repeat) link.click();
+      return;
+    }
     for (const binding of this.listening()) {
       if (!binding.codes.includes(code) || !reaches(binding.reach ?? 'page', focus, blocked, kept)) continue;
       if (binding.down(event) === false) continue;
