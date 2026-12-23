@@ -335,10 +335,11 @@ export class PairMotionPage {
   }
 
   private edit(change: Partial<MotionSetup>, delayMs: number): void {
-    // What the visitor sets is no longer the step's.
+    // What the visitor sets is no longer the step's, and the step's own tyres go with it.
+    const alike = this.kept?.alike ?? this.setup.alike;
     this.kept = null;
     if (this.step) this.ctx.demos.open(null);
-    this.change(change, delayMs);
+    this.change({ alike, ...change }, delayMs);
   }
 
   private change(change: Partial<MotionSetup>, delayMs: number): void {

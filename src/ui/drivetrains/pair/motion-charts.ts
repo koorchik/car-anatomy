@@ -135,14 +135,16 @@ export class SlipStrip extends DashCanvas {
         g.fillRect(left, y + 1.5, right - left, row - 3);
         // A run of samples of one colour at a time; red from the peak itself, where the mark of the first slip stands.
         const colourOf = (v: number): string => (v > 1 ? DRIVE_OVERLAY.slipPast : v > SLIP_NEAR ? DRIVE_OVERLAY.slipNear : DRIVE_OVERLAY.slipBelow);
-        for (let i = 0, from = 0; i < values.length; i++) {
+        // The picture ends as the first car is over the line; the other one's record goes on.
+        const until = Math.min(values.length, Math.ceil(model.endS / car.slip.sampleS));
+        for (let i = 0, from = 0; i < until; i++) {
           const colour = colourOf(values[i]!);
-          if (i + 1 < values.length && colourOf(values[i + 1]!) === colour) continue;
+          if (i + 1 < until && colourOf(values[i + 1]!) === colour) continue;
           g.fillStyle = colour;
           g.fillRect(x(from * car.slip.sampleS), y + 1.5, Math.max(1.5, x(Math.min(model.endS, (i + 1) * car.slip.sampleS)) - x(from * car.slip.sampleS)), row - 3);
           from = i + 1;
         }
-        if (first === null) return;
+        if (first === null || first > model.endS) return;
         const px = x(first);
         this.line(px, y, px, y + row, bone, 2);
         // The times of two marks near each other stand in rows of their own.
@@ -196,6 +198,8 @@ export interface MapModel {
 }
 
 const EDGE_PX = 12;
+/** Left of the gas's mark the cars come up to it. */
+const COMING_PX = 22;
 /** A car on the map, m. */
 const CAR_M = [4.6, 1.9] as const;
 
@@ -204,6 +208,8 @@ export class TrailMap extends DashCanvas {
   private scale = 1;
   /** The plane turned so that the way goes across the picture, and where its corner is. */
   private turn = { c: 1, s: 0, x: 0, y: 0 };
+  /** The ways on the picture, `x, y` px a sample: laid once, drawn every frame. */
+  private ways: readonly Float32Array[] = [];
 
   set(model: MapModel | null): void {
     this.model = model;
@@ -233,10 +239,15 @@ export class TrailMap extends DashCanvas {
     };
     for (const { path } of model.cars) for (let i = model.from; i <= Math.min(model.to, path.length / 2 - 1); i++) take(path[2 * i]!, path[2 * i + 1]!);
     // Names at the ends need some room on the right.
-    const [w, h] = [this.width - 2 * EDGE_PX - 60, this.height - 2 * EDGE_PX];
+    const [w, h] = [this.width - 2 * EDGE_PX - COMING_PX - 60, this.height - 2 * EDGE_PX];
     this.scale = Math.max(0.1, Math.min(w / Math.max(4, x1 - x0), h / Math.max(4, y1 - y0)));
     // Left is up on the plane, as it is for one who looks along the way.
-    this.turn = { c, s, x: EDGE_PX - x0 * this.scale + (w - (x1 - x0) * this.scale) / 2, y: EDGE_PX + y1 * this.scale + (h - (y1 - y0) * this.scale) / 2 };
+    this.turn = { c, s, x: EDGE_PX + COMING_PX - x0 * this.scale + (w - (x1 - x0) * this.scale) / 2, y: EDGE_PX + y1 * this.scale + (h - (y1 - y0) * this.scale) / 2 };
+    this.ways = model.cars.map(({ path }) => {
+      const way = new Float32Array(path.length);
+      for (let i = 0; i < path.length; i += 2) [way[i], way[i + 1]] = this.at(path[i]!, path[i + 1]!);
+      return way;
+    });
   }
 
   private at(px: number, py: number): [number, number] {
@@ -248,7 +259,7 @@ export class TrailMap extends DashCanvas {
     const { g, model, width, height } = this;
     if (width < 80 || height < 50) return;
     g.clearRect(0, 0, width, height);
-    if (!model) return;
+    if (!model || !this.ways.length) return;
     const { bone, dim } = this.inks;
     g.font = `12px ${FONT}`;
     // The circle both were on.
@@ -261,18 +272,22 @@ export class TrailMap extends DashCanvas {
     g.stroke();
     g.setLineDash([]);
     const now = t0 / model.sampleS;
-    for (const { path, colour } of model.cars) {
-      const last = Math.min(model.to, path.length / 2 - 1);
+    model.cars.forEach(({ colour }, c) => {
+      const way = this.ways[c]!;
+      const last = Math.min(model.to, way.length / 2 - 1);
       for (const [until, alpha, thick] of [[last, 0.35, 1.5], [Math.min(last, Math.floor(now)), 1, 3]] as const) {
         g.globalAlpha = alpha;
         g.strokeStyle = colour;
         g.lineWidth = thick;
         g.beginPath();
-        for (let i = model.from; i <= until; i++) g[i === model.from ? 'moveTo' : 'lineTo'](...this.at(path[2 * i]!, path[2 * i + 1]!));
+        for (let i = model.from; i <= until; i++) {
+          if (i === model.from) g.moveTo(way[2 * i]!, way[2 * i + 1]!);
+          else g.lineTo(way[2 * i]!, way[2 * i + 1]!);
+        }
         g.stroke();
       }
       g.globalAlpha = 1;
-    }
+    });
     const [gx, gy] = this.at(model.cars[0].path[2 * model.from]!, model.cars[0].path[2 * model.from + 1]!);
     g.fillStyle = POWER;
     g.beginPath();
