@@ -180,7 +180,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Шестерні ділять момент у сталій пропорції: вісь на льоду лишає без тяги й другу.':
     'The gears split the torque in a fixed proportion: an axle on ice leaves the other one without drive too.',
   'Обидва вали крутяться як один: тягне та вісь, що тримає.': 'Both shafts turn as one: the axle that grips does the pulling.',
-  'Вісь, що тримає, отримує до {n} раз більший момент. На цьому авто такого немає.':
+  'Вісь, що тримає, отримує до {n} разів більший момент. На цьому авто такого немає.':
     'The axle that grips gets up to {n} times the torque. This car does not have one.',
   'Передня вісь тягне завжди, задня через муфту. На цьому авто такої немає.':
     'The front axle always pulls, the rear one through the coupling. This car does not have one.',

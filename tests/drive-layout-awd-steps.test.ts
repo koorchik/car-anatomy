@@ -118,6 +118,15 @@ describe('demonstration 14', () => {
     expect(numbers(line)).toBeGreaterThanOrEqual(8);
   });
 
+  it('step 1 keeps what it found while the front wheels spun, once the car has caught up with the engine', () => {
+    const told: string[] = [];
+    run(0, 12, (_r, line) => void (line && told.push(line)));
+    const last = told.at(-1)!;
+    const ax = Number(/Прискорення (-?[\d,]+)/.exec(last)?.[1]?.replace(',', '.'));
+    expect(ax, last).toBeGreaterThan(0.6);
+    expect(ax, last).toBeLessThan(0.7);
+  });
+
   it('step 2, the limit plus 2 points with the centre open: the car never climbs', () => {
     let top = 0;
     const { rig, line } = run(1, 10, (r) => {

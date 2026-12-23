@@ -35,6 +35,11 @@ export const LEVEL_PHASE_S = 4;
 /** Step 1 is read once the clutch is up and the front has spun up. */
 export const LEVEL_READ_S = AWD_CLUTCH_CLOSE_S + 1;
 /**
+ * Below this creep of the front wheels, m/s, the line of step 1 stays as it was: the car has nearly caught up with the held
+ * engine, its tyres pass the peak of the ice and grip, and after that it only rolls.
+ */
+export const LEVEL_SPUN_MS = 1;
+/**
  * Step 3 counts the front axle as spinning once a front wheel runs this much faster than the road, m/s: on the demo's
  * hill the front tyres reach their ice peak at about this creep (0.1 s after the clutch starts to close). At 0.5 m/s
  * the coupling's pump has long felt the slip and is nearly at half capacity, so the delay shown would be a few
@@ -160,6 +165,7 @@ export function awdDemo(f: AwdDemoFacts): AwdDemoStep[] {
       result: ({ rig }) => {
         if (!rig) return '';
         if (rig.time < LEVEL_READ_S) return starting(rig, false);
+        if (Math.max(rig.slip[0], rig.slip[1]) < LEVEL_SPUN_MS) return '';
         const k = (1 - sf) / sf;
         const calc = (front(rig) * (1 + k) - f.rollN) / f.meqKg;
         return t('Прискорення {a} м/с²; за формулою ({front} · (1 + {k}) − {roll}) / {m} = {calc} м/с². Передні колеса тягнуть {front} Н, задні {rear} Н.', {
