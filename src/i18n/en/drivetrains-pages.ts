@@ -155,6 +155,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Момент тікає в колеса, що висять: авто стоїть': 'The torque escapes into the wheels in the air: the car stands still',
   'Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушайте, а потім поставте передню вісь на лід.':
     'The gears between the axles split the torque {split}, whatever is under the wheels. Drive off, and then put the front axle on ice.',
+  'Муфту DCCD відпущено, тож шестерні лише ділять момент {split}. Рушайте, поставте передню вісь на лід, а потім підніміть рівень DCCD на вкладці «Налаштувати».':
+    'The DCCD clutch is released, so the gears only split the torque {split}. Drive off, put the front axle on ice, and then raise the DCCD level on the “Setup” tab.',
   'Шестерні між осями ділять момент {split}, але блокування віддає більше тій осі, що тримає. Рушайте, а потім поставте передню вісь на лід.':
     'The gears between the axles split the torque {split}, but the locking gives more to the axle that grips. Drive off, and then put the front axle on ice.',
   'Обидва вали крутяться як один, тож тягне та вісь, що тримає. Рушайте, а потім поставте передню вісь на лід.':
