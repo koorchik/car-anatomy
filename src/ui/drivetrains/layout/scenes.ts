@@ -6,6 +6,7 @@ import { t } from '../../../i18n/t.ts';
 import { FlowScene } from './flow-scene.ts';
 import { LaunchScene } from './launch-scene.ts';
 import type { LayoutScene } from './scene.ts';
+import { SteerScene } from './steer-scene.ts';
 
 export interface SceneModule {
   readonly id: SceneId;
@@ -16,4 +17,5 @@ export interface SceneModule {
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'flow', label: () => t('Потік потужності'), make: () => new FlowScene() },
   { id: 'launch', label: () => t('Старт'), make: () => new LaunchScene() },
+  { id: 'steer', label: () => t('Тягне кермо'), make: () => new SteerScene() },
 ];

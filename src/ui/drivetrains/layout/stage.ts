@@ -11,6 +11,7 @@ import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
 import { buildEngine } from '../../../engine/kinematics.ts';
 import { t } from '../../../i18n/t.ts';
+import { toScene } from '../../../scene/car/car-frame.ts';
 import { drawCalls } from '../../../scene/car/detail.ts';
 import { DrivelineModel } from '../../../scene/driveline/model.ts';
 import { DrivelineOverlays, OVERLAY_LAYERS, overlayRoom, type OverlayLayer } from '../../../scene/driveline/overlays.ts';
@@ -71,6 +72,21 @@ export interface LayoutStageOptions {
   labels: HTMLElement;
   fullNm: { half: number; prop: number };
   stiffness: { half: number; prop: number };
+  /** The driven axle's inner joints in place of the record's, for a scene that tries other halfshafts. */
+  innerJoints?: readonly [Vec3, Vec3];
+}
+
+/** How a scene looks at the car: from where, and at which part of it, between two points of the car's front-axle frame, m. */
+export interface CloseUp {
+  home: readonly [number, number, number];
+  from: Vec3;
+  to: Vec3;
+}
+
+/** What a scene draws over the car beside the overlays, in their frame, with a label of its own. */
+export interface StageExtra {
+  readonly group: THREE.Group;
+  readonly labelAt: THREE.Vector3;
 }
 
 export class LayoutStage {
@@ -87,18 +103,22 @@ export class LayoutStage {
   private readonly partner: readonly number[];
   /** Where each label's shaft is on the screen this frame. */
   private readonly screen: readonly THREE.Vector3[];
+  private readonly extraAt = new THREE.Vector3();
   private apart = false;
   /** Draw calls a scene adds beside the model, for the phone's budget. */
   private extraCalls = 0;
   private view: ViewMode = 'xray';
   /** Turned off as a whole by the page's switch. */
   private on = true;
+  private extra: { on: StageExtra; tag: HTMLElement } | null = null;
+  private readonly labels: HTMLElement;
 
-  constructor({ records, parts, phone, labels, fullNm, stiffness }: LayoutStageOptions) {
+  constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints }: LayoutStageOptions) {
     const { car, driveline } = records;
     const engine = buildEngine(engineById(car.engine)!);
     this.phone = phone;
-    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox) }, { quality: phone ? 'low' : 'high' }), { parts });
+    this.labels = labels;
+    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high' }), { parts });
     const { plan } = this.model;
     const base = overlayCarOf(car, shaftsOf(plan, fullNm, stiffness), clutchesOf(plan, engine));
     this.weightN = drivingMassKg(car) * G;
@@ -121,10 +141,21 @@ export class LayoutStage {
     labels.replaceChildren(...this.tags);
   }
 
-  /** Puts the model on the stage, framed the way every layout page is. */
-  show(stage: Stage): void {
-    stage.setModel(this.model, { home: HOME, fitScale: this.phone ? FIT_PHONE : FIT });
+  /**
+   * Puts the model on the stage, framed the way every layout page is, or as a scene looks at it. With `keep` the camera
+   * stays where the visitor has it: the same car with another part in it.
+   */
+  show(stage: Stage, { keep = false, closeUp = null }: { keep?: boolean; closeUp?: CloseUp | null } = {}): void {
+    const { camera, controls } = stage;
+    const was = keep ? { at: camera.position.clone(), to: controls.target.clone(), min: controls.minDistance, max: controls.maxDistance } : null;
+    stage.setModel(this.model, { home: closeUp?.home ?? HOME, fitScale: this.phone ? FIT_PHONE : FIT, keepCamera: keep });
     stage.setGround({ y: GROUND_Y });
+    if (was) {
+      camera.position.copy(was.at);
+      controls.target.copy(was.to);
+      controls.minDistance = was.min;
+      controls.maxDistance = was.max;
+    } else if (closeUp) this.look(stage, closeUp);
     this.fit();
   }
 
@@ -135,13 +166,46 @@ export class LayoutStage {
     this.fit();
   }
 
-  /** The draw calls a phone has left beside the model as it is drawn now, without the overlays. */
-  room(): number {
+  /** The same model as another scene looks at it. */
+  aim(stage: Stage, closeUp: CloseUp | null): void {
+    // setModel disposes the model on the stage, this very one, unless it was taken off first.
+    stage.release(this.model);
+    this.show(stage, { closeUp });
+  }
+
+  /** Brings the part of the car a scene is about to fill the free area. */
+  look(stage: Stage, { from, to }: CloseUp): void {
     const { group } = this.overlays;
-    this.model.group.remove(group);
-    const calls = drawCalls(this.model.group);
-    this.model.group.add(group);
-    return overlayRoom(calls);
+    group.updateWorldMatrix(true, false);
+    const corner = (p: Vec3): THREE.Vector3 => group.localToWorld(toScene(p));
+    stage.focus(new THREE.Box3().setFromPoints([corner(from), corner(to)]), { durationS: 0 });
+  }
+
+  /** Draws a scene's own group with the overlays, or takes it off again (null). The scene disposes it. */
+  attach(extra: StageExtra | null): void {
+    if (this.extra) {
+      this.model.group.remove(this.extra.on.group);
+      this.extra.tag.remove();
+      this.extra = null;
+    }
+    if (extra) {
+      const { group } = this.overlays;
+      extra.group.position.copy(group.position);
+      extra.group.quaternion.copy(group.quaternion);
+      extra.group.visible = group.visible;
+      this.model.group.add(extra.group);
+      const tag = document.createElement('span');
+      tag.className = 'dlp-shaft dlp-extra';
+      tag.hidden = true;
+      this.labels.append(tag);
+      this.extra = { on: extra, tag };
+    }
+    this.fit();
+  }
+
+  /** What the scene's own label says. */
+  captionExtra(text: string): void {
+    if (this.extra && this.extra.tag.textContent !== text) this.extra.tag.textContent = text;
   }
 
   /** The share of the weight on the front axle, which the ticks at rest stand at. */
@@ -159,12 +223,18 @@ export class LayoutStage {
   setExplode(x: number): void {
     this.model.setExplode(x);
     this.apart = x > APART;
-    this.overlays.group.visible = this.on && !this.apart;
+    this.showOverlays();
   }
 
   setOverlays(on: boolean): void {
     this.on = on;
-    this.overlays.group.visible = on && !this.apart;
+    this.showOverlays();
+  }
+
+  private showOverlays(): void {
+    const shown = this.on && !this.apart;
+    this.overlays.group.visible = shown;
+    if (this.extra) this.extra.on.group.visible = shown;
   }
 
   setLayer(layer: OverlayLayer, on: boolean): void {
@@ -207,9 +277,18 @@ export class LayoutStage {
       // The two halfshafts of an axle meet at the differential: their labels lean outwards, apart.
       const lean = at.x < other.x ? -80 : at.x > other.x ? -20 : -50;
       // A propshaft's middle is close to them on the screen: its label hangs under the shaft.
-      const rise = this.partner[i] === i ? 40 : -140;
+      // So does a halfshaft's where a scene draws its own arrows over it.
+      const rise = this.partner[i] === i ? 40 : this.extra ? 60 : -140;
       tag.style.transform = `translate(${(box.left + ((at.x + 1) / 2) * box.width).toFixed(1)}px, ${(box.top + ((1 - at.y) / 2) * box.height).toFixed(1)}px) translate(${lean}%, ${rise}%)`;
     });
+    if (!this.extra) return;
+    const { on, tag } = this.extra;
+    // It belongs to an arrow drawn over everything, so every view shows it.
+    const seen = this.on && !this.apart;
+    if (tag.hidden === seen) tag.hidden = !seen;
+    if (!seen) return;
+    const at = on.group.localToWorld(this.extraAt.copy(on.labelAt)).project(camera);
+    tag.style.transform = `translate(${(box.left + ((at.x + 1) / 2) * box.width).toFixed(1)}px, ${(box.top + ((1 - at.y) / 2) * box.height).toFixed(1)}px) translate(-50%, -150%)`;
   }
 
   /** Takes the model off the stage: another page or section needs it. */
@@ -221,6 +300,7 @@ export class LayoutStage {
 
   /** What the shell's stage does not know of: it disposes the model itself when another one takes its place. */
   dispose(): void {
+    this.attach(null);
     this.overlays.dispose();
     for (const tag of this.tags) tag.remove();
   }
