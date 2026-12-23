@@ -132,7 +132,10 @@ describe('the table of all the cars', async () => {
   it('has a card for every car record, as many as the button says', () => {
     expect(data.cards).toHaveLength(CAR_LIST.length);
     expect(CAR_CATALOGUE.count()).toBe(CAR_LIST.length);
-    for (const car of CAR_LIST) expect(cardOf(car.id).title, car.id).toBe(car.name);
+    for (const car of CAR_LIST) {
+      expect(cardOf(car.id).title, car.id).toBe(car.name);
+      expect(cardOf(car.id).sub, `${car.id}: years with a dash, as on the home page`).toMatch(/^\d{4}–(\d{4})?$/);
+    }
     expect(new Set(data.cards.map((card) => card.id)).size).toBe(CAR_LIST.length);
   });
 

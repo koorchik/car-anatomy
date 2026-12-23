@@ -5,7 +5,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   // controls.ts
   'Авто-донор': 'Donor car',
   'Донор': 'Donor car',
-  'Донорів {n} з {all}: лише для них є кузов, відсік і привід.': 'Donor cars: {n} of {all}, those with a body, a bay and a drivetrain.',
+  'Донорів {n} з {all}: лише для них є кузов, відсік і привід.': 'Only {n} of {all} cars have a body, engine bay and drivetrain.',
   'Коробка передач': 'Transmission',
   'Двигун із конструктора': 'Engine from the designer',
   'Власна коробка авто': "The car's own transmission",

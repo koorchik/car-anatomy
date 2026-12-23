@@ -99,8 +99,8 @@ export const CAR_EN: Record<string, string> = {
   'Попереднє або наступне авто': 'Previous or next car',
   'інше авто': 'another car',
   'Цілком: {whole}, вузлами: {parts}. Цілком відкривається авто, кожна система якого вже має свою модель; решта веде до своїх вузлів у розділах.':
-    'As a whole: {whole}, by its parts: {parts}. A car opens as a whole once every system of it has its own model; the rest lead to their parts in the sections.',
-  'Відкриваються цілком': 'Open as a whole car',
+    'Whole cars: {whole}, cars by their parts: {parts}. A car opens whole once every one of its systems has its own model; the rest lead to their parts in the sections.',
+  'Відкриваються цілком': 'Open as whole cars',
   'Є окремі вузли': 'Separate parts only',
   'Двигун, модель конструктора': 'Engine, the designer’s model',
   'Привід': 'Driven wheels',

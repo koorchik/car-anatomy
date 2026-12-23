@@ -76,7 +76,7 @@ export function allCarsTable(pages: PageIndex): CatalogueTableData {
       id: car.id,
       href: whole ? `#/car/${car.id}` : null,
       title: car.name,
-      sub: car.years,
+      sub: car.years.replace('-', '–'),
       group: whole ? t('Відкриваються цілком') : t('Є окремі вузли'),
       glyph: whole ? sketch(car) : undefined,
       numbers: [
