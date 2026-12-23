@@ -1347,7 +1347,7 @@
   align-items: flex-end;
 }
 
-/* Two by two beside a wide title block, and always so on a phone, where the four names do not fit one line. */
+/* Two by two beside a wide title block; a phone's menu has its own grid of them below. */
 .tool-systems.pairs .systems-toggles {
   display: grid;
   grid-template-columns: auto auto;

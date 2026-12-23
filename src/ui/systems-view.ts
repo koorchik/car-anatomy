@@ -113,6 +113,9 @@ export class SystemsView {
   private readonly reducedMotion: boolean;
   /** Whether the readout is in sight: a layer is on and shows. */
   private readoutShown = false;
+  /** Puts the switches in the row or at the stage's top right; the section asks after a layout, since a side panel that
+   * opens or closes moves them against the title block without changing any size observed here. */
+  place: () => void = () => undefined;
 
   constructor(tool: HTMLElement, readout: HTMLElement, host: SystemsHost) {
     this.tool = tool;
@@ -150,9 +153,10 @@ export class SystemsView {
     this.live.setAttribute('aria-live', 'polite');
     if (host.placeLive) host.placeLive(this.live);
     else readout.after(this.live);
-    // Where the row of view options has no room for the switches, they move to the top right of the stage, so the row
-    // keeps to one line: in one line beside the title block, or two by two where that is too wide, without
-    // their names only where even that would cover its buttons. Whatever the row takes, the first-visit hint and the scale bar stay above it.
+    // Where the switches would add a line to the row of view options, they move to the top right of the stage: in one
+    // line beside the title block, or two by two where that is too wide. A row that takes a second line anyway keeps
+    // them on it, two by two if need be; only where neither fits do they stand without their names. Whatever the
+    // row takes, the first-visit hint and the scale bar stay above it.
     // The shell's tool row, whose groups dissolve into it on a desktop (tool-row.ts): the switches stand among its items.
     const row = tool.closest<HTMLElement>('.view-tools') ?? tool.parentElement;
     if (row && typeof ResizeObserver !== 'undefined') {
@@ -161,24 +165,39 @@ export class SystemsView {
       const title = document.querySelector<HTMLElement>('[data-region="title-block"]');
       const place = (): void => {
         const style = getComputedStyle(row);
-        // Measured in one line, wherever they stand now.
+        // Measured in one line in the row, wherever they stand now.
         tool.classList.remove('aside', 'pairs', 'bare');
         const others = rowItems(row).filter((c) => c !== tool && c.offsetParent !== null);
         const gap = parseFloat(style.columnGap) || 0;
         const needed = others.reduce((sum, c) => sum + c.offsetWidth + gap, tool.offsetWidth);
         // The row's backing takes its padding and border out of its width.
         const room = parseFloat(style.maxWidth) - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.borderLeftWidth) || 0) - (parseFloat(style.borderRightWidth) || 0);
-        const aside = !phone?.matches && needed > room;
-        tool.classList.toggle('aside', aside);
-        if (aside) {
-          const meetsTitle = (): boolean => {
-            const box = tool.getBoundingClientRect();
-            return titleRight(title, box.top, box.bottom) + gap > box.left;
-          };
+        // Whether they cost the row a line of its own, as they stand now, and not just the few pixels by which they are
+        // taller than their neighbours.
+        const addsLine = (): boolean => {
+          const height = row.offsetHeight;
+          tool.classList.add('aside');
+          const adds = height - row.offsetHeight > tool.offsetHeight / 2;
+          tool.classList.remove('aside');
+          return adds;
+        };
+        const meetsTitle = (): boolean => {
+          const box = tool.getBoundingClientRect();
+          return titleRight(title, box.top, box.bottom) + gap > box.left;
+        };
+        if (!phone?.matches && needed > room && addsLine()) {
+          tool.classList.add('aside');
           if (meetsTitle()) tool.classList.add('pairs');
-          // A narrow window: only the pictures leave the title block's buttons free; their hints still name them.
-          if (tool.classList.contains('pairs') && meetsTitle()) tool.classList.replace('pairs', 'bare');
+          if (tool.classList.contains('pairs') && meetsTitle()) {
+            // A narrow window: two by two on the row's second line, else only the pictures, whose hints still name them.
+            tool.classList.remove('aside');
+            if (addsLine()) {
+              tool.classList.add('aside', 'bare');
+              tool.classList.remove('pairs');
+            }
+          }
         }
+        const aside = tool.classList.contains('aside');
         root.style.setProperty('--systems-aside-h', `${aside ? tool.offsetHeight : 0}px`);
         // The row's own --dash-h: the dyno sets a taller one on the body, which the root does not see.
         const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
@@ -190,6 +209,7 @@ export class SystemsView {
       // Hidden while another section is shown, the switches measure nothing; they place themselves again on coming back.
       observer.observe(tool);
       if (title) observer.observe(title);
+      this.place = place;
     }
 
     try {

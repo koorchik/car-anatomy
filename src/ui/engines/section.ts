@@ -298,6 +298,7 @@ export class EnginesSection implements Section {
   }
 
   laidOut(): void {
+    this.features.systems.place();
     const fb = $('firing-body');
     this.dash.firing.resize(fb.clientWidth, fb.clientHeight);
     const sb = $('spectrum-body');
