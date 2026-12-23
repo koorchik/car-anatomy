@@ -11,7 +11,7 @@ import { OVERLAY_LEGEND } from '../../../scene/driveline/overlay-legend.ts';
 import { esc, num, pct } from '../words.ts';
 import { changeText, changeTone, figureRows } from './figures.ts';
 import { tryText } from './controls.ts';
-import { FIELD_NAMES, FINDINGS, METRIC_NOTES, METRICS, SEVERITY_NAMES, VERDICTS } from './words.ts';
+import { fieldName, FINDINGS, METRIC_NOTES, METRICS, SEVERITY_NAMES, VERDICTS } from './words.ts';
 
 export interface ResultsHost {
   /** The visitor asks what moves this figure. */
@@ -138,7 +138,7 @@ export class DesignerResults {
         ? `<p class="dl-note">${t('Пробую кожен параметр…')}</p>`
         : causes.length
           ? `<ul class="dld-causes">${causes
-              .map(({ key, value, change }) => `<li><button type="button" data-show="${key}"><span>${esc(FIELD_NAMES[key]())}<small>${esc(tryText(perf.design, key, value))}</small></span><b data-tone="${changeTone(change) ?? ''}">${esc(changeText(change))}</b></button></li>`)
+              .map(({ key, value, change }) => `<li><button type="button" data-show="${key}"><span>${esc(fieldName(perf.design, key))}<small>${esc(tryText(perf.design, key, value))}</small></span><b data-tone="${changeTone(change) ?? ''}">${esc(changeText(change))}</b></button></li>`)
               .join('')}</ul>`
           : `<p class="dl-note">${t('Жоден параметр цієї цифри помітно не змінює.')}</p>`
     }`;

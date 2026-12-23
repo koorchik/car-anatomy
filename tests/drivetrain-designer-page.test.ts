@@ -25,7 +25,7 @@ import { findingHtml, splitHtml, tableHtml } from '../src/ui/drivetrains/designe
 import { designFromPath, driveDesignerRoute } from '../src/ui/drivetrains/designer/route.ts';
 import { chartValues, circleKmh, outcomeText, runRequest } from '../src/ui/drivetrains/designer/run.ts';
 import { designerTitle } from '../src/ui/drivetrains/designer/title.ts';
-import { FIELD_HELP, FIELD_NAMES, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote } from '../src/ui/drivetrains/designer/words.ts';
+import { FIELD_HELP, FIELD_NAMES, fieldHelp, fieldName, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote } from '../src/ui/drivetrains/designer/words.ts';
 
 /** A random number of a seed, for the same designs every run. */
 function seeded(seed: number): () => number {
@@ -68,6 +68,23 @@ describe('The words of the drivetrain designer', () => {
     expect(new Set(names).size).toBe(names.length);
     for (const p of DRIVELINE_PRESETS) expect(presetNote(p), p.id).not.toBe('');
     for (const id of DONOR_IDS) expect(names).toContain(optionName('donor', id));
+  });
+
+  it('call one field by what the chosen unit does with it: a clutch carries the drive of its wheel, a superposition a difference', () => {
+    const c4 = factoryDesign('porsche-911-carrera-4-992');
+    const twin = editDesign(factoryDesign('ford-focus-rs-mk3'), { deviceR: 'twin-clutch' });
+    const stages = editDesign(c4, { deviceR: 'superposition' });
+    expect(stages.deviceR).toBe('superposition');
+    expect(fieldName(twin, 'clutchNmR')).toBe(FIELD_NAMES.clutchNmR());
+    expect(fieldName(stages, 'clutchNmR')).not.toBe(fieldName(twin, 'clutchNmR'));
+    expect(fieldHelp(stages, 'clutchNmR')).not.toBe(fieldHelp(twin, 'clutchNmR'));
+    expect(fieldName(stages, 'hub')).toBe(FIELD_NAMES.hub());
+  });
+
+  it('say of the centre clutch what the figures and the run do with it', () => {
+    const d = editDesign(factoryDesign('porsche-911-carrera-t-992'), { driven: 'both', cls: 'permanent', centreLock: false, centreClutchNm: 500 });
+    expect(runNote(d, 'launch', 50)).toContain('замкнена');
+    expect(runNote(d, 'circle', 50)).toContain('відкрита');
   });
 
   it('say every finding of any design, and the split, in whole sentences', () => {

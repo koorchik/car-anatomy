@@ -115,6 +115,7 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Що між передніми колесами': 'Between the front wheels',
   'Що між задніми колесами': 'Between the rear wheels',
   'Ємність муфти колеса': 'Wheel clutch capacity',
+  'Найбільша різниця моментів коліс': 'Largest torque difference between the wheels',
   'Перевищення накладального ступеня': 'Overdrive of the superposition stage',
   'Гальма тримають колесо, що буксує': 'Brakes hold a spinning wheel',
   'Гальма пригальмовують внутрішнє колесо в повороті': 'Brakes slow the inner wheel in a turn',
@@ -130,6 +131,8 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Момент, який самоблок тримає й без навантаження. Без нього колесо, що висить у повітрі, лишає без тяги й друге.': 'Torque the limited slip holds even without load. Without it a wheel in the air leaves the other one without drive too.',
   'У скільки разів більший момент отримує колесо, що тримає, проти того, що ковзає. Нуль, помножений на будь-що, лишається нулем.': 'How many times more torque the wheel with grip gets than the one that slips. Zero times anything is still zero.',
   'Скільки моменту передасть муфта колеса, перш ніж проковзне.': 'How much torque the wheel’s clutch passes before it slips.',
+  'На скільки більше моменту ступені можуть дати одному колесу, ніж другому. Решту моменту диференціал ділить порівну, тож тягу осі це не обмежує.':
+    'How much more torque the stages can give one wheel than the other. The differential splits the rest equally, so this does not limit the axle’s drive.',
   'Наскільки швидше за диференціал обертається ступінь, що штовхає зовнішнє колесо. Він і визначає найкрутіший поворот, у якому це ще вдається.':
     'How much faster than the differential the stage that pushes the outer wheel turns. It sets the tightest turn in which this still works.',
   'Вільний диференціал ділить момент порівну, тож слабше колесо обмежує обидва. Решта пристроїв віддає більше тому колесу, що тримає.': 'An open differential splits torque equally, so the weaker wheel limits both. The other devices give more to the wheel with grip.',

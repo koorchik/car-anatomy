@@ -92,6 +92,15 @@ const DEVICE: Word = () => t('Вільний диференціал ділить
 const MOTOR_NM: Word = () => t('Тягне з місця до швидкості, на якій мотор виходить на найбільшу потужність.');
 const MOTOR_KW: Word = () => t('Обмежує тягу на швидкості: що швидше їде авто, то менша сила за тієї самої потужності.');
 
+/** A field's name in a design: two units of a kind read one field, and mean another thing by it. */
+export const fieldName = (d: DrivelineDesign, key: DesignKey): string =>
+  isDifference(d, key) ? t('Найбільша різниця моментів коліс') : FIELD_NAMES[key]();
+/** What the field is for, likewise. */
+export const fieldHelp = (d: DrivelineDesign, key: DesignKey): string =>
+  isDifference(d, key) ? t('На скільки більше моменту ступені можуть дати одному колесу, ніж другому. Решту моменту диференціал ділить порівну, тож тягу осі це не обмежує.') : FIELD_HELP[key]();
+/** The clutches of a superposition unit carry a difference between the wheels, not the drive of one. */
+const isDifference = (d: DrivelineDesign, key: DesignKey): boolean => (key === 'clutchNmF' && d.deviceF === 'superposition') || (key === 'clutchNmR' && d.deviceR === 'superposition');
+
 export const FIELD_HELP: Record<DesignKey, Word> = {
   donor: () => t('Двигун стоїть там, де його поставив виробник. Поперечний завжди крутить передні колеса, бо коробка лежить біля них.'),
   cgHeightM: () => t('Вищий центр мас сильніше довантажує задні колеса під час розгону й розвантажує передні.'),
