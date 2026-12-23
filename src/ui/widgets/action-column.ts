@@ -78,12 +78,12 @@ export class ActionColumn {
     if (line.textContent !== text) line.textContent = text;
   }
 
+  /** The button keeps its name 'Mute', and pressed says that the sound is off. */
   setMuted(muted: boolean): void {
     this.muted = muted;
     const button = this.root.querySelector<HTMLElement>('.action-mute');
     if (!button) return;
     button.setAttribute('aria-pressed', String(muted));
-    button.setAttribute('aria-label', muted ? t('Увімкнути звук') : t('Вимкнути звук'));
     button.innerHTML = muted ? SOUND_OFF : SOUND_ON;
   }
 

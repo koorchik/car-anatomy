@@ -49,7 +49,7 @@ export const activePanelHtml = (): string => `<section class="susp-bump-controls
           ${ADAPTIVE_SCALES.map((_, i) => `<button type="button" data-v="${i}" aria-pressed="false">${settingLabel(i)}</button>`).join('')}
         </div>
       </div>
-      <label class="susp-ctl">
+      <label class="susp-ctl" for="susp-active-speed">
         <span class="susp-ctl-head"><span>${t('Швидкість')}</span><output id="susp-active-speed-value" for="susp-active-speed"></output></span>
         <input type="range" id="susp-active-speed" min="${ACTIVE_SPEED_KMH[0]}" max="${ACTIVE_SPEED_KMH[1]}" step="5" />
       </label>

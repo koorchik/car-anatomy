@@ -140,6 +140,12 @@
   text-align: center;
 }
 
+/* The element's letter reads in the text's colour; its own colour underlines it. */
+.gba-element {
+  padding: 0 3px 1px;
+  border-bottom: 2px solid;
+}
+
 .gba-matrix td:last-child {
   text-align: right;
 }
