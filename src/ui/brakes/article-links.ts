@@ -6,7 +6,7 @@ import { DESIGN_ENGINE_PREFIX, designEngineById, engineHref } from '../../data/d
 import { t } from '../../i18n/t.ts';
 import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import type { CarBody, CarRecord } from '../../vehicle/car.ts';
-import { LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
+import { layoutPathOf } from '../../vehicle/car-systems.ts';
 import { carLinks, pageIndex, type CarLink } from '../../vehicle/links.ts';
 import { OVERVIEW_CARS } from '../car/overview-cars.ts';
 
@@ -27,10 +27,10 @@ const PAGES = pageIndex(
 const label = ({ section, axles }: CarLink): string =>
   section === 'car' ? t('Усе авто') : section === 'engines' ? t('Двигун') : axles === 'both' ? t('Підвіска спереду й ззаду') : axles === 'front' ? t('Підвіска спереду') : t('Підвіска ззаду');
 
-/** The page of the drivetrains that has the car as its own. An electric car has one too, once it opens. */
+/** The page of the drivetrains that shows the car. An electric car has one too, once it opens. */
 function drivetrain({ id }: CarBody): ArticleLink[] {
-  const page = LAYOUT_PAGE_OF_CAR[id];
-  return page && pageShown('drivetrains', page) ? [{ href: `#/drivetrains/${page}`, label: t('Привід') }] : [];
+  const path = layoutPathOf(id);
+  return path && pageShown('drivetrains', path[0]!) ? [{ href: `#/drivetrains/${path.join('/')}`, label: t('Привід') }] : [];
 }
 
 export function carPages(car: CarBody): ArticleLink[] {

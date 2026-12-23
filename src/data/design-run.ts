@@ -8,7 +8,7 @@
 
 import { synthConfig } from '../audio/synth.ts';
 import { decodeDriveline } from '../drive-layout/designer/codec.ts';
-import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
+import { hasCentreGears, type DrivelineDesign } from '../drive-layout/designer/design.ts';
 import { donorOf, type ElectricDonor, type GearedDonor } from '../drive-layout/designer/donors.ts';
 import { designCar } from '../drive-layout/designer/evaluate.ts';
 import { runProblem } from '../drive-layout/designer/runnable.ts';
@@ -50,7 +50,9 @@ function gearedRun(donor: GearedDonor, d: DrivelineDesign, r: K2Request, stepS?:
   const chassis = buildChassis(catalogueChassis({ ...chassisDesignOf(donor), massKg, frontShare, cgHeightMm: cgHeightM * 1000 }));
   const engine = synthConfig(buildEngine(carEngineSpec(donor.car.engine)!)).sim;
   const protocol: LaunchRun | CircleRun = r.run?.kind === 'circle' ? { ...CIRCLE_RUN, ...r.run } : { ...LAUNCH_RUN, ...(r.run as Partial<LaunchRun> | undefined) };
-  return new K2Run(k2CarOf(drive, chassis, engine), { ...protocol, surfaceMu: r.surfaceMu }, stepS);
+  // The clutch beside the centre gears is shut to pull away and open to turn, as the quick figures have it.
+  const clutch = protocol.kind === 'launch' && d.centreClutchNm > 0 && hasCentreGears(d) ? { centreClutch: 1 } : {};
+  return new K2Run(k2CarOf(drive, chassis, engine), { ...protocol, ...clutch, surfaceMu: r.surfaceMu }, stepS);
 }
 
 function electricRun(donor: ElectricDonor, d: DrivelineDesign, r: K2Request, stepS?: number): ElectricK2Run {

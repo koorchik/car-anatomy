@@ -4,7 +4,8 @@
 // the same for every car. Scene units (1 = 100 mm), in the hub's frame of shapes.ts.
 
 import { PAD_GAP } from '../../brakes/hydraulics.ts';
-import type { DiscBrake } from '../../brakes/spec.ts';
+import type { BrakeSpec, DiscBrake } from '../../brakes/spec.ts';
+import type { M } from '../../brakes/units.ts';
 import { MM } from '../geometry.ts';
 import { DRAWING } from '../suspension/drawing.ts';
 
@@ -49,6 +50,9 @@ const TYPICAL = {
   shield: 1.5,
   shieldGap: 11,
 } as const;
+
+/** How deep the drop centre of a wheel goes round a brake, scene units [for the drawing]: a deeper one would meet the calliper. */
+export const RIM_WELL = 0.16;
 
 /** Behind the axle, level with it. */
 export const CALLIPER_AT = Math.PI;
@@ -95,9 +99,18 @@ export interface LayoutInput {
   brake: DiscBrake;
   /** Radius of the parking brake's drum inside the hat, m; none on a disc without one. */
   parkingDrumM?: number | null;
+  /** From the disc's outboard face to the wheel's mounting face, m; the typical one when left out. */
+  hatDepthM?: number;
 }
 
-export function cornerLayout({ brake, parkingDrumM = null }: LayoutInput): CornerLayout {
+/** What of a car's brakes stands in the corner of one axle; null for a drum. */
+export function discCorner(spec: BrakeSpec, axle: 'front' | 'rear'): { brake: DiscBrake; parkingDrumM: M | null } | null {
+  const brake = spec[axle];
+  if (brake.kind !== 'disc') return null;
+  return { brake, parkingDrumM: axle === 'rear' && spec.parking.kind === 'drum-in-disc' ? spec.parking.shoes.radiusM : null };
+}
+
+export function cornerLayout({ brake, parkingDrumM = null, hatDepthM = TYPICAL.hatDepth / 1000 }: LayoutInput): CornerLayout {
   const m = (metres: number): number => metres * M_TO_SCENE;
   const mm = (millimetres: number): number => millimetres * MM;
   const { calliper } = brake;
@@ -105,7 +118,7 @@ export function cornerLayout({ brake, parkingDrumM = null }: LayoutInput): Corne
   const outerR = m(brake.outerM) / 2;
   const innerR = m(brake.innerM) / 2;
   const hubFace = m(DRAWING.wheelOffsetM);
-  const ringOut = hubFace - mm(TYPICAL.hatDepth);
+  const ringOut = hubFace - m(hatDepthM);
   const ringIn = ringOut - m(brake.thicknessM);
 
   // The hat goes as wide as the ring lets it, or round the parking brake's drum.

@@ -274,7 +274,7 @@ describe('routes', () => {
     const keys = QUERY_KEYS.map((k) => k.key);
     expect(new Set(keys).size).toBe(keys.length);
     for (const key of CONTEXT_KEYS) expect(keys).toContain(key);
-    const sections: SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'];
+    const sections: SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'];
     for (const k of QUERY_KEYS) {
       expect(k.sections.length, k.key).toBeGreaterThan(0);
       for (const s of k.sections) expect(sections, k.key).toContain(s);
@@ -284,6 +284,18 @@ describe('routes', () => {
 });
 
 describe('router', () => {
+  it("keeps a page's late write off the address of the page the visitor has gone on to", () => {
+    const win = fakeWindow('#/designer');
+    const router = new Router(() => win);
+    router.keep({ section: 'engines', page: 'designer', path: ['code'] });
+    expect(win.location.hash).toBe('#/designer/code');
+    for (const next of ['#/brakes', '#/engines/v8-cross', '#/gearboxes/designer', '#/']) {
+      win.location.hash = next;
+      router.keep({ section: 'engines', page: 'designer', path: ['code'] });
+      expect(win.location.hash).toBe(next);
+    }
+  });
+
   it('keeps car= and ret= through several edits in the designer', () => {
     const start = encodeDesign(DEFAULT_DESIGN);
     const win = fakeWindow(`#/designer/${start}?car=civic-type-r-fk8&ret=car`);
@@ -566,7 +578,10 @@ describe('the car builder, there and back', async () => {
     const suspension = suspensionJump(evaluateBuild(withBox))!;
     expect(suspension.query).toEqual({ car: 'civic-type-r-fk8', ret: 'car' });
     const chassis = decodeChassis(suspension.path[0]!)!;
+    // As the car has it, it is the car's own; changed, it is the visitor's.
     store.putInCar({ suspension: chassis });
+    expect(opened().suspension).toBeNull();
+    store.putInCar({ suspension: { ...chassis, brakeFront: chassis.brakeFront - 0.05 } });
     const withChassis = opened();
     expect(withChassis.suspension && 'design' in withChassis.suspension).toBe(true);
     expect(withChassis.gearbox).toEqual(withBox.gearbox);

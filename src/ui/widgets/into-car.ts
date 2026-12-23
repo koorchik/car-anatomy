@@ -75,8 +75,7 @@ export class IntoCar {
 
   /** The page's delayed write: its address, and the design kept. A page being left keeps the design alone: the address is another's. */
   write(address: RouteTarget): void {
-    const now = router.current;
-    if (now.section === address.section && now.page === address.page) router.replace(address);
+    router.keep(address);
     this.keep();
   }
 

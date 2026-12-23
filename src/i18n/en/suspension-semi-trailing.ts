@@ -12,6 +12,8 @@ export const SUSPENSION_SEMI_TRAILING_EN: Record<string, string> = {
     'The engine in front and the gearbox with the final drive at the rear, so the weight falls on the axles almost equally: 50.7 % in front and 49.3 % at the rear.',
   'З середини 1985 року косі важелі ззаду й поперечні важелі спереду литі з легкого сплаву.':
     'From mid-1985 the semi-trailing arms at the rear and the control arms in front are cast from light alloy.',
+  '1180 кг — цифра самої Porsche для авто 1981 року, але чи враховано в ній пальне, документ не каже.':
+    '1180 kg is Porsche’s own figure for the 1981 car, but the document does not say whether fuel is in it.',
   'Про косі важелі':
     'About semi-trailing arms',
   'Це поздовжній важіль, вісь хитання якого повернута в плані: внутрішня опора стоїть ближче до середини авто, ніж зовнішня. Колесо тоді ходить не в площині боку авто, а по дузі навколо косої осі, тож на стиску набирає від’ємний розвал, а сходження змінюється трохи і в один бік: усередину і на стиску, і на відбої. Кут осі в плані зазвичай від 10° до 25°.':

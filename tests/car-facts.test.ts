@@ -94,7 +94,8 @@ describe('figures of the records against their sources', () => {
     expect(z06.massKg).toBe(Math.round(3666 * LB));
     expect(z06.massKg - 3434 * LB).toBeGreaterThan(80);
     expect(z06.massBasis).toBe('kerb');
-    expect(z06.unverified).not.toContain('massKg');
+    // The magazine's figure, which reached us only as others quote it.
+    expect(z06.unverified).toContain('massKg');
     expect(pageCar('double-wishbone', z06.id).design.massKg).toBe(drivingMassKg(z06));
   });
 
@@ -109,14 +110,16 @@ describe('figures of the records against their sources', () => {
     expect(gt4.dimensions).toMatchObject({ lengthM: 4.456, widthM: 1.801, heightM: 1.269 });
     expect([gt4.body.wheelbaseM, gt4.body.trackFrontM, gt4.body.trackRearM]).toEqual([2.484, 1.538, 1.534]);
     expect(gt4.unverified).not.toContain('dimensions.widthM');
-    // No sheet of the GT4 with PDK gives its top speed.
-    expect(gt4.unverified).toContain('published.vmaxKmh');
+    // The sheet is the PDK car's own: 302 km/h, where the manual does 304.
+    expect(gt4.published.vmaxKmh).toBe(302);
+    expect(gt4.unverified).not.toContain('published.vmaxKmh');
   });
 
   it('gives the 911 GT3 (992) its own tracks, wider in front than the Carrera’s', () => {
     const gt3 = pageCar('double-wishbone', 'porsche-911-gt3-992');
     expect([gt3.design.trackMmF, gt3.design.trackMmR]).toEqual([1601, 1553]);
-    expect(gt3.unverified).toEqual(['frontShare', 'cgHeightMm']);
+    // Car and Driver's scales give the split; nobody measured the height.
+    expect(gt3.unverified).toEqual(['cgHeightMm']);
   });
 
   it('gives a car of the suspension pages the figures of its record, when it has one', () => {

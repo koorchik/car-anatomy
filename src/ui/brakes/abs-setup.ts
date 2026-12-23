@@ -1,0 +1,65 @@
+// What the visitor sets in the scene 'ABS': the unit on or off, the wheel looked at, the speed, the tyres and the road.
+// Pure: the address carries it (`b` the brakes' fields with the other scenes', `t` the tyres, `g` the road) and the
+// tests move every control. Both cars of the scene come out of one setup: the same stop with the electronics and without.
+
+import { Kmh, S } from '../../brakes/units.ts';
+import type { StopRequest } from '../../data/brake-stops.ts';
+import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
+import { readChanges, tyresOf, writeChanges } from './setup.ts';
+
+export const ABS_WHEELS = ['front', 'rear'] as const;
+export type AbsWheel = (typeof ABS_WHEELS)[number];
+
+export interface AbsSetup {
+  /** Whether the car in the close-up has its electronics. */
+  abs: boolean;
+  /** The right wheel of which axle is looked at. */
+  absWheel: AbsWheel;
+  absKmh: number;
+  tyre: TyreId;
+  surface: SurfaceId;
+}
+
+export const KMH_MIN = 30;
+export const KMH_STEP = 10;
+/** The fastest stop offered: from more than this on ice a car slides for minutes [chosen]. */
+const KMH_MAX: Readonly<Record<SurfaceId, number>> = { dry: 200, wet: 160, snow: 100, ice: 60, gravel: 120 };
+export const kmhMax = (surface: SurfaceId): number => KMH_MAX[surface];
+
+export const absFactory = (tyre: TyreId): AbsSetup => ({ abs: true, absWheel: 'front', absKmh: 100, tyre, surface: 'dry' });
+
+/** A setup from anywhere, a link included, with only what the scene can show. */
+export function clampAbs(asked: Readonly<Record<string, unknown>>, factory: AbsSetup): AbsSetup {
+  const one = <T>(list: readonly T[], value: unknown, or: T): T => (list.includes(value as T) ? (value as T) : or);
+  const surface = one(SURFACE_IDS, asked.surface, factory.surface);
+  const kmh = typeof asked.absKmh === 'number' && Number.isFinite(asked.absKmh) ? asked.absKmh : factory.absKmh;
+  return {
+    abs: typeof asked.abs === 'boolean' ? asked.abs : factory.abs,
+    absWheel: one(ABS_WHEELS, asked.absWheel, factory.absWheel),
+    absKmh: Math.min(kmhMax(surface), Math.max(KMH_MIN, Math.round(kmh / KMH_STEP) * KMH_STEP)),
+    tyre: one(tyresOf(factory.tyre), asked.tyre, factory.tyre),
+    surface,
+  };
+}
+
+export const absFromQuery = (query: Readonly<Record<string, string>>, factory: AbsSetup): AbsSetup =>
+  clampAbs({ ...readChanges(query.b), tyre: query.t, surface: query.g }, factory);
+
+/** The keys of the address: null for what is as the scene opens. `b` is the address's now. */
+export function absQuery(setup: AbsSetup, factory: AbsSetup, b?: string): Record<'b' | 't' | 'g', string | null> {
+  return {
+    b: writeChanges(b, setup, factory, ['abs', 'absWheel', 'absKmh']),
+    t: setup.tyre === factory.tyre ? null : setup.tyre,
+    g: setup.surface === factory.surface ? null : setup.surface,
+  };
+}
+
+/** The car rolls this long before the foot comes down, s [chosen]: enough to see a wheel that only rolls. */
+const ROLLS_S = 0.4;
+
+/** The two stops of a setup, which differ in the electronics alone. */
+export function absRequests(car: string, { absKmh, tyre, surface }: AbsSetup): { withAbs: StopRequest; without: StopRequest } {
+  const stop = { car, fromKmh: Kmh(absKmh), tyre, surface, reactionS: S(ROLLS_S) };
+  return { withAbs: { ...stop, electronics: true }, without: { ...stop, electronics: false } };
+}

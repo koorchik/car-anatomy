@@ -2,10 +2,6 @@
  * the results with their charts on the left (results.ts), the figures in the shell's TitleBlock under the name
  * (title.ts). The page has no dash. */
 
-body.car-designer {
-  --dash-h: 0px;
-}
-
 .cd-panel [hidden],
 .cd-results [hidden] {
   display: none !important;

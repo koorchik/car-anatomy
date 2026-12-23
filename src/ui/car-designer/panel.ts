@@ -189,6 +189,7 @@ export class BuildPanel {
           const { min, max } = c.range(b);
           parts.push(`<div class="cd-ctl" data-control="${c.id}"><div class="cd-ctl-head">${label}<output for="${id}"></output>${help}</div><input type="range" id="${id}" min="${min}" max="${max}" step="${c.step}" />`);
         }
+        if (c.note) parts.push(`<p class="cd-note">${escapeHtml(c.note)}</p>`);
         parts.push(`<ul class="cd-effects" data-effects="${c.id}" hidden></ul><div class="cd-help" id="cd-help-${c.id}"${open ? '' : ' hidden'}></div></div>`);
       }
       // A build whose unit has no list keeps the way into its designer.

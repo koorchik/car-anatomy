@@ -175,7 +175,7 @@ export class GearboxDesignerPage {
     nameLabel.textContent = t('Назва');
     this.nameInput.id = 'gbd-name';
     this.nameInput.className = 'param-text';
-    this.nameInput.maxLength = 60;
+    this.nameInput.maxLength = 80;
     this.nameInput.placeholder = t('Своя коробка');
     this.nameInput.addEventListener('input', () => this.apply({ name: this.nameInput.value }, 'name'));
 
@@ -340,7 +340,9 @@ export class GearboxDesignerPage {
       this.factoryNote.textContent =
         this.design.type === 'dct'
           ? t('Коробка з каталогу без змін, з її опублікованими числами. Обидва вторинні вали конструктор ставить на одній міжосьовій, тож частину зубців підібрав сам. Перша інженерна зміна вмикає розрахунок за моделлю.')
-          : t('Коробка з каталогу без змін: числа передач опубліковані, а зубці, модулі й ширини — реконструкція під ці числа. Перша інженерна зміна вмикає розрахунок за моделлю.');
+          : this.design.factory && !recordById(this.design.factory.gearbox)?.unverified.includes('teeth')
+            ? t('Коробка з каталогу без змін: числа передач і зубці опубліковані, а модулі й ширини — наша реконструкція. Перша інженерна зміна вмикає розрахунок за моделлю.')
+            : t('Коробка з каталогу без змін: числа передач опубліковані, а зубці, модулі й ширини — реконструкція під ці числа. Перша інженерна зміна вмикає розрахунок за моделлю.');
       this.presetNote.hidden = this.presetNoted !== this.design;
       if (document.activeElement !== this.nameInput) this.nameInput.value = this.design.name;
       this.controls.sync(this.design, this.perf);

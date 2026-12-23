@@ -12,7 +12,7 @@ import {
 } from '../src/drivetrain/awd.ts';
 import { iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
-import { COUPLING_FULL_SLIP, CouplingControl } from '../src/drivetrain/control/coupling.ts';
+import { COUPLING_FULL_SLIP, CouplingControl, couplingSlip, couplingTarget, parkingShare, steerLead } from '../src/drivetrain/control/coupling.ts';
 import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from '../src/drivetrain/core.ts';
 import { lockOfTbr } from '../src/drivetrain/final-drive.ts';
 import { finalRatio, speedRatio } from '../src/drivetrain/layouts/transaxle.ts';
@@ -249,9 +249,9 @@ describe('18. four-wheel drive', () => {
       for (let t = 0; t < 0.15 - 1e-9; t += h) c.step(veh.solver, h, 1);
       expect(c.capacity / 800, `h ${h}`).toBeCloseTo(1 - Math.exp(-1), 2);
     }
-    const slip = new CouplingControl(veh.solver, { maxNm: 800, lagS: 0.15, control: 'slip' }, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR });
-    expect(slip.target(COUPLING_FULL_SLIP / 2, 1)).toBeCloseTo(400, 9);
-    expect(slip.target(-3 * COUPLING_FULL_SLIP, 0)).toBe(800);
+    const slip = { maxNm: 800, control: 'slip' } as const;
+    expect(couplingTarget(slip, COUPLING_FULL_SLIP / 2, 1)).toBeCloseTo(400, 9);
+    expect(couplingTarget(slip, -3 * COUPLING_FULL_SLIP, 0)).toBe(800);
   });
 
   it('a Haldex-type coupling, front axle on ice, the car held: the front spins first, the rear joins with the lag, carrying what the coupling holds', () => {
@@ -288,6 +288,24 @@ describe('18. four-wheel drive', () => {
     expect(Math.abs(at(t0 + lagS)[1] / expected - 1)).toBeLessThan(0.1);
     // Three lags on it holds nearly all of it, the plates still slipping.
     expect(at(t0 + 3 * lagS)[1]).toBeGreaterThan(0.9 * 800);
+  });
+
+  it('lets go of a car that is being parked and of no other', () => {
+    const car = { maxNm: 1000, control: 'predictive' } as const;
+    const asks = (speed: number, throttle: number, steerDeg: number, spin = 0): number => {
+      const lead = steerLead((steerDeg * Math.PI) / 180);
+      const rear = (4 * speed) / 0.33;
+      // The rolling front axle runs ahead by the turn's own lead, a spinning one by `spin` rad/s besides.
+      return couplingTarget(car, couplingSlip(lead * rear + spin, rear, lead), throttle, parkingShare(speed, throttle, lead));
+    };
+    // At 8 km/h with the wheels at 23° and a light pedal: well under what the pedal alone would ask for.
+    expect(asks(2.2, 0.2, 23)).toBeLessThan(0.35 * asks(2.2, 0.2, 0));
+    // Straight on, floored or at road speed the wheels' angle changes nothing that the driver asks for.
+    expect(asks(2.2, 0.2, 0)).toBeCloseTo(200, 9);
+    expect(asks(2.2, 1, 23)).toBeCloseTo(1000, 9);
+    expect(asks(10, 0.3, 23)).toBeCloseTo(300, 9);
+    // A front wheel that spins in the turn is still a slip to answer.
+    expect(asks(2.2, 0.2, 23, COUPLING_FULL_SLIP)).toBeCloseTo(1000, 9);
   });
 
   it('builds only what makes sense', () => {

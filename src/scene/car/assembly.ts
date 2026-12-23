@@ -72,6 +72,7 @@ import type { PistonAnchors } from '../systems/anchors.ts';
 import type { LayerPlan } from '../systems/route.ts';
 import { ANCILLARY, IntercoolerModel, RadiatorModel, underfloorCoolantY, type HoseEnd, type TankTunnel } from './ancillaries.ts';
 import { attachGearbox } from './attach.ts';
+import { brakesFit, ownBrakes } from './car-brakes.ts';
 import { CAR_TO_SCENE, fromScene, toScene } from './car-frame.ts';
 import { DesignedLineModel, type DesignedLine } from './designed-line.ts';
 import { CarDetail, drawn } from './detail.ts';
@@ -179,6 +180,15 @@ export interface CarInputs {
   /** A build on a drive that is not its donor's (stage V9c): what stands beyond the gearbox's case, null for nothing.
    *  Absent: the car's own drive. */
   line?: DesignedLine | null;
+  /** Its big models, where they were built beforehand one by one (assemblySteps): the assembly takes them as its own. */
+  models?: Partial<CarModels>;
+}
+
+/** The models of a car that take longest to build. */
+export interface CarModels {
+  engine: PistonEngineModel;
+  gearbox: TransaxleModel | GearboxModel | DctModel;
+  chassis: ChassisModel;
 }
 
 /** The device of the differential page's axle that stands for a car's own differential. */
@@ -257,6 +267,48 @@ export function carInputs(carId: string, engine?: Engine): CarInputs {
   };
 }
 
+/** The gearbox's model. It is a hand's width across in a car several metres long: its teeth are cut at the low detail. */
+function gearboxModelOf({ car, engine, gearbox, joint, dct }: CarInputs): CarModels['gearbox'] {
+  if (gearbox.spec.kind === 'dct' && !dct) throw new Error(`${car.id}: a dual-clutch box needs its description to be drawn`);
+  if (hasPropshaft(gearbox)) return new GearboxModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), quality: 'low' });
+  const stubs = transaxleStubs(car, engine, gearbox.spec, joint);
+  return dct ? new DctModel(gearbox, dct, { stubs, quality: 'low' }) : new TransaxleModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), stubs, quality: 'low' });
+}
+
+/** Whether the wheels this chassis has take the car's own brakes (car-brakes.ts). */
+const wheelsTakeBrakes = ({ car, chassis }: Pick<CarInputs, 'car' | 'chassis'>): boolean =>
+  brakesFit(car.id, { front: chassis.front.wheel.rimRadiusM, rear: chassis.rear.wheel.rimRadiusM });
+
+/** The chassis with its body shell and the car's own brakes, the lid open where the engine comes through. */
+function chassisModelOf({ car, engine, chassis }: CarInputs): ChassisModel {
+  const cut = bayOverflow(car, engine).throughLid;
+  return new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [], brakes: wheelsTakeBrakes({ car, chassis }) ? ownBrakes(car.id) : {} });
+}
+
+/**
+ * Builds a car as `new CarAssembly(carInputs(id))` does, a model at a time, so that a page may draw a frame of what it
+ * shows meanwhile between any two. A caller that stops halfway calls return(), which frees what was built.
+ */
+export function* assemblySteps(carId: string): Generator<void, CarAssembly, void> {
+  const inputs = carInputs(carId);
+  const models: Partial<CarModels> = {};
+  let done = false;
+  try {
+    yield;
+    models.engine = new PistonEngineModel(inputs.engine);
+    yield;
+    models.gearbox = gearboxModelOf(inputs);
+    yield;
+    models.chassis = chassisModelOf(inputs);
+    yield;
+    const car = new CarAssembly({ ...inputs, models });
+    done = true;
+    return car;
+  } finally {
+    if (!done) for (const model of Object.values(models)) model.dispose();
+  }
+}
+
 /** A placed part on a layer plan: the open end of a hose, in the engine's kinematics frame (scene units). */
 interface PlanEnd {
   position: THREE.Vector3;
@@ -283,6 +335,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
   /** The far part of a build's drive (stage V9c); null for a car on its maker's. */
   readonly lineModel: DesignedLineModel | null;
   readonly chassisModel: ChassisModel;
+  /** Whether the car's own brakes go into its wheels; a build on smaller wheels stands on the typical ones. */
+  readonly brakesFit: boolean;
   readonly exhaust: ExhaustModel;
   readonly radiator: RadiatorModel | null;
   readonly intercooler: IntercoolerModel | null;
@@ -314,21 +368,15 @@ export class CarAssembly implements SceneModel<CarFrame> {
   readonly detail = new CarDetail(this.group);
 
   constructor(inputs: CarInputs) {
-    const { car, engine, gearbox, chassis, joint, dct, line } = inputs;
+    const { car, engine, gearbox, line } = inputs;
     this.car = car;
     this.engine = engine;
     const packaging = car.packaging!;
 
     // ---- Engine and gearbox, in the engine's kinematics frame ----
-    this.engineModel = new PistonEngineModel(engine);
-    // The gearbox is a hand's width across in a car several metres long: its teeth are cut at the low detail.
+    this.engineModel = inputs.models?.engine ?? new PistonEngineModel(engine);
     const propshaft = hasPropshaft(gearbox);
-    if (gearbox.spec.kind === 'dct' && !dct) throw new Error(`${car.id}: a dual-clutch box needs its description to be drawn`);
-    this.gearboxModel = propshaft
-      ? new GearboxModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), quality: 'low' })
-      : dct
-        ? new DctModel(gearbox, dct, { stubs: transaxleStubs(car, engine, gearbox.spec, joint), quality: 'low' })
-        : new TransaxleModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), stubs: transaxleStubs(car, engine, gearbox.spec, joint), quality: 'low' });
+    this.gearboxModel = inputs.models?.gearbox ?? gearboxModelOf(inputs);
     this.outputIndex = gearbox.members.indexOf(gearbox.spec.output);
     const toMetres = new THREE.Matrix4().makeScale(0.1, 0.1, 0.1);
     const mount = new THREE.Matrix4().fromArray(mountMatrix(car.mount, packaging, crankFrontZMm(engine) / 1000));
@@ -399,8 +447,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
 
     // ---- Chassis and body, with the lid open where the engine comes through ----
     this.overflow = bayOverflow(car, engine);
-    const cut = this.overflow.throughLid;
-    this.chassisModel = new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [] });
+    this.brakesFit = wheelsTakeBrakes(inputs);
+    this.chassisModel = inputs.models?.chassis ?? chassisModelOf(inputs);
     this.chassisModel.group.position.copy(toScene(cgPoint(car)).setY(0));
     this.group.add(this.chassisModel.group);
 

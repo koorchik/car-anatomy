@@ -1,0 +1,3 @@
+{"field":"powerHp","found":700,"unit":"PS","doc":"mazda/transformation-of-the-racing-rotary-engine-re","also":["catalogues/mulsannes-corner-mazda-r26b"],"quote":"Maximum output | ……… | 700 PS@9,000rpm","verdict":"confirms","was":700,"read":"2026-12-23"}
+{"field":"powerRpm","found":9000,"unit":"rpm","doc":"mazda/transformation-of-the-racing-rotary-engine-re","quote":"Maximum output | ……… | 700 PS@9,000rpm","verdict":"confirms","was":9000,"read":"2026-12-23"}
+{"field":"design.compression","found":10,"unit":":1","doc":"catalogues/mulsannes-corner-mazda-r26b","quote":"Compression ratio: | 10:1","verdict":"weak","was":10,"read":"2026-12-23"}

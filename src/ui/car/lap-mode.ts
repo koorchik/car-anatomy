@@ -273,7 +273,6 @@ export class CarLapMode {
     this.panel.hidden = false;
     if (first) {
       this.ctx.audio.resume();
-      this.name(t('Про коло'));
     }
     if (this.car?.id !== car.id || this.model !== model) {
       if (this.model && this.model !== model) this.rest(this.model);
@@ -308,22 +307,14 @@ export class CarLapMode {
     // Another page may give the one Drive another engine before the lap comes back: it is set again then.
     this.soundCar = '';
     if (this.model) this.rest(this.model);
+    // The section may free the car while the lap is away (kept-cars.ts): enter() gets its model again.
+    this.model = null;
     this.road?.group.removeFromParent();
     document.body.classList.remove('car-lap');
-    this.name(t('Про авто'));
     this.showDash(false);
     this.panel.hidden = true;
     this.ctx.audio.suspend();
     this.syncButtons();
-  }
-
-  /** The panel's name in its title, on the desktop's button that brings it back and for screen readers. */
-  private name(text: string): void {
-    const root = this.ctx.slots.root;
-    this.ctx.slots.panelTitle.textContent = text;
-    const toggle = root.querySelector<HTMLElement>('#panel-toggle-closed');
-    if (toggle) toggle.textContent = text;
-    root.querySelector('#panel')?.setAttribute('aria-label', text);
   }
 
   /** The model as the overview shows it: level, wheels straight, engine stopped. */
@@ -505,9 +496,7 @@ export class CarLapMode {
     const state = d.snapshot().state;
     if (!d.wantsRunning || state === 'off' || state === 'stopping') {
       // The mode may have been left, or the sound switched off, while the audio was starting.
-      void d.ensureAudio().then(() => {
-        if (this.active && this.soundOn && this.speed === 1) d.start();
-      });
+      void d.startWhenReady(() => this.active && this.soundOn && this.speed === 1);
     }
     if (s === 'idle') {
       if (this.soundMap) d.loadCommand({ kind: 'lap-trace', action: 'off' });
@@ -705,12 +694,5 @@ export class CarLapMode {
     fit('car-lap-gg', this.gg);
     fit('car-lap-map', this.map);
     fit('car-lap-tyres', this.circles);
-  }
-
-  dispose(): void {
-    this.runner.dispose();
-    this.road?.group.removeFromParent();
-    this.road?.dispose();
-    this.road = null;
   }
 }

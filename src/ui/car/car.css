@@ -3,10 +3,6 @@
  * section's chunk loads it after the shell's styles, and the engines' styles may not be loaded, so the article's own
  * classes are styled here. */
 
-body.section-car {
-  --dash-h: 0px;
-}
-
 body.section-car .dash,
 body.section-car #hint {
   display: none;
@@ -128,6 +124,43 @@ body.section-car #hint {
   margin: 0 0 14px;
 }
 
+.car-build {
+  margin-bottom: var(--s-4);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.car-build-table {
+  width: 100%;
+  margin-bottom: var(--s-3);
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.car-build-table th,
+.car-build-table td {
+  padding: var(--s-1);
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  vertical-align: baseline;
+}
+
+.car-build-table tbody th {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.car-build-table td:nth-child(2) {
+  font-weight: 600;
+}
+
+.car-build-table td:nth-child(3) {
+  color: var(--bone-dim);
+}
+
 .car-panel .figures {
   margin: 0;
   display: grid;
@@ -213,6 +246,12 @@ body.section-car #hint {
 }
 
 @media (max-width: 860px) {
+  /* The shell hides the line under a page's name on a phone; which engine a build drives with stays. */
+  .engine-name .title-sub:has(> .car-build-sub) {
+    display: block;
+    font-size: 12.5px;
+  }
+
   /* On a phone the card is a sheet at the bottom of the stage; the model is framed above it (layout()). */
   .car-focus {
     position: absolute;
@@ -267,10 +306,6 @@ body.section-car #hint {
 /* «On the lift» and «The drive» (stages C2, C6a; U9b): the dash of the shared widgets (car-dash.ts) under the stage,
  * in the order action → tachometer → speed → pedals → gear selector → the mode's own column, and the scenario's words
  * in a status card over the stage. */
-
-body.section-car.car-lift {
-  --dash-h: 168px;
-}
 
 body.section-car.car-lift .dash,
 body.section-car.car-lap .dash {
@@ -479,11 +514,6 @@ body.section-car .dash > .car-dash-extra {
 }
 
 @media (max-width: 860px) {
-  /* The phone's one dash height; the columns scroll sideways, the action column first (widgets.css). */
-  body.section-car.car-lift {
-    --dash-h: 176px;
-  }
-
   body.section-car .dash > .car-dash-tacho {
     flex: 0 0 150px;
   }

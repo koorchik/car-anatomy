@@ -1,4 +1,4 @@
-// A gearbox design in a link: only what differs from the design of LINK_BASE, so links stay short. Decoding tolerates
+// A gearbox design in a link: only what differs from LINK_BASE, so links stay short. Decoding tolerates
 // anything: unknown keys are dropped, wrong types fall back to the default, and resolveGearboxDesign checks the rest
 // as it checks everything a link carries, so a broken or old link never breaks the page.
 
@@ -6,8 +6,11 @@ import { resolveGearboxDesign } from './constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from './design.ts';
 import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 
-/** What a link leaves out: the starting design as the first links knew it. Its car, the M3 E30, stood on 225/45 R16 until
- *  its record took the size of its data sheet, and a link of that time still means that tyre. */
+/**
+ * What a field left out of a link means. It never changes, or every link and saved design that left the field out would
+ * open as another gearbox: when a default in DEFAULT_GEARBOX_DESIGN changes, the value it had stays here. The E30's
+ * tyres were 225/45 R16 until its record took the 205/55 R15 of the homologation form.
+ */
 const LINK_BASE: GearboxDesign = Object.freeze({ ...DEFAULT_GEARBOX_DESIGN, tyreSize: '225/45 R16' });
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);

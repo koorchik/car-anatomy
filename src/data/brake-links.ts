@@ -16,3 +16,25 @@ export const BRAKE_PAGE_CAR: Readonly<Record<BrakePageId, string>> = {
   drum: 'luaz-969m',
   blended: 'tesla-model-3-lr-awd',
 };
+
+/**
+ * Scenes of this section that go on from a scene of the suspensions, and lead back to it: the split between the axles
+ * from the pitch of a braking car, the wheels on two grounds from the braking in a turn.
+ */
+export const SUSPENSION_SCENE_OF = { balance: 'pitch', 'mu-split': 'handling' } as const;
+export type LinkedBrakeScene = keyof typeof SUSPENSION_SCENE_OF;
+
+/** The pages that have each of them: a link to it from a car on another page goes to the usual one. */
+export const LINKED_SCENE_PAGES = {
+  balance: ['fixed', 'floating', 'drum', 'blended'],
+  'mu-split': ['fixed', 'floating'],
+} as const satisfies Record<LinkedBrakeScene, readonly BrakePageId[]>;
+
+/**
+ * Which of them have what plays them (src/ui/brakes/scenes.ts). The suspensions read it here, without loading the section:
+ * the stage that builds the scene adds it, and tests/brake-suspension-links.test.ts asks for it.
+ */
+export const OPEN_LINKED_SCENES: readonly LinkedBrakeScene[] = ['balance', 'mu-split'];
+
+/** The scene of the brakes a scene of the suspensions leads to; undefined while it is not there. */
+export const brakeSceneFor = (scene: 'pitch' | 'handling'): LinkedBrakeScene | undefined => OPEN_LINKED_SCENES.find((id) => SUSPENSION_SCENE_OF[id] === scene);

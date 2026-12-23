@@ -331,7 +331,8 @@ describe('the top speed', () => {
       const d = editGearboxDesign(gap, { finalDrive });
       const e = evaluateGearbox(d);
       const found = ids(d);
-      if (!e.vmaxAtLimiter) continue;
+      // On the limiter with nothing to gain, the car is as fast as its power (tests/vmax-cure).
+      if (!e.vmaxCure) continue;
       if (e.vmaxGear < d.gears) {
         hit++;
         expect(found).toContain('gap');
@@ -343,10 +344,12 @@ describe('the top speed', () => {
 });
 
 describe('the facts in the data', () => {
-  it('no record of a car\'s gearbox claims measured teeth but the TR-6060 MZ6, as the page\'s note says', () => {
-    for (const c of copies) {
-      const record = ALL_GEARBOXES.find((r) => r.id === c.design.factory!.gearbox)!;
-      expect(record.unverified, c.id).toContain('teeth');
-    }
+  it('no copied gearbox claims measured widths, and only those whose maker prints them claim their teeth, as the page\'s notes say', () => {
+    const records = copies.map((c) => ALL_GEARBOXES.find((r) => r.id === c.design.factory!.gearbox)!);
+    for (const r of records) expect(r.unverified, r.id).toContain('faceWidth');
+    // BMW's homologation form of the M3 and Audi's workshop manual of the first Q5.
+    const own = records.filter((r) => !r.unverified.includes('teeth')).map((r) => r.id);
+    expect([...new Set(own)].filter((id) => id !== 'manual-rwd' && id !== 'audi-0b5')).toEqual([]);
+    expect(own).toContain('manual-rwd');
   });
 });

@@ -31,6 +31,52 @@
   pointer-events: auto;
 }
 
+/* ItemNav stands at one height on every page of a section, so that a second click on 'Next' in the same place goes on
+ * again: the Crumbs take the height of their tallest link, the name stays on one line, a size or more smaller where the
+ * stage is too narrow for it (title-block.ts sets data-fit), and so does the line under it on a catalogue page. */
+@media (min-width: 861px) {
+  .title-nav {
+    min-height: 27px;
+  }
+
+  .title-shared h1,
+  .title-shared:has(.item-prev, .item-next) .title-sub {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow-x: clip;
+    text-overflow: ellipsis;
+  }
+
+  .title-shared h1 {
+    line-height: clamp(30px, 3.1vw, 46px);
+  }
+
+  .title-shared h1[data-fit='1'] {
+    font-size: clamp(25px, 2.6vw, 39px);
+  }
+
+  .title-shared h1[data-fit='2'] {
+    font-size: clamp(22px, 2.3vw, 34px);
+  }
+
+  .title-shared h1[data-fit='3'] {
+    font-size: clamp(20px, 2vw, 30px);
+  }
+
+  .title-shared .title-sub {
+    line-height: 22.5px;
+  }
+
+  .title-shared .title-sub[data-fit='1'] {
+    font-size: 14px;
+  }
+
+  .title-shared .title-sub[data-fit='2'],
+  .title-shared .title-sub[data-fit='3'] {
+    font-size: 13px;
+  }
+}
+
 .title-summary {
   display: block;
 }
@@ -101,52 +147,6 @@ button.title-figure:hover {
   0%,
   60% {
     outline-color: var(--ignition);
-  }
-}
-
-/* ItemNav stands at one height on every page of a section, so that a second click on 'Next' in the same place goes on
- * again: the Crumbs take the height of their tallest link, the name stays on one line, a size or more smaller where the
- * stage is too narrow for it (title-block.ts sets data-fit), and so does the line under it on a catalogue page. */
-@media (min-width: 861px) {
-  .title-nav {
-    min-height: 27px;
-  }
-
-  .title-shared h1,
-  .title-shared:has(.item-prev, .item-next) .title-sub {
-    max-width: 100%;
-    white-space: nowrap;
-    overflow-x: clip;
-    text-overflow: ellipsis;
-  }
-
-  .title-shared h1 {
-    line-height: clamp(30px, 3.1vw, 46px);
-  }
-
-  .title-shared h1[data-fit='1'] {
-    font-size: clamp(25px, 2.6vw, 39px);
-  }
-
-  .title-shared h1[data-fit='2'] {
-    font-size: clamp(22px, 2.3vw, 34px);
-  }
-
-  .title-shared h1[data-fit='3'] {
-    font-size: clamp(20px, 2vw, 30px);
-  }
-
-  .title-shared .title-sub {
-    line-height: 22.5px;
-  }
-
-  .title-shared .title-sub[data-fit='1'] {
-    font-size: 14px;
-  }
-
-  .title-shared .title-sub[data-fit='2'],
-  .title-shared .title-sub[data-fit='3'] {
-    font-size: 13px;
   }
 }
 
@@ -440,6 +440,12 @@ button.title-figure:hover {
   height: 130px;
 }
 
+.cat-card-glyph .art-car {
+  width: 100%;
+  max-width: 230px;
+  height: auto;
+}
+
 .cat-card-title {
   font-family: var(--display);
   font-size: 23px;
@@ -500,6 +506,34 @@ a.cat-card-head:hover .cat-card-title {
 
 a.cat-card-link:hover {
   background: var(--petrol-up);
+}
+
+/* A card whose item has no page of its own: its name is a plain label, and the links under it look like links. */
+.cat-card-parts .cat-card-title {
+  font-family: var(--body);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--bone-dim);
+}
+
+.cat-card-parts .cat-card-numbers {
+  color: var(--bone-dim);
+}
+
+.cat-card-below {
+  margin: var(--s-2) 0 0;
+  font-size: 13px;
+  color: var(--bone);
+}
+
+.cat-card-below + .cat-card-links {
+  margin-top: 0;
+}
+
+.cat-card-parts a.cat-card-link > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .cat-card-link.active {

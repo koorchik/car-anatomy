@@ -6,7 +6,8 @@ import { checkTest, laterStage } from '../src/data/tyre-check.ts';
 import { shownTests, TYRE_SOURCES, TYRE_TESTS } from '../src/data/tyre-tests.ts';
 import { TYRE_NAMES } from '../src/data/vehicle-names.ts';
 import { Celsius } from '../src/shared/units.ts';
-import { GRIP_FLOOR, surfaceGrip, surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
+import { GRIP_FLOOR } from '../src/tyres/friction.ts';
+import { surfaceGrip, surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
 import { TYRE_TYPES, type Figure } from '../src/tyres/types.ts';
 import { SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
 import { BRUSH_SLIP_STIFFNESS, STREET_SHARE, TYRE_MU, TYRE_SETS } from '../src/vehicle/tyre-data.ts';
@@ -27,12 +28,13 @@ describe('the types against published tests', () => {
     }
   });
 
-  it('keep every other stop and friction that was read inside the band, but for one good all-season tyre', () => {
+  it('keep every other row that was read inside the band, but for two of one good all-season tyre', () => {
     // The Golf of the size test wore one brand of all-season tyre, and a good one: 7 % over the type on a dry road.
+    // Its lowest profile, 225/40 R18, floated at 76 km/h, 10 km/h before the model, which knows no profile in water.
     // The laps of road tyre, semi-slick and slick stand apart: the site's steps between them are the owner's to change
     // (docs/research/tyres.md, §8), and the table prints them.
     const out = TYRE_TESTS.filter((test) => test.status === 'measured' && checkTest(test)?.inside === false).map((test) => test.id);
-    expect(out).toEqual(['golf-dry']);
+    expect(out).toEqual(['golf-dry', 'golf-aquaplaning-225']);
   });
 
   it('cross on a wet road between 7 and 15 °C: the winter tyre ahead below, the summer one above', () => {
@@ -122,12 +124,12 @@ describe('the table of types', () => {
         expect(type[surface].band.value, `${id} ${surface}`).toBeLessThan(0.3);
       }
       const all = figures(type, id);
-      // Friction, window and band on three surfaces, share and band on ice, dry share, tread, grooves, rolling.
-      expect(all, id).toHaveLength(15);
+      // Friction, window and band on four surfaces, share and band on ice, dry share, tread, grooves, rolling.
+      expect(all, id).toHaveLength(18);
       for (const [path, { status }] of all) expect(['measured', 'secondary', 'estimate'], path).toContain(status);
       // A bare number has no status: only the reference temperatures are such.
       const bare = [...SURFACE_IDS].flatMap((s) => Object.entries(type[s]).filter(([, v]) => typeof v === 'number').map(([key]) => key));
-      expect(bare, id).toEqual(['reference', 'reference', 'reference']);
+      expect(bare, id).toEqual(['reference', 'reference', 'reference', 'reference']);
     }
   });
 
@@ -162,14 +164,14 @@ describe('the published tests', () => {
   });
 
   it('are each held against the model or left to a stage by name', () => {
-    for (const test of TYRE_TESTS) expect(checkTest(test, () => 100) === null, test.id).toBe(laterStage(test) !== null);
+    for (const test of TYRE_TESTS) expect(checkTest(test, () => 100, () => 0.2) === null, test.id).toBe(laterStage(test) !== null);
   });
 });
 
 describe('src/tyres', () => {
   it('reaches no records, no Three.js and no text, so any thread may run it', () => {
     const files = filesUnder('src/tyres');
-    expect(files).toContain('src/tyres/grip.ts');
+    for (const file of ['car-heat', 'friction', 'grip', 'heat-account', 'rubber', 'size', 'slip-power', 'thermal', 'types', 'water', 'wear']) expect(files).toContain(`src/tyres/${file}.ts`);
     for (const file of files) {
       const all = [file, ...reachable(file).keys()];
       expect(all.filter((f) => !/^src\/(tyres|vehicle|shared)\//.test(f)), file).toEqual([]);

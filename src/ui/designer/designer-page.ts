@@ -6,7 +6,7 @@ import { decodeDesign, encodeDesign } from '../../designer/codec.ts';
 import { adjustedKeys, resolveDesign } from '../../designer/constraints.ts';
 import { DEFAULT_DESIGN, displacementL, isRotary, type Design } from '../../designer/design.ts';
 import type { FuelId } from '../../designer/fuels.ts';
-import { measureTrim } from '../../designer/loudness.ts';
+import { trimSteps } from '../../designer/loudness.ts';
 import { evaluate, type Performance } from '../../designer/physics.ts';
 import { CATALOGUE_CHOICES, designFromSpec, editDesign, ODD_PRESETS, randomDesign } from '../../designer/presets.ts';
 import { designToSpec } from '../../designer/to-spec.ts';
@@ -181,7 +181,7 @@ export class DesignerPage {
     nameLabel.textContent = t('Назва');
     this.nameInput.id = 'design-name';
     this.nameInput.className = 'param-text';
-    this.nameInput.maxLength = 60;
+    this.nameInput.maxLength = 80;
     this.nameInput.addEventListener('input', () => this.apply({ name: this.nameInput.value || t('Мій двигун') }));
 
     const presetLabel = document.createElement('label');
@@ -328,6 +328,8 @@ export class DesignerPage {
     const resolved = editDesign(this.design, patch);
     const moved = adjustedKeys(wanted, resolved).filter((k) => !(k in patch));
     this.design = resolved;
+    // The first engineering change renames a catalogue engine (changedName).
+    if (key !== 'name') this.nameInput.value = resolved.name;
     this.repair();
     this.intoCar.edited();
     this.recompute();
@@ -411,9 +413,14 @@ export class DesignerPage {
     // Factory figures already carry the catalogue's measured level.
     if (this.design.factory) return;
     this.trimTimer = window.setTimeout(() => {
-      if (!this.active) return;
-      this.trim = measureTrim(this.engine.spec);
-      this.host.setTrim(this.trim);
+      const steps = trimSteps(this.engine.spec);
+      const step = (): void => {
+        if (!this.active) return;
+        const { done, value } = steps.next();
+        if (done) this.host.setTrim((this.trim = value));
+        else this.trimTimer = window.setTimeout(step);
+      };
+      step();
     }, delay);
   }
 

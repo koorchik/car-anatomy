@@ -30,8 +30,10 @@ function cardHtml(card: CatalogueCardData, current: { item: string; variant?: st
         .map((n) => `<div><dt>${esc(n.label)}</dt><dd>${esc(n.value)}</dd></div>`)
         .join('')}</dl>`
     : '';
+  // A card without a page of its own says where to go instead: its name is no link, the lines under it are.
+  const below = !card.href && card.links?.some((link) => link.href) ? `<p class="cat-card-below">${t('Відкрий вузол нижче')}</p>` : '';
   const links = card.links?.length
-    ? `<ul class="cat-card-links">${card.links
+    ? `${below}<ul class="cat-card-links">${card.links
         .map((link) => {
           const active = here && link.id !== undefined && link.id === current?.variant;
           const inner = `<span>${esc(link.title)}</span>${link.sub ? `<small>${esc(link.sub)}</small>` : ''}`;
@@ -41,7 +43,7 @@ function cardHtml(card: CatalogueCardData, current: { item: string; variant?: st
         })
         .join('')}</ul>`
     : '';
-  return `<section class="cat-card${here ? ' current' : ''}">${headHtml}${numbers}${links}</section>`;
+  return `<section class="cat-card${here ? ' current' : ''}${card.href ? '' : ' cat-card-parts'}">${headHtml}${numbers}${links}</section>`;
 }
 
 /** The table's body: the banner, the cards under their groups' headings, the note. `current` is what locate() gave. */

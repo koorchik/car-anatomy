@@ -43,13 +43,19 @@ body.section-drive-designer {
   accent-color: var(--ignition);
 }
 
-/* Why the car builder cannot take this drive, under the design's line. */
+/* Under the line of the name: the car builder has not got this donor. */
 .dld-homeless {
   display: block;
   margin-top: var(--s-1);
   font-size: 12px;
   color: var(--bone-dim);
-  white-space: normal;
+}
+
+/* A phone keeps the design's line to one row. */
+@media (max-width: 860px) {
+  .dld-homeless {
+    display: none;
+  }
 }
 
 .dld-verdict[data-severity='fatal'],

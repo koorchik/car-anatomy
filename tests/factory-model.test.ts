@@ -96,7 +96,7 @@ describe('the widget', () => {
 
   it('calls a road test’s stops measured, as a range, and a figure nobody checked unverified', () => {
     expect(publishedText(publishedOf(GT4, 'stop')!)).toBe('виміряно 32,2–34,4 м');
-    expect(figureRowHtml({ published: publishedOf(GT4, 'vmax')!, model: 303.9 })).toContain('302 км/год (не звірено)');
+    expect(figureRowHtml({ published: { ...publishedOf(GT4, 'vmax')!, checked: false }, model: 303.9 })).toContain('302 км/год (не звірено)');
   });
 
   it('waits for the worker, or for the visitor’s run', () => {

@@ -27,7 +27,7 @@ import { parseRoute } from '../src/shell/routes.ts';
 import { encodeChassis } from '../src/suspension-designer/codec.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import { optionsHtml } from '../src/ui/car-designer/panel.ts';
-import { leftOutLine, putCard } from '../src/ui/car-designer/put-note.ts';
+import { putCard, putText } from '../src/ui/car-designer/put-note.ts';
 import { IntoCar } from '../src/ui/widgets/into-car.ts';
 
 const CIVIC = 'civic-type-r-fk8';
@@ -184,7 +184,7 @@ describe('«Поставити в авто»', () => {
     const civic = factoryBuild(CIVIC);
     keepBuild(civic);
     putInCar({ gearbox: box });
-    const plan = planPut(takePut() as 'gearbox', keptBuild(), previousBuild());
+    const plan = planPut(takePut()!.kind, keptBuild(), previousBuild());
     expect(plan.outcome).toBe('gearbox-car');
     const build = resolveBuild(plan.raw);
     expect(build.donor).toBe(box.car);
@@ -204,26 +204,29 @@ describe('«Поставити в авто»', () => {
 
   it('says what came, what it changed, what the car did not take, and the way back', { timeout: 60_000 }, () => {
     const was = evaluateBuild(factoryBuild(CIVIC));
-    const p = evaluateBuild({ ...factoryBuild(CIVIC), suspension: { design: { ...DEFAULT_CHASSIS, drive: 'rwd', massKg: 1000, wheelbaseMm: 2400 } } });
-    expect(leftOut('suspension', p).map((x) => x.id)).toEqual(['drive', 'mass', 'wheelbase', 'split', 'cg', 'tyres']);
-    expect(leftOutLine('suspension', p)).toMatch(/^Авто лишило своє: передній привід, а не задній привід; маса: 1\s\d{3} кг, а не 1\s000 кг; колісна база: 2\s\d{3} мм, а не 2\s400 мм; розподіл ваги; висота центра мас; шини\.$/);
+    const suspension = { ...DEFAULT_CHASSIS, drive: 'rwd', massKg: 1000, wheelbaseMm: 2400 } as const;
+    const p = evaluateBuild({ ...factoryBuild(CIVIC), suspension: { design: suspension } });
+    const put = { outcome: 'suspension', unit: { suspension } } as const;
+    expect(leftOut(p, put.unit).map((x) => x.id)).toEqual(['drive', 'mass', 'wheelbase', 'split', 'cg', 'tyres']);
+    expect(putText(put, p, was.build)).toMatch(/^Авто лишило своє: передній привід, а не задній привід; маса: 1\s\d{3} кг, а не 1\s000 кг; колісна база: 2\s\d{3} мм, а не 2\s400 мм; розподіл ваги; висота центра мас; шини\.$/);
     const back = vi.fn();
     const close = vi.fn();
-    const card = putCard('suspension', p, was, { back, close });
+    const card = putCard(put, p, { build: was.build, was }, { back, close });
     expect(card.title).toBe('В авто стоїть підвіска з конструктора.');
     expect(card.lines!.join()).toContain('→');
     card.actions![0]!.run();
     expect(back).toHaveBeenCalledOnce();
     expect(statusCardHtml(card)).toMatch(/<ul class="status-lines"><li>.*<\/ul><p class="status-text">.*<button class="btn" type="button" data-status-action="previous">Повернути попередню збірку<\/button>/);
     // Without a build before there is none to bring back.
-    expect(putCard('engine', p, was, { back: null, close }).actions!.map((a) => a.key)).toEqual(['close']);
-    expect(putCard('engine', p, was, { back: null, close }).lines![0]).toBe('Проти заводського авто:');
+    const fresh = putCard(put, p, { build: was.build, was }, { back: null, close });
+    expect(fresh.actions!.map((a) => a.key)).toEqual(['close']);
+    expect(fresh.lines![0]).toBe('Проти заводського авто:');
     // A box no car took changed nothing.
-    expect(putCard('gearbox-refused', p, was, { back, close })).toMatchObject({ lines: [], tone: 'warn', actions: [{ key: 'close' }] });
+    expect(putCard({ outcome: 'gearbox-refused', unit: { gearbox: box } }, p, { build: was.build, was }, { back, close })).toMatchObject({ lines: [], tone: 'warn', actions: [{ key: 'close' }] });
     // The gearbox designer's engine stays there.
     const e30 = evaluateBuild({ ...factoryBuild(box.car), engine: { catalogue: 'i6' }, gearbox: { design: box } });
-    expect(leftOut('gearbox', e30)).toEqual([{ id: 'engine', part: box.engine }]);
-    expect(leftOutLine('gearbox', e30)).toContain('двигун: ');
+    expect(leftOut(e30, { gearbox: box })).toContainEqual({ id: 'engine', part: box.engine });
+    expect(putText({ outcome: 'gearbox', unit: { gearbox: box } }, e30, e30.build)).toContain('двигун: ');
   });
 });
 

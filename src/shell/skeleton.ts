@@ -15,8 +15,6 @@ import { keysHelpHtml, sectionsSheetHtml, topBarHtml } from './top-bar.ts';
 export function skeletonHtml(): string {
   return `
   <div class="backdrop"></div>
-  <canvas class="stage-canvas" id="stage" aria-label="${t('Тривимірна модель. Перетягуй, щоб обертати, коліщатком наближай.')}"></canvas>
-
   ${topBarHtml({
     end: `
     <button class="btn btn-catalogue" id="open-table" type="button" aria-haspopup="dialog" aria-controls="table-overlay" hidden><span class="btn-word"></span><span class="btn-count"></span></button>
@@ -24,6 +22,8 @@ export function skeletonHtml(): string {
     <button class="btn" id="panel-open" type="button" hidden>${t('Про двигун')}</button>`,
   })}
 
+  <main class="page-main" id="page-main">
+  <canvas class="stage-canvas" id="stage" aria-label="${t('Тривимірна модель. Перетягуй, щоб обертати, коліщатком наближай.')}"></canvas>
   <div class="engine-name" data-region="title-block"><div class="title-nav" data-region="crumbs"><a class="back-to-car" id="back-to-car" hidden></a><nav class="subtabs" id="subtabs" aria-label="${t('Сторінки розділу')}"></nav></div><div class="title-shared shared-ui" id="title-shared" hidden></div><div class="section-loading" id="section-loading" role="status" hidden></div></div>
 
   ${toolRowHtml({ solid: t('Двигун'), time: timeButtons({ modes: ['slow', 'readable', 'real'] }, 'readable') })}
@@ -41,6 +41,7 @@ export function skeletonHtml(): string {
   <div class="part-tip" id="part-tip" hidden></div>
   <div class="parts-callout" id="parts-callout" hidden></div>
   <div class="tooltip" id="tooltip" hidden></div>
+  </main>
 
   <button class="btn panel-toggle" id="panel-toggle-closed" type="button" hidden>${t('Про двигун')}</button>
   <aside class="panel" id="panel" aria-label="${t('Про двигун')}">
@@ -53,7 +54,7 @@ export function skeletonHtml(): string {
     ${modelNoteHtml()}
     </aside>
 
-  <aside class="results-panel" id="results-panel" aria-label="${t('Показники двигуна')}" hidden>
+  <aside class="results-panel" id="results-panel" aria-label="${t('Показники')}" hidden>
     <div class="panel-head results-head">
       <h2>${t('Показники')}</h2>
       <button class="btn" id="results-close" type="button">${t('Закрити')}</button>
@@ -185,6 +186,8 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
   const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => root.querySelector<T>(selector)!;
   const overlay = $('#table-overlay');
   const tableClose = $('#table-close');
+  /** What had focus as the table opened, to go back to when it closes. */
+  let opener: HTMLElement | null = null;
   const table: TableOverlay = {
     head: new Place($('.table-head'), tableClose),
     body: $('#table-body'),
@@ -192,8 +195,13 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
       return !overlay.hidden;
     },
     open(on) {
+      if (on === !overlay.hidden) return;
+      if (on) opener = document.activeElement as HTMLElement | null;
       overlay.hidden = !on;
       if (on) tableClose.focus();
+      // A card followed closes the table too, and focus goes the same way: the button 'All …' stands by the new page's
+      // name, while the card is hidden and would leave the keyboard nowhere.
+      else if (opener?.isConnected) opener.focus();
     },
     show(label, html) {
       table.body.innerHTML = html;
@@ -208,7 +216,7 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     actions: new Place($('.topbar'), $('#results-open')),
     title: new Place($('.engine-name')),
     tools: new Place($('.view-tools')),
-    status: new Place(root, $('#part-card')),
+    status: new Place($('#page-main'), $('#part-card')),
     panelTitle: $('#panel-title'),
     panel: new Place($('#panel')),
     results: new Place($('#results-panel')),

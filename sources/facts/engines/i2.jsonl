@@ -1,0 +1,7 @@
+{"searched":["design.rpmLimit"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.bore","found":80.5,"unit":"mm","doc":"catalogues/fiat-new-500-facelift-2015-0-9-twinair-85-hp-turbo-start-and-stop","quote":"Cylinder Bore : | 80.5 mm","verdict":"weak","was":80.5,"read":"2026-12-23"}
+{"field":"design.stroke","found":86,"unit":"mm","doc":"catalogues/fiat-new-500-facelift-2015-0-9-twinair-85-hp-turbo-start-and-stop","quote":"Piston Stroke : | 86 mm","verdict":"weak","was":86,"read":"2026-12-23"}
+{"field":"design.compression","found":10,"unit":":1","doc":"catalogues/fiat-new-500-facelift-2015-0-9-twinair-85-hp-turbo-start-and-stop","quote":"Compression ratio : | 10","verdict":"weak","was":10,"read":"2026-12-23"}
+{"field":"powerHp","found":85,"unit":"hp","doc":"catalogues/fiat-new-500-facelift-2015-0-9-twinair-85-hp-turbo-start-and-stop","quote":"500 (facelift 2015) 0.9 TwinAir (85 Hp) Turbo start&stop","verdict":"weak","was":85,"read":"2026-12-23"}
+{"field":"torqueNm","found":145,"unit":"N·m","doc":"catalogues/fiat-new-500-facelift-2015-0-9-twinair-85-hp-turbo-start-and-stop","quote":"Torque : | 145 Nm/1900 rpm.","verdict":"weak","was":145,"read":"2026-12-23"}
+{"field":"torqueRpm","found":1900,"unit":"rpm","doc":"catalogues/fiat-new-500-facelift-2015-0-9-twinair-85-hp-turbo-start-and-stop","quote":"Torque : | 145 Nm/1900 rpm.","verdict":"weak","was":1900,"read":"2026-12-23"}

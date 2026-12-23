@@ -32,6 +32,7 @@ import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { FL, FR } from '../../vehicle/wheel-bus.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { footPedalKeys } from '../widgets/foot-pedal.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
 import { whole, type CentreReadings } from './centre-readings.ts';
@@ -104,8 +105,8 @@ export class LiftMode {
   private rig: LiftRig | null = null;
   /** How far up the car is, m, toward LIFT.heightM. */
   private height = 0;
-  private starting = false;
-  private brakePointer = false;
+  /** How far the pointer or the arrows press the brake, 0–1. */
+  private brakePointer = 0;
   private brakeKey = false;
   private brakeValue = 0;
   private brakeSent = -1;
@@ -113,7 +114,7 @@ export class LiftMode {
   /** The auto clutch works the clutch; off, the driver's key and pointer do, eased (clutchValue, 0 up … 1 floored). */
   private autoClutch = true;
   private clutchKey = false;
-  private clutchPointer = false;
+  private clutchPointer = 0;
   private clutchValue = 0;
   private clutchSent = -1;
   private clutchFilled = -1;
@@ -192,35 +193,21 @@ export class LiftMode {
     const letClutchUp = (): void => this.holdClutch(false, 'pointer');
     clutch.addEventListener('pointerup', letClutchUp);
     clutch.addEventListener('pointercancel', letClutchUp);
-    clutch.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (!event.repeat) this.holdClutch(true, 'key');
-    });
-    clutch.addEventListener('keyup', () => this.holdClutch(false, 'key'));
+    footPedalKeys(clutch, { value: () => this.clutchAt(), set: (value) => this.setClutchPedal(value), hold: (on) => this.holdClutch(on, 'key') });
     const brake = this.$('lift-brake');
     brake.addEventListener('pointerdown', (event) => {
       brake.setPointerCapture(event.pointerId);
-      this.brakePointer = true;
+      this.brakePointer = 1;
     });
     const release = (): void => {
-      this.brakePointer = false;
+      this.brakePointer = 0;
     };
     brake.addEventListener('pointerup', release);
     brake.addEventListener('pointercancel', release);
-    brake.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      event.stopPropagation();
-      this.brakeKey = true;
-    });
-    brake.addEventListener('keyup', () => (this.brakeKey = false));
+    footPedalKeys(brake, { value: () => this.brakePointer, set: (value) => (this.brakePointer = value), hold: (on) => (this.brakeKey = on) });
     window.addEventListener('blur', () => {
-      this.brakePointer = false;
-      this.brakeKey = false;
-      this.clutchPointer = false;
-      this.clutchKey = false;
+      this.brakePointer = this.clutchPointer = 0;
+      this.brakeKey = this.clutchKey = false;
     });
   }
 
@@ -249,7 +236,8 @@ export class LiftMode {
     this.$('lift-wheel-brake').setAttribute('aria-pressed', 'false');
     // A new load starts with the auto clutch on: the dash says so, and the driver's clutch starts up.
     this.autoClutch = true;
-    this.clutchKey = this.clutchPointer = false;
+    this.clutchKey = false;
+    this.clutchPointer = 0;
     this.clutchValue = 0;
     this.clutchSent = this.clutchFilled = -1;
     // A dual-clutch box has no clutch pedal: its unit works both clutches (control/dct-car.ts).
@@ -290,9 +278,9 @@ export class LiftMode {
     this.spec = null;
     this.lifted = null;
     this.brakeKey = false;
-    this.brakePointer = false;
+    this.brakePointer = 0;
     this.clutchKey = false;
-    this.clutchPointer = false;
+    this.clutchPointer = 0;
     this.ctx.keys.use(['car']);
     this.show(false);
   }
@@ -340,7 +328,7 @@ export class LiftMode {
     if (!on) {
       const f = this.drive?.snapshot().vehicle;
       this.clutchValue = Math.max(this.clutchValue, f ? clampPedal(f.clutch) : 0);
-    }
+    } else this.clutchPointer = 0;
     this.autoClutch = on;
     this.clutchSent = -1;
     this.drive?.loadCommand({ kind: 'vehicle', action: 'autoClutch', on });
@@ -357,7 +345,20 @@ export class LiftMode {
     if (this.spec?.control.dct) return;
     if (on) this.setAutoClutch(false);
     if (by === 'key') this.clutchKey = on;
-    else this.clutchPointer = on;
+    else this.clutchPointer = on ? 1 : 0;
+  }
+
+  /** The arrows on the pedal in focus put it here, and it stays. */
+  private setClutchPedal(value: number): void {
+    if (this.spec?.control.dct) return;
+    this.setAutoClutch(false);
+    this.clutchPointer = value;
+  }
+
+  /** Where the driver's pedal goes on from: the auto clutch's own while it works, so that taking it over does not slam it. */
+  private clutchAt(): number {
+    const f = this.autoClutch ? this.drive?.snapshot().vehicle : null;
+    return f ? clampPedal(f.clutch) : this.clutchPointer;
   }
 
   /** The clutch pedal now, 0 up … 1 floored. */
@@ -367,8 +368,9 @@ export class LiftMode {
 
   /** The driver's clutch eased toward where the key and the pointer hold it, and sent when it moved. */
   private sendClutch(dt: number, drive: Drive): void {
-    if (this.clutchKey || this.clutchPointer) this.clutchValue += (1 - this.clutchValue) * Math.min(1, CLUTCH_DOWN_RATE * dt);
-    else this.clutchValue = Math.max(0, this.clutchValue - CLUTCH_UP_RATE * dt);
+    const foot = this.clutchKey ? 1 : this.clutchPointer;
+    if (foot > this.clutchValue) this.clutchValue += (foot - this.clutchValue) * Math.min(1, CLUTCH_DOWN_RATE * dt);
+    else this.clutchValue = Math.max(foot, this.clutchValue - CLUTCH_UP_RATE * dt);
     if (this.autoClutch) return;
     const pedal = Math.round(this.clutchValue * 100) / 100;
     if (pedal === this.clutchSent) return;
@@ -399,7 +401,7 @@ export class LiftMode {
     const drive = this.drive;
     if (!drive) return;
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       this.stopAsked = true;
       drive.stop();
       this.carDash.engine(false);
@@ -413,12 +415,8 @@ export class LiftMode {
     }
     this.stopAsked = false;
     this.noteFor = 0;
-    this.starting = true;
     this.carDash.engine(true);
-    await drive.ensureAudio();
-    if (this.drive !== drive) return;
-    drive.start();
-    this.starting = false;
+    await drive.startWhenReady();
   }
 
   /** A note in the caption for NOTE_S, over the scenario's own words. */
@@ -428,8 +426,9 @@ export class LiftMode {
   }
 
   private async pressThrottle(): Promise<void> {
-    const state = this.drive?.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    const drive = this.drive;
+    const state = drive?.snapshot().state;
+    if ((state === 'off' || state === 'stopping') && !drive!.startPending) await this.toggleIgnition();
   }
 
   /**
@@ -444,8 +443,7 @@ export class LiftMode {
     this.height = Math.min(LIFT.heightM, this.height + (dt * LIFT.heightM) / RAISE_S);
     model.group.position.y = this.height * 10;
     this.rig?.setHeight(this.height);
-    const pressed = this.brakePointer || this.brakeKey;
-    this.brakeValue += ((pressed ? PEDAL_BRAKE : 0) - this.brakeValue) * Math.min(1, BRAKE_RATE * dt);
+    this.brakeValue += (PEDAL_BRAKE * (this.brakeKey ? 1 : this.brakePointer) - this.brakeValue) * Math.min(1, BRAKE_RATE * dt);
     if (this.brakeValue < 0.005) this.brakeValue = 0;
     const brake = Math.round(this.brakeValue * 100) / 100;
     if (brake !== this.brakeSent) {
@@ -463,8 +461,8 @@ export class LiftMode {
     const spec = model.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
     this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
-    if (running !== this.carDash.engineOn && !this.starting) this.carDash.engine(running);
-    if (this.wasRunning && !running && !this.stopAsked && !this.starting) {
+    if (running !== this.carDash.engineOn && !drive.startPending) this.carDash.engine(running);
+    if (this.wasRunning && !running && !this.stopAsked && !drive.startPending) {
       this.say(t('Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення{clutch} або поставте нейтраль{neutral} і заведіть знову{start}.', KEYS));
     }
     this.wasRunning = running;

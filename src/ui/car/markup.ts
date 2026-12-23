@@ -41,5 +41,6 @@ export const focusCardHtml = (): string => `<section class="car-focus" id="car-f
   </section>`;
 
 export const panelHtml = (): string => `<div class="panel-scroll car-panel" id="car-panel" tabindex="0">
+    <div class="car-build" id="car-build" hidden></div>
     <div id="car-article"></div>
   </div>`;
