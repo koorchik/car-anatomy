@@ -537,8 +537,12 @@ export class GearboxSection implements Section {
       if (this.designer) this.ctx.title.set(this.designer.titleState());
       return;
     }
-    const figures = { key: 'gbx-figures', label: t('Показники'), run: () => this.toggleSetup() };
     this.ctx.demos.offer(this.demos());
+    this.setTitle();
+  }
+
+  private setTitle(): void {
+    const figures = { key: 'gbx-figures', label: t('Показники'), run: () => this.toggleSetup() };
     this.ctx.title.set({
       title: this.data.layout.title,
       sub: this.sub,
@@ -829,6 +833,8 @@ export class GearboxSection implements Section {
     const { t: was, ...query } = router.current.query;
     if (this.away || shoeOf(was) === tyre) return;
     router.replace({ query: tyre === 'weather' ? query : { ...query, t: tyre } });
+    // The way to the table and back carries the tyres: with the last ones in it, it would put them on again.
+    this.setTitle();
   }
 
   /**
