@@ -23,6 +23,7 @@ import { buildChassis, type Chassis } from '../suspension/chassis.ts';
 import { G } from '../vehicle/constants.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import type { CarBody } from '../vehicle/car.ts';
+import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakeCarOf } from './brake-cars.ts';
 import { brakesOf } from './brake-records.ts';
@@ -42,6 +43,11 @@ export interface StopRequest {
   tyre?: TyreId;
   /** What lies under all four wheels, or under each, FL, FR, RL, RR, wherever the car goes. Dry by default. */
   surface?: SurfaceId | readonly [SurfaceId, SurfaceId, SurfaceId, SurfaceId];
+  /**
+   * The line between the sides of `surface` lies on the road where the car started, and a wheel that crosses it changes
+   * surface; without it the surfaces go along with the wheels. Of the four, FL and FR name the sides.
+   */
+  onRoad?: boolean;
   /** Whether the electronics of the record work; false leaves the foot alone with the brakes. */
   electronics?: boolean;
   /** What the electronics do besides about a road that differs from side to side; nothing by default. */
@@ -104,6 +110,9 @@ const TO_LOCK_FROM = 0.98;
 /** Lines that give that pressure at every wheel for the foot of the request: no booster, no limiter. */
 const plainLines = (spec: BrakeSpec): Hydraulics => new Hydraulics({ ...spec, booster: { kind: 'none' }, rearLimiter: null });
 
+/** The width of the front tyres, which cross a line on the road first. */
+export const patchWidthM = (id: string): M => (parseTyreSize(carBodyById(id)!.tyre.size).widthMm / 1000) as M;
+
 /** A request's stop, to be advanced. Throws for a car without brakes or a chassis. */
 export function stopRunOf(r: StopRequest): StopRun {
   const record = brakesOf(r.car);
@@ -115,8 +124,9 @@ export function stopRunOf(r: StopRequest): StopRun {
   const on = r.surface ?? 'dry';
   const surfaceMu = (typeof on === 'string' ? [on, on, on, on] : on).map((s) => SURFACE_MU[s]);
   const { hands } = r;
+  const road = r.onRoad ? { left: surfaceMu[0]!, right: surfaceMu[1]!, patchM: patchWidthM(r.car) } : undefined;
   const common: Omit<StopSetup, 'hydraulics' | 'brakes'> = {
-    chassis, surfaceMu, fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
+    chassis, surfaceMu, road, fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
     electronics: r.electronics === false ? undefined : (car) => splitElectronicsOf(spec, car, { ...NO_SPLIT_CONTROL, ...r.sides }),
     hands: hands && ((car) => new CounterSteer(car, hands)),
   };

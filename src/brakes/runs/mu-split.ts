@@ -3,7 +3,8 @@
 //
 // The surfaces go with the wheels and not with the ground: the ice stays under the left ones wherever the car goes. That
 // is a road only while the car keeps to its line, within about half its track. A car that has turned away would in truth
-// leave the ice, so of such a run only the start is to be shown on a drawn road (docs/brake-model.md has the numbers).
+// leave the ice, so of such a run only the start is to be shown on a drawn road (docs/brake-model.md has the numbers). A
+// scene that draws the ice takes a road with a line instead (split-road.ts, StopRequest.onRoad).
 //
 // The driver is the suspension section's (PathFollower of src/suspension/driver.ts), kept to the straight the car was on,
 // with two numbers of a person: how fast the hands turn the front wheels, and how long they take to begin once the car
