@@ -31,6 +31,7 @@
 // - dog box: a flat shift with the ignition cut, DOG_SHIFT_S without drive and no foot to lift (dog-layout.ts).
 
 import { staticCapacity } from '../drivetrain/elements.ts';
+import { MAX_CUT_SHARE } from '../drivetrain/control/dct.ts';
 import { dctSpeedRatio } from '../drivetrain/layouts/dct.ts';
 import { speedRatio } from '../drivetrain/layouts/transaxle.ts';
 import { RUN } from '../drivetrain/runs.ts';
@@ -231,6 +232,8 @@ interface Model {
   /** The foot's lift before an upshift and its return after it, s; 0 where there is no foot to lift. */
   liftS: number;
   rampS: number;
+  /** A dual-clutch box: its clutches swap under load. */
+  dual: boolean;
   inputInertia: number;
 }
 
@@ -259,11 +262,13 @@ const torqueFor = (m: Pick<Model, 'v'>, g: GearModel, force: number, omegaIn: nu
   ((force * m.v.radius) / (g.overall * m.v.axleEfficiency) + spin(m.v, omegaIn)) / g.efficiency;
 
 /**
- * Engine speed at which the driver leaves gear `from` for `to` (gearbox plan, the designer's model): the lowest speed
- * at which the next gear pulls at least as hard at the same road speed, or the rev limit if it never does below it.
- * An engine whose power holds to the limit (every car of the catalogue) shifts at the limit, as runs.ts does; one whose
- * power falls away before it, such as a diesel or an old long-stroke engine, shifts earlier. Searched in 25 rpm steps
- * from where the next gear would land at idle, then halved down to a hundredth of a revolution per minute.
+ * Engine speed at which the driver leaves gear `from` for `to` (gearbox plan, the designer's model): the speed from which
+ * on, up to the rev limit, the next gear pulls at least as hard at the same road speed, or the limit if it does not
+ * there. An engine whose power holds to the limit (every car of the catalogue) shifts at the limit, as runs.ts does; one
+ * whose power falls away before it, such as a diesel or an old long-stroke engine, shifts earlier. Searched down from the
+ * limit in 25 rpm steps to where the next gear would land at idle, then halved down to a hundredth of a revolution per
+ * minute: a clutch that slips only around the torque peak lets the next gear pull harder there for a while, through the
+ * other, stronger clutch of a dual-clutch box, and that is no reason to shift up at a thousand revolutions.
  */
 function upshiftOmega(v: DesignVehicle, from: GearModel, to: GearModel): number {
   const map = v.map;
@@ -272,12 +277,11 @@ function upshiftOmega(v: DesignVehicle, from: GearModel, to: GearModel): number 
   const pulls = (omega: number): boolean =>
     forceFrom({ v }, to, throughClutch(to, fullLoadTorque(map, omega * k)), omega * k) >= forceFrom({ v }, from, throughClutch(from, fullLoadTorque(map, omega)), omega);
   const step = 25 / RPM;
-  let lo = Math.max(map.idleRpm / RPM, map.idleRpm / RPM / k);
-  if (lo >= limit) return limit;
-  if (pulls(lo)) return lo;
-  for (let hi = lo + step; lo < limit; lo = hi, hi += step) {
-    hi = Math.min(hi, limit);
-    if (!pulls(hi)) continue;
+  const floor = Math.max(map.idleRpm / RPM, map.idleRpm / RPM / k);
+  if (floor >= limit || !pulls(limit)) return limit;
+  for (let hi = limit; hi > floor; hi -= step) {
+    const lo = Math.max(floor, hi - step);
+    if (pulls(lo)) continue;
     let a = lo;
     let b = hi;
     while ((b - a) * RPM > 0.01) {
@@ -287,7 +291,7 @@ function upshiftOmega(v: DesignVehicle, from: GearModel, to: GearModel): number 
     }
     return b;
   }
-  return limit;
+  return floor;
 }
 
 /** Driven axle load at acceleration ax on a grade, N (longitudinal.ts). */
@@ -368,7 +372,7 @@ function buildModel(d: GearboxDesign, own?: DesignEngine): Model {
     pauses.push(d.type === 'dct' ? 0 : d.type === 'dog' ? DOG_SHIFT_S : Math.max(RUN.shiftS, t));
   }
   const foot = d.type === 'layshaft' || d.type === 'transaxle' ? RUN.torqueRampS : 0;
-  return { v, box, teeth, layout, gears, states, mBody, omegaLaunch, omegaLimit, shiftOmegas, pauses, syncs, liftS: foot, rampS: foot, inputInertia };
+  return { v, box, teeth, layout, gears, states, mBody, omegaLaunch, omegaLimit, shiftOmegas, pauses, syncs, liftS: foot, rampS: foot, dual: d.type === 'dct', inputInertia };
 }
 
 /** Force per unit slip of the driven tyres at rest on the level, N: at road-load forces the slip is linear in the force. */
@@ -412,7 +416,11 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
   // next shift. Freed of the car the engine races away, and the driver, who shifts by its revs, shifts at once.
   let slipping = false;
   let omegaE = 0;
+  // A dual-clutch box does not open the drive for the swap: a clutch too weak to hold the engine drags it down to the new
+  // gear's speed only slowly, with the box cutting the torque (control/dct.ts), and until then nothing shifts.
+  let dragging = false;
   const engineInertia = map.inertia + v.flywheelInertia;
+  const peakNm = peakTorque(map).nm;
 
   const rampAt = (tt: number): number => (m.rampS > 0 ? Math.min(1, (tt - backT) / m.rampS) : 1);
 
@@ -456,7 +464,7 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
     // Phase changes, checked at the start of each step as runs.ts does.
     if (phase === 'launch' && now.omegaIn >= m.omegaLaunch * (1 - 1e-9)) phase = 'drive';
     const revs = slipping ? omegaE : now.omegaIn;
-    if (phase === 'drive' && revs >= (m.shiftOmegas[g] ?? m.omegaLimit) * (1 - 1e-9)) {
+    if (phase === 'drive' && !dragging && revs >= (m.shiftOmegas[g] ?? m.omegaLimit) * (1 - 1e-9)) {
       if (g < gears.length - 1) {
         phase = 'lift';
         liftT = t;
@@ -468,7 +476,9 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
     }
     if (phase === 'shift' && t - shiftT >= m.pauses[g]! - 1e-12) {
       g++;
-      slipping = false;
+      dragging = m.dual && peakNm > gears[g]!.holdNm;
+      slipping = dragging;
+      omegaE = revs;
       phase = 'drive';
       backT = t;
     }
@@ -489,7 +499,7 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
       const target = phase === 'launch' ? m.omegaLaunch : phase === 'drive' ? (m.shiftOmegas[g] ?? m.omegaLimit) : Infinity;
       const reach = speedAt(target, k1.omegaIn);
       if (k1.a > 0 && Number.isFinite(reach)) dt = Math.min(dt, Math.max(1e-4, ((reach - vel) / k1.a) * 1.0005));
-      if (slipping && phase === 'drive' && g < gears.length - 1) dt = Math.min(dt, 0.015);
+      if (slipping && phase === 'drive' && (dragging || g < gears.length - 1)) dt = Math.min(dt, 0.015);
       if (phase === 'limit' && k1.a > 0 && vel < hold) dt = Math.min(dt, Math.max(1e-4, ((hold - vel) / k1.a) * 1.0005));
     }
     dt = Math.max(dt, 1e-5);
@@ -504,8 +514,9 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
       at400 = (vel + s * (v1 - vel)) * KMH;
     }
     if (slipping && phase === 'drive') {
-      omegaE = Math.min(m.omegaLimit, omegaE + ((rampAt(t) * fullLoadTorque(map, omegaE) - gears[g]!.slipNm) / engineInertia) * dt);
-      if (omegaE < k1.omegaIn) slipping = false;
+      const asked = (dragging ? 1 - MAX_CUT_SHARE : rampAt(t)) * fullLoadTorque(map, omegaE);
+      omegaE = Math.min(m.omegaLimit, omegaE + ((asked - gears[g]!.slipNm) / engineInertia) * dt);
+      if (omegaE < k1.omegaIn) slipping = dragging = false;
     }
     aPrev = half.a;
     t += dt;

@@ -77,8 +77,8 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Пара {teeth} навантажена на {pct}% від межі. Зубці реконструйовано, тож це лише порядок величини, але такий запас серійна коробка навряд чи має.':
     'Pair {teeth} is loaded to {pct}% of its limit. The teeth are reconstructed, so this is only a rough figure, but a production transmission is unlikely to have that much in reserve.',
   'Запас зубців відомий лише приблизно': 'The strength of the teeth is known only roughly',
-  'Виробник не публікує зубців і ширин цієї коробки, тож ми реконструювали їх під опубліковані числа. Навантаження біля 100% тут означає «близько до розрахункового», а не «зламається».':
-    'The maker does not publish the teeth and widths of this transmission, so we reconstructed them to match the published ratios. A load around 100% here means "close to its rating", not "it will break".',
+  'Виробник не публікує зубців і ширин цієї коробки, тож ми реконструювали їх під опубліковані числа. Найбільше навантаження тут {pct}%, але до {spread}% це може бути похибка реконструкції, а не слабка коробка.':
+    'The maker does not publish the teeth and widths of this transmission, so we reconstructed them to match the published ratios. The highest load here is {pct}%, but up to {spread}% that may be the error of the reconstruction, not a weak transmission.',
   'На повному газу пара {teeth} витримає близько {starts} стартів: корінь зубця навантажено на {pct}% від межі.':
     'At full throttle pair {teeth} lasts about {starts} starts: the tooth root is loaded to {pct}% of its limit.',
   'Ширший зубець, грубіший модуль першої, більша міжосьова або менше число першої.': 'A wider face, a coarser module on first, a larger center distance or a lower first gear ratio.',

@@ -18,7 +18,7 @@ import { assessGearbox } from '../src/gearbox-designer/reliability.ts';
 import { bendingStress, contactStress, ENDURANCE_LOAD, startsAt } from '../src/gearbox-designer/strength.ts';
 import { toothFormFactor } from '../src/gearbox-designer/tooth-form.ts';
 import { faceFor } from '../src/gearbox-designer/to-spec.ts';
-import { clutchInputInertia, designVehicle } from '../src/gearbox-designer/vehicle.ts';
+import { clampToHold, clutchInputInertia, designVehicle } from '../src/gearbox-designer/vehicle.ts';
 import { ALL_GEARBOXES } from '../src/data/gearboxes.ts';
 
 const own = resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN);
@@ -81,6 +81,15 @@ describe('the torque that reaches the teeth', () => {
     const recut = editGearboxDesign(CIVIC, { helix: CIVIC.helix - 4 });
     expect(reconstructedPairs(recut).some(Boolean)).toBe(false);
     expect(reconstructedPairs(own).some(Boolean)).toBe(false);
+  });
+
+  it('a record\'s teeth between the limit and the spread of the reconstruction: the note gives their load, not a verdict', () => {
+    const narrow = editGearboxDesign(CIVIC, { faceWidth: 14 });
+    const e = evaluateGearbox(narrow);
+    const load = Math.max(...e.strength.map((g) => Math.max(g.bending, g.contact)));
+    expect(load).toBeGreaterThan(1.2);
+    expect(load).toBeLessThan(1.5);
+    expect(find(narrow, 'teeth-guess')!.text).toContain(`${Math.round(load * 100)}%`);
   });
 
   it('far past the limit a record\'s teeth count again: at 1.6 times their load the box is told so', () => {
@@ -197,6 +206,26 @@ describe('the clutch in every gear', () => {
     expect(q.clutch.margin).toBeLessThan(1);
     expect(Math.abs(run.zeroTo100S! / q.zeroTo100S! - 1)).toBeLessThan(0.06);
     expect(Math.abs(run.zeroTo400mS! / q.zeroTo400mS! - 1)).toBeLessThan(0.06);
+  });
+
+  it.each([0.9, 0.65, 0.5])('a dual-clutch box whose clutches hold %s of the engine drags it down in every swap, as the whole model does', (margin) => {
+    const pdk = copy('dct/porsche-718-cayman-gt4');
+    const d = editGearboxDesign(pdk, { clampN: clampToHold(pdk, margin * evaluateGearbox(pdk).peakTorqueNm) });
+    const q = evaluateGearbox(d);
+    const run = designRun(d);
+    // Without the drag the swaps would follow one another at once and the panel lose 1.6 times the time at a half.
+    expect(Math.abs(run.zeroTo100S! / q.zeroTo100S! - 1)).toBeLessThan(0.1);
+    expect(Math.abs(run.zeroTo400mS! / q.zeroTo400mS! - 1)).toBeLessThan(0.05);
+  });
+
+  it('a clutch that slips around the torque peak does not make the driver shift up at a crawl: the engine still pulls hardest up to its limit', () => {
+    for (const { id, design } of [...copies, ...oddGearboxPresets(), ...publishedRatioPresets()]) {
+      const holds = evaluateGearbox(design);
+      for (const share of [0.6, 0.45]) {
+        const slips = evaluateGearbox(editGearboxDesign(design, { clampN: share * design.clampN }));
+        slips.shifts.forEach((s, k) => expect(s.rpmBefore, `${id} at ${share}, ${s.from}→${s.to}`).toBeGreaterThan(0.9 * holds.shifts[k]!.rpmBefore));
+      }
+    }
   });
 
   it('another type of box keeps what the clutch holds: the PDK\'s wet packs do not leave a manual box a slipping disc', () => {

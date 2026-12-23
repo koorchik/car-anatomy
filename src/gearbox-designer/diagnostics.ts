@@ -8,7 +8,7 @@ import { t } from '../i18n/t.ts';
 import { CLUTCH_MARGIN } from './clutch.ts';
 import type { GearboxDesign } from './design.ts';
 import type { GearboxPerformance } from './evaluate.ts';
-import { countedLoad, FATAL_STARTS, OVER_LOAD, startsText, teethFix, worstGear, type GearboxReliability } from './reliability.ts';
+import { countedLoad, FATAL_STARTS, OVER_LOAD, RECONSTRUCTED_SPREAD, startsText, teethFix, worstGear, type GearboxReliability } from './reliability.ts';
 import { startsAt } from './strength.ts';
 import { SLOW_SYNC_S } from './synchro.ts';
 import { whineDb } from './mesh-sound.ts';
@@ -59,7 +59,9 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
       teethFix(perf, weakest.gear),
     );
   } else if (weakest && weakest.weakest && guess(weakest.gear) && Math.max(weakest.bending, flank.contact) > OVER_LOAD) {
-    add('teeth-guess', 'note', t('Запас зубців відомий лише приблизно'), t('Виробник не публікує зубців і ширин цієї коробки, тож ми реконструювали їх під опубліковані числа. Навантаження біля 100% тут означає «близько до розрахункового», а не «зламається».'));
+    add('teeth-guess', 'note', t('Запас зубців відомий лише приблизно'), t('Виробник не публікує зубців і ширин цієї коробки, тож ми реконструювали їх під опубліковані числа. Найбільше навантаження тут {pct}%, але до {spread}% це може бути похибка реконструкції, а не слабка коробка.', {
+      pct: n0(Math.max(weakest.bending, flank.contact) * 100), spread: n0(RECONSTRUCTED_SPREAD * 100),
+    }));
   } else if (weakest && weakest.bending > OVER_LOAD && weakest.weakest) {
     const starts = startsAt(weakest.bending);
     const at = { teeth: pair(weakest.weakest.teeth), starts: startsText(starts), pct: n0(weakest.bending * 100) };
