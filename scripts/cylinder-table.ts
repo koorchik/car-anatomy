@@ -1,0 +1,73 @@
+// The petrol cycle of src/combustion/ against its sources, at every speed and not only where the tests hold it, and what a
+// cycle costs. Codes of the sources as in docs/research/in-cylinder.md; docs/in-cylinder-model.md reads this table.
+//
+//   node scripts/cylinder-table.ts
+
+import type { Operating } from '../src/combustion/cylinder.ts';
+import { runCycle } from '../src/combustion/cycle.ts';
+import { findMbt } from '../src/combustion/mbt.ts';
+import { AJ133, AJ133_FIRED, FULL_THROTTLE, PART_THROTTLE, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
+import { CrankRpm, Degrees, kelvinToCelsius, Pascals, PA_PER_BAR } from '../src/shared/units.ts';
+
+const SPEEDS = [1000, 1500, 2000, 3000, 4500, 6000];
+const cylinder = SQUARE_HALF_LITRE;
+const at = (speed: number, rest: Partial<Operating> = {}): Operating => ({ ...FULL_THROTTLE, speed: CrankRpm(speed), ...rest });
+const bar = (p: Pascals): number => p / PA_PER_BAR;
+const cells = (...values: (string | number)[]): void => console.log(values.map((v, i) => (i ? String(v).padStart(13) : String(v).padEnd(12))).join(''));
+const mark = (value: number, low: number, high: number, digits = 1): string => `${value.toFixed(digits)}${value < low || value > high ? ' !' : '  '}`;
+
+console.log('A "!" marks a figure outside the band its source allows.\n');
+
+console.log('AJ133, 1500 rpm, 1.0 bar and 309 K at inlet closing (Conway, table 3.6, figure 4.25)');
+const motored = runCycle(AJ133, { ...AJ133_FIRED, fire: false }).sums;
+const fired = runCycle(AJ133, AJ133_FIRED).sums;
+console.log(`  without fire       ${mark(bar(motored.peakPressure), 22.5, 24.5)}bar      measured 23.5 ± 1`);
+console.log(`  spark 7° before    ${mark(bar(fired.peakPressure), 40.75, 50.75)}bar      measured 45.75 ± 5`);
+console.log(`  at                 ${mark(fired.peakAngle, 22, 32)}° ATDC   measured 27 ± 5\n`);
+
+console.log('Burning at 1500 rpm and part throttle, 0.38 bar (MIT-9: about 15, 25 and 35°)');
+{
+  const { spark, record } = findMbt(cylinder, PART_THROTTLE);
+  const s = record.sums;
+  const parts = [s.ca10!, s.ca50!, s.ca90!].map((a, i) => mark(a - spark, [11, 21, 31][i]!, [19, 29, 39][i]!));
+  console.log(`  0-10 %, 0-50 %, 0-90 %: ${parts.join(' ')}; pumping ${bar(s.pumpingPressure).toFixed(2)} bar\n`);
+}
+
+console.log('The best spark and what a late one loses, full throttle, λ = 1 (peak 12-18°; 6° late 0.5-2 %, 16° late 6-11 %)');
+cells('rpm', 'spark', 'peak, bar', 'at', 'CA50', '0-90 %', '6° late', '16° late', 'exhaust, C');
+for (const speed of SPEEDS) {
+  const { spark, record } = findMbt(cylinder, at(speed));
+  const s = record.sums;
+  const loss = (late: number): number => 100 * (1 - runCycle(cylinder, at(speed, { spark: Degrees(spark + late) })).sums.netWork / s.netWork);
+  cells(speed, spark.toFixed(1), bar(s.peakPressure).toFixed(1), mark(s.peakAngle, 12, 18), s.ca50!.toFixed(1), (s.ca90! - spark).toFixed(1),
+    mark(loss(6), 0.5, 2, 2), mark(loss(16), 6, 11, 2), kelvinToCelsius(s.exhaustTemperature).toFixed(0));
+}
+
+console.log('\nThe mixture of the most work at the best spark (0.85-0.95), and of the hottest exhaust (0.95-1.05)');
+cells('rpm', 'best λ', 'λ = 1 loses', 'hottest λ');
+for (const speed of SPEEDS) {
+  const lambdas = Array.from({ length: 31 }, (_, i) => 0.8 + i / 100);
+  const sums = lambdas.map((lambda) => findMbt(cylinder, at(speed, { lambda })).record.sums);
+  const top = (of: number[]): number => lambdas[of.indexOf(Math.max(...of))]!;
+  const work = sums.map((s) => s.netWork);
+  cells(speed, mark(top(work), 0.85 - 1e-9, 0.95 + 1e-9, 2), `${(100 * (1 - work[20]! / Math.max(...work))).toFixed(2)} %`,
+    mark(top(sums.map((s) => s.exhaustTemperature)), 0.95 - 1e-9, 1.05 + 1e-9, 2));
+}
+
+console.log('\nThe first law and the processor time of a cycle, 3000 rpm (limits: 1 % at 1°, 0.6 % at 0.5°; 6 ms at 0.5°)');
+cells('step', 'left over', 'ms a cycle');
+for (const step of [1, 0.5, 0.25]) {
+  let error = 0;
+  let best = Infinity;
+  for (let round = 0; round < 4; round++) {
+    const start = process.cpuUsage().user;
+    let cycles = 0;
+    for (let i = 0; i < 25; i++) {
+      const { sums } = runCycle(cylinder, at(3000, { step: Degrees(step), spark: Degrees(-15 - i) }));
+      cycles += sums.cycles;
+      error = Math.max(error, Math.abs(sums.energyError));
+    }
+    best = Math.min(best, (process.cpuUsage().user - start) / 1000 / cycles);
+  }
+  cells(`${step}°`, `${(100 * error).toFixed(3)} %`, best.toFixed(2));
+}
