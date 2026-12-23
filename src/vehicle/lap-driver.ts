@@ -39,7 +39,7 @@ import type { CrankInput, EngineRequest } from '../engine/load.ts';
 import type { PathPoint } from '../suspension/driver.ts';
 import type { RoadChassis } from './road-chassis.ts';
 import { LapSplit } from './lap-split.ts';
-import { lateralPeakN, longitudinalPeakN, type LongitudinalTyre } from './tyre.ts';
+import { brakingSet, lateralPeakN, longitudinalPeakN, type LongitudinalTyre } from './tyre.ts';
 import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
 export interface LapDriverSpec {
@@ -378,7 +378,7 @@ export class LapDriver {
     const radius = (bus.rEff[sp.driven[0]!]! + bus.rEff[sp.driven[1]!]!) / 2;
     this.grip = (force * radius) / (this.ratio(control, k) * g.efficiency);
     for (let i = 0; i < WHEELS; i++) {
-      const cap = tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
+      const cap = this.road.brakingMu(i, bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
       const r = bus.rEff[i]!;
       const vx = bus.vx[i]!;
       const locking = vx > 1 && bus.omega[i]! * r < (1 - ABS_SLIP) * vx;
@@ -392,7 +392,8 @@ export class LapDriver {
       const fz = bus.fz[i]!;
       if (!(fz > 0)) continue;
       const mu = bus.surfaceMu[i]!;
-      const { set } = this.road.car.tyres[i < 2 ? 0 : 1];
+      const tyreOf = this.road.car.tyres[i < 2 ? 0 : 1];
+      const set = bus.fx[i]! < 0 ? brakingSet(tyreOf) : tyreOf.set;
       const x = bus.fx[i]! / longitudinalPeakN(set, fz, 0, mu);
       const y = bus.fy[i]! / lateralPeakN(set, fz, 0, mu);
       usage = Math.max(usage, Math.sqrt(x * x + y * y));
