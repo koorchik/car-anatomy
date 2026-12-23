@@ -90,7 +90,7 @@ async function settled(tab: Tab): Promise<Places | null> {
   let steady = 0;
   // A mode's own code (the car's lap) comes after the page is up; on a busy machine that takes as long again.
   let up = 0;
-  for (let i = 0; i < 300 && steady < Math.max(STEADY, up); i++) {
+  for (let i = 0; i < 900 && steady < Math.max(STEADY, up); i++) {
     await sleep(POLL_MS);
     const now = await read(tab);
     if (!up && now?.ready) up = i;

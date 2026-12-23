@@ -257,7 +257,8 @@ export class SumpMode {
   /** Each address of the page: loads its code the first time, then hands it the route. */
   enter(): void {
     void SUMP.load().then(({ SumpPage }) => {
-      if (!this.on) return;
+      // Another page, or another section, came while the code was loading: its name and frame are not this page's.
+      if (!this.on || this.section.away) return;
       if (!this.page) {
         const { slots, status } = this.section.ctx;
         this.page = new SumpPage(this.host);
