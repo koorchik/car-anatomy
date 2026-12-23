@@ -14,6 +14,15 @@ export interface SceneModule {
   make(): BrakeScene;
 }
 
+const HEAT: SceneFacts = {
+  id: 'heat',
+  opens: 'readable',
+  overlays: () => ({ label: t('Тепло'), title: t('Стрілки тепла й повітря в каналах') }),
+  spaceLabel: () => t('Пустити заїзд або зупинити'),
+  time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
+};
+const loadHeat = () => withDictionaries(['brakes-heat', 'brakes-corner', 'brake-drum'], () => import('./heat-scene.ts')).then((m) => new m.HeatScene());
+
 const REGEN: SceneFacts = {
   id: 'regen',
   opens: 'real',
@@ -29,6 +38,7 @@ const loadRegen = () => withDictionaries(['brakes-regen', 'driveline-parts'], ()
 
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() },
+  { id: 'heat', label: () => t('Нагрів'), make: () => new LazyScene(HEAT, loadHeat) },
   { id: 'regen', label: () => t('Рекуперація'), make: () => new LazyScene(REGEN, loadRegen) },
 ];
 

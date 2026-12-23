@@ -52,8 +52,8 @@ export interface BrakeScene {
   /** What Space does while it is held. */
   press(on: boolean): void;
   /** What the shared switch over the model shows here, and what the help says of Space; without them the forces, and the brake held. */
-  overlays?(): { label: string; title: string };
-  spaceLabel?(): string;
+  overlays?(): { label: string; title: string } | undefined;
+  spaceLabel?(): string | undefined;
 }
 
 /** The scene's own elements: markup with this attribute belongs to the scene of this id. */

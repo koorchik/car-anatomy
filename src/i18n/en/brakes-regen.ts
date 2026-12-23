@@ -63,7 +63,7 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
   'Чому такі диски ржавіють': 'Why such rotors rust',
   'У спокійній їзді колодки майже не торкаються дисків, і волога встигає зробити своє. Тому час від часу варто загальмувати сильніше.':
     'In calm driving the pads hardly touch the rotors, and moisture has time to do its work. So it is worth braking harder now and then.',
-  'Що тут оцінка': 'What is an estimate here',
+  'Що тут оцінка': 'What is estimated here',
   'Скільки приймає повна чи холодна батарея, Tesla не публікує: у моделі прийом падає від {a} % заряду до нуля на 100 % і від {warm} до {cold} °C. Ємність батареї — з преси. Швидкість, на якій мотори відпускають, і реакція водія теж оцінки.':
     'Tesla does not publish how much a full or a cold battery takes: in the model it falls from {a}% charge to nothing at 100%, and from {warm} to {cold} °C. The battery’s capacity comes from the press. The speed at which the motors let go and the driver’s reaction are estimates too.',
   'Повзунок задає лише силу гальм. Опір повітря й кочення додаються до неї, тож справжнє сповільнення трохи більше.':

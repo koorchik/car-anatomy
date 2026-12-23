@@ -32,12 +32,12 @@ export class LazyScene implements BrakeScene {
     this.opens = facts.opens;
   }
 
-  overlays(): { label: string; title: string } {
-    return this.facts.overlays!();
+  overlays(): ReturnType<NonNullable<BrakeScene['overlays']>> {
+    return this.facts.overlays?.();
   }
 
-  spaceLabel(): string {
-    return this.facts.spaceLabel!();
+  spaceLabel(): string | undefined {
+    return this.facts.spaceLabel?.();
   }
 
   time(): TimeCapabilities {
