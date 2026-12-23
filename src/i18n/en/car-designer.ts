@@ -99,7 +99,12 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Найвища передача впирається у відсічку': 'Top gear runs into the rev limiter',
   'На {kmh} км/год двигун доходить до межі обертів раніше, ніж опір повітря зупиняє розгін.':
     'At {kmh} km/h the engine reaches its rev limit before the drag stops the car gaining speed.',
-  'Довша головна передача.': 'A taller final drive.',
+  'Вища передача задовга для двигуна': 'The next gear is too tall for the engine',
+  'У {gear}-й передачі на {kmh} км/год двигун уже на відсічці, а в {next}-й йому не вистачає тяги їхати швидше.':
+    'In gear {gear} at {kmh} km/h the engine is already at the rev limiter, and in gear {next} it does not pull hard enough to go any faster.',
+  'Головна передача {ratio} дасть близько {kmh} км/год.': 'A final drive of {ratio} gives about {kmh} km/h.',
+  'Число {ratio} у {gear}-й передачі дасть близько {kmh} км/год: змінити його можна в конструкторі коробки.':
+    'A ratio of {ratio} in gear {gear} gives about {kmh} km/h: the gearbox designer lets you change it.',
   'Обмежувач швидкості не перенесено': 'Speed limiter not carried over',
   'Заводське авто обмежене на {kmh} км/год електронікою; збірка показує, скільки дає сам опір.':
     'The factory car is limited electronically to {kmh} km/h; the build shows what the drag alone allows.',

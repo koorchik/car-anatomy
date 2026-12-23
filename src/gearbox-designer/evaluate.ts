@@ -42,6 +42,7 @@ import { roadLoadN } from '../vehicle/road-load.ts';
 import { mfEval, newMfForces } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { clutchFigures, type ClutchFigures } from './clutch.ts';
+import { paramRange } from './constraints.ts';
 import { axleOutside, type GearboxDesign } from './design.ts';
 import { DOG_SHIFT_S, dogFigures, type DogFigures } from './dog-layout.ts';
 import { lineModel, type DesignLine } from './line.ts';
@@ -52,8 +53,9 @@ import { reconstructedPairs } from './reconstructed.ts';
 import { gearboxStrength, type GearStrength } from './strength.ts';
 import { shiftTime, synchroFigures, type SynchroFigures } from './synchro.ts';
 import { designBuild, type DesignLayout, type DesignTeeth } from './to-spec.ts';
-import type { PickedPair } from './teeth.ts';
+import { pickFinal, type PickedPair } from './teeth.ts';
 import { limitGradeOf } from '../drivetrain/limit-grade.ts';
+import { vmaxCure, type VmaxCure } from './vmax-cure.ts';
 import { axleGripN, clutchKineticNm, designClutches, designDifferential, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
 
 const RPM = 30 / Math.PI;
@@ -76,6 +78,8 @@ export interface GearFigures {
   efficiency: number;
   kmhPer1000: number;
   kmhAtLimit: number;
+  /** The car's mass at the driven tyres in this gear, with the engine, the drive and the wheels that spin up with it, kg. */
+  movedKg: number;
   /** Force at the wheels at the engine's peak torque, or at what a weaker clutch passes of it, N. */
   peakForceN: number;
   /** Null: the direct gear. */
@@ -122,6 +126,8 @@ export interface GearboxPerformance {
   vmaxGear: number;
   /** v_max is where the rev limiter stops the car, not the drag. */
   vmaxAtLimiter: boolean;
+  /** On the limiter: the gearing that would let it go faster; null where none would, and off the limiter. */
+  vmaxCure: VmaxCure | null;
   topRpmAt100: number;
   topRpmAt120: number;
   /** Steepest grade, per cent, on which first gear pulls the car away, and what stops it on a steeper one. */
@@ -584,35 +590,36 @@ function wheelForce(m: Model, g: GearModel, vel: number, slipStiffness: number):
  * the force at these small forces). Each gear tops out where its full-load force meets the road load, or at the speed
  * where the engine reaches the limit while the tyres pull only the road load, whichever is lower; the best gear wins.
  */
-function topSpeed(m: Model): { v: number; gear: number; atLimiter: boolean } {
-  const stiffness = slipStiffness(m);
-  const rl = m.v.roadLoad;
-  const peakNm = peakTorque(m.v.map).nm;
+function topSpeed(m: Model, stiffness: number): { v: number; gear: number; atLimiter: boolean } {
   let best = { v: 0, gear: m.gears.length, atLimiter: false };
   m.gears.forEach((g, i) => {
-    const limit = limiterSpeed(m, g, stiffness);
-    const surplus = (vel: number) => wheelForce(m, g, vel, stiffness) - roadLoadN(rl, vel, 0);
-    let top = { v: limit, atLimiter: true };
-    if (!(surplus(limit) > 0)) {
-      let lo = 0;
-      let hi = limit;
-      // A clutch that lets go somewhere below the limit drops the pull at once: the car stops gaining at the first speed
-      // where nothing is left over, so the bisection starts from there.
-      if (peakNm > g.holdNm) {
-        const step = limit / 200;
-        for (hi = step; hi < limit && surplus(hi) > 0; hi += step) lo = hi;
-        hi = Math.min(hi, limit);
-      }
-      for (let k = 0; k < 40; k++) {
-        const mid = (lo + hi) / 2;
-        if (surplus(mid) > 0) lo = mid;
-        else hi = mid;
-      }
-      top = { v: lo, atLimiter: false };
-    }
+    const top = gearTopSpeed(m, g, stiffness);
     if (top.v > best.v) best = { ...top, gear: i + 1 };
   });
   return best;
+}
+
+/** The top speed one gear gives. */
+function gearTopSpeed(m: Model, g: GearModel, stiffness: number): { v: number; atLimiter: boolean } {
+  const rl = m.v.roadLoad;
+  const limit = limiterSpeed(m, g, stiffness);
+  const surplus = (vel: number) => wheelForce(m, g, vel, stiffness) - roadLoadN(rl, vel, 0);
+  if (surplus(limit) > 0) return { v: limit, atLimiter: true };
+  let lo = 0;
+  let hi = limit;
+  // A clutch that lets go somewhere below the limit drops the pull at once: the car stops gaining at the first speed
+  // where nothing is left over, so the bisection starts from there.
+  if (peakTorque(m.v.map).nm > g.holdNm) {
+    const step = limit / 200;
+    for (hi = step; hi < limit && surplus(hi) > 0; hi += step) lo = hi;
+    hi = Math.min(hi, limit);
+  }
+  for (let k = 0; k < 40; k++) {
+    const mid = (lo + hi) / 2;
+    if (surplus(mid) > 0) lo = mid;
+    else hi = mid;
+  }
+  return { v: lo, atLimiter: false };
 }
 
 /** Steepest grade first gear pulls away on: the engine's peak torque through the slipping clutch, or the grip; and which stops it. */
@@ -708,12 +715,14 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine, line?: 
       efficiency: g.efficiency * v.axleEfficiency,
       kmhPer1000: kmhAt(1000, g.overall),
       kmhAtLimit: kmhAt(map.limitRpm, g.overall),
+      movedKg: g.mLocked,
       peakForceN: forceFrom(m, g, throughClutch(g, peakNm), 0),
       pair: teeth.speeds[i] ?? null,
     };
   });
   const rev = box.states.find((s) => s.name === 'R');
-  const top = topSpeed(m);
+  const stiffness = slipStiffness(m);
+  const top = topSpeed(m, stiffness);
   const topGear = m.gears[m.gears.length - 1]!;
   const band = powerBand(m);
   const grade = startGrade(m);
@@ -722,15 +731,24 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine, line?: 
     const rpmAfter = (rpmBefore * m.gears[k + 1]!.overall) / m.gears[k]!.overall;
     return { from: k + 1, to: k + 2, rpmBefore, rpmAfter, inBand: rpmAfter >= band[0], syncS, pauseS: m.pauses[k]! };
   });
+  const cased = axleOutside(d.type) ? null : teeth.final!;
+  const finalDrive = cased ? cased.ratio : d.finalDrive;
   return {
     gears,
     reverse: rev && teeth.reverse ? { ratio: Math.abs(own(rev)), overall: Math.abs(rev.ratio! * (v.both ? m.gears[0]!.overall / m.states[0]!.ratio! : v.axleRatio)), teeth: teeth.reverse.teeth } : null,
     mainRatio: d.type === 'layshaft' ? teeth.mainRatio : null,
-    finalDrive: axleOutside(d.type) ? d.finalDrive : teeth.final!.ratio,
+    finalDrive,
     range: gears[0]!.ratio / gears[gears.length - 1]!.ratio,
     vmaxKmh: top.v * KMH,
     vmaxGear: top.gear,
     vmaxAtLimiter: top.atLimiter,
+    vmaxCure: top.atLimiter
+      ? vmaxCure({
+          gears, finalDrive, finalRange: paramRange(d, 'finalDrive'), vmaxKmh: top.v * KMH, vmaxGear: top.gear,
+          cutFinal: (ratio) => (cased ? pickFinal(cased.kind, ratio, cased.module, cased.helix, cased.faceWidth, d.pressureAngle).ratio : ratio),
+          topKmh: (i, overall) => gearTopSpeed(m, { ...m.gears[i]!, overall }, stiffness).v * KMH,
+        })
+      : null,
     topRpmAt100: ((100 / KMH / v.radius) * topGear.overall) * RPM,
     topRpmAt120: ((120 / KMH / v.radius) * topGear.overall) * RPM,
     startGradePct: grade.pct,
