@@ -178,6 +178,7 @@ export const BRAKES_EN: Record<string, string> = {
   'Оцінки в моделі: {list}.': 'Estimates in the model: {list}.',
   'Усе авто': 'Whole car',
   'Двигун': 'Engine',
+  'Привід': 'Driven wheels',
   'Двигун, модель у конструкторі': 'Engine, a model in the designer',
   'Підвіска спереду': 'Front suspension',
   'Підвіска ззаду': 'Rear suspension',
@@ -185,6 +186,7 @@ export const BRAKES_EN: Record<string, string> = {
 
   // The figures of the article, from the record (record-facts.ts)
   '{value} (оцінка)': '{value} (estimate)',
+  '{value} (не звірено)': '{value} (not verified)',
   '{n} поршень': '{n} piston',
   '{n} поршні': '{n} pistons',
   '{n} поршнів': '{n} pistons',

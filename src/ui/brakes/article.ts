@@ -25,13 +25,14 @@ function cgNote(car: CarBody): string {
 
 function facts(record: BrakeRecord, car: CarBody): string {
   const share = `${pct(car.body.frontShare)}:${pct(1 - car.body.frontShare)}`;
+  const tyres = car.tyre.sizeRear ? t('{front} спереду, {rear} ззаду', { front: car.tyre.size, rear: car.tyre.sizeRear }) : car.tyre.size;
   const rows: Array<readonly [string, string]> = [
     ...brakeRows(record),
     [t('Маса з водієм'), t('{n} кг', { n: num(drivingMassKg(car)) })],
     [t('Вага спереду й ззаду'), car.unverified.includes('body.frontShare') ? t('{share}, оцінка', { share }) : share],
     [t('Висота центра мас'), `${t('{h} м', { h: num(cgHeightOf(car).m, 2) })} (${cgNote(car)})`],
     [t('База'), t('{h} м', { h: num(car.body.wheelbaseM, 3) })],
-    [t('Шини'), car.tyre.sizeRear ? t('{front} спереду, {rear} ззаду', { front: car.tyre.size, rear: car.tyre.sizeRear }) : car.tyre.size],
+    [t('Шини'), car.unverified.includes('tyre.size') ? t('{value} (не звірено)', { value: tyres }) : tyres],
   ];
   return `<dl class="brk-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }

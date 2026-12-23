@@ -14,8 +14,9 @@ import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, OPEN_BRAKE_PAGES, type BrakePageId } fr
 import { brakeCarOf, ownForceShare } from '../src/data/brake-cars.ts';
 import { BRAKE_PAGES, brakePage, scenesOfPage, type BrakeArticle } from '../src/data/brakes.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
+import { engineById } from '../src/data/engines.ts';
 import { formatRoute, parseRoute, QUERY_KEYS } from '../src/shell/routes.ts';
-import { pageShown } from '../src/shell/registry.ts';
+import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { brakeArticleHtml, brakeSources } from '../src/ui/brakes/article.ts';
 import { carPages } from '../src/ui/brakes/article-links.ts';
 import { balanceNotesHtml, rearShareAt } from '../src/ui/brakes/balance-notes.ts';
@@ -23,6 +24,7 @@ import { BRAKE_CATALOGUE } from '../src/ui/brakes/catalogue.ts';
 import { chartLines } from '../src/ui/brakes/balance-chart.ts';
 import { brakesHref, brakesOfRoute } from '../src/ui/brakes/pages.ts';
 import { clampSetup, factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, tyresOf, type BrakeSetup } from '../src/ui/brakes/setup.ts';
+import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
 
@@ -180,8 +182,15 @@ describe.each(BRAKE_PAGE_IDS)('the article of %s', (id) => {
     for (const { href } of [...carPages(body), ...ARTICLES[id].seeAlso]) {
       const route = parseRoute(href);
       expect(formatRoute(route), href).toBe(href);
-      expect(['car', 'engines', 'gearboxes', 'suspensions', 'brakes'], href).toContain(route.section);
-      if (route.section === 'gearboxes' || route.section === 'suspensions' || route.section === 'brakes') expect(pageShown(route.section, route.path[0]!), href).toBe(true);
+      const [page, own] = route.path;
+      // An unknown engine, car or suspension quietly opens another one, so the address alone proves nothing.
+      if (route.section === 'engines') expect(route.page === 'designer' || engineById(route.path.join('/')) !== undefined, href).toBe(true);
+      else if (route.section === 'car') expect(OVERVIEW_CARS, href).toContain(page);
+      else if (route.section === 'home' || route.section === 'not-found') throw new Error(`${href} leads to no page`);
+      else {
+        expect(pageShown(route.section, page!), href).toBe(true);
+        if (own) expect(pageHasCar(route.section, page!, own), href).toBe(true);
+      }
     }
   });
 });
@@ -202,21 +211,37 @@ describe('the figures of the articles', () => {
     expect(html('floating')).toContain('<dd>280 × 25 мм (оцінка), вентильовані</dd>');
     expect(html('floating')).toContain('плаваюча, 1 поршень 54 мм');
     expect(html('blended')).toContain('<dd>320 × 25 мм, вентильовані</dd>');
-    expect(html('blended')).toContain('електромеханічний (оцінка)');
+    // What a car has is not a quantity to estimate: without a source it is said to be unchecked.
+    expect(html('blended')).toContain('електромеханічний (не звірено)');
+    expect(html('floating')).toContain('ABS (не звірено)');
+    expect(html('floating')).toContain('225/45 R16 (не звірено)');
+    expect(html('fixed')).toContain('<dd>ABS, ESP</dd>');
+  });
+
+  it('say who measured a stop that has no address to lead to', () => {
+    for (const id of BRAKE_PAGE_IDS) {
+      for (const stop of brakesOf(brakePage(id)!.car)!.measured) {
+        expect(stop.url ?? stop.by, id).toBeTruthy();
+        if (stop.by) expect(html(id)).toContain(stop.by);
+      }
+    }
   });
 
   it('take what a sentence counts from the core', () => {
     expect(leadingOverTrailing()).toBeCloseTo(2.7, 1);
-    expect(calmPowerKw()).toBeCloseTo(108, 0);
+    // 0.2 g of 1975 kg at 100 km/h is 108 kW, and the drag of the car takes a tenth of it or so off the motors.
+    const whole = (1975 * 9.81 * 0.2 * (100 / 3.6)) / 1000;
+    expect(calmPowerKw()).toBeLessThan(0.93 * whole);
+    expect(calmPowerKw()).toBeGreaterThan(0.85 * whole);
   });
 
   it('lead to the whole car, the engine and the suspension the site has', () => {
     const hrefs = (id: string): string[] => carPages(carBodyById(id)!).map((l) => l.href);
-    expect(hrefs('porsche-718-cayman-gt4')).toEqual(expect.arrayContaining(['#/car/porsche-718-cayman-gt4', '#/engines/b6/porsche-718-gt4-4-0', '#/suspensions/macpherson/porsche-718-cayman-gt4']));
-    expect(hrefs('bmw-m3-e30')).toEqual(expect.arrayContaining(['#/car/bmw-m3-e30', '#/suspensions/semi-trailing']));
+    expect(hrefs('porsche-718-cayman-gt4')).toEqual(expect.arrayContaining(['#/car/porsche-718-cayman-gt4', '#/engines/b6/porsche-718-gt4-4-0', '#/suspensions/macpherson/porsche-718-cayman-gt4', '#/drivetrains/mr']));
+    expect(hrefs('bmw-m3-e30')).toEqual(expect.arrayContaining(['#/car/bmw-m3-e30', '#/engines/i4/bmw-m3-e30-s14', '#/suspensions/semi-trailing', '#/drivetrains/fr']));
     expect(hrefs('luaz-969m')[0]).toMatch(/^#\/designer\//);
-    // The Tesla has neither an engine nor an overview.
-    expect(hrefs('tesla-model-3-lr-awd')).toEqual([]);
+    // The Tesla has neither an engine nor an overview: only its layout's page may join, once it opens.
+    expect(hrefs('tesla-model-3-lr-awd').filter((h) => !h.startsWith('#/drivetrains/'))).toEqual([]);
   });
 });
 

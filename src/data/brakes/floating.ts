@@ -56,5 +56,5 @@ export const BRAKES = brakeRecord({
   ],
   options: [],
   // auto motor und sport's test of 2022, on new tyres; read as a search excerpt.
-  measured: [{ fromKmh: 100, toKmh: 0, metres: 39.5, tyres: '205/55 R15', option: null, stop: null, url: null }],
+  measured: [{ fromKmh: 100, toKmh: 0, metres: 39.5, tyres: '205/55 R15', option: null, stop: null, url: null, by: 'auto motor und sport, 2022' }],
 });

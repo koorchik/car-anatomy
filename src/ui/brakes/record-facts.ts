@@ -15,8 +15,13 @@ const mm = (metres: number): string => {
   return num(v, Math.abs(v - Math.round(v)) < 1e-6 ? 0 : 1);
 };
 
-/** The value, with a word when any of the fields it is made of is an estimate. */
-const sure = (of: Kept, value: string, ...fields: string[]): string => (fields.some((f) => isUnverified(of, f)) ? t('{value} (оцінка)', { value }) : value);
+const open = (of: Kept, fields: readonly string[]): boolean => fields.some((f) => isUnverified(of, f));
+
+/** A size, called an estimate when any of the fields it is made of has no source. */
+const sure = (of: Kept, value: string, ...fields: string[]): string => (open(of, fields) ? t('{value} (оцінка)', { value }) : value);
+
+/** What a car has rather than how much: without a source that is not an estimate but a thing we did not check. */
+const known = (of: Kept, value: string, ...fields: string[]): string => (open(of, fields) ? t('{value} (не звірено)', { value }) : value);
 
 const pistons = (count: number): string => plural(count, { one: t('{n} поршень'), few: t('{n} поршні'), many: t('{n} поршнів') }).replace('{n}', num(count));
 
@@ -28,7 +33,7 @@ function calliper(of: Kept, at: 'front' | 'rear', c: Calliper): string {
   const bores = `${at}.calliper.pistonsM`;
   const text = `${kind}, ${pistons(pistonCount(c))}`;
   // A bore nobody published is a number for the model, not for the article.
-  if (isUnverified(of, bores)) return sure(of, text, `${at}.calliper.kind`);
+  if (isUnverified(of, bores)) return known(of, text, `${at}.calliper.kind`);
   const d = [...new Set(c.pistonsM.map(mm))].join(', ');
   return `${text} ${pistonCount(c) === 1 ? t('{d} мм', { d }) : t('по {d} мм', { d })}`;
 }
@@ -46,7 +51,7 @@ function axleRows(of: Kept, at: 'front' | 'rear', brake: WheelBrake): FactRow[] 
   const shoes = { simplex: t('одна набіжна, друга збіжна'), duplex: t('обидві набіжні'), 'duo-servo': t('одна тисне на другу') }[brake.layout];
   return [
     [front ? t('Передні барабани') : t('Задні барабани'), sure(of, t('{d} × {w} мм', { d: mm(2 * brake.radiusM), w: mm(brake.widthM) }), `${at}.radiusM`, `${at}.widthM`)],
-    [front ? t('Передні колодки') : t('Задні колодки'), sure(of, shoes, `${at}.layout`)],
+    [front ? t('Передні колодки') : t('Задні колодки'), known(of, shoes, `${at}.layout`)],
   ];
 }
 
@@ -69,11 +74,11 @@ export function brakeRows(record: BrakeRecord): FactRow[] {
     ...axleRows(record, 'front', spec.front),
     ...axleRows(record, 'rear', spec.rear),
     ...record.options.map((option): FactRow => [optionName(option.id), optionSizes(option)]),
-    [t('Контури'), sure(record, spec.circuits === 'diagonal' ? t('по діагоналі') : t('передній і задній'), 'circuits')],
-    [t('Підсилювач гальм'), sure(record, boosterWord(spec), 'booster.kind')],
-    [t('Стоянкове гальмо'), sure(record, parking, 'parking.kind')],
+    [t('Контури'), known(record, spec.circuits === 'diagonal' ? t('по діагоналі') : t('передній і задній'), 'circuits')],
+    [t('Підсилювач гальм'), known(record, boosterWord(spec), 'booster.kind')],
+    [t('Стоянкове гальмо'), known(record, parking, 'parking.kind')],
     // Only what a car has is said: that an old one has none of them nobody writes down.
-    ...(systems ? [[t('Електроніка'), sure(record, systems, ...(spec.abs ? ['abs'] : []), ...(spec.esp ? ['esp'] : []))] as const] : []),
+    ...(systems ? [[t('Електроніка'), known(record, systems, ...(spec.abs ? ['abs'] : []), ...(spec.esp ? ['esp'] : []))] as const] : []),
     ...record.measured.map(stopRow),
   ];
 }
@@ -95,7 +100,7 @@ function stopRow(stop: MeasuredStop): FactRow {
   const which = stop.stop && { cold: t('холодні гальма'), warm: t('теплі гальма'), mean: t('середнє з кількох') }[stop.stop];
   const metres = t('{n} м', { n: num(stop.metres, 1) });
   const shown = stop.url ? `<a href="${esc(stop.url)}" target="_blank" rel="noopener">${metres}</a>` : metres;
-  const notes = [which, stop.tyres && esc(stop.tyres), !stop.url && t('з уривка статті')].filter(Boolean).join(', ');
+  const notes = [which, stop.tyres && esc(stop.tyres), stop.by && esc(stop.by), !stop.url && t('з уривка статті')].filter(Boolean).join(', ');
   return [t('Виміряно, {speeds}', { speeds }), notes ? `${shown} (${notes})` : shown];
 }
 

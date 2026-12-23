@@ -20,10 +20,10 @@ export const BRAKES_FIXED_EN: Record<string, string> = {
     'The ceramic rotors are larger: {cf} against {if} mm at the front and {cr} against {ir} mm at the rear. But with cold brakes the car stops in the same distance, because either set can lock the wheels and the tires set the limit. The difference lies elsewhere. The ceramic rotor, Porsche says, weighs about half as much and resists fade best under heavy loads. It takes in as much heat in one stop but has less mass, so it also gets hotter: that is our calculation.',
   'Лунки й повітроводи GT4 RS': 'Dimples and ducts of the GT4 RS',
   'Це вже сестринська модель, 718 Cayman GT4 RS. Спереду в неї чавунні диски 408 мм, і на них не наскрізні отвори, а лунки. Porsche пояснює, що вони так само чистять колодки, а диск із ними витримує вищу температуру. Два повітроводи NACA в капоті спрямовують повітря до передніх гальм, щоб ті витримували тривале навантаження на треку.':
-    'This is a sister model, the 718 Cayman GT4 RS. At the front it has 408 mm iron rotors with dimples instead of holes drilled through. Porsche explains that they clean the pads just as well, and the rotor withstands a higher temperature. Two NACA ducts in the hood lead air to the front brakes so that they bear a continuous load on the track.',
-  'Porsche не публікує ні розподілу сили між осями, ні діаметрів поршнів, а інші джерела щодо поршнів розходяться. Тому розподіл тут — наш розрахунок.':
-    'Porsche publishes neither the split of the force between the axles nor the diameters of the pistons, and other sources disagree about the pistons. So the split here is our calculation.',
+    'This is a sister model, the 718 Cayman GT4 RS. At the front it has 408 mm iron rotors with dimples instead of holes drilled through. Porsche explains that they clean the pads as holes do, and that the rotor withstands a higher temperature with them. Two NACA ducts in the hood lead air to the front brakes so that they bear a continuous load on the track.',
+  'Porsche не публікує ні розподілу сили між осями, ні діаметрів поршнів, а інші джерела щодо поршнів розходяться. Тому розподіл тут — наш розрахунок. Свій стоп auto motor und sport виміряв на кераміці, а на яких дисках було авто Auto Zeitung, журнал не пише.':
+    'Porsche publishes neither the split of the force between the axles nor the diameters of the pistons, and other sources disagree about the pistons. So the split here is our calculation. auto motor und sport measured its stop on the ceramic rotors; Auto Zeitung does not say which rotors its car had.',
   'Porsche 911 GT3 991.2: від нього GT4 отримав свої гальма': 'Porsche 911 GT3 991.2: the GT4 took its brakes from it',
-  'Porsche 718 Cayman GT4 RS: шість поршнів спереду й чотири ззаду, як у GT4, але більші передні диски':
-    'Porsche 718 Cayman GT4 RS: six pistons at the front and four at the rear like the GT4, but larger front rotors',
+  'Porsche 718 Cayman GT4 RS: шість поршнів спереду й чотири ззаду, як у GT4, але чавунні диски спереду більші':
+    'Porsche 718 Cayman GT4 RS: six pistons at the front and four at the rear like the GT4, but larger iron rotors at the front',
 };
