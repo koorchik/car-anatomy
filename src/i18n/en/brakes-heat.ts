@@ -158,6 +158,8 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'А якщо тримати її нерухомо, тиск стрибає на': 'If it is held still, the pressure jumps by',
   '{n} мм': '{n} mm',
   '{n} бар': '{n} bar',
+  'на {n} мм угору': '{n} mm up',
+  'останні два оберти колеса': 'the last two turns of the wheel',
   'стоїть 15 хв': 'parked 15 min',
   'кипить': 'boils',
   'рідина кипить, {n} °C': 'the fluid boils, {n} °C',

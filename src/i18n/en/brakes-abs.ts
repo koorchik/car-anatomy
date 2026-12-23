@@ -164,4 +164,7 @@ export const BRAKES_ABS_EN: Dictionary = {
   'Спробуйте більшу швидкість.': 'Try a higher speed.',
   'Вони вже не тримають вбік, і хвіст починає йти вбік.': 'They no longer hold sideways, and the tail starts to step out.',
   'ABS': 'ABS',
+  // The pedal in the card of a demonstration
+  'хід {n} мм': 'travel {n} mm',
+  'останні {n} с': 'the last {n} s',
 };

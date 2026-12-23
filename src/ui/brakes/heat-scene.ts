@@ -7,6 +7,7 @@
 // the ones set now, and their curves lie under both on every screen.
 
 import { boilingPoint } from '../../brakes/fluid.ts';
+import { discPulse } from '../../brakes/pedal-pulse.ts';
 import { HEAT_CAR, HEAT_STRIDE, heatCarChannel, newHeatMoment, sampleHeat, type HeatMoment, type HeatRecord } from '../../brakes/runs/heat-record.ts';
 import { TEN_STOPS_RUN } from '../../brakes/runs/protocols.ts';
 import type { BrakeSpec, DiscFace, PadCompound } from '../../brakes/spec.ts';
@@ -35,7 +36,7 @@ import {
 } from './heat-setup.ts';
 import { discsName, ductsName, endName, faceName, failureCard, fluidPeak, gearName, heatFigures, heatNotesHtml, padName, phaseText, pulseFigures, runName, soakCard, wayName, type HeatBand, type HeatFigure } from './heat-words.ts';
 import type { SceneBody } from './lazy-scene.ts';
-import type { SceneHost } from './scene.ts';
+import type { PedalCurve, SceneDemo, SceneHost } from './scene.ts';
 import { tyresOf } from './setup.ts';
 import { esc, inG, num } from './words.ts';
 import './heat.css';
@@ -81,6 +82,10 @@ const READINGS = [
   { id: 'pedal', color: HEAT_CURVE.pedal, name: () => t('педаль') },
   { id: 'decel', color: HEAT_CURVE.decel, name: () => t('сповільнення') },
 ] as const;
+
+/** The curve of the pedal in a demonstration's card: so many turns of the wheel, and so much of a rise, mm. */
+const PEDAL_TURNS = 2;
+const PEDAL_TOP_MM = 0.4;
 
 /** Fluid that stays cooler than this gives the driver nothing to think of, °C. */
 const SOAK_WORTH = 50;
@@ -277,6 +282,8 @@ export class HeatScene implements SceneBody {
 
   leave(): void {
     window.clearTimeout(this.asking);
+    this.then = null;
+    this.onward = false;
     this.runner.forget('now');
     this.runner.forget('a');
     for (const later of LATER) this.runner.forget(later);
@@ -287,6 +294,56 @@ export class HeatScene implements SceneBody {
 
   press(on: boolean): void {
     if (on) this.toggle();
+  }
+
+  // ---- A demonstration ----
+
+  readonly demo: SceneDemo = {
+    play: (act) => {
+      if (act.scene !== 'heat') return;
+      this.a = null;
+      this.onward = act.on ?? false;
+      this.playback.restart('ready');
+      const { from } = act;
+      this.then = (record) => {
+        if (from === 'stand') this.playback.stand();
+        else {
+          this.playback.restart('playing');
+          if (typeof from === 'object') this.playback.seek(record.result.laps.at(-from.lapsLeft)?.at ?? 0);
+        }
+      };
+      this.take(clampHeat({ ...factoryHeat(this.page), ...act.setup }, this.page), false);
+    },
+    keep: () => {
+      const { a } = this;
+      const back = this.playback.keep();
+      return () => {
+        this.onward = false;
+        this.a = a;
+        // The run of the address may still have to be worked out: until then it stands where it stood.
+        back();
+        this.then = back;
+        this.ask();
+        this.showModel();
+        this.write();
+      };
+    },
+    pedal: () => this.pedalCurve(),
+  };
+  /** What waits for the whole of the run asked for. */
+  private then: ((record: HeatRecord) => void) | null = null;
+  /** The car's stand follows the halt by itself. */
+  private onward = false;
+
+  /** The pedal over the last turns of the wheel, with the pads on the disc: the print lifts it. */
+  private pedalCurve(): PedalCurve | null {
+    const { model, page, setup, moment } = this;
+    const pulse = model && discPulse(heatSpec(setup, page), setup.axle, shapeOf(setup));
+    if (!model || !pulse) return null;
+    const on = moment.pressure[this.wheel]! > 0 ? 1 : 0;
+    const up = (turns: number): number => 1000 * pulse.pedalM * on * model.printUnder(2 * Math.PI * turns);
+    const at = this.spin / (2 * Math.PI);
+    return { at, span: PEDAL_TURNS, height: up, lo: 0, hi: PEDAL_TOP_MM, now: t('на {n} мм угору', { n: num(up(at), 2) }), axis: t('останні два оберти колеса') };
   }
 
   // ---- What the visitor does ----
@@ -366,6 +423,9 @@ export class HeatScene implements SceneBody {
       this.record = record;
       this.whole = whole;
       if (whole) {
+        const { then } = this;
+        this.then = null;
+        then?.(record);
         this.askBand();
         this.prepareLaps();
       }
@@ -471,6 +531,7 @@ export class HeatScene implements SceneBody {
     const { time } = host.ctx;
     const pace = playback.pace(setup.run, time.mode, time.factor);
     const before = playback.state;
+    if (this.onward && before === 'stopped') playback.toggle();
     const went = record ? playback.advance(dt * pace) : 0;
     if (playback.state !== before || pace !== this.toldPace) this.writeAction();
     this.draw(dt, went > 0 ? this.turned(dt) : 0);

@@ -298,4 +298,10 @@ export const BRAKES_EN: Record<string, string> = {
   // The scene 'Self-servo'
   'Самопідсилення': 'Self-servo',
   'Тут крутиться колесо, а не двигун': 'A wheel turns here, not an engine',
+  // The demonstrations (src/ui/brakes/demos.ts)
+  'Гальма GT3 на іншому авто': 'The GT3’s brakes on another car',
+  'Зник один контур': 'One circuit is lost',
+  'Чому педаль дрижить': 'Why the pedal trembles',
+  'Рідина закипає після фінішу': 'The fluid boils after the finish',
+  '«Поведений» диск': 'The “warped” rotor',
 };

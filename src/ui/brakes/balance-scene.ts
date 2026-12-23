@@ -34,7 +34,7 @@ import { KMH_MIN, KMH_STEP } from './abs-setup.ts';
 import { BalanceChart, balanceChartHtml, chartLines } from './balance-chart.ts';
 import { balanceLegendHtml } from './balance-legend.ts';
 import { balanceNotesHtml } from './balance-notes.ts';
-import { cardReachPx, type BrakeScene, type SceneHost } from './scene.ts';
+import { cardReachPx, type BrakeScene, type SceneDemo, type SceneHost } from './scene.ts';
 import { factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, tyresOf, VALVES, type BrakeSetup, type SetupNumber, type ValveKind } from './setup.ts';
 import { axleName, inG, num, pct, surfaceName, valveName } from './words.ts';
 
@@ -261,6 +261,31 @@ export class BalanceScene implements BrakeScene {
     this.key = on;
     if (on) this.latch(false);
   }
+
+  readonly demo: SceneDemo = {
+    play: (act) => {
+      if (act.scene !== 'balance') return;
+      this.setup = { ...this.factory, ...act.setup };
+      this.flatSetup = FLAT_FACTORY;
+      this.apply();
+      if (act.does === 'flat-out') {
+        window.clearTimeout(this.asking);
+        this.startFlat();
+        return;
+      }
+      this.endFlat();
+      this.demandG = 0;
+      this.latch(true);
+    },
+    keep: () => {
+      const [flat, latched] = [this.flat.on, this.latched];
+      return () => {
+        if (flat) this.startFlat();
+        else this.endFlat();
+        this.latch(!flat && latched);
+      };
+    },
+  };
 
   time(): TimeCapabilities {
     return { modes: ['readable', 'real'], unavailable: { slow: t('Тут їде все авто, а не один двигун') } };

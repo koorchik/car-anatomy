@@ -24,7 +24,7 @@ import { PressLabels } from './press-labels.ts';
 import { pressLegendHtml } from './press-legend.ts';
 import { BREAKS, choosesPedal, CIRCUITS, factoryPress, PEDALS, pistonOf, pressFromQuery, pressQuery, pressRanges, pressSpec, writeFaults, type CircuitBreak, type PedalKind, type PressNumber, type PressRanges, type PressSetup } from './press-setup.ts';
 import type { SceneBody } from './lazy-scene.ts';
-import { cardReachPx, SCENE_ATTR, type SceneHost } from './scene.ts';
+import { cardReachPx, SCENE_ATTR, type SceneDemo, type SceneHost } from './scene.ts';
 import { factorySetup, setupFromQuery } from './setup.ts';
 import { inG, num, surfaceName } from './words.ts';
 import './press.css';
@@ -259,6 +259,26 @@ export class PressScene implements SceneBody {
     this.someFoot();
     this.latch(false);
   }
+
+  readonly demo: SceneDemo = {
+    play: (act) => {
+      if (act.scene !== 'press') return;
+      this.setup = { ...this.factory, ...act.setup };
+      this.apply(true);
+      this.held = this.fullStop;
+      // The foot comes down anew, so that the pedal is seen to go.
+      this.foot = 0;
+      this.latch(true);
+    },
+    keep: () => {
+      const { held, latched, under } = this;
+      return () => {
+        this.held = held;
+        this.under = under;
+        this.latch(latched);
+      };
+    },
+  };
 
   /** The model stands between the page's title and the labels of the wheels, which stand over the tools. */
   cover({ height, small }: Viewport): PanelSizes['cover'] {
