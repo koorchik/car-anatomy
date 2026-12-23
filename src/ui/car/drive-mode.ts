@@ -178,6 +178,7 @@ const cardHtml = (): string => `<div class="drive-card" id="drive-caption">
       <input type="range" id="drive-pace" min="${Math.round(PACE_RANGE[0] * 100)}" max="${Math.round(PACE_RANGE[1] * 100)}" step="5" value="${Math.round(DEFAULT_PACE * 100)}" aria-label="${t('Темп водія, відсотків швидкості канонічного кола')}" />
       <output id="drive-pace-out">${Math.round(DEFAULT_PACE * 100)} %</output></label>
     <p class="drive-text" id="drive-caption-text" aria-live="polite"></p>
+    <p class="drive-text" id="drive-no-road" hidden>${t('Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.')}</p>
     <p class="drive-split" id="drive-lap-split" hidden></p>
     <p class="drive-note" id="drive-note"></p>
   </div>`;
@@ -489,7 +490,15 @@ export class DriveMode {
     const model = this.roadKind === 'lap' ? (this.track = new TrackModel(this.drive!.perf.lap.track)) : (this.road = new RoadModel());
     model.setView(this.ctx.view.mode);
     stage.scene.add(model.group);
+    this.$('drive-no-road').hidden = true;
     this.rest = null;
+  }
+
+  /** The road drawn or not; without it nothing in the 3D moves past the car, so the card says where the road is seen. */
+  private showRoad(road: THREE.Object3D, fits: boolean): void {
+    if (road.visible === fits) return;
+    road.visible = fits;
+    this.$('drive-no-road').hidden = fits;
   }
 
   private removeRoad(): void {
@@ -812,7 +821,7 @@ export class DriveMode {
       group.position.y += (body.heave - rest.heave) * 10;
       // On a phone the road comes only where the car leaves it its draw.
       const road = this.road ?? this.track;
-      if (road) road.group.visible = this.roadRoom.check(group, this.ctx.view.mode, this.ctx.stage.shadows);
+      if (road) this.showRoad(road.group, this.roadRoom.check(group, this.ctx.view.mode, this.ctx.stage.shadows));
       this.road?.setDistance(body.x, body.y);
       // The circuit's (x, y) is the car's centre of mass, which stands at the scene's cg.
       this.track?.setPose(body.x, body.y, body.yaw, this.cg.x, this.cg.z);
