@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { ENGINES } from '../src/data/engines.ts';
+import { CARS } from '../src/data/cars.ts';
+import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
+import { CATALOGUE, ENGINES } from '../src/data/engines.ts';
+import { catalogueDesign } from '../src/designer/catalogue.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
 import { FUELS } from '../src/designer/fuels.ts';
-import { brakeEfficiency, chargerEfficiency, compressorOutletK, evaluate, turbineInletPressure } from '../src/designer/physics.ts';
+import { CRUISE_KW, brakeEfficiency, chargerEfficiency, compressorOutletK, dieselHaste, evaluate, smokeLambda, turbineInletPressure } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { assessReliability } from '../src/designer/reliability.ts';
+import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
 import { REAL_FIGURES } from './real-engines.ts';
 
 const REAL = REAL_FIGURES;
@@ -53,8 +57,11 @@ describe('the model lands near real engines with one set of constants', () => {
 
   it('gives a cruise fuel burn in a realistic range', () => {
     const lh = (id: string): number => evaluate(designOf(id)).cruise.fuelLh;
-    expect(lh('i4')).toBeGreaterThan(6);
-    expect(lh('i4')).toBeLessThan(13);
+    // At 100 km/h a two-litre car takes 6-8 litres and a diesel one 4.5-6.
+    expect(lh('i4')).toBeGreaterThan(5.5);
+    expect(lh('i4')).toBeLessThan(8.5);
+    expect(lh('i4d')).toBeGreaterThan(4);
+    expect(lh('i4d')).toBeLessThan(6);
     expect(lh('i4d')).toBeLessThan(lh('i4'));
     expect(lh('v8-cross')).toBeGreaterThan(lh('i4'));
   });
@@ -215,7 +222,7 @@ describe('limits are explained, not hidden', () => {
   });
 
   it('reports destructive cylinder pressure on extreme boost, not on factory engines', () => {
-    expect(has({ charger: 'twinturbo', boostBar: 4, turboSizeHp: 260, pipeDia: 90, compression: 14, fuel: 'methanol', lambda: 0.85, intercooler: 0.9 }, 'cylinder-pressure')).toBe(true);
+    expect(has({ charger: 'twinturbo', boostBar: 4, turboSizeHp: 260, pipeDia: 90, compression: 16, fuel: 'methanol', lambda: 0.85, intercooler: 0.9 }, 'cylinder-pressure')).toBe(true);
     for (const id of Object.keys(REAL)) {
       const d = designOf(id);
       expect(diagnose(d, evaluate(d)).some((x) => x.id === 'cylinder-pressure')).toBe(false);
@@ -227,6 +234,22 @@ describe('limits are explained, not hidden', () => {
     expect(evaluate(d).cruise.reachable).toBe(true);
     const na = base({ cylinders: 2, bore: 60, stroke: 60, rpmLimit: 6000 });
     expect(evaluate(na).cruise.reachable).toBe(false);
+  });
+
+  it('the cruise is what an ordinary car needs, at the speed the engine makes it', () => {
+    // Engine power at a steady 100 km/h by the road load of the site's own cars: the middle of them is the figure used here.
+    const needs = Object.values(CARS).filter((c) => roadLoadCoeffs(c)).map((c) => (roadLoadN(roadLoadCoeffs(c)!, 100 / 3.6, 0) * (100 / 3.6)) / 1000 / 0.92).sort((a, b) => a - b);
+    expect(needs.length).toBeGreaterThan(5);
+    expect(needs[Math.floor(needs.length / 2)]! / CRUISE_KW).toBeGreaterThan(0.75);
+    expect(needs[Math.floor(needs.length / 2)]! / CRUISE_KW).toBeLessThan(1.33);
+    // Real engines hold it, small ones at higher revs; only those of cars and bikes that barely reach 100 km/h do not.
+    const weak: string[] = [];
+    for (const e of CATALOGUE) for (const v of [undefined, ...(ENGINE_VARIANTS[e.id]?.variants ?? [])]) if (!evaluate(catalogueDesign(e, v)).cruise.reachable) weak.push(v ? v.id : e.id);
+    expect(weak.sort()).toEqual(['fiat-126-594', 'fiat-500-f', 'honda-cg125', 'tatra-11']);
+    const small = evaluate(base({ cylinders: 2, bore: 80, stroke: 70, rpmLimit: 8000 })).cruise;
+    expect(small.reachable).toBe(true);
+    expect(small.rpm).toBeGreaterThan(2500);
+    expect(evaluate(base()).cruise.rpm).toBe(2500);
   });
 
   it('names the blower when the pressure is beyond it', () => {
@@ -327,6 +350,49 @@ describe('defects found by review stay fixed', () => {
     const egt = (lambda: number) => evaluate(base({ lambda })).peakPower.egtC;
     expect(egt(0.7)).toBeLessThan(egt(0.9));
     expect(egt(1.5)).toBeLessThan(egt(1));
+  });
+
+  it('a diesel runs out of time to burn: revs past about 5000 bring a car diesel nothing', () => {
+    // Production car diesels are rated at 3500-5000 rpm; the audit's 2-litre made 335 hp at 10 000.
+    const diesel: Partial<Design> = { fuel: 'diesel', compression: 17, lambda: 1.3, charger: 'turbo', boostBar: 1.5, turboSizeHp: 300, bore: 86, stroke: 70, pipeDia: 90, springForce: 1500 };
+    const slow = evaluate(base({ ...diesel, rpmLimit: 5000 }));
+    const fast = evaluate(base({ ...diesel, rpmLimit: 10000 }));
+    expect(fast.peakPower.rpm).toBeLessThan(8000);
+    const end = fast.points[fast.points.length - 1]!;
+    expect(end.powerHp).toBeLessThan(fast.peakPower.powerHp);
+    expect(end.bsfc).toBeGreaterThan(1.4 * slow.peakPower.bsfc);
+    expect(end.egtC).toBeGreaterThan(slow.peakPower.egtC + 100);
+    expect(has({ ...diesel, rpmLimit: 10000 }, 'diesel-late')).toBe(true);
+    // Real diesels at their own limits burn in time, big slow truck engines included.
+    const diesels = CATALOGUE.flatMap((e) => [undefined, ...(ENGINE_VARIANTS[e.id]?.variants ?? [])].map((v) => catalogueDesign(e, v))).filter((d) => FUELS[d.fuel].diesel);
+    expect(diesels.length).toBeGreaterThan(10);
+    for (const d of diesels) {
+      expect(dieselHaste(d, d.rpmLimit)).toBeLessThan(0.1);
+      expect(smokeLambda(d, d.rpmLimit)).toBeLessThan(1.3);
+    }
+  });
+
+  it('an exhaust valve that opens early throws the end of the expansion away, mostly at low speed', () => {
+    const torque = (exhaustDuration: number, rpm: number) => near(evaluate(base({ exhaustDuration, lobeSeparation: 110, rpmLimit: 8000 })).points, rpm).torqueNm;
+    // 330 against 248 degrees: the valve opens near 100 instead of 60 degrees before bottom dead centre.
+    const low = torque(330, 1300) / torque(248, 1300);
+    const high = torque(330, 6500) / torque(248, 6500);
+    expect(low).toBeLessThan(0.93);
+    expect(high).toBeGreaterThan(low + 0.04);
+  });
+
+  it('a narrow runner helps low down and chokes at the top, as its help says', () => {
+    const at = (runnerDia: number, rpm: number) => near(evaluate(base({ runnerDia, rpmLimit: 7500 })).points, rpm).torqueNm;
+    expect(at(28, 1500)).toBeGreaterThan(at(54, 1500) * 1.007);
+    expect(at(28, 7000)).toBeLessThan(at(54, 7000) * 0.93);
+  });
+
+  it('methanol gives a tenth more than petrol, not a quarter', () => {
+    // The heat per kg of air is 7 % higher and the evaporation cools the charge, but the vapour takes the room of air.
+    const nm = (fuel: Design['fuel']) => evaluate(base({ fuel, lambda: 0.88 })).peakTorque.torqueNm;
+    expect(nm('methanol') / nm('race')).toBeGreaterThan(1.07);
+    expect(nm('methanol') / nm('race')).toBeLessThan(1.15);
+    expect(nm('e85') / nm('race')).toBeLessThan(1.09);
   });
 
   it('exhaust is hottest at the exact mixture: enriching for power already cools it', () => {

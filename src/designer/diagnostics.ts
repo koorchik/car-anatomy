@@ -6,7 +6,7 @@ import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { isBoosted, isRotary, isTurbo, type Design } from './design.ts';
 import { FUELS, exhaustLimitC } from './fuels.ts';
-import { COLD_IGNITION_K, chargerEfficiency, compressorOutletK, type Performance } from './physics.ts';
+import { COLD_IGNITION_K, CRUISE_KW, chargerEfficiency, compressorOutletK, dieselHaste, lateBurn, smokeLambda, type Performance } from './physics.ts';
 import { designToSpec } from './to-spec.ts';
 import { lubricationFigures } from './lubrication-figures.ts';
 import { valvetrainDiagnostics } from './valvetrain-diagnostics.ts';
@@ -81,8 +81,18 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
   } else if (mostRetard.knockRetard >= 8) {
     add('knock-limited', 'warning', t('Запалювання відкочено на {deg}° через детонацію', { deg: mostRetard.knockRetard }), t('Близько {rpm} об/хв блок керування запалює суміш пізніше, щоб не було детонації. Двигун уцілів, але віддає менше моменту і гріється сильніше.', { rpm: round(mostRetard.rpm) }), t('Вищий октан або менше стиснення повернуть цю втрату.'));
   }
-  if (fuel.diesel && d.lambda < 1.25) {
-    add('smoke', 'warning', t('Двигун сильно чадить'), t('При λ = {lambda} дизелю бракує повітря: паливо згоряє не повністю, а з труби йде чорний дим.', { lambda: d.lambda.toFixed(2) }), t('Дизелям потрібно λ не менше 1,25–1,3.'));
+  const haste = dieselHaste(d, d.rpmLimit);
+  if (haste > 0.1) {
+    add(
+      'diesel-late',
+      'warning',
+      t('Дизель не встигає догоріти після {rpm} об/хв', { rpm: round(d.rpmLimit / (1 + haste)) }),
+      t('Паливо має ще випаруватися й змішатися з повітрям, і що ширший циліндр, то довше це триває. На {rpm} об/хв воно догоряє вже під час розширення: пропадає {loss} % роботи, а гази гарячіші.', { rpm: round(d.rpmLimit), loss: Math.round((1 - lateBurn(haste)) * 100) }),
+      t('Нижча межа обертів або менший діаметр циліндра.'),
+    );
+  }
+  if (fuel.diesel && d.lambda < smokeLambda(d, d.rpmLimit)) {
+    add('smoke', 'warning', t('Двигун сильно чадить'), t('При λ = {lambda} дизелю бракує повітря: паливо згоряє не повністю, а з труби йде чорний дим.', { lambda: d.lambda.toFixed(2) }), t('На цих обертах дизелю потрібно λ не менше {lambda}.', { lambda: smokeLambda(d, d.rpmLimit).toFixed(2) }));
   }
   const pressureWarn = fuel.diesel ? 200 : 165;
   const pressureFatal = fuel.diesel ? 280 : 220;
@@ -182,7 +192,7 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
     }
   }
   if (!perf.cruise.reachable) {
-    add('weak', 'note', t('Цей двигун не витягує круїз'), t('Для їзди 100 км/год потрібно близько 30 кВт при 2500 об/хв, а він стільки там не дає.'));
+    add('weak', 'note', t('Цей двигун не витягує круїз'), t('Щоб тримати 100 км/год, звичайному авто потрібно близько {kw} кВт, а він стільки не дає навіть на {rpm} об/хв. Легкій машині на менших швидкостях його вистачить.', { kw: CRUISE_KW, rpm: round(perf.cruise.rpm) }));
   }
   out.push(...valvetrainDiagnostics(d, perf));
   const order: Record<Severity, number> = { fatal: 0, warning: 1, note: 2 };

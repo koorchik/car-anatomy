@@ -195,7 +195,7 @@ export interface Performance {
   peakTorque: RpmPoint;
   bestBsfc: RpmPoint;
   displacementL: number;
-  /** At 2500 rpm and 30 kW, about a motorway cruise. */
+  /** What an ordinary car needs at a steady 100 km/h, CRUISE_KW at the crank. */
   cruise: CruiseState;
   massKg: number;
   /** Reciprocating mass of one cylinder, kg. */
@@ -236,7 +236,15 @@ export interface Performance {
   effectiveCompression: number;
 }
 
+/**
+ * Power at the crank that holds an ordinary car at 100 km/h on the level, kW: 470 N of drag and rolling for 1.5 t and a
+ * C_d A of 0.66 m2, plus a tenth in the driveline and the accessories. The road cars on the site need 13 to 20 by their own data.
+ */
+export const CRUISE_KW = 17;
+
 export interface CruiseState {
+  /** Speed it is held at: 2500 rpm, or as much more as the engine needs to make the power. */
+  rpm: number;
   fuelLh: number;
   bsfc: number;
   efficiency: number;
@@ -381,6 +389,19 @@ const floatRpm = (d: Design): number => {
   return ((camW * 2) * 30) / Math.PI;
 };
 
+/**
+ * How far past the speed at which its fuel still burns in time a diesel is turned: 0 up to it, 1 at twice it. Mixing takes
+ * about as long as the bore is wide, so the speed goes with 1 / bore: 4800 rpm at 86 mm [estimate, from rated speeds of
+ * car diesels at 4000-5000 and of 130 mm truck engines at 1600-2200, which are held back by the same burn].
+ */
+export const dieselHaste = (d: Design, rpm: number): number => (FUELS[d.fuel].diesel ? Math.max(0, (rpm * d.bore) / (4800 * 86) - 1) : 0);
+
+/** Lambda under which a diesel smokes: the less time to mix, the more air it takes [estimate]. */
+export const smokeLambda = (d: Design, rpm: number): number => 1.25 + 0.5 * dieselHaste(d, rpm);
+
+/** Share of the work kept when the end of a diesel's burn falls late into the expansion [estimate]. */
+export const lateBurn = (haste: number): number => 1 - 0.55 * (1 - Math.exp(-1.1 * haste ** 1.4));
+
 /** Loss coefficient of a muffler by how open it is. Passes through the three typical mufflers. */
 const mufflerLoss = (open: number): number => {
   const points: Array<[number, number]> = [[0, 5], [0.25, 3], [0.62, 1.15], [0.95, 0.25], [1, 0.2]];
@@ -475,8 +496,10 @@ export class Model {
     // Long narrow runners make stronger waves; a wide runner barely resonates and is free of loss.
     const mach = this.runnerMach(rpm, sound);
     const wave = clamp(mach / 0.22, 0.25, 1);
-    const intakeTune = 0.07 * wave * (tuneBump(rpm, this.intakeTune, 0.2) + 0.45 * tuneBump(rpm, this.intakeTune / 1.55, 0.14)) - 0.012;
+    const intakeTune = 0.07 * wave * (tuneBump(rpm, this.intakeTune, 0.2) + 0.45 * tuneBump(rpm, this.intakeTune / 1.55, 0.14)) - 0.004;
     const ductLoss = 0.55 * mach * mach;
+    // Fast air keeps flowing in after bottom dead centre. In a wide runner it is too slow for that at low speed.
+    const lazyAir = 0.03 * Math.exp(-((mach / 0.12) ** 2));
 
     // Primary pipes only tune a free-flowing exhaust. A turbine right behind them erases the wave.
     const lengthEffect = clamp(d.headerLength / 450, 0.25, 1);
@@ -486,7 +509,7 @@ export class Model {
     const exhaustTune = isTurbo(d) ? 0 : 0.055 * lengthEffect * clamp(pull, 0.4, 1) * tuneBump(rpm, this.exhaustTune, 0.22) - 0.012 * lengthEffect + 0.03 * pull;
 
     const float = rpm > this.floatAt ? Math.exp(-(((rpm - this.floatAt) / (0.09 * this.floatAt)) ** 2)) : 1;
-    return 0.965 * choked(z) * cam * (1 + intakeTune + exhaustTune - ductLoss) * float;
+    return 0.965 * choked(z) * cam * (1 + intakeTune + exhaustTune - ductLoss - lazyAir) * float;
   }
 
   private pistonAreaMm2(): number {
@@ -529,6 +552,28 @@ export class Model {
     const d = this.d;
     const shape = isRotary(d) ? 0.058 : 2 / d.bore + 1 / d.stroke;
     return (shape / 0.0349) * (12 / Math.max(sp, 2)) ** 0.3;
+  }
+
+  /**
+   * Work left after the exhaust valve lets the gas go before bottom dead centre, as a share of what the usual 59 degrees
+   * keep. The gas expands along p ~ V^-1.3; the part of that work after the opening is lost, less so at speed, because the
+   * pressure takes time to fall. Opened late at speed, the cylinder is still full of pressure when the piston turns, and
+   * pushing it out costs work instead. Both strengths are estimates; the best opening moves earlier with speed.
+   */
+  private blowdown(sp: number, cam: CamState): number {
+    const d = this.d;
+    if (isRotary(d)) return 1;
+    const r = d.compression;
+    const left = (evoBbdc: number): number => {
+      const g = (180 - clamp(evoBbdc, 0, 150)) * DEG;
+      const crank = d.stroke / 2;
+      const s = crank * Math.sin(g);
+      const x = (crank + d.rodLength - crank * Math.cos(g) - Math.sqrt(d.rodLength ** 2 - s * s)) / d.stroke;
+      return ((1 + (r - 1) * x) ** -0.3 - r ** -0.3) / (1 - r ** -0.3);
+    };
+    const lost = 0.8 / (1 + sp / 9);
+    const kept = (evoBbdc: number): number => 1 - lost * left(evoBbdc) - 0.13 * Math.exp((-Math.max(evoBbdc, 0) / 59) * (9 / Math.max(sp, 1)));
+    return kept(cam.events.evoBbdc) / kept(59);
   }
 
   /** Indicated efficiency at the best ignition timing. */
@@ -685,7 +730,7 @@ export class Model {
 
       const heatW = (burntAir / stoich) * fuel.lhv * 1e6 * heatReleaseFactor(lambda, fuel.diesel);
       const dilution = fuel.diesel ? 1 : 1 + DILUTION_GAIN * Math.max(0, residual - 0.06) - DILUTION_LIMIT_K * Math.max(0, residual - DILUTION_LIMIT) ** 2;
-      const bestEfficiency = this.cycleEfficiency(sp, lambda) * Math.max(0.3, dilution);
+      const bestEfficiency = this.cycleEfficiency(sp, lambda) * Math.max(0.3, dilution) * lateBurn(dieselHaste(d, rpm)) * this.blowdown(sp, cam);
       const efficiency = bestEfficiency * Math.max(0.3, 1 - SPARK_LOSS * ignitionError * ignitionError);
       const indicated = heatW * efficiency;
       const swept = this.vdM3 * cycles;
@@ -1232,11 +1277,23 @@ const interpolateTable = (xs: number[], ys: number[], x: number): number => {
   return ys[ys.length - 1]!;
 };
 
-/** Cruise: 30 kW at 2500 rpm, about a motorway at 100 km/h. The computer picks phases, cylinders and lift for the least fuel. */
+/** Lowest speed from 2500 rpm up at which the engine makes the cruise power with something in hand, or the highest one tried. */
+function cruiseSpeed(model: Model, limit: number): number {
+  let rpm = Math.min(2500, limit * 0.7);
+  const top = Math.max(rpm, limit * 0.8);
+  const op: OperatingPoint = { throttle: 1, lambda: model.fuel.diesel ? 1.3 : 1, noBoost: false };
+  while (rpm < top && model.at(rpm, op).powerKw < 1.15 * CRUISE_KW) rpm = Math.min(top, rpm * 1.15);
+  return rpm;
+}
+
+/**
+ * Cruise at 100 km/h. A top gear is made for the engine, so one too small for the power at 2500 rpm turns faster, as a
+ * small car's or a motorcycle's does. The computer picks phases, cylinders and lift for the least fuel.
+ */
 function cruiseState(d: Design, model: Model, limit: number): CruiseState {
   const fuel = model.fuel;
-  const cruiseRpm = Math.min(2500, limit * 0.7);
-  const targetKw = 30;
+  const targetKw = CRUISE_KW;
+  const cruiseRpm = cruiseSpeed(model, limit);
   const variable = hasVariableValves(d) && !isRotary(d);
   const high = d.camSwitch === 'none' || cruiseRpm >= d.switchRpm;
   // The valve sets the load and the butterfly stays almost open: a little vacuum is kept for crankcase ventilation.
@@ -1307,6 +1364,7 @@ function cruiseState(d: Design, model: Model, limit: number): CruiseState {
   const p = best.point;
   const cam = variable ? camAt(d, liftControlled ? { ...best.choice, high, liftShare: best.x } : { ...best.choice, high }) : model.baseCam;
   return {
+    rpm: cruiseRpm,
     fuelLh: p.fuelLh,
     bsfc: p.bsfc,
     efficiency: Number.isFinite(p.bsfc) ? brakeEfficiency(p.bsfc, fuel.lhv) : 0,

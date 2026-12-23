@@ -12,7 +12,7 @@ export interface FuelData {
   density: number;
   /** Knock resistance for the ignition-delay correlation. Zero for compression ignition. */
   octane: number;
-  /** Cooling of the charge by evaporating fuel, K. */
+  /** Cooling of the charge by evaporating fuel, K, net of the air its vapour pushes out: that takes most of methanol's back. */
   chargeCooling: number;
   /** Compression-ignition fuel. */
   diesel: boolean;
@@ -26,7 +26,7 @@ export const FUELS: Record<FuelId, FuelData> = {
   ai98: { name: t('Бензин А-98'), afr: 14.7, lhv: 43, density: 0.75, octane: 98, chargeCooling: 6, diesel: false },
   race: { name: t('Гоночний бензин'), afr: 14.5, lhv: 43, density: 0.72, octane: 104, chargeCooling: 6, diesel: false },
   e85: { name: t('Етанол E85'), afr: 9.8, lhv: 29, density: 0.78, octane: 108, chargeCooling: 22, diesel: false },
-  methanol: { name: t('Метанол'), afr: 6.4, lhv: 20, density: 0.79, octane: 112, chargeCooling: 45, diesel: false },
+  methanol: { name: t('Метанол'), afr: 6.4, lhv: 20, density: 0.79, octane: 112, chargeCooling: 22, diesel: false },
   diesel: { name: t('Дизель'), afr: 14.5, lhv: 42.7, density: 0.84, octane: 0, chargeCooling: 0, diesel: true },
 };
 
