@@ -61,8 +61,9 @@ const throwSpacing = (e: Engine): number => {
 const EVERY_ENGINE = ENGINES.flatMap((page) => pageChoices(page.id).map((c) => [c.id] as const));
 
 describe('the arrows add up to what the kinematics leave', () => {
+  // The kinematics count the crank and its counterweights; what the shafts add is tested below and in engine-facts.
   it.each(EVERY_ENGINE)('%s', (id) => {
-    const bf = forces(id);
+    const bf = forces(id, 0);
     const e = bf.engine;
     const table = vibrationTable(e);
     const k = (bf.masses.reciprocatingKg * e.r) / 1000;
@@ -255,6 +256,11 @@ describe('what is left', () => {
 });
 
 describe('balance shafts take out their own order and nothing else', () => {
+  it('V6 TDI: the split pins leave a first-order couple, and its own shaft takes it out', () => {
+    expect(forces('v6-90/audi-30-tdi-ea897', 0).left()).toEqual(['couple1', 'couple2']);
+    expect(forces('v6-90/audi-30-tdi-ea897').left()).toEqual(['couple2']);
+  });
+
   it('inline three: one shaft against the crank cancels the first-order couple', () => {
     const without = forces('i3', 0).residual();
     const bf = forces('i3', 1);
