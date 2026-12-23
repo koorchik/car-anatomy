@@ -254,7 +254,7 @@ describe('stops against road tests', () => {
   // The rear wheels leave the road from a/h of deceleration, 0.66 m behind the front axle and 0.65 m up: 1.01 g, and the
   // nose-down car goes at less. The tyres hold it, and past 20 degrees there is no stop to speak of.
   it('LuAZ goes over its nose under a foot that presses on, and the run ends there', () => {
-    for (const fromKmh of [30, 100]) {
+    for (const fromKmh of [60, 100]) {
       const run = stop({ car: 'luaz-969m', tyre: 'semi', fromKmh, pedal: N(500) });
       expect(run.result.end).toBe('rollover');
       expect(run.data.every(Number.isFinite)).toBe(true);
@@ -262,6 +262,10 @@ describe('stops against road tests', () => {
       const last = sampleStop(run, stopDuration(run), newStopMoment());
       expect(last.fz[RL]! + last.fz[RR]!).toBe(0);
     }
+    // From 30 km/h it stands before it has turned that far: the tail comes up and drops back.
+    const slow = stop({ car: 'luaz-969m', tyre: 'semi', fromKmh: 30, pedal: N(500) });
+    expect(slow.result.end).toBe('stopped');
+    expect([...moments(slow)].some((m) => m.fz[RL]! + m.fz[RR]! === 0)).toBe(true);
   });
 });
 

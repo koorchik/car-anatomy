@@ -3398,7 +3398,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 1750,
       rodLengthSourced: true,
       voiceEvidence: 'default',
-      unverified: ['years', 'engineCode', 'boostBar', 'redline', 'idle', 'oilL', 'flywheelKg'],
+      unverified: ['years', 'engineCode', 'boostBar', 'redline', 'idle', 'flywheelKg'],
       sources: [
         'https://www.vag-technique.fr/ext_files/ssp/vw/SSP_479_Audi_3.0_L_V6_TDI_engine_seconde_g%C3%A9n%C3%A9ration_EN.pdf',
         'https://newsroom.porsche.com/es/ppdb/2016/05/porsche-muestra-en-chile-la-eficiencia-premium-del-macan-s-diesel.html',

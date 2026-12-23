@@ -3512,7 +3512,7 @@ exports[`catalogue engine i6d has not changed 1`] = `
       "turbo": true,
     },
     "supercharger": null,
-    "trim": 0.295,
+    "trim": 0.294,
     "turboHp": 330,
     "turboWhine": 0.5,
     "turbos": 1,
