@@ -71,6 +71,10 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   private shown: CentreBody | null | undefined;
   /** Written anew each frame. */
   private readonly centreTurn: CentreTurn = { drive: 0, front: 0, rear: 0 };
+  /** Heading of each front wheel as drawn, and where it stands straight ahead. */
+  private readonly headings: [number, number] = [0, 0];
+  private readonly straight: Array<{ x: number; z: number }> = [];
+  private readonly headAt = { x: 0, z: 0 };
   private readonly freewheels: Array<{ hub: FreewheelHub; axle: 0 | 1; side: 0 | 1 }> = [];
 
   constructor(inputs: DrivelineInputs | ElectricInputs, options: DrivelineModelOptions = {}) {
@@ -318,8 +322,29 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
 
   override update(frame: DrivelineFrame): void {
     super.update(frame);
+    this.steer(frame.steer);
     // After the wheels: a closed hub's ring turns with its wheel.
     for (const { hub, axle, side } of this.freewheels) hub.turn(this.axles[axle]!.atWheel(side, frame.angles.axles[axle]!), side === 0, frame.locked);
+  }
+
+  /** Turns the front wheels about their outer joints: of a driven axle on halfshafts alone, the only one a scene steers. */
+  private steer(asked: DrivelineFrame['steer']): void {
+    const axle = this.axles[0];
+    if (!axle) return;
+    for (const s of [0, 1] as const) {
+      const heading = asked?.[s] ?? 0;
+      if (heading === this.headings[s]) continue;
+      const pivot = axle.steer(s, heading);
+      if (!pivot) return;
+      this.headings[s] = heading;
+      const { position } = this.wheelHolders[s]!.holder;
+      const at = (this.straight[s] ??= { x: position.x, z: position.z });
+      const [dx, dz] = [at.x - pivot.x, at.z - pivot.z];
+      const [c, n] = [Math.cos(heading), Math.sin(heading)];
+      this.headAt.x = pivot.x + dx * c + dz * n;
+      this.headAt.z = pivot.z - dx * n + dz * c;
+      this.headWheel(s, this.headAt, heading);
+    }
   }
 
   protected turnShafts(frame: DrivelineFrame): void {
@@ -369,6 +394,11 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   /** The body between the axles that shows in place of the parts of CentreMode, null when they do. */
   shownCentre(): CentreBody | null {
     return this.shown ?? null;
+  }
+
+  /** Heading of the left and the right front wheel as drawn, rad. */
+  wheelHeadings(): [number, number] {
+    return [...this.headings];
   }
 
   /** Whether each freewheeling hub ties its wheel to the halfshaft as drawn; empty without them. */

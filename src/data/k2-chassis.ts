@@ -15,6 +15,8 @@ import { carById } from './cars.ts';
 const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
   // An independent front axle and a solid rear one on links (its AwdCar record): the kind of locator is typical.
   'toyota-land-cruiser-100': ['double-wishbone', 'live-axle'],
+  // Trailing arms on torsion bars at all four wheels (its record): the section draws no car with steered ones.
+  'luaz-969m': ['trailing-arm', 'trailing-arm'],
 };
 
 const made = new Map<string, ChassisDesign>();

@@ -27,6 +27,14 @@ export interface FourWheelCar {
   /** The levels of the centre's lock (src/data/centre-levels.ts); null for a car without them. */
   readonly levels: CentreLevels | null;
   readonly lowRange: boolean;
+  /**
+   * A part-time drive: a dog between the axles and nothing else, so 'open' is two driven wheels and 'locked' is four, and
+   * no device of another kind goes in its place. What the driver has besides, each with a lever of its own: the creeper,
+   * a gear below first, and the lock of the rear differential.
+   */
+  readonly partTime: boolean;
+  readonly creeper: boolean;
+  readonly rearLock: boolean;
 }
 
 export interface FourWheelSetup {
@@ -45,6 +53,9 @@ export interface FourWheelSetup {
   readonly range: Range;
   /** The brakes' traction control (control/brakes.ts). */
   readonly edl: boolean;
+  /** The creeper in place of first, and the driver's lock of the rear differential; false on a car without them. */
+  readonly creeper: boolean;
+  readonly rearLock: boolean;
 }
 
 export type FourNumber = 'split' | 'level' | 'couplingNm' | 'lagS';
@@ -57,6 +68,9 @@ export const FOUR_RANGES: Readonly<Record<FourNumber, { min: number; max: number
   lagS: { min: 0.01, max: 0.5, step: 0.01 },
 };
 const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
+
+/** The dog of a part-time drive: out and in. */
+const PART_TIME_MODES: readonly CentreMode[] = ['open', 'locked'];
 
 /** The figures each centre device takes; `level` only on a car that has them. */
 export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>> = { open: ['split', 'level'], locked: [], torsen: [], coupling: ['couplingNm', 'lagS'] };
@@ -73,8 +87,11 @@ const kindOf = (def: DifferentialDef): FourAxleDevice => (def.kind === 'torsen' 
 export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null): FourWheelSetup {
   const own = ad.awd.centre;
   const coupling = own.device.kind === 'coupling' ? own.device : DEMO_COUPLING;
+  const partTime = own.partTime !== undefined;
+  const modes = partTime ? PART_TIME_MODES : centreModes(ad).filter((mode) => !(levels && mode === 'locked'));
+  const rear = ad.awd.rear.differential;
   return {
-    car: { modes: centreModes(ad).filter((mode) => !(levels && mode === 'locked')), levels, lowRange: ad.awd.transfer !== null },
+    car: { modes, levels, lowRange: ad.awd.transfer !== null, partTime, creeper: ad.crawler !== undefined, rearLock: rear.kind === 'open' && rear.lock === true },
     centre: ownCentreMode(ad),
     split: own.frontShare,
     level: 0,
@@ -85,6 +102,8 @@ export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null): Fou
     rearDevice: kindOf(ad.awd.rear.differential),
     range: 'high',
     edl: false,
+    creeper: false,
+    rearLock: false,
   };
 }
 
@@ -108,12 +127,16 @@ export function editFour(four: FourWheelSetup, change: Partial<FourWheelSetup>, 
   if (!FOUR_AXLE_DEVICES.includes(next.rearDevice)) next.rearDevice = four.rearDevice;
   if (!four.car.lowRange || (next.range !== 'low' && next.range !== 'high')) next.range = 'high';
   next.edl = next.edl === true;
+  // One lever has the rear axle in before the creeper.
+  next.creeper = four.car.creeper && next.centre === 'locked' && next.creeper === true;
+  // The lock is a dog on an open differential's side gears: another device in the axle has none.
+  next.rearLock = four.car.rearLock && next.rearDevice === stock.rearDevice && next.rearLock === true;
   return next;
 }
 
-/** Whether the drivetrain is the one the car is made with. The range and the brakes are the driver's, not the panel's figures. */
+/** Whether the drivetrain is the one the car is made with. The range, the levers of a part-time drive and the brakes are the driver's, not the panel's figures. */
 export const fourIsStock = (s: FourWheelSetup, stock: FourWheelSetup): boolean =>
-  s.centre === stock.centre && s.control === stock.control && s.frontDevice === stock.frontDevice && s.rearDevice === stock.rearDevice && shownNumbers(s).every((key) => s[key] === stock[key]);
+  (s.car.partTime || s.centre === stock.centre) && s.control === stock.control && s.frontDevice === stock.frontDevice && s.rearDevice === stock.rearDevice && shownNumbers(s).every((key) => s[key] === stock[key]);
 
 /** The setup's front share of the torque while nothing between the axles slips the other way; null when no gears set one. */
 export const nominalSplit = (s: FourWheelSetup): number | null => (!s.car.modes.includes('torsen') || s.centre === 'coupling' || s.centre === 'locked' ? null : s.centre === 'torsen' ? 0.5 : s.split);

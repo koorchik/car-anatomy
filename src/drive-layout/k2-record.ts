@@ -56,6 +56,12 @@ const WHEEL_AT = Object.fromEntries(K2_WHEEL.map((c, i) => [c, K2_CAR.length + i
 export const carChannel = (c: K2CarChannel): number => CAR_AT[c];
 export const wheelChannel = (c: K2WheelChannel, wheel: number): number => WHEEL_AT[c] + wheel;
 
+/** A blow of the driveline's backlash: when in the run, s, and its energy, J. */
+export interface K2Knock {
+  t: number;
+  joules: number;
+}
+
 export interface K2Record {
   /** Seconds between samples. The first, t = 0, is the moment the clutch starts to pass torque, and on the circle a
    *  moment of the steady state its run-up ended in. */
@@ -75,6 +81,8 @@ export interface K2Record {
   /** The circle's car held the speed asked for on its radius when the record began; false: its tyres or its engine did
    *  not let it, and the record shows what it did instead. True for every other run. */
   steady: boolean;
+  /** What the backlash struck between one sample and the next, at the later one; only a run with backlash has them. */
+  knocks?: K2Knock[];
 }
 
 export type K2Moment = Record<K2CarChannel, number> & Record<K2WheelChannel, Float64Array>;

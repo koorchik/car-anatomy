@@ -20,8 +20,8 @@ const KEEP = 24;
 const pause = (): Promise<void> => new Promise((done) => setTimeout(done));
 
 /** The key of a request, in one order of its fields: the same description, the same run. */
-export const k2Key = ({ car, lane, figures: f = {}, splitFront, surfaceMu, lockCentre, run = {} }: K2Request): string =>
-  JSON.stringify([car, lane, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, lockCentre, runKey(run)]);
+export const k2Key = ({ car, lane, figures: f = {}, splitFront, surfaceMu, lockCentre, lashScale, run = {} }: K2Request): string =>
+  JSON.stringify([car, lane, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, lockCentre, runKey(run), lashScale]);
 
 /** A run's changes to its protocol, in one order of their names. */
 const runKey = (run: K2RunRequest): unknown => {
