@@ -226,7 +226,14 @@ describe('the records', () => {
     const { decoupler: _, ...whole } = awd.rear;
     expect(build({ rear: whole })).toThrow(/needs a decoupler/);
     expect(build({ rear: { ...awd.rear, differential: { kind: 'helical' } } })).toThrow(/open differential/);
-    expect(build({ rear: { ...awd.rear, hubRatio: 1.2 } })).toThrow(/hub reductions/);
+    expect(build({ rear: { ...awd.rear, hubRatio: 1.2, finalDrive: { ...awd.rear.finalDrive, ratio: awd.rear.finalDrive.ratio / 1.2 } } })).toThrow(/hub reductions/);
+    expect(build({ rear: { ...awd.rear, differential: { kind: 'open', lock: true } } })).toThrow(/driver's lock/);
+    // The dog waits for the shaft to reach its wheels' speed, which the driven one cannot give a slower-geared axle.
+    expect(build({ rear: { ...awd.rear, finalDrive: { ...awd.rear.finalDrive, ratio: awd.rear.finalDrive.ratio * 1.01 } } })).toThrow(/-0\.99 % apart/);
+    expect(build({ centre: { ...awd.centre, overspeed: 0.01 } })).toThrow(/1\.00 % apart/);
+    // Without the rule the dog stays in, and the axles may be geared apart as behind any coupling.
+    const { decouple: _rule, ...always } = awd.centre.device as { kind: 'coupling' } & CouplingDef;
+    expect(build({ centre: { ...awd.centre, device: always, overspeed: 0.01 } })).not.toThrow();
     const d = longitudinal(ultra());
     const s = new DrivetrainSolver(d.core);
     const def = (rule: Partial<typeof DECOUPLE_ESTIMATE>): CouplingDef => ({ maxNm: 600, lagS: 0.05, control: 'slip', decouple: { ...DECOUPLE_ESTIMATE, ...rule } });
@@ -335,6 +342,30 @@ describe('the halfshaft that lets the axle go, on the bench', () => {
     expect(Math.abs(at(s, CENTRE_REAR) / at(s, CENTRE_FRONT) - 1)).toBeLessThan(0.01);
   });
 
+  it('a pull that takes the shaft through the dog\'s window within a step still puts it in, under a spinning driven axle', () => {
+    for (const primary of ['front', 'rear'] as const) {
+      const d = longitudinal({ ...coupling(primary, { maxNm: 1500, decouple: { ...DECOUPLE_ESTIMATE, syncNm: 1500 } }), decoupler: 'left' } as InterAxleLink);
+      const s = new DrivetrainSolver(d.core);
+      const c = new CouplingControl(s, d.centre.device as { kind: 'coupling' } & CouplingDef, couplingIds(d));
+      setDecoupler(s, d, true);
+      const spinning = primary === 'front' ? [FL, FR] : [RL, RR];
+      // The longest step the page's copy of the car takes (VehicleLoadSpec.maxStepS).
+      const step = stableStep(d.core);
+      let joinedAt = Infinity;
+      let seen = c.phase;
+      while (s.time < 4) {
+        for (let k = 0; k < 4; k++) s.anchorSpeed[k] = WHEEL * Math.min(1, s.time / 0.5) * (s.time > 3 && spinning.includes(k) ? 4 : 1);
+        c.step(s, step, s.time < 3 ? 0 : 1, 0, 100 / 3.6);
+        if (seen === 'syncing' && c.phase === 'joined') joinedAt = Math.min(joinedAt, s.time);
+        seen = c.phase;
+        s.step(step);
+        for (let k = 0; k < 4; k++) s.anchorAngle[k]! += step * s.anchorSpeed[k]!;
+      }
+      expect(joinedAt - 3, primary).toBeLessThan(0.1);
+      expect(c.phase, primary).toBe('joined');
+    }
+  });
+
   it('a demand that passes leaves the axle cut off, and one that comes while the coupling opens keeps it in', () => {
     const d = longitudinal(ultra());
     const passing = coast(d, 8, (t) => (t > 5 && t < 5.04 ? 1 : 0));
@@ -438,7 +469,7 @@ describe('in the car, on its engine', () => {
     const plain = rig(longitudinal(coupling('front'))).load;
     expect(plain.frame().driveline).not.toHaveProperty('apart');
     expect(plain.driveline!.snapshotSize()).toBe(10);
-    expect(rig(longitudinal(ultra())).load.driveline!.snapshotSize()).toBe(12);
+    expect(rig(longitudinal(ultra())).load.driveline!.snapshotSize()).toBe(13);
   });
 
   it('starts with the axle in, cuts it off on a light pedal, and slip on the driven axle brings it back', () => {

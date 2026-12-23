@@ -95,6 +95,11 @@ const BIAS_INERTIA = 0.0005;
 const GEARED_MISMATCH = 1e-3;
 const PART_TIME_MISMATCH = 0.02;
 /**
+ * The same of an axle that its coupling cuts off. The dog's halves differ by twice the mismatch of the wheels' speed, so
+ * this keeps them within the dog's window (DECOUPLER_IN_SLIP) up to some 280 km/h on a 0.32 m tyre.
+ */
+const DECOUPLED_MISMATCH = 0.004;
+/**
  * The plates of a coupling that an overspeed keeps slipping for good, and of a viscous one in its hump, in the same
  * torque units as PLATE_UNIT. A tenth of static excess, harmless on plates that lock or spin, would make these stick
  * and slip at the few rad/s they run at, around a torque above the capacity; packs made to slip steadily are chosen for
@@ -187,14 +192,19 @@ export const decouplerOf = (axle: Pick<AwdAxle, 'decoupler'>, centre: CentreDef)
  * differ by. A coupling, which slips by design, may join any two. Refuses freewheeling hubs on the axle always driven.
  * `roll` is the front tyres' rolling radius over the rear ones': ratios in that proportion wind nothing up either, since
  * the two shafts then turn alike on a straight road (a car on staggered tyres, stage V2c1). Refuses, too, a cut halfshaft
- * on the axle always driven, and a coupling whose rule cuts off an axle that has none.
+ * on the axle always driven, and a coupling whose rule cuts off an axle that has none or one geared apart: the driven
+ * shaft could not bring a slower-geared one up to its wheels' speed for the dog, and any lead reads as slip.
  */
 export function checkAxles(carId: string, awd: Pick<AwdCar, 'front' | 'rear'>, centre: CentreDef, roll = 1): void {
   const primary = primaryAxle(centre);
   if (primary && freewheels(awd[primary], centre)) throw new Error(`${carId}: freewheeling hubs on the axle that is always driven`);
   if (primary && centre.device.kind === 'coupling') {
     if (awd[primary].decoupler) throw new Error(`${carId}: a decoupler on the axle that is always driven`);
-    if (centre.device.decouple && !awd[primary === 'front' ? 'rear' : 'front'].decoupler) throw new Error(`${carId}: a coupling that cuts its axle off needs a decoupler on a halfshaft of it`);
+    if (centre.device.decouple) {
+      if (!awd[primary === 'front' ? 'rear' : 'front'].decoupler) throw new Error(`${carId}: a coupling that cuts its axle off needs a decoupler on a halfshaft of it`);
+      const lead = drivenRatio(awd.front, 'front', centre) / drivenRatio(awd.rear, 'rear', centre) / roll - 1;
+      if (Math.abs(lead) > DECOUPLED_MISMATCH) throw new Error(`${carId}: an axle that its coupling cuts off must be geared to turn its shaft like the driven one's, not ${(100 * lead).toFixed(2)} % apart`);
+    }
   }
   const tied = centre.partTime ? PART_TIME_MISMATCH : primary === null ? GEARED_MISMATCH : Number.POSITIVE_INFINITY;
   const [front, rear] = [axleRatio(awd.front), axleRatio(awd.rear)];
@@ -362,7 +372,8 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
   if (awd.clutch.clampN !== null) clutch.clampN = awd.clutch.clampN;
   const launch: LaunchParts = { engineInertia: map.inertia, damper: DISC_DAMPER, clutch };
   const centre: CentreDef = { ...awd.centre, ...o.centre };
-  checkAxles(car.id, awd, centre);
+  const r = tyreRadiiM(car);
+  checkAxles(car.id, awd, centre, r.front / r.rear);
   const front = axleParts(awd.front, 'front', centre, o.frontDifferential, awd.wheelInertia, [FL, FR]);
   const rear = axleParts(awd.rear, 'rear', centre, o.rearDifferential, awd.wheelInertia, [RL, RR]);
   checkTwinClutches(car.id, centre.device, front.vectoring, rear.vectoring);
@@ -374,7 +385,6 @@ export function awdDriveOf(records: AwdDriveRecords, o: AwdDriveOptions = {}): A
     axleDraft(CENTRE_FRONT, front, FRONT),
     axleDraft(CENTRE_REAR, rear, REAR),
   );
-  const r = tyreRadiiM(car);
   const gears = box.states
     .filter((s) => s.kind === 'gear' && s.ratio !== null && dir * s.ratio > 0)
     .map((s) => ({ name: s.name, element: s.closed[0]!, clutch: CLUTCH, ratio: Math.abs(s.ratio!), efficiency: s.efficiency ?? 1 }));

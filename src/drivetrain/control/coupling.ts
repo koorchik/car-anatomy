@@ -19,7 +19,7 @@
 // and the crown wheel stand while both wheels roll. The two go out and in one after the other:
 //   joined ─ neither throttle nor slip for holdS ─→ opening: the coupling lets go; once it holds nothing, the dog comes out
 //   apart ─ throttle or slip ─→ syncing: the coupling holds syncNm and brings the shaft up; the dog goes in as its halves
-//   turn alike (DECOUPLER_IN_SLIP), and only then does the coupling clamp for the drive.
+//   turn alike (DECOUPLER_IN_SLIP, or they pass each other within a step), and only then does the coupling clamp for the drive.
 // While the dog is out the coupling's own slip is the whole speed of the driven shaft, so the control reads the slip there
 // would be with the dog in, off the wheels: through the open differential the two wheels' mean is the crown wheel's speed
 // less half the dog's slip.
@@ -88,6 +88,8 @@ export class CouplingControl {
   phase: DecouplePhase = 'joined';
   /** How long nobody has needed the axle, s. */
   private quietS = 0;
+  /** How far the shaft lagged its wheels on the last step, rad/s: a change of its sign is the dog's halves passing each other. */
+  private lastBehind = 0;
 
   /** On a solver whose core has the coupling of awd.ts between `front` and `rear` (member ids). */
   constructor(solver: DrivetrainSolver, def: CouplingDef, ids: CouplingIds) {
@@ -140,7 +142,10 @@ export class CouplingControl {
     }
     let target = open ? 0 : this.target(slip, throttle);
     if (taper) target *= taperShare(taper, speed);
-    if (cut) target = this.decouple(solver, h, slip, behind, throttle, open, target);
+    if (cut) {
+      target = this.decouple(solver, h, slip, behind, throttle, open, target);
+      this.lastBehind = behind;
+    }
     this.capacity = target + (this.capacity - target) * Math.exp(-h / lagS);
     // The lag alone would leave a trace of clamp for ever, and any command above zero can hold the plates.
     if ((open || this.phase === 'opening' || this.phase === 'apart') && this.capacity < OPEN_SHARE * maxNm) this.capacity = 0;
@@ -177,8 +182,11 @@ export class CouplingControl {
       this.phase = 'apart';
       return 0;
     }
+    // A strong pull takes the shaft through the dog's window within a step. Missed there, the plates' lag would carry it on
+    // toward a spinning driven axle, and only the drag would bring it back.
+    const passed = this.phase === 'syncing' && behind * this.lastBehind < 0;
     this.phase = 'syncing';
-    if (Math.abs((2 * behind) / cut!.ratio) < DECOUPLER_IN_SLIP) return this.join(target);
+    if (passed || Math.abs((2 * behind) / cut!.ratio) < DECOUPLER_IN_SLIP) return this.join(target);
     // The coupling only pulls the shaft toward the driven one: past its wheels' speed it lets go, and the drag brings it back.
     const own = solver.memberSpeed(hung === 1 ? rear : front);
     return (driven - own) * behind > 0 ? rule.syncNm : 0;
@@ -192,18 +200,20 @@ export class CouplingControl {
 
   /** Numbers a snapshot takes besides `capacity`, which its reader keeps (DrivelineControl): none without a cut halfshaft. */
   snapshotSize(): number {
-    return this.cut ? 2 : 0;
+    return this.cut ? 3 : 0;
   }
 
   snapshot(out: Float64Array, o: number): void {
     if (!this.cut) return;
     out[o] = DECOUPLE_PHASES.indexOf(this.phase);
     out[o + 1] = this.quietS;
+    out[o + 2] = this.lastBehind;
   }
 
   restore(from: Float64Array, o: number): void {
     if (!this.cut) return;
     this.phase = DECOUPLE_PHASES[from[o]!] ?? 'joined';
     this.quietS = from[o + 1]!;
+    this.lastBehind = from[o + 2]!;
   }
 }

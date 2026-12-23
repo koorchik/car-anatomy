@@ -230,6 +230,7 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
     // The coupling's control reads the wheels' speed through the open differential (control/coupling.ts), and anything that
     // ties the side gears would carry the crown wheel round with the whole halfshaft.
     if (unit || parts.differential.kind !== 'open') throw new Error(`axle: a halfshaft that can be cut goes with an open differential, not a ${unit?.kind ?? parts.differential.kind} one`);
+    if (parts.differential.lock) throw new Error("axle: a halfshaft that can be cut takes no driver's lock between the side gears");
     if (hub !== 1 || parts.freewheelHubs || parts.inBox) throw new Error('axle: a halfshaft that can be cut is not modelled with hub reductions, freewheeling hubs or a final drive in the gearbox');
   }
   // Two clutches have no differential, and their housing (the case here) is geared to run ahead by the overspeed.
