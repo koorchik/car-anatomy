@@ -65,6 +65,12 @@ const SPARK_LOSS = 0.0006;
 const SPARK_WALL = 0.012;
 /** Times its rated flow, where the falling efficiency of the wheel eats what more gas would add: the most power it gives. */
 const TURBINE_MOST_FLOW = 2.6;
+/**
+ * What the blowdown pulses give a turbine beyond a steady flow of the same mean, as a share, where the mean pressure ratio is
+ * low: the work grows faster than the pressure, so the peaks count for more (the pulse factor of Watson and Janota). Fitted
+ * to the speeds at which the makers' torque plateaus begin [estimate].
+ */
+const PULSE_GAIN = 0.8;
 /** Exhaust flow at which a turbine sized for one horsepower works at its rated point, kg/s. */
 const TURBINE_KGS_PER_HP = 0.0005;
 const HP_PER_KW = 1.35962;
@@ -786,7 +792,9 @@ export class Model {
         /** Shaft power of the turbines when this share of their rated flow goes through the wheels and the gate passes the rest. */
         const turbineW = (through: number): number => {
           const eff = 0.7 * clamp(1 - 0.12 * Math.max(0, through - 1) ** 2, 0.25, 1) * clamp(Math.sqrt(through / 0.25), 0.35, 1);
-          return 0.96 * through * rated * count * CP_EXH * calmT3 * eff * (1 - (p4 / turbineInletPressure(p4, through, calmT3)) ** TURBINE_EXP);
+          const inlet = turbineInletPressure(p4, through, calmT3);
+          const pulses = 1 + PULSE_GAIN * clamp(2 - inlet / p4, 0, 1);
+          return 0.96 * through * rated * count * CP_EXH * calmT3 * eff * pulses * (1 - (p4 / inlet) ** TURBINE_EXP);
         };
         const target = 1 + d.boostBar;
         const specific = airKgs * CP_AIR * T_ATM;

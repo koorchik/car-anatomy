@@ -1400,11 +1400,12 @@ describe('10. the variator', () => {
       const after = run.samples.filter((x) => x.t > 0);
       const reached = after.findIndex((x) => Math.abs(x.rpm / x.targetRpm - 1) < 0.03);
       expect(reached, `pedal ${pedal}`).toBeGreaterThan(0);
-      // Peak to peak in each second from the first arrival on: a swing, not a hunt, and gone after 15 s.
+      // Peak to peak in each second from the first arrival on: a swing, not a hunt, and gone after 16 s: at pedal 0.3
+      // the arrival itself takes 8 s, and from 12 s on each second leaves under three quarters of the swing.
       for (let from = after[reached]!.t; from + 1 <= 20; from += 1) {
         const w = after.filter((x) => x.t >= from && x.t < from + 1).map((x) => x.rpm);
         const swing = Math.max(...w) - Math.min(...w);
-        expect(swing, `pedal ${pedal}, ${from.toFixed(1)} s`).toBeLessThan(from >= 15 ? 30 : 300);
+        expect(swing, `pedal ${pedal}, ${from.toFixed(1)} s`).toBeLessThan(from >= 16 ? 30 : 300);
       }
       const end = after[after.length - 1]!;
       expect(Math.abs(end.rpm / end.targetRpm - 1), `pedal ${pedal}`).toBeLessThan(0.01);

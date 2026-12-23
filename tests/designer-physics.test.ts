@@ -69,6 +69,7 @@ describe('the model lands near real engines with one set of constants', () => {
 
 const base = (over: Partial<Design> = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
 const peak = (over: Partial<Design> = {}) => evaluate(base(over)).peakPower;
+const near = <P extends { rpm: number }>(points: P[], rpm: number): P => points.reduce((a, b) => (Math.abs(b.rpm - rpm) < Math.abs(a.rpm - rpm) ? b : a));
 
 describe('each choice pushes the result the way engineering says it should', () => {
   it('more displacement, more torque', () => {
@@ -279,6 +280,23 @@ describe('limits are explained, not hidden', () => {
     expect(evaluate(base()).cruise.rpm).toBe(2500);
   });
 
+  it('turbo engines pull where their makers say, not hundreds of rpm later', () => {
+    // Share of the peak torque at the speed the maker gives for it, over every turbo engine with a published figure.
+    const shares: number[] = [];
+    for (const e of CATALOGUE) {
+      for (const v of ENGINE_VARIANTS[e.id]?.variants ?? []) {
+        const d = catalogueDesign(e, v);
+        if (d.charger !== 'turbo' || !v.torqueRpm) continue;
+        const perf = evaluate(d);
+        shares.push(near(perf.points, v.torqueRpm).torqueNm / perf.peakTorque.torqueNm);
+      }
+    }
+    expect(shares.length).toBeGreaterThan(15);
+    expect(shares.reduce((a, b) => a + b, 0) / shares.length).toBeGreaterThan(0.93);
+    expect(shares.filter((x) => x < 0.9).length).toBeLessThanOrEqual(3);
+    expect(Math.min(...shares)).toBeGreaterThan(0.75);
+  });
+
   it('names the blower when the pressure is beyond it', () => {
     const methanol: Partial<Design> = { fuel: 'methanol', lambda: 0.85, compression: 9, intercooler: 0.8 };
     expect(has({ ...methanol, charger: 'roots', boostBar: 3 }, 'blower-ratio')).toBe(true);
@@ -345,7 +363,6 @@ describe('the model never produces nonsense', () => {
 
 describe('defects found by review stay fixed', () => {
   const turbo: Partial<Design> = { charger: 'turbo', boostBar: 1, compression: 9.5, fuel: 'ai98', directInjection: true, springForce: 1500 };
-  const near = <P extends { rpm: number }>(points: P[], rpm: number): P => points.reduce((a, b) => (Math.abs(b.rpm - rpm) < Math.abs(a.rpm - rpm) ? b : a));
 
   it('the boost loop settles: no chatter along the rev range at any turbo size', () => {
     for (const fuelSet of [{}, { fuel: 'diesel', compression: 18, lambda: 1.5, directInjection: true }] as Array<Partial<Design>>) {
@@ -475,7 +492,9 @@ describe('defects found by review stay fixed', () => {
     // What the ellipse law lets through the wheel at this pressure cannot be more than the engine gives, and is well under it with the gate open.
     const through = Math.sqrt((p3 ** 2 - p4 ** 2) / (t3 / 1150)) / (101300 * 1.96) * 320 * 0.0005;
     expect(through).toBeLessThan(airKgs + p.fuelKgs);
-    const turbineW = 0.96 * through * 1150 * t3 * 0.7 * (1 - (p4 / p3) ** 0.248);
+    // The pulses add up to 80 % where the pressure ratio is near one, and nothing from two up.
+    const pulses = 1 + 0.8 * Math.min(1, Math.max(0, 2 - p3 / p4));
+    const turbineW = 0.96 * through * 1150 * t3 * 0.7 * pulses * (1 - (p4 / p3) ** 0.248);
     const compressorW = (airKgs * 1005 * 298 * ((1 + p.boostBar / 1.013) ** 0.286 - 1)) / 0.74;
     expect(turbineW / compressorW).toBeGreaterThan(0.9);
     expect(turbineW / compressorW).toBeLessThan(1.25);
