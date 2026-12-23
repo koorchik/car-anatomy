@@ -75,8 +75,12 @@ const windowOf = (optimum: number, halfWidth: number): GripWindow => ({ optimum:
 /** Where nobody compared the brands of a type: the spread of the types somebody did compare (±7 % dry, 8–20 % wet, 5–7 % on snow, 18 % on ice). */
 const UNKNOWN_BAND = { dry: estimate(0.07), wet: estimate(0.12), snow: estimate(0.1), ice: estimate(0.2) } as const;
 
-// Dry windows (research §5). Street: the 10 % a high-performance summer tyre lost from cold to hot on the Flat-Trac.
-// Slick: the quadratic of the FSAE tyre. The rest are estimates that keep the order of the tests on hot and on cold asphalt.
+// Every window has a number nobody measured, so none is 'measured', not even one drawn through measurements: what was
+// measured is a row of src/data/tyre-tests.ts, and a curve is ours between and beyond the rows.
+//
+// Dry windows (research §5). Street: the 10 % a high-performance summer tyre lost from cold to hot on the Flat-Trac,
+// with 50 and 90 °C put to those words by us. Slick: laid along the quadratic of the FSAE tyre from 20 to 100 °C; that
+// curve itself peaks at 112 °C and is 170 wide. The rest keep the order of the tests on hot and on cold asphalt.
 const STREET_DRY = windowOf(50, 130);
 const TOURING_DRY = windowOf(45, 160);
 const ALLSEASON_DRY = windowOf(40, 150);
@@ -85,8 +89,8 @@ const TRACK200_DRY = windowOf(70, 150);
 const SEMI_DRY = windowOf(85, 190);
 const SLICK_DRY = windowOf(95, 130);
 
-// Wet windows, each solved from the type's two stops of the TCS test on wet asphalt of 7 and of 16 °C. Outside of
-// -5…30 °C nobody measured them.
+// Wet windows. Two stops of the TCS test, on wet asphalt of 7 and of 16 °C, give one ratio, so the width is solved from
+// them for an optimum we chose. Between the two the choice hardly shows; colder and hotter the curve is that choice.
 const SUMMER_WET = windowOf(30, 54.5);
 const WINTER_WET = windowOf(2, 38.6);
 
@@ -118,7 +122,7 @@ const type = (id: TyreId, entry: Entry): TyreType => ({
 export const TYRE_TYPES: Readonly<Record<TyreId, TyreType>> = {
   touring: type('touring', {
     dry: dry('touring', 'estimate', estimate(TOURING_DRY), ROAD_TREAD, secondary(0.07)),
-    wet: wet(measured(0.67), measured(SUMMER_WET), measured(0.12)),
+    wet: wet(measured(0.67), estimate(SUMMER_WET), measured(0.12)),
     snow: snow(measured(0.16)),
     ice: ice(secondary(0.45)),
     tread: measured(8),
@@ -126,7 +130,7 @@ export const TYRE_TYPES: Readonly<Record<TyreId, TyreType>> = {
     rolling: estimate('B'),
   }),
   street: type('street', {
-    dry: dry('street', 'secondary', measured(STREET_DRY), ROAD_TREAD, estimate(0.04)),
+    dry: dry('street', 'secondary', estimate(STREET_DRY), ROAD_TREAD, estimate(0.04)),
     wet: wet(measured(0.87), estimate(SUMMER_WET), estimate(0.08)),
     snow: snow(estimate(0.15)),
     ice: ice(estimate(0.33)),
@@ -154,7 +158,7 @@ export const TYRE_TYPES: Readonly<Record<TyreId, TyreType>> = {
     rolling: estimate('D'),
   }),
   slick: type('slick', {
-    dry: dry('slick', 'estimate', measured(SLICK_DRY), SLICK_DRY.optimum),
+    dry: dry('slick', 'estimate', estimate(SLICK_DRY), SLICK_DRY.optimum),
     wet: wet(secondary(0.43), estimate(SUMMER_WET)),
     snow: snow(estimate(0.08)),
     ice: ice(estimate(0.2)),
@@ -185,7 +189,7 @@ export const TYRE_TYPES: Readonly<Record<TyreId, TyreType>> = {
   }),
   winter: type('winter', {
     dry: dry('winter', 'measured', estimate(WINTER_DRY), ROAD_TREAD, estimate(0.07)),
-    wet: wet(measured(0.61), measured(WINTER_WET), measured(0.2)),
+    wet: wet(measured(0.61), estimate(WINTER_WET), measured(0.2)),
     snow: snow(measured(0.34), measured(0.05)),
     ice: ice(secondary(1 / 1.62)),
     tread: measured(9),

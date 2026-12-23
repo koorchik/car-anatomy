@@ -6,9 +6,12 @@
 // page would not open: such a row is not shown to a visitor until a person has checked the page (shownTests).
 //
 // The research (docs/research/tyres.md) also names tests that left no figure to hold a model against: the order of the
-// types at 0–8 °C, winter tyres of 205–275 mm, the best hot pressure on a track, wear cycles, and the radial tyre
-// against the bias one, which `classic` cannot be compared with, as it carries forty years of rubber too. Makers'
-// advice and limits (pressures, working temperatures, the EU label) are not tests.
+// types at 0–8 °C, winter tyres of 205–275 mm, studs on dry asphalt, seconds gained on a lap whose own time nobody told
+// (semi-slicks on the M2, 225 against 255 mm in the wet), the best hot pressure on a track, wear cycles, rolling
+// resistance of unnamed tyres, and the radial tyre against the bias one, which `classic` cannot be compared with, as it
+// carries forty years of rubber too. Coefficients of public tyre files (load sensitivity, stiffness by width, camber)
+// belong to the Magic Formula sets, not here. Makers' advice and limits (pressures, working temperatures, the EU label)
+// are not tests.
 
 import {
   BarGauge, Celsius, FrictionCoefficient, Gravities, KmPerH, Metres, Millimetres, Seconds,
@@ -92,6 +95,10 @@ export const TYRE_SOURCES = {
   tegiwa: { title: 'Tegiwa, Oulton Park, 2023 (trackparts.ch)', url: 'https://trackparts.ch/Semislick-Test-2023' },
   'flat-trac': { title: 'Singh et al., Extended Pacejka Tire Model', url: 'https://arxiv.org/pdf/2305.18422' },
   fsae: { title: 'Tire Model with Temperature Effects for Formula SAE', url: 'https://www.mdpi.com/2076-3417/9/24/5328' },
+  ttc: {
+    title: 'FSAE Tire Test Consortium, 16×7.5-10 slick at 8 and 14 psi (PAC2002 fits)',
+    url: 'https://github.com/Brandonscampbs/Endurance-Sim/tree/HEAD/Real-Car-Data-And-Stats/Tire%20Models%20from%20TTC',
+  },
   wsdot: { title: 'WSDOT WA-RD 551.1 (VTI, 1991)', url: 'https://digitalarchives.wa.gov/do/1E58EFEC99EC65C17476A4E77F2BDD33.pdf' },
   'adac-worn': { title: 'ADAC, worn winter tyres (autoservicepraxis.de)', url: null },
   'motor-authority': { title: 'Motor Authority, winter tires in the dry and cold', url: 'https://www.motorauthority.com/news/1114452_do-winter-tires-help-when-its-dry-and-cold' },
@@ -167,6 +174,8 @@ export const TYRE_TESTS: readonly TyreTest[] = [
     { id: 'tcs26-life-allseason', type: 'allseason', surface: 'dry', size: '225/45 R17', figure: life(34_670, 67_960) },
     { id: 'tcs26-life-winter', type: 'winter', surface: 'dry', size: '205/55 R16', figure: life(33_400, 52_800) },
   ]),
+  // One all-season tyre, the best of the test in the dry, beside a summer and a winter tyre of its own brand. The article
+  // gives the metres without the speed; 100 is the magazine's usual dry stop [estimate].
   ...from('ams-allseason', 'measured', [
     { id: 'ams-dry-allseason-touring', type: 'allseason', surface: 'dry', figure: longer(100, 3.4, 'touring') },
     { id: 'ams-dry-allseason-winter', type: 'allseason', surface: 'dry', figure: longer(100, -3.8, 'winter') },
@@ -204,6 +213,10 @@ export const TYRE_TESTS: readonly TyreTest[] = [
   ]),
   // The curve fitted there, 1 + 0.25·τ − 0.1·τ² with τ = (T − 50)/50, read at two temperatures.
   ...from('fsae', 'measured', [{ id: 'fsae-slick-cold', type: 'slick', surface: 'dry', figure: change('peak', { tread: degrees(100, 20) }, -29.2) }]),
+  // The peaks of the two fits, 2.528 and 2.360 at 657 N.
+  ...from('ttc', 'measured', [
+    { id: 'fsae-slick-pressure', type: 'slick', surface: 'dry', size: '16×7.5-10', figure: change('peak', { bar: [BarGauge(0.55), BarGauge(0.97)] }, -6.7) },
+  ]),
   // Smooth ice, the slip that holds best. The tyre without studs there is a winter tyre made for them.
   ...from('wsdot', 'measured', [
     { id: 'vti-ice0-nordic', type: 'nordic', surface: 'ice', road: degrees(0, 0), figure: friction(0.09, 0.11) },
@@ -218,6 +231,7 @@ export const TYRE_TESTS: readonly TyreTest[] = [
     { id: 'cold-dry-winter', type: 'winter', surface: 'dry', road: degrees(-4, -4), figure: stopInFeet(60, 157, 165) },
   ]),
   ...from('adac-summer', 'unchecked', [{ id: 'adac24-dry-touring', type: 'touring', surface: 'dry', figure: stop(100, 35.4, 40.9) }]),
+  // Six degrees is the air of a December day.
   ...from('gt4-n1', 'unchecked', [
     { id: 'gt4-cold-semi', type: 'semi', surface: 'dry', car: 'Porsche 718 Cayman GT4', road: degrees(6, 6), figure: stop(100, 34.4) },
   ]),
