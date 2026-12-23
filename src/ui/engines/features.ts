@@ -144,7 +144,12 @@ export class EngineFeatures {
     else if (this.dynoAsked) {
       this.dynoAsked = null;
       this.toRoute();
-    } else void this.loadDyno().then((dyno) => dyno.setActive(true));
+    } else {
+      void this.loadDyno().then((dyno) => {
+        // Another section or the oil page came while the dyno was loading: the crank and the dash are theirs.
+        if (!this.section.away && !this.section.sump.on) dyno.setActive(true);
+      });
+    }
   }
 
   /** Whether the force arrows' switch is on. */
