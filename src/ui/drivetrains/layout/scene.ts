@@ -31,6 +31,10 @@ export interface LayoutScene {
   /** Columns of the dash, each a `.dash-col`, and the scene's part of the left panel. The page hides them while another scene is on. */
   dash(): string;
   figures(): string;
+  /** A demonstration's card stands over the stage: the car is framed beside it. */
+  readonly demo?: boolean;
+  /** The scene's own rows of the panel 'Setup', above the car's; absent when it has none. */
+  setup?(): string;
   /** Once, after the markup is on the page. */
   mount(host: SceneHost): void;
   /** The scene is shown: first, after another one, or with another car. It starts anew. */

@@ -13,7 +13,8 @@ export const labelsHtml = (): string => '<div class="dlp-shafts" id="dlp-shafts"
 /** Turns the overlays off and on as a whole; the legend has a switch for each. */
 export const toolsHtml = (): string => `<label class="tool dlp-overlays" title="${t('Сили й навантаження')}"><span class="tool-label">${t('Сили')}</span><input type="checkbox" id="dlp-overlays" checked /></label>`;
 
-export const panelHtml = (): string => `<div class="panel-scroll" id="dlp-setup" data-panel-tab="settings" tabindex="0">${setupPanelHtml()}
+export const panelHtml = (scenes: readonly LayoutScene[]): string => `<div class="panel-scroll" id="dlp-setup" data-panel-tab="settings" tabindex="0">
+    ${scenes.map((s) => (s.setup ? `<div ${SCENE_ATTR}="${s.id}">${s.setup()}</div>` : '')).join('')}${setupPanelHtml()}
   </div>
   <div class="panel-scroll" id="dlp-about" data-panel-tab="about" tabindex="0"></div>`;
 

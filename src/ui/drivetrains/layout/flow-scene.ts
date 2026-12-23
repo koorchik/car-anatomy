@@ -26,9 +26,9 @@ const MAX_STEP_S = 1 / 20;
 const FIGURES_EVERY = 0.1;
 const KMH = 3.6;
 
-const WHEEL_NAMES = [() => t('Переднє ліве'), () => t('Переднє праве'), () => t('Заднє ліве'), () => t('Заднє праве')] as const;
-const WHEEL_SHORT = [() => t('ПЛ'), () => t('ПП'), () => t('ЗЛ'), () => t('ЗП')] as const;
-const groundName = (g: WheelGround): string => (g === 'air' ? t('У повітрі') : surfaceName(g));
+export const WHEEL_NAMES = [() => t('Переднє ліве'), () => t('Переднє праве'), () => t('Заднє ліве'), () => t('Заднє праве')] as const;
+export const WHEEL_SHORT = [() => t('ПЛ'), () => t('ПП'), () => t('ЗЛ'), () => t('ЗП')] as const;
+export const groundName = (g: WheelGround): string => (g === 'air' ? t('У повітрі') : surfaceName(g));
 
 /** What the buttons over the wheels set; `slot` is the left driven wheel. */
 const PRESETS: ReadonlyArray<{ id: string; label: () => string; grounds: (slot: number) => FourGrounds }> = [

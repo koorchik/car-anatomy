@@ -98,7 +98,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
       drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
     },
   },
-  { key: 'demo', sections: ['gearboxes'], meaning: 'demonstration of the gearbox' },
+  { key: 'demo', sections: ['gearboxes', 'drivetrains'], meaning: 'demonstration of the page' },
   { key: 'ls', sections: ['engines', 'suspensions', 'car'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
   { key: 'lt', sections: ['engines'], meaning: "seconds into the oil page's own lap, only within that page" },
   { key: 'k', sections: ['engines'], meaning: 'sump of the oil page' },

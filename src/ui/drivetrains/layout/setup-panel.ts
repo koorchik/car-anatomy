@@ -61,10 +61,10 @@ export class SetupPanel {
     this.host = host;
     host.el<HTMLSelectElement>('dlp-device').addEventListener('change', (event) => host.edit({ device: (event.target as HTMLSelectElement).value as AxleDeviceKind }));
     for (const key of NUMBERS) host.el<HTMLInputElement>(`dlp-${key}`).addEventListener('input', (event) => host.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
-    // The road, the grade and the torque are the scene's and stay as the visitor set them.
+    // The road, the grade, the torque and the brakes' control are the scene's and stay as the visitor set them.
     host.el('dlp-factory').addEventListener('click', () => {
-      const { grounds, grade, input } = host.setup;
-      host.edit({ ...host.stock, grounds, grade, input });
+      const { grounds, grade, input, edl, edlThreshold } = host.setup;
+      host.edit({ ...host.stock, grounds, grade, input, edl, edlThreshold });
     });
   }
 

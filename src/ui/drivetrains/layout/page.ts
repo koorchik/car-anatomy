@@ -29,6 +29,7 @@ import { SCENE_ATTR, type LayoutScene, type SceneHost } from './scene.ts';
 import { SCENE_MODULES } from './scenes.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { LayoutStage } from './stage.ts';
+import { demoCardCover } from '../../widgets/demo-cover.ts';
 import './layout.css';
 
 const PHONE = 860;
@@ -65,7 +66,7 @@ export class LayoutPages implements SceneHost {
     registerParts(BODY_PARTS);
     const scenes = [...this.scenes.values()];
     slots.status.add(labelsHtml());
-    slots.panel.add(panelHtml());
+    slots.panel.add(panelHtml(scenes));
     slots.results.add(resultsHtml(scenes));
     for (const scene of scenes) {
       const dash = document.createElement('template');
@@ -128,7 +129,9 @@ export class LayoutPages implements SceneHost {
   layout({ width, small }: Viewport): PanelSizes {
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід') };
+    const cover = this.scene?.demo ? demoCardCover(panels.isOpen('left') ? 320 : 0, small) : {};
+    if (this.present) this.stage?.fitBeside(this.ctx.stage, 'cover' in cover);
+    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід'), ...cover };
   }
 
   laidOut(): void {
@@ -236,7 +239,8 @@ export class LayoutPages implements SceneHost {
     const scenes = scenesOf(page.id).filter((id) => this.scenes.has(id));
     const { router } = this.ctx;
     const sceneHref = (id: SceneId): string => {
-      const { s: _s, ...query } = router.current.query;
+      // Another scene has other demonstrations.
+      const { s: _s, demo: _demo, ...query } = router.current.query;
       return router.href({ ...router.current, query: id === scenes[0] ? query : { ...query, s: id } });
     };
     this.ctx.title.set({
