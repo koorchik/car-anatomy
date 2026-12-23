@@ -1,6 +1,6 @@
 // A straight stop from any speed on the free car (src/suspension/free-car.ts): the driver sees, reacts, presses, and the
 // brakes, the electronics and the tyres do the rest. The pattern is brakingDistance (src/suspension/brake-turn.ts), which
-// stays the ideal: there an anti-lock that knows the true slip scales the torque smoothly, here pressures go through
+// stays the ideal: there an anti-lock that knows the true slip and the road scales the torque smoothly, here pressures go through
 // valves and a controller that knows only what a unit knows.
 //
 // One step: the foot's force gives a pressure at every wheel (Hydraulics), the unit's controllers and modulator make
@@ -291,11 +291,12 @@ export class StopRun {
 }
 
 /**
- * The same stop with the ideal anti-lock of the suspension section, which knows the true slip and works without
- * valves: brakingDistance on any surface. A yardstick and no lower bound: it steers the torque smoothly, and the E30's
- * rear axle hops under it on a dry road, so a real unit stops that car shorter.
+ * The same stop with the ideal anti-lock of the suspension section, which knows the true slip and the slip each tyre
+ * holds the most at on this road, and works without valves: brakingDistance on any surface. A yardstick and no lower
+ * bound: it steers the torque smoothly, and the E30's rear axle hops under it on a dry road, so a real unit stops that
+ * car shorter. Null for a car that goes over its nose.
  */
-export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu'>, stepS = STOP_STEP_S as S): M {
+export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu'>, stepS = STOP_STEP_S as S): M | null {
   const car = new FreeCar(setup.chassis, { tyre: setup.tyre });
   if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
   const abs = new AntiLock(car);
@@ -304,6 +305,7 @@ export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' 
     car.setDrive(-1.5 * G * Math.min(1, car.t / BRAKE_RAMP_S));
     abs.apply(car, stepS);
     car.step(stepS);
+    if (car.sim.rolledOver) return null;
   }
   return car.x as M;
 }

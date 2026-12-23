@@ -46,7 +46,7 @@ describe('braking against road tests', () => {
       // Straight, every brake beyond the tyres and the anti-lock setting the deceleration (brake-turn.ts), the tyre of
       // the chassis; road tests count from the speed, as the model does, without the driver's reaction.
       const c = pageCar(suspensionPage(real.page)!, real.car)!;
-      const d = brakingDistance(rollChassis(rollSpec(c.design, real.car)), real.fromMs);
+      const d = brakingDistance(rollChassis(rollSpec(c.design, real.car)), real.fromMs)!;
       expect(Math.abs(d / real.distanceM - 1)).toBeLessThanOrEqual(0.15);
     });
   }
