@@ -76,6 +76,8 @@ export type Seconds = Quantity<'s'>;
 export const Seconds = same as Maker<Seconds>;
 export type Milliseconds = Quantity<'ms'>;
 export const Milliseconds = same as Maker<Milliseconds>;
+export type Hertz = Quantity<'Hz'>;
+export const Hertz = same as Maker<Hertz>;
 
 // Angle and speed of turning.
 export type Radians = Quantity<'rad'>;

@@ -33,6 +33,8 @@ export interface Petrol {
   airPerFuel: number;
   /** Lower heating value. */
   heat: JoulesPerKg;
+  /** How long the fuel stands before it lights by itself (knock.ts); without it a cycle cannot knock. */
+  octane?: number;
 }
 
 /** A fuel that lights by itself: the higher its cetane number, the sooner. */
