@@ -4,6 +4,7 @@
 //   node scripts/sources.ts doc <id or words>           documents, their files and what they were used for
 //   node scripts/sources.ts search <word> [word …]      every line of the library's texts that has all the words
 //        [--in <words of a document's id>]
+//   node scripts/sources.ts encyclopedia [word …]       records that cite an encyclopedia: what a document holds instead of it
 //   node scripts/sources.ts uncovered                   addresses cited in src/ and docs/ that the register does not have
 //   node scripts/sources.ts add <url> --id <folder/name> --title <title> --publisher <name> --kind <kind> --trust <trust>
 //        [--year <year>] [--lang <en>] [--file <path>]  a new document: into the library and into the register
@@ -23,8 +24,8 @@ import { parseArgs } from 'node:util';
 import { agreement, foundFor } from './sources/compare.ts';
 import { NO_LFS, download, hasLfs, hashOf, heldAs, libraryAddress, libraryDir, manifest, put, searchTexts, textFile, textOfDocument, type Held } from './sources/library.ts';
 import { decodePage, pageFile } from './sources/page-text.ts';
-import { placeOf } from './sources/records.ts';
-import { ROOT, TRUST, addressesOf, documents, factRecords, factsOf, fieldsOf, groupOf, isSearch, plainUrl, writeDocuments, type Doc, type Fact, type Trust } from './sources/register.ts';
+import { placeOf, recordNames } from './sources/records.ts';
+import { CLOSED, ROOT, TRUST, addressesOf, documents, factRecords, factsOf, fieldsOf, groupOf, isSearch, plainUrl, writeDocuments, type Doc, type Fact, type Trust } from './sources/register.ts';
 
 const { values: flags, positionals } = parseArgs({
   allowPositionals: true,
@@ -49,7 +50,7 @@ const short = (value: unknown): string => {
 const HELD: Readonly<Record<Held, string>> = {
   held: '', pointer: ' (only a Git LFS pointer: git lfs pull)', missing: ' (not in the library: node scripts/sources.ts fetch)', 'not kept': ' (no file kept)',
 };
-const whereIs = (doc: Doc): string => (doc.file ? `${doc.file}${HELD[heldAs(doc)]}` : (doc.note ?? 'no file kept'));
+const whereIs = (doc: Doc): string => (doc.file ? `${doc.file}${HELD[heldAs(doc)]}` : `no file: ${doc.closed ? CLOSED[doc.closed] : 'not saved'}`);
 
 function showFact(record: string, fact: Fact): void {
   if (isSearch(fact)) {
@@ -108,10 +109,20 @@ function showDocuments(words: readonly string[]): void {
     say(`    ${whereIs(d)}${d.scan ? '   a scan without text' : ''}`);
     for (const url of addressesOf(d)) say(`    ${url}`);
     if (!d.url) say('    the address is not known');
-    if (d.file && d.note) say(`    ${d.note}`);
+    if (d.note) say(`    ${d.note}`);
     for (const record of used.get(d.id) ?? []) say(`    used by ${record}`);
+    for (const file of citing(d)) say(`    cited in ${file}`);
   }
   if (found.length === 0) say('No such document.');
+}
+
+/** The files of the site and of the notes that carry an address of the document. */
+function citing(doc: Doc): string[] {
+  // The notes write some addresses with %C3%AB and some with the letter itself.
+  const addresses = addressesOf(doc).flatMap((u) => ['-e', plainUrl(u), '-e', u.replace(/^https?:\/\/(?:www\.)?/, '')]);
+  if (addresses.length === 0) return [];
+  const grep = spawnSync('git', ['-C', ROOT, 'grep', '-IliF', ...addresses, '--', 'src/data', 'docs'], { encoding: 'utf8' });
+  return grep.stdout.split('\n').filter(Boolean);
 }
 
 function search(words: readonly string[]): void {
@@ -151,6 +162,35 @@ function uncovered(): void {
   const missing = [...cited].filter(([plain]) => !known.has(plain)).map(([, c]) => c).sort((a, b) => (a.file < b.file ? -1 : 1));
   for (const { url, file } of missing) say(`${file}  ${url}`);
   say(`${missing.length} of ${cited.size} cited addresses are not in the register.`);
+}
+
+/** Records that cite an encyclopedia: which of their figures a better document holds, and which rest on it alone. */
+function encyclopedia(words: readonly string[]): void {
+  const byAddress = new Map(docs.flatMap((d) => addressesOf(d).map((u) => [plainUrl(u), d] as const)));
+  const withFacts = new Set(factRecords());
+  let free = 0;
+  let bound = 0;
+  for (const record of recordNames().filter((r) => words.every((w) => r.toLowerCase().includes(w.toLowerCase())))) {
+    const place = placeOf(record, 'sources');
+    const addresses = place.ok ? (JSON.stringify(place.value ?? '').match(/https?:\/\/[^"\\]+/g) ?? []) : [];
+    const cited = [...new Set(addresses.flatMap((u) => byAddress.get(plainUrl(u)) ?? []))].filter((d) => d.kind === 'encyclopedia');
+    if (cited.length === 0) continue;
+    const held = new Map<string, string[]>();
+    const only: string[] = [];
+    for (const fact of withFacts.has(record) ? factsOf(record) : []) {
+      if (isSearch(fact)) continue;
+      const doc = byId.get(fact.doc)!;
+      if (doc.kind === 'encyclopedia') only.push(...fieldsOf(fact));
+      else held.set(doc.id, [...(held.get(doc.id) ?? []), ...fieldsOf(fact)]);
+    }
+    if (only.length === 0) free++;
+    else bound++;
+    say(`${record}   cites ${cited.map((d) => d.id.split('/')[1]).join(', ')}`);
+    for (const [id, fields] of held) say(`    ${id} (${byId.get(id)!.trust}) has ${fields.join(', ')}`);
+    if (only.length > 0) say(`    only the encyclopedia: ${only.join(', ')}`);
+    if (held.size === 0 && only.length === 0) say('    no fact is written down yet');
+  }
+  say(`${free + bound} records; ${bound} have a figure that only the encyclopedia holds.`);
 }
 
 const DIR = libraryDir();
@@ -275,6 +315,7 @@ switch (command) {
     break;
   case 'doc': showDocuments(rest); break;
   case 'search': search(rest); break;
+  case 'encyclopedia': encyclopedia(rest); break;
   case 'uncovered': uncovered(); break;
   case 'add': await add(rest[0]); break;
   case 'fetch':

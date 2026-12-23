@@ -7,7 +7,7 @@ import { agreement, foundFor } from '../scripts/sources/compare.ts';
 import { libraryAddress, manifest } from '../scripts/sources/library.ts';
 import { pageText } from '../scripts/sources/page-text.ts';
 import { placeOf, recordExists } from '../scripts/sources/records.ts';
-import { TRUST, VERDICTS, addressesOf, documents, factRecords, factsOf, fieldsOf, isSearch, plainUrl } from '../scripts/sources/register.ts';
+import { CLOSED, TRUST, VERDICTS, addressesOf, documents, factRecords, factsOf, fieldsOf, isSearch, plainUrl } from '../scripts/sources/register.ts';
 import { offences } from './no-russian-rule.ts';
 
 const docs = documents();
@@ -28,7 +28,9 @@ describe('the documents', () => {
         !/^[a-z0-9-]+\/[a-z0-9.-]+$/.test(d.id) || !d.title || !d.publisher || !d.kind || !(d.trust in TRUST) || !/^\d{4}-\d\d-\d\d$/.test(d.read) ||
         (d.file === undefined) !== (d.sha256 === undefined) || (d.file !== undefined && (!d.file.startsWith(`${d.id}.`) || !/^[0-9a-f]{64}$/.test(d.sha256!))) ||
         // A document without a file and an address could never be found again.
-        (!d.file && !d.url) || addressesOf(d).some((u) => !/^https?:\/\/\S+$/.test(u)),
+        (!d.file && !d.url) ||
+        // And without a reason somebody would ask the same site in vain again.
+        (d.file === undefined) !== (d.closed !== undefined) || (d.closed !== undefined && !(d.closed in CLOSED)) || addressesOf(d).some((u) => !/^https?:\/\/\S+$/.test(u)),
     );
     expect(wrong.map((d) => d.id)).toEqual([]);
   });

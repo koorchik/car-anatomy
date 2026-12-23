@@ -46,8 +46,18 @@ export interface Doc {
   changes?: boolean;
   /** The PDF is a scan with no text in it, so a search does not see what it says. */
   scan?: boolean;
+  /** Why there is no file, so that nobody asks the site again. */
+  closed?: Closed;
   note?: string;
 }
+
+export const CLOSED = {
+  refuses: 'the site gives it to no program: a check, a login, a ban',
+  gone: 'the site has it no longer',
+  'no answer': 'the site did not answer',
+  'not kept': 'an encyclopedia: it changes, and it is itself only a list of sources',
+} as const;
+export type Closed = keyof typeof CLOSED;
 
 export const VERDICTS = ['confirms', 'corrects', 'derived', 'weak'] as const;
 export type Verdict = (typeof VERDICTS)[number];
