@@ -228,6 +228,8 @@ describe('The address of the brake designer', () => {
   it('is offered by every page of the section on the car it shows', () => {
     const to = (hash: string) => BRAKE_CATALOGUE.designerHref!(parseRoute(hash));
     expect(to('#/brakes/designer')).toBeNull();
+    // The tyres and the road go along, the scene of that page does not.
+    expect(to('#/brakes/fixed?s=balance&t=semi&g=wet')).toBe('#/brakes/designer/from/porsche-718-cayman-gt4?t=semi&g=wet');
     for (const { href } of BRAKE_CATALOGUE.items()) expect(designFromPath(parseRoute(to(href)!).path), href).not.toBeNull();
     expect(to('#/brakes/fixed')).toBe('#/brakes/designer/from/porsche-718-cayman-gt4');
   });

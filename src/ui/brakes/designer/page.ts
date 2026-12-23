@@ -213,12 +213,13 @@ export class BrakeDesignerPage {
     const state = stateFromQuery(query, design.car, wanted || design.car !== this.design.car ? undefined : this.state);
     if (state.scene === 'stop' && stopProblem(design.car)) state.scene = 'heat';
     const another = state.scene !== this.state.scene;
+    const unread = path.length > 0 && !wanted ? t('У цьому посиланні немає гальм, які можна прочитати.') : '';
     const same = sameDesign(design, this.design) && state.tyre === this.state.tyre && state.surface === this.state.surface;
     const preset = presetFromPath(path);
     if (arriving || !same) {
       if (another) this.deck.leave();
       this.state = state;
-      this.setDesign(design, preset ? presetNote(preset) : path.length && !wanted ? t('У цьому посиланні немає гальм, які можна прочитати.') : '', state, arriving || another);
+      this.setDesign(design, preset ? presetNote(preset) : unread, state, arriving || another);
     } else if (another) {
       this.deck.leave();
       this.state = state;
@@ -229,6 +230,8 @@ export class BrakeDesignerPage {
       this.writeTitle();
       if (!wanted) this.scheduleUrl();
     }
+    // The design shown stays under a link nobody can read, and the page says so.
+    if (unread) this.panel.setNote(unread);
     if (arriving || another) {
       this.showDeck();
       this.ctx.time.refresh();

@@ -45,11 +45,12 @@ export const BRAKE_CATALOGUE: SectionCatalogue = {
     const id = brakesOfRoute(route);
     return id && { item: id };
   },
-  // From a type of brake, its own car's brakes; the designer itself has nowhere to go.
+  // From a type of brake, its own car's brakes on the tyres and the road of the page; the designer itself has nowhere to go.
   designerHref: (route) => {
     const id = brakesOfRoute(route);
     const page = route.page === 'catalogue' && BRAKE_PAGES.find((p) => p.id === id);
-    return page ? formatRoute({ section: 'brakes', page: 'designer', path: ['from', page.car], query: {} }) : route.page === 'designer' ? null : '#/brakes/designer';
+    const query = Object.fromEntries(Object.entries(route.query).filter(([key]) => key === 't' || key === 'g'));
+    return page ? formatRoute({ section: 'brakes', page: 'designer', path: ['from', page.car], query }) : route.page === 'designer' ? null : '#/brakes/designer';
   },
   count: () => BRAKE_PAGES.length,
   keep: ['s', 'g', 't'],
