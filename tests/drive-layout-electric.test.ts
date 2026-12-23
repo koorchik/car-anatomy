@@ -2,15 +2,18 @@
 // axles with the pedal up and shows the powers the solver has; nothing joins the axles; the panel's setup stays inside
 // its ranges and no control of it is dead.
 import { describe, expect, it, vi } from 'vitest';
+import { acceptedW } from '../src/brakes/blend.ts';
+import { DEFAULT_BATTERY_C, DEFAULT_SOC, REGEN } from '../src/data/brake-blend.ts';
 import { cgHeightOf, layoutPage } from '../src/data/drive-layouts.ts';
 import { electricRecords } from '../src/data/electric-records.ts';
-import { ELECTRIC_RANGES, type ElectricNumber, type ElectricSetup } from '../src/drive-layout/edit-electric.ts';
+import { ELECTRIC_RANGES, REGEN_KW, type ElectricNumber, type ElectricSetup } from '../src/drive-layout/edit-electric.ts';
 import { editDriveline, isStock, type DrivelineChange, type DrivelineSetup, type FourGrounds } from '../src/drive-layout/edit-driveline.ts';
 import { ElectricFlow } from '../src/drive-layout/electric-flow.ts';
 import { CRUISE_MS, ELECTRIC_STEP } from '../src/drive-layout/electric-rig.ts';
 import { twistEnergyJ } from '../src/drive-layout/overlay-frame.ts';
 import { FRONT, REAR } from '../src/drivetrain/awd.ts';
 import { dynamicFrontShare, SPLIT_MODES } from '../src/drivetrain/control/motors.ts';
+import { MOTOR_EFFICIENCY } from '../src/drivetrain/battery.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 
@@ -116,6 +119,90 @@ describe('the pedal up', () => {
     expect(slowing(0)).toBeLessThan(0.04);
   });
 
+  it('is the pedal up, whether the button or the slider lets it go', { timeout: 60_000 }, () => {
+    // The visitor's steps: up to 100 km/h, then the slider to 0 on one car and the button on the other.
+    const [slider, button] = [going({ input: 1 }, 6), going({ input: 1 }, 6)];
+    slider.apply(editDriveline(slider.setup, { input: 0 }, slider.stock));
+    button.go(false);
+    for (const seconds of [0.5, 4, 14]) {
+      slider.advance(seconds);
+      button.advance(seconds);
+      const [a, b] = [slider.readings(), button.readings()];
+      expect(a.v).toBe(b.v);
+      expect(a.front.nm).toBe(b.front.nm);
+      expect(a.recovers).toBe(seconds < 14);
+    }
+    expect(slider.readings().v).toBeCloseTo(0, 2);
+    expect(slider.returnedJ).toBe(button.returnedJ);
+  });
+
+  it('keeps a car standing on any slope with the pedal at 0, and lets it go once it is put down', { timeout: 60_000 }, () => {
+    for (const grade of [-0.1, 0.2]) {
+      const rig = going({ input: 0, grade }, 10);
+      expect(Math.abs(rig.readings().v), `${grade}`).toBeLessThan(0.05);
+      // Put down on the hill, the pedal finds the brakes still holding: the car does not roll back first.
+      rig.apply(editDriveline(rig.setup, { input: 1 }, rig.stock));
+      let least = 0;
+      for (let n = 0; n < 100; n++) {
+        rig.advance(0.01);
+        least = Math.min(least, rig.readings().v);
+      }
+      expect(least, `${grade}`).toBeGreaterThan(-0.05);
+      expect(rig.readings().v, `${grade}`).toBeGreaterThan(3);
+    }
+  });
+
+  it('starts anew on a hill as it started first', { timeout: 60_000 }, () => {
+    const [first, again] = [going({ input: 1, grade: 0.3 }), going({ input: 1, grade: 0.3 }, 3)];
+    again.restart();
+    first.advance(1);
+    again.advance(1);
+    expect(again.readings().v).toBeCloseTo(first.readings().v, 2);
+  });
+
+  it('brakes with no more power than the battery takes: weaker the faster the car, as asked when it is slow', { timeout: 60_000 }, () => {
+    const regenKw = 75;
+    const rig = going({ input: 1, electric: { regenKw } }, 6);
+    rig.go(false);
+    rig.advance(0.5);
+    const { massKg } = rig.rig.control.spec.layout;
+    const askN = rig.setup.electric!.regenG * massKg * G;
+    // What the rotors may take is over the losses of the motors, and the power is the force times the speed.
+    const meetsMs = (1000 * regenKw) / MOTOR_EFFICIENCY / askN;
+    expect(meetsMs).toBeGreaterThan(15);
+    expect(meetsMs).toBeLessThan(CRUISE_MS - 3);
+    let slow = 0;
+    while (rig.readings().v > 0.6 * meetsMs) {
+      const r = rig.readings();
+      const forceN = -(r.front.powerW + r.rear.powerW) / r.v;
+      if (r.v > meetsMs + 0.5) {
+        // A braking tyre turns a little slower than the road, and the power with it.
+        expect(-total(rig.flow.batteryW) / 1000).toBeGreaterThan(0.95 * regenKw);
+        expect(-total(rig.flow.batteryW) / 1000).toBeLessThan(1.02 * regenKw);
+        expect(forceN).toBeLessThan(askN);
+      } else if (r.v < meetsMs - 0.5) {
+        expect(forceN / askN).toBeCloseTo(1, 1);
+        slow++;
+      }
+      rig.advance(0.2);
+    }
+    expect(slow).toBeGreaterThan(5);
+  });
+
+  it('opens with the battery of the brakes section, which nothing on the page reaches', { timeout: 60_000 }, () => {
+    const { battery } = REGEN[CAR]!;
+    expect(REGEN_KW / (acceptedW(battery, DEFAULT_SOC, DEFAULT_BATTERY_C) / 1000)).toBeCloseTo(1, 1);
+    const rig = going({ input: 1, electric: { regenG: ELECTRIC_RANGES.regenG.max } }, 6);
+    rig.go(false);
+    let most = 0;
+    for (let n = 0; n < 40; n++) {
+      rig.advance(0.05);
+      most = Math.max(most, -total(rig.flow.batteryW) / 1000);
+    }
+    expect(most).toBeGreaterThan(100);
+    expect(most).toBeLessThan(REGEN_KW);
+  });
+
   it('holds a standing car, on a hill too, and lets it go when the motors pull more than the hill', () => {
     const rig = flowOf();
     rig.apply(editDriveline(rig.setup, { grade: 0.3, input: 1 }, rig.stock));
@@ -205,7 +292,7 @@ describe('the setup of a car with motors', () => {
 
   it('opens as made and stays inside its ranges', () => {
     expect(isStock(stock, stock)).toBe(true);
-    expect(stock.electric).toMatchObject({ mode: 'load', frontNm: 219, rearNm: 326, lagS: 0.01, regenG: 0.2 });
+    expect(stock.electric).toMatchObject({ mode: 'load', frontNm: 219, rearNm: 326, lagS: 0.01, regenG: 0.2, regenKw: 200 });
     for (const key of Object.keys(ELECTRIC_RANGES) as ElectricNumber[]) {
       const { min, max } = ELECTRIC_RANGES[key];
       const set = (v: number): DrivelineSetup => editDriveline(stock, { electric: { [key]: v } }, stock);
@@ -214,7 +301,7 @@ describe('the setup of a car with motors', () => {
       expect(set(Number.NaN)).toEqual(stock);
       expect(stock.electric![key]).toBeGreaterThanOrEqual(min);
       expect(stock.electric![key]).toBeLessThanOrEqual(max);
-      expect(isStock(set(max), stock)).toBe(false);
+      expect(isStock(set(stock.electric![key] === max ? min : max), stock)).toBe(false);
     }
     expect(editDriveline(stock, { electric: { mode: 'both' as ElectricSetup['mode'] } }, stock)).toEqual(stock);
     // The road and the pedal are the driver's.
@@ -234,8 +321,16 @@ describe('the setup of a car with motors', () => {
     const base = drive({});
     const moved = (it: number[]): boolean => it.some((v, i) => Math.abs(v - base[i]!) > 0.02 * Math.max(1, Math.abs(base[i]!)));
     for (const mode of SPLIT_MODES.slice(1)) expect(moved(drive({ mode })), mode).toBe(true);
-    const others: Record<ElectricNumber, number> = { frontNm: 100, rearNm: 150, lagS: 0.15, regenG: 0.05 };
+    const others: Omit<Record<ElectricNumber, number>, 'regenKw'> = { frontNm: 100, rearNm: 150, lagS: 0.15, regenG: 0.05 };
     for (const [key, v] of Object.entries(others)) expect(moved(drive({ [key]: v })), key).toBe(true);
+    // The battery's power shows at speed only.
+    const slowing = (regenKw: number): number => {
+      const rig = going({ input: 1, electric: { regenKw } }, 6);
+      rig.go(false);
+      rig.advance(0.5);
+      return -rig.readings().ax;
+    };
+    expect(slowing(60)).toBeLessThan(0.8 * slowing(stock.electric!.regenKw));
     expect(moved(drive({}, { cgHeightM: 0.8 }))).toBe(true);
     expect(moved(drive({}, { frontShare: 0.35 }))).toBe(true);
   });
