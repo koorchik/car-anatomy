@@ -338,7 +338,7 @@ export class LayoutPages implements PanelHost {
     }
     if (!bySteps) return;
     this.el('dla-panel').hidden = this.el('dle-panel').hidden = true;
-    note.innerHTML = t('Тут дорогу й пристрої задає сама сцена. Свої налаштування пробуйте в сцені {link}.', { link: `<a href="${esc(layoutHref(this.page.id))}">${t('«Потік потужності»')}</a>` });
+    note.innerHTML = t('Тут дорогу й пристрої задає сама сцена. Свої налаштування пробуйте в сцені {link}.', { link: `<a href="${esc(layoutHref(this.page.id, this.car.id))}">${t('«Потік потужності»')}</a>` });
   }
 
   // ---- What the page says ----
