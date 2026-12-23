@@ -34,8 +34,8 @@
     "lengthM": 4.595,
     "widthM": 1.796,
     "heightM": 1.476,
-    "frontOverhangM": 0.93,
-    "rearOverhangM": 1.015,
+    "frontOverhangM": 0.95,
+    "rearOverhangM": 0.995,
     "groundClearanceM": 0.124,
     "shape": "sedan",
     "profile": {

@@ -1,11 +1,13 @@
 // Subaru WRX STI of the VA generation with the EJ257. Wheelbase and tyres from Subaru's launch release; mass (the
 // base car's curb weight, 3386 lb) and tracks (60.2 and 60.6 in) from Subaru of America's 2015 specifications, the
-// market whose EPA coast-down gives the road load. The weight split is the oil page's own figure; the top speed is
-// recalled and waits for Subaru's data.
+// market whose EPA coast-down gives the road load. The weight split is Transport Canada's for the STI, 60/40; the top
+// speed and the 5.2 s to 100 km/h are Subaru Germany's for the 2015 car, which does not say whether a limiter holds it.
 // The overview's fourth car (stage C8b): its gearbox is the TY856 (src/data/gearboxes/awd.ts) and its
 // four-wheel drive the AWD record (src/data/awd-cars/). Length (180.9 in), width (70.7 in), height (58.1 in) and road
 // clearance (4.9 in) are the same specifications' (primary), as are the inverted struts in front and the double
-// wishbones at the rear (src/data/chassis/subaru-wrx-sti-va.ts). The overhangs, the side profile and where the engine,
+// wishbones at the rear (src/data/chassis/subaru-wrx-sti-va.ts). The front overhang is Transport Canada's, 95 cm (NHTSA
+// measured 953 mm on a WRX of this body), and the rear one what the length leaves, 995 mm against 99 cm there. The side
+// profile and where the engine,
 // bay, exhaust, tank, radiator and top-mounted intercooler sit are estimates (docs/vehicle-model.md); the crank's front
 // is placed so that the front differential in the gearbox's case stands 5 cm behind the front axle's line, the boxer
 // ahead of it, and the radiator still finds room in the nose.
@@ -31,8 +33,8 @@ export const CAR: CarRecord = {
     lengthM: 4.595,
     widthM: 1.796,
     heightM: 1.476,
-    frontOverhangM: 0.93,
-    rearOverhangM: 1.015,
+    frontOverhangM: 0.95,
+    rearOverhangM: 0.995,
     groundClearanceM: 0.124,
     shape: 'sedan',
     profile: { bonnetFront: [0.88, 0.68], cowl: [-0.58, 0.96], roofX: [-1.25, -2.1] },
@@ -47,21 +49,19 @@ export const CAR: CarRecord = {
     // Over the engine, under the bonnet's scoop.
     intercooler: { at: [0.3, 0, 0.7], side: 'centre' },
   },
-  published: { vmaxKmh: 255, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
+  published: { vmaxKmh: 255, vmaxLimited: false, vmaxGear: null, zeroTo100S: 5.2 },
   sources: [
     'https://web.archive.org/web/20211115224859/https://www.media.subaru-global.com/en/news/1831',
     'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti',
     'https://media.subaru.com/download.do?id=559',
+    'https://www.subaru.de/hubfs/Service%20und%20Zubeh%C3%B6r/Prospektarchiv/WRX/WRX_STI_MJ2015_PTA.pdf',
+    'https://open.canada.ca/data/en/dataset/913f8940-036a-45f2-a5f2-19bde76c1252',
     'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
     'https://en.wikipedia.org/wiki/Subaru_WRX',
   ],
   unverified: [
-    'body.frontShare',
     'body.cgHeightM',
-    'published.vmaxKmh',
     'published.vmaxLimited',
-    'dimensions.frontOverhangM',
-    'dimensions.rearOverhangM',
     'dimensions.profile',
     'packaging.crankFront',
     'packaging.bay',
