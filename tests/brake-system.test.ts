@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { heatCarOf, heatRunOf, type HeatRequest } from '../src/data/brake-heat.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
+import { idealFrontShare } from '../src/brakes/balance.ts';
 import { descentRun } from '../src/brakes/runs/descent.ts';
 import { HEAT_STRIDE, heatCarChannel, heatDuration, newHeatMoment, PHASES, sampleHeat, type HeatRecord } from '../src/brakes/runs/heat-record.ts';
 import type { HeatRunOptions } from '../src/brakes/runs/heat-run.ts';
@@ -13,7 +14,7 @@ import { serveRuns, type RunAnswer } from '../src/brakes/runs/serve.ts';
 import type { BrakeSpec, DiscMaterial } from '../src/brakes/spec.ts';
 import { BrakeSystem, HEAT_STEP, type PressureUnit } from '../src/brakes/system.ts';
 import { DISC_LIMITS, DUCT_FACTOR } from '../src/brakes/thermal.ts';
-import { Celsius, M3, Ms, Ms2, N, S } from '../src/brakes/units.ts';
+import { Celsius, Kg, M, M3, Ms, Ms2, N, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { RL, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf } from './import-graph.ts';
@@ -204,6 +205,16 @@ describe('ten stops', () => {
     for (const s of stops) expect(s.missing).toBe(0);
     expect(stops[9]!.metres).toBeGreaterThan(1.05 * stops[0]!.metres);
     for (let i = 4; i < stops.length; i++) expect(stops[i]!.metres).toBeGreaterThan(stops[i - 1]!.metres);
+  });
+
+  it('shares the force between the axles of a car with an anti-lock as the ideal split has it', () => {
+    const it = heatRunOf({ car: E30, run: { kind: 'stops', stops: 1 } });
+    const { grip, radius } = it.car;
+    const at = sampleHeat(it.finish(), 1.5, newHeatMoment());
+    const [front, rear] = [0, RL].map((w) => at.torqueNm[w]! / radius[w === 0 ? 0 : 1]);
+    // The tyre gives a loaded axle a little less than its share, and the air lifts a little off the front.
+    const ideal = idealFrontShare({ massKg: Kg(grip.massKg), frontShare: grip.frontShare, cgHeightM: M(grip.cgHeightM), wheelbaseM: M(grip.wheelbaseM) }, at.decel / 9.81);
+    expect(Math.abs(front! / (front! + rear!) - ideal)).toBeLessThan(0.02);
   });
 
   it('a wet road takes longer and leaves the brakes colder', () => {

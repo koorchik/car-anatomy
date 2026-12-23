@@ -1,0 +1,32 @@
+/* What a page of the section not shown put into the shared places (host.ts). */
+[data-brk-away] {
+  display: none !important;
+}
+
+/* The sketches of the table of every type of brake, which any page opens. */
+.brk-glyph {
+  height: 72px;
+  width: auto;
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 1.5;
+}
+
+.brk-g-disc {
+  stroke: var(--bone);
+}
+
+.brk-g-pad {
+  fill: var(--ignition);
+  stroke: none;
+}
+
+.brk-g-body {
+  fill: var(--petrol-up);
+  stroke: var(--bone);
+}
+
+.brk-g-force {
+  stroke: var(--ignition);
+  stroke-width: 2;
+}
