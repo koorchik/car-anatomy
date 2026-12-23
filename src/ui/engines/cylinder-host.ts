@@ -103,7 +103,7 @@ export class CylinderMode {
     // On a phone the page's name takes the top of the stage, and the width is what bounds the picture; a demonstration's
     // sheet takes the bottom half too.
     const phone = window.innerWidth <= 860;
-    const box = !phone ? model.chamberBox() : this.page!.inDemo ? model.chamberBox(1.5, 1.7) : model.chamberBox(2.2);
+    const box = !phone ? model.chamberBox() : this.page!.inDemo ? model.chamberBox(1.25, 1.95) : model.chamberBox(2.2);
     if (look === 'chamber') stage.focus(box, options);
     else if (!atOnce) stage.focusWhole(options);
   }
