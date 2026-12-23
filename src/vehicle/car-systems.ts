@@ -38,6 +38,7 @@ export const LAYOUT_PAGE_OF_CAR: Readonly<Record<string, string>> = {
   'toyota-gr-yaris': 'hang-on',
   'porsche-911-carrera-4-992': 'hang-on-rear',
   'ford-focus-rs-mk3': 'vectoring',
+  'tesla-model-3-lr-awd': 'electric',
 };
 
 export type CarSystem =

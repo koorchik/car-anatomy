@@ -148,10 +148,10 @@ const EVERY_PAGE = LAYOUT_PAGES.map((p) => p.id);
 
 /** The scenes (`?s=`) in the order a page lists them; the first one a page shows is what it opens on. */
 export const DRIVE_SCENES: readonly DriveScene[] = [
-  { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear', 'vectoring'] },
+  { id: 'flow', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear', 'vectoring', 'electric'] },
   // Not on the pages of a coupling, neither this nor the turn: the race holds the car's own split, and a coupling has
   // none (factorySplitOf gives it one axle alone); the turn has not been judged behind a coupling yet.
-  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'vectoring'] },
+  { id: 'launch', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'vectoring', 'electric'] },
   { id: 'corner', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'vectoring'] },
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
@@ -159,7 +159,7 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'] },
   { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: [] },
   { id: 'low', pages: ['part-time', 'full-time'], shown: ['full-time'] },
-  { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: ['hang-on', 'hang-on-rear'] },
+  { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: ['hang-on', 'hang-on-rear', 'electric'] },
   { id: 'vector', pages: ['mr', 'vectoring'], shown: ['mr', 'vectoring'] },
 ];
 

@@ -18,6 +18,7 @@ import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
 import { num, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { reachable } from './import-graph.ts';
 
 /** The figures as the page prints them: a change nobody can read does not count. */
 const shown = (race: Race): string[] => [
@@ -171,5 +172,13 @@ describe('the article', () => {
     expect(html).toContain('Підручникові числа: μ поверхні, одна висота центра мас');
     // The 718 GT4 on a dry road: the research's own numbers.
     for (const cell of ['0,36', '0,71', '0,62', '0,23']) expect(html).toContain(`>${cell}</td>`);
+  });
+});
+
+describe('what the comparison loads', () => {
+  it('has no solver in it: a thrust needs two efficiencies, not the drivetrain’s core', () => {
+    const loaded = [...reachable('src/ui/drivetrains/section.ts').keys()];
+    expect(loaded).toContain('src/drive-layout/electric-lanes.ts');
+    for (const file of ['core', 'solver', 'topology']) expect(loaded).not.toContain(`src/drivetrain/${file}.ts`);
   });
 });

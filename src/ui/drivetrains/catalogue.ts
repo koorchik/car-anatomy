@@ -3,7 +3,7 @@
 // come opens the comparison with its car. ← → keep the road there and the scene here. Pure and without Three.js: the
 // home page counts from it.
 
-import { carById } from '../../data/cars.ts';
+import { carBodyById } from '../../data/car-bodies.ts';
 import { LAYOUT_PAGES, layoutLabel, layoutOfCar, layoutPage, type DriveLayoutId, type J1952 } from '../../data/drive-layouts.ts';
 import { drivelineById } from '../../data/drivelines.ts';
 import { t } from '../../i18n/t.ts';
@@ -78,9 +78,10 @@ export const DRIVETRAIN_CATALOGUE: SectionCatalogue = {
     cards: SHOWN.map((page) => {
       const race = raceOf(page.car);
       const coupled = drivelineById(page.car)?.link?.kind === 'coupling';
+      const motors = race.car.lanes !== undefined;
       const lane = coupled ? COUPLED_LANE : race.own;
       const own = race.lanes.find((l) => l.lane === lane)!;
-      const car = carById(page.car)!;
+      const car = carBodyById(page.car)!;
       return {
         id: page.id,
         href: layoutItemHref(page.id),
@@ -90,7 +91,7 @@ export const DRIVETRAIN_CATALOGUE: SectionCatalogue = {
         glyph: layoutGlyph(car),
         numbers: [
           { label: t('Вага спереду'), value: t('{n} %', { n: weightPct(car.body.frontShare) }) },
-          { label: t('Привід'), value: coupled ? t('Повний із муфтою') : laneName(race.own, race.setup.splitFront) },
+          { label: t('Привід'), value: coupled ? t('Повний із муфтою') : motors ? t('Мотор на кожній осі') : laneName(race.own, race.setup.splitFront) },
           { label: t('Межа'), value: t('{g} g', { g: num(own.limitG, 2) }) },
         ],
       };

@@ -4,11 +4,11 @@
 
 import type { Driveline } from '../drivetrain/driveline-record.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm, vectoringOverspeed } from '../drivetrain/vectoring-axle.ts';
-import type { CarRecord } from '../vehicle/car.ts';
+import type { CarBody } from '../vehicle/car.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
-import type { DrivelineFrame, DrivelineGround } from './driveline-frame.ts';
+import { motorPowerShare, type DrivelineFrame, type DrivelineGround } from './driveline-frame.ts';
 import { carChannel, K2_STRIDE, newK2Moment, sampleK2, type K2Moment, type K2Record } from './k2-record.ts';
 import { driveYawNm, PeakSlip, twistEnergyJ, type OverlayFrame } from './overlay-frame.ts';
 
@@ -19,7 +19,7 @@ const share = (w: number, full: number): number => Math.min(1, Math.abs(w) / ful
 const mean = (a: ArrayLike<number>, axle: number): number => (a[2 * axle]! + a[2 * axle + 1]!) / 2;
 
 export interface PoseCar {
-  car: CarRecord;
+  car: Pick<CarBody, 'body'>;
   driveline: Pick<Driveline, 'front' | 'rear'> & Partial<Pick<Driveline, 'transfer'>>;
   tyre: MfSet;
   /** The road's friction as a share of the dry one's, and what is drawn under the wheels. */
@@ -31,6 +31,8 @@ export interface PoseCar {
   stiffness: { half: number; prop: number };
   /** The power that lights an axle's shaft fully, W; a halfshaft lights at half of it. */
   fullW: number;
+  /** Peak power of the front and the rear motor, kW, on a car with a motor on each axle. */
+  motorKw?: readonly [number, number];
 }
 
 export class LaunchPose {
@@ -120,6 +122,15 @@ export class LaunchPose {
       glow[k] = share(m.driveNm[k]! * m.omega[k]!, car.fullW / 2);
     }
     out.grounds = this.grounds;
+    if (car.motorKw) {
+      // The record keeps the hubs' torque: at the rotor it is that over the reduction, but for the gears' small loss.
+      const motors = (out.motors ??= [0, 0]) as [number, number];
+      for (const a of [0, 1] as const) {
+        const ratio = (a === 0 ? car.driveline.front : car.driveline.rear)?.finalDrive.ratio ?? 1;
+        const nm = (m.driveNm[2 * a]! + m.driveNm[2 * a + 1]!) / ratio;
+        motors[a] = car.motorKw[a] ? motorPowerShare(nm, mean(m.omega, a) * ratio, car.motorKw[a]!) : 0;
+      }
+    }
     out.glowFront = share(m.shaftFrontNm * m.shaftFrontRad, car.fullW);
     out.glowRear = share(m.shaftRearNm * m.shaftRearRad, car.fullW);
   }

@@ -102,7 +102,7 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Головна вісь': 'Primary axle',
   'Другу вісь підключено': 'Second axle engaged',
   'Який міжосьовий диференціал': 'Type of center differential',
-  'Частка передньої осі': 'Front axle’s share',
+  'Частка передньої осі': 'The front axle’s share',
   'Замок міжосьового': 'Center differential lock',
   'Може додати передній осі': 'Can add to the front axle',
   'Може забрати в передньої осі': 'Can take from the front axle',

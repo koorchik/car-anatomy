@@ -7,6 +7,8 @@ import { t } from '../../../i18n/t.ts';
 import { FourFlowScene } from './awd-flow-scene.ts';
 import { StepsScene } from './awd-steps-scene.ts';
 import { CornerScene } from './corner-scene.ts';
+import { ElectricFlowScene } from './electric-flow-scene.ts';
+import { ElectricTimelineScene } from './electric-timeline-scene.ts';
 import { FlowScene } from './flow-scene.ts';
 import { IceScene } from './ice-scene.ts';
 import { LaunchScene } from './launch-scene.ts';
@@ -31,6 +33,7 @@ export interface SceneModule {
 
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'flow', key: 'flow', group: 'one-axle', label: () => t('Потік потужності'), make: () => new FlowScene() },
+  { id: 'flow', key: 'flow-electric', pages: ['electric'], label: () => t('Потік потужності'), make: () => new ElectricFlowScene() },
   { id: 'flow', key: 'flow-awd', group: 'awd', label: () => t('Потік потужності'), make: () => new FourFlowScene() },
   { id: 'launch', key: 'launch', label: () => t('Старт'), make: () => new LaunchScene() },
   { id: 'corner', key: 'corner', label: () => t('Газ у повороті'), make: () => new CornerScene() },
@@ -42,9 +45,10 @@ export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'split', key: 'split', group: 'awd', label: () => t('Чому 41:59'), make: () => new SplitScene() },
   { id: 'low', key: 'low', group: 'awd', label: () => t('Знижена передача'), make: () => new StepsScene('low', 'dll') },
   { id: 'timeline', key: 'timeline', pages: ['hang-on', 'hang-on-rear'], label: () => t('Хто перший'), make: () => new TimelineScene() },
+  { id: 'timeline', key: 'timeline-electric', pages: ['electric'], label: () => t('Хто перший'), make: () => new ElectricTimelineScene() },
 ];
 
-/** What plays a scene on a page; undefined while nothing does. */
+/** What plays a scene on a page, the first row that fits: a row for some pages stands above that of their group. Undefined while nothing does. */
 export const sceneModule = (id: SceneId, page: DriveLayoutId): SceneModule | undefined => {
   const { group } = layoutPage(page)!;
   return SCENE_MODULES.find((m) => m.id === id && (m.group === undefined || m.group === group) && (m.pages?.includes(page) ?? true));
