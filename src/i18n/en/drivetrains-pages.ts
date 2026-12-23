@@ -351,6 +351,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'із заблокованим міжосьовим': 'with a locked center',
   'з повним приводом': 'with all-wheel drive',
   '{who} перекидається': '{who} it tips over',
+  '{who} авто розвертає': '{who} the car spins round',
   '{who} за час заїзду не доходить': '{who} not within the run',
   '{who} доходить, а свій за час заїзду ні': '{who} it gets there, its own drive not within the run',
   '{who} так само': '{who} the same',
@@ -794,7 +795,6 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Рівно по колу': 'Steady on the circle',
   'Різна тяга коліс повертає авто (дуга рискання). Середня за півсекунди: {a} — {na}, {b} — {nb}.':
     'The uneven thrust of the wheels turns the car (the yaw moment). Its mean over half a second: {a} {na}, {b} {nb}.',
-  'розвернуло': 'spun',
   'Руки тримають кермо нерухомо, і електронної стабілізації немає: справжній водій прибрав би газ або довернув кермо, а ESP пригальмувала б колесо. Інші приводи — модель: те саме авто без ваги зайвої осі й валів. Майданчик рівний і сухий.':
     'The hands hold the steering still and there is no stability control: a real driver would lift off or correct, and ESP would brake a wheel. The other drives are a model: the same car without the weight of the extra axle and shafts. The pad is flat and dry.',
   'Самоблок на виході з повороту': 'A limited-slip differential on the way out of the turn',
