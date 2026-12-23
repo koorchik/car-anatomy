@@ -25,7 +25,7 @@ describe('the scenes of the brakes and of the suspensions', () => {
       expect(brakeLink(scene, null)).toBeNull();
       return;
     }
-    for (const [car, page] of [[null, 'floating'], ['civic-type-r-fk8', 'floating'], ['porsche-718-cayman-gt4', 'fixed']] as const) {
+    for (const [car, page] of [[null, 'floating'], ['civic-type-r-fk8', 'floating'], ['porsche-718-cayman-gt4', 'fixed'], ['tesla-model-3-lr-awd', scene === 'pitch' ? 'blended' : 'floating']] as const) {
       const route = parseRoute(brakeLink(scene, car)!.href);
       expect([route.section, ...route.path, route.query.s]).toEqual(['brakes', page, brakes]);
       expect(OPEN_BRAKE_PAGES).toContain(page);
