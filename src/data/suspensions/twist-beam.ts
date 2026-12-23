@@ -9,8 +9,8 @@
 //   modular multilink of the stronger versions (VW newsroom). ADAC's test of the 1.2 TSI BMT Comfortline
 //   (77 kW, five doors) calls that rear axle a Verbundlenkerachse (twist beam), found no real drawback to it against the
 //   stronger Golfs, and gives 1260 kg unladen and 205/55 R16 tyres as standard. The wheelbase is Wikipedia's (2637 mm
-//   before the facelift). Whether ADAC's unladen mass holds a driver, the weight split, the centre of mass and the tracks
-//   are not checked (the tracks are the multilink page's Golf 7's, also unchecked).
+//   before the facelift). Whether ADAC's unladen mass holds a driver, the weight split and the tracks are not checked; the
+//   tracks and the centre of mass, from NHTSA's rating of the body, are the multilink page's Golf 7's.
 // - Volkswagen Golf 3: a twist beam (Verbundlenkerachse) at the rear and struts in front (de.wikipedia, «VW Golf III»);
 //   the workshop manual's alignment of the beam, camber −1°30′ ±10′ and toe +20′ ±10′ in total, as the research cites
 //   it (docs/suspension-research/real_car_data.md). ADAC's data of the 1.4 (44 kW, three doors, 03/96–08/97): 1075 kg EU
@@ -27,6 +27,7 @@
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, TYPICAL_FWD_TWIST, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { heaveTwin } from '../../suspension-designer/beam-page.ts';
+import { CG_CLASS_M, ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -36,7 +37,7 @@ const GOLF_7: PageCar = {
     car: 'vw-golf-7-12-tsi',
     massKg: 1260 + DRIVER_KG,
     frontShare: 0.615,
-    cgHeightMm: null,
+    cgHeightMm: ssfHeightM(1.549, 1.52, 1.4) * 1000,
     wheelbaseMm: 2637,
     trackMm: [1549, 1520],
     drive: 'fwd',
@@ -65,7 +66,7 @@ const GOLF_3: PageCar = {
     // ADAC's EU unladen mass already holds a 75 kg driver.
     massKg: 1075,
     frontShare: 0.62,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2475,
     trackMm: [1450, 1420],
     drive: 'fwd',
@@ -91,7 +92,7 @@ const TAVRIA: PageCar = {
     car: 'zaz-1102',
     massKg: 745 + DRIVER_KG,
     frontShare: 0.6,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2320,
     trackMm: [1314, 1306],
     drive: 'fwd',

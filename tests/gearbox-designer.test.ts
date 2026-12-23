@@ -196,7 +196,14 @@ describe('1. resolveGearboxDesign', () => {
     expect(old.gears).toBe(6);
     expect(old.cones).toHaveLength(6);
     expect(resolveGearboxDesign(old)).toEqual(old);
-    expect(encodeGearboxDesign(DEFAULT_GEARBOX_DESIGN)).toBe(btoa('{}').replace(/=+$/, ''));
+  });
+
+  it('a link made before the M3 E30 took the tyre of its data sheet keeps the one it was made with', () => {
+    // Such a link left out the starting car's 225/45 R16, so that stays what a link leaves out.
+    const plain = decodeGearboxDesign(btoa('{}'))!;
+    expect(plain).toEqual({ ...DEFAULT_GEARBOX_DESIGN, tyreSize: '225/45 R16' });
+    expect(encodeGearboxDesign(plain)).toBe(btoa('{}').replace(/=+$/, ''));
+    expect(atob(encodeGearboxDesign(DEFAULT_GEARBOX_DESIGN))).toBe('{"tyreSize":"205/55 R15"}');
   });
 });
 
