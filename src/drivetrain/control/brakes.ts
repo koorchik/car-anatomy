@@ -15,7 +15,7 @@
 // the wheel itself spins: in a turn the outer wheel runs ahead of the mean and still rolls. T_max is what the other
 // wheel of the axle could put on a dry road, near enough (BRAKE_GRIP): more would only spin that one. A self-locking
 // device passes on its bias ratio times T_b, so for one BrakeControlDef.bias divides T_max, after what its preload gives
-// that wheel anyway is taken off. When the other wheel spins as well there is nothing to pass on, and the brake fades
+// that wheel anyway is taken off (edlNm; the vectoring brakes a wheel that grips, and keeps the whole of maxNm). When the other wheel spins as well there is nothing to pass on, and the brake fades
 // away with that wheel's slip.
 //
 // Brake vectoring: a yaw moment into the turn in proportion to the turn a neutral car would make at this steer and
@@ -63,8 +63,10 @@ export interface BrakeAxle {
   wheels: [number, number];
   radiusM: number;
   trackM: number;
-  /** The most the control brakes one of its wheels with, N·m. */
+  /** What one of its wheels could put on a dry road, near enough, N·m: the most the vectoring brakes it with. */
   maxNm: number;
+  /** The most the EDL brakes it with, N·m: `maxNm` as far as the device between the wheels leaves it (brakeLimitNm). */
+  edlNm: number;
 }
 
 /** Plain data for either thread. */
@@ -90,11 +92,13 @@ function brakeLimitNm(gripNm: number, { bias = 1, preloadNm = 0 }: BrakeControlD
 export function brakeControlSpec(car: CarRecord, def: BrakeControlDef): BrakeControlSpec {
   const axle = (name: 'front' | 'rear'): BrakeAxle => {
     const body = vectoringBodyOf(car, name);
+    const maxNm = (BRAKE_GRIP * body.massKg * G * body.weightShare * body.radiusM) / 2;
     return {
       wheels: name === 'front' ? [FL, FR] : [RL, RR],
       radiusM: body.radiusM,
       trackM: body.trackM,
-      maxNm: brakeLimitNm((BRAKE_GRIP * body.massKg * G * body.weightShare * body.radiusM) / 2, def),
+      maxNm,
+      edlNm: brakeLimitNm(maxNm, def),
     };
   };
   const axles = car.drive === 'awd' ? [axle('front'), axle('rear')] : [axle(car.drive === 'fwd' ? 'front' : 'rear')];
@@ -153,7 +157,10 @@ export class BrakeControl {
 
   /** The car's mass has moved: the limits follow it, and what the control holds and has heated stays. */
   setLimits(from: BrakeControlSpec): void {
-    this.spec.axles.forEach((axle, i) => (axle.maxNm = from.axles[i]!.maxNm));
+    this.spec.axles.forEach((axle, i) => {
+      axle.maxNm = from.axles[i]!.maxNm;
+      axle.edlNm = from.axles[i]!.edlNm;
+    });
   }
 
   /**
@@ -184,7 +191,7 @@ export class BrakeControl {
   /** The EDL on one axle: what each of its wheels is to be held with. */
   private lock(axle: BrakeAxle, bus: WheelBus, h: number): void {
     const { integral, wheelV } = this;
-    const { wheels, radiusM, maxNm } = axle;
+    const { wheels, radiusM, edlNm: maxNm } = axle;
     const mean = (bus.omega[wheels[0]]! + bus.omega[wheels[1]]!) / 2;
     const way = mean < 0 ? -1 : 1;
     const threshold = this.spec.def.edlThreshold ?? EDL_THRESHOLD;

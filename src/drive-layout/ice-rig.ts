@@ -79,9 +79,9 @@ export class IceRun {
     return this.own.isGoing;
   }
 
-  /** The most the control brakes a wheel with, N·m. */
+  /** The most the EDL brakes a wheel with, N·m. */
   get brakeMaxNm(): number {
-    return this.own.rig.brakes!.spec.axles[0]!.maxNm;
+    return this.own.rig.brakes!.spec.axles[0]!.edlNm;
   }
 
   /** The case's speed with the clutch closed, rad/s: the mean of the two wheels. */
