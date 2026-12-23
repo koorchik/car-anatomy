@@ -140,7 +140,7 @@ export function refusedKinds(
  * What the compiler lets through, written down so that nobody counts on it (docs/units.md). A line that stops
  * compiling here is good news: move it above. Never called.
  */
-export function unseen(m: Metres, mm: Millimetres, celsius: Celsius, ax: MetresPerS2, ay: MetresPerS2, anything: any): void {
+export function unseen(m: Metres, mm: Millimetres, celsius: Celsius, ax: MetresPerS2, ay: MetresPerS2, absolute: BarAbsolute, n: number, anything: any): void {
   const takesMetres = (_: Metres): void => {};
   // Two units in one sum, one comparison, one Math.max.
   takesMetres(Metres(m + mm));
@@ -151,14 +151,22 @@ export function unseen(m: Metres, mm: Millimetres, celsius: Celsius, ax: MetresP
   // Two values of one unit swapped.
   const felt = (_ax: MetresPerS2, _ay: MetresPerS2): void => {};
   felt(ay, ax);
-  // any, a way round by number, and a mixed array under an assertion.
+  // any, a way round by number (said aloud, or by a choice between a quantity and a number), and a mixed array under
+  // an assertion.
   takesMetres(anything);
   takesMetres(mm as number as Metres);
+  takesMetres(Metres(n > 0 ? mm : n));
   void ([m, mm] as Metres[]);
-  // Frames: an assertion between two marked records, and components taken out one by one.
+  // A kind lost on the way through its plain unit: the absolute pressure is named a gauge one.
+  const some: Bar = absolute;
+  void BarGauge(some);
+  // Frames: an assertion between two marked records, components taken out one by one, and a record without a mark.
   const inBody: { x: Metres } & Along<'body'> = { x: m };
-  const inCar = inBody as { x: Metres } & Along<'car'>;
-  void inCar;
+  const inCar = (_: { x: Metres } & Along<'car'>): void => {};
+  inCar(inBody as { x: Metres } & Along<'car'>);
+  inCar({ x: inBody.x });
+  const unmarked: { x: Metres } = inBody;
+  inCar(unmarked);
   // The sign, the range and the reference: NaN metres, 900 °C of oil, slip in per cent.
   void [Metres(Number.NaN), celsius, SlipRatio(12)];
 }
