@@ -19,7 +19,7 @@ import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
-  addLash, centreDraft, CENTRE_FRONT, CENTRE_REAR, checkAxles, drivenRatio, freewheels, FRONT, REAR, withoutFinalDrive, type AwdDrive, type AwdDriveOptions,
+  addLash, centreDraft, CENTRE_FRONT, CENTRE_REAR, checkAxles, decouplerOf, drivenRatio, freewheels, FRONT, REAR, withoutFinalDrive, type AwdDrive, type AwdDriveOptions,
 } from './awd.ts';
 import type { AwdAxle, CentreDef } from './awd-car.ts';
 import { gearParts, isDualClutch, type CarDrive, type CarDriveOptions, type CarGear } from './car-model.ts';
@@ -49,6 +49,9 @@ export interface DrivelineRecords {
 export interface LaunchOptions {
   clutch?: FrictionDef;
   damper?: DamperDef;
+  /** LaunchParts.engineInertia and discHub, where the design counts the clutch disc whole (vehicle.ts designLaunch). */
+  engineInertia?: number;
+  discHub?: number;
 }
 
 /** What drivelineDraft puts together: the parts sized from the records. An axle that is not driven is null. */
@@ -136,7 +139,7 @@ function launchParts(d: Driveline, box: Gearbox, map: EngineTorqueMap, o: Launch
     if (d.clutch.clampN !== null) clutch.clampN = d.clutch.clampN;
     if (o.clutch) clutch = o.clutch;
   }
-  return { engineInertia: map.inertia, damper: o.damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch };
+  return { engineInertia: o.engineInertia ?? map.inertia, damper: o.damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch, ...(o.discHub === undefined ? {} : { discHub: o.discHub }) };
 }
 
 /**
@@ -209,8 +212,8 @@ export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions & Lau
   const centre: CentreDef = { ...awd.centre, ...o.centre };
   const roll = tyreRadiiM(car);
   checkAxles(d.car, awd, centre, roll.front / roll.rear);
-  const front = axleParts({ ...awd.front, ...deviceOf(awd.front, o.frontDifferential), freewheelHubs: freewheels(awd.front, centre) }, drivenRatio(awd.front, 'front', centre), d.wheelInertia, [FL, FR]);
-  const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential), ...(o.rearUnit ? { vectoring: o.rearUnit } : {}), freewheelHubs: freewheels(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
+  const front = axleParts({ ...awd.front, ...deviceOf(awd.front, o.frontDifferential), freewheelHubs: freewheels(awd.front, centre), decoupler: decouplerOf(awd.front, centre) }, drivenRatio(awd.front, 'front', centre), d.wheelInertia, [FL, FR]);
+  const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential), ...(o.rearUnit ? { vectoring: o.rearUnit } : {}), freewheelHubs: freewheels(awd.rear, centre), decoupler: decouplerOf(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
   checkTwinClutches(d.car, centre.device, front.vectoring, rear.vectoring);
   addLash([front, rear], o.lashScale);
   return { ...common(records, { box, launch: launchParts(d, box, map, o), centre, front, rear }), awd, centre, front, rear };

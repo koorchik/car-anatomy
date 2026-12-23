@@ -54,7 +54,9 @@ const SCALE_STEPS_CM = [1, 2, 5, 10, 20, 50, 100, 200, 500];
 const canvas = $<HTMLCanvasElement>('canvas');
 const studio = new Studio(canvas);
 const { renderer, scene } = studio;
-const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+/** The far plane, units; a camera further back takes it along (reachModel). */
+const FAR = 200;
+const camera = new THREE.PerspectiveCamera(28, 1, 0.1, FAR);
 camera.position.set(6, 3.2, 7);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -254,6 +256,14 @@ function measure(): void {
   controls.maxDistance = Math.max(fitted.distance * 4, camera.position.distanceTo(controls.target));
 }
 
+/** Keeps the whole model ahead of the far plane: a long car on an upright screen is framed from further than FAR. */
+function reachModel(): void {
+  const far = Math.max(FAR, camera.position.distanceTo(fitted.center) + 2 * fitted.radius);
+  if (far === camera.far) return;
+  camera.far = far;
+  camera.updateProjectionMatrix();
+}
+
 /** Frames the model. `fromAddress` takes cam, dist and at from the address when they are there. */
 function frameModel(direction: THREE.Vector3 | null, fromAddress: boolean): void {
   if (!current) return;
@@ -273,6 +283,7 @@ function frameModel(direction: THREE.Vector3 | null, fromAddress: boolean): void
   camera.position.copy(target).addScaledVector(dir, dist);
   controls.maxDistance = Math.max(fitted.distance * 4, dist);
   controls.update();
+  reachModel();
 }
 
 function applyPreset(name: string): void {
@@ -291,6 +302,7 @@ controls.addEventListener('start', () => {
   cameraSet = true;
 });
 controls.addEventListener('change', () => {
+  reachModel();
   if (cameraSet) writeAddress();
 });
 

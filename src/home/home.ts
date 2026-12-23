@@ -105,7 +105,8 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
         <h1 tabindex="-1">${t('Як влаштований автомобіль')}</h1>
         <p class="hero-lead">${t('Ціле авто в рентгені, а далі його двигун, коробка передач і підвіска окремо: у 3D, у русі й зі звуком. Кожну модель можна покрутити, завести, послухати й поміряти, а в конструкторах зібрати власну.')}</p>
         <div class="hero-actions">
-          <a class="cta primary" href="${esc(menuHref('car', 'overview'))}">${t('Відкрити ціле авто')}</a>
+          <a class="cta primary" href="${esc(menuHref('car', 'how'))}">${t('Як працює авто: 10 кроків')}</a>
+          <a class="cta" href="${esc(menuHref('car', 'overview'))}">${t('Відкрити ціле авто')}</a>
           <a class="cta" href="${esc(menuHref('engines', 'catalogue'))}">${t('Почати з двигунів')}</a>
         </div>
       </div>

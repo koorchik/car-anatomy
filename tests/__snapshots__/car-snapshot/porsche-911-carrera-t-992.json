@@ -19,7 +19,10 @@
   "drivingMassKg": 1551,
   "body": {
     "frontShare": 0.38,
-    "cgHeightM": null,
+    "cgHeightM": 0.47,
+    "cgKnown": {
+      "method": "class"
+    },
     "wheelbaseM": 2.45,
     "trackFrontM": 1.589,
     "trackRearM": 1.557,
@@ -158,17 +161,17 @@
     ],
     "front.left.rackEnd": [
       0.077,
-      0.3445,
+      0.3405,
       0.3776
     ],
     "front.left.strutTop": [
       -0.057,
-      0.6245,
+      0.6205,
       0.7996
     ],
     "front.left.wheelCentre": [
       0,
-      0.7945,
+      0.7905,
       0.3296
     ],
     "front.right.contact": [
@@ -178,17 +181,17 @@
     ],
     "front.right.rackEnd": [
       0.077,
-      -0.3445,
+      -0.3405,
       0.3776
     ],
     "front.right.strutTop": [
       -0.057,
-      -0.6245,
+      -0.6205,
       0.7996
     ],
     "front.right.wheelCentre": [
       0,
-      -0.7945,
+      -0.7905,
       0.3296
     ],
     "rear.left.contact": [
@@ -198,8 +201,8 @@
     ],
     "rear.left.damperTop": [
       -2.5212,
-      0.4726,
-      0.5131
+      0.4611,
+      0.5529
     ],
     "rear.left.diffOutput": [
       -2.449,
@@ -208,7 +211,7 @@
     ],
     "rear.left.wheelCentre": [
       -2.45,
-      0.7785,
+      0.7712,
       0.3475
     ],
     "rear.right.contact": [
@@ -218,8 +221,8 @@
     ],
     "rear.right.damperTop": [
       -2.5212,
-      -0.4726,
-      0.5131
+      -0.4611,
+      0.5529
     ],
     "rear.right.diffOutput": [
       -2.449,
@@ -228,7 +231,7 @@
     ],
     "rear.right.wheelCentre": [
       -2.45,
-      -0.7785,
+      -0.7712,
       0.3475
     ]
   },

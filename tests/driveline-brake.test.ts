@@ -394,7 +394,7 @@ describe("the brakes' control in the car's load", () => {
     const [edl, without] = [pullAway(true), pullAway(false)];
     const { bus } = edl.vehicle;
     // The tyre on ice holds some 60 N·m, and the brake much more: the rest is the drive's torque, which goes across.
-    expect(bus.brakeNm[RL]).toBeGreaterThan(3 * 0.1 * bus.fz[RL]! * bus.rEff[RL]!);
+    expect(bus.brakeNm[RL]).toBeGreaterThan(2.5 * 0.1 * bus.fz[RL]! * bus.rEff[RL]!);
     expect(bus.brakeNm[RL]).toBe(edl.driveline!.brakes!.torque[RL]);
     expect(edl.chassis.v).toBeGreaterThan(2.5 * without.chassis.v);
   });

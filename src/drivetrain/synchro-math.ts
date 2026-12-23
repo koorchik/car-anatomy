@@ -66,7 +66,7 @@ export const blockingMargin = (def: SynchroDef): number => coneTorquePerN(def) /
 /** The blocking inequality μ_C·ΣR/sin α ≥ R_I·(1 − μ_I tan γ)/(μ_I + tan γ). Pushing harder never unblocks it early. */
 export const blocks = (def: SynchroDef): boolean => blockingMargin(def) >= 1;
 
-/** The ring sticks on the cone after the shift when μ_C > tan α (UTS): the cone angle is too steep a wedge. */
+/** The ring sticks on the cone after the shift when μ_C > tan α (UTS): the cone's angle is smaller than the friction angle, so the wedge holds itself. */
 export const selfLocking = (def: SynchroDef): boolean => def.muCone > Math.tan(def.coneHalfAngle * DEG);
 
 /** Friction surface of all cones, mm²: Σ 2π·R_i·b. */

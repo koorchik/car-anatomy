@@ -1,8 +1,9 @@
 // The site's import graph read from the sources, for the tests of what reaches what: which dictionaries are
-// registered before a file can run (i18n.test.ts), and what the audio worklet pulls in (worklet-imports.test.ts).
-// Imports only of types are left out: they are erased and load nothing.
+// registered before a file can run (i18n.test.ts), what the audio worklet pulls in (worklet-imports.test.ts) and which
+// folder imports which (layers.test.ts). importsOf() leaves out imports only of types: they are erased and load
+// nothing. referencesOf() has them too, and packages.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
 export const ROOT = join(import.meta.dirname, '..');
@@ -21,13 +22,16 @@ const STATIC = /^[ \t]*(?:import|export)[ \t]+(?!type[ \t{*])(?:[^;=()'"]*?[ \t\
 const DYNAMIC = /(?<!typeof\s*)\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
 const WITH_DICTIONARIES = /withDictionaries\(\s*\[([^\]]*)\]\s*,\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]\s*\)/g;
 
-/** Whole lines of comment go: they may name an import as an example. */
-const code = (text: string): string =>
-  text
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n')
-    .filter((line) => !/^\s*\/\//.test(line))
-    .join('\n');
+/** Every import and re-export, and what it says between the keyword and the `from`. */
+const ANY = /^[ \t]*(?:import|export)[ \t]+(?:([^;=()'"]*?)[ \t\n}*]from[ \t]*)?['"]([^'"]+)['"]/gm;
+/** Every import('…'), with the `typeof` before it if there is one. */
+const ANY_CALL = /\b(typeof\s+)?import\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+/**
+ * Comments go: they may name an import as an example. In one pass, whichever opens first: a line comment that names
+ * `layouts/*.ts` opens no block comment, which would swallow the imports down to the next one's end.
+ */
+const code = (text: string): string => text.replace(/^[ \t]*\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
 
 const resolveFrom = (file: string, spec: string): string | null => {
   // A worker's own bundle (?worker&url) is a URL here, not code of this graph.
@@ -60,6 +64,41 @@ export function importsOf(file: string): ImportEdge[] {
   cache.set(file, edges);
   return edges;
 }
+
+export interface Reference {
+  /** Repo-relative path of a file of the repo (styles too), or the package's name. */
+  to: string;
+  /** 'type' is erased; 'value' loads with the importer; 'lazy' is import('…'); 'worker' is a bundle of its own. */
+  kind: 'type' | 'value' | 'lazy' | 'worker';
+}
+
+/** What a specifier in a file names: a repo-relative path, or a package as it stands. */
+export const targetOf = (file: string, spec: string): string => (spec.startsWith('.') ? rel(join(dirname(join(ROOT, file)), spec.split('?')[0]!)) : spec);
+
+/** Everything a repo-relative TypeScript file refers to, with types and packages. */
+export function referencesOf(file: string): Reference[] {
+  const text = code(readFileSync(join(ROOT, file), 'utf8'));
+  const at = (spec: string): string => targetOf(file, spec);
+  const out: Reference[] = [];
+  for (const m of text.matchAll(ANY)) {
+    const spec = m[2]!;
+    out.push({ to: at(spec), kind: spec.includes('?worker') ? 'worker' : /^type[ \t{*]/.test(m[1] ?? '') ? 'type' : 'value' });
+  }
+  for (const m of text.matchAll(ANY_CALL)) {
+    // `import('…').Name` and `typeof import('…')` are types.
+    const type = m[1] !== undefined || /^\.[A-Z]/.test(text.slice(m.index + m[0].length));
+    out.push({ to: at(m[2]!), kind: type ? 'type' : 'lazy' });
+  }
+  for (const m of text.matchAll(/new URL\(\s*['"](\.[^'"]+\.ts)['"]\s*,\s*import\.meta\.url/g)) out.push({ to: at(m[1]!), kind: 'worker' });
+  return out;
+}
+
+/** Every TypeScript file under a repo-relative folder. */
+export const filesUnder = (dir: string): string[] =>
+  readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`;
+    return entry.isDirectory() ? filesUnder(path) : path.endsWith('.ts') ? [path] : [];
+  });
 
 /** Every file reachable from `start` by imports that load code, static ones only unless `dynamic` is set. */
 export function reachable(start: string, dynamic = false): Map<string, string | null> {

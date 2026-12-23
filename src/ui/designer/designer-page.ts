@@ -13,7 +13,7 @@ import { designToSpec } from '../../designer/to-spec.ts';
 import { engineById } from '../../data/engines.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { liveTiming, type ValveState } from '../../engine/valve-control.ts';
-import { assessReliability, restartOutlook, wearNow, type LimitItem, type Reliability } from '../../designer/reliability.ts';
+import { assessReliability, restartOutlook, speedFailure, wearNow, type LimitItem, type Reliability } from '../../designer/reliability.ts';
 import { compareMetrics, snapshot, type Metric } from '../../designer/sensitivity.ts';
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -90,7 +90,7 @@ const drawnValves = (v: Engine['spec']['vvt']): unknown =>
 /** Everything about the spec that changes what the 3D model looks like. */
 const geometryKey = (engine: Engine): string => {
   const s = engine.spec;
-  return JSON.stringify([s.layout, s.bore, s.stroke, s.rodRatio, s.compression, s.firingOrder, s.firingIntervals, s.valvetrain, s.valvesPerCyl, s.aspiration, s.valves, s.timing, s.blockMaterial, s.exhaust.groups, s.coverColor, s.tuning?.flywheelKg, s.tuning?.vibrationGain, s.tuning?.counterweightMm, drawnValves(s.vvt)]);
+  return JSON.stringify([s.layout, s.bore, s.stroke, s.rodRatio, s.compression, s.firingOrder, s.firingIntervals, s.valvetrain, s.valvesPerCyl, s.aspiration, s.valves, s.timing, s.blockMaterial, s.exhaust.groups, s.coverColor, s.tuning?.flywheelKg, s.tuning?.balanceShafts, s.tuning?.counterweightMm, drawnValves(s.vvt)]);
 };
 
 export class DesignerPage {
@@ -117,6 +117,8 @@ export class DesignerPage {
   private rebuildTimer = 0;
   private soundTimer = 0;
   private trimTimer = 0;
+  /** The loudness the engine plays at: the factory's, then the last one measured. */
+  private trim: number | undefined;
   private urlTimer = 0;
   private drawRequested = false;
   private active = false;
@@ -292,6 +294,8 @@ export class DesignerPage {
     window.clearTimeout(this.soundTimer);
     window.clearTimeout(this.trimTimer);
     window.clearTimeout(this.urlTimer);
+    // The rattle of a worn engine belongs to this design: the next page's engine is on the same synth.
+    this.host.health(this.condition, null, 0);
   }
 
   setDesign(design: Design): void {
@@ -304,7 +308,8 @@ export class DesignerPage {
     this.requestDraw();
     this.rebuildNow();
     this.pushSound();
-    this.scheduleTrim();
+    // Another design altogether: its loudness has nothing to do with the last one's, so it is measured at once.
+    this.scheduleTrim(0);
     this.scheduleUrl();
   }
 
@@ -336,7 +341,12 @@ export class DesignerPage {
   private recompute(): void {
     this.perf = evaluate(this.design);
     this.reliability = assessReliability(this.design, this.perf);
-    this.engine = buildEngine(designToSpec(this.design, this.perf));
+    const spec = designToSpec(this.design, this.perf);
+    // The model's own spec has no loudness. Until the new one is measured the engine keeps the last one: a change of
+    // the design moves the level by little, while the synth's default would make every edit a jump of the volume.
+    if (this.design.factory) this.trim = this.design.factory.trim;
+    else spec.tuning = { ...spec.tuning, trim: this.trim };
+    this.engine = buildEngine(spec);
   }
 
   private requestDraw(): void {
@@ -388,14 +398,15 @@ export class DesignerPage {
     this.host.soundEngine(this.engine, this.perf);
   }
 
-  private scheduleTrim(): void {
+  private scheduleTrim(delay = TRIM_DELAY_MS): void {
     window.clearTimeout(this.trimTimer);
     // Factory figures already carry the catalogue's measured level.
     if (this.design.factory) return;
     this.trimTimer = window.setTimeout(() => {
       if (!this.active) return;
-      this.host.setTrim(measureTrim(this.engine.spec));
-    }, TRIM_DELAY_MS);
+      this.trim = measureTrim(this.engine.spec);
+      this.host.setTrim(this.trim);
+    }, delay);
   }
 
   private scheduleUrl(): void {
@@ -439,8 +450,7 @@ export class DesignerPage {
     if (overSpeed || this.condition <= 0) {
       this.broken = true;
       this.condition = 0;
-      const speedItem = this.reliability.items.find((i) => i.id === 'rod-tension' || i.id === 'rotor');
-      this.failedItem = overSpeed && speedItem ? speedItem : (wear.worst ?? this.reliability.worst);
+      this.failedItem = overSpeed ? speedFailure(this.reliability) : (wear.worst ?? this.reliability.worst);
       this.host.health(0, null, 0);
       this.host.showFailure(this.failedItem.part);
       this.host.wreck();

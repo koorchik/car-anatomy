@@ -19,7 +19,7 @@ import { t } from '../i18n/t.ts';
 import { CHASSIS_CATALOGUE } from '../suspension-designer/catalogue.ts';
 import { CARS } from '../data/cars.ts';
 import type { CarRecord } from '../vehicle/car.ts';
-import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
+import { DESIGNER_TYRE_IDS, type TyreId } from '../vehicle/vehicle.ts';
 import { designDiff } from '../gearbox-designer/vehicle.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../gearbox-designer/design.ts';
 import { mainAxle } from '../gearbox-designer/line-car.ts';
@@ -239,7 +239,7 @@ export function buildControls(b: CarBuild): BuildControl[] {
     },
     {
       kind: 'choice', id: 'tyre', group: 'tyres', label: t('Шини'),
-      options: () => (Object.keys(TYRES) as TyreId[]).map((id): [string, string] => [id, TYRE_NAMES[id]]),
+      options: () => DESIGNER_TYRE_IDS.map((id): [string, string] => [id, TYRE_NAMES[id]]),
       get: (x) => tyreOf(x).id,
       set: (x, v) => editBuild(x, { tyre: { ...tyreOf(x), id: v as TyreId } }),
     },

@@ -24,7 +24,7 @@ import { buildChassis } from '../suspension/chassis.ts';
 import { carEngineSpec } from './car-engine.ts';
 import { k2ChassisDesign } from './k2-chassis.ts';
 import { withFigures, type K2Figures, type K2Request } from './k2-car.ts';
-import { electricChassis } from './k2-electric.ts';
+import { electricChassis } from './electric-chassis.ts';
 
 /** Layouts of the donors without a chassis, front and rear: the makers' own, but for the LuAZ, whose front trailing arms no layout of a steered axle has. */
 const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {

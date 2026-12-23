@@ -106,6 +106,7 @@ export class SpecChassisModel implements SceneModel<null> {
           unsprungKg: axleSpec.unsprungKg,
           tyre: spec.tyre,
           tyreRadiusM: axleSpec.tyreRadiusM,
+          tyreSize: axleSpec.tyreSize,
         };
         const attempt = (antiRollBar: boolean): AxleModel | null => {
           try {

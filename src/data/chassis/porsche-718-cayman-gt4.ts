@@ -2,7 +2,8 @@
 //
 // Porsche's US technical specifications for the 2020 GT4 (primary): a lightweight spring-strut front axle and an
 // enhanced lightweight spring-strut rear axle, each with an anti-roll bar and some chassis mounts on ball joints; the
-// ride height 30 mm lower than the other 718s; electromechanical steering and a turning circle of 37.5 ft (11.43 m).
+// ride height 30 mm lower than the other 718s; electromechanical steering with a ratio of 17.06:1
+// on centre "to 13.15:1" (which we read as at the lock) and a turning circle of 37.5 ft (11.43 m).
 // Porsche's 2020 press kit (primary) adds that the upside-down dampers and the longitudinal and transverse control arms
 // come from the 911 GT3 and that the rear knuckles are the GT4's own. Its chassis page says so of the rear axle in so
 // many words ("Spring struts are also used on the reinforced lightweight rear axle. Here too, both the upside-down shock
@@ -24,6 +25,7 @@ export const PORSCHE_718_CAYMAN_GT4: ChassisCar = {
   front: { layout: 'macpherson', knuckle: 'plain' },
   rear: { layout: 'macpherson', knuckle: 'plain', damper: 'inverted' },
   turning: { kind: 'kerb-diameter', m: TURNING_CIRCLE_M },
+  steering: { ratioCentre: 17.06, ratioLock: 13.15 },
   antiRollBars: { front: true, rear: true },
   sources: [
     'https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF',

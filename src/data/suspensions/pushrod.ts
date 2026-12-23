@@ -6,7 +6,8 @@
 // and third springs on both axles, every number illustrative.
 //
 // What is sourced for the Formula 1 car:
-// - the minimum mass, 798 kg with the driver, on dry tyres and without fuel; the 18-inch wheels of 2022 in place of the
+// - the minimum mass, 798 kg with the driver, on dry tyres and without fuel, 800 kg in 2025 (RaceFans, 23 July 2024: a
+//   larger allowance for the driver); the 18-inch wheels of 2022 in place of the
 //   13-inch ones and the tyre diameter raised from 670 to 720 mm; the widths, 305 mm in front and 405 mm at the rear, are
 //   the 2017 sizes, which the article does not repeat for 2022 (Wikipedia, «Formula One car»);
 // - the 2022 suspension rules: the wishbones' pick-ups within the height of the wheel hub (F1.com, Tech Tuesday,
@@ -22,19 +23,19 @@
 
 import { t } from '../../i18n/t.ts';
 import { cornerSprungKg, resolveChassis, springForRideHz } from '../../suspension-designer/constraints.ts';
-import { DEFAULT_CAR, typicalAxle } from '../../suspension-designer/defaults.ts';
+import { carParams } from '../../suspension-designer/defaults.ts';
 import { designOf, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
-import { axleGeometry } from '../../suspension-designer/geometry.ts';
+import { axleGeometry, axleStiffnessNm } from '../../suspension-designer/geometry.ts';
 import { designCorner, figuresDesign, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
-import { tyreVertical } from '../../vehicle/tyre-data.ts';
+import { typicalAxleWith } from '../../suspension-designer/tyre-fit.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
 /** The page's own car: the designer's 'pushrod-racer' preset (its numbers, illustrative). */
 export const TYPICAL_PUSHROD: ChassisDesign = Object.freeze(
   designOf(
-    { ...DEFAULT_CAR, massKg: 900, frontShare: 0.44, cgHeightMm: 330, wheelbaseMm: 2700, drive: 'rwd', tyre: 'slick' },
-    { ...typicalAxle('pushrod', 'F'), trackMm: 1600, tyreWidthMm: 265, tyreAspect: 35, rimIn: 18, springNmm: 90, thirdSpringNmm: 40, damper: 'track', barMm: 26, camberDeg: -3, unsprungKg: 25 },
-    { ...typicalAxle('pushrod', 'R'), trackMm: 1560, tyreWidthMm: 305, tyreAspect: 30, rimIn: 18, springNmm: 100, thirdSpringNmm: 50, damper: 'track', barMm: 20, camberDeg: -2, unsprungKg: 28 },
+    carParams({ massKg: 900, frontShare: 0.44, cgHeightMm: 330, wheelbaseMm: 2700, drive: 'rwd', tyre: 'slick' }),
+    typicalAxleWith('pushrod', 'F', { trackMm: 1600, tyreWidthMm: 265, tyreAspect: 35, rimIn: 18, springNmm: 90, thirdSpringNmm: 40, damper: 'track', barMm: 26, camberDeg: -3, unsprungKg: 25 }),
+    typicalAxleWith('pushrod', 'R', { trackMm: 1560, tyreWidthMm: 305, tyreAspect: 30, rimIn: 18, springNmm: 100, thirdSpringNmm: 50, damper: 'track', barMm: 20, camberDeg: -2, unsprungKg: 28 }),
   ),
 );
 
@@ -62,23 +63,25 @@ function f1Design(): ChassisDesign {
     thirdSpringNmmF: 40,
     thirdSpringNmmR: 50,
   });
-  const kt = tyreVertical(figures.tyre).ktNm;
-  const spring = (end: AxleEnd): number => Math.round(springForRideHz(cornerSprungKg(figures, end), kt, axleGeometry(figures, end).mrSpring, F1_RIDE_HZ)) / 1000;
+  const spring = (end: AxleEnd): number => Math.round(springForRideHz(cornerSprungKg(figures, end), axleStiffnessNm(figures, end), axleGeometry(figures, end).mrSpring, F1_RIDE_HZ)) / 1000;
   return resolveChassis({ ...figures, springNmmF: spring('F'), springNmmR: spring('R') });
 }
 
 const F1_2022: PageCar = {
   link: suspensionCarLink('pushrod', 'formula-1-2022')!,
   design: f1Design(),
+  engineAt: 'mid',
   facts: [
-    t('Найменша дозволена маса — 798 кг разом із пілотом, на шинах для сухої траси й без пального.'),
+    t('Найменша дозволена маса — 798 кг у 2022–2024 роках і 800 кг у 2025-му, разом із пілотом, на шинах для сухої траси й без пального. Модель бере 798 кг.'),
     t('З 2022 року колеса 18-дюймові замість 13-дюймових, а діаметр шини збільшили з 670 до 720 мм. Боковина стала нижчою, тож шина менше прогинається, і геометрія підвіски важить більше.'),
     t('Точки кріплення важелів до кулака мають бути в межах висоти маточини. Раніше верхній важіль ставили на високий виступ кулака, щоб звільнити шлях повітрю, і це заборонили.'),
     t('На 12° повороту керма висота авто на його осі може змінитися щонайбільше на 2 мм. Так заборонили опускати ніс у повільних поворотах, що з 2018 року робила Ferrari: шарнір на кулаці тепер стоїть не далі як за 25 мм від маточини.'),
     t('Передня й задня підвіски мають працювати незалежно: заборонено віддалені допоміжні пружини й амортизатори з гідравлічним керуванням, які ставили, наприклад, у бокові понтони. Усе, що тримає кожен кінець авто, — коромисло, амортизатор підйому, третя пружина, торсіони, стабілізатор — має стояти у своїй зоні.'),
+    t('Притискної сили модель не має, тож її межа в повороті й гальмівний шлях цього авто — лише самі шини. Справжнє на швидкості тримає значно більше.'),
   ],
   sources: [
     'https://en.wikipedia.org/wiki/Formula_One_car',
+    'https://en.wikipedia.org/wiki/2025_Formula_One_World_Championship',
     'https://www.formula1.com/en/latest/article/tech-tuesday-the-banned-features-that-will-make-a-big-impact-on-2022s-wheel.1DLBALUtPidndI4E8TziHQ',
     'https://the-race.com/formula-1/gary-anderson-2022-f1-rules-give-teams-a-suspension-headache/',
   ],

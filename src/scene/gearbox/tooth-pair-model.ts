@@ -140,7 +140,7 @@ export class ToothPairModel extends GearboxSceneBase {
     return material;
   }
 
-  dispose(): void {
+  override dispose(): void {
     super.dispose();
     for (const m of this.basics) m.dispose();
     this.basics.length = 0;
@@ -167,7 +167,7 @@ export class ToothPairModel extends GearboxSceneBase {
     return mesh;
   }
 
-  setView(view: ViewMode): void {
+  override setView(view: ViewMode): void {
     super.setView(view);
     const glass = view === 'xray';
     this.pinion.material = glass ? this.gearGlass[0]! : this.gearSolids[0]!;

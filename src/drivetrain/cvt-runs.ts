@@ -13,6 +13,11 @@ import { cvtLoadSpec, type CvtDrive } from './cvt-car.ts';
 import { variatorPose } from './variator.ts';
 
 const RPM = 30 / Math.PI;
+/** The cruising driver: eases from this far below the speed, m/s; pedal per second for a m/s short and for a m/s² too many. */
+const CRUISE_FROM = 1.5;
+const CRUISE_KI = 0.06;
+const CRUISE_KP = 0.2;
+const CRUISE_FILTER_S = 0.3;
 
 export interface CvtRig {
   cd: CvtDrive;
@@ -41,6 +46,9 @@ export interface CvtSample {
   t: number;
   /** Road speed, km/h. */
   kmh: number;
+  /** The driver's pedal and the engine's charge, 0…1. */
+  pedal: number;
+  charge: number;
   /** Engine speed and the control's target, rpm. */
   rpm: number;
   targetRpm: number;
@@ -75,6 +83,8 @@ export interface CvtRunOptions {
   holdS?: number;
   /** The pedal after the brake lets go, 0…1: full throttle unless named. */
   pedal?: number;
+  /** From this road speed on, km/h, the driver eases the pedal to hold it; Infinity (unless named) keeps the pedal. */
+  cruiseKmh?: number;
   /** One sample every this many seconds. */
   every?: number;
 }
@@ -90,16 +100,21 @@ export class CvtRun {
   readonly samples: CvtSample[] = [];
   /** Time to 100 km/h from the start, s; null until reached. */
   zeroTo100S: number | null = null;
+  /** The driver's foot in a cruise: 0 until the speed is reached, then the pedal held on average. */
+  private foot = 0;
+  private cruising = false;
   private t = 0;
   private next = 0;
   private lastV = 0;
+  /** The car's acceleration as the driver feels it, low-passed, m/s². */
+  private accel = 0;
   private travel = 0;
   private lastPrimary = Number.NaN;
   private lastRp = 0;
   private readonly members: { primary: number; secondary: number; output: number };
 
   constructor(cd: CvtDrive, o: CvtRunOptions) {
-    this.o = { holdS: 1, every: 0.02, pedal: 1, ...o };
+    this.o = { holdS: 1, every: 0.02, pedal: 1, cruiseKmh: Number.POSITIVE_INFINITY, ...o };
     this.rig = cvtRig(cd, o.mode);
     const core = this.rig.load.spec.drivetrain;
     const at = (id: string) => core.members.indexOf(id);
@@ -118,10 +133,11 @@ export class CvtRun {
     while (this.t < end - 1e-12) {
       const started = this.t >= this.o.holdS;
       c.brake = started ? 0 : 1;
-      r.sim.pedal = started ? this.o.pedal : 0;
+      r.sim.pedal = started ? this.pedal(r.load.chassis.v, r.dt) : 0;
       r.sim.step(r.dt);
       this.t += r.dt;
       const v = r.load.chassis.v;
+      this.accel += (((v - this.lastV) / r.dt - this.accel) * r.dt) / CRUISE_FILTER_S;
       const since = this.t - this.o.holdS;
       if (started && this.zeroTo100S === null && v >= 100 / 3.6) this.zeroTo100S = since - (r.dt * (v - 100 / 3.6)) / Math.max(v - this.lastV, 1e-9);
       this.lastV = v;
@@ -130,6 +146,23 @@ export class CvtRun {
         this.next += this.o.every;
       }
     }
+  }
+
+  /**
+   * The driver's pedal at this road speed, m/s: the run's own, and in a cruise one that holds its speed, more pedal when
+   * slower, moving no faster than a foot that is in no hurry [estimates].
+   */
+  private pedal(v: number, h: number): number {
+    const { pedal, cruiseKmh } = this.o;
+    const error = cruiseKmh / 3.6 - v;
+    if (!this.cruising) {
+      // The foot starts to come up a little before the speed is there.
+      if (error > CRUISE_FROM) return pedal;
+      this.cruising = true;
+      this.foot = pedal;
+    }
+    this.foot = Math.min(pedal, Math.max(0, this.foot + h * (CRUISE_KI * error - CRUISE_KP * this.accel)));
+    return this.foot;
   }
 
   /** The whole run at once. */
@@ -151,6 +184,8 @@ export class CvtRun {
     return {
       t,
       kmh: r.load.chassis.v * 3.6,
+      pedal: r.sim.pedal,
+      charge: Math.min(1, r.crank.lastCharge),
       rpm: r.sim.rpm,
       targetRpm: c.targetOmega * RPM,
       ratio: pose.ratio,

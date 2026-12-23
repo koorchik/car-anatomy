@@ -1,0 +1,479 @@
+/* The pages of the brakes (src/ui/brakes/). Only tokens here: tests/ui-tokens.test.ts allows this file no literal colour
+ * or radius. */
+
+/* What stands over the tool row: the first visit's hint and the scale bar. */
+body.section-brakes {
+  --tools-h: calc(var(--tool-row-h, 62px) + 12px);
+}
+
+.brk-overlays input {
+  width: 18px;
+  height: 18px;
+  margin: 4px 0 0;
+  accent-color: var(--ignition);
+}
+
+/* The panel's controls */
+.brk-ctl {
+  margin-bottom: var(--s-4);
+}
+
+.brk-ctl[hidden] {
+  display: none;
+}
+
+.brk-ctl-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: 2px;
+}
+
+.brk-ctl-head output {
+  font-weight: 600;
+}
+
+.brk-ctl input[type='range'] {
+  display: block;
+  width: 100%;
+}
+
+.brk-note {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+.brk-note:empty {
+  display: none;
+}
+
+/* The left panel */
+.brk-big {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.brk-legend {
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  list-style: none;
+}
+
+.brk-legend li {
+  position: relative;
+  padding: 2px 0 2px 26px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.brk-key {
+  position: absolute;
+  left: 2px;
+  top: 8px;
+  width: 16px;
+  height: 6px;
+  background: var(--c);
+}
+
+.brk-key[data-shape='dot'],
+.brk-key[data-line='asked'],
+.brk-key[data-line='given'] {
+  left: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.brk-key[data-shape='ring'] {
+  left: 4px;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+  background: none;
+  border: 2px solid var(--c);
+  border-radius: 50%;
+}
+
+.brk-key[data-shape='bar'] {
+  left: 7px;
+  top: 4px;
+  width: 6px;
+  height: 13px;
+}
+
+.brk-key[data-line='ideal'],
+.brk-key[data-line='split'],
+.brk-key[data-line='twin'],
+.brk-key[data-line='edge'] {
+  top: 11px;
+  height: 0;
+  background: none;
+  border-top: 3px solid var(--bone);
+}
+
+.brk-key[data-line='split'] {
+  border-top-color: var(--ignition);
+}
+
+.brk-key[data-line='twin'] {
+  border-top: 2px dashed var(--bone-dim);
+}
+
+.brk-key[data-line='edge'] {
+  border-top: 2px solid var(--intake);
+}
+
+.brk-key[data-line='asked'] {
+  background: var(--ignition);
+}
+
+.brk-key[data-line='given'] {
+  background: none;
+  border: 2px solid var(--bad);
+}
+
+/* The dash */
+.dash > .brk-pedal-col {
+  flex: 0 0 100px;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+}
+
+.brk-pedal-col .pedal {
+  position: relative;
+  flex: 1;
+  width: 78px;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: ns-resize;
+  background: var(--petrol-deep);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
+.brk-pedal-col .pedal-fill {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0;
+  background: var(--bad);
+}
+
+.brk-pedal-col .pedal-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  pointer-events: none;
+}
+
+.brk-pedal-col .pedal-text small {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.brk-pedal-col .latch {
+  padding: 1px 2px;
+  font-size: 12.5px;
+  color: var(--bone-dim);
+  white-space: nowrap;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-bottom: 1px dotted var(--bone-dim);
+}
+
+.brk-pedal-col .latch[aria-pressed='true'] {
+  color: var(--ignition);
+  border-bottom-color: var(--ignition);
+}
+
+.dash > .brk-chart-col {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-block: 8px 4px;
+}
+
+.brk-chart {
+  display: block;
+  width: auto;
+  height: 100%;
+  min-height: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.brk-chart path {
+  fill: none;
+}
+
+.brk-c-axis {
+  stroke: var(--bone-dim);
+}
+
+.brk-c-grid {
+  stroke: var(--rule);
+}
+
+.brk-c-ideal {
+  stroke: var(--bone);
+  stroke-width: 2.5;
+}
+
+.brk-c-split {
+  stroke: var(--ignition);
+  stroke-width: 2.5;
+}
+
+.brk-c-twin {
+  stroke: var(--bone-dim);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 4;
+}
+
+.brk-c-edge {
+  stroke: var(--intake);
+  stroke-width: 1.5;
+}
+
+.brk-chart text {
+  font-size: 13px;
+  fill: var(--bone-dim);
+}
+
+.brk-chart .brk-c-cross-text {
+  font-weight: 600;
+  fill: var(--bone);
+}
+
+/* Read over the lines: the curve of a tall car comes down through the name of its axis. */
+.brk-chart .brk-c-name,
+.brk-chart .brk-c-cross-text {
+  paint-order: stroke;
+  stroke: var(--petrol-deep);
+  stroke-width: 4px;
+}
+
+.brk-c-cross {
+  fill: var(--petrol-deep);
+  stroke: var(--bone);
+  stroke-width: 2;
+}
+
+.brk-c-asked {
+  fill: var(--ignition);
+  stroke: var(--petrol-deep);
+  stroke-width: 1.5;
+}
+
+.brk-c-given {
+  display: none;
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 2.5;
+}
+
+.locked > .brk-c-given {
+  display: inline;
+}
+
+.dash > .brk-now {
+  flex: 1 1 250px;
+  min-width: 250px;
+  justify-content: center;
+}
+
+.brk-z {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin: 0;
+}
+
+.brk-z b {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.brk-now-table {
+  width: 100%;
+  max-width: 380px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.brk-now-table th,
+.brk-now-table td {
+  padding: 2px 0 2px var(--s-2);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.brk-now-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+  color: var(--bone-dim);
+}
+
+.brk-now-table td {
+  font-weight: 600;
+}
+
+.brk-use meter {
+  display: block;
+  width: 100%;
+  min-width: 62px;
+  height: 7px;
+  margin-top: 2px;
+  appearance: none;
+  background: var(--petrol-up);
+  border: 0;
+}
+
+.brk-use meter::-webkit-meter-inner-element {
+  display: block;
+}
+
+.brk-use meter::-webkit-meter-bar {
+  height: 7px;
+  background: var(--petrol-up);
+  border: 0;
+}
+
+.brk-use meter::-webkit-meter-optimum-value {
+  background: var(--intake);
+}
+
+.brk-use meter.locked::-webkit-meter-optimum-value {
+  background: var(--bad);
+}
+
+.brk-use meter::-moz-meter-bar {
+  background: var(--intake);
+}
+
+.brk-use meter.locked::-moz-meter-bar {
+  background: var(--bad);
+}
+
+/* The article */
+.brk-facts {
+  margin: 0 0 var(--s-3);
+}
+
+.brk-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.brk-facts dt {
+  line-height: 1.3;
+}
+
+.brk-facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.brk-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin: 0 0 var(--s-3);
+  padding: 0;
+  list-style: none;
+}
+
+/* Eleven types of tyre are more than one row holds. */
+#brk-tyre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  border: 0;
+  background: none;
+}
+
+#brk-tyre button {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+}
+
+/* A laptop: a lower tool row leaves the car its height, as on the drivetrains' pages. */
+@media (min-width: 861px) and (max-width: 1599px) {
+  body.section-brakes .view-tools {
+    gap: var(--s-2) var(--s-3);
+  }
+
+  body.section-brakes .view-tools .segmented button {
+    padding-inline: 6px;
+    font-size: 13.5px;
+  }
+
+  body.section-brakes .tool-explode-shared input {
+    width: 84px;
+  }
+}
+
+/* A phone keeps the action and the chart in sight; the pedal and the figures are a swipe away. */
+@media (max-width: 860px) {
+  .dash > #brk-action {
+    flex-basis: 124px;
+  }
+
+  .dash > .brk-chart-col {
+    order: 1;
+    flex: 0 0 auto;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+
+  .brk-chart {
+    width: min(400px, calc(100vw - 160px));
+    height: auto;
+  }
+
+  .brk-chart text {
+    font-size: 17px;
+  }
+
+  .dash > .brk-pedal-col {
+    order: 2;
+  }
+
+  .dash > .brk-now {
+    order: 3;
+    flex: 0 0 auto;
+    padding-block: 4px;
+  }
+
+  .brk-z b {
+    font-size: 20px;
+  }
+
+  .brk-now-table {
+    font-size: 13px;
+  }
+
+  .brk-now-table th,
+  .brk-now-table td {
+    padding-block: 0;
+    line-height: 1.35;
+  }
+}

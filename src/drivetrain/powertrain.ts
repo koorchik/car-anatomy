@@ -5,9 +5,11 @@
 // holds the two within 1 %). The driver is in the gear that pulls hardest; shifts take no time, because the
 // quasi-steady lap has none; below the launch speed in first the clutch slips with the engine held where the gearbox
 // pages launch (runs.ts RUN.launchShare). The tyre's slip is the lap's grip limit, not the engine's speed.
-// No DOM and no text data: the caller finds the car's drive (src/data/car-drive.ts lapCarDrive).
+// No DOM and no text data: the caller finds the car's drive (src/data/car-drive.ts lapCarDrive, lapAwdDrive).
 
 import type { DriveSample, Powertrain } from '../vehicle/powertrain.ts';
+import { overallRatio, primaryRadius, type AwdDrive } from './awd.ts';
+import { awdForceFromInput } from './awd-figures.ts';
 import type { CarDrive, CarGear } from './car-model.ts';
 import { forceFromInput, RUN } from './runs.ts';
 
@@ -49,20 +51,32 @@ function peakTorqueRpm(torqueAt: (rpm: number) => number, idleRpm: number, redli
   return best;
 }
 
-export function drivetrainPowertrain(cd: CarDrive, o: DrivetrainPowertrainOptions): DrivetrainPowertrain {
-  const redlineRpm = o.redlineRpm ?? cd.map.limitRpm;
-  const ownRadius = cd.radius[cd.driven[0]]!;
-  const r = o.tyreRadiusM ?? ownRadius;
-  // forceFromInput divides by the car's own radius; another tyre scales the force back.
-  const radiusScale = ownRadius / r;
-  const gears = cd.gears;
-  const overall = gears.map((g) => g.ratio * cd.axle.ratio);
+/** What the lap needs of any car with its own gears: their overall ratios and each one's force at the tyres. */
+export interface GearedDrive {
+  gears: readonly CarGear[];
+  /** Crank to driven wheels, per gear. */
+  overall: readonly number[];
+  /** The engine's rev limit, rpm. */
+  limitRpm: number;
+  /** Rolling radius of the driven wheels, m. */
+  radiusM: number;
+  /** Steady force at the car's own tyres, N, in a gear with this torque at the gearbox's input turning at omegaIn, rad/s. */
+  force(k: number, torqueNm: number, omegaIn: number): number;
+}
+
+/** Any car with its own gears as the lap drives it (see the header). */
+export function gearedPowertrain(d: GearedDrive, o: DrivetrainPowertrainOptions): DrivetrainPowertrain {
+  const redlineRpm = o.redlineRpm ?? d.limitRpm;
+  const r = o.tyreRadiusM ?? d.radiusM;
+  // The drive's force is at the car's own radius; another tyre scales it back.
+  const radiusScale = d.radiusM / r;
+  const { gears, overall } = d;
   const launchRpm = Math.max(o.idleRpm, Math.min(peakTorqueRpm(o.torqueAt, o.idleRpm, redlineRpm), RUN.launchShare * redlineRpm));
   const gearRpm = (k: number, v: number): number => (Math.max(0, v) / r) * overall[k]! * RPM;
   /** Force in gear k with the engine at `engineRpm` and the gearbox input at the road's speed. */
   const force = (k: number, v: number, engineRpm: number): number => {
     const omegaIn = gearRpm(k, v) / RPM;
-    return forceFromInput(cd, gears[k]!, o.torqueAt(engineRpm), omegaIn) * radiusScale;
+    return d.force(k, o.torqueAt(engineRpm), omegaIn) * radiusScale;
   };
   return {
     idleRpm: o.idleRpm,
@@ -105,3 +119,29 @@ export function drivetrainPowertrain(cd: CarDrive, o: DrivetrainPowertrainOption
     },
   };
 }
+
+/** A car with one driven axle (lapCarDrive). */
+export const drivetrainPowertrain = (cd: CarDrive, o: DrivetrainPowertrainOptions): DrivetrainPowertrain =>
+  gearedPowertrain(
+    {
+      gears: cd.gears,
+      overall: cd.gears.map((g) => g.ratio * cd.axle.ratio),
+      limitRpm: cd.map.limitRpm,
+      radiusM: cd.radius[cd.driven[0]]!,
+      force: (k, torque, omegaIn) => forceFromInput(cd, cd.gears[k]!, torque, omegaIn),
+    },
+    o,
+  );
+
+/** A car with both axles driven (lapAwdDrive), its centre device passing the torque it splits. */
+export const awdPowertrain = (ad: AwdDrive, o: DrivetrainPowertrainOptions): DrivetrainPowertrain =>
+  gearedPowertrain(
+    {
+      gears: ad.gears,
+      overall: ad.gears.map((g) => overallRatio(ad, g.name)),
+      limitRpm: ad.map.limitRpm,
+      radiusM: primaryRadius(ad),
+      force: (k, torque, omegaIn) => awdForceFromInput(ad, ad.gears[k]!, torque, omegaIn),
+    },
+    o,
+  );

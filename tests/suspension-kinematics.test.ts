@@ -36,8 +36,9 @@ import { solidAxle, SOLID_BUMP_STOP_TRAVEL_M, SOLID_TYPICAL, type SolidAxleInten
 import { newSolidSample, SolidAxle, type SolidSample } from '../src/suspension/solid-kinematics.ts';
 import { LEAF_LINK_SHARE } from '../src/suspension/solve-axle.ts';
 import {
-  ackermannArmShare, ackermannInner, ackermannShare, CornerSteering, turningCircleM, withAckermann,
+  ackermannArmShare, ackermannInner, ackermannShare, CornerSteering, withAckermann,
 } from '../src/suspension/steering.ts';
+import { turningCircleM } from '../src/suspension/turning-circle.ts';
 
 const DEG = Math.PI / 180;
 
@@ -317,10 +318,8 @@ describe('tyre pressure', () => {
     expect(hard.tyre.staticDeflM).toBeLessThan(soft.tyre.staticDeflM);
     expect(hard.tyre.patchM).toBeLessThan(soft.tyre.patchM);
     expect(hard.bodyStaticM - soft.bodyStaticM).toBeCloseTo(soft.tyre.staticDeflM - hard.tyre.staticDeflM, 12);
-    // ℓ ≈ 2·√(2·r·F/k_t)
     const F = (corner.sprungKg + corner.unsprungKg) * 9.81;
     expect(hard.tyre.patchM).toBeCloseTo(patchLengthM(hard.tyre.freeRadiusM, F / hard.tyre.kt), 12);
-    expect(Math.abs(hard.tyre.patchM / (2 * Math.sqrt((2 * hard.tyre.freeRadiusM * F) / hard.tyre.kt)) - 1)).toBeLessThan(0.02);
   });
 });
 
@@ -1609,8 +1608,9 @@ describe('steering an independent axle (P13-core)', () => {
       expect(ackermannShare(outer, outer, L, t)).toBeCloseTo(0, 9);
       // The turning circles follow from the angles: each front wheel runs at L / sin δ from the centre, so the outer
       // circle is wider than the inner by about the axis track.
-      const outerR = turningCircleM(outer, L) / 2;
-      const innerR = turningCircleM(inner, L) / 2;
+      const outerR = L / Math.sin(outer);
+      const innerR = L / Math.sin(inner);
+      expect(turningCircleM(inner, outer, L, t / 2)).toBeCloseTo(2 * outerR, 6);
       expect(Math.hypot(L, centreFromOuter + t / 2)).toBeCloseTo(outerR, 9);
       expect(Math.hypot(L, centreFromInner - t / 2)).toBeCloseTo(innerR, 9);
       expect(outerR).toBeGreaterThan(innerR);

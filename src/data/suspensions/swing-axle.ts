@@ -24,6 +24,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, TYPICAL_REAR_ENGINE, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -33,14 +34,17 @@ const CORVAIR: PageCar = {
     car: 'chevrolet-corvair',
     massKg: 1046 + DRIVER_KG,
     frontShare: 0.38,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2743,
     trackMm: [1384, 1384],
     drive: 'rwd',
     tyres: ['165/80 R13', '165/80 R13'],
+    tyre: 'classic',
+    camberDeg: [0, 0],
     layouts: ['double-wishbone', 'swing-axle'],
     bars: [false, false],
   }),
+  engineAt: 'rear',
   facts: [
     t('Двигун ззаду, ззаду хитний міст. NHTSA у 1970–1972 роках випробувала ранній Corvair разом із Ford Falcon 1962 року, Plymouth Valiant 1960 року, VW Beetle 1962 року, Renault 1963 року й Corvair другого покоління 1967 року. До 0,4 g бічного прискорення він має недостатню поворотність, як звичайні авто, між 0,4 і 0,5 g переходить через нейтральну до надмірної, від 0,5 до 0,6 g надмірна поворотність стала, а межа керованості близько 0,6 g.'),
     t('Висновок звіту 1972 року: керованість і стійкість Corvair 1960–1963 не дають ненормальної схильності до втрати керування чи перекидання, і він не гірший за деякі тогочасні авто.'),
@@ -65,9 +69,12 @@ const BEETLE: PageCar = {
     trackMm: [1313, 1328],
     drive: 'rwd',
     tyres: ['145/80 R15', '145/80 R15'],
+    tyre: 'classic',
+    camberDeg: [0, 0],
     layouts: ['macpherson', 'swing-axle'],
     bars: [true, false],
   }),
+  engineAt: 'rear',
   facts: [
     t('Двигун ззаду, ззаду хитний міст на торсіонах. Спереду з кожного боку два поздовжні важелі, теж на торсіонах.'),
     t('Як і Corvair, ранній Beetle покладався на різний тиск у шинах: менший спереду й більший ззаду, щоб авто не мало надмірної поворотності. Накачані однаково шини повертали її назад.'),
@@ -84,14 +91,17 @@ const TATRA_11: PageCar = {
     car: 'tatra-11',
     massKg: 680 + DRIVER_KG,
     frontShare: 0.5,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2635,
     trackMm: [1200, 1200],
     drive: 'rwd',
     tyres: ['135/80 R19', '135/80 R19'],
+    tyre: 'classic',
+    camberDeg: [0, 0],
     layouts: ['live-axle', 'swing-axle'],
     bars: [false, false],
   }),
+  engineAt: 'front',
   facts: [
     t('Перша Tatra з хребтовою рамою-трубою, хитними піввісями й мотором повітряного охолодження. Конструктор — Ганс Ледвінка.'),
     t('Ззаду до труби прикручено головну передачу: її шестерні дають піввісям хитатися без гнучких шарнірів у приводі. Спереду нерозрізна балка на поперечній ресорі.'),

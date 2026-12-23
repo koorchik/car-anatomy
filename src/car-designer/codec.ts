@@ -9,17 +9,7 @@ import { decodeChassis, encodeChassis } from '../suspension-designer/codec.ts';
 import { decodeDriveline, encodeDriveline } from '../drive-layout/designer/codec.ts';
 import type { CarBuild } from './build.ts';
 import { resolveBuild } from './resolve.ts';
-
-const toBase64Url = (text: string): string =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(text)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-const fromBase64Url = (text: string): string => {
-  const padded = text.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(text.length / 4) * 4, '=');
-  return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)));
-};
+import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const own = (o: Record<string, unknown>, key: string): unknown => (Object.hasOwn(o, key) ? o[key] : undefined);

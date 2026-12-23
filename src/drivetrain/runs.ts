@@ -5,8 +5,8 @@
 // Both follow one protocol: launch with the engine held at LAUNCH_SHARE of the rev limit (or at peak torque, if lower)
 // and the clutch torque rising over LAUNCH_RAMP_S to what the tyres can take, full load after the clutch locks, the
 // driver easing off so the driven tyres pull GRIP_TARGET of their peak; at the rev limit an upshift: the foot comes
-// off over TORQUE_RAMP_S, the clutch stays open for SHIFT_S while the engine is matched to the new gear, and the
-// torque comes back over TORQUE_RAMP_S. A dual-clutch box shifts without a break: the quasi-static car takes the next
+// off over TORQUE_RAMP_S, the clutch stays open for SHIFT_S, or until the new gear's synchroniser is through
+// (shift-break.ts), while the engine is matched to the new gear, and the torque comes back over TORQUE_RAMP_S. A dual-clutch box shifts without a break: the quasi-static car takes the next
 // gear at once, the dynamic one hands the torque from one clutch to the other (control/dct.ts), asked for so early that
 // the swap's torque phase ends at the rev limit, as the box's unit plans it. The dynamic driver also feels the wheels: when the
 // driven tyres slip past their peak slip it eases off, as a driver would; a run that keeps it at that is a sign the
@@ -31,6 +31,7 @@ import { fullLoadTorque, stubTorque } from './engine-stub.ts';
 import { DIFF_CASE, HUB_LEFT, HUB_RIGHT, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
 import { finalRatio } from './layouts/transaxle.ts';
 import { stableStep } from './modes.ts';
+import { shiftBreaks } from './shift-break.ts';
 import { LOCKED } from './solver.ts';
 
 const RPM = 30 / Math.PI;
@@ -100,7 +101,7 @@ export function slipFor(cd: Pick<CarDrive, 'tyre'>, force: number, fz: number): 
   };
   // The peak slip, by golden section below κ = 0.5 (every set of tyre-data.ts peaks there), cached per 10 N of load.
   let cache = peaks.get(set);
-  if (!cache) peaks.set(set, (cache = new Map()));
+  if (!cache) peaks.set(set, (cache = new Map<number, number>()));
   const key = Math.round(fz / 10);
   let peak = cache.get(key);
   if (peak === undefined) {
@@ -244,6 +245,7 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   const dry = Float64Array.of(1, 1, 1, 1);
   const omegaL = launchOmega(cd);
   const dual = isDualClutch(cd.box);
+  const breaks = shiftBreaks(cd, shiftOmega(cd), RUN.shiftS, RUN.sleeveN);
   let phase: 'launch' | 'drive' | 'lift' | 'shift' = 'launch';
   let g = 0;
   let shiftT = 0;
@@ -286,7 +288,7 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
     }
     if (phase === 'shift') {
       a = -resist / masses.down[g + 1]!;
-      if (t - shiftT >= RUN.shiftS) {
+      if (t - shiftT >= breaks[g]!) {
         g++;
         phase = 'drive';
         backT = t;

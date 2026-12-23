@@ -6,7 +6,7 @@ import type { EngineSpec } from '../engine/spec.ts';
 import { t } from '../i18n/t.ts';
 import { resolveDesign } from './constraints.ts';
 import { catalogueDesign } from './catalogue.ts';
-import { DEFAULT_DESIGN, type ChargerKind, type Design, type DesignLayout, type Muffler } from './design.ts';
+import { DEFAULT_DESIGN, isRotary, type ChargerKind, type Design, type DesignLayout, type Muffler } from './design.ts';
 import { FUELS, type FuelId } from './fuels.ts';
 import { SYSTEM_KEYS } from './systems.ts';
 
@@ -62,6 +62,8 @@ export function withLayout(d: Design, layout: DesignLayout): Design {
     coverColor: null,
     // The oil a layout's pan holds follows its size.
     oilL: null,
+    // A rotor's plugs are not a cylinder's.
+    sparkPlugs: (layout === 'rotary') === isRotary(d) ? d.sparkPlugs : null,
     factory: null,
   });
   return resolveDesign({ ...moved, ...layoutExhaust(layout, moved.cylinders) });

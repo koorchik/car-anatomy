@@ -36,7 +36,7 @@ const DEVICE_NOTES: Record<AxleDeviceKind, () => string> = {
 
 const LABELS: Record<PanelNumber, () => string> = {
   lockDrive: () => t('Блокування під тягою'),
-  lockCoast: () => t('Блокування під гальмуванням двигуном'),
+  lockCoast: () => t('Блокування під час гальмування двигуном'),
   preloadNm: () => t('Попередній натяг'),
   tbr: () => t('Відношення моментів TBR'),
   cgHeightM: () => t('Висота центра мас'),
@@ -88,7 +88,7 @@ export class SetupPanel {
     const texts: Record<PanelNumber, [string, string]> = {
       lockDrive: [t('{n} %', { n: pct(setup.lockDrive) }), bias(setupBias(setup))],
       lockCoast: [t('{n} %', { n: pct(setup.lockCoast) }), t('{bias}. Працює, коли колеса крутять двигун: у «Потоці потужності» поставте ухил униз', { bias: bias(setupCoastBias(setup)) })],
-      preloadNm: [t('{nm} Н·м', { nm: num(setup.preloadNm) }), t('цей момент самоблок тримає й без навантаження')],
+      preloadNm: [t('{nm} Н·м', { nm: num(setup.preloadNm) }), t('на стільки більший момент може отримати одне колесо, навіть коли друге в повітрі. Якщо провертати одне колесо, а друге тримати, самоблок зрушить на половині цього')],
       tbr: [num(setup.tbr, 1), bias(setup.tbr)],
       cgHeightM: [
         t('{h} м', { h: num(setup.cgHeightM, 2) }),

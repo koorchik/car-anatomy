@@ -113,6 +113,8 @@ export interface Design {
   // The systems layers' hardware. Null: what the rest of the design implies (src/designer/systems.ts).
   // None of these changes the power model, so a catalogue engine keeps its factory figures.
   fuelSystem: FuelSystem | null;
+  /** Highest pressure in the rail of a petrol direct injection, bar, where a source gives it. Null: the usual one (src/systems/fuel.ts). */
+  railMaxBar: number | null;
   cooling: Cooling | null;
   oilCooler: OilCooler | null;
   pistonJets: boolean | null;
@@ -216,7 +218,7 @@ export const DEFAULT_DESIGN: Design = {
   intakeDuration: 245,
   exhaustDuration: 245,
   lobeSeparation: 112,
-  springForce: 700,
+  springForce: 400,
   runnerLength: 320,
   runnerDia: 40,
   charger: 'none',
@@ -227,6 +229,7 @@ export const DEFAULT_DESIGN: Design = {
   lambda: 0.92,
   ignitionOffset: 0,
   fuelSystem: null,
+  railMaxBar: null,
   cooling: null,
   oilCooler: null,
   pistonJets: null,
@@ -298,8 +301,13 @@ export const exhaustGroups = (d: Design): number[][] => {
     return Array.from({ length: count }, (_, g) => all.filter((n) => d.collectorOf![n - 1] === g)).filter((g) => g.length > 0);
   }
   if (d.collector === 'single') return [all];
-  if (d.layout === 'w') return [all.slice(0, d.cylinders / 2), all.slice(d.cylinders / 2)];
-  return [all.filter((n) => n % 2 === 1), all.filter((n) => n % 2 === 0)];
+  return [all.filter((n) => onFirstBank(d, n)), all.filter((n) => !onFirstBank(d, n))];
+};
+
+/** Whether this cylinder sits in the first bank. A VR and an inline engine always zigzag: odd against even. */
+const onFirstBank = (d: Design, n: number): boolean => {
+  const alongBanks = d.layout === 'w' || (d.numbering === 'sequential' && d.layout !== 'vr' && d.layout !== 'inline');
+  return alongBanks ? n <= d.cylinders / 2 : n % 2 === 1;
 };
 
 export const isRotary = (d: Design): boolean => d.layout === 'rotary';

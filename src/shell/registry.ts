@@ -14,6 +14,8 @@ import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
 import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
 import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
+import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
+import { loadBrakes } from '../ui/brakes/load.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
@@ -65,12 +67,13 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'engines',
     load: loadEngines,
     catalogue: () => withDictionaries(['engines'], () => import('../ui/engines/catalogue.ts')).then((m) => m.ENGINE_CATALOGUE),
-    // The oil on track walks its own list of engines and cars.
-    kind: (route) => (route.page === 'sump' ? 'tool' : designerOr(route)),
+    // The oil on track and the cylinder walk lists of their own.
+    kind: (route) => (route.page === 'sump' || route.page === 'cylinder' ? 'tool' : designerOr(route)),
     pages: [
       { key: 'catalogue', href: `#/engines/${DEFAULT_ENGINE}` },
       { key: 'designer', href: '#/designer' },
       { key: 'sump', href: '#/sump' },
+      { key: 'cylinder', href: '#/cylinder' },
     ],
   },
   {
@@ -92,6 +95,8 @@ export const SECTIONS: readonly SectionEntry[] = [
     openPages: OPEN_LAYOUTS,
     catalogue: () => withDictionaries(['drivetrains'], () => import('../ui/drivetrains/catalogue.ts')).then((m) => m.DRIVETRAIN_CATALOGUE),
     kind: designerOr,
+    // Two cars side by side are the other half of the comparison.
+    tab: (route) => (route.page === 'pair' ? 'compare' : route.page),
     pages: [
       { key: 'compare', href: '#/drivetrains' },
       { key: 'catalogue', href: `#/drivetrains/${FIRST_LAYOUT}` },
@@ -113,6 +118,16 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/suspensions/designer' },
     ],
   },
+  // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page. The stopping distance (B6a) and
+  // the designer (B8c) join the tabs when they exist.
+  {
+    id: 'brakes',
+    load: loadBrakes,
+    openPages: OPEN_BRAKE_PAGES,
+    catalogue: () => withDictionaries(['brakes', 'drivetrains'], () => import('../ui/brakes/catalogue.ts')).then((m) => m.BRAKE_CATALOGUE),
+    kind: designerOr,
+    pages: [{ key: 'catalogue', href: '#/brakes' }],
+  },
   // The overview of a car (stage C1c gives it the menu's item; `?home=car` still opens it at the root, routes.ts homeFor).
   // Its modes are the next tabs, as the whole-car plan has them, each leading to the mode of the car shown; the car
   // builder (stage C5) is the last.
@@ -120,16 +135,18 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'car',
     load: loadCar,
     catalogue: () => withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension'], () => import('../ui/car/catalogue.ts')).then((m) => m.CAR_CATALOGUE),
-    // A build's drive (#/car/designer/<code>?m=drive) is the builder's, though the overview's page shows it.
-    kind: designerOr,
+    // A build's drive (#/car/designer/<code>?m=drive) is the builder's, though the overview's page shows it. «How a car
+    // works» (#/how/<step>) walks its own ten steps.
+    kind: (route) => (route.page === 'how' ? 'tool' : designerOr(route)),
     pages: [
       { key: 'overview', href: `#/car/${DEFAULT_CAR}`, at: (route) => carModeTabHref(route, 'overview') },
+      { key: 'how', href: '#/how' },
       { key: 'lift', href: carModeHref(DEFAULT_CAR, 'lift'), at: (route) => carModeTabHref(route, 'lift') },
       { key: 'drive', href: carModeHref(DEFAULT_CAR, 'drive'), at: (route) => carModeTabHref(route, 'drive') },
       { key: 'lap', href: carModeHref(DEFAULT_CAR, 'lap'), at: (route) => carModeTabHref(route, 'lap') },
       { key: 'designer', href: '#/car/designer' },
     ],
-    tab: (route) => carMode(route) ?? 'designer',
+    tab: (route) => (route.page === 'how' ? 'how' : (carMode(route) ?? 'designer')),
   },
 ];
 

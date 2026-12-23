@@ -48,7 +48,8 @@ const FRONT_AXLE: FourGrounds = ['ice', 'ice', 'dry', 'dry'];
 export const TIMELINE_STEPS: Readonly<Record<AxleName, readonly TimelineScript[]>> = {
   rear: [
     { step: 'launch', input: 0.6, grade: 0, runInS: 0, atS: 0.6, endS: 1.5, from: DRY, to: FRONT_LEFT },
-    { step: 'modes', input: 1, grade: 0, runInS: 0, atS: 0.8, endS: 1.2, from: DRY, to: FRONT_AXLE },
+    // Over before the car has caught up with the engine's held speed: from there on the plates have nothing left to slip under.
+    { step: 'modes', input: 1, grade: 0, runInS: 0, atS: 0.8, endS: 1.1, from: DRY, to: FRONT_AXLE },
     { step: 'brake', input: 0.6, grade: 0, runInS: 1, atS: 0.3, endS: 1.4, from: DRY, to: SNOW, brake: { g: 0.3, front: 0.8 } },
   ],
   front: [

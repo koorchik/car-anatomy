@@ -40,12 +40,12 @@ export interface CentreUnitBody {
 }
 
 /** From the gearbox's case, 10 mm inside it, to the unit: where its shafts start, mm. */
-const IN = -(CENTRE_AHEAD_MM + 10);
+export const IN = -(CENTRE_AHEAD_MM + 10);
 /** The shafts to the axles start inside the unit: the front one this far ahead of its middle, the rear one at it, mm. */
 const FRONT_FROM = -100;
 
 /** A closed ring's profile round Z: radii and ends in mm. */
-const band = (rIn: number, rOut: number, z0: number, z1: number, segments = 36): THREE.BufferGeometry =>
+export const band = (rIn: number, rOut: number, z0: number, z1: number, segments = 36): THREE.BufferGeometry =>
   lathe([[rIn, z0], [rOut, z0], [rOut, z1], [rIn, z1], [rIn, z0]], segments);
 
 /** A pack of plates from z0 on: those that turn with the case, and between them those that turn with the shaft. */
@@ -60,7 +60,7 @@ function platePack(z0: number, step: number, count: number, rIn: number, rOut: n
   return { outer: merge(outer), inner: merge(inner) };
 }
 
-const spinIn = (group: THREE.Group): THREE.Group => {
+export const spinIn = (group: THREE.Group): THREE.Group => {
   const spin = new THREE.Group();
   group.add(spin);
   return spin;
@@ -102,16 +102,22 @@ export function crownGearGeometry(teeth: number, module: number, face: number, b
   return merge(parts);
 }
 
-function crownGearCentre(kit: TrainKit): CentreUnitBody {
+/** With the way forward beside the gearbox the gearbox's shaft runs in the middle and the front output is a sleeve round it, up to its gear (side-gears.ts). */
+const SLEEVE = { bore: 13, r: 20, from: -78 } as const;
+/** Radius of the gearbox's shaft inside that sleeve, mm. */
+const INPUT_R = 11;
+
+function crownGearCentre(kit: TrainKit, beside: boolean): CentreUnitBody {
   const group = new THREE.Group();
   const { module, pinion: zp, face } = CROWN;
   const rp = (module * zp) / 2;
   const [caseSpin, frontSpin, rearSpin] = [spinIn(group), spinIn(group), spinIn(group)];
   kit.drum(caseSpin, lathe([[30, -62], [44, -62], [74, -54], [74, 54], [44, 62], [21, 62]], 40), 'centre');
   // The front one faces back and the rear one forward, both to the pinions between them.
-  const front = crownGearGeometry(CROWN.front, module, face, 5, 13);
+  const front = crownGearGeometry(CROWN.front, module, face, 5, beside ? SLEEVE.bore : 13);
   front.translate(0, 0, -rp * MM);
-  frontSpin.add(kit.mesh(merge([front, zCylinder(13 * MM, (-rp - 4 - FRONT_FROM) * MM, 20, 0, 0, ((-rp - 4 + FRONT_FROM) / 2) * MM), band(13, 26, -57, -rp - 4)]), kit.gearSteel, 'crown-gears'));
+  const forward = beside ? band(SLEEVE.bore, SLEEVE.r, SLEEVE.from, -rp - 4) : zCylinder(13 * MM, (-rp - 4 - FRONT_FROM) * MM, 20, 0, 0, ((-rp - 4 + FRONT_FROM) / 2) * MM);
+  frontSpin.add(kit.mesh(merge([front, forward, band(beside ? SLEEVE.r - 1 : 13, 26, -57, -rp - 4)]), kit.gearSteel, 'crown-gears'));
   const rear = crownGearGeometry(CROWN.rear, module, face, 5, 18);
   rear.rotateX(Math.PI);
   rear.translate(0, 0, rp * MM);
@@ -127,7 +133,7 @@ function crownGearCentre(kit: TrainKit): CentreUnitBody {
   const from = (module * CROWN.front) / 2 - face / 2 - 2;
   const to = (module * CROWN.rear) / 2 + face / 2 + 2;
   const teeth = kit.keep(acquireGearGeometry({ teeth: zp, module, helix: 0, pressureAngle: 20, shift: 0, faceWidth: to - from, boreRadius: 5 }, kit.quality));
-  const pins: THREE.BufferGeometry[] = [band(22, 28, IN, -60)];
+  const pins: THREE.BufferGeometry[] = [beside ? zCylinder(INPUT_R * MM, -IN * MM, 20, 0, 0, (IN / 2) * MM) : band(22, 28, IN, -60)];
   const pinions: THREE.Group[] = [];
   for (let k = 0; k < CROWN.pinions; k++) {
     const holder = new THREE.Group();
@@ -165,15 +171,16 @@ function crownGearCentre(kit: TrainKit): CentreUnitBody {
 
 const PLANETARY = { module: 1.6, sun: 44, ring: 66, planet: 11, planets: 5, face: 36, ringFace: 14 } as const;
 
-function selfLockingCentre(kit: TrainKit): CentreUnitBody {
+function selfLockingCentre(kit: TrainKit, beside: boolean): CentreUnitBody {
   const group = new THREE.Group();
   const { module, sun: zs, ring: zr, planet: zp, planets: n, face, ringFace } = PLANETARY;
   const [caseSpin, frontSpin, rearSpin] = [spinIn(group), spinIn(group), spinIn(group)];
   kit.drum(caseSpin, lathe([[30, -62], [44, -62], [74, -54], [74, 54], [44, 62], [21, 62]], 40), 'centre');
   const cut = { module, helix: 0, pressureAngle: 20, shift: 0, faceWidth: face };
   const at = (module * (zs + zp)) / 2;
-  frontSpin.add(kit.mesh(kit.keep(acquireGearGeometry({ ...cut, teeth: zs, boreRadius: 12 }, kit.quality)), kit.gearSteel, 'centre-sun'));
-  frontSpin.add(kit.mesh(merge([zCylinder(13 * MM, (18 - FRONT_FROM) * MM, 20, 0, 0, ((18 + FRONT_FROM) / 2) * MM), band(13, 26, -57, -18)]), kit.gearSteel, 'centre-sun'));
+  frontSpin.add(kit.mesh(kit.keep(acquireGearGeometry({ ...cut, teeth: zs, boreRadius: beside ? SLEEVE.bore : 12 }, kit.quality)), kit.gearSteel, 'centre-sun'));
+  const forward = beside ? band(SLEEVE.bore, SLEEVE.r, SLEEVE.from, 0) : zCylinder(13 * MM, (18 - FRONT_FROM) * MM, 20, 0, 0, ((18 + FRONT_FROM) / 2) * MM);
+  frontSpin.add(kit.mesh(merge([forward, band(beside ? SLEEVE.r - 1 : 13, 26, -57, -18)]), kit.gearSteel, 'centre-sun'));
   // Planet 0 stands straight up from the sun; the ring meshes with it, and since both gears' teeth together divide by the
   // planets, with all of them.
   const planet = kit.keep(acquireGearGeometry({ ...cut, teeth: zp, boreRadius: 0 }, kit.quality));
@@ -184,7 +191,9 @@ function selfLockingCentre(kit: TrainKit): CentreUnitBody {
   ringMesh.rotation.z = -internalMeshPhase(phase0, zp, zr, Math.PI, false);
   rearSpin.add(ringMesh, kit.mesh(merge([band(18, 61, 21, 27), band(56, 61, 17, 22), band(18, 26, 26, 66)]), kit.gearSteel, 'centre-ring'));
   const planets: Array<{ spin: THREE.Group; phase: number }> = [];
-  const frame: THREE.BufferGeometry[] = [band(22, 28, IN, -60), band(37, 73, -25, -20, 48)];
+  // Beside the box: its shaft goes through the sun to a disc behind the planets, inside the ring gear's rim.
+  const drive = beside ? [zCylinder(INPUT_R * MM, (20 - IN) * MM, 20, 0, 0, ((20 + IN) / 2) * MM), band(0, 50, 18.6, 20.4, 40)] : [band(22, 28, IN, -60)];
+  const frame: THREE.BufferGeometry[] = [...drive, band(37, 73, -25, -20, 48)];
   for (let k = 0; k < n; k++) {
     const phi = (k * TAU) / n;
     // Clockwise from up, seen from +Z, as the gears' own angles.
@@ -194,7 +203,7 @@ function selfLockingCentre(kit: TrainKit): CentreUnitBody {
     spin.add(kit.mesh(planet, kit.gearSteel, 'centre-planets'));
     caseSpin.add(spin);
     planets.push({ spin, phase: meshPhase(0, zs, zp, phi) });
-    frame.push(zCylinder(3.5 * MM, 40 * MM, 10, x, y, -3 * MM));
+    frame.push(beside ? zCylinder(3.5 * MM, 42 * MM, 10, x, y, -2 * MM) : zCylinder(3.5 * MM, 40 * MM, 10, x, y, -3 * MM));
   }
   caseSpin.add(kit.mesh(merge(frame), kit.steel, 'centre'));
   const plate = kit.metal('#c9a04e', 0.9, 0.4);
@@ -222,7 +231,7 @@ function selfLockingCentre(kit: TrainKit): CentreUnitBody {
 // ---- Viscous coupling ----
 
 /** A plate with windows round it: holes in the drum's plates, slots in the hub's, so that both turnings read. */
-function windowed(rIn: number, rOut: number, windows: number, slot: boolean): THREE.Shape {
+export function windowed(rIn: number, rOut: number, windows: number, slot: boolean): THREE.Shape {
   // Points of its own for the rims: they need more of them than the windows do.
   const circle = (r: number, turn: 1 | -1): THREE.Vector2[] => Array.from({ length: 44 }, (_, k) => new THREE.Vector2(Math.cos((turn * k * TAU) / 44), Math.sin((turn * k * TAU) / 44)).multiplyScalar(r * MM));
   const shape = new THREE.Shape(circle(rOut, 1));
@@ -341,11 +350,13 @@ export interface CentreBodyPlace {
   hung: boolean;
   /** Output to a front axle of its own from the unit's middle, mm: to the car's right, up, backward. */
   frontOutput: readonly [number, number, number] | null;
+  /** The front axle's shaft runs beside the gearbox (ForwardPlan 'side'). */
+  beside?: boolean;
 }
 
 export function buildCentreBody(body: CentreBody, kit: TrainKit, on: THREE.Object3D, place: CentreBodyPlace): CentreUnitBody {
   const unit =
-    body === 'dog' ? dogUnit(kit, place.frontOutput) : body === 'viscous' ? viscousCoupling(kit, !place.hung) : body === 'crown-gear' ? crownGearCentre(kit) : selfLockingCentre(kit);
+    body === 'dog' ? dogUnit(kit, place.frontOutput) : body === 'viscous' ? viscousCoupling(kit, !place.hung) : body === 'crown-gear' ? crownGearCentre(kit, place.beside ?? false) : selfLockingCentre(kit, place.beside ?? false);
   unit.group.visible = false;
   on.add(unit.group);
   return unit;

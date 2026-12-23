@@ -1,28 +1,11 @@
-// Cards of the body shell (body-shell.ts). Keys carry the prefix `car.`: the shell belongs to the whole car, and the
-// suspension's chassis and the car overview both show it.
+// Cards of the car's own bodies and of its systems. Keys carry the prefix `car.`; the body shell's cards are in
+// body-parts.ts, for sections that show the shell alone.
 
 import { t } from '../../i18n/t.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const BODY_PARTS: Record<string, PartInfo> = {
-  'car.body': {
-    name: t('Кузов'),
-    text: t('Оболонка за розмірами справжнього авто: довжина, ширина й висота, база й колія, звиси, лінії капота, лобового скла й даху. Форма між цими точками приблизна, а дверей, ручок і фар немає: кузов тут лише показує, де все стоїть. Колісні ніші зроблено за тим, куди ходить колесо, тож шина не торкається кузова навіть на повному повороті керма.'),
-  },
-  'car.bonnet': {
-    name: t('Капот'),
-    text: t('Кришка моторного відсіку спереду. Її межі — це межі відсіку, у який має вміститися двигун, а кузов над відсіком ніде не нижчий за його верх. Тож двигун, який уміщується у відсік, крізь капот не стирчить.'),
-  },
-  'car.engine-lid': {
-    name: t('Кришка моторного відсіку'),
-    text: t('Двигун тут стоїть позаду водія, тож відсік закриває кришка в задній частині кузова. Її межі — це межі відсіку, у який має вміститися двигун, а кузов над відсіком ніде не нижчий за його верх.'),
-  },
-  'car.bulkhead': {
-    name: t('Моторний щит'),
-    text: t('Перегородка між моторним відсіком і салоном. Тримає жар, шум і запахи двигуна подалі від людей.'),
-  },
-};
+export { BODY_PARTS } from './body-parts.ts';
 
 /** Cards of the car's own bodies (stage C1a): the exhaust line, the radiator, the intercooler, the fuel tank and its line (C8d). */
 export const CAR_PARTS: Record<string, PartInfo> = {
@@ -61,6 +44,14 @@ export const CAR_PARTS: Record<string, PartInfo> = {
   'car.fuel-line': {
     name: t('Паливна магістраль'),
     text: t('Трубка, якою насос у баку жене паливо під днищем до двигуна. Тут вона закінчується там, де на сторінці двигуна шар палива бере паливо: біля насоса високого тиску або паливної рампи. Коли у фокусі двигун або паливо, трубку позначено штрихами кольору шару палива. Шлях трубки тут типовий.'),
+  },
+  'car.clutch-disc': {
+    name: t('Диск зчеплення'),
+    text: t('Сидить на валу коробки, між маховиком і натискним диском. Коли його притиснуто, він крутиться разом із двигуном; поки ковзає, гріється. Розмір тут типовий, а проміжок біля натиснутої педалі намальовано в багато разів ширшим за справжній.'),
+  },
+  'car.clutch-plate': {
+    name: t('Натискний диск'),
+    text: t('Крутиться разом із маховиком і сильною пружиною притискає до нього диск зчеплення. Педаль відтягує його назад. Справжній диск суцільний, а тут у ньому прорізи, щоб було видно диск зчеплення за ним.'),
   },
   'car.fuel-tank-front': {
     name: t('Паливний бак'),

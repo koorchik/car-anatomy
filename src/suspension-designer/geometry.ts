@@ -11,7 +11,7 @@
 // on a real car's chassis (car-chassis.ts). Static camber and toe are built into the knuckle (the spin axis turns), the
 // way a twist beam's stub axle has them; the camber plates and tie-rod lengths of setup.ts belong to the setup panels.
 
-import type { AnyAxleLinkage, AxleSpec, Vec3 } from '../suspension/spec.ts';
+import type { AnyAxleLinkage, AxleSpec } from '../suspension/spec.ts';
 import { Axle, newCornerSample } from '../suspension/kinematics.ts';
 import { TwistBeamAxle, newBeamSample } from '../suspension/beam-kinematics.ts';
 import { SolidAxle, newSolidSample } from '../suspension/solid-kinematics.ts';
@@ -24,11 +24,12 @@ import { pushrod, pushrodDefaults } from '../suspension/templates/pushrod.ts';
 import { pivotAxle } from '../suspension/templates/pivot.ts';
 import { twistBeamAxle } from '../suspension/templates/twist-beam.ts';
 import { SOLID_TYPICAL, solidAxle } from '../suspension/templates/solid-axle.ts';
+import { aligned, hubTrackM } from '../suspension/templates/static-camber.ts';
 import { withAckermann } from '../suspension/steering.ts';
+import { sizedVertical, type TyreDims } from '../vehicle/tyre-rating.ts';
 import { outerDiameterM, ROLLING_SHARE } from '../vehicle/tyre-size.ts';
 import { axleOf, isDriven, type AxleEnd, type AxleParams, type ChassisDesign, type Drive } from './design.ts';
 
-const DEG = Math.PI / 180;
 
 /** Second bush of a pivot arm along its axis, m: the template's typical span. */
 const PIVOT_BUSH_SPAN_M = 0.35;
@@ -47,19 +48,17 @@ export interface AxleGeometry {
 export const freeRadiusM = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): number =>
   outerDiameterM({ widthMm: a.tyreWidthMm, aspect: a.tyreAspect, rimIn: a.rimIn, speed: '' }) / 2;
 
+/** The size an axle's tyres have, as the tyre's physics takes it (src/vehicle/tyre-rating.ts). */
+export const tyreSizeOf = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): TyreDims => ({ widthMm: a.tyreWidthMm, aspect: a.tyreAspect, rimIn: a.rimIn });
+
+/** Vertical stiffness of an axle's tyres, N/m: the design's kind of tyre in the axle's size. */
+export const axleStiffnessNm = (d: ChassisDesign, end: AxleEnd): number => sizedVertical(d.tyre, tyreSizeOf(axleOf(d, end))).ktNm;
+
 /** Wheel centre height at design, m: the rolling radius (tyre-size.ts). */
 export const wheelCentreZM = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): number => ROLLING_SHARE * freeRadiusM(a);
 
 /** Rim radius, m. */
 export const rimRadiusM = (a: Pick<AxleParams, 'rimIn'>): number => (a.rimIn * 0.0254) / 2;
-
-/** The spin axis turned to the static camber (negative: top in) and toe (positive: in), from the template's own. */
-function aligned(spin: Vec3, camberDeg: number, toeDeg: number): Vec3 {
-  if (camberDeg === 0 && toeDeg === 0) return spin;
-  const g = Math.asin(-spin[2]) + camberDeg * DEG;
-  const t = Math.atan2(spin[0], spin[1]) + toeDeg * DEG;
-  return [Math.cos(g) * Math.sin(t), Math.cos(g) * Math.cos(t), -Math.sin(g)];
-}
 
 /** The inner joint of the half-shaft moved to the design's place (its x stays the template's). */
 function withDiffOutput<L extends AnyAxleLinkage>(spec: AxleSpec<L>, a: AxleParams, zW: number): AxleSpec<L> {
@@ -79,7 +78,7 @@ function draw(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: number): A
 /** The axle's hardpoints from the design, before the proof that it travels. Throws where a template does. */
 function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxleLinkage> {
   const zW = wheelCentreZM(a);
-  const trackM = a.trackMm / 1000;
+  const trackM = hubTrackM(a.trackMm / 1000, zW, a.camberDeg, a.toeDeg);
   const driven = isDriven(drive, end);
   const which = end === 'F' ? 'front' : 'rear';
   switch (a.layout) {
@@ -110,6 +109,7 @@ function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxle
         kpiDeg: a.kpiDeg,
         casterDeg: a.casterDeg,
         scrubM: a.scrubMm / 1000,
+        tieRodZM: a.tieRodZMm / 1000,
         tieRodDzM: a.tieRodDzMm / 1000,
         steered: end === 'F',
         driven,
@@ -217,7 +217,7 @@ function prove(spec: AxleSpec<AnyAxleLinkage>): { mrSpring: number; mrDamper: nu
 /** The axle of one end of a design: drawn, aligned and proven. Throws when it cannot assemble or travel. */
 export function buildAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: number): AxleGeometry {
   const drawn = draw(a, end, drive, wheelbaseMm);
-  const spec = { ...drawn, spinAxis: aligned(drawn.spinAxis, a.camberDeg, a.toeDeg) };
+  const spec = { ...drawn, track: a.trackMm / 1000, spinAxis: aligned(drawn.spinAxis, a.camberDeg, a.toeDeg) };
   const mr = prove(spec);
   if (!(mr.mrSpring > 0.05 && mr.mrDamper > 0.05)) throw new Error('The spring or the damper barely moves with the wheel');
   return { spec, ...mr };
@@ -227,7 +227,7 @@ export function buildAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, whe
  *  strut's damper, which the spec carries for the drawing. */
 const GEOMETRY_KEYS = [
   'layout', 'trackMm', 'knuckle', 'strutDamper', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
-  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodDzMm', 'sweepDeg',
+  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'sweepDeg',
   'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm',
   'beamBushDzMm', 'beamTorsionNmRad', 'solidLateral', 'solidLinks', 'lowerLinkMm', 'upperLinkMm', 'linkAngleDeg',
   'upperLinkAngleDeg', 'lateralZMm', 'diffOutputYMm', 'diffOutputDzMm', 'camberDeg', 'toeDeg', 'tyreWidthMm',
@@ -245,7 +245,7 @@ export function geometryKey(a: AxleParams, end: AxleEnd, drive: Drive, wheelbase
  *  that travels its range, without walking it. Throws when it does not assemble at design. */
 export function designAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: number): AxleGeometry {
   const drawn = draw(a, end, drive, wheelbaseMm);
-  const spec = { ...drawn, spinAxis: aligned(drawn.spinAxis, a.camberDeg, a.toeDeg) };
+  const spec = { ...drawn, track: a.trackMm / 1000, spinAxis: aligned(drawn.spinAxis, a.camberDeg, a.toeDeg) };
   const link = spec.linkage;
   let mr: { mrSpring: number; mrDamper: number };
   if (link.kind === 'twist-beam' || link.kind === 'solid') {

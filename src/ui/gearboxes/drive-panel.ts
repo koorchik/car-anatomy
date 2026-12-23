@@ -78,6 +78,7 @@ export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id
       <label class="check"><input type="checkbox" id="gbx-rev-match" /> ${t('Підгазовка')}</label>
       <p class="note">${t('Перемикаючи вниз, система піднімає оберти до тих, які матиме нижча передача, і зчеплення замикається без ривка.')}</p>
       <p class="note" id="gbx-rev-match-factory" hidden>${t('У цього авто підгазовка заводська: виробник ставить її в коробку, і її можна вимкнути в налаштуваннях авто.')}</p>
+      <p class="note">${t('ABS у моделі немає: гальмо до підлоги блокує колеса, навіть якщо справжнє авто має ABS.')}</p>
       <label class="check"><input type="checkbox" id="gbx-hints" checked /> ${t('Підказки перемикання')}</label>
     </section>
     <section class="gbx-drive-block">

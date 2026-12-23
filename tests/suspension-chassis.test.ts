@@ -832,7 +832,7 @@ describe('braking and accelerating: the wheel’s limit', () => {
   it('a wheel on wet ice passes its excess to the other wheel of its axle; the sum stays exact', () => {
     const c = chassis(SEDAN);
     const sim = new ChassisSim(c);
-    sim.surfaceMu[0] = 0.5;
+    sim.surfaceMu[0] = 0.4;
     const ax = -0.5 * G;
     const s = settleAt(c, { ax }, sim);
     const o = sim.out;
@@ -844,9 +844,9 @@ describe('braking and accelerating: the wheel’s limit', () => {
     near(o.fx[0] + o.fx[1], c.spec.longitudinal.brakeFront * c.massKg * ax, 1e-9);
     expect(o.fx[1]).toBeLessThan(1.05 * o.fx[0]);
     // Harder, the right wheel reaches its limit too and the rear takes what is left.
-    const t = settleAt(c, { ax: -0.75 * G }, sim);
+    const t = settleAt(c, { ax: -0.85 * G }, sim);
     expect(t.impossible).toBe(false);
-    near(total(sim.out), c.massKg * -0.75 * G, 1e-12);
+    near(total(sim.out), c.massKg * -0.85 * G, 1e-12);
     expect(sim.out.atLimit[0] && sim.out.atLimit[1]).toBe(1);
     expect((sim.out.fx[2] + sim.out.fx[3]) / total(sim.out)).toBeGreaterThan(1 - c.spec.longitudinal.brakeFront + 0.01);
   });

@@ -34,8 +34,12 @@ export const BRAKE_RAMP_S = 0.2;
 export const BRAKE_RUN_S = 2.5;
 /** When the run reads its numbers, s after the brakes go on (ISO 7975 reads at one second [unverified]). */
 export const BRAKE_READ_S = 1;
-/** The decelerations the scene offers, g; the last asks more than the tyres have, so the anti-lock sets it. */
-export const BRAKE_DECELS_G: readonly number[] = [0.3, 0.5, 0.7, 1.2];
+/** The pedal to the floor: asks FLOORED_OVER_GRIP of what the car's own tyres hold along the road, whatever they are,
+ *  so the anti-lock sets the deceleration on every one of them. */
+export const BRAKE_FLOORED = Infinity;
+const FLOORED_OVER_GRIP = 1.5;
+/** The decelerations the scene offers, g. */
+export const BRAKE_DECELS_G: readonly number[] = [0.3, 0.5, 0.7, BRAKE_FLOORED];
 
 /** How fast the anti-lock takes a wheel's brake off past the peak slip and gives it back under it, per second, as a
  *  share of the torque asked per unit of slip error over the peak slip. */
@@ -44,8 +48,8 @@ const ABS_GAIN = 30;
 const TRIM_TURNS = 3;
 const TRIM_HOLD_S = 3;
 
-/** The slip of a tyre's peak force along the road at load `fz`, by a scan of its Magic Formula. */
-export function peakSlip(tyre: Tyre, fz: number): number {
+/** A tyre's peak braking force at load `fz` and its slip there, by a scan of its Magic Formula. */
+function brakingPeak(tyre: Tyre, fz: number): { slip: number; forceN: number } {
   const o = newMfForces();
   let best = 0;
   let at = 0.1;
@@ -56,8 +60,15 @@ export function peakSlip(tyre: Tyre, fz: number): number {
       at = k;
     }
   }
-  return at;
+  return { slip: at, forceN: best };
 }
+
+/** The slip of a tyre's peak force along the road at load `fz`. */
+export const peakSlip = (tyre: Tyre, fz: number): number => brakingPeak(tyre, fz).slip;
+
+/** What the car's four tyres hold along the road standing on them, m/s². */
+const gripAlong = (car: FreeCar): number =>
+  car.chassis.corners.reduce((sum, c, i) => sum + brakingPeak(car.tyres[i < 2 ? 0 : 1], c.staticN).forceN, 0) / car.chassis.massKg;
 
 /** The anti-lock of the header: per wheel, the share of the asked brake torque it lets through. */
 export class AntiLock {
@@ -66,7 +77,7 @@ export class AntiLock {
 
   constructor(car: FreeCar) {
     this.target = new Float64Array(WHEELS);
-    for (let i = 0; i < WHEELS; i++) this.target[i] = peakSlip(car.tyre, car.chassis.corners[i]!.staticN);
+    for (let i = 0; i < WHEELS; i++) this.target[i] = peakSlip(car.tyres[i < 2 ? 0 : 1], car.chassis.corners[i]!.staticN);
   }
 
   reset(): void {
@@ -91,7 +102,7 @@ export interface BrakeTurnOptions {
   dt?: number;
   car?: FreeCarOptions;
   driver?: DriverParams;
-  /** Deceleration asked, g. */
+  /** Deceleration asked, g; BRAKE_FLOORED for the pedal to the floor. */
   decelG?: number;
 }
 
@@ -137,9 +148,9 @@ export class BrakeTurnRun {
   constructor(chassis: Chassis, options: BrakeTurnOptions = {}) {
     this.chassis = chassis;
     this.dt = options.dt ?? 0.001;
-    this.decel = (options.decelG ?? 0.5) * G;
     this.options = options.car ?? {};
     this.car = new FreeCar(chassis, this.options);
+    this.decel = Math.min((options.decelG ?? 0.5) * G, FLOORED_OVER_GRIP * gripAlong(this.car));
     this.speed = new SpeedController(options.driver ?? DEFAULT_DRIVER);
     this.abs = new AntiLock(this.car);
     this.u0 = Math.sqrt(BRAKE_AY * BRAKE_RADIUS_M);

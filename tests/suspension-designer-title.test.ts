@@ -14,6 +14,7 @@ import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { evaluateSteering } from '../src/suspension/evaluate-steering.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import { chassisCharacter, diagnoseChassis } from '../src/suspension-designer/diagnostics.ts';
+import { editChassis } from '../src/suspension-designer/edit.ts';
 import { chassisPreset } from '../src/suspension-designer/presets.ts';
 import { chassisToSpec } from '../src/suspension-designer/to-spec.ts';
 import type { ChassisDesign } from '../src/suspension-designer/design.ts';
@@ -64,7 +65,7 @@ describe('the suspension designer in the TitleBlock', () => {
     expect(state.sub).toContain(summaryOf(DEFAULT_CHASSIS));
     for (const label of ['Характер', 'Скідпед', 'Недостатня', 'Частота F / R']) expect(state.sub).toContain(`<small>${label}</small>`);
     // A design the diagnoses call dangerous says so in the line.
-    const odd = chassisPreset('corvair-swing-axle')!.design();
+    const odd = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: 20, tyreWidthMmF: 225 });
     expect(titleOf(odd, false).sub).toMatch(/sd-hl-fatal"><small>Небезпечно<\/small> [1-9]/);
   });
 

@@ -10,7 +10,7 @@ import { t } from '../i18n/t.ts';
 import type { EngineModel, ViewMode } from '../scene/model-types.ts';
 import type { SystemsLayers } from '../scene/systems/index.ts';
 import { LAYER_STYLES, type LayerId } from '../scene/systems/styles.ts';
-import { RELIEF_BAR, RELIEF_BAR_HEAVY } from '../systems/oil.ts';
+import { RELIEF_BAR, reliefBarOf } from '../systems/oil.ts';
 import { SystemsSim, type SystemsFrame, type SystemsState } from '../systems/sim.ts';
 import { WARMUP_SPEED } from '../systems/thermal.ts';
 import type { CycleMarkers } from './firing-diagram.ts';
@@ -309,6 +309,8 @@ export class SystemsView {
     let first: string;
     if (system === 'carburettor') first = t('Карбюратор: потік повітря підхоплює паливо в дифузорі');
     else if (system === 'mechanical') first = t('Безперервне упорскування: форсунки бризкають весь час');
+    else if (system === 'mechanical-timed') first = t('Дозувальний насос відміряє кожному циліндру порцію раз на цикл');
+    else if (system === 'mechanical-direct') first = t('Плунжер насоса штовхає порцію прямо в камеру на такті впуску, рампи немає');
     else if (diesel) {
       const btdc = (((engine.cycle - f.injectStart) % engine.cycle) + engine.cycle) % engine.cycle;
       const main = t('основне упорскування {a}', { a: beforeTdc(btdc > engine.cycle / 2 ? btdc - engine.cycle : btdc) });
@@ -326,7 +328,7 @@ export class SystemsView {
       ? f.glow
         ? t('Свічки розжарювання ввімкнено')
         : ''
-      : engine.isRotary
+      : engine.isRotary && systems.sparkPlugs === 2
         ? t('Провідна свічка {a}, відстаюча {b}', { a: beforeTdc(f.advance), b: beforeTdc(f.trailingAdvance) })
         : t('Іскра {a}', { a: beforeTdc(f.advance) });
     section.flags.textContent = second;
@@ -334,7 +336,7 @@ export class SystemsView {
     section.warning.hidden = true;
     const cycle = engine.cycle;
     const window = (a: number, b: number): [number, number] | null => (((b - a) % cycle) + cycle) % cycle > 0 ? [a, b] : null;
-    const sparks = diesel ? [] : engine.isRotary ? [cycle - f.advance, cycle - f.trailingAdvance] : systems.ignition === 'wasted-spark' ? [cycle - f.advance, 360 - f.advance] : [cycle - f.advance];
+    const sparks = diesel ? [] : engine.isRotary && systems.sparkPlugs === 2 ? [cycle - f.advance, cycle - f.trailingAdvance] : systems.ignition === 'wasted-spark' ? [cycle - f.advance, 360 - f.advance] : [cycle - f.advance];
     this.host.markers?.(turning ? { inject: window(f.injectStart, f.injectEnd), pilot: window(f.pilotStart, f.pilotEnd), second: window(f.secondStart, f.secondEnd), sparks } : { inject: null, pilot: null, second: null, sparks: [] });
   }
 
@@ -355,7 +357,7 @@ export class SystemsView {
     if (oil && this.on.has('oil')) {
       const o = s.oil;
       const spec = this.sim.engine?.spec;
-      const relief = spec && (spec.aspiration !== 'na' || spec.fuel === 'diesel') ? RELIEF_BAR_HEAVY : RELIEF_BAR;
+      const relief = spec ? reliefBarOf(spec) : RELIEF_BAR;
       oil.lines[0]!.textContent = `${t('Тиск оливи {p} бар', { p: fmt(o.pressure) })} · ${t('олива {t} °C', { t: Math.round(s.thermal.oilC) })}`;
       oil.gauge!.fill.style.width = `${Math.min(100, (o.pressure / GAUGE_BAR) * 100)}%`;
       oil.gauge!.mark.style.left = `${(relief / GAUGE_BAR) * 100}%`;
@@ -374,14 +376,19 @@ export class SystemsView {
       coolant.lines[0]!.textContent = liquid
         ? `${t('Рідина {t} °C', { t: Math.round(th.engineC) })} · ${t('термостат {s} %', { s: Math.round(th.thermostat * 100) })}`
         : t('Повітряне охолодження · олива {t} °C', { t: Math.round(th.oilC) });
+      const flaps = this.sim.systems?.cooling === 'fan' && !liquid;
       coolant.flags.textContent = !liquid
-        ? ''
+        ? !flaps
+          ? ''
+          : th.thermostat < 0.02
+            ? t('Заслінки обдуву прикриті: двигун гріється')
+            : t('Заслінки обдуву відкриті на {s} %', { s: Math.round(th.thermostat * 100) })
         : th.thermostat < 0.02
           ? t('мале коло: радіатор закритий')
           : th.thermostat < 0.9
             ? t('термостат відкривається: частина йде в радіатор')
             : t('велике коло: через радіатор');
-      coolant.flags.hidden = !liquid;
+      coolant.flags.hidden = !coolant.flags.textContent;
       coolant.warning.textContent = liquid && th.engineC > 112 ? t('Перегрів') : '';
       coolant.warning.hidden = !(liquid && th.engineC > 112);
     }

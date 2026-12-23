@@ -1,5 +1,8 @@
 // Road surfaces as a share of the dry friction of the same tyre, per wheel (the differential page puts the left and
 // the right wheels on different ones). Estimates [T]: textbook shares, docs/vehicle-model.md.
+//
+// They mean a car shod for the weather, for whoever asks no type of tyre: 0.3 on snow is a winter tyre, where a summer
+// one has 0.16. Whoever knows the type takes surfaceShare of src/tyres/grip.ts instead.
 
 export type SurfaceId = 'dry' | 'wet' | 'snow' | 'ice';
 

@@ -20,7 +20,8 @@ import { launchOmega, RUN, runMasses, slipFor } from './runs.ts';
  * the engine included (`locked`) and without it (`down`), over the body and nothing else (every wheel is driven). The
  * two axles' shafts turn alike, as they do on a straight road but for a small difference of the tyres, which a locked
  * centre would call no motion at all; so whatever sits between the axles turns with them. Freewheeling hubs with their
- * dogs out leave their axle's shafts standing.
+ * dogs out leave their axle's shafts standing. An axle a coupling can cut off (AwdAxle.decoupler) is in: the car pulls away
+ * and pulls on the throttle, which the coupling's control answers with both axles.
  */
 export function awdRunMasses(ad: AwdDrive): { locked: number[]; down: number[]; body: number } {
   const body = drivingMassKg(ad.car);
@@ -40,7 +41,7 @@ export function awdRunMasses(ad: AwdDrive): { locked: number[]; down: number[]; 
   const core = buildCore(draft);
   const has = (id: string): boolean => core.elements.ids.includes(id);
   // The plates of a centre with a lock of its own each way (biasDraft) float behind one-way clutches; here they turn with their outputs.
-  const own = [RANGE_HIGH, CENTRE_BIAS_FRONT, CENTRE_BIAS_REAR, ...(partTime?.engaged ? HUB_LOCKS : [])].filter(has);
+  const own = [RANGE_HIGH, CENTRE_BIAS_FRONT, CENTRE_BIAS_REAR, ...(!partTime || partTime.engaged ? HUB_LOCKS : [])].filter(has);
   const standing = partTime && !partTime.engaged && HUB_LOCKS.some(has) ? (first === FL ? [CENTRE_REAR, REAR + SIDE_LEFT] : [CENTRE_FRONT, FRONT + SIDE_LEFT]) : [];
   const wheels = { radius: ad.radius, driven: slots };
   return {

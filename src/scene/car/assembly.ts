@@ -49,7 +49,7 @@ import { buildGearbox, type Gearbox } from '../../drivetrain/topology.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
-import { sumpLayout } from '../../systems/sump.ts';
+import { sumpLayout } from '../systems/sump-layout.ts';
 import { cgPoint, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
 import { gearboxToCar, transaxleStubs } from '../../vehicle/gearbox-place.ts';
 import { mountMatrix } from '../../vehicle/mount.ts';

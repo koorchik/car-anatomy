@@ -26,10 +26,10 @@ import {
   type TyreLongForce,
 } from '../src/vehicle/tyre.ts';
 import { BRUSH_SLIP_STIFFNESS, MF_185_80R14, SEDAN_PAC02, TYRE_FILES, TYRE_SETS, type MfSet } from '../src/vehicle/tyre-data.ts';
-import { G, TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { G, TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 import { aligningPeak, camberNumbers, frictionEnvelope, lateralPeak, toeNumbers, tyrePoint } from '../src/vehicle/tyre-curves.ts';
 import { contactPatch, shearAt, slidesAt } from '../src/vehicle/tyre-patch.ts';
-import { decodeSidewall, LOAD_INDEX_KG, SPEED_SYMBOL_KMH } from '../src/vehicle/tyre-sidewall.ts';
+import { decodeSidewall, isInchSize, LOAD_INDEX_KG, SPEED_SYMBOL_KMH } from '../src/vehicle/tyre-sidewall.ts';
 import { outerDiameterM, parseTyreSize } from '../src/vehicle/tyre-size.ts';
 
 const DEG = Math.PI / 180;
@@ -116,7 +116,10 @@ describe('MF sets against the Chrono files', () => {
     expect(TYRE_SETS.street).toBe(SEDAN_PAC02);
     expect(TYRE_SETS.classic).toBe(MF_185_80R14);
     expect(TYRE_SETS.semi.PKY1 / SEDAN_PAC02.PKY1).toBeCloseTo(1.3, 12);
-    expect(TYRE_SETS.slick.PDY2 / SEDAN_PAC02.PDY2).toBeCloseTo(2, 12);
+    expect(TYRE_SETS.slick.PKY1 / SEDAN_PAC02.PKY1).toBeCloseTo(2, 12);
+    // Neither loses grip with load faster than the measured tyre.
+    expect(TYRE_SETS.slick.PDY2).toBe(SEDAN_PAC02.PDY2);
+    expect(TYRE_SETS.slick.PDX2).toBe(SEDAN_PAC02.PDX2);
   });
 });
 
@@ -203,7 +206,7 @@ describe('the tyre fitted to a car', () => {
     for (const car of LAP_CARS) {
       const load = (drivingMassKg(car) * G) / 4;
       expect(staticWheelLoadN(car)).toBeCloseTo(load, 9);
-      for (const id of TYRE_IDS) {
+      for (const id of TRACK_TYRE_IDS) {
         const tyre = tyreFor(car, id);
         expect(tyre.set.LFZO * tyre.set.FNOMIN, `${car.id} ${id}`).toBeCloseTo(load, 6);
         expect(Math.abs(meanPeakMuY(tyre.set, load) / TYRES[id].mu - 1), `${car.id} ${id} across`).toBeLessThan(0.005);
@@ -703,6 +706,26 @@ describe('the sidewall code', () => {
     expect(decodeSidewall('225/45 R17 94V XL 3PMSF')).toMatchObject({ loadKg: 670, speedKmh: 240 });
     expect(decodeSidewall('205/55 R16 91J')).toMatchObject({ speedSymbol: 'J', speedKmh: 100 });
     expect(decodeSidewall('205/55 R16 91K')).toMatchObject({ speedSymbol: 'K', speedKmh: 110 });
+    // Marks of a carmaker's own version, run-flats, a high-load tyre and a temporary spare change none of the numbers.
+    for (const code of ['295/35 ZR 21 (107Y) XL N0', '295/35 ZR21 (107Y) XL *', '295/35 ZR21 (107Y) XL AO', '295/35 ZR21 (107Y) XL RO1', 'HL 295/35 ZR21 (107Y)', '295/35 ZR21 (107Y) XL HL', '295/35 ZR21 (107Y) RFT', '295/35 ZR21 (107Y) SSR', '295/35 ZR21 (107Y) ZP DOT']) {
+      expect(decodeSidewall(code), code).toMatchObject({ size: { widthMm: 295, aspect: 35, rimIn: 21 }, loadIndex: 107, speedSymbol: '(Y)', aspectAssumed: false });
+    }
+    expect(decodeSidewall('245/35R20 95Y XL MO')).toMatchObject({ loadIndex: 95 });
+    expect(decodeSidewall('245/35R20 95Y XL MOE')).toMatchObject({ loadIndex: 95 });
+    expect(decodeSidewall('195/50R15 82V RUNFLAT')).toMatchObject({ loadIndex: 82 });
+    expect(decodeSidewall('T125/70D17 98M')).toMatchObject({ size: { widthMm: 125, aspect: 70, rimIn: 17 }, construction: 'bias', speedKmh: 130 });
+    // Codes from before low profiles have no ratio: the decoder says it assumed one.
+    expect(decodeSidewall('125 R15')).toMatchObject({ size: { widthMm: 125, rimIn: 15 }, aspectAssumed: true });
+    expect(decodeSidewall('125 R15')!.size.aspect).toBeGreaterThanOrEqual(80);
+    expect(decodeSidewall('125 R15')!.size.aspect).toBeLessThanOrEqual(82);
+    expect(decodeSidewall('165R13 82T')).toMatchObject({ size: { widthMm: 165, rimIn: 13 }, aspectAssumed: true, loadIndex: 82 });
+    expect(decodeSidewall('155 SR 13')).toMatchObject({ size: { widthMm: 155, rimIn: 13 }, aspectAssumed: true, speedSymbol: 'S' });
+    // A size in inches is none of these, but the scene can say what it is.
+    for (const inches of ['5.90-13', '6.50/80 B13', '31x10.50 R15', '31X10.50R15LT', '7.00 R16']) {
+      expect(decodeSidewall(inches), inches).toBeNull();
+      expect(isInchSize(inches), inches).toBe(true);
+    }
+    for (const other of ['abc', '245/40 R18 97Y extra', '24/40 R18', '125']) expect(isInchSize(other), other).toBe(false);
   });
 
   it('gives null, not an exception, for anything that is not a code', () => {
@@ -772,11 +795,17 @@ describe('the brush picture of the patch', () => {
     for (const phi of [0.2, 0.6, 1.2]) for (let xi = 0; xi <= 1; xi += 0.05) expect(shearAt(phi, xi)).toBeLessThanOrEqual(xi * (1 - xi) + 1e-12);
   });
 
-  it('gets longer under load and shorter with more pressure, as ℓ ≈ 2·√(2·r·δ) says', () => {
+  it('gets longer under load and shorter with more pressure, about as long as a real one', () => {
     expect(patchAt(4, 6000).lengthM).toBeGreaterThan(patchAt(4, 4000).lengthM);
     const p = patchAt(4);
     expect(p.deflectionM).toBeCloseTo(4000 / vertical.ktNm, 12);
-    expect(p.lengthM).toBeCloseTo(2 * Math.sqrt(2 * 0.3266 * p.deflectionM - p.deflectionM ** 2), 12);
+    // The patch carries the load at about the tyre's pressure: F ≈ p·length·width, with the carcass taking a part and the
+    // rounded ends another, so p·ℓ·b stands between the load and 1.6 of it. The chord of the free circle, used until
+    // stage P2, is nearly twice as long.
+    const box = p.lengthM * p.widthM * vertical.nominalBar * 1e5;
+    expect(box / 4000).toBeGreaterThan(0.9);
+    expect(box / 4000).toBeLessThan(1.6);
+    expect(p.lengthM).toBeLessThan(0.6 * 2 * Math.sqrt(2 * 0.3266 * p.deflectionM - p.deflectionM ** 2));
   });
 });
 

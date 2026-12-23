@@ -46,6 +46,12 @@ export const CAR_EN: Record<string, string> = {
     'The tank lies under the rear seat, between the wheels: there it is best protected in a crash and moves the center of mass least as it empties. Its shape here is schematic.',
   // The fuel line (stage C8d).
   'Паливна магістраль': 'Fuel line',
+  'Диск зчеплення': 'Clutch disc',
+  'Сидить на валу коробки, між маховиком і натискним диском. Коли його притиснуто, він крутиться разом із двигуном; поки ковзає, гріється. Розмір тут типовий, а проміжок біля натиснутої педалі намальовано в багато разів ширшим за справжній.':
+    'It sits on the gearbox’s shaft, between the flywheel and the pressure plate. Pressed, it turns with the engine; while it slips, it heats up. The size here is typical, and the gap with the pedal down is drawn many times wider than the real one.',
+  'Натискний диск': 'Pressure plate',
+  'Крутиться разом із маховиком і сильною пружиною притискає до нього диск зчеплення. Педаль відтягує його назад. Справжній диск суцільний, а тут у ньому прорізи, щоб було видно диск зчеплення за ним.':
+    'It turns with the flywheel, and a strong spring makes it press the clutch disc against it. The pedal pulls it back. The real plate is a full ring; here it has gaps, so that the clutch disc behind it can be seen.',
   'Трубка, якою насос у баку жене паливо під днищем до двигуна. Тут вона закінчується там, де на сторінці двигуна шар палива бере паливо: біля насоса високого тиску або паливної рампи. Коли у фокусі двигун або паливо, трубку позначено штрихами кольору шару палива. Шлях трубки тут типовий.':
     'The line through which the pump in the tank sends fuel under the floor to the engine. Here it ends where the engine page’s fuel layer takes its fuel: at the high-pressure fuel pump or the fuel rail. With the engine or the fuel in focus, the line carries dashes in the fuel layer’s color. The line’s path here is typical.',
   'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма тут умовна.':
@@ -139,6 +145,7 @@ export const CAR_EN: Record<string, string> = {
   'Як ще буває': 'Other layouts',
   'Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу), звиси й профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.': 'Manufacturers mostly do not publish the layout points (where the engine, tank, radiator and exhaust exit sit), the overhangs or the body profile: they are estimated from drawings and photos.',
   '{value} (оцінка)': '{value} (estimate)',
+  '{value} (не звірено)': '{value} (not verified)',
   'Зчеплення й коробка': 'Clutch and transmission',
   'вільний': 'open',
   'дисковий самоблок': 'plate limited-slip',
@@ -188,7 +195,8 @@ export const CAR_EN: Record<string, string> = {
   'Радіус розвороту': 'Turning radius',
   '{m} м': '{m} m',
   'Повний поворот зовнішнього колеса': 'Outer wheel at full lock',
-  'Кут повного повороту виведено з опублікованого радіуса розвороту й колісної бази.': 'The full-lock angle is derived from the published turning radius and the wheelbase.',
+  'Кут повного повороту виведено з опублікованого розвороту й колісної бази; рульові важелі типові.':
+    'The full-lock angle is derived from the published turning circle and the wheelbase; the steering arms are typical.',
   'Колесо крутиться на маточині, у ній підшипник. Від розміру шини залежить радіус кочення, а з ним і те, скільки обертів двигуна припадає на кілометр за годину на кожній передачі.': 'The wheel turns on a hub with a bearing inside. The tire size sets the rolling radius, and with it how many engine revs go into each km/h in every gear.',
   'Шини спереду': 'Front tires',
   'Шини ззаду': 'Rear tires',
@@ -318,7 +326,7 @@ export const CAR_EN: Record<string, string> = {
   'Передача': 'Gear',
   'Нейтраль': 'Neutral',
   'Педаль гальма': 'Brake pedal',
-  'Гальма': 'Brake',
+  'Гальма': 'Brakes',
   'Пригальмувати ліве колесо': 'Brake the left wheel',
   'Гальмо лівого': 'Brake left',
   'Автозчеплення': 'Auto clutch',
@@ -416,8 +424,8 @@ export const CAR_EN: Record<string, string> = {
     'Impossible moments: {share}% of the lap, {events} events, the longest {long} s, up to {peak}% over an axle’s friction ellipse. At such a moment an axle of the chassis model needs more than it can give. There are two reasons. The body overshoots after turning in or braking hard, which the quasi-static lap does not know. And the lap splits the load transfer between the axles by an estimate from the car’s record, while the chassis model splits it by its own springs and anti-roll bars, so in a long corner and on the way out of it an axle may fall short for several seconds. The model does not cut these moments off.',
   'Коло авто їде лише на заводських шинах: на напівсліках і сліках модель шасі з типовою геометрією й оцінкою центру мас відриває внутрішні колеса або перекидається раніше, ніж відпускають шини.':
     'The car’s lap runs on the factory tires only: on semi-slicks and slicks the chassis model, with typical geometry and an estimated center of mass, lifts its inner wheels or rolls over before the tires let go.',
-  'Притискної сили немає, опір повітря один для всіх швидкостей. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.':
-    'There is no downforce, and the drag is one for all speeds. There are no tire, brake or oil temperatures: the oil stays at 120 °C. There is no ABS or ESC, only the ideal limit of grip.',
+  'Притискної сили немає, а коефіцієнт опору повітря однаковий на всіх швидкостях: сама сила росте з квадратом швидкості. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.':
+    'There is no downforce, and the drag coefficient is the same at all speeds: the force itself grows with the square of speed. There are no tire, brake or oil temperatures: the oil stays at 120 °C. There is no ABS or ESC, only the ideal limit of grip.',
   'Олива рахується для заводського картера, повного рівня й без акумулятора, як на сторінці оливи. Двигун у моделі оливи не нахиляється разом із креном кузова.':
     'The oil is worked out for the factory sump, a full level and no accumulator, as on the oil page. In the oil model the engine does not lean with the body’s roll.',
   'На ×¼ звук вимкнено': 'At ×¼ the sound is off',
@@ -440,7 +448,7 @@ export const CAR_EN: Record<string, string> = {
   'Зубці головної передачі': 'Final drive teeth',
   '{crown} : {pinion}': '{crown}:{pinion}',
   'Блокування під тягою': 'Locking under power',
-  'Блокування під гальмуванням двигуном': 'Locking on overrun',
+  'Блокування під час гальмування двигуном': 'Locking under engine braking',
   '{pct} %': '{pct}%',
   'Попереднє стиснення самоблока виробник не публікує.': 'The maker does not publish the preload of the limited-slip differential.',
   'Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.':
@@ -573,6 +581,8 @@ export const CAR_EN: Record<string, string> = {
     'This device cannot compute the sound of the whole car in time, so it may crackle. Without sound the car drives on just as it was.',
   'Без звуку': 'No sound',
   'Лишити звук': 'Keep the sound',
+  'Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпустіть гальмо трохи, і колеса знову покотяться.':
+    'The wheels are locked and sliding: the model has no ABS, though the real car does. Ease off the brake and they will roll again.',
   // The cards of a drive from the drivetrain designer (stage V9c).
   'Де стоять ці деталі, оцінено за розмірами авто: це привід із конструктора, а не заводський.': 'Where these parts sit is estimated from the car\'s size: this drive comes from the designer, not from the factory.',
   'Цей привід зібрано в конструкторі: тягне лише вісь біля коробки, а її головна передача з диференціалом стоїть у картері коробки.':

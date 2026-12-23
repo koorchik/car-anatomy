@@ -199,6 +199,29 @@ function oilArt(): string {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Inside the cylinder: the flame from the plug over the piston, and the loop of the pressure with its dot.
+
+function cylinderArt(): string {
+  return svg(
+    '0 0 240 140',
+    `
+    <path class="a-fill-dim" d="M28 24 H98 V62 H28 Z" />
+    <g clip-path="url(#art-cylinder-clip)"><circle class="a-hot-soft" cx="63" cy="22" r="33" /><circle class="a-hot" cx="63" cy="22" r="33" /></g>
+    <defs><clipPath id="art-cylinder-clip"><path d="M28 24 H98 V62 H28 Z" /></clipPath></defs>
+    <path class="a-strong" d="M28 134 V24 H98 V134" />
+    <path class="a-line" d="M63 4 V28 M58 28 H68" />
+    <path class="a-strong" d="M31 62 H95 V96 H31 Z" />
+    <path class="a-line" d="M31 70 H95 M31 77 H95" />
+    <path class="a-cool" d="M63 86 L72 134" stroke-width="3" />
+    <path class="a-line" d="M126 14 V122 H228" />
+    <path class="a-fill-body" d="M138 104 C140 40 142 24 148 24 C160 26 172 90 216 104 C190 112 160 116 138 104 Z" />
+    <path class="a-hot" d="M138 104 C140 40 142 24 148 24 C160 26 172 90 216 104 C190 112 160 116 138 104 Z" stroke-width="2.5" />
+    <circle class="a-strong" cx="156" cy="42" r="5" />`,
+    'art-cylinder',
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Cars from the side, facing right: the outline of the body, where the engine sits and which wheels it drives.
 
 interface Body {
@@ -469,13 +492,69 @@ function carDesignerArt(): string {
   );
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The brake: a drilled disc that turns between the pads of its caliper.
+
+function brakeArt(): string {
+  const holes: string[] = [];
+  for (let i = 0; i < 36; i++) {
+    const a = (i * Math.PI) / 18;
+    const r = [35, 42, 49][i % 3]!;
+    holes.push(`<circle class="a-line" cx="${r1(Math.cos(a) * r)}" cy="${r1(Math.sin(a) * r)}" r="1.6" />`);
+  }
+  const bolts = Array.from({ length: 5 }, (_, i) => `<circle class="a-strong" cx="${r1(Math.cos((i * Math.PI * 2) / 5) * 14)}" cy="${r1(Math.sin((i * Math.PI * 2) / 5) * 14)}" r="2.6" />`);
+  return svg(
+    '0 0 240 140',
+    `<g transform="translate(112 70)">
+      <circle class="a-ghost" r="66" />
+      <g class="spin-a">
+        <circle class="a-strong" r="56" />
+        <circle class="a-line" r="29" />
+        <circle class="a-line" r="21" />
+        <circle class="a-line" r="6" />
+        ${holes.join('')}${bolts.join('')}
+      </g>
+      <path class="a-hot a-fill-dark" d="M28 -56 A63 63 0 0 1 28 56 L14 28 A31 31 0 0 0 14 -28 Z" stroke-width="3" />
+      <circle class="a-hot" cx="39" cy="-29" r="7" /><circle class="a-hot" cx="47" cy="0" r="8" /><circle class="a-hot" cx="39" cy="29" r="7" />
+      <path class="a-cool" d="M63 0 H104 V-40 H128" />
+    </g>`,
+    'art-brake',
+  );
+}
+
+/** «How a car works»: a drop of fuel, a piston on its crank, a pair of gears and the wheel, joined by the power's way. */
+function howArt(): string {
+  const steps = [30, 84, 146, 206];
+  return svg(
+    '0 0 240 140',
+    `
+    <path class="a-ghost" d="M4 112 H236" />
+    <path class="a-cool" d="M44 80 H62 M106 80 H118 M172 80 H182" stroke-dasharray="4 4" />
+    <path class="a-hot a-hot-soft" d="M${steps[0]} 56 C${steps[0]! + 16} 78 ${steps[0]! + 14} 94 ${steps[0]} 94 C${steps[0]! - 14} 94 ${steps[0]! - 16} 78 ${steps[0]} 56 Z" />
+    <path class="a-strong" d="M70 34 V74 M98 34 V74 M70 34 H98" />
+    <rect class="a-line a-fill-dark" x="72" y="46" width="24" height="14" rx="2" />
+    <path class="a-line" d="M84 54 L92 88" />
+    <circle class="a-line" cx="84" cy="92" r="14" />
+    <circle class="a-hot a-hot-fill" cx="92" cy="88" r="3" />
+    <circle class="a-strong a-fill-dark" cx="134" cy="80" r="11" stroke-dasharray="4 2.6" />
+    <circle class="a-strong a-fill-dark" cx="158" cy="80" r="17" stroke-dasharray="4 2.6" />
+    <circle class="a-hot a-fill-dark" cx="${steps[3]}" cy="88" r="24" />
+    <circle class="a-line" cx="${steps[3]}" cy="88" r="14" />
+    <path class="a-line" d="M${steps[3]} 74 V102 M${steps[3]! - 14} 88 H${steps[3]! + 14}" />`,
+    'art-how',
+  );
+}
+
 const ARTS: Record<ArtId, () => string> = {
   car: wholeCarArt,
+  how: howArt,
   engine: engineArt,
   gearbox: gearboxArt,
   drivetrain: drivetrainArt,
   suspension: suspensionArt,
+  brake: brakeArt,
   oil: oilArt,
+  cylinder: cylinderArt,
   'engine-designer': engineDesignerArt,
   'gearbox-designer': gearboxDesignerArt,
   'drivetrain-designer': drivetrainDesignerArt,

@@ -40,8 +40,8 @@ export const GEARBOX_SHIFT_LAB_EN: Record<string, string> = {
   '{off} тримає ще трохи після нуля, а {on} вже стискається далі: дві передачі ввімкнені разом і борються одна з одною. Момент на виході провалюється глибше, на {dip} Н·м замість {plainDip}, а муфти гріються сильніше: {heat} кДж замість {plainHeat}.':
     '{off} holds a little past the zero while {on} keeps clamping harder: two gears are engaged at once and fight each other. The output torque dips deeper, by {dip} N·m instead of {plainDip}, and the clutches get hotter: {heat} kJ instead of {plainHeat}.',
   'Комфорт': 'Comfort',
-  'Повільніша фаза моменту й інерційна фаза 0,4 с: ривок лише {jerk} м/с³, але муфта ковзає довше й набирає {heat} кДж тепла.':
-    'A slower torque phase and an inertia phase of 0.4 s: the jerk is only {jerk} m/s³, but the clutch slips longer and takes {heat} kJ of heat.',
+  'Інерційна фаза 0,4 с замість 0,2 с: ривок {jerk} м/с³ проти {plainJerk} у звичайному перемиканні, але муфта ковзає довше й набирає {heat} кДж тепла замість {plainHeat}.':
+    'An inertia phase of 0.4 s instead of 0.2 s: a jerk of {jerk} m/s³ against {plainJerk} in the ordinary shift, but the clutch slips longer and takes {heat} kJ of heat instead of {plainHeat}.',
   'Швидко': 'Quick',
   'Фаза моменту 0,08 с, інерційна 0,15 с: перемикання за {s} с, ривок {jerk} м/с³, тепла лише {heat} кДж. У KAIST та сама картина: швидше перемикання дає більший ривок і менше тепла.':
     'A torque phase of 0.08 s and an inertia phase of 0.15 s: the shift takes {s} s, the jerk is {jerk} m/s³ and the heat only {heat} kJ. KAIST found the same picture: a quicker shift gives more jerk and less heat.',
@@ -52,8 +52,8 @@ export const GEARBOX_SHIFT_LAB_EN: Record<string, string> = {
     '{off} lets go at the start of the torque phase, before {on} holds. Nothing holds the engine and it flares {flare} rpm above the speed of gear {from}, and the output torque dips by {dip} N·m instead of {plainDip}. Then {on} has to take the flare out by slipping: {heat} kJ of heat instead of {plainHeat}.',
   '{off} тримає ще трохи після нуля, а {on} вже стискається далі: обидва зчеплення замкнені на різних передачах і борються одне з одним. Момент на виході провалюється глибше, на {dip} Н·м замість {plainDip}, а диски гріються сильніше: {heat} кДж замість {plainHeat}.':
     '{off} holds a little past zero while {on} keeps clamping: both clutches are closed on different gears and fight each other. The output torque dips deeper, by {dip} N·m instead of {plainDip}, and the plates heat up more: {heat} kJ instead of {plainHeat}.',
-  'Фаза моменту 0,2 с, інерційна 0,4 с: ривок лише {jerk} м/с³, але зчеплення ковзає довше й набирає {heat} кДж тепла.':
-    'A torque phase of 0.2 s, an inertia phase of 0.4 s: a jerk of only {jerk} m/s³, but the clutch slips longer and takes {heat} kJ of heat.',
+  'Фаза моменту 0,08 с замість 0,1 с, інерційна 0,4 с замість 0,2 с: ривок {jerk} м/с³ проти {plainJerk} у звичайному перемиканні, але зчеплення ковзає довше й набирає {heat} кДж тепла замість {plainHeat}.':
+    'A torque phase of 0.08 s instead of 0.1 s, an inertia phase of 0.4 s instead of 0.2 s: a jerk of {jerk} m/s³ against {plainJerk} in the ordinary shift, but the clutch slips longer and takes {heat} kJ of heat instead of {plainHeat}.',
   'Фаза моменту 0,06 с, інерційна 0,12 с: перемикання за {s} с, ривок {jerk} м/с³, тепла лише {heat} кДж. У KAIST та сама картина: швидше перемикання дає більший ривок і менше тепла.':
     'A torque phase of 0.06 s, an inertia phase of 0.12 s: the shift takes {s} s, the jerk is {jerk} m/s³, the heat only {heat} kJ. KAIST shows the same: a quicker shift gives more jerk and less heat.',
   '{from} → {to}: {case}': '{from} → {to}: {case}',

@@ -1,34 +1,35 @@
 // What the pump draws: oil, air or both. The screen's immersion sets the share of oil at the pickup, the suction
 // tube delays it by its own volume, the crank's windage and low inlet pressure add air on top.
 
-import { AERATION_IDLE, AERATION_SPAN, ATM_BAR, CAVITATION_BAR, G, OIL_DENSITY, PICKUP_LOSS_K, PICKUP_SUBMERGED, TUBE_FRICTION } from './constants.ts';
+import { AERATION_IDLE, AERATION_SPAN, ATM_BAR, CAVITATION_BAR, OIL_DENSITY, PICKUP_LOSS_K, PICKUP_SUBMERGED, TUBE_FRICTION } from './constants.ts';
+import { BarAbsolute, G, Litres, PA_PER_BAR, type CrankRpm, type LitresPerS, type Metres, type SceneUnits } from '../shared/units.ts';
 
 /**
- * Share of oil in what enters the screen, 0..1, from how far the surface stands over the top of its bell (scene units)
- * and the bell's height. Clean oil from PICKUP_SUBMERGED over the bell, nothing once the surface is below its rim;
+ * Share of oil in what enters the screen, 0..1, from how far the surface stands over the top of its bell and the
+ * bell's height. Clean oil from PICKUP_SUBMERGED over the bell, nothing once the surface is below its rim;
  * squared because air passes the open part of the screen more easily than oil (estimate).
  */
-export function pickupOil(immersion: number, bell: number): number {
+export function pickupOil(immersion: SceneUnits, bell: SceneUnits): number {
   const share = Math.min(1, Math.max(0, (immersion + bell) / (bell + PICKUP_SUBMERGED)));
   return share * share;
 }
 
 /** Air the crank's windage beats into the oil, as a share of the volume (SAE 2014-01-2786: linear in speed). */
-export const windageAeration = (rpm: number, redline: number, kind: number): number => (AERATION_IDLE + AERATION_SPAN * Math.min(1.2, Math.max(0, rpm / redline))) * kind;
+export const windageAeration = (rpm: CrankRpm, redline: CrankRpm, kind: number): number => (AERATION_IDLE + AERATION_SPAN * Math.min(1.2, Math.max(0, rpm / redline))) * kind;
 
 /**
- * Absolute pressure at the pump's inlet, bar: the atmosphere less the lift from the oil's surface and the loss in the
- * screen and tube at this flow. `lift` in metres, `flow` in L/s, tube diameter and length in metres.
+ * Pressure at the pump's inlet: the atmosphere less the lift from the oil's surface and the loss in the
+ * screen and tube at this flow.
  */
-export function inletPressure(lift: number, flow: number, tubeD: number, tubeL: number): number {
+export function inletPressure(lift: Metres, flow: LitresPerS, tubeD: Metres, tubeL: Metres): BarAbsolute {
   const area = (Math.PI / 4) * tubeD * tubeD;
   const v = flow / 1000 / area;
   const loss = 0.5 * OIL_DENSITY * v * v * (PICKUP_LOSS_K + (TUBE_FRICTION * tubeL) / tubeD);
-  return ATM_BAR - (OIL_DENSITY * G * Math.max(0, lift) + loss) / 1e5;
+  return (ATM_BAR - (OIL_DENSITY * G * Math.max(0, lift) + loss) / PA_PER_BAR) as BarAbsolute;
 }
 
 /** Air that comes out of the oil when the inlet pressure drops below CAVITATION_BAR (estimate: up to 15 %). */
-export const cavitationAeration = (inletBar: number): number => 0.15 * Math.min(1, Math.max(0, (CAVITATION_BAR - inletBar) / 0.3));
+export const cavitationAeration = (inlet: BarAbsolute): number => 0.15 * Math.min(1, Math.max(0, (CAVITATION_BAR - inlet) / 0.3));
 
 /**
  * A pipe that delivers what entered it a volume ago: the suction tube between screen and pump, or the gallery between
@@ -40,9 +41,9 @@ export class DelayLine {
   private head = 0;
   private count = 0;
   private held = 0;
-  readonly volume: number;
+  readonly volume: Litres;
 
-  constructor(volume: number, capacity = 8192) {
+  constructor(volume: Litres, capacity = 8192) {
     this.volume = volume;
     this.values = new Float64Array(capacity);
     this.volumes = new Float64Array(capacity);
@@ -58,7 +59,7 @@ export class DelayLine {
   }
 
   /** Pushes `amount` of `value` in and returns the volume-weighted value that comes out. */
-  push(value: number, amount: number): number {
+  push(value: number, amount: Litres): number {
     const cap = this.values.length;
     if (amount <= 0) return this.count ? this.values[this.head]! : value;
     // Merge with the newest entry when the ring is nearly full: plug flow keeps its average.

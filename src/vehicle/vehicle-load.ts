@@ -146,10 +146,10 @@ export interface VehicleSnapshot {
 }
 
 /**
- * The snapshot's own values ahead of the vehicle's and the control's: the crank's angle and speed, the clock, and the
- * whine's straight-cut switch.
+ * The snapshot's own values ahead of the vehicle's and the control's: the crank's angle and speed, the clock, the
+ * whine's straight-cut switch, and the driver's pedal, which engineRequest() weighs the box's blip against.
  */
-const HEAD = 4;
+const HEAD = 5;
 
 export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly spec: VehicleLoadSpec;
@@ -248,8 +248,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.lap?.beforeControl(this.control, veh.bus, input, this.time, dt);
     // The pedals of whoever drives: the straight's run and the lap's driver ask for their own throttle.
     const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
+    const foot = run?.throttle ?? input.pedal;
     // A driver in the load works a dual-clutch box's lever itself: the box's own map waits.
-    if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, !!this.launch?.on || !!this.lap?.ownGears, run?.throttle ?? input.pedal);
+    if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, !!this.launch?.on || !!this.lap?.ownGears, foot);
     else if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
     const bus = veh.bus;
@@ -264,7 +265,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (this.driveline) {
       const steer = this.chassis instanceof RoadChassis ? this.chassis.car.steer : 0;
       const across = this.chassis instanceof RoadChassis ? this.chassis.car.ay : 0;
-      this.driveline.step(s, run?.throttle ?? input.pedal, this.control.brake, this.chassis.v, dt, bus, steer, this.chassis.ax, across);
+      this.driveline.step(s, foot, this.control.brake, this.chassis.v, dt, bus, steer, this.chassis.ax, across);
     }
     veh.step(dt);
     this.driveline?.afterStep(s, bus, dt);
@@ -485,6 +486,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     values[1] = this.crankSpeed;
     values[2] = this.time;
     values[3] = this.whine?.spur ? 1 : 0;
+    values[4] = this.pedal;
     this.vehicle.snapshot(values, HEAD);
     this.control.snapshot(values, HEAD + this.vehicle.snapshotSize());
     const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();
@@ -507,6 +509,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.crankSpeed = v[1]!;
     this.time = v[2]!;
     if (this.whine) this.whine.spur = v[3] === 1;
+    this.pedal = v[4]!;
     this.vehicle.restore(v, HEAD);
     this.control.restore(v, HEAD + this.vehicle.snapshotSize());
     const o = HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize();

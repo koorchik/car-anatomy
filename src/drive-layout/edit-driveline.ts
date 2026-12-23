@@ -137,7 +137,8 @@ export function defOf(setup: DrivelineSetup): DifferentialDef {
       return { kind: 'plate', lockDrive: setup.lockDrive, lockCoast: setup.lockCoast, ...preload };
     case 'helical':
       return { kind: 'helical', tbr: setup.tbr, ...preload };
-    default:
+    case 'open':
+    case 'locked':
       return { kind: setup.device };
   }
 }

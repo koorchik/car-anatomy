@@ -195,6 +195,7 @@ export class DrivelineOverlays {
   /** One a shaft of the car, in its order. */
   readonly labels: readonly ShaftLabel[];
   private readonly car: OverlayCar;
+  private readonly scale: number;
   private readonly forces: Arrows;
   private readonly circles: Instances;
   private readonly dots: Instances;
@@ -221,8 +222,10 @@ export class DrivelineOverlays {
   private readonly axis = new THREE.Vector3();
   private readonly upright = new THREE.Quaternion();
 
-  constructor(car: OverlayCar) {
+  /** `scale` is scene units a newton, for a scene that needs its forces larger than the site's 1 kN = 40 mm and says so in its legend. */
+  constructor(car: OverlayCar, scale = FORCE_SCALE) {
     this.car = car;
+    this.scale = scale;
     const shaft = arrowShaftGeometry();
     const head = arrowHeadGeometry();
     const flat = overlayMaterial(OVERLAY_WHITE);
@@ -331,7 +334,7 @@ export class DrivelineOverlays {
   private drawWheels(f: OverlayFrame): void {
     const forces = this.shown.forces;
     const circles = this.shown.circles;
-    const scale = FORCE_SCALE * this.gain.forces;
+    const scale = this.scale * this.gain.forces;
     this.circles.begin();
     this.dots.begin();
     let arrows = false;
@@ -426,8 +429,8 @@ export class DrivelineOverlays {
       const x = car.tracksM[axle]! * 5 + BAR.out;
       const z = car.axlesXM[axle]! * 10;
       this.bar(3 * axle, x, 0, z, BAR.side, Math.min(load, rest), parsed.load);
-      this.bar(3 * axle + 1, x, Math.min(load, rest) * FORCE_SCALE, z, BAR.side, Math.abs(load - rest), load > rest ? parsed.loadGained : parsed.loadLost);
-      this.at.set(x, rest * FORCE_SCALE - BAR.tickHeight / 2, z);
+      this.bar(3 * axle + 1, x, Math.min(load, rest) * this.scale, z, BAR.side, Math.abs(load - rest), load > rest ? parsed.loadGained : parsed.loadLost);
+      this.at.set(x, rest * this.scale - BAR.tickHeight / 2, z);
       bars.set(3 * axle + 2, this.matrix.compose(this.at, this.upright, this.size.set(BAR.tick, BAR.tickHeight, BAR.tick)), parsed.loadRest);
     }
     bars.commit();
@@ -435,7 +438,7 @@ export class DrivelineOverlays {
 
   /** Part of a bar from height y up, as tall as the load `n`. */
   private bar(i: number, x: number, y: number, z: number, side: number, n: number, color: THREE.Color): void {
-    const height = n * FORCE_SCALE;
+    const height = n * this.scale;
     if (height < 1e-3) {
       this.bars.hide(i);
       return;

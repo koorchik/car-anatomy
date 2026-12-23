@@ -6,11 +6,12 @@ import { carById } from '../data/cars.ts';
 import { t } from '../i18n/t.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
 import { DIFFERENTIAL_PAGE_CAR, focusForRoute, LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
+import { howBackLabel, stepOfReturn } from './how-steps.ts';
 import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
 
 /** The sections in the order of the top menu. */
-export const MENU_ORDER: readonly SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions'];
+export const MENU_ORDER: readonly SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'];
 
 /** Sections the menu leaves out until they have a page, instead of showing 'coming soon': the car comes with its own stage. */
 const HIDDEN_UNTIL_READY: readonly SectionId[] = ['car'];
@@ -21,6 +22,7 @@ const SECTION_LABELS: Record<SectionId, () => string> = {
   gearboxes: () => t('Коробки передач'),
   drivetrains: () => t('Приводи'),
   suspensions: () => t('Підвіски'),
+  brakes: () => t('Гальма'),
 };
 
 /** The tabs' names, `<section>/<key>` as the registry's pages name them. */
@@ -28,6 +30,7 @@ const TAB_LABELS: Record<string, () => string> = {
   'engines/catalogue': () => t('Каталог'),
   'engines/designer': () => t('Свій двигун'),
   'engines/sump': () => t('Олива на треку'),
+  'engines/cylinder': () => t('Усередині циліндра'),
   'gearboxes/catalogue': () => t('Каталог'),
   'gearboxes/designer': () => t('Своя коробка'),
   // Not a tab: the car mode's keys in the help «?» (src/ui/gearboxes/keys.ts).
@@ -37,7 +40,9 @@ const TAB_LABELS: Record<string, () => string> = {
   'drivetrains/designer': () => t('Свій привід'),
   'suspensions/catalogue': () => t('Каталог'),
   'suspensions/designer': () => t('Своя підвіска'),
+  'brakes/catalogue': () => t('Каталог'),
   'car/overview': () => t('Огляд'),
+  'car/how': () => t('Як працює авто'),
   'car/lift': () => t('На підйомнику'),
   'car/lap': () => t('Коло'),
   'car/drive': () => t('Їзда'),
@@ -49,7 +54,14 @@ const TAB_LABELS: Record<string, () => string> = {
  * The help takes every heading from here (keyContextLabel), so it never shows a context's id.
  */
 const KEY_CONTEXT_LABELS: Record<string, () => string> = {
+  // The route's steps with keys (src/ui/how/how-keys.ts), all under the route's name.
+  'car/how/crank': () => t('Як працює авто'),
+  'car/how/clutch': () => t('Як працює авто'),
+  'car/how/gears': () => t('Як працює авто'),
+  'car/how/differential': () => t('Як працює авто'),
+  'car/how/road': () => t('Як працює авто'),
   'car/centre': () => t('Міжосьовий диференціал'),
+  'drivetrains/pair': () => t('Дві схеми поруч'),
   'gearboxes/automatic': () => t('Гідромеханічний автомат'),
   'gearboxes/automatic/drive': () => t('Гідромеханічний автомат в авто'),
   'gearboxes/cvt': () => t('Варіатор'),
@@ -128,10 +140,14 @@ export function routeEntry(route: Route, sections: readonly SectionEntry[]): Sec
 
 /**
  * 'Back to the car': the overview of the car the visitor came from, with this section's system in focus; the car
- * builder with its kept build when they came from there (ret=car). Null without car= or ret=.
+ * builder with its kept build when they came from there (ret=car); the step of «How a car works» they left (ret=how-<step>),
+ * from the car's own pages too. Null without car= or ret=.
  */
 export function backToCar(route: Route): string | null {
-  if (route.section === 'car' || route.section === 'home' || route.section === 'not-found') return null;
+  if (route.section === 'home' || route.section === 'not-found') return null;
+  const step = stepOfReturn(route.query.ret);
+  if (step && route.page !== 'how') return formatRoute({ section: 'car', page: 'how', path: [step], query: {} });
+  if (route.section === 'car') return null;
   if (route.query.ret === 'car') return formatRoute({ section: 'car', page: 'designer', path: [], query: {} });
   const car = route.query.car;
   if (!car) return null;
@@ -140,8 +156,10 @@ export function backToCar(route: Route): string | null {
   return formatRoute({ section: 'car', page: 'overview', path: [car], query: focus ? { focus } : {} });
 }
 
-/** What the way back says: to the car builder after ret=car (backToCar leads there), to the car otherwise. */
+/** What the way back says: to the step of the route it leads to, to the car builder after ret=car, to the car otherwise. */
 export function backLabel(route: Pick<Route, 'query'>): string {
+  const step = stepOfReturn(route.query.ret);
+  if (step) return howBackLabel(step);
   return route.query.ret === 'car' ? t('← До конструктора авто') : t('← До авто');
 }
 

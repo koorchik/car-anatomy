@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { engineById } from '../src/data/engines.ts';
+import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
 import { sumpCarFor } from '../src/data/sump-cars.ts';
 import { starvationLoad, wearRateAt } from '../src/designer/reliability.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
@@ -17,6 +17,7 @@ import type { WellPlace } from '../src/systems/sump.ts';
 import { simulateLap, type LapTrace } from '../src/vehicle/lap.ts';
 import { idealGearbox } from '../src/vehicle/powertrain.ts';
 import { coeffsFromDrag } from '../src/vehicle/road-load.ts';
+import { BarGauge, CrankRpm, Litres, Metres, MetresPerS2, Millimetres, RadPerS, SceneUnits, Seconds } from '../src/shared/units.ts';
 import { G, TYRES, type VehicleSpec } from '../src/vehicle/vehicle.ts';
 
 /** A lap that holds one speed and one acceleration throughout, for the steady-state checks. */
@@ -49,24 +50,24 @@ function box(W: number, L: number, floor: number, ceil: number, n = 10): PanRegi
 describe('pan volume', () => {
   const r = box(2, 4, -1, 0);
   it('matches the box for a level and for a tilted surface that does not reach the floor', () => {
-    expect(volumeUnder(r, -0.5, 0, 0)).toBeCloseTo(2 * 4 * 0.5, 9);
+    expect(volumeUnder(r, SceneUnits(-0.5), 0, 0)).toBeCloseTo(2 * 4 * 0.5, 9);
     // A tilt about the centre keeps the mean depth while the surface stays clear of floor and lid.
-    expect(volumeUnder(r, -0.5, 0.1, 0.05)).toBeCloseTo(2 * 4 * 0.5, 9);
+    expect(volumeUnder(r, SceneUnits(-0.5), 0.1, 0.05)).toBeCloseTo(2 * 4 * 0.5, 9);
     expect(capacity(r)).toBeCloseTo(8, 9);
   });
 
   it('solves the level back to within 0.1 mm, and never loses volume as the level rises', () => {
     const out = newLevelSolve();
     for (const [h, sx, sz] of [[-0.7, 0, 0], [-0.4, 0.3, -0.1], [-0.95, 0.5, 0.2], [-0.05, -0.2, 0.15]] as const) {
-      const v = volumeUnder(r, h, sx, sz);
-      solveLevel(r, v, sx, sz, -0.5, out);
+      const v = volumeUnder(r, SceneUnits(h), sx, sz);
+      solveLevel(r, v, sx, sz, SceneUnits(-0.5), out);
       expect(Math.abs(volumeUnder(r, out.h, sx, sz) - v)).toBeLessThan(1e-6);
       if (v > 1e-6 && v < capacity(r) - 1e-6) expect(Math.abs(out.h - h)).toBeLessThan(0.001);
       expect(out.iterations).toBeLessThan(20);
     }
     let last = -1;
     for (let h = -1.2; h < 0.2; h += 0.01) {
-      const v = volumeUnder(r, h, 0.4, 0.1);
+      const v = volumeUnder(r, SceneUnits(h), 0.4, 0.1);
       expect(v).toBeGreaterThanOrEqual(last);
       last = v;
     }
@@ -75,10 +76,10 @@ describe('pan volume', () => {
 
 describe('slosh', () => {
   it('has the first-mode frequency of a rectangular tank: 0.854 Hz for 0.4 m and 50 mm', () => {
-    const f = sloshOmega(0.4, 0.05, 9.81) / (2 * Math.PI);
+    const f = sloshOmega(Metres(0.4), Metres(0.05), MetresPerS2(9.81)) / (2 * Math.PI);
     expect(Math.abs(f / 0.854 - 1)).toBeLessThan(0.01);
     // Deep liquid tends to √(g k): 0.4 m long, 1 m deep.
-    expect(sloshOmega(0.4, 1, 9.81)).toBeCloseTo(Math.sqrt((Math.PI * 9.81) / 0.4), 3);
+    expect(sloshOmega(Metres(0.4), Metres(1), MetresPerS2(9.81))).toBeCloseTo(Math.sqrt((Math.PI * 9.81) / 0.4), 3);
   });
 
   it('overshoots a step by exp(-ζπ/√(1-ζ²))', () => {
@@ -86,7 +87,7 @@ describe('slosh', () => {
       const axis = new SloshAxis();
       let peak = 0;
       for (let i = 0; i < 1000; i++) {
-        axis.step(1, 6, zeta, 0.001);
+        axis.step(1, RadPerS(6), zeta, Seconds(0.001));
         peak = Math.max(peak, axis.slope);
       }
       expect(Math.abs((peak - 1) / stepOvershoot(zeta) - 1)).toBeLessThan(0.02);
@@ -149,12 +150,12 @@ describe('oil in circulation', () => {
 
 describe('what the pump gets', () => {
   it('delivers through the tube what entered it a tube volume ago', () => {
-    const line = new DelayLine(0.06);
+    const line = new DelayLine(Litres(0.06));
     line.fill(1);
     const step = 0.002;
     let switched = -1;
     for (let i = 0; i < 100; i++) {
-      const out = line.push(0, step);
+      const out = line.push(0, Litres(step));
       if (switched < 0 && out < 0.5) switched = i;
     }
     expect(Math.abs(switched + 1 - 0.06 / step)).toBeLessThanOrEqual(1);
@@ -165,12 +166,12 @@ describe('what the pump gets', () => {
     const p = oilParams(engine, systems);
     const full = newOilState();
     const half = newOilState();
-    oilStep(p, { rpm: 2000, tempC: T_OIL_TRACK, supply: 1, running: true, live: false }, full);
-    oilStep(p, { rpm: 2000, tempC: T_OIL_TRACK, supply: 0.5, running: true, live: false }, half);
+    oilStep(p, { rpm: CrankRpm(2000), tempC: T_OIL_TRACK, supply: 1, running: true, live: false }, full);
+    oilStep(p, { rpm: CrankRpm(2000), tempC: T_OIL_TRACK, supply: 0.5, running: true, live: false }, half);
     expect(full.reliefOpen).toBe(false);
     expect(half.pressure / full.pressure).toBeCloseTo(0.5, 2);
     // Aeration of 8 % lowers it by 8 %.
-    oilStep(p, { rpm: 2000, tempC: T_OIL_TRACK, supply: 0.92, running: true, live: false }, half);
+    oilStep(p, { rpm: CrankRpm(2000), tempC: T_OIL_TRACK, supply: 0.92, running: true, live: false }, half);
     expect(half.pressure / full.pressure).toBeCloseTo(0.92, 2);
   });
 
@@ -188,26 +189,40 @@ describe('what the pump gets', () => {
 describe('the accumulator', () => {
   it('gives 0.76 L between 5 and 2 bar with a 0.6 bar precharge (3-quart Accusump)', () => {
     const acc = new Accumulator();
-    expect(Math.abs((acc.oilAt(5) - acc.oilAt(2)) / 0.76 - 1)).toBeLessThan(0.01);
+    expect(Math.abs((acc.oilAt(BarGauge(5)) - acc.oilAt(BarGauge(2))) / 0.76 - 1)).toBeLessThan(0.01);
   });
 });
 
 describe('the bearings', () => {
   it('need the centrifugal head of the crank drilling: rising with the square of speed and with the journal size', () => {
-    const r = mainJournalRadius(103.25);
-    const at = (n: number): number => pressureNeed(n, r) - FILM_BAR;
+    const r = mainJournalRadius(Millimetres(103.25), Millimetres(92));
+    const at = (n: number): number => pressureNeed(CrankRpm(n), r) - FILM_BAR;
     expect(at(6000) / at(3000)).toBeCloseTo(4, 6);
-    expect(pressureNeed(6000, mainJournalRadius(110))).toBeGreaterThan(pressureNeed(6000, r));
+    expect(pressureNeed(CrankRpm(6000), mainJournalRadius(Millimetres(110), Millimetres(100)))).toBeGreaterThan(pressureNeed(CrankRpm(6000), r));
+    expect(r * 2000).toBeCloseTo(65, 0);
     // About 1.7 bar at 6000 rpm on an LS's 65 mm journals (½ρω²R²).
     expect(at(6000)).toBeGreaterThan(1.5);
     expect(at(6000)).toBeLessThan(1.9);
+  });
+
+  it('get enough of it at the limiter of every production engine, full of hot oil: a big bore on a short stroke has small journals', () => {
+    for (const page of ENGINES) {
+      for (const { id } of pageChoices(page.id)) {
+        const engine = buildEngine(engineById(id)!);
+        if (engine.isRotary) continue;
+        const spec = engine.spec;
+        const oil = newOilState();
+        oilStep(oilParams(engine, systemsOf(spec)), { rpm: CrankRpm(spec.redlineRpm), tempC: T_OIL_TRACK, supply: 1, scavengeSupply: 1, running: true, live: true }, oil);
+        expect(oil.pressure / pressureNeed(CrankRpm(spec.redlineRpm), mainJournalRadius(Millimetres(spec.bore), Millimetres(spec.stroke))), id).toBeGreaterThan(1);
+      }
+    }
   });
 
   it('survive a one-second dip: full starvation for 1 s at 6000 rpm costs under 3 % of their life', () => {
     const film = new FilmReserve();
     let wear = 0;
     for (let t = 0; t < 1; t += DT) {
-      film.step(0, 2, DT);
+      film.step(BarGauge(0), BarGauge(2), DT);
       wear += wearRateAt(starvationLoad(6000, 1, { margin: 0, reserveLeft: film.left })) * DT;
     }
     expect(wear).toBeGreaterThan(0);

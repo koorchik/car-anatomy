@@ -38,15 +38,17 @@ describe('the car’s modes', () => {
     expect(carMode(parseRoute('#/car/designer'))).toBeNull();
   });
 
-  it('gives the section the tabs of the whole-car plan, the modes in the ModeTabs’ order and the builder last', () => {
+  it('gives the section the tabs of the whole-car plan, the route after the overview, the modes in the ModeTabs’ order and the builder last', () => {
     expect(carTabs('#/car/civic-type-r-fk8').map((tab) => [tab.key, tab.label])).toEqual([
       ['overview', 'Огляд'],
+      ['how', 'Як працює авто'],
       ['lift', 'На підйомнику'],
       ['drive', 'Їзда'],
       ['lap', 'Коло'],
       ['designer', 'Зібрати авто'],
     ]);
-    expect(car.pages!.slice(0, CAR_MODES.length).map((p) => p.key)).toEqual([...CAR_MODES]);
+    // The beginner's route stands right after the overview, which the menu item itself leads to.
+    expect(car.pages!.map((p) => p.key)).toEqual(['overview', 'how', ...CAR_MODES.slice(1), 'designer']);
   });
 
   it('marks the mode shown and leads each tab to that mode of the car shown, or of a car that has it', () => {

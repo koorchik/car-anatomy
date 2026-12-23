@@ -1,6 +1,7 @@
 // Turns a resolved design into the same EngineSpec the catalogue uses, so 3D, sound and charts need no special cases.
 
 import type { Aspiration, EngineSpec, Family, Fuel } from '../engine/spec.ts';
+import type { BreathingCurve } from '../engine/systems-spec.ts';
 import { ruleSchedule, type VariableValves } from '../engine/valve-control.ts';
 import { firingFromCrank, layoutDef } from './crank.ts';
 import { safeCounterweight } from './constraints.ts';
@@ -59,7 +60,7 @@ const primaryLengths = (d: Design): number | number[] => {
 
 /** The figures a spec takes from the performance model. The schedule comes from it only after an engineering change. */
 export type SpecInputs = Pick<Performance, 'events' | 'idleRpm' | 'redlineRpm' | 'revTimeS' | 'roughness' | 'torqueTable' | 'boostLagS' | 'catches'> &
-  Partial<Pick<Performance, 'valvetrain' | 'cruise'>>;
+  Partial<Pick<Performance, 'valvetrain' | 'cruise' | 'points'>>;
 
 /** The same figures for a design on factory calibration, with no need to run the model. */
 const BLOWOFF_LEVEL = { recirculated: 0, soft: 0.35, vented: 1 };
@@ -136,6 +137,13 @@ export function variableValves(d: Design, perf: SpecInputs): VariableValves | un
   };
 }
 
+/** The filling and the knock retard the model has just computed, for the air and the ignition the layers show. */
+const breathingOf = (points: Performance['points']): BreathingCurve => ({
+  rpm: points.map((p) => p.rpm),
+  ve: points.map((p) => p.volumetricEfficiency),
+  retard: points.map((p) => p.knockRetard),
+});
+
 export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
   const rotary = isRotary(d);
   const firing = rotary ? null : firingFromCrank(d, d.throws);
@@ -180,7 +188,7 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
     },
     coverColor: d.coverColor ?? COVER_COLORS[d.layout],
     blockMaterial: d.blockMaterial,
-    systems: systemsOfDesign(d),
+    systems: { ...systemsOfDesign(d), ...(perf.points?.length ? { breathing: breathingOf(perf.points) } : {}) },
     article: { lead: '', how: '', sound: '', pros: [], cons: [], cars: [] },
     timing: rotary
       ? undefined
@@ -196,7 +204,6 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
       intakeM: d.runnerLength / 1000,
       supercharger: d.charger === 'roots' || d.charger === 'centrifugal',
       flywheelKg: d.flywheelKg,
-      vibrationGain: d.balanceShafts === 2 ? 0.2 : d.balanceShafts === 1 ? 0.55 : 1,
       counterweightMm: rotary ? undefined : safeCounterweight(d.bore, d.stroke, d.rodLength),
       reciprocatingKg: rotary ? undefined : reciprocatingMass(d),
       rotatingKg: rotary ? undefined : rotatingMass(d),

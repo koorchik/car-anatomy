@@ -8,7 +8,7 @@ import { effectiveSump } from '../../designer/lubrication.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
-import { TYRE_IDS } from '../../vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS } from '../../vehicle/vehicle.ts';
 import { nextTask } from '../next-task.ts';
 
 const DELAY_MS = 800;
@@ -73,7 +73,7 @@ export class TrackWidget {
     const car = genericCar(d.name, perf.peakPower.powerHp);
     const choice = { kind: effectiveSump(d), oilDeltaL: 0, accumulator: false, place: 'middle' as const };
     const lines: string[] = [];
-    for (const tyre of TYRE_IDS) {
+    for (const tyre of TRACK_TYRE_IDS) {
       const runner = scenario.oilRunner(engine, systems, car, scenario.lapFor(plain, null, car, tyre), choice);
       for (;;) {
         const start = performance.now();

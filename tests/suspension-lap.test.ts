@@ -21,7 +21,8 @@ import { CANONICAL_LAP_LEVEL, newLapSample, sampleLap, simulateLap, timeAtDistan
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { buildTrack, TEST_CIRCUIT, type TrackDef } from '../src/vehicle/track.ts';
 import { lateralPeakN } from '../src/vehicle/tyre.ts';
-import { TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { Metres } from '../src/shared/units.ts';
+import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const recordOf = (c: SumpCar) => {
   const r = CARS[c.car!];
@@ -29,7 +30,7 @@ const recordOf = (c: SumpCar) => {
   return r;
 };
 const designOf = (c: SumpCar) => designFromSpec(engineById(c.engineId)!);
-const hpOf = (c: SumpCar) => engineFacts(c.engineId)?.powerHp ?? null;
+const publishedOf = (c: SumpCar) => engineFacts(c.engineId) ?? null;
 
 const laps = new Map<string, { point: LapTrace; l2: LapTrace; gc: GripChassis }>();
 /** The point lap and the L2 lap of the same car, engine and tyres. */
@@ -37,9 +38,9 @@ function pair(c: SumpCar, tyre: TyreId): { point: LapTrace; l2: LapTrace; gc: Gr
   const key = `${c.car}/${tyre}`;
   let p = laps.get(key);
   if (!p) {
-    const point = pointLapFor(designOf(c), hpOf(c), c.vehicle, tyre);
+    const point = pointLapFor(designOf(c), publishedOf(c), c.vehicle, tyre);
     const gc = gripChassisFor(recordOf(c), TYRES[tyre]);
-    const l2 = transferLap(testTrack(), c.vehicle, TYRES[tyre], lapPowertrain(designOf(c), hpOf(c), c.vehicle), gc);
+    const l2 = transferLap(testTrack(), c.vehicle, TYRES[tyre], lapPowertrain(designOf(c), publishedOf(c), c.vehicle), gc);
     p = { point, l2, gc };
     laps.set(key, p);
   }
@@ -61,8 +62,8 @@ const SEDAN: TypicalCar = {
 describe('the point lap', () => {
   it('is simulateLap without a grip model, the trace bit for bit', () => {
     for (const c of SUMP_CARS) {
-      const point = pointLapFor(designOf(c), hpOf(c), c.vehicle, 'street');
-      const pt = lapPowertrain(designOf(c), hpOf(c), c.vehicle);
+      const point = pointLapFor(designOf(c), publishedOf(c), c.vehicle, 'street');
+      const pt = lapPowertrain(designOf(c), publishedOf(c), c.vehicle);
       const plain = simulateLap(testTrack(), c.vehicle, TYRES.street, pt, { grip: undefined });
       expect(plain.lapTime).toBe(point.lapTime);
       expect(plain.v).toEqual(point.v);
@@ -74,8 +75,8 @@ describe('the point lap', () => {
   it('is no longer the canonical lap: L2 is, since stage C3a, and the oil page laps it', () => {
     expect(CANONICAL_LAP_LEVEL).toBe('L2');
     for (const c of SUMP_CARS) {
-      for (const tyre of TYRE_IDS) {
-        const page = lapFor(designOf(c), hpOf(c), c.vehicle, tyre);
+      for (const tyre of TRACK_TYRE_IDS) {
+        const page = lapFor(designOf(c), publishedOf(c), c.vehicle, tyre);
         const { l2 } = pair(c, tyre);
         expect(page.lapTime, `${c.car} ${tyre}`).toBe(l2.lapTime);
         expect(page.v).toEqual(l2.v);
@@ -96,7 +97,7 @@ describe('the point lap', () => {
 describe('the lap with weight transfer', () => {
   it('never overfills the limiting axle\'s friction ellipse', () => {
     for (const c of SUMP_CARS) {
-      for (const tyre of TYRE_IDS) {
+      for (const tyre of TRACK_TYRE_IDS) {
         const { l2, gc } = pair(c, tyre);
         expect(maxOf(traceUsage(gc, l2)), `${c.car} ${tyre}`).toBeLessThanOrEqual(1.01);
       }
@@ -105,7 +106,7 @@ describe('the lap with weight transfer', () => {
 
   it('holds the lap\'s μ on a steady skidpad and braking straight, as the whole cars the μ comes from do', () => {
     for (const c of SUMP_CARS) {
-      for (const tyre of TYRE_IDS) {
+      for (const tyre of TRACK_TYRE_IDS) {
         const held = steadyLimits(pair(c, tyre).gc);
         expect(held.skidpad / (TYRES[tyre].mu * G), `${c.car} ${tyre}`).toBeCloseTo(1, 6);
         expect(held.braking / (TYRES[tyre].mu * G), `${c.car} ${tyre}`).toBeCloseTo(1, 6);
@@ -115,9 +116,9 @@ describe('the lap with weight transfer', () => {
 
   it('differs from the point lap by what the transfer does beyond those: the driven wheels\' load on the way out', () => {
     for (const c of SUMP_CARS) {
-      const times = TYRE_IDS.map((tyre) => pair(c, tyre).l2.lapTime);
+      const times = TRACK_TYRE_IDS.map((tyre) => pair(c, tyre).l2.lapTime);
       // Within a few per cent of the point lap, and the same car on better tyres is still faster.
-      TYRE_IDS.forEach((tyre, k) => expect(Math.abs(times[k]! / pair(c, tyre).point.lapTime - 1), `${c.car} ${tyre}`).toBeLessThan(0.03));
+      TRACK_TYRE_IDS.forEach((tyre, k) => expect(Math.abs(times[k]! / pair(c, tyre).point.lapTime - 1), `${c.car} ${tyre}`).toBeLessThan(0.03));
       expect(times[1]!).toBeLessThan(times[0]!);
       expect(times[2]!).toBeLessThan(times[1]!);
     }
@@ -170,7 +171,7 @@ describe('the lap with weight transfer', () => {
     };
     const track = buildTrack(def, 1);
     const c = SUMP_CARS[0]!;
-    const pt = lapPowertrain(designOf(c), hpOf(c), c.vehicle);
+    const pt = lapPowertrain(designOf(c), publishedOf(c), c.vehicle);
     const l2 = transferLap(track, c.vehicle, TYRES.street, pt, gripChassisFor(recordOf(c)));
     let crest = 0;
     for (let i = 0; i < track.n; i++) {
@@ -182,7 +183,7 @@ describe('the lap with weight transfer', () => {
 
   it('refuses a chassis fitted to other tyres or another mass', () => {
     const c = SUMP_CARS[0]!;
-    const pt = lapPowertrain(designOf(c), hpOf(c), c.vehicle);
+    const pt = lapPowertrain(designOf(c), publishedOf(c), c.vehicle);
     const street = gripChassisFor(recordOf(c), TYRES.street);
     expect(() => transferLap(testTrack(), c.vehicle, TYRES.slick, pt, street)).toThrow(/street/);
     expect(() => transferLap(testTrack(), c.vehicle, TYRES.street, pt, { ...street, massKg: street.massKg + 100 })).toThrow(/kg/);
@@ -190,7 +191,7 @@ describe('the lap with weight transfer', () => {
 
   it('is computed in a fraction of a second', () => {
     const c = SUMP_CARS[0]!;
-    const pt = lapPowertrain(designOf(c), hpOf(c), c.vehicle);
+    const pt = lapPowertrain(designOf(c), publishedOf(c), c.vehicle);
     const gc = gripChassisFor(recordOf(c));
     const t0 = performance.now();
     transferLap(testTrack(), c.vehicle, TYRES.street, pt, gc);
@@ -201,16 +202,16 @@ describe('the lap with weight transfer', () => {
 describe('friction circles and axle limits', () => {
   it('are the fitted tyre\'s peak at rest: each wheel within its convexity, the four together 0–2 % under it times m·g', () => {
     for (const c of SUMP_CARS) {
-      for (const tyre of TYRE_IDS) {
+      for (const tyre of TRACK_TYRE_IDS) {
         const gc = gripChassisFor(recordOf(c), TYRES[tyre]);
         // Raised over the lap's μ by the fit (lapFitted): the whole car holds μ, each tyre at rest more.
-        const mu = gc.tyre.mu;
+        const mu = gc.tyres[0].mu;
         expect(mu, `${c.car} ${tyre}`).toBeGreaterThanOrEqual(TYRES[tyre].mu);
         const fz = [0, 0, 0, 0];
         wheelLoads(gc, 0, 0, 0, G, fz);
         // A wheel at the mean static load is the tyre's fit exactly.
-        expect(lateralPeakN(gc.tyre.set, (gc.massKg * G) / 4) / ((gc.massKg * G) / 4)).toBeCloseTo(mu, 9);
-        for (const f of fz) expect(Math.abs(lateralPeakN(gc.tyre.set, f) / f / mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
+        expect(lateralPeakN(gc.tyres[0].set, (gc.massKg * G) / 4) / ((gc.massKg * G) / 4)).toBeCloseTo(mu, 9);
+        for (const f of fz) expect(Math.abs(lateralPeakN(gc.tyres[0].set, f) / f / mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
         const rest = axleGripLimit(gc, 0, 0, 0);
         const ratio = (rest.lateralN[0] + rest.lateralN[1]) / (mu * gc.massKg * G);
         expect(ratio, `${c.car} ${tyre}`).toBeLessThanOrEqual(1 + 1e-12);
@@ -239,7 +240,7 @@ describe('friction circles and axle limits', () => {
     const gc = gripChassisOf(chassis);
     expect(gc.transferFrom).toBe('roll-model');
     const rest = axleGripLimit(gc, 0, 0, 0);
-    expect((rest.lateralN[0] + rest.lateralN[1]) / (gc.tyre.mu * gc.massKg * G)).toBeGreaterThan(0.99);
+    expect((rest.lateralN[0] + rest.lateralN[1]) / (gc.tyres[0].mu * gc.massKg * G)).toBeGreaterThan(0.99);
     expect(steadyLimits(gc).skidpad / (TYRES.street.mu * G)).toBeCloseTo(1, 6);
   });
 
@@ -329,13 +330,13 @@ describe('time at distance', () => {
     const length = point.t.length * ds;
     const s = newLapSample();
     for (const trace of [point, l2]) {
-      expect(timeAtDistance(trace, 0)).toBe(0);
-      expect(timeAtDistance(trace, 100 * ds)).toBeCloseTo(trace.t[100]!, 9);
-      expect(timeAtDistance(trace, length + 100 * ds)).toBeCloseTo(trace.t[100]!, 9);
-      expect(timeAtDistance(trace, length - 1e-6)).toBeCloseTo(trace.lapTime, 4);
+      expect(timeAtDistance(trace, Metres(0))).toBe(0);
+      expect(timeAtDistance(trace, Metres(100 * ds))).toBeCloseTo(trace.t[100]!, 9);
+      expect(timeAtDistance(trace, Metres(length + 100 * ds))).toBeCloseTo(trace.t[100]!, 9);
+      expect(timeAtDistance(trace, Metres(length - 1e-6))).toBeCloseTo(trace.lapTime, 4);
       let last = -1;
       for (let d = 0; d < length; d += 37.3) {
-        const t = timeAtDistance(trace, d);
+        const t = timeAtDistance(trace, Metres(d));
         expect(t).toBeGreaterThan(last);
         last = t;
         sampleLap(trace, t, s);
@@ -343,6 +344,6 @@ describe('time at distance', () => {
       }
     }
     // The two levels reach the same point of the track at different times: that is why pages pass ls=, not a time.
-    expect(Math.abs(timeAtDistance(l2, length / 2) - timeAtDistance(point, length / 2))).toBeGreaterThan(0.1);
+    expect(Math.abs(timeAtDistance(l2, Metres(length / 2)) - timeAtDistance(point, Metres(length / 2)))).toBeGreaterThan(0.1);
   });
 });

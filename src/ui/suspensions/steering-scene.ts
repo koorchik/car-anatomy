@@ -24,6 +24,7 @@ import { RIG_HEAVE_M, splitMuPull, splitMuWith, SteeringRig, TORQUE_MAX_G } from
 import { axleOf, BOX_GEARS, KNUCKLES, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { editChassis } from '../../suspension-designer/edit.ts';
 import { specCorner } from '../../suspension-designer/page-cars.ts';
+import { publishedSteering } from '../../suspension-designer/car-steering.ts';
 import { knuckleRows, steeringCar, type KnuckleRow, type SteeringCar } from '../../suspension-designer/steering-cars.ts';
 import { chassisToSpec } from '../../suspension-designer/to-spec.ts';
 import type { PageChoice } from './pages.ts';
@@ -81,7 +82,7 @@ export const steeringToolsHtml = (): string => `<label class="tool susp-steer-to
 /** The scene's dash: the plan, the chart and the numbers. */
 export const steeringDashHtml = (): string => `<footer class="susp-dash susp-steer-dash" id="susp-steer-dash" hidden>
       <section class="susp-dash-chart susp-steer-plan">
-        <canvas id="susp-steer-plan" role="img" aria-label="${t('Авто згори: кути передніх коліс, лінії їхніх осей до центрів повороту на лінії заднього моста й кола, якими котяться колеса')}"></canvas>
+        <canvas id="susp-steer-plan" role="img" aria-label="${t('Авто згори: кути передніх коліс, лінії їхніх осей до лінії заднього моста, спільний центр повороту й кола, якими котяться колеса')}"></canvas>
       </section>
       <section class="susp-dash-chart">
         <div class="segmented susp-steer-chart" role="group" aria-label="${t('Графік')}" id="susp-steer-chart">
@@ -148,6 +149,7 @@ export const steeringAboutHtml = (): string => `<section class="susp-only-steeri
 export const steeringArticleHtml = (): string => `<article class="susp-steer-article">
       <h3>${t('Як колеса слухаються керма')}</h3>
       <p>${t('Внутрішнє колесо в повороті йде меншим колом, тож має повернутися на більший кут. Якщо кожне колесо котиться без бокового ковзання, лінії їхніх осей сходяться в одній точці на лінії заднього моста: це і є умова Аккермана. Рульові важелі, нахилені до середини заднього моста, дають її приблизно, а частку Аккермана сцена міряє на упорі.')}</p>
+      <p>${t('Коли лінії осей не сходяться, авто котиться навколо спільного центра між ними, а обидві шини трохи ковзають убік. Тому діаметр розвороту залежить від обох коліс: якщо внутрішнє повернуте менше, ніж треба, коло стає більшим. Модель міряє його по середині зовнішньої передньої шини, а коло «від бордюру до бордюру» на ширину шини більше.')}</p>
       <p>${t('Вісь повороту колеса нахилена назад (кастер) і до середини авто. Тому на повороті зовнішнє колесо нахиляється верхом усередину, а ніс авто трохи піднімається: вага прагне його опустити й повертає кермо до центру.')}</p>
       <p>${t('На кермо тиснуть бічна сила на плечі механічного виносу (кастер виносить вісь уперед плями контакту) і стабілізуючий момент шини, який зручно описати пневматичним виносом: точка прикладання сили в плямі зміщена назад. Біля межі зчеплення пневматичний винос зникає, і кермо легшає.')}</p>
       <h3>${t('Механізми')}</h3>
@@ -402,6 +404,12 @@ export class SteeringScene {
           : basis === 'before-electric'
             ? t('Підсилювач гідравлічний: електричних тоді ще не було, а чи стояв гідравлічний на цьому авто, не звірено.')
             : t('Механізм і підсилювач для цього авто не звірено: стоять типові.'),
+        {
+          ratio: t('Передатне число керма й діаметр розвороту цього авто опубліковані.'),
+          turns: t('Оберти керма від упору до упору й діаметр розвороту цього авто опубліковані, а передатне число виходить із моделі.'),
+          circle: t('Діаметр розвороту цього авто опубліковано, а передатне число типове.'),
+          none: t('Передатне число й кут повного повороту теж типові, тож справжній діаметр розвороту може бути іншим.'),
+        }[publishedSteering(design.car) ?? 'none'],
       );
     }
     $('susp-steer-car').textContent = `${[what, gearLabel(a.steeringGear), name].join(' · ')}.${notes.length ? ` ${notes.join(' ')}` : ''}`;
@@ -514,7 +522,7 @@ export class SteeringScene {
       )
       .join('');
     const table = `<table class="susp-steer-table"><thead><tr><th scope="col">${t('Кулак')}</th><th scope="col">${t('Плече на осі колеса')}</th><th scope="col">${t('Тяга під газом {g} g', { g: fmt(STEER_LEVEL_G, 1) })}</th></tr></thead><tbody>${body}</tbody></table>`;
-    const note = `<p class="susp-note">${t('За даними Ford, у звичайної стійки Focus і Mondeo плече 50–75 мм, у RevoKnuckle 20–30 мм; JTEKT дає для своєї стійки 68,6 мм. Honda свого числа для Civic Type R не публікує: плече «на двох осях» — оцінка, половина звичайного, у межах 30–40 мм її патенту US8205900B1. Подвійні важелі — типова геометрія конструктора.')} ${t('Шарнір рульової тяги модель лишає там, де його виміряла JTEKT, тож із віссю повороту ближче до колеса рульовий важіль стоїть до неї під іншим кутом: частка Аккермана й діаметр розвороту від цього падають. Це наслідок моделі, а не виміряна властивість цих кулаків.')}</p>`;
+    const note = `<p class="susp-note">${t('За даними Ford, у звичайної стійки Focus і Mondeo плече 50–75 мм, у RevoKnuckle 20–30 мм; JTEKT дає для своєї стійки 68,6 мм. Honda свого числа для Civic Type R не публікує: плече «на двох осях» — оцінка, половина звичайного, у межах 30–40 мм її патенту US8205900B1. Подвійні важелі — типова геометрія конструктора.')} ${t('Шарнір рульової тяги модель лишає там, де його виміряла JTEKT, тож із віссю повороту ближче до колеса рульовий важіль стоїть до неї під іншим кутом: частка Аккермана від цього падає, а діаметр розвороту змінюється мало. Це наслідок моделі, а не виміряна властивість цих кулаків.')}</p>`;
     return head + table + note;
   }
 

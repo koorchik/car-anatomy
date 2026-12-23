@@ -7,6 +7,9 @@
 // The road load is the EPA coast-down of the US car, the same engine, gearbox and final drive (4.06). Ford's own Cd is
 // 0.35 (its release of March 2015), without a frontal area, so the record needs no `aero`.
 //
+// The height of the centre of mass follows from NHTSA's rollover risk of the RS itself, 11.1 %, a static stability
+// factor of 1.40 (cg-height.ts).
+//
 // Not published, so estimates: the weight split (59 % in front, between the Civic Type R's 62 and what the rear drive
 // adds behind), the ground clearance, how the 1743 mm beyond the wheelbase split into the overhangs, the side profile
 // from the silhouette, and the timing end on the car's right, usual for Ford's transverse four-cylinder engines.
@@ -26,7 +29,7 @@ export const CAR: CarRecord = {
   massKg: 1599,
   massBasis: 'eu',
   drive: 'awd',
-  body: { frontShare: 0.59, cgHeightM: null, wheelbaseM: 2.647, trackFrontM: 1.564, trackRearM: 1.539, inertia: null, seat: null },
+  body: { frontShare: 0.59, cgHeightM: 0.55, cgKnown: { method: 'ssf', factor: 1.4, ratedCar: 'Ford Focus RS 2017' }, wheelbaseM: 2.647, trackFrontM: 1.564, trackRearM: 1.539, inertia: null, seat: null },
   tyre: { size: '235/35 R19', id: 'street' },
   roadLoad: { a: 129.35, b: 3.4329, c: 0.45785, source: 'EPA test car list MY2017 (17tstcar-2018-05-30.xlsx): Focus RS, 2.3 L, 6MT, vehicle GDH2-2.3-F-876; the list codes its drive as front' },
   aero: null,

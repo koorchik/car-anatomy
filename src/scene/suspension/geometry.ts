@@ -159,9 +159,9 @@ export function tyreProfile(freeR: number, rimR: number, width: number, beadWidt
 /**
  * Wheel rim as a thin shell of revolution, [radius, axial], a loop with the tyre side first (towards +axial, so its
  * normals face out): inboard flange, bead seat, drop centre, outboard bead seat and flange, then back along the inside
- * of the barrel. Scene units.
+ * of the barrel. Scene units. `well` is how deep the drop centre goes: a wheel made round big brakes has a shallower one.
  */
-export function rimProfile(rimR: number, rimWidth: number): Array<[number, number]> {
+export function rimProfile(rimR: number, rimWidth: number, well = 0.25): Array<[number, number]> {
   const h = rimWidth / 2;
   const t = 0.06; // 6 mm shell
   const flange = rimR + 0.2;
@@ -171,16 +171,16 @@ export function rimProfile(rimR: number, rimWidth: number): Array<[number, numbe
     [flange + 0.01, -h],
     [rimR + 0.02, -h + 0.03],
     [rimR, -h + 0.15],
-    [rimR - 0.25, -h + 0.4],
-    [rimR - 0.25, h - 0.8],
+    [rimR - well, -h + 0.4],
+    [rimR - well, h - 0.8],
     [rimR, h - 0.55],
     [rimR, h - 0.03],
     [flange, h - 0.01],
     [flange + 0.01, h + 0.03],
     [flange - 0.02, h + 0.06],
     [rimR - t, h + 0.04],
-    [rimR - t - 0.25, h - 0.6],
-    [rimR - t - 0.25, -h + 0.45],
+    [rimR - t - well, h - 0.6],
+    [rimR - t - well, -h + 0.45],
     [rimR - t, -h - 0.03],
   ];
 }

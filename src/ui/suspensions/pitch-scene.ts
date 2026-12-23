@@ -303,7 +303,7 @@ export class PitchScene {
       design,
       carId,
       name: choice.car ? choice.car.link.name : pageName(choice.page.id),
-      propshaft: hasPropshaft(design, carId, choice.car ? null : choice.page.id),
+      propshaft: hasPropshaft(design, choice.car, choice.car ? null : choice.page.id),
     };
   }
 
@@ -385,7 +385,7 @@ export class PitchScene {
       : base.carId
         ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: base.name })
         : t('Типове авто сторінки «{page}» (оцінка): маса, центр мас і геометрія типові.', { page: base.name });
-    const brakes = t('Частка гальм спереду {pct} % (оцінка; виробники її не публікують).', { pct: fmt(Math.round(b.own.spec.longitudinal.brakeFront * 100), 0) });
+    const brakes = t('Частка гальм спереду {pct} %: оцінка за вагою осей на гальмуванні 0,8 g, бо виробники її не публікують.', { pct: fmt(Math.round(b.own.spec.longitudinal.brakeFront * 100), 0) });
     // The propshaft's torque is the drive force over the final drive: say where its ratio comes from.
     const ratio = !base.propshaft
       ? ''

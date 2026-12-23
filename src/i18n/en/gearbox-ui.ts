@@ -103,7 +103,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
     '{n} meshes: the reverse pairs through the idler and the final drive; the wheels turn backward',
   'Попередня': 'Previous',
   'Наступна': 'Next',
-  'Коробки цієї компоновки': 'Transmissions of this layout',
   // The car mode (stage K3a).
   'Режим': 'Mode',
   'В авто': 'In the car',
@@ -116,7 +115,7 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'ковзає': 'slipping',
   'розімкнене': 'disengaged',
   'Педаль гальма': 'Brake pedal',
-  'Гальма': 'Brake',
+  'Гальма': 'Brakes',
   'Колесо й дорога': 'Wheel and road',
   'колесо {wheel} · дорога {road} км/год ·': 'wheel {wheel} · road {road} km/h ·',
   'ковзання {slip} %': 'slip {slip}%',
@@ -386,4 +385,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Кардан і ШРУС': 'Driveshaft and CV joint',
   'Повний привід → розділ «Приводи»': 'All-wheel drive → the Drivetrains section',
   'Міжосьові диференціали, муфти й роздавальна коробка': 'Center differentials, couplings and a transfer case',
+  'ABS у моделі немає: гальмо до підлоги блокує колеса, навіть якщо справжнє авто має ABS.':
+    'The model has no ABS: the brake to the floor locks the wheels even where the real car has ABS.',
 };

@@ -4,20 +4,20 @@
 // any Driveline, stage V2a) goes the same way, with the control of what sits between its axles beside the gearbox's.
 
 import { GEAR_TRIM } from '../audio/gear-trim.ts';
-import { peakTorque } from '../engine/torque-map.ts';
+import { fullLoadNm, peakTorque } from '../engine/torque-map.ts';
+import { brakeFrontShare } from '../vehicle/brake-share.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { CRANK_SLOT, type VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
-import { fullLoadNm } from './automatic-car.ts';
 import { dctControlSpecOf, gearParts, isDualClutch, PROPSHAFT, type CarDrive } from './car-model.ts';
 import { shiftMap } from './control/automatic.ts';
 import type { DctCarSpec } from './control/dct-car.ts';
 import { DCT_SLEEVE_N } from './control/dct.ts';
 import type { ManualSpec } from './control/manual.ts';
 import {
-  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR, REAR_SHAFT, type AwdDrive,
+  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, couplingIds, FRONT, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR, REAR_SHAFT, type AwdDrive,
 } from './awd.ts';
 import { brakeControlSpec } from './control/brakes.ts';
 import { NOTHING_BETWEEN, type DrivelineControlSpec, type VectoringAxleSpec } from './control/driveline.ts';
@@ -35,16 +35,14 @@ import { RUN } from './runs.ts';
  * hold more, so on them a floored pedal stops short of the limit. The car's own brakes are not in the data.
  */
 export const BRAKE_FLOORED_G = 1.2;
-/** Deceleration at which the brake balance matches the axle loads, in g [estimate: a typical design point]. */
-const BALANCE_G = 0.8;
 
 /**
  * Brake torque each wheel holds with the pedal floored, N·m: BRAKE_FLOORED_G of the car's weight at the tyres, split
- * front to rear as the axle loads are at BALANCE_G (static share plus the transfer h/L·a/g).
+ * front to rear by the site's one rule (brakeFrontShare).
  */
 export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>): number[] {
   const { car } = cd;
-  const front = Math.min(0.9, car.body.frontShare + (cgHeightM(car) / car.body.wheelbaseM) * BALANCE_G);
+  const front = brakeFrontShare(car.body.frontShare, cgHeightM(car), car.body.wheelbaseM);
   const force = BRAKE_FLOORED_G * drivingMassKg(car) * G;
   const at = (i: number) => (force * (i === FL || i === FR ? front : 1 - front) * cd.radius[i]!) / 2;
   return [at(FL), at(FR), at(RL), at(RR)];
@@ -103,9 +101,12 @@ function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: Manual
     limitRpm: cd.map.limitRpm,
     fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
   });
+  // Ahead of the final drives the output is a shaft of the box, which turns that much faster and against the crank.
+  const ahead = control.gears[0]!.ratio < 0;
+  const perOutput = ahead && 'awd' in cd ? (-radiusM * cd.gears[0]!.ratio) / overallRatio(cd, cd.gears[0]!.name) : radiusM;
   const undriven = [FL, FR, RL, RR].filter((i) => !driven.includes(i)) as [number, number];
   return {
-    ...control, manual, map, radiusM, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
+    ...control, manual, map, radiusM: perOutput, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
     idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm,
   };
 }
@@ -125,7 +126,7 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): Drivel
   let coupling: DrivelineControlSpec['coupling'] = null;
   if (device.kind === 'coupling') {
     const { kind: _, ...def } = device;
-    coupling = { def, ids: { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR } };
+    coupling = { def, ids: couplingIds(ad) };
   }
   const hot = humpOf(ad.centre);
   const { partTime } = ad.centre;

@@ -27,11 +27,14 @@ import { AxleUnit } from './axle-unit.ts';
 import { drivelineBody, leanBody, type DrivelineBody } from './car-body.ts';
 import { buildCentreBody, type CentreTurn, type CentreUnitBody } from './centre-bodies.ts';
 import { isElectric, planElectric, type ElectricInputs } from './electric-plan.ts';
+import { GearboxCoupling } from './gearbox-coupling.ts';
 import { FreewheelHub } from './hub-unit.ts';
 import { MotorUnit, type MotorMaterials } from './motor-unit.ts';
 import { planDriveline, type CarPlan, type CentrePlan, type DrivelineInputs } from './plan.ts';
 import { PowerUnit } from './power-unit.ts';
+import type { TorqueStep, UnitName } from './torque-path.ts';
 import { ShaftUnit } from './shaft-unit.ts';
+import { SideGears } from './side-gears.ts';
 import { CENTRE_AHEAD_MM, DrivelineTrain, TRANSFER_AHEAD_MM, type TrainKit } from './train.ts';
 
 export interface DrivelineModelOptions {
@@ -50,8 +53,6 @@ const REGEN_GLOW = new THREE.Color(MOTOR_POWER.regen).multiplyScalar(2.5);
 /** The body draws after everything inside it. */
 const BODY_ORDER = 60;
 
-type UnitName = 'front' | 'power' | 'centre' | 'prop-front' | 'prop-rear' | 'rear';
-
 export class DrivelineModel extends DrivelineTrain implements SceneModel<DrivelineFrame> {
   readonly plan: CarPlan;
   /** Denser than on the bare driveline: these cases stand inside a glass body. */
@@ -68,6 +69,11 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   private readonly units = new Map<UnitName, { group: THREE.Group; x: number }>();
   private readonly lockable: boolean;
   private readonly coupled: boolean;
+  /** The coupling hangs on the nose of its axle, at the end of a shaft that turns with the other one. */
+  private readonly atAxle: boolean;
+  /** The coupling behind the gearbox, and the gears of a shaft beside it. */
+  private pack: GearboxCoupling | null = null;
+  private sideGears: SideGears | null = null;
   /** One per wheel with a clutch of its own (FL, FR, RL, RR): its steel plates glow with the clamp. */
   private readonly sideClutches: Array<THREE.MeshStandardMaterial | null> = [null, null, null, null];
   private readonly bodies = new Map<CentreBody, CentreUnitBody>();
@@ -86,6 +92,7 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     this.plan = plan;
     this.lockable = plan.centre?.lock ?? false;
     this.coupled = plan.centre?.kind === 'coupling';
+    this.atAxle = this.coupled && !plan.centre?.atGearbox;
     const kit = this.kit();
     // The engine and the gearbox, by the crankshaft's front end of the record or of the plan.
     if ('placed' in plan && 'engine' in inputs) {
@@ -96,15 +103,18 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     if (plan.centre) {
       this.parent = this.place('centre', plan.centre.at[0]);
       if (plan.centre.kind === 'through') this.buildThrough(plan.centre);
+      else if (plan.centre.atGearbox) this.pack = this.buildPack(kit, plan.centre, 'coupling');
       else this.buildCentre({ ...plan.centre, kind: plan.centre.kind, stub: !this.coupled, toFront: plan.centre.hung === 'front', ...(plan.centre.body === 'dog' ? { slim: 'dog-housing' } : {}) });
       if (plan.centre.bevelBox) this.buildTransferGears(plan);
     }
     if (plan.centre && plan.centre.kind !== 'through') this.buildBodies(kit, plan.centre, options.centres ?? []);
     else if (options.centres?.length) throw new Error(`${inputs.driveline.car}: ${plan.centre ? 'one shaft to both axles' : 'motors' in plan ? 'a car with motors' : 'one driven axle'} has nothing between the axles`);
-    for (const { axle, chain, radiusMm } of plan.shafts) {
+    for (const { axle, chain, radiusMm, forward } of plan.shafts) {
       const name = `prop-${axle}` as const;
       const on = this.place(name, (chain.start[0] + chain.end[0]) / 2);
-      this.shafts[axle] = new ShaftUnit(kit, on, chain, radiusMm, name, this.propMaterials[axle], this.lockMaterial);
+      this.shafts[axle] = new ShaftUnit(kit, on, chain, radiusMm, forward ? `front-${forward}` : name, this.propMaterials[axle], this.lockMaterial);
+      const way = plan.centre?.forward;
+      if (forward && way?.kind === 'side') this.sideGears = new SideGears(kit, on, way, this.propMaterials[axle]);
     }
     const alloy = this.alloy();
     const marker = this.marker();
@@ -181,9 +191,22 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     const { group } = this.along(from, [from[0] + (centre.hung === 'front' ? 1 : -1), from[1], from[2]]);
     for (const body of wanted) {
       if (coupling && body !== 'viscous') throw new Error(`a ${body} centre stands behind the gearbox, not on the nose of an axle`);
+      if (centre.atGearbox) {
+        this.bodies.set(body, this.buildPack(kit, centre, 'viscous'));
+        continue;
+      }
       const frontOutput = out && ([(at[1] - out[1]) * 1000, (out[2] - at[2]) * 1000, (at[0] - out[0]) * 1000] as const);
-      this.bodies.set(body, buildCentreBody(body, kit, group, { hung: coupling !== null, frontOutput }));
+      this.bodies.set(body, buildCentreBody(body, kit, group, { hung: coupling !== null, frontOutput, beside: centre.forward?.kind === 'side' }));
     }
+  }
+
+  /** The unit that brings in the second axle right behind the gearbox, the car's own or a viscous one in its place. */
+  private buildPack(kit: TrainKit, centre: CentrePlan, body: 'coupling' | 'viscous'): GearboxCoupling {
+    const { at, hung, forward } = centre;
+    const pack = new GearboxCoupling(kit, { hung: hung!, forward: forward!.kind, body });
+    pack.group.visible = body === 'coupling';
+    this.along(at, [at[0] - 1, at[1], at[2]]).group.add(pack.group);
+    return pack;
   }
 
   /**
@@ -303,14 +326,19 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   private turnCentre(frame: DrivelineFrame): void {
     const shown = this.bodyOf(frame);
     if (shown !== this.shown) this.showBody(shown, frame);
-    const body = shown && this.bodies.get(shown);
+    const body = shown ? this.bodies.get(shown) : this.pack;
     if (!body) return;
     // A viscous unit beside the gears stands where the driver's lock of the car's own centre would.
     if (this.lockCollar) this.lockCollar.visible = false;
     const { axles, centreCase } = frame.angles;
     const hung = this.plan.centre!.hung;
     const turn = this.centreTurn;
-    if (hung) {
+    if (this.plan.centre!.atGearbox) {
+      // Every shaft here turns with the pinion it goes to, by the drawn teeth, so that they stay in step with the axles.
+      turn.front = this.axles[0]!.ratio * axles[0]!.diffCase;
+      turn.rear = this.axles[1]!.ratio * axles[1]!.diffCase;
+      turn.drive = hung === 'rear' ? turn.front : turn.rear;
+    } else if (hung) {
       // Seen along the way the shaft runs, like the shaft itself (spinSign).
       const a = hung === 'front' ? 0 : 1;
       const { spinSign, ratio } = this.axles[a]!;
@@ -328,6 +356,7 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   private showBody(shown: CentreBody | null, frame: DrivelineFrame): void {
     this.shown = shown;
     for (const [name, body] of this.bodies) body.group.visible = name === shown;
+    if (this.pack) this.pack.group.visible = shown === null;
     if (this.couplingShell) this.couplingShell.userData.part = this.key(shown === 'viscous' ? 'viscous-housing' : 'coupling');
     if (this.lockCollar && !shown) this.lockCollar.visible = ['open', 'locked'].includes(this.centreMode(frame) ?? '');
   }
@@ -363,7 +392,8 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     const { axles } = frame.angles;
     this.turnCentre(frame);
     this.axles.forEach((axle, a) => {
-      if (axle) axle.turn(axles[a]!, frame.devices?.[a] ?? undefined);
+      const { wheels } = frame.angles;
+      if (axle) axle.turn(axles[a]!, frame.devices?.[a] ?? undefined, wheels[2 * a]!, wheels[2 * a + 1]!, frame.decoupled);
       this.motors[a]?.turn(axles[a]!.diffCase);
       const materials = this.motorMaterials[a];
       if (!materials) return;
@@ -382,8 +412,11 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
       const a = which === 'front' ? 0 : 1;
       const unit = this.axles[a]!;
       // The shaft turns with the pinion it drives, by the drawn teeth; ahead of a coupling it has a speed of its own.
-      const angle = this.coupled ? axles[a]!.prop : unit.ratio * axles[a]!.diffCase;
-      shaft.turn(unit.spinSign * angle);
+      const angle = this.atAxle ? axles[a]!.prop : unit.ratio * axles[a]!.diffCase;
+      // Its gears turn a shaft beside the gearbox the other way.
+      const aside = which === 'front' && this.sideGears !== null;
+      shaft.turn(unit.spinSign * (aside ? -angle : angle));
+      if (aside) this.sideGears!.turn(angle);
     }
   }
 
@@ -394,6 +427,22 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     const rise = axle.lift((wheel % 2) as 0 | 1, height);
     this.leanWheels(a, axle.roll);
     this.shafts[a === 0 ? 'front' : 'rear']?.lift(rise);
+  }
+
+  /** The meshes of a step of torquePath(this.plan) that show now: its parts in its unit, on its side of the car. */
+  stepMeshes({ unit, parts, side }: TorqueStep): THREE.Mesh[] {
+    const found: THREE.Mesh[] = [];
+    this.group.updateWorldMatrix(true, true);
+    const keys = new Set(parts.map((part) => this.key(part)));
+    const box = new THREE.Box3();
+    this.units.get(unit)?.group.traverseVisible((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || !keys.has(String(mesh.userData.part))) return;
+      // The car's right is +X of its own frame: the car may stand beside another one.
+      if (side && this.group.worldToLocal(box.setFromObject(mesh).getCenter(new THREE.Vector3())).x > 0 !== (side === 'right')) return;
+      found.push(mesh);
+    });
+    return found;
   }
 
   // ---- What the tests read ----

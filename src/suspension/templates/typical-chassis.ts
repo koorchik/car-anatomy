@@ -21,6 +21,8 @@ import { SOLID_TYPICAL, solidAxle } from './solid-axle.ts';
 import { add, scale, sub, unit } from '../vec.ts';
 import { tyreVertical, type TyreChoice } from '../../vehicle/tyre-data.ts';
 import { estimateInertia } from '../../vehicle/body-estimate.ts';
+import { brakeFrontShare } from '../../vehicle/brake-share.ts';
+import type { VehicleBody } from '../../vehicle/car.ts';
 import { coeffsFromDrag } from '../../vehicle/road-load.ts';
 import { GENERIC_CAR } from '../../vehicle/constants.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from '../wheel-forces.ts';
@@ -35,9 +37,6 @@ const BAR_INSIDE_TRACK_M = 0.5;
 /** Damping ratio of the typical cars: the «comfort» preset of the bump scene (OptimumG). */
 const TYPICAL_ZETA = 0.25;
 
-/** Brake balance of a typical road car, share on the front axle: the working figure of docs/research/suspensions.md
- *  (2.2, β_f ≈ 0.7), an estimate. */
-export const TYPICAL_BRAKE_FRONT = 0.7;
 /** Final drive of a typical car: an estimate, it only scales a live axle's propshaft torque. */
 export const TYPICAL_FINAL_DRIVE = 3.5;
 
@@ -62,11 +61,11 @@ export interface ChassisIntent {
   longitudinal?: Partial<ChassisLongitudinal>;
 }
 
-/** A typical car's brakes, drive and road load: outboard brakes at the typical balance, the drive split evenly when both
+/** A typical car's brakes, drive and road load: outboard brakes shared as the axles' loads ask (brake-share.ts), the drive split evenly when both
  *  axles are driven, the generic car's drag and rolling resistance, the drag at the estimated height. */
-export function typicalLongitudinal(massKg: number): ChassisLongitudinal {
+export function typicalLongitudinal(massKg: number, body: Pick<VehicleBody, 'frontShare' | 'cgHeightM' | 'wheelbaseM'>): ChassisLongitudinal {
   return {
-    brakeFront: TYPICAL_BRAKE_FRONT,
+    brakeFront: brakeFrontShare(body.frontShare, body.cgHeightM, body.wheelbaseM),
     brakeInboard: [false, false],
     driveFront: 0.5,
     finalDrive: TYPICAL_FINAL_DRIVE,
@@ -137,7 +136,7 @@ export function chassisOf(it: ChassisIntent): ChassisSpec {
       tyreRadiusM: null,
     },
     tyre: it.tyre,
-    longitudinal: { ...typicalLongitudinal(it.massKg), ...it.longitudinal },
+    longitudinal: { ...typicalLongitudinal(it.massKg, it), ...it.longitudinal },
     geometry: it.geometry,
   };
 }

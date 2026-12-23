@@ -12,7 +12,7 @@ import { allLabel, catalogueBodyHtml, catalogueHeadHtml } from './catalogue-tabl
 import { sectionLabel } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
-import { parseRoute, type Route, type SectionId } from './routes.ts';
+import { formatRoute, parseRoute, type Route, type SectionId } from './routes.ts';
 import type { KeyBinding, TableOverlay } from './section.ts';
 import { TitleBlock, type PageAction, type TitleBlockModel, type TitleState } from './title-block.ts';
 
@@ -74,7 +74,7 @@ export function navBindings(actions: NavKeyActions): KeyBinding[] {
 export function navLabels(catalogue: SectionCatalogue | null, walks: boolean, state: TitleState | null): Record<'step' | 'table' | 'mode' | 'demos', string | null> {
   const words = catalogue?.words;
   return {
-    step: words && walks ? words.either() : null,
+    step: words && walks ? (state?.walk?.words?.either ?? words.either()) : null,
     table: words ? words.all() : null,
     mode: (state?.modes?.length ?? 0) > 1 ? t('Попередній або наступний режим') : null,
     demos: state?.actions?.some((a) => a.key === 'demos') ? t('Демонстрації') : null,
@@ -88,7 +88,8 @@ export function navLabels(catalogue: SectionCatalogue | null, walks: boolean, st
 export function pageWalk(entry: SectionEntry, catalogue: SectionCatalogue, route: Route, own?: Walk): Walk | null {
   const kind = entry.kind(route);
   if (own) return own;
-  const at = kind === 'catalogue' ? neighbours(catalogue, route) : null;
+  // A section with one page open so far has no other to walk to.
+  const at = kind === 'catalogue' && catalogue.items().length > 1 ? neighbours(catalogue, route) : null;
   const link = (item: CatalogueItem) => ({ href: neighbourHref(catalogue, route, item), title: item.title() });
   return at ? { prev: link(at.prev), next: link(at.next) } : null;
 }
@@ -103,26 +104,26 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
   const kind = entry.kind(route);
   const at = kind === 'catalogue' ? neighbours(catalogue, route) : null;
   const walk = pageWalk(entry, catalogue, route, own);
+  const said = walk?.words;
+  const text = { prev: said?.prev ?? words.prev(), next: said?.next ?? words.next() };
   const step = (side: 'prev' | 'next') => {
-    const next = walk![side];
-    return {
-      href: link(next.href),
-      text: side === 'prev' ? words.prev() : words.next(),
-      label: `${side === 'prev' ? words.prevItem() : words.nextItem()}: ${next.title}`,
-    };
+    const next = walk?.[side];
+    if (!next) return undefined;
+    const item = side === 'prev' ? (said?.prevItem ?? words.prevItem()) : (said?.nextItem ?? words.nextItem());
+    return { href: link(next.href), text: text[side], label: `${item}: ${next.title}` };
   };
   const designer = catalogue.designerHref?.(route) ?? null;
   const nav = {
     kind,
-    label: t('{section}: {prev} і {next}', { section: sectionLabel(entry.id), prev: words.prev().toLocaleLowerCase(), next: words.next().toLocaleLowerCase() }),
-    prev: walk ? step('prev') : undefined,
-    next: walk ? step('next') : undefined,
+    label: t('{section}: {prev} і {next}', { section: sectionLabel(entry.id), prev: text.prev.toLocaleLowerCase(), next: text.next.toLocaleLowerCase() }),
+    prev: step('prev'),
+    next: step('next'),
     all: { text: allLabel(words, catalogue.count()) },
     designer: designer ? { href: link(designer) } : undefined,
   };
   const variants =
     at && !own && at.item.variants.length > 1
-      ? { label: t('Реальні приклади: {title}', { title: at.item.title() }), list: at.item.variants.map((v) => ({ href: link(v.href), title: v.title(), current: v.id === at.variant })) }
+      ? { label: t('Реальні приклади: {title}', { title: at.item.title() }), list: at.item.variants.map((v) => ({ href: link(neighbourHref(catalogue, route, v)), title: v.title(), current: v.id === at.variant })) }
       : undefined;
   return { nav, variants };
 }
@@ -145,6 +146,10 @@ export class ShellNav {
   private readonly states = new Map<SectionId, TitleState>();
   private entry: SectionEntry | null = null;
   private route: Route | null = null;
+  /** The address whose table opens as soon as its page is here (tableOn). */
+  private tableAt: string | null = null;
+  /** Counts the addresses shown: a table made for one does not open over the next. */
+  private visit = 0;
   readonly keys: KeyBinding[];
   /** What each section says of its page (SectionContext.title); set while that section is shown. */
   readonly title: { set(state: TitleState | null): void };
@@ -188,15 +193,21 @@ export class ShellNav {
   update(entry: SectionEntry, route: Route): void {
     this.entry = entry;
     this.route = route;
+    const visit = ++this.visit;
+    const table = this.tableAt === formatRoute(route);
+    this.tableAt = null;
     if (this.catalogues.has(entry.id)) {
       this.render();
+      if (table) void this.openTable();
       return;
     }
     this.render();
     entry.catalogue().then(
       (catalogue) => {
         this.catalogues.set(entry.id, catalogue);
-        if (this.entry === entry) this.render();
+        if (this.entry !== entry) return;
+        this.render();
+        if (table && this.visit === visit) void this.openTable();
       },
       (error: unknown) => console.error(error),
     );
@@ -246,7 +257,7 @@ export class ShellNav {
     const [step, table, mode, demos] = this.keys;
     const steps = this.extras.stepLabel();
     step!.label = steps ?? labels.step;
-    step!.hint = steps ? undefined : catalogue?.words.other();
+    step!.hint = steps ? undefined : (state?.walk?.words?.other ?? catalogue?.words.other());
     table!.label = labels.table;
     mode!.label = labels.mode;
     demos!.label = labels.demos;
@@ -260,8 +271,9 @@ export class ShellNav {
     const catalogue = this.catalogue;
     if (!entry || !route || !catalogue) return false;
     const walk = pageWalk(entry, catalogue, route, this.states.get(entry.id)?.walk);
-    if (!walk) return false;
-    this.router.push(parseRoute(direction < 0 ? walk.prev.href : walk.next.href));
+    const to = direction < 0 ? walk?.prev : walk?.next;
+    if (!to) return false;
+    this.router.push(parseRoute(to.href));
     return true;
   }
 
@@ -275,14 +287,20 @@ export class ShellNav {
     return true;
   }
 
+  /** The next page, if it is the one at `hash`, opens with its section's table 'All …' over it: a link from another section. */
+  tableOn(hash: string): void {
+    this.tableAt = formatRoute(parseRoute(hash));
+  }
+
   /** The table 'All …' of the section shown, the item shown marked. */
   async openTable(): Promise<void> {
     const catalogue = this.catalogue;
     const route = this.route;
     if (!catalogue || !route) return;
+    const visit = this.visit;
     const data = await catalogue.table();
     // Another page came while the cards were being made.
-    if (this.catalogue !== catalogue) return;
+    if (this.visit !== visit) return;
     const words = catalogue.words;
     this.el.tableHead.innerHTML = catalogueHeadHtml(words, catalogue.count(), data);
     this.el.table.show(allLabel(words, catalogue.count()), catalogueBodyHtml(data, catalogue.locate(route)));

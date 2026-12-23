@@ -96,14 +96,15 @@ const EVERY_ENGINE = ENGINES.flatMap((page) => pageChoices(page.id).map((c) => [
 
 describe('the views add up to what the kinematics leave', () => {
   it.each(EVERY_ENGINE)('%s', (id) => {
-    const bf = forces(id);
+    // The kinematics know no balance shafts: those are the next test's.
+    const bf = forces(id, 0);
     const ph = new BalancePhasors(bf);
     const want = tableSamples(bf);
     const residual = bf.residual();
     const unit = { force: bf.primary * 1e-5, couple: bf.primary * bf.lever * 1e-5 };
     // First order: the pistons with their share of the counterweights, and the turning masses with the rest.
     const first = [ph.view('order1', ALL), ph.view('rotating', ALL)];
-    // Second order: the pistons and, where there are any, the shafts at twice crank speed.
+    // Second order: the pistons.
     const second = ph.view('order2', ALL);
     for (const q of ['force', 'couple'] as const) {
       const plus1 = add(plusOf(first[0]!, q), plusOf(first[1]!, q));

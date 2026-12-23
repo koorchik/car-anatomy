@@ -15,6 +15,14 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Дорожні': 'Street',
   'Напівсліки': 'Semi-slicks',
   'Сліки': 'Slicks',
+  'Літні звичайні': 'Touring',
+  'Дорожні 200TW': '200TW street',
+  'Всесезонні': 'All-season',
+  'Зимові': 'Winter',
+  'Фрикційні': 'Studless ice',
+  'Шиповані': 'Studded',
+  'Позашляхові': 'All-terrain',
+  'Гоночні дощові': 'Race rain',
   // Designer controls, figures and diagnosis (src/ui/designer/params.ts, src/designer/*.ts)
   'Картер': 'Sump',
   'Мокрий': 'Wet',
@@ -110,13 +118,17 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Піддон мілкий: кілька ступенів відкачування одразу забирають з нього оливу в окремий бак, де відділяється повітря. Насос тиску бере оливу з дна бака, тож нахил йому не страшний. Двигун можна посадити нижче, а колінвал менше б’є по оливі. Ціна в масі, складності й вартості.':
     'The pan is shallow: several scavenge stages take the oil out of it at once into a separate tank, where the air separates. The pressure stage draws from the bottom of the tank, so tilting doesn’t bother it. The engine can sit lower, and the crank churns less oil. The price is weight, complexity and cost.',
   'Олива в дорозі': 'Oil on its way',
-  'Частина оливи завжди в головках, на стінках і в каналах. На високих обертах насос гонить її більше, тому в піддоні лишається менше: у великого V8 до півтора літра. Через це низький рівень оливи на треку небезпечніший, ніж здається на стоянці.':
-    'Some of the oil is always in the heads, on the walls and in the passages. At high revs the pump moves more of it, so less stays in the pan: up to one and a half liters in a big V8. That makes a low oil level more dangerous on track than it looks when parked.',
+  'Оливи з фільтром {litres} л: оцінка за об’ємом двигуна.': 'Oil with the filter: {litres} L, an estimate from the displacement.',
+  'Оливи з фільтром {litres} л: цифру не звірено з документом виробника.': 'Oil with the filter: {litres} L, not checked against a document from the maker.',
+  'Оливи з фільтром {litres} л.': 'Oil with the filter: {litres} L.',
+  'Де в заводському піддоні стоїть колодязь, не звірено.': 'Where the well sits in the factory pan is not verified.',
+  'Частина оливи завжди в головках, на стінках і в каналах. На високих обертах насос гонить її більше, тому в піддоні лишається менше: у великого V8 в дорозі близько 1,8 л, а на гальмуванні й у поворотах до трьох. Через це низький рівень оливи на треку небезпечніший, ніж здається на стоянці.':
+    'Some of the oil is always in the heads, on the walls and in the passages. At high revs the pump moves more of it, so less stays in the pan: in a big V8 about 1.8 liters are on their way, and up to three under braking and in corners. That makes a low oil level more dangerous on track than it looks when parked.',
   'Шини й довгі повороти': 'Tires and long corners',
   'Дорожні шини тримають близько 1 g, напівсліки 1,1–1,3 g, сліки без притискної сили 1,4–1,8 g. Заводський мокрий картер розрахований на перше: GM продає Camaro ZL1 1LE з мокрим картером для трек-днів на шинах 1,10 g, а BMW обіцяє подачу оливи до 1,4 g лише для S65 з двосекційним піддоном і окремим насосом повернення.':
     'Street tires grip at about 1 g, semi-slicks at 1.1–1.3 g, slicks without downforce at 1.4–1.8 g. A factory wet sump is built for the first: GM sells the Camaro ZL1 1LE with a wet sump for track days on 1.10 g tires, and BMW promises oil supply up to 1.4 g only for the S65, with a two-section pan and a return pump of its own.',
-  'На сліках у довгому повороті олива піднімається зовнішньою стінкою вище за фланець піддона, до противаг. Колінвал зриває її на стінки картера, і поки вона стікає назад, у піддоні її бракує: забірник оголюється, хоча оливи в двигуні вистачає. Тому Porsche ставить на 718 GT4 RS і Spyder RS окремий бак із сімома ступенями відкачування. Інтегрований сухий картер у моделі з повною оливою тримає й на сліках, а провали в нього з’являються лише в деяких двигунів, коли оливи менше. Скільки секунд і за якого перевантаження голодує конкретний піддон, виробники не публікують, тому межі в моделі задано за цими опорами.':
-    'On slicks, in a long corner, the oil climbs the outer wall past the pan’s flange and up to the counterweights. The crank strips it off onto the crankcase walls, and while it runs back down the pan is short of it: the pickup uncovers although the engine has enough oil. That is why Porsche gives the 718 GT4 RS and Spyder RS a separate tank with seven scavenge stages. In the model an integrated dry sump with full oil holds even on slicks, and dips only in some engines when the oil is low. Makers don’t publish how many seconds at what g-load a given pan starves, so the model’s limits are set by these reference points.',
+  'На сліках олива піднімається стінкою вище за фланець піддона, до противаг. Колінвал зриває її на стінки картера, і поки вона стікає назад, у піддоні її бракує: забірник оголюється, хоча оливи в двигуні вистачає. У цій моделі двигун, що стоїть уздовж авто, голодує насамперед на різкому гальмуванні, бо схематичний колодязь широкий, на всю ширину піддона, але короткий. Поперечний двигун з тієї самої причини голодує в поворотах. У справжніх піддонах колодязь часто вужчий, тож довгий поворот небезпечний і для поздовжнього двигуна. Тому Porsche ставить на 718 GT4 RS і Spyder RS окремий бак із сімома ступенями відкачування. Інтегрований сухий картер у моделі з повною оливою тримає й на сліках, а провали в нього з’являються лише в деяких двигунів, коли оливи менше. Скільки секунд і за якого перевантаження голодує конкретний піддон, виробники не публікують, тому межі в моделі задано за цими опорами.':
+    'On slicks the oil climbs the pan’s wall past the flange and up to the counterweights. The crank strips it off onto the crankcase walls, and while it runs back down the pan is short of it: the pickup uncovers although the engine has enough oil. In this model an engine that sits along the car starves first under hard braking, because the schematic well is as wide as the pan but short. A transverse engine starves in corners for the same reason. In real pans the well is often narrower, so a long corner is dangerous for a lengthwise engine too. That is why Porsche gives the 718 GT4 RS and Spyder RS a separate tank with seven scavenge stages. In the model an integrated dry sump with full oil holds even on slicks, and dips only in some engines when the oil is low. Makers don’t publish how many seconds at what g-load a given pan starves, so the model’s limits are set by these reference points.',
   'Чому падає тиск і що буде з вкладишами': 'Why the pressure drops and what happens to the bearings',
   'Олива заходить у свердління колінвала на корінній шийці й мусить дійти до осі проти відцентрового тиску в самому свердлінні. Що вищі оберти й більша шийка, то більший потрібен тиск: для шийки 65 мм на 6000 об/хв це близько 1,7 бар плюс запас плівки. Повітря в оливі знижує тиск на свою частку. Коли тиску замало, вкладиш ще частку секунди працює на оливі в зазорі, а потім метал торкається металу. Гідрокомпенсатори відчувають це трохи згодом, коли повітря дійде до них магістраллю.':
     'Oil enters the crank’s drilling at the main journal and has to reach the axis against the centrifugal pressure in the drilling itself. The higher the revs and the bigger the journal, the more pressure it takes: about 1.7 bar plus a film margin for a 65 mm journal at 6000 rpm. Air in the oil lowers the pressure by its own share. With too little pressure a bearing runs for a fraction of a second on the oil left in its clearance, then metal touches metal. Hydraulic lifters feel it a little later, when the air reaches them along the gallery.',
@@ -212,13 +224,17 @@ export const LUBRICATION_EN: Record<string, string> = {
   'Ціле авто на тому самому місці траси, на його заводських шинах': 'The whole car at the same place of the track, on its factory tires',
   'Те саме місце кола на сцені «Коло» підвісок, на тих самих шинах': 'The same place of the lap in the suspensions’ “Lap” scene, on the same tires',
   'Максимальна швидкість {kmh} км/год ({gear}-а передача).': 'Top speed {kmh} km/h (gear {gear}).',
-  'На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, яке їздить у розділі «Коробки передач».':
-    'The lap uses a stand-in {gears}-speed transmission with an efficiency of {eff}. It takes a real transmission only for a car that drives in the Transmissions section.',
+  'На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, чию трансмісію описано на сайті.':
+    'The lap uses a stand-in {gears}-speed transmission with an efficiency of {eff}. It takes a real transmission only for a car whose drivetrain the site describes.',
   'На колі справжня {gears}-ступінчаста коробка цього авто, {name}, як на <a href="{href}">сторінці коробки</a>.':
     'The lap uses this car’s real {gears}-speed transmission, the {name}, as on <a href="{href}">the transmission page</a>.',
   '0–100 км/год: рахую…': '0–100 km/h: working it out…',
+  'На колі справжня {gears}-ступінчаста коробка цього авто, {name}, з повним приводом, як на <a href="{href}">сторінці його приводу</a>.':
+    'The lap uses this car’s real {gears}-speed transmission, the {name}, with all four wheels driven, as on <a href="{href}">the page of its drivetrain</a>.',
+  '0–100 км/год за {s} с: розгін з місця всіма чотирма колесами, з часом на перемикання.': '0–100 km/h in {s} s: a standing start on all four wheels, with time for the shifts.',
   '0–100 км/год за {s} с: розгін з місця, як на сторінці коробки, з часом на перемикання.': '0–100 km/h in {s} s: a standing start as on the transmission page, with time for the shifts.',
   '0–100 км/год за {s} с: розгін з місця, як у конструкторі коробки; перемикання тут без розриву тяги.': '0–100 km/h in {s} s: a standing start as in the transmission designer; here the shifts do not break the pull.',
   'Виробник заявляє {kmh} км/год.': 'The maker claims {kmh} km/h.',
   'Виробник заявляє {kmh} км/год і 0–100 км/год за {s} с.': 'The maker claims {kmh} km/h and 0–100 km/h in {s} s.',
+  'Заявлену максимальну швидкість не звірено з першоджерелом.': 'The claimed top speed has not been checked against a primary source.',
 };

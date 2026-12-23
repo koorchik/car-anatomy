@@ -62,6 +62,7 @@ import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { CrankRpm, MetresPerS2, Milliseconds, Radians, Seconds } from '../../shared/units.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
 import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
@@ -239,8 +240,6 @@ export class DriveMode {
   private offered = false;
   private keptSound = false;
   private starting = false;
-  private volume = 0.8;
-  private muted = false;
   private pausedForMute = false;
   private brakePointer = false;
   private brakeKey = false;
@@ -271,15 +270,13 @@ export class DriveMode {
       this.road?.setView(mode);
       this.track?.setView(mode);
     });
+    ctx.audio.level.onChange(() => this.syncSound());
     this.carDash = new CarDash(
       { id: 'drive', extra: extraHtml() },
       {
         ignition: () => void this.toggleIgnition(),
-        mute: (muted) => this.setMuted(muted),
-        volume: (value) => {
-          this.volume = value;
-          this.setMuted(value === 0);
-        },
+        mute: (muted) => ctx.audio.level.setMuted(muted),
+        volume: (value) => ctx.audio.level.setVolume(value),
         gear: (name) => this.gear(name),
         throttle: (value) => this.engineDrive?.setPedal(value),
         press: () => void this.pressThrottle(),
@@ -310,7 +307,7 @@ export class DriveMode {
       driveKeys({
         gas: (on) => this.carDash.pedal.holdKey(on),
         ignition: () => void this.toggleIgnition(),
-        mute: () => this.setMuted(!this.muted),
+        mute: () => ctx.audio.level.setMuted(!ctx.audio.level.muted),
         gear: (name) => this.gear(name),
         brake: (on) => (this.brakeKey = on),
         clutch: (on) => this.holdClutch(on, 'key'),
@@ -376,7 +373,7 @@ export class DriveMode {
     const letClutchUp = (): void => this.holdClutch(false, 'pointer');
     clutch.addEventListener('pointerup', letClutchUp);
     clutch.addEventListener('pointercancel', letClutchUp);
-    this.$('drive-offer-mute').addEventListener('click', () => this.setMuted(true));
+    this.$('drive-offer-mute').addEventListener('click', () => this.ctx.audio.level.setMuted(true));
     this.$('drive-offer-keep').addEventListener('click', () => {
       this.keptSound = true;
       this.drawOffer(false);
@@ -686,16 +683,6 @@ export class DriveMode {
     this.$('drive-clutch').setAttribute('aria-valuenow', String(pct));
   }
 
-  private setMuted(muted: boolean): void {
-    const was = this.muted;
-    this.muted = muted;
-    this.syncSound();
-    if (muted) this.drawOffer(false);
-    // Sound back on is the visitor's choice: the audio thread wakes on the rung it was paused on, and the offer would
-    // come straight back.
-    else if (was) this.keptSound = true;
-  }
-
   /** The offer to drive without sound, written only when it changes. */
   private drawOffer(on: boolean): void {
     if (on === this.offered) return;
@@ -703,17 +690,21 @@ export class DriveMode {
     this.offerCard.show(on && this.on);
   }
 
-  /** The volume and the mute; muted, the audio thread stops and the main-thread copy steps the car on. */
+  /** The site's volume and mute; muted, the audio thread stops and the main-thread copy steps the car on. */
   private syncSound(): void {
     const drive = this.engineDrive;
     if (!drive) return;
-    drive.setVolume(this.volume, this.muted);
-    if (this.muted !== this.pausedForMute) {
-      this.pausedForMute = this.muted;
-      drive.pause(this.muted);
+    const { volume, muted } = this.ctx.audio.level;
+    if (muted !== this.pausedForMute) {
+      this.pausedForMute = muted;
+      drive.pause(muted);
+      if (muted) this.drawOffer(false);
+      // Sound back on is the visitor's choice: the audio thread wakes on the rung it was paused on, and the offer would
+      // come straight back.
+      else this.keptSound = true;
     }
-    this.carDash.muted(this.muted);
-    this.carDash.volume(this.volume);
+    this.carDash.muted(muted);
+    this.carDash.volume(volume);
   }
 
   private async toggleIgnition(): Promise<void> {
@@ -761,7 +752,7 @@ export class DriveMode {
     // reports a lower rung. Muted, the snapshot is the local copy's and says nothing of the rung.
     const top = snap.ladder === 3;
     if (snap.ladder !== undefined && !top) this.keptSound = false;
-    this.drawOffer(top && !this.muted && !this.keptSound);
+    this.drawOffer(top && !this.pausedForMute && !this.keptSound);
     const spec = this.drive.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
     this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
@@ -823,7 +814,10 @@ export class DriveMode {
       this.road?.setDistance(body.x, body.y);
       // The circuit's (x, y) is the car's centre of mass, which stands at the scene's cg.
       this.track?.setPose(body.x, body.y, body.yaw, this.cg.x, this.cg.z);
-      this.oil.frame(v.time, running ? snap.rpm : 0, snap.load, body.ax, body.ay, body.roll - rest.roll, body.pitch - rest.pitch, performance.now());
+      this.oil.frame(
+        Seconds(v.time), CrankRpm(running ? snap.rpm : 0), snap.load, MetresPerS2(body.ax), MetresPerS2(body.ay),
+        Radians(body.roll - rest.roll), Radians(body.pitch - rest.pitch), Milliseconds(performance.now()),
+      );
     }
   }
 
@@ -918,6 +912,9 @@ export class DriveMode {
         return t('Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.');
       case 'off':
         break;
+    }
+    if (v.speed > 2 && v.wheelOmega.some((w, i) => w * v.wheelRadius[i]! < 0.3 * v.speed)) {
+      return t('Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпустіть гальмо трохи, і колеса знову покотяться.');
     }
     if (Math.abs(v.speed) < 0.15 && v.gear === 'N') {
       return running

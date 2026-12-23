@@ -522,14 +522,15 @@ describe('snapshot and restore across threads', () => {
     command(a, { action: 'centreClutch', level: 0.5 });
     pullAway(a, 0.5, 2);
     const b = rig(sti, spec);
-    b.load.restore(structuredClone(a.load.snapshot()));
-    b.sim.adopt(a.sim.state, a.sim.rpm);
+    b.sim.restore(structuredClone(a.sim.snapshot()));
     b.sim.pedal = a.sim.pedal;
     expect(b.load.chassis.v).toBe(a.load.chassis.v);
     run(a, 1);
     run(b, 1);
     expect(a.load.chassis.v).toBeGreaterThan(5);
-    expect(Math.abs(b.load.chassis.v / a.load.chassis.v - 1)).toBeLessThan(0.02);
+    // The throttle and the boost travel with the car (EngineSim.snapshot), so nothing is left to catch up.
+    expect(b.load.chassis.v).toBe(a.load.chassis.v);
+    expect(b.sim.rpm).toBe(a.sim.rpm);
   });
 });
 

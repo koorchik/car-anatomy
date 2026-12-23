@@ -10,7 +10,8 @@ import { CHASSIS_CARS, chassisCarById } from '../src/data/chassis.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { bodyOf, cgBehindFrontAxleM, cgToCarFrame, drivingMassKg, tyreRadiiM, type CarRecord } from '../src/vehicle/car.ts';
 import { wheelCentre } from '../src/vehicle/packaging.ts';
-import { carChassis, lockFromTurning, sweepPoints, type CarChassis } from '../src/suspension/car-chassis.ts';
+import { middleDiameterM, turningCircleM } from '../src/suspension/turning-circle.ts';
+import { carChassis, sweepPoints, type CarChassis } from '../src/suspension/car-chassis.ts';
 import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { CornerSolver } from '../src/suspension/solve.ts';
 import type { LayoutId, Vec3 } from '../src/suspension/spec.ts';
@@ -111,14 +112,16 @@ describe.each(IDS)('%s', (id) => {
       for (const side of ['left', 'right'] as const) {
         const at = toCar(car, anchors[`${axle}.${side}.wheelCentre`]!);
         const want = wheelCentre(car, axle, side);
-        for (let k = 0; k < 3; k++) expect(at[k], `${axle} ${side} ${k}`).toBeCloseTo(want[k]!, 9);
+        for (const k of [0, 2]) expect(at[k], `${axle} ${side} ${k}`).toBeCloseTo(want[k]!, 9);
+        // The track is measured on the road, where a wheel that leans in stands a little outboard of its centre.
+        const spec = chassis[axle].corner.axle;
+        const lean = Math.asin(spec.spinAxis[2]);
+        expect(Math.abs(at[1]!) + at[2]! * Math.sin(lean), `${axle} ${side} on the road`).toBeCloseTo(Math.abs(want[1]!), 6);
       }
     }
     const fl = anchors['front.left.wheelCentre']!;
     const rl = anchors['rear.left.wheelCentre']!;
     expect((fl.z - rl.z) / 10).toBeCloseTo(car.body.wheelbaseM, 9);
-    expect((anchors['front.left.wheelCentre']!.x - anchors['front.right.wheelCentre']!.x) / 10).toBeCloseTo(car.body.trackFrontM, 9);
-    expect((anchors['rear.left.wheelCentre']!.x - anchors['rear.right.wheelCentre']!.x) / 10).toBeCloseTo(car.body.trackRearM, 9);
     // The tyres are the record's sizes: the 911's rear is the larger.
     expect(chassis.front.corner.tyreRadiusM).toBeGreaterThan(tyreRadiiM(car).front);
     expect(chassis.rear.wheel.outerRadiusM).toBeCloseTo(chassis.rear.corner.tyreRadiusM!, 12);
@@ -163,8 +166,10 @@ describe.each(IDS)('%s', (id) => {
 
   it('steers to the lock its published turning circle gives', () => {
     const lock = chassis.front.lock!;
-    const outer = lockFromTurning(CHASSIS_CARS[id]!.turning, car.body.wheelbaseM, chassis.front.wheel.tyreWidthM);
-    expect(lock.outerRad).toBe(outer);
+    const outer = lock.outerRad;
+    // Both wheels together turn the car in the maker's circle.
+    const published = middleDiameterM(CHASSIS_CARS[id]!.turning, chassis.front.wheel.tyreWidthM);
+    expect(turningCircleM(lock.innerRad, outer, car.body.wheelbaseM, car.body.trackFrontM / 2)).toBeCloseTo(published, 2);
     // Within the 25–35° of road cars, and the left wheel in by that much at the lock's rack.
     expect((outer * 180) / Math.PI).toBeGreaterThan(25);
     expect((outer * 180) / Math.PI).toBeLessThan(35);

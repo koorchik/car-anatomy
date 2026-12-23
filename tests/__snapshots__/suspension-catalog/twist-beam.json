@@ -9,7 +9,7 @@
    "torsionNmRad": 2000,
    "bar": true,
    "spring": {
-    "rate": 21442,
+    "rate": 21543,
     "body": [0, 0.62, 0.6076],
     "wheel": [0, 0.62, 0.3076]
    },
@@ -77,7 +77,7 @@
    "knuckle": "plain",
    "wheelCentre": [0, 0.77, 0.3076],
    "spring": {
-    "rate": 38119,
+    "rate": 38299,
     "body": [0.1125, 0.62, 0.6076]
    },
    "halfshaft": null,
@@ -99,44 +99,44 @@
   "beam": {
    "layout": "twist-beam",
    "track": 1.52,
-   "wheelCentre": [0, 0.76, 0.3065],
-   "bush": [0.45, 0.66, 0.3065],
+   "wheelCentre": [0, 0.7536, 0.3065],
+   "bush": [0.45, 0.6536, 0.3065],
    "shearCentre": [0.2925, 0, 0.3065],
    "torsionNmRad": 2000,
    "bar": false,
    "spring": {
-    "rate": 19245,
-    "body": [0, 0.61, 0.6065],
-    "wheel": [0, 0.61, 0.3065]
+    "rate": 19418,
+    "body": [0, 0.6036, 0.6065],
+    "wheel": [0, 0.6036, 0.3065]
    },
    "states": [
     {
      "travel": [0, 0],
      "twistDeg": 0,
-     "camberDeg": 0,
+     "camberDeg": -1.2,
      "toeDeg": 0,
-     "rcMm": 117.3
+     "rcMm": 118.4
     },
     {
      "travel": [0.04, 0],
-     "twistDeg": 4.843,
-     "camberDeg": -0.577,
-     "toeDeg": 0.038,
-     "rcMm": 109.8
+     "twistDeg": 4.84,
+     "camberDeg": -1.777,
+     "toeDeg": 0.142,
+     "rcMm": 109.9
     },
     {
      "travel": [0.04, 0.04],
      "twistDeg": 0,
-     "camberDeg": 0,
-     "toeDeg": 0,
-     "rcMm": 117.3
+     "camberDeg": -1.195,
+     "toeDeg": 0.107,
+     "rcMm": 117.4
     },
     {
      "travel": [0.08, -0.04],
-     "twistDeg": 14.563,
-     "camberDeg": -1.727,
-     "toeDeg": 0.188,
-     "rcMm": 94.4
+     "twistDeg": 14.556,
+     "camberDeg": -2.925,
+     "toeDeg": 0.395,
+     "rcMm": 93.4
     }
    ]
   },
@@ -152,29 +152,29 @@
      "id": "pivot-arm",
      "front": [0.45, 0.56, 0.3065],
      "rear": [0.45, 0.91, 0.3065],
-     "ball": [0, 0.66, 0.3065]
+     "ball": [0, 0.6536, 0.3044]
     },
     {
      "id": "pivot-hold",
      "front": [0.45, 0.56, 0.3065],
      "rear": [0.45, 0.91, 0.3065],
-     "ball": [0, 0.66, 0.4065]
+     "ball": [-0.0005, 0.6536, 0.4044]
     }
    ],
    "rods": [
     {
      "id": "pivot-brace",
      "body": [0.45, 0.56, 0.3065],
-     "knuckle": [0, 0.76, 0.3065],
+     "knuckle": [0, 0.7536, 0.3044],
      "steer": false
     }
    ],
    "strut": null,
    "knuckle": "plain",
-   "wheelCentre": [0, 0.76, 0.3065],
+   "wheelCentre": [0, 0.7536, 0.3065],
    "spring": {
-    "rate": 34213,
-    "body": [0.1125, 0.61, 0.6065]
+    "rate": 34522,
+    "body": [0.1125, 0.6036, 0.6065]
    },
    "halfshaft": null,
    "sprungKg": 216.99,
@@ -182,12 +182,12 @@
    "tyre": "street",
    "tyreRadiusM": 0.316,
    "curves": {
-    "camber": [0, 0, 0, 0, 0],
-    "toe": [0, 0, 0, 0, 0],
-    "halfTrack": [0, 0, 0, 0, 0],
-    "rcHeight": [0, 0, 0, 0, 0]
+    "camber": [-1.181, -1.195, -1.2, -1.195, -1.181],
+    "toe": [-0.213, -0.107, 0, 0.107, 0.213],
+    "halfTrack": [-0.102, -0.025, 0, -0.025, -0.102],
+    "rcHeight": [1.959, 0.968, 0, -0.968, -1.959]
    },
-   "camberReversal": null,
+   "camberReversal": 0,
    "joints": null
   }
  },
@@ -195,44 +195,44 @@
   "beam": {
    "layout": "twist-beam",
    "track": 1.42,
-   "wheelCentre": [0, 0.71, 0.279],
-   "bush": [0.45, 0.61, 0.279],
+   "wheelCentre": [0, 0.7042, 0.279],
+   "bush": [0.45, 0.6042, 0.279],
    "shearCentre": [0.2925, 0, 0.279],
    "torsionNmRad": 2000,
    "bar": true,
    "spring": {
-    "rate": 14329,
-    "body": [0, 0.56, 0.579],
-    "wheel": [0, 0.56, 0.279]
+    "rate": 14851,
+    "body": [0, 0.5542, 0.579],
+    "wheel": [0, 0.5542, 0.279]
    },
    "states": [
     {
      "travel": [0, 0],
      "twistDeg": 0,
-     "camberDeg": 0,
+     "camberDeg": -1.2,
      "toeDeg": 0,
-     "rcMm": 107.5
+     "rcMm": 108.4
     },
     {
      "travel": [0.04, 0],
-     "twistDeg": 4.823,
-     "camberDeg": -0.621,
-     "toeDeg": 0.041,
-     "rcMm": 100
+     "twistDeg": 4.82,
+     "camberDeg": -1.822,
+     "toeDeg": 0.145,
+     "rcMm": 100.1
     },
     {
      "travel": [0.04, 0.04],
      "twistDeg": 0,
-     "camberDeg": 0,
-     "toeDeg": 0,
-     "rcMm": 107.5
+     "camberDeg": -1.195,
+     "toeDeg": 0.107,
+     "rcMm": 107.7
     },
     {
      "travel": [0.08, -0.04],
-     "twistDeg": 14.503,
-     "camberDeg": -1.86,
-     "toeDeg": 0.202,
-     "rcMm": 84.4
+     "twistDeg": 14.495,
+     "camberDeg": -3.06,
+     "toeDeg": 0.409,
+     "rcMm": 83.6
     }
    ]
   },
@@ -248,42 +248,42 @@
      "id": "pivot-arm",
      "front": [0.45, 0.51, 0.279],
      "rear": [0.45, 0.86, 0.279],
-     "ball": [0, 0.61, 0.279]
+     "ball": [0, 0.6042, 0.2769]
     },
     {
      "id": "pivot-hold",
      "front": [0.45, 0.51, 0.279],
      "rear": [0.45, 0.86, 0.279],
-     "ball": [0, 0.61, 0.379]
+     "ball": [-0.0005, 0.6042, 0.3769]
     }
    ],
    "rods": [
     {
      "id": "pivot-brace",
      "body": [0.45, 0.51, 0.279],
-     "knuckle": [0, 0.71, 0.279],
+     "knuckle": [0, 0.7042, 0.2769],
      "steer": false
     }
    ],
    "strut": null,
    "knuckle": "plain",
-   "wheelCentre": [0, 0.71, 0.279],
+   "wheelCentre": [0, 0.7042, 0.279],
    "spring": {
-    "rate": 25474,
-    "body": [0.1125, 0.56, 0.579]
+    "rate": 26402,
+    "body": [0.1125, 0.5542, 0.579]
    },
    "halfshaft": null,
    "sprungKg": 164.25,
    "unsprungKg": 40,
-   "tyre": "street",
+   "tyre": "classic",
    "tyreRadiusM": 0.2876,
    "curves": {
-    "camber": [0, 0, 0, 0, 0],
-    "toe": [0, 0, 0, 0, 0],
-    "halfTrack": [0, 0, 0, 0, 0],
-    "rcHeight": [0, 0, 0, 0, 0]
+    "camber": [-1.181, -1.195, -1.2, -1.195, -1.181],
+    "toe": [-0.213, -0.107, 0, 0.107, 0.213],
+    "halfTrack": [-0.093, -0.023, 0, -0.023, -0.093],
+    "rcHeight": [1.666, 0.823, 0, -0.823, -1.666]
    },
-   "camberReversal": null,
+   "camberReversal": 0,
    "joints": null
   }
  },
@@ -291,44 +291,44 @@
   "beam": {
    "layout": "twist-beam",
    "track": 1.306,
-   "wheelCentre": [0, 0.653, 0.2654],
-   "bush": [0.45, 0.553, 0.2654],
+   "wheelCentre": [0, 0.6474, 0.2654],
+   "bush": [0.45, 0.5474, 0.2654],
    "shearCentre": [0.2925, 0, 0.2654],
    "torsionNmRad": 2000,
    "bar": false,
    "spring": {
-    "rate": 10684,
-    "body": [0, 0.503, 0.5654],
-    "wheel": [0, 0.503, 0.2654]
+    "rate": 11023,
+    "body": [0, 0.4974, 0.5654],
+    "wheel": [0, 0.4974, 0.2654]
    },
    "states": [
     {
      "travel": [0, 0],
      "twistDeg": 0,
-     "camberDeg": 0,
+     "camberDeg": -1.2,
      "toeDeg": 0,
-     "rcMm": 103.2
+     "rcMm": 104.1
     },
     {
      "travel": [0.04, 0],
-     "twistDeg": 4.796,
-     "camberDeg": -0.681,
-     "toeDeg": 0.045,
-     "rcMm": 95.6
+     "twistDeg": 4.793,
+     "camberDeg": -1.884,
+     "toeDeg": 0.149,
+     "rcMm": 95.8
     },
     {
      "travel": [0.04, 0.04],
      "twistDeg": 0,
-     "camberDeg": 0,
-     "toeDeg": 0,
-     "rcMm": 103.2
+     "camberDeg": -1.195,
+     "toeDeg": 0.107,
+     "rcMm": 103.4
     },
     {
      "travel": [0.08, -0.04],
-     "twistDeg": 14.422,
-     "camberDeg": -2.041,
-     "toeDeg": 0.221,
-     "rcMm": 80
+     "twistDeg": 14.413,
+     "camberDeg": -3.243,
+     "toeDeg": 0.427,
+     "rcMm": 79.3
     }
    ]
   },
@@ -344,42 +344,42 @@
      "id": "pivot-arm",
      "front": [0.45, 0.453, 0.2654],
      "rear": [0.45, 0.803, 0.2654],
-     "ball": [0, 0.553, 0.2654]
+     "ball": [0, 0.5475, 0.2633]
     },
     {
      "id": "pivot-hold",
      "front": [0.45, 0.453, 0.2654],
      "rear": [0.45, 0.803, 0.2654],
-     "ball": [0, 0.553, 0.3654]
+     "ball": [-0.0005, 0.5475, 0.3633]
     }
    ],
    "rods": [
     {
      "id": "pivot-brace",
      "body": [0.45, 0.453, 0.2654],
-     "knuckle": [0, 0.653, 0.2654],
+     "knuckle": [0, 0.6475, 0.2633],
      "steer": false
     }
    ],
    "strut": null,
    "knuckle": "plain",
-   "wheelCentre": [0, 0.653, 0.2654],
+   "wheelCentre": [0, 0.6474, 0.2654],
    "spring": {
-    "rate": 18994,
-    "body": [0.1125, 0.503, 0.5654]
+    "rate": 19597,
+    "body": [0.1125, 0.4974, 0.5654]
    },
    "halfshaft": null,
    "sprungKg": 124,
    "unsprungKg": 40,
-   "tyre": "street",
+   "tyre": "classic",
    "tyreRadiusM": 0.2736,
    "curves": {
-    "camber": [0, 0, 0, 0, 0],
-    "toe": [0, 0, 0, 0, 0],
-    "halfTrack": [0, 0, 0, 0, 0],
-    "rcHeight": [0, 0, 0, 0, 0]
+    "camber": [-1.181, -1.195, -1.2, -1.195, -1.181],
+    "toe": [-0.213, -0.107, 0, 0.107, 0.213],
+    "halfTrack": [-0.089, -0.022, 0, -0.022, -0.089],
+    "rcHeight": [1.457, 0.72, 0, -0.72, -1.457]
    },
-   "camberReversal": null,
+   "camberReversal": 0,
    "joints": null
   }
  }

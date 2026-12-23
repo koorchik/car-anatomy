@@ -15,7 +15,8 @@ import type { AnyAxleLinkage, AxleSpec, ChassisSpec, SwayBarSpec } from '../susp
 import { NHTSA_CARS } from '../vehicle/body-estimate.ts';
 import { catalogueChassis } from './catalogue.ts';
 import { resolveChassis } from './constraints.ts';
-import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
+import { carParams } from './defaults.ts';
+import { typicalAxleWith } from './tyre-fit.ts';
 import { axleOf, designOf, isSolid, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
 import { designCorner, TYPICAL_RWD, type PageCar, type SuspensionPage } from './page-cars.ts';
 
@@ -31,9 +32,9 @@ export const BAR_RANGE_MM: readonly [number, number] = [10, 40];
 export const ROLL_HOT_HATCH: ChassisDesign = Object.freeze(
   resolveChassis(
     designOf(
-      { ...DEFAULT_CAR, massKg: 1250, frontShare: 0.62, cgHeightMm: 550, wheelbaseMm: 2500, drive: 'fwd' },
-      { ...typicalAxle('macpherson', 'F'), trackMm: 1460, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 20, damper: 'sport', camberDeg: -1 },
-      { ...typicalAxle('twist-beam', 'R'), trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 },
+      carParams({ massKg: 1250, frontShare: 0.62, cgHeightMm: 550, wheelbaseMm: 2500, drive: 'fwd' }),
+      typicalAxleWith('macpherson', 'F', { trackMm: 1460, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 20, damper: 'sport', camberDeg: -1 }),
+      typicalAxleWith('twist-beam', 'R', { trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 }),
     ),
   ),
 );
@@ -47,7 +48,7 @@ export const rollBaseDesign = (page: SuspensionPage): ChassisDesign =>
  *  beam gives way to a typical multilink on the same track and tyres, with no bar. */
 export const HANDLING_HOT_HATCH: ChassisDesign = Object.freeze(
   resolveChassis(
-    withAxle(ROLL_HOT_HATCH, 'R', { ...typicalAxle('multilink', 'R'), trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 }),
+    withAxle(ROLL_HOT_HATCH, 'R', typicalAxleWith('multilink', 'R', { trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 })),
   ),
 );
 

@@ -23,7 +23,7 @@ import { fourWheelDrive } from '../src/data/driveline-drive.ts';
 import { awdBestWheelForce, awdSteadyTopSpeed } from '../src/drivetrain/awd-figures.ts';
 import { bestWheelForce, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { DRIVELINE } from '../src/lubrication/scenario.ts';
-import { lapTorqueCurve } from '../src/lubrication/torque.ts';
+import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
 import { AIR_DENSITY, G } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
@@ -170,7 +170,7 @@ function lapPeakPowerW(car: CarRecord): number {
   // An engine the catalogue has no page for is a design to begin with (src/data/design-engines.ts).
   const design = spec ? designFromSpec(spec) : designEngineById(car.engine) && decodeDesign(car.engine.slice(DESIGN_ENGINE_PREFIX.length));
   if (!design) throw new Error(`${car.id}: no engine ${car.engine}`);
-  return lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine)?.powerHp ?? null).peakPowerW;
+  return lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine) ?? null).peakPowerW;
 }
 
 export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibration {

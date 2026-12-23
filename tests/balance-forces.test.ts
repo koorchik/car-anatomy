@@ -61,8 +61,9 @@ const throwSpacing = (e: Engine): number => {
 const EVERY_ENGINE = ENGINES.flatMap((page) => pageChoices(page.id).map((c) => [c.id] as const));
 
 describe('the arrows add up to what the kinematics leave', () => {
+  // The kinematics count the crank and its counterweights; what the shafts add is tested below and in engine-facts.
   it.each(EVERY_ENGINE)('%s', (id) => {
-    const bf = forces(id);
+    const bf = forces(id, 0);
     const e = bf.engine;
     const table = vibrationTable(e);
     const k = (bf.masses.reciprocatingKg * e.r) / 1000;
@@ -229,7 +230,8 @@ describe('figures for the text', () => {
 describe('what is left', () => {
   it.each([
     ['i1', ['force1', 'force2']],
-    ['i3', ['couple1', 'couple2']],
+    // Its balance shaft takes the first-order couple.
+    ['i3', ['couple2']],
     ['i4', ['force2']],
     ['i5', ['couple1', 'couple2']],
     ['i6', []],

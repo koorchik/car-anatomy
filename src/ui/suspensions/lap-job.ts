@@ -40,11 +40,11 @@ export function lapSceneData(car: string, tyre: TyreId): LapSceneData {
   const record = CARS[car];
   if (!c || !record) throw new Error(`${car} is not a car of the oil page`);
   const design = designFromSpec(engineById(c.engineId)!);
-  const hp = engineFacts(c.engineId)?.powerHp ?? null;
-  const point = pointLapFor(design, hp, c.vehicle, tyre);
+  const published = engineFacts(c.engineId) ?? null;
+  const point = pointLapFor(design, published, c.vehicle, tyre);
   // The chassis lapFor() builds the canonical lap with, for the wheels.
   const gc = gripChassisFor(record, TYRES[tyre]);
-  const transfer = lapFor(design, hp, c.vehicle, tyre);
+  const transfer = lapFor(design, published, c.vehicle, tyre);
   const lap = (trace: LapTrace, split: 'grip' | 'load'): SceneLap => ({ trace, ...traceWheelUsage(gc, trace, split), moments: transferMoments(gc, trace) });
   return { car, tyre, point: lap(point, 'load'), transfer: lap(transfer, 'grip'), gc };
 }

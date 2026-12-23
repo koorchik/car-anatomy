@@ -210,7 +210,7 @@ export class FourPanel {
     host.el('dla-range-row').hidden = !four.car.lowRange;
     for (const button of host.el('dla-range').querySelectorAll<HTMLElement>('button[data-v]')) button.setAttribute('aria-pressed', String(button.dataset.v === four.range));
     const { transfer } = host.records.driveline;
-    if (transfer) host.put('dla-range-note', t('Знижена передача {low}: сила на колесах у стільки ж разів більша, швидкість менша. Авто рушає знову з місця.', { low: num(transfer.low, 3) }));
+    if (transfer) host.put('dla-range-note', t('Знижена передача {low}: шестерні дають колесам у стільки ж разів більшу силу, доки її тримають шини, а швидкість менша. Авто рушає знову з місця.', { low: num(transfer.low, 3) }));
     host.el<HTMLSelectElement>('dla-front-device').value = four.frontDevice;
     host.el<HTMLSelectElement>('dla-rear-device').value = four.rearDevice;
     host.el<HTMLInputElement>('dla-edl').checked = four.edl;

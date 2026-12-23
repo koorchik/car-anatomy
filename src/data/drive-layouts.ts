@@ -4,24 +4,17 @@
 // on the site does not enter it by itself.
 //
 // Decision 14 of the drivetrains plan: a height of the centre of mass is only ever shown with how it is known, best
-// first: measured, from NHTSA's static stability factor, an estimate of the car's class (docs/research/drivetrains.md
-// §3.5; docs/drivetrain-layout-model.md). The heights stay here and out of CarRecord, where they would move the
-// other sections' laps, suspensions and snapshots.
+// first: measured, from NHTSA's static stability factor, an estimate of the car's class (src/vehicle/cg-height.ts). The
+// heights are the car records' own, so the section stands a car as high as the laps, the suspensions and the overview do.
 
 import { t } from '../i18n/t.ts';
 import type { LaunchSetup } from '../drive-layout/launch-car.ts';
-import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarBody, type CarDimensions } from '../vehicle/car.ts';
+import { drivingMassKg, type CarBody, type CarDimensions } from '../vehicle/car.ts';
+import type { CgKnown } from '../vehicle/cg-height.ts';
 import { drivelineById } from './drivelines.ts';
 
-/** How a height of the centre of mass is known. */
-export type CgMethod = 'measured' | 'ssf' | 'class';
-
-export interface CgHeight {
-  readonly m: number;
-  readonly method: CgMethod;
-  /** For 'ssf': NHTSA's static stability factor, t/(2·h), and the car it rated, when that is another of the same body. */
-  readonly ssf?: { readonly factor: number; readonly ratedCar: string };
-}
+/** A height of the centre of mass with how it is known. */
+export type CgHeight = { readonly m: number } & CgKnown;
 
 /** What the section needs of a car beyond its record. */
 export interface LayoutCar {
@@ -29,8 +22,6 @@ export interface LayoutCar {
    *  fetch the whole catalogue; tests/drive-layouts.test.ts holds it to engineFacts(). A car with motors: the sum of
    *  their peak powers. */
   readonly powerHp: number;
-  /** The record's own body.cgHeightM where it has one, which is then 'measured'. */
-  readonly cgHeight: CgHeight;
   /** Raced on the comparison page (#/drivetrains). */
   readonly compared: boolean;
   /** What the model drives with in place of the car's own, for the page to say; absent: everything is the car's. */
@@ -45,29 +36,25 @@ export interface LayoutCar {
 }
 
 export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
-  'civic-type-r-fk8': { powerHp: 320, cgHeight: { m: 0.52, method: 'class' }, compared: true },
-  'bmw-m3-e30': { powerHp: 200, cgHeight: { m: 0.533, method: 'measured' }, compared: true },
-  'porsche-718-cayman-gt4': { powerHp: 420, cgHeight: { m: 0.47, method: 'class' }, compared: true },
-  'porsche-911-carrera-t-992': { powerHp: 385, cgHeight: { m: 0.47, method: 'class' }, compared: true },
-  // NHTSA never rated a Land Cruiser 100 or a Lexus LX 470. 0.72 m gives it a factor of 1.12, among the ones NHTSA gives
-  // Toyota's other body-on-frame cars: 4Runner 1.12-1.17, FJ Cruiser 1.10, Sequoia 1.20 (DOT HS 812 444, appendix).
-  'toyota-land-cruiser-100': { powerHp: 205, cgHeight: { m: 0.72, method: 'class' }, compared: true, standInChassis: true, rti: 508 },
-  // This generation's STI has no rating of its own; the 2020 WRX of the same body has a rollover risk of 10.1 %, which is
-  // NHTSA's factor of 1.45. The WRX/STI of 2012-2014, the body before it, was rated at 10.3 %, a factor of 1.44.
-  'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true, rti: 300 },
-  // The LuAZ's height was not published. 0.65 m is the class's (short off-roaders on independent suspension): a factor of
-  // 1.02 on its narrow track, under the wider Land Cruiser's, and the low flat-floored body keeps it under that car's height.
-  'luaz-969m': { powerHp: 40, cgHeight: { m: 0.65, method: 'class' }, compared: false, standInChassis: true },
-  'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false, standInChassis: true, rti: 293 },
+  'civic-type-r-fk8': { powerHp: 320, compared: true },
+  'bmw-m3-e30': { powerHp: 200, compared: true },
+  'porsche-718-cayman-gt4': { powerHp: 420, compared: true },
+  'porsche-911-carrera-t-992': { powerHp: 385, compared: true },
+  'toyota-land-cruiser-100': { powerHp: 205, compared: true, standInChassis: true, rti: 481 },
+  'subaru-wrx-sti-va': { powerHp: 309, compared: true, rti: 300 },
+  'luaz-969m': { powerHp: 40, compared: false, standInChassis: true },
+  'toyota-gr-yaris': { powerHp: 261, compared: false, standInChassis: true, rti: 294 },
   'porsche-911-carrera-4-992': {
-    powerHp: 385, cgHeight: { m: 0.47, method: 'class' }, compared: false,
+    powerHp: 385, compared: false,
     note: () =>
       t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
   },
-  'ford-focus-rs-mk3': { powerHp: 350, cgHeight: { m: 0.52, method: 'class' }, compared: false, standInChassis: true },
-  // 137 + 180 kW. NHTSA rated the Model 3 of 2018-2023 at a rollover risk of 6.6 %, which is its factor of 1.71 or 1.72
-  // on the curve of the WRX's; either one makes 0.46 m.
-  'tesla-model-3-lr-awd': { powerHp: 431, cgHeight: { m: 0.46, method: 'ssf', ssf: { factor: 1.71, ratedCar: 'Tesla Model 3 2018' } }, compared: false, standInChassis: true },
+  'ford-focus-rs-mk3': { powerHp: 350, compared: false, standInChassis: true },
+  // 137 + 180 kW.
+  'tesla-model-3-lr-awd': { powerHp: 431, compared: false, standInChassis: true },
+  'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true },
+  'audi-q5-fy': { powerHp: 265, compared: false, standInChassis: true },
+  'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true },
 };
 
 export type DriveLayoutId =
@@ -198,11 +185,8 @@ export const layoutLabel = (id: DriveLayoutId): string => LAYOUT_LABELS[id]();
 export const layoutById = (id: string): DriveLayoutRow | undefined => DRIVE_LAYOUTS.find((r) => r.id === id);
 export const layoutOfCar = (car: string): DriveLayoutRow | undefined => DRIVE_LAYOUTS.find((r) => r.car === car);
 
-/** The height of a car's centre of mass for this section, with its method: the record's own measurement first. */
-export function cgHeightOf(car: CarBody): CgHeight {
-  if (car.body.cgHeightM !== null) return { m: car.body.cgHeightM, method: 'measured' };
-  return LAYOUT_CARS[car.id]?.cgHeight ?? { m: CG_HEIGHT_ESTIMATE_M, method: 'class' };
-}
+/** The height of a car's centre of mass, with how it is known: the record's own. */
+export const cgHeightOf = (car: CarBody): CgHeight => ({ m: car.body.cgHeightM, ...(car.body.cgKnown ?? { method: 'class' }) });
 
 /** What a drawing of the car from above needs. */
 export type CarOutline = Pick<CarDimensions, 'lengthM' | 'widthM' | 'frontOverhangM'>;

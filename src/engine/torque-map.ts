@@ -209,3 +209,10 @@ export function peakPower(map: EngineTorqueMap): { rpm: number; kw: number } {
 
 /** P[kW] = M[N·m] · n[rpm] / 9549, where 9549 = 60 · 1000 / 2π. */
 export const powerKw = (nm: number, rpm: number): number => (nm * rpm) / 9549.296585513721;
+
+/** The engine's full-load torque at a speed with the boost its turbo holds there (as the converter lab's), N·m. */
+export function fullLoadNm(map: EngineTorqueMap, rpm: number): number {
+  const r = Math.min(Math.max(rpm, map.idleRpm), map.limitRpm);
+  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, r));
+  return brakeTorque(map, r, top);
+}

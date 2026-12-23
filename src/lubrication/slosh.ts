@@ -2,10 +2,12 @@
 // (Abramson, NASA SP-106): ω₁² = (π g / L) · tanh(π h / L). Its slope along each engine axis follows the quasi-static
 // slope tan φ = -a / (g + a_v) with overshoot exp(-ζπ/√(1-ζ²)) on a step.
 
-/** First-mode angular frequency, rad/s, of liquid h metres deep in a tank L metres long under gravity g. */
-export function sloshOmega(L: number, h: number, g: number): number {
-  if (L <= 0 || h <= 0 || g <= 0) return 0;
-  return Math.sqrt(((Math.PI * g) / L) * Math.tanh((Math.PI * h) / L));
+import { RadPerS, type Metres, type MetresPerS2, type Seconds } from '../shared/units.ts';
+
+/** First-mode angular frequency of liquid h deep in a tank L long under gravity g. */
+export function sloshOmega(L: Metres, h: Metres, g: MetresPerS2): RadPerS {
+  if (L <= 0 || h <= 0 || g <= 0) return 0 as RadPerS;
+  return Math.sqrt(((Math.PI * g) / L) * Math.tanh((Math.PI * h) / L)) as RadPerS;
 }
 
 /** One axis of the surface's slope. Semi-implicit Euler, which stays stable for ω·dt well under 2. */
@@ -18,7 +20,7 @@ export class SloshAxis {
     this.rate = 0;
   }
 
-  step(target: number, omega: number, zeta: number, dt: number): void {
+  step(target: number, omega: RadPerS, zeta: number, dt: Seconds): void {
     if (omega <= 0) {
       this.slope = target;
       this.rate = 0;

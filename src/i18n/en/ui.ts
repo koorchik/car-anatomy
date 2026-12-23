@@ -14,7 +14,9 @@ export const UI_EN: Record<string, string> = {
   'Порівняти': 'Compare',
   'Компоновки': 'Layouts',
   'Свій привід': 'Design your own',
+  'Дві схеми поруч': 'Two layouts side by side',
   'Підвіски': 'Suspensions',
+  'Гальма': 'Brakes',
   'готуємо': 'coming soon',
   'Показники': 'Performance',
   'Про двигун': 'About the engine',
@@ -83,6 +85,9 @@ export const UI_EN: Record<string, string> = {
   'Своя коробка': 'Design your own',
   'Своя підвіска': 'Design your own',
   'Огляд': 'Overview',
+  'Як працює авто': 'How a car works',
+  // The first view in the car section, whichever of its pages the visitor opens first.
+  'Ціле авто': 'Whole car',
   'На підйомнику': 'On the lift',
   'Міжосьовий диференціал': 'Center differential',
   'Коло': 'Lap',
@@ -91,6 +96,16 @@ export const UI_EN: Record<string, string> = {
   'Сторінки розділу': 'Section pages',
   '← До авто': '← Back to the car',
   '← До конструктора авто': '← Back to the car builder',
+  // The steps of the route and the way back to one (src/shell/how-steps.ts)
+  'Крапля пального': 'A drop of fuel',
+  'Колінвал': 'Crankshaft',
+  'Зчеплення': 'Clutch',
+  'Коробка передач': 'Transmission',
+  'Диференціал': 'Differential',
+  'Шина': 'Tire',
+  'Пружина й амортизатор': 'Spring and damper',
+  'Одне авто з багатьох': 'One car of many',
+  '← Крок {n}: {title}': '← Step {n}: {title}',
   'На авто: {car} · ціле авто': 'In the car: {car} · whole car',
   'Клавіші': 'Keys',
   'На кожній сторінці': 'On every page',
@@ -185,6 +200,7 @@ export const UI_EN: Record<string, string> = {
 
   // The menu (src/shell/skeleton.ts)
   'Олива на треку': 'Oil on track',
+  'Усередині циліндра': 'Inside the cylinder',
   // Part cards of the dyno and the valve gear (src/scene/parts-info.ts)
   'Гальмо стенда': 'Dyno absorber',
   'Ротор, який крутить двигун, гальмують вихрові струми або вода. Корпус гальма підвішено на опорах, тому момент, з яким ротор тягне його за собою, і є моментом двигуна. Уся потужність двигуна стає тут теплом в охолодній воді.':
@@ -232,7 +248,11 @@ export const UI_EN: Record<string, string> = {
   'Ще раз': 'Again',
   'Далі': 'Next',
   'Попередній або наступний крок': 'Previous or next step',
-  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts)
+  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts, pedal.ts)
+  'Газ': 'Gas',
+  'Педаль газу': 'Gas pedal',
+  'тисни і тримай': 'press and hold',
+  'Утримувати': 'Hold',
   'Вимкнути звук': 'Mute',
   'Увімкнути звук': 'Unmute',
   'Гучність': 'Volume',
@@ -247,4 +267,18 @@ export const UI_EN: Record<string, string> = {
   'км/год': 'km/h',
   // The gearbox's random design, feminine (src/ui/gearbox-designer, src/ui/widgets/designer-actions.ts)
   'Випадкова': 'Random',
+
+  // Cards of the glass body shell, which most sections show (src/scene/car/body-parts.ts)
+  'Кузов': 'Body',
+  'Оболонка за розмірами справжнього авто: довжина, ширина й висота, база й колія, звиси, лінії капота, лобового скла й даху. Форма між цими точками приблизна, а дверей, ручок і фар немає: кузов тут лише показує, де все стоїть. Колісні ніші зроблено за тим, куди ходить колесо, тож шина не торкається кузова навіть на повному повороті керма.':
+    'A shell with the real car’s dimensions: length, width and height, wheelbase and track, overhangs, and the lines of the hood, windshield and roof. The shape between those points is approximate, and there are no doors, handles or lights: here the body only shows where everything sits. The wheel wells follow where the wheel travels, so the tire never touches the body, even at full steering lock.',
+  'Капот': 'Hood',
+  'Кришка моторного відсіку спереду. Її межі — це межі відсіку, у який має вміститися двигун, а кузов над відсіком ніде не нижчий за його верх. Тож двигун, який уміщується у відсік, крізь капот не стирчить.':
+    'The lid of the engine bay at the front. Its edges are the edges of the bay the engine has to fit in, and the body over the bay is nowhere lower than the bay’s top. So an engine that fits the bay never pokes through the hood.',
+  'Кришка моторного відсіку': 'Engine lid',
+  'Двигун тут стоїть позаду водія, тож відсік закриває кришка в задній частині кузова. Її межі — це межі відсіку, у який має вміститися двигун, а кузов над відсіком ніде не нижчий за його верх.':
+    'Here the engine sits behind the driver, so a lid in the rear of the body closes the bay. Its edges are the edges of the bay the engine has to fit in, and the body over the bay is nowhere lower than the bay’s top.',
+  'Моторний щит': 'Firewall',
+  'Перегородка між моторним відсіком і салоном. Тримає жар, шум і запахи двигуна подалі від людей.':
+    'The wall between the engine bay and the cabin. It keeps the engine’s heat, noise and fumes away from the people inside.',
 };

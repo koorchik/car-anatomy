@@ -2,11 +2,10 @@
 // this model leaves out. The table is computed here from the closed forms, so it cannot drift from the page's maths; the
 // test of launch-bound.ts holds the same forms to the research's own numbers.
 
-import { DRIVE_LAYOUTS, factorySplitOf } from '../../data/drive-layouts.ts';
+import { cgHeightOf, DRIVE_LAYOUTS, factorySplitOf } from '../../data/drive-layouts.ts';
 import { carById } from '../../data/cars.ts';
 import { textbookIdealShare, textbookLimitG } from '../../drive-layout/launch-bound.ts';
 import { t } from '../../i18n/t.ts';
-import { CG_HEIGHT_ESTIMATE_M } from '../../vehicle/car.ts';
 import { num, esc } from './words.ts';
 
 /** The columns of the textbook's table: front drive, rear drive and two fixed splits. */
@@ -16,8 +15,9 @@ const TABLE_MU = [1, 0.3] as const;
 
 function table(mu: number): string {
   const rows = DRIVE_LAYOUTS.map(({ car: id }) => {
-    const { name, drive, body } = carById(id)!;
-    const car = { frontShare: body.frontShare, wheelbaseM: body.wheelbaseM, cgHeightM: body.cgHeightM ?? CG_HEIGHT_ESTIMATE_M };
+    const record = carById(id)!;
+    const { name, drive, body } = record;
+    const car = { frontShare: body.frontShare, wheelbaseM: body.wheelbaseM, cgHeightM: cgHeightOf(record).m };
     const own = COLUMNS.indexOf((drive === 'fwd' ? 1 : drive === 'rwd' ? 0 : factorySplitOf(id)) as (typeof COLUMNS)[number]);
     const cells = COLUMNS.map((s, i) => `<td${i === own ? ' class="own"' : ''}>${num(textbookLimitG(car, mu, s), 2)}</td>`).join('');
     return `<tr><th scope="row">${esc(name)}</th>${cells}<td>${num(textbookIdealShare(car, mu), 2)}</td></tr>`;
@@ -38,7 +38,7 @@ export const articleHtml = (): string => `
     <h3>${t('Формули з підручника')}</h3>
     <p>${t('Скільки g дає кожен привід, якщо вважати, що μ у всіх шин однаковий. Виділено власний привід авто.')}</p>
     ${TABLE_MU.map(table).join('')}
-    <p class="note">${t('Підручникові числа: μ поверхні, одна висота центра мас ({h} м; у M3 E30 виміряна). Доріжки на сцені рахують інакше: на шинах моделі, у яких μ падає з навантаженням, і з висотою центра мас цього авто. Тому їхні межі інші.', { h: num(CG_HEIGHT_ESTIMATE_M, 2) })}</p>
+    <p class="note">${t('Підручникові числа: μ поверхні однаковий для всіх шин. Доріжки на сцені рахують на шинах моделі, у яких μ падає з навантаженням. Тому їхні межі інші. Висота центра мас там і тут та сама, своя в кожного авто.')}</p>
     <h3>${t('Чого тут немає')}</h3>
     <ul>
       <li>${t('Перемикань, зчеплення й буксування: колеса стоять рівно на піку тертя, а коробка ідеальна. Це межа, а не заїзд. Повний заїзд із коробкою рахує модель розділу коробок передач, і цифра 0–100 на доріжці свого приводу взята звідти.')}</li>

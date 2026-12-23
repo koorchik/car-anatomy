@@ -13,6 +13,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, TYPICAL_RWD_SEMI, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -27,8 +28,10 @@ const BMW_325I_E30: PageCar = {
     trackMm: [1402, 1394],
     drive: 'rwd',
     tyres: ['195/65 R14', '195/65 R14'],
+    tyre: 'classic',
     layouts: ['macpherson', 'semi-trailing'],
   }),
+  engineAt: 'front',
   facts: [
     t('Спереду стійки Макферсон, ззаду косі важелі. Така компактна схема лишала більше місця в салоні й багажнику, ніж інші при тих самих розмірах авто.'),
     t('Косі важелі критикують за те, що на ході вони змінюють сходження й розвал, і в різкому повороті на трасі чи автокросі колесо саме підрулює. Огляди при цьому хвалили керованість E30.'),
@@ -44,13 +47,15 @@ const PORSCHE_944: PageCar = {
     car: 'porsche-944',
     massKg: 1180 + DRIVER_KG,
     frontShare: 0.507,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.sports * 1000,
     wheelbaseMm: 2400,
     trackMm: [1477, 1451],
     drive: 'rwd',
     tyres: ['215/60 R15', '215/60 R15'],
+    tyre: 'classic',
     layouts: ['macpherson', 'semi-trailing'],
   }),
+  engineAt: 'front',
   facts: [
     t('Двигун спереду, а коробка разом із головною передачею ззаду, тож вага лягає на осі майже порівну: 50,7 % спереду й 49,3 % ззаду.'),
     t('З середини 1985 року косі важелі ззаду й поперечні важелі спереду литі з легкого сплаву.'),

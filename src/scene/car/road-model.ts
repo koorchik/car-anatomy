@@ -23,7 +23,7 @@ export class RoadModel {
   readonly look = new RoadLook();
   private readonly owned: THREE.BufferGeometry[] = [];
 
-  constructor() {
+  constructor(colours: { asphalt: string; grass: string; paint: string } = ROAD_COLOURS) {
     const half = ROAD.laneM;
     // The plan here: x along the road (the car's forward), y across it (the car's left); one period more behind, so
     // moving the road back by up to a period never uncovers its end.
@@ -36,11 +36,11 @@ export class RoadModel {
       const r1 = b.vertex(to, right);
       b.quad(a0, r0, a1, r1);
     };
-    const b = new RibbonBuilder().set('grass', ROAD_COLOURS.grass);
+    const b = new RibbonBuilder().set('grass', colours.grass);
     rect(b, ROAD.vergeM, -ROAD.vergeM);
-    b.set('asphalt', ROAD_COLOURS.asphalt);
+    b.set('asphalt', colours.asphalt);
     rect(b, half, -half);
-    b.set('paint', ROAD_COLOURS.paint);
+    b.set('paint', colours.paint);
     const edge = half - ROAD.edgeInM;
     rect(b, edge, edge - ROAD.lineM);
     rect(b, -edge + ROAD.lineM, -edge);

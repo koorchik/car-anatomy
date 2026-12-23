@@ -24,8 +24,8 @@ export const GEARBOX_SYNCHRO_EN: Record<string, string> = {
   'кільце тримає муфту': 'the ring holds the sleeve',
   'кільце пропускає муфту зарано': 'the ring lets the sleeve through too early',
   'Синхронізація {ms} мс, усе перемикання {all} мс': 'Synchronizing {ms} ms, the whole shift {all} ms',
-  'Конус крутіший за кут тертя: кільце прилипне до конуса й після перемикання.':
-    'The cone is steeper than the friction angle: the ring will stick to the cone after the shift as well.',
+  'Кут конуса менший за кут тертя: кільце прилипне до конуса й після перемикання.':
+    'The cone angle is smaller than the friction angle: the ring will stay stuck to the cone after the shift.',
   'Параметри': 'Parameters',
   'Напрям перемикання': 'Shift direction',
   'Угору 2→3': 'Up 2→3',

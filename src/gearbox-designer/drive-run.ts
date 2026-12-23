@@ -21,15 +21,13 @@ import { awdDynamicRun } from '../drivetrain/awd-runs.ts';
 import { dynamicRun, type RunOptions, type RunResult } from '../drivetrain/runs.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
-import { tyreAt } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import { runnable, type GearboxDesign } from './design.ts';
 import { designLineDrive } from './line.ts';
 import { ownLine } from './line-car.ts';
 import { designBuild, designLayout } from './to-spec.ts';
-import { designDifferential, designVehicle, type DesignEngine } from './vehicle.ts';
-import { G } from '../vehicle/constants.ts';
+import { designDifferential, designLaunch, designVehicle, type DesignEngine } from './vehicle.ts';
 
 const RPM = 30 / Math.PI;
 const KMH = 3.6;
@@ -100,7 +98,7 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
     slots: driven,
   };
   // A dual-clutch box's two clutches are elements of the box itself: nothing slips in the launch.
-  const launch = { engineInertia: v.map.inertia, damper: v.damper, clutch: d.type === 'dct' ? null : v.clutch };
+  const launch = { engineInertia: v.map.inertia, clutch: null, ...designLaunch(d, v) };
   const draft = mergeDrafts(launchDraft(box.spec.input, launch), gearboxDraft(box), gearLossDraft(box), axleDraft(box.spec.output, axle));
   const gears: CarGear[] = carGears(box);
   const front = d.drive === 'fwd' ? v.radius : v.otherRadius;
@@ -120,7 +118,7 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
     wheelInertia: Float64Array.of(v.wheelInertia, v.wheelInertia, v.wheelInertia, v.wheelInertia),
     radius: Float64Array.of(front, front, rear, rear),
     driven,
-    tyre: tyreAt(d.tyre, (d.massKg * G) / 4),
+    tyre: v.tyre,
     gears,
   };
 }
