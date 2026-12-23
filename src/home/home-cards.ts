@@ -30,6 +30,8 @@ export interface HomeCard {
   /** What a visitor does there, in a sentence; empty for a page nobody has described here yet. */
   text: string;
   art?: ArtId;
+  /** The way the page takes the visitor, a line of its own: the car builder's, from the parts to the drive. */
+  way?: string;
 }
 
 /** A section's card: its name in the menu, what it holds, and its pages. */
@@ -53,10 +55,16 @@ export interface CatalogueSummary {
   first: string | null;
 }
 
+/** A screen that has no pointer to hover with: the words say to touch. */
+const touchScreen = (): boolean => globalThis.matchMedia?.('(hover: none)').matches ?? false;
+
 /** The words and pictures of the sections the site has. A section not here still gets its card, with its name only. */
 const SECTION_LOOKS: Partial<Record<SectionId, { text: () => string; art: ArtId }>> = {
   car: {
-    text: () => t('Ціле авто в рентгені й у справжньому розмірі. Наведи на систему, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.'),
+    text: () =>
+      touchScreen()
+        ? t('Ціле авто в рентгені й у справжньому розмірі. Торкнись системи, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.')
+        : t('Ціле авто в рентгені й у справжньому розмірі. Наведи на систему, наблизь її й перейди в її розділ, де та сама модель рухається й звучить. Або підніми авто на підйомник і проїдь коло траси.'),
     art: 'car',
   },
   engines: {
@@ -171,9 +179,26 @@ function pageCards(kind: 'designer' | 'tool', sections: readonly SectionEntry[])
   );
 }
 
-/** The designers of the sections and the car builder, in the registry's order. */
+/** What each section's designer gives the car builder, as its way names it. */
+const PART_WORDS: Partial<Record<SectionId, () => string>> = {
+  engines: () => t('двигун'),
+  gearboxes: () => t('коробка'),
+  drivetrains: () => t('привід'),
+  suspensions: () => t('підвіска'),
+  brakes: () => t('гальма'),
+};
+
+/** 'engine + transmission + drivetrain + suspension → a car → drive': the parts whose designers the site has. */
+function buildWay(parts: readonly HomeCard[]): string {
+  const words = parts.flatMap((card) => PART_WORDS[card.section]?.() ?? []);
+  return t('{parts} → авто → поїхати', { parts: words.join(' + ') });
+}
+
+/** The car builder first, where every part meets, then the sections' designers in the registry's order. */
 export function designerCards(sections: readonly SectionEntry[] = SECTIONS): HomeCard[] {
-  return pageCards('designer', sections);
+  const cards = pageCards('designer', sections);
+  const parts = cards.filter((card) => card.section !== 'car');
+  return [...cards.filter((card) => card.section === 'car').map((card) => ({ ...card, way: buildWay(parts) })), ...parts];
 }
 
 /** The sections' tools: pages beside a catalogue that walk their own list, such as the oil on track. */

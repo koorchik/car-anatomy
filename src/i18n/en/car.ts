@@ -487,6 +487,8 @@ export const CAR_EN: Record<string, string> = {
   'двигун стоїть': 'engine off',
   'Системи': 'Systems',
   '{s} с, {m} м': '{s} s, {m} m',
+  'Кермо тримає водій-автомат.': 'An automatic driver holds the steering.',
+  'після заїзду': 'after the run',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
   'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver holds the steering. 0–100 by the model of the gearbox and the drivetrain: {qs} s.',
   'На дорозі збірка, а ця стаття про авто, з якого її зроблено. Двигун, привід і маса збірки можуть бути інші: їх називає картка «Їзда» над сценою.':

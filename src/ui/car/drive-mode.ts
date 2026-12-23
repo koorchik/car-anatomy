@@ -31,7 +31,7 @@
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
-import { factoryBuild, type CarBuild } from '../../car-designer/build.ts';
+import { factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
 import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
 import { drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
@@ -63,6 +63,8 @@ import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { stopIn } from '../../data/published-figures.ts';
+import { factoryModelHtml, publishedOf, publishedText, type FigureRow } from '../widgets/factory-model.ts';
 import { CrankRpm, MetresPerS2, Milliseconds, Radians, Seconds } from '../../shared/units.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
@@ -167,8 +169,8 @@ const extraHtml = (): string => `<div class="lift-buttons">
         <button class="btn drive-dct-auto" id="drive-dct-auto" type="button" aria-pressed="true" hidden title="${t('Коробка з двома зчепленнями: увімкнено — передачі вибирає вона сама (D), вимкнено — ви, кнопками передач або цифрами, як пелюстками (M)')}">${t('Передачі: коробка')}</button>
       </div>
       <dl class="lift-wheels drive-figures" id="drive-straight-figures">
-        <div><dt>0–100 ${t('км/год')}</dt><dd id="drive-to100">—</dd></div>
-        <div><dt>100–0 ${t('км/год')}</dt><dd id="drive-stop">—</dd></div>
+        <div><dt>0–100 ${t('км/год')}<small class="drive-published" id="drive-to100-published" hidden></small></dt><dd id="drive-to100">—</dd></div>
+        <div><dt>100–0 ${t('км/год')}<small class="drive-published" id="drive-stop-published" hidden></small></dt><dd id="drive-stop">—</dd></div>
       </dl>
       <dl class="lift-wheels drive-figures" id="drive-lap-figures" hidden>
         <div><dt id="drive-lap-n">${t('Коло')}</dt><dd id="drive-lap-now">—</dd></div>
@@ -188,6 +190,7 @@ const cardHtml = (): string => `<div class="drive-card" id="drive-caption">
     <p class="drive-text" id="drive-caption-text" aria-live="polite"></p>
     <p class="drive-text" id="drive-no-road" hidden>${t('Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.')}</p>
     <p class="drive-split" id="drive-lap-split" hidden></p>
+    <div class="drive-factory" id="drive-factory" hidden></div>
     <p class="drive-note" id="drive-note"></p>
   </div>`;
 
@@ -447,6 +450,7 @@ export class DriveMode {
     this.drawMine();
     this.drawRoad();
     this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
+    this.drawFactory(null);
     this.centre.setCar('awd' in drive.cd ? drive.cd : null, levelsOf(drive));
     keys.use([DRIVE_KEY_CONTEXT, ...this.centre.keys, 'car']);
     this.show(true);
@@ -549,6 +553,7 @@ export class DriveMode {
     this.$('drive-lap-figures').hidden = !lap;
     this.$('drive-pace-row').hidden = !lap;
     this.$('drive-note').hidden = lap;
+    this.$('drive-factory').hidden = lap || !this.$('drive-factory').innerHTML;
     this.mapCard.show(lap && this.on);
     this.gauges.dataset.road = this.roadKind;
     this.$<HTMLInputElement>('drive-pace').value = String(Math.round(this.pace * 100));
@@ -581,8 +586,9 @@ export class DriveMode {
   private noteText(): string {
     const d = this.drive!;
     const perf = d.perf;
-    // A car with both axles driven has the gearbox section's figure of its box and its drive together.
-    const base = 'awd' in d.cd ? t('Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) }) : t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
+    // A car as made with a published 0–100 has the model's beside it, with the reason (drawFactory). A car with both axles
+    // driven has the gearbox section's figure of its box and its drive together.
+    const base = this.published('zeroTo100') ? t('Кермо тримає водій-автомат.') : 'awd' in d.cd ? t('Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) }) : t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
     const levels = levelsOf(d);
     let centre = '';
     if (levels) {
@@ -597,6 +603,29 @@ export class DriveMode {
     const driven = axles ? t('Привід збірки: {name}.', { name: drivelineName(axles) }) : '';
     const drawn = driven && drawsBuildDrive(perf) ? ` ${driven}` : driven && ` ${driven} ${t('На моделі привід донора: іншого приводу 3D поки не малює.')}`;
     return `${build}${shown}${drawn} ${base}${centre}`;
+  }
+
+  /** What is published of the car on the road; nothing for a build, which is no car anybody measured. */
+  private published(figure: 'zeroTo100' | 'stop'): FigureRow['published'] | undefined {
+    const d = this.drive!;
+    return isFactory(d.build) ? publishedOf(d.perf.donor, figure) : undefined;
+  }
+
+  /** The published figures: beside the stopwatch's on the dash, and in the card with the model's and why they differ. */
+  private drawFactory(stopM: number | null): void {
+    const to100 = this.published('zeroTo100');
+    const stop = this.published('stop');
+    for (const [id, p] of [['drive-to100-published', to100], ['drive-stop-published', stop]] as const) {
+      const el = this.$(id);
+      el.hidden = !p;
+      el.textContent = p ? publishedText(p) : '';
+    }
+    const rows: FigureRow[] = [];
+    if (to100) rows.push({ published: to100, model: this.drive!.perf.zeroTo100S });
+    if (stop) rows.push({ published: stopIn('drive', stop), model: stopM ?? undefined, waits: t('після заїзду') });
+    const box = this.$('drive-factory');
+    box.innerHTML = factoryModelHtml(rows);
+    box.hidden = this.roadKind === 'lap' || !rows.length;
   }
 
   gear(name: string): void {
@@ -852,7 +881,9 @@ export class DriveMode {
     set('drive-to100', 'to100', to100 === null ? '—' : t('{s} с', { s: num(to100, 2) }));
     const timed = to100 !== null && this.roadKind === 'straight' && v.gear === 'N' && v.selected === 'N' && Math.abs(v.speed) < 0.15;
     this.carDash.speed(v.speed * 3.6, v.gear !== v.selected ? `${v.gear}→${v.selected}` : waits ? t('{gear}, чекає {next}', { gear: v.gear, next: v.dct!.waiting }) : v.gear, timed ? `0–100\n${s.to100}` : '');
+    const stopBefore = s.stop;
     set('drive-stop', 'stop', stopS === null || stopM === null ? '—' : t('{s} с, {m} м', { s: num(stopS, 2), m: num(stopM, 1) }));
+    if (s.stop !== stopBefore) this.drawFactory(stopM);
     this.carDash.gear(v.selected);
     const phase = v.launch ?? 'off';
     const run = this.runWait || phase !== 'off' ? 'on' : 'off';

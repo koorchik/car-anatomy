@@ -594,6 +594,18 @@ body.section-car .dash > .car-dash-extra {
   display: none;
 }
 
+/* The published figure under the name of the stopwatch's own. */
+.drive-published {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.drive-published[hidden],
+.drive-factory[hidden] {
+  display: none;
+}
+
 @media (max-width: 760px) {
   .drive-card .drive-note {
     display: none;

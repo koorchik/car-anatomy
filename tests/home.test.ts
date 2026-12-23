@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CAR_LIST, carById } from '../src/data/cars.ts';
 import { CATALOGUE, pageChoices } from '../src/data/engines.ts';
 import { GEARBOX_PAGES } from '../src/data/gearboxes.ts';
@@ -251,18 +251,46 @@ describe('home', () => {
     expect(partsCars()).toEqual([]);
   });
 
+  it('puts the car builder first and wide among the designers, with the way from the parts to the drive', () => {
+    const cards = designerCards();
+    expect(cards[0]).toMatchObject({ section: 'car', page: 'designer' });
+    expect(cards.slice(1).map((card) => card.section)).toEqual(SECTIONS.filter((entry) => entry.id !== 'car' && entry.pages?.some((p) => p.key === 'designer')).map((entry) => entry.id));
+    // Every part whose designer the site has is in the way, and only the car has one.
+    expect(cards[0]!.way!.split(' → ')[0]!.split(' + '), 'a word for each designer (PART_WORDS)').toHaveLength(cards.length - 1);
+    expect(cards.slice(1).filter((card) => card.way)).toEqual([]);
+    const way = (...without: string[]): string | undefined => designerCards(SECTIONS.filter((entry) => !without.includes(entry.id)))[0]!.way;
+    expect(way('brakes')).toBe('двигун + коробка + привід + підвіска → авто → поїхати');
+    expect(way('brakes', 'drivetrains')).toBe('двигун + коробка + підвіска → авто → поїхати');
+    const grid = /<div class="home-grid designers-grid">([\s\S]*?)<\/section>/.exec(homeHtml())![1]!;
+    expect([...grid.matchAll(/<a class="([^"]*)" href="([^"]*)"/g)].map((m) => [m[1], m[2]])).toEqual(cards.map((card, i) => [i ? 'home-card' : 'home-card wide', menuHref(card.section, card.page)]));
+  });
+
+  it('says to touch a system on a screen without a pointer, and to hover elsewhere', () => {
+    const words = (): string => sectionCards().find((card) => card.section === 'car')!.text;
+    expect(words()).toContain('Наведи на систему');
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(hover: none)' }));
+    try {
+      expect(words()).toContain('Торкнись системи');
+      expect(words()).not.toContain('Наведи');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('starts from demonstrations that exist', () => {
     for (const demo of demos()) expect(parseRoute(demo.href).section, demo.href).not.toBe('not-found');
     expect(demos().length).toBeGreaterThanOrEqual(3);
   });
 
-  it('leads a beginner to the route «How a car works» first, then to the whole car and the engines', () => {
+  it('leads a beginner to the route «How a car works» first, then to the whole car and to building one', () => {
     const hero = homeHtml().match(/<div class="hero-actions">([\s\S]*?)<\/div>/)![1]!;
     expect([...hero.matchAll(/<a class="([^"]*)" href="([^"]*)"/g)].map((m) => [m[1], m[2]])).toEqual([
       ['cta primary', '#/how'],
       ['cta', menuHref('car', 'overview')],
-      ['cta', menuHref('engines', 'catalogue')],
+      ['cta', menuHref('car', 'designer')],
     ]);
+    // The engines keep their label on the drawing beside it, and their card.
+    expect(homeHtml()).toContain(`<a class="hero-tag tag-engine"`);
     expect(demos()[0]!.href).toBe('#/how');
     expect(toolCards().map((card) => `${card.section}/${card.page}`)).toContain('car/how');
   });

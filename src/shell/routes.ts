@@ -108,7 +108,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
     sections: ['suspensions', 'drivetrains', 'brakes'],
     meaning: 'scene of the page',
     values: {
-      suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active'],
+      suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active', 'axle'],
       drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
       brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp'],
     },
@@ -123,7 +123,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'a', sections: ['engines'], meaning: 'oil accumulator of the oil page', values: { engines: ['0', '1'] } },
   { key: 'w', sections: ['engines'], meaning: "where the oil page's sump has its well", values: { engines: ['front', 'middle', 'rear'] } },
   { key: 'focus', sections: ['car'], meaning: 'system in focus on the overview' },
-  { key: 'l', sections: ['engines'], meaning: 'systems layers shown, comma-separated' },
+  { key: 'l', sections: ['engines'], meaning: 'systems layers and the arrows of the inertia forces (forces) shown, comma-separated' },
   { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code' },
   { key: 'c', sections: ['drivetrains', 'brakes'], meaning: 'car of the comparison of drives, or of the stopping distance' },
   { key: 'g', sections: ['drivetrains', 'brakes'], meaning: 'road under the comparison of drives, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice'] } },
