@@ -118,7 +118,7 @@ export class LaunchScene implements LayoutScene {
     return `<h3>${t('Розгін 0–100 км/год')}</h3>
     <table class="dl-table dlp-launch-table">
       <thead><tr><th scope="col">${t('Привід')}</th><th scope="col">${t('0–100')}</th><th scope="col">${t('100 м')}</th></tr></thead>
-      <tbody>${SLOTS.map((k) => `<tr id="dlp-row-${k}"><th scope="row"><i class="dl-chip" id="dlp-row-${k}-chip" aria-hidden="true"></i><span id="dlp-row-${k}-name"></span></th><td id="dlp-row-${k}-time"></td><td id="dlp-row-${k}-way"></td></tr>`).join('')}</tbody>
+      <tbody>${SLOTS.map((k) => `<tr id="dlp-row-${k}"><th scope="row"><i class="dl-chip" id="dlp-row-${k}-chip" aria-hidden="true"></i><span id="dlp-row-${k}-name"></span></th><td><span id="dlp-row-${k}-time"></span>${k === 0 ? '<small id="dlp-row-0-when"></small>' : ''}</td><td id="dlp-row-${k}-way"></td></tr>`).join('')}</tbody>
     </table>
     <p class="dl-note" id="dlp-launch-note"></p>
     <h3>${t('Навантаження на осі')}</h3>
@@ -490,7 +490,10 @@ export class LaunchScene implements LayoutScene {
       const way = k === 0 || !runs ? null : wayDeltaS(runs, k);
       host.put(`dlp-row-${k}-way`, way === null ? '' : t('{d} с', { d: signedGap(way) }));
     });
-    const stock = this.surface === 'dry' && host.setup.cgHeightM === host.stock.cgHeightM && host.setup.frontShare === host.stock.frontShare;
+    const asMade = host.setup.cgHeightM === host.stock.cgHeightM && host.setup.frontShare === host.stock.frontShare;
+    const stock = this.surface === 'dry' && asMade;
+    // Against the differences on snow the site's time would read as a time on snow, and a longer one than itself.
+    host.put('dlp-row-0-when', stock || motors || shortOf100(race) ? '' : this.surface === 'dry' ? t('заводське авто') : t('на сухому'));
     host.put(
       'dlp-launch-note',
       [
