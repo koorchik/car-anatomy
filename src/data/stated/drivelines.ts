@@ -7,6 +7,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
     sources: [
       'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
       'https://ride-classic.com/sites/default/files/books/2020-09/ra-luaz-969m.rus_.pdf',
+      'https://ride-classic.com/library/instrukciya-luaz-969m',
       'https://ride-classic.com/sites/default/files/books/2020-09/3a3968m.pdf',
     ],
     secondary: [
@@ -56,7 +57,9 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://web.archive.org/web/20220704141342/https://media.ford.com/content/dam/fordmedia/Europe/de/Produkte/PKW/Focus%20RS/Preisliste_Ford_Focus_RS_neu.pdf',
       'https://www.drive.gr/sites/default/files/node-files/attachments/news/2015/03/ford_focus_rs_awd.pdf',
     ],
-    secondary: [],
+    secondary: [
+      'https://autorevue.at/autowelt/ford-focus-rs-allradantrieb-technik',
+    ],
     unverified: [
       'front.finalDrive.kind',
       'front.finalDrive.teeth',
@@ -88,6 +91,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'power.motors.front.maxKw',
       'power.motors.rear.maxNm',
       'power.motors.rear.maxKw',
+      'power.motors.front.maxRpm',
+      'power.motors.rear.maxRpm',
       'power.motors.front.polePairs',
       'front.finalDrive.kind',
       'rear.finalDrive.kind',
@@ -99,7 +104,9 @@ export const STATED: Readonly<Record<string, Stated>> = {
     ],
   },
   'audi-q5-8r': {
-    sources: [],
+    sources: [
+      'https://www.audi-technology-portal.de/en/download?file=670',
+    ],
     secondary: [
       'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/',
       'https://pdfcoffee.com/ssp433-audi-q5-pdf-free.html',

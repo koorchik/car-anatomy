@@ -8,6 +8,7 @@ import { STATED } from '../stated/drivelines.ts';
 export const LINK_UNVERIFIED: Readonly<Record<string, readonly string[]>> = {
   'porsche-911-carrera-4-992': ['link.coupling.maxNm', 'link.coupling.lagS', 'link.coupling.control', 'link.overspeed'],
   'audi-q5-fy': ['link.coupling.lagS', 'link.coupling.decouple'],
+  'ford-focus-rs-mk3': ['link.centre.frontShare'],
   'porsche-macan-95b': ['link.coupling.maxNm', 'link.coupling.lagS', 'link.coupling.control', 'link.coupling.letGo', 'link.overspeed'],
 };
 
