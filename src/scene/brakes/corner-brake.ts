@@ -20,8 +20,8 @@ import type { Celsius, M, Pa, Rad } from '../../brakes/units.ts';
 import { outerDiameterM, type TyreSize } from '../../vehicle/tyre-size.ts';
 import { MM } from '../geometry.ts';
 import { glassMaterial } from '../materials.ts';
-import { disposeTree, markDamaged, tag, type SceneModel, type ViewMode } from '../model-types.ts';
-import { BRAKE_FLUID, HEAT_PAINT, HIGHLIGHT } from '../palette.ts';
+import { disposeTree, tag, type SceneModel, type ViewMode } from '../model-types.ts';
+import { BRAKE_FLUID, DAMAGE, HEAT_PAINT, HIGHLIGHT } from '../palette.ts';
 import { lathe, tyreProfile } from '../suspension/geometry.ts';
 import { wheelGeometry } from '../suspension/wheel-geometry.ts';
 import * as calliper from './calliper.ts';
@@ -85,7 +85,7 @@ type PieceName =
   | 'ring' | 'vanes' | 'hat' | 'bolts' | 'paint' | 'hub' | 'shield' | 'body' | 'carrier' | 'pins' | 'fittings'
   | 'pad-in' | 'pad-out' | 'piston-in' | 'piston-out' | 'fluid-in' | 'fluid-out' | 'rim' | 'nuts' | 'tyre';
 
-/** Where a piece goes when the brake is taken apart, scene units: along the axis what turns, and the calliper backwards. */
+/** Where a piece goes when the brake is taken apart, scene units: along the axis what turns, and the calliper backwards. The hat of a one-piece disc stays with its ring. */
 const APART: Readonly<Record<PieceName, readonly [x: number, y: number, z: number]>> = {
   shield: [-2, 0, 0],
   hub: [-0.9, 0, 0],
@@ -145,8 +145,10 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
   /** Meshes that throw a shadow while nothing is cut away. */
   private readonly casters: THREE.Mesh[] = [];
   private readonly orders = new Map<THREE.Object3D, number>();
-  private readonly glass: Array<{ mesh: THREE.Mesh; solid: THREE.Material; glass: THREE.Material }> = [];
+  private readonly glass: Array<{ mesh: THREE.Mesh; solid: THREE.MeshStandardMaterial; glass: THREE.MeshStandardMaterial }> = [];
   private readonly fluidMaterials: THREE.MeshStandardMaterial[] = [];
+  /** How bright the pressure lights the fluid, 0–1. */
+  private lit = 0;
   private readonly fluidStill = new THREE.Color(BRAKE_FLUID.still);
   private readonly fluidPressed = new THREE.Color(BRAKE_FLUID.pressed);
   private readonly paint: THREE.InstancedMesh;
@@ -158,8 +160,10 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
   private readonly tyreR: number | null;
   private view: ViewMode = 'solid';
   private apart = 0;
-  private undoFailure: Array<() => void> = [];
-  private undoHighlight: Array<() => void> = [];
+  private readonly damaged = new Set<THREE.Material>();
+  private highlighted = false;
+  private readonly damageColour = new THREE.Color(DAMAGE);
+  private readonly highlightColour = new THREE.Color(HIGHLIGHT.suspension);
   private readonly ghostBase = new Map<THREE.Material, { opacity: number; transparent: boolean; depthWrite: boolean }>();
 
   constructor({ brake, parkingDrumM = null, tyre, detail = 'high' }: CornerBrakeOptions) {
@@ -292,7 +296,7 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
       cast.call(mesh, raycaster, hits);
       for (let i = hits.length - 1; i >= before; i--) {
         this.group.worldToLocal(at.copy(hits[i]!.point));
-        const away = APART[name];
+        const away = this.away(name);
         if (cutAway(this.look, at.y - away[1] * this.apart, at.z - away[2] * this.apart)) hits.splice(i, 1);
       }
     };
@@ -321,7 +325,7 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
 
   /** The see-through twin of a body for the X-ray. */
   private addGlass(mesh: THREE.Mesh, colour: string, turns: boolean): void {
-    this.glass.push({ mesh, solid: mesh.material as THREE.Material, glass: brakeMaterial(glassMaterial(colour, 0.06, 0.5), { look: this.look, turns }) });
+    this.glass.push({ mesh, solid: mesh.material as THREE.MeshStandardMaterial, glass: brakeMaterial(glassMaterial(colour, 0.06, 0.5), { look: this.look, turns }) });
   }
 
   update({ spin, pressure, temperatures }: BrakeFrame): void {
@@ -352,13 +356,32 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
     }
     for (const f of this.fluids) f.scale.x = chamber + (floating ? 2 : 1) * travel;
     this.place();
-    const lit = Math.min(1, Math.max(0, pressure / FULL_PRESSURE_PA));
+    this.lit = Math.min(1, Math.max(0, pressure / FULL_PRESSURE_PA));
     for (const m of this.fluidMaterials) {
-      m.color.lerpColors(this.fluidStill, this.fluidPressed, lit);
-      if (this.undoHighlight.length > 0) continue;
-      m.emissive.copy(this.fluidPressed);
-      m.emissiveIntensity = 0.75 * lit;
+      m.color.lerpColors(this.fluidStill, this.fluidPressed, this.lit);
+      this.light(m, true);
     }
+  }
+
+  /** The light a part gives off besides its heat: a failure over the highlight, and the pressure under both. */
+  private light(m: THREE.MeshStandardMaterial, fluid: boolean): void {
+    if (this.damaged.has(m)) {
+      m.emissive.copy(this.damageColour);
+      m.emissiveIntensity = 1.3;
+    } else if (this.highlighted) {
+      m.emissive.copy(this.highlightColour);
+      m.emissiveIntensity = 0.28;
+    } else if (fluid) {
+      m.emissive.copy(this.fluidPressed);
+      m.emissiveIntensity = 0.75 * this.lit;
+    } else {
+      m.emissive.setScalar(0);
+      m.emissiveIntensity = 1;
+    }
+  }
+
+  private relight(): void {
+    for (const m of this.ownMaterials()) this.light(m, this.fluidMaterials.includes(m));
   }
 
   private move(name: PieceName, travel: number): void {
@@ -447,43 +470,35 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
     this.place();
   }
 
+  private away(name: PieceName): readonly [x: number, y: number, z: number] {
+    return APART[name === 'hat' && this.brake.hat === 'one-piece' ? 'ring' : name];
+  }
+
   private place(): void {
     for (const piece of this.pieces.values()) {
-      const away = APART[piece.name];
+      const away = this.away(piece.name);
       for (const node of piece.nodes) node.position.set(piece.rest + piece.travel + away[0] * this.apart, away[1] * this.apart, away[2] * this.apart);
     }
   }
 
-  private ownMaterials(): Set<THREE.Material> {
-    const out = new Set<THREE.Material>();
-    for (const piece of this.pieces.values()) for (const node of piece.nodes) out.add((node as THREE.Mesh).material as THREE.Material);
-    for (const g of this.glass) out.add(g.glass).add(g.solid);
+  private ownMaterials(part: string | null = null): Set<THREE.MeshStandardMaterial> {
+    const out = new Set<THREE.MeshStandardMaterial>();
+    const wanted = (mesh: THREE.Object3D): boolean => part === null || mesh.userData.part === part;
+    for (const piece of this.pieces.values()) for (const node of piece.nodes) if (wanted(node)) out.add((node as THREE.Mesh).material as THREE.MeshStandardMaterial);
+    for (const g of this.glass) if (wanted(g.mesh)) out.add(g.glass).add(g.solid);
     return out;
   }
 
+  /** Marks a part in every view, so that the X-ray's glass shows it as well. */
   setFailure(part: string | null): void {
-    for (const undo of this.undoFailure) undo();
-    this.undoFailure = [];
-    if (!part) return;
-    for (const piece of this.pieces.values()) {
-      for (const node of piece.nodes) if (node.userData.part === part) this.undoFailure.push(markDamaged((node as THREE.Mesh).material as THREE.MeshStandardMaterial));
-    }
+    this.damaged.clear();
+    if (part) for (const m of this.ownMaterials(part)) this.damaged.add(m);
+    this.relight();
   }
 
   setHighlight(on: boolean): void {
-    for (const undo of this.undoHighlight) undo();
-    this.undoHighlight = [];
-    if (!on) return;
-    for (const material of this.ownMaterials()) {
-      const m = material as THREE.MeshStandardMaterial;
-      const [emissive, intensity] = [m.emissive.clone(), m.emissiveIntensity];
-      m.emissive.set(HIGHLIGHT.suspension);
-      m.emissiveIntensity = 0.28;
-      this.undoHighlight.push(() => {
-        m.emissive.copy(emissive);
-        m.emissiveIntensity = intensity;
-      });
-    }
+    this.highlighted = on;
+    this.relight();
   }
 
   setGhost(alpha: number): void {

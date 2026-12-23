@@ -4,8 +4,8 @@ import type { Dictionary } from '../english.ts';
 
 export const BRAKES_CORNER_EN: Dictionary = {
   'Робоче кільце диска': 'Rotor ring',
-  'Його з двох боків стискають колодки, і тут рух авто стає теплом. Кільце не підсилює себе саме: гальмівний момент прямо пропорційний тиску й тертю. До 450 °C чавун лише сіріє, від 500 світиться темно-червоним, після 700 — помаранчевим.':
-    'The pads squeeze it from both sides, and here the car’s motion turns into heat. The ring does not boost itself: the braking torque is directly proportional to the pressure and the friction. Up to 450 °C the iron only turns gray, from 500 it glows dark red, past 700 orange.',
+  'Його з двох боків стискають колодки, і тут рух авто стає теплом. Кільце не підсилює себе саме: гальмівний момент прямо пропорційний тиску й тертю. До 450 °C чавун лише сіріє, а від 500 будь-який диск світиться темно-червоним, після 700 — помаранчевим.':
+    'The pads squeeze it from both sides, and here the car’s motion turns into heat. The ring does not boost itself: the braking torque is directly proportional to the pressure and the friction. Up to 450 °C iron only turns gray; from 500 any rotor glows dark red, past 700 orange.',
   'Лопатки каналів': 'Vanes',
   'Тримають дві щоки диска й женуть повітря від центра до краю, як відцентровий насос. Що швидше крутиться колесо, то більше тепла вони виносять. У суцільного диска їх немає.':
     'They hold the two cheeks of the rotor and drive air from the center to the edge like a centrifugal pump. The faster the wheel turns, the more heat they carry away. A solid rotor has none.',

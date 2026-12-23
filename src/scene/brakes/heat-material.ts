@@ -9,7 +9,7 @@
 // allocated in a frame.
 
 import * as THREE from 'three';
-import { DISC_GLOW, HEAT_SCALE } from '../palette.ts';
+import { DISC_GLOW, DISC_SEEN, HEAT_SCALE } from '../palette.ts';
 
 export type HeatMode = 'glow' | 'scale';
 
@@ -23,8 +23,10 @@ export type HeatPart = 'hub' | 'pad' | 'fluid';
 export type HeatField =
   /** The disc's ring: from its faces inwards by the nodes. */
   | { kind: 'ring'; middle: number; half: number; cheek: number }
-  /** From one plane across the axis to another: the hat between the ring and the hub. */
-  /** `joined`: how much of the ring's heat gets into it, 1 where the two are one casting. */
+  /**
+   * From one plane across the axis to another: the hat between the ring and the hub. `joined` is how much of the
+   * ring's heat gets into it, 1 where the two are one casting.
+   */
   | { kind: 'hat'; ringX: number; hubX: number; joined: number }
   | { kind: HeatPart };
 
@@ -92,9 +94,9 @@ const hex = (rgb: readonly number[]): string => `#${rgb.map((v) => Math.round(v 
 /** The colour of the false scale at a temperature, as it stands on the screen. */
 export const scaleColour = (celsius: number): string => hex(onRamp(SCALE_RAMP, celsius));
 
-/** What a legend shows in each mode. The scale's stops are its colours; the glow's, a disc in daylight at each. */
+/** What a legend shows in each mode: the scale's own stops, and for the eye's way an iron disc as the screen has it. */
 export const HEAT_LEGEND: Readonly<Record<HeatMode, ReadonlyArray<Stop>>> = {
-  glow: [{ celsius: AMBIENT_C, color: '#8b8f92' }, { celsius: 450, color: '#63666a' }, ...DISC_GLOW.slice(1)],
+  glow: DISC_SEEN,
   scale: HEAT_SCALE,
 };
 
@@ -159,6 +161,8 @@ export function brakeMaterial<T extends THREE.MeshStandardMaterial>(material: T,
   const before = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
   const cuts = !section;
+  // Glass sets its alpha in the shader and ignores the opacity, which a ghost fades it by.
+  const fades = material.transparent;
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
     Object.assign(shader.uniforms, look);
@@ -197,6 +201,7 @@ export function brakeMaterial<T extends THREE.MeshStandardMaterial>(material: T,
            if (uScale > 0.5) gl_FragColor.rgb = brakeScale(brakeT()) * (0.72 + 0.28 * saturate(abs(dot(normalize(normal), normalize(vViewPosition)))));`,
         );
     }
+    if (fades) fragment = fragment.replace('#include <opaque_fragment>', 'diffuseColor.a *= opacity;\n#include <opaque_fragment>');
     shader.fragmentShader = fragment;
   };
   const own = `brake-${turns ? 't' : 's'}${section ? 'c' : ''}${chips ? 'f' : ''}${greys ? 'g' : ''}${dusty ?? ''}-${JSON.stringify(heat ?? null)}`;

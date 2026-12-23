@@ -225,6 +225,20 @@ export const DISC_GLOW = [
 ] as const;
 
 /**
+ * What the screen shows of that: an iron disc's face in the stage's light, with its glow on top, read off the picture
+ * (dev/models.html?m=brake-disc). A legend takes these, since the light above passes the tone mapping first.
+ */
+export const DISC_SEEN = [
+  { celsius: 20, color: '#748286' },
+  { celsius: 450, color: '#4c585c' },
+  { celsius: 500, color: '#5c3e40' },
+  { celsius: 600, color: '#b9181f' },
+  { celsius: 700, color: '#f15d2e' },
+  { celsius: 800, color: '#f5a94d' },
+  { celsius: 950, color: '#f1e0ac' },
+] as const;
+
+/**
  * The same heat in false colours, so that 150 °C shows as well. Not a glow, and its legend says so: it starts blue and
  * passes green, which nothing hot ever is.
  */

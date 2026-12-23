@@ -15,7 +15,7 @@ import { CORNER_BRAKE_PARTS } from '../src/scene/brakes/corner-parts.ts';
 import { glowOf, HEAT_LEGEND, RING_NODES, scaleColour } from '../src/scene/brakes/heat-material.ts';
 import { GAP_SCALE } from '../src/scene/brakes/layout.ts';
 import { drawCalls, drawn } from '../src/scene/car/detail.ts';
-import { HEAT_PAINT, HEAT_SCALE } from '../src/scene/palette.ts';
+import { DAMAGE, DISC_GLOW, HEAT_PAINT, HEAT_SCALE } from '../src/scene/palette.ts';
 
 interface Corner {
   name: string;
@@ -34,6 +34,8 @@ const CORNERS: Corner[] = BRAKE_RECORDS.flatMap((record) =>
 const COLD: BrakeTemperatures = { surface: Celsius(20), bulk: Celsius(20), hub: Celsius(20), pad: Celsius(20), fluid: Celsius(20) };
 const hot = (bulk: number, surface = bulk): BrakeTemperatures => ({ ...COLD, bulk: Celsius(bulk), surface: Celsius(surface) });
 const FULL = Pa(1.2e7);
+/** Looking for one part in another takes a second or two of work, past the runner's own limit on a busy machine. */
+const SLOW_MS = 60_000;
 
 const meshes = (model: CornerBrakeModel, part?: string): THREE.Mesh[] => {
   const found: THREE.Mesh[] = [];
@@ -85,9 +87,12 @@ class Solid {
     this.t = t;
     this.box = box(t);
     for (let i = 0; i < t.length; i += 9) {
-      const [u, v] = [[0, 3, 6].map((k) => this.u(t, i + k)), [0, 3, 6].map((k) => this.v(t, i + k))];
-      for (let a = this.cell(Math.min(...u)); a <= this.cell(Math.max(...u)); a++) {
-        for (let b = this.cell(Math.min(...v)); b <= this.cell(Math.max(...v)); b++) {
+      const [u0, u1, u2] = [this.u(t, i), this.u(t, i + 3), this.u(t, i + 6)];
+      const [v0, v1, v2] = [this.v(t, i), this.v(t, i + 3), this.v(t, i + 6)];
+      const [toA, toB] = [this.cell(Math.max(u0, u1, u2)), this.cell(Math.max(v0, v1, v2))];
+      const fromB = this.cell(Math.min(v0, v1, v2));
+      for (let a = this.cell(Math.min(u0, u1, u2)); a <= toA; a++) {
+        for (let b = fromB; b <= toB; b++) {
           const key = a * 4096 + b;
           const list = this.cells.get(key);
           if (list) list.push(i);
@@ -163,11 +168,20 @@ function enters(t: Float64Array, solid: Solid): boolean {
 /** Parts that are one body in life: screwed into each other or cast together. */
 const JOINED = [['brk.port', 'brk.fixed-calliper'], ['brk.port', 'brk.floating-calliper'], ['brk.rim', 'brk.corner-tyre'], ['brk.port', 'brk.fluid']].map((pair) => pair.sort().join('+'));
 
+/** The body of a mesh where it stands; one that has not moved since is not built again. */
+const solids = new WeakMap<THREE.Mesh, { at: string; solid: Solid }>();
+function solidOf(mesh: THREE.Mesh): Solid {
+  const at = mesh.matrixWorld.elements.join();
+  let known = solids.get(mesh);
+  if (known?.at !== at) solids.set(mesh, (known = { at, solid: new Solid(triangles(mesh)) }));
+  return known.solid;
+}
+
 function intrusions(model: CornerBrakeModel): string[] {
   // The tyre is a shell: it holds the wheel and has no inside.
   const all = meshes(model)
     .filter((m) => m.userData.part !== 'brk.corner-tyre')
-    .map((m) => ({ key: m.userData.part as string, solid: new Solid(triangles(m)) }));
+    .map((m) => ({ key: m.userData.part as string, solid: solidOf(m) }));
   const found = new Set<string>();
   for (const a of all) {
     for (const b of all) {
@@ -206,7 +220,7 @@ it('sees a part that stands in another', () => {
   model.setPressures(FULL);
   for (const mesh of meshes(model, 'brk.pad')) if (mesh.position.x > 0) mesh.position.x += 0.01;
   expect(intrusions(model).filter((s) => s.includes('brk.pad') && s.includes('brk.ring'))).not.toEqual([]);
-});
+}, SLOW_MS);
 
 describe.each(CORNERS)('$name', ({ options }) => {
   const { brake } = options;
@@ -250,7 +264,7 @@ describe.each(CORNERS)('$name', ({ options }) => {
       model.setPressures(pressure);
       expect(intrusions(model), `${pressure / 1e5} bar`).toEqual([]);
     }
-  });
+  }, SLOW_MS);
 
   it('closes the pads on the disc, sliding a floating calliper and not a fixed one (2)', () => {
     const at = (pressure: Pa): Record<string, number> => {
@@ -328,7 +342,7 @@ describe('the options of a disc', () => {
       model.setPressures(pressure);
       expect(intrusions(model)).toEqual([]);
     }
-  });
+  }, SLOW_MS);
 });
 
 describe('heat', () => {
@@ -346,6 +360,14 @@ describe('heat', () => {
     const green = (t: number): number => glowOf(t)[1] / glowOf(t)[0];
     expect(green(500)).toBeLessThan(0.03);
     expect(green(750)).toBeGreaterThan(0.08);
+  });
+
+  it('gives the eye’s legend the same stops as the glow, red to orange and ever brighter', () => {
+    expect(HEAT_LEGEND.glow.slice(1).map((s) => s.celsius)).toEqual(DISC_GLOW.map((s) => s.celsius));
+    const glowing = HEAT_LEGEND.glow.filter((s) => s.celsius >= 600).map((s) => new THREE.Color(s.color));
+    const light = glowing.map(({ r, g, b }) => 0.2126 * r + 0.7152 * g + 0.0722 * b);
+    expect(light).toEqual([...light].sort((a, b) => a - b));
+    for (const { r, g, b } of glowing) expect([r > g, r > b]).toEqual([true, true]);
   });
 
   it('gives a legend the colours the false scale is drawn with', () => {
@@ -430,6 +452,59 @@ describe('a frame (6)', () => {
     expect(hit()).toBe(true);
     model.setCut(true);
     expect(hit()).toBe(false);
+  });
+
+  it('keeps a failure marked under pressure, a highlight and in the X-ray', () => {
+    const model = new CornerBrakeModel(CORNERS[0]!.options);
+    const lightOf = (part: string): string[] => meshes(model, part).map((m) => (m.material as THREE.MeshStandardMaterial).emissive.getHexString());
+    const red = new THREE.Color(DAMAGE).getHexString();
+    const marked = (part: string): void => {
+      model.setPressures(FULL);
+      for (const view of ['solid', 'xray'] as const) {
+        model.setView(view);
+        expect(lightOf(part).every((c) => c === red), `${part} ${view}`).toBe(true);
+      }
+    };
+    for (const part of ['brk.fluid', 'brk.fixed-calliper']) {
+      model.setFailure(part);
+      marked(part);
+      model.setHighlight(true);
+      marked(part);
+      model.setHighlight(false);
+      marked(part);
+      model.setFailure(null);
+      expect(lightOf(part)).not.toContain(red);
+    }
+  });
+
+  it('puts the section cut, the heat and the ghost’s fading into every shader that needs them', () => {
+    // Each is a replaced line of three.js's own shader: one that a new version renames would drop out in silence.
+    const model = new CornerBrakeModel(CORNERS[0]!.options);
+    model.setView('xray');
+    model.setCut(true);
+    for (const mesh of meshes(model)) {
+      const m = mesh.material as THREE.MeshStandardMaterial;
+      const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
+      m.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, null as unknown as THREE.WebGLRenderer);
+      const part = mesh.userData.part as string;
+      expect(shader.vertexShader, part).toContain('vHub = transformed');
+      // The faces that close the wedge are the only ones the wedge leaves alone, and the only two-sided ones.
+      expect(shader.fragmentShader.includes('if (brakeCutAway()) discard;'), part).toBe(m.side !== THREE.DoubleSide);
+      if (m.transparent) expect(shader.fragmentShader, part).toContain('diffuseColor.a *= opacity;');
+      if (part === 'brk.ring' || part === 'brk.pad') for (const line of ['+= brakeGlow(', '= brakeScale(']) expect(shader.fragmentShader, part).toContain(line);
+    }
+  });
+
+  it('takes a one-piece disc off whole, and the ring of a two-piece one from its hat', () => {
+    const between = (hat: DiscBrake['hat']): number => {
+      const { options } = CORNERS[0]!;
+      const model = new CornerBrakeModel({ ...options, brake: { ...options.brake, hat } });
+      const rest = midX(model, 'brk.hat') - midX(model, 'brk.ring');
+      model.setExplode(1);
+      return midX(model, 'brk.hat') - midX(model, 'brk.ring') - rest;
+    };
+    expect(between('one-piece')).toBeCloseTo(0, 6);
+    expect(between('two-piece')).toBeGreaterThan(0.5);
   });
 
   it('comes back from a highlight, a failure and a ghost as it was', () => {
