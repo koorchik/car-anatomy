@@ -19,6 +19,13 @@ const DIRECT_AFTER_TDC = 1 / 12;
 /** Rail pressure of a petrol direct injection at full load where no source gives its own, bar: the first generations'. */
 export const RAIL_MAX_BAR = 200;
 const RAIL_IDLE_BAR = 50;
+/**
+ * Degrees a bar of boost takes off the typical map, and how many of them are the denser charge burning faster (estimate:
+ * the slope the map has for load at speed). The rest is that map's guess at knock, which gives way where the model
+ * has computed the knock of this very engine.
+ */
+const BOOST_RETARD = 12;
+const BOOST_BURN = 5;
 /** Load below which the charge is too thin to knock at the speeds the full-throttle retard was computed for (estimate). */
 const KNOCK_FREE_LOAD = 0.5;
 /** The trailing plug of a rotary fires this much after the leading one (13B-REW: 10-15). */
@@ -78,9 +85,9 @@ export interface FuelInput {
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Spark advance at a speed, load and boost: about 12 at idle, 36 cruising at 4000, 31 at full throttle, less with boost. */
-export function sparkAdvance(rpm: number, idleRpm: number, load: number, pressureRatio: number, offset: number): number {
+export function sparkAdvance(rpm: number, idleRpm: number, load: number, pressureRatio: number, offset: number, perBar = BOOST_RETARD): number {
   const r = clamp((rpm - idleRpm) / Math.max(4000 - idleRpm, 1), 0, 1);
-  return clamp(12 + 24 * r - 10 * load * (1 - 0.5 * r) - 12 * (pressureRatio - 1) + offset, -5, 45);
+  return clamp(12 + 24 * r - 10 * load * (1 - 0.5 * r) - perBar * (pressureRatio - 1) + offset, -5, 45);
 }
 
 /** Main diesel injection, degrees before TDC: from about TDC with no load to 6-15 before it at full load (Autospeed). */
@@ -149,7 +156,7 @@ export class FuelModel {
 
     // The designer's model knows how far knock holds this engine's ignition back; the typical map does not.
     const retard = s.breathing ? interpolate(s.breathing.rpm, s.breathing.retard, rpm) * clamp((input.load - KNOCK_FREE_LOAD) / (1 - KNOCK_FREE_LOAD), 0, 1) : 0;
-    st.advance = diesel ? 0 : sparkAdvance(rpm, spec.idleRpm, input.load, input.pressureRatio, s.ignitionOffset - retard);
+    st.advance = diesel ? 0 : sparkAdvance(rpm, spec.idleRpm, input.load, input.pressureRatio, s.ignitionOffset - retard, s.breathing ? BOOST_BURN : BOOST_RETARD);
     if (e.isRotary) {
       // A rotary lights late: the leading plug fires near TDC at idle, the trailing one after it.
       st.advance -= 15;

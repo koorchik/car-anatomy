@@ -45,8 +45,6 @@ export interface FactoryCalibration {
   trim: number;
   /** What the maker published, shown beside the model's own figures. Null when unknown. */
   published?: PublishedFigures | null;
-  /** Highest pressure in the rail of its petrol direct injection, bar, where a source gives it. */
-  railMaxBar?: number;
 }
 
 export interface Design {
@@ -115,6 +113,8 @@ export interface Design {
   // The systems layers' hardware. Null: what the rest of the design implies (src/designer/systems.ts).
   // None of these changes the power model, so a catalogue engine keeps its factory figures.
   fuelSystem: FuelSystem | null;
+  /** Highest pressure in the rail of a petrol direct injection, bar, where a source gives it. Null: the usual one (src/systems/fuel.ts). */
+  railMaxBar: number | null;
   cooling: Cooling | null;
   oilCooler: OilCooler | null;
   pistonJets: boolean | null;
@@ -229,6 +229,7 @@ export const DEFAULT_DESIGN: Design = {
   lambda: 0.92,
   ignitionOffset: 0,
   fuelSystem: null,
+  railMaxBar: null,
   cooling: null,
   oilCooler: null,
   pistonJets: null,

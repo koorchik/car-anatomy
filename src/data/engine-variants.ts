@@ -3776,7 +3776,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       cars: ['Mercedes-Benz W196 R'],
       years: '1954-1955',
       engineCode: 'M196 R',
-      note: 'Гоночний двигун 2,5 л із десмодромними клапанами, безпосереднім упорскуванням і відбором потужності від середини колінвала. На піку 8500 об/хв це 567 спалахів на секунду, вдвічі частіше, ніж у Model J, і без глушника, тому звук різкий і дуже високий.',
+      note: 'Гоночний двигун 2,5 л із десмодромними клапанами, безпосереднім упорскуванням і відбором потужності від середини колінвала. На піку 8500 об/хв це 567 спалахів на секунду, вдвічі частіше, ніж у Model J, і без глушника, тому звук різкий і дуже високий. Іскру давало магнето; у 3D замість нього намальовано розподільник.',
       powerHp: 290,
       powerRpm: 8500,
       torqueNm: 253,
@@ -4321,7 +4321,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'corvette-z06-c8-lt6',
-      systems: { sump: 'dry', oilL: 7.6 },
+      systems: { sump: 'dry', oilL: 7.6, railMaxBar: 350 },
       name: 'Chevrolet Corvette Z06 C8 LT6',
       cars: ['Chevrolet Corvette Z06 C8'],
       years: '2023-',
@@ -4338,7 +4338,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         idleRpm: 910,
         revTimeS: 0.65,
         rough: 0.44,
-        railMaxBar: 350,
       },
       firing: {
         order: [1, 4, 3, 8, 7, 6, 5, 2],

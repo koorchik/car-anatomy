@@ -23,7 +23,7 @@ export interface CatalogueEntry {
     intervals?: number[];
   };
   /** Published behaviour of the real engine, used until the visitor changes something. */
-  factory: { idleRpm: number; revTimeS: number; rough: number; railMaxBar?: number };
+  factory: { idleRpm: number; revTimeS: number; rough: number };
   /** Everything that differs from the designer's defaults. */
   design: Partial<Design>;
   /** Hardware of this engine alone for the systems layers. Variants don't inherit it: each has its own or the derived one. */

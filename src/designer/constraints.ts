@@ -336,7 +336,6 @@ function resolveIdentity(d: Design): void {
       rough: clamp(f.rough, 0, 1),
       trim: clamp(f.trim, 0.02, 3),
       published: resolvePublished(f.published),
-      ...(typeof f.railMaxBar === 'number' && Number.isFinite(f.railMaxBar) ? { railMaxBar: clamp(f.railMaxBar, 100, 700) } : {}),
     };
   } else {
     d.factory = null;

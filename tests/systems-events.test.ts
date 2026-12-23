@@ -5,7 +5,7 @@ import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, mod, type Engine } from '../src/engine/kinematics.ts';
-import { systemsOf } from '../src/engine/systems-spec.ts';
+import { systemsOf, type SystemsSpec } from '../src/engine/systems-spec.ts';
 import { airParams, airStep, newAirState } from '../src/systems/air.ts';
 import { FuelModel, sparkAdvance, TRAILING_LAG, type FuelInput } from '../src/systems/fuel.ts';
 import { shownAdvance, SystemsSim } from '../src/systems/sim.ts';
@@ -82,11 +82,12 @@ describe('sparks', () => {
   });
 
   it('is held back by the knock the designer’s model found, at full load only', () => {
-    // A turbocharged engine on ordinary petrol knocks at low speed.
-    const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], charger: 'turbo', boostBar: 1, compression: 10.5, fuel: 'ai95' });
+    // A naturally aspirated engine squeezed too hard for its petrol: the map alone knows nothing of it.
+    const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], compression: 13, fuel: 'ai92' });
     const perf = evaluate(d);
     const engine = buildEngine(designToSpec(d, perf));
-    const worst = perf.points.reduce((a, b) => (b.knockRetard > a.knockRetard ? b : a));
+    // Where the map's angle stays clear of its lower bound.
+    const worst = perf.points.filter((p) => p.rpm >= 1500).reduce((a, b) => (b.knockRetard > a.knockRetard ? b : a));
     expect(worst.knockRetard).toBeGreaterThan(2);
     const s = systemsOf(engine.spec);
     const model = new FuelModel(engine, s);
@@ -94,6 +95,26 @@ describe('sparks', () => {
     const at = (m: FuelModel, load: number): number => m.step(input(engine, { rpm: worst.rpm, load })).advance;
     expect(at(calm, 1) - at(model, 1)).toBeCloseTo(worst.knockRetard, 6);
     expect(at(calm, 0.3)).toBe(at(model, 0.3));
+  });
+
+  it('counts the knock of a boosted engine once: the typical map keeps its own margin for it, the model’s figure replaces that', () => {
+    const advance = (compression: number, fuel: Design['fuel']): { shown: number; typical: number; retard: number } => {
+      const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], charger: 'turbo', boostBar: 1, compression, fuel });
+      const perf = evaluate(d);
+      const engine = buildEngine(designToSpec(d, perf));
+      const s = systemsOf(engine.spec);
+      const point = perf.points.reduce((a, b) => (Math.abs(b.rpm - 3000) < Math.abs(a.rpm - 3000) ? b : a));
+      const at = (systems: SystemsSpec): number => new FuelModel(engine, systems).step(input(engine, { rpm: point.rpm, load: 1, pressureRatio: 2 })).advance;
+      return { shown: at(s), typical: at({ ...s, breathing: undefined }), retard: point.knockRetard };
+    };
+    // Race fuel and little compression: no knock, so nothing holds the spark back for it.
+    const calm = advance(8.5, 'race');
+    expect(calm.retard).toBe(0);
+    expect(calm.shown).toBeGreaterThan(calm.typical);
+    // The same boost on pump petrol: later than on race fuel by what the model found, and by no more.
+    const knocking = advance(10, 'ai95');
+    expect(knocking.retard).toBeGreaterThan(0);
+    expect(calm.shown - knocking.shown).toBeCloseTo(knocking.retard, 0);
   });
 
   it('a rotary fires each plug once a shaft turn, the trailing one after the leading one', () => {
