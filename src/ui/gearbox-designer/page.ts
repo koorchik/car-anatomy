@@ -29,7 +29,7 @@ import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { TitleState } from '../../shell/title-block.ts';
 import { DESIGNER_WORDS, designerActionsRow } from '../widgets/designer-actions.ts';
-import { gearboxDesignerTitle, gearboxDesignSummary, gearboxDesignTitle } from './title.ts';
+import { gearboxDesignerTitle, gearboxDesignFigures, gearboxDesignSummary, gearboxDesignTitle } from './title.ts';
 import { GearboxControlsPanel, type GearboxPatch } from './controls-panel.ts';
 import { GearboxResultsPanel, type Pinned } from './results-panel.ts';
 import { designTableLayout } from './table-layout.ts';
@@ -132,7 +132,7 @@ export class GearboxDesignerPage {
 
   /** What the TitleBlock shows (title.ts): 'Put in the car' among the actions when the visitor came from the car builder. */
   titleState(): TitleState {
-    return gearboxDesignerTitle(this.design, cameFromCar(router.current) ? () => this.putInCar() : null);
+    return gearboxDesignerTitle(this.design, cameFromCar(router.current) ? () => this.putInCar() : null, gearboxDesignFigures(this.perf, this.rel));
   }
 
   /** Back into the car builder's build with this gearbox (whole-car plan, the way there and back). */

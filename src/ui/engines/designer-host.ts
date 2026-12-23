@@ -2,14 +2,14 @@
 // The designer's chunk starts here (chunks.ts): its code loads the first time the page is opened.
 //
 // The page stands on the shared regions (the plan of one layout, the designer's row of its matrix): the shell's
-// TitleBlock carries the design's name and line, 'All engines: N' without neighbours and the modes 'Overview / On the
+// TitleBlock carries the page's name, the design's line and figures, 'All engines: N' without neighbours and the modes 'Overview / On the
 // dyno'; the right panel is 'Parameters' and the left one 'Performance', both in the shell's frame.
 
 import { encodeDesign } from '../../designer/codec.ts';
 import { t } from '../../i18n/t.ts';
 import type { Route } from '../../shell/routes.ts';
 import { DesignerPage, designerAddress } from '../designer/designer-page.ts';
-import { designerTitle } from './designer-title.ts';
+import { designerFigures, designerTitle } from './designer-title.ts';
 import { $ } from './dom.ts';
 import type { EnginesSection } from './section.ts';
 
@@ -150,7 +150,7 @@ export class DesignerHost {
     if (!this.framed || !this.section.onDesigner || this.section.away) return;
     const onDyno = this.onDyno;
     this.dynoShown = onDyno;
-    const state = designerTitle(this.page.title, this.page.summary, onDyno);
+    const state = designerTitle(this.page.title, this.page.summary, onDyno, designerFigures(this.page.performance, this.page.strength));
     const key = JSON.stringify(state);
     if (key === this.titleShown) return;
     this.titleShown = key;

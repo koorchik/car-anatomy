@@ -141,6 +141,10 @@ export class DesignerPage {
     return this.perf;
   }
 
+  get strength(): Reliability {
+    return this.reliability;
+  }
+
   get title(): string {
     return this.design.name;
   }

@@ -54,19 +54,19 @@ describe('the suspension designer in the TitleBlock', () => {
     expect(regionsOf(block(false))).toEqual(['title', 'sub', 'item-nav']);
     expect(regionsOf(block(true))).toEqual(['title', 'sub', 'item-nav', 'actions']);
     const html = block(true);
-    expect(html.match(/<h1\b[^>]*>([^<]*)</)![1]).toBe('Своя підвіска');
+    expect(html.match(/<h1\b[^>]*>([^<]*)</)![1]).toBe('Конструктор підвіски');
     expect(html.match(/<nav class="item-nav"[^>]*>(.*?)<\/nav>/)![1]).not.toMatch(/item-(prev|next|designer)/);
     expect(html).toContain('<button class="btn primary" type="button" data-action="put-in-car">Поставити в авто</button>');
   });
 
   it('says the layouts, the drive and the mass, then the character and the figures that say most', () => {
     const state = titleOf(DEFAULT_CHASSIS, false);
-    expect(state.title).toBe('Своя підвіска');
+    expect(state.title).toBe('Конструктор підвіски');
     expect(state.sub).toContain(summaryOf(DEFAULT_CHASSIS));
-    for (const label of ['Характер', 'Скідпед', 'Недостатня', 'Частота F / R']) expect(state.sub).toContain(`<small>${label}</small>`);
+    for (const label of ['Характер', 'Скідпед', 'Недостатня', 'Частота F / R']) expect(state.figures?.map((f) => f.label)).toContain(label);
     // A design the diagnoses call dangerous says so in the line.
     const odd = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: 20, tyreWidthMmF: 225 });
-    expect(titleOf(odd, false).sub).toMatch(/sd-hl-fatal"><small>Небезпечно<\/small> [1-9]/);
+    expect(titleBlockHtml(titleOf(odd, false))).toMatch(/data-tone="bad"><small>Небезпечно<\/small> [1-9]/);
   });
 
   it('draws no navigation, title or explode slider of its own: the shell has them (the plan of one layout, rule 4)', () => {

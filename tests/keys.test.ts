@@ -279,20 +279,20 @@ describe('keys of the site', () => {
     const entry = SECTIONS.find((s) => s.id === 'gearboxes')!;
     const route = parseRoute('#/gearboxes/designer?ret=car');
     expect(entry.kind(route)).toBe('designer');
-    const labels = navLabels(await entry.catalogue(), entry.kind(route) === 'catalogue', { title: 'Своя коробка', actions: [{ key: 'put-in-car', label: 'Поставити в авто', run: () => undefined }] });
+    const labels = navLabels(await entry.catalogue(), entry.kind(route) === 'catalogue', { title: 'Конструктор коробки', actions: [{ key: 'put-in-car', label: 'Поставити в авто', run: () => undefined }] });
     expect(labels).toEqual({ step: null, table: 'Усі коробки', mode: null, demos: null });
     // The designer's dash is the shared widgets', its keys the table's: S starts, M mutes, Space and ↑ are the gas.
     const keys = siteKeys();
     const table = new Map(keys.of('gearboxes').flatMap((b) => b.codes.map((code) => [code, b.label] as const)));
     expect([...table.keys()]).toEqual(expect.arrayContaining(['KeyS', 'KeyM', 'Space', 'ArrowUp']));
     expect(table.get('KeyM')).toBe('Вимкнути звук');
-    // Its dog box shows Q ▼ / E ▲ on the lever, so the help lists E and Q under «Своя коробка», with the same words as
+    // Its dog box shows Q ▼ / E ▲ on the lever, so the help lists E and Q under «Конструктор коробки», with the same words as
     // the sequential page's, over the table's keys.
     const shifted: number[] = [];
     for (const b of designerDogKeys((direction) => shifted.push(direction))) b.down({ code: b.codes[0] } as unknown as KeyboardEvent);
     expect(shifted).toEqual([1, -1]);
     const help = keyHelp([...GEARBOX_KEY_CONTEXTS.designerDog, SHELL_KEYS], (context) => keys.of(context));
-    expect(help[0]).toMatchObject({ title: 'Своя коробка', rows: [{ caps: ['E'], label: 'Передача вгору' }, { caps: ['Q'], label: 'Передача вниз' }] });
+    expect(help[0]).toMatchObject({ title: 'Конструктор коробки', rows: [{ caps: ['E'], label: 'Передача вгору' }, { caps: ['Q'], label: 'Передача вниз' }] });
     expect(help[1]!.rows.map((r) => r.label)).toContain('Запустити двигун');
   });
 

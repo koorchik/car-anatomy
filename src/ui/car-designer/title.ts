@@ -10,7 +10,7 @@ import { driveProblem, driveRoute } from '../../car-designer/routes.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { RouteTarget } from '../../shell/router.ts';
-import type { PageAction, TitleState } from '../../shell/title-block.ts';
+import type { PageAction, TitleFigure, TitleState } from '../../shell/title-block.ts';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -34,18 +34,17 @@ export function summaryOf(p: TitlePerformance): string {
   return `${p.donor.name} · ${p.engine.name || t('двигун із конструктора')} · ${box}`;
 }
 
-/** The figures that say most and the diagnoses' verdict, as the sub line's second row: markup. */
-export function headlineHtml(p: TitlePerformance, diagnoses: readonly Pick<CarDiagnostic, 'severity'>[]): string {
+/** The figures that say most and the diagnoses' verdict. */
+export function headlineFigures(p: TitlePerformance, diagnoses: readonly Pick<CarDiagnostic, 'severity'>[]): TitleFigure[] {
   const fatal = diagnoses.filter((d) => d.severity === 'fatal').length;
   const warnings = diagnoses.filter((d) => d.severity === 'warning').length;
-  const item = (label: string, value: string, cls = ''): string => `<span class="cd-hl${cls}"><small>${esc(label)}</small> ${esc(value)}</span>`;
   return [
-    item(t('0–100'), p.zeroTo100S === null ? '—' : t('{value} с', { value: fmt(p.zeroTo100S, 1) })),
-    item(t('Макс.'), t('{value} км/год', { value: fmt(p.vmaxKmh, 0) })),
-    item(t('Коло'), lapText(p.lapTimeS)),
-    item(t('Маса'), t('{value} кг', { value: fmt(p.massKg, 0) })),
-    fatal ? item(t('Небезпечно'), String(fatal), ' cd-hl-fatal') : warnings ? item(t('Увага'), String(warnings), ' cd-hl-warn') : item(t('Діагнози'), t('чисто'), ' cd-hl-ok'),
-  ].join('');
+    { label: t('0–100'), value: p.zeroTo100S === null ? '—' : t('{value} с', { value: fmt(p.zeroTo100S, 1) }) },
+    { label: t('Макс.'), value: t('{value} км/год', { value: fmt(p.vmaxKmh, 0) }) },
+    { label: t('Коло'), value: lapText(p.lapTimeS) },
+    { label: t('Маса'), value: t('{value} кг', { value: fmt(p.massKg, 0) }) },
+    fatal ? { label: t('Небезпечно'), value: String(fatal), tone: 'bad' } : warnings ? { label: t('Увага'), value: String(warnings), tone: 'warn' } : { label: t('Діагнози'), value: t('чисто'), tone: 'ok' },
+  ];
 }
 
 export interface CarDesignerTitleInput {
@@ -59,7 +58,6 @@ export interface CarDesignerTitleInput {
 /** The page's TitleState: the name, the line with the figures, and 'Drive' when the build can go. */
 export function carDesignerTitle(input: CarDesignerTitleInput): TitleState {
   const p = input.perf;
-  const sub = p ? `<span class="cd-summary">${esc(summaryOf(p))}</span><span class="cd-headline">${headlineHtml(p, input.diagnoses)}</span>` : undefined;
   const actions: PageAction[] = p && !driveProblem(p) ? [{ key: 'drive', label: t('Поїхати'), primary: true, run: () => input.drive(driveRoute(p.build)) }] : [];
-  return { title: t('Зібрати авто'), sub, actions };
+  return { title: t('Зібрати авто'), sub: p ? esc(summaryOf(p)) : undefined, figures: p ? headlineFigures(p, input.diagnoses) : undefined, actions };
 }

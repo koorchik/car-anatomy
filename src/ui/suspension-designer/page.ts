@@ -265,7 +265,7 @@ export class SuspensionDesignerPage {
       if (el) this.borrowed.push(this.borrow(() => el.getAttribute(name), (v) => (v === null ? el.removeAttribute(name) : el.setAttribute(name, v)), value));
     };
     this.borrowed.push(
-      this.borrow(() => document.title, (v) => (document.title = v), t('Своя підвіска. Анатомія авто')),
+      this.borrow(() => document.title, (v) => (document.title = v), t('Конструктор підвіски. Анатомія авто')),
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Параметри')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), 0.9),

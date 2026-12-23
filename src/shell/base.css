@@ -17,9 +17,10 @@
   --top-h: 52px;
   --body: 'Fira Sans', system-ui, sans-serif;
   --display: 'Fira Sans Extra Condensed', 'Fira Sans', system-ui, sans-serif;
-  /* The shared layout's tokens (docs/superpowers/plans/2026-12-05-ux-unify.md, visual tokens): the warning and the
-   * fault of a diagnosis, the spacing steps, the radii and the layers. Section CSS takes these instead of literals
+  /* The shared layout's tokens (docs/superpowers/plans/2026-12-05-ux-unify.md, visual tokens): a clean
+   * diagnosis, its warning and its fault, the spacing steps, the radii and the layers. Section CSS takes these instead of literals
    * (tests/ui-tokens.test.ts). */
+  --ok: #9fd47a;
   --warn: #ffb02e;
   --bad: #ff5a3c;
   --s-1: 4px;

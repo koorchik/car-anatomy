@@ -380,4 +380,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   // engine-source.ts and controls.ts: an engine from the engine designer.
   'Двигун з конструктора': 'Engine from the designer',
   '{name} (свій)': '{name} (own)',
+  // title.ts: the figures under the page's name.
+  '0–100': '0–100',
+  'Макс.': 'Top',
 };

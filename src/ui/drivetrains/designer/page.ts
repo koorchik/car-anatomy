@@ -367,7 +367,7 @@ export class DrivetrainDesignerPage {
         actions: this.figuresShown ? [{ key: 'dld-figures', label: t('Показники'), run: () => this.toggleFigures() }] : [],
       }),
     );
-    document.title = t('Свій привід. Анатомія авто');
+    document.title = t('Конструктор приводу. Анатомія авто');
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
