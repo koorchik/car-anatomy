@@ -132,8 +132,8 @@ describe('car records', () => {
         expect(track).toBeGreaterThan(1.2);
         expect(track).toBeLessThan(1.8);
       }
-      // The slowest is the LuAZ-969M with 40 hp and a flat front.
-      expect(car.published.vmaxKmh).toBeGreaterThanOrEqual(90);
+      // The slowest is the LuAZ-969M with 40 hp and a flat front: 85 km/h in the plant's manual.
+      expect(car.published.vmaxKmh).toBeGreaterThanOrEqual(85);
       expect(car.published.vmaxKmh).toBeLessThan(400);
       if (car.published.zeroTo100S !== null) expect(car.published.zeroTo100S).toBeGreaterThan(2);
       expect(car.years).toMatch(/^\d{4}-(\d{4})?$/);

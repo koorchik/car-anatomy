@@ -57,24 +57,25 @@ function start(o: { gear: string; dog: boolean; lock: boolean; ice: readonly num
 const speedOf = (veh: VehicleStep): number => (veh.chassis as LongitudinalChassis).v;
 
 describe('the records', () => {
-  it('hold the published body: 960 kg on a 1.8 m wheelbase, 280 mm over the road, 90 km/h', () => {
+  it('hold the published body: 960 kg on a 1.8 m wheelbase, 280 mm over the road, 85 km/h', () => {
     expect(car.massKg).toBe(960);
-    expect(car.body).toMatchObject({ wheelbaseM: 1.8, trackFrontM: 1.325, trackRearM: 1.32, frontShare: 0.62 });
-    expect(car.dimensions).toMatchObject({ lengthM: 3.37, widthM: 1.64, heightM: 1.77, groundClearanceM: 0.28 });
-    expect(car.published).toMatchObject({ vmaxKmh: 90, zeroTo100S: null });
+    expect(car.body).toMatchObject({ wheelbaseM: 1.8, trackFrontM: 1.335, trackRearM: 1.33, frontShare: 0.635 });
+    expect(car.dimensions).toMatchObject({ lengthM: 3.39, widthM: 1.61, heightM: 1.77, groundClearanceM: 0.28 });
+    expect(car.published).toMatchObject({ vmaxKmh: 85, zeroTo100S: null });
+    // The plant weighs the axles, 610 and 350 kg, and the overhangs with the wheelbase make up the length.
+    expect(car.body.frontShare! * car.massKg).toBeCloseTo(610, 0);
+    expect(car.dimensions!.frontOverhangM + car.body.wheelbaseM + car.dimensions!.rearOverhangM).toBeCloseTo(car.dimensions!.lengthM, 9);
     // 5.90-13 on a full cross-ply sidewall stands about 0.61 m tall.
     expect(drivenTyreRadiusM(car)).toBeGreaterThan(0.29);
     expect(drivenTyreRadiusM(car)).toBeLessThan(0.31);
   });
 
-  it('give the gearbox the published ratios to two places, the creeper below first', () => {
+  it('give the gearbox the plant\'s ratios to its last place, the creeper below first', () => {
     const own = (name: string) => Math.abs(speedRatio(box, stateByName(box, name))!);
     const { ratios, reverse, crawler, finalDrive } = record.published;
-    ratios.forEach((r, k) => expect(Math.abs(own(String(k + 1)) - r), `gear ${k + 1}`).toBeLessThanOrEqual(0.005));
-    expect(Math.abs(own('R') - reverse!)).toBeLessThanOrEqual(0.005);
+    ratios.forEach((r, k) => expect(Math.abs(own(String(k + 1)) - r), `gear ${k + 1}`).toBeLessThanOrEqual(0.0015));
+    expect(Math.abs(own('R') - reverse!)).toBeLessThanOrEqual(0.0015);
     expect(Math.abs(own('L') - crawler!)).toBeLessThanOrEqual(0.005);
-    // Ukrainian Wikipedia's figures for the 969M itself, one place finer, come out of the same teeth.
-    for (const [name, r] of [['2', 2.118], ['3', 1.409], ['4', 0.964], ['R', 4.156]] as const) expect(Math.abs(own(name) - r), name).toBeLessThanOrEqual(0.0015);
     expect(finalRatio(box.spec)).toBeCloseTo(finalDrive!, 12);
     expect(box.spec.crawler).toBe('L');
     // Like first, the creeper turns the wheels ahead; its sleeve has no synchronizer.
@@ -84,14 +85,15 @@ describe('the records', () => {
     expect(line.rear!.finalDrive.ratio).toBe(finalDrive);
   });
 
-  it('say what nobody published and name neither the magazine nor a plant document', () => {
+  it('say what the plant left out, and rest on its manuals', () => {
     expect(record.unverified).toEqual(expect.arrayContaining(['teeth', 'crawler']));
-    expect(line.unverified).toContain('link.kind');
+    expect(line.unverified).toEqual(expect.arrayContaining(['front.shaft', 'rear.shaft']));
+    // The manual shows the dog and forbids moving it on the go.
+    expect(line.unverified.filter((f) => f.startsWith('link'))).toEqual([]);
     expect(car.unverified).toContain('engine');
     const note = record.verifyNote!;
-    expect(note).toContain('Л. Переля (1975, 1978)');
-    expect(note).not.toMatch(/дані Луцького автозаводу|за рул/i);
-    for (const url of [...car.sources, ...record.sources, ...line.sources]) expect(new URL(url).hostname).toBe('uk.wikipedia.org');
+    expect(note).toContain('із заводських посібників ЛуАЗ-969М');
+    for (const url of [...car.sources, ...record.sources, ...line.sources]) expect(new URL(url).hostname).toBe('ride-classic.com');
   });
 });
 
@@ -113,12 +115,12 @@ describe('the driveline', () => {
     expect(ad.crawler?.name).toBe('L');
   });
 
-  it('reaches its top speed in fourth at the engine\'s peak', () => {
-    const best = awdBestWheelForce(ad, 90 / 3.6)!;
+  it('reaches its top speed in fourth just under the engine\'s peak', () => {
+    const best = awdBestWheelForce(ad, 85 / 3.6)!;
     expect(best.gear.name).toBe('4');
-    const rpm = ((90 / 3.6 / ad.radius[FL]!) * overallRatio(ad, '4') * 30) / Math.PI;
-    expect(rpm).toBeGreaterThan(4000);
-    expect(rpm).toBeLessThan(4400);
+    const rpm = ((85 / 3.6 / ad.radius[FL]!) * overallRatio(ad, '4') * 30) / Math.PI;
+    expect(rpm).toBeGreaterThan(3700);
+    expect(rpm).toBeLessThan(4200);
   });
 
   it('runs through its four gears on the front axle alone', () => {
@@ -126,7 +128,7 @@ describe('the driveline', () => {
     expect(run.zeroTo100S).toBeNull();
     expect(run.gear).toBe('4');
     expect(run.endKmh).toBeGreaterThan(75);
-    expect(run.endKmh).toBeLessThanOrEqual(90.5);
+    expect(run.endKmh).toBeLessThanOrEqual(85.5);
   }, 60_000);
 
   it('with the front on ice: the rear axle pulls only when its dog is in', () => {

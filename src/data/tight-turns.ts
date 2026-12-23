@@ -13,7 +13,7 @@ export interface TightTurnCase {
   readonly speedKmh: number;
 }
 
-/** L. Perel, 1978: 5 m by the outer front wheel. */
+/** The plant's owner's manual (1989, p. 5): 5 m by the middle of the outer front wheel's track, no more than 5.5 by the bumper. */
 const LUAZ_TURN_M = 5;
 
 const CASES: Readonly<Record<string, () => TightTurnCase>> = {
