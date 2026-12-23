@@ -247,6 +247,17 @@ describe('home', () => {
     expect(demos().length).toBeGreaterThanOrEqual(3);
   });
 
+  it('leads a beginner to the route «How a car works» first, then to the whole car and the engines', () => {
+    const hero = homeHtml().match(/<div class="hero-actions">([\s\S]*?)<\/div>/)![1]!;
+    expect([...hero.matchAll(/<a class="([^"]*)" href="([^"]*)"/g)].map((m) => [m[1], m[2]])).toEqual([
+      ['cta primary', '#/how'],
+      ['cta', menuHref('car', 'overview')],
+      ['cta', menuHref('engines', 'catalogue')],
+    ]);
+    expect(demos()[0]!.href).toBe('#/how');
+    expect(toolCards().map((card) => `${card.section}/${card.page}`)).toContain('car/how');
+  });
+
   it('says how the models are made with the words of the card every page opens', () => {
     const html = homeHtml();
     for (const word of ['Як влаштовані моделі на сайті', 'Що рахується', 'Що спрощено', 'Звідки цифри']) expect(html).toContain(word);
