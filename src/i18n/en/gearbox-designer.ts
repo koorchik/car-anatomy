@@ -227,6 +227,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Найбільша швидкість': 'Top speed',
   'Оберти на 120 км/год': 'Revs at 120 km/h',
   'Найкрутіший ухил рушання': 'Steepest start grade',
+  'Ухил, коли одне ведуче колесо на льоду': 'Grade with one driven wheel on ice',
   'Діапазон чисел': 'Ratio spread',
   'Маса коробки': 'Transmission weight',
   'Синхронізація 1→2': '1→2 synchronizing',
@@ -271,7 +272,8 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   '100 км/год за {s} с': '100 km/h in {s} s',
   'Тяга на колесах у кожній передачі за швидкістю й опір руху': 'Tractive force at the wheels in every gear against road speed, and the road load',
   'Швидкість за часом у заїзді з місця': 'Speed over time in a standing start',
-  'На квазістатичні цифри не впливає: змінює заїзд «Проїхати».': 'Does not change the quasi-static figures: it changes the "Drive" run.',
+  'На цифри цієї сторінки не впливає: діє, коли відпустити газ у повороті. Поставте коробку в авто й проїдьте коло в «Їзді».':
+    'Does not change the figures on this page: it acts when you lift off the throttle in a corner. Put the gearbox in the car and drive a lap in Drive mode.',
   'На цій коробці майже нічого не змінилось.': 'Hardly anything changed on this transmission.',
   'Число кожної передачі можна задати вручну; порожнє поле повертає його до прогресії.': 'Any gear\'s ratio can be typed in; an empty field hands it back to the progression.',
   'пряма': 'direct',
@@ -313,10 +315,13 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Сильніша пружина тримає більший момент, але педаль важча.': 'A stronger spring holds more torque, but the pedal is heavier.',
   'Керамічна накладка має більше тертя й тримає тепло, але хапає різко.': 'A ceramic facing has more friction and stands the heat, but grabs abruptly.',
   'Пружини між колінвалом і коробкою гасять поштовхи спалахів. Двомасовий маховик зсуває резонанс нижче холостого ходу.': 'Springs between the crankshaft and the transmission soak up the firing pulses. A dual-mass flywheel moves the resonance below idle.',
-  'Самоблок не дає колесу без зчеплення забрати весь момент. Цей вибір змінює заїзд «Проїхати», а не цифри квазістатичної моделі.': 'A limited-slip differential keeps a wheel without grip from taking all the torque. This choice changes the "Drive" run, not the quasi-static figures.',
-  'Яку частку моменту самоблок перекидає на колесо з кращим зчепленням під газом.': 'How much of the torque the limited-slip sends to the wheel with more grip on the throttle.',
+  'Самоблок потрібен, коли колеса тримають по-різному: він не дає тому, що буксує, обмежити друге. Дивіться «Ухил, коли одне ведуче колесо на льоду» в подробицях. На рівній сухій прямій обидва колеса тримають однаково, тож розгін і «Проїхати» майже не міняються.':
+    'A limited-slip differential is for wheels that grip differently: it keeps the spinning one from limiting the other. See "Grade with one driven wheel on ice" in the details. On a level dry straight both wheels grip alike, so the acceleration and the "Drive" run hardly change.',
+  'Різниця моментів двох коліс у частці моменту осі під газом: 30 % — це 65 : 35, тобто колесо, що тримає, отримує до 1,86 раза більше.':
+    'The difference between the two wheels\' torques as a share of the axle\'s torque, on the throttle: 30% means 65:35, so the wheel with grip gets up to 1.86 times more.',
   'Те саме на скиданні газу й гальмуванні.': 'The same off the throttle and under braking.',
-  'Момент, з яким самоблок тримає колеса разом навіть без навантаження.': 'The torque with which the limited-slip holds the wheels together even with no load.',
+  'На стільки більший момент може отримати одне колесо, навіть коли друге в повітрі. Якщо провертати одне колесо, а друге тримати, самоблок зрушить на половині цього.':
+    'How much more torque one wheel can get than the other, even with the other in the air. If you turn one wheel while the other is held, the unit slips at half of this.',
   'У скільки разів більший момент гвинтовий самоблок може віддати колесу з кращим зчепленням.': 'How many times more torque a helical limited-slip can send to the wheel with more grip.',
   'Кузов дає базу, висоту центру мас, колеса й шини іншої осі.': 'The body gives the wheelbase, the height of the center of mass, and the wheels and tires of the other axle.',
   'Двигун з каталогу дає криву моменту, межу обертів і маховик.': 'An engine from the catalog gives the torque curve, the rev limit and the flywheel.',

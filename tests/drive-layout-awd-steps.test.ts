@@ -12,6 +12,7 @@ import { buildAwdDrive } from '../src/data/car-drive.ts';
 import { carById } from '../src/data/cars.ts';
 import { iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
 import { AwdRig, centreModes, DEMO_COUPLING, iceLimitGrade, newAwdAngles, rangeForces, type AwdReadings } from '../src/drivetrain/awd-rig.ts';
+import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import { AwdModel } from '../src/scene/gearbox/awd-model.ts';
 import {
   applyAwdScene, awdDemo, awdDemoFacts, demoGrade, EDL, GR_YARIS, HILL_PHASE_S, ICE_READ_S, LAND_CRUISER, LEVEL_PHASE_S, STI, stepsOf, type AwdDemoControls, type AwdDemoStep,
@@ -175,6 +176,15 @@ describe('demonstration 14', () => {
     expect(forces.low! / forces.high).toBeCloseTo(2.488, 9);
     const step = awdDemo(facts)[4]!;
     expect(step.text).toContain('2,488');
+    // The gears give more than the tyres hold, and the caption says so: on level dry asphalt a road tyre of this model
+    // peaks near its μ of 0.8 at rest, so the four hold about 0.8 of the car's weight.
+    const lc = buildAwdDrive(LAND_CRUISER);
+    const weight = longitudinalSpec(lc.car).roadLoad.massKg * 9.81;
+    expect(facts.lcHold.dry / weight).toBeGreaterThan(0.7);
+    expect(facts.lcHold.dry / weight).toBeLessThan(0.9);
+    expect(facts.lcHold.hill).toBeLessThan(facts.lcHold.dry);
+    expect(forces.low!).toBeGreaterThan(1.5 * facts.lcHold.dry);
+    expect(step.text).toMatch(/шини тримають разом/);
     // Toyota's transfer chapter names the centre device, so the caption has nothing left to check.
     expect(buildAwdDrive(LAND_CRUISER).awd.unverified).not.toContain('centre.device');
     expect(step.text).not.toMatch(/перевірити|to be checked/);

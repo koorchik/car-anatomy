@@ -86,6 +86,17 @@ export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontSha
   return lo;
 }
 
+/**
+ * The most the four tyres hold together, N, each at its peak at its own load, standing on a grade (rise over run) with
+ * the front axle on a surface of share `muFront` and the rear one dry. What the gears give beyond it only spins wheels.
+ */
+export function tyreHoldN(ad: AwdDrive, grade = 0, muFront = 1): number {
+  const ch = new LongitudinalChassis(longitudinalSpec(ad.car));
+  ch.gradeRad = Math.atan(grade);
+  const { front, rear } = ch.axleLoads(0);
+  return 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, muFront) + 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, 1);
+}
+
 /** Wheel slots of each axle, for the tests and the tables. */
 export const FRONT_WHEELS = [FL, FR] as const;
 export const REAR_WHEELS = [RL, RR] as const;

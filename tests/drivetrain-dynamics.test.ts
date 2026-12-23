@@ -19,7 +19,7 @@ import { coneTorque, syncTime } from '../src/drivetrain/synchro-math.ts';
 import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
 import { cardanRatio, singleJoint, twoJoints } from '../src/drivetrain/cardan.ts';
-import { DiffRig, HILL_HOLD_S, deviceDef, limitGrade } from '../src/drivetrain/diff-rig.ts';
+import { DiffRig, HILL_HOLD_S, deviceDef, limitGrade, type DiffDevice } from '../src/drivetrain/diff-rig.ts';
 import { benchPose, propshaftLayout, propshaftPose } from '../src/drivetrain/propshaft-pose.ts';
 import { driveCarById } from '../src/data/drive-cars.ts';
 import { buildCarDrive, buildPowerSplitDrive } from '../src/data/car-drive.ts';
@@ -921,11 +921,11 @@ describe('9. differentials', () => {
     expect(r.readings().torque[1] / r.readings().torque[0]).toBeCloseTo(HELICAL_TBR_ESTIMATE, 1);
   });
 
-  it.each(['plate', 'helical', 'locked'] as const)('the scene\'s limit grade of the %s device holds on the car: a point above it the car never climbs, a point below it climbs', (device) => {
-    const lim = limitGrade(buildCarDrive('bmw-m3-e30'), deviceDef(device, factory)).grade;
+  it.each([['plate'], ['helical'], ['locked'], ['plate', 200]] as Array<[DiffDevice, number?]>)('the scene\'s limit grade of the %s device (preload %s N·m) holds on the car: a point above it the car never climbs, a point below it climbs', (device, preload) => {
+    const lim = limitGrade(buildCarDrive('bmw-m3-e30'), deviceDef(device, factory, preload)).grade;
     const run = (grade: number) => {
       const r = rig();
-      r.setDevice(device);
+      r.setDevice(device, preload);
       r.setGround(0, 'ice');
       r.setGrade(grade);
       r.go(true);
