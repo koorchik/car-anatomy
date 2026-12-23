@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { awdCarById } from '../src/data/awd-cars.ts';
 import { cgHeightOf, DRIVE_SCENES, LAYOUT_CARS, layoutPage } from '../src/data/drive-layouts.ts';
 import { engineById } from '../src/data/engines.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
@@ -66,8 +67,10 @@ describe('the lanes of the scene', () => {
     expect(raceIn(STI, 'dry').lanes.map((l) => l.lane)).toEqual(['split', 'fwd', 'rwd', 'ideal']);
   });
 
-  it('is open on every page the section has open whose car has a chassis to drive', () => {
-    const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => k2ChassisDesign(layoutPage(id)!.car));
+  it('is open on every page the section has open whose car has a chassis to drive and gears between its axles', () => {
+    // A coupling holds no split of its own for the race to keep: the bound would run the car on its front axle alone.
+    const coupled = (id: string): boolean => awdCarById(id)?.centre.device.kind === 'coupling';
+    const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => k2ChassisDesign(layoutPage(id)!.car) && !coupled(layoutPage(id)!.car));
     expect(open).toContain('centre-lsd');
     expect(DRIVE_SCENES.find((s) => s.id === 'launch')!.shown).toEqual(open);
   });

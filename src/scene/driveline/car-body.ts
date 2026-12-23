@@ -176,8 +176,10 @@ export const drivelineBody = (plan: CarPlan, paint = BODY_PAINT): DrivelineBody 
 
 const turned = new THREE.Vector3();
 
-/** Turns a body's holder about a point of the scene, the nose down by `pitch` and the left side up by `roll`, rad, and lifts
- *  it by `heaveM`. Forward is −Z. */
+/**
+ * Turns a body's holder about a point of the scene, the nose down by `pitch` and the left side up by `roll`, rad, and
+ * lifts it by `heaveM`. Forward is −Z.
+ */
 export function leanBody(holder: THREE.Object3D, about: THREE.Vector3, heaveM: number, pitch: number, roll = 0): void {
   holder.rotation.set(-pitch, 0, -roll);
   holder.position.copy(about).sub(turned.copy(about).applyEuler(holder.rotation));

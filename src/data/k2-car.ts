@@ -6,7 +6,7 @@
 import { synthConfig } from '../audio/synth.ts';
 import { catalogueTorqueMap } from '../designer/torque-map.ts';
 import { laneDriveline, laneLocked, type K2Lane } from '../drive-layout/k2-lanes.ts';
-import { CIRCLE_RUN, k2CarOf, K2Run, LAUNCH_RUN, TIGHT_TURN_RUN, type CircleRun, type K2Car, type K2RunKind, type LaunchRun, type TightTurnRun } from '../drive-layout/k2-runs.ts';
+import { CIRCLE_RUN, k2CarOf, K2Run, LAUNCH_RUN, RAMP_RUN, TIGHT_TURN_RUN, type CircleRun, type K2Car, type K2RunKind, type K2RunSpec, type LaunchRun, type RampRun, type TightTurnRun } from '../drive-layout/k2-runs.ts';
 import type { AwdDrive, AwdDriveOptions } from '../drivetrain/awd.ts';
 import type { CarDrive } from '../drivetrain/car-model.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
@@ -14,6 +14,7 @@ import { drivelineOfAwdCar, drivelineOfDriveCar, oneAxleDrive, twoAxleDrive, typ
 import type { DifferentialDef } from '../drivetrain/spec.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
+import { rampIndex, type RampIndex } from '../suspension/articulation.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
@@ -61,10 +62,10 @@ export interface K2Request {
   run?: K2RunRequest;
 }
 
-/** LAUNCH_RUN, CIRCLE_RUN or TIGHT_TURN_RUN with these changes. */
-export type K2RunRequest = Partial<LaunchRun> | ({ kind: 'circle' } & Partial<CircleRun>) | ({ kind: 'tight-turn' } & Partial<TightTurnRun>);
+/** LAUNCH_RUN, CIRCLE_RUN, TIGHT_TURN_RUN or RAMP_RUN with these changes. */
+export type K2RunRequest = Partial<LaunchRun> | ({ kind: 'circle' } & Partial<CircleRun>) | ({ kind: 'tight-turn' } & Partial<TightTurnRun>) | ({ kind: 'ramp' } & Partial<RampRun>);
 
-const RUNS: Readonly<Record<K2RunKind, LaunchRun | CircleRun | TightTurnRun>> = { launch: LAUNCH_RUN, circle: CIRCLE_RUN, 'tight-turn': TIGHT_TURN_RUN };
+const RUNS: Readonly<Record<K2RunKind, K2RunSpec>> = { launch: LAUNCH_RUN, circle: CIRCLE_RUN, 'tight-turn': TIGHT_TURN_RUN, ramp: RAMP_RUN };
 
 /** The car's own driveline, whichever record of the site holds it; undefined for a car without one. */
 export function ownDriveline(carId: string): Driveline | undefined {
@@ -122,11 +123,18 @@ export function k2Build(r: Pick<K2Request, 'car' | 'lane' | 'figures' | 'splitFr
   return { drive, car: k2CarOf(drive, chassis, synthConfig(buildEngine(spec)).sim) };
 }
 
+/** How far a car as made climbs a ramp under one front wheel before a wheel leaves the ground, the centre of mass `cgHeightM` up. */
+export function k2RampIndex(carId: string, cgHeightM: number): RampIndex {
+  const design = k2ChassisDesign(carId);
+  if (!design) throw new Error(`${carId} has no chassis`);
+  return rampIndex(buildChassis(catalogueChassis({ ...design, cgHeightMm: cgHeightM * 1000 })));
+}
+
 /** A request's run, to be advanced. */
 export function k2RunOf(r: K2Request, stepS?: number): K2Run {
   // A field left undefined is one left out, as k2Key counts it: a page may build its request with optional values.
   const changes = Object.fromEntries(Object.entries(r.run ?? {}).filter(([, v]) => v !== undefined));
-  const run = { ...RUNS[r.run?.kind ?? 'launch'], ...changes } as LaunchRun | CircleRun | TightTurnRun;
+  const run = { ...RUNS[r.run?.kind ?? 'launch'], ...changes } as K2RunSpec;
   const lockCentre = r.lockCentre ?? (laneLocked(r.lane) ? true : undefined);
   return new K2Run(k2Build(r).car, { ...run, surfaceMu: r.surfaceMu, ...(lockCentre === undefined ? {} : { lockCentre }), ...(r.centreClutch === undefined ? {} : { centreClutch: r.centreClutch }) }, stepS);
 }
