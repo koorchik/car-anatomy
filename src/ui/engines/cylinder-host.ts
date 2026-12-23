@@ -135,12 +135,10 @@ export class CylinderMode {
       panels.setOpen('right', window.innerWidth > 860);
       this.regions(true);
     } else {
-      const looks = this.viewBefore;
       this.leave();
       // Back on the stage before the catalogue loads its engine, which disposes the model it finds there.
       stage.fitScale = 0.68;
       if (s.model) s.placeModel(s.model, false);
-      s.model?.setView(looks);
       this.regions(false);
       if (this.forcesBefore) balance?.show(true);
       stage.setOrbit(!s.reducedMotion);

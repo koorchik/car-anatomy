@@ -286,13 +286,13 @@ export class EnginesSection implements Section {
   }
 
   private applyView(mode: ViewMode): void {
+    this.features.systems.setView(mode);
     // The engine waits off the stage while the cylinder is shown, and gets its view when it comes back.
     if (this.cylinder.on) {
       this.cylinder.page?.model?.setView(mode);
       return;
     }
     this.model?.setView(mode);
-    this.features.systems.setView(mode);
     this.features.dyno?.setView(mode);
   }
 
