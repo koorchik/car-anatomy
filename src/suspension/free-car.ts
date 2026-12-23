@@ -58,6 +58,7 @@ import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import { G } from './forces.ts';
 import { RoadBuffer, type WheelPaths } from './road.ts';
 import { chassisTyres } from './chassis-tyres.ts';
+import { CarHeat, type CarHeatSpec } from '../tyres/car-heat.ts';
 import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';
 import type { ChassisPort } from '../vehicle/chassis-port.ts';
 import { aeroDragN, roadLoadN } from '../vehicle/road-load.ts';
@@ -118,6 +119,8 @@ export interface FreeCarOptions {
   bus?: WheelBus;
   /** Terms turned off for the understeer breakdown (FreeCarTerms); all on by default. */
   terms?: Partial<FreeCarTerms>;
+  /** The tyres' temperature, pressure and wear (src/tyres/car-heat.ts); tyres of one friction by default. */
+  heat?: CarHeatSpec | null;
   /** The road under the left and the right wheels along the plane's x axis (see the header); a flat road by default. */
   paths?: WheelPaths | null;
 }
@@ -163,6 +166,8 @@ export class FreeCar implements ChassisPort {
   readonly alongSlope = new Float64Array(WHEELS).fill(1);
   /** The enveloped profile under each wheel; null everywhere on a flat road. */
   private ground: readonly (RoadBuffer | null)[] | null = null;
+  /** The tyres' heat and wear, which ask for it (FreeCarOptions.heat). */
+  readonly heat: CarHeat | null;
   /** What each wheel ploughs up when it slides, over its load: SURFACE_PLOUGH of a loose road, nothing on a hard one. */
   readonly plough = new Float64Array(WHEELS);
   private readonly states: TyreState[] = Array.from({ length: WHEELS }, newTyreState);
@@ -183,6 +188,7 @@ export class FreeCar implements ChassisPort {
     this.bus = options.bus ?? newWheelBus();
     this.tyres = onBothAxles(options.tyre ?? chassisTyres(chassis));
     this.linear = options.linear ?? null;
+    this.heat = options.heat ? new CarHeat(options.heat, this.tyres) : null;
     this.compliance = this.linear ? null : options.compliance === undefined ? COMPLIANCE_ILLUSTRATIVE : options.compliance;
     this.rearSteerShare = options.rearSteerShare ?? 0;
     this.terms = { ...ALL_TERMS, ...options.terms };
@@ -332,6 +338,7 @@ export class FreeCar implements ChassisPort {
       bus.rEff[i] = this.rEff[i]!;
       bus.surfaceMu[i] = this.sim.surfaceMu[i]!;
     }
+    this.heat?.onRoad(bus);
   }
 
   /**
@@ -355,7 +362,7 @@ export class FreeCar implements ChassisPort {
       }
       const side = c[i]!.side;
       const f = this.force;
-      stepTyre(this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.vy[i]!, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, dt, f, this.plough[i]!);
+      stepTyre(this.heat ? this.heat.tyre(i) : this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.vy[i]!, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, dt, f, this.plough[i]!);
       bus.fx[i] = f.fx;
       bus.fy[i] = f.fy;
       bus.mz[i] = f.mz;
@@ -439,6 +446,7 @@ export class FreeCar implements ChassisPort {
     this.x += dt * (this.u * cy - this.v * sy);
     this.y += dt * (this.u * sy + this.v * cy);
     this.t += dt;
+    this.heat?.after(bus, dt);
   }
 
   /** One whole step of `dt` seconds with the stub drive: chassis, tyres, wheels, body and plane. */
@@ -456,9 +464,9 @@ export class FreeCar implements ChassisPort {
     return Math.atan2(this.v, Math.abs(this.u));
   }
 
-  /** Planar state, the body's positions and velocities, the wheels' spin and the tyres' deflections. */
+  /** Planar state, the body's positions and velocities, the wheels' spin, the tyres' deflections and their heat. */
   snapshotSize(): number {
-    return 7 + 2 * CHASSIS_DOF + 4 * WHEELS;
+    return 7 + 2 * CHASSIS_DOF + 4 * WHEELS + (this.heat?.snapshotSize() ?? 0);
   }
 
   snapshot(out: Float64Array, offset: number): void {
@@ -473,6 +481,7 @@ export class FreeCar implements ChassisPort {
       out[w + 2 * WHEELS + i] = this.states[i]!.ux;
       out[w + 3 * WHEELS + i] = this.states[i]!.uy;
     }
+    this.heat?.snapshot(out, w + 4 * WHEELS);
   }
 
   restore(from: Float64Array, offset: number): void {
@@ -486,6 +495,7 @@ export class FreeCar implements ChassisPort {
       this.states[i]!.ux = from[w + 2 * WHEELS + i]!;
       this.states[i]!.uy = from[w + 3 * WHEELS + i]!;
     }
+    this.heat?.restore(from, w + 4 * WHEELS);
     this.readGround();
     this.sim.observe();
   }

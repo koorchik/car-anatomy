@@ -2,10 +2,11 @@
 // same conditions. The table (scripts/tyre-table.ts) and tests/tyre-types.test.ts ask here, so both hold a row the same
 // way.
 
-import { surfaceGrip, treadTemperature } from '../tyres/grip.ts';
+import { surfaceGrip, treadTemperature, warmStiffness } from '../tyres/grip.ts';
 import { fitTyre, sizeFactors } from '../tyres/size.ts';
 import { REFERENCE, TYRE_TYPES } from '../tyres/types.ts';
 import { dryShare, spinUpSpeed } from '../tyres/water.ts';
+import { treadLost, wornDryPeak, wornOnSnow, wornStiffness } from '../tyres/wear.ts';
 import { BarGauge, Celsius, FrictionCoefficient, G, kmhToMps, KmPerH, Millimetres, mpsToKmh, type Metres, type MetresPerS } from '../shared/units.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
 import type { TyreDims } from '../vehicle/tyre-rating.ts';
@@ -24,11 +25,14 @@ export interface TyreCheck {
   readonly inside: boolean;
 }
 
-/** The later stage of the core that will answer a row: its heat and wear, or its laps. */
-export type LaterStage = 'T1c' | 'T1d';
+/** Who will answer a row this model cannot: the core's later stage, its laps; or nobody, as the site tells no tyre's life in kilometres. */
+export type LaterStage = 'T1d' | 'nobody';
 
 /** A lap of one car on a type, s: only whoever asks for the laps pays for them. */
 export type LapTime = (type: TyreId) => number;
+
+/** How much longer a car stops with an anti-lock than with locked wheels (antiLockLonger, src/suspension/brake-turn.ts), the mean of the catalogue's cars on their own tyres. */
+export type AntiLockLonger = (surface: SurfaceId) => number;
 
 /** How a lap's time answers friction: t ∝ μ^-0.4 (research §8, the lap of three cars). It turns a band of friction into one of lap time. */
 const LAP_PER_GRIP = 0.4;
@@ -52,6 +56,9 @@ const WHEEL_LOAD_N = 4000;
 const FLOATING_BAND = 0.05;
 /** One tyre in two sizes has no brands to differ by: what the law may miss the change of that speed by, in points. */
 const FLOATING_CHANGE_BAND = 0.02;
+
+/** The nine cars of the gravel test differ by about this much from their mean, in points [estimate]. */
+const GRAVEL_STOP_BAND = 0.05;
 
 /** A size and a pressure. */
 type Shod = readonly [TyreDims, BarGauge];
@@ -102,19 +109,41 @@ function modelGrip(type: TyreId, surface: SurfaceId, road: TyreTest['road']): nu
 }
 
 /** Which stage brings the model of a figure this one cannot give; null for one it can. */
-export function laterStage({ figure, surface, tread }: TyreTest): LaterStage | null {
+export function laterStage({ figure }: TyreTest): LaterStage | null {
   if (figure.kind === 'warmUp') return 'T1d';
-  if (surface === 'gravel' || figure.kind === 'life') return 'T1c';
-  if (figure.kind === 'aquaplaning') return null;
-  if (tread !== undefined) return 'T1c';
-  if (figure.kind !== 'change') return null;
-  if (sizeChange(figure.by)) return null;
-  return peakAt(figure.of, figure.by) ? null : 'T1c';
+  return figure.kind === 'life' ? 'nobody' : null;
 }
 
-/** The two treads between which the peak was compared; null for any other change. */
-function peakAt(of: ChangedFigure, by: Extract<TyreTest['figure'], { kind: 'change' }>['by']): Span<Celsius> | null {
-  if (of !== 'peak') return null;
+/** What a tread worn to this share of a new one's leaves of a figure; null where the model has no such figure. */
+function changedByWear(type: TyreId, surface: SurfaceId, of: ChangedFigure, tread: Millimetres): number | null {
+  const lost = treadLost(type, tread);
+  switch (of) {
+    case 'peak': return surface === 'snow' ? wornOnSnow(lost) : surface === 'dry' ? wornDryPeak(lost) : 1;
+    case 'cornering-stiffness': return wornStiffness(lost);
+    case 'traction': return surface === 'snow' ? wornOnSnow(lost) : null;
+    case 'stop': return 1 / wornStop(type, surface, tread, WET_STOP_FROM);
+    case 'aquaplaning-speed': return floatsAt(type, [USUAL_SIZE, USUAL_BAR], DEEP_WATER, tread) / floatsAt(type, [USUAL_SIZE, USUAL_BAR], DEEP_WATER);
+  }
+}
+
+/** Mean friction of a stop on a worn tread over that on a new one. */
+function wornStop(type: TyreId, surface: SurfaceId, tread: Millimetres, from: MetresPerS): number {
+  const lost = treadLost(type, tread);
+  if (surface === 'dry') return wornDryPeak(lost);
+  if (surface === 'snow') return wornOnSnow(lost);
+  if (surface !== 'wet') return 1;
+  const film = (depth?: Millimetres): number => filmShare(from, floatsAt(type, [USUAL_SIZE, USUAL_BAR], WET_FILM, depth));
+  return film(tread) / film();
+}
+
+/** The tread a change left, or null for any other change. */
+function wornTread(type: TyreId, by: Change): Millimetres | null {
+  if ('wornTo' in by) return by.wornTo;
+  return 'treadDepthShare' in by ? ((TYRE_TYPES[type].tread.value * by.treadDepthShare) as Millimetres) : null;
+}
+
+/** The two temperatures of the tread that were compared; null for any other change. */
+function coldToHot(by: Change): Span<Celsius> | null {
   if ('tread' in by) return by.tread;
   return 'fromColdToHot' in by ? COLD_TO_HOT : null;
 }
@@ -127,22 +156,24 @@ export function testFriction({ figure }: TyreTest): Span<FrictionCoefficient> | 
   return null;
 }
 
-/** The model against a test; null where a later stage has the model, or nobody gave `lapTime` for a lap. */
-export function checkTest(test: TyreTest, lapTime?: LapTime): TyreCheck | null {
+/** The model against a test; null where nobody has the model yet, or nobody gave `lapTime` for a lap or `antiLock` for its stops. */
+export function checkTest(test: TyreTest, lapTime?: LapTime, antiLock?: AntiLockLonger): TyreCheck | null {
   const { type, surface, figure, road } = test;
-  if (laterStage(test) || surface === 'gravel') return null;
+  if (laterStage(test)) return null;
   const spread = TYRE_TYPES[type][surface].band.value;
   const made = (as: TyreCheck['as'], measured: number, model: number, band = spread * model): TyreCheck => ({
     as, measured, model, band, inside: Math.abs(measured - model) <= band,
   });
-  const over = (other: TyreId): number => modelGrip(type, surface, road) / modelGrip(other, surface, road);
+  const from = 'fromKmh' in figure ? kmhToMps(figure.fromKmh) : WET_STOP_FROM;
+  const grip = modelGrip(type, surface, road) * (test.tread === undefined ? 1 : wornStop(type, surface, test.tread, from));
+  const over = (other: TyreId): number => grip / modelGrip(other, surface, road);
   switch (figure.kind) {
     case 'stop':
-      return made('friction', middleStop(figure.fromKmh, figure.metres), modelGrip(type, surface, road));
+      return made('friction', middleStop(figure.fromKmh, figure.metres), grip);
     case 'friction':
-      return made('friction', mean(figure.mu), modelGrip(type, surface, road));
+      return made('friction', mean(figure.mu), grip);
     case 'skidpad':
-      return made('friction', mean(figure.g), modelGrip(type, surface, road));
+      return made('friction', mean(figure.g), grip);
     case 'stopBeside':
       return made('ratio', mean([figure.otherMetres / figure.metres[0], figure.otherMetres / figure.metres[1]]), over(figure.other));
     case 'stopLonger': {
@@ -163,8 +194,16 @@ export function checkTest(test: TyreTest, lapTime?: LapTime): TyreCheck | null {
         const ratio = changedBySize(type, surface, figure.of, shod);
         return ratio === null ? null : made('ratio', 1 + mean(figure.percent) / 100, ratio, figure.of === 'aquaplaning-speed' ? FLOATING_CHANGE_BAND : spread * ratio);
       }
-      const [cold, hot] = peakAt(figure.of, figure.by)!;
-      return made('ratio', 1 + mean(figure.percent) / 100, surfaceGrip(type, surface, hot) / surfaceGrip(type, surface, cold));
+      const measured = 1 + mean(figure.percent) / 100;
+      const tread = wornTread(type, figure.by);
+      if (tread !== null) {
+        const ratio = changedByWear(type, surface, figure.of, tread);
+        return ratio === null ? null : made('ratio', measured, ratio, spread * ratio);
+      }
+      if ('antiLock' in figure.by) return antiLock ? made('ratio', measured, 1 + antiLock(surface), GRAVEL_STOP_BAND) : null;
+      const [cold, hot] = coldToHot(figure.by)!;
+      if (figure.of === 'cornering-stiffness') return made('ratio', measured, warmStiffness(type, hot) / warmStiffness(type, cold));
+      return made('ratio', measured, surfaceGrip(type, surface, hot) / surfaceGrip(type, surface, cold));
     }
     case 'lapGain': {
       if (!lapTime) return null;

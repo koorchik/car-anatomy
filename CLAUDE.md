@@ -47,6 +47,7 @@ node scripts/suspension-sweep.ts [damper=worn ride=-40 …]  # кінемати�
 node scripts/suspension-templates.ts [upperAngleDeg=3 …]    # статичні числа й криві всіх незалежних шаблонів
 node scripts/suspension-ride.ts [class=C speed=140 …]       # погана дорога ISO 8608 і стенд: частотна оцінка проти часу
 node scripts/car-table.ts [id...]             # конструктор авто: донори проти заводських цифр, діагнози дивних заготовок
+node scripts/tyre-heat-table.ts [авто] [повітря дорога кіл]  # нагрів шин усіх типів за канонічні кола
 node scripts/tyre-table.ts                    # типи шин проти кожного опублікованого тесту: виміряно, модель, смуга
 node scripts/brake-table.ts                   # гальма проти вимірів: шлях, нагрів, рідина, тиск
 node scripts/brake-heat.ts [car=… run=stops|descent|laps gear=3 pace=0.7 ducts=1 …]  # нагрів гальм авто: ряд зупинок, спуск, кола
@@ -744,6 +745,14 @@ Q5 і Macan (W3): `audi-q5-8r`, `audi-q5-fy`, `porsche-macan-95b`. Їхні ко
 - Воду дає `spinUpSpeed` і `dryShare` (`water.ts`): частка множить мокре тертя, а без води дорівнює рівно 1. Формула Rhyne на сайті одна, `rhyneStiffnessNm`.
 
 #### Тепло
+
+`TyreHeat` (`src/tyres/thermal.ts`) гріє шини від роботи ковзання: поверхня, товща, газ. `CarHeat` (`car-heat.ts`) ставить це на авто, `wear.ts` знімає протектор.
+
+- Тепло вмикає лише опція `heat` (`FreeCar`, `RoadSpec`, `VehicleLoadSpec`), а без неї все біт у біт як було. Тримає його той, хто веде шини: `FreeCar` або `VehicleStep`, ніколи обидва. Частка множить `bus.surfaceMu`, яку записало шасі, тож тип і покриття за опорної температури лишаються справою шасі.
+- Новий стан тепла мусить бути в `CarHeat.snapshot`, а те, що з нього виводиться (жорсткість шини), рахуй у `restore`. Роботу ковзання бери лише з `tyreSlip`: гальма її вдруге не додають.
+- Де ковзання не інтегрується (квазістатичне коло), роботу дає `lapSlipPower` (`src/suspension/lap-slip.ts`). Воно тримає шини на межі, тож гріє їх уп'ятеро сильніше за живу їзду: сталих під «Їзду» не підганяй.
+- `FITTED` підібрано до GT4 на напівсліках. Після зміни дивись на всі типи в `node scripts/tyre-heat-table.ts` і онови таблицю в `docs/tyre-model.md`.
+- Гравій — це `SURFACE_MU` і клин `SURFACE_PLOUGH` разом: хто ставить авто на `gravel`, задає й `FreeCar.plough`. Списки доріг різні навмисно: `SURFACE_IDS` для гальм і шин, `ROAD_SURFACE_IDS` для приводів і коробок.
 
 #### Коло
 

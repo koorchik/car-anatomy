@@ -9,6 +9,7 @@
 // A row whose model a later stage brings says which.
 
 import { engineById, engineFacts } from '../src/data/engines.ts';
+import { brakeChassis, chassisCars } from '../src/data/brake-stops.ts';
 import { CARS } from '../src/data/cars.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { checkTest, laterStage } from '../src/data/tyre-check.ts';
@@ -20,6 +21,7 @@ import { fitTyre, sizeFactors } from '../src/tyres/size.ts';
 import { TYRE_TYPES } from '../src/tyres/types.ts';
 import { spinUpSpeed } from '../src/tyres/water.ts';
 import { BarGauge, Celsius, G, Millimetres, mpsToKmh } from '../src/shared/units.ts';
+import { antiLockLonger } from '../src/suspension/brake-turn.ts';
 import { gripChassisFor, steadyLimits } from '../src/suspension/lap.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
 import { lateralPeakN } from '../src/vehicle/tyre.ts';
@@ -33,6 +35,9 @@ import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 const LAP_CAR = SUMP_CARS.find((c) => c.vehicle.carId === 'civic-type-r-fk8')!;
 const lapDesign = designFromSpec(engineById(LAP_CAR.engineId)!);
 const lapTime = (type: TyreId): number => lapFor(lapDesign, engineFacts(LAP_CAR.engineId) ?? null, LAP_CAR.vehicle, type).lapTime;
+
+/** Each car on its own tyres: what its tyre holds hardly moves which way of stopping wins. */
+const antiLock = (surface: SurfaceId): number => chassisCars().reduce((sum, id, _, all) => sum + antiLockLonger(brakeChassis(id), surface) / all.length, 0);
 
 const span = ([a, b]: readonly [number, number], digits: number): string => (a === b ? a.toFixed(digits) : `${a.toFixed(digits)}–${b.toFixed(digits)}`);
 const changedBy = (by: Change): string => Object.entries(by).map(([what, v]) => (v === true ? what : `${what} ${Array.isArray(v) ? v.join(' → ') : v}`)).join();
@@ -61,9 +66,9 @@ function table(tests: readonly TyreTest[]): void {
   let checked = 0;
   for (const t of tests) {
     const at = `${t.id.padEnd(26)} ${t.type.padEnd(9)} ${t.surface.padEnd(6)} ${road(t).padEnd(10)} ${printed(t.figure).padEnd(46)}`;
-    const check = checkTest(t, lapTime);
+    const check = checkTest(t, lapTime, antiLock);
     if (!check) {
-      console.log(`${at} ${'—'.padStart(8)} ${'—'.padStart(7)}         stage ${laterStage(t)}`);
+      console.log(`${at} ${'—'.padStart(8)} ${'—'.padStart(7)}         ${laterStage(t) === 'T1d' ? 'stage T1d' : 'not modelled'}`);
       continue;
     }
     checked++;
@@ -71,7 +76,7 @@ function table(tests: readonly TyreTest[]): void {
     const digits = check.as === 'lap' || check.as === 'speed' ? 1 : 3;
     console.log(`${at} ${check.measured.toFixed(digits).padStart(8)} ${check.model.toFixed(digits).padStart(7)} ±${check.band.toFixed(digits).padEnd(6)} ${check.inside ? 'inside' : `OUT, ${(100 * (check.model / check.measured - 1)).toFixed(0)} %`}${check.as === 'friction' ? '' : `  (${check.as})`}`);
   }
-  console.log(`${inside} of ${checked} inside the band of their type; ${tests.length - checked} wait for a later stage`);
+  console.log(`${inside} of ${checked} inside the band of their type; ${tests.length - checked} without an answer`);
 }
 
 console.log('\nTests that were read');

@@ -7,7 +7,7 @@
 import { Celsius, KelvinDifference, type FrictionCoefficient } from '../shared/units.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { TYRE_TYPES, type SurfaceFriction } from './types.ts';
+import { REFERENCE, TYRE_TYPES, type SurfaceFriction } from './types.ts';
 
 /** No temperature takes more than a quarter of the friction [estimate]: past what was measured a parabola would fall without end. */
 export const GRIP_FLOOR = 0.75;
@@ -42,11 +42,26 @@ function iceGrip(id: TyreId, iceTemperature: Celsius): number {
   return studs ? rubber + STUDS_AT_MELTING * (1 - cold) : rubber;
 }
 
+/** Cornering stiffness a kelvin takes: 20–25 % from the Flat-Trac's cold tyre to its hot one, with 50 and 90 °C put to those words by us [estimate]. */
+const SOFTER_PER_K = 0.0064;
+
+/**
+ * Cornering stiffness with a warm tread over that at the type's reference, where it is exactly 1: warm rubber gives more.
+ * For the picture of one patch alone. No running car takes it: its set is that of a warm tyre, and nobody measured the
+ * stiffness of a cold semi-slick.
+ */
+export const warmStiffness = (id: TyreId, tread: Celsius): number => Math.exp(-SOFTER_PER_K * (tread - TYRE_TYPES[id].dry.reference));
+
 /** Friction of a type on a surface; `temperature` is the tread's (treadTemperature where there is no heat model). */
 export function surfaceGrip(id: TyreId, surface: SurfaceId, temperature: Celsius): FrictionCoefficient {
   if (surface === 'ice') return iceGrip(id, temperature) as FrictionCoefficient;
   const s = TYRE_TYPES[id][surface];
   return (s.mu.value * relativeGrip(s, temperature)) as FrictionCoefficient;
+}
+
+/** Friction at `tread` over the type's own at the surface's reference temperature, where it is exactly 1. */
+export function relativeToReference(id: TyreId, surface: SurfaceId, tread: Celsius): number {
+  return surface === 'ice' ? iceGrip(id, tread) / iceGrip(id, REFERENCE.ice) : relativeGrip(TYRE_TYPES[id][surface], tread);
 }
 
 /** The same friction as a share of the type's own dry friction at its reference: what bus.surfaceMu takes. */

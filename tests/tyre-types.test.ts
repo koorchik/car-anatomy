@@ -163,14 +163,14 @@ describe('the published tests', () => {
   });
 
   it('are each held against the model or left to a stage by name', () => {
-    for (const test of TYRE_TESTS) expect(checkTest(test, () => 100) === null, test.id).toBe(laterStage(test) !== null);
+    for (const test of TYRE_TESTS) expect(checkTest(test, () => 100, () => 0.2) === null, test.id).toBe(laterStage(test) !== null);
   });
 });
 
 describe('src/tyres', () => {
   it('reaches no records, no Three.js and no text, so any thread may run it', () => {
     const files = filesUnder('src/tyres');
-    for (const file of ['grip', 'size', 'types', 'water']) expect(files).toContain(`src/tyres/${file}.ts`);
+    for (const file of ['car-heat', 'grip', 'size', 'slip-power', 'thermal', 'types', 'water', 'wear']) expect(files).toContain(`src/tyres/${file}.ts`);
     for (const file of files) {
       const all = [file, ...reachable(file).keys()];
       expect(all.filter((f) => !/^src\/(tyres|vehicle|shared)\//.test(f)), file).toEqual([]);

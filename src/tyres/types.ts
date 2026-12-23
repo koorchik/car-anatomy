@@ -46,6 +46,9 @@ export interface IceFriction {
 /** Class of rolling resistance on the EU label (Regulation 2020/740, class C1). */
 export type RollingClass = 'A' | 'B' | 'C' | 'D' | 'E';
 
+/** Rolling resistance over the load: the middle of a class, and of the two open ones a little inside their limit [estimate]. */
+export const ROLLING_RESISTANCE: Readonly<Record<RollingClass, number>> = { A: 0.006, B: 0.0072, C: 0.0084, D: 0.0098, E: 0.011 };
+
 export interface TyreType {
   readonly id: TyreId;
   /** Dry friction as a share of the street tyre's. */
