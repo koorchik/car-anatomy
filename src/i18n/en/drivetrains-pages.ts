@@ -671,8 +671,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Скільки отримує передня вісь': 'What the front axle gets',
   'Синє: куди пристрій може зсунути поділ. Оранжева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.':
     'Blue: how far the device can move the split. Orange mark: the best split on this road. Light mark: what the run gave.',
-  'Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини.':
-    'The engine holds {rpm} rpm here, and the clutch lets in a little more torque than the tires can hold.',
+  'Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини, якщо двигун стільки має.':
+    'The engine holds {rpm} rpm here, and the clutch lets in a little more torque than the tires can hold, as long as the engine has it.',
   'Друга причина: поворот': 'The other reason: corners',
   'Пристрій між осями, поділ і дорогу ця сцена має на панелі приладів.': 'This scene has the device between the axles, the split and the road on its dash.',
   '{split}, як у STI': '{split}, as in the STI',

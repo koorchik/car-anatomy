@@ -98,7 +98,7 @@ export class SplitScene implements LayoutScene {
         <span class="dls-bar" aria-hidden="true"><i class="dls-band" id="${P}-band-${c}"></i><i class="dls-best" id="${P}-best-${c}"></i><i class="dls-live" id="${P}-live-${c}" hidden></i></span>
         <small id="${P}-run-${c}"></small></div>`,
     ).join('')}</div>
-    <p class="dl-note">${t('Синє: куди пристрій може зсунути поділ. Оранжева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.')} ${t('Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини.', { rpm: num(SPLIT_RPM) })}</p>
+    <p class="dl-note">${t('Синє: куди пристрій може зсунути поділ. Оранжева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.')} ${t('Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини, якщо двигун стільки має.', { rpm: num(SPLIT_RPM) })}</p>
     <h3>${t('Друга причина: поворот')}</h3>
     <p class="dl-note" id="${P}-corner"></p>
     ${fourFiguresHtml(P)}`;
