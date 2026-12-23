@@ -9,10 +9,13 @@ import type { FreeCar } from '../../suspension/free-car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { brakeForces, type AxleForces, type BrakeCar, type BrakeSplit } from '../balance.ts';
-import type { M, N, RadS, S } from '../units.ts';
+import { Pa, type M, type N, type RadS, type S } from '../units.ts';
 import type { WheelBrakes } from '../wheel-brakes.ts';
 import { stopDuration, STOP_CAR, STOP_STRIDE, stopWheelAt, type StopRecord } from './stop-record.ts';
 import type { StopFoot } from './stop.ts';
+
+/** The pressure at which the brakes of a request with a split of its own ask what it says, Pa: any will do. */
+export const SPLIT_PA = Pa(1e7);
 
 /** Brakes that ask of the axles what the algebra of a panel does (brakeForces), the same pressure in every line. */
 export class PanelBrakes implements WheelBrakes {

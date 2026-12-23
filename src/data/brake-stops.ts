@@ -10,11 +10,11 @@ import { lockPoints, withRearLoad, type BrakeSplit } from '../brakes/balance.ts'
 import { tyreGrip } from '../brakes/grip.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { CounterSteer, type HandsParams } from '../brakes/runs/mu-split.ts';
-import { FootToLock, PanelBrakes } from '../brakes/runs/panic.ts';
+import { FootToLock, PanelBrakes, SPLIT_PA } from '../brakes/runs/panic.ts';
 import { StopRun, type StopSetup } from '../brakes/runs/stop.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import { NO_SPLIT_CONTROL, splitElectronicsOf, type SplitChoice } from '../brakes/split.ts';
-import { Kg, Ms, Pa, RadS, type Kmh, type M, type N, type S } from '../brakes/units.ts';
+import { Kg, Ms, RadS, type Kmh, type M, type N, type S } from '../brakes/units.ts';
 import { ColdBrakes, SplitBrakes } from '../brakes/wheel-brakes.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
@@ -101,8 +101,6 @@ export function brakeChassis(id: string, tyre?: TyreId, loadKg = 0): Chassis {
 /** The foot that looks for the first lock comes down at once to this share of the pedal the algebra has for it [illustration]. */
 const TO_LOCK_FROM = 0.98;
 
-/** The pressure at which the brakes of a request with a split of its own ask what it says, Pa: any will do. */
-const SPLIT_PA = Pa(1e7);
 /** Lines that give that pressure at every wheel for the foot of the request: no booster, no limiter. */
 const plainLines = (spec: BrakeSpec): Hydraulics => new Hydraulics({ ...spec, booster: { kind: 'none' }, rearLimiter: null });
 

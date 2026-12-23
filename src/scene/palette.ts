@@ -296,3 +296,6 @@ export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0' } as 
 
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
+
+/** The most the tyre could give under the wheel now, behind the force it does give (src/scene/brakes/abs-corner.ts). */
+export const GRIP_LIMIT = '#ece6d6';

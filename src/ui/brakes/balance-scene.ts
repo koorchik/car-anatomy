@@ -6,6 +6,7 @@
 // The road runs under the car at a steady speed: the scene holds one moment of the braking for as long as the pedal is
 // held. What is drawn and not worked out is marked [illustration].
 
+import { Box3, Vector3 } from 'three';
 import { axleLoads, brakeForces, brakingState, criticalDecelG, idealDecelG, idealFrontShare, lockPoints, newBalanceState, type AxleForces, type BalanceState, type BrakeCar, type BrakeSplit, type LockPoints, type TyreGrip } from '../../brakes/balance.ts';
 import { tyreGrip } from '../../brakes/grip.ts';
 import { brakeCarOf } from '../../data/brake-cars.ts';
@@ -27,6 +28,9 @@ import { tyreFor } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { Pedal, pedalHtml } from '../widgets/pedal.ts';
+import { aboveCurve, askedAtMost, flatCard, FlatOut } from './flat-out.ts';
+import { FEET, FLAT_FACTORY, flatB, flatFromQuery, flatKmh, flatMax, flatRequest, type FlatSetup, type Foot } from './flat-setup.ts';
+import { KMH_MIN, KMH_STEP } from './abs-setup.ts';
 import { BalanceChart, balanceChartHtml, chartLines } from './balance-chart.ts';
 import { balanceLegendHtml } from './balance-legend.ts';
 import { balanceNotesHtml } from './balance-notes.ts';
@@ -48,6 +52,11 @@ const PAST_LOCK = 1.015;
 /** The nose goes down this much at 1 g, rad, and follows with this lag, s [illustration: twice what a stiff car does]. */
 const PITCH_PER_G = 3 * (Math.PI / 180);
 const PITCH_LAG_S = 0.16;
+
+/** 'Readable' in the event 'Flat out': a stop from 160 km/h in some 15 s. */
+const FLAT_READABLE = 0.4;
+/** A slider asks for a stop this long after its last step, ms. */
+const ASK_AFTER_MS = 180;
 
 /** What the button and Space hold: just past the first lock, but short of the second when there is one to be seen. */
 export function holdDemandG({ first, front, rear }: LockPoints): number {
@@ -104,6 +113,13 @@ export class BalanceScene implements BrakeScene {
   /** What the brakes are asked for now, g. */
   private demandG = 0;
   private pitch = 0;
+  /** The event 'Flat out': the same car, brakes and road in a stop worked out on the free car. */
+  private readonly flat = new FlatOut(() => {
+    this.flatAbove = aboveCurve(this.car, this.split, askedAtMost(this.flat.record!, FULL_PEDAL_G));
+  });
+  private flatSetup: FlatSetup = FLAT_FACTORY;
+  private flatAbove = false;
+  private asking = 0;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   panel(): string {
@@ -113,7 +129,14 @@ export class BalanceScene implements BrakeScene {
     ${segments('brk-surface', t('Дорога'), SURFACE_IDS, surfaceName)}
     ${segments<TyreId>('brk-tyre', t('Шини'), [], (id) => TYRE_NAMES[id])}
     ${slider('bootKg', t('Вантаж над задньою віссю'))}
-    <button type="button" class="btn" id="brk-factory">${t('Як із заводу')}</button>`;
+    <button type="button" class="btn" id="brk-factory">${t('Як із заводу')}</button>
+    <h3>${t('Гальмування до упору')}</h3>
+    <div class="brk-ctl">
+      <label class="brk-ctl-head" for="brk-flat-kmh"><span>${t('Швидкість на початку')}</span><output id="brk-flat-kmh-value" for="brk-flat-kmh"></output></label>
+      <input type="range" id="brk-flat-kmh" min="${KMH_MIN}" step="${KMH_STEP}" />
+      <p class="brk-note">${t('що швидше, то далі встигає розвернутися авто із заблокованими задніми')}</p>
+    </div>
+    ${segments('brk-flat-foot', t('Нога тисне'), FEET, (v) => (v === 'to-lock' ? t('До першого блокування') : t('До підлоги')))}`;
   }
 
   figures(): string {
@@ -128,7 +151,7 @@ export class BalanceScene implements BrakeScene {
   }
 
   dash(): string {
-    return `${actionColumnHtml({ id: 'brk-action', label: t('Гальмувати'), primaryId: 'brk-brake' })}
+    return `${actionColumnHtml({ id: 'brk-action', label: t('Гальмувати'), primaryId: 'brk-brake', more: [{ id: 'brk-flat', label: t('До упору'), pressed: false }] })}
     <section class="dash-col pedal-col brk-pedal-col" id="brk-pedal-col">${pedalHtml({ aria: t('Педаль гальма'), name: t('Гальма') })}</section>
     ${balanceChartHtml()}
     <section class="dash-col brk-now">
@@ -154,9 +177,15 @@ export class BalanceScene implements BrakeScene {
       setThrottle: (value) => {
         this.foot = value;
       },
-      press: () => this.latch(false),
+      press: () => {
+        this.endFlat();
+        this.latch(false);
+      },
     });
-    this.action = new ActionColumn(host.el('brk-action'), { primary: () => this.latch(!this.latched) });
+    this.action = new ActionColumn(host.el('brk-action'), { primary: () => (this.flat.on ? this.toggleFlat() : this.latch(!this.latched)) });
+    host.el('brk-flat').addEventListener('click', () => (this.flat.on ? this.endFlat() : this.startFlat()));
+    host.el<HTMLInputElement>('brk-flat-kmh').addEventListener('input', (event) => this.editFlat({ flatKmh: Number((event.target as HTMLInputElement).value) }));
+    onSegment(host.el('brk-flat-foot'), (v) => this.editFlat({ flatFoot: v as Foot }));
     this.card = host.ctx.status.card('brk-lock');
     this.card.show(false);
     for (const key of Object.keys(SETUP_RANGES) as SetupNumber[]) {
@@ -201,10 +230,14 @@ export class BalanceScene implements BrakeScene {
 
   open(query: Readonly<Record<string, string>>): void {
     this.setup = setupFromQuery(query, this.factory);
+    this.flatSetup = flatFromQuery(query);
     this.apply();
   }
 
   leave(): void {
+    window.clearTimeout(this.asking);
+    this.flat.stop(this.model);
+    this.showFlat();
     this.latch(false);
     this.key = false;
     this.pedal.reset();
@@ -213,12 +246,78 @@ export class BalanceScene implements BrakeScene {
   }
 
   press(on: boolean): void {
+    if (this.flat.on) {
+      if (on) this.toggleFlat();
+      return;
+    }
     this.key = on;
     if (on) this.latch(false);
   }
 
   time(): TimeCapabilities {
     return { modes: ['readable', 'real'], unavailable: { slow: t('Тут їде все авто, а не один двигун') } };
+  }
+
+  // ---- The event 'Flat out' ----
+
+  /** The stop of the car as the panel has it, without electronics, played from its start. */
+  startFlat(): void {
+    const { host, flat, setup } = this;
+    const anew = !flat.on;
+    this.latch(false);
+    this.key = false;
+    flat.start(flatRequest(host.car.id, setup, this.flatSetup, host.car.published.vmaxKmh, FULL_PEDAL_G), () => this.model, this.calm.matches);
+    if (!anew) return;
+    this.showFlat();
+    // From above, over the car's right side where the screen is wide and from behind where it is tall, with room for the marks.
+    const box = new Box3(new Vector3(-22, 0, -30), new Vector3(22, 10, 52));
+    host.ctx.stage.focus(box, { from: host.phone ? [0, 0.88, 0.47] : [0.5, 0.86, -0.05] });
+  }
+
+  private endFlat(): void {
+    if (!this.flat.on) return;
+    window.clearTimeout(this.asking);
+    this.flat.stop(this.model);
+    this.demandG = 0;
+    this.pitch = 0;
+    this.showFlat();
+    this.latch(false);
+    this.host.ctx.stage.focusWhole({ home: true });
+  }
+
+  private toggleFlat(): void {
+    if (this.calm.matches) this.flat.step();
+    else this.flat.clock.toggle();
+  }
+
+  private editFlat(change: Partial<FlatSetup>): void {
+    this.flatSetup = { ...this.flatSetup, ...change };
+    this.writeFlat();
+    this.host.record({ b: flatB(this.flatSetup, this.host.ctx.router.current.query.b) });
+    this.flatAgain();
+  }
+
+  /** The panel has changed under the event: the new stop from its start, once the slider rests. */
+  private flatAgain(): void {
+    if (!this.flat.on) return;
+    window.clearTimeout(this.asking);
+    this.asking = window.setTimeout(() => this.startFlat(), ASK_AFTER_MS);
+  }
+
+  private showFlat(): void {
+    this.host.el('brk-flat').setAttribute('aria-pressed', String(this.flat.on));
+  }
+
+  private writeFlat(): void {
+    const { host, setup, flatSetup } = this;
+    const { vmaxKmh } = host.car.published;
+    const kmh = host.el<HTMLInputElement>('brk-flat-kmh');
+    const now = flatKmh(flatSetup, setup.surface, vmaxKmh);
+    kmh.max = String(flatMax(setup.surface, vmaxKmh));
+    kmh.value = String(now);
+    host.put('brk-flat-kmh-value', t('{n} км/год', { n: num(now) }));
+    host.put('brk-flat-foot-note', flatSetup.flatFoot === 'to-lock' ? t('нога зупиняється, щойно стала перша вісь: видно, що робить саме вона') : t('блокуються всі чотири колеса, як у переляканого водія авто без ABS'));
+    setSegment(host.el('brk-flat-foot'), flatSetup.flatFoot);
   }
 
   /** The button: brakes until it is pressed again. */
@@ -231,7 +330,8 @@ export class BalanceScene implements BrakeScene {
   private edit(change: Partial<BrakeSetup>): void {
     this.setup = { ...this.setup, ...change };
     this.apply();
-    this.host.record(setupQuery(this.setup, this.factory));
+    this.host.record(setupQuery(this.setup, this.factory, this.host.ctx.router.current.query.b));
+    this.flatAgain();
   }
 
   /** Works out what follows from the setup alone, and writes it. */
@@ -248,6 +348,7 @@ export class BalanceScene implements BrakeScene {
     this.model!.setLoad(setup.bootKg, rest.front, rest.rear);
     this.chart.draw(chartLines(this.car, this.split, this.grip.mu, this.twin, FULL_PEDAL_G), this.page.twin?.name ?? null);
     this.writePanel();
+    this.writeFlat();
     this.writeFigures();
   }
 
@@ -255,6 +356,10 @@ export class BalanceScene implements BrakeScene {
     const { model, host } = this;
     if (!model) return;
     this.pedal.frame(dt);
+    if (this.flat.on) {
+      this.frameFlat(dt);
+      return;
+    }
     const holding = this.latched || this.key;
     const target = holding ? holdDemandG(this.points) : this.foot * FULL_PEDAL_G;
     const step = (target > this.demandG ? PRESS_G_S : RELEASE_G_S) * dt;
@@ -278,6 +383,36 @@ export class BalanceScene implements BrakeScene {
     const locked = state.frontLocked || state.rearLocked;
     this.chart.move([this.wanted.front, this.wanted.rear], [state.frontForceN / weight, state.rearForceN / weight], locked);
     this.writeNow();
+  }
+
+  /** A frame of the event: the chart, the table and the forces are the record's. */
+  private frameFlat(dt: number): void {
+    const { flat, model, setup, host, state } = this;
+    const { clock, record, story } = flat;
+    clock.frame(dt, host.ctx.time.mode === 'readable' ? FLAT_READABLE : 1);
+    this.writeFlatAction();
+    if (!record || !story) {
+      this.card.show(false);
+      return;
+    }
+    const share = SURFACE_MU[setup.surface];
+    flat.frame(model!, state, tyreFor(host.car, setup.tyre).set, share, this.peak, PITCH_PER_G, FULL_PEDAL_G);
+    this.demandG = flat.pointG;
+    this.pedal.show(flat.askedG / FULL_PEDAL_G);
+    brakeForces(this.car, this.split, this.demandG, this.wanted);
+    const weight = this.car.massKg * G;
+    this.chart.move([this.wanted.front, this.wanted.rear], [state.frontForceN / weight, state.rearForceN / weight], state.frontLocked || state.rearLocked);
+    this.writeNow();
+    this.card.show(true);
+    const { vmaxKmh } = host.car.published;
+    this.card.set(flatCard(record, story, clock.t, this.flatAbove, flatKmh(this.flatSetup, setup.surface, vmaxKmh) < flatMax(setup.surface, vmaxKmh)));
+  }
+
+  private writeFlatAction(): void {
+    const { clock, record, moment } = this.flat;
+    const playing = clock.state === 'playing' || !record;
+    this.action.setLabel(playing ? t('Пауза') : clock.state === 'done' ? t('Ще раз') : this.calm.matches ? t('Далі') : t('Продовжити'), playing);
+    this.action.setStatus(!record ? t('Рахуємо…') : clock.state === 'done' ? t('Авто стоїть') : t('{n} км/год', { n: num(3.6 * Math.hypot(moment.u, moment.v)) }));
   }
 
   /** The state of the axles on the four wheels, as the overlays draw it. */
@@ -393,6 +528,7 @@ export class BalanceScene implements BrakeScene {
       host.el(`brk-u-${end}`).classList.toggle('locked', locked);
       put(`brk-ut-${end}`, locked ? t('блок') : t('{n} %', { n: num(100 * use) }));
     }
+    if (this.flat.on) return;
     this.action.setStatus(!braking ? host.phone ? t('Натисніть кнопку або тримайте педаль') : t('Тримайте пробіл або педаль') : state.rearLocked || state.frontLocked ? t('Колеса заблоковано') : t('Усі колеса котяться'));
     this.writeCard();
   }
