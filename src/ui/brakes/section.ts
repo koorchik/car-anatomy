@@ -7,7 +7,7 @@ import type { BrakePageId } from '../../data/brake-links.ts';
 import { carById } from '../../data/cars.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
-import { BODY_PARTS } from '../../scene/car/parts.ts';
+import { BODY_PARTS } from '../../scene/car/body-parts.ts';
 import { BRAKE_PARTS } from '../../scene/brakes/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
