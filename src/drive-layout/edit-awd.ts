@@ -8,8 +8,8 @@
 // No DOM, no text.
 
 import type { AwdDrive, AwdDriveOptions, Range } from '../drivetrain/awd.ts';
-import type { CentreDef } from '../drivetrain/awd-car.ts';
-import { centreModes, centreOptions, DEMO_COUPLING, ownCentreMode, type CentreMode } from '../drivetrain/awd-rig.ts';
+import type { AxleName, CentreDef } from '../drivetrain/awd-car.ts';
+import { centreModes, centreOptions, DEMO_COUPLING, DEMO_VISCOUS, ownCentreMode, type CentreMode } from '../drivetrain/awd-rig.ts';
 import { centreCommand, clampLevel, type CentreLevels } from '../drivetrain/control/centre-level.ts';
 import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
@@ -40,6 +40,10 @@ export interface FourWheelSetup {
   readonly couplingNm: number;
   readonly lagS: number;
   readonly control: 'slip' | 'predictive';
+  /** How much faster than the road the axle behind the coupling is geared to turn, so that the coupling passes torque to it. */
+  readonly overspeed: number;
+  /** The coupling lets go while the brakes are on. No control of the panel: the scene of the couplings brakes. */
+  readonly openOnBrake: boolean;
   readonly frontDevice: FourAxleDevice;
   readonly rearDevice: FourAxleDevice;
   readonly range: Range;
@@ -47,25 +51,30 @@ export interface FourWheelSetup {
   readonly edl: boolean;
 }
 
-export type FourNumber = 'split' | 'level' | 'couplingNm' | 'lagS';
+export type FourNumber = 'split' | 'level' | 'couplingNm' | 'lagS' | 'overspeed';
 
 export const FOUR_RANGES: Readonly<Record<FourNumber, { min: number; max: number; step: number }>> = {
   split: { min: 0.3, max: 0.6, step: 0.01 },
   /** The STI's dial; a car's own levels clamp it further (editFour). */
   level: { min: 0, max: 6, step: 1 },
-  couplingNm: { min: 50, max: 1500, step: 50 },
+  couplingNm: { min: 50, max: 1500, step: 10 },
   lagS: { min: 0.01, max: 0.5, step: 0.01 },
+  overspeed: { min: 0, max: 0.1, step: 0.005 },
 };
 const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
 
 /** The figures each centre device takes; `level` only on a car that has them. */
-export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>> = { open: ['split', 'level'], locked: [], torsen: [], coupling: ['couplingNm', 'lagS'] };
+export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>> = { open: ['split', 'level'], locked: [], torsen: [], coupling: ['couplingNm', 'lagS', 'overspeed'], viscous: ['overspeed'] };
 
 /** The figures the panel shows for this setup: the split and the dial mean nothing to a car without centre gears. */
 export function shownNumbers(s: FourWheelSetup): readonly FourNumber[] {
   const geared = s.car.modes.includes('torsen');
-  return CENTRE_NUMBERS[s.centre].filter((key) => (key === 'level' ? s.car.levels !== null : key === 'split' ? geared : true));
+  // An axle geared ahead belongs to a coupling car alone: the comparison coupling of the others hangs on their own final drives.
+  return CENTRE_NUMBERS[s.centre].filter((key) => (key === 'level' ? s.car.levels !== null : key === 'split' ? geared : key === 'overspeed' ? !geared : true));
 }
+
+/** The axle that hangs on the coupling of a car without centre gears; null on a car that has them. */
+export const hangingAxle = (s: FourWheelSetup): AxleName | null => (s.car.modes.includes('torsen') ? null : s.split === 0 ? 'front' : 'rear');
 
 const kindOf = (def: DifferentialDef): FourAxleDevice => (def.kind === 'torsen' || def.kind === 'helical' ? 'helical' : def.kind === 'plate' || def.kind === 'locked' ? def.kind : 'open');
 
@@ -73,14 +82,18 @@ const kindOf = (def: DifferentialDef): FourAxleDevice => (def.kind === 'torsen' 
 export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null): FourWheelSetup {
   const own = ad.awd.centre;
   const coupling = own.device.kind === 'coupling' ? own.device : DEMO_COUPLING;
+  // Where the 911 of this drive had a viscous coupling before (the 993 and the 996), the page puts one for comparison.
+  const viscous = own.device.kind === 'coupling' && own.frontShare === 0;
   return {
-    car: { modes: centreModes(ad).filter((mode) => !(levels && mode === 'locked')), levels, lowRange: ad.awd.transfer !== null },
+    car: { modes: [...centreModes(ad).filter((mode) => !(levels && mode === 'locked')), ...(viscous ? (['viscous'] as const) : [])], levels, lowRange: ad.awd.transfer !== null },
     centre: ownCentreMode(ad),
     split: own.frontShare,
     level: 0,
     couplingNm: coupling.maxNm,
     lagS: coupling.lagS,
     control: coupling.control,
+    overspeed: own.overspeed ?? 0,
+    openOnBrake: own.device.kind === 'coupling' && own.device.openOnBrake === true,
     frontDevice: kindOf(ad.awd.front.differential),
     rearDevice: kindOf(ad.awd.rear.differential),
     range: 'high',
@@ -88,12 +101,13 @@ export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null): Fou
   };
 }
 
-/** The block with a change made, inside the ranges; another centre device brings its figures back to the stock ones. */
+/** The block with a change made, inside the ranges; another centre device brings its own figures back to the stock ones. */
 export function editFour(four: FourWheelSetup, change: Partial<FourWheelSetup>, stock: FourWheelSetup): FourWheelSetup {
   const next: { -readonly [K in keyof FourWheelSetup]: FourWheelSetup[K] } = { ...four, ...change, car: four.car };
   if (!four.car.modes.includes(next.centre)) next.centre = four.centre;
   if (next.centre !== four.centre) {
-    for (const key of NUMBERS) if (change[key] === undefined) next[key] = stock[key];
+    // The lead of the hung axle is in its final drive, whatever stands before it.
+    for (const key of NUMBERS) if (key !== 'overspeed' && change[key] === undefined) next[key] = stock[key];
     if (change.control === undefined) next.control = stock.control;
   }
   // A coupling car's front axle takes the whole of what the gearbox gives: there is no split to set.
@@ -108,6 +122,7 @@ export function editFour(four: FourWheelSetup, change: Partial<FourWheelSetup>, 
   if (!FOUR_AXLE_DEVICES.includes(next.rearDevice)) next.rearDevice = four.rearDevice;
   if (!four.car.lowRange || (next.range !== 'low' && next.range !== 'high')) next.range = 'high';
   next.edl = next.edl === true;
+  next.openOnBrake = next.openOnBrake === true;
   return next;
 }
 
@@ -140,7 +155,10 @@ export function buildOf(s: FourWheelSetup, own: AwdDrive, stock: FourWheelSetup)
   const lock = levels && s.centre === 'open' ? centreCommand(levels, s.level) : null;
   const locked = s.centre === 'locked' || (lock?.locked ?? false);
   let centre: Partial<CentreDef>;
-  if (device.kind === 'coupling') centre = { device: { ...device, ...figures } };
+  if (device.kind === 'coupling') {
+    centre = { device: s.centre === 'viscous' ? DEMO_VISCOUS : { ...device, ...figures, openOnBrake: s.openOnBrake } };
+    if (s.overspeed !== stock.overspeed) centre.overspeed = s.overspeed;
+  }
   else {
     centre = { ...centreOptions(own, s.centre)! };
     if (s.centre === 'coupling') centre.device = { kind: 'coupling', ...figures };

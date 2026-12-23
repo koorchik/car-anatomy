@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
 import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { engineById } from '../../../data/engines.ts';
-import type { CentreBody, DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
+import { hungAxle, type CentreBody, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { BRAKE_FULL_W, newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
 import type { BodyLean } from '../../../drive-layout/ramp-pose.ts';
 import { buildEngine } from '../../../engine/kinematics.ts';
@@ -150,7 +150,10 @@ export class LayoutStage {
     const engine = buildEngine(engineById(car.engine)!);
     this.phone = phone;
     this.labels = labels;
-    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high', ...(centres?.length ? { centres } : {}) }), { parts });
+    // The page of a coupling to the front axle offers a viscous one in its place (edit-awd.ts): the model carries both.
+    const viscous = driveline.link?.kind === 'coupling' && hungAxle(driveline.link) === 'front' ? (['viscous'] as const) : [];
+    const bodies = [...(centres ?? []), ...viscous];
+    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high', centres: bodies }), { parts });
     const { plan } = this.model;
     const base = overlayCarOf(car, shaftsOf(plan, fullNm, stiffness), clutchesOf(plan, engine));
     this.weightN = drivingMassKg(car) * G;

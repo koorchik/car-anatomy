@@ -14,6 +14,7 @@ import { RampScene } from './ramp-scene.ts';
 import type { LayoutScene } from './scene.ts';
 import { SplitScene } from './split-scene.ts';
 import { SteerScene } from './steer-scene.ts';
+import { TimelineScene } from './timeline-scene.ts';
 
 export interface SceneModule {
   readonly id: SceneId;
@@ -21,6 +22,8 @@ export interface SceneModule {
   readonly key: string;
   /** The pages it plays on; absent: every page that shows the scene. */
   readonly group?: DriveLayoutGroup;
+  /** Only these of them, where a scene plays another way on another page of the group. */
+  readonly pages?: readonly DriveLayoutId[];
   label(): string;
   make(): LayoutScene;
 }
@@ -36,10 +39,11 @@ export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'air', key: 'air', group: 'awd', label: () => t('Колесо на рампі'), make: () => new RampScene() },
   { id: 'split', key: 'split', group: 'awd', label: () => t('Чому 41:59'), make: () => new SplitScene() },
   { id: 'low', key: 'low', group: 'awd', label: () => t('Знижена передача'), make: () => new StepsScene('low', 'dll') },
+  { id: 'timeline', key: 'timeline', pages: ['hang-on', 'hang-on-rear'], label: () => t('Хто перший'), make: () => new TimelineScene() },
 ];
 
 /** What plays a scene on a page; undefined while nothing does. */
 export const sceneModule = (id: SceneId, page: DriveLayoutId): SceneModule | undefined => {
   const { group } = layoutPage(page)!;
-  return SCENE_MODULES.find((m) => m.id === id && (m.group === undefined || m.group === group));
+  return SCENE_MODULES.find((m) => m.id === id && (m.group === undefined || m.group === group) && (m.pages?.includes(page) ?? true));
 };

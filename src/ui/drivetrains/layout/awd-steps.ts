@@ -210,6 +210,8 @@ function hillDevicesStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, Aw
     locked: () => t('блокування (верхній рівень DCCD)'),
     torsen: () => t('Torsen 50:50, TBR {tbr}', { tbr: TORSEN_TBR }),
     coupling: () => t('муфта підключення'),
+    // The STI has none to switch to.
+    viscous: () => '',
   };
   let frontSpinAt: number | null = null;
   let halfAt: number | null = null;
