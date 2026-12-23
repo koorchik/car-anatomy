@@ -19,7 +19,7 @@
 // Heat: a brake takes its torque times the wheel's speed, so a locked wheel heats no disc by itself; a tyre takes its
 // force times the speed at which it slides over the road. No DOM.
 
-import { BRAKE_RAMP_S, AntiLock } from '../../suspension/brake-turn.ts';
+import { AntiLock, BRAKE_RAMP_S, OVER_NOSE_RAD } from '../../suspension/brake-turn.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import { FreeCar } from '../../suspension/free-car.ts';
 import { G } from '../../vehicle/constants.ts';
@@ -309,6 +309,7 @@ export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' 
     car.setDrive(-1.5 * G * Math.min(1, car.t / BRAKE_RAMP_S));
     abs.apply(car, stepS);
     car.step(stepS);
+    if (!(Math.abs(car.sim.out.pitch) < OVER_NOSE_RAD)) return NaN as M;
   }
   return car.x as M;
 }

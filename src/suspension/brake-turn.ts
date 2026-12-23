@@ -292,7 +292,7 @@ export interface BrakingDistanceOptions {
 const LOCKING_G = 3;
 
 /** Pitched further than this, rad, the car has gone over its nose: past it the body's equations mean nothing. */
-const OVER_NOSE_RAD = 1;
+export const OVER_NOSE_RAD = 1;
 
 /** Stops the car straight from `fromMs` with every brake beyond the tyres and the anti-lock; the distance, m. NaN when the
  *  car goes over its nose, as the short, tall LuAZ does under this anti-lock on a dry road. */
