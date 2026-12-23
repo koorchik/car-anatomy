@@ -37,6 +37,7 @@ export const BRAKES_EN: Record<string, string> = {
 
   // The page's frame (section.ts, keys.ts, scenes.ts)
   'Ціле авто': 'Whole car',
+  'Гальмувати, доки тримаєте': 'Brake while held',
   'Між осями': 'Between axles',
   'Сцена': 'Scene',
   'Сили': 'Forces',
@@ -283,4 +284,9 @@ export const BRAKES_EN: Record<string, string> = {
   'Відділяє передній багажник від салону.': 'It separates the front trunk from the cabin.',
   'Додає ваги на задні колеса, і вони тримають сильніше. Тому завантаженому авто потрібна інша частка гальмівної сили ззаду, ніж порожньому.':
     'Adds weight to the rear wheels, and they hold more. So a loaded car needs another share of the brake force at the rear than an empty one.',
+  // The scene 'Regeneration' (scenes.ts)
+  'Рекуперація': 'Regeneration',
+  'Сила мотора й сила колодок під кожним колесом': 'The force of the motor and of the pads under each wheel',
+  'Гальмувати або зупинити показ': 'Brake or pause the playback',
+  'Гальмування грає в справжньому часі. Сповільнити його можна «Уповільненням»': 'The stop plays in real time. “Slow motion” slows it down',
 };

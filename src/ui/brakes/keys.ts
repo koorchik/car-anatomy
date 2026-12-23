@@ -11,7 +11,7 @@ export function brakeKeys(actions: { press(on: boolean): void }): KeyBinding[] {
   return [
     {
       codes: ['Space'],
-      label: t('Гальмувати'),
+      label: t('Гальмувати, доки тримаєте'),
       down: (event) => {
         // A focused button or link takes Space itself, as a keyboard expects.
         const el = event.target as { closest?: (selector: string) => unknown } | null;

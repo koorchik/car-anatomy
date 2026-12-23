@@ -1,6 +1,6 @@
 // The scene 'Regeneration' (stage B5f): the page's car brakes with its motors and its pads. The whole stop is worked out
 // beforehand by the core (src/brakes/runs/blend.ts, in a worker) and played here, so the picture, the dash and the figures
-// read the same numbers at any pace. Beside it the same stop on the pads alone, for the discs it would have heated.
+// read the same numbers at any pace. The page's code does not wait for it (lazy-scene.ts; its facts are in scenes.ts). Beside it the same stop on the pads alone, for the discs it would have heated.
 //
 // Until it is told to brake, the car rolls along at the speed it will brake from.
 
@@ -14,18 +14,19 @@ import { REGEN } from '../../data/regen-cars.ts';
 import { t } from '../../i18n/t.ts';
 import { energyPortions, TRAVEL_S } from '../../scene/brakes/energy-flow.ts';
 import { RegenModel, type RegenFrame } from '../../scene/brakes/regen-model.ts';
-import type { StatusCard, TimeCapabilities } from '../../shell/section.ts';
+import type { StatusCard } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
+import type { SceneBody } from './lazy-scene.ts';
 import { RegenChart, regenChartHtml, regenGaugeHtml } from './regen-chart.ts';
 import { handoverOf, regenCurves, type Handover } from './regen-figures.ts';
 import { handoverHtml, limitText, modeName, regenFiguresHtml, regenLegendHtml, regenNotesHtml, schemeName, schemeNote } from './regen-notes.ts';
 import { RegenRuns } from './regen-runner.ts';
 import { factoryRegen, padsRequest, REGEN_RANGES, regenFromQuery, regenQuery, regenRequest, type RegenNumber, type RegenSetup } from './regen-setup.ts';
-import type { BrakeScene, SceneHost } from './scene.ts';
+import type { SceneHost } from './scene.ts';
 import { inG, num, surfaceName } from './words.ts';
 import './regen.css';
 
@@ -52,9 +53,7 @@ const segments = <T extends string>(id: string, label: string, ids: readonly T[]
       <p class="brk-note" id="${id}-note"></p>
     </div>`;
 
-export class RegenScene implements BrakeScene {
-  readonly id = 'regen' as const;
-  readonly opens = 'real' as const;
+export class RegenScene implements SceneBody {
   private host!: SceneHost;
   private action!: ActionColumn;
   private chart!: RegenChart;
@@ -179,14 +178,6 @@ export class RegenScene implements BrakeScene {
   /** Space brakes, as the button does; letting it go changes nothing, for the stop is played to its end. */
   press(on: boolean): void {
     if (on) this.toggle();
-  }
-
-  time(): TimeCapabilities {
-    return {
-      modes: ['real', 'slowdown'],
-      slowdown: [0.5, 0.25, 0.1],
-      unavailable: { slow: t('Тут їде все авто, а не один двигун'), readable: t('Гальмування грає в справжньому часі. Сповільнити його можна «Уповільненням»') },
-    };
   }
 
   // ---- The stop and its playing ----

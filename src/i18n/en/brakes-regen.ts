@@ -86,7 +86,6 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
   'Батарея прийме': 'Battery can take',
   'У диски': 'To the rotors',
   'Нога на гальмі': 'Foot on the brake',
-  'Гальмування грає в справжньому часі. Сповільнити його можна «Уповільненням»': 'The stop plays in real time. “Slow motion” slows it down',
   'Не вдалося порахувати це гальмування. Змініть щось і спробуйте ще раз.': 'This stop could not be worked out. Change something and try again.',
   'спокійне гальмування в місті': 'calm braking in town',
   'відчутне гальмування': 'firm braking',
@@ -126,5 +125,4 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
     'It lies in the floor between the axles. The green fill shows its charge, and the balls are the energy of this stop. A nearly full or a cold battery takes less, and a full one takes nothing. Its size and place are drawn approximately.',
   'Приймає те, чого не взяли мотори, і перетворює на тепло. Колір умовний: він показує температуру, а не світіння, бо в цій сцені диски для нього захолодні.':
     'It takes what the motors did not and turns it into heat. The color is a code: it shows the temperature, not a glow, for the rotors are too cold to glow in this scene.',
-  Рекуперація: 'Regeneration',
 };

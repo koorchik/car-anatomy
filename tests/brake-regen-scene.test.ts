@@ -12,8 +12,8 @@ import { drivelineById } from '../src/data/drivelines.ts';
 import { electricCarById } from '../src/data/electric-cars.ts';
 import { energyPortions, PORTION_J, progress, TRAVEL_S } from '../src/scene/brakes/energy-flow.ts';
 import { partInfo, registerParts } from '../src/scene/parts-registry.ts';
-import { readCode, writeCode } from '../src/ui/brakes/code.ts';
 import { energyShares, footN, handoverOf, regenCurves } from '../src/ui/brakes/regen-figures.ts';
+import { readChanges, writeChanges } from '../src/ui/brakes/setup.ts';
 import { clampRegen, factoryRegen, padsRequest, REGEN_RANGES, regenFromQuery, regenQuery, regenRequest, type RegenSetup } from '../src/ui/brakes/regen-setup.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -100,10 +100,10 @@ describe('the controls of the scene', () => {
 
   it('go into the address and out of it, beside the changes of the other scenes', () => {
     const setup: RegenSetup = { askG: 0.45, fromKmh: 80, soc: 0.93, batteryC: -4, mode: 'friction', scheme: 'by-wire', surface: 'wet' };
-    const other = writeCode(undefined, ['frontShare'], { frontShare: 0.7 })!;
+    const other = writeChanges(undefined, { frontShare: 0.7 }, { frontShare: 0.6 }, ['frontShare'])!;
     const query = regenQuery(setup, factory, other);
     expect(regenFromQuery(query as Record<string, string>, factory)).toEqual(setup);
-    expect(readCode(query.b!).frontShare).toBe(0.7);
+    expect(readChanges(query.b!).frontShare).toBe(0.7);
     // As made: nothing of the scene is left in the address.
     expect(regenQuery(factory, factory, query.b!)).toEqual({ b: other, g: null });
     expect(regenQuery(factory, factory, undefined)).toEqual({ b: null, g: null });

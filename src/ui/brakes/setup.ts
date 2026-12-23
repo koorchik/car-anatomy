@@ -7,10 +7,10 @@
 
 import { criticalDecelG, LIMITER_SLOPE, withRearLoad, type BrakeCar, type BrakeSplit, type RearValve } from '../../brakes/balance.ts';
 import { Kg } from '../../brakes/units.ts';
+import { fromBase64Url, toBase64Url } from '../../shared/base64url.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import type { PageBalance } from '../../data/brakes.ts';
-import { readCode, writeCode } from './code.ts';
 
 export const VALVES = ['none', 'limiter', 'ebd'] as const;
 export type ValveKind = (typeof VALVES)[number];
@@ -80,22 +80,39 @@ export function clampSetup(asked: Readonly<Record<string, unknown>>, factory: Br
 
 type SetupQuery = Partial<Record<'b' | 't' | 'g', string>>;
 
-/** The setup an address asks for. */
-export function setupFromQuery(query: Readonly<Record<string, string>>, factory: BrakeSetup): BrakeSetup {
-  return clampSetup({ ...readCode(query.b), tyre: query.t, surface: query.g }, factory);
+/** The fields `b` of an address holds, of every scene that wrote into it; none in a link cut short or mistyped. */
+export function readChanges(b: string | undefined): Record<string, unknown> {
+  if (!b) return {};
+  try {
+    const read: unknown = JSON.parse(fromBase64Url(b));
+    return typeof read === 'object' && read !== null && !Array.isArray(read) ? { ...read } : {};
+  } catch {
+    return {};
+  }
 }
 
-const CODED = ['frontShare', 'valve', 'kneeG', 'bootKg'] as const;
-
 /**
- * The keys of the address for a setup: null for what is as made, so that the car's own address stays short. `before` is
- * the code of the address now, whose fields of other scenes stay.
+ * `b` with a scene's fields as they now are: a value the factory's own is not written, and what the other scenes put
+ * there stays. Null when nothing is left to write.
  */
-export function setupQuery(setup: BrakeSetup, factory: BrakeSetup, before?: string): Record<keyof SetupQuery, string | null> {
-  const change: Record<string, unknown> = {};
-  for (const key of CODED) if (setup[key] !== factory[key]) change[key] = setup[key];
+export function writeChanges<T extends object>(b: string | undefined, setup: T, factory: T, fields: ReadonlyArray<keyof T & string>): string | null {
+  const out = readChanges(b);
+  for (const field of fields) {
+    if (setup[field] === factory[field]) delete out[field];
+    else out[field] = setup[field];
+  }
+  return Object.keys(out).length ? toBase64Url(JSON.stringify(out)) : null;
+}
+
+/** The setup an address asks for. */
+export function setupFromQuery(query: Readonly<Record<string, string>>, factory: BrakeSetup): BrakeSetup {
+  return clampSetup({ ...readChanges(query.b), tyre: query.t, surface: query.g }, factory);
+}
+
+/** The keys of the address for a setup: null for what is as made, so that the car's own address stays short. `b` is the address's now. */
+export function setupQuery(setup: BrakeSetup, factory: BrakeSetup, b?: string): Record<keyof SetupQuery, string | null> {
   return {
-    b: writeCode(before, CODED, change),
+    b: writeChanges(b, setup, factory, ['frontShare', 'valve', 'kneeG', 'bootKg']),
     t: setup.tyre === factory.tyre ? null : setup.tyre,
     g: setup.surface === factory.surface ? null : setup.surface,
   };
