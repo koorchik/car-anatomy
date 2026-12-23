@@ -216,3 +216,61 @@ export const SHOE_FORCE = {
   dragOn: '#ff7a3a',
   dragOff: '#6fa8ff',
 } as const;
+
+/**
+ * The brakes' fluid, and how its pressure shows (brakes plan, 3D): the same yellow-green, dark while nobody presses the
+ * pedal and bright at full pressure, in the lines, the cylinders and the callipers alike.
+ */
+export const BRAKE_FLUID = { fluid: '#c8d35a', still: '#59622a', pressed: '#f4ff6a' } as const;
+
+/**
+ * A disc by the heat of its surface as the eye sees it: iron only greys up to about 450 °C, glows dark red from about
+ * 500 and orange past 700 (docs/research/brakes.md, 4). The light it gives off, by temperature in °C.
+ */
+export const DISC_GLOW = [
+  { celsius: 450, color: '#000000' },
+  { celsius: 500, color: '#4a0600' },
+  { celsius: 600, color: '#a81400' },
+  { celsius: 700, color: '#ec4306' },
+  { celsius: 800, color: '#ff7f1f' },
+  { celsius: 950, color: '#ffc765' },
+] as const;
+
+/**
+ * What the screen shows of that: an iron disc's face in the stage's light, with its glow on top, read off the picture
+ * (dev/models.html?m=brake-disc). A legend takes these, since the light above passes the tone mapping first.
+ */
+export const DISC_SEEN = [
+  { celsius: 20, color: '#748286' },
+  { celsius: 450, color: '#4c585c' },
+  { celsius: 500, color: '#5c3e40' },
+  { celsius: 600, color: '#b9181f' },
+  { celsius: 700, color: '#f15d2e' },
+  { celsius: 800, color: '#f5a94d' },
+  { celsius: 950, color: '#f1e0ac' },
+] as const;
+
+/**
+ * The same heat in false colours, so that 150 °C shows as well. Not a glow, and its legend says so: it starts blue and
+ * passes green, which nothing hot ever is.
+ */
+export const HEAT_SCALE = [
+  { celsius: 20, color: '#27346f' },
+  { celsius: 100, color: '#2f6fd0' },
+  { celsius: 200, color: '#27b3b0' },
+  { celsius: 300, color: '#5fc957' },
+  { celsius: 450, color: '#f2d33b' },
+  { celsius: 600, color: '#f1852a' },
+  { celsius: 750, color: '#d92b27' },
+  { celsius: 950, color: '#ffe3ef' },
+] as const;
+
+/**
+ * Temperature paint, as track mechanics put it on a disc (AP Racing, docs/research/brakes.md, 4): each dab turns once
+ * at its temperature and never back.
+ */
+export const HEAT_PAINT = [
+  { celsius: 430, fresh: '#2f9e4a', turned: '#f1f0ea' },
+  { celsius: 560, fresh: '#f07a1c', turned: '#f4d435' },
+  { celsius: 610, fresh: '#c9202b', turned: '#f1f0ea' },
+] as const;

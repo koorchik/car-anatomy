@@ -1,4 +1,5 @@
-// The brakes of the fixed-calliper page: Porsche 718 Cayman GT4, iron as standard and PCCB as the option.
+// The brakes of the fixed-calliper page: Porsche 718 Cayman GT4. The page's car wears the carbon-ceramic discs (PCCB),
+// an option at Porsche, and the iron ones the car comes with as standard stand under `options`; a page must say so.
 //
 // Porsche's technical specifications for the 2020 car (primary) give the layout: two circuits, a vacuum booster, an
 // electric duo-servo parking brake, fixed aluminium callipers with six pistons in front and four behind, perforated
@@ -49,44 +50,45 @@ export const BRAKES = brakeRecord({
   page: 'fixed',
   spec: {
     front: {
-      kind: 'disc', outerM: 0.38, innerM: 0.25, thicknessM: 0.034, cheekM: 0.009, vanes: 72, face: 'drilled', hat: 'two-piece', material: 'iron',
-      calliper: { kind: 'fixed', pistonsM: [0.03, 0.03, 0.03] }, padAreaM2: 0.0085, effectiveRadiusM: 0.16, pad: 'street',
+      kind: 'disc', outerM: 0.41, innerM: 0.275, thicknessM: 0.036, cheekM: 0.01, vanes: 72, face: 'drilled', hat: 'two-piece', material: 'carbon-ceramic',
+      calliper: { kind: 'fixed', pistonsM: [0.03, 0.03, 0.03] }, padAreaM2: 0.0095, effectiveRadiusM: 0.174, pad: 'street',
     },
     rear: {
-      kind: 'disc', outerM: 0.38, innerM: 0.25, thicknessM: 0.03, cheekM: 0.008, vanes: 72, face: 'drilled', hat: 'two-piece', material: 'iron',
-      calliper: { kind: 'fixed', pistonsM: [0.03, 0.03] }, padAreaM2: 0.0062, effectiveRadiusM: 0.16, pad: 'street',
+      kind: 'disc', outerM: 0.39, innerM: 0.26, thicknessM: 0.032, cheekM: 0.009, vanes: 72, face: 'drilled', hat: 'two-piece', material: 'carbon-ceramic',
+      calliper: { kind: 'fixed', pistonsM: [0.03, 0.03] }, padAreaM2: 0.0065, effectiveRadiusM: 0.165, pad: 'street',
     },
     ...SHARED,
   },
   sources: [
     { url: SPECS, fields: PUBLISHED },
-    { url: PRESS_KIT, fields: ['front.outerM', 'rear.outerM', 'front.calliper.kind', 'rear.calliper.kind', 'front.hat', 'rear.hat', 'esp'] },
+    { url: PRESS_KIT, fields: ['front.outerM', 'rear.outerM', 'front.material', 'rear.material', 'esp'] },
   ],
   unverified: UNPUBLISHED,
   options: [
     {
-      id: 'pccb',
+      id: 'iron',
       spec: {
         front: {
-          kind: 'disc', outerM: 0.41, innerM: 0.275, thicknessM: 0.036, cheekM: 0.01, vanes: 72, face: 'drilled', hat: 'two-piece', material: 'carbon-ceramic',
-          calliper: { kind: 'fixed', pistonsM: [0.03, 0.03, 0.03] }, padAreaM2: 0.0095, effectiveRadiusM: 0.174, pad: 'street',
+          kind: 'disc', outerM: 0.38, innerM: 0.25, thicknessM: 0.034, cheekM: 0.009, vanes: 72, face: 'drilled', hat: 'two-piece', material: 'iron',
+          calliper: { kind: 'fixed', pistonsM: [0.03, 0.03, 0.03] }, padAreaM2: 0.0085, effectiveRadiusM: 0.16, pad: 'street',
         },
         rear: {
-          kind: 'disc', outerM: 0.39, innerM: 0.26, thicknessM: 0.032, cheekM: 0.009, vanes: 72, face: 'drilled', hat: 'two-piece', material: 'carbon-ceramic',
-          calliper: { kind: 'fixed', pistonsM: [0.03, 0.03] }, padAreaM2: 0.0065, effectiveRadiusM: 0.165, pad: 'street',
+          kind: 'disc', outerM: 0.38, innerM: 0.25, thicknessM: 0.03, cheekM: 0.008, vanes: 72, face: 'drilled', hat: 'two-piece', material: 'iron',
+          calliper: { kind: 'fixed', pistonsM: [0.03, 0.03] }, padAreaM2: 0.0062, effectiveRadiusM: 0.16, pad: 'street',
         },
         ...SHARED,
       },
       sources: [
         { url: SPECS, fields: PUBLISHED },
-        { url: PRESS_KIT, fields: ['front.outerM', 'rear.outerM', 'front.material', 'rear.material', 'esp'] },
+        { url: PRESS_KIT, fields: ['front.outerM', 'rear.outerM', 'front.calliper.kind', 'rear.calliper.kind', 'front.hat', 'rear.hat', 'esp'] },
       ],
       unverified: UNPUBLISHED,
     },
   ],
-  // auto motor und sport drove at 6 °C, on tyres made for the summer.
+  // auto motor und sport drove at 6 °C, on tyres made for the summer, with the ceramic discs. autozeitung.de does not say
+  // which its car had.
   measured: [
-    { fromKmh: 100, toKmh: 0, metres: 34.4, tyres: 'Michelin Pilot Sport Cup 2 N1', option: 'pccb', stop: null, url: 'https://www.auto-motor-und-sport.de/test/porsche-718-cayman-gt4-bremsentest/' },
+    { fromKmh: 100, toKmh: 0, metres: 34.4, tyres: 'Michelin Pilot Sport Cup 2 N1', option: null, stop: null, url: 'https://www.auto-motor-und-sport.de/test/porsche-718-cayman-gt4-bremsentest/' },
     { fromKmh: 100, toKmh: 0, metres: 33.9, tyres: null, option: null, stop: 'cold', url: 'https://www.autozeitung.de/porsche-718-cayman-gt4-test-198406.html' },
     { fromKmh: 100, toKmh: 0, metres: 32.2, tyres: null, option: null, stop: 'warm', url: 'https://www.autozeitung.de/porsche-718-cayman-gt4-test-198406.html' },
   ],
