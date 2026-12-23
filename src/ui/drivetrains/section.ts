@@ -142,13 +142,24 @@ export class DrivetrainsSection implements Section {
       );
     } else if (surface !== was) {
       this.edit({ surface });
-    } else if (arriving) this.start(!this.reducedMotion && !this.waiting);
+    } else if (arriving) {
+      // The runs the page left without, or that failed, are asked for again: those worked out by then are kept.
+      if (!this.runs.full) {
+        this.askFull(0);
+        this.writeModel();
+      }
+      this.start(!this.reducedMotion && !this.waiting);
+    }
     this.showTitle();
   }
 
   leave(): void {
     this.present = false;
     this.playing = false;
+    // Another page's race drops the lanes still queued for this one: that is no failure of theirs, and a race asked for
+    // late must not drop that page's.
+    this.asked++;
+    clearTimeout(this.askTimer);
     this.ctx.time.clock(null);
     this.ctx.keys.use([]);
     for (const giveBack of this.borrowed.reverse()) giveBack();
@@ -286,7 +297,8 @@ export class DrivetrainsSection implements Section {
     this.askTimer = setTimeout(() => {
       k2Runs
         .race(requests, (done) => {
-          if (asked !== this.asked) return;
+          // One lane failed the race: the others still coming in do not make it wait again.
+          if (asked !== this.asked || this.coming === 'failed') return;
           this.coming = { done, of: requests.length };
           this.writeModel();
         })
@@ -350,7 +362,7 @@ export class DrivetrainsSection implements Section {
     const { full, runs, deltaS } = this.runs;
     if (runs[i]!.overturned) return t('перекинулось назад');
     if (runs[i]!.to100KmhS === null) return full ? t('до 100 за час заїзду не дійшло') : t('до 100 не дійде: опір більший за тягу');
-    if (deltaS[i] === null) return t('до 100 дійде, а свій привід на цій дорозі ні');
+    if (deltaS[i] === null) return full ? t('до 100 дійшло, а свій привід за час заїзду ні') : t('до 100 дійде, а свій привід на цій дорозі ні');
     const d = this.delta(i);
     return full ? t('0–100: {d} проти свого приводу, модель: те саме авто з іншим приводом', { d }) : t('0–100: {d} проти свого приводу на цій дорозі, модель без перемикань', { d });
   }

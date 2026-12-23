@@ -178,6 +178,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Прискорення чотирьох приводів у заїзді залежно від швидкості, з провалами на перемиканнях, і тонкими лініями межа шин і потужності':
     'Acceleration of the four drives in the run against speed, with dips at the shifts, and thin lines for the limit of tires and power',
   'перекинулось назад': 'tipped over backwards',
+  'до 100 дійшло, а свій привід за час заїзду ні': 'reached 100, its own drive did not within the run',
   'до 100 за час заїзду не дійшло': 'did not reach 100 within the run',
   '0–100: {d} проти свого приводу, модель: те саме авто з іншим приводом': '0–100: {d} against its own drive, a model: the same car with another drive',
   'Решта — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. «Повний ідеальний» — повний із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням. Стовпчик «Межа» дає замкнена формула.':

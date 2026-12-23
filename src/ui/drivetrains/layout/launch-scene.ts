@@ -247,6 +247,8 @@ export class LaunchScene implements LayoutScene {
           },
           () => {
             if (asked !== this.asked) return;
+            // The lanes still coming in are no progress any more.
+            this.asked++;
             ctx.status.card('dlp-launch').set({ title: t('Заїзд не порахувався'), text: t('Змініть дорогу або авто, і розрахунок почнеться знову.'), tone: 'warn' });
           },
         );
