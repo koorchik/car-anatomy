@@ -66,6 +66,15 @@ export interface WalkWords {
   other: string;
 }
 
+/** The neighbours of a page's own list (TitleState.walk). */
+export interface PageWalk {
+  prev?: WalkLink;
+  next?: WalkLink;
+  words?: WalkWords;
+  /** The page's own card has Back and Next: a phone, which shows both at once, leaves the walk to the card. */
+  onCard?: boolean;
+}
+
 /** What a section says about the page it shows (SectionContext.title). */
 export interface TitleState {
   title: string;
@@ -80,7 +89,7 @@ export interface TitleState {
    * track goes through its engines in their cars, the comparison of drives through the cars it races. A list with ends
    * (a route's steps) leaves out the side that leads nowhere, and `words` name neighbours that are not the section's items.
    */
-  walk?: { prev?: WalkLink; next?: WalkLink; words?: WalkWords };
+  walk?: PageWalk;
 }
 
 /** A neighbour's button: `text` is its short name (`short`), or 'Previous' and 'Next'; `label` names it in full. */
@@ -102,7 +111,10 @@ export interface ItemNavModel {
   stepNames?: readonly string[];
   prev?: StepModel;
   next?: StepModel;
-  all: { text: string };
+  /** `quiet`: an ordinary button, on a tool page whose walk is its own and not the catalogue's. */
+  all: { text: string; quiet?: boolean };
+  /** The page's card has the walk too: a phone does without this row (PageWalk.onCard). */
+  onCard?: boolean;
   designer?: { href: string };
 }
 
@@ -146,11 +158,11 @@ export function itemNavHtml(nav: ItemNavModel): string {
   const parts = [
     nav.types ? `<span class="item-types">${esc(nav.types)}</span>` : '',
     nav.prev ? step('prev', nav.prev) : '',
-    `<button class="btn btn-catalogue item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
+    `<button class="btn${nav.all.quiet ? '' : ' btn-catalogue'} item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
     nav.next ? step('next', nav.next) : '',
     nav.designer ? `<a class="btn link item-designer" href="${esc(nav.designer.href)}">${esc(t('✎ Змінити в конструкторі'))}</a>` : '',
   ];
-  return `<nav class="item-nav" data-region="item-nav" aria-label="${esc(nav.label)}">${parts.join('')}</nav>`;
+  return `<nav class="item-nav${nav.onCard ? ' on-card' : ''}" data-region="item-nav" aria-label="${esc(nav.label)}">${parts.join('')}</nav>`;
 }
 
 export function variantsHtml(variants: NonNullable<TitleBlockModel['variants']>): string {

@@ -14,10 +14,10 @@ import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
 import { formatRoute, parseRoute, type Route, type SectionId } from './routes.ts';
 import type { KeyBinding, TableOverlay } from './section.ts';
-import { TitleBlock, type PageAction, type TitleBlockModel, type TitleState } from './title-block.ts';
+import { TitleBlock, type PageAction, type PageWalk, type TitleBlockModel, type TitleState } from './title-block.ts';
 
 /** The neighbours ItemNav walks to: the catalogue's on a catalogue page, or the page's own list (TitleState.walk). */
-type Walk = NonNullable<TitleState['walk']>;
+type Walk = PageWalk;
 
 /** What the shell's other regions add to the navigation: the demonstrations' menu and their steps on ← →. */
 export interface NavExtras {
@@ -133,7 +133,9 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
     label: t('{section}: {prev} і {next}', { section: sectionLabel(entry.id), prev: text.prev.toLocaleLowerCase(), next: text.next.toLocaleLowerCase() }),
     prev: step('prev'),
     next: step('next'),
-    all: { text: allLabel(words, catalogue.count()) },
+    // A tool's own steps lead on there, not the table: the bright button steps back beside them.
+    all: { text: allLabel(words, catalogue.count()), quiet: kind === 'tool' && own !== undefined },
+    onCard: own?.onCard,
     designer: designer ? { href: link(designer) } : undefined,
   };
   const variants =

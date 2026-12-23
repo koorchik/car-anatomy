@@ -6,7 +6,7 @@ import { carById } from '../data/cars.ts';
 import { t } from '../i18n/t.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
 import { DIFFERENTIAL_PAGE_CAR, focusForRoute, LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
-import { howBackLabel, stepOfReturn } from './how-steps.ts';
+import { howBackLabel, howBackShort, stepOfReturn } from './how-steps.ts';
 import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
 
@@ -161,6 +161,12 @@ export function backLabel(route: Pick<Route, 'query'>): string {
   const step = stepOfReturn(route.query.ret);
   if (step) return howBackLabel(step);
   return route.query.ret === 'car' ? t('← До конструктора авто') : t('← До авто');
+}
+
+/** The way back from the whole label to the shortest, for a row without room for it beside the tabs (menu.ts). */
+export function backForms(route: Pick<Route, 'query'>): string[] {
+  const step = stepOfReturn(route.query.ret);
+  return [backLabel(route), ...(step ? howBackShort(step) : ['←'])];
 }
 
 /**

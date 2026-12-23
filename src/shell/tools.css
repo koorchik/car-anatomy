@@ -257,6 +257,22 @@ body.demo-open .parts-callout {
   background: var(--bone);
 }
 
+/* The last step's ways on: the main one beside Back, where Next stood, and the others on a line over them. */
+.demo-card-foot.onward {
+  flex-wrap: wrap-reverse;
+}
+
+.demo-card-foot.onward a {
+  flex: 1 1 auto;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Back and the main way on take a line together, whatever the others are called. */
+.demo-card-foot.onward a.primary {
+  flex-basis: 60%;
+}
+
 .demo-card-title {
   margin: var(--s-1) 0 2px;
   font-family: var(--display);
@@ -281,6 +297,17 @@ body.demo-open .parts-callout {
 
 .demo-card .btn:hover:not(:disabled) {
   background: var(--bone-dim);
+}
+
+.demo-card .btn.primary {
+  background: var(--ignition);
+  border-color: var(--ignition);
+  color: var(--ignition-ink);
+  font-weight: 600;
+}
+
+.demo-card .btn.primary:hover {
+  background: color-mix(in srgb, var(--ignition) 85%, white);
 }
 
 .demo-card .btn:disabled {

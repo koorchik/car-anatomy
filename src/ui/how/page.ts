@@ -13,7 +13,7 @@
 // road-controls.ts, and road.ts plays them recorded runs. Whether the engine is heard is one wish for both (HowLive.muted).
 //
 // Under the step's words the card has the row «Other ways» (others.ts): the ways deeper into the site, each with the way
-// back to this step. The page stays mounted while the visitor is there, so the step waits as it was left.
+// back to this step. The last step's buttons end with the ways on from the route (onward.ts). The page stays mounted while the visitor is there, so the step waits as it was left.
 //
 // The card is as tall as its tallest step, so its buttons stay under the finger, and the page is laid out once: a new
 // layout frames the whole car again (Stage.resize), which between two steps would be a jump.
@@ -28,6 +28,7 @@ import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, T
 import { HowControls, stepExtraHtml } from './controls.ts';
 import { howKeyContext, howKeys } from './how-keys.ts';
 import { drives, HowLive, isLive } from './live.ts';
+import { onward } from './onward.ts';
 import { addAll, allSection, othersHtml } from './others.ts';
 import type { HowScene } from './scene.ts';
 import type { HowRoad } from './road.ts';
@@ -69,6 +70,7 @@ export function howTitle(at: number): TitleState {
     walk: {
       prev: link(HOW_STEPS[at - 1]),
       next: link(HOW_STEPS[at + 1]),
+      onCard: true,
       words: {
         prev: t('Попередній'),
         next: t('Наступний'),
@@ -91,6 +93,7 @@ export const howCardHtml = (at: number, all?: string): string =>
     title: HOW_STEPS[at]!.title(),
     text: HOW_STEPS[at]!.text(),
     more: othersHtml(HOW_STEPS[at]!, all),
+    onward: onward(),
   });
 
 /** Which way a finger that moved this far turns the steps: a swipe to the left goes on, as a page is turned. */

@@ -281,9 +281,11 @@ export class Shell {
       }
       // «All engines: 132» of another section's page: the table opens over the page it leads to.
       if (link.hasAttribute('data-table')) this.nav.tableOn(router.link(written));
-      if (router.link(written) === written) return;
+      // The menu's links leave the way back to a step of the route behind (menu.ts marks them).
+      const from = link.hasAttribute('data-menu') ? 'menu' : 'page';
+      if (router.link(written, from) === written) return;
       event.preventDefault();
-      router.follow(written);
+      router.follow(written, from);
     });
     window.__app = {
       router,
@@ -322,7 +324,10 @@ export class Shell {
     new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
     this.relayout();
     // The title block measures its words, which a font changes when it comes: some come only with the first page that uses them.
-    document.fonts.addEventListener('loadingdone', () => this.nav.fit());
+    document.fonts.addEventListener('loadingdone', () => {
+      this.nav.fit();
+      this.menu.fit();
+    });
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
     this.mark(route);
@@ -651,6 +656,7 @@ export class Shell {
     css.setProperty('--panel-w', `${panelW}px`);
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
     this.nav.fit();
+    this.menu.fit();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
     const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);
