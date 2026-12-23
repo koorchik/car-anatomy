@@ -89,6 +89,8 @@ interface OpenDemo {
   extra: HTMLElement;
   /** Where the step's figures go; empty again once the visitor changes something. */
   found: HTMLElement;
+  /** 'Hear the knock' beside them, for a step that has it. */
+  hear: HTMLButtonElement | null;
   setup: CylinderSetup;
   playing: boolean;
 }
@@ -111,6 +113,8 @@ export class CylinderPage {
   private preparing: Generator<void, void, void> | null = null;
   private work: Generator<void, void, void> | null = null;
   private dropWork: (() => void) | null = null;
+  /** The setup the work going on is for: the run takes it up only on the way. */
+  private aim: CylinderSetup | null = null;
   private active = false;
   private playing: boolean;
   private demo: OpenDemo | null = null;
@@ -215,6 +219,7 @@ export class CylinderPage {
       this.forget();
       const run = new CylinderRun(buildEngine(spec));
       this.run = run;
+      this.aim = null;
       this.work = this.preparing = run.prepare();
       const before = this.model;
       this.model = new CylinderModel(run.own, spec.blockMaterial);
@@ -249,13 +254,16 @@ export class CylinderPage {
   leave(): void {
     this.active = false;
     this.forget();
-    this.sound.stop();
+    this.sound.leave();
     this.host.time.clock(null);
   }
 
-  /** The cycles still to be worked out go on, in the pieces between the frames. */
+  /**
+   * The cycles still to be worked out go on, in the pieces between the frames; off the page they wait for the way back,
+   * or the cylinder they end in would come onto another section's stage.
+   */
   private resume(): void {
-    if (!this.work || this.dropWork) return;
+    if (!this.active || !this.work || this.dropWork) return;
     this.dropWork = this.host.idle.add(() => {
       const run = this.run!;
       const { shown, sparks } = run;
@@ -263,6 +271,7 @@ export class CylinderPage {
       if (done) {
         this.work = null;
         this.dropWork = null;
+        this.aim = null;
       }
       // The first cycle is on show at once, the best spark's when the search is over.
       if (shown !== run.shown || sparks !== run.sparks) this.showCycle();
@@ -271,11 +280,12 @@ export class CylinderPage {
     });
   }
 
-  /** Other work in place of what still goes on; what the page cannot be without comes first. */
-  private start(work: Generator<void, void, void>, then: () => void = () => {}): void {
+  /** Other work, for the setup `aim`, in place of what still goes on; what the page cannot be without comes first. */
+  private start(aim: CylinderSetup, work: Generator<void, void, void>, then: () => void = () => {}): void {
     const first = this.run!.factoryWork === null ? this.preparing : null;
     this.dropWork?.();
     this.dropWork = null;
+    this.aim = aim;
     this.work = (function* () {
       if (first) yield* first;
       yield* work;
@@ -298,9 +308,9 @@ export class CylinderPage {
     this.wanted = null;
   }
 
-  /** The setup with what the visitor has set and the run has not taken up yet. */
+  /** The setup with what the page has been set to and the run has not taken up yet: another change counts from it. */
   private asked(): CylinderSetup {
-    return this.wanted?.setup ?? this.run!.setup;
+    return this.wanted?.setup ?? this.aim ?? this.run!.setup;
   }
 
   private pick(spec: ControlSpec, value: number): void {
@@ -318,7 +328,11 @@ export class CylinderPage {
     this.lastKey = key;
     this.wanted = { setup, key, value, fresh };
     // The step's figures are of its own setup.
-    if (demo) demo.found.textContent = '';
+    if (demo) {
+      demo.found.textContent = '';
+      demo.hear?.remove();
+      demo.hear = null;
+    }
     this.showControls();
     this.rerun ??= setTimeout(() => {
       this.rerun = null;
@@ -326,7 +340,7 @@ export class CylinderPage {
       this.wanted = null;
       if (!wanted || this.run !== run) return;
       this.lastRun = performance.now();
-      this.start(run.change(wanted.setup, wanted.fresh));
+      this.start(wanted.setup, run.change(wanted.setup, wanted.fresh));
     }, Math.max(0, this.lastRun + RERUN_MS - now));
   }
 
@@ -339,7 +353,7 @@ export class CylinderPage {
       run: (step, extra) => {
         const { run } = this;
         if (!run) return;
-        this.demo = { demo, step, extra, found: el('p', 'cyl-found'), setup: this.demo?.setup ?? this.asked(), playing: this.demo?.playing ?? this.playing };
+        this.demo = { demo, step, extra, found: el('p', 'cyl-found'), hear: null, setup: this.demo?.setup ?? this.asked(), playing: this.demo?.playing ?? this.playing };
         this.playStep();
       },
       close: () => this.closeDemo(),
@@ -360,13 +374,15 @@ export class CylinderPage {
     open.extra.replaceChildren(row);
     this.phoneOffer(open.demo.controls);
     // Both cycles are asked for once the run knows the factory's: some steps count from its best spark.
-    const work = function* (): Generator<void, void, void> {
+    const wanted = (): CylinderSetup => ({ ...run.factory, ...step.setup(run) });
+    const work = function* (page: CylinderPage): Generator<void, void, void> {
       const against = step.against?.(run) ?? null;
-      yield* run.compare({ ...run.factory, ...step.setup(run) }, against && { ...run.factory, ...against });
+      page.aim = wanted();
+      yield* run.compare(page.aim, against && { ...run.factory, ...against });
     };
-    this.start(work(), () => {
+    this.start(wanted(), work(this), () => {
       open.found.textContent = step.found(run, run.shown!, run.before);
-      if (step.heard && run.shown!.knock) row.append(this.soundButton());
+      if (step.heard && run.shown!.knock) row.append((open.hear = this.soundButton()));
       if (this.reducedMotion) this.angle = wrapCycle(this.still(step.stretch));
       this.numbersAt = 0;
     });
@@ -394,7 +410,7 @@ export class CylinderPage {
     this.setPlaying(demo.playing);
     this.forgetMove();
     const run = this.run!;
-    this.start(run.compare(demo.setup, null));
+    this.start(demo.setup, run.compare(demo.setup, null));
   }
 
   private forgetMove(): void {

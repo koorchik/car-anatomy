@@ -54,4 +54,10 @@ export class KnockSound {
     this.source?.stop();
     this.source = null;
   }
+
+  /** The page is left: nothing holds the sound device until the next press. */
+  leave(): void {
+    this.stop();
+    void this.ctx?.suspend();
+  }
 }
