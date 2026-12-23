@@ -185,13 +185,14 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
 
     if (rpm >= map.limitRpm) this.limiter = true;
     else if (rpm < map.limitRpm - 180) this.limiter = false;
-    const overrun = sim.throttle < 0.02 && rpm > map.idleRpm * 1.25;
+    const idleRpm = request?.idleRpm ?? map.idleRpm;
+    const overrun = sim.throttle < 0.02 && rpm > idleRpm * 1.25;
     const fuelOn = running && !this.limiter && !overrun && !request?.cutFuel;
 
     // Idle governor, with gains set by this engine's inertia and how much torque a unit of charge makes at idle.
     const inertia = map.inertia + load.inertia();
-    const idleOmega = map.idleRpm * RAD;
-    const slope = Math.max(mapValue(map, map.baseNm, map.idleRpm) + mapValue(map, map.interceptNm, map.idleRpm), 1);
+    const idleOmega = idleRpm * RAD;
+    const slope = Math.max(mapValue(map, map.baseNm, idleRpm) + mapValue(map, map.interceptNm, idleRpm), 1);
     const kp = (2 * IDLE_ZETA * IDLE_W * inertia) / slope;
     const ki = (IDLE_W * IDLE_W * inertia) / slope;
     let idleTarget = 0;
@@ -199,9 +200,9 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
       const error = idleOmega - omega;
       // No wind-up into a saturated output: far above idle the governor asks for nothing, and a car that ran for a
       // minute above idle would otherwise come back with the integral at its floor and sag far below idle.
-      const raw = holdCharge(map, map.idleRpm) + kp * error + this.idleIntegral;
+      const raw = holdCharge(map, idleRpm) + kp * error + this.idleIntegral;
       if (!(raw <= 0 && error < 0) && !(raw >= IDLE_MAX && error > 0)) this.idleIntegral = clamp(this.idleIntegral + ki * error * dt, -0.2, 0.3);
-      idleTarget = clamp(holdCharge(map, map.idleRpm) + kp * error + this.idleIntegral, 0, IDLE_MAX);
+      idleTarget = clamp(holdCharge(map, idleRpm) + kp * error + this.idleIntegral, 0, IDLE_MAX);
     } else {
       this.idleIntegral = 0;
     }

@@ -10,6 +10,9 @@
 import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
 import { carById } from '../src/data/cars.ts';
+import { driveModesOfCar } from '../src/data/drive-modes.ts';
+import { k2Build } from '../src/data/k2-car.ts';
+import { withModes } from '../src/drivetrain/control/drive-mode.ts';
 import { engineById } from '../src/data/engines.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
@@ -132,6 +135,36 @@ describe('snapshot and restore', () => {
       const a = load.step(input, 1 / 3000);
       const b = copy.step(input, 1 / 3000);
       expect(b.torqueNm).toBe(a.torqueNm);
+    }
+    expect(copy.snapshot().values).toEqual(load.snapshot().values);
+  });
+
+  it('carries the drive mode: a copy that starts in the first one goes on bit for bit in the one that was asked for', () => {
+    const { load: built, map } = k2Build({ car: 'porsche-macan-95b', lane: 'own' }).car;
+    const moded = withModes(built, driveModesOfCar('porsche-macan-95b')!.modes);
+    const load = new VehicleLoad(moded);
+    const input: CrankInput = { omega: 150, pedal: 0.4, engineNm: 0, engineInertia: map.inertia, state: 'running' };
+    load.engage({ omega: 150, engineNm: 0, throttle: 0 });
+    load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
+    load.command({ kind: 'vehicle', action: 'driveMode', mode: 'sport-plus' });
+    for (let i = 0; i < 3000; i++) {
+      input.omega = 150 + i / 30;
+      input.engineNm = 120;
+      load.step(input, 1 / 3000);
+    }
+    const copy = new VehicleLoad(moded);
+    expect(copy.mode!.id).toBe('normal');
+    copy.restore(structuredClone(load.snapshot()));
+    expect(copy.mode!.id).toBe('sport-plus');
+    // The engine reads the request before the first step: the mode's pedal and idle are in it.
+    expect(copy.engineRequest()).toEqual(load.engineRequest());
+    expect(copy.engineRequest()!.throttle).toBeGreaterThan(input.pedal);
+    for (let i = 0; i < 3000; i++) {
+      const omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+      input.omega = omega;
+      const a = load.step(input, 1 / 3000).torqueNm;
+      const b = copy.step(input, 1 / 3000).torqueNm;
+      expect(b).toBe(a);
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
   });
