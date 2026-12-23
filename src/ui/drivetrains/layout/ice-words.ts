@@ -40,7 +40,7 @@ export function iceCaptions(f: IceFacts): readonly IceCaption[] {
     },
     {
       title: t('Вищий поріг: більше тепла'),
-      text: t('Той самий підйом, але поріг {late} рад/с замість {th}. Колесо на льоду весь час саме на стільки попереду середнього, тому авто вийде на {vLate} км/год замість {v}. Гальмо треться об швидший диск, і на кожен метр іде більше тепла.', {
+      text: t('Той самий підйом, але поріг {late} рад/с замість {th}. Після розгойдування колесо на льоду лишається саме на стільки попереду середнього, а авто їде {vLate} км/год замість {v}. Диск швидший, тож на кожен метр іде більше тепла.', {
         late: num(LATE_THRESHOLD),
         th: num(EDL_THRESHOLD),
         vLate: num(KMH * f.settles(LATE_THRESHOLD), 1),
@@ -54,11 +54,17 @@ export function iceCaptions(f: IceFacts): readonly IceCaption[] {
 export function iceResult(step: IceStepId, r: IceReadings): string {
   if (r.held) return t('Водій ще тримає авто гальмами…');
   if (step === 'catch') {
-    if (r.brakeNm < HOLDS_NM) return r.heatJ > 0 ? t('Колеса зрівнялися, гальмо відпустило') : t('Зчеплення замикається…');
+    // As the wheels draw level the torque turns round while the brake is still coming off: it gives nothing more.
+    if (Math.min(r.brakeNm, r.gainNm) < HOLDS_NM) return r.heatJ > 0 ? t('Колеса зрівнялися, гальмо відпустило') : t('Зчеплення замикається…');
     return t('Гальмо {brake} Н·м дало сухому колесу {gain} Н·м', { brake: num(r.brakeNm), gain: num(r.gainNm) });
   }
-  if (step === 'climb') return t('Шлях угору: з EDL {x} м, без EDL {px} м', { x: num(r.x, 1), px: num(r.plainX, 1) });
-  return r.x > 1 ? t('{v} км/год, {per} кДж на метр шляху', { v: num(KMH * r.v, 1), per: num(r.heatJ / r.x / 1000, 1) }) : t('{v} км/год', { v: num(KMH * r.v, 1) });
+  // The climb gives its heat per metre too: the step after it says that a higher threshold costs more of it.
+  const per = r.x > 1 ? num(r.heatJ / r.x / 1000, 1) : null;
+  if (step === 'climb') {
+    const way = t('Шлях угору: з EDL {x} м, без EDL {px} м', { x: num(r.x, 1), px: num(r.plainX, 1) });
+    return per === null ? way : `${way}. ${t('Гальмо: {per} кДж на метр', { per })}`;
+  }
+  return per === null ? t('{v} км/год', { v: num(KMH * r.v, 1) }) : t('{v} км/год, {per} кДж на метр шляху', { v: num(KMH * r.v, 1), per });
 }
 
 /** What the car does now, in a line under the button; `slides` names the driven wheels that spin. */

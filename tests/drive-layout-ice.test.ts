@@ -11,7 +11,8 @@ import { IceRun, iceFacts, iceSteps, iceUnder, LATE_THRESHOLD, type IceReadings 
 import { EDL_THRESHOLD } from '../src/drivetrain/control/brakes.ts';
 import { HILL_HOLD_S } from '../src/drivetrain/diff-rig.ts';
 import { propshaftLayout } from '../src/drivetrain/propshaft-pose.ts';
-import { iceCaptions } from '../src/ui/drivetrains/layout/ice-words.ts';
+import { iceCaptions, iceResult } from '../src/ui/drivetrains/layout/ice-words.ts';
+import { num } from '../src/ui/drivetrains/words.ts';
 import { demoFacts, differentialDemo } from '../src/ui/gearboxes/differential/demo.ts';
 
 const PAGES = LAYOUT_PAGES.filter((p) => p.group === 'one-axle').map((p) => p.id);
@@ -137,6 +138,19 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
       const m = mean(run, 6);
       near(m.v, facts.settles(edlThreshold), 0.05, String(edlThreshold));
       near(m.aheadRad, edlThreshold, 0.05, String(edlThreshold));
+      // Not from the start: the control's integral swings the car about that speed first, and the caption says so.
+      start(run, { grade: facts.grade, edlThreshold });
+      let least = Number.POSITIVE_INFINITY;
+      let most = 0;
+      run.advance(HILL_HOLD_S + 1);
+      for (let i = 0; i < 100; i++) {
+        run.advance(0.05);
+        const { v } = run.readings();
+        least = Math.min(least, v);
+        most = Math.max(most, v);
+      }
+      expect(least).toBeLessThan(0.95 * facts.settles(edlThreshold));
+      expect(most).toBeGreaterThan(1.05 * facts.settles(edlThreshold));
     }
   }, 60_000);
 
@@ -177,6 +191,28 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
     run.apply(editDriveline(run.own.setup, { edl: false }, run.stock));
     run.advance(0.5);
     expect(run.readings().brakeNm).toBe(0);
+  });
+});
+
+describe('the line under a step', () => {
+  const run = runOf('mr');
+  const facts = iceFacts(run);
+  const [climb, late] = [1, 2].map((i) => {
+    run.apply(editDriveline(run.stock, iceSteps(facts, run.slots[0])[i]!.change, run.stock));
+    run.restart();
+    run.go(true);
+    run.advance(12);
+    return run.readings();
+  });
+
+  it('gives the heat of a metre in both climbs, so that the visitor sees the later brake cost more', () => {
+    for (const [step, r] of [['climb', climb!], ['late', late!]] as const) expect(iceResult(step, r)).toContain(`${num(r.heatJ / r.x / 1000, 1)} кДж`);
+    expect(late!.heatJ / late!.x).toBeGreaterThan(1.4 * (climb!.heatJ / climb!.x));
+  });
+
+  it('claims no torque for the dry wheel once the brake gives it none', () => {
+    expect(iceResult('catch', { ...climb!, held: false, brakeNm: 14, gainNm: 0 })).toBe('Колеса зрівнялися, гальмо відпустило');
+    expect(iceResult('catch', { ...climb!, held: false, brakeNm: 200, gainNm: 370 })).toContain('200');
   });
 });
 
