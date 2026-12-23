@@ -34,6 +34,7 @@ import { layoutChips } from './layout-cars.ts';
 import { layoutHref, layoutOpen } from './pages.ts';
 import { COMPARE_CARS, compareCarOf, raceOf, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
+import { layoutShort } from './short-names.ts';
 import { SiteTimes } from './site-time.ts';
 import { deltaText, esc, laneName, limitWord, num, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
 import './lanes.css';
@@ -510,7 +511,7 @@ export class DrivetrainsSection implements Section {
     const at = COMPARE_CARS.indexOf(this.carId);
     const link = (step: number) => {
       const car = COMPARE_CARS[(at + step + COMPARE_CARS.length) % COMPARE_CARS.length]!;
-      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id) };
+      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id), short: layoutShort(layoutOfCar(car)!.id) };
     };
     return { prev: link(-1), next: link(1) };
   }

@@ -14,10 +14,11 @@ standIns();
 const { ShellAudio } = await import('../src/shell/audio-host.ts');
 const { SceneVoice } = await import('../src/ui/drivetrains/layout/voice.ts');
 
-/** The sound's button and slider of a page, as far as ActionColumn works them. */
+/** The sound's button and slider of a page and the row they stand in, as far as ActionColumn works them. */
 class Control {
   value = '0.8';
   innerHTML = '';
+  readonly classList = { add: (): void => undefined, remove: (): void => undefined };
   private readonly pressed: Record<string, () => void> = {};
   private readonly attributes: Record<string, string> = {};
   addEventListener(type: string, listener: (event: unknown) => void): void {
@@ -41,7 +42,7 @@ class Control {
 function site(): { audio: InstanceType<typeof ShellAudio>; page: () => { button: Control; slider: Control } } {
   const audio = new ShellAudio();
   const page = (): { button: Control; slider: Control } => {
-    const parts: Record<string, Control> = { '.action-primary': new Control(), '.action-mute': new Control(), '.action-volume': new Control() };
+    const parts: Record<string, Control> = { '.action-primary': new Control(), '.action-mute': new Control(), '.action-volume': new Control(), '.action-sound': new Control() };
     const column = new ActionColumn({ querySelector: (s: string) => parts[s] } as unknown as HTMLElement, { primary: () => undefined });
     column.follow(audio.level);
     return { button: parts['.action-mute']!, slider: parts['.action-volume']! };
@@ -105,7 +106,7 @@ describe('the sound of the site', () => {
     const voice = new SceneVoice();
     const heardAt = vi.spyOn(voice.sound, 'setLevel');
     voice.follow(audio.level);
-    const parts: Record<string, Control> = { '.action-primary': new Control(), '.action-mute': new Control(), '.action-volume': new Control(), '.dlp-listen': new Control() };
+    const parts: Record<string, Control> = { '.action-primary': new Control(), '.action-mute': new Control(), '.action-volume': new Control(), '.action-sound': new Control(), '.dlp-listen': new Control() };
     voice.join({ querySelector: (s: string) => parts[s], addEventListener: () => undefined, hidden: false } as unknown as HTMLElement, { primary: () => undefined });
     engines.slider.slide(0.4);
     expect(heardAt).toHaveBeenLastCalledWith(0.4);

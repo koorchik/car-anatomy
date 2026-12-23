@@ -14,11 +14,16 @@ const SOUND_ON =
 const SOUND_OFF =
   '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6.5h3l4-3.5v12l-4-3.5H2z" fill="currentColor"/><path d="M12 6.5l4 5M16 6.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
+/** How long a phone's volume slider stays out after the last touch of it or of its icon, ms. */
+const UNFOLDED_MS = 4000;
+
 export interface ActionColumnModel {
   /** The column's id; its parts are found inside it, so two pages' columns do not meet. */
   id: string;
   /** The primary button's words. */
   label: string;
+  /** A short line under those words, on the button itself: what it does ('it drives itself'). */
+  note?: string;
   /** Whether the page has sound: the mute button and the volume. */
   sound?: boolean;
   /** The line of state under the button. */
@@ -29,6 +34,8 @@ export interface ActionColumnModel {
   primaryId?: string;
   /** The page's own markup between the sound and the line of state: the engine's condition and where to listen from. */
   extra?: string;
+  /** A readout beside the mute button on a phone, where the dials stand past the edge (the speed, and the gear on a line of its own; setNow). */
+  now?: boolean;
   /** Smaller buttons under the primary one: 'Pause', a second event of the page. */
   more?: ReadonlyArray<{ id: string; label: string; pressed?: boolean }>;
 }
@@ -36,13 +43,14 @@ export interface ActionColumnModel {
 /** The column's markup: the button, then the sound, then the line of state. */
 export function actionColumnHtml(model: ActionColumnModel): string {
   const sound = model.sound
-    ? `<div class="action-sound"><button class="btn icon-btn action-mute" type="button" aria-label="${esc(t('Вимкнути звук'))}" aria-pressed="false">${SOUND_ON}</button><input class="action-volume" type="range" min="0" max="1" step="0.01" value="${model.volume ?? 0.8}" aria-label="${esc(t('Гучність'))}" /></div>`
+    ? `<div class="action-sound"><button class="btn icon-btn action-mute" type="button" aria-label="${esc(t('Вимкнути звук'))}" aria-pressed="false">${SOUND_ON}</button><input class="action-volume" type="range" min="0" max="1" step="0.01" value="${model.volume ?? 0.8}" aria-label="${esc(t('Гучність'))}" />${model.now ? '<span class="action-now" aria-hidden="true"></span>' : ''}</div>`
     : '';
   const primaryId = model.primaryId ? ` id="${esc(model.primaryId)}"` : '';
+  const label = model.note ? `<span class="action-label">${esc(model.label)}</span><small class="action-note">${esc(model.note)}</small>` : esc(model.label);
   const more = model.more?.length
     ? `<div class="action-more">${model.more.map((b) => `<button class="btn action-more-btn" type="button" id="${esc(b.id)}"${b.pressed === undefined ? '' : ` aria-pressed="${b.pressed}"`}>${esc(b.label)}</button>`).join('')}</div>`
     : '';
-  return `<section class="dash-col action-col shared-ui" id="${esc(model.id)}"><button class="btn primary action-primary" type="button"${primaryId}>${esc(model.label)}</button>${more}${sound}${model.extra ?? ''}<p class="action-status" role="status">${esc(model.status ?? '')}</p></section>`;
+  return `<section class="dash-col action-col shared-ui" id="${esc(model.id)}"><button class="btn primary action-primary" type="button"${primaryId}>${label}</button>${more}${sound}${model.extra ?? ''}<p class="action-status" role="status">${esc(model.status ?? '')}</p></section>`;
 }
 
 export interface ActionHandlers {
@@ -60,14 +68,20 @@ export class ActionColumn {
   private readonly handlers: ActionHandlers;
   muted = false;
   private level: SoundLevel | null = null;
+  /** Folds a phone's volume slider back under its icon. */
+  private folding: ReturnType<typeof setTimeout> | null = null;
 
   /** Works the column of actionColumnHtml that is `root`. */
   constructor(root: HTMLElement, handlers: ActionHandlers) {
     this.root = root;
     this.handlers = handlers;
     root.querySelector('.action-primary')!.addEventListener('click', () => handlers.primary());
-    root.querySelector('.action-mute')?.addEventListener('click', () => this.toggleMute());
+    root.querySelector('.action-mute')?.addEventListener('click', () => {
+      this.toggleMute();
+      this.unfold();
+    });
     root.querySelector<HTMLInputElement>('.action-volume')?.addEventListener('input', (event) => {
+      this.unfold();
       const value = Number((event.target as HTMLInputElement).value);
       this.level?.setVolume(value);
       handlers.volume?.(value);
@@ -77,7 +91,8 @@ export class ActionColumn {
   /** The button's words, and whether it shows the thing running (the engine on, the car moving). */
   setLabel(label: string, on = false): void {
     const button = this.root.querySelector<HTMLElement>('.action-primary')!;
-    if (button.textContent !== label) button.textContent = label;
+    const words = button.querySelector<HTMLElement>('.action-label') ?? button;
+    if (words.textContent !== label) words.textContent = label;
     button.classList.toggle('on', on);
   }
 
@@ -111,6 +126,20 @@ export class ActionColumn {
     };
     level.onChange(show);
     show();
+  }
+
+  /** The phone's readout beside the mute button (ActionColumnModel.now). */
+  setNow(text: string): void {
+    const now = this.root.querySelector<HTMLElement>('.action-now');
+    if (now && now.textContent !== text) now.textContent = text;
+  }
+
+  /** A phone keeps the volume slider under its icon (widgets.css): a tap on the icon brings it out for a while. */
+  private unfold(): void {
+    const sound = this.root.querySelector<HTMLElement>('.action-sound')!;
+    sound.classList.add('open');
+    if (this.folding !== null) clearTimeout(this.folding);
+    this.folding = setTimeout(() => sound.classList.remove('open'), UNFOLDED_MS);
   }
 
   toggleMute(): void {

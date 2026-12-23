@@ -1,6 +1,6 @@
 // The gearbox designer on the shared regions (stage U6 of the plan of one layout): its TitleBlock in the designer's
-// form («Усі коробки: N», no neighbours), «Поставити в авто» among its actions after ret=car with the way back named
-// for the car builder, its panels «Показники» and «Параметри», and one gear selector for every type it builds.
+// form («Усі коробки: N», no neighbours), «Поставити в авто» its main action, the way back named for the car builder
+// after ret=car, its panels «Показники» and «Параметри», and one gear selector for every type it builds.
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_GEARBOX_DESIGN } from '../src/gearbox-designer/design.ts';
 import { withGearboxType } from '../src/gearbox-designer/presets.ts';
@@ -13,6 +13,7 @@ import { titleBlockHtml } from '../src/shell/title-block.ts';
 import { selectorModel, sequentialStep } from '../src/ui/gearbox-designer/dash.ts';
 import { gearboxDesignerTitle } from '../src/ui/gearbox-designer/title.ts';
 import { gearPositions } from '../src/ui/widgets/gear-selector.ts';
+import { putInCarAction } from '../src/ui/widgets/into-car.ts';
 
 const regionsOf = (html: string): string[] => [...html.matchAll(/data-region="([a-z-]+)"/g)].map((m) => m[1]!).filter((r) => r !== 'title-block');
 
@@ -24,7 +25,7 @@ describe('the gearbox designer\'s title block', () => {
     it(`is a designer's at ${hash}: the name, its line and «Усі коробки» only`, () => {
       const route = parseRoute(hash);
       expect(gearboxes.kind(route)).toBe('designer');
-      const model = { ...gearboxDesignerTitle(DEFAULT_GEARBOX_DESIGN, null), ...itemNavModel(gearboxes, catalogue, route) };
+      const model = { ...gearboxDesignerTitle(DEFAULT_GEARBOX_DESIGN, []), ...itemNavModel(gearboxes, catalogue, route) };
       const html = titleBlockHtml(model);
       expect(regionsOf(html)).toEqual(['title', 'sub', 'item-nav']);
       expect(html.match(/<h1\b/g)).toHaveLength(1);
@@ -35,15 +36,15 @@ describe('the gearbox designer\'s title block', () => {
   }
 
   it('says what the design is under its name, its car\'s markup escaped', () => {
-    const state = gearboxDesignerTitle({ ...DEFAULT_GEARBOX_DESIGN, name: 'Моя <коробка>' }, null);
+    const state = gearboxDesignerTitle({ ...DEFAULT_GEARBOX_DESIGN, name: 'Моя <коробка>' }, []);
     expect(state.title).toBe('Моя <коробка>');
     expect(state.sub).toBe('5 передач, з проміжним валом · BMW M3 (E30) · двигун BMW M3 E30 (S14)');
     expect(titleBlockHtml(state)).toContain('Моя &lt;коробка&gt;');
   });
 
-  it('offers «Поставити в авто» among the page\'s actions when the visitor came from the car builder', () => {
+  it('offers «Поставити в авто» as the page\'s main action', () => {
     let put = 0;
-    const state = gearboxDesignerTitle(DEFAULT_GEARBOX_DESIGN, () => put++);
+    const state = gearboxDesignerTitle(DEFAULT_GEARBOX_DESIGN, [putInCarAction(() => void put++)]);
     expect(state.actions?.map((a) => a.label)).toEqual(['Поставити в авто']);
     state.actions![0]!.run();
     expect(put).toBe(1);
