@@ -222,7 +222,11 @@ export class EnginesSection implements Section {
     // crank free: a latched pedal or slow motion left on it would rev or hold the engine there.
     this.features.dropDyno();
     if (this.onDesigner) this.designer?.page.leave();
-    if (this.sump.on) this.sump.page?.leave();
+    if (this.sump.on) {
+      this.sump.page?.leave();
+      // The oil page holds the camera still; the next section finds the slow turn as the engines did.
+      this.ctx.stage.setOrbit(true);
+    }
     this.dash.pedal.reset();
     this.drive.lock(null);
     this.drive.stop();
@@ -252,6 +256,7 @@ export class EnginesSection implements Section {
       this.placeModel(this.model, false);
       if (this.sump.on) this.sump.lookAtOil();
     }
+    if (this.sump.on) this.ctx.stage.setOrbit(false);
     // The shell laid the page out while this section's content was still hidden: the charts measured nothing.
     this.ctx.panels.relayout();
     this.useKeys();

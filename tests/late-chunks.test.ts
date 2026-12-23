@@ -113,6 +113,7 @@ afterAll(() => vi.unstubAllGlobals());
 const chunks = (await import('../src/ui/engines/chunks.ts')) as unknown as Record<'DYNO' | 'FORCES' | 'VALVES' | 'SUMP', ReturnType<typeof held>>;
 const { EngineFeatures } = await import('../src/ui/engines/features.ts');
 const { SumpMode } = await import('../src/ui/engines/sump-host.ts');
+const { EnginesSection } = await import('../src/ui/engines/section.ts');
 
 /** The engines section as its features see it, on an address. */
 function section(hash: string) {
@@ -136,7 +137,7 @@ function section(hash: string) {
     onExplode: () => undefined,
     ctx: {
       slots: { tools: slot(), dash: slot(), status: slot(), panel: slot(), panelTitle: element(), root: { append: () => undefined } },
-      stage: { extras: null, setOrbit: () => undefined },
+      stage: { extras: null, orbit: true, setOrbit(on: boolean) { this.orbit = on; } },
       panels: { relayout: () => undefined, frame: () => undefined, setOpen: () => undefined },
       time: { mode: 'readable', refresh: () => undefined },
       view: { mode: 'solid', set: () => undefined },
@@ -287,5 +288,24 @@ describe('the oil page opened before its code is here', () => {
     page.s.sump.enter();
     await chunks.SUMP.comes();
     expect(made.sump).toBe(1);
+  });
+});
+
+describe('the slow turn the oil page holds still', () => {
+  it('is given back to the next section, and held again on coming back to the oil', () => {
+    const page = section('#/sump');
+    const { stage } = page.s.ctx;
+    page.s.sump.set(true);
+    expect(stage.orbit).toBe(false);
+    const nothing = () => undefined;
+    const body = { ...(document.body.classList as object), contains: () => false };
+    Object.assign(document.body, { classList: body });
+    Object.assign(page.s.ctx, { keys: { use: nothing } });
+    const shown = Object.assign(Object.create(EnginesSection.prototype) as { leave(to: unknown): void; resume(): void }, page.s, { leftTitles: {}, leftBodyClasses: [], dash: { pedal: { reset: nothing } }, applyView: nothing });
+    Object.defineProperty(shown, 'drive', { value: { stop: nothing, lock: nothing, setEngine: nothing } });
+    shown.leave(parseRoute('#/gearboxes/manual-rwd'));
+    expect(stage.orbit).toBe(true);
+    shown.resume();
+    expect(stage.orbit).toBe(false);
   });
 });
