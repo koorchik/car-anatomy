@@ -70,7 +70,8 @@ describe('the files of the register', () => {
     expect(offences(text)).toEqual([]);
     // «/home/» is a folder of many sites too, so only a path that does not belong to an address counts.
     expect(text.replace(/https?:\/\/[^\s"]+/g, '').match(/(?:^|[\s"'(=])(?:\/(?:home|Users|tmp|root)\/|[A-Z]:\\)\S*|\.tmp\/\S*/g) ?? []).toEqual([]);
-    expect(text.match(/[\w.+-]+@[\w-]+\.\w+/g) ?? []).toEqual([]);
+    // An address of a person ends in letters: «name@2.0» is the version of a package.
+    expect(text.match(/[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}/gi) ?? []).toEqual([]);
   });
 });
 
