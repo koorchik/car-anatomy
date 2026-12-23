@@ -66,7 +66,7 @@ export const HOW_EN: Record<string, string> = {
   'Більшість сучасних авто влаштовані інакше: двигун стоїть упоперек, а сила йде на передні колеса.': 'Most modern cars are built differently: the engine sits sideways and the force goes to the front wheels.',
   'Звідки числа': 'Where the numbers come from',
   'одна крапля пального': 'one drop of fuel',
-  'За один робочий хід на повному газу циліндр бере близько {ml} мл бензину. Крапля з піпетки — приблизно 0,05 мл.': 'For one power stroke at full throttle a cylinder takes about {ml} mL of gasoline. A drop from a dropper is roughly 0.05 mL.',
+  'За один робочий хід на повному газу циліндр бере близько {ml} мл бензину. Крапля води з піпетки — приблизно 0,05 мл. Наповнення циліндра повітрям — оцінка.': 'For one power stroke at full throttle a cylinder takes about {ml} mL of gasoline. A drop of water from a dropper is roughly 0.05 mL. How full of air the cylinder gets is an estimate.',
   'дві тисячні секунди': 'two thousandths of a second',
   'Дев\'ять десятих суміші згоряє за 37° повороту колінвала. На 3000 об/хв це {ms} мс. Кут — оцінка.': 'Nine tenths of the mixture burn in 37° of crankshaft rotation. At 3,000 rpm that is {ms} ms. The angle is an estimate.',
   'три таких авто': 'three of these cars',
@@ -75,7 +75,7 @@ export const HOW_EN: Record<string, string> = {
   '12 обертів і трохи більше трьох': '12 turns and a little over three',
   'Число першої передачі, помножене на число головної передачі, дає {first}, число п\'ятої — {fifth}.': 'The first gear ratio times the final drive ratio gives {first}, and the fifth gives {fifth}.',
   'майже 9 метрів': 'almost 9 meters',
-  'Зовнішнє колесо їде по колу, ширшому на відстань між колесами, тож різниця дорівнює 2π на цю відстань: {m} м. Радіус повороту на неї не впливає.':
+  'Зовнішнє колесо їде по колу, радіус якого більший на відстань між колесами, тож різниця дорівнює 2π на цю відстань: {m} м. Сам радіус повороту на неї не впливає.':
     'The outer wheel follows a circle whose radius is larger by the distance between the wheels, so the difference is 2π times that distance: {m} m. How tight the turn is does not matter.',
   'листівка': 'a postcard',
   'На колесо припадає чверть ваги. Якщо в шині {bar} бар, дороги торкається близько {cm} см², а листівка А6 має 155 см². Тиск — оцінка.':

@@ -64,7 +64,7 @@ describe('the numbers in the words', () => {
 
   it('one drop of fuel, burnt in two thousandths of a second', () => {
     expect(textOf('fuel')).toContain('одну краплю');
-    // A drop is taken as 0.05 mL, and real ones are from about half to twice that.
+    // 20 drops of water from the standard dropper weigh 1000 mg (Ph. Eur. 2.1.1), 0.05 mL each; real ones are from about half to twice that.
     expect(f.fuel * 1000).toBeGreaterThan(0.025);
     expect(f.fuel * 1000).toBeLessThan(0.1);
     expect(textOf('fuel')).toContain('дві тисячні секунди');
