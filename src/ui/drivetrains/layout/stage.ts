@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
 import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { engineById } from '../../../data/engines.ts';
-import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
+import type { CentreBody, DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { BRAKE_FULL_W, newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
 import { buildEngine } from '../../../engine/kinematics.ts';
 import { t } from '../../../i18n/t.ts';
@@ -97,6 +97,8 @@ export interface LayoutStageOptions {
   stiffness: { half: number; prop: number };
   /** The driven axle's inner joints in place of the record's, for a scene that tries other halfshafts. */
   innerJoints?: readonly [Vec3, Vec3];
+  /** Units between the axles a scene of the page draws in place of the car's own. */
+  centres?: readonly CentreBody[];
 }
 
 /** How a scene looks at the car: from where, and at which part of it, between two points of the car's front-axle frame, m. */
@@ -136,12 +138,12 @@ export class LayoutStage {
   private extra: { on: StageExtra; tag: HTMLElement } | null = null;
   private readonly labels: HTMLElement;
 
-  constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints }: LayoutStageOptions) {
+  constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints, centres }: LayoutStageOptions) {
     const { car, driveline } = records;
     const engine = buildEngine(engineById(car.engine)!);
     this.phone = phone;
     this.labels = labels;
-    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high' }), { parts });
+    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high', ...(centres?.length ? { centres } : {}) }), { parts });
     const { plan } = this.model;
     const base = overlayCarOf(car, shaftsOf(plan, fullNm, stiffness), clutchesOf(plan, engine));
     this.weightN = drivingMassKg(car) * G;

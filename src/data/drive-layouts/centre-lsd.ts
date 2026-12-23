@@ -2,8 +2,8 @@
 // Subaru WRX STI. Its sources, read for docs/research/drivetrains.md §3.2, §6.4, §6.5 and §7.7 and for the car's
 // records: Subaru of America's press kits of 2015 and 2018 (41:59, the mechanical limited slip, the DCCD with six
 // manual levels "up to 50:50 maximum", the helical front and the Torsen rear unit, the finals 3.90); Audi's Technology
-// Portal for the Torsen, the planetary and the crown-gear centres. That a locked centre levels the speeds and leaves
-// the split to the tyres is derived there. English: src/i18n/en/drivetrains-centre-lsd.ts.
+// Portal for the bevel, the Torsen, the planetary and the crown-gear centres, and Audi's page of the RS 6. That a locked
+// centre levels the speeds and leaves the split to the tyres is derived there. English: src/i18n/en/drivetrains-centre-lsd.ts.
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
@@ -29,19 +29,30 @@ export const CENTRE_LSD_ARTICLE: LayoutArticle = {
     () => t('Дуже стиснута муфта заважає осям крутитися по-різному, і в повороті авто впирається'),
     () => t('Два колеса в повітрі по діагоналі зупинять і його, якщо диференціали в мостах вільні'),
   ],
+  timeline: {
+    title: () => t('Покоління quattro'),
+    steps: [
+      { year: 1980, text: () => t('Audi quattro: конічний міжосьовий, 50:50, без самоблока. Його й задній міст блокує водій, а ABS, яку почали ставити 1983 року, із замкненим міжосьовим не працює.') },
+      { year: 1986, text: () => t('Audi 80 quattro: Torsen, 50:50. Під навантаженням блокується сам і віддає до 75 % моменту осі, що тримає. Щойно водій відпускає газ, розмикається, тож ABS працює завжди.') },
+      { year: 2005, text: () => t('Audi RS 4: планетарний самоблок, 40:60. Косі зубці притискають диски, і момент переходить: до 60 % вперед або до 80 % назад.') },
+      { year: 2010, text: () => t('Audi RS 5: коронні шестерні, 40:60. До 70 % вперед або до 85 % назад, а сам вузол важить 4,8 кг, приблизно на 2 кг менше за попередній.') },
+    ],
+    note: () => t('Три останні пристрої можна поставити на шасі STI в сцені {link}.', { link: `<a href="#/drivetrains/centre-lsd?s=split">${t('«Чому 41:59»')}</a>` }),
+  },
   others: [
-    () => t('Audi 80 quattro 1986 року: міжосьовий Torsen, 50:50, до 75 % моменту на одну вісь'),
-    () => t('Audi RS 4 2005 року: планетарний самоблок 40:60, до 60 % вперед і до 80 % назад'),
-    () => t('Audi RS 5 2010 року: міжосьовий із коронними шестернями, до 70 % вперед і до 85 % назад'),
+    () => t('Audi Q7: той самий планетарний самоблок у власній роздавальній коробці, а вал до передньої осі крутить ланцюг'),
+    () => t('Audi RS 6 (C8): міжосьовий 40:60, до 70 % вперед і до 85 % назад'),
   ],
   seeAlso: ['full-time', 'hang-on', 'vectoring'],
   sources: [
     'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti',
     'https://media.subaru.com/pressrelease/1169/1/2018-subaru-wrx-sti-press-kit',
     'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
+    'https://www.audi-technology-portal.de/en/download?file=667',
     'https://www.audi-technology-portal.de/en/download?file=672',
     'https://www.audi-technology-portal.de/en/download?file=670',
     'https://www.audi-technology-portal.de/en/download?file=668',
+    'https://www.audi.com/en/the-audi-rs-6-avant-and-the-new-audi-rs-6-avant-performance-12345/transmission-12349',
     'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_333_4Motion_With_Haldex.pdf',
   ],
 };

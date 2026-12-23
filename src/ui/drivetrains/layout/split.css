@@ -1,0 +1,151 @@
+/* The scene 'Why 41:59' (split-scene.ts, stage V7b) and the generations in the article. Only tokens here, as in layout.css. */
+
+.dash > .dls-set {
+  flex: 0 0 354px;
+  justify-content: space-between;
+}
+
+.dls-set input {
+  display: block;
+  width: 100%;
+}
+
+.dls-set .dl-ctl {
+  margin: 0;
+}
+
+.dls-set .dl-ctl-head {
+  font-size: 13.5px;
+}
+
+.dash > .dls-centres {
+  flex: 0 0 316px;
+}
+
+.dls-centres .dl-note {
+  margin: var(--s-2) 0 0;
+}
+
+.dash > .dls-chart-col {
+  flex: 1 1 380px;
+}
+
+.dls-chart-col canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+
+/* The left panel: a row a centre, each on the axis of the front axle's share, 0 to 100 %. */
+.dls-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.dls-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--s-3);
+  color: var(--bone-dim);
+}
+
+.dls-row[data-on] > span:first-child {
+  font-weight: 600;
+  color: var(--bone);
+}
+
+.dls-row b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dls-row small,
+.dls-bar {
+  grid-column: 1 / -1;
+}
+
+.dls-row small {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dls-bar {
+  position: relative;
+  height: 10px;
+  background: var(--petrol-deep);
+}
+
+.dls-bar > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.dls-band {
+  background: var(--intake);
+  opacity: 0.55;
+}
+
+.dls-row[data-on] .dls-band {
+  opacity: 1;
+}
+
+.dls-bar > .dls-best {
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ignition);
+}
+
+.dls-bar > .dls-live {
+  top: -3px;
+  bottom: -3px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--bone);
+  box-shadow: 0 0 0 1px var(--petrol-deep);
+}
+
+/* The article's generations of a device. */
+.dlp-timeline {
+  margin: 0 0 var(--s-3);
+}
+
+.dlp-timeline > div {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: var(--s-2);
+  padding: 0 0 var(--s-2) var(--s-3);
+  border-left: 2px solid var(--petrol-lit);
+}
+
+.dlp-timeline dt {
+  font-weight: 600;
+  color: var(--ignition);
+  font-variant-numeric: tabular-nums;
+}
+
+.dlp-timeline dd {
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .dash > .dls-set {
+    flex-basis: 350px;
+  }
+
+  .dash > .dls-centres {
+    flex-basis: 312px;
+  }
+
+  .dls-centres .dl-note {
+    margin-top: 0;
+  }
+
+  .dash > .dls-chart-col {
+    flex: 0 0 340px;
+  }
+}

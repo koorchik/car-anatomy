@@ -90,6 +90,8 @@ export interface LayoutArticle {
   readonly verify: () => string;
   readonly pros: ReadonlyArray<() => string>;
   readonly cons: ReadonlyArray<() => string>;
+  /** How the device came to what it is, a line a generation. */
+  readonly timeline?: { readonly title: () => string; readonly steps: ReadonlyArray<{ readonly year: number; readonly text: () => string }>; readonly note: () => string };
   /** Other cars of the kind, a line each, without a model. */
   readonly others: ReadonlyArray<() => string>;
   /** Neighbouring layouts, for the article's last section. */
@@ -145,7 +147,7 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
   { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: [] },
-  { id: 'split', pages: ['centre-lsd'], shown: [] },
+  { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'] },
   { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: [] },
   { id: 'low', pages: ['part-time', 'full-time'], shown: ['full-time'] },
   { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: [] },

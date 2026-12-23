@@ -426,4 +426,59 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   '{n} із {full}': '{n} of {full}',
   'у {n} раза': '{n} times',
   'на {s} с': 'at {s} s',
+  // The scene «Why 41:59» (split-scene.ts, split-chart.ts)
+  'Чому 41:59': 'Why 41:59',
+  'найкращий {split}': 'best {split}',
+  'Вільні шестерні': 'Open gears',
+  'DCCD замкнено': 'DCCD locked',
+  'Torsen T-1, 1986': 'Torsen T-1, 1986',
+  'Планетарний, 2005': 'Planetary, 2005',
+  'Коронний, 2010': 'Crown gear, 2010',
+  'Рушити': 'Launch',
+  'Поділ шестерень': 'Split of the gears',
+  'Міжосьовий STI': 'The STI’s center differential',
+  'Пристрій Audi на шасі STI, модель': 'An Audi device on the STI’s chassis, a model',
+  'Межа розгону від поділу перед : зад': 'Acceleration limit by front : rear split',
+  'Межа розгону тут': 'Acceleration limit here',
+  'Скільки отримує передня вісь': 'What the front axle gets',
+  'Синє: куди пристрій може зсунути поділ. Оранжева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.':
+    'Blue: how far the device can move the split. Orange mark: the best split on this road. Light mark: what the run gave.',
+  'Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини.':
+    'The engine holds {rpm} rpm here, and the clutch lets in a little more torque than the tires can hold.',
+  'Друга причина: поворот': 'The other reason: corners',
+  'Пристрій між осями, поділ і дорогу ця сцена має на панелі приладів.': 'This scene has the device between the axles, the split and the road on its dash.',
+  '{split}, як у STI': '{split}, as in the STI',
+  '{h} м, як у STI': '{h} m, as in the STI',
+  'Стоїть на старті': 'Standing at the start',
+  'Заїзд скінчено. Найдужче тягнуло при {split}: {g} g': 'The run is over. It pulled hardest at {split}: {g} g',
+  'Зараз поділ {split}, розгін {g} g': 'The split now is {split}, the acceleration {g} g',
+  'Зчеплення замикається': 'The clutch is closing',
+  'Блокування вирівнює швидкості осей, і поділ сам іде за навантаженням — близько найкращого, {best}. Навпіл воно не ділить.':
+    'The lock levels the speeds of the axles, and the split follows the load by itself, close to the best one, {best}. It does not halve the torque.',
+  'Блокування вирівнює швидкості осей, і поділ сам іде за тим, що тримають шини: найкращий тут {best}. Навпіл воно не ділить.':
+    'The lock levels the speeds of the axles, and the split follows what the tires hold by itself: the best one here is {best}. It does not halve the torque.',
+  'Пристрій Audi на шасі STI, модель. Шестерні дають передній осі {n} %, а блокування зсуває це від {least} до {most} %.':
+    'An Audi device on the STI’s chassis, a model. The gears give the front axle {n}%, and the locking moves that anywhere from {least} to {most}%.',
+  'Найкращий поділ, {best}, він дістає сам.': 'It reaches the best split, {best}, by itself.',
+  'Найкращий тут {best}, тож пристрій упирається в {limit} %.': 'The best one here is {best}, so the device comes up against its limit of {limit}%.',
+  'Вільні шестерні тримають свій поділ {split}, хоч найкращий тут {best}: вісь на льоду ковзає, а друга не отримує більше. Поставте блокування.':
+    'Open gears keep their split of {split}, though the best one here is {best}: the axle on ice slips, and the other one gets no more. Put in a lock.',
+  'На снігу розгін слабкий, вага лишається спереду, і найкращий поділ зсувається вперед: {best}. Там 50:50 дає {evenG} g, а {own} лише {ownG} g.':
+    'On snow the launch is gentle, the weight stays at the front, and the best split moves forward: {best}. There 50:50 gives {evenG} g and {own} only {ownG} g.',
+  'За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум збігається з {own}; посуньте висоту центра мас.':
+    'With our estimates of the front weight ({phi}%) and of the height of the center of mass ({h} m) the optimum matches {own}; move the height of the center of mass.',
+  'Найкращий поділ тепер {best}: до {bestG} g. {own} дає {ownG} g.': 'The best split is now {best}: up to {bestG} g. {own} gives {ownG} g.',
+  '{split}, найкращий': '{split}, the best',
+  '{split}, шестерні STI': '{split}, the STI’s gears',
+  'як тримають шини': 'as the tires hold',
+  '{least}–{most} %': '{least}–{most}%',
+  'зараз {n} %': 'now {n}%',
+  'рушає': 'starting',
+  'у заїзді {n} %, до {g} g': 'in the run {n}%, up to {g} g',
+  'ще не їхав': 'no run yet',
+  'Межа розгону залежно від поділу. Найкращий поділ {best}, {bestG} g; {own} дає {ownG} g, 50:50 дає {evenG} g.':
+    'Acceleration limit against the split. The best split is {best}, {bestG} g; {own} gives {ownG} g, 50:50 gives {evenG} g.',
+  'Кожен ньютон тяги забирає в осі бічну силу. Поділ із перевагою задньої осі лишає передній більше на поворот, тож під газом авто менше випихається назовні, а завелика перевага вже закручує його.':
+    'Every newton of drive takes lateral force away from an axle. A split that favors the rear leaves the front more of it for the corner, so under power the car runs wide less; too much of a bias already spins it.',
+  'Подивитися в повороті': 'See it in a corner',
 };
