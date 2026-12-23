@@ -8,8 +8,10 @@
 import { BOILING, boilingPoint } from '../src/brakes/fluid.ts';
 import { COLD_MU, WheelFriction } from '../src/brakes/friction.ts';
 import { ALPINE_DESCENT, DESCENT_DISC, runDescent, runTenStops, TEN_STOPS_KERB, TEN_STOPS_MEASURED, vaneShare, type Reading } from '../src/brakes/heat-benchmarks.ts';
-import { FITTED, heatBody } from '../src/brakes/thermal.ts';
+import type { BrakeSpec } from '../src/brakes/spec.ts';
+import { DISC_LIMITS, DUCT_FACTOR, FITTED, heatBody } from '../src/brakes/thermal.ts';
 import { Kmh, Nm, PA_PER_BAR } from '../src/brakes/units.ts';
+import { heatRunOf } from '../src/data/brake-heat.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
 import { carById } from '../src/data/cars.ts';
@@ -106,7 +108,17 @@ const { ends } = TEN_STOPS_MEASURED;
 figure('Ten stops of a light car, loaded, the end', AMS, 'check', end.after, ends.min, ends.max, '°C');
 rows.push({ what: 'The same at the kerb mass', source: 'the patent does not say the load', status: 'none', target: '–', model: `${runTenStops(undefined, { mass: TEN_STOPS_KERB })[9]!.after.toFixed(0)} °C` });
 figure('Ten stops, lost before the last', AMS, 'check', ten[ten.length - 2]!.after - end.before, 20, 40, 'K');
-later('GT4 laps, ducts, 70 % of the pace', 'AP Racing, window of an iron disc', 'crosses 400–600 °C', 'B2c');
+{
+  // The window is of iron, so the car has its iron discs, standard or not.
+  const { spec, options } = brakesOf(GT4)!;
+  const iron = (b: BrakeSpec): boolean => b.front.kind === 'disc' && b.front.material === 'iron';
+  const option = iron(spec) ? null : options.find((o) => iron(o.spec))!.id;
+  const last = (pace: number, airflow: number): number => heatRunOf({ car: GT4, option, tyre: 'semi', run: { kind: 'laps', laps: 8, pace }, heat: { airflow } }).finish().result.laps[7]!.hottest[0];
+  const { window, paint } = DISC_LIMITS;
+  figure('GT4 iron, 8 laps, ducts, 70 % of the limit', 'AP Racing, window of an iron disc', 'check', last(0.7, DUCT_FACTOR), window.from, window.to, '°C');
+  const limit = last(1, 1);
+  rows.push({ what: 'GT4 iron, 8 laps, no ducts, at the limit', source: 'AP Racing, red paint', status: 'check', target: `over ${paint.red} °C`, model: `${limit.toFixed(0)} °C`, ok: limit > paint.red });
+}
 
 {
   const car = carById(E30)!;
