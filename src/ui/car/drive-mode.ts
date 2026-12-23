@@ -244,6 +244,8 @@ export class DriveMode {
   private keptSound = false;
   private starting = false;
   private volume = 0.8;
+  /** The run asked for while the engine is still starting; null: none waits. */
+  private runWait: object | null = null;
   private muted = false;
   private pausedForMute = false;
   private brakePointer = false;
@@ -456,6 +458,7 @@ export class DriveMode {
   leave(): void {
     const model = this.model;
     if (!model) return;
+    this.runWait = null;
     const drive = this.engineDrive!;
     this.carDash.pedal.reset();
     drive.setLoad(null);
@@ -521,6 +524,7 @@ export class DriveMode {
   setRoad(road: DriveRoad): void {
     if (!this.model || !this.drive || road === this.roadKind) return;
     this.roadKind = road;
+    this.runWait = null;
     const drive = this.engineDrive!;
     this.carDash.pedal.reset();
     drive.setLoad(this.loadSpec());
@@ -607,10 +611,14 @@ export class DriveMode {
     this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'gear', gear: name });
   }
 
-  /** The straight's run from a standstill; pressed again during the run, it gives the car back. */
+  /** The straight's run from a standstill; pressed again during the run or while it waits for the engine, it is given up. */
   private async launch(): Promise<void> {
     const drive = this.engineDrive;
     if (!drive || this.roadKind === 'lap') return;
+    if (this.runWait) {
+      this.runWait = null;
+      return;
+    }
     const v = drive.snapshot().vehicle;
     if (v?.launch && v.launch !== 'off') {
       drive.loadCommand({ kind: 'vehicle', action: 'launch', on: false });
@@ -622,12 +630,16 @@ export class DriveMode {
     }
     const state = drive.snapshot().state;
     if (state !== 'running') {
+      // Another road or car, and the button pressed again, end this wait: its run belongs to the car it was asked for.
+      const wait = (this.runWait = {});
       if (state !== 'cranking') await this.toggleIgnition();
       // The engine catches, however late on a busy machine, and settles at idle before the launch.
       const until = performance.now() + CATCH_MS;
       do await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-      while (this.engineDrive === drive && drive.snapshot().state === 'cranking' && performance.now() < until);
-      if (this.engineDrive !== drive || drive.snapshot().state !== 'running') return;
+      while (this.runWait === wait && drive.snapshot().state === 'cranking' && performance.now() < until);
+      if (this.runWait !== wait) return;
+      this.runWait = null;
+      if (drive.snapshot().state !== 'running') return;
     }
     this.carDash.pedal.reset();
     this.brakeSent = -1;
@@ -849,14 +861,16 @@ export class DriveMode {
     };
     // A dual-clutch box shows the gear waiting on the free side too: the swap goes there.
     const waits = !!v.dct && v.dct.waiting !== 'N' && v.gear !== 'N' && v.gear === v.selected;
-    this.carDash.speed(v.speed * 3.6, v.gear !== v.selected ? `${v.gear}→${v.selected}` : waits ? t('{gear}, чекає {next}', { gear: v.gear, next: v.dct!.waiting }) : v.gear);
     set('drive-to100', 'to100', to100 === null ? '—' : t('{s} с', { s: num(to100, 2) }));
+    const timed = to100 !== null && this.roadKind === 'straight' && v.gear === 'N' && v.selected === 'N' && Math.abs(v.speed) < 0.15;
+    this.carDash.speed(v.speed * 3.6, v.gear !== v.selected ? `${v.gear}→${v.selected}` : waits ? t('{gear}, чекає {next}', { gear: v.gear, next: v.dct!.waiting }) : v.gear, timed ? `0–100\n${s.to100}` : '');
     set('drive-stop', 'stop', stopS === null || stopM === null ? '—' : t('{s} с, {m} м', { s: num(stopS, 2), m: num(stopM, 1) }));
     this.carDash.gear(v.selected);
     const phase = v.launch ?? 'off';
-    if (phase !== s.launch) {
-      s.launch = phase;
-      this.carDash.setRun(phase !== 'off' ? t('Перервати') : t('Розгін 0–100–0'), phase !== 'off');
+    const run = this.runWait || phase !== 'off' ? 'on' : 'off';
+    if (run !== s.launch) {
+      s.launch = run;
+      this.carDash.setRun(run === 'on' ? t('Перервати') : t('Розгін 0–100–0'), run === 'on');
     }
     set('drive-caption-text', 'caption', this.captionText(v, phase, running));
   }

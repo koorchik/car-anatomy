@@ -667,6 +667,8 @@ export class CarSection implements Section {
     const target = drillTarget(this.car, system, shown);
     const open = this.$<HTMLAnchorElement>('car-focus-open');
     open.hidden = !target;
+    // Over the drive and the lift the orange action is the dash's (one a screen).
+    open.classList.toggle('primary', this.mode === 'overview');
     if (target) open.href = drillHref(target);
     const where = this.$('car-focus-where');
     where.textContent = target ? whereText(target) : '';

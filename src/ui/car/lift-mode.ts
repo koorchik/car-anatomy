@@ -70,10 +70,10 @@ const PHONE_SLACK = 17;
 /** A stall's or a refused start's caption stays this long, s. */
 const NOTE_S = 6;
 
-// Built once: the dash writes its figures every frame, and toLocaleString with options builds a formatter per call.
 /** The keys the sentences name; none on a touch screen. */
 const KEYS = dashKeys();
 
+// Built once: the dash writes its figures every frame, and toLocaleString with options builds a formatter per call.
 const FORMATS = [0, 1, 2, 3].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
 const num = (v: number, digits = 0): string => FORMATS[digits]!.format(digits ? v : whole(v));
 

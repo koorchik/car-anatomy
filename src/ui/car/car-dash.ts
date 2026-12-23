@@ -127,13 +127,16 @@ export class CarDash {
     this.selector.set(selected);
   }
 
-  /** The speed and the gear engaged, in words ('3→4' while it shifts). */
-  speed(kmh: number, gear: string): void {
+  /**
+   * The speed and the gear engaged, in words ('3→4' while it shifts). `result`: what the mode's run has just shown, which
+   * a phone's readout gives in their place while the car stands, as its own column is past the edge there.
+   */
+  speed(kmh: number, gear: string, result = ''): void {
     this.speedo.update(kmh, gear);
-    const now = `${speedText(kmh)}|${gear}`;
+    const now = result || `${speedText(kmh)}|${gear}`;
     if (now === this.now) return;
     this.now = now;
-    this.action.setNow(`${speedText(kmh)} ${t('км/год')}\n${gear}`);
+    this.action.setNow(result || `${speedText(kmh)} ${t('км/год')}\n${gear}`);
   }
 
   /** Whether the engine runs, as the start button shows it. */
@@ -159,7 +162,6 @@ export class CarDash {
   /** The mode's run goes, and its button gives it up (`label`), or it waits to be asked for. */
   setRun(label: string, on: boolean): void {
     this.action.setLabel(label, on);
-    this.run?.setAttribute('aria-pressed', String(on));
   }
 
   get engineOn(): boolean {
