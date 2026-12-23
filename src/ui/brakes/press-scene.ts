@@ -277,14 +277,13 @@ export class PressScene implements SceneBody {
     this.fullStop = new PedalChain(pressSpec(this.own, { ...this.factory, pedal: setup.pedal }), this.car).footAsking(1);
     if (stood) this.held = this.fullStop;
     const key = JSON.stringify([setup.pedal, setup.circuits, setup.pistonFrontMm, setup.pistonRearMm]);
+    // Whatever waits was for the setup before this one, even where the slider has come back to what stands.
+    if (this.rebuildAt !== null) window.clearTimeout(this.rebuildAt);
+    this.rebuildAt = null;
     if (key !== this.built) {
-      if (this.rebuildAt !== null) window.clearTimeout(this.rebuildAt);
-      const build = (): void => {
-        this.rebuildAt = null;
-        this.build(key);
-      };
-      if (atOnce) build();
-      else this.rebuildAt = window.setTimeout(build, REBUILD_AFTER_MS);
+      this.rebuildAt = null;
+      if (atOnce) this.build(key);
+      else this.rebuildAt = window.setTimeout(() => this.build(key), REBUILD_AFTER_MS);
     }
     this.written = NaN;
     this.writePanel();
