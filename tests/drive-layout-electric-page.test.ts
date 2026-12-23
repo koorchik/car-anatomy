@@ -6,12 +6,15 @@ import { layoutRecords, hasMotors, electricRecords } from '../src/data/electric-
 import { ELECTRIC_ARTICLE } from '../src/data/drive-layouts/electric.ts';
 import { cgHeightOf, scenesOf } from '../src/data/drive-layouts.ts';
 import { ElectricFlow } from '../src/drive-layout/electric-flow.ts';
+import { planElectric } from '../src/scene/driveline/electric-plan.ts';
+import type { SceneVoice } from '../src/ui/drivetrains/layout/voice.ts';
 import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
 
 vi.stubGlobal('document', { createElement: () => ({ style: {}, getContext: () => null }) });
 
 const { electricStrip, electricStripSvg } = await import('../src/ui/drivetrains/layout/electric-strip.ts');
 const { shareText } = await import('../src/ui/drivetrains/layout/electric-figures.ts');
+const { MotorVoice } = await import('../src/ui/drivetrains/layout/motor-voice.ts');
 const { sceneModule } = await import('../src/ui/drivetrains/layout/scenes.ts');
 const { pageLinks } = await import('../src/ui/drivetrains/layout/links.ts');
 const { layoutArticleHtml } = await import('../src/ui/drivetrains/layout/article.ts');
@@ -86,6 +89,26 @@ describe('the words of the page', () => {
     for (const figure of ['219', '137', '326', '180', '431']) expect(html).toContain(figure);
     expect(html).not.toContain('2000 об/хв');
     expect(pageLinks(records).map((l) => l.id)).toEqual(['motors', 'differential']);
+  });
+});
+
+describe('the motors’ voice', () => {
+  it('says both motors at the speeds they turn at, with the gears the 3D draws, at the pace of the picture', () => {
+    const flow = flowOf();
+    flow.go(true);
+    flow.advance(3);
+    const plan = planElectric(records);
+    const said: Array<{ tones: readonly unknown[]; pace: number }> = [];
+    const voice = { rig: () => {}, motors: (tones: readonly unknown[], pace: number) => void said.push({ tones, pace }) } as unknown as SceneVoice;
+    const motors = new MotorVoice(records.driveline, plan as never);
+    motors.say(voice, flow.rig, 0.2);
+    expect(said).toEqual([{ tones: motors.tones, pace: 0.2 }]);
+    motors.tones.forEach((tone, a) => {
+      const turns = flow.rig.motor(a as 0 | 1)!.omega / (2 * Math.PI);
+      expect(turns).toBeGreaterThan(10);
+      expect(tone.meshHz[0]).toBeCloseTo(plan.motors[a as 0 | 1]!.first.teeth[0] * turns, 3);
+      expect(tone.coast).toBe(0);
+    });
   });
 });
 
