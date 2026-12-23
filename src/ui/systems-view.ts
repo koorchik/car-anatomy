@@ -153,6 +153,7 @@ export class SystemsView {
         const room = parseFloat(style.maxWidth) - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.borderLeftWidth) || 0) - (parseFloat(style.borderRightWidth) || 0);
         const aside = !phone?.matches && needed > room;
         tool.classList.toggle('aside', aside);
+        // The row's own --dash-h: the shell writes it on the body, which the root does not see.
         const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
         root.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
       };

@@ -636,8 +636,9 @@ export class Shell {
       const head = el.resultsPanel.querySelector('.results-head h2');
       if (head) head.textContent = leftLabel();
     }
-    // The one place that sets the dash's height: a page asks for it in its layout, and the next page's replaces it.
-    css.setProperty('--dash-h', `${sizes.dash}px`);
+    // The one place that sets the dash's height: a page asks for it in its layout, and the next page's replaces it. On
+    // the body itself, over any rule a page's class on the body might bring.
+    document.body.style.setProperty('--dash-h', `${sizes.dash}px`);
     css.setProperty('--left-w', `${leftW}px`);
     el.panel.classList.toggle('closed', !this.open.right);
     // A closed panel slides out of sight but stays in the page: inert keeps the keyboard and screen readers out of it.
