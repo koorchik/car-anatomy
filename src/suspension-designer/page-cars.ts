@@ -17,6 +17,7 @@ import { BAR_TYPICAL_MM, catalogueChassis } from './catalogue.ts';
 import { heaveTwin } from './beam-page.ts';
 import { cornerSprungKg, resolveChassis } from './constraints.ts';
 import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
+import { onTyre } from './tyre-fit.ts';
 import type { SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
 import { axleOf, designOf, isDriven, isSolid, withAxle, type AxleEnd, type AxleParams, type ChassisDesign, type DesignLayout, type Drive } from './design.ts';
 
@@ -48,11 +49,8 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
   const i = end === 'F' ? 0 : 1;
   const size = parseTyreSize(f.tyres[i]);
   let a: AxleParams = {
-    ...typicalAxle(f.layouts[i], end),
+    ...onTyre(typicalAxle(f.layouts[i], end), { tyreWidthMm: size.widthMm, tyreAspect: size.aspect, rimIn: size.rimIn }),
     trackMm: f.trackMm[i],
-    tyreWidthMm: size.widthMm,
-    tyreAspect: size.aspect,
-    rimIn: size.rimIn,
     barMm: (f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end] : 0,
   };
   const knuckle = end === 'F' ? (f.knuckle ?? 'plain') : 'plain';
@@ -170,8 +168,8 @@ export function independentTwin(design: ChassisDesign, end: AxleEnd): ChassisDes
   const a = axleOf(design, end);
   if (!isSolid(a.layout)) return design;
   const layout: DesignLayout = end === 'R' ? 'multilink' : 'double-wishbone';
-  const keep = { trackMm: a.trackMm, tyreWidthMm: a.tyreWidthMm, tyreAspect: a.tyreAspect, rimIn: a.rimIn, barMm: a.barMm, barWallMm: a.barWallMm, unsprungKg: 40 };
-  return resolveChassis(withAxle(design, end, { ...typicalAxle(layout, end), ...keep }));
+  const keep = { trackMm: a.trackMm, barMm: a.barMm, barWallMm: a.barWallMm, unsprungKg: 40 };
+  return resolveChassis(withAxle(design, end, { ...onTyre(typicalAxle(layout, end), a), ...keep }));
 }
 
 /** The solid axle at one end of a design, as the catalogue builds it. Throws when that axle is independent. */

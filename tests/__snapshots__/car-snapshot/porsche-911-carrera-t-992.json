@@ -198,8 +198,8 @@
     ],
     "rear.left.damperTop": [
       -2.5212,
-      0.4726,
-      0.5131
+      0.4684,
+      0.5529
     ],
     "rear.left.diffOutput": [
       -2.449,
@@ -218,8 +218,8 @@
     ],
     "rear.right.damperTop": [
       -2.5212,
-      -0.4726,
-      0.5131
+      -0.4684,
+      0.5529
     ],
     "rear.right.diffOutput": [
       -2.449,

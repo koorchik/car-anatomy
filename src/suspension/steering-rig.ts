@@ -8,7 +8,8 @@
 // Turning circles. A front wheel rolls without slip about the point where its own axis (the line square to its heading
 // through its contact patch) meets the rear axle's line, the rear wheels being unsteered: at steer δ that point is
 // L·cot δ to the side of the wheel and L/sin δ away. The two front wheels share a centre only with full Ackermann; with
-// less each has its own, and the outer one's circle is the car's turning circle (turningCircleM).
+// any other share each has its own, and the car turns about one between them, both front tyres scrubbing a little
+// (turning-circle.ts).
 //
 // Split μ. The left wheels are on ice and every wheel brakes at its own limit, so the right side brakes harder and the
 // car yaws to the right whatever the steering does. The brakes' moment about the steering axes (splitMuSteer) turns the
@@ -98,7 +99,7 @@ export class SteeringRig {
     this.beam = st instanceof SteeredBeam ? st : null;
     this.corner = st instanceof SteeredBeam ? null : st;
     this.thetaLock = perf.turnsLockToLock * Math.PI;
-    this.halfTrackM = this.beam ? spec.front.axle.wheelCentre[1] : this.corner!.design.contactY;
+    this.halfTrackM = this.kin.halfTrackM;
     this.rest = this.beam ? this.beam.axle.rest() : null;
   }
 

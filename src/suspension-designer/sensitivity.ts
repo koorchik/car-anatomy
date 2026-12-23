@@ -16,7 +16,7 @@ import { paramRange, type NumericKey } from './constraints.ts';
 import type { ChassisDesign, DesignKey } from './design.ts';
 import { controlsFor, axleControl, type ChassisControl } from './controls.ts';
 import { editChassis } from './edit.ts';
-import { ackermannShown, springRateNm, chassisToSpec } from './to-spec.ts';
+import { autoShown, springRateNm, chassisToSpec } from './to-spec.ts';
 import { withDesignOnlyGeometry } from './geometry.ts';
 
 const DEG = 180 / Math.PI;
@@ -128,12 +128,12 @@ const MODEL: SensitivityModel<ChassisDesign> = {
   edit: (d, patch) => withDesignOnlyGeometry(() => editChassis(d, patch)),
 };
 
-/** The value a control shows now: a number, the typical spring's rate when the design keeps it, or the Ackermann share
- *  of the template's arms. */
+/** The value a control shows now: a number, the typical spring's rate when the design keeps it, the direction of the
+ *  template's steering arms, or the car's own lock. */
 function shownValue(d: ChassisDesign, control: ChassisControl): unknown {
   const v = (d as unknown as Record<string, unknown>)[control.key];
   if (v !== null) return v;
-  if (control.kind === 'auto') return Math.round(ackermannShown(d) * 1000) / 1000;
+  if (control.kind === 'auto') return Math.round(autoShown(d, control.key) * 1000) / 1000;
   if (control.kind !== 'spring') return v;
   const axle = axleControl(control.key);
   return axle ? Math.round(springRateNm(d, axle[0])) / 1000 : v;

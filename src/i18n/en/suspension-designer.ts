@@ -2,8 +2,8 @@
 // diagnoses and the character of the ride (diagnostics.ts), and the figures of "what this changes" (sensitivity.ts). The
 // model of the chassis itself holds no text; the page of the designer (P8c) registers this with its own words.
 export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
-  'Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові.':
-    'A real car from the catalog: layout, masses and dimensions from the maker; the hardpoints, springs and shock absorbers are typical.',
+  'Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число керма теж, де воно відоме, а решта керма типова.':
+    'A real car of the catalog: layout, masses and dimensions from the maker, but typical hardpoints, springs and dampers. The turning circle is the published one, so is the steering ratio where it is known, and the rest of the steering is typical.',
   'Комфортний седан': 'Comfortable sedan',
   "Задній привід, подвійні важелі спереду й багаторичажна ззаду, м'які амортизатори.":
     'Rear-wheel drive, double wishbones in front and a multilink at the rear, soft shock absorbers.',
@@ -108,6 +108,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Гальмування жорстке на кермі': 'Braking feels stiff',
   'Анти-клювання {pct} %: кузов майже не опускається на гальмах, зате гальмівна сила йде через важелі, і підвіска на гальмах жорсткішає.':
     '{pct} % anti-dive: the body barely dips under braking, but the braking force goes through the arms and the suspension stiffens.',
+  'Так виходить у типової стійки моделі (її точки виміряла JTEKT на іншому авто). Справжніх точок цього авто модель не знає.':
+    'This comes from the model’s typical strut (JTEKT measured its points on another car). The model does not know this car’s real points.',
   'Зменш нахил осей важелів у боковому виді.': 'Reduce the tilt of the arm axes in side view.',
   'Нервова задня вісь': 'A nervous rear axle',
   'Задні колеса стоять із розходженням {deg}°: задня вісь підрулює сама від найменшого збурення.':
@@ -116,6 +118,10 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Шарнір піввісі виходить за межу': 'A half-shaft joint goes past its limit',
   'На повному ході кут або осьовий хід шарніра піввісі {axle} перевищує межу виробника: шарнір зноситься або заклинить.':
     'At full travel the angle or plunge of a half-shaft joint {axle} exceeds the maker\'s limit: the joint will wear out or bind.',
+  'Шарнір піввісі на межі':
+    'Half-shaft joint at its limit',
+  'На типовій геометрії моделі шарнір піввісі {axle} на повному ході бере {pct} % дозволеного виробником кута або осьового ходу. Справжніх точок підвіски цього авто модель не знає, тож це про типову геометрію, а не про саме авто.':
+    'On the model’s typical geometry the half-shaft joint {axle} uses {pct}% of the maker’s allowed angle or plunge at full travel. The model does not know this car’s real suspension points, so this is about the typical geometry, not the car itself.',
   'Посунь внутрішній шарнір так, щоб піввісь стала довшою й рівнішою.':
     'Move the inner joint so that the half-shaft gets longer and straighter.',
   'м’яка й плавна': 'soft and smooth',
@@ -216,6 +222,14 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'помітних змін немає': 'no visible change',
   'типова': 'typical',
   'як у шаблоні': 'as in the template',
+  'за розворотом авто':
+    'from the car’s turning circle',
+  'За розворотом авто':
+    'From the car’s turning circle',
+  'типовий':
+    'typical',
+  'Типовий':
+    'Typical',
   'немає': 'none',
   'суцільний': 'solid',
   'Межа: {why}': 'Limit: {why}',
@@ -248,7 +262,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'кг': 'kg',
   'Авто-донор': 'Donor car',
   'Маса з водієм': 'Mass with driver',
-  'Більша маса м’якше сідає на ті самі пружини: частота кузова падає, гальмівний шлях і перенесення ваги ростуть.': 'More mass sits softer on the same springs: the body frequency drops, the braking distance and the weight transfer grow.',
+  'Поки пружина «типова», модель добирає її до нової маси, тож частота кузова майже не змінюється. Задай жорсткість сам, і важче авто гойдатиметься повільніше. Шину модель теж добирає під вагу авто, тому зчеплення й гальмівний шлях змінюються мало.':
+    'While the spring is “typical”, the model fits it to the new mass, so the body frequency hardly changes. Set the rate yourself, and a heavier car bounces more slowly. The model also fits the tire to the car’s weight, so grip and braking distance change little.',
   'Частка маси спереду': 'Front weight share',
   'Скільки ваги лежить на передній осі. Важкий перед зазвичай дає недостатню поворотність.': 'How much of the weight is on the front axle. A heavy front usually means understeer.',
   'Висота центра мас': 'Center of mass height',
@@ -289,7 +304,7 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Висота внутрішніх опор нижнього важеля': 'Lower arm inner pivot height',
   'Опори вище кульової опори піднімають центр крену.': 'Pivots above the ball joint raise the roll center.',
   'Висота нижньої кульової опори': 'Lower ball joint height',
-  'Висота нижньої кульової опори над дорогою.': 'The height of the lower ball joint above the road.',
+  'Висота нижньої кульової опори над дорогою. Більша шина піднімає її разом із маточиною.': 'The height of the lower ball joint above the road. A taller tire lifts it together with the hub.',
   'Висота верхньої кульової опори': 'Upper ball joint height',
   'Висота верхньої кульової опори над дорогою. Відстань між опорами — це «висота кулака».': 'The height of the upper ball joint above the road. The distance between the joints is the “knuckle height”.',
   'Нахил осей важелів збоку': 'Arm axes side angle',
@@ -368,9 +383,9 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Довше плече робить той самий стабілізатор м’якшим.': 'A longer lever makes the same bar softer.',
   'Колесо, гальмо, кулак і частина важелів. Що легше, то краще колесо тримає дорогу на нерівностях.': 'The wheel, the brake, the knuckle and part of the arms. The lighter, the better the wheel holds the road over bumps.',
   'Ширина шини': 'Tire width',
-  'Ширина профілю шини.': "The tire's section width.",
+  'Ширина профілю шини. Разом із нею росте й висота боковини.': "The tire's section width. The sidewall grows taller with it.",
   'Висота профілю': 'Aspect ratio',
-  'Висота боковини як частка ширини.': 'The sidewall height as a share of the width.',
+  'Висота боковини як частка ширини. Вища шина піднімає маточину, а з нею й опори важелів, тож нахил важелів не змінюється.': 'The sidewall height as a share of the width. A taller tire lifts the hub and the arms’ joints with it, so the arms keep their angle.',
   'Діаметр колісного диска': 'Wheel diameter',
   'Більший диск лишає більше місця гальму й кульовим опорам.': 'A larger wheel leaves more room for the brake and the ball joints.',
   'Гальма біля диференціала': 'Inboard brakes',
@@ -385,8 +400,16 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'У скільки разів механізм гостріший біля упору, ніж у нулі. 1 — стале число.': 'How many times sharper the gear is near the lock than at center. 1 is a constant ratio.',
   'Підсилювач': 'Power steering',
   'Без підсилювача кермо важке на місці; підсилювач знімає більшу частину зусилля.': 'Without power assistance the steering is heavy when parked; the assistance takes most of the effort.',
-  'Частка Аккермана': 'Ackermann share',
-  'Наскільки внутрішнє колесо повертає більше за зовнішнє: 100 % — обидва котяться навколо одного центра.': 'How much more the inner wheel steers than the outer one: 100% means both roll around one center.',
+  'Напрям рульових важелів':
+    'Steering arm direction',
+  'Куди дивляться рульові важелі: 100 % — точно на середину задньої осі, 0 — уздовж авто. Що ближче до 100 %, то більше внутрішнє колесо повертає за зовнішнє. Справжню частку Аккермана на упорі модель міряє окремо, і зазвичай вона менша, а в багаторичажної спереду навіть від’ємна.':
+    'Where the steering arms point: 100% is exactly at the middle of the rear axle, 0 is straight along the car. The closer to 100%, the more the inner wheel turns than the outer. The real Ackermann share at full lock is measured separately and is usually lower, on a multilink front even negative.',
+  'Кут повного повороту': 'Full-lock angle',
+  'На скільки повертається колесо, яке на упорі повернуте більше. Авто котиться навколо центра між осями обох передніх коліс, тож коло залежить від кутів обох. Для авто з опублікованим розворотом кут виведено з нього, для решти він типовий.':
+    'How far the wheel that turns more goes at full lock. The car rolls around a center between the axes of both front wheels, so the circle depends on both angles. For a car with a published turning circle the angle comes from it; for the rest it is typical.',
+  'Висота кульового шарніра тяги': 'Tie rod end height',
+  'Висота шарніра рульової тяги або тяги сходження на кулаку. Береться з типової геометрії й піднімається разом із маточиною на більшій шині.':
+    'The height of the steering tie rod’s or toe link’s joint on the knuckle. It comes from the typical geometry and rises with the hub on a taller tire.',
   'Нахил поздовжньої тяги': 'Drag link angle',
   'Нахил тяги від сошки до кулака в виді спереду. Коли він не збігається з тягою Панара, міст підрулює на ході.': 'The angle of the link from the pitman arm to the knuckle seen from the front. When it differs from the Panhard rod, the axle steers over its travel.',
   'Передній': 'Front',
@@ -437,6 +460,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'шина від 0,5 до 0,85 м заввишки': 'a tire from 0.5 to 0.85 m tall',
   'вихід диференціала не ближче 60 мм до осі авто й з місцем для піввісі': 'the differential output no closer than 60 mm to the centerline and with room for the half-shaft',
   'частота кузова від 0,6 до 6 Гц': 'a body frequency from 0.6 to 6 Hz',
+  'далі гнеться вже шина, а не пружина':
+    'past this the tire flexes, not the spring',
   'кути досить легкі, щоб авто стояло на пружинах': 'corners light enough for the car to stand on its springs',
   'у хитного моста немає регулювання': 'a swing axle has no adjustment',
   'кут осі задає сама компоновка': 'the layout itself sets the axis angle',
