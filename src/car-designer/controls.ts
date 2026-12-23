@@ -177,7 +177,7 @@ export function buildControls(b: CarBuild): BuildControl[] {
       options: (x) => {
         const car = donorById(x.donor)!;
         return [
-          ['donor', t('Власна коробка авто')],
+          ['donor', t('Заводська коробка цього авто')],
           ...gearboxChoices(car).filter((id) => id !== car.gearbox).map((id): [string, string] => [id, gearboxName(id)]),
           ['ideal', t('Ідеальна коробка')],
           ...(x.gearbox && 'design' in x.gearbox ? [['design', x.gearbox.design.name || t('Коробка з конструктора')] as [string, string]] : []),
@@ -213,7 +213,7 @@ export function buildControls(b: CarBuild): BuildControl[] {
     {
       kind: 'choice', id: 'driveline', group: 'driveline', label: t('Ведучі колеса'), applies: (x) => designable(x.donor),
       options: (x) => [
-        ['donor', t('Власний привід авто')],
+        ['donor', t('Заводський привід цього авто')],
         ...plainDrives(x).map((driven): [string, string] => [driven, DRIVEN_NAMES[driven]]),
         ...(x.driveline && drivelineOption(x) === 'design' ? [['design', t('Свій: {name}', { name: drivelineName(x.driveline) })] as [string, string]] : []),
       ],
@@ -230,7 +230,7 @@ export function buildControls(b: CarBuild): BuildControl[] {
     {
       kind: 'choice', id: 'suspension', group: 'suspension', label: t('Підвіска'),
       options: (x) => [
-        ['donor', t('Власна підвіска авто')],
+        ['donor', t('Заводська підвіска цього авто')],
         ...CHASSIS_CATALOGUE.filter((e) => e.id !== x.donor).map((e): [string, string] => [e.id, CARS[e.id]?.name ?? e.id]),
         ...(x.suspension && 'design' in x.suspension ? [['design', t('Підвіска з конструктора')] as [string, string]] : []),
       ],

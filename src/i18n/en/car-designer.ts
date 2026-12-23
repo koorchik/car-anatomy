@@ -7,12 +7,12 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Донор': 'Donor car',
   'Коробка передач': 'Transmission',
   'Двигун із конструктора': 'Engine from the designer',
-  'Власна коробка авто': "The car's own transmission",
+  'Заводська коробка цього авто': "This car's factory transmission",
   'Ідеальна коробка': 'Ideal transmission',
   'Коробка з конструктора': 'Transmission from the designer',
   'Число передач': 'Number of gears',
   'Розкид передач': 'Gear spread',
-  'Власна підвіска авто': "The car's own suspension",
+  'Заводська підвіска цього авто': "This car's factory suspension",
   'Підвіска з конструктора': 'Suspension from the designer',
   'Розмір шин ведучої осі': 'Tire size on the driven axle',
   'Розмір задніх шин': 'Rear tire size',
@@ -20,7 +20,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Задній диференціал': 'Rear differential',
   'Передній диференціал': 'Front differential',
   'Ведучі колеса': 'Driven wheels',
-  'Власний привід авто': "The car's own",
+  'Заводський привід цього авто': "This car's factory drivetrain",
   'Усі колеса, вільний міжосьовий': 'All wheels, open center differential',
   'Свій: {name}': 'Designed: {name}',
   'Частка моменту на передню вісь': 'Share of the torque to the front axle',
@@ -37,21 +37,21 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'В посиланні авто «{id}», якого немає серед донорів. Збірка починається з Civic Type R.':
     'The link names the car "{id}", which is not among the donor cars. The build starts from the Civic Type R.',
   'Такого двигуна немає': 'No such engine',
-  'Двигуна «{id}» немає в каталозі, тож в авто стоїть його власний.': 'The engine "{id}" is not in the catalog, so the car keeps its own.',
+  'Двигуна «{id}» немає в каталозі, тож в авто стоїть його заводський.': 'The engine "{id}" is not in the catalog, so the car keeps its own.',
   'Такої коробки немає': 'No such transmission',
-  'Коробки «{id}» немає серед тих, що пасують цьому авто, тож стоїть його власна.':
+  'Коробки «{id}» немає серед тих, що пасують цьому авто, тож стоїть його заводська.':
     'The transmission "{id}" is not among those that fit this car, so it keeps its own.',
   'Коробку замінено': 'Transmission replaced',
-  'Коробка такої будови цьому авто не підійде: стоїть власна коробка авто.':
+  'Коробка такої будови цьому авто не підійде: стоїть заводська коробка авто.':
     'A transmission of this type does not suit this car: the car keeps its own.',
-  'Коробка для поздовжнього двигуна не стане біля поперечного: стоїть власна коробка авто.':
+  'Коробка для поздовжнього двигуна не стане біля поперечного: стоїть заводська коробка авто.':
     'A transmission made for a longitudinal engine does not fit a transverse one: the car keeps its own.',
-  'Коробка для поперечного двигуна не стане за поздовжнім: стоїть власна коробка авто.':
+  'Коробка для поперечного двигуна не стане за поздовжнім: стоїть заводська коробка авто.':
     'A transmission made for a transverse engine does not fit behind a longitudinal one: the car keeps its own.',
-  'Двовальна коробка з головною передачею в картері не стане за поздовжнім двигуном спереду: стоїть власна коробка авто.':
+  'Двовальна коробка з головною передачею в картері не стане за поздовжнім двигуном спереду: стоїть заводська коробка авто.':
     "A two-shaft transmission with the final drive in its case does not fit behind a front longitudinal engine: the car keeps its own.",
   'Такої підвіски немає': 'No such suspension',
-  'Підвіски «{id}» немає в каталозі, тож стоїть власна підвіска авто.': 'The suspension "{id}" is not in the catalog, so the car keeps its own.',
+  'Підвіски «{id}» немає в каталозі, тож стоїть заводська підвіска авто.': 'The suspension "{id}" is not in the catalog, so the car keeps its own.',
   'Шини не прочитано': 'Tires not read',
   'Розмір шин у посиланні не прочитався, тож стоять шини авто.': "The tire size in the link could not be read, so the car keeps its own tires.",
   'Привід не прочитано': 'Driveline not read',
@@ -168,7 +168,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   '{value} с': '{value} s',
   '{value} км/год': '{value} km/h',
   '{value} кг': '{value} kg',
-  'власна коробка': 'its own transmission',
+  'заводська коробка': 'factory transmission',
   'коробка з іншого авто': 'a transmission from another car',
   'коробка з конструктора': 'a transmission from the designer',
   'ідеальна коробка': 'an ideal transmission',
