@@ -17,6 +17,7 @@ const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), s
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
 const { CarAssembly } = await import('../src/scene/car/assembly.ts');
+const { designFromPath } = await import('../src/ui/drivetrains/designer/route.ts');
 const { systemCards } = await import('../src/ui/car/cards.ts');
 const { withDesignedDrive } = await import('../src/ui/car/designed-cards.ts');
 const { drawCalls } = await import('../src/scene/car/detail.ts');
@@ -111,7 +112,7 @@ describe('a designed drive in 3D (stage V9c)', () => {
       const p = evaluateBuild(resolveBuild({ donor: id, driveline: { design: resolveDriveline({ ...factoryDesign(id), ...patch }) } }));
       const { inputs, driveline } = driveAssembly(p);
       const model = new CarAssembly(inputs());
-      return withDesignedDrive(systemCards({ ...p.donor, drive: model.car.drive }, model), model, driveline!);
+      return withDesignedDrive(systemCards({ ...p.donor, drive: model.car.drive }, model), model, driveline!.name);
     };
     const both = cards('porsche-718-cayman-gt4', { driven: 'both', cls: 'coupling' });
     expect(both['final-drive'].kind).toBe('повний привід через муфту');
@@ -119,6 +120,35 @@ describe('a designed drive in 3D (stage V9c)', () => {
     expect(both['front-suspension'].text).not.toContain('піввісей до них немає');
     expect(cards('subaru-wrx-sti-va', { driven: 'front' })['final-drive'].text).toContain('лише вісь біля коробки');
     expect(cards('porsche-718-cayman-gt4', { driven: 'front' })['final-drive'].text).toContain('далека від коробки');
+  });
+
+  it('turns the shaft ahead of a clutch on the far axle with the near wheels, and one behind centre gears with the far ones', () => {
+    const shaftTurn = (cls: 'coupling' | 'permanent', near: number, far: number): number => {
+      const p = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', driveline: { design: resolveDriveline({ ...factoryDesign('civic-type-r-fk8'), driven: 'both', cls, centreDevice: 'open' }) } }));
+      const line = new CarAssembly(assemblyInputs(p)!).lineModel!;
+      line.turn([near, near], [far, far]);
+      let turn = NaN;
+      line.group.traverse((o) => {
+        if (o.userData.part === 'gbx-awd-prop-rear') turn = o.parent!.rotation.z;
+      });
+      return turn / line.farRatio;
+    };
+    // The front wheels spin while the rear ones stand: the clutch slips at the rear axle's nose, behind the shaft.
+    expect(shaftTurn('coupling', 0.5, 0)).toBeCloseTo(0.5, 6);
+    expect(shaftTurn('permanent', 0.5, 0)).toBeCloseTo(0, 6);
+    expect(shaftTurn('permanent', 0, 0.5)).toBeCloseTo(0.5, 6);
+  });
+
+  it('leads from its cards to its own design, which two drives that look alike do not share', () => {
+    const at = (couplingNm: number) => {
+      const design = resolveDriveline({ ...factoryDesign('civic-type-r-fk8'), driven: 'both', cls: 'coupling', couplingNm });
+      const { key, driveline } = driveAssembly(evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', driveline: { design } })));
+      expect(designFromPath(driveline!.target.path)).toEqual(design);
+      expect(driveline!.target).toMatchObject({ section: 'drivetrains', page: 'designer', query: { car: 'civic-type-r-fk8' } });
+      return key;
+    };
+    expect(at(900)).toBe(at(700));
+    expect(driveAssembly(evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8' }))).driveline).toBeNull();
   });
 
   it('is drawn anew for another drive, not for a stronger clutch', () => {

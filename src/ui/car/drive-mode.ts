@@ -571,7 +571,7 @@ export class DriveMode {
       centre = ` ${t('{name} має {levels} (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка. Автоматичного режиму й механічного самоблока, що стоїть поруч у міжосьовому, в моделі немає.', { name: levels.name, levels: count, nm: num(levels.clutchNm) })}`;
     }
     if (this.choice?.kind !== 'build') return `${base}${centre}`;
-    const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
+    const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг із водієм.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
     const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';
     const axles = perf.build.driveline;
     const driven = axles ? t('Привід збірки: {name}.', { name: drivelineName(axles) }) : '';

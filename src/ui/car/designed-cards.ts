@@ -1,4 +1,4 @@
-// The cards of the final drive and the shafts of a build whose drive its maker never made (stage V9c), in place of the
+// The cards of the final drive and the shafts of a build on a drive that is not its donor's (stage V9c), in place of the
 // donor's: they say what the 3D shows, which stands where the drivetrain designer puts it (car-designer/designed-drive.ts).
 
 import { t } from '../../i18n/t.ts';
@@ -9,7 +9,7 @@ import type { SystemCard } from './cards.ts';
 /** The donor's cards with the build's drive in them; `name`: the drive in a phrase (driveline-words.ts). */
 export function withDesignedDrive(cards: Record<CarSystem, SystemCard>, assembly: CarAssembly, name: string): Record<CarSystem, SystemCard> {
   const line = assembly.lineModel?.line;
-  const note = t('Де стоять ці деталі, оцінено за розмірами авто: виробник такого приводу не робив.');
+  const note = t('Де стоять ці деталі, оцінено за розмірами авто: це привід із конструктора, а не заводський.');
   const finalDrive: SystemCard = {
     ...cards['final-drive'],
     kind: name,

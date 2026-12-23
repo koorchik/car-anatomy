@@ -20,6 +20,8 @@ import { transaxleSwapJoint } from '../vehicle/gearbox-place.ts';
 import { designedDrive, drawsDrive } from './designed-drive.ts';
 import { drawnDesignOf } from './driveline.ts';
 import { drivelineName } from './driveline-words.ts';
+import { drivelineDrill } from './routes.ts';
+import type { SystemTarget } from '../vehicle/car-systems.ts';
 import type { CarPerformance } from './evaluate.ts';
 
 /** Why a build has no 3D, or null when it has one. */
@@ -103,9 +105,17 @@ export function assemblyKey(p: CarPerformance): string {
  * gearbox and the halfshafts' inner joints there too, keyed by assemblyKey. A rotary engine is not drawn in a car yet:
  * the donor stands there as made, and the drive's caption says so.
  */
-export function driveAssembly(p: CarPerformance): { key: string; inputs: () => CarInputs; driveline: string | null } {
+export function driveAssembly(p: CarPerformance): DriveAssembly {
   if (p.engine.engine.isRotary) return { key: `${p.donor.id}|as-made`, inputs: () => carInputs(p.donor.id), driveline: null };
   const { driveline } = p.build;
-  // The name of a drive the 3D shows and the donor never had, for the cards of its parts.
-  return { key: assemblyKey(p), inputs: () => assemblyInputs(p)!, driveline: driveline && drawsBuildDrive(p) ? drivelineName(driveline) : null };
+  return { key: assemblyKey(p), inputs: () => assemblyInputs(p)!, driveline: driveline && drawsBuildDrive(p) ? { name: drivelineName(driveline), target: drivelineDrill(p) } : null };
+}
+
+/** What the drive mode puts on the stage for a build. */
+export interface DriveAssembly {
+  key: string;
+  inputs: () => CarInputs;
+  /** A drive the 3D shows and the donor never had, for the cards of its parts: its name, and where they lead. The key
+   *  does not tell two such drives apart that look alike, so the target belongs to the showing and not to the model. */
+  driveline: { name: string; target: SystemTarget } | null;
 }
