@@ -12,7 +12,7 @@
 // own: Subaru's service manual of the 2008 STI, whose six-speed box is of the same family (6MT-2, "Specification"), gives a transfer
 // gear of 1.103 ahead of the propshaft and a hypoid of 3.545, together 3.910 [that the 2015 car kept them is our reading].
 // The record folds the two into the front's 3.90: the 0.3 % they differ by is left out, like the tyres' own difference, and in the
-// model the propshaft turns 1.103 times slower than in the car, with a torque as much greater.
+// model the propshaft turns as fast as the gearbox's output, 1.10 times faster than in the car, with a torque as much smaller.
 //
 // The dynamics are estimates until a workshop manual gives the sizes: a 240 mm dry clutch; the front drive pinion
 // shaft inside the gearbox as a 32 × 6 mm tube 0.35 m long; a two-piece 63.5 × 1.6 mm propshaft with a centre bearing
