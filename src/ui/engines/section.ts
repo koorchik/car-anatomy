@@ -69,7 +69,6 @@ export class EnginesSection implements Section {
   onDesigner = false;
   reducedMotion = false;
   private shake = 0.45;
-  /** True while the audio thread is loading after the first press of the start button. */
   /** The freeze the camera has gone home for (see TimeControl.frozen). */
   private homedFor: FreezeOptions | null = null;
   /** Between leave() and the next enter(): another section is shown. */
