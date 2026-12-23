@@ -22,7 +22,12 @@ describe('a stop on gravel', () => {
   });
 
   it.each(['dry', 'wet'] as const)('and shorter on a %s road', (surface) => {
-    for (const id of CARS) expect(antiLockLonger(brakeChassis(id), surface), id).toBeLessThan(0);
+    for (const id of CARS) {
+      const share = antiLockLonger(brakeChassis(id), surface);
+      // The short, tall LuAZ goes over its nose there under this ideal anti-lock (docs/brake-model.md): no stop to compare.
+      if (id === 'luaz-969m' && surface === 'dry') expect(share, id).toBeNaN();
+      else expect(share, id).toBeLessThan(0);
+    }
   });
 });
 

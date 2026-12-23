@@ -68,7 +68,7 @@ export const BRAKES_EN: Record<string, string> = {
   'Гравій': 'Gravel',
   'шина тримає {n} від ваги, що на неї тисне': 'a tire holds {n} of the load on it',
   'шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}':
-    'a tire holds {n} of the load on it, and a locked one piles up a wedge of stones before itself and holds {locked}',
+    'a tire holds {n} of the load on it, and a locked one piles up a wedge of stones in front of itself and holds {locked}',
   'Шини': 'Tires',
   'на сухому μ {n}: спільне число сайту для таких шин': 'μ {n} in the dry: the site’s one number for such tires',
   'на сухому μ {n}. Мокре, сніг, лід і гравій поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно':

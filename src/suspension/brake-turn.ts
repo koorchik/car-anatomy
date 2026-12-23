@@ -291,7 +291,11 @@ export interface BrakingDistanceOptions {
 /** Asked of the brakes, this locks every wheel on any tyre, g. */
 const LOCKING_G = 3;
 
-/** Stops the car straight from `fromMs` with every brake beyond the tyres and the anti-lock; the distance, m. */
+/** Pitched further than this, rad, the car has gone over its nose: past it the body's equations mean nothing. */
+const OVER_NOSE_RAD = 1;
+
+/** Stops the car straight from `fromMs` with every brake beyond the tyres and the anti-lock; the distance, m. NaN when the
+ *  car goes over its nose, as the short, tall LuAZ does under this anti-lock on a dry road. */
 export function brakingDistance(chassis: Chassis, fromMs: number, options: BrakingDistanceOptions = {}): number {
   const dt = options.dt ?? 0.001;
   const car = new FreeCar(chassis, options.car);
@@ -307,6 +311,7 @@ export function brakingDistance(chassis: Chassis, fromMs: number, options: Braki
     car.setDrive(-(options.locked ? LOCKING_G : 1.5) * G * Math.min(1, car.t / BRAKE_RAMP_S));
     if (!options.locked) abs.apply(car, dt);
     car.step(dt);
+    if (!(Math.abs(car.sim.out.pitch) < OVER_NOSE_RAD)) return NaN;
   }
   return car.x;
 }
