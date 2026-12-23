@@ -28,12 +28,12 @@ export interface CureInput {
   finalDrive: number;
   finalRange: { min: number; max: number };
   /** The final drive a car asked for `ratio` gets: a pair in the gearbox's case has whole teeth. */
-  cutFinal(ratio: number): number;
+  cutFinal: (ratio: number) => number;
   /** The top speed now, km/h, and its gear, counted from 1. */
   vmaxKmh: number;
   vmaxGear: number;
   /** Top speed, km/h, in gear `i` (from 0) at another overall ratio. */
-  topKmh(i: number, overall: number): number;
+  topKmh: (i: number, overall: number) => number;
 }
 
 /** A gain below this is nothing to advise, km/h [our choice: the figures show whole ones]. */
