@@ -7,7 +7,7 @@
 // donor's own value: resolveDriveline (constraints.ts) puts it back, so two designs that build the same car are equal.
 // No DOM, no text.
 
-import type { AxleName } from '../../drivetrain/awd-car.ts';
+import type { AxleName, CouplingPlace } from '../../drivetrain/awd-car.ts';
 import type { DrivenAxles } from '../../drivetrain/driveline-record.ts';
 
 /**
@@ -26,6 +26,9 @@ export const CENTRE_DEVICES: readonly CentreDeviceId[] = ['open', 'self-locking'
 /** What closes the coupling of a hung-on axle: a pump on the slip, a valve on the pedal, or a viscous fluid's shear. */
 export type CouplingMode = 'slip' | 'predictive' | 'viscous';
 export const COUPLING_MODES: readonly CouplingMode[] = ['slip', 'predictive', 'viscous'];
+
+/** Where that clutch pack stands: behind the gearbox, or on the nose of the axle it brings in. */
+export const COUPLING_PLACES: readonly CouplingPlace[] = ['gearbox', 'axle'];
 
 /** What shares an axle's torque between its wheels; 'dog' is an open differential with the driver's lock. */
 export type AxleDeviceId = 'open' | 'plate' | 'helical' | 'torsen' | 'locked' | 'dog' | 'twin-clutch' | 'superposition';
@@ -61,6 +64,10 @@ export interface DrivelineDesign {
   couplingMode: CouplingMode;
   /** How much faster the second axle is geared to turn: behind the coupling, or at the input of its two clutches. */
   overspeed: number;
+  /** Where the pack stands, for the picture alone. */
+  couplingPlace: CouplingPlace;
+  /** A dog in one halfshaft of the hung axle lets its shaft and crown wheel stand while nobody needs the axle. */
+  decoupler: boolean;
 
   deviceF: AxleDeviceId;
   deviceR: AxleDeviceId;
@@ -119,5 +126,7 @@ export const twinClutchAxle = (d: DrivelineDesign): AxleName | null => {
 };
 /** A clutch pack or a viscous coupling carries the whole drive of the second axle. */
 export const hangsOnCoupling = (d: DrivelineDesign): boolean => d.driven === 'both' && d.cls === 'coupling' && twinClutchAxle(d) === null;
+/** The same with a pump or a valve that closes the pack: a fluid has no control to place or to let go of its axle. */
+export const hasSetCoupling = (d: DrivelineDesign): boolean => hangsOnCoupling(d) && d.couplingMode !== 'viscous';
 export const hasCentreGears = (d: DrivelineDesign): boolean => d.driven === 'both' && d.cls === 'permanent';
 export const hasDog = (d: DrivelineDesign): boolean => d.driven === 'both' && d.cls === 'part-time';
