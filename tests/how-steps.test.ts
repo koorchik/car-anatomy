@@ -1,0 +1,145 @@
+// «How a car works» (#/how, stage H1 of docs/superpowers/plans/2026-12-23-how-a-car-works.md): the ten steps as data.
+// Their order and addresses, how much a card may say, and that the numbers in its words follow from the car's records.
+
+import { describe, expect, it } from 'vitest';
+import { itemNavModel } from '../src/shell/nav.ts';
+import { SECTIONS } from '../src/shell/registry.ts';
+import { formatRoute, parseRoute } from '../src/shell/routes.ts';
+import { whereFrom } from '../src/ui/how/about.ts';
+import { howFigures } from '../src/ui/how/figures.ts';
+import { howCardHtml, howTitle, swipeMove } from '../src/ui/how/page.ts';
+import { HOW_CAR, HOW_STEP_IDS, HOW_STEPS, howHref, howRoute, howStepAt } from '../src/ui/how/steps.ts';
+import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { CAR_SYSTEMS } from '../src/vehicle/car-systems.ts';
+
+const car = SECTIONS.find((s) => s.id === 'car')!;
+/** A6, 105 × 148 mm: the postcard of the tyre's step. */
+const POSTCARD_CM2 = 10.5 * 14.8;
+const textOf = (id: (typeof HOW_STEP_IDS)[number]): string => HOW_STEPS.find((s) => s.id === id)!.text();
+
+describe('the steps', () => {
+  it('are ten, in the order the force takes, then the whole car', () => {
+    expect(HOW_STEPS.map((s) => s.id)).toEqual(['fuel', 'piston', 'crank', 'clutch', 'gears', 'differential', 'tyre', 'spring', 'brakes', 'whole']);
+    expect([...HOW_STEP_IDS]).toEqual(HOW_STEPS.map((s) => s.id));
+    expect(OVERVIEW_CARS).toContain(HOW_CAR);
+  });
+
+  it.each(HOW_STEPS.map((s, at) => [s.id, at] as const))('%s has an address that comes back the same', (id, at) => {
+    const href = howHref(id);
+    expect(href).toBe(`#/how/${id}`);
+    const route = parseRoute(href);
+    expect(route).toMatchObject({ section: 'car', page: 'how', path: [id] });
+    expect(formatRoute(route)).toBe(href);
+    expect(formatRoute(howRoute(id))).toBe(href);
+    expect(howStepAt(route.path)).toBe(at);
+  });
+
+  it('open at the first without a word or on a word nobody knows', () => {
+    expect(parseRoute('#/how')).toMatchObject({ section: 'car', page: 'how' });
+    for (const hash of ['#/how', '#/how/', '#/how/gearbox', '#/how/Fuel']) expect(howStepAt(parseRoute(hash).path), hash).toBe(0);
+  });
+
+  it.each(HOW_STEPS.map((s) => [s.id, s] as const))('%s says one thought in at most three sentences', (_id, step) => {
+    const sentences = step.text().split(/(?<=[.!?])\s+/).filter(Boolean);
+    expect(sentences.length).toBeLessThanOrEqual(3);
+    expect(step.title().length).toBeGreaterThan(3);
+    // The line stands after «Try:», so it goes on in a small letter, and is one sentence.
+    expect(step.try()).toMatch(/^\p{Ll}/u);
+    expect(step.try().match(/[.!?]/g)).toHaveLength(1);
+  });
+
+  it('look from above the floor, at a system of the car, and stand still on the wheel', () => {
+    for (const step of HOW_STEPS) {
+      expect(Math.hypot(...step.from), step.id).toBeGreaterThan(0.5);
+      expect(step.from[1], step.id).toBeGreaterThanOrEqual(0);
+      if (step.system) expect(CAR_SYSTEMS, step.id).toContain(step.system);
+    }
+    expect(HOW_STEPS.filter((s) => s.motion === 'rest').map((s) => s.id)).toEqual(['tyre', 'spring', 'brakes']);
+    expect(HOW_STEPS.filter((s) => !s.system).map((s) => s.id)).toEqual(['whole']);
+  });
+});
+
+describe('the numbers in the words', () => {
+  const f = howFigures();
+
+  it('one drop of fuel, burnt in two thousandths of a second', () => {
+    expect(textOf('fuel')).toContain('одну краплю');
+    // 20 drops of water from the standard dropper weigh 1000 mg (Ph. Eur. 2.1.1), 0.05 mL each; real ones are from about half to twice that.
+    expect(f.fuel * 1000).toBeGreaterThan(0.025);
+    expect(f.fuel * 1000).toBeLessThan(0.1);
+    expect(textOf('fuel')).toContain('дві тисячні секунди');
+    expect(Math.round(f.burn)).toBe(2);
+  });
+
+  it('three such cars on the piston', () => {
+    expect(textOf('piston')).toContain('три таких авто');
+    expect(Math.floor(f.carsOnPiston)).toBe(3);
+  });
+
+  it('12 turns in the first gear and a little over three in the fifth, from the teeth', () => {
+    expect(textOf('gears')).toContain('12 обертів');
+    expect(Math.round(f.turns.first)).toBe(12);
+    expect(f.turns.first).toBeCloseTo(3.717 * 3.25, 1);
+    expect(textOf('gears')).toContain('трохи більше трьох');
+    expect(f.turns.fifth).toBeCloseTo(3.25, 2);
+  });
+
+  it('almost 9 metres further for the outer wheel, whatever the radius', () => {
+    expect(textOf('differential')).toContain('майже 9 метрів');
+    expect(f.outerFurther).toBeGreaterThan(8.9);
+    expect(f.outerFurther).toBeLessThan(9);
+  });
+
+  it('a patch the size of a postcard', () => {
+    expect(textOf('tyre')).toContain('листівку');
+    expect(Math.abs(f.patchCm2 / POSTCARD_CM2 - 1)).toBeLessThan(0.15);
+  });
+
+  it('a litre and a half of water, and three times as far on snow', () => {
+    expect(textOf('brakes')).toContain('півтора літра води');
+    expect(f.boiled).toBeGreaterThan(1.4);
+    expect(f.boiled).toBeLessThan(1.6);
+    expect(textOf('brakes')).toContain('втричі довша');
+    expect(Math.round(f.snowLonger)).toBe(3);
+  });
+
+  it('are all explained in «About the route»', () => {
+    const lines = whereFrom(f);
+    expect(lines.length).toBeGreaterThanOrEqual(7);
+    for (const { words, from } of lines) {
+      expect(words.length).toBeGreaterThan(3);
+      expect(from).toMatch(/\d/);
+      expect(from).not.toMatch(/NaN|undefined|\{/);
+    }
+  });
+});
+
+describe('the card and the way between the steps', () => {
+  it('counts the step, and its buttons end with the route', () => {
+    expect(howCardHtml(2)).toContain('Крок 3 з 10');
+    expect(howCardHtml(2)).toContain(HOW_STEPS[2]!.title());
+    expect(howCardHtml(2)).not.toContain('disabled');
+    expect(howCardHtml(0)).toMatch(/data-demo-move="prev" disabled/);
+    expect(howCardHtml(HOW_STEPS.length - 1)).toMatch(/data-demo-move="next" disabled/);
+    // A page is not closed like a demonstration.
+    expect(howCardHtml(2)).not.toContain('data-demo-move="close"');
+  });
+
+  it('gives ItemNav and ← → the steps on both sides, in the route’s own words', async () => {
+    const catalogue = await car.catalogue();
+    const nav = (at: number) => itemNavModel(car, catalogue, howRoute(HOW_STEPS[at]!.id), undefined, howTitle(at).walk).nav!;
+    expect(nav(0).prev).toBeUndefined();
+    expect(nav(0).next).toMatchObject({ href: '#/how/piston', text: 'Наступний', label: 'Наступний крок: Поршень' });
+    expect(nav(4).prev!.href).toBe('#/how/clutch');
+    expect(nav(4).next!.href).toBe('#/how/differential');
+    expect(nav(9).next).toBeUndefined();
+    expect(nav(4).kind).toBe('tool');
+  });
+
+  it('turns with a swipe across the card, not with a scroll or a tap', () => {
+    expect(swipeMove(-80, 10)).toBe('next');
+    expect(swipeMove(80, -10)).toBe('prev');
+    expect(swipeMove(-20, 0)).toBeNull();
+    expect(swipeMove(-80, 70)).toBeNull();
+  });
+});

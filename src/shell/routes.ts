@@ -9,7 +9,7 @@ export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspe
 export interface Route {
   /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */
   section: SectionId | 'home' | 'not-found';
-  /** The page of the section: 'catalogue', 'designer', 'sump', 'compare' or 'overview'; 'home' on the home page; empty for an address nobody knows. */
+  /** The page of the section: 'catalogue', 'designer', 'sump', 'compare', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
   page: string;
   /** What follows the page's own words, split at the slashes: an engine and its variant, a design's code. */
   path: string[];
@@ -38,6 +38,8 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
   { section: 'suspensions', page: 'catalogue', prefix: ['suspensions'] },
   { section: 'car', page: 'designer', prefix: ['car', 'designer'] },
+  // The beginner's route, a step a word: #/how/gears (src/ui/how/steps.ts).
+  { section: 'car', page: 'how', prefix: ['how'] },
   { section: 'car', page: 'overview', prefix: ['car'] },
 ];
 

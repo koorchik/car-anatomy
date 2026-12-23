@@ -452,8 +452,32 @@ function carDesignerArt(): string {
   );
 }
 
+/** «How a car works»: a drop of fuel, a piston on its crank, a pair of gears and the wheel, joined by the power's way. */
+function howArt(): string {
+  const steps = [30, 84, 146, 206];
+  return svg(
+    '0 0 240 140',
+    `
+    <path class="a-ghost" d="M4 112 H236" />
+    <path class="a-cool" d="M44 80 H62 M106 80 H118 M172 80 H182" stroke-dasharray="4 4" />
+    <path class="a-hot a-hot-soft" d="M${steps[0]} 56 C${steps[0]! + 16} 78 ${steps[0]! + 14} 94 ${steps[0]} 94 C${steps[0]! - 14} 94 ${steps[0]! - 16} 78 ${steps[0]} 56 Z" />
+    <path class="a-strong" d="M70 34 V74 M98 34 V74 M70 34 H98" />
+    <rect class="a-line a-fill-dark" x="72" y="46" width="24" height="14" rx="2" />
+    <path class="a-line" d="M84 54 L92 88" />
+    <circle class="a-line" cx="84" cy="92" r="14" />
+    <circle class="a-hot a-hot-fill" cx="92" cy="88" r="3" />
+    <circle class="a-strong a-fill-dark" cx="134" cy="80" r="11" stroke-dasharray="4 2.6" />
+    <circle class="a-strong a-fill-dark" cx="158" cy="80" r="17" stroke-dasharray="4 2.6" />
+    <circle class="a-hot a-fill-dark" cx="${steps[3]}" cy="88" r="24" />
+    <circle class="a-line" cx="${steps[3]}" cy="88" r="14" />
+    <path class="a-line" d="M${steps[3]} 74 V102 M${steps[3]! - 14} 88 H${steps[3]! + 14}" />`,
+    'art-how',
+  );
+}
+
 const ARTS: Record<ArtId, () => string> = {
   car: wholeCarArt,
+  how: howArt,
   engine: engineArt,
   gearbox: gearboxArt,
   drivetrain: drivetrainArt,
