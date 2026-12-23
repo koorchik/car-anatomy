@@ -3,7 +3,7 @@
 // tables and the numbers as they are, so it derives nothing. Everything here survives structuredClone; chassisFromCore
 // gives a Chassis that ChassisSim and FreeCar run exactly as the original (tests/vehicle-step).
 
-import { ChassisAxle, type ChassisAxleCore } from './chassis-axle.ts';
+import { AxleTables, type ChassisAxleCore } from './axle-tables.ts';
 import type { Chassis } from './chassis.ts';
 
 export interface ChassisCore extends Omit<Chassis, 'axles'> {
@@ -17,5 +17,5 @@ export const chassisCore = (chassis: Chassis): ChassisCore => ({
 
 export const chassisFromCore = (core: ChassisCore): Chassis => ({
   ...core,
-  axles: [ChassisAxle.fromCore(core.axles[0]), ChassisAxle.fromCore(core.axles[1])],
+  axles: [new AxleTables(core.axles[0]), new AxleTables(core.axles[1])],
 });
