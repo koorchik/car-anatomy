@@ -12,7 +12,7 @@
 
 import type { CarRecord } from '../vehicle/car.ts';
 import { CARS } from '../data/cars.ts';
-import { figuresDesign, recordFigures } from './page-cars.ts';
+import { enginePosition, figuresDesign, recordFigures, type PageCar } from './page-cars.ts';
 import { axleOf, isDriven, isSolid, withAxle, type ChassisDesign } from './design.ts';
 import { resolveChassis } from './constraints.ts';
 
@@ -39,20 +39,22 @@ export const PITCH_CAMARO_SOURCES: readonly string[] = [
 /** Whether the scene can put the rear brakes by the differential: only a driven rear has one (to-spec.ts). */
 export const canInboardRear = (design: ChassisDesign): boolean => isDriven(design.drive, 'R');
 
-/** Rear-driven cars of the suspension pages with the engine by the driven axle, so no propshaft runs along the car:
- *  the 911 GT3 (rear), the Corvette C8 (mid, its record's mount), the Corvair, the Beetle and the Fortwo (rear, as
- *  their pages say) and the Formula 1 car (mid). Their engine and final drive react inside one unit (step 7 without a
- *  shaft). The typical cars of the swing-axle page (rear-engined, TYPICAL_REAR_ENGINE) and of the pushrod page (the
- *  designer's mid-engined racer) are the same. */
-const ENGINE_AT_DRIVEN_AXLE_CARS: ReadonlySet<string> = new Set([
-  'porsche-911-gt3-992', 'chevrolet-corvette-z06-c8', 'chevrolet-corvair', 'vw-beetle', 'smart-fortwo-451', 'formula-1-2022',
-]);
+/** The pages whose typical car has its engine by the driven rear axle: rear-engined on the swing-axle page
+ *  (TYPICAL_REAR_ENGINE), the designer's mid-engined racer on the pushrod page. */
 const ENGINE_AT_DRIVEN_AXLE_PAGES: ReadonlySet<string> = new Set(['swing-axle', 'pushrod']);
 
-/** Whether a rear-driven car of the scene has a propshaft: a page's car by its id, a page's typical car by the page. */
-export function hasPropshaft(design: ChassisDesign, carId: string | null, typicalOfPage: string | null): boolean {
+/**
+ * Whether a propshaft runs along a car of the scene: it is driven at the rear alone and its engine is in front, wherever
+ * the gearbox sits (a transaxle's shaft, as the Porsche 944's, turns too). An engine behind the seats makes one unit with
+ * the final drive, whose torques close inside it (step 7 without a shaft). A page's car says where its engine is
+ * (enginePosition), and its page's typical car is known by the page.
+ */
+export function hasPropshaft(design: ChassisDesign, car: Pick<PageCar, 'link' | 'engineAt'> | null, typicalOfPage: string | null): boolean {
   if (!isDriven(design.drive, 'R') || isDriven(design.drive, 'F')) return false;
-  if (carId) return !ENGINE_AT_DRIVEN_AXLE_CARS.has(carId);
+  if (car) {
+    const at = enginePosition(car);
+    return at !== 'mid' && at !== 'rear';
+  }
   return !(typicalOfPage && ENGINE_AT_DRIVEN_AXLE_PAGES.has(typicalOfPage));
 }
 

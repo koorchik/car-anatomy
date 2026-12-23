@@ -12,6 +12,7 @@ import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { asLinksCorner } from '../suspension/pivot-links.ts';
 import { CG_HEIGHT_ESTIMATE_M, drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
+import type { EngineMount } from '../vehicle/vehicle.ts';
 import { CARS } from '../data/cars.ts';
 import { BAR_TYPICAL_MM, catalogueChassis } from './catalogue.ts';
 import { heaveTwin } from './beam-page.ts';
@@ -126,7 +127,13 @@ export interface PageCar {
   /** The design's front axle stands in for one the designer cannot build (the 2CV's leading arms, the Beetle's
    *  trailing arms): the page shows the rear, and the steering scene says its front is not the car's. */
   frontStandIn?: true;
+  /** Where the engine sits, for a rear-driven car without a record of its own (src/data/cars.ts); a car with one has
+   *  it there (enginePosition). Tells the braking and acceleration scene whether a propshaft runs along the car. */
+  engineAt?: EngineMount['position'];
 }
+
+/** Where a page car's engine sits: its record's mount, else what its page says; null when neither says. */
+export const enginePosition = (car: Pick<PageCar, 'link' | 'engineAt'>): EngineMount['position'] | null => CARS[car.link.car]?.mount.position ?? car.engineAt ?? null;
 
 /** A suspension page: its own corner (typical geometry, or the JTEKT's measured one) and its real cars. */
 export interface SuspensionPage {

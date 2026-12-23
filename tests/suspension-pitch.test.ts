@@ -13,6 +13,8 @@ import {
 } from '../src/suspension/pitch.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { hasPropshaft, ownInboardRear, pitchCamaro, withRearBrakes } from '../src/suspension-designer/pitch-cars.ts';
+import { enginePosition } from '../src/suspension-designer/page-cars.ts';
+import { CARS } from '../src/data/cars.ts';
 import { rollBaseDesign, rollChassis, rollDesignOf, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { antiCaption, shaftCaption } from '../src/ui/suspensions/pitch-text.ts';
 import { sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
@@ -111,18 +113,35 @@ describe('the pitch scene', () => {
     const page = (id: string) => SUSPENSION_PAGES.find((p) => p.id === id)!;
     const car = (pageId: string, carId: string) => page(pageId).cars.find((c) => c.link.car === carId)!;
     const c8 = car('double-wishbone', 'chevrolet-corvette-z06-c8');
-    expect(hasPropshaft(c8.design, c8.link.car, null)).toBe(false);
-    expect(hasPropshaft(car('swing-axle', 'vw-beetle').design, 'vw-beetle', null)).toBe(false);
-    expect(hasPropshaft(car('semi-trailing', 'bmw-325i-e30').design, 'bmw-325i-e30', null)).toBe(true);
-    expect(hasPropshaft(mustangCar.design, mustangCar.link.car, null)).toBe(true);
+    expect(hasPropshaft(c8.design, c8, null)).toBe(false);
+    expect(hasPropshaft(car('swing-axle', 'vw-beetle').design, car('swing-axle', 'vw-beetle'), null)).toBe(false);
+    expect(hasPropshaft(car('semi-trailing', 'bmw-325i-e30').design, car('semi-trailing', 'bmw-325i-e30'), null)).toBe(true);
+    expect(hasPropshaft(mustangCar.design, mustangCar, null)).toBe(true);
     expect(hasPropshaft(pitchCamaro(), null, null)).toBe(true);
     expect(hasPropshaft(rollBaseDesign(page('swing-axle')), null, 'swing-axle')).toBe(false);
-    expect(hasPropshaft(car('macpherson', 'civic-type-r-fk8').design, 'civic-type-r-fk8', null)).toBe(false);
+    expect(hasPropshaft(car('macpherson', 'civic-type-r-fk8').design, car('macpherson', 'civic-type-r-fk8'), null)).toBe(false);
     const chassis = rollChassis(rollSpec(c8.design, c8.link.car));
     const s = steadyPitch(chassis, 0.4 * G, undefined, undefined, false)!;
     expect(s.shaftNm).toBe(0);
     expect(Math.abs(rearSplitN(s))).toBeLessThan(1);
     expect(shaftCaption(s, true)).toContain('0');
+  });
+
+  it('knows of every rear-driven car of the pages where its engine is: its record says, or its page does', () => {
+    const rearDriven = SUSPENSION_PAGES.flatMap((p) => p.cars).filter((c) => c.design.drive === 'rwd');
+    expect(rearDriven.length).toBeGreaterThan(10);
+    for (const c of rearDriven) {
+      const id = c.link.car;
+      expect(enginePosition(c), `${id}: give it a record in src/data/cars, or engineAt on its page`).not.toBeNull();
+      if (CARS[id]) expect(c.engineAt, `${id}: its record already says where the engine is`).toBeUndefined();
+    }
+    const shaft = (on: boolean) => new Set(rearDriven.filter((c) => hasPropshaft(c.design, c, null) === on).map((c) => c.link.car));
+    // The 718 Cayman was the one answered wrong while the list was kept by hand.
+    expect(shaft(false)).toEqual(new Set([
+      'porsche-718-cayman-gt4', 'porsche-911-gt3-992', 'chevrolet-corvette-z06-c8', 'chevrolet-corvair', 'vw-beetle', 'smart-fortwo-451', 'formula-1-2022',
+    ]));
+    // A gearbox by the rear axle does not take the shaft away: the 944's and the 75's engines are in front.
+    for (const id of ['porsche-944', 'alfa-romeo-75', 'tatra-11', 'jeep-wrangler-yj', 'toyota-gr-supra-a90']) expect(shaft(true), id).toContain(id);
   });
 
   it('starts every car with its own rear brakes: the Alfa Romeo 75 has them by the differential', () => {
