@@ -11,7 +11,7 @@ import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { carLinks, type PageIndex } from '../../vehicle/links.ts';
 import { sourceLinks } from '../source-links.ts';
-import { DRIVE, summaryLine } from './markup.ts';
+import { layoutLine, summaryLine } from './markup.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -83,13 +83,16 @@ const DRIVE_LINK: Record<CarRecord['drive'], () => string> = {
   awd: () => t('Привід: повний'),
 };
 
-/** A car with another layout: its overview, and from the name of its drive the page of that drive. */
+/**
+ * A car with another layout: its overview, and from the words of its layout the page of that layout. The drive alone
+ * would not do: three cars with driven rear wheels lead to three pages.
+ */
 function otherRow(car: CarRecord, pages: PageIndex): string {
   const href = drivetrainHref(car, pages);
   const line = summaryLine(car);
-  const drive = DRIVE[car.drive]();
-  // The line opens with the drive's name.
-  const summary = href ? `<a class="sibling" href="${href}">${drive}</a>${line.slice(drive.length)}` : line;
+  const layout = layoutLine(car);
+  // The line opens with the layout's words; the mass follows them.
+  const summary = href ? `<a class="sibling" href="${href}">${layout}</a>${line.slice(layout.length)}` : line;
   return `<li><a class="sibling" href="#/car/${escapeHtml(car.id)}">${escapeHtml(car.name)}</a>: ${summary}</li>`;
 }
 

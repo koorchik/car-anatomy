@@ -34,14 +34,16 @@ describe('the way to the drivetrains (stage V11a)', () => {
     expect(links[at - 1]).toContain(car.gearbox && pages.has('gearboxes', car.gearbox) ? `#/gearboxes/${car.gearbox}` : '#/sump/');
   });
 
-  it.each(OVERVIEW_CARS)('%s: every row of «Як ще буває» leads to that car and to the page of its drive', (id) => {
+  it.each(OVERVIEW_CARS)('%s: every row of «Як ще буває» leads to that car and to the page of its layout', (id) => {
     const others = carArticleHtml(carById(id)!, pages).split('Як ще буває')[1]!;
     const rows = [...others.matchAll(/<li><a class="sibling" href="#\/car\/([^"]+)">[^<]*<\/a>: <a class="sibling" href="#\/drivetrains\/([^"]+)">([^<]*)<\/a>([^<]*)<\/li>/g)];
     expect(rows.length).toBeGreaterThan(0);
-    for (const [, car, page, drive, rest] of rows) {
+    // Links of one list that lead to different pages do not share their words.
+    expect(new Set(rows.map(([, , page, words]) => `${page} ${words}`)).size).toBe(new Set(rows.map(([, , , words]) => words)).size);
+    for (const [, car, page, words, rest] of rows) {
       expect(pageHasCar('drivetrains', page!, car!), `${car} → ${page}`).toBe(true);
-      // The link takes in the drive's name alone: the line reads as it does without it.
-      expect(`${drive}${rest}`).toBe(summaryLine(carById(car!)!));
+      // The line reads as it does without the link.
+      expect(`${words}${rest}`).toBe(summaryLine(carById(car!)!));
     }
   });
 });
