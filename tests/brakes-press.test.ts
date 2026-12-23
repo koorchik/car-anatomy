@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { fixedSplitLimit } from '../src/brakes/balance.ts';
 import { Hydraulics, newHydraulicState, noFaults } from '../src/brakes/hydraulics.ts';
 import { FMVSS_135, newPedalState, PedalChain, TEST_PEDAL, type PedalCar } from '../src/brakes/press.ts';
 import type { BrakeSpec } from '../src/brakes/spec.ts';
@@ -20,6 +21,7 @@ import { drawCalls } from '../src/scene/car/detail.ts';
 import { PHONE_DRAWS } from '../src/scene/car/road-look.ts';
 import { chainLabels, type ChainLabel } from '../src/ui/brakes/press-chain.ts';
 import { BREAKS, choosesPedal, clampPress, factoryPress, pressFromQuery, pressQuery, pressRanges, pressSpec, writeFaults, type PressSetup } from '../src/ui/brakes/press-setup.ts';
+import { pressEstimates } from '../src/ui/brakes/record-facts.ts';
 import { sceneModule } from '../src/ui/brakes/scenes.ts';
 import { factorySetup, setupFromQuery, setupQuery } from '../src/ui/brakes/setup.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
@@ -136,6 +138,29 @@ describe.each(CASES)('the chain of $id', (page) => {
     expect(before).toBeGreaterThan(FMVSS_135.soundG);
     const foot = chain.footAsking(1);
     expect(chain.solve(foot, noFaults(), newPedalState()).askedG).toBeCloseTo(1, 6);
+  });
+
+  it('stops the hardest with no wheel past its tyre: under ABS the full foot, without it the foot of the first lock', () => {
+    const { chain, spec } = pressed(page, {}, 0);
+    const best = chain.hardest(TEST_PEDAL);
+    if (spec.abs) {
+      expect(best).toEqual({ g: chain.solve(TEST_PEDAL, noFaults(), newPedalState()).slowsG, footN: TEST_PEDAL, locks: null });
+      return;
+    }
+    // The scene 'Between the axles' finds the same limit on the same split.
+    const { balance } = brakePage(page.id)!;
+    const limit = fixedSplitLimit(page.car, balance!.frontForceShare, page.car.mu);
+    expect(best.locks).toBe(limit.by);
+    expect(best.g).toBeCloseTo(limit.z, 3);
+    const harder = chain.solve(N(best.footN * 1.02), noFaults(), newPedalState());
+    expect(harder.slowsG).toBeLessThan(harder.askedG - 1e-4);
+  });
+
+  it('names what its forces are estimated from', () => {
+    const words = pressEstimates(brakesOf(brakePage(page.id)!.car)!);
+    expect(words).toContain('важіль педалі');
+    // Of the parking brake and of the heat nothing: they are not on the way from the foot.
+    expect(words.join()).not.toMatch(/стоянков|рідина|товщина/);
   });
 
   it('writes a label for every spot of its model, and multiplies through', () => {

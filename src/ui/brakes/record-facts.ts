@@ -167,3 +167,13 @@ export function estimatesOf(record: Kept): string[] {
   });
   return [...new Set(words.filter((w): w is string => w !== null))];
 }
+
+/** What the way from the foot to the road is made of, by the words' own keys. */
+const PRESSED: ReadonlySet<string> = new Set([
+  'calliper', 'calliper.pistonsM', 'effectiveRadiusM', 'pad', 'radiusM', 'arcDeg', 'pivotM', 'armM', 'lining', 'layout', 'cylinderM',
+  'booster', 'booster.gain', 'booster.kneeN', 'booster.kneePa', 'master', 'pedalRatio',
+]);
+
+/** The estimates that the forces of the scene 'Pedal' are made of. */
+export const pressEstimates = ({ spec, unverified }: Kept): string[] =>
+  estimatesOf({ spec, unverified: unverified.filter((path) => !path.startsWith('parking.') && PRESSED.has(wordKey(path) ?? '')) });
