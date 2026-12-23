@@ -10,7 +10,7 @@ import { resolveDesign } from '../src/designer/constraints.ts';
 import { axisAngle } from '../src/designer/crank.ts';
 import { DEFAULT_DESIGN, displacementL, type Design } from '../src/designer/design.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
-import { measureTrim } from '../src/designer/loudness.ts';
+import { LOUDNESS_TARGET_DB, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { HP_PER_KW, mapValue, peakTorque } from '../src/engine/torque-map.ts';
 import { DESIGN_ENGINE, engineSource } from '../src/gearbox-designer/engine-source.ts';
@@ -42,7 +42,7 @@ describe.each(DESIGN_ENGINES.map((e) => [e.facts.engineCode, e] as const))('%s',
   it('runs without a fatal diagnosis and keeps the measured trim of its sound', () => {
     expect(diagnose(design, evaluate(design)).filter((d) => d.severity === 'fatal')).toEqual([]);
     expect(spec.tuning?.trim).toBe(own.trim);
-    expect(Math.abs(measureTrim(spec) / own.trim - 1)).toBeLessThan(0.02);
+    expect(Math.abs(measureTrim(spec, LOUDNESS_TARGET_DB) / own.trim - 1)).toBeLessThan(0.02);
   });
 
   it('has its facts from the list, and a page of no catalogue', () => {

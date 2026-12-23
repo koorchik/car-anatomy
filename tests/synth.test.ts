@@ -3,8 +3,8 @@ import { ENGINES, engineById } from '../src/data/engines.ts';
 import { engineOrders, goertzel, measureOrders, type OrderRow } from '../scripts/analysis.ts';
 import { peak, render, rmsDb } from '../scripts/render-audio.ts';
 import { dbA } from '../scripts/gear-sound.ts';
-import { EngineSynth, runnerOffsets, synthConfig, type SynthConfig } from '../src/audio/synth.ts';
-import { AllPass, Biquad, softUnclip } from '../src/audio/dsp.ts';
+import { EngineSynth, IMPELLER_ORDER, ROOTS_ORDER, runnerOffsets, synthConfig, turboWhistleHz, type SynthConfig } from '../src/audio/synth.ts';
+import { AllPass, Biquad, Pipe, softUnclip } from '../src/audio/dsp.ts';
 import { CLIP_LIMIT_DBA, clipDbA, HEADROOM_POINTS, headroomGain, loudnessFilter, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
@@ -271,7 +271,7 @@ describe('loudness behaves like an engine', () => {
   });
 
   it('engines stay within a comfortable range of each other at full throttle', () => {
-    const levels = ENGINES.map((spec) => rmsDb(render(spec.id, [{ seconds: 0.5, pedal: 1, rpm: spec.redlineRpm * 0.85 }, { seconds: 1, pedal: 1, rpm: spec.redlineRpm * 0.85 }]).l, 24000));
+    const levels = ENGINES.map((spec) => rmsDb(render(spec.id, [{ seconds: 0.5, pedal: 1, rpm: spec.redlineRpm * 0.85 }, { seconds: 1, pedal: 1, rpm: spec.redlineRpm * 0.85 }], undefined, { boost: true }).l, 24000));
     expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(9);
   });
 
@@ -280,7 +280,7 @@ describe('loudness behaves like an engine', () => {
   it.each([...ENGINES.map((e) => e.id), 'i1/ktm-690-duke', 'b2/tatra-11', 'i6d/mercedes-actros-om471'])('%s: the soft clip stays under the engine at full throttle', (id) => {
     const { redlineRpm } = engineById(id)!;
     for (const [share, pedal] of HEADROOM_POINTS) {
-      const { l } = render(id, [{ seconds: 1.2, pedal, rpm: redlineRpm * share }], undefined, { park: true });
+      const { l } = render(id, [{ seconds: 1.2, pedal, rpm: redlineRpm * share }], undefined, { park: true, boost: true });
       expect(clipDbA(l.subarray(19200).map(softUnclip), 1, 48000), `${share} of the redline`).toBeLessThan(CLIP_LIMIT_DBA + 1);
     }
   }, 30_000);
@@ -463,6 +463,177 @@ describe('under the hood the engine still answers the throttle', () => {
   });
 });
 
+describe('what the engine does reaches the sound', () => {
+  const FS = 48000;
+  interface Hold {
+    step?: number;
+    fs?: number;
+    seconds?: number;
+    place?: 'exhaust' | 'bay';
+    boost?: boolean;
+    config?: (c: SynthConfig) => void;
+  }
+  const held = (spec: (typeof ENGINES)[number], rpm: number, o: Hold = {}): Float32Array => {
+    const fs = o.fs ?? FS;
+    const cfg = synthConfig(buildEngine(spec));
+    o.config?.(cfg);
+    const synth = new EngineSynth(cfg, fs);
+    synth.stepSamples = o.step ?? 16;
+    if (o.place) synth.setListen(o.place);
+    Object.assign(synth.sim, { state: 'running', rpm, load: 1, pedal: 1, throttle: 1, lockedRpm: rpm, lockedBoost: o.boost ?? false });
+    const l = new Float32Array(Math.round(((o.seconds ?? 1) + 0.5) * fs / 128) * 128);
+    const r = new Float32Array(l.length);
+    synth.process(l, r);
+    return l.subarray(l.length - Math.round((o.seconds ?? 1) * fs)).map((v, i) => (v + r[r.length - Math.round((o.seconds ?? 1) * fs) + i]!) / 2);
+  };
+  const level = (x: Float32Array): number => dbA(x, 0, x.length);
+
+  // Pulses come from the crank angle. If they started only where a simulation step ends, the grid of 3 or 1.5 kHz would
+  // beat with the firing and put tones between the orders, louder than the engine itself in a W16 on the long step.
+  it.each([
+    ['i4', 7980],
+    ['v12', 7125],
+    ['w16', 6500],
+  ] as const)('%s at %i rpm: the power sits on the orders, whatever the simulation step', (id, rpm) => {
+    const offOrders = (step: number): number => {
+      const x = held(engineById(id)!, rpm, { step, seconds: 2 });
+      let total = 0;
+      for (const v of x) total += v * v;
+      total /= x.length;
+      // goertzel gives a quarter of a line's amplitude, whose power is half its square.
+      let on = 0;
+      for (let hz = rpm / 120; hz < 12000; hz += rpm / 120) on += 8 * goertzel(x, hz) ** 2;
+      return 10 * Math.log10(Math.max(1e-6, 1 - on / total));
+    };
+    const fine = offOrders(1);
+    for (const step of [16, 32]) {
+      expect(offOrders(step), `step ${step}`).toBeLessThan(-8);
+      expect(offOrders(step) - fine, `step ${step}`).toBeLessThan(1);
+    }
+  }, 60_000);
+
+  it.each(['v8-flat', 'v10', 'v12', 'w16', 'i6'])('%s: revs make it louder', (id) => {
+    const spec = engineById(id)!;
+    const shares = Array.from({ length: 9 }, (_, i) => 0.2 + 0.1 * i);
+    const levels = shares.map((s) => level(held(spec, spec.redlineRpm * s, { seconds: 0.5 })));
+    const mean = levels.reduce((a, b) => a + b, 0) / levels.length;
+    const slope = shares.reduce((a, s, i) => a + (s - 0.6) * (levels[i]! - mean), 0) / shares.reduce((a, s) => a + (s - 0.6) ** 2, 0);
+    expect(slope * 0.8).toBeGreaterThan(3);
+  }, 60_000);
+
+  it.each(['i4', 'v8-cross', 'i6', 'v12'])('%s: rasp adds an edge at the top', (id) => {
+    const spec = engineById(id)!;
+    const share = (rasp: number): number => {
+      const x = held(spec, spec.redlineRpm * 0.9, { config: (c) => void (c.rasp = rasp) });
+      const top = [new Biquad().highpass(1500, 0.54, FS), new Biquad().highpass(1500, 1.31, FS)];
+      return rmsDb(x.map((v) => top[1]!.process(top[0]!.process(v))), 4800) - rmsDb(x, 4800);
+    };
+    expect(share(1) - share(0)).toBeGreaterThan(2);
+  }, 60_000);
+
+  it('in the designer an open pipe is louder than a road silencer, and rasp costs no loudness', () => {
+    const base = resolveDesign({ ...DEFAULT_DESIGN, throws: [] });
+    const heard = (change: Partial<Design>): number => {
+      const design = resolveDesign({ ...base, ...change });
+      const spec = designToSpec(design, evaluate(design));
+      const trim = measureTrim(spec);
+      const levels = [0.55, 0.8, 0.95].map((s) => level(held(spec, spec.redlineRpm * s, { seconds: 0.6, config: (c) => void (c.trim = trim) })));
+      return levels.reduce((a, b) => a + b, 0) / levels.length;
+    };
+    expect(heard({ muffler: 'open' }) - heard({ muffler: 'road' })).toBeGreaterThan(2.5);
+    expect(heard({ rasp: 1 }) - heard({ rasp: 0 })).toBeGreaterThan(-1);
+  }, 60_000);
+
+  it.each(['i3', 'w16'])('%s: full boost is heard in the exhaust', (id) => {
+    const spec = engineById(id)!;
+    const at = (boost: boolean): number => level(held(spec, spec.redlineRpm * 0.7, { boost, config: (c) => void (c.turboWhine = 0) }));
+    expect(at(true) - at(false)).toBeGreaterThan(1.2);
+  }, 60_000);
+
+  it('an intake runner sounds at a quarter wave', () => {
+    // Shut at the valve and open to the plenum: c/4L, 270 Hz for 0.32 m, where half a wave would be 540 Hz.
+    const pipe = new Pipe(0.32, 345, -0.55, 3200, FS);
+    const response = Float32Array.from({ length: FS / 2 }, (_, i) => pipe.process(i === 0 ? 1 : 0));
+    const at = (hz: number): number => goertzel(response, hz);
+    expect(at(270)).toBeGreaterThan(2 * at(540));
+    // And the synth's own runner answers an engine whose firing meets it there.
+    const spec = engineById('i6')!;
+    const intake = (rpm: number): number => goertzel(held(spec, rpm, { place: 'bay', config: (c) => void (c.trim = 1e-6) }), rpm / 20);
+    expect(intake(5400)).toBeGreaterThan(1.3 * intake(3000));
+  });
+
+  it('a turbo whistles where recordings put it, and a small one higher', () => {
+    for (const hp of [60, 100, 200, 300, 500, 1000]) {
+      expect(turboWhistleHz(hp, 1)).toBeGreaterThan(1200);
+      expect(turboWhistleHz(hp, 1)).toBeLessThanOrEqual(4500);
+    }
+    expect(turboWhistleHz(120, 1)).toBeGreaterThan(turboWhistleHz(300, 1));
+    expect(turboWhistleHz(200, 0.5)).toBeLessThan(turboWhistleHz(200, 1));
+  });
+
+  it('a Roots blower and a centrifugal one sing their own orders', () => {
+    const base = resolveDesign({ ...DEFAULT_DESIGN, throws: [], boostBar: 0.5 });
+    for (const [charger, order, other] of [['roots', ROOTS_ORDER, IMPELLER_ORDER], ['centrifugal', IMPELLER_ORDER, ROOTS_ORDER]] as const) {
+      const design = resolveDesign({ ...base, charger });
+      const spec = designToSpec(design, evaluate(design));
+      const rpm = 5000;
+      const x = held(spec, rpm, { place: 'bay', config: (c) => void (c.trim = 1e-6) });
+      expect(goertzel(x, (rpm / 60) * order), charger).toBeGreaterThan(3 * goertzel(x, (rpm / 60) * (other + 0.05)));
+    }
+  });
+
+  it.each([
+    [16, 48000],
+    [32, 48000],
+    [16, 96000],
+  ])('lifting off half throttle opens the blow-off at a step of %i samples and %i Hz', (step, fs) => {
+    const synth = new EngineSynth({ ...synthConfig(buildEngine(engineById('i3')!)), blowoff: 1 }, fs);
+    synth.stepSamples = step;
+    Object.assign(synth.sim, { state: 'running', rpm: 5000, load: 0.5, pedal: 0.35, throttle: 0.35, boost: 0.6 });
+    const l = new Float32Array(128);
+    synth.process(l, new Float32Array(128));
+    const valve = synth as unknown as { bov: number };
+    expect(valve.bov).toBe(0);
+    synth.sim.pedal = 0;
+    for (let i = 0; i < (0.02 * fs) / 128; i++) synth.process(l, new Float32Array(128));
+    expect(valve.bov).toBeGreaterThan(0.2);
+  });
+
+  it('the sample rate changes neither the level nor the time a pop lasts', () => {
+    const spec = engineById('v8-cross')!;
+    for (const place of ['exhaust', 'bay'] as const) {
+      const at = (fs: number): number => {
+        const x = held(spec, 3000, { fs, place });
+        return rmsDb(x, 0);
+      };
+      expect(Math.abs(at(96000) - at(48000)), place).toBeLessThan(0.7);
+    }
+    const popped = (fs: number): number => {
+      const synth = new EngineSynth(synthConfig(buildEngine(spec)), fs);
+      synth.bang();
+      synth.process(new Float32Array(0.02 * fs), new Float32Array(0.02 * fs));
+      return (synth as unknown as { popEnv: number }).popEnv;
+    };
+    expect(popped(96000)).toBeCloseTo(popped(48000), 2);
+  }, 60_000);
+
+  it('a trim measured while the engine fades in reaches the engine that comes, and none jumps', () => {
+    const cfg = synthConfig(buildEngine(engineById('i4')!), 0.4);
+    const synth = new EngineSynth(cfg, FS);
+    synth.setConfig({ ...cfg });
+    synth.setTrim(0.2);
+    synth.process(new Float32Array(FS / 10), new Float32Array(FS / 10));
+    const now = synth as unknown as { cfg: SynthConfig; level: number };
+    expect(now.cfg.trim).toBe(0.2);
+    const before = now.level;
+    synth.setTrim(0.4);
+    synth.process(new Float32Array(32), new Float32Array(32));
+    expect(now.level / before).toBeLessThan(1.1);
+    synth.process(new Float32Array(FS / 5), new Float32Array(FS / 5));
+    expect(now.level / before).toBeCloseTo(2, 2);
+  });
+});
+
 describe('starting', () => {
   it('is silent while the engine turns over, and audible once it catches', () => {
     const synth = new EngineSynth(synthConfig(buildEngine(engineById('i4')!)), 48000);
@@ -516,7 +687,7 @@ describe('on the dyno', () => {
     const prominence = (whine: number): { db: number; boost: number } => {
       const out = render('i3', [{ seconds: 1, pedal: 0, dyno: 'off' }, { seconds: 8, pedal: 1, dyno: { hold: rpm } }], undefined, { config: (c) => ({ ...c, turboWhine: whine }) });
       const boost = out.synth.sim.boost;
-      const hz = 1600 + 8200 * boost;
+      const hz = turboWhistleHz(spec.turboHp, boost);
       const x = out.l.subarray(out.l.length - 24000);
       let top = 0;
       for (let f = hz - 40; f <= hz + 40; f += 2) top = Math.max(top, goertzel(x, f));

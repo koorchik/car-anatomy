@@ -26,6 +26,21 @@ export const LOUDNESS_POINTS: ReadonlyArray<readonly [share: number, pedal: numb
   [0.95, 1],
 ];
 
+/**
+ * What a design's own choices are allowed to change in its level against the catalogue's, dB. Measured like the rest it
+ * would come out at one level whatever is bolted to it, and a straight pipe would play no louder than a road silencer.
+ * On cars the step from one to the other is 10 dB and more [typical]; here it is less than half of that, for the ears.
+ */
+const MUFFLER_DB = 6;
+/** A silencer this open leaves the level alone: between the road one and the sports one. */
+const MUFFLER_NEUTRAL = 0.8;
+/** Twice the charge through the same pipe: the turbine keeps much of the pulse, so little of it is left to hear [estimate]. */
+const BOOST_DB = 2;
+export const designTargetDb = (spec: EngineSpec): number =>
+  LOUDNESS_TARGET_DB +
+  MUFFLER_DB * (spec.exhaust.open - MUFFLER_NEUTRAL) +
+  BOOST_DB * Math.min(2, Math.log2(Math.max(1, spec.tuning?.boostRatio ?? 1)));
+
 /** Where the soft clip is measured besides the loudness points: full throttle at every tenth of the redline from 0.3. */
 export const HEADROOM_POINTS: ReadonlyArray<readonly [share: number, pedal: number]> = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((share) => [share, 1]);
 
@@ -90,7 +105,10 @@ const heardDb = (x: Float32Array, fs: number): number => {
   return 10 * Math.log10(sum / Math.max(1, x.length) + 1e-12);
 };
 
-/** Both channels of an engine's sound at one trim, held at a share of the redline and a pedal, once it has settled. */
+/**
+ * Both channels of an engine's sound at one trim, held at a share of the redline and a pedal, once it has settled. A
+ * turbo keeps the boost it has there under load (EngineSim.lockedBoost): that is where the engine is at its loudest.
+ */
 export type Hear = (trim: number, share: number, pedal: number) => Float32Array[];
 
 /** Mean level over the loudness points, dB. */
@@ -100,11 +118,11 @@ export const meanLevelDb = (hear: Hear, trim: number, fs: number): number => {
 };
 
 /**
- * Finds the trim that brings an engine to LOUDNESS_TARGET_DB (`wanted`), and the one it gets (`trim`): less if the clip
+ * Finds the trim that brings an engine to the target level (`wanted`), and the one it gets (`trim`): less if the clip
  * would be heard. The exhaust steepens its waves less at a lower trim, so neither can be had from one measurement: both
  * are measured again at the trim they gave until it stays. Yields after each held note.
  */
-export function* fitTrim(hear: Hear, fs: number): Generator<void, { wanted: number; trim: number }> {
+export function* fitTrim(hear: Hear, fs: number, targetDb = LOUDNESS_TARGET_DB): Generator<void, { wanted: number; trim: number }> {
   let trim = 0.45;
   for (let pass = 0; pass < 4; pass++) {
     let level = 0;
@@ -112,7 +130,7 @@ export function* fitTrim(hear: Hear, fs: number): Generator<void, { wanted: numb
       for (const x of hear(trim, share, pedal)) level += heardDb(x, fs) / (2 * LOUDNESS_POINTS.length);
       yield;
     }
-    const change = LOUDNESS_TARGET_DB - level;
+    const change = targetDb - level;
     trim *= 10 ** (change / 20);
     if (Math.abs(change) < 0.1) break;
   }
@@ -138,6 +156,7 @@ const heardAt = (spec: EngineSpec): Hear => (trim, share, pedal) => {
   synth.sim.load = pedal;
   synth.sim.pedal = pedal;
   synth.sim.lockedRpm = rpm;
+  synth.sim.lockedBoost = true;
   const left = new Float32Array(256);
   const right = new Float32Array(256);
   const settle = Math.floor((FS * 0.15) / left.length);
@@ -152,9 +171,9 @@ const heardAt = (spec: EngineSpec): Hear => (trim, share, pedal) => {
   return sounds;
 };
 
-/** The output trim of a designed engine, at the catalogue's level, in slices for a page that must stay responsive. */
-export function* trimSteps(spec: EngineSpec): Generator<void, number> {
-  return (yield* fitTrim(heardAt(spec), FS)).trim;
+/** The output trim of a designed engine, at its designTargetDb, in slices for a page that must stay responsive. */
+export function* trimSteps(spec: EngineSpec, targetDb = designTargetDb(spec)): Generator<void, number> {
+  return (yield* fitTrim(heardAt(spec), FS, targetDb)).trim;
 }
 
 /** What a generator returns, run to its end at once. */
@@ -166,4 +185,4 @@ export function runOut<T>(steps: Generator<void, T>): T {
 }
 
 /** trimSteps at once. */
-export const measureTrim = (spec: EngineSpec): number => runOut(trimSteps(spec));
+export const measureTrim = (spec: EngineSpec, targetDb?: number): number => runOut(trimSteps(spec, targetDb));

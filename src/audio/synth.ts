@@ -11,6 +11,7 @@
 import { mod, type Engine } from '../engine/kinematics.ts';
 import { EngineSim, type SimParams } from '../engine/sim.ts';
 import type { ValveTiming } from '../engine/spec.ts';
+import type { SuperchargerKind } from '../engine/systems-spec.ts';
 import { interpolate, liveTiming } from '../engine/valve-control.ts';
 import { LOUDNESS_TRIM } from './loudness-trim.ts';
 import { AllPass, Biquad, Delay, Noise, OnePoleHP, OnePoleLP, Pipe, softClip } from './dsp.ts';
@@ -37,8 +38,15 @@ export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, 
  */
 export const GEAR_ONLY_MAKEUP = 10;
 
-const HOT_SOUND_SPEED = 480; // m/s in exhaust gas
+/** Exhaust gas in the primary pipe at load, some 950 K: √(1.35·287·T). Past the collector it has cooled to about 600 K. */
+const PRIMARY_SOUND_SPEED = 600; // m/s
+const HOT_SOUND_SPEED = 480; // m/s
 const COLD_SOUND_SPEED = 345; // m/s in intake air
+/**
+ * A runner is open to the plenum at one end and all but shut by its valve at the other, so a wave comes back turned
+ * over and the runner sounds at a quarter wave, c/4L. The part that comes back is an estimate.
+ */
+const RUNNER_END = -0.55;
 
 export interface SynthCylinder {
   fire: number;
@@ -70,8 +78,10 @@ export interface SynthConfig {
   displacementCc: number;
   /** Number of turbochargers, 0 for none. */
   turbos: number;
+  /** Power one turbocharger is sized for, hp: a small wheel turns faster. */
+  turboHp: number;
   /** Mechanical supercharger, a whine locked to the crank. */
-  supercharger: boolean;
+  supercharger: SuperchargerKind | null;
   /** Intake runner length, metres. */
   intakeM: number;
   /** Variable valve gear: what the live events are measured against. The gear itself is in sim.valves. */
@@ -133,6 +143,8 @@ export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig 
       torqueTable: tuning?.torqueTable,
       boostLagS: tuning?.boostLagS,
       catches: tuning?.catches,
+      boostRatio: tuning?.boostRatio,
+      supercharger: tuning?.supercharger || undefined,
       valves: spec.vvt,
     },
     cylinders: engine.cylinders.map((c) => ({
@@ -157,7 +169,8 @@ export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig 
     blowoff: spec.blowoff,
     displacementCc: engine.displacementCc,
     turbos,
-    supercharger: tuning?.supercharger ?? false,
+    turboHp: spec.turboHp,
+    supercharger: tuning?.supercharger || null,
     intakeM: tuning?.intakeM ?? 0.32,
     valves: spec.vvt && !isRotary ? { timing: engine.timing, compression: spec.compression, rodRatio: spec.rodRatio } : undefined,
   };
@@ -204,6 +217,10 @@ class CylinderVoice {
   readonly cfg: SynthCylinder;
   /** Cylinder number: configs list cylinders in number order. */
   readonly n: number;
+  /** Crank angles of the events with this cylinder's own offset and what the valve gear moves them by, 0 to the cycle. */
+  evoAt = 0;
+  ivoAt = 0;
+  fireAt = 0;
   evoPrev = 0;
   ivoPrev = 0;
   firePrev = 0;
@@ -215,7 +232,7 @@ class CylinderVoice {
     this.cfg = cfg;
     this.n = n;
     // Primary pipe: a closed valve at one end, an open junction at the other.
-    this.header = new Pipe(cfg.headerM, HOT_SOUND_SPEED, -0.38, 5200, fs);
+    this.header = new Pipe(cfg.headerM, PRIMARY_SOUND_SPEED, -0.38, 5200, fs);
     // No two cylinders are identical: this is what produces half-order content in real engines.
     this.gain = 1 + (noise.next() * 0.09 * (0.4 + rough));
     this.angleOffset = noise.next() * 0.9 * (0.4 + rough);
@@ -293,6 +310,7 @@ class GroupVoice {
   readonly flowBand = new Biquad();
   readonly turbine = new OnePoleLP();
   readonly pan: number;
+  private readonly front: Delay;
   sum = 0;
 
   constructor(pipeM: number, pan: number, fs: number, open: number) {
@@ -312,6 +330,14 @@ class GroupVoice {
     this.flowBand.bandpass(FLOW_NOISE_HZ * (1 + open), 0.5, fs);
     this.turbine.setCutoff(TURBINE_SMOOTHING_HZ, fs);
     this.pan = pan;
+    this.front = new Delay(Math.ceil(2 * STEEPEN_MAX_S * fs) + 4);
+  }
+
+  /** The wave after the pipe has steepened it: each part arrives earlier by its own strength, so no level is lost. */
+  steepen(x: number, samples: number, max: number): number {
+    this.front.write(x);
+    const lead = this.front.read(max) * samples;
+    return this.front.read(max - Math.max(-max, Math.min(max - 1, lead)));
   }
 }
 
@@ -322,6 +348,23 @@ class GroupVoice {
  */
 const BLOWDOWN_RPM = 6000;
 const BLOWDOWN_LAST_S = 0.08;
+
+/**
+ * Wave amplitudes are counted in this unit whatever the engine's loudness trim, so turning an engine down does not
+ * change its tone. 1 is the peak a four with half-litre cylinders sends into its collector at full charge.
+ */
+const WAVE_UNIT = 0.945;
+/** The trim at which an engine plays its waves as they are. */
+const TRIM_UNIT = 0.45;
+/** Shock and wall losses hold the largest waves back: the pressure half bends from about 1/WAVE_BEND [form; strength fitted to recordings]. */
+const WAVE_BEND = 1.5;
+/**
+ * A pressure wave travels faster where it is stronger, so its crest catches up with its front: that edge is the rasp of
+ * a race exhaust. Seconds a unit of amplitude gains on the way: a crest a fifth of a bar high runs about a tenth faster
+ * than sound, some 0.5 ms over two metres [estimate]. `rasp` sets the share of it.
+ */
+const STEEPEN_S = 0.0006;
+const STEEPEN_MAX_S = 0.0012;
 
 /**
  * Machine noise: oil pump, belts, chains, injectors and valves, many small impacts that run into one another. Broad and
@@ -347,6 +390,40 @@ const pulseScale = (count: number, cc: number): number => {
   return Math.pow(perCylinder / 500, 0.35) * Math.pow(4 / Math.max(1, count), 0.28);
 };
 
+/**
+ * A turbine wheel carries a tip speed of some 480 m/s at most, so the shaft's top speed goes as one over the wheel, and
+ * the wheel as the root of the power it is sized for: 60 mm and 2.6 kHz at 300 hp. Sources give shaft tones of 1.2 to
+ * 4.5 kHz. With no boost the shaft still turns at about a quarter of that. [estimates]
+ */
+export const turboWhistleHz = (hpPerTurbo: number, shaft: number): number =>
+  Math.min(4500, 2600 * Math.sqrt(300 / Math.max(50, hpPerTurbo))) * (0.25 + 0.75 * shaft);
+const TURBO_LEVEL = 0.07;
+
+/** Two rotors of three lobes push six pockets of air a turn, and the belt turns them 2.1 times as fast as the crank [typical]. */
+export const ROOTS_ORDER = 12.6;
+/** A centrifugal wheel: the belt and the step-up gears turn it about nine times as fast as the crank, and its seven full blades each make a wave [typical]. */
+export const IMPELLER_ORDER = 9;
+export const IMPELLER_BLADES = 7;
+
+/** The butterfly closing faster than this under boost opens the blow-off valve, share of its travel per second. */
+const BLOWOFF_CLOSING = 2;
+
+/** Settling and dying away of the voices, s. */
+const MIX_S = 0.023;
+const GATE_SHUT_S = 0.001;
+const POP_S = 0.0107;
+const BLOWOFF_S = 0.12;
+const BLOWOFF_PAUSE_S = 0.35;
+/** Knocks a second from an engine at the end of its strength. */
+const DISTRESS_RATE = 106;
+/** The noise sources were set at this rate. White noise spreads its power up to half the rate, so a band gets less of it at a higher one. */
+const NOISE_FS = 48000;
+
+const perSample = (seconds: number, fs: number): number => 1 - Math.exp(-1 / (seconds * fs));
+
+/** Crank degrees since an event. Both angles lie in the cycle, so this needs no division, 48 000 times a second a cylinder. */
+const since = (angle: number, event: number, cycle: number): number => (angle >= event ? angle - event : angle - event + cycle);
+
 export class EngineSynth {
   readonly sim: EngineSim;
   /**
@@ -362,6 +439,9 @@ export class EngineSynth {
   private cyl: CylinderVoice[] = [];
   private groups: GroupVoice[] = [];
   private ampScale = 1;
+  /** The loudness trim, smoothed, and where it is going. */
+  private level = 1;
+  private targetLevel = 1;
   private blowdownTau = 0.001;
 
   // Listening position, smoothed.
@@ -420,17 +500,21 @@ export class EngineSynth {
   private bov = 0;
   private bovPrevThrottle = 0;
   private bovArmed = 0;
+  private readonly bovDecay: number;
   private bovFlutter = 0;
   private readonly bovFilter = new Biquad();
 
   // Pops on overrun.
   private popEnv = 0;
+  private readonly popDecay: number;
   private popAmp = 0;
   private readonly popFilter = new Biquad();
   private popDelay = 0;
 
   // The start itself isn't modelled: the engine turns over in silence and is heard from the moment it catches.
   private startGate = 0;
+  private readonly easeMix: number;
+  private readonly easeShut: number;
   /** The gears' crunch and knocks, made the first time a load on the crank has a gear sound (gear-voice.ts). */
   private gearVoice: GearVoice | null = null;
   /** The tyres sliding on the road, made the first time a load drives a whole car on it (tyre-voice.ts). */
@@ -452,7 +536,7 @@ export class EngineSynth {
     this.fs = fs;
     this.cfg = cfg;
     this.sim = new EngineSim(cfg.sim);
-    this.runner = new Pipe(0.32, COLD_SOUND_SPEED, 0.55, 3200, fs);
+    this.runner = new Pipe(0.32, COLD_SOUND_SPEED, RUNNER_END, 3200, fs);
     this.plenum.bandpass(150, 1.4, fs);
     this.snorkel.bandpass(520, 1.1, fs);
     this.hiss.bandpass(2300, 0.9, fs);
@@ -473,6 +557,10 @@ export class EngineSynth {
     this.cabinLpR.lowpass(760, 0.7, fs);
     this.cabinBoomL.peaking(85, 1.2, 8, fs);
     this.cabinBoomR.peaking(85, 1.2, 8, fs);
+    this.easeMix = perSample(MIX_S, fs);
+    this.easeShut = perSample(GATE_SHUT_S, fs);
+    this.popDecay = Math.exp(-1 / (POP_S * fs));
+    this.bovDecay = Math.exp(-1 / (BLOWOFF_S * fs));
     this.applyConfig(cfg);
   }
 
@@ -485,8 +573,10 @@ export class EngineSynth {
     this.liveOff = null;
     const groupCount = cfg.groupPans.length;
     this.groups = Array.from({ length: groupCount }, (_, i) => new GroupVoice(cfg.pipeM, cfg.groupPans[i] ?? 0, fs, cfg.open));
-    this.ampScale = pulseScale(cfg.sim.cylinders, cfg.displacementCc) * 2.1 * cfg.trim;
-    this.runner = new Pipe(cfg.intakeM, COLD_SOUND_SPEED, 0.55, 3200, fs);
+    this.ampScale = pulseScale(cfg.sim.cylinders, cfg.displacementCc) * WAVE_UNIT;
+    this.targetLevel = cfg.trim / TRIM_UNIT;
+    this.level = this.targetLevel;
+    this.runner = new Pipe(cfg.intakeM, COLD_SOUND_SPEED, RUNNER_END, 3200, fs);
     const perCylinder = cfg.displacementCc / cfg.sim.cylinders;
     this.blowdownTau = 0.00042 * Math.pow(perCylinder / 500, 0.33) * (cfg.sharpPort ? 0.38 : 1);
 
@@ -503,10 +593,11 @@ export class EngineSynth {
     });
     this.sim.configure(cfg.sim);
     const dir = this.sim.angle;
+    this.placeEvents();
     for (const v of this.cyl) {
-      v.evoPrev = mod(dir - v.cfg.evo - v.angleOffset, cfg.sim.cycle);
-      v.ivoPrev = mod(dir - v.cfg.ivo, cfg.sim.cycle);
-      v.firePrev = mod(dir - v.cfg.fire, cfg.sim.cycle);
+      v.evoPrev = since(dir, v.evoAt, cfg.sim.cycle);
+      v.ivoPrev = since(dir, v.ivoAt, cfg.sim.cycle);
+      v.firePrev = since(dir, v.fireAt, cfg.sim.cycle);
     }
   }
 
@@ -524,9 +615,12 @@ export class EngineSynth {
 
   /** Loudness only, with no interruption of the sound. */
   setTrim(trim: number): void {
-    const cfg = this.cfg;
-    cfg.trim = trim;
-    this.ampScale = pulseScale(cfg.sim.cylinders, cfg.displacementCc) * 2.1 * trim;
+    // An engine still fading in takes it with it: the trim was measured for the newest one.
+    if (this.pendingCfg) this.pendingCfg.trim = trim;
+    else {
+      this.cfg.trim = trim;
+      this.targetLevel = trim / TRIM_UNIT;
+    }
   }
 
   /** Switch to another engine. A brief fade hides the swap of delay lines. */
@@ -567,14 +661,23 @@ export class EngineSynth {
     const dt = 1 / fs;
     const sim = this.sim;
     const n = left.length;
-    const cycle = this.cfg.sim.cycle;
     const noise = this.noise;
 
     const every = this.stepSamples;
+    const hush = Math.sqrt(fs / NOISE_FS);
     let machineSpeed = 0;
+    // The crank turns through every sample; the simulation only says where it is at the end of a step. Holding its angle
+    // for a whole step would start each pulse on a 3 kHz grid, which sounds as tones no engine has.
+    let angle = sim.angle;
+    let turn = 0;
     for (let s = 0; s < n; s++) {
       if (s % every === 0) {
+        angle = sim.angle;
         sim.step(dt * every);
+        turn = sim.angle - angle;
+        if (turn < 0) turn += this.cfg.sim.cycle;
+        turn /= every;
+        this.watchThrottle(sim, dt * every);
         if (this.cfg.valves) this.updateLive();
         const gearSound = sim.crank?.load.gearSound?.();
         if (gearSound) {
@@ -595,6 +698,8 @@ export class EngineSynth {
           this.fade = 0;
           this.applyConfig(this.pendingCfg);
           this.pendingCfg = null;
+          angle = sim.angle;
+          turn = 0;
           this.fadeTarget = 1;
         } else if (this.fade >= 1 && this.fadeTarget === 1) {
           this.fade = 1;
@@ -602,12 +707,17 @@ export class EngineSynth {
         }
       }
 
+      const cycle = this.cfg.sim.cycle;
+      angle += turn;
+      if (angle >= cycle) angle -= cycle;
       const rpm = sim.rpm;
       const nRpm = rpm / this.cfg.sim.redlineRpm;
       const stepDeg = rpm * 6 * dt;
       const running = sim.state === 'running';
       const live = this.live;
       const load = live && live.active < 1 ? Math.min(1, sim.load / live.active) : sim.load;
+      // More air than the engine draws by itself leaves the cylinder at a higher pressure in the same proportion.
+      const boosted = Math.max(1, sim.charge);
       const firing = running && !sim.fuelCut;
       const movementAmp = rpm > 2 ? Math.min(1, rpm / 40) : 0;
       if (s % every === 0) machineSpeed = (Math.max(0, rpm) / this.cfg.sim.idleRpm) ** MACHINE_SPEED_POWER;
@@ -623,19 +733,23 @@ export class EngineSynth {
         v.sinceExhaust += stepDeg;
         v.sinceIntake += stepDeg;
         // Event detection: each phase wraps at 0 when the crank passes its angle.
-        const evoPhase = mod(sim.angle - v.cfg.evo - (live?.evoShift ?? 0) - v.angleOffset, cycle);
+        const evoPhase = since(angle, v.evoAt, cycle);
         if (evoPhase < v.evoPrev && stepDeg > 0 && movementAmp > 0 && v.sinceExhaust > cycle / 2) {
           v.sinceExhaust = 0;
-          if (!shut) this.triggerExhaust(v, firing && !resting, load, nRpm);
+          if (!shut) {
+            this.triggerExhaust(v, firing && !resting, load, nRpm, boosted);
+            // The part of this sample left after the valve opened.
+            v.exhaust.t = Math.min(1, evoPhase / stepDeg) * dt;
+          }
           if (live && !resting) v.exhaust.amp *= live.exhaustGain;
         }
         v.evoPrev = evoPhase;
 
-        const ivoPhase = mod(sim.angle - v.cfg.ivo - (live?.ivoShift ?? 0), cycle);
+        const ivoPhase = since(angle, v.ivoAt, cycle);
         if (ivoPhase < v.ivoPrev && stepDeg > 0 && movementAmp > 0 && v.sinceIntake > cycle / 2) {
           v.sinceIntake = 0;
           if (!shut) {
-            v.intake.t = 0;
+            v.intake.t = Math.min(1, ivoPhase / stepDeg) * dt;
             const flow = 0.1 + 0.9 * sim.throttle;
             v.intake.amp = flow * v.gain * (0.35 + 0.65 * nRpm) * (live?.intakeGain ?? 1);
             v.intake.tau = (0.0015 + 0.0024 * (1 - nRpm)) * (live?.intakeTau ?? 1);
@@ -644,7 +758,7 @@ export class EngineSynth {
         }
         v.ivoPrev = ivoPhase;
 
-        const firePhase = mod(sim.angle - v.cfg.fire - v.angleOffset, cycle);
+        const firePhase = since(angle, v.fireAt, cycle);
         if (firePhase < v.firePrev && stepDeg > 0 && movementAmp > 0 && firing && !resting) {
           ignitionKick += (this.cfg.isDiesel ? 0.9 + 0.5 * (1 - load) : 0.2 + 0.8 * load) * (0.8 + 0.4 * noise.unit());
         }
@@ -656,17 +770,17 @@ export class EngineSynth {
         if (e.t < BLOWDOWN_LAST_S) {
           const u = e.t / e.tau;
           const env = u * u * Math.exp((2 / 3) * (1 - u * u * u));
-          x += e.amp * (env + env * noise.next() * e.bright);
+          x += e.amp * (env + env * noise.next() * hush * e.bright);
           // Rarefaction following the main pulse.
           const u2 = Math.max(0, e.t - e.tau * 2.4) / (e.tau * 2.6);
           x -= 0.1 * e.amp * u2 * Math.exp(1 - u2);
           e.t += dt;
         }
         // Displacement phase of the exhaust stroke: the piston pushing out what remains.
-        const phi = (mod(sim.angle - v.cfg.fire, cycle) / cycle) * 4;
+        const phi = (since(angle, v.cfg.fire, cycle) / cycle) * 4;
         if (phi > 1 && phi < 2 && !shut) {
           const w = Math.sin(Math.PI * (phi - 1));
-          x += 0.1 * w * w * (0.2 + 0.8 * Math.min(1, nRpm * 1.6)) * (0.3 + 0.7 * load);
+          x += 0.1 * w * w * (0.2 + 0.8 * Math.min(1, nRpm * 1.6)) * (0.3 + 0.7 * load) * (firing ? boosted : 1);
         }
         const out = v.header.process(x);
         const g = this.groups[v.cfg.group];
@@ -676,7 +790,7 @@ export class EngineSynth {
         if (i.t < 0.04) {
           const u = i.t / i.tau;
           const env = u * Math.exp(1 - u);
-          intakeIn -= i.amp * env * (1 + 0.5 * noise.next());
+          intakeIn -= i.amp * env * (1 + 0.5 * hush * noise.next());
           i.t += dt;
         }
       }
@@ -684,14 +798,14 @@ export class EngineSynth {
       // Exhaust path. Turbines absorb most of the pulse energy and smooth what is left.
       const turboShare = this.cfg.turbos > 0 ? 1 : 0;
       const damping = 0.55 + 0.25 * sim.boost;
-      const raspDrive = 1 + this.cfg.rasp * (0.5 + 2.8 * load * Math.min(1, nRpm * 1.5));
+      const steepen = this.cfg.rasp * STEEPEN_S * fs;
+      const steepenMax = STEEPEN_MAX_S * fs;
       let exL = 0;
       let exR = 0;
       for (const g of this.groups) {
         let v = g.sum * this.ampScale;
-        // Large-amplitude waves steepen, which is where the rasp of a race exhaust comes from.
-        v = v > 0 ? Math.tanh(v * raspDrive) / raspDrive + v * 0.12 : v * 0.7;
-        v = g.pipe.process(v);
+        v = v > 0 ? Math.tanh(v * WAVE_BEND) / WAVE_BEND + v * 0.12 : v * 0.7;
+        v = g.pipe.process(g.steepen(v, steepen, steepenMax));
         if (turboShare) v = g.turbine.process(v) * damping + v * (1 - damping) * 0.75;
         const open = this.cfg.open;
         let muffled = g.muffler.process(g.chamberB.process(g.chamberA.process(v)));
@@ -701,7 +815,7 @@ export class EngineSynth {
         const radiated = g.radiate.process(shelled) * 1.15 + g.rumbleCut.process(shelled) * 0.5;
         // Turbulent roar of the gas leaving the pipe: load and revs reach it through the flow itself.
         const through = g.flowEnv.process(Math.abs(muffled));
-        const flow = g.flowBand.process(noise.next()) * through * (0.5 + 2.2 * open);
+        const flow = g.flowBand.process(noise.next() * hush) * through * (0.5 + 2.2 * open);
         const out = radiated + flow;
         const l = 0.5 - g.pan * 0.5;
         const r = 0.5 + g.pan * 0.5;
@@ -713,6 +827,9 @@ export class EngineSynth {
         exL *= norm;
         exR *= norm;
       }
+      this.level += (this.targetLevel - this.level) * this.easeMix;
+      exL *= this.level;
+      exR *= this.level;
 
       // Pops: unburnt fuel igniting in the hot exhaust on overrun.
       let pop = 0;
@@ -723,8 +840,8 @@ export class EngineSynth {
         }
       }
       if (this.popEnv > 0.002) {
-        pop = this.popFilter.process((noise.next() * 0.8 + 0.25) * this.popEnv) * this.popAmp * 2.4;
-        this.popEnv *= 0.99925 - 0.0012;
+        pop = this.popFilter.process((noise.next() * hush * 0.8 + 0.25) * this.popEnv) * this.popAmp * 2.4;
+        this.popEnv *= this.popDecay;
       }
       exL = this.roadL.process(exL + pop);
       exR = this.roadR.process(exR + pop);
@@ -732,65 +849,57 @@ export class EngineSynth {
       // Intake path.
       const airflow = Math.max(0, sim.throttle) * Math.min(1, 0.15 + nRpm) * (live?.intakeGain ?? 1);
       const run = this.runner.process(intakeIn * 0.5);
-      const hiss = this.hiss.process(noise.next()) * airflow * (0.1 + 0.3 * nRpm) * 0.7;
+      const hiss = this.hiss.process(noise.next() * hush) * airflow * (0.1 + 0.3 * nRpm) * 0.7;
       const plen = this.plenum.process(run);
       const snork = this.snorkel.process(run);
       const air = this.airLp.process(plen * 0.9 + snork * 1.2 + run * 0.25 + hiss);
 
-      if (this.distress > 0 && rpm > 100 && noise.unit() < this.distress * 0.0022) this.mechExcite += 0.8 + 2.2 * this.distress * noise.unit();
+      if (this.distress > 0 && rpm > 100 && noise.unit() < this.distress * DISTRESS_RATE * dt) this.mechExcite += 0.8 + 2.2 * this.distress * noise.unit();
 
       // Block: combustion rings the structure, over the machine's own steady noise.
       this.mechExcite += ignitionKick;
-      const exciteNoise = this.mechExcite * (0.6 + noise.next() * 0.4);
+      const exciteNoise = this.mechExcite * (0.6 + noise.next() * hush * 0.4);
       this.mechExcite *= this.kickDecay;
       let mech = 0;
       for (let m = 0; m < this.modes.length; m++) {
         mech += this.modes[m]!.process(exciteNoise) * this.modeGain[m]!;
       }
       mech *= this.cfg.isDiesel ? 0.49 : 0.195;
-      mech += this.body.process(ignitionKick) * 0.8;
-      const machine = this.machineTop.process(this.machineBand.process(noise.next()));
+      mech += this.body.process(ignitionKick) * 0.8 * (fs / NOISE_FS);
+      const machine = this.machineTop.process(this.machineBand.process(noise.next() * hush));
       mech += machine * (1 + VALVE_SWELL * this.valveSwell) * machineSpeed * MACHINE_LEVEL;
       this.valveSwell *= this.swellDecay;
 
-      // Turbocharger: a shaft whine that follows boost, plus a blow-off when the throttle closes.
+      // Turbocharger: the shaft's whine follows its speed, plus a blow-off when the throttle closes.
       let turbo = 0;
       if (this.cfg.turbos > 0) {
         const boost = sim.boost;
-        const hz = 1600 + 8200 * boost;
-        this.whinePhase += hz * dt;
+        this.whinePhase += turboWhistleHz(this.cfg.turboHp, boost) * dt;
         if (this.whinePhase > 1) this.whinePhase -= 1;
         const tone = Math.sin(2 * Math.PI * this.whinePhase);
-        const tone2 = Math.sin(2 * Math.PI * this.whinePhase * 2.01);
-        turbo = this.whineLp.process(tone * 0.7 + tone2 * 0.3) * boost * boost * 0.1 * this.cfg.turboWhine * (0.4 + 0.6 * Math.sqrt(this.cfg.turbos));
-        const throttleDrop = this.bovPrevThrottle - sim.throttle;
-        if (this.cfg.blowoff > 0 && throttleDrop > 0.0012 && boost > 0.22 && this.bovArmed <= 0) {
-          this.bov = boost;
-          this.bovArmed = fs * 0.35;
-        }
-        if (this.bovArmed > 0) this.bovArmed -= 1;
-        this.bovPrevThrottle = sim.throttle;
+        const tone2 = Math.sin(4 * Math.PI * this.whinePhase);
+        turbo = this.whineLp.process(tone * 0.7 + tone2 * 0.3) * boost * boost * TURBO_LEVEL * this.cfg.turboWhine * (0.4 + 0.6 * Math.sqrt(this.cfg.turbos));
         if (this.bov > 0.001) {
-          this.bovFlutter += (22 * dt) % 1;
+          this.bovFlutter += 22 * dt;
           if (this.bovFlutter > 1) this.bovFlutter -= 1;
           const flutter = 0.7 + 0.3 * Math.sin(2 * Math.PI * this.bovFlutter);
-          turbo += this.bovFilter.process(noise.next()) * this.bov * flutter * 0.32 * this.cfg.blowoff;
-          this.bov *= 0.99988 - 0.00005;
+          turbo += this.bovFilter.process(noise.next() * hush) * this.bov * flutter * 0.32 * this.cfg.blowoff;
+          this.bov *= this.bovDecay;
         }
       }
 
       // A belt-driven supercharger sings in step with the crank.
       if (this.cfg.supercharger && running) {
-        const hz = (rpm / 60) * 8;
-        this.blowerPhase += hz * dt;
+        const roots = this.cfg.supercharger === 'roots';
+        this.blowerPhase += (rpm / 60) * (roots ? ROOTS_ORDER : IMPELLER_ORDER) * dt;
         if (this.blowerPhase > 1) this.blowerPhase -= 1;
-        const s1 = Math.sin(2 * Math.PI * this.blowerPhase);
-        const s2 = Math.sin(4 * Math.PI * this.blowerPhase);
-        turbo += (s1 * 0.7 + s2 * 0.3) * (0.015 + 0.075 * sim.throttle * Math.min(1, nRpm * 1.8));
+        const turnRad = 2 * Math.PI * this.blowerPhase;
+        const level = 0.015 + 0.075 * sim.throttle * Math.min(1, nRpm * 1.8) ** (roots ? 1 : 2);
+        turbo += (roots ? Math.sin(turnRad) * 0.7 + Math.sin(2 * turnRad) * 0.3 : Math.sin(turnRad) * 0.45 + Math.sin(IMPELLER_BLADES * turnRad) * 0.4) * level;
       }
 
       // Slowly crossfade the listening position.
-      const k = 0.0009;
+      const k = this.easeMix;
       this.mixExhaust += (this.targetExhaust - this.mixExhaust) * k;
       this.mixIntake += (this.targetIntake - this.mixIntake) * k;
       this.mixMech += (this.targetMech - this.mixMech) * k;
@@ -833,11 +942,31 @@ export class EngineSynth {
 
       // An engine that won't catch keeps its pumping sound, or the failed start would seem like a dead button.
       const silent = sim.state === 'cranking' && this.cfg.sim.catches !== false;
-      this.startGate += ((silent ? 0 : 1) - this.startGate) * (silent ? 0.02 : 0.0009);
+      this.startGate += ((silent ? 0 : 1) - this.startGate) * (silent ? this.easeShut : k);
       outL = softClip(this.dcL.process(outL) * this.fade * this.startGate);
       outR = softClip(this.dcR.process(outR) * this.fade * this.startGate);
       left[s] = outL;
       right[s] = outR;
+    }
+  }
+
+  private placeEvents(): void {
+    const cycle = this.cfg.sim.cycle;
+    for (const v of this.cyl) {
+      v.evoAt = mod(v.cfg.evo + (this.live?.evoShift ?? 0) + v.angleOffset, cycle);
+      v.ivoAt = mod(v.cfg.ivo + (this.live?.ivoShift ?? 0), cycle);
+      v.fireAt = mod(v.cfg.fire + v.angleOffset, cycle);
+    }
+  }
+
+  /** Opens the blow-off when the butterfly closes on boost. Once a step, by its speed, so the step's length does not matter. */
+  private watchThrottle(sim: EngineSim, seconds: number): void {
+    const closing = (this.bovPrevThrottle - sim.throttle) / seconds;
+    this.bovPrevThrottle = sim.throttle;
+    if (this.bovArmed > 0) this.bovArmed -= seconds;
+    else if (this.cfg.turbos > 0 && this.cfg.blowoff > 0 && closing > BLOWOFF_CLOSING && sim.boost > 0.22) {
+      this.bov = sim.boost;
+      this.bovArmed = BLOWOFF_PAUSE_S;
     }
   }
 
@@ -889,9 +1018,10 @@ export class EngineSynth {
       active: st.active,
       fuelOnly: vvt?.deactivation?.kind === 'fuel',
     };
+    this.placeEvents();
   }
 
-  private triggerExhaust(v: CylinderVoice, firing: boolean, load: number, nRpm: number): void {
+  private triggerExhaust(v: CylinderVoice, firing: boolean, load: number, nRpm: number, boosted: number): void {
     const cfg = this.cfg;
     const noise = this.noise;
     const e = v.exhaust;
@@ -899,7 +1029,7 @@ export class EngineSynth {
     const jitter = 1 + noise.next() * 0.22 * roughness;
     if (firing) {
       // At closed throttle the cylinder holds little pressure when the valve opens; wide open it holds a lot.
-      e.amp = (0.15 + 0.85 * load) * v.gain * jitter;
+      e.amp = (0.15 + 0.85 * load) * boosted * v.gain * jitter;
       e.bright = 0.1 + 0.14 * load + cfg.rasp * 0.1;
       if (cfg.isDiesel) e.amp *= 0.72;
     } else {

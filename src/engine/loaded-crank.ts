@@ -200,6 +200,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     sim.fuelCut = !fuelOn;
     const targetLoad = fuelOn ? clamp(charge, 0, 1) : 0;
     sim.load += (targetLoad - sim.load) * Math.min(1, 14 * dt);
+    sim.charge += ((fuelOn ? charge : 0) - sim.charge) * Math.min(1, 14 * dt);
     sim.boost = turboShaft(map, this.pressure);
     this.accumulate(true, engineNm, this.manifold(sim, charge, this.pressure), this.pressure, sim.rpm);
     return true;

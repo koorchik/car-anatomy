@@ -21,7 +21,7 @@ export interface DesignEngine {
   /** The same design, readable: only what differs from the designer's default; the crank follows the firing order. */
   design: Partial<Design>;
   firing: number[];
-  /** Output trim of its sound (src/designer/loudness.ts, measureTrim), measured once: a page must not wait for it. */
+  /** Output trim of its sound (src/designer/loudness.ts, measureTrim at the catalogue's level), measured once: a page must not wait for it. */
   trim: number;
   /** What was published about the real engine; the model lands beside it. */
   facts: EngineFacts;

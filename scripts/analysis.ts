@@ -1,5 +1,5 @@
 import { engineById } from '../src/data/engines.ts';
-import { synthConfig, type SynthConfig } from '../src/audio/synth.ts';
+import { synthConfig, turboWhistleHz, type SynthConfig } from '../src/audio/synth.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { render, type Rendered, type Step } from './render-audio.ts';
@@ -64,7 +64,7 @@ export function freePedal(id: string, rpm: number): number {
 export interface Measured {
   rows: OrderRow[];
   /**
-   * The turbo's whistle at the end of the render, for a turbo engine: its frequency (the synth's 1600 + 8200·shaft, see
+   * The turbo's whistle at the end of the render, for a turbo engine: its frequency (turboWhistleHz in
    * src/audio/synth.ts), the shaft, and its level as the orders have theirs.
    */
   whistle: { hz: number; shaft: number; db: number; level: number } | null;
@@ -105,7 +105,7 @@ export function measureOrders(id: string, rpm: number, mode: OrderMode, pedal: n
   let whistle: Measured['whistle'] = null;
   if (synthConfig(buildEngine(engineById(id)!)).turbos > 0) {
     const shaft = out.synth.sim.boost;
-    const hz = 1600 + 8200 * shaft;
+    const hz = turboWhistleHz(engineById(id)!.turboHp, shaft);
     const amp = goertzel(signal, hz);
     whistle = { hz, shaft, db: 20 * Math.log10(amp / top + 1e-9), level: 20 * Math.log10(amp + 1e-12) };
   }

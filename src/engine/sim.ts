@@ -2,6 +2,7 @@
 // and on the main thread otherwise, so the code must stay free of DOM and Web Audio.
 
 import type { AnyLoadReadings } from './load.ts';
+import type { SuperchargerKind } from './systems-spec.ts';
 import type { LoadedCrank } from './loaded-crank.ts';
 import { ValveControl, type VariableValves } from './valve-control.ts';
 
@@ -22,6 +23,10 @@ export interface SimParams {
   torqueTable?: number[];
   /** Time for the turbo to come up to speed. */
   boostLagS?: number;
+  /** Pressure ratio the compressor gives at full load. */
+  boostRatio?: number;
+  /** The compressor is turned by the crank, not by a turbine. */
+  supercharger?: SuperchargerKind;
   /** False: the starter turns the engine but it never runs. */
   catches?: boolean;
   /** Variable valve gear, run by its own controller on every step. */
@@ -53,12 +58,16 @@ export class EngineSim {
   throttle = 0;
   /** 0..1, how hard the engine is working right now. */
   load = 0;
+  /** Air trapped in the cylinders against a full charge at atmospheric pressure: `load` without its ceiling of 1. */
+  charge = 0;
   /** True while the rev limiter or a closed throttle cuts fuel. */
   fuelCut = false;
   /** Turbo shaft speed 0..1. */
   boost = 0;
   /** Hold the crank at this speed, ignoring the pedal. Used for slow motion. */
   lockedRpm: number | null = null;
+  /** The turbo keeps its steady speed at a held crank speed, for measurements. Otherwise it falls silent there. */
+  lockedBoost = false;
   /** A load on the crank, such as a dyno. While it sets its own torque it moves the crank in newton-metres. */
   crank: LoadedCrank<AnyLoadReadings> | null = null;
   /** Engine's share of what the free path turns: below 1 while a load only adds its inertia. */
@@ -197,7 +206,9 @@ export class EngineSim {
       this.rpm += (this.lockedRpm - this.rpm) * Math.min(1, 6 * dt);
       this.load = this.state === 'off' ? 0 : Math.max(0.15, this.throttle);
       this.fuelCut = this.state === 'off';
-      this.boost += (0 - this.boost) * Math.min(1, 2 * dt);
+      if (this.lockedBoost && p.turbo) this.boost = this.steadyBoost;
+      else this.boost += (0 - this.boost) * Math.min(1, 2 * dt);
+      this.charge = this.load * this.freeBoostRatio;
       this.advance(dt);
       return;
     }
@@ -267,12 +278,29 @@ export class EngineSim {
 
     if (p.turbo && !coupled) {
       const running = this.state === 'running';
-      const target = running ? clamp(this.load * Math.pow(n * 1.15, 0.8), 0, 1) : 0;
+      const target = running ? this.steadyBoost : 0;
       const rate = target > this.boost ? 1 / (p.boostLagS ?? 0.7) : 0.9;
       this.boost += (target - this.boost) * Math.min(1, rate * dt);
     }
+    if (!coupled) this.charge = this.load * this.freeBoostRatio;
 
     this.advance(dt);
+  }
+
+  /** Turbo shaft speed the exhaust holds at this load and speed on the free path, 0..1. */
+  private get steadyBoost(): number {
+    return clamp(this.load * Math.pow((this.rpm / this.params.redlineRpm) * 1.15, 0.8), 0, 1);
+  }
+
+  /**
+   * Manifold pressure ratio on the free path, which has no torque map. A Roots blower gives its boost from low speed; a
+   * centrifugal one and a turbo as the square of the wheel's speed.
+   */
+  private get freeBoostRatio(): number {
+    const { boostRatio = 1, supercharger, redlineRpm } = this.params;
+    if (boostRatio <= 1) return 1;
+    const share = supercharger === 'roots' ? 1 : supercharger === 'centrifugal' ? Math.min(1, (this.rpm / redlineRpm) ** 2) : this.boost ** 2;
+    return 1 + (boostRatio - 1) * share;
   }
 
   private advance(dt: number): void {
