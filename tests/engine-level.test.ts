@@ -134,7 +134,7 @@ describe('the designer\'s page', () => {
     const played: Played[] = [];
     const distress: number[] = [];
     const p = new DesignerPage({
-      showEngine: () => undefined, sameShape: () => undefined, heading: () => undefined, wreck: () => undefined, zones: () => undefined, showFailure: () => undefined,
+      showEngine: () => undefined, sameShape: () => undefined, heading: () => undefined, wreck: () => undefined, zones: () => undefined, showFailure: () => undefined, showParams: () => undefined,
       // No test here puts the engine into a car, so the card is never written.
       carCard: () => { throw new Error('no status card in Node'); },
       soundEngine: (engine) => played.push({ by: 'design', trim: synthConfig(engine).trim }),

@@ -19,7 +19,8 @@ import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { roadLoadRule } from '../src/vehicle/road-load.ts';
 import { pageIndex } from '../src/vehicle/links.ts';
 import { carArticleHtml } from '../src/ui/car/article.ts';
-import { headlineHtml } from '../src/ui/car-designer/title.ts';
+import { figuresHtml } from '../src/shell/title-block.ts';
+import { headlineFigures } from '../src/ui/car-designer/title.ts';
 import { factoryModelHtml, figureRowHtml, publishedOf, publishedText } from '../src/ui/widgets/factory-model.ts';
 
 const CIVIC = carById('civic-type-r-fk8')!;
@@ -121,7 +122,7 @@ describe('the pages that show it', () => {
   });
 
   it('the car builder’s headline: the maker’s figure for a car as made only', () => {
-    expect(headlineHtml(evaluateBuild(factoryBuild(CIVIC.id)), [])).toContain('(завод 5,7 с)');
-    expect(headlineHtml(evaluateBuild(resolveBuild({ donor: CIVIC.id, tyre: { id: 'semi', size: CIVIC.tyre.size } })), [])).not.toContain('завод');
+    expect(figuresHtml(headlineFigures(evaluateBuild(factoryBuild(CIVIC.id)), []))).toContain('(завод 5,7 с)');
+    expect(figuresHtml(headlineFigures(evaluateBuild(resolveBuild({ donor: CIVIC.id, tyre: { id: 'semi', size: CIVIC.tyre.size } })), []))).not.toContain('завод');
   });
 });
