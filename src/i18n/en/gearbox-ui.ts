@@ -103,7 +103,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
     '{n} meshes: the reverse pairs through the idler and the final drive; the wheels turn backward',
   'Попередня': 'Previous',
   'Наступна': 'Next',
-  'Коробки цієї компоновки': 'Transmissions of this layout',
   // The car mode (stage K3a).
   'Режим': 'Mode',
   'В авто': 'In the car',
