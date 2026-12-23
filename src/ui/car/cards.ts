@@ -274,7 +274,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
           t('три диференціали'),
           t('Диференціалів три. Передній стоїть у картері коробки, задній в окремому картері заднього моста, а міжосьовий за коробкою ділить момент між осями: його шестерні дають передній осі {front} %, задній {rear} %. Як і мостові, він дає валам крутитися з різною швидкістю, тож у повороті нічого не закручується. Самоблоки подають більше моменту туди, де зчеплення краще.', { front: pct(front), rear: pct(1 - front) }),
           [
-            [t('Головна передача'), awd.front.finalDrive.ratio === awd.rear.finalDrive.ratio ? t('{ratio} спереду й ззаду', { ratio: ratio(awd.front.finalDrive.ratio) }) : t('{front} спереду, {rear} ззаду', { front: ratio(awd.front.finalDrive.ratio), rear: ratio(awd.rear.finalDrive.ratio) })],
+            [t('Головна передача'), awd.rear.finalDrive.pairs ? t('{front} спереду, {transfer} × {own} ззаду', { front: ratio(awd.front.finalDrive.ratio), transfer: ratio(awd.rear.finalDrive.pairs.transfer), own: ratio(awd.rear.finalDrive.pairs.own) }) : awd.front.finalDrive.ratio === awd.rear.finalDrive.ratio ? t('{ratio} спереду й ззаду', { ratio: ratio(awd.front.finalDrive.ratio) }) : t('{front} спереду, {rear} ззаду', { front: ratio(awd.front.finalDrive.ratio), rear: ratio(awd.rear.finalDrive.ratio) })],
             [t('Розподіл моменту між осями'), t('{front} : {rear}', { front: pct(front), rear: pct(1 - front) })],
             [t('Передній диференціал'), DIFFERENTIAL[awd.front.differential.kind]()],
             [t('Міжосьовий диференціал'), awd.centre.lock ? t('{kind}, з блокуванням', { kind: centreKind }) : centreKind],

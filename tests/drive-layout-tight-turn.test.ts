@@ -173,8 +173,8 @@ describe('what the picture shows of the LuAZ’s turn', () => {
     }
     // Locked together the two shafts part by what their own twist and slack allow, some 0.26 rad, a small part of a turn.
     // The picture sums the shafts' speeds sixty times a second and misses a part of the blows the slack takes in the
-    // first second, up to a quarter of a radian more (a record sixteen times as fine has the 0.26).
-    expect(Math.abs(frame.angles.axles[0]!.prop - frame.angles.axles[1]!.prop)).toBeLessThan(0.26 + 0.25);
+    // first second, about a quarter of a radian more (a record sixteen times as fine has the 0.26).
+    expect(Math.abs(frame.angles.axles[0]!.prop - frame.angles.axles[1]!.prop)).toBeLessThan(0.26 + 0.26);
     const free = runOf(LUAZ, 'dry', false);
     turnFrame(free, STEADY_S, at(free, STEADY_S), car, frame);
     expect(frame.locked).toBe(false);

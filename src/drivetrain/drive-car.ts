@@ -26,6 +26,8 @@ export interface FinalDriveDesc {
   /** Pinion and crown wheel teeth; null when not published. */
   teeth: [number, number] | null;
   kind: 'hypoid' | 'spiral-bevel' | 'helical';
+  /** `ratio` is the product of two pairs: the first turns the propshaft, `own` is the axle's own. For the words alone. */
+  pairs?: { transfer: number; own: number };
 }
 
 export interface DrivelineGeometry {

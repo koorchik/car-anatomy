@@ -223,7 +223,7 @@ describe('the rig of these pages', () => {
     for (const [id, four] of [['hang-on', { couplingNm: 300 }], ['centre-lsd', { level: 2 }], ['full-time', { centre: 'torsen' }]] as const) {
       const r = going(id, { grounds: FRONT_ON_ICE, input: 1, four }, 1).readings() as FourFlowReadings;
       expect(r.frontOmega, id).toBeGreaterThan(r.rearOmega + 1);
-      expect(r.centreNm, id).toBeGreaterThan(50);
+      expect(r.centreNm, id).toBeGreaterThan(40);
       expect(r.rearNm, id).toBeGreaterThan(r.frontNm);
     }
   });
@@ -485,7 +485,7 @@ describe('the articles of the four-wheel drives', () => {
     expect(sti).toContain(`рівними частками ${LEVELS.clutchNm} Н·м`);
     for (const [id, lead] of [['hang-on', 'на {n} % повільніше'], ['hang-on-rear', 'на {n} % понад різницю']] as const) {
       const { couplingNm, lagS, overspeed } = flowOf(id).four;
-      expect(await words(id)).toContain(`${couplingNm} Н·м і запізнення ${uk(lagS, 1)} с`);
+      expect(await words(id)).toContain(`${couplingNm} Н·м і запізнення ${String(lagS).replace('.', ',')} с`);
       expect(await words(id)).toContain(lead.replace('{n}', uk(100 * overspeed, overspeed < 0.01 ? 1 : 0)));
     }
   });

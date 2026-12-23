@@ -69,11 +69,11 @@ export const AWD_CLUTCH_CLOSE_S = 1.5;
 /** On a grade the rear brakes hold the car this long, s (drivetrain-awd: the front is spinning before it is let go). */
 export const AWD_HILL_HOLD_S = 3;
 /**
- * The Torsen centre of the comparison: 50:50 gears that give the axle with grip up to four times the other's torque,
- * the "up to 80 %" of the gearbox plan's demonstration 14 [the bias ratio of Audi's Torsen centres in the research;
- * an example here].
+ * The Torsen centre of the comparison: 50:50 gears that give the axle with grip up to three times the other's torque, the
+ * 75 % Audi states for the Torsen of its first cars, the 80 quattro of 1986 (docs/research/drivetrains.md §6.4). Its later
+ * centres, the planetary ones with up to 80 and 85 %, are not 50:50.
  */
-export const TORSEN_TBR = 4;
+export const TORSEN_TBR = 3;
 /** The comparison coupling on a car with centre gears: capacity at the gearbox output, N·m, and lag, s [estimates]. */
 export const DEMO_COUPLING = { maxNm: 1200, lagS: 0.15, control: 'slip' } as const;
 /** The time of the engine's mean torque (AwdRig.meanDrive), s [illustration]. */

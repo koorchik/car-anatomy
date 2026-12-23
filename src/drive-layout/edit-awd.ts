@@ -39,6 +39,8 @@ export interface FourWheelCar {
   readonly partTime: boolean;
   readonly creeper: boolean;
   readonly rearLock: boolean;
+  /** The most the car's own coupling holds is its maker's figure and not our estimate. */
+  readonly couplingGiven: boolean;
 }
 
 export interface FourWheelSetup {
@@ -77,7 +79,7 @@ export const FOUR_RANGES: Readonly<Record<FourNumber, { min: number; max: number
   /** The STI's dial; a car's own levels clamp it further (editFour). */
   level: { min: 0, max: 6, step: 1 },
   couplingNm: { min: 50, max: 1500, step: 10 },
-  lagS: { min: 0.01, max: 0.5, step: 0.01 },
+  lagS: { min: 0.01, max: 0.5, step: 0.005 },
   overspeed: { min: 0, max: 0.1, step: 0.005 },
   lead: { min: 0, max: 0.1, step: 0.001 },
 };
@@ -114,7 +116,7 @@ export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null, brak
   const unit = ad.awd.rear.vectoring;
   const twin = unit?.kind === 'twin-clutch' ? unit : null;
   return {
-    car: { modes, levels, lowRange: ad.awd.transfer !== null, partTime, creeper: ad.crawler !== undefined, rearLock: rear.kind === 'open' && rear.lock === true, twinClutch: twin !== null },
+    car: { modes, levels, lowRange: ad.awd.transfer !== null, partTime, creeper: ad.crawler !== undefined, rearLock: rear.kind === 'open' && rear.lock === true, twinClutch: twin !== null, couplingGiven: own.device.kind === 'coupling' && !ad.awd.unverified.some((path) => 'centre.device.maxNm'.startsWith(path)) },
     centre: ownCentreMode(ad),
     split: own.frontShare,
     level: 0,

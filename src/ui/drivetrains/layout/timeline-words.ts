@@ -4,10 +4,11 @@
 
 import type { AwdDrive } from '../../../drivetrain/awd.ts';
 import type { AxleName } from '../../../drivetrain/driveline.ts';
+import { AWD_RIG_RPM } from '../../../drivetrain/awd-rig.ts';
 import { GR_FOUR_MODES, modeCapNm, type LagMark, type TimelineFacts, type TimelineScript, type TimelineStep } from '../../../drive-layout/coupling-timeline.ts';
 import type { FourWheelSetup } from '../../../drive-layout/edit-awd.ts';
 import { t } from '../../../i18n/t.ts';
-import { num, pct } from '../words.ts';
+import { lagText, num, pct } from '../words.ts';
 import { KMH } from './flow-scene.ts';
 
 export interface TimelineChoice {
@@ -72,9 +73,9 @@ export function stepText(script: TimelineScript, hung: AxleName, ad: AwdDrive): 
         ? t('Авто рушає на {input} % моменту двигуна, а на {at} с переднє ліве колесо потрапляє на лід. Муфта, що чекає на ковзання, стискається тоді, коли передній вал обжене задній. Керування від газу стискає диски ще зі старту.', { input, at })
         : t('Авто рушає на {input} % моменту двигуна, а на {at} с заднє ліве колесо потрапляє на лід. Муфта, що чекає на ковзання, стискається тоді, коли задній вал обжене передній. Керування від газу стискає диски ще зі старту.', { input, at });
     case 'modes':
-      return t('Повний газ, а на {at} с обидва передні колеса потрапляють на лід. Кожен режим тут — межа муфти: частка, яку Toyota називає для задньої осі, від повного моменту першої передачі ({nm} Н·м). Поділ, що виходить, — наслідок цієї межі й шин, а не шестерень.', { at, nm: num(modeCapNm(ad, 1)) });
+      return t('Повний газ, а на {at} с обидва передні колеса потрапляють на лід. Кожен режим тут — межа муфти: частка, яку Toyota називає для задньої осі, від моменту першої передачі на {rpm} об/хв, які тримає двигун у цій сцені ({nm} Н·м). Поділ, що виходить, — наслідок цієї межі й шин, а не шестерень. Для Toyota ці частки лише базові: система сама міняє їх за діями водія, дорогою й ковзанням. Модель цього не робить, тож який режим тягне на льоду краще, тут випливає з нашого припущення.', { at, rpm: num(AWD_RIG_RPM), nm: num(modeCapNm(ad, 1)) });
     case 'viscous':
-      return t('Те саме колесо на льоду, але на підйомі {grade} %. У Carrera 4 поколінь 993 і 996 передню вісь вела в’язкісна муфта. Момент вона дає лише від різниці швидкостей валів, а після довгого ковзання рідина гріється, диски торкаються, і муфта майже замикається. Числа муфти — оцінки.', { grade: pct(script.grade) });
+      return t('Те саме колесо на льоду, але на підйомі {grade} %. У Carrera 4 поколінь 993 і 996 передню вісь вела в’язкісна муфта. Момент вона дає лише від різниці швидкостей валів, а після довгого ковзання рідина гріється, диски торкаються, і муфта майже замикається. Момент у моделі росте рівномірно з різницею, а справжня рідина зі швидкістю рідшає і за малої різниці тягне відносно сильніше. Числа муфти — оцінки.', { grade: pct(script.grade) });
     case 'brake':
       return hung === 'rear'
         ? t('На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління на гальмах відпускала диски (навчальна програма VW 206). Чи робить так GR Yaris, Toyota не пише.', { at })
@@ -136,6 +137,6 @@ export function stepResult({ script, hung, four, facts: f, lag, other }: Timelin
       : t('У мить льоду диски тримали {hold} Н·м, вперед ішло {nm} Н·м, а потім задня вісь обігнала авто на {v} м/с.', { hold: nm(f.holdNm), nm: nm(f.hungNm), v: ms(f.spinV) }),
   );
   if (o) said.push(t('Для порівняння, «{name}»: {hold} Н·м, {nm} Н·м і {v} м/с.', { name: other.name, hold: nm(o.holdNm), nm: nm(o.hungNm), v: ms(o.spinV) }));
-  if (lag) said.push(t('За {lag} с запізнення диски пройшли {n} % шляху до {aim} Н·м.', { lag: num(four.lagS, 2), n: pct(lag.share), aim: nm(lag.aimNm) }));
+  if (lag) said.push(t('За {lag} с запізнення диски пройшли {n} % шляху до {aim} Н·м.', { lag: lagText(four.lagS), n: pct(lag.share), aim: nm(lag.aimNm) }));
   return said.join(' ');
 }

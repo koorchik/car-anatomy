@@ -203,7 +203,7 @@ describe('the WRX STI with its four-wheel drive (stage C8b)', () => {
     expect(final.kind).toBe('три диференціали');
     const rows = Object.fromEntries(final.rows);
     expect(rows['Розподіл моменту між осями']).toBe('41 : 59');
-    expect(rows['Головна передача']).toBe('3,90 спереду й ззаду');
+    expect(rows['Головна передача']).toBe('3,90 спереду, 1,103 × 3,545 ззаду');
     expect(rows['Передній диференціал']).toBe('гвинтовий самоблок');
     expect(rows['Міжосьовий диференціал']).toBe('планетарний, з блокуванням');
     expect(rows['Задній диференціал']).toBe('самоблок Torsen');

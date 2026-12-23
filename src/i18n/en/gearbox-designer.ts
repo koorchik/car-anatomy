@@ -131,10 +131,10 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Вищі передачі задовгі': 'The higher gears are too tall',
   'Найбільша швидкість {kmh} км/год — у {gear}-й, на відсічці. У вищих передачах двигуну не вистачає тяги, щоб їхати швидше.':
     'The top speed of {kmh} km/h is in gear {gear}, at the rev limiter. In the higher gears the engine does not pull hard enough to go any faster.',
-  'Коротша головна передача або ближче число наступної.': 'A shorter final drive or a closer ratio for the next gear.',
+  'Число {ratio} у {gear}-й передачі дасть близько {kmh} км/год.': 'A ratio of {ratio} in gear {gear} gives about {kmh} km/h.',
+  'Головна передача {ratio} дасть близько {kmh} км/год.': 'A final drive of {ratio} gives about {kmh} km/h.',
   'Вища передача впирається у відсічку': 'Top gear runs into the rev limiter',
   'На {kmh} км/год двигун уже на межі обертів, хоча опір ще дозволив би їхати швидше.': 'At {kmh} km/h the engine is at its rev limit, although the drag would allow more speed.',
-  'Довша вища передача або головна.': 'A taller top gear or final drive.',
   'Вища передача — овердрайв': 'Top gear is an overdrive',
   'Найбільша швидкість {kmh} км/год у {gear}-й, а вища передача до межі обертів не доходить: вона для тихої їзди на трасі.':
     'Top speed is {kmh} km/h in gear {gear}, and top gear never reaches the rev limit: it is for quiet highway cruising.',

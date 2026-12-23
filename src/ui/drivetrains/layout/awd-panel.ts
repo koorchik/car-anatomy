@@ -8,7 +8,7 @@ import { DEMO_VISCOUS, TORSEN_TBR, type CentreMode } from '../../../drivetrain/a
 import type { Range } from '../../../drivetrain/awd.ts';
 import { levelNm } from '../../../drivetrain/control/centre-level.ts';
 import { t } from '../../../i18n/t.ts';
-import { num, splitLabel } from '../words.ts';
+import { lagText, num, splitLabel } from '../words.ts';
 import type { SceneHost } from './scene.ts';
 import { deviceName } from './setup-panel.ts';
 
@@ -47,7 +47,7 @@ function centreNote(s: FourWheelSetup): string {
   if (hung && s.centre !== 'viscous') return s.centre === 'coupling' ? t('Задня вісь зв’язана з коробкою напряму, а передня отримує момент через пакет дисків.') : t('Передню вісь від’єднано: авто задньопривідне.');
   switch (s.centre) {
     case 'viscous':
-      return t('Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці валів, а після довгого ковзання рідина гріється, і вони майже замикаються. Числа — оцінки.', { c: num(DEMO_VISCOUS.nmPerRadS) });
+      return t('Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці валів, а після довгого ковзання рідина гріється, і вони майже замикаються. Момент у моделі росте рівномірно з різницею. Справжня рідина зі швидкістю рідшає, тож мала різниця дає більшу частку моменту, ніж тут. Числа — оцінки.', { c: num(DEMO_VISCOUS.nmPerRadS) });
     case 'open':
       return s.car.levels ? t('Шестерні ділять момент у сталій пропорції, а муфта поруч із ними стримує різницю швидкостей осей.') : t('Шестерні ділять момент у сталій пропорції: вісь на льоду лишає без тяги й другу.');
     case 'locked':
@@ -174,8 +174,8 @@ export class FourPanel {
             ? t('повне блокування: осі крутяться разом')
             : t('муфта тримає до {nm} Н·м (оцінка)', { nm: num(levels ? levelNm(levels, four.level) : 0) }),
       ],
-      couplingNm: [t('{nm} Н·м', { nm: num(four.couplingNm) }), t('Виробник цієї цифри не публікує: типове значення — оцінка')],
-      lagS: [t('{s} с', { s: num(four.lagS, 2) }), t('за цей час муфта проходить 63 % шляху. Типове значення — оцінка')],
+      couplingNm: [t('{nm} Н·м', { nm: num(four.couplingNm) }), four.car.couplingGiven ? t('Типове значення — з документів виробника') : t('Виробник цієї цифри не публікує: типове значення — оцінка')],
+      lagS: [t('{s} с', { s: lagText(four.lagS) }), t('за цей час муфта проходить 63 % шляху. Типове значення — оцінка')],
       overspeed: [
         t('{n} %', { n: num(100 * four.overspeed, 1) }),
         four.overspeed === 0

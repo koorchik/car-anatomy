@@ -258,10 +258,11 @@ function hillDevicesStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, Aw
   );
   return {
     title: t('Блокування на тому самому підйомі'),
-    text: t('Той самий ухил {grade} %. Заблокований міжосьовий з’єднує вали, і задня вісь тягне всім, що тримають її шини: межа {locked} %. Torsen 50:50 ділить до 80 % на одну вісь (TBR {tbr}, для порівняння): межа {torsen} %. Муфта Haldex-типу (для порівняння) спершу дає пробуксувати передній осі, а потім із затримкою стискається й підключає задню. Пристрої йдуть по черзі.', {
+    text: t('Той самий ухил {grade} %. Заблокований міжосьовий з’єднує вали, і задня вісь тягне всім, що тримають її шини: межа {locked} %. Torsen 50:50 дає до {most} % одній осі (TBR {tbr}, як у перших Audi з Torsen, для порівняння): межа {torsen} %. Муфта Haldex-типу (для порівняння) спершу дає пробуксувати передній осі, а потім із затримкою стискається й підключає задню. Пристрої йдуть по черзі.', {
       grade: pct(grade),
       locked: pct(f.limits.locked),
       tbr: TORSEN_TBR,
+      most: num((100 * TORSEN_TBR) / (1 + TORSEN_TBR)),
       torsen: pct(f.limits.torsen),
     }),
     scene: { car: STI, mode: 'locked', grounds, grade },

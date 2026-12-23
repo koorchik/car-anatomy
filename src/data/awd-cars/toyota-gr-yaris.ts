@@ -8,9 +8,10 @@
 // base car's axle differentials are open. Both final drives are given for the gearbox only (3.941 and 3.350, the
 // record's secondFinalDrive); Toyota says the front and rear axles have "slightly different gear ratios" without the
 // figures. A coupling passes more than half of the torque rearwards only while its front side runs faster, so the rear axle
-// is geared to lag it by an estimated 1 % (`overspeed`): the one figure in print is a journalist's, "the rear differential
-// is geared 1% faster than the front" (mightycarmods.com, How the GR Yaris and GR Corolla AWD system works), and Toyota
-// confirms none. The ratio of the rear final drive itself stays the front's here; the overspeed is counted from it.
+// is geared to lag it (`overspeed`). By how much Motor-Fan had from the car's engineers: the difference of the two reductions is "a
+// slight one, under 1 %", found by feel among 4.5, 3.5, 2.5, 1.5 and 0.5 % (motor-fan.jp/article/1530650, read December
+// 2026). Of those tried only 0.5 % is under 1 %, so the model takes it; the exact figure is not in print. The ratio of the
+// rear final drive itself stays the front's here; the overspeed is counted from it.
 //
 // The coupling is the core's Haldex-type one (control/coupling.ts) pre-clamping from the throttle ('predictive'),
 // the way GR-Four sends torque rearward before the front slips. Its capacity, 1300 N·m at the gearbox output (about
@@ -25,7 +26,7 @@ export const TOYOTA_GR_YARIS: AwdCar = {
   car: 'toyota-gr-yaris',
   gearbox: 'toyota-gr-yaris-6mt',
   transfer: null,
-  centre: { device: { kind: 'coupling', maxNm: 1300, lagS: 0.1, control: 'predictive' }, frontShare: 1, lock: false, overspeed: 0.01 },
+  centre: { device: { kind: 'coupling', maxNm: 1300, lagS: 0.1, control: 'predictive' }, frontShare: 1, lock: false, overspeed: 0.005 },
   front: {
     finalDrive: { ratio: 3.941, teeth: [17, 67], kind: 'helical' },
     differential: { kind: 'open' },
@@ -50,7 +51,7 @@ export const TOYOTA_GR_YARIS: AwdCar = {
       ],
     },
   },
-  sources: ['https://media.toyota.co.uk/?p=11533', 'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf'],
+  sources: ['https://media.toyota.co.uk/?p=11533', 'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf', 'https://motor-fan.jp/article/1530650/'],
   unverified: [
     'centre.device.maxNm',
     'centre.device.lagS',
