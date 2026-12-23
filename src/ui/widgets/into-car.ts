@@ -36,6 +36,8 @@ export class IntoCar {
   /** The part shown is the car's: the address it was opened at said so. */
   private forCar = false;
   private question: StatusCard | null = null;
+  /** The design the question on the page is about. */
+  private asked: string | null = null;
 
   constructor(page: PartPage) {
     this.page = page;
@@ -55,9 +57,9 @@ export class IntoCar {
     if (unitForCar(this.page.kind)?.now !== code) keepUnitForCar(this.page.kind, { opened: code, now: code });
   }
 
-  /** The design changed: a question about the one before it goes. */
+  /** The page shows the design anew: a question about another one goes. A page may call it when only its figures came. */
   edited(): void {
-    this.ask(false);
+    if (this.asked !== null && this.asked !== this.page.code()) this.ask(false);
   }
 
   /** Keeps the design shown between visits: the car's part apart from the visitor's own. */
@@ -100,6 +102,7 @@ export class IntoCar {
   }
 
   private ask(on: boolean): void {
+    this.asked = on ? this.page.code() : null;
     if (!on && !this.question) return;
     const card = (this.question ??= this.page.card());
     if (on) {

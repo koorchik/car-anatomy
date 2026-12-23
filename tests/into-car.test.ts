@@ -88,7 +88,10 @@ describe('a part opened from the car builder', () => {
     expect(again.into.title().wayBack!()).toBe(true);
     expect(again.state.shown).toBe(true);
     expect(again.state.content.actions!.map((a) => a.label)).toEqual(['Поставити змінене', 'Повернутися без змін']);
-    // Another change answers the question for now.
+    // The figures of the same design came: the question stays. Another change answers it for now.
+    again.into.edited();
+    expect(again.state.shown).toBe(true);
+    again.state.code = 'c';
     again.into.edited();
     expect(again.state.shown).toBe(false);
     // A visitor who came the natural way has nowhere to go back to.
