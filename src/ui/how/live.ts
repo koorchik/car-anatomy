@@ -171,9 +171,7 @@ const FLOORED = 0.95;
 const BITE = { travel: 0.75, clamp: 0.2, ease: 1.5 } as const;
 /** The words about a stall stay this long before the engine starts again. */
 export const STALL_FOR = 4 as Seconds;
-/** An order to start is given again only after this long without an engine turning: the audio thread answers late. */
-const START_AGAIN = 1.5 as Seconds;
-/** For this long after an order to start the state reported may still be the one before it. */
+/** For this long after an order to start the state reported may still be the one before it: the audio thread answers late. */
 const ANSWERS_IN = 1 as Seconds;
 
 /** The share of the clutch's clamp with the pedal this far down, 1 floored. */
@@ -209,8 +207,7 @@ export class LiveDriver {
   private asked = 'N';
   private sent = { ...NOTHING_SENT };
   private gas = 0;
-  private wasRunning = false;
-  /** Seconds since the last order to start; null after a stop. */
+  /** Seconds since the last order to start; null after a stop or a stall. */
   private started: number | null = null;
 
   /**
@@ -222,7 +219,6 @@ export class LiveDriver {
     this.asked = 'N';
     this.sent = { ...NOTHING_SENT };
     this.started = null;
-    this.wasRunning = false;
     this.stalled = 0;
     this.clutch = 0;
     this.brake = CLUTCH_BRAKE / brakeNm;
@@ -232,10 +228,12 @@ export class LiveDriver {
     port.command({ kind: 'vehicle', action: 'autoClutch', on: false });
   }
 
-  /** The car is off the crank: orders wait for the next one. */
+  /** The car is off the crank: orders wait for the next one, which starts with the pedal down and both wheels free. */
   detach(): void {
     this.port = null;
     this.stalled = 0;
+    this.clutchHand = 1;
+    this.held = false;
   }
 
   get at(): LiveStep {
@@ -244,13 +242,13 @@ export class LiveDriver {
 
   /** The step shown. Its own control starts afresh; the lever, the engine and the gas are the visitor's and stay. */
   enter(step: LiveStep): void {
+    // Going on past the third step is as good as its button.
+    if (drives(step) && step !== 'crank') this.engineOn = true;
     if (step === this.step) return;
     this.step = step;
     this.stalled = 0;
     this.held = false;
     if (step === 'clutch') this.clutchHand = 1;
-    // Going on past the third step is as good as its button.
-    if (drives(step) && step !== 'crank') this.engineOn = true;
   }
 
   /** The third step's button. */
@@ -284,8 +282,10 @@ export class LiveDriver {
       this.port!.command({ kind: 'vehicle', action: 'gear', gear: wanted });
     }
     const shifting = this.asked !== wanted || r.gear !== wanted;
-    const own = this.step === 'clutch' && !shifting && this.stalled <= 0;
-    const to = shifting || this.stalled > 0 ? 1 : own ? this.clutchHand : 0;
+    // In gear the foot keeps the clutch down until the engine runs: let up on the starter, it would never catch.
+    const down = shifting || this.stalled > 0 || (wanted !== 'N' && r.state !== 'running');
+    const own = this.step === 'clutch' && !down;
+    const to = down ? 1 : own ? this.clutchHand : 0;
     const rate = to > this.clutch ? FOOT.down : own ? FOOT.hand : FOOT.up;
     this.clutch += Math.max(-rate * dt, Math.min(rate * dt, to - this.clutch));
     const pedal = Math.round(clampPedal(biteAt(this.clutch)) * 1000) / 1000;
@@ -306,27 +306,25 @@ export class LiveDriver {
   /** Starts and stops the engine for the step, and starts it again after a stall once the page has said why. */
   private engine(dt: number, r: LiveReading): void {
     const wantsOn = drives(this.step) && this.engineOn;
-    const running = r.state === 'running';
     if (!wantsOn) {
       if (this.started !== null) this.port!.stop();
       this.started = null;
-      this.wasRunning = false;
       this.stalled = 0;
       return;
     }
-    if (this.wasRunning && !running && r.state !== 'cranking') {
+    if (this.started !== null) this.started += dt;
+    if (this.started !== null && this.started > ANSWERS_IN && r.state !== 'running' && r.state !== 'cranking') {
+      this.started = null;
+      this.port!.stop();
       this.stalled = STALL_FOR;
       if (this.step === 'clutch') this.clutchHand = 1;
     }
-    if (this.started !== null) this.started += dt;
-    this.wasRunning = running && this.started !== null && this.started > ANSWERS_IN;
     if (this.stalled > 0) {
       this.stalled = Math.max(0, this.stalled - dt);
       return;
     }
-    const waits = this.started !== null && (running || r.state === 'cranking' || this.started <= START_AGAIN);
     const free = r.gear === 'N' || this.clutch >= FLOORED;
-    if (free && !waits) {
+    if (free && this.started === null) {
       this.started = 0;
       this.port!.start();
     }
@@ -366,6 +364,12 @@ export class HowLive {
   enter(step: LiveStep): void {
     if (step === 'fuel' || step === 'piston') this.crank.start();
     this.driver.enter(step);
+  }
+
+  /** The page is left: on coming back the route is silent and the engine off until the visitor asks again, as at first. */
+  leave(): void {
+    this.muted = true;
+    this.driver.ignition(false);
   }
 }
 

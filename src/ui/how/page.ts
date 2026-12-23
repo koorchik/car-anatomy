@@ -275,6 +275,7 @@ export class HowPage {
     this.shown = false;
     this.scene?.leave();
     this.controls.leave();
+    this.live.leave();
     // The gas and its latch have ids the lift's dash uses too: they leave the page with the step.
     this.card.querySelector('.demo-card-extra')!.replaceChildren();
     this.notice?.show(false);

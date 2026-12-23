@@ -16,7 +16,6 @@ import { CarAssembly, carFrame, carInputs } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import { ClutchDisc } from '../../scene/car/clutch-disc.ts';
-import { drawCalls } from '../../scene/car/detail.ts';
 import { LiftRig } from '../../scene/car/lift-model.ts';
 import { PushArrow } from '../../scene/car/push-arrow.ts';
 import { memberAngles, poseAt, type TablePose } from '../../drivetrain/table-drive.ts';
@@ -277,7 +276,8 @@ export class HowScene {
     this.light?.dispose();
     this.arrow.show(step.id === 'fuel' || step.id === 'piston');
     this.clutch.group.visible = step.id === 'clutch';
-    this.light = showStep(this.model, step, this.phone, isLive(step.id) ? drawCalls(this.rig.group) : 0);
+    // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
+    this.light = showStep(this.model, step, this.phone, isLive(step.id) ? this.rig.meshCount : 0);
   }
 
   /** A new layout framed the whole car again (Stage.resize): back to the step's part. */

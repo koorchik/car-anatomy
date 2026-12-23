@@ -86,6 +86,8 @@ export class HowControls {
   private at: LiveStep | null = null;
   /** What is written now, so a frame touches only what changed. */
   private written = new Map<Element, string>();
+  /** The same of a figure, which is put into words only when it changes: Intl's formatting is slow for every frame. */
+  private figures = new Map<Element, number>();
   private clutchKey = false;
   private lettingUp = false;
   /** The visitor silenced the route: starting the engine then leaves it silent. */
@@ -248,6 +250,13 @@ export class HowControls {
     el.textContent = text;
   }
 
+  /** A figure in a live element, or in the words of an attribute. */
+  private figure(el: Element | null, value: number, show: (el: Element, value: number) => void): void {
+    if (!el || this.figures.get(el) === value) return;
+    this.figures.set(el, value);
+    show(el, value);
+  }
+
   private attr(el: Element, name: string, value: string): void {
     if (el.getAttribute(name) !== value) el.setAttribute(name, value);
   }
@@ -261,7 +270,7 @@ export class HowControls {
     for (const button of el.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input')) if (button.disabled !== waits) button.disabled = waits;
     this.write(el.querySelector('.how-sound'), live.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
     for (const id of ['engine', 'disc', 'held', 'other'] as const) {
-      this.write(el.querySelector(`[data-rpm="${id}"]`), WHOLE.format(Math.max(0, Math.round(shown[id] / 10) * 10)));
+      this.figure(el.querySelector(`[data-rpm="${id}"]`), Math.max(0, Math.round(shown[id] / 10) * 10), (b, rpm) => (b.textContent = WHOLE.format(rpm)));
       const bar = el.querySelector<HTMLElement>(`[data-bar="${id}"]`);
       if (bar) bar.style.transform = `scaleX(${Math.min(1, Math.max(0, shown[id] / BAR_RPM)).toFixed(3)})`;
     }
@@ -269,7 +278,7 @@ export class HowControls {
       case 'fuel': {
         el.querySelector<SVGElement>('.how-drop')!.style.setProperty('--drop', Math.cbrt(live.drop).toFixed(3));
         const slider = el.querySelector<HTMLInputElement>('input')!;
-        this.attr(slider, 'aria-valuetext', t('{n} % краплі', { n: WHOLE.format(live.drop * 100) }));
+        this.figure(slider, Math.round(live.drop * 100), (e, n) => e.setAttribute('aria-valuetext', t('{n} % краплі', { n: WHOLE.format(n) })));
         break;
       }
       case 'piston': {
@@ -294,7 +303,7 @@ export class HowControls {
         const slider = el.querySelector<HTMLInputElement>('input')!;
         const up = 1 - driver.clutchHand;
         if (Math.abs(Number(slider.value) - up) > 0.005) slider.value = String(up);
-        this.attr(slider, 'aria-valuetext', t('відпущена на {n} %', { n: WHOLE.format(up * 100) }));
+        this.figure(slider, Math.round(up * 100), (e, n) => e.setAttribute('aria-valuetext', t('відпущена на {n} %', { n: WHOLE.format(n) })));
         const stalled = driver.stalled > 0;
         if (stalled) this.lettingUp = false;
         el.classList.toggle('stalled', stalled);
@@ -304,7 +313,7 @@ export class HowControls {
       case 'gears': {
         for (const b of el.querySelectorAll<HTMLElement>('[data-gear]')) this.attr(b, 'aria-pressed', String(b.dataset.gear === driver.lever));
         const turns = this.host.turns(driver.lever);
-        this.write(el.querySelector('[data-turns]'), turns === null ? '…' : ONE.format(turns));
+        this.figure(el.querySelector('[data-turns]'), turns ?? 0, (b, n) => (b.textContent = n ? ONE.format(n) : '…'));
         break;
       }
       case 'differential': {

@@ -347,6 +347,11 @@ export class Drive {
     this.post({ type: 'gearOnly', on });
   }
 
+  /** The volume and the mute as last set, for a page that sets its own and gives them back as it leaves. */
+  get sound(): { volume: number; muted: boolean } {
+    return { volume: this.volume, muted: this.muted };
+  }
+
   setVolume(volume: number, muted: boolean): void {
     this.volume = volume;
     this.muted = muted;

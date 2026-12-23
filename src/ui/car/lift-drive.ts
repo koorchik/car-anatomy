@@ -13,6 +13,7 @@ import type { TablePose } from '../../drivetrain/table-drive.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import type { AudioHost } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
+import type { Degrees, Rpm, Seconds } from '../../shared/units.ts';
 import type { VehicleCommand, VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 
@@ -26,6 +27,17 @@ export interface TurnedAngles {
   angles: number[];
 }
 
+/**
+ * How far the crank has turned in a frame of `dt`: the Drive reports its angle wrapped to a cycle, and a picture slowed
+ * down by a share of the bare difference would swing back at every wrap and never get round. Of the turns that fit the
+ * two angles it is the one nearest to what the revs make in that time.
+ */
+export function crankTurn(from: Degrees, to: Degrees, rpm: Rpm, dt: Seconds, cycle: Degrees): Degrees {
+  const expected = rpm * 6 * dt;
+  const off = to - from - expected;
+  return (expected + off - Math.round(off / cycle) * cycle) as Degrees;
+}
+
 const turnedAngles = (): TurnedAngles => ({ theta: 0, wheels: new Float64Array(4), angles: [] });
 
 export class LiftDrive {
@@ -37,6 +49,8 @@ export class LiftDrive {
   readonly drive: Drive;
   private readonly pose: DrivePose;
   private pausedForMute = false;
+  /** The volume and the mute the page before left on the Drive: they go back with it. */
+  private readonly before: { volume: number; muted: boolean };
   /** The angles last reported and the angles shown, which move on by a factor of their change. */
   private readonly raw = turnedAngles();
   private readonly view: TurnedAngles;
@@ -56,6 +70,7 @@ export class LiftDrive {
     this.view = shown ?? turnedAngles();
     audio.resume();
     const drive = (this.drive = audio.drive(model.engine));
+    this.before = drive.sound;
     drive.setEngine(model.engine);
     drive.setTorqueMap(this.cd.map);
     drive.setLoad(this.spec);
@@ -79,16 +94,18 @@ export class LiftDrive {
     return rpm > 1 ? readableDegreesPerSecond(rpm, idleRpm, redlineRpm) / (6 * rpm) : 1;
   }
 
-  /** Gives the Drive back with the car off it and the engine running down. */
+  /** Gives the Drive back as it came, with the car off it: a heard engine runs down, a muted one is off at once. */
   leave(): void {
     const { drive } = this;
     drive.setLoad(null);
     drive.setTorqueMap(null);
-    drive.stop();
     if (this.pausedForMute) {
       this.pausedForMute = false;
+      drive.halt();
       drive.pause(false);
-    }
+    } else drive.stop();
+    // A page sets its volume when its visitor moves it: left muted here, the next page's engine would run unheard.
+    drive.setVolume(this.before.volume, this.before.muted);
   }
 
   /**
@@ -112,7 +129,7 @@ export class LiftDrive {
       }
     }
     const k = slow ?? 1;
-    view.theta = slow === null ? snap.angle : view.theta + k * (snap.angle - raw.theta);
+    view.theta = slow === null ? snap.angle : view.theta + k * crankTurn(raw.theta as Degrees, snap.angle as Degrees, snap.rpm as Rpm, dt as Seconds, this.model.engine.cycle as Degrees);
     raw.theta = snap.angle;
     for (let i = 0; i < 4; i++) {
       const at = v.wheelAngle[i]!;

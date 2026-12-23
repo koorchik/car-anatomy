@@ -9,9 +9,10 @@ import { liftLoadSpec, liftSpec, overallRatio } from '../src/drivetrain/lift-loa
 import { buildEngine, cyclePhase } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { RPM_PER_RAD_S, type Degrees } from '../src/shared/units.ts';
+import { RPM_PER_RAD_S, type Degrees, type Rpm, type Seconds } from '../src/shared/units.ts';
+import { crankTurn } from '../src/ui/car/lift-drive.ts';
 import { howTurns } from '../src/ui/how/figures.ts';
-import { biteAt, discRpm, dropShare, gasPush, HandCrank, handAngle, isLive, LEVER, LiveDriver, Pace, STALL_FOR, strokeAtHand, type LiveStep } from '../src/ui/how/live.ts';
+import { biteAt, discRpm, dropShare, gasPush, HandCrank, handAngle, HowLive, isLive, LEVER, LiveDriver, Pace, STALL_FOR, strokeAtHand, type LiveStep } from '../src/ui/how/live.ts';
 import { HOW_CAR, HOW_STEPS } from '../src/ui/how/steps.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
@@ -22,12 +23,11 @@ const engine = buildEngine(engineById(cd.car.engine)!);
 const FRAME = 1 / 60;
 
 /** The car on the lift with the route's driver, at the page's own rate of frames. */
-function lifted() {
+function lifted(driver = new LiveDriver()) {
   const load = new VehicleLoad(spec);
   const sim = new EngineSim(synthConfig(engine).sim);
   sim.attach(new LoadedCrank(cd.map, load));
   let starts = 0;
-  const driver = new LiveDriver();
   driver.attach(
     {
       start: () => {
@@ -163,6 +163,31 @@ describe('the clutch', () => {
     }
   });
 
+  it('dropped again while the engine is only being started, does not leave it off without a word', () => {
+    const { car } = letUp(0.02);
+    const { driver, sim } = car;
+    // The hand lets go the moment the words are gone, before the starter has done its work, and stays off the pedal.
+    let off = 0;
+    car.run(4 * STALL_FOR, () => {
+      if (driver.stalled <= 0) driver.clutchHand = 0;
+      off = sim.state === 'running' || sim.state === 'cranking' || driver.stalled > 0 ? 0 : off + FRAME;
+      expect(off).toBeLessThan(1.2);
+    });
+  });
+
+  it('put on the crank again, has the pedal down: the car does not stall before the visitor has touched it', () => {
+    const { car } = letUp(2.5);
+    const { driver } = car;
+    expect(driver.clutchHand).toBe(0);
+    driver.detach();
+    const again = lifted(driver);
+    driver.enter('clutch');
+    again.run(5, () => expect(driver.stalled).toBe(0));
+    expect(again.sim.state).toBe('running');
+    expect(driver.clutchHand).toBe(1);
+    expect(Math.abs(again.wheel(left))).toBeLessThan(1);
+  });
+
   it('is pressed a little at first, and wholly with the pedal up', () => {
     expect(biteAt(1)).toBe(0);
     expect(biteAt(0)).toBe(1);
@@ -191,6 +216,19 @@ describe('the gears', () => {
 });
 
 describe('a wheel held by hand', () => {
+  it('does not stall the engine in any gear, though the plates drag on it', () => {
+    for (const gear of LEVER) {
+      const car = lifted();
+      car.driver.lever = gear;
+      car.driver.enter('differential');
+      car.run(7);
+      car.driver.held = true;
+      car.run(4, () => expect(car.driver.stalled, gear).toBe(0));
+      expect(car.sim.state, gear).toBe('running');
+      expect(Math.abs(car.wheel(left)), gear).toBeLessThan(0.5);
+    }
+  });
+
   it('stands, and the other turns twice as fast, but for the drag of the differential’s plates', () => {
     const car = lifted();
     car.driver.enter('differential');
@@ -258,6 +296,41 @@ describe('the walk between the steps', () => {
       car.driver.enter(step);
       car.run(3);
       expect(car.sim.state, step).toBe('running');
+    }
+  });
+});
+
+describe('leaving the page', () => {
+  it('leaves the route silent and the engine off; a step past the third has it running again', () => {
+    const live = new HowLive();
+    live.enter('gears');
+    live.muted = false;
+    live.leave();
+    expect(live.muted).toBe(true);
+    expect(live.driver.engineOn).toBe(false);
+    live.enter('gears');
+    expect(live.driver.engineOn).toBe(true);
+    live.enter('crank');
+    live.leave();
+    live.enter('crank');
+    expect(live.driver.engineOn).toBe(false);
+  });
+});
+
+describe('the picture of the crank slowed down', () => {
+  it('goes round as the engine does, though the engine reports its angle wrapped to a cycle', () => {
+    const { cycle } = engine;
+    for (const rpm of [300, 880, 3000, 7200]) {
+      const step = rpm * 6 * FRAME;
+      let real = 0;
+      let turned = 0;
+      for (let i = 0; i < 600; i++) {
+        const from = real % cycle;
+        // The audio thread's reports ease the angle by some degrees either way.
+        real += step + 15 * Math.sin(i);
+        turned += crankTurn(from as Degrees, (real % cycle) as Degrees, rpm as Rpm, FRAME as Seconds, cycle as Degrees);
+      }
+      expect(turned, `${rpm}`).toBeCloseTo(real, 4);
     }
   });
 });
