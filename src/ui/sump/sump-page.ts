@@ -578,7 +578,8 @@ export class SumpPage {
     const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
     // The model's figures beside the maker's: the gearbox section's standing start is tyre-limited and slower.
     const p = box.published;
-    const maker = !p ? '' : p.zeroTo100S === null ? t('Виробник заявляє {kmh} км/год.', { kmh: fmt(p.vmaxKmh, 0) }) : t('Виробник заявляє {kmh} км/год і 0–100 км/год за {s} с.', { kmh: fmt(p.vmaxKmh, 0), s: fmt(p.zeroTo100S, 1) });
+    const claim = !p ? '' : p.zeroTo100S === null ? t('Виробник заявляє {kmh} км/год.', { kmh: fmt(p.vmaxKmh, 0) }) : t('Виробник заявляє {kmh} км/год і 0–100 км/год за {s} с.', { kmh: fmt(p.vmaxKmh, 0), s: fmt(p.zeroTo100S, 1) });
+    const maker = p && !p.vmaxChecked ? `${claim} ${t('Заявлену максимальну швидкість не звірено з першоджерелом.')}` : claim;
     const render = (zeroTo100: number | null | undefined): void => {
       const start =
         zeroTo100 === undefined

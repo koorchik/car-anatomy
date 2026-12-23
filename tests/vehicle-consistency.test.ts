@@ -150,7 +150,7 @@ describe('the oil page and the gearbox page', () => {
     const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, published, c.vehicle));
     expect(Math.abs((lapTop.v * 3.6) / (steadyTopSpeed(cd).v * 3.6) - 1)).toBeLessThan(0.01);
     expect(String(lapTop.gear)).toBe(steadyTopSpeed(cd).gear);
-    expect(box.published).toEqual({ vmaxKmh: cd.car.published.vmaxKmh, zeroTo100S: cd.car.published.zeroTo100S });
+    expect(box.published).toEqual({ vmaxKmh: cd.car.published.vmaxKmh, vmaxChecked: !cd.car.unverified.includes('published.vmaxKmh'), zeroTo100S: cd.car.published.zeroTo100S });
     // 0–100 is the gearbox section's own standing start, so the two pages give one figure.
     const start = lapZeroTo100(c.vehicle);
     expect(start).toBe(quasiStaticRun(cd).zeroTo100S);
@@ -197,6 +197,8 @@ describe('the WRX STI on its own six-speed', () => {
     const box = lapGearbox(design, published, c.vehicle);
     const top = awdSteadyTopSpeed(lapAwdDrive(ID)!, c.vehicle.roadLoad);
     expect(box.vmaxKmh).toBe(top.v * 3.6);
+    // Its 255 km/h has no primary source, so the page must not pass it for a checked claim.
+    expect(box.published).toMatchObject({ vmaxKmh: 255, vmaxChecked: false });
     const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, published, c.vehicle));
     expect(Math.abs((lapTop.v * 3.6) / box.vmaxKmh - 1)).toBeLessThan(0.01);
     // Its 0–100 is the site's, from the worker the page asks; the lap's own cached one is for one driven axle only.

@@ -224,4 +224,5 @@ export const LUBRICATION_EN: Record<string, string> = {
   '0–100 км/год за {s} с: розгін з місця, як у конструкторі коробки; перемикання тут без розриву тяги.': '0–100 km/h in {s} s: a standing start as in the transmission designer; here the shifts do not break the pull.',
   'Виробник заявляє {kmh} км/год.': 'The maker claims {kmh} km/h.',
   'Виробник заявляє {kmh} км/год і 0–100 км/год за {s} с.': 'The maker claims {kmh} km/h and 0–100 km/h in {s} s.',
+  'Заявлену максимальну швидкість не звірено з першоджерелом.': 'The claimed top speed has not been checked against a primary source.',
 };

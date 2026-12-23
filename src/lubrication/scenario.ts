@@ -103,8 +103,11 @@ export interface LapGearbox {
    */
   vmaxKmh: number;
   vmaxGear: number;
-  /** The maker's top speed and 0–100 km/h from the car's record, for a car on its real gearbox; null otherwise. */
-  published: { vmaxKmh: number; zeroTo100S: number | null } | null;
+  /**
+   * The maker's top speed and 0–100 km/h from the car's record, for a car on its real gearbox; null otherwise.
+   * `vmaxChecked` is false when the record lists the speed among its unverified figures, and the page must say so.
+   */
+  published: { vmaxKmh: number; vmaxChecked: boolean; zeroTo100S: number | null } | null;
 }
 
 /** Top speed of this powertrain in this car on the level: where its best drive meets the road load, m/s. */
@@ -152,7 +155,7 @@ function ownBox(drive: Pick<CarDrive, 'car' | 'gearbox' | 'gears'>, top: { v: nu
     gears: drive.gears.length,
     vmaxKmh: top.v * 3.6,
     vmaxGear: drive.gears.findIndex((g) => g.name === top.gear) + 1,
-    published: { vmaxKmh: p.vmaxKmh, zeroTo100S: p.zeroTo100S },
+    published: { vmaxKmh: p.vmaxKmh, vmaxChecked: !drive.car.unverified.includes('published.vmaxKmh'), zeroTo100S: p.zeroTo100S },
   };
 }
 
