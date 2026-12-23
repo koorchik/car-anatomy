@@ -9,9 +9,10 @@ import { drawCalls, drawn } from '../../scene/car/detail.ts';
 import { PHONE_DRAWS } from '../../scene/car/road-look.ts';
 import { HighlightOverlay } from '../../scene/car/highlight-overlay.ts';
 import { POWER } from '../../scene/palette.ts';
+import { isRoadStep } from './road-steps.ts';
 import type { HowPlace, HowStep, HowStepId } from './steps.ts';
 
-interface PlaceParts {
+export interface PlaceParts {
   keys: readonly string[];
   /** Which of several alike: the one furthest ahead (a cylinder), or those on the car's left. */
   pick?: 'front' | 'left';
@@ -24,7 +25,8 @@ const PLACES: Record<HowPlace, PlaceParts> = {
   axle: { keys: ['gbx-axle-housing', 'gbx-axle-pinion', 'susp.rear.halfshaft', 'susp.rear.wheel'] },
   'rear-wheel': { keys: ['susp.rear.tyre'], pick: 'left' },
   'front-spring': { keys: ['susp.front.spring', 'susp.front.strut', 'susp.front.knuckle', 'susp.front.brake-disc'], pick: 'left' },
-  'front-brake': { keys: ['susp.front.brake-disc', 'susp.front.caliper'], pick: 'left' },
+  // With its tyre: whether the wheel turns or slides is seen where it meets the road.
+  'front-brake': { keys: ['susp.front.brake-disc', 'susp.front.caliper', 'susp.front.tyre'], pick: 'left' },
 };
 
 /**
@@ -38,9 +40,14 @@ const LIT: Partial<Record<HowStepId, PlaceParts>> = {
   clutch: { keys: ['flywheel', 'gbx-input'] },
   differential: { keys: ['gbx-axle-crown', 'gbx-axle-pinion', 'gbx-axle-spider', 'gbx-axle-side-gear', 'susp.rear.halfshaft', 'susp.rear.wheel'] },
   tyre: { keys: ['susp.rear.tyre'], pick: 'left' },
-  spring: { keys: ['susp.front.spring', 'susp.front.strut', 'susp.front.damper-rod'], pick: 'left' },
-  brakes: { keys: ['susp.front.brake-disc', 'susp.front.caliper'], pick: 'left' },
+  // The damper beside it is lit in a colour of its own, or taken away (road.ts).
+  spring: { keys: ['susp.front.spring'], pick: 'left' },
+  // The disc is left as it is: it glows by the heat a stop puts into it (road.ts).
+  brakes: { keys: ['susp.front.caliper'], pick: 'left' },
 };
+
+/** What a phone leaves free on the steps of the road for what stands there beside the car (road.ts): draws and triangles. */
+export const ROAD_ROOM = { draws: 10, triangles: 12_000 } as const;
 
 /** The triangles a phone may draw in the overview (the whole-car plan), here of the whole model, however the visitor turns it. */
 export const PHONE_TRIANGLES = 300_000;
@@ -49,7 +56,7 @@ export const PHONE_TRIANGLES = 300_000;
 const SAME_CYLINDER = 0.55;
 
 /** The meshes of a choice of parts, each with its bounds in the scene. */
-function partsOf(model: CarAssembly, { keys, pick }: PlaceParts): Array<{ mesh: THREE.Mesh; box: THREE.Box3 }> {
+export function partsOf(model: CarAssembly, { keys, pick }: PlaceParts): Array<{ mesh: THREE.Mesh; box: THREE.Box3 }> {
   model.group.updateMatrixWorld(true);
   const found: Array<{ mesh: THREE.Mesh; box: THREE.Box3; at: THREE.Vector3 }> = [];
   model.group.traverse((o) => {
@@ -93,10 +100,11 @@ export function showStep(model: CarAssembly, step: HowStep, phone: boolean): Hig
   model.fuelTank?.setFlow(step.id === 'fuel');
   const parts = LIT[step.id];
   const light = parts ? new HighlightOverlay(partsOf(model, parts).filter(({ mesh }) => mesh.layers.isEnabled(0)), POWER) : null;
-  const room = (): number => PHONE_DRAWS.budget - PHONE_DRAWS.reserve - drawCalls(model.group);
+  const spare = isRoadStep(step.id) ? ROAD_ROOM : { draws: 0, triangles: 0 };
+  const room = (): number => PHONE_DRAWS.budget - PHONE_DRAWS.reserve - spare.draws - drawCalls(model.group);
   if (phone && step.system) {
     for (const { root, systems } of [...ghosts].reverse()) {
-      if (room() >= 0 && drawnTriangles(model.group) <= PHONE_TRIANGLES) break;
+      if (room() >= 0 && drawnTriangles(model.group) <= PHONE_TRIANGLES - spare.triangles) break;
       if (!systems.includes(step.system)) root.visible = false;
     }
   }

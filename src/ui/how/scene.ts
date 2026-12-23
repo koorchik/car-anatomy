@@ -17,6 +17,8 @@ import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { RAD_PER_DEG } from '../../shared/units.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import { stepBox, showStep } from './places.ts';
+import type { HowRoad } from './road.ts';
+import { isRoadStep, type RoadChoice } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, type HowStep } from './steps.ts';
 
 /** From the front left and a little above, as in the overview: the last step's direction. */
@@ -46,6 +48,8 @@ export class HowScene {
   /** The visitor has turned or zoomed the picture since the step came: a new layout keeps their view. */
   private held = false;
   private homedFor: FreezeOptions | null = null;
+  /** Steps 7 to 9 on the road (road.ts); null until its chunk has come. */
+  private road: HowRoad | null = null;
 
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
@@ -73,6 +77,18 @@ export class HowScene {
     return this.step;
   }
 
+  /** The road of steps 7 to 9 has come: the step shown stands on it at once if it is one of them. */
+  bringRoad(Road: typeof HowRoad, choice: RoadChoice): HowRoad {
+    this.road = new Road(this.ctx, this.model, this.frameState, choice);
+    if (this.onStage) this.standOnRoad();
+    return this.road;
+  }
+
+  private standOnRoad(): void {
+    const id = this.step?.id;
+    this.road?.show(this.onStage && id && isRoadStep(id) ? id : null);
+  }
+
   /** Puts the car on the stage; `opening` shows it whole first, for a visitor who has not seen it yet. */
   enter(opening: boolean): void {
     const { stage, view } = this.ctx;
@@ -88,6 +104,7 @@ export class HowScene {
     if (!this.onStage) return;
     this.onStage = false;
     this.opening = null;
+    this.standOnRoad();
     this.ctx.stage.release(this.model);
   }
 
@@ -137,6 +154,7 @@ export class HowScene {
   private lightUp(step: HowStep): void {
     this.light?.dispose();
     this.light = showStep(this.model, step, this.phone);
+    this.standOnRoad();
   }
 
   /** A new layout framed the whole car again (Stage.resize): back to the step's part. */
@@ -156,6 +174,7 @@ export class HowScene {
       }
     }
     const frozen = time.frozen;
+    const onRoad = !frozen && !!this.road?.frame(dt);
     const turning = step.motion === 'turning';
     this.spin += ((turning ? 1 : 0) - this.spin) * Math.min(1, SPIN_RATE * dt);
     if (!turning && this.spin < 0.01) this.spin = 0;
@@ -163,7 +182,7 @@ export class HowScene {
     if (frozen) this.theta = frozen.theta;
     else this.theta += this.spin * readableDegreesPerSecond(spec.idleRpm, spec.idleRpm, spec.redlineRpm) * dt;
     const e = this.frameState.engine;
-    if (frozen || this.spin > 0 || e.running) {
+    if (!onRoad && (frozen || this.spin > 0 || e.running)) {
       e.theta = this.theta;
       e.rpm = this.spin * spec.idleRpm;
       e.running = this.spin > 0.05;
