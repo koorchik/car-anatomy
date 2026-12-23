@@ -11,6 +11,7 @@ import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { sensitivityPass, type ControlEffects } from '../src/car-designer/sensitivity.ts';
 import { figuresHtml } from '../src/shell/title-block.ts';
 import { CONTROL_WORDS, EFFECT_WORDS, exampleOf } from '../src/ui/car-designer/control-help.ts';
+import { changesOf } from '../src/ui/car-designer/figure-text.ts';
 import { diagnosesFigure } from '../src/ui/widgets/diagnoses-figure.ts';
 
 const civic = factoryBuild('civic-type-r-fk8');
@@ -58,7 +59,29 @@ describe('the «?» of the car builder', () => {
     const text = exampleOf(tyre, tyre.label);
     expect(text).toMatch(/^Наприклад, з шинами «[^»]+» розгін 0–100 км\/год став би [\d,]+ с замість [\d,]+ с, /);
     expect(text.match(/ замість /g)).toHaveLength(3);
-    expect(exampleOf({ ...tyre, effects: [] }, 'X')).toBe('Наприклад, з шинами «X» показники майже не змінилися б.');
+    expect(exampleOf({ ...tyre, after: tyre.before }, 'X')).toBe('Наприклад, з шинами «X» показники майже не змінилися б.');
+  }, 60_000);
+
+  it('says that the car would no longer reach 100 km/h, and writes no change from or to nothing', () => {
+    // A 20 kW single in a Civic: within the minute the model gives a standing start, 100 km/h does not come.
+    const engine = hintsOf(civic).find((h) => h.id === 'engine')!;
+    expect(engine.after.find((m) => m.id === 'zeroTo100')!.value).toBeNaN();
+    expect(exampleOf(engine, engine.label)).toMatch(/» авто не розігналося б до 100 км\/год і за хвилину, максимальна швидкість стала б /);
+    // The visitor who picks it reads the same first under the list.
+    expect(changesOf(engine.before, engine.after)[0]).toMatchObject({ name: '0–100 км/год', text: expect.stringMatching(/^[\d,]+ с→понад хвилину$/) });
+    const back = { ...engine, before: engine.after, after: engine.before };
+    expect(exampleOf(back, 'X')).toMatch(/» авто розігналося б до 100 км\/год за [\d,]+ с, а зараз не встигає й за хвилину, /);
+
+    const of = (id: string, from: number, to: number): string => {
+      const set = (value: number) => engine.before.map((m) => (m.id === id ? { ...m, value } : m));
+      return exampleOf({ ...engine, before: set(from), after: set(to) }, 'X');
+    };
+    expect(of('crankDrop', 0, 7)).toBe('Наприклад, з двигуном «X» двигун сидів би на 7 мм нижче за донорський.');
+    expect(of('crankDrop', 64, 0)).toBe('Наприклад, з двигуном «X» двигун сидів би на висоті донорського.');
+    expect(of('fit', 0, 45)).toBe('Наприклад, з двигуном «X» двигун виходив би за відсік на 45 мм.');
+    expect(of('fit', 45, 0)).toBe('Наприклад, з двигуном «X» двигун вмістився б у відсік.');
+    expect(of('spin', 52, 0)).toBe('Наприклад, з двигуном «X» колеса не буксували б.');
+    expect(of('fit', 45, 20)).toContain('на 20 мм замість 45 мм');
   }, 60_000);
 
   it('gives the oil in litres', () => {

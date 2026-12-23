@@ -24,7 +24,7 @@ import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildDrive } from '../..
 import { DEFAULT_DONOR, DONORS, factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
-import { carMetrics } from '../../car-designer/metrics.ts';
+import { carMetrics, type CarMetric } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
 import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
@@ -35,10 +35,10 @@ import { CarAssembly, carFrame } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { Stage } from '../../scene/stage.ts';
-import { compareMetrics, type Metric } from '../../shared/sensitivity-core.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { changesOf } from './figure-text.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
 import { putCard, type PutIn } from './put-note.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
@@ -95,7 +95,7 @@ export class CarDesignerPage {
   private oil: OilAndWear | null = null;
   private pinned: PinnedBuild | null = null;
   /** The figures before the control being moved was first touched, to say what moving it did. */
-  private before: { id: string; metrics: Metric[] } | null = null;
+  private before: { id: string; metrics: CarMetric[] } | null = null;
   private job: Job<unknown> | null = null;
   /** The quiet work after a change: oil and wear, then "what this changes". */
   private later: Job<unknown> | null = null;
@@ -376,7 +376,7 @@ export class CarDesignerPage {
     this.results.setPending(false);
     this.writeNumbers();
     this.panel.sync(p.build, this.jumps(p));
-    if (controlId && this.before) this.panel.showEffects(controlId, compareMetrics(this.before.metrics, carMetrics(p)).slice(0, 6));
+    if (controlId && this.before) this.panel.showEffects(controlId, changesOf(this.before.metrics, carMetrics(p)).slice(0, 6));
     this.scheduleRebuild();
     this.scheduleUrl();
     if (this.put) this.startPut(p, this.put);

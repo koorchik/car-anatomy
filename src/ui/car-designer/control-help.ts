@@ -3,11 +3,12 @@
 // names the option tried, since a bare «0–100 7.92→59.90 s» under a list was read as the result of the visitor's own
 // choice. Text only, so the tests read it in Node; panel.ts draws it.
 
+import type { CarMetric } from '../../car-designer/metrics.ts';
 import type { ControlEffects } from '../../car-designer/sensitivity.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { Effect } from '../../shared/sensitivity-core.ts';
-import { valueText } from './figure-text.ts';
+import { changesOf, valueText } from './figure-text.ts';
 
 interface ControlWords {
   /** What the control is. How far it moves the figures is the model's to say, in the example. */
@@ -94,6 +95,29 @@ export const EFFECT_WORDS: Record<string, (v: { to: string; from: string }) => s
   comfort: (v) => t('прискорення кузова на дорозі стало б {to} замість {from}', v),
 };
 
+/** The ends of a figure's scale that «instead of 0 mm» would say badly: the figure appears, or is gone. */
+const EDGE_WORDS: Record<string, { appears: (to: string) => string; gone: () => string }> = {
+  spin: { appears: (to) => t('колеса буксували б до {to}', { to }), gone: () => t('колеса не буксували б') },
+  fit: { appears: (to) => t('двигун виходив би за відсік на {to}', { to }), gone: () => t('двигун вмістився б у відсік') },
+  crankDrop: { appears: (to) => t('двигун сидів би на {to} нижче за донорський', { to }), gone: () => t('двигун сидів би на висоті донорського') },
+  // A car too slow for the minute the model gives a standing start has no figure (changesOf).
+  zeroTo100: {
+    appears: (to) => t('авто розігналося б до 100 км/год за {to}, а зараз не встигає й за хвилину', { to }),
+    gone: () => t('авто не розігналося б до 100 км/год і за хвилину'),
+  },
+};
+
+/** Whether a figure says something at all: a length of 0 and a time there is none of do not. */
+const says = (m: CarMetric): boolean => Number.isFinite(m.value) && (m.id === 'zeroTo100' || Number(m.value.toFixed(m.digits ?? 0)) !== 0);
+
+/** One figure of the example in words. */
+function effectText(before: CarMetric, after: CarMetric): string {
+  const edge = EDGE_WORDS[before.id];
+  if (edge && !says(after)) return edge.gone();
+  if (edge && !says(before)) return edge.appears(valueText(after));
+  return EFFECT_WORDS[before.id]!({ to: valueText(after), from: valueText(before) });
+}
+
 /** How many figures the example names. */
 const NAMED = 3;
 /** The figures 'Performance' opens with, in the order a visitor asks about them. */
@@ -103,11 +127,11 @@ const LEADS_FROM = 10;
 /** A smaller change is no example of anything: a lap a hundredth quicker, a kilogram. */
 const WORTH_SAYING = 5;
 
-/** The figures the example names: those every visitor knows, then the largest changes of the rest. */
-function named(all: readonly Effect[]): Effect[] {
-  const effects = all.filter((e) => e.size >= WORTH_SAYING);
-  const first = FIRST.flatMap((id) => effects.filter((e) => e.id === id && e.size >= LEADS_FROM));
-  return [...first, ...effects.filter((e) => !first.includes(e))].slice(0, NAMED);
+/** Ids of the figures the example names: those every visitor knows, then the largest changes of the rest. */
+function named(effects: readonly Effect[]): string[] {
+  const worth = effects.filter((e) => e.size >= WORTH_SAYING);
+  const first = FIRST.filter((id) => worth.some((e) => e.id === id && e.size >= LEADS_FROM));
+  return [...new Set([...first, ...worth.map((e) => e.id)])].slice(0, NAMED);
 }
 
 const LIST = new Intl.ListFormat(numberLocale, { type: 'conjunction' });
@@ -116,8 +140,8 @@ const LIST = new Intl.ListFormat(numberLocale, { type: 'conjunction' });
 export function exampleOf(hint: ControlEffects, option: string): string {
   const words = CONTROL_WORDS[hint.id];
   if (!words?.example) return '';
-  const text = (list: ControlEffects['before'], id: string): string => valueText(list.find((m) => m.id === id)!);
-  const parts = named(hint.effects).map((e) => EFFECT_WORDS[e.id]!({ to: text(hint.after, e.id), from: text(hint.before, e.id) }));
+  const of = (list: readonly CarMetric[], id: string): CarMetric => list.find((m) => m.id === id)!;
+  const parts = named(changesOf(hint.before, hint.after)).map((id) => effectText(of(hint.before, id), of(hint.after, id)));
   const effects = parts.length ? LIST.format(parts) : t('показники майже не змінилися б');
   return `${words.example({ option, effects })}.`;
 }
