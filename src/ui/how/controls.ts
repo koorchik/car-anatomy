@@ -30,13 +30,13 @@ export function strokeWord(stroke: HandStroke): string {
 }
 
 const speed = (id: string, label: string, bar = false): string =>
-  `<div class="how-speed"><span>${label}</span>${bar ? `<i class="how-bar"><i data-bar="${id}"></i></i>` : ''}<span class="how-rpm"><b data-rpm="${id}">0</b> ${t('об/хв')}</span></div>`;
+  `<div class="how-speed"><span>${label}</span>${bar ? `<i class="how-rev"><i data-bar="${id}"></i></i>` : ''}<span class="how-rpm"><b data-rpm="${id}">0</b> ${t('об/хв')}</span></div>`;
 
 /** A slider under its name, between the words for its two ends. */
 const slider = (act: string, name: string, ends: [string, string], range: string): string =>
   `<div class="how-slider"><p class="how-ends" aria-hidden="true"><span>${ends[0]}</span><b>${name}</b><span>${ends[1]}</span></p><input type="range" data-act="${act}" aria-label="${name}" ${range}></div>`;
 
-const soundHtml = (): string => `<button class="btn how-sound" type="button" data-act="sound">${t('Увімкнути звук')}</button>`;
+const soundHtml = (): string => `<button class="btn how-mute" type="button" data-act="sound">${t('Увімкнути звук')}</button>`;
 
 /** The markup of a step's control. */
 export function controlHtml(id: LiveStep): string {
@@ -51,7 +51,7 @@ export function controlHtml(id: LiveStep): string {
         <ol class="how-strokes" aria-hidden="true">${HAND_STROKES.map((s) => `<li data-stroke="${s}">${strokeWord(s)}</li>`).join('')}</ol>`;
     case 'crank':
       return `${actionColumnHtml({ id: 'how-engine', label: t('Завести'), sound: true })}
-        <div class="how-pedal">${pedalHtml()}</div>
+        <div class="how-gas">${pedalHtml()}</div>
         <p class="how-figure"><b data-rpm="engine">0</b> ${t('об/хв')}</p>`;
     case 'clutch':
       return `${slider('clutch', t('Педаль зчеплення'), [t('натиснута'), t('відпущена')], 'min="0" max="1" step="0.01" value="0"')}
@@ -155,6 +155,10 @@ export class HowControls {
       on('[data-act="clutch"]', 'input', (e) => {
         this.lettingUp = false;
         if (live.driver.stalled <= 0) live.driver.clutchHand = 1 - Number((e.target as HTMLInputElement).value);
+      });
+      // A key held as the window loses the focus gives no key-up: the pedal would stay down whatever the slider says.
+      window.addEventListener('blur', () => {
+        if (this.clutchKey) this.clutch(false);
       });
     }
     if (id === 'gears') {
@@ -268,7 +272,7 @@ export class HowControls {
     const { driver, shown } = live;
     const waits = at !== 'fuel' && at !== 'piston' && !live.ready;
     for (const button of el.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input')) if (button.disabled !== waits) button.disabled = waits;
-    this.write(el.querySelector('.how-sound'), live.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
+    this.write(el.querySelector('.how-mute'), live.muted ? t('Увімкнути звук') : t('Вимкнути звук'));
     for (const id of ['engine', 'disc', 'held', 'other'] as const) {
       this.figure(el.querySelector(`[data-rpm="${id}"]`), Math.max(0, Math.round(shown[id] / 10) * 10), (b, rpm) => (b.textContent = WHOLE.format(rpm)));
       const bar = el.querySelector<HTMLElement>(`[data-bar="${id}"]`);

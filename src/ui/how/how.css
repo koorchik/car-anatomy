@@ -252,7 +252,7 @@ body.section-how .engine-name::after {
   color: var(--petrol-deep);
 }
 
-.how-pedal {
+.how-gas {
   flex: 0 0 96px;
   display: flex;
   flex-direction: column;
@@ -260,7 +260,7 @@ body.section-how .engine-name::after {
   height: 96px;
 }
 
-.how-pedal .pedal {
+.how-gas .pedal {
   position: relative;
   flex: 1;
   width: 100%;
@@ -273,14 +273,14 @@ body.section-how .engine-name::after {
   user-select: none;
 }
 
-.how-pedal .pedal-fill {
+.how-gas .pedal-fill {
   position: absolute;
   inset: auto 0 0;
   height: 0;
   background: var(--ignition);
 }
 
-.how-pedal .pedal-text {
+.how-gas .pedal-text {
   position: absolute;
   inset: 0;
   display: flex;
@@ -292,13 +292,13 @@ body.section-how .engine-name::after {
   pointer-events: none;
 }
 
-.how-pedal .pedal-text small {
+.how-gas .pedal-text small {
   font-size: 11.5px;
   font-weight: 400;
 }
 
 /* One figure on a step: the latch of the site's other pedals would be a second control here. */
-.how-pedal .latch {
+.how-gas .latch {
   display: none;
 }
 
@@ -339,14 +339,14 @@ body.section-how .engine-name::after {
   text-align: right;
 }
 
-.how-bar {
+.how-rev {
   height: 10px;
   overflow: hidden;
   border-radius: var(--r-1);
   background: color-mix(in srgb, var(--petrol-deep) 16%, transparent);
 }
 
-.how-bar i {
+.how-rev i {
   display: block;
   height: 100%;
   background: var(--ignition);
@@ -366,7 +366,7 @@ body.section-how .engine-name::after {
 
 /* While it says why the engine stalled, the words stand where the speeds and the sound were: the card keeps its height. */
 .how-clutch.stalled .how-speeds,
-.how-clutch.stalled .how-sound {
+.how-clutch.stalled .how-mute {
   display: none;
 }
 
@@ -430,7 +430,7 @@ body.section-how .engine-name::after {
   text-align: left;
 }
 
-.how-sound {
+.how-mute {
   flex: 0 1 auto;
 }
 
@@ -438,8 +438,28 @@ body.section-how .engine-name::after {
   /* The sheet stands on the window's edge and is itself what the other regions keep above of (--dash-h, page.ts). */
   .how-card {
     bottom: 0;
+    max-height: 50vh;
   }
 
+  /* The clutch, the gears and the wheels turn where the first visit's hint would lie. */
+  body.section-how:has(.how-clutch, .how-gears, .how-differential) .parts-callout {
+    display: none;
+  }
+}
+
+/* A low window of a computer has the phone's sizes in a wider card: the control and what it answers stay in sight. */
+@media (min-width: 861px) and (max-height: 760px) {
+  .how-card {
+    width: min(440px, calc(100vw - var(--panel-w) - var(--left-w, 0px) - 36px));
+  }
+
+  /* The speeds and the sound share the line under the pedal, as on a phone. */
+  .how-clutch .how-slider {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 860px), (max-height: 760px) {
   .how-card .demo-card-text {
     font-size: 15px;
     line-height: 1.32;
@@ -472,8 +492,8 @@ body.section-how .engine-name::after {
   }
 }
 
-/* A small phone: the step's count is in the title's row, and the control needs the line. */
-@media (max-width: 860px) and (max-height: 700px) {
+/* Lower still: the route's name stands over the card already, and the words of the step need its line. */
+@media (max-height: 700px) {
   .how-card .demo-card-head {
     display: none;
   }

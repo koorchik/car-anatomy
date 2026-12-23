@@ -135,7 +135,7 @@ export class HowPage {
     let down: { id: number; x: number; y: number } | null = null;
     card.addEventListener('pointerdown', (event) => {
       // A slider or another control of the step takes the finger itself.
-      const control = (event.target as Element).closest('input, [role="slider"], .how-pedal');
+      const control = (event.target as Element).closest('input, [role="slider"], .how-gas');
       down = event.pointerType !== 'mouse' && !control ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
     });
     card.addEventListener('pointerup', (event) => {
