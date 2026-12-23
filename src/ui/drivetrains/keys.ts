@@ -1,6 +1,6 @@
 // The keys of the drivetrains section, as bindings for the shell's KeyMap: Space starts the race, pauses it and lets it
-// go on; on a layout's page it sends the car off and stops it. ← → (another drive), T and the views are the shell's. Without the DOM, so the test of the keys binds them as
-// the section does.
+// go on; on a layout's page it sends the car off and stops it, and M mutes the page's voice. ← → (another drive), T and
+// the views are the shell's. Without the DOM, so the test of the keys binds them as the section does.
 
 import { t } from '../../i18n/t.ts';
 import type { KeyBinding } from '../../shell/section.ts';
@@ -8,7 +8,7 @@ import type { KeyBinding } from '../../shell/section.ts';
 export const DRIVETRAIN_KEY_CONTEXTS = ['drivetrains'] as const;
 export const LAYOUT_KEY_CONTEXTS = ['drivetrains/catalogue'] as const;
 
-export function drivetrainKeys(actions: { toggle(): void }, label = t('Старт або пауза')): KeyBinding[] {
+export function drivetrainKeys(actions: { toggle(): void; mute?(): boolean }, label = t('Старт або пауза')): KeyBinding[] {
   return [
     {
       codes: ['Space'],
@@ -22,5 +22,7 @@ export function drivetrainKeys(actions: { toggle(): void }, label = t('Стар�
         return true;
       },
     },
+    // A scene without sound leaves the key alone.
+    ...(actions.mute ? [{ codes: ['KeyM'], label: t('Вимкнути звук'), down: () => actions.mute!() }] : []),
   ];
 }

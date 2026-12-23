@@ -40,7 +40,36 @@ body.section-drive-layout {
   accent-color: var(--ignition);
 }
 
-/* The dash */
+/* The dash. The action column with the sound's controls (voice.ts): wider and closer, so that three lines of state fit. */
+.dash > .action-col:has(.dlp-listen) {
+  flex-basis: 210px;
+  gap: 5px;
+  padding-block: 10px 8px;
+}
+
+.action-col:has(.dlp-listen) .action-primary {
+  min-height: 38px;
+  padding-block: 6px;
+}
+
+.action-col:has(.dlp-listen) .action-more-btn {
+  padding-block: 4px;
+}
+
+.action-col:has(.dlp-listen) .action-mute {
+  height: 30px;
+}
+
+.dlp-listen {
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--bone);
+  background: var(--petrol-deep);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
 .dash > .dlp-sliders {
   flex: 0 0 250px;
   justify-content: space-between;
@@ -287,6 +316,30 @@ body.section-drive-layout {
 }
 
 @media (max-width: 860px) {
+  /* The phone's dash is lower: where to listen from gives way to the state, as on the engines' pages, and so does the
+     volume, which a phone has on its side. The mute stands beside the smaller buttons, so four lines of state fit. */
+  .dash > .action-col:has(.dlp-listen) {
+    flex-basis: 170px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: start;
+    gap: 6px;
+    padding-block: 8px;
+  }
+
+  .action-col:has(.dlp-listen) :is(.action-primary, .action-status) {
+    grid-column: 1 / -1;
+  }
+
+  .action-col:has(.dlp-listen) :is(.action-mute, .action-more-btn) {
+    height: 34px;
+  }
+
+  .action-col:has(.dlp-listen) .action-volume,
+  .dlp-listen {
+    display: none;
+  }
+
   .dash > .dlp-sliders {
     flex: 0 0 220px;
   }

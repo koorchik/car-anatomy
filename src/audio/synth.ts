@@ -14,7 +14,7 @@ import { interpolate, liveTiming } from '../engine/valve-control.ts';
 import { LOUDNESS_TRIM } from './loudness-trim.ts';
 import { Biquad, Noise, OnePoleHP, OnePoleLP, Pipe, softClip } from './dsp.ts';
 import { GearVoice } from './gear-voice.ts';
-import { TyreVoice } from './tyre-voice.ts';
+import { TyreVoice, TYRES_AT } from './tyre-voice.ts';
 
 export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
 
@@ -34,8 +34,6 @@ export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, 
  * the whine stays a little under the level the engine had.
  */
 export const GEAR_ONLY_MAKEUP = 10;
-/** The sliding tyres at each listening position: under the car's floor and behind its glass they are quieter [estimates]. */
-const TYRES_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.7, cabin: 0.5 };
 
 const HOT_SOUND_SPEED = 480; // m/s in exhaust gas
 const COLD_SOUND_SPEED = 345; // m/s in intake air
