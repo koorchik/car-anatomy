@@ -8,7 +8,7 @@ import type { DiscBrake } from '../../brakes/spec.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { plural, t } from '../../i18n/t.ts';
-import { carCorner } from '../brakes/car-corner.ts';
+import { carCorner, fitsRim } from '../brakes/car-corner.ts';
 import { discCorner } from '../brakes/layout.ts';
 import type { PartInfo } from '../parts-info.ts';
 import type { OwnBrake } from '../suspension/corner-model.ts';
@@ -58,6 +58,18 @@ const partsOf = (record: BrakeRecord, at: Axle, d: DiscBrake): OwnBrake['parts']
   disc: { name: t('Гальмівний диск'), text: discText(record, at, d) } satisfies PartInfo,
   calliper: { name: t('Супорт, або гальмівна скоба'), text: calliperText(record, at, d) } satisfies PartInfo,
 });
+
+/**
+ * Whether the car's own brakes go into wheels of these rim radii, m. On its own wheels they always do; the car builder can
+ * put smaller ones on, and then the whole car stands on the typical brakes, and its card says why.
+ */
+export function brakesFit(carId: string, rims: Readonly<Record<Axle, number>>): boolean {
+  const spec = brakesOf(carId)?.spec;
+  return !spec || (['front', 'rear'] as const).every((axle) => {
+    const input = discCorner(spec, axle);
+    return !input || fitsRim(input, rims[axle]);
+  });
+}
 
 /** The brakes of a car for its chassis model; empty for a car nobody has a record of, and an axle with drums has none. */
 export function ownBrakes(carId: string): { front?: OwnBrake; rear?: OwnBrake } {

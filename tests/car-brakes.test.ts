@@ -16,8 +16,13 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
 const { discCorner } = await import('../src/scene/brakes/layout.ts');
 const { carCornerLayout } = await import('../src/scene/brakes/car-corner.ts');
+const { fixedBody, floatingBody, carrier } = await import('../src/scene/brakes/calliper.ts');
+const { chassisFrame } = await import('../src/scene/suspension/chassis-model.ts');
 const { DRAWING } = await import('../src/scene/suspension/drawing.ts');
 const { systemCards } = await import('../src/ui/car/cards.ts');
+const { evaluateBuild } = await import('../src/car-designer/evaluate.ts');
+const { resolveBuild } = await import('../src/car-designer/resolve.ts');
+const { assemblyInputs } = await import('../src/car-designer/assembly-inputs.ts');
 
 const WITH = OVERVIEW_CARS.filter((id) => brakesOf(id));
 const WITHOUT = OVERVIEW_CARS.filter((id) => !brakesOf(id));
@@ -59,10 +64,14 @@ function* triangles(c: Corner, mesh: THREE.Mesh): Generator<[THREE.Vector3, THRE
   }
 }
 
-/** Points spread over the triangles, `steps` to an edge, so that a long one is not judged by its corners alone. */
-function* points(c: Corner, mesh: THREE.Mesh, steps = 6): Generator<Point> {
+/**
+ * Points spread over the triangles, `steps` to an edge, so that a long one is not judged by its corners alone; a
+ * triangle wholly inboard of the plane `inboard` is left out.
+ */
+function* points(c: Corner, mesh: THREE.Mesh, steps = 6, inboard = -Infinity): Generator<Point> {
   const p = new THREE.Vector3();
   for (const [A, B, C] of triangles(c, mesh)) {
+    if (Math.max(A.x, B.x, C.x) < inboard) continue;
     for (let i = 0; i <= steps; i++) for (let k = 0; i + k <= steps; k++) {
       p.set(0, 0, 0).addScaledVector(A, i / steps).addScaledVector(B, k / steps).addScaledVector(C, (steps - i - k) / steps);
       yield { x: p.x, r: Math.hypot(p.y, p.z), a: Math.atan2(p.y, p.z) };
@@ -141,10 +150,74 @@ describe('the corners of a car with a record of its brakes', () => {
     expect(seen).toBeGreaterThan(5);
   });
 
+  it.each(axles)('%s, %s: no link reaches the disc or the calliper over the travel and the whole lock', (id, at) => {
+    const { chassisModel } = built.get(id)!;
+    const { lock } = chassisModel.chassis[at];
+    const input = discCorner(brakesOf(id)!.spec, at)!;
+    const l = carCornerLayout(input);
+    const blocks = input.brake.calliper.kind === 'fixed' ? fixedBody(l) : [...floatingBody(l), ...carrier(l)];
+    const from = Math.min(l.ringIn, ...blocks.map((b) => b.x0));
+    let deepest = { mm: -Infinity, where: '' };
+    // From droop on a lift to the bump the wheel arches leave room for.
+    for (const travel of [-0.06, 0, 0.06]) for (const share of lock ? [-1, 0, 1] : [0]) {
+      const frame = chassisFrame();
+      frame[at].travel = [travel, travel];
+      frame[at].rack = share * (lock?.rackM ?? 0);
+      chassisModel.update(frame);
+      const c = corner(id, at);
+      for (const [part, meshes] of c.meshes) {
+        if (['brake-disc', 'caliper', 'wheel', 'tyre', 'hub', 'knuckle'].includes(part)) continue;
+        for (const mesh of meshes) for (const p of points(c, mesh, 3, from)) {
+          const a = p.a < 0 ? p.a + 2 * Math.PI : p.a;
+          const into = Math.max(
+            Math.min(p.x - l.ringIn, l.ringOut - p.x, p.r - l.innerR, l.outerR - p.r),
+            ...blocks.map((b) => Math.min(p.x - b.x0, b.x1 - p.x, p.r - b.r0, b.r1 - p.r, (a - b.a0) * p.r, (b.a1 - a) * p.r)),
+          );
+          if (into / MM > deepest.mm) deepest = { mm: into / MM, where: `${part}, travel ${travel} m, rack ${share}` };
+        }
+      }
+    }
+    chassisModel.update(chassisFrame());
+    expect(deepest.mm, deepest.where).toBeLessThan(1);
+  });
+
+  it.each(axles)('%s, %s: keeps to a few thousand triangles, for a phone draws four of them with the whole car', (id, at) => {
+    const c = corner(id, at);
+    const triangles = ['brake-disc', 'caliper'].reduce((sum, part) => sum + c.meshes.get(part)!.reduce((n, { geometry: g }) => n + (g.index?.count ?? g.attributes.position!.count) / 3, 0), 0);
+    expect(triangles).toBeLessThan(9000);
+  });
+
   it.each(axles)('%s, %s: costs no more meshes than the typical brake', (id, at) => {
     const c = corner(id, at);
     const typical = corner(WITHOUT[0]!, 'front');
     for (const part of ['brake-disc', 'caliper']) expect(c.meshes.get(part)!.length, part).toBe(typical.meshes.get(part)!.length);
+  });
+});
+
+describe('a car put on other wheels in the car builder', () => {
+  const discRadius = (model: InstanceType<typeof CarAssembly>, at: Axle): number => {
+    let reach = 0;
+    model.chassisModel[at].group.traverse((o) => {
+      if (o.userData.part !== `susp.${at}.brake-disc`) return;
+      const p = (o as THREE.Mesh).geometry.attributes.position!;
+      for (let i = 0; i < p.count; i++) reach = Math.max(reach, Math.hypot(p.getY(i), p.getZ(i)));
+    });
+    return reach / 10;
+  };
+  const onTyres = (size: string) => new CarAssembly(assemblyInputs(evaluateBuild(resolveBuild({ donor: 'porsche-718-cayman-gt4', tyre: { id: 'street', size } })))!);
+
+  it('stands on the typical brakes when its own do not go into the rims, and its card says so', () => {
+    const small = onTyres('195/65 R15');
+    for (const at of ['front', 'rear'] as const) expect(discRadius(small, at)).toBeCloseTo(DRAWING.discOuterM, 4);
+    const card = systemCards(small.car, small).brakes;
+    expect(card.rows).toEqual([]);
+    expect(card.note).toContain('не вміщаються');
+  });
+
+  it('keeps its own in a wheel they go into', () => {
+    const smaller = onTyres('235/40 ZR19');
+    expect(discRadius(smaller, 'rear')).toBeCloseTo(discOf('porsche-718-cayman-gt4', 'rear').outerM / 2, 4);
+    expect(systemCards(smaller.car, smaller).brakes.rows).toHaveLength(4);
   });
 });
 

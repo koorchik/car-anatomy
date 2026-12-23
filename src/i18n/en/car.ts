@@ -200,8 +200,9 @@ export const CAR_EN: Record<string, string> = {
   'дискові': 'disc',
   'Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.': 'The caliper squeezes the disc, which turns with the wheel, between its pads, and the friction turns the car’s motion into heat. The disc and caliper sizes here are typical.',
   'Даних про гальма цього авто на сайті ще немає. Які бувають гальма, показує розділ «Гальма».': 'The site has no figures for this car’s brakes yet. The Brakes section shows the kinds there are.',
-  'Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски й скоби намальовано за розмірами цього авто.':
-    'The caliper squeezes the rotor, which turns with the wheel, between its pads, and the friction turns the car’s motion into heat. The rotors and calipers are drawn to this car’s sizes.',
+  'Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски намальовано за розмірами цього авто, скоби — за їхнім видом і поршнями, а решта форми типова.':
+    'The caliper squeezes the rotor, which turns with the wheel, between its pads, and the friction turns the car’s motion into heat. The rotors are drawn to this car’s sizes and the calipers to their kind and pistons; the rest of the shape is typical.',
+  'У колеса такого розміру власні гальма цього авто не вміщаються, тому тут намальовано типові.': 'This car’s own brakes do not fit inside wheels of this size, so typical ones are drawn here.',
   'дискові, нерухомі скоби': 'disc, fixed calipers',
   'дискові, плаваючі скоби': 'disc, floating calipers',
   'Передні диски': 'Front rotors',

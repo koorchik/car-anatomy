@@ -72,7 +72,7 @@ import type { PistonAnchors } from '../systems/anchors.ts';
 import type { LayerPlan } from '../systems/route.ts';
 import { ANCILLARY, IntercoolerModel, RadiatorModel, underfloorCoolantY, type HoseEnd, type TankTunnel } from './ancillaries.ts';
 import { attachGearbox } from './attach.ts';
-import { ownBrakes } from './car-brakes.ts';
+import { brakesFit, ownBrakes } from './car-brakes.ts';
 import { CAR_TO_SCENE, fromScene, toScene } from './car-frame.ts';
 import { CarDetail, drawn } from './detail.ts';
 import { EXHAUST, ExhaustModel, exhaustRoute, mufflerTopZ } from './exhaust.ts';
@@ -277,6 +277,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
    *  as fast as the rear one; `share` is the torque share of the front axle at the centre device. */
   private readonly awdRatios: { front: number; rear: number; share: number };
   readonly chassisModel: ChassisModel;
+  /** Whether the car's own brakes go into its wheels; a build on smaller wheels stands on the typical ones. */
+  readonly brakesFit: boolean;
   readonly exhaust: ExhaustModel;
   readonly radiator: RadiatorModel | null;
   readonly intercooler: IntercoolerModel | null;
@@ -387,7 +389,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
     // ---- Chassis and body, with the lid open where the engine comes through ----
     this.overflow = bayOverflow(car, engine);
     const cut = this.overflow.throughLid;
-    this.chassisModel = new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [], brakes: ownBrakes(car.id) });
+    this.brakesFit = brakesFit(car.id, { front: chassis.front.wheel.rimRadiusM, rear: chassis.rear.wheel.rimRadiusM });
+    this.chassisModel = new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [], brakes: this.brakesFit ? ownBrakes(car.id) : {} });
     this.chassisModel.group.position.copy(toScene(cgPoint(car)).setY(0));
     this.group.add(this.chassisModel.group);
 

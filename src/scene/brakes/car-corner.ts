@@ -9,17 +9,20 @@ import type { DiscBrake } from '../../brakes/spec.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MM } from '../geometry.ts';
 import type { OwnBrake } from '../suspension/corner-model.ts';
+import { rimRoom } from '../suspension/geometry.ts';
 import { bosses, carrier, fixedBody, floatingBody, pad, pins, sidePlanes } from './calliper.ts';
 import { calliperPaint, discColor } from './car-brake.ts';
 import { bolts, hatOutline, ringGeometry, vanes, type Detail } from './disc.ts';
-import { cornerLayout, RIM_WELL, type CornerLayout, type LayoutInput } from './layout.ts';
-import { cast, fuse, turned, type Block } from './shapes.ts';
+import { cornerLayout, M_TO_SCENE, RIM_WELL, type CornerLayout, type LayoutInput } from './layout.ts';
+import { cast, fuse, turned, type Block, type CastDetail } from './shapes.ts';
 
 /** Colours of what the paint does not cover. */
 const LOOK = { aluminium: '#b9bcbe', iron: '#74787b', steel: '#8d9093', carrier: '#6d7276', chrome: '#dfe3e6', friction: '#4a423b' } as const;
 /** Four such corners share the phone's 300 thousand triangles with the whole car: every other hole, and coarse ones. */
 const DETAIL: Detail = { round: 64, hole: 5, perChannel: 1 };
-const BOSS_STEPS = 14;
+const HAT_STEPS = 40;
+const BOSS_STEPS = 12;
+const CASTING: CastDetail = { bore: 0, arc: Math.PI / 24, bevel: 1 };
 /** The lug stands inboard of the body it holds by its own radius, less what it goes into it. */
 const LUG_IN = 5 * MM;
 
@@ -59,13 +62,13 @@ function discShape(brake: DiscBrake, l: CornerLayout): THREE.BufferGeometry {
   return painted([
     [ring, ringGeometry(brake, l, DETAIL)],
     ...(brake.vanes > 0 ? [[ring, baked(vanes(brake, l, UNSEEN))] as const] : []),
-    [brake.hat === 'two-piece' ? LOOK.aluminium : LOOK.iron, turned(hatOutline(brake, l), DETAIL.round)],
+    [brake.hat === 'two-piece' ? LOOK.aluminium : LOOK.iron, turned(hatOutline(brake, l), HAT_STEPS)],
     ...(brake.hat === 'two-piece' ? [[LOOK.steel, baked(bolts(l, UNSEEN))] as const] : []),
   ]);
 }
 
 /** A casting without its bores: the pads and the pistons hide them. */
-const solid = (blocks: readonly Block[]): THREE.BufferGeometry => cast(blocks.map(({ bores: _bores, ...block }) => block));
+const solid = (blocks: readonly Block[]): THREE.BufferGeometry => cast(blocks.map(({ bores: _bores, ...block }) => block), CASTING);
 
 function calliperShape(brake: DiscBrake, l: CornerLayout): THREE.BufferGeometry {
   const floating = brake.calliper.kind === 'floating';
@@ -73,7 +76,7 @@ function calliperShape(brake: DiscBrake, l: CornerLayout): THREE.BufferGeometry 
   return painted([
     [calliperPaint(brake), fuse([solid(floating ? floatingBody(l) : fixedBody(l)), ...bosses(l, floating ? [-1] : [-1, 1], BOSS_STEPS)])],
     ...(floating ? [[LOOK.carrier, solid(carrier(l))] as const, [LOOK.chrome, pins(l)] as const] : []),
-    [LOOK.friction, cast(pads.flatMap((p) => [p.friction, p.backing]))],
+    [LOOK.friction, cast(pads.flatMap((p) => [p.friction, p.backing]), CASTING)],
   ]);
 }
 
@@ -86,6 +89,12 @@ function lugOf(brake: DiscBrake, l: CornerLayout): OwnBrake['lug'] {
 
 /** Where the parts of a brake stand in a corner of a car. */
 export const carCornerLayout = (input: LayoutInput): CornerLayout => cornerLayout({ ...input, hatDepthM: HAT_DEPTH_M });
+
+/**
+ * Whether the brake goes into a wheel of this rim radius, m: the calliper's back is the farthest out of all of it. The car
+ * builder puts any tyre of the site on any car, and a 15-inch wheel does not go over a 390 mm disc.
+ */
+export const fitsRim = (input: LayoutInput, rimRadiusM: number): boolean => carCornerLayout(input).bodyR[1] < rimRoom(rimRadiusM * M_TO_SCENE, RIM_WELL);
 
 /** The brake of one axle for the corners of its suspension model, with the words of its two parts. */
 export function carCorner(input: LayoutInput, parts: OwnBrake['parts']): OwnBrake {
