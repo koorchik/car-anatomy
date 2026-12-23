@@ -72,6 +72,8 @@ export const DICTIONARIES = {
   'drivetrains-hang-on': { module: 'src/i18n/en/drivetrains-hang-on.ts', load: () => import('./en/drivetrains-hang-on.ts').then((m) => m.DRIVETRAINS_HANG_ON_EN) },
   /** The brakes section: its types of brake, the scenes that work in the frame, their panels, charts and article. */
   brakes: { module: 'src/i18n/en/brakes.ts', load: () => import('./en/brakes.ts').then((m) => m.BRAKES_EN) },
+  /** The page of the stopping distance (src/ui/brakes/stop/). */
+  'brakes-stop': { module: 'src/i18n/en/brakes-stop.ts', load: () => import('./en/brakes-stop.ts').then((m) => m.BRAKES_STOP_EN) },
   'brakes-fixed': { module: 'src/i18n/en/brakes-fixed.ts', load: () => import('./en/brakes-fixed.ts').then((m) => m.BRAKES_FIXED_EN) },
   'brakes-floating': { module: 'src/i18n/en/brakes-floating.ts', load: () => import('./en/brakes-floating.ts').then((m) => m.BRAKES_FLOATING_EN) },
   'brakes-drum': { module: 'src/i18n/en/brakes-drum.ts', load: () => import('./en/brakes-drum.ts').then((m) => m.BRAKES_DRUM_EN) },
