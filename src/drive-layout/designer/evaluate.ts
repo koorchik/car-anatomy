@@ -510,7 +510,8 @@ function efficiencyOf(d: DrivelineDesign, driveline: Driveline, parts: LinkParts
     sum += (name === 'front' ? front : 1 - front) * eta;
   }
   if (!both || electric || d.cls === 'permanent') return sum;
-  // An axle that is let go of takes nothing through its plates, and one cut off at a halfshaft has no shaft to turn along.
+  // An axle that is let go of takes nothing through its plates, and one cut off at a halfshaft has no shaft to turn along
+  // (counted so for a pack at the axle too, where the propshaft would still turn: the core has the pack ahead of it).
   const letGo = lets(driveline);
   return sum - (letGo === 'dog' ? 0 : LOSS.idle) - (letGo ? 0 : HUNG_SHARE * Math.abs(leadOf(d, parts)));
 }

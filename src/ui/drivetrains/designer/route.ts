@@ -15,7 +15,7 @@ export const STORAGE_KEY = 'car-anatomy.driveline-design';
 
 export const driveDesignerRoute = (design: DrivelineDesign): RouteTarget => ({ section: 'drivetrains', page: 'designer', path: [encodeDriveline(design)], query: {} });
 
-/** The cars a donor is set against: the one that brings its front axle in, and that one's own rival. */
+/** The cars a donor is set against: the one that hangs its rear axle on a coupling, and that one's own rival. */
 const RIVALS = ['audi-q5-fy', 'porsche-macan-95b'] as const;
 
 /** «Two layouts side by side» with this car (stage W6): of a donor as made, as that page has no designs; null for any other, and while the site has no such page. */
