@@ -1,6 +1,7 @@
 // Honda Civic Type R FK8, the European car. Mass (curb weight 1380 kg), wheelbase, tracks, tyres, top speed and
 // 0-100 km/h from Honda's launch release; Honda does not say whether its curb weight holds a driver, and by the usual
-// meaning of the word it does not. The weight split and the way the engine faces are the oil page's own figures. The
+// meaning of the word it does not. The weight split is Honda's for the American 2017 car, 61.8 / 38.2 %. The way the engine
+// faces is the oil page's own figure. The
 // road load is the EPA coast-down of the US car (2017-2019); the second row EPA prints for it is the cold CO test's,
 // which carries 10 % more road load by rule.
 // Length, width without mirrors and height are Honda Europe's; the ground clearance is Honda Japan's for the 2020-2021
@@ -47,6 +48,7 @@ export const CAR: CarRecord = {
   published: { vmaxKmh: 272, vmaxLimited: false, vmaxGear: null, zeroTo100S: 5.7 },
   sources: [
     'https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1',
+    'https://hondanews.com/en-US/honda-automobiles/releases/2017-civic-type-r-specifications-features',
     'https://en.wikipedia.org/wiki/Honda_Civic_Type_R',
     'https://www.epa.gov/sites/default/files/2018-06/17tstcar-2018-05-30.xlsx',
     'https://www.honda.co.jp/auto-archive/civic/type-r/2021/common/pdf/civictype-r_spec_list.pdf',
@@ -54,7 +56,6 @@ export const CAR: CarRecord = {
   unverified: [
     'massBasis',
     'mount',
-    'body.frontShare',
     'body.cgHeightM',
     'dimensions.frontOverhangM',
     'dimensions.rearOverhangM',

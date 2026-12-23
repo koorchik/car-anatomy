@@ -228,8 +228,8 @@ describe('the WRX STI on its own six-speed', () => {
     const box = lapGearbox(design, published, c.vehicle);
     const top = awdSteadyTopSpeed(lapAwdDrive(ID)!, c.vehicle.roadLoad);
     expect(box.vmaxKmh).toBe(top.v * 3.6);
-    // Its 255 km/h has no primary source, so the page must not pass it for a checked claim.
-    expect(box.published).toMatchObject({ vmaxKmh: 255, vmaxChecked: false });
+    // Subaru Germany's sheet of the 2015 car.
+    expect(box.published).toMatchObject({ vmaxKmh: 255, vmaxChecked: true });
     const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, published, c.vehicle));
     expect(Math.abs((lapTop.v * 3.6) / box.vmaxKmh - 1)).toBeLessThan(0.01);
     // Its 0–100 is the site's, from the worker the page asks; the lap's own cached one is for one driven axle only.

@@ -41,7 +41,7 @@ export const TOYOTA_GR_YARIS: AwdCar = {
   clutch: { outerMm: 240, innerMm: 160, clampN: null },
   wheelInertia: 0.9,
   driveline: {
-    diffOutputs: { front: [0, 0.15, 0.3], rear: [-2.558, 0.15, 0.31] },
+    diffOutputs: { front: [0, 0.15, 0.3], rear: [-2.56, 0.15, 0.31] },
     propshaft: {
       points: [
         [-0.3, 0, 0.3],

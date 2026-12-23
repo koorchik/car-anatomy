@@ -137,7 +137,7 @@ export const CAR_EN: Record<string, string> = {
   'Клацни систему на моделі або кнопку під назвою: камера наблизиться до неї, решта авто поблідне, а картка покаже її числа й поведе в її розділ саме з цим авто.': 'Click a system on the model or a button under the name: the camera moves up to it, the rest of the car fades, and the card shows its figures and leads into its section with this very car.',
   'Це авто в розділах': 'This car in the sections',
   'Як ще буває': 'Other layouts',
-  'Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу), звиси й профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.': 'Manufacturers mostly do not publish the layout points (where the engine, tank, radiator and exhaust exit sit), the overhangs or the body profile: they are estimated from drawings and photos.',
+  'Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу) і профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.': 'Manufacturers mostly do not publish the layout points (where the engine, tank, radiator and exhaust exit sit) or the body profile: they are estimated from drawings and photos.',
   '{value} (оцінка)': '{value} (estimate)',
   '{value} (не звірено)': '{value} (not verified)',
   'Зчеплення й коробка': 'Clutch and transmission',
@@ -455,6 +455,8 @@ export const CAR_EN: Record<string, string> = {
   '{ixx}, {iyy}, {izz} кг·м²': '{ixx}, {iyy}, {izz} kg·m²',
   'Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.':
     'NHTSA measured the weight split, the center of mass height and the moments of inertia on another car with the same body, the {car}, so for this car they are approximate.',
+  'Розподіл ваги NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто він наближений.':
+    'NHTSA measured the weight split on another car with the same body, the {car}, so for this car it is approximate.',
   'моменти інерції': 'moments of inertia',
   'Задній міст і кардан': 'Rear axle and driveshaft',
   'розмір шин': 'tire size',

@@ -29,7 +29,7 @@ export interface LayoutCar {
    *  fetch the whole catalogue; tests/drive-layouts.test.ts holds it to engineFacts(). A car with motors: the sum of
    *  their peak powers. */
   readonly powerHp: number;
-  /** The record's own body.cgHeightM where it has one, which is then 'measured'. */
+  /** The record's own body.cgHeightM where it has one, which is then 'measured' ('ssf' where the record derives it). */
   readonly cgHeight: CgHeight;
   /** Raced on the comparison page (#/drivetrains). */
   readonly compared: boolean;
@@ -203,8 +203,9 @@ export const layoutLabel = (id: DriveLayoutId): string => LAYOUT_LABELS[id]();
 export const layoutById = (id: string): DriveLayoutRow | undefined => DRIVE_LAYOUTS.find((r) => r.id === id);
 export const layoutOfCar = (car: string): DriveLayoutRow | undefined => DRIVE_LAYOUTS.find((r) => r.car === car);
 
-/** The height of a car's centre of mass for this section, with its method: the record's own measurement first. */
+/** The height of a car's centre of mass for this section, with its method: the record's own figure first. */
 export function cgHeightOf(car: CarBody): CgHeight {
+  if (car.body.cgHeightM !== null && car.body.cgFromSsf) return { m: car.body.cgHeightM, method: 'ssf', ssf: car.body.cgFromSsf };
   if (car.body.cgHeightM !== null) return { m: car.body.cgHeightM, method: 'measured' };
   return LAYOUT_CARS[car.id]?.cgHeight ?? { m: CG_HEIGHT_ESTIMATE_M, method: 'class' };
 }

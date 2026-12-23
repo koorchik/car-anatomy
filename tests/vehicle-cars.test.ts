@@ -158,14 +158,15 @@ describe('car records', () => {
 
 describe('derived models', () => {
   /**
-   * The oil page's cars as its lap saw them before the records existed; stage A1b changed only mass, drag and tyres.
+   * The oil page's cars as its lap saw them before the records existed; stage A1b changed only mass, drag and tyres,
+   * stage F2 the driven shares of the Camaro (GM's 54/46) and the Cayman S (Transport Canada's 46/54).
    * The 911 Carrera T came with stage C1d, from its record.
    */
   const BEFORE: Record<string, Pick<VehicleSpec, 'name' | 'drive' | 'drivenShare' | 'mount'>> = {
-    'v8-cross/camaro-ss-lt1': { name: 'Chevrolet Camaro SS', drive: 'rwd', drivenShare: 0.48, mount: { axis: 'longitudinal', front: 'forward', position: 'front' } },
+    'v8-cross/camaro-ss-lt1': { name: 'Chevrolet Camaro SS', drive: 'rwd', drivenShare: 1 - 0.54, mount: { axis: 'longitudinal', front: 'forward', position: 'front' } },
     b4: { name: 'Subaru WRX STI', drive: 'awd', drivenShare: 1, mount: { axis: 'longitudinal', front: 'forward', position: 'front' } },
     'i4/civic-type-r-k20c1': { name: 'Honda Civic Type R (FK8)', drive: 'fwd', drivenShare: 0.62, mount: { axis: 'transverse', front: 'right', position: 'front' } },
-    'b6/porsche-cayman-981-3-4': { name: 'Porsche Cayman S (981)', drive: 'rwd', drivenShare: 0.55, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
+    'b6/porsche-cayman-981-3-4': { name: 'Porsche Cayman S (981)', drive: 'rwd', drivenShare: 0.54, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
     b6: { name: 'Porsche 911 GT3 (991.2)', drive: 'rwd', drivenShare: 0.61, mount: { axis: 'longitudinal', front: 'rearward', position: 'rear' } },
     'v8-flat/corvette-z06-c8-lt6': { name: 'Chevrolet Corvette Z06 (C8)', drive: 'rwd', drivenShare: 0.6, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
     'b6/porsche-992-carrera-3-0': { name: 'Porsche 911 Carrera T (992)', drive: 'rwd', drivenShare: 0.62, mount: { axis: 'longitudinal', front: 'rearward', position: 'rear' } },
@@ -664,10 +665,23 @@ describe('figures measured on another car', () => {
     '%s: names the measured car, which is not itself, and leaves the figures from it unverified',
     (_id, car) => {
       expect(car.body.measuredOn).not.toBe(car.name);
-      expect(car.body.inertia?.source).toBe('nhtsa');
-      for (const path of ['body.frontShare', 'body.cgHeightM', 'body.inertia']) expect(car.unverified, path).toContain(path);
+      if (car.body.inertia) {
+        expect(car.body.inertia.source).toBe('nhtsa');
+        expect(car.unverified).toContain('body.inertia');
+      }
+      for (const path of ['body.frontShare', 'body.cgHeightM']) expect(car.unverified, path).toContain(path);
     },
   );
+});
+
+describe("heights of the centre of mass from NHTSA's static stability factor", () => {
+  const derived = CAR_LIST.filter((c) => c.body.cgFromSsf).map((c) => [c.id, c] as const);
+  it('are the Forester and the Prius', () => expect(derived.map(([id]) => id).sort()).toEqual(['subaru-forester-sj', 'toyota-prius-xw30']));
+  it.each(derived)('%s: is the track over twice the factor, and stays unverified', (_id, car) => {
+    const track = (car.body.trackFrontM + car.body.trackRearM) / 2;
+    expect(car.body.cgHeightM).toBeCloseTo(track / (2 * car.body.cgFromSsf!.factor), 2);
+    expect(car.unverified).toContain('body.cgHeightM');
+  });
 });
 
 /** The final drive inside a transaxle's case, from its teeth. */
@@ -709,10 +723,10 @@ describe("the four-wheel drives' outside sizes (stage V4a)", () => {
     expect(unverified(car.id)).toEqual(['dimensions.groundClearanceM', 'dimensions.profile']);
   });
 
-  it("are, on the GR Yaris, the 2020 car's, with the 2024 facelift's clearance marked", () => {
+  it("are, on the GR Yaris, Toyota (GB)'s brochure of the 2020 car", () => {
     const car = CARS['toyota-gr-yaris']!;
-    expect(car.dimensions).toMatchObject({ lengthM: 3.995, widthM: 1.805, heightM: 1.46, groundClearanceM: 0.124 });
-    expect(unverified(car.id)).toEqual(['dimensions.frontOverhangM', 'dimensions.rearOverhangM', 'dimensions.groundClearanceM', 'dimensions.profile']);
+    expect(car.dimensions).toMatchObject({ lengthM: 3.995, widthM: 1.805, heightM: 1.455, frontOverhangM: 0.83, rearOverhangM: 0.605, groundClearanceM: 0.124 });
+    expect(unverified(car.id)).toEqual(['dimensions.profile']);
   });
 });
 

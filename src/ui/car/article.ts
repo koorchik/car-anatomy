@@ -12,6 +12,7 @@ import type { CarRecord } from '../../vehicle/car.ts';
 import { carLinks, type PageIndex } from '../../vehicle/links.ts';
 import { sourceLinks } from '../source-links.ts';
 import { layoutLine, summaryLine } from './markup.ts';
+import { measuredOnNote } from './measured-on.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -139,14 +140,15 @@ export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
   if (p.zeroTo100S !== null) rows.push([t('Розгін 0–100 км/год'), t('{s} с', { s: num(p.zeroTo100S, 1) })]);
   const links = sectionLinks(car, pages);
   const others = OVERVIEW_CARS.map((id) => carById(id)!).filter((other) => other.id !== car.id && summaryLine(other) !== summaryLine(car));
+  const measured = measuredOnNote(car);
   return `<h3>${escapeHtml(car.name)}</h3>
     <p class="lead">${layoutText(car)}</p>
     <dl class="figures">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <p class="note">${t('Клацни систему на моделі або кнопку під назвою: камера наблизиться до неї, решта авто поблідне, а картка покаже її числа й поведе в її розділ саме з цим авто.')}</p>
     ${links.length ? `<h3>${t('Це авто в розділах')}</h3><ul class="car-links">${links.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}
     ${others.length ? `<h3>${t('Як ще буває')}</h3><ul class="car-links">${others.map((o) => otherRow(o, pages)).join('')}</ul>` : ''}
-    <p class="note">${t('Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу), звиси й профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.')}</p>
-    ${car.body.measuredOn ? `<p class="note">${t('Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.', { car: escapeHtml(car.body.measuredOn) })}</p>` : ''}
+    <p class="note">${t('Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу) і профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.')}</p>
+    ${measured ? `<p class="note">${escapeHtml(measured)}</p>` : ''}
     ${car.unverified.length ? `<p class="verify">${t('Не звірено: {list}.', { list: car.unverified.map(unverifiedName).join(', ') })}</p>` : ''}
     ${car.sources.length ? `<p class="note small">${t('Джерела: {list}.', { list: sourceLinks(car.sources) })}</p>` : ''}`;
 }
