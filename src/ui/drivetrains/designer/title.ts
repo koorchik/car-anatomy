@@ -23,7 +23,7 @@ export function designerTitle({ perf, site, worst, actions = [] }: DesignerTitle
     const m = figures.find((x) => x.id === id);
     return m ? [{ label, value: metricText(id, m.value) }] : [];
   };
-  const tone = worst === 'fatal' ? 'bad' : worst === 'warning' ? 'warn' : undefined;
+  const tone = worst === null ? 'ok' : worst === 'fatal' ? 'bad' : worst === 'warning' ? 'warn' : undefined;
   const headline = [...item(t('0–100 сухо'), 'dry100'), ...item(t('на снігу'), 'snow100'), ...item(t('колесо на льоду'), 'ice'), { value: VERDICTS[worst ?? 'clean'](), tone } satisfies TitleFigure];
   return { title: t('Конструктор приводу'), sub: `${esc(donorName(design.donor))} · ${esc(driveText(design))}`, figures: headline, actions };
 }

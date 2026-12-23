@@ -158,6 +158,9 @@ describe('The figures of the drivetrain designer', () => {
       const { title, sub, figures } = designerTitle({ perf: perfOf(d), site: 6, worst: null });
       expect(title).toBe('Конструктор приводу');
       expect(figures!.length).toBeGreaterThan(1);
+      // A design without a remark is green, as in the other designers; a mere note has no colour.
+      expect(figures!.at(-1)!.tone).toBe('ok');
+      expect(designerTitle({ perf: perfOf(d), site: 6, worst: 'note' }).figures!.at(-1)!.tone).toBeUndefined();
       expect(`${sub} ${figures!.map((f) => f.value).join(' ')}`).not.toMatch(/undefined|NaN|\{\w+\}/);
     }
   });
