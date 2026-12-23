@@ -5,7 +5,7 @@
 import { carById } from '../data/cars.ts';
 import { t } from '../i18n/t.ts';
 import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
-import { DIFFERENTIAL_PAGE_CAR, focusForRoute, LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
+import { carOfLayoutPath, DIFFERENTIAL_PAGE_CAR, focusForRoute } from '../vehicle/car-systems.ts';
 import { howBackLabel, stepOfReturn } from './how-steps.ts';
 import type { SectionEntry } from './registry.ts';
 import { formatRoute, type Route, type SectionId } from './routes.ts';
@@ -174,7 +174,7 @@ export function onCar(route: Route): { href: string; name: string } | null {
   const path = route.path.join('/');
   const cars = OVERVIEW_CARS.map((id) => carById(id)!).filter((car) => {
     if (route.section === 'engines') return route.page === 'catalogue' && path === car.engine;
-    if (route.section === 'drivetrains') return route.page === 'catalogue' && LAYOUT_PAGE_OF_CAR[car.id] === route.path[0];
+    if (route.section === 'drivetrains') return route.page === 'catalogue' && carOfLayoutPath(route.path) === car.id;
     if (route.section === 'gearboxes') {
       if (route.page !== 'catalogue') return false;
       // The differential page has no gearbox: it shows one car's rear axle.

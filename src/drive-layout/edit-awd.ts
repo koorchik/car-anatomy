@@ -87,7 +87,7 @@ const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
 const PART_TIME_MODES: readonly CentreMode[] = ['open', 'locked'];
 
 /** The figures each centre device takes; `level` only on a car that has them. */
-export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>> = { open: ['split', 'level'], locked: [], torsen: [], coupling: ['couplingNm', 'lagS', 'overspeed'], viscous: ['overspeed'] };
+export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>> = { open: ['split', 'level'], locked: [], torsen: [], coupling: ['couplingNm', 'lagS', 'overspeed'], viscous: ['overspeed'], 'self-locking': ['split'] };
 
 /** The figures the panel shows for this setup: the split and the dial mean nothing to a car without centre gears. */
 export function shownNumbers(s: FourWheelSetup): readonly FourNumber[] {
@@ -197,6 +197,9 @@ export function buildOf(s: FourWheelSetup, own: AwdDrive, stock: FourWheelSetup)
   else if (device.kind === 'coupling') {
     centre = { device: s.centre === 'viscous' ? DEMO_VISCOUS : { ...device, ...figures, openOnBrake: s.openOnBrake } };
     if (s.overspeed !== stock.overspeed) centre.overspeed = s.overspeed;
+  } else if (s.centre === 'self-locking') {
+    // The car's own lock stays with its gears, whatever share they are cut for.
+    centre = s.split === stock.split ? {} : { frontShare: s.split };
   } else {
     centre = { ...centreOptions(own, s.centre)! };
     if (s.centre === 'coupling') centre.device = { kind: 'coupling', ...figures };

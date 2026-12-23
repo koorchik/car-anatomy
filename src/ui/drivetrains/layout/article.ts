@@ -1,8 +1,10 @@
 // The article of a layout page: the layout in the words of its own article (src/data/drive-layouts/<page>.ts), then the
 // car that stands for it, with its figures from the records, the pages about its parts, the neighbouring layouts and the
-// sources. One frame for every page, so a page writes only its text.
+// sources. One frame for every page, so a page writes only its text. Another car of the page (a variant) has its own words
+// first and the layout's after them (stage W7).
 
-import { cgHeightOf, layoutLabel, LAYOUT_CARS, type LayoutArticle } from '../../../data/drive-layouts.ts';
+import { cgHeightOf, layoutLabel, LAYOUT_CARS, OTHER_GENERATION, pageOfCar, setAgainst, type LayoutArticle } from '../../../data/drive-layouts.ts';
+import { carBodyById } from '../../../data/car-bodies.ts';
 import { hasMotors, type LayoutRecords } from '../../../data/electric-records.ts';
 import type { ElectricRecords } from '../../../drive-layout/electric-flow.ts';
 import type { MotorAxleDef } from '../../../drivetrain/driveline-record.ts';
@@ -10,8 +12,9 @@ import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import { nominalSplit } from '../../../drive-layout/edit-awd.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { t } from '../../../i18n/t.ts';
-import { drivingMassKg } from '../../../vehicle/car.ts';
+import { drivingMassKg, type CarBody } from '../../../vehicle/car.ts';
 import { layoutItemHref, layoutShown } from '../catalogue.ts';
+import { layoutHref, pairHref } from '../pages.ts';
 import { cgHeightNote, frontShareNote } from '../figure-notes.ts';
 import { esc, num, pct, splitLabel } from '../words.ts';
 import { centreName } from './awd-panel.ts';
@@ -78,6 +81,19 @@ function facts(records: LayoutRecords, stock: DrivelineSetup): string {
   return `<dl class="dl-speeds dlp-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
 
+/** The car's other generation where that has another layout, and the cars it differs from by one thing, on the page of two. */
+function besideRows({ id, drive }: CarBody): string {
+  if (drive !== 'awd') return '';
+  const other = OTHER_GENERATION[id];
+  const name = (car: string): string => esc(carBodyById(car)!.name);
+  const rows = [
+    ...(other ? [`<li>${t('Те саме авто, інша схема: {link}', { link: `<a href="${esc(layoutHref(pageOfCar(other)!.id, other))}">${name(other)}</a>` })}</li>`] : []),
+    ...setAgainst(id).map((car) => `<li><a href="${esc(pairHref(id, car))}">${t('Чим відрізняється від {car}', { car: name(car) })}</a></li>`),
+  ];
+  return `<h3>${t('Поставити поруч')}</h3>
+    <ul class="dlp-links">${rows.join('')}</ul>`;
+}
+
 export interface ArticleParts {
   article: LayoutArticle;
   records: LayoutRecords;
@@ -90,7 +106,23 @@ export interface ArticleParts {
 export function layoutArticleHtml({ article, records, stock, links, compareHref }: ArticleParts): string {
   const { car } = records;
   const { note } = LAYOUT_CARS[car.id]!;
-  return `<p class="lead">${article.lead()}</p>
+  const page = pageOfCar(car.id)!;
+  // A variant speaks for itself first; the text of the layout, told on the page's own car, comes after it as it is.
+  const variant = article.variants?.[car.id];
+  const own = `<h3>${esc(car.name)}</h3>
+    <p>${(variant ?? article).car()}</p>
+    ${note ? `<p class="note">${note()}</p>` : ''}
+    ${facts(records, stock)}
+    <p class="verify">${(variant ?? article).verify()}</p>
+    ${besideRows(car)}
+    <h3>${t('Подивитися частинами')}</h3>
+    <ul class="dlp-links">${links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}${compareHref ? `<li><a href="${esc(compareHref)}">${t('Хто рушить першим: те саме авто з іншим приводом')}</a></li>` : ''}</ul>`;
+  const general = `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2>
+    <p class="note">${t('Нижче її показано на іншому авто: {link}.', { link: `<a href="${esc(layoutHref(page.id))}">${esc(carBodyById(page.car)!.name)}</a>` })}</p>`;
+  const sources = [...new Set([...(variant?.sources ?? []), ...article.sources])];
+  return `${variant ? `${own}
+    ${general}` : ''}
+    <p class="lead">${article.lead()}</p>
     <h3>${t('Як це влаштовано')}</h3>
     <p>${article.how()}</p>
     <h3>${t('Чому саме так')}</h3>
@@ -99,13 +131,7 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
       <div><h3>${t('Сильні сторони')}</h3><ul>${list(article.pros)}</ul></div>
       <div><h3>${t('Слабкі сторони')}</h3><ul>${list(article.cons)}</ul></div>
     </div>
-    <h3>${esc(car.name)}</h3>
-    <p>${article.car()}</p>
-    ${note ? `<p class="note">${note()}</p>` : ''}
-    ${facts(records, stock)}
-    <p class="verify">${article.verify()}</p>
-    <h3>${t('Подивитися частинами')}</h3>
-    <ul class="dlp-links">${links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}${compareHref ? `<li><a href="${esc(compareHref)}">${t('Хто рушить першим: те саме авто з іншим приводом')}</a></li>` : ''}</ul>
+    ${variant ? '' : own}
     ${article.timeline ? `<h3>${article.timeline.title()}</h3>\n    <dl class="dlp-timeline">${article.timeline.steps.map(({ year, text }) => `<div><dt>${year}</dt><dd>${text()}</dd></div>`).join('')}</dl>
     <p>${article.timeline.note()}</p>` : ''}
     <h3>${t('Де ще трапляється')}</h3>
@@ -117,5 +143,5 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
       .join('')}</ul>
     <h3>${t('Що тут рахується')}</h3>
     <p>${hasMotors(records) ? t('Програма моторів, їхні межі за моментом і потужністю, запізнення моменту, втрати в моторах і шестернях, закручування піввісей, шини з їхньою межею, перехід ваги. Авто розганяється до 100 км/год і тримає їх. Кузов їде прямо, без підвіски. Мотори й шестерні редукторів чути, коли час іде по-справжньому.') : t('Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски. Двигун на сталих обертах мовчить, а шини, що ковзають, чути.')}</p>
-    <p class="note small">${t('Джерела: {links}', { links: article.sources.map((url, i) => `<a href="${esc(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;
+    <p class="note small">${t('Джерела: {links}', { links: sources.map((url, i) => `<a href="${esc(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;
 }

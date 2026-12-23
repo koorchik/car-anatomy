@@ -100,6 +100,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'оцінка за класом авто: виробник її не публікує': 'an estimate for the class of car: the maker does not publish it',
   'у спокої': 'at rest',
   'у спокої; виміряно NHTSA на {car}': 'at rest; measured by NHTSA on a {car}',
+  'у спокої; зважив журнал {name}': 'at rest; weighed by the magazine {name}',
   'у спокої; оцінка, а не дані виробника': 'at rest; an estimate, not the maker’s figure',
   'Риска: найкращий поділ для цих умов, {split}.': 'The mark: the best split for these conditions, {split}.',
   'Повного приводу в цього авто немає: цей поділ лише для порівняння.': 'This car has no all-wheel drive: the split is only for comparison.',
@@ -187,4 +188,8 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'перекид': 'tips over',
   'не дійшло': 'not reached',
   'Мотор на кожній осі': 'A motor on each axle',
+
+  // Why a scene is inactive on one of its cars (src/data/drive-layouts.ts)
+  'Ця сцена про шестерні 41:59 і муфту DCCD, а їх має лише WRX STI. Свій самоблок Q5 показує в «Потоці потужності».':
+    'This scene is about the 41:59 gears and the DCCD clutch, which only the WRX STI has. The Q5 shows its own limited-slip center in “Power flow”.',
 };

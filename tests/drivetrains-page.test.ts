@@ -144,7 +144,7 @@ describe('the addresses', () => {
     const { cards } = await DRIVETRAIN_CATALOGUE.table();
     expect(cards.map((c) => c.id)).toEqual(LAYOUT_PAGES.filter((p) => layoutShown(p.id)).map((p) => p.id));
     for (const card of cards) {
-      expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(card.href!))).toEqual({ item: card.id });
+      expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(card.href!))).toMatchObject({ item: card.id });
       expect(card.glyph).toContain('<svg');
       expect(card.glyph).not.toContain('NaN');
     }
@@ -175,7 +175,7 @@ describe('the limit in the table', () => {
 
 describe('the cars of one layout', () => {
   const [own, other] = ['porsche-718-cayman-gt4', 'bmw-m3-e30'];
-  /** The registry as it will be once a layout has a second car; which car it is does not matter here. */
+  /** The registry with a second car on one more layout; which car it is does not matter here. */
   const pages = LAYOUT_PAGES.map((p) => (p.id === 'mr' ? { ...p, variants: [other] } : p));
   const catalogue = drivetrainCatalogue(pages);
   const entry = SECTIONS.find((s) => s.id === 'drivetrains')!;
@@ -205,7 +205,7 @@ describe('the cars of one layout', () => {
     const data = await catalogue.table();
     const card = data.cards.find((c) => c.id === 'mr')!;
     expect(card.links!.map((l) => l.href)).toEqual(['#/drivetrains/mr', `#/drivetrains/mr/${other}`]);
-    expect(data.cards.filter((c) => c.links).map((c) => c.id)).toEqual(['mr']);
+    expect(data.cards.filter((c) => c.links).map((c) => c.id)).toEqual(pages.filter((p) => p.variants.length).map((p) => p.id));
     const html = catalogueBodyHtml(data, catalogue.locate(parseRoute(`#/drivetrains/mr/${other}`)));
     expect([...html.matchAll(/href="([^"]*)" aria-current="page"/g)].map((m) => m[1])).toEqual([`#/drivetrains/mr/${other}`]);
     expect(catalogue.count()).toBe(DRIVETRAIN_CATALOGUE.count() + 1);

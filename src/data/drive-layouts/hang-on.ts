@@ -38,6 +38,24 @@ export const HANG_ON_ARTICLE: LayoutArticle = {
     () => t('Audi quattro з ultra 2016 року: муфта стоїть на виході коробки, а ще одна роз’єднує задній міст, і кардан тоді не крутиться'),
   ],
   seeAlso: ['hang-on-rear', 'centre-lsd', 'fwd'],
+  variants: {
+    // The record's own sources (src/data/drivelines/audi-q5-fy.ts) and docs/research/awd-layouts.md §1.2.
+    'audi-q5-fy': {
+      car: () =>
+        t('Audi називає цю систему quattro ultra. Двигун стоїть уздовж авто, коробка крутить передній міст напряму. Задню вісь веде багатодискова муфта, але стоїть вона не біля заднього моста, а на виході коробки. Друга муфта, зубчаста, розрізає праву піввісь заднього моста. Коли повний привід не потрібен, розмикаються обидві, і кардан із веденою шестернею стоять. Керування дивиться наперед і, як пише Audi, рідко чекає на ковзання. У «Потоці потужності» видно, коли задню вісь від’єднано, і її можна втримати так, як ви хочете.'),
+      verify: () =>
+        t('Audi не публікує ні найбільшого моменту муфти, ні того, коли задня вісь від’єднується. 600 Н·м, запізнення 0,05 с і пороги керування — наші оцінки. Для A6 allroad з такою самою системою Audi називає близько 0,2 с на повне під’єднання й понад 70 % моменту назад під сильним газом; чи так само в Q5, вона не каже. Головну передачу 5,302 узято з технічних даних Audi для переднього моста, а для заднього ми припускаємо таку саму. Що вал переднього моста йде всередині вихідного вала, відомо для спорідненої коробки, а для цієї це наш висновок. Висоту центра мас пораховано з коефіцієнта NHTSA для цього кузова. Оцінено розподіл ваги, положення й розміри валів, інерцію коліс.'),
+      sources: [
+        'https://uploads.audi-mediacenter.com/system/production/car_motorizations/1120/file_de/cea98844230377952a6f24d0db8d613766f88572/TD-Audi-Q5-45-TFSI-quattro-S_tronic-195kW-MHEV_240402.pdf',
+        'https://www.audi-technology-portal.de/en/download?file=1602',
+        'https://audi-technology-portal.de/en/download?file=1406',
+        'https://static.nhtsa.gov/odi/tsbs/2018/MC-10153124-9999.pdf',
+        'https://static.nhtsa.gov/odi/tsbs/2015/MC-10118336-9999.pdf',
+        'https://www.audi.com/en/press-releases/intelligent-integrated-instantly-available-quattro-ultra-in-the-audi-a6-allroad-18362/download',
+        'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
+      ],
+    },
+  },
   sources: [
     'https://media.toyota.co.uk/?p=11533',
     'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf',

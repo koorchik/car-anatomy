@@ -29,7 +29,8 @@ import { drivetrainKeys, PAIR_KEY_CONTEXTS } from '../keys.ts';
 import { esc, pct } from '../words.ts';
 import { aboutHtml, pairedCar, type PairedCar } from './about.ts';
 import { dashHtml, labelsHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
-import { labelText, pairHref, pairRow, pairWalk, shortName, stageLine, wayLine } from './words.ts';
+import { pairHref } from '../pages.ts';
+import { labelText, pairRow, pairWalk, shortName, stageLine, wayLine } from './words.ts';
 import './pair.css';
 
 const PHONE = 860;

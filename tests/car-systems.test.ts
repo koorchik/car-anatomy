@@ -229,6 +229,8 @@ describe('the WRX STI and the page of its layout (stages C8b and V7a)', () => {
       // The page is about what shares the torque out, whatever system the visitor came for.
       expect(parseRoute(on!.href).query.focus).toBe('final-drive');
     }
+    // Another car of the page is that car's, which the overview has not.
+    expect(onCar(parseRoute('#/drivetrains/centre-lsd/audi-q5-8r'))).toBeNull();
     // The GR Yaris and the Land Cruiser are no cars of the overview.
     for (const page of ['hang-on', 'full-time']) expect(onCar(parseRoute(`#/drivetrains/${page}`)), page).toBeNull();
   });

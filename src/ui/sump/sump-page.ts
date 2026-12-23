@@ -37,7 +37,7 @@ import { oneOf } from '../../shared/parse.ts';
 import { BarGauge } from '../../shared/units.ts';
 import { WELL_PLACES, type WellPlace } from '../../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../vehicle/lap.ts';
-import { LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
+import { layoutPathOf } from '../../vehicle/car-systems.ts';
 import { lapMomentTime } from '../../vehicle/lap-moment.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { TRACK_TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
@@ -587,9 +587,9 @@ export class SumpPage {
     // drives it in the overview, not in a car mode of that page.
     const dual = lapCarDrive(this.car.carId!)?.box.spec.kind === 'dct';
     // A car with both axles driven stands with its gearbox on its page of the drivetrains.
-    const layout = lapAwdDrive(this.car.carId!) ? LAYOUT_PAGE_OF_CAR[this.car.carId!] : undefined;
+    const layout = lapAwdDrive(this.car.carId!) ? layoutPathOf(this.car.carId!) : null;
     const href = layout
-      ? formatRoute({ section: 'drivetrains', page: 'catalogue', path: [layout], query: {} })
+      ? formatRoute({ section: 'drivetrains', page: 'catalogue', path: layout, query: {} })
       : formatRoute({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
     const car = this.car;
     const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });

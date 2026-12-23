@@ -30,7 +30,7 @@ import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figur
 import { FIGURES_EVERY, KMH, MAX_STEP_S, row } from './flow-scene.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import { TimeChart } from './time-chart.ts';
-import { choicesOf, chosen, comparedWith, stepName, stepResult, stepText, type TimelineChoice } from './timeline-words.ts';
+import { choicesOf, chosen, comparedWith, stepName, stepOff, stepResult, stepText, type TimelineChoice } from './timeline-words.ts';
 import { voiceColumn } from './voice.ts';
 
 const P = 'dlt';
@@ -80,6 +80,7 @@ export class TimelineScene implements LayoutScene {
     return `${actionColumnHtml({ id: `${P}-action`, label: t('Старт'), primaryId: `${P}-go`, more: [{ id: `${P}-restart`, label: t('Спочатку') }], ...voiceColumn() })}
     <section class="dash-col dlt-told" tabindex="0">
       <div class="dlp-presets" id="${P}-steps" role="group" aria-label="${t('Кроки')}"></div>
+      <p class="dl-note" id="${P}-off" hidden></p>
       <div class="dlp-presets dlt-choices" id="${P}-choices" role="group" aria-label="${t('Яка муфта')}"></div>
       <p class="dla-result" id="${P}-result" role="status"></p>
       <p class="dla-text" id="${P}-text"></p>
@@ -144,7 +145,14 @@ export class TimelineScene implements LayoutScene {
     this.ad = twoAxleDrive(records);
     this.hung = hungAxle(records.driveline.link)!;
     this.scripts = TIMELINE_STEPS[this.hung];
-    host.el(`${P}-steps`).innerHTML = this.scripts.map(({ step }, i) => `<button type="button" class="chip" data-v="${i}" aria-pressed="false">${i + 1}. ${stepName(step)}</button>`).join('');
+    host.el(`${P}-steps`).innerHTML = this.scripts.map(({ step }, i) => {
+      const off = stepOff(step, records.car.id);
+      return `<button type="button" class="chip" ${off === null ? `data-v="${i}" aria-pressed="false"` : `aria-disabled="true" title="${off}"`}>${i + 1}. ${stepName(step)}</button>`;
+    }).join('');
+    // Said beside the steps too: a phone has no hints.
+    const off = this.scripts.map(({ step }) => stepOff(step, records.car.id)).filter((why) => why !== null);
+    host.el(`${P}-off`).hidden = off.length === 0;
+    host.put(`${P}-off`, off.join(' '));
     host.put(`${P}-torque-name`, this.hung === 'rear' ? t('Диски муфти й вал до задньої осі, Н·м') : t('Диски муфти й вал до передньої осі, Н·м'));
     this.show(0);
   }
@@ -375,7 +383,7 @@ export class TimelineScene implements LayoutScene {
   private write(): void {
     const { host, run, choices } = this;
     const { four } = host.setup;
-    host.put(`${P}-text`, stepText(this.script, this.hung, this.ad));
+    host.put(`${P}-text`, stepText(this.script, this.hung, this.ad, host.records.car.id));
     for (const button of host.el(`${P}-steps`).querySelectorAll<HTMLElement>('button[data-v]')) button.setAttribute('aria-pressed', String(Number(button.dataset.v) === this.at));
     const box = host.el(`${P}-choices`);
     const html = choices.map((c, i) => `<button type="button" class="chip" data-v="${i}">${c.label()}</button>`).join('');
