@@ -51,8 +51,9 @@ export function figureName(p: Pick<PublishedFigure, 'figure' | 'fromKmh'>): stri
 export const figureText = (figure: FigureId, value: number): string => UNITS[figure].text(num(value, UNITS[figure].digits));
 
 function rangeText({ figure, range: [lo, hi] }: PublishedFigure): string {
-  const { digits, text } = UNITS[figure];
-  return text(lo === hi ? num(lo, digits) : `${num(lo, digits)}–${num(hi, digits)}`);
+  const unit = UNITS[figure];
+  const { digits } = unit;
+  return unit.text(lo === hi ? num(lo, digits) : `${num(lo, digits)}–${num(hi, digits)}`);
 }
 
 const whose = (p: PublishedFigure): string => (p.by === 'maker' ? t('завод') : t('виміряно'));
