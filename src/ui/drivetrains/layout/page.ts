@@ -50,6 +50,8 @@ const PHONE = 860;
 const BOTH_PANELS = 1200;
 const BODY_CLASS = 'section-drive-layout';
 const PANEL_CLOSED = 'panel-closed';
+/** The page's title and the cards of state seldom move: they are measured once in so many frames. */
+const COVERS_EVERY = 12;
 /** How a page with an engine opens: up a gentle hill, where the power goes on flowing once the car has caught up with it. */
 const OPENING = { grade: 0.1 };
 
@@ -74,6 +76,9 @@ export class LayoutPages implements PanelHost {
   private readonly found = new Map<string, HTMLElement>();
   private joints: readonly [Vec3, Vec3] | null = null;
   private explode = 0;
+  /** What stands over the stage, four numbers a rectangle, px from the canvas's corner, and the frames until it is measured anew. */
+  private readonly covers: number[] = [];
+  private coversIn = 0;
   private overlaysOn = true;
   private figuresShown = false;
   private homedFor: FreezeOptions | null = null;
@@ -193,7 +198,18 @@ export class LayoutPages implements PanelHost {
     }
     const labels = this.el('dlp-shafts').getBoundingClientRect();
     const canvas = stage.renderer.domElement.getBoundingClientRect();
-    this.stage.label(stage.camera, { left: canvas.left - labels.left, top: canvas.top - labels.top, width: canvas.width, height: canvas.height });
+    if (this.coversIn-- <= 0) this.measureCovers(canvas);
+    this.stage.label(stage.camera, { left: canvas.left - labels.left, top: canvas.top - labels.top, width: canvas.width, height: canvas.height }, this.covers);
+  }
+
+  /** Where the page's title with its buttons and the shell's cards of state stand over the stage. */
+  private measureCovers(canvas: DOMRect): void {
+    this.coversIn = COVERS_EVERY;
+    this.covers.length = 0;
+    for (const el of document.querySelectorAll('.engine-name :is(h1, p, a, button), #status-cards .status-card')) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0) this.covers.push(r.left - canvas.left, r.top - canvas.top, r.right - canvas.left, r.bottom - canvas.top);
+    }
   }
 
   // ---- For the scenes ----

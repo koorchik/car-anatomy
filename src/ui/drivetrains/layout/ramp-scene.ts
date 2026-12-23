@@ -12,7 +12,7 @@ import type { K2Request } from '../../../data/k2-car.ts';
 import { FOUR_CLUTCHES, fourShaftScales } from '../../../drive-layout/awd-flow.ts';
 import { newDrivelineFrame, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import type { K2Record } from '../../../drive-layout/k2-record.ts';
-import { onCoupling, RAMP_FOOT_M, RAMP_STEPS, rampSetting, type RampStep } from '../../../drive-layout/ramp.ts';
+import { ownLink, RAMP_FOOT_M, RAMP_STEPS, rampSetting, type OwnLink, type RampStep } from '../../../drive-layout/ramp.ts';
 import { RampPose, type RampPush } from '../../../drive-layout/ramp-pose.ts';
 import { AWD_RIG_RPM, type CentreMode } from '../../../drivetrain/awd-rig.ts';
 import { twoAxleDrive, type TwoAxleDrive } from '../../../drivetrain/driveline.ts';
@@ -50,7 +50,7 @@ const DRAG_NM = 2;
 const OPEN_AXLES: DrivelineFrame['devices'] = ['open', 'open'];
 
 /** What stands between the axles as the picture and the figures name it. */
-const modeOf = (step: RampStep, coupled: boolean): CentreMode => (step === 'open' ? 'open' : step === 'lock' ? (coupled ? 'coupling' : 'locked') : 'torsen');
+const modeOf = (step: RampStep, link: OwnLink): CentreMode => (step === 'open' ? 'open' : step === 'lock' ? (link === 'coupling' ? 'coupling' : 'locked') : 'torsen');
 
 const wheelBar = (k: number): string =>
   `<div class="dlp-load"><span title="${WHEEL_NAMES[k]!()}">${WHEEL_SHORT[k]!()}</span><b id="dlr-wheel-${k}"></b><span class="dlp-load-bar" aria-hidden="true"><i id="dlr-wheel-${k}-bar"></i><i class="dlp-load-tick" style="left:${(100 / BAR_FULL).toFixed(1)}%"></i></span></div>`;
@@ -143,7 +143,7 @@ export class RampScene implements LayoutScene {
     const { records } = host;
     this.drive = twoAxleDrive(records);
     const { centre, front, rear } = this.drive.awd;
-    this.words = { coupled: onCoupling(centre), slipLimited: [front, rear].some((axle) => axle.differential.kind !== 'open') };
+    this.words = { link: ownLink(centre), slipLimited: [front, rear].some((axle) => axle.differential.kind !== 'open') };
     this.cg = [-cgBehindFrontAxleM(records.car), 0, cgHeightOf(records.car).m];
     host.el('dlr-steps').innerHTML = RAMP_STEPS.map((s, i) => `<button type="button" class="chip" data-step="${s}" aria-pressed="false">${i + 1}. ${rampCaption(s, this.words).title}</button>`).join('');
     const { rti, standInChassis } = LAYOUT_CARS[records.car.id]!;
@@ -303,7 +303,7 @@ export class RampScene implements LayoutScene {
     const m = run.read(this.at);
     run.frame(pose);
     run.overlay(stage.overlay);
-    const mode = modeOf(this.step, this.words.coupled);
+    const mode = modeOf(this.step, this.words.link);
     pose.mode = mode;
     pose.locked = mode === 'locked';
     pose.coupling = mode === 'coupling' ? 1 : 0;

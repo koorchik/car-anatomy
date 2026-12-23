@@ -2,21 +2,21 @@
 // air holds back must stand where that wheel let go; one whose drive goes round it must climb on.
 
 import { beforeAll, describe, expect, it } from 'vitest';
-import { awdCarById } from '../src/data/awd-cars.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf, LAYOUT_CARS } from '../src/data/drive-layouts.ts';
+import { buildTwoAxleDrive } from '../src/data/driveline-drive.ts';
 import { k2RampIndex, k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { k2Duration, newK2Moment, sampleK2, type K2Moment, type K2Record } from '../src/drive-layout/k2-record.ts';
 import { RAMP_HANDBRAKE_NM, RAMP_STEPS, rampSetting, type RampStep } from '../src/drive-layout/ramp.ts';
 import { TORSEN_TBR } from '../src/drivetrain/awd-rig.ts';
 
-const CARS = ['toyota-land-cruiser-100', 'subaru-wrx-sti-va', 'toyota-gr-yaris'] as const;
+const CARS = ['toyota-land-cruiser-100', 'subaru-wrx-sti-va', 'toyota-gr-yaris', 'luaz-969m'] as const;
 const DRY: K2Request['surfaceMu'] = [1, 1, 1, 1];
 /** The wheel that leaves the ground: the rear one of the ramp's side. */
 const RL = 2;
 
 const request = (car: string, step: RampStep): K2Request => {
-  const { run, ...setting } = rampSetting(awdCarById(car)!.centre, step);
+  const { run, ...setting } = rampSetting(buildTwoAxleDrive(car).awd.centre, step);
   return { car, lane: 'own', figures: { cgHeightM: cgHeightOf(carById(car)!).m }, surfaceMu: DRY, ...setting, run };
 };
 
@@ -149,14 +149,15 @@ describe('the ramp under the front left wheel', () => {
 
 describe('the ramp travel index of the pages’ cars', () => {
   it('stands for the way up to the lifted wheel, a road car far below an off-roader', () => {
-    const [lc, sti, gr] = CARS.map((car) => k2RampIndex(car, cgHeightOf(carById(car)!).m));
-    for (const index of [lc!, sti!, gr!]) expect(index.lifted).toBe(RL);
+    const [lc, sti, gr, luaz] = CARS.map((car) => k2RampIndex(car, cgHeightOf(carById(car)!).m));
+    for (const index of [lc!, sti!, gr!, luaz!]) expect(index.lifted).toBe(RL);
     // The figures the pages say.
-    [lc!, sti!, gr!].forEach((index, i) => expect(LAYOUT_CARS[CARS[i]!]!.rti, CARS[i]).toBe(Math.round(index.rti)));
+    [lc!, sti!, gr!, luaz!].forEach((index, i) => expect(LAYOUT_CARS[CARS[i]!]!.rti, CARS[i]).toBe(Math.round(index.rti)));
     // Stock off-roaders measure 400–550 (docs/research/drivetrains.md, 6.9).
     expect(lc!.rti).toBeGreaterThan(400);
     expect(lc!.rti).toBeLessThan(550);
-    for (const index of [sti!, gr!]) {
+    // An off-roader by its place, not by its springs: the LuAZ is light and short, and its suspension here is a road car's.
+    for (const index of [sti!, gr!, luaz!]) {
       expect(index.rti).toBeGreaterThan(200);
       expect(index.rti).toBeLessThan(lc!.rti - 100);
     }

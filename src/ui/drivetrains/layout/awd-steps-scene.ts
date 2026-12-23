@@ -165,7 +165,8 @@ export class StepsScene implements LayoutScene {
     this.since += dt;
     if (this.since < FIGURES_EVERY) return;
     this.since = 0;
-    if (words) host.put(`${this.p}-result`, words);
+    // The line often begins with a list whose items are lower case.
+    if (words) host.put(`${this.p}-result`, words[0]!.toUpperCase() + words.slice(1));
     this.write();
     this.writeFigures();
   }
