@@ -24,7 +24,7 @@ import { DrivelineModel } from '../src/scene/driveline/model.ts';
 import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import type { RoadSurfaceId } from '../src/vehicle/surface.ts';
-import { LAYOUT_PAGE_OF_CAR } from '../src/vehicle/car-systems.ts';
+import { LAYOUT_PAGE_OF_CAR, LAYOUT_PAGE_OF_VARIANT } from '../src/vehicle/car-systems.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { compareHref, DRIVETRAIN_CATALOGUE, layoutItemHref, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
@@ -447,6 +447,7 @@ describe('the pages and their addresses', () => {
 
   it('are the ones the shell knows before the section’s data: the page of each car of the site’s own layouts', () => {
     expect(LAYOUT_PAGE_OF_CAR).toEqual(Object.fromEntries(OPEN_LAYOUTS.map((id) => [carOf(id), id])));
+    expect(LAYOUT_PAGE_OF_VARIANT).toEqual(Object.fromEntries(LAYOUT_PAGES.flatMap((p) => p.variants.map((car) => [car, p.id]))));
   });
 
   it('take over the old addresses of the gearboxes’ page of the four-wheel drives', () => {

@@ -5,7 +5,7 @@
 // worker gives it (fillSiteFigures).
 
 import { carById } from '../../data/cars.ts';
-import { BRAKE_PAGE_OF_CAR, DIFFERENTIAL_PAGE_CAR, LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
+import { BRAKE_PAGE_OF_CAR, DIFFERENTIAL_PAGE_CAR, layoutPathOf } from '../../vehicle/car-systems.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGE_NAMES } from '../../data/gearbox-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -76,8 +76,8 @@ const unverifiedName = (path: string): string =>
 
 /** The address of the page of a car's layout in the drivetrains section, or null while the car has none open. */
 export function drivetrainHref(car: CarRecord, pages: PageIndex): string | null {
-  const page = LAYOUT_PAGE_OF_CAR[car.id];
-  return page && pages.has('drivetrains', page) ? `#/drivetrains/${page}` : null;
+  const path = layoutPathOf(car.id);
+  return path && pages.has('drivetrains', path[0]!) ? `#/drivetrains/${path.join('/')}` : null;
 }
 
 /** The link to that page, by which wheels the car drives. */

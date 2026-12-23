@@ -9,7 +9,8 @@
 //
 // Every step has open axle differentials, whatever the car was made with, so that it is the centre that is compared. A car
 // whose rear axle hangs on a coupling has no centre gears: the first step gives it 50:50 ones to show what they would do,
-// and the last one is its own coupling, clamped.
+// and the last one is its own coupling, clamped. One whose centre gears lock by themselves (the first Audi Q5) has its own
+// device where the others borrow a Torsen, and no lock of its own: the last step lends it one.
 //
 // No DOM, no text.
 
@@ -33,6 +34,9 @@ const HANDBRAKE_AFTER_S = 1.5;
 /** Whether a car's own rear or front axle hangs on a coupling. */
 export const onCoupling = (centre: CentreDef): boolean => centre.device.kind === 'coupling';
 
+/** Whether a car's own centre gears lock by themselves: its second and third steps then stand on them and not on a borrowed Torsen. */
+export const onOwnLock = (centre: CentreDef): boolean => centre.lockToFront !== undefined;
+
 /** What a step asks of the run: other devices, the driver's lock and the protocol (fields of a K2Request). */
 export interface RampSetting {
   devices: { front: DifferentialDef; rear: DifferentialDef; centre?: AwdDriveOptions['centre'] };
@@ -49,14 +53,15 @@ export function rampSetting(own: CentreDef, step: RampStep): RampSetting {
   const coupled = onCoupling(own);
   const gears = { ...bare, device: OPEN, frontShare: coupled ? 0.5 : own.frontShare, lock: true };
   const torsen = { ...bare, device: { kind: 'torsen', tbr: TORSEN_TBR } as const, frontShare: 0.5, lock: false };
+  const between = onOwnLock(own) ? {} : { centre: torsen };
   const run = { kind: 'ramp', footM: RAMP_FOOT_M } as const;
   switch (step) {
     case 'open':
       return { devices: { ...axles, centre: gears }, lockCentre: false, run };
     case 'torsen':
-      return { devices: { ...axles, centre: torsen }, run };
+      return { devices: { ...axles, ...between }, run };
     case 'brake':
-      return { devices: { ...axles, centre: torsen }, run: { ...run, brake: { afterS: HANDBRAKE_AFTER_S, nm: RAMP_HANDBRAKE_NM } } };
+      return { devices: { ...axles, ...between }, run: { ...run, brake: { afterS: HANDBRAKE_AFTER_S, nm: RAMP_HANDBRAKE_NM } } };
     case 'lock':
       return coupled ? { devices: axles, run } : { devices: { ...axles, centre: gears }, lockCentre: true, run };
   }

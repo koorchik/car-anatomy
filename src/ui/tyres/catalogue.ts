@@ -22,7 +22,7 @@ const CARD_ROADS: ReadonlyArray<{ surface: RoadSurfaceId; road: Celsius; label: 
   { surface: 'snow', road: Celsius(-3), label: () => t('Сніг') },
 ];
 
-const ITEMS: readonly CatalogueItem[] = TYRE_IDS.map((id) => ({ id, href: typeHref(id), title: () => TYRE_NAMES[id], variants: [] }));
+const ITEMS: readonly CatalogueItem[] = TYRE_IDS.map((id) => ({ id, href: typeHref(id), title: () => TYRE_NAMES[id], short: () => TYRE_NAMES[id], variants: [] }));
 
 export const TYRE_CATALOGUE: SectionCatalogue = {
   words: {

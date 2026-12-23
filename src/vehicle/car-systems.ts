@@ -54,6 +54,27 @@ export const BRAKE_PAGE_OF_CAR: Readonly<Record<string, string>> = {
   'tesla-model-3-lr-awd': 'blended',
 };
 
+/** The pages that show one of these cars beside their own, at an address of its own: `#/drivetrains/<page>/<car>` (held to the registry like the map above). */
+export const LAYOUT_PAGE_OF_VARIANT: Readonly<Record<string, string>> = {
+  'audi-q5-8r': 'centre-lsd',
+  'audi-q5-fy': 'hang-on',
+  'porsche-macan-95b': 'hang-on-rear',
+};
+
+/** The car an address of the layout pages (`Route.path`) shows: the variant it names, else the page's own; undefined for an unknown page. */
+export function carOfLayoutPath([page, car]: readonly string[]): string | undefined {
+  if (car !== undefined && LAYOUT_PAGE_OF_VARIANT[car] === page) return car;
+  return Object.keys(LAYOUT_PAGE_OF_CAR).find((id) => LAYOUT_PAGE_OF_CAR[id] === page);
+}
+
+/** The way to a car on the page of its layout, `Route.path` of the drivetrains' section; null for a car none shows. */
+export function layoutPathOf(car: string): string[] | null {
+  const own = LAYOUT_PAGE_OF_CAR[car];
+  if (own) return [own];
+  const page = LAYOUT_PAGE_OF_VARIANT[car];
+  return page ? [page, car] : null;
+}
+
 export type CarSystem =
   | 'engine'
   | 'gearbox'
@@ -141,8 +162,8 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
   };
   // The page of the car's layout shows all that stands between its gearbox and its wheels together.
   const layout = (): SystemTarget | null => {
-    const page = LAYOUT_PAGE_OF_CAR[car.id];
-    return page && shown('drivetrains', page, car.id) ? { section: 'drivetrains', page: 'catalogue', path: [page], query } : null;
+    const path = layoutPathOf(car.id);
+    return path && shown('drivetrains', path[0]!, car.id) ? { section: 'drivetrains', page: 'catalogue', path, query } : null;
   };
   switch (system) {
     case 'engine':

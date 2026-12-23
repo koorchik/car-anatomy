@@ -4,7 +4,8 @@
 // Cruiser 100, is the scene 'low' of `full-time`. Their figures are what they were (tests/drive-layout-awd-steps.test.ts).
 // The rest is this section's own: the diagonal with the brakes' traction control, the Land Cruiser with one axle on ice
 // behind the open and the locked centre, the GR Yaris whose coupling passes the torque back, the LuAZ-969M on the hill
-// its first gear cannot climb and its creeper can (stage V7d).
+// its first gear cannot climb and its creeper can (stage V7d), and the two Audi Q5 (stage W7): the first behind its own
+// self-locking centre, the second as the GR Yaris, for its rear axle hangs on a coupling too.
 //
 // Each step sets the scene (the car, the centre device, the four grounds, the grade, the range, the brakes) and reads
 // its result from the running model; the figures in the captions come from the scene's own functions (iceLimitGrade,
@@ -15,7 +16,7 @@ import type { DriveLayoutId, SceneId } from '../../../data/drive-layouts.ts';
 import { overallRatio, primaryRadius, type AwdDrive, type Range } from '../../../drivetrain/awd.ts';
 import { awdWheelForceN, tyreHoldN } from '../../../drivetrain/awd-figures.ts';
 import {
-  AWD_CLUTCH_CLOSE_S, AWD_HILL_HOLD_S, AWD_RIG_RPM, DEMO_COUPLING, iceLimitGrade, rangeForces, TORSEN_TBR, type AwdGround, type AwdReadings, type AwdRig, type CentreMode,
+  AWD_CLUTCH_CLOSE_S, AWD_HILL_HOLD_S, AWD_RIG_RPM, DEMO_COUPLING, iceLimitGrade, ownShareRange, rangeForces, TORSEN_TBR, type AwdGround, type AwdReadings, type AwdRig, type CentreMode,
 } from '../../../drivetrain/awd-rig.ts';
 import { mapValue } from '../../../engine/torque-map.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
@@ -24,6 +25,7 @@ import { G } from '../../../vehicle/constants.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../../../vehicle/surface.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';
+import { splitLabel } from '../words.ts';
 
 /** A live reading: a value that rounds to zero shows as 0, not as "-0,00" from a car settling back and forth. */
 const num = (v: number, digits = 0): string =>
@@ -35,6 +37,8 @@ export const STI = 'subaru-wrx-sti-va';
 export const LAND_CRUISER = 'toyota-land-cruiser-100';
 export const GR_YARIS = 'toyota-gr-yaris';
 export const LUAZ = 'luaz-969m';
+export const Q5_8R = 'audi-q5-8r';
+export const Q5_FY = 'audi-q5-fy';
 /** How long each phase of a step with phases runs, s of the scene: the hold on a hill and three seconds of climbing. */
 export const HILL_PHASE_S = AWD_HILL_HOLD_S + 3;
 export const LEVEL_PHASE_S = 4;
@@ -232,13 +236,11 @@ export function awdDemo(f: AwdDemoFacts): AwdDemoStep[] {
 
 /** Step 3: on the same hill the lock, a Torsen and a coupling, one after another. */
 function hillDevicesStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, AwdGround, AwdGround, AwdGround]): AwdDemoStep {
-  const names: Record<CentreMode, () => string> = {
+  const names: Partial<Record<CentreMode, () => string>> = {
     open: () => t('вільний'),
     locked: () => t('блокування (верхній рівень DCCD)'),
     torsen: () => t('Torsen 50:50, TBR {tbr}', { tbr: TORSEN_TBR }),
     coupling: () => t('муфта підключення'),
-    // The STI has none to switch to.
-    viscous: () => '',
   };
   let frontSpinAt: number | null = null;
   let halfAt: number | null = null;
@@ -250,11 +252,11 @@ function hillDevicesStep(f: AwdDemoFacts, grade: number, grounds: [AwdGround, Aw
       c.setMode(mode);
     },
     (mode, r) => {
-      const base = t('{device}: {state}, {kmh} км/год, задній вал {nm} Н·м', { device: names[mode](), state: motion(r), kmh: num(r.v * 3.6, 1), nm: num(r.rearShaftNm) });
+      const base = t('{device}: {state}, {kmh} км/год, задній вал {nm} Н·м', { device: names[mode]!(), state: motion(r), kmh: num(r.v * 3.6, 1), nm: num(r.rearShaftNm) });
       if (mode !== 'coupling' || frontSpinAt === null || halfAt === null) return base;
       return `${base} (${t('муфта стиснулася до половини за {s} с після того, як передня вісь почала буксувати', { s: num(halfAt - frontSpinAt, 2) })})`;
     },
-    (mode) => t('Зараз: {device}.', { device: names[mode]() }),
+    (mode) => t('Зараз: {device}.', { device: names[mode]!() }),
   );
   return {
     title: t('Блокування на тому самому підйомі'),
@@ -416,11 +418,12 @@ export const landCruiserFacts = (lc: AwdDrive): LandCruiserFacts => ({ limits: {
  */
 const UNWOUND_S = 0.5;
 
-/** Two centres one after the other on the same road; `line` says what each found. */
-function centreStep(title: string, text: string, scene: AwdDemoScene, modes: CentreMode[], names: Partial<Record<CentreMode, () => string>>, line: (r: AwdReadings, rearMost: { n: number; nm: number }) => string, phaseS: number): AwdDemoStep {
+/** Two centres one after the other on the same road; `line` says what each found. `byPlates`: the peaks are read while the plates slip, which end the pull there: once they catch, the shafts ring past what they passed. */
+function centreStep(title: string, text: string, scene: AwdDemoScene, modes: CentreMode[], names: Partial<Record<CentreMode, () => string>>, line: (r: AwdReadings, rearMost: { n: number; nm: number }) => string, phaseS: number, byPlates = false): AwdDemoStep {
   const hill = scene.grade > 0;
   const fromS = hill ? AWD_HILL_HOLD_S + UNWOUND_S : 0;
-  const [most, mostNm] = [mostOf(rear, fromS), mostOf((r) => r.rearShaftNm, fromS)];
+  const counts = (r: AwdReadings): boolean => !byPlates || r.couplingSlipping;
+  const [most, mostNm] = [mostOf((r) => (counts(r) ? rear(r) : 0), fromS), mostOf((r) => (counts(r) ? (byPlates ? Math.min(r.rearShaftNm, r.couplingNm) : r.rearShaftNm) : 0), fromS)];
   const run = phased<CentreMode>(
     modes,
     phaseS,
@@ -474,6 +477,54 @@ export function landCruiserSteps(f: LandCruiserFacts): AwdDemoStep[] {
 /** The level step is read while the car still gathers speed: the open centre's tyres spin, the locked one's pull. */
 export const ICE_READ_S = 2.5;
 
+/** What the captions of a car whose centre gears lock by themselves need: its split, the most the lock gives the rear axle, and the limits of its hill with the front axle on ice. */
+export interface SelfLockingFacts {
+  frontShare: number;
+  /** Of the torque, the least the lock leaves the front axle. */
+  leastFront: number;
+  limits: { open: number; own: number };
+}
+export const selfLockingFacts = (ad: AwdDrive): SelfLockingFacts => ({
+  frontShare: ad.awd.centre.frontShare,
+  leastFront: ownShareRange(ad.awd.centre)[0],
+  limits: { open: iceLimitGrade(ad, 'open')!, own: iceLimitGrade(ad, 'self-locking')! },
+});
+
+/** 'On ice' of the first Audi Q5 on the page `centre-lsd` (stage W7): its gears without their lock and with it, on the level and past what they climb without. */
+export function q5Steps(f: SelfLockingFacts): AwdDemoStep[] {
+  const names = { open: () => t('самі шестерні'), 'self-locking': () => t('із самоблоком') };
+  const grade = f.limits.open + PAST_LIMIT;
+  const most = num(100 * (1 - f.leastFront));
+  return [
+    centreStep(
+      t('Одна вісь на льоду'),
+      t('Audi Q5 2008 року на рівній дорозі, обидва передні колеса на льоду. Спершу самі шестерні {split}: задня вісь отримує лише в {k} раза більше, ніж тримає лід спереду. Потім той самий диференціал зі своїм самоблоком: тертя в ньому віддає задній осі до {most} % моменту.', {
+        split: splitLabel(f.frontShare), k: num((1 - f.frontShare) / f.frontShare, 1), most,
+      }),
+      { car: Q5_8R, mode: 'open', grounds: ICE_FRONT, grade: 0 },
+      ['open', 'self-locking'],
+      names,
+      (r, { n }) => t('за {s} с {kmh} км/год, задні колеса тягнули до {rear} Н', { s: num(r.time, 1), kmh: num(r.v * 3.6, 1), rear: num(n) }),
+      ICE_READ_S,
+    ),
+    centreStep(
+      t('Те саме на підйомі'),
+      t('Сцена рахує ухил, вище якого Q5 із самими шестернями й передньою віссю на льоду вже не їде: {limit} %. Ставимо {grade} %. Із самоблоком межа {own} %. Безмежною вона не стане: самоблок лише множить те, що ще тримає вісь на льоду, а цілком вали не з’єднує.', { limit: pct(f.limits.open), grade: pct(grade), own: pct(f.limits.own) }),
+      { car: Q5_8R, mode: 'open', grounds: ICE_FRONT, grade },
+      ['open', 'self-locking'],
+      names,
+      (r, { n }) => t('{state}, {kmh} км/год, задні колеса тягнули до {rear} Н', { state: motion(r), kmh: num(Math.abs(r.v) * 3.6, 1), rear: num(n) }),
+      HILL_PHASE_S,
+    ),
+    edlStep(
+      t('Діагональ без гальм і з гальмами'),
+      t('Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у самого Q5. Самоблок між осями тут не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. Закон гальм тут ілюстративний, свого Audi не публікує.'),
+      { car: Q5_8R, mode: 'self-locking' },
+      [false, true],
+    ),
+  ];
+}
+
 export interface GrYarisFacts {
   /** The grade the front axle alone climbs on ice. */
   limit: number;
@@ -486,23 +537,40 @@ export function grYarisFacts(gr: AwdDrive): GrYarisFacts {
   return { limit: iceLimitGrade(gr, 'open')!, maxNm: device.maxNm, lagS: device.lagS };
 }
 
-/** 'On ice' of the page `hang-on`: the GR Yaris, whose rear axle hangs on a coupling. */
-export function grYarisSteps(f: GrYarisFacts): AwdDemoStep[] {
+/** How the captions name a car whose rear axle hangs on a coupling, and whose axles they mean. */
+interface CouplingCar {
+  readonly car: string;
+  readonly name: string;
+  readonly maker: string;
+  readonly whose: () => string;
+  /** What ends the pull of the rear axle there, as the run has it: its tyres, or the plates that slip first. */
+  readonly limit: 'tyres' | 'plates';
+}
+const COUPLING_CARS: readonly CouplingCar[] = [
+  { car: GR_YARIS, name: 'GR Yaris', maker: 'Toyota', whose: () => t('базового GR Yaris'), limit: 'tyres' },
+  { car: Q5_FY, name: 'Audi Q5', maker: 'Audi', whose: () => t('самого Q5'), limit: 'plates' },
+];
+
+/** 'On ice' of the page `hang-on`: the GR Yaris or the second Audi Q5, whose rear axles hang on a coupling. */
+export function grYarisSteps(f: GrYarisFacts, id = GR_YARIS): AwdDemoStep[] {
+  const { car, name, maker, whose, limit } = COUPLING_CARS.find((c) => c.car === id)!;
   const grade = f.limit + PAST_LIMIT;
   return [
     centreStep(
       t('Муфта передає назад'),
-      t('GR Yaris на ухилі {grade} %, обидва передні колеса на льоду. Спершу муфту розімкнено, і авто передньопривідне: лід тримає його лише до ухилу {limit} %. Потім муфта працює: вона стискається від газу, передній вал крутиться швидше за задній, і момент іде назад. Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, Toyota числа не публікує).', { grade: pct(grade), limit: pct(f.limit), max: num(f.maxNm) }),
-      { car: GR_YARIS, mode: 'open', grounds: ICE_FRONT, grade },
+      t('{car} на ухилі {grade} %, обидва передні колеса на льоду. Спершу муфту розімкнено, і авто передньопривідне: лід тримає його лише до ухилу {limit} %. Потім муфта працює: вона стискається від газу, передній вал крутиться швидше за задній, і момент іде назад.', { car: name, grade: pct(grade), limit: pct(f.limit) }) +
+        ` ${limit === 'tyres' ? t('Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).', { max: num(f.maxNm), maker }) : t('Скільки саме, тут вирішує муфта: її диски ковзають, доки буксує передня вісь, і передають {max} Н·м (оцінка, {maker} числа не публікує).', { max: num(f.maxNm), maker })}`,
+      { car, mode: 'open', grounds: ICE_FRONT, grade },
       ['open', 'coupling'],
       { open: () => t('муфта розімкнена'), coupling: () => t('муфта працює') },
       (r, { n, nm }) => t('{state}, {kmh} км/год, задній вал до {nm} Н·м, задні колеса тягнули до {rear} Н', { state: motion(r), kmh: num(Math.abs(r.v) * 3.6, 1), nm: num(nm), rear: num(n) }),
       HILL_PHASE_S,
+      limit === 'plates',
     ),
     edlStep(
       t('Діагональ без гальм і з гальмами'),
-      t('Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у базового GR Yaris. Муфта замкнена, та це не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. VW описує саме такий випадок для своїх 4Motion з муфтою Haldex. Закон гальм тут ілюстративний.'),
-      { car: GR_YARIS, mode: 'coupling' },
+      t('Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у {car}. Муфта замкнена, та це не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. VW описує саме такий випадок для своїх 4Motion з муфтою Haldex. Закон гальм тут ілюстративний.', { car: whose() }),
+      { car, mode: 'coupling' },
       [false, true],
     ),
   ];
@@ -602,8 +670,10 @@ export function luazSteps(f: LuazFacts): AwdDemoStep[] {
 /** Builds a car's drive as made, by its id. */
 type Build = (car: string) => AwdDrive;
 
-/** The steps of a page's scene; empty for a page or a scene that has none. */
-export function stepsOf(page: DriveLayoutId, scene: SceneId, build: Build): AwdDemoStep[] {
+/** The steps of a page's scene on the car it shows, its own unless a variant is named; empty for a page or a scene that has none. */
+export function stepsOf(page: DriveLayoutId, scene: SceneId, build: Build, car?: string): AwdDemoStep[] {
+  if (car === Q5_8R && scene === 'ice') return q5Steps(selfLockingFacts(build(Q5_8R)));
+  if (car === Q5_FY && scene === 'ice') return grYarisSteps(grYarisFacts(build(Q5_FY)), Q5_FY);
   const demo = (): AwdDemoStep[] => awdDemo(awdDemoFacts(build(STI), build(LAND_CRUISER)));
   if (page === 'centre-lsd' && scene === 'ice') return [...demo().slice(0, 4), diagonalWithBrakes()];
   if (page === 'full-time' && scene === 'low') return demo().slice(4);

@@ -12,7 +12,7 @@ import { brakeCarOf } from '../src/data/brake-cars.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { SURFACE_IDS, SURFACE_MU, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
-import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
 
 const car = (id: string): BrakeCar => brakeCarOf(carBodyById(id)!);
@@ -218,7 +218,7 @@ describe('the car at a pedal', () => {
         const { mu, slideMu } = tyreGrip(body, tyre, surface);
         // On gravel the locked wheel ploughs up a wedge of stones, which holds it besides.
         const rubber = slideMu - SURFACE_PLOUGH[surface];
-        const rolling = TYRE_MU[tyre] * SURFACE_MU[surface];
+        const rolling = TYRE_MU[tyre] * BRAKING_OVER_CORNERING[tyre] * SURFACE_MU[surface];
         expect(rubber).toBeGreaterThan(0.4 * rolling);
         expect(rubber).toBeLessThan(0.9 * rolling);
         expect(mu).toBeCloseTo(surface === 'gravel' ? slideMu : rolling, 12);

@@ -14,7 +14,8 @@ import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { SumpPage } from '../src/ui/sump/sump-page.ts';
 import { sumpWalk } from '../src/ui/sump/walk.ts';
 
-const ENGLISH: Record<string, string> = Object.assign({}, UI_EN, ...(await Promise.all((Object.keys(DICTIONARIES) as DictionaryName[]).map((name) => DICTIONARIES[name].load()))));
+const PARTS: Record<string, string>[] = await Promise.all((Object.keys(DICTIONARIES) as DictionaryName[]).map((name) => DICTIONARIES[name].load()));
+const ENGLISH: Record<string, string> = Object.fromEntries([UI_EN, ...PARTS].flatMap((part) => Object.entries(part)));
 
 const CATALOGUES = new Map<SectionEntry, SectionCatalogue>(await Promise.all(SECTIONS.map(async (entry) => [entry, await entry.catalogue()] as const)));
 

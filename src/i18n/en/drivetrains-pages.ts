@@ -88,6 +88,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'гріє зчеплення': 'heats the clutch',
   'втрачають шестерні': 'lost in the gears',
   'гріє самоблок': 'heats the limited slip',
+  'гріє самоблок між осями': 'heats the lock between the axles',
   'розкручує вали й колеса': 'spins up shafts and wheels',
   'гріє шини ковзання': 'heats the slipping tires',
   'штовхає авто': 'pushes the car',
@@ -240,15 +241,15 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'The scene works out the grade above which the Land Cruiser with an open center and its front axle on ice no longer climbs: {limit}%. We set {grade}%. With the center locked the limit is quite another, {locked}%, because the rear tires on dry pavement set it.',
   '{state}, {kmh} км/год, задні колеса тягнули до {rear} Н': '{state}, {kmh} km/h, the rear wheels pulled up to {rear} N',
   'Муфта передає назад': 'The coupling sends torque back',
-  'GR Yaris на ухилі {grade} %, обидва передні колеса на льоду. Спершу муфту розімкнено, і авто передньопривідне: лід тримає його лише до ухилу {limit} %. Потім муфта працює: вона стискається від газу, передній вал крутиться швидше за задній, і момент іде назад. Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, Toyota числа не публікує).':
-    'The GR Yaris on a {grade}% grade, both front wheels on ice. First the coupling is released, and the car is front-wheel drive: the ice holds it only up to a {limit}% grade. Then the coupling works: it closes with the throttle, the front shaft turns faster than the rear one, and torque goes back. The rear tires decide how much, not the coupling: it can pass up to {max} N·m (an estimate, Toyota does not publish the figure).',
+  '{car} на ухилі {grade} %, обидва передні колеса на льоду. Спершу муфту розімкнено, і авто передньопривідне: лід тримає його лише до ухилу {limit} %. Потім муфта працює: вона стискається від газу, передній вал крутиться швидше за задній, і момент іде назад.':
+    'The {car} on a {grade}% grade, both front wheels on ice. First the coupling is released, and the car is front-wheel drive: the ice holds it only up to a {limit}% grade. Then the coupling works: it closes with the throttle, the front shaft turns faster than the rear one, and torque goes back.',
   'муфта розімкнена': 'coupling released',
   'муфта працює': 'coupling at work',
   '{state}, {kmh} км/год, задній вал до {nm} Н·м, задні колеса тягнули до {rear} Н':
     '{state}, {kmh} km/h, rear shaft up to {nm} N·m, the rear wheels pulled up to {rear} N',
   'Діагональ без гальм і з гальмами': 'The diagonal without the brakes and with them',
-  'Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у базового GR Yaris. Муфта замкнена, та це не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. VW описує саме такий випадок для своїх 4Motion з муфтою Haldex. Закон гальм тут ілюстративний.':
-    'The front left and rear right wheels are in the air, and the axle differentials are open, as in the base GR Yaris. The coupling is closed, but that does not help: each axle gives both wheels the torque of the one spinning in the air. Then we switch EDL on: the brakes hold both wheels in the air, and the car pulls away. VW describes this very case for its 4Motion cars with a Haldex coupling. The law of the brakes here is an illustration.',
+  'Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у {car}. Муфта замкнена, та це не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. VW описує саме такий випадок для своїх 4Motion з муфтою Haldex. Закон гальм тут ілюстративний.':
+    'The front left and rear right wheels are in the air, and the axle differentials are open, as in {car}. The coupling is closed, but that does not help: each axle gives both wheels the torque of the one spinning in the air. Then we switch EDL on: the brakes hold both wheels in the air, and the car pulls away. VW describes this very case for its 4Motion cars with a Haldex coupling. The law of the brakes here is an illustration.',
   'Задні гальма тримають авто, доки зчеплення замикається…': 'The rear brakes hold the car while the clutch engages…',
   'Зчеплення замикається…': 'The clutch is engaging…',
   'стоїть': 'stands still',
@@ -908,7 +909,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Задня вісь тягне завжди, а передня отримує лише те, що пропустить муфта. Рушайте, а потім поставте задню вісь на лід.':
     'The rear axle always pulls, and the front one gets only what the coupling lets through. Pull away, then put the rear axle on ice.',
   'Муфта до передньої осі': 'Coupling to the front axle',
-  'В’язкісна муфта, як у 993 і 996': 'Viscous coupling, as in the 993 and 996',
+  'В’язкісна муфта, як у 911 поколінь 993 і 996': 'Viscous coupling, as in the 911s of the 993 and 996 generations',
   'Задня вісь зв’язана з коробкою напряму, а передня отримує момент через пакет дисків.': 'The rear axle is linked to the transmission directly, and the front one gets torque through a pack of plates.',
   'Передню вісь від’єднано: авто задньопривідне.': 'The front axle is disconnected: the car is rear-wheel drive.',
   'Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці валів, а після довгого ковзання рідина гріється, і вони майже замикаються. Момент у моделі росте рівномірно з різницею. Справжня рідина зі швидкістю рідшає, тож мала різниця дає більшу частку моменту, ніж тут. Числа — оцінки.':
@@ -967,10 +968,10 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'Full throttle, and at {at} s both front wheels meet ice. Each mode here is a limit of the coupling: the share Toyota names for the rear axle, taken of the first-gear torque at {rpm} rpm, which the engine holds in this scene ({nm} N·m). The split that comes out is the result of this limit and the tires, not of gears. To Toyota these shares are only the base: the system itself adjusts them to the driver, the road and the slip. The model does not, so which mode pulls better on ice follows here from our assumption.',
   'Те саме колесо на льоду, але на підйомі {grade} %. У Carrera 4 поколінь 993 і 996 передню вісь вела в’язкісна муфта. Момент вона дає лише від різниці швидкостей валів, а після довгого ковзання рідина гріється, диски торкаються, і муфта майже замикається. Момент у моделі росте рівномірно з різницею, а справжня рідина зі швидкістю рідшає і за малої різниці тягне відносно сильніше. Числа муфти — оцінки.':
     'The same wheel on ice, but on a {grade}% climb. In the 993 and 996 Carrera 4 a viscous coupling drove the front axle. It gives torque only by the speed difference of its shafts, and after a long slip the fluid heats up, the plates touch and the coupling all but locks. In the model the torque grows evenly with the difference, while a real fluid thins with speed and pulls relatively harder at a small one. The figures of the coupling are estimates.',
-  'На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління на гальмах відпускала диски (навчальна програма VW 206). Чи робить так GR Yaris, Toyota не пише.':
-    'At {at} s the car runs onto snow, the driver lifts off and brakes hard. The model has no ABS. The front brakes are stronger, so the front wheels lock. The first-generation Haldex coupling released its plates under braking (VW self-study program 206). Whether the GR Yaris does so, Toyota does not say.',
-  'На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління у VW на гальмах відпускала диски (навчальна програма 206). Чи робить так муфта Porsche, ми не знаємо.':
-    'At {at} s the car runs onto snow, the driver lifts off and brakes hard. The model has no ABS. The front brakes are stronger, so the front wheels lock. VW’s first-generation Haldex coupling released its plates under braking (self-study program 206). Whether Porsche’s coupling does so, we do not know.',
+  'На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління на гальмах відпускала диски (навчальна програма VW 206).':
+    'At {at} s the car runs onto snow, the driver lifts off and brakes hard. The model has no ABS. The front brakes are stronger, so the front wheels lock. The first-generation Haldex coupling released its plates under braking (VW self-study program 206).',
+  'На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління у VW на гальмах відпускала диски (навчальна програма 206).':
+    'At {at} s the car runs onto snow, the driver lifts off and brakes hard. The model has no ABS. The front brakes are stronger, so the front wheels lock. VW’s first-generation Haldex coupling released its plates under braking (self-study program 206).',
   'Муфту розімкнено на вкладці «Налаштувати»: осі за нею моменту не дістається.': 'The coupling is released on the “Setup” tab: the axle behind it gets no torque.',
   'Наприкінці обід передніх коліс іде на {front} % швидкості авто, задніх на {rear} %.': 'At the end the front wheel rims run at {front}% of the car’s speed, the rear ones at {rear}%.',
   'Для порівняння, «{name}»: {front} % і {rear} %.': 'For comparison, “{name}”: {front}% and {rear}%.',
@@ -1154,4 +1155,68 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Друга вісь не бере нічого: так вирішує вибрана програма, а не запізнення.': 'The other axle takes nothing over: the program chosen decides that, not the lag.',
   'Передня вісь підхоплює тягу через {a} з мотором, {b} з дисками PTM і {c} з муфтою.': 'The front axle takes the thrust over after {a} with the motor, {b} with the PTM plates and {c} with the coupling.',
   'Задня вісь підхоплює тягу через {a} з мотором, {b} з дисками PTM і {c} з муфтою.': 'The rear axle takes the thrust over after {a} with the motor, {b} with the PTM plates and {c} with the coupling.',
+
+  // The other cars of a layout: both Audi Q5 and the Porsche Macan (stage W7)
+  'Нижче її показано на іншому авто: {link}.': 'Below it is told on another car: {link}.',
+  'Поставити поруч': 'Side by side',
+  'Поставити поруч…': 'Side by side…',
+  'Те саме авто, інша схема: {link}': 'The same car, another layout: {link}',
+  'Чим відрізняється від {car}': 'How it differs from the {car}',
+  'Диференціал із самоблоком': 'Limited-slip differential',
+  'Ті самі шестерні без самоблока': 'The same gears without the lock',
+  'Шестерні ділять момент у сталій пропорції, а тертя між ними віддає більше тій осі, що тримає. Передня отримує від {least} до {most} % моменту.':
+    'The gears split the torque in a fixed proportion, and the friction between them gives more to the axle that grips. The front one gets from {least} to {most}% of the torque.',
+  'Від’єднана': 'Disconnected',
+  'Під’єднана': 'Connected',
+  'Так вирішило керування: газу мало, ніщо не буксує. Кардан стоїть.':
+    'The control did it: little throttle and no wheelspin. The propshaft stands still.',
+  'Так вирішило керування. Дайте менше моменту, ніж {n} %, і воно від’єднає вісь.':
+    'The control has decided so. Give less than {n}% of the torque, and it will disconnect the axle.',
+  'Тримаєте ви. Натисніть ще раз, щоб віддати керуванню.':
+    'You are holding it. Press again to give it back to the control.',
+  'Справжній Audi: Q5 2008 року': 'A real Audi: the Q5 of 2008',
+  'самі шестерні': 'the gears alone',
+  'із самоблоком': 'with the lock',
+  'Audi Q5 2008 року на рівній дорозі, обидва передні колеса на льоду. Спершу самі шестерні {split}: задня вісь отримує лише в {k} раза більше, ніж тримає лід спереду. Потім той самий диференціал зі своїм самоблоком: тертя в ньому віддає задній осі до {most} % моменту.':
+    'The Audi Q5 of 2008 on a level road, both front wheels on ice. First the gears alone, {split}: the rear axle gets only {k} times what the ice holds in front. Then the same differential with its own lock: the friction in it gives the rear axle up to {most}% of the torque.',
+  'за {s} с {kmh} км/год, задні колеса тягнули до {rear} Н':
+    '{kmh} km/h in {s} s, the rear wheels pulled up to {rear} N',
+  'Сцена рахує ухил, вище якого Q5 із самими шестернями й передньою віссю на льоду вже не їде: {limit} %. Ставимо {grade} %. Із самоблоком межа {own} %. Безмежною вона не стане: самоблок лише множить те, що ще тримає вісь на льоду, а цілком вали не з’єднує.':
+    'The scene works out the grade above which the Q5 with the gears alone and its front axle on ice no longer goes: {limit}%. We set {grade}%. With the lock the limit is {own}%. It never becomes endless: the lock only multiplies what the axle on ice still holds and does not join the shafts altogether.',
+  'Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у самого Q5. Самоблок між осями тут не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. Закон гальм тут ілюстративний, свого Audi не публікує.':
+    'The front left and rear right wheels are in the air, and the axle differentials are open, as in the Q5 itself. The lock between the axles does not help here: each axle gives both wheels the torque of the one spinning in the air. Then we switch EDL on: the brakes hold both wheels in the air, and the car pulls away. The law of the brakes here is an illustration; Audi does not publish its own.',
+  'базового GR Yaris': 'the base GR Yaris',
+  'самого Q5': 'the Q5 itself',
+  'Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).':
+    'The rear tires decide how much, not the coupling: it can pass up to {max} N·m (an estimate, {maker} does not publish the figure).',
+  'Скільки саме, тут вирішує муфта: її диски ковзають, доки буксує передня вісь, і передають {max} Н·м (оцінка, {maker} числа не публікує).':
+    'Here the coupling decides how much: its plates slip while the front axle spins, and pass {max} N·m (an estimate, {maker} does not publish the figure).',
+  '«Режими GR-Four» тут неактивні: це режими Toyota, і має їх лише GR Yaris.':
+    '“GR-Four modes” is inactive here: they are Toyota’s modes, and only the GR Yaris has them.',
+  'Чи робить так GR Yaris, Toyota не пише.': 'Whether the GR Yaris does so, Toyota does not say.',
+  'Чи робить так муфта Q5, ми не знаємо.': 'Whether the Q5’s coupling does so, we do not know.',
+  'Чи робить так муфта Porsche, ми не знаємо.': 'Whether Porsche’s coupling does so, we do not know.',
+  'У Macan вона стоїть лише для порівняння, на місці його власної.':
+    'In the Macan it stands only for comparison, in place of its own.',
+  'Свій самоблок': 'Its own lock',
+  'Самоблок цього авто дає передній осі до {most} % моменту, тобто до {k} раза більше, ніж бере задня. Він допомагає, доки колесо хоч трохи тисне на дорогу. Коли воно в повітрі, задня вісь не бере майже нічого, і множити нема чого: авто знову стоїть.':
+    'This car’s limited-slip center gives the front axle up to {most}% of the torque, that is up to {k} times what the rear one takes. It helps while the wheel still presses on the road at all. Once the wheel is in the air, the rear axle takes almost nothing, and there is nothing to multiply: the car stands again.',
+  'Свій самоблок і легке гальмо': 'Its own lock and a light brake',
+  'Той самий самоблок. Коли авто стало, водій потроху підтягує ручне. Тепер задня вісь має на що спертися, передня отримує до {k} раза більше, і авто рушає.':
+    'The same lock. Once the car has stopped, the driver pulls the handbrake up little by little. Now the rear axle has something to push against, the front one gets up to {k} times as much, and the car goes.',
+  'Якби міжосьовий блокувався': 'If the center could be locked',
+  'Такого замка це авто не має, тут його позичено. Обидва вали з’єднано жорстко, колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'This car has no such lock; it is borrowed here. Both shafts are joined rigidly, the wheel in the air can no longer run away by itself, and the front axle, with both its wheels on the road, pulls.',
+  'Той самий Torsen. Коли авто стало, водій потроху підтягує ручне. Задня вісь має на що спертися, і передня отримує до {k} разів більше. Та праве переднє колесо теж майже висить і прослизає, тож авто не рушає.':
+    'The same Torsen. Once the car has stopped, the driver pulls the handbrake up little by little. The rear axle has something to push against, and the front one gets up to {k} times as much. But the front right wheel is nearly in the air as well and slips, so the car does not move off.',
+  'Той самий самоблок. Коли авто стало, водій потроху підтягує ручне. Задня вісь має на що спертися, і передня отримує до {k} раза більше. Та праве переднє колесо теж майже висить і прослизає, тож авто не рушає.':
+    'The same lock. Once the car has stopped, the driver pulls the handbrake up little by little. The rear axle has something to push against, and the front one gets up to {k} times as much. But the front right wheel is nearly in the air as well and slips, so the car does not move off.',
+  'Обидва вали крутяться разом, і авто заїжджає трохи вище. Та тягне передня вісь, а її праве колесо теж майже висить. Вільний диференціал моста дає лівому не більше, ніж тримає праве, і цього замало. Допоміг би самоблок у самому мосту або гальма, що стримують колесо.':
+    'Both shafts turn together, and the car climbs a little higher. But the front axle does the pulling, and its right wheel is nearly in the air as well. The axle’s open differential gives the left one no more than the right one holds, and that is too little. A limited slip in the axle itself would help, or brakes that hold the wheel back.',
+  'Такого замка це авто не має, тут його позичено.':
+    'This car has no such lock; it is borrowed here.',
+  'Заднє ліве в повітрі, авто стоїть: {push}.':
+    'The rear left is in the air, the car stands: {push}.',
+  'Самоблок цього авто тут прибрано, лишилися самі шестерні.':
+    'This car’s lock is taken out here; only the gears are left.',
 };

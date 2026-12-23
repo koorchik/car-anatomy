@@ -85,6 +85,9 @@ export interface CouplingIds {
 export const DECOUPLE_PHASES = ['joined', 'opening', 'apart', 'syncing'] as const;
 export type DecouplePhase = (typeof DECOUPLE_PHASES)[number];
 
+/** What somebody keeps the cut axle at, whatever the rule would do; null leaves it to the rule. */
+export type AxleHold = 'apart' | 'joined' | null;
+
 /** The share of the clamp a taper leaves at road speed v, m/s. */
 export function taperShare(t: SpeedTaper, v: number): number {
   const x = (Math.abs(v) - t.fromMs) / (t.toMs - t.fromMs);
@@ -126,6 +129,8 @@ export class CouplingControl {
   /** The cut halfshaft, on an axle that has one: element indices, the dog's two halves, the side the axle is on. */
   private readonly cut: { dog: number; drag: number; inner: number; outer: number; hung: 1 | -1; ratio: number } | null = null;
   phase: DecouplePhase = 'joined';
+  /** A visitor's hand on the dog (AwdRig.setAxleHold). A command of a rig that is never handed over, so no snapshot has it. */
+  hold: AxleHold = null;
   /** How long nobody has needed the axle, s. */
   private quietS = 0;
   /** How far the shaft lagged its wheels on the last step, rad/s: a change of its sign is the dog's halves passing each other. */
@@ -226,10 +231,11 @@ export class CouplingControl {
     const { cut, front, rear } = this;
     const { hung } = cut!;
     const driven = solver.memberSpeed(hung === 1 ? front : rear);
-    const wanted = !open && this.wanted(rule, slip, driven, throttle);
+    const { hold } = this;
+    const wanted = hold ? hold === 'joined' : !open && this.wanted(rule, slip, driven, throttle);
     if (this.phase === 'joined') {
       this.quietS = wanted ? 0 : this.quietS + h;
-      if (this.quietS < rule.holdS) return target;
+      if (this.quietS < rule.holdS && hold !== 'apart') return target;
       this.phase = 'opening';
       return 0;
     }
