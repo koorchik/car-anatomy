@@ -8,6 +8,7 @@
 // The pressure is the corner's: the scene writes it through the Setup panel, so the bump scene uses the same tyre
 // stiffness (the build order, P1a moved the pressure law there).
 
+import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { paintPatch, SLIDE_COLOR, STICK_COLOR } from '../../scene/suspension/patch-paint.ts';
@@ -58,7 +59,7 @@ const signed = (v: number, digits: number): string => {
   return r > 0 ? `+${fmt(r, digits)}` : r < 0 ? `−${fmt(-r, digits)}` : fmt(0, digits);
 };
 
-const tyreLabel = (id: TyreId): string => ({ classic: t('Класичні'), street: t('Дорожні'), semi: t('Напівсліки'), slick: t('Сліки') })[id];
+const tyreLabel = (id: TyreId): string => TYRE_NAMES[id];
 
 export interface TyreState {
   tyre: TyreId;

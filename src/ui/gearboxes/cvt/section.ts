@@ -93,8 +93,6 @@ export class CvtSection implements Section {
   private demo = false;
   private explode = 0;
   private glow = true;
-  private volume = 0.8;
-  private muted = false;
   private engineOn = false;
   private homedFor: FreezeOptions | null = null;
   private low = 0;
@@ -140,18 +138,8 @@ export class CvtSection implements Section {
     this.tacho = new Tacho();
     this.el('gbc-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new EngineColumn(this.el('gbc-action'), {
-      primary: () => void this.toggleIgnition(),
-      mute: (muted) => {
-        this.muted = muted;
-        this.syncSound();
-      },
-      volume: (value) => {
-        this.volume = value;
-        this.muted = value === 0;
-        this.syncSound();
-      },
-    });
+    this.ignition = new EngineColumn(this.el('gbc-action'), { primary: () => void this.toggleIgnition() }, 'sound');
+    this.ignition.follow(ctx.audio.level);
     // The gas asks for the standing start again, a silent engine starting first; S and M as on every page with sound.
     ctx.keys.bind(
       KEY_CONTEXT,
@@ -406,11 +394,6 @@ export class CvtSection implements Section {
     this.again();
     // Slow enough to see the sheaves and read the caption; a visitor who has changed it keeps his own.
     if (opened) this.ctx.time.set('slowdown', 0.25);
-  }
-
-  private syncSound(): void {
-    this.drive.setVolume(this.volume, this.muted);
-    this.ignition.setMuted(this.muted);
   }
 
   private async toggleIgnition(): Promise<void> {

@@ -35,7 +35,7 @@ import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { awdPowertrain, drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap } from '../src/vehicle/lap.ts';
-import { TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
 import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
 import { lapSceneData } from '../src/ui/suspensions/lap-job.ts';
 import { carLapData } from '../src/ui/car/lap-job.ts';
@@ -270,7 +270,7 @@ describe('the canonical lap (L2) across the pages', () => {
 
   it.each(SUMP_CARS.map((c) => c.car!))('%s: one lap time on the oil page and in the lap scene, on every tyre', (id) => {
     const c = SUMP_CARS.find((x) => x.car === id)!;
-    for (const tyre of TYRE_IDS) {
+    for (const tyre of TRACK_TYRE_IDS) {
       const oil = lapFor(designOf(c.engineId), publishedOf(c.engineId), c.vehicle, tyre);
       const scene = lapSceneData(id, tyre);
       expect(scene.transfer.trace.lapTime, tyre).toBe(oil.lapTime);
@@ -295,7 +295,7 @@ describe('the canonical lap (L2) across the pages', () => {
   });
 
   it.each(SUMP_CARS.map((c) => c.car!))('%s: the loads rebuilt from the L2 trace keep every wheel in its friction circle within 1e-3', (id) => {
-    for (const tyre of TYRE_IDS) {
+    for (const tyre of TRACK_TYRE_IDS) {
       const d = lapSceneData(id, tyre);
       const { worst } = traceWheelUsage(d.gc, d.transfer.trace, 'grip');
       let most = 0;

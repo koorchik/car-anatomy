@@ -102,19 +102,21 @@ describe('the plans of the cars drawn before', () => {
   const fingerprint = (inputs: DrivelineInputs): string =>
     createHash('sha256').update(JSON.stringify(JSON.parse(drivelineKey(inputs)), (_, v) => (typeof v === 'number' ? Number(v.toPrecision(9)) : v))).digest('hex').slice(0, 12);
 
-  // Taken before stage W4. A car whose record changes on purpose takes its new value here.
+  // Taken before stage W4. A car whose record changes on purpose takes its new value here: the audit's
+  // stage P7 gave engines another oil fill, and a pan reaches as low as its oil asks; then its
+  // sheets gave the M3 E30 the tyres of 205/55 R15 and the 718 a front track of 1538 mm.
   it.each(Object.entries({
     'civic-type-r-fk8': 'f5839f57172a',
-    'bmw-m3-e30': '0bf65600a3e1',
-    'porsche-718-cayman-gt4': '5fa49e274261',
+    'bmw-m3-e30': '53f7bae53bc0',
+    'porsche-718-cayman-gt4': '0a801cad80d9',
     'porsche-911-carrera-t-992': 'c19425d7ac06',
     'subaru-wrx-sti-va': 'c2dda365f093',
-    'toyota-gr-yaris': '37fcc7b4cd1f',
-    'toyota-land-cruiser-100': '53baa37d1efe',
+    'toyota-gr-yaris': 'edb772c6308f',
+    'toyota-land-cruiser-100': 'f283caa37206',
     'porsche-911-carrera-4-992': 'edbbe41ac708',
     'ford-focus-rs-mk3': '3d8a0a7f0370',
     'part-time': '32c2383bac14',
-    'part-time-transfer': '2594313eb313',
+    'part-time-transfer': '8f9aa7ff3333',
     'front-coupling': '4096a28fe3f9',
     'front-viscous': 'a3a71fccb5fd',
   }))('%s is drawn from the same plan', (id, was) => {

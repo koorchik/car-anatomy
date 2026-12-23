@@ -6,7 +6,8 @@
 // and third springs on both axles, every number illustrative.
 //
 // What is sourced for the Formula 1 car:
-// - the minimum mass, 798 kg with the driver, on dry tyres and without fuel; the 18-inch wheels of 2022 in place of the
+// - the minimum mass, 798 kg with the driver, on dry tyres and without fuel, 800 kg in 2025 (RaceFans, 23 July 2024: a
+//   larger allowance for the driver); the 18-inch wheels of 2022 in place of the
 //   13-inch ones and the tyre diameter raised from 670 to 720 mm; the widths, 305 mm in front and 405 mm at the rear, are
 //   the 2017 sizes, which the article does not repeat for 2022 (Wikipedia, «Formula One car»);
 // - the 2022 suspension rules: the wishbones' pick-ups within the height of the wheel hub (F1.com, Tech Tuesday,
@@ -71,7 +72,7 @@ const F1_2022: PageCar = {
   design: f1Design(),
   engineAt: 'mid',
   facts: [
-    t('Найменша дозволена маса — 798 кг разом із пілотом, на шинах для сухої траси й без пального.'),
+    t('Найменша дозволена маса — 798 кг у 2022–2024 роках і 800 кг у 2025-му, разом із пілотом, на шинах для сухої траси й без пального. Модель бере 798 кг.'),
     t('З 2022 року колеса 18-дюймові замість 13-дюймових, а діаметр шини збільшили з 670 до 720 мм. Боковина стала нижчою, тож шина менше прогинається, і геометрія підвіски важить більше.'),
     t('Точки кріплення важелів до кулака мають бути в межах висоти маточини. Раніше верхній важіль ставили на високий виступ кулака, щоб звільнити шлях повітрю, і це заборонили.'),
     t('На 12° повороту керма висота авто на його осі може змінитися щонайбільше на 2 мм. Так заборонили опускати ніс у повільних поворотах, що з 2018 року робила Ferrari: шарнір на кулаці тепер стоїть не далі як за 25 мм від маточини.'),
@@ -80,6 +81,7 @@ const F1_2022: PageCar = {
   ],
   sources: [
     'https://en.wikipedia.org/wiki/Formula_One_car',
+    'https://en.wikipedia.org/wiki/2025_Formula_One_World_Championship',
     'https://www.formula1.com/en/latest/article/tech-tuesday-the-banned-features-that-will-make-a-big-impact-on-2022s-wheel.1DLBALUtPidndI4E8TziHQ',
     'https://the-race.com/formula-1/gary-anderson-2022-f1-rules-give-teams-a-suspension-headache/',
   ],

@@ -1,6 +1,6 @@
 // Which folder may import which: the arrows of «Цільова будова» in docs/superpowers/plans/2026-12-23-architecture.md.
 //
-//   shared, engine, vehicle, suspension, drivetrain, lubrication, systems, brakes, combustion   the cores: no DOM, Three.js, t() or records
+//   shared, engine, vehicle, suspension, drivetrain, lubrication, systems, brakes, combustion, tyres   the cores: no DOM, Three.js, t() or records
 //   sound (src/audio without the page's side of it)                         runs in the audio thread: as a core
 //   designer, *-designer, drive-layout                                      models of the designers
 //   data, i18n                                                              the records and their words
@@ -20,9 +20,9 @@ import { chain, filesUnder, importsOf, reachable, referencesOf, ROOT, targetOf, 
 type Layer = 'core' | 'sound' | 'soundHost' | 'model' | 'data' | 'i18n' | 'scene' | 'ui' | 'home' | 'shell' | 'main' | 'three' | 'package';
 
 const FOLDERS: Record<string, Layer> = {
-  shared: 'core', engine: 'core', vehicle: 'core', suspension: 'core', drivetrain: 'core', lubrication: 'core', systems: 'core', brakes: 'core', combustion: 'core',
+  shared: 'core', engine: 'core', vehicle: 'core', suspension: 'core', drivetrain: 'core', lubrication: 'core', systems: 'core', brakes: 'core', combustion: 'core', tyres: 'core',
   audio: 'sound',
-  designer: 'model', 'car-designer': 'model', 'gearbox-designer': 'model', 'suspension-designer': 'model', 'drive-layout': 'model',
+  designer: 'model', 'car-designer': 'model', 'gearbox-designer': 'model', 'suspension-designer': 'model', 'brake-designer': 'model', 'drive-layout': 'model',
   data: 'data', i18n: 'i18n', scene: 'scene', ui: 'ui', home: 'home', shell: 'shell', 'main.ts': 'main',
 };
 
@@ -87,6 +87,8 @@ interface Exception {
 
 const EXCEPTIONS: Exception[] = [
   { from: 'src/car-designer/assembly-inputs.ts', to: 'src/scene/car/assembly.ts', kind: 'value', why: 'The inputs of the 3D car are declared beside the model that reads them; this file only fills them in from a build.' },
+  { from: 'src/car-designer/designed-drive.ts', to: 'src/scene/car/designed-line.ts', kind: 'type', why: 'The part of those inputs that says where a drive of the designer stands.' },
+  { from: 'src/car-designer/designed-drive.ts', to: 'src/scene/driveline/design-inputs.ts', kind: 'value', why: 'It stands where the page of the drivetrain designer draws it, so that both show one car.' },
   { from: 'src/car-designer/routes.ts', to: 'src/ui/car/overview-cars.ts', kind: 'value', why: 'Which donors have a 3D overview is a list of the page; it belongs to the records.' },
   { from: 'src/car-designer/routes.ts', to: 'src/shell/router.ts', kind: 'type', why: 'An address is a type of the shell.' },
   { from: 'src/car-designer/routes.ts', to: 'src/shell/routes.ts', kind: 'type', why: 'An address is a type of the shell.' },

@@ -3,9 +3,21 @@
 export const ENGINE_UI_EN: Record<string, string> = {
   // The page around the engine: title, tools, dash, table (src/ui/engines/markup.ts)
   'Олива на треку: як картер тримає оливу в поворотах': 'Oil on track: how the sump keeps oil at the pickup in corners',
+  'Усередині циліндра: як горить суміш і що штовхає поршень': 'Inside the cylinder: how the mixture burns and what pushes the piston',
+  'Про циліндр': 'About the cylinder',
+  'Крутити або пауза': 'Play or pause',
+  'пауза': 'pause',
+  'На градус назад або вперед': 'A degree back or forward',
   'Попередній двигун': 'Previous engine',
   'Попередній': 'Previous',
   'Попередній або наступний двигун': 'Previous or next engine',
+  'Тип {n} з {of} · усього двигунів {all}': 'Type {n} of {of} · {all} engines in all',
+  'I4 дизель': 'I4 diesel',
+  'I6 дизель': 'I6 diesel',
+  'V8 хрестовий': 'V8 cross-plane',
+  'V8 плоский': 'V8 flat-plane',
+  '2 ротори': '2 rotors',
+  '4 ротори': '4 rotors',
   'інший двигун': 'another engine',
   'газ': 'gas',
   'запуск': 'start',
@@ -43,7 +55,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   '{count} спалахи за секунду': '{count} firing events per second',
   '{count} спалахів за секунду': '{count} firing events per second',
   'основний тон {hz} Гц': 'fundamental {hz} Hz',
-  'Газ': 'Gas',
   // The catalogue (src/ui/engines/catalogue-page.ts)
   '{title}. Анатомія авто': '{title}. Car Anatomy',
   // The designer in the page (src/ui/engines/designer-host.ts)
@@ -54,9 +65,6 @@ export const ENGINE_UI_EN: Record<string, string> = {
   // The start button (src/ui/widgets/ignition.ts)
   'Заглушити': 'Shut off',
   // The pedal (src/ui/widgets/pedal.ts)
-  'Педаль газу': 'Gas pedal',
-  'тисни і тримай': 'press and hold',
-  'Утримувати': 'Hold',
   // The tachometer (src/ui/widgets/tacho.ts)
   'Тахометр': 'Tachometer',
   'об/хв': 'rpm',

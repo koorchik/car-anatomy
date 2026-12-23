@@ -63,6 +63,13 @@ body.section-drive-designer {
   color: var(--bone-dim);
 }
 
+.dld-homeless {
+  display: block;
+  margin-top: var(--s-1);
+  font-size: 12px;
+  color: var(--bone-dim);
+}
+
 .dld-headline [data-severity='fatal'],
 .dld-verdict[data-severity='fatal'],
 .dld-finding[data-severity='fatal'] small {

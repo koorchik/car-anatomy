@@ -9,6 +9,7 @@
 // the driveline geometry the gearbox section's cross links check (DriveCar), as for the Prius.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 
 export const CAR: CarRecord = {
   id: 'toyota-gr-supra-a90',
@@ -21,7 +22,7 @@ export const CAR: CarRecord = {
   massKg: 1495,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.5, cgHeightM: null, wheelbaseM: 2.47, trackFrontM: 1.594, trackRearM: 1.589, inertia: null, seat: null },
+  body: { frontShare: 0.5, cgHeightM: CG_CLASS_M.sports, cgKnown: { method: 'class' }, wheelbaseM: 2.47, trackFrontM: 1.594, trackRearM: 1.589, inertia: null, seat: null },
   tyre: { size: '255/35 ZR19', sizeRear: '275/35 ZR19', id: 'street' },
   roadLoad: { a: 205.508, b: 0, c: 0.44316, source: 'EPA test car list MY2023 (23-testcar-2024-05-17_0.xlsx): Supra 3.0, 8-speed automatic, axle 3.15, vehicle W047372' },
   aero: null,

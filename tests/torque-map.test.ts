@@ -9,6 +9,7 @@ import {
   ATM_BAR,
   HP_PER_KW,
   brakeTorque,
+  chargeFor,
   holdCharge,
   leakCharge,
   manifoldBar,
@@ -116,6 +117,11 @@ describe('part load follows the Willans line', () => {
       expect(brakeTorque(map, rpm, 1)).toBeCloseTo(mapValue(map, map.baseNm, rpm), 6);
       const ratio = mapValue(map, map.pressureRatio, rpm);
       if (ratio > 1.001) expect(brakeTorque(map, rpm, ratio)).toBeCloseTo(mapValue(map, map.wotNm, rpm), 6);
+      // The charge asked for a torque gives that torque, on light load and on boost.
+      for (const share of [0, 0.1, 0.5, 0.95]) {
+        const nm = share * mapValue(map, map.wotNm, rpm);
+        expect(brakeTorque(map, rpm, chargeFor(map, rpm, nm))).toBeCloseTo(nm, 6);
+      }
     }
   });
 

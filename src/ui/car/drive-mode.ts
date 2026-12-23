@@ -34,6 +34,8 @@ import type { Drive } from '../../audio/drive.ts';
 import { factoryBuild, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
 import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
+import { drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
+import { drivelineName } from '../../car-designer/driveline-words.ts';
 // The car section loads this chunk for the drive, and builds the 3D of a build with it.
 export { driveAssembly } from '../../car-designer/assembly-inputs.ts';
 import { lapDriveSpec } from '../../car-designer/drive-lap.ts';
@@ -238,8 +240,6 @@ export class DriveMode {
   private offered = false;
   private keptSound = false;
   private starting = false;
-  private volume = 0.8;
-  private muted = false;
   private pausedForMute = false;
   private brakePointer = false;
   private brakeKey = false;
@@ -270,15 +270,13 @@ export class DriveMode {
       this.road?.setView(mode);
       this.track?.setView(mode);
     });
+    ctx.audio.level.onChange(() => this.syncSound());
     this.carDash = new CarDash(
       { id: 'drive', extra: extraHtml() },
       {
         ignition: () => void this.toggleIgnition(),
-        mute: (muted) => this.setMuted(muted),
-        volume: (value) => {
-          this.volume = value;
-          this.setMuted(value === 0);
-        },
+        mute: (muted) => ctx.audio.level.setMuted(muted),
+        volume: (value) => ctx.audio.level.setVolume(value),
         gear: (name) => this.gear(name),
         throttle: (value) => this.engineDrive?.setPedal(value),
         press: () => void this.pressThrottle(),
@@ -309,7 +307,7 @@ export class DriveMode {
       driveKeys({
         gas: (on) => this.carDash.pedal.holdKey(on),
         ignition: () => void this.toggleIgnition(),
-        mute: () => this.setMuted(!this.muted),
+        mute: () => ctx.audio.level.setMuted(!ctx.audio.level.muted),
         gear: (name) => this.gear(name),
         brake: (on) => (this.brakeKey = on),
         clutch: (on) => this.holdClutch(on, 'key'),
@@ -375,7 +373,7 @@ export class DriveMode {
     const letClutchUp = (): void => this.holdClutch(false, 'pointer');
     clutch.addEventListener('pointerup', letClutchUp);
     clutch.addEventListener('pointercancel', letClutchUp);
-    this.$('drive-offer-mute').addEventListener('click', () => this.setMuted(true));
+    this.$('drive-offer-mute').addEventListener('click', () => this.ctx.audio.level.setMuted(true));
     this.$('drive-offer-keep').addEventListener('click', () => {
       this.keptSound = true;
       this.drawOffer(false);
@@ -584,15 +582,11 @@ export class DriveMode {
       centre = ` ${t('{name} має {levels} (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка. Автоматичного режиму й механічного самоблока, що стоїть поруч у міжосьовому, в моделі немає.', { name: levels.name, levels: count, nm: num(levels.clutchNm) })}`;
     }
     if (this.choice?.kind !== 'build') return `${base}${centre}`;
-    const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
+    const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг із водієм.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
     const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';
     const axles = perf.build.driveline;
-    const driven = !axles
-      ? ''
-      : axles.driven === 'both'
-        ? t('Привід збірки повний, на передню вісь іде {pct} % моменту.', { pct: num(axles.frontShare * 100) })
-        : axles.driven === 'front' ? t('Привід збірки передній.') : t('Привід збірки задній.');
-    const drawn = driven && ` ${driven} ${t('На моделі привід донора: іншого приводу 3D поки не малює.')}`;
+    const driven = axles ? t('Привід збірки: {name}.', { name: drivelineName(axles) }) : '';
+    const drawn = driven && drawsBuildDrive(perf) ? ` ${driven}` : driven && ` ${driven} ${t('На моделі привід донора: іншого приводу 3D поки не малює.')}`;
     return `${build}${shown}${drawn} ${base}${centre}`;
   }
 
@@ -689,16 +683,6 @@ export class DriveMode {
     this.$('drive-clutch').setAttribute('aria-valuenow', String(pct));
   }
 
-  private setMuted(muted: boolean): void {
-    const was = this.muted;
-    this.muted = muted;
-    this.syncSound();
-    if (muted) this.drawOffer(false);
-    // Sound back on is the visitor's choice: the audio thread wakes on the rung it was paused on, and the offer would
-    // come straight back.
-    else if (was) this.keptSound = true;
-  }
-
   /** The offer to drive without sound, written only when it changes. */
   private drawOffer(on: boolean): void {
     if (on === this.offered) return;
@@ -706,17 +690,21 @@ export class DriveMode {
     this.offerCard.show(on && this.on);
   }
 
-  /** The volume and the mute; muted, the audio thread stops and the main-thread copy steps the car on. */
+  /** The site's volume and mute; muted, the audio thread stops and the main-thread copy steps the car on. */
   private syncSound(): void {
     const drive = this.engineDrive;
     if (!drive) return;
-    drive.setVolume(this.volume, this.muted);
-    if (this.muted !== this.pausedForMute) {
-      this.pausedForMute = this.muted;
-      drive.pause(this.muted);
+    const { volume, muted } = this.ctx.audio.level;
+    if (muted !== this.pausedForMute) {
+      this.pausedForMute = muted;
+      drive.pause(muted);
+      if (muted) this.drawOffer(false);
+      // Sound back on is the visitor's choice: the audio thread wakes on the rung it was paused on, and the offer would
+      // come straight back.
+      else this.keptSound = true;
     }
-    this.carDash.muted(this.muted);
-    this.carDash.volume(this.volume);
+    this.carDash.muted(muted);
+    this.carDash.volume(volume);
   }
 
   private async toggleIgnition(): Promise<void> {
@@ -764,7 +752,7 @@ export class DriveMode {
     // reports a lower rung. Muted, the snapshot is the local copy's and says nothing of the rung.
     const top = snap.ladder === 3;
     if (snap.ladder !== undefined && !top) this.keptSound = false;
-    this.drawOffer(top && !this.muted && !this.keptSound);
+    this.drawOffer(top && !this.pausedForMute && !this.keptSound);
     const spec = this.drive.engine.spec;
     const running = snap.state === 'running' || snap.state === 'cranking';
     this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);

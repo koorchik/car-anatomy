@@ -31,7 +31,7 @@ import { wheelEnergy } from '../src/vehicle/wheel.ts';
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-const PAGES = ['part-time', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear'] as const satisfies readonly DriveLayoutId[];
+const PAGES = ['part-time', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear', 'vectoring'] as const satisfies readonly DriveLayoutId[];
 type Page = (typeof PAGES)[number];
 /** The levels of the STI's centre lock, the ones its drive and its lift have. */
 const LEVELS = centreLevelsOf('subaru-wrx-sti-va')!;
@@ -60,6 +60,7 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     'centre-lsd': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.3, four: { level: 1, frontDevice: 'plate', rearDevice: 'open' } },
     'hang-on': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', couplingNm: 50 } },
     'hang-on-rear': { grounds: ['dry', 'air', 'ice', 'dry'], input: 0.7, four: { centre: 'viscous', rearDevice: 'plate' } },
+    vectoring: { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', lead: 0.08 } },
   };
 
   it('equals the powers of the solver’s elements within 1 %', () => {
@@ -112,8 +113,8 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     expect(shown.gears).toBeCloseTo(gears, 3);
     expect(shown.finals).toBeCloseTo(0, 6);
     expect(shown.axles).toBeCloseTo(0, 6);
-    // The Land Cruiser's axles have nothing that slips, and a dog between the axles holds or is out.
-    const idle = { 'full-time': 'device', 'part-time': 'centre' } as Partial<Record<Page, string>>;
+    // The Land Cruiser's axles have nothing that slips, and a dog between the axles holds or is out; the Focus RS has a plain shaft there.
+    const idle = { 'full-time': 'device', 'part-time': 'centre', vectoring: 'centre' } as Partial<Record<Page, string>>;
     for (const part of ['clutch', 'centre', 'device', 'gears', 'brakes'] as const) if (part !== idle[id]) expect(shown[part], part).toBeGreaterThan(1);
     // What the meter calls stored is what the shafts gained in spin and twist, the damping's little heat with it.
     near(shown.stored, held() - before);
@@ -129,8 +130,8 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     const { plan } = model;
     const scales = fourShaftScales(twoAxleDrive(records));
     const shafts = shaftsOf(plan, scales.fullNm, scales.stiffness);
-    const clutches = clutchesOf(plan, engine);
-    expect(clutches.map((c) => c.id)).toEqual([...FOUR_CLUTCHES]);
+    const clutches = clutchesOf(plan, engine, records.driveline);
+    expect(clutches.map((c) => c.id)).toEqual([...FOUR_CLUTCHES, ...(id === 'vectoring' ? ['rear-side-clutch-left', 'rear-side-clutch-right'] : [])]);
     const rig = flowOf(id);
     rig.props = plan.shafts.map((s) => s.axle);
     const car = overlayCarOf(records.car, shafts, clutches);
@@ -187,6 +188,34 @@ describe('the rig of these pages', () => {
       }
       expect(b.readings(), id).toEqual(a.readings());
     }
+  });
+
+  it('steps the two clutches of the Focus RS straight on: shares alike, more to the rear while the front spins, and their heat on their wheels', () => {
+    const dry = going('vectoring', { input: 0.6 }, 1);
+    const ice = going('vectoring', { input: 0.6, grounds: FRONT_ON_ICE }, 1);
+    const rearOf = (rig: TwoAxleFlow): number => {
+      const r = rig.readings() as FourFlowReadings;
+      return r.rearNm / (r.frontNm + r.rearNm);
+    };
+    const [left, right] = (dry.readings() as FourFlowReadings).sideNm!;
+    expect(left).toBeGreaterThan(100);
+    expect(left).toBeCloseTo(right, 6);
+    expect(rearOf(dry)).toBeGreaterThan(0.2);
+    expect(rearOf(dry)).toBeLessThan(0.7);
+    expect(rearOf(ice)).toBeGreaterThan(rearOf(dry));
+    const pose = newDrivelineFrame();
+    ice.frame(pose);
+    expect(pose.sideClutches![2]).toBeGreaterThan(0.1);
+    const f = newOverlayFrame({ shafts: [], clutches: Array.from({ length: FOUR_CLUTCHES.length + 2 }) as never });
+    // Eight per cent of lead is more than the tyres can creep: the clutches slip, and what they burn is theirs, not the unit's.
+    const hot = going('vectoring', { input: 1, four: { lead: 0.08 } }, 1);
+    hot.props = [];
+    hot.overlay(f);
+    expect(f.clutchW[4]! + f.clutchW[5]!).toBeGreaterThan(100);
+    expect(f.clutchW[3]).toBe(0);
+    // No device goes in the place of the clutches, or between the axles.
+    const { stock } = dry;
+    expect(editDriveline(stock, { four: { rearDevice: 'open', centre: 'open' } }, stock)).toEqual(stock);
   });
 
   it('lets a faster shaft drive a slower one and never the other way', () => {
@@ -414,7 +443,7 @@ describe.each(PAGES)('no control is dead on the page %s', (id) => {
     const base: DrivelineChange = { grounds: FRONT_ON_ICE, input: 1 };
     const seen = four.car.modes.map((centre) => figures({ ...base, four: { centre } }));
     for (let i = 0; i < seen.length; i++) for (let j = 0; j < i; j++) expect(moved(seen[i]!, seen[j]!), `${four.car.modes[i]} ${four.car.modes[j]}`).toBe(true);
-    const values: Record<FourNumber, number> = { split: 0.55, level: 4, couplingNm: 100, lagS: 0.5, overspeed: 0.05 };
+    const values: Record<FourNumber, number> = { split: 0.55, level: 4, couplingNm: 100, lagS: 0.5, overspeed: 0.05, lead: 0.08 };
     for (const centre of four.car.modes) {
       const own = editDriveline(stock, { four: { centre } }, stock).four!;
       // The lag shows while the coupling closes, the rest once the car goes.
@@ -430,6 +459,8 @@ describe.each(PAGES)('no control is dead on the page %s', (id) => {
     // The rear axle of a part-time drive has something to share only while it is engaged.
     const together: Partial<FourWheelSetup> = four.car.partTime ? { centre: 'locked' } : {};
     for (const [key, grounds] of [['frontDevice', ['ice', 'dry', 'dry', 'dry']], ['rearDevice', ['dry', 'dry', 'ice', 'dry']]] as const) {
+      // The rear wheels' own clutches give way to nothing.
+      if (key === 'rearDevice' && four.car.twinClutch) continue;
       const seen = FOUR_AXLE_DEVICES.map((device) => figures({ grounds, input: 1, four: { ...together, [key]: device } }));
       for (let i = 0; i < seen.length; i++) for (let j = 0; j < i; j++) expect(moved(seen[i]!, seen[j]!), `${key} ${FOUR_AXLE_DEVICES[i]} ${FOUR_AXLE_DEVICES[j]}`).toBe(true);
     }

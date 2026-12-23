@@ -11,9 +11,9 @@
 import { LAYOUT_CARS, outlineOf } from '../../../data/drive-layouts.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
-import { FOUR_CLUTCHES, fourShaftScales } from '../../../drive-layout/awd-flow.ts';
+import { fourShaftScales } from '../../../drive-layout/awd-flow.ts';
 import { electricShaftScales } from '../../../drive-layout/electric-flow.ts';
-import { FLOW_CLUTCHES, shaftScales } from '../../../drive-layout/flow-rig.ts';
+import { shaftScales } from '../../../drive-layout/flow-rig.ts';
 import { newLaunchMoment, type LaunchLane, type LaunchMoment } from '../../../drive-layout/launch-bound.ts';
 import { LaunchPose } from '../../../drive-layout/launch-pose.ts';
 import type { RaceRuns } from '../../../drive-layout/launch-replay.ts';
@@ -118,7 +118,7 @@ export class LaunchScene implements LayoutScene {
     return `<h3>${t('Розгін 0–100 км/год')}</h3>
     <table class="dl-table dlp-launch-table">
       <thead><tr><th scope="col">${t('Привід')}</th><th scope="col">${t('0–100')}</th><th scope="col">${t('100 м')}</th></tr></thead>
-      <tbody>${SLOTS.map((k) => `<tr id="dlp-row-${k}"><th scope="row"><i class="dl-chip" id="dlp-row-${k}-chip" aria-hidden="true"></i><span id="dlp-row-${k}-name"></span></th><td id="dlp-row-${k}-time"></td><td id="dlp-row-${k}-way"></td></tr>`).join('')}</tbody>
+      <tbody>${SLOTS.map((k) => `<tr id="dlp-row-${k}"><th scope="row"><i class="dl-chip" id="dlp-row-${k}-chip" aria-hidden="true"></i><span id="dlp-row-${k}-name"></span></th><td><span id="dlp-row-${k}-time"></span>${k === 0 ? '<small id="dlp-row-0-when"></small>' : ''}</td><td id="dlp-row-${k}-way"></td></tr>`).join('')}</tbody>
     </table>
     <p class="dl-note" id="dlp-launch-note"></p>
     <h3>${t('Навантаження на осі')}</h3>
@@ -184,12 +184,28 @@ export class LaunchScene implements LayoutScene {
     // The gearboxes' section has no time of a car without a gearbox: the own lane's run is its only one.
     if (!host.electric) void this.times.get(id).then(time, () => time(null));
     this.ask(0);
-    this.room.frame(ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860));
+    this.look();
     ctx.demos.offer([this.demonstration()]);
   }
 
   closeUp(): CloseUp {
     return { home: LAUNCH_HOME };
+  }
+
+  /** The steps' card takes a part of the stage: the cars are framed beside it. */
+  get demo(): boolean {
+    return this.step !== null;
+  }
+
+  /** The steps' card opened or closed: another part of the stage is free. */
+  private reframe(): void {
+    this.look();
+    this.host.ctx.panels.relayout();
+  }
+
+  /** Frames every lane. */
+  private look(): void {
+    this.room.frame(this.host.ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860 ? (this.step ? 'sheet' : 'phone') : this.step ? 'beside' : 'wide'));
   }
 
   leave(): void {
@@ -270,7 +286,7 @@ export class LaunchScene implements LayoutScene {
     const scales = electric ? electricShaftScales(electricDriveOf(electricBodyOf(electric.car), driveline)) : both ? fourShaftScales(twoAxleDrive(host.records)) : shaftScales(oneAxleDrive(host.records));
     const mu = SURFACE_MU[this.surface];
     const base = {
-      car, tyre: tyreFor(car).set, surfaceMu: mu, ground: this.surface, shafts: host.stage.overlays.labels.map((l) => l.id), clutches: electric ? [] : both ? FOUR_CLUTCHES : FLOW_CLUTCHES, stiffness: scales.stiffness, fullW: race.car.wheelPowerW,
+      car, tyre: tyreFor(car).set, surfaceMu: mu, ground: this.surface, shafts: host.stage.overlays.labels.map((l) => l.id), clutches: host.stage.clutches, stiffness: scales.stiffness, fullW: race.car.wheelPowerW,
     } as const;
     this.runs = k2RaceRuns(race, records);
     this.moments = race.lanes.map(() => newLaunchMoment());
@@ -474,7 +490,10 @@ export class LaunchScene implements LayoutScene {
       const way = k === 0 || !runs ? null : wayDeltaS(runs, k);
       host.put(`dlp-row-${k}-way`, way === null ? '' : t('{d} с', { d: signedGap(way) }));
     });
-    const stock = this.surface === 'dry' && host.setup.cgHeightM === host.stock.cgHeightM && host.setup.frontShare === host.stock.frontShare;
+    const asMade = host.setup.cgHeightM === host.stock.cgHeightM && host.setup.frontShare === host.stock.frontShare;
+    const stock = this.surface === 'dry' && asMade;
+    // Against the differences on snow the site's time would read as a time on snow, and a longer one than itself.
+    host.put('dlp-row-0-when', stock || motors || shortOf100(race) ? '' : this.surface === 'dry' ? t('заводське авто') : t('на сухому'));
     host.put(
       'dlp-launch-note',
       [
@@ -549,12 +568,19 @@ export class LaunchScene implements LayoutScene {
         },
       })),
       run: (i) => {
+        const opening = this.step === null;
         const step = (this.step = steps[i]!);
         // The runs of a road already seen come from the runner's store in a moment.
         this.surface = step.surface;
         this.ask(0);
+        // On a phone the card is a sheet as tall as its step's words.
+        if (opening) this.reframe();
+        else if (window.innerWidth <= 860) this.host.ctx.panels.relayout();
       },
-      close: () => (this.step = null),
+      close: () => {
+        this.step = null;
+        if (this.present) this.reframe();
+      },
     };
   }
 
@@ -564,7 +590,10 @@ export class LaunchScene implements LayoutScene {
   }
 
   private follow(): void {
-    const { demos } = this.host.ctx;
-    if (this.step && demos.current?.id === 'launch') demos.follow(demos.current.step);
+    const { demos, panels } = this.host.ctx;
+    if (!this.step || demos.current?.id !== 'launch') return;
+    demos.follow(demos.current.step);
+    // The step's words came with the runs, and the sheet of a phone grew with them.
+    if (window.innerWidth <= 860) panels.relayout();
   }
 }

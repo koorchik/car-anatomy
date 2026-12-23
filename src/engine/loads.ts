@@ -8,7 +8,10 @@ import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { DynoLoad } from './dyno-load.ts';
 import type { CrankLoad, LoadSpec } from './load.ts';
 
-export function createLoad(spec: LoadSpec): CrankLoad {
+/** A load both threads can have hands its state over between them: the types ask for it of every kind. */
+export type SharedLoad = CrankLoad & Required<Pick<CrankLoad, 'snapshot' | 'restore'>>;
+
+export function createLoad(spec: LoadSpec): SharedLoad {
   switch (spec.kind) {
     case 'dyno':
       return new DynoLoad(spec);

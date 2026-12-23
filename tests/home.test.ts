@@ -90,7 +90,7 @@ describe('home', () => {
       expect(parseRoute(hash, ENGINES), hash).toEqual(parseRoute(hash, HOME_PAGE));
     }
     // And each still opens the section its first word names, whichever page the root shows.
-    const sectionOf: Record<string, string> = { engines: 'engines', designer: 'engines', sump: 'engines', gearboxes: 'gearboxes', suspensions: 'suspensions', car: 'car' };
+    const sectionOf: Record<string, string> = { engines: 'engines', designer: 'engines', sump: 'engines', cylinder: 'engines', gearboxes: 'gearboxes', suspensions: 'suspensions', car: 'car' };
     for (const hash of OLD_LINKS) {
       const first = hash.slice(2).split(/[/?]/)[0]!;
       expect(parseRoute(hash).section, hash).toBe(sectionOf[first] ?? 'not-found');

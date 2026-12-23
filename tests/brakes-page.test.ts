@@ -77,7 +77,7 @@ describe('the pages of the brakes', () => {
     expect(cards.map((c) => c.id)).toEqual([...BRAKE_PAGE_IDS]);
     expect(cards.filter((c) => c.href !== null).map((c) => c.id)).toEqual([...OPEN_BRAKE_PAGES]);
     expect(cards.map((c) => c.numbers!.map((n) => n.value))).toEqual([
-      ['65:35', '1,13 g', 'задня вісь'],
+      ['63:37', '1,00 g', 'задня вісь'],
       ['67:33', '0,65 g', 'задня вісь'],
       ['85:15', '0,64 g', 'задня вісь'],
       ['65:35', '0,96 g', 'задня вісь'],
@@ -96,11 +96,11 @@ describe('the pages of the brakes', () => {
 });
 
 describe('the split of the GT4', () => {
-  it('is the 991.2 GT3’s ideal one at 1.25 g, and ideal for the GT4 at 1.13 g', () => {
+  it('is the 991.2 GT3’s ideal one at 1.25 g, and ideal for the GT4 at 1.00 g', () => {
     const { twin, frontForceShare } = page.balance!;
-    expect(frontForceShare).toBeCloseTo(0.655, 3);
+    expect(frontForceShare).toBeCloseTo(0.629, 3);
     expect(idealFrontShare(brakeCarOf(carBodyById(twin!.car)!), twin!.idealAtG)).toBe(frontForceShare);
-    expect(criticalDecelG(car, frontForceShare)).toBeCloseTo(1.13, 2);
+    expect(criticalDecelG(car, frontForceShare)).toBeCloseTo(1, 2);
   });
 
   it('locks the rear first on the page’s own tyres in the dry, and the front first on every slippery road', () => {
@@ -141,14 +141,16 @@ describe('the split of the other pages', () => {
   });
 
   it('offers the car’s own tyres beside the shared ones, and takes them from a link', () => {
-    expect(tyresOf('classic')).toEqual(['classic', ...TYRE_IDS]);
+    expect(tyresOf('rain')).toEqual(['rain', ...TYRE_IDS]);
+    expect(tyresOf('classic')).toEqual(TYRE_IDS);
     expect(tyresOf('semi')).toEqual(TYRE_IDS);
     const { balance, car } = at('drum');
     const own = factorySetup(car, balance);
     expect(clampSetup({ tyre: 'classic' }, { ...own, tyre: 'classic' }).tyre).toBe('classic');
     expect(clampSetup({ tyre: 'street' }, own).tyre).toBe('street');
+    expect(clampSetup({ tyre: 'classic' }, factory).tyre).toBe('classic');
     // A page whose car does not wear them does not.
-    expect(clampSetup({ tyre: 'classic' }, factory).tyre).toBe('semi');
+    expect(clampSetup({ tyre: 'rain' }, factory).tyre).toBe('semi');
   });
 });
 
@@ -214,7 +216,7 @@ describe('the figures of the articles', () => {
     // What a car has is not a quantity to estimate: without a source it is said to be unchecked.
     expect(html('blended')).toContain('електромеханічний (не звірено)');
     expect(html('floating')).toContain('ABS (не звірено)');
-    expect(html('floating')).toContain('225/45 R16 (не звірено)');
+    expect(html('floating')).toContain('<dd>205/55 R15</dd>');
     expect(html('fixed')).toContain('<dd>ABS, ESP</dd>');
   });
 
@@ -279,7 +281,7 @@ describe('what the visitor sets', () => {
   });
 
   it('takes nothing impossible from a link', () => {
-    expect(setupFromQuery({ b: 'not-a-code', t: 'studded', g: 'lava' }, factory)).toEqual(factory);
+    expect(setupFromQuery({ b: 'not-a-code', t: 'square', g: 'lava' }, factory)).toEqual(factory);
     const wild = clampSetup({ frontShare: 9, kneeG: -3, bootKg: Number.NaN, valve: 'magic', extra: 1 }, factory);
     expect(wild).toEqual({ ...factory, frontShare: SETUP_RANGES.frontShare.max, kneeG: SETUP_RANGES.kneeG.min });
   });

@@ -23,7 +23,7 @@
 // a workshop manual gives them: a 228 mm dry disc (the default of elements.ts); the tubes as one steel tube of
 // 70 × 1.6 mm, the flex disc at 5 kN·m/rad (research §3.2: "much softer than the tube, a few kN·m/rad");
 // halfshafts as 24 mm steel between joint centres 0.47 m apart (from the differential output 0.16 m off the centre
-// line to an outer joint 0.08 m inboard of the wheel centre at half the 1424 mm track); a 16″ wheel with its tyre,
+// line to an outer joint 0.08 m inboard of the wheel centre at half the 1424 mm track); a 15″ wheel with its tyre,
 // hub and disc 0.9 kg·m² (gearbox plan).
 
 import type { DriveCar } from '../../drivetrain/drive-car.ts';

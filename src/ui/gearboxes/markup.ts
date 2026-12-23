@@ -4,6 +4,7 @@
 import { t } from '../../i18n/t.ts';
 import { ignitionHtml } from '../widgets/ignition.ts';
 import { pedalHtml } from '../widgets/pedal.ts';
+import { showNoteHtml } from './table-show.ts';
 import { wheelRoadHtml } from './wheel-road.ts';
 
 export const SLOW_RPM_DEFAULT = 60;
@@ -75,6 +76,7 @@ export const dashHtml = (): string => `<section class="control-col gbx-control" 
       <h4>${t('Передача')} <span id="gbx-gear-text"></span></h4>
       <div class="gbx-gears" role="group" aria-label="${t('Передача')}" id="gbx-gears"></div>
       <div class="gbx-gate" id="gbx-gate" hidden></div>
+      ${showNoteHtml('gbx-show-note')}
       <dl class="gbx-shafts" id="gbx-table-figures">
         <div><dt>${t('Первинний вал')}</dt><dd id="gbx-input-rpm"></dd></div>
         <div><dt>${t('Вторинний вал')}</dt><dd id="gbx-output-rpm"></dd></div>

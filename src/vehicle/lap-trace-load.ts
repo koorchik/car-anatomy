@@ -9,8 +9,8 @@
 // What the car does between the updates (the gear, the road speed) is not modelled: the lap trace already has it.
 // Runs on the audio thread and in the main-thread copy alike: no DOM, no text.
 
-import { HoldRegulator } from '../engine/hold-regulator.ts';
-import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadTorque } from '../engine/load.ts';
+import { HoldRegulator, type RegulatorState } from '../engine/hold-regulator.ts';
+import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
 
 export interface LapTraceSpec {
@@ -39,6 +39,19 @@ export interface LapTraceReadings {
   /** Mean torque the car took from the crank, N·m: positive brakes it. */
   loadNm: number;
   throttle: number;
+}
+
+/** Where the replay is, for the hand-over between the audio thread and the main-thread copy. */
+export interface LapTraceSnapshot {
+  kind: 'lap-trace';
+  following: boolean;
+  setpoint: number;
+  rate: number;
+  since: number;
+  throttle: number;
+  torque: number;
+  regulator: RegulatorState;
+  holding: boolean;
 }
 
 /**
@@ -143,6 +156,32 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
     const rate = this.since <= MAX_EXTRAPOLATION_S ? this.rate : 0;
     this.torque = this.regulator.step(input.omega, this.setpoint, rate, input.engineNm, s.engineInertia, -s.clutchNm, s.clutchNm, 0, 0, dt);
     return { torqueNm: this.torque, dTorque: 0 };
+  }
+
+  snapshot(): LapTraceSnapshot {
+    return {
+      kind: 'lap-trace',
+      following: this.following,
+      setpoint: this.setpoint,
+      rate: this.rate,
+      since: this.since,
+      throttle: this.throttle,
+      torque: this.torque,
+      regulator: this.regulator.snapshot(),
+      holding: this.holding,
+    };
+  }
+
+  restore(s: LoadSnapshot): void {
+    if (s.kind !== 'lap-trace') return;
+    this.following = s.following;
+    this.setpoint = s.setpoint;
+    this.rate = s.rate;
+    this.since = s.since;
+    this.throttle = s.throttle;
+    this.torque = s.torque;
+    this.regulator.restore(s.regulator);
+    this.holding = s.holding;
   }
 
   private accumulate(dt: number, rpm: number): void {
