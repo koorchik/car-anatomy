@@ -267,6 +267,16 @@ describe('crank table', () => {
     }
   });
 
+  it('the angle set a moment before changes nothing: a slider that passes 61 degrees still gives a 60 degree V12 its six pins', () => {
+    const at = (cylinders: number, veeAngle: number) => base({ layout: 'vee', cylinders, veeAngle });
+    at(12, 61);
+    expect(toEngine(at(12, 60)).throws).toHaveLength(6);
+    // And back: pins shared at 45 degrees would fire a degree unevenly at 46.
+    at(16, 45);
+    const off = at(16, 46);
+    for (const gap of firingFromCrank(off, off.throws).intervals) expect(gap).toBeCloseTo(45, 6);
+  });
+
   it('up to eight cylinders no firing order shakes less than the preset, even where a climb by swaps gets stuck', () => {
     // A V8 at 120 degrees: the climb stopped at twice this couple.
     const b = balance(toEngine(base({ layout: 'vee', cylinders: 8, veeAngle: 120 })));
@@ -393,6 +403,15 @@ describe('links', () => {
     const hostile = btoa(JSON.stringify({ bore: 'wide', cylinders: 'x', __proto__: { y: 1 }, nope: 1, throws: [[1], 'a'] }));
     expect(() => decodeDesign(hostile)).not.toThrow();
     expect(decodeDesign(hostile)?.bore).toBe(DEFAULT_DESIGN.bore);
+  });
+
+  it('a link made before a default changed still opens the same engine', () => {
+    // Links leave out what equals the base they are written against, and the spring was 700 N there until it became 400.
+    const old = btoa(JSON.stringify({ bore: 90, rpmLimit: 9000 }));
+    expect(decodeDesign(old)?.springForce).toBe(700);
+    expect(decodeDesign('e30')?.springForce).toBe(700);
+    expect(decodeDesign(encodeDesign(base()))).toEqual(base());
+    expect(base().springForce).toBe(400);
   });
 
   it('a default design makes a short link', () => {

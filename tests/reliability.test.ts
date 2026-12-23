@@ -6,7 +6,7 @@ import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec, editDesign, ODD_PRESETS } from '../src/designer/presets.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
-import { assessReliability, restartOutlook, wearNow } from '../src/designer/reliability.ts';
+import { assessReliability, restartOutlook, speedFailure, wearNow } from '../src/designer/reliability.ts';
 import { causesOf, compareMetrics, previewEffects, snapshot } from '../src/designer/sensitivity.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
@@ -208,6 +208,16 @@ it('a design too bad to run never makes these tools throw', () => {
   const d = base({ fuel: 'diesel', lambda: 1.5, compression: 4, stroke: 280, bore: 30 });
   expect(() => causesOf(d, 'power', probesFor(d))).not.toThrow();
   expect(() => wearNow(assessReliability(d, evaluate(d)), 500, 1)).not.toThrow();
+});
+
+describe('what speed breaks first', () => {
+  it('names the part whose own limit is the failure speed: a rod in a short stroke, a seized piston in a long one with strong rods', () => {
+    expect(speedFailure(rel()).id).toBe('rod-tension');
+    const long = rel({ stroke: 110, rodLength: 190, pistonMaterial: 'forged', rodMaterial: 'titanium' });
+    expect(speedFailure(long).id).toBe('piston-speed');
+    expect(speedFailure(rel({ layout: 'rotary', cylinders: 2 })).id).toBe('rotor');
+    for (const r of [rel(), long]) expect(speedFailure(r).at(r.failureRpm, 1)).toBeCloseTo(1, 6);
+  });
 });
 
 describe('what a restart will do', () => {

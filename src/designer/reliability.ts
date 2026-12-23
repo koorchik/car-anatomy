@@ -46,7 +46,7 @@ export interface Reliability {
   lifeText: string;
   /** Up to here wear is negligible. */
   safeRpm: number;
-  /** Above this a rod or rotor lets go at once. */
+  /** Above this the rod, the piston or the rotor lets go at once: speedFailure says which. */
   failureRpm: number;
 }
 
@@ -298,6 +298,12 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
     failureRpm: perf.failureRpm,
   };
 }
+
+/** What gives way at failureRpm: the part that speed alone brings to its limit first. */
+export const speedFailure = (reliability: Reliability): LimitItem =>
+  reliability.items
+    .filter((i) => ['rod-tension', 'piston-speed', 'rotor'].includes(i.id))
+    .reduce((a, b) => (b.at(reliability.failureRpm, 1) > a.at(reliability.failureRpm, 1) ? b : a));
 
 export interface WearStep {
   /** Share of the engine's life used per second, right now. */
