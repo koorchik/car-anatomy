@@ -12,6 +12,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
 const { drawCalls, drawn } = await import('../src/scene/car/detail.ts');
 const { PHONE_DRAWS } = await import('../src/scene/car/road-look.ts');
+const { HowScene } = await import('../src/ui/how/scene.ts');
 const { drawnTriangles, PHONE_TRIANGLES, showStep, stepBox } = await import('../src/ui/how/places.ts');
 
 const BUDGET = { meshes: 450, calls: 600 };
@@ -65,5 +66,24 @@ describe.each(HOW_STEPS.map((step) => [step.id, step] as const))('step %s', (id,
     expect(drawnTriangles(model.group)).toBeLessThanOrEqual(PHONE_TRIANGLES);
     light?.dispose();
     model.glowPower(false);
+  });
+});
+
+describe('another view chosen on a step', () => {
+  // The overview's model lays its own focus on again after a change of view: the step's light and ghosts come back over it.
+  const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } } } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  const scene = new HowScene({ stage, view: { mode: 'xray' } } as unknown as ConstructorParameters<typeof HowScene>[0]);
+  scene.layout(true);
+  scene.enter(false);
+
+  it.each(HOW_STEPS.map((step) => [step.id, step] as const))('keeps the fuel’s line and the phone’s budget of step %s', (id, step) => {
+    scene.show(step, 0);
+    for (const view of ['mechanism', 'solid', 'xray'] as const) {
+      scene.setView(view);
+      expect(scene.model.fuelTank!.showingFlow, view).toBe(id === 'fuel');
+      expect(drawCalls(scene.model.group), view).toBeLessThanOrEqual(PHONE_DRAWS.budget - PHONE_DRAWS.reserve);
+      expect(drawnTriangles(scene.model.group), view).toBeLessThanOrEqual(PHONE_TRIANGLES);
+    }
   });
 });

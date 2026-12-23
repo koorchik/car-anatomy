@@ -120,8 +120,11 @@ export class HowScene {
     else stage.focusWhole(options);
   }
 
+  /** Another view lays the overview's focus on again, so the step's own light and ghosts follow it. */
   setView(mode: SectionContext['view']['mode']): void {
+    if (!this.onStage) return;
     this.model.setView(mode);
+    if (this.step) this.lightUp(this.step);
   }
 
   layout(phone: boolean): void {
