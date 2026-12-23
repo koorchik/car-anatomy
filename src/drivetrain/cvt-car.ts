@@ -56,8 +56,10 @@ export interface CvtCar {
   /** One wheel with its tyre, hub and brake disc, kg·m². */
   wheelInertia: number;
   sources: readonly Source[];
+  /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */
+  secondary: readonly Source[];
   /** Field paths not confirmed against a source. */
-  unverified: string[];
+  unverified: readonly string[];
 }
 
 /** The records a CVT car is built from, found by the car's id in src/data/car-drive.ts. */

@@ -21,6 +21,8 @@ import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { TOYOTA_GR_SUPRA_A90 as SUPRA_DRIVE } from '../automatic-cars/toyota-gr-supra-a90.ts';
 import { CAR as SUPRA } from '../cars/toyota-gr-supra-a90.ts';
 import { zf8hpDesc } from './zf-8hp.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 /** The page's car from its records: its name with the chassis code, its engine in the catalogue and its final drive. */
 export const AUTOMATIC_CAR = {
@@ -45,12 +47,7 @@ const ZF_8HP51_SUPRA: GearboxRecord = {
     'Скільки сателітів у кожному ряду, у джерелах немає. Їх можна рівно розставити лише тоді, коли сума зубців сонячної й коронної ділиться на їхню кількість: 144 — на 3, 4 або 6, 150 — на 3, 5 або 6, 156 — на 3, 4 або 6, 126 — на 3 або 6. ' +
     'Ми взяли найбільше число до п’яти, за якого між сателітами лишається місце для стійок водила: 4, 5, 4 і 3. Модуль 1,75 мм, ширини вінців, прямі зубці, місця рядів і пакетів уздовж осі — наша оцінка. ' +
     'Оберти на зупинці для 8HP у первинних джерелах ми не знайшли. Гідротрансформатор має форму виміряної кривої GM 6T40 (EPA), а його розмір K = 99 об/хв/√(Н·м) ми підібрали так, щоб двигун B58 ставав близько 2200 об/хв. Діаметр 273 мм і муфта блокування теж оцінка.',
-  sources: [
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240429-GR-Supra-Tech-Specs.pdf',
-    'https://en.wikipedia.org/w/index.php?title=ZF_8HP_transmission&action=raw',
-    'https://www.zf.com/public/org/zf_pkw_getriebebroschuere2017_de_web_72250.pdf',
-  ],
-  unverified: ['published.ratedTorqueNm', 'teeth', 'planets', 'module', 'faceWidth', 'packs', 'converter.kStall'],
+  ...statedOf(STATED, 'automatic'),
 };
 
 // The article (stage K11). Research §10: the lever analogy (Benford and Leising, SAE 810102), the 8HP's matrix, the

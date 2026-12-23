@@ -7,6 +7,8 @@
 // inertia, the cush rubbers, the brake, the clutch pack and the primary drive's damping.
 
 import { wetClutch, type BikeRecord } from '../../drivetrain/bike.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/bikes.ts';
 
 /** The clutch holds three times the engine's peak torque (9.5 N·m) through the primary drive (3.333) [estimate]. */
 const CLUTCH_HOLD_NM = 3 * 9.5 * 3.333;
@@ -31,6 +33,5 @@ export const HONDA_CG125: BikeRecord = {
   primaryNmPerRad: 600,
   basketInertia: 0.003,
   published: { vmaxKmh: 105, powerHp: 10.5 },
-  sources: ['https://www.atlashonda.com.pk/cg-125-red/', 'https://en.wikipedia.org/wiki/Honda_CG125', 'https://www.jtsprockets.com/catalogue/model/s166'],
-  unverified: ['massKg', 'riderKg', 'chain', 'cdA', 'crr', 'wheelInertia', 'cushNmPerRad', 'brakeNm', 'clutch', 'primaryNmPerRad', 'basketInertia', 'published.vmaxKmh'],
+  ...statedOf(STATED, 'honda-cg125'),
 };

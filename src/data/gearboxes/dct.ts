@@ -33,6 +33,8 @@ import { GEARBOX_DCT_ARTICLE_EN, GEARBOX_DCT_EN } from '../../i18n/en/gearbox-dc
 import { locale } from '../../i18n/locale.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 const PDK_992: GearboxRecord = {
   id: 'dct',
@@ -80,12 +82,7 @@ const PDK_992: GearboxRecord = {
     'Що непарні передачі й задній хід сидять на зчепленні I, а парні на зчепленні II, пише Porsche. ' +
     'Вали Porsche не описує, тож два вторинні вали й вал заднього ходу ми взяли за зразком VW DQ250. Зубці, модулі, кути нахилу, міжосьові, порядок шестерень уздовж валів, кількість дисків і сила їх стиснення — наша реконструкція, що відтворює кожне число до опублікованого знака. ' +
     'Стала пара 23/25 дає 0,92, конічна 18/61 дає 3,39.',
-  sources: [
-    'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
-    'https://newsroom.porsche.com/dam/jcr%3A86fc9a9b-ece1-4cca-9930-39a78e89baf3/992.2%20911%20Carrera%20and%20Carrera%20Cabriolet%20Technical%20Specifications.pdf',
-    'https://newsroom.porsche.com/en_AU/2019/technology/porsche-dual-clutch-transmission-pdk-18768.html',
-  ],
-  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'outputs', 'stack', 'sleeves', 'reverse', 'clutches.rIn', 'clutches.faces', 'clutches.clampN', 'final.teeth', 'final.module', 'final.shift', 'final.transfer'],
+  ...statedOf(STATED, 'dct'),
 };
 
 const DQ250_GOLF_GTD: GearboxRecord = {
@@ -128,8 +125,7 @@ const DQ250_GOLF_GTD: GearboxRecord = {
     'Задній хід 3,987 разом із цими ж числами передач (3,462 / 2,050 / 1,300 / 0,902 / 0,914 / 0,756) і головними 4,118 і 3,043 наводять каталоги коробок для Passat B6 2.0 TDI, але ми бачили лише їхні анотації в пошуку, а не самі сторінки; наші пари дають 3,99. ' +
     'Зубці, модулі, кути нахилу, міжосьові, кути валів, порядок шестерень уздовж валів, диски зчеплень і сила їх стиснення — наша реконструкція. Спільна шестерня 4/6 має 41 зубець: тоді 37/41 дає 0,90, а 31/41 дає 0,76, і друга пара доходить до свого вала зі зміщенням профілю. ' +
     'У Golf GTD стоїть потужніша версія EA288, якої в каталозі двигунів сайту немає: звук і лабораторія сторінки йдуть на 2.0 TDI EA288 на 150 к.с. (CRBC), тож моменти на перемиканнях менші, ніж у GTD.',
-  sources: ['https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_851403_DSG.pdf', 'https://en.wikipedia.org/wiki/Direct-shift_gearbox'],
-  unverified: ['ratios', 'finalDrive', 'reverse', 'teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'outputs', 'stack', 'sleeves', 'clutches', 'final.teeth', 'final.module'],
+  ...statedOf(STATED, 'dct/vw-dq250-golf-gtd'),
 };
 
 const PDK_718_GT4: GearboxRecord = {
@@ -176,16 +172,7 @@ const PDK_718_GT4: GearboxRecord = {
     'Усі числа 3,91 / 2,29 / 1,65 / 1,30 / 1,08 / 0,88 / 0,71, задній хід 3,55 і загальну головну передачу 3,62 дають технічні дані Porsche для 718 Spyder з PDK — близнюка GT4 з тим самим двигуном на 309 кВт і тією самою коробкою. Окремого аркуша Porsche саме для GT4 з PDK ми не знайшли; форум власників наводить для нього ті самі числа. ' +
     'Як 3,62 ділиться на сталу пару й конічну, Porsche не пише: ми взяли сталу пару 23/25 = 0,92, як у восьмиступінчастій PDK, і конічну 59/15, що разом дають 3,62. ' +
     'Діаметри зчеплень 202 і 153 мм узято, як у PDK 991. Вали, зубці, модулі, кути нахилу, міжосьові й порядок шестерень — наша реконструкція.',
-  sources: [
-    'https://newsroom.porsche.com/pdf/cee4a944-8383-4aad-91ae-292679f36277',
-    'https://newsroom.porsche.com/pdf/ff58c04d-0f94-4c82-a778-be44a0d82653',
-    'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html',
-    'https://christophorus.porsche.com/en/2021/398/technique-pdk.html',
-    'https://newsroom.porsche.com/dam/jcr:e1638451-d7dc-4f0e-a00d-b169cf342b86/2013_911_Technical_Specifications.pdf.PDF',
-    'https://newsroom.porsche.com/dam/jcr:1db20d79-c699-4911-831e-d9045d25157c/PAG_718_Spyder_PDK_EN.pdf',
-    'https://rennlist.com/forums/718-gts-4-0-gt4-gt4rs-spyder-25th-anniversary/1291851-gt4rs-pdk-gear-ratios-published.html',
-  ],
-  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'outputs', 'stack', 'sleeves', 'clutches', 'final.teeth', 'final.module', 'final.shift', 'final.transfer'],
+  ...statedOf(STATED, 'dct/porsche-718-cayman-gt4'),
 };
 
 /**

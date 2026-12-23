@@ -5,6 +5,7 @@ export const DOMAIN: Domain = {
   title: 'Коробки передач і трансмісія',
   records: {
     gearboxes: {
+      stated: true,
       // `kind` only says which of the site's builders takes the record; what it claims of the real gearbox stands in the figures under it.
       notFigures: ['layout.kind'],
       common: [
@@ -15,11 +16,11 @@ export const DOMAIN: Domain = {
       ],
     },
     // `gearbox` and `engine` only lead to another record.
-    'drive-cars': { notFigures: ['gearbox'] },
-    'automatic-cars': { notFigures: ['gearbox'] },
-    'cvt-cars': { notFigures: ['gearbox'] },
-    'hybrid-cars': { notFigures: ['gearbox'] },
-    bikes: { notFigures: ['gearbox', 'engine'] },
+    'drive-cars': { stated: true, notFigures: ['gearbox'] },
+    'automatic-cars': { stated: true, notFigures: ['gearbox'] },
+    'cvt-cars': { stated: true, notFigures: ['gearbox'] },
+    'hybrid-cars': { stated: true, notFigures: ['gearbox'] },
+    bikes: { stated: true, notFigures: ['gearbox', 'engine'] },
   },
   code: ['src/drivetrain', 'src/gearbox-designer', 'src/vehicle/automatic-load.ts', 'src/vehicle/bike-load.ts', 'src/vehicle/cvt-load.ts', 'src/vehicle/hybrid-load.ts', 'src/vehicle/vehicle-load.ts', 'src/vehicle/gearbox-place.ts'],
   docs: ['docs/gearbox-model.md'],

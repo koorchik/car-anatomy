@@ -52,8 +52,10 @@ export interface BikeRecord {
   basketInertia: number;
   published: { vmaxKmh: number | null; powerHp: number | null };
   sources: readonly Source[];
+  /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */
+  secondary: readonly Source[];
   /** Field names not confirmed against a source. */
-  unverified: string[];
+  unverified: readonly string[];
 }
 
 /** Member and spring ids the bike adds to the gearbox's. */

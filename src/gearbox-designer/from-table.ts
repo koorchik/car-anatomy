@@ -39,5 +39,5 @@ export function designFromTable(recordId: string, desc: LayshaftDesc | Transaxle
 
 /** A design as the table of a gearbox page takes a record: its layout, the box the 3D and the dash turn. */
 export function designTableRecord(d: GearboxDesign): GearboxRecord {
-  return { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], unverified: [] };
+  return { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], secondary: [], unverified: [] };
 }

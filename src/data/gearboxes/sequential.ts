@@ -18,6 +18,8 @@ import { GEARBOX_SEQUENTIAL_ARTICLE_EN, GEARBOX_SEQUENTIAL_EN } from '../../i18n
 import { locale } from '../../i18n/locale.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 const CG125: GearboxRecord = {
   id: 'sequential',
@@ -57,12 +59,7 @@ const CG125: GearboxRecord = {
     'Числа 2,769 / 1,722 / 1,272 / 1,000 збігаються в кількох вторинних джерелах, але з сервісним посібником Honda ми їх не звірили: його копії в мережі не відкрилися. ' +
     'Первинну передачу різні джерела називають 3,333, 3,833 або 4,055. Ми взяли 3,333: із зірочками 14 і 45 зубців лише вона підводить найбільшу швидкість близько до опублікованих 105 км/год, інші дають помітно менше 90 км/год. ' +
     'Зубці, модуль 2 мм, міжосьову 49 мм, кулачкові кільця й доріжки барабана Honda не публікує, це наша реконструкція.',
-  sources: [
-    'https://www.atlashonda.com.pk/cg-125-red/',
-    'https://en.wikipedia.org/wiki/Honda_CG125',
-    'https://www.jtsprockets.com/catalogue/model/s166',
-  ],
-  unverified: ['published.ratios', 'primary', 'speeds', 'centreMm', 'module', 'rings', 'dogs', 'drum', 'spinLoss', 'meshEfficiency'],
+  ...statedOf(STATED, 'sequential'),
 };
 
 // The article (stage K17a). Research §5: the drum, the dog clutch, few big dogs with wide windows and back-cut faces,

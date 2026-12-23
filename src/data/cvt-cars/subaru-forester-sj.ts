@@ -8,6 +8,8 @@
 // 1.0 kg·m². The transfer clutch is taken as locked (src/drivetrain/cvt-car.ts).
 
 import type { CvtCar } from '../../drivetrain/cvt-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cvt-cars.ts';
 
 export const SUBARU_FORESTER_SJ: CvtCar = {
   car: 'subaru-forester-sj',
@@ -23,6 +25,5 @@ export const SUBARU_FORESTER_SJ: CvtCar = {
   lockupKmh: 18,
   halfshaft: { diameterMm: 24, lengthM: 0.6 },
   wheelInertia: 1.0,
-  sources: ['https://media.subaru.com/download.do?id=394'],
-  unverified: ['differential', 'rear', 'stallRpm', 'lockupKmh', 'halfshaft', 'wheelInertia'],
+  ...statedOf(STATED, 'subaru-forester-sj'),
 };

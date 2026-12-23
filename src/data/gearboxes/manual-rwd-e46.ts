@@ -19,6 +19,8 @@
 
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 export const GETRAG_420G_M3_E46: GearboxRecord = {
   id: 'manual-rwd/bmw-m3-e46',
@@ -66,10 +68,5 @@ export const GETRAG_420G_M3_E46: GearboxRecord = {
     'Зубці, модулі й кути нахилу — наша реконструкція: з головною парою 29/39 усі числа збігаються з трьома знаками BMW на будь-якій міжосьовій від 80 до 90 мм, а 84 мм — оцінка. ' +
     'Задній хід 14/39 через проміжну шестерню теж дає 3,746; з нахилом зубців 25° шестерню на 14 зубців не підрізає, тож задній хід узято косозубим. Ширини вінців, напрям нахилу, порядок муфт і схема куліси — оцінка. ' +
     'Головна передача авто 3,62, як у запчастинах для заводського диференціала M3; ST041 друкує 3,64.',
-  sources: [
-    'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/1%20M3%20Complete%20Vehicle.pdf',
-    'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/5%20SMG.pdf',
-    'https://archive.org/download/BMWTechnicalTrainingDocuments/ST709%204th%20Generation%20M3%20Complete%20Vehicle/05_4th%2520Generation%2520M3%2520Drivetrain.pdf',
-  ],
-  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'counterHand', 'centreMm', 'reverse', 'sleeves', 'gateForward', 'amt.timing', 'amt.maxSleeveN'],
+  ...statedOf(STATED, 'manual-rwd/bmw-m3-e46'),
 };

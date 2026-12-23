@@ -103,7 +103,7 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
   const gears: CarGear[] = carGears(box);
   const front = d.drive === 'fwd' ? v.radius : v.otherRadius;
   const rear = d.drive === 'fwd' ? v.otherRadius : v.radius;
-  const gearbox: GearboxRecord = { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], unverified: [] };
+  const gearbox: GearboxRecord = { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], secondary: [], unverified: [] };
   const drive: DriveCar = {
     car: d.car,
     gearbox: 'designer',

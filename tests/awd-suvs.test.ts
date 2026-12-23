@@ -58,7 +58,8 @@ describe('the gearboxes', () => {
     expect(Math.abs(dctReverseRatio(desc) / published.reverse! - 1)).toBeLessThan(0.002);
     // The makers print two or three decimals: the 0B5 and the Macan's box round to every one of theirs.
     if (id !== Q5_FY) expect(ratios.map((r) => r.toFixed(2)), id).toEqual(published.ratios.map((r) => r!.toFixed(2)));
-    expect(unverified).toContain('teeth');
+    // No gear's teeth are read from a document: each is reconstructed, and what no rule fixes is named.
+    expect(unverified).toContain('layout.desc.speeds[0].module');
     expect(verifyNote).toMatch(/реконструкц/i);
   });
 

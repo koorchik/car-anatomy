@@ -22,6 +22,8 @@ import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { GEARBOX_POWER_SPLIT_ARTICLE_EN, GEARBOX_POWER_SPLIT_EN } from '../../i18n/en/gearbox-power-split.ts';
 import { locale } from '../../i18n/locale.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 export const TOYOTA_P410: GearboxRecord = {
   id: 'power-split',
@@ -50,12 +52,7 @@ export const TOYOTA_P410: GearboxRecord = {
     'Потужність, момент і оберти MG2 (60 кВт, 207 Н·м, 13 500 об/хв) і потужність MG1 (42 кВт) дають ORNL і Toyota. Момент MG1 (48 Н·м) і його межу обертів (10 000 об/хв) для цього покоління не опубліковано: ми взяли момент, що тримає двигун на його найбільшому моменті з запасом у п’яту частину, і оберти з запасом. ' +
     'Модуль, кут нахилу й ширина зубців, зміщення профілю сонячної шестерні (30 + 2·23 = 76, а не 78, тож без зміщення сонячна, сателіти й коронна не стали б на одне водило), точні місця рядів і моторів уздовж осі — наша оцінка; порядок (MG1 між дзвоном картера й рядами, MG2 за ними) і розміри пластин обох моторів дає те саме розбирання ORNL. ' +
     'Керування (коли запускати двигун, на яких обертах його тримати, скільки брати з батареї) Toyota не публікує. Ми написали своє за тим, що каже Toyota: рушання й рух до 70 км/год на електриці, двигун на сильній педалі, обмеження 180 км/год.',
-  sources: [
-    'https://info.ornl.gov/sites/publications/Files/Pub26762.pdf',
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf',
-    'https://web.archive.org/web/20101226001731/http://pressroom.toyota.com/pr/tms/toyota/document/10_Prius_Product_Info_final.pdf',
-  ],
-  unverified: ['name', 'module', 'helix', 'faceWidth', 'shift', 'z', 'counterDirection', 'diffDirection', 'mg1.maxNm', 'mg1.maxRpm', 'rotorInertia'],
+  ...statedOf(STATED, 'power-split'),
 };
 
 // The article (stage K15b). Research §12: the Willis relation 30·ω_MG1 + 78·ω_ring = 108·ω_engine, the 72/28 split of

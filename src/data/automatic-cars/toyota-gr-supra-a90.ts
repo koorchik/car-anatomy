@@ -11,6 +11,8 @@
 // converter lab had it).
 
 import type { AutomaticCar } from '../../drivetrain/automatic-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/automatic-cars.ts';
 
 export const TOYOTA_GR_SUPRA_A90: AutomaticCar = {
   car: 'toyota-gr-supra-a90',
@@ -32,9 +34,5 @@ export const TOYOTA_GR_SUPRA_A90: AutomaticCar = {
     halfshaft: { diameterMm: 26, lengthM: 0.55 },
     wheelInertia: 1.2,
   },
-  sources: [
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240429-GR-Supra-Tech-Specs.pdf',
-    'https://www.epa.gov/system/files/documents/2024-05/23-testcar-2024-05-17_0.xlsx',
-  ],
-  unverified: ['finalDrive.kind', 'differential', 'driveline.diffOutputs', 'driveline.propshaft', 'dynamics.propshaft', 'dynamics.halfshaft', 'dynamics.wheelInertia'],
+  ...statedOf(STATED, 'toyota-gr-supra-a90'),
 };

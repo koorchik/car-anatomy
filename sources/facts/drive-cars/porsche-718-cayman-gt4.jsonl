@@ -2,7 +2,7 @@
 {"searched":["finalDrive.kind"],"read":"2026-12-23","note":"Hidden parameters left for last: not searched one by one, and none turned up in the documents read for the visible figures."}
 {"field":"finalDrive.ratio","found":3.62,"doc":"porsche/porsche-718-cayman-gt4-pdk-technical-data-2020","at":"page 2","quote":"Total transmission ratio RA 3.62","verdict":"confirms","was":3.62,"read":"2026-12-23"}
 {"field":["differential.lockDrive","differential.lockCoast"],"found":[30,37],"unit":"%","doc":"porsche/porsche-dual-clutch-transmission-now-also-for-flagship-718-models","quote":"in traction and overrun modes, this achieves locking values of 30 and 37 per cent","verdict":"confirms","was":[0.3,0.37],"read":"2026-12-23"}
-{"field":"driveline","basis":"derived","from":["gearboxes/dct/porsche-718-cayman-gt4#layout.desc.outputs"],"by":"gearboxes/gearbox-place","note":"Where the gearbox of its record puts the left inner joint when it is bolted to the engine of the car's record."}
+{"field":"driveline.diffOutputs","basis":"estimate","by":"gearboxes/gearbox-place","note":"Where the gearbox of its record puts the left inner joint when it is bolted to the engine of the car's record; how the shafts lie in that gearbox is the site's reconstruction."}
 {"field":"finalDrive.kind","basis":"estimate","note":"Bevel, since the shaft lies along the car; that it is a hypoid, or that it is none, the maker does not say."}
 {"field":"differential.kind","basis":"estimate","note":"Our reading of Porsche's «mechanical locking differential»."}
 {"field":"dynamics.halfshaft","basis":"estimate","by":"gearboxes/shaft-stiffness","note":"A steel shaft of the size the torque asks; its length from the car's track and the inner joint."}

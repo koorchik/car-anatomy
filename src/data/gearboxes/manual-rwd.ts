@@ -19,6 +19,8 @@ import { locale } from '../../i18n/locale.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { GETRAG_420G_M3_E46 } from './manual-rwd-e46.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 const GETRAG_265_M3: GearboxRecord = {
   id: 'manual-rwd',
@@ -57,26 +59,7 @@ const GETRAG_265_M3: GearboxRecord = {
     'Зубці, модулі й кути нахилу — наша реконструкція. З міжосьовою 76 мм, кутами нахилу 15–35°, модулями 1,5–4,5 мм і 10–60 зубцями на шестерні усі чотири точні числа відтворюють лише головні пари 23/45 і 23/36, ' +
     'тож шестерня первинного вала, найімовірніше, має 23 зубці. Ми взяли 23/45, бо її пари обходяться модулями 1,75–2,25 мм. ' +
     'Зубці заднього ходу (25 і 54 через проміжну на 19), ширини вінців, напрям нахилу зубців і синхронізатор заднього ходу — оцінка.',
-  sources: [
-    'https://www.auto-motor-und-sport.de/test/bmw-m3-e30/technische-daten/',
-    'https://www.auto-motor-und-sport.de/oldtimer/getrag-5-gang-265-275-dogleg-schaltgetriebe-erster-gang-hinten-links/',
-    'http://www.m3-klassik.de/m3_daten.htm',
-    'https://e9coupe.com/forum/posts/439266/',
-    'https://en.wikipedia.org/wiki/BMW_M3_(E30)',
-  ],
-  unverified: [
-    'published.ratios',
-    'published.reverse',
-    'published.centreMm',
-    'published.ratedTorqueNm',
-    'teeth',
-    'module',
-    'helix',
-    'faceWidth',
-    'counterHand',
-    'reverse',
-    'sleeves',
-  ],
+  ...statedOf(STATED, 'manual-rwd'),
 };
 
 // The article (stage K1b). The layout: research §3.1; Getrag 265 in the BMW E12, E28, E24 and E23 and its dogleg

@@ -89,7 +89,7 @@ export function designLineDrive(d: GearboxDesign, line: DesignLine, engineOf?: D
   const hit = drives.get(key);
   if (hit) return hit;
   const v = designVehicle(d, engineOf);
-  const gearbox: GearboxRecord = { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], unverified: [] };
+  const gearbox: GearboxRecord = { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], secondary: [], unverified: [] };
   const driveline = designDriveline(d, line.driveline, gearbox.id);
   const car = line.car ?? lineCar(d, driveline, v);
   const records = { car, driveline: car.id === driveline.car ? driveline : { ...driveline, car: car.id }, gearbox, map: v.map };
