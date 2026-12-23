@@ -172,7 +172,7 @@ export class IceScene implements LayoutScene {
     this.car = records.car.id;
     this.before = { grounds: setup.grounds, grade: setup.grade, input: setup.input };
     this.edit({ grounds: iceUnder(this.run.slots[0]), grade: 0, input: 1 });
-    this.offer();
+    this.facts = iceFacts(this.run);
     // The most this brake takes in the scene: both wheels' speed on the one, at the control's limit.
     stage.setBrakeScale(Math.max(1, this.facts.brakeNm * 2 * this.run.caseRad));
     const [ice, dry] = this.run.slots;
@@ -182,6 +182,8 @@ export class IceScene implements LayoutScene {
     host.el('dlp-ice-ground').setAttribute('aria-label', `${t('Дорога під колесами')}: ${WHEEL_NAMES[ice]!().toLowerCase()}`);
     host.put('dlp-ice-edl-note', t('Принцип описала VW: колесо, що буксує, пригальмовують, і тягу через диференціал отримує друге. Закон керування й усі його числа тут наші оцінки, а чи має таку функцію саме {car}, ми не звіряли.', { car: records.car.name }));
     this.recall();
+    // An address with the demonstration opens it at once, and it takes the recap away: so the recap comes first.
+    this.offer();
     this.write();
     this.since = Number.POSITIVE_INFINITY;
   }
