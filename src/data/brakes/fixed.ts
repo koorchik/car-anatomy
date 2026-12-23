@@ -12,33 +12,11 @@
 // brakes too large for this car, and the electronics hold them back. Brembo's catalogue has the parking shoes of this very
 // car, 180 × 25 mm.
 //
-// The pads, the effective radii, the inside of the discs and everything between the foot and the lines are estimates.
+// The pads (a street pad is another one on ceramic discs than on iron ones, friction.ts), the effective radii, the inside of the discs and everything between the foot and the lines are estimates.
 
 import { brakeRecord } from '../../brakes/record.ts';
-
-const SPECS = 'https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF';
-const PRESS_KIT = 'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF';
-
-const PUCKS = 'https://demonspeed.com/caliper-piston-pucks-reducing-brake-heat-and-fade-in-porsche-gt3-gt4-turbo/';
-const SEALS = 'https://web.archive.org/web/20250918051549/https://cityperformancecentre.com/products/girodisc-caliper-rebuild-kit-for-991-gt3-981-gt4-rear-34-34';
-const BREMBO = 'https://www.bremboparts.com/europe/en/catalogue/porsche-718-cayman-982-4-0-gt4-982810-982811/000137060-1';
-
-const PUBLISHED = [
-  ...['front', 'rear'].flatMap((axle) => ['kind', 'outerM', 'thicknessM', 'face', 'hat', 'material', 'calliper.kind'].map((f) => `${axle}.${f}`)),
-  'booster.kind', 'parking.kind', 'parking.shoes.layout', 'parking.pull.by', 'abs', 'esp',
-];
-/** Alike for the ceramic and the iron discs. */
-const PARTS_MAKERS = [
-  { url: PUCKS, fields: ['front.calliper.pistonsM', 'rear.calliper.pistonsM'], secondary: true },
-  { url: SEALS, fields: ['rear.calliper.pistonsM'], secondary: true },
-  { url: BREMBO, fields: ['parking.shoes.radiusM', 'parking.shoes.widthM'], secondary: true },
-] as const;
-const UNPUBLISHED = [
-  ...['front', 'rear'].flatMap((axle) => ['innerM', 'cheekM', 'vanes', 'padAreaM2', 'effectiveRadiusM', 'pad'].map((f) => `${axle}.${f}`)),
-  'circuits', 'booster.gain', 'booster.kneeN', 'master', 'pedalRatio', 'rearLimiter',
-  'parking.shoes.arcDeg', 'parking.shoes.pivotM', 'parking.shoes.armM', 'parking.shoes.lining',
-  'parking.pull.forceN', 'parking.pull.ratio', 'fluid', 'regen',
-];
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/brakes.ts';
 
 const SHARED = {
   circuits: 'front-rear',
@@ -71,12 +49,6 @@ export const BRAKES = brakeRecord({
     },
     ...SHARED,
   },
-  sources: [
-    { url: SPECS, fields: PUBLISHED },
-    { url: PRESS_KIT, fields: ['front.outerM', 'rear.outerM', 'front.material', 'rear.material', 'esp'] },
-    ...PARTS_MAKERS,
-  ],
-  unverified: UNPUBLISHED,
   options: [
     {
       id: 'iron',
@@ -91,19 +63,13 @@ export const BRAKES = brakeRecord({
         },
         ...SHARED,
       },
-      sources: [
-        { url: SPECS, fields: PUBLISHED },
-        { url: PRESS_KIT, fields: ['front.outerM', 'rear.outerM', 'front.calliper.kind', 'rear.calliper.kind', 'front.hat', 'rear.hat', 'esp'] },
-        ...PARTS_MAKERS,
-      ],
-      unverified: UNPUBLISHED,
     },
   ],
   // auto motor und sport drove at 6 °C, on tyres made for the summer, with the ceramic discs. autozeitung.de does not say
   // which its car had.
   measured: [
-    { fromKmh: 100, toKmh: 0, metres: 34.4, tyres: 'Michelin Pilot Sport Cup 2 N1', option: null, stop: null, url: 'https://www.auto-motor-und-sport.de/test/porsche-718-cayman-gt4-bremsentest/' },
-    { fromKmh: 100, toKmh: 0, metres: 33.9, tyres: null, option: null, stop: 'cold', url: 'https://www.autozeitung.de/porsche-718-cayman-gt4-test-198406.html' },
-    { fromKmh: 100, toKmh: 0, metres: 32.2, tyres: null, option: null, stop: 'warm', url: 'https://www.autozeitung.de/porsche-718-cayman-gt4-test-198406.html' },
+    { fromKmh: 100, toKmh: 0, metres: 34.4, tyres: 'Michelin Pilot Sport Cup 2 N1', option: null, stop: null },
+    { fromKmh: 100, toKmh: 0, metres: 33.9, tyres: null, option: null, stop: 'cold' },
+    { fromKmh: 100, toKmh: 0, metres: 32.2, tyres: null, option: null, stop: 'warm' },
   ],
-});
+}, statedOf(STATED, 'porsche-718-cayman-gt4'));

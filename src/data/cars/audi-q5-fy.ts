@@ -8,12 +8,14 @@
 // the years are ADAC's, which prints the maker's data: the 195 kW car of 4682 mm starts in 09/2020, and the 45 TFSI before
 // it was another car (180 kW, 4663 mm). The 12 V mild hybrid is not in the model.
 //
-// The road load is EPA's coast-down of the American 2021 car: 261 hp, the same seven speeds and the same 5.302 axle. EPA
+// The road load is EPA's coast-down of the American 2021 car: 261 hp and the same 5.302 axle, but not the same seven
+// speeds. Its list has the engine at 24.6 rpm per mph in top gear where this car's 0.433 gives 27.4, so the American top gear is
+// about 0.39. Only the coast-down is taken from it, in neutral, where the gears have no say. EPA
 // lists the test vehicle in two configurations without saying what tells them apart, 43.995 / 0.53907 / 0.019855 and
 // 42.174 / 0.53907 / 0.018166 (lbf, mph). The record takes the one whose air drag is nearest the sheet's Cd 0.31 on 2.64 m²,
 // the first; the Macan's record chooses the same way.
 //
-// NHTSA's stability factor of this body is 1.24 (src/data/drive-layouts.ts). The weight split is not published: 55 % is an
+// NHTSA's stability factor of this body is 1.24 for the model years 2018-2025. The weight split is not published: 55 % is an
 // estimate.
 
 import type { CarRecord } from '../../vehicle/car.ts';
@@ -29,7 +31,7 @@ export const CAR: CarRecord = {
   massKg: 1760,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.55, cgHeightM: null, wheelbaseM: 2.819, trackFrontM: 1.616, trackRearM: 1.609, inertia: null, seat: null },
+  body: { frontShare: 0.55, cgHeightM: 0.65, cgKnown: { method: 'ssf', factor: 1.24, ratedCar: 'Audi Q5 2018' }, wheelbaseM: 2.819, trackFrontM: 1.616, trackRearM: 1.609, inertia: null, seat: null },
   tyre: { size: '235/65 R17', id: 'street' },
   roadLoad: { a: 195.7, b: 5.364, c: 0.44194, source: 'EPA test car list MY2021 (21-tstcar-2022-04-15.xlsx): Q5, 2.0 L, 261 hp, 7-speed, 5.3 axle, vehicle MA7G-Q5, configuration 1' },
   aero: null,

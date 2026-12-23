@@ -6,6 +6,7 @@
 // frontal area.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-cayman-s-981',
@@ -18,7 +19,7 @@ export const CAR: CarRecord = {
   massKg: 1320,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.46, cgHeightM: null, wheelbaseM: 2.475, trackFrontM: 1.526, trackRearM: 1.54, inertia: null, seat: null },
+  body: { frontShare: 0.46, cgHeightM: CG_CLASS_M.sports, cgKnown: { method: 'class' }, wheelbaseM: 2.475, trackFrontM: 1.526, trackRearM: 1.54, inertia: null, seat: null },
   tyre: { size: '235/40 ZR19', sizeRear: '265/40 ZR19', id: 'street' },
   roadLoad: null,
   aero: null,

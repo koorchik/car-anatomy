@@ -41,7 +41,7 @@ export const resultsHtml = (): string => `<p class="gbx-mode-note">${t('пере
     <p class="note small">${t('Авто в лабораторії — модель KAIST: 1600 кг, шина 0,312 м, без опору руху. Двигун — справжній, з каталогу.')}</p>
   </div>`;
 
-export const dashHtml = (): string => `${engineColumnHtml('gbd-action')}
+export const dashHtml = (): string => `${engineColumnHtml('gbd-action', 'sound')}
     <section class="tacho-wrap gbx-tacho" id="gbd-tacho"></section>
     <section class="gbx-gears-col gbc-figures-col gbd-gears-col">
       <h4>${t('Передача')} <span id="gbd-gear"></span> <small id="gbd-waiting"></small></h4>

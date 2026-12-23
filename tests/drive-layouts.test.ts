@@ -108,39 +108,14 @@ describe("the section's cars", () => {
     // A car with motors has no engine of the catalogue: its power is what they give together.
     if ('motors' in power) expect(car.powerHp).toBe(Math.round(((power.motors.front?.maxKw ?? 0) + (power.motors.rear?.maxKw ?? 0)) * HP_PER_KW));
     else if (engine) expect(car.powerHp).toBe(engineFacts(engine)?.powerHp);
-    const h = car.cgHeight;
-    expect(h.m).toBeGreaterThan(0.4);
-    expect(h.m).toBeLessThan(0.8);
-    expect(h.ssf !== undefined).toBe(h.method === 'ssf');
-    if (record) {
-      expect(cgHeightOf(record)).toEqual(h);
-      // Measured is what the record holds, and nothing else is.
-      expect(h.method === 'measured').toBe(record.body.cgHeightM !== null);
-      if (h.method === 'measured') expect(h.m).toBe(record.body.cgHeightM);
-      // SSF = t/(2·h), on the mean track; the height is kept to a centimetre.
-      if (h.ssf) expect(Math.abs((record.body.trackFrontM + record.body.trackRearM) / 4 / h.ssf.factor - h.m)).toBeLessThan(0.005);
-    }
-  });
-
-  it("takes the STI's and the Model 3's factors from the rollover risks NHTSA publishes for cars of their bodies", () => {
-    // NHTSA's risk in a single-vehicle crash of a car that did not tip in the test, by its SSF: the curve its 43 factors
-    // from 0.92 to 1.83 and the ratings of the same cars lie on (docs/drivetrain-layout-model.md).
-    const risk = (ssf: number) => 1 / (1 + Math.exp(2.8891 + 1.1686 * Math.log(ssf - 0.9)));
-    expect(risk(1.12)).toBeCloseTo(0.246, 3); // Toyota 4Runner 2010-2013
-    expect(risk(1.44)).toBeCloseTo(0.103, 3); // Subaru Impreza WRX/STI 2012-2014
-    // The Model 3's 0.066 leaves two, 1.71 and 1.72, and they make one height to the centimetre.
-    const tesla = [1.71, 1.72];
-    expect(Array.from({ length: 100 }, (_, i) => (100 + i) / 100).filter((ssf) => Math.round(risk(ssf) * 1000) === 66)).toEqual(tesla);
-    const { cgHeight } = LAYOUT_CARS['tesla-model-3-lr-awd']!;
-    expect(tesla).toContain(cgHeight.ssf!.factor);
-    for (const ssf of tesla) expect(carBodyById('tesla-model-3-lr-awd')!.body.trackFrontM / 2 / ssf).toBeCloseTo(cgHeight.m, 2);
-    // The published 0.101, to its three decimals, leaves one factor of two decimals.
-    const fits = Array.from({ length: 100 }, (_, i) => (100 + i) / 100).filter((ssf) => Math.round(risk(ssf) * 1000) === 101);
-    expect(fits).toEqual([LAYOUT_CARS['subaru-wrx-sti-va']!.cgHeight.ssf!.factor]);
+    // Every section reads the record's height, so this one has none of its own to drift from it.
+    const { m, ...known } = cgHeightOf(record!);
+    expect({ m, known }).toEqual({ m: record!.body.cgHeightM, known: record!.body.cgKnown });
+    expect('cgHeight' in car).toBe(false);
   });
 
   it('puts the tall off-roader highest and the mid- and rear-engined cars lowest', () => {
-    const h = (id: string) => LAYOUT_CARS[id]!.cgHeight.m;
+    const h = (id: string) => cgHeightOf(carBodyById(id)!).m;
     const heights = (front: boolean) => Object.keys(LAYOUT_CARS).filter((id) => carById(id) && (carById(id)!.mount.position === 'front') === front).map(h);
     expect(Math.max(...heights(false))).toBeLessThan(Math.min(...heights(true)));
     expect(Math.max(...Object.keys(LAYOUT_CARS).map(h))).toBe(h('toyota-land-cruiser-100'));

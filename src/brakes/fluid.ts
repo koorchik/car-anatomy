@@ -16,27 +16,30 @@ import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { circuitOf, type BrakeFluid, type CircuitLayout } from './spec.ts';
 import { Celsius, M3 } from './units.ts';
 
-/** Least boiling points of FMVSS 116, °C: dry, and with WET_WATER in it. */
+/** Least boiling points of FMVSS 116, °C: dry, and with WET_WATER in it. @source brakes/fluid-minimum */
 export const BOILING: Readonly<Record<BrakeFluid['kind'], { dry: Celsius; wet: Celsius }>> = {
   'DOT 3': { dry: Celsius(205), wet: Celsius(140) },
   'DOT 4': { dry: Celsius(230), wet: Celsius(155) },
   'DOT 5.1': { dry: Celsius(260), wet: Celsius(180) },
 };
-/** Water in the standard's wet fluid, share of the mass. */
+/** Water in the standard's wet fluid, share of the mass. @source brakes/fluid-minimum */
 export const WET_WATER = 0.037;
+/** @source brakes/fluid-boiling */
 const WATER_BOILS = 100;
 
+/** @source brakes/fluid-boiling */
 export function boilingPoint(fluid: BrakeFluid): Celsius {
   const { dry, wet } = BOILING[fluid.kind];
   const share = (wet - WATER_BOILS) / (dry - WATER_BOILS);
   return (WATER_BOILS + (dry - WATER_BOILS) * share ** (Math.max(0, fluid.water) / WET_WATER)) as Celsius;
 }
 
-/** Vapour of one calliper by each kelvin over the boiling point, and the most of it, m³ at the atmosphere's pressure [estimates]. */
+/** Vapour of one calliper by each kelvin over the boiling point, and the most of it, m³ at the atmosphere's pressure [estimates]. @source brakes/fluid-vapour */
 export const VAPOUR_PER_K = 1e-6;
+/** @source brakes/fluid-vapour */
 export const VAPOUR_MAX = M3(20e-6);
 
-/** Vapour in one calliper whose fluid stands at a temperature. */
+/** Vapour in one calliper whose fluid stands at a temperature. @source brakes/fluid-vapour */
 export const vapourVolume = (temp: Celsius, boils: Celsius): M3 => Math.min(VAPOUR_MAX, VAPOUR_PER_K * Math.max(0, temp - boils)) as M3;
 
 /** The vapour of the four callipers in the two circuits, for HydraulicFaults.airM3. `temps` in the order of wheel-bus.ts. */

@@ -1,0 +1,9 @@
+{"searched":["design.rpmLimit","firing.order","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"searched":["design.fuel"],"read":"2026-12-23","note":"87 AKI is about RON 91, a US minimum; no European requirement was found.","near":["ford/ford-fiesta-2015-owners-manual"]}
+{"field":"design.bore","found":71.9,"unit":"mm","doc":"encyclopedia/en-ford-ecoboost-engine","quote":"Cylinder bore | 71.9 mm (2.83 in)","verdict":"weak","was":71.9,"read":"2026-12-23"}
+{"field":"design.stroke","found":82,"unit":"mm","doc":"encyclopedia/en-ford-ecoboost-engine","quote":"Piston stroke | 82.0 mm (3.23 in)","verdict":"weak","was":82,"read":"2026-12-23"}
+{"field":"design.compression","found":10,"unit":":1","doc":"encyclopedia/en-ford-ecoboost-engine","quote":"|V6 3.5: 10.0:1 (10.5:1 MY2017) | V6 3.0: 9.5:1","verdict":"weak","was":10,"read":"2026-12-23"}
+{"field":"powerHp","found":125,"unit":"PS","doc":"encyclopedia/en-ford-ecoboost-engine","quote":"123 hp (92 kW; 125 PS) at 6000 rpm, 125 lb⋅ft (170 N⋅m) at","verdict":"weak","was":125,"read":"2026-12-23"}
+{"field":"powerRpm","found":6000,"unit":"rpm","doc":"encyclopedia/en-ford-ecoboost-engine","quote":"123 hp (92 kW; 125 PS) at 6000 rpm, 125 lb⋅ft (170 N⋅m) at","verdict":"weak","was":6000,"read":"2026-12-23"}
+{"field":"torqueNm","found":170,"unit":"N·m","doc":"encyclopedia/en-ford-ecoboost-engine","quote":"Both versions deliver a maximum of 170 N⋅m (125 lbf⋅ft) from 1,400 to 4,500 rpm, whereas higher","verdict":"weak","was":170,"read":"2026-12-23"}
+{"field":"torqueRpm","found":1400,"unit":"rpm","doc":"encyclopedia/en-ford-ecoboost-engine","quote":"Both versions deliver a maximum of 170 N⋅m (125 lbf⋅ft) from 1,400 to 4,500 rpm, whereas higher","verdict":"weak","was":1400,"read":"2026-12-23"}

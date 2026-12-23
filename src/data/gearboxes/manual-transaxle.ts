@@ -131,9 +131,9 @@ const PORSCHE_992_CARRERA_T: GearboxRecord = {
 
 // The LuAZ-969M's box (stage V4b): the two-shaft box of the rear-engined Zaporozhets turned round to stand behind an
 // engine ahead of the front axle, with a creeper and the rear drive's dog in a case of their own at the back. The
-// published figures are the 969A's, from the chief designer's articles, the creeper's 7.2 beside them in the same table.
-// Ukrainian Wikipedia prints the 969M's own to three places (3.8, 2.118, 1.409, 0.964, reverse 4.156, creeper 7.2), and
-// the teeth are picked to give both sets: 36/17, 31/22 and 27/28 are the fractions behind those decimals.
+// published figures are the plant's (repair manual, 1983, p. 4; owner's manual, 1989, p. 6), the same five as in the
+// ZAZ-968M's manual, and the teeth are picked to give them: 36/17, 31/22 and 27/28 are the fractions behind 2.118,
+// 1.409 and 0.964.
 const LUAZ_969M: GearboxRecord = {
   id: 'manual-transaxle/luaz-969m',
   name: GEARBOX_PAGE_NAMES['manual-transaxle/luaz-969m']!,
@@ -166,17 +166,16 @@ const LUAZ_969M: GearboxRecord = {
       meshEfficiency: 0.99,
     },
   },
-  published: { ratios: [3.8, 2.12, 1.41, 0.96], reverse: 4.15, crawler: 7.2, ratedTorqueNm: null, centreMm: null, finalDrive: 4.125 },
+  published: { ratios: [3.8, 2.118, 1.409, 0.964], reverse: 4.156, crawler: 7.2, ratedTorqueNm: null, centreMm: null, finalDrive: 4.125 },
   verifyNote:
-    'Передаточні числа 3,8 / 2,12 / 1,41 / 0,96, задній хід 4,15 і головна передача 4,125 — зі статей головного конструктора ЛуАЗ Л. Переля (1975, 1978). Вони описують коробку ЛуАЗ-969А, яку успадкував ЛуАЗ-969М. ' +
-    'Для самого ЛуАЗ-969М українська Вікіпедія наводить ті самі передачі точніше, 2,118 / 1,409 / 0,964, задній хід 4,156 і знижувальну 7,2, але заводського джерела саме для нього ми не знайшли. ' +
+    'Передаточні числа 3,8 / 2,118 / 1,409 / 0,964, задній хід 4,156, знижувальна 7,2 і головна передача 4,125 — із заводських посібників ЛуАЗ-969М: з ремонту (1983) та з експлуатації (1989). ' +
     'Зубці, модулі, кути нахилу й міжосьова відстань — наша реконструкція, що дає ці числа. ' +
-    'У справжній коробці знижувальна передача має кілька зачеплень у власному картері позаду; скільки там зубців, не опубліковано, тож у моделі це одна пара 10/72 з тим самим числом. ' +
-    'За описом синхронізатори є на всіх чотирьох передачах, а задній хід і знижувальну вмикають без них, стоячи. ' +
+    'У справжній коробці знижувальна передача має кілька зачеплень у власному картері позаду; скільки там зубців, ми не знайшли, тож у моделі це одна пара 10/72 з тим самим числом. ' +
+    'За посібником синхронізатори є на всіх чотирьох передачах, а задній хід і знижувальну вмикають без них, стоячи, і знижувальну лише разом із заднім мостом. ' +
     'Головну пару справжнього авто зроблено зі спіральними зубцями, ми намалювали її прямозубою. ' +
     'Ще множать момент колісні редуктори 1,294: вони стоять біля маточин, тож у числах коробки їх немає, але швидкості в таблиці їх ураховують. ' +
     'Порядок муфт, ширини вінців і місце диференціала — оцінка.',
-  sources: ['https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969%D0%9C'],
+  sources: ['https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m', 'https://ride-classic.com/library/instrukciya-luaz-969m'],
   unverified: ['teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'crawler', 'sleeves', 'final.teeth', 'final.module', 'final.shift', 'final.side'],
 };
 

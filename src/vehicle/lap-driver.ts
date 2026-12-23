@@ -23,6 +23,8 @@
 //   declutch to brake, so on a driven wheel the engine's drag and inertia pull through the halfshaft on top of the
 //   brake: the limit counts that torque, and a wheel past ABS_SLIP of slip has its brake let go for a step, as an ABS
 //   does, since a locked tyre slides at less than its peak and would stay locked (a V12 in the Civic locked its fronts).
+// - Brakes that heat (brake-feel.ts, brakes plan, stage B7a): the driver presses for the force that cold brakes would
+//   give, harder as less comes, and once the whole pedal does not bring the plan's deceleration, brakes earlier.
 // - Gears: up at the quasi-static model's shift speed, down when the gear below would turn the engine at most
 //   DOWN_SHARE of its own shift speed. The auto clutch shifts; the driver lifts for an upshift and the rev matching blips
 //   a downshift.
@@ -35,11 +37,13 @@
 // No DOM, nothing allocated per step.
 
 import type { ManualControl } from '../drivetrain/control/manual.ts';
-import type { CrankInput, EngineRequest } from '../engine/load.ts';
+import { readRequest, REQUEST_SIZE, writeRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
+import type { Newtons } from '../shared/units.ts';
 import type { PathPoint } from '../suspension/driver.ts';
+import { BrakeFeel } from './brake-feel.ts';
 import type { RoadChassis } from './road-chassis.ts';
 import { LapSplit } from './lap-split.ts';
-import { lateralPeakN, longitudinalPeakN, type LongitudinalTyre } from './tyre.ts';
+import { brakingSet, lateralPeakN, longitudinalPeakN, type LongitudinalTyre } from './tyre.ts';
 import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
 export interface LapDriverSpec {
@@ -105,6 +109,16 @@ const PRESSED = 0.02;
  *  past the lap's middle third since the line, so backing over the line and driving on is no lap. */
 const LINE_M = 40;
 
+/** The brakes under the driver's foot when they are the car's own (src/brakes/live.ts): what the foot knows of them cold. */
+export interface FootBrakes {
+  /** The pedal, 0 … 1, for a force at the road. */
+  pedalFor(force: Newtons): number;
+  /** And back: the force at the road of a pedal, 0 … 1. */
+  forceAt(pedal: number): Newtons;
+  /** The car's own anti-lock works under the foot. */
+  readonly trembles: boolean;
+}
+
 const PHASE_NAMES = ['idle', 'drive', 'visitor'] as const;
 export type LapDriverPhase = (typeof PHASE_NAMES)[number];
 
@@ -145,8 +159,9 @@ export class LapDriver {
   backOff = 1;
   /** The driver's speed at each sample of the track, m/s (plan()). */
   readonly plan: Float32Array;
-  /** The pace the plan was worked out for, and the plan's lap time at it, s. */
+  /** The pace the plan was worked out for, the deceleration it counted on, m/s², and the plan's lap time, s. */
   private planned = Number.NaN;
+  private plannedGive = Number.NaN;
   planLapS = 0;
   /** What the tyres allow, read off the wheels' bus right after a step (afterStep), as in launch-driver.ts. */
   private grip = Number.POSITIVE_INFINITY;
@@ -158,13 +173,21 @@ export class LapDriver {
   /** The time of the step under way, s (beforeControl's), for afterStep. */
   private time = 0;
 
-  constructor(spec: LapDriverSpec, road: RoadChassis) {
+  /** What the driver has learned of brakes that heat; null on a car without them, whose brakes always give the same. */
+  readonly feel: BrakeFeel | null;
+  private readonly brakes: FootBrakes | null;
+  /** The limit of the tyres has cut the pedal's torque in the last step. */
+  private trembles = false;
+
+  constructor(spec: LapDriverSpec, road: RoadChassis, brakes: FootBrakes | null = null) {
     if (!road.track) throw new Error('lap driver: the road has no track');
     this.spec = spec;
     this.road = road;
     this.pace = spec.pace;
     this.plan = new Float32Array(spec.v.length);
     this.split = new LapSplit(spec.v, road.track.spec.ds, road.track.spec.length);
+    this.brakes = brakes;
+    this.feel = brakes && new BrakeFeel();
     this.replan();
   }
 
@@ -176,8 +199,10 @@ export class LapDriver {
 
   /** Works the plan out for the pace now, in place (see the head of the file). */
   private replan(): void {
-    if (this.planned === this.pace) return;
+    const give = this.feel?.give ?? Number.POSITIVE_INFINITY;
+    if (this.planned === this.pace && this.plannedGive === give) return;
     this.planned = this.pace;
+    this.plannedGive = give;
     const { v, kappa, lateralLimit, brakeDecel } = this.spec;
     const plan = this.plan;
     const n = v.length;
@@ -191,7 +216,7 @@ export class LapDriver {
       plan[i] = Math.min(pace * v[i]!, corner);
     }
     // Braking into each corner: twice round the loop, so the braking for the first corner reaches back over the line.
-    const b = 2 * pace * pace * brakeDecel * ds;
+    const b = 2 * Math.min(pace * pace * brakeDecel, give) * ds;
     for (let pass = 0; pass < 2; pass++) {
       for (let i = n - 1; i >= 0; i--) {
         const next = plan[(i + 1) % n]!;
@@ -323,6 +348,7 @@ export class LapDriver {
     let throttle = 0;
     let brake = 0;
     if (asked >= -COAST) throttle = Math.min(1, Math.max(0, (sp.massKg * Math.max(0, asked)) / Math.max(1, driveMaxN)));
+    else if (this.brakes) brake = this.brakes.pedalFor((this.feel!.effort * sp.massKg * -asked) as Newtons);
     else brake = Math.min(1, Math.max(0, (sp.massKg * -asked) / Math.max(1, brakeMaxN)));
     // The integral grows only while the pedals are free to answer it.
     const free = (throttle > 0 && throttle < 1) || (brake > 0 && brake < 1) || (throttle === 0 && brake === 0);
@@ -336,6 +362,12 @@ export class LapDriver {
       if (backwards) brake = 0.5;
     }
     this.throttle = throttle;
+    if (this.feel) {
+      const own = brake > 0 && !visitorGas && !visitorBrake && asked < -COAST;
+      const { massKg } = sp;
+      if (own) this.feel.press(this.brakes!.forceAt(brake) / massKg, -road.ax, this.trembles || this.brakes!.trembles, dt);
+      else if (this.feel.release(this.brakes!.forceAt(1) / massKg, sp.brakeDecel * this.pace * this.pace, -road.ax, dt)) this.replan();
+    }
     if (visitorGas || visitorBrake) {
       this.phase = 'visitor';
       control.brake = this.visitorBrake;
@@ -352,7 +384,18 @@ export class LapDriver {
 
   /** After control.step: each wheel's brake held at what its tyre has left (the ideal ABS limit). */
   afterControl(bus: WheelBus): void {
-    for (let i = 0; i < WHEELS; i++) if (bus.brakeNm[i]! > this.brakeCap[i]!) bus.brakeNm[i] = this.brakeCap[i]!;
+    this.trembles = false;
+    for (let i = 0; i < WHEELS; i++) {
+      if (bus.brakeNm[i]! <= this.brakeCap[i]!) continue;
+      bus.brakeNm[i] = this.brakeCap[i]!;
+      this.trembles = true;
+    }
+  }
+
+  /** The share of the plan's braking that the driver still counts on: 1 while the brakes give what is asked. */
+  get counted(): number {
+    const full = this.spec.brakeDecel * this.pace * this.pace;
+    return this.feel ? Math.min(1, this.feel.give / full) : 1;
   }
 
   /**
@@ -378,7 +421,7 @@ export class LapDriver {
     const radius = (bus.rEff[sp.driven[0]!]! + bus.rEff[sp.driven[1]!]!) / 2;
     this.grip = (force * radius) / (this.ratio(control, k) * g.efficiency);
     for (let i = 0; i < WHEELS; i++) {
-      const cap = tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
+      const cap = this.road.brakingMu(i, bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
       const r = bus.rEff[i]!;
       const vx = bus.vx[i]!;
       const locking = vx > 1 && bus.omega[i]! * r < (1 - ABS_SLIP) * vx;
@@ -392,7 +435,8 @@ export class LapDriver {
       const fz = bus.fz[i]!;
       if (!(fz > 0)) continue;
       const mu = bus.surfaceMu[i]!;
-      const { set } = this.road.car.tyres[i < 2 ? 0 : 1];
+      const tyreOf = this.road.car.tyres[i < 2 ? 0 : 1];
+      const set = bus.fx[i]! < 0 ? brakingSet(tyreOf) : tyreOf.set;
       const x = bus.fx[i]! / longitudinalPeakN(set, fz, 0, mu);
       const y = bus.fy[i]! / lateralPeakN(set, fz, 0, mu);
       usage = Math.max(usage, Math.sqrt(x * x + y * y));
@@ -412,7 +456,7 @@ export class LapDriver {
     return this.spec.lapTimeS / this.pace;
   }
 
-  static readonly SNAPSHOT = 18 + WHEELS + LapSplit.SNAPSHOT;
+  static readonly SNAPSHOT = 19 + WHEELS + REQUEST_SIZE + LapSplit.SNAPSHOT + BrakeFeel.SNAPSHOT;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = this.pace;
@@ -434,7 +478,11 @@ export class LapDriver {
     out.set(this.brakeCap, o + 16);
     out[o + 16 + WHEELS] = this.halfway ? 1 : 0;
     out[o + 17 + WHEELS] = this.time;
-    this.split.snapshot(out, o + 18 + WHEELS);
+    writeRequest(this.request, out, o + 18 + WHEELS);
+    const rest = o + 18 + WHEELS + REQUEST_SIZE;
+    this.split.snapshot(out, rest);
+    out[rest + LapSplit.SNAPSHOT] = this.trembles ? 1 : 0;
+    this.feel?.snapshot(out, rest + LapSplit.SNAPSHOT + 1);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -454,10 +502,14 @@ export class LapDriver {
     this.throttle = from[o + 13]!;
     this.grip = from[o + 14]!;
     this.backOff = from[o + 15]!;
+    const rest = o + 18 + WHEELS + REQUEST_SIZE;
+    this.trembles = from[rest + LapSplit.SNAPSHOT] === 1;
+    this.feel?.restore(from, rest + LapSplit.SNAPSHOT + 1);
     this.replan();
     this.brakeCap.set(from.subarray(o + 16, o + 16 + WHEELS));
     this.halfway = from[o + 16 + WHEELS] === 1;
     this.time = from[o + 17 + WHEELS]!;
-    this.split.restore(from, o + 18 + WHEELS);
+    readRequest(this.request, from, o + 18 + WHEELS);
+    this.split.restore(from, rest);
   }
 }

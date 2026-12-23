@@ -19,6 +19,7 @@ const SECTIONS: Record<string, string> = {
   engines: 'src/ui/engines/load.ts',
   gearboxes: 'src/ui/gearboxes/load.ts',
   suspensions: 'src/ui/suspensions/load.ts',
+  tyres: 'src/ui/tyres/load.ts',
   brakes: 'src/ui/brakes/load.ts',
   car: 'src/ui/car/load.ts',
 };

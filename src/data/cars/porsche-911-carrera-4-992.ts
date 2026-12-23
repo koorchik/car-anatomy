@@ -26,6 +26,7 @@
 // say that this car was sold with it.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-911-carrera-4-992',
@@ -38,7 +39,7 @@ export const CAR: CarRecord = {
   massKg: 1555,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.38, cgHeightM: null, wheelbaseM: 2.45, trackFrontM: 1.591, trackRearM: 1.557, inertia: null, seat: null },
+  body: { frontShare: 0.38, cgHeightM: CG_CLASS_M.sports, cgKnown: { method: 'class' }, wheelbaseM: 2.45, trackFrontM: 1.591, trackRearM: 1.557, inertia: null, seat: null },
   tyre: { size: '235/40 ZR19', sizeRear: '295/35 ZR20', id: 'street' },
   roadLoad: { a: 198, b: 6.66, c: 0.32789, source: 'EPA test car list MY2023 (23-testcar-2024-05-17_0.xlsx): 911 Carrera 4, 3.0 L, PDK, vehicle FE-992-PDK-21' },
   aero: null,

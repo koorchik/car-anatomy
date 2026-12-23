@@ -56,19 +56,19 @@ const signed = (v: number, digits: number): string => {
 /** The panel's part of the scene, under the readout of the travel. */
 export const travelControlsHtml = (): string => `<section class="susp-travel-controls">
       <dl class="susp-numbers susp-travel-numbers-phone" id="susp-travel-numbers-phone"></dl>
-      <label class="susp-ctl" id="susp-sweep-row" hidden>
+      <label class="susp-ctl" id="susp-sweep-row" hidden for="susp-sweep">
         <span class="susp-ctl-head"><span>${t('Кут осі хитання')}</span><output id="susp-sweep-value" for="susp-sweep"></output></span>
         <input type="range" id="susp-sweep" min="0" max="90" step="1" value="0" />
       </label>
       <p class="susp-caption" id="susp-sweep-caption" hidden></p>
       <button type="button" class="btn" id="susp-lower" aria-pressed="false">${t('Занизити на 40 мм')}</button>
       <p class="susp-caption" id="susp-lower-caption"></p>
-      <label class="susp-ctl" id="susp-tie-row">
+      <label class="susp-ctl" id="susp-tie-row" for="susp-tie">
         <span class="susp-ctl-head"><span>${t('Висота внутрішнього шарніра тяги')}</span><output id="susp-tie-value" for="susp-tie"></output></span>
         <input type="range" id="susp-tie" min="${-TIE_PAD_MM}" max="${TIE_PAD_MM}" step="1" value="0" />
       </label>
       <p class="susp-caption" id="susp-tie-caption"></p>
-      <label class="susp-ctl" id="susp-rack-row">
+      <label class="susp-ctl" id="susp-rack-row" for="susp-rack">
         <span class="susp-ctl-head"><span>${t('Кермо')}</span><output id="susp-rack-value" for="susp-rack"></output></span>
         <input type="range" id="susp-rack" min="-1" max="1" step="0.01" value="0" />
       </label>

@@ -17,7 +17,7 @@ import { SystemsView } from '../systems-view.ts';
 import type { ValveReadout } from '../valve-readout.ts';
 import { DYNO, FORCES, VALVES } from './chunks.ts';
 import { $ } from './dom.ts';
-import { enginesPage, featureQuery, LAYER_IDS, routeLayers } from './routes.ts';
+import { featureQuery, isToolPage, LAYER_IDS, routeForces, routeLayers } from './routes.ts';
 import type { EnginesSection } from './section.ts';
 import { OVERVIEW_MODE } from './title.ts';
 
@@ -49,7 +49,9 @@ export class EngineFeatures {
     this.forcesSwitch = forcesToggle(slots.tools.parent);
     // Once the arrows' code is here it listens to the switch itself.
     this.forcesSwitch.addEventListener('change', () => {
-      if (!this.balance) void this.loadForces().then((balance) => balance.show(this.forcesSwitch.checked));
+      if (this.balance) return;
+      void this.loadForces().then((balance) => balance.show(this.forcesSwitch.checked));
+      this.toRoute();
     });
     this.systems = new SystemsView($('systems-tool'), $('systems-readout'), {
       wantXray: () => view.set('xray'),
@@ -61,8 +63,8 @@ export class EngineFeatures {
       },
       markers: (markers) => section.dash.firing.setMarkers(markers),
       switched: () => this.toRoute(),
-      // The readout is a status card (section.ts); the oil page has its own summary instead.
-      showReadout: (on) => section.cards.systems.show(on && !section.sump?.on),
+      // The readout is a status card (section.ts); the tool pages have their own words instead.
+      showReadout: (on) => section.cards.systems.show(on && !section.sump?.on && !section.cylinder?.on),
       // Out of the card, which the oil page hides while the oil's warnings still have to be heard.
       placeLive: (live) => slots.status.add(live),
     });
@@ -78,12 +80,12 @@ export class EngineFeatures {
   }
 
   /**
-   * What an address of the catalogue or the designer asks of the features: the dyno (`m=dyno`) and the layers
-   * (`l=oil,coolant`). An address that does not mention them changes nothing, so the dyno and the layers stay on from
-   * one engine to the next as they always did; then the address is rewritten in place to say what is on.
+   * What an address of the catalogue or the designer asks of the features: the dyno (`m=dyno`), the layers and
+   * the inertia forces (`l=oil,coolant,forces`). An address that does not mention them changes nothing, so they stay on
+   * from one engine to the next as they always did; then the address is rewritten in place to say what is on.
    */
   fromRoute(route: Route): void {
-    if (enginesPage(route) === 'sump') return;
+    if (isToolPage(route)) return;
     const layers = routeLayers(route);
     // 'Overview' among the modes asks for the dyno off; the address is rewritten without it below.
     if (route.query.m === OVERVIEW_MODE) {
@@ -93,6 +95,8 @@ export class EngineFeatures {
     this.applying = true;
     try {
       if (layers) for (const id of LAYER_IDS) if (layers.includes(id) !== this.systems.isOn(id)) this.systems.toggle(id, false);
+      const forces = routeForces(route);
+      if (forces !== null) this.setForces(forces);
     } finally {
       this.applying = false;
     }
@@ -101,8 +105,8 @@ export class EngineFeatures {
       void this.loadDyno().then((dyno) => {
         const asked = this.dynoAsked === route;
         this.dynoAsked = null;
-        // A later address, another section or the oil page came first: theirs is the say.
-        if (asked && !this.section.away && enginesPage(this.section.ctx.router.current) !== 'sump') dyno.setActive(true);
+        // A later address, another section or a tool page came first: theirs is the say.
+        if (asked && !this.section.away && !isToolPage(this.section.ctx.router.current)) dyno.setActive(true);
         this.toRoute();
       });
     }
@@ -123,8 +127,8 @@ export class EngineFeatures {
     const s = this.section;
     const { router } = s.ctx;
     const route = router.current;
-    if (this.applying || s.away || route.section !== 'engines' || enginesPage(route) === 'sump') return;
-    router.replace({ query: { ...route.query, ...featureQuery(this.dynoShown, this.systems.shown) } });
+    if (this.applying || s.away || route.section !== 'engines' || isToolPage(route)) return;
+    router.replace({ query: { ...route.query, ...featureQuery(this.dynoShown, this.systems.shown, this.forcesOn) } });
     // The modes' addresses carry the layers and say which mode is on.
     s.publishTitle();
   }
@@ -184,6 +188,7 @@ export class EngineFeatures {
     const app = slots.root;
     const balance = new BalancePanel(slots.tools.parent, app, this.forcesSwitch, s.ctx.view);
     this.balance = balance;
+    balance.changed = () => this.toRoute();
     // The valve gear's labels stay after the card, as they were when both were made at the start.
     if (this.valves) app.append(this.valves.element);
     if (s.model) {

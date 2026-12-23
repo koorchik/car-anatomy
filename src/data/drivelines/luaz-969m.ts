@@ -3,18 +3,18 @@
 // no differential between the two, and another lever locks the rear differential. Each wheel has a pair of spur gears in
 // its hub, 1.294, which lifts the axles and the case over the ground and takes that much torque off the halfshafts.
 //
-// The final drives (spiral bevel, 4.125 at both ends), the hub gears, the bevel differentials with two planets and the
-// rear shaft are from the articles of the plant's chief designer, L. Perel (1975 on the 969A, 1978 on the 969M; how the
-// site cites them: docs/research/drivetrains.md, 7.5). Ukrainian Wikipedia describes the same layout: the rear drive by a
-// torsion shaft in a tube on three bearings, one lever for the rear axle and the creeper gear, the sleeve that locks a
-// side gear of the rear differential to its case. How the rear axle is joined was not published in either; the core
-// takes a dog, which holds as a sleeve on splines does.
+// The final drives (spiral bevel, 4.125 at both ends), the hub gears, the bevel differentials with two planets, the lock
+// at the rear and the torsion shaft in a tube on three bearings are the plant's own figures (repair manual, 1983, p. 4;
+// owner's manual, 1989, pp. 6-7). The rear axle joins by a gear that slides on splines of its hub onto a toothed ring of
+// the gearbox's output shaft (repair manual, chapter IV), which is a dog clutch; the owner's manual asks for a standing
+// car to move it, for the creeper only with the rear axle in, and for the rear axle out on a hard road.
 //
-// In the car the creeper goes in only with the rear axle engaged. The sizes below are estimates: a 190 mm clutch
-// (single dry plate with six springs), a solid rear shaft of 20 mm over 1.1 m, which is soft because it is a torsion
-// shaft; halfshafts of 22 mm; a 13″ wheel with its drum and hub gear 0.8 kg·m². The side gears stand 0.12 m off the
-// centre line and, above the wheel centres by the hub gears' centre distance, 0.37 m over the road: the lowest point
-// of the car, 280 mm up, is then under the case.
+// The clutch is the MeMZ-968's (repair manual), whose disc is 190 mm across (owner's manual of the ZAZ-968M, 1984); its
+// six springs press 50.5-56.5 kgf each when compressed as fitted, 3150 N together. The inner edge of its linings, the
+// shafts and the wheel are estimates: a solid rear shaft of 20 mm over 1.1 m, which is soft because it is a torsion
+// shaft; halfshafts of 22 mm between 25 mm seats (all four are alike); a 13″ wheel with its drum and hub gear
+// 0.8 kg·m². The side gears stand 0.12 m off the centre line and, above the wheel centres by the hub gears' centre
+// distance, 0.37 m over the road: the lowest point of the car, 280 mm up, is then under the case.
 
 import type { Driveline, DrivenAxle } from '../../drivetrain/driveline-record.ts';
 
@@ -37,7 +37,7 @@ export const LUAZ_969M: Driveline = {
   // Splined couplings, no universal joints: both ends are fixed to the body with the tube between them.
   rear: axle({ tubeOuterMm: 20, tubeWallMm: 10, couplingNmPerRad: null, ujoints: 0, centreBearing: true, lengthM: 1.1 }, true),
   brake: null,
-  clutch: { outerMm: 190, innerMm: 130, clampN: null },
+  clutch: { outerMm: 190, innerMm: 130, clampN: 3150 },
   wheelInertia: 0.8,
   driveline: {
     diffOutputs: { front: [0, 0.12, 0.37], rear: [-1.8, 0.12, 0.37] },
@@ -49,17 +49,19 @@ export const LUAZ_969M: Driveline = {
       ],
     },
   },
-  sources: ['https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969%D0%9C', 'https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969'],
+  sources: [
+    'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
+    'https://ride-classic.com/library/instrukciya-luaz-969m',
+    'https://ride-classic.com/sites/default/files/books/2020-09/3a3968m.pdf',
+  ],
   unverified: [
-    'link.kind',
-    'link.engaged',
     'front.finalDrive.teeth',
     'rear.finalDrive.teeth',
     'front.shaft',
     'rear.shaft',
     'front.halfshaft',
     'rear.halfshaft',
-    'clutch',
+    'clutch.innerMm',
     'wheelInertia',
     'driveline.diffOutputs',
     'driveline.propshaft',

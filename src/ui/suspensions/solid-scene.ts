@@ -101,15 +101,15 @@ const deg = (rad: number): string => `${signed(rad / DEG, 2)}°`;
 const mm = (m: number, digits = 0): string => t('{value} мм', { value: signed(m * 1000, digits) });
 
 /** The scene's sliders under the stage. */
-export const solidToolsHtml = (): string => `<label class="tool susp-solid-tool susp-only-axle">
+export const solidToolsHtml = (): string => `<label class="tool susp-solid-tool susp-only-axle" for="susp-solid-roll">
       <span class="tool-label">${t('Крен кузова')}: <output id="susp-solid-roll-value" for="susp-solid-roll"></output></span>
       <input type="range" id="susp-solid-roll" min="${SOLID_ROLL_DEG[0]}" max="${SOLID_ROLL_DEG[1]}" step="0.5" value="0" />
     </label>
-    <label class="tool susp-solid-tool susp-only-axle">
+    <label class="tool susp-solid-tool susp-only-axle" for="susp-solid-heave">
       <span class="tool-label">${t('Підйом обох коліс')}: <output id="susp-solid-heave-value" for="susp-solid-heave"></output></span>
       <input type="range" id="susp-solid-heave" min="${SOLID_HEAVE_MM[0]}" max="${SOLID_HEAVE_MM[1]}" step="5" value="0" />
     </label>
-    <label class="tool susp-solid-tool susp-only-axle">
+    <label class="tool susp-solid-tool susp-only-axle" for="susp-solid-bump">
       <span class="tool-label">${t('Горб під лівим колесом')}: <output id="susp-solid-bump-value" for="susp-solid-bump"></output></span>
       <input type="range" id="susp-solid-bump" min="${SOLID_BUMP_MM[0]}" max="${SOLID_BUMP_MM[1]}" step="5" value="0" />
     </label>`;
@@ -139,7 +139,7 @@ export const solidPanelHtml = (): string => `<section class="susp-solid-controls
           ${SOLID_LOCATORS.map((l) => `<button type="button" data-v="${l}" aria-pressed="false">${locatorLabel(l)}</button>`).join('')}
         </div>
       </div>
-      <label class="susp-ctl" id="susp-solid-upper-ctl">
+      <label class="susp-ctl" id="susp-solid-upper-ctl" for="susp-solid-upper">
         <span class="susp-ctl-head"><span>${t('Нахил верхніх тяг')}</span><output id="susp-solid-upper-value" for="susp-solid-upper"></output></span>
         <input type="range" id="susp-solid-upper" min="${SOLID_UPPER_DEG[0]}" max="${SOLID_UPPER_DEG[1]}" step="0.5" />
       </label>

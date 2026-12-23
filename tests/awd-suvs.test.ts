@@ -26,12 +26,13 @@ import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { dctFrame } from '../src/drivetrain/layouts/dct.ts';
 import { createLoad } from '../src/engine/loads.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { drivingMassKg, tyreRadiiM } from '../src/vehicle/car.ts';
 import type { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
+import { linksIn } from './source-links-in.ts';
 
 const Q5_8R = 'audi-q5-8r';
 const Q5_FY = 'audi-q5-fy';
@@ -101,13 +102,16 @@ describe('the records', () => {
         const value = path.split('.').reduce<unknown>((v, key) => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined), record);
         expect(value, path).not.toBeUndefined();
       }
-      for (const url of record.sources) expect(url).toMatch(/^https:\/\//);
+      for (const url of linksIn(record.sources)) expect(url).toMatch(/^https:\/\//);
     }
   });
 
   it('what no maker publishes stays marked', () => {
-    for (const id of [Q5_FY, MACAN]) expect(lineOf(id).unverified).toEqual(expect.arrayContaining(['link.coupling.maxNm', 'link.coupling.lagS', 'driveline.frontShaft']));
-    expect(lineOf(MACAN).unverified).toContain('front.finalDrive');
+    for (const id of [Q5_FY, MACAN]) expect(lineOf(id).unverified).toEqual(expect.arrayContaining(['link.coupling.lagS', 'driveline.frontShaft']));
+    expect(lineOf(MACAN).unverified).toEqual(expect.arrayContaining(['front.finalDrive', 'link.coupling.maxNm']));
+    // Audi's service programme gives the Q5's: "VTK080 = Coupling with 800 Nm coupling torque".
+    expect(lineOf(Q5_FY).link).toMatchObject({ coupling: { maxNm: 800 } });
+    expect(lineOf(Q5_FY).unverified).not.toContain('link.coupling.maxNm');
     expect(carById(Q5_8R)!.unverified).toEqual(expect.arrayContaining(['roadLoad', 'body.frontShare', 'dimensions.profile']));
   });
 
@@ -156,7 +160,7 @@ describe('the records', () => {
   });
 
   it('the centre of mass: from NHTSA’s factor for the Q5s, the class’s for the Macan', () => {
-    expect(IDS.map((id) => LAYOUT_CARS[id]!.cgHeight.method)).toEqual(['ssf', 'ssf', 'class']);
+    expect(IDS.map((id) => cgHeightOf(carById(id)!).method)).toEqual(['ssf', 'ssf', 'class']);
     expect(IDS.map((id) => LAYOUT_CARS[id]!.compared)).toEqual([false, false, false]);
     for (const id of IDS) {
       const design = k2ChassisDesign(id)!;

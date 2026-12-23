@@ -5,7 +5,7 @@
 //
 // The description is compact and close to what a drawing or a parts list gives; layshaftSpec() expands it into the
 // GearboxSpec the core derives everything from. Each pair has its own module: real boxes use a coarser module on
-// first and reverse, and the main pairs of one case differ too (research §3.2). The helix angle of every pair
+// first and reverse, and one module rarely suits every pair of a shared centre distance (research §3.2). The helix angle of every pair
 // follows from the shared centre distance, its module, its teeth and its profile shift.
 
 import { centreDistance, gearGeometry, helixForCentre } from '../gear-geometry.ts';

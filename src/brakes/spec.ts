@@ -11,7 +11,10 @@ import type { Deg, M, M2, N, Pa, Plain } from './units.ts';
 /** How the rubbing faces are worked: holes, blind dimples or grooves. */
 export type DiscFace = 'plain' | 'drilled' | 'dimpled' | 'grooved';
 export type DiscMaterial = 'iron' | 'carbon-ceramic';
-/** Pads by their use, and the lining of a drum's shoes; their cold friction stands in friction.ts. */
+/**
+ * Pads by their use, and the lining of a drum's shoes; their cold friction stands in friction.ts. A street pad is the
+ * one its maker sells for a road car's disc, so on a carbon-ceramic disc it is another compound than on an iron one.
+ */
 export type PadCompound = 'street' | 'track-day' | 'race' | 'lining';
 
 export interface Calliper {
@@ -113,8 +116,10 @@ export type Booster =
 export type CircuitLayout = 'front-rear' | 'diagonal';
 export type CircuitIndex = 0 | 1;
 
-/** A valve in the rear lines: above the knee the rear pressure grows by `slope` of the front's. */
+/** What holds the rear pressure back: above the knee it grows by `slope` of the front's. */
 export interface RearLimiter {
+  /** A valve in the rear lines when left out; a spring between the pedal and the rear circuit's own master cylinder. */
+  by?: 'pedal-spring';
   kneePa: Pa;
   slope: number;
 }
@@ -163,6 +168,7 @@ export interface SpecProblem {
 /**
  * What is impossible about a spec, an empty list for a sound one. It repairs nothing: the designer's resolve moves
  * values, this only says which cannot stand. Bounds are those of road cars, wide.
+ * @source brakes/spec-limits
  */
 export function specProblems(spec: BrakeSpec): SpecProblem[] {
   const out: SpecProblem[] = [];

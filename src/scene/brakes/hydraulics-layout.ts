@@ -300,7 +300,7 @@ export function bent(corners: readonly V3[], r: number): V3[] {
 
 export const lengthOf = (points: readonly V3[]): number => points.reduce((sum, p, i) => (i ? sum + p.distanceTo(points[i - 1]!) : 0), 0);
 
-function piece(circuit: CircuitIndex, channel: LineChannel, points: V3[], r: number, more: Partial<LinePiece> = {}): LinePiece {
+export function piece(circuit: CircuitIndex, channel: LineChannel, points: V3[], r: number, more: Partial<LinePiece> = {}): LinePiece {
   const length = lengthOf(points);
   return { circuit, channel, points, radii: points.map(() => r), pipeLength: length, length, wheel: null, drilled: false, ...more };
 }

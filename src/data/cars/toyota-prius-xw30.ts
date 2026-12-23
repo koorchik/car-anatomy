@@ -3,8 +3,8 @@
 // wheelbase, tracks with 15-inch wheels, 0-100 km/h in 10.4 s and the top speed of 112 mph (180 km/h) from Toyota GB's
 // 2009 launch pack. Neither says what holds the car at 180 km/h; at that speed MG2 turns close to its 13 500 rpm
 // rating (ORNL), so the car is taken as limited, and that is listed as unverified. The weight split is NHTSA's
-// weighing of a 2011 Prius (test 7358: 841.0 and 559.7 kg). The height of the centre of mass is derived from NHTSA's static
-// stability factor of the 2011 car, 1.36: the track over twice the height makes 0.56 m, no measurement of the height, so it
+// weighing of a 2011 Prius (test 7358: 841.0 and 559.7 kg). The height of the centre of mass follows from NHTSA's rollover
+// risk of the 2011-2015 car, 12.1 %, a static stability factor of 1.36 (cg-height.ts): no measurement of the height, so it
 // stays unverified. That the engine's front is on the right is Toyota's repair manual's, whose right-hand engine mounting
 // bracket goes on over the timing chain cover. The road load is the EPA coast-down of the US car: the test car list prints the same row
 // for every model year from 2010 to 2015.
@@ -24,7 +24,7 @@ export const CAR: CarRecord = {
   massKg: 1380,
   massBasis: 'kerb',
   drive: 'fwd',
-  body: { frontShare: 0.6, cgHeightM: 0.56, wheelbaseM: 2.7, trackFrontM: 1.525, trackRearM: 1.52, inertia: null, seat: null, cgFromSsf: { factor: 1.36, ratedCar: 'Toyota Prius 2011' } },
+  body: { frontShare: 0.6, cgHeightM: 0.56, cgKnown: { method: 'ssf', factor: 1.36, ratedCar: 'Toyota Prius 2011' }, wheelbaseM: 2.7, trackFrontM: 1.525, trackRearM: 1.52, inertia: null, seat: null },
   tyre: { size: '195/65 R15', id: 'street' },
   roadLoad: { a: 90.005, b: 0.1983, c: 0.4171, source: 'EPA test car list MY2010 (10tstcar.csv): PRIUS, 1.8 L, CVT, axle 3.27, vehicle 10-ZW1H; the same row in the lists of 2011-2015' },
   aero: null,

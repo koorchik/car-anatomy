@@ -62,6 +62,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
+import { linksIn } from './source-links-in.ts';
 
 /** The gearbox a car's own Driveline names (src/data/drivelines.ts). */
 const drivelineGearbox = (id: string): string | undefined => {
@@ -132,8 +133,8 @@ describe('car records', () => {
         expect(track).toBeGreaterThan(1.2);
         expect(track).toBeLessThan(1.8);
       }
-      // The slowest is the LuAZ-969M with 40 hp and a flat front.
-      expect(car.published.vmaxKmh).toBeGreaterThanOrEqual(90);
+      // The slowest is the LuAZ-969M with 40 hp and a flat front: 85 km/h in the plant's manual.
+      expect(car.published.vmaxKmh).toBeGreaterThanOrEqual(85);
       expect(car.published.vmaxKmh).toBeLessThan(400);
       if (car.published.zeroTo100S !== null) expect(car.published.zeroTo100S).toBeGreaterThan(2);
       expect(car.years).toMatch(/^\d{4}-(\d{4})?$/);
@@ -146,11 +147,11 @@ describe('car records', () => {
 
     it('names a source and lists only real fields as unverified', () => {
       expect(car.sources.length).toBeGreaterThan(0);
-      for (const url of car.sources) expect(url).toMatch(/^https:\/\//);
+      for (const url of linksIn(car.sources)) expect(url).toMatch(/^https:\/\//);
       expect(new Set(car.unverified).size).toBe(car.unverified.length);
       for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
-      // A missing CG height means the estimate, and an estimate is unverified.
-      if (car.body.cgHeightM === null) expect(car.unverified).toContain('body.cgHeightM');
+      // Only this very car's own measurement of the centre of mass is verified: a factor or a class is an estimate.
+      if (car.body.cgKnown!.method !== 'measured' || car.body.measuredOn) expect(car.unverified).toContain('body.cgHeightM');
       if (car.roadLoad) expect(car.roadLoad.source).not.toBe('');
     });
   });
@@ -672,16 +673,6 @@ describe('figures measured on another car', () => {
       for (const path of ['body.frontShare', 'body.cgHeightM']) expect(car.unverified, path).toContain(path);
     },
   );
-});
-
-describe("heights of the centre of mass from NHTSA's static stability factor", () => {
-  const derived = CAR_LIST.filter((c) => c.body.cgFromSsf).map((c) => [c.id, c] as const);
-  it('are the Forester and the Prius', () => expect(derived.map(([id]) => id).sort()).toEqual(['subaru-forester-sj', 'toyota-prius-xw30']));
-  it.each(derived)('%s: is the track over twice the factor, and stays unverified', (_id, car) => {
-    const track = (car.body.trackFrontM + car.body.trackRearM) / 2;
-    expect(car.body.cgHeightM).toBeCloseTo(track / (2 * car.body.cgFromSsf!.factor), 2);
-    expect(car.unverified).toContain('body.cgHeightM');
-  });
 });
 
 /** The final drive inside a transaxle's case, from its teeth. */

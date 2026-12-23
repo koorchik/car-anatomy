@@ -30,14 +30,14 @@ const NOTES: Readonly<Record<BrakePageId, (page: PageBalance, car: BrakeCar, bod
   }),
   floating: ({ frontForceShare, tyre }, car, body) => ({
     title: t('Чому задню вісь доводиться стримувати'),
-    text: t('Гальма ділять силу {split} завжди, а ідеально це лише на {own}. Шини цього авто тримають {grip}, тож на сильному гальмуванні першою зривається задня вісь. Тут допомагає клапан у задньому контурі або ABS: спробуйте регулятор у «Налаштувати».', { split: splitLabel(frontForceShare), own: inG(criticalDecelG(car, frontForceShare)), grip: inG(tyreGrip(body, tyre, 'dry').mu) }),
+    text: t('Гальма ділять силу {split} завжди, а ідеально це лише на {own}. Шини, які авто носило тоді, за оцінкою сайту тримають на гальмуванні {grip}, тож на сильному гальмуванні першою зривається задня вісь. Тут допомагає клапан у задньому контурі або ABS: спробуйте регулятор у «Налаштувати».', { split: splitLabel(frontForceShare), own: inG(criticalDecelG(car, frontForceShare)), grip: inG(tyreGrip(body, tyre, 'dry').mu) }),
     small: t('Омологаційна форма FISA каже, що регулятор гальмівної сили у M3 є, але не пояснює, що це за пристрій і з якого тиску він діє.'),
   }),
   drum: ({ tyre }, car, body) => {
     const { mu } = tyreGrip(body, tyre, 'dry');
     return {
       title: t('Задні колеса майже нічого не важать'),
-      text: t('Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip}, межі його шин, на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.', { base: num(car.wheelbaseM, 2), height: num(car.cgHeightM, 2), grip: inG(mu), n: num(100 * rearShareAt(car, mu)) }),
+      text: t('Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip} — стільки на гальмуванні, за оцінкою сайту, тримають шини тих років — на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.', { base: num(car.wheelbaseM, 2), height: num(car.cgHeightM, 2), grip: inG(mu), n: num(100 * rearShareAt(car, mu)) }),
       small: t('Висота центра мас — оцінка, як і розподіл сили.'),
     };
   },
@@ -45,7 +45,7 @@ const NOTES: Readonly<Record<BrakePageId, (page: PageBalance, car: BrakeCar, bod
     const { mu } = tyreGrip(body, tyre, 'dry');
     return {
       title: t('Мотори тут не гальмують'),
-      text: t('Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу.'),
+      text: t('Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу: це показує сцена «Рекуперація».'),
       small: t('Батарея лежить у підлозі, і центр мас низький: {height} м. Тому навіть на {grip} на задніх колесах лишається {n} % ваги.', { height: num(car.cgHeightM, 2), grip: inG(mu), n: num(100 * rearShareAt(car, mu)) }),
     };
   },

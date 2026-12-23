@@ -36,6 +36,7 @@ export const CAR: CarRecord = {
   body: {
     frontShare: 0.533,
     cgHeightM: 0.533,
+    cgKnown: { method: 'measured' },
     wheelbaseM: 2.562,
     trackFrontM: 1.412,
     trackRearM: 1.424,

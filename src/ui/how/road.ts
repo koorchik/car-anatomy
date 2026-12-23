@@ -88,13 +88,16 @@ export class HowRoad {
   /** The run whose pose the idle picture has. */
   private posed = '';
 
-  /** `frameState`: what the scene shows its car by; the choice is the page's own object and changes under the hand. */
-  constructor(ctx: SectionContext, model: CarAssembly, frameState: CarFrame, choice: RoadChoice) {
+  /**
+   * `frameState`: what the scene shows its car by; `standing`: the gearbox of a standing car in it; the choice is the
+   * page's own object and changes under the hand.
+   */
+  constructor(ctx: SectionContext, model: CarAssembly, frameState: CarFrame, standing: CarFrame['gearbox'], choice: RoadChoice) {
     this.ctx = ctx;
     this.model = model;
     this.frameState = frameState;
     this.choice = choice;
-    this.standing = frameState.gearbox;
+    this.standing = standing;
     this.runs = new RoadRuns(ctx.idle, driveSteps(factoryBuild(HOW_CAR)));
     this.sound = new RoadSound(ctx.audio, model.engine);
     this.onRoad.name = 'how-road';
@@ -166,20 +169,21 @@ export class HowRoad {
     this.begin();
   }
 
-  /** The visitor lets the engine be heard, or not. */
+  /** The visitor lets the engine be heard this loud, or not. */
   setSound(on: boolean): void {
     this.sound.set(on, this.step !== null);
   }
 
-  get soundOn(): boolean {
-    return this.sound.on;
-  }
-
-  /** A frame of the road; true when it has posed the car. */
-  frame(dt: number): boolean {
+  /** A frame of the road; true when it has posed the car. A car not `down` from the lift yet waits there, and its run with it. */
+  frame(dt: number, down = true): boolean {
     const { step } = this;
     if (!step) return false;
     this.appear(dt);
+    if (!down) {
+      // It is posed again once it stands on the road.
+      this.posed = '';
+      return true;
+    }
     if (this.waited) this.begin();
     if (this.runs.failed && this.reading.state === 'waiting') this.reading.state = 'failed';
     const { play } = this;

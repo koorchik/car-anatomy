@@ -27,12 +27,13 @@ import { askAtMost, type BrakeController, type BrakeDemand, type BrakeSense, typ
 import type { BrakeSpec } from './spec.ts';
 import { Pa, PA_PER_BAR, S } from './units.ts';
 
-/** The pressure difference across the front axle allowed at once [US 5388896, K0]. */
+/** The pressure difference across the front axle allowed at once [US 5388896, K0]. @source brakes/yaw-delay */
 export const DELAY_START = Pa(20 * PA_PER_BAR);
-/** What each T of the header adds to it. */
+/** What each T of the header adds to it. @source brakes/yaw-delay-pace */
 export const DELAY_STEP = Pa(50 * PA_PER_BAR);
-/** T by default [estimate], and the slowest worth a choice [ours]. */
+/** T by default [estimate], and the slowest worth a choice [ours]. @source brakes/yaw-delay-pace */
 export const DELAY_DEFAULT = S(1);
+/** @source brakes/yaw-delay-pace */
 export const DELAY_SLOWEST = S(5);
 
 /** What the foot and the caps so far leave a wheel, Pa. */
@@ -41,6 +42,7 @@ const allowed = (sense: Readonly<BrakeSense>, demand: Readonly<BrakeDemand>, w: 
 /** Bounds a wheel's pressure, but not under what another controller asks of it: stability control under a full pedal. */
 const holdFoot = (demand: BrakeDemand, w: number, pressure: Pa): void => askAtMost(demand, w, Math.max(pressure, demand.raise[w]!) as Pa);
 
+/** @source brakes/yaw-delay */
 export class YawDelayControl implements BrakeController {
   readonly place = 'pair' as const;
   /** T: how long the better wheel waits for another DELAY_STEP. */
@@ -82,6 +84,7 @@ export class YawDelayControl implements BrakeController {
   }
 }
 
+/** @source brakes/select-low */
 export class SelectLowControl implements BrakeController {
   readonly place = 'pair' as const;
 

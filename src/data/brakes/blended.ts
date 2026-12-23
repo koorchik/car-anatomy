@@ -16,8 +16,8 @@
 // Bosch's data sheet of the iBooster gives up to 6.2 kN of help; that this car has that very unit is not verified.
 
 import { brakeRecord } from '../../brakes/record.ts';
-
-const SERVICE = 'https://service.tesla.com/docs/Model3/ServiceManual/en-us';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/brakes.ts';
 
 export const BRAKES = brakeRecord({
   car: 'tesla-model-3-lr-awd',
@@ -42,25 +42,11 @@ export const BRAKES = brakeRecord({
     esp: true,
     regen: true,
   },
-  sources: [
-    {
-      url: 'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html',
-      fields: ['front.kind', 'rear.kind', 'front.outerM', 'rear.outerM', 'front.thicknessM', 'rear.thicknessM', 'parking.kind', 'abs', 'esp', 'regen'],
-    },
-    { url: `${SERVICE}/GUID-EF8545A1-11E1-4087-8153-6B945FE0BAEA.html`, fields: ['rear.calliper.kind'] },
-    { url: `${SERVICE}/GUID-0CE8F156-928A-4338-A693-CF6EEB9055E6.html`, fields: ['booster.kind'] },
-    { url: `${SERVICE}/GUID-E7469E86-090D-4A12-842C-7AAD00446096.html`, fields: ['fluid.kind'] },
-  ],
-  unverified: [
-    ...['front', 'rear'].flatMap((axle) => ['innerM', 'cheekM', 'vanes', 'face', 'hat', 'material', 'padAreaM2', 'effectiveRadiusM', 'pad'].map((f) => `${axle}.${f}`)),
-    'front.calliper', 'rear.calliper.pistonsM',
-    'circuits', 'booster.gain', 'booster.assistMaxN', 'master', 'pedalRatio', 'rearLimiter', 'parking.clampN', 'fluid.water',
-  ],
   options: [],
   // Consumer Reports, May 2018: the mean of its stops from 60 mph, 152 ft; the first was about 130 ft. That is before the
   // car with two motors was sold, so it was most likely the one with one. ADAC's stop is of the Long Range AWD itself.
   measured: [
-    { fromKmh: 96.56, toKmh: 0, metres: 46.3, tyres: null, option: null, stop: 'mean', url: 'https://web.archive.org/web/20190110052405/https://www.consumerreports.org/hybrids-evs/tesla-model-3-review-falls-short-of-consumer-reports-recommendation/', by: 'Consumer Reports, 2018' },
-    { fromKmh: 100, toKmh: 0, metres: 34.1, tyres: 'Hankook Ventus S1 evo3 235/40 R19', option: null, stop: null, url: 'https://res.cloudinary.com/adacde/image/upload/v1571751244/ADAC-eV/KOR/Text/PDF/Tesla_Model_3_Long_Range_AWD_ybki8e.pdf', by: 'ADAC' },
+    { fromKmh: 96.56, toKmh: 0, metres: 46.3, tyres: null, option: null, stop: 'mean', by: 'Consumer Reports, 2018' },
+    { fromKmh: 100, toKmh: 0, metres: 34.1, tyres: 'Hankook Ventus S1 evo3 235/40 R19', option: null, stop: null, by: 'ADAC' },
   ],
-});
+}, statedOf(STATED, 'tesla-model-3-lr-awd'));

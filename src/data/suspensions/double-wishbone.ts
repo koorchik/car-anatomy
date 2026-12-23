@@ -10,8 +10,8 @@
 // - Porsche 911 GT3 (992): the double wishbone front axle, the first on a production 911, taken from the 911 RSR
 //   (Porsche's 2021 release); tyres 255/35 ZR 20 and 315/30 ZR 21, and the 992.2's shorter bump stops giving 27 mm more
 //   travel in front and 24 mm at the rear (Porsche's press kit); wheelbase 2457 mm and 1435 kg from Wikipedia; tracks
-//   from auto motor und sport's data of its Nordschleife Supertest; 60.5 % of the weight at the rear on Car and
-//   Driver's scales.
+//   1601 and 1553 mm from auto motor und sport's data sheet of the 992.1, the same as on Porsche's sheet of the 992.2;
+//   60.5 % of the weight at the rear on Car and Driver's scales.
 // - Chevrolet Corvette Z06 (C8): the shared car record (src/data/cars/chevrolet-corvette-z06-c8.ts); unequal-length
 //   forged aluminum wishbones front and rear and coilovers in place of the earlier cars' transverse leaf at the rear
 //   (Wikipedia). GM's 2021 release gives the tracks, and calls its 1561 kg a dry weight; the record's 1663 kg is Car
@@ -23,6 +23,7 @@
 import { CAR as CORVETTE_Z06 } from '../cars/chevrolet-corvette-z06-c8.ts';
 import { t } from '../../i18n/t.ts';
 import { figuresDesign, recordFigures, TYPICAL_RWD, designCorner, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -32,7 +33,7 @@ const MX5_ND: PageCar = {
     car: 'mazda-mx5-nd',
     massKg: 990 + DRIVER_KG,
     frontShare: 0.5,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.sports * 1000,
     wheelbaseMm: 2310,
     trackMm: [1495, 1505],
     drive: 'rwd',
@@ -59,7 +60,7 @@ const GT3_992: PageCar = {
     car: 'porsche-911-gt3-992',
     massKg: 1435 + DRIVER_KG,
     frontShare: 0.395,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.sports * 1000,
     wheelbaseMm: 2457,
     trackMm: [1601, 1553],
     drive: 'rwd',
@@ -76,6 +77,7 @@ const GT3_992: PageCar = {
     'https://newsroom.porsche.com/en/press-kits/911-GT3/Chassis-and-dynamics.html',
     'https://en.wikipedia.org/wiki/Porsche_911_GT3',
     'https://www.auto-motor-und-sport.de/test/porsche-911-gt3-992-nordschleife-supertest/technische-daten/',
+    'https://newsroom.porsche.com/dam/jcr:46cb0e24-ad5a-489c-a404-52c678071d03/pag-911-gt3-mt-en.pdf',
     'https://autos.yahoo.com/2022-porsche-911-gt3-leaves-220100613.html',
   ],
   unverified: ['cgHeightMm'],
@@ -88,7 +90,7 @@ const CORVETTE: PageCar = {
     t('Спереду й ззаду подвійні поперечні важелі різної довжини з кованого алюмінію.'),
     t('Ззаду гвинтові пружини на амортизаторах замість поперечної ресори, яку мали попередні Corvette. На Z06 адаптивні магнітні амортизатори стоять серійно.'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/Chevrolet_Corvette_(C8)', 'https://news.gm.com/home.detail.html/Pages/news/us/en/2021/oct/1026-corvette-z06.html'],
+  sources: ['https://en.wikipedia.org/wiki/Chevrolet_Corvette_(C8)', 'https://www.caranddriver.com/reviews/a41411338/2023-chevrolet-corvette-z06-by-the-numbers/', 'https://news.gm.com/home.detail.html/Pages/news/us/en/2021/oct/1026-corvette-z06.html'],
   unverified: ['massKg', 'frontShare', 'cgHeightMm'],
 };
 

@@ -9,7 +9,7 @@
 // mean (torque-ripple.ts): the crank then speeds up and slows down within the cycle by itself, and EngineSim leaves out
 // the made-up ripple it otherwise gives the angle.
 
-import type { AnyLoadReadings, CrankLoad, EngineRequest } from './load.ts';
+import type { AnyLoadReadings, CrankLoad, EngineRequest, LoadSnapshot } from './load.ts';
 import type { EngineSim } from './sim.ts';
 import {
   ATM_BAR,
@@ -42,6 +42,21 @@ export interface CrankReadings<R extends AnyLoadReadings = LoadReadings> {
   /** The turbo's time constant at the current speed, s. */
   spoolS: number;
   load: R;
+}
+
+/** The engine's own state on its load, with the load's, for the hand-over (EngineSnapshot). */
+export interface CrankSnapshot {
+  pressure: number;
+  idleCharge: number;
+  idleIntegral: number;
+  limiter: boolean;
+  stallTime: number;
+  engaged: boolean;
+  caught: boolean;
+  engineNm: number;
+  charge: number;
+  /** Null for a load that hands nothing over. */
+  load: LoadSnapshot | null;
 }
 
 const RAD = Math.PI / 30;
@@ -87,6 +102,35 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
 
   setMap(map: EngineTorqueMap): void {
     this.map = map;
+  }
+
+  snapshot(): CrankSnapshot {
+    return {
+      pressure: this.pressure,
+      idleCharge: this.idleCharge,
+      idleIntegral: this.idleIntegral,
+      limiter: this.limiter,
+      stallTime: this.stallTime,
+      engaged: this.engaged,
+      caught: this.caught,
+      engineNm: this.engineNm,
+      charge: this.charge,
+      load: this.load.snapshot?.() ?? null,
+    };
+  }
+
+  /** Goes on from the other copy of this crank, with the load. A load without a state of its own is engaged anew. */
+  restore(s: CrankSnapshot): void {
+    this.pressure = s.pressure;
+    this.idleCharge = s.idleCharge;
+    this.idleIntegral = s.idleIntegral;
+    this.limiter = s.limiter;
+    this.stallTime = s.stallTime;
+    this.engaged = s.engaged && s.load !== null;
+    this.caught = s.caught;
+    this.engineNm = s.engineNm;
+    this.charge = s.charge;
+    if (s.load) this.load.restore?.(s.load);
   }
 
   /** Throttle for this step: what the load asks for, or the driver's pedal. */
@@ -200,6 +244,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     sim.fuelCut = !fuelOn;
     const targetLoad = fuelOn ? clamp(charge, 0, 1) : 0;
     sim.load += (targetLoad - sim.load) * Math.min(1, 14 * dt);
+    sim.charge += ((fuelOn ? charge : 0) - sim.charge) * Math.min(1, 14 * dt);
     sim.boost = turboShaft(map, this.pressure);
     this.accumulate(true, engineNm, this.manifold(sim, charge, this.pressure), this.pressure, sim.rpm);
     return true;

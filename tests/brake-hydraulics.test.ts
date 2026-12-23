@@ -4,11 +4,12 @@
 import { describe, expect, it } from 'vitest';
 import { clampArea, COLD_MU, discCStar, discTorque, padForce, WheelFriction } from '../src/brakes/friction.ts';
 import { boosterKnee, Hydraulics, limitRear, newHydraulicState, noFaults, pistonTravel, wheelVolume, type HydraulicFaults } from '../src/brakes/hydraulics.ts';
-import { isUnverified, sourcesOf, specFields } from '../src/brakes/record.ts';
-import { circuitOf, specProblems, type BrakeSpec, type DiscBrake } from '../src/brakes/spec.ts';
+import { isUnverified, specFields } from '../src/brakes/record.ts';
+import { circuitOf, specProblems, type BrakeSpec, type DiscBrake, type DrumBrake } from '../src/brakes/spec.ts';
 import { M, M3, N, Nm, Pa, PA_PER_BAR } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
+import { brakeChassis } from '../src/data/brake-stops.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf } from '../src/data/drive-layouts.ts';
 import { electricCarById } from '../src/data/electric-cars.ts';
@@ -75,6 +76,18 @@ describe('the disc', () => {
     expect(force / drivingMassKg(car)).toBeGreaterThan(2.44);
   });
 
+  it.each([['E30', E30, 'bmw-m3-e30'], ['GT4', GT4, 'porsche-718-cayman-gt4']] as const)('the %s stops as FMVSS 135 asks with a dead booster, and nowhere near a full stop', (_, spec, id) => {
+    // S7.11: from 100 km/h within 168 m, with 500 N of the foot. A master cylinder of a class too small would let the leg
+    // alone brake such a car as hard as the booster does; one too big fails the rule.
+    const chassis = brakeChassis(id);
+    const nm = new Float64Array(WHEELS);
+    const foot = press(spec, 500, { boosterFailed: true });
+    new ColdBrakes(spec).torques(foot.pressure, new Float64Array(WHEELS), nm);
+    const decelG = nm.reduce((sum, x, w) => sum + x / chassis.corners[w]!.restWheelZM, 0) / (chassis.massKg * G);
+    expect(decelG).toBeGreaterThan((100 / 3.6) ** 2 / (2 * 168 * G));
+    expect(decelG).toBeLessThan(1);
+  });
+
   it('shares the torque of the E30 by its pistons, 54² to 38²', () => {
     expect(new ColdBrakes(E30).frontShare()).toBeCloseTo(54 ** 2 / (54 ** 2 + 38 ** 2), 9);
   });
@@ -109,11 +122,13 @@ describe('the booster', () => {
   });
 
   it('in the front line of the LuAZ alone moves the split forwards', () => {
-    const { bar } = press(LUAZ, 100);
+    // The spring at the pedal holds the rear back as well, so the servo is seen alone without it.
+    const servoOnly = { ...LUAZ, rearLimiter: null };
+    const { bar } = press(servoOnly, 100);
     const gain = LUAZ.booster.kind === 'line-vacuum' ? LUAZ.booster.gain : 0;
     expect(bar[FL]! / bar[RL]!).toBeCloseTo(gain, 9);
     const share = (foot: number, faults = {}): number => {
-      const t = wheelTorques(LUAZ, foot, faults);
+      const t = wheelTorques(servoOnly, foot, faults);
       return t[FL]! / (t[FL]! + t[RL]!);
     };
     expect(share(100)).toBeGreaterThan(share(100, { boosterFailed: true }) + 0.1);
@@ -153,8 +168,10 @@ describe('two circuits', () => {
     const s = press(LUAZ, 300, { broken: [true, false] });
     expect(s.bar[FL]).toBe(0);
     expect(s.bar[FR]).toBe(0);
-    // The rear has the foot's own pressure, as it always does: the servo stands in the line that broke.
-    const own = (300 * LUAZ.pedalRatio) / ((Math.PI * LUAZ.master.boreM ** 2) / 4);
+    // The rear has the foot's own pressure past the spring, as it always does: the servo stands in the line that broke.
+    const foot = (300 * LUAZ.pedalRatio) / ((Math.PI * LUAZ.master.boreM ** 2) / 4);
+    const { kneePa, slope } = LUAZ.rearLimiter!;
+    const own = kneePa + slope * (foot - kneePa);
     expect(s.pressure[RL]).toBeCloseTo(own, 6);
     expect(s.pressure[RR]).toBeCloseTo(own, 6);
     expect(s.saturated).toBe(false);
@@ -285,8 +302,8 @@ describe('the pressure of each wheel', () => {
     }
   });
 
-  it('takes the way each wheel turns: the duplex front of the LuAZ is weak backwards, the simplex rear is not', () => {
-    const brakes = new ColdBrakes(LUAZ);
+  it('takes the way each wheel turns: two leading shoes are weak backwards, one of each kind are not', () => {
+    const brakes = new ColdBrakes({ ...LUAZ, front: { ...(LUAZ.front as DrumBrake), layout: 'duplex' } });
     const run = (omega: number): number[] => {
       const out = new Float64Array(WHEELS);
       brakes.torques([40e5, 40e5, 40e5, 40e5], [omega, omega, omega, omega], out);
@@ -314,13 +331,11 @@ describe('the records of the cars', () => {
     expect(specProblems(r.spec)).toEqual([]);
   });
 
-  it.each(specs)('%s: every field has a source or is called unverified, and not both', (_, r) => {
+  // That every field has an origin is tests/provenance.test.ts.
+  it.each(specs)('%s: calls unverified only fields that are there', (_, r) => {
     const fields = specFields(r.spec);
-    for (const field of fields) expect([field, sourcesOf(r, field).length > 0]).toEqual([field, !isUnverified(r, field)]);
-    // No path names a field that is not there.
-    for (const path of [...r.unverified, ...r.sources.flatMap((s) => s.fields)]) {
-      expect(fields.some((f) => f === path || f.startsWith(`${path}.`)), path).toBe(true);
-    }
+    for (const path of r.unverified) expect(fields.some((f) => f === path || f.startsWith(`${path}.`)), path).toBe(true);
+    expect(fields.some((f) => !isUnverified(r, f))).toBe(true);
   });
 
   it.each(BRAKE_RECORDS.map((r) => [r.car, r] as const))('%s: stops at 0.8 g with a foot FMVSS 135 allows', (id, r) => {
@@ -375,6 +390,6 @@ describe('the core', () => {
 
   it('gets its records without a word of the pages: the workers read them too', () => {
     const records = reached('src/data/brake-records.ts');
-    expect(records.filter((f) => !/^src\/(brakes|vehicle|shared|data\/brakes)\//.test(f))).toEqual(['src/data/brake-records.ts']);
+    expect(records.filter((f) => !/^src\/(brakes|vehicle|shared|data\/stated|data\/brakes)\//.test(f))).toEqual(['src/data/brake-records.ts']);
   });
 });

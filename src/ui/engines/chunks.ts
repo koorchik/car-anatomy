@@ -39,3 +39,5 @@ export const FORCES = new Chunk(() => withDictionaries(['engines'], () => import
 export const VALVES = new Chunk(() => withDictionaries(['engines'], () => import('../valve-readout.ts')));
 /** The oil on track (`#/sump`): its page, lap and gauges, with the designer's model for an engine of one's own. */
 export const SUMP = new Chunk(() => withDictionaries(['engines', 'presets', 'systems', 'lubrication'], () => import('../sump/sump-page.ts')));
+/** Inside the cylinder (`#/cylinder`): its page, model and charts, with the designer's model for the air of the engine. */
+export const CYLINDER = new Chunk(() => withDictionaries(['engines', 'presets', 'cylinder'], () => import('../cylinder/cylinder-page.ts')));

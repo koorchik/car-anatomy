@@ -16,3 +16,13 @@ export function demoCardCover(leftW: number, small: boolean): { cover: { left: n
   const card = small ? null : demoCardRect();
   return card && card.width > 0 ? { cover: { left: Math.round(leftW + 18 + card.width + 8) } } : {};
 }
+
+/**
+ * The same on a phone, for a page whose steps speak of what the stage shows: the card is a sheet over the dash there, as
+ * tall as its step's words, and the model is framed in the band between the page's title and the sheet.
+ */
+export function demoSheetCover(): { cover: { top: number; bottom: number } } | Record<string, never> {
+  const card = demoCardRect();
+  const title = document.querySelector('.engine-name')?.getBoundingClientRect();
+  return card && card.height > 0 ? { cover: { top: Math.round(title?.bottom ?? 0), bottom: Math.round(window.innerHeight - card.top) } } : {};
+}

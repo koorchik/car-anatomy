@@ -138,6 +138,25 @@ export interface CornerModelOptions {
    * different cards for the same part (a strut's spring, a link's), and the keys must tell them apart.
    */
   partSpace?: string;
+  /** The car's own disc brake, from its record (src/scene/brakes/car-corner.ts), in place of the typical one. */
+  brake?: OwnBrake;
+}
+
+/**
+ * A brake to draw in place of the typical one, built by whoever knows the car. Its two parts stand in the hub's frame
+ * and carry their colours on their vertices; both corners of an axle may share them.
+ */
+export interface OwnBrake {
+  disc: THREE.BufferGeometry;
+  calliper: THREE.BufferGeometry;
+  /** Outer radius of the disc, scene units: what the knuckle's castings keep clear of. */
+  discR: number;
+  /** The knuckle's lugs for the calliper: along the spin axis, out from it, and the angle above and below its level. */
+  lug: { x: number; r: number; by: number };
+  /** Depth of the wheel's drop centre that leaves the calliper room, scene units. */
+  rimWell: number;
+  /** The cards of both. */
+  parts: { disc: PartInfo; calliper: PartInfo };
 }
 
 /** A part key in a space: susp.spring → susp.front.spring. */
@@ -421,14 +440,18 @@ export class CornerModel implements SceneModel<CornerFrame> {
     const caliperAngle = 0.62;
     const ringIn = -DRAWING.hatDepthM * 10 + DRAWING.wheelOffsetM * 10 - DRAWING.discThickM * 10;
     const ringOut = ringIn + DRAWING.discThickM * 10;
-    const disc: DiscRoom = { outer: DRAWING.discOuterM * 10 };
+    // The car's own brake, when the corner was given one: its disc, its calliper and where the knuckle holds it.
+    const own = options.brake;
+    if (own) for (const look of [m.disc, m.caliper]) Object.assign(look, { color: new THREE.Color('#ffffff'), vertexColors: true, bumpMap: null, metalness: 0.45 });
+    const disc: DiscRoom = { outer: own?.discR ?? DRAWING.discOuterM * 10 };
+    const seat = own?.lug ?? { x: -0.5, r: 1.25, by: caliperAngle };
     const rear = new THREE.Vector3(0, 0, -1);
     const lug = (sign: number): THREE.Vector3 =>
       this.c0
         .clone()
-        .addScaledVector(this.spinAxis0, -0.5)
-        .addScaledVector(rear, Math.cos(caliperAngle) * 1.25)
-        .addScaledVector(UP, sign * Math.sin(caliperAngle) * 1.25);
+        .addScaledVector(this.spinAxis0, seat.x)
+        .addScaledVector(rear, Math.cos(seat.by) * seat.r)
+        .addScaledVector(UP, sign * Math.sin(seat.by) * seat.r);
     const hub = { centre: this.c0.clone().addScaledVector(this.spinAxis0, -0.15), axis: this.spinAxis0, radius: 0.6, length: 0.6 };
     const end = (hold: Hold): KnuckleEnd => holdEnd(hold, this.c0, this.spinAxis0, disc);
     const tubeBottom = unit.tubeBottom;
@@ -438,7 +461,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
       // strut clamp, the lower arm's joint and the bearings' ears, reaching round behind the caliper.
       const lower = toScene(split.axisLower);
       const upper = toScene(split.axisUpper);
-      const pivots = axisPivots(this.c0, this.spinAxis0, lower, upper, DRAWING.discOuterM * 10 + 0.25);
+      const pivots = axisPivots(this.c0, this.spinAxis0, lower, upper, disc.outer + 0.25);
       this.axisPoint0 = lower;
       this.axisDir0 = upper.clone().sub(lower).normalize();
       const wheelEnds = [
@@ -516,7 +539,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
     }
     this.axisTopY = axisTop + 1.5;
     // Caliper on the wheel knuckle, straddling the disc at the rear.
-    this.caliper = tag(new THREE.Mesh(caliperGeometry(ringIn, ringOut, caliperAngle - 0.08), m.caliper), 'susp.caliper');
+    this.caliper = tag(new THREE.Mesh(own?.calliper ?? caliperGeometry(ringIn, ringOut, caliperAngle - 0.08), m.caliper), 'susp.caliper');
     this.caliper.position.copy(this.c0);
     this.caliper.quaternion.setFromUnitVectors(X, this.spinAxis0);
     this.knuckle.add(this.caliper);
@@ -533,10 +556,10 @@ export class CornerModel implements SceneModel<CornerFrame> {
       lathe(ringProfile(0.12, 0.34, -0.45, face - 0.19), 28, true),
     ]).rotateZ(-Math.PI / 2);
     this.hub = tag(new THREE.Mesh(hubGeo, m.steel), 'susp.hub');
-    this.disc = tag(new THREE.Mesh(discGeometry(face, ringIn, ringOut), m.disc), 'susp.brake-disc');
+    this.disc = tag(new THREE.Mesh(own?.disc ?? discGeometry(face, ringIn, ringOut), m.disc), 'susp.brake-disc');
     const rimR = (options.wheel?.rimRadiusM ?? resolved.tyre.rimRadiusM) * 10;
     const rimW = (options.wheel?.rimWidthM ?? (resolved.corner.tyreSize ? drawnRimWidthM(resolved.tyre.widthM) : DRAWING.rimWidthM)) * 10;
-    this.wheel = tag(new THREE.Mesh(wheelGeometry(rimR, rimW, face), m.wheel), 'susp.wheel');
+    this.wheel = tag(new THREE.Mesh(wheelGeometry(rimR, rimW, face, own?.rimWell), m.wheel), 'susp.wheel');
     this.shells.push({ mesh: this.wheel, solid: m.wheel, glass: m.wheelGlass });
     const nutParts: THREE.BufferGeometry[] = [];
     for (let i = 0; i < 5; i++) {
@@ -626,7 +649,8 @@ export class CornerModel implements SceneModel<CornerFrame> {
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh && o.userData.part && o !== this.road.mesh && !inside.has(o)) mesh.castShadow = true;
     });
-    this.parts = this.space ? this.spaceKeys(cornerParts(spec)) : cornerParts(spec);
+    const parts = { ...cornerParts(spec), ...(own && { 'susp.brake-disc': own.parts.disc, 'susp.caliper': own.parts.calliper }) };
+    this.parts = this.space ? this.spaceKeys(parts) : parts;
     this.setView('solid');
     this.update(this.frame);
   }

@@ -1,0 +1,8 @@
+{"searched":["years","design.rpmLimit","design.fuel","firing.order","design.blockMaterial"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"field":"design.bore","found":68.5,"unit":"mm","doc":"catalogues/daewoo-matiz-i-0-8-i-52-hp-1998","quote":"Cylinder Bore 68.5 mm 2.7 in.","verdict":"weak","was":68.5,"read":"2026-12-23"}
+{"field":"design.stroke","found":72,"unit":"mm","doc":"catalogues/daewoo-matiz-i-0-8-i-52-hp-1998","quote":"Piston Stroke 72 mm 2.83 in.","verdict":"weak","was":72,"read":"2026-12-23"}
+{"field":"design.compression","found":9.3,"unit":":1","doc":"catalogues/daewoo-matiz-i-0-8-i-52-hp-1998","also":["catalogues/daewoo-matiz-0-8-i-52-cp-2000-2005-technical-specifications"],"verdict":"weak","was":9.3,"read":"2026-12-23"}
+{"field":"powerHp","found":52,"unit":"hp","doc":"catalogues/daewoo-matiz-i-0-8-i-52-hp-1998","quote":"52 Hp @ 5900 rpm.","verdict":"weak","was":52,"read":"2026-12-23"}
+{"field":"powerRpm","found":5900,"unit":"rpm","doc":"catalogues/daewoo-matiz-i-0-8-i-52-hp-1998","quote":"52 Hp @ 5900 rpm.","verdict":"weak","was":5900,"read":"2026-12-23"}
+{"field":"torqueNm","found":69,"unit":"N·m","doc":"catalogues/daewoo-matiz-i-0-8-i-52-hp-1998","also":["catalogues/daewoo-matiz-0-8-i-52-cp-2000-2005-technical-specifications"],"quote":"69 Nm @ 4600 rpm. 51 lb.-ft. @ 4600 rpm.","verdict":"weak","was":69,"read":"2026-12-23"}
+{"field":"torqueRpm","found":4600,"unit":"rpm","doc":"catalogues/daewoo-matiz-i-0-8-i-52-hp-1998","also":["catalogues/daewoo-matiz-0-8-i-52-cp-2000-2005-technical-specifications"],"quote":"69 Nm @ 4600 rpm. 51 lb.-ft. @ 4600 rpm.","verdict":"weak","was":4600,"read":"2026-12-23"}

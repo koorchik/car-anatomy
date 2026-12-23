@@ -133,7 +133,8 @@ export interface PlaybackKeyActions {
 
 /**
  * The pages that play a run the model computed ahead (the dual-clutch's shifts, the CVT's standing start): the gas on
- * Space and ↑, S the start, M the sound, as on every page with an engine. The gas asks for the run again.
+ * Space and ↑, S the start (here of the engine's sound, since the run turns it anyway: one key keeps one name on every
+ * page), M the mute. The gas asks for the run again.
  */
 export function playbackKeys(actions: PlaybackKeyActions): KeyBinding[] {
   return [

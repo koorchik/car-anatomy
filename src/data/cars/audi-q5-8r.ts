@@ -17,7 +17,7 @@
 // eight-speed automatic with a 3.76 axle, and tested at 4500 lb. The seven-speed car was never sold there. SSP 433 gives a
 // Cd of 0.33 without a frontal area, so the record needs no `aero`.
 //
-// NHTSA publishes a stability factor of this body, 1.27 (the height it means is in src/data/drive-layouts.ts), but no
+// NHTSA publishes a stability factor of this body, 1.27 for the model years 2009-2017, but no
 // weight split: 55 % in front is an estimate from the engine that stands ahead of the axle.
 
 import type { CarRecord } from '../../vehicle/car.ts';
@@ -33,7 +33,7 @@ export const CAR: CarRecord = {
   massKg: 1740,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.55, cgHeightM: null, wheelbaseM: 2.807, trackFrontM: 1.617, trackRearM: 1.613, inertia: null, seat: null },
+  body: { frontShare: 0.55, cgHeightM: 0.64, cgKnown: { method: 'ssf', factor: 1.27, ratedCar: 'Audi Q5 2009' }, wheelbaseM: 2.807, trackFrontM: 1.617, trackRearM: 1.613, inertia: null, seat: null },
   tyre: { size: '235/65 R17', id: 'street' },
   roadLoad: { a: 160.0, b: 4.9309, c: 0.44693, source: 'EPA test car list MY2015 (15tstcar.csv): Q5, 2.0 L, 211 hp, vehicle DFUB-Q5A; the American car, with an eight-speed automatic and a 3.76 axle' },
   aero: null,

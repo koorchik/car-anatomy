@@ -4,9 +4,8 @@
 // 1589 mm tracks, the 0-62 mph time of 4.3 s and the top speed of 155 mph, "electronically limited" (250 km/h, the
 // figure the limit is set at in kilometres). The road load is the EPA coast-down of the US car, "Supra 3.0" with the
 // 8-speed automatic and the 3.15 axle, the same final drive as Toyota GB's. The weight split is Toyota
-// GB's press pack's, "ideal 50:50", and Transport Canada's 50/50. The same press pack puts the centre of mass lower than
-// the GT 86's, which Toyota gives as 460 mm: a bound and not a value, so the height stays empty, and the models that fall
-// back on the site's 0.52 m stand this car too high.
+// GB's press pack's, "ideal 50:50", and Transport Canada's 50/50. The same press pack puts the centre of mass lower
+// than the GT 86's; Car and Driver measured both and found the Supra's higher, 19.5 in (495 mm).
 // The car drives on its automatic through src/data/automatic-cars/ (stage K12b); `gearbox` links it once its record has
 // the driveline geometry the gearbox section's cross links check (DriveCar), as for the Prius.
 
@@ -23,7 +22,7 @@ export const CAR: CarRecord = {
   massKg: 1495,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.5, cgHeightM: null, wheelbaseM: 2.47, trackFrontM: 1.594, trackRearM: 1.589, inertia: null, seat: null },
+  body: { frontShare: 0.5, cgHeightM: 0.495, cgKnown: { method: 'measured' }, wheelbaseM: 2.47, trackFrontM: 1.594, trackRearM: 1.589, inertia: null, seat: null },
   tyre: { size: '255/35 ZR19', sizeRear: '275/35 ZR19', id: 'street' },
   roadLoad: { a: 205.508, b: 0, c: 0.44316, source: 'EPA test car list MY2023 (23-testcar-2024-05-17_0.xlsx): Supra 3.0, 8-speed automatic, axle 3.15, vehicle W047372' },
   aero: null,
@@ -31,7 +30,8 @@ export const CAR: CarRecord = {
   sources: [
     'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240429-GR-Supra-Tech-Specs.pdf',
     'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240429-GR-Supra-Press-Pack.pdf',
+    'https://news.yahoo.com/no-toyota-supras-center-gravity-154000724.html',
     'https://www.epa.gov/system/files/documents/2024-05/23-testcar-2024-05-17_0.xlsx',
   ],
-  unverified: ['body.cgHeightM'],
+  unverified: [],
 };

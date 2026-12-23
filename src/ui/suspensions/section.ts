@@ -196,6 +196,8 @@ export class SuspensionSection implements Section {
   /** Playback time of the run, simulated seconds; past its end the wheel rolls on for HOLD_S, then it starts over. */
   private tau = 0;
   private paused = false;
+  /** With reduced motion the rough road and the active suspension stand at their start until the visitor plays them. */
+  private waiting = false;
   /** The setup or the bump scene changed: resolved and run again on the next frame, so a dragged slider costs one run a frame. */
   private dirty = false;
   /** Wheel travel the rig holds, m. */
@@ -329,6 +331,7 @@ export class SuspensionSection implements Section {
       camera: (view) => {
         if (this.shown && this.onStage === 'handling') this.ctx.stage.setCameraPreset(view === 'top' ? 'top' : 'home');
       },
+      calm: () => this.ctx.time.calm,
       timeFactor: () => (this.ctx.time.mode === 'slowdown' ? this.ctx.time.factor : 1),
       frozen: () => !!this.ctx.time.frozen,
       clock: (seconds) => this.ctx.time.clock(seconds),
@@ -362,11 +365,11 @@ export class SuspensionSection implements Section {
           return true;
         }
         if (this.scene === 'road') {
-          this.road.restart();
+          this.playRide(this.road);
           return true;
         }
         if (this.scene === 'active') {
-          this.active.restart();
+          this.playRide(this.active);
           return true;
         }
         if (this.scene !== 'bump') return false;
@@ -563,8 +566,8 @@ export class SuspensionSection implements Section {
       this.restart();
     });
     this.$('susp-go').addEventListener('click', () => this.restart());
-    this.$('susp-road-again').addEventListener('click', () => this.road.restart());
-    this.$('susp-active-again').addEventListener('click', () => this.active.restart());
+    this.$('susp-road-again').addEventListener('click', () => this.playRide(this.road));
+    this.$('susp-active-again').addEventListener('click', () => this.playRide(this.active));
     this.$('susp-pause').addEventListener('click', () => this.setPaused(!this.paused));
     // The view is the shell's and outlives this section: another section's choice is not drawn here until it is back.
     view.onChange((mode) => {
@@ -602,6 +605,12 @@ export class SuspensionSection implements Section {
     this.tau = 0;
     this.clockAge = Infinity;
     this.setPaused(false);
+  }
+
+  /** Plays the rough road's or the active suspension's run from its start. */
+  private playRide(scene: { restart(): void }): void {
+    scene.restart();
+    this.waiting = false;
   }
 
   private setPaused(on: boolean): void {
@@ -776,7 +785,6 @@ export class SuspensionSection implements Section {
     for (const giveBack of [
       attribute(slots.root.querySelector('#panel'), 'aria-label', t('Про підвіску')),
       attribute(slots.root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі')),
-      attribute(results, 'aria-label', t('Показники')),
     ]) {
       if (giveBack) this.borrowed.push(giveBack);
     }
@@ -871,11 +879,14 @@ export class SuspensionSection implements Section {
     } else if (scene === 'bump') {
       this.model.setRoad(new EventRoad(this.run.trace.events));
       this.restart();
+      if (time.calm) this.setPaused(true);
     } else if (scene === 'road') {
       this.model.setRoad(this.road.road);
-      this.road.restart();
+      this.playRide(this.road);
+      this.waiting = time.calm;
     } else if (scene === 'shaker' || scene === 'springs') {
       this.model.setRoad(null);
+      if (scene === 'shaker' && time.calm) this.shaker.setShaking(false);
     } else if (scene === 'tyre') {
       this.model.setRoad(null);
       this.tyre.show();
@@ -883,7 +894,8 @@ export class SuspensionSection implements Section {
       // The run's road goes onto the model when it is ready.
       this.activeRoadShown = null;
       this.model.setRoad(null);
-      this.active.restart();
+      this.playRide(this.active);
+      this.waiting = time.calm;
     } else {
       this.model.setRoad(null);
       this.readout();
@@ -1190,8 +1202,10 @@ export class SuspensionSection implements Section {
         this.roadShown = this.road.road;
         this.model.setRoad(this.roadShown);
       }
-      shown = this.road.frame(sim, this.frameData);
+      const before = this.road.clockS;
+      shown = this.road.frame(sim === null ? null : this.waiting ? 0 : sim, this.frameData);
       clock = this.road.clockS;
+      this.waiting ||= time.calm && clock < before;
     } else {
       this.shaker.compute();
       shown = this.shaker.frame(sim, this.frameData);
@@ -1220,11 +1234,13 @@ export class SuspensionSection implements Section {
       this.activeRoadShown = active.road;
       this.model.setRoad(this.activeRoadShown);
     }
-    if (!active.frame(dt === null ? null : dt * (time.mode === 'slowdown' ? time.factor : 1), this.frameData)) {
+    const before = active.clockS;
+    if (!active.frame(dt === null ? null : this.waiting ? 0 : dt * (time.mode === 'slowdown' ? time.factor : 1), this.frameData)) {
       rigFrame(this.resolved, this.resolved.staticTravelM, this.frameData);
       this.frameData.roadLift = 0;
     }
     this.model.update(this.frameData);
+    this.waiting ||= time.calm && active.clockS < before;
     this.clockAge += dt ?? CLOCK_EVERY_S;
     const shownAt = Math.round(active.clockS * 1000);
     if (this.clockAge >= CLOCK_EVERY_S && shownAt !== this.clockShown) {
@@ -1242,7 +1258,10 @@ export class SuspensionSection implements Section {
     if (dt === null) this.tau = 0;
     else if (!this.paused) {
       this.tau += dt * (time.mode === 'slowdown' ? time.factor : 1);
-      if (this.tau > end + HOLD_S) this.tau = 0;
+      if (this.tau > end + HOLD_S) {
+        this.tau = 0;
+        if (time.calm) this.setPaused(true);
+      }
     }
     const s = sampleTrace(run.trace, this.tau, this.sample);
     const f = this.frameData;

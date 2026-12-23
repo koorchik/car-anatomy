@@ -16,7 +16,7 @@ import { t } from '../../../i18n/t.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { layoutHref } from '../pages.ts';
-import { num, pct, splitLabel, weightPct } from '../words.ts';
+import { esc, num, pct, splitLabel, weightPct } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
 import { FIGURES_EVERY, MAX_STEP_S, READABLE } from './flow-scene.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
@@ -78,7 +78,7 @@ export class SplitScene implements LayoutScene {
     <section class="dash-col dls-centres" id="${P}-centres">
       <h4>${t('Між осями')}</h4>
       <div class="dlp-presets" role="group" aria-label="${t('Міжосьовий STI')}">${chip('centre', 'free', NAMES.free())}${chip('centre', 'locked', NAMES.locked())}</div>
-      <p class="dl-note">${t('Пристрій Audi на шасі STI, модель')}</p>
+      <p class="dl-note">${t('Пристрій Audi на шасі STI, модель')}. <a href="${esc(layoutHref('centre-lsd', 'audi-q5-8r'))}">${t('Справжній Audi: Q5 2008 року')}</a></p>
       <div class="dlp-presets" role="group" aria-label="${t('Пристрій Audi на шасі STI, модель')}">${CENTRE_DEVICES.map((d) => chip('centre', d.id, NAMES[d.id]())).join('')}</div>
     </section>
     <section class="dash-col dls-chart-col">
@@ -310,8 +310,11 @@ export class SplitScene implements LayoutScene {
     writeFourFigures(host, P, this.figuresOf, run.flow.rig.mode, host.stage.overlay, run.flow.setup.grounds);
     const own = host.stock.four!.split;
     const g = (v: number): string => t('{g} g', { g: num(v, 2) });
-    put(`${P}-best-name`, t('{split}, найкращий', { split: splitLabel(curve.best) }));
+    // Two rows of one split would differ only by what its label rounds away.
+    const same = splitLabel(curve.best) === splitLabel(own);
+    put(`${P}-best-name`, same ? t('{split}, найкращий, як у STI', { split: splitLabel(own) }) : t('{split}, найкращий', { split: splitLabel(curve.best) }));
     put(`${P}-best`, g(curve.bestG));
+    host.el(`${P}-own`).parentElement!.hidden = same;
     put(`${P}-own-name`, t('{split}, шестерні STI', { split: splitLabel(own) }));
     put(`${P}-own`, g(curveG(curve, own)));
     put(`${P}-even-name`, splitLabel(0.5));

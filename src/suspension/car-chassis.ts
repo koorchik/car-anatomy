@@ -28,6 +28,7 @@ import { CornerSteering } from './steering.ts';
 import { lockForCircle, middleDiameterM, type PublishedTurning } from './turning-circle.ts';
 import { PIVOT_TYPICAL, pivotAxle } from './templates/pivot.ts';
 import { typicalCorner } from './templates/typical-corner.ts';
+import type { Source } from '../shared/stated.ts';
 
 /** How one axle of a real car is built: the layouts this stage has. */
 export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind; damper?: StrutDamper } | { layout: 'multilink' } | { layout: 'semi-trailing' } | { layout: 'double-wishbone' };
@@ -51,7 +52,7 @@ export interface ChassisCar {
   steering?: { ratioCentre: number; ratioLock?: number } | { turns: number };
   /** Anti-roll bars as the maker lists them. */
   antiRollBars: { front: boolean; rear: boolean };
-  sources: string[];
+  sources: readonly Source[];
   /** Fields not confirmed by a source, as paths: 'turning.kind'. */
   unverified: string[];
 }
