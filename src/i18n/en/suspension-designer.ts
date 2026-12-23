@@ -108,6 +108,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Гальмування жорстке на кермі': 'Braking feels stiff',
   'Анти-клювання {pct} %: кузов майже не опускається на гальмах, зате гальмівна сила йде через важелі, і підвіска на гальмах жорсткішає.':
     '{pct} % anti-dive: the body barely dips under braking, but the braking force goes through the arms and the suspension stiffens.',
+  'Так виходить у типової стійки моделі (її точки виміряла JTEKT на іншому авто). Справжніх точок цього авто модель не знає.':
+    'This comes from the model’s typical strut (JTEKT measured its points on another car). The model does not know this car’s real points.',
   'Зменш нахил осей важелів у боковому виді.': 'Reduce the tilt of the arm axes in side view.',
   'Нервова задня вісь': 'A nervous rear axle',
   'Задні колеса стоять із розходженням {deg}°: задня вісь підрулює сама від найменшого збурення.':
@@ -116,6 +118,10 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Шарнір піввісі виходить за межу': 'A half-shaft joint goes past its limit',
   'На повному ході кут або осьовий хід шарніра піввісі {axle} перевищує межу виробника: шарнір зноситься або заклинить.':
     'At full travel the angle or plunge of a half-shaft joint {axle} exceeds the maker\'s limit: the joint will wear out or bind.',
+  'Шарнір піввісі на межі':
+    'Half-shaft joint at its limit',
+  'На типовій геометрії моделі шарнір піввісі {axle} на повному ході бере {pct} % дозволеного виробником кута або осьового ходу. Справжніх точок підвіски цього авто модель не знає, тож це про типову геометрію, а не про саме авто.':
+    'On the model’s typical geometry the half-shaft joint {axle} uses {pct}% of the maker’s allowed angle or plunge at full travel. The model does not know this car’s real suspension points, so this is about the typical geometry, not the car itself.',
   'Посунь внутрішній шарнір так, щоб піввісь стала довшою й рівнішою.':
     'Move the inner joint so that the half-shaft gets longer and straighter.',
   'м’яка й плавна': 'soft and smooth',

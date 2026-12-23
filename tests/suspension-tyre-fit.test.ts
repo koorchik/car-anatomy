@@ -11,9 +11,11 @@ import { decodeChassis } from '../src/suspension-designer/codec.ts';
 import { axleRange, paramRange, resolveChassis, sameDesign } from '../src/suspension-designer/constraints.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import { axleOf, withAxle, type ChassisDesign } from '../src/suspension-designer/design.ts';
+import { diagnoseChassis } from '../src/suspension-designer/diagnostics.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
 import { chassisPreset, CHASSIS_PRESETS } from '../src/suspension-designer/presets.ts';
 import { rideHz } from '../src/suspension-designer/to-spec.ts';
+import { onTypicalPoints } from '../src/suspension-designer/typical-points.ts';
 
 const DEG = 180 / Math.PI;
 const figuresOf = (d: ChassisDesign) => evaluateChassis(catalogueChassis(d));
@@ -112,5 +114,35 @@ describe('the hardest spring the panel offers', () => {
     expect(old.springNmmF).toBeCloseTo(max * 2, 6);
     expect(paramRange(old, 'springNmmF').max).toBeCloseTo(max * 2, 6);
     expect(sameDesign(resolveChassis(old), old)).toBe(true);
+  });
+});
+
+describe('a diagnosis that comes from the typical points says so', () => {
+  it('a joint a little past its limit is a note on the catalogue car, and a warning on points the visitor moved', () => {
+    const car = CHASSIS_PRESETS.find((p) => p.id === 'porsche-718-cayman-gt4')!.design();
+    expect(onTypicalPoints(car, 'R')).toBe(true);
+    const joint = (d: ChassisDesign) => diagnoseChassis(d, figuresOf(d)).find((x) => x.id === 'joint');
+    expect(figuresOf(car).axles[1].jointUse).toBeGreaterThan(1);
+    expect(joint(car)?.severity).toBe('note');
+    const moved = editChassis(car, { diffOutputYMmR: car.diffOutputYMmR + 40 });
+    expect(onTypicalPoints(moved, 'R')).toBe(false);
+    expect(joint(moved)?.severity).toBe('warning');
+  });
+
+  it('the axles of every catalogue car and typical preset stand on typical points, on their own tyres', () => {
+    for (const id of ['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992', 'subaru-wrx-sti-va', 'comfort-sedan', 'leaf-offroader']) {
+      const d = CHASSIS_PRESETS.find((p) => p.id === id)!.design();
+      expect(onTypicalPoints(d, 'F'), `${id} F`).toBe(true);
+      // The off-roader's rear axle hangs on its own leaves.
+      if (id !== 'leaf-offroader') expect(onTypicalPoints(d, 'R'), `${id} R`).toBe(true);
+    }
+  });
+
+  it('a strut\'s strong anti-dive is laid on the template\'s strut, and no control is asked for that it lacks', () => {
+    const d = CHASSIS_PRESETS.find((p) => p.id === 'civic-type-r-fk8')!.design();
+    const dive = diagnoseChassis(d, figuresOf(d)).find((x) => x.id === 'anti-dive')!;
+    expect(dive.severity).toBe('note');
+    expect(dive.text).toContain('JTEKT');
+    expect(dive.fix).toBeUndefined();
   });
 });
