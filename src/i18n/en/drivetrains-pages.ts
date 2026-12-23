@@ -133,7 +133,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'дорога {road} + гальмо {brake}': 'road {road} + brake {brake}',
   'сам міст {rest} + завдяки гальму {gain}': 'axle alone {rest} + thanks to the brake {gain}',
   '{v} км/год, без EDL {p}': '{v} km/h, without EDL {p}',
-  'Куди пішла робота, кДж': 'Where the work went, kJ',
+  'Ціна гальма, кДж': 'What the brake costs, kJ',
   'Тепло в гальмі колеса': 'Heat in the wheel’s brake',
   'Швидкість і висота авто': 'The car’s speed and height',
   'гальмо {n} кВт': 'brake {n} kW',

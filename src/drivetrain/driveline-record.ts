@@ -100,6 +100,11 @@ export interface BrakeControlDef {
    * ratio); absent: 1, an open differential's. The EDL holds a wheel with that much less, or it would spin the other one.
    */
   bias?: number;
+  /**
+   * That device's preload, N·m; absent: none. The other wheel has preload/(1 − S) = preload·(bias + 1)/2 of it whatever
+   * the brake does, and the EDL leaves that much of its grip alone.
+   */
+  preloadNm?: number;
 }
 
 export interface Driveline {

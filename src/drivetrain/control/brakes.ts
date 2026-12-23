@@ -14,8 +14,9 @@
 // The first difference is the one the wheel sensors give, the wheel against the mean of its axle. The second asks that
 // the wheel itself spins: in a turn the outer wheel runs ahead of the mean and still rolls. T_max is what the other
 // wheel of the axle could put on a dry road, near enough (BRAKE_GRIP): more would only spin that one. A self-locking
-// device passes on its bias ratio times T_b, so for one BrakeControlDef.bias divides T_max. When the other
-// wheel spins as well there is nothing to pass on, and the brake fades away with that wheel's slip.
+// device passes on its bias ratio times T_b, so for one BrakeControlDef.bias divides T_max, after what its preload gives
+// that wheel anyway is taken off. When the other wheel spins as well there is nothing to pass on, and the brake fades
+// away with that wheel's slip.
 //
 // Brake vectoring: a yaw moment into the turn in proportion to the turn a neutral car would make at this steer and
 // speed, a_steer = v²·δ/L within the grip,
@@ -76,6 +77,12 @@ export interface BrakeControlSpec {
   wheelbaseM: number;
 }
 
+/** The most the EDL brakes a wheel with, N·m, so that the axle's device does not give the other one more than `gripNm`. */
+function brakeLimitNm(gripNm: number, { bias = 1, preloadNm = 0 }: BrakeControlDef): number {
+  // A locked axle leaves the brake nothing to pass on.
+  return bias === Number.POSITIVE_INFINITY ? 0 : Math.max(0, gripNm - (preloadNm * (bias + 1)) / 2) / bias;
+}
+
 /**
  * The control's data for a car, from its record: the axles `car.drive` names (a driveline's own car, carOn in
  * driveline.ts, names the ones it drives). With both driven the vectoring takes the rear one.
@@ -87,7 +94,7 @@ export function brakeControlSpec(car: CarRecord, def: BrakeControlDef): BrakeCon
       wheels: name === 'front' ? [FL, FR] : [RL, RR],
       radiusM: body.radiusM,
       trackM: body.trackM,
-      maxNm: (BRAKE_GRIP * body.massKg * G * body.weightShare * body.radiusM) / 2 / (def.bias ?? 1),
+      maxNm: brakeLimitNm((BRAKE_GRIP * body.massKg * G * body.weightShare * body.radiusM) / 2, def),
     };
   };
   const axles = car.drive === 'awd' ? [axle('front'), axle('rear')] : [axle(car.drive === 'fwd' ? 'front' : 'rear')];
@@ -142,6 +149,11 @@ export class BrakeControl {
     this.spec = spec;
     this.edl = spec.def.edl;
     this.vectoring = spec.def.vectoring;
+  }
+
+  /** The car's mass has moved: the limits follow it, and what the control holds and has heated stays. */
+  setLimits(from: BrakeControlSpec): void {
+    this.spec.axles.forEach((axle, i) => (axle.maxNm = from.axles[i]!.maxNm));
   }
 
   /**

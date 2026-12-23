@@ -19,7 +19,7 @@
 // so this core file imports no data.
 
 import { type CarDrive, carVehicle, gearHeld } from './car-model.ts';
-import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
+import { BrakeControl, brakeControlSpec, type BrakeControlSpec } from './control/brakes.ts';
 import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import type { BrakeControlDef } from './driveline-record.ts';
 import {
@@ -295,7 +295,14 @@ export class DiffRig {
    */
   setBrakeControl(def: BrakeControlDef | null): void {
     this.brakeDef = def;
-    this.brakes = def && new BrakeControl(brakeControlSpec(this.cd.car, def));
+    this.brakes = def && new BrakeControl(this.brakeSpec(def));
+  }
+
+  /** The control's data with the mass where the page has it: its limit is what the driven tyres carry. */
+  private brakeSpec(def: BrakeControlDef): BrakeControlSpec {
+    const { car } = this.cd;
+    const { frontShare } = this.mass;
+    return brakeControlSpec(frontShare === undefined ? car : { ...car, body: { ...car.body, frontShare } }, def);
   }
 
   setGround(side: 0 | 1, ground: WheelGround): void {
@@ -317,6 +324,7 @@ export class DiffRig {
   setMass(mass: RigMass): void {
     this.mass = mass;
     this.applyMass();
+    if (this.brakeDef) this.brakes?.setLimits(this.brakeSpec(this.brakeDef));
   }
 
   /**

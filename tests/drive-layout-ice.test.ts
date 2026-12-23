@@ -6,7 +6,7 @@ import { buildCarDrive } from '../src/data/car-drive.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf, DRIVE_SCENES, layoutPage, LAYOUT_PAGES, scenesOf, type DriveLayoutId } from '../src/data/drive-layouts.ts';
 import { drivelineRecords } from '../src/data/driveline-drive.ts';
-import { AXLE_DEVICES, editDriveline, SETUP_RANGES, type DrivelineSetup } from '../src/drive-layout/edit-driveline.ts';
+import { AXLE_DEVICES, editDriveline, SETUP_RANGES, setupBias, type DrivelineSetup } from '../src/drive-layout/edit-driveline.ts';
 import { IceRun, iceFacts, iceSteps, iceUnder, LATE_THRESHOLD, type IceReadings } from '../src/drive-layout/ice-rig.ts';
 import { EDL_THRESHOLD } from '../src/drivetrain/control/brakes.ts';
 import { HILL_HOLD_S } from '../src/drivetrain/diff-rig.ts';
@@ -35,6 +35,29 @@ function mean(run: IceRun, seconds: number): IceReadings {
   }
   return sum as unknown as IceReadings;
 }
+/**
+ * What the dry wheel's halfshaft carries over what the device makes of the ice alone, N·m, a mean over `seconds`, and the
+ * brake's torque in that time. From the tyre's force and the wheel's own spin, not from the share the page draws.
+ */
+function overIce(run: IceRun, bias: number, seconds: number): { extraNm: number; brakeNm: number; drawnNm: number } {
+  const [ice] = run.slots;
+  const { veh } = run.own.rig;
+  const inertia = veh.wheelInertia[ice]!;
+  const from = veh.bus.omega[ice]!;
+  const n = Math.round(seconds * 3000);
+  let extraNm = 0;
+  let brakeNm = 0;
+  let drawnNm = 0;
+  for (let i = 0; i < n; i++) {
+    run.advance(1 / 3000);
+    const r = run.readings();
+    extraNm += (r.dryNm - bias * veh.bus.fx[ice]! * veh.bus.rEff[ice]!) / n;
+    brakeNm += r.brakeNm / n;
+    drawnNm += r.gainNm / n;
+  }
+  extraNm -= (bias * inertia * (veh.bus.omega[ice]! - from)) / seconds;
+  return { extraNm, brakeNm, drawnNm };
+}
 const near = (a: number, b: number, share: number, what = ''): void => expect(Math.abs(a / b - 1), `${what} ${a} ${b}`).toBeLessThan(share);
 
 describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
@@ -44,19 +67,26 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
   it('with open gears the dry wheel gets the brake’s torque and no more, to 3 %', () => {
     start(run, { device: 'open' });
     run.advance(1);
+    const over = overIce(run, 1, 0.5);
+    expect(over.brakeNm).toBeGreaterThan(300);
+    near(over.extraNm, over.brakeNm, 0.03, 'over what the ice gives');
+    near(over.drawnNm, over.extraNm, 0.03, 'drawn');
+    // The two runs differ by a little more: the ice itself gives another torque where the wheel slides at another speed.
+    start(run, { device: 'open' });
+    run.advance(1);
     const m = mean(run, 0.5);
-    expect(m.brakeNm).toBeGreaterThan(300);
-    // The share the page draws. The two runs differ by a little more: the ice itself gives another torque where the
-    // wheel slides at another speed.
-    near(m.gainNm, m.brakeNm, 0.03, 'drawn');
     near(m.dryNm - m.plainDryNm, m.brakeNm, 0.08, 'against the run without');
   });
 
   it('on the car’s own device it gets the brake’s torque times the device’s bias ratio, to 3 %, and the car goes', () => {
     start(run, {});
     run.advance(1);
+    const over = overIce(run, facts.bias, 0.5);
+    near(over.extraNm, facts.bias * over.brakeNm, 0.03, 'over what the ice gives');
+    near(over.drawnNm, over.extraNm, 0.03, 'drawn');
+    start(run, {});
+    run.advance(1);
     const m = mean(run, 0.5);
-    near(m.gainNm, facts.bias * m.brakeNm, 0.03, 'drawn');
     // The device multiplies what the ice gives in either run as well, and with the speed of the sliding that differs.
     near(m.dryNm - m.plainDryNm, facts.bias * m.brakeNm, 0.15, 'against the run without');
     expect(m.v).toBeGreaterThan(1.7 * m.plainV);
@@ -90,6 +120,12 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
       // Just past its limit the rolling resistance still holds the car where it stands; it never climbs.
       expect(now.plainV, `${id} at ${grade}`).toBeLessThanOrEqual(0);
     }
+    // On the steps' own grade the car without the brake does slide back, as the caption says.
+    start(run, { grade: facts.grade });
+    run.advance(HILL_HOLD_S + 1);
+    const there = mean(run, 1);
+    expect(there.v).toBeGreaterThan(0.5);
+    expect(there.plainV).toBeLessThan(-0.1);
     expect(facts.grade).toBeGreaterThan(facts.limit + 0.04);
     expect(facts.grade).toBeLessThan(facts.edlLimit - 0.03);
   });
@@ -196,6 +232,53 @@ describe('the scene in the registry and its controls', () => {
     const l = run.slots[0];
     for (const g of ['wet', 'snow', 'dry'] as const) expect(moved(figures({ grounds: iceUnder(l).map((v, k) => (k === l ? g : v)) as unknown as DrivelineSetup['grounds'] })), g).toBe(true);
     for (const device of AXLE_DEVICES) if (device !== run.stock.device) expect(moved(figures({ device })), device).toBe(true);
+  }, 60_000);
+
+  it('takes off what the preload gives by itself, and brakes no harder than the dry wheel can use', () => {
+    const run = runOf('fr');
+    for (const change of [{ device: 'plate', lockDrive: 0, preloadNm: 200 }, { device: 'helical', tbr: 2.5, preloadNm: 100 }] as const) {
+      start(run, change);
+      run.advance(1);
+      const { brakeNm, drawnNm } = overIce(run, 1, 0.5);
+      near(drawnNm, setupBias(run.own.setup) * brakeNm, 0.03, change.device);
+      // On a slight grade the control stays at its limit for seconds. Steeper, a device that multiplies the ice as well
+      // brings the tyre to its peak now and then, preload or none, and the brake eases off there.
+      start(run, { ...change, grade: 0.05 });
+      run.advance(HILL_HOLD_S + 0.5);
+      for (let i = 0; i < 400; i++) {
+        run.advance(0.005);
+        const r = run.readings();
+        expect(r.dryNm, change.device).toBeLessThan(r.dryHoldsNm);
+      }
+    }
+  }, 60_000);
+
+  it('follows the mass the visitor moves: a light driven axle is braked less', () => {
+    const run = runOf('fr');
+    const stock = run.brakeMaxNm;
+    start(run, { grade: 0.1, frontShare: 0.7 });
+    near(run.brakeMaxNm / stock, 0.3 / (1 - run.stock.frontShare), 1e-9);
+    run.advance(HILL_HOLD_S + 0.5);
+    for (let i = 0; i < 400; i++) {
+      run.advance(0.005);
+      const r = run.readings();
+      expect(r.dryNm).toBeLessThan(r.dryHoldsNm);
+    }
+    // Under way the heat and the hold stay.
+    const { heatJ, brakeNm } = run.readings();
+    run.apply(editDriveline(run.own.setup, { frontShare: 0.5 }, run.stock));
+    expect(run.readings().heatJ).toBe(heatJ);
+    expect(run.readings().brakeNm).toBe(brakeNm);
+  });
+
+  it('counts the car’s energy from its new start when a figure of the device builds it anew', () => {
+    const run = runOf('mr');
+    start(run, { grade: 0.1 });
+    run.advance(6);
+    expect(run.readings().carJ).toBeGreaterThan(1000);
+    run.apply(editDriveline(run.own.setup, { lockCoast: 0.7 }, run.stock));
+    expect(Math.abs(run.readings().carJ)).toBeLessThan(1);
+    expect(run.readings().heatJ).toBe(0);
   });
 
   it('a locked axle leaves the control nothing to do', () => {

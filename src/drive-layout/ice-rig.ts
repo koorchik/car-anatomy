@@ -7,6 +7,7 @@
 // a difference of two runs of the model. The share of the dry wheel's torque that is the brake's is read off the axle:
 // the braked halfshaft carries T_ice + T_b, the device passes k times that, whatever its k is, so k·T_b of the dry
 // wheel's torque is there because of the brake: T_dry·T_b/(T_ice + T_b). With an open differential k = 1 and it is T_b.
+// What a preload gives the dry wheel, P·(k + 1)/2, is there without the brake and is taken off first.
 //
 // The figures the captions quote have closed forms: the limit grades (limitGrade) and the speed the car settles at on a
 // grade. There the dry wheel needs the brake all the time, the control's integral stops where the wheel on ice runs
@@ -60,6 +61,8 @@ export class IceRun {
   readonly slots: readonly [number, number];
   private brakes = '';
   private heightM = 0;
+  /** What the device's preload alone gives the dry wheel, N·m. */
+  private preloadedNm = 0;
 
   constructor(records: DrivelineRecords, stock: { cgHeightM: number }) {
     this.own = new OneAxleFlow(records, stock);
@@ -88,15 +91,19 @@ export class IceRun {
   }
 
   apply(setup: DrivelineSetup): void {
+    const { chassis } = this.own.rig;
     this.own.apply(setup);
     this.plain.apply(setup);
     this.control(setup);
+    // Another device builds another car, which stands where it started.
+    if (this.own.rig.chassis !== chassis) this.heightM = 0;
   }
 
   /** The control as the setup has it; the car goes on, and so do its heat and the torque the control holds. */
   private control(setup: DrivelineSetup): void {
-    const def = { edl: setup.edl, vectoring: false, edlThreshold: setup.edlThreshold, bias: setupBias(setup) };
-    const key = JSON.stringify([def.edl, def.edlThreshold, String(def.bias)]);
+    const def = { edl: setup.edl, vectoring: false, edlThreshold: setup.edlThreshold, bias: setupBias(setup), preloadNm: defOf(setup).preloadNm ?? 0 };
+    const key = JSON.stringify([def.edl, def.edlThreshold, String(def.bias), def.preloadNm]);
+    this.preloadedNm = def.bias === Number.POSITIVE_INFINITY ? 0 : (def.preloadNm * (def.bias + 1)) / 2;
     if (key === this.brakes) return;
     this.brakes = key;
     const { rig } = this.own;
@@ -123,8 +130,7 @@ export class IceRun {
     const from = chassis.x;
     this.own.advance(seconds);
     this.plain.advance(seconds);
-    // Another device builds another car, which starts at 0 again: that is no way gone.
-    if (this.own.rig.chassis === chassis) this.heightM += (chassis.x - from) * Math.sin(chassis.gradeRad);
+    this.heightM += (chassis.x - from) * Math.sin(chassis.gradeRad);
   }
 
   readings(out?: IceReadings): IceReadings {
@@ -143,7 +149,7 @@ export class IceRun {
     r.iceNm = bus.driveNm[ice]!;
     r.brakeNm = brakes.torque[ice]!;
     r.dryNm = bus.driveNm[dry]!;
-    r.gainNm = r.iceNm > LEAST_NM && r.dryNm > 0 ? r.dryNm * Math.min(1, r.brakeNm / r.iceNm) : 0;
+    r.gainNm = r.iceNm > LEAST_NM && r.dryNm > this.preloadedNm ? (r.dryNm - this.preloadedNm) * Math.min(1, r.brakeNm / r.iceNm) : 0;
     r.plainDryNm = this.plain.rig.veh.bus.driveNm[dry]!;
     r.dryHoldsNm = this.holds(dry);
     r.aheadRad = (bus.omega[ice]! - bus.omega[dry]!) / 2;

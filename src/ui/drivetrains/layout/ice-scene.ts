@@ -90,7 +90,7 @@ export class IceScene implements LayoutScene {
       ${torqueRow('dry')}
     </section>
     <section class="dash-col dlp-ice-energy">
-      <h4>${t('Куди пішла робота, кДж')}<span id="dlp-ice-power"></span></h4>
+      <h4>${t('Ціна гальма, кДж')}<span id="dlp-ice-power"></span></h4>
       ${heatRow('heat', t('Тепло в гальмі колеса'))}
       ${heatRow('car', t('Швидкість і висота авто'))}
       <p class="dl-note" id="dlp-ice-energy-note"></p>
