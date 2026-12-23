@@ -29,13 +29,14 @@ export const REACH_PROBE = `(() => {
   const name = (el) => (el.id ? '#' + el.id + ' ' : '') + '«' + (el.getAttribute('aria-label') || el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 32) + '»';
   const what = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : el.classList.length ? '.' + [...el.classList].slice(0, 2).join('.') : '');
   const box = (b) => [b.left, b.top, b.right, b.bottom].map(Math.round);
-  /** The nearest ancestor that scrolls on an axis, with something to scroll. */
-  const scroller = (el) => {
+  /** The ancestors that scroll on an axis, with something to scroll: a row may scroll sideways inside a sheet. */
+  const scrollers = (el) => {
+    const list = [];
     for (let p = el.parentElement; p; p = p.parentElement) {
       const s = getComputedStyle(p);
-      if ((/auto|scroll/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) || (/auto|scroll/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1)) return p;
+      if ((/auto|scroll/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) || (/auto|scroll/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1)) list.push(p);
     }
-    return null;
+    return list;
   };
   const covered = [];
   const small = [];
@@ -47,19 +48,16 @@ export const REACH_PROBE = `(() => {
     const label = el.closest('label');
     const x = (b.left + b.right) / 2;
     const y = (b.top + b.bottom) / 2;
-    const s = scroller(el);
-    if (s) {
-      const r = s.getBoundingClientRect();
-      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
-    }
+    const s = scrollers(el);
+    if (s.some((p) => { const r = p.getBoundingClientRect(); return x < r.left || x > r.right || y < r.top || y > r.bottom; })) continue;
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
-      if (!s) covered.push({ name: name(el), box: box(b), under: 'off screen' });
+      if (!s.length) covered.push({ name: name(el), box: box(b), under: 'off screen' });
       continue;
     }
     const hit = document.elementFromPoint(x, y);
     if (!hit || !(el.contains(hit) || (label && label.contains(hit)))) {
-      // Inside its own scroller another of its elements (a foot that sticks) gives way to a scroll.
-      if (!(s && hit && s !== hit && s.contains(hit))) covered.push({ name: name(el), box: box(b), under: hit ? what(hit) : 'nothing' });
+      // Inside a scroller of its own another of its elements (a foot that sticks) gives way to a scroll.
+      if (!(hit && s.some((p) => p !== hit && p.contains(hit)))) covered.push({ name: name(el), box: box(b), under: hit ? what(hit) : 'nothing' });
       continue;
     }
     // A link in the middle of a sentence is a word of it.
