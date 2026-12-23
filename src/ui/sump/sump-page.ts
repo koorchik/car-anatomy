@@ -40,7 +40,7 @@ import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../ve
 import { LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
 import { lapMomentTime } from '../../vehicle/lap-moment.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
-import { TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, type TyreId, type VehicleSpec } from '../../vehicle/vehicle.ts';
 import { Tacho } from '../widgets/tacho.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
@@ -294,7 +294,7 @@ export class SumpPage {
     this.carLapLink.title = t('Ціле авто на тому самому місці траси, на його заводських шинах');
     this.carLapLink.hidden = true;
     this.kindField = segmented(t('Картер'), SUMP_KINDS.map((k) => [k, KIND_SHORT[k]]), (v) => this.choose({ kind: v as SumpKind }), 'sump-two');
-    this.tyreField = segmented(t('Шини'), TYRE_IDS.map((id) => [id, TYRE_NAMES[id]]), (v) => this.choose({ tyre: v as TyreId }));
+    this.tyreField = segmented(t('Шини'), TRACK_TYRE_IDS.map((id) => [id, TYRE_NAMES[id]]), (v) => this.choose({ tyre: v as TyreId }));
     this.oilField = segmented(t('Олива'), OIL_LEVELS.map(([v, text]) => [String(v), text]), (v) => this.choose({ oil: Number(v) }), 'sump-oil');
     this.placeField = segmented(t('Колодязь піддона'), WELL_PLACES.map((p) => [p, PLACE_TEXT[p]]), (v) => this.choose({ place: v as WellPlace }));
     this.accRow = el('label', 'check sump-check');
@@ -411,7 +411,7 @@ export class SumpPage {
     const spec = this.specOf(nextSource);
     const factoryKind = systemsOf(spec).sump;
     this.sumpKind = oneOf(SUMP_KINDS, params.get('k')) ?? (changedEngine ? factoryKind : this.sumpKind);
-    this.tyre = oneOf(TYRE_IDS, params.get('t')) ?? (changedEngine ? 'street' : this.tyre);
+    this.tyre = oneOf(TRACK_TYRE_IDS, params.get('t')) ?? (changedEngine ? 'street' : this.tyre);
     const o = OIL_LEVELS.find(([v]) => String(v) === params.get('o'));
     this.oilDeltaL = o ? o[0] : changedEngine ? 0 : this.oilDeltaL;
     this.accumulator = params.get('a') === '1' ? true : params.get('a') === '0' ? false : changedEngine ? false : this.accumulator;

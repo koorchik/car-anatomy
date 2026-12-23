@@ -68,6 +68,8 @@ export const BRAKES_EN: Record<string, string> = {
   'шина тримає {n} від ваги, що на неї тисне': 'a tire holds {n} of the load on it',
   'Шини': 'Tires',
   'на сухому μ {n}: спільне число сайту для таких шин': 'μ {n} in the dry: the site’s one number for such tires',
+  'на сухому μ {n}. Мокре, сніг і лід поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно':
+    'μ {n} in the dry. For now water, snow and ice take the same share from every tire, so the advantage of winter and studded ones does not show here yet',
   'Вантаж над задньою віссю': 'Load over the rear axle',
   'з ним ідеальна крива піднімається: задні колеса тримають більше': 'it lifts the ideal curve: the rear wheels hold more',
   'Як із заводу': 'As from the factory',
