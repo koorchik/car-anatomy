@@ -13,7 +13,7 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { parseRoute, type Route } from '../../shell/routes.ts';
-import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { brakeArticleHtml } from './article.ts';
@@ -57,6 +57,10 @@ export class BrakePages implements SceneHost {
   private readonly found = new Map<string, HTMLElement>();
   private explode = 0;
   private overlaysOn = true;
+  private overlaysBox: Element | null = null;
+  private readonly keys: KeyBinding[] = brakeKeys({ press: (on) => this.present && this.scene.press(on) });
+  /** What Space does in a scene that says nothing of it. */
+  private readonly spaceHeld = this.keys[0]!.label;
   private figuresShown = false;
   private homedFor: FreezeOptions | null = null;
   private recording: { timer: number; query: Record<string, string | null> } | null = null;
@@ -79,7 +83,7 @@ export class BrakePages implements SceneHost {
       }
     }
     for (const scene of this.scenes.values()) scene.mount(this);
-    ctx.keys.bind(BRAKE_KEY_CONTEXTS[0], brakeKeys({ press: (on) => this.present && this.scene.press(on) }));
+    ctx.keys.bind(BRAKE_KEY_CONTEXTS[0], this.keys);
     ctx.view.onChange((mode) => {
       if (this.present) this.model?.setView(mode);
     });
@@ -224,11 +228,21 @@ export class BrakePages implements SceneHost {
       this.takeModelOff();
     }
     this.scene = next;
+    this.nameShared();
     for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== id;
     next.enter(query);
     next.frame(0);
     this.ctx.time.refresh();
     if (before && before !== next && before.opens !== next.opens) this.ctx.time.open(next.opens);
+  }
+
+  /** The shared switch and Space in the words of the scene shown. */
+  private nameShared(): void {
+    const { label, title } = this.scene.overlays?.() ?? { label: t('Сили'), title: t('Сили, кола тертя й навантаження') };
+    const box = this.overlaysBox as HTMLElement;
+    box.title = title;
+    box.querySelector('.tool-label')!.textContent = label;
+    this.keys[0]!.label = this.scene.spaceLabel?.() ?? this.spaceHeld;
   }
 
   private takeModelOff(): void {
@@ -306,8 +320,9 @@ export class BrakePages implements SceneHost {
       this.model?.setExplode(x);
     });
     const holder = document.createElement('template');
-    holder.innerHTML = `<label class="tool brk-overlays" title="${t('Сили, кола тертя й навантаження')}"><span class="tool-label">${t('Сили')}</span><input type="checkbox" id="brk-overlays" /></label>`;
+    holder.innerHTML = `<label class="tool brk-overlays"><span class="tool-label"></span><input type="checkbox" id="brk-overlays" /></label>`;
     const box = holder.content.firstElementChild!;
+    this.overlaysBox = box;
     const check = box.querySelector('input')!;
     check.checked = this.overlaysOn;
     check.addEventListener('change', () => {
