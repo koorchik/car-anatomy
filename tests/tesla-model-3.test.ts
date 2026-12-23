@@ -28,6 +28,7 @@ import { G } from '../src/vehicle/constants.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import { roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
+import { linksIn } from './source-links-in.ts';
 
 const ID = 'tesla-model-3-lr-awd';
 const car = electricCarById(ID)!;
@@ -58,7 +59,7 @@ describe('the record', () => {
     for (const path of line.unverified) expect(at(line, path), path).not.toBeUndefined();
     expect(car.unverified).toEqual(expect.arrayContaining(['motorCodes', 'published.zeroTo100S']));
     expect(line.unverified).toContain('power.motors');
-    for (const url of [...car.sources, ...line.sources]) expect(url).toMatch(/^https:/);
+    for (const url of linksIn([...car.sources, ...line.sources])) expect(url).toMatch(/^https:/);
   });
 
   it('has a motor on each axle behind one fixed ratio, open differentials and nothing between the axles', () => {

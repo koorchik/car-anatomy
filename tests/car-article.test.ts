@@ -11,6 +11,7 @@ import { carArticleHtml, sectionLinks } from '../src/ui/car/article.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
 import { summaryLine } from '../src/ui/car/markup.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { linksIn } from './source-links-in.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -76,7 +77,7 @@ describe('the article beside the overview', () => {
     const car = carById(id)!;
     const line = carArticleHtml(car, NO_PAGES).split('Джерела: ')[1] ?? '';
     const names = [...line.matchAll(/rel="noopener">([^<]*)<\/a>/g)].map((m) => m[1]);
-    expect(names.length, id).toBe(car.sources.length);
+    expect(names.length, id).toBe(linksIn(car.sources).length);
     expect(new Set(names).size, id).toBe(names.length);
   });
 });

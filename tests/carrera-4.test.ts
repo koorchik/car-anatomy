@@ -21,6 +21,7 @@ import { peakTorque } from '../src/engine/torque-map.ts';
 import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
+import { linksIn } from './source-links-in.ts';
 
 const ID = 'porsche-911-carrera-4-992';
 const car = carById(ID)!;
@@ -52,7 +53,7 @@ describe('the records', () => {
   });
 
   it('name a source for the driveline and only real fields of it as unverified', () => {
-    for (const url of line.sources) expect(url).toMatch(/^https:\/\//);
+    for (const url of linksIn(line.sources)) expect(url).toMatch(/^https:\/\//);
     expect(new Set(line.unverified).size).toBe(line.unverified.length);
     for (const path of line.unverified) {
       const value = path.split('.').reduce<unknown>((v, key) => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined), line);

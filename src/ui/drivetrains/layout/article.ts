@@ -17,6 +17,7 @@ import { esc, num, pct, splitLabel } from '../words.ts';
 import { centreName } from './awd-panel.ts';
 import type { PageLink } from './links.ts';
 import { deviceName } from './setup-panel.ts';
+import { numberedSources } from '../../source-links.ts';
 
 const list = (items: ReadonlyArray<() => string>): string => items.map((item) => `<li>${item()}</li>`).join('');
 
@@ -117,5 +118,5 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
       .join('')}</ul>
     <h3>${t('Що тут рахується')}</h3>
     <p>${hasMotors(records) ? t('Програма моторів, їхні межі за моментом і потужністю, запізнення моменту, втрати в моторах і шестернях, закручування піввісей, шини з їхньою межею, перехід ваги. Авто розганяється до 100 км/год і тримає їх. Кузов їде прямо, без підвіски. Мотори й шестерні редукторів чути, коли час іде по-справжньому.') : t('Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски. Двигун на сталих обертах мовчить, а шини, що ковзають, чути.')}</p>
-    <p class="note small">${t('Джерела: {links}', { links: article.sources.map((url, i) => `<a href="${esc(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;
+    <p class="note small">${t('Джерела: {links}', { links: numberedSources(article.sources) })}</p>`;
 }

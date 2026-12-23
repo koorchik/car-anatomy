@@ -8,6 +8,7 @@ import { cgHeightOf } from '../../data/drive-layouts.ts';
 import { t } from '../../i18n/t.ts';
 import type { BrakeRecord } from '../../brakes/record.ts';
 import { drivingMassKg, type CarBody } from '../../vehicle/car.ts';
+import type { Source } from '../../shared/stated.ts';
 import { sourceLinks } from '../source-links.ts';
 import { carPages } from './article-links.ts';
 import { brakeRows, estimatesOf } from './record-facts.ts';
@@ -37,10 +38,10 @@ function facts(record: BrakeRecord, car: CarBody): string {
   return `<dl class="brk-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
 
-const once = (hrefs: readonly string[]): string[] => [...new Set(hrefs)];
+const once = (sources: readonly Source[]): Source[] => [...new Set(sources)];
 
 /** The makers' and lawmakers' own documents the page stands on, and the press, catalogues and encyclopaedias. */
-export function brakeSources(article: Pick<BrakeArticle, 'sources' | 'secondary'>, record: BrakeRecord): { primary: string[]; secondary: string[] } {
+export function brakeSources(article: Pick<BrakeArticle, 'sources' | 'secondary'>, record: BrakeRecord): { primary: Source[]; secondary: Source[] } {
   const all = [record, ...record.options].flatMap((o) => o.sources);
   const primary = once([...all.filter((s) => !s.secondary).map((s) => s.url), ...article.sources]);
   const secondary = once([...all.filter((s) => s.secondary).map((s) => s.url), ...record.measured.flatMap((m) => m.url ?? []), ...article.secondary]);

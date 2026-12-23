@@ -7,7 +7,7 @@ import { agreement, foundFor } from '../scripts/sources/compare.ts';
 import { libraryAddress, manifest } from '../scripts/sources/library.ts';
 import { pageText } from '../scripts/sources/page-text.ts';
 import { placeOf, recordExists } from '../scripts/sources/records.ts';
-import { CLOSED, TRUST, VERDICTS, addressesOf, documents, factRecords, factsOf, fieldsOf, isSearch, plainUrl } from '../scripts/sources/register.ts';
+import { CLOSED, TRUST, VERDICTS, addressesOf, docsOf, documents, factRecords, factsOf, fieldsOf, isBasis, isFinding, plainUrl } from '../scripts/sources/register.ts';
 import { offences } from './no-russian-rule.ts';
 
 const docs = documents();
@@ -45,21 +45,21 @@ describe('the facts', () => {
     expect(recordExists(record)).toBe(true);
     const wrong: string[] = [];
     for (const fact of factsOf(record)) {
-      for (const id of isSearch(fact) ? (fact.near ?? []) : [fact.doc, ...(fact.also ?? [])]) if (!ids.has(id)) wrong.push(`no document ${id}`);
-      if (!isSearch(fact) && !VERDICTS.includes(fact.verdict)) wrong.push(`no verdict ${String(fact.verdict)}`);
-      if (!isSearch(fact) && fact.found === undefined) wrong.push(`${fieldsOf(fact).join()}: nothing found`);
+      for (const id of docsOf(fact)) if (!ids.has(id)) wrong.push(`no document ${id}`);
+      if (isFinding(fact) && !VERDICTS.includes(fact.verdict)) wrong.push(`no verdict ${String(fact.verdict)}`);
+      if (isFinding(fact) && fact.found === undefined) wrong.push(`${fieldsOf(fact).join()}: nothing found`);
       for (const field of fieldsOf(fact)) {
         const place = placeOf(record, field);
         if (!place.ok) wrong.push(`${field}: ${place.why}`);
         // `absent` says that the record is known to lack the field. Without it a missing one is a renamed or a removed one.
-        else if (!place.present && !fact.absent) wrong.push(`${field}: the record has none`);
+        else if (!place.present && !(isBasis(fact) ? false : fact.absent)) wrong.push(`${field}: the record has none`);
       }
     }
     expect(wrong).toEqual([]);
   });
 
   it('quote a few words, not pages', () => {
-    const long = factRecords().flatMap((r) => factsOf(r).filter((f) => !isSearch(f) && (f.quote?.length ?? 0) > 100).map(() => r));
+    const long = factRecords().flatMap((r) => factsOf(r).filter((f) => isFinding(f) && (f.quote?.length ?? 0) > 100).map(() => r));
     expect(long).toEqual([]);
   });
 });

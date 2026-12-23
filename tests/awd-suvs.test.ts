@@ -32,6 +32,7 @@ import type { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
+import { linksIn } from './source-links-in.ts';
 
 const Q5_8R = 'audi-q5-8r';
 const Q5_FY = 'audi-q5-fy';
@@ -91,7 +92,7 @@ describe('the records', () => {
         const value = path.split('.').reduce<unknown>((v, key) => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined), record);
         expect(value, path).not.toBeUndefined();
       }
-      for (const url of record.sources) expect(url).toMatch(/^https:\/\//);
+      for (const url of linksIn(record.sources)) expect(url).toMatch(/^https:\/\//);
     }
   });
 

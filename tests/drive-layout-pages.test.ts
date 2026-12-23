@@ -1,6 +1,7 @@
 // The layout pages of the drivetrains section (stage V5b1): every open page builds its rig and its model, the scene
 // 'Power flow' shows the powers the solver has, and no control of the panel is dead.
 import { describe, expect, it, vi } from 'vitest';
+import { linksIn } from './source-links-in.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf, factorySetup, LAYOUT_CARS, layoutPage, LAYOUT_PAGES, scenesOf, type DriveLayoutId } from '../src/data/drive-layouts.ts';
 import { drivelineRecords } from '../src/data/driveline-drive.ts';
@@ -411,7 +412,7 @@ describe('the articles', () => {
     expect(rr).toMatch(/40,5 %.*59,5 %/);
     for (const id of OPEN_LAYOUTS) {
       const article = await LAYOUT_ROWS[id].article();
-      expect(`${await text(id)} ${article.sources.join(' ')}`, id).not.toMatch(/рул[ьеё]|рулём|zr\.ru|журнал/i);
+      expect(`${await text(id)} ${linksIn(article.sources).join(' ')}`, id).not.toMatch(/рул[ьеё]|рулём|zr\.ru|журнал/i);
     }
   });
 });

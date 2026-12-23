@@ -62,6 +62,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
+import { linksIn } from './source-links-in.ts';
 
 /** The gearbox a car's own Driveline names (src/data/drivelines.ts). */
 const drivelineGearbox = (id: string): string | undefined => {
@@ -146,7 +147,7 @@ describe('car records', () => {
 
     it('names a source and lists only real fields as unverified', () => {
       expect(car.sources.length).toBeGreaterThan(0);
-      for (const url of car.sources) expect(url).toMatch(/^https:\/\//);
+      for (const url of linksIn(car.sources)) expect(url).toMatch(/^https:\/\//);
       expect(new Set(car.unverified).size).toBe(car.unverified.length);
       for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
       // A missing CG height means the estimate, and an estimate is unverified.

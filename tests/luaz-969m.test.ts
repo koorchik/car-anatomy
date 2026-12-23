@@ -21,6 +21,7 @@ import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, RL } from '../src/vehicle/wheel-bus.ts';
+import { linksIn } from './source-links-in.ts';
 
 const ID = 'luaz-969m';
 const car = carById(ID)!;
@@ -91,7 +92,7 @@ describe('the records', () => {
     const note = record.verifyNote!;
     expect(note).toContain('Л. Переля (1975, 1978)');
     expect(note).not.toMatch(/дані Луцького автозаводу|за рул/i);
-    for (const url of [...car.sources, ...record.sources, ...line.sources]) expect(new URL(url).hostname).toBe('uk.wikipedia.org');
+    for (const url of linksIn([...car.sources, ...record.sources, ...line.sources])) expect(new URL(url).hostname).toBe('uk.wikipedia.org');
   });
 });
 

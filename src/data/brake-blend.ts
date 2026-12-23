@@ -19,12 +19,13 @@ import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakeSpecOf } from './brake-heat.ts';
 import { brakeChassis } from './brake-stops.ts';
 import { electricDriveById } from './k2-electric.ts';
+import type { Source } from '../shared/stated.ts';
 
 export interface RegenRecord {
   battery: TractionBattery;
   /** How this car shares the braking. */
   scheme: BlendScheme;
-  sources: readonly string[];
+  sources: readonly Source[];
   unverified: readonly string[];
 }
 

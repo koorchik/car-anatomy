@@ -12,6 +12,7 @@ import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from './brake-links.
 import { brakeCarOf, ownForceShare } from './brake-cars.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
+import type { Source } from '../shared/stated.ts';
 
 /** A second car whose ideal curve the balance scene draws beside the page's: where this car's split comes from. */
 export interface SplitTwin {
@@ -140,6 +141,6 @@ export interface BrakeArticle {
   /** Pages of the site that show what the article names, besides the car's own. */
   readonly seeAlso: ReadonlyArray<{ readonly href: string; readonly label: () => string }>;
   /** What the article read beside the record's sources: the makers' and lawmakers' own, and the rest. */
-  readonly sources: readonly string[];
-  readonly secondary: readonly string[];
+  readonly sources: readonly Source[];
+  readonly secondary: readonly Source[];
 }
