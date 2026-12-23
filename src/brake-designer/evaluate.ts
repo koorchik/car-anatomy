@@ -9,6 +9,7 @@
 import { COLD_MU, padForce, selfLocks, shoeTerms } from '../brakes/friction.ts';
 import { boilingPoint } from '../brakes/fluid.ts';
 import { descentRun } from '../brakes/runs/descent.ts';
+import type { HeatResult } from '../brakes/runs/heat-record.ts';
 import { STAND_MAX, type HeatRun, type HeatRunOptions, type HeatSteps } from '../brakes/runs/heat-run.ts';
 import { lapsRun } from '../brakes/runs/laps.ts';
 import { stopsRun } from '../brakes/runs/ten-stops.ts';
@@ -120,13 +121,20 @@ function pedalAt(z: number, statics: ColdStatics, spec: BrakeSpec): PedalFigures
   };
 }
 
+const heatOf = (d: BrakeDesign): HeatRunOptions => ({ airflow: airflowOf(d), steps: COARSE });
+
+/** The ten stops of a design, as its figures take them and its scene shows them. */
+export const stopsOf = (d: BrakeDesign, donor: BrakeDonor, spec: BrakeSpec = brakesToSpec(d)): HeatRun => stopsRun(donor.heat, spec, { from: donor.from }, { ...heatOf(d), nodes: STOP_NODES });
+
+/** Its long descent with the time parked after it, s. */
+export const descentOf = (d: BrakeDesign, donor: BrakeDonor, stand: S, spec: BrakeSpec = brakesToSpec(d)): HeatRun => descentRun(donor.heat, spec, {}, { ...heatOf(d), nodes: DESCENT_NODES, stand });
+
 /** The figures of a design in portions of a few milliseconds. */
 export function* evaluateSteps(d: BrakeDesign, donor: BrakeDonor): Generator<void, BrakePerformance> {
   const spec = brakesToSpec(d);
-  const heat: HeatRunOptions = { airflow: airflowOf(d), steps: COARSE };
-  const row = yield* finished(stopsRun(donor.heat, spec, { from: donor.from }, { ...heat, nodes: STOP_NODES }));
+  const row = yield* finished(stopsOf(d, donor, spec));
   yield;
-  const descent = yield* finished(descentRun(donor.heat, spec, {}, { ...heat, nodes: DESCENT_NODES, stand: STAND_MAX }));
+  const descent = yield* finished(descentOf(d, donor, STAND_MAX, spec));
   yield;
 
   const result = ({ metres, pedalN, missing }: (typeof stops)[number]): StopResult => ({ metres, pedalN, missing });
@@ -175,11 +183,15 @@ export interface TrackPerformance {
 }
 
 /** Laps in which a disc comes to the temperature it keeps. */
-const TRACK_LAPS = 5;
+export const TRACK_LAPS = 5;
+
+/** The figures of a run of laps, whoever drove it. */
+export function trackOf({ laps, fluidMax }: Pick<HeatResult, 'laps' | 'fluidMax'>): TrackPerformance {
+  const hottest = (k: 0 | 1): Celsius => Math.max(...laps.map((lap) => lap.hottest[k])) as Celsius;
+  return { laps: laps.length, ring: [hottest(0), hottest(1)], fluid: fluidMax };
+}
 
 /** The laps of a design, in portions: tenths of a second of work in all, so the page asks for them after the rest. `trace` is heatLapOf's for the donor. */
 export function* trackSteps(d: BrakeDesign, donor: BrakeDonor, trace: LapTrace): Generator<void, TrackPerformance> {
-  const { result: { laps, fluidMax } } = yield* finished(lapsRun(donor.heat, brakesToSpec(d), trace, { laps: TRACK_LAPS }, { airflow: airflowOf(d) }));
-  const hottest = (k: 0 | 1): Celsius => Math.max(...laps.map((lap) => lap.hottest[k])) as Celsius;
-  return { laps: laps.length, ring: [hottest(0), hottest(1)], fluid: fluidMax };
+  return trackOf((yield* finished(lapsRun(donor.heat, brakesToSpec(d), trace, { laps: TRACK_LAPS }, { airflow: airflowOf(d) }))).result);
 }
