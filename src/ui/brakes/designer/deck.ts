@@ -46,7 +46,9 @@ export interface Deck {
   mount(host: DeckHost): void;
   /** Another design, donor, tyre or road: what was run before is of another car. */
   design(): void;
+  /** The scene comes on, or its 3D is another model. */
   enter(): void;
+  built(): void;
   leave(): void;
   frame(dt: number): void;
   toggle(): void;
@@ -141,6 +143,10 @@ export abstract class ReplayDeck<K extends DesignRunKind> implements Deck {
   enter(): void {
     this.rest();
     this.write();
+  }
+
+  built(): void {
+    if (!this.record) this.rest();
   }
 
   leave(): void {

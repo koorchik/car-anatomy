@@ -142,6 +142,11 @@ export class BalanceDeck implements Deck {
     this.design();
   }
 
+  /** The foot stays where it is: a slider may move while the car brakes. */
+  built(): void {
+    this.design();
+  }
+
   leave(): void {
     if (!this.present) return;
     this.present = false;

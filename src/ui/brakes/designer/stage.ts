@@ -25,6 +25,12 @@ export class DesignStage {
   pair: BrakePairModel | null = null;
   car: BalanceModel | null = null;
   readonly corners: [PairCorner, PairCorner] = [coldCorner(), coldCorner()];
+  /**
+   * Models a newer one replaced. Shader programs live only as long as a material on them does, and compiling them anew
+   * takes a second: the old model goes when the new one has been drawn and has taken its programs over.
+   */
+  private readonly spent: Array<BrakePairModel | BalanceModel> = [];
+  private drawn = 0;
   /** Models built so far, for checks in the browser. */
   rebuilds = 0;
   private readonly tags: HTMLElement[];
@@ -55,12 +61,16 @@ export class DesignStage {
     if (key === this.key) return false;
     const keep = !home && this.key !== '' && this.kind === kind;
     const spec = brakesToSpec(d);
+    if (this.model) {
+      stage.release(this.model);
+      this.spent.push(this.model);
+      this.drawn = 0;
+    }
     this.pair = null;
     this.car = null;
     const { camera, controls } = stage;
     const was = keep ? { at: camera.position.clone(), to: controls.target.clone(), min: controls.minDistance, max: controls.maxDistance } : null;
     const options = (scene: StageKind): ModelOptions => ({ home: scene === 'pair' ? PAIR_HOME : CAR_HOME, fitScale: this.phone ? FIT.phone : FIT[scene], keepCamera: keep });
-    // The stage disposes the model it had.
     if (kind === 'pair') {
       const pair = new BrakePairModel(spec, [wheelSizeOf(d.car, 'front'), wheelSizeOf(d.car, 'rear')], this.phone ? 'low' : 'high');
       pair.update(this.corners);
@@ -140,6 +150,15 @@ export class DesignStage {
     });
   }
 
+  /** Called every frame, before it is drawn. */
+  frame(): void {
+    if (this.spent.length && ++this.drawn > 1) this.letGo();
+  }
+
+  private letGo(): void {
+    for (const old of this.spent.splice(0)) old.dispose();
+  }
+
   /** Takes the model off the stage: another page or section needs it. */
   hide(stage: Stage): void {
     const { model } = this;
@@ -147,6 +166,7 @@ export class DesignStage {
       stage.release(model);
       model.dispose();
     }
+    this.letGo();
     this.pair = this.car = null;
     this.key = '';
     for (const tag of this.tags) tag.hidden = true;

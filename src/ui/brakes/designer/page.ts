@@ -276,6 +276,7 @@ export class BrakeDesignerPage {
       home = true;
     }
     this.syncPanel();
+    this.deck.design();
     this.write();
     this.build(home || another);
     this.scheduleUrl();
@@ -488,11 +489,13 @@ export class BrakeDesignerPage {
   private build(home: boolean): void {
     if (!this.present) return;
     window.clearTimeout(this.rebuildTimer);
-    if (this.stage.show(this.ctx.stage, this.design, this.deck.kind, home)) {
+    const anew = this.stage.show(this.ctx.stage, this.design, this.deck.kind, home);
+    if (anew) {
       this.lastBuild = performance.now();
       this.ctx.slots.partCard.hidden = true;
     }
-    this.deck.enter();
+    if (home) this.deck.enter();
+    else if (anew) this.deck.built();
   }
 
   /** The columns of the scene shown in the dash, and its switches under the stage. */
@@ -507,6 +510,7 @@ export class BrakeDesignerPage {
     if (!this.present) return;
     const { stage, time } = this.ctx;
     const { frozen } = time;
+    this.stage.frame();
     this.deck.frame(frozen ? 0 : dt);
     if (!frozen) this.homedFor = null;
     else if (frozen !== this.homedFor) {
