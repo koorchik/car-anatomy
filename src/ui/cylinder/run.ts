@@ -6,9 +6,9 @@
 // engine is boosted here too. The inlet pressure that brings it in is found with the engine as it left the factory and then
 // stays: another compression or fuel meets the same manifold, as it would in the metal.
 
-import { runCycle, type CycleRecord } from '../../combustion/cycle.ts';
+import { runCycle } from '../../combustion/cycle.ts';
 import type { ChargeState, Cylinder, Operating } from '../../combustion/cylinder.ts';
-import { knockOf, type Knock } from '../../combustion/knock.ts';
+import { knockOf } from '../../combustion/knock.ts';
 import { knockSearch, mbtSearch } from '../../combustion/mbt.ts';
 import { evaluate } from '../../designer/physics.ts';
 import { designFromSpec } from '../../designer/presets.ts';
@@ -16,6 +16,7 @@ import type { Design } from '../../designer/design.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { CrankDegrees, CrankRpm, Joules, Pascals } from '../../shared/units.ts';
+import type { PageCycle, PageRun } from './kind.ts';
 import { chargeTemperature, clampSetup, clampSpark, pageRpm, petrolOf, PETROLS, SPARK_FROM, SPARK_TO, type CylinderSetup, type PetrolId } from './setup.ts';
 
 /** The exhaust stands a little over the outside. */
@@ -23,12 +24,7 @@ const EXHAUST = 1.05e5 as Pascals;
 /** Where the search for the best spark starts, and what is shown until it is over. */
 const FIRST_SPARK = -25 as CrankDegrees;
 
-/** A computed cycle with the setup it is for. */
-export interface CylinderCycle {
-  setup: CylinderSetup;
-  record: CycleRecord;
-  knock: Knock | null;
-}
+export type CylinderCycle = PageCycle<CylinderSetup>;
 
 /** The two sparks that depend on everything but the spark. */
 export interface Sparks {
@@ -49,7 +45,7 @@ export interface Sparks {
 
 const samePoint = (a: CylinderSetup, b: CylinderSetup): boolean => a.rpm === b.rpm && a.compression === b.compression && a.lambda === b.lambda && a.fuel === b.fuel;
 
-export class CylinderRun {
+export class CylinderRun implements PageRun<CylinderSetup> {
   readonly engine: Engine;
   /** As the engine left the factory: what the page opens with, once prepared. */
   readonly own: Cylinder;
@@ -236,7 +232,7 @@ export class CylinderRun {
 }
 
 /** The fill ratio at some revs, on a straight line between the model's points. */
-function fillAt(points: ReadonlyArray<{ rpm: number; fillRatio: number }>, rpm: number): number {
+export function fillAt(points: ReadonlyArray<{ rpm: number; fillRatio: number }>, rpm: number): number {
   const next = points.findIndex((p) => p.rpm >= rpm);
   if (next <= 0) return points[next < 0 ? points.length - 1 : 0]!.fillRatio;
   const a = points[next - 1]!;

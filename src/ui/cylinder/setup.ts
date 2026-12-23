@@ -45,7 +45,7 @@ export function rpmRange(engine: Engine): { from: CrankRpm; to: CrankRpm } {
   return { from: from as CrankRpm, to: Math.max(pageRpm(engine), Math.floor(redlineRpm / RPM_STEP) * RPM_STEP) as CrankRpm };
 }
 
-const within = (v: number, from: number, to: number): number => Math.min(to, Math.max(from, v));
+export const within = (v: number, from: number, to: number): number => Math.min(to, Math.max(from, v));
 
 /** Kept on the slider. */
 export const clampSpark = (spark: number): CrankDegrees => within(Math.round(spark), SPARK_FROM, SPARK_TO) as CrankDegrees;
@@ -62,7 +62,7 @@ export function clampSetup(s: CylinderSetup, engine: Engine): CylinderSetup {
 }
 
 /** Under the bonnet the air comes in warmer than outside [estimate]; petrol's vapour has cooled it already. */
-const INTAKE_AIR = 312;
+export const INTAKE_AIR = 312;
 
 /** A fuel of the designer's as the core takes it. Every vapour is petrol's: an alcohol's cooling is already net of the air its vapour pushes out. */
 export function petrolOf(id: PetrolId): Petrol {

@@ -8,6 +8,7 @@
 
 import type { Chamber } from '../../combustion/chamber.ts';
 import type { CycleRecord } from '../../combustion/cycle.ts';
+import type { Bowl } from './bowl.ts';
 import { smooth, UNITS } from './scale.ts';
 import { bezier, HEAD, portOf, type Port, type ValvePlace } from './valve-places.ts';
 
@@ -68,6 +69,13 @@ export interface DotScene {
   lit: boolean;
 }
 
+/** A diesel's own: its gas goes into the piston's bowl, and its fire has no front round a plug. */
+export interface DieselDots {
+  bowl: Bowl;
+  /** Whether the fire holds this place now. */
+  burning(x: number, y: number, z: number): boolean;
+}
+
 interface Gate {
   place: ValvePlace;
   port: Port;
@@ -94,12 +102,14 @@ export class ChargeDots {
   private readonly chamber: Chamber;
   private readonly gates: { intake: Gate[]; exhaust: Gate[] };
   private readonly calm: boolean;
+  private readonly diesel: DieselDots | null;
   /** Cosine and sine of one, two, three and four times the crank's angle, and the angle they are of. */
   private readonly turns = new Float64Array(8);
   private turnedTo = NaN;
 
-  constructor(chamber: Chamber, valves: readonly ValvePlace[], calm = false) {
+  constructor(chamber: Chamber, valves: readonly ValvePlace[], calm = false, diesel: DieselDots | null = null) {
     this.chamber = chamber;
+    this.diesel = diesel;
     this.calm = calm;
     const bore = 2 * chamber.radius * UNITS;
     const rearmost = Math.min(...valves.map((v) => v.z));
@@ -206,7 +216,7 @@ export class ChargeDots {
         if (since < 0) return this.inPort(i, this.gates.intake, s.intakeLift, 1 + since / PORT_DEG, s, out);
         if (since < JOIN_DEG) this.join(i, this.gates.intake, s.intakeLift, since / JOIN_DEG, s, out);
         else this.round(i, s, out);
-        if (s.flameRadius > 0) out.burnt = this.reached(s, out);
+        if (s.flameRadius > 0 || this.diesel) out.burnt = this.reached(s, out);
         return out;
       }
       out.burnt = s.lit ? 1 : 0;
@@ -216,7 +226,7 @@ export class ChargeDots {
       else if (left < JOIN_DEG) this.join(i, this.gates.exhaust, s.exhaustLift, left / JOIN_DEG, s, out);
       else this.round(i, s, out);
       // A dot burns when the flame reaches it, and has burnt long before its valve opens.
-      if (s.flameRadius > 0) out.burnt = this.reached(s, out);
+      if (s.flameRadius > 0 || (this.diesel && s.lit)) out.burnt = this.reached(s, out);
       return out;
     }
     if (i >= this.count - this.returning) return this.visit(i, s, out);
@@ -265,6 +275,7 @@ export class ChargeDots {
   }
 
   private reached(s: DotScene, at: DotPlace): number {
+    if (this.diesel) return this.diesel.burning(at.x, at.y, at.z) ? 1 : 0;
     const { plugHeight, plugOffset } = this.chamber;
     const from = Math.sqrt(at.x * at.x + (at.y - plugHeight * UNITS) ** 2 + (at.z - plugOffset * UNITS) ** 2);
     return 1 - smooth(s.flameRadius - 0.02, s.flameRadius + 0.02, from);
@@ -285,8 +296,17 @@ export class ChargeDots {
     const v = Math.max(-1, Math.min(1, b * Math.sqrt(Math.max(0, 1 - (a * a) / 2)) * 1.02));
     out.z = R * (fixed[at + 8]! + sway * 0.6 * (t[3]! * fixed[at + 6]! + t[2]! * fixed[at + 7]!) * fixed[at + 9]!);
     out.x = u * Math.sqrt(Math.max(0, R * R - out.z * out.z));
+    let low = s.crownY + CLEAR;
+    if (this.diesel) {
+      // Under the head there is little room over the crown and much over the bowl: the gas goes where the room is.
+      const { bowl } = this.diesel;
+      const r = Math.sqrt(out.x * out.x + out.z * out.z);
+      const to = Math.min(R, bowl.radiusOf((r / R) ** 2, -s.crownY));
+      out.x *= r > 0 ? to / r : 0;
+      out.z *= r > 0 ? to / r : 0;
+      low -= bowl.depthAt(to);
+    }
     const top = ridge - slope * Math.abs(out.x) - CLEAR;
-    const low = s.crownY + CLEAR;
     out.y = low + ((v + 1) / 2) * Math.max(0, top - low);
     return out;
   }
