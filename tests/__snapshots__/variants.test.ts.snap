@@ -202,6 +202,9 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "v6-60/nissan-370z-vq37vhr": [],
   "v6-60/nissan-gtr-vr38dett": [],
   "v6-90": [],
+  "v6-90/audi-30-tdi-ea897": [
+    "warning:turbo-small",
+  ],
   "v6-90/buick-special-198": [],
   "v6-90/delorean-dmc12-prv": [
     "warning:valve-choke",
