@@ -23,6 +23,7 @@ import type { AxleName, DrivenAxle, Driveline, MotorAxleDef } from './driveline-
 import {
   axleDraft, CASE_INERTIA, FINAL_DRIVE_EFFICIENCY, PINION_INERTIA, shaftTorsion, SIDE_INERTIA, SIDE_LEFT, SIDE_RIGHT, type AxleParts,
 } from './final-drive.ts';
+import { REDUCTION_MESHES } from './mesh-efficiency.ts';
 
 /** The rotors: the only members an electric drivetrain adds to the axles'. */
 const MOTOR = 'motor';
@@ -35,8 +36,7 @@ export const REAR_MOTOR = REAR + MOTOR;
  * with the length of a rotor of one diameter].
  */
 export const ROTOR_INERTIA_PER_NM = 0.0237 / 207;
-/** Meshes a motor's reduction passes the torque through [estimate: 9:1 is too much for one helical pair, so two stages]. */
-export const REDUCTION_MESHES = 2;
+export { REDUCTION_MESHES };
 
 /** The body an electric driveline moves: its longitudinal chassis and its tyre. */
 export interface ElectricBody {

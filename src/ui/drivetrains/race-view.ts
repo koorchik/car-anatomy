@@ -10,6 +10,7 @@ import { G } from '../../vehicle/constants.ts';
 import { POWER } from '../../scene/palette.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { LAUNCH_DISTANCE_M, newLaunchMoment, type LaunchLane, type LaunchMoment } from '../../drive-layout/launch-bound.ts';
+import { carById } from '../../data/cars.ts';
 import { outlineOf, type CarOutline } from '../../data/drive-layouts.ts';
 import type { RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { t } from '../../i18n/t.ts';
@@ -410,7 +411,7 @@ export class RaceView {
   /** The engine where the car has it, and shafts to the axles this lane drives. */
   private driveline(race: Race, scale: number, front: number, rear: number, drivesFront: boolean, drivesRear: boolean): void {
     const g = this.g;
-    const { mount, body } = race.record;
+    const { mount, body } = carById(race.record.id)!;
     const across = mount.axis === 'transverse';
     const length = scale * (across ? 0.42 : 0.62);
     const width = scale * (across ? 0.72 : 0.5);

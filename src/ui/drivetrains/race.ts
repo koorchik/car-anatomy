@@ -1,11 +1,13 @@
 // One race of the comparison page: the same car on four drives, from a car and what the visitor set. Pure, so the tests
 // check that every control of the panel moves a figure of the page (tests/drivetrains-page.test.ts).
 
-import { carById } from '../../data/cars.ts';
+import { carBodyById } from '../../data/car-bodies.ts';
+import { drivelineById } from '../../data/drivelines.ts';
 import { DRIVE_LAYOUTS, factorySetup, LAYOUT_CARS, layoutOfCar } from '../../data/drive-layouts.ts';
-import { idealFrontShare, LAUNCH_LANES, launch, limitG, powerCrossover, type LaunchCar, type LaunchLane, type LaunchTrace, type LimitedBy } from '../../drive-layout/launch-bound.ts';
+import { electricLanes } from '../../drive-layout/electric-lanes.ts';
+import { idealFrontShare, LAUNCH_LANES, launch, laneDrive, limitG, powerCrossover, type LaunchCar, type LaunchLane, type LaunchTrace, type LimitedBy } from '../../drive-layout/launch-bound.ts';
 import { clampSetup, launchCarOf, ownLane, type LaunchSetup } from '../../drive-layout/launch-car.ts';
-import type { CarRecord } from '../../vehicle/car.ts';
+import type { CarBody } from '../../vehicle/car.ts';
 
 /** The car the page opens on: its rear drive and the ideal split differ the most of the cars with a run of their own. */
 export const DEFAULT_COMPARE_CAR = 'porsche-718-cayman-gt4';
@@ -27,7 +29,7 @@ export interface LaneResult {
 }
 
 export interface Race {
-  record: CarRecord;
+  record: CarBody;
   setup: LaunchSetup;
   factory: LaunchSetup;
   car: LaunchCar;
@@ -50,16 +52,22 @@ export const COMPARE_CARS: readonly string[] = DRIVE_LAYOUTS.map((r) => r.car);
 const endOf = (trace: LaunchTrace): number => trace.toDistanceS ?? (trace.x.length - 1) * trace.dt;
 
 export function raceOf(carId: string, change: Partial<LaunchSetup> = {}): Race {
-  const record = carById(carId)!;
+  const record = carBodyById(carId)!;
   const factory = factorySetup(record);
   const setup = clampSetup({ ...factory, ...change }, factory);
   const { powerHp } = LAYOUT_CARS[carId]!;
-  const car = launchCarOf(record, powerHp, setup);
-  const own = ownLane(record);
+  const motors = electricLanes(record, drivelineById(carId));
+  const car = { ...launchCarOf(record, powerHp, setup), ...(motors ? { lanes: motors } : {}) };
+  // Motors on both axles share the thrust as the load falls: no fixed split.
+  const own = motors ? 'ideal' : ownLane(record);
   const traces = LAUNCH_LANES.map((lane) => launch(car, lane, setup.splitFront));
   const ownTrace = traces[LAUNCH_LANES.indexOf(own)]!;
   // An all-wheel drive's lane follows the split the visitor sets: its reference keeps the split the car was made with.
   const reference = own === 'split' && setup.splitFront !== factory.splitFront ? launch(car, own, factory.splitFront) : ownTrace;
+  const crossover = (lane: LaunchLane, thrustN: number): number => {
+    const drive = laneDrive(car, lane);
+    return 3.6 * powerCrossover({ wheelPowerW: drive.powerW }, Math.min(thrustN, drive.thrustN));
+  };
   const lanes = traces.map((trace): LaneResult => ({
     lane: trace.lane,
     trace,
@@ -75,8 +83,8 @@ export function raceOf(carId: string, change: Partial<LaunchSetup> = {}): Race {
     own,
     lanes,
     idealShare: idealFrontShare(car),
-    vAwdKmh: 3.6 * powerCrossover(car, traces[LAUNCH_LANES.indexOf('ideal')]!.limit.thrustN),
-    vOwnKmh: 3.6 * powerCrossover(car, ownTrace.limit.thrustN),
+    vAwdKmh: crossover('ideal', traces[LAUNCH_LANES.indexOf('ideal')]!.limit.thrustN),
+    vOwnKmh: crossover(own, ownTrace.limit.thrustN),
     firstS: Math.min(...traces.map(endOf)),
     lastS: Math.max(...traces.map(endOf)),
   };
@@ -84,6 +92,8 @@ export function raceOf(carId: string, change: Partial<LaunchSetup> = {}): Race {
 
 /** Acceleration of a lane at a speed, m/s²: what the chart draws. */
 export function accelAt(race: Race, lane: LaneResult, v: number): number {
-  const thrust = v * lane.trace.limit.thrustN > race.car.wheelPowerW ? race.car.wheelPowerW / v : lane.trace.limit.thrustN;
+  const { thrustN, powerW } = laneDrive(race.car, lane.lane);
+  const most = Math.min(lane.trace.limit.thrustN, thrustN);
+  const thrust = v * most > powerW ? powerW / v : most;
   return Math.max(0, thrust - race.car.resistanceN(v)) / race.car.massKg;
 }
