@@ -21,6 +21,7 @@ import { CANONICAL_LAP_LEVEL, newLapSample, sampleLap, simulateLap, timeAtDistan
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { buildTrack, TEST_CIRCUIT, type TrackDef } from '../src/vehicle/track.ts';
 import { lateralPeakN } from '../src/vehicle/tyre.ts';
+import { Metres } from '../src/shared/units.ts';
 import { TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const recordOf = (c: SumpCar) => {
@@ -329,13 +330,13 @@ describe('time at distance', () => {
     const length = point.t.length * ds;
     const s = newLapSample();
     for (const trace of [point, l2]) {
-      expect(timeAtDistance(trace, 0)).toBe(0);
-      expect(timeAtDistance(trace, 100 * ds)).toBeCloseTo(trace.t[100]!, 9);
-      expect(timeAtDistance(trace, length + 100 * ds)).toBeCloseTo(trace.t[100]!, 9);
-      expect(timeAtDistance(trace, length - 1e-6)).toBeCloseTo(trace.lapTime, 4);
+      expect(timeAtDistance(trace, Metres(0))).toBe(0);
+      expect(timeAtDistance(trace, Metres(100 * ds))).toBeCloseTo(trace.t[100]!, 9);
+      expect(timeAtDistance(trace, Metres(length + 100 * ds))).toBeCloseTo(trace.t[100]!, 9);
+      expect(timeAtDistance(trace, Metres(length - 1e-6))).toBeCloseTo(trace.lapTime, 4);
       let last = -1;
       for (let d = 0; d < length; d += 37.3) {
-        const t = timeAtDistance(trace, d);
+        const t = timeAtDistance(trace, Metres(d));
         expect(t).toBeGreaterThan(last);
         last = t;
         sampleLap(trace, t, s);
@@ -343,6 +344,6 @@ describe('time at distance', () => {
       }
     }
     // The two levels reach the same point of the track at different times: that is why pages pass ls=, not a time.
-    expect(Math.abs(timeAtDistance(l2, length / 2) - timeAtDistance(point, length / 2))).toBeGreaterThan(0.1);
+    expect(Math.abs(timeAtDistance(l2, Metres(length / 2)) - timeAtDistance(point, Metres(length / 2)))).toBeGreaterThan(0.1);
   });
 });

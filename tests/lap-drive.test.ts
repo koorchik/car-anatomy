@@ -21,6 +21,7 @@ import { awdCarById } from '../src/data/awd-cars.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../src/vehicle/lap-driver.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { LAP_TRACK_WIDTH_M, TrackPath } from '../src/vehicle/track-path.ts';
+import { MetresPerS2, Radians } from '../src/shared/units.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
 const DT = 1 / 1000;
@@ -228,7 +229,7 @@ describe('the lap driver', () => {
     expect(ay).toBeGreaterThan(4);
     expect(roll).toBeGreaterThan(0);
     expect((roll * 180) / Math.PI).toBeLessThan(5);
-    const felt = bodyFelt(0, ay, 0, roll, 0, { ax: 0, ay: 0, av: 0 });
+    const felt = bodyFelt(MetresPerS2(0), MetresPerS2(ay), MetresPerS2(0), Radians(roll), Radians(0), { ax: MetresPerS2(0), ay: MetresPerS2(0), av: MetresPerS2(0) });
     const turn = Math.atan2(felt.ay, 9.81 + felt.av) - Math.atan2(ay, 9.81);
     expect(turn).toBeCloseTo(roll, 6);
   });

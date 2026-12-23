@@ -3,33 +3,34 @@
 // pressure drops below its own, and refills through a restrictor, slower, so that refilling never robs the bearings.
 
 import { ACCUMULATOR_DEAD_L, ACCUMULATOR_IN, ACCUMULATOR_L, ACCUMULATOR_OUT, ACCUMULATOR_PRECHARGE_BAR, ATM_BAR } from './constants.ts';
+import { BarGauge, Litres, LitresPerS, type Seconds } from '../shared/units.ts';
 
 export class Accumulator {
-  /** Oil in the cylinder, litres. */
-  oil = 0;
+  /** Oil in the cylinder. */
+  oil = Litres(0);
   readonly total = ACCUMULATOR_L;
   private readonly preAbs = ACCUMULATOR_PRECHARGE_BAR + ATM_BAR;
 
-  /** Gauge pressure of the air, and so of the oil, bar. */
-  pressure(): number {
+  /** Pressure of the air, and so of the oil. */
+  pressure(): BarGauge {
     const air = Math.max(1e-6, this.total - this.oil);
-    return Math.max(ACCUMULATOR_PRECHARGE_BAR, (this.preAbs * this.total) / air - ATM_BAR);
+    return Math.max(ACCUMULATOR_PRECHARGE_BAR, (this.preAbs * this.total) / air - ATM_BAR) as BarGauge;
   }
 
-  /** Oil it holds when charged to a gauge pressure. */
-  oilAt(gauge: number): number {
-    if (gauge <= ACCUMULATOR_PRECHARGE_BAR) return 0;
-    return Math.min(this.total - ACCUMULATOR_DEAD_L, this.total * (1 - this.preAbs / (gauge + ATM_BAR)));
+  /** Oil it holds when charged to a pressure. */
+  oilAt(gauge: BarGauge): Litres {
+    if (gauge <= ACCUMULATOR_PRECHARGE_BAR) return Litres(0);
+    return Litres(Math.min(this.total - ACCUMULATOR_DEAD_L, this.total * (1 - this.preAbs / (gauge + ATM_BAR))));
   }
 
-  /** Flow into the gallery, L/s: positive when it gives oil, negative while it refills. */
-  flow(gallery: number): number {
+  /** Flow into the gallery: positive when it gives oil, negative while it refills. */
+  flow(gallery: BarGauge): LitresPerS {
     const dp = this.pressure() - gallery;
-    if (dp > 0) return this.oil > 1e-9 ? ACCUMULATOR_OUT * dp : 0;
-    return this.oil < this.total - ACCUMULATOR_DEAD_L ? ACCUMULATOR_IN * dp : 0;
+    if (dp > 0) return (this.oil > 1e-9 ? ACCUMULATOR_OUT * dp : 0) as LitresPerS;
+    return (this.oil < this.total - ACCUMULATOR_DEAD_L ? ACCUMULATOR_IN * dp : 0) as LitresPerS;
   }
 
-  step(flow: number, dt: number): void {
-    this.oil = Math.min(this.total - ACCUMULATOR_DEAD_L, Math.max(0, this.oil - flow * dt));
+  step(flow: LitresPerS, dt: Seconds): void {
+    this.oil = Math.min(this.total - ACCUMULATOR_DEAD_L, Math.max(0, this.oil - flow * dt)) as Litres;
   }
 }

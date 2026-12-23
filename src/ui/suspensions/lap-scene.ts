@@ -22,6 +22,7 @@ import { gripChassisFor, type GripChassis } from '../../suspension/lap.ts';
 import { newWheelGrip, OVERFULL, wheelGrip, type WheelGrip, type WheelSplit } from '../../suspension/lap-wheels.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
+import { Metres } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { buildTrack, TEST_CIRCUIT, type Track } from '../../vehicle/track.ts';
@@ -127,7 +128,7 @@ export class LapScene {
   /** The chassis of the car and tyre chosen, for the circles before the laps come. */
   private gc: GripChassis;
   /** A distance from the start to land on when the laps come (ls= of a link). */
-  private pendingS: number | null = null;
+  private pendingS: Metres | null = null;
   private model: LapModel | null = null;
   private modelCar = '';
   private active = false;
@@ -152,7 +153,7 @@ export class LapScene {
     $('susp-lap-pause').addEventListener('click', () => this.setPlaying(!this.playing));
     $('susp-lap-moments').addEventListener('click', (e) => {
       const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-s]');
-      if (button) this.showMoment(Number(button.dataset.s));
+      if (button) this.showMoment(Metres(Number(button.dataset.s)));
     });
     this.map.element.addEventListener('click', (e) => {
       const rect = this.map.element.getBoundingClientRect();
@@ -267,7 +268,7 @@ export class LapScene {
   }
 
   /** A moment of the largest transfer: from a little before it, slowed down four times. */
-  showMoment(s: number): void {
+  showMoment(s: Metres): void {
     const lap = this.lap();
     if (!lap) return;
     const T = lap.trace.lapTime;
@@ -280,7 +281,7 @@ export class LapScene {
    * Distance from the start at the time shown, m, or null before the laps come. Read from the lap itself, not from the
    * last frame's sample: a click can come between the laps' arrival (or a jump) and the next frame.
    */
-  private distance(): number | null {
+  private distance(): Metres | null {
     const lap = this.lap();
     if (!lap) return null;
     sampleLap(lap.trace, this.tau, this.sample);
