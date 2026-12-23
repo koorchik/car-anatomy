@@ -10,6 +10,7 @@ import { electricStockOf } from '../src/drive-layout/electric-flow.ts';
 import {
   ACTUATORS, electricTimelineFacts, ElectricTimelineRecorder, ElectricTimelineRun, END_S, ICE_AT_S, lagOf, RIVAL_LAG_S, SAMPLE_S, takeoverNm, type Actuator, type ElectricTimeline, type IcyWheel,
 } from '../src/drive-layout/electric-timeline.ts';
+import { MOTOR_LAG_S } from '../src/drivetrain/control/motors.ts';
 import { factTexts, timelineResult } from '../src/ui/drivetrains/layout/electric-timeline-words.ts';
 
 const RECORDS = electricRecords('tesla-model-3-lr-awd');
@@ -28,11 +29,11 @@ describe('who is first', () => {
     expect(taken).not.toBeNull();
     const [motor, plates, coupling] = ACTUATORS.map((who) => facts[who]);
     expect(motor!.pickS!).toBeLessThan(0.15);
-    expect(plates!.pickS! / motor!.pickS!).toBeGreaterThan(3);
+    expect(plates!.pickS! / motor!.pickS!).toBeGreaterThan(2);
     expect(coupling!.pickS!).toBeGreaterThan(plates!.pickS!);
-    expect(motor!.peakSlip).toBeLessThan(plates!.peakSlip / 4);
+    expect(motor!.peakSlip).toBeLessThan(plates!.peakSlip / 3);
     expect(coupling!.peakSlip).toBeGreaterThan(plates!.peakSlip);
-    // The program stops the wheel with the motor's lag; the others still spin it at the end.
+    // The program stops the wheel at once with the motor's lag; with the others it spins most of the second or all of it.
     expect(motor!.spunS).toBeLessThan(0.25);
     // All three come to the ice alike.
     const at = Math.round(ICE_AT_S / SAMPLE_S);
@@ -54,11 +55,22 @@ describe('who is first', () => {
   });
 });
 
+describe('the lags of the rivals', () => {
+  it('agree with both of Porsche’s figures: five times the motors’, and the response over within 100 ms', () => {
+    expect(RIVAL_LAG_S.plates / MOTOR_LAG_S).toBeCloseTo(5, 9);
+    // 'A maximum response time of 100 milliseconds': most of the way is behind the plates by then.
+    const done = 1 - Math.exp(-0.1 / RIVAL_LAG_S.plates);
+    expect(done).toBeGreaterThan(0.8);
+    // The page writes it out.
+    expect(Math.round(100 * done)).toBe(86);
+  });
+});
+
 describe('the run', () => {
   it('with the panel’s lag moved to a rival’s is that rival’s, to the bit', () => {
     expect(record(2, 'motor', { electric: { lagS: RIVAL_LAG_S.coupling } })).toEqual(record(2, 'coupling'));
     for (const who of ['plates', 'coupling'] as const) expect(RIVAL_LAG_S[who]).toBeLessThanOrEqual(ELECTRIC_RANGES.lagS.max);
-    expect(lagOf('motor', STOCK)).toBeLessThan(RIVAL_LAG_S.plates / 5);
+    expect(lagOf('motor', STOCK)).toBe(MOTOR_LAG_S);
   });
 
   it('gives the same record in pieces, and the car on the stage the same speed', () => {

@@ -8,6 +8,7 @@
 // until then every one of them has the motors' own lag. No DOM, no text.
 
 import { DEMO_COUPLING } from '../drivetrain/awd-rig.ts';
+import { MOTOR_LAG_S } from '../drivetrain/control/motors.ts';
 import { editDriveline, type DrivelineSetup, type FourGrounds } from './edit-driveline.ts';
 import { ElectricFlow, type ElectricRecords } from './electric-flow.ts';
 import { ELECTRIC_STEP } from './electric-rig.ts';
@@ -15,10 +16,13 @@ import { ELECTRIC_STEP } from './electric-rig.ts';
 export type Actuator = 'motor' | 'plates' | 'coupling';
 
 /**
- * Lag of the two rivals, s. PTM: the coupling of the 911 Turbo (997) closes in no more than 100 ms by Porsche's own
- * words. The electromagnetic coupling: an estimate, that of the coupling the site compares other cars with (DEMO_COUPLING).
+ * Lag of the two rivals, s. The plates: Porsche says its motors' control answers «around five times faster than a
+ * conventional hang-on part-time all-wheel-drive system», so five of the motors' own lags. That leaves the plates 86 % of
+ * their way within the 100 ms Porsche gives as the most the PTM of the 911 Turbo (997) takes to respond; read as a lag, those
+ * 100 ms would make them ten times slower than the motors and put 63 % of the way into a time said to be the longest. The
+ * electromagnetic coupling: an estimate, that of the coupling the site compares other cars with (DEMO_COUPLING).
  */
-export const RIVAL_LAG_S: Readonly<Record<Exclude<Actuator, 'motor'>, number>> = { plates: 0.1, coupling: DEMO_COUPLING.lagS };
+export const RIVAL_LAG_S: Readonly<Record<Exclude<Actuator, 'motor'>, number>> = { plates: 5 * MOTOR_LAG_S, coupling: DEMO_COUPLING.lagS };
 export const ACTUATORS: readonly Actuator[] = ['motor', 'plates', 'coupling'];
 
 export const lagOf = (who: Actuator, setup: DrivelineSetup): number => (who === 'motor' ? setup.electric!.lagS : RIVAL_LAG_S[who]);
