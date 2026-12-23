@@ -10,16 +10,15 @@ import { CIRCLE_RUN, k2CarOf, K2Run, LAUNCH_RUN, TIGHT_TURN_RUN, type CircleRun,
 import type { AwdDrive, AwdDriveOptions } from '../drivetrain/awd.ts';
 import type { CarDrive } from '../drivetrain/car-model.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
-import { drivelineOfAwdCar, drivelineOfDriveCar, oneAxleDrive, twoAxleDrive, type Driveline } from '../drivetrain/driveline.ts';
-import type { DifferentialDef } from '../drivetrain/spec.ts';
+import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
+import { oneAxleDrive, twoAxleDrive, type AxleDevice, type AxleName, type BrakeControlDef, type Driveline } from '../drivetrain/driveline.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
-import { awdCarById } from './awd-cars.ts';
 import { carById } from './cars.ts';
-import { driveCarById } from './drive-cars.ts';
+import { drivelineById } from './drivelines.ts';
 import { engineById } from './engines.ts';
 import { gearboxById } from './gearboxes.ts';
 import { k2ChassisDesign } from './k2-chassis.ts';
@@ -31,10 +30,10 @@ export interface K2Figures {
   cgHeightM?: number;
 }
 
-/** What stands in the differentials instead of what the car is made with. */
+/** What stands in the differentials instead of what the car is made with; a unit with a clutch for each wheel too. */
 export interface K2Devices {
-  front?: DifferentialDef;
-  rear?: DifferentialDef;
+  front?: AxleDevice;
+  rear?: AxleDevice;
   /** Of a car with both axles driven (AwdDriveOptions.centre). */
   centre?: AwdDriveOptions['centre'];
 }
@@ -57,6 +56,10 @@ export interface K2Request {
   lockCentre?: boolean;
   /** The level of the clutch beside the centre gears (K2Ground.centreClutch); the clutch itself comes with devices.centre. */
   centreClutch?: number;
+  /** What the brakes do for the driveline in place of the car's own; null: nothing. */
+  brakes?: BrakeControlDef | null;
+  /** The split of a twin-clutch axle in place of its control's law (K2Ground.sideSplit). */
+  sideSplit?: VectoringSplit;
   /** What of the protocol is not its own default; its `kind` is the race's launch when left out. */
   run?: K2RunRequest;
 }
@@ -66,12 +69,10 @@ export type K2RunRequest = Partial<LaunchRun> | ({ kind: 'circle' } & Partial<Ci
 
 const RUNS: Readonly<Record<K2RunKind, LaunchRun | CircleRun | TightTurnRun>> = { launch: LAUNCH_RUN, circle: CIRCLE_RUN, 'tight-turn': TIGHT_TURN_RUN };
 
-/** The car's own driveline, whichever record of the site holds it; undefined for a car without one. */
+/** The car's own driveline with a gearbox, whichever record of the site holds it; undefined for a car without one. */
 export function ownDriveline(carId: string): Driveline | undefined {
-  const awd = awdCarById(carId);
-  if (awd) return drivelineOfAwdCar(awd);
-  const drive = driveCarById(carId);
-  return drive?.dynamics ? drivelineOfDriveCar(drive) : undefined;
+  const own = drivelineById(carId);
+  return own && 'gearbox' in own.power ? own : undefined;
 }
 
 /** Whether a car can run at K2: it has a driveline with its dynamics and a chassis, the suspension section's or a stand-in (k2-chassis.ts). */
@@ -89,8 +90,17 @@ export interface K2Build {
   car: K2Car;
 }
 
+/** The driveline with the request's devices in its driven axles and its brakes' part. */
+function withDevices(d: Driveline, { devices, brakes }: Pick<K2Request, 'devices' | 'brakes'>): Driveline {
+  const axle = (name: AxleName): Driveline['front'] => {
+    const [own, device] = [d[name], devices?.[name]];
+    return own && device ? { ...own, device } : own;
+  };
+  return { ...d, front: axle('front'), rear: axle('rear'), ...(brakes === undefined ? {} : { brake: brakes }) };
+}
+
 /** The car of a request, ready to run. Throws for a car without a driveline or a chassis. */
-export function k2Build(r: Pick<K2Request, 'car' | 'lane' | 'figures' | 'splitFront' | 'devices'>): K2Build {
+export function k2Build(r: Pick<K2Request, 'car' | 'lane' | 'figures' | 'splitFront' | 'devices' | 'brakes'>): K2Build {
   const own = ownDriveline(r.car);
   const record = carById(r.car);
   const chassisDesign = k2ChassisDesign(r.car);
@@ -101,16 +111,12 @@ export function k2Build(r: Pick<K2Request, 'car' | 'lane' | 'figures' | 'splitFr
   if (!gearbox || !spec) throw new Error(`${r.car}: gearbox ${own.power.gearbox} or engine ${record.engine} not in the catalogue`);
   const figures = r.figures ?? {};
   const car = withFigures(record, figures);
-  const driveline = laneDriveline(own, r.lane, { car, box: gearboxSpec(gearbox) }, r.splitFront);
+  const driveline = withDevices(laneDriveline(own, r.lane, { car, box: gearboxSpec(gearbox) }, r.splitFront), r);
   // The tyre stays the one the car came on, fitted to its own load, as launch-car.ts keeps it: a heavier setup has a
   // little less friction from the same tyre.
   const parts = { car, driveline, gearbox, map: catalogueTorqueMap(spec) };
-  const { front, rear, centre } = r.devices ?? {};
-  const differential = driveline.driven === 'front' ? front : rear;
-  const built =
-    driveline.driven === 'both'
-      ? twoAxleDrive(parts, { ...(centre ? { centre } : {}), ...(front ? { frontDifferential: front } : {}), ...(rear ? { rearDifferential: rear } : {}) })
-      : oneAxleDrive(parts, differential ? { differential } : {});
+  const centre = r.devices?.centre;
+  const built = driveline.driven === 'both' ? twoAxleDrive(parts, centre ? { centre } : {}) : oneAxleDrive(parts);
   const drive = { ...built, tyre: tyreFor(record) };
   const design = {
     ...chassisDesign,
@@ -128,5 +134,5 @@ export function k2RunOf(r: K2Request, stepS?: number): K2Run {
   const changes = Object.fromEntries(Object.entries(r.run ?? {}).filter(([, v]) => v !== undefined));
   const run = { ...RUNS[r.run?.kind ?? 'launch'], ...changes } as LaunchRun | CircleRun | TightTurnRun;
   const lockCentre = r.lockCentre ?? (laneLocked(r.lane) ? true : undefined);
-  return new K2Run(k2Build(r).car, { ...run, surfaceMu: r.surfaceMu, ...(lockCentre === undefined ? {} : { lockCentre }), ...(r.centreClutch === undefined ? {} : { centreClutch: r.centreClutch }) }, stepS);
+  return new K2Run(k2Build(r).car, { ...run, surfaceMu: r.surfaceMu, ...(lockCentre === undefined ? {} : { lockCentre }), ...(r.centreClutch === undefined ? {} : { centreClutch: r.centreClutch }), ...(r.sideSplit ? { sideSplit: r.sideSplit } : {}) }, stepS);
 }

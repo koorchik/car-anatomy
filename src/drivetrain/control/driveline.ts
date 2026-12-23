@@ -6,7 +6,8 @@
 //   - the transfer case's range (setRange in awd.ts does the same on a rig);
 //   - the driver's centre lock (setCentreLock) and the set centre clutch's level, the DCCD's dial (setCentreClutch);
 //   - the part-time dog that ties the second axle to the driven one, with the freewheeling hubs (setPartTime);
-//   - the brakes that work for the driveline (brakes.ts, stage V2b), which a car with one driven axle may have as well.
+//   - the brakes that work for the driveline (brakes.ts, stage V2b), which a car with one driven axle may have as well;
+//   - the clutch of each wheel on an axle that vectors its torque (vectoring.ts, stage V8c), on one driven axle or both.
 // Every one is an element of the core and this control writes its command on every step; a car has any of them or none
 // (DrivelineControlSpec), and a command for one it has not does nothing.
 //
@@ -29,9 +30,11 @@
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import type { ViscousHumpDef } from '../spec.ts';
 import type { Range } from '../awd.ts';
-import type { WheelBus } from '../../vehicle/wheel-bus.ts';
+import { FL, RL, WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { BrakeControl, type BrakeControlFrame, type BrakeControlSpec } from './brakes.ts';
 import { CouplingControl, type CouplingDef } from './coupling.ts';
+import { VectoringControl, type VectoringBody, type VectoringInput, type VectoringSplit } from './vectoring.ts';
+import type { VectoringUnit } from '../vectoring-axle.ts';
 import { ViscousHumpControl } from './viscous-hump.ts';
 
 /** The range changes below this road speed, m/s [estimate: makers ask for a standing car or a walking pace]. */
@@ -57,6 +60,18 @@ export interface DrivelineControlSpec {
   shafts: [number, number];
   /** The brakes' traction control and vectoring; absent: the car has neither. */
   brake?: BrakeControlSpec;
+  /** The axles with a clutch for each wheel; absent: none. */
+  vectoring?: VectoringAxleSpec[];
+}
+
+/** One axle whose wheels have a clutch each, as the load steps its control. */
+export interface VectoringAxleSpec {
+  unit: VectoringUnit;
+  body: VectoringBody;
+  /** The axle's prefix in the core (awd.ts), '' for a car's one driven axle. */
+  prefix: string;
+  /** Turns of the pinion per turn of the wheels at each of `shafts`: what their torque is worth at the wheels. */
+  ratios: [number, number];
 }
 
 /** Nothing between the axles: a car with one driven axle, whose only control is its brakes'. */
@@ -83,6 +98,8 @@ export interface DrivelineFrame {
   rearNm: number;
   /** What the brakes do for the driveline, on a car that has it (brakes.ts). */
   brake?: BrakeControlFrame;
+  /** Capacity of each wheel's own clutch now, N·m, FL, FR, RL, RR, on a car that has them (vectoring.ts); 0 on the other axle. */
+  sideNm?: Float64Array;
 }
 
 const RANGES = ['high', 'low'] as const;
@@ -92,6 +109,10 @@ export class DrivelineControl {
   readonly coupling: CouplingControl | null;
   readonly hump: ViscousHumpControl | null;
   readonly brakes: BrakeControl | null;
+  /** The control of each axle with a clutch for each wheel, and what its shafts bring to the wheels, N·m, by the last step. */
+  readonly vectoring: readonly VectoringControl[];
+  private driveNm = 0;
+  private readonly turn: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0 };
   /** What the driver asks for. */
   range: Range = 'high';
   lock = false;
@@ -107,6 +128,7 @@ export class DrivelineControl {
     this.coupling = spec.coupling ? new CouplingControl(solver, spec.coupling.def, spec.coupling.ids) : null;
     this.hump = spec.hump ? new ViscousHumpControl(solver, spec.hump.def, spec.hump.ids) : null;
     this.brakes = spec.brake ? new BrakeControl(spec.brake) : null;
+    this.vectoring = (spec.vectoring ?? []).map((v) => new VectoringControl(solver, v.unit, v.body, v.prefix));
     this.dog = this.dogIn = spec.dog >= 0 && spec.dogEngaged;
   }
 
@@ -134,17 +156,31 @@ export class DrivelineControl {
     this.brakes.vectoring = vectoring;
   }
 
+  /** A twin clutch's split set from outside, null for the control's own law; a car without one has nothing to set. */
+  setSplit(split: VectoringSplit | null): void {
+    for (const c of this.vectoring) c.split = split && { ...split };
+  }
+
   /**
    * Sets the commands for the coming step of dt: `throttle` and `brake` are the driver's pedals (or those of the driver
    * in the load), 0–1, and `v` the road speed, m/s. The brakes' controls raise what the pedal has already put on `bus`,
    * past the limit a driver in the load keeps to; `steerRad` is the front wheels' angle, positive to the left, 0 on a
-   * chassis that only goes straight.
+   * chassis that only goes straight, `ax` and `ay` the acceleration of the last step along and to the left, m/s².
    */
-  step(s: DrivetrainSolver, throttle: number, brake: number, v: number, dt: number, bus: WheelBus, steerRad = 0): void {
+  step(s: DrivetrainSolver, throttle: number, brake: number, v: number, dt: number, bus: WheelBus, steerRad = 0, ax = 0, ay = 0): void {
     const sp = this.spec;
     this.brakes?.step(bus, dt, v, steerRad, brake);
     this.coupling?.step(s, dt, throttle, brake, v);
     this.hump?.step(s, dt);
+    if (this.vectoring.length) {
+      const { turn } = this;
+      turn.v = v;
+      turn.ax = ax;
+      turn.ay = ay;
+      turn.steerRad = steerRad;
+      turn.driveNm = this.driveNm;
+      for (const c of this.vectoring) c.step(s, dt, turn);
+    }
     if (sp.range) {
       if (this.rangeIn === 'none') this.rangeIn = this.range;
       else if (this.rangeIn !== this.range && Math.abs(v) < RANGE_STAND && Math.abs(s.slip[sp.range[this.range]]!) < DOG_IN_SLIP) this.rangeIn = 'none';
@@ -161,9 +197,16 @@ export class DrivelineControl {
     }
   }
 
-  /** After the car's step: the heat the brakes took in it. */
-  afterStep(bus: WheelBus, dt: number): void {
+  /** After the car's step: the heat the brakes took in it, and what the shafts to the axles brought to the wheels. */
+  afterStep(s: DrivetrainSolver, bus: WheelBus, dt: number): void {
     this.brakes?.afterStep(bus, dt);
+    const [axle] = this.spec.vectoring ?? [];
+    if (!axle) return;
+    this.driveNm = 0;
+    for (const k of [0, 1] as const) {
+      const spring = this.spec.shafts[k];
+      if (spring >= 0) this.driveNm += s.springApplied[spring]! * axle.ratios[k];
+    }
   }
 
   /** Whether the part-time dog and the hubs' dogs all turn nearly alike with what they join. */
@@ -190,14 +233,31 @@ export class DrivelineControl {
     f.frontNm = sp.shafts[0] >= 0 ? s.springApplied[sp.shafts[0]]! : 0;
     f.rearNm = sp.shafts[1] >= 0 ? s.springApplied[sp.shafts[1]]! : 0;
     if (this.brakes) f.brake = this.brakes.frame(f.brake);
+    if (this.vectoring.length) {
+      f.sideNm ??= new Float64Array(WHEELS);
+      for (const { body, left, right } of this.vectoring) {
+        const at = body.axle === 'front' ? FL : RL;
+        f.sideNm[at] = left;
+        f.sideNm[at + 1] = right;
+      }
+    }
     return f;
   }
 
-  /** Numbers in a snapshot without the brakes' own, and with them. */
+  /** Numbers in a snapshot without the brakes' and the wheels' clutches' own, and with them. */
   static readonly SNAPSHOT = 10;
 
-  snapshotSize(): number {
+  /** Of the wheels' clutches: the drive torque they share, then each axle's two capacities and its split from outside. */
+  private get vectoringSize(): number {
+    return this.vectoring.length ? 1 + 5 * this.vectoring.length : 0;
+  }
+
+  private get vectoringAt(): number {
     return DrivelineControl.SNAPSHOT + (this.brakes ? BrakeControl.SNAPSHOT : 0);
+  }
+
+  snapshotSize(): number {
+    return this.vectoringAt + this.vectoringSize;
   }
 
   snapshot(out: Float64Array, o: number): void {
@@ -210,6 +270,16 @@ export class DrivelineControl {
     out[o + 6] = this.dogIn ? 1 : 0;
     this.hump?.snapshot(out, o + 7);
     this.brakes?.snapshot(out, o + DrivelineControl.SNAPSHOT);
+    if (!this.vectoring.length) return;
+    let at = o + this.vectoringAt;
+    out[at++] = this.driveNm;
+    for (const c of this.vectoring) {
+      c.snapshot(out, at);
+      out[at + 2] = c.split ? c.split.share : -1;
+      out[at + 3] = c.split?.outer ?? 0;
+      out[at + 4] = c.split?.hold ? 1 : 0;
+      at += 5;
+    }
   }
 
   restore(from: Float64Array, o: number): void {
@@ -222,5 +292,13 @@ export class DrivelineControl {
     this.dogIn = from[o + 6] !== 0;
     this.hump?.restore(from, o + 7);
     this.brakes?.restore(from, o + DrivelineControl.SNAPSHOT);
+    if (!this.vectoring.length) return;
+    let at = o + this.vectoringAt;
+    this.driveNm = from[at++]!;
+    for (const c of this.vectoring) {
+      c.restore(from, at);
+      c.split = from[at + 2]! < 0 ? null : { share: from[at + 2]!, outer: from[at + 3]!, hold: from[at + 4] !== 0 };
+      at += 5;
+    }
   }
 }

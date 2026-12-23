@@ -366,7 +366,6 @@ export const RUN_NOTES: Record<DesignRunKind, (kmh: number) => string> = {
 export const runNote = (d: DrivelineDesign, kind: DesignRunKind, kmh: number): string =>
   [RUN_NOTES[kind](kmh), hasCentreGears(d) && d.centreLock ? t('Замок міжосьового відкритий.') : ''].filter(Boolean).join(' ');
 export const PROBLEMS: Record<RunProblem, Word> = {
-  'side-clutches': () => t('Прогін поки не вміє керувати окремою муфтою кожного колеса. Цифри ліворуч її враховують.'),
   motors: () => t('Авто з моторами на осях поки вміє лише старт.'),
 };
 

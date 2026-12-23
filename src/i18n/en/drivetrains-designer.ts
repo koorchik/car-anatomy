@@ -273,7 +273,6 @@ export const DRIVETRAINS_DESIGNER_EN: Record<string, string> = {
   'Повний газ із місця до 100 км/год.': 'Full gas from a standstill to 100 km/h.',
   'Рівне коло 40 м на {v} км/год, через секунду — повний газ. Кермо стоїть.': 'A steady 40 m circle at {v} km/h, then full gas after a second. The steering stays put.',
   'Замок міжосьового відкритий.': 'The center differential lock is open.',
-  'Прогін поки не вміє керувати окремою муфтою кожного колеса. Цифри ліворуч її враховують.': 'The run cannot control a separate clutch for each wheel yet. The figures on the left do count it.',
   'Авто з моторами на осях поки вміє лише старт.': 'A car with motors on its axles can only launch for now.',
   'передній міст': 'front axle',
   'задній міст': 'rear axle',

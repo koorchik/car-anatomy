@@ -23,6 +23,10 @@
 // there instead of changing sign, and the axle gives its share back to the other one. The slip across the clutch would not tell: a
 // locked one has none, whichever way it pulls. The front tyres' own slip is in the input's speed, so it counts by itself.
 //
+// A scene may give the twin clutch a split of its own instead of the law's (VectoringSplit): Ford's example of 55 % to the
+// rear and 90 % of it to the outer wheel. Held, it stays closed at any radius, and in the middle ones the moment turns
+// against the bend, which is what the letting go is for.
+//
 // Signs of ISO 8855: a_y, δ and M_z are positive to the left, and in a left turn the right wheel is the outer one.
 // No DOM: the worklet may run it.
 
@@ -94,6 +98,14 @@ export interface VectoringInput {
   driveNm: number;
 }
 
+/** A twin clutch's split set from outside: the axle's share of the drive, the outer wheel's share of that. */
+export interface VectoringSplit {
+  share: number;
+  outer: number;
+  /** Closed whatever its input does; false: let go where the input falls behind the road, as the control's own law does. */
+  hold: boolean;
+}
+
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
 /** The yaw moment the law asks for, N·m, positive to the left; none in reverse. */
@@ -119,6 +131,8 @@ export class VectoringControl {
   /** What the law asked for in the last step: yaw moment, N·m, and the axle's share of the drive (0 for a superposition unit). */
   yawNm = 0;
   share = 0;
+  /** The split a scene asks a twin clutch for, in place of the law's; null: the law. */
+  split: VectoringSplit | null = null;
   private readonly max: number;
   private readonly lagS: number;
   private readonly ix: { left: number; right: number; inLeft: number; inRight: number };
@@ -160,7 +174,7 @@ export class VectoringControl {
   step(solver: DrivetrainSolver, h: number, i: VectoringInput): void {
     const { unit, body, ix } = this;
     this.yawNm = targetYawNm(body, i);
-    const delta = (2 * this.yawNm * body.radiusM) / body.trackM;
+    let delta = (2 * this.yawNm * body.radiusM) / body.trackM;
     let left: number;
     let right: number;
     let way = 1;
@@ -168,20 +182,26 @@ export class VectoringControl {
       left = Math.max(0, -delta);
       right = Math.max(0, delta);
     } else {
-      this.share = targetShare(body, i, unit.maxShare);
+      const { split } = this;
+      this.share = split ? split.share : targetShare(body, i, unit.maxShare);
       // The torque drives, forward or in reverse, or it holds the car back: a brake at speed, a hill start's rollback at a crawl.
       way = i.driveNm < 0 ? -1 : 1;
       const drives = i.v * way >= 0 ? 1 : Math.max(0, 1 - Math.abs(i.v) / PULL_AWAY);
       const axle = this.share * Math.abs(i.driveNm) * drives;
+      if (split) delta = Math.sign(i.ay) * (2 * split.outer - 1) * axle;
       const across = clamp(delta, -axle, axle);
       left = (axle - across) / 2;
       right = (axle + across) / 2;
     }
-    left = Math.min(this.max, left) * this.lead(solver, ix.inLeft, -1, way, i);
-    right = Math.min(this.max, right) * this.lead(solver, ix.inRight, 1, way, i);
-    // A clutch let go must not leave the other one turning the car the wrong way (a superposition unit asks one side only).
-    if (delta > 0) left = Math.min(left, this.given(solver, ix.right, right, way));
-    else if (delta < 0) right = Math.min(right, this.given(solver, ix.left, left, way));
+    left = Math.min(this.max, left);
+    right = Math.min(this.max, right);
+    if (!(unit.kind === 'twin-clutch' && this.split?.hold)) {
+      left *= this.lead(solver, ix.inLeft, -1, way, i);
+      right *= this.lead(solver, ix.inRight, 1, way, i);
+      // A clutch let go must not leave the other one turning the car the wrong way (a superposition unit asks one side only).
+      if (delta > 0) left = Math.min(left, this.given(solver, ix.right, right, way));
+      else if (delta < 0) right = Math.min(right, this.given(solver, ix.left, left, way));
+    }
     const keep = Math.exp(-h / this.lagS);
     this.left = left + (this.left - left) * keep;
     this.right = right + (this.right - right) * keep;

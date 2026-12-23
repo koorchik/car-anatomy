@@ -26,6 +26,7 @@ import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { AmtControl } from '../drivetrain/control/amt.ts';
 import { DctDrive } from '../drivetrain/control/dct-car.ts';
 import { DrivelineControl, type DrivelineControlSpec } from '../drivetrain/control/driveline.ts';
+import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
@@ -110,6 +111,8 @@ export type VehicleCommand =
   | { kind: 'vehicle'; action: 'axleDog'; engaged: boolean }
   /** The brakes that work for the driveline (control/brakes.ts): the EDL and the vectoring, each on or off. Ignored on a car without them. */
   | { kind: 'vehicle'; action: 'brakeControl'; edl: boolean; vectoring: boolean }
+  /** A twin clutch's split set from outside (control/vectoring.ts), null for its control's own law. Ignored on a car without one. */
+  | { kind: 'vehicle'; action: 'sideSplit'; split: VectoringSplit | null }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
   | { kind: 'vehicle'; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
 
@@ -260,10 +263,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     // After the drivers' own limit on their pedal: the EDL brakes a spinning wheel with far more than its tyre holds.
     if (this.driveline) {
       const steer = this.chassis instanceof RoadChassis ? this.chassis.car.steer : 0;
-      this.driveline.step(s, run?.throttle ?? input.pedal, this.control.brake, this.chassis.v, dt, bus, steer);
+      const across = this.chassis instanceof RoadChassis ? this.chassis.car.ay : 0;
+      this.driveline.step(s, run?.throttle ?? input.pedal, this.control.brake, this.chassis.v, dt, bus, steer, this.chassis.ax, across);
     }
     veh.step(dt);
-    this.driveline?.afterStep(bus, dt);
+    this.driveline?.afterStep(s, bus, dt);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.chassis.v, this.chassis.ax, dt);
     this.lap?.afterStep(this.control, bus, this.drivenTyre, this.amt?.active);
     this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
@@ -404,6 +408,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
         break;
       case 'brakeControl':
         this.driveline?.setBrakes(cmd.edl, cmd.vectoring);
+        break;
+      case 'sideSplit':
+        this.driveline?.setSplit(cmd.split);
         break;
       case 'road':
         // A car on the lift has no road under it: its chassis keeps the values and nothing reads them.

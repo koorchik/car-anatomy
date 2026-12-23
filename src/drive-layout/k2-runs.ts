@@ -29,6 +29,8 @@ import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
 import { ROLLOVER_RAD } from '../suspension/chassis-sim.ts';
+import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
+import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT } from '../drivetrain/vectoring-axle.ts';
 import type { DriverParams } from '../suspension/driver.ts';
 import { newBodyPose, type RoadChassis, type RoadSpec } from '../vehicle/road-chassis.ts';
 import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
@@ -66,6 +68,8 @@ export interface K2Ground {
   lockCentre?: boolean;
   /** How far the clutch beside the centre gears is closed, 0 to 1 (a DCCD's level); absent: open. A car without one has nothing to close. */
   centreClutch?: number;
+  /** The split a twin-clutch axle is asked for in place of its control's own law (control/vectoring.ts); a car without one ignores it. */
+  sideSplit?: VectoringSplit;
 }
 
 export interface LaunchRun {
@@ -180,6 +184,10 @@ export class K2Run {
   private readonly body = newBodyPose();
   /** The spring to the crank: what the car takes from the engine. */
   private readonly damper: number;
+  /** Each wheel's own clutch, an element of the drivetrain; −1 for none. */
+  private readonly sides: readonly number[];
+  /** The brakes' heat at the record's first sample, J. */
+  private readonly coldJ = new Float64Array(WHEELS);
   /** The driver in a turn; null at the launch, whose driver sits in the load. */
   private readonly turn: TurnDriver | null;
   /** The steering a step of gas leaves where it was, rad. */
@@ -204,6 +212,10 @@ export class K2Run {
     this.load = new VehicleLoad(protocol.kind === 'launch' ? car.load : onCircle(car.load, car.load.chassis.core, protocol));
     this.chassis = this.load.chassis as RoadChassis;
     this.damper = car.load.drivetrain.springs.anchor.indexOf(CRANK_SLOT);
+    const { ids } = car.load.drivetrain.elements;
+    const one = car.load.driveline?.vectoring?.[0];
+    const prefixes = one?.prefix === '' ? (one.body.axle === 'front' ? ['', null] : [null, '']) : [FRONT, REAR];
+    this.sides = prefixes.flatMap((p) => [SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT].map((id) => (p === null ? -1 : ids.indexOf(p + id))));
     this.sim = new EngineSim(car.engine);
     // A whole number of steps per sample.
     this.every = Math.ceil(K2_SAMPLE_S / (stepS ?? Math.min(K2_STEP_S, this.load.maxStepS())) - 1e-9);
@@ -216,6 +228,7 @@ export class K2Run {
       this.command({ kind: 'vehicle', action: 'axleDog', engaged: protocol.lockCentre });
     }
     if (protocol.centreClutch !== undefined) this.command({ kind: 'vehicle', action: 'centreClutch', level: protocol.centreClutch });
+    if (protocol.sideSplit) this.command({ kind: 'vehicle', action: 'sideSplit', split: protocol.sideSplit });
     this.turn = protocol.kind === 'launch' ? null : new TurnDriver(this.load, car.map, protocol.speedKmh / 3.6, protocol.kind === 'circle');
   }
 
@@ -356,6 +369,8 @@ export class K2Run {
     row[carChannel('shaftRearNm')] = car.shafts[1] < 0 ? 0 : s.springApplied[car.shafts[1]]!;
     row[carChannel('gear')] = car.names.indexOf(c.gearIn(s));
     row[carChannel('onLimit')] = load.launch!.onLimit ? 1 : 0;
+    const heat = load.driveline?.brakes?.heatJ;
+    if (heat && this.rows.length === 0) this.coldJ.set(heat);
     const body = chassis.car;
     row[carChannel('ay')] = pose.ay;
     row[carChannel('yawRate')] = body.r;
@@ -382,6 +397,12 @@ export class K2Run {
       row[wheelChannel('travel', i)] = pose.travel[i]!;
       row[wheelChannel('vx', i)] = vx;
       row[wheelChannel('alpha', i)] = body.alpha[i]!;
+      row[wheelChannel('brakeNm', i)] = bus.brakeNm[i]!;
+      if (heat) row[wheelChannel('brakeJ', i)] = heat[i]! - this.coldJ[i]!;
+      const side = this.sides[i]!;
+      if (side < 0) continue;
+      row[wheelChannel('sideNm', i)] = s.command[side]!;
+      row[wheelChannel('sideW', i)] = Math.abs(s.torque[side]! * s.slip[side]!);
     }
     this.rows.push(row);
   }

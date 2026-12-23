@@ -15,6 +15,8 @@ import { carById } from './cars.ts';
 const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
   // An independent front axle and a solid rear one on links (its AwdCar record): the kind of locator is typical.
   'toyota-land-cruiser-100': ['double-wishbone', 'live-axle'],
+  // MacPherson struts in front, a multi-link axle behind: Ford of Europe's technical specifications of the car, its record's source.
+  'ford-focus-rs-mk3': ['macpherson', 'multilink'],
 };
 
 const made = new Map<string, ChassisDesign>();
