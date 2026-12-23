@@ -71,7 +71,7 @@ export const settingsHtml = (): string => `<div class="panel-scroll brs-settings
       t('Реакція водія'),
       REACTION,
       `<div class="brs-marks" id="brs-marks" role="group" aria-label="${t('Скільки реагують водії')}">${REACTION_MARKS.map((m) => `<button type="button" data-v="${m.s}" aria-pressed="false"><b>${secondsText(m.s)}</b> ${reactionMarkName(m.id)}</button>`).join('')}</div>
-      <p class="brk-note">${t('Позначки: перші три з огляду Green (2000), 2,5 с закладають у розрахунок доріг. Ці оцінки сперечаються між собою, тому тут повзунок.')}</p>`,
+      <p class="brk-note">${t('Позначки: перші три з огляду Green (2000), 2,5 с закладають у розрахунок доріг. Ці оцінки оскаржують, тому тут повзунок.')}</p>`,
     )}
     ${segment('brs-surface', t('Дорога'), SURFACE_IDS.map((s) => [s, surfaceName(s)] as const))}
     ${select('brs-tyre', t('Шини'), [option('', t('у кожного авто свої')), ...sharedTyres().map((id) => option(id, tyreName(id)))].join(''))}

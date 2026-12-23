@@ -16,7 +16,7 @@ import {
 } from '../src/ui/brakes/stop/comparison.ts';
 import { chartEnd } from '../src/ui/brakes/stop/curve-chart.ts';
 import { publishedHtml, publishedShort } from '../src/ui/brakes/stop/published.ts';
-import { curveM, heatEffect, laneAt, laneResult, newLaneMoment, reactionMetres, roadLoadShare, speedAt, standings, totalM, totalS, type LaneResult } from '../src/ui/brakes/stop/results.ts';
+import { curveM, heatEffect, laneAt, laneResult, newLaneMoment, reactionMetres, roadLoadShare, shownM, speedAt, standings, totalM, totalS, type LaneResult } from '../src/ui/brakes/stop/results.ts';
 import { saysOf, tooFast } from '../src/ui/brakes/stop/says.ts';
 import { stopKey } from '../src/ui/brakes/stop/runs.ts';
 
@@ -253,9 +253,11 @@ describe('what others measured', () => {
     for (const other of [{ ...gt4, tyre: 'street' as const }, { ...gt4, surface: 'wet' as const }, { ...gt4, hot: true }, { ...gt4, abs: false }]) {
       expect(measuredFor(other, Kmh(100))).toEqual([]);
       expect(publishedShort(other, Kmh(100))).toBe('');
-      expect(publishedHtml(other, Kmh(100))).toMatch(/^Замір є для інших умов: зі 100 км\/год/);
+      expect(publishedHtml(other, Kmh(100))).toMatch(/^Замір є для інших умов: 34,4 м, 100–0 км\/год на сухому, шини напівсліки, Michelin/);
     }
     expect(measuredFor(gt4, Kmh(99))).toEqual([]);
+    // What the source does not say, the page does not claim.
+    expect(publishedHtml(lane('tesla-model-3-lr-awd'), Kmh(100))).toMatch(/46,3 м, 97–0 км\/год на сухому, шини не названо/);
     expect(measuredFor({ ...lane('bmw-m3-e30'), tyre: 'street' }, Kmh(100)).map((m) => m.metres)).toEqual([39.5]);
   });
 
@@ -297,7 +299,55 @@ describe('what the page says', () => {
     expect(effect.kind).toBe('spare');
     expect(effect.pedalN).toBeLessThan(500);
     expect(effect.bulk[0]).toBeGreaterThan(200);
-    expect(text(c)).toMatch(/BMW M3 \(E30\): диски спереду вже мають \d+ °C, а шлях майже той самий\. Педаль ще мала запас сили/);
+    expect(text(c)).toMatch(/BMW M3 \(E30\): передні гальма вже мають \d+ °C, а шлях майже той самий\. Педаль ще мала запас сили/);
+  });
+
+  it('why the heat changed the way or did not, as the run has it: with the ABS off, on drums, on tyres that ask all of the foot', () => {
+    const line = (lane: Lane, kmh: number): string => {
+      const result = laneResult({ ...lane, hot: true }, Kmh(kmh), S(1), stopFor({ ...lane, hot: true }, kmh));
+      return saysOf([result], [stopFor(lane, kmh)], Kmh(kmh)).find((l) => l.includes('°C'))!;
+    };
+    const luaz = lanesOf(DEFAULT_COMPARISON).find((l) => l.car === 'luaz-969m')!;
+    // Locked wheels slide alike whatever heats the brakes that hold them, and no ABS has a part in it.
+    for (const lane of [{ ...luaz, surface: 'wet' as const }, { ...M3, abs: false }]) {
+      const said = line(lane, 60);
+      expect(said).toMatch(/Сили й досі вистачає, щоб заблокувати колеса/);
+      expect(said).not.toMatch(/ABS|диск|запас/);
+    }
+    // On slicks the tenth stop took all 500 N: no force was left over.
+    const slicks = line({ ...M3, tyre: 'slick' }, 150);
+    expect(slicks).toMatch(/тепер межа — вони самі.*шлях довший на/);
+    for (const kmh of [30, 60]) expect(line({ ...M3, tyre: 'slick' }, kmh)).not.toMatch(/запас сили|на 0,\d м/);
+  });
+
+  it('that the air works at a high speed on a dry road without calling the road slippery', () => {
+    const said = text(clampComparison({ ...DEFAULT_COMPARISON, speedKmh: SPEED.max }));
+    expect(said).toMatch(/З такої швидкості багато роботи робить повітря: ЛуАЗ-969М/);
+    expect(said).not.toMatch(/На слизькому/);
+  });
+
+  it('that a short tall car on sticky tyres goes over its nose, and gives it no distance', () => {
+    const c = comparisonFromQuery({ t: 'semi' });
+    const results = resultsOf(c);
+    const luaz = results.findIndex((r) => r.lane.car === 'luaz-969m');
+    const r = results[luaz]!;
+    expect(r).toMatchObject({ stop: null, failed: true });
+    expect(standings(results).at(-1)).toBe(luaz);
+    expect(laneAt(r, 1e3, newLaneMoment()).phase).toBe('tipped');
+    expect(shownM(r)).toBeGreaterThan(r.reactionM);
+    // The other three keep their numbers.
+    for (const other of results.filter((x) => x !== r)) expect(totalM(other)).toBeGreaterThan(other.reactionM);
+    const said = text(c);
+    expect(said).toMatch(/ЛуАЗ-969М на таких шинах не зупиняється, а перекидається через передні колеса.*від 1,1 g/);
+    expect(said).not.toMatch(/NaN|не число/);
+  });
+
+  it('nothing but finite numbers, whatever tyres all four stand on', () => {
+    for (const tyre of sharedTyres()) {
+      const c = editShared(DEFAULT_COMPARISON, { tyre });
+      for (const r of resultsOf(c)) expect(Number.isFinite(shownM(r)) && r.stop !== null === !r.failed, `${r.lane.car} ${tyre}`).toBe(true);
+      expect(text(c)).not.toMatch(/NaN|не число|∞/);
+    }
   });
 });
 

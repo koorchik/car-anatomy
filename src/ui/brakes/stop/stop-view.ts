@@ -7,14 +7,14 @@
 // Everything of a car is drawn in the lane's own frame, u along the road and w across it to the car's right.
 
 import { G } from '../../../vehicle/constants.ts';
-import { drivingMassKg, type CarBody } from '../../../vehicle/car.ts';
+import { drivingMassKg } from '../../../vehicle/car.ts';
 import { DRIVE_OVERLAY, STOP_LAMP } from '../../../scene/palette.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
 import { outerDiameterM, parseTyreSize } from '../../../vehicle/tyre-size.ts';
 import { carBodyById } from '../../../data/car-bodies.ts';
 import { t } from '../../../i18n/t.ts';
 import { num } from '../words.ts';
-import { laneAt, newLaneMoment, skidsOf, speedAt, standings, totalM, type LaneMoment, type LaneResult } from './results.ts';
+import { laneAt, newLaneMoment, shownM, skidsOf, speedAt, standings, totalM, type LaneMoment, type LaneResult } from './results.ts';
 
 /** The page's words of a lane. */
 export interface StopLaneWords {
@@ -60,6 +60,28 @@ export function laneColours(el: Element): string[] {
   return LANE_COLOURS.map((name) => css.getPropertyValue(name).trim());
 }
 
+/** What a lane's car is drawn by, m and N: read off its record once, not at every frame. */
+interface CarPlan {
+  lengthM: number;
+  widthM: number;
+  frontOverhangM: number;
+  wheelbaseM: number;
+  weightN: number;
+  /** Of the front axle and of the rear one. */
+  axles: ReadonlyArray<{ trackM: number; tyreWideM: number; tyreLongM: number }>;
+}
+
+function planOf(id: string): CarPlan {
+  const car = carBodyById(id)!;
+  const { lengthM, widthM, frontOverhangM } = car.dimensions!;
+  const axle = (trackM: number, size: string): CarPlan['axles'][number] => {
+    const tyre = parseTyreSize(size);
+    return { trackM, tyreWideM: tyre.widthMm / 1000, tyreLongM: outerDiameterM(tyre) };
+  };
+  const axles = [axle(car.body.trackFrontM, car.tyre.size), axle(car.body.trackRearM, car.tyre.sizeRear ?? car.tyre.size)];
+  return { lengthM, widthM, frontOverhangM, wheelbaseM: car.body.wheelbaseM, weightN: drivingMassKg(car) * G, axles };
+}
+
 /** Where things stand along a lane, px. */
 interface Road {
   start: number;
@@ -82,6 +104,7 @@ export class StopView {
   private height = 0;
   private picture: StopPicture | null = null;
   private skids: ReturnType<typeof skidsOf>[] = [];
+  private plans: CarPlan[] = [];
   private roadM = 100;
   /** Where the first car stopped, m, and how fast each lane goes there. */
   private firstM: number | null = null;
@@ -111,8 +134,12 @@ export class StopView {
   set(picture: StopPicture): void {
     this.picture = picture;
     const { results, roughM } = picture;
-    this.skids = results.map((r) => (r.stop ? skidsOf(r.stop) : []));
-    const longest = Math.max(...results.map((r, i) => totalM(r) ?? (r.failed ? 0 : r.reactionM + roughM[i]!)));
+    this.skids = results.map((r) => {
+      const run = r.stop ?? r.tipped;
+      return run ? skidsOf(run) : [];
+    });
+    this.plans = results.map((r) => planOf(r.lane.car));
+    const longest = Math.max(...results.map((r, i) => (r.stop || r.failed ? shownM(r) : r.reactionM + roughM[i]!)));
     this.roadM = ROADS.find((m) => m >= longest) ?? Math.ceil(longest / 1000) * 1000;
     const all = results.every((r) => r.stop || r.failed);
     const first = totalM(results[standings(results)[0]!]!);
@@ -159,7 +186,7 @@ export class StopView {
     const textH = Math.max(14, Math.min(20, laneH * 0.22));
     const size = textH - 4;
     const strip = laneH - textH;
-    const { scale, longestM } = this.carScale(p, Math.min(46, strip * 0.52), this.width * 0.17);
+    const { scale, longestM } = this.carScale(Math.min(46, strip * 0.52), this.width * 0.17);
     // Room for a whole car behind the line, and for the metres ahead of a car that stands.
     const start = 12 + scale * longestM;
     const end = this.width - 78;
@@ -185,7 +212,7 @@ export class StopView {
       this.published(p, i, road, perM, true, strip);
       g.save();
       g.translate(start + this.moments[i]!.x * perM, road.mid);
-      this.car(r, this.moments[i]!, scale, view);
+      this.car(this.plans[i]!, this.moments[i]!, scale, view);
       g.restore();
       const nose = start + this.moments[i]!.x * perM;
       this.lyingText(r, i, nose, road, strip);
@@ -208,7 +235,8 @@ export class StopView {
     const m = this.moments[i]!;
     const size = Math.min(24, strip * 0.4);
     const y = road.mid + size / 3;
-    if (r.failed) this.text(t('не вийшло порахувати'), nose + 12, y, 13, this.c.bad, 'left');
+    if (r.failed && !r.tipped) this.text(t('не вийшло порахувати'), nose + 12, y, 13, this.c.bad, 'left');
+    else if (m.phase === 'tipped') this.text(t('перекидається вперед'), nose + 12, y, 13, this.c.bad, 'left', 600);
     else if (m.phase === 'waiting') this.text(t('рахую…'), nose + 12, y, 13, this.c.dim, 'left');
     else if (m.phase === 'stopped') this.text(t('{m} м', { m: num(totalM(r)!) }), nose + 10, y, size, this.c.bone, 'left', 600, DISPLAY);
     else if (m.phase === 'braking') this.text(num(3.6 * m.v), nose + 10, y, size * 0.8, this.c.dim, 'left', 600, DISPLAY);
@@ -222,7 +250,7 @@ export class StopView {
     const gap = 4;
     const laneW = (this.width - axisW - 3 * gap) / 4;
     const textH = 62;
-    const { scale, longestM } = this.carScale(p, laneW * 0.36, (this.height - textH) * 0.17);
+    const { scale, longestM } = this.carScale(laneW * 0.36, (this.height - textH) * 0.17);
     const start = this.height - 6 - scale * longestM;
     const end = textH + 26;
     this.enlarged = (scale * this.roadM) / (start - end);
@@ -254,11 +282,12 @@ export class StopView {
       this.way(p, i, road, false);
       this.published(p, i, road, perM, false, laneW);
       g.translate(m.x * perM, 0);
-      this.car(r, m, scale, view);
+      this.car(this.plans[i]!, m, scale, view);
       g.restore();
       const nose = start - m.x * perM;
       const say = (text: string, size: number, colour: string, family = DISPLAY): void => void this.text(text, x + laneW / 2, nose - 7, size, colour, 'center', 600, family);
-      if (r.failed) this.fit(t('не вийшло порахувати'), x + 5, nose - 7, 12, room, this.c.bad);
+      if (r.failed && !r.tipped) this.fit(t('не вийшло порахувати'), x + 5, nose - 7, 12, room, this.c.bad);
+      else if (m.phase === 'tipped') this.fit(t('перекидається вперед'), x + 5, nose - 7, 12, room, this.c.bad, 600);
       else if (m.phase === 'waiting') say(t('рахую…'), 12, this.c.dim, FONT);
       else if (m.phase === 'stopped') say(t('{m} м', { m: num(totalM(r)!) }), 21, this.c.bone);
       else if (m.phase === 'braking') say(num(3.6 * m.v), 17, this.c.dim);
@@ -270,7 +299,9 @@ export class StopView {
         const kmh = 3.6 * this.speedsThere[i]!;
         if (kmh < 3 || this.moments[i]!.x < this.firstM!) return;
         const x = axisW + i * (laneW + gap) + laneW - 3;
-        this.halo(t('ще {v}', { v: num(kmh) }), x, u - 4, 12);
+        // Under the line where the metres over a car that stands just past it need the place.
+        const nose = start - this.moments[i]!.x * perM;
+        this.halo(t('ще {v}', { v: num(kmh) }), x, u - nose < 26 ? u + 13 : u - 4, 12);
       });
     }
   }
@@ -278,10 +309,9 @@ export class StopView {
   // ---- The road
 
   /** Pixels per metre of a car: as wide as `widthPx`, unless the longest would be longer than `lengthPx`. */
-  private carScale(p: StopPicture, widthPx: number, lengthPx: number): { scale: number; longestM: number } {
-    const sizes = p.results.map((r) => carBodyById(r.lane.car)!.dimensions!);
-    const longestM = Math.max(...sizes.map((d) => d.lengthM));
-    return { scale: Math.min(widthPx / Math.max(...sizes.map((d) => d.widthM)), lengthPx / longestM), longestM };
+  private carScale(widthPx: number, lengthPx: number): { scale: number; longestM: number } {
+    const longestM = Math.max(...this.plans.map((d) => d.lengthM));
+    return { scale: Math.min(widthPx / Math.max(...this.plans.map((d) => d.widthM)), lengthPx / longestM), longestM };
   }
 
   /** A lane's way: faint to where it will end, in full as far as the car has come. */
@@ -293,7 +323,7 @@ export class StopView {
     const colour = this.c.lanes[i]!;
     const at = this.moments[i]!.x;
     const from = start + r.reactionM * perM;
-    const to = r.stop ? from + r.stop.result.brakingM * perM : from;
+    const to = start + shownM(r) * perM;
     const band = (upTo: number, alpha: number): void => {
       const reach = Math.min(upTo, from);
       g.globalAlpha = alpha;
@@ -322,10 +352,10 @@ export class StopView {
     band(start + at * perM, 0.5);
     g.globalAlpha = 1;
     // The wheels that slid, as far as the car has come. Left and right of the track, front and rear over each other.
-    const car = carBodyById(r.lane.car)!;
+    const plan = this.plans[i]!;
     g.fillStyle = this.c.dark;
     this.skids[i]!.forEach((slides, w) => {
-      const track = (w < 2 ? car.body.trackFrontM : car.body.trackRearM) / car.dimensions!.widthM;
+      const track = plan.axles[w < 2 ? 0 : 1]!.trackM / plan.widthM;
       const side = mid + (w % 2 ? 1 : -1) * half * 0.86 * track;
       for (const [a, b] of slides) {
         const last = Math.min(b, at - r.reactionM);
@@ -416,23 +446,22 @@ export class StopView {
 
   // ---- One car, its nose at the origin, forward along +u
 
-  private car(r: LaneResult, m: LaneMoment, scale: number, view: ViewMode): void {
+  private car(plan: CarPlan, m: LaneMoment, scale: number, view: ViewMode): void {
     const g = this.g;
-    const car = carBodyById(r.lane.car)!;
-    const { lengthM, widthM, frontOverhangM } = car.dimensions!;
+    const { lengthM, widthM, frontOverhangM, wheelbaseM, weightN } = plan;
     const len = scale * lengthM;
     const half = (scale * widthM) / 2;
     const front = -scale * frontOverhangM;
-    const rear = front - scale * car.body.wheelbaseM;
-    const brakes = m.phase === 'braking' || m.phase === 'stopped';
-    this.wheels(car, m, scale, front, rear, brakes);
+    const rear = front - scale * wheelbaseM;
+    const brakes = m.phase === 'braking' || m.phase === 'stopped' || m.phase === 'tipped';
+    this.wheels(plan, m, scale, front, rear);
     if (view !== 'mechanism') this.body(len, half, front, rear, view === 'solid');
     // The lamps at the tail: they light as the foot meets the pedal.
     g.fillStyle = brakes ? STOP_LAMP : this.c.dark;
     for (const side of [-1, 1]) g.fillRect(-len - 1, side * half * 0.72 - half * 0.17, Math.max(2.5, scale * 0.12), half * 0.34);
-    if (!brakes || m.phase === 'stopped') return;
+    if (m.phase !== 'braking') return;
     // What each axle brakes with against what its tyres could, a whole wheelbase for the car's weight.
-    const perN = (scale * car.body.wheelbaseM) / (drivingMassKg(car) * G);
+    const perN = (scale * wheelbaseM) / weightN;
     for (const [u, w] of [[front, 0], [rear, 2]] as const) {
       const force = Math.max(0, -(m.stop.fx[w]! + m.stop.fx[w + 1]!));
       const cap = Math.max(force, ((m.stop.fz[w]! + m.stop.fz[w + 1]!) * force) / Math.max(1, m.stop.fz[w]! * m.stop.use[w]! + m.stop.fz[w + 1]! * m.stop.use[w + 1]!));
@@ -441,16 +470,15 @@ export class StopView {
   }
 
   /** The wheels, a locked one in the colour of trouble; without the body over them, their discs glow with what they take. */
-  private wheels(car: CarBody, m: LaneMoment, scale: number, front: number, rear: number, brakes: boolean): void {
+  private wheels(plan: CarPlan, m: LaneMoment, scale: number, front: number, rear: number): void {
     const g = this.g;
     for (let w = 0; w < 4; w++) {
-      const tyre = parseTyreSize(w < 2 ? car.tyre.size : (car.tyre.sizeRear ?? car.tyre.size));
-      const track = w < 2 ? car.body.trackFrontM : car.body.trackRearM;
-      const wide = (scale * tyre.widthMm) / 1000;
-      const long = scale * outerDiameterM(tyre);
-      const locked = brakes && m.phase !== 'stopped' && m.stop.slip[w]! < -0.9;
+      const { trackM, tyreWideM, tyreLongM } = plan.axles[w < 2 ? 0 : 1]!;
+      const wide = scale * tyreWideM;
+      const long = scale * tyreLongM;
+      const locked = m.phase === 'braking' && m.stop.slip[w]! < -0.9;
       g.beginPath();
-      g.roundRect((w < 2 ? front : rear) - long / 2, ((w % 2 ? 1 : -1) * scale * track) / 2 - wide / 2, long, wide, 2);
+      g.roundRect((w < 2 ? front : rear) - long / 2, ((w % 2 ? 1 : -1) * scale * trackM) / 2 - wide / 2, long, wide, 2);
       g.fillStyle = locked ? this.c.bad : this.c.dark;
       g.fill();
       g.strokeStyle = this.c.dim;

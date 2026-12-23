@@ -45,8 +45,8 @@ export const BRAKES_STOP_EN: Record<string, string> = {
   'Що порівнюємо': 'What is compared',
   'Реакція водія': 'Driver’s reaction',
   'Скільки реагують водії': 'How long drivers take to react',
-  'Позначки: перші три з огляду Green (2000), 2,5 с закладають у розрахунок доріг. Ці оцінки сперечаються між собою, тому тут повзунок.':
-    'The marks: the first three are from Green’s review (2000), 2.5 s is what roads are designed for. The estimates disagree, hence a slider.',
+  'Позначки: перші три з огляду Green (2000), 2,5 с закладають у розрахунок доріг. Ці оцінки оскаржують, тому тут повзунок.':
+    'The marks: the first three are from Green’s review (2000), 2.5 s is what roads are designed for. The estimates are disputed, hence a slider.',
   'у кожного авто свої': 'each car on its own',
   'Працює': 'Working',
   'Вимкнено': 'Off',
@@ -74,7 +74,7 @@ export const BRAKES_STOP_EN: Record<string, string> = {
   '{m} м': '{m} m',
   'Шлях до зупинки залежно від швидкості: реакція додає пряму, гальмування росте як квадрат швидкості':
     'The way to a standstill against speed: the reaction adds a straight line, the braking grows as the square of the speed',
-  'авто намальовано в {n} раза більшим, ніж дорогу': 'the cars are drawn {n} times larger than the road',
+  'авто намальовано в {n} раза більшими за масштаб дороги': 'the cars are drawn {n} times larger than the road’s scale',
   'Тепер усі чотири смуги однакові. Виберіть інше порівняння або змініть якусь смугу нижче.':
     'All four lanes are the same now. Choose another comparison or change a lane below.',
   'Швидше, ніж їде {cars}: для нього це лише розрахунок.': 'Faster than the {cars} can go: for it this is only a calculation.',
@@ -88,14 +88,29 @@ export const BRAKES_STOP_EN: Record<string, string> = {
   'холодні гальма': 'cold brakes',
   'Замір гальмування: {list}': 'Measured braking: {list}',
   'без заводської цифри': 'no factory figure',
-  'Замір є для інших умов: зі {v} км/год на сухому {m}{tyres} ({by})': 'Measured under other conditions: from {v} km/h on a dry road {m}{tyres} ({by})',
+  'Замір є для інших умов: {m}, {v}–0 км/год на сухому, {tyres} ({by})': 'Measured under other conditions: {m}, {v}–0 km/h on a dry road, {tyres} ({by})',
+  'шини не названо': 'tires not named',
+  'шини {kind}, {tyres}': 'tires: {kind}, {tyres}',
   'замір {m}': 'measured {m}',
-  '{car}: диски спереду вже мають {front} °C, а шлях майже той самий. Педаль ще мала запас сили: в останній з десяти зупинок нога тиснула {pedal} Н із {foot}. Колодки тримають гірше, тож водій тисне сильніше, а спиняють авто ті самі шини.':
-    '{car}: the front rotors are already at {front} °C, and the distance is almost the same. The pedal still had force to spare: in the last of the ten stops the leg pressed {pedal} N out of {foot}. The pads grip less, so the driver presses harder, and the same tires stop the car.',
-  '{car}: диски спереду мають {front} °C, і шлях довший на {more} м. Запас на педалі ще є, в останній з десяти зупинок нога тиснула {pedal} Н із {foot}, але слабші колодки довше повертають колесо до межі після кожного циклу ABS.':
-    '{car}: the front rotors are at {front} °C, and the distance is {more} m longer. The pedal still has force to spare, in the last of the ten stops the leg pressed {pedal} N out of {foot}, but the weaker pads take longer to bring the wheel back to its limit after every ABS cycle.',
-  '{car}: передні гальма мають {front} °C і вже не можуть заблокувати колеса. Вони котяться, а шина, що котиться, тримає краще за ту, що ковзає, тож шлях коротший на {more} м. Це не порада: сили гальм уже не вистачає, і з більшої швидкості виграш зникає.':
-    '{car}: the front brakes are at {front} °C and can no longer lock the wheels. They roll, and a tire that rolls holds better than one that slides, so the distance is {more} m shorter. This is not advice: the brakes are already short of force, and from a higher speed the gain disappears.',
+  '{car}: передні гальма вже мають {front} °C, а шлях майже той самий. Педаль ще мала запас сили: в останній з десяти зупинок нога тиснула {pedal} Н із {foot}. Колодки тримають гірше, тож водій тисне сильніше, а спиняють авто ті самі шини.':
+    '{car}: the front brakes are already at {front} °C, and the distance is almost the same. The pedal still had force to spare: in the last of the ten stops the leg pressed {pedal} N out of {foot}. The pads grip less, so the driver presses harder, and the same tires stop the car.',
+  '{car}: передні гальма мають {front} °C, і шлях довший на {more} м. Запас на педалі ще є, в останній з десяти зупинок нога тиснула {pedal} Н із {foot}, але слабші колодки довше повертають колесо до межі після кожного циклу ABS.':
+    '{car}: the front brakes are at {front} °C, and the distance is {more} m longer. The pedal still has force to spare, in the last of the ten stops the leg pressed {pedal} N out of {foot}, but the weaker pads take longer to bring the wheel back to its limit after every ABS cycle.',
+  '{car}: передні гальма мають {front} °C і вже не можуть заблокувати колеса. Вони котяться, а шина, що котиться, тримає краще за ту, що ковзає, тож шлях коротший на {more} м. Це не порада: нога тисне вже щосили, і запасу в гальмах не лишилося.':
+    '{car}: the front brakes are at {front} °C and can no longer lock the wheels. They roll, and a tire that rolls holds better than one that slides, so the distance is {more} m shorter. This is not advice: the leg already presses with all it has, and the brakes have nothing to spare.',
+  '{car}: передні гальма вже мають {front} °C, а шлях майже той самий. На десятій зупинці водій тиснув уже щосили, але тут і цього вистачає, щоб довести колеса до межі шин.':
+    '{car}: the front brakes are already at {front} °C, and the distance is almost the same. At the tenth stop the driver was already pressing with full force, but here that is still enough to take the wheels to the limit of the tires.',
+  '{car}: передні гальма вже мають {front} °C, а шлях майже той самий. Сили й досі вистачає, щоб заблокувати колеса, а тоді все вирішують шини, що ковзають, і дорога.':
+    '{car}: the front brakes are already at {front} °C, and the distance is almost the same. There is still enough force to lock the wheels, and then the sliding tires and the road decide everything.',
+  '{car}: передні гальма мають {front} °C, і нога тисне всі {foot} Н. Запасу вже немає, хоча шлях поки майже той самий.':
+    '{car}: the front brakes are at {front} °C, and the leg presses with all its {foot} N. There is nothing to spare any more, though the distance is still almost the same.',
+  '{car}: передні гальма мають {front} °C, і шлях довший на {more} м. Нога тисне всі {foot} Н, а слабші колодки довше повертають колесо до межі після кожного циклу ABS.':
+    '{car}: the front brakes are at {front} °C, and the distance is {more} m longer. The leg presses with all its {foot} N, and the weaker pads take longer to bring the wheel back to its limit after every ABS cycle.',
+  '{car} на таких шинах не зупиняється, а перекидається через передні колеса, тож шляху в нього немає. База коротка, а центр мас високо (його висота тут — оцінка): задні колеса відриваються від дороги вже від {g} g, а шини тримають більше.':
+    'On these tires the {car} does not stop but goes over its front wheels, so it has no distance. The wheelbase is short and the center of mass is high (its height here is an estimate): the rear wheels leave the road from {g} g already, and the tires hold more.',
+  'перекидається вперед': 'goes over its nose',
+  'З такої швидкості багато роботи робить повітря: {car} віддає йому й опору кочення {p} % енергії руху.':
+    'From such a speed the air does much of the work: the {car} gives it and the rolling resistance {p} % of its energy of motion.',
   '{car}: передні гальма мають {front} °C, і тепер межа — вони самі, а не шини. Нога тисне всі {foot} Н, а шлях довший на {more} м.':
     '{car}: the front brakes are at {front} °C, and now they are the limit, not the tires. The leg presses with all its {foot} N, and the distance is {more} m longer.',
   'Доки водій реагує, авто проїжджає {m} м. {car} гальмує потім лише {b} м, менше, ніж забрала реакція.':

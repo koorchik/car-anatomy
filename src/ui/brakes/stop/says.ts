@@ -5,9 +5,11 @@
 import type { Kmh } from '../../../brakes/units.ts';
 import type { StopRecord } from '../../../brakes/runs/stop-record.ts';
 import { carBodyById } from '../../../data/car-bodies.ts';
+import { cgHeightOf } from '../../../data/drive-layouts.ts';
 import { t } from '../../../i18n/t.ts';
+import { cgBehindFrontAxleM } from '../../../vehicle/car.ts';
 import { esc, num } from '../words.ts';
-import { curveM, FOOT_N, heatEffect, roadLoadShare, speedAt, standings, totalM, type HeatEffect, type LaneResult } from './results.ts';
+import { curveM, FOOT_N, heatEffect, isSlippery, roadLoadShare, speedAt, standings, totalM, type HeatEffect, type LaneResult } from './results.ts';
 import { carName } from './words.ts';
 
 /** Below this the shortest and the longest way are one, m. */
@@ -23,14 +25,29 @@ function heatLine(r: LaneResult, e: HeatEffect): string {
   const words = { car: name(r), front: num(e.bulk[0]), more: num(Math.abs(e.moreM), 1), pedal: num(e.pedalN), foot: num(FOOT_N) };
   switch (e.kind) {
     case 'spare':
-      return t('{car}: диски спереду вже мають {front} °C, а шлях майже той самий. Педаль ще мала запас сили: в останній з десяти зупинок нога тиснула {pedal} Н із {foot}. Колодки тримають гірше, тож водій тисне сильніше, а спиняють авто ті самі шини.', words);
+      return t('{car}: передні гальма вже мають {front} °C, а шлях майже той самий. Педаль ще мала запас сили: в останній з десяти зупинок нога тиснула {pedal} Н із {foot}. Колодки тримають гірше, тож водій тисне сильніше, а спиняють авто ті самі шини.', words);
+    case 'enough':
+      return t('{car}: передні гальма вже мають {front} °C, а шлях майже той самий. На десятій зупинці водій тиснув уже щосили, але тут і цього вистачає, щоб довести колеса до межі шин.', words);
+    case 'locks':
+      return t('{car}: передні гальма вже мають {front} °C, а шлях майже той самий. Сили й досі вистачає, щоб заблокувати колеса, а тоді все вирішують шини, що ковзають, і дорога.', words);
+    case 'edge':
+      return t('{car}: передні гальма мають {front} °C, і нога тисне всі {foot} Н. Запасу вже немає, хоча шлях поки майже той самий.', words);
     case 'slower-abs':
-      return t('{car}: диски спереду мають {front} °C, і шлях довший на {more} м. Запас на педалі ще є, в останній з десяти зупинок нога тиснула {pedal} Н із {foot}, але слабші колодки довше повертають колесо до межі після кожного циклу ABS.', words);
+      return e.pedalN < 0.98 * FOOT_N
+        ? t('{car}: передні гальма мають {front} °C, і шлях довший на {more} м. Запас на педалі ще є, в останній з десяти зупинок нога тиснула {pedal} Н із {foot}, але слабші колодки довше повертають колесо до межі після кожного циклу ABS.', words)
+        : t('{car}: передні гальма мають {front} °C, і шлях довший на {more} м. Нога тисне всі {foot} Н, а слабші колодки довше повертають колесо до межі після кожного циклу ABS.', words);
     case 'rolls':
-      return t('{car}: передні гальма мають {front} °C і вже не можуть заблокувати колеса. Вони котяться, а шина, що котиться, тримає краще за ту, що ковзає, тож шлях коротший на {more} м. Це не порада: сили гальм уже не вистачає, і з більшої швидкості виграш зникає.', words);
+      return t('{car}: передні гальма мають {front} °C і вже не можуть заблокувати колеса. Вони котяться, а шина, що котиться, тримає краще за ту, що ковзає, тож шлях коротший на {more} м. Це не порада: нога тисне вже щосили, і запасу в гальмах не лишилося.', words);
     case 'faded':
       return t('{car}: передні гальма мають {front} °C, і тепер межа — вони самі, а не шини. Нога тисне всі {foot} Н, а шлях довший на {more} м.', words);
   }
+}
+
+/** A car that went over its nose: from what deceleration its rear wheels leave the road, by its weight and its height. */
+function tippedLine(r: LaneResult): string {
+  const car = carBodyById(r.lane.car)!;
+  const g = cgBehindFrontAxleM(car) / cgHeightOf(car).m;
+  return t('{car} на таких шинах не зупиняється, а перекидається через передні колеса, тож шляху в нього немає. База коротка, а центр мас високо (його висота тут — оцінка): задні колеса відриваються від дороги вже від {g} g, а шини тримають більше.', { car: name(r), g: num(g, 1) });
 }
 
 /** The cars asked to go faster than they can. */
@@ -41,6 +58,9 @@ export const tooFast = (cars: readonly string[], speedKmh: Kmh): string[] => [..
  */
 export function saysOf(results: readonly LaneResult[], colds: ReadonlyArray<StopRecord | null>, speedKmh: Kmh): string[] {
   const out: string[] = [];
+  const told = new Set<string>();
+  const tell = (line: string): void => void (told.has(line) || out.push(line), told.add(line));
+  results.filter((r) => r.tipped).forEach((r) => tell(tippedLine(r)));
   const done = results.filter((r) => r.stop);
   if (!done.length) return out;
   const ready = results.every((r) => r.stop || r.failed);
@@ -75,18 +95,17 @@ export function saysOf(results: readonly LaneResult[], colds: ReadonlyArray<Stop
   if (ready && airy.share > AIR_SAYS) {
     const words = { car: name(airy.r), p: num(100 * airy.share) };
     out.push(
-      airy.r === first
+      !isSlippery(airy.r)
+        ? t('З такої швидкості багато роботи робить повітря: {car} віддає йому й опору кочення {p} % енергії руху.', words)
+        : airy.r === first
         ? t('На слизькому шини майже не тримають, тож багато роботи робить повітря: {car} віддає йому й опору кочення {p} % енергії руху. Через це найкоротший шлях тут не заслуга гальм.', words)
         : t('На слизькому шини майже не тримають, тож багато роботи робить повітря: {car} віддає йому й опору кочення {p} % енергії руху.', words),
     );
   }
-  const told = new Set<string>();
   results.forEach((r, i) => {
     const cold = colds[i];
     if (!r.lane.hot || !r.stop?.warm || !cold) return;
-    const line = heatLine(r, heatEffect(cold, r.stop));
-    if (!told.has(line)) out.push(line);
-    told.add(line);
+    tell(heatLine(r, heatEffect(cold, r.stop)));
   });
   for (const car of tooFast(results.map((r) => r.lane.car), speedKmh)) {
     out.push(t('{car} так швидко не їде: найвища швидкість {v} км/год. Тут пораховано, як воно гальмувало б, якби могло.', { car: esc(carName(car)), v: num(carBodyById(car)!.published.vmaxKmh) }));

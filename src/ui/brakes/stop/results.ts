@@ -7,6 +7,7 @@
 
 import { newStopMoment, sampleStop, stopCarAt, stopDuration, stopWheelAt, STOP_STRIDE, type StopMoment, type StopRecord } from '../../../brakes/runs/stop-record.ts';
 import { M, Ms, S, type Kmh, type N } from '../../../brakes/units.ts';
+import { SURFACE_MU } from '../../../vehicle/surface.ts';
 import type { Lane } from './comparison.ts';
 
 export interface LaneResult {
@@ -15,21 +16,35 @@ export interface LaneResult {
   reactionS: S;
   /** v·t. */
   reactionM: M;
-  /** Null until the run has come. */
+  /** Null until the run has come, and for a car that never came to a standstill on its wheels. */
   stop: StopRecord | null;
-  /** The run failed: there is nothing to wait for. */
+  /** The run as far as the car stayed on its wheels, when it went over: it has no distance, only the place. */
+  tipped: StopRecord | null;
+  /** There will be no distance: the run failed or the car went over. */
   failed: boolean;
 }
 
 export const reactionMetres = (speedKmh: Kmh, reactionS: S): M => M((speedKmh / 3.6) * reactionS);
 
-export function laneResult(lane: Lane, speedKmh: Kmh, reactionS: S, stop: StopRecord | null, failed = false): LaneResult {
-  return { lane, fromMs: Ms(speedKmh / 3.6), reactionS, reactionM: reactionMetres(speedKmh, reactionS), stop, failed };
+/** A run whose car stands on its wheels at the end: only that has a distance. */
+export const stoppedOnly = (run: StopRecord | null): StopRecord | null => (run?.result.end === 'stopped' ? run : null);
+
+export function laneResult(lane: Lane, speedKmh: Kmh, reactionS: S, run: StopRecord | null, failed = false): LaneResult {
+  const stop = stoppedOnly(run);
+  const tipped = run?.result.end === 'rollover' ? run : null;
+  return { lane, fromMs: Ms(speedKmh / 3.6), reactionS, reactionM: reactionMetres(speedKmh, reactionS), stop, tipped, failed: failed || (run !== null && !stop) };
 }
 
 /** From the moment the driver sees the obstacle to a standstill, m and s; null while the run is being worked out. */
 export const totalM = (r: LaneResult): M | null => (r.stop ? M(r.reactionM + r.stop.result.brakingM) : null);
 export const totalS = (r: LaneResult): S | null => (r.stop ? S(r.reactionS + stopDuration(r.stop)) : null);
+
+/** How far and how long there is something of a lane to show: to the standstill, or to where the car went over. */
+export const shownM = (r: LaneResult): number => r.reactionM + ((r.stop ?? r.tipped)?.result.brakingM ?? 0);
+export const shownS = (r: LaneResult): number => {
+  const run = r.stop ?? r.tipped;
+  return r.reactionS + (run ? stopDuration(run) : 0);
+};
 
 /** The lanes from the shortest way to the longest, the ones still being worked out last. */
 export const standings = (results: readonly LaneResult[]): number[] => results.map((_, i) => i).sort((a, b) => (totalM(results[a]!) ?? Infinity) - (totalM(results[b]!) ?? Infinity) || a - b);
@@ -39,7 +54,7 @@ export interface LaneMoment {
   x: number;
   /** Speed, m/s. */
   v: number;
-  phase: 'reaction' | 'waiting' | 'braking' | 'stopped';
+  phase: 'reaction' | 'waiting' | 'braking' | 'stopped' | 'tipped';
   /** What the record says of the car; only while braking and after. */
   stop: StopMoment;
 }
@@ -49,18 +64,19 @@ export const newLaneMoment = (): LaneMoment => ({ x: 0, v: 0, phase: 'reaction',
 /** The lane `t` seconds after the driver saw the obstacle. A car whose run has not come waits where its foot meets the pedal. */
 export function laneAt(r: LaneResult, t: number, out: LaneMoment): LaneMoment {
   const s = Math.max(0, t);
-  if (s < r.reactionS || !r.stop) {
+  const run = r.stop ?? r.tipped;
+  if (s < r.reactionS || !run) {
     out.phase = s < r.reactionS ? 'reaction' : 'waiting';
     out.x = r.fromMs * Math.min(s, r.reactionS);
     out.v = r.fromMs;
     return out;
   }
   const at = s - r.reactionS;
-  const m = sampleStop(r.stop, at, out.stop);
-  const over = at >= stopDuration(r.stop);
-  out.phase = over ? 'stopped' : 'braking';
+  const m = sampleStop(run, at, out.stop);
+  const over = at >= stopDuration(run);
+  out.phase = !over ? 'braking' : r.tipped ? 'tipped' : 'stopped';
   // The last sample is the car at rest but for its rocking.
-  out.x = r.reactionM + (over ? r.stop.result.brakingM : Math.min(m.x, r.stop.result.brakingM));
+  out.x = r.reactionM + (over ? run.result.brakingM : Math.min(m.x, run.result.brakingM));
   out.v = over ? 0 : Math.max(0, m.u);
   return out;
 }
@@ -119,14 +135,16 @@ export function limitOf({ data, samples }: StopRecord, axle: 'front' | 'rear'): 
 /** What ten stops before did to a lane's stop. */
 export interface HeatEffect {
   /**
-   * `spare`: nothing worth a word, the pedal had force left and the tyres were the limit all the same; `slower-abs`: the
-   * tyres are still the limit, but weaker pads bring the wheels back to it later; `rolls`: the wheels no longer lock and
-   * hold better for it; `faded`: the brakes themselves are the limit now.
+   * The way is about the same because: `spare`, the pedal had force left; `enough`, the foot already pressed all it has
+   * in the row on a dry road, but this stop asks less; `locks`, the wheels lock all the same, and then only the tyres
+   * decide; `edge`, the brakes only just no longer reach what the tyres hold.
+   * The way is another because: `slower-abs`, weaker pads bring the wheels back to the limit later; `rolls`, the wheels no
+   * longer lock and hold better for it; `faded`, the brakes themselves are the limit now.
    */
-  kind: 'spare' | 'slower-abs' | 'rolls' | 'faded';
+  kind: 'spare' | 'enough' | 'locks' | 'edge' | 'slower-abs' | 'rolls' | 'faded';
   /** Braking metres more than on cold brakes. */
   moreM: number;
-  /** The rings as the stop began, °C, front and rear. */
+  /** The rings or drums as the stop began, °C, front and rear. */
   bulk: readonly [number, number];
   /** The foot in the last of the stops before, and the most a driver has. */
   pedalN: N;
@@ -134,17 +152,22 @@ export interface HeatEffect {
   cycles: readonly [cold: number, hot: number];
 }
 
-/** A difference below this share of the way is within what one stop differs from the next. */
+/** A difference below this share of the way, or below this many metres, is within what one stop differs from the next. */
 const SAME = 0.02;
+const SAME_M = 0.5;
 
 export function heatEffect(cold: StopRecord, hot: StopRecord): HeatEffect {
   const moreM = hot.result.brakingM - cold.result.brakingM;
-  const was = limitOf(cold, 'front');
-  const is = limitOf(hot, 'front');
-  const same = Math.abs(moreM) < SAME * cold.result.brakingM;
-  const kind = is === 'brakes' ? (was === 'locked' && moreM < 0 ? 'rolls' : 'faded') : same || moreM < 0 ? 'spare' : 'slower-abs';
   const { bulk, pedalN } = hot.warm!;
-  return { kind, moreM, bulk, pedalN, cycles: [cold.result.cyclesPerS[0]!, hot.result.cyclesPerS[0]!] };
+  const same = Math.abs(moreM) < Math.max(SAME_M, SAME * cold.result.brakingM);
+  const kind = (): HeatEffect['kind'] => {
+    switch (limitOf(hot, 'front')) {
+      case 'locked': return 'locks';
+      case 'brakes': return same ? 'edge' : moreM < 0 ? 'rolls' : 'faded';
+      case 'abs': return !same && moreM > 0 ? 'slower-abs' : pedalN < 0.98 * FOOT_N ? 'spare' : 'enough';
+    }
+  };
+  return { kind: kind(), moreM, bulk, pedalN, cycles: [cold.result.cyclesPerS[0]!, hot.result.cyclesPerS[0]!] };
 }
 
 /** The most the foot presses, N: PEDAL_MAX of the runs, which the page would fetch the whole model for. */
@@ -154,6 +177,9 @@ export const RISE_S = 0.1;
 
 /** The share of the car's energy that the air and the rolling took, not the brakes and the tyres. */
 export const roadLoadShare = ({ result }: StopRecord): number => result.roadLoadJ / result.kineticJ;
+
+/** A road on which the tyres hold so little that the air matters at any speed. */
+export const isSlippery = (r: LaneResult): boolean => SURFACE_MU[r.lane.surface] < 0.5;
 
 /** q of ln(1 + q) = q·(1 − share): the air at the speed of the run over what the tyres hold. */
 function airOverTyres(share: number): number {

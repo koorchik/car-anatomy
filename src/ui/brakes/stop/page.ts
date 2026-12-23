@@ -25,7 +25,7 @@ import {
 import { CurveChart } from './curve-chart.ts';
 import { chip, dashHtml, resultsHtml, roadHtml, settingsHtml, type OwnChoice } from './markup.ts';
 import { publishedHtml, publishedShort } from './published.ts';
-import { laneResult, standings, totalM, totalS, type LaneResult } from './results.ts';
+import { laneResult, shownS, standings, stoppedOnly, totalM, type LaneResult } from './results.ts';
 import { StopRuns, type WantedStop } from './runs.ts';
 import { saysOf, tooFast } from './says.ts';
 import { StopView, type StopLaneWords } from './stop-view.ts';
@@ -163,7 +163,7 @@ export class StopPage {
     const { reactionS } = this.c;
     const next = this.clock + seconds;
     // Every foot is on its pedal and no run is there yet: the clock waits for the first.
-    this.clock = next > reactionS && !this.results.some((r) => r.stop) && !this.settled ? reactionS : next;
+    this.clock = next > reactionS && !this.results.some((r) => r.stop || r.tipped) && !this.settled ? reactionS : next;
     if (this.settled && this.clock >= this.endS) {
       this.clock = this.endS;
       this.playing = false;
@@ -177,7 +177,7 @@ export class StopPage {
   }
 
   private get endS(): number {
-    return Math.max(this.c.reactionS, ...this.results.map((r) => totalS(r) ?? 0)) + AFTER_S;
+    return Math.max(...this.results.map(shownS)) + AFTER_S;
   }
 
   private get finished(): boolean {
@@ -263,7 +263,7 @@ export class StopPage {
       const stop = this.wanted(lane);
       return laneResult(lane, speedKmh, reactionS, this.runs.get(stop), this.runs.failed(stop));
     });
-    this.colds = this.lanes.map((lane) => (lane.hot ? this.runs.get(this.wanted(lane, false)) : null));
+    this.colds = this.lanes.map((lane) => (lane.hot ? stoppedOnly(this.runs.get(this.wanted(lane, false))) : null));
     const { words, measured } = this.words();
     this.view.set({ results: this.results, words, roughM: this.lanes.map((lane) => roughBrakingM(lane, speedKmh)), measuredM: measured });
     this.dirty = this.chartDirty = true;
@@ -311,13 +311,13 @@ export class StopPage {
       })
       .join('');
     const says = saysOf(results, this.colds, c.speedKmh);
-    this.el('brs-says').innerHTML = (says.length ? says : [t('Рахую зупинки…')]).map((line) => `<li>${line}</li>`).join('');
+    this.el('brs-says').innerHTML = (says.length ? says : [this.settled ? t('не вийшло порахувати') : t('Рахую зупинки…')]).map((line) => `<li>${line}</li>`).join('');
     lanes.forEach((_, i) => (this.nowCell(i, 'name').textContent = laneTag(lanes, i)));
     this.el('brs-canvas').setAttribute(
       'aria-label',
       t('Чотири смуги згори: авто їдуть зі швидкістю {v} км/год, водії бачать перешкоду, реагують і гальмують. {lanes}', {
         v: num(c.speedKmh),
-        lanes: results.map((r) => `${carName(r.lane.car)}, ${laneNote(r.lane)}: ${r.stop ? t('{m} м', { m: num(totalM(r)!) }) : t('рахую…')}`).join('; '),
+        lanes: results.map((r) => `${carName(r.lane.car)}, ${laneNote(r.lane)}: ${r.stop ? t('{m} м', { m: num(totalM(r)!) }) : r.tipped ? t('перекидається вперед') : r.failed ? t('не вийшло порахувати') : t('рахую…')}`).join('; '),
       }),
     );
     this.el('brs-chart').setAttribute('aria-label', t('Шлях до зупинки залежно від швидкості: реакція додає пряму, гальмування росте як квадрат швидкості'));
@@ -366,10 +366,12 @@ export class StopPage {
         const el = this.nowCell(i, cell);
         if (el.textContent !== text) el.textContent = text;
       };
-      put('v', num(3.6 * m.v));
+      // Over its nose, or never worked out: no speed is true of it there.
+      const lost = m.phase === 'tipped' || (m.phase === 'waiting' && this.results[i]!.failed);
+      put('v', lost ? '—' : num(3.6 * m.v));
       put('x', t('{m} м', { m: num(m.x, 1) }));
     });
-    const scale = this.view.enlarged >= 1.5 ? t('авто намальовано в {n} раза більшим, ніж дорогу', { n: num(this.view.enlarged, 1) }) : '';
+    const scale = this.view.enlarged >= 1.5 ? t('авто намальовано в {n} раза більшими за масштаб дороги', { n: num(this.view.enlarged, 1) }) : '';
     const scaleEl = this.el('brs-scale');
     if (scaleEl.textContent !== scale) scaleEl.textContent = scale;
     this.ctx.time.clock(this.clock);
@@ -458,7 +460,7 @@ export class StopPage {
     };
     const onOff = (on: string, off: string): ReadonlyArray<readonly [string, string]> => [['on', on], ['off', off]];
     const flag = (v: boolean | undefined): string | undefined => (v === undefined ? undefined : v ? 'on' : 'off');
-    fill('tyre', c.tyre ? tyreName(c.tyre) : t('свої, {value}', { value: tyreName(ownTyre(lane.car)).toLowerCase() }), laneTyres(lane.car).map((x) => [x, tyreName(x)]), choice.tyre);
+    fill('tyre', c.tyre ? tyreName(c.tyre) : t('свої, {value}', { value: tyreName(ownTyre(lane.car)).toLowerCase() }), [...new Set([...laneTyres(lane.car), lane.tyre])].map((x) => [x, tyreName(x)]), choice.tyre);
     fill('surface', surfaceName(c.surface).toLowerCase(), SURFACE_IDS.map((s) => [s, surfaceName(s)]), choice.surface);
     this.el(`${id}-abs-row`).hidden = !hasAbs(lane.car);
     fill('abs', (c.abs ? t('Працює') : t('Вимкнено')).toLowerCase(), onOff(t('Працює'), t('Вимкнено')), flag(choice.abs));
