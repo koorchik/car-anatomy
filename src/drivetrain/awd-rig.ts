@@ -15,6 +15,7 @@
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../vehicle/surface.ts';
+import type { DrivelineFrame, DrivelineGround } from '../drive-layout/driveline-frame.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
@@ -25,7 +26,7 @@ import { awdWheelForceN, iceFrontLimitGrade } from './awd-figures.ts';
 import { primaryAxle, type CentreDef } from './awd-car.ts';
 import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
 import { CouplingControl } from './control/coupling.ts';
-import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
+import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import type { BrakeControlDef } from './driveline-record.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
 import { LOCKED, SLIP } from './solver.ts';
@@ -362,6 +363,30 @@ export class AwdRig {
     return out;
   }
 
+  /**
+   * The angles, the grounds and the state between the axles for the car as drawn (DrivelineModel); how much each shaft
+   * carries and the axles' devices are the caller's. A coupling at its axle has the shaft ahead of it turn with the other
+   * axle, so the frame's `prop` there is that output of the gearbox and not the core's member behind the plates.
+   */
+  frame(out: DrivelineFrame): DrivelineFrame {
+    const { solver } = this.veh;
+    const { device, place } = this.ad.centre;
+    this.angles(out.angles as AwdAngles);
+    out.angles.engine = solver.memberAngle(memberIndex(solver.core, CRANK));
+    const primary = this.coupling ? primaryAxle(this.ad.centre) : null;
+    if (primary && this.ad.awd.centre.device.kind === 'coupling' && place !== 'gearbox') {
+      out.angles.axles[primary === 'front' ? 1 : 0]!.prop = solver.memberAngle(primary === 'front' ? this.ix.front : this.ix.rear);
+    }
+    const grounds = out.grounds as DrivelineGround[];
+    for (let k = 0; k < SLOTS.length; k++) grounds[k] = this.grounds[k]!;
+    out.mode = this.mode;
+    out.range = this.rangeValue;
+    out.locked = this.mode === 'locked';
+    out.coupling = device.kind === 'coupling' && this.mode === 'coupling' ? this.coupling!.capacity / device.maxNm : 0;
+    out.decoupled = this.coupling?.apart ?? false;
+    return out;
+  }
+
   /** The mass the road load carries, kg. */
   get massKg(): number {
     return this.chassis.spec.roadLoad.massKg;
@@ -411,7 +436,8 @@ export class AwdRig {
       centreCase: memberIndex(core, CENTRE_CASE),
       front: memberIndex(core, CENTRE_FRONT),
       rear: memberIndex(core, CENTRE_REAR),
-      clutch: elementIndex(core, CLUTCH),
+      // First gear's own: a dual-clutch box drives it through one of its two.
+      clutch: elementIndex(core, this.ad.gears[0]!.clutch),
       lock: core.elements.ids.indexOf(CENTRE_LOCK),
       coupling: core.elements.ids.indexOf(COUPLING),
       frontShaft: core.springs.ids.indexOf(FRONT_SHAFT),

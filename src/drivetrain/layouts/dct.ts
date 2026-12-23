@@ -596,7 +596,9 @@ export interface DctLayoutFrame {
  * bellhousing and the differential at one place: the packs end 10 mm ahead of the case, the bellhousing reaches 22 mm
  * past them, the differential's case is half the ring gear's pitch radius across and 1.25 of that on either side of
  * its middle (a crown wheel's case sits 0.35 of the pinion's pitch radius toward the crown wheel), and each stub
- * reaches TRANSAXLE_LAYOUT.stubMm past the case to its inner joint [layout estimates].
+ * reaches TRANSAXLE_LAYOUT.stubMm past the case to its inner joint [layout estimates]. A box whose drive leaves ahead of
+ * its bevel pair (outputAhead) stands behind an engine over the front axle: its crown wheel comes in under the packs, and
+ * the bellhousing starts far enough ahead of it for the flywheel, as a transaxle's does (transaxleFrame).
  */
 export function dctFrame(spec: GearboxSpec): DctLayoutFrame {
   if (spec.kind !== 'dct') throw new Error(`${spec.id}: not a dual-clutch box`);
@@ -624,5 +626,7 @@ export function dctFrame(spec: GearboxSpec): DctLayoutFrame {
     diff = { axis: 'z', centre: c, halfLength, radius };
     stubs = [[c[0], c[1], c[2] - reach], [c[0], c[1], c[2] + reach]];
   }
-  return { packFront, packBack, bellhousing: packFront - 22, back, diff, stubs };
+  const crownTip = 2 * radius + ring.module * (1 + ring.shift);
+  const underPacks = spec.finalDrive ? diff.centre[2] - crownTip - TRANSAXLE_LAYOUT.margin - TRANSAXLE_LAYOUT.flywheelDepthMm : 0;
+  return { packFront, packBack, bellhousing: Math.min(packFront - 22, underPacks), back, diff, stubs };
 }
