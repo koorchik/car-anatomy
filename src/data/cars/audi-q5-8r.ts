@@ -1,0 +1,66 @@
+// Audi Q5 of the first generation (8R) with the 155 kW 2.0 TFSI and the seven-speed S tronic, 2008-2012: a permanent four-wheel
+// drive behind a longitudinal engine, 40:60 through a self-locking centre differential (stage W3).
+//
+// Audi's self-study programme 433 gives the body: length, width, height, wheelbase, both tracks. The engine, 7.2 s and
+// 222 km/h are those of Audi's press text of 2008, which we have only in a copy, so they are secondary; so are the
+// overhangs, 0.89 and 0.93 m, whose rounding the rear one makes good.
+//
+// The mass is a guess between two figures of which neither names its engine: 1730 kg, the "basic weight at launch" of the
+// same press text, and 1865 kg in SSP 433. The record keeps the car's own text. With it the model reaches 100 km/h in 6.6 s,
+// 0.6 s ahead of the text's time; at 1865 kg it would take 7.0 s (tests/awd-suvs.test.ts).
+//
+// The road load is EPA's coast-down of the American Q5 of 2015, 211 hp: the same body and engine family, but behind an
+// eight-speed automatic with a 3.76 axle, and tested at 4500 lb. The seven-speed car was never sold there. SSP 433 gives a
+// Cd of 0.33 without a frontal area, so the record needs no `aero`.
+//
+// NHTSA publishes a stability factor of this body, 1.27 (the height it means is in src/data/drive-layouts.ts), but no
+// weight split: 55 % in front is an estimate from the engine that stands ahead of the axle.
+
+import type { CarRecord } from '../../vehicle/car.ts';
+
+export const CAR: CarRecord = {
+  id: 'audi-q5-8r',
+  name: 'Audi Q5 2.0 TFSI quattro (8R)',
+  years: '2008-2012',
+  engine: 'i4/audi-20-tfsi-155',
+  gearbox: null,
+  suspension: null,
+  mount: { axis: 'longitudinal', front: 'forward', position: 'front' },
+  massKg: 1730,
+  massBasis: 'kerb',
+  drive: 'awd',
+  body: { frontShare: 0.55, cgHeightM: null, wheelbaseM: 2.807, trackFrontM: 1.617, trackRearM: 1.613, inertia: null, seat: null },
+  tyre: { size: '235/65 R17', id: 'street' },
+  roadLoad: { a: 160.0, b: 4.9309, c: 0.44693, source: 'EPA test car list MY2015 (15tstcar.csv): Q5, 2.0 L, 211 hp, vehicle DFUB-Q5A; the American car, with an eight-speed automatic and a 3.76 axle' },
+  aero: null,
+  dimensions: {
+    lengthM: 4.629,
+    widthM: 1.88,
+    heightM: 1.653,
+    frontOverhangM: 0.89,
+    rearOverhangM: 0.932,
+    groundClearanceM: 0.2,
+    shape: 'wagon',
+    profile: { bonnetFront: [0.72, 0.98], cowl: [-0.6, 1.16], roofX: [-1.4, -2.95] },
+  },
+  published: { vmaxKmh: 222, vmaxLimited: false, vmaxGear: null, zeroTo100S: 7.2 },
+  sources: [
+    'https://www.audiblog.nl/2008/07/q5-in-detail',
+    'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/',
+    'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
+  ],
+  unverified: [
+    'years',
+    'massKg',
+    'body.frontShare',
+    'body.cgHeightM',
+    'tyre.size',
+    'roadLoad',
+    'dimensions.frontOverhangM',
+    'dimensions.rearOverhangM',
+    'dimensions.groundClearanceM',
+    'dimensions.profile',
+    'published.vmaxKmh',
+    'published.zeroTo100S',
+  ],
+};

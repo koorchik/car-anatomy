@@ -2,6 +2,8 @@
 // A dozen stages add cars in parallel, so a new car is one import line and one list line, kept in alphabetical order.
 
 import type { CarRecord } from '../vehicle/car.ts';
+import { CAR as audiQ58r } from './cars/audi-q5-8r.ts';
+import { CAR as audiQ5Fy } from './cars/audi-q5-fy.ts';
 import { CAR as bmwM3E30 } from './cars/bmw-m3-e30.ts';
 import { CAR as bmwM3E46 } from './cars/bmw-m3-e46.ts';
 import { CAR as chevroletCamaroSsGen6 } from './cars/chevrolet-camaro-ss-gen6.ts';
@@ -14,6 +16,7 @@ import { CAR as porsche911Carrera4_992 } from './cars/porsche-911-carrera-4-992.
 import { CAR as porsche911CarreraT992 } from './cars/porsche-911-carrera-t-992.ts';
 import { CAR as porsche911Gt3_991_2 } from './cars/porsche-911-gt3-991-2.ts';
 import { CAR as porscheCaymanS981 } from './cars/porsche-cayman-s-981.ts';
+import { CAR as porscheMacan95b } from './cars/porsche-macan-95b.ts';
 import { CAR as subaruForesterSj } from './cars/subaru-forester-sj.ts';
 import { CAR as subaruWrxStiVa } from './cars/subaru-wrx-sti-va.ts';
 import { CAR as toyotaGrSupraA90 } from './cars/toyota-gr-supra-a90.ts';
@@ -22,6 +25,8 @@ import { CAR as toyotaLandCruiser100 } from './cars/toyota-land-cruiser-100.ts';
 import { CAR as toyotaPriusXw30 } from './cars/toyota-prius-xw30.ts';
 
 export const CAR_LIST: readonly CarRecord[] = [
+  audiQ58r,
+  audiQ5Fy,
   bmwM3E30,
   bmwM3E46,
   chevroletCamaroSsGen6,
@@ -34,6 +39,7 @@ export const CAR_LIST: readonly CarRecord[] = [
   porsche911CarreraT992,
   porsche911Gt3_991_2,
   porscheCaymanS981,
+  porscheMacan95b,
   subaruForesterSj,
   subaruWrxStiVa,
   toyotaGrSupraA90,
