@@ -325,7 +325,7 @@ export class BalanceScene implements BrakeScene {
 
   private writeFigures(): void {
     const { put } = this.host;
-    const { points, setup } = this;
+    const { points } = this;
     const g = idealDecelG(this.car, this.split);
     put('brk-cross', g !== null ? inG(g) : t('ніде'));
     put('brk-cross-note', this.crossingNote(g));
