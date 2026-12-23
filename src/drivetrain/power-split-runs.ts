@@ -108,6 +108,7 @@ export function mg1Crossing(pd: PowerSplitDrive, rpm: number, seconds = 90): { s
     last = settled ? w1 : Number.NaN;
     lastV = v;
     lastRing = ring;
+    return false;
   });
   return found;
 }

@@ -471,7 +471,7 @@ export class PowerSplitModel extends GearboxSceneBase implements SceneModel<Powe
     shell(lathe([[18, zc + 70], [tip * 0.6, zc + 64], [tip + 10, zc + crown.faceWidth / 2 + 10], [tip + 10, zc - crown.faceWidth / 2 - 10], [tip * 0.6, zc - 64], [18, zc - 70]], segments), diffAxis.x, diffAxis.y);
   }
 
-  setView(view: ViewMode): void {
+  override setView(view: ViewMode): void {
     super.setView(view);
     const see = view !== 'solid';
     for (const m of this.ringMaterials) {
