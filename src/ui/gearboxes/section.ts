@@ -39,6 +39,7 @@ import { GEARBOX_PARTS } from '../../scene/gearbox/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
+import { beforeStartWords } from '../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../vehicle/car.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
 import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
@@ -423,7 +424,7 @@ export class GearboxSection implements Section {
       const reason = t('В авто час іде справжній');
       return { modes: ['slow', 'readable', 'real'], unavailable: { slow: reason, readable: reason } };
     }
-    return { modes: ['slow', 'readable', 'real'] };
+    return { modes: ['slow', 'readable', 'real'], ...(this.demoMode ? { words: beforeStartWords() } : {}) };
   }
 
   // ---- The page ----
@@ -868,6 +869,7 @@ export class GearboxSection implements Section {
       play: (run, at) => {
         this.stopPlayback();
         this.demoMode = false;
+        this.ctx.time.refresh();
         this.playback = { run, time: 0, gear: '', at };
       },
       stopPlay: () => this.stopPlayback(),
@@ -1105,6 +1107,7 @@ export class GearboxSection implements Section {
     // The engine is the box's: starting it closes the lab, which plays a shift of its own.
     if (this.lab) this.ctx.demos.open(null);
     this.demoMode = false;
+    this.ctx.time.refresh();
     this.starting = true;
     this.ignition.show(true);
     await drive.ensureAudio();

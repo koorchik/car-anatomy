@@ -39,10 +39,14 @@ export interface TimeButtonState {
 export const STILL_REASON = (): string => t('Тут модель стоїть');
 
 /**
- * What each mode does, true on every page that offers it: the slow mode turns the engine itself at a crawl, the visual
- * one slows only the picture, the slow-down plays the whole computed run slower.
+ * What `mode` does on a page: the slow mode turns the engine itself at a crawl, the visual one slows only the picture,
+ * the slow-down plays the whole computed run slower. A page that has the slow-down plays such a run, and there the
+ * visual mode is a fixed slow-down of everything, figures included. The page's own words (TimeCapabilities.words) win.
  */
-export function modeWords(mode: TimeMode): string {
+export function modeWords(mode: TimeMode, offered?: TimeCapabilities): string {
+  const own = offered?.words?.[mode];
+  if (own !== undefined) return own;
+  if (mode === 'readable' && offered?.modes.includes('slowdown')) return t('Усе сповільнено настільки, щоб устежити оком');
   return {
     slow: t('Двигун ледь крутиться, і звук такий самий повільний'),
     readable: t('Сповільнено лише картинку, щоб устежити оком'),
@@ -50,6 +54,9 @@ export function modeWords(mode: TimeMode): string {
     slowdown: t('Уся модель, як на сповільненому відео'),
   }[mode];
 }
+
+/** The words of a page whose model turns gently for show until its engine is started: no mode of it is the true speed yet. */
+export const beforeStartWords = (): TimeCapabilities['words'] => ({ real: t('Після запуску двигуна швидкість буде справжня') });
 
 /** A factor of the slow-down as the control prints it: ×¼, ×½ or ×0,1. */
 export function factorLabel(factor: number): string {
@@ -168,7 +175,7 @@ export class ShellTime implements TimeControl {
   private showWords(offered: TimeCapabilities): void {
     const what = this.extras.what;
     if (!what) return;
-    const text = choosable(offered, this.mode) ? modeWords(this.mode) : '';
+    const text = choosable(offered, this.mode) ? modeWords(this.mode, offered) : '';
     if (what.textContent !== text) what.textContent = text;
     what.hidden = text === '';
   }
@@ -218,7 +225,7 @@ export class ShellTime implements TimeControl {
       button.hidden = false;
       if (state.reason === undefined) button.removeAttribute('aria-disabled');
       else button.setAttribute('aria-disabled', 'true');
-      button.title = state.reason ?? modeWords(state.mode);
+      button.title = state.reason ?? modeWords(state.mode, offered);
       if (button.textContent !== state.label) button.textContent = state.label;
     }
     this.explain(null);

@@ -158,6 +158,8 @@ export interface TimeCapabilities {
    * be chosen right now, and ones the page lacks (else the hint gives a plain reason).
    */
   unavailable?: Partial<Record<TimeMode, string>>;
+  /** What a mode does just now where its usual sentence (modeWords in time.ts) would not be true, such as before the engine's start. */
+  words?: Partial<Record<TimeMode, string>>;
   /** The factors k the slow-down offers, such as 0.1 for a tenth of real time. */
   slowdown?: readonly number[];
 }

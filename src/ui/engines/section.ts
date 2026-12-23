@@ -15,7 +15,7 @@ import { RotaryEngineModel } from '../../scene/rotary-engine.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, Section, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
-import { readableDegreesPerSecond } from '../../shell/time.ts';
+import { beforeStartWords, readableDegreesPerSecond } from '../../shell/time.ts';
 import { IDLE_LOAD, shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
 import { CataloguePage } from './catalogue-page.ts';
 import { DESIGNER } from './chunks.ts';
@@ -316,8 +316,9 @@ export class EnginesSection implements Section {
     // Slow motion locks the crank at walking pace, where no absorber can work.
     // The crank turns with the sound, so true physics cannot be slowed down here (time.ts shows the mode inactive).
     const slowdown = t('Двигун крутиться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дають «Повільно» і «Наочно».');
-    if (this.features.dyno?.isActive) return { modes, unavailable: { slow: t('Стенд не працює на {rpm} об/хв', { rpm: this.slowRpm }), slowdown } };
-    return { modes, unavailable: { slowdown } };
+    const words = this.demoMode ? { words: beforeStartWords() } : {};
+    if (this.features.dyno?.isActive) return { modes, unavailable: { slow: t('Стенд не працює на {rpm} об/хв', { rpm: this.slowRpm }), slowdown }, ...words };
+    return { modes, unavailable: { slowdown }, ...words };
   }
 
   /** Everything drawn from the engine's geometry. Shared by the catalogue, the designer and the oil page. */
@@ -376,6 +377,7 @@ export class EnginesSection implements Section {
       return;
     }
     this.demoMode = false;
+    this.ctx.time.refresh();
     this.starting = true;
     this.cards.wreck.show(false);
     if (this.onDesigner && this.designer?.page.isBroken) this.designer.page.repair();

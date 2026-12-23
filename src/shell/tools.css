@@ -365,7 +365,6 @@
     display: none;
   }
 
-
   .tool-group.open .time-note {
     position: static;
     flex-basis: 100%;

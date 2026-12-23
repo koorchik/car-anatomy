@@ -33,7 +33,7 @@ import { PlanetaryModel, type PlanetaryFrame } from '../../../scene/gearbox/plan
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
-import { readableDegreesPerSecond } from '../../../shell/time.ts';
+import { beforeStartWords, readableDegreesPerSecond } from '../../../shell/time.ts';
 import { GearSelector } from '../../widgets/gear-selector.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
@@ -365,7 +365,7 @@ export class AutomaticSection implements Section {
       const reason = t('В авто час іде справжній');
       return { modes: ['slow', 'readable', 'real'], unavailable: { slow: reason, readable: reason } };
     }
-    return { modes: ['slow', 'readable', 'real'] };
+    return { modes: ['slow', 'readable', 'real'], ...(this.demoMode ? { words: beforeStartWords() } : {}) };
   }
 
   // ---- The page ----
@@ -557,6 +557,7 @@ export class AutomaticSection implements Section {
       return;
     }
     this.demoMode = false;
+    this.ctx.time.refresh();
     this.stalled = false;
     this.readoutsFor.key = '';
     this.starting = true;
@@ -903,7 +904,9 @@ export class AutomaticSection implements Section {
       ratio !== null
         ? t('{rpm} об/хв', { rpm: num(Math.abs(rpm / ratio)) }) + (ratio < 0 && whole > 0 ? ` ${t('назад')}` : '')
         : state.kind === 'input-locked'
-          ? t('котиться, {rpm} об/хв', { rpm: num(rollRpm) })
+          ? this.demoMode
+            ? t('котиться')
+            : t('котиться, {rpm} об/хв', { rpm: num(rollRpm) })
           : t('стоїть');
     const gear = ratio !== null ? t('число {ratio}', { ratio: num(Math.abs(ratio), 3) }) : state.kind === 'neutral' ? t('нейтраль') : '';
     let note: string;

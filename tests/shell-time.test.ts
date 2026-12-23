@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { TimeCapabilities, TimeMode } from '../src/shell/section.ts';
-import { clockLabel, factorLabel, modeWords, ShellTime, STILL_REASON, TIME_MODES, timeButtons } from '../src/shell/time.ts';
+import { beforeStartWords, clockLabel, factorLabel, modeWords, ShellTime, STILL_REASON, TIME_MODES, timeButtons } from '../src/shell/time.ts';
 
 /** A button of the segmented control, as much of it as the control touches. */
 interface FakeButton {
@@ -182,9 +182,31 @@ describe('ShellTime', () => {
     state.offer = { modes: ['real'], unavailable: { real: 'lap' } };
     time.refresh();
     expect(what.hidden).toBe(true);
-    const sentences = TIME_MODES.map(modeWords);
+    const sentences = TIME_MODES.map((m) => modeWords(m));
     expect(new Set(sentences).size).toBe(4);
     for (const s of sentences) expect(s.length, s).toBeLessThanOrEqual(52);
+  });
+
+  it('calls the visual mode a slow-down of everything where the page plays a computed run, which has no live picture apart', () => {
+    const { time, state, what, buttons } = setup({ modes: ['slow', 'readable', 'real'] });
+    time.refresh();
+    const live = what.textContent;
+    state.offer = { modes: ['readable', 'real', 'slowdown'], slowdown: [0.1] };
+    time.refresh();
+    expect(what.textContent).not.toBe(live);
+    expect(what.textContent).not.toContain('лише');
+    expect(buttons[1]!.title).toBe(what.textContent);
+  });
+
+  it('does not call the show before the start the true speed', () => {
+    const { time, state, what, buttons } = setup({ modes: ['slow', 'readable', 'real'], words: beforeStartWords() });
+    time.refresh();
+    time.set('real');
+    expect(what.textContent).toBe('Після запуску двигуна швидкість буде справжня');
+    expect(buttons[2]!.title).toBe(what.textContent);
+    state.offer = { modes: ['slow', 'readable', 'real'] };
+    time.refresh();
+    expect(what.textContent).toBe(modeWords('real'));
   });
 
   it('puts one line that says the model stands still in place of the buttons on a page without motion in time', () => {
