@@ -305,11 +305,9 @@ export class DrivetrainDesignerPage {
   /** From a cause to its control, on whichever panel hides it. */
   private showControl(key: DesignKey): void {
     const { panels } = this.ctx;
-    if (!panels.isOpen('right')) {
-      panels.setOpen('right', true);
-      if (window.innerWidth < BOTH_PANELS) panels.setOpen('left', false);
-      panels.relayout();
-    }
+    // A narrow desktop has room for one panel too.
+    if (!panels.isOpen('right') && window.innerWidth < BOTH_PANELS) panels.setOpen('left', false);
+    panels.reveal('right');
     this.panel.show(key);
   }
 

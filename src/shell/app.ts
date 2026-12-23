@@ -173,6 +173,14 @@ export class Shell {
       setOpen: (side, open) => {
         this.open[side] = open;
       },
+      reveal: (side) => {
+        const other = side === 'right' ? 'left' : 'right';
+        const over = window.innerWidth <= PHONE_WIDTH && this.open[other];
+        if (this.open[side] && !over) return;
+        this.open[side] = true;
+        if (over) this.open[other] = false;
+        this.relayout();
+      },
       relayout: () => this.relayout(),
       frame: (spec) => {
         const id = this.shown?.id;
@@ -654,7 +662,8 @@ export class Shell {
       if (head) head.textContent = leftLabel();
     }
     css.setProperty('--left-w', `${leftW}px`);
-    const covered = Math.max(sizes.cover?.bottom ?? 0, this.sheet.layout(small && frame?.kind === 'designer', this.open.right, height));
+    const sheetH = this.sheet.layout(small && frame?.kind === 'designer', this.open.right, height);
+    const covered = Math.max(sizes.cover?.bottom ?? 0, sheetH);
     el.panel.classList.toggle('closed', !this.open.right);
     // A closed panel slides out of sight but stays in the page: inert keeps the keyboard and screen readers out of it.
     el.panel.inert = !this.open.right;
@@ -671,7 +680,9 @@ export class Shell {
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
-    const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);
+    // On a phone a designer's title block carries the design's line and figures too, except over an open sheet.
+    const titleH = small ? (frame?.kind === 'designer' && sheetH === 0 ? 130 : 90) : 60;
+    const topH = Math.max(titleH, sizes.cover?.top ?? 0);
     this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: Math.max(covered, sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4))) });
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);

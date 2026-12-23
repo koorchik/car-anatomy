@@ -114,6 +114,11 @@ export interface PanelControl {
   isOpen(side: PanelSide): boolean;
   /** Opens or closes a side panel. The page follows on the next relayout(). */
   setOpen(side: PanelSide, open: boolean): void;
+  /**
+   * Opens a side panel for something in it that the page is about to point at (a figure's cause, its slider), and lays
+   * the page out. On a phone, where the panels lie over each other, the other one closes.
+   */
+  reveal(side: PanelSide): void;
   /** Lays the page out again: the panels from Section.layout, the stage's insets, then Section.laidOut. */
   relayout(): void;
   /**

@@ -53,6 +53,8 @@ export interface GearboxDesignerHost {
   soundEngine(d: GearboxDesign): void;
   /** The page's name, the line under it and its actions, for the shell's TitleBlock. */
   heading(state: TitleState): void;
+  /** A figure points at one of its causes: the panel of parameters comes out, if it is closed. */
+  showParams(): void;
   /** "Drive" was pressed: start the engine now, while the click still lets the sound start. */
   startEngine(): void;
   /** Plays the run back through the 3D box and the sound; `at` hears the time of every frame, and null at the end. */
@@ -102,7 +104,10 @@ export class GearboxDesignerPage {
       drive: () => void this.drive(),
       pin: () => this.pin(true),
       unpin: () => this.pin(false),
-      focus: (id) => this.controls.focus(id),
+      focus: (id) => {
+        this.host.showParams();
+        this.controls.focus(id);
+      },
     });
     this.buildHeader();
     this.controlsHost.className = 'gbd-params';

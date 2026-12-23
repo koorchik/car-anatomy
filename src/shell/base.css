@@ -90,6 +90,8 @@ input {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  /* Not a scroller even for scripts: scrollIntoView and focus in a panel that waits outside the window must not move the page. */
+  overflow: clip;
 }
 
 /* Under the home page (src/home/) the shell's page is left and not drawn: nothing of it needs painting. */

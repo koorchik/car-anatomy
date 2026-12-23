@@ -79,7 +79,8 @@ export class ParamsSheet {
     this.viewport = viewport;
     document.body.classList.toggle('params-sheet', on && open);
     if (!on) return 0;
-    this.panel.style.setProperty('--sheet-h', `${sheetHeight(this.size, viewport)}px`);
+    // A closing sheet keeps the height it was let go of at: growing back to the half on its way down, it would rise first.
+    if (open || !this.panel.style.getPropertyValue('--sheet-h')) this.panel.style.setProperty('--sheet-h', `${sheetHeight(this.size, viewport)}px`);
     this.panel.classList.toggle('sheet-full', this.size === 'full');
     this.grip.setAttribute('aria-expanded', String(this.size === 'full'));
     this.grip.setAttribute('aria-label', this.size === 'full' ? t('Параметри на пів екрана') : t('Параметри на весь екран'));

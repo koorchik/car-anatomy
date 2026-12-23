@@ -49,6 +49,8 @@ export interface DesignerHost {
   wreck(): void;
   /** Name and summary shown above the model. */
   heading(): void;
+  /** A figure points at one of its causes: the panel of parameters comes out, if it is closed. */
+  showParams(): void;
   /** Rev limit and zones for the tachometer. */
   zones(safe: number, failure: number, cut: number): void;
   /** Condition of the engine: share left, what's suffering now, how badly (0 to 1). */
@@ -128,7 +130,10 @@ export class DesignerPage {
       (patch) => this.apply(patch),
       () => this.commit(),
     );
-    this.results.connect(probesFor, (key) => this.controls.focusParam(key));
+    this.results.connect(probesFor, (key) => {
+      this.host.showParams();
+      this.controls.focusParam(key);
+    });
     this.buildHeader();
     this.controlsHost.append(this.controls.root);
   }

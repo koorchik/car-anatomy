@@ -39,6 +39,7 @@ export class DesignerHost {
       heading: () => {
         this.syncHeading();
       },
+      showParams: () => s.ctx.panels.reveal('right'),
       soundEngine: (next, perf) => {
         const running = s.drive.snapshot().state === 'running';
         s.drive.setEngine(next);
