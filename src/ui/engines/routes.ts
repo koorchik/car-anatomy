@@ -26,9 +26,18 @@ export function routeLayers(route: Route): LayerId[] | null {
   return LAYER_IDS.filter((id) => words.includes(id));
 }
 
-/** The keys that say what the catalogue and the designer show on top of the engine: the dyno and the layers. */
-export function featureQuery(dyno: boolean, layers: readonly LayerId[]): { m: string | null; l: string | null } {
-  return { m: dyno ? 'dyno' : null, l: layers.length ? LAYER_IDS.filter((id) => layers.includes(id)).join(',') : null };
+/** The word of `l=` for the inertia forces' arrows, which lie over the engine beside the systems' layers. */
+const FORCES = 'forces';
+
+/** Whether an address asks for the arrows of the inertia forces (`l=forces`); null when it does not say what is on. */
+export function routeForces(route: Route): boolean | null {
+  return route.query.l === undefined ? null : route.query.l.split(',').includes(FORCES);
+}
+
+/** The keys that say what the catalogue and the designer show on top of the engine: the dyno, the layers, the forces. */
+export function featureQuery(dyno: boolean, layers: readonly LayerId[], forces = false): { m: string | null; l: string | null } {
+  const shown = [...LAYER_IDS.filter((id) => layers.includes(id)), ...(forces ? [FORCES] : [])];
+  return { m: dyno ? 'dyno' : null, l: shown.length ? shown.join(',') : null };
 }
 
 /** Those keys of a route as they stand, for a page that rewrites its own address and keeps them (the designer). */

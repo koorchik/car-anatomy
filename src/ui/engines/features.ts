@@ -17,7 +17,7 @@ import { SystemsView } from '../systems-view.ts';
 import type { ValveReadout } from '../valve-readout.ts';
 import { DYNO, FORCES, VALVES } from './chunks.ts';
 import { $ } from './dom.ts';
-import { enginesPage, featureQuery, LAYER_IDS, routeLayers } from './routes.ts';
+import { enginesPage, featureQuery, LAYER_IDS, routeForces, routeLayers } from './routes.ts';
 import type { EnginesSection } from './section.ts';
 import { OVERVIEW_MODE } from './title.ts';
 
@@ -49,7 +49,9 @@ export class EngineFeatures {
     this.forcesSwitch = forcesToggle(slots.tools.parent);
     // Once the arrows' code is here it listens to the switch itself.
     this.forcesSwitch.addEventListener('change', () => {
-      if (!this.balance) void this.loadForces().then((balance) => balance.show(this.forcesSwitch.checked));
+      if (this.balance) return;
+      void this.loadForces().then((balance) => balance.show(this.forcesSwitch.checked));
+      this.toRoute();
     });
     this.systems = new SystemsView($('systems-tool'), $('systems-readout'), {
       wantXray: () => view.set('xray'),
@@ -78,9 +80,9 @@ export class EngineFeatures {
   }
 
   /**
-   * What an address of the catalogue or the designer asks of the features: the dyno (`m=dyno`) and the layers
-   * (`l=oil,coolant`). An address that does not mention them changes nothing, so the dyno and the layers stay on from
-   * one engine to the next as they always did; then the address is rewritten in place to say what is on.
+   * What an address of the catalogue or the designer asks of the features: the dyno (`m=dyno`), the layers and
+   * the inertia forces (`l=oil,coolant,forces`). An address that does not mention them changes nothing, so they stay on
+   * from one engine to the next as they always did; then the address is rewritten in place to say what is on.
    */
   fromRoute(route: Route): void {
     if (enginesPage(route) === 'sump') return;
@@ -93,6 +95,8 @@ export class EngineFeatures {
     this.applying = true;
     try {
       if (layers) for (const id of LAYER_IDS) if (layers.includes(id) !== this.systems.isOn(id)) this.systems.toggle(id, false);
+      const forces = routeForces(route);
+      if (forces !== null) this.setForces(forces);
     } finally {
       this.applying = false;
     }
@@ -124,7 +128,7 @@ export class EngineFeatures {
     const { router } = s.ctx;
     const route = router.current;
     if (this.applying || s.away || route.section !== 'engines' || enginesPage(route) === 'sump') return;
-    router.replace({ query: { ...route.query, ...featureQuery(this.dynoShown, this.systems.shown) } });
+    router.replace({ query: { ...route.query, ...featureQuery(this.dynoShown, this.systems.shown, this.forcesOn) } });
     // The modes' addresses carry the layers and say which mode is on.
     s.publishTitle();
   }
@@ -184,6 +188,7 @@ export class EngineFeatures {
     const app = slots.root;
     const balance = new BalancePanel(slots.tools.parent, app, this.forcesSwitch, s.ctx.view);
     this.balance = balance;
+    balance.changed = () => this.toRoute();
     // The valve gear's labels stay after the card, as they were when both were made at the start.
     if (this.valves) app.append(this.valves.element);
     if (s.model) {
