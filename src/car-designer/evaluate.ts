@@ -601,7 +601,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   }
   const roadLoad = buildRoadLoad(donor, car);
   const vehicle: VehicleSpec = { ...vehicleSpec(car), roadLoad };
-  const line = buildLine(donor, build.driveline, car);
+  const line = buildLine(donor, build.driveline, car, build.driveline && gearboxDesign.type !== type ? designBuild(gearboxDesign).box.spec : undefined);
   gearboxDesign = rebaseGearbox(gearboxDesign, donor, car, roadLoad, build, engineId, tyre, line);
   yield;
 

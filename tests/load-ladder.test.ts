@@ -102,6 +102,17 @@ describe('the load ladder', () => {
     applyRung(synth, 0, 0.001, FS);
     expect(synth).toEqual({ stepSamples: 16, lightGears: false });
   });
+
+  it('halves the step for a load that is not stable at 16 samples, on every rung', () => {
+    const synth = { stepSamples: 16, lightGears: false };
+    for (const rung of [0, 1, 2, 3] as const) {
+      applyRung(synth, rung, 0.00015, FS);
+      expect(synth.stepSamples).toBe(8);
+    }
+    // The step returns with the next load.
+    applyRung(synth, 0, 0.0004, FS);
+    expect(synth.stepSamples).toBe(16);
+  });
 });
 
 describe('the light gear voice (the second rung)', () => {

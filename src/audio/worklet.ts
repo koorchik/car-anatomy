@@ -69,7 +69,7 @@ export interface WorkletReport {
   /** Share of the blocks' time process() took over the last window (process-meter.ts), and how it was timed. */
   processShare: number;
   loadMethod: LoadMethod;
-  /** Samples per simulation step now: 16, or 32 while the thread runs short of time. */
+  /** Samples per simulation step now: 16, 32 while the thread runs short of time, or 8 for a load not stable at 16. */
   stepSamples: number;
   /** The ladder's rung now (load-ladder.ts): 3 asks the page to offer the drive without sound. */
   ladder: LadderRung;

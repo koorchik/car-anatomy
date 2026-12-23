@@ -12,6 +12,7 @@ import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import type { Driveline } from '../drivetrain/driveline-record.ts';
 import type { DesignLine } from '../gearbox-designer/line.ts';
 import { mainAxle, ownLine } from '../gearbox-designer/line-car.ts';
+import type { GearboxSpec } from '../drivetrain/spec.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { DrivelineChoice } from './build.ts';
 
@@ -22,17 +23,21 @@ const LANE = { front: 'fwd', rear: 'rwd', both: 'split' } as const;
 export const onAxles = (donor: CarRecord, choice: DrivelineChoice | null): CarRecord =>
   choice && DRIVE[choice.driven] !== donor.drive ? { ...donor, drive: DRIVE[choice.driven] } : donor;
 
-/** The description of what turns the wheels of a build on `car`, or null where the gearbox designer's own axle is it. */
-export function buildDriveline(donor: CarRecord, choice: DrivelineChoice | null, car: CarRecord): Driveline | null {
+/**
+ * The description of what turns the wheels of a build on `car`, or null where the gearbox designer's own axle is it.
+ * `box`: the build's gearbox when it is of another kind than the donor's (an ideal box in place of a dual-clutch one).
+ * The shafts to the axles follow it: behind a dual-clutch box they turn at wheel speed and are many times heavier.
+ */
+export function buildDriveline(donor: CarRecord, choice: DrivelineChoice | null, car: CarRecord, box?: Pick<GearboxSpec, 'kind' | 'finalDrive'>): Driveline | null {
   if (!choice) return ownLine(donor.id);
   const own = drivelineById(donor.id);
   if (!own || !('gearbox' in own.power)) return null;
-  const { kind, finalDrive } = gearboxSpec(gearboxById(own.power.gearbox)!);
+  const { kind, finalDrive } = box ?? gearboxSpec(gearboxById(own.power.gearbox)!);
   return laneDriveline(own, LANE[choice.driven], { car, box: { kind, ...(finalDrive ? { finalDrive } : {}) } }, choice.driven === 'both' ? choice.frontShare : undefined);
 }
 
-export const buildLine = (donor: CarRecord, choice: DrivelineChoice | null, car: CarRecord): DesignLine | null => {
-  const driveline = buildDriveline(donor, choice, car);
+export const buildLine = (donor: CarRecord, choice: DrivelineChoice | null, car: CarRecord, box?: Pick<GearboxSpec, 'kind' | 'finalDrive'>): DesignLine | null => {
+  const driveline = buildDriveline(donor, choice, car, box);
   return driveline && { driveline };
 };
 

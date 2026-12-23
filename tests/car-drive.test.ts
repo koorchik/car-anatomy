@@ -3,6 +3,8 @@
 // the torque the car builder computed for it, with its sump, tyres and final drive.
 
 import { describe, expect, it } from 'vitest';
+import { applyRung } from '../src/audio/load-ladder.ts';
+import { synthConfig } from '../src/audio/synth.ts';
 import { DONORS, factoryBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
 import { driveOf, driveOfPerformance } from '../src/car-designer/drive.ts';
@@ -14,7 +16,10 @@ import { overallRatio, primaryRadius } from '../src/drivetrain/awd.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { isDriveRoute } from '../src/ui/car/overview-cars.ts';
+import { LoadedCrank } from '../src/engine/loaded-crank.ts';
+import { EngineSim } from '../src/engine/sim.ts';
 import { peakTorque } from '../src/engine/torque-map.ts';
+import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { engineById } from '../src/data/engines.ts';
 
@@ -90,6 +95,42 @@ describe('the axles a build drives on the road', () => {
   it('carry the control of the centre in the load only where both turn', () => {
     expect(driveOf(BUILDS['the WRX STI as made']).spec.driveline).toBeTruthy();
     expect(driveOf(BUILDS['the WRX STI on its rear axle']).spec.driveline ?? null).toBeNull();
+  });
+});
+
+describe('a dual-clutch donor on both axles, whose shafts turn at wheel speed', () => {
+  // The audio thread steps the car by whole samples, whatever the shafts ask: at 44.1 kHz 16 of them are 0.36 ms.
+  const FS = 44100;
+  const GT4 = 'porsche-718-cayman-gt4';
+
+  /** The launch's 0–100 km/h as the audio thread steps it, s. */
+  function liveTo100(raw: unknown): { live: number; panel: number; maxStepS: number } {
+    const drive = driveOf(resolveBuild(raw));
+    const sim = new EngineSim(synthConfig(drive.engine).sim);
+    const load = new VehicleLoad(structuredClone(drive.spec));
+    sim.attach(new LoadedCrank(drive.map, load));
+    sim.startImmediately();
+    const synth = { stepSamples: 16, lightGears: false };
+    applyRung(synth, 0, load.maxStepS(), FS);
+    const dt = synth.stepSamples / FS;
+    const run = (s: number): void => {
+      for (let t = 0; t < s; t += dt) sim.step(dt);
+    };
+    run(1);
+    load.command({ kind: 'vehicle', action: 'launch', on: true });
+    for (let t = 0; t < 25 && load.frame().launch !== 'off'; t += 0.25) run(0.25);
+    return { live: load.frame().straight!.to100!, panel: drive.perf.zeroTo100S!, maxStepS: load.maxStepS() };
+  }
+
+  it.each([0.35, 0.9])('drives without the solver diverging, on a front share of %f', (frontShare) => {
+    const { live, panel } = liveTo100({ donor: GT4, driveline: { driven: 'both', frontShare } });
+    expect(Math.abs(live / panel - 1)).toBeLessThan(0.06);
+  });
+
+  it('with an ideal box in its place gets the shafts of a transaxle, which turn at the pinions\' speed', () => {
+    const { live, panel, maxStepS } = liveTo100({ donor: GT4, driveline: { driven: 'both', frontShare: 0.35 }, gearbox: { ideal: { gears: 6, spread: 4.3 } } });
+    expect(maxStepS).toBeGreaterThan(16 / FS);
+    expect(Math.abs(live / panel - 1)).toBeLessThan(0.06);
   });
 });
 
