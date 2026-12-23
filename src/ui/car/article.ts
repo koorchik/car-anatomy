@@ -1,6 +1,8 @@
 // The article "About this car" beside the overview (the whole-car plan, what the visitor sees, item 6): the layout and why
 // it is so, the facts of the record with its sources, what could not be verified, where else on the site this car is,
-// and "Other layouts": the other cars of the overview with another layout. Every figure is the record's own.
+// and "Other layouts": the other cars of the overview with another layout. Every figure is the record's own; what the
+// site's models give too stands beside it («factory · model», widgets/factory-model.ts), written in by the section as the
+// worker gives it (fillSiteFigures).
 
 import { carById } from '../../data/cars.ts';
 import { DIFFERENTIAL_PAGE_CAR, LAYOUT_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
@@ -11,6 +13,7 @@ import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { carLinks, type PageIndex } from '../../vehicle/links.ts';
 import { sourceLinks } from '../source-links.ts';
+import { factoryModelHtml, siteFigureRows } from '../widgets/factory-model.ts';
 import { layoutLine, summaryLine } from './markup.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 
@@ -138,14 +141,12 @@ export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
   rows.push([t('Шини'), escapeHtml(car.tyre.sizeRear ? `${car.tyre.size} / ${car.tyre.sizeRear}` : car.tyre.size)]);
   const facts = engineFacts(car.engine);
   if (facts?.powerHp) rows.push([t('Потужність'), t('{hp} к.с.', { hp: num(facts.powerHp) })]);
-  const p = car.published;
-  rows.push([t('Максимальна швидкість'), t('{kmh} км/год', { kmh: num(p.vmaxKmh) })]);
-  if (p.zeroTo100S !== null) rows.push([t('Розгін 0–100 км/год'), t('{s} с', { s: num(p.zeroTo100S, 1) })]);
   const links = sectionLinks(car, pages);
   const others = OVERVIEW_CARS.map((id) => carById(id)!).filter((other) => other.id !== car.id && summaryLine(other) !== summaryLine(car));
   return `<h3>${escapeHtml(car.name)}</h3>
     <p class="lead">${layoutText(car)}</p>
     <dl class="figures">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    ${factoryModelHtml(siteFigureRows(car, ['zeroTo100', 'vmax']))}
     <p class="note">${t('Клацни систему на моделі або кнопку під назвою: камера наблизиться до неї, решта авто поблідне, а картка покаже її числа й поведе в її розділ саме з цим авто.')}</p>
     ${links.length ? `<h3>${t('Це авто в розділах')}</h3><ul class="car-links">${links.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}
     ${others.length ? `<h3>${t('Як ще буває')}</h3><ul class="car-links">${others.map((o) => otherRow(o, pages)).join('')}</ul>` : ''}

@@ -60,7 +60,7 @@ export const QUESTIONS: Readonly<Record<Exclude<SectionId, 'car'>, readonly Ques
     { ask: () => t('Навіщо позашляховику знижена передача?'), href: '#/drivetrains/part-time?s=low' },
     { ask: () => t('Чому тягу ділять 41 на 59, а не навпіл?'), href: '#/drivetrains/centre-lsd?s=split' },
     { ask: () => t('Коли муфта підключає другу вісь?'), href: '#/drivetrains/hang-on?s=timeline' },
-    { ask: () => t('Як привід довертає авто в поворот?'), href: '#/drivetrains/vectoring?s=vector', soon: true },
+    { ask: () => t('Як привід довертає авто в поворот?'), href: '#/drivetrains/vectoring?s=vector&demo=vector' },
   ],
   suspensions: [
     { ask: () => t('Чому авто хилиться в повороті?'), href: '#/suspensions/macpherson?s=roll' },
@@ -80,7 +80,7 @@ export const QUESTIONS: Readonly<Record<Exclude<SectionId, 'car'>, readonly Ques
   brakes: [
     // On the M3 of this page: the fixed caliper's Cayman GT4 is the exception, its rear brakes are too strong for it.
     { ask: () => t('Чому передні гальма сильніші за задні?'), href: '#/brakes/floating?s=balance' },
-    { ask: () => t('Чому гальма слабшають, коли перегріються?'), href: '#/brakes/fixed?s=heat', soon: true },
+    { ask: () => t('Чому гальма слабшають, коли перегріються?'), href: '#/brakes/fixed?s=heat' },
     { ask: () => t('Як нога зупиняє авто вагою понад тонну?'), href: '#/brakes/floating?s=press', soon: true },
     { ask: () => t('Що робить ABS, коли педаль тремтить?'), href: '#/brakes/fixed?s=abs', soon: true },
     { ask: () => t('Чому барабан гальмує сильніше, ніж на нього тиснуть?'), href: '#/brakes/drum?s=servo', soon: true },

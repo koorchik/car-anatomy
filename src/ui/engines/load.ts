@@ -1,6 +1,6 @@
 // What the engines section needs before it can show an address. The loader (src/main.ts) carries this, so it holds
-// nothing but the chunks to fetch: the section's own, the page's when the address opens the designer, the oil or the cylinder, and
-// the dyno's, the layers' and the forces' when the address asks for them.
+// nothing but the chunks to fetch: the section's own, the page's when the address opens the designer, the oil or the
+// cylinder, and the dyno's, the layers' and the forces' when the address asks for them.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import type { Route } from '../../shell/routes.ts';
