@@ -21,8 +21,8 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   'Porsche пише, що Sport і Sport Plus перемикають швидше й на вищих обертах і піднімають оберти холостого ходу, а Launch Control є лише в Sport Plus. Розгін 0–100: 6,4 с, із Sport Plus 6,2 с. Ці два числа перевіряють модель, а не задають її: у ній різниця між режимами більша, десь 0,4 с.':
     'Porsche says that Sport and Sport Plus shift faster and at higher revs and raise the idle speed, and that only Sport Plus has Launch Control. 0–100 km/h takes 6.4 s, or 6.2 s with Sport Plus. These two figures check the model and are not its input: in it the modes are further apart, by some 0.4 s.',
   'Audi пише, що в dynamic момент іде на задню вісь раніше й більший. Що коробка тоді переходить у спортивну програму, Audi пише про споріднену коробку A4.': 'Audi says that in dynamic the rear axle gets its torque earlier and more of it. That the gearbox then takes its sport program, Audi says of the related gearbox of the A4.',
-  'Повністю натиснута педаль дає той самий момент двигуна в кожному режимі. У сцені авто стоять на першій передачі, тож там видно лише педаль і муфту, а перемикання показують два заїзди внизу.':
-    'The pedal on the floor gives the same engine torque in every mode. In the scene both cars stay in first gear, so it shows only the pedal and the clutch; the two runs below show the shifts.',
+  'Повністю натиснута педаль дає той самий момент двигуна в кожному режимі. У сцені авто стоять на першій передачі, тож там видно лише педаль і муфту, а перемикання показують два заїзди внизу: оранжева риска на тахометрі стоїть там, де коробка перемкне вгору.':
+    'The pedal on the floor gives the same engine torque in every mode. In the scene both cars stay in first gear, so it shows only the pedal and the clutch; the two runs below show the shifts: the orange mark on the rev counter stands where the gearbox will shift up.',
 
   // The controls (markup.ts, page.ts)
   'Розміри': 'Dimensions',
