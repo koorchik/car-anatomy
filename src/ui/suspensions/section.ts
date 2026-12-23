@@ -307,7 +307,7 @@ export class SuspensionSection implements Section {
       timeFactor: () => (this.ctx.time.mode === 'slowdown' ? this.ctx.time.factor : 1),
       frozen: () => !!this.ctx.time.frozen,
       clock: (seconds) => this.ctx.time.clock(seconds),
-      slowDown: (factor) => this.ctx.time.set('slowdown', factor),
+      slowDown: (factor) => this.ctx.time.open('slowdown', factor),
       href: (target) => this.ctx.router.href(target),
       // Other tyres are the lap's own keys in its scene link too: the title is drawn again from the new address.
       record: (query) => {

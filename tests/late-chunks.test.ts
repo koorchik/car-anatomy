@@ -33,7 +33,7 @@ const { made, held } = vi.hoisted(() => {
     };
   };
   /** What the late code did to the shared page. */
-  const made = { dyno: false, dynos: 0, forces: 0, forcesShown: false, valves: 0, sump: 0 };
+  const made = { dyno: false, dynos: 0, forces: 0, forcesShown: false, valves: 0, sump: 0, speeds: 0 };
   return { made, held };
 });
 
@@ -41,8 +41,8 @@ vi.mock('../src/ui/engines/chunks.ts', () => ({
   DYNO: held({
     DynoPanel: class {
       isActive = false;
-      private readonly host: { changed: () => void };
-      constructor(host: { changed: () => void }) {
+      private readonly host: { changed: (on: boolean) => void };
+      constructor(host: { changed: (on: boolean) => void }) {
         this.host = host;
         made.dynos++;
       }
@@ -52,7 +52,7 @@ vi.mock('../src/ui/engines/chunks.ts', () => ({
       setEngine(): void {}
       setActive(on: boolean): void {
         this.isActive = made.dyno = on;
-        this.host.changed();
+        this.host.changed(on);
       }
     },
   }),
@@ -139,7 +139,7 @@ function section(hash: string) {
       slots: { tools: slot(), dash: slot(), status: slot(), panel: slot(), panelTitle: element(), root: { append: () => undefined } },
       stage: { extras: null, orbit: true, setOrbit(on: boolean) { this.orbit = on; } },
       panels: { relayout: () => undefined, frame: () => undefined, setOpen: () => undefined },
-      time: { mode: 'readable', refresh: () => undefined },
+      time: { mode: 'readable', refresh: () => undefined, restore: () => void made.speeds++ },
       view: { mode: 'solid', set: () => undefined },
       title: { set: () => undefined },
       tools: { explode: () => undefined },
@@ -184,7 +184,7 @@ beforeEach(async () => {
     await chunk.fails();
     chunk.value = null;
   }
-  Object.assign(made, { dyno: false, dynos: 0, forces: 0, forcesShown: false, valves: 0, sump: 0 });
+  Object.assign(made, { dyno: false, dynos: 0, forces: 0, forcesShown: false, valves: 0, sump: 0, speeds: 0 });
   checkbox.checked = false;
   checkbox.listeners = [];
 });
@@ -235,6 +235,17 @@ describe('the dyno pressed before its code is here', () => {
     page.told[0]!.retry!();
     await chunks.DYNO.comes();
     expect(made.dyno).toBe(true);
+  });
+});
+
+describe('the speed the dyno cannot run at', () => {
+  it('is given back as the engine comes off it, and not while it goes on', async () => {
+    const page = section('#/engines/i4');
+    page.s.features.toggleDyno();
+    await chunks.DYNO.comes();
+    expect([made.dyno, made.speeds]).toEqual([true, 0]);
+    page.s.features.toggleDyno();
+    expect([made.dyno, made.speeds]).toEqual([false, 1]);
   });
 });
 

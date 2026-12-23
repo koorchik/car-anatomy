@@ -281,8 +281,10 @@ export class EngineFeatures {
         if (time.mode === 'slow') time.open('readable');
       },
       // Slow motion locks the crank at walking pace, where no absorber can work (EnginesSection.time).
-      changed: () => {
-        time.refresh();
+      // Off the dyno it is back, if the visitor had chosen it.
+      changed: (on) => {
+        if (on) time.refresh();
+        else time.restore();
         this.toRoute();
       },
       toggle: this.dynoButton,
