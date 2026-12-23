@@ -57,7 +57,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'subaru-wrx-sti-va': { powerHp: 304, cgHeight: { m: 0.53, method: 'ssf', ssf: { factor: 1.45, ratedCar: 'Subaru WRX 2020' } }, compared: true, rti: 300 },
   // The LuAZ's height was not published. 0.65 m is the class's (short off-roaders on independent suspension): a factor of
   // 1.02 on its narrow track, under the wider Land Cruiser's, and the low flat-floored body keeps it under that car's height.
-  'luaz-969m': { powerHp: 40, cgHeight: { m: 0.65, method: 'class' }, compared: false, standInChassis: true },
+  'luaz-969m': { powerHp: 40, cgHeight: { m: 0.65, method: 'class' }, compared: false, standInChassis: true, rti: 337 },
   'toyota-gr-yaris': { powerHp: 261, cgHeight: { m: 0.5, method: 'class' }, compared: false, standInChassis: true, rti: 293 },
   'porsche-911-carrera-4-992': {
     powerHp: 385, cgHeight: { m: 0.47, method: 'class' }, compared: false,
@@ -155,7 +155,7 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'corner', pages: EVERY_PAGE, shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd'] },
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
-  { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: ['full-time', 'centre-lsd', 'hang-on'] },
+  { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: ['part-time', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'] },
   { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
   { id: 'low', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },

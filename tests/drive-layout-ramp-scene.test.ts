@@ -3,21 +3,21 @@
 
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { awdCarById } from '../src/data/awd-cars.ts';
+import { carEngineSpec } from '../src/data/car-engine.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf, DRIVE_SCENES, layoutPage } from '../src/data/drive-layouts.ts';
+import { buildTwoAxleDrive, drivelineRecords } from '../src/data/driveline-drive.ts';
 import { drivelineById } from '../src/data/drivelines.ts';
-import { engineById } from '../src/data/engines.ts';
-import { gearboxById } from '../src/data/gearboxes.ts';
 import { k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { k2ChassisDesign } from '../src/data/k2-chassis.ts';
 import { FOUR_CLUTCHES } from '../src/drive-layout/awd-flow.ts';
 import { newDrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
 import type { K2Moment, K2Record } from '../src/drive-layout/k2-record.ts';
 import { newOverlayFrame } from '../src/drive-layout/overlay-frame.ts';
-import { onCoupling, RAMP_FOOT_M, RAMP_STEPS, rampSetting, type RampStep } from '../src/drive-layout/ramp.ts';
+import { ownLink, RAMP_FOOT_M, RAMP_STEPS, rampSetting, type RampStep } from '../src/drive-layout/ramp.ts';
 import { RampPose } from '../src/drive-layout/ramp-pose.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
+import type { CentreDef } from '../src/drivetrain/awd-car.ts';
 import { TORSEN_TBR } from '../src/drivetrain/awd-rig.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { leanBody } from '../src/scene/driveline/car-body.ts';
@@ -33,9 +33,11 @@ import { LOW_SPEED_MS, tyreFor } from '../src/vehicle/tyre.ts';
 const LC = 'toyota-land-cruiser-100';
 const STI = 'subaru-wrx-sti-va';
 const GR = 'toyota-gr-yaris';
+const LUAZ = 'luaz-969m';
+const centreOf = (id: string): CentreDef => buildTwoAxleDrive(id).awd.centre;
 const RL = 2;
 
-const request = (id: string, step: RampStep): K2Request => ({ car: id, lane: 'own', figures: { cgHeightM: cgHeightOf(carById(id)!).m }, surfaceMu: [1, 1, 1, 1], ...rampSetting(awdCarById(id)!.centre, step) });
+const request = (id: string, step: RampStep): K2Request => ({ car: id, lane: 'own', figures: { cgHeightM: cgHeightOf(carById(id)!).m }, surfaceMu: [1, 1, 1, 1], ...rampSetting(centreOf(id), step) });
 const SHAFTS = ['front-left', 'front-right', 'rear-left', 'rear-right', 'front-prop', 'rear-prop'];
 const poseOf = (id: string, record: K2Record): RampPose =>
   new RampPose(
@@ -44,7 +46,7 @@ const poseOf = (id: string, record: K2Record): RampPose =>
   );
 const planOf = (id: string): CarPlan => {
   const car = carById(id)!;
-  return planDriveline({ car, driveline: drivelineById(id)!, engine: buildEngine(engineById(car.engine)!), gearbox: gearboxSpec(gearboxById(awdCarById(id)!.gearbox)!) });
+  return planDriveline({ car, driveline: drivelineById(id)!, engine: buildEngine(carEngineSpec(car.engine)!), gearbox: gearboxSpec(drivelineRecords(id).gearbox) });
 };
 const rim = (pose: RampPose): number => pose.moment.kappa[RL]! * Math.max(LOW_SPEED_MS, Math.abs(pose.moment.vx[RL]!));
 
@@ -53,29 +55,29 @@ const run = (id: string, step: RampStep): RampPose => poses.get(`${id} ${step}`)
 
 beforeAll(() => {
   for (const step of RAMP_STEPS) poses.set(`${STI} ${step}`, poseOf(STI, k2RunOf(request(STI, step)).finish()));
-  for (const id of [LC, GR]) poses.set(`${id} lock`, poseOf(id, k2RunOf(request(id, 'lock')).finish()));
+  for (const id of [LC, GR, LUAZ]) poses.set(`${id} lock`, poseOf(id, k2RunOf(request(id, 'lock')).finish()));
 }, 120_000);
 
 describe('where the scene is', () => {
   it('is on the pages of cars with both axles driven through a gearbox and with a chassis to drive', () => {
     const { shown } = DRIVE_SCENES.find((s) => s.id === 'air')!;
-    expect(shown).toEqual(expect.arrayContaining(['full-time', 'centre-lsd', 'hang-on']));
+    expect(shown).toEqual(expect.arrayContaining(['part-time', 'full-time', 'centre-lsd', 'hang-on']));
     for (const id of shown) {
-      expect(awdCarById(layoutPage(id)!.car), id).toBeDefined();
+      expect(() => buildTwoAxleDrive(layoutPage(id)!.car), id).not.toThrow();
       expect(k2ChassisDesign(layoutPage(id)!.car), id).not.toBeNull();
     }
   });
 
   it('asks for four different runs', () => {
-    for (const id of [LC, STI, GR]) expect(new Set(RAMP_STEPS.map((step) => k2Key(request(id, step)))).size, id).toBe(RAMP_STEPS.length);
+    for (const id of [LC, STI, GR, LUAZ]) expect(new Set(RAMP_STEPS.map((step) => k2Key(request(id, step)))).size, id).toBe(RAMP_STEPS.length);
   });
 });
 
 describe('the words of the steps', () => {
   it('say the figures of the model and no others', () => {
-    for (const id of [LC, STI, GR])
+    for (const id of [LC, STI, GR, LUAZ])
       for (const step of RAMP_STEPS) {
-        const { title, text } = rampCaption(step, { coupled: onCoupling(awdCarById(id)!.centre), slipLimited: id !== LC });
+        const { title, text } = rampCaption(step, { link: ownLink(centreOf(id)), slipLimited: id !== LC && id !== LUAZ });
         expect(`${title} ${text}`, `${id} ${step}`).not.toMatch(/NaN|undefined|\{/);
         const said = (text.match(/\d+/g) ?? []).map(Number);
         for (const n of said) expect([TORSEN_TBR, 0], `${id} ${step}: ${text}`).toContain(n);
@@ -147,7 +149,7 @@ describe('the pose of the car on the ramp', () => {
   });
 
   it('draws the car’s wheels on the ramp and the road, and the lifted one over it', () => {
-    for (const id of [LC, STI, GR]) {
+    for (const id of [LC, STI, GR, LUAZ]) {
       const car = carById(id)!;
       const plan = planOf(id);
       const pose = run(id, 'lock');
