@@ -30,7 +30,7 @@ export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
  * (tests/drivetrain-sound.test.ts 5), the largest share in the cabin, where the box reaches through the floor and the
  * tunnel. The M3 E46, whose cabin hears the least of its engine, sets the cabin's.
  */
-export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, cabin: 0.7 };
+export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.55, cabin: 0.67 };
 /**
  * "Gearbox only": the engine falls silent and the gears are heard as in an electric car, where no engine masks them.
  * A linear gain over the whine's level by the exhaust, +20 dB: most of the margin the trim took away comes back, and
@@ -397,7 +397,7 @@ const pulseScale = (count: number, cc: number): number => {
  */
 export const turboWhistleHz = (hpPerTurbo: number, shaft: number): number =>
   Math.min(4500, 2600 * Math.sqrt(300 / Math.max(50, hpPerTurbo))) * (0.25 + 0.75 * shaft);
-const TURBO_LEVEL = 0.07;
+const TURBO_LEVEL = 0.1;
 
 /** Two rotors of three lobes push six pockets of air a turn, and the belt turns them 2.1 times as fast as the crank [typical]. */
 export const ROOTS_ORDER = 12.6;

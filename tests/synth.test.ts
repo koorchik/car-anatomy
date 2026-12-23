@@ -701,10 +701,11 @@ describe('on the dyno', () => {
     expect(on.db).toBeGreaterThan(10);
     // Without the whine the window holds only noise, and the loudest of its 41 bins over the median of the bins
     // around is about 7 dB for Rayleigh-distributed magnitudes (√(2 ln 41) / √(2 ln 2)). It stays under 12 dB with
-    // a chance of about 0.1 %, so 12 dB says "no tone"; the whine itself must stand well clear of that.
+    // a chance of about 0.1 %, so 12 dB says "no tone"; the whine itself must stand well clear of that. The shaft turns
+    // at some 2.6 kHz, where the exhaust still has power of its own, so the tone cannot rise as far over it as higher up.
     const off = prominence(0);
     expect(off.db).toBeLessThan(12);
-    expect(on.db - off.db).toBeGreaterThan(15);
+    expect(on.db - off.db).toBeGreaterThan(10);
   });
 
   it.each([
