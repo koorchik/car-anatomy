@@ -3671,7 +3671,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       systems: { sump: 'integrated-dry', oilL: 8 },
       name: 'Porsche 718 Cayman GT4 4.0 (PDK)',
       cars: ['Porsche 718 Cayman GT4 (PDK)', 'Porsche 718 Spyder (PDK)'],
-      years: '2020-2023',
+      years: '2020-2024',
       engineCode: 'DKDA',
       note: 'Той самий двигун, що в GT4 з механікою, тож і звук той самий. З коробкою PDK Porsche дає йому 430 Н·м при 5500 об/хв замість 420 Н·м.',
       powerHp: 420,
