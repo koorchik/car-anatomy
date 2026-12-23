@@ -245,8 +245,8 @@ export interface Performance {
 }
 
 /**
- * Power at the crank that holds an ordinary car at 100 km/h on the level, kW: 470 N of drag and rolling for 1.5 t and a
- * C_d A of 0.66 m2, plus a tenth in the driveline and the accessories. The road cars on the site need 13 to 20 by their own data.
+ * Power at the crank that holds an ordinary car at 100 km/h on the level, kW: 570 N of drag and rolling, the middle of the
+ * site's road cars (420 in the Prius, 670 in the Z06), over 0.93 of the driveline.
  */
 export const CRUISE_KW = 17;
 
