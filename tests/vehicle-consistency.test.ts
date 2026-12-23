@@ -24,7 +24,7 @@ import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
 import { dynamicRun } from '../src/drivetrain/runs.ts';
 import { lapFor, lapGearbox, lapLevelOf, lapPowertrain, lapTopSpeed, lapZeroTo100, pointLapFor, testTrack } from '../src/lubrication/scenario.ts';
 import { buildAwdDrive, lapAwdDrive, lapCarDrive } from '../src/data/car-drive.ts';
-import { CAR_LIST } from '../src/data/cars.ts';
+import { CAR_LIST, carById } from '../src/data/cars.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { evaluate } from '../src/designer/physics.ts';
@@ -52,6 +52,7 @@ import { carBodyById } from '../src/data/car-bodies.ts';
 import { factorySetup } from '../src/data/drive-layouts.ts';
 import { ELECTRIC_CARS } from '../src/data/electric-cars.ts';
 import { k2ChassisDesign } from '../src/data/k2-chassis.ts';
+import { publishedFigures } from '../src/data/published-figures.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { DONOR_IDS, donorOf } from '../src/drive-layout/designer/donors.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
@@ -193,7 +194,6 @@ describe('the oil page and the gearbox page', () => {
     const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, published, c.vehicle));
     expect(Math.abs((lapTop.v * 3.6) / (steadyTopSpeed(cd).v * 3.6) - 1)).toBeLessThan(0.01);
     expect(String(lapTop.gear)).toBe(steadyTopSpeed(cd).gear);
-    expect(box.published).toEqual({ vmaxKmh: cd.car.published.vmaxKmh, vmaxChecked: !cd.car.unverified.includes('published.vmaxKmh'), zeroTo100S: cd.car.published.zeroTo100S });
     // 0–100 is the gearbox section's own standing start, so the two pages give one figure.
     const start = lapZeroTo100(c.vehicle);
     expect(start).toBe(quasiStaticRun(cd).zeroTo100S);
@@ -241,7 +241,7 @@ describe('the WRX STI on its own six-speed', () => {
     const top = awdSteadyTopSpeed(lapAwdDrive(ID)!, c.vehicle.roadLoad);
     expect(box.vmaxKmh).toBe(top.v * 3.6);
     // Its 255 km/h has no primary source, so the page must not pass it for a checked claim.
-    expect(box.published).toMatchObject({ vmaxKmh: 255, vmaxChecked: false });
+    expect(publishedFigures(carById(ID)!).find((p) => p.figure === 'vmax')).toMatchObject({ range: [255, 255], checked: false });
     const lapTop = lapTopSpeed(c.vehicle, lapPowertrain(design, published, c.vehicle));
     expect(Math.abs((lapTop.v * 3.6) / box.vmaxKmh - 1)).toBeLessThan(0.01);
     // Its 0–100 is the site's, from the worker the page asks; the lap's own cached one is for one driven axle only.
