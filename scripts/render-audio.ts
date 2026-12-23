@@ -74,6 +74,8 @@ export interface RenderOptions {
   park?: boolean;
   /** Keeps a turbo on its steady boost while the speed is held exactly (EngineSim.lockedBoost). */
   boost?: boolean;
+  /** False leaves the peak limiter out (EngineSynth.limitPeaks), as calibrate.ts needs it to find an engine's level. */
+  limit?: boolean;
 }
 
 export interface Rendered {
@@ -105,6 +107,7 @@ export function render(id: string, steps: Step[], trim?: number, options: Render
     synth.sim.attach(crank);
   }
   synth.sim.lockedBoost = options.boost ?? false;
+  synth.limitPeaks = options.limit ?? true;
   synth.sim.start();
   const total = steps.reduce((a, s) => a + s.seconds, 0);
   const samples = Math.floor(total * FS);
