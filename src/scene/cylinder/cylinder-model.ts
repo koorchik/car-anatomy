@@ -45,6 +45,8 @@ const ARROW_PER_BAR = 0.011;
 const SPARK_SHOWN_DEG = 5;
 /** The flame's surface gives way to the gas behind it as the last of the charge burns, of the charge. */
 const FLAME_ENDS = 0.96;
+/** Between these the burnt gas begins to glow and glows fully, kelvin. */
+const GLOWS_K = [1300, 2200] as const;
 
 export interface CylinderFrame {
   moment: CylinderMoment;
@@ -253,13 +255,14 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     const inFace = this.valves.filter((v) => v.z < rearmost + bore * 0.1);
     const portDepth = Math.max(...inFace.map((v) => v.radius)) * 0.82;
     const back = R + wall + rearmost - portDepth;
-    const pieces: Array<[THREE.Shape, number, number]> = [
-      [outline(inFace), rearmost, portDepth],
-      [outline([]), rearmost - portDepth, Math.max(0.05, back)],
+    // The hinder piece shows only through the ports, as their far wall: cast metal, not a cut.
+    const pieces: Array<[THREE.Shape, number, number, boolean]> = [
+      [outline(inFace), rearmost, portDepth, true],
+      [outline([]), rearmost - portDepth, Math.max(0.05, back), false],
     ];
-    for (const [shape, z, depth] of pieces) {
+    for (const [shape, z, depth, isCut] of pieces) {
       const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 20 }).translate(0, deck, z - depth);
-      this.addShell(tag(new THREE.Mesh(geometry), 'head'), [cut, materials.head], [cutGlass, materials.blockGlass]);
+      this.addShell(tag(new THREE.Mesh(geometry), 'head'), [isCut ? cut : materials.head, materials.head], [isCut ? cutGlass : materials.blockGlass, materials.blockGlass]);
     }
 
     // Behind the roof the bore's own wall goes on up to it.
@@ -384,8 +387,10 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     gasColor(m.freshTemperature, this.gas.tint);
     if (done > 0) this.gas.tint.lerp(gasColor(m.burntTemperature, this.spare), done);
     // Denser gas is drawn denser, though far less than by its mass: pressed twenty times it would be a wall.
-    const pressed = Math.sqrt(m.pressure / 1e5 / (m.freshTemperature / 300));
-    this.gas.set(crownY - this.deckY, Math.min(2.2, 0.45 + 0.42 * pressed) + (m.flameRadius > 0 ? 1.1 * done : 0));
+    // Very hot gas glows on top of that. All of it goes by the gas's own state, so nothing jumps when the valves open.
+    const kelvin = m.freshTemperature + (m.burntTemperature - m.freshTemperature) * done;
+    const pressed = Math.sqrt(m.pressure / 1e5 / (kelvin / 300));
+    this.gas.set(crownY - this.deckY, Math.min(2.2, 0.45 + 0.42 * pressed) + 1.1 * smooth(GLOWS_K[0], GLOWS_K[1], kelvin));
   }
 
   private updateFlame(m: CylinderMoment, travel: Metres): void {
