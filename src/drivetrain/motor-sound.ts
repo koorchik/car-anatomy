@@ -44,8 +44,6 @@ export interface ReductionPair {
 /** A motor's sound as numbers, worked out once. */
 export interface MotorSoundSpec {
   polePairs: number;
-  /** The pole pairs are the record's, not the estimate by the kind of rotor. */
-  polesRecorded: boolean;
   maxNm: number;
   /** Level without torque, a share of the full one. */
   floor: number;
@@ -91,7 +89,6 @@ export function motorSoundSpec(motor: MotorAxleDef, first: ReductionPair, second
   const [one, two] = [meshOf(first), meshOf(second)];
   return {
     polePairs: motor.polePairs ?? POLE_PAIRS_ESTIMATE[motor.machine ?? 'permanent-magnet'],
-    polesRecorded: motor.polePairs !== undefined,
     maxNm: motor.maxNm,
     floor: motor.machine === 'induction' ? 0 : MAGNET_FLOOR,
     shaft: [1, 1 / step],

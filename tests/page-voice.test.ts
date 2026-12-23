@@ -71,12 +71,11 @@ describe('the motor', () => {
     expect(peak(steady({ motors: [tones(front, 0, 200), tones(rear, 0, 300)] }))).toBe(0);
   });
 
-  it('takes the poles from the record, and without them says that they are an estimate', () => {
+  it('takes the poles from the record, and without them estimates them from the kind of rotor', () => {
     const pair = { teeth: [22, 69] as const, module: 2, helix: 25, pressureAngle: 20, faceMm: 22 };
-    expect(rear.spec.polesRecorded).toBe(true);
+    expect(motorSoundSpec({ maxNm: 200, maxKw: 100, maxRpm: 15_000, polePairs: 4 }, pair, pair).polePairs).toBe(4);
     for (const machine of ['permanent-magnet', 'induction'] as const) {
       const spec = motorSoundSpec({ maxNm: 200, maxKw: 100, maxRpm: 15_000, machine }, pair, pair);
-      expect(spec.polesRecorded).toBe(false);
       expect(spec.polePairs).toBe(POLE_PAIRS_ESTIMATE[machine]);
     }
     expect(front.spec.orders).toHaveLength(MOTOR_MESHES);
