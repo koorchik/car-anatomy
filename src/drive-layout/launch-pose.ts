@@ -38,6 +38,7 @@ export class LaunchPose {
   /** The crankshaft's angle at every sample, rad: the record keeps its speed. */
   private readonly crank: Float64Array;
   private at = 0;
+  private readonly grounds: readonly DrivelineGround[];
   /** The body's pose the car stands in on the line: the picture leans from it. */
   private readonly rest: { heave: number; pitch: number };
 
@@ -45,6 +46,7 @@ export class LaunchPose {
     this.car = car;
     this.record = record;
     this.peak = new PeakSlip(car.tyre);
+    this.grounds = [car.ground, car.ground, car.ground, car.ground];
     this.crank = new Float64Array(record.samples);
     const rpm = carChannel('rpm');
     for (let i = 1; i < record.samples; i++) this.crank[i] = this.crank[i - 1]! + ((record.data[(i - 1) * K2_STRIDE + rpm]! + record.data[i * K2_STRIDE + rpm]!) / 2) * RAD * record.sampleS;
@@ -89,7 +91,7 @@ export class LaunchPose {
       angles.roads[k] = m.x;
       glow[k] = share(m.driveNm[k]! * m.omega[k]!, car.fullW / 2);
     }
-    out.grounds = [car.ground, car.ground, car.ground, car.ground];
+    out.grounds = this.grounds;
     out.glowFront = share(m.shaftFrontNm * m.shaftFrontRad, car.fullW);
     out.glowRear = share(m.shaftRearNm * m.shaftRearRad, car.fullW);
   }

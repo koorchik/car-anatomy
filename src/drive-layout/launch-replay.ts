@@ -51,12 +51,15 @@ export function accelCurve(record: K2Record): AccelCurve {
   return { stepS: CURVE_EVERY * sampleS, v, a };
 }
 
-/** The curve's acceleration `t` seconds into the run. */
-export function curveAt({ a, stepS }: AccelCurve, t: number): number {
-  const at = Math.min(Math.max(t / stepS, 0), a.length - 1);
-  const i = Math.min(Math.floor(at), Math.max(0, a.length - 2));
-  return a.length < 2 ? (a[0] ?? 0) : a[i]! + (a[i + 1]! - a[i]!) * (at - i);
+function between(row: Float64Array, stepS: number, t: number): number {
+  const at = Math.min(Math.max(t / stepS, 0), row.length - 1);
+  const i = Math.min(Math.floor(at), Math.max(0, row.length - 2));
+  return row.length < 2 ? (row[0] ?? 0) : row[i]! + (row[i + 1]! - row[i]!) * (at - i);
 }
+
+/** The curve's acceleration `t` seconds into the run, and its speed there. */
+export const curveAt = ({ a, stepS }: AccelCurve, t: number): number => between(a, stepS, t);
+export const curveSpeedAt = ({ v, stepS }: AccelCurve, t: number): number => between(v, stepS, t);
 
 export function boundRun(car: LaunchCar, trace: LaunchTrace, splitFront: number): LaneRun {
   return {

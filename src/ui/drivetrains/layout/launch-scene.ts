@@ -29,13 +29,13 @@ import { SURFACE_MU } from '../../../vehicle/surface.ts';
 import { tyreFor } from '../../../vehicle/tyre.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { AccelChart } from '../accel-chart.ts';
-import { k2RaceRequests, k2RaceRuns } from '../k2-race.ts';
+import { boundRuns, k2RaceRequests, k2RaceRuns } from '../k2-race.ts';
 import { k2Runs } from '../k2-runner.ts';
 import type { Race } from '../race.ts';
 import { laneColours } from '../race-view.ts';
 import { SiteTimes } from '../site-time.ts';
 import { deltaText, num, pct, signed, signedGap, surfaceName } from '../words.ts';
-import { crossoverSpeeds, launchRaceOf, launchSteps, VARIANTS_TO_M, variantName, type LaunchStep, type LaunchSurface } from './launch-race.ts';
+import { crossoverSpeeds, launchRaceOf, launchSteps, variantName, variantsToM, type LaunchStep, type LaunchSurface } from './launch-race.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 import '../lanes.css';
@@ -94,10 +94,15 @@ export class LaunchScene implements LayoutScene {
   private askTimer: ReturnType<typeof setTimeout> | undefined;
   private siteS: number | null | undefined;
   private since = 0;
+  private measured = 0;
   private step: LaunchStep | null = null;
   /** Stands on the stage unseen, for the camera to frame. */
   private room: THREE.Mesh | null = null;
   private readonly at = new THREE.Vector3();
+  /** The centre of mass the bodies of this race lean about, in the car's frame. */
+  private cg: Vec3 = [0, 0, 0];
+  /** Where the page's title and its buttons stand, measured as often as the figures are written. */
+  private titleBoxes: DOMRect[] = [];
   /** The shell's title block and its row of tools. */
   private title: HTMLElement | null = null;
   private tools: HTMLElement | null = null;
@@ -223,7 +228,7 @@ export class LaunchScene implements LayoutScene {
     const { ctx, records, setup } = host;
     const asked = ++this.asked;
     const race = (this.race = launchRaceOf(records.car.id, this.surface, setup));
-    const requests = k2RaceRequests(race, VARIANTS_TO_M[this.surface]);
+    const requests = k2RaceRequests(race, variantsToM(race));
     this.runs = null;
     this.start(false);
     this.write();
@@ -282,21 +287,22 @@ export class LaunchScene implements LayoutScene {
     this.start(this.present && !this.reducedMotion);
   }
 
-  /** The strip and the ghosts of this race round the page's car; a phone draws the strip alone where the car leaves no more. */
+  /** The strip and the ghosts of this race round the page's car. */
   private placeLanes(): void {
     const { host, race } = this;
     const { plan } = host.stage.model;
     this.lanes?.dispose();
+    this.cg = this.cgNow();
     const { colours } = this;
     const lanes = race.lanes.slice(1).map(({ lane }) => ({ color: colours![lane], drivesFront: lane !== 'rwd', drivesRear: lane !== 'fwd' }));
-    const drawn = new LaunchLanes(plan, lanes, { snow: this.surface === 'snow', noseM: outlineOf(race.record).frontOverhangM, cg: this.cg() });
+    const drawn = new LaunchLanes(plan, lanes, { snow: this.surface === 'snow', noseM: outlineOf(race.record).frontOverhangM, cg: this.cg });
     this.lanes = drawn;
     this.lanesView = null;
     host.ctx.stage.scene.add(drawn.group);
   }
 
   /** The centre of mass the visitor set, in the car's frame. */
-  private cg(): Vec3 {
+  private cgNow(): Vec3 {
     const { records, setup } = this.host;
     return [-cgBehindFrontAxleM({ ...records.car, body: { ...records.car.body, frontShare: setup.frontShare } }), 0, setup.cgHeightM];
   }
@@ -351,6 +357,7 @@ export class LaunchScene implements LayoutScene {
     if (!this.runs) return;
     if (!this.playing && this.clock >= this.endS) this.start(true);
     else this.playing = !this.playing;
+    this.since = Number.POSITIVE_INFINITY;
     this.sync();
   }
 
@@ -375,14 +382,20 @@ export class LaunchScene implements LayoutScene {
   frame(dt: number): void {
     const { host, own, runs, lanes } = this;
     const { time, view } = host.ctx;
-    if (!own || !runs || !lanes) {
-      // Still being worked out: the car stands on the line with nothing in its shafts.
+    if (!own || !lanes) {
+      // The first race is still being worked out: the car stands on its pads with nothing in its shafts. Before a later
+      // one the cars of the last stand on its line again.
       host.stage.draw(this.pose);
+      if (this.since === Number.POSITIVE_INFINITY) this.writeWaiting();
+      this.since = 0;
       return;
     }
     if (this.playing && dt > 0) {
       this.clock = Math.min(this.endS, this.clock + dt * (time.mode === 'readable' ? READABLE : time.factor));
-      if (this.clock >= this.endS) this.playing = false;
+      if (this.clock >= this.endS) {
+        this.playing = false;
+        this.since = Number.POSITIVE_INFINITY;
+      }
     }
     if (this.lanesView !== view.mode) {
       this.lanesView = view.mode;
@@ -393,7 +406,7 @@ export class LaunchScene implements LayoutScene {
     own.frame(this.pose);
     own.overlay(host.stage.overlay);
     const lean = own.body();
-    host.stage.model.setBodyPose(lean.heaveM, lean.pitch, this.cg());
+    host.stage.model.setBodyPose(lean.heaveM, lean.pitch, this.cg);
     host.stage.draw(this.pose);
     this.ghosts.forEach(({ pose }, k) => {
       const m = pose.read(this.clock);
@@ -404,14 +417,20 @@ export class LaunchScene implements LayoutScene {
       out.pitch = pitch;
     });
     lanes.update(own.moment.x, this.ghostPoses);
+    this.since += dt;
+    // Standing still, the figures are written once: whatever stops the race or changes them asks for it.
+    const due = this.since >= (this.playing ? FIGURES_EVERY : Number.POSITIVE_INFINITY);
+    this.measured += dt;
+    if (due || this.measured >= FIGURES_EVERY) {
+      this.measured = 0;
+      this.measureTitle();
+    }
     this.labels();
     time.clock(Math.max(0, this.clock));
-    this.since += dt;
-    if (this.since < FIGURES_EVERY && this.playing) return;
-    // Standing still, the figures are written once.
-    if (!this.playing && this.since < 1e-9) return;
+    if (!due) return;
     this.since = 0;
-    this.writeMoment();
+    if (runs) this.writeMoment();
+    else this.writeWaiting();
   }
 
   /**
@@ -424,9 +443,7 @@ export class LaunchScene implements LayoutScene {
     const canvas = renderer.domElement.getBoundingClientRect();
     // The labels' box is the free part of the stage, between the panels; the row of tools stands at its bottom.
     const box = host.el('dlp-shafts').getBoundingClientRect();
-    this.title ??= host.ctx.slots.root.querySelector<HTMLElement>('.engine-name')!;
     this.tools ??= host.ctx.slots.root.querySelector<HTMLElement>('.tool-row')!;
-    const texts = Array.from(this.title.querySelectorAll('h1, a, button'), (el) => el.getBoundingClientRect());
     const tools = this.tools.getBoundingClientRect();
     const floor = (tools.height > 0 ? tools.top : box.bottom) - EDGE_PX;
     this.ghosts.forEach((ghost, k) => {
@@ -446,7 +463,7 @@ export class LaunchScene implements LayoutScene {
       const left = Math.min(box.right - EDGE_PX - ghost.halfPx, Math.max(box.left + EDGE_PX + ghost.halfPx, x));
       const bottom = Math.min(floor, Math.max(box.top + LABEL_PX, y));
       // Not over the page's title and its buttons: there it would be read as part of them.
-      const seen = !texts.some((r) => r.width > 0 && bottom > r.top && bottom - LABEL_PX < r.bottom && left - ghost.halfPx < r.right && left + ghost.halfPx > r.left);
+      const seen = !this.titleBoxes.some((r) => r.width > 0 && bottom > r.top && bottom - LABEL_PX < r.bottom && left - ghost.halfPx < r.right && left + ghost.halfPx > r.left);
       if (label.hidden === seen) label.hidden = !seen;
       if (!seen) return;
       ghost.halfPx ||= label.offsetWidth / 2;
@@ -454,7 +471,23 @@ export class LaunchScene implements LayoutScene {
     });
   }
 
+  private measureTitle(): void {
+    this.title ??= this.host.ctx.slots.root.querySelector<HTMLElement>('.engine-name')!;
+    this.titleBoxes = Array.from(this.title.querySelectorAll('h1, a, button'), (el) => el.getBoundingClientRect());
+  }
+
   // ---- What the page says ----
+
+  /** Until the runs are here: the cars on the line, their weight as at rest, and the chart with the limits alone. */
+  private writeWaiting(): void {
+    const { host, race } = this;
+    race.lanes.forEach((_, k) => (host.el(`dlp-lane-${k}-car`).style.left = '0'));
+    const weight = race.car.massKg * G;
+    this.writeLoads(race.car.frontShare * weight, (1 - race.car.frontShare) * weight);
+    host.put('dlp-launch-body', t('Кузов стоїть рівно.'));
+    host.stage.caption();
+    this.chart.draw(race, race.lanes.map(() => newLaunchMoment()), { ...boundRuns(race), full: true }, 0);
+  }
 
   /** What stays through a race: the road, the lanes' names, the times and the crossover. */
   private write(): void {
@@ -511,23 +544,28 @@ export class LaunchScene implements LayoutScene {
       host.put(`dlp-lane-${k}-v`, t('{v} км/год', { v: num(KMH * m.v) }));
       host.put(`dlp-lane-${k}-gap`, k === 0 || Math.abs(m.x - ahead) < 0.05 ? '' : t('{d} м', { d: signed(m.x - ahead, 1) }));
     });
-    const [m] = this.moments;
-    const weight = race.car.massKg * G;
-    const scaleN = 1.1 * weight;
-    for (const [axle, now, rest] of [
-      ['front', m!.loadF, race.car.frontShare * weight],
-      ['rear', m!.loadR, (1 - race.car.frontShare) * weight],
-    ] as const) {
-      host.put(`dlp-launch-${axle}`, t('{n} кН', { n: num(now / 1000, 1) }));
-      host.el(`dlp-launch-${axle}-bar`).style.width = `${Math.min(100, (100 * now) / scaleN).toFixed(1)}%`;
-      host.el(`dlp-launch-${axle}-tick`).style.left = `${((100 * rest) / scaleN).toFixed(1)}%`;
-      host.put(`dlp-launch-${axle}-note`, t('{n} % ваги, у спокої {rest} %', { n: pct(now / (m!.loadF + m!.loadR)), rest: pct(rest / weight) }));
-    }
+    this.writeLoads(this.moments[0]!.loadF, this.moments[0]!.loadR);
     const lean = (-own!.body().pitch * 180) / Math.PI;
     host.put('dlp-launch-body', Math.abs(lean) < 0.05 ? t('Кузов стоїть рівно.') : lean > 0 ? t('Ніс піднявся на {n}°, хвіст присів.', { n: num(lean, 1) }) : t('Ніс опустився на {n}°: між передачами тяги немає.', { n: num(-lean, 1) }));
     host.stage.caption();
     this.chart.draw(race, this.moments, runs!, this.clock);
     this.sync();
+  }
+
+  /** The axles' loads now, N, with a tick where each stands at rest. */
+  private writeLoads(front: number, rear: number): void {
+    const { host, race } = this;
+    const weight = race.car.massKg * G;
+    const scaleN = 1.1 * weight;
+    for (const [axle, now, rest] of [
+      ['front', front, race.car.frontShare * weight],
+      ['rear', rear, (1 - race.car.frontShare) * weight],
+    ] as const) {
+      host.put(`dlp-launch-${axle}`, t('{n} кН', { n: num(now / 1000, 1) }));
+      host.el(`dlp-launch-${axle}-bar`).style.width = `${Math.min(100, (100 * now) / scaleN).toFixed(1)}%`;
+      host.el(`dlp-launch-${axle}-tick`).style.left = `${((100 * rest) / scaleN).toFixed(1)}%`;
+      host.put(`dlp-launch-${axle}-note`, t('{n} % ваги, у спокої {rest} %', { n: pct(now / (front + rear)), rest: pct(rest / weight) }));
+    }
   }
 
   // ---- The demonstration ----

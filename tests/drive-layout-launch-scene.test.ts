@@ -25,7 +25,7 @@ import { newOverlayFrame } from '../src/drive-layout/overlay-frame.ts';
 import { leanBody } from '../src/scene/driveline/car-body.ts';
 import { LAUNCH_HOME, launchFrame, LaunchLanes, STRIP, type GhostPose } from '../src/scene/driveline/launch-lanes.ts';
 import { planDriveline } from '../src/scene/driveline/plan.ts';
-import { crossoverText, gapsText, launchRaceOf, launchSteps, stockFigures, VARIANTS_TO_M, type LaunchSurface } from '../src/ui/drivetrains/layout/launch-race.ts';
+import { crossoverText, gapsText, launchRaceOf, launchSteps, stockFigures, variantsToM, type LaunchSurface } from '../src/ui/drivetrains/layout/launch-race.ts';
 import { boundRuns, k2RaceRequests, k2RaceRuns } from '../src/ui/drivetrains/k2-race.ts';
 import { K2Dropped, K2Runner, k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import { raceOf, type Race } from '../src/ui/drivetrains/race.ts';
@@ -51,11 +51,11 @@ function recordOf(request: K2Request): K2Record {
 }
 const raceIn = (id: string, surface: LaunchSurface): Race => launchRaceOf(id, surface, stockFigures(carById(id)!));
 const runsOf = (race: Race) => k2RaceRuns(race, k2RaceRequests(race).map(recordOf));
-const sceneRunsOf = (race: Race, surface: LaunchSurface) => k2RaceRuns(race, k2RaceRequests(race, VARIANTS_TO_M[surface]).map(recordOf));
+const sceneRunsOf = (race: Race) => k2RaceRuns(race, k2RaceRequests(race, variantsToM(race)).map(recordOf));
 
 /** Every run the tests read, worked out before them: a second each. */
 beforeAll(() => {
-  for (const surface of ['dry', 'snow'] as const) k2RaceRequests(raceIn(GT4, surface), VARIANTS_TO_M[surface]).forEach(recordOf);
+  for (const surface of ['dry', 'snow'] as const) sceneRunsOf(raceIn(GT4, surface));
   k2RaceRequests(raceOf(GT4)).forEach(recordOf);
 }, 120_000);
 
@@ -75,7 +75,7 @@ describe('the steps on the GT4', () => {
   it('say what the runs say: the gaps and the weight moved back', () => {
     for (const step of launchSteps(GT4)) {
       const race = raceIn(GT4, step.surface);
-      const runs = sceneRunsOf(race, step.surface);
+      const runs = sceneRunsOf(race);
       expect(runs.full).toBe(true);
       const { text } = step.words(race, runs);
       expect(text, step.id).not.toMatch(/NaN|undefined|\{/);
@@ -96,7 +96,7 @@ describe('the steps on the GT4', () => {
 
   it('has the front-driven one lose and the all-wheel one win, on both roads', () => {
     for (const surface of ['dry', 'snow'] as const) {
-      const runs = sceneRunsOf(raceIn(GT4, surface), surface);
+      const runs = sceneRunsOf(raceIn(GT4, surface));
       expect(runs.deltaS[0]).toBe(0);
       expect(runs.deltaS[1]!, surface).toBeGreaterThan(1);
       expect(runs.deltaS[2]!, surface).toBeLessThan(-0.5);
@@ -104,10 +104,24 @@ describe('the steps on the GT4', () => {
   });
 
   it('keeps the others driving until the own car is over the strip, on the slowest cars and roads too', { timeout: 60_000 }, () => {
-    for (const [id, surface] of [[GT4, 'dry'], [GT4, 'snow'], ['civic-type-r-fk8', 'snow'], ['bmw-m3-e30', 'snow']] as const) {
-      const { runs } = sceneRunsOf(raceIn(id, surface), surface);
-      for (const run of runs.slice(1)) expect(run.endS, `${id} ${surface} ${run.lane}`).toBeGreaterThan(runs[0]!.to100MS!);
+    const M3 = 'bmw-m3-e30';
+    // The last ones with the weight the visitor put on the axle that does not drive, to the panel's end.
+    for (const [id, surface, frontShare] of [[GT4, 'dry'], [GT4, 'snow'], ['civic-type-r-fk8', 'snow'], [M3, 'snow'], [GT4, 'dry', 0.7], ['civic-type-r-fk8', 'snow', 0.3]] as const) {
+      const stock = stockFigures(carById(id)!);
+      const { runs } = sceneRunsOf(launchRaceOf(id, surface, { ...stock, frontShare: frontShare ?? stock.frontShare }));
+      for (const run of runs.slice(1)) expect(run.endS, `${id} ${surface} ${frontShare} ${run.lane}`).toBeGreaterThan(runs[0]!.to100MS!);
     }
+  });
+
+  it('says which of the two did not reach 100 km/h within the run', () => {
+    const race = raceIn(GT4, 'snow');
+    const runs = sceneRunsOf(race);
+    const never = (lane: number) => ({ ...runs, runs: runs.runs.map((r, i) => (i === lane ? { ...r, to100KmhS: null } : r)) });
+    // The own drive never got there: no lane has a difference, but the others did arrive.
+    const ownOut = gapsText(race, { ...never(0), deltaS: race.lanes.map(() => null) });
+    expect(ownOut).toContain('з повним приводом доходить, а свій');
+    expect(ownOut).not.toContain('не доходить');
+    expect(gapsText(race, { ...never(1), deltaS: [0, null, runs.deltaS[2]!] })).toContain('з переднім приводом за час заїзду не доходить');
   });
 
   it("only the owner's car has the owner's step", () => {

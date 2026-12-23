@@ -6,7 +6,7 @@
 import { G } from '../../vehicle/constants.ts';
 import { t } from '../../i18n/t.ts';
 import type { LaunchMoment } from '../../drive-layout/launch-bound.ts';
-import { curveAt, type RaceRuns } from '../../drive-layout/launch-replay.ts';
+import { curveAt, curveSpeedAt, type RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { accelAt, type Race } from './race.ts';
 import { laneColours, type LaneColours } from './race-view.ts';
 import { num } from './words.ts';
@@ -134,11 +134,13 @@ export class AccelChart {
     }
     race.lanes.forEach((lane, i) => {
       const m = moments[i]!;
-      const kmh = 3.6 * m.v;
+      const { curve, to100MS } = runs[i]!;
+      // A car over the strip stops where its curve ends, even when it is driven on (the launch scene).
+      const at = Math.min(t0, to100MS ?? t0);
+      const kmh = 3.6 * (curve ? curveSpeedAt(curve, at) : m.v);
       if (kmh > vMax) return;
       g.beginPath();
-      const { curve, to100MS } = runs[i]!;
-      const acc = curve ? Math.min(gMax * G, Math.max(0, curveAt(curve, Math.min(t0, to100MS ?? t0)))) : accelAt(race, lane, m.v);
+      const acc = curve ? Math.min(gMax * G, Math.max(0, curveAt(curve, at))) : accelAt(race, lane, m.v);
       g.arc(x(kmh), y(acc / G), 4.5, 0, 2 * Math.PI);
       g.fillStyle = this.lanes![lane.lane];
       g.fill();

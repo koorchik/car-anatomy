@@ -7,7 +7,7 @@
 // holds, and no mechanism with such a "split" is claimed. The lane that would be the car's own drive once more is left out.
 
 import { cgHeightOf } from '../../../data/drive-layouts.ts';
-import { limitG, newLaunchMoment, type LaunchLane } from '../../../drive-layout/launch-bound.ts';
+import { LAUNCH_DISTANCE_M, limitG, newLaunchMoment, type LaunchLane } from '../../../drive-layout/launch-bound.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import type { RaceRuns } from '../../../drive-layout/launch-replay.ts';
 import { t } from '../../../i18n/t.ts';
@@ -18,8 +18,19 @@ import { num, pct, TIE_S } from '../words.ts';
 
 export type LaunchSurface = 'dry' | 'snow';
 
-/** How far the variants are driven, m: the best of them must still be under way when the own car crosses 100 m. */
-export const VARIANTS_TO_M: Readonly<Record<LaunchSurface, number>> = { dry: 160, snow: 240 };
+/** How far the variants are driven at least, m. */
+const VARIANTS_TO_M: Readonly<Record<LaunchSurface, number>> = { dry: 160, snow: 240 };
+/** On its tyres' limit a car's way grows as that limit: the room left over it for the clutch, the gears and the drag. */
+const VARIANTS_ROOM = 1.2;
+
+/**
+ * How far the variants of a race are driven, m: the best of them must still be under way when the own car crosses 100 m,
+ * with whatever share of the weight the visitor left on its driven axle.
+ */
+export function variantsToM(race: Race): number {
+  const best = Math.max(...race.lanes.map((l) => l.limitG));
+  return Math.ceil(Math.max(VARIANTS_TO_M[race.setup.surface as LaunchSurface], (VARIANTS_ROOM * LAUNCH_DISTANCE_M * best) / race.lanes[0]!.limitG));
+}
 
 /** The variants the page's car is measured against. */
 const VARIANTS: readonly LaunchLane[] = ['fwd', 'rwd', 'ideal'];
@@ -46,14 +57,17 @@ const withDrive = (lane: LaunchLane, own: LaunchLane): string =>
 
 /** The lanes against the own drive, a clause each: 'with front-wheel drive 3.3 s later, with all-wheel drive 1.0 s sooner'. */
 export function gapsText(race: Race, runs: RaceRuns): string {
-  const clause = (lane: LaunchLane, d: number | null): string => {
+  const clause = (lane: LaunchLane, i: number): string => {
     const who = withDrive(lane, race.own);
-    if (d === null) return t('{who} не доходить', { who });
+    const d = runs.deltaS[i]!;
+    if (runs.runs[i]!.overturned) return t('{who} перекидається', { who });
+    // Without a difference one of the two did not get there within the run, and which one is the whole point.
+    if (d === null) return runs.runs[i]!.to100KmhS === null ? t('{who} за час заїзду не доходить', { who }) : t('{who} доходить, а свій за час заїзду ні', { who });
     if (Math.abs(d) < TIE_S) return t('{who} так само', { who });
     const s = num(Math.abs(d), Math.abs(d) < 0.05 ? 2 : 1);
     return d > 0 ? t('{who} на {s} с довше', { who, s }) : t('{who} на {s} с швидше', { who, s });
   };
-  return race.lanes.slice(1).map(({ lane }, i) => clause(lane, runs.deltaS[i + 1]!)).join(', ');
+  return race.lanes.slice(1).map(({ lane }, i) => clause(lane, i + 1)).join(', ');
 }
 
 /** Whether a speed lies past what the car can reach, so the crossover never comes. */
