@@ -26,9 +26,9 @@ export function torqueCurve(engine: Engine, meanNm: number | null = null, sample
   const boosted = aspiration !== 'na';
   const mean = meanNm ?? TYPICAL_BMEP[fuel] * (boosted ? BOOST_GAIN : 1) * nmPerBar;
   const friction = FRICTION_BAR[fuel] * nmPerBar;
-  // The charge an engine needs for its torque tells its manifold pressure.
+  // The charge an engine needs for its torque tells its manifold pressure. Only a turbine holds the exhaust back for it.
   const intakeBar = boosted ? Math.max(ATM_BAR, (mean + friction) / nmPerBar / GROSS_PER_BAR[fuel]) : ATM_BAR;
-  return cycleTorque(table, mean, friction, intakeBar, exhaustBarFor(intakeBar, boosted), 0, samples).map((v) => v / mean);
+  return cycleTorque(table, mean, friction, intakeBar, exhaustBarFor(intakeBar, aspiration.includes('turbo')), 0, samples).map((v) => v / mean);
 }
 
 /** A rotor's chamber volume over what it sweeps, at its cycle position. */
