@@ -2,7 +2,7 @@
 // power goes on its way to the road. The rig (OneAxleFlow, src/drive-layout/flow-rig.ts) steps the car's own driveline at
 // 1/3000 s on this thread, the engine held at 2000 rpm in first as on the pages of the differentials and the four-wheel
 // drives; there is no pedal, the slider 'Input torque' sets how much of the engine's torque the clutch lets in.
-// Without sound: the page's voice comes with stage V10b.
+// The engine at one speed says nothing and is silent; the tyres are heard as they slide (voice.ts).
 //
 // The readable time steps the rig slower, so the picture, the strip and the figures stay one motion.
 
@@ -14,10 +14,11 @@ import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { cgHeightOf } from '../../../data/drive-layouts.ts';
 import { t } from '../../../i18n/t.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
-import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
+import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { num, pct, signed, surfaceName } from '../words.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import { kw, stripFigures, stripLabel, stripSvg } from './strip.ts';
+import { voiceColumn } from './voice.ts';
 
 export const READABLE = 0.25;
 /** The longest step of a slow frame, s. */
@@ -67,7 +68,7 @@ export class FlowScene implements LayoutScene {
   private strip = { width: 0, height: 0 };
 
   dash(): string {
-    return `${actionColumnHtml({ id: 'dlp-flow-action', label: t('Їхати'), primaryId: 'dlp-go', more: [{ id: 'dlp-restart', label: t('Спочатку') }] })}
+    return `${actionColumnHtml({ id: 'dlp-flow-action', label: t('Їхати'), primaryId: 'dlp-go', more: [{ id: 'dlp-restart', label: t('Спочатку') }], ...voiceColumn() })}
     <section class="dash-col dlp-sliders">
       <div>${slider('input', t('Момент на вході'))}<p class="dl-note" id="dlp-input-note"></p></div>
       <div>${slider('grade', t('Ухил'))}</div>
@@ -115,7 +116,7 @@ export class FlowScene implements LayoutScene {
 
   mount(host: SceneHost): void {
     this.host = host;
-    this.action = new ActionColumn(host.el('dlp-flow-action'), { primary: () => this.toggle() });
+    this.action = host.voice.join(host.el('dlp-flow-action'), { primary: () => this.toggle() });
     host.el('dlp-restart').addEventListener('click', () => {
       this.rig.restart();
       this.go(true);
@@ -193,6 +194,7 @@ export class FlowScene implements LayoutScene {
     const { time } = this.host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
     if (dt > 0) this.rig.advance(Math.min(MAX_STEP_S, dt * factor));
+    this.host.voice.rig(this.rig.rig.veh, factor);
     this.rig.frame(this.pose);
     const { stage } = this.host;
     this.rig.overlay(stage.overlay);

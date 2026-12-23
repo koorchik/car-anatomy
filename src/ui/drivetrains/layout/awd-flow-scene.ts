@@ -13,13 +13,14 @@ import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { t } from '../../../i18n/t.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
-import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
+import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { num, pct, splitLabel } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
 import { fourStrip, fourStripLabel, fourStripSvg } from './awd-strip.ts';
 import { FIGURES_EVERY, KMH, MAX_STEP_S, READABLE, row, slider, WHEEL_NAMES, WHEEL_SHORT, wheelSelect } from './flow-scene.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import { kw } from './strip.ts';
+import { voiceColumn } from './voice.ts';
 
 const P = 'dlf';
 
@@ -57,7 +58,7 @@ export class FourFlowScene implements LayoutScene {
   private strip = { width: 0, height: 0 };
 
   dash(): string {
-    return `${actionColumnHtml({ id: `${P}-action`, label: t('Їхати'), primaryId: `${P}-go`, more: [{ id: `${P}-restart`, label: t('Спочатку') }] })}
+    return `${actionColumnHtml({ id: `${P}-action`, label: t('Їхати'), primaryId: `${P}-go`, more: [{ id: `${P}-restart`, label: t('Спочатку') }], ...voiceColumn() })}
     <section class="dash-col dlp-sliders">
       <div>${slider('input', t('Момент на вході'), P)}<p class="dl-note" id="${P}-input-note"></p></div>
       <div>${slider('grade', t('Ухил'), P)}</div>
@@ -83,7 +84,7 @@ export class FourFlowScene implements LayoutScene {
 
   mount(host: SceneHost): void {
     this.host = host;
-    this.action = new ActionColumn(host.el(`${P}-action`), { primary: () => this.toggle() });
+    this.action = host.voice.join(host.el(`${P}-action`), { primary: () => this.toggle() });
     host.el(`${P}-restart`).addEventListener('click', () => {
       this.rig.restart();
       this.go(true);
@@ -160,6 +161,7 @@ export class FourFlowScene implements LayoutScene {
     const { time } = this.host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
     if (dt > 0) this.rig.advance(Math.min(MAX_STEP_S, dt * factor));
+    this.host.voice.rig(this.rig.rig.veh, factor);
     this.rig.frame(this.pose);
     const { stage } = this.host;
     this.rig.overlay(stage.overlay);

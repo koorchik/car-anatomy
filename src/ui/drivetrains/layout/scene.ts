@@ -8,6 +8,7 @@ import type { DrivelineChange, DrivelineSetup } from '../../../drive-layout/edit
 import type { DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { SectionContext, TimeCapabilities, TimeMode } from '../../../shell/section.ts';
 import type { LayoutStage } from './stage.ts';
+import type { SceneVoice } from './voice.ts';
 
 /** The page as a scene sees it. */
 export interface SceneHost {
@@ -19,6 +20,8 @@ export interface SceneHost {
   readonly stock: DrivelineSetup;
   /** The 3D of the car shown; another car's is another one. */
   readonly stage: LayoutStage;
+  /** The page's sound: a scene joins its action column to it and says in frame() what its car sounds like (voice.ts). */
+  readonly voice: SceneVoice;
   edit(change: DrivelineChange): void;
   /** An element of the page by id, wherever the page put it. */
   el<T extends HTMLElement = HTMLElement>(id: string): T;

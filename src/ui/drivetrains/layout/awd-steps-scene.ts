@@ -14,12 +14,13 @@ import { t } from '../../../i18n/t.ts';
 import { formatRoute } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { G } from '../../../vehicle/constants.ts';
-import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
+import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { num } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
 import { applyAwdScene, EDL, stepsOf, type AwdDemoControls, type AwdDemoStep } from './awd-steps.ts';
 import { FIGURES_EVERY, KMH, READABLE } from './flow-scene.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
+import { voiceColumn } from './voice.ts';
 
 const RAD = Math.PI / 30;
 /** The page that opens a differential itself: these scenes only remind of what follows from it. */
@@ -54,7 +55,7 @@ export class StepsScene implements LayoutScene {
 
   dash(): string {
     const { p } = this;
-    return `${actionColumnHtml({ id: `${p}-action`, label: t('Їхати'), primaryId: `${p}-go`, more: [{ id: `${p}-restart`, label: t('Спочатку') }] })}
+    return `${actionColumnHtml({ id: `${p}-action`, label: t('Їхати'), primaryId: `${p}-go`, more: [{ id: `${p}-restart`, label: t('Спочатку') }], ...voiceColumn() })}
     <section class="dash-col dla-steps">
       <h4>${t('Кроки')}</h4>
       <div class="dla-step-list" id="${p}-steps" role="group" aria-label="${t('Кроки')}"></div>
@@ -74,7 +75,7 @@ export class StepsScene implements LayoutScene {
   mount(host: SceneHost): void {
     this.host = host;
     const { p } = this;
-    this.action = new ActionColumn(host.el(`${p}-action`), { primary: () => this.toggle() });
+    this.action = host.voice.join(host.el(`${p}-action`), { primary: () => this.toggle() });
     host.el(`${p}-restart`).addEventListener('click', () => this.play(this.at));
     host.el(`${p}-steps`).addEventListener('click', (event) => {
       const step = (event.target as HTMLElement).closest<HTMLElement>('button[data-step]')?.dataset.step;
@@ -150,6 +151,7 @@ export class StepsScene implements LayoutScene {
     const { time } = host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
     if (dt > 0) rig.advance(Math.min(MAX_STEP_S, dt * factor));
+    host.voice.rig(rig.veh, factor);
     const { stage } = host;
     this.draw();
     stage.draw(this.pose);

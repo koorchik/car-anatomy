@@ -1,7 +1,8 @@
 // The pages of the layouts, #/drivetrains/<layout>[/<car>]?s=<scene> (stage V5b1): one page for every row of pages.ts.
 // It owns what the scenes share: the car with its records, the 3D (stage.ts), the visitor's setup, the panels, the title
 // and the address. The scene shown (scenes.ts) steps its rig and draws; another scene keeps the car and the setup, and
-// another car or layout starts from that car as made. No engine and no sound here: the scenes step on this thread.
+// another car or layout starts from that car as made. The scenes step on this thread with the engine held at its speed,
+// so it is not heard: the page's voice is that of the tyres and the driveline (voice.ts).
 
 import { centreLevelsOf } from '../../../data/centre-levels.ts';
 import { cgHeightOf, layoutLabel, layoutPage, scenesOf, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
@@ -32,6 +33,7 @@ import { SCENE_ATTR, type LayoutScene, type SceneHost } from './scene.ts';
 import { SCENE_MODULES, sceneModule } from './scenes.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { LayoutStage } from './stage.ts';
+import { SceneVoice } from './voice.ts';
 import './layout.css';
 import './awd.css';
 
@@ -50,6 +52,7 @@ export class LayoutPages implements SceneHost {
   setup!: DrivelineSetup;
   stock!: DrivelineSetup;
   stage!: LayoutStage;
+  readonly voice = new SceneVoice();
   /** By the key of its module: one scene may have a module for each group of pages. */
   private readonly scenes = new Map<string, LayoutScene>(SCENE_MODULES.map((m) => [m.key, m.make()]));
   private scene!: LayoutScene;
@@ -88,7 +91,12 @@ export class LayoutPages implements SceneHost {
       const box = event.target as HTMLInputElement;
       if (box.dataset.layer) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
     });
-    ctx.keys.bind(LAYOUT_KEY_CONTEXTS[0], drivetrainKeys({ toggle: () => this.scene.toggle() }, t('Їхати або стати')));
+    const toggle = (): void => {
+      // The key is the gesture the browser lets the sound start from.
+      this.voice.wake();
+      this.scene.toggle();
+    };
+    ctx.keys.bind(LAYOUT_KEY_CONTEXTS[0], drivetrainKeys({ toggle, mute: () => this.voice.toggleMute() }, t('Їхати або стати')));
     ctx.view.onChange((mode) => {
       if (this.present) this.stage.setView(mode);
     });
@@ -125,6 +133,7 @@ export class LayoutPages implements SceneHost {
     if (!this.present) return;
     this.present = false;
     this.scene.leave();
+    this.voice.leave();
     this.stage.hide(this.ctx.stage);
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
@@ -152,6 +161,7 @@ export class LayoutPages implements SceneHost {
     const { stage, time } = this.ctx;
     const { frozen } = time;
     this.scene.frame(frozen ? 0 : dt);
+    this.voice.send(frozen ? 0 : dt);
     if (!frozen) this.homedFor = null;
     else if (frozen !== this.homedFor) {
       this.homedFor = frozen;
@@ -304,7 +314,9 @@ export class LayoutPages implements SceneHost {
   private takePlaces(): void {
     this.present = true;
     const { slots, audio, keys, panels, stage, tools } = this.ctx;
+    // The site's own sound waits; this page's is heard from the same place.
     audio.suspend();
+    this.voice.enter(audio.current?.listenPosition);
     const small = window.innerWidth <= PHONE;
     const results = slots.results.parent;
     const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');

@@ -17,14 +17,15 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Хто рушить першим: те саме авто з іншим приводом': 'Who pulls away first: the same car with another drive',
   'Де ще трапляється': 'Where else you find it',
   'Що тут рахується': 'What is computed here',
-  'Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски й без звуку.':
-    'The engine holds 2000 rpm in first gear, and the clutch lets through as much torque as the slider allows. The rest is computed by the driveline model: friction in the clutch and the differential, gear losses, twist of the halfshafts, tires with their limit, weight transfer. The body drives straight, without suspension and without sound.',
+  'Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски. Двигун на сталих обертах мовчить, а шини, що ковзають, чути.':
+    'The engine holds 2000 rpm in first gear, and the clutch lets through as much torque as the slider allows. The rest is computed by the driveline model: friction in the clutch and the differential, gear losses, twist of the halfshafts, tires with their limit, weight transfer. The body drives straight, without suspension. The engine at a constant speed is silent, but you can hear the tires slide.',
   'Джерела: {links}': 'Sources: {links}',
   'Цей самий міст і кардан: як працює диференціал': 'This very axle and driveshaft: how a differential works',
   'Як працює диференціал і самоблок': 'How a differential and a limited slip work',
   'Усе авто: {name}': 'The whole car: {name}',
 
-  // The panels (setup-panel.ts, markup.ts, page.ts)
+  // The panels (setup-panel.ts, markup.ts, page.ts, voice.ts)
+  'Біля авто': 'By the car',
   'Вільний диференціал': 'Open differential',
   'Дисковий самоблок': 'Plate limited-slip',
   'Гвинтовий самоблок': 'Helical limited-slip',
