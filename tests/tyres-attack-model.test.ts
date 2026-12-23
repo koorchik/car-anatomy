@@ -2,13 +2,14 @@
 // treads go from cold to overheated without turning back, the ghosts stand where their gaps say, a slide leaves its mark,
 // and all of it fits a phone and allocates nothing.
 
+import { execFileSync } from 'node:child_process';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CAR_LIST, carById } from '../src/data/cars.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { centreAt } from '../src/scene/car/track-model.ts';
 import { TYRE_HEAT } from '../src/scene/palette.ts';
-import { AttackModel, bendSteer, GHOST_LANES, newAttackFrame, type AttackCar, type AttackFrame } from '../src/scene/tyres/attack-model.ts';
+import { AttackModel, bendSteer, GHOST_LANES, newAttackFrame, type AttackCar } from '../src/scene/tyres/attack-model.ts';
 import { treadColour } from '../src/scene/tyres/heat-colour.ts';
 import { lapShell } from '../src/scene/tyres/shell-car.ts';
 import { Celsius, Metres, MetresPerS2, PerMetre, Radians } from '../src/shared/units.ts';
@@ -19,6 +20,7 @@ import { cgBehindFrontAxleM } from '../src/vehicle/car.ts';
 import { buildTrack, TEST_CIRCUIT } from '../src/vehicle/track.ts';
 import { outerDiameterM, parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
+import { ROOT } from './import-graph.ts';
 
 const TRACK = buildTrack(TEST_CIRCUIT, 1);
 const GT4 = carById('porsche-718-cayman-gt4')!;
@@ -310,30 +312,38 @@ describe('the budget', () => {
     }
   });
 
-  it('allocates nothing in a frame', () => {
-    const model = build(GT4, GHOSTS);
-    const f: AttackFrame = newAttackFrame(3);
-    let s = 0;
-    const run = (n: number): number => {
-      const before = process.memoryUsage().heapUsed;
-      for (let i = 0; i < n; i++) {
-        s += 0.7;
-        f.distance = s as Metres;
-        f.steer = ((i % 20) * 0.005) as Radians;
-        f.ay = (i % 13) as MetresPerS2;
-        for (let k = 0; k < 4; k++) {
-          f.temperature[k] = (20 + ((i + k * 7) % 120)) as Celsius;
-          f.slide[k] = (i % 3) / 2;
+  it('allocates nothing in a frame', { timeout: 60_000 }, () => {
+    // In plain Node, whose modules run as the site's do: vitest reaches every import through an object, V8 then inlines
+    // less, and the numbers it boxes for that hide a vector made in each frame. The middle of several runs, since a
+    // collection may fall into one. The loop's own boxed numbers are 16 bytes a frame.
+    const code = `
+      import { carById } from './src/data/cars.ts';
+      import { AttackModel, newAttackFrame } from './src/scene/tyres/attack-model.ts';
+      import { buildTrack, TEST_CIRCUIT } from './src/vehicle/track.ts';
+      const track = buildTrack(TEST_CIRCUIT, 1);
+      const model = new AttackModel({ car: carById('porsche-718-cayman-gt4'), tyre: 'semi', track, ghosts: ['#fff', '#ff0', '#f0f'] });
+      const f = newAttackFrame(3);
+      let s = 0;
+      const run = (n) => {
+        gc();
+        const before = process.memoryUsage().heapUsed;
+        for (let i = 0; i < n; i++) {
+          s += 0.7;
+          f.distance = s;
+          f.steer = (i % 20) * 0.005;
+          f.ay = i % 13;
+          for (let k = 0; k < 4; k++) {
+            f.temperature[k] = 20 + ((i + k * 7) % 120);
+            f.slide[k] = (i % 3) / 2;
+          }
+          for (let k = 0; k < 3; k++) f.ghosts[k].ahead = (i % 50) - 25.5;
+          model.update(f);
         }
-        for (let k = 0; k < 3; k++) f.ghosts[k]!.ahead = ((i % 50) - 25.5) as Metres;
-        model.update(f);
-      }
-      return (process.memoryUsage().heapUsed - before) / n;
-    };
-    run(10_000);
-    // The least of several: a collection in the middle of a run or the test runner's own work only adds to one. A few
-    // boxed numbers may remain; a vector, an array or a closure a frame would be several times this.
-    const perFrame = Math.min(...Array.from({ length: 8 }, () => Math.abs(run(3000))));
-    expect(perFrame).toBeLessThan(200);
+        return (process.memoryUsage().heapUsed - before) / n;
+      };
+      run(60_000);
+      console.log(Array.from({ length: 15 }, () => run(3000)).sort((a, b) => a - b)[7]);`;
+    const perFrame = Number(execFileSync(process.execPath, ['--expose-gc', '--input-type=module', '-e', code], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    expect(perFrame).toBeLessThan(100);
   });
 });

@@ -225,18 +225,32 @@ export class AttackModel implements SceneModel<AttackFrame> {
 
   update(f: AttackFrame): void {
     this.road.setDistance(f.distance);
+    this.lean(f);
+    this.turnWheels(f);
+    this.colourTreads(f);
+    this.layMarks(f);
+    for (let k = 0; k < this.ghosts.length; k++) this.placeGhost(k, f);
+  }
+
+  private lean(f: AttackFrame): void {
     this.body.rotation.set((-LEAN_PER_G.pitch * f.ax) / G, 0, (LEAN_PER_G.roll * f.ay) / G);
+  }
+
+  private turnWheels(f: AttackFrame): void {
     for (let k = 0; k < 4; k++) {
       const w = this.wheels[k]!;
       if (k < 2) w.steer.rotation.y = f.steer;
       w.spin.rotation.x = (f.distance / w.radius) % (2 * Math.PI);
-      const { color, emissive } = w.material;
+    }
+  }
+
+  private colourTreads(f: AttackFrame): void {
+    for (let k = 0; k < 4; k++) {
+      const { color, emissive } = this.wheels[k]!.material;
       treadColour(this.tyreType, f.temperature[k]!, emissive);
       color.lerpColors(RUBBER, emissive, GLOW.tint);
       emissive.multiplyScalar(GLOW.light);
     }
-    this.layMarks(f);
-    for (let k = 0; k < this.ghosts.length; k++) this.placeGhost(this.ghosts[k]!.mesh, f.ghosts[k], f.distance, GHOST_LANES[k]!);
   }
 
   /** The marks from the last frame's place to this one, at every whole step of the lap, however long the frame was. */
@@ -252,10 +266,13 @@ export class AttackModel implements SceneModel<AttackFrame> {
   }
 
   /** A ghost stands on the circuit where its own lap has it, on its own lane. */
-  private placeGhost(mesh: THREE.Mesh, state: GhostState | undefined, distance: Metres, lane: Metres): void {
+  private placeGhost(k: number, f: AttackFrame): void {
+    const { mesh } = this.ghosts[k]!;
+    const state = f.ghosts[k];
+    const lane = GHOST_LANES[k]!;
     mesh.visible = state !== undefined && !state.hidden;
     if (!state || state.hidden) return;
-    const { x, y, heading } = centreAt(this.road.track, distance + state.ahead, this.at);
+    const { x, y, heading } = centreAt(this.road.track, f.distance + state.ahead, this.at);
     mesh.position.set((y + Math.cos(heading) * lane) * ROAD_UNIT, 0, (x - Math.sin(heading) * lane) * ROAD_UNIT);
     mesh.rotation.y = heading;
   }
