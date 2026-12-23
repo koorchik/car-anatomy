@@ -168,13 +168,19 @@ describe('the load bars and the yaw arc', () => {
     o.dispose();
   });
 
-  it('is not there while it is too short for its heads', () => {
+  it('is not there while it is little more than its heads', () => {
     const o = new DrivelineOverlays(CAR);
     const f = busy();
     const arcs = o.group.children.find((c) => c.type === 'Group')!;
-    f.yawNm = 20;
+    // A heavy car with a wheel in the air and one tyre a little ahead of the other: no turn to speak of.
+    for (const nm of [20, 200, -400]) {
+      f.yawNm = nm;
+      o.update(f);
+      expect(arcs.visible, `${nm} N·m`).toBe(false);
+    }
+    f.yawNm = 600;
     o.update(f);
-    expect(arcs.visible).toBe(false);
+    expect(arcs.visible).toBe(true);
     o.dispose();
   });
 

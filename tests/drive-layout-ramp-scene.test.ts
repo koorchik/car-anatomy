@@ -188,6 +188,17 @@ describe('the pose of the car on the ramp', () => {
 });
 
 describe('the bars over the wheels', () => {
+  it('are nothing until a run has loads for them', () => {
+    const bars = new WheelBars(planOf(STI));
+    const mesh = bars.group.children[0] as THREE.InstancedMesh;
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m);
+      expect(new THREE.Vector3().setFromMatrixScale(m).length(), `${i}`).toBe(0);
+    }
+    bars.dispose();
+  });
+
   it('are as tall as the load, with the part it gained or lost against rest, in one draw call', () => {
     const plan = planOf(STI);
     const bars = new WheelBars(plan);

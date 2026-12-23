@@ -62,8 +62,9 @@ const DOT = 0.14;
 const LIFT = 0.05;
 const YAW_RADIUS = 9;
 const YAW_WIDTH = 0.17;
-/** A shorter arc has no room for its heads: they would lie on the road as two dots that belong to nothing. */
-const YAW_LEAST = 1;
+/** A shorter arc is all head and lies on the road as two dots that belong to nothing. This one is three
+ *  and a half of its heads long, the least that reads as an arrow in the pages' pictures. */
+const YAW_LEAST = 2.5;
 const YAW_HEIGHT = 0.4;
 /** A load bar's side, how far outside the left wheel it stands, and the tick at the load at rest. */
 const BAR = { side: 0.8, out: 4.5, tick: 1.05, tickHeight: 0.05 };
