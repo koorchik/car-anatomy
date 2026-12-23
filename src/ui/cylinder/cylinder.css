@@ -267,3 +267,8 @@
     line-height: 1.25;
   }
 }
+
+/* The chamber close by stands behind the keys' hint: bright stems would swallow its thin letters. */
+.cylinder-mode .hint {
+  text-shadow: 0 0 3px var(--petrol-deep), 0 0 3px var(--petrol-deep), 0 0 6px var(--petrol-deep);
+}
