@@ -4,7 +4,6 @@
 // prevent. What is drawn and not worked out is marked [illustration].
 
 import { axleLoads, type TyreGrip } from '../../../brakes/balance.ts';
-import { tyreGrip } from '../../../brakes/grip.ts';
 import { PEDAL_MAX } from '../../../brakes/runs/quasi.ts';
 import { PA_PER_BAR } from '../../../brakes/units.ts';
 import { ColdStatics } from '../../../brake-designer/statics.ts';
@@ -21,7 +20,7 @@ import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { Pedal, pedalHtml } from '../../widgets/pedal.ts';
 import { inG, num } from '../words.ts';
 import { row, type Deck, type DeckHost } from './deck.ts';
-import { busyLines, firstLock, footState, newFootState } from './foot.ts';
+import { busyLines, firstLock, footState, gripOf, newFootState } from './foot.ts';
 
 /** The road's speed under the car, m/s: 100 km/h [illustration]. */
 const ROAD_MS = 100 / 3.6;
@@ -101,7 +100,7 @@ export class BalanceDeck implements Deck {
     const { radii, body } = donor;
     this.wheelRadiusM = (radii.front + radii.rear) / 2;
     this.statics = new ColdStatics(brakesToSpec(design), body, radii);
-    this.grip = tyreGrip(record, tyre, surface);
+    this.grip = gripOf(donor, design.car, tyre, surface);
     this.peak = new PeakSlip(tyreFor(record, tyre).set);
     this.lock = firstLock(this.statics, body, this.grip);
     const most = PAST_TYRES * this.grip.mu;

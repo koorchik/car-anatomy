@@ -17,16 +17,14 @@ import { donorOf } from '../src/brake-designer/donor.ts';
 import { editBrakes } from '../src/brake-designer/edit.ts';
 import { evaluateBrakes, trackOf, type BrakePerformance } from '../src/brake-designer/evaluate.ts';
 import { modelKey } from '../src/brake-designer/model-key.ts';
-import { brakePresets } from '../src/brake-designer/presets.ts';
+import { brakePresets, shareOf } from '../src/brake-designer/presets.ts';
 import { randomBrakes } from '../src/brake-designer/random.ts';
 import { METRIC_IDS } from '../src/brake-designer/sensitivity.ts';
 import { ColdStatics } from '../src/brake-designer/statics.ts';
 import { brakesToSpec } from '../src/brake-designer/to-spec.ts';
-import { tyreGrip } from '../src/brakes/grip.ts';
 import { Celsius } from '../src/brakes/units.ts';
 import { canLap, canStop, designRunOf, HEAT_RUNS } from '../src/data/brake-design-runs.ts';
 import { wheelSizeOf } from '../src/data/brake-wheels.ts';
-import { carBodyById } from '../src/data/car-bodies.ts';
 import { BrakePairModel, coldCorner } from '../src/scene/brakes/brake-pair.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { compareMetrics } from '../src/shared/sensitivity-core.ts';
@@ -228,17 +226,17 @@ describe('The address of the brake designer', () => {
   it('is offered by every page of the section on the car it shows', () => {
     const to = (hash: string) => BRAKE_CATALOGUE.designerHref!(parseRoute(hash));
     expect(to('#/brakes/designer')).toBeNull();
-    // The tyres and the road go along, the scene of that page does not.
-    expect(to('#/brakes/fixed?s=balance&t=semi&g=wet')).toBe('#/brakes/designer/from/porsche-718-cayman-gt4?t=semi&g=wet');
     for (const { href } of BRAKE_CATALOGUE.items()) expect(designFromPath(parseRoute(to(href)!).path), href).not.toBeNull();
     expect(to('#/brakes/fixed')).toBe('#/brakes/designer/from/porsche-718-cayman-gt4');
+    // The tyres and the road go along, the scene of that page does not.
+    expect(to('#/brakes/fixed?s=balance&t=semi&g=wet')).toBe('#/brakes/designer/from/porsche-718-cayman-gt4?t=semi&g=wet');
   });
 });
 
 describe('The foot of the brake designer', () => {
   const at = (d: BrakeDesign, surface: 'dry' | 'wet' = 'dry') => {
     const donor = donorOf(d.car, undefined, surface);
-    return { statics: new ColdStatics(brakesToSpec(d), donor.body, donor.radii), body: donor.body, grip: tyreGrip(carBodyById(d.car)!, ownTyre(d.car), surface) };
+    return { statics: new ColdStatics(brakesToSpec(d), donor.body, donor.radii), body: donor.body, grip: gripOf(donor, d.car, ownTyre(d.car), surface) };
   };
 
   it('locks the axle that is asked for more than its tyres hold, at the pedal that was named', () => {
@@ -257,6 +255,22 @@ describe('The foot of the brake designer', () => {
       expect(lock.z).toBeGreaterThanOrEqual(z * 0.98);
     }
     expect(locked).toBeGreaterThan(designs.length / 2);
+  });
+
+  it('locks the axle first that the findings name', () => {
+    const { statics, body, grip } = at(brakePresets().find((p) => p.id === 'gt4-gt3-split')!.design);
+    expect(firstLock(statics, body, grip)!.axle).toBe(1);
+    let compared = 0;
+    for (const d of designs) {
+      const { statics, body, grip } = at(d);
+      const lock = firstLock(statics, body, grip);
+      const critical = statics.criticalG();
+      // Close to the point where both lock at once either is right, and a split that bends has two such points.
+      if (!lock || critical === null || Math.abs(critical - grip.mu) < 0.02 || shareOf(d) === null) continue;
+      compared++;
+      expect(lock.axle, encodeBrakes(d)).toBe(critical < grip.mu ? 1 : 0);
+    }
+    expect(compared).toBeGreaterThan(3);
   });
 
   it('carries the weight, and gives the road what the brakes ask for until a wheel locks', () => {
@@ -309,22 +323,6 @@ describe('The runs of the brake designer', { timeout: 120_000 }, () => {
     expect(track.fluid).toBeGreaterThan(25);
   });
 
-  it('refuse a code that holds no brakes', () => {
-    expect(decodeBrakes('nonsense')).toBeNull();
-    expect(() => designRunOf({ code: 'nonsense', run: 'stops' })).toThrow();
-  });
-});
-
-describe('The two brakes in 3D', () => {
-  const pair = (d: BrakeDesign, detail: 'high' | 'low'): BrakePairModel => {
-    return new BrakePairModel(brakesToSpec(d), [wheelSizeOf(d.car, 'front'), wheelSizeOf(d.car, 'rear')], detail);
-  };
-
-  it('are built of every starting design, stand on the ground apart from each other, and let their geometry go', () => {
-    for (const d of presets) {
-      const model = pair(d, 'high');
-      model.update([coldCorner(), coldCorner()]);
-      model.setView('mechanism');
   it('are worked out as long as anybody waits for them', async () => {
     const sent: { id?: number; drop?: number }[] = [];
     let answer: (e: { data: unknown }) => void = () => {};
@@ -350,6 +348,22 @@ describe('The two brakes in 3D', () => {
     expect(sent).toHaveLength(4);
   });
 
+  it('refuse a code that holds no brakes', () => {
+    expect(decodeBrakes('nonsense')).toBeNull();
+    expect(() => designRunOf({ code: 'nonsense', run: 'stops' })).toThrow();
+  });
+});
+
+describe('The two brakes in 3D', () => {
+  const pair = (d: BrakeDesign, detail: 'high' | 'low'): BrakePairModel => {
+    return new BrakePairModel(brakesToSpec(d), [wheelSizeOf(d.car, 'front'), wheelSizeOf(d.car, 'rear')], detail);
+  };
+
+  it('are built of every starting design, stand on the ground apart from each other, and let their geometry go', () => {
+    for (const d of presets) {
+      const model = pair(d, 'high');
+      model.update([coldCorner(), coldCorner()]);
+      model.setView('mechanism');
       model.setView('solid');
       model.setCut(true);
       model.setHeatMode('scale');

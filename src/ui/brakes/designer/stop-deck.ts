@@ -3,7 +3,6 @@
 // it is compared with.
 
 import { axleLoads } from '../../../brakes/balance.ts';
-import { tyreGrip } from '../../../brakes/grip.ts';
 import { newStopMoment, sampleStop, stopDuration, type StopRecord } from '../../../brakes/runs/stop-record.ts';
 import { PA_PER_BAR } from '../../../brakes/units.ts';
 import { canStop } from '../../../data/brake-design-runs.ts';
@@ -110,11 +109,11 @@ export class StopDeck extends ReplayDeck<'stop'> {
 
   /** The tyres on the road of now. */
   private tyre(): { slip: PeakSlip; mu: number } {
-    const { design, tyre, surface } = this.host.shown();
+    const { design, donor, tyre, surface } = this.host.shown();
     const key = `${design.car} ${tyre} ${surface}`;
     if (this.peak?.key !== key) {
       const record = carBodyById(design.car)!;
-      this.peak = { key, slip: new PeakSlip(tyreFor(record, tyre).set), mu: tyreGrip(record, tyre, surface).mu };
+      this.peak = { key, slip: new PeakSlip(tyreFor(record, tyre).set), mu: donor.tyreG };
     }
     return this.peak;
   }
