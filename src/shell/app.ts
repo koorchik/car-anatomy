@@ -671,9 +671,10 @@ export class Shell {
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     // A phone held sideways has the row beside the page's navigation instead (phone.css), and its name in the bar.
-    const toolsH = lowLayout(width, height) ? 0 : el.tools.offsetHeight + 8;
+    const low = lowLayout(width, height);
+    const toolsH = low ? 0 : el.tools.offsetHeight + 8;
     const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);
-    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)) });
+    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: sizes.dash + (low ? 8 : small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)) });
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);
     section.laidOut?.();

@@ -19,5 +19,11 @@ export const phoneLayout = (width = window.innerWidth, height = window.innerHeig
 /** Whether it is a phone held sideways: `@media (max-height: 500px) and (min-width: 560px)`. */
 export const lowLayout = (width = window.innerWidth, height = window.innerHeight): boolean => height <= PHONE_HEIGHT && width >= LOW_WIDTH;
 
+/**
+ * Whether the stage is narrower than it is high, so that a long model meets its sides first and is framed from farther
+ * away: an upright phone. One held sideways has a wide, low strip, where the usual framing of a desktop fits.
+ */
+export const narrowStage = (width = window.innerWidth, height = window.innerHeight): boolean => phoneLayout(width, height) && !lowLayout(width, height);
+
 /** A phone too low for a stage over 360 px of dash: a small one, or any held sideways. The stand folds into tabs (short-dash.css). */
 export const SHORT_PHONE_QUERY = `(max-width: ${PHONE_WIDTH}px) and (max-height: 760px), (max-height: ${PHONE_HEIGHT}px)`;

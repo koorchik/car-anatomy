@@ -17,6 +17,7 @@ import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { RAD_PER_DEG } from '../../shared/units.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import { stepBox, showStep } from './places.ts';
+import { narrowStage } from '../../shell/phone.ts';
 import type { HowRoad } from './road.ts';
 import { isRoadStep, type RoadChoice } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, type HowStep } from './steps.ts';
@@ -109,7 +110,7 @@ export class HowScene {
   }
 
   private get wholeFit(): number {
-    return this.phone ? FIT.wholePhone : FIT.whole;
+    return narrowStage() ? FIT.wholePhone : FIT.whole;
   }
 
   /** Brings a step's part into the picture: `durationS` 0 at once, left out as the stage moves. */

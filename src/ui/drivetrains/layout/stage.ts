@@ -25,6 +25,7 @@ import type { ViewMode } from '../../../scene/model-types.ts';
 import { drivingMassKg, type Vec3 } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { gearboxToCar } from '../../../vehicle/gearbox-place.ts';
+import { narrowStage } from '../../../shell/phone.ts';
 import type { Engine } from '../../../engine/kinematics.ts';
 import { num } from '../words.ts';
 
@@ -186,7 +187,7 @@ export class LayoutStage {
   show(stage: Stage, { keep = false, closeUp = null }: { keep?: boolean; closeUp?: CloseUp | null } = {}): void {
     const { camera, controls } = stage;
     const was = keep ? { at: camera.position.clone(), to: controls.target.clone(), min: controls.minDistance, max: controls.maxDistance } : null;
-    stage.setModel(this.model, { home: closeUp?.home ?? HOME, fitScale: this.phone ? FIT_PHONE : FIT, keepCamera: keep });
+    stage.setModel(this.model, { home: closeUp?.home ?? HOME, fitScale: narrowStage() ? FIT_PHONE : FIT, keepCamera: keep });
     stage.setGround({ y: GROUND_Y });
     if (was) {
       camera.position.copy(was.at);
@@ -265,7 +266,7 @@ export class LayoutStage {
 
   /** How tightly the car fills the place left to it, for the next layout: whole beside a demonstration's card. */
   fitBeside(stage: Stage, beside: boolean): void {
-    stage.fitScale = beside ? FIT_BESIDE : this.phone ? FIT_PHONE : FIT;
+    stage.fitScale = beside ? FIT_BESIDE : narrowStage() ? FIT_PHONE : FIT;
   }
 
   /** Friction power that lights a brake disc fully, W; null: a hard stop's, which the overlays start with. */

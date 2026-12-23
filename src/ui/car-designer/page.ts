@@ -35,7 +35,7 @@ import type { Stage } from '../../scene/stage.ts';
 import { compareMetrics, type Metric } from '../../shared/sensitivity-core.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
-import { phoneLayout } from '../../shell/phone.ts';
+import { narrowStage, phoneLayout } from '../../shell/phone.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
 import { putNote } from './put-note.ts';
@@ -219,7 +219,7 @@ export class CarDesignerPage {
       this.borrow(() => document.title, (v) => (document.title = v), t('Зібрати авто. Анатомія авто')),
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Параметри')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
-      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), this.small ? FIT.phone : FIT.wide),
+      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), narrowStage() ? FIT.phone : FIT.wide),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !this.small),
     );
@@ -469,7 +469,7 @@ export class CarDesignerPage {
     // setModel disposes the assembly it replaces; releasing it first would leave its geometry on the GPU.
     this.model = model;
     this.rebuilds++;
-    stage.fitScale = this.small ? FIT.phone : FIT.wide;
+    stage.fitScale = narrowStage() ? FIT.phone : FIT.wide;
     stage.setModel(model, { home: HOME, frameScale: LONGEST_M / p.car.dimensions!.lengthM, keepCamera: !first, keepScale: !first });
     model.setView(view.mode);
     if (this.explode) model.setExplode(this.explode);
@@ -529,7 +529,7 @@ export class CarDesignerPage {
     this.small = viewport.small;
     if (this.shown) {
       this.ctx.stage.setShadows(!viewport.small);
-      this.ctx.stage.fitScale = viewport.small ? FIT.phone : FIT.wide;
+      this.ctx.stage.fitScale = narrowStage(viewport.width, viewport.height) ? FIT.phone : FIT.wide;
     }
     // The shared frame's sizes (panels.ts), which the shell applies once the section's words have come.
     return { right: PANEL_RIGHT_W, left: PANEL_LEFT_W, dash: 0, rightLabel: t('Параметри') };

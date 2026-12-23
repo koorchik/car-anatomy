@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { lowLayout, PHONE_HEIGHT, PHONE_QUERY, PHONE_WIDTH, phoneLayout } from '../src/shell/phone.ts';
+import { lowLayout, narrowStage, PHONE_HEIGHT, PHONE_QUERY, PHONE_WIDTH, phoneLayout } from '../src/shell/phone.ts';
 
 const files = (dir: string, end: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -26,6 +26,11 @@ describe('the phone layout', () => {
     for (const [w, h] of [[1024, 768], [1180, 820], [1366, 657], [1440, 900]] as const) expect(phoneLayout(w, h), `${w}×${h}`).toBe(false);
     // An upright phone behind its on-screen keyboard is low, but not sideways.
     expect(lowLayout(390, 420)).toBe(false);
+  });
+
+  it('frames a long model from farther away only on an upright phone', () => {
+    // Sideways the stage is a wide, low strip: the farther framing left a car there a hundred pixels long.
+    expect([narrowStage(390, 844), narrowStage(844, 390), narrowStage(1440, 900)]).toEqual([true, false, false]);
   });
 
   it('is asked in every style sheet as the code asks it', () => {
