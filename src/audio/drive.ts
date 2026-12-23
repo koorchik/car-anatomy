@@ -86,6 +86,7 @@ function roomImpulse(ctx: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
+/** @source sound/numerics */
 export class Drive {
   private local: EngineSim;
   private config: SynthConfig;

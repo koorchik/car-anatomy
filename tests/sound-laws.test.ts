@@ -86,8 +86,11 @@ describe('A-weighting', () => {
     const curve = (f: number): number =>
       db((f4 ** 2 * f ** 4) / ((f ** 2 + f1 ** 2) * Math.sqrt((f ** 2 + f2 ** 2) * (f ** 2 + f3 ** 2)) * (f ** 2 + f4 ** 2))) + 2;
     expect(curve(100)).toBeCloseTo(-19.1, 0);
-    const answer = aWeighted(click(FS), FS);
-    for (const hz of [31.5, 100, 500, 1000, 2000, 5000]) expect(Math.abs(db(gainAt(answer, hz)) - curve(hz)), `${hz} Hz`).toBeLessThan(0.5);
+    // The designer measures at half the rate of the rest (loudness.ts).
+    for (const fs of [FS, FS / 2]) {
+      const answer = aWeighted(click(fs), fs);
+      for (const hz of [31.5, 100, 500, 1000, 2000, 5000]) expect(Math.abs(db(gainAt(answer, hz, fs)) - curve(hz)), `${hz} Hz at ${fs}`).toBeLessThan(0.5);
+    }
   });
 });
 

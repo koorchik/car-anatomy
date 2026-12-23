@@ -58,7 +58,9 @@ export const squealHz = (speed: number): number => SQUEAL_HZ[0] + ((SQUEAL_HZ[1]
  * @source sound/noise-bandwidth
  */
 const unitGain = (widthHz: number, fs: number): number => 1 / (NOISE_RMS * Math.sqrt((2 * widthHz) / fs));
+/** @source sound/noise-bandwidth */
 const bandWidth = (hz: number): number => ((Math.PI / 2) * hz) / SQUEAL_Q;
+/** @source sound/noise-bandwidth */
 const lowpassWidth = (hz: number): number => (Math.PI / (2 * Math.SQRT2)) * hz;
 
 class WheelVoice {

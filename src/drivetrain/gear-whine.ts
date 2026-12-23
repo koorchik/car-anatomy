@@ -91,6 +91,7 @@ export interface WhineSpec {
 /**
  * The whine data of a derived gearbox on its core: `gears` are the gear states in the order the manual control lists
  * them (car-load.ts manualSpec), each with its shift element.
+ * @source sound/whine-law, sound/mesh-error
  */
 export function whineSpec(box: Gearbox, core: DrivetrainCore, gears: readonly string[], clutch: number, trim: number, gearClutch?: number[]): WhineSpec {
   const teeth = new Map(box.spec.gears.map((g) => [g.id, g]));
@@ -195,6 +196,7 @@ export function holdingGear(s: DrivetrainSolver, sleeve: number, elements: Reado
  * The whine of a gear at an input torque, dB against the same gear with its teeth cut straight (negative: the helical
  * box is quieter): the meshes' powers summed at one input speed, each at its own tooth frequency, from the shift
  * matrix alone. Demonstration 5's figure; the ratio does not depend on the speed.
+ * @source sound/whine-law, sound/whine-factor
  */
 export function helixGainDb(box: Gearbox, gear: string, inputNm: number): number {
   const state = box.states.find((s) => s.name === gear);

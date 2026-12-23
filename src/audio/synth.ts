@@ -124,7 +124,7 @@ export function runnerOffsets(engine: Engine): Map<number, number> {
 /** Shortest primary pipe the offsets may leave, metres. @source sound/runner-offsets */
 const MIN_RUNNER_M = 0.1;
 
-/** @source sound/crank-events */
+/** @source sound/crank-events, sound/rotor-ports */
 export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig {
   const spec = engine.spec;
   const header = spec.exhaust.headerM;
@@ -214,7 +214,7 @@ interface Pulse {
   bright: number;
 }
 
-/** @source sound/cylinder-spread, sound/pipe */
+/** @source sound/cylinder-spread, sound/pipe, sound/pipe-losses */
 class CylinderVoice {
   readonly header: Pipe;
   readonly exhaust: Pulse = { t: 1e9, amp: 0, tau: 1, bright: 0 };
@@ -316,7 +316,7 @@ class RoadReflection {
   }
 }
 
-/** @source sound/exhaust-voicing */
+/** @source sound/exhaust-voicing, sound/pipe-losses */
 class GroupVoice {
   readonly chambers: AllPass[];
   readonly pipe: Pipe;
@@ -571,6 +571,7 @@ export class EngineSynth {
   private readonly liveKey = new Float64Array(6).fill(Number.NaN);
   private liveOff: readonly number[] | null = null;
 
+  /** @source sound/intake-voicing, sound/pipe-losses, sound/block-modes, sound/turbo-whistle, sound/blow-off, sound/pops-and-knocks, sound/listening-mix */
   constructor(cfg: SynthConfig, fs: number) {
     this.fs = fs;
     this.cfg = cfg;
@@ -662,7 +663,7 @@ export class EngineSynth {
     this.distress = Math.max(0, Math.min(1, value));
   }
 
-  /** The moment something lets go. */
+  /** The moment something lets go. @source sound/pops-and-knocks */
   bang(): void {
     this.popAmp = 1.6;
     this.popDelay = 1;
@@ -712,7 +713,13 @@ export class EngineSynth {
     this.targetGear = this.gearOnly ? GEAR_ONLY_MAKEUP : GEAR_AT[this.listenAt];
   }
 
-  /** Render one block. `left` and `right` must be the same length. */
+  /**
+   * Render one block. `left` and `right` must be the same length.
+   * @source sound/crank-events, sound/blowdown-law, sound/blowdown-size, sound/valve-events-live
+   * @source sound/wave-bend, sound/wave-steepening, sound/turbine-smoothing, sound/exhaust-voicing, sound/flow-noise
+   * @source sound/engine-scale, sound/intake-voicing, sound/block-modes, sound/machine-noise, sound/listening-mix
+   * @source sound/turbo-whistle, sound/blow-off, sound/blower-orders, sound/pops-and-knocks, sound/noise-rate
+   */
   process(left: Float32Array, right: Float32Array): void {
     const fs = this.fs;
     const dt = 1 / fs;
@@ -1016,7 +1023,7 @@ export class EngineSynth {
     }
   }
 
-  /** Opens the blow-off when the butterfly closes on boost. Once a step, by its speed, so the step's length does not matter. */
+  /** Opens the blow-off when the butterfly closes on boost. Once a step, by its speed, so the step's length does not matter. @source sound/blow-off */
   private watchThrottle(sim: EngineSim, seconds: number): void {
     const closing = (this.bovPrevThrottle - sim.throttle) / seconds;
     this.bovPrevThrottle = sim.throttle;

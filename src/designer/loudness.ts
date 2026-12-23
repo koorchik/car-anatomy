@@ -75,7 +75,7 @@ const levelDbA = (x: Float32Array, fs: number): number => {
   return 10 * Math.log10(sum / Math.max(1, heard.length - from) + 1e-15);
 };
 
-/** What the soft clip adds to a sound turned by `gain`, dB(A) against its output: all but the best scaled copy of it. */
+/** What the soft clip adds to a sound turned by `gain`, dB(A) against its output: all but the best scaled copy of it. @source sound/headroom */
 export function clipDbA(clean: Float32Array, gain: number, fs: number): number {
   if (!clean.some((v) => Math.abs(v * gain) > CLIP_FROM)) return -Infinity;
   const out = clean.map((v) => softClip(v * gain));
@@ -106,7 +106,7 @@ export function headroomGain(clean: Float32Array[], fs: number): number {
   return gain;
 }
 
-/** Level the trims count, dB, of one channel. */
+/** Level the trims count, dB, of one channel. @source sound/loudness-measure */
 const heardDb = (x: Float32Array, fs: number): number => {
   const filter = loudnessFilter(fs);
   let sum = 0;
@@ -120,7 +120,7 @@ const heardDb = (x: Float32Array, fs: number): number => {
  */
 export type Hear = (trim: number, share: number, pedal: number) => Float32Array[];
 
-/** Mean level over the loudness points, dB. */
+/** Mean level over the loudness points, dB. @source sound/loudness-measure */
 export const meanLevelDb = (hear: Hear, trim: number, fs: number): number => {
   const levels = LOUDNESS_POINTS.flatMap(([share, pedal]) => hear(trim, share, pedal).map((x) => heardDb(x, fs)));
   return levels.reduce((a, b) => a + b, 0) / levels.length;

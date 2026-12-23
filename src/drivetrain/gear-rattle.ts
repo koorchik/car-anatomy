@@ -65,6 +65,7 @@ export interface RattleSpec {
 /**
  * The loose gears of a derived gearbox on its core: every member joined to a shaft by a synchroniser or a dog that
  * carries exactly one gear (the reverse idler, joined to nothing, keeps turning with its pair).
+ * @source sound/rattle-motion
  */
 export function rattleSpec(box: Gearbox, core: DrivetrainCore): RattleSpec {
   const spec: RattleSpec = { count: 0, gear: [], shaft: [], element: [], inertia: [], gap: [] };

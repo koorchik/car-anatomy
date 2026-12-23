@@ -77,13 +77,13 @@ const shape = (p: ReductionPair, big: 0 | 1): GearShape => ({
   teeth: p.teeth[big], module: p.module, helix: big ? -p.helix : p.helix, pressureAngle: p.pressureAngle, shift: 0, faceWidth: p.faceMm,
 });
 
-/** Loaded error per newton of tangential force, µm/N, and the driving gear's pitch radius, m. */
+/** Loaded error per newton of tangential force, µm/N, and the driving gear's pitch radius, m. @source sound/whine-law */
 function meshOf(p: ReductionPair): { umPerN: number; radiusM: number } {
   const g = pairGeometry(shape(p, 0), shape(p, 1));
   return { umPerN: (STIFFNESS_RIPPLE * whineFactor(g.epsAlpha, g.epsBeta)) / (MESH_STIFFNESS * p.faceMm), radiusM: g.a.r / 1000 };
 }
 
-/** A motor's sound from its record and the two pairs of its reduction, the rotor's first. */
+/** A motor's sound from its record and the two pairs of its reduction, the rotor's first. @source sound/motor-orders, sound/motor-level, sound/whine-law */
 export function motorSoundSpec(motor: MotorAxleDef, first: ReductionPair, second: ReductionPair): MotorSoundSpec {
   const step = first.teeth[1] / first.teeth[0];
   const [one, two] = [meshOf(first), meshOf(second)];
@@ -97,7 +97,7 @@ export function motorSoundSpec(motor: MotorAxleDef, first: ReductionPair, second
   };
 }
 
-/** The motor's tones at a rotor speed, rad/s, and a torque, N·m, written into `out`. @source sound/motor-orders */
+/** The motor's tones at a rotor speed, rad/s, and a torque, N·m, written into `out`. @source sound/motor-orders, sound/motor-level, sound/whine-law */
 export function motorTones(spec: MotorSoundSpec, omega: number, nm: number, out: MotorTones): MotorTones {
   const turns = Math.abs(omega) / TAU;
   const torque = Math.abs(nm);
