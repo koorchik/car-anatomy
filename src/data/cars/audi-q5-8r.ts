@@ -47,6 +47,7 @@ export const CAR: CarRecord = {
   sources: [
     'https://www.audiblog.nl/2008/07/q5-in-detail',
     'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/',
+    'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
     'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
   ],
   unverified: [

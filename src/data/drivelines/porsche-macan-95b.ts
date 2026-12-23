@@ -32,14 +32,14 @@ export const PORSCHE_MACAN_95B: Driveline = {
   front: {
     finalDrive: { ratio: 4.686, teeth: null, kind: 'spiral-bevel' },
     device: { kind: 'open' },
-    shaft: { tubeOuterMm: 36, tubeWallMm: 6, couplingNmPerRad: null, ujoints: 0, centreBearing: false, lengthM: 0.4 },
+    shaft: { tubeOuterMm: 36, tubeWallMm: 6, couplingNmPerRad: null, ujoints: 0, centreBearing: false, lengthM: 0.42 },
     halfshaft: { diameterMm: 27, lengthM: 0.55 },
     hubRatio: null,
   },
   rear: {
     finalDrive: { ratio: 4.67, teeth: null, kind: 'hypoid' },
     device: { kind: 'open' },
-    shaft: { tubeOuterMm: 70, tubeWallMm: 2, couplingNmPerRad: null, ujoints: 2, centreBearing: true, lengthM: 1.97 },
+    shaft: { tubeOuterMm: 70, tubeWallMm: 2, couplingNmPerRad: null, ujoints: 2, centreBearing: true, lengthM: 1.93 },
     halfshaft: { diameterMm: 30, lengthM: 0.55 },
     hubRatio: null,
   },
@@ -50,15 +50,15 @@ export const PORSCHE_MACAN_95B: Driveline = {
     diffOutputs: { front: [0, 0.13, 0.345], rear: [-2.807, 0.17, 0.345] },
     propshaft: {
       points: [
-        [-0.6, 0, 0.345],
-        [-1.58, 0, 0.315],
+        [-0.64, 0, 0.345],
+        [-1.6, 0, 0.315],
         [-2.567, 0, 0.345],
       ],
     },
     frontShaft: {
       points: [
-        [-0.51, 0.16, 0.335],
-        [-0.12, 0.112, 0.345],
+        [-0.54, 0.17, 0.335],
+        [-0.12, 0.118, 0.345],
       ],
     },
   },

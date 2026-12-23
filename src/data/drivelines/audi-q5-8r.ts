@@ -14,7 +14,8 @@
 //
 // Estimated: the way the side shaft runs, two points, 7.2° off the car's axis, between the unit behind the box and the pinion
 // behind the front axle; the inner joints on the wheels' line (the crown wheel stands behind the axle in the drawing); the
-// propshaft; every shaft's size; one wheel with its 235/65 R17 tyre of 1.4 kg·m².
+// propshaft, whose first point is the unit's middle, 14 cm behind the back wall of the reconstructed gearbox; every
+// shaft's size; one wheel with its 235/65 R17 tyre of 1.4 kg·m².
 
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
 
@@ -27,14 +28,14 @@ export const AUDI_Q5_8R: Driveline = {
   front: {
     finalDrive: { ratio: 4.66, teeth: null, kind: 'spiral-bevel' },
     device: { kind: 'open' },
-    shaft: { tubeOuterMm: 36, tubeWallMm: 6, couplingNmPerRad: null, ujoints: 0, centreBearing: false, lengthM: 0.4 },
+    shaft: { tubeOuterMm: 36, tubeWallMm: 6, couplingNmPerRad: null, ujoints: 0, centreBearing: false, lengthM: 0.42 },
     halfshaft: { diameterMm: 27, lengthM: 0.55 },
     hubRatio: null,
   },
   rear: {
     finalDrive: { ratio: 4.66, teeth: null, kind: 'hypoid' },
     device: { kind: 'open' },
-    shaft: { tubeOuterMm: 70, tubeWallMm: 2, couplingNmPerRad: null, ujoints: 2, centreBearing: true, lengthM: 1.97 },
+    shaft: { tubeOuterMm: 70, tubeWallMm: 2, couplingNmPerRad: null, ujoints: 2, centreBearing: true, lengthM: 1.93 },
     halfshaft: { diameterMm: 27, lengthM: 0.55 },
     hubRatio: null,
   },
@@ -45,15 +46,15 @@ export const AUDI_Q5_8R: Driveline = {
     diffOutputs: { front: [0, 0.13, 0.335], rear: [-2.807, 0.17, 0.335] },
     propshaft: {
       points: [
-        [-0.6, 0, 0.335],
-        [-1.58, 0, 0.305],
+        [-0.64, 0, 0.335],
+        [-1.6, 0, 0.305],
         [-2.567, 0, 0.335],
       ],
     },
     frontShaft: {
       points: [
-        [-0.51, 0.16, 0.325],
-        [-0.12, 0.112, 0.335],
+        [-0.54, 0.17, 0.325],
+        [-0.12, 0.118, 0.335],
       ],
     },
   },

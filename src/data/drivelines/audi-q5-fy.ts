@@ -15,8 +15,10 @@
 // the 0.2 s Audi gives that car for the whole way back in, the shaft's run-up included; the pedal and slip at which the axle
 // is wanted are DECOUPLE_ESTIMATE's.
 //
-// The final drive, 5.302, is the data sheet's one figure, and both axles must have it: the dog goes in only if the shaft can
-// be brought to the wheels' speed (checkAxles). Estimated: the joints and the propshaft's way, every shaft's size, the wheel.
+// The final drive, 5.302, is the data sheet's one figure. It is written for the front axle, and the rear one's is our
+// reading of it: the dog goes in only if the shaft can be brought to the wheels' speed (checkAxles). Estimated: the joints
+// and the propshaft's way, from the coupling's middle 14 cm behind the back wall of the reconstructed gearbox; every
+// shaft's size, the wheel.
 
 import { DECOUPLE_ESTIMATE } from '../../drivetrain/control/coupling.ts';
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
@@ -40,7 +42,7 @@ export const AUDI_Q5_FY: Driveline = {
   rear: {
     finalDrive: { ratio: 5.302, teeth: null, kind: 'hypoid' },
     device: { kind: 'open' },
-    shaft: { tubeOuterMm: 63.5, tubeWallMm: 1.8, couplingNmPerRad: null, ujoints: 2, centreBearing: true, lengthM: 1.98 },
+    shaft: { tubeOuterMm: 63.5, tubeWallMm: 1.8, couplingNmPerRad: null, ujoints: 2, centreBearing: true, lengthM: 1.94 },
     halfshaft: { diameterMm: 27, lengthM: 0.55 },
     hubRatio: null,
   },
@@ -51,8 +53,8 @@ export const AUDI_Q5_FY: Driveline = {
     diffOutputs: { front: [0, 0.13, 0.335], rear: [-2.82, 0.17, 0.335] },
     propshaft: {
       points: [
-        [-0.6, 0, 0.335],
-        [-1.59, 0, 0.305],
+        [-0.64, 0, 0.335],
+        [-1.61, 0, 0.305],
         [-2.58, 0, 0.335],
       ],
     },
@@ -72,6 +74,8 @@ export const AUDI_Q5_FY: Driveline = {
     'link.coupling.decouple',
     'front.shaft',
     'front.halfshaft',
+    'front.finalDrive.kind',
+    'rear.finalDrive',
     'rear.shaft',
     'rear.halfshaft',
     'wheelInertia',
