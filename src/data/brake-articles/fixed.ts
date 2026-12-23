@@ -1,8 +1,17 @@
-// The page of the fixed caliper, on the Porsche 718 Cayman GT4 (docs/research/brakes.md §2 and §5). Its English is
-// src/i18n/en/brakes-fixed.ts.
+// The page of the fixed caliper, on the Porsche 718 Cayman GT4 (docs/research/brakes.md §2 and §5). The car stands on its
+// ceramic discs, an option; the iron ones it came with are the record's `options`. Porsche's press kit of the GT4 RS says
+// why its iron discs are dimpled, what its ducts are for and what the ceramic ones are good at, and speaks of the sister
+// model alone. That the first stop is the same on both is the model's (docs/brake-model.md): the tyres hold less than either
+// brake can give. Its English is src/i18n/en/brakes-fixed.ts.
 
+import type { DiscBrake } from '../../brakes/spec.ts';
 import { t } from '../../i18n/t.ts';
+import { brakesOf } from '../brake-records.ts';
 import type { BrakeArticle } from '../brakes.ts';
+import { millimetres } from './figures.ts';
+
+const RECORD = brakesOf('porsche-718-cayman-gt4')!;
+const [CERAMIC, IRON] = [RECORD.spec, RECORD.options.find((o) => o.id === 'iron')!.spec].map((s) => ({ front: s.front as DiscBrake, rear: s.rear as DiscBrake })) as [Record<'front' | 'rear', DiscBrake>, Record<'front' | 'rear', DiscBrake>];
 
 export const FIXED_ARTICLE: BrakeArticle = {
   lead: () => t('Скоба прикручена до кулака намертво, а поршні стоять з обох боків диска. Коли водій тисне педаль, вони одночасно притискають обидві колодки.'),
@@ -18,23 +27,31 @@ export const FIXED_ARTICLE: BrakeArticle = {
     () => t('рідина біля диска тече довшими каналами й гріється з обох боків'),
     () => t('дорожча й складніша за плаваючу'),
   ],
-  car: () => t('Спереду GT4 має моноблочні скоби на шість поршнів, ззаду на чотири. Диски перфоровані: чавунне кільце сидить на алюмінієвій маточині й росте від тепла вільно. За доплату Porsche ставила карбон-керамічні диски, приблизно вдвічі легші.'),
-  facts: () => [
-    [t('Передні диски'), t('{size} мм, 6 поршнів', { size: '380 × 34' })],
-    [t('Задні диски'), t('{size} мм, 4 поршні', { size: '380 × 30' })],
-    [t('Карбон-кераміка (PCCB)'), t('{front} мм спереду, {rear} мм ззаду', { front: '410 × 36', rear: '390 × 32' })],
-    [t('Привід гальм'), t('вакуумний підсилювач, два контури')],
+  why: () => t('На цьому авто видно і саму нерухому скобу, і те, як важко поділити силу між осями: свої гальма воно отримало від 911 GT3, а в того двигун іще далі позаду.'),
+  car: () => t('Спереду стоять моноблочні скоби на шість поршнів, ззаду на чотири. Диски перфоровані й складені: терте кільце сидить на алюмінієвій маточині й росте від тепла вільно. На моделі стоїть карбон-кераміка (PCCB). Porsche ставила її за доплату, а стандартні диски GT4 чавунні.'),
+  more: [
+    {
+      title: () => t('Чавун чи кераміка: перший стоп однаковий'),
+      text: () =>
+        t('Керамічні диски більші: {cf} проти {if} мм спереду й {cr} проти {ir} мм ззаду. Але з холодними гальмами авто зупиняється за ту саму відстань, бо обидва комплекти здатні заблокувати колеса, і межу ставлять шини. Різниця в іншому. Керамічний диск, за словами Porsche, важить приблизно вдвічі менше й найкраще тримає гальмування під тривалим навантаженням. Тепла за один стоп він отримує стільки ж, а маси в ньому менше, тож і гріється він сильніше: це за нашим розрахунком.', {
+          cf: millimetres(CERAMIC.front.outerM), if: millimetres(IRON.front.outerM), cr: millimetres(CERAMIC.rear.outerM), ir: millimetres(IRON.rear.outerM),
+        }),
+    },
+    {
+      title: () => t('Лунки й повітроводи GT4 RS'),
+      text: () =>
+        t('Це вже сестринська модель, 718 Cayman GT4 RS. Спереду в неї чавунні диски 408 мм, і на них не наскрізні отвори, а лунки. Porsche пояснює, що вони так само чистять колодки, а диск із ними витримує вищу температуру. Два повітроводи NACA в капоті спрямовують повітря до передніх гальм, щоб ті витримували тривале навантаження на треку.'),
+    },
   ],
   verify: () => t('Porsche не публікує ні розподілу сили між осями, ні діаметрів поршнів, а інші джерела щодо поршнів розходяться. Тому розподіл тут — наш розрахунок.'),
   others: [
     () => t('Porsche 911 GT3 991.2: від нього GT4 отримав свої гальма'),
-    () => t('Porsche 718 Cayman GT4 RS: спереду чавунні диски 408 мм із лунками замість наскрізних отворів'),
+    () => t('Porsche 718 Cayman GT4 RS: шість поршнів спереду й чотири ззаду, як у GT4, але більші передні диски'),
   ],
+  seeAlso: [],
   sources: [
-    'https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF',
-    'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
     'https://newsroom.porsche.com/dam/jcr:025790c8-dd18-4c32-a87f-eeaaa9c09113/PAG-718-cayman-gt4-rs-EN.pdf',
-    'https://www.auto-motor-und-sport.de/test/porsche-718-cayman-gt4-bremsentest/',
     'https://www.ecfr.gov/current/title-49/section-571.135',
   ],
+  secondary: [],
 };

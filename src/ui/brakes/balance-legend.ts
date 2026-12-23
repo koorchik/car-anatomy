@@ -7,14 +7,14 @@ import type { OverlayLayer } from '../../scene/driveline/overlays.ts';
 /** The layers a braking car fills; the shafts and the yaw stay out. */
 const LAYERS: readonly OverlayLayer[] = ['forces', 'circles', 'loads', 'slip', 'heat'];
 
-const line = (kind: string, text: string): string => `<li><i class="brk-key" data-line="${kind}" aria-hidden="true"></i>${text}</li>`;
+const line = (kind: string, text: string, id = ''): string => `<li${id && ` id="${id}"`}><i class="brk-key" data-line="${kind}" aria-hidden="true"></i>${text}</li>`;
 const swatch = ({ shape, color, text }: LegendItem): string => `<li><i class="brk-key" data-shape="${shape}" style="--c:${color}" aria-hidden="true"></i>${text}</li>`;
 
 export const balanceLegendHtml = (): string => `<h3>${t('Лінії графіка')}</h3>
     <ul class="brk-legend">
       ${line('ideal', t('ідеальний розподіл: обидві осі віддають однакову частку зчеплення'))}
       ${line('split', t('скільки дають гальма цього авто'))}
-      ${line('twin', t('ідеальна крива авто, з якого взято гальма'))}
+      ${line('twin', t('ідеальна крива авто, з якого взято гальма'), 'brk-legend-twin')}
       ${line('edge', t('межа передніх шин (праворуч) і задніх (угорі) на цій дорозі'))}
       ${line('asked', t('зараз: скільки сили просять гальма'))}
       ${line('given', t('скільки її дають шини, коли колесо заблоковано'))}
