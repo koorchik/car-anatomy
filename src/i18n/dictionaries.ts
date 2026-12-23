@@ -85,6 +85,8 @@ export const DICTIONARIES = {
   'brakes-corner': { module: 'src/i18n/en/brakes-corner.ts', load: () => import('./en/brakes-corner.ts').then((m) => m.BRAKES_CORNER_EN) },
   /** The part cards of a drum brake (src/scene/brakes/drum-parts.ts), for every chunk that shows DrumBrakeModel. */
   'brake-drum': { module: 'src/i18n/en/brake-drum.ts', load: () => import('./en/brake-drum.ts').then((m) => m.BRAKE_DRUM_EN) },
+  /** The part cards of the brake hydraulics (src/scene/brakes/hydraulic-parts.ts), for every chunk that shows HydraulicsModel. */
+  'brake-hydraulics': { module: 'src/i18n/en/brake-hydraulics.ts', load: () => import('./en/brake-hydraulics.ts').then((m) => m.BRAKE_HYDRAULICS_EN) },
 } satisfies Record<string, DictionaryModule>;
 
 export type DictionaryName = keyof typeof DICTIONARIES;
