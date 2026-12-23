@@ -7,12 +7,13 @@
 // always driven and comes first; along the car, in front or behind, its gearbox may turn either axle or both. An electric
 // donor has motors and no gearbox: a motor on either axle or on both, and nothing between them. No DOM, no text.
 
-import type { AxleName } from '../../drivetrain/awd-car.ts';
+import type { AxleName, CouplingPlace } from '../../drivetrain/awd-car.ts';
 import { TWIN_CLUTCH_MAX_SHARE } from '../../drivetrain/control/vectoring.ts';
 import type { AxleDevice, DrivenAxles, Driveline } from '../../drivetrain/driveline-record.ts';
 import { HELICAL_TBR_ESTIMATE } from '../../drivetrain/final-drive.ts';
 import {
-  AXLE_DEVICE_IDS, CENTRE_DEVICES, COUPLING_MODES, DRIVE_CLASSES, DRIVEN_AXLES, drives, hangsOnCoupling, hasCentreGears, hasDog, onAxle, twinClutchAxle,
+  AXLE_DEVICE_IDS, CENTRE_DEVICES, COUPLING_MODES, COUPLING_PLACES, DRIVE_CLASSES, DRIVEN_AXLES, drives, hangsOnCoupling, hasCentreGears, hasDog, hasSetCoupling, onAxle, otherAxle,
+  twinClutchAxle,
   type AxleDeviceId, type DesignKey, type DriveClass, type DrivelineDesign, type FlagKey, type NumberKey,
 } from './design.ts';
 import { donorOf, type Donor } from './donors.ts';
@@ -63,6 +64,15 @@ export const classOptions = (donor: Donor): readonly DriveClass[] => (donor.kind
 /** The axles that may come first ahead of a coupling or a dog. */
 export const primaryOptions = (donor: Donor): readonly AxleName[] => (donor.kind === 'engine' && donor.transverse ? ['front'] : ['front', 'rear']);
 
+/** The end of the car the donor's gearbox stands at; null for motors. */
+const gearboxAxle = (donor: Donor): AxleName | null => (donor.kind === 'motors' ? null : donor.car.mount.position === 'front' ? 'front' : 'rear');
+
+/** Behind a gearbox along the car, the axle at the gearbox's own end can only be hung right there, on its output. */
+const hangsAtGearbox = (d: DrivelineDesign, donor: Donor): boolean => donor.kind === 'engine' && !donor.transverse && otherAxle(d.primary) === gearboxAxle(donor);
+
+/** Where the coupling of a hung-on axle stands: the field, but for the axle at the gearbox. */
+export const placeOf = (d: DrivelineDesign): CouplingPlace => (hangsAtGearbox(d, donorOf(d.donor)) ? 'gearbox' : d.couplingPlace);
+
 /** What an axle may have between its wheels: two clutches only on the axle hung on the other one. */
 export function deviceOptions(d: DrivelineDesign, axle: AxleName): readonly AxleDeviceId[] {
   if (donorOf(d.donor).kind === 'motors') return ['open', 'plate', 'helical', 'torsen', 'locked'];
@@ -72,7 +82,7 @@ export function deviceOptions(d: DrivelineDesign, axle: AxleName): readonly Axle
 
 /** Figures of a part the donor does not have, where a visitor who fits it starts [our choices, typical of the kind]. */
 const FITTED = {
-  centreSplit: 0.5, lockPlus: 0.2, lockMinus: 0.2, centrePreload: 0, centreViscous: 40, centreClutchNm: 0, couplingNm: 1000, couplingLagS: 0.1, couplingMode: 'predictive', overspeed: 0,
+  centreSplit: 0.5, lockPlus: 0.2, lockMinus: 0.2, centrePreload: 0, centreViscous: 40, centreClutchNm: 0, couplingNm: 1000, couplingLagS: 0.1, couplingMode: 'predictive', overspeed: 0, couplingPlace: 'axle',
   lockDrive: 0.3, lockCoast: 0.3, preload: 0, tbr: HELICAL_TBR_ESTIMATE, clutchNm: 1500, stage: 0.1, motorNm: 250, motorKw: 150,
 } as const;
 
@@ -138,6 +148,8 @@ function designOf(own: Driveline, donor: Donor): DrivelineDesign {
     couplingLagS: coupling?.lagS ?? f.couplingLagS,
     couplingMode: coupling?.control ?? f.couplingMode,
     overspeed: link?.kind === 'coupling' ? link.overspeed : twin?.kind === 'twin-clutch' ? twin.overspeed : f.overspeed,
+    couplingPlace: (link?.kind === 'coupling' && link.place) || f.couplingPlace,
+    decoupler: link?.kind === 'coupling' && link.decoupler !== undefined,
     deviceF: front.id, deviceR: rear.id,
     lockDriveF: front.lockDrive, lockDriveR: rear.lockDrive,
     lockCoastF: front.lockCoast, lockCoastR: rear.lockCoast,
@@ -197,6 +209,14 @@ export function applies(d: DrivelineDesign, key: DesignKey): boolean {
       return hangsOnCoupling(d) && d.couplingMode !== 'viscous';
     case 'overspeed':
       return (hangsOnCoupling(d) && d.couplingMode !== 'viscous') || twinClutchAxle(d) !== null;
+    case 'couplingPlace': {
+      const donor = donorOf(d.donor);
+      return hasSetCoupling(d) && donor.kind === 'engine' && !donor.transverse && !hangsAtGearbox(d, donor);
+    }
+    // Any tie between the wheels of the cut axle, or hub gears, would turn its case all the same, and an axle geared
+    // ahead could not be brought up to its wheels (awd.ts checkAxles).
+    case 'decoupler':
+      return hasSetCoupling(d) && onAxle(d, 'device', otherAxle(d.primary)) === 'open' && d.hub === 1 && d.overspeed === 0;
     case 'deviceF':
     case 'deviceR':
       return drives(d, axle);
@@ -233,13 +253,13 @@ export function applies(d: DrivelineDesign, key: DesignKey): boolean {
 
 /** The fields in the order they are settled: what a field's options or limits read stands before it. */
 const ORDER: readonly DesignKey[] = [
-  'driven', 'cls', 'primary', 'dogEngaged', 'centreDevice', 'centreSplit', 'centreLock', 'lockPlus', 'lockMinus', 'deviceF', 'deviceR', 'couplingMode', 'couplingNm', 'couplingLagS',
+  'driven', 'cls', 'primary', 'dogEngaged', 'centreDevice', 'centreSplit', 'centreLock', 'lockPlus', 'lockMinus', 'deviceF', 'deviceR', 'couplingMode', 'couplingPlace', 'couplingNm', 'couplingLagS',
   'centrePreload', 'centreViscous', 'centreClutchNm', 'overspeed', 'lockDriveF', 'lockDriveR', 'lockCoastF', 'lockCoastR', 'preloadF', 'preloadR', 'tbrF', 'tbrR', 'clutchNmF', 'clutchNmR',
-  'stageF', 'stageR', 'edl', 'brakeVectoring', 'low', 'hub', 'motorNmF', 'motorNmR', 'motorKwF', 'motorKwR', 'cgHeightM',
+  'stageF', 'stageR', 'edl', 'brakeVectoring', 'low', 'hub', 'decoupler', 'motorNmF', 'motorNmR', 'motorKwF', 'motorKwR', 'cgHeightM',
 ];
 export const DESIGN_KEYS: readonly DesignKey[] = ['donor', ...ORDER];
 
-const FLAGS: ReadonlySet<DesignKey> = new Set<FlagKey>(['dogEngaged', 'centreLock', 'edl', 'brakeVectoring']);
+const FLAGS: ReadonlySet<DesignKey> = new Set<FlagKey>(['dogEngaged', 'centreLock', 'edl', 'brakeVectoring', 'decoupler']);
 
 /** The values a choice may take in this design; null for a number or a flag. */
 export function optionsOf(d: DrivelineDesign, key: DesignKey): readonly string[] | null {
@@ -255,6 +275,8 @@ export function optionsOf(d: DrivelineDesign, key: DesignKey): readonly string[]
       return CENTRE_DEVICES;
     case 'couplingMode':
       return COUPLING_MODES;
+    case 'couplingPlace':
+      return COUPLING_PLACES;
     case 'deviceF':
     case 'deviceR':
       return deviceOptions(d, key === 'deviceF' ? 'front' : 'rear');

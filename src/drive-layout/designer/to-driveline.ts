@@ -5,15 +5,18 @@
 
 import type { AxleName, CentreDef } from '../../drivetrain/awd-car.ts';
 import type { CouplingDef } from '../../drivetrain/control/coupling.ts';
+import { DECOUPLE_ESTIMATE } from '../../drivetrain/decouple-estimates.ts';
 import { THROUGH_SHAFT, type AxleDevice, type DrivenAxle, type Driveline, type InterAxleLink } from '../../drivetrain/driveline-record.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { laneDriveline } from '../k2-lanes.ts';
-import { factoryDesign, isFactory, twinClutchShare } from './constraints.ts';
+import { applies, factoryDesign, isFactory, placeOf, twinClutchShare } from './constraints.ts';
 import { drives, hasDog, onAxle, otherAxle, twinClutchAxle, type DrivelineDesign } from './design.ts';
 import { donorOf, type Donor } from './donors.ts';
 
 /** Lag of two clutches on an axle that had none, s: the Focus RS's figure, an estimate there too. */
 const TWIN_LAG_S = 0.06;
+/** The halfshaft a dog cuts on an axle that had none: the right one, as in the Audi Q5. */
+const CUT_SIDE = 'right';
 /** Highest speed of a motor on an axle that had none, rpm: the donor's other one's. */
 const MOTOR_RPM = 18000;
 
@@ -63,15 +66,15 @@ function linkOf(d: DrivelineDesign, donor: Donor): InterAxleLink {
   }
   // What the donor's own coupling does besides (a clamp that fades with speed, one that opens on the brakes) stays its own.
   const { decouple, letGo, ...rest } = own?.kind === 'coupling' ? own.coupling : ({} as Partial<CouplingDef>);
-  // The halfshaft that lets its axle go is that axle's, under an open differential and with both shafts turning alike: with
-  // a lock between its wheels, hub gears or an axle geared ahead it is whole, as the core refuses it there.
-  const kept = own?.kind === 'coupling' && own.primary === d.primary ? own : null;
-  const cut = kept?.decoupler && onAxle(d, 'device', otherAxle(d.primary)) === 'open' && d.hub === 1 && d.overspeed === 0 ? kept.decoupler : undefined;
-  // A small coupling brings the shaft up with all it holds. An axle on whole halfshafts can only be let go of.
-  const rule = cut && decouple ? { decouple: { ...decouple, syncNm: Math.min(decouple.syncNm, d.couplingNm) } } : letGo && !cut ? { letGo } : {};
+  // Where the design cannot have a cut halfshaft (applies) its field says nothing.
+  const cut = d.decoupler && applies(d, 'decoupler') ? ((own?.kind === 'coupling' && own.primary === d.primary && own.decoupler) || CUT_SIDE) : undefined;
+  // A small coupling brings the shaft up with all it holds. An axle on whole halfshafts can only be let go of, by the same thresholds.
+  const { syncNm, ...thresholds } = decouple ?? DECOUPLE_ESTIMATE;
+  const rule = cut ? { decouple: { ...thresholds, syncNm: Math.min(syncNm, d.couplingNm) } } : letGo ? { letGo } : decouple ? { letGo: thresholds } : {};
+  const place = placeOf(d);
   return {
     kind: 'coupling', primary: d.primary, coupling: { ...rest, maxNm: d.couplingNm, lagS: d.couplingLagS, control: d.couplingMode, ...rule }, overspeed: d.overspeed,
-    ...(kept?.place ? { place: kept.place } : {}), ...(cut ? { decoupler: cut } : {}),
+    ...(place === 'gearbox' ? { place } : {}), ...(cut ? { decoupler: cut } : {}),
   };
 }
 
