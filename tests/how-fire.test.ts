@@ -8,6 +8,7 @@ import { chamberOf, pistonTravel, RAY_COUNT, wallDistances } from '../src/combus
 import { flameOf, newFlame, raySolidAngle } from '../src/combustion/flame.ts';
 import { knockOf } from '../src/combustion/knock.ts';
 import { cyclePhase } from '../src/engine/kinematics.ts';
+import { G } from '../src/shared/units.ts';
 import { FireCycles, inwards } from '../src/ui/how/fire-cycles.ts';
 import { DROP, HowLive } from '../src/ui/how/live.ts';
 import { HOW_CAR, HOW_STEPS } from '../src/ui/how/steps.ts';
@@ -23,6 +24,8 @@ const { enclosedVolume } = await import('../src/scene/cylinder/flame-shape.ts');
 const { momentAt, newMoment } = await import('../src/scene/cylinder/moment.ts');
 const { SoundLevel } = await import('../src/shell/sound-level.ts');
 const { simplified } = await import('../src/ui/how/about.ts');
+const { howFigures } = await import('../src/ui/how/figures.ts');
+const { PushArrow } = await import('../src/scene/car/push-arrow.ts');
 const { HowFire } = await import('../src/ui/how/fire.ts');
 const { drawnTriangles, FIRE_ROOM, PHONE_TRIANGLES } = await import('../src/ui/how/places.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
@@ -62,6 +65,20 @@ describe('the cycles of the drops', () => {
       expect(cycles.thickness(r)).toBeLessThanOrEqual(1);
     }
     expect(cycles.pick(0.5)!.sums.peakPressure / whole.sums.peakPressure).toBeCloseTo(0.5, 1);
+  });
+
+  it('push and burn as the words of the steps and «Where the numbers come from» have it', () => {
+    const f = howFigures();
+    expect(cycles.most / (f.mass * G) / f.carsOnPiston).toBeCloseTo(1, 1);
+    // From a hundredth to nine tenths of the charge: the words leave out the spark's own first kernel.
+    const m = newMoment();
+    const burnt = (share: number): number => {
+      let angle: number = whole.operating.spark;
+      while (momentAt(whole, angle, m).burnt < share) angle += 0.1;
+      return angle;
+    };
+    const ms = ((burnt(0.9) - burnt(0.01)) / (6 * whole.operating.speed)) * 1000;
+    expect(Math.abs(ms / f.burn - 1)).toBeLessThan(0.15);
   });
 
   it('are what «About the route» says of them', () => {
@@ -106,12 +123,21 @@ const pistonIn = (toBore: THREE.Matrix4): THREE.Box3 => {
 };
 
 describe('the fire in the bore', () => {
-  it('waits for its first cycle, and the engine draws its own gas until then', () => {
-    fire.show(true);
-    expect(fire.ready).toBe(false);
-    expect(fire.inside.group.visible).toBe(false);
-    expect(fire.update(0, 1)).toBeNull();
+  it('waits for its first cycle and its shaders, and the engine draws its own gas until then', async () => {
+    const waits = (): void => {
+      fire.show(true);
+      expect(fire.ready).toBe(false);
+      expect(fire.inside.group.visible).toBe(false);
+      expect(fire.update(0, 1)).toBeNull();
+    };
+    waits();
     for (const _ of fire.cycles.work());
+    waits();
+    const made: THREE.Object3D[] = [];
+    await fire.compile((part) => Promise.resolve(made.push(part)));
+    // The gas with all in it, and both kinds of valves in glass, which wait out of sight.
+    expect(made[0]).toBe(fire.inside.group);
+    expect(made.slice(1).map((o) => [o.userData.part, o.visible])).toEqual([['valveIn', false], ['valveEx', false]]);
     fire.show(true);
     expect(fire.inside.group.visible).toBe(true);
   });
@@ -132,6 +158,12 @@ describe('the fire in the bore', () => {
         const place = mesh.geometry.getAttribute('position').clone().applyMatrix4(mesh.matrixWorld);
         const drawn = enclosedVolume(place.array, mesh.geometry.getIndex()!.array as Uint16Array) / 1000;
         expect(Math.abs(drawn / volume - 1), `${angle}° of ${drop}`).toBeLessThan(0.03);
+        // And by the gas alone, whatever the rays say: a flame holds all the burnt gas (as much hotter, as much
+        // larger) and the charge it has swallowed but not burnt yet, a few parts in a hundred of the cylinder.
+        const hot = m.burnt * m.burntTemperature;
+        const burntGas = (m.volume * hot) / (hot + (1 - m.burnt) * m.freshTemperature);
+        expect(drawn, `${angle}° of ${drop}`).toBeGreaterThan(0.97 * burntGas);
+        expect(drawn, `${angle}° of ${drop}`).toBeLessThan(burntGas + 0.04 * m.volume);
         seen++;
       }
     }
@@ -173,6 +205,22 @@ describe('the fire in the bore', () => {
     expect(stand(450)).toBeLessThan(0.01);
   });
 
+  it('has no stub of an arrow left while the gas hardly pushes', () => {
+    const anchor = engineModel.systemsAnchors().cylinders.find((c) => c.n === front.n)!;
+    const arrow = new PushArrow(engine, front, anchor);
+    arrow.show(true);
+    const [shafts] = anchor.frame.children.slice(-2) as THREE.InstancedMesh[];
+    const at = new THREE.Matrix4();
+    const drawnAt = (angle: number): boolean[] => {
+      arrow.update(frame.engine.theta, stand(angle));
+      return [0, 1].map((i) => (shafts!.getMatrixAt(i, at), at.determinant() !== 0));
+    };
+    // The exhaust and the intake: the rim goes with the arrow itself. The end of the compression and the burning have both.
+    for (const angle of [220, 300, 350, 450, 600]) expect(drawnAt(angle), `${angle}`).toEqual([false, false]);
+    for (const angle of [-20, 16, 90]) expect(drawnAt(angle), `${angle}`).toEqual([true, true]);
+    arrow.dispose();
+  });
+
   it('takes one cylinder of the engine and gives it back', () => {
     const own = (): number => {
       let n = 0;
@@ -193,7 +241,7 @@ describe('the fire in the bore', () => {
 
 describe('the first two steps with the fire', () => {
   const jobs: Array<() => boolean> = [];
-  const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
+  const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} }, info: { programs: [] }, compileAsync: () => Promise.resolve() }, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
   const idle = { add: (job: () => boolean) => (jobs.push(job), () => void jobs.splice(jobs.indexOf(job), 1)) };
   const time = { frozen: null, clock: () => {} };
   const ctx = { stage, idle, time, view: { mode: 'xray' }, audio: { snapshot: null } };
@@ -224,6 +272,22 @@ describe('the first two steps with the fire', () => {
     await vi.waitFor(() => expect(jobs.length).toBe(1));
     while (!jobs[0]!());
     expect(scene.fire!.cycles.pick(0.7)).not.toBe(scene.fire!.cycles.pick(0.75));
+  });
+
+  it('draw the arrow in the views that show the piston it stands on', () => {
+    const arrows = (): number => {
+      let n = 0;
+      scene.model.group.traverseVisible((o) => void ((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).instanceColor && !o.userData.part && n++));
+      return n;
+    };
+    scene.show(step('piston'), 0);
+    const shown = arrows();
+    ctx.view.mode = 'solid';
+    scene.setView('solid');
+    expect(arrows()).toBe(shown - 2);
+    ctx.view.mode = 'xray';
+    scene.setView('xray');
+    expect(arrows()).toBe(shown);
   });
 
   it.each(['fuel', 'piston'])('keep step %s within the phone’s calls and triangles at every place of the cycle', (id) => {

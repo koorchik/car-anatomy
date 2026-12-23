@@ -22,9 +22,9 @@ const FILLING = 0.95;
 const AIR_PER_FUEL = 14.7 * 0.9;
 /** Petrol, g/mL: the middle of EN 228's 0.720-0.775. */
 const PETROL_G_PER_ML = 0.75;
-/** Crank degrees from the spark's first flame to nine tenths burnt, and the revs they are read at: the plan's prototype. */
+/** Crank degrees from the spark's first flame to nine tenths burnt, and the revs they are read at: the plan's prototype. The same test holds it beside the cycle shown. */
 const BURN = { angle: Degrees(37), at: Rpm(3000) };
-/** Peak pressure on the piston at full throttle: the same prototype. */
+/** Peak pressure on the piston at full throttle: the same prototype. The cycle the first two steps show has 67 (tests/how-fire.test.ts). */
 const PEAK = BarGauge(65);
 /** A road tyre's pressure, an estimate for this car. */
 export const TYRE_PRESSURE = BarGauge(2.2);
