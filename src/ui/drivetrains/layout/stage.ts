@@ -14,7 +14,7 @@ import { t } from '../../../i18n/t.ts';
 import { toScene } from '../../../scene/car/car-frame.ts';
 import { drawCalls } from '../../../scene/car/detail.ts';
 import { DrivelineModel } from '../../../scene/driveline/model.ts';
-import { DrivelineOverlays, OVERLAY_LAYERS, overlayRoom, type OverlayLayer } from '../../../scene/driveline/overlays.ts';
+import { DrivelineOverlays, OVERLAY_LAYERS, overlayRoom, type OverlayGain, type OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import { hasEngine, type CarPlan } from '../../../scene/driveline/plan.ts';
 import type { PartDictionary } from '../../../scene/parts-registry.ts';
 import type { Stage } from '../../../scene/stage.ts';
@@ -256,6 +256,11 @@ export class LayoutStage {
   /** Friction power that lights a brake disc fully, W; null: a hard stop's, which the overlays start with. */
   setBrakeScale(fullW: number | null): void {
     this.car.brakeFullW = fullW ?? BRAKE_FULL_W;
+  }
+
+  /** Draws the tyres' forces and the yaw arc larger than the other scenes have them; null: as they do. */
+  setGain(gain: OverlayGain | null): void {
+    this.overlays.setGain(gain);
   }
 
   setView(view: ViewMode): void {

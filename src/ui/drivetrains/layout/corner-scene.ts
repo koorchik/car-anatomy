@@ -26,6 +26,8 @@ import { drawCalls } from '../../../scene/car/detail.ts';
 import { GhostCars, type GhostPlace } from '../../../scene/driveline/ghost-cars.ts';
 import { onGround, TurnGround, WheelTrails } from '../../../scene/driveline/turn-ground.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
+import { gainScale, OVERLAY_LEGEND } from '../../../scene/driveline/overlay-legend.ts';
+import type { OverlayGain } from '../../../scene/driveline/overlays.ts';
 import { M } from '../../../scene/driveline/train.ts';
 import { POWER } from '../../../scene/palette.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
@@ -51,6 +53,9 @@ const READABLE = 0.3;
 const SETTLE_MS = 350;
 /** The figures follow at this pace, s. */
 const FIGURES_EVERY = 0.1;
+/** The friction circles and the yaw arc are what this scene is about, and the car stands farther off than elsewhere: the
+ *  largest circle comes to some 1.3 m across, which still keeps clear of the next wheel's. */
+const GAIN: OverlayGain = { forces: 2.5, yaw: 3 };
 /** The most cars round one circle. */
 const SLOTS = [0, 1, 2] as const;
 /** From behind the car and the outside of the turn, high: the circle runs up the picture past the page's title. */
@@ -149,6 +154,8 @@ export class CornerScene implements LayoutScene {
   private colours: Record<LaunchLane, string> | null = null;
   private cg: Vec3 = [0, 0, 0];
   private readonly spot = new THREE.Vector3();
+  /** What the camera frames the scene about, before it turns with the circle. */
+  private readonly centre = new THREE.Vector3();
   private readonly grips = [newAxleGrip(), newAxleGrip()] as const;
 
   dash(): string {
@@ -227,6 +234,7 @@ export class CornerScene implements LayoutScene {
     this.compare = 'drives';
     this.colours ??= laneColours(host.el('dlp-corner-chart'));
     ctx.stage.setGround({ y: GROUND_Y });
+    this.enlarge(GAIN);
     this.top = false;
     this.lookFrom(false);
     this.ask(0);
@@ -248,6 +256,7 @@ export class CornerScene implements LayoutScene {
     ctx.status.card('dlp-corner').show(false);
     this.clear();
     this.room.frame(ctx.stage, null);
+    this.enlarge(null);
     stage.setRoad(null);
     stage.model.setBodyPose(0, 0, [0, 0, 0]);
     stage.model.steerWheels(0);
@@ -411,6 +420,15 @@ export class CornerScene implements LayoutScene {
     this.chart.set({ sampleS: records[0]!.sampleS, samples, lines: [...lines.slice(1), lines[0]!], endName: t('с'), mark: { t: GAS_S, text: t('газ') } });
   }
 
+  /** Draws the forces larger, and has the legend say on what scale; null: as the other scenes do. */
+  private enlarge(gain: OverlayGain | null): void {
+    this.host.stage.setGain(gain);
+    for (const { layer, scale } of OVERLAY_LEGEND) {
+      const own = gainScale(layer, GAIN);
+      if (own) this.host.put(`dlp-scale-${layer}`, gain ? own : scale!);
+    }
+  }
+
   private lookFrom(top: boolean): void {
     const { stage } = this.host.ctx;
     this.top = top;
@@ -419,6 +437,7 @@ export class CornerScene implements LayoutScene {
     // At once: on the way there the camera would not keep to the circle.
     stage.setCameraPreset(top ? 'top' : 'home', { durationS: 0 });
     this.turned = 0;
+    this.centre.copy(stage.controls.target);
     this.host.el('dlp-corner-top').setAttribute('aria-pressed', String(top));
   }
 
@@ -431,11 +450,13 @@ export class CornerScene implements LayoutScene {
     const course = Math.atan2(at.x, this.going[0]!.place.radiusM - at.y);
     const want = course - at.yaw + (this.top ? TOP_TURN : 0);
     const by = Math.atan2(Math.sin(want - this.turned), Math.cos(want - this.turned));
-    if (Math.abs(by) < 1e-5) return;
-    this.turned += by;
     const { camera, controls } = this.host.ctx.stage;
-    camera.position.applyAxisAngle(UP, by);
-    controls.target.applyAxisAngle(UP, by);
+    // Where the target stands with the turn: a new size of the stage puts it back to where the frame began.
+    this.spot.copy(this.centre).applyAxisAngle(UP, this.turned + by);
+    if (Math.abs(by) < 1e-5 && this.spot.distanceToSquared(controls.target) < 1e-6) return;
+    this.turned += by;
+    camera.position.sub(controls.target).applyAxisAngle(UP, by).add(this.spot);
+    controls.target.copy(this.spot);
     camera.lookAt(controls.target);
   }
 

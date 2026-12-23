@@ -31,7 +31,7 @@ const legendHtml = (): string => `<h3>${t('Що намальовано')}</h3>
       ({ layer, name, scale, items }) => `<div class="dlp-legend">
       <label class="check"><input type="checkbox" data-layer="${layer}"${OFF_AT_FIRST.has(layer) ? '' : ' checked'} />${name}</label>
       <ul>${items.map(swatch).join('')}</ul>
-      ${scale ? `<p class="dl-note">${scale}</p>` : ''}
+      ${scale ? `<p class="dl-note" id="dlp-scale-${layer}">${scale}</p>` : ''}
     </div>`,
     ).join('')}
     <p class="dl-note">${t('Помаранчеві вали передають потужність: що більша вона, то яскравіше.')}</p>`;
