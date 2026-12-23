@@ -14,8 +14,8 @@
 //   Driver's scales.
 // - Chevrolet Corvette Z06 (C8): the shared car record (src/data/cars/chevrolet-corvette-z06-c8.ts); unequal-length
 //   forged aluminum wishbones front and rear and coilovers in place of the earlier cars' transverse leaf at the rear
-//   (Wikipedia). GM's 2021 release gives the tracks, and calls its 1561 kg a dry weight; Chevrolet Europe's 1789 kg in
-//   running order would be 1714 kg without the driver, so the record's mass stays an estimate.
+//   (Wikipedia). GM's 2021 release gives the tracks, and calls its 1561 kg a dry weight; the record's 1663 kg is Car
+//   and Driver's weighing as others quote it, so the mass stays unverified.
 // - Subaru BRZ (ZD8): a strut in front and double wishbones at the rear (Wikipedia, «Toyota 86»); wheelbase 2575 mm and
 //   1270 kg, the lightest version (Wikipedia). Tracks and tyres: Subaru Australia's MY22 sheet; the centre of mass,
 //   17.95 in, Subaru of America's 2025 specifications, which do not name the load. The weight split is not checked.
