@@ -11,20 +11,10 @@ import type { BrakeSpec } from '../spec.ts';
 import type { M, Ms, Ms2, S } from '../units.ts';
 import { HeatRun, type HeatRunOptions } from './heat-run.ts';
 import { gearNear } from './overrun.ts';
+import { LAPS_MAX, LAPS_RUN, PACE, type LapsProtocol } from './protocols.ts';
 import type { BrakingAsk, HeatCar } from './quasi.ts';
 
-export interface LapsProtocol {
-  /** 1 … LAPS_MAX. */
-  laps: number;
-  /** Share of the tyres' limit the driver uses, in PACE. */
-  pace: number;
-  /** Whether the engine helps, in the gear that has it as fast as on the lap; false: the clutch is open at every braking. */
-  engine: boolean;
-}
-
-export const LAPS_MAX = 15;
-export const PACE = { min: 0.6, max: 1 } as const;
-export const LAPS_RUN: LapsProtocol = { laps: 8, pace: 1, engine: true };
+export { LAPS_MAX, LAPS_RUN, PACE, type LapsProtocol };
 
 /** A lap that falls short by less than this, m/s², is its trace's own rounding between two samples. */
 const SHORT = 0.05;

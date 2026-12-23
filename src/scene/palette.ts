@@ -282,6 +282,15 @@ export const HEAT_SCALE = [
 ] as const;
 
 /**
+ * Where a brake's heat goes, an arrow each (src/scene/brakes/heat-flows.ts) and a line of the scene's own table: the air
+ * through the vanes, the air along the faces, the disc's own light, the hub, the pads and the fluid behind them.
+ */
+export const HEAT_WAY = { vanes: '#62c6ec', air: '#bfe6ff', light: '#ff7d9c', hub: '#b39cff', pads: '#e0a96a', fluid: BRAKE_FLUID.fluid } as const;
+
+/** The curves of the scene 'Heat' over time: the disc through and on its face, the pedal and the braking, and a remembered set beside them. */
+export const HEAT_CURVE = { bulk: '#ff7a1a', surface: '#ffd2a1', pedal: '#ff7d9c', decel: '#62c6ec', remembered: '#b8c4cf' } as const;
+
+/**
  * Temperature paint, as track mechanics put it on a disc (AP Racing, docs/research/brakes.md, 4): each dab turns once
  * at its temperature and never back.
  */
