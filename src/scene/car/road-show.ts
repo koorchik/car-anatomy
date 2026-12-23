@@ -50,9 +50,8 @@ export function humpGeometry(paths: PathEvents | undefined): THREE.BufferGeometr
   return g;
 }
 
-/** The marks of a stop, m: a line across the lane where the brake went down, a tick beside the car every so far on. */
-const MARKS = { everyM: 5, lineM: 0.25, tickM: 0.12, tickFrom: 0.95, tickTo: 1.65, onSnow: '#33464f' } as const;
-export const STOP_MARK_M = Metres(MARKS.everyM);
+/** The marks of a stop, m: a line across the lane where the brake went down, and beside the car a tick every metre on, a long one every fifth. */
+const MARKS = { long: 5, lineM: 0.25, tickM: 0.08, tickFrom: 0.98, tickTo: 1.25, longTo: 1.65, onSnow: '#33464f' } as const;
 
 /** `from`: where the front axle was when the brake went down; `to`: as far as ticks are drawn; `previous`: the stop before, from there. */
 export function stopMarks(from: Metres, to: Metres, previous: Metres | null, snow: boolean): THREE.BufferGeometry {
@@ -62,7 +61,7 @@ export function stopMarks(from: Metres, to: Metres, previous: Metres | null, sno
   };
   const half = ROAD.laneM / 2 - ROAD.lineM;
   across(from, half, -half, MARKS.lineM);
-  for (let m = MARKS.everyM; m <= to; m += MARKS.everyM) across(from + m, MARKS.tickTo, MARKS.tickFrom, MARKS.tickM);
+  for (let m = 1; m <= to; m++) across(from + m, m % MARKS.long ? MARKS.tickTo : MARKS.longTo, MARKS.tickFrom, MARKS.tickM);
   if (previous !== null) {
     b.set('paint', POWER);
     across(from + previous, half, -half, MARKS.lineM);
