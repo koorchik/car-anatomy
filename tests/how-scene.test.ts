@@ -75,7 +75,7 @@ describe('another view chosen on a step', () => {
   const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } } } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const scene = new HowScene({ stage, view: { mode: 'xray' } } as unknown as ConstructorParameters<typeof HowScene>[0]);
-  scene.layout(true);
+  scene.layout(true, true);
   scene.enter(false);
 
   it.each(HOW_STEPS.map((step) => [step.id, step] as const))('keeps the fuel’s line and the phone’s budget of step %s', (id, step) => {

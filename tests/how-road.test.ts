@@ -314,7 +314,7 @@ describe('the budget', () => {
   it.each(['tyre', 'spring', 'brakes'] as const)('of step %s holds on a desktop and on a phone in every view, the road drawn', (id) => {
     for (const phone of [false, true]) {
       stage.shadows = !phone;
-      scene.layout(phone);
+      scene.layout(phone, phone);
       for (const mode of ['mechanism', 'solid', 'xray'] as const) {
         view.mode = mode;
         scene.setView(mode);
