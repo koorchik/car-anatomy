@@ -111,8 +111,9 @@ export function patchLengthM(freeRadiusM: number, deflectionM: number): number {
 
 /** One PAC2002 coefficient set. Equations, signs and what each group does: src/vehicle/tyre.ts. */
 export interface MfSet {
-  /** Nominal load, N, and free radius, m. */
+  /** Nominal load, N, the most load the file allows, N, and free radius, m. */
   FNOMIN: number;
+  FZMAX: number;
   UNLOADED_RADIUS: number;
   /** Scale of the nominal load (F'z0 = LFZO·FNOMIN) and of the peak friction along and across. */
   LFZO: number;
@@ -144,7 +145,7 @@ export type MfCombined = Pick<MfSet,
 
 /** mf_185_80R14.tir as published: 185/80 R14, 1.9 bar, dry, tested at 16.7 m/s. */
 export const MF_185_80R14: MfSet = {
-  FNOMIN: 3800, UNLOADED_RADIUS: 0.376, LFZO: 1, LMUX: 1, LMUY: 1,
+  FNOMIN: 3800, FZMAX: 8550, UNLOADED_RADIUS: 0.376, LFZO: 1, LMUX: 1, LMUY: 1,
   PCX1: 1.5587, PDX1: 1.09, PDX2: -0.079328, PDX3: 9.9376e-6, PEX1: 0.27403, PEX2: 0.10232, PEX3: 0.074903,
   PEX4: -0.00026944, PKX1: 19.733, PKX2: 0.093405, PKX3: 0.12433, PHX1: -0.001779, PHX2: 0.00021808,
   PVX1: -9.9052e-6, PVX2: -2.8568e-5, PTX1: 1.9021, PTX2: -0.0014739, PTX3: 0.03631,
@@ -174,7 +175,7 @@ const combinedOf = (s: MfSet): MfCombined => ({
  * SSZ*, which stay 0 as in Chrono. LFZO 0.81 is the file's: its nominal load is 3929 N, not FNOMIN.
  */
 export const SEDAN_PAC02: MfSet = {
-  FNOMIN: 4850, UNLOADED_RADIUS: 0.344, LFZO: 0.81, LMUX: 1, LMUY: 1,
+  FNOMIN: 4850, FZMAX: 10125, UNLOADED_RADIUS: 0.344, LFZO: 0.81, LMUX: 1, LMUY: 1,
   PCX1: 1.6411, PDX1: 1.1739, PDX2: -0.16395, PDX3: 0, PEX1: 0.46403, PEX2: 0.25022, PEX3: 0.067842,
   PEX4: -3.7604e-5, PKX1: 22.303, PKX2: 0.48896, PKX3: 0.21253, PHX1: 0.0012297, PHX2: 0.0004318,
   PVX1: -8.8098e-6, PVX2: 1.862e-5, PTX1: 2.3657, PTX2: 1.4112, PTX3: 0.56626,
@@ -205,8 +206,9 @@ export const TYRE_MU: Record<TyreId, number> = { classic: 0.8, street: 1.0, semi
 /**
  * What a whole car holds braking over what it holds on a skidpad. A measured road tyre has more of a peak along the road
  * than across it, as its file says (PDX1/PDY1: 1.12 on the 245/40 R18, 1.16 on the 185/80 R14), and tests of road cars
- * say the same: 1.02–1.15 over five cars with both figures in one magazine (docs/vehicle-model.md). TYRE_MU of the
- * semi-slick and the slick comes from no such pair, and their sets are our variants, so they keep one μ both ways.
+ * say the same: 1.02–1.15 over five cars with both figures from one test, two of them second-hand
+ * (docs/suspension-model.md). TYRE_MU of the semi-slick and the slick comes from no such pair, and their sets are our
+ * variants, so they keep one μ both ways.
  * Only the whole-chassis models brake by it (car-tyre.ts); the lap and the drivetrain hold μ in both directions.
  */
 export const BRAKING_OVER_CORNERING: Record<TyreId, number> = {

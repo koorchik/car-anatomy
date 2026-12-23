@@ -55,7 +55,7 @@ export const carTyres = (id: TyreId, sizes: AxleSizes, meanLoadN: number): AxleT
  * A drivetrain's tyre on a whole chassis (the live drive): across the road the car's own, by its sizes; along it the
  * drivetrain's, whose launch the gearbox pages and the quick figures share. Its peak along, F_z·(p1 + p2·(F_z/N − 1)),
  * is carried over to the size's nominal load N' = r·N coefficient by coefficient (p2' = r·p2, p1' = p1 + (r − 1)·p2),
- * so it is the same newtons at every load.
+ * so it is the same newtons at every load both ranges reach (tyre.ts, loadChange).
  */
 export function onChassis(drive: Tyre, sizes: AxleSizes): AxleTyres {
   const at = (size: TyreDims | null): Tyre => {

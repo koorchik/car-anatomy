@@ -19,7 +19,7 @@ import { brakeFrontShare } from '../src/vehicle/brake-share.ts';
 import { cgHeightM } from '../src/vehicle/car.ts';
 import { onChassis } from '../src/vehicle/car-tyre.ts';
 import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreAt } from '../src/vehicle/tyre.ts';
-import { TYRE_SETS, tyreVertical, type TyreChoice } from '../src/vehicle/tyre-data.ts';
+import { TYRE_MU, TYRE_SETS, tyreVertical, type TyreChoice } from '../src/vehicle/tyre-data.ts';
 import { FILE_SIZE, loadRatio, nominalLoadN, rhyneStiffnessNm, sizedVertical, type TyreDims } from '../src/vehicle/tyre-rating.ts';
 
 const G = 9.80665;
@@ -74,11 +74,25 @@ describe('the size of a tyre', () => {
     }
   });
 
+  it('small tyres under a heavy car hold little but never let go: every figure stays a number', () => {
+    for (const tyre of KINDS) {
+      let last = Infinity;
+      for (const massKg of [800, 1400, 2200, 3500]) {
+        const p = estimate(editChassis(DEFAULT_CHASSIS, { tyre, massKg, tyreWidthMmF: 135, tyreWidthMmR: 135 }));
+        expect(p.skidpadAcc, `${tyre} ${massKg} kg`).toBeLessThan(last);
+        expect(p.skidpadAcc, `${tyre} ${massKg} kg`).toBeGreaterThan(0.6 * TYRE_MU[tyre] * G);
+        expect(Number.isFinite(p.understeerPerG), `${tyre} ${massKg} kg`).toBe(true);
+        last = p.skidpadAcc;
+      }
+    }
+  });
+
   it('keeps the drivetrain’s traction to the newton in the live drive', () => {
     for (const id of KINDS) {
       const drive = tyreAt(id, 3700);
       const [front, rear] = onChassis(drive, [size(195, 65, 15), size(305, 30, 20)]);
-      for (const fz of [1500, 3700, 6000, 9000]) {
+      // Up to twice the weight on the wheel; further on each tyre reaches the end of its own range (tyre.ts, loadChange).
+      for (const fz of [1500, 3700, 6000, 7400]) {
         const peak = longitudinalPeakN(drive.set, fz);
         expect(longitudinalPeakN(front.set, fz), id).toBeCloseTo(peak, 6);
         expect(longitudinalPeakN(rear.set, fz), id).toBeCloseTo(peak, 6);
@@ -88,11 +102,13 @@ describe('the size of a tyre', () => {
 });
 
 describe('the kind of a tyre', () => {
-  it('no tyre gives less force under more load, up to three times the load it is made for', () => {
+  it('no tyre gives less force under more load, however small it is for the car', () => {
+    // At 0.65 of the grip it has at its own load a pressed road tyre still holds the car: μ falls with load, not to nothing.
     for (const id of KINDS) {
       const t = tyreAt(id, 3500);
       for (const peak of [lateralPeakN, longitudinalPeakN]) {
-        for (let fz = 500; fz < 10500; fz += 250) expect(peak(t.set, fz + 250), `${id} at ${fz} N`).toBeGreaterThan(peak(t.set, fz));
+        expect(peak(t.set, 28_000) / 28_000 / (peak(t.set, 3500) / 3500), id).toBeGreaterThan(0.65);
+        for (let fz = 500; fz < 28_000; fz += 250) expect(peak(t.set, fz + 250), `${id} at ${fz} N`).toBeGreaterThan(peak(t.set, fz));
       }
     }
   });
@@ -121,7 +137,7 @@ describe('the kind of a tyre', () => {
   });
 
   it('street tyres stop a car as fast as they do in tests next to its cornering', () => {
-    // Braking over cornering of five cars tested by one magazine each: 1.02–1.15 (docs/vehicle-model.md).
+    // Braking over cornering of five cars tested by one magazine each: 1.02–1.15 (docs/suspension-model.md).
     for (const id of ['civic-type-r-fk8', 'porsche-718-cayman-gt4', 'subaru-wrx-sti-va']) {
       const p = estimate(CHASSIS_CATALOGUE.find((e) => e.id === id)!.design);
       expect(p.brakingAcc / p.skidpadAcc, id).toBeGreaterThan(1);
