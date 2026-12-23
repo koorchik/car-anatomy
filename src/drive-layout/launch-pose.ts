@@ -22,6 +22,8 @@ export interface PoseCar {
   car: Pick<CarBody, 'body'>;
   driveline: Pick<Driveline, 'front' | 'rear'> & Partial<Pick<Driveline, 'transfer'>>;
   tyre: MfSet;
+  /** The rear axle's tyre where a run gives each axle one of its own size; absent: the same on all four wheels. */
+  tyreRear?: MfSet;
   /** The road's friction as a share of the dry one's, and what is drawn under the wheels. */
   surfaceMu: number;
   ground: DrivelineGround;
@@ -39,7 +41,8 @@ export class LaunchPose {
   readonly record: K2Record;
   readonly moment: K2Moment = newK2Moment();
   private readonly car: PoseCar;
-  private readonly peak: PeakSlip;
+  /** Of the front and the rear tyre. */
+  private readonly peaks: readonly [PeakSlip, PeakSlip];
   /** The crankshaft's angle at every sample, rad: the record keeps its speed. */
   private readonly crank: Float64Array;
   private at = 0;
@@ -52,7 +55,7 @@ export class LaunchPose {
   constructor(car: PoseCar, record: K2Record) {
     this.car = car;
     this.record = record;
-    this.peak = new PeakSlip(car.tyre);
+    this.peaks = [new PeakSlip(car.tyre), new PeakSlip(car.tyreRear ?? car.tyre)];
     this.grounds = [car.ground, car.ground, car.ground, car.ground];
     this.crank = this.turned(carChannel('rpm'), RAD);
     this.ahead = car.driveline.rear?.device.kind === 'twin-clutch' ? this.turned(carChannel('shaftRearRad'), 1) : null;
@@ -138,8 +141,9 @@ export class LaunchPose {
 
   overlay(out: OverlayFrame): void {
     const { moment: m, car } = this;
-    const { tyre, surfaceMu } = car;
+    const { surfaceMu } = car;
     for (let k = 0; k < WHEELS; k++) {
+      const tyre = k < 2 ? car.tyre : (car.tyreRear ?? car.tyre);
       const fz = Math.max(0, m.fz[k]!);
       out.fz[k] = fz;
       out.fx[k] = m.fx[k]!;
@@ -147,7 +151,7 @@ export class LaunchPose {
       out.dx[k] = longitudinalPeakN(tyre, fz, 0, surfaceMu);
       out.dy[k] = lateralPeakN(tyre, fz, 0, surfaceMu);
       out.kappa[k] = m.kappa[k]!;
-      out.kappaPeak[k] = this.peak.at(fz, surfaceMu);
+      out.kappaPeak[k] = this.peaks[k < 2 ? 0 : 1].at(fz, surfaceMu);
       out.locked[k] = out.steer[k] = out.groundM[k] = 0;
       out.brakeW[k] = m.brakeNm[k]! * Math.abs(m.omega[k]!);
     }

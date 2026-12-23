@@ -21,7 +21,7 @@
 // Not runs.ts: src/drivetrain/runs.ts and awd-runs.ts are the gearbox section's, and a car's absolute 0–100 km/h shown
 // on the site is theirs. No DOM, no text.
 
-import { CENTRE_LOCK, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
+import { CENTRE_LOCK, COUPLING, FRONT, FRONT_SHAFT, REAR, REAR_SHAFT, type AwdDrive } from '../drivetrain/awd.ts';
 import { vehicleLoadSpec } from '../drivetrain/car-load.ts';
 import { PROPSHAFT, type CarDrive } from '../drivetrain/car-model.ts';
 import { PINION } from '../drivetrain/final-drive.ts';
@@ -166,8 +166,8 @@ const ROCKS_S = 5;
 /** Below this a rolling car has stopped, m/s. */
 const STILL_MS = 0.02;
 
-/** The car of a drive (drivelineDrive) on its chassis (buildChassis), with its engine's simulation. */
-export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimParams): K2Car {
+/** The car of a drive (drivelineDrive) on its chassis (buildChassis), with its engine's simulation. `tyre` gives each axle a tyre of its own; absent: the drivetrain's on all wheels. */
+export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimParams, tyre: RoadSpec['tyre'] = d.tyre): K2Car {
   const base = vehicleLoadSpec(d);
   const names = d.gears.map((g) => g.name);
   const spring = (id: string): number => base.drivetrain.springs.ids.indexOf(id);
@@ -180,7 +180,7 @@ export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimPar
     map: d.map,
     load: {
       ...base,
-      chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: d.tyre, radius: Array.from(d.radius) } },
+      chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre, radius: Array.from(d.radius) } },
       launch: { ...launchSpecOf(d, base), stopKmh: NEVER_KMH },
     },
     names,
@@ -228,6 +228,8 @@ export class K2Run {
   private readonly damper: number;
   /** Each wheel's own clutch, an element of the drivetrain; −1 for none. */
   private readonly sides: readonly number[];
+  /** The coupling between the axles, an element of the drivetrain; −1 for none. */
+  private readonly coupling: number;
   /** The brakes' heat at the record's first sample, J. */
   private readonly coldJ = new Float64Array(WHEELS);
   /** The driver in a turn; null at the launch, whose driver sits in the load. */
@@ -266,6 +268,7 @@ export class K2Run {
     const one = car.load.driveline?.vectoring?.[0];
     const prefixes = one?.prefix === '' ? (one.body.axle === 'front' ? ['', null] : [null, '']) : [FRONT, REAR];
     this.sides = prefixes.flatMap((p) => [SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT].map((id) => (p === null ? -1 : ids.indexOf(p + id))));
+    this.coupling = ids.indexOf(COUPLING);
     this.knocks = Array.from(car.load.drivetrain.springs.lash).some((lash) => lash > 0) ? [] : null;
     this.sim = new EngineSim(car.engine);
     // A whole number of steps per sample.
@@ -466,6 +469,12 @@ export class K2Run {
     row[carChannel('shaftRearRad')] = car.pinions[1] < 0 ? 0 : s.memberSpeed(car.pinions[1]);
     row[carChannel('slopeN')] = this.ramp ? this.ramp.slopeN : 0;
     row[carChannel('pullN')] = this.ramp ? this.ramp.pullN : 0;
+    const coupling = load.driveline?.coupling;
+    if (coupling && this.coupling >= 0) {
+      row[carChannel('couplingNm')] = coupling.capacity;
+      row[carChannel('couplingSlip')] = s.slip[this.coupling]!;
+      row[carChannel('apart')] = coupling.apart ? 1 : 0;
+    }
     if (car.windup) {
       const nm = windupTorque(row[carChannel('shaftFrontNm')]!, row[carChannel('shaftRearNm')]!, car.windup.frontShare);
       row[carChannel('windupNm')] = nm;

@@ -1,0 +1,198 @@
+// Two cars set against each other on the move (the pair page's scenes, stage W8), without the page: what is asked of each
+// car's own K2 run (k2-runs.ts), and what is read off a pair of records. Nothing here knows which car is meant to win.
+//
+// A tyre slips once its slip is past the peak of its curve at the load on it (PeakSlip): from there more torque gives
+// less thrust. A coupling is half in once its plates can hold half of what they ever do. Times are of the record's clock,
+// which starts as the car does: a coupling that follows the pedal is pressed before that, and its time is then 0.
+//
+// Wheels go FL, FR, RL, RR; pairs of numbers go front, rear. No DOM, no three.js, no text.
+
+import { longitudinalPeakN } from '../vehicle/tyre.ts';
+import type { MfSet } from '../vehicle/tyre-data.ts';
+import { ANSWER_S, GAS_S, understeerChange } from './corner.ts';
+import { carChannel, K2_STRIDE, k2Duration, newK2Moment, sampleK2, type K2Record } from './k2-record.ts';
+import { PeakSlip } from './overlay-frame.ts';
+
+/** How far a slippery start goes, m. */
+export const START_M = 100;
+/** Two starts nearer than this over the 100 m are no clear difference, s [our choice: what a driver's own start differs by from one try to the next is more]. */
+export const EVEN_S = 0.1;
+/** Nor are two answers to the gas nearer than this, degrees [our choice, as the corner scene has it: less than a driver would name]. */
+export const EVEN_DEG = 0.3;
+/** Two axles that let go within this let go together, s. */
+export const TOGETHER_S = 0.05;
+/** An axle with less than this share of the thrust pulls next to nothing. */
+export const HARDLY_PULLS = 0.1;
+
+const DEG = 180 / Math.PI;
+
+/** What a car's two axles do over a record: a number a sample, the larger of the axle's two wheels. */
+export interface SlipHistory {
+  readonly sampleS: number;
+  /** Slip as a share of the tyre's at its peak; over 1 the axle slips. */
+  readonly front: Float32Array;
+  readonly rear: Float32Array;
+}
+
+export function slipHistory(record: K2Record, tyre: MfSet, mu: number): SlipHistory {
+  const peak = new PeakSlip(tyre);
+  const m = newK2Moment();
+  const [front, rear] = [new Float32Array(record.samples), new Float32Array(record.samples)];
+  for (let i = 0; i < record.samples; i++) {
+    sampleK2(record, i * record.sampleS, m);
+    for (const [a, out] of [front, rear].entries()) {
+      for (const k of [2 * a, 2 * a + 1]) out[i] = Math.max(out[i]!, m.kappa[k]! / peak.at(Math.max(0, m.fz[k]!), mu));
+    }
+  }
+  return { sampleS: record.sampleS, front, rear };
+}
+
+/** When each axle first slips, s; null for one that never does. */
+export function firstSlips({ sampleS, front, rear }: SlipHistory): readonly [number | null, number | null] {
+  const first = (of: Float32Array): number | null => {
+    const i = of.findIndex((v) => v > 1);
+    return i < 0 ? null : i * sampleS;
+  };
+  return [first(front), first(rear)];
+}
+
+export type FirstAxle = 'front' | 'rear' | 'both' | 'none';
+export function firstAxle([front, rear]: readonly [number | null, number | null]): FirstAxle {
+  if (front === null) return rear === null ? 'none' : 'rear';
+  if (rear === null) return 'front';
+  // The samples stand 1/60 s apart, and their times are not whole numbers.
+  return Math.abs(front - rear) < TOGETHER_S - 1e-9 ? 'both' : front < rear ? 'front' : 'rear';
+}
+
+/** When the coupling between the axles can first hold half of `maxNm`, s: 0 when it is pressed before the car starts, null when it never can. */
+export function halfInS(record: K2Record, maxNm: number, fromS = 0): number | null {
+  const at = carChannel('couplingNm');
+  for (let i = Math.max(0, Math.ceil(fromS / record.sampleS - 1e-9)); i < record.samples; i++) if (record.data[i * K2_STRIDE + at]! >= maxNm / 2) return i * record.sampleS - fromS;
+  return null;
+}
+
+/** The front axle's share of the thrust between two moments, 0–1. */
+export function frontThrust(record: K2Record, fromS: number, toS: number): number {
+  const m = newK2Moment();
+  let [front, all] = [0, 0];
+  for (let t = fromS; t <= Math.min(toS, k2Duration(record)) + 1e-9; t += record.sampleS) {
+    const { fx } = sampleK2(record, t, m);
+    front += fx[0]! + fx[1]!;
+    all += fx[0]! + fx[1]! + fx[2]! + fx[3]!;
+  }
+  return all > 0 ? Math.min(1, Math.max(0, front / all)) : 0;
+}
+
+// ---- The slippery start ----
+
+export interface StartResult {
+  /** The time over START_M, s; null for a car that never got there. */
+  readonly wayS: number | null;
+  readonly slips: readonly [number | null, number | null];
+  readonly first: FirstAxle;
+  /** halfInS of a car with a coupling; undefined for one without. */
+  readonly halfS: number | null | undefined;
+  /** The front axle's share of the thrust once the car is under way. */
+  readonly frontShare: number;
+  /** How much of the most its tyres could give each axle gives then, 0–1. */
+  readonly use: readonly [number, number];
+}
+
+/** The thrust of each axle between two moments as a share of what its tyres can give at the loads on them. */
+export function gripUse(record: K2Record, tyre: MfSet, mu: number, fromS: number, toS: number): readonly [number, number] {
+  const m = newK2Moment();
+  const [given, most] = [[0, 0], [0, 0]];
+  for (let t = fromS; t <= Math.min(toS, k2Duration(record)) + 1e-9; t += record.sampleS) {
+    const { fx, fz } = sampleK2(record, t, m);
+    for (let k = 0; k < 4; k++) {
+      given[k >> 1]! += fx[k]!;
+      most[k >> 1]! += mu * longitudinalPeakN(tyre, Math.max(0, fz[k]!));
+    }
+  }
+  return [0, 1].map((a) => (most[a]! > 0 ? Math.min(1, Math.max(0, given[a]! / most[a]!)) : 0)) as [number, number];
+}
+
+/** An axle that gives this share of its grip is at its limit; a car whose other axle gives less than IDLE_USE of that has grip to spare there [our choices]. */
+const FULL_USE = 0.8;
+const IDLE_USE = 0.75;
+/** The axle that leaves grip unused while the other one is at its limit; null when both pull alike or neither is there. */
+export function idleAxle({ use: [front, rear] }: Pick<StartResult, 'use'>): 'front' | 'rear' | null {
+  const most = Math.max(front, rear);
+  if (most < FULL_USE || Math.min(front, rear) > IDLE_USE * most) return null;
+  return front < rear ? 'front' : 'rear';
+}
+
+/** The clutch is in and the first jolt is over by then, s. */
+const UNDER_WAY_S = 0.5;
+
+/** @param couplingNm The most the car's coupling holds, N·m; null: it has none. */
+export function startResult(record: K2Record, tyre: MfSet, mu: number, couplingNm: number | null): StartResult {
+  const slips = firstSlips(slipHistory(record, tyre, mu));
+  const end = record.to100MS ?? k2Duration(record);
+  return {
+    wayS: record.to100MS ?? null, slips, first: firstAxle(slips),
+    halfS: couplingNm === null ? undefined : halfInS(record, couplingNm),
+    frontShare: frontThrust(record, UNDER_WAY_S, end), use: gripUse(record, tyre, mu, UNDER_WAY_S, end),
+  };
+}
+
+/** How the two came out: whose car is ahead at the end of START_M and by how much, or that nobody clearly is. */
+export interface StartVerdict {
+  readonly ahead: 0 | 1 | null;
+  /** How much sooner the quicker one is, s, and how far the other still is from the line then, m. */
+  readonly gapS: number;
+  readonly gapM: number;
+}
+
+export function startVerdict(records: readonly [K2Record, K2Record]): StartVerdict | null {
+  const [a, b] = records.map((r) => r.to100MS ?? null);
+  if (a === null || b === null || a === undefined || b === undefined) return null;
+  const quicker = a <= b ? 0 : 1;
+  const gapS = Math.abs(a - b);
+  const gapM = START_M - sampleK2(records[1 - quicker]!, Math.min(a, b), newK2Moment()).x;
+  return { ahead: gapS < EVEN_S ? null : quicker, gapS, gapM };
+}
+
+// ---- The gas in a turn ----
+
+export interface GasResult {
+  /** The change of the understeer angle ANSWER_S after the gas, degrees: positive runs wide. */
+  readonly changeDeg: number;
+  /** How far outside its circle the car is at the end of the time both records have, m; negative: inside. */
+  readonly offsetM: number;
+  /** The thrust of each axle ANSWER_S after the gas, N. */
+  readonly thrustN: readonly [number, number];
+  readonly frontShare: number;
+  /** The load the gas took off the front axle by then, N. */
+  readonly frontLostN: number;
+  readonly halfS: number | null | undefined;
+}
+
+/** The last moment every record has. */
+export const sharedEndS = (records: readonly K2Record[]): number => Math.min(...records.map(k2Duration));
+
+export function gasResult(record: K2Record, couplingNm: number | null, endS: number): GasResult {
+  const m = sampleK2(record, GAS_S + ANSWER_S, newK2Moment());
+  const steady = sampleK2(record, GAS_S, newK2Moment());
+  const thrustN = [m.fx[0]! + m.fx[1]!, m.fx[2]! + m.fx[3]!] as const;
+  const all = thrustN[0] + thrustN[1];
+  return {
+    changeDeg: understeerChange(record) * DEG,
+    offsetM: sampleK2(record, endS, newK2Moment()).offset - steady.offset,
+    thrustN,
+    frontShare: all > 0 ? Math.min(1, Math.max(0, thrustN[0] / all)) : 0,
+    frontLostN: steady.fz[0]! + steady.fz[1]! - m.fz[0]! - m.fz[1]!,
+    halfS: couplingNm === null ? undefined : halfInS(record, couplingNm, GAS_S),
+  };
+}
+
+export interface GasVerdict {
+  /** The car that turns less than the other one does, or null when nobody clearly does. */
+  readonly wider: 0 | 1 | null;
+  readonly gapDeg: number;
+}
+
+export function gasVerdict(results: readonly [Pick<GasResult, 'changeDeg'>, Pick<GasResult, 'changeDeg'>]): GasVerdict {
+  const gapDeg = Math.abs(results[0].changeDeg - results[1].changeDeg);
+  return { wider: gapDeg < EVEN_DEG ? null : results[0].changeDeg > results[1].changeDeg ? 0 : 1, gapDeg };
+}
