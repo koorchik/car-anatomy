@@ -62,6 +62,8 @@ const DOT = 0.14;
 const LIFT = 0.05;
 const YAW_RADIUS = 9;
 const YAW_WIDTH = 0.17;
+/** A shorter arc has no room for its heads: they would lie on the road as two dots that belong to nothing. */
+const YAW_LEAST = 1;
 const YAW_HEIGHT = 0.4;
 /** A load bar's side, how far outside the left wheel it stands, and the tick at the load at rest. */
 const BAR = { side: 0.8, out: 4.5, tick: 1.05, tickHeight: 0.05 };
@@ -311,7 +313,8 @@ export class DrivelineOverlays {
     this.drawGlows(f);
     this.drawLoads(f);
     const nm = this.shown.yaw ? f.yawNm : 0;
-    this.yaw.set(0, nm, Math.abs(nm) * YAW_SCALE * this.gain.yaw);
+    const arc = Math.abs(nm) * YAW_SCALE * this.gain.yaw;
+    this.yaw.set(0, arc < YAW_LEAST ? 0 : nm, arc);
     for (let i = 0; i < this.labels.length; i++) this.labels[i]!.torqueNm = f.shaftNm[i]!;
   }
 

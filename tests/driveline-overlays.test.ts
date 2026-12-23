@@ -168,6 +168,16 @@ describe('the load bars and the yaw arc', () => {
     o.dispose();
   });
 
+  it('is not there while it is too short for its heads', () => {
+    const o = new DrivelineOverlays(CAR);
+    const f = busy();
+    const arcs = o.group.children.find((c) => c.type === 'Group')!;
+    f.yawNm = 20;
+    o.update(f);
+    expect(arcs.visible).toBe(false);
+    o.dispose();
+  });
+
   it('is the moment of unequal drive forces: more on the right wheel turns left', () => {
     expect(driveYawNm([1000, 2000, 0, 0], [1.5, 1.6])).toBeCloseTo(750, 9);
     expect(driveYawNm([0, 0, 2000, 1000], [1.5, 1.6])).toBeCloseTo(-800, 9);
