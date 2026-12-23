@@ -52,7 +52,9 @@ export class CurveChart {
     g.clearRect(0, 0, width, height);
     const done = results.map((r, i) => ({ r, i })).filter(({ r }) => r.stop);
     const vMax = chartEnd(speedKmh);
-    const most = Math.max(20, ...done.map(({ r }) => curveM(r, vMax)));
+    // Until the first run has come, the reaction alone sets the scale.
+    const reactionM = (results[0]?.reactionS ?? 0) * (vMax / 3.6);
+    const most = Math.max(20, 1.05 * reactionM, ...done.map(({ r }) => curveM(r, vMax)));
     const step = STEPS.find((s) => most / s <= LINES) ?? 1000;
     const [left, right, top, bottom] = [40, width - 12, 16, height - 18];
     const x = (kmh: number): number => left + (kmh / vMax) * (right - left);
@@ -85,13 +87,13 @@ export class CurveChart {
     const [any] = results;
     if (any) {
       g.moveTo(x(0), y(0));
-      g.lineTo(x(vMax), y((vMax / 3.6) * any.reactionS));
+      g.lineTo(x(vMax), y(reactionM));
     }
     g.stroke();
     g.setLineDash([]);
     if (any) {
       // Over the line's end where the lanes leave it room, under it where the axis does, and else not at all.
-      const end = y((vMax / 3.6) * any.reactionS);
+      const end = y(reactionM);
       const lowest = Math.min(...done.map(({ r }) => curveM(r, 0.92 * vMax)), most);
       if (end - y(lowest) > 20) text(t('реакція'), right, end - 5, 'right');
       else if (bottom - end > 18) text(t('реакція'), right, end + 14, 'right');
