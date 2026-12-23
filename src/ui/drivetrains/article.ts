@@ -1,6 +1,7 @@
 // The comparison's article: why the driven axle decides the start, the textbook's table for the section's cars and what
-// the full run on the page leaves out, with the closed form beside it said apart. The table is computed here from the closed forms, so it cannot drift from the page's maths; the
-// test of launch-bound.ts holds the same forms to the research's own numbers.
+// the full run on the page leaves out, with the closed form beside it said apart. The table is computed here from the
+// closed forms, so it cannot drift from the page's maths; the test of launch-bound.ts holds the same forms to the
+// research's own numbers.
 
 import { cgHeightOf, DRIVE_LAYOUTS, factorySplitOf } from '../../data/drive-layouts.ts';
 import { carById } from '../../data/cars.ts';

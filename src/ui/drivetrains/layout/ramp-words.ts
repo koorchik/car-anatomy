@@ -69,7 +69,7 @@ export type RampState = 'level' | 'climbs' | 'spins' | 'scrabbles' | 'stands' | 
  */
 export function rampState(m: K2Moment, rim: number, footM: number, lightRim = 0): RampState {
   if (m.x < footM && m.road[0]! <= 0) return 'level';
-  if (rim > SPINS_MS && lightRim > SPINS_MS && Math.abs(m.v) >= GOES_MS) return 'scrabbles';
+  if (rim > SPINS_MS && lightRim > SPINS_MS && m.v >= GOES_MS) return 'scrabbles';
   if (rim > SPINS_MS) return Math.abs(m.v) < GOES_MS ? 'stands' : 'spins';
   return m.fz[RL]! < AIR_N ? 'goes' : 'climbs';
 }

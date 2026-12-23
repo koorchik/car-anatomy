@@ -159,7 +159,7 @@ describe('a race on snow', () => {
   );
 
   it('stops the record of a car that turns round, and says it spun', () => {
-    // Turned by hand: the driver lets it happen on no road of the page.
+    // Turned by hand: the driver lets it happen only at the ends of the page's sliders, half a minute into a run.
     const run = k2RunOf(request(GT4, 'rwd', 'snow', { maxS: 6 }));
     const { car } = (run as unknown as { chassis: RoadChassis }).chassis;
     while (car.u < 3) run.advance(50);
