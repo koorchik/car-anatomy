@@ -174,6 +174,8 @@ export class BrakePages implements SceneHost {
         const { query: changed } = this.recording!;
         this.recording = null;
         router.replace({ query: { ...router.current.query, ...changed } });
+        // The scenes' tabs are links that carry the settings: without this the other scene would open as made.
+        this.showTitle();
       }, RECORD_AFTER_MS),
     };
   }

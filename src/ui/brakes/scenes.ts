@@ -23,8 +23,16 @@ const HEAT: SceneFacts = {
 };
 const loadHeat = () => withDictionaries(['brakes-heat', 'brakes-corner', 'brake-drum'], () => import('./heat-scene.ts')).then((m) => new m.HeatScene());
 
+const SERVO: SceneFacts = {
+  id: 'servo',
+  opens: 'readable',
+  time: () => ({ modes: ['readable', 'real'], unavailable: { slow: t('Тут крутиться колесо, а не двигун') } }),
+};
+const loadServo = () => withDictionaries(['brakes-servo', 'brake-drum', 'brakes-corner'], () => import('./servo-scene.ts')).then((m) => new m.ServoScene());
+
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() },
+  { id: 'servo', label: () => t('Самопідсилення'), make: () => new LazyScene(SERVO, loadServo) },
   { id: 'heat', label: () => t('Нагрів'), make: () => new LazyScene(HEAT, loadHeat) },
 ];
 

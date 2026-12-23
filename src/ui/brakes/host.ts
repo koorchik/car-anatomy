@@ -25,7 +25,7 @@ const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIR
 
 export class BrakesHost implements Section {
   readonly id = 'brakes' as const;
-  readonly solidLabel = t('Ціле авто');
+  readonly solidLabel = t('Гальма');
   private ctx!: SectionContext;
   private readonly pages = new Map<string, Page>();
   private readonly loading = new Map<string, Promise<Page>>();
