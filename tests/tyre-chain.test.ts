@@ -52,11 +52,12 @@ describe('the chain of a change', () => {
     expect(chain.car.change).toBeLessThan(-0.03);
   });
 
-  const controls: Record<string, { set?: Partial<TyreSet>; road?: Partial<TyreRoad> }> = {
+  const controls: Record<string, { from?: Partial<TyreSet>; set?: Partial<TyreSet>; road?: Partial<TyreRoad> }> = {
     type: { set: { type: 'winter' } },
     'front width': { set: { sizes: wider(20, 0) } },
     'rear width': { set: { sizes: wider(0, -20) } },
-    profile: { set: { sizes: [sizeAt(FACTORY[0], Millimetres(10), -1), FACTORY[1]] } },
+    // 315/30 to 315/25 on the driven axle.
+    profile: { from: { sizes: wider(0, 20) }, set: { sizes: [FACTORY[0], sizeAt(FACTORY[1], Millimetres(20), -1)] } },
     pressure: { set: { pressure: BarGauge(2) } },
     tread: { set: { tread: Millimetres(4) } },
     temperature: { road: { temperature: Celsius(5) } },
@@ -73,11 +74,11 @@ describe('the chain of a change', () => {
   };
 
   it.each(Object.keys(controls))('%s moves at least two cells or says where it works', (control) => {
-    const { set, road } = controls[control]!;
+    const { from, set, road } = controls[control]!;
     for (const [name, on] of Object.entries(roads) as [keyof typeof roads, TyreRoad][]) {
       // Water stands on a wet road alone, and snow for snow is no change.
       if ((control === 'water' && on.surface !== 'wet') || (control === 'surface' && on.surface === 'snow')) continue;
-      const chain = chainOf(run(on), run({ ...on, ...road }, set));
+      const chain = chainOf(run(on, from), run({ ...on, ...road }, set));
       const why = only[control]?.[name] ?? null;
       expect(chain.only, `${control} on ${name}`).toBe(why);
       if (why === null) expect(cells(chain), `${control} on ${name}`).toBeGreaterThanOrEqual(2);
@@ -95,6 +96,14 @@ describe('the chain of a change', () => {
     expect(chainOf(run(POOL, { type: 'slick' }), run(POOL, { type: 'slick', tread: Millimetres(1.6) })).only).toBe('little');
     const shallow = { ...FILM, water: Millimetres(1) };
     expect(chainOf(run(shallow), run(shallow, { tread: Millimetres(1.6) })).only).toBe('little');
+  });
+
+  it('feels the revs on the driven axle alone', () => {
+    const revs = (before: PerAxle<TyreDims>, after: PerAxle<TyreDims>): boolean =>
+      chainOf(run(DRY, { sizes: before }), run(DRY, { sizes: after })).outcomes.some(({ of }) => of === 'sameRevs');
+    expect(chassis.driven).toEqual([false, true]);
+    expect(revs(wider(0, 20), [FACTORY[0], sizeAt(FACTORY[1], Millimetres(20), -1)])).toBe(true);
+    expect(revs(wider(20, 0), [sizeAt(FACTORY[0], Millimetres(20), 1), FACTORY[1]])).toBe(false);
   });
 
   it('asks no puddle of a road that is frozen', () => {

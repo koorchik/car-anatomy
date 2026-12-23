@@ -144,11 +144,13 @@ export function chainOf(before: ChainRun, after: ChainRun): Chain {
   const friction = largest(frictions);
   const bend: CarEffect = { of: 'bend', ...told(null, bendSpeed(before.car, before.road, before.bend), bendSpeed(after.car, after.road, after.bend)) };
   const floats = floatEffects(before, after);
-  const felt = (of: 'sameRevs' | 'response', by: (car: ShodCar, axle: Axle) => number): CarEffect =>
-    largest(AXLES.map((axle): CarEffect => ({ of, ...told(axle, by(before.car, axle), by(after.car, axle)) })));
+  const felt = (of: 'sameRevs' | 'response', by: (car: ShodCar, axle: Axle) => number, axles: readonly Axle[] = AXLES): CarEffect =>
+    largest(axles.map((axle): CarEffect => ({ of, ...told(axle, by(before.car, axle), by(after.car, axle)) })));
+  // The engine's revs reach the road through the axles it drives: a larger front tyre does nothing to them on a rear-driven car.
+  const driven = AXLES.filter((axle) => after.car.chassis.driven[axle]);
   const bySize = (effects: readonly CarEffect[]): readonly CarEffect[] => effects.filter(moved).sort((x, y) => sizeOf(y) - sizeOf(x));
   const seen = bySize([bend, ...(floats.length ? [largest(floats)] : [])]);
-  const outcomes = [...seen, ...bySize([felt('sameRevs', rollsBy), felt('response', response)])].slice(0, 2);
+  const outcomes = [...seen, ...bySize([felt('sameRevs', rollsBy, driven), felt('response', response)])].slice(0, 2);
   const cells = [patch, friction].filter(moved).length + (outcomes.length ? 1 : 0);
   return {
     changed, patch, friction, car: outcomes[0] ?? bend, outcomes,

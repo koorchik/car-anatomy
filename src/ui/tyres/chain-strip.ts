@@ -113,7 +113,8 @@ export function chainNote(chain: Chain): string {
   const also = second ? carCell(chain, second) : null;
   const { only, outcomes } = chain;
   return [
-    only ? ONLY_WORDS[only]() : '',
+    // The one cell that did move is not denied.
+    only === 'little' && [chain.patch, chain.car].some(moved) ? t('Решта тут майже не міняється.') : only ? ONLY_WORDS[only]() : '',
     also ? t('А ще {what}: {n}.', { what: also.words, n: also.number }) : '',
     outcomes.some((effect) => effect.of === 'floats' && effect.puddle) ? t('Калюжа {n} мм.', { n: num(PUDDLE) }) : '',
   ].filter(Boolean).join(' ');

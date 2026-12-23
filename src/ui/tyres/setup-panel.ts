@@ -54,7 +54,7 @@ export const boundNote = (why: WidthReason): string =>
     diameter: () => t('Далі немає профілю, з яким діаметр лишився б у межах 3 %.'),
   })[why]();
 
-const percentOff = (share: number): string => (Math.abs(share) < 0.0005 ? t('діаметр заводський') : t('діаметр {n} %', { n: signed(100 * share, 1) }));
+const percentOff = (share: number): string => (Math.abs(share) < 0.0005 ? t('Діаметр заводський') : t('Діаметр {n} %', { n: signed(100 * share, 1) }));
 
 export interface SetupHandlers {
   /** A control moved: the setting it changes and which control it was. */

@@ -139,8 +139,8 @@ export const TYRES_EN: Record<string, string> = {
   'Вужчих дорожніх шин майже не роблять (оцінка).': 'Hardly any narrower road tires are made (an estimate).',
   'Ширших дорожніх шин майже не роблять (оцінка).': 'Hardly any wider road tires are made (an estimate).',
   'Далі немає профілю, з яким діаметр лишився б у межах 3 %.': 'Past that no profile keeps the diameter within 3%.',
-  'діаметр заводський': 'factory diameter',
-  'діаметр {n} %': 'diameter {n}%',
+  'Діаметр заводський': 'Factory diameter',
+  'Діаметр {n} %': 'Diameter {n}%',
   'тонка плівка': 'a thin film',
   'немає': 'none',
   'Вода стоїть лише на мокрій дорозі: торкнися повзунка, і дорога стане мокрою.':
@@ -200,6 +200,7 @@ export const TYRES_EN: Record<string, string> = {
   'було 0': 'was 0',
   'Без води протектор у цій моделі нічого не міняє.': 'Without water the tread changes nothing in this model.',
   'Шини вже спливли, тож тримати нічим.': 'The tires are afloat already, so there is nothing to hold with.',
+  'Решта тут майже не міняється.': 'The rest hardly changes here.',
   'Тут ця зміна майже нічого не дає.': 'Here this change does next to nothing.',
   'Тут модель такого зв’язку не знає.': 'The model knows no such link here.',
   'А ще {what}: {n}.': 'Also {what}: {n}.',
