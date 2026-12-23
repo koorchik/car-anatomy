@@ -15,6 +15,7 @@ import { t } from '../../../i18n/t.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import { BODY_PARTS } from '../../../scene/car/parts.ts';
 import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
+import type { Vec3 } from '../../../vehicle/car.ts';
 import type { OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
@@ -29,9 +30,9 @@ import { layoutArticleHtml } from './article.ts';
 import { FourPanel } from './awd-panel.ts';
 import { linkedParts, pageLinks } from './links.ts';
 import { labelsHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
-import { SCENE_ATTR, type LayoutScene, type SceneHost } from './scene.ts';
+import { SCENE_ATTR, type LayoutScene } from './scene.ts';
 import { SCENE_MODULES, sceneModule } from './scenes.ts';
-import { SetupPanel } from './setup-panel.ts';
+import { SetupPanel, type PanelHost } from './setup-panel.ts';
 import { LayoutStage } from './stage.ts';
 import { SceneVoice } from './voice.ts';
 import './layout.css';
@@ -45,7 +46,7 @@ const PANEL_CLOSED = 'panel-closed';
 /** How a page opens: up a gentle hill, where the power goes on flowing once the car has caught up with the engine. */
 const OPENING = { grade: 0.1 };
 
-export class LayoutPages implements SceneHost {
+export class LayoutPages implements PanelHost {
   ctx!: SectionContext;
   page!: DriveLayoutPage;
   records!: DrivelineRecords;
@@ -62,6 +63,7 @@ export class LayoutPages implements SceneHost {
   private readonly borrowed: Array<() => void> = [];
   private readonly shown = new Map<string, string>();
   private readonly found = new Map<string, HTMLElement>();
+  private joints: readonly [Vec3, Vec3] | null = null;
   private explode = 0;
   private overlaysOn = true;
   private figuresShown = false;
@@ -74,7 +76,7 @@ export class LayoutPages implements SceneHost {
     registerParts(BODY_PARTS);
     const { scenes } = this;
     slots.status.add(labelsHtml());
-    slots.panel.add(panelHtml());
+    slots.panel.add(panelHtml(scenes));
     slots.results.add(resultsHtml(scenes));
     for (const [key, scene] of scenes) {
       const dash = document.createElement('template');
@@ -136,6 +138,7 @@ export class LayoutPages implements SceneHost {
     this.present = false;
     this.scene.leave();
     this.voice.leave();
+    this.joints = null;
     this.stage.hide(this.ctx.stage);
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
@@ -151,7 +154,11 @@ export class LayoutPages implements SceneHost {
 
   laidOut(): void {
     // The first layout of an arrival comes before its scene.
-    if (this.present && this.scene && this.figuresShown !== this.wantsFigures()) this.showTitle();
+    if (!this.present || !this.scene) return;
+    const closeUp = this.scene.closeUp?.();
+    // A new size frames the whole model anew.
+    if (closeUp) this.stage.look(this.ctx.stage, closeUp);
+    if (this.figuresShown !== this.wantsFigures()) this.showTitle();
   }
 
   time(): TimeCapabilities {
@@ -168,6 +175,8 @@ export class LayoutPages implements SceneHost {
     else if (frozen !== this.homedFor) {
       this.homedFor = frozen;
       stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
+      const closeUp = this.scene.closeUp?.();
+      if (closeUp) this.stage.look(stage, closeUp);
     }
     const labels = this.el('dlp-shafts').getBoundingClientRect();
     const canvas = stage.renderer.domElement.getBoundingClientRect();
@@ -182,6 +191,20 @@ export class LayoutPages implements SceneHost {
     this.stage.setFrontShare(this.setup.frontShare);
     this.writePanel();
     this.scene.edited(was);
+  }
+
+  get current(): LayoutScene | undefined {
+    return this.scene;
+  }
+
+  sceneSet(): void {
+    this.panel.write();
+  }
+
+  setInnerJoints(joints: readonly [Vec3, Vec3] | null): void {
+    if (JSON.stringify(joints) === JSON.stringify(this.joints)) return;
+    this.joints = joints;
+    this.buildModel(true);
   }
 
   el<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -202,6 +225,7 @@ export class LayoutPages implements SceneHost {
   // ---- The car ----
 
   private setCar(id: OpenLayoutId, car: string): void {
+    this.joints = null;
     this.page = layoutPage(id)!;
     this.records = drivelineRecords(car);
     const cg = cgHeightOf(this.records.car).m;
@@ -223,12 +247,13 @@ export class LayoutPages implements SceneHost {
       );
   }
 
-  private buildModel(): void {
+  private buildModel(keep = false): void {
     const { records } = this;
     this.stage?.dispose();
     const phone = window.innerWidth <= PHONE;
-    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), ...(records.driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(records)) : shaftScales(oneAxleDrive(records))) });
-    this.stage.show(this.ctx.stage);
+    const scales = records.driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(records)) : shaftScales(oneAxleDrive(records));
+    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), ...scales, ...(this.joints ? { innerJoints: this.joints } : {}) });
+    this.stage.show(this.ctx.stage, { keep });
     this.stage.setFrontShare(this.setup.frontShare);
     for (const box of this.el('dlp-legend').querySelectorAll<HTMLInputElement>('[data-layer]')) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
     this.stage.setOverlays(this.overlaysOn);
@@ -242,11 +267,16 @@ export class LayoutPages implements SceneHost {
     const next = this.scenes.get(key)!;
     if (this.scene === next && !anew) return;
     const before = this.scene as LayoutScene | undefined;
-    if (before && before !== next) before.leave();
+    if (before && before !== next) {
+      before.leave();
+      this.setInnerJoints(null);
+    }
     this.scene = next;
+    // A model just built stands as the page frames it; a scene that looks closer, or the one after it, frames it anew.
+    if (next.closeUp || (!anew && before?.closeUp)) this.stage.aim(this.ctx.stage, next.closeUp?.() ?? null);
     for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== key;
-    this.writePanel();
     this.scene.enter();
+    this.writePanel();
     this.scene.frame(0);
     this.ctx.time.refresh();
     // A scene with a pace of its own opens at it, and the next one at its own again.

@@ -190,3 +190,17 @@ export const DRIVE_OVERLAY = {
   heat: '#ff4a12',
   heatHot: '#ffd9a0',
 } as const;
+
+/**
+ * The torque-steer scene (drivetrains plan, stage V8a), on its charts and on the rack alike: the left and the right
+ * wheel, the two parts of the rack force (the bend of the outer joints, and the drive force beside the kingpin axis, the
+ * tyre's yellow), their sum in white, and the rack with the kingpin axes themselves.
+ */
+export const RACK_FORCE = {
+  left: '#4fa3ff',
+  right: '#3ccf6e',
+  joint: '#b48cff',
+  pull: SUSPENSION_FORCE.tyre,
+  sum: '#ffffff',
+  linkage: '#d8e2e6',
+} as const;
