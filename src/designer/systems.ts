@@ -35,7 +35,7 @@ const isDiesel = (d: Design): boolean => FUELS[d.fuel].diesel;
 /** Fuel systems that fit the fuel and the injection the power model was told about. */
 export function fuelSystemsFor(d: Design): FuelSystem[] {
   if (isDiesel(d)) return d.directInjection ? ['diesel-pump', 'unit-injector', 'common-rail'] : ['diesel-idi'];
-  return d.directInjection ? ['direct', 'dual'] : ['carburettor', 'mechanical', 'mechanical-timed', 'port'];
+  return d.directInjection ? ['direct', 'dual', 'mechanical-direct'] : ['carburettor', 'mechanical', 'mechanical-timed', 'port'];
 }
 
 /**
@@ -57,7 +57,7 @@ export function systemDefaults(d: Design): SystemChoices {
     pistonJets: isBoosted(d) || diesel,
     // A rotary's long chamber usually takes two, leading and trailing.
     sparkPlugs: isRotary(d) ? 2 : 1,
-    ignition: shownFuel === 'carburettor' || shownFuel === 'mechanical' || shownFuel === 'mechanical-timed' ? 'distributor' : 'coil-on-plug',
+    ignition: shownFuel === 'carburettor' || shownFuel.startsWith('mechanical') ? 'distributor' : 'coil-on-plug',
     glowPlugs: diesel,
     oilPump: 'crank',
     oilFilter: true,
@@ -105,6 +105,7 @@ export function systemsOfDesign(d: Design): SystemsSpec {
     lhvMJ: fuel.lhv,
     lambda: d.lambda,
     ignitionOffset: d.ignitionOffset,
+    ...(d.factory?.railMaxBar ? { railMaxBar: d.factory.railMaxBar } : {}),
   };
 }
 
@@ -120,6 +121,7 @@ export const FUEL_SYSTEM_NAMES: Record<FuelSystem, string> = {
   port: t('упорскування у впускні канали'),
   direct: t('безпосереднє упорскування'),
   dual: t('упорскування в канали й у циліндри'),
+  'mechanical-direct': t('механічне упорскування в циліндри'),
   'diesel-idi': t('дизель із форкамерою'),
   'diesel-pump': t('дизель із насосом високого тиску'),
   'unit-injector': t('насос-форсунки'),

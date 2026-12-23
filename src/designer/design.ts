@@ -45,6 +45,8 @@ export interface FactoryCalibration {
   trim: number;
   /** What the maker published, shown beside the model's own figures. Null when unknown. */
   published?: PublishedFigures | null;
+  /** Highest pressure in the rail of its petrol direct injection, bar, where a source gives it. */
+  railMaxBar?: number;
 }
 
 export interface Design {

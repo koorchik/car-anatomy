@@ -81,6 +81,21 @@ describe('sparks', () => {
     expect(sparkAdvance(3000, 800, 0.5, 1, -6)).toBeCloseTo(sparkAdvance(3000, 800, 0.5, 1, 0) - 6, 9);
   });
 
+  it('is held back by the knock the designer’s model found, at full load only', () => {
+    // A turbocharged engine on ordinary petrol knocks at low speed.
+    const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], charger: 'turbo', boostBar: 1, compression: 10.5, fuel: 'ai95' });
+    const perf = evaluate(d);
+    const engine = buildEngine(designToSpec(d, perf));
+    const worst = perf.points.reduce((a, b) => (b.knockRetard > a.knockRetard ? b : a));
+    expect(worst.knockRetard).toBeGreaterThan(2);
+    const s = systemsOf(engine.spec);
+    const model = new FuelModel(engine, s);
+    const calm = new FuelModel(engine, { ...s, breathing: undefined });
+    const at = (m: FuelModel, load: number): number => m.step(input(engine, { rpm: worst.rpm, load })).advance;
+    expect(at(calm, 1) - at(model, 1)).toBeCloseTo(worst.knockRetard, 6);
+    expect(at(calm, 0.3)).toBe(at(model, 0.3));
+  });
+
   it('a rotary fires each plug once a shaft turn, the trailing one after the leading one', () => {
     const r2 = buildEngine(engineById('r2/rx8-renesis')!);
     const model = new FuelModel(r2, { ...systemsOf(r2.spec), ignition: 'coil-on-plug' });
@@ -153,6 +168,31 @@ describe('injection', () => {
       expect(began[k]!).toBeLessThan(start + 1);
     });
     expect(sweep(model, input(direct, { rpm: 1500, load: 0.3, engineC: 25 }), 'piloting')[0]).toEqual([]);
+  });
+
+  it('a plunger pump injects into the chamber with no rail and no second shot: Mercedes W196 of 1954', () => {
+    const w196 = buildEngine(engineById('i8/mercedes-w196')!);
+    const s = systemsOf(w196.spec);
+    expect(s).toMatchObject({ fuelSystem: 'mechanical-direct', ignition: 'distributor', sparkPlugs: 2 });
+    const model = new FuelModel(w196, s);
+    const cold = model.step(input(w196, { rpm: 4000, load: 0.8, engineC: 25 }));
+    expect(cold.railBar).toBeNull();
+    expect(cold.injectStart).toBeGreaterThanOrEqual(420);
+    expect(cold.injectEnd).toBeGreaterThan(cold.injectStart);
+    expect(cold.secondEnd - cold.secondStart).toBe(0);
+  });
+
+  it('a rotary injects into the chamber while its port is open, not before it', () => {
+    const c111 = buildEngine(engineById('r4/mercedes-c111-ii')!);
+    const st = new FuelModel(c111, systemsOf(c111.spec)).step(input(c111, { rpm: 5000, load: 1 }));
+    expect(st.injectStart).toBeGreaterThanOrEqual(c111.cycle * 0.5);
+    expect(st.injectEnd).toBeLessThanOrEqual(c111.cycle * 0.75);
+  });
+
+  it('the rail of a direct injection goes as high as its source says: 5,076 psi in the LT6, 200 bar by default', () => {
+    const at = (engine: Engine): number => new FuelModel(engine, systemsOf(engine.spec)).step(input(engine, { rpm: engine.spec.redlineRpm, load: 1 })).railBar!;
+    expect(at(buildEngine(engineById('v8-flat/corvette-z06-c8-lt6')!))).toBeCloseTo(5076 * 0.0689476, 0);
+    expect(at(direct)).toBe(200);
   });
 
   it('dual injection lights the injectors that spray: port at light load, both in between, direct at full load', () => {

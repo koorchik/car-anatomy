@@ -1714,12 +1714,13 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       years: '2000-2005',
       engineCode: 'EJ201',
       note: 'Той самий EJ, але атмосферний, з одним розподільчим валом на головку і 125 к.с. Турбіни в тракті немає, тому нерівні імпульси доходять до глушника без згладжування, хоча енергії вихлопу менше, ніж в STI.',
+      systems: { ignition: 'wasted-spark' },
       powerHp: 125,
       powerRpm: 5600,
       torqueNm: 184,
       torqueRpm: 3600,
       voiceEvidence: 'default',
-      unverified: ['compression', 'redline', 'fuel', 'exhaust'],
+      unverified: ['compression', 'redline', 'fuel', 'exhaust', 'ignition'],
       sources: ['https://en.wikipedia.org/wiki/Subaru_EJ_engine', 'https://legacypic.uk/car/specs.php?id=3996', 'https://australiancar.reviews/?p=52476', 'https://www.slashgear.com/1970710/subaru-unequal-length-headers-rumble-sound'],
       factory: {
         idleRpm: 850,
@@ -3755,7 +3756,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'mercedes-w196',
-      systems: { sparkPlugs: 2, sump: 'dry' },
+      // A plunger pump and a magneto, which the site draws as a distributor: both turn a rotor arm to share out the spark.
+      systems: { fuelSystem: 'mechanical-direct', ignition: 'distributor', sparkPlugs: 2, sump: 'dry' },
       name: 'Mercedes-Benz W196 R (M196)',
       cars: ['Mercedes-Benz W196 R'],
       years: '1954-1955',
@@ -4336,6 +4338,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         stroke: 80,
         rodLength: 140,
         intakeValve: 43.5,
+        railMaxBar: 350,
         exhaustValve: 39.5,
         // [estimate] As the phased cams clear the pistons with ordinary valve reliefs.
         lift: 13.5,
@@ -5687,7 +5690,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'mercedes-c111-ii',
-      systems: { sump: 'wet', sparkPlugs: 1 },
+      systems: { fuelSystem: 'mechanical-direct', sump: 'wet', sparkPlugs: 1 },
       name: 'Mercedes-Benz C111-II M 950 4 ротори',
       cars: ['Mercedes-Benz C111-II'],
       years: '1970',
@@ -5698,7 +5701,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 433,
       torqueRpm: 5000,
       voiceEvidence: 'estimate',
-      unverified: ['powerRpm', 'torqueNm', 'torqueRpm', 'rotorR', 'fuel', 'blockMaterial', 'exhaust', 'redline'],
+      unverified: ['powerRpm', 'torqueNm', 'torqueRpm', 'rotorR', 'fuel', 'blockMaterial', 'exhaust', 'redline', 'ignition'],
       sources: ['https://de.wikipedia.org/wiki/Mercedes-Benz_C_111', 'https://en.wikipedia.org/wiki/Mercedes-Benz_M950F', 'https://stern-freunde.de/article/16-mercedes-benz-c-111-ii-premiere-vor-50-jahren-auf-genfer-automobilsalon-1970', 'https://www.autoworld.be/en/detail-pages-of-expo-cars/mercedes-c-111-ii', 'https://en.wikipedia.org/wiki/Mercedes-Benz_M_950'],
       factory: {
         idleRpm: 850,

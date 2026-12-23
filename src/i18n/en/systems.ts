@@ -117,8 +117,8 @@ export const SYSTEMS_EN: Record<string, string> = {
   'Двигун повітряного охолодження не має сорочки з рідиною: тепло з циліндрів і головок забирають тонкі ребра, які обдуває повітря. Що більше ребер і швидший потік, то менше гріється метал.':
     'An air-cooled engine has no water jacket: thin fins blown by air carry the heat away from the cylinders and heads. The more fins and the faster the air, the cooler the metal.',
   'Вентилятор охолодження': 'Cooling fan',
-  'Гонить повітря крізь ребра циліндрів і головок, навіть коли авто стоїть. Тут він на носку колінвала, як у Citroën 2CV, а в Beetle і Porsche 911 він сидить окремо і приводиться ременем.':
-    'Blows air through the fins of the cylinders and heads, even when the car is standing still. Here it sits on the crank nose, as on the Citroën 2CV; on the Beetle and the Porsche 911 it sits apart and is belt-driven.',
+  'Гонить повітря крізь ребра циліндрів і головок, навіть коли авто стоїть. У Beetle і Fiat 126 термостат прикриває це повітря заслінками, доки двигун холодний, щоб він швидше прогрівся; на сайті так працюють усі двигуни з вентилятором. Тут він на носку колінвала, як у Citroën 2CV, а в Beetle і Porsche 911 він сидить окремо і приводиться ременем.':
+    'Blows air through the fins of the cylinders and heads, even when the car is standing still. On the Beetle and the Fiat 126 a thermostat holds that air back with flaps until the engine is warm, so it warms up faster; on this site every fan-cooled engine works that way. Here it sits on the crank nose, as on the Citroën 2CV; on the Beetle and the Porsche 911 it sits apart and is belt-driven.',
   'Рідина в корпусі ротора': 'Coolant in the rotor housing',
   'У роторного двигуна рідина йде каналами в стінках корпусів роторів і бічних корпусів уздовж усього двигуна. Найгарячіше місце біля свічок, де відбуваються спалахи.':
     'In a rotary engine the coolant runs through passages in the walls of the rotor housings and side housings along the whole engine. The hottest spot is by the plugs, where combustion happens.',
@@ -127,15 +127,21 @@ export const SYSTEMS_EN: Record<string, string> = {
   'Трубка від бака. Електричний насос у баку гонить паливо до двигуна, а надлишок повертається назад. Бака тут не намальовано.':
     'The line from the tank. An electric pump in the tank sends fuel to the engine, and what is not used goes back. The tank is not drawn.',
   'Паливна рампа': 'Fuel rail',
-  'Труба, з якої паливо під тиском розходиться по форсунках. Для впускних каналів тиск 3–4 бар, для безпосереднього упорскування до 200 бар, у дизельному Common Rail до 1600–2000 бар.':
-    'A pipe that holds fuel under pressure and feeds every injector. About 3-4 bar for port injection, up to 200 bar for direct injection, 1,600-2,000 bar in a diesel common rail.',
+  'Труба, з якої паливо під тиском розходиться по форсунках. Для впускних каналів тиск 3–4 бар, для безпосереднього упорскування до 200 бар, у новіших двигунів до 350, у дизельному Common Rail до 1600–2000 бар.':
+    'A pipe that holds fuel under pressure and feeds every injector. About 3-4 bar for port injection, up to 200 bar for direct injection (350 in newer engines), 1,600-2,000 bar in a diesel common rail.',
   'Форсунка у впускному каналі': 'Port injector',
   'Електромагнітний клапан, що бризкає паливо в канал на закритий впускний клапан. Суміш встигає випаруватись, поки клапан відкриється. Блок керування рахує, скільки мілісекунд тримати форсунку відкритою.':
     'A solenoid valve that sprays fuel into the port onto the closed intake valve. The mixture has time to evaporate before the valve opens. The control unit works out how many milliseconds to hold it open.',
   'Форсунка безпосереднього упорскування': 'Direct injector',
-  'Бризкає паливо прямо в циліндр під тиском до 200 бар, найчастіше на такті впуску. Випаровуючись у циліндрі, паливо охолоджує заряд, тож можна більше стиснення без детонації.':
-    'Sprays fuel straight into the cylinder at up to 200 bar, mostly during the intake stroke. Evaporating in the cylinder, the fuel cools the charge, which allows more compression without knock.',
+  'Бризкає паливо прямо в циліндр під тиском до 200 бар, у новіших двигунів до 350, найчастіше на такті впуску. Випаровуючись у циліндрі, паливо охолоджує заряд, тож можна більше стиснення без детонації.':
+    'Sprays fuel straight into the cylinder at up to 200 bar (350 in newer engines), mostly during the intake stroke. Evaporating in the cylinder, the fuel cools the charge, which allows more compression without knock.',
   'Паливний насос високого тиску': 'High-pressure fuel pump',
+  'Форсунка механічного упорскування': 'Mechanical direct injector',
+  'Клапан із пружиною, який відкриває сам тиск палива, коли насос штовхне порцію по трубці. Паливо потрапляє прямо в циліндр чи камеру ротора, а електроніки тут немає.':
+    'A spring-loaded valve that the fuel pressure itself opens when the pump pushes a shot down its line. The fuel goes straight into the cylinder or the rotor chamber, with no electronics involved.',
+  'Насос механічного упорскування': 'Mechanical injection pump',
+  'Рядний насос, як у дизеля: двигун обертає його вал, а на кожну камеру є свій плунжер і своя трубка. Скільки палива дати, задають положення газу й оберти. Так безпосереднє упорскування працювало до електроніки, наприклад на гоночному Mercedes W196 1954 року.':
+    'An inline pump like a diesel’s: the engine turns its shaft, and every chamber has its own plunger and its own line. The throttle position and the speed set how much fuel to give. That is how direct injection worked before electronics, for example on the 1954 Mercedes W196 Grand Prix car.',
   'Плунжерний насос на кінці розподільчого вала. Кулачок штовхає плунжер, і кожен його хід дотискає паливо в рампу безпосереднього упорскування.':
     'A plunger pump on the end of a camshaft. A cam lobe pushes the plunger, and each stroke tops up the pressure in the direct-injection rail.',
   'Карбюратор': 'Carburetor',
@@ -169,8 +175,8 @@ export const SYSTEMS_EN: Record<string, string> = {
   'Тонкий стрижень, що розжарюється в камері на холодному пуску дизеля. Поки стиснення ще не гріє повітря досить, він допомагає паливу спалахнути.':
     'A thin rod that glows hot in the chamber when a diesel starts from cold. Until compression heats the air enough, it helps the fuel light.',
   'Свічка запалювання': 'Spark plug',
-  'Іскра між її електродами підпалює суміш трохи раніше за верхню мертву точку: полум’ю потрібен час, щоб тиск піднявся саме тоді, коли поршень почне йти вниз.':
-    'A spark between its electrodes lights the mixture a little before top dead centre: the flame needs time, so the pressure rises just as the piston starts down.',
+  'Іскра між її електродами підпалює суміш трохи раніше за верхню мертву точку: полум’ю потрібен час, щоб тиск піднявся саме тоді, коли поршень почне йти вниз. Кут на сторінці взято з типової карти за обертами, навантаженням і наддувом, а не з блока керування цього двигуна. У конструкторі до нього додано відкат від детонації, який порахувала модель.':
+    'A spark between its electrodes lights the mixture a little before top dead centre: the flame needs time, so the pressure rises just as the piston starts down. The angle on the page comes from a typical map by speed, load and boost, not from this engine’s own control unit. In the designer the knock retard the model computed is taken off it.',
   'Розподільник запалювання': 'Distributor',
   'Обертається вдвічі повільніше за колінвал і по черзі з’єднує одну котушку з дротом кожної свічки. Бігунок під кришкою вказує на того, хто зараз отримає іскру.':
     'Turns at half crank speed and connects one coil in turn to each plug lead. The rotor arm under the cap points at the plug that gets the spark next.',

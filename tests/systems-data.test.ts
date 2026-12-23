@@ -206,7 +206,11 @@ describe('catalogue systems', () => {
   it('every design is the same through designToSpec as through the catalogue', () => {
     for (const spec of all) {
       const d = designFromSpec(spec);
-      expect(designToSpec({ ...d, factory: null }, evaluate({ ...d, factory: null })).systems, spec.id).toEqual(spec.systems);
+      const { breathing, ...systems } = designToSpec({ ...d, factory: null }, evaluate({ ...d, factory: null })).systems!;
+      // The model that has run brings its filling along; a figure of the factory engine goes with its calibration.
+      expect(breathing!.ve.length, spec.id).toBe(breathing!.rpm.length);
+      const { railMaxBar: _, ...catalogue } = spec.systems!;
+      expect(systems, spec.id).toEqual(catalogue);
     }
   });
 });
