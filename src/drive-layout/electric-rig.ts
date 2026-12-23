@@ -109,8 +109,7 @@ export class ElectricRig {
     chassis.gradeRad = this.hangs ? 0 : Math.atan(setup.grade);
   }
 
-  /** The road under one wheel alone, for a script that changes nothing else. */
-  setGround(k: number, ground: WheelGround): void {
+  private setGround(k: number, ground: WheelGround): void {
     this.chassis.surfaceMu[k] = SURFACE_MU[ground === 'air' ? 'dry' : ground];
     this.chassis.lifted[k] = ground === 'air' ? 1 : 0;
   }

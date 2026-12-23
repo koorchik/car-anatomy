@@ -152,7 +152,7 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'split', pages: ['centre-lsd'], shown: [] },
   { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: [] },
   { id: 'low', pages: ['part-time', 'full-time'], shown: ['full-time'] },
-  { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: [] },
+  { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: ['electric'] },
   { id: 'vector', pages: ['mr', 'vectoring'], shown: [] },
 ];
 

@@ -7,6 +7,7 @@ import { t } from '../../../i18n/t.ts';
 import { FourFlowScene } from './awd-flow-scene.ts';
 import { StepsScene } from './awd-steps-scene.ts';
 import { ElectricFlowScene } from './electric-flow-scene.ts';
+import { ElectricTimelineScene } from './electric-timeline-scene.ts';
 import { FlowScene } from './flow-scene.ts';
 import { IceScene } from './ice-scene.ts';
 import { LaunchScene } from './launch-scene.ts';
@@ -34,6 +35,7 @@ export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'ice', key: 'ice', group: 'one-axle', label: () => t('Одне колесо на льоду'), make: () => new IceScene() },
   { id: 'ice', key: 'ice-awd', group: 'awd', label: () => t('На льоду'), make: () => new StepsScene('ice', 'dli') },
   { id: 'low', key: 'low', group: 'awd', label: () => t('Знижена передача'), make: () => new StepsScene('low', 'dll') },
+  { id: 'timeline', key: 'timeline-electric', pages: ['electric'], label: () => t('Хто перший'), make: () => new ElectricTimelineScene() },
 ];
 
 /** What plays a scene on a page, the first row that fits: a row for some pages stands above that of their group. Undefined while nothing does. */

@@ -1,0 +1,181 @@
+// 'Who is first' on a car with a motor on each axle (stage V8d): it pulls on a dry road with the pedal half down, one
+// wheel runs onto ice, and the program moves the thrust to the other axle. How soon that happens is the lag of what
+// carries the torque, so the same car runs the same second three times: with its own motors, and with their torque
+// lagging as long as the plates of Porsche's PTM and an electromagnetic coupling do.
+//
+// Only the lag is compared. A coupling also cannot give an axle more than the engine's torque, needs a difference of
+// speeds, and has plates that heat; none of that is here, and the page says so. All three cars come to the ice alike:
+// until then every one of them has the motors' own lag. No DOM, no text.
+
+import { editDriveline, type DrivelineSetup, type FourGrounds } from './edit-driveline.ts';
+import { ElectricFlow, type ElectricRecords } from './electric-flow.ts';
+import { ELECTRIC_STEP } from './electric-rig.ts';
+
+export type Actuator = 'motor' | 'plates' | 'coupling';
+
+/**
+ * Lag of the two rivals, s. PTM: the coupling of the 911 Turbo (997) closes in no more than 100 ms by Porsche's own
+ * words. The electromagnetic coupling: an estimate, the 0.15 s of the site's hang-on cars (docs/drivetrain-layout-model.md).
+ */
+export const RIVAL_LAG_S: Readonly<Record<Exclude<Actuator, 'motor'>, number>> = { plates: 0.1, coupling: 0.15 };
+export const ACTUATORS: readonly Actuator[] = ['motor', 'plates', 'coupling'];
+
+export const lagOf = (who: Actuator, setup: DrivelineSetup): number => (who === 'motor' ? setup.electric!.lagS : RIVAL_LAG_S[who]);
+
+/** The wheel that runs onto ice: rear left or front left. */
+export type IcyWheel = 2 | 0;
+
+/** The pedal of the whole run: the motors keep a reserve for the axle that has to take over. */
+export const PULL = 0.5;
+/** Pulling away before the picture begins, then the time shown before the ice and after it, s. */
+const RUN_IN_S = 0.8;
+export const ICE_AT_S = 0.2;
+export const END_S = 1.2;
+const SAMPLE_STEPS = 12;
+export const SAMPLE_S = SAMPLE_STEPS * ELECTRIC_STEP;
+/** Faster than this over the road a wheel counts as spinning, m/s. */
+export const SPIN_MS = 1;
+
+const DRY: FourGrounds = ['dry', 'dry', 'dry', 'dry'];
+const steps = (s: number): number => Math.round(s / ELECTRIC_STEP);
+
+/** One run: from rest through the ice to the end. Its clock is zero where the picture begins. */
+export class ElectricTimelineRun {
+  readonly flow: ElectricFlow;
+  private at = -steps(RUN_IN_S);
+  private readonly icy: DrivelineSetup;
+
+  constructor(records: ElectricRecords, setup: DrivelineSetup, wheel: IcyWheel, who: Actuator) {
+    this.flow = new ElectricFlow(records, { cgHeightM: setup.cgHeightM });
+    const { stock } = this.flow;
+    const grounds = DRY.map((g, k) => (k === wheel ? 'ice' : g)) as unknown as FourGrounds;
+    const dry = editDriveline(setup, { input: PULL, grade: 0, grounds: DRY, electric: { lagS: stock.electric!.lagS } }, stock);
+    this.icy = editDriveline(dry, { grounds, electric: { lagS: lagOf(who, setup) } }, stock);
+    this.flow.apply(dry);
+    this.flow.go(true);
+  }
+
+  /** The clock of the picture, s; under zero while the car gathers speed. */
+  get t(): number {
+    return this.at * ELECTRIC_STEP;
+  }
+
+  get ready(): boolean {
+    return this.at >= 0;
+  }
+
+  get happened(): boolean {
+    return this.at >= steps(ICE_AT_S);
+  }
+
+  get ended(): boolean {
+    return this.at >= steps(END_S);
+  }
+
+  /** Steps the car, no further than the end. */
+  advance(n: number): void {
+    const ice = steps(ICE_AT_S);
+    let left = Math.min(n, steps(END_S) - this.at);
+    if (this.at < ice) {
+      const before = Math.min(left, ice - this.at);
+      this.go(before);
+      left -= before;
+      if (this.at === ice) this.flow.apply(this.icy);
+    }
+    this.go(left);
+  }
+
+  private go(n: number): void {
+    if (n <= 0) return;
+    this.flow.advance(n * ELECTRIC_STEP);
+    this.at += n;
+  }
+
+  /** Gathers speed while `more` says there is time for it; true once the picture may begin. */
+  runIn(more: () => boolean): boolean {
+    while (!this.ready && more()) this.advance(Math.min(SAMPLE_STEPS, -this.at));
+    return this.ready;
+  }
+}
+
+/** A run written down, a sample every SAMPLE_S. */
+export interface ElectricTimeline {
+  readonly samples: number;
+  /** Torque at the wheels of the axle that has to take over, N·m, and how much faster than the road the icy wheel's rim runs, m/s. */
+  readonly pickNm: Float64Array;
+  readonly slip: Float64Array;
+  /** The car's speed, m/s. */
+  readonly v: Float64Array;
+}
+
+/** Works a record out in pieces; the pieces give the same record as one go. */
+export class ElectricTimelineRecorder {
+  private readonly run: ElectricTimelineRun;
+  private readonly wheel: IcyWheel;
+  private readonly out: ElectricTimeline;
+  private i = 0;
+
+  constructor(records: ElectricRecords, setup: DrivelineSetup, wheel: IcyWheel, who: Actuator) {
+    this.run = new ElectricTimelineRun(records, setup, wheel, who);
+    this.wheel = wheel;
+    const samples = steps(END_S) / SAMPLE_STEPS + 1;
+    this.out = { samples, pickNm: new Float64Array(samples), slip: new Float64Array(samples), v: new Float64Array(samples) };
+  }
+
+  /** The record once it is whole; null while `more` ran out first. */
+  work(more: () => boolean): ElectricTimeline | null {
+    const { run, out } = this;
+    if (!run.runIn(more)) return null;
+    while (this.i < out.samples && more()) {
+      if (this.i) run.advance(SAMPLE_STEPS);
+      this.write(this.i++);
+    }
+    return this.i === out.samples ? out : null;
+  }
+
+  private write(i: number): void {
+    const { out, wheel } = this;
+    const { chassis, veh } = this.run.flow.rig;
+    const { bus } = veh;
+    const pick = wheel === 2 ? 0 : 2;
+    out.pickNm[i] = bus.driveNm[pick]! + bus.driveNm[pick + 1]!;
+    out.slip[i] = bus.omega[wheel]! * bus.rEff[wheel]! - bus.vx[wheel]!;
+    out.v[i] = chassis.v;
+  }
+}
+
+export interface ElectricTimelineFacts {
+  /** From the ice to where the other axle has taken over, s; null when it did not within the run. */
+  readonly pickS: number | null;
+  readonly peakSlip: number;
+  /** How long the icy wheel spun, s. */
+  readonly spunS: number;
+  /** Speed won from the ice to the end, m/s. */
+  readonly gain: number;
+}
+
+/** The axle has taken over once it has this much of what it gains with the quickest of the cars. */
+const TAKEN = 0.8;
+/** An axle that gains less than this, N·m at the wheels, takes nothing over: the program does not ask it to. */
+const LITTLE_NM = 100;
+
+const ICE_SAMPLE = Math.round(ICE_AT_S / SAMPLE_S);
+
+/** The torque at which the other axle counts as having taken over, N·m; null when it never gains anything. */
+export function takeoverNm(records: readonly ElectricTimeline[]): { before: number; level: number } | null {
+  const before = records[0]!.pickNm[ICE_SAMPLE]!;
+  const most = Math.max(...records.map(({ pickNm }) => pickNm.slice(ICE_SAMPLE).reduce((m, v) => Math.max(m, v), -Infinity)));
+  return most - before < LITTLE_NM ? null : { before, level: before + TAKEN * (most - before) };
+}
+
+export function electricTimelineFacts(r: ElectricTimeline, level: number | null): ElectricTimelineFacts {
+  let pickS: number | null = null;
+  let peakSlip = 0;
+  let spun = 0;
+  for (let i = ICE_SAMPLE; i < r.samples; i++) {
+    if (pickS === null && level !== null && r.pickNm[i]! >= level) pickS = (i - ICE_SAMPLE) * SAMPLE_S;
+    peakSlip = Math.max(peakSlip, r.slip[i]!);
+    if (r.slip[i]! > SPIN_MS) spun++;
+  }
+  return { pickS, peakSlip, spunS: spun * SAMPLE_S, gain: r.v[r.samples - 1]! - r.v[ICE_SAMPLE]! };
+}

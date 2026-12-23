@@ -12,7 +12,48 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The scene «Who is first»: the choices with what they led to, and the two charts. */
+.dash > .dlm-told {
+  flex: 1 1 380px;
+  overflow-y: auto;
+}
+
+.dlm-who {
+  margin: var(--s-1) 0 var(--s-2);
+}
+
+.dlm-who .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+.dlm-who i {
+  width: 10px;
+  height: 10px;
+}
+
+.dash > .dlm-chart {
+  flex: 1 1 340px;
+}
+
+.dlm-chart canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+
+.dlm-facts td {
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 860px) {
+  .dash > .dlm-told,
+  .dash > .dlm-chart {
+    flex: 0 0 340px;
+  }
+
   .dash > .dlp-wheels:has(#dle-presets) {
     flex-basis: 310px;
   }
