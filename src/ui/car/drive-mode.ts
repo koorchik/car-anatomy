@@ -41,6 +41,7 @@ import { resolveBuild } from '../../car-designer/resolve.ts';
 import { driveRoute } from '../../car-designer/routes.ts';
 import { keepBuild, keptBuild } from '../../car-designer/store.ts';
 import { centreLevelsOf } from '../../data/centre-levels.ts';
+import type { CentreLevels } from '../../drivetrain/control/centre-level.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
@@ -101,6 +102,9 @@ export function splitLine(l: LapFrame): string {
     chassis: signed(l.splitChassis),
   });
 }
+
+/** The levels of the centre lock of a drive that still has the donor's centre; null without them. */
+const levelsOf = (d: DriveBuild): CentreLevels | null => ('awd' in d.cd && !d.build.driveline ? centreLevelsOf(d.cd.car.id) : null);
 
 /** The drive's two roads: the straight (stage C6a) and the test circuit (stage C6b). */
 export type DriveRoad = 'straight' | 'lap';
@@ -431,7 +435,7 @@ export class DriveMode {
     this.drawMine();
     this.drawRoad();
     this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
-    this.centre.setCar('awd' in drive.cd ? drive.cd : null, centreLevelsOf(drive.perf.donor.id));
+    this.centre.setCar('awd' in drive.cd ? drive.cd : null, levelsOf(drive));
     keys.use([DRIVE_KEY_CONTEXT, ...this.centre.keys, 'car']);
     this.show(true);
   }
@@ -555,18 +559,26 @@ export class DriveMode {
   private noteText(): string {
     const d = this.drive!;
     const perf = d.perf;
-    // The builder does not evaluate a car with both axles driven yet: its figure is the gearbox section's run of the car.
+    // A car with both axles driven has the gearbox section's figure of its box and its drive together.
     const base = 'awd' in d.cd ? t('Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) }) : t('Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.', { qs: perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 2) });
-    const levels = 'awd' in d.cd ? centreLevelsOf(d.cd.car.id) : null;
+    const levels = levelsOf(d);
+    let centre = '';
     if (levels) {
       const n = levels.levels;
       const count = plural(n, { one: t('{n} ручний рівень', { n }), few: t('{n} ручні рівні', { n }), many: t('{n} ручних рівнів', { n }) });
-      return `${base} ${t('{name} має {levels} (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка. Автоматичного режиму й механічного самоблока, що стоїть поруч у міжосьовому, в моделі немає.', { name: levels.name, levels: count, nm: num(levels.clutchNm) })}`;
+      centre = ` ${t('{name} має {levels} (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка. Автоматичного режиму й механічного самоблока, що стоїть поруч у міжосьовому, в моделі немає.', { name: levels.name, levels: count, nm: num(levels.clutchNm) })}`;
     }
-    if (this.choice?.kind !== 'build') return base;
+    if (this.choice?.kind !== 'build') return `${base}${centre}`;
     const build = t('Збірка: {donor} з двигуном {engine}, {mass} кг.', { donor: perf.donor.name, engine: perf.engine.name, mass: num(perf.massKg) });
     const shown = perf.engine.engine.isRotary ? ` ${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')}` : '';
-    return `${build}${shown} ${base}`;
+    const axles = perf.build.driveline;
+    const driven = !axles
+      ? ''
+      : axles.driven === 'both'
+        ? t('Привід збірки повний, на передню вісь іде {pct} % моменту.', { pct: num(axles.frontShare * 100) })
+        : axles.driven === 'front' ? t('Привід збірки передній.') : t('Привід збірки задній.');
+    const drawn = driven && ` ${driven} ${t('На моделі привід донора: іншого приводу 3D поки не малює.')}`;
+    return `${build}${shown}${drawn} ${base}${centre}`;
   }
 
   gear(name: string): void {

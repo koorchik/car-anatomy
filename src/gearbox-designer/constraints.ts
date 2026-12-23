@@ -4,7 +4,6 @@
 // as if it were hostile, and is idempotent: a resolved design resolves to itself.
 
 import { CARS } from '../data/cars.ts';
-import { DRIVE_CARS } from '../data/drive-cars.ts';
 import { gearboxById } from '../data/gearboxes.ts';
 import { helixForCentre } from '../drivetrain/gear-geometry.ts';
 import { buildEngine } from '../engine/kinematics.ts';
@@ -19,6 +18,7 @@ import {
 } from './design.ts';
 import { DOG_BACKLASH_MIN, DOG_COUNT, maxDogBacklash } from './dog-layout.ts';
 import { engineSource } from './engine-source.ts';
+import { ownLine, rideable } from './line-car.ts';
 import { bevelMaxFace, designBuild, faceFor, handRatios } from './to-spec.ts';
 import { compoundClears, maxModuleFor, minModuleFor, pickCylPair, pickFinal } from './teeth.ts';
 
@@ -262,7 +262,9 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   d.drive = axleOutside(d.type) ? 'rwd' : oneOf(raw.drive, DRIVE_CHOICES, 'fwd');
 
   // The car first: the clutch's limit needs its engine.
-  d.car = typeof raw.car === 'string' && Object.hasOwn(DRIVE_CARS, raw.car) && CARS[raw.car] ? raw.car : D.car;
+  d.car = typeof raw.car === 'string' && rideable(raw.car) ? raw.car : D.car;
+  // A car that drives both axles leaves no axle to choose: the box is laid out the way its engine stands.
+  if (ownLine(d.car) && !axleOutside(d.type)) d.drive = CARS[d.car]!.mount.axis === 'longitudinal' ? 'rwd' : 'fwd';
   d.engine = typeof raw.engine === 'string' && engineSource(raw.engine) ? raw.engine : D.engine;
   for (const key of ['massKg', 'frontShare', 'cdA', 'crr'] as const) d[key] = clamp(num(key), FIXED[key]!);
   d.tyreSize = typeof raw.tyreSize === 'string' && validTyreSize(raw.tyreSize) ? raw.tyreSize.trim() : drivenSize(d.car, d.drive);

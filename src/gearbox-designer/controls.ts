@@ -9,6 +9,7 @@ import type { TyreId } from '../vehicle/vehicle.ts';
 import type { NumericKey } from './constraints.ts';
 import type { GearboxDesign } from './design.ts';
 import { engineSource } from './engine-source.ts';
+import { ownLine } from './line-car.ts';
 
 export type ControlGroup = 'type' | 'ratios' | 'teeth' | 'synchro' | 'clutch' | 'diff' | 'car';
 
@@ -79,8 +80,8 @@ const CHOICES = {
 
 const fixed = (list: Array<[string, string]>) => (): Array<[string, string]> => list;
 
-/** The cars a design may ride on and their engines, as the data names them. */
-const carOptions = (): Array<[string, string]> => Object.keys(DRIVE_CARS).flatMap((id) => (CARS[id] ? [[id, CARS[id]!.name] as [string, string]] : []));
+/** The cars a design may ride on (the design's own too: the car builder brings a four-wheel-drive one) and their engines, as the data names them. */
+const carOptions = (d: GearboxDesign): Array<[string, string]> => [...new Set([...Object.keys(DRIVE_CARS), d.car])].flatMap((id) => (CARS[id] ? [[id, CARS[id]!.name] as [string, string]] : []));
 const engineOptions = (d: GearboxDesign): Array<[string, string]> => {
   const ids = [...new Set([d.engine, ...Object.keys(DRIVE_CARS).flatMap((id) => (CARS[id] ? [CARS[id]!.engine] : []))])];
   // The engine's own name (BMW M3 E30 (S14)), not its layout's page title, which two fours share; an engine built in
@@ -144,7 +145,7 @@ export function gearboxControls(d: GearboxDesign): GearboxControl[] {
     choice('car', 'car', t('Кузов'), carOptions),
     choice('engine', 'car', t('Двигун'), engineOptions),
     num('massKg', 'car', t('Маса авто')),
-    choice('drive', 'car', t('Привід'), fixed(CHOICES.drive), { applies: finalInside }),
+    choice('drive', 'car', t('Привід'), fixed(CHOICES.drive), { applies: (x) => finalInside(x) && !ownLine(x.car) }),
     num('frontShare', 'car', t('Вага на передній осі')),
     choice('tyre', 'car', t('Шини'), () => CHOICES.tyre as Array<[TyreId, string]>),
     num('cdA', 'car', t('Аеродинамічний опір')),

@@ -30,7 +30,7 @@ import { DISC_DAMPER, DMF_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements
 import {
   axleDraft, axleRatio, FINAL_DRIVE_EFFICIENCY, hubParts, lashOf, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
 } from './final-drive.ts';
-import type { DamperDef, DifferentialDef } from './spec.ts';
+import type { DamperDef, DifferentialDef, FrictionDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
 import { checkTwinClutches } from './vectoring-axle.ts';
 
@@ -43,6 +43,12 @@ export interface DrivelineRecords {
   gearbox: GearboxRecord;
   /** The engine's torque map, catalogueTorqueMap of the car's engine. */
   map: EngineTorqueMap;
+}
+
+/** What stands between the engine and the gearbox when it is not the driveline's own: a design's clutch and damper (stage V3a2). */
+export interface LaunchOptions {
+  clutch?: FrictionDef;
+  damper?: DamperDef;
 }
 
 /** What drivelineDraft puts together: the parts sized from the records. An axle that is not driven is null. */
@@ -121,15 +127,16 @@ const deviceOf = (own: Pick<AwdAxle, 'differential' | 'vectoring'>, other?: Diff
   other ? { differential: other, vectoring: undefined } : { differential: own.differential, vectoring: own.vectoring };
 
 /** The engine, the damper and the clutch: a dual-clutch box has its clutches in its case, behind a dual-mass flywheel. */
-function launchParts(d: Driveline, box: Gearbox, map: EngineTorqueMap, damper?: DamperDef): LaunchParts {
+function launchParts(d: Driveline, box: Gearbox, map: EngineTorqueMap, o: LaunchOptions = {}): LaunchParts {
   const dual = isDualClutch(box);
   if (dual !== (d.clutch === null)) throw new Error(`${d.car}: a dual-clutch box and only it takes its clutches from the gearbox record`);
   let clutch: LaunchParts['clutch'] = null;
   if (d.clutch) {
     clutch = dryClutch(peakTorque(map).nm, d.clutch.outerMm, d.clutch.innerMm);
     if (d.clutch.clampN !== null) clutch.clampN = d.clutch.clampN;
+    if (o.clutch) clutch = o.clutch;
   }
-  return { engineInertia: map.inertia, damper: damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch };
+  return { engineInertia: map.inertia, damper: o.damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch };
 }
 
 /**
@@ -174,7 +181,7 @@ const checkRecords = ({ car, driveline: d, gearbox }: DrivelineRecords): void =>
 };
 
 /** A driveline with one driven axle ready to drive, with carDriveOf's options (car-model.ts). */
-export function oneAxleDrive(records: DrivelineRecords, o: CarDriveOptions = {}): OneAxleDrive {
+export function oneAxleDrive(records: DrivelineRecords, o: CarDriveOptions & LaunchOptions = {}): OneAxleDrive {
   const { driveline: d, gearbox, map } = records;
   const drive = driveCarOf(d);
   checkRecords(records);
@@ -189,12 +196,12 @@ export function oneAxleDrive(records: DrivelineRecords, o: CarDriveOptions = {})
   const axle = axleParts(parts, axleRatio(parts), d.wheelInertia, driven, inBox);
   const lashScale = o.lashScale ?? 0;
   if (lashScale > 0) axle.lash = lashOf(axle.ratio, axle.propshaft !== null, lashScale);
-  const p: DrivelineParts = { box, launch: launchParts(d, box, map, o.damper), centre: null, front: null, rear: null, [d.driven]: axle };
+  const p: DrivelineParts = { box, launch: launchParts(d, box, map, o), centre: null, front: null, rear: null, [d.driven]: axle };
   return { ...common(records, p), drive, axle, driven };
 }
 
 /** A driveline with both axles driven ready to drive, in the transfer case's neutral until a range is set, with awdDriveOf's options (awd.ts). */
-export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions = {}): TwoAxleDrive {
+export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions & LaunchOptions = {}): TwoAxleDrive {
   const { car, driveline: d, gearbox, map } = records;
   const awd = awdCarOf(d);
   checkRecords(records);
@@ -205,7 +212,7 @@ export function twoAxleDrive(records: DrivelineRecords, o: AwdDriveOptions = {})
   const front = axleParts({ ...awd.front, ...deviceOf(awd.front, o.frontDifferential), freewheelHubs: freewheels(awd.front, centre) }, drivenRatio(awd.front, 'front', centre), d.wheelInertia, [FL, FR]);
   const rear = axleParts({ ...awd.rear, ...deviceOf(awd.rear, o.rearDifferential), freewheelHubs: freewheels(awd.rear, centre) }, drivenRatio(awd.rear, 'rear', centre), d.wheelInertia, [RL, RR]);
   checkTwinClutches(d.car, centre.device, front.vectoring, rear.vectoring);
-  return { ...common(records, { box, launch: launchParts(d, box, map), centre, front, rear }), awd, centre, front, rear };
+  return { ...common(records, { box, launch: launchParts(d, box, map, o), centre, front, rear }), awd, centre, front, rear };
 }
 
 /** Any driveline ready to drive, on its own devices: `'awd' in drive` tells the two kinds apart. */

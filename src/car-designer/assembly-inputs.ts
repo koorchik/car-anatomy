@@ -3,17 +3,17 @@
 // another box, a final drive or an ideal box shows its own teeth), and the chassis the donor's under the build's mass,
 // weight split and tyres. An engine with a shallower pan (a dry sump) sits as much lower as the figures put it
 // (EngineFit.crankDropMm), its gearbox and halfshaft joints with it. A suspension from the suspension designer or another
-// car is not drawn yet: the figures take it, the 3D keeps the donor's axles and the page says so.
+// car is not drawn yet: the figures take it, the 3D keeps the donor's axles and the page says so. Neither are other driven
+// axles than the donor's (CarBuild.driveline).
 //
 // assemblyKey says what the 3D draws of a build, so the page rebuilds it only when that changed.
 
 import { CHASSIS_CARS } from '../data/chassis.ts';
-import { DRIVE_CARS } from '../data/drive-cars.ts';
 import { gearboxById } from '../data/gearboxes.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import { buildGearbox } from '../drivetrain/topology.ts';
 import { designBuild, geometryKey as gearboxGeometryKey } from '../gearbox-designer/to-spec.ts';
-import { carInputs, finalDriveInBox, missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
+import { carInputs, drivelineOf, finalDriveInBox, missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
 import { carChassis } from '../suspension/car-chassis.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { transaxleSwapJoint } from '../vehicle/gearbox-place.ts';
@@ -45,25 +45,26 @@ function lowered(p: CarPerformance): CarRecord {
 export function assemblyInputs(p: CarPerformance): CarInputs | null {
   if (assemblyGap(p)) return null;
   const donor = p.donor;
-  const drive = DRIVE_CARS[donor.id]!;
   const record = gearboxById(donor.gearbox!)!;
   const design = ownBox(p) ? null : designBuild(p.gearboxDesign);
   const gearbox = design ? design.box : buildGearbox(gearboxSpec(record));
   const layout = design ? design.layout : record.layout;
-  const own = drive.driveline.diffOutputs;
+  const own = drivelineOf(donor)!.diffOutputs;
+  // The axle whose differential sits in the gearbox: of a car that drives both, the front one, and the rear one stays put.
   const axle = own.front ? 'front' : 'rear';
   // The halfshafts start where this gearbox behind this engine puts its differential's stubs: another engine or box
   // moves them, as a real swap would. The donor's own engine and box keep its record's joints, and so does a box
   // without a final drive (the E30's): its rear axle stays put and the propshaft reaches the moved gearbox.
   const asMade = p.engine.catalogueId === donor.engine && !p.build.lubrication && ownBox(p);
-  const car = lowered(p);
+  // The donor's own driven axles are drawn, whatever the build drives: the page says so.
+  const car = { ...lowered(p), drive: donor.drive };
   const joint = asMade || !finalDriveInBox(gearbox.spec) ? own[axle]! : transaxleSwapJoint(car, p.engine.engine, gearbox.spec);
   return {
     car,
     engine: p.engine.engine,
     gearbox,
     ...(layout.kind === 'dct' ? { dct: layout.desc } : {}),
-    chassis: carChassis(car, CHASSIS_CARS[donor.id]!, { [axle]: joint }),
+    chassis: carChassis(car, CHASSIS_CARS[donor.id]!, { ...own, [axle]: joint }),
     joint,
   };
 }

@@ -244,8 +244,8 @@ const pulseScale = (count: number, cc: number): number => {
 export class EngineSynth {
   readonly sim: EngineSim;
   /**
-   * Samples per simulation step: 16 (0.33 ms at 48 kHz), or 32 when the audio thread runs short of time and the load on
-   * the crank is stable at that step (the worklet's ladder decides, load-ladder.ts).
+   * Samples per simulation step: 16 (0.33 ms at 48 kHz), 32 when the audio thread runs short of time and the load on
+   * the crank is stable at that step, or 8 when the load is not stable at 16 (applyRung in load-ladder.ts decides).
    */
   stepSamples = 16;
   /** The ladder's second rung (load-ladder.ts): the gears' voice without the whine's upper harmonics and the rattle. */

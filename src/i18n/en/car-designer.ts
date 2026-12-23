@@ -15,6 +15,9 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Власна підвіска авто': "The car's own suspension",
   'Підвіска з конструктора': 'Suspension from the designer',
   'Розмір шин ведучої осі': 'Tire size on the driven axle',
+  'Розмір задніх шин': 'Rear tire size',
+  'Розмір шин усіх коліс': 'Tire size on all wheels',
+  'Задній диференціал': 'Rear differential',
 
   // diagnostics.ts: what resolveBuild changed
   'Такого авто немає': 'No such car',
@@ -26,8 +29,8 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Коробки «{id}» немає серед тих, що пасують цьому авто, тож стоїть його власна.':
     'The transmission "{id}" is not among those that fit this car, so it keeps its own.',
   'Коробку замінено': 'Transmission replaced',
-  'Поздовжня коробка не стане біля поперечного двигуна чи на задній осі: стоїть власна коробка авто.':
-    "An in-line transmission does not fit beside a transverse engine or on the rear axle: the car keeps its own.",
+  'Коробка такої будови цьому авто не підійде: стоїть власна коробка авто.':
+    'A transmission of this type does not suit this car: the car keeps its own.',
   'Коробка для поздовжнього двигуна не стане біля поперечного: стоїть власна коробка авто.':
     'A transmission made for a longitudinal engine does not fit a transverse one: the car keeps its own.',
   'Коробка для поперечного двигуна не стане за поздовжнім: стоїть власна коробка авто.':
@@ -38,6 +41,8 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Підвіски «{id}» немає в каталозі, тож стоїть власна підвіска авто.': 'The suspension "{id}" is not in the catalog, so the car keeps its own.',
   'Шини не прочитано': 'Tires not read',
   'Розмір шин у посиланні не прочитався, тож стоять шини авто.': "The tire size in the link could not be read, so the car keeps its own tires.",
+  'Привід не прочитано': 'Driveline not read',
+  'Привід із посилання не прочитався, тож авто їде зі своїм.': 'The driveline in the link could not be read, so the car keeps its own.',
   'Картер не змінюється': 'Sump unchanged',
   'Модель картера охоплює лише поршневі двигуни, тож роторний лишається зі своїм мащенням.':
     'The sump model covers piston engines only, so a rotary keeps its own lubrication.',
@@ -156,6 +161,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'У 3D цього авто поки немає: його шасі ще не описано. Цифри рахуються.': 'This car is not in 3D yet: its chassis has not been described. The figures are worked out all the same.',
   'Роторний двигун в авто 3D поки не малює. Цифри рахуються.': 'The 3D cannot draw a rotary engine in a car yet. The figures are worked out all the same.',
   'Цю збірку 3D не змогло скласти. Цифри рахуються.': 'The 3D could not put this build together. The figures are worked out all the same.',
+  'Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.': "The figures use the chosen driveline; the 3D still shows the donor's.",
   'Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.': "A suspension from the designer or from another car is drawn as the donor's for now.",
   'Скинуто: {car} як із заводу.': 'Reset: the {car} as made.',
   'Готове авто або дивна збірка…': 'A ready car or an odd build…',
