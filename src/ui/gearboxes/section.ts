@@ -303,6 +303,8 @@ export class GearboxSection implements Section {
     });
     if (this.away) this.resume();
     if (route.page === 'designer') {
+      // A car still on its way does not come over the designer, nor onto the page left while the designer loads.
+      if (this.mode === 'table') this.modeTicket++;
       void this.enterDesigner(route);
       return;
     }
@@ -845,7 +847,9 @@ export class GearboxSection implements Section {
     const module = this.designerModule;
     this.closeDemo();
     this.closeLab(false);
+    // The lab's own slow-down goes with it, and so does the car's real time (setMode).
     if (this.mode === 'drive') void this.setMode('table');
+    else this.ctx.time.restore();
     const page = (this.designer ??= this.makeDesigner(module));
     const wanted = module.GearboxDesignerPage.designFromRoute(route);
     // Back from another section the page was left (leave()): it comes back on the stage as on a first visit.

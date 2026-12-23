@@ -92,8 +92,8 @@ describe('the car that comes after the visitor has gone back to the table', () =
     expect([a.page.mode, a.hash]).toEqual(['table', '#/gearboxes/automatic?demo=matrix']);
   });
 
-  it('is not taken on a manual page either', async () => {
-    const m = bare(GearboxSection.prototype, '#/gearboxes/manual-rwd', {
+  const manual = () =>
+    bare(GearboxSection.prototype, '#/gearboxes/manual-rwd', {
       data: { record: { id: 'manual-rwd', car: 'bmw-m3-e30' }, layout: {} },
       pageId: () => 'manual-rwd',
       carModeOffered: () => true,
@@ -111,6 +111,9 @@ describe('the car that comes after the visitor has gone back to the table', () =
       pressGear: () => undefined,
       table: { selected: 'N' },
     });
+
+  it('is not taken on a manual page either', async () => {
+    const m = manual();
     m.go('#/gearboxes/manual-rwd?m=drive');
     m.go('#/gearboxes/manual-rwd');
     await arrives();
@@ -118,6 +121,15 @@ describe('the car that comes after the visitor has gone back to the table', () =
     m.go('#/gearboxes/manual-rwd?m=drive');
     await arrives();
     expect(m.page.mode).toBe('drive');
+  });
+
+  it('does not come while the gearbox designer, asked for after it, is still loading', async () => {
+    const m = manual();
+    Object.defineProperty(m.page, 'enterDesigner', { value: () => Promise.resolve() });
+    m.go('#/gearboxes/manual-rwd?m=drive');
+    m.go('#/gearboxes/designer');
+    await arrives();
+    expect(m.page.mode).toBe('table');
   });
 
   it('leaves the page on the table when it does not come, tells the shell, and is asked for again', async () => {
