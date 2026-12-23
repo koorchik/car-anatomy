@@ -15,7 +15,10 @@ export const HEAT_CAR = [
   'pedalN', 'pedalTravel', 'floored',
   /** The hold of the engine on the driven tyres, N, and the gear it goes through, 0-based; −1 with the clutch open. */
   'engineN', 'gear',
-  /** Deceleration that the driver wanted and the tyres had, but the brakes did not give, m/s². */
+  /**
+   * Deceleration that the driver wanted and the tyres had, but the brakes did not give, m/s²: the leg has no more. On a
+   * lap also what a car without an anti-lock gives away, for its first axle locks while the other still holds.
+   */
   'missing',
   /** PHASES of the run now, and which stop or lap it is, from 0. */
   'phase', 'count',
@@ -97,7 +100,7 @@ export interface HeatResult {
   /** When the fluid of a front calliper was the hottest, and how hot. */
   fluidAt: S;
   fluidMax: Celsius;
-  /** When the brakes no longer held the speed of a descent; null: they held it. */
+  /** When the car could no longer be held at the speed of a descent, for its brakes or for its tyres; null: it was. */
   lostAt: S | null;
   /** When the car stopped to stand; null for a run without it. */
   standsAt: S | null;
@@ -105,7 +108,10 @@ export interface HeatResult {
 
 export interface HeatRecord {
   samples: number;
-  /** `samples` rows of HEAT_STRIDE numbers, their times rising. */
+  /**
+   * `samples` rows of HEAT_STRIDE numbers, their times rising. Where a phase ends, two rows may have one time: the last
+   * of the old phase and the first of the new, so that a force that jumps there is not drawn as a slope.
+   */
   data: Float32Array;
   result: HeatResult;
 }

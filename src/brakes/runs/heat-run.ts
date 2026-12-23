@@ -212,7 +212,8 @@ export class HeatRun {
   }
 
   private sample(): void {
-    if (this.t === this.sampledAt) this.samples--;
+    // A new phase starts at the moment the old one ends, with other forces: the record keeps both rows of that moment.
+    if (this.t === this.sampledAt && this.last === this.phase + this.count) this.samples--;
     if ((this.samples + 1) * HEAT_STRIDE > this.rows.length) {
       const wider = new Float32Array(this.rows.length * 2);
       wider.set(this.rows);

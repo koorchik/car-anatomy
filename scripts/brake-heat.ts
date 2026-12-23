@@ -47,8 +47,9 @@ for (const [name, run] of Object.entries(runs)) {
   if (name === 'descent') {
     const m = newHeatMoment();
     const rows = [['min', 'km/h', 'pedal N', 'brakes kW', 'engine kW', 'disc', 'fluid']];
+    // The descent's last moment is also the first of the stop at its foot, so look just before each.
     for (let min = 0; min <= 20; min += 4) {
-      sampleHeat(record, min * 60, m);
+      sampleHeat(record, min * 60 - 0.5, m);
       rows.push([`${min}`, (m.v * 3.6).toFixed(0), m.pedalN.toFixed(0), (m.powerW.reduce((a, b) => a + b, 0) / 1000).toFixed(1), ((m.engineN * m.v) / 1000).toFixed(1), pair([m.bulk[0]!, m.bulk[2]!]), pair([m.fluid[0]!, m.fluid[2]!])]);
     }
     table(rows);

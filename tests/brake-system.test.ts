@@ -294,6 +294,12 @@ it('a hill of ice steeper than its tyres hold loses the car, and the run still e
   expect(result.lostAt).toBeGreaterThan(0);
 });
 
+it('the stop at the foot of the hill does not reach back into the last second of the descent', () => {
+  const record = run({ car: E30, run: { kind: 'descent', lasts: S(60) } });
+  const [steady, end] = [50.5, 59.5].map((t) => sampleHeat(record, t, newHeatMoment()).torqueNm[0]!);
+  expect(end! / steady!).toBeCloseTo(1, 2);
+});
+
 it('a descent on fluid that boils loses the car, and says when', () => {
   const { result } = run({ car: E30, run: { kind: 'descent' }, heat: { start: Celsius(200), water: 0.035, stand: S(10) } });
   expect(result.lostAt).toBeGreaterThan(0);
@@ -360,7 +366,10 @@ describe('a run', () => {
     expect(data.every(Number.isFinite)).toBe(true);
     const at = (row: number, c: Parameters<typeof heatCarChannel>[0]): number => data[row * HEAT_STRIDE + heatCarChannel(c)]!;
     for (let row = 1; row < samples; row++) {
-      expect(at(row, 't')).toBeGreaterThan(at(row - 1, 't'));
+      // Only where one phase, stop or lap gives way to the next are there two rows of one time.
+      const same = at(row, 'phase') === at(row - 1, 'phase') && at(row, 'count') === at(row - 1, 'count');
+      if (same) expect(at(row, 't')).toBeGreaterThan(at(row - 1, 't'));
+      else expect(at(row, 't')).toBeGreaterThanOrEqual(at(row - 1, 't'));
       expect(at(row, 'x')).toBeGreaterThanOrEqual(at(row - 1, 'x'));
     }
     const moment = newHeatMoment();
