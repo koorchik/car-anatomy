@@ -22,14 +22,17 @@ const RPM = 30 / Math.PI;
  * case's gears lose nothing in the model. Tyre slip is left out: a few per cent of speed at most.
  */
 export function awdWheelForceN(ad: AwdDrive, g: CarGear, v: number, range: Range = 'high'): number | null {
-  const r = primaryRadius(ad);
-  const overall = overallRatio(ad, g.name, range);
-  const omegaIn = (v / r) * overall;
+  const omegaIn = (v / primaryRadius(ad)) * overallRatio(ad, g.name, range);
   if (omegaIn * RPM > ad.map.limitRpm) return null;
+  return awdForceFromInput(ad, g, fullLoadTorque(ad.map, omegaIn), omegaIn, range);
+}
+
+/** The same force from torque T at the gearbox input, N: runs.ts forceFromInput on four wheels. */
+export function awdForceFromInput(ad: AwdDrive, g: CarGear, torque: number, omegaIn: number, range: Range = 'high'): number {
   const spin = ad.spinLoss.a * Math.sign(omegaIn) + ad.spinLoss.b * omegaIn;
   const s = ad.centre.frontShare;
   const axles = s * ad.front.efficiency + (1 - s) * ad.rear.efficiency;
-  return (overall * axles * (g.efficiency * fullLoadTorque(ad.map, omegaIn) - spin)) / r;
+  return (overallRatio(ad, g.name, range) * axles * (g.efficiency * torque - spin)) / primaryRadius(ad);
 }
 
 /** The best force any forward gear gives at v in this range, with the gear; null when every gear is past its limit. */
@@ -84,6 +87,17 @@ export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontSha
     else hi = mid;
   }
   return lo;
+}
+
+/**
+ * The most the four tyres hold together, N, each at its peak at its own load, standing on a grade (rise over run) with
+ * the front axle on a surface of share `muFront` and the rear one dry. What the gears give beyond it only spins wheels.
+ */
+export function tyreHoldN(ad: AwdDrive, grade = 0, muFront = 1): number {
+  const ch = new LongitudinalChassis(longitudinalSpec(ad.car));
+  ch.gradeRad = Math.atan(grade);
+  const { front, rear } = ch.axleLoads(0);
+  return 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, muFront) + 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, 1);
 }
 
 /** Wheel slots of each axle, for the tests and the tables. */

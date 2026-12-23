@@ -77,7 +77,8 @@ describe('systems fields in a design', () => {
   it('survives a link', () => {
     const d = base({ layout: 'vee', cylinders: 12, veeAngle: 60, fuelSystem: 'carburettor', cooling: 'fan', pistonJets: false, oilFilter: false });
     expect(decodeDesign(encodeDesign(d))).toEqual(d);
-    expect(encodeDesign(base()).length).toBeLessThan(10);
+    // The systems add nothing: only the spring, whose default changed since the first links, is written.
+    expect(Object.keys(JSON.parse(atob(encodeDesign(base()))))).toEqual(['springForce']);
   });
 });
 
@@ -95,7 +96,10 @@ describe('derived systems', () => {
 
   it('a rotary keeps the hardware its construction fixes', () => {
     const r = systemsOfDesign(base({ layout: 'rotary', cylinders: 2, cooling: 'fan', pistonJets: true, sparkPlugs: 1, oilPump: 'crank' }));
-    expect(r).toMatchObject({ cooling: 'liquid', pistonJets: false, sparkPlugs: 2, oilPump: 'chain' });
+    expect(r).toMatchObject({ cooling: 'liquid', pistonJets: false, oilPump: 'chain' });
+    // Two plugs per chamber are the usual choice, not a law: Mercedes ran one.
+    expect(r.sparkPlugs).toBe(1);
+    expect(systemsOfDesign(base({ layout: 'rotary', cylinders: 2, sparkPlugs: null })).sparkPlugs).toBe(2);
   });
 
   it('carry the mixture and the ignition offset the power model uses', () => {

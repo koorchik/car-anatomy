@@ -29,7 +29,7 @@ const recordOf = (c: SumpCar) => {
   return r;
 };
 const designOf = (c: SumpCar) => designFromSpec(engineById(c.engineId)!);
-const hpOf = (c: SumpCar) => engineFacts(c.engineId)?.powerHp ?? null;
+const publishedOf = (c: SumpCar) => engineFacts(c.engineId) ?? null;
 
 const laps = new Map<string, { point: LapTrace; l2: LapTrace; gc: GripChassis }>();
 /** The point lap and the L2 lap of the same car, engine and tyres. */
@@ -37,9 +37,9 @@ function pair(c: SumpCar, tyre: TyreId): { point: LapTrace; l2: LapTrace; gc: Gr
   const key = `${c.car}/${tyre}`;
   let p = laps.get(key);
   if (!p) {
-    const point = pointLapFor(designOf(c), hpOf(c), c.vehicle, tyre);
+    const point = pointLapFor(designOf(c), publishedOf(c), c.vehicle, tyre);
     const gc = gripChassisFor(recordOf(c), TYRES[tyre]);
-    const l2 = transferLap(testTrack(), c.vehicle, TYRES[tyre], lapPowertrain(designOf(c), hpOf(c), c.vehicle), gc);
+    const l2 = transferLap(testTrack(), c.vehicle, TYRES[tyre], lapPowertrain(designOf(c), publishedOf(c), c.vehicle), gc);
     p = { point, l2, gc };
     laps.set(key, p);
   }
@@ -61,8 +61,8 @@ const SEDAN: TypicalCar = {
 describe('the point lap', () => {
   it('is simulateLap without a grip model, the trace bit for bit', () => {
     for (const c of SUMP_CARS) {
-      const point = pointLapFor(designOf(c), hpOf(c), c.vehicle, 'street');
-      const pt = lapPowertrain(designOf(c), hpOf(c), c.vehicle);
+      const point = pointLapFor(designOf(c), publishedOf(c), c.vehicle, 'street');
+      const pt = lapPowertrain(designOf(c), publishedOf(c), c.vehicle);
       const plain = simulateLap(testTrack(), c.vehicle, TYRES.street, pt, { grip: undefined });
       expect(plain.lapTime).toBe(point.lapTime);
       expect(plain.v).toEqual(point.v);
@@ -75,7 +75,7 @@ describe('the point lap', () => {
     expect(CANONICAL_LAP_LEVEL).toBe('L2');
     for (const c of SUMP_CARS) {
       for (const tyre of TYRE_IDS) {
-        const page = lapFor(designOf(c), hpOf(c), c.vehicle, tyre);
+        const page = lapFor(designOf(c), publishedOf(c), c.vehicle, tyre);
         const { l2 } = pair(c, tyre);
         expect(page.lapTime, `${c.car} ${tyre}`).toBe(l2.lapTime);
         expect(page.v).toEqual(l2.v);
@@ -170,7 +170,7 @@ describe('the lap with weight transfer', () => {
     };
     const track = buildTrack(def, 1);
     const c = SUMP_CARS[0]!;
-    const pt = lapPowertrain(designOf(c), hpOf(c), c.vehicle);
+    const pt = lapPowertrain(designOf(c), publishedOf(c), c.vehicle);
     const l2 = transferLap(track, c.vehicle, TYRES.street, pt, gripChassisFor(recordOf(c)));
     let crest = 0;
     for (let i = 0; i < track.n; i++) {
@@ -182,7 +182,7 @@ describe('the lap with weight transfer', () => {
 
   it('refuses a chassis fitted to other tyres or another mass', () => {
     const c = SUMP_CARS[0]!;
-    const pt = lapPowertrain(designOf(c), hpOf(c), c.vehicle);
+    const pt = lapPowertrain(designOf(c), publishedOf(c), c.vehicle);
     const street = gripChassisFor(recordOf(c), TYRES.street);
     expect(() => transferLap(testTrack(), c.vehicle, TYRES.slick, pt, street)).toThrow(/street/);
     expect(() => transferLap(testTrack(), c.vehicle, TYRES.street, pt, { ...street, massKg: street.massKg + 100 })).toThrow(/kg/);
@@ -190,7 +190,7 @@ describe('the lap with weight transfer', () => {
 
   it('is computed in a fraction of a second', () => {
     const c = SUMP_CARS[0]!;
-    const pt = lapPowertrain(designOf(c), hpOf(c), c.vehicle);
+    const pt = lapPowertrain(designOf(c), publishedOf(c), c.vehicle);
     const gc = gripChassisFor(recordOf(c));
     const t0 = performance.now();
     transferLap(testTrack(), c.vehicle, TYRES.street, pt, gc);

@@ -39,7 +39,7 @@ describe('the lap scene', () => {
   it('shows the oil page\'s lap time for the lap with transfer, on every car and tyre', () => {
     for (const c of SUMP_CARS) {
       for (const tyre of TYRE_IDS) {
-        const page = lapFor(designFromSpec(engineById(c.engineId)!), engineFacts(c.engineId)?.powerHp ?? null, c.vehicle, tyre);
+        const page = lapFor(designFromSpec(engineById(c.engineId)!), engineFacts(c.engineId) ?? null, c.vehicle, tyre);
         const d = data(c.car!, tyre);
         expect(d.transfer.trace.lapTime, `${c.car} ${tyre}`).toBe(page.lapTime);
         expect(d.point.trace.lapTime).not.toBe(d.transfer.trace.lapTime);

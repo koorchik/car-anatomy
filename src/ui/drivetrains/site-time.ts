@@ -34,7 +34,7 @@ export class SiteTimes {
   }
 
   private here(car: string): Promise<number | null> {
-    return withDictionaries(['engines', 'presets', 'systems', 'lubrication'], () => import('./site-time-job.ts')).then((m) => m.siteZeroTo100(car));
+    return withDictionaries(['engines', 'presets', 'systems', 'lubrication', 'drivetrains'], () => import('./site-time-job.ts')).then((m) => m.siteZeroTo100(car));
   }
 
   private start(): Worker | null {

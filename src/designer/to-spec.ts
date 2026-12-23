@@ -196,7 +196,6 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
       intakeM: d.runnerLength / 1000,
       supercharger: d.charger === 'roots' || d.charger === 'centrifugal',
       flywheelKg: d.flywheelKg,
-      vibrationGain: d.balanceShafts === 2 ? 0.2 : d.balanceShafts === 1 ? 0.55 : 1,
       counterweightMm: rotary ? undefined : safeCounterweight(d.bore, d.stroke, d.rodLength),
       reciprocatingKg: rotary ? undefined : reciprocatingMass(d),
       rotatingKg: rotary ? undefined : rotatingMass(d),

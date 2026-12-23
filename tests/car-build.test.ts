@@ -48,7 +48,7 @@ describe('a donor as made', () => {
     expect(p.zeroTo100S).toBe(own.zeroTo100S);
     for (const row of publishedRows(p)) expect(row.ok, `${row.figure}: ${row.model} against ${row.published}`).toBe(true);
     // Exactly the oil page's lap of this car, engine and tyres.
-    const canonical = lapFor(designFromSpec(engineById(car.engine)!), engineFacts(car.engine)?.powerHp ?? null, vehicleSpec(car), car.tyre.id);
+    const canonical = lapFor(designFromSpec(engineById(car.engine)!), engineFacts(car.engine) ?? null, vehicleSpec(car), car.tyre.id);
     expect(p.lapTimeS).toBe(canonical.lapTime);
   });
 

@@ -80,8 +80,6 @@ export interface EngineTuning {
   intakeM?: number;
   supercharger?: boolean;
   flywheelKg?: number;
-  /** Multiplies the visible shake, for balance shafts. */
-  vibrationGain?: number;
   counterweightMm?: number;
   /** Piston, pin, rings and a third of the rod of one cylinder, kg. Sizes the balance arrows. */
   reciprocatingKg?: number;

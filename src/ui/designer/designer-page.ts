@@ -13,7 +13,7 @@ import { designToSpec } from '../../designer/to-spec.ts';
 import { engineById } from '../../data/engines.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { liveTiming, type ValveState } from '../../engine/valve-control.ts';
-import { assessReliability, restartOutlook, wearNow, type LimitItem, type Reliability } from '../../designer/reliability.ts';
+import { assessReliability, restartOutlook, speedFailure, wearNow, type LimitItem, type Reliability } from '../../designer/reliability.ts';
 import { compareMetrics, snapshot, type Metric } from '../../designer/sensitivity.ts';
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
@@ -90,7 +90,7 @@ const drawnValves = (v: Engine['spec']['vvt']): unknown =>
 /** Everything about the spec that changes what the 3D model looks like. */
 const geometryKey = (engine: Engine): string => {
   const s = engine.spec;
-  return JSON.stringify([s.layout, s.bore, s.stroke, s.rodRatio, s.compression, s.firingOrder, s.firingIntervals, s.valvetrain, s.valvesPerCyl, s.aspiration, s.valves, s.timing, s.blockMaterial, s.exhaust.groups, s.coverColor, s.tuning?.flywheelKg, s.tuning?.vibrationGain, s.tuning?.counterweightMm, drawnValves(s.vvt)]);
+  return JSON.stringify([s.layout, s.bore, s.stroke, s.rodRatio, s.compression, s.firingOrder, s.firingIntervals, s.valvetrain, s.valvesPerCyl, s.aspiration, s.valves, s.timing, s.blockMaterial, s.exhaust.groups, s.coverColor, s.tuning?.flywheelKg, s.tuning?.balanceShafts, s.tuning?.counterweightMm, drawnValves(s.vvt)]);
 };
 
 export class DesignerPage {
@@ -439,8 +439,7 @@ export class DesignerPage {
     if (overSpeed || this.condition <= 0) {
       this.broken = true;
       this.condition = 0;
-      const speedItem = this.reliability.items.find((i) => i.id === 'rod-tension' || i.id === 'rotor');
-      this.failedItem = overSpeed && speedItem ? speedItem : (wear.worst ?? this.reliability.worst);
+      this.failedItem = overSpeed ? speedFailure(this.reliability) : (wear.worst ?? this.reliability.worst);
       this.host.health(0, null, 0);
       this.host.showFailure(this.failedItem.part);
       this.host.wreck();

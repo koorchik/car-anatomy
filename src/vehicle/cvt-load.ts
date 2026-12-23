@@ -1,6 +1,7 @@
 // A CVT car as a load on the crank (stage K14). Like VehicleLoad (vehicle-load.ts): LoadedCrank integrates the crank,
-// and the car takes it through the damper spring alone, an outside angle of the drivetrain (CRANK_SLOT); the driver's
-// pedal goes to the engine as it is. One step:
+// and the car takes it through the damper spring alone, an outside angle of the drivetrain (CRANK_SLOT). In sport and
+// steps the driver's pedal goes to the engine as it is; in eco the control asks for the throttle (control/cvt.ts). One
+// step:
 //   1. the crank angle moves on with the crank speed of this step;
 //   2. the control sets the clutches, the belt's clamp, the variator's ratio rate and the brakes (control/cvt.ts);
 //   3. VehicleStep steps the chassis, the tyres, the drivetrain and the wheels;
@@ -10,7 +11,7 @@
 
 import { CvtControl, type CvtMode, type CvtSpec } from '../drivetrain/control/cvt.ts';
 import type { DrivetrainCore } from '../drivetrain/core.ts';
-import type { CrankInput, CrankLoad, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
+import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { longitudinalOf, type Tyre } from './tyre.ts';
 import { CRANK_SLOT } from './vehicle-load.ts';
@@ -68,6 +69,7 @@ export class CvtLoad implements CrankLoad<CvtReadings> {
   crankSpeed = 0;
   private readonly damper: number;
   private readonly torque: LoadTorque = { torqueNm: 0, dTorque: 0 };
+  private readonly engine: EngineRequest = {};
   private sum = { samples: 0, seconds: 0, crankNm: 0 };
 
   constructor(spec: CvtLoadSpec) {
@@ -115,8 +117,10 @@ export class CvtLoad implements CrankLoad<CvtReadings> {
     return t;
   }
 
-  engineRequest(): null {
-    return null;
+  engineRequest(): EngineRequest | null {
+    if (this.control.throttle === null) return null;
+    this.engine.throttle = this.control.throttle;
+    return this.engine;
   }
 
   command(cmd: LoadCommand): void {

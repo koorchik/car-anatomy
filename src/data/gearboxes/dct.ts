@@ -206,7 +206,7 @@ export interface DctCar {
 export const DCT_CARS: Readonly<Record<string, DctCar>> = {
   dct: { name: 'Porsche 911 Carrera T (992)', car: 'porsche-911-carrera-t-992', engine: 'b6/porsche-992-carrera-3-0', reverseSide: 0, clutchMm: [221, 168] },
   'dct/vw-dq250-golf-gtd': { name: 'Volkswagen Golf GTD (Mk7)', car: null, engine: 'i4d/vw-20-tdi-ea288', reverseSide: 0, clutchMm: null },
-  'dct/porsche-718-cayman-gt4': { name: 'Porsche 718 Cayman GT4 (2021)', car: 'porsche-718-cayman-gt4', engine: 'b6/porsche-718-gt4-4-0', reverseSide: 0, clutchMm: null },
+  'dct/porsche-718-cayman-gt4': { name: 'Porsche 718 Cayman GT4 (2021)', car: 'porsche-718-cayman-gt4', engine: 'b6/porsche-718-gt4-4-0-pdk', reverseSide: 0, clutchMm: null },
 };
 
 // The article (stage K13). Two clutches, two input shafts, the odd and even halves, pre-selection and the clutch-to-

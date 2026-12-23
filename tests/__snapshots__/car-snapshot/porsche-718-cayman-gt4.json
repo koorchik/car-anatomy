@@ -2,7 +2,7 @@
   "car": {
     "id": "porsche-718-cayman-gt4",
     "name": "Porsche 718 Cayman GT4",
-    "engine": "b6/porsche-718-gt4-4-0",
+    "engine": "b6/porsche-718-gt4-4-0-pdk",
     "gearbox": "dct/porsche-718-cayman-gt4",
     "suspension": {
       "front": "macpherson",

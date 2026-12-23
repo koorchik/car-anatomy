@@ -140,8 +140,8 @@ describe('the table of all the cars', async () => {
   it('leads from the 718 Cayman GT4 to its engine, its oil and both its suspensions', () => {
     const i = CAR_LIST.findIndex((c) => c.id === 'porsche-718-cayman-gt4');
     const hrefs = (data.cards[i]!.links ?? []).map((l) => l.href);
-    expect(hrefs).toContain('#/engines/b6/porsche-718-gt4-4-0');
-    expect(hrefs).toContain('#/sump/b6/porsche-718-gt4-4-0');
+    expect(hrefs).toContain('#/engines/b6/porsche-718-gt4-4-0-pdk');
+    expect(hrefs).toContain('#/sump/b6/porsche-718-gt4-4-0-pdk');
     expect(hrefs.filter((l) => l === '#/suspensions/macpherson/porsche-718-cayman-gt4')).toHaveLength(2);
     const gearbox = CAR_LIST[i]!.gearbox;
     if (gearbox) expect(hrefs).toContain(`#/gearboxes/${gearbox}`);

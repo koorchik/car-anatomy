@@ -309,6 +309,7 @@ export class SystemsView {
     let first: string;
     if (system === 'carburettor') first = t('Карбюратор: потік повітря підхоплює паливо в дифузорі');
     else if (system === 'mechanical') first = t('Безперервне упорскування: форсунки бризкають весь час');
+    else if (system === 'mechanical-timed') first = t('Дозувальний насос відміряє кожному циліндру порцію раз на цикл');
     else if (diesel) {
       const btdc = (((engine.cycle - f.injectStart) % engine.cycle) + engine.cycle) % engine.cycle;
       const main = t('основне упорскування {a}', { a: beforeTdc(btdc > engine.cycle / 2 ? btdc - engine.cycle : btdc) });
@@ -326,7 +327,7 @@ export class SystemsView {
       ? f.glow
         ? t('Свічки розжарювання ввімкнено')
         : ''
-      : engine.isRotary
+      : engine.isRotary && systems.sparkPlugs === 2
         ? t('Провідна свічка {a}, відстаюча {b}', { a: beforeTdc(f.advance), b: beforeTdc(f.trailingAdvance) })
         : t('Іскра {a}', { a: beforeTdc(f.advance) });
     section.flags.textContent = second;
@@ -334,7 +335,7 @@ export class SystemsView {
     section.warning.hidden = true;
     const cycle = engine.cycle;
     const window = (a: number, b: number): [number, number] | null => (((b - a) % cycle) + cycle) % cycle > 0 ? [a, b] : null;
-    const sparks = diesel ? [] : engine.isRotary ? [cycle - f.advance, cycle - f.trailingAdvance] : systems.ignition === 'wasted-spark' ? [cycle - f.advance, 360 - f.advance] : [cycle - f.advance];
+    const sparks = diesel ? [] : engine.isRotary && systems.sparkPlugs === 2 ? [cycle - f.advance, cycle - f.trailingAdvance] : systems.ignition === 'wasted-spark' ? [cycle - f.advance, 360 - f.advance] : [cycle - f.advance];
     this.host.markers?.(turning ? { inject: window(f.injectStart, f.injectEnd), pilot: window(f.pilotStart, f.pilotEnd), second: window(f.secondStart, f.secondEnd), sparks } : { inject: null, pilot: null, second: null, sparks: [] });
   }
 

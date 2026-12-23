@@ -238,8 +238,8 @@ export const steerBias = (drive: number, coast: number, preloadNm: number): Stee
 
 /**
  * The run ends while the clutch still slips this much, rad/s. Once it locks the driveline swings faster than the samples
- * show, and the slope of the torque, which the whole split hangs on, is noise. The car as made slips past STEER_LAUNCH's
- * end; one with more weight in front locks sooner.
+ * show, and the slope of the torque, which the whole split hangs on, is noise. The Civic as made locks
+ * near the end of STEER_LAUNCH; one with more weight in front sooner.
  */
 export const SLIP_LEFT_RAD_S = 20;
 
@@ -294,7 +294,7 @@ export function sampleSteer(run: SteerRun, t: number, out: SteerMoment): SteerMo
 }
 
 /** The launch the scene plays: the clutch bites, the torque rises and settles, before the first gear change. */
-export const STEER_LAUNCH = Object.freeze({ kind: 'launch' as const, toKmh: 200, toM: 0, maxS: 1.6 });
+export const STEER_LAUNCH = Object.freeze({ kind: 'launch' as const, toKmh: 200, toM: 0, maxS: 1.5 });
 
 /** Whether first gear holds through the record: a change of gear jerks the torque faster than the samples show. */
 export const oneGear = (record: K2Record): boolean => {

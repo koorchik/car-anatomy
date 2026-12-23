@@ -92,7 +92,11 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
     slots: driven,
   };
   // A dual-clutch box's two clutches are elements of the box itself: nothing slips in the launch.
-  const launch = { engineInertia: v.map.inertia, damper: v.damper, clutch: d.type === 'dct' ? null : v.clutch };
+  // The core keeps the disc's facings on the damper's ring; the synchronisers feel them through the hub, which gets the
+  // whole disc here, and the ring's share comes off the engine, so the car's inertia stays what it is (elements.ts).
+  const launch = d.type === 'dct'
+    ? { engineInertia: v.map.inertia, damper: v.damper, clutch: null }
+    : { engineInertia: v.map.inertia + v.flywheelInertia - v.damper.inertia, damper: v.damper, clutch: v.clutch, discHub: v.discInertia };
   const draft = mergeDrafts(launchDraft(box.spec.input, launch), gearboxDraft(box), gearLossDraft(box), axleDraft(box.spec.output, axle));
   const gears: CarGear[] = carGears(box);
   const front = d.drive === 'fwd' ? v.radius : v.otherRadius;

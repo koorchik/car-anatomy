@@ -8,9 +8,11 @@ import type { EngineFacts } from '../designer/catalogue.ts';
 import { ALL_LAYERS, BalanceForces, atRpm, massesOf, roughly } from '../engine/balance-forces.ts';
 import { COOLING_NAMES, FUEL_SYSTEM_NAMES } from '../designer/systems.ts';
 import { SUMP_NAMES } from '../designer/lubrication.ts';
-import { balance, groupIntervals, torqueCurve, type Engine } from '../engine/kinematics.ts';
+import { torqueCurve } from '../engine/cycle-torque.ts';
+import { groupIntervals, type BalanceReport, type Engine } from '../engine/kinematics.ts';
 import { ASPIRATION_NAMES, VALVETRAIN_NAMES } from '../data/engine-names.ts';
 import type { EngineSpec } from '../engine/spec.ts';
+import { balanceLeft } from '../engine/vibration.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { pageShown } from '../shell/registry.ts';
@@ -32,12 +34,15 @@ export const intervalPattern = (values: number[]): string => {
   return rounded.map((v) => `${v}°`).join(', ');
 };
 
-const figures = (engine: Engine): Array<[string, string]> => {
+/** One rotor's chamber: the maker's figure where the facts have it, for makers round it their own way. */
+const chamberCc = (engine: Engine): number => engineFacts(engine.spec.id)?.chamberCc ?? engine.displacementCc / engine.spec.cylinders;
+
+export const figures = (engine: Engine): Array<[string, string]> => {
   const s = engine.spec;
   const rows: Array<[string, string]> = [];
   rows.push([t('Об’єм'), t('{value} л', { value: num(engine.displacementCc / 1000, 1) })]);
   if (engine.isRotary) {
-    rows.push([t('Секцій'), t('{count}, по 654 см³', { count: s.cylinders })]);
+    rows.push([t('Секцій'), t('{count}, по {cc} см³', { count: s.cylinders, cc: num(chamberCc(engine)) })]);
     rows.push([t('Спалахів за оберт вала'), String(s.cylinders)]);
   } else {
     rows.push([t('Діаметр і хід'), t('{bore} × {stroke} мм', { bore: num(s.bore, s.bore % 1 ? 1 : 0), stroke: num(s.stroke, s.stroke % 1 ? 1 : 0) })]);
@@ -47,13 +52,14 @@ const figures = (engine: Engine): Array<[string, string]> => {
       rows.push([t('Спалахи в одному випуску'), intervalPattern(groupIntervals(engine, s.exhaust.groups[0]!))]);
     }
     rows.push([t('Шатунних шийок'), String(engine.throws.length)]);
-    rows.push([t('Клапани'), `${s.valvesPerCyl * s.cylinders}, ${VALVETRAIN_NAMES[s.valvetrain]}`]);
+    rows.push([t('Клапани'), `${s.valvesPerCyl * s.cylinders}, ${engineFacts(s.id)?.sideValve ? t('у блоці збоку від циліндрів') : VALVETRAIN_NAMES[s.valvetrain]}`]);
   }
   rows.push([t('Ступінь стиснення'), `${num(s.compression, s.compression % 1 ? 1 : 0)} : 1`]);
   rows.push([t('Живлення'), s.fuel === 'diesel' ? t('дизель, {aspiration}', { aspiration: ASPIRATION_NAMES[s.aspiration] }) : t('бензин, {aspiration}', { aspiration: ASPIRATION_NAMES[s.aspiration] })]);
   if (s.systems) rows.push([t('Подача палива'), FUEL_SYSTEM_NAMES[s.systems.fuelSystem]], [t('Охолодження'), COOLING_NAMES[s.systems.cooling]]);
   if (s.systems) rows.push([t('Мащення'), t('{kind}, {litres} л оливи', { kind: SUMP_NAMES[s.systems.sump], litres: num(s.systems.oilL, s.systems.oilL % 1 ? 1 : 0) })]);
-  rows.push([t('Межа обертів'), t('{rpm} об/хв', { rpm: num(s.redlineRpm) })]);
+  const limit = { rpm: num(s.redlineRpm) };
+  rows.push([t('Межа обертів'), engineFacts(s.id)?.unverified.includes('redline') ? t('{rpm} об/хв, оцінка', limit) : t('{rpm} об/хв', limit)]);
   rows.push(...valvetrainFigures(engine));
   return rows;
 };
@@ -85,7 +91,7 @@ const suspensionRows = (s: EngineSpec): string =>
     )
     .join('');
 
-const BAL_LABELS: Array<[keyof ReturnType<typeof balance>, string, string]> = [
+const BAL_LABELS: Array<[keyof BalanceReport, string, string]> = [
   ['force1', t('Сила, 1-й порядок'), t('Трусить двигун з частотою обертів')],
   ['force2', t('Сила, 2-й порядок'), t('Трусить удвічі частіше за оберти')],
   ['couple1', t('Момент, 1-й порядок'), t('Гойдає двигун навколо його центра')],
@@ -126,7 +132,9 @@ const balanceChart = (engine: Engine): string => {
   if (engine.isRotary) {
     return `<p class="note">${t('Ротор обертається, а не рухається туди-сюди, і зрівноважується противагами на ексцентриковому валу. Вільних сил майже немає, тому тут графіка немає.')}</p>${forcesAtRedline(engine)}`;
   }
-  const b = balance(engine);
+  const b = balanceLeft(engine);
+  const counted = engine.spec.tuning?.balanceShafts ?? 0;
+  const shafts = counted === 2 ? ` ${t('Балансирні вали тут теж враховано.')}` : counted === 1 ? ` ${t('Балансирний вал тут теж враховано.')}` : engineFacts(engine.spec.id)?.balancerNotDrawn ? ` ${t('Справжній двигун має ще балансирний вал, якого тут не враховано, тож трусить він менше.')}` : '';
   const max = 3;
   const rows = BAL_LABELS.map(([key, name, hint]) => {
     const value = b[key];
@@ -139,12 +147,12 @@ const balanceChart = (engine: Engine): string => {
     </div>`;
   }).join('');
   return `<div class="bars">${rows}</div>
-    <p class="note">${t('Пораховано з геометрії цього двигуна. Одиниця: сила інерції одного поршня. Моменти поділено ще й на відстань між циліндрами. Частину першого порядку, яку можуть прибрати противаги колінвала, вже вилучено.')}</p>
+    <p class="note">${t('Пораховано з геометрії цього двигуна. Одиниця: сила інерції одного поршня. Моменти поділено ще й на відстань між циліндрами. Частину першого порядку, яку можуть прибрати противаги колінвала, вже вилучено.')}${shafts}</p>
     ${forcesAtRedline(engine)}`;
 };
 
 const torqueSvg = (engine: Engine): string => {
-  const curve = torqueCurve(engine, 360);
+  const curve = torqueCurve(engine, engineFacts(engine.spec.id)?.torqueNm ?? null);
   const w = 340;
   const h = 96;
   const pad = { l: 2, r: 2, t: 8, b: 16 };
@@ -172,7 +180,7 @@ const torqueSvg = (engine: Engine): string => {
     <text x="${pad.l}" y="${h - 3}" class="chart-label">0°</text>
     <text x="${w - pad.r}" y="${h - 3}" text-anchor="end" class="chart-label">${cycleLabel}</text>
   </svg>
-  <p class="note">${t('Момент на валу за цикл, відносно середнього: пік {peak}, мінімум {min}. Спрощена модель тиску в камері. Що рівніша лінія, то легший маховик потрібен двигуну.', { peak: num(Math.max(...curve), 1), min: num(Math.min(...curve), 1) })}</p>`;
+  <p class="note">${t('Момент на валу за цикл, відносно середнього: пік {peak}, мінімум {min}. Повний газ, спрощена модель тиску в камері, без інерції поршнів. Що рівніша лінія, то легший маховик потрібен двигуну.', { peak: num(Math.max(...curve), 1), min: num(Math.min(...curve), 1) })}</p>`;
 };
 
 const list = (items: string[]): string => items.map((t) => `<li>${escapeHtml(t)}</li>`).join('');
@@ -180,7 +188,7 @@ const list = (items: string[]): string => items.map((t) => `<li>${escapeHtml(t)}
 export const siblingsOf = (spec: EngineSpec): EngineSpec[] => ENGINES.filter((e) => e.cylinders === spec.cylinders && e.id !== spec.id.split('/')[0]);
 
 export const FIELD_NAMES: Record<string, string> = {
-  bore: t('діаметр'), stroke: t('хід'), compression: t('ступінь стиснення'), rodLength: t('довжину шатуна'), valvesPerCyl: t('кількість клапанів'),
+  intakeDuration: t('тривалість впуску'), bore: t('діаметр'), stroke: t('хід'), compression: t('ступінь стиснення'), rodLength: t('довжину шатуна'), valvesPerCyl: t('кількість клапанів'),
   valvetrain: t('привод клапанів'), charger: t('тип наддуву'), boostBar: t('тиск наддуву'), directInjection: t('тип упорскування'), blockMaterial: t('матеріал блока'),
   fuel: t('паливо'), years: t('роки випуску'), redline: t('межу обертів'), idle: t('холостий хід'), powerHp: t('потужність'), powerRpm: t('оберти потужності'), torqueNm: t('момент'), torqueRpm: t('оберти моменту'),
   firingOrder: t('порядок запалювання'), numbering: t('нумерацію циліндрів'), veeAngle: t('кут розвалу'), firingIntervals: t('інтервали спалахів'), exhaust: t('характер вихлопу'),
@@ -213,19 +221,22 @@ const VOICE_EVIDENCE: Record<EngineFacts['voiceEvidence'], string> = {
   default: t('Окремих свідчень про свист, скид тиску й прострели не знайшлося, тому взято тихе значення, типове для заводського авто.'),
 };
 
-function factsHtml(facts: EngineFacts, voice: string): string {
+function factsHtml(facts: EngineFacts, voice: string, rotary: boolean): string {
   const line = [facts.cars.join(', '), facts.years, facts.engineCode].filter(Boolean).join('; ');
   const figure = (value: number | null, unit: string, rpm: number | null): string =>
     value === null ? '' : rpm === null ? `${num(value)} ${unit}` : t('{value} {unit} при {rpm} об/хв', { value: num(value), unit, rpm: num(rpm) });
   const figures = [figure(facts.powerHp, t('к.с.'), facts.powerRpm), figure(facts.torqueNm, t('Н·м'), facts.torqueRpm)].filter(Boolean).join(', ');
   const about = [line, t('Заводські дані: {figures}', { figures })].filter(Boolean).join('. ');
-  const unknown = facts.unverified.map((f) => FIELD_NAMES[f]).filter(Boolean);
-  const verify = unknown.length ? `<p class="verify">${t('Не вдалося звірити з першоджерелом: {fields}.', { fields: unknown.join(', ') })}</p>` : '';
+  // Most rods come from the layout's usual ratio, so one sentence says it rather than a field in every list.
+  const rod = rotary || facts.rodLengthSourced ? '' : ` ${t('Довжину шатуна оцінено за типовим для цієї компоновки відношенням до ходу.')}`;
+  const unknown = facts.unverified.filter((f) => rod === '' || f !== 'rodLength').map((f) => FIELD_NAMES[f]).filter(Boolean);
+  const verify = unknown.length || rod ? `<p class="verify">${unknown.length ? t('Не вдалося звірити з першоджерелом: {fields}.', { fields: unknown.join(', ') }) : ''}${rod}</p>` : '';
   const sources = facts.sources.length
     ? `<p class="note small">${t('Джерела: {links}', { links: facts.sources.slice(0, 5).map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`
     : '';
   return `<h3>${escapeHtml(facts.name)}</h3>
     ${facts.note ? `<p>${escapeHtml(facts.note)}</p>` : ''}
+    ${facts.sideValve ? `<p class="note">${t('Такої головки сайт поки не малює: модель показує замість неї головку зі штангами, а канали в розрахунку звужено, щоб потужність збіглася зі справжньою.')}</p>` : ''}
     ${facts.sumpNote ? `<p class="note">${escapeHtml(facts.sumpNote)}</p>` : ''}
     <p>${escapeHtml(voice)} <span class="note small">${VOICE_EVIDENCE[facts.voiceEvidence]}</span></p>
     <p class="note">${escapeHtml(about)}.</p>${verify}${sources}`;
@@ -250,7 +261,7 @@ export function articleHtml(engine: Engine): string {
       .join('')}${gearboxRows(s)}${suspensionRows(s)}</dl>
     ${verify}
     ${engine.isRotary ? '' : `<p class="note">${t('{link}: як олива в піддоні поводиться на треку і чи дістане її насос.', { link: `<a class="sibling" href="#/sump/${s.id}">${t('Мащення на треку')}</a>` })}</p>`}
-    ${facts ? factsHtml(facts, voiceText(s)) : ''}
+    ${facts ? factsHtml(facts, voiceText(s), engine.isRotary) : ''}
     <p>${t('{link} і подивитись, що зміниться.', { link: `<a class="sibling" href="#/designer/from/${s.id}">${t('Відкрити цей двигун у конструкторі')}</a>` })}</p>
     ${valvetrainArticleHtml(engine)}
     ${isVariant ? `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2><p class="lead">${escapeHtml(a.lead)}</p>` : ''}

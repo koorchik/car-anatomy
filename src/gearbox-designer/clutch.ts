@@ -10,11 +10,14 @@
 // - Plate heat: each friction face hands its share of the work to the metal it rubs; the pressure plate takes one
 //   face's, 1/z. Its mass is a cast-iron ring under the facing [estimate: 15 mm thick]. A wet pack's heat goes into the
 //   oil, so it has none.
-// - Damper mode: the engine and what turns behind the spring at idle in neutral (the damper's own mass and the
-//   gearbox's input side with the disc hub) on the spring: f = √(k·(1/J₁ + 1/J₂))/2π. A dual-mass flywheel puts it under the firing
+// - Heat of repeated starts: one start warms the plate by a few degrees, so a single one says little. Starting at full
+//   load every LAUNCH_EVERY_S the plate, which cools with the time constant DISC_COOLING_S (elements.ts), settles at the
+//   bell housing's air plus the rise over 1 − e^(−t/τ). The facing gives way near FACING_LIMIT_C.
+// - Damper mode: the engine and what turns behind the spring at idle in neutral (a dual-mass flywheel's
+//   secondary and the gearbox's input side with the clutch disc) on the spring: f = √(k·(1/J₁ + 1/J₂))/2π. A dual-mass flywheel puts it under the firing
 //   frequency at idle, a disc damper above (research §6, LuK).
 
-import { staticCapacity } from '../drivetrain/elements.ts';
+import { BELL_HOUSING_C, DISC_COOLING_S, staticCapacity } from '../drivetrain/elements.ts';
 import { mapValue, peakTorque } from '../engine/torque-map.ts';
 import { G } from '../vehicle/constants.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
@@ -30,6 +33,14 @@ export const CLUTCH_MARGIN = 1.2;
 /** Pressure plate under the facing: thickness, mm, density, kg/m³, and specific heat, J/(kg·K) [estimates: cast iron]. */
 const PLATE = { thicknessMm: 15, density: 7200, heat: 460 };
 
+/** Full starts one after another: one every so many seconds [estimate: pull away, stop, pull away again]. */
+export const LAUNCH_EVERY_S = 15;
+/**
+ * Plate temperature at which the facing gives way, °C: an organic one loses its friction past about 260 °C (US 4951793,
+ * research §6); a ceramic one stands more [estimate].
+ */
+export const FACING_LIMIT_C = { organic: 260, ceramic: 450 } as const;
+
 export interface ClutchFigures {
   staticNm: number;
   /** Static capacity over the engine's peak torque. */
@@ -39,6 +50,9 @@ export interface ClutchFigures {
   launchS: number;
   /** Temperature rise of the pressure plate in that launch, K; null for a wet pack. */
   plateRiseK: number | null;
+  /** Temperature the plate settles at with a full start every LAUNCH_EVERY_S, °C, and its facing's limit; null for a wet pack. */
+  hotPlateC: number | null;
+  facingLimitC: number | null;
   /** The damper's mode at idle in neutral and the firing frequency at idle, Hz. */
   damperHz: number;
   idleFiringHz: number;
@@ -46,7 +60,7 @@ export interface ClutchFigures {
 
 /**
  * The clutch's figures. `first` is first gear's input speed per wheel speed with its efficiency, `mDown` its equivalent
- * mass with the engine side standing (evaluate.ts), `inputInertia` the gearbox's input side with the disc hub, `firingPerRev` the firing
+ * mass with the engine side standing (evaluate.ts), `inputInertia` the gearbox's input side with the clutch disc, `firingPerRev` the firing
  * events per crank revolution.
  */
 export function clutchFigures(
@@ -72,8 +86,10 @@ export function clutchFigures(
     const mass = ((Math.PI / 4) * (outer * outer - inner * inner) * PLATE.thicknessMm * PLATE.density) / 1000;
     plateRiseK = launchJ / f.faces / (mass * PLATE.heat);
   }
+  const dry = plateRiseK !== null;
+  const hotPlateC = dry ? BELL_HOUSING_C + plateRiseK! / (1 - Math.exp(-LAUNCH_EVERY_S / DISC_COOLING_S)) : null;
   const j1 = map.inertia;
-  const j2 = v.damper.inertia + inputInertia;
+  const j2 = v.flywheelInertia + inputInertia;
   const damperHz = Math.sqrt(v.damper.stiffness * (1 / j1 + 1 / j2)) / (2 * Math.PI);
-  return { staticNm, margin: staticNm / peak, launchJ, launchS, plateRiseK, damperHz, idleFiringHz: (map.idleRpm / 60) * firingPerRev };
+  return { staticNm, margin: staticNm / peak, launchJ, launchS, plateRiseK, hotPlateC, facingLimitC: dry ? FACING_LIMIT_C[d.facing] : null, damperHz, idleFiringHz: (map.idleRpm / 60) * firingPerRev };
 }

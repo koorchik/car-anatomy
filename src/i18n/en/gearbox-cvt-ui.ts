@@ -55,7 +55,16 @@ export const GEARBOX_CVT_UI_EN: Dictionary = {
   'Оберти стоять, авто розганяється': 'The revs stand, the car speeds up',
   'Двигун дійшов до найбільшої потужності і тримається там: {rpm} об/хв. Швидкість росте, бо число зменшується: щоки первинного шківа сходяться, ланцюг піднімається до {rp} мм, а на вторинному опускається до {rs} мм. Число {ratio}, довжина ланцюга та сама, {length} мм.':
     'The engine has reached its peak power and stays there: {rpm} rpm. The speed rises because the ratio falls: the primary pulley\'s sheaves close in, the chain climbs to {rp} mm there and drops to {rs} mm on the secondary. Ratio {ratio}, the chain\'s length the same, {length} mm.',
+  'Газ наполовину. Поки гідротрансформатор ковзає, варіатор стоїть на найнижчому числі. Далі муфта блокування з’єднує двигун із варіатором, і оберти ростуть разом зі швидкістю: {rpm} об/хв на {kmh} км/год.':
+    'Half throttle. While the torque converter slips, the CVT stays at its lowest ratio. Then the lockup clutch joins the engine to the CVT, and the revs rise with the speed: {rpm} rpm at {kmh} km/h.',
+  'Двигун тримає {rpm} об/хв, найнижчі оберти, на яких він дає потрібну потужність: навантажений майже повністю, він працює ощадніше. Швидкість росте, бо число зменшується: ланцюг піднімається на первинному шківі до {rp} мм. Число {ratio}.':
+    'The engine holds {rpm} rpm, the lowest revs at which it gives the power asked for: loaded almost fully, it runs more thriftily. The speed rises because the ratio falls: the chain climbs to {rp} mm on the primary pulley. Ratio {ratio}.',
+  'Водій відпускає педаль': 'The driver eases off',
+  'Для рівної їзди треба менше потужності, тож блок керування опускає оберти: {rpm} об/хв, число {ratio}. Ланцюг іде до краю первинного шківа, зараз радіус {rp} мм.':
+    'A steady speed takes less power, so the control unit lowers the revs: {rpm} rpm, ratio {ratio}. The chain moves to the rim of the primary pulley, now at a radius of {rp} mm.',
   'Верхня межа': 'Top of the range',
+  'Ланцюг на найбільшому радіусі первинного шківа, {rp} мм: число {ratio}, далі варіатор не може. На {kmh} км/год двигун крутиться лише {rpm} об/хв, для цього варіатору й потрібен широкий діапазон.':
+    'The chain is at the primary pulley\'s largest radius, {rp} mm: ratio {ratio}, and the CVT can go no further. At {kmh} km/h the engine turns at only {rpm} rpm; that is what the wide range is for.',
   'Ланцюг на найбільшому радіусі первинного шківа: число {ratio}, далі варіатор не може. Тепер оберти ростуть разом зі швидкістю, як на найвищій передачі.':
     'The chain is at the primary pulley\'s largest radius: ratio {ratio}, and the CVT can go no further. Now the revs rise with the speed, as in top gear.',
   '7 ступенів': '7 steps',
@@ -66,7 +75,7 @@ export const GEARBOX_CVT_UI_EN: Dictionary = {
 
   // Page (src/ui/gearboxes/cvt/markup.ts, section.ts).
   'Повний газ з місця': 'Full throttle from rest',
-  'Пів газу з місця': 'Half throttle from rest',
+  'Пів газу з місця, далі рівно {kmh} км/год': 'Half throttle from rest, then a steady {kmh} km/h',
   'заїзд пораховано моделлю наперед, сторінка його програє': 'the model computed the run ahead, and the page plays it',
   'Графік': 'Chart',
   'Режим варіатора': 'CVT mode',
@@ -80,8 +89,8 @@ export const GEARBOX_CVT_UI_EN: Dictionary = {
   'Ланцюг несе / тримає': 'Chain carries / holds',
   'Час': 'Time',
   'Варіатор': 'CVT',
-  'Економ, газ наполовину: блок керування тримає найнижчі оберти, на яких двигун дає потрібну потужність, тож оберти стоять низько, а авто розганяється повільніше. На повному газу економ дає те саме, що «Спорт».':
-    'Eco, half throttle: the control unit holds the lowest revs at which the engine gives the power asked for, so the revs stay low and the car gathers speed more slowly. At full throttle eco gives the same as Sport.',
+  'Економ, газ наполовину, а з {kmh} км/год рівна швидкість. Блок керування сам відкриває дросель і тримає найнижчі оберти, на яких двигун дає потрібну потужність. На рівній їзді ланцюг доходить до верхньої межі. На повному газу економ дає те саме, що «Спорт».':
+    'Eco, half throttle, then a steady speed from {kmh} km/h. The control unit opens the throttle itself and holds the lowest revs at which the engine gives the power asked for. In the cruise the chain reaches the top of the range. At full throttle eco gives the same as Sport.',
   'Спорт: на повному газу двигун тримається на обертах найбільшої потужності, а число варіатора зменшується разом зі швидкістю.':
     'Sport: at full throttle the engine stays at the revs of peak power, and the CVT\'s ratio falls as the speed rises.',
   '7 ступенів: варіатор тримає сім сталих чисел і перемикає їх, як автомат. Числа наші, рівномірні між краями діапазону.':

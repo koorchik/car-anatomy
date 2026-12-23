@@ -19,6 +19,8 @@ import { plural, t } from '../../i18n/t.ts';
 import type { RunStore } from '../../shell/section.ts';
 import { RpmChart, type ChartSeries } from '../designer/chart.ts';
 import { publishedText } from '../published.ts';
+import { shortfalls } from '../../designer/anchor.ts';
+import { engineFacts } from '../../data/engines.ts';
 import { RunRecorder, StepTest, peaksOf, shownPoint, turboSag, type Run, type RunKind } from './runs.ts';
 import { dynoToggle } from './toggle.ts';
 
@@ -765,13 +767,29 @@ export class DynoPanel {
     if (a.published) {
       const model = t('Модель без цього дає {hp} к.с. і {nm} Н·м.', { hp: num(a.modelHp), nm: num(a.modelNm) });
       const torqueMatches = a.published.torqueNm === null || Math.abs(a.modelNm / a.published.torqueNm - 1) < 0.005;
-      if (Math.abs(a.modelHp / a.published.powerHp - 1) < 0.005 && torqueMatches) return t('Збігається з заводськими {figures}.', { figures: publishedText(a.published) });
-      if (a.clamped) return `${t('Модель надто далека від заводських цифр ({figures}), тому їх досягнуто лише частково.', { figures: publishedText(a.published) })} ${model}`;
-      return `${t('Приведено до заводських {figures}.', { figures: publishedText(a.published) })} ${model}`;
+      const rings = t('Кола на графіку — ці цифри.');
+      const tail = [rings, this.shortText()].filter(Boolean).join(' ');
+      if (Math.abs(a.modelHp / a.published.powerHp - 1) < 0.005 && torqueMatches) return `${t('Збігається з заводськими {figures}.', { figures: publishedText(a.published) })} ${tail}`;
+      if (a.clamped) return `${t('Модель надто далека від заводських цифр ({figures}), тому їх досягнуто лише частково.', { figures: publishedText(a.published) })} ${model} ${tail}`;
+      return `${t('Приведено до заводських {figures}.', { figures: publishedText(a.published) })} ${model} ${tail}`;
     }
     const published = this.publishedForDesigner();
     if (published) return t('Стенд показує модель конструктора, кола на графіку — заводські дані ({figures}).', { figures: publishedText(published) });
     return t('Стенд показує модель конструктора.');
+  }
+
+  /** Where the curve misses a published peak at the speed the maker names, though it reaches it elsewhere. */
+  private shortText(): string {
+    const map = this.map;
+    if (!map) return '';
+    const short = shortfalls(map);
+    const lines: string[] = [];
+    if (short.torque) {
+      lines.push(t('При {rpm} об/хв крива дає лише {got} Н·м із {want}.', { rpm: num(short.torque.rpm), got: num(short.torque.got), want: num(short.torque.want) }));
+      if (this.engine && engineFacts(this.engine.spec.id)?.stagedTurbos) lines.push(t('Справжні турбіни вступають одна за одною, а в моделі розкручуються всі разом, тому знизу їй бракує наддуву.'));
+    }
+    if (short.power) lines.push(t('При {rpm} об/хв крива дає лише {got} к.с. із {want}.', { rpm: num(short.power.rpm), got: num(short.power.got), want: num(short.power.want) }));
+    return lines.join(' ');
   }
 
   private refreshSummary(): void {

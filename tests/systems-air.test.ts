@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { engineById } from '../src/data/engines.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
-import { compressorOutletK, evaluate, superchargerRatio } from '../src/designer/physics.ts';
+import { chargerEfficiency, compressorOutletK, evaluate, superchargerRatio } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, intakeLift, mod, type Engine } from '../src/engine/kinematics.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
@@ -50,11 +50,17 @@ describe('air', () => {
   });
 
   it('heats compressed air as the designer’s model does, and the intercooler takes most of it back', () => {
-    expect(compressorOutletK(2) - 273).toBeCloseTo(116, -0.5);
+    const turboK = compressorOutletK(2, chargerEfficiency('turbo', 2));
+    expect(turboK - 273).toBeCloseTo(113, -0.5);
     const turbo = design({ charger: 'turbo', boostBar: 1, intercooler: 0.7 });
     const st = flow(turbo, 5000, 1, 1);
     expect(st.pressureRatio).toBeCloseTo(2, 6);
-    expect(st.compressorC).toBeCloseTo(compressorOutletK(2) - 273, 6);
+    expect(st.compressorC).toBeCloseTo(turboK - 273, 6);
+    // A Roots blower pushes instead of compressing: 144 C at the same ratio, and the same figure the crank pays for.
+    const roots = flow(design({ charger: 'roots', boostBar: 1 }), 5000, 1);
+    expect(roots.pressureRatio).toBeCloseTo(2, 6);
+    expect(roots.compressorC).toBeCloseTo(compressorOutletK(2, chargerEfficiency('roots', 2)) - 273, 6);
+    expect(roots.compressorC).toBeGreaterThan(st.compressorC + 20);
     expect(st.chargeC).toBeCloseTo(52, -0.5);
     expect(flow(design({}), 5000, 1).chargeC).toBe(AMBIENT_C);
   });

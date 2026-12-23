@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINES } from '../src/data/engines.ts';
 import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
-import { cylinderChoices, minRodLength, paramRange, resolveDesign, safeCounterweight, type NumericKey } from '../src/designer/constraints.ts';
+import { cylinderChoices, idealRotaryCompression, minRodLength, paramRange, resolveDesign, safeCounterweight, type NumericKey } from '../src/designer/constraints.ts';
 import { axisAngle, balancedOrder, crankForPreset, firingFromCrank } from '../src/designer/crank.ts';
 import { DEFAULT_DESIGN, displacementL, type Design, type DesignLayout } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
@@ -128,6 +128,60 @@ describe('dependent limits', () => {
     expect(d.rotorR / d.rotorE).toBeGreaterThanOrEqual(6.2);
   });
 
+  // The flank that follows the housing at every shaft angle, worked out by sweeping the housing over the rotor.
+  it.each([6.5, 7, 9])('a rotary cannot be compressed past what its housing leaves, R/e = %s', (k) => {
+    const housing = (a: number): [number, number] => [Math.cos(3 * a) + k * Math.cos(a), Math.sin(3 * a) + k * Math.sin(a)];
+    // Distance from the rotor's centre to the housing along a ray fixed in the rotor, with the rotor turned by `turn`.
+    const reach = (turn: number, ray: number): number => {
+      const cx = Math.cos(3 * turn);
+      const cy = Math.sin(3 * turn);
+      const dir = turn + ray;
+      let lo = dir - 0.6;
+      let hi = dir + 0.6;
+      const side = (a: number): number => {
+        const [x, y] = housing(a);
+        return (y - cy) * Math.cos(dir) - (x - cx) * Math.sin(dir);
+      };
+      for (let i = 0; i < 40; i++) {
+        const mid = (lo + hi) / 2;
+        if (side(mid) < 0) lo = mid;
+        else hi = mid;
+      }
+      const [x, y] = housing(lo);
+      return Math.hypot(x - cx, y - cy);
+    };
+    // The apex sits at ray 0, the next at 120 degrees; the chamber between them is smallest with the flank facing the waist.
+    const rays = 240;
+    let least = 0;
+    for (let i = 0; i < rays; i++) {
+      const ray = ((i + 0.5) / rays) * ((2 * Math.PI) / 3);
+      let flank = Infinity;
+      for (let j = 0; j < 720; j++) flank = Math.min(flank, reach((j / 720) * 2 * Math.PI, ray));
+      const wall = reach(Math.PI / 6, ray);
+      least += ((wall * wall - flank * flank) / 2) * ((2 * Math.PI) / 3 / rays);
+    }
+    const ideal = 1 + (3 * Math.sqrt(3) * k) / least;
+    expect(idealRotaryCompression(k * 15, 15) / ideal).toBeCloseTo(1, 1.5);
+    const d = base({ layout: 'rotary', cylinders: 2, rotorR: k * 15, rotorE: 15, compression: 26 });
+    expect(d.compression).toBeLessThan(ideal);
+    expect(d.compression).toBeGreaterThan(10);
+    expect(paramRange(d, 'compression').maxWhy).toBeTruthy();
+  });
+
+  it('a link with a wide rotary and a high compression settles in one pass', () => {
+    const once = base({ layout: 'rotary', cylinders: 2, rotorR: 105, rotorE: 400, compression: 26 });
+    expect(resolveDesign(once)).toEqual(once);
+  });
+
+  it('takes the two-valve heads GM really made: 55.0 mm in the LS3, 55.9 in the LS7', () => {
+    for (const [bore, intakeValve, exhaustValve] of [[103.25, 55, 40.4], [104.8, 55.9, 40.9]] as const) {
+      const d = base({ layout: 'vee', cylinders: 8, valvetrain: 'ohv', valvesPerCyl: 2, bore, stroke: 92, rodLength: 154, intakeValve, exhaustValve });
+      expect(Math.abs(d.intakeValve - intakeValve)).toBeLessThanOrEqual(0.4);
+      expect(d.exhaustValve).toBe(exhaustValve);
+    }
+    expect(designFromSpec(ENGINES.find((e) => e.id === 'v8-cross')!).intakeValve).toBe(55);
+  });
+
   it('switching layouts keeps the other parameters', () => {
     const d = base({ bore: 92, compression: 11.5 });
     const rotary = resolveDesign({ ...d, layout: 'rotary', cylinders: 2 });
@@ -166,7 +220,9 @@ describe('crank table', () => {
       for (const cylinders of cylinderChoices(layout)) {
         const d = base({ layout, cylinders });
         const plan = firingFromCrank(d, d.throws);
-        for (const gap of plan.intervals) expect(gap).toBeCloseTo(720 / cylinders, 6);
+        // Two pistons of a V180 on one pin reach the top half a turn apart, which only divides 720 evenly by fours.
+        if (layout === 'flatvee' && cylinders % 4 !== 0) continue;
+        for (const gap of plan.intervals) expect(gap, `${layout} ${cylinders}`).toBeCloseTo(720 / cylinders, 6);
       }
     }
   });
@@ -181,6 +237,55 @@ describe('crank table', () => {
     const i4 = balance(toEngine(base({ cylinders: 4 })));
     expect(i4.force1).toBeLessThan(0.01);
     expect(i4.couple1).toBeLessThan(0.01);
+  });
+
+  // A V180's one difference from a boxer: opposed rods share a pin, so opposed pistons move the same way.
+  it.each(cylinderChoices('flatvee').map((n) => [n] as const))('a V180 of %s cylinders has one crankpin for every opposed pair', (cylinders) => {
+    const d = base({ layout: 'flatvee', cylinders });
+    const engine = toEngine(d);
+    expect(engine.throws).toHaveLength(cylinders / 2);
+    for (const t of engine.throws) expect(t.cylinders).toHaveLength(2);
+    // Cylinder 1 rises as the one opposite falls: both pistons go left together.
+    const [a, b] = engine.throws[0]!.cylinders.map((n) => engine.cylinders.find((c) => c.n === n)!);
+    const deadCentresApart = mod(a!.alpha - a!.pin - (b!.alpha - b!.pin), 360);
+    expect(deadCentresApart).toBeCloseTo(180, 6);
+    const gaps = firingFromCrank(d, d.throws).intervals;
+    expect(gaps.reduce((x, y) => x + y, 0)).toBeCloseTo(720, 6);
+    expect(Math.min(...gaps)).toBeGreaterThan((720 / cylinders) * 0.45);
+  });
+
+  it('a V180 twelve is as balanced as the Ferrari and Porsche ones of the catalogue', () => {
+    const b = balance(toEngine(base({ layout: 'flatvee', cylinders: 12 })));
+    for (const v of Object.values(b)) expect(v).toBeLessThan(0.01);
+  });
+
+  it('rods share a pin where that costs no balance: 6 throws in a 60° V12, 8 in a 45° V16, 4 in a 90° V8', () => {
+    for (const [cylinders, veeAngle] of [[12, 60], [16, 45], [8, 90]] as const) {
+      const engine = toEngine(base({ layout: 'vee', cylinders, veeAngle }));
+      expect(engine.throws, `V${cylinders}`).toHaveLength(cylinders / 2);
+      for (const v of Object.values(balance(engine))) expect(v, `V${cylinders}`).toBeLessThan(0.01);
+    }
+  });
+
+  it('the angle set a moment before changes nothing: a slider that passes 61 degrees still gives a 60 degree V12 its six pins', () => {
+    const at = (cylinders: number, veeAngle: number) => base({ layout: 'vee', cylinders, veeAngle });
+    at(12, 61);
+    expect(toEngine(at(12, 60)).throws).toHaveLength(6);
+    // And back: pins shared at 45 degrees would fire a degree unevenly at 46.
+    at(16, 45);
+    const off = at(16, 46);
+    for (const gap of firingFromCrank(off, off.throws).intervals) expect(gap).toBeCloseTo(45, 6);
+  });
+
+  it('up to eight cylinders no firing order shakes less than the preset, even where a climb by swaps gets stuck', () => {
+    // A V8 at 120 degrees: the climb stopped at twice this couple.
+    const b = balance(toEngine(base({ layout: 'vee', cylinders: 8, veeAngle: 120 })));
+    expect(b.force1 + b.force2 + b.couple1 + b.couple2).toBeLessThan(0.45);
+  });
+
+  it('a step that does not divide the circle leaves no pair of cylinders firing together', () => {
+    const d = base({ layout: 'vee', cylinders: 14, veeAngle: 51.43 });
+    for (const gap of firingFromCrank(d, d.throws).intervals) expect(gap).toBeCloseTo(720 / 14, 6);
   });
 
   it('flat crank pins are 0 and 180 only; cross crank uses four quadrants', () => {
@@ -298,6 +403,15 @@ describe('links', () => {
     const hostile = btoa(JSON.stringify({ bore: 'wide', cylinders: 'x', __proto__: { y: 1 }, nope: 1, throws: [[1], 'a'] }));
     expect(() => decodeDesign(hostile)).not.toThrow();
     expect(decodeDesign(hostile)?.bore).toBe(DEFAULT_DESIGN.bore);
+  });
+
+  it('a link made before a default changed still opens the same engine', () => {
+    // Links leave out what equals the base they are written against, and the spring was 700 N there until it became 400.
+    const old = btoa(JSON.stringify({ bore: 90, rpmLimit: 9000 }));
+    expect(decodeDesign(old)?.springForce).toBe(700);
+    expect(decodeDesign('e30')?.springForce).toBe(700);
+    expect(decodeDesign(encodeDesign(base()))).toEqual(base());
+    expect(base().springForce).toBe(400);
   });
 
   it('a default design makes a short link', () => {

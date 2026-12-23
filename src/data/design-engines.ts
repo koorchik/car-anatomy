@@ -34,7 +34,7 @@ const MEMZ_969A_CODE =
  * MeMZ-969A of the LuAZ-969M: an air-cooled 90° V4 of 76 × 66 mm with a carburettor and two valves a cylinder.
  * Published: 40 hp at 4100-4300 rpm, 7.6 kgf·m (74.5 N·m) at 2700-2900 rpm, compression 7.2, firing order 1-3-4-2.
  * Nothing about its breathing was published, so the valves, cams, runners, mixture and spark below are fitted to those
- * two points: the model gives 41 hp at 4290 rpm and 79 N·m at 2650 rpm. The bore and stroke (1198 cm³) are the
+ * two points: the model gives 42 hp at 4290 rpm and 80 N·m at 2650 rpm. The bore and stroke (1198 cm³) are the
  * maker's; the rod, the flywheel and the rev limit are estimates. Which cylinder
  * wears which number is a guess too: 1 and 2 stand in one bank here, and even firing then asks for four pins in two planes.
  */

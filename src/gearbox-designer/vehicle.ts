@@ -6,7 +6,7 @@
 import { CARS } from '../data/cars.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import { buildEngine } from '../engine/kinematics.ts';
-import { DISC_DAMPER, DMF_DAMPER, DRY_ORGANIC, DRY_STRIBECK, MANUAL_SPIN_LOSS, meanRadius, stiffDisc, WET_PACK } from '../drivetrain/elements.ts';
+import { DISC_DAMPER, DISC_HUB, DISC_REFERENCE_MM, discInertia, DMF_DAMPER, DRY_ORGANIC, DRY_STRIBECK, MANUAL_SPIN_LOSS, meanRadius, staticCapacity, stiffDisc, WET_PACK } from '../drivetrain/elements.ts';
 import { CASE_INERTIA, FINAL_DRIVE_EFFICIENCY, PINION_INERTIA, PROPSHAFT_FITTINGS, SIDE_INERTIA, tubeInertia } from '../drivetrain/final-drive.ts';
 import type { DamperDef, DifferentialDef, FrictionDef, SpinLossDef } from '../drivetrain/spec.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
@@ -34,6 +34,8 @@ const PROPSHAFT_ESTIMATE = { outerMm: 70, wallMm: 1.6, wheelbaseShare: 0.5 };
 const DRY_CERAMIC = { muStatic: 0.4, muKinetic: 0.36 } as const;
 /** Friction faces of a wet multi-plate clutch [estimate: four plates]. */
 const WET_FACES = 8;
+/** One lined plate of a wet pack, 1.6 mm of steel over the 228/152 mm ring, kg·m² [estimate]; four turn with the input. */
+const WET_PLATE_INERTIA = 0.0027;
 
 export interface DesignVehicle {
   base: CarRecord;
@@ -53,6 +55,10 @@ export interface DesignVehicle {
   drive: GearboxDesign['drive'];
   clutch: FrictionDef;
   damper: DamperDef;
+  /** The clutch's part that turns with the input shaft while the clutch is open, kg·m² (clutchInputInertia). */
+  discInertia: number;
+  /** What the damper leaves on the crank's side of the clutch, kg·m²: a dual-mass flywheel's secondary, else nothing. */
+  flywheelInertia: number;
   spinLoss: SpinLossDef;
   /** The final drive outside the box (a layshaft box's axle): ratio and loaded efficiency; 1 and 1 for a transaxle. */
   axleRatio: number;
@@ -83,8 +89,25 @@ export function designClutches(d: GearboxDesign): FrictionDef[] {
   return [{ faces, rIn: d.clutchMm / 3, rOut: d.clutchMm / 2, ...mu, stribeck: DRY_STRIBECK, clampN: d.clampN, actuator: wet ? 'hydraulic' : 'diaphragm' }];
 }
 
+/**
+ * What of the clutch turns with the gearbox input while it is open, kg·m²: a dry clutch's whole discs (elements.ts
+ * discInertia), a wet pack's hub and lined plates. A dual-clutch box carries its packs' inner parts on its own shafts
+ * (synchro.ts); only the basket's hub is left here, as in the core.
+ */
+export function clutchInputInertia(d: Pick<GearboxDesign, 'type' | 'clutch' | 'clutchMm'>): number {
+  if (d.type === 'dct') return DISC_HUB;
+  if (d.clutch === 'wet') return (DISC_HUB + (WET_FACES / 2) * WET_PLATE_INERTIA) * (d.clutchMm / DISC_REFERENCE_MM) ** 4;
+  return discInertia(d.clutchMm, d.clutch === 'twin-dry' ? 2 : 1);
+}
+
 /** Kinetic capacity of the clutch, N·m: what it passes while it slips at the launch. */
 export const clutchKineticNm = (f: FrictionDef): number => f.muKinetic * f.clampN * meanRadius(f) * f.faces;
+
+/** Static capacity of the design's clutch, N·m; of a dual-clutch box, the weaker of the two. */
+export const clutchHoldNm = (d: GearboxDesign): number => Math.min(...designClutches(d).map(staticCapacity));
+
+/** The clamp at which the design's clutch holds this torque, N. */
+export const clampToHold = (d: GearboxDesign, nm: number): number => (d.clampN * nm) / clutchHoldNm(d);
 
 /** The design's differential as the core takes it: the full run of the page drives with it (stage K10). */
 export function designDifferential(d: GearboxDesign): DifferentialDef {
@@ -158,6 +181,7 @@ export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): Design
   const layshaft = axleOutside(d.type);
   const engine = engineOf ? null : buildEngine(spec!);
   const axleRatio = layshaft ? d.finalDrive : 1;
+  const damper = designDamper(d, map);
   v = {
     base,
     map,
@@ -172,7 +196,10 @@ export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): Design
     wheelbaseM: base.body.wheelbaseM,
     drive: d.drive,
     clutch: designClutch(d),
-    damper: designDamper(d, map),
+    damper,
+    discInertia: clutchInputInertia(d),
+    // A disc damper's ring is the disc's facings, already in discInertia; a dual-clutch box keeps the core's layout.
+    flywheelInertia: damper.kind === 'dmf' || d.type === 'dct' ? damper.inertia : 0,
     spinLoss: MANUAL_SPIN_LOSS,
     axleRatio,
     // A layshaft box drives a rear axle with a hypoid pair (car-model.ts takes the DriveCar's kind; the E30's is hypoid).

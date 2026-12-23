@@ -375,7 +375,7 @@ describe('router', () => {
 describe('the moment of the lap between pages (ls=)', () => {
   const CIVIC = SUMP_CARS.find((c) => c.car === 'civic-type-r-fk8')!;
   const design = designFromSpec(engineById(CIVIC.engineId)!);
-  const hp = engineFacts(CIVIC.engineId)?.powerHp ?? null;
+  const published = engineFacts(CIVIC.engineId) ?? null;
   const smp = newLapSample();
   const distanceAt = (trace: LapTrace, time: number): number => {
     sampleLap(trace, time, smp);
@@ -391,7 +391,7 @@ describe('the moment of the lap between pages (ls=)', () => {
 
   it('leads from the oil page on semi-slicks to the same corner of the lap scene on semi-slicks', () => {
     // The oil page's lap; its sump and oil level do not move the car, its tyres do.
-    const oil = lapFor(design, hp, CIVIC.vehicle, 'semi');
+    const oil = lapFor(design, published, CIVIC.vehicle, 'semi');
     const scene = lapSceneData('civic-type-r-fk8', 'semi');
     for (const time of moments(oil)) {
       const s = distanceAt(oil, time);
@@ -412,7 +412,7 @@ describe('the moment of the lap between pages (ls=)', () => {
   it('leads from the lap scene\'s point lap back to the oil page at the same place, at another time', () => {
     // The point lap is not the canonical lap: the same time would be another place of the track.
     const scene = lapSceneData('civic-type-r-fk8', 'street');
-    const oil = lapFor(design, hp, CIVIC.vehicle, 'street');
+    const oil = lapFor(design, published, CIVIC.vehicle, 'street');
     let moved = 0;
     for (const time of moments(scene.point.trace)) {
       const s = distanceAt(scene.point.trace, time);
@@ -427,7 +427,7 @@ describe('the moment of the lap between pages (ls=)', () => {
   });
 
   it('opens the oil page at its own time with lt=, and ls= wins over it', () => {
-    const oil = lapFor(design, hp, CIVIC.vehicle, 'street');
+    const oil = lapFor(design, published, CIVIC.vehicle, 'street');
     expect(lapMomentTime(oil, { lt: '12.5' })).toBeCloseTo(12.5, 9);
     expect(lapMomentTime(oil, { lt: String(oil.lapTime + 2) })).toBeCloseTo(2, 9);
     expect(lapMomentTime(oil, { ls: '500', lt: '12.5' })).toBe(lapMomentTime(oil, { ls: '500' }));
@@ -441,7 +441,7 @@ describe('the moment of the lap between pages (ls=)', () => {
   });
 
   it('leads from the oil page on semi-slicks to the same place of the car\'s lap on its own tyres, and back', () => {
-    const oil = lapFor(design, hp, CIVIC.vehicle, 'semi');
+    const oil = lapFor(design, published, CIVIC.vehicle, 'semi');
     const car = carLapData('civic-type-r-fk8');
     expect(car.tyre).toBe('street');
     for (const time of moments(oil)) {
@@ -456,7 +456,7 @@ describe('the moment of the lap between pages (ls=)', () => {
       // The car's lap sends that place on to the oil page (its own tyres) and the lap scene.
       const back = distanceAt(car.trace, at);
       const hash = formatRoute({ section: 'engines', page: 'sump', path: car.engineId.split('/'), query: { ls: lapDistanceParam(back), t: car.tyre } });
-      const street = lapFor(design, hp, CIVIC.vehicle, 'street');
+      const street = lapFor(design, published, CIVIC.vehicle, 'street');
       const oilAt = lapMomentTime(street, parseRoute(hash).query)!;
       expect(apart(street, distanceAt(street, oilAt), s), `${time} s`).toBeLessThanOrEqual(1);
       const scene = suspensionLapTarget(car.car, back, car.tyre)!;
