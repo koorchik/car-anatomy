@@ -16,6 +16,14 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   'Обидва двигуни стоять уздовж перед передньою віссю, але опозитний низький і широкий, а рядний високий і вузький.':
     'Both engines sit lengthwise ahead of the front axle, but the boxer is low and wide, the inline one tall and narrow.',
 
+  // The drive modes (about.ts)
+  'Режими': 'Modes',
+  'Porsche пише, що Sport і Sport Plus перемикають швидше й на вищих обертах і піднімають оберти холостого ходу, а Launch Control є лише в Sport Plus. Розгін 0–100: 6,4 с, із Sport Plus 6,2 с. Ці два числа перевіряють модель, а не задають її: у ній різниця між режимами більша, десь 0,4 с.':
+    'Porsche says that Sport and Sport Plus shift faster and at higher revs and raise the idle speed, and that only Sport Plus has Launch Control. 0–100 km/h takes 6.4 s, or 6.2 s with Sport Plus. These two figures check the model and are not its input: in it the modes are further apart, by some 0.4 s.',
+  'Audi пише, що в dynamic момент іде на задню вісь раніше й більший, а коробка переходить у спортивну програму.': 'Audi says that in dynamic the rear axle gets its torque earlier and more of it, and that the gearbox takes its sport program.',
+  'Повністю натиснута педаль дає той самий момент двигуна в кожному режимі. У сцені авто стоять на першій передачі, тож там видно лише педаль і муфту, а перемикання показують два заїзди внизу.':
+    'The pedal on the floor gives the same engine torque in every mode. In the scene both cars stay in first gear, so it shows only the pedal and the clutch; the two runs below show the shifts.',
+
   // The controls (markup.ts, page.ts)
   'Розміри': 'Dimensions',
   'Вага': 'Weight',

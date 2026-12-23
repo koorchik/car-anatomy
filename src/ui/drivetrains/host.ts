@@ -26,7 +26,7 @@ const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
   designer: () =>
     withDictionaries(['drivetrains', 'drivetrains-designer', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./designer/page.ts')).then((m) => new m.DrivetrainDesignerPage()),
   pair: () =>
-    withDictionaries(['drivetrains', 'drivetrains-pair', 'driveline-parts', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./pair/page.ts')).then((m) => new m.PairPage()),
+    withDictionaries(['drivetrains', 'drivetrains-pair', 'drive-modes', 'driveline-parts', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./pair/page.ts')).then((m) => new m.PairPage()),
 };
 const FIRST = 'compare';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);

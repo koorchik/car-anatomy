@@ -54,6 +54,42 @@ body.section-drive-pair {
   flex: 0 1 260px;
 }
 
+/* The modes and the same pedal in two of them (modes.ts): with them the other columns stand closer. */
+.dash > .dlx-modes {
+  flex: 0 0 auto;
+}
+
+.dash > .dlx-same {
+  flex: 0 0 398px;
+}
+
+.dlx-mode-car {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.dlx-mode-car .segmented button {
+  padding: 4px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.dlx-mode-name,
+.dlx-mode-none {
+  color: var(--bone-dim);
+}
+
+.dash:has(> .dlx-modes:not([hidden])) > .dlx-sliders {
+  flex-basis: 190px;
+}
+
+.dash:has(> .dlx-modes:not([hidden])) > .dlx-road {
+  flex-basis: 180px;
+}
+
 .dlx-sliders input {
   display: block;
   width: 100%;
@@ -105,6 +141,11 @@ body.section-drive-pair {
 .dlx-lead {
   margin-top: 0;
   font-weight: 600;
+}
+
+.dlx-about-modes summary {
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .dlx-way-keys {
@@ -182,6 +223,18 @@ body.section-drive-pair {
   }
 }
 
+/* More columns than such a window is wide: the dash scrolls sideways, as on a phone. */
+@media (min-width: 861px) and (max-width: 1439px) {
+  body.section-drive-pair .dash:has(> .dlx-modes:not([hidden])) {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  body.section-drive-pair .dash:has(> .dlx-modes:not([hidden])) > .dash-col {
+    flex-shrink: 0;
+  }
+}
+
 @media (max-width: 860px) {
   /* The caption is a card over the tools here: the dash scrolls sideways. */
   .dlx-caption {
@@ -199,6 +252,10 @@ body.section-drive-pair {
 
   .dash > .dlx-road {
     flex: 0 0 210px;
+  }
+
+  .dash > .dlx-same {
+    flex: 0 0 370px;
   }
 
   .dash > .dlx-way {

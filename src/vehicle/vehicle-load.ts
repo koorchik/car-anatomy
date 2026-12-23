@@ -232,6 +232,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     return this.pedal;
   }
 
+  /** A driver in the load works the lever (the straight's run, the lap's driver): the box's own map waits. */
+  get leverHeld(): boolean {
+    return !!this.launch?.on || !!this.lap?.ownGears;
+  }
+
   /** The drive mode, null on a car without modes. */
   get mode(): DriveModeSpec | null {
     return this.spec.modes?.[this.modeIndex] ?? null;
@@ -288,8 +293,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
     const foot = run?.throttle ?? this.throttleOf(input.pedal);
     const sideways = this.chassis instanceof RoadChassis ? this.chassis.car.ay : 0;
-    // A driver in the load works a dual-clutch box's lever itself: the box's own map waits.
-    if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, !!this.launch?.on || !!this.lap?.ownGears, foot, sideways);
+    if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, this.leverHeld, foot, sideways);
     else if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
     const bus = veh.bus;

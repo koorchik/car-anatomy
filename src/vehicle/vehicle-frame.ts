@@ -63,7 +63,7 @@ export interface VehicleFrame {
   driveline?: DrivelineFrame;
   /**
    * The drive mode (VehicleLoadSpec.modes) by its id, and the engine speeds at which the gearbox leaves its gear at this
-   * pedal, rpm: up, and down to the gear below, NaN for a gear it does not leave that way.
+   * pedal, rpm: up, and down to the gear below; NaN for a gear it does not leave that way, and while the driver has the lever.
    */
   mode?: { id: string; upRpm: number; downRpm: number };
   /** The straight's run (launch-driver.ts), on a car that has one: its phase, 'off' while the visitor drives. */
@@ -198,7 +198,8 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   if (mode) {
     const m = (f.mode ??= { id: mode.id, upRpm: Number.NaN, downRpm: Number.NaN });
     m.id = mode.id;
-    dct?.shiftRpm(control, load.pedalNow, m);
+    m.upRpm = m.downRpm = Number.NaN;
+    if (!load.leverHeld) dct?.shiftRpm(control, load.pedalNow, m);
   }
   if (load.driveline) f.driveline = load.driveline.frame(s, f.driveline);
   const clock = load.clock;
