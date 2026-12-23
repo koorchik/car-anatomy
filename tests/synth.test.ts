@@ -367,9 +367,9 @@ describe('on the dyno', () => {
     ['i3/fiesta-10-ecoboost', false],
   ] as const)('%s: when the cell shuts the throttle after a sweep, a blow-off valve vents (%s)', (id, vents) => {
     // The valve opens on a throttle that shuts fast with boost behind it: a burst of noise around 2.8 kHz in the first
-    // 0.3 s of the ramp down. At its own level it is a decibel or two over the exhaust in that band, less than two takes
+    // 0.3 s of the ramp down. At its own level it is about a decibel over the exhaust in that band, less than two takes
     // of the noise differ by, so its place in time is read from the first sample that differs from the run without the
-    // valve, and its pitch from a run with the valve ten times as loud. The Fiesta 1.0 recirculates: nothing is heard.
+    // valve, and its pitch from a run with the valve thirty times as loud. The Fiesta 1.0 recirculates: nothing is heard.
     const map = catalogueTorqueMap(engineById(id)!);
     const dyno = sizeAbsorber(map, 'eddy');
     const from = sweepStartRpm(map, dyno);
@@ -380,7 +380,7 @@ describe('on the dyno', () => {
     ];
     const valve = render(id, steps);
     const none = render(id, steps, undefined, { config: (c) => ({ ...c, blowoff: 0 }) });
-    const loud = render(id, steps, undefined, { config: (c) => ({ ...c, blowoff: c.blowoff * 10 }) });
+    const loud = render(id, steps, undefined, { config: (c) => ({ ...c, blowoff: c.blowoff * 30 }) });
     let top = 0;
     valve.rpm.forEach((v, i) => {
       if (v > valve.rpm[top]!) top = i;

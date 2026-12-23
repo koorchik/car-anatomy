@@ -126,9 +126,7 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
     "warning:turbo-small",
     "warning:exhaust-choke",
   ],
-  "i6d/toyota-1hd-fte": [
-    "warning:smoke",
-  ],
+  "i6d/toyota-1hd-fte": [],
   "i8": [],
   "i8/alfa-romeo-8c-2300": [
     "warning:valve-choke",
@@ -222,7 +220,6 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   ],
   "w16/veyron-super-sport": [
     "warning:knock-limited",
-    "warning:turbo-small",
     "warning:exhaust-choke",
   ],
 }

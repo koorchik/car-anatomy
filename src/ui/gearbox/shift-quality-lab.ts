@@ -346,7 +346,7 @@ export function dctShiftCases(): ShiftLabCaseView[] {
       label: t('Комфорт'),
       compare: 'comfort',
       text: (r, plain) =>
-        t('Інерційна фаза 0,4 с замість 0,2 с: ривок {jerk} м/с³ проти {plainJerk} у звичайному перемиканні, але зчеплення ковзає довше й набирає {heat} кДж тепла замість {plainHeat}.', { jerk: num(r.figures.jerk), plainJerk: num(plain.figures.jerk), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) }),
+        t('Фаза моменту 0,08 с замість 0,1 с, інерційна 0,4 с замість 0,2 с: ривок {jerk} м/с³ проти {plainJerk} у звичайному перемиканні, але зчеплення ковзає довше й набирає {heat} кДж тепла замість {plainHeat}.', { jerk: num(r.figures.jerk), plainJerk: num(plain.figures.jerk), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) }),
     },
     {
       id: 'fast',
