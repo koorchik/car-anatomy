@@ -29,9 +29,14 @@ export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
  * there by itself: these gains keep it 20–25 dBA under on the pull in second in every car that whines
  * (tests/drivetrain-sound.test.ts 5), the largest share in the cabin, where the box reaches through the floor and the
  * tunnel. The M3 E46, whose cabin hears the least of its engine, bounds the cabin's from above; the E30 bounds the
- * bay's from below and the Civic keeps the two apart, so both sit within a few hundredths of a decibel of a bound.
+ * bay's from below and the Civic keeps the two apart, so both sit within a tenth of a decibel of a bound.
  */
-export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.52, cabin: 0.658 };
+export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.538, cabin: 0.73 };
+/**
+ * The box's own noises, its crunch, knocks and rattle, outside the car and in its cabin [estimates]. The housing that
+ * whines gives them off as well, so from under the hood into the cabin they grow as much as the whine does.
+ */
+const BOX_NOISE_AT = { outside: 0.6, cabin: (0.6 * GEAR_AT.cabin) / GEAR_AT.bay };
 /**
  * "Gearbox only": the engine falls silent and the gears are heard as in an electric car, where no engine masks them.
  * A linear gain over the whine's level by the exhaust, +20 dB: most of the margin the trim took away comes back, and
@@ -977,7 +982,7 @@ export class EngineSynth {
       if (gearVoice) {
         let gear = 0;
         // The gearbox sits under the cabin: its crunch is louder inside than by the exhaust.
-        if (!gearVoice.idle) gear += gearVoice.next() * (0.6 + 0.4 * this.mixCabin);
+        if (!gearVoice.idle) gear += gearVoice.next() * (BOX_NOISE_AT.outside + (BOX_NOISE_AT.cabin - BOX_NOISE_AT.outside) * this.mixCabin);
         if (!gearVoice.whineIdle) gear += gearVoice.whine() * this.mixGear * this.whineLevel;
         outL += gear;
         outR += gear;

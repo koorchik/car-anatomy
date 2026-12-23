@@ -3,7 +3,6 @@
 // Where the figures come from: sources/facts/brake-blend/.
 
 import type { BlendScheme, TractionBattery } from '../brakes/blend.ts';
-import { Celsius } from '../brakes/units.ts';
 import { statedOf, type Stated } from '../shared/stated.ts';
 import { STATED } from './stated/brake-blend.ts';
 
@@ -21,8 +20,3 @@ export const REGEN: Readonly<Record<string, RegenRecord>> = {
     ...statedOf(STATED, 'tesla-model-3-lr-awd'),
   },
 };
-
-/** Where a run starts when nobody says. @source brakes/blend-defaults */
-export const DEFAULT_SOC = 0.6;
-/** @source brakes/blend-defaults */
-export const DEFAULT_BATTERY_C = Celsius(25);
