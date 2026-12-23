@@ -86,9 +86,7 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
     "warning:smoke",
     "warning:turbo-small",
   ],
-  "i5": [
-    "warning:switch-late",
-  ],
+  "i5": [],
   "i5/audi-quattro-wr": [],
   "i5/ford-focus-rs-mk2": [
     "warning:knock-limited",

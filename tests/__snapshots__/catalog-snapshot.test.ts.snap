@@ -1679,7 +1679,7 @@ exports[`catalogue engine i2 has not changed 1`] = `
     "intakeOpen": 348,
   },
   "title": "Рядний двоциліндровий",
-  "turboHp": 75,
+  "turboHp": 95,
   "turboWhine": 0.12,
   "valves": {
     "exhaust": 26.7,

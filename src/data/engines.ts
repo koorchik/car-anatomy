@@ -82,7 +82,7 @@ export const CATALOGUE: CatalogueEntry[] = [
       intakeDuration: 240,
       charger: 'turbo',
       boostBar: 0.75,
-      turboSizeHp: 75,
+      turboSizeHp: 95,
       fuel: 'ai95',
       headerLength: 550,
       pipeDia: 42,
