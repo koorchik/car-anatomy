@@ -127,16 +127,18 @@ describe('the table of all the brakes', async () => {
 
 describe('the table of all the cars', async () => {
   const data = await CAR_CATALOGUE.table();
+  const cardOf = (id: string) => data.cards.find((card) => card.id === id)!;
 
   it('has a card for every car record, as many as the button says', () => {
     expect(data.cards).toHaveLength(CAR_LIST.length);
     expect(CAR_CATALOGUE.count()).toBe(CAR_LIST.length);
-    CAR_LIST.forEach((car, i) => expect(data.cards[i]!.title, car.id).toBe(car.name));
+    for (const car of CAR_LIST) expect(cardOf(car.id).title, car.id).toBe(car.name);
+    expect(new Set(data.cards.map((card) => card.id)).size).toBe(CAR_LIST.length);
   });
 
   it('opens a car of the overview whole, and leads any other one to its sections', () => {
-    CAR_LIST.forEach((car, i) => {
-      const card = data.cards[i]!;
+    CAR_LIST.forEach((car) => {
+      const card = cardOf(car.id);
       if (OVERVIEW_CARS.includes(car.id)) {
         expect(card.href).toBe(`#/car/${car.id}`);
         expect(overviewCarId(parseRoute(card.href!).path)).toBe(car.id);
@@ -149,9 +151,21 @@ describe('the table of all the cars', async () => {
     expect([...html.matchAll(/class="cat-card current"><a class="cat-card-head" href="([^"]*)"/g)].map((m) => m[1])).toEqual([`#/car/${OVERVIEW_CARS[0]}`]);
   });
 
+  it('puts the cars that open whole first, in the overview’s order and with the home page’s picture, and counts both groups', () => {
+    const whole = data.cards.slice(0, OVERVIEW_CARS.length);
+    const parts = data.cards.slice(OVERVIEW_CARS.length);
+    expect(whole.map((card) => card.id)).toEqual([...OVERVIEW_CARS]);
+    expect(new Set(whole.map((card) => card.group))).toEqual(new Set(['Відкриваються цілком']));
+    expect(new Set(parts.map((card) => card.group))).toEqual(new Set(['Є окремі вузли']));
+    for (const card of whole) expect(card.glyph, `${card.id}: its outline in CAR_BODY_SHAPE`).toContain('<svg class="art art-car"');
+    for (const card of parts) expect(card.glyph, card.id).toBeUndefined();
+    expect(data.intro).toContain(`Цілком: ${whole.length}, вузлами: ${parts.length}.`);
+    expect([...catalogueBodyHtml(data, null).matchAll(/<h3 class="cat-group">([^<]*)</g)].map((m) => m[1])).toEqual(['Відкриваються цілком', 'Є окремі вузли']);
+  });
+
   it('leads from the LuAZ-969M to its engine in the engine designer, said to be the model, to its gearbox and to its drivetrain', () => {
     const luaz = CAR_LIST.find((c) => c.id === 'luaz-969m')!;
-    expect(data.cards[CAR_LIST.indexOf(luaz)]!.links).toEqual([
+    expect(cardOf(luaz.id).links).toEqual([
       { href: engineHref(luaz.engine), title: 'МеМЗ-969А, 40 к.с.', sub: 'Двигун, модель конструктора' },
       { href: '#/gearboxes/manual-transaxle/luaz-969m', title: 'LuAZ 4MT', sub: 'Коробка' },
       { href: '#/drivetrains/part-time', title: 'Повний привід', sub: 'Привід' },
@@ -159,17 +173,16 @@ describe('the table of all the cars', async () => {
   });
 
   it('leads from the 718 Cayman GT4 to its engine, its oil and both its suspensions', () => {
-    const i = CAR_LIST.findIndex((c) => c.id === 'porsche-718-cayman-gt4');
-    const hrefs = (data.cards[i]!.links ?? []).map((l) => l.href);
+    const hrefs = (cardOf('porsche-718-cayman-gt4').links ?? []).map((l) => l.href);
     expect(hrefs).toContain('#/engines/b6/porsche-718-gt4-4-0-pdk');
     expect(hrefs).toContain('#/sump/b6/porsche-718-gt4-4-0-pdk');
     expect(hrefs.filter((l) => l === '#/suspensions/macpherson/porsche-718-cayman-gt4')).toHaveLength(2);
-    const gearbox = CAR_LIST[i]!.gearbox;
+    const gearbox = CAR_LIST.find((c) => c.id === 'porsche-718-cayman-gt4')!.gearbox;
     if (gearbox) expect(hrefs).toContain(`#/gearboxes/${gearbox}`);
   });
 
   it('leads from every car of an open layout’s page to that page, by the name of its drive', () => {
-    const led = CAR_LIST.flatMap((car, i) => (data.cards[i]!.links ?? []).filter((l) => l.href?.startsWith('#/drivetrains/')).map((l) => ({ car: car.id, page: parseRoute(l.href!).path[0]!, title: l.title, drive: car.drive })));
+    const led = CAR_LIST.flatMap((car) => (cardOf(car.id).links ?? []).filter((l) => l.href?.startsWith('#/drivetrains/')).map((l) => ({ car: car.id, page: parseRoute(l.href!).path[0]!, title: l.title, drive: car.drive })));
     expect(led.length).toBeGreaterThanOrEqual(OVERVIEW_CARS.length);
     for (const id of OVERVIEW_CARS) expect(led.filter((l) => l.car === id), id).toHaveLength(1);
     for (const { car, page, title, drive } of led) {
@@ -179,7 +192,22 @@ describe('the table of all the cars', async () => {
   });
 
   it('leads from the Focus RS to its gearbox, which its record leaves to its driveline', () => {
-    const card = data.cards[CAR_LIST.findIndex((c) => c.id === 'ford-focus-rs-mk3')]!;
+    const card = cardOf('ford-focus-rs-mk3');
     expect((card.links ?? []).map((l) => l.href)).toContain('#/gearboxes/manual-transaxle/ford-focus-rs-mk3');
+  });
+});
+
+describe('a card of any table whose item has no page of its own', () => {
+  const card = { id: 'x', title: 'X', links: [{ href: '#/engines/i4', title: 'I4' }] };
+  const html = (href: string | null, links: { href: string | null; title: string }[] = card.links): string => catalogueBodyHtml({ intro: '', cards: [{ ...card, href, links }] }, null);
+
+  it('is drawn quieter, its name no link, and sends to the links under it', () => {
+    expect(html(null)).toContain('<section class="cat-card cat-card-parts"><div class="cat-card-head">');
+    expect(html(null)).toContain('Відкрий вузол нижче');
+    expect(html('#/engines/i4')).not.toMatch(/cat-card-parts|Відкрий вузол нижче/);
+  });
+
+  it('sends nowhere when nothing under it leads anywhere', () => {
+    expect(html(null, [{ href: null, title: 'I4' }])).not.toContain('Відкрий вузол нижче');
   });
 });

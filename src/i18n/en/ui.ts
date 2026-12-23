@@ -44,6 +44,7 @@ export const UI_EN: Record<string, string> = {
 
   // The shared layout's regions (src/shell/title-block.ts, nav.ts, catalogue-table.ts, app.ts): the title block, the
   // navigation, the table 'All …' and the loading of a section
+  'Відкрий вузол нижче': 'Open one of its parts below',
   '{all}: {count}': '{all}: {count}',
   '{section}: {prev} і {next}': '{section}: {prev} and {next}',
   'Реальні приклади: {title}': 'Real examples: {title}',

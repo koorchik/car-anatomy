@@ -280,6 +280,12 @@
   height: 130px;
 }
 
+.cat-card-glyph .art-car {
+  width: 100%;
+  max-width: 230px;
+  height: auto;
+}
+
 .cat-card-title {
   font-family: var(--display);
   font-size: 23px;
@@ -340,6 +346,34 @@ a.cat-card-head:hover .cat-card-title {
 
 a.cat-card-link:hover {
   background: var(--petrol-up);
+}
+
+/* A card whose item has no page of its own: its name is a plain label, and the links under it look like links. */
+.cat-card-parts .cat-card-title {
+  font-family: var(--body);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--bone-dim);
+}
+
+.cat-card-parts .cat-card-numbers {
+  color: var(--bone-dim);
+}
+
+.cat-card-below {
+  margin: var(--s-2) 0 0;
+  font-size: 13px;
+  color: var(--bone);
+}
+
+.cat-card-below + .cat-card-links {
+  margin-top: 0;
+}
+
+.cat-card-parts a.cat-card-link > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .cat-card-link.active {

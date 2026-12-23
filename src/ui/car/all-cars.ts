@@ -1,10 +1,11 @@
 // The table "All cars" (the whole-car plan, navigation), as the engines have "All engines": every car record of the
-// site, a card each, with its engine, gearbox, drive, layout, suspensions and mass. A car of the overview opens whole
-// (the card is its link); the others lead from their links to the sections that already show them. Drawn from the
-// records, so a new car, or a car joining the overview, changes the table by itself; the shell's table (CatalogueTable)
-// draws the cards. Without the DOM.
+// site, a card each, with its engine, gearbox, drive, layout, suspensions and mass. The cars of the overview come first,
+// in its order and with the home page's picture: they open whole (the card is its link). The others follow under a
+// heading of their own and lead from their links to the sections that already show them. Drawn from the records, so a
+// new car, or a car joining the overview, changes the table by itself; the shell's table (CatalogueTable) draws the
+// cards. Without the DOM.
 
-import { CAR_LIST } from '../../data/cars.ts';
+import { CAR_LIST, carById } from '../../data/cars.ts';
 import { designEngineById, engineHref } from '../../data/design-engines.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { GEARBOX_PAGE_NAMES, gearboxPageOf } from '../../data/gearbox-names.ts';
@@ -15,6 +16,7 @@ import { DIFFERENTIAL_PAGE_CAR } from '../../vehicle/car-systems.ts';
 import type { PageIndex } from '../../vehicle/links.ts';
 import type { CatalogueCardData, CatalogueCardLink, CatalogueTableData } from '../../shell/catalogue.ts';
 import { drivetrainHref, suspensionPageName } from './article.ts';
+import { CAR_BODY_SHAPE, carArt, type CarLayout } from './car-art.ts';
 import { DRIVE, LAYOUT } from './markup.ts';
 import { OVERVIEW_CARS } from './overview-cars.ts';
 
@@ -56,18 +58,27 @@ function suspensionLinks(car: CarRecord, pages: PageIndex): Link[] {
   return [end(car.suspension.front, t('Підвіска спереду')), end(car.suspension.rear, t('Підвіска ззаду'))];
 }
 
+/** The home page's picture of a car the overview shows: its outline, its engine's place and its driven wheels. */
+function sketch(car: CarRecord): string | undefined {
+  const body = (CAR_BODY_SHAPE as Record<string, CarLayout['body'] | undefined>)[car.id];
+  return body && carArt({ body, engine: car.mount.position, drive: car.drive });
+}
+
 /**
- * The table: a card for every car record. A car of the overview opens whole (its card's head is its link); the others
- * lead from their links to the sections that already show them.
+ * The table: a card for every car record. The cars of the overview open whole (the card's head is their link) and stand
+ * first, in the order the overview walks them; the others lead from their links to the sections that already show them.
  */
 export function allCarsTable(pages: PageIndex): CatalogueTableData {
-  const cards: CatalogueCardData[] = CAR_LIST.map((car) => {
+  const cars = [...OVERVIEW_CARS.map((id) => carById(id)!), ...CAR_LIST.filter((car) => !OVERVIEW_CARS.includes(car.id))];
+  const cards: CatalogueCardData[] = cars.map((car) => {
     const whole = OVERVIEW_CARS.includes(car.id);
     return {
       id: car.id,
       href: whole ? `#/car/${car.id}` : null,
       title: car.name,
-      sub: whole ? `${car.years} · ${t('огляд цілком')}` : car.years,
+      sub: car.years,
+      group: whole ? t('Відкриваються цілком') : t('Є окремі вузли'),
+      glyph: whole ? sketch(car) : undefined,
       numbers: [
         { label: t('Привід'), value: DRIVE[car.drive]() },
         { label: t('Компоновка'), value: LAYOUT[car.mount.position][car.mount.axis]() },
@@ -77,7 +88,10 @@ export function allCarsTable(pages: PageIndex): CatalogueTableData {
     };
   });
   return {
-    intro: t('Справжні авто сайту. Цілком, з усіма системами разом, поки можна відкрити лише ті, кожна система яких уже має свою модель; решту видно в розділах.'),
+    intro: t('Цілком: {whole}, вузлами: {parts}. Цілком відкривається авто, кожна система якого вже має свою модель; решта веде до своїх вузлів у розділах.', {
+      whole: num(OVERVIEW_CARS.length),
+      parts: num(CAR_LIST.length - OVERVIEW_CARS.length),
+    }),
     banner: { href: '#/car/designer', title: t('Збери своє авто'), text: t('Візьми готове авто за основу, зміни двигун, коробку чи підвіску й поїдь.') },
     cards,
     note: t('Маса за даними виробника; що саме вона включає, кожен пише по-своєму.'),
