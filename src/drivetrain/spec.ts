@@ -160,7 +160,8 @@ export interface GearboxSpec {
   /**
    * A transaxle's final drive inside the case: the pinion on the output shaft turns the differential case, which is
    * then the spec's `output`, so the state ratios are overall (speed times final drive). Absent: the box ends at its
-   * output shaft and the final drive is the car's (DriveCar.finalDrive).
+   * output shaft and the final drive is the car's (DriveCar.finalDrive). A dual-clutch box always ends at its
+   * differential case and names the pair only where the drive may leave ahead of it (DctFinalDesc.outputAhead).
    */
   finalDrive?: FinalDriveDef;
   /** Where the plate packs of an automatic's clutches and brakes sit, for the 3D. Layouts without packs leave it out. */
@@ -292,7 +293,23 @@ export type DifferentialDef =
   | { kind: 'viscous'; nmPerRadS: number; hump?: ViscousHumpDef }
   | { kind: 'locked' }
   /** Haldex-type, only as a centre device. */
-  | { kind: 'coupling'; maxNm: number; lagS: number; control: 'slip' | 'predictive'; openOnBrake?: boolean; taper?: SpeedTaper };
+  | { kind: 'coupling'; maxNm: number; lagS: number; control: 'slip' | 'predictive'; openOnBrake?: boolean; taper?: SpeedTaper; decouple?: DecoupleRule };
+
+/**
+ * When a coupling's control cuts the axle behind it off (control/coupling.ts), with the dog on that axle's halfshaft
+ * (AwdAxle.decoupler), and how it brings the axle back. No maker publishes these: they are estimates wherever they are
+ * used (DECOUPLE_ESTIMATE).
+ */
+export interface DecoupleRule {
+  /** With the pedal above this, 0–1, the axle is wanted. */
+  throttle: number;
+  /** So it is with the driven axle's shaft faster or slower than the other one's by more than this share of its speed. */
+  slip: number;
+  /** Neither for this long, s: the coupling opens, and once it holds nothing, the dog. */
+  holdS: number;
+  /** What the coupling holds to bring the standing shaft up to speed before the dog goes in, N·m. */
+  syncNm: number;
+}
 
 /**
  * A coupling's clamp fading with road speed: all of it up to fromMs, `share` of it from toMs on, m/s, straight between

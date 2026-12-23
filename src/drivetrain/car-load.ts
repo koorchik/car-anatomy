@@ -17,7 +17,7 @@ import type { DctCarSpec } from './control/dct-car.ts';
 import { DCT_SLEEVE_N } from './control/dct.ts';
 import type { ManualSpec } from './control/manual.ts';
 import {
-  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive,
+  CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, couplingIds, FRONT_SHAFT, HUB_LOCKS, humpOf, overallRatio, primaryRadius, RANGE_HIGH, RANGE_LOW, REAR_SHAFT, type AwdDrive,
 } from './awd.ts';
 import { brakeControlSpec } from './control/brakes.ts';
 import { NOTHING_BETWEEN, type DrivelineControlSpec } from './control/driveline.ts';
@@ -102,9 +102,12 @@ function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: Manual
     limitRpm: cd.map.limitRpm,
     fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
   });
+  // Ahead of the final drives the output is a shaft of the box, which turns that much faster and against the crank.
+  const ahead = control.gears[0]!.ratio < 0;
+  const perOutput = ahead && 'awd' in cd ? (-radiusM * cd.gears[0]!.ratio) / overallRatio(cd, cd.gears[0]!.name) : radiusM;
   const undriven = [FL, FR, RL, RR].filter((i) => !driven.includes(i)) as [number, number];
   return {
-    ...control, manual, map, radiusM, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
+    ...control, manual, map, radiusM: perOutput, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
     idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm,
   };
 }
@@ -124,7 +127,7 @@ export function drivelineControlSpec(ad: AwdDrive, core: DrivetrainCore): Drivel
   let coupling: DrivelineControlSpec['coupling'] = null;
   if (device.kind === 'coupling') {
     const { kind: _, ...def } = device;
-    coupling = { def, ids: { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR } };
+    coupling = { def, ids: couplingIds(ad) };
   }
   const hot = humpOf(ad.centre);
   const { partTime } = ad.centre;

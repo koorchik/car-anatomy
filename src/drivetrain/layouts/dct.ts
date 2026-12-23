@@ -114,6 +114,12 @@ export type DctFinalDesc =
        * shaft. Absent: the pinion sits on the only output shaft.
        */
       transfer?: { teeth: [number, number]; module: number; helix: number; faceWidth: number; side: 1 | -1 };
+      /**
+       * A four-wheel-drive car takes the torque off the output shaft ahead of this pair, for a centre differential or a
+       * coupling behind the box: the spec then names the pair (GearboxSpec.finalDrive), so withoutFinalDrive (awd.ts)
+       * can take it out. Only with the pinion on the only output shaft. The box itself is the same.
+       */
+      outputAhead?: boolean;
     };
 
 export interface DctDesc {
@@ -289,6 +295,11 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
 
   // The final drive at the front of the output shafts, next to the engine.
   const f = desc.final;
+  // Read as plain data: a record may carry the flag on a pair its type does not have it for.
+  const ahead = (f as { outputAhead?: boolean }).outputAhead === true;
+  if (ahead && f.kind !== 'bevel') fail('the drive leaves ahead of the final drive (outputAhead) only of a bevel pair');
+  if (ahead && f.kind === 'bevel' && f.transfer) fail('the drive cannot leave ahead of the final drive (outputAhead) past a transfer pair: the output shafts meet behind it');
+  if (ahead && desc.outputs.length !== 1) fail('the drive leaves ahead of the final drive (outputAhead) on the only output shaft, and this box has two');
   if (f.kind === 'helical') {
     if (f.pinions.length !== desc.outputs.length) fail('the helical final drive needs one pinion per output shaft');
     if (desc.outputs.length !== 2) fail('a helical final drive finds its ring gear from two output shafts');
@@ -521,6 +532,7 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
     launch: { kind: 'dual-clutch', elements: [K1, K2] },
     meshEfficiency: desc.meshEfficiency,
     sleeves,
+    ...(ahead && f.kind === 'bevel' ? { finalDrive: { pinion: pinionId(0), ring: RING, shaft: outputMember(0), kind: 'bevel' as const, side: f.side } } : {}),
   };
 }
 

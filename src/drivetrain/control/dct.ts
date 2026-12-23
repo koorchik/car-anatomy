@@ -28,7 +28,10 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 export interface DctGear {
   name: string;
-  /** Input over output (the differential case), negative for reverse. */
+  /**
+   * Input over output (the differential case), negative for reverse; the other way round where the output is a shaft that
+   * turns against the crank (dctControlSpecOf in car-model.ts).
+   */
   ratio: number;
   /** 0 odd (K1), 1 even (K2). */
   side: 0 | 1;
