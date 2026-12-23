@@ -247,9 +247,11 @@ describe('home', () => {
     expect(cards[0]).toMatchObject({ section: 'car', page: 'designer' });
     expect(cards.slice(1).map((card) => card.section)).toEqual(SECTIONS.filter((entry) => entry.id !== 'car' && entry.pages?.some((p) => p.key === 'designer')).map((entry) => entry.id));
     // Every part whose designer the site has is in the way, and only the car has one.
-    expect(cards[0]!.way).toBe('двигун + коробка + привід + підвіска → авто → поїхати');
+    expect(cards[0]!.way!.split(' → ')[0]!.split(' + '), 'a word for each designer (PART_WORDS)').toHaveLength(cards.length - 1);
     expect(cards.slice(1).filter((card) => card.way)).toEqual([]);
-    expect(designerCards(SECTIONS.filter((entry) => entry.id !== 'drivetrains'))[0]!.way).toBe('двигун + коробка + підвіска → авто → поїхати');
+    const way = (...without: string[]): string | undefined => designerCards(SECTIONS.filter((entry) => !without.includes(entry.id)))[0]!.way;
+    expect(way('brakes')).toBe('двигун + коробка + привід + підвіска → авто → поїхати');
+    expect(way('brakes', 'drivetrains')).toBe('двигун + коробка + підвіска → авто → поїхати');
     const grid = /<div class="home-grid designers-grid">([\s\S]*?)<\/section>/.exec(homeHtml())![1]!;
     expect([...grid.matchAll(/<a class="([^"]*)" href="([^"]*)"/g)].map((m) => [m[1], m[2]])).toEqual(cards.map((card, i) => [i ? 'home-card' : 'home-card wide', menuHref(card.section, card.page)]));
   });

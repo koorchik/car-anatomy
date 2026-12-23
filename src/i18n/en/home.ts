@@ -112,7 +112,7 @@ export const HOME_EN: Record<string, string> = {
   'Чому мотоцикл перемикає передачі без зчеплення?': 'Why can a motorcycle shift without the clutch?',
   'Чому кардан крутить вал нерівно?': 'Why does a universal joint turn its shaft unevenly?',
   'Який привід рушить першим на снігу?': 'Which drivetrain gets away first on snow?',
-  'Чому авто стоїть, коли буксує лише одне колесо?': 'Why does the car stand still when only one wheel spins?',
+  'Як авто рушає, коли одне ведуче колесо на льоду?': 'How does a car pull away with one drive wheel on ice?',
   'Куди поїде авто, якщо додати газу в повороті?': 'Where does the car go if you add gas in a turn?',
   'Якою дорогою тяга йде від двигуна до коліс?': 'What path does the drive take from the engine to the wheels?',
   'До якої швидкості повний привід розганяється краще?': 'Up to what speed does all-wheel drive accelerate better?',
