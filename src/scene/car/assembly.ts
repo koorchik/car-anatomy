@@ -27,7 +27,7 @@
 // turns by the gearbox output's angle and the rear wheels' spin, so the lift needs nothing of its own for it.
 //
 // Four-wheel drive (stage C8b). A car with an AWD record (the WRX STI) keeps its transaxle, whose case holds the front
-// final drive and differential, and gets the awd page's model in its car mode (AwdModel `inCar`): the centre unit right
+// final drive and differential, and gets the light four-wheel-drive model in its car mode (AwdModel `inCar`): the centre unit right
 // behind the gearbox's case on its output axis, the propshaft from there over the record's bearing to the rear pinion,
 // and the rear final drive and differential on the record's inner joints. The chassis draws all four halfshafts. The
 // centre unit and both differentials are the 'final-drive' system, the propshaft goes with the halfshafts, as above.
@@ -222,7 +222,7 @@ export function missingForAssembly(car: CarRecord): string | null {
   }
   if (box.kind === 'dct' && car.drive === 'awd') return 'four-wheel drive behind a dual-clutch box';
   // Four-wheel drive as the WRX STI has it: a longitudinal transaxle with the front final drive, a centre differential
-  // behind it and a propshaft to the rear axle (a transfer case or a coupling is drawn on the awd page only).
+  // behind it and a propshaft to the rear axle (a transfer case or a coupling is drawn on the pages of the drivetrains section only).
   if (car.drive === 'awd') {
     const longitudinal = car.mount.axis === 'longitudinal' && car.mount.front === 'forward';
     if (!awd || !longitudinal || box.kind !== 'transaxle' || awd.transfer || awd.centre.device.kind === 'coupling' || !driveline.propshaft || !driveline.diffOutputs.front || !driveline.diffOutputs.rear) {

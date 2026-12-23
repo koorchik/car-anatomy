@@ -47,7 +47,6 @@ export const GEARBOX_DEMOS = {
   ],
   'power-split': [{ id: 'split', title: () => t('Двигун, який не залежить від швидкості') }],
   sequential: [{ id: 'dogs', title: () => t('Кулачки й барабан') }],
-  awd: [{ id: 'ice', title: () => t('Повний привід на льоду') }],
   differential: [
     { id: 'diff', title: () => t('Диференціал у повороті') },
     { id: 'cardan', title: () => t('Кардан і ШРУС') },

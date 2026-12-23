@@ -1,6 +1,7 @@
-// The panel 'Setup' of a page of a car with one driven axle: what stands between its wheels, with its figures, and
-// where the car carries its mass. Every change goes through the page's edit() and so through editDriveline(); the panel
-// only shows what came out. Notes say what a figure of the car is worth: the maker's, a measurement or an estimate.
+// The panel 'Setup' of a layout page: on a car with one driven axle what stands between its wheels, with its figures (one
+// with both driven has rows of its own above these, awd-panel.ts), and where the car carries its mass. Every change goes
+// through the page's edit() and so through editDriveline(); the panel only shows what came out. Notes say what a figure
+// of the car is worth: the maker's, a measurement or an estimate.
 
 import { AXLE_DEVICES, DEVICE_NUMBERS, isStock, SETUP_RANGES, setupBias, setupCoastBias, type AxleDeviceKind, type SetupNumber } from '../../../drive-layout/edit-driveline.ts';
 import { t } from '../../../i18n/t.ts';
@@ -52,7 +53,7 @@ const slider = (key: PanelNumber): string => {
 };
 
 export const setupPanelHtml = (): string => `
-    <div class="dl-ctl">
+    <div class="dl-ctl" id="dlp-device-row">
       <label class="dl-ctl-head" for="dlp-device"><span>${t('Між ведучими колесами')}</span></label>
       <select id="dlp-device">${AXLE_DEVICES.map((d) => `<option value="${d}">${deviceName(d)}</option>`).join('')}</select>
       <p class="dl-note" id="dlp-device-note"></p>
@@ -69,9 +70,9 @@ export class SetupPanel {
     for (const key of NUMBERS) host.el<HTMLInputElement>(`dlp-${key}`).addEventListener('input', (event) => host.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
     // The road, the grade and the torque are the scene's and stay as the visitor set them.
     host.el('dlp-factory').addEventListener('click', () => {
-      const { grounds, grade, input } = host.setup;
+      const { grounds, grade, input, four } = host.setup;
       host.current?.toFactory?.();
-      host.edit({ ...host.stock, grounds, grade, input });
+      host.edit({ ...host.stock, grounds, grade, input, ...(four ? { four: { ...host.stock.four!, range: four.range, edl: four.edl } } : {}) });
     });
   }
 
@@ -79,6 +80,7 @@ export class SetupPanel {
     const { host } = this;
     const { setup, stock, records } = host;
     const { car } = records;
+    host.el('dlp-device-row').hidden = setup.four !== undefined;
     host.el<HTMLSelectElement>('dlp-device').value = setup.device;
     host.put('dlp-device-note', `${DEVICE_NOTES[setup.device]()}${setup.device === stock.device ? '' : ` ${t('Із заводу тут {device}.', { device: deviceName(stock.device).toLowerCase() })}`}`);
     const own = DEVICE_NUMBERS[setup.device];

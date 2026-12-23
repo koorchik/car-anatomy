@@ -1,9 +1,8 @@
 // The gearboxes' catalogue as the shell walks it (src/shell/catalogue.ts): the pages a visitor can open, in the order
-// of GEARBOX_PAGES_SHOWN, each with its real gearboxes (the four-wheel-drive page with its cars), and the cards of the
+// of GEARBOX_PAGES_SHOWN, each with its real gearboxes, and the cards of the
 // table 'All transmissions'. Comes with the section's chunk (registry.ts).
 
-import { AWD_CARS } from '../../data/awd-cars.ts';
-import { CARS, carById } from '../../data/cars.ts';
+import { CARS } from '../../data/cars.ts';
 import { GEARBOX_PAGES } from '../../data/gearboxes.ts';
 import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
 import { t } from '../../i18n/t.ts';
@@ -23,9 +22,8 @@ const TITLES: Readonly<Record<string, () => string>> = {
 
 export const gearboxPageTitle = (id: string): string => TITLES[id]?.() ?? ownPage('gearboxes', id)?.title() ?? id;
 
-/** A page's real gearboxes, its own first, each named by its car as the page's list names it; the awd page's cars. */
+/** A page's real gearboxes, its own first, each named by its car as the page's list names it. */
 function variantsOf(id: string): CatalogueVariant[] {
-  if (id === 'awd') return AWD_CARS.map((awd) => ({ id: `awd/${awd.car}`, href: href(`awd/${awd.car}`), title: () => carById(awd.car)?.name ?? awd.car }));
   const page = GEARBOX_PAGES.find((p) => p.id === id);
   if (!page) return [];
   const records = [page.base, ...page.variants];
@@ -44,7 +42,7 @@ function locate(route: Route): { item: string; variant?: string } | null {
   const item = ITEMS.find((i) => i.id === (route.path[0] ?? ITEMS[0]!.id));
   if (!item) return null;
   const path = route.path.join('/');
-  // A page's own address shows its first gearbox (the awd page its first car).
+  // A page's own address shows its first gearbox.
   const variant = item.variants.find((v) => v.id === path) ?? item.variants[0];
   return { item: item.id, variant: variant?.id };
 }

@@ -1,5 +1,5 @@
-// A four-wheel-drive car's driveline without its body (stage K16b), as the four-wheel-drive page and the car overview
-// show it: LightTrain (src/scene/driveline/light-train.ts) read from an AWD record, with this page's cards. In a car
+// A four-wheel-drive car's driveline without its body (stage K16b), as the car overview shows it:
+// LightTrain (src/scene/driveline/light-train.ts) read from an AWD record, with its own cards (awd-parts.ts). In a car
 // (`inCar`, stage C8b) it draws only the centre unit behind the gearbox's case, the propshaft from the point the car
 // gives, and the rear axle's final drive.
 

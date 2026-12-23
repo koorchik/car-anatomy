@@ -72,5 +72,6 @@ export function differentialArticleHtml(f: DiffArticleFacts): string {
     <ul class="cars">
       <li>${t('Пакетний самоблок: BMW M3 E30 (ZF, 25 %)')}</li>
       <li>${t('Гвинтовий самоблок спереду: Honda Civic Type R FK8 (сторінка двовальної коробки)')}</li>
-    </ul>`;
+    </ul>
+    <p>${t('Диференціал стоїть і між осями: <a href="#/drivetrains/full-time">постійний повний привід</a> із вільним, <a href="#/drivetrains/centre-lsd">самоблокувальний міжосьовий</a>. Усі компоновки приводу зібрано в розділі <a href="#/drivetrains">«Приводи»</a>.')}</p>`;
 }

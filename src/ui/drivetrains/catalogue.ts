@@ -4,7 +4,7 @@
 // home page counts from it.
 
 import { carById } from '../../data/cars.ts';
-import { DRIVE_LAYOUTS, layoutLabel, layoutOfCar, layoutPage, type DriveLayoutId, type J1952 } from '../../data/drive-layouts.ts';
+import { LAYOUT_PAGES, layoutLabel, layoutOfCar, layoutPage, type DriveLayoutId, type J1952 } from '../../data/drive-layouts.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
 import { formatRoute, type Route } from '../../shell/routes.ts';
@@ -19,14 +19,20 @@ export const compareHref = (car: string): string => formatRoute({ section: 'driv
 /** Where a layout is shown: its own page, or the comparison while it has none. */
 export const layoutItemHref = (id: DriveLayoutId): string => (layoutOpen(id) ? layoutHref(id) : compareHref(layoutPage(id)!.car));
 
-/** Whether a layout is shown anywhere yet: on its own page, or in the comparison, which races only some of the cars. */
-export const layoutShown = (id: DriveLayoutId): boolean => layoutOpen(id) || layoutOfCar(layoutPage(id)!.car) !== undefined;
+/** Whether the comparison races this car. */
+export const layoutCompared = (car: string): boolean => layoutOfCar(car) !== undefined;
 
-const ITEMS: readonly CatalogueItem[] = DRIVE_LAYOUTS.map((r) => ({
+/** Whether a layout is shown anywhere yet: on its own page, or in the comparison, which races only some of the cars. */
+export const layoutShown = (id: DriveLayoutId): boolean => layoutOpen(id) || layoutCompared(layoutPage(id)!.car);
+
+/** The layouts the section has something to show of; the comparison races only those whose car `compared` says so. */
+const SHOWN = LAYOUT_PAGES.filter((p) => layoutShown(p.id));
+
+const ITEMS: readonly CatalogueItem[] = SHOWN.map((r) => ({
   id: r.id,
   href: layoutItemHref(r.id),
   title: () => layoutLabel(r.id),
-  group: () => groupName(layoutPage(r.id)!.group),
+  group: () => groupName(r.group),
   variants: [],
 }));
 
@@ -50,20 +56,19 @@ export const DRIVETRAIN_CATALOGUE: SectionCatalogue = {
     const at = route.page === 'catalogue' ? layoutOfRoute(route) : null;
     return at && { item: at.id };
   },
-  count: () => DRIVE_LAYOUTS.length,
+  count: () => SHOWN.length,
   keep: ['g', 's'],
   table: async () => ({
     intro: t('Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, поки авто рушає своїм приводом.'),
     more: [{ href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: {} }), title: t('Порівняти: хто рушить першим') }],
-    cards: DRIVE_LAYOUTS.map((r) => {
-      const race = raceOf(r.car);
+    cards: SHOWN.map((page) => {
+      const race = raceOf(page.car);
       const own = race.lanes.find((l) => l.lane === race.own)!;
-      const car = carById(r.car)!;
-      const page = layoutPage(r.id)!;
+      const car = carById(page.car)!;
       return {
-        id: r.id,
-        href: layoutItemHref(r.id),
-        title: layoutLabel(r.id),
+        id: page.id,
+        href: layoutItemHref(page.id),
+        title: layoutLabel(page.id),
         sub: withClass(`${car.name}, ${car.years.replace('-', '–')}`, page.j1952),
         group: groupName(page.group),
         glyph: layoutGlyph(car),

@@ -1,5 +1,5 @@
 // Toyota GR Yaris, the European car of 2020 with the 261 PS G16E-GTS and the six-speed manual: the car of the
-// Haldex-type coupling on the four-wheel-drive page (build order, A2). Toyota (GB)'s launch release of 2020 gives the
+// Haldex-type coupling on the page #/drivetrains/hang-on (build order, A2). Toyota (GB)'s launch release of 2020 gives the
 // kerb weight without a driver (1280 kg), the wheelbase (2558 mm), the tracks (1530 and 1560 mm), the 225/40 R18 tyres,
 // the overall length, width and height (3995, 1805 and 1460 mm), 0-62 mph in "less than 5.5 seconds" and the
 // electronically limited 143 mph (230 km/h). A limited top speed says nothing about drag, so the road load is the

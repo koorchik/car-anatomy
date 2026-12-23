@@ -20,15 +20,13 @@ export interface PageLink {
   text: string;
 }
 
-export function pageLinks({ car, driveline, gearbox }: DrivelineRecords): PageLink[] {
+export function pageLinks({ car, gearbox }: DrivelineRecords): PageLink[] {
   const links: PageLink[] = [
     { id: 'engine', href: formatRoute({ section: 'engines', page: 'catalogue', path: car.engine.split('/'), query: {} }), text: t('Двигун: {name}', { name: engineById(car.engine)!.example }) },
   ];
   const box = gearbox.id.split('/');
   if (pageShown('gearboxes', box[0]!)) links.push({ id: 'gearbox', href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: box, query: {} }), text: t('Коробка: {name}', { name: gearbox.name }) });
-  const awd = driveline.driven === 'both';
-  const diff = awd ? 'awd' : 'differential';
-  if (pageShown('gearboxes', diff)) links.push({ id: 'differential', href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: [diff], query: {} }), text: car.id === DIFFERENTIAL_PAGE_CAR ? t('Цей самий міст і кардан: як працює диференціал') : t('Як працює диференціал і самоблок') });
+  if (pageShown('gearboxes', 'differential')) links.push({ id: 'differential', href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} }), text: car.id === DIFFERENTIAL_PAGE_CAR ? t('Цей самий міст і кардан: як працює диференціал') : t('Як працює диференціал і самоблок') });
   if (car.packaging && pageShown('car', car.id)) links.push({ id: 'overview', href: formatRoute({ section: 'car', page: 'overview', path: [car.id], query: {} }), text: t('Усе авто: {name}', { name: car.name }) });
   return links;
 }

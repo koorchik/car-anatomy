@@ -3,13 +3,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { carById } from '../src/data/cars.ts';
-import { DRIVE_LAYOUTS, factorySetup } from '../src/data/drive-layouts.ts';
+import { DRIVE_LAYOUTS, factorySetup, LAYOUT_PAGES } from '../src/data/drive-layouts.ts';
 import { LAUNCH_DISTANCE_M, LAUNCH_LANES } from '../src/drive-layout/launch-bound.ts';
 import { LAUNCH_RANGES, type LaunchNumber, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
 import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { panelTabs } from '../src/shell/panels.ts';
-import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
+import { DRIVETRAIN_CATALOGUE, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
 import { articleHtml } from '../src/ui/drivetrains/article.ts';
 import { drivetrainKeys } from '../src/ui/drivetrains/keys.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
@@ -113,9 +113,9 @@ describe('the addresses', () => {
     expect(compareCarOf({ c: 'nobody', car: 'toyota-prius-xw30' })).toBe(DEFAULT_COMPARE_CAR);
   });
 
-  it('give the table a card for every layout, which opens its car', async () => {
+  it('give the table a card for every layout with a page or a car in the race, which opens it', async () => {
     const { cards } = await DRIVETRAIN_CATALOGUE.table();
-    expect(cards.map((c) => c.id)).toEqual(DRIVE_LAYOUTS.map((r) => r.id));
+    expect(cards.map((c) => c.id)).toEqual(LAYOUT_PAGES.filter((p) => layoutShown(p.id)).map((p) => p.id));
     for (const card of cards) {
       expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(card.href!))).toEqual({ item: card.id });
       expect(card.glyph).toContain('<svg');

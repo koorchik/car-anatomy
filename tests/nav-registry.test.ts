@@ -257,9 +257,10 @@ describe('the gearboxes in the shared navigation', () => {
   });
 
   it('opens the first page on the section’s own address, and goes round from both ends', () => {
+    const items = catalogue.items();
     expect(catalogue.locate(parseRoute('#/gearboxes'))?.item).toBe('manual-rwd');
-    expect(nav('#/gearboxes/manual-rwd').prev!.href).toBe('#/gearboxes/awd');
-    expect(nav('#/gearboxes/awd').next!.href).toBe('#/gearboxes/manual-rwd');
+    expect(nav('#/gearboxes/manual-rwd').prev!.href).toBe(items.at(-1)!.href);
+    expect(nav(items.at(-1)!.href!).next!.href).toBe('#/gearboxes/manual-rwd');
   });
 
   it('marks the variant shown among the page’s real gearboxes, and its own on the page’s address', () => {

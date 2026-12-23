@@ -1,0 +1,163 @@
+// The rows of the panel 'Setup' a car with both axles driven has in place of the one device between its wheels: what
+// stands between the axles with its figures, what each axle has, the transfer case's range and the brakes' traction
+// control. The masses and 'As the factory made it' under them are the page's own (setup-panel.ts). Every change goes
+// through the page's edit(), so through editFour(); the panel only shows what came out.
+
+import { FOUR_AXLE_DEVICES, FOUR_RANGES, shownNumbers, type FourAxleDevice, type FourNumber, type FourWheelSetup } from '../../../drive-layout/edit-awd.ts';
+import { TORSEN_TBR, type CentreMode } from '../../../drivetrain/awd-rig.ts';
+import type { Range } from '../../../drivetrain/awd.ts';
+import { levelNm } from '../../../drivetrain/control/centre-level.ts';
+import { t } from '../../../i18n/t.ts';
+import { num, splitLabel } from '../words.ts';
+import type { SceneHost } from './scene.ts';
+import { deviceName } from './setup-panel.ts';
+
+const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
+/** A car whose own link is a coupling has no gears between the axles, and so no Torsen to put there. */
+const geared = (s: FourWheelSetup): boolean => s.car.modes.includes('torsen');
+
+/** What stands between the axles, by its name; a device the car does not have says it is there for comparison. */
+export function centreName(mode: CentreMode, s: FourWheelSetup): string {
+  if (!geared(s)) return mode === 'coupling' ? t('Муфта до задньої осі') : t('Муфту розімкнено');
+  switch (mode) {
+    case 'open':
+      return s.car.levels ? t('Диференціал із муфтою DCCD') : t('Вільний диференціал');
+    case 'locked':
+      return t('Диференціал заблоковано');
+    case 'torsen':
+      return t('Torsen 50:50, для порівняння');
+    case 'coupling':
+      return t('Муфта, для порівняння');
+  }
+}
+
+function centreNote(s: FourWheelSetup): string {
+  if (!geared(s)) return s.centre === 'coupling' ? t('Передня вісь зв’язана з коробкою напряму, а задня отримує момент через пакет дисків.') : t('Задню вісь від’єднано: авто передньопривідне.');
+  switch (s.centre) {
+    case 'open':
+      return s.car.levels ? t('Шестерні ділять момент у сталій пропорції, а муфта поруч із ними стримує різницю швидкостей осей.') : t('Шестерні ділять момент у сталій пропорції: вісь на льоду лишає без тяги й другу.');
+    case 'locked':
+      return t('Обидва вали крутяться як один: тягне та вісь, що тримає.');
+    case 'torsen':
+      return t('Вісь, що тримає, отримує до {n} разів більший момент. На цьому авто такого немає.', { n: num(TORSEN_TBR) });
+    case 'coupling':
+      return t('Передня вісь тягне завжди, задня через муфту. На цьому авто такої немає.');
+  }
+}
+
+const LABELS: Record<FourNumber, () => string> = {
+  split: () => t('Поділ моменту шестернями'),
+  level: () => t('Рівень DCCD'),
+  couplingNm: () => t('Найбільший момент муфти'),
+  lagS: () => t('Запізнення муфти'),
+};
+
+const slider = (key: FourNumber): string => {
+  const { min, max, step } = FOUR_RANGES[key];
+  return `<div class="dl-ctl" id="dla-${key}-row">
+      <label class="dl-ctl-head" for="dla-${key}"><span>${LABELS[key]()}</span><output id="dla-${key}-value" for="dla-${key}"></output></label>
+      <span class="dl-track"><input type="range" id="dla-${key}" min="${min}" max="${max}" step="${step}" /></span>
+      <p class="dl-note" id="dla-${key}-note"></p>
+    </div>`;
+};
+
+const axleRow = (axle: 'front' | 'rear', label: string): string => `<div class="dl-ctl">
+      <label class="dl-ctl-head" for="dla-${axle}-device"><span>${label}</span></label>
+      <select id="dla-${axle}-device">${FOUR_AXLE_DEVICES.map((d) => `<option value="${d}">${deviceName(d)}</option>`).join('')}</select>
+    </div>`;
+
+export const fourPanelHtml = (): string => `<div id="dla-panel" hidden>
+    <div class="dl-ctl">
+      <label class="dl-ctl-head" for="dla-centre"><span>${t('Між осями')}</span></label>
+      <select id="dla-centre"></select>
+      <p class="dl-note" id="dla-centre-note"></p>
+    </div>
+    ${NUMBERS.map(slider).join('')}
+    <div class="dl-ctl" id="dla-control-row">
+      <label class="dl-ctl-head" for="dla-control"><span>${t('Коли муфта стискається')}</span></label>
+      <select id="dla-control"><option value="predictive">${t('Одразу, від газу')}</option><option value="slip">${t('Після ковзання передньої осі')}</option></select>
+    </div>
+    <div class="dl-ctl" id="dla-range-row">
+      <span class="dl-ctl-head"><span>${t('Роздавальна коробка')}</span></span>
+      <div class="dlp-presets" id="dla-range" role="group" aria-label="${t('Роздавальна коробка')}">
+        <button type="button" class="chip" data-v="high" aria-pressed="true">${t('Пряма')}</button>
+        <button type="button" class="chip" data-v="low" aria-pressed="false">${t('Знижена')}</button>
+      </div>
+      <p class="dl-note" id="dla-range-note"></p>
+    </div>
+    ${axleRow('front', t('У передньому мосту'))}
+    ${axleRow('rear', t('У задньому мосту'))}
+    <div class="dl-ctl">
+      <label class="check"><input type="checkbox" id="dla-edl" />${t('Гальма стримують колесо, що буксує (EDL)')}</label>
+      <p class="dl-note">${t('Диференціал тоді віддає момент другому колесу моста. Закон цього регулятора ілюстративний.')}</p>
+    </div>
+  </div>
+  <p class="dl-note" id="dla-by-step" hidden></p>`;
+
+export class FourPanel {
+  private readonly host: SceneHost;
+  private modes = '';
+
+  constructor(host: SceneHost) {
+    this.host = host;
+    const select = (id: string, change: (v: string) => Partial<FourWheelSetup>): void =>
+      host.el<HTMLSelectElement>(id).addEventListener('change', (event) => host.edit({ four: change((event.target as HTMLSelectElement).value) }));
+    select('dla-centre', (v) => ({ centre: v as CentreMode }));
+    select('dla-control', (v) => ({ control: v as FourWheelSetup['control'] }));
+    select('dla-front-device', (v) => ({ frontDevice: v as FourAxleDevice }));
+    select('dla-rear-device', (v) => ({ rearDevice: v as FourAxleDevice }));
+    for (const key of NUMBERS) host.el<HTMLInputElement>(`dla-${key}`).addEventListener('input', (event) => host.edit({ four: { [key]: Number((event.target as HTMLInputElement).value) } }));
+    host.el('dla-range').addEventListener('click', (event) => {
+      const range = (event.target as HTMLElement).closest<HTMLElement>('button[data-v]')?.dataset.v;
+      if (range) host.edit({ four: { range: range as Range } });
+    });
+    host.el('dla-edl').addEventListener('change', (event) => host.edit({ four: { edl: (event.target as HTMLInputElement).checked } }));
+  }
+
+  /** Shows the rows of a car with both axles driven, or hides them all: `by step`, the scene shown sets the car itself. */
+  write(): void {
+    const { host } = this;
+    const { four } = host.setup;
+    host.el('dla-panel').hidden = !four;
+    if (!four) return;
+    const own = host.stock.four!;
+    const modes = four.car.modes.map((mode) => `<option value="${mode}">${centreName(mode, four)}</option>`).join('');
+    const centre = host.el<HTMLSelectElement>('dla-centre');
+    if (modes !== this.modes) centre.innerHTML = this.modes = modes;
+    centre.value = four.centre;
+    host.put('dla-centre-note', centreNote(four));
+    const { levels } = four.car;
+    const texts: Record<FourNumber, [string, string]> = {
+      split: [splitLabel(four.split), four.split === own.split ? t('перед : зад, як у цього авто') : t('у цього авто {split}', { split: splitLabel(own.split) })],
+      level: [
+        num(four.level),
+        four.level === 0
+          ? t('муфту відпущено: лишилися самі шестерні')
+          : four.level === levels?.levels
+            ? t('повне блокування: осі крутяться разом')
+            : t('муфта тримає до {nm} Н·м (оцінка)', { nm: num(levels ? levelNm(levels, four.level) : 0) }),
+      ],
+      couplingNm: [t('{nm} Н·м', { nm: num(four.couplingNm) }), t('Виробник цієї цифри не публікує: типове значення — оцінка')],
+      lagS: [t('{s} с', { s: num(four.lagS, 2) }), t('за цей час муфта проходить 63 % шляху. Типове значення — оцінка')],
+    };
+    const shown = shownNumbers(four);
+    for (const key of NUMBERS) {
+      const [value, note] = texts[key];
+      host.el(`dla-${key}-row`).hidden = !shown.includes(key);
+      const input = host.el<HTMLInputElement>(`dla-${key}`);
+      if (Number(input.value) !== four[key]) input.value = String(four[key]);
+      input.setAttribute('aria-valuetext', value);
+      host.put(`dla-${key}-value`, value);
+      host.put(`dla-${key}-note`, note);
+    }
+    host.el('dla-control-row').hidden = four.centre !== 'coupling';
+    host.el<HTMLSelectElement>('dla-control').value = four.control;
+    host.el('dla-range-row').hidden = !four.car.lowRange;
+    for (const button of host.el('dla-range').querySelectorAll<HTMLElement>('button[data-v]')) button.setAttribute('aria-pressed', String(button.dataset.v === four.range));
+    const { transfer } = host.records.driveline;
+    if (transfer) host.put('dla-range-note', t('Знижена передача {low}: сила на колесах у стільки ж разів більша, швидкість менша. Авто рушає знову з місця.', { low: num(transfer.low, 3) }));
+    host.el<HTMLSelectElement>('dla-front-device').value = four.frontDevice;
+    host.el<HTMLSelectElement>('dla-rear-device').value = four.rearDevice;
+    host.el<HTMLInputElement>('dla-edl').checked = four.edl;
+  }
+}

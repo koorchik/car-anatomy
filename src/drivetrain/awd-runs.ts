@@ -1,5 +1,5 @@
 // Standing start and top speed of a four-wheel-drive car by the whole core (stage K16b; drivetrain-vehicle 1–3 for the
-// awd page's cars): runs.ts's protocol on four driven wheels. The engine is held at the launch speed while the clutch
+// four-wheel drives): runs.ts's protocol on four driven wheels. The engine is held at the launch speed while the clutch
 // passes what the four tyres take, then full load; at the rev limit the foot comes off, the clutch opens, the next
 // sleeve goes in with the engine matched to it, the clutch closes and the torque comes back. The driver eases off when
 // the mean slip of the four wheels passes the tyre's peak slip, and behind centre gears with nothing across them asks for

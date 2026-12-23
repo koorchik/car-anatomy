@@ -1,5 +1,5 @@
 // Toyota GR Yaris (2020, the European car): its four-wheel drive beyond the shared car record, the Haldex-type
-// coupling of the four-wheel-drive page (build order, A2).
+// coupling of the page #/drivetrains/hang-on (build order, A2).
 //
 // Toyota (GB)'s launch release of 2020 (primary): GR-Four has no centre differential. The transaxle drives the front
 // axle, a transfer gear and a propshaft take the drive to "a high-response coupling" ahead of the rear axle, and the

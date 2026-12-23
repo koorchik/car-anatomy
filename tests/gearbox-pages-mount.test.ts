@@ -3,7 +3,7 @@
 // element with the same id: after the automatic the four-wheel-drive page had no name and an empty article, and after
 // the differential the dual-clutch page was called «Диференціал і кардан» (the plan of one layout, the audit's first
 // finding). Each page now looks up only what it put in itself (page-scope.ts). The browser check of the two sequences
-// is scripts/ux-walk.ts (screens gbx-automatic-then-awd and gbx-differential-then-dct).
+// is scripts/ux-walk.ts (screens gbx-automatic-then-cvt and gbx-differential-then-dct).
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -100,7 +100,7 @@ describe('the gearbox pages', () => {
   });
 
   it('are all found', () => {
-    expect(pages.length).toBeGreaterThanOrEqual(8);
+    expect(pages.length).toBeGreaterThanOrEqual(7);
   });
 
   it.each(pages)('%s looks its elements up in its own scope, not in the page root', (file) => {

@@ -53,6 +53,7 @@ export const CAR_CATALOGUE: SectionCatalogue = {
           engines: () => true,
           sump: () => true,
           gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!),
+          drivetrains: (target) => pageShown('drivetrains', target),
           suspensions: (target) => pageShown('suspensions', target),
         },
         { suspensions: (target, carId) => pageHasCar('suspensions', target, carId) },

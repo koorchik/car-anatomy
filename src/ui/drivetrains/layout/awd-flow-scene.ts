@@ -1,0 +1,272 @@
+// The scene 'Power flow' of a page of a car with both axles driven (`?s=flow`, stage V7a): the scene of flow-scene.ts
+// over the rig of the four-wheel drives (TwoAxleFlow, src/drive-layout/awd-flow.ts). The road's controls, the pace and
+// the dash are the same; the strip parts at the centre, the panel has four wheels, and a row of buttons puts a whole
+// axle on ice or lifts the diagonal, for this is where the devices between the axles differ.
+
+import { centreLevelsOf } from '../../../data/centre-levels.ts';
+import { cgHeightOf } from '../../../data/drive-layouts.ts';
+import { TwoAxleFlow, type FourFlowReadings } from '../../../drive-layout/awd-flow.ts';
+import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
+import { centreHold, nominalSplit } from '../../../drive-layout/edit-awd.ts';
+import { groundAt, type DrivelineSetup, type FourGrounds } from '../../../drive-layout/edit-driveline.ts';
+import { slipState } from '../../../drive-layout/overlay-frame.ts';
+import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
+import { t } from '../../../i18n/t.ts';
+import type { TimeCapabilities } from '../../../shell/section.ts';
+import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
+import { num, pct, splitLabel } from '../words.ts';
+import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
+import { fourStrip, fourStripLabel, fourStripSvg } from './awd-strip.ts';
+import { FIGURES_EVERY, KMH, MAX_STEP_S, READABLE, row, slider, WHEEL_NAMES, WHEEL_SHORT, wheelSelect } from './flow-scene.ts';
+import type { LayoutScene, SceneHost } from './scene.ts';
+import { kw } from './strip.ts';
+import { voiceColumn } from './voice.ts';
+
+const P = 'dlf';
+
+const PRESETS: ReadonlyArray<{ id: string; label: () => string; grounds: FourGrounds }> = [
+  { id: 'dry', label: () => t('Сухо'), grounds: ['dry', 'dry', 'dry', 'dry'] },
+  { id: 'snow', label: () => t('Сніг'), grounds: ['snow', 'snow', 'snow', 'snow'] },
+  { id: 'front-ice', label: () => t('Перед на льоду'), grounds: ['ice', 'ice', 'dry', 'dry'] },
+  { id: 'rear-ice', label: () => t('Зад на льоду'), grounds: ['dry', 'dry', 'ice', 'ice'] },
+  { id: 'diagonal', label: () => t('Діагональ у повітрі'), grounds: ['air', 'dry', 'dry', 'air'] },
+];
+
+const POWERS = [
+  ['engine', () => t('дає двигун')],
+  ['clutch', () => t('гріє зчеплення')],
+  ['gears', () => t('втрачають шестерні')],
+  ['centre', () => t('гріє муфта між осями')],
+  ['device', () => t('гріють самоблоки мостів')],
+  ['brakes', () => t('гріє гальма')],
+  ['stored', () => t('розкручує вали й колеса')],
+  ['tyres', () => t('гріє шини ковзання')],
+  ['push', () => t('штовхає авто')],
+] as const;
+
+export class FourFlowScene implements LayoutScene {
+  readonly id = 'flow' as const;
+  private host!: SceneHost;
+  private rig!: TwoAxleFlow;
+  private action!: ActionColumn;
+  private readonly pose = newDrivelineFrame();
+  private readings!: FourFlowReadings;
+  private readonly slip = [0, 0, 0, 0];
+  private figuresOf!: FourFigures;
+  private since = Number.POSITIVE_INFINITY;
+  private untouched = true;
+  private strip = { width: 0, height: 0 };
+
+  dash(): string {
+    return `${actionColumnHtml({ id: `${P}-action`, label: t('Їхати'), primaryId: `${P}-go`, more: [{ id: `${P}-restart`, label: t('Спочатку') }], ...voiceColumn() })}
+    <section class="dash-col dlp-sliders">
+      <div>${slider('input', t('Момент на вході'), P)}<p class="dl-note" id="${P}-input-note"></p></div>
+      <div>${slider('grade', t('Ухил'), P)}</div>
+    </section>
+    <section class="dash-col dlp-wheels">
+      <h4>${t('Дорога під колесами')}</h4>
+      <div class="dlp-presets" id="${P}-presets" role="group" aria-label="${t('Дорога під колесами')}">${PRESETS.map((p) => `<button type="button" class="chip" data-v="${p.id}" aria-pressed="false">${p.label()}</button>`).join('')}</div>
+      <div class="dlp-wheel-grid">${[0, 1, 2, 3].map((k) => wheelSelect(k, P)).join('')}</div>
+    </section>
+    <section class="dash-col dlp-strip-col dla-strip-col">
+      <h4>${t('Куди йде потужність')}<span class="dla-speed" id="${P}-speed"></span></h4>
+      <svg class="dla-strip" id="${P}-strip" role="img"></svg>
+    </section>`;
+  }
+
+  figures(): string {
+    return `${fourFiguresHtml(P)}
+    <h3>${t('Потужність, кВт')}</h3>
+    <dl class="dl-speeds dlp-power">
+      ${POWERS.map(([id, label]) => row(`${P}-p-${id}`, label())).join('')}
+    </dl>`;
+  }
+
+  mount(host: SceneHost): void {
+    this.host = host;
+    this.action = host.voice.join(host.el(`${P}-action`), { primary: () => this.toggle() });
+    host.el(`${P}-restart`).addEventListener('click', () => {
+      this.rig.restart();
+      this.go(true);
+    });
+    for (const key of ['input', 'grade'] as const) host.el<HTMLInputElement>(`${P}-${key}`).addEventListener('input', (event) => host.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
+    for (const k of [0, 1, 2, 3]) {
+      host.el<HTMLSelectElement>(`${P}-wheel-${k}`).addEventListener('change', (event) => host.edit({ grounds: groundAt(host.setup, k, (event.target as HTMLSelectElement).value as WheelGround) }));
+    }
+    host.el(`${P}-presets`).addEventListener('click', (event) => {
+      const id = (event.target as HTMLElement).closest<HTMLElement>('button[data-v]')?.dataset.v;
+      const preset = PRESETS.find((p) => p.id === id);
+      if (preset) host.edit({ grounds: preset.grounds });
+    });
+    const strip = host.el(`${P}-strip`);
+    new ResizeObserver(() => {
+      this.strip = { width: strip.clientWidth, height: strip.clientHeight };
+      this.since = Number.POSITIVE_INFINITY;
+    }).observe(strip);
+  }
+
+  enter(): void {
+    const { records, setup, stage } = this.host;
+    this.rig = new TwoAxleFlow(records, { cgHeightM: cgHeightOf(records.car).m, levels: centreLevelsOf(records.car.id) });
+    this.rig.props = stage.props;
+    this.rig.apply(setup);
+    this.readings = this.rig.readings();
+    this.figuresOf = Object.assign(this.readings, { slip: this.slip });
+    this.untouched = true;
+    this.write();
+    this.since = Number.POSITIVE_INFINITY;
+  }
+
+  leave(): void {
+    this.rig.go(false);
+    this.card(false);
+  }
+
+  /** The rig, for checks in the browser. */
+  get flow(): TwoAxleFlow {
+    return this.rig;
+  }
+
+  edited(was: DrivelineSetup): void {
+    const now = this.host.setup;
+    const going = this.rig.isGoing;
+    // The clutch has closed and the car follows the engine: another torque shows only in another start.
+    const again = going && now.input !== was.input && !this.rig.readings(this.readings).clutchSlips;
+    this.rig.apply(now);
+    if (again) this.rig.restart();
+    if (going) this.rig.go(true);
+    this.write();
+    this.since = Number.POSITIVE_INFINITY;
+  }
+
+  toggle(): void {
+    this.go(!this.rig.isGoing);
+  }
+
+  private go(on: boolean): void {
+    this.rig.go(on);
+    if (on) this.untouched = false;
+    this.write();
+  }
+
+  time(): TimeCapabilities {
+    return {
+      modes: ['readable', 'real', 'slowdown'],
+      slowdown: [0.1, 0.05, 0.02],
+      unavailable: { slow: t('Тут їде все авто, а не один двигун: сповільнює його «Уповільнення»') },
+    };
+  }
+
+  frame(dt: number): void {
+    const { time } = this.host.ctx;
+    const factor = time.mode === 'readable' ? READABLE : time.factor;
+    if (dt > 0) this.rig.advance(Math.min(MAX_STEP_S, dt * factor));
+    this.host.voice.rig(this.rig.rig.veh, factor);
+    this.rig.frame(this.pose);
+    const { stage } = this.host;
+    this.rig.overlay(stage.overlay);
+    stage.draw(this.pose);
+    this.since += dt;
+    if (this.since < FIGURES_EVERY) return;
+    this.since = 0;
+    this.rig.readings(this.readings);
+    this.write();
+    this.writeFigures();
+  }
+
+  // ---- What the page says ----
+
+  private write(): void {
+    const { host, rig } = this;
+    const { setup } = host;
+    const text = {
+      input: t('{n} % · {nm} Н·м', { n: pct(setup.input), nm: num(setup.input * rig.fullNm) }),
+      grade: setup.grade < 0 ? t('{n} % униз', { n: pct(-setup.grade) }) : setup.grade > 0 ? t('{n} % угору', { n: pct(setup.grade) }) : t('рівно'),
+    };
+    for (const key of ['input', 'grade'] as const) {
+      const input = host.el<HTMLInputElement>(`${P}-${key}`);
+      if (Number(input.value) !== setup[key]) input.value = String(setup[key]);
+      input.setAttribute('aria-valuetext', text[key]);
+      host.put(`${P}-${key}-value`, text[key]);
+    }
+    host.put(`${P}-input-note`, t('Скільки моменту двигуна пропускає зчеплення на першій передачі. Двигун тримає 2000 об/хв.'));
+    setup.grounds.forEach((g, k) => {
+      const select = host.el<HTMLSelectElement>(`${P}-wheel-${k}`);
+      if (select.value !== g) select.value = g;
+    });
+    for (const button of host.el(`${P}-presets`).querySelectorAll<HTMLElement>('button[data-v]')) {
+      const preset = PRESETS.find((p) => p.id === button.dataset.v)!;
+      button.setAttribute('aria-pressed', String(preset.grounds.every((g, k) => g === setup.grounds[k])));
+    }
+    this.action.setLabel(rig.isGoing ? t('Стоп') : t('Їхати'), rig.isGoing);
+    this.action.setStatus(this.state());
+    this.card(this.untouched);
+  }
+
+  /** What the car does now, in a line under the button. */
+  private state(): string {
+    const { rig, readings: r } = this;
+    if (rig.hangs) return t('Усі колеса в повітрі: авто висить на місці');
+    if (!rig.isGoing) {
+      if (Math.abs(r.v) <= 0.05) return t('Стоїть на гальмах');
+      return r.v * r.ax > 0 || r.v < 0 ? t('Гальма не тримають: авто сповзає') : t('Гальмує');
+    }
+    if (r.v < -0.1) return t('Тяги бракує: авто котиться назад');
+    if (rig.flow.engineW < -500) return t('Авто підганяє двигун: потужність іде назад');
+    const slides = [0, 1, 2, 3].filter((k) => this.host.setup.grounds[k] !== 'air' && slipState(this.host.stage.overlay, k) === 'past');
+    if (slides.length === 4) return t('Буксують усі чотири колеса');
+    if (slides.length === 2 && slides[0] === 0 && slides[1] === 1) return t('Передня вісь буксує');
+    if (slides.length === 2 && slides[0] === 2 && slides[1] === 3) return t('Задня вісь буксує');
+    if (slides.length) return t('Буксує: {wheel}', { wheel: slides.map((k) => WHEEL_NAMES[k]!().toLowerCase()).join(', ') });
+    const flying = [0, 1, 2, 3].filter((k) => this.host.setup.grounds[k] === 'air' && Math.abs(this.slip[k]!) > 1);
+    if (flying.length && r.v < 0.5) return t('Момент тікає в колеса, що висять: авто стоїть');
+    if (r.v < 0.05 && this.host.setup.input === 0) return t('Зчеплення розімкнене: моменту немає');
+    if (r.held) return t('Гальма тримають авто, доки зчеплення не потягне');
+    if (r.clutchSlips) return t('Зчеплення ковзає й підтягує авто до двигуна');
+    return t('Зчеплення замкнулося: колеса йдуть за двигуном');
+  }
+
+  /** Before the first start: how this car divides the torque, and what to try. */
+  private card(on: boolean): void {
+    const card = this.host.ctx.status.card('dla-first');
+    card.show(on);
+    if (!on) return;
+    const { four } = this.host.setup;
+    const split = nominalSplit(four!);
+    const hold = centreHold(four!);
+    card.set({
+      title: t('Ще до старту'),
+      text: hold === 'whole'
+        ? t('Обидва вали крутяться як один, тож тягне та вісь, що тримає. Рушайте, а потім поставте передню вісь на лід.')
+        : split !== null
+          ? hold === 'none'
+            ? t('Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушайте, а потім поставте передню вісь на лід.', { split: splitLabel(split) })
+            : t('Шестерні між осями ділять момент {split}, але блокування віддає більше тій осі, що тримає. Рушайте, а потім поставте передню вісь на лід.', { split: splitLabel(split) })
+          : t('Передня вісь тягне завжди, а задня отримує лише те, що пропустить муфта. Рушайте, а потім поставте передню вісь на лід.'),
+    });
+  }
+
+  private writeFigures(): void {
+    const { host, rig, readings: r } = this;
+    const { put } = host;
+    host.stage.caption();
+    const { bus } = rig.rig.veh;
+    for (let k = 0; k < 4; k++) this.slip[k] = bus.omega[k]! * bus.rEff[k]! - bus.vx[k]!;
+    writeFourFigures(host, P, this.figuresOf, rig.rig.mode, host.stage.overlay, host.setup.grounds);
+    const { flow } = rig;
+    const sum = (a: Float64Array): number => a.reduce((s, v) => s + v, 0);
+    const watts: Record<(typeof POWERS)[number][0], number> = {
+      engine: flow.engineW, clutch: flow.clutchW, gears: flow.gearboxW + flow.finalDriveW, centre: flow.centreW, device: flow.deviceW, brakes: sum(flow.brakeW),
+      stored: flow.storedW + flow.spinW, tyres: sum(flow.tyreW), push: sum(flow.pushW),
+    };
+    for (const [id] of POWERS) put(`${P}-p-${id}`, kw(watts[id]));
+    put(`${P}-speed`, t('{v} км/год', { v: num(KMH * r.v, 1) }));
+    if (this.strip.width > 0) {
+      const figures = fourStrip(flow);
+      const svg = host.el(`${P}-strip`);
+      svg.setAttribute('viewBox', `0 0 ${this.strip.width} ${this.strip.height}`);
+      svg.innerHTML = fourStripSvg(figures, rig.fullW, this.strip, WHEEL_SHORT.map((name) => name()));
+      svg.setAttribute('aria-label', fourStripLabel(figures));
+    }
+  }
+}

@@ -1,0 +1,97 @@
+/* What a page of a car with both axles driven adds to layout.css (stage V7a). Only tokens here, as there. */
+
+.dash > .dlp-wheels:has(#dlf-presets) {
+  flex: 0 0 330px;
+}
+
+.dla-speed {
+  margin-left: var(--s-2);
+  color: var(--bone);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dla-strip {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+/* The scenes that go by steps: the list of steps, what the one shown is about and what it found. */
+.dash > .dla-steps {
+  flex: 0 0 380px;
+}
+
+.dla-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.dla-step-list .chip {
+  flex: none;
+  padding: 2px 10px;
+  font-size: 13px;
+  text-align: left;
+  white-space: normal;
+}
+
+.dash > .dla-told {
+  flex: 1 1 420px;
+  overflow-y: auto;
+}
+
+.dla-text,
+.dla-result {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.dla-result {
+  margin-top: var(--s-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The left panel */
+.dla-shaft-bar > i:first-child {
+  background: var(--ignition);
+}
+
+.dla-wheel-table {
+  font-size: 13px;
+}
+
+.dla-wheel-table th,
+.dla-wheel-table td {
+  padding-inline: 2px;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .dash > .dlp-wheels:has(#dlf-presets) {
+    flex-basis: 310px;
+  }
+
+  /* As wide as what a phone shows beside the action column, and one scroll for the steps and the line under them. */
+  .dash > .dla-steps {
+    flex-basis: 220px;
+    overflow-y: auto;
+  }
+
+  .dla-step-list {
+    flex: none;
+    overflow: visible;
+  }
+
+  .dash > .dla-told {
+    flex: 0 0 340px;
+  }
+
+  .dash > .dla-strip-col {
+    flex: 0 0 440px;
+  }
+}

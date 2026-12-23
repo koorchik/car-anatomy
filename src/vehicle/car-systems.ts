@@ -6,8 +6,9 @@
 // are not built yet, so a system leads where the plan says it does until then: the final drive to the gearbox's page,
 // the halfshafts, the steering and the wheels to the driven or front axle's suspension page. The car of the
 // differential page (the M3 E30, stage C8a) takes its final drive and its halfshafts with the propshaft to that page,
-// where the same axle turns. A car of the awd page (the WRX STI, stage C8b) takes its gearbox, its three differentials
-// and its propshaft to that page with this car. The brakes and the body have no section: their card alone explains them.
+// where the same axle turns. A car with both axles driven takes its three differentials and its propshaft to the page of
+// its layout in the drivetrains section (the WRX STI to centre-lsd, stage V7a), where they stand together, and its
+// gearbox too while that has no page of its own. The brakes and the body have no section: their card alone explains them.
 //
 // The way back. 'Back to the car' leads to `#/car/<car>?focus=<system>`, where the system is the one the page shown is
 // about (focusForRoute). Several systems share a page (the exhaust and the engine both lead to the engine's page), so
@@ -21,6 +22,21 @@ import type { CarRecord } from './car.ts';
  * car's records, and the overview leads this car's final drive and propshaft there.
  */
 export const DIFFERENTIAL_PAGE_CAR = 'bmw-m3-e30';
+
+/**
+ * The drivetrains' page that has each of these cars as its own (`#/drivetrains/<page>`, src/data/drive-layouts.ts), for
+ * what the shell reads before that section's data: the way there from a car, and the old addresses of the gearboxes'
+ * page of the four-wheel drives (routes.ts). tests/drive-layout-pages.test.ts holds it to the registry.
+ */
+export const LAYOUT_PAGE_OF_CAR: Readonly<Record<string, string>> = {
+  'civic-type-r-fk8': 'fwd',
+  'bmw-m3-e30': 'fr',
+  'porsche-718-cayman-gt4': 'mr',
+  'porsche-911-carrera-t-992': 'rr',
+  'toyota-land-cruiser-100': 'full-time',
+  'subaru-wrx-sti-va': 'centre-lsd',
+  'toyota-gr-yaris': 'hang-on',
+};
 
 export type CarSystem =
   | 'engine'
@@ -62,7 +78,7 @@ export const isCarSystem = (value: string | undefined | null): value is CarSyste
 
 /** A route as the router takes it (router.ts RouteTarget), without importing the shell. */
 export interface SystemTarget {
-  section: 'engines' | 'gearboxes' | 'suspensions';
+  section: 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions';
   page: string;
   path: string[];
   query: Record<string, string>;
@@ -71,9 +87,9 @@ export interface SystemTarget {
 /**
  * Whether a page of a section can be opened now (the shell's pageShown, by the id in its address). Given a car, whether
  * that page also lists the car among its own: a suspension page shows only its real cars, and an address with another
- * car's id opens the page's typical axle under that id; the awd page shows only the cars of its AWD records.
+ * car's id opens the page's typical axle under that id; a layout's page has the cars of its row.
  */
-export type PageShown = (section: 'gearboxes' | 'suspensions', page: string, car?: string) => boolean;
+export type PageShown = (section: 'gearboxes' | 'drivetrains' | 'suspensions', page: string, car?: string) => boolean;
 
 /** The engines' systems layer each system of the engine bay opens (`l=`). */
 const LAYER: Partial<Record<CarSystem, string>> = { cooling: 'coolant', fuel: 'fuel', air: 'air' };
@@ -109,9 +125,11 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
   };
   const axle = (): SystemTarget | null =>
     car.id === DIFFERENTIAL_PAGE_CAR && shown('gearboxes', 'differential') ? { section: 'gearboxes', page: 'catalogue', path: ['differential'], query } : null;
-  // The awd page shows a four-wheel-drive car's gearbox, centre unit, propshaft and both axles together.
-  const awd = (): SystemTarget | null =>
-    car.drive === 'awd' && shown('gearboxes', 'awd', car.id) ? { section: 'gearboxes', page: 'catalogue', path: ['awd', car.id], query } : null;
+  // The page of the car's layout shows its centre unit, propshaft and both axles together, behind its gearbox.
+  const layout = (): SystemTarget | null => {
+    const page = car.drive === 'awd' ? LAYOUT_PAGE_OF_CAR[car.id] : undefined;
+    return page && shown('drivetrains', page, car.id) ? { section: 'drivetrains', page: 'catalogue', path: [page], query } : null;
+  };
   switch (system) {
     case 'engine':
     case 'exhaust':
@@ -124,11 +142,11 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
     case 'air':
       return { section: 'engines', page: 'catalogue', path: engine, query: { l: LAYER[system]!, ...query } };
     case 'gearbox':
-      return awd() ?? gearbox();
+      return gearbox() ?? layout();
     case 'final-drive':
-      return awd() ?? axle() ?? gearbox();
+      return layout() ?? axle() ?? gearbox();
     case 'halfshafts':
-      return awd() ?? axle() ?? suspension(drivenEnd(car)) ?? gearbox();
+      return layout() ?? axle() ?? suspension(drivenEnd(car)) ?? gearbox();
     case 'front-suspension':
       return suspension('front');
     case 'steering':
