@@ -84,7 +84,8 @@ export class CylinderMode {
     const model = this.page?.model;
     if (!model || !this.on) return;
     const options = { direction: HOME, ...(atOnce ? { durationS: 0 } : {}) };
-    if (look === 'chamber') stage.focus(model.chamberBox(), options);
+    // On a phone the page's name takes the top of the stage, and the width is what bounds the picture.
+    if (look === 'chamber') stage.focus(model.chamberBox(window.innerWidth <= 860 ? 2.2 : undefined), options);
     else if (!atOnce) stage.focusWhole(options);
   }
 

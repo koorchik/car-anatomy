@@ -323,11 +323,14 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     for (const part of this.shellOnly) part.visible = view !== 'mechanism';
   }
 
-  /** What a close look at the chamber takes in, in the group's parent's frame: the roof, the gas round TDC and the crown. */
-  chamberBox(): THREE.Box3 {
+  /**
+   * What a close look at the chamber takes in, in the group's parent's frame: the roof, the gas round TDC and the crown.
+   * `above` is how much over the deck, in radii: more of it stands the chamber lower.
+   */
+  chamberBox(above = 1.25): THREE.Box3 {
     const R = this.chamber.radius * UNITS;
     const deck = this.group.position.y + this.deckY;
-    return new THREE.Box3(new THREE.Vector3(-R, deck - 0.95 * R, -0.2 * R), new THREE.Vector3(R, deck + 1.25 * R, 0.2 * R));
+    return new THREE.Box3(new THREE.Vector3(-R, deck - 0.95 * R, -0.2 * R), new THREE.Vector3(R, deck + above * R, 0.2 * R));
   }
 
   /** The cylinder is shown cut, not taken apart. */
