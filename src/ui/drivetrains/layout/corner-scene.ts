@@ -402,13 +402,13 @@ export class CornerScene implements LayoutScene {
     this.runs = null;
   }
 
-  /** How each car's turn changed from the moment of the gas, degrees over the time. */
+  /** How each car's turn changed from the moment of the gas, degrees over the time; no line for one that had no steady turn to change. */
   private chartOf(records: readonly K2Record[]): void {
     const samples = Math.max(...records.map((r) => r.samples));
     const at = carChannel('understeer');
     const lines = this.going.map(({ lane, record, before }, k): ChartLine => {
       const values = new Float64Array(samples).fill(Number.NaN);
-      for (let i = 0; i < record.samples; i++) {
+      for (let i = 0; record.steady && i < record.samples; i++) {
         const v = (record.data[i * K2_STRIDE + at]! - before) * DEG;
         // Past the chart the line ends: a spinning car's angle goes on without a meaning.
         if (Math.abs(v) > CHART_DEG) break;

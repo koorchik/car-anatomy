@@ -14,7 +14,7 @@
 
 .dlp-corner-lane {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 62px 92px;
+  grid-template-columns: auto minmax(0, 1fr) 58px 100px;
   align-items: baseline;
   padding: 2px 0;
   font-size: 13.5px;
