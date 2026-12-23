@@ -10,6 +10,7 @@ import { driveOf } from '../src/car-designer/drive.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { buildAnyDrive, buildAwdDrive, buildCarDrive } from '../src/data/car-drive.ts';
 import { carById } from '../src/data/cars.ts';
+import { centreLevelOptions } from '../src/data/centre-levels.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { drivelineById } from '../src/data/drivelines.ts';
 import { engineById } from '../src/data/engines.ts';
@@ -40,6 +41,8 @@ const H = 1 / 3000;
 const car = carById(STI)!;
 const drive = driveOf(factoryBuild(STI));
 const page = buildAwdDrive(STI);
+/** The page's car with the clutch of the DCCD's levels, which the page leaves out (src/data/centre-levels.ts). */
+const levelled = buildAwdDrive(STI, centreLevelOptions(STI));
 const cd = drive.cd as AwdDrive;
 
 /** The car's engine running with the load of `spec` on its crank. */
@@ -100,7 +103,7 @@ describe('the drive of the WRX STI as made', () => {
     expect(cd.gears).toEqual(page.gears);
     for (const g of page.gears) expect(overallRatio(cd, g.name)).toBe(overallRatio(page, g.name));
     expect(drive.map).toEqual(page.map);
-    const own = vehicleLoadSpec(page);
+    const own = vehicleLoadSpec(levelled);
     expect(drive.spec.drivetrain).toEqual(own.drivetrain);
     expect(drive.spec.control).toEqual(own.control);
     expect(drive.spec.driveline).toEqual(own.driveline);
