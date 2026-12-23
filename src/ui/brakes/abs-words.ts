@@ -30,7 +30,7 @@ export function nowCard(now: Now): StatusCardContent | null {
   if (now.locked)
     return now.abs
       ? { tone: 'warn', title: t('Колесо на мить зупинилося'), text: t('ABS уже скинула тиск, і дорога зараз розкрутить його знову.') }
-      : { tone: 'bad', title: t('Колесо заблоковано'), text: t('Диск стоїть і не гріється, а шина їде по дорозі юзом і стирається. Кермо такого колеса не слухається.') };
+      : { tone: 'bad', title: t('Колесо заблоковано'), text: t('Диск стоїть і не гріється, а шина їде по дорозі юзом і стирається. Вбік таке колесо майже не тримає.') };
   if (!now.abs) return { tone: 'warn', title: t('Тиск росте, і стримати його нікому'), text: t('Без ABS до колеса йде все, що натисла нога.') };
   if (now.fast && now.worked) return { tone: 'info', title: t('ABS працює'), text: t('{n} циклів за секунду. Уповільніть, щоб побачити клапани.', { n: num(now.cyclesPerS, 1) }) };
   switch (now.valve) {
@@ -54,7 +54,7 @@ export function compareText(withAbs: StopResult, without: StopResult): string {
   const by = Math.abs(b - a);
   // The sign stays with its number.
   if (by < 0.02 * a) return t('Тут різниці майже немає: ABS лишає авто кероване, але не коротить шлях.');
-  return b > a ? t('Без ABS шлях довший на {m} м, це {p} %.', { m: num(by, 1), p: num((100 * by) / a) }).replace(' %', '\u00a0%') : t('Без ABS шлях тут коротший на {m} м, зате авто не слухається керма.', { m: num(by, 1) });
+  return b > a ? t('Без ABS шлях довший на {m} м, це {p} %.', { m: num(by, 1), p: num((100 * by) / a) }).replace(' %', '\u00a0%') : t('Без ABS шлях тут коротший на {m} м, але авто не слухається керма.', { m: num(by, 1) });
 }
 
 /** The speed the other car still has where the first one already stands, km/h. */

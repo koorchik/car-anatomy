@@ -148,7 +148,9 @@ export class BrakePages implements SceneHost {
 
   laidOut(): void {
     // The first layout of an arrival comes before its scene.
-    if (this.present && this.scene && this.figuresShown !== this.wantsFigures()) this.showTitle();
+    if (!this.present || !this.scene) return;
+    if (this.figuresShown !== this.wantsFigures()) this.showTitle();
+    this.scene.laidOut?.();
   }
 
   time(): TimeCapabilities {
@@ -188,6 +190,8 @@ export class BrakePages implements SceneHost {
         const { query: changed } = this.recording!;
         this.recording = null;
         router.replace({ query: { ...router.current.query, ...changed } });
+        // The scenes' links carry what the visitor has chosen, so the next scene opens on the same tyres and road.
+        this.showTitle();
       }, RECORD_AFTER_MS),
     };
   }

@@ -260,18 +260,20 @@ export class AbsScene implements BrakeScene {
     this.model!.setSurface(setup.surface);
     this.slip.show(this.tyre, SURFACE_MU[setup.surface], staticWheelLoadN(this.host.car));
     const same = before && before.absKmh === setup.absKmh && before.tyre === setup.tyre && before.surface === setup.surface;
-    window.clearTimeout(this.asking);
-    if (same) this.showRecord();
-    else if (before && before.absKmh !== setup.absKmh) this.asking = window.setTimeout(() => this.ask(), ASK_AFTER_MS);
+    // Another wheel or the other car of the same two stops: a stop the slider has asked for is still to come.
+    if (same) this.showRecord(true);
     else {
-      if (anew) this.plays.with = this.plays.without = null;
-      this.ask();
+      window.clearTimeout(this.asking);
+      if (before && before.absKmh !== setup.absKmh) this.asking = window.setTimeout(() => this.ask(), ASK_AFTER_MS);
+      else this.ask();
     }
     this.writePanel();
   }
 
   private ask(): void {
     const { withAbs, without } = absRequests(this.host.car.id, this.setup);
+    // Neither car waits beside the other one's new stop: the two are only ever compared at the same speed, road and tyres.
+    this.plays.with = this.plays.without = null;
     const take = (lane: Lane) => (record: StopRecord): void => {
       this.plays[lane] = new AbsPlayback(record);
       if (lane === this.lane) this.showRecord();
@@ -279,6 +281,7 @@ export class AbsScene implements BrakeScene {
     };
     this.runner.ask('with', withAbs, take('with'));
     this.runner.ask('without', without, take('without'));
+    this.showBoth();
   }
 
   private showModel(): void {
@@ -295,14 +298,14 @@ export class AbsScene implements BrakeScene {
     host.show(this.model, { home: [-0.94, 0.26, 0.1], keepCamera: kept, fitScale: host.phone ? 0.8 : 0.62 });
   }
 
-  /** The close-up's record is here, or the visitor took the other wheel or the other car. */
-  private showRecord(): void {
+  /** The close-up's record is here, or the visitor took the other wheel or the other car: then the moment stays (`on`), to compare them at it. */
+  private showRecord(on = false): void {
     const { play, clock, setup } = this;
     if (!play) return;
     const wheel = WHEEL[setup.absWheel];
     const from = play.record.brakeAtS;
     const still = play.first(setup.abs ? VALVE.dump : null, wheel);
-    clock.load(0, still === null ? from : still + (setup.abs ? 0.01 : 0.05), play.duration);
+    if (!on || clock.state === 'ready') clock.load(0, still === null ? from : still + (setup.abs ? 0.01 : 0.05), play.duration);
     this.model!.setRolling(play.rollingM[wheel]!);
     this.trace.show(play.record, wheel, play.rollingM[wheel]!);
     this.showBoth();
@@ -324,7 +327,7 @@ export class AbsScene implements BrakeScene {
       host.put(`brk-a-d-${lane}`, r ? num(100 * heat) : '…');
       host.put(`brk-a-t-${lane}`, r ? num(100 - Math.round(100 * heat)) : '…');
     }
-    this.strip.scale(longest, this.lane);
+    if (longest > 0) this.strip.scale(longest, this.lane);
     const [a, b] = [plays.with, plays.without];
     host.put('brk-a-compare', a && b ? compareText(a.record.result, b.record.result) : t('Рахуємо…'));
     host.put('brk-a-left', a && b && b.record.result.brakingM > 1.02 * a.record.result.brakingM ? leftKmh(b.speedAfter(a.record.result.brakingM)) : '');
@@ -337,12 +340,13 @@ export class AbsScene implements BrakeScene {
     const { time } = host.ctx;
     if (!model) return;
     const pace = time.mode === 'readable' ? READABLE : time.factor;
-    clock.frame(dt, pace);
     this.writeAction();
     if (!play) {
       this.card.show(false);
+      for (const lane of LANES) this.moveLane(lane);
       return;
     }
+    clock.frame(dt, pace);
     const wheel = WHEEL[setup.absWheel];
     const at = Math.min(clock.t, play.duration);
     const moment = play.at(at);
