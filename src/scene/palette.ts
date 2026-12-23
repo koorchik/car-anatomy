@@ -307,3 +307,6 @@ export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0' } as 
 
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
+
+/** The lamps at the tail of a car that brakes, on the flat pictures of a stop. */
+export const STOP_LAMP = '#ff3320';

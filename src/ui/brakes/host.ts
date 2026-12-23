@@ -1,5 +1,5 @@
 // The brakes section as the shell sees it: the pages under one section id, now the types of brake (#/brakes/<type>,
-// section.ts); the stopping distance (#/brakes/stop, stage B6a) and the designer (B8c) are a row of PAGES each. As in the
+// section.ts) and the stopping distance (#/brakes/stop, stop/page.ts); the designer (B8c) is a row of PAGES as well. As in the
 // drivetrains' section (src/ui/drivetrains/host.ts), each page is written as if it were a section of its own and comes as
 // a chunk of its own: the host fetches it the first time its address is opened, leaves one page before entering the
 // other, clears the shell's TitleBlock and panels' frame between them, and hides what the page not shown put into the
@@ -19,6 +19,7 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.brakes;
 /** The section's pages by their name in the address table (src/shell/routes.ts). */
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
   catalogue: () => withDictionaries(['brakes', 'drivetrains', 'driveline-overlays', 'lubrication', 'engines'], () => import('./section.ts')).then((m) => new m.BrakePages()),
+  stop: () => withDictionaries(['brakes', 'brakes-stop', 'drivetrains', 'lubrication'], () => import('./stop/page.ts')).then((m) => new m.StopPage()),
 };
 const FIRST = 'catalogue';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);

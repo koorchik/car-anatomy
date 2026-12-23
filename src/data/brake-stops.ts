@@ -83,8 +83,8 @@ const SPLIT_PA = Pa(1e7);
 /** Lines that give that pressure at every wheel for the foot of the request: no booster, no limiter. */
 const plainLines = (spec: BrakeSpec): Hydraulics => new Hydraulics({ ...spec, booster: { kind: 'none' }, rearLimiter: null });
 
-/** A request's stop, to be advanced. Throws for a car without brakes or a chassis. */
-export function stopRunOf(r: StopRequest): StopRun {
+/** What a request says of the stop but for the brakes' own work, and the spec of those brakes. */
+export function stopPartsOf(r: StopRequest): { spec: BrakeSpec; common: Omit<StopSetup, 'hydraulics' | 'brakes'> } {
   const record = brakesOf(r.car);
   if (!record) throw new Error(`${r.car}: no record of its brakes`);
   const option = r.option === undefined ? record : record.options.find((o) => o.id === r.option);
@@ -99,7 +99,14 @@ export function stopRunOf(r: StopRequest): StopRun {
     electronics: r.electronics === false ? undefined : (car) => splitElectronicsOf(spec, car, { ...NO_SPLIT_CONTROL, ...r.sides }),
     hands: hands && ((car) => new CounterSteer(car, hands)),
   };
+  return { spec, common };
+}
+
+/** A request's stop, to be advanced. Throws for a car without brakes or a chassis. */
+export function stopRunOf(r: StopRequest): StopRun {
+  const { spec, common } = stopPartsOf(r);
   if (r.split) {
+    const { chassis } = common;
     const hydraulics = plainLines(spec);
     const radius = chassis.corners.reduce((sum, c) => sum + c.restWheelZM / 4, 0);
     const brakes = new SplitBrakes(r.split.front, (r.split.decelG * G * chassis.massKg * radius) / SPLIT_PA);
