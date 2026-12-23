@@ -14,9 +14,10 @@
 // START is the worked example of US 5388896 (K0 = 20 bar). There the difference also grows with time, but the patent gives
 // the growth for a control cycle and not how long a cycle is, so the pace, 50 bar a second by default, is an estimate. Two
 // further terms of its start are left out: 50 bar·m/s over the speed, 2 bar at 100 km/h, and 5 bar for each m/s² across
-// the car, which eases the limit in a corner.
+// the car, which eases the limit in a corner. So is its rule that the limit waits while it stands well above the real
+// difference: here it grows by the clock, so a road that splits only seconds into the stop finds it already wide.
 //
-// Both hold back only the foot's pressure: a wheel that another controller presses harder than the foot is left to it.
+// Both hold back only the foot's pressure: what another controller asks of a wheel (BrakeDemand.raise) it still gets.
 //
 // No DOM, no t(); a step allocates nothing.
 
@@ -37,9 +38,8 @@ export const DELAY_SLOWEST = S(5);
 /** What the foot and the caps so far leave a wheel, Pa. */
 const allowed = (sense: Readonly<BrakeSense>, demand: Readonly<BrakeDemand>, w: number): Pa => Math.min(sense.driver[w]!, demand.cap[w]!) as Pa;
 
-function holdFoot(sense: Readonly<BrakeSense>, demand: BrakeDemand, w: number, pressure: Pa): void {
-  if (demand.raise[w]! <= sense.driver[w]!) askAtMost(demand, w, pressure);
-}
+/** Bounds a wheel's pressure, but not under what another controller asks of it: stability control under a full pedal. */
+const holdFoot = (demand: BrakeDemand, w: number, pressure: Pa): void => askAtMost(demand, w, Math.max(pressure, demand.raise[w]!) as Pa);
 
 export class YawDelayControl implements BrakeController {
   readonly place = 'pair' as const;
@@ -64,8 +64,8 @@ export class YawDelayControl implements BrakeController {
     const more = DELAY_START + (DELAY_STEP * this.t) / this.stepS;
     const left = allowed(sense, demand, FL);
     const right = allowed(sense, demand, FR);
-    holdFoot(sense, demand, FL, (right + more) as Pa);
-    holdFoot(sense, demand, FR, (left + more) as Pa);
+    holdFoot(demand, FL, (right + more) as Pa);
+    holdFoot(demand, FR, (left + more) as Pa);
     this.t += dt;
   }
 
@@ -85,10 +85,10 @@ export class YawDelayControl implements BrakeController {
 export class SelectLowControl implements BrakeController {
   readonly place = 'pair' as const;
 
-  step(sense: Readonly<BrakeSense>, demand: BrakeDemand): void {
+  step(_sense: Readonly<BrakeSense>, demand: BrakeDemand): void {
     const low = Math.min(demand.cap[RL]!, demand.cap[RR]!) as Pa;
-    holdFoot(sense, demand, RL, low);
-    holdFoot(sense, demand, RR, low);
+    holdFoot(demand, RL, low);
+    holdFoot(demand, RR, low);
   }
 
   /** It keeps nothing from one step to the next. */

@@ -11,7 +11,7 @@ import { CounterSteer, DEFAULT_HANDS, splitMomentNm, yawMoments, type HandsParam
 import { newStopMoment, sampleStop, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { DELAY_DEFAULT, DELAY_SLOWEST, DELAY_START, DELAY_STEP, SelectLowControl, splitElectronicsOf, USUAL_SPLIT_CONTROL, YawDelayControl, type SplitChoice } from '../src/brakes/split.ts';
-import { Kmh, M, Ms, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
+import { Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
@@ -57,7 +57,7 @@ describe('the moment of a split road', () => {
     const chassis = brakeChassis(E30, 'street');
     const track = M(chassis.corners[FL]!.y - chassis.corners[FR]!.y);
     // Half the car's weight brakes with 0.9 g more on one side.
-    const byHand = splitMomentNm(chassis.massKg * G, SURFACE_MU.ice, SURFACE_MU.dry, track);
+    const byHand = splitMomentNm(N(chassis.massKg * G), SURFACE_MU.ice, SURFACE_MU.dry, track);
     expect(byHand).toBeGreaterThan(3600);
     expect(byHand).toBeLessThan(4400);
     const r = split({});
@@ -147,6 +147,18 @@ describe('the yaw build-up delay', () => {
   });
 });
 
+describe('the side the ice is on', () => {
+  it('turns the car the other way and changes nothing else', () => {
+    const left = split(USUAL_SPLIT_CONTROL, DEFAULT_HANDS);
+    const right = stopRunOf({ car: E30, tyre: 'street', fromKmh: Kmh(100), surface: ['dry', 'ice', 'dry', 'ice'], sides: USUAL_SPLIT_CONTROL, hands: DEFAULT_HANDS }).finish();
+    expect(right.result.brakingM).toBeCloseTo(left.result.brakingM, 1);
+    expect(yawOf(right)).toBeCloseTo(yawOf(left), 1);
+    // Toward the road that holds, both times.
+    expect(sampleStop(left, 0.4, newStopMoment()).yaw).toBeLessThan(-1 * DEG);
+    expect(sampleStop(right, 0.4, newStopMoment()).yaw).toBeGreaterThan(1 * DEG);
+  });
+});
+
 describe('select-low', () => {
   it('keeps both rear wheels under the pressure of the worse one, and the car straighter', () => {
     const own = split({}, DEFAULT_HANDS);
@@ -211,13 +223,17 @@ describe('the frame', () => {
     expect(step(new SelectLowControl(), (d) => askAtMost(d, RR, Pa(7 * BAR)))).toEqual([Infinity, Infinity, 7, 7]);
   });
 
-  it('leaves a wheel that another controller presses on its own', () => {
-    const press = (w: number) => (d: BrakeDemand): void => {
-      askAtMost(d, w ^ 1, Pa(5 * BAR));
-      askAtLeast(d, w, Pa(150 * BAR));
-    };
-    expect(step(new YawDelayControl(), press(FR))[FR]).toBe(Infinity);
-    expect(step(new SelectLowControl(), press(RL))[RL]).toBe(Infinity);
+  it('leaves a wheel what another controller asks of it, over the foot and under it', () => {
+    // The foot gives 100 bar: 150 is stability control pressing beyond it, 60 the same under a full pedal.
+    for (const bar of [60, 150]) {
+      const press = (w: number) => (d: BrakeDemand): void => {
+        askAtMost(d, w ^ 1, Pa(5 * BAR));
+        askAtLeast(d, w, Pa(bar * BAR));
+      };
+      expect(step(new YawDelayControl(), press(FR))[FR]).toBeCloseTo(bar, 9);
+      expect(step(new YawDelayControl(), press(FL))[FL]).toBeCloseTo(bar, 9);
+      expect(step(new SelectLowControl(), press(RL))[RL]).toBeCloseTo(bar, 9);
+    }
   });
 
   it('steps after the anti-lock, wherever it stands in the list', () => {

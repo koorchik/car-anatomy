@@ -1,6 +1,10 @@
 // The stop with ice under one side of the car and a dry road under the other: the hands that hold the car, and the moments
 // that turn it. The run itself is the straight stop (stop.ts) with a surface for each wheel and hands.
 //
+// The surfaces go with the wheels and not with the ground: the ice stays under the left ones wherever the car goes. That
+// is a road only while the car keeps to its line, within about half its track. A car that has turned away would in truth
+// leave the ice, so of such a run only the start is to be shown on a drawn road (docs/brake-model.md has the numbers).
+//
 // The driver is the suspension section's (PathFollower of src/suspension/driver.ts), kept to the straight the car was on,
 // with two numbers of a person: how fast the hands turn the front wheels, and how long they take to begin once the car
 // turns. After that the driver steers with what the car does, without lag: a person who has begun to countersteer
@@ -11,7 +15,7 @@
 import { DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams } from '../../suspension/driver.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
-import { S, type M, type Nm, type Rad, type RadS } from '../units.ts';
+import { S, type M, type N, type Nm, type Rad, type RadS } from '../units.ts';
 import type { StopHands } from './stop.ts';
 import type { StopMoment } from './stop-record.ts';
 
@@ -91,4 +95,4 @@ export function yawMoments(m: Pick<StopMoment, 'fx' | 'fy' | 'steer'>, { x, y }:
 }
 
 /** The moment a road that differs from side to side gives a car whose better side brakes with all of its half of the weight. */
-export const splitMomentNm = (weightN: number, muLow: number, muHigh: number, track: M): Nm => ((weightN / 2) * (muHigh - muLow) * (track / 2)) as Nm;
+export const splitMomentNm = (weight: N, muLow: number, muHigh: number, track: M): Nm => ((weight / 2) * (muHigh - muLow) * (track / 2)) as Nm;
