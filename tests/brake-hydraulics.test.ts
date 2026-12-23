@@ -314,14 +314,24 @@ describe('the records of the cars', () => {
 });
 
 describe('the core', () => {
-  it('reaches no page, scene, sound or text', () => {
+  const reached = (...files: string[]): string[] => {
     const seen = new Set<string>();
     const walk = (file: string): void => {
       if (seen.has(file)) return;
       seen.add(file);
       for (const edge of importsOf(file)) walk(edge.to);
     };
-    for (const file of ['spec', 'friction', 'hydraulics', 'wheel-brakes', 'record']) walk(`src/brakes/${file}.ts`);
-    expect([...seen].filter((f) => !/^src\/(brakes|vehicle)\//.test(f))).toEqual([]);
+    files.forEach(walk);
+    return [...seen];
+  };
+
+  it('reaches no page, scene, sound or text', () => {
+    const core = reached(...['spec', 'friction', 'hydraulics', 'wheel-brakes', 'record'].map((file) => `src/brakes/${file}.ts`));
+    expect(core.filter((f) => !/^src\/(brakes|vehicle|shared)\//.test(f))).toEqual([]);
+  });
+
+  it('gets its records without a word of the pages: the workers read them too', () => {
+    const records = reached('src/data/brake-records.ts');
+    expect(records.filter((f) => !/^src\/(brakes|vehicle|shared|data\/brakes)\//.test(f))).toEqual(['src/data/brake-records.ts']);
   });
 });
