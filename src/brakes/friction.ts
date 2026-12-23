@@ -132,8 +132,8 @@ export function shoeCStar(lining: LiningTerms, mu: number, leading: boolean): nu
   return Math.min(factor, C_STAR_MAX);
 }
 
-/** Force of the link between the shoes of a duo-servo over the cylinder's. */
-const linkShare = (shoes: Shoes, first: number): number => (shoes.armM - shoes.pivotM + first * shoes.radiusM) / shoes.pivotM;
+/** Force of the link between the shoes of a duo-servo over the cylinder's, from the C* of the first shoe. */
+export const linkShare = (shoes: Shoes, first: number): number => (shoes.armM - shoes.pivotM + first * shoes.radiusM) / shoes.pivotM;
 
 /**
  * C* of one of the two shoes, over the cylinder's force. Shoe 0 is the one the drum turns into from its cylinder when
