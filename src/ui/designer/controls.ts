@@ -55,7 +55,7 @@ const nothingChanged = (param: Param): string => {
 };
 
 /** A reveal for the explanation of one parameter. */
-const helpLine = (help: string, preview?: () => string): { button: HTMLButtonElement; text: HTMLElement } => {
+const helpLine = (help: string, preview?: () => string): { button: HTMLButtonElement; text: HTMLElement; words: HTMLElement } => {
   const button = el('button', 'help-button', '?');
   button.type = 'button';
   button.setAttribute('aria-expanded', 'false');
@@ -71,7 +71,7 @@ const helpLine = (help: string, preview?: () => string): { button: HTMLButtonEle
     // Worked out for the engine on screen, at the moment it's asked for.
     if (!text.hidden && preview) computed.innerHTML = preview();
   });
-  return { button, text };
+  return { button, text, words };
 };
 
 function numberControl(param: NumberParam, onChange: (patch: DesignPatch) => void, onCommit: () => void): Control {
@@ -81,7 +81,7 @@ function numberControl(param: NumberParam, onChange: (patch: DesignPatch) => voi
   const label = el('label', 'param-label', param.label);
   label.htmlFor = id;
   let latest: Design | null = null;
-  const { button, text } = helpLine(param.help, () => {
+  const { button, text, words } = helpLine(param.help, () => {
     if (!latest) return '';
     const d = latest;
     const value = (d[param.key] as number | null) ?? param.shown?.(d) ?? 0;
@@ -127,6 +127,14 @@ function numberControl(param: NumberParam, onChange: (patch: DesignPatch) => voi
 
   const sync = (d: Design): void => {
     latest = d;
+    if (param.words) {
+      const { label: name, help } = param.words(d) ?? param;
+      if (label.textContent !== name) {
+        label.textContent = name;
+        words.textContent = help;
+        slider.setAttribute('aria-label', name);
+      }
+    }
     const value = (d[param.key] as number | null) ?? param.shown?.(d) ?? 0;
     const range = paramRange(d, param.key);
     if (document.activeElement !== input) {

@@ -250,7 +250,9 @@ describe('limits are explained, not hidden', () => {
   });
 
   it('reports destructive cylinder pressure on extreme boost, not on factory engines', () => {
-    expect(has({ charger: 'twinturbo', boostBar: 4, turboSizeHp: 260, pipeDia: 90, compression: 16, fuel: 'methanol', lambda: 0.85, intercooler: 0.9 }, 'cylinder-pressure')).toBe(true);
+    // Little compression, so that the boost may fill the cylinder and methanol still burns at its best timing: held back for
+    // knock, a burn never reaches such a pressure.
+    expect(has({ charger: 'twinturbo', boostBar: 4, turboSizeHp: 320, pipeDia: 100, compression: 8, fuel: 'methanol', directInjection: true, lambda: 0.85, intercooler: 0.9 }, 'cylinder-pressure')).toBe(true);
     for (const id of Object.keys(REAL)) {
       const d = designOf(id);
       expect(diagnose(d, evaluate(d)).some((x) => x.id === 'cylinder-pressure')).toBe(false);

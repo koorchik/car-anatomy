@@ -33,6 +33,8 @@ export interface Petrol {
   airPerFuel: number;
   /** Lower heating value. */
   heat: JoulesPerKg;
+  /** Gas constant of its vapour, J/(kg·K): 8314 over the molar mass, 77 for petrol, 180 for ethanol, 260 for methanol. A diesel's joins behind the fire and needs none. */
+  vapourR?: number;
 }
 
 /** A fuel that lights by itself: the higher its cetane number, the sooner. */

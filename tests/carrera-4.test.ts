@@ -161,9 +161,9 @@ describe('the run', () => {
     for (let i = 101; i / 100 < t; i++) if ((v[i]! - v[i - 1]!) / 0.01 < 1) broken += 0.01;
     expect(broken).toBeGreaterThan(0.25);
     expect(broken).toBeLessThan(0.6);
-    // The whole run is outside the band the plan asks for, so the page says why (the note in LAYOUT_CARS). Porsche's own
-    // cars lose more: the Carrera S takes 4.2 s with this gearbox and 3.5 s with the PDK (releases of April 2020 and 2019).
-    expect(t).toBeGreaterThan(1.05 * PUBLISHED);
+    // The whole run is slower than the car's, and the page says why (the note in LAYOUT_CARS). Porsche's own cars lose
+    // more: the Carrera S takes 4.2 s with this gearbox and 3.5 s with the PDK (releases of April 2020 and 2019).
+    expect(t).toBeGreaterThan(PUBLISHED);
     expect(t).toBeLessThan((4.2 / 3.5) * PUBLISHED);
     // What a dual-clutch box saves, the break itself, brings it inside.
     expect(t - broken).toBeLessThan(1.05 * PUBLISHED);

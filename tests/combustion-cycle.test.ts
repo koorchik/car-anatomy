@@ -8,11 +8,13 @@ import { chamberOf, RAY_COUNT, RAYS, volumeAt, wallDistances, pistonTravel } fro
 import { gasTorque, pistonForce, runCycle, type CycleRecord } from '../src/combustion/cycle.ts';
 import type { Cylinder, Operating } from '../src/combustion/cylinder.ts';
 import { burntMakeup, newTiedHeat, tiedHeat } from '../src/combustion/dissociation.ts';
+import { LEANEST, RICHEST } from '../src/combustion/burn.ts';
 import { flameHolding, flameOf, newFlame, raySolidAngle } from '../src/combustion/flame.ts';
 import { burntGas, enthalpy, freshMixture, heatCapacity } from '../src/combustion/gas.ts';
+import { knockIntegral, knockLimit } from '../src/combustion/knock.ts';
 import { findMbt, mbtSearch } from '../src/combustion/mbt.ts';
-import { AJ133, AJ133_FIRED, FULL_THROTTLE, PART_THROTTLE, PETROL, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
-import { liftShare, orificeFlow } from '../src/combustion/valve-flow.ts';
+import { AJ133, AJ133_FIRED, FULL_THROTTLE, PART_THROTTLE, PETROL, SANDIA, sandiaAt, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
+import { liftShare, openArea, orificeFlow } from '../src/combustion/valve-flow.ts';
 import { engineById } from '../src/data/engines.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
@@ -40,7 +42,7 @@ describe('the gas', () => {
   });
 
   it('has the enthalpy its heat capacity adds up to', () => {
-    for (const gas of [freshMixture(1 / 14.6), burntGas(1), burntGas(0.8), burntGas(1.4)]) {
+    for (const gas of [freshMixture(1 / 14.6, 77), burntGas(1), burntGas(0.8), burntGas(1.4)]) {
       let sum = 0;
       for (let t = 298.5; t < 2500; t++) sum += heatCapacity(gas, t);
       expect(enthalpy(gas, 2500) / sum).toBeCloseTo(1, 5);
@@ -169,6 +171,17 @@ describe('the valves', () => {
     expect(flow(1e5)).toBe(0);
   });
 
+  it('pass what a steady-flow bench finds: about 0.6 of their heads’ area when open, the curtain when just off the seat', () => {
+    const v = { ...SQUARE_HALF_LITRE.intake, lift: Metres(SQUARE_HALF_LITRE.intake.diameter * 0.3) };
+    const heads = (v.count * Math.PI * v.diameter ** 2) / 4;
+    expect(openArea(v, 1) / heads).toBeGreaterThan(0.55);
+    expect(openArea(v, 1) / heads).toBeLessThan(0.7);
+    // At a tenth of the diameter the coefficient belongs to the curtain, π·D·L, and is 0.65 to 0.75.
+    const curtain = v.count * Math.PI * v.diameter ** 2 * 0.1;
+    expect(openArea(v, 1 / 3) / curtain).toBeGreaterThanOrEqual(0.65);
+    expect(openArea(v, 1 / 3) / curtain).toBeLessThanOrEqual(0.75);
+  });
+
   it('let out as much as they let in once the cycle has settled', () => {
     for (const o of [at(3000), PART_THROTTLE, at(6000, { spark: CrankDegrees(-35) })]) {
       const r = runCycle(SQUARE_HALF_LITRE, o);
@@ -239,7 +252,7 @@ describe('how the charge burns', () => {
         const j = k % r.samples;
         const fresh = (1 - r.burnt[j]!) * r.mass[j]!;
         const residual = r.sums.residual;
-        const gas = (1 - residual) * freshMixture(1 / PETROL.airPerFuel).r + residual * burntGas(1).r;
+        const gas = (1 - residual) * freshMixture(1 / PETROL.airPerFuel, PETROL.vapourR!).r + residual * burntGas(1).r;
         return 1 - (fresh * gas * r.freshTemperature[j]!) / (r.pressure[j]! * r.volume[j]!);
       };
       const x0 = r.burnt[i % r.samples]!;
@@ -328,6 +341,26 @@ describe('the mixture', () => {
   // Known gap (docs/in-cylinder-model.md): 0.96 to 0.98 at low speed. Once this passes, make it a plain test.
   it.fails.each([1000, 2000])('makes the most torque at λ 0.85 to 0.95 at %s rpm too', richest);
 
+  it('is refused where no spark lights it, with the reason, and called unsteady before that', () => {
+    const tried = (lambda: number): CycleRecord => runCycle(SQUARE_HALF_LITRE, at(3000, { lambda }));
+    for (const lambda of [LEANEST + 0.05, 2, 3, Infinity]) expect(() => tried(lambda), String(lambda)).toThrow(/too lean/);
+    expect(() => tried(RICHEST - 0.05)).toThrow(/too rich/);
+    // Turned without a spark there is nothing to light.
+    expect(runCycle(SQUARE_HALF_LITRE, at(3000, { lambda: 3, fire: false })).sums.steady).toBe(true);
+    for (const lambda of [0.8, 0.9, 1, 1.1, 1.2]) expect(findMbt(SQUARE_HALF_LITRE, at(3000, { lambda })).record.sums.steady, String(lambda)).toBe(true);
+    expect(findMbt(SQUARE_HALF_LITRE, at(3000, { lambda: LEANEST })).record.sums.steady).toBe(false);
+  });
+
+  it('leaves room for the air by how heavy its fuel’s vapour is', () => {
+    // The vapour's share of the volume, F·R_v/(R_a + F·R_v): 1.8 % for petrol and 12 % for methanol at λ 1.
+    const pushed = (fuelPerAir: number, vapourR: number): number => 1 - 287 / (freshMixture(fuelPerAir, vapourR).r * (1 + fuelPerAir));
+    expect(pushed(1 / 14.6, 77)).toBeCloseTo(0.018, 3);
+    expect(pushed(1 / 6.43, 260)).toBeCloseTo(0.1235, 3);
+    const air = (fuel: typeof PETROL): number => runCycle(SQUARE_HALF_LITRE, at(3000, { fuel })).sums.air;
+    const methanol = { ...PETROL, airPerFuel: 6.43, heat: 20e6 as typeof PETROL.heat };
+    expect(air({ ...methanol, vapourR: 260 }) / air({ ...methanol, vapourR: 77 })).toBeLessThan(0.96);
+  });
+
   it('leaves the hottest exhaust within λ 0.95 to 1.05', () => {
     const t: number[] = best(3000).map((r) => r.sums.exhaustTemperature);
     const hottest = lambdas[t.indexOf(Math.max(...t))]!;
@@ -364,7 +397,7 @@ describe('the record', () => {
     const ch = chamberOf(SQUARE_HALF_LITRE);
     const walls = new Float64Array(RAY_COUNT);
     const flame = newFlame();
-    const gas = (1 - r.sums.residual) * freshMixture(1 / PETROL.airPerFuel).r + r.sums.residual * burntGas(1).r;
+    const gas = (1 - r.sums.residual) * freshMixture(1 / PETROL.airPerFuel, PETROL.vapourR!).r + r.sums.residual * burntGas(1).r;
     let last = 0;
     for (let k = -40; k < 200; k++) {
       const i = (k + r.samples) % r.samples;
@@ -417,6 +450,29 @@ describe('the record', () => {
     const { sums } = runCycle(SQUARE_HALF_LITRE, PART_THROTTLE);
     expect(bar(sums.pumpingPressure)).toBeGreaterThan(0.85 * 0.65);
     expect(bar(sums.pumpingPressure)).toBeLessThan(1.15 * 0.65);
+  });
+});
+
+describe('knock', () => {
+  it('lets the measured engine burn within 6° of where it did on RON 98 at 12 : 1 (Sandia)', () => {
+    let last = 0;
+    for (const { pressure, ca50 } of SANDIA) {
+      const { cylinder, operating } = sandiaAt(pressure);
+      const found = knockLimit(cylinder, operating, 98)!.record.sums.ca50!;
+      expect(Math.abs(found - ca50), `${pressure} bar`).toBeLessThan(6);
+      expect(found).toBeGreaterThan(last);
+      last = found;
+    }
+  });
+
+  it('spends less of the end gas’s delay with more octane, at speed and with a later spark', () => {
+    const { cylinder, operating } = sandiaAt(1);
+    const spent = (o: Partial<Operating>, octane = 98): number => knockIntegral(runCycle(cylinder, { ...operating, spark: CrankDegrees(-12), ...o }), octane);
+    const plain = spent({});
+    expect(spent({}, 92) / plain).toBeCloseTo((98 / 92) ** 3.402, 6);
+    expect(spent({ speed: CrankRpm(4000) })).toBeLessThan(plain * 0.7);
+    expect(spent({ spark: CrankDegrees(-2) })).toBeLessThan(plain);
+    expect(spent({ intakePressure: Pascals(1.6e5) })).toBeGreaterThan(plain * 1.5);
   });
 });
 
