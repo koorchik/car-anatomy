@@ -3,14 +3,19 @@
 // start is a slower one, a tyre that holds less a longer stop, a fitted road load the same top speed.
 
 import { describe, expect, it } from 'vitest';
+import { synthConfig } from '../src/audio/synth.ts';
 import { DONORS, factoryBuild } from '../src/car-designer/build.ts';
+import { driveOf } from '../src/car-designer/drive.ts';
 import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
-import { CLOSE, publishedFigures, reasonOf, type PublishedFigure, type ReasonId } from '../src/data/published-figures.ts';
+import { CLOSE, publishedFigures, reasonOf, stopIn, type PublishedFigure, type ReasonId } from '../src/data/published-figures.ts';
 import { siteFigure } from '../src/data/site-figures.ts';
+import { LoadedCrank } from '../src/engine/loaded-crank.ts';
+import { EngineSim } from '../src/engine/sim.ts';
+import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { roadLoadRule } from '../src/vehicle/road-load.ts';
 import { pageIndex } from '../src/vehicle/links.ts';
 import { carArticleHtml } from '../src/ui/car/article.ts';
@@ -36,6 +41,9 @@ describe('the reasons', () => {
       'careful-start-shifts': () => model > hi,
       'tyre-grip': () => model > hi,
       'repeated-stops': () => model < lo,
+      // Of the other two models of a stop: below.
+      'careful-stop': () => false,
+      'ideal-stop': () => false,
       'load-epa': () => roadLoadRule(carBodyById(id)!) === 'epa',
       'load-fitted': () => Math.abs(model / hi - 1) <= CLOSE,
       'load-brochure': () => roadLoadRule(carBodyById(id)!) === 'brochure',
@@ -44,6 +52,31 @@ describe('the reasons', () => {
     };
     expect(holds[reasonOf(p, model)](), `${id} ${p.figure} ${model} against ${p.range.join('–')}`).toBe(true);
   });
+
+  it.each(['porsche-718-cayman-gt4', 'bmw-m3-e30'])('%s: the drive stops longest, the car builder’s ideal braking shortest, and each says so', (id) => {
+    const published = publishedOf(carById(id)!, 'stop')!;
+    const drive = driveOf(factoryBuild(id));
+    const sim = new EngineSim(synthConfig(drive.engine).sim);
+    const load = new VehicleLoad(structuredClone(drive.spec));
+    sim.attach(new LoadedCrank(drive.map, load));
+    sim.startImmediately();
+    const dt = Math.min(1 / 3000, load.maxStepS());
+    const run = (s: number): void => {
+      for (let time = 0; time < s; time += dt) sim.step(dt);
+    };
+    run(1);
+    load.command({ kind: 'vehicle', action: 'launch', on: true });
+    for (let time = 0; time < 30 && load.frame().launch !== 'off'; time += 0.25) run(0.25);
+    const live = load.frame().straight!.stopM!;
+    const own = modelOf(id, published)!;
+    const builder = evaluateBuild(factoryBuild(id)).chassis!.brakingM;
+    expect(reasonOf(stopIn('drive', published), live)).toBe('careful-stop');
+    expect(live).toBeGreaterThan(published.range[1]);
+    expect(live).toBeGreaterThan(own);
+    // Every tyre at its peak from the first instant is the shortest a stop on these tyres gets.
+    expect(reasonOf(stopIn('builder', published), builder)).toBe('ideal-stop');
+    expect(builder).toBeLessThan(own);
+  }, 60_000);
 
   it('gives the shifts no blame on a box that shifts under full load', () => {
     expect(publishedOf(GT4, 'zeroTo100')!.reason).toBe('careful-start');

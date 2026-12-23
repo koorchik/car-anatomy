@@ -594,7 +594,6 @@ body.section-car .dash > .car-dash-extra {
 }
 
 @media (max-width: 760px) {
-  .drive-card .drive-factory,
   .drive-card .drive-note {
     display: none;
   }

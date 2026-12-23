@@ -60,6 +60,7 @@ import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { stopIn } from '../../data/published-figures.ts';
 import { factoryModelHtml, publishedOf, publishedText, type FigureRow } from '../widgets/factory-model.ts';
 import { CrankRpm, MetresPerS2, Milliseconds, Radians, Seconds } from '../../shared/units.ts';
 import { CarDash } from './car-dash.ts';
@@ -618,7 +619,7 @@ export class DriveMode {
     }
     const rows: FigureRow[] = [];
     if (to100) rows.push({ published: to100, model: this.drive!.perf.zeroTo100S });
-    if (stop) rows.push({ published: stop, model: stopM ?? undefined, waits: t('після заїзду') });
+    if (stop) rows.push({ published: stopIn('drive', stop), model: stopM ?? undefined, waits: t('після заїзду') });
     const box = this.$('drive-factory');
     box.innerHTML = factoryModelHtml(rows);
     box.hidden = this.roadKind === 'lap' || !rows.length;

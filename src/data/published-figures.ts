@@ -16,6 +16,8 @@ export type ReasonId =
   | 'careful-start' | 'careful-start-shifts'
   // The stop: what the tyres hold, or a test that gives the mean of stops one after another.
   | 'tyre-grip' | 'repeated-stops'
+  // The same stop in the two models that do not run the brakes' own (stopIn): the live drive and the car builder.
+  | 'careful-stop' | 'ideal-stop'
   // The top speed: where the road load comes from (roadLoadRule), or the maker's limiter.
   | 'load-epa' | 'load-fitted' | 'load-brochure' | 'speed-limiter'
   /** They agree: nothing to explain. */
@@ -72,9 +74,20 @@ function publishedStops(car: CarBody): PublishedFigure[] {
   }));
 }
 
+/**
+ * The site stops a car in three models, and they give three ways: the brakes' own (site-figures.ts), the live drive, whose
+ * driver keeps to 0.95 of the grip the tyres launch with (vehicle/launch-driver.ts), and the car builder's estimate with
+ * every tyre at its peak from the first instant (suspension/evaluate-chassis.ts). The reason names the one shown, so a
+ * visitor who meets two of them knows why they differ.
+ */
+export const stopIn = (model: 'drive' | 'builder', p: PublishedFigure): PublishedFigure => ({ ...p, reason: model === 'drive' ? 'careful-stop' : 'ideal-stop' });
+
+/** Said even where the two figures agree: it is what makes them agree, or what the figure is. */
+const ALWAYS: ReadonlySet<ReasonId> = new Set(['load-fitted', 'ideal-stop']);
+
 /** The reason to show beside a model's figure: none needed where it lies in the published range or next to it. */
 export function reasonOf(p: PublishedFigure, model: number): ReasonId {
-  if (p.reason === 'load-fitted') return p.reason;
+  if (ALWAYS.has(p.reason)) return p.reason;
   const [lo, hi] = p.range;
   return model >= lo * (1 - CLOSE) && model <= hi * (1 + CLOSE) ? 'close' : p.reason;
 }

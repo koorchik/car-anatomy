@@ -15,6 +15,7 @@ import { t } from '../../i18n/t.ts';
 import { modelOpening } from '../../shell/model-note.ts';
 import type { RiskBand } from '../../lubrication/run.ts';
 import { tractionSvg } from '../gearbox-designer/charts.ts';
+import { stopIn } from '../../data/published-figures.ts';
 import { factoryModelHtml, publishedOf, type FigureRow } from '../widgets/factory-model.ts';
 import { lapSpeedSvg } from './charts.ts';
 
@@ -116,7 +117,7 @@ function factoryRows(p: CarPerformance): FigureRow[] {
   const model = { zeroTo100: p.zeroTo100S, stop: p.chassis?.brakingM ?? null, vmax: p.vmaxKmh };
   return (['zeroTo100', 'stop', 'vmax'] as const).flatMap((figure) => {
     const published = publishedOf(p.donor, figure);
-    return published ? [{ published, model: model[figure] }] : [];
+    return published ? [{ published: figure === 'stop' ? stopIn('builder', published) : published, model: model[figure] }] : [];
   });
 }
 
