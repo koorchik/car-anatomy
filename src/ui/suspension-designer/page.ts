@@ -20,7 +20,7 @@ import { SpecChassisModel } from '../../scene/suspension/spec-chassis-model.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
-import { DesignAddress } from '../../shell/design-address.ts';
+import { DesignAddress } from '../widgets/design-address.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import { evaluateChassis, type ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
 import { evaluateSteering, type SteeringPerformance } from '../../suspension/evaluate-steering.ts';

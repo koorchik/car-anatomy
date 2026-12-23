@@ -19,7 +19,7 @@ import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
-import { DesignAddress } from '../../shell/design-address.ts';
+import { DesignAddress } from '../widgets/design-address.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import { keptFeatures } from '../engines/routes.ts';

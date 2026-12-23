@@ -25,7 +25,7 @@ import { compareGearboxMetrics, gearboxMetrics, gearboxSnapshot, type GearboxMet
 import { geometryKey } from '../../gearbox-designer/to-spec.ts';
 import { t } from '../../i18n/t.ts';
 import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
-import { DesignAddress } from '../../shell/design-address.ts';
+import { DesignAddress } from '../widgets/design-address.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { TitleState } from '../../shell/title-block.ts';

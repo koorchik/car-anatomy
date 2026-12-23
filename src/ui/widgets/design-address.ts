@@ -7,7 +7,7 @@
 // The address is written only while it is still the designer's own (Router.replaceOwn): once the visitor has gone
 // somewhere else, that page's address stays, and the change is kept in the browser's storage alone.
 
-import type { Router, RouteTarget } from './router.ts';
+import type { Router, RouteTarget } from '../../shell/router.ts';
 
 export const URL_DELAY_MS = 300;
 

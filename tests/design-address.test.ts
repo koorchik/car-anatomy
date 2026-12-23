@@ -1,11 +1,11 @@
-// The address of a design (src/shell/design-address.ts) and the router's care for an address that is no longer the
+// The address of a design (src/ui/widgets/design-address.ts) and the router's care for an address that is no longer the
 // page's (src/shell/router.ts), from what the visitor does: change a design, then go somewhere else, by the menu, by
 // Back or by the language switch, before or while the next page's code loads. The page went on writing its address
 // after the visitor had left it, so #/brakes turned into #/designer/<code> under the brakes; and a change made just
 // before leaving was lost. The window here is a stand-in with an address, a history of entries and events.
 
 import { describe, expect, it } from 'vitest';
-import { DesignAddress, URL_DELAY_MS, type GestureWindow } from '../src/shell/design-address.ts';
+import { DesignAddress, URL_DELAY_MS, type GestureWindow } from '../src/ui/widgets/design-address.ts';
 import { Router, type RouterWindow, type RouteTarget } from '../src/shell/router.ts';
 
 /** A tab: its address and history, its clock, and its listeners. */

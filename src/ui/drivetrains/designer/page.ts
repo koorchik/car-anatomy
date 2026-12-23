@@ -25,7 +25,7 @@ import { t } from '../../../i18n/t.ts';
 import { BODY_PARTS } from '../../../scene/car/parts.ts';
 import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
-import { DesignAddress } from '../../../shell/design-address.ts';
+import { DesignAddress } from '../../widgets/design-address.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../../shell/section.ts';
