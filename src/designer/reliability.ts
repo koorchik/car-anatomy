@@ -208,7 +208,9 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
 
   if (!diesel) {
     const hardness = rotary ? 1 : PISTON_KNOCK[d.pistonMaterial];
-    const knockLoad = (p: RpmPoint): number => (p.knockSeverity > 0 ? 1 + (p.knockSeverity - 1) * 0.8 : p.knockRetard / MOST_RETARD) * hardness;
+    // A spark held back in time does not knock: the danger is only how little of the retard is left for a hot day or a worse
+    // fuel, so the load grows with the square. The 15 to 20 degrees a boosted engine lives with cost its piston nothing.
+    const knockLoad = (p: RpmPoint): number => (p.knockSeverity > 0 ? 1 + (p.knockSeverity - 1) * 0.8 : (p.knockRetard / MOST_RETARD) ** 2) * hardness;
     const worstKnock = points.reduce((a, b) => (knockLoad(b) > knockLoad(a) ? b : a), points[0]!);
     items.push({
       id: 'knock',

@@ -127,7 +127,7 @@ describe('a spark off its best timing', () => {
   });
 
   it('heats the exhaust by what the piston did not take, whoever set it late', () => {
-    // MIT: 130 to 190 K over 20° of retard; an early spark cools.
+    // 130 to 190 K over 20° of retard in the cylinder model; an early spark cools.
     const egt = (ignitionOffset: number): number => at({ ignitionOffset, fuel: 'race' }, 3000).egtC;
     const late = (egt(-15) - egt(0)) * (20 / 15);
     expect(late).toBeGreaterThan(110);

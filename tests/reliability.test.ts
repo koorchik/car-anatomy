@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
 import { ENGINES } from '../src/data/engines.ts';
+import { LONG_RETARD, MOST_RETARD } from '../src/designer/burn.ts';
 import { paramRange, resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec, editDesign, ODD_PRESETS } from '../src/designer/presets.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
-import { assessReliability, restartOutlook, speedFailure, wearNow } from '../src/designer/reliability.ts';
+import { assessReliability, restartOutlook, SAFE_LOAD, speedFailure, wearNow } from '../src/designer/reliability.ts';
 import { causesOf, compareMetrics, previewEffects, snapshot } from '../src/designer/sensitivity.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
@@ -30,6 +31,30 @@ describe('factory engines read as their reputation', () => {
     expect(wearNow(r, spec.idleRpm, 0.1).rate).toBe(0);
     expect(r.safeRpm).toBeLessThanOrEqual(r.failureRpm);
     expect(r.safeRpm).toBeGreaterThan(spec.redlineRpm * 0.9);
+  });
+
+  // The knock sensor holds a boosted engine's spark back most in the middle of its revs: that is how it was made to run, not
+  // what wears it out.
+  it.each(ENGINES.map((e) => [e.id, e] as const))('%s does not wear at full throttle at any speed', (_id, spec) => {
+    const d = designFromSpec(spec);
+    const perf = evaluate(d);
+    const r = assessReliability(d, perf);
+    for (const p of perf.points) if (p.rpm <= d.rpmLimit) expect(wearNow(r, p.rpm, 1).rate, `${p.rpm} rpm`).toBeLessThan(0.002);
+  });
+
+  it('a spark held back to its last degree leaves the piston no reserve, and an ordinary retard does', () => {
+    const at = (retard: number, pistonMaterial: Design['pistonMaterial']): number => {
+      const d = base({ pistonMaterial });
+      const perf = evaluate(d);
+      const points = perf.points.map((p) => ({ ...p, knockRetard: retard, knockSeverity: 0 }));
+      return assessReliability(d, { ...perf, points }).items.find((i) => i.id === 'knock')!.load;
+    };
+    for (const material of ['cast', 'light', 'forged'] as const) {
+      // Below the retard the diagnosis warns of, the wear must not start either.
+      expect(at(LONG_RETARD.boosted, material), material).toBeLessThan(SAFE_LOAD);
+      expect(at(MOST_RETARD, material), material).toBeGreaterThan(0.75);
+    }
+    expect(at(MOST_RETARD, 'cast')).toBeGreaterThan(1);
   });
 
   it('a plain diesel is sturdier than a high-revving sports engine', () => {
