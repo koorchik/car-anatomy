@@ -50,6 +50,26 @@
   display: block;
 }
 
+/* A long title pushes the status card down beside the model: between the two there is room for the values alone. */
+.brk-p-labels.beside :is([data-spot='master'], [data-spot='lineBooster'], [data-spot='pump']) i {
+  display: none;
+}
+
+/* A low stage: the figures of a wheel in one line, and what multiplied them in the others alone. */
+.brk-p-labels.low :is([data-spot='front'], [data-spot='rear']) :is(i, small) {
+  display: none;
+}
+
+.brk-p-labels.low :is([data-spot='front'], [data-spot='rear']) .brk-p-line {
+  display: inline;
+  margin-right: 6px;
+}
+
+/* The first visit's note that parts can be asked about would lie over the wheels' figures. */
+body:has(.brk-p-labels:not([hidden])) .parts-callout {
+  display: none;
+}
+
 .brk-closer {
   display: grid;
   gap: 2px;

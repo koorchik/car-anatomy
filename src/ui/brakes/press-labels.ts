@@ -21,14 +21,22 @@ const HANGS: Readonly<Record<PressSpot, Hang>> = {
   rear: { lean: [-0.6, 0], off: [0, 8] },
 };
 const EDGE_PX = 8;
+/** Between two labels that would lie over each other. */
+const GAP_PX = 4;
 const SPOTS = Object.keys(HANGS) as PressSpot[];
 
 interface Tag {
+  spot: PressSpot;
   el: HTMLElement;
   /** The label's words without its values, and the values, each in its own element. */
   words: string;
   values: Array<{ el: HTMLElement; text: string }>;
-  place: string;
+  /** Whether it is shown, and where it stands and last stood, px of the labels' own box. */
+  on: boolean;
+  x: number;
+  y: number;
+  atX: number;
+  atY: number;
   /** As the browser last laid it out: read by an observer, for asking in the frame would make it lay the page out there. */
   width: number;
   height: number;
@@ -36,7 +44,7 @@ interface Tag {
 
 export class PressLabels {
   private readonly root: HTMLElement;
-  private readonly tags = new Map<PressSpot, Tag>();
+  private readonly tags: readonly Tag[];
   private readonly at = new THREE.Vector3();
   private box = { left: 0, top: 0, width: 1, height: 1 };
   /** The stage's free part, px of the labels' own box. */
@@ -50,26 +58,26 @@ export class PressLabels {
     this.root = root;
     const sizes = new ResizeObserver((entries) => {
       for (const { target, borderBoxSize } of entries) {
-        const tag = this.tags.get((target as HTMLElement).dataset.spot as PressSpot)!;
+        const tag = this.tags.find((one) => one.el === target)!;
         tag.width = borderBoxSize[0]!.inlineSize;
         tag.height = borderBoxSize[0]!.blockSize;
       }
     });
-    for (const spot of SPOTS) {
+    this.tags = SPOTS.map((spot) => {
       const el = document.createElement('div');
       el.className = 'brk-p-label';
       el.dataset.spot = spot;
       el.hidden = true;
       root.append(el);
       sizes.observe(el);
-      this.tags.set(spot, { el, words: '', values: [], place: '', width: 0, height: 0 });
-    }
+      return { spot, el, words: '', values: [], on: false, x: 0, y: 0, atX: NaN, atY: NaN, width: 0, height: 0 };
+    });
   }
 
   /** Writes the texts that changed: under a moving foot the values alone. A spot without a label goes. */
   write(labels: readonly ChainLabel[]): void {
-    for (const [spot, tag] of this.tags) {
-      const label = labels.find((l) => l.spot === spot);
+    for (const tag of this.tags) {
+      const label = labels.find((l) => l.spot === tag.spot);
       const words = label ? labelHtml(label) : '';
       if (words !== tag.words) {
         tag.words = words;
@@ -87,30 +95,69 @@ export class PressLabels {
 
   /** Puts them where the camera sees their spots, between the side panels and over the tools. Reads nothing of the page. */
   place(model: PressModel, camera: THREE.Camera, shown: boolean): void {
-    for (const [spot, tag] of this.tags) {
-      const from = model.spots[spot];
-      let on = shown && tag.words !== '' && from !== undefined;
-      let atX = 0;
-      let atY = 0;
-      if (on) {
-        const p = model.group.localToWorld(this.at.copy(from!)).project(camera);
-        atX = this.box.left + ((p.x + 1) / 2) * this.box.width;
-        atY = this.box.top + ((1 - p.y) / 2) * this.box.height;
-        // A close look leaves the other parts outside: their labels go with them.
-        on = atX > this.from && atX < this.to && atY > this.box.top && atY < this.floor;
-      }
-      if (tag.el.hidden === on) tag.el.hidden = !on;
-      if (!on) continue;
-      const { lean, off } = HANGS[spot];
-      const x = Math.max(this.from, Math.min(this.to - tag.width, atX + lean[0] * tag.width + off[0]));
-      let y = Math.min(this.floor - tag.height, atY + lean[1] * tag.height + off[1]);
-      const { card } = this;
-      if (y < card.bottom && x < card.right && x + tag.width > card.left) y = card.bottom + EDGE_PX / 2;
-      const place = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
-      if (place === tag.place) continue;
-      tag.place = place;
-      tag.el.style.transform = place;
+    const { box, card, from, to, floor } = this;
+    for (const tag of this.tags) {
+      const spot = model.spots[tag.spot];
+      tag.on = shown && tag.words !== '' && spot !== undefined;
+      if (!tag.on) continue;
+      const p = model.group.localToWorld(this.at.copy(spot!)).project(camera);
+      const x = box.left + ((p.x + 1) / 2) * box.width;
+      const y = box.top + ((1 - p.y) / 2) * box.height;
+      // A close look leaves the other parts outside: their labels go with them.
+      tag.on = x > from && x < to && y > box.top && y < floor;
+      if (!tag.on) continue;
+      const { lean, off } = HANGS[tag.spot];
+      tag.x = Math.max(from, Math.min(to - tag.width, x + lean[0] * tag.width + off[0]));
+      tag.y = Math.min(floor - tag.height, y + lean[1] * tag.height + off[1]);
+      if (tag.y < card.bottom && tag.x < card.right && tag.x + tag.width > card.left) tag.y = card.bottom + EDGE_PX / 2;
     }
+    this.spread();
+    for (const tag of this.tags) {
+      if (tag.el.hidden === tag.on) tag.el.hidden = !tag.on;
+      if (!tag.on) continue;
+      const x = Math.round(tag.x);
+      const y = Math.round(tag.y);
+      if (x === tag.atX && y === tag.atY) continue;
+      tag.atX = x;
+      tag.atY = y;
+      tag.el.style.transform = `translate(${x}px,${y}px)`;
+    }
+  }
+
+  /** Moves labels off each other the shorter way: the two apart sideways, or the later one of them up or down. */
+  private spread(): void {
+    const { tags, from, to, floor } = this;
+    for (let j = 1; j < tags.length; j++) {
+      const b = tags[j]!;
+      for (let i = 0; i < j && b.on; i++) {
+        const a = tags[i]!;
+        if (!a.on) continue;
+        const wide = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) + GAP_PX;
+        const high = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) + GAP_PX;
+        if (wide <= 0 || high <= 0) continue;
+        const above = b.y < a.y;
+        const below = a.y + a.height + GAP_PX;
+        // Two that stand on the tools have no room under them.
+        if (wide > high && (above || below + b.height <= floor)) {
+          b.y = above ? a.y - b.height - GAP_PX : below;
+          continue;
+        }
+        const left = a.x < b.x ? a : b;
+        const right = left === a ? b : a;
+        left.x = Math.max(from, left.x - wide / 2);
+        right.x = Math.min(to - right.width, left.x + left.width + GAP_PX);
+      }
+    }
+  }
+
+  /** The figures of a wheel stand in a row, for a stage with little height. */
+  oneLine(on: boolean): void {
+    this.root.classList.toggle('low', on);
+  }
+
+  /** A status card stands beside the model: the labels on its side keep to their values. */
+  besideCard(on: boolean): void {
+    this.root.classList.toggle('beside', on);
   }
 
   /** Where the canvas is over the labels' own box, and what the open panels leave of it down to `below`, px of the window, and where the status cards stand: after a new layout. */

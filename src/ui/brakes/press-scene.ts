@@ -24,7 +24,7 @@ import { PressLabels } from './press-labels.ts';
 import { pressLegendHtml } from './press-legend.ts';
 import { BREAKS, choosesPedal, CIRCUITS, factoryPress, PEDALS, pistonOf, pressFromQuery, pressQuery, pressRanges, pressSpec, writeFaults, type CircuitBreak, type PedalKind, type PressNumber, type PressRanges, type PressSetup } from './press-setup.ts';
 import type { SceneBody } from './lazy-scene.ts';
-import { SCENE_ATTR, type SceneHost } from './scene.ts';
+import { cardReachPx, SCENE_ATTR, type SceneHost } from './scene.ts';
 import { factorySetup, setupFromQuery } from './setup.ts';
 import { inG, num, surfaceName } from './words.ts';
 import './press.css';
@@ -39,8 +39,10 @@ const WRITE_EVERY_S = 0.06;
 const REBUILD_AFTER_MS = 180;
 
 /** Height of a wheel's label, on a phone with the strip of the status cards under it, and the least the model keeps of the stage's, px. */
-const LABEL_PX = { desktop: 92, phone: 112 } as const;
+const LABEL_PX = { desktop: 104, phone: 112 } as const;
 const MODEL_MIN_PX = 180;
+/** On a screen too low for that a wheel's label is one line, and the model takes what is left, but never less than this. */
+const LOW = { labelPx: 36, modelMinPx: 100 } as const;
 /** How far the camera stands off for that room: the system fills far less of its sphere than an engine does. */
 const FIT = { desktop: 0.66, phone: 1 } as const;
 
@@ -112,6 +114,10 @@ export class PressScene implements SceneBody {
   private sinceWritten = 0;
   /** The labels know where the canvas is; a new layout asks for that anew. */
   private measured = false;
+  /** How far the status card reaches where a long title has pushed it down beside the model. */
+  private cardPx = 0;
+  /** What the camera has come close to. */
+  private place: Place = 'all';
 
   panel(): string {
     return `${segments<PedalKind>('pedal-kind', t('Педаль'), PEDALS, (v) => (v === 'wire' ? t('За проводом') : t('Через рідину')))}
@@ -162,10 +168,17 @@ export class PressScene implements SceneBody {
     this.pedal = new Pedal(host.el('brk-p-pedal-col'), {
       setThrottle: (value) => {
         this.under = value;
+        // The arrows work the pedal without a touch: it takes over from the button all the same.
+        if (value > 0 && this.latched) this.latch(false);
       },
       press: () => this.latch(false),
     });
-    this.action = new ActionColumn(host.el('brk-p-action'), { primary: () => this.latch(!this.latched) });
+    this.action = new ActionColumn(host.el('brk-p-action'), {
+      primary: () => {
+        if (!this.latched) this.someFoot();
+        this.latch(!this.latched);
+      },
+    });
     this.card = status.card('brk-press');
     this.card.show(false);
 
@@ -205,6 +218,9 @@ export class PressScene implements SceneBody {
     host.el('brk-p-legend-air').hidden = this.own.booster.kind !== 'vacuum' && this.own.booster.kind !== 'line-vacuum';
     this.built = '';
     this.model = null;
+    this.place = 'all';
+    this.cardPx = 0;
+    this.labels.besideCard(false);
     setSegment(host.el('brk-p-closer'), 'all');
     this.held = N(0);
     this.foot = 0;
@@ -238,7 +254,9 @@ export class PressScene implements SceneBody {
 
   press(on: boolean): void {
     this.key = on;
-    if (on) this.latch(false);
+    if (!on) return;
+    this.someFoot();
+    this.latch(false);
   }
 
   /** The model stands between the page's title and the labels of the wheels, which stand over the tools. */
@@ -246,9 +264,23 @@ export class PressScene implements SceneBody {
     this.measured = false;
     const { title, tools } = this.host.ctx.slots;
     const top = Math.ceil(title.parent.getBoundingClientRect().bottom) + 6;
-    const bottom = Math.ceil(height - tools.parent.getBoundingClientRect().top) + (small ? LABEL_PX.phone : LABEL_PX.desktop);
-    // On a low screen the labels rather lie over the wheels than leave the model no height.
-    return { top, bottom: Math.min(bottom, Math.max(0, height - top - MODEL_MIN_PX)) };
+    const under = Math.ceil(height - tools.parent.getBoundingClientRect().top);
+    const label = small ? LABEL_PX.phone : LABEL_PX.desktop;
+    // Under a wrapped row of tools the wheels would be out of sight, and their labels with them.
+    const low = !small && height - top - under - label < MODEL_MIN_PX;
+    this.labels.oneLine(low);
+    const [room, least] = low ? [LOW.labelPx, LOW.modelMinPx] : [label, MODEL_MIN_PX];
+    return { top, bottom: Math.min(under + room, Math.max(0, height - top - least)), right: this.cardPx };
+  }
+
+  /** A layout frames the whole system: a close look is taken again. */
+  laidOut(): void {
+    if (this.model && this.place !== 'all') this.goTo(this.place, 0);
+  }
+
+  /** A slider left at nothing would give the button and Space nothing to do. */
+  private someFoot(): void {
+    if (this.held === 0) this.held = this.fullStop;
   }
 
   /** The button: the foot stays down until it is pressed again. */
@@ -294,17 +326,19 @@ export class PressScene implements SceneBody {
   private build(key: string): void {
     const { host } = this;
     const first = this.model === null;
+    this.rebuildAt = null;
     this.built = key;
     this.model = new PressModel(this.spec);
     this.model.update(this.frameOf);
     host.show(this.model, { home: HOMES[host.phone ? 'phone' : 'desktop'], fitScale: FIT[host.phone ? 'phone' : 'desktop'], keepCamera: !first });
   }
 
-  private goTo(place: Place): void {
+  private goTo(place: Place, durationS?: number): void {
+    this.place = place;
     setSegment(this.host.el('brk-p-closer'), place);
     const { stage } = this.host.ctx;
-    if (place === 'all') stage.focusWhole();
-    else stage.focus(this.model!.boxOf(place satisfies PressPlace));
+    if (place === 'all') stage.focusWhole({ durationS });
+    else stage.focus(this.model!.boxOf(place satisfies PressPlace), { durationS });
   }
 
   frame(dt: number): void {
@@ -336,6 +370,13 @@ export class PressScene implements SceneBody {
   private placeLabels(model: PressModel): void {
     const { stage } = this.host.ctx;
     if (!this.measured) {
+      const reach = cardReachPx(this.host, this.card);
+      if (reach !== this.cardPx) {
+        // The card came down beside the model, or went: the model moves over, and asks here again.
+        this.cardPx = reach;
+        this.labels.besideCard(reach > 0);
+        this.host.ctx.panels.relayout();
+      }
       this.measured = true;
       const { slots } = this.host.ctx;
       const tools = slots.tools.parent.getBoundingClientRect().top;
