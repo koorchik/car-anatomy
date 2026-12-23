@@ -55,7 +55,7 @@ export const BRAKE_CATALOGUE: SectionCatalogue = {
         id: page.id,
         href: brakesOpen(page.id) ? brakesHref(page.id) : null,
         title: page.title(),
-        sub: `${car.name}. ${page.about()}`,
+        sub: `${car.name}. ${page.about()}${brakesOpen(page.id) ? '' : ` (${t('готуємо')})`}`,
         glyph: brakeGlyph(page.id),
         numbers: numbers(page),
       };
