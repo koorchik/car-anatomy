@@ -249,8 +249,14 @@ body.section-drivetrains .hint {
   body.section-drivetrains .action-chips {
     max-height: 64px;
     overflow-y: auto;
+    scrollbar-color: var(--petrol-lit) transparent;
     scrollbar-width: thin;
   }
+}
+
+/* A row that scrolls cuts off what stands outside a chip: the ring of the focus goes inside. */
+body.section-drivetrains .action-chips .chip:focus-visible {
+  outline-offset: -2px;
 }
 
 /* On a low screen they take none: one line beside the button before them, scrolling sideways. */
