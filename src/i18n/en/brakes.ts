@@ -167,7 +167,7 @@ export const BRAKES_EN: Record<string, string> = {
   'Де ще трапляється': 'Where else you find it',
   'Маса з водієм': 'Mass with driver',
   'Вага спереду й ззаду': 'Weight front and rear',
-  '{share}, оцінка': '{share}, an estimate',
+  '{share}, цифра не від виробника': '{share}, not the maker’s figure',
   'Висота центра мас': 'Center of mass height',
   'виміряна NHTSA на {car}': 'measured by NHTSA on a {car}',
   'виміряна': 'measured',

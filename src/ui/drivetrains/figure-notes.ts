@@ -18,5 +18,5 @@ export function cgHeightNote(car: CarBody, shownM: number, stockM: number): stri
 export function frontShareNote(car: CarBody, shown: number, stock: number): string {
   if (shown !== stock) return t('у цього авто {n} %', { n: weightPct(stock) });
   if (car.body.measuredOn) return t('у спокої; виміряно NHTSA на {car}', { car: car.body.measuredOn });
-  return car.unverified.includes('body.frontShare') ? t('у спокої; оцінка, а не дані виробника') : t('у спокої');
+  return car.unverified.includes('body.frontShare') ? t('у спокої; цифра не від виробника') : t('у спокої');
 }

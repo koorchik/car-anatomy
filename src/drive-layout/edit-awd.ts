@@ -80,7 +80,7 @@ export const FOUR_RANGES: Readonly<Record<FourNumber, { min: number; max: number
   level: { min: 0, max: 6, step: 1 },
   couplingNm: { min: 50, max: 1500, step: 10 },
   lagS: { min: 0.01, max: 0.5, step: 0.005 },
-  overspeed: { min: 0, max: 0.1, step: 0.005 },
+  overspeed: { min: 0, max: 0.1, step: 0.001 },
   lead: { min: 0, max: 0.1, step: 0.001 },
 };
 const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];

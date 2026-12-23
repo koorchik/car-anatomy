@@ -5,9 +5,10 @@ import type { GearboxTextEn } from './apply-gearbox.ts';
 export const GEARBOX_AWD_EN: Record<string, GearboxTextEn> = {
   'audi-0b5': {
     verifyNote:
-      'The ratios 3.69 / 2.24 / 1.56 / 1.18 / 0.92 / 0.74 / 0.62, reverse 2.94 and the final drive 4.66 come from the data table of an auto motor und sport test: we found no Audi data sheet for this car. ' +
+      'The tooth counts of all seven gears (48:13, 47:21, 53:34, 47:40, 43:47, 38:51, 37:60) and of reverse (53:18) come from Audi’s workshop manual for the first Q5, for the 155 kW 2.0 TFSI engine. ' +
+      'There the front final drive is made of two pairs, a spur pair 35:31 and a bevel pair 33:8, 4.657 together. Our model of the gearbox has only one bevel pair, so it shows 42:9 (4.667), while the car drives with 4.657. ' +
       'That the odd gears sit on the solid shaft and the even ones and reverse on the hollow one, and the order of the gears, 4, 6, 2, R, 1, 3, 7, 5, come from an Audi text of 2008, which we read in a copy. ' +
-      'The tooth counts, modules, helix angles, the 90 mm center distance, the single output shaft, the sleeves and the clutch plates are our reconstruction. It gives every ratio to the last published digit, and a 42/9 final drive gives 4.67.',
+      'The modules, helix angles, the 90 mm center distance, the single output shaft, the gear on the reverse shaft that meshes with second gear, the sleeves and the clutch plates are our reconstruction.',
   },
   'audi-0cj': {
     verifyNote:

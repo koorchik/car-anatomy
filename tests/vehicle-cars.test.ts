@@ -171,8 +171,8 @@ describe('derived models', () => {
     b6: { name: 'Porsche 911 GT3 (991.2)', drive: 'rwd', drivenShare: 0.61, mount: { axis: 'longitudinal', front: 'rearward', position: 'rear' } },
     'v8-flat/corvette-z06-c8-lt6': { name: 'Chevrolet Corvette Z06 (C8)', drive: 'rwd', drivenShare: 0.6, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
     'b6/porsche-992-carrera-3-0': { name: 'Porsche 911 Carrera T (992)', drive: 'rwd', drivenShare: 0.62, mount: { axis: 'longitudinal', front: 'rearward', position: 'rear' } },
-    // Stage C8c, from its record.
-    'b6/porsche-718-gt4-4-0-pdk': { name: 'Porsche 718 Cayman GT4', drive: 'rwd', drivenShare: 0.56, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
+    // Stage C8c, from its record; the weight split is AUTO BILD's.
+    'b6/porsche-718-gt4-4-0-pdk': { name: 'Porsche 718 Cayman GT4', drive: 'rwd', drivenShare: 1 - 0.43, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
   };
 
   it('give the oil page its cars from their records: the same six and those added since, now with driver, road load and tyre radius', () => {

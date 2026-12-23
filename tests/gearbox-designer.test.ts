@@ -646,10 +646,13 @@ describe('6. directions', () => {
   });
 
   it('a larger centre distance lowers first gear\'s bending at the same ratios', () => {
-    const wide = editGearboxDesign(own, { centreMm: own.centreMm + 8 });
+    // Both boxes from the picker: a new centre distance takes the copy's constant-mesh pair back too, and the picker's
+    // splits the ratio its own way.
+    const picked = resolveGearboxDesign({ ...own, pairs: own.pairs.map(() => null), mainPair: null });
+    const wide = editGearboxDesign(picked, { centreMm: own.centreMm + 8 });
     const e = evaluateGearbox(wide);
     e.gears.forEach((g, i) => expect(Math.abs(g.ratio / base.gears[i]!.ratio - 1)).toBeLessThan(0.03));
-    expect(bending(wide)).toBeLessThan(base.strength[0]!.bending);
+    expect(bending(wide)).toBeLessThan(bending(picked));
   });
 
   it('a coarser module on first lowers its bending', () => {
@@ -724,7 +727,7 @@ describe('the factory record and edits', () => {
       evaluateGearbox(d).gears.forEach((g, i) => expect(Math.abs(g.ratio / before[i]!.ratio - 1), JSON.stringify(patch)).toBeLessThan(0.03));
     }
     // A wider face keeps the teeth and widens them.
-    const wide = editGearboxDesign(e30, { faceWidth: e30.faceWidth + 2 });
+    const wide = editGearboxDesign(e30, { faceWidth: e30.faceWidth + 4 });
     wide.pairs.forEach((p, i) => p && expect(p.teeth).toEqual(e30.pairs[i]!.teeth));
     expect(wide.pairs[1]!.faceWidth).toBeGreaterThan(e30.pairs[1]!.faceWidth);
   });

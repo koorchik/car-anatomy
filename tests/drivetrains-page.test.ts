@@ -308,7 +308,7 @@ describe('the article', () => {
     for (const { car } of DRIVE_LAYOUTS) expect(html.split(carById(car)!.name).length - 1, car).toBe(2);
     expect(html).toContain('Підручникові числа: μ поверхні однаковий для всіх шин');
     // The 718 GT4 on a dry road, at its own height of 0.47 m (the research's table takes 0.52 m for every car).
-    for (const cell of ['0,37', '0,69', '0,64', '0,25']) expect(html).toContain(`>${cell}</td>`);
+    for (const cell of ['0,36', '0,70', '0,62', '0,24']) expect(html).toContain(`>${cell}</td>`);
   });
 });
 

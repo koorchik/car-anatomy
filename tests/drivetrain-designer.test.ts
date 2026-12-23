@@ -428,7 +428,8 @@ describe('the quick figures', () => {
     const both = (car: string, patch: Partial<DrivelineDesign>): [number, number] => {
       const d = design(car, patch);
       const { centre } = awdCarOf(designToDriveline(d));
-      const run = k2RunOf({ car, lane: 'own', devices: { centre }, surfaceMu: wheels('dry'), figures: { cgHeightM: d.cgHeightM }, run: { kind: 'tight-turn', maxS: 11 } }).finish();
+      // Said also when it is 0: the record would put its own back.
+      const run = k2RunOf({ car, lane: 'own', devices: { centre: { ...centre, overspeed: d.overspeed } }, surfaceMu: wheels('dry'), figures: { cgHeightM: d.cgHeightM }, run: { kind: 'tight-turn', maxS: 11 } }).finish();
       const m = newK2Moment();
       let sum = 0;
       for (let i = 0; i < 100; i++) sum += Math.abs(sampleK2(run, 9 + i / 50, m).windupNm) / 100;
@@ -436,7 +437,7 @@ describe('the quick figures', () => {
     };
     for (const [car, patch] of cases) expect(share(...both(car, patch)), `${car} ${JSON.stringify(patch)}`).toBeLessThan(0.1);
     // A coupling that only answers to slip finds none in the turn and lets the axles go.
-    for (const nm of both(YARIS, { couplingMode: 'slip' })) expect(nm).toBeLessThan(1);
+    for (const nm of both(YARIS, { couplingMode: 'slip', overspeed: 0 })) expect(nm).toBeLessThan(1);
   }, 60_000);
 
   it('push the car out of its circle, or its tail, the way the run does', () => {
