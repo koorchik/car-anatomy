@@ -113,6 +113,8 @@ export class GearboxPages implements Section {
     this.away = false;
     this.show(key);
     this.current!.page.enter(route, fromForPage);
+    // A page that mounted now laid itself out while it was not the section's page yet, over a dash of no height.
+    if (fromForPage === null) this.ctx.panels.relayout();
     // Another page of the section offers its own time modes.
     if (switched) this.ctx.time.refresh();
   }
