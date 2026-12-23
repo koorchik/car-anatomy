@@ -53,7 +53,7 @@ exports[`the gearbox page sequential > rides the same flat-shift run: revs, spee
   {
     "gear": "2",
     "kmh": 43.5,
-    "rpm": 7518,
+    "rpm": 7517,
     "t": 4,
   },
   {
