@@ -6,7 +6,7 @@ import { G } from '../../vehicle/constants.ts';
 import { peakSlip } from '../../suspension/brake-turn.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { sigmaKappa } from '../../vehicle/tyre.ts';
-import { WHEELS } from '../../vehicle/wheel-bus.ts';
+import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
 import type { SensorReadings, UnitCar } from '../control.ts';
 import type { M, Ms2, Rad, RadS } from '../units.ts';
 
@@ -16,8 +16,8 @@ export function unitCarOf(car: FreeCar): UnitCar {
     radius: Float64Array.from(corners, (c) => c.restWheelZM),
     x: Float64Array.from(corners, (c) => c.x),
     y: Float64Array.from(corners, (c) => c.y),
-    peakSlip: Float64Array.from(corners, (c) => peakSlip(car.tyre, c.staticN)),
-    relaxM: Float64Array.from(corners, (c) => sigmaKappa(car.tyre.set, c.staticN)),
+    peakSlip: Float64Array.from(corners, (c, w) => peakSlip(car.tyres[w < RL ? 0 : 1], c.staticN)),
+    relaxM: Float64Array.from(corners, (c, w) => sigmaKappa(car.tyres[w < RL ? 0 : 1].set, c.staticN)),
     wheelbaseM: wheelbaseM as M,
   };
 }

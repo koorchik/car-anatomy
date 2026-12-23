@@ -450,7 +450,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'передній стабілізатор': 'the front anti-roll bar',
   'задній стабілізатор': 'the rear anti-roll bar',
   'Двигун цього авто': 'This car’s engine',
-  'Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори й стабілізатори теж типові.': 'The hardpoints are this layout’s typical geometry set on the car’s track and tires: makers do not publish them. The springs, shocks and sway bars are typical too.',
+  'Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори, стабілізатори й розвал коліс теж типові.': 'The hardpoints are this layout’s typical geometry set on the car’s track and tires: makers do not publish them. The springs, shocks, sway bars and wheel camber are typical too.',
+  'Склад гуми в усіх старих авто один: як у радіальної шини 1980-х. Діагональні шини, на яких їздили перші з них, тримали менше, тож межа зчеплення найстаріших авто тут завищена.': 'All the old cars have one rubber compound here, that of a 1980s radial. The bias-ply tires the first of them ran on held less, so the grip limit of the oldest cars is too high here.',
   'Не звірено: {list}.': 'Not verified: {list}.',
   'Джерела: {list}.': 'Sources: {list}.',
   'Розвал, °': 'Camber, °',
@@ -621,8 +622,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Авто охочіше йде прямо, ніж повертає.': 'The car would rather go straight than turn.',
   'Авто повертає охочіше, а задня вісь ближча до заносу.': 'The car turns in more willingly, and the rear is closer to sliding out.',
   'Від’ємне число означає, що самі шини потребують більшого кута ззаду, ніж спереду; у серійного авто це здебільшого перекриває податливість.': 'A negative number means the tires alone need a larger angle at the rear than at the front; in a production car compliance usually outweighs that.',
-  'Модель ставить однакові шини на обидві осі, а податливості підвіски та керма, яка в серійного авто дає більшу частину недостатньої поворотності, тут немає. Тож важить, як змінюється число, а не саме число; повну оцінку показує конструктор підвіски.':
-    'The model puts the same tires on both axles and leaves out the compliance of the suspension and steering here, which gives a production car most of its understeer. So what matters is how the number changes, not the number itself; the suspension designer shows the full estimate.',
+  'Склад гуми в моделі на обох осях однаковий, а податливості підвіски та керма, яка в серійного авто дає більшу частину недостатньої поворотності, тут немає. Тож важить, як змінюється число, а не саме число; повну оцінку показує конструктор підвіски.':
+    'The model uses one tire compound on both axles, and it leaves out the suspension and steering compliance, which gives a production car most of its understeer. So what matters is how the number changes, not the number itself; the suspension designer shows the full estimate.',
   'Обидва внутрішні колеса в повітрі: авто стає на два колеса.': 'Both inner wheels are in the air: the car is up on two wheels.',
   'Внутрішнє заднє колесо в повітрі: задня вісь бере {share} % перенесення, а в статиці воно мало лише {kn} кН.': 'The inner rear wheel is in the air: the rear axle takes {share} % of the load transfer, and at rest that wheel carried only {kn} kN.',
   'Внутрішнє переднє колесо в повітрі: передня вісь бере {share} % перенесення, а в статиці воно мало {kn} кН.': 'The inner front wheel is in the air: the front axle takes {share} % of the load transfer, and at rest that wheel carried {kn} kN.',
@@ -1046,7 +1047,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Типове авто сторінки «{page}» (оцінка): маса, центр мас і геометрія типові.': 'A typical car of the “{page}” page (an estimate): typical mass, center of mass and geometry.',
   'Гальма біля диференціала віддають момент кузову через піввісі, і їхня сила йде від центра колеса, а гальма в колесах — від плями контакту. Тут це майже нічого не змінює, анти-підйом ззаду {pct} % в обох випадках: важелі цієї осі в підйомі майже не повертають маточину, тож обидві лінії в боковому виді майже паралельні.':
     "Brakes by the differential pass their torque to the body through the half-shafts, so their force acts from the wheel center, while brakes in the wheels act from the contact patch. Here that changes almost nothing, rear anti-lift is {pct}% either way: this axle's links barely turn the hub as it rises, so the two side-view lines are almost parallel.",
-  'Частка гальм спереду {pct} % (оцінка; виробники її не публікують).': 'Front brake share {pct}% (an estimate; makers do not publish it).',
+  'Частка гальм спереду {pct} %: оцінка за вагою осей на гальмуванні 0,8 g, бо виробники її не публікують.':
+    'Front brake share {pct}%: an estimate from the axle loads at 0.8 g of braking, as makers do not publish it.',
   'Головна передача {ratio}, як в авто, яке випробовувала EPA.': 'Final drive {ratio}, as on the car the EPA tested.',
   'Головна передача {ratio} — типова оцінка, від неї залежить момент карданного вала.': 'Final drive {ratio}: a typical estimate, and the propshaft torque depends on it.',
   'Двигун стоїть біля ведучих коліс, карданного вала вздовж авто немає: двигун і головна передача в одному агрегаті на кузові, і їхні реакції гасять одна одну там само. Ліве й праве заднє колесо навантажені однаково (різниця {n} Н).':

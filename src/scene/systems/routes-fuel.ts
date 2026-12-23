@@ -4,8 +4,9 @@
 
 import * as THREE from 'three';
 import { DEG, type Engine } from '../../engine/kinematics.ts';
-import { hasDirectInjectors, hasPortInjectors, isDieselSystem, type SystemsSpec } from '../../engine/systems-spec.ts';
+import { hasDirectInjectors, hasPetrolRail, hasPortInjectors, isDieselSystem, type FuelSystem, type SystemsSpec } from '../../engine/systems-spec.ts';
 import { SPARK } from '../palette.ts';
+import { housingPoint } from '../rotary-engine.ts';
 import type { PistonAnchors, RotaryAnchors } from './anchors.ts';
 import { addRoute, bankPoint, emptyPlan, pointAlong, type LayerPlan } from './route.ts';
 
@@ -37,6 +38,9 @@ export function fuelSlots(engine: Engine): FuelSlots {
 
 /** A cylinder-frame point to the engine frame. */
 const cyl = (alpha: number, x: number, y: number, z: number): THREE.Vector3 => bankPoint(alpha, x, y, z);
+
+/** Before electronics a direct injector opened by the push of its own line. */
+const directInjector = (f: FuelSystem): string => (f === 'mechanical-direct' ? 'injector-direct-mechanical' : 'injector-direct');
 
 /** High-pressure lines light with their cylinder's injection, leads with their spark. */
 function linkSlots(plan: LayerPlan, slots: FuelSlots, engine: Engine): void {
@@ -94,14 +98,18 @@ export function fuelPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors)
   }
   // Direct injectors at the edge of each chamber, nose in the cylinder, body out through the head on the intake side.
   const directTops: THREE.Vector3[][] = a.banks.map(() => []);
+  /** The same tops in cylinder order. */
+  const chamberTops: THREE.Vector3[] = [];
+  const injector = directInjector(system);
   if (hasDirectInjectors(system)) {
     a.cylinders.forEach((c, i) => {
       const s = intakeOf(c.bank);
       const tip = cyl(c.alpha, s * 0.4 * b, a.deck - 0.02 * b, c.z);
       const top = cyl(c.alpha, s * (0.4 + 0.5 * Math.cos(25 * DEG)) * b, a.deck - 0.02 * b + 0.5 * Math.sin(25 * DEG) * b, c.z);
-      plan.parts.push({ part: 'injector-direct', shape: 'cylinder', position: tip.clone().lerp(top, 0.5), axis: top.clone().sub(tip).normalize(), radius: 0.04 * b, length: tip.distanceTo(top), material: 'dark' });
-      plan.pistonSprays.push({ part: 'injector-direct', channel: 'spray', cylinder: i, from: new THREE.Vector2(s * 0.38 * b, a.deck - 0.04 * b), toX: -s * 0.1 * b, aboveWrist: crown, radius: 0.08 * b, slot: system === 'dual' ? slots.pilot(i) : slots.inject(i) });
+      plan.parts.push({ part: injector, shape: 'cylinder', position: tip.clone().lerp(top, 0.5), axis: top.clone().sub(tip).normalize(), radius: 0.04 * b, length: tip.distanceTo(top), material: 'dark' });
+      plan.pistonSprays.push({ part: injector, channel: 'spray', cylinder: i, from: new THREE.Vector2(s * 0.38 * b, a.deck - 0.04 * b), toX: -s * 0.1 * b, aboveWrist: crown, radius: 0.08 * b, slot: system === 'dual' ? slots.pilot(i) : slots.inject(i) });
       directTops[c.bank]!.push(top);
+      chamberTops.push(top);
     });
   }
   const railOf = (tops: THREE.Vector3[], part: string, channel: string, r: number): void => {
@@ -111,10 +119,26 @@ export function fuelPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors)
     addRoute(plan, { part, channel, points: lift.length === 1 ? [lift[0]!, lift[0]!.clone().add(v(0, 0, -0.3 * b))] : lift, radius: r });
   };
   portTops.forEach((tops) => railOf(tops, 'fuel-rail', 'rail', 0.04 * b));
-  directTops.forEach((tops) => railOf(tops, 'fuel-rail', 'hp-rail', 0.04 * b));
+  if (hasPetrolRail(system)) directTops.forEach((tops) => railOf(tops, 'fuel-rail', 'hp-rail', 0.04 * b));
   const firstRail = portTops.flat().concat(directTops.flat()).sort((p, q) => p.z - q.z)[0];
   if (firstRail && !hasDirectInjectors(system)) addRoute(plan, { part: 'fuel-line', channel: 'feed', points: [feedStart.clone(), v(feedStart.x, feedStart.y, firstRail.z - 0.3 * b), firstRail.clone().add(v(0, 0.06 * b, 0))], radius: line });
-  if (hasDirectInjectors(system)) {
+  /** A pump with a plunger per cylinder on the side of the block, one steel line per injector, each lit by its own shot. */
+  const linePump = (part: string, tops: THREE.Vector3[]): void => {
+    const pumpX = feedSide * (a.crankcaseR + 0.25 * b);
+    const len = zFront - zRear;
+    const body = bankPoint(bank0.alpha, pumpX, 0.25 * a.crankcaseR, (zFront + zRear) / 2);
+    plan.parts.push({ part, shape: 'box', position: body.clone(), half: v(0.16 * b, 0.2 * b, len * 0.32), material: 'metal' });
+    addRoute(plan, { part: 'fuel-line', channel: 'feed', points: [feedStart.clone(), v(feedStart.x, body.y, body.z - len * 0.36)], radius: line });
+    const order = [...a.cylinders.keys()].sort((p, q) => a.cylinders[q]!.z - a.cylinders[p]!.z);
+    order.forEach((i, k) => {
+      const t = tops[i]!;
+      const outlet = body.clone().add(v(0, 0.2 * b, len * 0.3 - (k / Math.max(1, order.length - 1)) * len * 0.6));
+      const high = v(outlet.x, Math.max(t.y, outlet.y) + 0.25 * b + k * 0.012 * b, outlet.z);
+      addRoute(plan, { part: 'injection-line', channel: `line-${i}`, points: [outlet, high, v(t.x, high.y, t.z), t.clone().add(v(0, 0.04 * b, 0))], radius: 0.018 * b });
+    });
+  };
+  if (system === 'mechanical-direct') linePump('petrol-injection-pump', chamberTops);
+  if (hasPetrolRail(system)) {
     // A plunger pump on the end of an intake cam lifts the rail to 50-200 bar; a pushrod engine has it in the valley.
     const banks = ohv ? [0] : a.banks.length === 2 ? [0, 1] : [0];
     for (const bi of banks) {
@@ -193,19 +217,7 @@ export function fuelPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors)
         addRoute(plan, { part: 'fuel-line', channel: 'feed', points: [feedStart.clone(), v(feedStart.x, g(zRear).y, zRear - 0.4 * b), g(zRear)], radius: line });
       });
     } else {
-      // An inline (or rotary) pump on the side of the block, one steel line per injector, each lit by its own shot.
-      const pumpX = feedSide * (a.crankcaseR + 0.25 * b);
-      const len = zFront - zRear;
-      const body = bankPoint(bank0.alpha, pumpX, 0.25 * a.crankcaseR, (zFront + zRear) / 2);
-      plan.parts.push({ part: 'injection-pump', shape: 'box', position: body.clone(), half: v(0.16 * b, 0.2 * b, len * 0.32), material: 'metal' });
-      addRoute(plan, { part: 'fuel-line', channel: 'feed', points: [feedStart.clone(), v(feedStart.x, body.y, body.z - len * 0.36)], radius: line });
-      const order = [...a.cylinders.keys()].sort((p, q) => a.cylinders[q]!.z - a.cylinders[p]!.z);
-      order.forEach((i, k) => {
-        const t = tops[i]!;
-        const outlet = body.clone().add(v(0, 0.2 * b, len * 0.3 - (k / Math.max(1, order.length - 1)) * len * 0.6));
-        const high = v(outlet.x, Math.max(t.y, outlet.y) + 0.25 * b + k * 0.012 * b, outlet.z);
-        addRoute(plan, { part: 'injection-line', channel: `line-${i}`, points: [outlet, high, v(t.x, high.y, t.z), t.clone().add(v(0, 0.04 * b, 0))], radius: 0.018 * b });
-      });
+      linePump('injection-pump', tops);
     }
     // Glow plugs lean in from the exhaust side; their tips glow after a cold start.
     if (systems.glowPlugs) {
@@ -290,7 +302,7 @@ export function rotaryFuelPlan(engine: Engine, systems: SystemsSpec, a: RotaryAn
   const b = R * 0.9;
   const system = systems.fuelSystem;
   const tops: THREE.Vector3[] = [];
-  if (hasPortInjectors(system) || hasDirectInjectors(system)) {
+  if (hasPortInjectors(system)) {
     for (const runner of a.runners) {
       const tip = pointAlong(runner.points, 0.3);
       const top = tip.clone().add(v(-0.25 * R, 0.25 * R, 0));
@@ -305,7 +317,39 @@ export function rotaryFuelPlan(engine: Engine, systems: SystemsSpec, a: RotaryAn
     const feed = v(rail[rail.length - 1]!.x, rail[rail.length - 1]!.y, a.rear - 0.9 * R);
     addRoute(plan, { part: 'fuel-line', channel: 'feed', points: [feed, rail[rail.length - 1]!.clone()], radius: 0.022 * b });
     plan.parts.push({ part: 'fuel-line', shape: 'ring', position: feed, axis: v(0, 0, 1), radius: 0.04 * b, inner: 0.022 * b, length: 0.04 * b, material: 'rubber' });
-  } else if (system === 'carburettor') {
+  }
+  if (hasDirectInjectors(system)) {
+    // In the housing at the top, where the filling chamber passes on its way from the port to the plugs.
+    const part = directInjector(system);
+    const [hx, hy] = housingPoint(0, R, a.e);
+    const chamberTops = a.rotorZ.map((z, r) => {
+      const tip = v(hx, hy, z);
+      const top = v(hx, a.tall + 0.25 * R, z);
+      plan.parts.push({ part, shape: 'cylinder', position: tip.clone().lerp(top, 0.5), axis: v(0, 1, 0), radius: 0.04 * b, length: tip.distanceTo(top), material: 'dark' });
+      engine.cylinders.forEach((c, i) => {
+        if (c.bank === r) plan.fixedSprays.push({ part, channel: 'spray', from: tip.clone(), to: v(hx, hy - 0.22 * R, z), radius: 0.08 * R, slot: system === 'dual' ? slots.pilot(i) : slots.inject(i) });
+      });
+      return top;
+    });
+    const zMid = (a.rotorZ[0]! + a.rotorZ[a.rotorZ.length - 1]!) / 2;
+    const body = v(hx + 0.55 * R, a.tall + 0.3 * R, zMid);
+    const length = Math.max(0.3 * R, 0.16 * R * a.rotorZ.length);
+    addRoute(plan, { part: 'fuel-line', channel: 'feed', points: [v(body.x, body.y, a.rear - 0.9 * R), body.clone().add(v(0, 0, -length / 2))], radius: 0.022 * b });
+    if (hasPetrolRail(system)) {
+      plan.parts.push({ part: 'hp-pump', shape: 'cylinder', position: body.clone(), axis: v(0, 0, 1), radius: 0.12 * R, length, material: 'metal' });
+      const rail = chamberTops.map((p) => p.clone().add(v(0, 0.05 * R, 0))).sort((p, q) => q.z - p.z);
+      addRoute(plan, { part: 'fuel-rail', channel: 'hp-rail', points: rail.length > 1 ? rail : [rail[0]!, rail[0]!.clone().add(v(0, 0, -0.3))], radius: 0.035 * b });
+      addRoute(plan, { part: 'hp-pump', channel: 'hp-rail', points: [body.clone(), v(body.x, rail[0]!.y + 0.15 * R, zMid), v(hx, rail[0]!.y + 0.15 * R, zMid), rail[0]!.clone().setZ(zMid)], radius: 0.02 * b });
+    } else {
+      plan.parts.push({ part: 'petrol-injection-pump', shape: 'box', position: body.clone(), half: v(0.13 * R, 0.16 * R, length / 2), material: 'metal' });
+      chamberTops.forEach((top, r) => {
+        const outlet = body.clone().add(v(0, 0.16 * R, length * (0.4 - (0.8 * (r + 0.5)) / chamberTops.length)));
+        const high = outlet.y + 0.2 * R;
+        addRoute(plan, { part: 'injection-line', channel: `line-${engine.cylinders.findIndex((c) => c.bank === r)}`, points: [outlet, v(outlet.x, high, outlet.z), v(hx, high, top.z), top.clone()], radius: 0.018 * b });
+      });
+    }
+  }
+  if (system === 'carburettor') {
     const p = a.plenum;
     const body = v(p.x, p.y + p.r + 0.2 * R, (p.zMin + p.zMax) / 2);
     plan.parts.push({ part: 'carburettor', shape: 'box', position: body.clone(), half: v(0.2 * R, 0.18 * R, 0.25 * R), material: 'metal' });

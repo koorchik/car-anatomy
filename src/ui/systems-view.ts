@@ -310,6 +310,7 @@ export class SystemsView {
     if (system === 'carburettor') first = t('Карбюратор: потік повітря підхоплює паливо в дифузорі');
     else if (system === 'mechanical') first = t('Безперервне упорскування: форсунки бризкають весь час');
     else if (system === 'mechanical-timed') first = t('Дозувальний насос відміряє кожному циліндру порцію раз на цикл');
+    else if (system === 'mechanical-direct') first = t('Плунжер насоса штовхає порцію прямо в камеру на такті впуску, рампи немає');
     else if (diesel) {
       const btdc = (((engine.cycle - f.injectStart) % engine.cycle) + engine.cycle) % engine.cycle;
       const main = t('основне упорскування {a}', { a: beforeTdc(btdc > engine.cycle / 2 ? btdc - engine.cycle : btdc) });
@@ -375,14 +376,19 @@ export class SystemsView {
       coolant.lines[0]!.textContent = liquid
         ? `${t('Рідина {t} °C', { t: Math.round(th.engineC) })} · ${t('термостат {s} %', { s: Math.round(th.thermostat * 100) })}`
         : t('Повітряне охолодження · олива {t} °C', { t: Math.round(th.oilC) });
+      const flaps = this.sim.systems?.cooling === 'fan' && !liquid;
       coolant.flags.textContent = !liquid
-        ? ''
+        ? !flaps
+          ? ''
+          : th.thermostat < 0.02
+            ? t('Заслінки обдуву прикриті: двигун гріється')
+            : t('Заслінки обдуву відкриті на {s} %', { s: Math.round(th.thermostat * 100) })
         : th.thermostat < 0.02
           ? t('мале коло: радіатор закритий')
           : th.thermostat < 0.9
             ? t('термостат відкривається: частина йде в радіатор')
             : t('велике коло: через радіатор');
-      coolant.flags.hidden = !liquid;
+      coolant.flags.hidden = !coolant.flags.textContent;
       coolant.warning.textContent = liquid && th.engineC > 112 ? t('Перегрів') : '';
       coolant.warning.hidden = !(liquid && th.engineC > 112);
     }

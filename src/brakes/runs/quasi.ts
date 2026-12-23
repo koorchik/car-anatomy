@@ -46,10 +46,12 @@ export interface HeatCar {
   pull(v: Ms): N;
 }
 
-/** The same tyre on a road with a share of dry friction (SURFACE_MU), as every peak of the shared model takes it. */
+const slippery = (tyre: Tyre, share: number): Tyre => ({ ...tyre, set: { ...tyre.set, LMUX: tyre.set.LMUX * share, LMUY: tyre.set.LMUY * share } });
+
+/** The same tyres on a road with a share of dry friction (SURFACE_MU), as every peak of the shared model takes it. */
 export const onSurface = (grip: GripChassis, share: number): GripChassis => ({
   ...grip,
-  tyre: { ...grip.tyre, set: { ...grip.tyre.set, LMUX: grip.tyre.set.LMUX * share, LMUY: grip.tyre.set.LMUY * share } },
+  tyres: [slippery(grip.tyres[0], share), slippery(grip.tyres[1], share)],
 });
 
 /** What a step asks: the state the car is in and what the driver wants of it. */
@@ -106,16 +108,16 @@ export class QuasiBraking {
   private readonly perPa = new Float64Array(2);
   /** Pressures of each axle with the foot as hard as it goes, Pa. */
   private readonly most = new Float64Array(2);
-  /** Share of the peak force that the tyre uses at each step of slip up to its peak. */
-  private readonly useAt: Float64Array;
-  private readonly peakAt: number;
+  /** Each axle's tyre: the slip of its peak, and the share of the peak force it uses at each step of slip up to it. */
+  private readonly useAt: readonly [Float64Array, Float64Array];
+  private readonly peakAt: readonly [number, number];
 
   constructor(car: HeatCar, system: BrakeSystem) {
     this.car = car;
     this.system = system;
-    const { tyre } = car.grip;
-    this.peakAt = peakSlip(tyre, tyre.wheelLoadN);
-    this.useAt = slipTable(tyre, this.peakAt);
+    const [front, rear] = car.grip.tyres;
+    this.peakAt = [peakSlip(front, front.wheelLoadN), peakSlip(rear, rear.wheelLoadN)];
+    this.useAt = [slipTable(front, this.peakAt[0]), slipTable(rear, this.peakAt[1])];
   }
 
   /** The balance of a moment and the pressures and torques of its brakes. The heat comes with after(). */
@@ -197,7 +199,7 @@ export class QuasiBraking {
       this.brakeN[k] = (2 * this.torqueNm[k * RL]!) / radius[k]!;
       held += this.brakeN[k]!;
       const force = this.brakeN[k]! + engine[k]!;
-      this.slip[k] = force > 0 ? this.slipOf(force / peak[k]!) : 0;
+      this.slip[k] = force > 0 ? this.slipOf(k, force / peak[k]!) : 0;
     }
     this.decel = ((held + drag) / m + G * ask.slope) as Ms2;
   }
@@ -262,7 +264,7 @@ export class QuasiBraking {
     this.torqueNm.fill(0);
     this.brakeN.fill(0);
     if (force <= 0) engine.fill(0);
-    for (let k = 0; k < 2; k++) slip[k] = engine[k]! > 0 ? this.slipOf(engine[k]! / this.peak[k]!) : 0;
+    for (let k = 0; k < 2; k++) slip[k] = engine[k]! > 0 ? this.slipOf(k, engine[k]! / this.peak[k]!) : 0;
     this.decel = ask.decel;
   }
 
@@ -274,8 +276,8 @@ export class QuasiBraking {
     const { grip, overrun } = this.car;
     const { usage, peak, cap, engine } = this;
     axleUsage(grip, ask.v, ax, ask.ay, ask.normal, usage);
-    const set = grip.tyre.set;
     for (let k = 0; k < 2; k++) {
+      const { set } = grip.tyres[k as 0 | 1];
       const near = usage.fz[2 * k]!;
       const far = usage.fz[2 * k + 1]!;
       // An axle that the braking has lifted holds nothing and is asked for nothing.
@@ -335,14 +337,15 @@ export class QuasiBraking {
     return hi as N;
   }
 
-  /** Slip at which the tyre uses a share of its peak force. */
-  private slipOf(use: number): number {
-    const { useAt } = this;
-    if (!(use < 1)) return this.peakAt;
+  /** Slip at which an axle's tyres use a share of their peak force. */
+  private slipOf(k: number, use: number): number {
+    const useAt = this.useAt[k as 0 | 1];
+    const peakAt = this.peakAt[k as 0 | 1];
+    if (!(use < 1)) return peakAt;
     let i = 1;
     while (i < TABLE_POINTS && useAt[i]! < use) i++;
     const from = useAt[i - 1]!;
-    return (this.peakAt * (i - 1 + Math.min(1, (use - from) / (useAt[i]! - from)))) / TABLE_POINTS;
+    return (peakAt * (i - 1 + Math.min(1, (use - from) / (useAt[i]! - from)))) / TABLE_POINTS;
   }
 }
 

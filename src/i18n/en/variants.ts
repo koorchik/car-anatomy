@@ -573,7 +573,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'i8/mercedes-w196': {
     name: 'Mercedes-Benz W196 R (M196)',
-    note: 'A 2.5 L race engine with desmodromic valves, direct injection, and power taken from the middle of the crankshaft. At the 8500 rpm power peak that is 567 firing events per second, twice as often as the Model J, and with no muffler, so the sound is sharp and very high.',
+    note: 'A 2.5 L race engine with desmodromic valves, direct injection, and power taken from the middle of the crankshaft. At the 8500 rpm power peak that is 567 firing events per second, twice as often as the Model J, and with no muffler, so the sound is sharp and very high. A magneto made the spark; the 3D model shows a distributor in its place.',
     cars: ['Mercedes-Benz W196 R'],
     years: '1954-1955',
   },

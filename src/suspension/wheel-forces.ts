@@ -37,8 +37,7 @@
 // No DOM and no allocation per call: ChassisSim calls it in every evaluation.
 
 import type { Chassis } from './chassis.ts';
-import { G } from './forces.ts';
-import { carTyre } from '../vehicle/car-tyre.ts';
+import { chassisTyres } from './chassis-tyres.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { aeroDragN, roadLoadN } from '../vehicle/road-load.ts';
@@ -95,9 +94,9 @@ export const newTyreShare = (): TyreShare => ({
 /** Turns the prescribed accelerations into patch forces for one chassis. */
 export class WheelForces {
   readonly chassis: Chassis;
-  /** The car's tyre, fitted to its mean static wheel load. The car's lap replay (lap-replay.ts) puts the lap's fitted
-   *  tyre in its place, so the chassis holds the lap's μ. */
-  tyre: MfSet;
+  /** The car's tyres, front and rear, by their sizes. The car's lap replay (lap-replay.ts) puts the lap's fitted tyre in
+   *  their place, so the chassis holds the lap's μ. */
+  tyres: readonly [MfSet, MfSet];
   /** Each axle's share of the drive force (0 on an undriven axle). */
   readonly driveShare: readonly [number, number];
   readonly driven: readonly [boolean, boolean];
@@ -111,11 +110,12 @@ export class WheelForces {
   constructor(chassis: Chassis) {
     this.chassis = chassis;
     const spec = chassis.spec;
-    this.tyre = carTyre(spec.tyre, (chassis.massKg * G) / 4).set;
+    const [front, rear] = chassisTyres(chassis);
+    this.tyres = [front.set, rear.set];
     const driven = [spec.front.axle.driven, spec.rear.axle.driven] as const;
     this.driven = driven;
-    const front = driven[0] && driven[1] ? spec.longitudinal.driveFront : driven[0] ? 1 : 0;
-    this.driveShare = [driven[0] ? front : 0, driven[1] ? 1 - front : 0];
+    const driveFront = driven[0] && driven[1] ? spec.longitudinal.driveFront : driven[0] ? 1 : 0;
+    this.driveShare = [driven[0] ? driveFront : 0, driven[1] ? 1 - driveFront : 0];
     this.diffOnAxle = [spec.front.axle.diff === 'axle', spec.rear.axle.diff === 'axle'];
   }
 
@@ -133,8 +133,9 @@ export class WheelForces {
     let load = 0;
     for (let i = 0; i < 4; i++) {
       load += fz[i];
-      o.limitXN[i] = longitudinalPeakN(this.tyre, fz[i], 0, mu[i]);
-      o.limitYN[i] = lateralPeakN(this.tyre, fz[i], 0, mu[i]);
+      const tyre = this.tyres[i < 2 ? 0 : 1];
+      o.limitXN[i] = longitudinalPeakN(tyre, fz[i], 0, mu[i]);
+      o.limitYN[i] = lateralPeakN(tyre, fz[i], 0, mu[i]);
       o.atLimit[i] = 0;
     }
     // Across: the axle's share, by load.

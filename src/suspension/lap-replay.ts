@@ -100,7 +100,7 @@ export class LapReplayRunner {
     this.trace = trace;
     this.gc = gripChassisOf(chassis, tyre);
     this.sim = new ChassisSim(chassis);
-    this.sim.forces.tyre = this.gc.tyre.set;
+    this.sim.forces.tyres = [this.gc.tyres[0].set, this.gc.tyres[1].set];
     this.perSample = Math.round(REPLAY_EVERY_S / CHASSIS_STEP_S);
     const n = Math.ceil(trace.lapTime / REPLAY_EVERY_S);
     this.warmSteps = n * this.perSample;

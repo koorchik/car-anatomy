@@ -5,7 +5,7 @@ import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
 import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
 import { resolveDesign, paramRange } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, isRotary, type Design } from '../src/designer/design.ts';
-import { diagnose } from '../src/designer/diagnostics.ts';
+import { deepPanMm, diagnose } from '../src/designer/diagnostics.ts';
 import { lubricationFigures } from '../src/designer/lubrication-figures.ts';
 import { derivedDesignOilL, sumpFrictionBar } from '../src/designer/lubrication.ts';
 import { evaluate } from '../src/designer/physics.ts';
@@ -123,11 +123,27 @@ describe('the catalogue', () => {
       if (spec.layout.kind === 'wankel') continue;
       const engine = buildEngine(spec);
       const own = panShape(engine, systemsOf(spec));
-      expect(own.crankHeightMm, id).toBeLessThan(250);
+      expect(own.crankHeightMm, id).toBeLessThan(deepPanMm(spec.bore, spec.stroke));
       if (own.kind === 'dry') {
         const wet = panShape(engine, { ...systemsOf(spec), sump: 'wet' });
         expect(own.crankHeightMm, id).toBeLessThan(wet.crankHeightMm);
       }
+    }
+  });
+
+  it('gathers the oil of every wet pan in a well a bore deep, however little it holds', () => {
+    // A 5.2-litre fill under a 430 mm long V8 stands in a compact well, not in a tray that empties at the first braking.
+    const ls3 = engineById('v8-cross')!;
+    const pan = panShape(buildEngine(ls3), systemsOf(ls3));
+    expect(systemsOf(ls3).oilL).toBe(5.2);
+    expect((pan.yFull - pan.yFloor) * 100).toBeGreaterThan(0.99 * ls3.bore);
+    expect(pan.well.z1 - pan.well.z0).toBeLessThan(0.5 * (pan.zMax - pan.zMin));
+    for (const id of ids) {
+      const engine = buildEngine(engineById(id)!);
+      const own = panShape(engine, systemsOf(engine.spec));
+      if (own.kind === 'dry' || engine.isRotary) continue;
+      const share = (own.well.z1 - own.well.z0) / (own.zMax - own.zMin);
+      if (share > 0.26) expect((own.yFull - own.yFloor) * 100, id).toBeGreaterThan(0.99 * engine.spec.bore);
     }
   });
 
@@ -137,7 +153,9 @@ describe('the catalogue', () => {
       if (isRotary(d)) continue;
       expect(lubricationFigures(d).immersionMm, id).toBeGreaterThanOrEqual(20);
     }
-    const starved = resolveDesign({ ...LS3, oilL: paramRange(LS3, 'oilL').min });
+    // Half the usual fill in the long pan of a straight six.
+    const six = designFromSpec(engineById('i6')!);
+    const starved = resolveDesign({ ...six, oilL: paramRange(six, 'oilL').min });
     expect(diagnose(starved, evaluate(starved)).some((x) => x.id === 'low-oil')).toBe(true);
   });
 

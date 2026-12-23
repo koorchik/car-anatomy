@@ -10,11 +10,15 @@ import { PistonEngineModel } from '../src/scene/piston-engine.ts';
 import { RotaryEngineModel } from '../src/scene/rotary-engine.ts';
 import type { PistonAnchors, RotaryAnchors } from '../src/scene/systems/anchors.ts';
 import { MAX_CHANNELS } from '../src/scene/systems/flow-material.ts';
+import { PARTS } from '../src/scene/parts-info.ts';
+import { partInfo, registerParts } from '../src/scene/parts-registry.ts';
 import { layerPlan, LAYER_IDS } from '../src/scene/systems/index.ts';
 import { addScavenge, mainBearingZ, OIL_SIZES, oilPlan } from '../src/scene/systems/routes-oil.ts';
 import { distanceToOutline, insidePolygon, segmentDistance, toBank, type LayerPlan } from '../src/scene/systems/route.ts';
 import { sumpLayout } from '../src/scene/systems/sump-layout.ts';
 import { JACKET, jacketY } from '../src/scene/systems/routes-coolant.ts';
+
+registerParts(PARTS);
 
 // The models draw a few canvas textures, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -210,6 +214,20 @@ describe.each(pistonIds)('fuel and ignition in %s', (id) => {
       for (let i = 1; i < pts.length; i++) best = Math.min(best, segmentDistance(pts[i - 1]!, pts[i]!, s.from, s.from));
       expect(best, `${id} port injector inside its runner`).toBeLessThan(runner.r * 1.2);
     }
+  });
+});
+
+describe('mechanical direct injection', () => {
+  it.each(['i8/mercedes-w196', 'r4/mercedes-c111-ii'])('draws a pump and a line of its own to every chamber of %s, and no rail', (id) => {
+    const { engine, anchors } = get(id);
+    const plan = layerPlan('fuel', engine, anchors)!;
+    const parts = new Set([...plan.parts, ...plan.routes].map((p) => p.part));
+    expect(parts).toContain('petrol-injection-pump');
+    expect(parts).toContain('injector-direct-mechanical');
+    for (const modern of ['fuel-rail', 'hp-pump', 'coil-on-plug', 'injector-port-rotary']) expect(parts).not.toContain(modern);
+    const chambers = engine.isRotary ? engine.banks.length : engine.cylinders.length;
+    expect(plan.routes.filter((r) => r.part === 'injection-line').length).toBe(chambers);
+    for (const part of parts) expect(partInfo(part), part).not.toBeNull();
   });
 });
 

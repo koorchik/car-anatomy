@@ -76,6 +76,13 @@ export const SIDE_WELL_SHARE = 0.6;
 /** Longest well, in bores, and deepest before it spreads over the shelves (estimates). */
 export const WELL_BORES = 2.6;
 export const WELL_DEPTH_BORES = 1.3;
+/**
+ * Shallowest a well of that size may be, in bores, and the shortest it may then become, as a share of the pan
+ * (estimates). A maker who fills a long engine with little oil gathers it in a compact well; spread over half the pan
+ * it would run off the pickup at the first hard braking, which no production engine does on road tyres.
+ */
+export const WELL_SHALLOW_BORES = 1;
+export const WELL_LEAST_SHARE = 0.25;
 /** Track pan box round the pickup, as shares of the well, and how far its lid stands over the full level. */
 export const BOX_SHARE = { x: 0.7, z: 0.6 };
 export const BOX_LID = 15 * SCENE_PER_MM;
@@ -202,6 +209,8 @@ export function panShape(engine: Engine, systems: SystemsSpec, o: PanOptions = {
   const depthAt = (s: number): number => (panOilL - (1 - s) * area * shelfOil) / (s * area);
   const deepest = WELL_DEPTH_BORES * b;
   if (depthAt(share) > deepest) share = Math.min(1, Math.max(share, (panOilL - area * shelfOil) / (area * (deepest - shelfOil))));
+  const shallow = WELL_SHALLOW_BORES * b;
+  if (depthAt(share) < shallow) share = Math.min(share, Math.max(WELL_LEAST_SHARE, (panOilL - area * shelfOil) / (area * (shallow - shelfOil))));
   const well = wellRect(share);
   const hWell = Math.max(0.6 * b, depthAt(share));
   const yShelf = SceneUnits(yFull - shelfOil);

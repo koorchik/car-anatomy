@@ -14,7 +14,8 @@ import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
 import { AIR_DENSITY, G } from '../vehicle/constants.ts';
 import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { parseTyreSize, rollingRadiusM } from '../vehicle/tyre-size.ts';
-import { longitudinalPeakN, tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { loadRatio } from '../vehicle/tyre-rating.ts';
+import { longitudinalPeakN, staticWheelLoadN, tyreAt, type Tyre } from '../vehicle/tyre.ts';
 import { dctClutches } from './dct-layout.ts';
 import { axleOutside, DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from './design.ts';
 import { engineSource } from './engine-source.ts';
@@ -40,7 +41,7 @@ export interface DesignVehicle {
   base: CarRecord;
   map: EngineTorqueMap;
   roadLoad: RoadLoadCoeffs;
-  /** The driven tyre, fitted to a quarter of the driving mass, as tyreFor() fits a catalogue car's. */
+  /** The driven tyre (designTyre). */
   tyre: Tyre;
   /** Rolling radius of the driven and of the other axle's tyres, m. */
   radius: number;
@@ -173,6 +174,17 @@ export interface DesignEngine {
   firingPerRev: number;
 }
 
+/**
+ * The driven tyre of a design: the base car's as tyreFor() fits it, its nominal load moved by the size the design puts
+ * on (tyre-rating.ts). The weight of the design is not in the fit, so a heavier car presses the same tyre harder and
+ * gets less of it per newton. A copy of the base car rides on tyreFor()'s own tyre.
+ */
+export function designTyre(d: GearboxDesign): Tyre {
+  const base = CARS[d.car]!;
+  const made = d.drive === 'fwd' ? base.tyre.size : (base.tyre.sizeRear ?? base.tyre.size);
+  return tyreAt(d.tyre, staticWheelLoadN(base) * loadRatio(parseTyreSize(d.tyreSize), parseTyreSize(made)));
+}
+
 const vehicles = new Map<string, DesignVehicle>();
 
 export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): DesignVehicle {
@@ -212,7 +224,7 @@ export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): Design
     base,
     map,
     roadLoad,
-    tyre: tyreAt(d.tyre, (m * G) / 4),
+    tyre: designTyre(d),
     radius: rollingRadiusM(parseTyreSize(d.tyreSize)),
     otherRadius: rollingRadiusM(parseTyreSize(other)),
     wheelInertia: drive?.dynamics?.wheelInertia ?? WHEEL_INERTIA_ESTIMATE,
