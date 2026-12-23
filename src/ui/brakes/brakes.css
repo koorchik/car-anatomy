@@ -431,7 +431,7 @@ body.section-brakes {
 
   .dash > .brk-now {
     order: 3;
-    flex-basis: 262px;
+    flex: 0 0 auto;
     padding-block: 4px;
   }
 
