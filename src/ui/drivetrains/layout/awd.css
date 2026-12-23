@@ -95,3 +95,31 @@
     flex: 0 0 440px;
   }
 }
+
+/* The scene «Who is first»: the steps with what they are about, and the two charts. */
+.dash > .dlt-told {
+  flex: 1 1 400px;
+  overflow-y: auto;
+}
+
+.dlt-choices {
+  margin: var(--s-1) 0 var(--s-2);
+}
+
+.dash > .dlt-chart {
+  flex: 1 1 330px;
+}
+
+.dlt-chart canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+
+@media (max-width: 860px) {
+  .dash > .dlt-told,
+  .dash > .dlt-chart {
+    flex: 0 0 340px;
+  }
+}

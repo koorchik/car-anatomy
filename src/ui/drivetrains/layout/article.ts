@@ -65,6 +65,7 @@ export interface ArticleParts {
 
 export function layoutArticleHtml({ article, records, stock, links, compareHref }: ArticleParts): string {
   const { car } = records;
+  const { note } = LAYOUT_CARS[car.id]!;
   return `<p class="lead">${article.lead()}</p>
     <h3>${t('Як це влаштовано')}</h3>
     <p>${article.how()}</p>
@@ -76,6 +77,7 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
     </div>
     <h3>${esc(car.name)}</h3>
     <p>${article.car()}</p>
+    ${note ? `<p class="note">${note()}</p>` : ''}
     ${facts(records, stock)}
     <p class="verify">${article.verify()}</p>
     <h3>${t('Подивитися частинами')}</h3>

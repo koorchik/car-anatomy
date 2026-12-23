@@ -191,6 +191,9 @@ export const DRIVE_OVERLAY = {
   heatHot: '#ffd9a0',
 } as const;
 
+/** The charts of 'Who is first' (stage V7c): each axle, the car, and what the coupling's plates hold. */
+export const COUPLING_CHART = { front: '#62c6ec', rear: '#ffb36b', car: '#ece6d6', plates: '#8fe07a' } as const;
+
 /**
  * The torque-steer scene (drivetrains plan, stage V8a), on its charts and on the rack alike: the left and the right
  * wheel, the two parts of the rack force (the bend of the outer joints, and the drive force beside the kingpin axis, the
