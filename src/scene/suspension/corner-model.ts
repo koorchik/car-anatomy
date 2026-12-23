@@ -28,7 +28,7 @@ import type { RoadProfile } from '../../suspension/road.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
 import { POSE_SIZE } from '../../suspension/solve.ts';
 import type { Vec3 } from '../../suspension/spec.ts';
-import { tyreVertical } from '../../vehicle/tyre-data.ts';
+import { drawnRimWidthM } from '../../vehicle/tyre-size.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { cornerParts, isCoilover } from './parts.ts';
 import { armTo, Bellows, boss, knuckleGeometry, lathe, latheAlong, ringProfile, rodBetween, toScene, tyreProfile, type KnuckleEnd } from './geometry.ts';
@@ -111,6 +111,7 @@ export function cornerGeometryKey(r: ResolvedCorner): string {
     r.topOutM,
     r.tyre.freeRadiusM,
     r.tyre.widthM,
+    r.tyre.rimRadiusM,
     r.corner.tyre,
   ]);
 }
@@ -129,7 +130,8 @@ export interface CornerModelOptions {
   bodyPieces?: boolean;
   /** Draw the end of the rack inboard of a steered tie rod. An axle draws the whole rack. Default true. */
   rackEnd?: boolean;
-  /** The car's wheel in place of the tyre file's: rim and section width; the free radius is the corner's tyreRadiusM. */
+  /** Another wheel than the corner's own tyre size (or its tyre file's, when it names none); the free radius is the
+   *  corner's tyreRadiusM either way. */
   wheel?: { rimRadiusM: number; rimWidthM: number; tyreWidthM: number };
   /**
    * A space put into every part key: 'front' turns susp.spring into susp.front.spring. Two axles of one chassis have
@@ -532,8 +534,8 @@ export class CornerModel implements SceneModel<CornerFrame> {
     ]).rotateZ(-Math.PI / 2);
     this.hub = tag(new THREE.Mesh(hubGeo, m.steel), 'susp.hub');
     this.disc = tag(new THREE.Mesh(discGeometry(face, ringIn, ringOut), m.disc), 'susp.brake-disc');
-    const rimR = (options.wheel?.rimRadiusM ?? tyreVertical(resolved.corner.tyre).rimRadiusM) * 10;
-    const rimW = (options.wheel?.rimWidthM ?? DRAWING.rimWidthM) * 10;
+    const rimR = (options.wheel?.rimRadiusM ?? resolved.tyre.rimRadiusM) * 10;
+    const rimW = (options.wheel?.rimWidthM ?? (resolved.corner.tyreSize ? drawnRimWidthM(resolved.tyre.widthM) : DRAWING.rimWidthM)) * 10;
     this.wheel = tag(new THREE.Mesh(wheelGeometry(rimR, rimW, face), m.wheel), 'susp.wheel');
     this.shells.push({ mesh: this.wheel, solid: m.wheel, glass: m.wheelGlass });
     const nutParts: THREE.BufferGeometry[] = [];

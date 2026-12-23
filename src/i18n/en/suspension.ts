@@ -450,7 +450,7 @@ export const SUSPENSION_EN: Record<string, string> = {
   'передній стабілізатор': 'the front anti-roll bar',
   'задній стабілізатор': 'the rear anti-roll bar',
   'Двигун цього авто': 'This car’s engine',
-  'Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори, стабілізатори й розвал коліс теж типові.': 'The hardpoints are this layout’s typical geometry set on the car’s track and tires: makers do not publish them. The springs, shocks, sway bars and wheel camber are typical too.',
+  'Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори, стабілізатори й розвал коліс теж типові, якщо вище не сказано іншого.': 'The hardpoints are this layout’s typical geometry set on the car’s track and tires: makers do not publish them. The springs, shocks, sway bars and wheel camber are typical too, unless the text above says otherwise.',
   'Склад гуми в усіх старих авто один: як у радіальної шини 1980-х. Діагональні шини, на яких їздили перші з них, тримали менше, тож межа зчеплення найстаріших авто тут завищена.': 'All the old cars have one rubber compound here, that of a 1980s radial. The bias-ply tires the first of them ran on held less, so the grip limit of the oldest cars is too high here.',
   'Не звірено: {list}.': 'Not verified: {list}.',
   'Джерела: {list}.': 'Sources: {list}.',

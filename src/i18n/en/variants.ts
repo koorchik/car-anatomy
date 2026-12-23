@@ -533,7 +533,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
     name: 'Porsche 718 Cayman GT4 4.0 (PDK)',
     note: 'The same engine as in the manual GT4, so it sounds the same. With the PDK transmission Porsche rates it at 430 N·m at 5500 rpm instead of 420 N·m.',
     cars: ['Porsche 718 Cayman GT4 (PDK)', 'Porsche 718 Spyder (PDK)'],
-    years: '2020-2023',
+    years: '2020-2024',
   },
   'b6/porsche-cayman-981-3-4': {
     name: 'Porsche Cayman S (981) 3.4',

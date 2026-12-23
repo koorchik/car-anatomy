@@ -294,7 +294,8 @@ describe('the record', () => {
     const m = sampleK2(r, 2, newK2Moment());
     expect(m.kappa[0]!).toBeGreaterThan(m.kappa[1]!);
     expect(Math.abs(m.y)).toBeLessThan(1);
-    expect(m.v).toBeGreaterThan(1);
+    // The open axle gives both front wheels what the ice holds, a tenth of their load at least, and the car moves on it.
+    expect(m.v).toBeGreaterThan(SURFACE_MU.ice * carById(GT4)!.body.frontShare * 9.81 * 2);
   });
 
   it('ends when a tail-heavy car on a high centre of mass goes over backwards, with nothing but numbers in it', () => {

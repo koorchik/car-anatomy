@@ -5,16 +5,20 @@
 // - Mazda MX-5 ND: double wishbones in front and a multilink at the rear (cars.co.za's pre-launch report, secondary);
 //   wheelbase 2310 mm and the 1.5 MT's 2183 lb (990 kg) from Wikipedia after Car and Driver and Mazda USA; Car and
 //   Driver's test of a pre-production 2016 MX-5 Club, in a third-party reprint: 0.90 g on a 300 ft skidpad, 70-0 mph in
-//   158 ft. Tracks, tyres of the base car and the weight split are not checked.
+//   158 ft. Tracks and the 1.5's tyres: Mazda Motor Europe's 2024 press kit. The weight split is not checked (Mazda
+//   USA's 52:48 is the 2.0's).
 // - Porsche 911 GT3 (992): the double wishbone front axle, the first on a production 911, taken from the 911 RSR
 //   (Porsche's 2021 release); tyres 255/35 ZR 20 and 315/30 ZR 21, and the 992.2's shorter bump stops giving 27 mm more
-//   travel in front and 24 mm at the rear (Porsche's press kit); wheelbase 2457 mm and 1435 kg from Wikipedia. Tracks
-//   and the weight split are not checked.
+//   travel in front and 24 mm at the rear (Porsche's press kit); wheelbase 2457 mm and 1435 kg from Wikipedia; tracks
+//   from auto motor und sport's data of its Nordschleife Supertest; 60.5 % of the weight at the rear on Car and
+//   Driver's scales.
 // - Chevrolet Corvette Z06 (C8): the shared car record (src/data/cars/chevrolet-corvette-z06-c8.ts); unequal-length
 //   forged aluminum wishbones front and rear and coilovers in place of the earlier cars' transverse leaf at the rear
-//   (Wikipedia).
+//   (Wikipedia). GM's 2021 release gives the tracks, and calls its 1561 kg a dry weight; the record's 1663 kg is Car
+//   and Driver's weighing as others quote it, so the mass stays unverified.
 // - Subaru BRZ (ZD8): a strut in front and double wishbones at the rear (Wikipedia, «Toyota 86»); wheelbase 2575 mm and
-//   1270 kg, the lightest version (Wikipedia). Tracks, tyres and the weight split are not checked.
+//   1270 kg, the lightest version (Wikipedia). Tracks and tyres: Subaru Australia's MY22 sheet; the centre of mass,
+//   17.95 in, Subaru of America's 2025 specifications, which do not name the load. The weight split is not checked.
 
 import { CAR as CORVETTE_Z06 } from '../cars/chevrolet-corvette-z06-c8.ts';
 import { t } from '../../i18n/t.ts';
@@ -44,8 +48,9 @@ const MX5_ND: PageCar = {
     'https://www.cars.co.za/motoring-news/2016-mazda-mx-5-details-revealed/66328/',
     'https://integrityexports.com/wp-content/uploads/2015/06/2016-mazda-mx-5-miata-club-test-review',
     'https://en.wikipedia.org/wiki/Mazda_MX-5_(ND)',
+    'https://autoblog.md/wp-content/uploads/2023/10/2024_mx-5_press-kit.pdf',
   ],
-  unverified: ['frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size'],
+  unverified: ['frontShare', 'cgHeightMm'],
 };
 
 const GT3_992: PageCar = {
@@ -53,10 +58,10 @@ const GT3_992: PageCar = {
   design: figuresDesign({
     car: 'porsche-911-gt3-992',
     massKg: 1435 + DRIVER_KG,
-    frontShare: 0.39,
+    frontShare: 0.395,
     cgHeightMm: null,
     wheelbaseMm: 2457,
-    trackMm: [1591, 1557],
+    trackMm: [1601, 1553],
     drive: 'rwd',
     tyres: ['255/35 ZR20', '315/30 ZR21'],
     layouts: ['double-wishbone', 'multilink'],
@@ -70,9 +75,10 @@ const GT3_992: PageCar = {
     'https://newsroom.porsche.com/en_US/2021/products/porsche-911-gt3-motorsport-technology-world-premiere-23656.html',
     'https://newsroom.porsche.com/en/press-kits/911-GT3/Chassis-and-dynamics.html',
     'https://en.wikipedia.org/wiki/Porsche_911_GT3',
+    'https://www.auto-motor-und-sport.de/test/porsche-911-gt3-992-nordschleife-supertest/technische-daten/',
+    'https://autos.yahoo.com/2022-porsche-911-gt3-leaves-220100613.html',
   ],
-  // The tracks are the 992 Carrera's (auto motor und sport), not the GT3's.
-  unverified: ['frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR'],
+  unverified: ['cgHeightMm'],
 };
 
 const CORVETTE: PageCar = {
@@ -82,8 +88,8 @@ const CORVETTE: PageCar = {
     t('Спереду й ззаду подвійні поперечні важелі різної довжини з кованого алюмінію.'),
     t('Ззаду гвинтові пружини на амортизаторах замість поперечної ресори, яку мали попередні Corvette. На Z06 адаптивні магнітні амортизатори стоять серійно.'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/Chevrolet_Corvette_(C8)'],
-  unverified: ['massKg', 'frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR'],
+  sources: ['https://en.wikipedia.org/wiki/Chevrolet_Corvette_(C8)', 'https://news.gm.com/home.detail.html/Pages/news/us/en/2021/oct/1026-corvette-z06.html'],
+  unverified: ['massKg', 'frontShare', 'cgHeightMm'],
 };
 
 const BRZ_ZD8: PageCar = {
@@ -92,7 +98,7 @@ const BRZ_ZD8: PageCar = {
     car: 'subaru-brz-zd8',
     massKg: 1270 + DRIVER_KG,
     frontShare: 0.53,
-    cgHeightMm: null,
+    cgHeightMm: 456,
     wheelbaseMm: 2575,
     trackMm: [1520, 1550],
     drive: 'rwd',
@@ -100,9 +106,16 @@ const BRZ_ZD8: PageCar = {
     layouts: ['macpherson', 'double-wishbone'],
   }),
   engineAt: 'front',
-  facts: [t('Спереду стійки Макферсон, ззаду подвійні поперечні важелі: сторінка показує задню вісь. Те саме шасі має Toyota GR86.')],
-  sources: ['https://en.wikipedia.org/wiki/Toyota_86'],
-  unverified: ['frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size'],
+  facts: [
+    t('Спереду стійки Макферсон, ззаду подвійні поперечні важелі: сторінка показує задню вісь. Те саме шасі має Toyota GR86.'),
+    t('Опозитний двигун лежить низько, і центр мас теж: 17,95 дюйма (456 мм) над дорогою, за специфікацією Subaru на американське авто 2025 року.'),
+  ],
+  sources: [
+    'https://en.wikipedia.org/wiki/Toyota_86',
+    'https://autoexpert.com.au/s/MY22-Subaru-BRZ-Specs-2022.pdf',
+    'https://s3.amazonaws.com/subarumedia.iconicweb.com/mediasite/specs/2025_BRZ_Specs_-_FINAL.pdf',
+  ],
+  unverified: ['frontShare'],
 };
 
 export const DOUBLE_WISHBONE_PAGE: SuspensionPage = {

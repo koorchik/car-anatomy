@@ -184,7 +184,7 @@ describe('the cars of one layout', () => {
   it('are two chips with the name, the years and the address of each', () => {
     const { variants } = nav('#/drivetrains/mr');
     expect(variants!.list).toEqual([
-      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2023', current: true },
+      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2024', current: true },
       { href: `#/drivetrains/mr/${other}`, title: 'BMW M3 (E30), 1986–1989', current: false },
     ]);
   });
@@ -256,7 +256,7 @@ describe('the article', () => {
     for (const { car } of DRIVE_LAYOUTS) expect(html.split(carById(car)!.name).length - 1, car).toBe(2);
     expect(html).toContain('Підручникові числа: μ поверхні однаковий для всіх шин');
     // The 718 GT4 on a dry road, at its own height of 0.47 m (the research's table takes 0.52 m for every car).
-    for (const cell of ['0,37', '0,69', '0,64', '0,25']) expect(html).toContain(`>${cell}</td>`);
+    for (const cell of ['0,36', '0,70', '0,62', '0,24']) expect(html).toContain(`>${cell}</td>`);
   });
 });
 

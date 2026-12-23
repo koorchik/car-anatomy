@@ -7,10 +7,14 @@ export const SUSPENSION_MULTILINK_EN: Record<string, string> = {
   'NHTSA зважила й виміряла 190 1987 року: 1302 кг, 54,4 % ваги спереду, центр мас на висоті 0,559 м.':
     'NHTSA weighed and measured a 1987 190: 1302 kg, 54.4 % of the weight in front, the center of gravity 0.559 m up.',
   'Спереду стійка Макферсон із подвійним шарніром унизу, ззаду п’ять тяг, важелі алюмінієві.': 'A MacPherson strut with a double-joint lower arm in front, five links at the rear, aluminum arms.',
+  'Car and Driver виміряв висоту центра мас: 19,5 дюйма (495 мм). Розподіл ваги 50:50 заявляє сама Toyota, і це округлена цифра.':
+    'Car and Driver measured the height of the center of gravity: 19.5 inches (495 mm). The 50:50 weight split is Toyota’s own claim, a rounded figure.',
   'Ззаду «модульна спортивна» багаторичажна вісь вагою 49 кг: поздовжній важіль і три поперечні тяги — нижня, на яку спирається пружина, верхня й тяга сходження. Тяг тут чотири, а сторінка показує типову п’ятиважільну геометрію.':
     'At the rear, the “modular performance” multi-link axle, 49 kg: a trailing link and three transverse links (the lower one the spring sits on, the upper one and the toe link). That is four links; the page shows the typical five-link geometry.',
   'Версії слабші за 90 кВт мають іншу задню вісь вагою 38 кг: поперечний профіль, що працює на скручування, тобто скручувану балку. Тож одна модель авто їздить на двох різних задніх підвісках.':
     'Versions under 90 kW get another rear axle, 38 kg: a transverse profile that works in torsion, that is a twist beam. So one model rides on two different rear suspensions.',
+  'ADAC зважив п’ятидверний Golf 2.0 TDI Highline разом з опціями: 1385 кг.':
+    'ADAC weighed the five-door Golf 2.0 TDI Highline with its options: 1385 kg.',
   'Ззаду нова для Type R багаторичажна вісь: верхні, нижні й поздовжні важелі — жорсткі деталі, зроблені лише для цього авто.':
     'At the rear, a multi-link axle new to the Type R: the upper, lower and trailing arms are stiff parts made for this car alone.',
   'За словами Honda, ця вісь робить авто стійкішим на гальмуванні й зменшує загальний крен кузова, а разом із нижчим центром мас і ширшою колією дає змогу гальмувати пізніше й проходити повороти швидше.':

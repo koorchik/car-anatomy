@@ -219,7 +219,8 @@ describe('demonstration 14 after the move', () => {
     near(forces.high, 16768.6975503697);
     near(forces.low!, 41720.51950531981);
     const limits = (id: string) => (['open', 'locked', 'torsen'] as const).map((mode) => iceLimitGrade(buildAwdDrive(id), mode)!);
-    [0.04873941020724976, 0.5610238702787391, 0.2620755465021704].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
+    // The GR Yaris on the 2560 mm wheelbase of Toyota's brochure (2558 until stage F2).
+    [0.04874002736861054, 0.5609362136070204, 0.26209184291796533].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
     [0.08053789006027828, 0.44635434494526055, 0.20360306979537704].forEach((v, i) => near(limits(LAND_CRUISER)[i]!, v));
   });
 
@@ -232,7 +233,7 @@ describe('demonstration 14 after the move', () => {
     [2, 17.9, 'блокування (верхній рівень DCCD): їде вгору, 16,6 км/год, задній вал 184 Н·м; Torsen 50:50, TBR 4: їде вгору, 6,9 км/год, задній вал 197 Н·м. Зараз: муфта підключення.',
       (r) => [[r.v, 4.587046068861819], [r.couplingNm, 107.01922503689138], [r.rearShaftNm, 115.0562051546595]]],
     [3, 7.9, 'міжосьовий вільний: колеса на землі тягнуть 0 Н, 0,0 км/год. Зараз: міжосьовий заблокований.', (r) => [[r.v, 0], [r.omega[0], 29.536347533299477]]],
-    [4, 15.9, 'прямий діапазон: 17,9 км/год. Зараз: знижений діапазон.', (r) => [[r.v, 1.995280636880427], [r.rearShaftNm, 295.2377030581982]]],
+    [4, 15.9, 'прямий діапазон: 17,9 км/год. Зараз: знижений діапазон.', (r) => [[r.v, 1.9952671778959634], [r.rearShaftNm, 295.3483284665996]]],
   ])('step %i runs as it did', (index, seconds, said, figures) => {
     const { rig, line } = run(index, seconds);
     for (const [now, before] of figures(rig.readings())) near(now, before);

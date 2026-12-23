@@ -262,16 +262,16 @@ describe('the full dash in the car', () => {
     expect(text).not.toContain(cd.gears[0]!.ratio.toFixed(3).replace('.', ','));
   });
 
-  it('demonstration 3 on the E30: 1→2 at 6750 rpm drops the engine to 6750·2.404/3.717 ≈ 4366, as the model drives it', () => {
+  it('demonstration 3 on the E30: 1→2 at 6750 rpm drops the engine to 6750·2.403/3.717 ≈ 4364, as the model drives it', () => {
     const cd = buildCarDrive(CAR);
     const [first, second] = cd.gears;
     expect(first!.ratio).toBeCloseTo(3.717, 2);
-    expect(second!.ratio).toBeCloseTo(2.404, 2);
+    expect(second!.ratio).toBeCloseTo(2.403, 2);
     expect(SHIFT_DEMO_RPM).toBe(6750);
-    expect(shiftDrop(6750, 3.717, 2.404)).toBeCloseTo(4366, 0);
-    // The text works the sum out on the ratios it prints, so the visitor can check it: 6 750 · 2,404/3,717 ≈ 4 366.
+    expect(shiftDrop(6750, 3.717, 2.403)).toBeCloseTo(4364, 0);
+    // The text works the sum out on the ratios it prints, so the visitor can check it: 6 750 · 2,403/3,717 ≈ 4 364.
     const text = shiftingDemo(cd).steps[0]!.text.replace(/\s/g, '');
-    expect(text).toContain('6750·2,404/3,717≈4366');
+    expect(text).toContain('6750·2,403/3,717≈4364');
     const { done, result, r } = runDemoStep((c) => shiftingDemo(c), 0);
     expect(done).toBe(true);
     expect(r.sim.state).toBe('running');
@@ -280,7 +280,7 @@ describe('the full dash in the car', () => {
     const [before, , expected, after] = (result.replace(/[\s\u202f\u00a0]/g, '').match(/\d+(?:,\d+)?/g) ?? []).filter((x) => !x.includes(',')).map(Number);
     expect(before!).toBeGreaterThanOrEqual(6750);
     expect(before!).toBeLessThan(7100);
-    expect(expected!).toBeCloseTo(shiftDrop(before!, 3.717, 2.404), -1);
+    expect(expected!).toBeCloseTo(shiftDrop(before!, 3.717, 2.403), -1);
     expect(Math.abs(after! - expected!) / expected!).toBeLessThan(0.05);
   }, 120_000);
 
