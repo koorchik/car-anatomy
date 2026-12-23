@@ -59,7 +59,6 @@ const DRIVE_PROBLEM = {
   donor: () => t('Поїхати можна лише на авто, яке є в огляді: для цього донора ще немає 3D-моделі.'),
   chassis: () => t('Поїхати не можна: для шасі цього донора ще немає моделі підвіски.'),
   gearbox: () => t('Поїхати не можна: водій прямої ще не вміє перемикати таку коробку.'),
-  driveline: () => t('Поїхати не можна: муфтами окремих коліс модель авто ще не керує. Цифри рахуються.'),
 } as const;
 
 /** The shell's phone width (src/shell/app.ts): at or below it the panels are sheets with their own buttons. */

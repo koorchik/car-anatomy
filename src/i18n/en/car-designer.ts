@@ -249,6 +249,5 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   // "Drive" (stage C6a): why the build cannot go on the straight.
   'Поїхати можна лише на авто, яке є в огляді: для цього донора ще немає 3D-моделі.': 'Only a car the overview shows can drive: this donor has no 3D model yet.',
   'Поїхати не можна: для шасі цього донора ще немає моделі підвіски.': 'It cannot drive: this donor\'s chassis has no suspension model yet.',
-  'Поїхати не можна: муфтами окремих коліс модель авто ще не керує. Цифри рахуються.': 'It cannot drive: the car model does not control clutches for each wheel yet. The figures are worked out all the same.',
   'Поїхати не можна: водій прямої ще не вміє перемикати таку коробку.': 'It cannot drive: the straight\'s driver cannot shift this transmission yet.',
 };
