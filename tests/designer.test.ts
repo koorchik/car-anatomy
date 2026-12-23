@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ENGINES } from '../src/data/engines.ts';
 import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
 import { cylinderChoices, idealRotaryCompression, minRodLength, paramRange, resolveDesign, safeCounterweight, type NumericKey } from '../src/designer/constraints.ts';
@@ -275,6 +275,29 @@ describe('crank table', () => {
     at(16, 45);
     const off = at(16, 46);
     for (const gap of firingFromCrank(off, off.throws).intervals) expect(gap).toBeCloseTo(45, 6);
+  });
+
+  // The search keeps its answers, so each of these is asked in a fresh copy of the module, as after a reload.
+  it('a link opens with the crank its author saw, whatever sliders were moved on the way to it', async () => {
+    const fresh = async () => {
+      vi.resetModules();
+      const { resolveDesign: resolve } = await import('../src/designer/constraints.ts');
+      return (over: Partial<Design>): Design => resolve({ ...DEFAULT_DESIGN, throws: [], crankPreset: 'even', layout: 'vee', ...over });
+    };
+    for (const cylinders of [6, 10, 12]) {
+      const paths: Array<Array<Partial<Design>>> = [
+        [{ veeAngle: 88 }, { veeAngle: 90 }, { veeAngle: 92 }],
+        [{ veeAngle: 58 }, { veeAngle: 62 }],
+        [{ veeAngle: 90 }, { veeAngle: 90, stroke: 98 }],
+        [{ veeAngle: 60, bore: 70 }, { veeAngle: 60, rodLength: 190, stroke: 70 }],
+      ];
+      for (const path of paths) {
+        const session = await fresh();
+        const seen = path.map((over) => session({ cylinders, ...over })).at(-1)!;
+        const link = (await fresh())({ cylinders, ...path.at(-1)! });
+        expect(link.throws, `V${cylinders} ${JSON.stringify(path)}`).toEqual(seen.throws);
+      }
+    }
   });
 
   it('up to eight cylinders no firing order shakes less than the preset, even where a climb by swaps gets stuck', () => {
