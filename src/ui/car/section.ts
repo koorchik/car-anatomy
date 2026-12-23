@@ -385,8 +385,8 @@ export class CarSection implements Section {
       }
       if (ticket !== this.liftTicket || !this.shown) return;
       const { perf } = built;
-      const own = !m.isReadyCar(choice);
-      this.build = own ? (modes) => m.buildTitle(perf, modes, (target) => this.ctx.router.push(target)) : null;
+      const title = m.isReadyCar(choice) ? null : (modes: PageMode[]) => m.buildTitle(perf, modes, (target) => this.ctx.router.push(target));
+      this.build = title;
       // The build's donor, and a build with another engine than its donor's drives that engine in the 3D too.
       // A ready car is the overview's own model; a build is drawn as the car builder draws it (driveAssembly).
       this.showCar(built.perf.donor.id, choice.kind === 'car' ? undefined : m.driveAssembly(built.perf));
@@ -394,7 +394,7 @@ export class CarSection implements Section {
       drive.enter(this.model!, built, choice, fell, this.driveRoad);
       this.publishTitle();
       this.afterLift();
-      if (own) void m.showBuildArticle(this.$('car-build'), perf, () => ticket === this.liftTicket);
+      if (title) void m.showBuildArticle(this.$('car-build'), perf, () => this.build === title);
     })();
   }
 
@@ -482,7 +482,8 @@ export class CarSection implements Section {
   /**
    * What the page is, for the shell's TitleBlock: the car's name, the line under it, the car's modes as tabs (a mode
    * the car does not have stays in its place, inactive, with the reason) and the chips of its systems, which put a
-   * system in focus. A build on the road has its own title (build-title.ts). The lap has no focus, so no chips. The shell adds the cars' ItemNav, with the designer's link.
+   * system in focus. A build on the road has its own title (build-title.ts). The lap has no focus, so no
+   * chips. The shell adds the cars' ItemNav, with the designer's link.
    */
   private publishTitle(): void {
     const car = this.car;
