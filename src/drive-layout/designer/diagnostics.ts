@@ -1,0 +1,123 @@
+// What a design's figures say about it (stage V9a): findings with their numbers, by code. Nothing here forbids a
+// design; a fatal finding means the car as set does not do its job at all, and no driveline of the section's cars has
+// one (tests/drivetrain-designer.test.ts). The page has the words. No DOM, no text.
+
+import { TIGHT_TURN_RUN, CIRCLE_RUN } from '../k2-runs.ts';
+import type { AxleName } from '../../drivetrain/awd-car.ts';
+import { drives, hangsOnCoupling, hasCentreGears, hasDog, onAxle, twinClutchAxle } from './design.ts';
+import type { DrivelinePerformance } from './evaluate.ts';
+
+export type Severity = 'fatal' | 'warning' | 'note';
+
+export type FindingCode =
+  /** The driver's dog or a permanently shut clutch ties the axles on asphalt; `nm` at the wheels. */
+  | 'windup-dog' | 'windup-clutch'
+  /** An axle device that multiplies a wheel's torque has nothing to multiply once the wheel hangs in the air. */
+  | 'lifted-wheel'
+  /** The same between the axles. */
+  | 'lifted-axle'
+  /** An axle without a differential scrubs its tyres in every turn. */
+  | 'spool'
+  /** Two clutches without overspeed never push the outer wheel ahead; with too little of it they brake it in turns between two radii. */
+  | 'vectoring-no-overspeed' | 'vectoring-radius'
+  /** The clutches cannot carry the second axle's part of the start. */
+  | 'clutch-short'
+  /** A coupling geared like the other axle locks once it holds, and then the tyres set the split and not its capacity. */
+  | 'coupling-no-lead'
+  /** A coupling that slips for good at speed: heat, W, on the motorway. */
+  | 'coupling-heat'
+  /** The gears' split stands far from the share at which both axles reach their limit together. */
+  | 'split-far'
+  /** One driven wheel on ice stops the car on the level, or below a mild ramp. */
+  | 'ice-stuck' | 'ice-weak'
+  /** The engine in its lowest gear cannot move the car up a ramp. */
+  | 'no-pull';
+
+export interface Finding {
+  code: FindingCode;
+  severity: Severity;
+  /** The axle it is about, where one is. */
+  axle?: AxleName;
+  values: Readonly<Record<string, number>>;
+}
+
+/** Split off the ideal one that is worth a word, and one that costs a good part of the grip [our choices]. */
+const SPLIT_NOTE = 0.1;
+const SPLIT_WARNING = 0.2;
+/** Capacity short of the demand at the start by this much is worth a word. */
+const SHORT = 0.9;
+/** A preload under this leaves a lifted wheel's axle without drive, N·m [our choice: a twentieth of what moves a car]. */
+const PRELOAD_HELPS = 40;
+/** A lead smaller than this is taken up by the tyres' own slip [our choice: a road tyre slips 0.5 % under light drive]. */
+const LEAD = 0.004;
+/** Motorway speed, m/s, share of the clutch's capacity that holds there, and the heat a wet clutch pack sheds for good, W [estimates]. */
+const CRUISE_MS = 130 / 3.6;
+const CRUISE_SHARE = 0.1;
+const HEAT_W = 1500;
+/** Grades a car with one wheel on ice should climb, tan θ: a level road, a garage ramp's lip [our choices]. */
+const ICE_LEVEL = 0;
+const ICE_MILD = 0.04;
+/** The start on a hill every car is expected to make, as force over weight [the gearbox designer's 15 %]. */
+const PULL_G = 0.15;
+
+export function diagnoseDriveline(p: DrivelinePerformance): Finding[] {
+  const { design: d, car } = p;
+  const out: Finding[] = [];
+  const add = (code: FindingCode, severity: Severity, values: Record<string, number>, axle?: AxleName): void => {
+    out.push({ code, severity, values, ...(axle ? { axle } : {}) });
+  };
+  const axles = (['front', 'rear'] as const).filter((a) => drives(d, a));
+
+  if (p.pullG < PULL_G) add('no-pull', p.pullG <= car.roadLoad.a / (car.massKg * 9.81) ? 'fatal' : 'warning', { pull: p.pullG });
+
+  // The tight turn: a dog the driver may open is a warning about its use; one shut from the start, about the car.
+  if (p.windup.by === 'dog') {
+    add('windup-dog', hasDog(d) && d.dogEngaged ? 'warning' : 'note', { nm: p.windup.wheelNm, gap: p.windup.speedGap, radius: TIGHT_TURN_RUN.radiusM });
+  } else if (p.windup.by === 'clutch') add('windup-clutch', 'note', { nm: p.windup.wheelNm, gap: p.windup.speedGap, radius: TIGHT_TURN_RUN.radiusM });
+
+  // A wheel off the road carries nothing, and TBR times nothing is nothing.
+  for (const axle of axles) {
+    const device = onAxle(d, 'device', axle);
+    if (device === 'locked') add('spool', 'warning', {}, axle);
+    const biased = device === 'torsen' || device === 'helical' || device === 'plate';
+    if (biased && !d.edl && onAxle(d, 'preload', axle) < PRELOAD_HELPS) add('lifted-wheel', 'note', { preload: onAxle(d, 'preload', axle) }, axle);
+  }
+  if (hasCentreGears(d) && d.centreDevice === 'self-locking' && !d.centreLock && d.centreClutchNm === 0 && d.centrePreload < PRELOAD_HELPS && !d.edl) add('lifted-axle', 'note', { preload: d.centrePreload });
+
+  const twin = twinClutchAxle(d);
+  if (twin && p.vectoring?.dead) {
+    const { from, to } = p.vectoring.dead;
+    if (d.overspeed < LEAD) add('vectoring-no-overspeed', 'warning', { overspeed: d.overspeed }, twin);
+    else add('vectoring-radius', from < CIRCLE_RUN.radiusM && to > CIRCLE_RUN.radiusM ? 'warning' : 'note', { from, to, overspeed: d.overspeed }, twin);
+  } else if (p.vectoring?.kind === 'superposition' && p.vectoring.dead && p.vectoring.dead.to > TIGHT_TURN_RUN.radiusM) {
+    add('vectoring-radius', p.vectoring.dead.to > CIRCLE_RUN.radiusM ? 'warning' : 'note', { from: 0, to: p.vectoring.dead.to, overspeed: onAxle(d, 'stage', p.vectoring.axle) }, p.vectoring.axle);
+  }
+
+  if (p.clutch && p.clutch.capacityNm < SHORT * p.clutch.needNm) {
+    add('clutch-short', p.clutch.capacityNm < p.clutch.needNm / 2 ? 'warning' : 'note', { need: p.clutch.needNm, capacity: p.clutch.capacityNm, share: p.clutch.share, ideal: p.clutch.idealShare }, p.clutch.axle);
+  }
+  if (hangsOnCoupling(d) && d.couplingMode !== 'viscous') {
+    if (d.overspeed < LEAD) add('coupling-no-lead', 'note', { overspeed: d.overspeed });
+    const axle = d.primary === 'front' ? 'rear' : 'front';
+    const { finalDrive, hubRatio } = car.driveline[axle]!;
+    const heat = CRUISE_SHARE * d.couplingNm * d.overspeed * ((CRUISE_MS * finalDrive.ratio * (hubRatio ?? 1)) / car.radii[axle]);
+    if (heat > HEAT_W) add('coupling-heat', 'warning', { watts: heat, overspeed: d.overspeed });
+  }
+
+  // Free gears hold the tyres to their share; a lock or a self-locking centre lets it move, by the lock's own reach.
+  if (hasCentreGears(d)) {
+    const ideal = p.idealSplit.dry;
+    const reach = d.centreDevice === 'self-locking' ? (ideal > d.centreSplit ? d.lockPlus : d.lockMinus) : 0;
+    const off = Math.max(0, Math.abs(d.centreSplit - ideal) - reach);
+    if (off > SPLIT_NOTE) add('split-far', off > SPLIT_WARNING ? 'warning' : 'note', { split: d.centreSplit, ideal, snow: p.idealSplit.snow });
+  }
+
+  if (p.ice.grade <= ICE_LEVEL) add('ice-stuck', d.driven === 'both' ? 'warning' : 'note', { grade: p.ice.grade }, p.ice.axle);
+  else if (p.ice.grade < ICE_MILD) add('ice-weak', 'note', { grade: p.ice.grade }, p.ice.axle);
+
+  const order: Severity[] = ['fatal', 'warning', 'note'];
+  return out.sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
+}
+
+/** The worst of the findings, for the verdict; null: nothing to say. */
+export const worstOf = (findings: readonly Finding[]): Severity | null => findings[0]?.severity ?? null;
