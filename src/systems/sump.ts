@@ -3,7 +3,6 @@
 // physics all read it. Scene units (1 = 100 mm, so 1 unit³ = 1 litre), in the engine's own frame (kinematics.ts:
 // crank on Z, front +Z, Y up). Rules and their status: docs/lubrication-model.md.
 
-import * as THREE from 'three';
 import type { Engine } from '../engine/kinematics.ts';
 import { systemsOf, type SumpKind, type SystemsSpec } from '../engine/systems-spec.ts';
 import { Litres, Millimetres, SCENE_PER_MM, SceneUnits } from '../shared/units.ts';
@@ -77,6 +76,13 @@ export const SIDE_WELL_SHARE = 0.6;
 /** Longest well, in bores, and deepest before it spreads over the shelves (estimates). */
 export const WELL_BORES = 2.6;
 export const WELL_DEPTH_BORES = 1.3;
+/**
+ * Shallowest a well of that size may be, in bores, and the shortest it may then become, as a share of the pan
+ * (estimates). A maker who fills a long engine with little oil gathers it in a compact well; spread over half the pan
+ * it would run off the pickup at the first hard braking, which no production engine does on road tyres.
+ */
+export const WELL_SHALLOW_BORES = 1;
+export const WELL_LEAST_SHARE = 0.25;
 /** Track pan box round the pickup, as shares of the well, and how far its lid stands over the full level. */
 export const BOX_SHARE = { x: 0.7, z: 0.6 };
 export const BOX_LID = 15 * SCENE_PER_MM;
@@ -203,6 +209,8 @@ export function panShape(engine: Engine, systems: SystemsSpec, o: PanOptions = {
   const depthAt = (s: number): number => (panOilL - (1 - s) * area * shelfOil) / (s * area);
   const deepest = WELL_DEPTH_BORES * b;
   if (depthAt(share) > deepest) share = Math.min(1, Math.max(share, (panOilL - area * shelfOil) / (area * (deepest - shelfOil))));
+  const shallow = WELL_SHALLOW_BORES * b;
+  if (depthAt(share) < shallow) share = Math.min(share, Math.max(WELL_LEAST_SHARE, (panOilL - area * shelfOil) / (area * (shallow - shelfOil))));
   const well = wellRect(share);
   const hWell = Math.max(0.6 * b, depthAt(share));
   const yShelf = SceneUnits(yFull - shelfOil);
@@ -248,20 +256,6 @@ export function panDims(engine: Engine): PanDims {
   return { halfW: s.halfW, top: s.top, lip: s.lip, bottom: s.bottom, depth: s.depth, zMin: s.zMin, zMax: s.zMax, round: s.round, flat: s.flat };
 }
 
-export interface SumpLayout {
-  kind: SumpKind;
-  pan: PanDims;
-  shape: PanShape;
-  /** Where the pressure pump draws from: the pickup on a wet sump, the tank outlet on a dry one. */
-  pressureInlet: THREE.Vector3;
-  /** Pickups of the scavenge stages, one per stage. Empty on a wet sump. */
-  scavengePickups: THREE.Vector3[];
-  /** External tank, engine frame. Null on a wet sump and on an integrated dry sump. */
-  tank: { position: THREE.Vector3; radius: number; height: number } | null;
-  /** Oil level at rest, engine-frame y: full on a wet pan, a film on a dry one, whose oil is in the tank. */
-  levelY: number;
-}
-
 /** A dry sump's tank holds the oil not in the engine with this much room for foam (estimate). */
 export const TANK_ROOM = 1.3;
 /** Tank height over its radius. */
@@ -272,35 +266,4 @@ export function tankSize(engine: Engine, oilL: number): { radius: number; height
   const litres = Litres(TANK_ROOM * Math.max(0.5, oilL - fixedOilL(fourStrokeLitres(engine))));
   const radius = Math.cbrt(litres / (TANK_ASPECT * Math.PI));
   return { radius, height: TANK_ASPECT * radius, litres };
-}
-
-export function sumpLayout(engine: Engine, systems: SystemsSpec, o: PanOptions = {}): SumpLayout {
-  const shape = panShape(engine, systems, o);
-  const pan: PanDims = { halfW: shape.halfW, top: shape.top, lip: shape.lip, bottom: shape.bottom, depth: shape.depth, zMin: shape.zMin, zMax: shape.zMax, round: shape.round, flat: shape.flat };
-  if (shape.kind === 'dry' && !engine.isRotary) {
-    const t = tankSize(engine, o.oilL ?? systems.oilL);
-    // Beside the engine, clear of its heads, standing level with the pan's floor.
-    const bore = engine.spec.bore * SCENE_PER_MM;
-    const reach = Math.max(shape.halfW, ...engine.banks.map((k) => Math.abs(Math.sin((k.alpha * Math.PI) / 180)) * (engine.deck * SCENE_PER_MM + bore) + 0.6 * bore));
-    const position = new THREE.Vector3(reach + t.radius + 0.3, shape.yFloor + t.height / 2, (shape.zMin + shape.zMax) / 2);
-    return {
-      kind: shape.kind,
-      pan,
-      shape,
-      pressureInlet: position.clone().add(new THREE.Vector3(0, -t.height / 2, 0)),
-      scavengePickups: shape.scavenge.map((p) => new THREE.Vector3(p.x, shape.yFloor + SCAVENGE_BELL, p.z)),
-      tank: { position, radius: t.radius, height: t.height },
-      levelY: shape.yFloor + 0.08,
-    };
-  }
-  const pick = shape.pickup!;
-  return {
-    kind: shape.kind,
-    pan,
-    shape,
-    pressureInlet: new THREE.Vector3(pick.x, pick.y + pick.bell / 2, pick.z),
-    scavengePickups: [],
-    tank: null,
-    levelY: shape.yFull,
-  };
 }

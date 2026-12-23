@@ -1,6 +1,6 @@
-// The brake hydraulics (stage B4b): the systems of the brake records, and beside them a by-wire one, one without a
-// servo and the diagonal split, which no record has yet, so their numbers are only the stand's. The pedal is solved by
-// the core; the ABS cycle here is a plain one of the stand, the real control is the section's core.
+// The brake hydraulics (stage B4b): the systems of the brake records, and beside them a by-wire one and one
+// without a servo, which no record has yet, so their numbers are only the stand's. The pedal is solved by the core; the
+// ABS cycle here is a plain one of the stand, the real control is the section's core.
 
 import { Hydraulics, newHydraulicState, noFaults } from '../../src/brakes/hydraulics.ts';
 import type { Booster, BrakeSpec } from '../../src/brakes/spec.ts';

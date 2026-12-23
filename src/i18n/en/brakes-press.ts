@@ -28,10 +28,10 @@ export const BRAKES_PRESS_EN: Record<string, string> = {
   'контур підсилювача порожній': 'the booster’s circuit is empty',
   'підсилювач лише переднього контуру, ×{n}': 'booster of the front circuit only, ×{n}',
   'підсилювач лише першого контуру, ×{n}': 'booster of the first circuit only, ×{n}',
-  'передні колеса': 'the front wheels',
-  'задні колеса': 'the rear wheels',
-  'ліве переднє й праве заднє колесо': 'the front left and rear right wheels',
-  'праве переднє й ліве заднє колесо': 'the front right and rear left wheels',
+  'передні колеса': 'front wheels',
+  'задні колеса': 'rear wheels',
+  'ліве переднє й праве заднє колесо': 'front left and rear right wheels',
+  'праве переднє й ліве заднє колесо': 'front right and rear left wheels',
 
   // The legend (press-legend.ts)
   'Що намальовано': 'What is drawn',

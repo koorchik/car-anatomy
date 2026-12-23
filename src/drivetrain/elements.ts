@@ -87,7 +87,7 @@ export const dampingFor = (zeta: number, stiffness: number, j1: number, j2: numb
 
 /** The two masses the gearbox plan quotes the damper defaults on: the engine of KAIST and a disc ring, kg·m². */
 const REFERENCE_ENGINE = 0.2;
-const DISC_RING = 0.003;
+export const DISC_RING = 0.003;
 /** Damping ratio of a disc damper [estimate, gearbox plan]. */
 const DISC_ZETA = 0.1;
 
@@ -109,6 +109,17 @@ export const DISC_DAMPER: DamperDef = {
  * limits of the disc order). The ring with the facings is the damper's `inertia`.
  */
 export const DISC_HUB = 0.003;
+
+/** The outer diameter DISC_HUB and DISC_RING are estimated at, mm: dryClutch's. */
+export const DISC_REFERENCE_MM = 228;
+
+/**
+ * A whole dry clutch disc, hub and facings, kg·m²: with the clutch open all of it turns with the input shaft, so this
+ * is what a synchroniser brings to speed besides the gearbox. Discs of one build and thickness: the inertia goes with
+ * the fourth power of the diameter and with the number of discs [estimate at 228 mm: 0.003 + 0.003]. The solver keeps
+ * the facings on the engine's side of the clutch (docs/gearbox-model.md, the limits of the disc order).
+ */
+export const discInertia = (outerMm = DISC_REFERENCE_MM, discs = 1): number => (DISC_HUB + DISC_RING) * discs * (outerMm / DISC_REFERENCE_MM) ** 4;
 
 /** Dual-mass flywheel of KAIST (research §15.1): arc springs 215 N·m/rad, 10 N·m·s/rad, secondary 0.086 kg·m². */
 export const DMF_DAMPER: DamperDef = { kind: 'dmf', stiffness: 215, damping: 10, inertia: 0.086 };
@@ -160,6 +171,14 @@ export const ESTIMATED_SYNCHRO: SynchroDef = {
   dogTeeth: 36,
   travel: 8,
 };
+
+/**
+ * The same synchroniser for a box of this centre distance: the example's cone and chamfers sit in the E30's 76 mm box,
+ * and the rings follow the shafts, so their radii go with it [estimate].
+ */
+export const estimatedSynchro = (centreMm: number): SynchroDef => ({
+  ...ESTIMATED_SYNCHRO, coneRadius: (ESTIMATED_SYNCHRO.coneRadius * centreMm) / 76, chamferRadius: (ESTIMATED_SYNCHRO.chamferRadius * centreMm) / 76,
+});
 
 /** Specific heat of the cast-iron pressure plate, J/(kg·K) (gearbox plan). */
 const PLATE_HEAT = 460;

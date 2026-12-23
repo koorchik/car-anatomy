@@ -4,8 +4,13 @@
 import { derivedOilL } from '../systems/oil-capacity.ts';
 import type { EngineSpec } from './spec.ts';
 
+/**
+ * mechanical: continuous (K-Jetronic). mechanical-timed: an engine-driven metering pump sends each port its own shot
+ * (Bosch, Lucas). mechanical-direct: a diesel-like plunger pump with a line to an injector in every chamber and no rail
+ * (Mercedes M196 and M950).
+ */
 export type FuelSystem =
-  | 'carburettor' | 'mechanical' | 'port' | 'direct' | 'dual'
+  | 'carburettor' | 'mechanical' | 'mechanical-timed' | 'port' | 'direct' | 'dual' | 'mechanical-direct'
   | 'diesel-idi' | 'diesel-pump' | 'unit-injector' | 'common-rail';
 /** fan: air-cooled with a blower. ram: air-cooled by the airflow of riding. */
 export type Cooling = 'liquid' | 'fan' | 'ram';
@@ -23,22 +28,33 @@ export type SumpKind = 'wet' | 'baffled' | 'integrated-dry' | 'dry';
 export const SUMP_KINDS: readonly SumpKind[] = ['wet', 'baffled', 'integrated-dry', 'dry'];
 export type SuperchargerKind = 'roots' | 'centrifugal';
 
-export const FUEL_SYSTEMS: readonly FuelSystem[] = ['carburettor', 'mechanical', 'port', 'direct', 'dual', 'diesel-idi', 'diesel-pump', 'unit-injector', 'common-rail'];
+export const FUEL_SYSTEMS: readonly FuelSystem[] = ['carburettor', 'mechanical', 'mechanical-timed', 'port', 'direct', 'dual', 'mechanical-direct', 'diesel-idi', 'diesel-pump', 'unit-injector', 'common-rail'];
 export const COOLINGS: readonly Cooling[] = ['liquid', 'fan', 'ram'];
 export const OIL_COOLERS: readonly OilCooler[] = ['none', 'coolant', 'air'];
 export const IGNITIONS: readonly Ignition[] = ['coil-on-plug', 'wasted-spark', 'distributor'];
 export const OIL_PUMP_DRIVES: readonly OilPumpDrive[] = ['crank', 'chain', 'shaft'];
 
 export const isDieselSystem = (f: FuelSystem): boolean => f.startsWith('diesel') || f === 'unit-injector' || f === 'common-rail';
-export const hasPortInjectors = (f: FuelSystem): boolean => f === 'port' || f === 'dual' || f === 'mechanical';
-export const hasDirectInjectors = (f: FuelSystem): boolean => f === 'direct' || f === 'dual';
+export const hasPortInjectors = (f: FuelSystem): boolean => f === 'port' || f === 'dual' || f === 'mechanical' || f === 'mechanical-timed';
+export const hasDirectInjectors = (f: FuelSystem): boolean => hasPetrolRail(f) || f === 'mechanical-direct';
+/** Electronic direct injection: a pump on the cam keeps a rail under high pressure, and the injectors open on a signal. */
+export const hasPetrolRail = (f: FuelSystem): boolean => f === 'direct' || f === 'dual';
+
+/** What the power model computed over the speed range at full throttle: rpm ascending, one value of each per speed. */
+export interface BreathingCurve {
+  rpm: number[];
+  /** Volumetric efficiency relative to the manifold's own density. */
+  ve: number[];
+  /** Degrees the ignition computer had to retard against knock. */
+  retard: number[];
+}
 
 export interface SystemsSpec {
   fuelSystem: FuelSystem;
   cooling: Cooling;
   oilCooler: OilCooler;
   pistonJets: boolean;
-  /** Plugs per chamber: 0 on a diesel, 2 on a rotary (leading and trailing). */
+  /** Plugs per chamber: 0 on a diesel, usually 2 on a rotary (leading and trailing). */
   sparkPlugs: 0 | 1 | 2;
   /** Null on a diesel. */
   ignition: Ignition | null;
@@ -67,6 +83,10 @@ export interface SystemsSpec {
   lambda: number;
   /** Ignition relative to best timing, crank degrees, positive earlier. */
   ignitionOffset: number;
+  /** Highest rail pressure of a petrol direct injection, bar, where a source gives it. */
+  railMaxBar?: number;
+  /** Only where the power model has run anyway (the designer): the catalogue is built without it. */
+  breathing?: BreathingCurve;
 }
 
 /** Displacement as a four-stroke engine, litres: a rotor's chamber counts twice, as fourStrokeLitres does. */

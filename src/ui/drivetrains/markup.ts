@@ -7,14 +7,15 @@ import { carById } from '../../data/cars.ts';
 import { LAUNCH_LANES } from '../../drive-layout/launch-bound.ts';
 import { LAUNCH_RANGES, type LaunchNumber } from '../../drive-layout/launch-car.ts';
 import { t } from '../../i18n/t.ts';
-import { SURFACE_IDS } from '../../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS } from '../../vehicle/surface.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
-import { esc, surfaceName } from './words.ts';
+import { closedFormNote, esc, surfaceName } from './words.ts';
 
 const chip = (lane: string): string => `<i class="dl-chip" data-lane="${lane}" aria-hidden="true"></i>`;
 
 export const raceHtml = (): string => `<div class="dl-race" id="dl-race">
     <canvas id="dl-canvas" role="img"></canvas>
+    <p class="dl-model" id="dl-model" role="status"></p>
     <p class="dl-legend" id="dl-legend">
       <span><i class="dl-key dl-key-arrow" aria-hidden="true"></i>${t('тяга осі')}</span>
       <span><i class="dl-key dl-key-cap" aria-hidden="true"></i>${t('скільки тримають її шини')}</span>
@@ -43,7 +44,7 @@ export const settingsHtml = (): string => `<div class="panel-scroll dl-settings"
     </div>
     <div class="dl-ctl">
       <span class="dl-ctl-head"><span>${t('Дорога')}</span></span>
-      <div class="segmented dl-surface" id="dl-surface" role="group" aria-label="${t('Дорога')}">${SURFACE_IDS.map((s) => `<button type="button" data-v="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
+      <div class="segmented dl-surface" id="dl-surface" role="group" aria-label="${t('Дорога')}">${ROAD_SURFACE_IDS.map((s) => `<button type="button" data-v="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
     </div>
     ${slider('cgHeightM', t('Висота центра мас'))}
     ${slider('frontShare', t('Вага на передній осі'))}
@@ -64,6 +65,7 @@ export const resultsHtml = (): string => `<div class="panel-scroll dl-results" i
     <p class="dl-big"><b id="dl-ideal"></b> <span>${t('вперед : назад')}</span></p>
     <p id="dl-ideal-note"></p>
     <h3>${t('Доки веде повний')}</h3>
+    <p class="dl-note">${closedFormNote()}</p>
     <dl class="dl-speeds">
       <div><dt>${t('повний виходить на межу потужності')}</dt><dd id="dl-v-awd"></dd></div>
       <div><dt>${t('свій привід виходить на неї, і перевага зникає')}</dt><dd id="dl-v-own"></dd></div>
@@ -77,6 +79,6 @@ export const dashHtml = (): string => `${actionColumnHtml({ id: 'dl-action', lab
       <table class="dl-now-table"><tbody>${LAUNCH_LANES.map((lane) => `<tr data-lane="${lane}"><th scope="row">${chip(lane)}<span data-cell="name"></span></th><td><b data-cell="v">0</b><span class="dl-row-unit"> ${t('км/год')}</span></td><td data-cell="gap"></td></tr>`).join('')}</tbody></table>
     </section>
     <section class="dash-col dl-chart-col">
-      <h4>${t('Прискорення на межі шин і потужності')}</h4>
-      <canvas id="dl-chart" role="img" aria-label="${t('Прискорення чотирьох приводів залежно від швидкості: рівна ділянка тримається на шинах, спадна на потужності')}"></canvas>
+      <h4 id="dl-chart-title"></h4>
+      <canvas id="dl-chart" role="img"></canvas>
     </section>`;

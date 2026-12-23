@@ -10,7 +10,7 @@ import type { ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
 import type { InvariantPoints } from '../../suspension/evaluate.ts';
 import type { SteeringPerformance } from '../../suspension/evaluate-steering.ts';
 import type { ChassisCharacter, ChassisDiagnostic } from '../../suspension-designer/diagnostics.ts';
-import { type RollCentreCurve, type TravelCurves, type TurnCurves } from '../../suspension-designer/curves.ts';
+import { type RollCentreCurve, type TravelCurves, type TurnCurves, type UndersteerPart } from '../../suspension-designer/curves.ts';
 import { BarChart, fmt, LineChart, SERIES_COLORS, type LineSeries } from './charts.ts';
 
 const DEG = 180 / Math.PI;
@@ -22,7 +22,7 @@ export interface DesignCurves {
   response: Array<{ hz: number[]; bodyAcc: number[]; tyreForce: number[] }>;
   invariant: [InvariantPoints, InvariantPoints];
   turn: TurnCurves;
-  understeer: Array<{ id: 'tyres' | 'transfer' | 'camber' | 'rollSteer'; value: number }>;
+  understeer: Array<{ id: UndersteerPart; value: number }>;
 }
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
@@ -46,6 +46,7 @@ export function headlineRows(perf: ChassisPerformance, steering: SteeringPerform
     ['understeer', t('Недостатня поворотність'), `${t('{value}°/g', { value: fmt(perf.understeerPerG * DEG, 2) })}${critical}`],
     ['skidpad', t('Межа на скідпеді'), t('{value} g', { value: fmt(perf.skidpadAcc / G, 2) })],
     ['braking', t('Гальмівний шлях 100–0'), t('{value} м', { value: fmt(perf.brakingM, 1) })],
+    ['lock', t('Без ABS першою блокується'), t('{axle} на {value} g', { axle: perf.firstLock === 0 ? t('передня вісь') : t('задня вісь'), value: fmt(perf.lockAcc / G, 2) })],
     ['pitch', t('Тангаж на гальмах'), t('{value}°/g', { value: fmt(perf.pitchPerG * DEG, 2) })],
   ];
   if (steering) {
@@ -68,6 +69,7 @@ export class DesignerResults {
   readonly root = document.createElement('div');
   private readonly verdict = document.createElement('div');
   private readonly numbers = document.createElement('dl');
+  private readonly note = document.createElement('p');
   private readonly diagnoses = document.createElement('div');
   private readonly charts = document.createElement('div');
   private readonly camber = new LineChart(t('Розвал від ходу колеса, спереду й ззаду'));
@@ -86,6 +88,8 @@ export class DesignerResults {
     this.root.tabIndex = 0;
     this.verdict.className = 'sd-verdict';
     this.numbers.className = 'sd-numbers';
+    this.note.className = 'sd-card-note';
+    this.note.textContent = t('Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а склад шин на обох осях однаковий. Межу на скідпеді пораховано без опору шин у повороті, тож у сцені «Поворот на швидкості» те саме авто тримає здебільшого на 10–20 % менше. Гальмівний шлях — для ідеального ABS, розвалу коліс він не враховує. Обидві цифри — для порівняння дизайнів: з тестами журналів вони розходяться до 16 %, а напівсліки гальмують тут помітно коротше за справжні.');
     this.diagnoses.className = 'sd-diagnoses';
     this.diagnoses.id = 'sd-diagnoses';
     this.charts.className = 'sd-charts';
@@ -120,7 +124,7 @@ export class DesignerResults {
       this.card(t('Навантаження коліс'), t('Ліве колесо внутрішнє: лівий поворот. Колесо, що дійшло до нуля, відірвалося від дороги.'), this.loads).root,
       this.card(t('Розклад недостатньої поворотності'), t('З чого складається градієнт недостатньої поворотності: плюс — до недостатньої, мінус — до надмірної.'), this.understeer).root,
     );
-    this.root.append(head(t('Характер')), this.verdict, this.numbers, head(t('Діагнози')), this.diagnoses, head(t('Графіки')), this.charts);
+    this.root.append(head(t('Характер')), this.verdict, this.numbers, this.note, head(t('Діагнози')), this.diagnoses, head(t('Графіки')), this.charts);
   }
 
   private card(title: string, note: string, chart: LineChart | BarChart, extra?: HTMLElement): Card {
@@ -191,6 +195,8 @@ export class DesignerResults {
     const label: Record<DesignCurves['understeer'][number]['id'], string> = {
       tyres: t('Шини й розподіл ваги'),
       transfer: t('Перенесення ваги'),
+      aligning: t('Стабілізуючий момент шин'),
+      compliance: t('Податливість (ілюстративно)'),
       camber: t('Розвал на крені'),
       rollSteer: t('Підрулювання на крені'),
     };

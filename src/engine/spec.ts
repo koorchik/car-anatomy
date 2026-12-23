@@ -1,7 +1,7 @@
 // Declarative description of an engine. Everything the 3D model, the sound and
 // the charts need is derived from these fields (see kinematics.ts).
 
-import type { SystemsSpec } from './systems-spec.ts';
+import type { SuperchargerKind, SystemsSpec } from './systems-spec.ts';
 import type { VariableValves } from './valve-control.ts';
 
 export type Fuel = 'petrol' | 'diesel';
@@ -78,10 +78,11 @@ export interface EngineTuning {
   /** False when the engine can't sustain itself: the starter turns it and nothing happens. */
   catches?: boolean;
   intakeM?: number;
-  supercharger?: boolean;
+  /** Kind of the compressor the crank turns; false without one. */
+  supercharger?: SuperchargerKind | false;
+  /** Manifold pressure ratio the compressor gives at full load. */
+  boostRatio?: number;
   flywheelKg?: number;
-  /** Multiplies the visible shake, for balance shafts. */
-  vibrationGain?: number;
   counterweightMm?: number;
   /** Piston, pin, rings and a third of the rod of one cylinder, kg. Sizes the balance arrows. */
   reciprocatingKg?: number;

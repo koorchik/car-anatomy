@@ -12,6 +12,8 @@ import type { BrakeSpec } from '../src/brakes/spec.ts';
 import { DISC_LIMITS, DUCT_FACTOR, FITTED, heatBody } from '../src/brakes/thermal.ts';
 import { Kmh, Nm, PA_PER_BAR } from '../src/brakes/units.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
+import { idealFrontShare } from '../src/brakes/balance.ts';
+import { brakeCarOf } from '../src/data/brake-cars.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
 import { carById } from '../src/data/cars.ts';
@@ -54,7 +56,7 @@ const E30 = 'bmw-m3-e30';
 /** The stop from 100 km/h with every brake beyond the tyres and the ideal anti-lock: cold brakes, as the first stop is. */
 function firstStop(car: string, tyre: TyreId): number {
   const spec = rollSpec(catalogueEntry(car)!.design, car);
-  return brakingDistance(rollChassis({ ...spec, tyre }), 100 / 3.6);
+  return brakingDistance(rollChassis({ ...spec, tyre }), 100 / 3.6)!;
 }
 const gt4Stop = firstStop(GT4, 'semi');
 around('GT4 100–0, semi', 'auto motor und sport, 34.4 m', 'check', gt4Stop, 34.4, 0.1, 'm', 1);
@@ -62,14 +64,14 @@ around('GT4 100–0, semi', 'Auto Zeitung, cold, 33.9 m', 'check', gt4Stop, 33.9
 around('GT4 100–0, semi', 'Auto Zeitung, warm, 32.2 m', 'check', gt4Stop, 32.2, 0.1, 'm', 1);
 around('E30 100–0, street', 'auto motor und sport 2022, 39.5 m', 'check', firstStop(E30, 'street'), 39.5, 0.15, 'm', 1);
 later('Tesla 60–0 mph, street', 'Consumer Reports, 46.3 m', '39.4–53.2 m', 'B6a');
-rows.push({ what: 'LuAZ 100–0', source: 'no published figure', status: 'none', target: '–', model: 'shown without a factory figure' });
+rows.push({ what: 'LuAZ 80–0, 1360 kg', source: 'owner’s manual, 1989', status: 'none', target: '≤ 50.7 m', model: 'a norm, not a measurement; the model stops the car with its driver alone' });
 later('Ideal split, formula against FreeCar', 'the axle loads of the settled car', '1 %', 'B1a');
 
 // With the split the GT3's ideal curve gives at 1.25 g, the GT4 crosses its own at β − share over h/L.
 {
   const car = carById(GT4)!;
-  const critical = (0.655 - car.body.frontShare!) / (cgHeightOf(car).m / car.body.wheelbaseM);
-  figure("GT4 with the GT3's split, where the rear locks first", 'docs/research/brakes.md, 2', 'check', critical, 1.11, 1.15, 'g', 2);
+  const critical = (idealFrontShare(brakeCarOf(carById('porsche-911-gt3-991-2')!), 1.25) - car.body.frontShare!) / (cgHeightOf(car).m / car.body.wheelbaseM);
+  figure("GT4 with the GT3's split, where the rear locks first", 'docs/research/brakes.md, 2', 'check', critical, 1.03, 1.07, 'g', 2);
 }
 
 const at = new Map<number, { surface: number; fluid: number }>();

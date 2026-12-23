@@ -148,8 +148,8 @@ describe('undercut', () => {
 describe('centre distance', () => {
   it('the helix found for a centre distance gives that distance back', () => {
     const cases: Array<[number, number, number, number, number]> = [
-      [76, 2, 23, 45, 0],
-      [76, 2.25, 20, 38, 0],
+      [76, 2.25, 23, 38, 0],
+      [76, 2.5, 16, 36, 0],
       [85, 2.5, 19, 43, 0],
       [85, 2.5, 19, 43, 0.3],
       [70, 2, 17, 44, -0.2],

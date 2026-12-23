@@ -7,6 +7,7 @@ import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { assessReliability } from '../src/designer/reliability.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
+import { FIELD_NAMES } from '../src/ui/article.ts';
 import { render, rmsDb } from '../scripts/render-audio.ts';
 
 const all = CATALOGUE.flatMap((entry) => (ENGINE_VARIANTS[entry.id]?.variants ?? []).map((variant) => ({ entry, variant, id: `${entry.id}/${variant.id}` })));
@@ -32,6 +33,17 @@ describe('real engines of each layout', () => {
       expect(variant.note.length).toBeGreaterThan(20);
       expect(variant.sources.length).toBeGreaterThan(0);
       expect(variant.powerHp).toBeGreaterThan(0);
+    }
+  });
+
+  // The article leaves out a field it has no words for, so an estimate would pass for a published figure.
+  it('has words for every field it could not verify', () => {
+    for (const page of Object.values(ENGINE_VARIANTS)) {
+      for (const facts of [page.base, ...page.variants]) {
+        // 'note' is about the text itself, not a figure in it.
+        const nameless = facts.unverified.filter((field) => field !== 'note' && !FIELD_NAMES[field]);
+        expect(nameless, facts.name).toEqual([]);
+      }
     }
   });
 

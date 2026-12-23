@@ -7,6 +7,7 @@
 
 import { VALVE } from '../../brakes/control.ts';
 import type { StopRecord } from '../../brakes/runs/stop-record.ts';
+import { brakeTyresOf } from '../../data/brake-cars.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { wheelSizeOf } from '../../data/brake-wheels.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -14,9 +15,11 @@ import { t } from '../../i18n/t.ts';
 import { AbsCornerModel, type AbsFrame } from '../../scene/brakes/abs-corner.ts';
 import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
+import { SURFACE_IDS, SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../../vehicle/surface.ts';
+import { tyreGrip } from '../../brakes/grip.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import { outerDiameterM } from '../../vehicle/tyre-size.ts';
-import { staticWheelLoadN, tyreFor, type Tyre } from '../../vehicle/tyre.ts';
+import { staticWheelLoadN, type Tyre } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { SlipChart, slipChartHtml, TraceChart, traceHtml } from './abs-chart.ts';
@@ -242,10 +245,10 @@ export class AbsScene implements SceneBody {
   private take(setup: AbsSetup, anew: boolean): void {
     const before = anew ? null : this.setup;
     this.setup = setup;
-    this.tyre = tyreFor(this.host.car, setup.tyre);
+    this.tyre = brakeTyresOf(this.host.car, setup.tyre)[setup.absWheel === 'front' ? 0 : 1];
     this.showModel();
     this.model!.setSurface(setup.surface);
-    this.slip.show(this.tyre, SURFACE_MU[setup.surface], staticWheelLoadN(this.host.car));
+    this.slip.show(this.tyre, SURFACE_MU[setup.surface], staticWheelLoadN(this.host.car), SURFACE_PLOUGH[setup.surface]);
     const same = before && before.absKmh === setup.absKmh && before.tyre === setup.tyre && before.surface === setup.surface;
     // Another wheel or the other car of the same two stops: a stop the slider has asked for is still to come.
     if (same) this.showRecord(true);
@@ -337,7 +340,7 @@ export class AbsScene implements SceneBody {
     const wheel = WHEEL[setup.absWheel];
     const at = Math.min(clock.t, play.duration);
     const moment = play.at(at);
-    const frame = play.frame(at, wheel, this.tyre, SURFACE_MU[setup.surface], this.size, this.frameOut);
+    const frame = play.frame(at, wheel, this.tyre, SURFACE_MU[setup.surface], this.size, this.frameOut, SURFACE_PLOUGH[setup.surface]);
     model.update(frame);
     this.labels.place(model.group, model.spots, host.ctx.stage.camera, model.showsForces);
     this.labels.write(frame.valve === VALVE.open || frame.valve === VALVE.build, frame.valve === VALVE.dump, play.pumping(at));
@@ -399,8 +402,11 @@ export class AbsScene implements SceneBody {
     put('brk-a-kmh-note', t('на цій дорозі показуємо щонайбільше {n} км/год', { n: num(kmhMax(setup.surface)) }));
     put('brk-a-abs-note', setup.abs ? t('смуга над кнопками показує й друге авто, без ABS') : t('зблизька видно авто без ABS, а з ABS — у смузі над кнопками'));
     put('brk-a-wheel-note', t('праве колесо; авто їде праворуч'));
-    put('brk-a-surface-note', t('зчеплення {n} % від сухого асфальту', { n: pct(SURFACE_MU[setup.surface]) }));
-    put('brk-a-tyre-note', t('на сухому μ {n}: спільне число сайту для таких шин', { n: num(this.tyre.mu, 2) }));
+    const { slideMu } = tyreGrip(this.host.car, setup.tyre, setup.surface);
+    put('brk-a-surface-note', SURFACE_PLOUGH[setup.surface] > 0
+      ? t('шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}', { n: num(TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * SURFACE_MU[setup.surface], 2), locked: num(slideMu, 2) })
+      : t('зчеплення {n} % від сухого асфальту', { n: pct(SURFACE_MU[setup.surface]) }));
+    put('brk-a-tyre-note', t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre], 2) }));
     setSegment(host.el('brk-a-abs'), setup.abs ? 'on' : 'off');
     setSegment(host.el('brk-a-wheel'), setup.absWheel);
     setSegment(host.el('brk-a-surface'), setup.surface);

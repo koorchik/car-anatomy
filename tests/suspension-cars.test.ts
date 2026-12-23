@@ -9,6 +9,7 @@ import { rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { G } from '../src/suspension/forces.ts';
 import { runSkidpad, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
 import { brakingDistance } from '../src/suspension/brake-turn.ts';
+import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { REAL_BRAKING, REAL_SKIDPADS } from './real-suspensions.ts';
 
 const skidpadG = (page: string, car: string): number => {
@@ -25,20 +26,17 @@ describe('skidpad against road tests', () => {
       expect((real.diameterFt * 0.3048) / 2).toBeCloseTo(SKIDPAD_RADIUS_M, 6);
     });
 
-    // The plan's band, ±10 %, is not met yet, and for a known reason rather than a gap in the skidpad: the street
-    // tyre's μ of 1.0 is itself taken from whole cars on skidpads (docs/vehicle-model.md, «Що вирішити до C3a»), so a
-    // four-wheel model on that tyre counts the load transfer twice and lands some 10 % low, as the lap's L2 does. This
-    // expectation fails today on purpose: when the μ question is settled (C3a) and the car comes within the band, vitest
-    // reports it, and `it.fails` becomes `it`.
-    it.fails(`${real.car}: within 10 % of ${real.g} g`, () => {
+    // The plan's band. The street tyre's μ of 1.0 is taken from whole cars on skidpads, so the tyre's peaks are raised
+    // until a typical car holds it (src/vehicle/car-tyre.ts); before that the load transfer counted twice.
+    it(`${real.car}: within 10 % of ${real.g} g`, () => {
       const g = models.get(real.car)!;
       expect(Math.abs(g / real.g - 1)).toBeLessThanOrEqual(0.1);
     });
 
-    it(`${real.car}: below the road test by no more than the doubled load transfer and the tyre's shape`, () => {
+    it(`${real.car}: below its tyre's μ by the drag of its tyres in the turn and the ramp, and not far below the road test`, () => {
       const g = models.get(real.car)!;
-      expect(g).toBeLessThan(real.g);
-      expect(g / real.g).toBeGreaterThan(0.8);
+      expect(g).toBeLessThan(TYRE_MU.street);
+      expect(g / real.g).toBeGreaterThan(0.85);
     });
   }
 });
@@ -49,7 +47,7 @@ describe('braking against road tests', () => {
       // Straight, every brake beyond the tyres and the anti-lock setting the deceleration (brake-turn.ts), the tyre of
       // the chassis; road tests count from the speed, as the model does, without the driver's reaction.
       const c = pageCar(suspensionPage(real.page)!, real.car)!;
-      const d = brakingDistance(rollChassis(rollSpec(c.design, real.car)), real.fromMs);
+      const d = brakingDistance(rollChassis(rollSpec(c.design, real.car)), real.fromMs)!;
       expect(Math.abs(d / real.distanceM - 1)).toBeLessThanOrEqual(0.15);
     });
   }

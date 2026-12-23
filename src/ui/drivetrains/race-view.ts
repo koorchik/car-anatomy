@@ -9,8 +9,10 @@
 import { G } from '../../vehicle/constants.ts';
 import { POWER } from '../../scene/palette.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
-import { LAUNCH_DISTANCE_M, launchAt, newLaunchMoment, type LaunchLane, type LaunchMoment } from '../../drive-layout/launch-bound.ts';
+import { LAUNCH_DISTANCE_M, newLaunchMoment, type LaunchLane, type LaunchMoment } from '../../drive-layout/launch-bound.ts';
+import { carById } from '../../data/cars.ts';
 import { outlineOf, type CarOutline } from '../../data/drive-layouts.ts';
+import type { RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { t } from '../../i18n/t.ts';
 import { parseTyreSize, outerDiameterM } from '../../vehicle/tyre-size.ts';
 import type { Race } from './race.ts';
@@ -31,6 +33,8 @@ export interface RaceMoment {
   t: number;
   words: Readonly<Record<LaunchLane, LaneWords>>;
   view: ViewMode;
+  /** The launches played, in the race's order of lanes. */
+  runs: RaceRuns;
 }
 
 /** The colours of the lanes, from the page's stylesheet: one for each drive, here, in the chart and in the tables. */
@@ -50,6 +54,8 @@ interface Colours {
 
 const FONT = "'Fira Sans', system-ui, sans-serif";
 const DISPLAY = "'Fira Sans Extra Condensed', 'Fira Sans', system-ui, sans-serif";
+/** The share of what an axle's tyres hold from which its arrow stands at the limit: the bound sits on it exactly, a driver keeps the wheels about it. */
+const AT_LIMIT = { bound: 0.999, full: 0.95 } as const;
 /** Below this width the lanes stand up, px, when the picture is tall enough to stand in. */
 const UPRIGHT_BELOW = 560;
 const UPRIGHT_FROM_HEIGHT = 260;
@@ -100,7 +106,7 @@ export class RaceView {
 
   draw(race: Race, at: RaceMoment): void {
     // A car over the strip stays as it crossed the line.
-    race.lanes.forEach((lane, i) => launchAt(race.car, lane.trace, race.setup.splitFront, Math.min(at.t, lane.trace.toDistanceS ?? at.t), this.moments[i]!));
+    at.runs.runs.forEach((run, i) => run.at(Math.min(at.t, run.to100MS ?? at.t), this.moments[i]!));
     if (this.width < 40 || this.height < 40) return;
     const g = this.g;
     g.clearRect(0, 0, this.width, this.height);
@@ -169,7 +175,7 @@ export class RaceView {
       g.translate(nose, y + textH + 2 + (scale * outline.widthM) / 2);
       this.car(race, lane.lane, m, outline, scale, barRoom, at, true);
       g.restore();
-      const gapText = this.finishText(race, i, at.t);
+      const gapText = this.finishText(at.runs, i, at.t);
       if (gapText) this.text(gapText, nose - scale * outline.lengthM - 12, y + textH + 2 + (scale * outline.widthM) / 2 + Math.min(24, laneH * 0.34) / 3, Math.min(24, laneH * 0.34), this.c.bone, 'right', 600, DISPLAY);
     });
   }
@@ -216,16 +222,16 @@ export class RaceView {
       g.rotate(-Math.PI / 2);
       this.car(race, lane.lane, m, outline, scale, barRoom, at, false);
       g.restore();
-      const gapText = this.finishText(race, i, at.t);
+      const gapText = this.finishText(at.runs, i, at.t);
       if (gapText) this.text(gapText, x + laneW / 2, nose + scale * outline.lengthM + 24, 20, this.c.bone, 'center', 600, DISPLAY);
     });
   }
 
   /** What a lane over the strip says: first, or how much later. */
-  private finishText(race: Race, i: number, time: number): string {
-    const s = race.lanes[i]!.trace.toDistanceS;
+  private finishText({ runs, firstS }: RaceRuns, i: number, time: number): string {
+    const s = runs[i]!.to100MS;
     if (s === null || time < s) return '';
-    const late = s - race.firstS;
+    const late = s - firstS;
     // A lane a few hundredths behind is not level with the first; one nearer than that is, as at the best split.
     return late < TIE_S ? t('перший') : t('{d} с', { d: signedGap(late) });
   }
@@ -322,8 +328,9 @@ export class RaceView {
     bar(rear, m.loadR, 1 - car.frontShare, -1);
     // The arrows of the thrust against what the tyres can carry.
     const perN = (scale * car.wheelbaseM) / this.arrowScaleN(race);
-    if (drivesFront) this.arrow(front, m.driveF * perN, m.capF * perN, half, m.onLimit && m.driveF >= m.capF * 0.999);
-    if (drivesRear) this.arrow(rear, m.driveR * perN, m.capR * perN, half, m.onLimit && m.driveR >= m.capR * 0.999);
+    const near = at.runs.full ? AT_LIMIT.full : AT_LIMIT.bound;
+    if (drivesFront) this.arrow(front, m.driveF * perN, m.capF * perN, half, m.onLimit && m.driveF >= m.capF * near);
+    if (drivesRear) this.arrow(rear, m.driveR * perN, m.capR * perN, half, m.onLimit && m.driveR >= m.capR * near);
   }
 
   private arrow(u: number, force: number, cap: number, half: number, atLimit: boolean): void {
@@ -404,7 +411,7 @@ export class RaceView {
   /** The engine where the car has it, and shafts to the axles this lane drives. */
   private driveline(race: Race, scale: number, front: number, rear: number, drivesFront: boolean, drivesRear: boolean): void {
     const g = this.g;
-    const { mount, body } = race.record;
+    const { mount, body } = carById(race.record.id)!;
     const across = mount.axis === 'transverse';
     const length = scale * (across ? 0.42 : 0.62);
     const width = scale * (across ? 0.72 : 0.5);

@@ -54,17 +54,66 @@ export const GAS_COLORS = {
   flame: '#ff8a3a',
 } as const;
 
+/**
+ * The gas inside a cylinder by its temperature, kelvin: blue while it is cold, as the intake stroke's, violet once
+ * compression has warmed it, red as the exhaust, orange to pale yellow as it burns. The violet keeps the charge ahead
+ * of a flame apart from the flame. The cylinder page's 3D and its legend.
+ */
+export const GAS_HEAT: ReadonlyArray<readonly [kelvin: number, color: string]> = [
+  [300, '#3d8fd6'],
+  [600, '#5a78dc'],
+  [900, '#8b5fd0'],
+  [1200, '#c2455c'],
+  [1600, '#ea5a1a'],
+  [2100, '#ff962c'],
+  [2600, '#ffd070'],
+];
+
+/** The rest of the charge lighting by itself: whiter and colder than the flame, so that the two are told apart. */
+export const KNOCK_FLASH = '#f3f6ff';
+
+/** Heat on its way out of the gas into the walls round it (the cylinder page), from its first glow to its strongest. */
+export const WALL_HEAT = { faint: '#ff5a1e', strong: '#ffc46a' } as const;
+
+/** The force of the gas on the piston (the cylinder page). */
+export const GAS_FORCE = '#ffffff';
+
 /** A part that failed (markDamaged), and a part past its limit (a bump stop squeezed hard, a joint over its angle). */
 export const DAMAGE = '#ff2a10';
 
+/** The push of the burning gas on a piston, an arrow over the engine: the flame's own yellow-white, so it reads as the gas's. */
+export const GAS_PUSH = '#ffe08a';
+/** The rim of an arrow that stands on metal as light as itself. */
+export const ARROW_RIM = '#3a1604';
+
+/**
+ * The five lanes of the comparison of tyres, in their order: the lane, its curve on the chart and its row in the tables.
+ * Told apart by every kind of colour vision on the site's dark ground; a lane keeps its colour whatever stands in it.
+ */
+export const TYRE_LANE = ['#b89736', '#25966a', '#0f92f7', '#d54d1d', '#af76bc'] as const;
+
 /** The gearbox's power path: warm orange, as bright as the share of the input power a mesh carries. */
 export const POWER = '#ea6a15';
+
+/**
+ * The way of the torque walked step by step (the pair of layouts, stage W6): the step lit now, the steps behind it, and
+ * the ones past a clutch or a dog that is not always closed: cold, for nothing may come through there.
+ */
+export const TORQUE_WAY = { now: '#ffe9a8', always: POWER, sometimes: '#4aa3df' } as const;
+
+/** An axle's share of a car's weight on the ground under it, on the bar of the whole weight (the pair of layouts). */
+export const PAIR_LOAD = { axle: '#4fd1b0', whole: '#33454d' } as const;
+/** The box an engine takes and its reach ahead of the front axle, on the same scene. */
+export const PAIR_ENGINE = '#a9cbff';
 
 /**
  * Electric power in a motor, as bright as its share of the motor's most: blue while the motor draws it, green while it
  * gives it back (regeneration). Not the power path's orange, which is torque on its way through shafts and gears.
  */
 export const MOTOR_POWER = { drive: '#3fa2ff', regen: '#35d96a' } as const;
+
+/** 'Who is first' on an electric car (stage V8d): the runs with the motors' own lag, with that of friction plates and of an electromagnetic coupling. */
+export const ACTUATOR_CHART = { motor: '#62c6ec', plates: '#f2c14e', coupling: '#ff8a5c' } as const;
 
 /**
  * The two halves of a dual-clutch box (gearbox plan, demonstration 11): the odd speeds with their clutch and shaft
@@ -141,6 +190,13 @@ export const BAR_STRIPE = '#f2c14e';
  *  travel scene's front view colours them (suspensions.css, .susp-fv-ic and .susp-fv-rc). */
 export const ROLL_CENTRE = { instant: '#b5e48c', roll: '#ffd25a', jack: '#ffffff' } as const;
 
+/**
+ * The beginner's route on the road (src/ui/how/road.ts): the push of the wheel on the road beside the road's push on
+ * the car, which is the tyre's yellow, and the light the wheel and the body draw behind them.
+ */
+export const ROAD_PUSH = '#62c6ec';
+export const LIGHT_TRACE = { wheel: SUSPENSION_FORCE.tyre, body: '#8fe8ff' } as const;
+
 /** The overlays' own white: arrows whose instances carry their colour, a sum. */
 export const OVERLAY_WHITE = '#ffffff';
 
@@ -190,6 +246,9 @@ export const DRIVE_OVERLAY = {
   heat: '#ff4a12',
   heatHot: '#ffd9a0',
 } as const;
+
+/** The charts of 'Who is first' (stage V7c): each axle, the car, and what the coupling's plates hold. */
+export const COUPLING_CHART = { front: '#62c6ec', rear: '#ffb36b', car: '#ece6d6', plates: '#8fe07a' } as const;
 
 /**
  * The torque-steer scene (drivetrains plan, stage V8a), on its charts and on the rack alike: the left and the right
@@ -304,8 +363,8 @@ export const HEAT_PAINT = [
   { celsius: 610, fresh: '#c9202b', turned: '#f1f0ea' },
 ] as const;
 
-/** What lies on the road of the brakes' scenes over the asphalt, by the surface chosen: the wet's dark sheen, snow, ice. */
-export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0' } as const;
+/** What lies on the road of the brakes' scenes over the asphalt, by the surface chosen: the wet's dark sheen, snow, ice, loose stones. */
+export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0', gravel: '#9a8f7e' } as const;
 
 /** The ways of two cars over a split road (src/scene/brakes/split-model.ts) and on its plan: this stop's, and the one it is laid beside. */
 export const SPLIT_TRACE = { now: '#ff7a1a', other: '#f4e9c8' } as const;
@@ -318,6 +377,12 @@ export const STOP_LAMP = '#ff3320';
 
 /** The most the tyre could give under the wheel now, behind the force it does give (src/scene/brakes/abs-corner.ts). */
 export const GRIP_LIMIT = '#ece6d6';
+
+/**
+ * A tread by its temperature against its type's window (src/scene/tyres/heat-colour.ts): each lighter than the one
+ * before, so that the three are told apart in greys and by an eye that mixes red and green.
+ */
+export const TYRE_HEAT = { cold: '#2448b8', working: '#178a4e', overheated: '#ff8248' } as const;
 
 /**
  * Who slows the car in the brakes' scene 'Regeneration', in its column, its chart, its arrows and its balls of energy: the

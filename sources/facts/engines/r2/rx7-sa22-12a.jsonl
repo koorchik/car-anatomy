@@ -1,0 +1,6 @@
+{"field":"design.compression","found":9.4,"unit":":1","doc":"fia/fia-homologation-5713-mazda-rx-7-sa22c-group-1-1979","quote":"Compression ratio 9.4","verdict":"confirms","was":9.4,"read":"2026-12-23","note":"Item 423 of the form. Japanese car, the SA22C “Custom (2+2)”."}
+{"field":"design.blockMaterial","found":"aluminium alloy rotor housing","doc":"fia/fia-homologation-5713-mazda-rx-7-sa22c-group-1-1979","quote":"Material of Rotor Housing Aluminum alloy","verdict":"confirms","was":"aluminium","read":"2026-12-23","note":"The side housings on the form are cast iron."}
+{"field":"design.fuelSystem","found":"carburettor","doc":"fia/fia-homologation-5713-mazda-rx-7-sa22c-group-1-1979","quote":"180) Number of carburettors 1; 181) Down draft; 182) NIKKI; 184) Number of mixture …","verdict":"confirms","was":"carburettor","read":"2026-12-23"}
+{"searched":["powerRpm","torqueNm","torqueRpm","design.rpmLimit","design.fuel"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"powerHp","found":130,"unit":"PS","doc":"encyclopedia/en-mazda-rx-7","quote":"12A Rotary engine produces 130 PS (96 kW). In March 1979 Mazda","verdict":"weak","was":130,"read":"2026-12-23"}

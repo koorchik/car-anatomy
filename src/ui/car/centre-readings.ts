@@ -34,6 +34,9 @@ export function shareOf(frontNm: number, rearNm: number): number | null {
 
 const RPM = 30 / Math.PI;
 
+/** A figure as the dash rounds it: an axle that all but stands and creeps back reads 0, not −0. */
+export const whole = (v: number): number => Math.round(v) + 0;
+
 export class CentreMeter {
   private readonly finals: readonly [number, number];
   private time = Number.NaN;

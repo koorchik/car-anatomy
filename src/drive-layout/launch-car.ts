@@ -5,7 +5,7 @@
 import { HP_PER_KW } from '../engine/torque-map.ts';
 import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { roadLoadCoeffs, roadLoadN } from '../vehicle/road-load.ts';
-import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS, SURFACE_MU, type RoadSurfaceId } from '../vehicle/surface.ts';
 import { longitudinalOf, tyreFor } from '../vehicle/tyre.ts';
 import type { LaunchCar, LaunchLane } from './launch-bound.ts';
 
@@ -17,7 +17,7 @@ export const DRIVE_EFFICIENCY = 0.9;
 
 /** What the visitor sets. Mass with the driver; splitFront is the front share the fixed centre holds. */
 export interface LaunchSetup {
-  surface: SurfaceId;
+  surface: RoadSurfaceId;
   massKg: number;
   frontShare: number;
   cgHeightM: number;
@@ -41,7 +41,7 @@ export function clampSetup(setup: LaunchSetup, factory: LaunchSetup): LaunchSetu
     return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : factory[key];
   };
   return {
-    surface: SURFACE_IDS.includes(setup.surface) ? setup.surface : factory.surface,
+    surface: ROAD_SURFACE_IDS.includes(setup.surface) ? setup.surface : factory.surface,
     massKg: number('massKg'),
     frontShare: number('frontShare'),
     cgHeightM: number('cgHeightM'),
@@ -49,8 +49,13 @@ export function clampSetup(setup: LaunchSetup, factory: LaunchSetup): LaunchSetu
   };
 }
 
-/** The lane that drives the car's own axles: an all-wheel drive is the fixed split. */
-export const ownLane = (car: Pick<CarBody, 'drive'>): LaunchLane => (car.drive === 'awd' ? 'split' : car.drive);
+/**
+ * The lane that drives the car's own axles: an all-wheel drive is the fixed split. `alone` is the axle a part-time drive
+ * goes on by itself on a road (roadAxleOf): that car's lane is the axle's. A split of 100:0 does not say it, since an
+ * on-demand car starts with its coupling closed.
+ */
+export const ownLane = (car: Pick<CarBody, 'drive'>, alone: 'front' | 'rear' | null = null): LaunchLane =>
+  car.drive !== 'awd' ? car.drive : alone === null ? 'split' : alone === 'front' ? 'fwd' : 'rwd';
 
 /** The car of a setup. Rolling resistance grows with the mass, drag does not. */
 export function launchCarOf(car: CarBody, powerHp: number, setup: LaunchSetup): LaunchCar {

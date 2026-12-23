@@ -12,13 +12,16 @@ import { t } from '../../i18n/t.ts';
 import type { BalanceModel } from '../../scene/brakes/balance-model.ts';
 import { SkidTrails } from '../../scene/brakes/skid-trails.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
+import type { AxleTyres } from '../../vehicle/car-tyre.ts';
 import { G } from '../../vehicle/constants.ts';
-import type { MfSet } from '../../vehicle/tyre-data.ts';
 import { lateralPeakN, longitudinalPeakN } from '../../vehicle/tyre.ts';
-import type { PeakSlip } from '../../drive-layout/overlay-frame.ts';
+import type { PeakSlip } from '../../vehicle/peak-slip.ts';
 import { StopClock } from './stop-clock.ts';
 import { StopRunner } from './stop-runner.ts';
 import { num } from './words.ts';
+
+/** The slips at which the tyres of the front and of the rear axle peak. */
+export type AxlePeaks = readonly [PeakSlip, PeakSlip];
 
 /** Two axles that lock within this many seconds locked together. */
 const TOGETHER_S = 0.35;
@@ -83,19 +86,21 @@ export class FlatOut {
   }
 
   /** The moment on the clock: the model, the state of the axles, and what the pedal asks of them. */
-  frame(model: BalanceModel, state: BalanceState, set: MfSet, surfaceMu: number, peak: PeakSlip, pitchPerG: number, fullG: number): void {
+  frame(model: BalanceModel, state: BalanceState, tyres: AxleTyres, surfaceMu: number, peaks: AxlePeaks, pitchPerG: number, fullG: number): void {
     const m = sampleStop(this.record!, this.clock.t, this.moment);
     const f = model.overlay;
     const going = m.u * m.u + m.v * m.v > 0.05;
     for (let i = 0; i < 4; i++) {
       const load = m.fz[i]!;
+      const axle = i < 2 ? 0 : 1;
+      const { set } = tyres[axle];
       f.fz[i] = load;
       f.fx[i] = going ? m.fx[i]! : 0;
       f.fy[i] = going ? m.fy[i]! : 0;
       f.dx[i] = load > 0 ? longitudinalPeakN(set, load, 0, surfaceMu) : 0;
       f.dy[i] = load > 0 ? lateralPeakN(set, load, 0, surfaceMu) : 0;
       f.kappa[i] = going ? m.slip[i]! : 0;
-      f.kappaPeak[i] = peak.at(load, surfaceMu);
+      f.kappaPeak[i] = peaks[axle].at(load, surfaceMu);
       // The record reads the slip of a crawling wheel at half a metre a second: standing is what tells there.
       f.locked[i] = going && (m.omega[i] === 0 || Math.abs(m.slip[i]!) > -STANDS_BELOW) ? 1 : 0;
       f.brakeW[i] = m.torqueNm[i]! * Math.abs(m.omega[i]!);
@@ -145,6 +150,9 @@ export interface FlatFacts {
   floored: boolean;
 }
 
+/** Turned further than this the car slides sideways, rad: one that goes over then goes over its side, not over its nose. */
+const BROADSIDE = Math.PI / 4;
+
 /** The caption of the event at a moment, s of the record: what has locked, what it does to the car, and the point on the chart. */
 export function flatCard(record: StopRecord, story: PanicStory, at: number, { above, faster, floored }: FlatFacts): StatusCardContent {
   const { frontAtS: front, rearAtS: rear, kind } = story;
@@ -155,6 +163,8 @@ export function flatCard(record: StopRecord, story: PanicStory, at: number, { ab
   if (at < record.brakeAtS) return card('info', t('Їдемо без ABS'), t('Зараз нога натисне на гальма, а електроніки, яка б її стримала, немає.'));
   if (at < (firstLock(story) ?? Infinity) && !done) return card('info', t('Гальмує'), t('Усі колеса ще котяться, і авто слухається керма.'));
   // Where a car goes over, its run ends: it has no distance to tell (stop.ts).
+  if (done && record.result.end === 'rollover' && Math.abs(yaw) > BROADSIDE)
+    return card('bad', t('Авто перекинулося'), t('Його розвернуло, і воно пішло боком. У моделі шини тримають убік більше, ніж дозволяє висота центра мас, тож гальмівного шляху немає.'));
   if (done && record.result.end === 'rollover') return card('bad', t('Авто перекинулося'), t('Шини тримають більше, ніж дозволяють коротка база й високий центр мас (його висота тут — оцінка). Тому гальмівного шляху немає.'));
   if (kind === 'none') return card('info', t('Жодна вісь не заблокувалася'), floored ? t('Шини тримають більше, ніж просять гальма.') : t('Авто спинилося раніше, ніж нога знайшла межу шин.'), metres);
   const rearFirst = rear !== null && (front === null || rear < front);

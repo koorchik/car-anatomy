@@ -104,7 +104,7 @@ export interface HeatResult {
   stops: StopFigures[];
   laps: LapFigures[];
   energy: HeatEnergy;
-  /** When the fluid of a front calliper was the hottest, and how hot. */
+  /** When the fluid was the hottest, at whichever axle, and how hot. */
   fluidAt: S;
   fluidMax: Celsius;
   /** When the car could no longer be held at the speed of a descent, for its brakes or for its tyres; null: it was. */

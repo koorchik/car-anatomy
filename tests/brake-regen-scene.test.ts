@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { REGEN_LEVEL_G } from '../src/brakes/blend.ts';
-import { REGEN } from '../src/data/regen-cars.ts';
+import { REGEN } from '../src/data/brake-regen.ts';
 import { blendDuration, newBlendMoment, sampleBlend, type BlendRecord } from '../src/brakes/runs/blend-record.ts';
 import { blendRunOf, type BlendRequest } from '../src/data/brake-blend.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
@@ -104,7 +104,8 @@ describe('the figures of the scene', () => {
     expect(handoverOf(stop({ ...town, soc: 1 }))).toBeNull();
     expect(handoverOf(stop({ ...town, mode: 'motor' }))).toBeNull();
     // On ice it is the road that gives way as the pads take over, and the words blame it, not the pump.
-    const ice: RegenSetup = { ...town, askG: 0.1, scheme: 'by-wire', surface: 'ice' };
+    // Just under what the ice holds, so the motors alone still do; the slider's 0.1 g is held to the end.
+    const ice: RegenSetup = { ...town, askG: 0.115, scheme: 'by-wire', surface: 'ice' };
     const slid = handoverOf(stop(ice))!;
     expect([own.slipping, wire.slipping, slid.slipping]).toEqual([false, false, true]);
     expect(slid.sag).toBeGreaterThan(wire.sag);

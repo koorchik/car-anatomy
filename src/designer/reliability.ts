@@ -8,8 +8,8 @@ import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { designBalance } from './diagnostics.ts';
 import { isRotary, isTurbo, type Design } from './design.ts';
-import { FUELS } from './fuels.ts';
-import { rodFailStress, rodStressAt, type Performance, type RpmPoint } from './physics.ts';
+import { FUELS, exhaustLimitC } from './fuels.ts';
+import { PISTON_SPEED_LIMIT, rodFailStress, rodStressAt, type Performance, type RpmPoint } from './physics.ts';
 import { SAFE_LOAD, SECONDS_AT_LIMIT, starvationLoad, type OilCondition } from './wear.ts';
 
 // The wear rates live in wear.ts, which has no text: the oil on track uses them without loading the limits' words.
@@ -46,7 +46,7 @@ export interface Reliability {
   lifeText: string;
   /** Up to here wear is negligible. */
   safeRpm: number;
-  /** Above this a rod or rotor lets go at once. */
+  /** Above this the rod, the piston or the rotor lets go at once: speedFailure says which. */
   failureRpm: number;
 }
 
@@ -127,7 +127,6 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
       part: 'piston',
       at: (rpm, throttle) => (nearest(points, rpm).peakPressureBar * (0.3 + 0.7 * throttle)) / pistonBar,
     });
-    const speedLimit = 30;
     const atLimit = points[points.length - 1]!;
     items.push({
       id: 'piston-speed',
@@ -136,7 +135,7 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
       fix: t('Менший хід або нижча межа обертів.'),
       failure: t('Заклинило поршень: кільця й оливна плівка не витримали такої швидкості.'),
       part: 'piston',
-      at: (rpm) => (2 * (d.stroke / 1000) * rpm) / 60 / speedLimit,
+      at: (rpm) => (2 * (d.stroke / 1000) * rpm) / 60 / PISTON_SPEED_LIMIT,
     });
     items.push({
       id: 'valve-float',
@@ -225,32 +224,35 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
     });
   }
 
-  const egtLoad = (celsius: number): number => (celsius - 300) / 900;
+  // At the limit the parts still last, but with nothing to spare: the load there is 0.9.
+  const longC = exhaustLimitC(diesel);
+  const egtLoad = (celsius: number): number => (0.9 * (celsius - 300)) / (longC - 300);
   const hottest = points.reduce((a, b) => (b.egtC > a.egtC ? b : a), points[0]!);
   items.push({
     id: 'exhaust-heat',
     name: t('Температура газів'),
     detail: rotary
       ? isTurbo(d)
-        ? t('До {temp} °C. Випускне вікно, колектор і турбіна живуть до приблизно 1200 °C.', { temp: n0(hottest.egtC) })
-        : t('До {temp} °C. Випускне вікно й колектор живуть до приблизно 1200 °C.', { temp: n0(hottest.egtC) })
+        ? t('До {temp} °C. Випускне вікно, колектор і турбіна довго терплять приблизно {limit} °C.', { temp: n0(hottest.egtC), limit: n0(longC) })
+        : t('До {temp} °C. Випускне вікно й колектор довго терплять приблизно {limit} °C.', { temp: n0(hottest.egtC), limit: n0(longC) })
       : isTurbo(d)
-        ? t('До {temp} °C. Випускні клапани і турбіна живуть до приблизно 1200 °C.', { temp: n0(hottest.egtC) })
-        : t('До {temp} °C. Випускні клапани живуть до приблизно 1200 °C.', { temp: n0(hottest.egtC) }),
-    fix: t('Багатша суміш, менший наддув.'),
+        ? t('До {temp} °C. Випускні клапани і турбіна довго терплять приблизно {limit} °C.', { temp: n0(hottest.egtC), limit: n0(longC) })
+        : t('До {temp} °C. Випускні клапани довго терплять приблизно {limit} °C.', { temp: n0(hottest.egtC), limit: n0(longC) }),
+    fix: diesel ? t('Бідніша суміш, менший наддув.') : t('Багатша суміш, менший наддув.'),
     failure: rotary ? t('Прогорів випускний колектор: гази були надто гарячими.') : t('Прогоріли випускні клапани: гази були надто гарячими.'),
     part: 'exhaust',
     at: (rpm, throttle) => egtLoad(nearest(points, rpm).egtC * (0.6 + 0.4 * throttle)),
   });
 
-  if (isTurbo(d)) {
+  // A Roots blower turns slowly and has no wheel to burst: its limit is heat and drive power, which diagnostics names.
+  if (isTurbo(d) || d.charger === 'centrifugal') {
     const ratio = 1 + d.boostBar;
     items.push({
       id: 'turbo',
-      name: t('Турбіна'),
+      name: isTurbo(d) ? t('Турбіна') : t('Відцентровий нагнітач'),
       detail: t('Ступінь підвищення тиску компресора {ratio} із приблизно 4,5 можливих для одного ступеня.', { ratio: n1(ratio) }),
       fix: t('Менший наддув.'),
-      failure: t('Розірвало колесо турбіни: воно перевищило граничні оберти.'),
+      failure: isTurbo(d) ? t('Розірвало колесо турбіни: воно перевищило граничні оберти.') : t('Розірвало колесо нагнітача: воно перевищило граничні оберти.'),
       part: 'turbo',
       at: (rpm, throttle) => ((1 + Math.max(0, nearest(points, rpm).boostBar)) / 4.5) * (0.4 + 0.6 * throttle),
     });
@@ -296,6 +298,12 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
     failureRpm: perf.failureRpm,
   };
 }
+
+/** What gives way at failureRpm: the part that speed alone brings to its limit first. */
+export const speedFailure = (reliability: Reliability): LimitItem =>
+  reliability.items
+    .filter((i) => ['rod-tension', 'piston-speed', 'rotor'].includes(i.id))
+    .reduce((a, b) => (b.at(reliability.failureRpm, 1) > a.at(reliability.failureRpm, 1) ? b : a));
 
 export interface WearStep {
   /** Share of the engine's life used per second, right now. */

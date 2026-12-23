@@ -48,7 +48,7 @@ import { peakTorque } from '../src/engine/torque-map.ts';
 import { RL } from '../src/vehicle/wheel-bus.ts';
 import { overallRatio } from '../src/drivetrain/awd.ts';
 import { awdWheelForceN, iceFrontLimitGrade } from '../src/drivetrain/awd-figures.ts';
-import { modalCore, type CarDrive } from '../src/drivetrain/car-model.ts';
+import { isDualClutch, modalCore, type CarDrive } from '../src/drivetrain/car-model.ts';
 import { dynamicRun, dynamicTopSpeed, quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
 import { AIR_DENSITY } from '../src/vehicle/constants.ts';
@@ -192,6 +192,10 @@ function printDrive(drive: DriveCar): void {
     const other: CarDrive = { ...cd, tyre: tyreAt(cd.tyre.id, staticWheelLoadN(car), mu) };
     console.log(`  with μ ${mu}: 0–100 km/h ${quasiStaticRun(other).zeroTo100S?.toFixed(2)} s (quasi-static)`);
   }
+  if (isDualClutch(cd.box)) {
+    console.log('shunt: not linearised for a dual-clutch box, whose two clutches share the launch clutch\'s place');
+    return;
+  }
   const bolted = buildCarDrive(drive.car, { propshaft: false });
   console.log('shunt, Hz (damping ratio): gear, rigid tyres, tyres at 3000 rpm, without the propshaft (tyres at 3000 rpm)');
   const mc = modalCore(cd);
@@ -231,13 +235,13 @@ function printLap(drive: DriveCar): void {
   const engine = engineById(car.engine);
   if (!engine) return;
   const design = designFromSpec(engine);
-  const hp = engineFacts(car.engine)?.powerHp ?? null;
+  const published = engineFacts(car.engine) ?? null;
   const real = vehicleSpec(car);
   const { carId: _, ...generic } = real;
   const tyre = car.tyre.id;
-  const realPt = lapPowertrain(design, hp, real);
-  const idealPt = lapPowertrain(design, hp, generic);
-  const withReal = lapFor(design, hp, real, tyre);
+  const realPt = lapPowertrain(design, published, real);
+  const idealPt = lapPowertrain(design, published, generic);
+  const withReal = lapFor(design, published, real, tyre);
   const withIdeal = transferLap(testTrack(), generic, TYRES[tyre], idealPt, gripChassisFor(car, TYRES[tyre]));
   const gears = (trace: LapTrace) => [...new Set(trace.gear)].sort().join('');
   const vmax = (trace: LapTrace) => (Math.max(...trace.v) * 3.6).toFixed(1);

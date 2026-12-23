@@ -1,6 +1,6 @@
 // A straight stop from any speed on the free car (src/suspension/free-car.ts): the driver sees, reacts, presses, and the
 // brakes, the electronics and the tyres do the rest. The pattern is brakingDistance (src/suspension/brake-turn.ts), which
-// stays the ideal: there an anti-lock that knows the true slip scales the torque smoothly, here pressures go through
+// stays the ideal: there an anti-lock that knows the true slip and the road scales the torque smoothly, here pressures go through
 // valves and a controller that knows only what a unit knows.
 //
 // One step: the foot's force gives a pressure at every wheel (Hydraulics), the unit's controllers and modulator make
@@ -19,17 +19,18 @@
 // Heat: a brake takes its torque times the wheel's speed, so a locked wheel heats no disc by itself; a tyre takes its
 // force times the speed at which it slides over the road. No DOM.
 
-import { BRAKE_RAMP_S, AntiLock } from '../../suspension/brake-turn.ts';
+import { AntiLock, BRAKE_RAMP_S } from '../../suspension/brake-turn.ts';
 import { ROLLOVER_RAD } from '../../suspension/chassis-sim.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import { FreeCar } from '../../suspension/free-car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import { inclinationOf, lateralPeakN, longitudinalPeakN, type Tyre } from '../../vehicle/tyre.ts';
-import { WHEELS } from '../../vehicle/wheel-bus.ts';
+import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
 import { wheelEnergy } from '../../vehicle/wheel.ts';
 import { BrakeUnit, newSensorReadings, VALVE, type BrakeController, type UnitCar } from '../control.ts';
 import { newHydraulicState, type Hydraulics } from '../hydraulics.ts';
+import { PEDAL_MAX } from '../pedal.ts';
 import type { J, M, Ms, N, Rad, RadS, S } from '../units.ts';
 import type { WheelBrakes } from '../wheel-brakes.ts';
 import { readSensors, unitCarOf } from './free-car-unit.ts';
@@ -37,19 +38,18 @@ import type { WheelPlaces } from './mu-split.ts';
 import { surfacesUnder, type SplitRoad } from './split-road.ts';
 import { STOP_CAR, STOP_STRIDE, STOP_WHEEL, type StopEnd, type StopRecord, type StopResult } from './stop-record.ts';
 
-/** The step of the run: short enough for the tyre's slip under a valve that opens and shuts, s. */
+/** The step of the run: short enough for the tyre's slip under a valve that opens and shuts, s. @source brakes/numerics */
 export const STOP_STEP_S = 1 / 3000;
-/** Steps between two samples of the record: 5 ms. */
+/** Steps between two samples of the record: 5 ms. @source brakes/numerics */
 const STEPS_PER_SAMPLE = 15;
-/** The most a test's driver presses, N (FMVSS 135: 65–500 N). */
-export const PEDAL_MAX = 500 as N;
-/** The car has stopped below this speed, m/s. */
+export { PEDAL_MAX };
+/** The car has stopped below this speed, m/s. @source brakes/numerics */
 const STOPPED_MS = 0.05;
-/** Slip and cycles are counted above this speed, m/s: slower, a slip says little. */
+/** Slip and cycles are counted above this speed, m/s: slower, a slip says little. @source brakes/numerics */
 const COUNT_ABOVE_MS = 3;
-/** The body's pitch among the chassis's positions (ChassisSim.pos). */
+/** The body's pitch among the chassis's positions (ChassisSim.pos). @source brakes/numerics */
 const PITCH = 2;
-/** Slower than this a recorded slip is read at it, m/s. */
+/** Slower than this a recorded slip is read at it, m/s. @source brakes/numerics */
 const SLOWEST_MS = 0.5;
 
 /** Who turns the steering wheel: the front wheels' steer for this step, positive to the left, from what the car does. */
@@ -74,6 +74,8 @@ export interface StopSetup {
   fromMs: Ms;
   /** Each wheel's surface as a share of dry friction (SURFACE_MU); dry by default. */
   surfaceMu?: ArrayLike<number>;
+  /** What each wheel ploughs up on a loose surface when it slides (SURFACE_PLOUGH); nothing by default. */
+  plough?: ArrayLike<number>;
   /** A road whose sides differ by its place, in place of `surfaceMu`: a wheel that crosses the line changes surface. */
   road?: SplitRoad;
   /** Between seeing and pressing; 0 by default. */
@@ -92,6 +94,7 @@ export interface StopSetup {
   maxS?: S;
 }
 
+/** @source brakes/stop-energy */
 export class StopRun {
   readonly car: FreeCar;
   readonly unit: BrakeUnit;
@@ -133,6 +136,7 @@ export class StopRun {
     const car = (this.car = new FreeCar(setup.chassis, { tyre: setup.tyre }));
     this.hands = setup.hands?.(car) ?? null;
     if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
+    if (setup.plough) car.plough.set(setup.plough);
     const unitCar = unitCarOf(car);
     this.places = unitCar;
     this.lay();
@@ -182,7 +186,10 @@ export class StopRun {
   /** The road under the wheels where the car now is. */
   private lay(): void {
     const { road } = this.setup;
-    if (road) surfacesUnder(road, this.places, this.car.y as M, this.car.yaw as Rad, this.car.sim.surfaceMu);
+    if (!road) return;
+    const { car, places } = this;
+    surfacesUnder(road, places, car.y as M, car.yaw as Rad, car.sim.surfaceMu);
+    if (road.plough) surfacesUnder(road.plough, places, car.y as M, car.yaw as Rad, car.plough);
   }
 
   private step(): void {
@@ -261,7 +268,7 @@ export class StopRun {
       this.data = more;
     }
     const { car, unit } = this;
-    const { bus, tyre } = car;
+    const { bus } = car;
     const o = car.sim.out;
     const own: Record<(typeof STOP_CAR)[number], number> = {
       u: car.u, v: car.v, x: car.x, y: car.y, yaw: car.yaw, yawRate: car.r, ax: car.ax, ay: car.ay,
@@ -270,6 +277,7 @@ export class StopRun {
     STOP_CAR.forEach((c, k) => (this.data[at + k] = own[c]));
     for (let w = 0; w < WHEELS; w++) {
       const side = car.chassis.corners[w]!.side;
+      const { set } = car.tyres[w < RL ? 0 : 1];
       const fz = bus.fz[w]!;
       const gamma = inclinationOf(side, bus.camber[w]!);
       const mu = bus.surfaceMu[w]!;
@@ -277,7 +285,7 @@ export class StopRun {
       const wheel: Record<(typeof STOP_WHEEL)[number], number> = {
         pressure: unit.modulator.pressure[w]!, driver: this.foot.pressure[w]!, valve: unit.modulator.valve[w]!,
         fz, fx: bus.fx[w]!, fy: bus.fy[w]!,
-        use: fz > 0 ? Math.hypot(bus.fx[w]! / longitudinalPeakN(tyre.set, fz, gamma, mu), bus.fy[w]! / lateralPeakN(tyre.set, fz, gamma, mu)) : 0,
+        use: fz > 0 ? Math.hypot(bus.fx[w]! / longitudinalPeakN(set, fz, gamma, mu), bus.fy[w]! / lateralPeakN(set, fz, gamma, mu)) : 0,
         slip: (bus.omega[w]! * bus.rEff[w]! - vx) / Math.max(SLOWEST_MS, Math.abs(vx)), alpha: car.alpha[w]!,
         torqueNm: this.torque(w), omega: bus.omega[w]!, angle: bus.angle[w]!, travel: o.travel[w]!,
         brakeJ: this.brakeJ[w]!, tyreJ: this.tyreJ[w]!,
@@ -322,19 +330,23 @@ export class StopRun {
 }
 
 /**
- * The same stop with the ideal anti-lock of the suspension section, which knows the true slip and works without
- * valves: brakingDistance on any surface. A yardstick and no lower bound: it steers the torque smoothly, and the E30's
- * rear axle hops under it on a dry road, so a real unit stops that car shorter.
+ * The same stop with the ideal anti-lock of the suspension section, which knows the true slip and the slip each tyre
+ * holds the most at on this road, and works without valves: brakingDistance on any surface. A yardstick and no lower
+ * bound: it steers the torque smoothly, and the E30's rear axle hops under it on a dry road, so a real unit stops that
+ * car shorter. Null for a car that goes over its nose, which nothing here holds down: the short, tall LuAZ on a dry road.
+ * @source brakes/ideal-stop
  */
-export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu'>, stepS = STOP_STEP_S as S): M {
+export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu' | 'plough'>, stepS = STOP_STEP_S as S): M | null {
   const car = new FreeCar(setup.chassis, { tyre: setup.tyre });
   if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
+  if (setup.plough) car.plough.set(setup.plough);
   const abs = new AntiLock(car);
   car.place(0, 0, 0, setup.fromMs, 0);
   while (car.u > STOPPED_MS && car.t < 120) {
     car.setDrive(-1.5 * G * Math.min(1, car.t / BRAKE_RAMP_S));
     abs.apply(car, stepS);
     car.step(stepS);
+    if (car.sim.rolledOver) return null;
   }
   return car.x as M;
 }

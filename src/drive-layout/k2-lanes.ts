@@ -12,7 +12,8 @@
 //
 // A dual-clutch box joins two output shafts at its final drive, so the drive cannot leave between them, as it does in
 // another transaxle (withoutFinalDrive). There the centre stands on the box's differential case, as on a cross-engined
-// all-wheel drive that takes its rear axle from the front one's ring gear, and the shafts turn at wheel speed.
+// all-wheel drive that takes its rear axle from the front one's ring gear, and the shafts turn at wheel speed. One whose
+// drive does leave ahead of the final drive (DctFinalDesc.outputAhead, its spec then names the pair) is as any transaxle.
 
 import type { AwdAxle } from '../drivetrain/awd-car.ts';
 import type { AxleName, DrivenAxle, Driveline, InterAxleLink } from '../drivetrain/driveline-record.ts';
@@ -45,6 +46,17 @@ const WHEEL_SPEED_FLOOR_SHAFT = { ...FLOOR_SHAFT, tubeOuterMm: 120, tubeWallMm: 
 const FAR_SHARE = 0.7;
 const NEAR_SHARE = 0.35;
 
+/** Two clutches take their drive from the other axle's shaft, which these lanes have not: an open differential stands in their place. */
+const withoutTwin = (axle: DrivenAxle): DrivenAxle => (axle.device.kind === 'twin-clutch' ? { ...axle, device: { kind: 'open' } } : axle);
+
+/** The gearbox ends in its own final drive: a dual-clutch one always, a transaxle by its case. */
+export const finalDriveInCase = (box: LaneCar['box']): boolean => box.kind === 'dct' || !!box.finalDrive;
+
+/** The shaft under the floor to an axle that had none: from a transaxle at the other end, or from a gearbox amidships. */
+export const floorShaft = ({ car, box }: LaneCar): NonNullable<Shaft> => ({
+  ...(box.kind === 'dct' && !box.finalDrive ? WHEEL_SPEED_FLOOR_SHAFT : FLOOR_SHAFT), lengthM: car.body.wheelbaseM * (finalDriveInCase(box) ? FAR_SHARE : NEAR_SHARE),
+});
+
 const other = (axle: AxleName): AxleName => (axle === 'front' ? 'rear' : 'front');
 
 /**
@@ -54,15 +66,15 @@ const other = (axle: AxleName): AxleName => (axle === 'front' ? 'rear' : 'front'
 export function laneDriveline(own: Driveline, lane: K2Lane, { car, box }: LaneCar, splitFront = 0.5): Driveline {
   if (lane === 'own' || (lane === 'fwd' && own.driven === 'front') || (lane === 'rwd' && own.driven === 'rear')) return own;
   if ('motors' in own.power) throw new Error(`${own.car}: the lanes change the axles behind a gearbox, not motors`);
-  const dual = box.kind === 'dct';
+  const dual = box.kind === 'dct' && !box.finalDrive;
   /** The final drive is in the gearbox's case. */
-  const inBox = dual || !!box.finalDrive;
+  const inBox = finalDriveInCase(box);
   const radii = tyreRadiiM(car);
   const from: AxleName = own.driven === 'both' ? 'rear' : own.driven;
   /** An axle of the car: its own, or the other one's copy, geared for this end's tyres unless the box holds its gears. */
   const axle = (end: AxleName, geared = true): DrivenAxle => {
     const mine = own[end];
-    if (mine) return mine;
+    if (mine) return withoutTwin(mine);
     const copy = own[other(end)];
     if (!copy) throw new Error(`${own.car}: no driven axle to copy`);
     return { ...copy, shaft: null, finalDrive: geared ? { ...copy.finalDrive, ratio: (copy.finalDrive.ratio * radii[end]) / radii[other(end)] } : copy.finalDrive };
@@ -71,18 +83,20 @@ export function laneDriveline(own: Driveline, lane: K2Lane, { car, box }: LaneCa
     const end: AxleName = lane === 'fwd' ? 'front' : 'rear';
     const a = axle(end, !inBox);
     const high = own.transfer?.high ?? 1;
+    // The way to a front final drive in the gearbox's case is of a car that drives both axles.
+    const { frontShaft: _, ...driveline } = own.driveline;
     return {
-      ...own, driven: end, transfer: null, link: null, front: null, rear: null,
+      ...own, driveline, driven: end, transfer: null, link: null, front: null, rear: null,
       [end]: { ...a, finalDrive: { ...a.finalDrive, ratio: a.finalDrive.ratio * high }, shaft: inBox ? null : (a.shaft ?? own[other(end)]?.shaft ?? null) },
     };
   }
   const link: InterAxleLink = { kind: 'centre', centre: { device: { kind: 'open' }, frontShare: splitFront, lock: true } };
-  if (own.driven === 'both') return { ...own, link };
+  if (own.driven === 'both') return { ...own, link, front: own.front && withoutTwin(own.front), rear: own.rear && withoutTwin(own.rear) };
   const shaftOf = (end: AxleName): Shaft => {
     const mine = own[end]?.shaft;
     if (mine) return mine;
     if (inBox && end === from) return dual ? WHEEL_SPEED_CASE_SHAFT : CASE_SHAFT;
-    return { ...(dual ? WHEEL_SPEED_FLOOR_SHAFT : FLOOR_SHAFT), lengthM: car.body.wheelbaseM * (inBox ? FAR_SHARE : NEAR_SHARE) };
+    return floorShaft({ car, box });
   };
   const both = (end: AxleName): DrivenAxle => {
     const a = axle(end);

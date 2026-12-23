@@ -7,6 +7,7 @@
 import type { DrivelineGeometry, FinalDriveDesc, PropshaftDef } from './drive-car.ts';
 import type { DifferentialDef } from './spec.ts';
 import type { VectoringUnit } from './vectoring-axle.ts';
+import type { Source } from '../shared/stated.ts';
 
 /**
  * The device between the front and the rear output (stage K16a; research §13, §14).
@@ -48,7 +49,12 @@ export interface CentreDef {
    * the dog is closed when the car starts.
    */
   partTime?: { engaged: boolean } | undefined;
+  /** Where a coupling sits: behind the gearbox, or at the axle it drives. Only the drawing reads it; absent: not stated. */
+  place?: CouplingPlace | undefined;
 }
+
+export type CouplingPlace = 'gearbox' | 'axle';
+export type HalfshaftSide = 'left' | 'right';
 
 export type AxleName = 'front' | 'rear';
 
@@ -78,6 +84,11 @@ export interface AwdAxle {
   hubRatio?: number;
   /** Dogs in the hubs that let the wheels turn without the halfshafts, on the part-time axle of a car that has them. */
   freewheelHubs?: boolean;
+  /**
+   * A dog in one halfshaft of the axle behind a coupling: with it and the coupling open, the propshaft and the crown wheel
+   * stand while the wheels roll (Audi's quattro ultra). The coupling's `decouple` rule works it; without one it stays in.
+   */
+  decoupler?: HalfshaftSide;
 }
 
 export interface AwdCar {
@@ -97,7 +108,7 @@ export interface AwdCar {
   /** One wheel with its tyre, hub and brake disc, kg·m². */
   wheelInertia: number;
   driveline: DrivelineGeometry;
-  sources: string[];
+  sources: readonly Source[];
   /** Field paths not confirmed against a source. */
   unverified: string[];
 }

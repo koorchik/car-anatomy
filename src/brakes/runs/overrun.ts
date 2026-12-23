@@ -35,6 +35,7 @@ export interface OverrunParts {
   shares: readonly [number, number];
 }
 
+/** @source brakes/engine-hold */
 export function overrunOf({ map, gears, spin, radius, shares }: OverrunParts): Overrun {
   const rpm = (gear: number, v: Ms): number => (v / radius) * gears[gear]!.ratio * RPM_PER_RAD_S;
   const launch = launchOmega({ map });

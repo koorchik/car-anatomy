@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { DEG, type Engine } from '../../engine/kinematics.ts';
 import type { SystemsSpec } from '../../engine/systems-spec.ts';
-import type { SumpLayout } from '../../systems/sump.ts';
+import type { SumpLayout } from './sump-layout.ts';
 import type { RotaryAnchors } from './anchors.ts';
 import { addScavenge, OIL_SIZES } from './routes-oil.ts';
 import { addRoute, emptyPlan, pointAlong, type LayerPlan } from './route.ts';

@@ -11,7 +11,7 @@ import { starvationLoad, wearRateAt } from '../designer/wear.ts';
 import { deliveredOil, newOilState, oilStep, type OilInput } from '../systems/oil.ts';
 import { SCAVENGE_BELL } from '../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../vehicle/lap.ts';
-import { BarGauge, CrankRpm, G, Litres, LitresPerS, M_PER_SCENE, Metres, MetresPerS2, Millimetres, perMinToPerS, perSToPerMin, RAD_PER_DEG, SCENE_PER_MM, SceneUnits, sceneToM, sceneToMm, Seconds, type Along } from '../shared/units.ts';
+import { BarGauge, CrankRpm, G, Litres, LitresPerS, M_PER_SCENE, Metres, MetresPerS2, Millimetres, perMinToPerS, perSToPerMin, SCENE_PER_MM, SceneUnits, sceneToM, sceneToMm, Seconds, type Along } from '../shared/units.ts';
 import { surfaceSlope, type Vec3 } from '../vehicle/mount.ts';
 import { Accumulator } from './accumulator.ts';
 import { FilmReserve, pressureNeed } from './bearings.ts';
@@ -417,7 +417,7 @@ export class LubeRunner {
     const down = gn;
     let headsOut = 0;
     for (let i = 0; i < heads.length; i++) {
-      const a = heads[i]!.alpha * RAD_PER_DEG;
+      const a = (heads[i]!.alpha * Math.PI) / 180;
       const dx = -Math.sin(a);
       const dy = -Math.cos(a) - 0.5;
       const norm = Math.hypot(dx, dy);

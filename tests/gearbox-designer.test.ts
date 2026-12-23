@@ -10,7 +10,9 @@ import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { dctSpeedRatio } from '../src/drivetrain/layouts/dct.ts';
 import { centreDistance, gearGeometry, helixForCentre, shiftSumForCentre, undercut } from '../src/drivetrain/gear-geometry.ts';
 import { gcd } from '../src/drivetrain/gear-pick.ts';
+import { limitGrade } from '../src/drivetrain/limit-grade.ts';
 import { quasiStaticRun, RUN } from '../src/drivetrain/runs.ts';
+import { designCarDrive } from '../src/gearbox-designer/drive-run.ts';
 import { decodeGearboxDesign, encodeGearboxDesign } from '../src/gearbox-designer/codec.ts';
 import { paramRange, resolveGearboxDesign, typeStart, type NumericKey } from '../src/gearbox-designer/constraints.ts';
 import {
@@ -28,11 +30,12 @@ import { CONE_TEST_LIMITS } from '../src/drivetrain/synchro-math.ts';
 import { gearboxControls } from '../src/gearbox-designer/controls.ts';
 import { diagnoseGearbox } from '../src/gearbox-designer/diagnostics.ts';
 import { editGearboxDesign } from '../src/gearbox-designer/edit.ts';
+import { offeredRange } from '../src/gearbox-designer/module-fit.ts';
 import { gearboxMass, TR6060_MASS_KG, tr6060Design } from '../src/gearbox-designer/mass.ts';
 import { assessGearbox } from '../src/gearbox-designer/reliability.ts';
 import { controlTries, gearboxCausesOf, gearboxSnapshot, previewGearboxEffects } from '../src/gearbox-designer/sensitivity.ts';
 import {
-  BENDING_LIMIT_MPA, CALIBRATION_CONTACT_LOAD, CALIBRATION_TORQUE_NM, gearboxStrength, startsAt, stateStrength,
+  BENDING_LIMIT_MPA, CALIBRATION_CONTACT_LOAD, CALIBRATION_TORQUE_NM, ENDURANCE_LOAD, gearboxStrength, REFERENCE_BENDING_MPA, startsAt, stateStrength,
 } from '../src/gearbox-designer/strength.ts';
 import { designClutches, designDifferential } from '../src/gearbox-designer/vehicle.ts';
 import { staticCapacity } from '../src/drivetrain/elements.ts';
@@ -97,7 +100,7 @@ function randomDesign(r: Random): GearboxDesign {
     massKg: junk(between(r, 300, 3500)),
     drive: junk(pick(r, ['fwd', 'rwd', 'awd'])),
     frontShare: junk(between(r, 0.2, 0.8)),
-    tyreSize: junk(pick(r, ['225/45 R16', '245/30 R20', 'P225/75R15', 'size'])),
+    tyreSize: junk(pick(r, ['205/55 R15', '245/30 R20', 'P225/75R15', 'size'])),
     tyre: junk(pick(r, ['classic', 'street', 'semi', 'slick', 'ice'])),
     cdA: junk(between(r, 0.1, 2)),
     crr: junk(between(r, 0, 0.05)),
@@ -194,7 +197,14 @@ describe('1. resolveGearboxDesign', () => {
     expect(old.gears).toBe(6);
     expect(old.cones).toHaveLength(6);
     expect(resolveGearboxDesign(old)).toEqual(old);
-    expect(encodeGearboxDesign(DEFAULT_GEARBOX_DESIGN)).toBe(btoa('{}').replace(/=+$/, ''));
+  });
+
+  it('a link made before the M3 E30 took the tyre of its data sheet keeps the one it was made with', () => {
+    // Such a link left out the starting car's 225/45 R16, so that stays what a link leaves out.
+    const plain = decodeGearboxDesign(btoa('{}'))!;
+    expect(plain).toEqual({ ...DEFAULT_GEARBOX_DESIGN, tyreSize: '225/45 R16' });
+    expect(encodeGearboxDesign(plain)).toBe(btoa('{}').replace(/=+$/, ''));
+    expect(atob(encodeGearboxDesign(DEFAULT_GEARBOX_DESIGN))).toBe('{"tyreSize":"205/55 R15"}');
   });
 });
 
@@ -407,13 +417,11 @@ describe('catalogue copies and presets', () => {
     for (const id of Object.values(DRIVE_CARS).filter((c) => c.dynamics).map((c) => c.car)) {
       const ours = evaluateGearbox(designFromRecord(gearboxById(DRIVE_CARS[id]!.gearbox)!));
       const theirs = quasiStaticRun(buildCarDrive(id));
-      // runs.ts keeps the clutch open for RUN.shiftS; the designer waits longer where its synchroniser needs it (the
-      // M3 E46's 1→2 from 8000 rpm on the single cone it assumes), and the run is slower by at most that wait.
-      // A dual-clutch box pauses in neither model.
-      const extra = ours.shifts.reduce((sum, sh) => sum + Math.max(0, sh.pauseS - RUN.shiftS), 0);
+      // Both wait for the synchroniser where it takes longer than the driver's RUN.shiftS (the M3 E46's 1→2 from 8000 rpm
+      // on the single cone it assumes). A dual-clutch box pauses in neither model.
+      if (id === 'bmw-m3-e46') expect(ours.shifts[0]!.pauseS).toBeGreaterThan(1.2 * RUN.shiftS);
       for (const [a, b] of [[ours.zeroTo100S!, theirs.zeroTo100S!], [ours.zeroTo400mS!, theirs.zeroTo400mS!]] as const) {
-        expect(a / b - 1, id).toBeGreaterThan(-0.005);
-        expect((a - extra) / b - 1, id).toBeLessThan(0.005);
+        expect(Math.abs(a / b - 1), id).toBeLessThan(0.005);
       }
     }
   });
@@ -550,11 +558,14 @@ describe('7. speed', () => {
 });
 
 describe('3. bending calibration', () => {
-  it('the TR-6060 MZ6 first pair 19/43 loads 1.0 in bending at its 580 N·m rating, about 1170 MPa (research §2.5)', () => {
+  it('the TR-6060 MZ6 first pair 19/43 loads 1.0 in bending at its 580 N·m rating, in the finite-life range of case-hardened steel', () => {
     const box = buildGearbox(gearboxSpec(TR6060_MZ6));
     const first = stateStrength(box, '1', CALIBRATION_TORQUE_NM).find((m) => m.teeth[0] === 19 && m.teeth[1] === 43)!;
     expect(first.bending).toBeCloseTo(1, 12);
-    expect(Math.abs(BENDING_LIMIT_MPA / 1170 - 1)).toBeLessThan(0.03);
+    // ISO 6336-3's factors for a tip load give more than research §2.5's rough 1170 MPa, and stay between the endurance
+    // stress (2σ_Flim ≈ 1000 MPa) and the static one, 2.5 times that.
+    expect(BENDING_LIMIT_MPA).toBeGreaterThan(1.1 * REFERENCE_BENDING_MPA);
+    expect(BENDING_LIMIT_MPA).toBeLessThan(1.5 * REFERENCE_BENDING_MPA);
     // The same constant reaches the contact limit: the plan expects the pair's contact load in 0.7–1.3.
     expect(CALIBRATION_CONTACT_LOAD).toBeGreaterThan(0.7);
     expect(CALIBRATION_CONTACT_LOAD).toBeLessThan(1.3);
@@ -571,12 +582,13 @@ describe('3. bending calibration', () => {
     expect(gearboxMass(d).totalKg).toBeCloseTo(TR6060_MASS_KG, 9);
   });
 
-  it('the bending load is linear in torque, and past 1 the life falls with the curve anchored on TTAC (12 000 starts at 450 lb-ft)', () => {
+  it('the bending load is linear in torque, and the life falls with the curve anchored on TTAC (12 000 starts at 450 lb-ft)', () => {
     const box = buildGearbox(gearboxSpec(TR6060_MZ6));
     const at = (nm: number) => stateStrength(box, '1', nm).find((m) => m.teeth[0] === 19)!.bending;
     expect(at(2 * CALIBRATION_TORQUE_NM)).toBeCloseTo(2, 12);
     expect(startsAt(at(450 * 1.3558179483))).toBeCloseTo(12000, 6);
-    expect(startsAt(1)).toBe(Infinity);
+    // Below the endurance load teeth do not tire.
+    expect(startsAt(ENDURANCE_LOAD)).toBe(Infinity);
     expect(startsAt(1.2)).toBeGreaterThan(startsAt(1.3));
   });
 });
@@ -634,10 +646,13 @@ describe('6. directions', () => {
   });
 
   it('a larger centre distance lowers first gear\'s bending at the same ratios', () => {
-    const wide = editGearboxDesign(own, { centreMm: own.centreMm + 8 });
+    // Both boxes from the picker: a new centre distance takes the copy's constant-mesh pair back too, and the picker's
+    // splits the ratio its own way.
+    const picked = resolveGearboxDesign({ ...own, pairs: own.pairs.map(() => null), mainPair: null });
+    const wide = editGearboxDesign(picked, { centreMm: own.centreMm + 8 });
     const e = evaluateGearbox(wide);
     e.gears.forEach((g, i) => expect(Math.abs(g.ratio / base.gears[i]!.ratio - 1)).toBeLessThan(0.03));
-    expect(bending(wide)).toBeLessThan(base.strength[0]!.bending);
+    expect(bending(wide)).toBeLessThan(bending(picked));
   });
 
   it('a coarser module on first lowers its bending', () => {
@@ -705,6 +720,19 @@ describe('the factory record and edits', () => {
     expect(editGearboxDesign(e30, { cones: e30.cones.map(() => 2) }).factory).toBeNull();
   });
 
+  it('a changed catalogue box says so in its name, once; the visitor\'s own name stays', () => {
+    const changed = `Моя ${e30.name}, змінена`;
+    const heavier = editGearboxDesign(e30, { clampN: e30.clampN + 100 });
+    expect(heavier.name).toBe(changed);
+    expect(editGearboxDesign(heavier, { gears: 4 }).name).toBe(changed);
+    expect(editGearboxDesign(e30, { type: 'dog' }).name).toBe(changed);
+    expect(editGearboxDesign(e30, { clampN: e30.clampN }).name).toBe(e30.name);
+    const mine = editGearboxDesign(e30, { name: 'Стріла · 1' });
+    expect(editGearboxDesign(mine, { type: 'dct' }).name).toBe('Стріла · 1');
+    expect(editGearboxDesign(mine, { gears: 4 }).name).toBe('Стріла · 1');
+    for (const p of [...catalogueGearboxPresets(), ...publishedRatioPresets()]) expect(editGearboxDesign(p.design, { faceWidth: p.design.faceWidth + 1 }).name, p.id).toBe(`Моя ${p.name}, змінена`);
+  });
+
   it('a change of module, helix or centre hands the copy\'s teeth back to the picker with their ratios', () => {
     for (const patch of [{ module: e30.module + 0.25 }, { helix: e30.helix - 4 }, { centreMm: e30.centreMm + 6 }] as Array<Partial<GearboxDesign>>) {
       const d = editGearboxDesign(e30, patch);
@@ -712,9 +740,35 @@ describe('the factory record and edits', () => {
       evaluateGearbox(d).gears.forEach((g, i) => expect(Math.abs(g.ratio / before[i]!.ratio - 1), JSON.stringify(patch)).toBeLessThan(0.03));
     }
     // A wider face keeps the teeth and widens them.
-    const wide = editGearboxDesign(e30, { faceWidth: e30.faceWidth + 2 });
+    const wide = editGearboxDesign(e30, { faceWidth: e30.faceWidth + 4 });
     wide.pairs.forEach((p, i) => p && expect(p.teeth).toEqual(e30.pairs[i]!.teeth));
     expect(wide.pairs[1]!.faceWidth).toBeGreaterThan(e30.pairs[1]!.faceWidth);
+  });
+
+  it('a module slider goes where it is dragged: the box gets the value asked, or the last on the way to it that its teeth allow', () => {
+    for (const { id, design: d } of [...catalogueGearboxPresets(), ...publishedRatioPresets()]) {
+      for (const key of ['module', 'lowModule', 'mainModule'] as const) {
+        if (!gearboxControls(d).some((c) => c.key === key)) continue;
+        const range = offeredRange(d, key);
+        const now = d[key];
+        expect(range.min, `${id} ${key}`).toBeLessThanOrEqual(now);
+        expect(range.max, `${id} ${key}`).toBeGreaterThanOrEqual(now);
+        // Past the range too: a number may be typed in.
+        for (const asked of [1.5, 1.8, 2.05, 2.4, 2.7, 2.95, 3.3, 3.75, 4.5, range.min, range.max]) {
+          const got = editGearboxDesign(d, { [key]: asked });
+          const label = `${id}: ${key} ${now}, asked ${asked}, got ${got[key]}`;
+          expect(got[key], label).toBeGreaterThanOrEqual(Math.min(now, asked) - 1e-9);
+          expect(got[key], label).toBeLessThanOrEqual(Math.max(now, asked) + 1e-9);
+          expect(resolveGearboxDesign(got), label).toEqual(got);
+        }
+        for (const end of [range.min, range.max]) expect(editGearboxDesign(d, { [key]: end })[key], `${id}: the end of the ${key} slider`).toBeCloseTo(end, 9);
+      }
+    }
+    // A coarser first gear than the picker would cut keeps the teeth of the copy, on another helix.
+    const carrera = catalogueGearboxPresets().find((p) => p.id === 'manual-transaxle/porsche-911-carrera-t-992')!.design;
+    const coarser = editGearboxDesign(carrera, { lowModule: carrera.lowModule + 0.05 });
+    expect(coarser.pairs[0]!.teeth).toEqual(carrera.pairs[0]!.teeth);
+    expect(designBuild(coarser).teeth.speeds[0]!.module).toBeCloseTo(carrera.lowModule + 0.05, 9);
   });
 
   it('a new number of gears gives every gear its synchroniser, and edits stay resolved', () => {
@@ -742,18 +796,37 @@ describe('no control is dead', () => {
     ['dog box from the E30', resolveGearboxDesign({ ...withGearboxType(e30, 'dog'), diff: 'open' })],
   ];
   const figures = (d: GearboxDesign): string => JSON.stringify(gearboxSnapshot(d).map((m) => [m.id, Math.round(m.value * 1e4)]));
-  const drive = (d: GearboxDesign): string => JSON.stringify(designDifferential(d));
+  // The one control this page has no figure for: what the core's own axle makes of the engine's braking.
+  const coast = (d: GearboxDesign): string => JSON.stringify(Array.from(designCarDrive(d).core.diffs.coast));
 
   for (const [label, d] of boxes) {
     for (const control of gearboxControls(d)) {
       it(`${label}: ${control.id} changes something`, () => {
         const tries = controlTries(d, control, 0.15);
         if (!tries.length) return; // A single available option leaves nothing to move.
-        const read = control.only === 'drive' ? drive : figures;
+        const read = control.only === 'coast' ? coast : figures;
         expect(tries.some((x) => read(editGearboxDesign(d, x.patch)) !== read(d))).toBe(true);
       });
     }
   }
+
+  it('the differential shows on the grade with one wheel on ice: open under plate under helical under locked, and preload adds', () => {
+    const base = resolveGearboxDesign({ ...DEFAULT_GEARBOX_DESIGN });
+    const ice = (patch: Partial<GearboxDesign>): number => evaluateGearbox(editGearboxDesign(base, patch)).iceGradePct!;
+    const open = ice({ diff: 'open' });
+    const plate = ice({ diff: 'plate', lockDrive: 0.3, preloadNm: 0 });
+    const preloaded = ice({ diff: 'plate', lockDrive: 0.3, preloadNm: 200 });
+    const helical = ice({ diff: 'helical', tbr: 2.5, preloadNm: 0 });
+    const locked = ice({ diff: 'locked' });
+    expect([open, plate, helical, locked]).toEqual([open, plate, helical, locked].sort((a, b) => a - b));
+    expect(plate).toBeGreaterThan(open + 1);
+    expect(preloaded).toBeGreaterThan(plate + 1);
+    // The panel's figure is the differential page's own, for the car of the full run.
+    for (const patch of [{ diff: 'open' }, { diff: 'plate', lockDrive: 0.3, preloadNm: 200 }] as const) {
+      const d = editGearboxDesign(base, patch);
+      expect(evaluateGearbox(d).iceGradePct).toBeCloseTo(100 * limitGrade(designCarDrive(d), designDifferential(d)).grade, 1);
+    }
+  });
 
   it('every choice tells its options apart by label', () => {
     for (const [, d] of boxes) {

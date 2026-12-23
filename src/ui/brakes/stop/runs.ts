@@ -1,6 +1,6 @@
 // Where the page of the stopping distance gets its stops: workers work them out, some the stops on cold brakes
-// (src/brakes/runs/stop-worker.ts), some those after ten stops, which need the car's engine and gears as well
-// (hot-stop-worker.ts). A stop on ice takes most of a second, so the four lanes are worked out side by side, as far as
+// (src/data/brake-stops-worker.ts), some those after ten stops, which need the car's engine and gears as well
+// (brake-hot-stops-worker.ts). A stop on ice takes most of a second, so the four lanes are worked out side by side, as far as
 // the machine has cores for it. The page says each time which stops it wants, the most wanted first: what it no longer wants is
 // dropped, what it has seen before is kept. Where a worker cannot start, the same runs go on the page's thread in
 // portions, in chunks of their own after the dictionaries their modules name.
@@ -110,8 +110,8 @@ export class StopRuns {
     try {
       const worker =
         kind === 'hot'
-          ? new Worker(new URL('../../../brakes/runs/hot-stop-worker.ts', import.meta.url), { type: 'module' })
-          : new Worker(new URL('../../../brakes/runs/stop-worker.ts', import.meta.url), { type: 'module' });
+          ? new Worker(new URL('../../../data/brake-hot-stops-worker.ts', import.meta.url), { type: 'module' })
+          : new Worker(new URL('../../../data/brake-stops-worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = ({ data }: MessageEvent<RunAnswer<StopRecord>>) => {
         const key = [...this.pending].find(([, p]) => p.id === data.id)?.[0];
         if (key === undefined) return;

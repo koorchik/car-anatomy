@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { DEG, type Engine } from '../../engine/kinematics.ts';
 import type { SystemsSpec } from '../../engine/systems-spec.ts';
-import type { SumpLayout } from '../../systems/sump.ts';
+import type { SumpLayout } from './sump-layout.ts';
 import type { PistonAnchors } from './anchors.ts';
 import { addRoute, bankPoint, emptyPlan, insideWithMargin, toBank, type LayerPlan } from './route.ts';
 
@@ -269,6 +269,16 @@ export function oilPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors, 
     const oilIn = t.oilIn.clone().applyMatrix4(t.unit.matrix);
     const oilOut = t.oilOut.clone().applyMatrix4(t.unit.matrix);
     const zg = Math.min(Math.max(oilIn.z, galleryRear), galleryFront);
+    if (t.inValley) {
+      // Up out of the valley floor beside the bearing housing, and back down through it round the crank's sweep.
+      const beside = oilIn.x - 0.3 * t.size;
+      addRoute(plan, { part: 'turbo-oil', channel: 'turbo', points: [v(g.x, g.y, zg), v(beside, a.crankcaseR + 0.25 * b, zg), v(beside, oilIn.y + 0.2 * b, oilIn.z), oilIn], radius: lr * 0.8 });
+      const z = Math.min(Math.max(oilOut.z, pan.zMin + 0.1 * b), pan.zMax - 0.1 * b);
+      const inside = a.crankSweep + 2 * OIL_SIZES.drain * b;
+      const low = v(pan.halfW - 0.02 * b, Math.max(sump.levelY + 0.12 * b, pan.top - 0.05 * b), z);
+      addRoute(plan, { part: 'turbo-oil', channel: 'turbo-drain', points: [oilOut, v(oilOut.x, inside, oilOut.z), v(inside * 0.8, inside * 0.7, z), v(Math.min(inside, low.x), Math.max(0, low.y), z), low], radius: OIL_SIZES.drain * b });
+      continue;
+    }
     const wall = v(t.sign * (a.crankcaseR + 0.08 * b), g.y, zg);
     addRoute(plan, { part: 'turbo-oil', channel: 'turbo', points: [v(g.x, g.y, zg), wall, v(oilIn.x, Math.max(oilIn.y, wall.y) + 0.25 * b, oilIn.z), oilIn], radius: lr * 0.8 });
     const entryY = Math.max(sump.levelY + 0.12 * b, Math.min(oilOut.y - 0.3 * b, pan.top - 0.05 * b));

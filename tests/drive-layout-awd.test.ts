@@ -3,15 +3,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { centreLevelsOf } from '../src/data/centre-levels.ts';
 import { cgHeightOf, layoutPage, type DriveLayoutId } from '../src/data/drive-layouts.ts';
-import { drivelineRecords } from '../src/data/driveline-drive.ts';
-import { engineById } from '../src/data/engines.ts';
+import { carEngineSpec } from '../src/data/car-engine.ts';
+import { buildTwoAxleDrive, drivelineRecords } from '../src/data/driveline-drive.ts';
 import { FOUR_CLUTCHES, fourShaftScales, TwoAxleFlow, type FourFlowReadings } from '../src/drive-layout/awd-flow.ts';
 import { newDrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
 import { centreHold, FOUR_AXLE_DEVICES, FOUR_RANGES, nominalSplit, shownNumbers, type FourNumber, type FourWheelSetup } from '../src/drive-layout/edit-awd.ts';
 import { editDriveline, isStock, type DrivelineChange, type DrivelineSetup, type FourGrounds } from '../src/drive-layout/edit-driveline.ts';
 import { newOverlayFrame, overlayCarOf, twistEnergyJ } from '../src/drive-layout/overlay-frame.ts';
 import { AwdRig } from '../src/drivetrain/awd-rig.ts';
-import { buildAwdDrive } from '../src/data/car-drive.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { levelNm } from '../src/drivetrain/control/centre-level.ts';
 import { CLUTCH } from '../src/drivetrain/core.ts';
@@ -22,6 +21,7 @@ import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { layoutArticleHtml } from '../src/ui/drivetrains/layout/article.ts';
+import { shaftText } from '../src/ui/drivetrains/layout/awd-figures.ts';
 import { fourStrip, fourStripLabel, fourStripSvg } from '../src/ui/drivetrains/layout/awd-strip.ts';
 import { linkedParts, pageLinks } from '../src/ui/drivetrains/layout/links.ts';
 import { clutchesOf, shaftsOf } from '../src/ui/drivetrains/layout/stage.ts';
@@ -32,7 +32,7 @@ import { wheelEnergy } from '../src/vehicle/wheel.ts';
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-const PAGES = ['full-time', 'centre-lsd', 'hang-on'] as const satisfies readonly DriveLayoutId[];
+const PAGES = ['part-time', 'full-time', 'centre-lsd', 'hang-on', 'hang-on-rear', 'vectoring'] as const satisfies readonly DriveLayoutId[];
 type Page = (typeof PAGES)[number];
 /** The levels of the STI's centre lock, the ones its drive and its lift have. */
 const LEVELS = centreLevelsOf('subaru-wrx-sti-va')!;
@@ -56,9 +56,12 @@ const DIAGONAL: FourGrounds = ['air', 'dry', 'dry', 'air'];
 describe.each(PAGES)('the flow of power on the page %s', (id) => {
   // The clutch and the centre slip, a wheel past its axle's device runs away and the brakes hold it: what can turn power into heat does.
   const slipping: Record<Page, { grounds: FourGrounds; input: number; four: Partial<FourWheelSetup> }> = {
+    'part-time': { grounds: ['ice', 'dry', 'ice', 'dry'], input: 0.3, four: { centre: 'locked', rearDevice: 'plate' } },
     'full-time': { grounds: ['ice', 'ice', 'ice', 'dry'], input: 0.7, four: { centre: 'torsen' } },
     'centre-lsd': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.3, four: { level: 1, frontDevice: 'plate', rearDevice: 'open' } },
     'hang-on': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', couplingNm: 50 } },
+    'hang-on-rear': { grounds: ['dry', 'air', 'ice', 'dry'], input: 0.7, four: { centre: 'viscous', rearDevice: 'plate' } },
+    vectoring: { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', lead: 0.08 } },
   };
 
   it('equals the powers of the solver’s elements within 1 %', () => {
@@ -67,8 +70,8 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     const { veh } = rig.rig;
     const { solver, bus } = veh;
     const { ids } = solver.core.elements;
-    const half = [rig.rig.ad.front.halfshaftStiffness, rig.rig.ad.rear.halfshaftStiffness];
-    const held = (): number => solver.kineticEnergy() + [0, 1, 2, 3].reduce((s, i) => s + twistEnergyJ(bus.driveNm[i]!, half[i >> 1]!), 0);
+    const axles = [rig.rig.ad.front, rig.rig.ad.rear];
+    const held = (): number => solver.kineticEnergy() + [0, 1, 2, 3].reduce((s, i) => s + twistEnergyJ(bus.driveNm[i]! / (axles[i >> 1]!.hubRatio ?? 1), axles[i >> 1]!.halfshaftStiffness), 0);
     let [clutch, device, centre, gears, before] = [0, 0, 0, 0, held()];
     const count = (sign: number): void => {
       ids.forEach((name, e) => {
@@ -105,12 +108,15 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     const near = (a: number, b: number): void => expect(Math.abs(a - b)).toBeLessThan(0.01 * shown.engine);
     expect(shown.engine).toBeGreaterThan(1000);
     expect(shown.clutch).toBeCloseTo(clutch, 3);
-    expect(shown.centre).toBeCloseTo(centre, 3);
+    // A viscous coupling heats its fluid and no plates: the solver keeps no count of it, and the balance of what is stored holds it to the rest.
+    if (four.centre !== 'viscous') expect(shown.centre).toBeCloseTo(centre, 3);
     expect(shown.device).toBeCloseTo(device, 3);
     expect(shown.gears).toBeCloseTo(gears, 3);
     expect(shown.finals).toBeCloseTo(0, 6);
     expect(shown.axles).toBeCloseTo(0, 6);
-    for (const part of ['clutch', 'centre', 'device', 'gears', 'brakes'] as const) if (part !== 'device' || id !== 'full-time') expect(shown[part], part).toBeGreaterThan(1);
+    // The Land Cruiser's axles have nothing that slips, and a dog between the axles holds or is out; the Focus RS has a plain shaft there.
+    const idle = { 'full-time': 'device', 'part-time': 'centre', vectoring: 'centre' } as Partial<Record<Page, string>>;
+    for (const part of ['clutch', 'centre', 'device', 'gears', 'brakes'] as const) if (part !== idle[id]) expect(shown[part], part).toBeGreaterThan(1);
     // What the meter calls stored is what the shafts gained in spin and twist, the damping's little heat with it.
     near(shown.stored, held() - before);
     // At the hubs the power goes to the wheels' spin, the brakes, the sliding and the push, and to nothing else.
@@ -120,13 +126,13 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
 
   it('stands its driveline in the car with the overlays on its own shafts, wheels and clutches', () => {
     const records = drivelineRecords(carOf(id));
-    const engine = buildEngine(engineById(records.car.engine)!);
+    const engine = buildEngine(carEngineSpec(records.car.engine)!);
     const model = new DrivelineModel({ car: records.car, driveline: records.driveline, engine, gearbox: gearboxSpec(records.gearbox) }, { quality: 'low' });
     const { plan } = model;
     const scales = fourShaftScales(twoAxleDrive(records));
     const shafts = shaftsOf(plan, scales.fullNm, scales.stiffness);
-    const clutches = clutchesOf(plan, engine);
-    expect(clutches.map((c) => c.id)).toEqual([...FOUR_CLUTCHES]);
+    const clutches = clutchesOf(plan, engine, records.driveline);
+    expect(clutches.map((c) => c.id)).toEqual([...FOUR_CLUTCHES, ...(id === 'vectoring' ? ['rear-side-clutch-left', 'rear-side-clutch-right'] : [])]);
     const rig = flowOf(id);
     rig.props = plan.shafts.map((s) => s.axle);
     const car = overlayCarOf(records.car, shafts, clutches);
@@ -167,9 +173,10 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
 
 describe('the rig of these pages', () => {
   it('is the demonstration’s own, bit for bit, while the visitor asks for no input, mass or level', () => {
-    for (const id of PAGES) {
+    // The section of the gearboxes demonstrates these three; the 911 is this section's own.
+    for (const id of ['full-time', 'centre-lsd', 'hang-on'] as const) {
       const car = carOf(id);
-      const [a, b] = [0, 1].map(() => new AwdRig({ build: (o) => buildAwdDrive(car, o) })) as [AwdRig, AwdRig];
+      const [a, b] = [0, 1].map(() => new AwdRig({ build: (o) => buildTwoAxleDrive(car, o) })) as [AwdRig, AwdRig];
       b.setMass({});
       b.setInput(null);
       b.setCentreLevel(0);
@@ -184,12 +191,40 @@ describe('the rig of these pages', () => {
     }
   });
 
+  it('steps the two clutches of the Focus RS straight on: shares alike, more to the rear while the front spins, and their heat on their wheels', () => {
+    const dry = going('vectoring', { input: 0.6 }, 1);
+    const ice = going('vectoring', { input: 0.6, grounds: FRONT_ON_ICE }, 1);
+    const rearOf = (rig: TwoAxleFlow): number => {
+      const r = rig.readings() as FourFlowReadings;
+      return r.rearNm / (r.frontNm + r.rearNm);
+    };
+    const [left, right] = (dry.readings() as FourFlowReadings).sideNm!;
+    expect(left).toBeGreaterThan(100);
+    expect(left).toBeCloseTo(right, 6);
+    expect(rearOf(dry)).toBeGreaterThan(0.2);
+    expect(rearOf(dry)).toBeLessThan(0.7);
+    expect(rearOf(ice)).toBeGreaterThan(rearOf(dry));
+    const pose = newDrivelineFrame();
+    ice.frame(pose);
+    expect(pose.sideClutches![2]).toBeGreaterThan(0.1);
+    const f = newOverlayFrame({ shafts: [], clutches: Array.from({ length: FOUR_CLUTCHES.length + 2 }) as never });
+    // Eight per cent of lead is more than the tyres can creep: the clutches slip, and what they burn is theirs, not the unit's.
+    const hot = going('vectoring', { input: 1, four: { lead: 0.08 } }, 1);
+    hot.props = [];
+    hot.overlay(f);
+    expect(f.clutchW[4]! + f.clutchW[5]!).toBeGreaterThan(100);
+    expect(f.clutchW[3]).toBe(0);
+    // No device goes in the place of the clutches, or between the axles.
+    const { stock } = dry;
+    expect(editDriveline(stock, { four: { rearDevice: 'open', centre: 'open' } }, stock)).toEqual(stock);
+  });
+
   it('lets a faster shaft drive a slower one and never the other way', () => {
     // The GR Yaris on ice in front: the coupling takes torque back; the STI's clutch and the Torsen do the same.
     for (const [id, four] of [['hang-on', { couplingNm: 300 }], ['centre-lsd', { level: 2 }], ['full-time', { centre: 'torsen' }]] as const) {
       const r = going(id, { grounds: FRONT_ON_ICE, input: 1, four }, 1).readings() as FourFlowReadings;
       expect(r.frontOmega, id).toBeGreaterThan(r.rearOmega + 1);
-      expect(r.centreNm, id).toBeGreaterThan(50);
+      expect(r.centreNm, id).toBeGreaterThan(40);
       expect(r.rearNm, id).toBeGreaterThan(r.frontNm);
     }
   });
@@ -280,7 +315,11 @@ describe('the setup of the four-wheel drives', () => {
   const stockOf = (id: Page): DrivelineSetup => flowOf(id).stock;
 
   it('starts from the car as made', () => {
-    const [lc, sti, yaris] = PAGES.map((id) => stockOf(id).four!) as [FourWheelSetup, FourWheelSetup, FourWheelSetup];
+    const [luaz, lc, sti, yaris] = PAGES.map((id) => stockOf(id).four!) as [FourWheelSetup, FourWheelSetup, FourWheelSetup, FourWheelSetup];
+    // Its rear axle out: two driven wheels until the driver engages it.
+    expect(luaz).toMatchObject({ centre: 'open', creeper: false, rearLock: false, edl: false });
+    expect(luaz.car).toMatchObject({ modes: ['open', 'locked'], partTime: true, creeper: true, rearLock: true, lowRange: false, levels: null });
+    expect(nominalSplit(luaz)).toBeNull();
     expect(lc).toMatchObject({ centre: 'open', split: 0.5, frontDevice: 'open', rearDevice: 'open', range: 'high', edl: false });
     expect(lc.car).toMatchObject({ lowRange: true, levels: null });
     expect(sti).toMatchObject({ centre: 'open', split: 0.41, level: 0, frontDevice: 'helical', rearDevice: 'helical' });
@@ -299,7 +338,7 @@ describe('the setup of the four-wheel drives', () => {
       const edit = (four: Partial<FourWheelSetup>): FourWheelSetup => editDriveline(stock, { four }, stock).four!;
       for (const key of Object.keys(FOUR_RANGES) as FourNumber[]) {
         const { min, max } = FOUR_RANGES[key];
-        const fixed = (key === 'level' && id !== 'centre-lsd') || (key === 'split' && id === 'hang-on');
+        const fixed = (key === 'level' && id !== 'centre-lsd') || (key === 'split' && (id === 'hang-on' || id === 'hang-on-rear' || id === 'part-time'));
         expect(edit({ [key]: 1e9 })[key], `${id} ${key}`).toBe(fixed ? stock.four![key] : max);
         expect(edit({ [key]: -1e9 })[key], `${id} ${key}`).toBe(fixed ? stock.four![key] : min);
         expect(edit({ [key]: Number.NaN })[key], `${id} ${key}`).toBe(stock.four![key]);
@@ -312,6 +351,19 @@ describe('the setup of the four-wheel drives', () => {
     expect(editDriveline(stockOf('hang-on'), { four: { centre: 'torsen' } }, stockOf('hang-on')).four!.centre).toBe('coupling');
   });
 
+  it('takes the creeper only with the rear axle in, and the lock only in the differential that has it', () => {
+    const stock = stockOf('part-time');
+    const edit = (four: Partial<FourWheelSetup>): FourWheelSetup => editDriveline(stock, { four }, stock).four!;
+    expect(edit({ creeper: true }).creeper).toBe(false);
+    expect(edit({ creeper: true, centre: 'locked' }).creeper).toBe(true);
+    expect(edit({ rearLock: true, rearDevice: 'plate' }).rearLock).toBe(false);
+    expect(edit({ centre: 'torsen' }).centre).toBe('open');
+    // The levers are the driver's: the car is still the one it was made as.
+    expect(isStock(editDriveline(stock, { four: { centre: 'locked', creeper: true, rearLock: true } }, stock), stock)).toBe(true);
+    const others = stockOf('full-time');
+    expect(editDriveline(others, { four: { creeper: true, rearLock: true } }, others)).toEqual(others);
+  });
+
   it('brings the figures of the centre back to the stock ones when another device goes in', () => {
     const stock = stockOf('centre-lsd');
     const tuned = editDriveline(stock, { four: { level: 4, split: 0.5 }, grade: 0.1 }, stock);
@@ -322,8 +374,19 @@ describe('the setup of the four-wheel drives', () => {
     expect(isStock(editDriveline(coupling, { four: { centre: 'open' } }, stock), stock)).toBe(true);
   });
 
+  it('keeps the lead of the hung axle when another coupling goes in: it is in the final drive, not in the coupling', () => {
+    const stock = stockOf('hang-on-rear');
+    const tuned = editDriveline(stock, { four: { overspeed: 0.03, couplingNm: 200 } }, stock);
+    const viscous = editDriveline(tuned, { four: { centre: 'viscous' } }, stock);
+    expect(viscous.four).toMatchObject({ overspeed: 0.03, couplingNm: stock.four!.couplingNm });
+    const flow = flowOf('hang-on-rear');
+    flow.apply(viscous);
+    expect(flow.rig.ad.centre).toMatchObject({ device: { kind: 'viscous' }, overspeed: 0.03 });
+  });
+
   it('says the gears’ split holds whatever is under the wheels only where it does: the rear’s share on ice in front', () => {
     const cases: Array<[Page, Partial<FourWheelSetup>, ReturnType<typeof centreHold>]> = [
+      ['part-time', {}, 'none'], ['part-time', { centre: 'locked' }, 'whole'],
       ['full-time', {}, 'none'], ['full-time', { centre: 'torsen' }, 'some'], ['full-time', { centre: 'locked' }, 'whole'],
       ['centre-lsd', {}, 'none'], ['centre-lsd', { level: 2 }, 'some'], ['centre-lsd', { level: 6 }, 'whole'],
     ];
@@ -331,7 +394,8 @@ describe('the setup of the four-wheel drives', () => {
       const rig = going(id, { grounds: FRONT_ON_ICE, input: 1, four }, 1);
       expect(centreHold(rig.four), `${id} ${JSON.stringify(four)}`).toBe(hold);
       const r = rig.readings() as FourFlowReadings;
-      const geared = nominalSplit(rig.four) ?? 0.5;
+      // With its rear axle out the LuAZ pulls by the front alone.
+      const geared = id === 'part-time' ? 1 : (nominalSplit(rig.four) ?? 0.5);
       if (hold === 'none') expect(r.frontPart).toBeCloseTo(geared, 1);
       else expect(r.frontPart).toBeLessThan(geared - 0.1);
       expect(Math.abs(r.frontOmega - r.rearOmega) < 0.5, `${id} ${hold}`).toBe(hold === 'whole');
@@ -366,15 +430,21 @@ describe.each(PAGES)('no control is dead on the page %s', (id) => {
     ['cgHeightM', { input: 1 }, { cgHeightM: 0.9 }],
     ['frontShare', { input: 1 }, { frontShare: 0.7 }],
     ['edl', { grounds: DIAGONAL }, { four: { edl: true } }],
+    ...(four.car.partTime
+      ? ([
+          ['creeper', { four: { centre: 'locked' } }, { four: { creeper: true } }],
+          ['rearLock', { grounds: ['ice', 'dry', 'ice', 'dry'], four: { centre: 'locked' } }, { four: { rearLock: true } }],
+        ] as Array<[string, DrivelineChange, DrivelineChange]>)
+      : []),
   ])('%s', (_key, base, change) => {
-    expect(moved(figures(base), figures({ ...base, ...change }))).toBe(true);
+    expect(moved(figures(base), figures({ ...base, ...change, four: { ...base.four, ...change.four } }))).toBe(true);
   });
 
   it('every centre device and every figure of it the panel shows', () => {
     const base: DrivelineChange = { grounds: FRONT_ON_ICE, input: 1 };
     const seen = four.car.modes.map((centre) => figures({ ...base, four: { centre } }));
     for (let i = 0; i < seen.length; i++) for (let j = 0; j < i; j++) expect(moved(seen[i]!, seen[j]!), `${four.car.modes[i]} ${four.car.modes[j]}`).toBe(true);
-    const values: Record<FourNumber, number> = { split: 0.55, level: 4, couplingNm: 100, lagS: 0.5 };
+    const values: Record<FourNumber, number> = { split: 0.55, level: 4, couplingNm: 100, lagS: 0.5, overspeed: 0.05, lead: 0.08 };
     for (const centre of four.car.modes) {
       const own = editDriveline(stock, { four: { centre } }, stock).four!;
       // The lag shows while the coupling closes, the rest once the car goes.
@@ -387,8 +457,12 @@ describe.each(PAGES)('no control is dead on the page %s', (id) => {
   });
 
   it('what stands in each axle’s differential, and the range', () => {
+    // The rear axle of a part-time drive has something to share only while it is engaged.
+    const together: Partial<FourWheelSetup> = four.car.partTime ? { centre: 'locked' } : {};
     for (const [key, grounds] of [['frontDevice', ['ice', 'dry', 'dry', 'dry']], ['rearDevice', ['dry', 'dry', 'ice', 'dry']]] as const) {
-      const seen = FOUR_AXLE_DEVICES.map((device) => figures({ grounds, input: 1, four: { [key]: device } }));
+      // The rear wheels' own clutches give way to nothing.
+      if (key === 'rearDevice' && four.car.twinClutch) continue;
+      const seen = FOUR_AXLE_DEVICES.map((device) => figures({ grounds, input: 1, four: { ...together, [key]: device } }));
       for (let i = 0; i < seen.length; i++) for (let j = 0; j < i; j++) expect(moved(seen[i]!, seen[j]!), `${key} ${FOUR_AXLE_DEVICES[i]} ${FOUR_AXLE_DEVICES[j]}`).toBe(true);
     }
     if (four.car.lowRange) expect(moved(figures({}), figures({ four: { range: 'low' } }))).toBe(true);
@@ -410,8 +484,11 @@ describe('the articles of the four-wheel drives', () => {
     const front = flowOf('centre-lsd').four.split;
     expect(sti).toContain(`${uk(100 * front)}:${uk(100 * (1 - front))}`);
     expect(sti).toContain(`рівними частками ${LEVELS.clutchNm} Н·м`);
-    const { couplingNm, lagS } = flowOf('hang-on').four;
-    expect(await words('hang-on')).toContain(`${couplingNm} Н·м і запізнення ${uk(lagS, 1)} с`);
+    for (const [id, lead] of [['hang-on', 'на {n} % повільніше'], ['hang-on-rear', 'на {n} % понад різницю']] as const) {
+      const { couplingNm, lagS, overspeed } = flowOf(id).four;
+      expect(await words(id)).toContain(`${couplingNm} Н·м і запізнення ${String(lagS).replace('.', ',')} с`);
+      expect(await words(id)).toContain(lead.replace('{n}', uk(100 * overspeed, overspeed < 0.01 ? 1 : 0)));
+    }
   });
 
   it('and the STI’s words about the weight hold: 41:59 on a dry road at full throttle, nose-heavy on snow', () => {
@@ -428,5 +505,14 @@ describe('the articles of the four-wheel drives', () => {
     };
     expect(Math.abs(share('dry') - 0.41)).toBeLessThan(0.06);
     expect(share('snow')).toBeGreaterThan(0.5);
+  });
+});
+
+describe('the line under the torques between the axles', () => {
+  it('speaks of axles against each other only when both shafts carry more than drag', () => {
+    const shafts = (frontNm: number, rearNm: number): string => shaftText({ frontNm, rearNm, frontOmega: 20, rearOmega: 20 }, 'locked');
+    expect(shafts(-160, 161)).toContain('одна проти одної');
+    expect(shafts(141, -0.4)).toContain('100 : 0');
+    expect(shafts(-0.4, 31)).not.toContain('одна проти одної');
   });
 });

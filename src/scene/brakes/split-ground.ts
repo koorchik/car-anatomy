@@ -14,7 +14,7 @@ import { ROAD_FILM } from '../palette.ts';
 export const PAD_M = 130;
 const GRASS_M = 60;
 /** How much of the asphalt each covering hides [illustration]: not all, for the page's own light words stand over it. */
-const COVERS: Readonly<Record<Exclude<SurfaceId, 'dry'>, number>> = { wet: 0.6, snow: 0.42, ice: 0.46 };
+const COVERS: Readonly<Record<Exclude<SurfaceId, 'dry'>, number>> = { wet: 0.6, snow: 0.42, ice: 0.46, gravel: 0.6 };
 /** Beyond the lane the covering thins out, from one distance off the line to the other, m, down to this much of it: the page's title is read over it [illustration]. */
 const FULL_TO_M = 2.1;
 const THIN_FROM_M = 4;

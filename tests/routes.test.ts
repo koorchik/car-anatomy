@@ -11,7 +11,7 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { Router, type RouterWindow } from '../src/shell/router.ts';
 import { CONTEXT_KEYS, formatRoute, HOME, parseRoute, PATTERNS, QUERY_KEYS, RESERVED, type Route, type SectionId } from '../src/shell/routes.ts';
 import { designerAddress, designerRoute, DesignerPage } from '../src/ui/designer/designer-page.ts';
-import { catalogueEngineId, enginesPage, featureQuery, routeLayers } from '../src/ui/engines/routes.ts';
+import { catalogueEngineId, enginesPage, featureQuery, routeForces, routeLayers } from '../src/ui/engines/routes.ts';
 import { SumpPage } from '../src/ui/sump/sump-page.ts';
 import { suspensionLapTarget } from '../src/ui/sump/lap-links.ts';
 import { carLapTarget } from '../src/ui/car/lap-cars.ts';
@@ -180,6 +180,14 @@ describe('routes', () => {
     expect(formatRoute(parseRoute(car))).toBe(car);
   });
 
+  it('takes the drivetrain designer before the layouts’ pages', () => {
+    expect(parseRoute('#/drivetrains/designer')).toEqual({ section: 'drivetrains', page: 'designer', path: [], query: {} });
+    const preset = '#/drivetrains/designer/from/gt4-fwd?ret=car';
+    expect(parseRoute(preset)).toMatchObject({ page: 'designer', path: ['from', 'gt4-fwd'], query: { ret: 'car' } });
+    expect(formatRoute(parseRoute(preset))).toBe(preset);
+    expect(RESERVED.drivetrains).toContain('designer');
+  });
+
   it('writes the addresses the pages wrote before the router', () => {
     const design = designFromSpec(engineById('i4')!);
     expect(formatRoute({ ...designerRoute(design), query: {} })).toBe(`#/designer/${encodeDesign(design)}`);
@@ -249,6 +257,12 @@ describe('routes', () => {
     expect(routeLayers(parseRoute('#/engines/i4?l=air,oil,nonsense'))).toEqual(['oil', 'air']);
     expect(routeLayers(parseRoute('#/engines/i4?l=oil%2Cfuel'))).toEqual(['oil', 'fuel']);
     expect(routeLayers(parseRoute('#/engines/i4?l='))).toEqual([]);
+    // The arrows of the inertia forces are a word of the same list, after the layers.
+    expect(routeForces(parseRoute('#/engines/i4'))).toBeNull();
+    expect(routeForces(parseRoute('#/engines/i4?l=oil'))).toBe(false);
+    expect(routeForces(parseRoute('#/engines/i4?l=oil,forces'))).toBe(true);
+    expect(featureQuery(false, [], true)).toEqual({ m: null, l: 'forces' });
+    expect(featureQuery(false, ['air', 'oil'], true)).toEqual({ m: null, l: 'oil,air,forces' });
     for (const [key, value] of Object.entries(featureQuery(true, ['air', 'fuel', 'coolant', 'oil']))) {
       const known = QUERY_KEYS.find((k) => k.key === key)!;
       expect(known.sections, key).toContain('engines');
@@ -260,7 +274,7 @@ describe('routes', () => {
     const keys = QUERY_KEYS.map((k) => k.key);
     expect(new Set(keys).size).toBe(keys.length);
     for (const key of CONTEXT_KEYS) expect(keys).toContain(key);
-    const sections: SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'];
+    const sections: SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'];
     for (const k of QUERY_KEYS) {
       expect(k.sections.length, k.key).toBeGreaterThan(0);
       for (const s of k.sections) expect(sections, k.key).toContain(s);
@@ -376,7 +390,7 @@ describe('router', () => {
 describe('the moment of the lap between pages (ls=)', () => {
   const CIVIC = SUMP_CARS.find((c) => c.car === 'civic-type-r-fk8')!;
   const design = designFromSpec(engineById(CIVIC.engineId)!);
-  const hp = engineFacts(CIVIC.engineId)?.powerHp ?? null;
+  const published = engineFacts(CIVIC.engineId) ?? null;
   const smp = newLapSample();
   const distanceAt = (trace: LapTrace, time: number): number => {
     sampleLap(trace, time, smp);
@@ -392,7 +406,7 @@ describe('the moment of the lap between pages (ls=)', () => {
 
   it('leads from the oil page on semi-slicks to the same corner of the lap scene on semi-slicks', () => {
     // The oil page's lap; its sump and oil level do not move the car, its tyres do.
-    const oil = lapFor(design, hp, CIVIC.vehicle, 'semi');
+    const oil = lapFor(design, published, CIVIC.vehicle, 'semi');
     const scene = lapSceneData('civic-type-r-fk8', 'semi');
     for (const time of moments(oil)) {
       const s = distanceAt(oil, time);
@@ -413,7 +427,7 @@ describe('the moment of the lap between pages (ls=)', () => {
   it('leads from the lap scene\'s point lap back to the oil page at the same place, at another time', () => {
     // The point lap is not the canonical lap: the same time would be another place of the track.
     const scene = lapSceneData('civic-type-r-fk8', 'street');
-    const oil = lapFor(design, hp, CIVIC.vehicle, 'street');
+    const oil = lapFor(design, published, CIVIC.vehicle, 'street');
     let moved = 0;
     for (const time of moments(scene.point.trace)) {
       const s = distanceAt(scene.point.trace, time);
@@ -428,7 +442,7 @@ describe('the moment of the lap between pages (ls=)', () => {
   });
 
   it('opens the oil page at its own time with lt=, and ls= wins over it', () => {
-    const oil = lapFor(design, hp, CIVIC.vehicle, 'street');
+    const oil = lapFor(design, published, CIVIC.vehicle, 'street');
     expect(lapMomentTime(oil, { lt: '12.5' })).toBeCloseTo(12.5, 9);
     expect(lapMomentTime(oil, { lt: String(oil.lapTime + 2) })).toBeCloseTo(2, 9);
     expect(lapMomentTime(oil, { ls: '500', lt: '12.5' })).toBe(lapMomentTime(oil, { ls: '500' }));
@@ -442,7 +456,7 @@ describe('the moment of the lap between pages (ls=)', () => {
   });
 
   it('leads from the oil page on semi-slicks to the same place of the car\'s lap on its own tyres, and back', () => {
-    const oil = lapFor(design, hp, CIVIC.vehicle, 'semi');
+    const oil = lapFor(design, published, CIVIC.vehicle, 'semi');
     const car = carLapData('civic-type-r-fk8');
     expect(car.tyre).toBe('street');
     for (const time of moments(oil)) {
@@ -457,7 +471,7 @@ describe('the moment of the lap between pages (ls=)', () => {
       // The car's lap sends that place on to the oil page (its own tyres) and the lap scene.
       const back = distanceAt(car.trace, at);
       const hash = formatRoute({ section: 'engines', page: 'sump', path: car.engineId.split('/'), query: { ls: lapDistanceParam(Metres(back)), t: car.tyre } });
-      const street = lapFor(design, hp, CIVIC.vehicle, 'street');
+      const street = lapFor(design, published, CIVIC.vehicle, 'street');
       const oilAt = lapMomentTime(street, parseRoute(hash).query)!;
       expect(apart(street, distanceAt(street, oilAt), s), `${time} s`).toBeLessThanOrEqual(1);
       const scene = suspensionLapTarget(car.car, Metres(back), car.tyre)!;
@@ -552,7 +566,10 @@ describe('the car builder, there and back', async () => {
     const suspension = suspensionJump(evaluateBuild(withBox))!;
     expect(suspension.query).toEqual({ car: 'civic-type-r-fk8', ret: 'car' });
     const chassis = decodeChassis(suspension.path[0]!)!;
+    // As the car has it, it is the car's own; changed, it is the visitor's.
     store.putInCar({ suspension: chassis });
+    expect(opened().suspension).toBeNull();
+    store.putInCar({ suspension: { ...chassis, brakeFront: chassis.brakeFront - 0.05 } });
     const withChassis = opened();
     expect(withChassis.suspension && 'design' in withChassis.suspension).toBe(true);
     expect(withChassis.gearbox).toEqual(withBox.gearbox);
@@ -581,7 +598,7 @@ describe('the car builder, there and back', async () => {
   it('is in the menu as the car section\'s last tab, after the car\'s modes, and the builder\'s address is reserved', async () => {
     const { SECTIONS } = await import('../src/shell/registry.ts');
     const car = SECTIONS.find((s) => s.id === 'car')!;
-    expect(car.pages?.map((p) => p.href)).toEqual([`#/car/${DEFAULT_CAR}`, `#/car/${DEFAULT_CAR}?m=lift`, `#/car/${DEFAULT_CAR}?m=drive`, `#/car/${DEFAULT_CAR}?m=lap`, '#/car/designer']);
+    expect(car.pages?.map((p) => p.href)).toEqual([`#/car/${DEFAULT_CAR}`, '#/how', `#/car/${DEFAULT_CAR}?m=lift`, `#/car/${DEFAULT_CAR}?m=drive`, `#/car/${DEFAULT_CAR}?m=lap`, '#/car/designer']);
     expect(parseRoute('#/car/designer/abc').page).toBe('designer');
     expect(RESERVED.car).toContain('designer');
   });

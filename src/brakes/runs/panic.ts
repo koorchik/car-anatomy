@@ -5,7 +5,7 @@
 //
 // No DOM, no text. Page, worker and Node.
 
-import { PeakSlip } from '../../drive-layout/overlay-frame.ts';
+import { PeakSlip } from '../../vehicle/peak-slip.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
@@ -15,7 +15,7 @@ import type { WheelBrakes } from '../wheel-brakes.ts';
 import { stopDuration, STOP_CAR, STOP_STRIDE, stopWheelAt, type StopRecord } from './stop-record.ts';
 import type { StopFoot } from './stop.ts';
 
-/** The pressure at which the brakes of a request with a split of its own ask what it says, Pa: any will do. */
+/** The pressure at which the brakes of a request with a split of its own ask what it says, Pa: any will do. @source brakes/numerics */
 export const SPLIT_PA = Pa(1e7);
 
 /** Brakes that ask of the axles what the algebra of a panel does (brakeForces), the same pressure in every line. */
@@ -47,24 +47,29 @@ export class PanelBrakes implements WheelBrakes {
   }
 }
 
-/** Below this slip a wheel stands while the car still goes. */
+/** Below this slip a wheel stands while the car still goes. @source brakes/first-lock-foot */
 export const STANDS_BELOW = -0.95;
 
-/** Slower than this a wheel that stands says nothing of a lock, m/s. */
+/** Slower than this a wheel that stands says nothing of a lock, m/s. @source brakes/first-lock-foot */
 const SLOW_MS = 3;
 
-/** How fast the foot goes on looking for the lock, as a share of the pedal in a second, how soon it gets to where it looks, and how fast it eases [illustration]. */
+/** How fast the foot goes on looking for the lock, as a share of the pedal in a second. @source brakes/first-lock-foot */
 const CREEP_PER_S = 0.05;
+/** How soon it gets to where it looks, s. @source brakes/first-lock-foot */
 const TOUCH_S = 0.15;
+/** How fast it eases, as a share of the pedal in a second. @source brakes/first-lock-foot */
 const EASE_PER_S = 2;
-/** Both wheels of an axle past this slip are past any tyre's peak: at the same pedal they go on to a stand. */
+/** Both wheels of an axle past this slip are past any tyre's peak: at the same pedal they go on to a stand. @source brakes/first-lock-foot */
 const LETTING_GO = -0.2;
-/** While one axle lets go the foot minds the other past this share of its peak slip: it eases to EASED, though never under what still slows the first. */
+/** While one axle lets go the foot minds the other past this share of its peak slip. @source brakes/first-lock-foot */
 const NEAR_PEAK = 0.5;
+/** It eases to this share then, though never under what still slows the first, SLOWS. @source brakes/first-lock-foot */
 const EASED = 0.95;
+/** @source brakes/first-lock-foot */
 const SLOWS = 1.06;
-/** Wheels that stand need less than it took to stop them: the foot eases to this share, or to what holds them with a little over. */
+/** Wheels that stand need less than it took to stop them: the foot eases to this share, or to what holds them with a little over, HOLDS. @source brakes/first-lock-foot */
 const STANDING = 0.87;
+/** @source brakes/first-lock-foot */
 const HOLDS = 1.1;
 
 /**
@@ -86,7 +91,7 @@ export class FootToLock implements StopFoot {
   private axle: 0 | 1 | null = null;
   private foundAt = 0;
   private stands = false;
-  private peak: PeakSlip | null = null;
+  private peaks: readonly [PeakSlip, PeakSlip] | null = null;
 
   constructor(pedal: N, from: number, nudge: RadS) {
     this.pedal = pedal;
@@ -113,7 +118,7 @@ export class FootToLock implements StopFoot {
   /** Whether a wheel of the axle has come this near the slip at which its tyre holds the most. */
   private nearPeak(car: FreeCar, axle: 0 | 1): boolean {
     const { bus } = car;
-    const peak = (this.peak ??= new PeakSlip(car.tyre.set));
+    const peak = (this.peaks ??= [new PeakSlip(car.tyres[0].set), new PeakSlip(car.tyres[1].set)])[axle];
     const near = (w: number): boolean => slipOf(car, w) < -NEAR_PEAK * peak.at(bus.fz[w]!, bus.surfaceMu[w]!);
     return near(2 * axle) || near(2 * axle + 1);
   }
@@ -155,7 +160,7 @@ export interface PanicStory {
   kind: 'spin' | 'straight' | 'front' | 'none';
 }
 
-/** A car turned by this much has swung round; less, and the locked wheels only carried it on, rad. */
+/** A car turned by this much has swung round; less, and the locked wheels only carried it on, rad. @source brakes/first-lock-foot */
 export const SPIN_RAD = (15 * Math.PI) / 180;
 /** Reads the story off the record, the same samples the scene plays. */
 export function panicStory(r: StopRecord): PanicStory {

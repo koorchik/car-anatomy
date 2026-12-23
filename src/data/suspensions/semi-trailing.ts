@@ -6,13 +6,17 @@
 //   and the trunk, criticised for the toe and camber the arms change on the travel (Wikipedia, «BMW 3 Series (E30)»);
 //   the 325i from 1985 to 1993 (the same page); NHTSA's measurement of a 1986 325i (Heydinger et al. 1999, through a
 //   copy, docs/suspension-research/real_car_data.md): 1252 kg on the test, 53.3 % in front, centre of mass 0.533 m up,
-//   wheelbase 2570 mm, tracks 1402 and 1394 mm. The tyre size is not checked.
+//   wheelbase 2570 mm, tracks 1402 and 1394 mm. The tyre size: the placard of the 1990 325i
+//   NHTSA tested.
 // - Porsche 944: front engine and a rear transaxle, 50.7 % of the weight in front; cast alloy control arms and
-//   semi-trailing arms from mid-1985; 1180 kg before 1988, which Wikipedia warns may be a dry weight; wheelbase 2400 mm;
-//   built 1982–1991 (Wikipedia, «Porsche 944»). The centre of mass, the tracks and the tyres are not checked.
+//   semi-trailing arms from mid-1985; wheelbase 2400 mm; built 1982–1991 (Wikipedia, «Porsche 944»). 1180 kg: Porsche's
+//   own data sheet of the 1981 coupe, which does not say on which basis (Wikipedia warns it may be dry). Tracks: auto
+//   motor und sport's data of the 2.5. The centre of mass is not checked; 215/60 R15 is one of several sizes Porsche
+//   approves for the car, so whether it was the standard one is not checked either.
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, TYPICAL_RWD_SEMI, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -27,15 +31,17 @@ const BMW_325I_E30: PageCar = {
     trackMm: [1402, 1394],
     drive: 'rwd',
     tyres: ['195/65 R14', '195/65 R14'],
+    tyre: 'classic',
     layouts: ['macpherson', 'semi-trailing'],
   }),
+  engineAt: 'front',
   facts: [
     t('Спереду стійки Макферсон, ззаду косі важелі. Така компактна схема лишала більше місця в салоні й багажнику, ніж інші при тих самих розмірах авто.'),
     t('Косі важелі критикують за те, що на ході вони змінюють сходження й розвал, і в різкому повороті на трасі чи автокросі колесо саме підрулює. Огляди при цьому хвалили керованість E30.'),
     t('NHTSA зважила й виміряла 325i 1986 року: 1252 кг, 53,3 % ваги спереду, центр мас на висоті 0,533 м.'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/BMW_3_Series_(E30)', 'https://www.lfs.net/attachment/44487'],
-  unverified: ['tyre size'],
+  sources: ['https://en.wikipedia.org/wiki/BMW_3_Series_(E30)', 'https://www.lfs.net/attachment/44487', 'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v01400/v01453R001.pdf'],
+  unverified: [],
 };
 
 const PORSCHE_944: PageCar = {
@@ -44,20 +50,27 @@ const PORSCHE_944: PageCar = {
     car: 'porsche-944',
     massKg: 1180 + DRIVER_KG,
     frontShare: 0.507,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.sports * 1000,
     wheelbaseMm: 2400,
     trackMm: [1477, 1451],
     drive: 'rwd',
     tyres: ['215/60 R15', '215/60 R15'],
+    tyre: 'classic',
     layouts: ['macpherson', 'semi-trailing'],
   }),
+  engineAt: 'front',
   facts: [
     t('Двигун спереду, а коробка разом із головною передачею ззаду, тож вага лягає на осі майже порівну: 50,7 % спереду й 49,3 % ззаду.'),
     t('З середини 1985 року косі важелі ззаду й поперечні важелі спереду литі з легкого сплаву.'),
+    t('1180 кг — цифра самої Porsche для авто 1981 року, але чи враховано в ній пальне, документ не каже.'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/Porsche_944'],
-  // Wikipedia's 1180 kg may be a dry weight; the tracks are an estimate.
-  unverified: ['massKg', 'cgHeightMm', 'trackMmF', 'trackMmR', 'tyre size'],
+  sources: [
+    'https://en.wikipedia.org/wiki/Porsche_944',
+    'https://newsroom.porsche.com/dam/jcr:6d881b1d-040a-416e-b48e-4dd7ab061e65/Datenblatt%20Porsche%20944%20Coup%C3%A9_%231244.pdf',
+    'https://www.auto-motor-und-sport.de/oldtimer/porsche-944-kaufberatung-kultivierter-transaxle-porsche/technische-daten/',
+    'https://static.nhtsa.gov/odi/tsbs/2021/MC-10199874-0001.pdf',
+  ],
+  unverified: ['cgHeightMm', 'tyre size'],
 };
 
 export const SEMI_TRAILING_PAGE: SuspensionPage = {

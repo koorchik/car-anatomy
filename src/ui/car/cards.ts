@@ -5,20 +5,23 @@
 import { awdCarById } from '../../data/awd-cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
-import { CATALOGUE, engineFacts } from '../../data/engines.ts';
+import { engineFacts } from '../../data/engines.ts';
+import { oilMark } from '../../data/stated-systems.ts';
 import { gearboxById } from '../../data/gearboxes.ts';
-import type { EngineVariant } from '../../designer/catalogue.ts';
 import { gearboxSpec } from '../../drivetrain/catalogue.ts';
 import type { DifferentialDef } from '../../drivetrain/spec.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarAssembly } from '../../scene/car/assembly.ts';
+import { brakeWords } from '../../scene/car/car-brakes.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../../suspension/templates/macpherson.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
-import type { CarSystem } from '../../vehicle/car-systems.ts';
+import type { PartInfo } from '../../scene/parts-info.ts';
+import { CAR_SYSTEMS, type CarSystem } from '../../vehicle/car-systems.ts';
 import { radiatorFarFromEngine, tankAhead } from '../../vehicle/packaging.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
+import { measuredOnNote } from './measured-on.ts';
 
 export interface SystemCard {
   /** The chip's and the card's name. */
@@ -106,13 +109,6 @@ const FUEL: Record<string, () => string> = {
   dual: () => t('упорскування в канали й у циліндри'),
 };
 
-/** Whether the catalogue gives this engine's oil capacity: a variant's own systems, or its page's (variants don't inherit). */
-function oilGiven(engineId: string): boolean {
-  const [page, variant] = engineId.split('/');
-  const systems = variant ? (engineFacts(engineId) as EngineVariant | undefined)?.systems : CATALOGUE.find((e) => e.id === page)?.systems;
-  return systems?.oilL !== undefined;
-}
-
 /** Built once per car: the figures do not change while the car is shown. */
 export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSystem, SystemCard> {
   const spec = assembly.engine.spec;
@@ -194,9 +190,11 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   );
   const finalRatio = drive?.finalDrive.ratio ?? record?.published.finalDrive ?? null;
   const diff = drive?.differential;
-  const unpublishedDiff = drive?.unverified.some((f) => f.startsWith('differential.')) ?? false;
   // A plate differential's locking value under power, when the record has it from a source (the E30's 25 %).
-  const lockShare = diff?.kind === 'plate' && diff.lockDrive !== undefined && !drive!.unverified.includes('differential.lockDrive') ? diff.lockDrive : null;
+  const known = (field: 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr'): boolean => !drive?.unverified.includes(`differential.${field}`);
+  const lockShare = diff?.kind === 'plate' && diff.lockDrive !== undefined && known('lockDrive') ? diff.lockDrive : null;
+  // And under engine braking, which its maker may publish too (the 718 GT4's 37 %).
+  const coastShare = diff?.kind === 'plate' && diff.lockCoast !== undefined && known('lockCoast') ? diff.lockCoast : null;
   const teeth = drive?.finalDrive.teeth && !drive.unverified.includes('finalDrive.teeth') ? drive.finalDrive.teeth : null;
   const finalDrive = card(
     'final-drive',
@@ -211,12 +209,16 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       ...(teeth ? [[t('Зубці головної передачі'), t('{crown} : {pinion}', { crown: teeth[1], pinion: teeth[0] })] as [string, string]] : []),
       ...(diff ? [[t('Диференціал'), DIFFERENTIAL[diff.kind]()] as [string, string]] : []),
       ...(lockShare !== null ? [[t('Блокування під тягою'), t('{pct} %', { pct: num(lockShare * 100) })] as [string, string]] : []),
+      ...(coastShare !== null ? [[t('Блокування під час гальмування двигуном'), t('{pct} %', { pct: num(coastShare * 100) })] as [string, string]] : []),
     ],
-    unpublishedDiff
-      ? lockShare !== null
-        ? t('Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.')
-        : t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.')
-      : null,
+    // Only what the record itself holds as an estimate: an open differential has nothing to publish.
+    known('lockDrive') && known('lockCoast') && known('tbr') && known('preloadNm')
+      ? null
+      : lockShare === null
+        ? t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.')
+        : coastShare === null
+          ? t('Блокування на гальмуванні двигуном і попереднє стиснення самоблока виробник не публікує.')
+          : t('Попереднє стиснення самоблока виробник не публікує.'),
   );
 
   // ---- Halfshafts: inner joint to wheel centre, both sides ----
@@ -273,7 +275,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
           t('три диференціали'),
           t('Диференціалів три. Передній стоїть у картері коробки, задній в окремому картері заднього моста, а міжосьовий за коробкою ділить момент між осями: його шестерні дають передній осі {front} %, задній {rear} %. Як і мостові, він дає валам крутитися з різною швидкістю, тож у повороті нічого не закручується. Самоблоки подають більше моменту туди, де зчеплення краще.', { front: pct(front), rear: pct(1 - front) }),
           [
-            [t('Головна передача'), awd.front.finalDrive.ratio === awd.rear.finalDrive.ratio ? t('{ratio} спереду й ззаду', { ratio: ratio(awd.front.finalDrive.ratio) }) : t('{front} спереду, {rear} ззаду', { front: ratio(awd.front.finalDrive.ratio), rear: ratio(awd.rear.finalDrive.ratio) })],
+            [t('Головна передача'), awd.rear.finalDrive.pairs ? t('{front} спереду, {transfer} × {own} ззаду', { front: ratio(awd.front.finalDrive.ratio), transfer: ratio(awd.rear.finalDrive.pairs.transfer), own: ratio(awd.rear.finalDrive.pairs.own) }) : awd.front.finalDrive.ratio === awd.rear.finalDrive.ratio ? t('{ratio} спереду й ззаду', { ratio: ratio(awd.front.finalDrive.ratio) }) : t('{front} спереду, {rear} ззаду', { front: ratio(awd.front.finalDrive.ratio), rear: ratio(awd.rear.finalDrive.ratio) })],
             [t('Розподіл моменту між осями'), t('{front} : {rear}', { front: pct(front), rear: pct(1 - front) })],
             [t('Передній диференціал'), DIFFERENTIAL[awd.front.differential.kind]()],
             [t('Міжосьовий диференціал'), awd.centre.lock ? t('{kind}, з блокуванням', { kind: centreKind }) : centreKind],
@@ -358,12 +360,12 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     t('Рейка йде поперек авто, а рульові тяги з’єднують її кінці з поворотними кулаками обох коліс. Внутрішнє колесо в повороті повертається на більший кут, ніж зовнішнє, бо описує менше коло.'),
     [
       ...(turning?.kind === 'radius' ? [[t('Радіус розвороту'), t('{m} м', { m: num(turning.m, 1) })] as [string, string]] : []),
-      // The outer wheel's lock alone: it follows from the published turning radius and the wheelbase (sin δ = L / R).
-      // The inner one would come from the typical linkage of the suspension's template, whose steering arms are not
-      // the car's, and it could even contradict the text above.
+      // The outer wheel's lock alone: the published circle fixes how tight both wheels turn the car together
+      // (turning-circle.ts), and which of them turns more comes from the typical arms of the suspension's template,
+      // which are not the car's and could even contradict the text above.
       ...(lock ? [[t('Повний поворот зовнішнього колеса'), estimate(`${num(lock.outerRad * DEG, 1)}°`)] as [string, string]] : []),
     ],
-    lock ? t('Кут повного повороту виведено з опублікованого радіуса розвороту й колісної бази.') : null,
+    lock ? t('Кут повного повороту виведено з опублікованого розвороту й колісної бази; рульові важелі типові.') : null,
   );
   const sizeF = car.tyre.size;
   const sizeR = car.tyre.sizeRear ?? car.tyre.size;
@@ -380,12 +382,15 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       [t('Радіус кочення'), sizeF === sizeR ? t('{mm} мм', { mm: radiusMm(sizeF) }) : t('{front} мм спереду, {rear} мм ззаду', { front: radiusMm(sizeF), rear: radiusMm(sizeR) })],
     ],
   );
+  const own = assembly.brakesFit ? brakeWords(car.id) : null;
   const brakes = card(
     'brakes',
-    t('дискові'),
-    t('Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.'),
-    [],
-    t('Окремого розділу про гальма на сайті поки немає.'),
+    own?.kind ?? t('дискові'),
+    own
+      ? t('Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски намальовано за розмірами цього авто, скоби — за їхнім видом і поршнями, а решта форми типова.')
+      : t('Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.'),
+    own?.rows ?? [],
+    own ? own.option : !assembly.brakesFit ? t('У колеса такого розміру власні гальма цього авто не вміщаються, тому тут намальовано типові.') : t('Даних про гальма цього авто на сайті ще немає. Які бувають гальма, показує розділ «Гальма».'),
   );
 
   // ---- The car's own bodies ----
@@ -404,8 +409,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     ],
     t('Як вихлоп формує звук, пояснює стаття двигуна.'),
   );
-  // A capacity the catalogue does not give is the systems model's estimate from the displacement.
-  const oilUnverified = (facts?.unverified?.includes('oilL') ?? false) || !oilGiven(car.engine);
+  const mark = oilMark(car.engine);
   const litresOil = t('{litres} л', { litres: num(systems.oilL, systems.oilL % 1 ? 1 : 0) });
   const oil = card(
     'oil',
@@ -413,7 +417,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     OIL_TEXT[systems.sump]?.() ?? OIL_TEXT.wet!(),
     [
       [t('Картер'), SUMP[systems.sump]?.() ?? systems.sump],
-      [t('Олива з фільтром'), oilUnverified ? estimate(litresOil) : litresOil],
+      [t('Олива з фільтром'), mark === 'estimate' ? estimate(litresOil) : mark === 'unverified' ? t('{value} (не звірено)', { value: litresOil }) : litresOil],
     ],
   );
   const cooling = card(
@@ -457,13 +461,13 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
           [t('Колісна база'), fig(['body.wheelbaseM'], t('{mm} мм', { mm: num(car.body.wheelbaseM * 1000) }))],
           [t('Колія спереду, ззаду'), fig(['body.trackFrontM', 'body.trackRearM'], t('{front} мм, {rear} мм', { front: num(car.body.trackFrontM * 1000), rear: num(car.body.trackRearM * 1000) }))],
           [t('Дорожній просвіт'), fig(['dimensions.groundClearanceM'], t('{mm} мм', { mm: num(d.groundClearanceM * 1000) }))],
-          ...(car.body.cgHeightM !== null ? [[t('Висота центра мас'), fig(['body.cgHeightM'], t('{mm} мм', { mm: num(car.body.cgHeightM * 1000) }))] as [string, string]] : []),
+          [t('Висота центра мас'), fig(['body.cgHeightM'], t('{mm} мм', { mm: num(car.body.cgHeightM * 1000) }))],
           ...(car.body.inertia && car.body.inertia.source !== 'estimate'
             ? [[t('Моменти інерції: крен, тангаж, рискання'), fig(['body.inertia'], t('{ixx}, {iyy}, {izz} кг·м²', { ixx: num(car.body.inertia.ixx), iyy: num(car.body.inertia.iyy), izz: num(car.body.inertia.izz) }))] as [string, string]]
             : []),
         ]
       : [],
-    car.body.measuredOn ? t('Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.', { car: car.body.measuredOn }) : null,
+    measuredOnNote(car),
   );
   return {
     engine,
@@ -483,3 +487,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     body,
   };
 }
+
+/** What a part of the car answers with while its system is not in focus (CarAssembly.setCards): the system's name, its kind and its words. */
+export const partCards = (cards: Record<CarSystem, SystemCard>): Partial<Record<CarSystem, PartInfo>> =>
+  Object.fromEntries(CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]));

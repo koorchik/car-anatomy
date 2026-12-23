@@ -315,7 +315,7 @@ describe('the model', () => {
   it('rebuilding after one pair changed builds only that pair, the rest comes from the cache', () => {
     const first = new GearboxModel(e30);
     first.dispose();
-    const second: LayshaftDesc = { ...e30Desc, speeds: e30Desc.speeds.map((s, i) => (i === 1 && s !== 'direct' ? { ...s, teeth: [34, 44] as [number, number] } : s)) };
+    const second: LayshaftDesc = { ...e30Desc, speeds: e30Desc.speeds.map((s, i) => (i === 1 && s !== 'direct' ? { ...s, teeth: [23, 33] as [number, number] } : s)) };
     const built = geometryCacheStats.built;
     const reused = geometryCacheStats.reused;
     const model = new GearboxModel(buildGearbox(layshaftSpec(second)));

@@ -4,11 +4,11 @@
 
 import type { Kmh } from '../../../brakes/units.ts';
 import type { StopRecord } from '../../../brakes/runs/stop-record.ts';
+import { tipsFromG } from '../../../data/brake-cars.ts';
 import { carBodyById } from '../../../data/car-bodies.ts';
-import { cgHeightOf } from '../../../data/drive-layouts.ts';
 import { t } from '../../../i18n/t.ts';
-import { cgBehindFrontAxleM } from '../../../vehicle/car.ts';
 import { esc, num } from '../words.ts';
+import { tailLimitOf } from './comparison.ts';
 import { curveM, FOOT_N, heatEffect, isSlippery, roadLoadShare, speedAt, standings, totalM, type HeatEffect, type LaneResult } from './results.ts';
 import { carName } from './words.ts';
 
@@ -43,12 +43,9 @@ function heatLine(r: LaneResult, e: HeatEffect): string {
   }
 }
 
-/** A car that went over its nose: from what deceleration its rear wheels leave the road, by its weight and its height. */
-function tippedLine(r: LaneResult): string {
-  const car = carBodyById(r.lane.car)!;
-  const g = cgBehindFrontAxleM(car) / cgHeightOf(car).m;
-  return t('{car} на таких шинах не зупиняється, а перекидається через передні колеса, тож шляху в нього немає. База коротка, а центр мас високо (його висота тут — оцінка): задні колеса відриваються від дороги вже від {g} g, а шини тримають більше.', { car: name(r), g: num(g, 1) });
-}
+/** A car whose tail would lift before its wheels lock: why its driver does not press with all he has. */
+const tailLine = (r: LaneResult): string =>
+  t('У {car} коротка база й високий центр мас (його висота тут — оцінка). Задні колеса відірвалися б від дороги вже на {g} g, тому водій тисне не щосили, хоча шини тримають більше.', { car: name(r), g: num(tipsFromG(carBodyById(r.lane.car)!), 1) });
 
 /** The cars asked to go faster than they can. */
 export const tooFast = (cars: readonly string[], speedKmh: Kmh): string[] => [...new Set(cars)].filter((car) => speedKmh > carBodyById(car)!.published.vmaxKmh);
@@ -60,7 +57,6 @@ export function saysOf(results: readonly LaneResult[], colds: ReadonlyArray<Stop
   const out: string[] = [];
   const told = new Set<string>();
   const tell = (line: string): void => void (told.has(line) || out.push(line), told.add(line));
-  results.filter((r) => r.tipped).forEach((r) => tell(tippedLine(r)));
   const done = results.filter((r) => r.stop);
   if (!done.length) return out;
   const ready = results.every((r) => r.stop || r.failed);
@@ -104,9 +100,10 @@ export function saysOf(results: readonly LaneResult[], colds: ReadonlyArray<Stop
   }
   results.forEach((r, i) => {
     const cold = colds[i];
-    if (!r.lane.hot || !r.stop?.warm || !cold) return;
+    if (!r.lane.hot || !r.stop?.warm || cold?.result.end !== 'stopped') return;
     tell(heatLine(r, heatEffect(cold, r.stop)));
   });
+  results.filter((r) => !r.lane.hot && tailLimitOf(r.lane) !== null).forEach((r) => tell(tailLine(r)));
   for (const car of tooFast(results.map((r) => r.lane.car), speedKmh)) {
     out.push(t('{car} так швидко не їде: найвища швидкість {v} км/год. Тут пораховано, як воно гальмувало б, якби могло.', { car: esc(carName(car)), v: num(carBodyById(car)!.published.vmaxKmh) }));
   }

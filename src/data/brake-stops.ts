@@ -1,5 +1,5 @@
 // A stop by the car's id (src/brakes/runs/stop.ts): finds the car's brakes and chassis, puts the asked tyres, surface
-// and electronics on it. A request is plain data that crosses to the worker (brakes/runs/stop-worker.ts). Like k2-car.ts,
+// and electronics on it. A request is plain data that crosses to the worker (brake-stops-worker.ts). Like k2-car.ts,
 // the lookup lives with the data. Worker, main thread, scripts and tests.
 //
 // The chassis is the suspension section's own where it has the car (GT4, E30). The Tesla's is the stand-in of
@@ -11,27 +11,29 @@ import { tyreGrip } from '../brakes/grip.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { CounterSteer, type HandsParams } from '../brakes/runs/mu-split.ts';
 import { FootToLock, PanelBrakes, SPLIT_PA } from '../brakes/runs/panic.ts';
+import { PEDAL_MAX } from '../brakes/pedal.ts';
 import { StopRun, type StopSetup } from '../brakes/runs/stop.ts';
+import { TailFoot } from '../brakes/runs/tail-foot.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import { NO_SPLIT_CONTROL, splitElectronicsOf, type SplitChoice } from '../brakes/split.ts';
-import { Kg, Ms, RadS, type Kmh, type M, type N, type S } from '../brakes/units.ts';
+import { Kg, Ms, RadS, type Kmh, type M, type Ms2, type N, type S } from '../brakes/units.ts';
 import { ColdBrakes, SplitBrakes } from '../brakes/wheel-brakes.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { figuresDesign, recordFigures } from '../suspension-designer/page-cars.ts';
 import { buildChassis, type Chassis } from '../suspension/chassis.ts';
 import { G } from '../vehicle/constants.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { brakeCarOf } from './brake-cars.ts';
+import { brakeCarOf, tailLimitG } from './brake-cars.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
-import { carById } from './cars.ts';
+import { CAR_LIST, carById } from './cars.ts';
 import { cgHeightOf } from './drive-layouts.ts';
-import { electricCarById } from './electric-cars.ts';
-import { electricChassis } from './k2-electric.ts';
+import { ELECTRIC_CARS, electricCarById } from './electric-cars.ts';
+import { electricChassis } from './electric-chassis.ts';
 
 export interface StopRequest {
   /** Shared car id, of a car with a brake record. */
@@ -55,6 +57,7 @@ export interface StopRequest {
   /** A driver who countersteers to keep the car on its straight (CounterSteer); the steering is held straight without. */
   hands?: HandsParams;
   reactionS?: S;
+  /** All that the test of brakes asks of a foot by default, or as much as the rear axle of a car without ABS stands (tailLimitG, brake-cars.ts). */
   pedal?: N;
   yawRate?: RadS;
   /**
@@ -85,6 +88,10 @@ function loadedFigures(car: { massKg: number; frontShare: number } | CarBody, lo
   return { massKg, frontShare: (own.frontShare * own.massKg) / massKg };
 }
 
+/** Every car brakeChassis has one for: the catalogue whose stops the gravel is fitted to (SURFACE_PLOUGH). */
+export const chassisCars = (): string[] =>
+  [...CAR_LIST, ...ELECTRIC_CARS].map(({ id }) => id).filter((id) => electricCarById(id) || catalogueEntry(id) || standIn(id));
+
 /** The chassis a car brakes on, with a choice of tyres; the same object for the same request. */
 export function brakeChassis(id: string, tyre?: TyreId, loadKg = 0): Chassis {
   const key = `${id}|${tyre ?? ''}|${loadKg}`;
@@ -104,7 +111,7 @@ export function brakeChassis(id: string, tyre?: TyreId, loadKg = 0): Chassis {
   return made;
 }
 
-/** The foot that looks for the first lock comes down at once to this share of the pedal the algebra has for it [illustration]. */
+/** The foot that looks for the first lock comes down at once to this share of the pedal the algebra has for it. @source brakes/first-lock-foot */
 const TO_LOCK_FROM = 0.98;
 
 /** Lines that give that pressure at every wheel for the foot of the request: no booster, no limiter. */
@@ -122,13 +129,17 @@ export function stopPartsOf(r: StopRequest): { spec: BrakeSpec; common: Omit<Sto
   const { spec } = option;
   const chassis = brakeChassis(r.car, r.tyre, r.panel?.loadKg);
   const on = r.surface ?? 'dry';
-  const surfaceMu = (typeof on === 'string' ? [on, on, on, on] : on).map((s) => SURFACE_MU[s]);
+  const under = typeof on === 'string' ? [on, on, on, on] : on;
   const { hands } = r;
-  const road = r.onRoad ? { left: surfaceMu[0]!, right: surfaceMu[1]!, patchM: patchWidthM(r.car) } : undefined;
+  const tailG = r.pedal === undefined && !r.panel && !r.split && (r.electronics === false || !spec.abs) ? tailLimitG(carBodyById(r.car)!, r.tyre, on) : null;
+  const [left, right] = [under[0]!, under[1]!];
+  const patchM = patchWidthM(r.car);
+  const road = r.onRoad ? { left: SURFACE_MU[left], right: SURFACE_MU[right], patchM, plough: { left: SURFACE_PLOUGH[left], right: SURFACE_PLOUGH[right], patchM } } : undefined;
   const common: Omit<StopSetup, 'hydraulics' | 'brakes'> = {
-    chassis, surfaceMu, road, fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
+    chassis, surfaceMu: under.map((s) => SURFACE_MU[s]), plough: under.map((s) => SURFACE_PLOUGH[s]), road, fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
     electronics: r.electronics === false ? undefined : (car) => splitElectronicsOf(spec, car, { ...NO_SPLIT_CONTROL, ...r.sides }),
     hands: hands && ((car) => new CounterSteer(car, hands)),
+    foot: tailG === null ? undefined : new TailFoot(PEDAL_MAX, (tailG * G) as Ms2),
   };
   return { spec, common };
 }

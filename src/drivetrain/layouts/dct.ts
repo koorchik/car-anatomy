@@ -114,6 +114,12 @@ export type DctFinalDesc =
        * shaft. Absent: the pinion sits on the only output shaft.
        */
       transfer?: { teeth: [number, number]; module: number; helix: number; faceWidth: number; side: 1 | -1 };
+      /**
+       * A four-wheel-drive car takes the torque off the output shaft ahead of this pair, for a centre differential or a
+       * coupling behind the box: the spec then names the pair (GearboxSpec.finalDrive), so withoutFinalDrive (awd.ts)
+       * can take it out. Only with the pinion on the only output shaft. The box itself is the same.
+       */
+      outputAhead?: boolean;
     };
 
 export interface DctDesc {
@@ -289,6 +295,11 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
 
   // The final drive at the front of the output shafts, next to the engine.
   const f = desc.final;
+  // Read as plain data: a record may carry the flag on a pair its type does not have it for.
+  const ahead = (f as { outputAhead?: boolean }).outputAhead === true;
+  if (ahead && f.kind !== 'bevel') fail('the drive leaves ahead of the final drive (outputAhead) only of a bevel pair');
+  if (ahead && f.kind === 'bevel' && f.transfer) fail('the drive cannot leave ahead of the final drive (outputAhead) past a transfer pair: the output shafts meet behind it');
+  if (ahead && desc.outputs.length !== 1) fail('the drive leaves ahead of the final drive (outputAhead) on the only output shaft, and this box has two');
   if (f.kind === 'helical') {
     if (f.pinions.length !== desc.outputs.length) fail('the helical final drive needs one pinion per output shaft');
     if (desc.outputs.length !== 2) fail('a helical final drive finds its ring gear from two output shafts');
@@ -521,6 +532,7 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
     launch: { kind: 'dual-clutch', elements: [K1, K2] },
     meshEfficiency: desc.meshEfficiency,
     sleeves,
+    ...(ahead && f.kind === 'bevel' ? { finalDrive: { pinion: pinionId(0), ring: RING, shaft: outputMember(0), kind: 'bevel' as const, side: f.side } } : {}),
   };
 }
 
@@ -584,7 +596,9 @@ export interface DctLayoutFrame {
  * bellhousing and the differential at one place: the packs end 10 mm ahead of the case, the bellhousing reaches 22 mm
  * past them, the differential's case is half the ring gear's pitch radius across and 1.25 of that on either side of
  * its middle (a crown wheel's case sits 0.35 of the pinion's pitch radius toward the crown wheel), and each stub
- * reaches TRANSAXLE_LAYOUT.stubMm past the case to its inner joint [layout estimates].
+ * reaches TRANSAXLE_LAYOUT.stubMm past the case to its inner joint [layout estimates]. A box whose drive leaves ahead of
+ * its bevel pair (outputAhead) stands behind an engine over the front axle: its crown wheel comes in under the packs, and
+ * the bellhousing starts far enough ahead of it for the flywheel, as a transaxle's does (transaxleFrame).
  */
 export function dctFrame(spec: GearboxSpec): DctLayoutFrame {
   if (spec.kind !== 'dct') throw new Error(`${spec.id}: not a dual-clutch box`);
@@ -612,5 +626,7 @@ export function dctFrame(spec: GearboxSpec): DctLayoutFrame {
     diff = { axis: 'z', centre: c, halfLength, radius };
     stubs = [[c[0], c[1], c[2] - reach], [c[0], c[1], c[2] + reach]];
   }
-  return { packFront, packBack, bellhousing: packFront - 22, back, diff, stubs };
+  const crownTip = 2 * radius + ring.module * (1 + ring.shift);
+  const underPacks = spec.finalDrive ? diff.centre[2] - crownTip - TRANSAXLE_LAYOUT.margin - TRANSAXLE_LAYOUT.flywheelDepthMm : 0;
+  return { packFront, packBack, bellhousing: Math.min(packFront - 22, underPacks), back, diff, stubs };
 }

@@ -129,7 +129,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v2/hd-pan-america-revolution-max': {
     name: 'Harley-Davidson Pan America Revolution Max 1250',
-    note: 'The bank angle is only 60°, but the crankpins are offset by 30°, so the firing intervals are 270° and 450°, like a 90° engine. It is the same rhythm as the Ducati in a narrow engine, and nothing like the rhythm of the base 45° Harley.',
+    note: 'The bank angle is only 60°, but the crankpins are offset by 30°, so the firing intervals are 270° and 450°, like a 90° engine. It is the same rhythm as the Ducati in a narrow engine, and nothing like the rhythm of the base 45° Harley. The real engine has a second balancer in the cylinder head: only the main one, in the crankcase, is counted here.',
     cars: ['Harley-Davidson Pan America 1250'],
     years: '2021-',
   },
@@ -186,7 +186,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   'i4/prius-2zr-fxe': {
     name: 'Toyota Prius 1.8 (XW30)',
     note:
-      'The same block as the Corolla 1.8, built for a hybrid: a 13 : 1 compression ratio and a late-closing intake, so the piston pushes part of the charge back out and the engine compresses less than it expands. This is the Atkinson cycle: 98 hp at 5200 rpm versus 133 for the 2ZR-FE, but a higher efficiency. ' +
+      'The same block as the Corolla 1.8, built for a hybrid: a 13 : 1 compression ratio and a late-closing intake, so the piston pushes part of the charge back out and the engine compresses less than it expands. This is the Atkinson cycle: 99 hp at 5200 rpm versus 133 for the 2ZR-FE, but a higher efficiency. ' +
       'There is no starter, and the water pump is electric, with no belt. The generator starts and stops the engine and also sets its speed, so the revs are not tied to road speed. At 5200 rpm that is about 173 firing events per second. ' +
       'The model underestimates how much charge the late closing pushes back at high revs, and without being tied to Toyota’s figures it gives about 115 hp.',
     cars: ['Toyota Prius XW30'],
@@ -216,6 +216,24 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
     note: 'Long-stroke next to the K20A: 87.5 by 94 mm, 2261 cc. A twin-scroll turbocharger and direct injection at 200 bar hold 440 N·m flat from 2000 to 4500 rpm, and up to 15 seconds of overboost give 470 N·m under hard acceleration. It shares its basic structure with the Mustang’s 2.3 EcoBoost, whose exhaust manifold is cast into the head and feeds the outer and the inner cylinders into separate turbine channels. Ford left the pops in the exhaust on lift-off on purpose. Ford prints an 87.6 mm bore, but only 87.5 mm gives its 2261 cc.',
     cars: ['Ford Focus RS Mk3'],
     years: '2016-2018',
+  },
+  'i4/audi-20-tfsi-155': {
+    name: 'Audi Q5 2.0 TFSI (2008)',
+    note: 'It stands lengthwise in the car: 1984 cc with a long 92.8 mm stroke. The turbocharger holds 350 N·m flat from 1500 to 4200 rpm. The exhaust valves have two cam profiles: at low engine speeds the low one keeps one cylinder’s exhaust from disturbing its neighbor, so the turbine spools up earlier. Two balance shafts cancel the second-order forces, while this page shows the engine without them. The figures come from Audi’s 2008 press release as posted on a third-party site. It gives no speed for peak power: 4300 rpm (a plateau up to 6000) comes from Audi’s training program for the CDNC engine.',
+    cars: ['Audi Q5 (8R)'],
+    years: '2008-2012',
+  },
+  'i4/audi-20-tfsi-195': {
+    name: 'Audi Q5 45 TFSI',
+    note: 'The bore, stroke and compression ratio are those of the 2008 Q5, but there is 54 hp more: 265 hp from 5250 to 6500 rpm and 370 N·m from 1600 to 4500 rpm. Both camshafts, intake and exhaust, have variable timing. The engine stands lengthwise in the car. The Porsche Macan has the same dimensions and power, only its torque is higher. Audi’s data sheet also lists a 12 V mild hybrid system, which the model leaves out.',
+    cars: ['Audi Q5 45 TFSI (FY)'],
+    years: '2020-2024',
+  },
+  'i4/porsche-macan-20': {
+    name: 'Porsche Macan 2.0',
+    note: 'The dimensions, compression ratio and 265 hp are the same as in the Q5 45 TFSI, but there is 30 N·m more torque: 400 N·m from 1800 to 4500 rpm. The turbocharger is larger than in the previous Macan. Power holds from 5000 to 6500 rpm, with a 6800 rpm limit. VarioCam varies the timing of both camshafts, and the lift of the exhaust valves as well. The engine stands lengthwise in the car. The sports exhaust is only an option, so this one has the ordinary road exhaust.',
+    cars: ['Porsche Macan (95B)'],
+    years: '2021-2024',
   },
 
   i4d: {
@@ -324,7 +342,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'i5/mercedes-300d-om617': {
     name: 'Mercedes-Benz 300 D Turbodiesel (OM617)',
-    note: 'The only diesel on this page: prechamber, cast-iron block and cylinder head, and two valves per cylinder. The inline-five rhythm is the same, but the power peak at 4350 rpm gives only 181 firing events per second, and the abrupt combustion is heard as a clatter over the low tone.',
+    note: 'The only diesel on this page: prechamber, cast-iron block and cylinder head, and two valves per cylinder. The inline-five rhythm is the same, but the power peak at 4350 rpm gives only 181 firing events per second, and the abrupt combustion is heard as a clatter over the low tone. At low revs the model gives more torque than the factory figure: the real pump limits the fuel there.',
     cars: ['Mercedes-Benz 300 D Turbodiesel W123', 'Mercedes-Benz 300 TD Turbodiesel S123', 'Mercedes-Benz 300 SD W126'],
     years: '1981-1985',
   },
@@ -400,7 +418,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
 
   'v6-60': {
     name: 'Nissan VQ35DE',
-    note: 'A naturally aspirated engine from a sports coupe: even firing events every 120° of crankshaft rotation, a 95.5 mm bore with a short 81.4 mm stroke, and 287 hp at 6200 rpm.',
+    note: 'A naturally aspirated engine from a sports coupe: even firing events every 120° of crankshaft rotation, a 95.5 mm bore with a short 81.4 mm stroke, and 291 hp at 6200 rpm.',
     cars: [],
     years: '',
   },
@@ -460,6 +478,12 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
     cars: ['DeLorean DMC-12'],
     years: '1981-1983',
   },
+  'v6-90/audi-30-tdi-ea897': {
+    name: 'Audi 3.0 TDI (EA897)',
+    note: 'The only diesel on this page, and the only engine here that fires evenly: the two crankpins of each pair are offset by 30°, so with the same 90° bank angle the cylinders fire every 120°. A balance shaft cancels the first-order couple that the counterweights leave. There is one turbocharger: it sits at the rear of the V, and the exhaust manifolds of both banks feed it.',
+    cars: ['Porsche Macan S Diesel', 'Audi Q5 3.0 TDI (190 kW)'],
+    years: '2013-2018',
+  },
 
   vr6: {
     name: 'Volkswagen 3.2 VR6 (Golf R32)',
@@ -510,6 +534,12 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
     cars: ['Porsche 718 Cayman GT4', 'Porsche 718 Spyder'],
     years: '2019-2023',
   },
+  'b6/porsche-718-gt4-4-0-pdk': {
+    name: 'Porsche 718 Cayman GT4 4.0 (PDK)',
+    note: 'The same engine as in the manual GT4, so it sounds the same. With the PDK transmission Porsche rates it at 430 N·m at 5500 rpm instead of 420 N·m.',
+    cars: ['Porsche 718 Cayman GT4 (PDK)', 'Porsche 718 Spyder (PDK)'],
+    years: '2020-2024',
+  },
   'b6/porsche-cayman-981-3-4': {
     name: 'Porsche Cayman S (981) 3.4',
     note: 'A road-going naturally aspirated engine, 97 by 77.5 mm, with a 12.5 compression ratio, direct injection, variable intake timing and lift, and hydraulic lifters. Its 7800 rpm limit is 1200 rpm below the GT3, so the top-end tone is lower. This is the standard exhaust; the factory valved sport exhaust was an option. The figures are from the Cayman S, and the same engine makes 340 hp in the GTS.',
@@ -549,7 +579,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'i8/mercedes-w196': {
     name: 'Mercedes-Benz W196 R (M196)',
-    note: 'A 2.5 L race engine with desmodromic valves, direct injection, and power taken from the middle of the crankshaft. At the 8500 rpm power peak that is 567 firing events per second, twice as often as the Model J, and with no muffler, so the sound is sharp and very high.',
+    note: 'A 2.5 L race engine with desmodromic valves, direct injection, and power taken from the middle of the crankshaft. At the 8500 rpm power peak that is 567 firing events per second, twice as often as the Model J, and with no muffler, so the sound is sharp and very high. A magneto made the spark; the 3D model shows a distributor in its place.',
     cars: ['Mercedes-Benz W196 R'],
     years: '1954-1955',
   },
@@ -623,7 +653,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v8-flat/corvette-z06-c8-lt6': {
     name: 'Chevrolet Corvette Z06 C8 LT6',
-    note: 'The largest piston (104.25 mm) and 5.5 L displacement with a short 80 mm stroke, so the engine makes 670 hp without boost. At 8600 rpm the firing frequency is about 573 Hz, nearly matching the F136, but the large displacement makes each firing pulse heavier and the sound is lower than the Ferrari.',
+    note: 'The largest piston (104.25 mm) and 5.5 L displacement with a short 80 mm stroke, so the engine makes 679 hp without boost. At 8600 rpm the firing frequency is about 573 Hz, nearly matching the F136, but the large displacement makes each firing pulse heavier and the sound is lower than the Ferrari.',
     cars: ['Chevrolet Corvette Z06 C8'],
     years: '2023-',
   },
@@ -642,7 +672,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v10/huracan-lp610-4': {
     name: 'Lamborghini Huracan LP 610-4',
-    note: 'Mechanically the same 5.2 L as the R8, with the same 90° and 54° firing intervals, but 84 hp more and a power peak at 8250 rpm instead of 8000. The rhythm does not change, so the difference in sound comes only from slightly higher rpm and exhaust tuning. From model year 2016 one bank shuts off at light load and the V10 runs as a five-cylinder.',
+    note: 'Mechanically the same 5.2 L as the R8, with the same 90° and 54° firing intervals, but 85 hp more and a power peak at 8250 rpm instead of 8000. The rhythm does not change, so the difference in sound comes only from slightly higher rpm and exhaust tuning. From model year 2016 one bank shuts off at light load and the V10 runs as a five-cylinder.',
     cars: ['Lamborghini Huracan LP 610-4'],
     years: '2014-2019',
   },
@@ -835,7 +865,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'r4/mercedes-c111-ii': {
     name: 'Mercedes-Benz C111-II M 950 four-rotor',
-    note: 'An experimental Mercedes prototype, not a race engine: about 602 cc per rotor and a power peak of 350 hp at 6000 rpm. With half the power and lower rpm, the sound is calmer and lower than the R26B.',
+    note: 'An experimental Mercedes prototype, not a race engine: about 602 cc per rotor, one spark plug per rotor and a power peak of 350 hp at 6000 rpm (some sources say 7000). With half the power and lower rpm, the sound is calmer and lower than the R26B.',
     cars: ['Mercedes-Benz C111-II'],
     years: '1970',
   },

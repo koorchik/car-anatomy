@@ -2,11 +2,15 @@
 
 import type { DriveLayoutGroup, J1952 } from '../../data/drive-layouts.ts';
 import type { LaunchLane, LimitedBy } from '../../drive-layout/launch-bound.ts';
+import type { RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 
 export const num = (v: number, digits = 0): string => (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
+
+/** A lag in seconds: thousandths only where it has them, 0.1 s is "0.10" and 0.045 s "0.045". */
+export const lagText = (s: number): string => num(s, Math.abs(s * 100 - Math.round(s * 100)) < 1e-6 ? 2 : 3);
 
 /** With its sign: +1.2, −0.4, 0.0. */
 export const signed = (v: number, digits = 1): string => {
@@ -19,6 +23,35 @@ export const TIE_S = 0.005;
 
 /** A difference of two times, s: tenths, but hundredths for one that tenths would call nothing. */
 export const signedGap = (s: number): string => signed(s, Math.abs(s) < 0.05 && Math.abs(s) >= TIE_S ? 2 : 1);
+
+/** How much sooner or later than the car's own drive a lane reaches 100 km/h, or in a word why there is no such figure. */
+export function deltaText({ runs, deltaS, full }: Pick<RaceRuns, 'runs' | 'deltaS' | 'full'>, i: number): string {
+  const { to100KmhS, overturned, spun } = runs[i]!;
+  if (overturned) return t('перекид');
+  if (spun) return t('розвернуло');
+  if (to100KmhS === null) return full ? t('не дійшло') : t('не дійде');
+  const d = deltaS[i];
+  return d === null || d === undefined ? t('дійде') : t('{d} с', { d: signedGap(d) });
+}
+
+/** Beside the speeds up to which the all-wheel drive leads, on the comparison page and in the launch scene alike. */
+export const closedFormNote = (): string => t('Рахує замкнена формула: шини рівно на піку, коробка ідеальна, потужність завжди найбільша. У заїзді двигун крутиться крізь передачі, тож там прискорення зрівнюються на інших швидкостях.');
+
+/** What broke a race off before its end, as sentences for the line under it; empty when every car drove on. */
+export function brokenOff({ runs }: Pick<RaceRuns, 'runs'>): string[] {
+  return [
+    ...(runs.some((r) => r.overturned) ? [t('З таким центром мас одне з авто перекидається назад: далі його заїзду немає.')] : []),
+    ...(runs.some((r) => r.spun) ? [t('Одне з авто на розгоні розвертає: далі його заїзду немає.')] : []),
+  ];
+}
+
+/** Why the car's own drive has no 0–100 of these conditions in the full run; empty when it has one. */
+export function ownShortText({ runs, full }: Pick<RaceRuns, 'runs' | 'full'>, own: number): string {
+  const { to100KmhS, overturned, spun } = runs[own]!;
+  if (!full || to100KmhS !== null) return '';
+  if (overturned) return t('За вибраних умов авто з власним приводом перекидається назад і до 100 не доїжджає.');
+  return spun ? t('За вибраних умов авто з власним приводом на розгоні розвертає, і до 100 воно не доїжджає.') : t('За вибраних умов власний привід за час заїзду до 100 не дійшов.');
+}
 
 export const pct = (share: number): string => num(100 * share);
 
@@ -44,7 +77,7 @@ export const limitWord = (by: LimitedBy): string =>
     lift: () => t('передок відривається'),
   })[by]();
 
-export const surfaceName = (id: SurfaceId): string =>
+export const surfaceName = (id: RoadSurfaceId): string =>
   ({
     dry: () => t('Сухо'),
     wet: () => t('Мокро'),
@@ -53,6 +86,9 @@ export const surfaceName = (id: SurfaceId): string =>
   })[id]();
 
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** A label whose unit, its last word, stays whole when a narrow column wraps it: a line may break after the slash of m/s. */
+export const unitWhole = (label: string): string => label.replace(/\S+$/, (unit) => `<span class="dlp-unit">${unit}</span>`);
 
 /** The two groups of the section's navigation. */
 export const groupName = (group: DriveLayoutGroup): string => (group === 'one-axle' ? t('Один ведучий міст') : t('Повний привід'));

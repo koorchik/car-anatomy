@@ -62,6 +62,10 @@ export const DYNO_EN: Record<string, string> = {
   'Модель без цього дає {hp} к.с. і {nm} Н·м.': 'Without this the model gives {hp} hp and {nm} N·m.',
   'Модель надто далека від заводських цифр ({figures}), тому їх досягнуто лише частково.':
     'The model is too far from the published figures ({figures}), so they are only partly reached.',
+  'Кола на графіку — ці цифри.': 'The rings on the chart are these figures.',
+  'При {rpm} об/хв крива дає лише {got} Н·м із {want}.': 'At {rpm} rpm the curve gives only {got} of {want} N·m.',
+  'При {rpm} об/хв крива дає лише {got} к.с. із {want}.': 'At {rpm} rpm the curve gives only {got} of {want} hp.',
+  'Справжні турбіни вступають одна за одною, а в моделі розкручуються всі разом, тому знизу їй бракує наддуву.': 'The real turbos come in one after another, while the model spins them all up together, so it is short of boost at low revs.',
   'Приведено до заводських {figures}.': 'Brought to the published {figures}.',
   'Стенд показує модель конструктора, кола на графіку — заводські дані ({figures}).': 'The dyno shows the designer\'s model; the rings on the chart are the published figures ({figures}).',
   'Стенд показує модель конструктора.': 'The dyno shows the designer\'s model.',

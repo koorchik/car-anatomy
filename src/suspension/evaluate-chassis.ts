@@ -28,7 +28,10 @@ import { TwistBeamAxle, newBeamSample } from './beam-kinematics.ts';
 import { TwistBeamSolver } from './solve-twist-beam.ts';
 import { SolidAxle, newSolidSample } from './solid-kinematics.ts';
 import { rollModel, type RollModel } from './statics.ts';
+import { COMPLIANCE_ILLUSTRATIVE } from './free-car.ts';
+import { ALL_TURN_TERMS, linearSlope, understeerAngle, type TurnCar, type TurnTerms } from './steady-turn.ts';
 import { antiGeometry, type AntiGeometry } from './anti.ts';
+import { chassisTyres } from './chassis-tyres.ts';
 import { G, gasSpringRate, levelGasSpring, springForce } from './forces.ts';
 import { ADAPTIVE_SCALES, controlledLinear } from './damper-control.ts';
 import {
@@ -36,7 +39,7 @@ import {
   type QuarterLinear, type QuarterMode, type RoughRoadEstimate,
 } from './evaluate.ts';
 import { comfortBands, type ComfortBand } from './comfort.ts';
-import { inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { camberThrustN, inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreAt, type Tyre } from '../vehicle/tyre.ts';
 import { patchLengthM } from '../vehicle/tyre-data.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 
@@ -46,9 +49,6 @@ export const LITE_WINDOW_M = 0.005;
 /** The camber and toe of a steady turn are solved at 0, this and twice this lateral acceleration (a share of g), and a
  *  parabola goes through the three. */
 const TURN_LEVEL_G = 0.6;
-/** Where the understeer gradient is taken (plan: 0.3 g) and the half-step of its difference, m/s². */
-const UNDERSTEER_AT = 0.3 * G;
-const UNDERSTEER_STEP = 0.05 * G;
 /** Where the camber of the outer wheel to the road is read (plan: 0.8 g). */
 const OUTER_CAMBER_AT = 0.8 * G;
 /** Highest lateral or braking acceleration the searches look up to, m/s². */
@@ -115,6 +115,10 @@ export interface UndersteerTerms {
   tyres: number;
   /** What the lateral load transfer adds. */
   transfer: number;
+  /** What the tyres' aligning moments add, which turn the car out of the turn. */
+  aligning: number;
+  /** What the illustrative compliance of the suspension and the steering adds (COMPLIANCE_ILLUSTRATIVE). */
+  compliance: number;
   /** What the cambers of the steady turn add over the static ones (camber in roll, the body's roll to the road); the
    *  static camber is already in `tyres`. */
   camber: number;
@@ -139,13 +143,16 @@ export interface ChassisPerformance {
   frontTransferShare: number;
   geometricShare: number;
   elasticShare: number;
-  /** Understeer gradient at 0.3 g, rad per g (positive: understeer), and its parts; the critical speed of an
-   *  oversteering car, m/s (Infinity when it understeers). Compliance and aligning moments are not in it: the spec
-   *  has no bush rates (docs/suspension-model.md). */
+  /** Understeer gradient, rad per g (positive: understeer): the slope of a steady turn's steer over LINEAR_RANGE_G, the
+   *  skidpad's own definition, with the free car's terms (steady-turn.ts), and its parts; the critical speed of an
+   *  oversteering car, m/s (Infinity when it understeers). The compliance is illustrative, the same for every car
+   *  (COMPLIANCE_ILLUSTRATIVE): the spec has no bush rates (docs/suspension-model.md). */
   understeerPerG: number;
-  understeerTerms: UndersteerTerms;
+  readonly understeerTerms: UndersteerTerms;
   criticalSpeedMs: number;
-  /** Steady skidpad limit, m/s², and the axle that saturates first (0 front, 1 rear). */
+  /** Steady skidpad limit, m/s², and the axle that saturates first (0 front, 1 rear). The tyres' peaks at the turn's
+   *  loads, as the lap has it, less what their lean to the road costs, which the lap leaves out. Nothing pulls the car
+   *  against its tyres' drag, which costs the free car some 15 %. */
   skidpadAcc: number;
   limitAxle: 0 | 1;
   /** Lateral acceleration at which the car would tip, m/s²: half the mean track over the centre of mass height, less
@@ -501,46 +508,6 @@ function sideForce(tyre: Tyre, side: 'left' | 'right', alpha: number, gamma: num
   return mf.fy;
 }
 
-/**
- * Slip angle magnitude at which an axle's two tyres make side force `f` toward +y (a left turn), rad: the Illinois
- * variant of regula falsi between 0 and the first angle past it, NaN beyond the axle's peak.
- */
-function axleSlip(tyre: Tyre, fzL: number, fzR: number, gL: number, gR: number, f: number): number {
-  const g = (x: number): number => sideForce(tyre, 'left', -x, gL, fzL) + sideForce(tyre, 'right', -x, gR, fzR) - f;
-  let lo = 0;
-  let glo = g(0);
-  if (glo >= 0) return 0;
-  let hi = 0.01;
-  let ghi = g(hi);
-  let prev = glo;
-  while (ghi < 0) {
-    if (ghi <= prev || hi > 0.6) return NaN;
-    prev = ghi;
-    lo = hi;
-    glo = ghi;
-    hi *= 1.6;
-    ghi = g(hi);
-  }
-  let side = 0;
-  for (let i = 0; i < 60; i++) {
-    const x = (lo * ghi - hi * glo) / (ghi - glo);
-    const gx = g(x);
-    if (Math.abs(gx) < 1e-9 * Math.max(1, Math.abs(f)) || hi - lo < 1e-12) return x;
-    if (gx < 0) {
-      lo = x;
-      glo = gx;
-      if (side === -1) ghi /= 2;
-      side = -1;
-    } else {
-      hi = x;
-      ghi = gx;
-      if (side === 1) glo /= 2;
-      side = 1;
-    }
-  }
-  return (lo + hi) / 2;
-}
-
 // ----------------------------------------------------------------------------------------------------------------------
 // The evaluation.
 
@@ -565,7 +532,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const roll = rollModel(c);
   const anti = antiGeometry(c);
   const m = c.massKg;
-  const tyre = tyreAt(spec.tyre, (m * G) / 4);
+  const tyres = chassisTyres(c);
   const probe = [probeOf(spec.front.axle, keys[0]), probeOf(spec.rear.axle, keys[1])] as const;
   const sL = newWheelSample();
   const sR = newWheelSample();
@@ -621,33 +588,39 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
     return (toeR - toeL) / 2;
   };
 
-  // Understeer: α_f − α_r for the same lateral acceleration, by parts, and the roll steer δ_r − δ_f.
-  const slipAngles = (a: number, withTransfer: boolean, rolled: boolean): number => {
-    let out = 0;
-    for (const k of [0, 1]) {
-      const [fzL, fzR] = loads(k, a, withTransfer);
-      const [gL, gR] = inclinations(k, a, rolled);
-      const alpha = axleSlip(tyre, fzL, fzR, gL, gR, m * a * share[k]);
-      out += k === 0 ? alpha : -alpha;
-    }
-    return out;
+  // Understeer: the steer beyond L/R of a steady turn by parts (steady-turn.ts), and the roll steer δ_r − δ_f.
+  const turnCar: TurnCar = {
+    massKg: m, wheelbaseM: c.wheelbaseM, share: [share[0], share[1]], tyres, loads, inclinations,
+    staticN: [staticN[0]!, staticN[1]!], compliance: COMPLIANCE_ILLUSTRATIVE,
   };
-  const gradient = (f: (a: number) => number): number =>
-    ((f(UNDERSTEER_AT + UNDERSTEER_STEP) - f(UNDERSTEER_AT - UNDERSTEER_STEP)) / (2 * UNDERSTEER_STEP)) * G;
-  const kTyres = gradient((a) => slipAngles(a, false, false));
-  const kTransfer = gradient((a) => slipAngles(a, true, false));
-  const kCamber = gradient((a) => slipAngles(a, true, true));
-  const kRollSteer = gradient((a) => steerOf(1, a * suspensionShare) - steerOf(0, a * suspensionShare));
-  const understeerPerG = kCamber + kRollSteer;
+  const sweep = (terms: TurnTerms): number => linearSlope((a) => understeerAngle(turnCar, a, terms));
+  const kSlip = sweep(ALL_TURN_TERMS);
+  const kRollSteer = linearSlope((a) => steerOf(1, a * suspensionShare) - steerOf(0, a * suspensionShare));
+  const understeerPerG = kSlip + kRollSteer;
+  // The parts cost four more sweeps, and only the breakdown's chart reads them: solved when asked.
+  let parts: UndersteerTerms | null = null;
+  const understeerTerms = (): UndersteerTerms => {
+    const upTo: TurnTerms = { transfer: false, aligning: false, compliance: false, camber: false };
+    const kTyres = sweep(upTo);
+    const kTransfer = sweep({ ...upTo, transfer: true });
+    const kAligning = sweep({ ...upTo, transfer: true, aligning: true });
+    const kCompliance = sweep({ ...ALL_TURN_TERMS, camber: false });
+    return {
+      tyres: kTyres, transfer: kTransfer - kTyres, aligning: kAligning - kTransfer, compliance: kCompliance - kAligning,
+      camber: kSlip - kCompliance, rollSteer: kRollSteer,
+    };
+  };
   const L = c.wheelbaseM;
   const criticalSpeedMs = understeerPerG < 0 ? Math.sqrt((-L * G) / understeerPerG) : Infinity;
 
-  // Skidpad: the highest lateral acceleration both axles can hold at their loads and cambers.
+  // Skidpad: the highest lateral acceleration both axles can hold at their loads and cambers: D_y with the camber thrust,
+  // which takes from a tyre that leans out of the turn and gives to one that leans in.
   const holds = (a: number): -1 | 0 | 1 => {
     for (const k of [0, 1] as const) {
       const [fzL, fzR] = loads(k, a, true);
       const [gL, gR] = inclinations(k, a, true);
-      const peak = lateralPeakN(tyre.set, fzL, gL) + lateralPeakN(tyre.set, fzR, gR);
+      const { set } = tyres[k];
+      const peak = lateralPeakN(set, fzL, gL) + camberThrustN(set, fzL, gL) + lateralPeakN(set, fzR, gR) + camberThrustN(set, fzR, gR);
       if (m * a * share[k] > peak) return k;
     }
     return -1;
@@ -683,7 +656,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const axleLoad = (a: number): [number, number] => [m * G * c.frontShare + (m * a * h) / L, m * G * (1 - c.frontShare) - (m * a * h) / L];
   const peaks = (a: number): [number, number] => {
     const [ff, fr] = axleLoad(a);
-    return [2 * longitudinalPeakN(tyre.set, ff / 2), 2 * longitudinalPeakN(tyre.set, Math.max(0, fr) / 2)];
+    return [2 * longitudinalPeakN(tyres[0].set, ff / 2), 2 * longitudinalPeakN(tyres[1].set, Math.max(0, fr) / 2)];
   };
   const search = (holds: (a: number) => boolean): [number, number] => {
     let lo = 0;
@@ -738,7 +711,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   for (const k of [0, 1] as const) {
     const [, , toeL] = anglesAt(k, 0);
     const fz = staticN[k];
-    const ca = Math.abs(sideForce(tyre, 'left', 1e-4, 0, fz) - sideForce(tyre, 'left', -1e-4, 0, fz)) / 2e-4;
+    const ca = Math.abs(sideForce(tyres[k], 'left', 1e-4, 0, fz) - sideForce(tyres[k], 'left', -1e-4, 0, fz)) / 2e-4;
     toeDragN += 2 * ca * toeL * toeL;
   }
   const toeDragShare = rl.a > 0 ? toeDragN / rl.a : NaN;
@@ -816,7 +789,9 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
     geometricShare: geometric / totalTransfer,
     elasticShare: elastic / totalTransfer,
     understeerPerG,
-    understeerTerms: { tyres: kTyres, transfer: kTransfer - kTyres, camber: kCamber - kTransfer, rollSteer: kRollSteer },
+    get understeerTerms() {
+      return (parts ??= understeerTerms());
+    },
     criticalSpeedMs,
     skidpadAcc,
     limitAxle,
@@ -838,7 +813,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
       const [fl, fr] = loads(0, ay, true);
       const [rl, rr] = loads(1, ay, true);
       return {
-        slipDiff: slipAngles(ay, true, true),
+        slipDiff: understeerAngle(turnCar, ay),
         rollSteerDiff: steerOf(1, ay * suspensionShare) - steerOf(0, ay * suspensionShare),
         loads: [fl, fr, rl, rr],
       };

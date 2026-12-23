@@ -10,6 +10,7 @@ import { DEFAULT_DESIGN, type CrankThrow, type Design, type PublishedFigures } f
 import type { SYSTEM_KEYS } from './systems.ts';
 import { factoryInputs, designToSpec } from './to-spec.ts';
 import { NO_MECHANISMS } from './valvetrain.ts';
+import type { Source } from '../shared/stated.ts';
 
 export interface CatalogueEntry {
   id: string;
@@ -41,18 +42,34 @@ export interface EngineFacts {
   engineCode: string | null;
   /** How this one differs from the others on the page. */
   note: string;
+  /**
+   * Metric horsepower (PS, ch, cv: 0.7355 kW), as the whole site counts it. SAE and imperial horsepower are 1.4 % larger
+   * units: a US figure is multiplied by 1.0139 before it goes here.
+   */
   powerHp: number;
   /** Null where no source gives the figure: early engines were often published with power alone. */
   powerRpm: number | null;
   torqueNm: number | null;
   torqueRpm: number | null;
+  /** Set when a source says the real engine moves its valve timing or lift, but not enough to build it: the article says so. */
+  variableValves?: true;
+  /** Set when a source gives the real engine a balance shaft the model leaves out: the article says so. */
+  balancerNotDrawn?: true;
+  /** A source says the turbos come in one after another. The model spins them up together, so it is short of boost low down. */
+  stagedTurbos?: true;
+  /** A side-valve engine, which the designer has no layout for: the design stands in for it with pushrods. */
+  sideValve?: true;
+  /** The connecting rod's length has a source. Otherwise it follows the layout's usual ratio, and the article says so. */
+  rodLengthSourced?: true;
+  /** A rotary: the maker's figure for one chamber, cm³. */
+  chamberCc?: number;
   /** How the whistle, the dump valve and the pops were settled: from reports on this car, or the quiet default. */
   voiceEvidence: 'sourced' | 'pops' | 'owner' | 'estimate' | 'default';
   /** Field names that could not be confirmed against a source. */
   unverified: string[];
   /** What the sump label leaves out, for the article's lubrication line. */
   sumpNote?: string;
-  sources: string[];
+  sources: readonly Source[];
 }
 
 /** Another real engine of a page's layout: only what differs from the page's own configuration. */
@@ -92,7 +109,7 @@ export function catalogueDesign(entry: CatalogueEntry, variant?: EngineVariant, 
   const name = variant?.name ?? entry.example;
   const trimKey = variant ? `${entry.id}/${variant.id}` : entry.id;
   // Valve gear is a fact about one engine, not about the layout: a variant states its own or has none.
-  const base: Design = { ...DEFAULT_DESIGN, ...entry.design, ...(variant ? NO_MECHANISMS : {}), ...variant?.design, ...(variant ? variant.systems : entry.systems), name };
+  const base: Design = { ...DEFAULT_DESIGN, ...entry.design, ...(variant ? { ...NO_MECHANISMS, balanceShafts: 0 as const } : {}), ...variant?.design, ...(variant ? variant.systems : entry.systems), name };
   const rotary = base.layout === 'rotary';
   const firing = variant?.firing ?? entry.firing;
   const { order } = firing;

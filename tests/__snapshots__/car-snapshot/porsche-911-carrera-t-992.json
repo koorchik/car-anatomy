@@ -19,7 +19,10 @@
   "drivingMassKg": 1551,
   "body": {
     "frontShare": 0.38,
-    "cgHeightM": null,
+    "cgHeightM": 0.47,
+    "cgKnown": {
+      "method": "class"
+    },
     "wheelbaseM": 2.45,
     "trackFrontM": 1.589,
     "trackRearM": 1.557,
@@ -34,8 +37,8 @@
     "lengthM": 4.53,
     "widthM": 1.852,
     "heightM": 1.291,
-    "frontOverhangM": 0.98,
-    "rearOverhangM": 1.1,
+    "frontOverhangM": 1.019,
+    "rearOverhangM": 1.061,
     "groundClearanceM": 0.1,
     "shape": "coupe",
     "profile": {
@@ -73,7 +76,7 @@
     },
     "exhaustExit": {
       "at": [
-        -3.5,
+        -3.46,
         0.1,
         0.3
       ],
@@ -142,7 +145,7 @@
       0.4
     ],
     "exhaustEnd": [
-      -3.5,
+      -3.46,
       0.1,
       0.3
     ],
@@ -158,17 +161,17 @@
     ],
     "front.left.rackEnd": [
       0.077,
-      0.3445,
+      0.3405,
       0.3776
     ],
     "front.left.strutTop": [
       -0.057,
-      0.6245,
+      0.6205,
       0.7996
     ],
     "front.left.wheelCentre": [
       0,
-      0.7945,
+      0.7905,
       0.3296
     ],
     "front.right.contact": [
@@ -178,17 +181,17 @@
     ],
     "front.right.rackEnd": [
       0.077,
-      -0.3445,
+      -0.3405,
       0.3776
     ],
     "front.right.strutTop": [
       -0.057,
-      -0.6245,
+      -0.6205,
       0.7996
     ],
     "front.right.wheelCentre": [
       0,
-      -0.7945,
+      -0.7905,
       0.3296
     ],
     "rear.left.contact": [
@@ -198,8 +201,8 @@
     ],
     "rear.left.damperTop": [
       -2.5212,
-      0.4726,
-      0.5131
+      0.4611,
+      0.5529
     ],
     "rear.left.diffOutput": [
       -2.449,
@@ -208,7 +211,7 @@
     ],
     "rear.left.wheelCentre": [
       -2.45,
-      0.7785,
+      0.7712,
       0.3475
     ],
     "rear.right.contact": [
@@ -218,8 +221,8 @@
     ],
     "rear.right.damperTop": [
       -2.5212,
-      -0.4726,
-      0.5131
+      -0.4611,
+      0.5529
     ],
     "rear.right.diffOutput": [
       -2.449,
@@ -228,7 +231,7 @@
     ],
     "rear.right.wheelCentre": [
       -2.45,
-      -0.7785,
+      -0.7712,
       0.3475
     ]
   },
@@ -245,44 +248,44 @@
         0.15
       ],
       [
-        -2.9514,
+        -2.9314,
         -0.3977,
         0.15
       ],
       [
-        -3.19,
+        -3.15,
         -0.24,
         0.21
       ],
       [
-        -3.36,
+        -3.32,
         -0.24,
         0.21
       ],
       [
-        -3.36,
+        -3.32,
         0.1,
         0.255
       ],
       [
-        -3.5,
+        -3.46,
         0.1,
         0.3
       ]
     ],
-    "lengthM": 1.3636,
+    "lengthM": 1.3297,
     "catalyst": {
       "s": 0.35,
       "at": [
-        -2.9112,
-        -0.3929,
-        0.145
+        -2.9087,
+        -0.3963,
+        0.147
       ]
     },
     "muffler": {
-      "s": 0.8584,
+      "s": 0.8246,
       "at": [
-        -3.36,
+        -3.32,
         0,
         0.21
       ],

@@ -5,12 +5,11 @@ import type { GearboxTextEn } from './apply-gearbox.ts';
 export const GEARBOX_MANUAL_RWD_EN: Record<string, GearboxTextEn> = {
   'manual-rwd': {
     verifyNote:
-      'The gear ratios 3.717 / 2.404 / 1.766 / 1.264 / 1.000 come from the e9coupe.com forum for the close-ratio Getrag 265/5, without naming the car. ' +
-      'For the M3 E30, the same ratios rounded to 3.72 / 2.40 / 1.77 / 1.26 / 1.00 and the 4.23 reverse come from the auto motor und sport test and the m3-klassik.de site, ' +
-      'and the 76 mm center distance and the 380 N·m torque rating from an auto motor und sport article on this transmission. We found no BMW brochure or repair manual with these figures. ' +
-      'The tooth counts, modules and helix angles are our reconstruction. At a 76 mm center distance, with helix angles of 15–35°, modules of 1.5–4.5 mm and 10–60 teeth per gear, only the 23/45 and 23/36 constant-mesh pairs reproduce all four exact ratios, ' +
-      'so the input shaft gear most likely has 23 teeth. We took 23/45 because its pairs get by with 1.75–2.25 mm modules. ' +
-      'The reverse teeth (25 and 54 through a 19-tooth idler), the face widths, the helix hand and the reverse synchronizer are estimates.',
+      'The gear ratios 3.717 / 2.403 / 1.766 / 1.263 / 1.000, the 4.234 reverse and the tooth counts of every pair (constant mesh 23/38, the speeds 16/36, 22/32, 29/31 and 34/26, reverse 16/41) come from FISA homologation forms N-5327 and A-5327, which BMW Motorsport filed for the M3. ' +
+      'The form marks synchronizers on first to fifth and none on reverse, so in the model dogs engage it. The pairs on the shift gate, R and 1, 2 and 3, 4 and 5, are from the form too. ' +
+      'The 76 mm center distance and the 380 N·m torque rating come from an auto motor und sport article on this transmission. ' +
+      'The 2.25 and 2.5 mm modules are our estimate; the 25–31° helix angles follow from them and the center distance. The form does not give the reverse idler, which has 19 teeth here. ' +
+      'The face widths, the helix hand and the order of the sleeves along the shaft are estimates too.',
   },
   'manual-rwd/bmw-m3-e46': {
     verifyNote:
@@ -18,7 +17,8 @@ export const GEARBOX_MANUAL_RWD_EN: Record<string, GearboxTextEn> = {
       'The same training says that SMG II is the same S6S420G transmission with a hydraulic unit, a shift actuator on the back of the case and a clutch slave cylinder with a travel sensor, and describes a shift: the clutch disengages while the engine drops its torque, the actuator changes gear through the synchronizer, the clutch engages and the engine brings its torque back. It gives no times. ' +
       'The 80 ms for the fastest SMG II shift comes from BMW\'s 2001 press release as a search engine quotes it and from the motoring press; we could not open the release itself. How these 80 ms split between the steps is our estimate. ' +
       'The tooth counts, modules and helix angles are our reconstruction: with a 29/39 constant-mesh pair every ratio matches BMW\'s three places at any center distance from 80 to 90 mm, and 84 mm is an estimate. ' +
-      'Reverse 14/39 through an idler gives 3.746 too; with a 25° helix the 14-tooth gear is not undercut, so reverse is taken as helical. The face widths, the helix hand, the order of the sleeves and the shift pattern are estimates.',
+      'Reverse 14/39 through an idler gives 3.746 too; with a 25° helix the 14-tooth gear is not undercut, so reverse is taken as helical. Whether reverse has a synchronizer is not certain: the model has one, while the form Australia’s motorsport federation filled in for this car marks none. The face widths, the helix hand, the order of the sleeves and the shift pattern are estimates. ' +
+      'The car\'s final drive is 3.62, as the same form and the makers of parts for the factory M3 differential give it; ST041 prints 3.64.',
   },
 };
 

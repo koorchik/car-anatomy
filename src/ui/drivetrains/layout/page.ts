@@ -1,34 +1,38 @@
 // The pages of the layouts, #/drivetrains/<layout>[/<car>]?s=<scene> (stage V5b1): one page for every row of pages.ts.
 // It owns what the scenes share: the car with its records, the 3D (stage.ts), the visitor's setup, the panels, the title
-// and the address. The scene shown (scenes.ts) steps its rig and draws; another scene keeps the car and the setup, and
-// another car or layout starts from that car as made. The scenes step on this thread with the engine held at its speed,
-// so it is not heard: the page's voice is that of the tyres and the driveline (voice.ts).
+// and the address. The scene shown (scenes.ts) steps its rig and draws; another scene keeps the car and the setup.
+// Another layout starts from its car as made; so does another car of the same layout, but on the road the visitor set.
+// The scenes step on this thread with the engine held at its speed, so it is not heard: the page's voice is that of the
+// tyres and the driveline (voice.ts).
 
 import { centreLevelsOf } from '../../../data/centre-levels.ts';
-import { cgHeightOf, layoutLabel, layoutPage, scenesOf, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
-import { drivelineRecords } from '../../../data/driveline-drive.ts';
+import { cgHeightOf, layoutLabel, layoutPage, sceneOff, scenesOf, setAgainst, type DriveLayoutPage, type SceneId } from '../../../data/drive-layouts.ts';
+import { hasMotors, layoutRecords, type LayoutRecords } from '../../../data/electric-records.ts';
 import { fourShaftScales, fourStockOf } from '../../../drive-layout/awd-flow.ts';
 import { editDriveline, type DrivelineChange, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
+import { electricShaftScales, electricStockOf, type ElectricRecords } from '../../../drive-layout/electric-flow.ts';
 import { shaftScales, stockOf } from '../../../drive-layout/flow-rig.ts';
 import { oneAxleDrive, twoAxleDrive, type DrivelineRecords } from '../../../drivetrain/driveline.ts';
+import { electricBodyOf, electricDriveOf } from '../../../drivetrain/electric.ts';
 import { t } from '../../../i18n/t.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import { BODY_PARTS } from '../../../scene/car/parts.ts';
 import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
-import type { Vec3 } from '../../../vehicle/car.ts';
+import type { CarBody, Vec3 } from '../../../vehicle/car.ts';
 import type { OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
-import { demoCardCover } from '../../widgets/demo-cover.ts';
+import { demoCardCover, demoSheetCover } from '../../widgets/demo-cover.ts';
 import { compareHref, layoutCompared, layoutShown } from '../catalogue.ts';
 import { drivetrainKeys, LAYOUT_KEY_CONTEXTS } from '../keys.ts';
 import { FIRST_LAYOUT, type OpenLayoutId } from '../open-layouts.ts';
-import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../pages.ts';
+import { LAYOUT_ROWS, layoutHref, layoutOfRoute, pairHref } from '../pages.ts';
 import { esc, j1952Name } from '../words.ts';
 import { layoutArticleHtml } from './article.ts';
 import { FourPanel } from './awd-panel.ts';
+import { ElectricPanel } from './electric-panel.ts';
 import { linkedParts, pageLinks } from './links.ts';
 import { labelsHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
 import { SCENE_ATTR, type LayoutScene } from './scene.ts';
@@ -38,19 +42,24 @@ import { LayoutStage } from './stage.ts';
 import { SceneVoice } from './voice.ts';
 import './layout.css';
 import './awd.css';
+import './split.css';
+import './electric.css';
 
 const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
 const BODY_CLASS = 'section-drive-layout';
 const PANEL_CLOSED = 'panel-closed';
-/** How a page opens: up a gentle hill, where the power goes on flowing once the car has caught up with the engine. */
+/** The page's title and the cards of state seldom move: they are measured once in so many frames. */
+const COVERS_EVERY = 12;
+/** How a page with an engine opens: up a gentle hill, where the power goes on flowing once the car has caught up with it. */
 const OPENING = { grade: 0.1 };
 
 export class LayoutPages implements PanelHost {
   ctx!: SectionContext;
   page!: DriveLayoutPage;
-  records!: DrivelineRecords;
+  /** The car shown: with a gearbox, or with motors on its axles. */
+  private made!: LayoutRecords;
   setup!: DrivelineSetup;
   stock!: DrivelineSetup;
   stage!: LayoutStage;
@@ -60,18 +69,23 @@ export class LayoutPages implements PanelHost {
   private scene!: LayoutScene;
   private panel!: SetupPanel;
   private fourPanel!: FourPanel;
+  private electricPanel!: ElectricPanel;
   private present = false;
   private readonly borrowed: Array<() => void> = [];
   private readonly shown = new Map<string, string>();
   private readonly found = new Map<string, HTMLElement>();
   private joints: readonly [Vec3, Vec3] | null = null;
   private explode = 0;
+  /** What stands over the stage, four numbers a rectangle, px from the canvas's corner, and the frames until it is measured anew. */
+  private readonly covers: number[] = [];
+  private coversIn = 0;
   private overlaysOn = true;
   private figuresShown = false;
   private homedFor: FreezeOptions | null = null;
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
+    this.voice.follow(ctx.audio.level);
     const { slots } = ctx;
     registerParts(DRIVELINE_PARTS);
     registerParts(BODY_PARTS);
@@ -89,6 +103,7 @@ export class LayoutPages implements PanelHost {
     }
     this.panel = new SetupPanel(this);
     this.fourPanel = new FourPanel(this);
+    this.electricPanel = new ElectricPanel(this);
     for (const scene of scenes.values()) scene.mount(this);
     this.el('dlp-legend').addEventListener('change', (event) => {
       const box = event.target as HTMLInputElement;
@@ -116,13 +131,13 @@ export class LayoutPages implements PanelHost {
     }
     const { id, car } = at;
     const arriving = !this.present;
-    const another = !this.page || id !== this.page.id || car !== this.records.car.id;
+    const another = !this.page || id !== this.page.id || car !== this.car.id;
     if (another) this.setCar(id, car);
     if (arriving) this.takePlaces();
     if (another || arriving) this.buildModel();
     const scenes = this.scenesHere();
     const asked = route.query.s as SceneId | undefined;
-    this.showScene(asked !== undefined && scenes.includes(asked) ? asked : scenes[0]!, another || arriving);
+    this.showScene(asked !== undefined && scenes.includes(asked) && sceneOff(asked, car) === null ? asked : scenes[0]!, another || arriving);
     this.showTitle();
     // An old address of this page (routes.ts, movedAwd) becomes the one it has now, in the same history entry.
     this.ctx.router.replace({});
@@ -150,7 +165,7 @@ export class LayoutPages implements PanelHost {
   layout({ width, small }: Viewport): PanelSizes {
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    const cover = this.scene?.demo ? demoCardCover(panels.isOpen('left') ? 320 : 0, small) : {};
+    const cover = !this.scene?.demo ? {} : small ? demoSheetCover() : demoCardCover(panels.isOpen('left') ? 320 : 0, small);
     if (this.present) this.stage?.fitBeside(this.ctx.stage, 'cover' in cover);
     return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід'), ...cover };
   }
@@ -183,10 +198,34 @@ export class LayoutPages implements PanelHost {
     }
     const labels = this.el('dlp-shafts').getBoundingClientRect();
     const canvas = stage.renderer.domElement.getBoundingClientRect();
-    this.stage.label(stage.camera, { left: canvas.left - labels.left, top: canvas.top - labels.top, width: canvas.width, height: canvas.height });
+    if (this.coversIn-- <= 0) this.measureCovers(canvas);
+    this.stage.label(stage.camera, { left: canvas.left - labels.left, top: canvas.top - labels.top, width: canvas.width, height: canvas.height }, this.covers);
+  }
+
+  /** Where the page's title with its buttons and the shell's cards of state stand over the stage. */
+  private measureCovers(canvas: DOMRect): void {
+    this.coversIn = COVERS_EVERY;
+    this.covers.length = 0;
+    for (const el of document.querySelectorAll('.engine-name :is(h1, p, a, button), #status-cards .status-card')) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0) this.covers.push(r.left - canvas.left, r.top - canvas.top, r.right - canvas.left, r.bottom - canvas.top);
+    }
   }
 
   // ---- For the scenes ----
+
+  get car(): CarBody {
+    return this.made.car;
+  }
+
+  get records(): DrivelineRecords {
+    if (hasMotors(this.made)) throw new Error(`${this.made.car.id} has motors: a scene of its page reads \`electric\``);
+    return this.made;
+  }
+
+  get electric(): ElectricRecords | null {
+    return hasMotors(this.made) ? this.made : null;
+  }
 
   edit(change: DrivelineChange): void {
     const was = this.setup;
@@ -228,12 +267,15 @@ export class LayoutPages implements PanelHost {
   // ---- The car ----
 
   private setCar(id: OpenLayoutId, car: string): void {
+    // Two cars of one layout are there to be set against each other: the road, the grade and the torque at the input stay.
+    const kept = this.page?.id === id ? { grounds: this.setup.grounds, grade: this.setup.grade, input: this.setup.input } : null;
     this.joints = null;
     this.page = layoutPage(id)!;
-    this.records = drivelineRecords(car);
-    const cg = cgHeightOf(this.records.car).m;
-    this.stock = this.records.driveline.driven === 'both' ? fourStockOf(this.records, cg, centreLevelsOf(this.records.car.id)) : stockOf(this.records, cg);
-    this.setup = editDriveline(this.stock, OPENING, this.stock);
+    const made = (this.made = layoutRecords(car));
+    const road = kept ?? (hasMotors(made) ? {} : OPENING);
+    const cg = cgHeightOf(made.car).m;
+    this.stock = hasMotors(made) ? electricStockOf(made, cg) : made.driveline.driven === 'both' ? fourStockOf(made, cg, centreLevelsOf(made.car.id)) : stockOf(made, cg);
+    this.setup = editDriveline(this.stock, road, this.stock);
     this.writePanel();
     const about = this.el('dlp-about');
     about.textContent = '';
@@ -242,8 +284,8 @@ export class LayoutPages implements PanelHost {
       .then(
         (article) => {
           // The visitor may have gone on to another car while the article came.
-          if (this.page.id !== id || this.records.car.id !== car) return;
-          about.innerHTML = layoutArticleHtml({ article, records: this.records, stock: this.stock, links: pageLinks(this.records), compareHref: layoutCompared(car) ? compareHref(car) : null });
+          if (this.page.id !== id || this.car.id !== car) return;
+          about.innerHTML = layoutArticleHtml({ article, records: made, stock: this.stock, links: pageLinks(made), compareHref: layoutCompared(car) ? compareHref(car) : null });
           about.scrollTop = 0;
         },
         (error: unknown) => console.error(error),
@@ -251,11 +293,14 @@ export class LayoutPages implements PanelHost {
   }
 
   private buildModel(keep = false): void {
-    const { records } = this;
+    const { made } = this;
     this.stage?.dispose();
     const phone = window.innerWidth <= PHONE;
-    const scales = records.driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(records)) : shaftScales(oneAxleDrive(records));
-    this.stage = new LayoutStage({ records, parts: linkedParts(pageLinks(records)), phone, labels: this.el('dlp-shafts'), ...scales, ...(this.joints ? { innerJoints: this.joints } : {}) });
+    const scales = hasMotors(made)
+      ? electricShaftScales(electricDriveOf(electricBodyOf(made.car), made.driveline))
+      : made.driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(made)) : shaftScales(oneAxleDrive(made));
+    const centres = this.scenesHere().filter((id) => sceneOff(id, made.car.id) === null).flatMap((id) => this.scenes.get(sceneModule(id, this.page.id)!.key)!.centres ?? []);
+    this.stage = new LayoutStage({ records: made, parts: linkedParts(pageLinks(made)), phone, labels: this.el('dlp-shafts'), centres, ...scales, ...(this.joints ? { innerJoints: this.joints } : {}) });
     this.stage.show(this.ctx.stage, { keep });
     this.stage.setFrontShare(this.setup.frontShare);
     for (const box of this.el('dlp-legend').querySelectorAll<HTMLInputElement>('[data-layer]')) this.stage.setLayer(box.dataset.layer as OverlayLayer, box.checked);
@@ -296,20 +341,26 @@ export class LayoutPages implements PanelHost {
   private writePanel(): void {
     this.panel.write();
     this.fourPanel.write();
+    this.electricPanel.write();
     const bySteps = this.scene?.bySteps === true;
     const note = this.el('dla-by-step');
     note.hidden = !bySteps;
     this.el('dlp-setup-own').hidden = bySteps;
+    const own = bySteps ? undefined : this.scene?.ownDevices?.();
+    if (own !== undefined) {
+      this.el('dla-panel').hidden = true;
+      note.hidden = false;
+      note.textContent = own;
+    }
     if (!bySteps) return;
-    this.el('dla-panel').hidden = true;
-    note.innerHTML = t('Тут авто, дорогу й пристрої задає крок. Свої налаштування пробуйте в сцені {link}.', { link: `<a href="${esc(layoutHref(this.page.id))}">${t('«Потік потужності»')}</a>` });
+    this.el('dla-panel').hidden = this.el('dle-panel').hidden = true;
+    note.innerHTML = t('Тут дорогу й пристрої задає сама сцена. Свої налаштування пробуйте в сцені {link}.', { link: `<a href="${esc(layoutHref(this.page.id, this.car.id))}">${t('«Потік потужності»')}</a>` });
   }
 
   // ---- What the page says ----
 
   private showTitle(): void {
-    const { page, records, scene } = this;
-    const { car } = records;
+    const { page, car, scene } = this;
     this.figuresShown = this.wantsFigures();
     const scenes = this.scenesHere();
     const { router } = this.ctx;
@@ -323,10 +374,11 @@ export class LayoutPages implements PanelHost {
       sub: `${esc(car.name)}, ${esc(car.years.replace('-', '–'))}${page.j1952 ? ` · ${j1952Name(page.j1952)}` : ''}`,
       // One scene needs no choice.
       ...(scenes.length > 1
-        ? { modes: scenes.map((id) => ({ key: id, label: sceneModule(id, page.id)!.label(), href: sceneHref(id), current: id === scene.id })), modeLabel: t('Сцена') }
+        ? { modes: scenes.map((id) => ({ key: id, label: sceneModule(id, page.id)!.label(), href: sceneHref(id), current: id === scene.id, ...(sceneOff(id, car.id) === null ? {} : { disabled: sceneOff(id, car.id)! }) })), modeLabel: t('Сцена') }
         : {}),
       actions: [
         ...(this.figuresShown ? [{ key: 'dl-figures', label: t('Показники'), run: () => this.toggleFigures() }] : []),
+        ...(page.group === 'awd' ? [{ key: 'dl-pair', label: t('Поставити поруч…'), run: () => router.push(parseRoute(pairHref(car.id, setAgainst(car.id)[0]!))) }] : []),
       ],
     });
     document.title = t('{title}. Анатомія авто', { title: layoutLabel(page.id) });
@@ -360,10 +412,9 @@ export class LayoutPages implements PanelHost {
     this.borrowed.push(
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про привід')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
-      this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another section's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
-      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${this.dashPx(small)}px`),
+      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${dashHeight(212, small)}px`),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.

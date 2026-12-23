@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINES, engineById } from '../src/data/engines.ts';
+import { torqueCurve } from '../src/engine/cycle-torque.ts';
 import {
   balance,
   buildEngine,
@@ -8,7 +9,6 @@ import {
   mod,
   pistonAcceleration,
   pistonPin,
-  torqueCurve,
 } from '../src/engine/kinematics.ts';
 
 const engine = (id: string) => buildEngine(engineById(id)!);
@@ -79,6 +79,20 @@ describe('firing order implies the known crank layout', () => {
     const e = engine('v6-90');
     expect(e.throws).toHaveLength(3);
     expect(pinSet('v6-90')).toEqual([0, 120, 240]);
+  });
+
+  it('the V6 TDI splits each pair of pins by 30 degrees to fire evenly from the same 90-degree V', () => {
+    const e = engine('v6-90/audi-30-tdi-ea897');
+    expect(e.intervals.every((i) => Math.abs(i - 120) < 1e-9)).toBe(true);
+    expect(e.throws).toHaveLength(6);
+    const pin = (n: number): number => e.cylinders.find((c) => c.n === n)!.pin;
+    for (const [a, b] of [[1, 4], [2, 5], [3, 6]] as const) {
+      const apart = mod(pin(a) - pin(b), 360);
+      expect(Math.min(apart, 360 - apart), `${a} and ${b}`).toBeCloseTo(30);
+    }
+    // One manifold to a bank, so each hears its own cylinders every 240 degrees.
+    expect(e.spec.exhaust.groups).toEqual(e.banks.map((bank) => [...bank.cylinders].sort((a, b) => a - b)));
+    expect(e.spec.exhaust.groups.map((g) => groupIntervals(e, g))).toEqual([[240, 240, 240], [240, 240, 240]]);
   });
 
   it('180-degree V12 shares pins, boxer six does not', () => {
@@ -236,8 +250,25 @@ describe('torque smoothness', () => {
     expect(dip('v12')).toBeGreaterThan(0);
   });
 
+  // Gas pushes on the piston against the crankcase, so with open valves nearly nothing turns the crank.
+  it('the intake and exhaust strokes of a single neither drive nor brake the crank at full load', () => {
+    const e = engine('i1');
+    const c = torqueCurve(e);
+    const at = (phi: number) => c[Math.round(mod(e.cylinders[0]!.fire + phi, 720) / 2) % 360]!;
+    for (const phi of [200, 270, 340, 380, 450, 520]) expect(Math.abs(at(phi)), `${phi}° after firing`).toBeLessThan(0.2);
+  });
+
+  it('a diesel four dips below zero between firings about as the ripple model of the drivetrain has it, not four times deeper', () => {
+    expect(dip('i4d')).toBeLessThan(-1);
+    expect(dip('i4d')).toBeGreaterThan(-2.2);
+    expect(dip('i6d')).toBeGreaterThan(-1.2);
+    expect(peak('i4d')).toBeLessThan(5.5);
+  });
+
   it('mean is normalised to one', () => {
     const c = torqueCurve(engine('i6'));
     expect(c.reduce((a, b) => a + b, 0) / c.length).toBeCloseTo(1, 4);
+    const r = torqueCurve(engine('r2'));
+    expect(r.reduce((a, b) => a + b, 0) / r.length).toBeCloseTo(1, 4);
   });
 });

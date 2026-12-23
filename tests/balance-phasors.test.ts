@@ -9,6 +9,7 @@ import {
   BalancePhasors,
   locusOf,
   netAt,
+  openingView,
   polygon,
   sumAt,
   trace,
@@ -96,14 +97,15 @@ const EVERY_ENGINE = ENGINES.flatMap((page) => pageChoices(page.id).map((c) => [
 
 describe('the views add up to what the kinematics leave', () => {
   it.each(EVERY_ENGINE)('%s', (id) => {
-    const bf = forces(id);
+    // The kinematics know no balance shafts: those are the next test's.
+    const bf = forces(id, 0);
     const ph = new BalancePhasors(bf);
     const want = tableSamples(bf);
     const residual = bf.residual();
     const unit = { force: bf.primary * 1e-5, couple: bf.primary * bf.lever * 1e-5 };
     // First order: the pistons with their share of the counterweights, and the turning masses with the rest.
     const first = [ph.view('order1', ALL), ph.view('rotating', ALL)];
-    // Second order: the pistons and, where there are any, the shafts at twice crank speed.
+    // Second order: the pistons.
     const second = ph.view('order2', ALL);
     for (const q of ['force', 'couple'] as const) {
       const plus1 = add(plusOf(first[0]!, q), plusOf(first[1]!, q));
@@ -573,5 +575,23 @@ describe('switches', () => {
     expect(bf.angle).toBe(123);
     expect(bf.arrows).toEqual(before);
     expect(ph.view('order1', ALL)).toBe(ph.view('order1', { ...ALL }));
+  });
+});
+
+describe('the view a card opens on', () => {
+  it('is the order the engine is left with, so that an inline-four does not open on forces that cancel', () => {
+    const opens = (id: string): BalanceView => openingView(phasors(id));
+    expect(opens('i4')).toBe('order2');
+    // Both orders are left on an inline-five, neither on a cross-plane V8, and a rotary has one view.
+    expect(opens('i5')).toBe('order1');
+    expect(opens('v8-cross')).toBe('order1');
+    expect(opens(ENGINES.find((e) => buildEngine(e).isRotary)!.id)).toBe('rotating');
+    // Whenever something is left, the view opened shows some of it.
+    for (const spec of ENGINES) {
+      const ph = phasors(spec.id);
+      if (!ph.forces.left().length || ph.forces.engine.isRotary) continue;
+      const view = ph.view(openingView(ph), ALL);
+      expect(view.force.locus.major + view.couple.locus.major / ph.forces.lever, spec.id).toBeGreaterThan(ph.forces.primary * 0.005);
+    }
   });
 });

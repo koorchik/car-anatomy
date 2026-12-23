@@ -12,12 +12,14 @@ export interface SplitRoad {
   /** Friction as a share of the dry road's (SURFACE_MU), to the left of the line and to its right. */
   left: number;
   right: number;
+  /** What a wheel that slides ploughs up on either side (SURFACE_PLOUGH); nothing by default. */
+  plough?: Omit<SplitRoad, 'plough'>;
   /** Width of the tyres' patches. */
   patchM: M;
 }
 
 /** What lies under each wheel of a car whose centre of mass is `y` to the left of the line, turned by `yaw`. */
-export function surfacesUnder({ left, right, patchM }: SplitRoad, places: WheelPlaces, y: M, yaw: Rad, out: { [wheel: number]: number; readonly length: number }): void {
+export function surfacesUnder({ left, right, patchM }: Omit<SplitRoad, 'plough'>, places: WheelPlaces, y: M, yaw: Rad, out: { [wheel: number]: number; readonly length: number }): void {
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);
   for (let w = 0; w < out.length; w++) {

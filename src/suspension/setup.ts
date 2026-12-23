@@ -17,6 +17,7 @@ import { Axle, newCornerSample, type CornerSample } from './kinematics.ts';
 import { CornerSolver } from './solve.ts';
 import { coilCompression, coilForce, bumpStopForce, dampingFromZeta, G } from './forces.ts';
 import { patchLengthM, tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
+import { sizedVertical } from '../vehicle/tyre-rating.ts';
 
 export type DamperPreset = 'worn' | 'comfort' | 'sport' | 'track';
 
@@ -151,7 +152,9 @@ export interface ResolvedCorner {
     kt: number;
     ct: number;
     freeRadiusM: number;
+    /** Section width and rim radius of the corner's own tyre size, or the tyre file's when it names none: for drawing, m. */
     widthM: number;
+    rimRadiusM: number;
     /** Deflection and contact patch length at rest, m. */
     staticDeflM: number;
     patchM: number;
@@ -277,7 +280,7 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
   axle.sample('left', 0, 0, design);
 
   // Tyre at rest.
-  const tyreData = tyreVertical(corner.tyre);
+  const tyreData = sizedVertical(corner.tyre, corner.tyreSize);
   const freeRadiusM = corner.tyreRadiusM ?? tyreData.freeRadiusM;
   const kt = verticalStiffness(tyreData, setup.pressureBar);
   const ms = corner.sprungKg;
@@ -346,7 +349,8 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
       kt,
       ct: tyreData.ctNsm,
       freeRadiusM,
-      widthM: tyreData.widthM,
+      widthM: corner.tyreSize ? corner.tyreSize.widthMm / 1000 : tyreData.widthM,
+      rimRadiusM: corner.tyreSize ? (corner.tyreSize.rimIn * 0.0254) / 2 : tyreData.rimRadiusM,
       staticDeflM,
       patchM: patchLengthM(freeRadiusM, staticDeflM),
     },

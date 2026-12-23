@@ -1,4 +1,4 @@
-// Where the brakes' scenes get their stops: a worker works them out (src/brakes/runs/stop-worker.ts) and the records are
+// Where the brakes' scenes get their stops: a worker works them out (src/data/brake-stops-worker.ts) and the records are
 // kept by the request itself, so a road seen before costs nothing. Each slot of a scene has one stop at a time: a later
 // request drops the one before unfinished, as a slider does at every step. Where a worker cannot start, the same stop
 // goes on the page's thread in portions, in a chunk of its own.
@@ -74,7 +74,7 @@ export class StopRunner {
   private start(): Worker | null {
     if (this.worker !== undefined) return this.worker;
     try {
-      const worker = new Worker(new URL('../../brakes/runs/stop-worker.ts', import.meta.url), { type: 'module' });
+      const worker = new Worker(new URL('../../data/brake-stops-worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = ({ data }: MessageEvent<RunAnswer<StopRecord>>) => {
         const job = [...this.jobs.values()].find((j) => j.id === data.id);
         if (!job) return;

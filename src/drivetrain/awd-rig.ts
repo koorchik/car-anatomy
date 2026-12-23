@@ -9,7 +9,8 @@
 // The layout pages (src/drive-layout/awd-flow.ts) ask more of it than the demonstration does: the torque at the
 // gearbox's input in place of the clutch closed for good (setInput), the visitor's masses (setMass), any driveline of
 // the car instead of a centre mode's (setBuild), the DCCD's level, and a hill hold that lets go as soon as the car
-// pulls. All of it is off until it is asked for, so that the demonstration's figures stay what they were.
+// pulls. The scene of the couplings (coupling-timeline.ts) adds the driver's brake pedal (setPedal) and a viscous coupling
+// with its hump. All of it is off until it is asked for, so that the demonstration's figures stay what they were.
 //
 // The limit grade with the front axle on ice is iceFrontLimitGrade (awd-figures.ts), the number the core's test holds
 // the dynamics to; the page reads it from here for each centre device.
@@ -24,27 +25,44 @@ import { SURFACE_MU } from '../vehicle/surface.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import {
-  awdVehicle, CENTRE_CASE, CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_LOCK, CENTRE_REAR, COUPLING, FRONT, FRONT_SHAFT, overallRatio, primaryRadius, RANGE_HIGH_GEAR, RANGE_LOW_GEAR, REAR, REAR_SHAFT, setCentreClutch, setCentreLock,
-  setPartTime, setRange, type AwdDrive, type AwdDriveOptions, type Range,
+  awdVehicle, CENTRE_CASE, CENTRE_CLUTCH, CENTRE_FRONT, CENTRE_HUMP, CENTRE_LOCK, CENTRE_REAR, COUPLING, couplingIds, FRONT, FRONT_SHAFT, humpOf, overallRatio, primaryRadius, RANGE_HIGH_GEAR, RANGE_LOW_GEAR, REAR, REAR_SHAFT, setCentreClutch, setCentreLock,
+  setDiffLock, setPartTime, setRange, type AwdDrive, type AwdDriveOptions, type Range,
 } from './awd.ts';
 import { awdWheelForceN, iceFrontLimitGrade } from './awd-figures.ts';
+import type { CarGear } from './car-model.ts';
 import { primaryAxle, type CentreDef } from './awd-car.ts';
 import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
-import { CouplingControl } from './control/coupling.ts';
-import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
+import { CouplingControl, type AxleHold } from './control/coupling.ts';
+import { ViscousHumpControl } from './control/viscous-hump.ts';
+import { directSpin, VectoringControl, vectoringBodyOf, type VectoringInput } from './control/vectoring.ts';
+import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import type { RigMass, WheelGround } from './diff-rig.ts';
 import type { BrakeControlDef } from './driveline-record.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
-import { LOCKED, SLIP } from './solver.ts';
+import { LOCKED } from './solver.ts';
 
 /** What a wheel stands on. */
 export type AwdGround = WheelGround;
 
 /**
  * The centre device in the scene: the car's gears with the lock open or closed, a Torsen 50:50 (TORSEN_TBR) or a
- * Haldex-type coupling for comparison. A coupling car (the GR Yaris) has only its coupling, or it held open.
+ * Haldex-type coupling for comparison. A coupling car (the GR Yaris) has only its coupling, or it held open; a layout page may put a
+ * viscous coupling in its place (edit-awd.ts), which nothing commands. 'self-locking' is the car's own gears with their own
+ * torque-sensing lock, as Audi's planetary centre has it: only a car made with one offers it, and 'open' is then the same
+ * gears without the lock.
  */
-export type CentreMode = 'open' | 'locked' | 'torsen' | 'coupling';
+export type CentreMode = 'open' | 'locked' | 'torsen' | 'coupling' | 'viscous' | 'self-locking';
+
+/** What the rig writes into the frame of a drawn driveline (DrivelineFrame of src/drive-layout/driveline-frame.ts). */
+export interface RigFrame {
+  angles: { engine?: number; centreCase: number; axles: { prop: number }[] };
+  grounds: readonly string[];
+  mode?: CentreMode;
+  range: Range;
+  locked: boolean;
+  coupling: number;
+  decoupled?: boolean;
+}
 
 /** The scene's step, s, the engine's held speed, rpm, and the clutch's closing time, s (the core tests' launch). */
 export const AWD_RIG_STEP = 1 / 3000;
@@ -53,13 +71,16 @@ export const AWD_CLUTCH_CLOSE_S = 1.5;
 /** On a grade the rear brakes hold the car this long, s (drivetrain-awd: the front is spinning before it is let go). */
 export const AWD_HILL_HOLD_S = 3;
 /**
- * The Torsen centre of the comparison: 50:50 gears that give the axle with grip up to four times the other's torque,
- * the "up to 80 %" of the gearbox plan's demonstration 14 [the bias ratio of Audi's Torsen centres in the research;
- * an example here].
+ * The Torsen centre of the comparison: 50:50 gears that give the axle with grip up to three times the other's torque, the
+ * 75 % Audi states for the Torsen of its first cars, the 80 quattro of 1986 (docs/research/drivetrains.md §6.4). Its later
+ * centres, the planetary ones with up to 80 and 85 %, are not 50:50.
  */
-export const TORSEN_TBR = 4;
+export const TORSEN_TBR = 3;
 /** The comparison coupling on a car with centre gears: capacity at the gearbox output, N·m, and lag, s [estimates]. */
 export const DEMO_COUPLING = { maxNm: 1200, lagS: 0.15, control: 'slip' } as const;
+/** The time of the engine's mean torque (AwdRig.meanDrive), s [illustration]. */
+const ENGINE_MEAN_S = 1;
+const KEEP_ENGINE = Math.exp(-AWD_RIG_STEP / ENGINE_MEAN_S);
 const HOLD_NM = 4000;
 const RAD = Math.PI / 30;
 const SLOTS = [FL, FR, RL, RR] as const;
@@ -69,25 +90,44 @@ export interface AwdRigOptions {
   build(o: AwdDriveOptions): AwdDrive;
 }
 
-/** The centre devices a car offers: a coupling car its coupling and the coupling held open; a car with gears all four. */
+/** A forward gear by its name, the creeper of a box that has one among them. */
+export const gearNamed = (ad: AwdDrive, name: string): CarGear | undefined => ad.gears.find((g) => g.name === name) ?? (ad.crawler?.name === name ? ad.crawler : undefined);
+
+/** Whether the car's own centre gears lock by themselves, by shares of the torque they carry that its record has. */
+const locksItself = ({ lockToFront }: CentreDef): boolean => lockToFront !== undefined;
+
+/** The centre devices a car offers: a coupling car its coupling and the coupling held open; a car with gears all four, after its own when they lock themselves. */
 export function centreModes(ad: AwdDrive): CentreMode[] {
+  if (locksItself(ad.awd.centre)) return ['self-locking', 'open', ...(ad.awd.centre.lock ? (['locked'] as const) : []), 'torsen', 'coupling'];
+  // One shaft to both axles (THROUGH_SHAFT): the clutches of the rear wheels take the place of any centre.
+  if (ad.awd.centre.device.kind === 'locked') return ['locked'];
   if (ad.awd.centre.device.kind === 'coupling') return ['coupling', 'open'];
   return ad.awd.centre.lock ? ['open', 'locked', 'torsen', 'coupling'] : ['open', 'torsen', 'coupling'];
 }
 
 /** The car's own centre device, as the page names it first; a part-time car starts with its dog as the record has it. */
 export function ownCentreMode(ad: AwdDrive): CentreMode {
-  if (ad.awd.centre.partTime?.engaged) return 'locked';
+  if (ad.awd.centre.partTime?.engaged || ad.awd.centre.device.kind === 'locked') return 'locked';
+  if (locksItself(ad.awd.centre)) return 'self-locking';
   return ad.awd.centre.device.kind === 'coupling' ? 'coupling' : 'open';
 }
+
+/**
+ * The viscous coupling a page puts between the axles. No maker publishes these [estimates]: the coefficient gives the
+ * front axle about 200 N·m while the rear one spins on ice in first, and the heat capacity is that of the plates and
+ * the fluid alone, so that the hump comes after a couple of seconds of such slip.
+ */
+export const DEMO_VISCOUS = { kind: 'viscous', nmPerRadS: 5, hump: { maxNm: 700, onK: 40, offK: 15, heatJPerK: 300, coolingS: 20 } } as const;
 
 /** The build options of a centre mode on this car. */
 export function centreOptions(ad: AwdDrive, mode: CentreMode): Partial<CentreDef> | undefined {
   const own = ad.awd.centre;
-  if (own.device.kind === 'coupling') return undefined;
+  if (own.device.kind === 'coupling' || own.device.kind === 'locked') return undefined;
   // The comparison takes the place of whatever the car has between its outputs: its lock's own values, its overspeed, its dog.
   const bare = { lockToFront: undefined, lockToRear: undefined, overspeed: undefined };
   switch (mode) {
+    case 'self-locking':
+      return undefined;
     case 'open':
     case 'locked':
       // The car's own gears; the lock is a command (setCentreLock).
@@ -98,16 +138,26 @@ export function centreOptions(ad: AwdDrive, mode: CentreMode): Partial<CentreDef
       return { ...bare, device: { kind: 'torsen', tbr: TORSEN_TBR }, frontShare: 0.5, lock: false, partTime: undefined };
     case 'coupling':
       return { ...bare, device: { kind: 'coupling', ...DEMO_COUPLING }, frontShare: 1, lock: false, partTime: undefined };
+    case 'viscous':
+      return { ...bare, device: DEMO_VISCOUS, frontShare: 1, lock: false, partTime: undefined };
   }
+}
+
+/** The front shares the car's own centre gears can come to: the one they are cut for, or as far as their lock moves it each way. */
+export function ownShareRange({ frontShare, lockToFront = 0, lockToRear = 0 }: Pick<CentreDef, 'frontShare' | 'lockToFront' | 'lockToRear'>): readonly [number, number] {
+  return [frontShare - lockToRear, frontShare + lockToFront];
 }
 
 /**
  * The steepest grade the car climbs with its front axle on ice and the rear dry, for a centre mode: the open gears
- * give the rear s_r/s_f of the front's ice force, the Torsen TBR times it, the locked centre all the rear tyres hold.
+ * give the rear s_r/s_f of the front's ice force, gears that lock themselves the most their lock adds to the rear, the
+ * Torsen TBR times the ice force, the locked centre all the rear tyres hold.
  * Null for a coupling, whose rear gets the coupling's capacity rather than a share.
  */
 export function iceLimitGrade(ad: AwdDrive, mode: CentreMode): number | null {
   switch (mode) {
+    case 'self-locking':
+      return iceFrontLimitGrade(ad, ownShareRange(ad.awd.centre)[0]);
     case 'open':
       return ad.awd.centre.device.kind === 'coupling' ? iceFrontLimitGrade(ad, ad.awd.centre.frontShare === 0 ? 0 : 1 - 1e-9) : iceFrontLimitGrade(ad);
     case 'locked':
@@ -115,6 +165,7 @@ export function iceLimitGrade(ad: AwdDrive, mode: CentreMode): number | null {
     case 'torsen':
       return iceFrontLimitGrade(ad, 1 / (1 + TORSEN_TBR));
     case 'coupling':
+    case 'viscous':
       return null;
   }
 }
@@ -127,6 +178,12 @@ export function rangeForces(ad: AwdDrive, rpm = AWD_RIG_RPM): { high: number; lo
     high: awdWheelForceN(ad, first, v('high'), 'high')!,
     low: ad.awd.transfer ? awdWheelForceN(ad, first, v('low'), 'low')! : null,
   };
+}
+
+/** The driver's brake pedal: what it puts on each wheel of the front and of the rear axle, N·m. The clutch is let out with it. */
+export interface RigPedal {
+  readonly frontNm: number;
+  readonly rearNm: number;
 }
 
 /** What the page reads from the scene each frame; wheels in the order FL, FR, RL, RR. */
@@ -146,9 +203,8 @@ export interface AwdReadings {
   rearShaftNm: number;
   /** The driver's lock closed and holding. */
   locked: boolean;
-  /** The coupling's capacity, N·m, and whether it slips; zero and false without one. */
+  /** The coupling’s capacity, N·m; zero without one. */
   couplingNm: number;
-  couplingSlipping: boolean;
   range: Range;
 }
 
@@ -192,12 +248,30 @@ export class AwdRig {
   rpm = AWD_RIG_RPM;
   /** The hill hold lets go as soon as the tyres pull more than the grade, not after AWD_HILL_HOLD_S. */
   holdToPull = false;
+  /**
+   * The control of the clutches for each wheel is told the engine's torque as a mean over ENGINE_MEAN_S, not the shafts'
+   * at each step: at a held engine speed a closed clutch carries whatever the driveline twists back with, and with a
+   * light foot clamping by that swings the car to and fro for ever.
+   */
+  meanDrive = false;
+  private engineNm = 0;
   private coupling: CouplingControl | null = null;
+  /** The heat and the touching plates of a viscous coupling between the axles; null without one that has a hump. */
+  hump: ViscousHumpControl | null = null;
+  private pedal: RigPedal | null = null;
+  /** The control of a rear axle with a clutch for each wheel, going straight; null without one. */
+  vectoring: VectoringControl | null = null;
+  /** What it reads: the shafts' torque at the wheels is the last step's. */
+  private readonly turn: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0, spin: 0, throttle: 0 };
   /** A driveline of the caller's in place of a centre mode's, the torque let in, the masses, the centre clutch's level. */
   private custom: AwdDriveOptions | null = null;
   private inputNm: number | null = null;
   private mass: RigMass = {};
   private level = 0;
+  /** The gear the rig drives in, null for first, and the driver's lock of the rear differential. */
+  private gearName: string | null = null;
+  private rearLockValue = false;
+  private axleHoldValue: AxleHold = null;
   private readonly grounds: [AwdGround, AwdGround, AwdGround, AwdGround] = ['dry', 'dry', 'dry', 'dry'];
   private gradeValue = 0;
   private rangeValue: Range = 'high';
@@ -268,6 +342,51 @@ export class AwdRig {
     if (this.ix.centreClutch >= 0) setCentreClutch(this.veh.solver, level);
   }
 
+  /** What the coupling's control asks for now, N·m; 0 without one or while it is held open. */
+  get couplingAim(): number {
+    return this.coupling && this.mode === 'coupling' ? this.coupling.aim : 0;
+  }
+
+  /**
+   * The gear the car drives in, by its name: a forward gear or the creeper of a box that has one; null is first. It
+   * changes only standing, as a creeper does: the car starts again from rest, going if it went.
+   */
+  setGear(name: string | null): void {
+    if (name === this.gearName) return;
+    if (name !== null && !gearNamed(this.ad, name)) throw new Error(`awd rig: ${this.ad.car.id} has no forward gear ${name}`);
+    this.gearName = name;
+    this.restart();
+  }
+
+  get gear(): string {
+    return this.gearName ?? this.ad.gears[0]!.name;
+  }
+
+  /** The driver's lock of the rear differential, on whatever slip it finds; nothing on a car without one. */
+  setRearLock(on: boolean): void {
+    this.rearLockValue = on;
+    setDiffLock(this.veh.solver, 'rear', on);
+  }
+
+  get rearLock(): boolean {
+    return this.rearLockValue;
+  }
+
+  /** Keeps the axle behind the coupling cut off or tied in, whatever its control would do (null: the control decides); nothing on a car without the dog. */
+  setAxleHold(hold: AxleHold): void {
+    this.axleHoldValue = hold;
+    if (this.coupling) this.coupling.hold = hold;
+  }
+
+  get axleHold(): AxleHold {
+    return this.axleHoldValue;
+  }
+
+  /** Whether the axle behind the coupling is cut off now; null on a car that cannot do it. */
+  get axleApart(): boolean | null {
+    return this.coupling?.cuts ? this.coupling.apart : null;
+  }
+
   /** The most torque the clutch lets into the gearbox, N·m; null: it closes and holds, as in the demonstration. */
   setInput(nm: number | null): void {
     this.inputNm = nm;
@@ -283,6 +402,11 @@ export class AwdRig {
   setBrakeControl(def: BrakeControlDef | null): void {
     this.brakeDef = def;
     this.brakes = def && new BrakeControl(brakeControlSpec(this.ad.car, def));
+  }
+
+  /** The driver's foot on the brake with the clutch let out, or off it (null); a coupling with openOnBrake lets go under it. */
+  setPedal(pedal: RigPedal | null): void {
+    this.pedal = pedal;
   }
 
   setGround(slot: number, ground: AwdGround): void {
@@ -340,14 +464,24 @@ export class AwdRig {
     const s = veh.solver;
     s.command[this.ix.clutch] = this.going ? Math.min(this.inputNm === null ? 1 : this.inputNm / this.ix.clutchNm, since / AWD_CLUTCH_CLOSE_S) : 0;
     if (this.holdToPull && this.holdS > 0 && this.pulls()) this.holdS = 0;
-    const all = !this.going ? HOLD_NM : 0;
-    const rear = !this.going || since < this.holdS ? HOLD_NM : 0;
+    const { pedal } = this;
+    if (pedal) s.command[this.ix.clutch] = 0;
+    const all = !this.going ? HOLD_NM : (pedal?.frontNm ?? 0);
+    const rear = !this.going || since < this.holdS ? HOLD_NM : (pedal?.rearNm ?? 0);
     veh.bus.brakeNm[FL] = veh.bus.brakeNm[FR] = all;
     veh.bus.brakeNm[RL] = veh.bus.brakeNm[RR] = rear;
     // A coupling held open (the GR Yaris's 'open') keeps no capacity; its own control otherwise.
     if (this.coupling) {
-      if (this.mode === 'coupling') this.coupling.step(s, AWD_RIG_STEP, this.going ? this.throttle : 0, 0, this.chassis.v);
+      if (this.mode === 'coupling') this.coupling.step(s, AWD_RIG_STEP, this.going && !pedal ? this.throttle : 0, pedal ? 1 : 0, this.chassis.v);
       else s.command[this.ix.coupling] = 0;
+    }
+    this.hump?.step(s, AWD_RIG_STEP);
+    if (this.vectoring) {
+      this.turn.v = this.chassis.v;
+      this.turn.ax = this.chassis.ax;
+      this.turn.throttle = this.going ? this.throttle : 0;
+      if (this.meanDrive) this.turn.driveNm = this.meanEngineNm() * overallRatio(this.ad, this.gear);
+      this.vectoring.step(s, AWD_RIG_STEP, this.turn);
     }
     const b = veh.bus;
     for (let k = 0; k < 4; k++) this.roads[k]! += AWD_RIG_STEP * b.vx[SLOTS[k]!]!;
@@ -355,6 +489,17 @@ export class AwdRig {
     this.brakes?.step(b, AWD_RIG_STEP, this.chassis.v, 0, rear > 0 ? 1 : 0);
     veh.step(AWD_RIG_STEP);
     this.brakes?.afterStep(b, AWD_RIG_STEP);
+    if (!this.vectoring) return;
+    if (!this.meanDrive) this.turn.driveNm = s.springApplied[this.ix.frontShaft]! * this.ad.front.ratio + s.springApplied[this.ix.rearShaft]! * this.ad.rear.ratio;
+    this.turn.spin = directSpin(b, FL);
+  }
+
+  /** The engine's torque through its clutch, N·m: its mean once the clutch is closed. */
+  private meanEngineNm(): number {
+    const s = this.veh.solver;
+    const nm = this.going ? Math.abs(s.torque[this.ix.clutch]!) : 0;
+    this.engineNm = s.state[this.ix.clutch] === LOCKED ? nm + (this.engineNm - nm) * KEEP_ENGINE : nm;
+    return this.engineNm;
   }
 
   readings(out?: AwdReadings): AwdReadings {
@@ -363,7 +508,7 @@ export class AwdRig {
     const b = veh.bus;
     const res: AwdReadings = out ?? {
       time: 0, v: 0, ax: 0, omega: [0, 0, 0, 0], torque: [0, 0, 0, 0], force: [0, 0, 0, 0], slip: [0, 0, 0, 0], frontOmega: 0, rearOmega: 0, frontShaftNm: 0, rearShaftNm: 0,
-      locked: false, couplingNm: 0, couplingSlipping: false, range: 'high',
+      locked: false, couplingNm: 0, range: 'high',
     };
     res.time = veh.time;
     res.v = this.chassis.v;
@@ -381,7 +526,6 @@ export class AwdRig {
     res.rearShaftNm = s.springTorque(this.ix.rearShaft);
     res.locked = this.ix.lock >= 0 && s.state[this.ix.lock] === LOCKED;
     res.couplingNm = this.coupling && this.mode === 'coupling' ? this.coupling.capacity : 0;
-    res.couplingSlipping = this.ix.coupling >= 0 && s.state[this.ix.coupling] === SLIP && res.couplingNm > 1;
     res.range = this.rangeValue;
     return res;
   }
@@ -409,6 +553,31 @@ export class AwdRig {
       out.wheels[k] = b.angle[SLOTS[k]!]!;
       out.roads[k] = this.roads[k]!;
     }
+    return out;
+  }
+
+  /**
+   * The angles, the grounds and the state between the axles for the car as drawn (DrivelineModel); how much each shaft
+   * carries and the axles' devices are the caller's. A coupling at its axle, wet or viscous, has the shaft ahead of it turn
+   * with the other axle, so the frame's `prop` there is that output of the gearbox and not the core's member behind the plates.
+   */
+  frame<F extends RigFrame>(out: F): F {
+    const { solver } = this.veh;
+    const { device, place } = this.ad.centre;
+    this.angles(out.angles as AwdAngles);
+    out.angles.engine = solver.memberAngle(memberIndex(solver.core, CRANK));
+    const own = this.ad.awd.centre;
+    const primary = own.device.kind === 'coupling' || own.device.kind === 'viscous' ? primaryAxle(own) : null;
+    if (primary && place !== 'gearbox') {
+      out.angles.axles[primary === 'front' ? 1 : 0]!.prop = solver.memberAngle(primary === 'front' ? this.ix.front : this.ix.rear);
+    }
+    const grounds = out.grounds as AwdGround[];
+    for (let k = 0; k < SLOTS.length; k++) grounds[k] = this.grounds[k]!;
+    out.mode = this.mode;
+    out.range = this.rangeValue;
+    out.locked = this.mode === 'locked';
+    out.coupling = device.kind === 'coupling' && this.mode === 'coupling' ? this.coupling!.capacity / device.maxNm : 0;
+    out.decoupled = this.coupling?.apart ?? false;
     return out;
   }
 
@@ -463,7 +632,7 @@ export class AwdRig {
     core.coords.forEach((id, k) => {
       if (id === CRANK || id === DISC) s.phiDot[k] = w;
     });
-    s.command[elementIndex(core, this.ad.gears[0]!.element)] = 600;
+    s.command[elementIndex(core, gearNamed(this.ad, this.gear)!.element)] = 600;
     const has = (id: string) => core.members.includes(id);
     const member = (id: string) => (has(id) ? memberIndex(core, id) : -1);
     const axle = (prefix: string) => ({
@@ -473,7 +642,8 @@ export class AwdRig {
       left: memberIndex(core, prefix + SIDE_LEFT),
       right: memberIndex(core, prefix + SIDE_RIGHT),
     });
-    const clutch = elementIndex(core, CLUTCH);
+    // First gear's own: a dual-clutch box drives it through one of its two.
+    const clutch = elementIndex(core, this.ad.gears[0]!.clutch);
     this.ix = {
       output: memberIndex(core, this.ad.box.spec.output),
       rangeHigh: member(RANGE_HIGH_GEAR),
@@ -491,7 +661,14 @@ export class AwdRig {
       axles: [axle(FRONT), axle(REAR)],
     };
     const dev = this.ad.centre.device;
-    this.coupling = dev.kind === 'coupling' ? new CouplingControl(s, dev, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR }) : null;
+    this.coupling = dev.kind === 'coupling' ? new CouplingControl(s, dev, couplingIds(this.ad)) : null;
+    if (this.coupling) this.coupling.hold = this.axleHoldValue;
+    const hump = humpOf(this.ad.centre);
+    this.hump = hump && new ViscousHumpControl(s, hump, { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR });
+    this.pedal = null;
+    const unit = this.ad.rear.vectoring;
+    this.vectoring = unit ? new VectoringControl(s, unit, vectoringBodyOf(this.ad.car, 'rear'), REAR) : null;
+    this.turn.driveNm = this.turn.spin = this.engineNm = 0;
     if (this.rangeValue === 'low' && !this.hasLowRange) this.rangeValue = 'high';
     setRange(s, this.rangeValue);
     this.applyCommands();
@@ -506,6 +683,7 @@ export class AwdRig {
   }
 
   private applyCommands(): void {
+    setDiffLock(this.veh.solver, 'rear', this.rearLockValue);
     if (this.ad.centre.partTime) setPartTime(this.veh.solver, this.mode === 'locked');
     else if (this.ix.lock >= 0) setCentreLock(this.veh.solver, this.mode === 'locked');
     if (this.ix.centreClutch >= 0) setCentreClutch(this.veh.solver, this.level);
@@ -514,6 +692,8 @@ export class AwdRig {
   private applyMass(): void {
     const own = longitudinalSpec(this.ad.car);
     Object.assign(this.chassis.spec, { frontShare: this.mass.frontShare ?? own.frontShare, cgHeightM: this.mass.cgHeightM ?? own.cgHeightM });
+    // The control shares the drive by the weight the axle carries.
+    if (this.vectoring) Object.assign(this.vectoring.body, { weightShare: 1 - this.chassis.spec.frontShare, cgHeightM: this.chassis.spec.cgHeightM });
   }
 
   private applyRoad(): void {

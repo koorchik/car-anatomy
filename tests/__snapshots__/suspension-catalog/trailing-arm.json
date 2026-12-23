@@ -32,7 +32,7 @@
   "knuckle": "plain",
   "wheelCentre": [0, 0.77, 0.3076],
   "spring": {
-   "rate": 38119,
+   "rate": 38299,
    "body": [0.1, 0.62, 0.6076]
   },
   "halfshaft": null,
@@ -59,37 +59,37 @@
   "wishbones": [
    {
     "id": "pivot-arm",
-    "front": [0.4, 0.25, 0.2895],
-    "rear": [0.4, 0.6, 0.2895],
-    "ball": [0, 0.53, 0.2895]
+    "front": [0.4, 0.25, 0.2818],
+    "rear": [0.4, 0.6, 0.2818],
+    "ball": [0, 0.53, 0.2818]
    },
    {
     "id": "pivot-hold",
-    "front": [0.4, 0.25, 0.2895],
-    "rear": [0.4, 0.6, 0.2895],
-    "ball": [0, 0.53, 0.3895]
+    "front": [0.4, 0.25, 0.2818],
+    "rear": [0.4, 0.6, 0.2818],
+    "ball": [0, 0.53, 0.3818]
    }
   ],
   "rods": [
    {
     "id": "pivot-brace",
-    "body": [0.4, 0.25, 0.2895],
-    "knuckle": [0, 0.63, 0.2895],
+    "body": [0.4, 0.25, 0.2818],
+    "knuckle": [0, 0.63, 0.2818],
     "steer": false
    }
   ],
   "strut": null,
   "knuckle": "plain",
-  "wheelCentre": [0, 0.63, 0.2895],
+  "wheelCentre": [0, 0.63, 0.2818],
   "spring": {
-   "rate": 13472,
-   "body": [0.1, 0.48, 0.5895]
+   "rate": 14302,
+   "body": [0.1, 0.48, 0.5818]
   },
   "halfshaft": null,
-  "sprungKg": 88.9,
+  "sprungKg": 91.76,
   "unsprungKg": 38.1,
-  "tyre": "street",
-  "tyreRadiusM": 0.2985,
+  "tyre": "classic",
+  "tyreRadiusM": 0.2905,
   "curves": {
    "camber": [0, 0, 0, 0, 0],
    "toe": [0, 0, 0, 0, 0],

@@ -20,7 +20,7 @@ import type { GearDef, SleevePlace } from '../../drivetrain/spec.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
 import { extrude, hullShape, gearShape, merge, MM, roundedRect, zCylinder, type Pulley2D } from '../geometry.ts';
 import { brassMaterial, castAluminiumMaterial, glassMaterial } from '../materials.ts';
-import { tag, type SceneModel, type ViewMode } from '../model-types.ts';
+import { freeInstances, tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { DAMAGE as DAMAGE_COLOR, HIGHLIGHT as HIGHLIGHT_COLORS, POWER } from '../palette.ts';
 import { acquireGearGeometry, drawnGear, type MeshQuality } from './gear-mesh.ts';
 import { releaseGeometry } from './geometry-cache.ts';
@@ -701,6 +701,7 @@ export class GearboxModel implements SceneModel<GearboxFrame> {
     for (const geometry of this.acquired) releaseGeometry(geometry);
     this.acquired.length = 0;
     this.group.traverse((o) => {
+      freeInstances(o);
       const geometry = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
       if (!geometry || seen.has(geometry)) return;
       seen.add(geometry);

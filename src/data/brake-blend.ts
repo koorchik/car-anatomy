@@ -1,25 +1,24 @@
 // The braking with motors and pads by the car's id (src/brakes/runs/blend.ts): finds the car's motors, battery, brakes and
-// chassis. A request is plain data that crosses to the worker (brakes/runs/blend-worker.ts). Worker, scripts and tests.
-// What the cars' batteries are is in regen-cars.ts, which a page can read without the runs.
+// chassis. A request is plain data that crosses to the worker (brake-blend-worker.ts). Worker, scripts and tests.
+// What the cars' batteries are is in brake-regen.ts, which a page can read without the runs.
 
-import type { BlendMode, BlendScheme } from '../brakes/blend.ts';
+import { DEFAULT_BATTERY_C, DEFAULT_SOC, type BlendMode, type BlendScheme, type Stopping } from '../brakes/blend.ts';
 import { BlendRun } from '../brakes/runs/blend.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import type { HeatOptions } from '../brakes/thermal.ts';
 import { Kg, Ms, Pa, type Celsius, type Kmh, type S } from '../brakes/units.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakeSpecOf } from './brake-heat.ts';
 import { brakeChassis } from './brake-stops.ts';
 import { electricDriveById } from './k2-electric.ts';
-import { DEFAULT_BATTERY_C, DEFAULT_SOC, REGEN } from './regen-cars.ts';
+import { REGEN } from './brake-regen.ts';
 
-export { DEFAULT_BATTERY_C, DEFAULT_SOC, REGEN, type RegenRecord } from './regen-cars.ts';
-
-/** How stiff the spring under a by-wire pedal is, N/m [estimate], and the most the pump makes [estimate]. */
+/** How stiff the spring under a by-wire pedal is, N/m [estimate], and the most the pump makes [estimate]. @source brakes/blend-defaults */
 const SIMULATOR_N_PER_M = 5000;
+/** @source brakes/blend-defaults */
 const PUMP_PA = Pa(180e5);
 
 export interface BlendRequest {
@@ -30,6 +29,8 @@ export interface BlendRequest {
   /** The car's own by default. The other one shows the same car with the other pedal. */
   scheme?: BlendScheme;
   mode?: BlendMode;
+  /** The Tesla's stopping mode: 'roll' by default, 'hold' stops without the foot. */
+  stopping?: Stopping;
   levelG?: number;
   soc?: number;
   batteryC?: Celsius;
@@ -76,10 +77,12 @@ export function blendRunOf(r: BlendRequest): BlendRun {
     askG: r.askG,
     scheme,
     mode: r.mode,
+    stopping: r.stopping,
     levelG: r.levelG,
     soc: r.soc ?? DEFAULT_SOC,
     batteryC: r.batteryC ?? DEFAULT_BATTERY_C,
     surfaceMu: new Float64Array(4).fill(SURFACE_MU[r.surface ?? 'dry']),
+    plough: new Float64Array(4).fill(SURFACE_PLOUGH[r.surface ?? 'dry']),
     rampS: r.rampS,
     heat: r.heat,
     maxS: r.maxS,

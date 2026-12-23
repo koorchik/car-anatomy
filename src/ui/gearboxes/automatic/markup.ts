@@ -3,10 +3,12 @@
 // the manual pages (gbx-…) are shared where the piece looks the same.
 
 import { t } from '../../../i18n/t.ts';
+import { keyMark } from '../../../shell/key-words.ts';
 import { elementColor } from '../../../scene/gearbox/element-colors.ts';
 import { gearSelectorHtml } from '../../widgets/gear-selector.ts';
 import { pedalHtml } from '../../widgets/pedal.ts';
 import { engineColumnHtml } from '../engine-column.ts';
+import { showNoteHtml } from '../table-show.ts';
 import { SLOW_RPM_DEFAULT } from '../markup.ts';
 
 // The slow mode's revs, beside the speeds (ctx.tools.addSpeed).
@@ -61,7 +63,7 @@ export const dashHtml = (elements: readonly string[], gears: number): string => 
     <section class="pedal-col gbx-pedal" id="gba-pedal-col">${pedalHtml()}
       <div class="pedal gbx-brake" id="gba-brake" role="slider" tabindex="0" aria-label="${t('Педаль гальма')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
         <div class="pedal-fill" id="gba-brake-fill"></div>
-        <div class="pedal-text">${t('Гальма')}<small>B</small></div>
+        <div class="pedal-text">${t('Гальма')}<small>${keyMark('KeyB')}</small></div>
       </div>
     </section>
     ${gearSelectorHtml({ variant: 'manual', gears, current: '1' }, 'gba-gears')}
@@ -71,6 +73,7 @@ export const dashHtml = (elements: readonly string[], gears: number): string => 
       <div class="gba-elements" role="group" aria-label="${t('Муфти й гальма')}" id="gba-elements">
         ${elements.map((id, i) => `<button type="button" data-element="${id}" aria-pressed="false" style="--el:${elementColor(id, i)}">${id}</button>`).join('')}
       </div>
+      ${showNoteHtml('gba-show-note')}
       <dl class="gbx-shafts" id="gba-shaft-figures">
         <div><dt>${t('Вхідний вал')}</dt><dd id="gba-input-rpm"></dd></div>
         <div><dt>${t('Вихідний вал')}</dt><dd id="gba-output-rpm"></dd></div>

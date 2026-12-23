@@ -3,7 +3,8 @@
 
 import { ACCEPT_COLD, REGEN_LEVEL_G, type BlendMode, type BlendScheme } from '../src/brakes/blend.ts';
 import { Celsius, Kmh } from '../src/brakes/units.ts';
-import { blendRunOf, REGEN, type BlendRequest } from '../src/data/brake-blend.ts';
+import { blendRunOf, type BlendRequest } from '../src/data/brake-blend.ts';
+import { REGEN } from '../src/data/brake-regen.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
 
 const pad = (x: number, digits: number, n: number): string => x.toFixed(digits).padStart(n);
@@ -11,6 +12,7 @@ const pad = (x: number, digits: number, n: number): string => x.toFixed(digits).
 export function blendTables(): void {
   const rows: Array<[string, Partial<BlendRequest>]> = [
     ['as usual', {}],
+    ['stopping: hold', { stopping: 'hold' }],
     ['charge 95 %', { soc: 0.95 }],
     ['full battery', { soc: 1 }],
     ['battery at −5 °C', { batteryC: Celsius(-5) }],

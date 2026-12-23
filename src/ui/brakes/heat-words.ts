@@ -53,7 +53,7 @@ export function phaseText(m: HeatMoment, run: HeatRunKind, of: number, standsAt:
       return t('Коло {n} з {all}', { n: m.count + 1, all: of });
     case 'descend':
       return t('Спуск, {time}', { time: minutes(m.t) });
-    default:
+    case 'stand':
       return t('Стоїть {time}', { time: minutes(Math.max(0, m.t - (standsAt ?? m.t))) });
   }
 }

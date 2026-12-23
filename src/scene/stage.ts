@@ -5,12 +5,12 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CAMERA_FAR, CameraMove, DEFAULT_MOVE_S, farPlane, fitDistance, presetDirection, type CameraPose, type CameraPreset, type Insets, type MoveOptions } from './camera-moves.ts';
+import { CAMERA_FAR, CameraMove, DEFAULT_MOVE_S, farPlane, fitDistance, presetDirection, type CameraPose, type CameraPreset, type FocusOptions, type Insets, type MoveOptions } from './camera-moves.ts';
 import type { SceneModel } from './model-types.ts';
 import { partInfo, type PartInfo } from './parts-registry.ts';
 import { QualityGovernor } from './stage-quality.ts';
 
-export type { CameraPreset, Insets, MoveOptions } from './camera-moves.ts';
+export type { CameraPreset, FocusOptions, Insets, MoveOptions } from './camera-moves.ts';
 
 /** Studio lighting captured as an environment map, so metal has something to reflect. */
 function buildStudioEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
@@ -227,7 +227,9 @@ export class Stage {
     this.reducedMotion = motion?.matches ?? false;
     motion?.addEventListener('change', (event) => {
       this.reducedMotion = event.matches;
+      if (!this.frozen) this.controls.autoRotate = this.orbits;
     });
+    this.controls.autoRotate = this.orbits;
   }
 
   /**
@@ -413,21 +415,29 @@ export class Stage {
     this.moveTo({ target, direction: presetDirection(name, this.homeDirection), distance }, options);
   }
 
-  /** Brings a part of the model, such as one system of a car, to fill the free area, from where the camera looks now or from `from`. */
-  focus(box: THREE.Box3, options: MoveOptions & { from?: readonly [number, number, number] } = {}): void {
+  /**
+   * Brings a part of the model, such as one system of a car, to fill the free area, from where the camera looks now or
+   * from `direction` where the page names one.
+   */
+  focus(box: THREE.Box3, options: FocusOptions = {}): void {
     if (box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const direction = options.from ? new THREE.Vector3(...options.from).normalize() : this.pose().direction;
-    this.moveTo({ target: sphere.center.clone(), direction, distance: this.fittedDistance(sphere.radius) }, options);
+    this.moveTo({ target: sphere.center.clone(), direction: this.focusDirection(options), distance: this.fittedDistance(sphere.radius) }, options);
   }
 
-  /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the camera looks now or, with `home`, from where the model opens. */
-  focusWhole(options: MoveOptions & { home?: boolean } = {}): void {
+  /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the
+   *  camera looks now or, with `home`, from where the model opens. */
+  focusWhole(options: FocusOptions & { home?: boolean } = {}): void {
     const box = this.framedBox();
     if (!box || box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const direction = options.home ? presetDirection('home', this.homeDirection) : this.pose().direction;
+    const direction = options.home ? presetDirection('home', this.homeDirection) : this.focusDirection(options);
     this.moveTo({ target: sphere.center.clone(), direction, distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
+  }
+
+  /** The direction a focus looks from: the one asked for, else the camera's own now. */
+  private focusDirection(options: FocusOptions): THREE.Vector3 {
+    return options.direction ? new THREE.Vector3(...options.direction).normalize() : this.pose().direction;
   }
 
   /** True while the camera is on its way to a view. */
@@ -440,9 +450,15 @@ export class Stage {
     return this.orbitAllowed;
   }
 
+  /** Whether the slow orbit turns the model: allowed by the page, and not with prefers-reduced-motion. */
+  private get orbits(): boolean {
+    return this.orbitAllowed && !this.reducedMotion;
+  }
+
+  /** Lets the model turn slowly on show, or not. With prefers-reduced-motion it stands whatever a page asks. */
   setOrbit(enabled: boolean): void {
     this.orbitAllowed = enabled;
-    this.controls.autoRotate = enabled;
+    this.controls.autoRotate = this.orbits;
   }
 
   /**
@@ -454,7 +470,7 @@ export class Stage {
       if (!this.frozen) return;
       this.frozen = false;
       this.controls.enableDamping = true;
-      this.controls.autoRotate = this.orbitAllowed;
+      this.controls.autoRotate = this.orbits;
       return;
     }
     this.frozen = true;
@@ -485,7 +501,7 @@ export class Stage {
 
   render(dtSeconds: number): void {
     // Picks the slow orbit back up after the viewer has left the model alone for a while.
-    if (!this.frozen && this.orbitAllowed && this.idleSince > 0 && performance.now() - this.idleSince > 12000) {
+    if (!this.frozen && this.orbits && this.idleSince > 0 && performance.now() - this.idleSince > 12000) {
       this.controls.autoRotate = true;
       this.idleSince = 0;
     }

@@ -11,13 +11,14 @@
 import { t } from '../i18n/t.ts';
 import { CARS } from '../data/cars.ts';
 import { resolveChassis } from './constraints.ts';
-import { DEFAULT_CAR, typicalAxle } from './defaults.ts';
+import { carParams, typicalAxle } from './defaults.ts';
 import {
   DAMPER_CHOICES, DAMPER_KINDS, designOf, FRONT_LAYOUTS, isDriven, KNUCKLES, REAR_LAYOUTS, SOLID_LATERALS, SPRING_KINDS,
   STEERING_ASSISTS, STEERING_GEARS, TYRES, type AxleEnd, type AxleParams, type CarParams, type ChassisDesign,
   type DesignLayout, type Drive,
 } from './design.ts';
 import { CHASSIS_CATALOGUE } from './catalogue.ts';
+import { onTyre, typicalAxleWith, type TyreFields } from './tyre-fit.ts';
 
 export interface ChassisPreset {
   id: string;
@@ -34,19 +35,24 @@ const once = (make: () => ChassisDesign): (() => ChassisDesign) => {
   return () => (made ??= resolveChassis(make()));
 };
 
-/** A design from the car, two layouts and patches of each axle over that layout's typical values. */
+/** A design from the car, two layouts and patches of each axle over that layout's typical values on the patch's tyre. */
 function build(car: Partial<CarParams>, front: DesignLayout, rear: DesignLayout, f: Partial<AxleParams> = {}, r: Partial<AxleParams> = {}): ChassisDesign {
-  return designOf({ ...DEFAULT_CAR, ...car }, { ...typicalAxle(front, 'F'), ...f }, { ...typicalAxle(rear, 'R'), ...r });
+  return designOf(carParams(car), typicalAxleWith(front, 'F', f), typicalAxleWith(rear, 'R', r));
 }
 
 export const CATALOGUE_PRESETS: readonly ChassisPreset[] = CHASSIS_CATALOGUE.map((entry) => ({
   id: entry.id,
   // A make and model reads the same in both languages.
   name: CARS[entry.id]!.name,
-  note: t('Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові.'),
+  note: t('Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число керма теж, де воно відоме, а решта керма типова.'),
   kind: 'catalogue',
   design: once(() => entry.design),
 }));
+
+/** The limousine's steering: on a five-link front the steering axis moves as the wheel steers, and the template's arms
+ *  then turn the inner wheel less than the outer; arms turned further in and more lock give the long car a turning
+ *  circle of its class, about 12.4 m. Estimates. */
+const LIMOUSINE_STEERING = { ackermann: 1.5, lockDeg: 42 } as const;
 
 export const TYPICAL_PRESETS: readonly ChassisPreset[] = [
   {
@@ -134,7 +140,7 @@ export const TYPICAL_PRESETS: readonly ChassisPreset[] = [
         { massKg: 2200, frontShare: 0.52, cgHeightMm: 560, wheelbaseMm: 3100, drive: 'awd', dampers: 'adaptive' },
         'multilink',
         'multilink',
-        { trackMm: 1640, tyreWidthMm: 245, tyreAspect: 45, rimIn: 19, barMm: 26, springKind: 'air', unsprungKg: 50 },
+        { trackMm: 1640, tyreWidthMm: 245, tyreAspect: 45, rimIn: 19, barMm: 26, springKind: 'air', unsprungKg: 50, ...LIMOUSINE_STEERING },
         { trackMm: 1650, tyreWidthMm: 245, tyreAspect: 45, rimIn: 19, barMm: 20, springKind: 'air', unsprungKg: 50, toeDeg: 0.1 },
       ),
     ),
@@ -223,7 +229,7 @@ export function randomChassis(random: () => number = Math.random): ChassisDesign
   const axle = (layout: DesignLayout, end: AxleEnd): AxleParams => {
     const a = typicalAxle(layout, end);
     const k = (lo: number, hi: number): number => between(lo, hi);
-    return {
+    const drawn: AxleParams = {
       ...a,
       trackMm: k(1250, 1750),
       knuckle: pick(KNUCKLES),
@@ -271,9 +277,6 @@ export function randomChassis(random: () => number = Math.random): ChassisDesign
       barWallMm: random() < 0.7 ? 0 : k(2, 6),
       barArmMm: k(150, 300),
       unsprungKg: k(25, 70),
-      tyreWidthMm: k(155, 335),
-      tyreAspect: k(25, 75),
-      rimIn: Math.round(k(14, 21)),
       brakeInboard: random() < 0.1,
       // A live axle's rack becomes a box in resolveChassis.
       steeringGear: pick(STEERING_GEARS),
@@ -284,6 +287,8 @@ export function randomChassis(random: () => number = Math.random): ChassisDesign
       ackermann: random() < 0.5 ? null : k(-0.3, 1.3),
       dragLinkDeg: random() < 0.5 ? 0 : k(-20, 20),
     };
+    const tyre: TyreFields = { tyreWidthMm: k(155, 335), tyreAspect: k(25, 75), rimIn: Math.round(k(14, 21)) };
+    return onTyre(drawn, tyre);
   };
   const design = designOf(
     {

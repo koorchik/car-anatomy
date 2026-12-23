@@ -3,14 +3,8 @@
 
 import { t } from '../i18n/t.ts';
 import type { TestSectorId } from '../vehicle/track.ts';
-import type { TyreId } from '../vehicle/vehicle.ts';
 
-export const TYRE_NAMES: Record<TyreId, string> = {
-  classic: t('Класичні'),
-  street: t('Дорожні'),
-  semi: t('Напівсліки'),
-  slick: t('Сліки'),
-};
+export { TYRE_NAMES } from './tyre-names.ts';
 
 export const SECTOR_NAMES: Record<TestSectorId, string> = {
   'start-finish': t('Пряма старт-фініш'),

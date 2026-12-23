@@ -3,6 +3,7 @@
 import { cylinderChoices, type NumericKey } from '../../designer/constraints.ts';
 import { effectiveOpen, effectivePops, effectiveRasp, isBoosted, isRotary, isTurbo, type Design } from '../../designer/design.ts';
 import { FUELS, type FuelId } from '../../designer/fuels.ts';
+import { COVER_COLORS } from '../../designer/to-spec.ts';
 import { VALVETRAIN_GROUP } from './valvetrain-params.ts';
 import type { Performance } from '../../designer/physics.ts';
 import { FUEL_SYSTEM_NAMES, fuelSystemsFor, shownSystems } from '../../designer/systems.ts';
@@ -125,7 +126,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
       { kind: 'number', key: 'narrowAngle', label: t('Вузький кут'), unit: '°', step: 1, help: t('Кут між сусідніми циліндрами в зигзагу. Що менший, то компактніша одна спільна головка.'), applies: (d) => d.layout === 'vr' || d.layout === 'w' },
       { kind: 'number', key: 'tilt', label: t('Нахил двигуна'), unit: '°', step: 1, only: 'looks', help: t('Нахил рядного двигуна, щоб опустити капот. На механіку майже не впливає.'), applies: (d) => d.layout === 'inline' },
       { kind: 'choice', key: 'blockMaterial', label: t('Блок'), options: [['aluminium', t('Алюміній')], ['iron', t('Чавун')]], help: t('Алюміній легший, чавун міцніший і дешевший.') },
-      { kind: 'color', key: 'coverColor', label: t('Колір кришок'), help: t('На роботу не впливає, зате легко впізнати свій двигун.'), only: 'looks', shown: (d) => d.coverColor ?? '#a81c20' },
+      { kind: 'color', key: 'coverColor', label: t('Колір кришок'), help: t('На роботу не впливає, зате легко впізнати свій двигун.'), only: 'looks', shown: (d) => d.coverColor ?? COVER_COLORS[d.layout] },
     ],
   },
   {
@@ -189,7 +190,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
           ['bigbang', t('«Великий удар»')],
           ['custom', t('Власні кути')],
         ],
-        help: t('Рівні спалахи підбирають порядок із найменшою вібрацією. Плоский дає рівний ритм у кожному ряді, хрестовий бурчить, а «великий удар» скупчує спалахи докупи.'),
+        help: t('Рівні спалахи підбирають порядок із найменшою вібрацією. Плоский дає рівний ритм у кожному ряді, хрестовий бурчить, а «великий удар» скупчує спалахи докупи. У плоскому V180 шатуни навпроти завжди на одній шийці, тому з 2, 6 або 10 циліндрами спалахи там нерівні.'),
       },
       { kind: 'number', key: 'flywheelKg', label: t('Маховик'), unit: t('кг'), step: 0.5, digits: 1, help: t('Важкий маховик згладжує оберти між спалахами, особливо на малій кількості циліндрів, але двигун повільніше реагує на газ.') },
       { kind: 'choice', key: 'balanceShafts', label: t('Балансирні вали'), options: [[0, t('Немає')], [1, t('Один')], [2, t('Два')]], help: t('Один гасить коливання першого порядку, два ще й другого. Вони ж забирають трохи потужності й додають масу.') },
@@ -290,7 +291,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
         label: t('Паливо'),
         select: true,
         options: (Object.keys(FUELS) as FuelId[]).map((id) => [id, FUELS[id].name]),
-        help: t('Вищий октан стійкіший до детонації. E85 і метанол енергетично бідніші, тому витрачаються у рази швидше, зате охолоджують заряд. Дизель спалахує від стиснення.'),
+        help: t('Вищий октан стійкіший до детонації. E85 і метанол енергетично бідніші: E85 витрачається приблизно в 1,4 раза швидше за бензин, метанол удвічі, зате обидва охолоджують заряд. Дизель спалахує від стиснення.'),
       },
       { kind: 'number', key: 'lambda', label: t('Склад суміші λ'), unit: '', step: 0.01, digits: 2, help: t('Менше 1 означає багату суміш, більше 1 бідну. Найбільша потужність близько 0,88, найкраща економія близько 1,05. Дизель працює бідно завжди.') },
       { kind: 'number', key: 'ignitionOffset', label: t('Запалювання від оптимуму'), unit: '°', step: 1, help: t('Плюс означає раніше, мінус пізніше. Далі від оптимуму момент падає. Раннє запалювання підвищує тиск і детонацію.') },
@@ -369,7 +370,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
     params: [
       { kind: 'number', key: 'headerLength', label: t('Довжина первинних труб'), unit: t('мм'), step: 10, log: true, help: t('Хвиля розрідження повертається до клапана і допомагає витягнути гази. Довгі труби налаштовані на нижчі оберти. Ще довжина змінює висоту звуку.') },
       { kind: 'number', key: 'headerDia', label: t('Діаметр первинних труб'), unit: t('мм'), step: 1, help: t('Вузькі труби тримають швидкість газів і момент внизу, широкі менше душать на верхах.') },
-      { kind: 'number', key: 'headerSpread', label: t('Різниця довжин труб'), unit: '%', step: 0.01, percent: true, only: 'sound', help: t('Труби різної довжини зсувають імпульси в часі. Саме так Subaru отримує своє бурчання при рівних спалахах.') },
+      { kind: 'number', key: 'headerSpread', label: t('Різниця довжин труб'), unit: '%', step: 0.01, percent: true, only: 'sound', applies: (d) => d.headerLengths === null, help: t('Труби різної довжини зсувають імпульси в часі. Саме так Subaru отримує своє бурчання при рівних спалахах.') },
       {
         kind: 'choice',
         key: 'collector',

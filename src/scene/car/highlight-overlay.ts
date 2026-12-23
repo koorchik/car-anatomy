@@ -9,6 +9,7 @@ import * as THREE from 'three';
 
 /** Over every band of the car's glass (the body shell draws at 90), so the tint shows through it. */
 const OVERLAY_ORDER = 95;
+const OPACITY = 0.55;
 
 export class HighlightOverlay {
   private readonly children: THREE.Mesh[] = [];
@@ -19,7 +20,7 @@ export class HighlightOverlay {
     this.material = new THREE.MeshBasicMaterial({
       color,
       transparent: true,
-      opacity: 0.55,
+      opacity: OPACITY,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       // Drawn on the very surface it tints: pulled a little toward the camera so the depth test lets it through.
@@ -50,6 +51,12 @@ export class HighlightOverlay {
       mesh.add(child);
       this.children.push(child);
     }
+  }
+
+  /** The tint as strong as `share` of its full look; at 0 it is not drawn. */
+  setStrength(share: number): void {
+    this.material.opacity = OPACITY * share;
+    for (const child of this.children) child.visible = share > 0;
   }
 
   /** Takes the tint off and frees what it made (the shared geometry stays its mesh's). */

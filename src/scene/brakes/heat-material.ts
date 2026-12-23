@@ -138,7 +138,9 @@ function fieldGlsl(field: HeatField): string {
         int i = min(int(at), ${RING_NODES - 2});
         return mix(mix(uNodes[i], uNodes[i + 1], at - float(i)), uHub, clamp((${f(field.rubbedR)} - r) / ${f(field.rubbedR - field.bore)}, 0.0, 1.0));
       }`;
-    default:
+    case 'hub':
+    case 'pad':
+    case 'fluid':
       return `float brakeT() { return ${{ hub: 'uHub', pad: 'uPad', fluid: 'uFluid' }[field.kind]}; }`;
   }
 }

@@ -6,7 +6,12 @@
 // comes where the next gear already pulls as hard at the wheels, or at the rev limit less LIMIT_MARGIN_RPM; on a light
 // pedal at LIGHT_RPM; between them the line rises with the pedal like the GM 6T40's map (research §9: pedal against
 // speed, with hysteresis). The downshift line is the upshift line of the gear below, HYSTERESIS slower. A floored
-// pedal thus downshifts by the map itself, several gears at once: that is the kickdown.
+// pedal thus downshifts by the map itself, several gears at once: that is the kickdown. On a climb D holds the gear it
+// has when the next one, at this pedal, could not hold the speed at which the map would shift back down (grade-hold.ts):
+// the map alone would hunt between the two for ever.
+//
+// The pedal reaches the engine through pedal-demand.ts, so its first travel adds to the creep; the map reads the
+// driver's pedal as it is.
 //
 // A shift swaps one element for another (the 8HP's adjacent gears and many skips differ by one; any other target is
 // reached through the nearest gear that does). How it swaps follows the physics of research §8 (KAIST):
@@ -31,7 +36,11 @@ import type { CrankInput } from '../../engine/load.ts';
 import { WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { stribeckMu } from '../elements.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
+import type { EngineTorqueMap } from '../../engine/torque-map.ts';
+import { roadLoadN, type RoadLoadCoeffs } from '../../vehicle/road-load.ts';
+import { GradeHold } from './grade-hold.ts';
 import { LockupControl } from './lockup.ts';
+import { pedalThrottle, pedalTorque } from './pedal-demand.ts';
 
 const RAD = Math.PI / 30;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -156,6 +165,11 @@ export interface AutomaticSpec {
   /** Rolling radius of the driven tyres, m: the map reads road speed from the output shaft. */
   radiusM: number;
   map: ShiftMap;
+  /** The engine's torque map: the throttle for the pedal, and what the next gear could pull with. */
+  torque: EngineTorqueMap;
+  /** The car's mass with its driver, kg, and its road load on the level: what it pulls against beyond them is a grade. */
+  massKg: number;
+  roadLoad: RoadLoadCoeffs;
   idleRpm: number;
   limitRpm: number;
   peakNm: number;
@@ -229,6 +243,9 @@ const DOWN_TORQUE_S = 0.06;
 const SHIFT_TIMEOUT_S = 2;
 /** Between two shifts at least this long unless the pedal is floored, s [estimate: no hunting]. */
 const DWELL_S = 0.4;
+/** A climb the control reckons with, as a share of the car's weight [estimate: 1.5 %]. */
+const GRADE_FROM = 0.015;
+const G_ACC = 9.81;
 /** Input torque above which a shift counts as power-on, N·m [estimate]. */
 const POWER_ON_NM = 20;
 /** The oncoming clamp of the torque phase aims this much past the torque it takes over [estimate]. */
@@ -254,7 +271,7 @@ const CAP_BAND = 0.2;
 /** A lock-up slipping less than this when a shift begins is held shut through it, rad/s [estimate: twice its target slip]. */
 const HELD_SLIP = 10;
 
-const SNAPSHOT = 28;
+const SNAPSHOT = 29;
 
 export class AutomaticControl {
   readonly spec: AutomaticSpec;
@@ -283,6 +300,9 @@ export class AutomaticControl {
   on = -1;
   from = -1;
   readonly lockupControl = new LockupControl();
+  readonly gradeHold = new GradeHold();
+  /** The throttle asked of the engine for the driver's pedal, 0…1; null while the engine does not run. */
+  throttle: number | null = null;
   private timer = 0;
   private dwell = 0;
   /** The offgoing element's torque sign when the torque phase began, and whether it has let go; the late wait left. */
@@ -377,6 +397,8 @@ export class AutomaticControl {
     this.pedal = input.pedal;
     const v = this.roadSpeed(s);
     const tIn = this.inputTorque(s);
+    this.throttle = input.state === 'running' ? pedalThrottle(sp.torque, input.omega / RAD, input.pedal) : null;
+    this.gradeHold.step(v, this.gear >= 0 && this.gear < this.G ? this.gearForce(this.gear, tIn) : 0, sp.massKg, dt);
     this.timer += dt;
     this.dwell = Math.max(0, this.dwell - dt);
     let cut = 0;
@@ -434,7 +456,7 @@ export class AutomaticControl {
     const map = this.spec.map;
     const g = this.gear;
     if (this.dwell > 0 && pedal < KICKDOWN_PEDAL) return;
-    if (g < this.G - 1 && v > mapAt(map, map.up[g]!, pedal)) {
+    if (g < this.G - 1 && v > mapAt(map, map.up[g]!, pedal) && !this.wouldHunt(s, g, v, pedal)) {
       this.startShift(s, g + 1, tIn);
       return;
     }
@@ -453,6 +475,29 @@ export class AutomaticControl {
     }
     this.kickdown = pedal >= KICKDOWN_PEDAL;
     this.startShift(s, to, tIn);
+  }
+
+  /** Drive force on the wheels of this torque on the box's input in a forward gear, N. */
+  private gearForce(g: number, tIn: number): number {
+    const sp = this.spec;
+    return (tIn * sp.gears[g]!.ratio * sp.finalDrive) / sp.radiusM;
+  }
+
+  /**
+   * An upshift from g the map would undo: this gear gathers speed against the present resistance at this pedal, and the
+   * next one could not even hold the speed at which the map shifts back down. At the top of the revs the gear goes up
+   * all the same: nothing is left to hold.
+   */
+  private wouldHunt(s: DrivetrainSolver, g: number, v: number, pedal: number): boolean {
+    const sp = this.spec;
+    const force = (gear: number, speed: number): number => {
+      const rpm = (speed * sp.gears[gear]!.ratio * sp.finalDrive) / (sp.radiusM * RAD);
+      return this.gearForce(gear, pedalTorque(sp.torque, Math.max(rpm, sp.idleRpm), pedal));
+    };
+    if ((s.memberSpeed(sp.output) * sp.gears[g]!.ratio) / RAD > sp.limitRpm - LIMIT_MARGIN_RPM) return false;
+    const resist = this.gradeHold.resistN;
+    if (resist - roadLoadN(sp.roadLoad, v, 0) < GRADE_FROM * sp.massKg * G_ACC) return false;
+    return force(g, v) > resist && force(g + 1, mapAt(sp.map, sp.map.down[g]!, pedal)) < resist;
   }
 
   /** The element that opens and the one that closes between two gears, or null if more than one of each changes. */
@@ -721,7 +766,7 @@ export class AutomaticControl {
   }
 
   snapshotSize(): number {
-    return SNAPSHOT + this.lockupControl.snapshotSize();
+    return SNAPSHOT + this.lockupControl.snapshotSize() + this.gradeHold.snapshotSize();
   }
 
   snapshot(out: Float64Array, o: number): void {
@@ -730,10 +775,11 @@ export class AutomaticControl {
       this.traction ? 1 : 0, this.capOn ? 1 : 0, this.lockupHold ? 1 : 0, this.lockupOn ? 1 : 0, this.kickdown ? 1 : 0,
       this.off, this.on, this.from, this.timer, this.dwell, this.sign0, this.released ? 1 : 0, this.late, this.tIn0,
       this.gap0, this.cOn, this.cOff, this.cut, this.te0, this.tcs, this.maxNm === Number.POSITIVE_INFINITY ? -1 : this.maxNm,
-      this.heldLockup ? 1 : 0,
+      this.heldLockup ? 1 : 0, this.throttle ?? -1,
     ];
     for (let i = 0; i < SNAPSHOT; i++) out[o + i] = v[i]!;
     this.lockupControl.snapshot(out, o + SNAPSHOT);
+    this.gradeHold.snapshot(out, o + SNAPSHOT + this.lockupControl.snapshotSize());
   }
 
   restore(from: Float64Array, o: number): void {
@@ -766,6 +812,8 @@ export class AutomaticControl {
     this.tcs = v(25);
     this.maxNm = v(26) < 0 ? Number.POSITIVE_INFINITY : v(26);
     this.heldLockup = v(27) === 1;
+    this.throttle = v(28) < 0 ? null : v(28);
     this.lockupControl.restore(from, o + SNAPSHOT);
+    this.gradeHold.restore(from, o + SNAPSHOT + this.lockupControl.snapshotSize());
   }
 }

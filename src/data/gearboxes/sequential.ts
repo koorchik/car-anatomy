@@ -7,7 +7,10 @@
 //   1980s Japanese one), the 4 speeds, 95 kg dry and 105 km/h also in the English Wikipedia (secondary);
 // - the 14 and 45 tooth sprockets with a 428 chain of the 2006 CG125: JT Sprockets' catalogue (secondary).
 //
-// Not checked [Н]: the ratios 2.769 / 1.722 / 1.272 / 1.000 agree in several secondary sources (research §3.4) but
+// - first gear 13/36, 2.769: the Haynes manual 433 of the UK CG125 (specifications, p. 17 and 108). Its boxes have five
+//   speeds, so only first gear is shared with this one.
+//
+// Not checked [Н]: the other three ratios, 1.722 / 1.272 / 1.000, agree in several secondary sources (research §3.4) but
 // not against a Honda service manual: the copies online could not be opened (2026-12-05). The primary reduction is
 // quoted as 3.333, 3.833 or 4.055 in different places; with the stock sprockets 3.333 comes nearest the published
 // 105 km/h (the others give a top speed well under 90 km/h at the limiter), so the page takes it and says so. Teeth, module, centre distance, the dog
@@ -54,11 +57,12 @@ const CG125: GearboxRecord = {
   published: { ratios: [2.769, 1.722, 1.272, 1.0], reverse: null, ratedTorqueNm: null, centreMm: null },
   verifyNote:
     'Чотири ступені з постійним зачепленням і ланцюг до заднього колеса підтверджує сторінка Atlas Honda, яка досі випускає CG125. ' +
-    'Числа 2,769 / 1,722 / 1,272 / 1,000 збігаються в кількох вторинних джерелах, але з сервісним посібником Honda ми їх не звірили: його копії в мережі не відкрилися. ' +
+    'Першу передачу, 36/13 = 2,769, дає посібник Haynes для британських CG125 із п’ятиступінчастою коробкою. Решта чисел, 1,722 / 1,272 / 1,000, збігаються в кількох вторинних джерелах, але з сервісним посібником Honda ми їх не звірили: його копії в мережі не відкрилися. ' +
     'Первинну передачу різні джерела називають 3,333, 3,833 або 4,055. Ми взяли 3,333: із зірочками 14 і 45 зубців лише вона підводить найбільшу швидкість близько до опублікованих 105 км/год, інші дають помітно менше 90 км/год. ' +
-    'Зубці, модуль 2 мм, міжосьову 49 мм, кулачкові кільця й доріжки барабана Honda не публікує, це наша реконструкція.',
+    'Зубці решти передач, модуль 2 мм, міжосьову 49 мм, кулачкові кільця й доріжки барабана Honda не публікує, це наша реконструкція.',
   sources: [
     'https://www.atlashonda.com.pk/cg-125-red/',
+    'https://www.todomecanica.com/component/k2/download/2177_476f4008c01eacebfd887006d3e835cb.html',
     'https://en.wikipedia.org/wiki/Honda_CG125',
     'https://www.jtsprockets.com/catalogue/model/s166',
   ],

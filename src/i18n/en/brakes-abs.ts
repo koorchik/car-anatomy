@@ -130,7 +130,9 @@ export const BRAKES_ABS_EN: Dictionary = {
     'once the first axle locks, the foot eases a little: you see what that axle alone does',
   'блокуються всі чотири колеса, як у переляканого водія авто без ABS': 'all four wheels lock, as with a frightened driver of a car without ABS',
   'Авто стоїть': 'The car stands',
-  'Авто перекинулося': 'The car went over',
+  'Авто перекинулося': 'The car rolled over',
+  'Його розвернуло, і воно пішло боком. У моделі шини тримають убік більше, ніж дозволяє висота центра мас, тож гальмівного шляху немає.':
+    'It spun round and slid sideways. In the model the tires hold more sideways than the height of the centre of mass allows, so there is no braking distance.',
   'Шини тримають більше, ніж дозволяють коротка база й високий центр мас (його висота тут — оцінка). Тому гальмівного шляху немає.':
     'The tires hold more than the short wheelbase and the high center of mass allow (its height is an estimate here). So there is no stopping distance.',
   'Гальмівний шлях {m} м.': 'Stopping distance {m} m.',

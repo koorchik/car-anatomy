@@ -54,6 +54,9 @@ const heatRow = (id: 'heat' | 'car', label: string): string => `<div class="dlp-
         <span class="dlp-ice-bar" aria-hidden="true"><i data-part="${id}" id="dlp-ice-${id}-bar"></i></span>
       </div>`;
 
+/** From this width down the page is laid out for a phone (the shell's breakpoint). */
+const PHONE = 860;
+
 export class IceScene implements LayoutScene {
   readonly id = 'ice' as const;
   private host!: SceneHost;
@@ -71,6 +74,8 @@ export class IceScene implements LayoutScene {
   /** The visitor's setup while the demonstration plays its own, and the line under the step shown. */
   private aside: DrivelineSetup | null = null;
   private result: HTMLElement | null = null;
+  /** The tallest that line has stood in this step, px. */
+  private resultPx = 0;
   private step = 0;
   demo = false;
   /** The scene itself is writing the setup: no hand of the visitor's. */
@@ -208,6 +213,7 @@ export class IceScene implements LayoutScene {
     const { host } = this;
     this.aside ??= host.setup;
     this.step = step;
+    this.resultPx = 0;
     extra.innerHTML = '<p class="dlp-ice-result" role="status"></p>';
     this.result = extra.firstElementChild as HTMLElement;
     this.edit({ ...host.stock, ...this.steps[step]!.change });
@@ -357,7 +363,15 @@ export class IceScene implements LayoutScene {
     put('dlp-ice-kw', num(r.heatW / 1000, 1));
     if (this.result) {
       const said = run.isGoing ? iceResult(this.steps[this.step]!.id, r) : '';
-      if (this.result.textContent !== said) this.result.textContent = said;
+      if (this.result.textContent !== said) {
+        this.result.textContent = said;
+        // The sheet of a phone grew with the words: the car is framed over it anew. Not back again, or it would jump.
+        const px = window.innerWidth <= PHONE ? this.result.offsetHeight : 0;
+        if (px > this.resultPx) {
+          this.resultPx = px;
+          host.ctx.panels.relayout();
+        }
+      }
     }
   }
 }

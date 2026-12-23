@@ -19,6 +19,8 @@ import { plural, t } from '../../i18n/t.ts';
 import type { RunStore } from '../../shell/section.ts';
 import { RpmChart, type ChartSeries } from '../designer/chart.ts';
 import { publishedText } from '../published.ts';
+import { shortfalls } from '../../designer/anchor.ts';
+import { engineFacts } from '../../data/engines.ts';
 import { RunRecorder, StepTest, peaksOf, shownPoint, turboSag, type Run, type RunKind } from './runs.ts';
 import { dynoToggle } from './toggle.ts';
 
@@ -91,6 +93,8 @@ export class DynoPanel {
   readonly element: HTMLElement;
   readonly toggleButton: HTMLButtonElement;
   private readonly help = document.createElement('div');
+  /** What had focus as the help opened. */
+  private helpOpener: HTMLElement | null = null;
   private readonly torqueChart = new RpmChart(t('Момент на стенді за обертами'));
   private readonly powerChart = new RpmChart(t('Потужність на стенді за обертами'));
   private readonly host: DynoHost;
@@ -294,13 +298,16 @@ export class DynoPanel {
     });
     this.help.addEventListener('click', (event) => {
       const target = event.target as HTMLElement;
-      if (target === this.help || target.closest('[data-act="close-help"]')) this.help.hidden = true;
+      if (target === this.help || target.closest('[data-act="close-help"]')) this.closeHelp();
     });
   }
 
-  /** Closes the help on how to read the dyno, as Esc does (the page's keys). */
-  closeHelp(): void {
+  /** Closes the help on how to read the dyno, as Esc does (the page's keys); true when it was open. */
+  closeHelp(): boolean {
+    if (this.help.hidden) return false;
     this.help.hidden = true;
+    this.helpOpener?.focus();
+    return true;
   }
 
   setActive(on: boolean): void {
@@ -318,6 +325,8 @@ export class DynoPanel {
       this.prepare();
       this.lastSource = drive.readingsSource;
     } else {
+      // The help lies over the whole page, outside this section's markup: left open, it would cover the next section's.
+      this.closeHelp();
       this.abortRun('stopped');
       drive.setLoad(null);
       drive.setTorqueMap(null);
@@ -765,13 +774,29 @@ export class DynoPanel {
     if (a.published) {
       const model = t('Модель без цього дає {hp} к.с. і {nm} Н·м.', { hp: num(a.modelHp), nm: num(a.modelNm) });
       const torqueMatches = a.published.torqueNm === null || Math.abs(a.modelNm / a.published.torqueNm - 1) < 0.005;
-      if (Math.abs(a.modelHp / a.published.powerHp - 1) < 0.005 && torqueMatches) return t('Збігається з заводськими {figures}.', { figures: publishedText(a.published) });
-      if (a.clamped) return `${t('Модель надто далека від заводських цифр ({figures}), тому їх досягнуто лише частково.', { figures: publishedText(a.published) })} ${model}`;
-      return `${t('Приведено до заводських {figures}.', { figures: publishedText(a.published) })} ${model}`;
+      const rings = t('Кола на графіку — ці цифри.');
+      const tail = [rings, this.shortText()].filter(Boolean).join(' ');
+      if (Math.abs(a.modelHp / a.published.powerHp - 1) < 0.005 && torqueMatches) return `${t('Збігається з заводськими {figures}.', { figures: publishedText(a.published) })} ${tail}`;
+      if (a.clamped) return `${t('Модель надто далека від заводських цифр ({figures}), тому їх досягнуто лише частково.', { figures: publishedText(a.published) })} ${model} ${tail}`;
+      return `${t('Приведено до заводських {figures}.', { figures: publishedText(a.published) })} ${model} ${tail}`;
     }
     const published = this.publishedForDesigner();
     if (published) return t('Стенд показує модель конструктора, кола на графіку — заводські дані ({figures}).', { figures: publishedText(published) });
     return t('Стенд показує модель конструктора.');
+  }
+
+  /** Where the curve misses a published peak at the speed the maker names, though it reaches it elsewhere. */
+  private shortText(): string {
+    const map = this.map;
+    if (!map) return '';
+    const short = shortfalls(map);
+    const lines: string[] = [];
+    if (short.torque) {
+      lines.push(t('При {rpm} об/хв крива дає лише {got} Н·м із {want}.', { rpm: num(short.torque.rpm), got: num(short.torque.got), want: num(short.torque.want) }));
+      if (this.engine && engineFacts(this.engine.spec.id)?.stagedTurbos) lines.push(t('Справжні турбіни вступають одна за одною, а в моделі розкручуються всі разом, тому знизу їй бракує наддуву.'));
+    }
+    if (short.power) lines.push(t('При {rpm} об/хв крива дає лише {got} к.с. із {want}.', { rpm: num(short.power.rpm), got: num(short.power.got), want: num(short.power.want) }));
+    return lines.join(' ');
   }
 
   private refreshSummary(): void {
@@ -878,8 +903,9 @@ export class DynoPanel {
     ].filter(Boolean);
     this.help.innerHTML = `<div class="dyno-help-card">
       <div class="panel-head"><h2>${t('Як читати стенд')}</h2><button type="button" class="btn" data-act="close-help">${t('Закрити')}</button></div>
-      <div class="dyno-help-body">${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
+      <div class="dyno-help-body" tabindex="0" role="group" aria-label="${t('Як читати стенд')}">${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</div>
     </div>`;
+    this.helpOpener = document.activeElement as HTMLElement | null;
     this.help.hidden = false;
     this.help.querySelector<HTMLButtonElement>('[data-act="close-help"]')?.focus();
   }

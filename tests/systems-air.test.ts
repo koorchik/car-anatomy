@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { engineById } from '../src/data/engines.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
-import { compressorOutletK, evaluate, superchargerRatio } from '../src/designer/physics.ts';
+import { FUELS } from '../src/designer/fuels.ts';
+import { chargerEfficiency, compressorOutletK, evaluate, superchargerRatio } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, intakeLift, mod, type Engine } from '../src/engine/kinematics.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
@@ -28,9 +29,10 @@ const flow = (engine: Engine, rpm: number, load: number, boost = 0) => {
 };
 
 describe('air', () => {
-  it('flows in proportion to displacement, speed and throttle', () => {
-    const two = design({});
-    const four = design({ bore: 86 * Math.SQRT2, stroke: 86, intakeValve: 40, exhaustValve: 34 });
+  it('flows in proportion to displacement, speed and throttle where the power model has not run', () => {
+    const plain = (engine: Engine): Engine => buildEngine({ ...engine.spec, systems: { ...systemsOf(engine.spec), breathing: undefined } });
+    const two = plain(design({}));
+    const four = plain(design({ bore: 86 * Math.SQRT2, stroke: 86, intakeValve: 40, exhaustValve: 34 }));
     expect(flow(two, 4000, 1).airGs / flow(two, 2000, 1).airGs).toBeCloseTo(2, 6);
     expect(flow(four, 2000, 1).airGs / flow(two, 2000, 1).airGs).toBeCloseTo(litresPerRev(four) / litresPerRev(two), 6);
     // The throttle passes 15 % at rest and all of it wide open.
@@ -42,6 +44,18 @@ describe('air', () => {
     expect(flow(two, 6500, 1).airGs).toBeLessThan(120);
   });
 
+  it('carries the air the designer’s model computed: cams and valves move both alike', () => {
+    for (const over of [{}, { intakeDuration: 280, lift: 12 }, { intakeValve: 28, intakeDuration: 220 }]) {
+      const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
+      const perf = evaluate(d);
+      const engine = buildEngine(designToSpec(d, perf));
+      const s = systemsOf(engine.spec);
+      const peak = perf.points.reduce((a, b) => (b.powerKw > a.powerKw ? b : a));
+      const modelAir = (peak.fuelLh / 3600) * FUELS[d.fuel].density * s.afr * s.lambda * 1000;
+      expect(Math.abs(flow(engine, peak.rpm, 1).airGs / modelAir - 1), JSON.stringify(over)).toBeLessThan(0.05);
+    }
+  });
+
   it('counts a rotor as taking one chamber a shaft turn: 1.31 L a turn for a 13B, 2.6 L as a four-stroke', () => {
     const r2 = buildEngine(engineById('r2')!);
     expect(litresPerRev(r2)).toBeCloseTo(1.309, 2);
@@ -50,11 +64,17 @@ describe('air', () => {
   });
 
   it('heats compressed air as the designer’s model does, and the intercooler takes most of it back', () => {
-    expect(compressorOutletK(2) - 273).toBeCloseTo(116, -0.5);
+    const turboK = compressorOutletK(2, chargerEfficiency('turbo', 2));
+    expect(turboK - 273).toBeCloseTo(113, -0.5);
     const turbo = design({ charger: 'turbo', boostBar: 1, intercooler: 0.7 });
     const st = flow(turbo, 5000, 1, 1);
     expect(st.pressureRatio).toBeCloseTo(2, 6);
-    expect(st.compressorC).toBeCloseTo(compressorOutletK(2) - 273, 6);
+    expect(st.compressorC).toBeCloseTo(turboK - 273, 6);
+    // A Roots blower pushes instead of compressing: 144 C at the same ratio, and the same figure the crank pays for.
+    const roots = flow(design({ charger: 'roots', boostBar: 1 }), 5000, 1);
+    expect(roots.pressureRatio).toBeCloseTo(2, 6);
+    expect(roots.compressorC).toBeCloseTo(compressorOutletK(2, chargerEfficiency('roots', 2)) - 273, 6);
+    expect(roots.compressorC).toBeGreaterThan(st.compressorC + 20);
     expect(st.chargeC).toBeCloseTo(52, -0.5);
     expect(flow(design({}), 5000, 1).chargeC).toBe(AMBIENT_C);
   });

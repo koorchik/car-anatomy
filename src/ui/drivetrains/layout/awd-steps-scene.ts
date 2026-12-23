@@ -59,12 +59,12 @@ export class StepsScene implements LayoutScene {
     <section class="dash-col dla-steps">
       <h4>${t('Кроки')}</h4>
       <div class="dla-step-list" id="${p}-steps" role="group" aria-label="${t('Кроки')}"></div>
-      ${this.id === 'ice' ? `<p class="dl-note">${t('Вільний міст дає обом колесам момент слабшого.')} <a href="${DIFFERENTIAL}">${t('Як працює сам диференціал')}</a></p>` : ''}
     </section>
     <section class="dash-col dla-told" tabindex="0">
       <h4><span id="${p}-title"></span><span class="dla-speed" id="${p}-speed"></span></h4>
       <p class="dla-text" id="${p}-text"></p>
       <p class="dla-result" id="${p}-result" role="status"></p>
+      ${this.id === 'ice' ? `<p class="dl-note">${t('Вільний міст дає обом колесам момент слабшого.')} <a href="${DIFFERENTIAL}">${t('Як працює сам диференціал')}</a></p>` : ''}
     </section>`;
   }
 
@@ -91,7 +91,7 @@ export class StepsScene implements LayoutScene {
     this.peak = new PeakSlip(ad.tyre.set);
     this.fullW = mapValue(ad.map, ad.map.wotNm, AWD_RIG_RPM) * AWD_RIG_RPM * RAD;
     this.readings = this.rig.readings();
-    this.figuresOf = { frontN: 0, rearN: 0, restFrontN: 0, restRearN: 0, frontNm: 0, rearNm: 0, frontOmega: 0, rearOmega: 0, couplingNm: 0, slip: this.readings.slip };
+    this.figuresOf = { frontN: 0, rearN: 0, restFrontN: 0, restRearN: 0, frontNm: 0, rearNm: 0, frontOmega: 0, rearOmega: 0, couplingNm: 0, slip: this.readings.slip, hubRatio: ad.rear.hubRatio ?? 1 };
     // Every change of a step starts the car again from rest, as the demonstration always did.
     const again = (change: () => void): void => {
       this.rig.restart();
@@ -105,10 +105,14 @@ export class StepsScene implements LayoutScene {
       },
       setRange: (range) => again(() => this.rig.setRange(range)),
       setEdl: (on) => again(() => this.rig.setBrakeControl(on ? EDL : null)),
+      setGear: (gear) => again(() => this.rig.setGear(gear)),
+      setRearLock: (on) => again(() => this.rig.setRearLock(on)),
     };
-    this.steps = stepsOf(page.id, this.id, (id) => buildTwoAxleDrive(id));
+    this.steps = stepsOf(page.id, this.id, (id) => buildTwoAxleDrive(id), car.id);
     this.host.el(`${this.p}-steps`).innerHTML = this.steps.map((s, i) => `<button type="button" class="chip" data-step="${i}" aria-pressed="false">${i + 1}. ${s.title}</button>`).join('');
     this.play(0);
+    // With less motion asked for, the car waits on its brakes for 'Go'.
+    if (this.host.ctx.time.calm) this.rig.go(false);
   }
 
   leave(): void {
@@ -132,7 +136,7 @@ export class StepsScene implements LayoutScene {
 
   private play(step: number): void {
     this.at = step;
-    this.steps = stepsOf(this.host.page.id, this.id, (id) => buildTwoAxleDrive(id));
+    this.steps = stepsOf(this.host.page.id, this.id, (id) => buildTwoAxleDrive(id), this.host.records.car.id);
     applyAwdScene(this.rig, this.steps[step]!.scene);
     this.since = Number.POSITIVE_INFINITY;
     this.write();
@@ -159,11 +163,12 @@ export class StepsScene implements LayoutScene {
     rig.readings(this.readings);
     const step = this.steps[this.at]!;
     const { brakes } = rig;
-    const words = step.result({ rig: rig.isGoing ? this.readings : null, car: host.records.car.id, ...(brakes ? { brakes: { torque: brakes.torque, heatJ: brakes.heatJ } } : {}) }, this.controls);
+    const words = step.result({ rig: rig.isGoing ? this.readings : null, wheelNm: rig.veh.bus.driveNm, car: host.records.car.id, ...(brakes ? { brakes: { torque: brakes.torque, heatJ: brakes.heatJ } } : {}) }, this.controls);
     this.since += dt;
     if (this.since < FIGURES_EVERY) return;
     this.since = 0;
-    if (words) host.put(`${this.p}-result`, words);
+    // The line often begins with a list whose items are lower case.
+    if (words) host.put(`${this.p}-result`, words[0]!.toUpperCase() + words.slice(1));
     this.write();
     this.writeFigures();
   }
@@ -180,9 +185,10 @@ export class StepsScene implements LayoutScene {
     const r = this.readings;
     pose.glowFront = share(r.frontShaftNm * r.frontOmega, this.fullW);
     pose.glowRear = share(r.rearShaftNm * r.rearOmega, this.fullW);
-    const devices = (pose.devices ??= [null, null]) as unknown as Array<'open' | null>;
+    const devices = (pose.devices ??= [null, null]) as unknown as Array<'open' | 'locked' | null>;
     // Null: the car's own; the diagonal lift opens both.
     devices[0] = devices[1] = rig.openAxles ? 'open' : null;
+    if (rig.rearLock) devices[1] = 'locked';
   }
 
   // ---- What the page says ----

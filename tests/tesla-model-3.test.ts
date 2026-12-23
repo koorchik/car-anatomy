@@ -13,7 +13,8 @@ import { cgHeightOf, DRIVE_LAYOUTS, factorySetup, layoutPage, outlineOf } from '
 import { drivelineById } from '../src/data/drivelines.ts';
 import { ELECTRIC_CARS, electricCarById } from '../src/data/electric-cars.ts';
 import { hasK2Car, k2RunOf, type K2Request } from '../src/data/k2-car.ts';
-import { anyK2RunOf, electricChassis, electricDriveById, electricRunOf, hasK2Run } from '../src/data/k2-electric.ts';
+import { electricChassis } from '../src/data/electric-chassis.ts';
+import { anyK2RunOf, electricDriveById, electricRunOf, hasK2Run } from '../src/data/k2-electric.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { SUSPENSION_CAR_LINKS } from '../src/data/suspension-links.ts';
 import { launchCarOf } from '../src/drive-layout/launch-car.ts';
@@ -27,6 +28,7 @@ import { G } from '../src/vehicle/constants.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import { roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
+import { linksIn } from './source-links-in.ts';
 
 const ID = 'tesla-model-3-lr-awd';
 const car = electricCarById(ID)!;
@@ -55,9 +57,9 @@ describe('the record', () => {
     const at = (root: unknown, path: string): unknown => path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], root);
     for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
     for (const path of line.unverified) expect(at(line, path), path).not.toBeUndefined();
-    expect(car.unverified).toEqual(expect.arrayContaining(['motorCodes', 'published.zeroTo100S']));
+    expect(car.unverified).toEqual(expect.arrayContaining(['motorCodes', 'body.cgHeightM']));
     expect(line.unverified).toContain('power.motors');
-    for (const url of [...car.sources, ...line.sources]) expect(url).toMatch(/^https:/);
+    for (const url of linksIn([...car.sources, ...line.sources])) expect(url).toMatch(/^https:/);
   });
 
   it('has a motor on each axle behind one fixed ratio, open differentials and nothing between the axles', () => {
@@ -222,7 +224,7 @@ describe('the K2 launch', () => {
     expect(sampleK2(fine, 0.8, m).v / at).toBeCloseTo(1, 2);
   });
 
-  it('takes the visitor’s figures, and has the lanes of no other drive', () => {
+  it('takes the visitor’s figures, and has no lane of a fixed split', () => {
     const chassis = electricChassis(ID, { massKg: 2300, cgHeightM: 0.6, frontShare: 0.45 });
     expect(chassis.spec.longitudinal.roadLoad.massKg).toBe(2300);
     expect(chassis.spec.longitudinal.roadLoad.c).toBe(car.roadLoad!.c);
@@ -231,7 +233,7 @@ describe('the K2 launch', () => {
     expect(electricDriveById(ID, { cgHeightM: undefined }).control.layout.cgHeightM).toBe(0.46);
     const laden = electricRunOf({ ...request('dry', { toM: 0 }), figures: { massKg: 2300 } }).finish();
     expect(laden.to100KmhS!).toBeGreaterThan(electricRunOf(request('dry', { toM: 0 })).finish().to100KmhS!);
-    expect(() => electricRunOf({ ...request(), lane: 'fwd' })).toThrow(/lane/);
+    expect(() => electricRunOf({ ...request(), lane: 'split' })).toThrow(/lane/);
     // Nor the runs in a turn, whose driver holds a clutch, nor a centre to lock.
     expect(() => electricRunOf(request('dry', { kind: 'circle' }))).toThrow(/circle/);
     expect(() => electricRunOf({ ...request(), lockCentre: true })).toThrow(/centre/);

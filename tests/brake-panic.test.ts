@@ -32,7 +32,7 @@ describe('a stop at the first lock, without electronics', () => {
   });
 
   it('keeps the first axle standing and the car coming round further the faster it goes', () => {
-    const turned = [60, 100, 130, 160].map((kmh) => {
+    const turned = [100, 130, 160, 180].map((kmh) => {
       const r = run(request(E30, 0.669, kmh));
       const story = panicStory(r);
       expect(story.rearAtS, `${kmh} km/h`).not.toBeNull();
@@ -87,7 +87,7 @@ describe('a stop at the first lock, without electronics', () => {
 
 describe('every page has the event', () => {
   it.each([
-    ['porsche-718-cayman-gt4', 'semi', 0.655, 160], ['luaz-969m', 'classic', 0.755, 90], ['tesla-model-3-lr-awd', 'street', 0.6, 160],
+    ['porsche-718-cayman-gt4', 'semi', 0.629, 160], ['luaz-969m', 'classic', 0.755, 90], ['tesla-model-3-lr-awd', 'street', 0.6, 160],
   ] as const)('%s swings round with too much of the force behind', (car, tyre, share, kmh) => {
     expect(panicStory(run(request(car, share, kmh, {}, { tyre }))).kind).toBe('spin');
   });

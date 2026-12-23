@@ -182,7 +182,7 @@ describe('what the scene tells', () => {
   });
 
   it('a booster keeps its gain in words with the foot off the pedal', () => {
-    for (const [id, spot, gain] of [['fixed', 'booster', '×5'], ['floating', 'booster', '×4,5'], ['drum', 'lineBooster', '×2,5']] as const) {
+    for (const [id, spot, gain] of [['fixed', 'booster', '×5'], ['floating', 'booster', '×4,5'], ['drum', 'lineBooster', '×2,4']] as const) {
       const p = pressed(of(id), {}, 0);
       expect(chainLabels({ ...p, footN: 0, radii: of(id).car.radii }).find((l) => l.spot === spot)!.lines[0]!.how, id).toContain(gain);
     }

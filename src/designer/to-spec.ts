@@ -1,11 +1,14 @@
 // Turns a resolved design into the same EngineSpec the catalogue uses, so 3D, sound and charts need no special cases.
 
 import type { Aspiration, EngineSpec, Family, Fuel } from '../engine/spec.ts';
+import type { BreathingCurve } from '../engine/systems-spec.ts';
+import { ATM_BAR } from '../engine/torque-map.ts';
 import { ruleSchedule, type VariableValves } from '../engine/valve-control.ts';
 import { firingFromCrank, layoutDef } from './crank.ts';
 import { safeCounterweight } from './constraints.ts';
 import { effectiveOpen, effectivePops, effectiveRasp, exhaustGroups, isRotary, isTurbo, type Design } from './design.ts';
 import { FUELS } from './fuels.ts';
+import { primaryLengths } from './pipes.ts';
 import { Model, reciprocatingMass, rotatingMass, rotorMass, type Performance } from './physics.ts';
 import { systemsOfDesign } from './systems.ts';
 import { camAt, deactivationSets, deactivationWindow, hasVariableValves, phaserRanges, timingOf } from './valvetrain.ts';
@@ -48,18 +51,9 @@ const aspiration = (d: Design): Aspiration => {
   }
 };
 
-/** Unequal primaries spread evenly around the nominal length, in a fixed pattern along the engine. */
-const primaryLengths = (d: Design): number | number[] => {
-  if (d.headerLengths) return d.headerLengths.map((mm) => mm / 1000);
-  const nominal = d.headerLength / 1000;
-  if (d.headerSpread <= 0) return nominal;
-  const pattern = [0.5, -0.5, 0.15, -0.2, 0.35, -0.35, 0.05, -0.05];
-  return Array.from({ length: d.cylinders }, (_, i) => nominal * (1 + d.headerSpread * pattern[i % pattern.length]! * 1.4));
-};
-
 /** The figures a spec takes from the performance model. The schedule comes from it only after an engineering change. */
 export type SpecInputs = Pick<Performance, 'events' | 'idleRpm' | 'redlineRpm' | 'revTimeS' | 'roughness' | 'torqueTable' | 'boostLagS' | 'catches'> &
-  Partial<Pick<Performance, 'valvetrain' | 'cruise'>>;
+  Partial<Pick<Performance, 'valvetrain' | 'cruise' | 'points'>>;
 
 /** The same figures for a design on factory calibration, with no need to run the model. */
 const BLOWOFF_LEVEL = { recirculated: 0, soft: 0.35, vented: 1 };
@@ -136,6 +130,13 @@ export function variableValves(d: Design, perf: SpecInputs): VariableValves | un
   };
 }
 
+/** The filling and the knock retard the model has just computed, for the air and the ignition the layers show. */
+const breathingOf = (points: Performance['points']): BreathingCurve => ({
+  rpm: points.map((p) => p.rpm),
+  ve: points.map((p) => p.volumetricEfficiency),
+  retard: points.map((p) => p.knockRetard),
+});
+
 export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
   const rotary = isRotary(d);
   const firing = rotary ? null : firingFromCrank(d, d.throws);
@@ -173,14 +174,14 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
     exhaust: {
       groups,
       pans: d.pans ?? (groups.length > 1 ? groups.map((_, i) => (groups.length === 1 ? 0 : -0.55 + (1.1 * i) / (groups.length - 1))) : undefined),
-      headerM: primaryLengths(d),
+      headerM: !d.headerLengths && d.headerSpread <= 0 ? d.headerLength / 1000 : primaryLengths(d),
       pipeM: d.pipeLength / 1000,
       open: effectiveOpen(d),
       rasp: effectiveRasp(d),
     },
     coverColor: d.coverColor ?? COVER_COLORS[d.layout],
     blockMaterial: d.blockMaterial,
-    systems: systemsOfDesign(d),
+    systems: { ...systemsOfDesign(d), ...(perf.points?.length ? { breathing: breathingOf(perf.points) } : {}) },
     article: { lead: '', how: '', sound: '', pros: [], cons: [], cars: [] },
     timing: rotary
       ? undefined
@@ -194,9 +195,9 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
       catches: factory ? undefined : perf.catches,
       trim: factory?.trim,
       intakeM: d.runnerLength / 1000,
-      supercharger: d.charger === 'roots' || d.charger === 'centrifugal',
+      supercharger: d.charger === 'roots' || d.charger === 'centrifugal' ? d.charger : false,
+      ...(d.charger === 'none' ? {} : { boostRatio: 1 + d.boostBar / ATM_BAR }),
       flywheelKg: d.flywheelKg,
-      vibrationGain: d.balanceShafts === 2 ? 0.2 : d.balanceShafts === 1 ? 0.55 : 1,
       counterweightMm: rotary ? undefined : safeCounterweight(d.bore, d.stroke, d.rodLength),
       reciprocatingKg: rotary ? undefined : reciprocatingMass(d),
       rotatingKg: rotary ? undefined : rotatingMass(d),
@@ -206,7 +207,8 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
   };
 }
 
-const COVER_COLORS: Record<Design['layout'], string> = {
+/** The covers of a design that names no colour of its own. */
+export const COVER_COLORS: Record<Design['layout'], string> = {
   inline: '#a81c20',
   vee: '#b8141a',
   boxer: '#5a6066',

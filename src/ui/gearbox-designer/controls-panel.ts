@@ -1,12 +1,12 @@
 // The gearbox designer's parameter panel, in the engine designer's style (src/ui/designer/controls.ts): a group per
 // part, a slider and a field for each number, buttons or a list for each choice, and the table of the gears with
 // their teeth and a field for each ratio. It only reports what the visitor asked for; limits are the model's
-// (paramRange, resolveGearboxDesign) and consequences are computed (sensitivity.ts).
+// (offeredRange, resolveGearboxDesign) and consequences are computed (sensitivity.ts).
 
-import { paramRange } from '../../gearbox-designer/constraints.ts';
 import { CONTROL_GROUPS, gearboxControls, type ChoiceControl, type ControlGroup, type GearboxControl, type NumberControl } from '../../gearbox-designer/controls.ts';
 import type { GearboxDesign } from '../../gearbox-designer/design.ts';
 import type { GearboxPerformance } from '../../gearbox-designer/evaluate.ts';
+import { offeredRange } from '../../gearbox-designer/module-fit.ts';
 import { previewGearboxEffects, type GearboxEffect } from '../../gearbox-designer/sensitivity.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
@@ -27,7 +27,9 @@ const snap = (value: number, step: number): number => Math.round(value / step) *
 export const effectsHtml = (effects: GearboxEffect[]): string => effects.map((e) => `<span class="effect"><span>${e.name}</span> <b>${e.text}</b></span>`).join('');
 
 const nothingChanged = (c: GearboxControl): string =>
-  c.only === 'drive' ? t('На квазістатичні цифри не впливає: змінює заїзд «Проїхати».') : t('На цій коробці майже нічого не змінилось.');
+  c.only === 'coast'
+    ? t('На цифри цієї сторінки не впливає: діє, коли відпустити газ у повороті. Поставте коробку в авто й проїдьте коло в «Їзді».')
+    : t('На цій коробці майже нічого не змінилось.');
 
 interface Row {
   control: GearboxControl;
@@ -65,7 +67,7 @@ function numberRow(c: NumberControl, onChange: (patch: GearboxPatch, id: string)
   const { button, text } = helpLine(HELP[c.key], () => {
     const d = latest;
     if (!d) return '';
-    const range = paramRange(d, c.key);
+    const range = offeredRange(d, c.key);
     const value = d[c.key];
     const step = Math.max(look.step, (range.max - range.min) * 0.1);
     const line = (word: string, to: number): string => {
@@ -97,7 +99,7 @@ function numberRow(c: NumberControl, onChange: (patch: GearboxPatch, id: string)
   const sync = (d: GearboxDesign): void => {
     latest = d;
     const value = d[c.key];
-    const range = paramRange(d, c.key);
+    const range = offeredRange(d, c.key);
     if (document.activeElement !== input) input.value = num(shown(value), look.percent ? Math.max(0, look.digits) : look.digits).replace(/\s/g, '').replace(',', '.');
     input.min = String(shown(range.min));
     input.max = String(shown(range.max));

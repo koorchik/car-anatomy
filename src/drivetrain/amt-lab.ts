@@ -103,6 +103,8 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
     story.drive(dt);
     if (Number.isNaN(start) && ((story.phase === 'lift' && story.shifts.length === at) || (story.shifts.length === at + 1 && story.phase === 'shift' && control === 'amt'))) {
       start = story.time - dt;
+      // Samples are counted from the start of the shift, so every run has the same ones, wherever its shift fell.
+      n = 0;
       run.rpmBefore = sim.rpm;
       run.speedBefore = load.chassis.v;
       carried = Math.abs(solver.torque[clutch]!);
@@ -137,8 +139,10 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
         run.accel.push(load.chassis.ax);
         run.rpm.push(sim.rpm);
       }
-      if (since >= after && Number.isNaN(run.speedAfter)) run.speedAfter = load.chassis.v;
-      if (since >= after && !Number.isNaN(run.locked)) break;
+      // Half a step of slack: the sum of the steps may fall a rounding short of the round second.
+      const over = since >= after - dt / 2;
+      if (over && Number.isNaN(run.speedAfter)) run.speedAfter = load.chassis.v;
+      if (over && !Number.isNaN(run.locked)) break;
     } else if (n++ % every === 0) {
       ring.push({ time, accel: load.chassis.ax, rpm: sim.rpm });
       if (ring.length > keep) ring.shift();

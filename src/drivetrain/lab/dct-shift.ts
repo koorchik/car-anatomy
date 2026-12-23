@@ -64,7 +64,9 @@ export const DCT_LAB_CASES: readonly DctLabCase[] = [
   { id: 'normal', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: {} },
   { id: 'early', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { release: 'early' } },
   { id: 'late', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { release: 'late' } },
-  { id: 'comfort', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.2, inertiaS: 0.4 } },
+  // A longer inertia phase, as in the automatic's comfortable case (shift-quality.ts), and a slightly shorter torque
+  // phase: the output falls less before the slip, and on all three boxes of the page the jerk is below the ordinary one.
+  { id: 'comfort', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.08, inertiaS: 0.4 } },
   { id: 'fast', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.06, inertiaS: 0.12 } },
   // The physics without the engine's torque cut (drivetrain-dynamics 12); not a button of the page.
   { id: 'no-cut', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { reduce: false } },

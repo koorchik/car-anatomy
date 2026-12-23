@@ -8,7 +8,7 @@
 import { newStopMoment, sampleStop, stopCarAt, stopDuration, stopWheelAt, STOP_STRIDE, type StopMoment, type StopRecord } from '../../../brakes/runs/stop-record.ts';
 import { M, Ms, S, type Kmh, type N } from '../../../brakes/units.ts';
 import { SURFACE_MU } from '../../../vehicle/surface.ts';
-import type { Lane } from './comparison.ts';
+import { tailLimitOf, type Lane } from './comparison.ts';
 
 export interface LaneResult {
   lane: Lane;
@@ -192,14 +192,15 @@ function airOverTyres(share: number): number {
 /**
  * The way at another speed through the computed stop: v·t of the reaction and of the pressure's rise, then the braking
  * by the law of the square, v²/2a, bent by the air. The air helps a fast car more, and on ice it does much of the work:
- * with a resistance k·v² beside the tyres' steady a the way is ln(1 + k·v²/a)/2k, and the run says how much was whose.
+ * with a resistance k·v² beside the tyres' steady a the way is ln(1 + k·v²/a)/2k, and the run says how much was whose. A
+ * driver who keeps the tail of a short, tall car down holds what the air and the brakes make together: the square alone.
  */
 export function curveM(r: LaneResult, kmh: number): number {
   const v = kmh / 3.6;
   const stop = r.stop!;
   const from = r.fromMs;
   const braked = stop.result.brakingM - from * RISE_S;
-  const q = airOverTyres(roadLoadShare(stop));
+  const q = !r.lane.hot && tailLimitOf(r.lane) !== null ? 0 : airOverTyres(roadLoadShare(stop));
   const ratio = (v / from) ** 2;
   const part = q === 0 ? ratio : Math.log1p(q * ratio) / Math.log1p(q);
   return v * (r.reactionS + RISE_S) + braked * part;

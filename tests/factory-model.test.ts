@@ -1,0 +1,128 @@
+// «Factory · model» (stage X15): the published figure of a car beside the model's, with one line that says why they
+// differ. The line comes from a short list by the figure, so the test holds each reason to what it claims: a careful
+// start is a slower one, a tyre that holds less a longer stop, a fitted road load the same top speed.
+
+import { describe, expect, it } from 'vitest';
+import { synthConfig } from '../src/audio/synth.ts';
+import { DONORS, factoryBuild } from '../src/car-designer/build.ts';
+import { driveOf } from '../src/car-designer/drive.ts';
+import { evaluateBuild } from '../src/car-designer/evaluate.ts';
+import { resolveBuild } from '../src/car-designer/resolve.ts';
+import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
+import { carBodyById } from '../src/data/car-bodies.ts';
+import { carById } from '../src/data/cars.ts';
+import { CLOSE, publishedFigures, reasonOf, stopIn, type PublishedFigure, type ReasonId } from '../src/data/published-figures.ts';
+import { siteFigure } from '../src/data/site-figures.ts';
+import { LoadedCrank } from '../src/engine/loaded-crank.ts';
+import { EngineSim } from '../src/engine/sim.ts';
+import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
+import { roadLoadRule } from '../src/vehicle/road-load.ts';
+import { pageIndex } from '../src/vehicle/links.ts';
+import { carArticleHtml } from '../src/ui/car/article.ts';
+import { figuresHtml } from '../src/shell/title-block.ts';
+import { headlineFigures } from '../src/ui/car-designer/title.ts';
+import { factoryModelHtml, figureRowHtml, publishedOf, publishedText } from '../src/ui/widgets/factory-model.ts';
+
+const CIVIC = carById('civic-type-r-fk8')!;
+const GT4 = carById('porsche-718-cayman-gt4')!;
+
+const modelOf = (car: string, p: PublishedFigure): number | null => siteFigure(p.figure === 'stop' ? { car, figure: 'stop', fromKmh: p.fromKmh! } : { car, figure: p.figure });
+
+describe('the reasons', () => {
+  const cars = [...new Set([...DONORS.map((c) => c.id), ...BRAKE_RECORDS.map((r) => r.car)])];
+  const brakes = (id: string) => BRAKE_RECORDS.some((r) => r.car === id);
+  const donor = (id: string) => DONORS.some((c) => c.id === id);
+  const cases = cars.flatMap((id) => publishedFigures(carBodyById(id)!).filter((p) => (p.figure === 'stop' ? brakes(id) : donor(id))).map((p): [string, PublishedFigure] => [id, p]));
+
+  it.each(cases.map(([id, p]): [string, string, PublishedFigure] => [id, p.figure, p]))('%s, %s: the reason shown says what the figures do', (id, _figure, p) => {
+    const model = modelOf(id, p)!;
+    const [lo, hi] = p.range;
+    const holds: Record<ReasonId, () => boolean> = {
+      'careful-start': () => model > hi,
+      'careful-start-shifts': () => model > hi,
+      'tyre-grip': () => model > hi,
+      'repeated-stops': () => model < lo,
+      // Of the other two models of a stop: below.
+      'careful-stop': () => false,
+      'ideal-stop': () => false,
+      'load-epa': () => roadLoadRule(carBodyById(id)!) === 'epa',
+      'load-fitted': () => Math.abs(model / hi - 1) <= CLOSE,
+      'load-brochure': () => roadLoadRule(carBodyById(id)!) === 'brochure',
+      'speed-limiter': () => model > hi,
+      close: () => model >= lo * (1 - CLOSE) && model <= hi * (1 + CLOSE),
+    };
+    expect(holds[reasonOf(p, model)](), `${id} ${p.figure} ${model} against ${p.range.join('–')}`).toBe(true);
+  });
+
+  it.each(['porsche-718-cayman-gt4', 'bmw-m3-e30'])('%s: the drive stops longest, the car builder’s ideal braking shortest, and each says so', (id) => {
+    const published = publishedOf(carById(id)!, 'stop')!;
+    const drive = driveOf(factoryBuild(id));
+    const sim = new EngineSim(synthConfig(drive.engine).sim);
+    const load = new VehicleLoad(structuredClone(drive.spec));
+    sim.attach(new LoadedCrank(drive.map, load));
+    sim.startImmediately();
+    const dt = Math.min(1 / 3000, load.maxStepS());
+    const run = (s: number): void => {
+      for (let time = 0; time < s; time += dt) sim.step(dt);
+    };
+    run(1);
+    load.command({ kind: 'vehicle', action: 'launch', on: true });
+    for (let time = 0; time < 30 && load.frame().launch !== 'off'; time += 0.25) run(0.25);
+    const live = load.frame().straight!.stopM!;
+    const own = modelOf(id, published)!;
+    const builder = evaluateBuild(factoryBuild(id)).chassis!.brakingM;
+    expect(reasonOf(stopIn('drive', published), live)).toBe('careful-stop');
+    expect(live).toBeGreaterThan(published.range[1]);
+    expect(live).toBeGreaterThan(own);
+    // Every tyre at its peak from the first instant is the shortest a stop on these tyres gets.
+    expect(reasonOf(stopIn('builder', published), builder)).toBe('ideal-stop');
+    expect(builder).toBeLessThan(own);
+  }, 60_000);
+
+  it('gives the shifts no blame on a box that shifts under full load', () => {
+    expect(publishedOf(GT4, 'zeroTo100')!.reason).toBe('careful-start');
+    expect(publishedOf(CIVIC, 'zeroTo100')!.reason).toBe('careful-start-shifts');
+  });
+});
+
+describe('the widget', () => {
+  it('writes the figure, both values and the reason', () => {
+    const html = figureRowHtml({ published: publishedOf(CIVIC, 'zeroTo100')!, model: 6.87 });
+    expect(html).toContain('<dt>Розгін 0–100 км/год</dt>');
+    expect(html).toContain('<small>завод</small> <b>5,7 с</b>');
+    expect(html).toContain('<small>модель</small> <b>6,9 с</b>');
+    expect(html).toContain('class="fm-why">Водій моделі рушає обережно');
+  });
+
+  it('calls a road test’s stops measured, as a range, and a figure nobody checked unverified', () => {
+    expect(publishedText(publishedOf(GT4, 'stop')!)).toBe('виміряно 32,2–34,4 м');
+    expect(figureRowHtml({ published: { ...publishedOf(GT4, 'vmax')!, checked: false }, model: 303.9 })).toContain('302 км/год (не звірено)');
+  });
+
+  it('waits for the worker, or for the visitor’s run', () => {
+    const published = publishedOf(GT4, 'stop')!;
+    expect(figureRowHtml({ published, model: undefined })).toContain('aria-busy="true"');
+    const waits = figureRowHtml({ published, model: undefined, waits: 'після заїзду' });
+    expect(waits).toContain('<b>після заїзду</b>');
+    expect(waits).not.toContain('aria-busy');
+  });
+
+  it('leaves the model out where the site has none, and the list where nothing is published', () => {
+    expect(figureRowHtml({ published: publishedOf(GT4, 'vmax')!, model: null })).not.toMatch(/модель|fm-why/);
+    expect(factoryModelHtml([])).toBe('');
+  });
+});
+
+describe('the pages that show it', () => {
+  it('the car’s article: the published figures once, the model’s to come beside them', () => {
+    const html = carArticleHtml(CIVIC, pageIndex({}));
+    expect(html.match(/Розгін 0–100 км\/год/g)).toHaveLength(1);
+    expect(html.match(/Максимальна швидкість/g)).toHaveLength(1);
+    expect(html.match(/aria-busy/g)).toHaveLength(2);
+  });
+
+  it('the car builder’s headline: the maker’s figure for a car as made only', () => {
+    expect(figuresHtml(headlineFigures(evaluateBuild(factoryBuild(CIVIC.id)), []))).toContain('(завод 5,7 с)');
+    expect(figuresHtml(headlineFigures(evaluateBuild(resolveBuild({ donor: CIVIC.id, tyre: { id: 'semi', size: CIVIC.tyre.size } })), []))).not.toContain('завод');
+  });
+});

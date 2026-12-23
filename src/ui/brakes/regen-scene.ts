@@ -11,7 +11,7 @@ import { Celsius } from '../../brakes/units.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { drivelineById } from '../../data/drivelines.ts';
 import { electricCarById } from '../../data/electric-cars.ts';
-import { REGEN } from '../../data/regen-cars.ts';
+import { REGEN } from '../../data/brake-regen.ts';
 import { t } from '../../i18n/t.ts';
 import { energyPortions, TRAVEL_S } from '../../scene/brakes/energy-flow.ts';
 import { RegenModel, type RegenFrame } from '../../scene/brakes/regen-model.ts';

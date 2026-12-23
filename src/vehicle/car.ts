@@ -7,10 +7,12 @@
 // builder swaps an engine. The suspension's ChassisModel and ChassisSim work in the CG frame (origin on the road
 // under the centre of mass); carFrameToCg() is the only way between the two.
 
+import type { CgKnown } from './cg-height.ts';
 import { drivingMassKg } from './mass.ts';
 import { roadLoadCoeffs, type RoadLoad } from './road-load.ts';
 import { parseTyreSize, rollingRadiusM } from './tyre-size.ts';
 import type { EngineMount, TyreId, VehicleSpec } from './vehicle.ts';
+import type { Source } from '../shared/stated.ts';
 
 export { DRIVER_KG, drivingMassKg } from './mass.ts';
 
@@ -19,8 +21,11 @@ export type Vec3 = readonly [number, number, number];
 export interface VehicleBody {
   /** Share of weight on the front axle at rest. */
   frontShare: number;
-  /** Null: CG_HEIGHT_ESTIMATE_M, listed in unverified. */
-  cgHeightM: number | null;
+  /** Centre of mass above the road at rest, m: one height per car, which every section of the site reads. */
+  cgHeightM: number;
+  /** How the height is known (cg-height.ts); every record says it, a design does not. Unless it is a measurement of this
+   *  very car, the record lists 'body.cgHeightM' in unverified. */
+  cgKnown?: CgKnown;
   wheelbaseM: number;
   trackFrontM: number;
   trackRearM: number;
@@ -29,8 +34,9 @@ export interface VehicleBody {
   /** Seat point for the comfort measure, front-axle frame. Null: from the wheelbase. */
   seat: Vec3 | null;
   /**
-   * The car NHTSA weighed for the split, the centre of mass and the inertias, as its maker names it, when that is not
-   * this car but another of its body (the M3 E30's figures are a 325i's); the article and the body's card say so.
+   * The car NHTSA weighed for the split and, where the record has them, the height of the centre of mass and the
+   * inertias, as its maker names it, when that is not this car but another of its body (the M3 E30's figures are a
+   * 325i's); the article and the body's card say so.
    */
   measuredOn?: string;
 }
@@ -89,16 +95,20 @@ export interface CarBody {
   massBasis: 'kerb' | 'eu' | 'measured';
   drive: 'fwd' | 'rwd' | 'awd';
   body: VehicleBody;
-  /** '245/30 R20'; sizeRear only on staggered cars. Radii come from the sizes (tyre-size.ts) and are never typed in. */
-  tyre: { size: string; sizeRear?: string; id: TyreId };
+  /**
+   * '245/30 R20'; sizeRear only on staggered cars. Radii come from the sizes (tyre-size.ts) and are never typed in.
+   * `measuredOn`: the standard set the maker's figures are for, on a car that stands here on another of its factory sets.
+   */
+  tyre: { size: string; sizeRear?: string; id: TyreId; measuredOn?: { size: string; sizeRear?: string } };
   /** EPA coast-down in SI, if the car is in the EPA test car list for this model year. */
   roadLoad: RoadLoad | null;
   /** Maker's Cd and frontal area, for cars without an EPA row whose top speed says nothing about drag. */
   aero: { cd: number; areaM2: number } | null;
   /** Filled for the cars of the overview (stage A1c) and of the drivetrains section (stage V4a), which draws a body without a packaging. */
   dimensions?: CarDimensions;
-  published: { vmaxKmh: number; vmaxLimited: boolean; vmaxGear: number | null; zeroTo100S: number | null };
-  sources: string[];
+  /** `quicker`: the maker's second time, in the driving mode it names; the site's runs are held to `zeroTo100S`. */
+  published: { vmaxKmh: number; vmaxLimited: boolean; vmaxGear: number | null; zeroTo100S: number | null; quicker?: { mode: string; zeroTo100S: number } };
+  sources: readonly Source[];
   /** Fields not confirmed by a source, as paths into the record: 'massKg', 'body.trackFrontM', 'tyre.size'. */
   unverified: string[];
 }
@@ -125,16 +135,13 @@ export interface ElectricCar extends CarBody {
   motorCodes: { front: string | null; rear: string | null };
 }
 
-/** CG height of a record without one, m: NHTSA measured 0.50-0.57 m on passenger cars (docs/vehicle-model.md). */
-export const CG_HEIGHT_ESTIMATE_M = 0.52;
-
 /** Share of the weight on the driven wheels at rest; all of it on four-wheel drive. */
 export const drivenShare = (car: CarBody): number => (car.drive === 'awd' ? 1 : car.drive === 'fwd' ? car.body.frontShare : 1 - car.body.frontShare);
 
 /** Distance from the front axle back to the centre of mass, m: a = L·(1 − frontShare). */
 export const cgBehindFrontAxleM = (car: CarBody): number => car.body.wheelbaseM * (1 - car.body.frontShare);
 
-export const cgHeightM = (car: CarBody): number => car.body.cgHeightM ?? CG_HEIGHT_ESTIMATE_M;
+export const cgHeightM = (car: CarBody): number => car.body.cgHeightM;
 
 /** Front-axle frame to CG frame: x + a, with a = L·(1 − frontShare); y and z unchanged. */
 export function carFrameToCg(car: CarBody): (p: Vec3) => Vec3 {

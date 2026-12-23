@@ -14,6 +14,7 @@ import { G } from '../suspension/forces.ts';
 import type { ChassisPerformance } from '../suspension/evaluate-chassis.ts';
 import type { SteeringPerformance } from '../suspension/evaluate-steering.ts';
 import { isSolid, type ChassisDesign } from './design.ts';
+import { onTypicalPoints } from './typical-points.ts';
 
 export type Severity = 'fatal' | 'warning' | 'note';
 
@@ -41,8 +42,12 @@ export const DIAGNOSIS_LIMITS = {
   zetaHigh: 0.8,
   /** Dynamic load coefficient on the class B road at 25 m/s. */
   dlc: 0.3,
-  /** Outer wheel's camber to the road at 0.8 g, rad (positive: top out). */
-  shoulderCamber: 0.5 / DEG,
+  /** Outer wheel's camber to the road at 0.8 g, rad (positive: top out). Ordinary cars on their typical static camber
+   *  lean 1–2° there, so only more than that sets a car apart (ours; it was 0.5°, which nearly every car crossed). */
+  shoulderCamber: 2.5 / DEG,
+  /** The rear axle may not lock first below this deceleration, g: UN R13-H, Annex 5, asks it of cars between 0.15 and
+   *  0.8 g. */
+  rearLock: 0.8,
   /** Roll centre heights, m. */
   rollCentreHigh: 0.25,
   rollCentreLow: 0,
@@ -54,6 +59,9 @@ export const DIAGNOSIS_LIMITS = {
   unsprung: 0.15,
   /** Anti-dive, %. */
   antiDive: 60,
+  /** Use of a half-shaft joint's limit up to which the typical geometry, not the design, is to blame (ours: the
+   *  template's points are good to about this much). */
+  jointTypical: 1.15,
 } as const;
 
 const fmt = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -114,6 +122,15 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       t('Зміни геометрію задньої осі так, щоб на стиску колесо йшло в сходження.'),
     );
   }
+  if (perf.firstLock === 1 && perf.lockAcc < L.rearLock * G) {
+    add(
+      'rear-lock',
+      'warning',
+      t('Без ABS першою блокується задня вісь'),
+      t('Уже на {g} g задні гальма беруть більше, ніж тримають розвантажені задні шини: без ABS авто розвертає. Правила ООН для легкових авто вимагають, щоб до 0,8 g першою блокувалася передня вісь.', { g: fmt(perf.lockAcc / G, 2) }),
+      t('Збільш частку гальм спереду.'),
+    );
+  }
   const zetas = perf.axles.map((a) => a.body.zeta);
   const low = zetas.findIndex((z) => z < L.zetaLow);
   if (low >= 0) {
@@ -162,7 +179,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'shoulder',
       'warning',
       t('Шина працює на плечі'),
-      t('На 0,8 g зовнішнє колесо {axle} нахилене назовні на {deg}°: шина спирається на зовнішнє плече й тримає гірше.', { axle: axleName(shoulder), deg: fmt(perf.axles[shoulder].outerCamberRoad * DEG, 1) }),
+      t('На 0,8 g зовнішнє колесо {axle} нахилене назовні на {deg}°: шина спирається на зовнішнє плече, стирає його й тримає трохи гірше.', { axle: axleName(shoulder), deg: fmt(perf.axles[shoulder].outerCamberRoad * DEG, 1) }),
       t('Більший від’ємний розвал, більший набір розвалу на стиску або менший крен.'),
     );
   }
@@ -227,12 +244,15 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
     );
   }
   if (perf.anti.braking[0] > L.antiDive) {
+    // The strut has no control for it: its side view is the template's.
+    const strut = d.layoutF === 'macpherson';
     add(
       'anti-dive',
       'note',
       t('Гальмування жорстке на кермі'),
-      t('Анти-клювання {pct} %: кузов майже не опускається на гальмах, зате гальмівна сила йде через важелі, і підвіска на гальмах жорсткішає.', { pct: fmt(perf.anti.braking[0]) }),
-      t('Зменш нахил осей важелів у боковому виді.'),
+      t('Анти-клювання {pct} %: кузов майже не опускається на гальмах, зате гальмівна сила йде через важелі, і підвіска на гальмах жорсткішає.', { pct: fmt(perf.anti.braking[0]) }) +
+        (strut ? ` ${t('Так виходить у типової стійки моделі (її точки виміряла JTEKT на іншому авто). Справжніх точок цього авто модель не знає.')}` : ''),
+      strut ? undefined : t('Зменш нахил осей важелів у боковому виді.'),
     );
   }
   // Toe-out the page can show: a solver's −0.000° is a zero toe, not a nervous axle.
@@ -247,11 +267,17 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
   }
   const joint = perf.axles.findIndex((a) => a.jointUse > 1);
   if (joint >= 0) {
+    const use = perf.axles[joint].jointUse;
+    // On the model's typical points a joint a little past its limit says more of the points than of the car: a real
+    // car's half-shaft works, and its hardpoints are not published. Points the visitor set are judged as they are.
+    const typical = onTypicalPoints(d, joint === 0 ? 'F' : 'R');
     add(
       'joint',
-      'warning',
-      t('Шарнір піввісі виходить за межу'),
-      t('На повному ході кут або осьовий хід шарніра піввісі {axle} перевищує межу виробника: шарнір зноситься або заклинить.', { axle: axleName(joint) }),
+      typical && use <= L.jointTypical ? 'note' : 'warning',
+      typical ? t('Шарнір піввісі на межі') : t('Шарнір піввісі виходить за межу'),
+      typical
+        ? t('На типовій геометрії моделі шарнір піввісі {axle} на повному ході бере {pct} % дозволеного виробником кута або осьового ходу. Справжніх точок підвіски цього авто модель не знає, тож це про типову геометрію, а не про саме авто.', { axle: axleName(joint), pct: fmt(use * 100) })
+        : t('На повному ході кут або осьовий хід шарніра піввісі {axle} перевищує межу виробника: шарнір зноситься або заклинить.', { axle: axleName(joint) }),
       t('Посунь внутрішній шарнір так, щоб піввісь стала довшою й рівнішою.'),
     );
   }

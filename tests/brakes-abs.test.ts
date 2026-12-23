@@ -8,7 +8,7 @@ import { VALVE } from '../src/brakes/control.ts';
 import { panicStory } from '../src/brakes/runs/panic.ts';
 import { sampleStop, newStopMoment, STOP_STRIDE, stopCarAt, stopDuration, stopWheelAt, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS } from '../src/data/brake-links.ts';
-import { brakeCarOf } from '../src/data/brake-cars.ts';
+import { brakeCarOf, brakeTyresOf } from '../src/data/brake-cars.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
 import { wheelSizeOf } from '../src/data/brake-wheels.ts';
@@ -25,7 +25,6 @@ import { FLAT_FACTORY, flatB, flatFromQuery, flatKmh, flatRequest, type FlatSetu
 import { factorySetup, setupQuery, splitOf, type BrakeSetup } from '../src/ui/brakes/setup.ts';
 import { StopClock } from '../src/ui/brakes/stop-clock.ts';
 import { PeakSlip } from '../src/drive-layout/overlay-frame.ts';
-import { tyreFor } from '../src/vehicle/tyre.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -40,7 +39,7 @@ const run = (r: StopRequest): StopRecord => {
 };
 const own = absFactory(carBodyById(E30)!.tyre!.id);
 const record = run(absRequests(E30, own).withAbs);
-const tyre = tyreFor(carBodyById(E30)!, own.tyre);
+const [tyre] = brakeTyresOf(carBodyById(E30)!, own.tyre);
 const SIZE = { freeRadiusM: 0.31, widthM: 0.205 };
 const cell = (r: StopRecord, i: number, at: number): number => r.data[i * STOP_STRIDE + at]!;
 
@@ -257,7 +256,7 @@ describe('the event «Flat out»', () => {
     expect(front.above).toBe(false);
     expect(front.at(1e3)).toMatch(/Заблокувалися передні.*нижче/);
     expect(say(balance, { flatFoot: 'floor' }).at(1e3)).toContain('Заблоковано всі чотири');
-    expect(say(balance, { flatKmh: 60 }).at(1e3)).toMatch(/Заблокувалися задні".*раніше/);
+    expect(say(balance, { flatKmh: 100 }).at(1e3)).toMatch(/Заблокувалися задні".*раніше/);
     // Nothing locked: the tyres had more only if the pedal went to the floor.
     const [none, still] = [{ kind: 'none', frontAtS: null, rearAtS: null, turned: 0 } as const, record];
     const said = (floored: boolean): string => JSON.stringify(flatCard(still, none, 1e3, { above: true, faster: true, floored }));
@@ -301,13 +300,13 @@ describe('the event «Flat out»', () => {
     flat.story = panicStory(r);
     flat.clock.load(0, 0, stopDuration(r));
     const state = newBalanceState();
-    const t = tyreFor(car, balance.tyre);
+    const tyres = brakeTyresOf(car, balance.tyre);
     const moment = newStopMoment();
     const wheels = model.wheelsFromCg;
     const at = new THREE.Vector3();
     for (const time of [1, 3.4, 4.5, 5.5, stopDuration(r)]) {
       flat.clock.hold(time);
-      flat.frame(model, state, t.set, 1, new PeakSlip(t.set), 0.02, FULL_G);
+      flat.frame(model, state, tyres, 1, [new PeakSlip(tyres[0].set), new PeakSlip(tyres[1].set)], 0.02, FULL_G);
       sampleStop(r, time, moment);
       model.group.updateMatrixWorld(true);
       // The vehicle's group: its forward is the record's heading, and the centre of mass stays where it stood.

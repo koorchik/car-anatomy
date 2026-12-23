@@ -6,7 +6,7 @@ import { plural, t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY, SPLIT_TRACE } from '../../scene/palette.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
 import { SURFACE_MU } from '../../vehicle/surface.ts';
-import { fateOf, LANE_HALF_M, STEERING_RATIO, type SplitEnd, type SplitPlayback } from './split-playback.ts';
+import { fateOf, LANE_HALF_M, type SplitEnd, type SplitPlayback } from './split-playback.ts';
 import type { SplitSetup } from './split-setup.ts';
 import { num, surfaceName } from './words.ts';
 
@@ -100,10 +100,10 @@ export function splitCompare(now: SplitEnd, other: SplitEnd, setup: SplitSetup, 
 }
 
 /** How a kept stop differs from the panel now. */
-export function differsText(kept: SplitSetup, now: SplitSetup): string {
+export function differsText(kept: SplitSetup, now: SplitSetup, steeringRatio: number): string {
   const out: string[] = [];
   if (kept.steers !== now.steers) out.push(kept.steers ? t('руки тримають') : t('руки відпустили'));
-  if (kept.steers && kept.handRate !== now.handRate) out.push(t('кермо {n}°/с', { n: num(wheelRate(kept.handRate)) }));
+  if (kept.steers && kept.handRate !== now.handRate) out.push(t('кермо {n}°/с', { n: num(wheelRate(kept.handRate, steeringRatio)) }));
   if (kept.steers && kept.handDelay !== now.handDelay) out.push(t('руки за {n} с', { n: num(kept.handDelay, 1) }));
   if (kept.selectLow !== now.selectLow) out.push(kept.selectLow ? t('ззаду тиск за слабшим') : t('ззаду кожне колесо окремо'));
   if (kept.gradual !== now.gradual) out.push(kept.gradual ? t('тиск поступово') : t('тиск одразу'));
@@ -114,12 +114,12 @@ export function differsText(kept: SplitSetup, now: SplitSetup): string {
 }
 
 /** The steering wheel's own pace, °/s, for one of the front wheels. */
-export const wheelRate = (handRate: number): number => Math.round((handRate * STEERING_RATIO) / 10) * 10;
+export const wheelRate = (handRate: number, steeringRatio: number): number => Math.round((handRate * steeringRatio) / 10) * 10;
 
 const swatch = (color: string, text: string): string => `<li><i class="brk-key" style="--c:${color}" aria-hidden="true"></i>${text}</li>`;
 
 /** `kmh` is the speed the scene opens at, `late` the run where the delay decides. */
-export function splitNotesHtml(kmh: number, late: Pick<SplitSetup, 'splitKmh' | 'handDelay'> | undefined): string {
+export function splitNotesHtml(kmh: number, late: Pick<SplitSetup, 'splitKmh' | 'handDelay'> | undefined, steeringRatio: number): string {
   return `<h3>${t('Хто рятує це авто')}</h3>
     <p>${t('Руки. Гальма на сухому боці тягнуть авто туди, і зупинити цей поворот може лише кермо, повернуте назустріч. Відпустіть його, і авто виїде зі смуги з будь-яким тиском.')}</p>
     <p>${t('Затримка тиску сама нічого не виправляє: вона лише дає рукам час. Тиск у передньому гальмі на кращому боці росте поступово, тож поворот починається м’якше.')}</p>
@@ -139,5 +139,5 @@ export function splitNotesHtml(kmh: number, late: Pick<SplitSetup, 'splitKmh' | 
     <h3>${t('Чого модель не знає')}</h3>
     <p>${t('Водія ми не вимірювали: швидкість рук і час до їхнього першого руху — оцінка. Справжній водій не чекає льоду під лівими колесами й може взятися за кермо пізніше.')}</p>
     <p>${t('«Відпустив» тут означає, що кермо стоїть прямо. Справжнє почало б крутитися саме.')}</p>
-    <p>${t('Початковий стрибок тиску, 20 бар, узято з патенту US 5388896, а темп, 50 бар за секунду, — наша оцінка: патент не каже, скільки триває його цикл. Передатного числа керма цих авто ми не звірили: намальоване кермо має типову рейку, {n} : 1.', { n: num(STEERING_RATIO, 1) })}</p>`;
+    <p>${t('Початковий стрибок тиску, 20 бар, узято з патенту US 5388896, а темп, 50 бар за секунду, — наша оцінка: патент не каже, скільки триває його цикл. Намальоване кермо крутиться так, як у цього авто біля прямої: {n} : 1.', { n: num(steeringRatio, 1) })}</p>`;
 }

@@ -5,11 +5,13 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { carById } from '../src/data/cars.ts';
+import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { pageIndex } from '../src/vehicle/links.ts';
 import { carArticleHtml, sectionLinks } from '../src/ui/car/article.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
 import { summaryLine } from '../src/ui/car/markup.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { linksIn } from './source-links-in.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -18,6 +20,45 @@ const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
 const { systemCards } = await import('../src/ui/car/cards.ts');
 
 const NO_PAGES = pageIndex({});
+
+describe('the way to the drivetrains (stage V11a)', () => {
+  const pages = pageIndex({ engines: () => true, sump: () => true, gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!), drivetrains: (target) => pageShown('drivetrains', target), suspensions: () => true });
+
+  it.each(OVERVIEW_CARS)('%s: a link «Привід» leads to the page that has this car, right behind its gearbox', (id) => {
+    const car = carById(id)!;
+    const links = sectionLinks(car, pages);
+    const at = links.findIndex((l) => l.includes('>Привід: '));
+    const page = links[at]?.match(/href="#\/drivetrains\/([^"]+)"/)?.[1] ?? '';
+    expect(pageHasCar('drivetrains', page, id), page).toBe(true);
+    expect(links[at]).toContain({ fwd: 'передній', rwd: 'задній', awd: 'повний' }[car.drive]);
+    // The WRX STI's gearbox has no page: its layout's page follows the engine and the oil.
+    expect(links[at - 1]).toContain(car.gearbox && pages.has('gearboxes', car.gearbox) ? `#/gearboxes/${car.gearbox}` : '#/sump/');
+  });
+
+  it.each(OVERVIEW_CARS)('%s: every row of «Як ще буває» leads to that car and to the page of its layout', (id) => {
+    const others = carArticleHtml(carById(id)!, pages).split('Як ще буває')[1]!;
+    const rows = [...others.matchAll(/<li><a class="sibling" href="#\/car\/([^"]+)">[^<]*<\/a>: <a class="sibling" href="#\/drivetrains\/([^"]+)">([^<]*)<\/a>([^<]*)<\/li>/g)];
+    expect(rows.length).toBeGreaterThan(0);
+    // Links of one list that lead to different pages do not share their words.
+    expect(new Set(rows.map(([, , page, words]) => `${page} ${words}`)).size).toBe(new Set(rows.map(([, , , words]) => words)).size);
+    for (const [, car, page, words, rest] of rows) {
+      expect(pageHasCar('drivetrains', page!, car!), `${car} → ${page}`).toBe(true);
+      // The line reads as it does without the link.
+      expect(`${words}${rest}`).toBe(summaryLine(carById(car!)!));
+    }
+  });
+});
+
+describe('the way to the brakes (stage B7c)', () => {
+  const pages = pageIndex({ engines: () => true, brakes: (target) => pageShown('brakes', target) });
+
+  it('is a link last in the list, on the cars a page of the brakes stands on alone', () => {
+    const last = (id: string): string => sectionLinks(carById(id)!, pages).at(-1)!;
+    expect(last('porsche-718-cayman-gt4')).toBe('<a class="sibling" href="#/brakes/fixed">Гальма: нерухома скоба</a>');
+    expect(last('bmw-m3-e30')).toBe('<a class="sibling" href="#/brakes/floating">Гальма: плаваюча скоба</a>');
+    for (const id of OVERVIEW_CARS) expect(sectionLinks(carById(id)!, pages).some((l) => l.includes('#/brakes/')), id).toBe(['porsche-718-cayman-gt4', 'bmw-m3-e30'].includes(id));
+  });
+});
 
 describe('the article beside the overview', () => {
   it('has at least two layouts to compare: the brief puts a row of «Як ще буває» in every car’s article', () => {
@@ -47,7 +88,7 @@ describe('the article beside the overview', () => {
     const car = carById(id)!;
     const line = carArticleHtml(car, NO_PAGES).split('Джерела: ')[1] ?? '';
     const names = [...line.matchAll(/rel="noopener">([^<]*)<\/a>/g)].map((m) => m[1]);
-    expect(names.length, id).toBe(car.sources.length);
+    expect(names.length, id).toBe(linksIn(car.sources).length);
     expect(new Set(names).size, id).toBe(names.length);
   });
 });
@@ -72,6 +113,25 @@ describe('the body card', () => {
     const row = cards.body.rows.find(([k]) => k === 'Дорожній просвіт')!;
     expect(row, id).toBeDefined();
     expect(row[1].includes('(оцінка)'), id).toBe(car.unverified.includes('dimensions.groundClearanceM'));
+  });
+});
+
+describe('the final drive card of a plate differential', () => {
+  const final = (id: string) => systemCards(carById(id)!, new CarAssembly(carInputs(id)))['final-drive'];
+
+  it('shows both locking values Porsche publishes for the GT4 and calls only the preload unpublished', () => {
+    const { rows, note } = final('porsche-718-cayman-gt4');
+    expect(Object.fromEntries(rows)).toMatchObject({ 'Блокування під тягою': '30 %', 'Блокування під час гальмування двигуном': '37 %' });
+    expect(note).toBe('Попереднє стиснення самоблока виробник не публікує.');
+  });
+
+  it('shows of the others only what their records could verify', () => {
+    const e30 = final('bmw-m3-e30');
+    expect(e30.rows.map(([k]) => k)).not.toContain('Блокування під час гальмування двигуном');
+    expect(e30.note).toContain('Блокування на гальмуванні двигуном');
+    const carrera = final('porsche-911-carrera-t-992');
+    expect(carrera.rows.map(([k]) => k).filter((k) => k.startsWith('Блокування'))).toEqual([]);
+    expect(carrera.note).toContain('Коефіцієнт блокування');
   });
 });
 
@@ -116,6 +176,23 @@ describe('the oil card', () => {
   });
 });
 
+describe('the final drive’s card of a plate limited-slip', () => {
+  const card = (id: string) => systemCards(carById(id)!, new CarAssembly(carInputs(id)))['final-drive'];
+
+  it('gives both lockings of the GT4, as its drive’s page does, and calls only the preload unpublished', () => {
+    const { rows, note } = card('porsche-718-cayman-gt4');
+    expect(rows).toContainEqual(['Блокування під тягою', '30 %']);
+    expect(rows).toContainEqual(['Блокування під час гальмування двигуном', '37 %']);
+    expect(note).toBe('Попереднє стиснення самоблока виробник не публікує.');
+  });
+
+  it('leaves the overrun locking out where the record could not verify it: the M3 E30', () => {
+    const { rows, note } = card('bmw-m3-e30');
+    expect(rows.map(([k]) => k)).not.toContain('Блокування під гальмуванням двигуном');
+    expect(note).toContain('на гальмуванні двигуном');
+  });
+});
+
 describe('the WRX STI with its four-wheel drive (stage C8b)', () => {
   const car = carById('subaru-wrx-sti-va')!;
   const assembly = new CarAssembly(carInputs(car.id));
@@ -126,7 +203,7 @@ describe('the WRX STI with its four-wheel drive (stage C8b)', () => {
     expect(final.kind).toBe('три диференціали');
     const rows = Object.fromEntries(final.rows);
     expect(rows['Розподіл моменту між осями']).toBe('41 : 59');
-    expect(rows['Головна передача']).toBe('3,90 спереду й ззаду');
+    expect(rows['Головна передача']).toBe('3,90 спереду, 1,103 × 3,545 ззаду');
     expect(rows['Передній диференціал']).toBe('гвинтовий самоблок');
     expect(rows['Міжосьовий диференціал']).toBe('планетарний, з блокуванням');
     expect(rows['Задній диференціал']).toBe('самоблок Torsen');

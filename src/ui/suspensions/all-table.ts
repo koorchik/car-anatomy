@@ -91,7 +91,7 @@ function cardOf(page: SuspensionPage): CatalogueCardData {
   const tyre = tyreVertical(corner.tyre);
   const radius = corner.tyreRadiusM ?? tyre.freeRadiusM;
   const glyph = frontViewSvg(
-    { axle, pose, sample: s, rack: 0, radiusM: radius, tyreWidthM: tyre.widthM },
+    { axle, pose, sample: s, rack: 0, radiusM: radius, tyreWidthM: corner.tyreSize ? corner.tyreSize.widthMm / 1000 : tyre.widthM },
     { width: 150, height: GLYPH_H, className: 'susp-glyph', label: t('Вид спереду: {name}', { name: pageName(page.id) }) },
   );
   return cardData(page, glyph, s.camberGain * 0.025 * DEG, s.rcHeight, corner.unsprungKg);

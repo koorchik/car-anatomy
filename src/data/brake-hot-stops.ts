@@ -1,6 +1,6 @@
 // A stop by the car's id on brakes that ten stops have heated (src/brakes/runs/hot-stop.ts). Beside brake-stops.ts and
 // not in it: the row of stops needs the car's engine and gears, which speed it up in between, and a page that stops cold
-// brakes does not fetch them. The worker is src/brakes/runs/hot-stop-worker.ts.
+// brakes does not fetch them. The worker is brake-hot-stops-worker.ts.
 
 import { HotStopRun } from '../brakes/runs/hot-stop.ts';
 import { Ms } from '../brakes/units.ts';

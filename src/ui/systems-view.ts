@@ -44,7 +44,7 @@ const LAYERS: Array<{ id: LayerId; label: string; title: string }> = [
   { id: 'air', label: t('Повітря'), title: t('Повітря: фільтр, дросель, ресивер, патрубки, наддув') },
 ];
 
-/** Small pictures for the switches: a drop, a thermometer, a flame and gusts. Their text shows on wide stages only. */
+/** Small pictures for the switches, beside their names: a drop, a thermometer, a flame and gusts. */
 const ICONS: Record<LayerId, string> = {
   oil: '<path d="M8 1.6C6.4 4.2 3.8 7 3.8 10a4.2 4.2 0 0 0 8.4 0C12.2 7 9.6 4.2 8 1.6z"/>',
   coolant: '<path d="M6.4 2.6a1.6 1.6 0 0 1 3.2 0v6.6a3.2 3.2 0 1 1-3.2 0z"/>',
@@ -69,6 +69,19 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
   if (text !== undefined) node.textContent = text;
   return node;
 };
+
+/** How far right the title block's words and buttons reach between two heights of the screen, px. */
+function titleRight(title: HTMLElement | null, top: number, bottom: number): number {
+  if (!title) return 0;
+  let right = title.getBoundingClientRect().left;
+  for (const el of title.querySelectorAll<HTMLElement>('h1, p, a, button')) {
+    // A line of words is as wide as its words, not as the block that holds it.
+    const words = document.createRange();
+    words.selectNodeContents(el);
+    for (const r of [...words.getClientRects(), ...(el.matches('a, button') ? [el.getBoundingClientRect()] : [])]) if (r.width > 0 && r.bottom > top && r.top < bottom) right = Math.max(right, r.right);
+  }
+  return right;
+}
 
 /** One layer's block in the readout. Built once; the numbers change in place. */
 interface Section {
@@ -100,6 +113,9 @@ export class SystemsView {
   private readonly reducedMotion: boolean;
   /** Whether the readout is in sight: a layer is on and shows. */
   private readoutShown = false;
+  /** Puts the switches in the row or at the stage's top right; the section asks after a layout, since a side panel that
+   * opens or closes moves them against the title block without changing any size observed here. */
+  place: () => void = () => undefined;
 
   constructor(tool: HTMLElement, readout: HTMLElement, host: SystemsHost) {
     this.tool = tool;
@@ -137,22 +153,52 @@ export class SystemsView {
     this.live.setAttribute('aria-live', 'polite');
     if (host.placeLive) host.placeLive(this.live);
     else readout.after(this.live);
-    // Where the row of view options has no room for the switches, they move to the top right of the stage, so the row
-    // keeps to one line. Whatever the row takes, the first-visit hint and the scale bar stay above it.
+    // Where the switches would add a line to the row of view options, they move to the top right of the stage: in one
+    // line beside the title block, or two by two where that is too wide. A row that takes a second line anyway keeps
+    // them on it, two by two if need be; only where neither fits do they stand without their names. Whatever the
+    // row takes, the first-visit hint and the scale bar stay above it.
     // The shell's tool row, whose groups dissolve into it on a desktop (tool-row.ts): the switches stand among its items.
     const row = tool.closest<HTMLElement>('.view-tools') ?? tool.parentElement;
     if (row && typeof ResizeObserver !== 'undefined') {
       const root = document.documentElement;
       const phone = window.matchMedia?.('(max-width: 860px)');
+      const title = document.querySelector<HTMLElement>('[data-region="title-block"]');
       const place = (): void => {
         const style = getComputedStyle(row);
+        // Measured in one line in the row, wherever they stand now.
+        tool.classList.remove('aside', 'pairs', 'bare');
         const others = rowItems(row).filter((c) => c !== tool && c.offsetParent !== null);
         const gap = parseFloat(style.columnGap) || 0;
         const needed = others.reduce((sum, c) => sum + c.offsetWidth + gap, tool.offsetWidth);
         // The row's backing takes its padding and border out of its width.
         const room = parseFloat(style.maxWidth) - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.borderLeftWidth) || 0) - (parseFloat(style.borderRightWidth) || 0);
-        const aside = !phone?.matches && needed > room;
-        tool.classList.toggle('aside', aside);
+        // Whether they cost the row a line of its own, as they stand now, and not just the few pixels by which they are
+        // taller than their neighbours.
+        const addsLine = (): boolean => {
+          const height = row.offsetHeight;
+          tool.classList.add('aside');
+          const adds = height - row.offsetHeight > tool.offsetHeight / 2;
+          tool.classList.remove('aside');
+          return adds;
+        };
+        const meetsTitle = (): boolean => {
+          const box = tool.getBoundingClientRect();
+          return titleRight(title, box.top, box.bottom) + gap > box.left;
+        };
+        if (!phone?.matches && needed > room && addsLine()) {
+          tool.classList.add('aside');
+          if (meetsTitle()) tool.classList.add('pairs');
+          if (tool.classList.contains('pairs') && meetsTitle()) {
+            // A narrow window: two by two on the row's second line, else only the pictures, whose hints still name them.
+            tool.classList.remove('aside');
+            if (addsLine()) {
+              tool.classList.add('aside', 'bare');
+              tool.classList.remove('pairs');
+            }
+          }
+        }
+        const aside = tool.classList.contains('aside');
+        root.style.setProperty('--systems-aside-h', `${aside ? tool.offsetHeight : 0}px`);
         // The row's own --dash-h: the dyno sets a taller one on the body, which the root does not see.
         const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
         root.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
@@ -162,6 +208,8 @@ export class SystemsView {
       observer.observe(root);
       // Hidden while another section is shown, the switches measure nothing; they place themselves again on coming back.
       observer.observe(tool);
+      if (title) observer.observe(title);
+      this.place = place;
     }
 
     try {
@@ -309,6 +357,8 @@ export class SystemsView {
     let first: string;
     if (system === 'carburettor') first = t('Карбюратор: потік повітря підхоплює паливо в дифузорі');
     else if (system === 'mechanical') first = t('Безперервне упорскування: форсунки бризкають весь час');
+    else if (system === 'mechanical-timed') first = t('Дозувальний насос відміряє кожному циліндру порцію раз на цикл');
+    else if (system === 'mechanical-direct') first = t('Плунжер насоса штовхає порцію прямо в камеру на такті впуску, рампи немає');
     else if (diesel) {
       const btdc = (((engine.cycle - f.injectStart) % engine.cycle) + engine.cycle) % engine.cycle;
       const main = t('основне упорскування {a}', { a: beforeTdc(btdc > engine.cycle / 2 ? btdc - engine.cycle : btdc) });
@@ -326,7 +376,7 @@ export class SystemsView {
       ? f.glow
         ? t('Свічки розжарювання ввімкнено')
         : ''
-      : engine.isRotary
+      : engine.isRotary && systems.sparkPlugs === 2
         ? t('Провідна свічка {a}, відстаюча {b}', { a: beforeTdc(f.advance), b: beforeTdc(f.trailingAdvance) })
         : t('Іскра {a}', { a: beforeTdc(f.advance) });
     section.flags.textContent = second;
@@ -334,7 +384,7 @@ export class SystemsView {
     section.warning.hidden = true;
     const cycle = engine.cycle;
     const window = (a: number, b: number): [number, number] | null => (((b - a) % cycle) + cycle) % cycle > 0 ? [a, b] : null;
-    const sparks = diesel ? [] : engine.isRotary ? [cycle - f.advance, cycle - f.trailingAdvance] : systems.ignition === 'wasted-spark' ? [cycle - f.advance, 360 - f.advance] : [cycle - f.advance];
+    const sparks = diesel ? [] : engine.isRotary && systems.sparkPlugs === 2 ? [cycle - f.advance, cycle - f.trailingAdvance] : systems.ignition === 'wasted-spark' ? [cycle - f.advance, 360 - f.advance] : [cycle - f.advance];
     this.host.markers?.(turning ? { inject: window(f.injectStart, f.injectEnd), pilot: window(f.pilotStart, f.pilotEnd), second: window(f.secondStart, f.secondEnd), sparks } : { inject: null, pilot: null, second: null, sparks: [] });
   }
 
@@ -374,14 +424,19 @@ export class SystemsView {
       coolant.lines[0]!.textContent = liquid
         ? `${t('Рідина {t} °C', { t: Math.round(th.engineC) })} · ${t('термостат {s} %', { s: Math.round(th.thermostat * 100) })}`
         : t('Повітряне охолодження · олива {t} °C', { t: Math.round(th.oilC) });
+      const flaps = this.sim.systems?.cooling === 'fan' && !liquid;
       coolant.flags.textContent = !liquid
-        ? ''
+        ? !flaps
+          ? ''
+          : th.thermostat < 0.02
+            ? t('Заслінки обдуву прикриті: двигун гріється')
+            : t('Заслінки обдуву відкриті на {s} %', { s: Math.round(th.thermostat * 100) })
         : th.thermostat < 0.02
           ? t('мале коло: радіатор закритий')
           : th.thermostat < 0.9
             ? t('термостат відкривається: частина йде в радіатор')
             : t('велике коло: через радіатор');
-      coolant.flags.hidden = !liquid;
+      coolant.flags.hidden = !coolant.flags.textContent;
       coolant.warning.textContent = liquid && th.engineC > 112 ? t('Перегрів') : '';
       coolant.warning.hidden = !(liquid && th.engineC > 112);
     }

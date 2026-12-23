@@ -379,19 +379,25 @@ export function normalTail(x: number): number {
 
 /**
  * Off-road share and available grip for a Gaussian load of mean `staticN` and RMS `sigmaN`. The peak side force of
- * the Magic Formula is quadratic in the load, a1·F + a2·F² (μ falls linearly with load), so its mean over the part of
- * the Gaussian above zero has a closed form: E[F; F > 0] = F0·Φ + σ·φ, E[F²; F > 0] = (F0² + σ²)·Φ + F0·σ·φ.
+ * the Magic Formula is quadratic in the load, a1·F + a2·F² (μ falls linearly with load), up to the end of the tyre's
+ * range F_m, and past it μ stays (loadChange in tyre.ts): (a1 + a2·F_m)·F. Both parts have a closed form through the
+ * Gaussian's moments above a load c: E[F; F > c] = F0·Q + σ·φ, E[F²; F > c] = (F0² + σ²)·Q + σ·(F0 + c)·φ.
  */
 export function gaussianGrip(staticN: number, sigmaN: number, tyre: Tyre): { airShare: number; availableGrip: number } {
   const f0 = staticN;
   const peak = lateralPeakN(tyre.set, f0);
   if (!(sigmaN > 0)) return { airShare: 0, availableGrip: 1 };
-  const a2 = (lateralPeakN(tyre.set, 2 * f0) - 2 * peak) / (2 * f0 * f0);
-  const a1 = (peak - a2 * f0 * f0) / f0;
-  const x = f0 / sigmaN;
-  const big = 1 - normalTail(x);
-  const pdf = Math.exp(-0.5 * x * x) / Math.sqrt(TAU);
-  const e1 = f0 * big + sigmaN * pdf;
-  const e2 = (f0 * f0 + sigmaN * sigmaN) * big + f0 * sigmaN * pdf;
-  return { airShare: normalTail(x), availableGrip: (a1 * e1 + a2 * e2) / peak };
+  const fm = tyre.set.FZMAX;
+  const atEnd = lateralPeakN(tyre.set, fm);
+  const a2 = (2 * (atEnd - 2 * lateralPeakN(tyre.set, fm / 2))) / (fm * fm);
+  const a1 = atEnd / fm - a2 * fm;
+  /** E[b1·F + b2·F²; F > c]. */
+  const above = (c: number, b1: number, b2: number): number => {
+    const x = (c - f0) / sigmaN;
+    const q = normalTail(x);
+    const pdf = Math.exp(-0.5 * x * x) / Math.sqrt(TAU);
+    return b1 * (f0 * q + sigmaN * pdf) + b2 * ((f0 * f0 + sigmaN * sigmaN) * q + sigmaN * (f0 + c) * pdf);
+  };
+  // The parabola over every load on the road, and past F_m what the constant μ holds over it: a2·F·(F_m − F).
+  return { airShare: normalTail(f0 / sigmaN), availableGrip: (above(0, a1, a2) + above(fm, a2 * fm, -a2)) / peak };
 }

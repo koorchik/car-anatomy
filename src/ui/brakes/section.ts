@@ -16,11 +16,13 @@ import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { brakeArticleHtml } from './article.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
 import { brakesHref, brakesOfRoute, FIRST_BRAKES } from './pages.ts';
 import { SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
 import { SCENE_MODULES, sceneModule } from './scenes.ts';
+import { showSuspensionLink } from './suspension-link.ts';
 import { esc } from './words.ts';
 import './brakes.css';
 
@@ -75,7 +77,7 @@ export class BrakePages implements SceneHost {
     registerParts(BRAKE_PARTS);
     registerParts(BODY_PARTS);
     const own = (part: 'panel' | 'figures'): string => [...this.scenes].map(([id, s]) => `<div ${SCENE_ATTR}="${id}">${s[part]()}</div>`).join('');
-    slots.panel.add(`<div class="panel-scroll" id="brk-setup" data-panel-tab="settings" tabindex="0">${own('panel')}</div>
+    slots.panel.add(`<div class="panel-scroll" id="brk-setup" data-panel-tab="settings" tabindex="0">${own('panel')}<p class="brk-note" hidden><a id="brk-suspension" href="#/suspensions"></a></p></div>
   <div class="panel-scroll" id="brk-about" data-panel-tab="about" tabindex="0"></div>`);
     slots.results.add(`<div class="panel-scroll brk-results" id="brk-results" tabindex="0">${own('figures')}</div>`);
     for (const [id, scene] of this.scenes) {
@@ -235,6 +237,7 @@ export class BrakePages implements SceneHost {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;
         about.innerHTML = brakeArticleHtml(page, article, car);
+        fillSiteFigures(about, car);
         about.scrollTop = 0;
       },
       (error: unknown) => console.error(error),
@@ -282,6 +285,7 @@ export class BrakePages implements SceneHost {
 
   private showTitle(): void {
     const { page, car, scene } = this;
+    showSuspensionLink(this.el('brk-suspension'), scene.id, car.id);
     this.figuresShown = this.wantsFigures();
     const scenes = scenesHere(page.id);
     const { router } = this.ctx;
@@ -328,7 +332,6 @@ export class BrakePages implements SceneHost {
     this.borrowed.push(
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про гальма')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
-      this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another section's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
       this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${this.dashPx(small)}px`),

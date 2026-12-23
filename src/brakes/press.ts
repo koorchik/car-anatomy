@@ -18,19 +18,21 @@ import { N, type M } from './units.ts';
 import { ColdBrakes } from './wheel-brakes.ts';
 
 /** The hardest a driver presses in the stops of FMVSS 135 (49 CFR 571.135, S7.5, S7.10, S7.11). */
-export const TEST_PEDAL = N(500);
+export { PEDAL_MAX as TEST_PEDAL } from './pedal.ts';
 
 /**
  * The standard gives the longest stop as S = 0.10·V + c·V², metres and km/h: the first term is the time before the
  * brakes bite, the second the braking itself. So c says the deceleration, g [derived]: 70 m from 100 km/h with the
  * brakes in order, 168 m with a circuit or the booster lost.
+ * @source brakes/official-stops
  */
 const decelBy = (c: number): number => 1 / (2 * 3.6 ** 2 * c * G);
+/** @source brakes/official-stops */
 export const FMVSS_135 = { soundG: decelBy(0.006), failedG: decelBy(0.0158) } as const;
 
 const HEALTHY: Readonly<HydraulicFaults> = noFaults();
-/** Past this no foot goes; the ways back look no further. */
-const PEDAL_MAX = 3000;
+/** Past this no foot goes, N; the ways back look no further. @source brakes/numerics */
+const HARDEST_FOOT = 3000;
 
 export interface PedalState {
   /** The foot's own part: pushrod, master cylinder, circuits, the pressure at each wheel, the pedal's travel. */
@@ -94,7 +96,7 @@ export class PedalChain {
     return out;
   }
 
-  /** The deceleration at which the tyres' forces and the car agree. More slowing never frees more force than it takes, so halving finds it. */
+  /** The deceleration at which the tyres' forces and the car agree. More slowing never frees more force than it takes, so halving finds it. @source brakes/numerics */
   private slowing(roadN: Float64Array, asked: number): number {
     let hi = Math.min(asked, this.car.mu);
     if (this.given(roadN, hi) >= hi) return hi;
@@ -124,9 +126,9 @@ export class PedalChain {
   /** The foot at which the brakes ask for a deceleration, whatever the tyres make of it; Infinity where no foot does. */
   footAsking(g: number, faults: Readonly<HydraulicFaults> = HEALTHY): N {
     const at = (foot: number): boolean => this.solve(foot as N, faults, this.scratch).askedG >= g;
-    if (!at(PEDAL_MAX)) return Infinity as N;
+    if (!at(HARDEST_FOOT)) return Infinity as N;
     let lo = 0;
-    let hi = PEDAL_MAX;
+    let hi = HARDEST_FOOT;
     for (let n = 0; n < 40; n++) {
       const foot = (lo + hi) / 2;
       if (at(foot)) hi = foot;

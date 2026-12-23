@@ -5,17 +5,21 @@
 
 import * as THREE from 'three';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
-import type { AxleName, DrivelineRecords } from '../../../drivetrain/driveline.ts';
-import { engineById } from '../../../data/engines.ts';
-import type { DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
+import type { AxleName, Driveline } from '../../../drivetrain/driveline.ts';
+import { hasMotors, type LayoutRecords } from '../../../data/electric-records.ts';
+import { carEngineSpec } from '../../../data/car-engine.ts';
+import { hungAxle, type CentreBody, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import { BRAKE_FULL_W, newOverlayFrame, overlayCarOf, twistEnergyJ, type OverlayCar, type OverlayClutch, type OverlayFrame, type OverlayShaft } from '../../../drive-layout/overlay-frame.ts';
+import type { BodyLean } from '../../../drive-layout/ramp-pose.ts';
 import { buildEngine } from '../../../engine/kinematics.ts';
 import { t } from '../../../i18n/t.ts';
 import { toScene } from '../../../scene/car/car-frame.ts';
 import { drawCalls } from '../../../scene/car/detail.ts';
+import { leanBody } from '../../../scene/driveline/car-body.ts';
 import { DrivelineModel } from '../../../scene/driveline/model.ts';
-import { DrivelineOverlays, OVERLAY_LAYERS, overlayRoom, type OverlayLayer } from '../../../scene/driveline/overlays.ts';
+import { DrivelineOverlays, OVERLAY_LAYERS, overlayRoom, type OverlayGain, type OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import { hasEngine, type CarPlan } from '../../../scene/driveline/plan.ts';
+import { vectoringClutches } from '../../../scene/driveline/vectoring-plan.ts';
 import type { PartDictionary } from '../../../scene/parts-registry.ts';
 import type { Stage } from '../../../scene/stage.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
@@ -24,6 +28,7 @@ import { G } from '../../../vehicle/constants.ts';
 import { gearboxToCar } from '../../../vehicle/gearbox-place.ts';
 import type { Engine } from '../../../engine/kinematics.ts';
 import { num } from '../words.ts';
+import { LABEL_H, labelTop } from './label-place.ts';
 
 /** Seen from the right side, a little from the front and above: every wheel, every load bar and both halfshafts of either axle are in sight. */
 const HOME: [number, number, number] = [1, 0.5, -1.05];
@@ -32,6 +37,8 @@ const FIT = 0.74;
 /** Beside a demonstration's card the free place is narrow and the car is wider than high: it keeps clear of both sides. */
 const FIT_BESIDE = 0.89;
 const FIT_PHONE = 1.02;
+/** Over a demonstration's sheet on a phone the free band is wide and low, as the car is: it may fill more than the band's height. */
+const FIT_SHEET = 0.62;
 /** Friction that lights a slipping clutch fully, and the plates of a differential, W: the hardest the scenes make (illustrative). */
 const CLUTCH_FULL_W = 40e3;
 const DEVICE_FULL_W = 5e3;
@@ -40,8 +47,8 @@ const HALF_RADIUS_M = 0.016;
 /** Where a shaft's label may stand, a share of its own height from the middle of the shaft: hung under it first, for a propshaft. */
 const PROP_RISES = [40, -140, 150, -250] as const;
 const HALF_RISE = -140;
-/** A label's size on the screen, px: near enough to keep two of them apart without measuring the page every frame. */
-const LABEL_H = 21;
+const NONE: readonly number[] = [];
+/** A label's width on the screen, px: near enough to keep two of them apart without measuring the page every frame. */
 const labelWidth = (text: string): number => 14 + 7.5 * text.length;
 /** Units pulled apart no longer stand where the overlays are drawn. */
 const APART = 0.01;
@@ -62,10 +69,12 @@ export function shaftsOf(plan: CarPlan, fullNm: { half: number; prop: number }, 
 
 /**
  * The clutch between the engine and the gearbox and the device between the wheels, in FLOW_CLUTCHES' order; with both
- * axles driven, what stands between them and then each axle's device, as FOUR_CLUTCHES has them.
+ * axles driven, what stands between them and then each axle's device, as FOUR_CLUTCHES has them, and behind them the
+ * clutch of each wheel by the core's id, on an axle that has them. None with motors.
  */
-export function clutchesOf(plan: CarPlan, engine: Engine): OverlayClutch[] {
-  if (!hasEngine(plan)) throw new Error('a car with motors has no clutch before a gearbox');
+export function clutchesOf(plan: CarPlan, engine: Engine | null, driveline?: Driveline): OverlayClutch[] {
+  // A motor drives its axle through gears alone.
+  if (!engine || !hasEngine(plan)) return [];
   const toCar = gearboxToCar(plan.placed, engine, 0);
   const face = toCar([0, 0, 0]);
   const ahead = toCar([0, 0, 1000]);
@@ -75,20 +84,14 @@ export function clutchesOf(plan: CarPlan, engine: Engine): OverlayClutch[] {
   const device = (id: string, at: Vec3): OverlayClutch => ({ id, at, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W });
   if (centre && plan.front.drive && plan.rear.drive) {
     const between: OverlayClutch = { id: 'centre', at: centre.coupling ?? centre.at, axis: [1, 0, 0], radiusM: 0.085, lengthM: 0.1, fullW: DEVICE_FULL_W };
-    return [clutch, between, device('front-device', plan.front.drive.centre), device('rear-device', plan.rear.drive.centre)];
+    return [clutch, between, device('front-device', plan.front.drive.centre), device('rear-device', plan.rear.drive.centre), ...(driveline ? vectoringClutches(plan, driveline) : [])];
   }
   const drive = (plan.rear.drive ?? plan.front.drive)!;
   return [clutch, { id: 'device', at: drive.centre, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W }];
 }
 
-/** Whether a label from `left` to `right` at `top` stands clear of those already placed (three numbers each). */
-function clear(taken: readonly number[], left: number, top: number, right: number): boolean {
-  for (let k = 0; k < taken.length; k += 3) if (left < taken[k + 2]! && right > taken[k]! && Math.abs(top - taken[k + 1]!) < LABEL_H) return false;
-  return true;
-}
-
 export interface LayoutStageOptions {
-  records: DrivelineRecords;
+  records: LayoutRecords;
   parts: PartDictionary;
   phone: boolean;
   /** The element the shafts' labels stand in, over the stage. */
@@ -97,13 +100,18 @@ export interface LayoutStageOptions {
   stiffness: { half: number; prop: number };
   /** The driven axle's inner joints in place of the record's, for a scene that tries other halfshafts. */
   innerJoints?: readonly [Vec3, Vec3];
+  /** Units between the axles a scene of the page draws in place of the car's own. */
+  centres?: readonly CentreBody[];
 }
 
-/** How a scene looks at the car: from where, and at which part of it, between two points of the car's front-axle frame, m. */
+/**
+ * How a scene looks at the car: from where, and at which part of it, between two points of the car's front-axle frame, m.
+ * Without a part it sees all the camera frames: the whole car and what the scene stands beside it.
+ */
 export interface CloseUp {
   home: readonly [number, number, number];
-  from: Vec3;
-  to: Vec3;
+  from?: Vec3;
+  to?: Vec3;
 }
 
 /** What a scene draws over the car beside the overlays, in their frame, with a label of its own. */
@@ -126,24 +134,32 @@ export class LayoutStage {
   private readonly partner: readonly number[];
   /** Where each label's shaft is on the screen this frame. */
   private readonly screen: readonly THREE.Vector3[];
-  /** Where the halfshafts' labels stand this frame, px from the canvas's corner: left, top, right. */
+  /** Where the labels stand this frame, px from the canvas's corner: left, top, right, bottom. */
   private readonly taken: number[] = [];
+  /** The places one label may have, from the top, this frame. */
+  private readonly tops: number[] = [];
   private readonly extraAt = new THREE.Vector3();
   private apart = false;
+  /** Draw calls a scene adds beside the model, for the phone's budget. */
+  private extraCalls = 0;
   private view: ViewMode = 'xray';
   /** Turned off as a whole by the page's switch. */
   private on = true;
   private extra: { on: StageExtra; tag: HTMLElement } | null = null;
   private readonly labels: HTMLElement;
 
-  constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints }: LayoutStageOptions) {
+  constructor({ records, parts, phone, labels, fullNm, stiffness, innerJoints, centres }: LayoutStageOptions) {
     const { car, driveline } = records;
-    const engine = buildEngine(engineById(car.engine)!);
+    const engine = hasMotors(records) ? null : buildEngine(carEngineSpec(records.car.engine)!);
+    const inputs = hasMotors(records) ? { car: records.car, driveline } : { car: records.car, driveline, engine: engine!, gearbox: gearboxSpec(records.gearbox) };
     this.phone = phone;
     this.labels = labels;
-    this.model = Object.assign(new DrivelineModel({ car, driveline, engine, gearbox: gearboxSpec(records.gearbox), ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high' }), { parts });
+    // The page of a coupling to the front axle offers a viscous one in its place (edit-awd.ts): the model carries both.
+    const viscous = driveline.link?.kind === 'coupling' && hungAxle(driveline.link) === 'front' ? (['viscous'] as const) : [];
+    const bodies = [...(centres ?? []), ...viscous];
+    this.model = Object.assign(new DrivelineModel({ ...inputs, ...(innerJoints ? { innerJoints } : {}) }, { quality: phone ? 'low' : 'high', centres: bodies }), { parts });
     const { plan } = this.model;
-    const base = overlayCarOf(car, shaftsOf(plan, fullNm, stiffness), clutchesOf(plan, engine));
+    const base = overlayCarOf(car, shaftsOf(plan, fullNm, stiffness), clutchesOf(plan, engine, driveline));
     this.weightN = drivingMassKg(car) * G;
     // The ticks of the load bars follow the visitor's own weight split, so the pair is kept to be written.
     this.restN = [...base.restN];
@@ -182,6 +198,18 @@ export class LayoutStage {
     this.fit();
   }
 
+  /** A scene with a road of its own under the whole car, which draws `calls` more; null: the pads under the wheels again. */
+  setRoad(calls: number | null): void {
+    this.extraCalls = calls ?? 0;
+    this.model.showRoads(calls === null);
+    this.fit();
+  }
+
+  /** Leans the whole car, its overlays with it, about `cg` of the car's frame: a road that is not flat; null: upright again. */
+  lean(pose: BodyLean | null, cg: Vec3 = [0, 0, 0]): void {
+    leanBody(this.model.group, this.model.at(cg), pose?.heaveM ?? 0, pose?.pitch ?? 0, pose?.roll ?? 0);
+  }
+
   /** The same model as another scene looks at it. */
   aim(stage: Stage, closeUp: CloseUp | null): void {
     // setModel disposes the model on the stage, this very one, unless it was taken off first.
@@ -191,6 +219,7 @@ export class LayoutStage {
 
   /** Brings the part of the car a scene is about to fill the free area. */
   look(stage: Stage, { from, to }: CloseUp): void {
+    if (!from || !to) return;
     const { group } = this.overlays;
     group.updateWorldMatrix(true, false);
     const corner = (p: Vec3): THREE.Vector3 => group.localToWorld(toScene(p));
@@ -235,14 +264,24 @@ export class LayoutStage {
     return this.model.plan.shafts.map((s) => s.axle);
   }
 
+  /** What the overlays light as clutches, by id: a feeder writes their heat in this order. */
+  get clutches(): readonly string[] {
+    return this.car.clutches.map((c) => c.id);
+  }
+
   /** How tightly the car fills the place left to it, for the next layout: whole beside a demonstration's card. */
   fitBeside(stage: Stage, beside: boolean): void {
-    stage.fitScale = beside ? FIT_BESIDE : this.phone ? FIT_PHONE : FIT;
+    stage.fitScale = beside ? (this.phone ? FIT_SHEET : FIT_BESIDE) : this.phone ? FIT_PHONE : FIT;
   }
 
   /** Friction power that lights a brake disc fully, W; null: a hard stop's, which the overlays start with. */
   setBrakeScale(fullW: number | null): void {
     this.car.brakeFullW = fullW ?? BRAKE_FULL_W;
+  }
+
+  /** Draws the tyres' forces and the yaw arc larger than the other scenes have them; null: as they do. */
+  setGain(gain: OverlayGain | null): void {
+    this.overlays.setGain(gain);
   }
 
   setView(view: ViewMode): void {
@@ -280,7 +319,7 @@ export class LayoutStage {
     this.model.group.remove(group);
     const calls = drawCalls(this.model.group);
     this.model.group.add(group);
-    this.overlays.fit(overlayRoom(calls));
+    this.overlays.fit(overlayRoom(calls + this.extraCalls));
   }
 
   draw(frame: DrivelineFrame): void {
@@ -296,29 +335,42 @@ export class LayoutStage {
     });
   }
 
-  /** Puts the labels where the shafts are on the screen; `box` is the canvas's place in the labels' parent. */
-  label(camera: THREE.Camera, box: { left: number; top: number; width: number; height: number }): void {
+  /**
+   * Puts the labels where the shafts are on the screen, clear of what covers the stage. `box` is the canvas's place in
+   * the labels' parent, `covers` the page's title, buttons and cards from the canvas's corner (label-place.ts).
+   */
+  label(camera: THREE.Camera, box: { left: number; top: number; width: number; height: number }, covers: readonly number[]): void {
     const shown = this.on && !this.apart && this.view !== 'solid';
     if (shown) this.overlays.labels.forEach(({ at }, i) => this.overlays.group.localToWorld(this.screen[i]!.copy(at)).project(camera));
-    this.taken.length = 0;
+    const { taken, tops } = this;
+    taken.length = 0;
     // The halfshafts first: a propshaft's label then stands clear of them.
     this.tags.forEach((tag, i) => {
-      if (tag.hidden === shown) tag.hidden = !shown;
-      if (!shown) return;
+      if (!shown) {
+        if (!tag.hidden) tag.hidden = true;
+        return;
+      }
       const at = this.screen[i]!;
       const other = this.screen[this.partner[i]!]!;
       // The two halfshafts of an axle meet at the differential: their labels lean outwards, apart.
       const lean = at.x < other.x ? -80 : at.x > other.x ? -20 : -50;
-      const [x, y] = [((at.x + 1) / 2) * box.width, ((1 - at.y) / 2) * box.height];
+      const y = ((1 - at.y) / 2) * box.height;
       const width = labelWidth(this.texts[i]!);
+      // Seen from afar the shafts are shorter than their labels, which then move aside by half of what they cover.
+      const cover = (Math.abs(at.y - other.y) / 2) * box.height < LABEL_H ? 0.2 * (width + labelWidth(this.texts[this.partner[i]!]!)) - (Math.abs(at.x - other.x) / 2) * box.width : 0;
+      const x = ((at.x + 1) / 2) * box.width + (Math.sign(at.x - other.x) * Math.max(0, cover)) / 2;
       const left = x + (lean / 100) * width;
-      const top = (rise: number): number => y + (rise / 100) * LABEL_H;
-      const { taken } = this;
+      const prop = this.partner[i] === i;
+      tops.length = 0;
+      if (prop) for (const rise of PROP_RISES) tops.push(y + (rise / 100) * LABEL_H);
       // Where a scene draws its own arrows over a halfshaft, its label hangs under it.
-      let rise = this.extra ? 60 : HALF_RISE;
-      if (this.partner[i] === i) rise = PROP_RISES.find((r) => clear(taken, left, top(r), left + width)) ?? PROP_RISES[0];
-      taken.push(left, top(rise), left + width);
-      tag.style.transform = `translate(${(box.left + x).toFixed(1)}px, ${(box.top + y).toFixed(1)}px) translate(${lean}%, ${rise}%)`;
+      else tops.push(y + ((this.extra ? 60 : HALF_RISE) / 100) * LABEL_H);
+      const top = labelTop(covers, prop ? taken : NONE, left, width, tops);
+      const seen = !Number.isNaN(top);
+      if (tag.hidden === seen) tag.hidden = !seen;
+      if (!seen) return;
+      taken.push(left, top, left + width, top + LABEL_H);
+      tag.style.transform = `translate(${(box.left + x).toFixed(1)}px, ${(box.top + top).toFixed(1)}px) translateX(${lean}%)`;
     });
     if (!this.extra) return;
     const { on, tag } = this.extra;
@@ -330,9 +382,10 @@ export class LayoutStage {
     tag.style.transform = `translate(${(box.left + ((at.x + 1) / 2) * box.width).toFixed(1)}px, ${(box.top + ((1 - at.y) / 2) * box.height).toFixed(1)}px) translate(-50%, -150%)`;
   }
 
-  /** Takes the model off the stage: another page or section needs it. */
+  /** Takes the model off the stage, and the floor back under everyone's feet: another page or section needs them. */
   hide(stage: Stage): void {
     stage.release(this.model);
+    stage.setGround({ y: 0 });
     this.dispose();
     this.model.dispose();
   }

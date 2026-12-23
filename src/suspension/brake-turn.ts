@@ -11,8 +11,9 @@
 // its yaw rate compares with what the circle would ask at the speed it has then.
 //
 // Every run brakes through a simple anti-lock (ABS): each wheel's brake torque is scaled down while its slip is past
-// the slip of the tyre's peak force along the road at its static load, and back up while under it [our model; real ABS
-// works on wheel deceleration with pressure steps, and its laws are not published]. The straight stop brakes from a
+// the slip of the tyre's peak force along the road at its static load, on the surface the wheel is on, and back up while
+// under it [our model; real ABS works on wheel deceleration with pressure steps, and its laws are not published]. It
+// knows the road, as no unit does: on ice a tyre holds the most at a tenth of the slip it takes on a dry road. The straight stop brakes from a
 // speed to rest with a demand beyond the tyres, so the anti-lock sets the deceleration: its distance compares with
 // road tests (tests/suspension-cars.test.ts). No DOM.
 
@@ -23,6 +24,7 @@ import { FreeCar, type FreeCarOptions } from './free-car.ts';
 import { newSkidpadTrace, recordFreeCar, SAMPLE_EVERY_S, type SkidpadTrace } from './skidpad.ts';
 import { mfEval, newMfForces, type Tyre } from '../vehicle/tyre.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
+import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 
 /** The circle, m, and the lateral acceleration on it before the brakes, m/s² [our choice, see the header]. */
 export const BRAKE_RADIUS_M = 100;
@@ -34,8 +36,12 @@ export const BRAKE_RAMP_S = 0.2;
 export const BRAKE_RUN_S = 2.5;
 /** When the run reads its numbers, s after the brakes go on (ISO 7975 reads at one second [unverified]). */
 export const BRAKE_READ_S = 1;
-/** The decelerations the scene offers, g; the last asks more than the tyres have, so the anti-lock sets it. */
-export const BRAKE_DECELS_G: readonly number[] = [0.3, 0.5, 0.7, 1.2];
+/** The pedal to the floor: asks FLOORED_OVER_GRIP of what the car's own tyres hold along the road, whatever they are,
+ *  so the anti-lock sets the deceleration on every one of them. */
+export const BRAKE_FLOORED = Infinity;
+const FLOORED_OVER_GRIP = 1.5;
+/** The decelerations the scene offers, g. */
+export const BRAKE_DECELS_G: readonly number[] = [0.3, 0.5, 0.7, BRAKE_FLOORED];
 
 /** How fast the anti-lock takes a wheel's brake off past the peak slip and gives it back under it, per second, as a
  *  share of the torque asked per unit of slip error over the peak slip. */
@@ -44,29 +50,49 @@ const ABS_GAIN = 30;
 const TRIM_TURNS = 3;
 const TRIM_HOLD_S = 3;
 
-/** The slip of a tyre's peak force along the road at load `fz`, by a scan of its Magic Formula. */
-export function peakSlip(tyre: Tyre, fz: number): number {
+/** A tyre's peak braking force at load `fz` on a surface with this share of dry friction, and its slip there, by a scan
+ *  of its Magic Formula. The slip stiffness does not depend on the road, so the peak moves in with the friction, and the
+ *  scan with it. */
+function brakingPeak(tyre: Tyre, fz: number, surfaceMu = 1): { slip: number; forceN: number } {
   const o = newMfForces();
   let best = 0;
-  let at = 0.1;
+  let at = 0.1 * surfaceMu;
   for (let k = 0.01; k <= 0.4; k += 0.005) {
-    mfEval(tyre.set, -k, 0, 0, fz, 1, o);
+    mfEval(tyre.set, -k * surfaceMu, 0, 0, fz, surfaceMu, o);
     if (-o.fx > best) {
       best = -o.fx;
-      at = k;
+      at = k * surfaceMu;
     }
   }
-  return at;
+  return { slip: at, forceN: best };
 }
+
+/** The slip of a tyre's peak force along the road at load `fz`, on a surface with this share of dry friction. */
+export const peakSlip = (tyre: Tyre, fz: number, surfaceMu = 1): number => brakingPeak(tyre, fz, surfaceMu).slip;
+
+/** What the car's four tyres hold along the road standing on them, m/s². */
+const gripAlong = (car: FreeCar): number =>
+  car.chassis.corners.reduce((sum, c, i) => sum + brakingPeak(car.tyres[i < 2 ? 0 : 1], c.staticN).forceN, 0) / car.chassis.massKg;
 
 /** The anti-lock of the header: per wheel, the share of the asked brake torque it lets through. */
 export class AntiLock {
   readonly share = new Float64Array(WHEELS).fill(1);
-  private readonly target: Float64Array;
+  private readonly target = new Float64Array(WHEELS);
+  /** The surface each target is of. */
+  private readonly surfaceMu = new Float64Array(WHEELS);
 
   constructor(car: FreeCar) {
-    this.target = new Float64Array(WHEELS);
-    for (let i = 0; i < WHEELS; i++) this.target[i] = peakSlip(car.tyre, car.chassis.corners[i]!.staticN);
+    this.aim(car);
+  }
+
+  /** The slip to hold on the surface each wheel is on now. */
+  private aim(car: FreeCar): void {
+    for (let i = 0; i < WHEELS; i++) {
+      const mu = car.sim.surfaceMu[i]!;
+      if (mu === this.surfaceMu[i]) continue;
+      this.surfaceMu[i] = mu;
+      this.target[i] = peakSlip(car.tyres[i < 2 ? 0 : 1], car.chassis.corners[i]!.staticN, mu);
+    }
   }
 
   reset(): void {
@@ -76,6 +102,7 @@ export class AntiLock {
   /** Scales the brake torques the drive set on the car's bus, from each wheel's slip at the start of the step. */
   apply(car: FreeCar, dt: number): void {
     const bus = car.bus;
+    this.aim(car);
     for (let i = 0; i < WHEELS; i++) {
       const vx = bus.vx[i]!;
       const slip = vx > 1 ? (bus.omega[i]! * bus.rEff[i]! - vx) / vx : 0;
@@ -91,7 +118,7 @@ export interface BrakeTurnOptions {
   dt?: number;
   car?: FreeCarOptions;
   driver?: DriverParams;
-  /** Deceleration asked, g. */
+  /** Deceleration asked, g; BRAKE_FLOORED for the pedal to the floor. */
   decelG?: number;
 }
 
@@ -137,9 +164,9 @@ export class BrakeTurnRun {
   constructor(chassis: Chassis, options: BrakeTurnOptions = {}) {
     this.chassis = chassis;
     this.dt = options.dt ?? 0.001;
-    this.decel = (options.decelG ?? 0.5) * G;
     this.options = options.car ?? {};
     this.car = new FreeCar(chassis, this.options);
+    this.decel = Math.min((options.decelG ?? 0.5) * G, FLOORED_OVER_GRIP * gripAlong(this.car));
     this.speed = new SpeedController(options.driver ?? DEFAULT_DRIVER);
     this.abs = new AntiLock(this.car);
     this.u0 = Math.sqrt(BRAKE_AY * BRAKE_RADIUS_M);
@@ -267,19 +294,44 @@ export class BrakeTurnRun {
   }
 }
 
-/** Stops the car straight from `fromMs` with every brake beyond the tyres and the anti-lock; the distance, m. */
-export function brakingDistance(chassis: Chassis, fromMs: number, options: { dt?: number; car?: FreeCarOptions } = {}): number {
+export interface BrakingDistanceOptions {
+  dt?: number;
+  car?: FreeCarOptions;
+  /** What all four wheels stand on; a dry road by default. */
+  surface?: SurfaceId;
+  /** No anti-lock: every wheel locks and slides. */
+  locked?: boolean;
+}
+
+/** Asked of the brakes, this locks every wheel on any tyre, g. */
+const LOCKING_G = 3;
+
+/** Stops the car straight from `fromMs` with every brake beyond the tyres and the anti-lock; the distance, m, or null for
+ *  a car that goes over its nose, as the short, tall LuAZ does under this anti-lock on a dry road. */
+export function brakingDistance(chassis: Chassis, fromMs: number, options: BrakingDistanceOptions = {}): number | null {
   const dt = options.dt ?? 0.001;
   const car = new FreeCar(chassis, options.car);
+  const surface = options.surface ?? 'dry';
+  car.sim.surfaceMu.fill(SURFACE_MU[surface]);
+  car.plough.fill(SURFACE_PLOUGH[surface]);
   const abs = new AntiLock(car);
   car.place(0, 0, 0, fromMs, 0);
   // The brake pedal goes down in BRAKE_RAMP_S, as on the turn; the distance counts from the pedal's first touch, as road
   // tests count it from the speed.
   while (car.u > 0.05 && car.t < 30) {
     car.steer = 0;
-    car.setDrive(-1.5 * G * Math.min(1, car.t / BRAKE_RAMP_S));
-    abs.apply(car, dt);
+    car.setDrive(-(options.locked ? LOCKING_G : 1.5) * G * Math.min(1, car.t / BRAKE_RAMP_S));
+    if (!options.locked) abs.apply(car, dt);
     car.step(dt);
+    if (car.sim.rolledOver) return null;
   }
   return car.x;
 }
+
+/** How much longer the way is with an anti-lock than with locked wheels, from 80 km/h: a share of the latter's. Below
+ *  nothing on a hard road; on gravel the locked wheels win. Null for a car that goes over its nose either way. */
+export const antiLockLonger = (chassis: Chassis, surface: SurfaceId, car?: FreeCarOptions): number | null => {
+  const way = (locked: boolean): number | null => brakingDistance(chassis, 80 / 3.6, { surface, locked, car });
+  const [held, slid] = [way(false), way(true)];
+  return held === null || slid === null ? null : held / slid - 1;
+};

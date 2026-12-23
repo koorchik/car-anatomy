@@ -31,9 +31,10 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
 
   // reliability.ts
   'Згин зубців': 'Tooth bending',
-  'Найслабша пара {teeth} у {gear}-й передачі: {stress} МПа в корені зубця з {limit} на піковому моменті {torque} Н·м.':
-    'Weakest pair {teeth} in gear {gear}: {stress} MPa at the tooth root of {limit} at the peak torque of {torque} N·m.',
-  'Ширший зубець, грубіший модуль, більша міжосьова або менше число першої.': 'A wider face, a coarser module, a larger center distance or a lower first gear ratio.',
+  'Найслабша пара {teeth} у {gear}-й передачі: {stress} МПа в корені зубця з {limit} на моменті {torque} Н·м.':
+    'Weakest pair {teeth} in gear {gear}: {stress} MPa at the tooth root of {limit} at a torque of {torque} N·m.',
+  'Більше в цій передачі не пропустять шини або зчеплення.': 'The tires or the clutch let no more through in this gear.',
+  'Розміри зубців реконструйовано, тож це лише порядок величини.': 'The tooth sizes are reconstructed, so this is only a rough figure.',
   'Відламало зубець у {gear}-й передачі.': 'A tooth broke off in gear {gear}.',
   'Контакт зубців': 'Tooth contact',
   'Пара {teeth} у {gear}-й передачі: {stress} МПа на робочій поверхні з {limit}. Понад межу поверхня викришується.':
@@ -41,14 +42,20 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Ширший зубець або більша міжосьова.': 'A wider face or a larger center distance.',
   'Поверхню зубців викришило: коробка завиває й тріщить.': 'The tooth flanks have pitted: the transmission whines and grinds.',
   'Синхронізатор': 'Synchronizer',
-  'Найважче перемикання {from}→{to}: {energy} Дж/мм² і {power} Вт/мм² на конусі проти {eLimit} і {pLimit} на випробуваннях.':
-    'Hardest shift {from}→{to}: {energy} J/mm² and {power} W/mm² on the cone against {eLimit} and {pLimit} in testing.',
+  'Найважче перемикання {from}→{to}: {energy} Дж/мм² і {power} Вт/мм² на конусі проти {eLimit} і {pLimit}, які витримує така накладка.':
+    'Hardest shift {from}→{to}: {energy} J/mm² and {power} W/mm² on the cone against the {eLimit} and {pLimit} such a lining takes.',
   'Синхронізаторів немає.': 'There are no synchronizers.',
   'Кільця синхронізатора стерлися: передачі вмикаються з хрускотом.': 'The synchronizer rings are worn out: the gears grind going in.',
   'Зчеплення': 'Clutch',
   'Тримає {capacity} Н·м при піковому моменті {torque} Н·м: запас {margin}.': 'Holds {capacity} N·m against a peak torque of {torque} N·m: a margin of {margin}.',
   'Більший диск, сильніше притискання, другий диск або керамічна накладка.': 'A larger disc, more clamp force, a second disc or a ceramic facing.',
   'Зчеплення ковзає й горить на повному газу.': 'The clutch slips and burns at full throttle.',
+  'Нагрів зчеплення': 'Clutch heat',
+  'Рушання з 2000 об/хв кладе в диск {kj} кДж за {s} с. Якщо рушати так щоразу через {every} с, натискний диск нагріється до {hot} °C, а накладка тримає близько {limit} °C.':
+    'A launch at 2,000 rpm puts {kj} kJ into the disc in {s} s. Launching like that every {every} s heats the pressure plate to {hot} °C, and the facing holds up to about {limit} °C.',
+  'Із цією передачею авто з 2000 об/хв не рушає: зчеплення лише ковзає.': 'In this gear the car does not pull away at 2,000 rpm: the clutch only slips.',
+  'Коротша перша або головна передача, більший диск.': 'A shorter first gear or final drive, a larger disc.',
+  'Накладка перегрілася: зчеплення тхне горілим і втрачає тертя.': 'The facing has overheated: the clutch smells burnt and loses its friction.',
   'Надійна': 'Durable',
   'На межі розрахунку': 'At its rating',
   'Обмежений ресурс': 'Limited life',
@@ -56,6 +63,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Сотні тисяч кілометрів': 'Hundreds of thousands of kilometers',
   'Як серійна коробка під свій розрахунковий момент': 'Like a production transmission at its torque rating',
   'Зчеплення ковзає вже на піковому моменті': 'The clutch slips at the peak torque already',
+  'Зубці не витримають такого моменту': 'The teeth will not take this torque',
   'Зламається за кілька десятків стартів': 'Breaks within a few dozen starts',
   'Зламається за кілька стартів': 'Breaks within a few starts',
   'Зламається з першого ж старту': 'Breaks on the very first start',
@@ -64,6 +72,13 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
 
   // diagnostics.ts
   'Зубці {gear}-ї передачі зламаються': 'The teeth of gear {gear} will break',
+  'Ресурс зубців {gear}-ї передачі обмежений': 'The teeth of gear {gear} have a limited life',
+  'Зубцям {gear}-ї передачі цього забагато': 'This is too much for the teeth of gear {gear}',
+  'Пара {teeth} навантажена на {pct}% від межі. Розміри зубців реконструйовано, тож це лише порядок величини, але такий запас серійна коробка навряд чи має.':
+    'Pair {teeth} is loaded to {pct}% of its limit. The tooth sizes are reconstructed, so this is only a rough figure, but a production transmission is unlikely to have that much in reserve.',
+  'Запас зубців відомий лише приблизно': 'The strength of the teeth is known only roughly',
+  'Виробник не публікує всіх розмірів зубців цієї коробки, тож ми реконструювали їх під опубліковані числа. Найбільше навантаження тут {pct}%, але до {spread}% це може бути похибка реконструкції, а не слабка коробка.':
+    'The maker does not publish every size of this transmission’s teeth, so we reconstructed them to match the published ratios. The highest load here is {pct}%, but up to {spread}% that may be the error of the reconstruction, not a weak transmission.',
   'На повному газу пара {teeth} витримає близько {starts} стартів: корінь зубця навантажено на {pct}% від межі.':
     'At full throttle pair {teeth} lasts about {starts} starts: the tooth root is loaded to {pct}% of its limit.',
   'Ширший зубець, грубіший модуль першої, більша міжосьова або менше число першої.': 'A wider face, a coarser module on first, a larger center distance or a lower first gear ratio.',
@@ -79,7 +94,10 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Зчеплення без запасу': 'The clutch has no margin',
   'Запас лише {margin} при звичних 1,2–1,5: зношений диск почне прослизати.': 'A margin of only {margin} against the usual 1.2–1.5: a worn disc will start to slip.',
   'Більший диск або сильніше притискання.': 'A larger disc or more clamp force.',
-  'Синхронізатор 1→2 не встигає': 'The 1→2 synchronizer cannot keep up',
+  'Зчеплення перегрівається на рушанні': 'The clutch overheats pulling away',
+  'Синхронізатор {from}→{to} не встигає': 'The {from}→{to} synchronizer cannot keep up',
+  'Униз він розкручує вхідний вал {s} с, бо опір оливи йому заважає: рука водія довго чекає на важелі.': 'Going down it takes {s} s to spin the input shaft up, with the drag of the oil against it: the driver\'s hand waits long on the lever.',
+  'Перегазовка перед вмиканням, більше конусів, матеріал із більшим тертям або сильніше на важіль.': 'A throttle blip before engaging, more cones, a lining with more friction or a firmer push on the lever.',
   'На межі обертів він вирівнює швидкості {ms} мс: рука водія чекає на важелі.': 'At the rev limit it takes {ms} ms to match the speeds: the driver\'s hand waits on the lever.',
   'Більше конусів, матеріал із більшим тертям, менший кут конуса або сильніше на важіль.': 'More cones, a lining with more friction, a smaller cone angle or a firmer push on the lever.',
   'Синхронізатор перегрівається': 'The synchronizer overheats',
@@ -87,8 +105,9 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'При перемиканні вниз {shifts} опір прокручування в коробці гальмує вхідний вал сильніше, ніж його тягне конус: без перегазовки передача не ввімкнеться.':
     'On the downshift {shifts} the transmission\'s spin loss holds the input shaft back harder than the cone pulls it up: the gear will not go in without a throttle blip.',
   'Більше конусів, менший кут конуса або сильніше на важіль.': 'More cones, a smaller cone angle or a firmer push on the lever.',
-  'Перемикання {from}→{to} кладе на конус {energy} Дж/мм² і {power} Вт/мм²: більше, ніж витримують кільця на випробуваннях.':
-    'The {from}→{to} shift puts {energy} J/mm² and {power} W/mm² on the cone: more than rings take in testing.',
+  'Перемикання {from}→{to} кладе на конус {energy} Дж/мм² і {power} Вт/мм²: більше, ніж витримує така накладка.':
+    'The {from}→{to} shift puts {energy} J/mm² and {power} W/mm² on the cone: more than such a lining takes.',
+  'Більше конусів, вуглецеве покриття або ближчі числа передач.': 'More cones, a carbon lining or closer ratios.',
   'Більше конусів або ближчі числа передач.': 'More cones or closer ratios.',
   'Кільце не блокує муфту': 'The blocker ring does not hold the sleeve',
   'Фаски провертають кільце раніше, ніж швидкості зрівняються (запас блокування {margin}): передачі вмикаються з хрускотом.':
@@ -103,11 +122,19 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
     'After the {shifts} shift the revs fall below {rpm} rpm, where the engine still makes 85% of its peak.',
   'Більше передач або ближчі числа внизу.': 'More gears or closer ratios at the bottom.',
   'Перша задовга': 'First gear is too tall',
+  'Зчеплення заслабке, щоб рушити на підйомі': 'The clutch is too weak to pull away uphill',
+  'Більший диск, сильніше притискання або накладка з більшим тертям.': 'A larger disc, more clamp force or a facing with more friction.',
+  'Шини не дають рушити на підйомі': 'The tires cannot pull away uphill',
+  'Шини з більшим тертям або більше ваги на ведучій осі.': 'Grippier tires or more weight on the driven axle.',
   'Рушити вдасться лише з ухилу {pct}%, а не з {need}%.': 'It pulls away on a {pct}% grade at most, not {need}%.',
   'Коротша перша або головна передача.': 'A shorter first gear or final drive.',
+  'Вищі передачі задовгі': 'The higher gears are too tall',
+  'Найбільша швидкість {kmh} км/год — у {gear}-й, на відсічці. У вищих передачах двигуну не вистачає тяги, щоб їхати швидше.':
+    'The top speed of {kmh} km/h is in gear {gear}, at the rev limiter. In the higher gears the engine does not pull hard enough to go any faster.',
+  'Число {ratio} у {gear}-й передачі дасть близько {kmh} км/год.': 'A ratio of {ratio} in gear {gear} gives about {kmh} km/h.',
+  'Головна передача {ratio} дасть близько {kmh} км/год.': 'A final drive of {ratio} gives about {kmh} km/h.',
   'Вища передача впирається у відсічку': 'Top gear runs into the rev limiter',
   'На {kmh} км/год двигун уже на межі обертів, хоча опір ще дозволив би їхати швидше.': 'At {kmh} km/h the engine is at its rev limit, although the drag would allow more speed.',
-  'Довша вища передача або головна.': 'A taller top gear or final drive.',
   'Вища передача — овердрайв': 'Top gear is an overdrive',
   'Найбільша швидкість {kmh} км/год у {gear}-й, а вища передача до межі обертів не доходить: вона для тихої їзди на трасі.':
     'Top speed is {kmh} km/h in gear {gear}, and top gear never reaches the rev limit: it is for quiet highway cruising.',
@@ -200,9 +227,12 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Найбільша швидкість': 'Top speed',
   'Оберти на 120 км/год': 'Revs at 120 km/h',
   'Найкрутіший ухил рушання': 'Steepest start grade',
+  'Ухил, коли одне ведуче колесо на льоду': 'Grade with one driven wheel on ice',
   'Діапазон чисел': 'Ratio spread',
   'Маса коробки': 'Transmission weight',
   'Синхронізація 1→2': '1→2 synchronizing',
+  'Синхронізація 2→1': '2→1 synchronizing',
+  'не вмикається': 'will not engage',
   'Час усіх синхронізацій': 'All synchronizing times',
   'Запас блокування кільця': 'Blocker ring margin',
   'Запас зчеплення': 'Clutch margin',
@@ -242,11 +272,12 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   '100 км/год за {s} с': '100 km/h in {s} s',
   'Тяга на колесах у кожній передачі за швидкістю й опір руху': 'Tractive force at the wheels in every gear against road speed, and the road load',
   'Швидкість за часом у заїзді з місця': 'Speed over time in a standing start',
-  'На квазістатичні цифри не впливає: змінює заїзд «Проїхати».': 'Does not change the quasi-static figures: it changes the "Drive" run.',
+  'На цифри цієї сторінки не впливає: діє, коли відпустити газ у повороті. Поставте коробку в авто й проїдьте коло в «Їзді».':
+    'Does not change the figures on this page: it acts when you lift off the throttle in a corner. Put the gearbox in the car and drive a lap in Drive mode.',
   'На цій коробці майже нічого не змінилось.': 'Hardly anything changed on this transmission.',
   'Число кожної передачі можна задати вручну; порожнє поле повертає його до прогресії.': 'Any gear\'s ratio can be typed in; an empty field hands it back to the progression.',
   'пряма': 'direct',
-  '{name}, змінена': '{name}, modified',
+  'Моя {name}, змінена': 'My {name}, modified',
   'з проміжним валом': 'with a countershaft',
   'двовальна': 'two-shaft',
   'з двома зчепленнями': 'dual-clutch',
@@ -255,7 +286,8 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Справжні коробки': 'Real transmissions',
   'Дивні коробки': 'Odd transmissions',
   'Коробка з каталогу без змін, з її опублікованими числами. Обидва вторинні вали конструктор ставить на одній міжосьовій, тож частину зубців підібрав сам. Перша інженерна зміна вмикає розрахунок за моделлю.': 'The catalog transmission unchanged, with its published ratios. The designer places both output shafts at one center distance, so it picked some of the teeth itself. The first engineering change switches to the model\'s own figures.',
-  'Коробка з каталогу без змін, з її справжніми зубцями. Перша інженерна зміна вмикає розрахунок за моделлю.': 'The catalog transmission unchanged, with its real teeth. The first engineering change switches to the model\'s own figures.',
+  'Коробка з каталогу без змін: числа передач і зубці опубліковані, а модулі й ширини — наша реконструкція. Перша інженерна зміна вмикає розрахунок за моделлю.': 'The catalog transmission unchanged: the ratios and the teeth are published, while the modules and widths are our reconstruction. The first engineering change switches to the model\'s own figures.',
+  'Коробка з каталогу без змін: числа передач опубліковані, а зубці, модулі й ширини — реконструкція під ці числа. Перша інженерна зміна вмикає розрахунок за моделлю.': 'The catalog transmission unchanged: the ratios are published, while the teeth, modules and widths are our reconstruction to match them. The first engineering change switches to the model\'s own figures.',
   'З проміжним валом момент іде через постійну пару на проміжний вал і назад на співвісний вторинний: так можна зробити пряму передачу. Двовальна має одну пару на передачу, а головна передача стоїть у тому самому картері. З двома зчепленнями — це дві коробки в одній: непарні передачі на одному валу, парні на другому, і наступна передача чекає ввімкнена. Кулачкова послідовна, як у мотоцикла, вмикає передачі кулачками без синхронізаторів і по черзі.':
     'With a countershaft the torque goes through the constant-mesh pair to the countershaft and back to the output shaft in line with the input: that allows a direct gear. A two-shaft transmission has one pair per gear, and the final drive sits in the same case. A dual-clutch transmission is two transmissions in one: the odd gears on one shaft, the even ones on the other, and the next gear waits engaged. A sequential dog box, as on a motorcycle, engages its gears with dogs, without synchronizers, one after another.',
   'Більше передач тримає двигун ближче до піку потужності, але кожна додає пару шестерень, синхронізатор і довжину картера.': 'More gears keep the engine closer to its power peak, but each adds a pair of gears, a synchronizer and length to the case.',
@@ -284,10 +316,13 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Сильніша пружина тримає більший момент, але педаль важча.': 'A stronger spring holds more torque, but the pedal is heavier.',
   'Керамічна накладка має більше тертя й тримає тепло, але хапає різко.': 'A ceramic facing has more friction and stands the heat, but grabs abruptly.',
   'Пружини між колінвалом і коробкою гасять поштовхи спалахів. Двомасовий маховик зсуває резонанс нижче холостого ходу.': 'Springs between the crankshaft and the transmission soak up the firing pulses. A dual-mass flywheel moves the resonance below idle.',
-  'Самоблок не дає колесу без зчеплення забрати весь момент. Цей вибір змінює заїзд «Проїхати», а не цифри квазістатичної моделі.': 'A limited-slip differential keeps a wheel without grip from taking all the torque. This choice changes the "Drive" run, not the quasi-static figures.',
-  'Яку частку моменту самоблок перекидає на колесо з кращим зчепленням під газом.': 'How much of the torque the limited-slip sends to the wheel with more grip on the throttle.',
+  'Самоблок потрібен, коли колеса тримають по-різному: він не дає тому, що буксує, обмежити друге. Дивіться «Ухил, коли одне ведуче колесо на льоду» в подробицях. На рівній сухій прямій обидва колеса тримають однаково, тож розгін і «Проїхати» майже не міняються.':
+    'A limited-slip differential is for wheels that grip differently: it keeps the spinning one from limiting the other. See "Grade with one driven wheel on ice" in the details. On a level dry straight both wheels grip alike, so the acceleration and the "Drive" run hardly change.',
+  'Різниця моментів двох коліс у частці моменту осі під газом: 30 % — це 65 : 35, тобто колесо, що тримає, отримує до 1,86 раза більше.':
+    'The difference between the two wheels\' torques as a share of the axle\'s torque, on the throttle: 30% means 65:35, so the wheel with grip gets up to 1.86 times more.',
   'Те саме на скиданні газу й гальмуванні.': 'The same off the throttle and under braking.',
-  'Момент, з яким самоблок тримає колеса разом навіть без навантаження.': 'The torque with which the limited-slip holds the wheels together even with no load.',
+  'На стільки більший момент може отримати одне колесо, навіть коли друге в повітрі. Якщо провертати одне колесо, а друге тримати, самоблок зрушить на половині цього.':
+    'How much more torque one wheel can get than the other, even with the other in the air. If you turn one wheel while the other is held, the unit slips at half of this.',
   'У скільки разів більший момент гвинтовий самоблок може віддати колесу з кращим зчепленням.': 'How many times more torque a helical limited-slip can send to the wheel with more grip.',
   'Кузов дає базу, висоту центру мас, колеса й шини іншої осі.': 'The body gives the wheelbase, the height of the center of mass, and the wheels and tires of the other axle.',
   'Двигун з каталогу дає криву моменту, межу обертів і маховик.': 'An engine from the catalog gives the torque curve, the rev limit and the flywheel.',
@@ -331,8 +366,8 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Після': 'After',
   'Згин': 'Bending',
   'Контакт': 'Contact',
-  'Головна передача {final}, задній хід {reverse}, діапазон {range}. Км/год — швидкість на відсічці; «після» — оберти, коли з цієї передачі перемкнулися на наступну. Згин і контакт — навантаження найслабшої пари передачі на піковому моменті {torque} Н·м, де 100 % — межа.':
-    'Final drive {final}, reverse {reverse}, spread {range}. Km/h is the speed at the rev limiter; "after" is the revs once shifted from this gear to the next. Bending and contact are the load of the gear\'s weakest pair at the peak torque of {torque} N·m, where 100 % is the limit.',
+  'Головна передача {final}, задній хід {reverse}, діапазон {range}. Км/год — швидкість на відсічці; «після» — оберти, коли з цієї передачі перемкнулися на наступну. Згин і контакт — навантаження найслабшої пари передачі, де 100 % — межа. Рахуємо їх на піковому моменті {torque} Н·м або на меншому, якщо раніше зриваються шини чи зчеплення.':
+    'Final drive {final}, reverse {reverse}, spread {range}. Km/h is the speed at the rev limiter; "after" is the revs once shifted from this gear to the next. Bending and contact are the load of the gear\'s weakest pair, where 100 % is the limit. They are worked out at the peak torque of {torque} N·m, or at less where the tires or the clutch let go first.',
   'На цій коробці майже нічого на це не впливає.': 'On this transmission hardly anything affects it.',
   'Що найбільше змінює це навантаження, якщо рухати контрол на десяту частину його діапазону:': 'What changes this load the most when a control moves a tenth of its range:',
   'Оберти на 100 і 120 км/год у вищій': 'Revs at 100 and 120 km/h in top',
@@ -346,4 +381,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   // engine-source.ts and controls.ts: an engine from the engine designer.
   'Двигун з конструктора': 'Engine from the designer',
   '{name} (свій)': '{name} (own)',
+  // title.ts: the figures under the page's name.
+  '0–100': '0–100',
+  'Макс.': 'Top',
 };

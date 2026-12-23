@@ -1,16 +1,25 @@
 // Drivelines for the model viewer and the tests whose cars have no record on the site (yet): a real car's records with
 // another link between its axles. They stand for a kind of drive, not for a car: a part-time drive in place of the WRX
 // STI's and the Land Cruiser's centres, and a second axle hung on the 911's. Nothing a visitor sees reads them.
+//
+// The last three (stage W4) are layout probes for a longitudinal engine whose dual-clutch box has the front final drive in
+// its own case: centre gears with a shaft beside the box, and a coupling on the box's end either way round. Wheelbase,
+// tracks and tyres are of the cars their names point at (docs/research/awd-layouts.md §2–3); the gearbox is the made-up one
+// of the core's tests, and every place of a joint or a shaft is ours. They go once the cars themselves have records.
 
-import { AWD_CARS, awdCarById } from '../src/data/awd-cars.ts';
 import { carById } from '../src/data/cars.ts';
-import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { engineById } from '../src/data/engines.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
-import { drivelineOfAwdCar, drivelineOfDriveCar, type AxleName, type Driveline, type InterAxleLink } from '../src/drivetrain/driveline-record.ts';
+import { drivelineById } from '../src/data/drivelines.ts';
+import { DECOUPLE_ESTIMATE } from '../src/drivetrain/control/coupling.ts';
+import { dctSpec } from '../src/drivetrain/layouts/dct.ts';
+import type { DrivelineGeometry } from '../src/drivetrain/drive-car.ts';
+import type { AxleName, Driveline, InterAxleLink } from '../src/drivetrain/driveline-record.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { DrivelineInputs } from '../src/scene/driveline/plan.ts';
+import type { CarRecord } from '../src/vehicle/car.ts';
+import { lineOf, oneShaftDesc } from '../tests/longitudinal-car.ts';
 
 /** The Land Cruiser's rear axle is a beam; its record says so in words only. */
 const SOLID: Record<string, readonly AxleName[]> = { 'toyota-land-cruiser-100': ['rear'] };
@@ -18,8 +27,7 @@ const SOLID: Record<string, readonly AxleName[]> = { 'toyota-land-cruiser-100': 
 /** Every record the driveline model reads for a car of the site. */
 export function inputsOf(id: string): DrivelineInputs {
   const car = carById(id)!;
-  const awd = AWD_CARS.some((a) => a.car === id) ? awdCarById(id)! : null;
-  const driveline = awd ? drivelineOfAwdCar(awd) : drivelineOfDriveCar(DRIVE_CARS[id]!);
+  const driveline = drivelineById(id)!;
   if (!('gearbox' in driveline.power)) throw new Error(`${id}: no gearbox`);
   return { car, driveline, engine: buildEngine(engineById(car.engine)!), gearbox: gearboxSpec(gearboxById(driveline.power.gearbox)!), solidAxles: SOLID[id] ?? [] };
 }
@@ -54,6 +62,58 @@ const hungFront = (link: InterAxleLink): DrivelineInputs =>
     },
   }));
 
+/**
+ * Room for a gear on the pinion's shaft between the crown wheel and the first gear of the box: the made-up box of the tests
+ * with its sixth gear in front and that gear's sleeve ahead of it.
+ */
+const roomyBox = () => {
+  const own = oneShaftDesc(true);
+  return dctSpec({
+    ...own,
+    sleeves: own.sleeves.map((s) => (s.id === '6-N' ? { ...s, front: null, back: 6 } : s)),
+    stack: ['6-N', 6, 2, '2-4', 4, 'R-N', 'R', 1, '1-3', 3, 5, '5-N'],
+  });
+};
+
+interface Probe {
+  name: string;
+  engine: string;
+  body: Pick<CarRecord['body'], 'wheelbaseM' | 'trackFrontM' | 'trackRearM'>;
+  tyre: CarRecord['tyre'];
+  dimensions: NonNullable<CarRecord['dimensions']>;
+  link: InterAxleLink;
+  frontShaft: DrivelineGeometry['frontShaft'];
+  /** Inner joints from the middle of the car, front and rear, and their height, m. */
+  joints: [number, number, number];
+}
+
+function probe({ name, engine, body, tyre, dimensions, link, frontShaft, joints: [front, rear, z] }: Probe): DrivelineInputs {
+  const { packaging: _, ...base } = carById('subaru-wrx-sti-va')!;
+  const back = -body.wheelbaseM;
+  const line = lineOf(link);
+  return {
+    car: { ...base, id: name, name, engine, body: { ...base.body, ...body }, tyre, dimensions },
+    engine: buildEngine(engineById(engine)!),
+    gearbox: roomyBox(),
+    driveline: {
+      ...line,
+      car: name,
+      driveline: {
+        diffOutputs: { front: [0, front, z], rear: [back, rear, z] },
+        propshaft: { points: [[-0.6, 0, z], [(back - 0.36) / 2, 0, z - 0.03], [back + 0.24, 0, z]] },
+        frontShaft,
+      },
+    },
+  };
+}
+
+/** A tube on the car's left, clear of the box: its height at the unit and at the pinion. */
+const besideBox = (z: number): DrivelineGeometry['frontShaft'] => ({ points: [[-0.51, 0.124, z], [-0.118, 0.12, z + 0.012]] });
+/** The side of a tall estate, the three cars' alike. */
+const SUV: NonNullable<CarRecord['dimensions']>['profile'] = { bonnetFront: [0.72, 0.98], cowl: [-0.6, 1.16], roofX: [-1.4, -2.95] };
+const Q5_2008 = { wheelbaseM: 2.807, trackFrontM: 1.617, trackRearM: 1.613 };
+const Q5_2020 = { wheelbaseM: 2.82, trackFrontM: 1.616, trackRearM: 1.609 };
+
 export const SAMPLES: Readonly<Record<string, () => DrivelineInputs>> = {
   /** Front axle in the gearbox's case and always driven, the rear one behind a dog, reductions in every hub: the LuAZ-969M's layout. */
   'part-time': () => withHubs(changed('subaru-wrx-sti-va', () => ({ link: { kind: 'dog', primary: 'front', engaged: true, freewheelHubs: false } })), LUAZ_HUB_RATIO),
@@ -61,6 +121,27 @@ export const SAMPLES: Readonly<Record<string, () => DrivelineInputs>> = {
   'part-time-transfer': () => changed('toyota-land-cruiser-100', () => ({ link: { kind: 'dog', primary: 'rear', engaged: true, freewheelHubs: true } })),
   'front-coupling': () => hungFront({ kind: 'coupling', primary: 'rear', coupling: { maxNm: 400, lagS: 0.1, control: 'predictive' }, overspeed: 0 }),
   'front-viscous': () => hungFront({ kind: 'centre', centre: { device: { kind: 'viscous', nmPerRadS: 10 }, frontShare: 0, lock: false } }),
+  /** Self-locking centre gears behind the gearbox, 40 : 60, and a shaft beside the box to the front axle. */
+  'q5-self-locking': () => probe({
+    name: 'q5-self-locking', engine: 'i4/audi-20-tfsi-155', body: Q5_2008, tyre: { size: '235/65 R17', id: 'street' }, joints: [0.13, 0.17, 0.335],
+    dimensions: { lengthM: 4.629, widthM: 1.88, heightM: 1.653, frontOverhangM: 0.89, rearOverhangM: 0.932, groundClearanceM: 0.2, shape: 'wagon', profile: SUV },
+    link: { kind: 'centre', centre: { device: { kind: 'open' }, frontShare: 0.4, lock: false, lockToFront: 0.25, lockToRear: 0.25 } },
+    frontShaft: besideBox(0.335),
+  }),
+  /** The front axle driven, the rear one behind a coupling at the gearbox and a dog in its right halfshaft: quattro ultra. */
+  'q5-ultra': () => probe({
+    name: 'q5-ultra', engine: 'i4/audi-20-tfsi-195', body: Q5_2020, tyre: { size: '235/65 R17', id: 'street' }, joints: [0.13, 0.19, 0.335],
+    dimensions: { lengthM: 4.682, widthM: 1.893, heightM: 1.662, frontOverhangM: 0.9, rearOverhangM: 0.962, groundClearanceM: 0.2, shape: 'wagon', profile: SUV },
+    link: { kind: 'coupling', primary: 'front', coupling: { maxNm: 600, lagS: 0.05, control: 'predictive', decouple: DECOUPLE_ESTIMATE }, overspeed: 0, place: 'gearbox', decoupler: 'right' },
+    frontShaft: 'inside',
+  }),
+  /** The rear axle driven, the front one behind a coupling at the gearbox over a shaft beside it. */
+  'macan-like': () => probe({
+    name: 'macan-like', engine: 'i4/porsche-macan-20', body: { wheelbaseM: 2.807, trackFrontM: 1.655, trackRearM: 1.651 }, tyre: { size: '235/55 R19', sizeRear: '255/50 R19', id: 'street' }, joints: [0.13, 0.17, 0.335],
+    dimensions: { lengthM: 4.726, widthM: 1.922, heightM: 1.621, frontOverhangM: 0.92, rearOverhangM: 0.999, groundClearanceM: 0.2, shape: 'wagon', profile: SUV },
+    link: { kind: 'coupling', primary: 'rear', coupling: { maxNm: 500, lagS: 0.05, control: 'predictive' }, overspeed: 0, place: 'gearbox' },
+    frontShaft: besideBox(0.335),
+  }),
 };
 
 export const sampleInputs = (id: string): DrivelineInputs => SAMPLES[id]?.() ?? inputsOf(id);

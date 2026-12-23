@@ -4,6 +4,8 @@
 
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import type { Source } from '../../../shared/stated.ts';
+import { numberedSources } from '../../source-links.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -17,7 +19,7 @@ export interface DiffArticleFacts {
   limits: { open: number; plate: number; helical: number; locked: number };
   propAnglesDeg: [number, number];
   propSwingPct: number;
-  sources: readonly string[];
+  sources: readonly Source[];
 }
 
 export function differentialArticleHtml(f: DiffArticleFacts): string {
@@ -29,10 +31,10 @@ export function differentialArticleHtml(f: DiffArticleFacts): string {
     [t('Піввісі'), t('по ШРУСу з кожного кінця')],
     [t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years)}`],
   ];
-  const sources = `<p class="note small">${t('Джерела: {links}', { links: f.sources.map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;
+  const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(f.sources) })}</p>`;
   return `<h3>${t('Задній міст · {car}', { car: escapeHtml(f.car.name) })}</h3>
     <dl class="figures">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    <p class="note">${t('Каталог запчастин BMW для європейського M3 підтверджує головну передачу 39:12 = 3,25, самоблок «25 %», склад кардана (муфта з колом отворів 96 мм, підшипник проміжної опори 30 × 55 мм, два карданні шарніри, фланець моста на чотирьох болтах) і ШРУСи на обох кінцях піввісей.')}</p>
+    <p class="note">${t('Гіпоїдну головну передачу 39:12 = 3,25, пакетний самоблок і кардан із двох частин дає омологаційна форма FISA, яку на M3 подала BMW Motorsport. Каталог запчастин BMW для європейського M3 додає блокування «25 %», склад кардана (муфта з колом отворів 96 мм, підшипник проміжної опори 30 × 55 мм, два карданні шарніри, фланець моста на чотирьох болтах) і ШРУСи на обох кінцях піввісей.')}</p>
     <p class="verify">${t('Не звірено з першоджерелом: розміри труб кардана й піввісей, жорсткість муфти, точки кардана в авто й кути шарнірів (оцінки), коефіцієнт блокування на скиданні газу (узято таким самим, як на тязі), попереднє стиснення пакета (у моделі нуль). Гвинтовий самоблок із TBR {tbr} — оцінка для порівняння, на M3 E30 серійно його не ставили. Кількість зубців сателітів і напівосьових шестерень на кресленні умовна.', { tbr: num(f.helicalTbr, 1) })}</p>
     ${sources}
     <p class="note">${t('Двигун тут тримає 2000 об/хв на першій передачі, тож корпус диференціала після замикання зчеплення крутиться з постійною швидкістю, і все, що відбувається з колесами, — справа моста. На ухилі передні гальма тримають авто, доки зчеплення замикається.')}</p>
@@ -73,5 +75,14 @@ export function differentialArticleHtml(f: DiffArticleFacts): string {
       <li>${t('Пакетний самоблок: BMW M3 E30 (ZF, 25 %)')}</li>
       <li>${t('Гвинтовий самоблок спереду: Honda Civic Type R FK8 (сторінка двовальної коробки)')}</li>
     </ul>
-    <p>${t('Диференціал стоїть і між осями: <a href="#/drivetrains/full-time">постійний повний привід</a> із вільним, <a href="#/drivetrains/centre-lsd">самоблокувальний міжосьовий</a>. Усі компоновки приводу зібрано в розділі <a href="#/drivetrains">«Приводи»</a>.')}</p>`;
+    <h3>${t('Як ще буває')}</h3>
+    <p>${t('Де стоїть диференціал і скільки їх, залежить від того, які колеса ведучі. У розділі <a href="#/drivetrains">«Приводи»</a> кожну компоновку показано на справжньому авто:')}</p>
+    <ul class="cars">
+      <li>${t('<a href="#/drivetrains/fwd">Передній привід</a>: диференціал у картері коробки, поруч із двигуном, а кардана немає')}</li>
+      <li>${t('<a href="#/drivetrains/fr">Двигун спереду, привід назад</a>: саме цей міст і кардан, на всьому шляху від коробки до коліс')}</li>
+      <li>${t('<a href="#/drivetrains/mr">Двигун у базі</a> чи <a href="#/drivetrains/rr">за задньою віссю</a>: диференціал знову в картері коробки, але ззаду')}</li>
+      <li>${t('<a href="#/drivetrains/full-time">Постійний повний привід</a>: між осями стоїть третій диференціал, вільний, а заблокувати його може водій')}</li>
+      <li>${t('<a href="#/drivetrains/centre-lsd">Самоблокувальний міжосьовий</a>: той самий третій диференціал, але різницю швидкостей осей він стримує сам')}</li>
+      <li>${t('<a href="#/drivetrains/hang-on">Муфта до задньої осі</a>: замість міжосьового диференціала керована муфта')}</li>
+    </ul>`;
 }

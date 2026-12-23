@@ -9,26 +9,28 @@
 import { Box3, Vector3 } from 'three';
 import { axleLoads, brakeForces, brakingState, criticalDecelG, idealDecelG, idealFrontShare, lockPoints, newBalanceState, type AxleForces, type BalanceState, type BrakeCar, type BrakeSplit, type LockPoints, type TyreGrip } from '../../brakes/balance.ts';
 import { tyreGrip } from '../../brakes/grip.ts';
-import { brakeCarOf } from '../../data/brake-cars.ts';
+import { brakeCarOf, brakeTyresOf } from '../../data/brake-cars.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
 import type { PageBalance } from '../../data/brakes.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
-import { PeakSlip } from '../../drive-layout/overlay-frame.ts';
+import { PeakSlip } from '../../vehicle/peak-slip.ts';
 import { t } from '../../i18n/t.ts';
 import { BalanceModel } from '../../scene/brakes/balance-model.ts';
+import { touchScreen } from '../../shell/key-words.ts';
 import type { PanelSizes, StatusCard, TimeCapabilities } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
+import type { AxleTyres } from '../../vehicle/car-tyre.ts';
 import { G } from '../../vehicle/constants.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
-import { tyreFor } from '../../vehicle/tyre.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { Pedal, pedalHtml } from '../widgets/pedal.ts';
-import { aboveCurve, flatCard, FlatOut } from './flat-out.ts';
+import { aboveCurve, flatCard, FlatOut, type AxlePeaks } from './flat-out.ts';
 import { FEET, FLAT_FACTORY, flatB, flatFromQuery, flatKmh, flatMax, flatRequest, type FlatSetup, type Foot } from './flat-setup.ts';
 import { KMH_MIN, KMH_STEP } from './abs-setup.ts';
 import { BalanceChart, balanceChartHtml, chartLines } from './balance-chart.ts';
@@ -107,8 +109,11 @@ export class BalanceScene implements BrakeScene {
   private twin: BrakeCar | null = null;
   private split!: BrakeSplit;
   private grip!: TyreGrip;
+  /** What the rubber alone holds on the road chosen, over the load: less than grip.mu on gravel, where a wedge of stones adds to it. */
+  private rollingMu = 1;
   private points!: LockPoints;
-  private peak!: PeakSlip;
+  private tyres!: AxleTyres;
+  private peaks!: AxlePeaks;
   private readonly state: BalanceState = newBalanceState();
   private readonly wanted: AxleForces = { front: 0, rear: 0 };
   private wheelRadiusM = 0.34;
@@ -282,7 +287,7 @@ export class BalanceScene implements BrakeScene {
 
   /** From above, over the car's right side where the screen is wide and from behind where it is tall. */
   private lookFromAbove(durationS?: number): void {
-    this.host.ctx.stage.focus(FLAT_ROOM, { from: this.host.phone ? [0, 0.88, 0.47] : [0.5, 0.86, -0.05], durationS });
+    this.host.ctx.stage.focus(FLAT_ROOM, { direction: this.host.phone ? [0, 0.88, 0.47] : [0.5, 0.86, -0.05], durationS });
   }
 
   /** A new layout frames the whole model again: the event goes back to its own look. */
@@ -379,8 +384,10 @@ export class BalanceScene implements BrakeScene {
     this.car = loadedCar(this.made, setup);
     this.split = splitOf(setup);
     this.grip = tyreGrip(record, setup.tyre, setup.surface);
+    this.rollingMu = TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * SURFACE_MU[setup.surface];
     this.points = lockPoints(this.car, this.split, this.grip, FULL_PEDAL_G);
-    this.peak = new PeakSlip(tyreFor(record, setup.tyre).set);
+    this.tyres = brakeTyresOf(record, setup.tyre);
+    this.peaks = [new PeakSlip(this.tyres[0].set), new PeakSlip(this.tyres[1].set)];
     this.model!.setSurface(setup.surface);
     const rest = axleLoads(this.car, 0);
     this.model!.setLoad(setup.bootKg, rest.front, rest.rear);
@@ -434,7 +441,7 @@ export class BalanceScene implements BrakeScene {
       return;
     }
     const share = SURFACE_MU[setup.surface];
-    flat.frame(model!, state, tyreFor(host.car, setup.tyre).set, share, this.peak, PITCH_PER_G, FULL_PEDAL_G);
+    flat.frame(model!, state, this.tyres, share, this.peaks, PITCH_PER_G, FULL_PEDAL_G);
     this.demandG = flat.pointG;
     this.pedal.show(flat.askedG / FULL_PEDAL_G);
     brakeForces(this.car, this.split, this.demandG, this.wanted);
@@ -465,14 +472,20 @@ export class BalanceScene implements BrakeScene {
       const force = (front ? state.frontForceN : state.rearForceN) / 2;
       const peak = (front ? state.frontPeakN : state.rearPeakN) / 2;
       const locked = front ? state.frontLocked : state.rearLocked;
+      const rolling = this.rollingMu * load;
       f.fz[i] = load;
       f.fx[i] = -force;
-      f.dx[i] = f.dy[i] = peak;
+      f.dx[i] = peak;
+      // The wedge holds along the road alone.
+      f.dy[i] = rolling;
       f.locked[i] = locked ? 1 : 0;
-      f.kappaPeak[i] = this.peak.at(load, share);
-      // Before the peak the slip grows with the force and faster and faster [illustration: a brush tyre's shape].
-      const use = peak > 0 ? Math.min(1, force / peak) : 0;
-      f.kappa[i] = locked ? -1 : -f.kappaPeak[i]! * (1 - Math.sqrt(1 - use * use) * (1 - use / 2)) * use;
+      f.kappaPeak[i] = this.peaks[front ? 0 : 1].at(load, share);
+      // Before the peak of the rubber's friction the slip grows with the force and faster and faster [illustration: a
+      // brush tyre's shape]; past it, on gravel, the wedge of stones takes the rest, in step with the slip.
+      const use = rolling > 0 ? Math.min(1, force / rolling) : 0;
+      const wedge = this.grip.mu > this.rollingMu ? Math.max(0, (force - rolling) / (peak - rolling)) : 0;
+      const kappa = f.kappaPeak[i]! * (1 - Math.sqrt(1 - use * use) * (1 - use / 2)) * use;
+      f.kappa[i] = locked ? -1 : -(kappa + (1 - kappa) * wedge);
       f.brakeW[i] = locked ? 0 : force * ROAD_MS;
     }
   }
@@ -495,13 +508,27 @@ export class BalanceScene implements BrakeScene {
     put(
       'brk-valve-note',
       {
-        none: this.brakes.booster.kind === 'line-vacuum' ? t('клапана немає, а підсилювач допомагає лише переднім гальмам') : t('тиск спереду й ззаду однаковий завжди'),
+        none: this.brakes.rearLimiter?.by === 'pedal-spring' ? t('клапана немає: задні гальма стримує пружина біля педалі, а підсилювач допомагає лише переднім')
+          : this.brakes.booster.kind === 'line-vacuum' ? t('клапана немає, а підсилювач допомагає лише переднім гальмам') : t('тиск спереду й ззаду однаковий завжди'),
         limiter: t('пружинний клапан, як у старих авто'), ebd: t('електроніка стежить за ковзанням і дає задній осі майже стільки, скільки тримають її шини') }[setup.valve],
     );
     put('brk-bootKg-value', t('{n} кг', { n: num(setup.bootKg) }));
     put('brk-bootKg-note', t('з ним ідеальна крива піднімається: задні колеса тримають більше'));
-    put('brk-surface-note', t('шина тримає {n} від ваги, що на неї тисне', { n: num(this.grip.mu, 2) }));
-    put('brk-tyre-note', t('на сухому μ {n}: спільне число сайту для таких шин', { n: num(this.grip.mu / SURFACE_MU[setup.surface], 2) }));
+    const mu = this.rollingMu;
+    const { slideMu } = this.grip;
+    put(
+      'brk-surface-note',
+      slideMu > mu
+        ? t('шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}', { n: num(mu, 2), locked: num(slideMu, 2) })
+        : t('шина тримає {n} від ваги, що на неї тисне', { n: num(mu, 2) }),
+    );
+    const dryMu = num(mu / SURFACE_MU[setup.surface], 2);
+    put(
+      'brk-tyre-note',
+      setup.surface === 'dry'
+        ? t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: dryMu })
+        : t('на сухому μ {n}. Мокре, сніг, лід і гравій поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно', { n: dryMu }),
+    );
     setSegment(host.el('brk-valve'), setup.valve);
     setSegment(host.el('brk-surface'), setup.surface);
     setSegment(host.el('brk-tyre'), setup.tyre);
@@ -524,7 +551,9 @@ export class BalanceScene implements BrakeScene {
         ? t('Навіть педаль до підлоги не блокує коліс.')
         : first === 'front'
           ? t('Авто їде прямо, але не слухається керма. Задні шини ще мали запас, який лишився невикористаним.')
-          : t('Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. Тому американський стандарт FMVSS 135 вимагає, щоб передні блокувалися раніше.'),
+          : this.brakes.abs
+            ? t('Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. У цьому авто до цього не доходить: ABS відпускає задні гальма. Від авто без ABS американський стандарт FMVSS 135 вимагає, щоб на сповільненнях від 0,15 до 0,8 g задні не блокувалися раніше за передні.')
+            : t('Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. Тому американський стандарт FMVSS 135 вимагає від сучасних авто без ABS, щоб на сповільненнях від 0,15 до 0,8 g задні не блокувалися раніше за передні.'),
     );
   }
 
@@ -568,7 +597,7 @@ export class BalanceScene implements BrakeScene {
       put(`brk-ut-${end}`, locked ? t('блок') : t('{n} %', { n: num(100 * use) }));
     }
     if (this.flat.on) return;
-    this.action.setStatus(!braking ? host.phone ? t('Натисніть кнопку або тримайте педаль') : t('Тримайте пробіл або педаль') : state.rearLocked || state.frontLocked ? t('Колеса заблоковано') : t('Усі колеса котяться'));
+    this.action.setStatus(!braking ? host.phone || touchScreen() ? t('Натисніть кнопку або тримайте педаль') : t('Тримайте пробіл або педаль') : state.rearLocked || state.frontLocked ? t('Колеса заблоковано') : t('Усі колеса котяться'));
     this.writeCard();
   }
 

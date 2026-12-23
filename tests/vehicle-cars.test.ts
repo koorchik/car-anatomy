@@ -19,7 +19,7 @@ import { SECTOR_NAMES, sectorName, TYRE_NAMES } from '../src/data/vehicle-names.
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, testTrack } from '../src/lubrication/scenario.ts';
-import { lapTorqueCurve } from '../src/lubrication/torque.ts';
+import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import {
   bodyOf,
   carFrameToCg,
@@ -62,6 +62,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
+import { linksIn } from './source-links-in.ts';
 
 /** The gearbox a car's own Driveline names (src/data/drivelines.ts). */
 const drivelineGearbox = (id: string): string | undefined => {
@@ -132,8 +133,8 @@ describe('car records', () => {
         expect(track).toBeGreaterThan(1.2);
         expect(track).toBeLessThan(1.8);
       }
-      // The slowest is the LuAZ-969M with 40 hp and a flat front.
-      expect(car.published.vmaxKmh).toBeGreaterThanOrEqual(90);
+      // The slowest is the LuAZ-969M with 40 hp and a flat front: 85 km/h in the plant's manual.
+      expect(car.published.vmaxKmh).toBeGreaterThanOrEqual(85);
       expect(car.published.vmaxKmh).toBeLessThan(400);
       if (car.published.zeroTo100S !== null) expect(car.published.zeroTo100S).toBeGreaterThan(2);
       expect(car.years).toMatch(/^\d{4}-(\d{4})?$/);
@@ -146,11 +147,11 @@ describe('car records', () => {
 
     it('names a source and lists only real fields as unverified', () => {
       expect(car.sources.length).toBeGreaterThan(0);
-      for (const url of car.sources) expect(url).toMatch(/^https:\/\//);
+      for (const url of linksIn(car.sources)) expect(url).toMatch(/^https:\/\//);
       expect(new Set(car.unverified).size).toBe(car.unverified.length);
       for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
-      // A missing CG height means the estimate, and an estimate is unverified.
-      if (car.body.cgHeightM === null) expect(car.unverified).toContain('body.cgHeightM');
+      // Only this very car's own measurement of the centre of mass is verified: a factor or a class is an estimate.
+      if (car.body.cgKnown!.method !== 'measured' || car.body.measuredOn) expect(car.unverified).toContain('body.cgHeightM');
       if (car.roadLoad) expect(car.roadLoad.source).not.toBe('');
     });
   });
@@ -158,19 +159,20 @@ describe('car records', () => {
 
 describe('derived models', () => {
   /**
-   * The oil page's cars as its lap saw them before the records existed; stage A1b changed only mass, drag and tyres.
+   * The oil page's cars as its lap saw them before the records existed; stage A1b changed only mass, drag and tyres,
+   * stage F2 the driven shares of the Camaro (GM's 54/46) and the Cayman S (Transport Canada's 46/54).
    * The 911 Carrera T came with stage C1d, from its record.
    */
   const BEFORE: Record<string, Pick<VehicleSpec, 'name' | 'drive' | 'drivenShare' | 'mount'>> = {
-    'v8-cross/camaro-ss-lt1': { name: 'Chevrolet Camaro SS', drive: 'rwd', drivenShare: 0.48, mount: { axis: 'longitudinal', front: 'forward', position: 'front' } },
+    'v8-cross/camaro-ss-lt1': { name: 'Chevrolet Camaro SS', drive: 'rwd', drivenShare: 1 - 0.54, mount: { axis: 'longitudinal', front: 'forward', position: 'front' } },
     b4: { name: 'Subaru WRX STI', drive: 'awd', drivenShare: 1, mount: { axis: 'longitudinal', front: 'forward', position: 'front' } },
     'i4/civic-type-r-k20c1': { name: 'Honda Civic Type R (FK8)', drive: 'fwd', drivenShare: 0.62, mount: { axis: 'transverse', front: 'right', position: 'front' } },
-    'b6/porsche-cayman-981-3-4': { name: 'Porsche Cayman S (981)', drive: 'rwd', drivenShare: 0.55, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
+    'b6/porsche-cayman-981-3-4': { name: 'Porsche Cayman S (981)', drive: 'rwd', drivenShare: 0.54, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
     b6: { name: 'Porsche 911 GT3 (991.2)', drive: 'rwd', drivenShare: 0.61, mount: { axis: 'longitudinal', front: 'rearward', position: 'rear' } },
     'v8-flat/corvette-z06-c8-lt6': { name: 'Chevrolet Corvette Z06 (C8)', drive: 'rwd', drivenShare: 0.6, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
     'b6/porsche-992-carrera-3-0': { name: 'Porsche 911 Carrera T (992)', drive: 'rwd', drivenShare: 0.62, mount: { axis: 'longitudinal', front: 'rearward', position: 'rear' } },
-    // Stage C8c, from its record.
-    'b6/porsche-718-gt4-4-0': { name: 'Porsche 718 Cayman GT4', drive: 'rwd', drivenShare: 0.56, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
+    // Stage C8c, from its record; the weight split is AUTO BILD's.
+    'b6/porsche-718-gt4-4-0-pdk': { name: 'Porsche 718 Cayman GT4', drive: 'rwd', drivenShare: 1 - 0.43, mount: { axis: 'longitudinal', front: 'forward', position: 'mid' } },
   };
 
   it('give the oil page its cars from their records: the same six and those added since, now with driver, road load and tyre radius', () => {
@@ -238,6 +240,8 @@ describe('derived models', () => {
 describe('road load', () => {
   /** The EPA rows as the test car lists print them, copied a second time so a slip in a record's SI shows. */
   const EPA: Record<string, EpaRow> = {
+    'audi-q5-8r': { list: '15tstcar.csv', vehicle: 'DFUB-Q5A', etwLb: 4500, A: 35.969, B: 0.49555, C: 0.020079 },
+    'audi-q5-fy': { list: '21-tstcar-2022-04-15.xlsx', vehicle: 'MA7G-Q5', etwLb: 4500, A: 43.995, B: 0.53907, C: 0.019855 },
     'chevrolet-camaro-ss-gen6': { list: '16tstcar.csv', vehicle: '621GFE2116', etwLb: 4000, A: 36.88, B: 0.5551, C: 0.01826 },
     'chevrolet-corvette-z06-c8': { list: '23-testcar-2024-05-17_0.xlsx', vehicle: '551PYE2173', etwLb: 4000, A: 36.81, B: 0.728, C: 0.01761 },
     'civic-type-r-fk8': { list: '17tstcar-2018-05-30.xlsx', vehicle: 'EHBF1M', etwLb: 3375, A: 34.74, B: 0.2581, C: 0.02216 },
@@ -245,6 +249,7 @@ describe('road load', () => {
     'ford-focus-rs-mk3': { list: '17tstcar-2018-05-30.xlsx', vehicle: 'GDH2-2.3-F-876', etwLb: 3750, A: 29.08, B: 0.345, C: 0.02057 },
     'porsche-911-carrera-t-992': { list: '23-testcar-2024-05-17_0.xlsx', vehicle: 'FE-992-MT-23', etwLb: 3750, A: 41.927, B: 0.58973, C: 0.015162 },
     'porsche-911-gt3-991-2': { list: '18tstcar-2018-10-24.xlsx', vehicle: 'FE-991IIGT3-MT-18', etwLb: 3625, A: 34.396, B: 0.43415, C: 0.016303 },
+    'porsche-macan-95b': { list: '22-testcar-2023-06-13.xlsx', vehicle: 'ECFE-95BII-22', etwLb: 4750, A: 46.243, B: 0.20152, C: 0.026254 },
     'subaru-forester-sj': { list: '14tstcar.csv', vehicle: 'EBF-RE15', etwLb: 3750, A: 34.26, B: 0.129, C: 0.02487 },
     'subaru-wrx-sti-va': { list: '15tstcar.csv', vehicle: 'FBE-UG74', etwLb: 3750, A: 41, B: 0.5674, C: 0.01874 },
     'toyota-gr-supra-a90': { list: '23-testcar-2024-05-17_0.xlsx', vehicle: 'W047372', etwLb: 3750, A: 46.2, B: 0, C: 0.01991 },
@@ -303,7 +308,7 @@ describe('road load', () => {
     } else {
       // The lap's own top speed with this road load is the published one.
       const design = designFromSpec(engineById(car.engine)!);
-      const peak = lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine)?.powerHp ?? null).peakPowerW;
+      const peak = lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine) ?? null).peakPowerW;
       expect(topSpeed(vehicleSpec(car), peak, DRIVELINE.efficiency) * 3.6).toBeCloseTo(car.published.vmaxKmh, 0);
     }
   });
@@ -661,8 +666,11 @@ describe('figures measured on another car', () => {
     '%s: names the measured car, which is not itself, and leaves the figures from it unverified',
     (_id, car) => {
       expect(car.body.measuredOn).not.toBe(car.name);
-      expect(car.body.inertia?.source).toBe('nhtsa');
-      for (const path of ['body.frontShare', 'body.cgHeightM', 'body.inertia']) expect(car.unverified, path).toContain(path);
+      if (car.body.inertia) {
+        expect(car.body.inertia.source).toBe('nhtsa');
+        expect(car.unverified).toContain('body.inertia');
+      }
+      for (const path of ['body.frontShare', 'body.cgHeightM']) expect(car.unverified, path).toContain(path);
     },
   );
 });
@@ -706,10 +714,10 @@ describe("the four-wheel drives' outside sizes (stage V4a)", () => {
     expect(unverified(car.id)).toEqual(['dimensions.groundClearanceM', 'dimensions.profile']);
   });
 
-  it("are, on the GR Yaris, the 2020 car's, with the 2024 facelift's clearance marked", () => {
+  it("are, on the GR Yaris, Toyota (GB)'s brochure of the 2020 car", () => {
     const car = CARS['toyota-gr-yaris']!;
-    expect(car.dimensions).toMatchObject({ lengthM: 3.995, widthM: 1.805, heightM: 1.46, groundClearanceM: 0.124 });
-    expect(unverified(car.id)).toEqual(['dimensions.frontOverhangM', 'dimensions.rearOverhangM', 'dimensions.groundClearanceM', 'dimensions.profile']);
+    expect(car.dimensions).toMatchObject({ lengthM: 3.995, widthM: 1.805, heightM: 1.455, frontOverhangM: 0.83, rearOverhangM: 0.605, groundClearanceM: 0.124 });
+    expect(unverified(car.id)).toEqual(['dimensions.profile']);
   });
 });
 

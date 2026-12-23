@@ -35,6 +35,9 @@ export const ROAD_COLOURS = {
   chequerDark: '#202326',
 } as const;
 
+/** The same road under trodden snow, its paint covered [illustration]. */
+export const SNOW_COLOURS = { asphalt: '#8d9ea9', grass: '#b0bec7', paint: '#8d9ea9' } as const;
+
 /** What a vertex of the road is: its depth layer and how its surface is drawn. */
 export const ROAD_LAYER = { paint: 0, asphalt: 1, grass: 2 } as const;
 export type RoadLayer = keyof typeof ROAD_LAYER;
@@ -43,8 +46,11 @@ export type RoadLayer = keyof typeof ROAD_LAYER;
 const DIM = { solid: 0, xray: 0.5, mechanism: 0.4 } as const;
 /** The fade starts this far beyond the camera's distance to the car, scene units (the car's half length and some). */
 const FADE_FROM = 45;
-/** The push of one layer deeper, in clip space (a few dozen steps of a 24-bit depth buffer). */
-const LAYER_DEPTH = 3e-6;
+/**
+ * The push of one layer deeper, in clip space: a few hundred steps of a 24-bit depth buffer. The grass is a quad a
+ * hundred metres across, and close to the camera its interpolated depth is off by dozens of them.
+ */
+const LAYER_DEPTH = 3e-5;
 
 /**
  * The phone's draws (the plan's 250) and what its check keeps in hand beside the car's own (tests/car-detail: the floor
@@ -160,7 +166,10 @@ export class RoadLook {
   readonly material: THREE.MeshStandardMaterial;
   private readonly grain: THREE.DataTexture;
   private readonly fade = { fogColor: new THREE.Uniform(new THREE.Color('#10262e')), fogNear: new THREE.Uniform(150), fogFar: new THREE.Uniform(300), roadCell: new THREE.Uniform(GRASS_CELL_M) };
+  private readonly fogRgb = { r: 0, g: 0, b: 0 };
   private dim = 0;
+  /** How far the road has come out of the background, 0…1 (setShown). */
+  private shown = 1;
   private readonly background = new THREE.Color('#10262e');
   /** For onBeforeRender, bound once: no closure per frame. */
   private readonly onRender = (_r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void => this.fadeFor(scene, camera);
@@ -200,12 +209,31 @@ export class RoadLook {
       this.background.copy(bg);
       this.applyDim();
     }
-    this.fade.fogColor.value.copy(this.background);
+    // The shader mixes the fog in after the colour space (fog_fragment), so it takes the background as it is shown:
+    // in linear values the horizon came out nearly black.
+    this.background.getRGB(this.fogRgb, THREE.SRGBColorSpace);
+    this.fade.fogColor.value.setRGB(this.fogRgb.r, this.fogRgb.g, this.fogRgb.b, THREE.LinearSRGBColorSpace);
     // The car stands at the scene's origin: the road moves under it.
     const near = camera.position.length() + FADE_FROM;
     const far = (camera as THREE.PerspectiveCamera).far ?? 300;
     this.fade.fogNear.value = near;
     this.fade.fogFar.value = Math.max(near + 40, far * 0.96);
+  }
+
+  /**
+   * Makes the see-through material of something else on this road fade out with it. It loses its opacity: the fog's
+   * colour on a glass leaves a dark shape against the lighter middle of the backdrop. Call before it is first drawn.
+   */
+  fadeToo(material: THREE.Material): void {
+    material.defines = { ...material.defines, USE_FOG: '' };
+    const own = material.onBeforeCompile.bind(material);
+    const key = material.customProgramCacheKey();
+    material.onBeforeCompile = (shader, renderer) => {
+      own(shader, renderer);
+      Object.assign(shader.uniforms, this.fade);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep( fogNear, fogFar, vFogDepth );');
+    };
+    material.customProgramCacheKey = () => `${key}-on-road`;
   }
 
   /** Dimmer in the X-ray and the mechanism: toward the background, so the car's systems stay in front. */
@@ -214,9 +242,17 @@ export class RoadLook {
     this.applyDim();
   }
 
+  /** The road comes out of the background, 0, to its own look, 1: for a road that appears under a car already shown. */
+  setShown(share: number): void {
+    if (share === this.shown) return;
+    this.shown = share;
+    this.applyDim();
+  }
+
   private applyDim(): void {
-    this.material.color.setScalar(1 - this.dim);
-    this.material.emissive.copy(this.background).multiplyScalar(this.dim);
+    const dim = 1 - (1 - this.dim) * this.shown;
+    this.material.color.setScalar(1 - dim);
+    this.material.emissive.copy(this.background).multiplyScalar(dim);
   }
 
   dispose(): void {
@@ -238,10 +274,10 @@ export class RibbonBuilder {
   private readonly colour = new THREE.Color();
   private layer: number = ROAD_LAYER.paint;
 
-  /** A vertex at plan (x, y); returns its index. */
-  vertex(x: number, y: number): number {
+  /** A vertex at plan (x, y), `heightM` over the road; returns its index. */
+  vertex(x: number, y: number, heightM = 0): number {
     const i = this.pos.length / 3;
-    this.pos.push(y * ROAD_UNIT, ROAD_Y, x * ROAD_UNIT);
+    this.pos.push(y * ROAD_UNIT, ROAD_Y + heightM * ROAD_UNIT, x * ROAD_UNIT);
     this.uv.push(y, x);
     this.col.push(this.colour.r, this.colour.g, this.colour.b);
     this.layers.push(this.layer);

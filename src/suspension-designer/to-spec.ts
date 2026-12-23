@@ -15,14 +15,14 @@ import { STEERED_BEAM_TYPICAL, steeredBeam } from '../suspension/templates/steer
 import { barLinkOf, typicalLongitudinal } from '../suspension/templates/typical-chassis.ts';
 import { dampingFromZeta } from '../suspension/forces.ts';
 import { DAMPER_PRESETS } from '../suspension/setup.ts';
-import { tyreVertical } from '../vehicle/tyre-data.ts';
 import { estimateInertia } from '../vehicle/body-estimate.ts';
 import { roadLoadCoeffs } from '../vehicle/road-load.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
 import { CARS } from '../data/cars.ts';
 import { axleOf, isDriven, TYPICAL_RIDE_HZ, type AxleEnd, type ChassisDesign } from './design.ts';
-import { axleGeometry, freeRadiusM, type AxleGeometry } from './geometry.ts';
+import { axleGeometry, axleStiffnessNm, freeRadiusM, tyreSizeOf, type AxleGeometry } from './geometry.ts';
 import { cornerSprungKg, springForRideHz } from './constraints.ts';
+import { publishedLockRad } from './car-steering.ts';
 import { thirdSpringRate } from '../suspension/templates/pushrod.ts';
 
 /** Twisting section of a bar: the track less 0.5 m for the bushes and the frame rails (typical-chassis.ts). */
@@ -31,10 +31,19 @@ const BAR_INSIDE_TRACK_M = 0.5;
  *  damper takes the design's knee and slope. */
 const PRESET_KNEE_MS = 0.1;
 
-/** The inner wheel's steer at full lock, degrees: a typical figure for a road car, an estimate (the knuckle's stops). */
-export const LOCK_INNER_DEG = 38;
+/** Steer at full lock of the wheel that turns more, degrees, of a car whose turning circle is not published: the typical
+ *  compact car then turns in 10.9 m (the middle of the outer tyre), as such cars do. An estimate. */
+export const LOCK_TYPICAL_DEG = 38;
 /** Pitman arm of a box on an independent axle (with a centre link and an idler arm), m: an estimate. */
 export const IDLER_PITMAN_ARM_M = 0.14;
+
+/** The lock of a design, degrees: its own, or the one its car's published turning circle asks for, or the typical. */
+export function lockShown(d: ChassisDesign): number {
+  const own = axleOf(d, 'F').lockDeg;
+  if (own !== null) return own;
+  const published = publishedLockRad(d.car);
+  return published === null ? LOCK_TYPICAL_DEG : (published * 180) / Math.PI;
+}
 
 /** The steering of a design's front axle. A solid one gets the typical linkage with the design's drag link and arms. */
 export function designSteering(d: ChassisDesign, front: ChassisAxleSpec['axle']): ChassisSteering {
@@ -53,7 +62,7 @@ export function designSteering(d: ChassisDesign, front: ChassisAxleSpec['axle'])
       variable: a.variableRatio,
     },
     assist: a.assist,
-    lockInnerRad: (LOCK_INNER_DEG * Math.PI) / 180,
+    lockInnerRad: (lockShown(d) * Math.PI) / 180,
     beam,
   };
 }
@@ -66,11 +75,14 @@ export function ackermannShown(d: ChassisDesign): number {
   return spec.linkage.kind === 'links' ? ackermannArmShare(spec as AxleSpec, d.wheelbaseMm / 1000) : STEERED_BEAM_TYPICAL.ackermann;
 }
 
+/** What an 'auto' control (controls.ts) shows when the design keeps the model's own value. */
+export const autoShown = (d: ChassisDesign, key: string): number => (key === 'lockDegF' ? lockShown(d) : ackermannShown(d));
+
 /** Spring rate along the spring, N/m: the design's, or the typical one for the axle's ride frequency. */
 export function springRateNm(d: ChassisDesign, end: AxleEnd, g: AxleGeometry = axleGeometry(d, end)): number {
   const own = axleOf(d, end).springNmm;
   if (own !== null) return own * 1000;
-  return springForRideHz(cornerSprungKg(d, end), tyreVertical(d.tyre).ktNm, g.mrSpring, TYPICAL_RIDE_HZ[end]);
+  return springForRideHz(cornerSprungKg(d, end), axleStiffnessNm(d, end), g.mrSpring, TYPICAL_RIDE_HZ[end]);
 }
 
 /** Body ride frequency over the axle at design, Hz, from the spring at the wheel (and a pushrod's third spring) in
@@ -79,7 +91,7 @@ export function rideHz(d: ChassisDesign, end: AxleEnd, g: AxleGeometry = axleGeo
   const a = axleOf(d, end);
   const third = a.layout === 'pushrod' ? a.thirdSpringNmm * 1000 : 0;
   const wheel = springRateNm(d, end, g) * g.mrSpring * g.mrSpring + third;
-  const kt = tyreVertical(d.tyre).ktNm;
+  const kt = axleStiffnessNm(d, end);
   return Math.sqrt((wheel * kt) / (wheel + kt) / cornerSprungKg(d, end)) / (2 * Math.PI);
 }
 
@@ -128,12 +140,12 @@ function axleSpec(d: ChassisDesign, end: AxleEnd): ChassisAxleSpec {
           ...barLinkOf(base),
         }
       : null;
-  return { axle, swayBar, unsprungKg: a.unsprungKg, tyreRadiusM: freeRadiusM(a) };
+  return { axle, swayBar, unsprungKg: a.unsprungKg, tyreRadiusM: freeRadiusM(a), tyreSize: tyreSizeOf(a) };
 }
 
 /** Brakes, drive and road load of a design. */
 export function designLongitudinal(d: ChassisDesign): ChassisLongitudinal {
-  const typical = typicalLongitudinal(d.massKg);
+  const typical = typicalLongitudinal(d.massKg, { frontShare: d.frontShare, cgHeightM: d.cgHeightMm / 1000, wheelbaseM: d.wheelbaseMm / 1000 });
   const car = d.car !== null && Object.hasOwn(CARS, d.car) ? CARS[d.car]! : null;
   let roadLoad = typical.roadLoad;
   if (car) {

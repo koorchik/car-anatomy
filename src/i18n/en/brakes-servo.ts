@@ -40,7 +40,7 @@ export const BRAKES_SERVO_EN: Dictionary = {
   'на 100 Н притискання — {n} Н тертя': 'for 100 N of push, {n} N of friction',
   'колодка тримає себе сама': 'the shoe holds itself',
   'майже самоклинення': 'on the verge of locking itself',
-  'понад {n}': 'over {n}',
+  'понад {n}': 'more than {n}',
   'понад {n} %': 'over {n}%',
   'клин': 'locked',
   '+{n} %': '+{n}%',

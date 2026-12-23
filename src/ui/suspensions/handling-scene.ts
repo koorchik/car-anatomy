@@ -22,6 +22,7 @@ import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
+import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { HandlingModel, newHandlingFrame, type HandlingFrame } from '../../scene/suspension/handling-model.ts';
 import type { RollModelOptions } from '../../scene/suspension/roll-model.ts';
@@ -46,6 +47,7 @@ import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../../suspen
 import { designCorner } from '../../suspension-designer/page-cars.ts';
 import { handlingBaseDesign, inertiaSource, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
 import type { TyreChoice } from '../../vehicle/tyre-data.ts';
+import { brakeLinkHtml, showBrakeLink } from './brake-link.ts';
 import { HANDLING_COLORS, HandlingChart, type SteerSeries } from './handling-chart.ts';
 import {
   BRAKE_DECELS_G, chartOf, defaultDriver, DRIVER_RANGES, groundOf, hasDriver, MANOEUVRES, manoeuvreLabel, mooseRunAt, newRun, runDone,
@@ -76,7 +78,7 @@ const signed = (v: number, digits: number): string => (Number(v.toFixed(digits))
 const BAR_CHOICES = ['none', 'factory', 'thick'] as const;
 const barLabel = (c: Exclude<BarChoice, number>): string => ({ none: t('Немає'), factory: t('Заводський'), thick: t('Товстий') })[c];
 const TYRE_CHOICES: readonly TyreChoice[] = ['classic', 'street', 'semi', 'slick'];
-const tyreLabel = (c: TyreChoice): string => ({ street: t('Дорожні'), semi: t('Напівсліки'), slick: t('Сліки'), classic: t('Класичні вузькі') })[c];
+const tyreLabel = (c: TyreChoice): string => (c === 'classic' ? t('Класичні вузькі') : TYRE_NAMES[c]);
 type Camera = 'behind' | 'top';
 const cameraLabel = (c: Camera): string => ({ behind: t('Позаду'), top: t('Зверху') })[c];
 const termLabel = (term: UndersteerTerm): string =>
@@ -101,7 +103,7 @@ interface Edits {
 const factoryEdits = (): Edits => ({ camber: [null, null], toe: [null, null], bars: ['factory', 'factory'], tyre: null, rearSteer: 0 });
 const copyEdits = (e: Edits): Edits => ({ camber: [...e.camber], toe: [...e.toe], bars: [...e.bars], tyre: e.tyre, rearSteer: e.rearSteer });
 
-const slider = (id: string, label: string, min: number, max: number, step: number): string => `<label class="susp-ctl">
+const slider = (id: string, label: string, min: number, max: number, step: number): string => `<label class="susp-ctl" for="${id}">
       <span class="susp-ctl-head"><span>${label}</span><output id="${id}-value" for="${id}"></output></span>
       <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" />
     </label>`;
@@ -145,7 +147,7 @@ const article = (m: Manoeuvre): string => {
   if (m === 'step') {
     return `<h3>${t('Ривок керма')}</h3>
         <p>${t('За ISO 7401 авто їде прямо на 100 км/год, а кермо різко, швидше ніж за 0,15 с від 10 до 90 %, повертають на кут, який після заспокоєння дає 4 м/с² бокового прискорення, і тримають. Водія немає: кермо тримає програма. Стандарт рахує, за скільки від половини ривка рискання доходить до 90 % усталеного (час реакції), коли воно на піку і наскільки пік перевищує усталене значення.')}</p>
-        <p>${t('Короткий час реакції й мале перерегулювання означають авто, яке слухається керма швидко й без розгойдування. Більша недостатня поворотність зазвичай гасить перерегулювання, але й робить відгук млявішим.')}</p>`;
+        <p>${t('Короткий час реакції й мале перерегулювання означають авто, яке слухається керма швидко й без розгойдування. Що більша недостатня поворотність, то менше авто повертає на той самий кут керма, зате швидше входить в усталений поворот і більше перерегульовує. Майже нейтральне авто входить у поворот повільніше й майже без перерегулювання.')}</p>`;
   }
   if (m === 'moose') {
     return `<h3>${t('Лосиний тест')}</h3>
@@ -163,6 +165,7 @@ export const handlingPanelHtml = (): string => `<section class="susp-handling-co
       ${segmented('susp-handling-manoeuvre', t('Маневр'), MANOEUVRES.map((m) => [m, manoeuvreLabel(m)]))}
       <p class="susp-caption" id="susp-handling-car"></p>
       <p class="susp-caption" id="susp-handling-result"></p>
+      ${brakeLinkHtml('susp-handling-brakes')}
       <div class="susp-handling-breakdown" id="susp-handling-breakdown"></div>
       <dl class="susp-numbers susp-handling-numbers-phone" id="susp-handling-numbers-phone"></dl>
       <div id="susp-handling-decel-box">
@@ -193,7 +196,7 @@ export const handlingPanelHtml = (): string => `<section class="susp-handling-co
         <button type="button" class="btn" id="susp-handling-drv-reset">${t('Типовий водій')}</button>
       </div>
       <p class="susp-note">${t('Модель: кузов на чотирьох колесах, рух площиною й обертання коліс, шина Magic Formula. Привід — проста заглушка: однаковий момент на ведучі колеса, як у відкритого диференціала. Податливість ілюстративна: кожне переднє колесо повертає з повороту на {deg}° на кілоньютон бічної сили, ззаду — ні; число підібране так, щоб її частка в недостатній поворотності типового авто сторінки Макферсона була такою, як в авто 1 GM do Brasil.', { deg: fmt(COMPLIANCE_ILLUSTRATIVE.steerPerN[0] * 1000 * DEG, 2) })}</p>
-      <p class="susp-note">${t('Дорожня шина має μ 1,0, а його взято зі скідпедів цілих авто, де перенесення ваги вже враховане. Модель на чотирьох колесах рахує це перенесення ще раз, тож її межа приблизно на десяту нижча за тести журналів. Порівнюй авто й налаштування між собою, а не з журналом.')}</p>
+      <p class="susp-note">${t('Шину взято таку, щоб типове авто з перенесенням ваги тримало μ шини, для дорожньої — 1,0. Але частина зчеплення тут іде на те, щоб тягти авто по колу проти опору шин, тож межа здебільшого на 10–20 % нижча за оцінку конструктора. З тестами журналів вона розходиться від кількох відсотків до чверті: дорожня шина моделі звичайна, а спортивні авто продають на липкіших. Порівнюй авто й налаштування між собою, а не з журналом.')}</p>
     </section>`;
 
 /** The manoeuvre's article (filled for the one chosen), in the panel's tab about the suspension. */
@@ -207,6 +210,8 @@ export interface HandlingHost {
   camera(view: Camera): void;
   timeFactor(): number;
   frozen(): boolean;
+  /** Whether the visitor asks for less motion (TimeControl.calm): the manoeuvre waits for its start and plays once. */
+  calm(): boolean;
   clock(seconds: number | null): void;
 }
 
@@ -358,6 +363,7 @@ export class HandlingScene {
     this.dirty = true;
     this.modelKey = '';
     this.editedAt = -Infinity;
+    if (this.host.calm()) this.setPaused(true);
     this.apply();
   }
 
@@ -559,6 +565,7 @@ export class HandlingScene {
     this.writeControls(design);
     this.writeLegend();
     this.$('susp-handling-car').textContent = this.carLine(built);
+    showBrakeLink(this.$<HTMLAnchorElement>('susp-handling-brakes'), 'handling', built.carId);
     this.$('susp-handling-article').innerHTML = article(this.manoeuvre);
     this.writeBreakdown(true);
     this.writeAge = Infinity;
@@ -792,8 +799,10 @@ export class HandlingScene {
     // Played no further than computed; past the end the last moment holds, then the run starts over.
     const seconds = secondsOf(run);
     const done = runDone(run);
-    if (done && this.tau > seconds + HOLD_S) this.tau = 0;
-    else if (!done) this.tau = Math.min(this.tau, seconds);
+    if (done && this.tau > seconds + HOLD_S) {
+      this.tau = 0;
+      if (this.host.calm()) this.setPaused(true);
+    } else if (!done) this.tau = Math.min(this.tau, seconds);
     const s = sampleSkidpad(traceOf(run), this.tau, this.sample);
     this.frameOf(s, this.steering, this.drawn);
     let ghost: HandlingFrame | null = null;

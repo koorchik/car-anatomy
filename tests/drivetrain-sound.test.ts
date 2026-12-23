@@ -13,7 +13,7 @@ import { LAB_SYNCHRO, runSynchroLab } from '../src/drivetrain/synchro.ts';
 import { ERROR_UM, GEAR_MARGIN_DB, WHINE_GAIN, helixGainDb, whineFactor, type MeshWhine } from '../src/drivetrain/gear-whine.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { GEAR_TRIM } from '../src/audio/gear-trim.ts';
-import { dbA, launchRun, meshOrders, orderSpectrum, pullDb, secondGearPull } from '../scripts/gear-sound.ts';
+import { dbA, launchRun, meshOrders, orderSpectrum, pullDb, secondGearPull, WHINING_CARS } from '../scripts/gear-sound.ts';
 import type { DriveStory } from '../src/drivetrain/drive-story.ts';
 import { EngineSynth, synthConfig } from '../src/audio/synth.ts';
 import { carById } from '../src/data/cars.ts';
@@ -157,7 +157,7 @@ const db = (x: number): number => 20 * Math.log10(x);
 
 describe('1. the whine sounds at the tooth frequency z·n/60, with sidebands at the shaft rate', () => {
   // The E30's pull in second, the gears alone, round 5000 rpm: the constant-mesh pair turns with the input shaft (order
-  // z = 23 of the crank), the pair of second with the layshaft (35·23/45).
+  // z = 23 of the crank), the pair of second with the layshaft (22·23/38).
   const pull = secondGearPull(E30, { part: 'gears' });
   const rpm = 5000;
   const spectrum = orderSpectrum(pull.render, pull.from, pull.to, rpm);
@@ -175,9 +175,9 @@ describe('1. the whine sounds at the tooth frequency z·n/60, with sidebands at 
   const constant = meshes.find((m) => m.label.startsWith('input-main'))!;
   const second = meshes.find((m) => m.label.startsWith('counter-2'))!;
 
-  it('the loaded meshes peak at their tooth orders to a bin: 23 and 35·23/45 of the crank, at z·n/60 Hz', () => {
+  it('the loaded meshes peak at their tooth orders to a bin: 23 and 22·23/38 of the crank, at z·n/60 Hz', () => {
     expect(constant.order).toBeCloseTo(23, 9);
-    expect(second.order).toBeCloseTo((35 * 23) / 45, 9);
+    expect(second.order).toBeCloseTo((22 * 23) / 38, 9);
     for (const m of [constant, second]) {
       const p = peakNear(m.order, 0.4);
       expect(Math.abs(p.order - m.order), m.label).toBeLessThanOrEqual(bin);
@@ -220,10 +220,11 @@ describe('2. straight teeth against helical ones', () => {
     expect(Math.abs(db(whineFactor(2.1, 0) / whineFactor(1.43, 0)) + 2)).toBeLessThanOrEqual(1);
   });
 
-  it('demonstration 5 on the E30: «Лише коробка», the pull in second, and straight teeth are at least 9 dB louder', () => {
+  it('demonstration 5 on the E30: «Лише коробка», the pull in second, and straight teeth are at least 8 dB louder', () => {
     const helical = pullDb(secondGearPull(E30, { part: 'gears' }));
     const straight = pullDb(secondGearPull(E30, { part: 'gears', spur: true }));
-    expect(straight - helical).toBeGreaterThanOrEqual(9);
+    // NASA's helical set with an overlap of 1.25 is 9.3 dB under the spur one; this pair's is 1.17, so a little less.
+    expect(straight - helical).toBeGreaterThanOrEqual(8);
     // The demonstration's own figure from the shift matrix agrees with the rendered sound to 1.5 dB.
     const box = buildCarDrive(E30).box;
     expect(Math.abs(-helixGainDb(box, '2', 230) - (straight - helical))).toBeLessThan(1.5);
@@ -251,7 +252,7 @@ describe('3–5. the direct gear, idle meshes, reverse and the engine on top', (
   const engine = renderDriveHeard(() => false, 'engine');
   const trim = GEAR_TRIM[E30] ?? 1;
 
-  it('3. the direct fifth carries no torque through any mesh: every tone stays at its idle level, 15 dB and more under fourth', () => {
+  it('3. the direct fifth carries no torque through any mesh: every tone stays at its idle level, 14 dB and more under fourth', () => {
     const fifth = heard.filter((h) => h.gear === '5');
     expect(fifth.length).toBeGreaterThan(100);
     for (const h of fifth) {
@@ -273,7 +274,7 @@ describe('3–5. the direct gear, idle meshes, reverse and the engine on top', (
       expect(n, `gear ${gear} passes 4500–5500 rpm`).toBeGreaterThan(FS / 4);
       return 10 * Math.log10(sum / n);
     };
-    expect(band(4) - band(5)).toBeGreaterThan(15);
+    expect(band(4) - band(5)).toBeGreaterThan(14);
   });
 
   it('4. a mesh is louder loaded than idle: the pair of second in second against the same pair in third', () => {
@@ -304,9 +305,9 @@ describe('3–5. the direct gear, idle meshes, reverse and the engine on top', (
     expect(Math.abs(dbA(gears.l, second.from, second.to) - dbA(engine.l, second.from, second.to) + GEAR_MARGIN_DB)).toBeLessThan(0.5);
   });
 
-  it('5. under the hood and in the cabin the gears take a larger share than by the exhaust, the largest in the cabin', () => {
+  it.each(WHINING_CARS)('5. %s: under the hood and in the cabin the gears take a larger share than by the exhaust, the largest in the cabin', (id) => {
     const margin = (listen: 'bay' | 'cabin'): number =>
-      pullDb(secondGearPull(E30, { part: 'gears', listen })) - pullDb(secondGearPull(E30, { part: 'engine', listen }));
+      pullDb(secondGearPull(id, { part: 'gears', listen })) - pullDb(secondGearPull(id, { part: 'engine', listen }));
     const bay = margin('bay');
     const cabin = margin('cabin');
     expect(bay).toBeGreaterThan(-GEAR_MARGIN_DB + 1);

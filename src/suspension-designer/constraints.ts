@@ -11,15 +11,17 @@
 // reason with a code (LimitReason), and the page words it.
 
 import { CARS } from '../data/cars.ts';
-import { tyreVertical } from '../vehicle/tyre-data.ts';
+import { CROSS_PLY_ASPECT } from '../vehicle/tyre-size.ts';
+import { RIM_CLEARANCE_M } from '../suspension/templates/tyre-height.ts';
 import {
   AXLE_KEYS, BOX_GEARS, CAR_KEYS, DAMPER_CHOICES, DAMPER_KINDS, DRIVES, FRONT_LAYOUTS, KNUCKLES, REAR_LAYOUTS, STRUT_DAMPERS,
   SOLID_LATERALS, SOLID_LINKS, SPRING_KINDS, STEERING_ASSISTS, STEERING_GEARS, TYRES,
   axleOf, isDriven, withAxle, type AxleEnd, type AxleKey, type AxleParams, type ChassisDesign,
   type DesignLayout,
 } from './design.ts';
-import { DEFAULT_CHASSIS, layoutDefaults, typicalAxle } from './defaults.ts';
-import { axleGeometryOf, rimRadiusM, wheelCentreZM, type AxleGeometry } from './geometry.ts';
+import { DEFAULT_CHASSIS, typicalAxle } from './defaults.ts';
+import { axleGeometryOf, axleStiffnessNm, rimRadiusM, wheelCentreZM, type AxleGeometry } from './geometry.ts';
+import { typicalGeometryOn, type TyreFields } from './tyre-fit.ts';
 
 /** Why a limit sits where it does when another parameter (or the model) sets it. */
 export type LimitReason =
@@ -37,6 +39,8 @@ export type LimitReason =
   | 'halfshaft'
   /** A spring that gives the body 0.6–6 Hz over its corners. */
   | 'ride-frequency'
+  /** A spring so stiff at the wheel that the body rides on the tyre, not on it. */
+  | 'tyre-rate'
   /** Unsprung corners light enough for the car to stand on its springs. */
   | 'unsprung'
   /** A swing axle has no adjuster: its wheel stays square to the shaft. */
@@ -66,7 +70,7 @@ const fixed = (min: number, max: number): Range => ({ min, max });
 /** Room kept beside the car's centre line for a subframe and a differential, from the wheel centre inward, mm. */
 const SUBFRAME_MM = 200;
 /** Clearance of a ball joint inside the rim, mm, and the least it sits above or below the hub. */
-const RIM_CLEARANCE_MM = 25;
+const RIM_CLEARANCE_MM = RIM_CLEARANCE_M * 1000;
 const BALL_FROM_HUB_MM = 40;
 /** Lowest a body pivot may hang above the road, mm. */
 const GROUND_CLEARANCE_MM = 50;
@@ -80,6 +84,9 @@ const TYRE_MAX_MM = 850;
 const UNSPRUNG_SHARE = 0.06;
 /** Body ride frequencies a spring may give over its corner, Hz (plan). */
 const RIDE_HZ: readonly [number, number] = [0.6, 6];
+/** The stiffest spring the panel offers, as the ride rate (spring and tyre in series) over the tyre's own: the spring is
+ *  then 2.3 times as stiff at the wheel as the tyre, and a stiffer one changes the ride by less and less (ours). */
+const STIFFEST_OF_TYRE = 0.7;
 
 export const CAR_RANGES: Record<CarNumericKey, Range> = {
   massKg: fixed(500, 3500),
@@ -98,20 +105,24 @@ export const cornerSprungKg = (d: ChassisDesign, end: AxleEnd): number =>
 /**
  * Spring rate along the spring (N/m) that gives the body `hz` over the corner, with the tyre in series:
  * k_ride = m·(2πf)², k_wheel = k_ride·k_t/(k_t − k_ride), k = k_wheel/mr². A ride rate near the tyre's own is out of
- * reach; it is held at 0.9 k_t.
+ * reach; it is held at `ofTyre` k_t.
  */
-export function springForRideHz(sprungKg: number, kt: number, mrSpring: number, hz: number): number {
-  const ride = Math.min(sprungKg * (2 * Math.PI * hz) ** 2, 0.9 * kt);
+export function springForRideHz(sprungKg: number, kt: number, mrSpring: number, hz: number, ofTyre = 0.9): number {
+  const ride = Math.min(sprungKg * (2 * Math.PI * hz) ** 2, ofTyre * kt);
   return (ride * kt) / (kt - ride) / (mrSpring * mrSpring);
 }
 
 /** Limits of a spring on an axle whose geometry is built. */
-function springRange(d: ChassisDesign, end: AxleEnd, g: AxleGeometry | Error): Range {
+function springRange(d: ChassisDesign, end: AxleEnd, g: AxleGeometry | Error, own: number | null): Range {
   if (g instanceof Error) return fixed(5, 500);
   const m = cornerSprungKg(d, end);
-  const kt = tyreVertical(d.tyre).ktNm;
+  const kt = axleStiffnessNm(d, end);
   const at = (hz: number): number => Math.round(springForRideHz(m, kt, g.mrSpring, hz)) / 1000;
-  return { min: at(RIDE_HZ[0]), max: at(RIDE_HZ[1]), minWhy: 'ride-frequency', maxWhy: 'ride-frequency' };
+  const hardest = at(RIDE_HZ[1]);
+  const useful = Math.round(springForRideHz(m, kt, g.mrSpring, RIDE_HZ[1], STIFFEST_OF_TYRE)) / 1000;
+  // A link made when the range ran further keeps its spring: the slider then ends at that rate.
+  const max = Math.max(useful, Math.min(hardest, own ?? 0));
+  return { min: at(RIDE_HZ[0]), max, minWhy: 'ride-frequency', maxWhy: useful < hardest ? 'tyre-rate' : 'ride-frequency' };
 }
 
 /** Limits of one axle parameter, given the others (`a` is the axle of `d` at `end`, when the caller has it). */
@@ -124,14 +135,16 @@ export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a
     case 'trackMm':
       return fixed(1100, 1900);
     case 'tyreWidthMm':
-      return fixed(135, 355);
+      // From the 4.00-18 of a car of the 1920s.
+      return fixed(100, 355);
     case 'rimIn':
       return fixed(13, 22);
     case 'tyreAspect': {
       const pct = (outer: number): number => ((outer - a.rimIn * 25.4) / (2 * a.tyreWidthMm)) * 100;
       const min = Math.max(25, pct(TYRE_MIN_MM));
-      const max = Math.min(85, pct(TYRE_MAX_MM));
-      return { min, max, minWhy: min > 25 ? 'tyre-size' : undefined, maxWhy: max < 85 ? 'tyre-size' : undefined };
+      // A cross-ply tyre stands almost as tall as it is wide.
+      const max = Math.min(CROSS_PLY_ASPECT, pct(TYRE_MAX_MM));
+      return { min, max, minWhy: min > 25 ? 'tyre-size' : undefined, maxWhy: max < CROSS_PLY_ASPECT ? 'tyre-size' : undefined };
     }
     case 'kingpinOffsetMm':
       return fixed(5, 60);
@@ -161,6 +174,8 @@ export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a
     }
     case 'svAngleDeg':
       return fixed(-5, 20);
+    case 'tieRodZMm':
+      return fixed(80, 700);
     case 'tieRodDzMm':
       return fixed(-40, 40);
     case 'sweepDeg':
@@ -213,7 +228,7 @@ export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a
     case 'toeDeg':
       return a.layout === 'swing-axle' ? { min: 0, max: 0, minWhy: 'no-adjuster', maxWhy: 'no-adjuster' } : fixed(-0.6, 0.6);
     case 'springNmm':
-      return springRange(d, end, axleGeometryOf(a, end, d.drive, d.wheelbaseMm));
+      return springRange(d, end, axleGeometryOf(a, end, d.drive, d.wheelbaseMm), a.springNmm);
     case 'damperCompression':
       return fixed(100, 30000);
     case 'damperRebound':
@@ -245,6 +260,9 @@ export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a
       return fixed(0.6, 1.8);
     case 'ackermann':
       return fixed(-0.5, 1.5);
+    // From a race car's rack to a London taxi's knuckles; the linkage may stop short of it (steering.ts lock).
+    case 'lockDeg':
+      return fixed(15, 55);
     case 'dragLinkDeg':
       return { min: -25, max: 25, minWhy: 'drag-link', maxWhy: 'drag-link' };
   }
@@ -263,7 +281,7 @@ export function paramRange(d: ChassisDesign, key: NumericKey): Range {
 /** Axle parameters in the order resolveChassis clamps them: each limit reads only parameters before it. */
 const CLAMP_ORDER = [
   'trackMm', 'tyreWidthMm', 'rimIn', 'tyreAspect', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm',
-  'upperArmMm', 'upperAngleDeg', 'lowerBallZMm', 'upperBallZMm', 'lowerPivotZMm', 'svAngleDeg', 'tieRodDzMm',
+  'upperArmMm', 'upperAngleDeg', 'lowerBallZMm', 'upperBallZMm', 'lowerPivotZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm',
   'sweepDeg', 'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm',
   'beamBushDzMm', 'beamTorsionNmRad', 'rockerRatio', 'rockerProgressionDeg', 'thirdSpringNmm', 'lowerLinkMm',
   'upperLinkMm', 'linkAngleDeg', 'upperLinkAngleDeg', 'lateralZMm',
@@ -313,8 +331,17 @@ function typed(input: unknown): ChassisDesign {
     out[k('assist')] = oneOf(STEERING_ASSISTS, own(src, k('assist')), DEFAULT_CHASSIS.assistF);
     const ackermann = own(src, k('ackermann'));
     out[k('ackermann')] = isNumber(ackermann) ? ackermann : null;
+    const lock = own(src, k('lockDeg'));
+    out[k('lockDeg')] = isNumber(lock) ? lock : null;
   }
   return out as unknown as ChassisDesign;
+}
+
+/** The tyre fields of an axle inside their limits, in the order resolveChassis clamps them. */
+export function clampTyre(d: ChassisDesign, end: AxleEnd, tyre: TyreFields): TyreFields {
+  const a = { ...axleOf(d, end), tyreWidthMm: tyre.tyreWidthMm, tyreAspect: tyre.tyreAspect, rimIn: tyre.rimIn };
+  for (const key of ['tyreWidthMm', 'rimIn', 'tyreAspect'] as const) a[key] = clamp(a[key], axleRange(d, end, key, a));
+  return { tyreWidthMm: a.tyreWidthMm, tyreAspect: a.tyreAspect, rimIn: a.rimIn };
 }
 
 /** The axle's numbers clamped in CLAMP_ORDER (the spring is left for later). */
@@ -335,10 +362,12 @@ function clampAxle(d: ChassisDesign, end: AxleEnd): ChassisDesign {
       changed = true;
     }
   }
-  if (a.ackermann !== null) {
-    const v = clamp(a.ackermann, axleRange(d, end, 'ackermann', a));
-    if (v !== a.ackermann) {
-      patch.ackermann = v;
+  for (const key of ['ackermann', 'lockDeg'] as const) {
+    const own = a[key];
+    if (own === null) continue;
+    const v = clamp(own, axleRange(d, end, key, a));
+    if (v !== own) {
+      patch[key] = v;
       changed = true;
     }
   }
@@ -352,11 +381,11 @@ function buildable(d: ChassisDesign, end: AxleEnd): ChassisDesign {
   let out = clampAxle(d, end);
   if (builds(out)) return out;
   const layout = axleOf(out, end).layout;
-  const { unsprungKg: _unsprung, ...geometry } = layoutDefaults(layout, end);
-  out = clampAxle(withAxle(out, end, geometry), end);
+  out = clampAxle(withAxle(out, end, typicalGeometryOn(layout, end, axleOf(out, end))), end);
   if (builds(out)) return out;
   const typical = typicalAxle(layout, end);
-  out = clampAxle(withAxle(out, end, { trackMm: typical.trackMm, tyreWidthMm: typical.tyreWidthMm, tyreAspect: typical.tyreAspect, rimIn: typical.rimIn }), end);
+  const { tyreWidthMm, tyreAspect, rimIn, trackMm } = typical;
+  out = clampAxle(withAxle(out, end, { trackMm, tyreWidthMm, tyreAspect, rimIn, ...typicalGeometryOn(layout, end, typical) }), end);
   if (builds(out)) return out;
   const fallback = end === 'F' ? 'macpherson' : isDriven(out.drive, 'R') ? 'multilink' : 'twist-beam';
   out = clampAxle(withAxle(out, end, typicalAxle(fallback, end)), end);

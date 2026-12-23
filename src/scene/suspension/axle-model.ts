@@ -42,6 +42,8 @@ export interface AxleFrame {
    * onto the road where it is.
    */
   roadLift?: [number, number];
+  /** Where the left and right wheels stand along the road their corners were given (CornerModel.setRoad), m; 0 when left out. */
+  roadX?: [number, number];
 }
 
 export const axleFrame = (): AxleFrame => ({ travel: [0, 0], rack: 0, spin: [0, 0] });
@@ -74,6 +76,8 @@ export interface IndependentAxleOptions {
   antiRollBar: boolean;
   /** A stripe along the bar that shows its twist (the roll scene); left off elsewhere, where the bar is just a part. */
   barStripe?: boolean;
+  /** The car's own brakes on this axle (CornerModelOptions.brake). */
+  brake?: CornerModelOptions['brake'];
 }
 
 const X = new THREE.Vector3(1, 0, 0);
@@ -281,7 +285,7 @@ export class IndependentAxleModel implements AxleModel {
     this.which = options.which;
     const space = options.which;
     const key = (k: string): string => spacedKey(k, space);
-    const cornerOptions: CornerModelOptions = { road: false, bodyPieces: false, rackEnd: false, partSpace: space, ...(options.wheel ? { wheel: options.wheel } : {}) };
+    const cornerOptions: CornerModelOptions = { road: false, bodyPieces: false, rackEnd: false, partSpace: space, ...(options.wheel ? { wheel: options.wheel } : {}), ...(options.brake ? { brake: options.brake } : {}) };
     this.left = new CornerModel(options.corner, null, cornerOptions);
     this.right = new CornerModel(options.corner, null, cornerOptions);
     for (const c of [this.left, this.right]) c.setOverlays({ forces: false, laser: false });
@@ -603,6 +607,11 @@ export class IndependentAxleModel implements AxleModel {
         lift[0] = frame.roadLift[0];
         lift[1] = frame.roadLift[1];
       } else this.frame.roadLift = undefined;
+      if (frame.roadX) {
+        const at = (this.frame.roadX ??= [0, 0]);
+        at[0] = frame.roadX[0];
+        at[1] = frame.roadX[1];
+      } else this.frame.roadX = undefined;
     }
     const f = this.frame;
     // The right corner is the left one mirrored: the rack moving left moves its inner joint inboard.
@@ -612,6 +621,7 @@ export class IndependentAxleModel implements AxleModel {
       cf.rack = i === 0 ? f.rack : -f.rack;
       cf.spin = f.spin[i]!;
       cf.roadLift = f.roadLift?.[i] ?? 0;
+      cf.roadX = f.roadX?.[i] ?? 0;
       cf.bodyZ = 0;
       (i === 0 ? this.left : this.right).update(cf);
     }

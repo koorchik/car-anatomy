@@ -1,4 +1,4 @@
-// Where the scene 'Regeneration' gets its records: a worker works them out (src/brakes/runs/blend-worker.ts). The scene
+// Where the scene 'Regeneration' gets its records: a worker works them out (src/data/brake-blend-worker.ts). The scene
 // says each time which it wants, the most wanted first: what it no longer wants is dropped, what it has seen is kept.
 // Where a worker cannot start, the same runs go on the page's thread in portions, in a chunk of their own after the
 // dictionaries their modules name.
@@ -78,7 +78,7 @@ export class RegenRuns {
 
   private start(): Worker | null {
     try {
-      const worker = new Worker(new URL('../../brakes/runs/blend-worker.ts', import.meta.url), { type: 'module' });
+      const worker = new Worker(new URL('../../data/brake-blend-worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = ({ data }: MessageEvent<RunAnswer<BlendRecord>>) => {
         const key = [...this.pending].find(([, p]) => p.id === data.id)?.[0];
         if (key === undefined) return;

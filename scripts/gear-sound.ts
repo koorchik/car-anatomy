@@ -3,6 +3,7 @@
 // are A-weighted, as SMT's masking margin is. The gear
 // calibration (calibrate-gears.ts), the gear orders (orders.ts --gears) and the sound's tests use it.
 
+import { aWeighted } from '../src/audio/a-weight.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { AWD_CARS } from '../src/data/awd-cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
@@ -59,45 +60,8 @@ export function secondGearPull(carId: string, hear: PullHearing): Pull {
   return { render, from: Math.round(first.tLocked * FS), to: Math.round(second.t * FS) };
 }
 
-/**
- * A-weighting (IEC 61672): the ear's sensitivity, k·s⁴/((s + ω₁)²(s + ω₂)(s + ω₃)(s + ω₄)²) with poles at 20.6,
- * 107.7, 737.9 and 12194 Hz, as first-order sections by the bilinear transform, 0 dB at 1 kHz. SMT's masking margin is
- * in dBA (research §18.1), and an engine's energy sits low where the ear hears little.
- */
-export function aWeighted(x: Float32Array, from = 0, to = x.length): Float32Array {
-  const poles = [20.6, 20.6, 107.7, 737.9];
-  const lows = [12194, 12194];
-  const k = 2 * FS;
-  const out = x.slice(from, to);
-  const section = (hz: number, high: boolean): void => {
-    const w = 2 * Math.PI * hz;
-    // H(s) = s/(s + w) or w/(s + w), s = k(1 − z⁻¹)/(1 + z⁻¹).
-    const b0 = (high ? k : w) / (k + w);
-    const b1 = high ? -b0 : b0;
-    const a1 = (w - k) / (k + w);
-    let x1 = 0;
-    let y1 = 0;
-    for (let i = 0; i < out.length; i++) {
-      const xi = out[i]!;
-      const y = b0 * xi + b1 * x1 - a1 * y1;
-      x1 = xi;
-      y1 = y;
-      out[i] = y;
-    }
-  };
-  for (const hz of poles) section(hz, true);
-  for (const hz of lows) section(hz, false);
-  // The analogue response at 1 kHz, to bring it to 0 dB there.
-  const w = 2 * Math.PI * 1000;
-  let gain = 1;
-  for (const hz of poles) gain *= w / Math.hypot(w, 2 * Math.PI * hz);
-  for (const hz of lows) gain *= (2 * Math.PI * hz) / Math.hypot(w, 2 * Math.PI * hz);
-  for (let i = 0; i < out.length; i++) out[i] = out[i]! / gain;
-  return out;
-}
-
 /** A-weighted level of a stretch of a signal, dB. */
-export const dbA = (x: Float32Array, from = 0, to = x.length): number => rmsDb(aWeighted(x, Math.max(0, from - FS / 2), to), Math.min(from, FS / 2));
+export const dbA = (x: Float32Array, from = 0, to = x.length): number => rmsDb(aWeighted(x.subarray(Math.max(0, from - FS / 2), to), FS), Math.min(from, FS / 2));
 
 /** A-weighted level of the pull in second, dB, both channels. */
 export const pullDb = (p: Pull): number => (dbA(p.render.l, p.from, p.to) + dbA(p.render.r, p.from, p.to)) / 2;

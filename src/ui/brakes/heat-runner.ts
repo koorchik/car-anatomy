@@ -1,4 +1,4 @@
-// Where the scene 'Heat' gets its runs: a worker works them out (src/brakes/runs/heat-worker.ts) and the answers are kept
+// Where the scene 'Heat' gets its runs: a worker works them out (src/data/brake-heat-worker.ts) and the answers are kept
 // by the request itself, so a pad seen before costs nothing. A request that a later one has replaced is dropped unfinished.
 // The beginning of a long run comes first (`part`), so that the first lap plays while the others are worked out. Where a
 // worker cannot start, the same run goes on the page's thread in portions, in a chunk of its own.
@@ -93,7 +93,7 @@ export class HeatRunner {
   private start(): Worker | null {
     if (this.worker !== undefined) return this.worker;
     try {
-      const worker = new Worker(new URL('../../brakes/runs/heat-worker.ts', import.meta.url), { type: 'module' });
+      const worker = new Worker(new URL('../../data/brake-heat-worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = ({ data }: MessageEvent<RunAnswer<HeatRecord>>) => {
         const job = [...this.jobs.values()].find((j) => j.id === data.id);
         if (!job) return;

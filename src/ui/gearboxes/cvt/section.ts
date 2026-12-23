@@ -1,12 +1,12 @@
 // The CVT's page (stage K14): `#/gearboxes/cvt`, the Subaru Lineartronic TR580 of the Forester SJ 2.5i. The page
-// replays a standing start at full throttle that the model computes ahead (src/drivetrain/cvt-runs.ts: the real
+// replays a standing start, at full throttle or in eco at half throttle into a cruise, that the model computes ahead (src/drivetrain/cvt-runs.ts: the real
 // engine on the torque converter, the variator, all-wheel drive, the tyres and the EPA road load), in slices of a few
 // milliseconds between frames (a timer pump, so a slow renderer does not slow the computing), faster than it plays. The 3D turns the pulleys, moves the sheaves and runs the chain from the run's samples;
 // the right panel has the mode (eco, sport, 7 steps), the chart and the variator's figures, the left the article.
-// Demonstration 12 (`?demo=belt`) adds the caption that follows the run's phase.
+// Demonstration 12 (`?demo=belt`) plays the sport run and the eco one with the caption that follows the run's phase.
 //
 // Time: real time or the shell's slow-down; the sound, once the ignition is on, is the engine at the run's revs and
-// full load, so it is always the real one (decision 8 of the gearbox plan).
+// load, so it is always the real one (decision 8 of the gearbox plan).
 
 import type { Drive } from '../../../audio/drive.ts';
 import { carById } from '../../../data/cars.ts';
@@ -35,7 +35,7 @@ import { figuresAction, gearboxSubHtml, ownPageFrame } from '../page-frame.ts';
 import { demoTitle } from '../demo-card.ts';
 import { cvtArticleHtml } from './article.ts';
 import { chartSvg } from './chart.ts';
-import { caption, cvtPhase } from './demo.ts';
+import { caption, cvtPhase, DEMO_MODES, ECO_CRUISE_KMH, ECO_PEDAL } from './demo.ts';
 import { dashHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
@@ -52,7 +52,7 @@ const HOME: [number, number, number] = [-0.55, 0.75, 0.75];
 const DEMO_ID = 'belt';
 const FIT = 1.05;
 const FIT_PHONE = 1.1;
-/** The run: on the brake, then full throttle for this long; one sample every SAMPLE_S. */
+/** The run: on the brake, then on the throttle for this long; one sample every SAMPLE_S. */
 const RUN_S = 30;
 const HOLD_S = 1;
 const SAMPLE_S = 0.02;
@@ -61,11 +61,6 @@ const COMPUTE_SLICE_S = 0.02;
 const COMPUTE_MS = 8;
 /** The slow-down's factors and the one the page opens with. */
 const SLOWDOWN = [0.5, 0.25, 0.1] as const;
-/**
- * The pedal of the eco run: half way down. A floored pedal asks for all the power, which eco gives at the same revs
- * as sport, so the eco run would only repeat the sport one.
- */
-const ECO_PEDAL = 0.5;
 /** How long the end of the run stays before it plays again by itself, s. */
 const END_PAUSE_S = 3;
 
@@ -95,11 +90,11 @@ export class CvtSection implements Section {
   /** Time shown, s from the start (negative on the brake). */
   private at = -HOLD_S;
   private endWait = 0;
+  /** With reduced motion the run stands at its start until the visitor plays it. */
+  private waiting = false;
   private demo = false;
   private explode = 0;
   private glow = true;
-  private volume = 0.8;
-  private muted = false;
   private engineOn = false;
   private homedFor: FreezeOptions | null = null;
   private low = 0;
@@ -145,18 +140,8 @@ export class CvtSection implements Section {
     this.tacho = new Tacho();
     this.el('gbc-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new EngineColumn(this.el('gbc-action'), {
-      primary: () => void this.toggleIgnition(),
-      mute: (muted) => {
-        this.muted = muted;
-        this.syncSound();
-      },
-      volume: (value) => {
-        this.volume = value;
-        this.muted = value === 0;
-        this.syncSound();
-      },
-    });
+    this.ignition = new EngineColumn(this.el('gbc-action'), { primary: () => void this.toggleIgnition() }, 'sound');
+    this.ignition.follow(ctx.audio.level);
     // The gas asks for the standing start again, a silent engine starting first; S and M as on every page with sound.
     ctx.keys.bind(
       KEY_CONTEXT,
@@ -175,6 +160,7 @@ export class CvtSection implements Section {
     // and the scale bar stand above it through --tools-h, as on the other gearbox pages.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
     this.startRun();
+    this.waiting = ctx.time.calm;
     this.showPage();
     this.present();
   }
@@ -196,17 +182,20 @@ export class CvtSection implements Section {
   /** What the page says of itself in the shared TitleBlock: its name and line and its demonstration. */
   private showTitle(): void {
     if (this.away) return;
-    // One step whose words follow the run's phase (caption, demo.ts); Again plays the run from its start.
+    // Two runs, sport and eco, whose words follow the run's phase (caption, demo.ts); Again plays the run from its start.
     const page = this;
     this.ctx.demos.offer([
       {
         id: DEMO_ID,
         title: demoTitle('cvt', DEMO_ID),
         get steps() {
-          return [page.caption];
+          const at = DEMO_MODES.indexOf(page.mode);
+          return DEMO_MODES.map((_, i) => (i === Math.max(0, at) ? page.caption : { title: '', text: '' }));
         },
-        run: () => (this.demo ? this.again() : this.setDemo(true)),
-        close: () => this.setDemo(false),
+        run: (step) => this.playDemo(step),
+        close: () => {
+          this.demo = false;
+        },
       },
     ]);
     this.ctx.title.set({ title: t('Варіатор'), sub: this.sub, actions: [figuresAction(this.ctx.panels, BOTH_PANELS)] });
@@ -318,10 +307,10 @@ export class CvtSection implements Section {
 
   private renderModes(): void {
     for (const b of this.el('gbc-modes').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.mode === this.mode));
-    this.el('gbc-run-title').textContent = this.mode === 'eco' ? t('Пів газу з місця') : t('Повний газ з місця');
+    this.el('gbc-run-title').textContent = this.mode === 'eco' ? t('Пів газу з місця, далі рівно {kmh} км/год', { kmh: ECO_CRUISE_KMH }) : t('Повний газ з місця');
     this.el('gbc-mode-note').textContent =
       this.mode === 'eco'
-        ? t('Економ, газ наполовину: блок керування тримає найнижчі оберти, на яких двигун дає потрібну потужність, тож оберти стоять низько, а авто розганяється повільніше. На повному газу економ дає те саме, що «Спорт».')
+        ? t('Економ, газ наполовину, а з {kmh} км/год рівна швидкість. Блок керування сам відкриває дросель і тримає найнижчі оберти, на яких двигун дає потрібну потужність. На рівній їзді ланцюг доходить до верхньої межі. На повному газу економ дає те саме, що «Спорт».', { kmh: ECO_CRUISE_KMH })
         : this.mode === 'sport'
           ? t('Спорт: на повному газу двигун тримається на обертах найбільшої потужності, а число варіатора зменшується разом зі швидкістю.')
           : t('7 ступенів: варіатор тримає сім сталих чисел і перемикає їх, як автомат. Числа наші, рівномірні між краями діапазону.');
@@ -329,9 +318,10 @@ export class CvtSection implements Section {
 
   /** A new run in the present mode; it is computed in slices from the next frame on. */
   private startRun(): void {
-    this.run = new CvtRun(this.cd, { mode: this.mode, pedal: this.mode === 'eco' ? ECO_PEDAL : 1, seconds: RUN_S, holdS: HOLD_S, every: SAMPLE_S });
+    this.run = new CvtRun(this.cd, { mode: this.mode, ...(this.mode === 'eco' ? { pedal: ECO_PEDAL, cruiseKmh: ECO_CRUISE_KMH } : {}), seconds: RUN_S, holdS: HOLD_S, every: SAMPLE_S });
     this.at = -HOLD_S;
     this.endWait = 0;
+    this.waiting = false;
     this.chartAt = Number.NaN;
     this.chartCount = 0;
     this.schedule();
@@ -368,6 +358,7 @@ export class CvtSection implements Section {
   private again(): void {
     this.at = -HOLD_S;
     this.endWait = 0;
+    this.waiting = false;
     this.chartAt = Number.NaN;
   }
 
@@ -397,23 +388,17 @@ export class CvtSection implements Section {
     });
   }
 
-  private setDemo(on: boolean): void {
-    if (on === this.demo) return;
-    this.demo = on;
+  /** Plays a step of the demonstration from its start: the run in the step's mode. */
+  private playDemo(step: number): void {
+    const opened = !this.demo;
+    this.demo = true;
     // The card's words come with the next frame's phase.
     this.caption = { title: '', text: '' };
-    if (on) {
-      // The captions tell the full-throttle run in sport.
-      if (this.mode !== 'sport') this.setMode('sport');
-      this.again();
-      // Slow enough to see the sheaves and read the caption.
-      this.ctx.time.set('slowdown', 0.25);
-    }
-  }
-
-  private syncSound(): void {
-    this.drive.setVolume(this.volume, this.muted);
-    this.ignition.setMuted(this.muted);
+    const mode = DEMO_MODES[step] ?? DEMO_MODES[0]!;
+    if (mode !== this.mode) this.setMode(mode);
+    this.again();
+    // Slow enough to see the sheaves and read the caption; a visitor who has changed it keeps his own.
+    if (opened) this.ctx.time.set('slowdown', 0.25);
   }
 
   private async toggleIgnition(): Promise<void> {
@@ -428,9 +413,7 @@ export class CvtSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
-    drive.start();
+    await drive.startWhenReady();
   }
 
   // ---- Frame ----
@@ -442,11 +425,11 @@ export class CvtSection implements Section {
     if (!run.done) this.compute();
     const samples = run.samples;
     if (!samples.length) return;
-    const play = frozen ? 0 : dt * (time.mode === 'slowdown' ? time.factor : 1);
+    const play = frozen || this.waiting ? 0 : dt * (time.mode === 'slowdown' ? time.factor : 1);
     const last = samples[samples.length - 1]!;
     if (run.done && this.at >= last.t) {
       this.endWait += dt;
-      if (this.endWait > END_PAUSE_S) this.again();
+      if (this.endWait > END_PAUSE_S && !time.calm) this.again();
     } else {
       this.at = Math.min(this.at + play, last.t);
     }
@@ -509,7 +492,7 @@ export class CvtSection implements Section {
     this.tacho.update(x.rpm, false);
     if (this.engineOn) {
       const drive = this.drive;
-      drive.setPedal(x.t >= 0 ? this.run.o.pedal : 0);
+      drive.setPedal(x.t >= 0 ? x.charge : 0);
       drive.lock(Math.max(this.engine.spec.idleRpm, x.rpm));
     }
     this.set('gbc-ratio', num(x.overall, 3));
@@ -522,11 +505,11 @@ export class CvtSection implements Section {
     this.set('gbc-belt', t('{nm} / {cap} Н·м', { nm: num(Math.abs(x.beltNm)), cap: num(x.capacityNm) }));
     const phase = cvtPhase(this.mode, x, this.low, this.high);
     const steps = this.run.rig.load.control.spec.stepRatios;
-    const c = caption(phase, x, steps);
+    const c = caption(this.mode, phase, x, steps);
     this.set('gbc-note', c.title);
     if (this.demo && (c.title !== this.caption.title || c.text !== this.caption.text)) {
       this.caption = c;
-      this.ctx.demos.follow(0, c);
+      this.ctx.demos.follow(Math.max(0, DEMO_MODES.indexOf(this.mode)), c);
     }
     // The chart: redrawn when the cursor has moved a pixel or more samples have come.
     const count = this.run.samples.length;

@@ -210,7 +210,7 @@ describe('the page', () => {
   });
 });
 
-function playing(): { voice: PageVoice; play(seconds: number): Float32Array } {
+function playing(): { voice: PageVoice; play: (seconds: number) => Float32Array } {
   const voice = new PageVoice(FS);
   return {
     voice,

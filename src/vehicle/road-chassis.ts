@@ -12,23 +12,29 @@
 // ramp under one side, a ditch across. The grade a 'road' command sets is kept for the commands every chassis takes, and
 // the free car does not read it (the drive's straight has none). Each wheel's surface is the free car's own.
 //
+// The dampers may be made weaker (RoadSpec.damperShare, the beginner's route, stage H4): the same car with its springs
+// alone, whose body goes on swinging after a hump.
+//
 // Built from plain data (RoadSpec: the chassis as chassisCore gives it, the tyre and the drivetrain's rolling radii),
 // so the audio thread derives nothing. No DOM: the worklet steps it inside VehicleLoad.
 
+import type { Chassis, ChassisCorner } from '../suspension/chassis.ts';
 import { chassisFromCore, type ChassisCore } from '../suspension/chassis-core.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
 import { FreeCar } from '../suspension/free-car.ts';
 import { pathRoads, type PathEvents } from '../suspension/road.ts';
+import type { CarHeatSpec } from '../tyres/car-heat.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import { TrackPath, type TrackPathSpec } from './track-path.ts';
-import type { Tyre } from './tyre.ts';
+import type { AxleTyres } from './car-tyre.ts';
+import { brakingSet, longitudinalPeakN, type Tyre } from './tyre.ts';
 import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
 export interface RoadSpec {
   /** The car's chassis as chassisCore(buildChassis(…)) gives it, with the car's mass and road load. */
   chassis: ChassisCore;
-  /** The tyre on every wheel, as the drivetrain's (CarDrive.tyre). */
-  tyre: Tyre;
+  /** The tyre on every wheel, as the drivetrain's (CarDrive.tyre), or one on each axle (car-tyre.ts, onChassis). */
+  tyre: Tyre | AxleTyres;
   /** Each wheel's rolling radius, m, FL, FR, RL, RR: the drivetrain's, so the gears give the gearbox pages' speeds. */
   radius: number[];
   /** The circuit's centre line the driver follows (stage C6b); absent: the straight along x. */
@@ -40,6 +46,18 @@ export interface RoadSpec {
   /** What stands under the left and the right wheels along the straight; absent: a flat road. Not with a track, whose
    *  distance is not the plane's x. */
   paths?: PathEvents;
+  /** The dampers' force as a share of the car's own, both ways and past the knee; absent: 1, as built. */
+  damperShare?: number;
+  /** The tyres' temperature, pressure and wear (src/tyres/car-heat.ts); absent: tyres of one friction. */
+  heat?: CarHeatSpec;
+}
+
+/** The chassis with its dampers' force scaled: the springs, the stops and the tyres' own damping stay. */
+function withDampers(chassis: Chassis, share: number): Chassis {
+  if (!(share >= 0)) throw new Error(`vehicle: the dampers' share of their force must not be negative: ${share}`);
+  const [fl, fr, rl, rr] = chassis.corners;
+  const weaker = (c: ChassisCorner): ChassisCorner => ({ ...c, damper: { ...c.damper, compression: c.damper.compression * share, rebound: c.damper.rebound * share } });
+  return { ...chassis, corners: [weaker(fl), weaker(fr), weaker(rl), weaker(rr)] };
 }
 
 /** Where the body is, for the 3D: the car on the plane and the sprung body over its wheels. */
@@ -83,9 +101,10 @@ export class RoadChassis implements ChassisPort {
 
   constructor(spec: RoadSpec) {
     this.spec = spec;
-    const chassis = chassisFromCore(spec.chassis);
+    const built = chassisFromCore(spec.chassis);
+    const chassis = spec.damperShare === undefined ? built : withDampers(built, spec.damperShare);
     if (spec.paths && spec.track) throw new Error('vehicle: road events run along the straight, not a track');
-    this.car = new FreeCar(chassis, { tyre: spec.tyre, radius: spec.radius, paths: spec.paths ? pathRoads(spec.paths) : null });
+    this.car = new FreeCar(chassis, { tyre: spec.tyre, radius: spec.radius, paths: spec.paths ? pathRoads(spec.paths) : null, heat: spec.heat });
     if (spec.circle && (spec.track || spec.paths)) throw new Error('vehicle: a circle runs on a flat road without a track');
     this.track = spec.track ? new TrackPath(spec.track) : null;
     this.driver = new PathFollower(chassis.wheelbaseM, chassis.b, this.track ? LAP_DRIVER : (spec.circle?.driver ?? DEFAULT_DRIVER));
@@ -124,6 +143,11 @@ export class RoadChassis implements ChassisPort {
   /** Each wheel's surface as a share of dry friction. */
   get surfaceMu(): Float64Array {
     return this.car.sim.surfaceMu;
+  }
+
+  /** Peak friction of a wheel's tyre under the brake at this load on a dry road: what the drivers in the load brake to. */
+  brakingMu(wheel: number, fz: number): number {
+    return fz > 0 ? longitudinalPeakN(brakingSet(this.car.tyres[wheel < 2 ? 0 : 1]), fz) / fz : 0;
   }
 
   preStep(bus: WheelBus): void {
@@ -167,7 +191,7 @@ export class RoadChassis implements ChassisPort {
    * the tyres read travel too: observe() on the restored state would give the newer ones.
    */
   snapshotSize(): number {
-    return this.car.snapshotSize() + PathFollower.SNAPSHOT + 1 + 5 * WHEELS + 3;
+    return this.car.snapshotSize() + PathFollower.SNAPSHOT + 1 + 5 * WHEELS + 5;
   }
 
   snapshot(out: Float64Array, offset: number): void {
@@ -188,6 +212,8 @@ export class RoadChassis implements ChassisPort {
       out[o++] = e.toe[i]!;
       out[o++] = e.camberRoad[i]!;
     }
+    out[o++] = e.pitch;
+    out[o++] = e.roll;
   }
 
   restore(from: Float64Array, offset: number): void {
@@ -213,5 +239,7 @@ export class RoadChassis implements ChassisPort {
       e.toe[i] = from[o++]!;
       e.camberRoad[i] = from[o++]!;
     }
+    e.pitch = from[o++]!;
+    e.roll = from[o++]!;
   }
 }

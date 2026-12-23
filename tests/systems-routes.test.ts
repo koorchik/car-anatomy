@@ -4,17 +4,27 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
+import { resolveDesign } from '../src/designer/constraints.ts';
+import { evaluate } from '../src/designer/physics.ts';
+import { designFromSpec } from '../src/designer/presets.ts';
+import { designToSpec } from '../src/designer/to-spec.ts';
+import { flywheelRadiusMm } from '../src/engine/envelope.ts';
+import type { EngineSpec } from '../src/engine/spec.ts';
 import { buildEngine, type Engine } from '../src/engine/kinematics.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
 import { PistonEngineModel } from '../src/scene/piston-engine.ts';
 import { RotaryEngineModel } from '../src/scene/rotary-engine.ts';
 import type { PistonAnchors, RotaryAnchors } from '../src/scene/systems/anchors.ts';
 import { MAX_CHANNELS } from '../src/scene/systems/flow-material.ts';
+import { PARTS } from '../src/scene/parts-info.ts';
+import { partInfo, registerParts } from '../src/scene/parts-registry.ts';
 import { layerPlan, LAYER_IDS } from '../src/scene/systems/index.ts';
 import { addScavenge, mainBearingZ, OIL_SIZES, oilPlan } from '../src/scene/systems/routes-oil.ts';
 import { distanceToOutline, insidePolygon, segmentDistance, toBank, type LayerPlan } from '../src/scene/systems/route.ts';
-import { sumpLayout } from '../src/systems/sump.ts';
+import { sumpLayout } from '../src/scene/systems/sump-layout.ts';
 import { JACKET, jacketY } from '../src/scene/systems/routes-coolant.ts';
+
+registerParts(PARTS);
 
 // The models draw a few canvas textures, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -213,6 +223,20 @@ describe.each(pistonIds)('fuel and ignition in %s', (id) => {
   });
 });
 
+describe('mechanical direct injection', () => {
+  it.each(['i8/mercedes-w196', 'r4/mercedes-c111-ii'])('draws a pump and a line of its own to every chamber of %s, and no rail', (id) => {
+    const { engine, anchors } = get(id);
+    const plan = layerPlan('fuel', engine, anchors)!;
+    const parts = new Set([...plan.parts, ...plan.routes].map((p) => p.part));
+    expect(parts).toContain('petrol-injection-pump');
+    expect(parts).toContain('injector-direct-mechanical');
+    for (const modern of ['fuel-rail', 'hp-pump', 'coil-on-plug', 'injector-port-rotary']) expect(parts).not.toContain(modern);
+    const chambers = engine.isRotary ? engine.banks.length : engine.cylinders.length;
+    expect(plan.routes.filter((r) => r.part === 'injection-line').length).toBe(chambers);
+    for (const part of parts) expect(partInfo(part), part).not.toBeNull();
+  });
+});
+
 describe.each(rotaryIds)('oil in rotary %s', (id) => {
   it('feeds the eccentric shaft, cools the rotors and meters oil into every rotor', () => {
     const { anchors } = get(id);
@@ -259,4 +283,57 @@ it('a dry sump layout draws its scavenge stages and tank, and the pressure stage
   expect(wet.routes.filter((r) => r.channel === 'suction').length).toBe(1);
   void addScavenge;
   void OIL_SIZES;
+});
+
+// One turbo for a V stands between the banks, whatever the engine: the catalogue's V6 TDI and what the designer can make.
+describe('one turbo fed by both banks of a V', () => {
+  const single = (id: string, turboSizeHp: number): EngineSpec => {
+    const d = resolveDesign({ ...designFromSpec(engineById(id)!), charger: 'turbo', collector: 'bybank', collectorOf: null, turboSizeHp });
+    return designToSpec(d, evaluate(d));
+  };
+  const cases: [string, () => EngineSpec][] = [
+    ['the V6 TDI', () => engineById('v6-90/audi-30-tdi-ea897')!],
+    ['a small V6 with a big turbo', () => single('v6-60', 700)],
+    ['a pushrod V8', () => single('v8-cross', 500)],
+    ['a V12', () => single('v12', 900)],
+  ];
+  it.each(cases)('%s: the turbo clears the heads and the flywheel, and a pipe comes from each bank', (_name, spec) => {
+    const engine = buildEngine(spec());
+    const model = new PistonEngineModel(engine);
+    const a = model.systemsAnchors();
+    expect(a.turbos).toHaveLength(1);
+    expect(a.turbos[0]!.inValley).toBe(true);
+    const wheel = flywheelRadiusMm(engine) * 0.01;
+    const mounted = a.turbos[0]!.unit.parent!;
+    const origin = mounted.position.clone();
+    mounted.updateWorldMatrix(true, true);
+    const point = new THREE.Vector3();
+    let left = false;
+    let right = false;
+    model.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const part = o.userData.part as string | undefined;
+      const turbo = o.parent === a.turbos[0]!.unit;
+      if (part !== 'header' && !turbo) return;
+      const at = (o as THREE.Mesh).geometry.getAttribute('position');
+      for (let i = 0; i < at.count; i += 3) {
+        point.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).sub(origin);
+        if (point.z < a.rear) expect(Math.hypot(point.x, point.y), `${part} against the flywheel`).toBeGreaterThan(wheel);
+        if (turbo && point.z > a.rear) {
+          for (const bank of a.banks) {
+            const local = toBank(bank.alpha, point);
+            if (local.y > a.deck) expect(Math.abs(local.x), `turbo against the head at ${bank.alpha}`).toBeGreaterThan(bank.halfWidth);
+          }
+        }
+        if (part === 'header' && point.z < a.rear) {
+          left ||= point.x < -wheel;
+          right ||= point.x > wheel;
+        }
+      }
+    });
+    expect(left && right).toBe(true);
+    // The charge pipe ends in the plenum it feeds.
+    const charge = a.turbos[0]!.charge!;
+    expect(charge[charge.length - 1]!.z).toBeCloseTo(a.plenum!.zMax, 5);
+  });
 });

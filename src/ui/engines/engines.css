@@ -246,6 +246,8 @@
 .tacho {
   height: 100%;
   max-height: 196px;
+  /* A phone's column is narrower than its dash is high. */
+  max-width: 100%;
   width: auto;
   display: block;
 }
@@ -1307,63 +1309,6 @@
   stroke-width: 10;
 }
 
-/* Real engines of one layout */
-.variant-list {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  margin-top: 10px;
-  pointer-events: auto;
-  max-width: min(320px, 34vw);
-  /* The catalogue page (fitVariants) limits the height where the compact force card would cover the end of the list. */
-  overflow-y: auto;
-  scrollbar-color: var(--petrol-lit) transparent;
-  scrollbar-width: thin;
-}
-
-/* Cut short: the fade says more engines follow, where the system hides scroll bars until used. */
-.variant-list.clipped:not(.at-end) {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
-}
-
-.variant {
-  padding: 3px 8px;
-  border-left: 3px solid transparent;
-  background: rgba(14, 42, 51, 0.55);
-  text-decoration: none;
-  font-size: 14px;
-  line-height: 1.25;
-  color: var(--bone-dim);
-}
-
-.variant:hover {
-  color: var(--bone);
-  background: rgba(14, 42, 51, 0.85);
-}
-
-.variant.active {
-  color: var(--bone);
-  border-left-color: var(--ignition);
-  background: rgba(14, 42, 51, 0.92);
-  font-weight: 500;
-}
-
-@media (max-width: 860px) {
-  .variant-list {
-    flex-direction: row;
-    max-width: calc(100vw - 24px);
-    overflow-x: auto;
-    gap: 4px;
-    padding-bottom: 2px;
-  }
-
-  .variant {
-    white-space: nowrap;
-    flex: none;
-  }
-}
-
 .layout-general {
   margin: 26px 0 8px;
   padding-top: 14px;
@@ -1380,6 +1325,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.systems-name {
+  white-space: nowrap;
 }
 
 .systems-icon {
@@ -1400,6 +1349,24 @@
   align-items: flex-end;
 }
 
+/* Two by two beside a wide title block; a phone's menu has its own grid of them below. */
+.tool-systems.pairs .systems-toggles {
+  display: grid;
+  grid-template-columns: auto auto;
+}
+
+.tool-systems.bare .systems-name {
+  display: none;
+}
+
+.tool-systems.pairs .systems-toggles button:nth-child(even) {
+  border-right: 0;
+}
+
+.tool-systems.pairs .systems-toggles button:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--rule);
+}
+
 /*
  * The status cards (the systems' readout, the designer's breakdown and wear) stand in the shell's column at the top
  * right, under the full force card and under the systems' switches when those sit there too, and stop above the valve
@@ -1414,23 +1381,12 @@
   }
 
   body[data-section='engines']:has(.tool-systems.aside:not([data-section-away])) .status-cards {
-    --cards-top: calc(var(--top-h) + max(140px, var(--forces-card-h, 0px) + 80px));
+    --cards-top: calc(var(--top-h) + max(78px, var(--forces-card-h, 0px) + 18px) + var(--systems-aside-h, 52px) + 10px);
   }
 
   body[data-section='engines'] .status-card[data-card='systems'] {
     max-height: calc(100vh - var(--cards-top) - var(--dash-h) - max(116px, var(--tools-h, 74px) + 42px) - max(var(--valve-state-h, 0px), 26px) - 8px);
     overflow-y: auto;
-  }
-}
-
-/* Below this width the switches keep only their pictures, so the view options stay on one row. */
-@media (max-width: 1599px) {
-  .systems-name {
-    display: none;
-  }
-
-  .systems-toggles button {
-    padding: 5px 9px;
   }
 }
 
@@ -1491,8 +1447,9 @@
   background: var(--bone);
 }
 
+/* The dot before the section has the layer's colour: a text this small would be too dark to read in it. */
 .systems-flags {
-  color: var(--swatch);
+  color: var(--bone);
   font-size: 12.5px;
 }
 
@@ -1594,8 +1551,26 @@
     font-size: 12px;
   }
 
-  .systems-toggles button {
-    padding: 4px 8px;
+  .tool-systems {
+    flex-basis: 100%;
+  }
+
+  .systems-toggles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .systems-toggles button:nth-child(even) {
+    border-right: 0;
+  }
+
+  .systems-toggles button:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* The dial keeps inside its column, or it would cover the end of the volume slider beside it. */
+  .tacho {
+    max-width: 100%;
   }
 }
 
@@ -1603,11 +1578,22 @@
  * stays, with the views. */
 .sump-mode .dash,
 .sump-mode .parts-callout,
-.sump-mode .badge {
+.sump-mode .badge,
+.cylinder-mode .dash,
+.cylinder-mode .parts-callout,
+.cylinder-mode .badge {
   display: none !important;
 }
 
-.sump-dash {
+/* Two charts and the numbers under the cylinder. A phone keeps the usual dash. */
+@media (min-width: 861px) {
+  .cylinder-mode {
+    --dash-h: 300px;
+  }
+}
+
+.sump-dash,
+.cylinder-dash {
   position: absolute;
   left: 0;
   right: 0;
@@ -1821,7 +1807,7 @@
 }
 
 .sump-compare tbody th small {
-  color: var(--ignition);
+  color: var(--bone-dim);
 }
 
 .sump-compare tr.current th,
@@ -1886,7 +1872,8 @@
   }
 
   /* The page's name is the tool's, so the line under it is what says which engine and car laps: it stays on a phone. */
-  .sump-mode .engine-name .title-sub {
+  .sump-mode .engine-name .title-sub,
+  .cylinder-mode .engine-name .title-sub {
     display: block;
     margin: 0;
     font-size: 13px;
@@ -2189,7 +2176,7 @@ body.dyno-mode {
   }
 
   .dyno-mode .dash {
-    grid-template-columns: 1fr 138px 86px;
+    grid-template-columns: minmax(0, 1fr) 84px 150px;
     grid-template-rows: 164px minmax(0, 1fr);
   }
 
@@ -2449,8 +2436,11 @@ body.dyno-mode {
   }
 }
 
+/* Its English label is longer than the panel is wide. */
 .forces-show {
   margin-top: 8px;
+  white-space: normal;
+  text-align: left;
 }
 
 /* The right panel's tab 'Setup' on a catalogue page (settings.ts): the page's switches, one group under another. */

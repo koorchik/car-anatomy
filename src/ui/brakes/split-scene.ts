@@ -27,8 +27,8 @@ import type { SceneBody } from './lazy-scene.ts';
 import { cardReachPx, type SceneHost } from './scene.ts';
 import { tyresOf } from './setup.ts';
 import { SplitChart, splitChartHtml } from './split-chart.ts';
-import { LANE_HALF_M, SplitPlayback, STEERING_RATIO, stills } from './split-playback.ts';
-import { clampSplit, LATE_HANDS, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, type SplitNumber, type SplitSetup } from './split-setup.ts';
+import { LANE_HALF_M, SplitPlayback, stills } from './split-playback.ts';
+import { clampSplit, LATE_HANDS, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitNumber, type SplitSetup } from './split-setup.ts';
 import { SplitWheel, splitWheelHtml, wheelText } from './split-wheel.ts';
 import { betterSide, differsText, splitCard, splitCompare, splitNotesHtml, wheelRate } from './split-words.ts';
 import { StopClock } from './stop-clock.ts';
@@ -82,6 +82,7 @@ export class SplitScene implements SceneBody {
   private readonly runner = new StopRunner();
   private readonly clock = new StopClock();
   private factory!: SplitSetup;
+  private steeringRatio = 1;
   private setup!: SplitSetup;
   /** The stop the visitor kept to compare with, or null: then the hands do the other thing. */
   private kept: SplitSetup | null = null;
@@ -165,12 +166,13 @@ export class SplitScene implements SceneBody {
 
   enter(query: Readonly<Record<string, string>>): void {
     const { host } = this;
+    this.steeringRatio = steeringRatioOf(host.car.id);
     this.factory = splitFactory(host.page.balance?.tyre ?? host.car.tyre.id);
     this.setup = splitFromQuery(query, this.factory);
     this.kept = null;
     this.patchM = M(parseTyreSize(host.car.tyre.size).widthMm / 1000);
     host.el('brk-sp-tyre').innerHTML = buttons(tyresOf(this.factory.tyre), (id) => TYRE_NAMES[id]);
-    host.el('brk-sp-notes').innerHTML = splitNotesHtml(this.factory.splitKmh, LATE_HANDS[host.page.id]);
+    host.el('brk-sp-notes').innerHTML = splitNotesHtml(this.factory.splitKmh, LATE_HANDS[host.page.id], this.steeringRatio);
     this.model = new SplitModel(host.car, brakesOf(host.car.id)!.spec, [this.setup.onLeft, this.setup.onRight], { phone: host.phone });
     host.show(this.model, { home: [0.42, 0.9, -0.04], fitScale: host.phone ? 0.98 : 0.8 });
     this.lookFromAbove(0);
@@ -201,7 +203,7 @@ export class SplitScene implements SceneBody {
   /** From above, the nose to the right where the screen is wide and up where it is tall. */
   private lookFromAbove(durationS?: number): void {
     const { phone, ctx } = this.host;
-    ctx.stage.focus(phone ? ROOM.tall : ROOM.wide, { from: phone ? [0, 0.94, 0.34] : [0.34, 0.94, 0], durationS });
+    ctx.stage.focus(phone ? ROOM.tall : ROOM.wide, { direction: phone ? [0, 0.94, 0.34] : [0.34, 0.94, 0], durationS });
   }
 
   /** A new layout frames the whole model again. */
@@ -285,7 +287,7 @@ export class SplitScene implements SceneBody {
     this.model!.setOther(null);
     this.showBoth();
     const lap = (record: StopRecord): Lap => {
-      const play = new SplitPlayback(record, places(this.model!));
+      const play = new SplitPlayback(record, places(this.model!), this.steeringRatio);
       return { play, path: play.path(PATH_M) };
     };
     this.runner.ask('now', splitRequest(host.car.id, setup), (record) => {
@@ -339,7 +341,7 @@ export class SplitScene implements SceneBody {
     const otherS = at + this.onS;
     model.updateSplit({ t: at, x: m.x, y: m.y, yaw: m.yaw, pitch: going ? (-m.ax / G) * PITCH_PER_G : 0, angle: m.angle, steer: m.steer }, moments.aside, otherS);
     this.chart.move([m.x, m.y, m.yaw, at], other && placeAt(other.play, otherS));
-    const deg = (m.steer * 180 * STEERING_RATIO) / Math.PI;
+    const deg = (m.steer * 180 * this.steeringRatio) / Math.PI;
     this.wheel.turn(deg);
     time.clock(Math.max(0, at - now.play.record.brakeAtS));
 
@@ -376,7 +378,7 @@ export class SplitScene implements SceneBody {
     }
     for (const key of ['steers', 'selectLow', 'gradual'] as const) setSegment(host.el(`brk-sp-${key}`), setup[key] ? 'yes' : 'no');
     for (const key of ['onLeft', 'onRight', 'tyre'] as const) setSegment(host.el(`brk-sp-${key}`), setup[key]);
-    put('brk-sp-handRate-value', t('{n}°/с на кермі', { n: num(wheelRate(setup.handRate)) }));
+    put('brk-sp-handRate-value', t('{n}°/с на кермі', { n: num(wheelRate(setup.handRate, this.steeringRatio)) }));
     put('brk-sp-handDelay-value', t('{n} с', { n: num(setup.handDelay, 1) }));
     put('brk-sp-splitKmh-value', t('{n} км/год', { n: num(setup.splitKmh) }));
     put('brk-sp-steers-note', setup.steers ? t('водій повертає кермо назустріч і втримує авто') : t('кермо стоїть прямо, хоч куди крутить авто'));
@@ -388,8 +390,8 @@ export class SplitScene implements SceneBody {
     put('brk-sp-onLeft-note', holds(setup.onLeft));
     put('brk-sp-onRight-note', betterSide(setup) === 0 ? t('те саме, що ліворуч: крутити нема чому') : holds(setup.onRight));
     put('brk-sp-splitKmh-note', '');
-    put('brk-sp-tyre-note', t('на сухому μ {n}: спільне число сайту для таких шин', { n: num(this.tyre.mu, 2) }));
-    put('brk-sp-a-is', kept ? t('A — ваш заїзд: {what}', { what: differsText(kept, setup) }) : setup.steers ? t('A — той самий заїзд, але водій відпустив кермо') : t('A — той самий заїзд, але водій тримає кермо'));
+    put('brk-sp-tyre-note', t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(this.tyre.mu, 2) }));
+    put('brk-sp-a-is', kept ? t('A — ваш заїзд: {what}', { what: differsText(kept, setup, this.steeringRatio) }) : setup.steers ? t('A — той самий заїзд, але водій відпустив кермо') : t('A — той самий заїзд, але водій тримає кермо'));
     put('brk-sp-keep', kept ? t('Прибрати A') : t('Запам’ятати як A'));
     host.el('brk-sp-keep').setAttribute('aria-pressed', String(kept !== null));
     host.el<HTMLButtonElement>('brk-sp-factory').disabled = (Object.keys(factory) as Array<keyof SplitSetup>).every((key) => setup[key] === factory[key]);

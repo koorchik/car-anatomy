@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { DEG, type Engine } from '../../engine/kinematics.ts';
 import type { SystemsSpec } from '../../engine/systems-spec.ts';
-import type { SumpLayout } from '../../systems/sump.ts';
+import type { SumpLayout } from './sump-layout.ts';
 import { housingPoint } from '../rotary-engine.ts';
 import type { PistonAnchors, RotaryAnchors } from './anchors.ts';
 import { oilPlan } from './routes-oil.ts';
@@ -108,7 +108,7 @@ function liquidPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors, sump
       const cout = t.coolantOut.clone().applyMatrix4(t.unit.matrix);
       // The jacket on the side the turbo hangs on.
       const bk = a.banks.find((x) => Math.sign(bankPoint(x.alpha, x.exhaustSide, 0, 0).x) === t.sign) ?? a.banks[0]!;
-      const from = bankPoint(bk.alpha, bk.exhaustSide * (bk.halfWidth - JACKET.inset * b), yj, Math.min(Math.max(cin.z, bk.zMin), bk.zMax));
+      const from = bankPoint(bk.alpha, (t.inValley ? -1 : 1) * bk.exhaustSide * (bk.halfWidth - JACKET.inset * b), yj, Math.min(Math.max(cin.z, bk.zMin), bk.zMax));
       addRoute(plan, { part: 'turbo-coolant', channel: 'turbo-coolant', points: [from, from.clone().lerp(cin, 0.5).add(v(0, -0.1 * b, 0)), cin], radius: line * 0.7 });
       addRoute(plan, { part: 'turbo-coolant', channel: 'turbo-coolant', points: [cout, cout.clone().add(v(0, 0.35 * b, 0)), v(stat.x, cout.y + 0.35 * b, stat.z), stat.clone()], radius: line * 0.7 });
     }

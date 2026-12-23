@@ -14,6 +14,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RESERVED_KEYS, type Control, type ModelDef, type PartCard, type Value, type Values, type ViewerModel } from './model-api.ts';
 import { Studio } from './studio.ts';
 import { DICTIONARIES, withDictionaries, type DictionaryName } from '../src/i18n/dictionaries.ts';
+import { CAMERA_FAR, farPlane } from '../src/scene/camera-moves.ts';
 import type { ViewMode } from '../src/scene/model-types.ts';
 
 // The cast and crinkle bump maps of the engine materials are noise. Seeded, they come out the same on every load,
@@ -54,7 +55,8 @@ const SCALE_STEPS_CM = [1, 2, 5, 10, 20, 50, 100, 200, 500];
 const canvas = $<HTMLCanvasElement>('canvas');
 const studio = new Studio(canvas);
 const { renderer, scene } = studio;
-const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+/** The far plane follows the model's size and the camera (reachModel). */
+const camera = new THREE.PerspectiveCamera(28, 1, 0.1, CAMERA_FAR);
 camera.position.set(6, 3.2, 7);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -254,6 +256,17 @@ function measure(): void {
   controls.maxDistance = Math.max(fitted.distance * 4, camera.position.distanceTo(controls.target));
 }
 
+/**
+ * Keeps the whole model ahead of the far plane: a long car on an upright screen is framed from further than CAMERA_FAR. A car
+ * gets the plane of the site's stage (Stage.fit), where a road under it still has room to fade out.
+ */
+function reachModel(): void {
+  const far = Math.max(farPlane(2.2 * fitted.distance, fitted.radius), camera.position.distanceTo(fitted.center) + 2 * fitted.radius);
+  if (far === camera.far) return;
+  camera.far = far;
+  camera.updateProjectionMatrix();
+}
+
 /** Frames the model. `fromAddress` takes cam, dist and at from the address when they are there. */
 function frameModel(direction: THREE.Vector3 | null, fromAddress: boolean): void {
   if (!current) return;
@@ -273,6 +286,7 @@ function frameModel(direction: THREE.Vector3 | null, fromAddress: boolean): void
   camera.position.copy(target).addScaledVector(dir, dist);
   controls.maxDistance = Math.max(fitted.distance * 4, dist);
   controls.update();
+  reachModel();
 }
 
 function applyPreset(name: string): void {
@@ -291,6 +305,7 @@ controls.addEventListener('start', () => {
   cameraSet = true;
 });
 controls.addEventListener('change', () => {
+  reachModel();
   if (cameraSet) writeAddress();
 });
 

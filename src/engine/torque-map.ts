@@ -108,6 +108,16 @@ export function brakeTorque(map: EngineTorqueMap, rpm: number, charge: number): 
   return torque;
 }
 
+/** The charge that gives this brake torque at this speed (brakeTorque read backwards), none above the engine's own full load. */
+export function chargeFor(map: EngineTorqueMap, rpm: number, nm: number): number {
+  const m0 = intercept(map, rpm);
+  const base = mapValue(map, map.baseNm, rpm);
+  if (nm <= base) return clamp((nm + m0) / Math.max(base + m0, 1e-6), 0, 1);
+  const wot = mapValue(map, map.wotNm, rpm);
+  const ratio = mapValue(map, map.pressureRatio, rpm);
+  return wot > base && ratio > 1.001 ? 1 + (ratio - 1) * Math.min(1, (nm - base) / (wot - base)) : 1;
+}
+
 /** Torque it takes to turn the engine with no fuel at this charge, positive, N·m. */
 export function motoringTorque(map: EngineTorqueMap, rpm: number, charge: number): number {
   const m0 = intercept(map, rpm);
@@ -199,3 +209,10 @@ export function peakPower(map: EngineTorqueMap): { rpm: number; kw: number } {
 
 /** P[kW] = M[N·m] · n[rpm] / 9549, where 9549 = 60 · 1000 / 2π. */
 export const powerKw = (nm: number, rpm: number): number => (nm * rpm) / 9549.296585513721;
+
+/** The engine's full-load torque at a speed with the boost its turbo holds there (as the converter lab's), N·m. */
+export function fullLoadNm(map: EngineTorqueMap, rpm: number): number {
+  const r = Math.min(Math.max(rpm, map.idleRpm), map.limitRpm);
+  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, r));
+  return brakeTorque(map, r, top);
+}

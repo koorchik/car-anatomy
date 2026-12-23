@@ -2,10 +2,10 @@
 // the kind of the pedal. Pure: the address carries the change in `b` beside the other scenes' fields (setup.ts), and the
 // tests move every control. The road is the page's own key `g`, shared with the scene 'Between the axles'.
 
-import { BLEND_MODES, BLEND_SCHEMES, type BlendMode, type BlendScheme } from '../../brakes/blend.ts';
+import { BLEND_MODES, BLEND_SCHEMES, DEFAULT_BATTERY_C, DEFAULT_SOC, type BlendMode, type BlendScheme } from '../../brakes/blend.ts';
 import { Celsius, Kmh, S } from '../../brakes/units.ts';
 import type { BlendRequest } from '../../data/brake-blend.ts';
-import { DEFAULT_BATTERY_C, DEFAULT_SOC, REGEN } from '../../data/regen-cars.ts';
+import { REGEN } from '../../data/brake-regen.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { readChanges, writeChanges } from './setup.ts';
 

@@ -81,7 +81,7 @@ export function mfEval(p: MfSet, kappa: number, alpha: number, gamma: number, fz
   }
   const mu = Math.max(MU_MIN, muScale);
   const fz0 = p.LFZO * p.FNOMIN;
-  const dfz = (fz - fz0) / fz0;
+  const dfz = loadChange(p, fz);
   const lmux = p.LMUX * mu;
   const lmuy = p.LMUY * mu;
   const g2 = gamma * gamma;
@@ -181,12 +181,29 @@ export function mfForces(p: MfSet, side: TyreSide, kappa: number, alpha: number,
   o.mz = -o.mz;
 }
 
-const loadChange = (p: MfSet, fz: number): number => (fz - p.LFZO * p.FNOMIN) / (p.LFZO * p.FNOMIN);
+/**
+ * How far a load stands from the one the set is centred on, dfz. Past the end of the file's own range (FZMAX, 2.2–2.6
+ * nominal loads) the coefficients stay where they were there: run on, the straight line of μ against load would take the
+ * friction of an overloaded small tyre to nothing, and a wheel would hold less the harder it is pressed. So the friction
+ * and the slip stiffness of such a tyre stop changing and its force goes on growing with the load [our choice].
+ */
+export const loadChange = (p: MfSet, fz: number): number => (Math.min(fz, p.FZMAX) - p.LFZO * p.FNOMIN) / (p.LFZO * p.FNOMIN);
 
 /** Peak side force D_y, N: the grip available across at this load (friction circles, the lap). */
 export function lateralPeakN(p: MfSet, fz: number, gamma = 0, muScale = 1): number {
   if (!(fz > 0)) return 0;
   return (p.PDY1 + p.PDY2 * loadChange(p, fz)) * (1 - p.PDY3 * gamma * gamma) * p.LMUY * Math.max(MU_MIN, muScale) * fz;
+}
+
+/**
+ * Side force the inclination alone gives at the peak, N, toward +y at a positive γ·(PVY3 + PVY4·dfz): the camber part of
+ * S_Vy, which shifts the whole curve, so D_y ± it is where the force of a leaning tyre tops out. γ is the inclination of
+ * inclinationOf, on either side of the car (the mirror turns both signs). D_y alone is even in γ and cannot tell a tyre
+ * that leans into the turn from one that leans out of it.
+ */
+export function camberThrustN(p: MfSet, fz: number, gamma: number, muScale = 1): number {
+  if (!(fz > 0)) return 0;
+  return fz * (p.PVY3 + p.PVY4 * loadChange(p, fz)) * gamma * p.LMUY * Math.max(MU_MIN, muScale);
 }
 
 /** Peak force along the road D_x, N. */
@@ -213,22 +230,28 @@ export function sigmaAlpha(p: MfSet, fz: number, gamma = 0): number {
 // ---------------------------------------------------------------------------------------------------------------------
 // A tyre fitted to a car.
 
-/** A tyre choice fitted to one wheel load and one μ. Everything but LFZO, LMUX, LMUY, RBX1 and RBY1 is as in TYRE_SETS. */
+/** A tyre choice fitted to one wheel load and one μ. Everything but LFZO, FZMAX, LMUX, LMUY, RBX1 and RBY1 is as in TYRE_SETS. */
 export interface Tyre {
   id: TyreId;
   set: MfSet;
   /** The load the set is centred on, N, and the peak friction it has there on a dry road at zero camber. */
   wheelLoadN: number;
   mu: number;
+  /** The set the tyre brakes on, where it is not the one it drives on (car-tyre.ts, onChassis): the two differ in the peak along only. */
+  braking?: MfSet;
 }
 
-/** Slip angle (as tan) and longitudinal slip at which a set saturates, D/K at its nominal load and zero camber. */
-const saturationAlpha = (p: MfSet): number => (p.PDY1 * p.LMUY) / Math.abs(p.PKY1 * Math.sin(2 * Math.atan(1 / p.PKY2)));
-const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
+/** The set a tyre holds a braked wheel with. */
+export const brakingSet = (t: Tyre): MfSet => t.braking ?? t.set;
+
+/** Slip angle (as tan) and longitudinal slip at which a set saturates, D/K at its nominal load and zero camber: the scale
+ *  of the combined-slip weights, for whoever changes a set's peaks or stiffness (src/tyres/size.ts). */
+export const saturationAlpha = (p: MfSet): number => (p.PDY1 * p.LMUY) / Math.abs(p.PKY1 * Math.sin(2 * Math.atan(1 / p.PKY2)));
+export const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
 
 /**
- * Tyre `id` fitted to a wheel load: LFZO·FNOMIN becomes the load, and LMUY and LMUX are set so that the peak friction
- * there, at zero camber and averaged over the two directions, is `mu` (the lap's μ unless given). The peaks of the two
+ * Tyre `id` fitted to a wheel load: LFZO·FNOMIN becomes the load, the end of the range moves with it, and LMUY and LMUX
+ * are set so that the peak friction there, at zero camber and averaged over the two directions, is `mu` (the lap's μ unless given). The peaks of the two
  * directions are D ± S_V, so their mean is D = PDY1·LMUY·F_z exactly, and the fit needs no search. Without it a set
  * with one nominal load would give a light car more μ than a heavy one, and the lap would no longer match the
  * chassis (suspensions plan, the tyre fitted to a car).
@@ -245,7 +268,7 @@ const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
 export function tyreAt(id: TyreId, wheelLoadN: number, mu: number = TYRE_MU[id], muAlong: number = mu): Tyre {
   if (!(wheelLoadN > 0)) throw new Error(`Wheel load must be positive: ${wheelLoadN}`);
   const base = TYRE_SETS[id];
-  const fitted: MfSet = { ...base, LFZO: wheelLoadN / base.FNOMIN, LMUX: muAlong / base.PDX1, LMUY: mu / base.PDY1 };
+  const fitted: MfSet = { ...base, LFZO: wheelLoadN / base.FNOMIN, FZMAX: (base.FZMAX * wheelLoadN) / (base.LFZO * base.FNOMIN), LMUX: muAlong / base.PDX1, LMUY: mu / base.PDY1 };
   const set: MfSet = {
     ...fitted,
     RBX1: (base.RBX1 * saturationAlpha(MF_185_80R14)) / saturationAlpha(fitted),
@@ -318,9 +341,12 @@ const scratch = newMfForces();
  * One step of tyre `t` on `side`: wheel spin ω, rad/s, rolling radius r, m, wheel-centre velocity along and across the
  * wheel heading, m/s, load F_z, N, inclination γ, rad, surface share of dry friction, step dt, s. Advances `s` and
  * writes `o`. Allocates nothing.
+ *
+ * `plough` is for a loose road (SURFACE_PLOUGH, surface.ts): the wedge of stones before a sliding wheel holds it with
+ * plough·F_z times the share of the patch that slides, over the friction and past its peak.
  */
-export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, radiusM: number, vx: number, vy: number, fz: number, gamma: number, surfaceMu: number, dt: number, o: TyreForces): void {
-  const p = t.set;
+export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, radiusM: number, vx: number, vy: number, fz: number, gamma: number, surfaceMu: number, dt: number, o: TyreForces, plough = 0): void {
+  let p = t.set;
   if (!(fz > 0)) {
     s.ux = s.uy = 0;
     o.fx = o.fy = o.mz = o.dFxdOmega = o.dFxdV = o.kappa = o.alpha = o.dx = o.dy = 0;
@@ -334,6 +360,9 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
   const ay = 1 + (dt * avx) / sy;
   let ux = (s.ux + dt * vsx) / ax;
   let uy = (s.uy + dt * vy) / ay;
+  // The tyre brakes while its deflection pulls against its motion. The sets part from the same line at no slip (their
+  // stiffness is one), so the force is continuous where the deflection changes its sign.
+  if (t.braking && ux * vx < 0) p = t.braking;
 
   // Below LOW_SPEED_MS the force fades from the Magic Formula into the carcass spring K·u/σ inside the friction
   // ellipse, and a damper of the deflection fades in. A rolling patch slides in part at any slip, which bends the MF
@@ -350,7 +379,7 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
   const dxPeak = longitudinalPeakN(p, fz, gamma, mu);
   const dyPeak = lateralPeakN(p, fz, gamma, mu);
   const fz0 = p.LFZO * p.FNOMIN;
-  const dfz = (fz - fz0) / fz0;
+  const dfz = loadChange(p, fz);
   const kxk = fz * (p.PKX1 + p.PKX2 * dfz) * Math.exp(p.PKX3 * dfz);
   const kyk = Math.abs(p.PKY1 * fz0 * Math.sin(2 * Math.atan(fz / (p.PKY2 * fz0))) * (1 - p.PKY3 * Math.abs(gamma)));
   const vRef = Math.max(avx, VXLOW_MS);
@@ -404,6 +433,15 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
   o.alpha = alpha;
   o.dx = dxPeak;
   o.dy = dyPeak;
+  if (plough === 0) return;
+  // The slip share is |κ|, a locked wheel's 1; a wheel spinning past it digs no deeper.
+  const slides = Math.abs(kappa) < 1;
+  o.fx = fx + plough * fz * (slides ? kappa : sgn(kappa));
+  if (slides && !cappedX) {
+    const dPdu = (plough * fz) / sx;
+    o.dFxdOmega += (dPdu * dt * radiusM) / ax;
+    o.dFxdV += (dPdu * (-dt - (ux * dt * sgn(vx)) / sx)) / ax;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

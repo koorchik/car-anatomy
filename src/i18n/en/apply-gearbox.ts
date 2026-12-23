@@ -17,3 +17,11 @@ export function applyGearboxEnglish(page: GearboxPage, text: Record<string, Gear
   apply(page.base);
   page.variants.forEach(apply);
 }
+
+/** The same for records that have no page of their own (src/data/gearboxes/awd.ts). */
+export function applyGearboxNotesEnglish(records: readonly GearboxRecord[], text: Record<string, GearboxTextEn>): void {
+  for (const record of records) {
+    const en = text[record.id];
+    if (en?.verifyNote !== undefined) record.verifyNote = en.verifyNote;
+  }
+}

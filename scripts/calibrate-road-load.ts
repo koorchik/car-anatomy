@@ -23,7 +23,7 @@ import { fourWheelDrive } from '../src/data/driveline-drive.ts';
 import { awdBestWheelForce, awdSteadyTopSpeed } from '../src/drivetrain/awd-figures.ts';
 import { bestWheelForce, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { DRIVELINE } from '../src/lubrication/scenario.ts';
-import { lapTorqueCurve } from '../src/lubrication/torque.ts';
+import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
 import { AIR_DENSITY, G } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
@@ -158,11 +158,19 @@ const round = (x: number, digits: number): number => Number(x.toFixed(digits));
 /** A car the gearbox model can drive: its DriveCar has the dynamics of stage K2b. */
 export const drives = (car: CarRecord): boolean => !!driveCarById(car.id)?.dynamics;
 
+/** How much more of its weight a cross-ply off-road tyre loses to rolling than the radials of the list do, C_rr [estimate]. */
+const CROSS_PLY_ROLLING = 0.01;
+
 /**
  * The largest C_dA that is still a car's, m². On cross-ply tyres and gear hubs the rolling part, a mean of cars on
- * radials, falls short and the rest of it lands here, so such a car is held to its own outline taken whole, C_d = 1.
+ * radials, falls short and the rest of it lands here, so such a car is held to its own outline taken whole, C_d = 1,
+ * and to that rest at its top speed.
  */
-const mostCdA = (car: CarRecord): number => (isCrossPly(car.tyre.size) && car.dimensions ? car.dimensions.widthM * car.dimensions.heightM : 1.5);
+function mostCdA(car: CarRecord): number {
+  if (!isCrossPly(car.tyre.size) || !car.dimensions) return 1.5;
+  const v = car.published.vmaxKmh / 3.6;
+  return car.dimensions.widthM * car.dimensions.heightM + (CROSS_PLY_ROLLING * drivingMassKg(car) * G) / (0.5 * AIR_DENSITY * v * v);
+}
 
 /** The lap's peak engine power, W: the engine model scaled to the published figure, so it follows engineFacts. */
 function lapPeakPowerW(car: CarRecord): number {
@@ -170,7 +178,7 @@ function lapPeakPowerW(car: CarRecord): number {
   // An engine the catalogue has no page for is a design to begin with (src/data/design-engines.ts).
   const design = spec ? designFromSpec(spec) : designEngineById(car.engine) && decodeDesign(car.engine.slice(DESIGN_ENGINE_PREFIX.length));
   if (!design) throw new Error(`${car.id}: no engine ${car.engine}`);
-  return lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine)?.powerHp ?? null).peakPowerW;
+  return lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine) ?? null).peakPowerW;
 }
 
 export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibration {

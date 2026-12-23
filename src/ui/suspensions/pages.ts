@@ -94,7 +94,8 @@ export function carBlockHtml(car: PageCar): string {
       <h3>${escapeHtml(carName(car))}</h3>
       <ul class="susp-facts">${car.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
       ${engine ? `<p><a class="sibling" href="#/engines/${engine}">${t('Двигун цього авто')}</a></p>` : ''}
-      <p class="susp-note">${t('Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори й стабілізатори теж типові.')}</p>
+      <p class="susp-note">${t('Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори, стабілізатори й розвал коліс теж типові, якщо вище не сказано іншого.')}</p>
+      ${car.design.tyre === 'classic' ? `<p class="susp-note">${t('Склад гуми в усіх старих авто один: як у радіальної шини 1980-х. Діагональні шини, на яких їздили перші з них, тримали менше, тож межа зчеплення найстаріших авто тут завищена.')}</p>` : ''}
       ${car.unverified.length ? `<p class="susp-note">${t('Не звірено: {list}.', { list: car.unverified.map(unverifiedName).join(', ') })}</p>` : ''}
       <p class="susp-note">${t('Джерела: {list}.', { list: sourceLinks(car.sources) })}</p>
     </section>
