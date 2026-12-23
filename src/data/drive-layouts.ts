@@ -216,6 +216,12 @@ export function factorySplitOf(carId: string): number | null {
   return link.primary === 'front' ? 1 : 0;
 }
 
+/** The axle a part-time drive goes on alone on a road, its dog open; null for every other drive. */
+export function roadAxleOf(carId: string): 'front' | 'rear' | null {
+  const link = drivelineById(carId)?.link;
+  return link?.kind === 'dog' ? link.primary : null;
+}
+
 /** The split a car with one driven axle gets in the fixed-split lane until the visitor moves it. */
 const EVEN_SPLIT = 0.5;
 

@@ -2,7 +2,7 @@
 // check that every control of the panel moves a figure of the page (tests/drivetrains-page.test.ts).
 
 import { carById } from '../../data/cars.ts';
-import { DRIVE_LAYOUTS, factorySetup, LAYOUT_CARS, layoutOfCar } from '../../data/drive-layouts.ts';
+import { DRIVE_LAYOUTS, factorySetup, LAYOUT_CARS, layoutOfCar, roadAxleOf } from '../../data/drive-layouts.ts';
 import { idealFrontShare, LAUNCH_LANES, launch, limitG, powerCrossover, type LaunchCar, type LaunchLane, type LaunchTrace, type LimitedBy } from '../../drive-layout/launch-bound.ts';
 import { clampSetup, launchCarOf, ownLane, type LaunchSetup } from '../../drive-layout/launch-car.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
@@ -55,7 +55,7 @@ export function raceOf(carId: string, change: Partial<LaunchSetup> = {}): Race {
   const setup = clampSetup({ ...factory, ...change }, factory);
   const { powerHp } = LAYOUT_CARS[carId]!;
   const car = launchCarOf(record, powerHp, setup);
-  const own = ownLane(record, factory.splitFront);
+  const own = ownLane(record, roadAxleOf(carId));
   const traces = LAUNCH_LANES.map((lane) => launch(car, lane, setup.splitFront));
   const ownTrace = traces[LAUNCH_LANES.indexOf(own)]!;
   // An all-wheel drive's lane follows the split the visitor sets: its reference keeps the split the car was made with.

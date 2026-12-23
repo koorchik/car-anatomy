@@ -70,6 +70,13 @@ describe('the race', () => {
     expect(race.lanes[LAUNCH_LANES.indexOf('split')]!.deltaS).toBeGreaterThan(0.1);
   });
 
+  it('takes only a drive with a dog for one-axle on the road: a car whose coupling closes at the start is all-wheel drive', () => {
+    const own = (car: string) => raceOf(car).own;
+    expect(own('luaz-969m')).toBe('fwd');
+    for (const car of ['toyota-gr-yaris', 'porsche-911-carrera-4-992', 'toyota-land-cruiser-100', 'subaru-wrx-sti-va']) expect(own(car), car).toBe('split');
+    expect(own('porsche-718-cayman-gt4')).toBe('rwd');
+  });
+
   it('gets every lane over the strip on every road', () => {
     for (const { car } of DRIVE_LAYOUTS)
       for (const surface of SURFACE_IDS)
