@@ -108,8 +108,8 @@ export interface RampRun {
   speedKmh: number;
   /** Once the car has stood for `afterS` the driver pulls the handbrake until the car goes, to `nm` at each rear wheel at the most; null: never. */
   brake: { afterS: number; nm: number } | null;
-  /** The run ends this far, m, past the point where a wheel left the ground, or after the car has stood this long, s; with
-   *  a handbrake, this long since that was pulled all the way. */
+  /** The run ends this far, m, past the point where a wheel left the ground, or after the car has stood this long, s, and
+   *  rocks no more; with a handbrake, this long since that was pulled all the way. */
   pastM: number;
   standsS: number;
   maxS: number;
@@ -146,6 +146,9 @@ const GATHER_MAX_S = 40;
 export const SPUN_RAD = Math.PI / 4;
 /** The understeer angle of a car slower than this is read at it, m/s, as skidpad.ts has it. */
 export const UNDERSTEER_MIN_MS = 0.1;
+/** A car that stands on the ramp has settled on its springs after this long without moving, s: what the record ends on is
+ *  held on the screen, and must not be a moment of a swing. */
+const SETTLED_S = 0.5;
 /** Below this a rolling car has stopped, m/s. */
 const STILL_MS = 0.02;
 
@@ -383,7 +386,7 @@ export class K2Run {
     this.sample();
     const { bus } = this.load.vehicle;
     if (Number.isNaN(this.liftedX) && bus.fz.some((n) => n <= 0)) this.liftedX = this.chassis.x;
-    const stands = driver.stoodS >= p.standsS && (!p.brake || this.t >= this.brakedAt + p.brake.nm / LEVER_NM_S + p.standsS);
+    const stands = driver.stoodS >= p.standsS && driver.quietS >= SETTLED_S && (!p.brake || this.t >= this.brakedAt + p.brake.nm / LEVER_NM_S + p.standsS);
     this.done = this.t >= p.maxS - 1e-9 || stands || this.chassis.x >= this.liftedX + p.pastM;
   }
 

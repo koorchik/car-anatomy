@@ -33,6 +33,8 @@ const PACE_GAIN = 8;
 const PACE_INTEGRAL = 25;
 /** The car stands while it gets no further than this, m. */
 const STANDS_M = 0.01;
+/** It no longer rocks on its springs once it has moved slower than this, m/s, for a while (quietS). */
+const QUIET_MS = 0.005;
 /** The front brakes hold a car that has begun to roll back at this speed, m/s, at this share of their full torque. */
 const HOLD_BACK_MS = 0.02;
 const HOLD_SHARE = 0.6;
@@ -44,6 +46,8 @@ export class RampDriver {
   readonly speedMs: number;
   /** Seconds since the car last got further, once it is up to its pace. */
   stoodS = 0;
+  /** Seconds since it last moved at all, rocking in place included. */
+  quietS = 0;
   /** A wheel has let go, and the clutch is up. */
   spinning = false;
   /** The front brakes hold the car from rolling back. */
@@ -129,6 +133,7 @@ export class RampDriver {
       this.furthest = car.x;
       this.stoodS = 0;
     } else if (this.aim >= this.speedMs) this.stoodS += dt;
+    this.quietS = Math.abs(car.u) > QUIET_MS ? 0 : this.quietS + dt;
     this.pull(dt);
     if (this.spinning) {
       if (this.clutch > 0) {

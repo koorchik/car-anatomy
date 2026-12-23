@@ -71,7 +71,10 @@ describe('the ramp under the front left wheel', () => {
         expect(last.x - at(r, t).x, `${car} ${step}`).toBeLessThan(0.15);
         expect(Math.abs(last.x - at(r, t + 1).x), `${car} ${step}`).toBeLessThan(0.02);
         expect(Math.abs(last.x - at(r, k2Duration(r) - 2).x), `${car} ${step}`).toBeLessThan(0.01);
-        expect(Math.abs(last.v), `${car} ${step}`).toBeLessThan(0.05);
+        // It has settled, so the page may hold the last moment: the car rocks no more, and the drive no longer swings up to
+        // the ramp's push and back.
+        expect(Math.abs(last.v), `${car} ${step}`).toBeLessThan(0.005);
+        for (const before of [0.5, 0.4, 0.3, 0.2, 0.1, 0]) expect(at(r, k2Duration(r) - before).pullN, `${car} ${step}`).toBeLessThan(0.5 * end(r).slopeN);
         // The wheel turns on, its axle's shafts all but free, and the drive is weaker than the ramp's push.
         expect(last.omega[RL]!, `${car} ${step}`).toBeGreaterThan(10);
         expect(last.pullN, `${car} ${step}`).toBeLessThan(last.slopeN);
