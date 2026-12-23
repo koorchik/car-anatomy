@@ -199,6 +199,15 @@ describe('home', () => {
     }
   });
 
+  it('comes without the car records: the menu that keeps the chosen car takes them from the shell', () => {
+    // src/shell/car-pages.ts reads every record; through the menu they once came with the loader (stage X10).
+    for (const start of ['src/main.ts', 'src/home/home.ts']) {
+      const seen = new Set([start]);
+      for (const file of seen) for (const edge of importsOf(file)) if (!edge.dynamic) seen.add(edge.to);
+      expect([...seen].filter((file) => file === 'src/data/cars.ts' || file === 'src/shell/car-pages.ts'), start).toEqual([]);
+    }
+  });
+
   it('opens a page with every link it has: no link leads home again, nowhere or to a page not shown', () => {
     const links = homeLinks();
     expect(links.length).toBeGreaterThan(25);
