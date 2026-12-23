@@ -84,6 +84,7 @@ export class DesignerHost {
       showFailure(part) {
         s.model?.setFailure(part);
       },
+      carCard: () => s.ctx.status.card('into-car'),
     });
     $('designer-host').append(this.page.controlsHost);
     $('results-host').append(this.page.results.root);
@@ -131,6 +132,7 @@ export class DesignerHost {
     if (wasShown && (code === undefined || code === encodeDesign(page.current))) {
       const { router } = this.section.ctx;
       router.replace(designerAddress(page.current, router.current));
+      page.intoCar.enter(router.current);
     } else {
       page.enter(DesignerPage.designFromRoute(route));
     }
@@ -151,8 +153,9 @@ export class DesignerHost {
     if (!this.framed || !this.section.onDesigner || this.section.away) return;
     const onDyno = this.onDyno;
     this.dynoShown = onDyno;
-    const state = designerTitle(this.page.title, this.page.summary, onDyno, designerFigures(this.page.performance, this.page.strength));
-    const key = JSON.stringify(state);
+    const { intoCar } = this.page;
+    const state = { ...designerTitle(this.page.title, this.page.summary, onDyno, designerFigures(this.page.performance, this.page.strength), intoCar.actions()), ...intoCar.title() };
+    const key = JSON.stringify([state, 'wayBack' in state]);
     if (key === this.titleShown) return;
     this.titleShown = key;
     this.section.ctx.title.set(state);

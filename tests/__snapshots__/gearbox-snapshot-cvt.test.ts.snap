@@ -35,7 +35,7 @@ exports[`the gearbox page cvt > replays the same sport run: revs, ratio and spee
   {
     "kmh": 58.3,
     "overall": 3.475,
-    "rpm": 5941,
+    "rpm": 5942,
     "t": 4,
   },
   {
@@ -46,12 +46,12 @@ exports[`the gearbox page cvt > replays the same sport run: revs, ratio and spee
   },
   {
     "kmh": 79.9,
-    "overall": 2.51,
+    "overall": 2.511,
     "rpm": 5851,
     "t": 6,
   },
   {
-    "kmh": 88.4,
+    "kmh": 88.3,
     "overall": 2.284,
     "rpm": 5879,
     "t": 7,

@@ -10,6 +10,7 @@
 
 import { buildAwdLineDrive } from '../data/car-drive.ts';
 import { centreLevelOptions } from '../data/centre-levels.ts';
+import { levelSteps } from '../designer/engine-level.ts';
 import { torqueMapFor } from '../designer/torque-map.ts';
 import { vehicleLoadSpec } from '../drivetrain/car-load.ts';
 import type { AwdDrive } from '../drivetrain/awd.ts';
@@ -97,7 +98,9 @@ export function* driveSteps(build: CarBuild): Generator<void, DriveBuild, void> 
     const r = steps.next();
     if (r.done) {
       yield;
-      return driveOfPerformance(r.value);
+      const drive = driveOfPerformance(r.value);
+      // An engine from the designer comes at no level of its own: it is measured here, before it is first heard.
+      return { ...drive, engine: yield* levelSteps(drive.engine) };
     }
     yield;
   }

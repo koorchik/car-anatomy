@@ -30,7 +30,7 @@ describe('a designer in the shell', () => {
       expect(card.where, card.section).not.toContain(card.title);
     }
     expect(designerTitle('Мій V8', '5,0 л', false).title).toBe(tabLabel('engines/designer'));
-    expect(gearboxDesignerTitle(DEFAULT_GEARBOX_DESIGN, null).title).toBe(tabLabel('gearboxes/designer'));
+    expect(gearboxDesignerTitle(DEFAULT_GEARBOX_DESIGN, []).title).toBe(tabLabel('gearboxes/designer'));
     expect(carDesignerTitle({ perf: null, diagnoses: [], drive: () => undefined }).title).toBe(tabLabel('car/designer'));
   });
 

@@ -1,6 +1,6 @@
 // What the suspension designer says of its page to the shell's TitleBlock (stage U8, the plan of one layout): the h1,
 // the line under it with the two layouts, the drive and the mass, then the character and the few figures that say
-// most, and 'Put in the car' as the page's primary action when the visitor came from the car builder. The shell adds
+// most, and 'Put in the car' as the page's primary action (src/ui/widgets/into-car.ts). The shell adds
 // the Crumbs and ItemNav ('All suspensions: N') from the section's catalogue. Pure, so the tests read it in Node.
 
 import { t } from '../../i18n/t.ts';
@@ -40,13 +40,10 @@ export interface DesignerTitleInput {
   perf: ChassisPerformance;
   character: ChassisCharacter;
   diagnoses: readonly ChassisDiagnostic[];
-  /** The visitor came from the car builder (ret=car): the way back with this chassis is the page's main action. */
-  inCar: boolean;
-  putInCar: () => void;
+  actions: PageAction[];
 }
 
-/** The page's TitleState: the name, the line with the figures, and 'Put in the car' when it leads somewhere. */
+/** The page's TitleState: the name, the line with the figures, the actions. */
 export function designerTitle(input: DesignerTitleInput): TitleState {
-  const actions: PageAction[] = input.inCar ? [{ key: 'put-in-car', label: t('Поставити в авто'), primary: true, run: input.putInCar }] : [];
-  return { title: t('Конструктор підвіски'), sub: esc(summaryOf(input.design)), figures: headlineFigures(input.perf, input.character, input.diagnoses), actions };
+  return { title: t('Конструктор підвіски'), sub: esc(summaryOf(input.design)), figures: headlineFigures(input.perf, input.character, input.diagnoses), actions: input.actions };
 }

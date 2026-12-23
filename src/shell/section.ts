@@ -13,6 +13,7 @@ import type { FreezeOptions } from './freeze.ts';
 import type { Router } from './router.ts';
 import type { Route, SectionId } from './routes.ts';
 import type { PanelFrameSpec } from './panels.ts';
+import type { SoundLevel } from './sound-level.ts';
 import type { TitleState } from './title-block.ts';
 
 export type { PanelFrameSpec, Route, SectionId, TitleState };
@@ -100,8 +101,9 @@ export interface PanelSizes {
   /** Height of the dash at the bottom, px. */
   dash: number;
   /**
-   * A card the page lays over the stage, as how far it reaches from the window's edges, px: the model is framed beside
-   * it. Left out, only the top bar, the open panels and the dash are kept clear.
+   * A card the page lays over the stage, as how far it reaches from the window's edges, px (a sheet over the dash is
+   * its height and the dash's together): the model is framed beside it. Left out, only the top bar, the open panels
+   * and the dash are kept clear.
    */
   cover?: { top?: number; left?: number; right?: number; bottom?: number };
   /** Name of the button that opens the right panel on a phone. */
@@ -155,7 +157,7 @@ export type TimeMode = 'real' | 'readable' | 'slow' | 'slowdown';
 export interface TimeCapabilities {
   /**
    * The modes this page offers. The control shows all four modes whatever the page offers; none at all (a page
-   * where the model stands still) shows the group inactive with 'The model stands still here'.
+   * where the model stands still) shows the one line 'The model stands still here' instead.
    */
   modes: readonly TimeMode[];
   /**
@@ -163,6 +165,8 @@ export interface TimeCapabilities {
    * be chosen right now, and ones the page lacks (else the hint gives a plain reason).
    */
   unavailable?: Partial<Record<TimeMode, string>>;
+  /** What a mode does just now where its usual sentence (modeWords in time.ts) would not be true, such as before the engine's start. */
+  words?: Partial<Record<TimeMode, string>>;
   /** The factors k the slow-down offers, such as 0.1 for a tenth of real time. */
   slowdown?: readonly number[];
 }
@@ -250,6 +254,8 @@ export interface AudioHost {
   readonly current: Drive | null;
   /** This frame's state of the engine: the shell ticks the Drive once a frame, before the section's frame. */
   readonly snapshot: DriveSnapshot | null;
+  /** The volume and the mute, one for every page: a page's sound button and slider change them here and show them. */
+  readonly level: SoundLevel;
   /**
    * For a section without an engine (the suspensions): the engine goes quiet at once and its local copy stands still.
    * The next change of section gives the sound back, with the engine off: it never starts by itself.
@@ -297,6 +303,17 @@ export interface StatusCardContent {
   title?: string;
   text?: string;
   tone?: StatusTone;
+  /** A few short rows between the title and the text: figures before and after. */
+  lines?: readonly string[];
+  /** What the visitor can do about it. A card with buttons asks for an answer: a phone opens its strip with it. */
+  actions?: readonly StatusAction[];
+}
+
+export interface StatusAction {
+  key: string;
+  label: string;
+  primary?: boolean;
+  run(): void;
 }
 
 /** A live card over the stage (status-cards.ts). It starts hidden. */

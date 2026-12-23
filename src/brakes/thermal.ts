@@ -86,6 +86,8 @@ const FLUID_HEAT = 100;
 /** Channel between the cheeks that the vanes fill, along the circle and along the radius, read off the drawing of the table's disc. */
 const VANE_PITCH_SHARE = 0.4;
 const VANE_REACH = 0.75;
+/** Share of the channel between the cheeks that is iron. */
+export const VANE_IRON = VANE_PITCH_SHARE * VANE_REACH;
 
 /** How the faces are worked: more area to the air and less iron [estimates]. What the edges do to the pad is in friction.ts. */
 const FACE_WORK: Readonly<Record<DiscFace, { area: number; mass: number }>> = {
@@ -214,7 +216,7 @@ export function heatBody(brake: WheelBrake): HeatBody {
   const face = ringArea(brake.outerM, brake.innerM);
   const vented = brake.vanes > 0;
   const channel = vented ? brake.thicknessM - 2 * brake.cheekM : 0;
-  const filled = vented ? VANE_PITCH_SHARE * VANE_REACH : 0;
+  const filled = vented ? VANE_IRON : 0;
   const vaneLength = (VANE_REACH * (brake.outerM - brake.innerM)) / 2;
   return {
     material,

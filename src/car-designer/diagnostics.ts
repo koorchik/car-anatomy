@@ -60,6 +60,8 @@ function noteText(n: ResolveNote): { title: string; text: string } {
       return { title: t('Шини не прочитано'), text: t('Розмір шин у посиланні не прочитався, тож стоять шини авто.') };
     case 'driveline':
       return { title: t('Привід не прочитано'), text: t('Привід із посилання не прочитався, тож авто їде зі своїм.') };
+    case 'driveline-donor':
+      return { title: t('Привід не став'), text: t('Привід із посилання зроблено для іншого авто, тож це їде зі своїм.') };
     case 'lubrication-rotary':
       return { title: t('Картер не змінюється'), text: t('Модель картера охоплює лише поршневі двигуни, тож роторний лишається зі своїм мащенням.') };
   }

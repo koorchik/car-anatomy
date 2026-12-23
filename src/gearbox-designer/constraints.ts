@@ -9,7 +9,7 @@ import { helixForCentre } from '../drivetrain/gear-geometry.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { flywheelRadiusMm } from '../vehicle/packaging.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
-import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
+import { DESIGNER_TYRE_IDS } from '../vehicle/vehicle.ts';
 import { dctHelicalFits } from './dct-layout.ts';
 import {
   axleOutside, CLUTCH_KINDS, DAMPER_CHOICES, DEFAULT_GEARBOX_DESIGN, DIFF_CHOICES, DRIVE_CHOICES, FACING_KINDS, GEAR_COUNTS, GEARBOX_TYPES, helixOf,
@@ -268,7 +268,7 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   d.engine = typeof raw.engine === 'string' && engineSource(raw.engine) ? raw.engine : D.engine;
   for (const key of ['massKg', 'frontShare', 'cdA', 'crr'] as const) d[key] = clamp(num(key), FIXED[key]!);
   d.tyreSize = typeof raw.tyreSize === 'string' && validTyreSize(raw.tyreSize) ? raw.tyreSize.trim() : drivenSize(d.car, d.drive);
-  d.tyre = oneOf(raw.tyre, Object.keys(TYRES) as TyreId[], D.tyre);
+  d.tyre = oneOf(raw.tyre, DESIGNER_TYRE_IDS, D.tyre);
 
   // The ladder.
   d.gears = Math.round(clamp(num('gears'), GEAR_COUNTS[d.type]));

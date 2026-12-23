@@ -3,15 +3,16 @@
 // visitor reached from the builder (`ret=car`) puts its design back here with "Put in the car", and the builder
 // opens it from here (#/car/designer without a code).
 //
-// The build is kept as plain data, not as a link code, so that this module needs nothing but types: the engine, gearbox
-// and suspension designers import it without the builder's models. What it holds is not trusted: the builder reads it
+// The build is kept as plain data, not as a link code, so that this module needs nothing but types: the engine, gearbox,
+// drivetrain and suspension designers import it without the builder's models. What it holds is not trusted: the builder reads it
 // through resolveBuild, as it reads a link from someone else.
 //
 // patchBuild holds the rules of what a change of one unit takes along, so that the builder's panel (editBuild) and a
 // designer's "Put in the car" follow one set: another donor brings its own tyres, final drive and driven axles, another engine its
-// own sump and oil, another gearbox its own final drive and differential.
+// own sump and oil, another gearbox its own final drive and differential, and another drive its own differentials.
 
 import type { Design } from '../designer/design.ts';
+import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
 import type { GearboxDesign } from '../gearbox-designer/design.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import type { RouteTarget } from '../shell/router.ts';
@@ -20,6 +21,8 @@ import type { CarBuild } from './build.ts';
 
 /** The key in local storage (the whole-car plan's). */
 export const BUILD_STORAGE_KEY = 'car-anatomy.car-build';
+/** The build "Put in the car" last changed, as it was before: the builder offers it back. */
+export const PREVIOUS_STORAGE_KEY = 'car-anatomy.car-build-before';
 
 /** What the query of a unit designer's address says when the visitor came from the builder. */
 export const RETURN_KEY = 'ret';
@@ -39,6 +42,7 @@ export interface BuildStorage {
 }
 
 let held: unknown = null;
+let heldBefore: unknown = null;
 /** The unit "Put in the car" brought last, until the builder says so (takePut). */
 let lastPut: CarUnitKind | null = null;
 let storage: () => BuildStorage | null = () => {
@@ -52,6 +56,7 @@ let storage: () => BuildStorage | null = () => {
 /** For tests: another storage, or none; and an empty memory, as a new page has. */
 export function resetBuildStore(store: (() => BuildStorage | null) | null = null): void {
   held = null;
+  heldBefore = null;
   lastPut = null;
   if (store) storage = store;
 }
@@ -59,13 +64,12 @@ export function resetBuildStore(store: (() => BuildStorage | null) | null = null
 /** Forgets the page's memory, as a reload does; local storage stays. For tests. */
 export function forgetHeldBuild(): void {
   held = null;
+  heldBefore = null;
 }
 
-/** The kept build as it was stored, unresolved: the page's memory, else local storage; null when there is none. */
-export function keptBuild(): unknown {
-  if (held !== null) return held;
+function stored(key: string): unknown {
   try {
-    const text = storage()?.getItem(BUILD_STORAGE_KEY);
+    const text = storage()?.getItem(key);
     return text ? (JSON.parse(text) as unknown) : null;
   } catch {
     // Storage can be blocked, or hold something that is not JSON: there is no kept build then.
@@ -73,14 +77,30 @@ export function keptBuild(): unknown {
   }
 }
 
-/** Keeps a build in the page's memory and in local storage. */
-export function keepBuild(build: CarBuild): void {
-  held = build;
+function write(key: string, build: unknown): void {
   try {
-    storage()?.setItem(BUILD_STORAGE_KEY, JSON.stringify(build));
+    storage()?.setItem(key, JSON.stringify(build));
   } catch {
     // A private window can refuse storage: the memory still holds it for this visit.
   }
+}
+
+/** The kept build as it was stored, unresolved: the page's memory, else local storage; null when there is none. */
+export const keptBuild = (): unknown => held ?? stored(BUILD_STORAGE_KEY);
+
+/** Keeps a build in the page's memory and in local storage. */
+export function keepBuild(build: CarBuild): void {
+  held = build;
+  write(BUILD_STORAGE_KEY, build);
+}
+
+/** The build before the last "Put in the car", unresolved as keptBuild; null when that put the first build together. */
+export const previousBuild = (): unknown => heldBefore ?? stored(PREVIOUS_STORAGE_KEY);
+
+/** Keeps a build as the one to go back to; null: there is none. */
+export function keepPrevious(build: unknown): void {
+  heldBefore = build;
+  write(PREVIOUS_STORAGE_KEY, build);
 }
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -98,12 +118,14 @@ export function patchBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
     if (!('finalDrive' in patch)) out.finalDrive = null;
     if (!('differential' in patch)) out.differential = null;
   }
+  if (patch.driveline !== undefined && !same(patch.driveline, b.driveline) && !('differential' in patch)) out.differential = null;
   return out;
 }
 
 /** A unit a designer puts into the car. */
-export type CarUnit = { engine: Design } | { gearbox: GearboxDesign } | { suspension: ChassisDesign };
-export type CarUnitKind = 'engine' | 'gearbox' | 'suspension';
+export type CarUnit = { engine: Design } | { gearbox: GearboxDesign } | { suspension: ChassisDesign } | { driveline: DrivelineDesign };
+/** 'driveline-car': a drive made on another car than the kept build's, which brought that car with it (putInCar). */
+export type CarUnitKind = 'engine' | 'gearbox' | 'suspension' | 'driveline' | 'driveline-car';
 
 /** The unit "Put in the car" brought since the builder last asked, once: the builder names it in its note. */
 export function takePut(): CarUnitKind | null {
@@ -112,15 +134,66 @@ export function takePut(): CarUnitKind | null {
   return kind;
 }
 
+/** The suffix of the axle a gearbox design's differential fields are about: mainAxle in line-car.ts, of a drive's design. */
+const mainEnd = (d: DrivelineDesign): 'F' | 'R' => ((d.driven !== 'both' ? d.driven : d.cls === 'permanent' ? 'rear' : d.primary) === 'front' ? 'F' : 'R');
+type DiffFields = Pick<GearboxDesign, 'diff' | 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr'>;
+
 /**
- * "Put in the car": the kept build with this unit in place of its own, kept again. Without a kept build the unit goes
- * into an empty one, which resolveBuild turns into the default donor with it. The builder resolves what it opens.
+ * A drive with the differential of a gearbox design in it. Each designer opened with the build's own one, so what comes
+ * back is the visitor's last word. A gearbox design has no clutches for each wheel and no name for an open differential's
+ * lock or a Torsen, so those stay what they are.
+ */
+export function withDiffOf(d: DrivelineDesign, g: DiffFields): DrivelineDesign {
+  const end = mainEnd(d);
+  const own = d[`device${end}`];
+  if (own === 'twin-clutch' || own === 'superposition') return d;
+  const same = g.diff === (own === 'dog' ? 'open' : own === 'torsen' ? 'helical' : own);
+  return { ...d, [`device${end}`]: same ? own : g.diff, [`lockDrive${end}`]: g.lockDrive, [`lockCoast${end}`]: g.lockCoast, [`preload${end}`]: g.preloadNm, [`tbr${end}`]: g.tbr };
+}
+
+/** The other way: a gearbox design with a drive's differential, for a build whose drive is the donor's again. */
+function withDiffFrom(g: GearboxDesign, d: DrivelineDesign): GearboxDesign {
+  const end = mainEnd(d);
+  const own = d[`device${end}`];
+  if (own === 'twin-clutch' || own === 'superposition') return g;
+  const diff = own === 'dog' ? 'open' : own === 'torsen' ? 'helical' : own;
+  return { ...g, diff, lockDrive: d[`lockDrive${end}`], lockCoast: d[`lockCoast${end}`], preloadNm: d[`preload${end}`], tbr: d[`tbr${end}`] };
+}
+
+/**
+ * A build with this unit in place of its own, not resolved. A drive is made on a car: one made on another car than the
+ * build's starts a build of that car as made. "Put in the car" and the builder's own choices "Mine" both follow it.
+ */
+export function withUnit(base: CarBuild, unit: CarUnit): CarBuild {
+  if ('driveline' in unit) {
+    const { donor } = unit.driveline;
+    const here = base.donor === donor;
+    const box = here && base.gearbox && typeof base.gearbox === 'object' && 'design' in base.gearbox ? base.gearbox.design : null;
+    const patch: Partial<CarBuild> = { driveline: { design: unit.driveline }, differential: null };
+    // Another differential alone leaves the gearbox its final drive (patchBuild takes it for another gearbox).
+    if (box && typeof box === 'object') Object.assign(patch, { gearbox: { design: withDiffFrom(box, unit.driveline) }, finalDrive: base.finalDrive ?? null });
+    return here ? patchBuild(base, patch) : ({ donor, driveline: { design: unit.driveline } } as CarBuild);
+  }
+  const patch: Partial<CarBuild> =
+    'engine' in unit ? { engine: { design: unit.engine } } : 'gearbox' in unit ? { gearbox: { design: unit.gearbox } } : { suspension: { design: unit.suspension } };
+  // What a kept build holds is not trusted: only an object can be a drive's design.
+  const drive = base.driveline && typeof base.driveline === 'object' && 'design' in base.driveline ? base.driveline.design : null;
+  if ('gearbox' in unit && drive && typeof drive === 'object') patch.driveline = { design: withDiffOf(drive, unit.gearbox) };
+  return patchBuild(base, patch);
+}
+
+/**
+ * "Put in the car": the kept build with this unit in place of its own, kept again; the build as it was stays the one to
+ * go back to (previousBuild). Without a kept build the unit goes into an empty one, which resolveBuild turns into the
+ * default donor with it. The builder resolves what it opens.
  */
 export function putInCar(unit: CarUnit): void {
   const raw = keptBuild();
-  const base = (typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? raw : {}) as CarBuild;
-  const patch: Partial<CarBuild> =
-    'engine' in unit ? { engine: { design: unit.engine } } : 'gearbox' in unit ? { gearbox: { design: unit.gearbox } } : { suspension: { design: unit.suspension } };
-  keepBuild(patchBuild(base, patch));
-  lastPut = 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension';
+  const kept = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as CarBuild) : null;
+  const next = withUnit(kept ?? ({} as CarBuild), unit);
+  // The part the build has already changes nothing: the build to go back to stays the one before it.
+  if (!kept || !same(next, kept)) keepPrevious(kept);
+  keepBuild(next);
+  if ('driveline' in unit) lastPut = !kept || kept.donor === undefined || kept.donor === unit.driveline.donor ? 'driveline' : 'driveline-car';
+  else lastPut = 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension';
 }

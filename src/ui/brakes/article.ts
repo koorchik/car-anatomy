@@ -9,6 +9,7 @@ import { t } from '../../i18n/t.ts';
 import type { BrakeRecord } from '../../brakes/record.ts';
 import { drivingMassKg, type CarBody } from '../../vehicle/car.ts';
 import { sourceLinks } from '../source-links.ts';
+import { factoryModelHtml, siteFigureRows } from '../widgets/factory-model.ts';
 import { carPages } from './article-links.ts';
 import { brakeRows, estimatesOf } from './record-facts.ts';
 import { esc, num, pct } from './words.ts';
@@ -19,7 +20,7 @@ const list = (items: ReadonlyArray<() => string>): string => items.map((item) =>
 function cgNote(car: CarBody): string {
   const h = cgHeightOf(car);
   if (h.method === 'measured') return car.body.measuredOn ? t('виміряна NHTSA на {car}', { car: car.body.measuredOn }) : t('виміряна');
-  if (h.ssf) return t('розрахунок із коефіцієнта стійкості NHTSA {n} для {car}', { n: num(h.ssf.factor, 2), car: h.ssf.ratedCar });
+  if (h.method === 'ssf') return t('розрахунок із коефіцієнта стійкості NHTSA {n} для {car}', { n: num(h.factor, 2), car: h.ratedCar });
   return t('оцінка за класом авто: виробник її не публікує');
 }
 
@@ -62,6 +63,7 @@ export function brakeArticleHtml(page: BrakePage, article: BrakeArticle, car: Ca
     <p>${article.why()}</p>
     <p>${article.car()}</p>
     ${facts(record, car)}
+    ${factoryModelHtml(siteFigureRows(car, ['stop']))}
     ${links.length ? `<ul class="brk-links" aria-label="${t('Де ще на сайті')}">${links.map((l) => `<li><a href="${esc(l.href)}">${l.label}</a></li>`).join('')}</ul>` : ''}
     ${article.more.map((m) => `<h3>${m.title()}</h3>
     <p>${m.text()}</p>`).join('\n    ')}

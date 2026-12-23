@@ -32,7 +32,8 @@ function knowingSpeed(run: StopRun): StopRun {
 }
 
 const pad = (s: string | number, n: number): string => String(s).padStart(n);
-const m = (x: number): string => pad(x.toFixed(1), 7);
+/** A car that goes over its nose under the ideal anti-lock has no distance. */
+const m = (x: number): string => pad(Number.isFinite(x) ? x.toFixed(1) : '—', 7);
 const pair = (a: ArrayLike<number>, k = 1, digits = 1): string => `${pad((k * a[0]!).toFixed(digits), 5)}/${(k * a[2]!).toFixed(digits)}`;
 
 const row = (r: StopResult): string => `${pair(r.cyclesPerS)}   ${pair(r.meanSlip, 100, 0)}   ${pad((100 * brakeShare(r)).toFixed(0), 5)}`;

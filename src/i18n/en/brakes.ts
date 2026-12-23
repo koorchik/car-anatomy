@@ -24,6 +24,11 @@ export const BRAKES_EN: Record<string, string> = {
   'Попередні гальма': 'Previous brakes',
   'Наступні гальма': 'Next brakes',
   'Попередні або наступні гальма': 'Previous or next brakes',
+  'Тип {n} з {of}': 'Type {n} of {of}',
+  'Нерухома': 'Fixed',
+  'Плаваюча': 'Floating',
+  'Барабанні': 'Drum',
+  'За проводом': 'By wire',
   'інші гальма': 'other brakes',
   'Про гальма': 'About the brakes',
   'Чим гальмо притискає колодки, кожне на справжньому авто. Числа — розрахунок моделі, а не дані виробників.': 'What presses the pads, each kind on a real car. The numbers are worked out by the model, not makers’ data.',
@@ -68,6 +73,8 @@ export const BRAKES_EN: Record<string, string> = {
   'шина тримає {n} від ваги, що на неї тисне': 'a tire holds {n} of the load on it',
   'Шини': 'Tires',
   'на сухому μ {n}: спільне число сайту для таких шин': 'μ {n} in the dry: the site’s one number for such tires',
+  'на сухому μ {n}. Мокре, сніг і лід поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно':
+    'μ {n} in the dry. For now water, snow and ice take the same share from every tire, so the advantage of winter and studded ones does not show here yet',
   'Вантаж над задньою віссю': 'Load over the rear axle',
   'з ним ідеальна крива піднімається: задні колеса тримають більше': 'it lifts the ideal curve: the rear wheels hold more',
   'Як із заводу': 'As from the factory',
@@ -284,4 +291,9 @@ export const BRAKES_EN: Record<string, string> = {
   'Відділяє передній багажник від салону.': 'It separates the front trunk from the cabin.',
   'Додає ваги на задні колеса, і вони тримають сильніше. Тому завантаженому авто потрібна інша частка гальмівної сили ззаду, ніж порожньому.':
     'Adds weight to the rear wheels, and they hold more. So a loaded car needs another share of the brake force at the rear than an empty one.',
+  // The scene 'Heat' (scenes.ts)
+  'Тепло': 'Heat',
+  'Стрілки тепла й повітря в каналах': 'Heat arrows and the air in the vanes',
+  'Пустити заїзд або зупинити': 'Start or pause the run',
+  'Нагрів': 'Heat',
 };

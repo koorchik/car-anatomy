@@ -12,7 +12,8 @@ import { diagnoseBuild } from '../src/car-designer/diagnostics.ts';
 import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { oddPresets } from '../src/car-designer/presets.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
-import { carDesignerRoute, driveProblem, driveRoute, engineJump, gearboxJump, suspensionJump } from '../src/car-designer/routes.ts';
+import { carDesignerRoute, driveProblem, drivelineJump, driveRoute, engineJump, gearboxJump, suspensionJump } from '../src/car-designer/routes.ts';
+import { presetById } from '../src/drive-layout/designer/presets.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { backLabel, backToCar } from '../src/shell/menu-model.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
@@ -85,6 +86,13 @@ describe('the car builder in the TitleBlock', () => {
     expect(regionsOf(titleBlockHtml(carDesignerTitle({ perf: null, diagnoses: [], drive: noDrive })))).toEqual(['title']);
   });
 
+  it('says which wheels the build drives once they are not the donor\'s own', () => {
+    const sub = (driveline?: unknown): string => carDesignerTitle({ perf: evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', driveline })), diagnoses: [], drive: noDrive }).sub!;
+    expect(sub()).not.toContain('привід');
+    expect(sub({ design: presetById('civic-awd-30-70')!.design() })).toContain('повний привід 30:70');
+    expect(sub({ driven: 'rear' })).toContain('задній привід');
+  });
+
   it('escapes the names it puts into the line', () => {
     const named = { ...civic, engine: { ...civic.engine, name: 'Мій <двигун>' } };
     expect(carDesignerTitle({ perf: named, diagnoses: [], drive: noDrive }).sub).toContain('Мій &lt;двигун&gt;');
@@ -107,8 +115,8 @@ describe('the way into the unit designers and back', () => {
   ] as const;
 
   it.each(builds)('%s: every jump carries ret=car and the donor, and the page it opens leads back to the builder', (_name, p) => {
-    const jumps = [engineJump(p), gearboxJump(p), suspensionJump(p)].filter((j): j is RouteTarget => j !== null);
-    expect(jumps.length).toBeGreaterThanOrEqual(2);
+    const jumps = [engineJump(p), gearboxJump(p), drivelineJump(p), suspensionJump(p)].filter((j): j is RouteTarget => j !== null);
+    expect(jumps.length).toBeGreaterThanOrEqual(3);
     for (const jump of jumps) {
       const route = parseRoute(hashOf(jump));
       expect(route.section).toBe(jump.section);

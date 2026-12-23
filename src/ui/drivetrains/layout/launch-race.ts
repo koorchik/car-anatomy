@@ -197,7 +197,7 @@ const OWNER: LaunchStep = {
   id: 'owner',
   surface: 'dry',
   words: (race, runs) => ({
-    title: t('Авто власника: 718 Cayman GT4 з PDK'),
+    title: t('Той самий GT4, якби тягнули інші колеса'),
     text: runs
       ? t('Модель: Porsche такого GT4 не робила. Маса, двигун і PDK ті самі, розгін до сотні проти заднього: {gaps}. Справжній повний був би важчий і виграв би менше.', { gaps: gapsText(race, runs) })
       : working(),

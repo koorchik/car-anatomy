@@ -2,7 +2,8 @@
 // Chromium and checks the shared layout's contract on each, at a desktop's and a phone's width: one h1 in the
 // TitleBlock, the Crumbs in sight on a desktop, «Усі …» on every page of a section, both neighbours on a catalogue
 // page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console, and the
-// ToolRow's groups in the order View → Speed → Tools with the four speeds always there. On the home page it checks the
+// ToolRow's groups in the order View → Speed → Tools with the four speeds always there (hidden behind one line where
+// nothing moves). On the home page it checks the
 // top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of it fitting) and a count
 // on every section's card. Every gearbox demonstration's address (?demo=, src/ui/gearboxes/demo-card.ts) is a screen
 // too, which must show the DemoCard under the page's h1. It reports the tools a section still draws outside the ToolRow
@@ -51,6 +52,8 @@ const SCREENS: Screen[] = [
   { id: 'eng-designer-car', hash: '#/designer/from/i4/civic-type-r-k20c1?car=civic-type-r-fk8&ret=car', kind: 'designer' },
   { id: 'sump', hash: '#/sump', kind: 'tool' },
   { id: 'sump-engine', hash: '#/sump/b6/porsche-718-gt4-4-0-pdk', kind: 'tool' },
+  { id: 'cylinder', hash: '#/cylinder', kind: 'tool' },
+  { id: 'cylinder-engine', hash: '#/cylinder/v8-flat', kind: 'tool' },
   { id: 'gbx-manual-rwd', hash: '#/gearboxes/manual-rwd', kind: 'catalogue' },
   { id: 'gbx-manual-transaxle', hash: '#/gearboxes/manual-transaxle', kind: 'catalogue' },
   { id: 'gbx-drive', hash: '#/gearboxes/manual-rwd?m=drive', kind: 'catalogue' },
@@ -71,6 +74,8 @@ const SCREENS: Screen[] = [
   { id: 'gbx-differential-then-dct', after: '#/gearboxes/differential', hash: '#/gearboxes/dct', kind: 'catalogue', own: { h1: 'Коробка з двома зчепленнями', article: 'PDK' } },
   { id: 'drv-compare', hash: '#/drivetrains', kind: 'catalogue' },
   { id: 'drv-compare-snow', hash: '#/drivetrains?c=subaru-wrx-sti-va&g=snow', kind: 'catalogue' },
+  { id: 'drv-pair', hash: '#/drivetrains/pair', kind: 'catalogue' },
+  { id: 'drv-pair-sti', hash: '#/drivetrains/pair/subaru-wrx-sti-va/audi-q5-8r', kind: 'catalogue' },
   { id: 'drv-fwd', hash: '#/drivetrains/fwd', kind: 'catalogue' },
   { id: 'drv-fr', hash: '#/drivetrains/fr', kind: 'catalogue' },
   { id: 'drv-rr', hash: '#/drivetrains/rr', kind: 'catalogue' },
@@ -89,6 +94,9 @@ const SCREENS: Screen[] = [
   { id: 'drv-part-time', hash: '#/drivetrains/part-time', kind: 'catalogue' },
   { id: 'drv-part-time-turn', hash: '#/drivetrains/part-time?s=tight-turn', kind: 'catalogue' },
   { id: 'drv-part-time-low', hash: '#/drivetrains/part-time?s=low', kind: 'catalogue' },
+  { id: 'drv-vectoring', hash: '#/drivetrains/vectoring', kind: 'catalogue' },
+  { id: 'drv-vectoring-vector', hash: '#/drivetrains/vectoring?s=vector', kind: 'catalogue' },
+  { id: 'drv-mr-vector', hash: '#/drivetrains/mr?s=vector', kind: 'catalogue' },
   { id: 'drv-electric', hash: '#/drivetrains/electric', kind: 'catalogue' },
   { id: 'drv-electric-launch', hash: '#/drivetrains/electric?s=launch', kind: 'catalogue' },
   { id: 'drv-electric-timeline', hash: '#/drivetrains/electric?s=timeline', kind: 'catalogue' },

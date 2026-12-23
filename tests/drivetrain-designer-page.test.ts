@@ -10,6 +10,7 @@ import { CONTROL_GROUPS, controlsOf, DRIVELINE_CONTROLS, triesOf } from '../src/
 import type { DrivelineDesign, NumberKey } from '../src/drive-layout/designer/design.ts';
 import { diagnoseDriveline } from '../src/drive-layout/designer/diagnostics.ts';
 import { DONOR_IDS } from '../src/drive-layout/designer/donors.ts';
+import { turnEngine } from '../src/drive-layout/designer/engine-axis.ts';
 import { editDesign } from '../src/drive-layout/designer/edit.ts';
 import { evaluateDriveline, type DrivelinePerformance } from '../src/drive-layout/designer/evaluate.ts';
 import { DRIVELINE_PRESETS, presetById } from '../src/drive-layout/designer/presets.ts';
@@ -22,10 +23,10 @@ import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
 import { numberText, stepOf, tryText } from '../src/ui/drivetrains/designer/controls.ts';
 import { changeTone, effectsHtml, figureRows, readChanges, shownMetrics } from '../src/ui/drivetrains/designer/figures.ts';
 import { findingHtml, splitHtml, tableHtml } from '../src/ui/drivetrains/designer/results.ts';
-import { designFromPath, driveDesignerRoute } from '../src/ui/drivetrains/designer/route.ts';
+import { designFromPath, driveDesignerRoute, pairHref } from '../src/ui/drivetrains/designer/route.ts';
 import { chartValues, circleKmh, outcomeText, runRequest } from '../src/ui/drivetrains/designer/run.ts';
 import { designerTitle } from '../src/ui/drivetrains/designer/title.ts';
-import { FIELD_HELP, FIELD_NAMES, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote } from '../src/ui/drivetrains/designer/words.ts';
+import { FIELD_HELP, FIELD_NAMES, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote, turnNote } from '../src/ui/drivetrains/designer/words.ts';
 
 /** A random number of a seed, for the same designs every run. */
 function seeded(seed: number): () => number {
@@ -38,7 +39,9 @@ const random = seeded(11);
 /** The devices of a front axle that push its outer wheel, with overspeed enough to do it: no random design has that. */
 const pushing = (['twin-clutch', 'superposition'] as const).map((deviceF) =>
   resolveDriveline({ ...factoryDesign('bmw-m3-e30'), driven: 'both', cls: 'coupling', primary: 'rear', deviceF, overspeed: 0.02 }));
-const designs: DrivelineDesign[] = [...presets, ...pushing, ...Array.from({ length: 60 }, () => randomDesign(random))];
+/** A fluid between two axles with no lock beside it, which the same goes for. */
+const fluid = resolveDriveline({ ...factoryDesign('subaru-wrx-sti-va'), centreDevice: 'viscous', centreLock: false });
+const designs: DrivelineDesign[] = [...presets, ...pushing, fluid, ...Array.from({ length: 60 }, () => randomDesign(random))];
 const perfs = new Map<DrivelineDesign, DrivelinePerformance>();
 const perfOf = (d: DrivelineDesign): DrivelinePerformance => perfs.get(d) ?? perfs.set(d, evaluateDriveline(d, { siteTo100S: 6 })).get(d)!;
 
@@ -67,7 +70,19 @@ describe('The words of the drivetrain designer', () => {
     const names = DRIVELINE_PRESETS.map(presetName);
     expect(new Set(names).size).toBe(names.length);
     for (const p of DRIVELINE_PRESETS) expect(presetNote(p), p.id).not.toBe('');
-    for (const id of DONOR_IDS) expect(names).toContain(optionName('donor', id));
+    // Three cars as made go by their drive among the starting designs, and by their names among the donors.
+    const byDrive = { 'audi-q5-8r': 'Audi Q5 2008', 'audi-q5-fy': 'Як в Audi Q5 ultra', 'porsche-macan-95b': 'Як у Porsche Macan' } as Record<string, string>;
+    for (const id of DONOR_IDS) expect(names).toContain(byDrive[id] ?? optionName('donor', id));
+  });
+
+  it('say in one sentence what turning the engine did', () => {
+    const note = (id: string, axis: 'transverse' | 'longitudinal'): string => turnNote(factoryDesign(id), turnEngine(factoryDesign(id), axis));
+    expect(note('bmw-m3-e30', 'transverse')).toContain('тепер тягнуть вони');
+    expect(note('porsche-macan-95b', 'transverse')).toContain('головною стала передня вісь');
+    expect(note('audi-q5-fy', 'transverse')).toContain(optionName('donor', 'toyota-gr-yaris'));
+    expect(note('toyota-gr-yaris', 'longitudinal')).toMatch(/^Уздовж/);
+    const yaris = factoryDesign('toyota-gr-yaris');
+    expect(turnNote(turnEngine(yaris, 'longitudinal'), yaris, true)).toContain('знову');
   });
 
   it('say every finding of any design, and the split, in whole sentences', () => {
@@ -164,6 +179,12 @@ describe('The figures of the drivetrain designer', () => {
       expect(`${sub} ${figures!.map((f) => f.value).join(' ')}`).not.toMatch(/undefined|NaN|\{\w+\}/);
     }
   });
+
+  it('says why nothing puts the drive into a car where the car builder has no such car', () => {
+    const perf = perfOf(presetById('civic-awd-30-70')!.design());
+    expect(designerTitle({ perf, site: 6, worst: null }).sub).not.toContain('у конструкторі авто поки немає');
+    expect(designerTitle({ perf, site: 6, worst: null, homeless: true }).sub).toContain('у конструкторі авто поки немає');
+  });
 });
 
 describe('The address of the drivetrain designer', () => {
@@ -178,6 +199,14 @@ describe('The address of the drivetrain designer', () => {
 
   it('is null where nobody can read a design', () => {
     for (const path of [[], ['from'], ['from', 'nothing'], ['%%%']]) expect(designFromPath(path), path.join('/')).toBeNull();
+  });
+
+  it('leads to two cars side by side from a car as made alone, once the site has that page', () => {
+    const known = parseRoute('#/drivetrains/pair/audi-q5-fy/porsche-macan-95b').page === 'pair';
+    const href = pairHref(factoryDesign('audi-q5-fy'));
+    expect(href).toBe(known ? '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b' : null);
+    expect(pairHref(editDesign(factoryDesign('audi-q5-fy'), { couplingNm: 900 }))).toBeNull();
+    expect(pairHref(factoryDesign('tesla-model-3-lr-awd'))).toBeNull();
   });
 
   it('is offered by the section on the car it shows', () => {

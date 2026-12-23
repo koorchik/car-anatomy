@@ -150,6 +150,7 @@ export interface SkeletonElements {
   slowdownFactor: HTMLSelectElement;
   timeClock: HTMLElement;
   timeNote: HTMLElement;
+  timeWhat: HTMLElement;
   explodeTool: HTMLElement;
   explode: HTMLInputElement;
   toolSection: HTMLElement;
@@ -248,6 +249,7 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     slowdownFactor: $<HTMLSelectElement>('#slowdown-factor'),
     timeClock: $('#time-clock'),
     timeNote: $('#time-note'),
+    timeWhat: $('#time-what'),
     explodeTool: $('#explode-tool'),
     explode: $<HTMLInputElement>('#explode'),
     toolSection: $('#tool-section'),

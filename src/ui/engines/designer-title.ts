@@ -1,12 +1,13 @@
 // What the engine designer's page says to the shell's TitleBlock (the plan of one layout): its name, the design's own
-// name with its line, the few figures that say most, and the modes 'Overview / On the dyno'. The shell adds the Crumbs and 'All engines: N', and no neighbours: the
+// name with its line, the few figures that say most, the modes 'Overview / On the dyno' and 'Put in the car'
+// (src/ui/widgets/into-car.ts). The shell adds the Crumbs and 'All engines: N', and no neighbours: the
 // designer is no item of the catalogue. Pure, so the tests read it in Node.
 
 import type { Performance } from '../../designer/physics.ts';
 import type { Reliability, VerdictId } from '../../designer/reliability.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import type { PageMode, TitleFigure, TitleState } from '../../shell/title-block.ts';
+import type { PageAction, PageMode, TitleFigure, TitleState } from '../../shell/title-block.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -36,6 +37,6 @@ export function designerFigures(perf: Pick<Performance, 'peakPower' | 'peakTorqu
 }
 
 /** What the designer says of its page to the shell's TitleBlock: `name` is the design's own. */
-export function designerTitle(name: string, summary: string, onDyno: boolean, figures: TitleFigure[] = []): TitleState {
-  return { title: t('Конструктор двигуна'), sub: esc(`${name} · ${summary}`), figures, modes: designerModes(onDyno) };
+export function designerTitle(name: string, summary: string, onDyno: boolean, figures: TitleFigure[] = [], actions: PageAction[] = []): TitleState {
+  return { title: t('Конструктор двигуна'), sub: esc(`${name} · ${summary}`), figures, modes: designerModes(onDyno), actions };
 }

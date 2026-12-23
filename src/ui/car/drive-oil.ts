@@ -202,7 +202,7 @@ export class DriveOil {
   }
 
   private draw(now: LiveOil, rpm: CrankRpm): void {
-    this.gauge.draw(now.pressure, now.need, this.relief, buildersRule(CrankRpm(Math.max(0, rpm))));
+    this.gauge.draw(now.pressure, now.need, this.relief, buildersRule(CrankRpm(Math.max(0, rpm))), rpm > 0 ? '' : t('двигун стоїть'));
     const s = carSlopes(this.mount!, now.slopeX, now.slopeZ, this.slopes);
     const starved = now.pickupOil < 0.9;
     this.pan.draw(s.across, s.along, starved);

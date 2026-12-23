@@ -129,7 +129,7 @@ exports[`the gearbox page manual-rwd > shows the BMW M3 E30 Getrag 265/5 as pinn
       "z": 240,
     },
   ],
-  "radius": 0.2953,
+  "radius": 0.2942,
   "redline": 7250,
   "sleeves": [
     {
@@ -263,31 +263,31 @@ exports[`the gearbox page manual-rwd > shows the BMW M3 E30 Getrag 265/5 as pinn
   ],
   "table": [
     {
-      "atRedline": 66.8,
-      "per1000": 9.22,
+      "atRedline": 66.5,
+      "per1000": 9.18,
       "ratio": 3.7174,
     },
     {
-      "atRedline": 103.3,
-      "per1000": 14.25,
+      "atRedline": 102.9,
+      "per1000": 14.19,
       "ratio": 2.4037,
     },
     {
-      "atRedline": 140.7,
-      "per1000": 19.4,
+      "atRedline": 140.1,
+      "per1000": 19.32,
       "ratio": 1.7656,
     },
     {
-      "atRedline": 196.5,
-      "per1000": 27.11,
+      "atRedline": 195.8,
+      "per1000": 27,
       "ratio": 1.2636,
     },
     {
-      "atRedline": 248.4,
-      "per1000": 34.26,
+      "atRedline": 247.4,
+      "per1000": 34.12,
       "ratio": 1,
     },
   ],
-  "tyre": "225/45 R16",
+  "tyre": "205/55 R15",
 }
 `;

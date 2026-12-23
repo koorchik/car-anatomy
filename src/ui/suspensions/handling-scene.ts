@@ -22,6 +22,7 @@ import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
+import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { HandlingModel, newHandlingFrame, type HandlingFrame } from '../../scene/suspension/handling-model.ts';
 import type { RollModelOptions } from '../../scene/suspension/roll-model.ts';
@@ -76,7 +77,7 @@ const signed = (v: number, digits: number): string => (Number(v.toFixed(digits))
 const BAR_CHOICES = ['none', 'factory', 'thick'] as const;
 const barLabel = (c: Exclude<BarChoice, number>): string => ({ none: t('Немає'), factory: t('Заводський'), thick: t('Товстий') })[c];
 const TYRE_CHOICES: readonly TyreChoice[] = ['classic', 'street', 'semi', 'slick'];
-const tyreLabel = (c: TyreChoice): string => ({ street: t('Дорожні'), semi: t('Напівсліки'), slick: t('Сліки'), classic: t('Класичні вузькі') })[c];
+const tyreLabel = (c: TyreChoice): string => (c === 'classic' ? t('Класичні вузькі') : TYRE_NAMES[c]);
 type Camera = 'behind' | 'top';
 const cameraLabel = (c: Camera): string => ({ behind: t('Позаду'), top: t('Зверху') })[c];
 const termLabel = (term: UndersteerTerm): string =>

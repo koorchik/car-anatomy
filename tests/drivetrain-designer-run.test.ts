@@ -52,7 +52,8 @@ function* anyDesigns(count: number): Generator<DrivelineDesign> {
 const finish = (d: DrivelineDesign, run?: K2Request['run']): K2Record => anyK2RunOf(request(d, run)).finish();
 
 describe('The picture of a design', () => {
-  it('draws every preset and names what the donor never had', () => {
+  // A whole model of the car for each of seventeen.
+  it('draws every preset and names what the donor never had', { timeout: 60_000 }, () => {
     for (const p of DRIVELINE_PRESETS) {
       const made = designInputs(p.design());
       const model = new DrivelineModel(made.inputs, { quality: 'low' });
@@ -66,7 +67,31 @@ describe('The picture of a design', () => {
 
   // Three designs of every donor, each a whole model of the car: some seconds of work, not one.
   it('draws any design the panel can make', { timeout: 60_000 }, () => {
-    for (const d of anyDesigns(33)) expect(() => new DrivelineModel(designInputs(d).inputs, { quality: 'low' }).dispose(), JSON.stringify(d)).not.toThrow();
+    for (const d of anyDesigns(3 * DONOR_IDS.length)) expect(() => new DrivelineModel(designInputs(d).inputs, { quality: 'low' }).dispose(), JSON.stringify(d)).not.toThrow();
+  });
+
+  it('stands the coupling where the design has it, and cuts the halfshaft of its axle', { timeout: 60_000 }, () => {
+    for (const id of ['audi-q5-fy', 'porsche-macan-95b', 'bmw-m3-e30', 'porsche-911-carrera-4-992', 'toyota-gr-yaris']) {
+      const { car } = donorOf(id);
+      for (const primary of ['front', 'rear'] as const) for (const couplingPlace of ['gearbox', 'axle'] as const) {
+        const d = editDesign(factoryDesign(id), { driven: 'both', cls: 'coupling', primary, couplingMode: 'predictive', overspeed: 0, hub: 1, deviceF: 'open', deviceR: 'open', couplingPlace, decoupler: true });
+        const { inputs, mode } = designInputs(d);
+        const model = new DrivelineModel(inputs, { quality: 'low' });
+        const name = `${id} ${d.primary} ${couplingPlace}`;
+        const hung = d.primary === 'front' ? 'rear' : 'front';
+        const centre = model.plan.centre!;
+        // The plan's own coupling, or the one a frame asks for in the place of the centre gears.
+        expect(centre.kind === 'coupling' || mode === 'coupling', name).toBe(true);
+        expect(model.plan[hung].drive!.cut, name).toBe('right');
+        expect(model.plan[d.primary].drive!.cut, name).toBeUndefined();
+        const at = centre.coupling ?? centre.at;
+        const axleX = hung === 'front' ? 0 : -car.body.wheelbaseM;
+        const nearAxle = Math.abs(at[0] - axleX) < 0.35;
+        const place = designToDriveline(d).link as { place?: string };
+        expect(nearAxle, name).toBe(place.place !== 'gearbox');
+        model.dispose();
+      }
+    }
   });
 
   it('is built anew for another layout and not for another setting', () => {
@@ -79,17 +104,19 @@ describe('The picture of a design', () => {
 });
 
 describe('The run of a design', () => {
-  it('says beforehand what cannot run, and only that throws', () => {
+  // The start of a whole car's run for each of seventeen, twice.
+  it('says beforehand what cannot run, and only that throws', { timeout: 60_000 }, () => {
     for (const p of DRIVELINE_PRESETS) {
       const d = p.design();
       for (const run of DESIGN_RUNS) {
         const start = (): unknown => anyK2RunOf(request(d, run === 'circle' ? { kind: 'circle' } : {}));
-        if (runProblem(d, run, motors(d))) expect(start, `${p.id} ${run}`).toThrow();
+        if (runProblem(run, motors(d))) expect(start, `${p.id} ${run}`).toThrow();
         else expect(start, `${p.id} ${run}`).not.toThrow();
       }
     }
-    expect(runProblem(factoryDesign('ford-focus-rs-mk3'), 'launch', false)).toBe('side-clutches');
-    expect(runProblem(factoryDesign('tesla-model-3-lr-awd'), 'circle', true)).toBe('motors');
+    // A clutch for each wheel, the Focus RS's, runs as any other axle.
+    for (const run of DESIGN_RUNS) expect(runProblem(run, false)).toBeNull();
+    expect(runProblem('circle', true)).toBe('motors');
   });
 
   it('launches a design as the quasi-static figure says', { timeout: 60_000 }, () => {

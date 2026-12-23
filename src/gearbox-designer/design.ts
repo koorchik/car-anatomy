@@ -183,7 +183,7 @@ export interface GearboxDesign {
   drive: DriveChoice;
   /** Share of the weight on the front axle at rest. */
   frontShare: number;
-  /** The driven axle's tyre size ('225/45 R16'). */
+  /** The driven axle's tyre size ('205/55 R15'). */
   tyreSize: string;
   tyre: TyreId;
   /** Drag area, m². */
@@ -306,7 +306,7 @@ export const DEFAULT_GEARBOX_DESIGN: GearboxDesign = {
   massKg: 1275,
   drive: 'rwd',
   frontShare: 0.533,
-  tyreSize: '225/45 R16',
+  tyreSize: '205/55 R15',
   tyre: 'classic',
   cdA: 0.711,
   crr: 0.0088,

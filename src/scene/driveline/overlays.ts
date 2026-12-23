@@ -35,6 +35,9 @@ export const YAW_SCALE = 5 / 1000;
 export interface OverlayGain {
   readonly forces: number;
   readonly yaw: number;
+  /** A scene about the thrust alone leaves the side forces out, several times larger, and draws its arrows so many times
+   *  thicker; absent: both forces, as thick as they are. */
+  readonly thrust?: number;
 }
 const PLAIN: OverlayGain = Object.freeze({ forces: 1, yaw: 1 });
 
@@ -200,6 +203,8 @@ export class DrivelineOverlays {
   private readonly glow: Instances;
   private readonly yaw: CoupleArcs;
   private gain = PLAIN;
+  /** Of the forces' arrows, as the gain asks: Arrows reads it at every set(). */
+  private readonly widths: number[] = Array.from({ length: 2 * WHEELS }, () => ARROW_WIDTH);
   private readonly on: Record<OverlayLayer, boolean> = { forces: true, slip: true, heat: true, windUp: true, circles: true, loads: true, yaw: true };
   /** The layers that are on and that fit(): what update() draws. */
   private readonly shown: Record<OverlayLayer, boolean> = { ...this.on };
@@ -238,7 +243,7 @@ export class DrivelineOverlays {
     // Each axle's bar: the load it keeps, what it gained or lost, and the tick at rest.
     this.bars = new Instances(box, flat, 2 * 3, ON_TOP - 2);
     const colors = Array.from({ length: 2 * WHEELS }, (_, i) => (i % 2 === 0 ? COLOR.along : COLOR.across));
-    this.forces = new Arrows(shaft, head, flat, colors, colors.map(() => ARROW_WIDTH));
+    this.forces = new Arrows(shaft, head, flat, colors, this.widths);
     this.dots = new Instances(ball, flat, WHEELS, ON_TOP + 1);
     const yawMaterial = overlayMaterial(COLOR.yaw);
     this.yaw = new CoupleArcs(YAW_RADIUS, YAW_WIDTH, head, yawMaterial);
@@ -285,6 +290,7 @@ export class DrivelineOverlays {
   /** Draws the forces and the yaw arc larger; null: on their own scales. The next update() shows it. */
   setGain(gain: OverlayGain | null): void {
     this.gain = gain ?? PLAIN;
+    this.widths.fill(ARROW_WIDTH * (this.gain.thrust ?? 1));
   }
 
   layerOn(layer: OverlayLayer): boolean {
@@ -340,9 +346,9 @@ export class DrivelineOverlays {
       const c = Math.cos(f.steer[i]!);
       // The wheel's heading is (cos, sin) in the car's (x, y), which the scene draws along (z, x).
       const fx = f.fx[i]! * scale;
-      const fy = f.fy[i]! * scale;
+      const fy = this.gain.thrust === undefined ? f.fy[i]! * scale : 0;
       // Arrows hides what is shorter than half its width: such a wheel must not keep the empty meshes drawn.
-      if (forces && Math.max(Math.abs(fx), Math.abs(fy)) >= ARROW_WIDTH / 2) {
+      if (forces && Math.max(Math.abs(fx), Math.abs(fy)) >= this.widths[0]! / 2) {
         this.forces.set(2 * i, x, y, z, fx * s, 0, fx * c);
         this.forces.set(2 * i + 1, x, y, z, fy * c, 0, -fy * s);
         arrows = true;

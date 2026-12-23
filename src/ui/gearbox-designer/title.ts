@@ -1,5 +1,6 @@
 // What the gearbox designer says of its page for the shell's TitleBlock (stage U6): the page's name, the line under it
-// with the design's own, the few figures that say most, and 'Put in the car' among the page's actions when the visitor came from the car builder (ret=car). The
+// with the design's own, the few figures that say most, and 'Put in the car' as the page's primary action
+// (src/ui/widgets/into-car.ts). The
 // Crumbs, 'All transmissions: N' and the way back come from the shell. Pure, so the tests read it without a page.
 
 import { CARS } from '../../data/cars.ts';
@@ -9,8 +10,7 @@ import type { GearboxReliability } from '../../gearbox-designer/reliability.ts';
 import { engineSource } from '../../gearbox-designer/engine-source.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import type { TitleFigure, TitleState } from '../../shell/title-block.ts';
-import { DESIGNER_WORDS } from '../widgets/designer-actions.ts';
+import type { PageAction, TitleFigure, TitleState } from '../../shell/title-block.ts';
 
 const TYPE_WORDS: Record<GearboxDesign['type'], () => string> = {
   layshaft: () => t('з проміжним валом'),
@@ -43,12 +43,12 @@ export function gearboxDesignFigures(perf: Pick<GearboxPerformance, 'zeroTo100S'
   ];
 }
 
-/** The TitleBlock's state for a design; `putInCar` is offered when the visitor came from the car builder. */
-export function gearboxDesignerTitle(d: GearboxDesign, putInCar: (() => void) | null, figures: TitleFigure[] = []): TitleState {
+/** The TitleBlock's state for a design. */
+export function gearboxDesignerTitle(d: GearboxDesign, actions: PageAction[], figures: TitleFigure[] = []): TitleState {
   return {
     title: t('Конструктор коробки'),
     sub: esc(d.name ? `${d.name} · ${gearboxDesignSummary(d)}` : gearboxDesignSummary(d)),
     figures,
-    actions: putInCar ? [{ key: 'put-in-car', label: DESIGNER_WORDS.putInCar(), run: putInCar }] : undefined,
+    actions,
   };
 }

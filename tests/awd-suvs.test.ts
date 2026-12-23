@@ -146,7 +146,7 @@ describe('the records', () => {
   });
 
   it('the centre of mass: from NHTSA’s factor for the Q5s, the class’s for the Macan', () => {
-    expect(IDS.map((id) => LAYOUT_CARS[id]!.cgHeight.method)).toEqual(['ssf', 'ssf', 'class']);
+    expect(IDS.map((id) => cgHeightOf(carById(id)!).method)).toEqual(['ssf', 'ssf', 'class']);
     expect(IDS.map((id) => LAYOUT_CARS[id]!.compared)).toEqual([false, false, false]);
     for (const id of IDS) {
       const design = k2ChassisDesign(id)!;

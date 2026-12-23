@@ -64,7 +64,8 @@ describe('the ideal distribution', () => {
   it('gives the shares of the research table', () => {
     const table: Array<[BrakeCar, Array<[number, number | null]>]> = [
       [GT4, [[0.3, 0.497], [0.8, 0.591], [1, 0.629], [1.2, 0.667]]],
-      [GT3, [[0.3, 0.454], [0.8, 0.559], [1, 0.602], [1.2, 0.644]]],
+      // Not the research's row, which had the GT3 at 0.52 m: f + z·h/L with the 0.47 m of its record.
+      [GT3, [[0.3, 0.447], [0.8, 0.543], [1, 0.581], [1.2, 0.62]]],
       [E30, [[0.3, 0.595], [0.8, 0.699], [1, 0.741], [1.2, 0.783]]],
       [LUAZ, [[0.3, 0.728], [0.8, 0.909], [1, 0.981], [1.2, null]]],
       [TESLA, [[0.3, 0.547], [0.8, 0.627], [1, 0.659], [1.2, 0.691]]],
@@ -79,14 +80,14 @@ describe('the ideal distribution', () => {
 });
 
 describe('a fixed split', () => {
-  it('crosses the ideal where the research says: the M3 by its piston areas at 0.65 g, the GT4 on the GT3’s share at 1.13 g', () => {
+  it('crosses the ideal where the research says: the M3 by its piston areas at 0.65 g, the GT4 on the GT3’s share at 1.00 g', () => {
     const pistons = 54 ** 2 / (54 ** 2 + 38 ** 2);
     expect(pistons).toBeCloseTo(0.669, 3);
     expect(criticalDecelG(E30, pistons)).toBeCloseTo(0.65, 2);
     const forGt3 = idealFrontShare(GT3, 1.25);
-    expect(forGt3).toBeCloseTo(0.655, 3);
-    expect(criticalDecelG(GT4, 0.655)).toBeCloseTo(1.13, 1);
-    expect(Math.abs(criticalDecelG(GT4, 0.655) - 1.13)).toBeLessThan(0.01);
+    // The research had 0.655 and 1.13 g, with the GT3 at an ordinary car's 0.52 m; both stand at the sports class's 0.47 m.
+    expect(forGt3).toBeCloseTo(0.39 + (1.25 * 0.47) / 2.456, 6);
+    expect(criticalDecelG(GT4, forGt3)).toBeCloseTo(1, 2);
   });
 
   it('is held by the front axle below the critical deceleration and by the rear above it, as a search finds', () => {

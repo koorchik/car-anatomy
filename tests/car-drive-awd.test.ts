@@ -74,11 +74,11 @@ describe('which cars the site drives', () => {
     expect(drivable(undefined)).toBe(false);
   });
 
-  it('leaves out what the load cannot step yet: motors on the axles and a clutch for each wheel', () => {
+  it('leaves out what the load cannot step yet, motors on the axles, and takes a clutch for each wheel', () => {
     const d = drivelineById(STI)!;
     expect(drivable({ ...d, power: { motors: {} } } as unknown as typeof d)).toBe(false);
-    expect(drivable({ ...d, rear: { ...d.rear!, device: { kind: 'twin-clutch' } } } as unknown as typeof d)).toBe(false);
-    expect(drivable({ ...d, front: { ...d.front!, device: { kind: 'superposition' } } } as unknown as typeof d)).toBe(false);
+    expect(drivable({ ...d, rear: { ...d.rear!, device: { kind: 'twin-clutch' } } } as unknown as typeof d)).toBe(true);
+    expect(drivable({ ...d, front: { ...d.front!, device: { kind: 'superposition' } } } as unknown as typeof d)).toBe(true);
   });
 });
 
@@ -238,7 +238,8 @@ describe('the WRX STI on the lift', () => {
     r.run(0.5);
     r.sim.pedal = 0.3;
     r.run(3);
-    r.send({ action: 'wheelBrake', wheel: RL, value: 0.3 });
+    // Hard enough that the shafts' swing under the locked centre never drags the wheel round.
+    r.send({ action: 'wheelBrake', wheel: RL, value: 0.7 });
     r.run(3);
     const { omega } = r.load.vehicle.bus;
     const axle = (l: number, right: number): number => (omega[l]! + omega[right]!) / 2;
