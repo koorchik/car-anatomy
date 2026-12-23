@@ -137,10 +137,6 @@ export function sectionLinks(car: CarRecord, pages: PageIndex): string[] {
   return [...links.slice(0, after), ...drive, ...links.slice(after), ...brakes];
 }
 
-/** Over the article while a build is on the road: the article is the donor's, whatever stands in the build. */
-export const buildNoteHtml = (): string =>
-  `<p class="note">${t('На дорозі збірка, а ця стаття про авто, з якого її зроблено. Двигун, привід і маса збірки можуть бути інші: їх називає картка «Їзда» над сценою.')}</p>`;
-
 export function carArticleHtml(car: CarRecord, pages: PageIndex): string {
   const rows: Array<[string, string]> = [[t('Компоновка'), summaryLine(car)]];
   rows.push([t('Роки'), escapeHtml(car.years)]);

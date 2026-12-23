@@ -202,4 +202,5 @@ export const HOW_EN: Record<string, string> = {
   '{section}: {count}': '{section}: {count}',
   'Скласти своє авто': 'Build your own car',
   'Огляд авто': 'Car overview',
+  'Увімкнути звук': 'Unmute',
 };

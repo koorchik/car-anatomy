@@ -17,9 +17,9 @@ const FS = 48000;
 const lines: string[] = [];
 const variants = Object.entries(ENGINE_VARIANTS).flatMap(([page, { variants }]) => variants.map((v) => engineById(`${page}/${v.id}`)!));
 for (const spec of [...ENGINES, ...variants]) {
-  const hear: Hear = (trim, share, pedal) => {
+  const hear: Hear = (trim, share, pedal, limited = true) => {
     const rpm = spec.redlineRpm * share;
-    const { l, r } = render(spec.id, [{ seconds: 1.2, pedal, rpm }], trim, { park: true, boost: true });
+    const { l, r } = render(spec.id, [{ seconds: 1.2, pedal, rpm }], trim, { park: true, boost: true, limit: limited });
     return [l, r].map((x) => x.subarray(0.4 * FS));
   };
   const { wanted, trim } = runOut(fitTrim(hear, FS));

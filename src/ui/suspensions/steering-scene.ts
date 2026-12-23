@@ -70,11 +70,11 @@ const knuckleLabel = (k: KnuckleRow['kind']): string =>
   ({ plain: t('Звичайний'), 'dual-axis': t('На двох осях'), revoknuckle: 'RevoKnuckle', 'double-wishbone': t('Подвійні важелі') })[k];
 
 /** The scene's sliders under the stage. */
-export const steeringToolsHtml = (): string => `<label class="tool susp-steer-tool susp-only-steering">
+export const steeringToolsHtml = (): string => `<label class="tool susp-steer-tool susp-only-steering" for="susp-steer-theta">
       <span class="tool-label">${t('Кермо')}: <output id="susp-steer-theta-value" for="susp-steer-theta"></output></span>
       <input type="range" id="susp-steer-theta" min="-450" max="450" step="1" value="0" />
     </label>
-    <label class="tool susp-steer-tool susp-only-steering" id="susp-steer-heave-tool">
+    <label class="tool susp-steer-tool susp-only-steering" id="susp-steer-heave-tool" for="susp-steer-heave">
       <span class="tool-label">${t('Хід моста')}: <output id="susp-steer-heave-value" for="susp-steer-heave"></output></span>
       <input type="range" id="susp-steer-heave" min="${-RIG_HEAVE_M * 1000}" max="${RIG_HEAVE_M * 1000}" step="5" value="0" />
     </label>`;
@@ -99,7 +99,7 @@ export const steeringDashHtml = (): string => `<footer class="susp-dash susp-ste
       <p class="visually-hidden" id="susp-steer-live" aria-live="polite"></p>
     </footer>`;
 
-const slider = (id: string, label: string, min: number, max: number, step: number): string => `<label class="susp-ctl" id="${id}-ctl">
+const slider = (id: string, label: string, min: number, max: number, step: number): string => `<label class="susp-ctl" id="${id}-ctl" for="${id}">
         <span class="susp-ctl-head"><span>${label}</span><output id="${id}-value" for="${id}"></output></span>
         <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" />
       </label>`;

@@ -126,6 +126,7 @@ export class ShellTime implements TimeControl {
   mode: TimeMode = 'readable';
   factor = 1;
   frozen: FreezeOptions | null = null;
+  private readonly motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   /** The mode last chosen by the visitor or a page's set(), which open() and a fallback in refresh() do not replace. */
   private chosen: { mode: TimeMode; factor: number } = { mode: 'readable', factor: 1 };
   private readonly group: HTMLElement;
@@ -178,6 +179,10 @@ export class ShellTime implements TimeControl {
     const text = choosable(offered, this.mode) ? modeWords(this.mode, offered) : '';
     if (what.textContent !== text) what.textContent = text;
     what.hidden = text === '';
+  }
+
+  get calm(): boolean {
+    return this.motion?.matches ?? false;
   }
 
   set(mode: TimeMode, factor?: number): boolean {

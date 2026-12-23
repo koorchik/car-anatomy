@@ -155,6 +155,8 @@ export class TimelineScene implements LayoutScene {
     host.put(`${P}-off`, off.join(' '));
     host.put(`${P}-torque-name`, this.hung === 'rear' ? t('Диски муфти й вал до задньої осі, Н·м') : t('Диски муфти й вал до передньої осі, Н·м'));
     this.show(0);
+    // With less motion asked for, the run waits for 'Start'.
+    if (host.ctx.time.calm) this.playing = false;
   }
 
   leave(): void {

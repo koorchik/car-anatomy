@@ -30,7 +30,7 @@ import type { StatusCard } from '../../shell/section.ts';
 import type { TitleState } from '../../shell/title-block.ts';
 import { DESIGNER_WORDS, designerActionsRow } from '../widgets/designer-actions.ts';
 import { IntoCar } from '../widgets/into-car.ts';
-import { gearboxDesignerTitle, gearboxDesignSummary, gearboxDesignTitle } from './title.ts';
+import { gearboxDesignerTitle, gearboxDesignFigures, gearboxDesignSummary, gearboxDesignTitle } from './title.ts';
 import { GearboxControlsPanel, type GearboxPatch } from './controls-panel.ts';
 import { GearboxResultsPanel, type Pinned } from './results-panel.ts';
 import { designTableLayout } from './table-layout.ts';
@@ -53,6 +53,8 @@ export interface GearboxDesignerHost {
   soundEngine(d: GearboxDesign): void;
   /** The page's name, the line under it and its actions, for the shell's TitleBlock. */
   heading(state: TitleState): void;
+  /** A figure points at one of its causes: the panel of parameters comes out, if it is closed. */
+  showParams(): void;
   /** "Drive" was pressed: start the engine now, while the click still lets the sound start. */
   startEngine(): void;
   /** Plays the run back through the 3D box and the sound; `at` hears the time of every frame, and null at the end. */
@@ -115,7 +117,10 @@ export class GearboxDesignerPage {
       drive: () => void this.drive(),
       pin: () => this.pin(true),
       unpin: () => this.pin(false),
-      focus: (id) => this.controls.focus(id),
+      focus: (id) => {
+        this.host.showParams();
+        this.controls.focus(id);
+      },
     });
     this.buildHeader();
     this.controlsHost.className = 'gbd-params';
@@ -145,7 +150,7 @@ export class GearboxDesignerPage {
 
   /** What the TitleBlock shows (title.ts). */
   titleState(): TitleState {
-    return { ...gearboxDesignerTitle(this.design, this.intoCar.actions()), ...this.intoCar.title() };
+    return { ...gearboxDesignerTitle(this.design, this.intoCar.actions(), gearboxDesignFigures(this.perf, this.rel)), ...this.intoCar.title() };
   }
 
   /** The presets build their designs (teeth and all): only when they are first needed. */
@@ -170,7 +175,7 @@ export class GearboxDesignerPage {
     nameLabel.textContent = t('Назва');
     this.nameInput.id = 'gbd-name';
     this.nameInput.className = 'param-text';
-    this.nameInput.maxLength = 60;
+    this.nameInput.maxLength = 80;
     this.nameInput.placeholder = t('Своя коробка');
     this.nameInput.addEventListener('input', () => this.apply({ name: this.nameInput.value }, 'name'));
 

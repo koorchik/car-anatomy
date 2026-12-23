@@ -275,7 +275,7 @@ export class SuspensionDesignerPage {
       if (el) this.borrowed.push(this.borrow(() => el.getAttribute(name), (v) => (v === null ? el.removeAttribute(name) : el.setAttribute(name, v)), value));
     };
     this.borrowed.push(
-      this.borrow(() => document.title, (v) => (document.title = v), t('Своя підвіска. Анатомія авто')),
+      this.borrow(() => document.title, (v) => (document.title = v), t('Конструктор підвіски. Анатомія авто')),
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Параметри')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), 0.9),
@@ -283,7 +283,6 @@ export class SuspensionDesignerPage {
     );
     attribute(canvas, 'aria-label', t('Тривимірна модель обох осей твоєї підвіски. Перетягуй, щоб обертати, коліщатком наближай.'));
     attribute(root.querySelector('#panel'), 'aria-label', t('Параметри'));
-    attribute(results, 'aria-label', t('Показники'));
     attribute(root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі'));
     text('#panel-toggle-closed', t('Параметри'));
     const body = document.body;

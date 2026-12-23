@@ -86,7 +86,7 @@ export const QUESTIONS: Readonly<Record<Exclude<SectionId, 'car'>, readonly Ques
     { ask: () => t('Що робить ABS, коли педаль тремтить?'), href: '#/brakes/fixed?s=abs' },
     { ask: () => t('Чому барабан гальмує сильніше, ніж на нього тиснуть?'), href: '#/brakes/drum?s=servo' },
     { ask: () => t('Куди тягне авто, коли праві колеса на льоду?'), href: '#/brakes/fixed?s=mu-split' },
-    { ask: () => t('Куди дівається енергія, коли гальмує електромобіль?'), href: '#/brakes/blended?s=regen', soon: true },
+    { ask: () => t('Куди дівається енергія, коли гальмує електромобіль?'), href: '#/brakes/blended?s=regen' },
     { ask: () => t('Як гальмо одного колеса повертає авто на дорогу?'), href: '#/brakes/fixed?s=esp', soon: true },
   ],
 };

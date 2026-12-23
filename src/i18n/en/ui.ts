@@ -8,13 +8,13 @@ export const UI_EN: Record<string, string> = {
   'Анатомія авто': 'Car Anatomy',
   'Розділи': 'Sections',
   'Двигуни': 'Engines',
-  'Свій двигун': 'Design your own',
+  'Конструктор двигуна': 'Engine designer',
   'Коробки передач': 'Transmissions',
   'Приводи': 'Drivetrains',
   'Порівняти': 'Compare',
   'Компоновки': 'Layouts',
-  'Свій привід': 'Design your own',
   'Дві схеми поруч': 'Two layouts side by side',
+  'Конструктор приводу': 'Drivetrain designer',
   'Підвіски': 'Suspensions',
   'Шини': 'Tires',
   'П’ять шин': 'Five tires',
@@ -37,7 +37,6 @@ export const UI_EN: Record<string, string> = {
   'Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше': 'Hover over a part to see its name, click to learn more',
   'У межах однієї сторінки всі двигуни показано в однаковому масштабі': 'All engines on one page are shown at the same scale',
   'Сховати': 'Hide',
-  'Показники двигуна': 'Engine performance',
   'Закрити': 'Close',
   'Усі двигуни': 'All engines',
   'Ця сторінка показує двигуни у 3D, а браузер не зміг увімкнути WebGL. Спробуй увімкнути апаратне прискорення або відкрий сторінку в іншому браузері.': 'This page shows engines in 3D, but the browser could not turn on WebGL. Try enabling hardware acceleration or open the page in another browser.',
@@ -49,6 +48,7 @@ export const UI_EN: Record<string, string> = {
 
   // The shared layout's regions (src/shell/title-block.ts, nav.ts, catalogue-table.ts, app.ts): the title block, the
   // navigation, the table 'All …' and the loading of a section
+  'Відкрий вузол нижче': 'Open one of its parts below',
   '{all}: {count}': '{all}: {count}',
   '{section}: {prev} і {next}': '{section}: {prev} and {next}',
   'Реальні приклади': 'Real examples',
@@ -90,8 +90,12 @@ export const UI_EN: Record<string, string> = {
   'В авто': 'In the car',
   'Каталог': 'Catalog',
   'Гальмівний шлях': 'Stopping distance',
-  'Своя коробка': 'Design your own',
-  'Своя підвіска': 'Design your own',
+  'Конструктор коробки': 'Transmission designer',
+  'Конструктор підвіски': 'Suspension designer',
+  // A designer on a phone (src/shell/params-sheet.ts)
+  'Змінити параметри': 'Change parameters',
+  'Параметри на весь екран': 'Parameters over the whole screen',
+  'Параметри на пів екрана': 'Parameters over half the screen',
   'Огляд': 'Overview',
   'Як працює авто': 'How a car works',
   // The first view in the car section, whichever of its pages the visitor opens first.
@@ -268,13 +272,12 @@ export const UI_EN: Record<string, string> = {
   'Ще раз': 'Again',
   'Далі': 'Next',
   'Попередній або наступний крок': 'Previous or next step',
-  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, speedo.ts, pedal.ts)
+  // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, pedal.ts, speedo.ts)
   'Газ': 'Gas',
   'Педаль газу': 'Gas pedal',
   'тисни і тримай': 'press and hold',
   'Утримувати': 'Hold',
   'Вимкнути звук': 'Mute',
-  'Увімкнути звук': 'Unmute',
   'Гучність': 'Volume',
   'Передача': 'Gear',
   'Передача {n}': 'Gear {n}',

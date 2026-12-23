@@ -97,7 +97,9 @@ describe('what makes the famous sounds differ', () => {
   });
 
   it('unequal headers make the Subaru rumble: more energy off the firing orders than an inline four', () => {
-    const offFiring = (id: string): number => 1 - shareOn(engineOrders(id, 2400, 0.8, 'l', 12), 2);
+    // Resonances of the pipes move with the revs, so one speed says little: the mean over the everyday range.
+    const speeds = [1500, 2400, 3500, 5000];
+    const offFiring = (id: string): number => speeds.reduce((sum, rpm) => sum + 1 - shareOn(engineOrders(id, rpm, 0.8, 'l', 12), 2), 0) / speeds.length;
     expect(offFiring('b4')).toBeGreaterThan(offFiring('i4') * 1.5);
   });
 
@@ -135,6 +137,12 @@ describe('pipe lengths follow the cylinders along the crank', () => {
     const pitchM = Math.abs(engine.cylinders[0]!.z - engine.cylinders[1]!.z) / 1000;
     expect(at.get(1)! - at.get(2)!).toBeCloseTo(pitchM, 9);
     expect(at.get(4)!).toBeCloseTo(at.get(1)!, 9);
+  });
+
+  it('two rotors on one collector do not reach it by equal paths, and the faces of a rotor do', () => {
+    const at = runnerOffsets(buildEngine(engineById('r2/rx8-renesis')!));
+    expect(at.get(1)).toBe(at.get(3));
+    expect(Math.abs(at.get(1)! - at.get(4)!)).toBeGreaterThan(0.03);
   });
 
   it('pipes given one by one keep their lengths', () => {
@@ -197,6 +205,7 @@ describe('a turbine softens the exhaust pulses', () => {
   const FS = 48000;
   const rendered = (config: SynthConfig): { l: Float32Array; r: Float32Array } => {
     const synth = new EngineSynth(config, FS);
+    synth.limitPeaks = false; // the pipes, before the output stage: the limiter turns both channels down together
     synth.sim.start();
     synth.sim.state = 'running';
     synth.sim.pedal = 1;
@@ -284,6 +293,26 @@ describe('loudness behaves like an engine', () => {
       expect(clipDbA(l.subarray(19200).map(softUnclip), 1, 48000), `${share} of the redline`).toBeLessThan(CLIP_LIMIT_DBA + 1);
     }
   }, 30_000);
+
+  // A bass note narrower than a tenth of the revs peaks between the points the trim is found at: there the limiter holds it.
+  const deep = ['i6d/mercedes-actros-om471', 'w16/chiron', 'w16/bolide-race'];
+  it.each(deep)('%s: the limiter keeps the soft clip under the engine between the calibrated points too', (id) => {
+    const { redlineRpm } = engineById(id)!;
+    for (let share = 0.35; share < 1; share += 0.1) {
+      const { l } = render(id, [{ seconds: 1.2, pedal: 1, rpm: redlineRpm * share }], undefined, { park: true, boost: true });
+      expect(clipDbA(l.subarray(19200).map(softUnclip), 1, 48000), `${share.toFixed(2)} of the redline`).toBeLessThan(CLIP_LIMIT_DBA + 1);
+    }
+  }, 30_000);
+
+  it('one deep note does not leave a truck the quietest engine: it is as loud above 150 Hz as the others', () => {
+    const level = (id: string): number => {
+      const { l } = render(id, [{ seconds: 1.5, pedal: 1, rpm: engineById(id)!.redlineRpm * 0.55 }], undefined, { park: true, boost: true });
+      const filter = loudnessFilter(48000);
+      return rmsDb(l.map((v) => filter.process(v)), 24000);
+    };
+    const others = ENGINES.map((e) => level(e.id)).sort((p, q) => p - q);
+    expect(level('i6d/mercedes-actros-om471')).toBeGreaterThan(others[Math.floor(others.length / 2)]! - 3);
+  }, 60_000);
 
   it('headroom turns down only a sound the clip would bend, and only to the limit', () => {
     const tone = (amp: number): Float32Array => Float32Array.from({ length: 24000 }, (_, i) => amp * Math.sin((2 * Math.PI * 140 * i) / 48000));
@@ -433,6 +462,43 @@ describe('idle hums, it does not tick', () => {
       expect(sorted[Math.floor(sorted.length / 2)]!, `median, ${b.lo} Hz`).toBeLessThan(b.common);
     });
   });
+
+  // How strongly the 300-1500 Hz band pulses at the firing rate: its envelope's line there against the envelope's mean.
+  // That line is the regular tick. Recordings of 14 idling cars show it 11 to 21 dB under the mean, 16 at the median;
+  // with a pulse that reached the tail in one piece the median page engine stood at 5 (docs/engine-sound-model.md).
+  it('at idle the firings run into one another instead of ticking one by one', () => {
+    const beats = engines.map((spec) => {
+      const cfg = synthConfig(buildEngine(spec));
+      const synth = new EngineSynth(cfg, FS);
+      synth.sim.startImmediately();
+      synth.sim.lockedRpm = synth.sim.rpm = spec.idleRpm;
+      const x = new Float32Array(FS * 5);
+      synth.process(x, new Float32Array(x.length));
+      const filters = [new Biquad(), new Biquad(), new Biquad(), new Biquad()];
+      filters.forEach((f, i) => (i < 2 ? f.highpass(300, 0.7, FS) : f.lowpass(1500, 0.7, FS)));
+      const step = FS * 0.002;
+      const turn = 2 * Math.PI * (spec.idleRpm / 60) * cfg.sim.firesPerRev * 0.002;
+      let [re, im, mean, sum] = [0, 0, 0, 0];
+      for (let i = 0; i < x.length; i++) {
+        let y = x[i]!;
+        for (const f of filters) y = f.process(y);
+        sum += y * y;
+        if ((i + 1) % step) continue;
+        const level = Math.sqrt(sum / step);
+        sum = 0;
+        if (i < FS) continue;
+        const k = (i + 1) / step;
+        re += level * Math.cos(turn * k);
+        im += level * Math.sin(turn * k);
+        mean += level;
+      }
+      const beat = 20 * Math.log10((2 * Math.hypot(re, im)) / mean);
+      expect(beat, spec.id).toBeLessThan(-5);
+      return beat;
+    });
+    beats.sort((p, q) => p - q);
+    expect(beats[Math.floor(beats.length / 2)]!).toBeLessThan(-9);
+  }, 60_000);
 });
 
 describe('under the hood the engine still answers the throttle', () => {
@@ -471,6 +537,8 @@ describe('what the engine does reaches the sound', () => {
     seconds?: number;
     place?: 'exhaust' | 'bay';
     boost?: boolean;
+    /** False measures the engine before the output's peak limiter. */
+    limit?: boolean;
     config?: (c: SynthConfig) => void;
   }
   const held = (spec: (typeof ENGINES)[number], rpm: number, o: Hold = {}): Float32Array => {
@@ -480,6 +548,7 @@ describe('what the engine does reaches the sound', () => {
     const synth = new EngineSynth(cfg, fs);
     synth.stepSamples = o.step ?? 16;
     if (o.place) synth.setListen(o.place);
+    synth.limitPeaks = o.limit ?? true;
     Object.assign(synth.sim, { state: 'running', rpm, load: 1, pedal: 1, throttle: 1, lockedRpm: rpm, lockedBoost: o.boost ?? false });
     const l = new Float32Array(Math.round(((o.seconds ?? 1) + 0.5) * fs / 128) * 128);
     const r = new Float32Array(l.length);
@@ -546,7 +615,7 @@ describe('what the engine does reaches the sound', () => {
 
   it.each(['i3', 'w16'])('%s: full boost is heard in the exhaust', (id) => {
     const spec = engineById(id)!;
-    const at = (boost: boolean): number => level(held(spec, spec.redlineRpm * 0.7, { boost, config: (c) => void (c.turboWhine = 0) }));
+    const at = (boost: boolean): number => level(held(spec, spec.redlineRpm * 0.7, { boost, limit: false, config: (c) => void (c.turboWhine = 0) }));
     expect(at(true) - at(false)).toBeGreaterThan(1.2);
   }, 60_000);
 

@@ -8,7 +8,7 @@
 // Porsche publishes no bores; those here are two parts makers' (secondary). Demon Speed's insulators for the pistons of the
 // GT4 and the 991 GT3, from which auto motor und sport writes that the brakes came one to one (docs/research/brakes.md, 2),
 // are 30 mm in front and 34 mm behind, and Girodisc's seals for the rear callipers of the two are 34 mm. With them and the
-// radii here the rear axle, by the brakes alone, locks first from little more than half a g on: the magazine calls the rear
+// radii here the rear axle, by the brakes alone, locks first from about 0.65 g on: the magazine calls the rear
 // brakes too large for this car, and the electronics hold them back. Brembo's catalogue has the parking shoes of this very
 // car, 180 × 25 mm.
 //

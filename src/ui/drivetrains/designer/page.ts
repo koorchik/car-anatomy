@@ -336,11 +336,9 @@ export class DrivetrainDesignerPage {
   /** From a cause to its control, on whichever panel hides it. */
   private showControl(key: DesignKey): void {
     const { panels } = this.ctx;
-    if (!panels.isOpen('right')) {
-      panels.setOpen('right', true);
-      if (window.innerWidth < BOTH_PANELS) panels.setOpen('left', false);
-      panels.relayout();
-    }
+    // A narrow desktop has room for one panel too.
+    if (!panels.isOpen('right') && window.innerWidth < BOTH_PANELS) panels.setOpen('left', false);
+    panels.reveal('right');
     this.panel.show(key);
   }
 
@@ -406,7 +404,7 @@ export class DrivetrainDesignerPage {
         homeless: !put.length,
       }),
     });
-    document.title = t('Свій привід. Анатомія авто');
+    document.title = t('Конструктор приводу. Анатомія авто');
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
@@ -464,7 +462,6 @@ export class DrivetrainDesignerPage {
     this.borrowed.push(
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Параметри')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
-      this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another page's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
       this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${dashHeight(212, small)}px`),

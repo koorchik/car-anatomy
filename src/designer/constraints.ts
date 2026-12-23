@@ -263,7 +263,7 @@ export function resolveDesign(input: Design): Design {
     const target = d as unknown as Record<string, unknown>;
     if (!(allowed as readonly unknown[]).includes(target[key])) target[key] = (DEFAULT_DESIGN as unknown as Record<string, unknown>)[key];
   }
-  d.name = String(d.name ?? '').slice(0, 60) || DEFAULT_DESIGN.name;
+  d.name = String(d.name ?? '').slice(0, 80) || DEFAULT_DESIGN.name;
   d.catalyst = d.catalyst === true;
   d.directInjection = d.directInjection === true;
   d.throws = Array.isArray(d.throws) ? d.throws : [];

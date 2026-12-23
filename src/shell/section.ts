@@ -103,7 +103,7 @@ export interface PanelSizes {
   /**
    * A card the page lays over the stage, as how far it reaches from the window's top, left, right and bottom edges, px
    * (a sheet over the dash is its height and the dash's together): the model is framed beside it. Left out, only the top
-   * bar and the open panels are kept clear.
+   * bar, the open panels and the dash are kept clear.
    */
   cover?: { top?: number; left?: number; right?: number; bottom?: number };
   /** Name of the button that opens the right panel on a phone. */
@@ -116,6 +116,11 @@ export interface PanelControl {
   isOpen(side: PanelSide): boolean;
   /** Opens or closes a side panel. The page follows on the next relayout(). */
   setOpen(side: PanelSide, open: boolean): void;
+  /**
+   * Opens a side panel for something in it that the page is about to point at (a figure's cause, its slider), and lays
+   * the page out. On a phone, where the panels lie over each other, the other one closes.
+   */
+  reveal(side: PanelSide): void;
   /** Lays the page out again: the panels from Section.layout, the stage's insets, then Section.laidOut. */
   relayout(): void;
   /**
@@ -176,6 +181,12 @@ export interface TimeControl {
    * calls stage.freeze({ quality, orbit }) once the model stands at that angle, then moves to its page's home view.
    */
   readonly frozen: FreezeOptions | null;
+  /**
+   * Whether the visitor's system asks for less motion (prefers-reduced-motion). A page then shows nothing moving that
+   * nobody asked for: a scene opens on its first frame and waits for its start, a run played once is not played again,
+   * a table stands until its engine runs. What the visitor starts, plays as for everyone.
+   */
+  readonly calm: boolean;
   /** Chooses a mode, as the control would. A mode the page does not offer, or not now, is refused: false. */
   set(mode: TimeMode, factor?: number): boolean;
   /**
@@ -201,7 +212,8 @@ export interface TimeControl {
 /**
  * Where focus may be for a key to still work. 'page' (the default): anywhere but a text field, a slider or a
  * checkbox. 'controls': on a slider or a checkbox too (the gas on Space). 'always': in a text field too, and while an
- * overlay such as the table is open (Esc).
+ * overlay such as the table is open (Esc). Whatever the reach, the shell leaves Space to a checkbox and to a button or
+ * a link the keyboard has reached, and the arrows up and down to a text that scrolls: a binding does not ask for them.
  */
 export type KeyReach = 'page' | 'controls' | 'always';
 
@@ -218,8 +230,11 @@ export interface KeyBinding {
   hint?: string;
   /** Pressed. Return false when the key did nothing after all, and the next context gets it. */
   down(event: KeyboardEvent): boolean | void;
-  /** Released, for keys held down such as the gas. Every active binding of the code hears it, wherever focus is. */
-  up?(event: KeyboardEvent): void;
+  /**
+   * Released, for keys held down such as the gas: called once for each press this binding took, wherever focus and the
+   * page are by then, and when the window loses focus with the key down.
+   */
+  up?(event: Event): void;
   reach?: KeyReach;
 }
 

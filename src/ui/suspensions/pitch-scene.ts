@@ -73,7 +73,7 @@ function mustang(): PageCar | null {
 }
 
 /** The scene's tools under the stage: the pedal, the view, the construction. */
-export const pitchToolsHtml = (): string => `<label class="tool susp-ax-tool susp-only-pitch">
+export const pitchToolsHtml = (): string => `<label class="tool susp-ax-tool susp-only-pitch" for="susp-ax">
       <span class="tool-label">${t('Гальмо — газ')}: <output id="susp-ax-value" for="susp-ax"></output></span>
       <input type="range" id="susp-ax" min="${-PEDAL_STEPS}" max="${PEDAL_STEPS}" step="1" value="0" />
     </label>

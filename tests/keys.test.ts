@@ -47,7 +47,7 @@ function siteKeys(): ShellKeys {
   const target = { addEventListener: noop } as unknown as EventTarget;
   const keys = new ShellKeys(target, () => false);
   keys.bind(SHELL_KEYS, [...shellBindings({ close: noop, view: noop, currentView: () => 'xray', help: noop }), ...navKeys()]);
-  const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: () => false, cycle: () => false });
+  const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: () => false, lap: () => false, cycle: () => false });
   keys.bind('engines', engines.engines);
   keys.bind('engines/sump', engines.sump);
   keys.bind('engines/cylinder', engines.cylinder);
@@ -222,13 +222,14 @@ describe('keys of the site', () => {
     expect(steps).toEqual([1, 1]);
   });
 
-  it('leaves Space to a focused button, so the keyboard can press it', () => {
-    let events = 0;
-    const space = suspensionKeys({ event: () => (events++, true) }).find((b) => b.codes.includes('Space'))!;
-    const press = (target: unknown) => space.down({ code: 'Space', target, preventDefault: noop } as unknown as KeyboardEvent) !== false;
-    expect(press({ closest: (selector: string) => (selector.includes('button') ? {} : null) })).toBe(false);
-    expect(press({ closest: () => null })).toBe(true);
-    expect(events).toBe(1);
+  it('leaves the arrows to a pedal, an open list and the tabs of the panel in focus, too', () => {
+    const steps: number[] = [];
+    const arrows = navBindings({ step: (d) => (steps.push(d), true), table: noop, mode: () => true, demos: () => true }).find((b) => b.codes.includes('ArrowRight'))!;
+    for (const role of ['slider', 'listbox', 'tablist', 'menu']) {
+      const target = { closest: (selector: string) => (selector.includes(`[role="${role}"]`) ? {} : null) };
+      expect(arrows.down({ code: 'ArrowRight', target, preventDefault: noop } as unknown as KeyboardEvent), role).toBe(false);
+    }
+    expect(steps).toEqual([]);
   });
 
   it('gives the suspension pages the scenes on [ and ] from the shell, Space for the event and V for the views', () => {
@@ -311,7 +312,7 @@ describe('keys of the site', () => {
     expect(navLabels(ENGINE_CATALOGUE, true, { title: 'Олива на треку', walk }).step).toBe('Попередній або наступний двигун');
     // The lap's seek and play go through the page: a key it does not take goes on to the contexts under it.
     const taken: string[] = [];
-    const sump = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: noop, lap: (event) => (taken.push(event.code), event.code !== 'KeyM'), cycle: () => false }).sump;
+    const sump = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: () => false, lap: (event) => (taken.push(event.code), event.code !== 'KeyM'), cycle: () => false }).sump;
     const press = (code: string) => sump.find((b) => b.codes.includes(code))!.down({ code, preventDefault: noop } as unknown as KeyboardEvent);
     expect([press('Comma'), press('Period'), press('KeyM')]).toEqual([true, true, false]);
     expect(taken).toEqual(['Comma', 'Period', 'KeyM']);
@@ -321,20 +322,20 @@ describe('keys of the site', () => {
     const entry = SECTIONS.find((s) => s.id === 'gearboxes')!;
     const route = parseRoute('#/gearboxes/designer?ret=car');
     expect(entry.kind(route)).toBe('designer');
-    const labels = navLabels(await entry.catalogue(), entry.kind(route) === 'catalogue', { title: 'Своя коробка', actions: [{ key: 'put-in-car', label: 'Поставити в авто', run: () => undefined }] });
+    const labels = navLabels(await entry.catalogue(), entry.kind(route) === 'catalogue', { title: 'Конструктор коробки', actions: [{ key: 'put-in-car', label: 'Поставити в авто', run: () => undefined }] });
     expect(labels).toEqual({ step: null, table: 'Усі коробки', mode: null, demos: null });
     // The designer's dash is the shared widgets', its keys the table's: S starts, M mutes, Space and ↑ are the gas.
     const keys = siteKeys();
     const table = new Map(keys.of('gearboxes').flatMap((b) => b.codes.map((code) => [code, b.label] as const)));
     expect([...table.keys()]).toEqual(expect.arrayContaining(['KeyS', 'KeyM', 'Space', 'ArrowUp']));
     expect(table.get('KeyM')).toBe('Вимкнути звук');
-    // Its dog box shows Q ▼ / E ▲ on the lever, so the help lists E and Q under «Своя коробка», with the same words as
+    // Its dog box shows Q ▼ / E ▲ on the lever, so the help lists E and Q under «Конструктор коробки», with the same words as
     // the sequential page's, over the table's keys.
     const shifted: number[] = [];
     for (const b of designerDogKeys((direction) => shifted.push(direction))) b.down({ code: b.codes[0] } as unknown as KeyboardEvent);
     expect(shifted).toEqual([1, -1]);
     const help = keyHelp([...GEARBOX_KEY_CONTEXTS.designerDog, SHELL_KEYS], (context) => keys.of(context));
-    expect(help[0]).toMatchObject({ title: 'Своя коробка', rows: [{ caps: ['E'], label: 'Передача вгору' }, { caps: ['Q'], label: 'Передача вниз' }] });
+    expect(help[0]).toMatchObject({ title: 'Конструктор коробки', rows: [{ caps: ['E'], label: 'Передача вгору' }, { caps: ['Q'], label: 'Передача вниз' }] });
     expect(help[1]!.rows.map((r) => r.label)).toContain('Запустити двигун');
   });
 

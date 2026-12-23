@@ -21,8 +21,8 @@ import { evaluateSteering } from '../src/suspension/evaluate-steering.ts';
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
 import { factorySetup, setupQuery } from '../src/ui/brakes/setup.ts';
 import { PLAN, splitPlan, strobes } from '../src/ui/brakes/split-chart.ts';
-import { fateOf, LANE_HALF_M, SplitPlayback, STEERING_RATIO, stills } from '../src/ui/brakes/split-playback.ts';
-import { clampSplit, LATE_HANDS, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, type SplitSetup } from '../src/ui/brakes/split-setup.ts';
+import { fateOf, LANE_HALF_M, SplitPlayback, stills } from '../src/ui/brakes/split-playback.ts';
+import { clampSplit, LATE_HANDS, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitSetup } from '../src/ui/brakes/split-setup.ts';
 import { differsText, splitCard, splitCompare } from '../src/ui/brakes/split-words.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -51,7 +51,7 @@ const run = (r: StopRequest): StopRecord => {
 };
 const stopOf = (page: Page, change: Partial<SplitSetup> = {}): StopRecord => run(splitRequest(BRAKE_PAGE_CAR[page], { ...factoryOf(page), ...change }));
 const models = Object.fromEntries(PAGES.map((page) => [page, modelOf(page)])) as Record<Page, SplitModel>;
-const playOf = (page: Page, change: Partial<SplitSetup> = {}): SplitPlayback => new SplitPlayback(stopOf(page, change), placesOf(models[page]));
+const playOf = (page: Page, change: Partial<SplitSetup> = {}): SplitPlayback => new SplitPlayback(stopOf(page, change), placesOf(models[page]), steeringRatioOf(BRAKE_PAGE_CAR[page]));
 const cell = (r: StopRecord, i: number, at: number): number => r.data[i * STOP_STRIDE + at]!;
 
 describe('the scene «A split road»', () => {
@@ -110,7 +110,7 @@ describe('the scene «A split road»', () => {
 
   it('draws the pad as wide as a lost car needs', () => {
     // The furthest of a sweep over both cars, their tyres and the hands: a car that spins on goes by chance, hence the room.
-    const lost = playOf('fixed', { splitKmh: SPLIT_RANGES.splitKmh.max, tyre: 'street', gradual: false, handRate: 15 });
+    const lost = playOf('floating', { splitKmh: SPLIT_RANGES.splitKmh.max, handRate: 10 });
     const far = Math.max(...lost.path(1).map(([, y]) => Math.abs(y)));
     expect(far).toBeGreaterThan(50);
     expect(far).toBeLessThan(0.8 * PAD_M);
@@ -142,10 +142,10 @@ describe('the scene «A split road»', () => {
 });
 
 describe('the steering wheel', () => {
-  it('goes by the site’s typical rack on both cars', () => {
+  it('goes by the ratio each car’s maker gives, which its axle is built to', () => {
     for (const page of PAGES) {
       const steering = evaluateSteering(catalogueChassis(catalogueEntry(BRAKE_PAGE_CAR[page])!.design))!;
-      expect(steering.ratioCentre).toBeCloseTo(STEERING_RATIO, 1);
+      expect(steering.ratioCentre).toBeCloseTo(steeringRatioOf(BRAKE_PAGE_CAR[page]), 1);
     }
   });
 });
@@ -259,9 +259,9 @@ describe('what the page says', () => {
 
   it('tells how a kept run differs', () => {
     const own = factoryOf('fixed');
-    expect(differsText(own, own)).toBe('те саме, що й зараз');
-    expect(differsText(otherHands(own), own)).toBe('руки відпустили');
-    expect(differsText({ ...own, gradual: false, splitKmh: 60 }, own)).toBe('тиск одразу, 60 км/год');
+    expect(differsText(own, own, 17)).toBe('те саме, що й зараз');
+    expect(differsText(otherHands(own), own, 17)).toBe('руки відпустили');
+    expect(differsText({ ...own, gradual: false, splitKmh: 60 }, own, 17)).toBe('тиск одразу, 60 км/год');
   });
 });
 
