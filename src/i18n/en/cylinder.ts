@@ -242,7 +242,7 @@ export const CYLINDER_EN: Dictionary = {
   'За цикл заходить {n} мг повітря, і це дає {j} Дж.': '{n} mg of air comes in per cycle, and it gives {j} J.',
   'Більше повітря': 'More air',
   'Турбіна чи нагнітач заштовхує більше повітря й палива, і петля вища. Але під більшим тиском суміш раніше спалахує сама.': 'A turbine or a supercharger pushes more air and fuel in, and the loop is higher. But under more pressure the mixture ignites by itself sooner.',
-  'Наддув {p}: повітря більше на {n} %, {w}.': 'Boost {p}: {n}% more air, {w}.',
+  'Повітря більше на {n} %, {w}.': '{n}% more air, {w}.',
   'Та {n} % заряду спалахує саме.': 'But {n}% of the charge ignites by itself.',
   'Іскра мусить чекати': 'The spark has to wait',
   'Щоб не стукало, іскру дають пізніше, ніж хотілося б, і частина виграшу йде теплом у вихлоп. Тому такі двигуни здебільшого менше стискають заряд.': 'To avoid knock the spark comes later than one would like, and part of the gain leaves as heat in the exhaust. That is why such engines mostly squeeze the charge less.',

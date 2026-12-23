@@ -422,8 +422,8 @@ const boost: CylinderDemo = {
       stretch: burst,
       byVolume: true,
       heard: true,
-      found: (run, a, b) => {
-        const more = t('Наддув {p}: повітря більше на {n} %, {w}.', { p: bar(run.boostAt(a.setup) * 1e5, 2), n: fmt(100 * (a.record.sums.air / b!.record.sums.air - 1)), w: workChange(a, b!) });
+      found: (_, a, b) => {
+        const more = t('Повітря більше на {n} %, {w}.', { n: fmt(100 * (a.record.sums.air / b!.record.sums.air - 1)), w: workChange(a, b!) });
         return a.knock ? `${more} ${t('Та {n} % заряду спалахує саме.', { n: fmt(a.knock.share * 100) })}` : more;
       },
     },
