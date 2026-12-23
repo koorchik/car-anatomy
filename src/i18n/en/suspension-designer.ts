@@ -251,6 +251,7 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Частота F / R': 'Frequency F / R',
   'Небезпечно': 'Dangerous',
   'Увага': 'Warning',
+  'Примітки': 'Notes',
   'Діагнози': 'Diagnoses',
   'чисто': 'clear',
   'У 3D поки лише колеса: {axles}': 'The 3D shows only wheels so far: {axles}',

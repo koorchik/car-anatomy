@@ -79,6 +79,8 @@ export interface TitleFigure {
   published?: string;
   /** The colour of a verdict; a plain figure has none. */
   tone?: 'ok' | 'warn' | 'bad';
+  /** A selector of the block of 'Performance' the figure comes from: a press opens the panel there (figure-link.ts). */
+  opens?: string;
 }
 
 /** What a section says about the page it shows (SectionContext.title). */
@@ -225,7 +227,12 @@ export function actionsHtml(actions: readonly PageAction[]): string {
 
 /** The main figures in a row: under the title, and over a phone's sheet of parameters. */
 export function figuresHtml(figures: readonly TitleFigure[]): string {
-  return figures.map((f) => `<span class="title-figure"${f.tone ? ` data-tone="${f.tone}"` : ''}>${f.label ? `<small>${esc(f.label)}</small> ` : ''}${esc(f.value)}${f.published ? ` <small>(${esc(f.published)})</small>` : ''}</span>`).join(' ');
+  const one = (f: TitleFigure): string => {
+    const tone = f.tone ? ` data-tone="${f.tone}"` : '';
+    const text = `${f.label ? `<small>${esc(f.label)}</small> ` : ''}${esc(f.value)}${f.published ? ` <small>(${esc(f.published)})</small>` : ''}`;
+    return f.opens ? `<button class="title-figure" type="button"${tone} data-figure-opens="${esc(f.opens)}" title="${esc(t('Показати в «Показниках»'))}">${text}</button>` : `<span class="title-figure"${tone}>${text}</span>`;
+  };
+  return figures.map(one).join(' ');
 }
 
 function subHtml(sub = '', figures: readonly TitleFigure[] = []): string {

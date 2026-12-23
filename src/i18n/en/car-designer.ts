@@ -167,6 +167,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Небезпечно': 'Dangerous',
   'Увага': 'Warning',
   'Примітка': 'Note',
+  'Примітки': 'Notes',
   'Діагнози': 'Diagnoses',
   'чисто': 'clear',
   '{value} с': '{value} s',

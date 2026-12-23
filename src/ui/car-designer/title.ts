@@ -13,6 +13,7 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import type { PageAction, TitleFigure, TitleState } from '../../shell/title-block.ts';
+import { diagnosesFigure } from '../widgets/diagnoses-figure.ts';
 import { publishedOf, publishedText } from '../widgets/factory-model.ts';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
@@ -39,8 +40,6 @@ export function summaryOf(p: TitlePerformance): string {
 
 /** The figures that say most and the diagnoses' verdict. */
 export function headlineFigures(p: TitlePerformance, diagnoses: readonly Pick<CarDiagnostic, 'severity'>[]): TitleFigure[] {
-  const fatal = diagnoses.filter((d) => d.severity === 'fatal').length;
-  const warnings = diagnoses.filter((d) => d.severity === 'warning').length;
   // A car as made has the maker's figure beside the model's; why they differ is in the results.
   const factory = (figure: 'zeroTo100' | 'vmax'): string | undefined => {
     const own = isFactory(p.build) ? publishedOf(p.donor, figure) : undefined;
@@ -51,7 +50,7 @@ export function headlineFigures(p: TitlePerformance, diagnoses: readonly Pick<Ca
     { label: t('Макс.'), value: t('{value} км/год', { value: fmt(p.vmaxKmh, 0) }), published: factory('vmax') },
     { label: t('Коло'), value: lapText(p.lapTimeS) },
     { label: t('Маса'), value: t('{value} кг', { value: fmt(p.massKg, 0) }) },
-    fatal ? { label: t('Небезпечно'), value: String(fatal), tone: 'bad' } : warnings ? { label: t('Увага'), value: String(warnings), tone: 'warn' } : { label: t('Діагнози'), value: t('чисто'), tone: 'ok' },
+    diagnosesFigure(diagnoses, '#cd-diagnoses'),
   ];
 }
 
