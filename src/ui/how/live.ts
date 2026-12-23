@@ -8,6 +8,7 @@ import { clampPedal } from '../../drivetrain/elements.ts';
 import type { EngineState } from '../../engine/sim.ts';
 import { RAD_PER_DEG, RPM_PER_RAD_S, type CrankDegrees, type NewtonMetres, type Rpm, type Seconds } from '../../shared/units.ts';
 import type { VehicleCommand } from '../../vehicle/vehicle-load.ts';
+import type { SoundLevel } from '../../shell/sound-level.ts';
 import type { HowStepId } from './steps.ts';
 
 /** The steps with a control of this stage, in the order of the route. */
@@ -354,14 +355,37 @@ export class HowLive {
   drop: number = DROP.most;
   readonly crank = new HandCrank();
   readonly driver = new LiveDriver();
-  /** Nothing is heard until the visitor asks for it: the engine's button of the third step, or the sound's own. */
-  muted = true;
-  /** The visitor silenced the route: starting the engine then leaves it silent. */
-  hushed = false;
-  volume = 0.8;
+  /** Nothing is heard until the visitor asks for it here: the engine's button of the third step, or the sound's own. */
+  private asked = false;
+  /** The site's one volume and mute, which the route's own controls work too. */
+  private readonly level: SoundLevel;
   /** The car is on the crank: the controls of its steps work. */
   ready = false;
   readonly shown: LiveShown = { phase: 0, running: false, engine: 0 as Rpm, disc: 0 as Rpm, held: 0 as Rpm, other: 0 as Rpm };
+
+  constructor(level: SoundLevel) {
+    this.level = level;
+  }
+
+  /** The route is not heard: nobody has asked for it yet, or the site's sound is off. */
+  get muted(): boolean {
+    return !this.asked || this.level.muted;
+  }
+
+  /** The visitor silenced the site, here or on another page: starting the engine then leaves it silent. */
+  get silenced(): boolean {
+    return this.level.muted;
+  }
+
+  get volume(): number {
+    return this.level.volume;
+  }
+
+  /** The slider: moving it asks for the sound, moving it to nothing silences it. */
+  setVolume(volume: number): void {
+    this.level.setVolume(volume);
+    if (volume > 0) this.asked = true;
+  }
 
   enter(step: LiveStep): void {
     if (step === 'fuel' || step === 'piston') this.crank.start();
@@ -370,12 +394,13 @@ export class HowLive {
 
   /** The visitor's own switch of the sound, on whichever step. */
   mute(muted: boolean): void {
-    this.muted = this.hushed = muted;
+    if (!muted) this.asked = true;
+    this.level.setMuted(muted);
   }
 
   /** The page is left: on coming back the route is silent and the engine off until the visitor asks again, as at first. */
   leave(): void {
-    this.muted = true;
+    this.asked = false;
     this.driver.ignition(false);
   }
 }

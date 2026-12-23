@@ -49,8 +49,6 @@ export class LiftDrive {
   readonly drive: Drive;
   private readonly pose: DrivePose;
   private pausedForMute = false;
-  /** The volume and the mute the page before left on the Drive: they go back with it. */
-  private readonly before: { volume: number; muted: boolean };
   /** The angles last reported and the angles shown, which move on by a factor of their change. */
   private readonly raw = turnedAngles();
   private readonly view: TurnedAngles;
@@ -70,7 +68,6 @@ export class LiftDrive {
     this.view = shown ?? turnedAngles();
     audio.resume();
     const drive = (this.drive = audio.drive(model.engine));
-    this.before = drive.sound;
     drive.setEngine(model.engine);
     drive.setTorqueMap(this.cd.map);
     drive.setLoad(this.spec);
@@ -80,9 +77,8 @@ export class LiftDrive {
     this.drive.loadCommand(command);
   }
 
-  /** The volume and the mute; muted, the audio thread stops and the main-thread copy steps the car on. */
-  sound(volume: number, muted: boolean): void {
-    this.drive.setVolume(volume, muted);
+  /** Silent, the audio thread stops and the main-thread copy steps the car on. How loud it is otherwise is the site's (AudioHost.level). */
+  silence(muted: boolean): void {
     if (muted === this.pausedForMute) return;
     this.pausedForMute = muted;
     this.drive.pause(muted);
@@ -104,8 +100,6 @@ export class LiftDrive {
       drive.halt();
       drive.pause(false);
     } else drive.stop();
-    // A page sets its volume when its visitor moves it: left muted here, the next page's engine would run unheard.
-    drive.setVolume(this.before.volume, this.before.muted);
   }
 
   /**

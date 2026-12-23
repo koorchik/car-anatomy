@@ -22,6 +22,7 @@ vi.stubGlobal('matchMedia', () => ({ matches: true }));
 const { drawCalls, drawn } = await import('../src/scene/car/detail.ts');
 const { PHONE_DRAWS, ROAD_Y } = await import('../src/scene/car/road-look.ts');
 const { ShellIdle } = await import('../src/shell/idle.ts');
+const { SoundLevel } = await import('../src/shell/sound-level.ts');
 const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/ui/how/places.ts');
 const { HowRoad } = await import('../src/ui/how/road.ts');
 const { HowLive } = await import('../src/ui/how/live.ts');
@@ -38,14 +39,12 @@ const engineDrive = {
   wantsRunning: false,
   setEngine: () => {}, lock: () => {}, setPedal: () => {}, setTorqueMap: () => {}, setLoad: (spec: unknown) => void heard.push(spec ? 'load' : 'no load'),
   loadCommand: (c: { action: string }) => void (heard.at(-1) !== c.action && heard.push(c.action)),
-  sound: { volume: 0.5, muted: true },
-  setVolume: (volume: number, muted: boolean) => void (engineDrive.sound = { volume, muted }),
   pause: (on: boolean) => void heard.push(on ? 'pause' : 'go on'),
   ensureAudio: () => ({ then: (go: () => void) => go() }),
   start: () => void ((engineDrive.wantsRunning = true), heard.push('start')),
 };
-const audio = { current: null, snapshot: null, drive: () => engineDrive, suspend: () => void ((engineDrive.wantsRunning = false), heard.push('off')), resume: () => {} };
-const scene = new HowScene({ stage, view, idle, time, audio } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive());
+const audio = { current: null, snapshot: null, drive: () => engineDrive, suspend: () => void ((engineDrive.wantsRunning = false), heard.push('off')), resume: () => {}, level: new SoundLevel() };
+const scene = new HowScene({ stage, view, idle, time, audio } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(audio.level));
 world.add(scene.model.group);
 scene.enter(false);
 const choice = newRoadChoice();
@@ -285,14 +284,13 @@ describe('the engine heard', () => {
   it('waits for the road when it is asked for off it, and follows the run in real time only', () => {
     scene.show(HOW_STEPS[0]!, 0);
     heard.length = 0;
-    road.setSound(true, 0.3);
+    road.setSound(true);
     scene.frame(1 / 60);
     expect(heard).toEqual([]);
 
     start('tyre', { gas: 'floored', surface: 'dry' });
     scene.frame(1 / 60);
     expect(heard).toEqual(['start', 'load', 'follow']);
-    expect(engineDrive.sound).toEqual({ volume: 0.3, muted: false });
     time.mode = 'slowdown';
     scene.frame(1 / 60);
     expect(heard.at(-1)).toBe('pause');
@@ -302,9 +300,7 @@ describe('the engine heard', () => {
 
     scene.show(HOW_STEPS[0]!, 0);
     expect(heard.slice(-2)).toEqual(['no load', 'off']);
-    // As loud as on the steps before, and the next page's Drive as it was.
-    expect(engineDrive.sound).toEqual({ volume: 0.5, muted: true });
-    road.setSound(false, 0.3);
+    road.setSound(false);
   }, 60_000);
 });
 

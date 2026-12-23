@@ -56,7 +56,7 @@ const loadScene = () =>
 /** Steps 7 to 9 on the road: the car builder's evaluation comes with it, and so do its words. */
 const loadRoad = () =>
   withDictionaries(
-    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer'],
+    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
     () => import('./road.ts'),
   );
 
@@ -110,7 +110,7 @@ export class HowPage {
   private card!: HTMLElement;
   private at = 0;
   /** The controls of the first six steps: their state, which outlives the card and the 3D, and their hands. */
-  private readonly live = new HowLive();
+  private live!: HowLive;
   private controls!: HowControls;
   /** Engine turns for one of the wheels, once the car's data is here. */
   private turns: ((gear: string) => number) | null = null;
@@ -152,6 +152,7 @@ export class HowPage {
       const move = (event.target as Element).closest<HTMLButtonElement>('[data-demo-move]')?.dataset.demoMove;
       if (move === 'prev' || move === 'next') this.go(move);
     });
+    this.live = new HowLive(ctx.audio.level);
     this.controls = new HowControls(this.live, { sound: () => this.scene?.sound(), turns: (gear) => this.turns?.(gear) ?? null });
     const { controls } = this;
     const keys = howKeys({
@@ -287,7 +288,7 @@ export class HowPage {
     if (!road) return;
     this.ctx.time.open(id === 'spring' ? 'slowdown' : 'real', HUMP_FACTOR);
     // An engine started on the steps before goes on being heard, one silenced there stays silent.
-    this.road?.setSound(!this.live.muted, this.live.volume);
+    this.road?.setSound(!this.live.muted);
   }
 
   private press(): void {
@@ -303,7 +304,7 @@ export class HowPage {
   /** From the road's own switch, which may come before the runs have. */
   private setSound(on: boolean): void {
     this.live.mute(!on);
-    this.road?.setSound(on, this.live.volume);
+    this.road?.setSound(on);
   }
 
   /** The runs of the steps on the road, worked out from the step before them on. */
@@ -318,7 +319,7 @@ export class HowPage {
     try {
       const { HowRoad } = await loadRoad();
       this.road = this.scene!.bringRoad(HowRoad, this.choice);
-      this.road.setSound(!this.live.muted, this.live.volume);
+      this.road.setSound(!this.live.muted);
       if (!this.shown) return;
       this.road.ready(HOW_STEPS[this.at]!.id);
       if (this.pressed) this.road.press();

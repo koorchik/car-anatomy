@@ -26,7 +26,7 @@ vi.mock('../src/ui/drivetrains/layout/stage.ts', () => ({
     setExplode(): void {}
   },
 }));
-vi.mock('../src/ui/drivetrains/layout/voice.ts', () => ({ SceneVoice: class { enter(): void {} leave(): void {} } }));
+vi.mock('../src/ui/drivetrains/layout/voice.ts', () => ({ SceneVoice: class { follow(): void {} enter(): void {} leave(): void {} } }));
 vi.mock('../src/ui/drivetrains/layout/setup-panel.ts', () => ({ SetupPanel: class { write(): void {} }, deviceName: () => '', setupPanelHtml: () => '' }));
 vi.mock('../src/ui/drivetrains/layout/markup.ts', () => ({ labelsHtml: () => '', panelHtml: () => '', resultsHtml: () => '', toolsHtml: () => '' }));
 vi.mock('../src/ui/drivetrains/layout/scenes.ts', () => {

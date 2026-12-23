@@ -2,8 +2,8 @@
 // and on the main thread otherwise, so the code must stay free of DOM and Web Audio.
 
 import type { AnyLoadReadings } from './load.ts';
-import type { LoadedCrank } from './loaded-crank.ts';
-import { ValveControl, type VariableValves } from './valve-control.ts';
+import type { CrankSnapshot, LoadedCrank } from './loaded-crank.ts';
+import { ValveControl, type ValveSnapshot, type VariableValves } from './valve-control.ts';
 
 export type EngineState = 'off' | 'cranking' | 'running' | 'stopping';
 
@@ -26,6 +26,29 @@ export interface SimParams {
   catches?: boolean;
   /** Variable valve gear, run by its own controller on every step. */
   valves?: VariableValves;
+}
+
+/**
+ * Everything one copy of the engine needs to go on where the other one is: plain data, both ways between the audio
+ * thread and the main thread. What the page sets on both copies itself (the pedal, the locked speed, the load) is not
+ * in it. A new field that step() changes belongs here: tests/engine-snapshot.test.ts compares the two copies field by field.
+ */
+export interface EngineSnapshot {
+  state: EngineState;
+  angle: number;
+  rpm: number;
+  throttle: number;
+  load: number;
+  fuelCut: boolean;
+  boost: number;
+  inertiaShare: number;
+  idleIntegral: number;
+  stateTime: number;
+  limiter: boolean;
+  catchFlare: number;
+  valves: ValveSnapshot | null;
+  /** The engine on its load, with the load's own state; null with nothing on the crank. */
+  crank: CrankSnapshot | null;
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -122,19 +145,60 @@ export class EngineSim {
     this.catchFlare = 0;
   }
 
+  snapshot(): EngineSnapshot {
+    return {
+      state: this.state,
+      angle: this.angle,
+      rpm: this.rpm,
+      throttle: this.throttle,
+      load: this.load,
+      fuelCut: this.fuelCut,
+      boost: this.boost,
+      inertiaShare: this.inertiaShare,
+      idleIntegral: this.idleIntegral,
+      stateTime: this.stateTime,
+      limiter: this.limiter,
+      catchFlare: this.catchFlare,
+      valves: this.valves.snapshot(),
+      crank: this.crank?.snapshot() ?? null,
+    };
+  }
+
   /**
-   * Takes the state and speed of the other copy of this engine, at the hand-over between the audio thread and the
-   * main thread (a car's loadRestore). The copy that was not stepped meanwhile may still be cranking from a start the
-   * other one finished long ago; a car restored onto it would be dragged by a starter.
+   * Goes on from the other copy of this engine, at the hand-over between the audio thread and the main thread. This
+   * copy was not stepped meanwhile: it may still be cranking from a start the other one finished long ago, with no
+   * boost and its throttle shut. `sameLoad` false: another load has come onto the crank since, and keeps its own state.
    */
-  adopt(state: EngineState, rpm: number): void {
-    // As start(), stop() and startImmediately() enter their states, from any state (stop() leaves 'off' alone).
-    if (state !== this.state) {
-      this.state = state;
-      this.stateTime = 0;
-      if (state === 'cranking') this.idleIntegral = 0;
-    }
-    this.rpm = rpm;
+  restore(s: EngineSnapshot, sameLoad = true): void {
+    // A copy whose numbers have gone wrong is not handed on: this one goes on as it is.
+    if (!Number.isFinite(s.rpm) || !Number.isFinite(s.angle)) return;
+    this.state = s.state;
+    this.angle = s.angle % this.params.cycle;
+    this.rpm = s.rpm;
+    this.throttle = s.throttle;
+    this.load = s.load;
+    this.fuelCut = s.fuelCut;
+    this.boost = s.boost;
+    this.idleIntegral = s.idleIntegral;
+    this.stateTime = s.stateTime;
+    this.limiter = s.limiter;
+    this.catchFlare = s.catchFlare;
+    this.valves.restore(s.valves);
+    if (!sameLoad || !s.crank || !this.crank) return;
+    this.inertiaShare = s.inertiaShare;
+    this.crank.restore(s.crank);
+  }
+
+  /** Off at once from whatever it was doing, with no run-down and no boost left over for the next start (Drive.halt). */
+  halt(): void {
+    this.state = 'off';
+    this.stateTime = 0;
+    this.rpm = 0;
+    this.throttle = 0;
+    this.load = 0;
+    this.fuelCut = true;
+    this.boost = 0;
+    this.catchFlare = 0;
   }
 
   /** Couples a load to the crank, or takes it off with null. */

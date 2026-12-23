@@ -71,7 +71,7 @@ export const stepExtraHtml = (step: HowStep): string =>
   step.live ? `<p class="how-try"><strong>${t('Спробуй:')}</strong> ${step.try()}</p>${isLive(step.id) ? `<div class="how-control how-${step.id}">${controlHtml(step.id)}</div>` : ''}` : '';
 
 export interface ControlsHost {
-  /** The volume or the mute changed: the Drive has to hear of it. Inside the visitor's own press. */
+  /** Heard or not has changed: the car's drive has to know. Inside the visitor's own press. */
   sound(): void;
   /** Turns of the engine for one of the wheels in a gear, from the drive's teeth; null until the car's data is here. */
   turns(gear: string): number | null;
@@ -138,8 +138,8 @@ export class HowControls {
         primary: () => this.ignition(),
         mute: (muted) => this.mute(muted),
         volume: (value) => {
-          live.volume = value;
-          this.mute(value === 0);
+          live.setVolume(value);
+          this.host.sound();
         },
       });
       this.pedal = new Pedal(el, {
@@ -210,7 +210,7 @@ export class HowControls {
     if (!on) this.pedal?.letGo();
     live.driver.ignition(on);
     // The first thing heard on the route is this press's.
-    if (on && live.muted && !live.hushed) this.mute(false);
+    if (on && !live.silenced) this.mute(false);
     return true;
   }
 
