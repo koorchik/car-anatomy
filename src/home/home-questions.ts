@@ -82,10 +82,10 @@ export const QUESTIONS: Readonly<Record<Exclude<SectionId, 'car'>, readonly Ques
     // On the M3 of this page: the fixed caliper's Cayman GT4 is the exception, its rear brakes are too strong for it.
     { ask: () => t('Чому передні гальма сильніші за задні?'), href: '#/brakes/floating?s=balance' },
     { ask: () => t('Чому гальма слабшають, коли перегріються?'), href: '#/brakes/fixed?s=heat' },
-    { ask: () => t('Як нога зупиняє авто вагою понад тонну?'), href: '#/brakes/floating?s=press', soon: true },
+    { ask: () => t('Як нога зупиняє авто вагою понад тонну?'), href: '#/brakes/floating?s=press' },
     { ask: () => t('Що робить ABS, коли педаль тремтить?'), href: '#/brakes/fixed?s=abs' },
     { ask: () => t('Чому барабан гальмує сильніше, ніж на нього тиснуть?'), href: '#/brakes/drum?s=servo' },
-    { ask: () => t('Куди тягне авто, коли праві колеса на льоду?'), href: '#/brakes/fixed?s=mu-split', soon: true },
+    { ask: () => t('Куди тягне авто, коли праві колеса на льоду?'), href: '#/brakes/fixed?s=mu-split' },
     { ask: () => t('Куди дівається енергія, коли гальмує електромобіль?'), href: '#/brakes/blended?s=regen', soon: true },
     { ask: () => t('Як гальмо одного колеса повертає авто на дорогу?'), href: '#/brakes/fixed?s=esp', soon: true },
   ],

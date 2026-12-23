@@ -134,7 +134,8 @@ describe('the article on another car of the page', () => {
       expect(a).toContain(`${splitLabel(q5!.link.centre.frontShare)} у звичайному русі`);
       expect(a).toContain(`до ${pct(most)} % моменту вперед або до ${pct(1 - least)} % назад`);
       expect(a).toContain(num(q5!.front!.finalDrive!.ratio, 2));
-      expect(b).toContain(`${num(fy!.link.coupling.maxNm)} Н·м, запізнення ${num(fy!.link.coupling.lagS, 2)} с`);
+      expect(b).toContain(`${num(fy!.link.coupling.maxNm)} Н·м`);
+      expect(b).toContain(`запізнення ${num(fy!.link.coupling.lagS, 2)} с`);
       expect(b).toContain(num(fy!.front!.finalDrive!.ratio, 3));
       expect(c).toContain(`${num(macan!.link.coupling.maxNm)} Н·м`);
       expect(c).toContain(num(macan!.front!.finalDrive!.ratio, 3));
@@ -149,7 +150,7 @@ describe('the article on another car of the page', () => {
     const magazine = LAYOUT_CARS[MACAN]!.weighedBy!;
     expect(frontShareNote(carBodyById(MACAN)!, 0, 0)).toContain(magazine);
     expect((await LAYOUT_ROWS['hang-on-rear'].article()).variants![MACAN]!.verify()).toContain(magazine);
-    for (const id of [Q5_8R, Q5_FY]) expect(frontShareNote(carBodyById(id)!, 0, 0), id).toContain('оцінка');
+    for (const id of [Q5_8R, Q5_FY]) expect(frontShareNote(carBodyById(id)!, 0, 0), id).toContain('не від виробника');
   });
 
   it('sets every two-axle car beside one it can stand with, by a ready pair where there is one', () => {
@@ -308,7 +309,7 @@ describe('on ice', () => {
     expect(past.readings().v).toBeLessThan(0.1);
   });
 
-  it('the second Q5: the coupling takes it on, and what it passes is what its plates hold', RUNS, () => {
+  it('the second Q5: the coupling takes it on, and its plates have torque to spare over the tyres', RUNS, () => {
     const all = steps('hang-on', Q5_FY);
     expect(all).toHaveLength(2);
     for (const s of all) {
@@ -318,11 +319,13 @@ describe('on ice', () => {
     const { link } = drivelineRecords(Q5_FY).driveline;
     if (link?.kind !== 'coupling') throw new Error('no coupling');
     const { maxNm } = link.coupling;
-    expect(all[0]!.text).toContain(`передають ${num(maxNm)} Н·м (оцінка, Audi`);
+    expect(all[0]!.text).toContain(`Audi розрахувала її на ${num(maxNm)} Н·м`);
     const { line } = play(all[0]!, Q5_FY, 13);
     about(line, Q5_FY);
     expect(line).toMatch(/розімкнена: стоїть.*працює: їде вгору/);
-    expect(line).toContain(`задній вал до ${num(maxNm)} Н·м`);
+    const passed = Number(/працює:.*задній вал до ([\d\s\u00a0\u202f]+) Н·м/.exec(line)![1]!.replace(/\D/g, ''));
+    expect(passed).toBeGreaterThan(300);
+    expect(passed).toBeLessThan(maxNm);
   });
 
   it('the diagonal: both stand on their open axles and go once the brakes hold the wheels', RUNS, () => {

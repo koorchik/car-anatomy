@@ -418,12 +418,11 @@ export const landCruiserFacts = (lc: AwdDrive): LandCruiserFacts => ({ limits: {
  */
 const UNWOUND_S = 0.5;
 
-/** Two centres one after the other on the same road; `line` says what each found. `byPlates`: the peaks are read while the plates slip, which end the pull there: once they catch, the shafts ring past what they passed. */
-function centreStep(title: string, text: string, scene: AwdDemoScene, modes: CentreMode[], names: Partial<Record<CentreMode, () => string>>, line: (r: AwdReadings, rearMost: { n: number; nm: number }) => string, phaseS: number, byPlates = false): AwdDemoStep {
+/** Two centres one after the other on the same road; `line` says what each found. */
+function centreStep(title: string, text: string, scene: AwdDemoScene, modes: CentreMode[], names: Partial<Record<CentreMode, () => string>>, line: (r: AwdReadings, rearMost: { n: number; nm: number }) => string, phaseS: number): AwdDemoStep {
   const hill = scene.grade > 0;
   const fromS = hill ? AWD_HILL_HOLD_S + UNWOUND_S : 0;
-  const counts = (r: AwdReadings): boolean => !byPlates || r.couplingSlipping;
-  const [most, mostNm] = [mostOf((r) => (counts(r) ? rear(r) : 0), fromS), mostOf((r) => (counts(r) ? (byPlates ? Math.min(r.rearShaftNm, r.couplingNm) : r.rearShaftNm) : 0), fromS)];
+  const [most, mostNm] = [mostOf(rear, fromS), mostOf((r) => r.rearShaftNm, fromS)];
   const run = phased<CentreMode>(
     modes,
     phaseS,
@@ -543,29 +542,28 @@ interface CouplingCar {
   readonly name: string;
   readonly maker: string;
   readonly whose: () => string;
-  /** What ends the pull of the rear axle there, as the run has it: its tyres, or the plates that slip first. */
-  readonly limit: 'tyres' | 'plates';
+  /** Whether the maker names the coupling's torque; otherwise it is an estimate. */
+  readonly rated: boolean;
 }
 const COUPLING_CARS: readonly CouplingCar[] = [
-  { car: GR_YARIS, name: 'GR Yaris', maker: 'Toyota', whose: () => t('базового GR Yaris'), limit: 'tyres' },
-  { car: Q5_FY, name: 'Audi Q5', maker: 'Audi', whose: () => t('самого Q5'), limit: 'plates' },
+  { car: GR_YARIS, name: 'GR Yaris', maker: 'Toyota', whose: () => t('базового GR Yaris'), rated: false },
+  { car: Q5_FY, name: 'Audi Q5', maker: 'Audi', whose: () => t('самого Q5'), rated: true },
 ];
 
 /** 'On ice' of the page `hang-on`: the GR Yaris or the second Audi Q5, whose rear axles hang on a coupling. */
 export function grYarisSteps(f: GrYarisFacts, id = GR_YARIS): AwdDemoStep[] {
-  const { car, name, maker, whose, limit } = COUPLING_CARS.find((c) => c.car === id)!;
+  const { car, name, maker, whose, rated } = COUPLING_CARS.find((c) => c.car === id)!;
   const grade = f.limit + PAST_LIMIT;
   return [
     centreStep(
       t('Муфта передає назад'),
       t('{car} на ухилі {grade} %, обидва передні колеса на льоду. Спершу муфту розімкнено, і авто передньопривідне: лід тримає його лише до ухилу {limit} %. Потім муфта працює: вона стискається від газу, передній вал крутиться швидше за задній, і момент іде назад.', { car: name, grade: pct(grade), limit: pct(f.limit) }) +
-        ` ${limit === 'tyres' ? t('Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).', { max: num(f.maxNm), maker }) : t('Скільки саме, тут вирішує муфта: її диски ковзають, доки буксує передня вісь, і передають {max} Н·м (оцінка, {maker} числа не публікує).', { max: num(f.maxNm), maker })}`,
+        ` ${rated ? t('Скільки саме, вирішують задні шини, а не муфта: {maker} розрахувала її на {max} Н·м.', { max: num(f.maxNm), maker }) : t('Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).', { max: num(f.maxNm), maker })}`,
       { car, mode: 'open', grounds: ICE_FRONT, grade },
       ['open', 'coupling'],
       { open: () => t('муфта розімкнена'), coupling: () => t('муфта працює') },
       (r, { n, nm }) => t('{state}, {kmh} км/год, задній вал до {nm} Н·м, задні колеса тягнули до {rear} Н', { state: motion(r), kmh: num(Math.abs(r.v) * 3.6, 1), nm: num(nm), rear: num(n) }),
       HILL_PHASE_S,
-      limit === 'plates',
     ),
     edlStep(
       t('Діагональ без гальм і з гальмами'),

@@ -293,6 +293,8 @@ export const BRAKE_GAS = { gas: '#f3f8fa', drained: '#8b9195' } as const;
 /** A solenoid of the brakes' valves with its current off and on, and the air the vacuum servo lets in. */
 export const BRAKE_VALVE = { off: '#5d5148', on: '#ffb02e' } as const;
 export const SERVO_AIR = '#9fd8ff';
+/** The driver's foot on the brake pedal, to a scale of its own (src/scene/brakes/press-model.ts). */
+export const FOOT_FORCE = '#ff9d5c';
 
 /**
  * A disc by the heat of its surface as the eye sees it: iron only greys up to about 450 °C, glows dark red from about
@@ -357,6 +359,9 @@ export const HEAT_PAINT = [
 
 /** What lies on the road of the brakes' scenes over the asphalt, by the surface chosen: the wet's dark sheen, snow, ice, loose stones. */
 export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0', gravel: '#9a8f7e' } as const;
+
+/** The ways of two cars over a split road (src/scene/brakes/split-model.ts) and on its plan: this stop's, and the one it is laid beside. */
+export const SPLIT_TRACE = { now: '#ff7a1a', other: '#f4e9c8' } as const;
 
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';

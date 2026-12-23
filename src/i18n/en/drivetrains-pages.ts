@@ -1189,8 +1189,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'самого Q5': 'the Q5 itself',
   'Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).':
     'The rear tires decide how much, not the coupling: it can pass up to {max} N·m (an estimate, {maker} does not publish the figure).',
-  'Скільки саме, тут вирішує муфта: її диски ковзають, доки буксує передня вісь, і передають {max} Н·м (оцінка, {maker} числа не публікує).':
-    'Here the coupling decides how much: its plates slip while the front axle spins, and pass {max} N·m (an estimate, {maker} does not publish the figure).',
+  'Скільки саме, вирішують задні шини, а не муфта: {maker} розрахувала її на {max} Н·м.':
+    'The rear tires decide how much, not the coupling: {maker} rates it at {max} N·m.',
   '«Режими GR-Four» тут неактивні: це режими Toyota, і має їх лише GR Yaris.':
     '“GR-Four modes” is inactive here: they are Toyota’s modes, and only the GR Yaris has them.',
   'Чи робить так GR Yaris, Toyota не пише.': 'Whether the GR Yaris does so, Toyota does not say.',
