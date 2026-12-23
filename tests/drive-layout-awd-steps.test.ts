@@ -195,8 +195,8 @@ describe('demonstration 14 after the move', () => {
     near(facts.rollN, 182.4);
     near(facts.meqKg, 1672.1933815639804);
     const forces = rangeForces(buildAwdDrive(LAND_CRUISER));
-    near(forces.high, 16283.844144117584);
-    near(forces.low!, 40514.204230564545);
+    near(forces.high, 16320.189001675646);
+    near(forces.low!, 40604.630236169);
     const limits = (id: string) => (['open', 'locked', 'torsen'] as const).map((mode) => iceLimitGrade(buildAwdDrive(id), mode)!);
     [0.04873941020724976, 0.5610238702787391, 0.2620755465021704].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
     [0.08053789006027828, 0.44635434494526055, 0.20360306979537704].forEach((v, i) => near(limits(LAND_CRUISER)[i]!, v));

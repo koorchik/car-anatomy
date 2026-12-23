@@ -154,7 +154,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   '720° вала': '720° crank angle',
   'Обертальний момент за цикл. Найбільше значення {max} середнього, найменше {min}.': 'Torque over the cycle. Highest value {max} times the mean, lowest {min}.',
   'середнє': 'mean',
-  'Момент на валу за цикл, відносно середнього: пік {peak}, мінімум {min}. Спрощена модель тиску в камері. Що рівніша лінія, то легший маховик потрібен двигуну.': 'Shaft torque over the cycle, relative to the mean: peak {peak}, minimum {min}. Simplified model of chamber pressure. The flatter the line, the lighter the flywheel the engine needs.',
+  'Момент на валу за цикл, відносно середнього: пік {peak}, мінімум {min}. Повний газ, спрощена модель тиску в камері, без інерції поршнів. Що рівніша лінія, то легший маховик потрібен двигуну.': 'Shaft torque over the cycle, relative to the mean: peak {peak}, minimum {min}. Full throttle, a simplified model of chamber pressure, without piston inertia. The flatter the line, the lighter the flywheel the engine needs.',
   'діаметр': 'bore',
   'хід': 'stroke',
   'ступінь стиснення': 'compression ratio',
@@ -360,6 +360,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   // Geometry limits (src/designer/constraints.ts)
   'Ближче головки блока зачеплять одна одну. Менший діаметр або довший шатун дозволять звузити розвал.': 'Any closer and the cylinder heads hit each other. A smaller bore or a longer connecting rod allows a narrower bank angle.',
   'Коротший шатун упре спідницю поршня в противагу колінвала.': 'A shorter connecting rod would drive the piston skirt into the crankshaft counterweight.',
+  'Ротор не може підійти до корпусу ближче: найменший об’єм камери задають радіус ротора й ексцентриситет, а ще потрібна виїмка для полум’я.': 'The rotor cannot get closer to the housing: its radius and eccentricity set the smallest chamber, and the flame needs a recess as well.',
   'Більший клапан не вміститься в камері згоряння при такому діаметрі циліндра.': 'A larger valve will not fit in the combustion chamber at this bore.',
   'Понад половину діаметра клапана вигравати вже нічого, а кулачок стає нереальним.': 'Past half the valve diameter there is nothing left to gain, and the cam lobe becomes unrealistic.',
   'Ширший патрубок не підійде до головки циліндра.': 'A wider intake runner will not fit the cylinder head.',

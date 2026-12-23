@@ -5,8 +5,8 @@ import { balance, buildEngine } from '../engine/kinematics.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { isBoosted, isRotary, isTurbo, type Design } from './design.ts';
-import { FUELS } from './fuels.ts';
-import { COLD_IGNITION_K, type Performance } from './physics.ts';
+import { FUELS, exhaustLimitC } from './fuels.ts';
+import { COLD_IGNITION_K, CRUISE_KW, chargerEfficiency, compressorOutletK, dieselHaste, lateBurn, smokeLambda, type Performance } from './physics.ts';
 import { designToSpec } from './to-spec.ts';
 import { lubricationFigures } from './lubrication-figures.ts';
 import { valvetrainDiagnostics } from './valvetrain-diagnostics.ts';
@@ -56,10 +56,10 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
   if (perf.peakTorque.torqueNm <= 0) {
     add('no-torque', 'fatal', t('Двигун не може крутити сам себе'), t('Втрати на тертя й прокачування більші за роботу згоряння на всіх обертах, тому після стартера він зупиняється.'), t('Найчастіше допомагають більший об’єм, вище стиснення або менше обмежень на впуску й випуску.'));
   }
-  if (!rotary && perf.failureRpm < d.rpmLimit) {
-    add('rod-failure', 'fatal', t('Шатуни не витримають після {rpm} об/хв', { rpm: round(perf.failureRpm) }), t('На межі обертів сила інерції дає в шатуні близько {stress} МПа. Двигун зруйнується, якщо доведеш його туди.', { stress: Math.round(perf.rodStressMpa) }), t('Зменш хід або межу обертів, полегши поршень чи постав титанові шатуни.'));
-  } else if (!rotary && perf.failureRpm < d.rpmLimit * 1.12) {
-    add('rod-margin', 'warning', t('Запас міцності шатунів малий'), t('Руйнування очікується близько {rpm} об/хв, лише трохи вище межі обертів.', { rpm: round(perf.failureRpm) }), t('Менший хід або легший поршень дадуть більший запас.'));
+  if (!rotary && perf.rodFailureRpm < d.rpmLimit) {
+    add('rod-failure', 'fatal', t('Шатуни не витримають після {rpm} об/хв', { rpm: round(perf.rodFailureRpm) }), t('На межі обертів сила інерції дає в шатуні близько {stress} МПа. Двигун зруйнується, якщо доведеш його туди.', { stress: Math.round(perf.rodStressMpa) }), t('Зменш хід або межу обертів, полегши поршень чи постав титанові шатуни.'));
+  } else if (!rotary && perf.rodFailureRpm < d.rpmLimit * 1.12) {
+    add('rod-margin', 'warning', t('Запас міцності шатунів малий'), t('Руйнування очікується близько {rpm} об/хв, лише трохи вище межі обертів.', { rpm: round(perf.rodFailureRpm) }), t('Менший хід або легший поршень дадуть більший запас.'));
   }
   if (rotary && perf.failureRpm < d.rpmLimit) {
     add('rotor-failure', 'fatal', t('Ротор не витримає після {rpm} об/хв', { rpm: round(perf.failureRpm) }), t('Ексцентрик і підшипники навантажуються відцентровою силою ротора.'), t('Зменш межу обертів або ексцентриситет.'));
@@ -81,8 +81,18 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
   } else if (mostRetard.knockRetard >= 8) {
     add('knock-limited', 'warning', t('Запалювання відкочено на {deg}° через детонацію', { deg: mostRetard.knockRetard }), t('Близько {rpm} об/хв блок керування запалює суміш пізніше, щоб не було детонації. Двигун уцілів, але віддає менше моменту і гріється сильніше.', { rpm: round(mostRetard.rpm) }), t('Вищий октан або менше стиснення повернуть цю втрату.'));
   }
-  if (fuel.diesel && d.lambda < 1.25) {
-    add('smoke', 'warning', t('Двигун сильно чадить'), t('При λ = {lambda} дизелю бракує повітря: паливо згоряє не повністю, а з труби йде чорний дим.', { lambda: d.lambda.toFixed(2) }), t('Дизелям потрібно λ не менше 1,25–1,3.'));
+  const haste = dieselHaste(d, d.rpmLimit);
+  if (haste > 0.1) {
+    add(
+      'diesel-late',
+      'warning',
+      t('Дизель не встигає догоріти після {rpm} об/хв', { rpm: round(d.rpmLimit / (1 + haste)) }),
+      t('Паливо має ще випаруватися й змішатися з повітрям, і що ширший циліндр, то довше це триває. На {rpm} об/хв воно догоряє вже під час розширення: пропадає {loss} % роботи, а гази гарячіші.', { rpm: round(d.rpmLimit), loss: Math.round((1 - lateBurn(haste)) * 100) }),
+      t('Нижча межа обертів або менший діаметр циліндра.'),
+    );
+  }
+  if (fuel.diesel && d.lambda < smokeLambda(d, d.rpmLimit)) {
+    add('smoke', 'warning', t('Двигун сильно чадить'), t('При λ = {lambda} дизелю бракує повітря: паливо згоряє не повністю, а з труби йде чорний дим.', { lambda: d.lambda.toFixed(2) }), t('На цих обертах дизелю потрібно λ не менше {lambda}.', { lambda: smokeLambda(d, d.rpmLimit).toFixed(2) }));
   }
   const pressureWarn = fuel.diesel ? 200 : 165;
   const pressureFatal = fuel.diesel ? 280 : 220;
@@ -94,19 +104,19 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
     add('cylinder-pressure-high', 'warning', pressureTitle, rotary ? t('Це багато для такого двигуна: ротор, ущільнення й підшипники треба робити значно міцнішими.') : t('Це багато для такого двигуна: блок, шатуни й підшипники треба робити значно міцнішими.'));
   }
   if (!fuel.diesel && d.lambda > 1.25) {
-    add('lean-misfire', 'warning', t('Суміш надто бідна'), t('Бензинова суміш при такому λ горить повільно й нерівно: можливі пропуски спалахів, а гази виходять дуже гарячими.'), t('Для найбільшої потужності тримай λ близько 0,88, для економії близько 1,05.'));
+    add('lean-misfire', 'warning', t('Суміш надто бідна'), t('Бензинова суміш при такому λ горить повільно й нерівно: можливі пропуски спалахів, а потужності значно менше.'), t('Для найбільшої потужності тримай λ близько 0,88, для економії близько 1,05.'));
   }
   if (!fuel.diesel && d.lambda < 0.78) {
     add('too-rich', 'note', t('Суміш багатша, ніж потрібно'), t('Понад найкращу потужність паливо вже не додає моменту. Тепер воно просто летить у випуск і охолоджує циліндр.'));
   }
-  if (hottest.egtC > 1020) {
-    add('egt', 'warning', t('Вихлопні гази {temp} °C', { temp: Math.round(hottest.egtC) }), rotary ? t('Випускне вікно, турбіна й каталізатор такого довго не витримають.') : t('Випускні клапани, турбіна й каталізатор такого довго не витримають.'), t('Трохи багатша суміш або менший наддув знизять температуру.'));
+  if (hottest.egtC > exhaustLimitC(fuel.diesel)) {
+    add('egt', 'warning', t('Вихлопні гази {temp} °C', { temp: Math.round(hottest.egtC) }), rotary ? t('Випускне вікно, турбіна й каталізатор такого довго не витримають.') : t('Випускні клапани, турбіна й каталізатор такого довго не витримають.'), fuel.diesel ? t('Менше палива на те саме повітря, тобто більше λ, знизить температуру.') : t('Трохи багатша суміш або менший наддув знизять температуру.'));
   }
   if (isTurbo(d)) {
     // Only what the turbine itself adds: a choked pipe further along is a different problem.
     const overBoost = (p: (typeof perf.points)[number]): number => p.backpressureBar - p.pipeBackBar - p.boostBar;
     const worstBack = perf.points.reduce((a, b) => (overBoost(b) > overBoost(a) ? b : a), perf.points[0]!);
-    if (overBoost(worstBack) > 0.8) {
+    if (overBoost(worstBack) > 1) {
       add('turbo-small', 'warning', t('Турбіна замала для такого двигуна'), t('На {rpm} об/хв тиск перед турбіною на {bar} бар вищий за наддув, і двигун уже душиться.', { rpm: round(worstBack.rpm), bar: overBoost(worstBack).toFixed(1) }), t('Більша турбіна підніме верхню потужність, але запізнюватиметься на низах.'));
     }
     const spooled = perf.points.find((p) => p.boostBar > d.boostBar * 0.85);
@@ -118,6 +128,17 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
   }
   if (isBoosted(d) && d.intercooler < 0.3 && d.boostBar > 0.5) {
     add('no-intercooler', 'note', t('Інтеркулера майже немає'), t('Стиснене повітря гаряче й менш щільне, а ризик детонації вищий.'), t('Навіть простий інтеркулер дає помітний приріст.'));
+  }
+  const blownRatio = 1 + d.boostBar;
+  if (d.charger === 'roots' && blownRatio > 2.2) {
+    const eff = chargerEfficiency('roots', blownRatio);
+    add(
+      'blower-ratio',
+      'warning',
+      t('Для нагнітача Roots це завеликий тиск'),
+      t('Він не стискає повітря всередині, а проштовхує його проти тиску в колекторі. За ступеня {ratio} корисними лишаються {eff} % роботи, решта гріє повітря до {temp} °C, а колінвал платить за все.', { ratio: blownRatio.toFixed(1), eff: Math.round(eff * 100), temp: Math.round(compressorOutletK(blownRatio, eff) - 273) }),
+      t('Понад 1,2 бар краще дають відцентровий нагнітач або турбіна.'),
+    );
   }
   // At the rev limit, not at peak power: peak power itself slides down the range as breathing gets worse.
   if (atLimit.machIndex > 0.72) {
@@ -171,7 +192,7 @@ export function diagnose(d: Design, perf: Performance): Diagnostic[] {
     }
   }
   if (!perf.cruise.reachable) {
-    add('weak', 'note', t('Цей двигун не витягує круїз'), t('Для їзди 100 км/год потрібно близько 30 кВт при 2500 об/хв, а він стільки там не дає.'));
+    add('weak', 'note', t('Цей двигун не витягує круїз'), t('Щоб тримати 100 км/год, звичайному авто потрібно близько {kw} кВт, а він стільки не дає навіть на {rpm} об/хв. Легкій машині на менших швидкостях його вистачить.', { kw: CRUISE_KW, rpm: round(perf.cruise.rpm) }));
   }
   out.push(...valvetrainDiagnostics(d, perf));
   const order: Record<Severity, number> = { fatal: 0, warning: 1, note: 2 };

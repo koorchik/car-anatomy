@@ -21,7 +21,8 @@ export function valvetrainDiagnostics(d: Design, perf: Performance): Diagnostic[
   if (d.camSwitch !== 'none') {
     if (vt.crossoverRpm === null) {
       add('switch-useless', 'note', t('Високий кулачок нічого не дає'), t('На жодних обертах високий кулачок не дає більше моменту, ніж низький, тож перемикання тільки додає деталей.'), t('Збільш фазу чи підйом основного кулачка або зменш низький.'));
-    } else if (Math.abs(d.switchRpm - vt.crossoverRpm) > 600 && vt.switchDeficitNm > 1) {
+      // Two curves that lie on each other cross anywhere: under a hundredth of the peak torque there is nothing to move the change for.
+    } else if (Math.abs(d.switchRpm - vt.crossoverRpm) > 600 && vt.switchDeficitNm > Math.max(1, 0.01 * perf.peakTorque.torqueNm)) {
       const early = d.switchRpm < vt.crossoverRpm;
       add(
         early ? 'switch-early' : 'switch-late',
