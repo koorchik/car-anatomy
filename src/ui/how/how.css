@@ -100,3 +100,53 @@ body.section-how .engine-name::after {
   margin: 2px 0 var(--s-3);
   line-height: 1.4;
 }
+
+/* «Other ways»: chips in the card's own ink, and a quiet link to the whole catalogue after them. */
+.how-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--s-2);
+  font-size: 13.5px;
+}
+
+.how-others-name {
+  font-weight: 600;
+}
+
+.how-others .chip {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--petrol-deep) 45%, transparent);
+  color: var(--petrol-deep);
+}
+
+.how-others .chip:hover {
+  background: var(--bone-dim);
+}
+
+.how-others .how-all {
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* On a phone the row is one line that scrolls sideways, out to the sheet's edges, and a swipe on it turns no step. */
+@media (max-width: 860px) {
+  .how-others {
+    flex-wrap: nowrap;
+    min-height: 36px;
+    margin: 0 calc(-1 * var(--s-3)) var(--s-1);
+    padding: 0 var(--s-3);
+    overflow-x: auto;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;
+  }
+
+  .how-others > * {
+    flex: none;
+  }
+
+  .how-others .chip {
+    padding: 6px var(--s-3);
+  }
+}

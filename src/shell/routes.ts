@@ -3,6 +3,7 @@
 // (docs/superpowers/plans/2026-11-12-whole-car.md).
 
 import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
+import { HOW_STEP_IDS, howReturn } from './how-steps.ts';
 
 export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions';
 
@@ -90,6 +91,9 @@ export interface QueryKey {
   values?: Partial<Record<SectionId, readonly string[]>>;
 }
 
+/** The values of ret= that lead back to a step of «How a car works». */
+const HOW_RETURNS: readonly string[] = HOW_STEP_IDS.map(howReturn);
+
 /** One table for the keys of every section, so that one key never means two things. */
 export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'm', sections: ['engines', 'gearboxes', 'car'], meaning: 'mode of the page', values: { engines: ['dyno', 'overview'], gearboxes: ['table', 'drive'], car: ['lift', 'lap', 'drive'] } },
@@ -115,7 +119,12 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'c', sections: ['drivetrains'], meaning: 'car of the comparison of drives' },
   { key: 'g', sections: ['drivetrains'], meaning: 'road under the comparison of drives', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'] } },
   { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions'], meaning: 'the car the visitor came from: context and the way back' },
-  { key: 'ret', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions'], meaning: 'came from the car designer', values: { engines: ['car'], gearboxes: ['car'], drivetrains: ['car'], suspensions: ['car'] } },
+  {
+    key: 'ret',
+    sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'car'],
+    meaning: "came from the car designer (car), or from a step of «How a car works» (how-<step>), which the car's own pages carry too",
+    values: { engines: ['car', ...HOW_RETURNS], gearboxes: ['car', ...HOW_RETURNS], drivetrains: ['car', ...HOW_RETURNS], suspensions: ['car', ...HOW_RETURNS], car: HOW_RETURNS },
+  },
 ];
 
 /** The visitor's context: it rides along every address the router writes, unless a call drops it. */
