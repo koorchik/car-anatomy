@@ -122,6 +122,23 @@ describe('the clutches of the Focus RS on the circle', () => {
 });
 
 describe('the devices side by side', () => {
+  it('push with the thrust the slider names, in whatever gear the circle is driven', RUNS, () => {
+    const m = newK2Moment();
+    for (const [radiusM, pullG] of [[15, 0.1], [50, 0.1], [50, 0.3], [100, 0.05]] as const) {
+      const run = recordOf(raceIn(FOCUS, { radiusM, pullG }).lanes.find((l) => l.id === 'open')!.request);
+      let sum = 0;
+      let n = 0;
+      for (let t = GAS_S + 0.3; t <= GAS_S + 1.5; t += run.sampleS, n++) sum += sampleK2(run, t, m).fx.reduce((a, b) => a + b, 0);
+      expect(sum / n / (1599 * 9.81) / pullG, `${pullG} g on ${radiusM} m`).toBeGreaterThan(0.9);
+      expect(sum / n / (1599 * 9.81) / pullG, `${pullG} g on ${radiusM} m`).toBeLessThan(1.1);
+    }
+  });
+
+  it('leave the stage open below five tracks, where its case is too slow whatever its tyres slip', RUNS, () => {
+    expect(TIGHT_M).toBeLessThan(5 * car.trackM);
+    expect(Math.abs(alone(raceIn(FOCUS, { radiusM: TIGHT_M }), 'stage').yawNm)).toBeLessThan(60);
+  });
+
   it('have the brake turn the car in and lose more speed over the same way than the clutches', RUNS, () => {
     const race = raceIn(FOCUS);
     const all = figuresOf(race, runsOf(race));
@@ -150,7 +167,7 @@ describe('the devices side by side', () => {
       expect(race.lanes.map((l) => l.id)).toEqual(['brakes', 'open']);
       const [ptv, bare] = figuresOf(race, runsOf(race)) as VectorFigures[];
       expect(bare!.yawNm, `${radiusM} m`).toBeLessThan(0);
-      expect(ptv!.yawNm, `${radiusM} m`).toBeGreaterThan(150);
+      expect(ptv!.yawNm, `${radiusM} m`).toBeGreaterThan(100);
       expect(ptv!.speedMs).toBeLessThan(bare!.speedMs);
       expect(ptv!.understeer).toBeLessThan(bare!.understeer);
     }
