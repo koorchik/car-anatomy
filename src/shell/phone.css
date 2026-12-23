@@ -12,6 +12,15 @@
     align-items: center;
   }
 
+  /* Tighter by the few pixels that the English pair needs on a 390 px screen. */
+  #app .title-shared .mode-tabs a {
+    padding-inline: 9px;
+  }
+
+  #app .title-shared .page-actions > .btn {
+    padding-inline: 10px;
+  }
+
   #app .title-shared > :not(.mode-tabs, .mode-menu, .page-actions),
   #app .title-shared > .page-actions:has(> .action-chips) {
     flex: 0 0 100%;
