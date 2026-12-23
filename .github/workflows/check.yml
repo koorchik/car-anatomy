@@ -1,0 +1,28 @@
+name: Check types, lint and layers
+
+# The quick half of the checks, about a minute: the whole test suite runs before a deploy (pages.yml).
+# Manual for now (gh workflow run check.yml --ref <branch>). To check every push, add `push:` under `on:`.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npx vitest run tests/layers.test.ts tests/lint-rules.test.ts

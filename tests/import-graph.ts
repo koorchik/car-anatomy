@@ -1,8 +1,9 @@
 // The site's import graph read from the sources, for the tests of what reaches what: which dictionaries are
-// registered before a file can run (i18n.test.ts), and what the audio worklet pulls in (worklet-imports.test.ts).
-// Imports only of types are left out: they are erased and load nothing.
+// registered before a file can run (i18n.test.ts), what the audio worklet pulls in (worklet-imports.test.ts) and which
+// folder imports which (layers.test.ts). importsOf() leaves out imports only of types: they are erased and load
+// nothing. referencesOf() has them too, and packages.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
 export const ROOT = join(import.meta.dirname, '..');
@@ -20,6 +21,9 @@ export interface ImportEdge {
 const STATIC = /^[ \t]*(?:import|export)[ \t]+(?!type[ \t{*])(?:[^;=()'"]*?[ \t\n}*]from[ \t]*)?['"]([^'"]+)['"]/gm;
 const DYNAMIC = /(?<!typeof\s*)\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
 const WITH_DICTIONARIES = /withDictionaries\(\s*\[([^\]]*)\]\s*,\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+/** Every import and re-export, and what it says between the keyword and the `from`. */
+const ANY = /^[ \t]*(?:import|export)[ \t]+(?:([^;=()'"]*?)[ \t\n}*]from[ \t]*)?['"]([^'"]+)['"]/gm;
 
 /** Whole lines of comment go: they may name an import as an example. */
 const code = (text: string): string =>
@@ -60,6 +64,38 @@ export function importsOf(file: string): ImportEdge[] {
   cache.set(file, edges);
   return edges;
 }
+
+export interface Reference {
+  /** Repo-relative path of a file of the repo (styles too), or the package's name. */
+  to: string;
+  /** 'type' is erased; 'value' loads with the importer; 'lazy' is import('…'); 'worker' is a bundle of its own. */
+  kind: 'type' | 'value' | 'lazy' | 'worker';
+}
+
+/** Everything a repo-relative TypeScript file refers to, with types and packages. */
+export function referencesOf(file: string): Reference[] {
+  const text = code(readFileSync(join(ROOT, file), 'utf8'));
+  const at = (spec: string): string => (spec.startsWith('.') ? rel(join(dirname(join(ROOT, file)), spec.split('?')[0]!)) : spec);
+  const out: Reference[] = [];
+  for (const m of text.matchAll(ANY)) {
+    const spec = m[2]!;
+    out.push({ to: at(spec), kind: spec.includes('?worker') ? 'worker' : /^type[ \t{*]/.test(m[1] ?? '') ? 'type' : 'value' });
+  }
+  for (const m of text.matchAll(DYNAMIC)) {
+    // `import('…').Name` with no await before it is a type.
+    const type = /^\.[A-Z]/.test(text.slice(m.index + m[0].length));
+    out.push({ to: at(m[1]!), kind: type ? 'type' : 'lazy' });
+  }
+  for (const m of text.matchAll(/new URL\(\s*['"](\.[^'"]+\.ts)['"]\s*,\s*import\.meta\.url/g)) out.push({ to: at(m[1]!), kind: 'worker' });
+  return out;
+}
+
+/** Every TypeScript file under a repo-relative folder. */
+export const filesUnder = (dir: string): string[] =>
+  readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`;
+    return entry.isDirectory() ? filesUnder(path) : path.endsWith('.ts') ? [path] : [];
+  });
 
 /** Every file reachable from `start` by imports that load code, static ones only unless `dynamic` is set. */
 export function reachable(start: string, dynamic = false): Map<string, string | null> {
