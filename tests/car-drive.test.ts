@@ -10,7 +10,7 @@ import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { carDesignerRoute, driveProblem, driveRoute } from '../src/car-designer/routes.ts';
 import { forgetHeldBuild, keepBuild, keptBuild, resetBuildStore } from '../src/car-designer/store.ts';
-import type { CarDrive } from '../src/drivetrain/car-model.ts';
+import { overallRatio, primaryRadius } from '../src/drivetrain/awd.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { isDriveRoute } from '../src/ui/car/overview-cars.ts';
@@ -30,6 +30,13 @@ const BUILDS = {
   'the Civic with an engine from the engine designer': resolveBuild({
     donor: 'civic-type-r-fk8', engine: { design: { ...designFromSpec(engineById('i4/civic-type-r-k20c1')!), factory: null, boostBar: 1.2 } },
   }),
+  // A donor that drives both axles (stage V3a2), and builds that put a donor on others than its own.
+  'the WRX STI as made': factoryBuild('subaru-wrx-sti-va'),
+  'the WRX STI with the Civic\'s engine, a short final drive and semi-slicks': resolveBuild({
+    donor: 'subaru-wrx-sti-va', engine: { catalogue: 'i4/civic-type-r-k20c1' }, finalDrive: 4.3, tyre: { id: 'semi', size: '245/40 R18' },
+  }),
+  'the WRX STI on its rear axle': resolveBuild({ donor: 'subaru-wrx-sti-va', driveline: { driven: 'rear' } }),
+  'the Civic with both axles driven': resolveBuild({ donor: 'civic-type-r-fk8', driveline: { driven: 'both', frontShare: 0.4 } }),
 };
 
 describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, build) => {
@@ -50,10 +57,13 @@ describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, bui
   });
 
   it('has the designer\'s gears and final drive: the same speed per 1000 rpm in every gear', () => {
-    const gears = drive.cd.gears;
+    const cd = drive.cd;
+    const gears = cd.gears;
+    const overall = (g: (typeof gears)[number]): number => ('awd' in cd ? overallRatio(cd, g.name) : g.ratio * cd.axle.ratio);
+    const radius = 'awd' in cd ? primaryRadius(cd) : cd.radius[cd.driven[0]]!;
     expect(gears.length).toBe(designer.gearbox.gears.length);
     gears.forEach((g, k) => {
-      const kmhPer1000 = ((1000 * Math.PI) / 30 / (g.ratio * (drive.cd as CarDrive).axle.ratio)) * drive.cd.radius[(drive.cd as CarDrive).driven[0]]! * KMH_PER_MS;
+      const kmhPer1000 = ((1000 * Math.PI) / 30 / overall(g)) * radius * KMH_PER_MS;
       expect(kmhPer1000, `gear ${g.name}`).toBeCloseTo(designer.gearbox.gears[k]!.kmhPer1000, 6);
     });
   });
@@ -61,6 +71,25 @@ describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, bui
   it('has the designer\'s engine torque and its sump', () => {
     expect(peakTorque(drive.map).nm).toBeCloseTo(designer.engine.peakNm, 6);
     expect(drive.engine.spec.systems?.sump ?? null).toEqual(designer.engine.spec.systems?.sump ?? null);
+  });
+});
+
+describe('the axles a build drives on the road', () => {
+  const drivenOf = (name: keyof typeof BUILDS): string => {
+    const cd = driveOf(BUILDS[name]).cd;
+    return 'awd' in cd ? `both ${cd.awd.centre.frontShare}` : cd.driven[0] === 0 ? 'front' : 'rear';
+  };
+
+  it('are the donor\'s, or the ones the build names', () => {
+    expect(drivenOf('the Civic as made')).toBe('front');
+    expect(drivenOf('the WRX STI as made')).toBe('both 0.41');
+    expect(drivenOf('the WRX STI on its rear axle')).toBe('rear');
+    expect(drivenOf('the Civic with both axles driven')).toBe('both 0.4');
+  });
+
+  it('carry the control of the centre in the load only where both turn', () => {
+    expect(driveOf(BUILDS['the WRX STI as made']).spec.driveline).toBeTruthy();
+    expect(driveOf(BUILDS['the WRX STI on its rear axle']).spec.driveline ?? null).toBeNull();
   });
 });
 

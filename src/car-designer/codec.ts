@@ -32,6 +32,7 @@ export function encodeBuild(b: CarBuild): string {
   if (b.suspension) out.suspension = 'design' in b.suspension ? { code: encodeChassis(b.suspension.design) } : b.suspension;
   if (b.tyre) out.tyre = b.tyre;
   if (b.lubrication) out.lubrication = b.lubrication;
+  if (b.driveline) out.driveline = b.driveline;
   return toBase64Url(JSON.stringify(out));
 }
 
