@@ -10,6 +10,9 @@
 // rpm on these tyres, so both get that. Of the differentials the manual says nothing: they
 // are taken as open, with the brakes for a lock. The reduction's teeth are not given either; two helical stages is the core's
 // assumption for every motor (electric.ts). Halfshafts and the wheels' inertia are estimates.
+//
+// The pole pairs only tune the motors' sound (motor-sound.ts). The manual has none: three at the rear is what secondary
+// accounts of teardowns say (6 poles, 54 slots), two in front is an estimate, the usual number for an induction motor.
 
 import type { DrivenAxle, Driveline } from '../../drivetrain/driveline-record.ts';
 
@@ -25,8 +28,8 @@ export const TESLA_MODEL_3_LR_AWD: Driveline = {
   car: 'tesla-model-3-lr-awd',
   power: {
     motors: {
-      front: { maxNm: 219, maxKw: 137, maxRpm: 19000, machine: 'induction' },
-      rear: { maxNm: 326, maxKw: 180, maxRpm: 19000, machine: 'permanent-magnet' },
+      front: { maxNm: 219, maxKw: 137, maxRpm: 19000, machine: 'induction', polePairs: 2 },
+      rear: { maxNm: 326, maxKw: 180, maxRpm: 19000, machine: 'permanent-magnet', polePairs: 3 },
     },
   },
   driven: 'both',
@@ -43,6 +46,8 @@ export const TESLA_MODEL_3_LR_AWD: Driveline = {
     'power.motors',
     'power.motors.front.maxRpm',
     'power.motors.rear.maxRpm',
+    'power.motors.front.polePairs',
+    'power.motors.rear.polePairs',
     'front.device',
     'rear.device',
     'front.halfshaft',
