@@ -271,10 +271,10 @@ export class CylinderPage {
     const { compression, fuel, lambda, rpm, throttle, boost } = run.setup;
     const size = t('{bore} × {stroke} мм, стиснення {ratio}', { bore: fmt(bore * 1e3, 1), stroke: fmt(stroke * 1e3, 1), ratio: fmt(compression, 1) });
     const revs = fmt(rpm);
-    const point = [
-      ...(boost === null || (boost === 0 && !run.boosted) ? [] : [boost > 0 ? t('наддув {p}', { p: bar(boost * 1e5, 2) }) : t('без наддуву')]),
-      throttle < 1 ? t('прикритий дросель, {rpm} об/хв', { rpm: revs }) : t('повний газ, {rpm} об/хв', { rpm: revs }),
-    ].join(', ');
+    const pressed = boost === null || (boost === 0 && !run.boosted) ? null : boost > 0 ? t('наддув {p}', { p: bar(boost * 1e5, 2) }) : t('без наддуву');
+    // A boost of the visitor's says enough of an open throttle, and the line stays one.
+    const at = throttle < 1 ? t('прикритий дросель, {rpm} об/хв', { rpm: revs }) : pressed ? t('{rpm} об/хв', { rpm: revs }) : t('повний газ, {rpm} об/хв', { rpm: revs });
+    const point = pressed ? `${pressed}, ${at}` : at;
     const petrol = CONTROLS.find((c) => c.key === 'fuel')!.text(PETROLS.indexOf(fuel), run);
     this.host.heading(t('Усередині циліндра'), `${this.name}: ${size}; ${petrol}, ${t('λ {n}', { n: fmt(lambda, 2) })}; ${point}`, cylinderWalk(this.engineId));
   }

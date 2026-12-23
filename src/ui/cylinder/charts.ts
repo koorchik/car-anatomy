@@ -64,6 +64,8 @@ export function closeupTop(cycle: ChartCycle, look: Closeup): number {
     const { intakePressure, exhaustPressure } = r.operating;
     // At 130° most exhausts are open: a chart that ends there shows how the pressure falls and not only that it does.
     most = Math.max(most, 1.35 * intakePressure, 1.35 * exhaustPressure, look === 'release' ? 1.3 * r.pressure[Math.round(130 / r.step)]! : 0);
+    // An exhaust that shuts early squeezes what is left: that belongs to the loop too.
+    for (let i = Math.round(240 / r.step); i <= 540 / r.step; i++) most = Math.max(most, 1.05 * r.pressure[i]!);
   }
   return Math.max(1.5, Math.ceil((most / 1e5) * 2) / 2);
 }
