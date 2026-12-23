@@ -141,14 +141,16 @@ describe('the split of the other pages', () => {
   });
 
   it('offers the car’s own tyres beside the shared ones, and takes them from a link', () => {
-    expect(tyresOf('classic')).toEqual(['classic', ...TYRE_IDS]);
+    expect(tyresOf('rain')).toEqual(['rain', ...TYRE_IDS]);
+    expect(tyresOf('classic')).toEqual(TYRE_IDS);
     expect(tyresOf('semi')).toEqual(TYRE_IDS);
     const { balance, car } = at('drum');
     const own = factorySetup(car, balance);
     expect(clampSetup({ tyre: 'classic' }, { ...own, tyre: 'classic' }).tyre).toBe('classic');
     expect(clampSetup({ tyre: 'street' }, own).tyre).toBe('street');
+    expect(clampSetup({ tyre: 'classic' }, factory).tyre).toBe('classic');
     // A page whose car does not wear them does not.
-    expect(clampSetup({ tyre: 'classic' }, factory).tyre).toBe('semi');
+    expect(clampSetup({ tyre: 'rain' }, factory).tyre).toBe('semi');
   });
 });
 
@@ -279,7 +281,7 @@ describe('what the visitor sets', () => {
   });
 
   it('takes nothing impossible from a link', () => {
-    expect(setupFromQuery({ b: 'not-a-code', t: 'studded', g: 'lava' }, factory)).toEqual(factory);
+    expect(setupFromQuery({ b: 'not-a-code', t: 'square', g: 'lava' }, factory)).toEqual(factory);
     const wild = clampSetup({ frontShare: 9, kneeG: -3, bootKg: Number.NaN, valve: 'magic', extra: 1 }, factory);
     expect(wild).toEqual({ ...factory, frontShare: SETUP_RANGES.frontShare.max, kneeG: SETUP_RANGES.kneeG.min });
   });
