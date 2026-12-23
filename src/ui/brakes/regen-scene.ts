@@ -69,6 +69,8 @@ export class RegenScene implements BrakeScene {
   /** The moment of the record shown, s; null while the car rolls and nobody brakes. */
   private at: number | null = null;
   private playing = false;
+  /** Told to brake before the record was there: it plays as soon as it comes. */
+  private eager = false;
   /** What the car rolled before this braking, m. */
   private rolledM = 0;
   private wheelRadiusM = 0.34;
@@ -143,7 +145,7 @@ export class RegenScene implements BrakeScene {
     this.factory = factoryRegen(car.id);
     this.wheelRadiusM = tyreRadiiM(car).front;
     this.at = null;
-    this.playing = false;
+    this.playing = this.eager = false;
     this.rolledM = 0;
     this.record = null;
     // The motors and the battery are inside: a car shown whole would hide what the scene is about.
@@ -195,7 +197,10 @@ export class RegenScene implements BrakeScene {
 
   /** The button: brakes, holds the picture, goes on, and brakes anew after the end. */
   private toggle(): void {
-    if (!this.record) return;
+    if (!this.record) {
+      this.eager = true;
+      return;
+    }
     if (this.playing) this.playing = false;
     else {
       if (this.at === null || this.at >= this.duration) {
@@ -240,6 +245,7 @@ export class RegenScene implements BrakeScene {
   private arrived(): void {
     if (!this.model) return;
     const { host } = this;
+    if (this.runs.failed(this.request()) || this.runs.get(this.request())) host.el('brk-rg-figures').classList.remove('stale');
     if (this.runs.failed(this.request())) {
       host.el('brk-rg-figures').innerHTML = `<p>${t('Не вдалося порахувати це гальмування. Змініть щось і спробуйте ще раз.')}</p>`;
       return;
@@ -249,7 +255,8 @@ export class RegenScene implements BrakeScene {
     if (record !== this.record) {
       const ended = this.at !== null && this.at >= this.duration;
       this.record = record;
-      if (this.at !== null && (ended || this.at > this.duration)) this.at = this.duration;
+      // A stop shown to its end stays at the end of the new one, with its last balls there.
+      if (this.at !== null && (ended || this.at > this.duration)) this.at = this.duration + TRAVEL_S;
       this.handover = handoverOf(record);
       this.shown.portions = energyPortions(record);
       this.chart.draw(regenCurves(record), this.setup.askG, this.handover);
@@ -257,7 +264,10 @@ export class RegenScene implements BrakeScene {
       host.el<HTMLButtonElement>('brk-rg-to-handover').disabled = !this.handover;
     }
     host.el('brk-rg-figures').innerHTML = regenFiguresHtml(record, this.runs.get(this.padsRequest()), this.setup);
-    host.el('brk-rg-figures').classList.remove('stale');
+    if (this.eager) {
+      this.eager = false;
+      this.toggle();
+    }
   }
 
   frame(dt: number): void {
