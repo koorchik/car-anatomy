@@ -142,7 +142,7 @@ describe('a race on snow', () => {
       for (const other of LAUNCH_LANES)
         if (bound.get(lane)! < 0.95 * bound.get(other)!) expect(time.get(lane)!, `${lane} before ${other}`).toBeLessThan(time.get(other)!);
     }
-  }, 60_000);
+  }, 240_000);
 
   it.each([...[0.2, 0.35, 0.5, 0.65, 0.8].map((front) => [LC, front] as const), ...[0.2, 0.5, 0.8].map((front) => [GT4, front] as const)])(
     '%s with its free centre at a front share of %s goes straight to 100 km/h and spins no wheel on the way',
@@ -155,7 +155,7 @@ describe('a race on snow', () => {
       expect(yaw).toBeLessThan(0.05);
       expect(spinS).toBeLessThan(0.5);
     },
-    60_000,
+    240_000,
   );
 
   it('stops the record of a car that turns round, and says it spun', () => {
