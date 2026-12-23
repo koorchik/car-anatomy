@@ -40,8 +40,8 @@ export interface BuildStorage {
 }
 
 let held: unknown = null;
-/** The unit "Put in the car" brought last, until the builder says so (takePut). */
-let lastPut: CarUnit | null = null;
+/** What "Put in the car" did last, until the builder says so (takePut). */
+let lastPut: Put | null = null;
 let storage: () => BuildStorage | null = () => {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage;
@@ -105,11 +105,17 @@ export function patchBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
 /** A unit a designer puts into the car. */
 export type CarUnit = { engine: Design } | { gearbox: GearboxDesign } | { suspension: ChassisDesign };
 
-/** The unit "Put in the car" brought since the builder last asked, once: the builder's note tells what became of it. */
-export function takePut(): CarUnit | null {
-  const unit = lastPut;
+/** A unit put in the car, and the kept build it went into, unresolved. */
+export interface Put {
+  unit: CarUnit;
+  before: unknown;
+}
+
+/** What "Put in the car" did since the builder last asked, once: the builder's note tells what became of it. */
+export function takePut(): Put | null {
+  const put = lastPut;
   lastPut = null;
-  return unit;
+  return put;
 }
 
 /**
@@ -137,5 +143,5 @@ export function putInCar(unit: CarUnit): void {
   const tyre = tyreOf(unit, base.donor);
   if (tyre) patch.tyre = tyre;
   keepBuild(patchBuild(base, patch));
-  lastPut = unit;
+  lastPut = { unit, before: raw };
 }

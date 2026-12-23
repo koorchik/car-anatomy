@@ -61,6 +61,16 @@ describe('a unit put back from its designer', () => {
     }
   });
 
+  it('an ideal box opens in the designer as a box the car takes back', () => {
+    for (const { id } of DONORS) {
+      const build = resolveBuild({ ...factoryBuild(id), gearbox: { ideal: { gears: 6, spread: 4.3 } } });
+      const { p, note } = put(build, opened(evaluateBuild(build)).gearbox);
+      expect(p.gearboxKind, id).toBe('design');
+      expect(p.gearboxDesign.gears, id).toBe(6);
+      expect(note, id).toBe('В авто стоїть коробка з конструктора.');
+    }
+  });
+
   it('changed, it is in the car, and the note says so', () => {
     const made = factoryBuild('civic-type-r-fk8');
     const units = opened(evaluateBuild(made));
@@ -89,6 +99,11 @@ describe('a unit put back from its designer', () => {
     expect(alike.p.chassis!.brakingM).toBeCloseTo(designer.chassis!.brakingM, 1);
     expect(note).toContain('маса й розподіл ваги');
     expect(note).not.toContain('шини');
+    expect(note).toContain('Шини теж із конструктора: 305/30 R20, сліки.');
+    // Only the tyres changed: the suspension is the catalogue's, and the note still says whose the tyres are.
+    expect(alike.p.build.suspension).toBeNull();
+    expect(alike.note).toContain('Шини теж із конструктора: 305/30 R20, сліки.');
+    expect(put(alike.p.build, { suspension: editChassis(units.suspension.suspension, { ...wide, barMmF: 27 }) }).note).toBe('В авто стоїть підвіска з конструктора.');
     const box = put(made, { gearbox: editGearboxDesign(units.gearbox.gearbox, { tyre: 'semi', massKg: 1000 }) });
     expect(box.p.build.tyre?.id).toBe('semi');
     expect(box.note).toContain('Не взято з конструктора, бо належить авто: маса й розподіл ваги.');

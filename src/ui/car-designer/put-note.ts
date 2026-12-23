@@ -5,7 +5,9 @@
 import { noteText } from '../../car-designer/diagnostics.ts';
 import type { CarPerformance } from '../../car-designer/evaluate.ts';
 import { gearboxEngine } from '../../car-designer/routes.ts';
-import type { CarUnit } from '../../car-designer/store.ts';
+import { drivenTyreSize, resolveBuild } from '../../car-designer/resolve.ts';
+import type { CarUnit, Put } from '../../car-designer/store.ts';
+import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { t } from '../../i18n/t.ts';
 import { axleOf, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { cgHeightM } from '../../vehicle/car.ts';
@@ -36,8 +38,7 @@ export function leftWithCar(p: PutPerformance, unit: CarUnit): string[] {
   if (moved || ('suspension' in unit && Math.abs(unit.suspension.cgHeightMm - cgHeightM(car) * 1000) > HEIGHT_MM)) out.push(t('маса й розподіл ваги'));
   if ('gearbox' in unit) {
     const g = unit.gearbox;
-    const driven = car.drive === 'fwd' ? car.tyre.size : (car.tyre.sizeRear ?? car.tyre.size);
-    const [a, b] = [parseTyreSize(g.tyreSize), parseTyreSize(driven)];
+    const [a, b] = [parseTyreSize(g.tyreSize), parseTyreSize(drivenTyreSize(car))];
     if (g.tyre !== car.tyre.id || a.widthMm !== b.widthMm || a.aspect !== b.aspect || a.rimIn !== b.rimIn) out.push(t('шини'));
     if (Math.abs((g.cdA * AIR_DENSITY) / 2 / p.vehicle.roadLoad.c - 1) > SHARE) out.push(t('опір повітря'));
     if (g.engine !== gearboxEngine(p)) out.push(t('двигун'));
@@ -51,18 +52,24 @@ export function leftWithCar(p: PutPerformance, unit: CarUnit): string[] {
 }
 
 /** The note over the parameters once the build with the unit has its figures. */
-export function putNote(p: PutPerformance, unit: CarUnit): string {
+export function putNote(p: PutPerformance, { unit, before }: Put): string {
   const refused = 'gearbox' in unit ? p.notes.find((n) => n.id === 'gearbox-type' || n.id === 'gearbox-axis' || n.id === 'gearbox') : undefined;
-  if (refused) return noteText(refused).text;
   const held = 'engine' in unit ? p.build.engine : 'gearbox' in unit ? p.build.gearbox : p.build.suspension;
-  const put =
-    !held || !('design' in held)
+  const put = refused
+    ? noteText(refused).text
+    : !held || !('design' in held)
       ? t('Вузол із конструктора такий самий, як у каталозі, тож в авто стоїть каталожний.')
       : 'engine' in unit
         ? t('В авто стоїть двигун із конструктора.')
         : 'gearbox' in unit
           ? t('В авто стоїть коробка з конструктора.')
           : t('В авто стоїть підвіска з конструктора.');
-  const left = leftWithCar(p, unit);
-  return left.length ? `${put} ${t('Не взято з конструктора, бо належить авто: {list}.', { list: left.join(', ') })}` : put;
+  const said = [put];
+  // The tyres came along with the unit, and they move the car's figures more than most units do.
+  if (JSON.stringify(resolveBuild(before).tyre) !== JSON.stringify(p.build.tyre)) {
+    said.push(t('Шини теж із конструктора: {size}, {tyre}.', { size: drivenTyreSize(p.car), tyre: TYRE_NAMES[p.car.tyre.id].toLowerCase() }));
+  }
+  const left = refused ? [] : leftWithCar(p, unit);
+  if (left.length) said.push(t('Не взято з конструктора, бо належить авто: {list}.', { list: left.join(', ') }));
+  return said.join(' ');
 }

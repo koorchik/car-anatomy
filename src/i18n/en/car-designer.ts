@@ -231,6 +231,7 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'В авто стоїть підвіска з конструктора.': 'The car now has the suspension from the designer.',
   'Вузол із конструктора такий самий, як у каталозі, тож в авто стоїть каталожний.': 'What came from the designer is the same as in the catalog, so the car has the catalog one.',
   'Не взято з конструктора, бо належить авто: {list}.': 'Not taken from the designer, as it belongs to the car: {list}.',
+  'Шини теж із конструктора: {size}, {tyre}.': 'The tires came from the designer too: {size}, {tyre}.',
   'маса й розподіл ваги': 'mass and weight distribution',
   'шини': 'tires',
   'опір повітря': 'air drag',
