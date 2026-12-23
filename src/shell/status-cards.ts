@@ -67,8 +67,12 @@ class Card implements StatusCard {
   set(content: StatusCardContent): void {
     // A live card may be written every frame: the page and the strip change only when what it says does.
     const was = this.content;
+    if (was.title === content.title && was.text === content.text && (was.tone ?? 'info') === (content.tone ?? 'info') && partsOf(was) === partsOf(content)) {
+      // The same buttons may do something else now.
+      if (content.actions) this.content = { ...content };
+      return;
+    }
     this.content = { ...content };
-    if (was.title === content.title && was.text === content.text && (was.tone ?? 'info') === (content.tone ?? 'info') && partsOf(was) === partsOf(content)) return;
     this.el.dataset.tone = content.tone ?? 'info';
     this.el.innerHTML = statusCardHtml(content);
     this.changed();
@@ -94,12 +98,14 @@ export class ShellStatus implements StatusControl {
   private shown: string | null = null;
   /** What the phone's strip says of the cards shown. */
   private said = '';
+  /** The strip was opened by a card with buttons, not by the visitor: it folds again once no card asks. */
+  private opened = false;
   /** The page's title block, which the column keeps clear of (keepClear). */
   private title: HTMLElement | null = null;
 
   constructor(el: StatusElements) {
     this.el = el;
-    el.strip.addEventListener('click', () => this.expand(el.strip.getAttribute('aria-expanded') !== 'true'));
+    el.strip.addEventListener('click', () => this.expand(!this.expanded));
   }
 
   /** The section `id` is shown; called before it mounts. */
@@ -122,7 +128,7 @@ export class ShellStatus implements StatusControl {
       card = new Card(
         el,
         () => this.refresh(),
-        () => this.expand(true),
+        () => this.openForAnswer(),
       );
       this.cards.set(key, card);
     }
@@ -156,11 +162,22 @@ export class ShellStatus implements StatusControl {
     if (was && !this.el.box.hidden) this.keepClear(null);
     this.said = strip.text;
     this.el.strip.dataset.tone = strip.tone;
-    if (shown.length) this.writeStrip();
-    else this.expand(false);
+    if (!shown.length || (this.opened && !shown.some((c) => c.actions?.length))) this.expand(false);
+    else this.writeStrip();
+  }
+
+  private get expanded(): boolean {
+    return this.el.strip.getAttribute('aria-expanded') === 'true';
+  }
+
+  private openForAnswer(): void {
+    if (this.expanded) return;
+    this.expand(true);
+    this.opened = true;
   }
 
   private expand(open: boolean): void {
+    this.opened = false;
     this.el.strip.setAttribute('aria-expanded', String(open));
     this.el.box.classList.toggle('expanded', open);
     this.writeStrip();
@@ -168,7 +185,6 @@ export class ShellStatus implements StatusControl {
 
   /** Folded, the strip says what the cards do; open, they stand right over it, and it only folds them. */
   private writeStrip(): void {
-    const open = this.el.strip.getAttribute('aria-expanded') === 'true';
-    this.el.strip.textContent = open ? `${t('Сховати')} ▴` : `${this.said} ▾`;
+    this.el.strip.textContent = this.expanded ? `${t('Сховати')} ▴` : `${this.said} ▾`;
   }
 }
