@@ -47,8 +47,8 @@ const RAISE_S = 2.5;
 /** The brake pedal and its key ease toward floored (on the lift no tyre can lock), and how fast, 1/s. */
 const PEDAL_BRAKE = 1;
 const BRAKE_RATE = 6;
-/** The left wheel's own brake, of its floored torque: far more than a hanging wheel's differential can push against. */
-const WHEEL_BRAKE = 0.35;
+/** The left wheel's own brake, of its floored torque: well over what a hanging wheel's differential pushes against (the WRX STI needs 0.31). */
+const WHEEL_BRAKE = 0.5;
 /** How hard the engine shakes in its mounts in the car, of the engine page's [estimate]. */
 const ENGINE_SHAKE = 0.3;
 /**
