@@ -21,7 +21,8 @@
 // input falls behind. The inner clutch of the twin then holds no more than the outer one gives its wheel: the housing
 // outruns the inner wheel at every radius, and that clutch alone would turn the car out of the bend. So the moment fades
 // there instead of changing sign, and the axle gives its share back to the other one. The slip across the clutch would not tell: a
-// locked one has none, whichever way it pulls. The front tyres' own slip is in the input's speed, so it counts by itself.
+// locked one has none, whichever way it pulls. The front tyres' own slip is in the input's speed, so it counts by itself; the slip
+// of a superposition stage's own axle does not (lead).
 //
 // While the wheels of the other axle spin, the share is of little use: the shafts bring only what those wheels' tyres hold,
 // and a part of that would leave the car standing on two good wheels. So their spin closes both clutches, up to all they
@@ -178,7 +179,10 @@ export class VectoringControl {
     // v is the rear axle's, and the middle of the front one goes round the longer √(R² + L²).
     const middle = body.axle === 'front' ? Math.hypot(1, curvature * body.wheelbaseM) : 1;
     const road = i.v * (middle + (side * curvature * body.trackM) / 2 / middle);
-    const ahead = (solver.memberSpeed(input) * body.radiusM - road) * way;
+    let ahead = (solver.memberSpeed(input) * body.radiusM - road) * way;
+    // The stage counts from a case its own clutch loads: the inner wheel's spin would lift it, and the clutch, closed by
+    // that lead, would keep the wheel spinning. So below its limit of t/(2q) no slip of its axle closes it.
+    if (this.unit.kind === 'superposition') ahead = Math.min(ahead, ((1 + this.unit.ratio) * i.v - road) * way);
     const speed = Math.abs(i.v);
     const floor = LEAD_FLOOR * Math.max(0, 1 - speed / PULL_AWAY);
     return clamp((ahead + floor) / (LEAD_BAND * speed + floor), 0, 1);
