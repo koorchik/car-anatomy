@@ -3,7 +3,7 @@
 // over and the one going now. Under the curve, on the same axis, a bar shows how far the centre that stands there can
 // move the share. Shares and accelerations come from split-run.ts; nothing is computed here but pixels.
 
-import { CURVE_POINTS, type SplitCurve } from '../../../drive-layout/split-run.ts';
+import { CURVE_POINTS, type SplitCurve, type SplitResult } from '../../../drive-layout/split-run.ts';
 import { t } from '../../../i18n/t.ts';
 import { num, splitLabel } from '../words.ts';
 
@@ -19,10 +19,10 @@ export interface SplitPicture {
   split: number | null;
   /** The least and the most the front axle can get. */
   range: readonly [number, number];
-  /** The car now; a share of NaN is a car that does not pull. */
-  live: { share: number; g: number } | null;
+  /** The car now, on the curve at its share of the force at the road and on the bar at its shafts'; a share of NaN is a car that does not pull. */
+  live: SplitResult | null;
   /** The runs that are over on this road, but the one shown as `live`. */
-  past: ReadonlyArray<{ share: number; g: number }>;
+  past: readonly SplitResult[];
 }
 
 export class SplitChart {
@@ -132,11 +132,12 @@ export class SplitChart {
       g.stroke();
     };
     if (p.split !== null) dot(p.split, p.curve.g[Math.round(p.split * (CURVE_POINTS - 1))]!, 5.5, null, bone);
-    for (const run of p.past) dot(run.share, run.g, 3, dim, dim);
+    for (const run of p.past) dot(run.thrust, run.g, 3, dim, dim);
     if (p.live && Number.isFinite(p.live.share)) {
       const s = Math.min(1, Math.max(0, p.live.share));
-      line(x(s), y(p.live.g), x(s), bar + 8, band, 1.5);
-      dot(s, p.live.g, 4.5, band, bone);
+      const road = Math.min(1, Math.max(0, p.live.thrust));
+      line(x(road), y(p.live.g), x(s), bar + 8, band, 1.5);
+      dot(road, p.live.g, 4.5, band, bone);
       g.fillStyle = bone;
       g.fillRect(x(s) - 1.5, bar - 3, 3, 14);
     }

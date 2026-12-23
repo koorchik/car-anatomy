@@ -9,13 +9,15 @@ import { drivelineRecords } from '../src/data/driveline-drive.ts';
 import { CENTRE_DEVICES, centreOf, shareRange } from '../src/drive-layout/centre-devices.ts';
 import { newDrivelineFrame } from '../src/drive-layout/driveline-frame.ts';
 import { editDriveline, type DrivelineChange } from '../src/drive-layout/edit-driveline.ts';
-import { idealFrontShare, limitG, tractionLimit } from '../src/drive-layout/launch-bound.ts';
+import { idealFrontShare, launch, launchAt, limitG, newLaunchMoment, tractionLimit } from '../src/drive-layout/launch-bound.ts';
 import { launchCarOf } from '../src/drive-layout/launch-car.ts';
 import { centreRange, curveG, CURVE_POINTS, RUN_S, SplitRun, splitCar, splitCurve, type SplitCentre, type SplitRoad } from '../src/drive-layout/split-run.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { engineById } from '../src/data/engines.ts';
+import { rangeForces } from '../src/drivetrain/awd-rig.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { DrivelineModel } from '../src/scene/driveline/model.ts';
+import { G } from '../src/vehicle/constants.ts';
 import { SplitScene } from '../src/ui/drivetrains/layout/split-scene.ts';
 import { layoutArticleHtml } from '../src/ui/drivetrains/layout/article.ts';
 
@@ -30,7 +32,7 @@ const newRun = (): SplitRun => new SplitRun(records, { cgHeightM: cgHeightOf(rec
 const run = newRun();
 const { stock } = run.flow;
 /** A whole run with a centre on a road, the share after the first tenths of a second on the way. */
-function pull(centre: SplitCentre, road: SplitRoad, change: DrivelineChange = {}): { share: number; g: number; along: number[] } {
+function pull(centre: SplitCentre, road: SplitRoad, change: DrivelineChange = {}): { share: number; thrust: number; g: number; along: number[] } {
   run.set(editDriveline(stock, change, stock), centre, road);
   run.go(true);
   const along: number[] = [];
@@ -73,6 +75,14 @@ describe('the curve', () => {
     const best = (road: SplitRoad): number => splitCurve(splitCar(records.car, powerHp, stock, road)).best;
     expect(best('front-ice')).toBeLessThan(0.15);
     expect(best('rear-ice')).toBeGreaterThan(0.85);
+  });
+
+  it('knows each axle’s own surface in every moment of a launch', () => {
+    const car = splitCar(records.car, powerHp, stock, 'rear-ice');
+    const m = launchAt(car, launch(car, 'ideal', 0.5), 0.5, 0.2, newLaunchMoment());
+    // Both axles at their limit together: what they can hold is the thrust itself.
+    expect((m.capF + m.capR) / (m.driveF + m.driveR)).toBeCloseTo(1, 6);
+    expect(m.capR).toBeLessThan(0.2 * m.capF);
   });
 });
 
@@ -132,12 +142,16 @@ describe('the run', () => {
   });
 
   it('comes up to the curve and not over it, with any centre', () => {
-    for (const road of ['dry', 'snow'] as const) {
+    for (const road of ['dry', 'snow', 'front-ice', 'rear-ice'] as const) {
       for (const centre of ['free', 'locked', ...CENTRE_DEVICES.map((d) => d.id)] as const) {
-        const { share, g } = pull(centre, road);
-        const limit = curveG(run.curve, share);
-        expect(g / limit, `${centre} on ${road}`).toBeGreaterThan(0.9);
+        const { share, thrust, g } = pull(centre, road);
+        const { car } = run.curve;
+        const limit = curveG(run.curve, thrust);
+        // The curve is the thrust, the run what is left of it after the rolling resistance.
+        const pulled = g + car.resistanceN(0) / (car.massKg * G);
+        expect(pulled / limit, `${centre} on ${road}`).toBeGreaterThan(0.9);
         expect(g / limit, `${centre} on ${road}`).toBeLessThan(1);
+        expect(Math.abs(thrust - share), `${centre} on ${road}`).toBeLessThan(0.02);
       }
     }
   });
@@ -147,6 +161,14 @@ describe('the run', () => {
     const even = pull('free', 'snow', { four: { split: 0.5 } }).g;
     expect(even).toBeGreaterThan(1.1 * own);
     expect(pull('locked', 'snow').g).toBeGreaterThan(even);
+  });
+
+  it('has more torque let in than the tyres hold, so that they and not the clutch set the figure', () => {
+    for (const cgHeightM of [stock.cgHeightM, 0.4]) {
+      run.set(editDriveline(stock, { cgHeightM }, stock), 'locked', 'dry');
+      const { car, bestG } = run.curve;
+      expect((run.flow.setup.input * rangeForces(run.flow.rig.ad).high) / (car.massKg * G)).toBeGreaterThan(1.04 * bestG);
+    }
   });
 
   it('ends by itself, holds its last moment, and starts anew', () => {

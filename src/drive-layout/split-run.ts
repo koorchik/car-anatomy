@@ -15,8 +15,10 @@ import type { DrivelineRecords } from '../drivetrain/driveline.ts';
 import type { WheelGround } from '../drivetrain/diff-rig.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
+import { mapValue } from '../engine/torque-map.ts';
 import { G } from '../vehicle/constants.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { TwoAxleFlow, type FourFlowReadings } from './awd-flow.ts';
 import { centreDevice, centreOf, shareRange, type CentreDeviceId } from './centre-devices.ts';
 import type { DrivelineFrame } from './driveline-frame.ts';
@@ -78,7 +80,7 @@ export const curveG = (curve: SplitCurve, s: number): number => limitG(curve.car
 export const SPLIT_RPM = 4000;
 /** The longest run, s. */
 export const RUN_S = 3;
-/** What the clutch lets in over what the tyres hold with the centre that stands there. */
+/** What the clutch lets in over what the tyres hold with the centre that stands there, as far as the engine has it. */
 const OVER = 1.05;
 const SLICE_S = 1 / 300;
 /** The share and the acceleration are read through a lag, s: a share of two torques that both swing jumps about. */
@@ -86,9 +88,14 @@ const LAG_S = 0.1;
 /** Under this part of the run's input there is no share to speak of. */
 const LEAST = 0.05;
 
-/** The moment a run pulled hardest: the front share of the shafts' torque and the acceleration, g. */
+/**
+ * The moment a run pulled hardest: the front share of the shafts' torque and the acceleration, g. `thrust` is the front
+ * share of the force at the road, which the curve is drawn against: some of a shaft's torque only spins its wheels up,
+ * and with an axle on ice, where the curve is a sharp peak, that alone would put the car over its own limit.
+ */
 export interface SplitResult {
   readonly share: number;
+  readonly thrust: number;
   readonly g: number;
 }
 
@@ -97,6 +104,8 @@ export class SplitRun {
   private readonly car: CarRecord;
   private readonly powerHp: number;
   private readonly fullN: number;
+  /** The engine's torque at SPLIT_RPM as a share of the one an input of 1 stands for. */
+  private readonly mostInput: number;
   private readonly now: FourFlowReadings;
   private centreNow: SplitCentre = 'free';
   private roadNow: SplitRoad = 'dry';
@@ -108,6 +117,8 @@ export class SplitRun {
   private ended = false;
   private frontNm = 0;
   private rearNm = 0;
+  private frontN = 0;
+  private rearN = 0;
   private g = 0;
   private top: SplitResult | null = null;
 
@@ -116,7 +127,9 @@ export class SplitRun {
     this.powerHp = stock.powerHp;
     this.flow = new TwoAxleFlow(records, stock);
     this.flow.rig.rpm = SPLIT_RPM;
-    this.fullN = rangeForces(this.flow.rig.ad).high;
+    const { ad } = this.flow.rig;
+    this.fullN = rangeForces(ad).high;
+    this.mostInput = mapValue(ad.map, ad.map.wotNm, SPLIT_RPM) / this.flow.fullNm;
     this.now = this.flow.readings();
     this.set(this.flow.stock, 'free', 'dry');
   }
@@ -154,7 +167,7 @@ export class SplitRun {
       ...setup,
       grounds: [front, front, rear, rear],
       grade: 0,
-      input: Math.min(1, (OVER * reached * drivingMassKg(this.car) * G) / this.fullN),
+      input: Math.min(this.mostInput, (OVER * reached * drivingMassKg(this.car) * G) / this.fullN),
       four: { ...four!, centre: 'open', level: centre === 'locked' ? top : 0, range: 'high', edl: false },
     };
     flow.centre = centre === 'free' || centre === 'locked' ? null : centreOf(centreDevice(centre));
@@ -168,7 +181,7 @@ export class SplitRun {
   restart(): void {
     this.flow.go(false);
     this.flow.restart();
-    this.t = this.carryS = this.frontNm = this.rearNm = this.g = 0;
+    this.t = this.carryS = this.frontNm = this.rearNm = this.frontN = this.rearN = this.g = 0;
     this.ended = false;
     this.top = null;
   }
@@ -211,9 +224,12 @@ export class SplitRun {
     const k = 1 - Math.exp(-SLICE_S / LAG_S);
     this.frontNm += k * (r.frontNm - this.frontNm);
     this.rearNm += k * (r.rearNm - this.rearNm);
+    const { fx } = flow.rig.veh.bus;
+    this.frontN += k * (fx[FL]! + fx[FR]! - this.frontN);
+    this.rearN += k * (fx[RL]! + fx[RR]! - this.rearN);
     this.g += k * (r.ax / G - this.g);
-    const { share } = this;
-    if (Number.isFinite(share) && this.g > (this.top?.g ?? 0)) this.top = { share, g: this.g };
+    const { share, thrust } = this;
+    if (Number.isFinite(share) && this.g > (this.top?.g ?? 0)) this.top = { share, thrust, g: this.g };
     if ((this.t > LAG_S && !r.clutchSlips) || this.t >= RUN_S - SLICE_S / 2) this.ended = true;
   }
 
@@ -221,6 +237,11 @@ export class SplitRun {
   get share(): number {
     const both = this.frontNm + this.rearNm;
     return both > LEAST * this.setupNow.input * this.flow.fullNm ? this.frontNm / both : Number.NaN;
+  }
+
+  /** The front share of the force at the road now; NaN together with `share`. */
+  get thrust(): number {
+    return Number.isFinite(this.share) ? this.frontN / (this.frontN + this.rearN) : Number.NaN;
   }
 
   /** The acceleration now, g. */
@@ -247,9 +268,7 @@ export class SplitRun {
   frame(out: DrivelineFrame): void {
     this.flow.frame(out);
     const { centreNow: c } = this;
-    const body = c === 'free' || c === 'locked' ? null : centreDevice(c).body;
-    if (body) out.centre = body;
-    else delete out.centre;
+    out.centre = c === 'free' || c === 'locked' ? undefined : (centreDevice(c).body ?? undefined);
     if (c !== 'free' && c !== 'locked') out.coupling = this.hold;
   }
 }

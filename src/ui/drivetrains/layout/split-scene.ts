@@ -223,7 +223,7 @@ export class SplitScene implements LayoutScene {
   private draw(): void {
     const { run, host, results } = this;
     // A run that is over stands at its hardest moment, as its line in the panel says.
-    const live = run.over ? run.result : run.isGoing ? { share: run.share, g: run.accelG } : null;
+    const live = run.over ? run.result : run.isGoing ? { share: run.share, thrust: run.thrust, g: run.accelG } : null;
     this.chart.draw({
       curve: run.curve,
       factory: host.stock.four!.split,
