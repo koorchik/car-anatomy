@@ -38,7 +38,7 @@ const inOrder = (v: unknown): unknown =>
 /** A run's changes to its protocol, in one order of their names. */
 const runKey = (run: K2RunRequest): unknown => {
   const { kind = 'launch', step, ...rest } = run as Partial<CircleRun>;
-  return [kind, step && [step.atS, step.pedal, step.hands], step === null, Object.entries(rest).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))];
+  return [kind, step && [step.atS, step.pedal, step.hands, ...(step.pullG === undefined ? [] : [step.pullG])], step === null, Object.entries(rest).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))];
 };
 
 /** Threads a machine must have for a second worker: the page, the 3D and another worker of the section want theirs. */

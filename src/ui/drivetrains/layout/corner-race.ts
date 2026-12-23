@@ -67,10 +67,14 @@ export function cornerRace(records: DrivelineRecords, setup: DrivelineSetup, sto
   const called = (name: string): string => t('{drive}, свій', { drive: name });
   if (setup.four) {
     const build = buildOf(setup.four, twoAxleDrive(records), stock.four!);
-    const { centre, frontDifferential: front, rearDifferential: rear } = build.options;
+    const { centre, frontDifferential: front, rearDifferential: rear, rearUnit } = build.options;
+    // The clutches of the rear wheels need the shaft from the front axle: a car on other axles has them not.
     const axles = { ...(front ? { front } : {}), ...(rear ? { rear } : {}) };
-    const other = (lane: 'fwd' | 'rwd'): CornerLane => ({ id: lane, drive: lane, color: lane, ...named(driveName(lane)), request: { ...base, lane, devices: axles } });
-    const request: K2Request = { ...base, lane: 'own', devices: { ...axles, ...(centre ? { centre } : {}) }, ...(build.mode === 'locked' ? { lockCentre: true } : {}), ...(build.level > 0 ? { centreClutch: build.level } : {}) };
+    const own4 = { ...axles, ...(rearUnit ? { rear: rearUnit } : {}), ...(centre && Object.keys(centre).length ? { centre } : {}) };
+    const { brakeVectoring } = setup.four;
+    const brakes = brakeVectoring === stock.four!.brakeVectoring ? {} : { brakes: { edl: driveline.brake?.edl ?? false, vectoring: brakeVectoring } };
+    const other = (lane: 'fwd' | 'rwd'): CornerLane => ({ id: lane, drive: lane, color: lane, ...named(driveName(lane)), request: { ...base, lane, devices: axles, ...brakes } });
+    const request: K2Request = { ...base, lane: 'own', devices: own4, ...brakes, ...(build.mode === 'locked' && !setup.four.car.twinClutch ? { lockCentre: true } : {}), ...(build.level > 0 ? { centreClutch: build.level } : {}) };
     return { records, corner, compare: 'drives', device: null, lanes: [{ id: 'own', drive: own, color: own, name: called(driveName(own)), short: driveName(own), request }, other('fwd'), other('rwd')] };
   }
   /** The device goes with the drive to whichever axle a lane has. */

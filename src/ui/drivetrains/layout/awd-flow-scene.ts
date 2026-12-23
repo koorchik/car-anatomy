@@ -78,7 +78,7 @@ export class FourFlowScene implements LayoutScene {
     return `${fourFiguresHtml(P)}
     <h3>${t('Потужність, кВт')}</h3>
     <dl class="dl-speeds dlp-power">
-      ${POWERS.map(([id, label]) => row(`${P}-p-${id}`, label())).join('')}
+      ${POWERS.map(([id, label]) => row(`${P}-p-${id}`, id === 'device' ? `<span id="${P}-p-device-name">${label()}</span>` : label())).join('')}
     </dl>`;
   }
 
@@ -198,6 +198,7 @@ export class FourFlowScene implements LayoutScene {
       const preset = PRESETS.find((p) => p.id === button.dataset.v)!;
       button.setAttribute('aria-pressed', String(preset.grounds.every((g, k) => g === setup.grounds[k])));
     }
+    host.put(`${P}-p-device-name`, setup.four!.car.twinClutch ? t('гріють муфти задніх коліс') : t('гріють самоблоки мостів'));
     this.action.setLabel(rig.isGoing ? t('Стоп') : t('Їхати'), rig.isGoing);
     this.action.setStatus(this.state());
     this.card(this.untouched);
@@ -236,7 +237,9 @@ export class FourFlowScene implements LayoutScene {
     const hold = centreHold(four!);
     card.set({
       title: t('Ще до старту'),
-      text: hold === 'whole'
+      text: four!.car.twinClutch
+        ? t('Вал до заднього моста крутиться завжди, а кожне заднє колесо тягне через свою муфту. Рушайте й дивіться, скільки забирають муфти, а потім поставте передню вісь на лід.')
+        : hold === 'whole'
         ? t('Обидва вали крутяться як один, тож тягне та вісь, що тримає. Рушайте, а потім поставте передню вісь на лід.')
         : split !== null
           ? hold === 'none'

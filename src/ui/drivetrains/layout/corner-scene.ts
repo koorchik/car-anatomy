@@ -8,18 +8,19 @@
 
 import * as THREE from 'three';
 import { factorySetup, LAYOUT_CARS } from '../../../data/drive-layouts.ts';
-import { FOUR_CLUTCHES, fourShaftScales } from '../../../drive-layout/awd-flow.ts';
+import { fourShaftScales } from '../../../drive-layout/awd-flow.ts';
 import {
   axleGrip, circleStart, CORNER_RANGES, CORNER_STOCK, CornerPlace, CornerPose, editCorner, GAS_S, isStockCorner, lateralG, newAxleGrip, pathOf, topSpeedKmh, understeerChange,
   type CornerNumber, type CornerSetup, type PlanePose,
 } from '../../../drive-layout/corner.ts';
 import { newDrivelineFrame, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
-import { FLOW_CLUTCHES, shaftScales } from '../../../drive-layout/flow-rig.ts';
+import { shaftScales } from '../../../drive-layout/flow-rig.ts';
 import { carChannel, K2_STRIDE, k2Duration, type K2Record } from '../../../drive-layout/k2-record.ts';
 import type { LaunchLane } from '../../../drive-layout/launch-bound.ts';
 import { launchCarOf } from '../../../drive-layout/launch-car.ts';
 import type { OverlayFrame } from '../../../drive-layout/overlay-frame.ts';
+import type { DiffDevice } from '../../../drivetrain/diff-rig.ts';
 import { oneAxleDrive, twoAxleDrive } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { drawCalls } from '../../../scene/car/detail.ts';
@@ -350,7 +351,7 @@ export class CornerScene implements LayoutScene {
     const scales = both ? fourShaftScales(twoAxleDrive(host.records)) : shaftScales(oneAxleDrive(host.records));
     const { wheelPowerW } = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, factorySetup(car));
     const base = {
-      car, tyre: tyreFor(car).set, surfaceMu: 1, ground: 'dry', shafts: host.stage.overlays.labels.map((l) => l.id), clutches: both ? FOUR_CLUTCHES : FLOW_CLUTCHES, stiffness: scales.stiffness, fullW: wheelPowerW,
+      car, tyre: tyreFor(car).set, surfaceMu: 1, ground: 'dry', shafts: host.stage.overlays.labels.map((l) => l.id), clutches: host.stage.clutches, stiffness: scales.stiffness, fullW: wheelPowerW,
     } as const;
     this.clear();
     this.runs = [...records];
@@ -552,7 +553,8 @@ export class CornerScene implements LayoutScene {
     const { setup, records } = this.host;
     const { four } = setup;
     if (four) {
-      out.devices = [four.frontDevice, four.rearDevice];
+      const drawn = (d: typeof four.rearDevice): DiffDevice | null => (d === 'twin-clutch' ? null : d);
+      out.devices = [drawn(four.frontDevice), drawn(four.rearDevice)];
       out.mode = four.centre;
       out.locked = this.going[0]!.lane.request.lockCentre === true;
     } else out.devices = records.driveline.driven === 'front' ? [setup.device, null] : [null, setup.device];

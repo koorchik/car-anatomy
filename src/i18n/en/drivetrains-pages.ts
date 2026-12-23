@@ -637,4 +637,19 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Що модель не знає': 'What the model does not know',
   'Що тяга забирає вбік': 'What the thrust takes sideways',
   'Що тяга лишила осям убік': 'What the thrust leaves the axles sideways',
+  'Муфта на кожне колесо': 'A clutch for each wheel',
+  'Спільний вал без диференціала': 'One shaft, no differential',
+  'Вал до заднього моста завжди крутиться разом із передньою віссю. Скільки візьмуть задні колеса, вирішують їхні дві муфти.':
+    'The shaft to the rear axle always turns with the front axle. How much the rear wheels take is up to their two clutches.',
+  'Випередження корпусу муфт': 'Overspeed of the clutch housing',
+  'корпус іде рівно з передньою віссю: у звичайному повороті зовнішнє колесо його переганяє, і муфта не може його штовхати':
+    'the housing goes level with the front axle: in an ordinary turn the outer wheel outruns it, and the clutch cannot push the wheel',
+  'на стільки корпус муфт крутиться швидше за передню вісь. У цього авто {own} %': 'how much faster than the front axle the clutch housing turns. This car has {own}%',
+  'Гальма допомагають повертати': 'The brakes help the car turn',
+  'У повороті вони підгальмовують внутрішнє колесо. На прямій нічого не роблять. Закон ілюстративний.':
+    'In a turn they brake the inner wheel a little. On a straight they do nothing. The law is illustrative.',
+  'Поділ {share}. Муфти задніх коліс можуть утримати {left} Н·м ліворуч і {right} Н·м праворуч.': 'The split is {share}. The clutches of the rear wheels can hold {left} N·m on the left and {right} N·m on the right.',
+  'гріють муфти задніх коліс': 'heats the rear wheels’ clutches',
+  'Вал до заднього моста крутиться завжди, а кожне заднє колесо тягне через свою муфту. Рушайте й дивіться, скільки забирають муфти, а потім поставте передню вісь на лід.':
+    'The shaft to the rear axle always turns, and each rear wheel pulls through a clutch of its own. Set off and see how much the clutches take, then put the front axle on ice.',
 };

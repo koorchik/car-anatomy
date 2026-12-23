@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { centreLevelsOf } from '../src/data/centre-levels.ts';
 import { drivelineRecords } from '../src/data/driveline-drive.ts';
 import { cgHeightOf, DRIVE_SCENES, layoutPage } from '../src/data/drive-layouts.ts';
-import { k2RunOf, type K2Request } from '../src/data/k2-car.ts';
+import { k2Build, k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { k2ChassisDesign } from '../src/data/k2-chassis.ts';
 import {
   axleGrip, circleStart, CORNER_RANGES, CORNER_STOCK, CornerPlace, cornerRun, editCorner, GAS_S, gripTaken, isStockCorner, lateralG, newAxleGrip, pathOf, topSpeedKmh, understeerChange,
@@ -109,6 +109,17 @@ describe('the lanes', () => {
     const race = raceIn(STI, 'drives', 1, (stock) => ({ four: { ...stock.four!, level: 0.5 } }));
     expect(race.lanes[0]!.request.centreClutch).toBeGreaterThan(0);
     for (const lane of race.lanes.slice(1)) expect(lane.request.centreClutch).toBeUndefined();
+  });
+
+  it('take the Focus RS’s clutches with the visitor’s lead and brakes in its own lane, and leave a car on other axles without them', RUNS, () => {
+    const race = raceIn('ford-focus-rs-mk3', 'drives', 0.5, (s) => ({ four: { ...s.four!, lead: 0.05, brakeVectoring: false } }));
+    const [own, fwd, rwd] = race.lanes.map((l) => l.request) as [K2Request, K2Request, K2Request];
+    expect(own.devices?.rear).toMatchObject({ kind: 'twin-clutch', overspeed: 0.05 });
+    expect(own.brakes).toEqual({ edl: false, vectoring: false });
+    expect([fwd.devices?.rear, rwd.devices?.rear]).toEqual([undefined, undefined]);
+    // The rear-driven lane has no shaft from the front axle to run clutches by, so it stands on an open differential.
+    for (const r of [own, rwd]) expect(k2Build(r).drive).toBeTruthy();
+    expect(raceIn('ford-focus-rs-mk3').lanes[0]!.request.brakes).toBeUndefined();
   });
 
   it('have keys that tell the devices and the clutch apart, whatever the order they were written in', () => {

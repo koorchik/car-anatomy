@@ -11,8 +11,8 @@
 import { LAYOUT_CARS, outlineOf } from '../../../data/drive-layouts.ts';
 import { newDrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
-import { FOUR_CLUTCHES, fourShaftScales } from '../../../drive-layout/awd-flow.ts';
-import { FLOW_CLUTCHES, shaftScales } from '../../../drive-layout/flow-rig.ts';
+import { fourShaftScales } from '../../../drive-layout/awd-flow.ts';
+import { shaftScales } from '../../../drive-layout/flow-rig.ts';
 import { newLaunchMoment, type LaunchLane, type LaunchMoment } from '../../../drive-layout/launch-bound.ts';
 import { LaunchPose } from '../../../drive-layout/launch-pose.ts';
 import type { RaceRuns } from '../../../drive-layout/launch-replay.ts';
@@ -254,7 +254,7 @@ export class LaunchScene implements LayoutScene {
     const scales = both ? fourShaftScales(twoAxleDrive(host.records)) : shaftScales(oneAxleDrive(host.records));
     const mu = SURFACE_MU[this.surface];
     const base = {
-      car, tyre: tyreFor(car).set, surfaceMu: mu, ground: this.surface, shafts: host.stage.overlays.labels.map((l) => l.id), clutches: both ? FOUR_CLUTCHES : FLOW_CLUTCHES, stiffness: scales.stiffness, fullW: race.car.wheelPowerW,
+      car, tyre: tyreFor(car).set, surfaceMu: mu, ground: this.surface, shafts: host.stage.overlays.labels.map((l) => l.id), clutches: host.stage.clutches, stiffness: scales.stiffness, fullW: race.car.wheelPowerW,
     } as const;
     this.runs = k2RaceRuns(race, records);
     this.moments = race.lanes.map(() => newLaunchMoment());

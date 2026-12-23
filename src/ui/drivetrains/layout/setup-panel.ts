@@ -25,7 +25,7 @@ const DEVICE_NAMES: Record<AxleDeviceKind, () => string> = {
   helical: () => t('Гвинтовий самоблок'),
   locked: () => t('Заблокований'),
 };
-export const deviceName = (kind: AxleDeviceKind): string => DEVICE_NAMES[kind]();
+export const deviceName = (kind: AxleDeviceKind | 'twin-clutch'): string => (kind === 'twin-clutch' ? t('Муфта на кожне колесо') : DEVICE_NAMES[kind]());
 
 const DEVICE_NOTES: Record<AxleDeviceKind, () => string> = {
   open: () => t('Ділить момент порівну: колесо на льоду лишає без тяги й друге.'),

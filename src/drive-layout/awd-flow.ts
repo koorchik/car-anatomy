@@ -20,6 +20,7 @@ import type { CentreLevels } from '../drivetrain/control/centre-level.ts';
 import { mapValue } from '../engine/torque-map.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
+import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm } from '../drivetrain/vectoring-axle.ts';
 import { wheelEnergy } from '../vehicle/wheel.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { buildOf, fourStock, type FourWheelSetup } from './edit-awd.ts';
@@ -62,9 +63,11 @@ export interface FourFlowReadings extends FlowReadings {
   /** What a Haldex-type coupling can hold now, N·m; 0 without one. */
   couplingNm: number;
   locked: boolean;
+  /** What the clutches of the rear wheels may hold now, left and right, N·m; null on a car without them. */
+  sideNm: readonly [number, number] | null;
 }
 
-/** The clutches the overlays light, in the order of OverlayFrame.clutchW. */
+/** The clutches the overlays light, in the order of OverlayFrame.clutchW; behind them each rear wheel's own, on a car that has them. */
 export const FOUR_CLUTCHES = ['clutch', 'centre', 'front-device', 'rear-device'] as const;
 
 /** The least window the powers are averaged over, s, as in flow-rig.ts. */
@@ -73,7 +76,7 @@ const RAD = Math.PI / 30;
 /** The setup of a car with both axles driven as it is made, on a level dry road. */
 export function fourStockOf(records: DrivelineRecords, cgHeightM: number, levels: CentreLevels | null): DrivelineSetup {
   const { car } = records;
-  return { ...stockSetup({ def: { kind: 'open' }, cgHeightM, frontShare: car.body.frontShare }), four: fourStock(twoAxleDrive(records), levels) };
+  return { ...stockSetup({ def: { kind: 'open' }, cgHeightM, frontShare: car.body.frontShare }), four: fourStock(twoAxleDrive(records), levels, records.driveline.brake) };
 }
 
 export class TwoAxleFlow implements FlowRig {
@@ -320,6 +323,7 @@ export class TwoAxleFlow implements FlowRig {
     res.frontPart = both > 5 ? Math.abs(d.frontShaftNm) / both : Number.NaN;
     res.frontOmega = d.frontOmega;
     res.rearOmega = d.rearOmega;
+    res.sideNm = rig.vectoring && [rig.vectoring.left, rig.vectoring.right];
     return res;
   }
 
@@ -332,7 +336,11 @@ export class TwoAxleFlow implements FlowRig {
     out.glowRear = shareOf(flow.axleW[1]!, fullW);
     const devices = (out.devices ??= [null, null]) as unknown as Array<FourWheelSetup['frontDevice'] | null>;
     devices[0] = this.four.frontDevice;
-    devices[1] = this.four.rearDevice;
+    devices[1] = this.four.rearDevice === 'twin-clutch' ? null : this.four.rearDevice;
+    const { vectoring } = this.rig;
+    if (!vectoring) return;
+    const most = sideClutchMaxNm(vectoring.unit);
+    out.sideClutches = [0, 0, vectoring.left / most, vectoring.right / most];
   }
 
   overlay(out: OverlayFrame): void {
@@ -341,7 +349,13 @@ export class TwoAxleFlow implements FlowRig {
     out.clutchW[0] = flow.clutchW;
     out.clutchW[1] = flow.centreW;
     out.clutchW[2] = flow.axleDeviceW[0]!;
-    out.clutchW[3] = flow.axleDeviceW[1]!;
+    out.clutchW[3] = this.rig.vectoring ? 0 : flow.axleDeviceW[1]!;
+    if (!this.rig.vectoring) return;
+    const { solver } = this.rig.veh;
+    [SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT].forEach((id, s) => {
+      const e = solver.core.elements.ids.indexOf(REAR + id);
+      out.clutchW[FOUR_CLUTCHES.length + s] = Math.abs(solver.torque[e]! * solver.slip[e]!);
+    });
   }
 }
 

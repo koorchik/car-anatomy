@@ -12,10 +12,12 @@ import type { CentreDef } from '../drivetrain/awd-car.ts';
 import { centreModes, centreOptions, DEMO_COUPLING, ownCentreMode, type CentreMode } from '../drivetrain/awd-rig.ts';
 import { centreCommand, clampLevel, type CentreLevels } from '../drivetrain/control/centre-level.ts';
 import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
+import type { BrakeControlDef } from '../drivetrain/driveline-record.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
 
 /** What the visitor may put in each axle's differential. */
-export type FourAxleDevice = 'open' | 'plate' | 'helical' | 'locked';
+export type FourAxleDevice = 'open' | 'plate' | 'helical' | 'locked' | 'twin-clutch';
+/** Those a panel offers: a clutch for each wheel is what its car is made round, and nothing goes in its place. */
 export const FOUR_AXLE_DEVICES: readonly FourAxleDevice[] = ['open', 'plate', 'helical', 'locked'];
 /** A plate pack where the car has none: the middle of the road cars' published values, as edit-driveline.ts takes it. */
 const PLATE: DifferentialDef = { kind: 'plate', lockDrive: 0.3, lockCoast: 0.3 };
@@ -27,6 +29,8 @@ export interface FourWheelCar {
   /** The levels of the centre's lock (src/data/centre-levels.ts); null for a car without them. */
   readonly levels: CentreLevels | null;
   readonly lowRange: boolean;
+  /** Both rear wheels on a clutch each, fed by one shaft from the front axle: no device stands between the axles or the wheels. */
+  readonly twinClutch: boolean;
 }
 
 export interface FourWheelSetup {
@@ -45,9 +49,13 @@ export interface FourWheelSetup {
   readonly range: Range;
   /** The brakes' traction control (control/brakes.ts). */
   readonly edl: boolean;
+  /** How much faster than the front axle the housing of the rear wheels' clutches turns, as a share; 0 on a car without them. */
+  readonly lead: number;
+  /** The brakes help the car turn: they hold its inner wheel back (control/brakes.ts). */
+  readonly brakeVectoring: boolean;
 }
 
-export type FourNumber = 'split' | 'level' | 'couplingNm' | 'lagS';
+export type FourNumber = 'split' | 'level' | 'couplingNm' | 'lagS' | 'lead';
 
 export const FOUR_RANGES: Readonly<Record<FourNumber, { min: number; max: number; step: number }>> = {
   split: { min: 0.3, max: 0.6, step: 0.01 },
@@ -55,6 +63,7 @@ export const FOUR_RANGES: Readonly<Record<FourNumber, { min: number; max: number
   level: { min: 0, max: 6, step: 1 },
   couplingNm: { min: 50, max: 1500, step: 50 },
   lagS: { min: 0.01, max: 0.5, step: 0.01 },
+  lead: { min: 0, max: 0.1, step: 0.001 },
 };
 const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
 
@@ -63,18 +72,21 @@ export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>>
 
 /** The figures the panel shows for this setup: the split and the dial mean nothing to a car without centre gears. */
 export function shownNumbers(s: FourWheelSetup): readonly FourNumber[] {
+  if (s.car.twinClutch) return ['lead'];
   const geared = s.car.modes.includes('torsen');
   return CENTRE_NUMBERS[s.centre].filter((key) => (key === 'level' ? s.car.levels !== null : key === 'split' ? geared : true));
 }
 
 const kindOf = (def: DifferentialDef): FourAxleDevice => (def.kind === 'torsen' || def.kind === 'helical' ? 'helical' : def.kind === 'plate' || def.kind === 'locked' ? def.kind : 'open');
 
-/** The car as made; `levels`: its lock is set in levels. */
-export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null): FourWheelSetup {
+/** The car as made; `levels`: its lock is set in levels; `brake`: what its brakes do for the driveline. */
+export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null, brake: BrakeControlDef | null = null): FourWheelSetup {
   const own = ad.awd.centre;
   const coupling = own.device.kind === 'coupling' ? own.device : DEMO_COUPLING;
+  const unit = ad.awd.rear.vectoring;
+  const twin = unit?.kind === 'twin-clutch' ? unit : null;
   return {
-    car: { modes: centreModes(ad).filter((mode) => !(levels && mode === 'locked')), levels, lowRange: ad.awd.transfer !== null },
+    car: { modes: centreModes(ad).filter((mode) => !(levels && mode === 'locked')), levels, lowRange: ad.awd.transfer !== null, twinClutch: twin !== null },
     centre: ownCentreMode(ad),
     split: own.frontShare,
     level: 0,
@@ -82,9 +94,11 @@ export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null): Fou
     lagS: coupling.lagS,
     control: coupling.control,
     frontDevice: kindOf(ad.awd.front.differential),
-    rearDevice: kindOf(ad.awd.rear.differential),
+    rearDevice: twin ? 'twin-clutch' : kindOf(ad.awd.rear.differential),
     range: 'high',
     edl: false,
+    lead: twin?.overspeed ?? 0,
+    brakeVectoring: brake?.vectoring === true,
   };
 }
 
@@ -105,15 +119,16 @@ export function editFour(four: FourWheelSetup, change: Partial<FourWheelSetup>, 
   next.level = four.car.levels ? clampLevel(four.car.levels, next.level) : 0;
   if (next.control !== 'slip' && next.control !== 'predictive') next.control = four.control;
   if (!FOUR_AXLE_DEVICES.includes(next.frontDevice)) next.frontDevice = four.frontDevice;
-  if (!FOUR_AXLE_DEVICES.includes(next.rearDevice)) next.rearDevice = four.rearDevice;
+  if (!FOUR_AXLE_DEVICES.includes(next.rearDevice) || four.car.twinClutch) next.rearDevice = four.rearDevice;
   if (!four.car.lowRange || (next.range !== 'low' && next.range !== 'high')) next.range = 'high';
   next.edl = next.edl === true;
+  next.brakeVectoring = next.brakeVectoring === true;
   return next;
 }
 
 /** Whether the drivetrain is the one the car is made with. The range and the brakes are the driver's, not the panel's figures. */
 export const fourIsStock = (s: FourWheelSetup, stock: FourWheelSetup): boolean =>
-  s.centre === stock.centre && s.control === stock.control && s.frontDevice === stock.frontDevice && s.rearDevice === stock.rearDevice && shownNumbers(s).every((key) => s[key] === stock[key]);
+  s.centre === stock.centre && s.control === stock.control && s.frontDevice === stock.frontDevice && s.rearDevice === stock.rearDevice && s.brakeVectoring === stock.brakeVectoring && shownNumbers(s).every((key) => s[key] === stock[key]);
 
 /** The setup's front share of the torque while nothing between the axles slips the other way; null when no gears set one. */
 export const nominalSplit = (s: FourWheelSetup): number | null => (!s.car.modes.includes('torsen') || s.centre === 'coupling' || s.centre === 'locked' ? null : s.centre === 'torsen' ? 0.5 : s.split);
@@ -140,7 +155,8 @@ export function buildOf(s: FourWheelSetup, own: AwdDrive, stock: FourWheelSetup)
   const lock = levels && s.centre === 'open' ? centreCommand(levels, s.level) : null;
   const locked = s.centre === 'locked' || (lock?.locked ?? false);
   let centre: Partial<CentreDef>;
-  if (device.kind === 'coupling') centre = { device: { ...device, ...figures } };
+  if (s.car.twinClutch) centre = {};
+  else if (device.kind === 'coupling') centre = { device: { ...device, ...figures } };
   else {
     centre = { ...centreOptions(own, s.centre)! };
     if (s.centre === 'coupling') centre.device = { kind: 'coupling', ...figures };
@@ -150,11 +166,12 @@ export function buildOf(s: FourWheelSetup, own: AwdDrive, stock: FourWheelSetup)
     }
   }
   const axle = (kind: FourAxleDevice, was: FourAxleDevice): DifferentialDef | undefined =>
-    kind === was ? undefined : kind === 'plate' ? PLATE : kind === 'helical' ? { kind, tbr: HELICAL_TBR_ESTIMATE } : { kind };
+    kind === was || kind === 'twin-clutch' ? undefined : kind === 'plate' ? PLATE : kind === 'helical' ? { kind, tbr: HELICAL_TBR_ESTIMATE } : { kind };
   const front = axle(s.frontDevice, stock.frontDevice);
   const rear = axle(s.rearDevice, stock.rearDevice);
+  const unit = own.awd.rear.vectoring;
   return {
-    options: { centre, ...(front ? { frontDifferential: front } : {}), ...(rear ? { rearDifferential: rear } : {}) },
+    options: { centre, ...(front ? { frontDifferential: front } : {}), ...(rear ? { rearDifferential: rear } : {}), ...(unit?.kind === 'twin-clutch' && s.lead !== stock.lead ? { rearUnit: { ...unit, overspeed: s.lead } } : {}) },
     mode: locked ? 'locked' : s.centre,
     level: lock && !locked ? lock.clutch : 0,
   };

@@ -32,6 +32,7 @@ import { ROLLOVER_RAD } from '../suspension/chassis-sim.ts';
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT } from '../drivetrain/vectoring-axle.ts';
 import type { DriverParams } from '../suspension/driver.ts';
+import { G } from '../vehicle/constants.ts';
 import { newBodyPose, type RoadChassis, type RoadSpec } from '../vehicle/road-chassis.ts';
 import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import { CRANK_SLOT, VehicleLoad, type VehicleLoadSpec, type VehicleReadings } from '../vehicle/vehicle-load.ts';
@@ -86,8 +87,9 @@ export interface CircleRun {
   radiusM: number;
   speedKmh: number;
   /** The gas `atS` seconds into the record: to this pedal, 0…1, with the steering held where it was, or the driver still
-   *  on the circle. null: the car goes round steadily to the end. */
-  step: { atS: number; pedal: number; hands: 'held' | 'path' } | null;
+   *  on the circle. `pullG` asks for the pedal that pulls the car with so much of its weight in the gear it is in, in
+   *  place of `pedal`: the same thrust on circles of different radii. null: the car goes round steadily to the end. */
+  step: { atS: number; pedal: number; hands: 'held' | 'path'; pullG?: number } | null;
   maxS: number;
   /** The hands on the circle; absent: CIRCLE_DRIVER. */
   driver?: DriverParams;
@@ -325,7 +327,7 @@ export class K2Run {
     this.since++;
     this.t = this.since * h;
     if (p.kind === 'circle' && p.step && driver.foot === null && this.t >= p.step.atS) {
-      driver.foot = p.step.pedal;
+      driver.foot = p.step.pullG === undefined ? p.step.pedal : driver.pedalFor(p.step.pullG * G, this.sim.rpm);
       if (p.step.hands === 'held') this.heldSteer = car.steer;
     }
     if (p.kind === 'tight-turn' && p.coastAtS !== null && driver.foot === null && this.t >= p.coastAtS) driver.coast();

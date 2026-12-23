@@ -133,6 +133,15 @@ export class TurnDriver {
     return Math.min(1, Math.max(0, 2 - slip / (this.peakSlip * way)));
   }
 
+  /** The pedal that gives the car this acceleration, m/s², in its gear at `rpm`, with the road load on top. */
+  pedalFor(accel: number, rpm: number): number {
+    const { car } = this.road;
+    const force = car.chassis.massKg * accel + roadLoadN(car.chassis.spec.longitudinal.roadLoad, car.u, 0);
+    const k = this.gear;
+    const full = (mapValue(this.map, this.map.wotNm, rpm) * this.ratio(k) * this.gears[k]!.efficiency) / this.road.spec.radius[this.wheel]!;
+    return Math.min(1, Math.max(0, force / Math.max(1, full)));
+  }
+
   /** Sets the pedal and the lever for the coming step. */
   step(sim: EngineSim, dt: number): void {
     if (this.foot !== null) {
@@ -149,11 +158,7 @@ export class TurnDriver {
     const rate = inGear && this.aim < this.speedMs ? this.gather : 0;
     this.aim = Math.min(this.speedMs, this.aim + rate * dt);
     const asked = this.speed.accel(this.aim, rate, v, dt);
-    const m = car.chassis.massKg;
-    const force = m * asked + roadLoadN(car.chassis.spec.longitudinal.roadLoad, v, 0);
-    const k = this.gear;
-    const full = (mapValue(this.map, this.map.wotNm, sim.rpm) * this.ratio(k) * this.gears[k]!.efficiency) / this.road.spec.radius[this.wheel]!;
-    sim.pedal = inGear ? this.grip() * Math.min(1, Math.max(0, force / Math.max(1, full))) : 0;
+    sim.pedal = inGear ? this.grip() * this.pedalFor(asked, sim.rpm) : 0;
     const still = Math.abs(car.steer - this.steer) <= HELD_STEER * dt && Math.abs(this.road.driver.offset) <= HELD_OFFSET_M;
     this.steer = car.steer;
     const held = still && inGear && this.gear === this.goal && Math.abs(v - this.speedMs) <= HELD_SHARE * this.speedMs;

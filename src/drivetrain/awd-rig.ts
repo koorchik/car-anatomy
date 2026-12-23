@@ -31,6 +31,7 @@ import { awdWheelForceN, iceFrontLimitGrade } from './awd-figures.ts';
 import { primaryAxle, type CentreDef } from './awd-car.ts';
 import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
 import { CouplingControl } from './control/coupling.ts';
+import { VectoringControl, vectoringBodyOf, type VectoringInput } from './control/vectoring.ts';
 import { CLUTCH, CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import type { RigMass, WheelGround } from './diff-rig.ts';
 import type { BrakeControlDef } from './driveline-record.ts';
@@ -61,6 +62,9 @@ export const TORSEN_TBR = 4;
 /** The comparison coupling on a car with centre gears: capacity at the gearbox output, N·m, and lag, s [estimates]. */
 export const DEMO_COUPLING = { maxNm: 1200, lagS: 0.15, control: 'slip' } as const;
 const HOLD_NM = 4000;
+/** Front wheels that run ahead of the road by this much spin, m/s, and by this much more they spin for good [estimates]. */
+const SPIN_FROM_MS = 0.5;
+const SPIN_BAND_MS = 1;
 const RAD = Math.PI / 30;
 const SLOTS = [FL, FR, RL, RR] as const;
 
@@ -71,20 +75,22 @@ export interface AwdRigOptions {
 
 /** The centre devices a car offers: a coupling car its coupling and the coupling held open; a car with gears all four. */
 export function centreModes(ad: AwdDrive): CentreMode[] {
+  // One shaft to both axles (THROUGH_SHAFT): the clutches of the rear wheels take the place of any centre.
+  if (ad.awd.centre.device.kind === 'locked') return ['locked'];
   if (ad.awd.centre.device.kind === 'coupling') return ['coupling', 'open'];
   return ad.awd.centre.lock ? ['open', 'locked', 'torsen', 'coupling'] : ['open', 'torsen', 'coupling'];
 }
 
 /** The car's own centre device, as the page names it first; a part-time car starts with its dog as the record has it. */
 export function ownCentreMode(ad: AwdDrive): CentreMode {
-  if (ad.awd.centre.partTime?.engaged) return 'locked';
+  if (ad.awd.centre.partTime?.engaged || ad.awd.centre.device.kind === 'locked') return 'locked';
   return ad.awd.centre.device.kind === 'coupling' ? 'coupling' : 'open';
 }
 
 /** The build options of a centre mode on this car. */
 export function centreOptions(ad: AwdDrive, mode: CentreMode): Partial<CentreDef> | undefined {
   const own = ad.awd.centre;
-  if (own.device.kind === 'coupling') return undefined;
+  if (own.device.kind === 'coupling' || own.device.kind === 'locked') return undefined;
   // The comparison takes the place of whatever the car has between its outputs: its lock's own values, its overspeed, its dog.
   const bare = { lockToFront: undefined, lockToRear: undefined, overspeed: undefined };
   switch (mode) {
@@ -193,6 +199,10 @@ export class AwdRig {
   /** The hill hold lets go as soon as the tyres pull more than the grade, not after AWD_HILL_HOLD_S. */
   holdToPull = false;
   private coupling: CouplingControl | null = null;
+  /** The control of a rear axle with a clutch for each wheel, going straight; null without one. */
+  vectoring: VectoringControl | null = null;
+  /** What it reads: the shafts' torque at the wheels is the last step's. */
+  private readonly turn: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0 };
   /** A driveline of the caller's in place of a centre mode's, the torque let in, the masses, the centre clutch's level. */
   private custom: AwdDriveOptions | null = null;
   private inputNm: number | null = null;
@@ -349,12 +359,34 @@ export class AwdRig {
       if (this.mode === 'coupling') this.coupling.step(s, AWD_RIG_STEP, this.going ? this.throttle : 0, 0, this.chassis.v);
       else s.command[this.ix.coupling] = 0;
     }
+    if (this.vectoring) {
+      this.turn.v = this.chassis.v;
+      this.turn.ax = this.chassis.ax;
+      this.vectoring.step(s, AWD_RIG_STEP, this.turn);
+    }
     const b = veh.bus;
     for (let k = 0; k < 4; k++) this.roads[k]! += AWD_RIG_STEP * b.vx[SLOTS[k]!]!;
     // Whoever holds the car on the hill has a foot on the pedal: the control waits until it is off.
     this.brakes?.step(b, AWD_RIG_STEP, this.chassis.v, 0, rear > 0 ? 1 : 0);
     veh.step(AWD_RIG_STEP);
     this.brakes?.afterStep(b, AWD_RIG_STEP);
+    if (this.vectoring) this.turn.driveNm = this.drive();
+  }
+
+  /**
+   * The drive torque the clutches of the rear wheels share, N·m: what the shafts bring, and with the front wheels spinning
+   * more, up to what the engine asks for. On ice the shafts bring only what the ice holds, and a share of that would leave
+   * the car standing on two good wheels. The law is ours, like the control's.
+   */
+  private drive(): number {
+    const { ad } = this;
+    const s = this.veh.solver;
+    const b = this.veh.bus;
+    const brought = s.springApplied[this.ix.frontShaft]! * ad.front.ratio + s.springApplied[this.ix.rearShaft]! * ad.rear.ratio;
+    const over = ((b.omega[FL]! * b.rEff[FL]! + b.omega[FR]! * b.rEff[FR]!) - (b.vx[FL]! + b.vx[FR]!)) / 2;
+    const spin = Math.min(1, Math.max(0, (over - SPIN_FROM_MS) / SPIN_BAND_MS));
+    const asked = s.command[this.ix.clutch]! * this.ix.clutchNm * Math.abs(ad.gears[0]!.ratio) * ad.front.ratio;
+    return brought + spin * Math.max(0, asked - brought);
   }
 
   readings(out?: AwdReadings): AwdReadings {
@@ -492,6 +524,9 @@ export class AwdRig {
     };
     const dev = this.ad.centre.device;
     this.coupling = dev.kind === 'coupling' ? new CouplingControl(s, dev, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR }) : null;
+    const unit = this.ad.rear.vectoring;
+    this.vectoring = unit ? new VectoringControl(s, unit, vectoringBodyOf(this.ad.car, 'rear'), REAR) : null;
+    this.turn.driveNm = 0;
     if (this.rangeValue === 'low' && !this.hasLowRange) this.rangeValue = 'high';
     setRange(s, this.rangeValue);
     this.applyCommands();
@@ -514,6 +549,8 @@ export class AwdRig {
   private applyMass(): void {
     const own = longitudinalSpec(this.ad.car);
     Object.assign(this.chassis.spec, { frontShare: this.mass.frontShare ?? own.frontShare, cgHeightM: this.mass.cgHeightM ?? own.cgHeightM });
+    // The control shares the drive by the weight the axle carries.
+    if (this.vectoring) Object.assign(this.vectoring.body, { weightShare: 1 - this.chassis.spec.frontShare, cgHeightM: this.chassis.spec.cgHeightM });
   }
 
   private applyRoad(): void {

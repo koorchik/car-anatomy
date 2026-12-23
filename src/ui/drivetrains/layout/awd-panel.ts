@@ -18,6 +18,7 @@ const geared = (s: FourWheelSetup): boolean => s.car.modes.includes('torsen');
 
 /** What stands between the axles, by its name; a device the car does not have says it is there for comparison. */
 export function centreName(mode: CentreMode, s: FourWheelSetup): string {
+  if (s.car.twinClutch) return t('Спільний вал без диференціала');
   if (!geared(s)) return mode === 'coupling' ? t('Муфта до задньої осі') : t('Муфту розімкнено');
   switch (mode) {
     case 'open':
@@ -32,6 +33,7 @@ export function centreName(mode: CentreMode, s: FourWheelSetup): string {
 }
 
 function centreNote(s: FourWheelSetup): string {
+  if (s.car.twinClutch) return t('Вал до заднього моста завжди крутиться разом із передньою віссю. Скільки візьмуть задні колеса, вирішують їхні дві муфти.');
   if (!geared(s)) return s.centre === 'coupling' ? t('Передня вісь зв’язана з коробкою напряму, а задня отримує момент через пакет дисків.') : t('Задню вісь від’єднано: авто передньопривідне.');
   switch (s.centre) {
     case 'open':
@@ -50,6 +52,7 @@ const LABELS: Record<FourNumber, () => string> = {
   level: () => t('Рівень DCCD'),
   couplingNm: () => t('Найбільший момент муфти'),
   lagS: () => t('Запізнення муфти'),
+  lead: () => t('Випередження корпусу муфт'),
 };
 
 const slider = (key: FourNumber): string => {
@@ -61,7 +64,7 @@ const slider = (key: FourNumber): string => {
     </div>`;
 };
 
-const axleRow = (axle: 'front' | 'rear', label: string): string => `<div class="dl-ctl">
+const axleRow = (axle: 'front' | 'rear', label: string): string => `<div class="dl-ctl" id="dla-${axle}-row">
       <label class="dl-ctl-head" for="dla-${axle}-device"><span>${label}</span></label>
       <select id="dla-${axle}-device">${FOUR_AXLE_DEVICES.map((d) => `<option value="${d}">${deviceName(d)}</option>`).join('')}</select>
     </div>`;
@@ -91,6 +94,10 @@ export const fourPanelHtml = (): string => `<div id="dla-panel" hidden>
       <label class="check"><input type="checkbox" id="dla-edl" />${t('Гальма стримують колесо, що буксує (EDL)')}</label>
       <p class="dl-note">${t('Диференціал тоді віддає момент другому колесу моста. Закон цього регулятора ілюстративний.')}</p>
     </div>
+    <div class="dl-ctl" id="dla-brakes-row">
+      <label class="check"><input type="checkbox" id="dla-brakes" />${t('Гальма допомагають повертати')}</label>
+      <p class="dl-note">${t('У повороті вони підгальмовують внутрішнє колесо. На прямій нічого не роблять. Закон ілюстративний.')}</p>
+    </div>
   </div>
   <p class="dl-note" id="dla-by-step" hidden></p>`;
 
@@ -111,6 +118,7 @@ export class FourPanel {
       const range = (event.target as HTMLElement).closest<HTMLElement>('button[data-v]')?.dataset.v;
       if (range) host.edit({ four: { range: range as Range } });
     });
+    host.el('dla-brakes').addEventListener('change', (event) => host.edit({ four: { brakeVectoring: (event.target as HTMLInputElement).checked } }));
     host.el('dla-edl').addEventListener('change', (event) => host.edit({ four: { edl: (event.target as HTMLInputElement).checked } }));
   }
 
@@ -125,6 +133,8 @@ export class FourPanel {
     const centre = host.el<HTMLSelectElement>('dla-centre');
     if (modes !== this.modes) centre.innerHTML = this.modes = modes;
     centre.value = four.centre;
+    // One thing to choose from is no choice: the note says what stands there.
+    centre.hidden = four.car.modes.length < 2;
     host.put('dla-centre-note', centreNote(four));
     const { levels } = four.car;
     const texts: Record<FourNumber, [string, string]> = {
@@ -139,6 +149,12 @@ export class FourPanel {
       ],
       couplingNm: [t('{nm} Н·м', { nm: num(four.couplingNm) }), t('Виробник цієї цифри не публікує: типове значення — оцінка')],
       lagS: [t('{s} с', { s: num(four.lagS, 2) }), t('за цей час муфта проходить 63 % шляху. Типове значення — оцінка')],
+      lead: [
+        t('{n} %', { n: num(100 * four.lead, 1) }),
+        four.lead === 0
+          ? t('корпус іде рівно з передньою віссю: у звичайному повороті зовнішнє колесо його переганяє, і муфта не може його штовхати')
+          : t('на стільки корпус муфт крутиться швидше за передню вісь. У цього авто {own} %', { own: num(100 * own.lead, 1) }),
+      ],
     };
     const shown = shownNumbers(four);
     for (const key of NUMBERS) {
@@ -150,6 +166,9 @@ export class FourPanel {
       host.put(`dla-${key}-value`, value);
       host.put(`dla-${key}-note`, note);
     }
+    host.el('dla-rear-row').hidden = four.car.twinClutch;
+    host.el('dla-brakes-row').hidden = !four.car.twinClutch;
+    host.el<HTMLInputElement>('dla-brakes').checked = four.brakeVectoring;
     host.el('dla-control-row').hidden = four.centre !== 'coupling';
     host.el<HTMLSelectElement>('dla-control').value = four.control;
     host.el('dla-range-row').hidden = !four.car.lowRange;

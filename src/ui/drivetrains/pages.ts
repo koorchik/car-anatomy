@@ -21,6 +21,7 @@ export const LAYOUT_ROWS: Readonly<Record<OpenLayoutId, LayoutPageRow>> = {
   'full-time': { article: () => withDictionaries(['drivetrains-full-time'], () => import('../../data/drive-layouts/full-time.ts')).then((m) => m.FULL_TIME_ARTICLE) },
   'centre-lsd': { article: () => withDictionaries(['drivetrains-centre-lsd'], () => import('../../data/drive-layouts/centre-lsd.ts')).then((m) => m.CENTRE_LSD_ARTICLE) },
   'hang-on': { article: () => withDictionaries(['drivetrains-hang-on'], () => import('../../data/drive-layouts/hang-on.ts')).then((m) => m.HANG_ON_ARTICLE) },
+  vectoring: { article: () => withDictionaries(['drivetrains-vectoring'], () => import('../../data/drive-layouts/vectoring.ts')).then((m) => m.VECTORING_ARTICLE) },
 };
 
 export const layoutOpen = (id: string): id is OpenLayoutId => OPEN_LAYOUTS.some((open) => open === id);

@@ -22,6 +22,8 @@ export interface FourFigures {
   rearOmega: number;
   /** What a coupling's plates can hold now, N·m; said only while a coupling stands between the axles. */
   couplingNm: number;
+  /** What the clutches of the rear wheels may hold now, left and right, N·m, on a car that has them. */
+  sideNm?: readonly [number, number] | null;
   /** How far each wheel's rim runs ahead of the road, m/s. */
   slip: ArrayLike<number>;
 }
@@ -63,6 +65,7 @@ function shaftText(f: FourFigures, mode: CentreMode): string {
   if (f.frontNm * f.rearNm < 0) return t('Осі закручують вали одна проти одної: одна тягне, другу тягнуть.');
   const apart = Math.abs(f.frontOmega - f.rearOmega) * RPM;
   const share = t('{f} : {r}', { f: pct(Math.abs(f.frontNm) / both), r: pct(Math.abs(f.rearNm) / both) });
+  if (f.sideNm) return t('Поділ {share}. Муфти задніх коліс можуть утримати {left} Н·м ліворуч і {right} Н·м праворуч.', { share, left: num(f.sideNm[0]), right: num(f.sideNm[1]) });
   if (apart > 3) return t('Поділ {share}. Вали розійшлися на {n} об/хв.', { share, n: num(apart) });
   return mode === 'locked' || mode === 'coupling' ? t('Поділ {share}. Вали крутяться разом, тож поділ вирішують шини.', { share }) : t('Поділ {share}. Вали крутяться однаково.', { share });
 }
