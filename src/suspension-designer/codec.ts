@@ -6,17 +6,7 @@
 import { DEFAULT_CHASSIS } from './defaults.ts';
 import { resolveChassis } from './constraints.ts';
 import type { ChassisDesign } from './design.ts';
-
-const toBase64Url = (text: string): string =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(text)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-const fromBase64Url = (text: string): string => {
-  const padded = text.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(text.length / 4) * 4, '=');
-  return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)));
-};
+import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 
 export function encodeChassis(d: ChassisDesign): string {
   const diff: Record<string, unknown> = {};

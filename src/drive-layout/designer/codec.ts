@@ -4,17 +4,7 @@
 
 import { DESIGN_KEYS, factoryDesign, resolveDriveline } from './constraints.ts';
 import type { DesignKey, DrivelineDesign } from './design.ts';
-
-const toBase64Url = (text: string): string =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(text)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-const fromBase64Url = (text: string): string => {
-  const padded = text.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(text.length / 4) * 4, '=');
-  return new TextDecoder().decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)));
-};
+import { fromBase64Url, toBase64Url } from '../../shared/base64url.ts';
 
 export function encodeDriveline(d: DrivelineDesign): string {
   const factory = factoryDesign(d.donor);
