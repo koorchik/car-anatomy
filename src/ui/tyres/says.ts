@@ -4,7 +4,7 @@
 import { t } from '../../i18n/t.ts';
 import { mpsToKmh, type Celsius } from '../../shared/units.ts';
 import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
-import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { crossing, type Comparison, type Lane, type Outcome } from './compare.ts';
 import { degrees, inSentence, num, speedText } from './words.ts';
@@ -30,7 +30,7 @@ const SUMMER: TyreId = 'touring';
 const WINTER: TyreId = 'winter';
 const wetCrossing = crossing(WINTER, SUMMER, 'wet')!;
 
-const frictionAt = (type: TyreId, surface: SurfaceId, road: Celsius): number => surfaceGrip(type, surface, treadTemperature(surface, road));
+const frictionAt = (type: TyreId, surface: RoadSurfaceId, road: Celsius): number => surfaceGrip(type, surface, treadTemperature(surface, road));
 
 /** Why it came out so on this road. */
 export function reason({ state, road }: Comparison): string {

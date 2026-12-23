@@ -130,7 +130,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'l', sections: ['engines'], meaning: 'systems layers shown, comma-separated' },
   { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code' },
   { key: 'c', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'car of the comparison of drives or of tyres, or of the stopping distance' },
-  { key: 'g', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'road under the comparison of drives, under the tyres, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], tyres: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice'] } },
+  { key: 'g', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'road under the comparison of drives, under the tyres, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], tyres: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice', 'gravel'] } },
   { key: 'x', sections: ['tyres'], meaning: 'what differs between the five cars of the comparison of tyres', values: { tyres: ['type'] } },
   { key: 'y', sections: ['tyres'], meaning: "the rest of a tyre page's state (temperature, speed) as one code" },
   { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'], meaning: 'the car the visitor came from: context and the way back' },

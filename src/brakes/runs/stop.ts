@@ -19,7 +19,7 @@
 // Heat: a brake takes its torque times the wheel's speed, so a locked wheel heats no disc by itself; a tyre takes its
 // force times the speed at which it slides over the road. No DOM.
 
-import { BRAKE_RAMP_S, AntiLock } from '../../suspension/brake-turn.ts';
+import { AntiLock, BRAKE_RAMP_S, OVER_NOSE_RAD } from '../../suspension/brake-turn.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import { FreeCar } from '../../suspension/free-car.ts';
 import { G } from '../../vehicle/constants.ts';
@@ -63,6 +63,8 @@ export interface StopSetup {
   fromMs: Ms;
   /** Each wheel's surface as a share of dry friction (SURFACE_MU); dry by default. */
   surfaceMu?: ArrayLike<number>;
+  /** What each wheel ploughs up on a loose surface when it slides (SURFACE_PLOUGH); nothing by default. */
+  plough?: ArrayLike<number>;
   /** Between seeing and pressing; 0 by default. */
   reactionS?: S;
   /** The foot's force, PEDAL_MAX by default, and how long it takes to get there. */
@@ -114,6 +116,7 @@ export class StopRun {
     const car = (this.car = new FreeCar(setup.chassis, { tyre: setup.tyre }));
     this.hands = setup.hands?.(car) ?? null;
     if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
+    if (setup.plough) car.plough.set(setup.plough);
     const unitCar = unitCarOf(car);
     this.unit = new BrakeUnit(unitCar, setup.electronics?.(unitCar));
     this.brakeStep = Math.round((setup.reactionS ?? 0) / this.dt);
@@ -296,15 +299,17 @@ export class StopRun {
  * rear axle hops under it on a dry road, so a real unit stops that car shorter.
  * NaN when the car goes over its nose, which nothing here holds down: the short, tall LuAZ on a dry road.
  */
-export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu'>, stepS = STOP_STEP_S as S): M {
+export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu' | 'plough'>, stepS = STOP_STEP_S as S): M {
   const car = new FreeCar(setup.chassis, { tyre: setup.tyre });
   if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
+  if (setup.plough) car.plough.set(setup.plough);
   const abs = new AntiLock(car);
   car.place(0, 0, 0, setup.fromMs, 0);
   while (car.u > STOPPED_MS && car.t < 120) {
     car.setDrive(-1.5 * G * Math.min(1, car.t / BRAKE_RAMP_S));
     abs.apply(car, stepS);
     car.step(stepS);
+    if (!(Math.abs(car.sim.out.pitch) < OVER_NOSE_RAD)) return NaN as M;
   }
   return car.x as M;
 }

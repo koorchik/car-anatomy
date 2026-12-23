@@ -8,7 +8,7 @@ import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import { Celsius } from '../../shared/units.ts';
 import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
-import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import { typesOf } from './state.ts';
 import { num } from './words.ts';
@@ -16,7 +16,7 @@ import { num } from './words.ts';
 export const typeHref = (id: TyreId): string => formatRoute({ section: 'tyres', page: 'compare', path: [], query: { t: id } });
 
 /** What the table compares the types at: a warm dry road, a cool wet one and snow. */
-const CARD_ROADS: ReadonlyArray<{ surface: SurfaceId; road: Celsius; label: () => string }> = [
+const CARD_ROADS: ReadonlyArray<{ surface: RoadSurfaceId; road: Celsius; label: () => string }> = [
   { surface: 'dry', road: Celsius(20), label: () => t('Сухо, 20 °C') },
   { surface: 'wet', road: Celsius(7), label: () => t('Мокро, 7 °C') },
   { surface: 'snow', road: Celsius(-3), label: () => t('Сніг') },

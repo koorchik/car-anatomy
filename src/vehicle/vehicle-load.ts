@@ -32,6 +32,7 @@ import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
+import type { CarHeatSpec } from '../tyres/car-heat.ts';
 import { LapDriver, type LapDriverSpec } from './lap-driver.ts';
 import { LaunchDriver, type LaunchSpec } from './launch-driver.ts';
 import { LiftChassis, type LiftSpec } from './lift.ts';
@@ -77,6 +78,8 @@ export interface VehicleLoadSpec {
   launch?: LaunchSpec;
   /** The lap's driver (lap-driver.ts, stage C6b), on a road with a track; absent: the visitor drives alone. */
   lap?: LapDriverSpec;
+  /** The tyres' temperature, pressure and wear (src/tyres/car-heat.ts); absent: tyres of one friction. Not on the lift. */
+  heat?: CarHeatSpec;
 }
 
 export type VehicleCommand =
@@ -194,14 +197,14 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   constructor(spec: VehicleLoadSpec) {
     this.spec = spec;
     const c = spec.chassis;
-    this.chassis = c.kind === 'lift' ? new LiftChassis(c.core) : c.kind === 'road' ? new RoadChassis(c.core) : new LongitudinalChassis(c.core);
+    this.chassis = c.kind === 'lift' ? new LiftChassis(c.core) : c.kind === 'road' ? new RoadChassis(spec.heat ? { ...c.core, heat: spec.heat } : c.core) : new LongitudinalChassis(c.core);
     const tyres = spec.tyres.map(longitudinalOf);
     this.launch = spec.launch ? new LaunchDriver(spec.launch) : null;
     this.clock = spec.launch ? new StraightClock() : null;
     this.drivenTyre = tyres[spec.launch?.driven[0] ?? 0]!;
     // The whole chassis keeps the wheels' bus itself: the wheel step shares it.
     const bus = this.chassis instanceof RoadChassis ? this.chassis.bus : undefined;
-    this.vehicle = new VehicleStep({ core: spec.drivetrain, chassis: this.chassis, tyres, wheelInertia: spec.wheelInertia, propshaft: spec.propshaft, bus });
+    this.vehicle = new VehicleStep({ core: spec.drivetrain, chassis: this.chassis, tyres, wheelInertia: spec.wheelInertia, propshaft: spec.propshaft, bus, heat: c.kind === 'longitudinal' ? spec.heat : undefined });
     this.damper = spec.drivetrain.springs.anchor.indexOf(CRANK_SLOT);
     if (this.damper < 0) throw new Error('vehicle: the drivetrain has no spring on the crank slot (anchorCrank)');
     this.control = new ManualControl(spec.control);

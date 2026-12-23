@@ -18,12 +18,12 @@ import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { figuresDesign, recordFigures } from '../suspension-designer/page-cars.ts';
 import { buildChassis, type Chassis } from '../suspension/chassis.ts';
 import { G } from '../vehicle/constants.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakesOf } from './brake-records.ts';
-import { carById } from './cars.ts';
+import { CAR_LIST, carById } from './cars.ts';
 import { cgHeightOf } from './drive-layouts.ts';
-import { electricCarById } from './electric-cars.ts';
+import { ELECTRIC_CARS, electricCarById } from './electric-cars.ts';
 import { electricChassis } from './electric-chassis.ts';
 
 export interface StopRequest {
@@ -61,6 +61,10 @@ function standIn(id: string): ChassisDesign | null {
   return figuresDesign(recordFigures({ ...car, body: { ...car.body, cgHeightM: cgHeightOf(car).m } }, ['trailing-arm', 'trailing-arm']));
 }
 
+/** Every car brakeChassis has one for: the catalogue whose stops the gravel is fitted to (SURFACE_PLOUGH). */
+export const chassisCars = (): string[] =>
+  [...CAR_LIST, ...ELECTRIC_CARS].map(({ id }) => id).filter((id) => electricCarById(id) || catalogueEntry(id) || standIn(id));
+
 /** The chassis a car brakes on, with a choice of tyres; the same object for the same request. */
 export function brakeChassis(id: string, tyre?: TyreId): Chassis {
   const key = `${id}|${tyre ?? ''}`;
@@ -92,10 +96,10 @@ export function stopRunOf(r: StopRequest): StopRun {
   const { spec } = option;
   const chassis = brakeChassis(r.car, r.tyre);
   const on = r.surface ?? 'dry';
-  const surfaceMu = (typeof on === 'string' ? [on, on, on, on] : on).map((s) => SURFACE_MU[s]);
+  const under = typeof on === 'string' ? [on, on, on, on] : on;
   const { hands } = r;
   const common: Omit<StopSetup, 'hydraulics' | 'brakes'> = {
-    chassis, surfaceMu, fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
+    chassis, surfaceMu: under.map((s) => SURFACE_MU[s]), plough: under.map((s) => SURFACE_PLOUGH[s]), fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
     electronics: r.electronics === false ? undefined : (car) => splitElectronicsOf(spec, car, { ...NO_SPLIT_CONTROL, ...r.sides }),
     hands: hands && ((car) => new CounterSteer(car, hands)),
   };

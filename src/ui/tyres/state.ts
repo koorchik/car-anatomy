@@ -7,7 +7,7 @@ import { ELECTRIC_CARS } from '../../data/electric-cars.ts';
 import { fromBase64Url, toBase64Url } from '../../shared/base64url.ts';
 import { Celsius, KmPerH } from '../../shared/units.ts';
 import type { CarBody } from '../../vehicle/car.ts';
-import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 
 export const LANES = 5;
@@ -16,7 +16,7 @@ export interface CompareState {
   readonly car: string;
   /** Five different types, in the order of the lanes. */
   readonly types: readonly TyreId[];
-  readonly surface: SurfaceId;
+  readonly surface: RoadSurfaceId;
   /** Of the road, as the visitor asked: the road itself may not go there (roadTemperature). */
   readonly temperature: Celsius;
   /** Null for the speed that tells this road's tyres apart (TELLING_KMH). */
@@ -27,7 +27,7 @@ export const TEMPERATURE = { min: Celsius(-20), max: Celsius(45) } as const;
 export const SPEED = { min: KmPerH(15), max: KmPerH(120) } as const;
 
 /** The speed at which the five types the page opens with part on each road. */
-export const TELLING_KMH: Readonly<Record<SurfaceId, KmPerH>> = { dry: KmPerH(80), wet: KmPerH(68), snow: KmPerH(43), ice: KmPerH(30) };
+export const TELLING_KMH: Readonly<Record<RoadSurfaceId, KmPerH>> = { dry: KmPerH(80), wet: KmPerH(68), snow: KmPerH(43), ice: KmPerH(30) };
 
 export const DEFAULT_TYPES: readonly TyreId[] = ['touring', 'allseason', 'winter', 'semi', 'studded'];
 const FIRST_CAR = 'porsche-718-cayman-gt4';
@@ -92,7 +92,7 @@ export function stateOf(query: Readonly<Record<string, string>>): CompareState {
   return {
     car: COMPARE_CARS.some((car) => car.id === query.c) ? query.c! : FIRST_CAR,
     types: typesOf(query.t),
-    surface: SURFACE_IDS.find((id) => id === query.g) ?? DEFAULT_STATE.surface,
+    surface: ROAD_SURFACE_IDS.find((id) => id === query.g) ?? DEFAULT_STATE.surface,
     ...readCode(query.y),
   };
 }

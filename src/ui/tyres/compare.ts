@@ -8,7 +8,7 @@ import { carBodyById } from '../../data/car-bodies.ts';
 import { Celsius, G, Metres, Radians, Seconds, kmhToMps, type FrictionCoefficient, type MetresPerS, type MetresPerS2, type Newtons } from '../../shared/units.ts';
 import { axleGripLimit, gripChassisFor, newAxleGrip, onSurface, steadyLimits, type GripChassis } from '../../suspension/lap.ts';
 import { surfaceGrip, surfaceShare, treadTemperature } from '../../tyres/grip.ts';
-import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import { lateralPeakN } from '../../vehicle/tyre.ts';
 import { TYRES, type TyreId } from '../../vehicle/vehicle.ts';
 import { COMPARE_CARS, speedOf, TEMPERATURE, type CompareState } from './state.ts';
@@ -23,7 +23,7 @@ const RUN_OUT_S = Seconds(0.55);
 const RUN_OUT_TO_M = Metres(4.2);
 
 /** What stops a road's temperature from going where the visitor asked: melting snow and ice, and water that freezes. */
-const ROAD_LIMITS: Readonly<Record<SurfaceId, { min: number; max: number }>> = {
+const ROAD_LIMITS: Readonly<Record<RoadSurfaceId, { min: number; max: number }>> = {
   dry: TEMPERATURE,
   // Below this a wet road is an icy one, salted or not [estimate].
   wet: { min: -5, max: TEMPERATURE.max },
@@ -31,7 +31,7 @@ const ROAD_LIMITS: Readonly<Record<SurfaceId, { min: number; max: number }>> = {
   ice: { min: TEMPERATURE.min, max: 0 },
 };
 
-export const roadTemperature = (surface: SurfaceId, asked: Celsius): Celsius => {
+export const roadTemperature = (surface: RoadSurfaceId, asked: Celsius): Celsius => {
   const { min, max } = ROAD_LIMITS[surface];
   return Celsius(Math.min(max, Math.max(min, asked)));
 };
@@ -223,7 +223,7 @@ export const best = (c: Comparison): Lane => c.lanes.reduce((a, b) => (b.limit >
  * The road temperature at which `cold` and `warm` change places on a surface, to the nearest degree: colder than that
  * `cold` holds more. Null where one of the two is ahead over the whole range.
  */
-export function crossing(cold: TyreId, warm: TyreId, surface: SurfaceId): Celsius | null {
+export function crossing(cold: TyreId, warm: TyreId, surface: RoadSurfaceId): Celsius | null {
   const { min, max } = ROAD_LIMITS[surface];
   const lead = (road: number): number => {
     const tread = treadTemperature(surface, Celsius(road));

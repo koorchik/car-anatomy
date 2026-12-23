@@ -17,7 +17,7 @@
 // What follows from no source we have stays the factory tyre's: the slip stiffness along the road, the pneumatic trail,
 // the relaxation, the answer to camber. The rim's width does not enter either.
 //
-// fitTyre makes a new tyre, so call it once per tyre and not in a step.
+// fitTyre makes a new tyre, so call it once per tyre and not in a step; stiffenInto changes one there is, for a step.
 
 import type { BarGauge } from '../shared/units.ts';
 import type { TyreDims } from '../vehicle/tyre-rating.ts';
@@ -37,13 +37,16 @@ export interface SizeFactors {
   readonly patchWidth: number;
 }
 
+/** Cornering stiffness at a share of the pressure it was known at (Flat-Trac). A heated tyre asks it for its hot pressure. */
+export const pressureStiffness = (bar: number): number => Math.sqrt(bar);
+
 /** The factors of a size at a cold pressure against the size and the pressure the car was made with. */
 export function sizeFactors(size: TyreDims, factorySize: TyreDims, pressure: BarGauge, factoryPressure: BarGauge): SizeFactors {
   const width = size.widthMm / factorySize.widthMm;
   const bar = pressure / factoryPressure;
   return {
     peakLoad: factorySize.widthMm / size.widthMm,
-    corneringStiffness: width * Math.sqrt(bar),
+    corneringStiffness: width * pressureStiffness(bar),
     verticalStiffness: rhyneStiffnessNm(size, factoryPressure) / rhyneStiffnessNm(factorySize, factoryPressure),
     patchLength: 1 / (width * bar),
     patchWidth: width,
@@ -76,4 +79,17 @@ export function fitTyre(tyre: Tyre, factors: SizeFactors): Tyre {
   set.RBX1 = p.RBX1 * (saturationAlpha(p) / saturationAlpha(set));
   set.RBY1 = p.RBY1 * (saturationKappa(p) / saturationKappa(set));
   return { ...tyre, set, mu: tyre.mu * (set.PDY1 / p.PDY1) };
+}
+
+/**
+ * Writes into `out`, a copy of `tyre` with a set of its own, the same tyre with its cornering stiffness multiplied, as
+ * fitTyre does: for a tyre whose heat and wear change it as it runs. Allocates nothing.
+ */
+export function stiffenInto(out: Tyre, tyre: Tyre, stiffer: number): void {
+  const p = tyre.set;
+  const set = out.set;
+  set.PKY1 = p.PKY1 * stiffer;
+  set.PHY1 = p.PHY1 / stiffer;
+  set.PHY2 = p.PHY2 / stiffer;
+  set.RBX1 = p.RBX1 * (saturationAlpha(p) / saturationAlpha(set));
 }

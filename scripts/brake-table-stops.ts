@@ -6,7 +6,7 @@ import { idealStopM, type StopRun } from '../src/brakes/runs/stop.ts';
 import { Kmh, Ms } from '../src/brakes/units.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
-import { SURFACE_IDS, SURFACE_MU } from '../src/vehicle/surface.ts';
+import { SURFACE_IDS, SURFACE_MU, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 import { WHEELS } from '../src/vehicle/wheel-bus.ts';
 
@@ -58,7 +58,7 @@ function surfaces(fromKmh: Kmh): void {
     for (const surface of SURFACE_IDS) {
       const locked = stopRunOf({ car, tyre, surface, fromKmh, electronics: false }).finish().result;
       const mu = new Array<number>(WHEELS).fill(SURFACE_MU[surface]);
-      const ideal = idealStopM({ chassis: brakeChassis(car, tyre), fromMs: Ms(fromKmh / 3.6), surfaceMu: mu });
+      const ideal = idealStopM({ chassis: brakeChassis(car, tyre), fromMs: Ms(fromKmh / 3.6), surfaceMu: mu, plough: new Array<number>(WHEELS).fill(SURFACE_PLOUGH[surface]) });
       const at = `${car.padEnd(24)} ${surface.padEnd(6)}`;
       if (!brakesOf(car)!.spec.abs) {
         console.log(`${at}       —          —  ${m(ideal)}    ${m(locked.brakingM)}          no ABS   ${pad((100 * brakeShare(locked)).toFixed(0), 9)}`);

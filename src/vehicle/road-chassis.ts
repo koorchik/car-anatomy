@@ -23,6 +23,7 @@ import { chassisFromCore, type ChassisCore } from '../suspension/chassis-core.ts
 import { CirclePath, DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
 import { FreeCar } from '../suspension/free-car.ts';
 import { pathRoads, type PathEvents } from '../suspension/road.ts';
+import type { CarHeatSpec } from '../tyres/car-heat.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import { TrackPath, type TrackPathSpec } from './track-path.ts';
 import type { AxleTyres } from './car-tyre.ts';
@@ -47,6 +48,8 @@ export interface RoadSpec {
   paths?: PathEvents;
   /** The dampers' force as a share of the car's own, both ways and past the knee; absent: 1, as built. */
   damperShare?: number;
+  /** The tyres' temperature, pressure and wear (src/tyres/car-heat.ts); absent: tyres of one friction. */
+  heat?: CarHeatSpec;
 }
 
 /** The chassis with its dampers' force scaled: the springs, the stops and the tyres' own damping stay. */
@@ -101,7 +104,7 @@ export class RoadChassis implements ChassisPort {
     const built = chassisFromCore(spec.chassis);
     const chassis = spec.damperShare === undefined ? built : withDampers(built, spec.damperShare);
     if (spec.paths && spec.track) throw new Error('vehicle: road events run along the straight, not a track');
-    this.car = new FreeCar(chassis, { tyre: spec.tyre, radius: spec.radius, paths: spec.paths ? pathRoads(spec.paths) : null });
+    this.car = new FreeCar(chassis, { tyre: spec.tyre, radius: spec.radius, paths: spec.paths ? pathRoads(spec.paths) : null, heat: spec.heat });
     if (spec.circle && (spec.track || spec.paths)) throw new Error('vehicle: a circle runs on a flat road without a track');
     this.track = spec.track ? new TrackPath(spec.track) : null;
     this.driver = new PathFollower(chassis.wheelbaseM, chassis.b, this.track ? LAP_DRIVER : (spec.circle?.driver ?? DEFAULT_DRIVER));

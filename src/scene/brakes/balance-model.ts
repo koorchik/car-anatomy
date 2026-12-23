@@ -45,7 +45,7 @@ const MARK_Y = -0.025;
 /** The boot's crate: packed tools and tiles rather than suitcases, a little lighter than water [illustration]. */
 const LOAD_M3_PER_KG = 1.6e-3;
 
-const FILM_ALPHA: Readonly<Record<Exclude<SurfaceId, 'dry'>, number>> = { wet: 0.5, snow: 0.82, ice: 0.62 };
+const FILM_ALPHA: Readonly<Record<Exclude<SurfaceId, 'dry'>, number>> = { wet: 0.5, snow: 0.82, ice: 0.62, gravel: 0.8 };
 
 /** Forces are drawn twice the site's size, 1 kN = 80 mm, as the scene's legend says: here they are the whole picture. */
 const FORCES = 2 * FORCE_SCALE;
