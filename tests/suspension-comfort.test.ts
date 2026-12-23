@@ -126,7 +126,8 @@ describe('load and grip', () => {
   });
 
   it('has a closed form for a Gaussian load that matches numerical integration', () => {
-    for (const dlc of [0.1, 0.3, 0.6]) {
+    // On the tyre of its load, and on one made for half of it, which spends part of the time past the end of its range.
+    for (const t of [tyre, tyreAt('street', staticN / 2)]) for (const dlc of [0.1, 0.3, 0.6]) {
       const sigma = dlc * staticN;
       // Midpoint rule from −8σ to the lift-off point and from there to +8σ, so neither sum straddles it.
       const pdf = (z: number): number => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
@@ -138,11 +139,11 @@ describe('load and grip', () => {
         const za = -8 + ((z0 + 8) * (i + 0.5)) / steps;
         air += pdf(za) * ((z0 + 8) / steps);
         const zb = z0 + ((8 - z0) * (i + 0.5)) / steps;
-        grip += pdf(zb) * ((8 - z0) / steps) * lateralPeakN(tyre.set, staticN + sigma * zb);
+        grip += pdf(zb) * ((8 - z0) / steps) * lateralPeakN(t.set, staticN + sigma * zb);
       }
-      const g = gaussianGrip(staticN, sigma, tyre);
+      const g = gaussianGrip(staticN, sigma, t);
       expect(Math.abs(g.airShare - air)).toBeLessThan(1e-7);
-      expect(Math.abs(g.availableGrip - grip / lateralPeakN(tyre.set, staticN))).toBeLessThan(1e-6);
+      expect(Math.abs(g.availableGrip - grip / lateralPeakN(t.set, staticN))).toBeLessThan(1e-6);
     }
   });
 
