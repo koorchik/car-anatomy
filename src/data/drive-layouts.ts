@@ -46,7 +46,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'toyota-land-cruiser-100': { powerHp: 205, compared: true, standInChassis: true, rti: 481 },
   'subaru-wrx-sti-va': { powerHp: 309, compared: true, rti: 300 },
   'luaz-969m': { powerHp: 40, compared: false, standInChassis: true, rti: 340 },
-  'toyota-gr-yaris': { powerHp: 261, compared: false, standInChassis: true, rti: 295 },
+  'toyota-gr-yaris': { powerHp: 261, compared: false, standInChassis: true, rti: 294 },
   'porsche-911-carrera-4-992': {
     powerHp: 385, compared: false,
     note: () =>
@@ -55,7 +55,7 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'ford-focus-rs-mk3': { powerHp: 350, compared: false, standInChassis: true },
   // 137 + 180 kW.
   'tesla-model-3-lr-awd': { powerHp: 431, compared: false, standInChassis: true },
-  'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true, rti: 319 },
+  'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true, rti: 320 },
   'audi-q5-fy': { powerHp: 265, compared: false, standInChassis: true, rti: 297 },
   'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true, weighedBy: 'auto motor und sport' },
 };

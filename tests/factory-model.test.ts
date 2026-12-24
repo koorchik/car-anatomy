@@ -54,7 +54,8 @@ describe('the reasons', () => {
     expect(holds[reasonOf(p, model)](), `${id} ${p.figure} ${model} against ${p.range.join('–')}`).toBe(true);
   });
 
-  it.each(['porsche-718-cayman-gt4', 'bmw-m3-e30'])('%s: the drive stops longest, the car builder’s ideal braking shortest, and each says so', (id) => {
+  // On its own semi-slicks the GT4 stops in the drive within 2 % of what the magazines measured, so nothing is left to explain.
+  it.each([['porsche-718-cayman-gt4', 'close'], ['bmw-m3-e30', 'careful-stop']])('%s: the drive stops longest, the car builder’s ideal braking shortest, and each says so', (id, reason) => {
     const published = publishedOf(carById(id)!, 'stop')!;
     const drive = driveOf(factoryBuild(id));
     const sim = new EngineSim(synthConfig(drive.engine).sim);
@@ -71,7 +72,7 @@ describe('the reasons', () => {
     const live = load.frame().straight!.stopM!;
     const own = modelOf(id, published)!;
     const builder = evaluateBuild(factoryBuild(id)).chassis!.brakingM;
-    expect(reasonOf(stopIn('drive', published), live)).toBe('careful-stop');
+    expect(reasonOf(stopIn('drive', published), live)).toBe(reason);
     expect(live).toBeGreaterThan(published.range[1]);
     expect(live).toBeGreaterThan(own);
     // Every tyre at its peak from the first instant is the shortest a stop on these tyres gets.

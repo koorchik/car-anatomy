@@ -17,7 +17,7 @@ export interface FlatSetup {
 }
 
 /** From less a car whose rear wheels lock stands before it has turned, on any page. */
-export const FLAT_FACTORY: FlatSetup = { flatKmh: 160, flatFoot: 'to-lock' };
+export const FLAT_FACTORY: FlatSetup = { flatKmh: 180, flatFoot: 'to-lock' };
 /** The disturbance every road gives, rad/s [illustration]: without one a model of a car would slide on straight for ever. */
 const NUDGE = RadS(0.03);
 /** The car rolls this long before the foot comes down, s [chosen]. */

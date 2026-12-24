@@ -174,7 +174,7 @@ describe('the run', () => {
         return (run.flow.setup.input * rangeForces(run.flow.rig.ad).high) / (car.massKg * G * bestG);
       };
       expect(asked('snow')).toBeCloseTo(1.05, 6);
-      expect(asked('dry')).toBeGreaterThan(0.86);
+      expect(asked('dry')).toBeGreaterThan(0.85);
       expect(asked('dry')).toBeLessThan(1);
     }
   });

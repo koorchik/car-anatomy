@@ -22,9 +22,11 @@ export interface TyreSpec {
 }
 
 /**
- * Peak friction. Street: summer UHP tyres 1.0-1.15, a Corvette E-Ray on the skidpad 1.01 g. Semi-slicks: Cup 2-type
- * tyres 1.15-1.3, a 991 GT3 RS on Michelin Cup tyres 1.24 g. Slicks without downforce: 1.4-1.8. Classic: the tyres
- * of a 1980s car, which the oil page does not offer; 0.8 is an estimate. Sources and status in docs/vehicle-model.md.
+ * Peak friction. Semi-slicks: Cup 2-type tyres 1.15-1.3, a 991 GT3 RS on Michelin Cup tyres 1.24 g. Street, summer
+ * UHP tyres, and slicks without downforce: solved from the laps of one car on both kinds (an i30 N 3.3 % slower on
+ * street tyres than on semi-slicks and 2.6-3.2 % faster on slicks), beside skidpads of 1.02-1.08 g and stops of
+ * 1.11 g for street tyres. Classic: the tyres of a 1980s car, which the oil page does not offer; 0.8 is an estimate.
+ * Sources and status in docs/vehicle-model.md.
  * The other types are shares of the street tyre (STREET_SHARE in tyre-data.ts), each with its status in docs/tyre-model.md.
  */
 export const TYRES: Record<TyreId, TyreSpec> = {

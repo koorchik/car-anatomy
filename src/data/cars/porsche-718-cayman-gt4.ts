@@ -1,5 +1,5 @@
 // Porsche 718 Cayman GT4 (982) with the seven-speed PDK, offered from June 2020 (model year 2021): the overview's
-// mid-engined car (stage C8c, the owner's car in place of the Cayman S 981). Porsche AG's own sheet of the GT4 with the
+// mid-engined car (stage C8c, in place of the Cayman S 981). Porsche AG's own sheet of the GT4 with the
 // PDK (the EU version) gives nearly all of it: 1450 kg by DIN, without a driver, the length, width, height, wheelbase and
 // tracks, the tyres, 302 km/h, 3.9 s to 100 km/h, Cd 0.34, 2.00 m² and Cd·A 0.686 m², the integrated dry sump, the spring
 // struts with anti-roll bars on both axles and the 30 mm lower ride height. The manual car does 304 km/h, so the 302 is
@@ -30,7 +30,7 @@ export const CAR: CarRecord = {
   massBasis: 'kerb',
   drive: 'rwd',
   body: { frontShare: 0.43, cgHeightM: CG_CLASS_M.sports, cgKnown: { method: 'class' }, wheelbaseM: 2.484, trackFrontM: 1.538, trackRearM: 1.534, inertia: null, seat: null },
-  tyre: { size: '245/35 ZR20', sizeRear: '295/30 ZR20', id: 'street' },
+  tyre: { size: '245/35 ZR20', sizeRear: '295/30 ZR20', id: 'semi' },
   roadLoad: null,
   aero: { cd: 0.34, areaM2: 2 },
   dimensions: {

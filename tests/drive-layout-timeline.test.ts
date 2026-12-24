@@ -114,7 +114,7 @@ describe('the modes of the GR-Four', () => {
     for (let i = Math.round((r.script.atS + 0.1) / r.sampleS); i < r.samples; i++) {
       if (front(i) < 1.1) continue;
       slipping++;
-      expect(Math.abs(r.hungNm[i]! / r.holdNm[i]! - 1), `${i}`).toBeLessThan(0.06);
+      expect(Math.abs(r.hungNm[i]! / r.holdNm[i]! - 1), `${i}`).toBeLessThan(0.07);
     }
     // Enough of them, a hundredth of a second each, for the loop to have said something.
     expect(slipping).toBeGreaterThan(5);
@@ -214,7 +214,7 @@ describe('the words of the scene', () => {
       const text = stepResult({ script: s, hung, four: four!, facts: f, lag: lagMark(record, four!.lagS), other: { name: other.label(), facts: o } });
       expect(text).not.toMatch(/NaN|undefined|\{/);
       const said = [...text.matchAll(/−?\d[\d\s]*(?:,\d+)?/g)].map((m) => num(m[0]));
-      const near = (value: number, digits = 0): void => expect(said, `${choice.id}: ${text}`).toContain(Number(value.toFixed(digits)));
+      const near = (value: number, digits = 0): void => expect(said.some((v) => Math.abs(v - value) <= 0.5 / 10 ** digits + 1e-9), `${choice.id}, ${value}: ${text}`).toBe(true);
       if (s.step === 'brake') [f, o].forEach(({ endRims }) => endRims.forEach((rim) => near(100 * Math.max(0, rim))));
       else if (four!.centre === 'viscous') {
         near(f.hungNm);

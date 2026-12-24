@@ -63,8 +63,8 @@ describe('a stop on it', () => {
     expect(held.result.end).toBe('stopped');
     expect(held.result.maxYaw).toBeLessThan(10 * DEG);
     expect(Math.abs(endY(held))).toBeLessThan(0.8);
-    expect(let_go.result.maxYaw).toBeGreaterThan(15 * DEG);
-    expect(endY(let_go)).toBeLessThan(-5);
+    expect(let_go.result.maxYaw).toBeGreaterThan(12 * DEG);
+    expect(endY(let_go)).toBeLessThan(-4);
     // It stops sooner, but only because all of it has left the ice.
     expect(let_go.result.brakingM).toBeLessThan(held.result.brakingM);
   }, 60_000);

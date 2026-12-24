@@ -27,8 +27,8 @@ export const DEMO_FACTS = {
     share: 0.629,
     /** The deceleration for which that share is the ideal one, g: beyond it the rear is the first to lock. */
     idealGt4G: 1.05, idealGt3G: 1.25,
-    kmh: 160, spinM: 87, spinDeg: 18,
-    more: 0.7, straightM: 102,
+    kmh: 180, spinM: 109, spinDeg: 52,
+    more: 0.7, straightM: 123,
     wetG: 0.81,
   },
   circuit: {
@@ -38,7 +38,7 @@ export const DEMO_FACTS = {
     diagonalFirstG: 0.4, diagonalFirst500G: 0.38,
   },
   abs: { riseS: 0.07, topBar: 62, slip: 0.17, heldBar: 40, againBar: 68, cycles: 6, cycleS: 0.18 },
-  boiling: { laps: 8, discC: 818, fluidC: 49, boilsOldC: 155, minutes: 11.8, soundMm: 26, sunkMm: 84, boilsFreshC: 230, discCoolC: 626, peakC: 162 },
+  boiling: { laps: 8, discC: 818, fluidC: 49, boilsOldC: 155, minutes: 11.8, soundMm: 26, sunkMm: 84, boilsFreshC: 230, discCoolC: 625, peakC: 162 },
   warped: { runoutMm: 0.05, depositMm: 0.01, pedalMm: 0.21, kmh: 100, turnsPerS: 15, structureC: 650, discC: 478 },
 } as const;
 

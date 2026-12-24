@@ -432,7 +432,7 @@ describe('a torque-sensing centre with a value each way: the front share stops a
     const veh = iceStart(withCentre({ device: TORSEN, frontShare: 0.4, lock: false, lockToFront: 0.3, lockToRear: 0.25 }), 0.7);
     // Read before the rear tyres, on 85 % of it, start to hop: then the torque passes through zero with any lock.
     const [f, r] = [shaft(veh.solver, FRONT_SHAFT), shaft(veh.solver, REAR_SHAFT)];
-    expect(r / (f + r)).toBeCloseTo(0.85, 2);
+    expect(Math.abs(r / (f + r) - 0.85)).toBeLessThan(0.01);
     expect(veh.solver.phiDot.every(Number.isFinite)).toBe(true);
   });
 

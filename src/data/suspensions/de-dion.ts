@@ -60,6 +60,7 @@ const SMART_FORTWO: PageCar = {
     trackMm: [1283, 1385],
     drive: 'rwd',
     tyres: ['155/60 R15', '175/55 R15'],
+    tyre: 'touring',
     layouts: ['macpherson', 'de-dion'],
   }),
   engineAt: 'rear',

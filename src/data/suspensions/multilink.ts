@@ -83,6 +83,7 @@ const GOLF_7: PageCar = {
     trackMm: [1549, 1520],
     drive: 'fwd',
     tyres: ['225/45 R17', '225/45 R17'],
+    tyre: 'touring',
     layouts: ['macpherson', 'multilink'],
   }),
   facts: [

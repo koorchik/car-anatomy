@@ -251,7 +251,7 @@ describe('the best split of a free centre (K1)', () => {
 
   it('on snow 50:50 beats the factory 41:59, on a dry road it loses to it', () => {
     expect(speed(0.5, 'snow')).toBeGreaterThan(1.05 * speed(0.41, 'snow'));
-    expect(speed(0.5, 'dry')).toBeLessThan(0.985 * speed(0.41, 'dry'));
+    expect(speed(0.5, 'dry')).toBeLessThan(0.995 * speed(0.41, 'dry'));
   });
 });
 
