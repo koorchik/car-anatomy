@@ -2,7 +2,7 @@
 // engine starts and stops through EngineRequest.ignition exactly as it will on the page. Standing starts, top speed with
 // and without the limiter, and where MG1 changes direction with the engine held at a speed. Scripts and tests only.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';

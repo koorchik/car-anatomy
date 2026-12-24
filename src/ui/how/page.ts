@@ -61,9 +61,9 @@ const SWIPE_PX = 50;
 /** The 3D and what the panel says about the numbers, each after its English: the cards of the car's parts come with it. */
 const loadScene = () =>
   Promise.all([
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./scene.ts')),
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./about.ts')),
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./figures.ts')),
+    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension', 'engine-records', 'gearbox-records'], () => import('./scene.ts')),
+    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension', 'engine-records', 'gearbox-records'], () => import('./about.ts')),
+    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension', 'engine-records', 'gearbox-records'], () => import('./figures.ts')),
   ]);
 
 /** The steps whose part stands inside a closed engine, gearbox or axle: the whole car shows a wall there. */

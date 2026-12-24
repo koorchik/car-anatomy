@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { CATALOGUE } from '../src/data/engines.ts';
 import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
-import { DICTIONARIES, type DictionaryName } from '../src/i18n/dictionaries.ts';
+import { DICTIONARIES, RECORD_TEXTS, type DictionaryName, type RecordTextName } from '../src/i18n/dictionaries.ts';
 import { ENGINE_TEXT_EN } from '../src/i18n/en/engines.ts';
 import { UI_EN } from '../src/i18n/en/ui.ts';
 import { VARIANT_TEXT_EN } from '../src/i18n/en/variants.ts';
-import { dictionariesBefore } from './import-graph.ts';
+import { dictionariesBefore, filesUnder, importsOf } from './import-graph.ts';
 
 const CYRILLIC = /[\u0400-\u04FF]/;
 const walk = (dir: string): string[] =>
@@ -53,6 +53,36 @@ describe('dictionaries', () => {
       }
     }
     expect(clashes).toEqual([]);
+  });
+});
+
+describe('the English of the engine and gearbox records', () => {
+  const RECORDS = Object.keys(RECORD_TEXTS) as RecordTextName[];
+  const readers = filesUnder('src').flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/recordText\('([^']+)'\)/g)].map((m) => ({ file, name: m[1]! })));
+
+  it.each(RECORDS)('%s names the module it loads', async (name) => {
+    const module = (await import(/* @vite-ignore */ `../${RECORD_TEXTS[name].module}`)) as Record<string, unknown>;
+    expect(Object.values(module)).toContain(await RECORD_TEXTS[name].load());
+  });
+
+  it('is read by the records', () => {
+    expect(new Set(readers.map((r) => r.name))).toEqual(new Set(RECORDS));
+    expect(readers.map((r) => r.file)).toContain('src/data/engines.ts');
+  });
+
+  // The records take their English once, as their module loads: a chunk that brought them without it would leave them
+  // Ukrainian for every page after it.
+  it.each(readers)('$file has $name before any chunk of the site runs it', ({ file, name }) => {
+    expect([...BEFORE.get(file)!]).toContain(name);
+  });
+
+  it('comes only through withDictionaries(), so a Ukrainian visitor downloads none of it', () => {
+    const OWN = ['src/i18n/t.ts', 'src/i18n/dictionaries.ts'];
+    const past = filesUnder('src').filter((f) => !OWN.includes(f) && !f.startsWith('src/i18n/en/'))
+      .flatMap((f) => importsOf(f).filter((e) => e.to.startsWith('src/i18n/en/') && !/\/apply(-gearbox)?\.ts$/.test(e.to)).map((e) => `${f} → ${e.to}`));
+    expect(past).toEqual([]);
+    // What applies the text is code, and brings none of it.
+    for (const f of ['src/i18n/en/apply.ts', 'src/i18n/en/apply-gearbox.ts']) expect(importsOf(f), f).toEqual([]);
   });
 });
 
@@ -117,7 +147,7 @@ describe('English', () => {
 /** In a fresh set of modules in English, every dictionary registered, as the site does before the code it is for. */
 async function registerAll(): Promise<void> {
   const fresh = await import('../src/i18n/dictionaries.ts');
-  await fresh.withDictionaries(Object.keys(fresh.DICTIONARIES) as DictionaryName[], async () => {});
+  await fresh.withDictionaries([...(Object.keys(fresh.DICTIONARIES) as DictionaryName[]), ...(Object.keys(fresh.RECORD_TEXTS) as RecordTextName[])], async () => {});
 }
 
 describe('the site running in English', () => {

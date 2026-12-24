@@ -11,7 +11,7 @@ import type { RoadAnswer, RoadRequest } from './road-worker.ts';
 
 const loadJob = () =>
   withDictionaries(
-    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
+    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains', 'engine-records', 'gearbox-records'],
     () => import('./road-job.ts'),
   );
 

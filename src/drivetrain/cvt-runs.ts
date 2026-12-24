@@ -3,7 +3,7 @@
 // page's demonstration 12, which replays the record (decision 7 of the gearbox plan: labs are computed ahead).
 // No DOM: the page computes the run in slices between frames (CvtRun.advance).
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';

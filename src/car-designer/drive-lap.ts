@@ -17,7 +17,7 @@ import type { DriveBuild } from './drive.ts';
 /** The share of the wheels' torque an axle of a four-wheel-drive car gets while nothing between the axles locks. */
 const axleShare = (cd: AwdDrive, front: boolean): number => (front ? cd.centre.frontShare : 1 - cd.centre.frontShare);
 
-/** The drive's car on the lap at `pace`, as plain data for createLoad on either thread. */
+/** The drive's car on the lap at `pace`, as plain data that either thread builds a VehicleLoad from. */
 export function lapDriveSpec(drive: DriveBuild, pace = DEFAULT_PACE): VehicleLoadSpec {
   const { spec, perf, map } = drive;
   if (spec.chassis.kind !== 'road' || !spec.launch) throw new Error('lap: the drive has no whole chassis');
