@@ -550,7 +550,7 @@ async function main(): Promise<void> {
             else if (!sheet.figures) verdict.hard.push("no figures at the top of the designer's sheet");
             verdict.hard.push(...(await swipeParameters(tab)));
           }
-          if (screen.demo) verdict.hard.push(...(await walkDemo(tab)));
+          if (screen.demo) verdict.hard.push(...(await walkDemo(tab, size)));
           if (screen.id === 'car' && width <= 860) verdict.hard.push(...(await tapSystem(tab)));
           if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
           const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, reach, errors: tab.errors };

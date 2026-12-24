@@ -1,9 +1,10 @@
 // The room of an open demonstration (src/shell/demo-room.ts): the right panel closes with the card open and comes back as
 // it stood, or as the visitor or the arriving page set it meanwhile; a phone's dash folds unless the step uses it; the
-// model is framed beside the card, or over a phone's sheet, which grows with a step's words but does not shrink back.
+// model is framed beside the card, or over a phone's sheet and the tool row on it, which grows with a step's words but does
+// not shrink back; a card too tall for a computer's window takes the page's room a thing at a time.
 
 import { describe, expect, it } from 'vitest';
-import { DemoRoom, dashFolds, demoCover } from '../src/shell/demo-room.ts';
+import { CARD_ROOMS, DemoRoom, dashFolds, demoCover, takes } from '../src/shell/demo-room.ts';
 import { regionsHtml } from '../src/shell/title-block.ts';
 import { CAR_DEMO_IDS, usesCarDash } from '../src/ui/gearboxes/car-demos.ts';
 
@@ -74,6 +75,47 @@ describe('the panels beside a card', () => {
   });
 });
 
+describe('a card too tall for its window', () => {
+  const grown = (open: { left: boolean; right: boolean }, width: number) => {
+    const room = new DemoRoom();
+    room.panels(true, open, false);
+    const taken = [room.taken];
+    while (room.grow(open, width, 320)) taken.push(room.taken);
+    return { room, taken };
+  };
+
+  it("takes the tool row's height, then the dash's, then two columns, and gives them all back", () => {
+    const open = { left: false, right: true };
+    const { room, taken } = grown(open, 1280);
+    expect(taken).toEqual([...CARD_ROOMS]);
+    expect(dashFolds(true, false, false, 'tools')).toBe(false);
+    expect(dashFolds(true, false, false, 'dash')).toBe(true);
+    // A step played on the dash keeps it, however tall its card.
+    expect(dashFolds(true, false, true, 'wide')).toBe(false);
+    expect(takes('dash', 'tools') && !takes('dash', 'wide')).toBe(true);
+    room.panels(false, open, false);
+    expect(room.taken).toBe('own');
+    expect(open).toEqual({ left: false, right: true });
+  });
+
+  it('folds the left panel beside two columns only where no room is left for the model, and brings it back', () => {
+    const wide = { left: true, right: false };
+    grown(wide, 1600);
+    expect(wide.left).toBe(true);
+    const open = { left: true, right: false };
+    const { room } = grown(open, 1280);
+    expect(open.left).toBe(false);
+    room.panels(false, open, false);
+    expect(open.left).toBe(true);
+  });
+
+  it('takes nothing with no card open', () => {
+    const open = { left: true, right: true };
+    expect(new DemoRoom().grow(open, 1000, 320)).toBe(false);
+    expect(new DemoRoom().shrink(open)).toBe(false);
+  });
+});
+
 describe('the dash under a card', () => {
   it('folds on a phone alone, and stays for a step that uses it', () => {
     expect(dashFolds(true, true, false)).toBe(true);
@@ -94,6 +136,9 @@ describe('the model beside a card', () => {
   it('is framed right of it on a desktop, over it on a phone, and under the name on both', () => {
     expect(demoCover(box(338, 113, 698, 378), title, desktop)).toEqual({ top: 101, left: 706, bottom: 0 });
     expect(demoCover(box(0, 598, 390, 844), title, { width: 390, height: 844 })).toEqual({ top: 101, left: 0, bottom: 246 });
+    // The tool row stands on the sheet: the model is framed over it.
+    expect(demoCover(box(0, 598, 390, 844), title, { width: 390, height: 844 }, 58).bottom).toBe(304);
+    expect(demoCover(box(338, 113, 698, 378), title, desktop, 58).bottom).toBe(0);
     // A card not drawn yet takes nothing.
     expect(demoCover(box(0, 0, 0, 0), title, desktop)).toEqual({ top: 101, left: 0, bottom: 0 });
   });
