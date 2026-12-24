@@ -2,3 +2,30 @@
 [data-ty-away] {
   display: none !important;
 }
+
+/* The sketch of a tread on a card of the table «All tyres» (glyph.ts), which any page of the section opens. It stands
+ * beside the name. */
+.cat-card-head:has(.ty-glyph) {
+  grid-template-columns: auto 1fr;
+  column-gap: var(--s-3);
+}
+
+.ty-glyph {
+  width: 88px;
+  height: 72px;
+  border-radius: var(--r-2);
+  background: var(--petrol-deep);
+}
+
+.ty-g-block {
+  fill: var(--bone-dim);
+}
+
+.ty-g-sipe {
+  fill: none;
+  stroke: var(--petrol-deep);
+}
+
+.ty-glyph circle {
+  fill: var(--ignition);
+}

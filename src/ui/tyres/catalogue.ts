@@ -1,7 +1,6 @@
-// The types of tyre as the shell walks them (src/shell/catalogue.ts): those with a page of their own. The table has every
-// type, and one whose page is still to come (stage T2c) opens the comparison with itself in the first lane; there ← →
-// go through all of them, the next one into that lane (compareWalk). The car and the settings stay everywhere. Pure and
-// without Three.js: the home page counts from it.
+// The types of tyre as the shell walks them (src/shell/catalogue.ts), each on its own page, and as the table draws them. On
+// the comparison ← → go through the same types, the next one into the first lane (compareWalk). The car and the settings
+// stay everywhere. Pure and without Three.js: the home page counts from it.
 
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { TYRE_PAGES, tyrePage } from '../../data/tyres.ts';
@@ -13,13 +12,14 @@ import { Celsius } from '../../shared/units.ts';
 import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
 import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
+import { treadGlyph } from './glyph.ts';
 import { typesOf } from './state.ts';
 import { num } from './words.ts';
 
 export const compareHref = (id: TyreId, query: Readonly<Record<string, string>> = {}): string => formatRoute({ section: 'tyres', page: 'compare', path: [], query: { ...query, t: id } });
 
-/** Where a type is shown: on its own page, or in the comparison while it has none. */
-export const typeHref = (id: TyreId): string => (tyrePage(id) ? formatRoute({ section: 'tyres', page: 'catalogue', path: [id], query: {} }) : compareHref(id));
+/** The type's own page. */
+export const typeHref = (id: TyreId): string => formatRoute({ section: 'tyres', page: 'catalogue', path: [id], query: {} });
 
 /** The type whose page an address asks for; undefined where the site has no such page. */
 export const typeOfRoute = (route: Pick<Route, 'path'>): TyreId | undefined => tyrePage(route.path[0])?.id;
@@ -69,8 +69,9 @@ export const TYRE_CATALOGUE: SectionCatalogue = {
       id,
       href: typeHref(id),
       title: TYRE_NAMES[id],
+      glyph: treadGlyph(id),
       numbers: CARD_ROADS.map(({ surface, road, label }) => ({ label: label(), value: num(surfaceGrip(id, surface, treadTemperature(surface, road)), 2) })),
     })),
-    note: t('Тертя з моделі сайту. Картка відкриває сторінку типу, а поки її немає, ставить ці шини в першу доріжку порівняння.'),
+    note: t('Тертя з моделі сайту. Малюнок протектора показує тип шини, а не чийсь справжній протектор.'),
   }),
 };
