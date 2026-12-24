@@ -20,6 +20,8 @@ import type { DesignerSceneId } from './route.ts';
 export interface Shown {
   design: BrakeDesign;
   donor: BrakeDonor;
+  /** The way of its first stop in the table, m. */
+  tableM: number;
   tyre: TyreId;
   surface: SurfaceId;
   /** The brakes to compare with, and what the page calls them; null while they are the same. */

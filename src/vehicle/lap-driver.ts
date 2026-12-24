@@ -207,6 +207,7 @@ export class LapDriver {
     this.split = new LapSplit(spec.v, road.track.spec.ds, road.track.spec.length);
     this.brakes = brakes;
     this.feel = brakes && new BrakeFeel();
+    this.feel?.know(this.wholePedal, this.askedOfBrakes);
     this.replan();
   }
 
@@ -399,8 +400,8 @@ export class LapDriver {
     if (this.feel) {
       const own = brake > 0 && !visitorGas && !visitorBrake && asked < -COAST;
       const { massKg } = sp;
-      if (own) this.feel.press(this.brakes!.forceAt(brake) / massKg, -road.ax, this.trembles || this.brakes!.trembles, dt);
-      else if (this.feel.release(this.brakes!.forceAt(1) / massKg, sp.brakeDecel * this.tyres * this.pace * this.pace, -road.ax, dt)) this.replan();
+      if (own) this.feel.press(this.brakes!.forceAt(brake) / massKg, this.wholePedal, -road.ax, this.trembles || this.brakes!.trembles, dt);
+      else if (this.feel.release(this.wholePedal, this.askedOfBrakes, -road.ax, dt)) this.replan();
     }
     if (visitorGas || visitorBrake) {
       this.phase = 'visitor';
@@ -428,8 +429,15 @@ export class LapDriver {
 
   /** The share of the plan's braking that the driver still counts on: 1 while the brakes give what is asked. */
   get counted(): number {
-    const full = this.spec.brakeDecel * this.tyres * this.pace * this.pace;
-    return this.feel ? Math.min(1, this.feel.give / full) : 1;
+    return this.feel ? Math.min(1, this.feel.give / this.askedOfBrakes) : 1;
+  }
+
+  /** What the whole pedal gives with the brakes cold, and the most the plan asks of them, m/s². */
+  private get wholePedal(): number {
+    return this.brakes!.forceAt(1) / this.spec.massKg;
+  }
+  private get askedOfBrakes(): number {
+    return this.spec.brakeDecel * this.tyres * this.pace * this.pace;
   }
 
   /**

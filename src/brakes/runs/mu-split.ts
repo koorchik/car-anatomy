@@ -16,7 +16,7 @@
 import { DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams } from '../../suspension/driver.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
-import { S, type M, type N, type Nm, type Rad, type RadS } from '../units.ts';
+import { Kmh, S, type M, type N, type Nm, type Rad, type RadS } from '../units.ts';
 import type { StopHands } from './stop.ts';
 import type { StopMoment } from './stop-record.ts';
 
@@ -37,6 +37,16 @@ export interface HandsParams {
 
 /** The hands of the suspension section's driver, a third of a second late [ours]. @source brakes/split-hands */
 export const DEFAULT_HANDS: Readonly<HandsParams> = Object.freeze({ rate: DEFAULT_DRIVER.steerRateRad as RadS, delayS: S(0.3) });
+
+/**
+ * The strips road cars have been tested on: the speed and the peak grip of each side. The rule sets bounds only (at least
+ * 0.5 on the better side, at least twice the other), NHTSA's are the nominal peaks of wet asphalt and wet epoxy.
+ * @source brakes/split-strips
+ */
+export const TEST_STRIPS = {
+  un: { kmh: Kmh(50), high: 0.8, low: 0.4 },
+  nhtsa: { kmh: Kmh(48), high: 0.85, low: 0.2 },
+} as const;
 
 /** The yaw rate at which the driver feels the car turn [ours]. @source brakes/split-hands */
 const FEELS_RAD_S = Math.PI / 180;

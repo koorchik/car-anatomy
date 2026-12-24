@@ -69,7 +69,7 @@ export function fadeOf(b: LiveBrakesFrame, fade: number, was: boolean): FadeCaus
 export function fadeText(cause: FadeCause, fade: number, counted: number): string {
   const what =
     cause === 'fluid'
-      ? t('Рідина в супорті закипіла: пара стискається замість того, щоб передавати тиск, і педаль провалюється.')
+      ? t('Гальмівна рідина біля коліс закипіла: пара стискається замість того, щоб передавати тиск, і педаль провалюється.')
       : t('Колодки перегрілися й тримають {pct} % того, що холодні за того самого тиску. Педаль тверда, але тиснути на неї треба сильніше.', { pct: num(FADE_STEP * Math.round((100 * (1 - fade)) / FADE_STEP)) });
   return counted < EARLIER ? `${what} ${t('Водієві вже бракує сповільнення: він розраховує на {pct} % від плану й гальмує раніше.', { pct: num(100 * counted) })}` : what;
 }
