@@ -36,7 +36,6 @@ node scripts/nav-walk.ts --url <vite> [розділ…]   # кожен елем�
 node scripts/ux-walk.ts --port <свій> [екран…]    # контракт регіонів на всіх екранах (--url: запущений Vite)
 node scripts/bundle-report.ts [--at <ref>]    # розмір кожного шматка й шляху до сторінок проти бюджету, воркет без кирилиці
 node scripts/first-paint.ts --url <preview>   # повільний канал: коли видно першу картинку, назву, текст і 3D, і CLS
-node scripts/units-codemod.ts <файл…>         # одиниці в тестах після зміни підпису
 node scripts/sources.ts <що завгодно>         # звідки це: авто й поле, файл#символ, документ, процес; coverage, add, fact, state, write
 ```
 
