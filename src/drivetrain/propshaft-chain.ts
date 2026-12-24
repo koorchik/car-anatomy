@@ -28,7 +28,7 @@ export interface ShaftChain {
   /** Unit axis of each shaft in the direction the chain runs: joints.length + 1 of them, the last the pinion's. */
   axes: Vec3[];
   /** Bend of each joint, rad. */
-  angles: number[];
+  angles: Radians[];
   /** Each shaft's zero angle: a direction across its axis, as near to straight up as the axis allows. */
   refs: Vec3[];
   /** Middle of the centre bearing, the first of two in a three-piece shaft; null without one. */
@@ -74,7 +74,7 @@ export function shaftChain(points: readonly Vec3[], def: Pick<PropshaftDef, 'ujo
 
 /** What the 3D sets each frame: each shaft's angle about its axis from its ref, rad, and each joint's cross by its two arms. */
 export interface ChainPose {
-  angles: number[];
+  angles: Radians[];
   crosses: Array<[Vec3, Vec3]>;
 }
 

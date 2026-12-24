@@ -113,7 +113,7 @@ export interface GearedPower {
   radiusM: Metres;
   byFront: boolean;
   /** Mass at the tyres in each gear, with the engine and without it, and with nothing that the drive turns, kg. */
-  masses: { locked: readonly number[]; down: readonly number[]; body: Kilograms };
+  masses: { locked: readonly Kilograms[]; down: readonly Kilograms[]; body: Kilograms };
   powerShift: boolean;
   /** How long each upshift leaves the car without drive, s (shift-break.ts). */
   breaks: readonly Seconds[];

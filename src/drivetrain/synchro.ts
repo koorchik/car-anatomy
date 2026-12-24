@@ -380,8 +380,8 @@ export class DriverSynchro {
   readonly sound: GearSound = { crunchHz: Hertz(0), clunkJ: Joules(0) };
 
   /** The sleeve force for this step while the sleeve is pushed in and the gear does not hold yet. */
-  step(def: SynchroDef, nominalN: Newtons, slip: number, dt: Seconds): Newtons {
-    this.lastSlip = slip as RadPerS;
+  step(def: SynchroDef, nominalN: Newtons, slip: RadPerS, dt: Seconds): Newtons {
+    this.lastSlip = slip;
     if (this.phase === 'free') {
       this.phase = 'blocking';
       this.blockedS = 0 as Seconds;
@@ -404,7 +404,7 @@ export class DriverSynchro {
       this.release();
       return -1 as Newtons;
     }
-    this.sound.crunchHz = crunchHz(def, slip as RadPerS);
+    this.sound.crunchHz = crunchHz(def, slip);
     return (CRUNCH_SHARE * force) as Newtons;
   }
 

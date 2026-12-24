@@ -13,7 +13,7 @@
 // speedRatio() gives a speed's own ratio, the figure makers publish. The case, the differential and the halfshaft
 // stubs are placed by transaxleFrame(), shared by the 3D and by the car (where the inner joints sit).
 
-import { Degrees, KilogramSquareMetres, Millimetres, RAD_PER_DEG } from '../../shared/units.ts';
+import { Degrees, KilogramSquareMetres, Millimetres, RAD_PER_DEG, Radians } from '../../shared/units.ts';
 import { centreDistance, gearGeometry, helixForCentre } from '../gear-geometry.ts';
 import type { Gearbox, StateInfo } from '../topology.ts';
 import type { AxisDef, ElementDef, GearboxSpec, GearDef, GearState, MemberDef, MeshDef, SleevePlace } from '../spec.ts';
@@ -139,16 +139,16 @@ export const PINION = 'final-pinion';
 export const RING = 'final-ring';
 
 /** Pitch cone angles of a bevel pair with crossing axes at 90°, rad: δ_pinion = atan(z_p/z_c). */
-export function bevelCones(pinion: number, crown: number): { pinion: number; crown: number } {
+export function bevelCones(pinion: number, crown: number): { pinion: Radians; crown: Radians } {
   const d = Math.atan(pinion / crown);
-  return { pinion: d, crown: Math.PI / 2 - d };
+  return { pinion: Radians(d), crown: Radians(Math.PI / 2 - d) };
 }
 
 /** Outer pitch radii and the outer cone distance of a bevel pair, mm. */
-export function bevelSizes(module: Millimetres, pinion: number, crown: number): { rPinion: Millimetres; rCrown: Millimetres; cone: number } {
+export function bevelSizes(module: Millimetres, pinion: number, crown: number): { rPinion: Millimetres; rCrown: Millimetres; cone: Millimetres } {
   const rPinion = (module * pinion) / 2;
   const rCrown = (module * crown) / 2;
-  return { rPinion: Millimetres(rPinion), rCrown: Millimetres(rCrown), cone: Math.hypot(rPinion, rCrown) };
+  return { rPinion: Millimetres(rPinion), rCrown: Millimetres(rCrown), cone: Millimetres(Math.hypot(rPinion, rCrown)) };
 }
 
 /** Expands a transaxle description into the core's GearboxSpec. Throws on a description that cannot be built. */

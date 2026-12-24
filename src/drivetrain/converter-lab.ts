@@ -21,7 +21,7 @@
 // slip. Scripts, tests and the main thread: it derives (topology.ts).
 
 import { brakeTorque, holdCharge, leakCharge, mapValue, peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { type CrankNm, CrankRadPerS, CrankRpm, type NewtonMetres, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
+import { type CrankNm, CrankRadPerS, CrankRpm, type NewtonMetres, type RadPerS, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import { automaticCore, withPlanetaryFriction, WHEELS, type AutomaticLoad } from './automatic.ts';
 import { converterDamper, couplingPoint, lockupClutch, stallSpeed, TURBINE_INERTIA } from './converter.ts';
 import { LockupControl } from './control/lockup.ts';
@@ -189,7 +189,7 @@ export function runConverterLab(input: LabInput): ConverterLabRun {
     const wc = s.memberSpeed(crank);
     const engineNm = labEngineTorque(map, CrankRadPerS(wc), pedal);
     s.memberTorque[crank] = engineNm;
-    const slip = s.memberSpeed(pump) - s.memberSpeed(turbine);
+    const slip = (s.memberSpeed(pump) - s.memberSpeed(turbine)) as RadPerS;
     s.command[lockup] = control.step(LAB_STEP_S, t >= phases.lockup, slip);
     if (i % every === 0 && frame < frames) {
       const c = s.converter;

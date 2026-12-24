@@ -8,7 +8,7 @@ import { SequentialControl, type SeqPhase, type SequentialSpec } from '../drivet
 import { DrivetrainSolver } from '../drivetrain/solver.ts';
 import type { CrankInput, EngineRequest, LoadCommand } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
-import type { Joules, KilogramSquareMetres, Metres, MetresPerS, Radians, Seconds, WheelNm, WheelRadPerS } from '../shared/units.ts';
+import type { Joules, KilogramSquareMetres, Metres, MetresPerS, Radians, RadPerS, Seconds, WheelNm, WheelRadPerS } from '../shared/units.ts';
 import { GearedLoad, type GearedReadings, type GearedSnapshot, type GearedSpec } from './geared-load.ts';
 import { roadLoadN, type RoadLoadCoeffs } from './road-load.ts';
 
@@ -39,7 +39,7 @@ export type BikeSnapshot = GearedSnapshot<'bike'>;
 export interface DogKnock {
   t: Seconds;
   gear: string;
-  slip: number;
+  slip: RadPerS;
   energyJ: Joules;
 }
 
@@ -108,7 +108,7 @@ export class BikeLoad extends GearedLoad<BikeLoadSpec, BikeReadings> {
     for (const e of s.events) {
       if (e.kind !== 'knock') continue;
       const d = this.spec.control.detents.find((x) => x.dog === e.element);
-      this.knocks.push({ t: this.time, gear: d?.name ?? '?', slip: Math.abs(this.slipBefore[e.element]!), energyJ: e.energyJ });
+      this.knocks.push({ t: this.time, gear: d?.name ?? '?', slip: Math.abs(this.slipBefore[e.element]!) as RadPerS, energyJ: e.energyJ });
     }
     s.events = [];
   }

@@ -126,10 +126,10 @@ export interface CvtSpec {
   /** The engine's torque map: the throttle that gives a torque. */
   map: EngineTorqueMap;
   /** Full-load torque of the engine, N·m, at evenly spaced speeds from idleOmega to limitOmega. */
-  fullLoadNm: number[];
+  fullLoadNm: CrankNm[];
   /** The eco line: power, W, and engine speed, rad/s, rising together. */
   lineW: Watts[];
-  lineOmega: number[];
+  lineOmega: CrankRadPerS[];
   powerW: Watts;
   /** Road speed from which the converter is locked, m/s. */
   lockupSpeed: MetresPerS;
@@ -181,11 +181,11 @@ export class CvtControl {
   ecoOmega(pedal: number): CrankRadPerS {
     const { lineW, lineOmega } = this.spec;
     const p = pedal * this.spec.powerW;
-    if (p <= lineW[0]!) return lineOmega[0]! as CrankRadPerS;
+    if (p <= lineW[0]!) return lineOmega[0]!;
     for (let k = 1; k < lineW.length; k++) {
       if (p <= lineW[k]!) return (lineOmega[k - 1]! + ((lineOmega[k]! - lineOmega[k - 1]!) * (p - lineW[k - 1]!)) / (lineW[k]! - lineW[k - 1]!)) as CrankRadPerS;
     }
-    return lineOmega[lineOmega.length - 1]! as CrankRadPerS;
+    return lineOmega[lineOmega.length - 1]!;
   }
 
   /**

@@ -20,7 +20,7 @@ import {
 export interface LapTraceSpec {
   kind: 'lap-trace';
   /** Engine's own inertia, kg·m², for the controller's gains. */
-  engineInertia: number;
+  engineInertia: KilogramSquareMetres;
   idleRpm: CrankRpm;
   limitRpm: CrankRpm;
   /** Most torque the car puts on the crank through the clutch, either way, N·m. */
@@ -161,7 +161,7 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
     if (!this.holding) this.regulator.reset();
     this.holding = true;
     const rate = this.since <= MAX_EXTRAPOLATION_S ? this.rate : 0;
-    this.torque = this.regulator.step(input.omega, this.setpoint as CrankRadPerS, rate as RadPerS2, input.engineNm, s.engineInertia as KilogramSquareMetres, (-s.clutchNm) as CrankNm, s.clutchNm, 0, 0, dt);
+    this.torque = this.regulator.step(input.omega, this.setpoint as CrankRadPerS, rate as RadPerS2, input.engineNm, s.engineInertia, (-s.clutchNm) as CrankNm, s.clutchNm, 0, 0, dt);
     return { torqueNm: this.torque as CrankNm, dTorque: 0 as NewtonMetreSecondsPerRad };
   }
 

@@ -6,7 +6,7 @@
 import { CvtControl, type CvtMode, type CvtSpec } from '../drivetrain/control/cvt.ts';
 import type { CrankInput, EngineRequest, LoadCommand } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
-import { RPM_PER_RAD_S, type Seconds } from '../shared/units.ts';
+import { type CrankRpm, RPM_PER_RAD_S, type Seconds } from '../shared/units.ts';
 import { carCommand, carCrankEnd, GearedLoad, pedalShare, straightCar, type CarCommand, type GearedReadings, type GearedSnapshot, type StraightCarSpec } from './geared-load.ts';
 import type { LongitudinalChassis } from './longitudinal.ts';
 import type { VehicleStep } from './vehicle-step.ts';
@@ -27,7 +27,7 @@ export interface CvtReadings extends GearedReadings<'cvt'> {
   /** At the end: the pulley ratio, the overall ratio of the box and the engine's target, rpm. */
   ratio: number;
   overall: number;
-  targetRpm: number;
+  targetRpm: CrankRpm;
 }
 
 export type CvtSnapshot = GearedSnapshot<'cvt'>;
@@ -48,9 +48,9 @@ export class CvtLoad extends GearedLoad<CvtLoadSpec, CvtReadings> {
     vehicle.solver.ratio[spec.control.variator] = spec.control.ratioLow;
   }
 
-  protected move(input: CrankInput, dt: number): void {
+  protected move(input: CrankInput, dt: Seconds): void {
     this.control.pedal = input.pedal;
-    this.control.run(this.vehicle.solver, this.vehicle.bus, input, dt as Seconds);
+    this.control.run(this.vehicle.solver, this.vehicle.bus, input, dt);
     this.vehicle.step(dt);
   }
 
@@ -75,7 +75,7 @@ export class CvtLoad extends GearedLoad<CvtLoadSpec, CvtReadings> {
     const { samples, seconds, crankNm } = this.mean();
     return {
       kind: 'cvt', samples, seconds, speed: this.chassis.v, distance: this.chassis.x,
-      ratio: c.ratio(s), overall: c.overall(s), targetRpm: c.targetOmega * RPM_PER_RAD_S, crankNm,
+      ratio: c.ratio(s), overall: c.overall(s), targetRpm: (c.targetOmega * RPM_PER_RAD_S) as CrankRpm, crankNm,
     };
   }
 

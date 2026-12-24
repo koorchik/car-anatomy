@@ -20,7 +20,7 @@
 // RattleSpec is built once on the main thread (car-load.ts); GearRattle runs on the audio thread from the solver's
 // speeds after each step, and in the labs. No DOM, no text.
 
-import { Millimetres, NewtonMetres, type RadPerS, type Seconds } from '../shared/units.ts';
+import { type KilogramSquareMetres, Millimetres, NewtonMetres, Radians, type RadPerS, type Seconds } from '../shared/units.ts';
 import { LOCKED, type DrivetrainSolver } from './solver.ts';
 import { elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
 import type { Gearbox } from './topology.ts';
@@ -58,9 +58,9 @@ export interface RattleSpec {
   shaft: number[];
   element: number[];
   /** Polar inertia of the gear, kg·m². */
-  inertia: number[];
+  inertia: KilogramSquareMetres[];
   /** Half the backlash as an angle of the gear, rad. */
-  gap: number[];
+  gap: Radians[];
 }
 
 /**
@@ -85,7 +85,7 @@ export function rattleSpec(box: Gearbox, core: DrivetrainCore): RattleSpec {
       spec.shaft.push(memberIndex(core, shaft));
       spec.element.push(elementIndex(core, e.id));
       spec.inertia.push(inertia.get(loose)!);
-      spec.gap.push(RATTLE_BACKLASH_MM / cos / radius / 2);
+      spec.gap.push(Radians(RATTLE_BACKLASH_MM / cos / radius / 2));
       spec.count++;
     }
   }

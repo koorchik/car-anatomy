@@ -57,7 +57,7 @@ export interface ShuntRun {
   /** How far the propshaft's rubber coupling is wound up, degrees; empty without one. */
   couplingDeg: Degrees[];
   /** Times of the backlash's knocks after the foot went down, s, and their energy together, J. */
-  knocks: number[];
+  knocks: Seconds[];
   knockJ: Joules;
   /**
    * Energy of the first clunk alone, J: the knocks within CLUNK_S of the first, as the propshaft's and the halfshafts'
@@ -179,7 +179,7 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
     sim.step(Seconds(dt));
     const t = (i + 1) * dt;
     if (solver.lashHits > 0) {
-      run.knocks.push(t);
+      run.knocks.push(Seconds(t));
       run.knockJ = Joules(run.knockJ + solver.lashEnergy);
       if (t - run.knocks[0]! <= CLUNK_S) run.clunkJ = Joules(run.clunkJ + solver.lashEnergy);
       solver.lashHits = 0;

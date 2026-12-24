@@ -125,7 +125,7 @@ export abstract class GearedLoad<S extends GearedSpec, R extends AnyLoadReadings
   }
 
   /** The vehicle's own part of a step; until it is over `crankSpeed` is still the one of the step before. */
-  protected abstract move(input: CrankInput, dt: number): void;
+  protected abstract move(input: CrankInput, dt: Seconds): void;
   abstract engineRequest(): EngineRequest | null;
   abstract command(cmd: LoadCommand): void;
   abstract readings(): R;

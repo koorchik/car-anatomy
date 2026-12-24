@@ -35,7 +35,7 @@
 import type { CrankInput } from '../../engine/load.ts';
 import {
   type CrankNm, type CrankRpm, G, type Kilograms, type KilogramSquareMetres, KmPerH, type Metres, type MetresPerS, type NewtonMetres, type Newtons,
-  RAD_S_PER_RPM, type Radians, Rpm, Seconds, type WheelNm,
+  RAD_S_PER_RPM, type Radians, type RadPerS, Rpm, Seconds, type WheelNm,
 } from '../../shared/units.ts';
 import { WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { stribeckMu } from '../elements.ts';
@@ -437,7 +437,7 @@ export class AutomaticControl {
     const driving = this.selector === 'D' || this.selector === 'M';
     const forward = this.gear >= 0 && this.gear < this.G;
     this.lockupOn = driving && forward && input.state === 'running' && (this.lockupHold || (this.gear >= LOCKUP_GEAR && v * 3.6 > LOCKUP_KMH));
-    const slip = s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine);
+    const slip = (s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine)) as RadPerS;
     if (this.lockupOn && (this.lockupHold || (this.heldLockup && this.phase !== 'engaged'))) s.command[sp.lockup] = 1;
     else s.command[sp.lockup] = this.lockupControl.step(dt, this.lockupOn, slip);
 

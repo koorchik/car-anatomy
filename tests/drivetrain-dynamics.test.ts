@@ -693,10 +693,10 @@ describe('8. the synchroniser', () => {
     it('the driver pushes harder only once the lever has stood longer than an ordinary synchronisation', () => {
       // With the clutch open the cone matches the speeds within a reaction time: that shift runs at the nominal force.
       const driver = new DriverSynchro();
-      expect(driver.step(ESTIMATED_SYNCHRO, Newtons(600), 50, Seconds(0.1))).toBe(600);
-      expect(driver.step(ESTIMATED_SYNCHRO, Newtons(600), 50, Seconds(0.1))).toBe(600);
-      for (let i = 0; i < 5; i++) driver.step(ESTIMATED_SYNCHRO, Newtons(600), 50, Seconds(0.1));
-      expect(driver.step(ESTIMATED_SYNCHRO, Newtons(600), 50, Seconds(0.1))).toBeGreaterThan(900);
+      expect(driver.step(ESTIMATED_SYNCHRO, Newtons(600), RadPerS(50), Seconds(0.1))).toBe(600);
+      expect(driver.step(ESTIMATED_SYNCHRO, Newtons(600), RadPerS(50), Seconds(0.1))).toBe(600);
+      for (let i = 0; i < 5; i++) driver.step(ESTIMATED_SYNCHRO, Newtons(600), RadPerS(50), Seconds(0.1));
+      expect(driver.step(ESTIMATED_SYNCHRO, Newtons(600), RadPerS(50), Seconds(0.1))).toBeGreaterThan(900);
     });
 
     it('a downshift without a blip crunches, and the driver gives up to neutral', () => {

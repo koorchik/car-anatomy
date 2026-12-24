@@ -25,7 +25,7 @@
 
 import type { CrankInput } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
-import { type CrankRadPerS, type CrankRpm, type KilogramSquareMetres, type Newtons, RAD_S_PER_RPM, Seconds, type WheelNm } from '../../shared/units.ts';
+import { type CrankRadPerS, type CrankRpm, type KilogramSquareMetres, type Newtons, RAD_S_PER_RPM, type RadPerS, Seconds, type WheelNm } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { pedalClamp, stribeckMu } from '../elements.ts';
@@ -273,7 +273,7 @@ export class ManualControl {
       sync.locked(s.core.elements.slipInertia[e]! as KilogramSquareMetres);
       return;
     }
-    const force = sync.step(gear.synchro, this.spec.sleeveN, s.slip[e]!, dt as Seconds);
+    const force = sync.step(gear.synchro, this.spec.sleeveN, s.slip[e]! as RadPerS, dt as Seconds);
     if (force >= 0) {
       s.command[e] = force;
       return;

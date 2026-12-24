@@ -134,9 +134,9 @@ export const parkingShare = (speed: MetresPerS, throttle: number, lead: number):
   falling(Math.abs(speed), PARKING_SPEED) * falling(throttle, PARKING_PEDAL) * Math.min(1, lead / PARKING_LEAD);
 
 /** The slip between the shafts, front less rear, rad/s, without the part the turn itself makes at the rear shaft's speed. */
-export function couplingSlip(slip: number, rear: RadPerS, lead: number): RadPerS {
+export function couplingSlip(slip: RadPerS, rear: RadPerS, lead: number): RadPerS {
   const turn = lead * rear;
-  return slip * turn <= 0 ? slip as RadPerS : (Math.sign(slip) * Math.max(0, Math.abs(slip) - Math.abs(turn))) as RadPerS;
+  return slip * turn <= 0 ? slip : (Math.sign(slip) * Math.max(0, Math.abs(slip) - Math.abs(turn))) as RadPerS;
 }
 
 /**
@@ -145,7 +145,7 @@ export function couplingSlip(slip: number, rear: RadPerS, lead: number): RadPerS
  * the pedal's does.
  * @source drivetrains/haldex
  */
-export function couplingTarget({ maxNm, control }: Pick<CouplingDef, 'maxNm' | 'control'>, slip: number, throttle: number, parking = 0, mode: CouplingMode | null = null): NewtonMetres {
+export function couplingTarget({ maxNm, control }: Pick<CouplingDef, 'maxNm' | 'control'>, slip: RadPerS | 0, throttle: number, parking = 0, mode: CouplingMode | null = null): NewtonMetres {
   const fromSlip = maxNm * Math.min(1, Math.abs(slip) / COUPLING_FULL_SLIP);
   const eased = (share: number): number => maxNm * (share - parking * Math.max(0, share - PARKING_CLAMP));
   const kept = mode && mode.preloadNm > 0 ? eased(Math.min(1, mode.preloadNm / maxNm)) : 0;
@@ -227,7 +227,7 @@ export class CouplingControl {
    */
   step(solver: DrivetrainSolver, h: Seconds, throttle = 0, brake = 0, speed = 0, steerRad = 0): void {
     let rear = solver.memberSpeed(this.rear);
-    let slip = solver.memberSpeed(this.front) - rear;
+    let slip = (solver.memberSpeed(this.front) - rear) as RadPerS;
     const { taper, openOnBrake, maxNm, lagS } = this.def;
     const open = openOnBrake === true && brake > BRAKE_ON;
     const { cut } = this;
@@ -235,7 +235,7 @@ export class CouplingControl {
     if (cut) {
       // How far the shaft behind the coupling lags its own wheels, at the shaft: with the dog in, nothing.
       behind = (-cut.ratio * (solver.memberSpeed(cut.inner) - solver.memberSpeed(cut.outer))) / 2;
-      slip -= cut.hung * behind;
+      slip = (slip - cut.hung * behind) as RadPerS;
       if (cut.hung === 1) rear = (rear + behind) as RadPerS;
     }
     const lead = steerLead(steerRad as Radians);

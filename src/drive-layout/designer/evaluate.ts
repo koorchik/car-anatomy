@@ -456,7 +456,7 @@ function windupOf(car: DesignCar, parts: LinkParts | null): Windup {
   const at = (slip: number): TurnBalance => {
     const turn = tightTurn(turning, 1, R, v, alike * (1 + slip));
     const lead = steerLead(turn.steerRad);
-    const apart = slip * rearRad;
+    const apart = RadPerS(slip * rearRad);
     const link =
       device.kind === 'coupling' ? (letsGo(device, CREEP_PEDAL) ? 0 : 1) * couplingTarget(device, couplingSlip(apart, RadPerS(rearRad), lead), CREEP_PEDAL, parkingShare(v, CREEP_PEDAL, lead)) : device.kind === 'viscous' ? device.nmPerRadS * Math.abs(apart) : 0;
     return { tyresNm: NewtonMetres(way * windupTorque(NewtonMetres(shaft(turn.frontN, front)), NewtonMetres(shaft(turn.rearN, rear)), centre.frontShare)), holdsNm: NewtonMetres(link + (centre.clutchNm ?? 0)) };
@@ -593,7 +593,7 @@ function cruiseOf(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, p
     holdsN = () => Newtons(Math.min(share * roadN, (2 * twin.maxNm) / radiusM));
   } else if (device.kind === 'coupling') {
     const k = gain(parts, hung) * (device.taper ? taperShare(device.taper, MetresPerS(v)) : 1);
-    holdsN = (slip, pedal) => Newtons((letsGo(device, pedal) ? 0 : k * couplingTarget(device, (slip * v * ratio) / radiusM, pedal)));
+    holdsN = (slip, pedal) => Newtons((letsGo(device, pedal) ? 0 : k * couplingTarget(device, RadPerS((slip * v * ratio) / radiusM), pedal)));
   } else return null;
   return cruiseLoss({ v: MetresPerS(v), roadN, tyre: car.tyre, loadN: [Newtons(loadOf(d.primary)), Newtons(loadOf(hung))], lead, fullN: gearedForceN(power, gear, fullLoadTorque(power.map, CrankRadPerS(omega)), RadPerS(omega)), holdsN });
 }

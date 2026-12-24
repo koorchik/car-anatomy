@@ -204,7 +204,7 @@ export interface RunOptions {
 }
 
 /** Masses of the quasi-static model per gear: everything locked, everything but the engine, and the body alone. */
-export function runMasses(cd: CarDrive): { locked: number[]; down: number[]; body: Kilograms } {
+export function runMasses(cd: CarDrive): { locked: Kilograms[]; down: Kilograms[]; body: Kilograms } {
   const core = modalCore(cd);
   const undriven = [FL, FR, RL, RR].filter((i) => !cd.driven.includes(i));
   return {

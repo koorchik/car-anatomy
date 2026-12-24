@@ -251,8 +251,8 @@ describe('18. four-wheel drive', () => {
       expect(c.capacity / 800, `h ${h}`).toBeCloseTo(1 - Math.exp(-1), 2);
     }
     const slip = { maxNm: NewtonMetres(800), control: 'slip' } as const;
-    expect(couplingTarget(slip, COUPLING_FULL_SLIP / 2, 1)).toBeCloseTo(400, 9);
-    expect(couplingTarget(slip, -3 * COUPLING_FULL_SLIP, 0)).toBe(800);
+    expect(couplingTarget(slip, RadPerS(COUPLING_FULL_SLIP / 2), 1)).toBeCloseTo(400, 9);
+    expect(couplingTarget(slip, RadPerS(-3 * COUPLING_FULL_SLIP), 0)).toBe(800);
   });
 
   it('a Haldex-type coupling, front axle on ice, the car held: the front spins first, the rear joins with the lag, carrying what the coupling holds', () => {
@@ -297,7 +297,7 @@ describe('18. four-wheel drive', () => {
       const lead = steerLead(Radians((steerDeg * Math.PI) / 180));
       const rear = (4 * speed) / 0.33;
       // The rolling front axle runs ahead by the turn's own lead, a spinning one by `spin` rad/s besides.
-      return couplingTarget(car, couplingSlip(lead * rear + spin, RadPerS(rear), lead), throttle, parkingShare(MetresPerS(speed), throttle, lead));
+      return couplingTarget(car, couplingSlip(RadPerS(lead * rear + spin), RadPerS(rear), lead), throttle, parkingShare(MetresPerS(speed), throttle, lead));
     };
     // At 8 km/h with the wheels at 23° and a light pedal: well under what the pedal alone would ask for.
     expect(asks(2.2, 0.2, 23)).toBeLessThan(0.35 * asks(2.2, 0.2, 0));

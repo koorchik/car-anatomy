@@ -28,7 +28,7 @@ const LAYOUT_KEYS = ['donor', 'driven', 'cls', 'primary', 'dogEngaged', 'centreD
 const KEPT = 64;
 
 /** An engine's power with the mass that turns with it in each gear, over the car's own, kg. */
-type Layout = Omit<GearedPower, 'masses'> & { spinning: { locked: number[]; down: number[]; body: Kilograms }; frontLoss: number; rearLoss: number };
+type Layout = Omit<GearedPower, 'masses'> & { spinning: { locked: Kilograms[]; down: Kilograms[]; body: Kilograms }; frontLoss: number; rearLoss: number };
 const layouts = new Map<string, Layout>();
 
 function layoutOf(d: DrivelineDesign, donor: GearedDonor): Layout {
@@ -40,7 +40,7 @@ function layoutOf(d: DrivelineDesign, donor: GearedDonor): Layout {
   const awd = 'awd' in drive ? drive : null;
   const one = 'awd' in drive ? null : drive;
   const masses = awd ? awdRunMasses(awd) : runMasses(one!);
-  const over = (list: readonly number[]): number[] => list.map((kg) => kg - drivingMassKg(donor.car));
+  const over = (list: readonly number[]): Kilograms[] => list.map((kg) => Kilograms(kg - drivingMassKg(donor.car)));
   const first = drive.gears[0]!;
   const layout: Layout = {
     kind: 'engine',
@@ -69,7 +69,7 @@ export function gearedPower(d: DrivelineDesign, donor: GearedDonor, massKg: Kilo
   return {
     ...layout,
     outsideEfficiency: frontShare * frontLoss + (1 - frontShare) * rearLoss,
-    masses: { locked: spinning.locked.map((kg) => massKg + kg), down: spinning.down.map((kg) => massKg + kg), body: Kilograms(massKg + spinning.body) },
+    masses: { locked: spinning.locked.map((kg) => Kilograms(massKg + kg)), down: spinning.down.map((kg) => Kilograms(massKg + kg)), body: Kilograms(massKg + spinning.body) },
   };
 }
 

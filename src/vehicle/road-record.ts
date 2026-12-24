@@ -96,7 +96,7 @@ export interface RoadRecord {
   /** The front and the rear axle ahead of the centre of mass, m: under them the road events come at distance + axleX. */
   axleX: readonly [Metres, Metres];
   /** Each wheel's rolling radius, m. */
-  radius: readonly number[];
+  radius: readonly Metres[];
   /** When and where a car that was moving stopped, from the start of the run; null: it did not. */
   stop: { t: Seconds; distance: Metres } | null;
   /** The car went over, and the record ends there. */

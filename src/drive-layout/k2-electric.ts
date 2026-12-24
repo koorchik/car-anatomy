@@ -66,7 +66,7 @@ export class ElectricK2Run {
   /** `stepS` asks for a step of its own, taken even past the drivetrain's stable one: the convergence test. */
   constructor(drive: ElectricDrive, chassis: Chassis, protocol: ElectricLaunch, stepS?: Seconds) {
     this.protocol = protocol;
-    this.chassis = new RoadChassis({ chassis: chassisCore(chassis), tyre: drive.tyre, radius: Array.from(drive.radius) });
+    this.chassis = new RoadChassis({ chassis: chassisCore(chassis), tyre: drive.tyre, radius: Array.from(drive.radius) as Metres[] });
     this.chassis.surfaceMu.set(protocol.surfaceMu);
     this.vehicle = electricVehicle(drive, this.chassis, this.chassis.bus);
     this.control = new MotorControl(drive.control);

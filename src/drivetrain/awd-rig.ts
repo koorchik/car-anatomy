@@ -187,7 +187,7 @@ export function iceLimitGrade(ad: AwdDrive, mode: CentreMode, share: (surface: S
 }
 
 /** The steady force at the four tyres at full load in first at the held engine speed, high and low range, N. */
-export function rangeForces(ad: AwdDrive, rpm = AWD_RIG_RPM): { high: number; low: number | null } {
+export function rangeForces(ad: AwdDrive, rpm = AWD_RIG_RPM): { high: Newtons; low: Newtons | null } {
   const first = ad.gears[0]!;
   const v = (range: Range) => ((rpm * RAD_S_PER_RPM) / overallRatio(ad, first.name, range)) * primaryRadius(ad);
   return {
@@ -537,7 +537,7 @@ export class AwdRig {
     const { roadLoad } = chassis.spec;
     // How far the car goes for a radian of the crank, m.
     const reach = bus.rEff[primaryAxle(this.ad.centre) === 'front' ? FL : RL]! / overallRatio(this.ad, this.gear, this.rangeValue);
-    return handOverNm(inputNm as NewtonMetres, (roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach) as NewtonMetres, solver.slip[clutch]!, this.rpm * RAD_S_PER_RPM, (roadLoad.massKg * reach * reach) as KilogramSquareMetres);
+    return handOverNm(inputNm as NewtonMetres, (roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach) as NewtonMetres, solver.slip[clutch]! as RadPerS, (this.rpm * RAD_S_PER_RPM) as RadPerS, (roadLoad.massKg * reach * reach) as KilogramSquareMetres);
   }
 
   /** The engine's torque through its clutch, N·m: its mean once the clutch is closed. */

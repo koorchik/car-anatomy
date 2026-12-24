@@ -39,7 +39,7 @@ import { carryingBrakes, knownSpec } from './brakes.ts';
 import { factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { driveProblem } from './routes.ts';
 import { atPressures, evaluateSteps, type CarPerformance } from './evaluate.ts';
-import { CrankRpm } from '../shared/units.ts';
+import { CrankRpm, type Metres } from '../shared/units.ts';
 
 /** A build on the road, whichever axles it drives (`'awd' in cd`). */
 export interface DriveBuild<D extends CarDrive | AwdDrive = CarDrive | AwdDrive> {
@@ -107,7 +107,7 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   const spec: VehicleLoadSpec = withModes({
     ...base0,
     ...(brakes ? { control: { ...base0.control, brakeNm: brakeTorques(cd, forceShare(brakes, { front: M(cd.radius[FL]!), rear: M(cd.radius[RL]!) })) } } : {}),
-    chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: refitted(onChassis(stock, madeSizes(chassis.spec)), chassis.spec), radius: Array.from(cd.radius) } },
+    chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: refitted(onChassis(stock, madeSizes(chassis.spec)), chassis.spec), radius: Array.from(cd.radius) as Metres[] } },
     launch: launchSpecOf(cd, base0, shifts),
   }, driveModesOfBox(boxOf(perf))?.modes);
   return { build: perf.build, perf, engine: perf.engine.engine, map: cd.map, cd, spec };

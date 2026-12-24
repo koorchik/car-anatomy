@@ -63,7 +63,7 @@ export interface ThsSpec {
   maxOmega: CrankRadPerS;
   /** The engine's operating line: power, W, against the speed it runs at for it, rad/s, rising. */
   lineW: Watts[];
-  lineOmega: number[];
+  lineOmega: CrankRadPerS[];
   /** The system's power, W, and the most torque it gives at the output, N·m (MG2 and the engine's share). */
   systemW: Watts;
   maxOutputNm: NewtonMetres;
@@ -190,11 +190,11 @@ export class ThsControl {
   /** The speed on the operating line for this engine power, rad/s. */
   lineOmegaFor(powerW: Watts): CrankRadPerS {
     const { lineW, lineOmega } = this.spec;
-    if (powerW <= lineW[0]!) return lineOmega[0]! as CrankRadPerS;
+    if (powerW <= lineW[0]!) return lineOmega[0]!;
     for (let i = 1; i < lineW.length; i++) {
       if (powerW <= lineW[i]!) return (lineOmega[i - 1]! + ((lineOmega[i]! - lineOmega[i - 1]!) * (powerW - lineW[i - 1]!)) / (lineW[i]! - lineW[i - 1]!)) as CrankRadPerS;
     }
-    return lineOmega[lineOmega.length - 1]! as CrankRadPerS;
+    return lineOmega[lineOmega.length - 1]!;
   }
 
   /** Sets both motors' member torques, the wheels' brakes and the engine request for the coming step. */

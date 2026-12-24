@@ -4,7 +4,7 @@
 // a proportional and an integral term on the slip error, after a fill ramp [estimates of the gains and the target].
 
 import type { State } from '../../shared/state.ts';
-import { Rpm, RPM_PER_RAD_S, type Seconds } from '../../shared/units.ts';
+import { type RadPerS, Rpm, RPM_PER_RAD_S, type Seconds } from '../../shared/units.ts';
 
 
 /** Slip the controller holds, rpm [estimate inside the gearbox plan's 30–60]. @source gearboxes/lockup-clutch */
@@ -24,7 +24,7 @@ export class LockupControl {
   private filled = 0;
 
   /** The clamp share for this step: 0 while not asked; `slip` is pump minus turbine speed, rad/s. */
-  step(h: Seconds, on: boolean, slip: number): number {
+  step(h: Seconds, on: boolean, slip: RadPerS): number {
     if (!on) {
       this.integral = 0;
       this.filled = 0;

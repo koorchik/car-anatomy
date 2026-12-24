@@ -38,7 +38,7 @@ export interface RoadSpec {
   /** The tyre on every wheel, as the drivetrain's (CarDrive.tyre), or one on each axle (car-tyre.ts, onChassis). */
   tyre: Tyre | AxleTyres;
   /** Each wheel's rolling radius, m, FL, FR, RL, RR: the drivetrain's, so the gears give the gearbox pages' speeds. */
-  radius: number[];
+  radius: Metres[];
   /** The circuit's centre line the driver follows (stage C6b); absent: the straight along x. */
   track?: TrackPathSpec;
   /** A circle the middle of the rear axle is driven round, turning left, m: the car stands on it at the plane's origin,

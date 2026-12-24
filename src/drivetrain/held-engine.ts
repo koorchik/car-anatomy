@@ -4,7 +4,7 @@
 // below. So the foot eases over the last of the slip, from the pedal's torque to about what the road asks at that speed,
 // and the car settles into it. No DOM, no text.
 
-import type { KilogramSquareMetres, NewtonMetres } from '../shared/units.ts';
+import type { KilogramSquareMetres, NewtonMetres, RadPerS } from '../shared/units.ts';
 
 /**
  * The surplus of torque fades with this time constant, s, longer the harder the car was pulling, for the driveline to unwind with it [illustration].
@@ -27,7 +27,7 @@ const HAND_OVER_MARGIN = 1.15;
  * `roadNm` at the crank. `slip` and the engine's speed `held` are in rad/s, `carInertia` is the car's mass as the crank
  * feels it through the gear, kg·m². A pedal below the road's demand stays as it is.
  */
-export function handOverNm(inputNm: NewtonMetres, roadNm: NewtonMetres, slip: number, held: number, carInertia: KilogramSquareMetres): NewtonMetres {
+export function handOverNm(inputNm: NewtonMetres, roadNm: NewtonMetres, slip: RadPerS, held: RadPerS, carInertia: KilogramSquareMetres): NewtonMetres {
   const calm = HAND_OVER_MARGIN * Math.abs(roadNm);
   if (calm >= inputNm) return inputNm;
   const from = Math.min(HAND_OVER_SHARE * held, (HAND_OVER_S * (inputNm - calm)) / carInertia);

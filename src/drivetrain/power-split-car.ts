@@ -95,7 +95,7 @@ export function powerSplitDriveOf(records: PowerSplitRecords): PowerSplitDrive {
  * full-load torque; past that share at `max`, the full load there. Powers rise with the speeds.
  * @source gearboxes/hybrid-control
  */
-export function operatingLine(map: EngineTorqueMap, minOmega: CrankRadPerS, maxOmega: CrankRadPerS): { lineW: Watts[]; lineOmega: number[] } {
+export function operatingLine(map: EngineTorqueMap, minOmega: CrankRadPerS, maxOmega: CrankRadPerS): { lineW: Watts[]; lineOmega: CrankRadPerS[] } {
   const lineW: number[] = [];
   const lineOmega: number[] = [];
   const steps = 60;
@@ -108,7 +108,7 @@ export function operatingLine(map: EngineTorqueMap, minOmega: CrankRadPerS, maxO
   }
   lineW.push(brakeTorque(map, CrankRpm(maxOmega * RPM_PER_RAD_S), 1) * maxOmega);
   lineOmega.push(maxOmega);
-  return { lineW: lineW as Watts[], lineOmega };
+  return { lineW: lineW as Watts[], lineOmega: lineOmega as CrankRadPerS[] };
 }
 
 /** Inertia the engine's speed sees with the output held, kg·m²: the crank, the damper's mass and the box through P. */

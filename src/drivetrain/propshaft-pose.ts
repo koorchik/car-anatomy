@@ -101,7 +101,7 @@ export function benchAxes(beta: Radians, joints: 1 | 2): Vec3[] {
 }
 
 /** The bench's shafts at input angle `theta` (its yoke from +x): angle of each from its ref (+x moved across its axis), and speeds. */
-export function benchPose(beta: Radians, joints: 1 | 2, phase: Radians, theta: Radians): { angles: number[]; speeds: number[]; pins: Vec3[] } {
+export function benchPose(beta: Radians, joints: 1 | 2, phase: Radians, theta: Radians): { angles: Radians[]; speeds: number[]; pins: Vec3[] } {
   const axes = benchAxes(beta, joints);
   const refs = axes.map((a) => across(a, [1, 0, 0]));
   const input = rotate(refs[0]!, axes[0]!, theta);

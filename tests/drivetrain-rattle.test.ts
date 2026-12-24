@@ -15,7 +15,7 @@ import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { Hertz, Joules, RadPerS, Seconds } from '../src/shared/units.ts';
+import { Hertz, Joules, KilogramSquareMetres, Radians, RadPerS, Seconds } from '../src/shared/units.ts';
 import { VehicleLoad, type VehicleCommand } from '../src/vehicle/vehicle-load.ts';
 
 const CAR = 'bmw-m3-e30';
@@ -115,7 +115,7 @@ describe('the car on the page, without the firing torque', () => {
 describe('a loose gear at rest on its shaft', () => {
   it('stays put while its mesh only rocks it about zero: its drag holds it, it does not fling it across the gap', () => {
     // One loose gear (member 0) on a shaft (member 1), its synchroniser open; the solver stands in as the two speeds.
-    const spec: RattleSpec = { count: 1, gear: [0], shaft: [1], element: [-1], inertia: [5e-4], gap: [2e-3] };
+    const spec: RattleSpec = { count: 1, gear: [0], shaft: [1], element: [-1], inertia: [KilogramSquareMetres(5e-4)], gap: [Radians(2e-3)] };
     const speeds = [0, 0];
     const solver = { memberSpeed: (m: number) => speeds[m]!, state: new Int8Array(0) } as unknown as DrivetrainSolver;
     const r = new GearRattle(spec);

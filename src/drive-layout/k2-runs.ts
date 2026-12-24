@@ -198,7 +198,7 @@ export function k2CarOf(d: CarDrive | AwdDrive, chassis: Chassis, engine: SimPar
     map: d.map,
     load: {
       ...base,
-      chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre, radius: Array.from(d.radius) } },
+      chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre, radius: Array.from(d.radius) as Metres[] } },
       launch: { ...launchSpecOf(d, base), stopKmh: NEVER_KMH as KmPerH },
     },
     names,

@@ -352,7 +352,7 @@ export class DiffRig {
     const { roadLoad } = chassis.spec;
     // How far the car goes for a radian of the crank, m.
     const reach = bus.rEff[cd.driven[0]]! / (cd.gears[0]!.ratio * cd.axle.ratio);
-    return handOverNm(inputNm as NewtonMetres, (roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach) as NewtonMetres, solver.slip[clutch]!, RIG_RPM * RAD_S_PER_RPM, (roadLoad.massKg * reach * reach) as KilogramSquareMetres);
+    return handOverNm(inputNm as NewtonMetres, (roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach) as NewtonMetres, solver.slip[clutch]! as RadPerS, (RIG_RPM * RAD_S_PER_RPM) as RadPerS, (roadLoad.massKg * reach * reach) as KilogramSquareMetres);
   }
 
   /** Whether the driven tyres push harder than the grade and the rolling resistance hold the car back. */

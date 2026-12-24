@@ -24,7 +24,7 @@ import { launchOmega, RUN, runMasses, slipFor } from './runs.ts';
  * dogs out leave their axle's shafts standing. An axle a coupling can cut off (AwdAxle.decoupler) is in: the car pulls away
  * and pulls on the throttle, which the coupling's control answers with both axles.
  */
-export function awdRunMasses(ad: AwdDrive): { locked: number[]; down: number[]; body: Kilograms } {
+export function awdRunMasses(ad: AwdDrive): { locked: Kilograms[]; down: Kilograms[]; body: Kilograms } {
   const body = drivingMassKg(ad.car);
   // The axle that is always driven first: the mass is counted on its tyres.
   const slots = primaryAxle(ad.centre) === 'front' ? [FL, FR, RL, RR] : [RL, RR, FL, FR];

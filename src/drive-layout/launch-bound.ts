@@ -214,7 +214,7 @@ export function launch(car: LaunchCar, lane: LaunchLane, splitFront: number): La
 
 /** A moment of a launch as the picture shows it. Forces and loads in N. */
 export interface LaunchMoment {
-  x: number;
+  x: Metres;
   v: MetresPerS;
   /** Thrust of each axle and the most its tyres could carry now. */
   driveF: Newtons;
@@ -227,7 +227,7 @@ export interface LaunchMoment {
   onLimit: boolean;
 }
 
-export const newLaunchMoment = (): LaunchMoment => ({ x: 0, v: MetresPerS(0), driveF: Newtons(0), driveR: Newtons(0), capF: Newtons(0), capR: Newtons(0), loadF: Newtons(0), loadR: Newtons(0), onLimit: false });
+export const newLaunchMoment = (): LaunchMoment => ({ x: Metres(0), v: MetresPerS(0), driveF: Newtons(0), driveR: Newtons(0), capF: Newtons(0), capR: Newtons(0), loadF: Newtons(0), loadR: Newtons(0), onLimit: false });
 
 /** The moment `t` seconds into a launch, written into `out`; past its end the last one. Before the start (t < 0) the car stands on its static loads. */
 export function launchAt(car: LaunchCar, trace: LaunchTrace, splitFront: number, t: Seconds, out: LaunchMoment): LaunchMoment {
@@ -237,7 +237,7 @@ export function launchAt(car: LaunchCar, trace: LaunchTrace, splitFront: number,
   const i = Math.min(Math.floor(at), last - 1);
   const f = at - i;
   const mix = (a: Float64Array): number => a[i]! + (a[i + 1]! - a[i]!) * f;
-  out.x = mix(trace.x);
+  out.x = mix(trace.x) as Metres;
   out.v = mix(trace.v) as MetresPerS;
   const thrust = t < 0 ? 0 : mix(trace.thrust);
   const moved = (thrust * car.cgHeightM) / car.wheelbaseM;
