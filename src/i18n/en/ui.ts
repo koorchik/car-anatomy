@@ -23,6 +23,7 @@ export const UI_EN: Record<string, string> = {
   'П’ять шин': 'Five tires',
   'Шина зблизька': 'A tire up close',
   'Гальма': 'Brakes',
+  'Гальмо': 'Brake',
   'готуємо': 'coming soon',
   'Показники': 'Performance',
   'Показати в «Показниках»': 'Show in Performance',
@@ -293,7 +294,7 @@ export const UI_EN: Record<string, string> = {
   // The dash's shared widgets (src/ui/widgets/: action-column.ts, gear-selector.ts, pedal.ts, speedo.ts)
   'Газ': 'Gas',
   'Педаль газу': 'Gas pedal',
-  'тисни і тримай': 'press and hold',
+  'тисни й тримай': 'press and hold',
   'Утримувати': 'Hold',
   'Вимкнути звук': 'Mute',
   'Гучність': 'Volume',

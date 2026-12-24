@@ -248,7 +248,7 @@ vi.mock('../src/ui/widgets/action-column.ts', () => ({
   actionColumnHtml: () => '',
   ActionColumn: class {
     muted = true;
-    constructor(_root: unknown, handlers: { primary(): void; mute(muted: boolean): void }) {
+    constructor(_root: unknown, handlers: { primary: () => void; mute: (muted: boolean) => void }) {
       press.go = handlers.primary;
       press.sound = () => handlers.mute(false);
     }

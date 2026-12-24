@@ -27,7 +27,8 @@ import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
 import { CENTRE_KEY_CONTEXT, centreKeys } from '../src/ui/car/centre-keys.ts';
 import { DRIVE_KEY_CONTEXT, driveKeys } from '../src/ui/car/drive-keys.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from '../src/ui/car/lap-keys.ts';
-import { ROAD_KEY_CONTEXT, roadKeys } from '../src/ui/how/road-controls.ts';
+import { roadKeys } from '../src/ui/how/road-controls.ts';
+import { ROAD_STEP_IDS } from '../src/ui/how/road-steps.ts';
 import { gearSelectorKeys } from '../src/ui/widgets/gear-selector.ts';
 import { howKeyContext, howKeys } from '../src/ui/how/how-keys.ts';
 import type { HowStepId } from '../src/ui/how/steps.ts';
@@ -80,7 +81,7 @@ function siteKeys(): ShellKeys {
   keys.bind(CENTRE_KEY_CONTEXT, centreKeys(noop));
   keys.bind(LAP_KEY_CONTEXT, lapKeys(() => true));
   keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys(() => false));
-  keys.bind(ROAD_KEY_CONTEXT, roadKeys(noop));
+  for (const step of ROAD_STEP_IDS) keys.bind(howKeyContext(step), roadKeys(step, noop));
   const done = (): boolean => true;
   for (const [step, bindings] of Object.entries(howKeys({ gas: done, ignition: done, mute: done, clutch: done, shift: done }))) keys.bind(howKeyContext(step as HowStepId), bindings);
   return keys;
@@ -119,7 +120,7 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [LIFT_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [DRIVE_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LAP_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
-  [ROAD_KEY_CONTEXT, SHELL_KEYS],
+  ...ROAD_STEP_IDS.map((step) => [howKeyContext(step), SHELL_KEYS]),
   [SHELL_KEYS],
 ];
 

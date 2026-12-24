@@ -9,7 +9,7 @@ import type { LapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { newRoadMoment, roadDuration, sampleRoad, type RoadMoment, type RoadRecord, type RoadRun } from '../../vehicle/road-record.ts';
 import { brakeRun, FLOORED_PEDAL, GENTLE_PEDAL, humpRun, launchRun, stoppingDistance } from '../../vehicle/route-runs.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
-import type { RoadSurface, RunKey, Stop } from './road-steps.ts';
+import type { RoadSurface, RunKey, Stop, Swing } from './road-steps.ts';
 
 /** The run a key names. */
 export function runOf(key: RunKey): RoadRun {
@@ -88,6 +88,24 @@ export function stopOf(record: RoadRecord): StopRecord {
 /** A stop as the card keeps it; null while the car has not stopped. */
 export const stopShown = (s: StopRecord, pedal: number, surface: RoadSurface): Stop | null =>
   s.metres === null ? null : { metres: s.metres, locked: s.locked, pedal, surface };
+
+/** Points of a swing's drawing: a wheel that hops ten times a second has four to a hop. */
+const SWING_POINTS = 240;
+
+/** The front left wheel's way and the body's over it from `from` to the end; `rise`: of the body there, m (RoadPose.rise). */
+export function swingOf(r: RoadRecord, from: Seconds, rise: (m: RoadMoment) => Metres): Swing {
+  const m = newRoadMoment(r);
+  const body: Metres[] = [];
+  const wheel: Metres[] = [];
+  const step = (roadDuration(r) - from) / (SWING_POINTS - 1);
+  for (let i = 0; i < SWING_POINTS; i++) {
+    sampleRoad(r, Seconds(from + i * step), m);
+    body.push(rise(m));
+    wheel.push(Metres(body[i]! + m.travel[FL]!));
+  }
+  const [body0, wheel0] = [body[0]!, wheel[0]!];
+  return { body: body.map((y) => Metres(y - body0)), wheel: wheel.map((y) => Metres(y - wheel0)) };
+}
 
 /** How far ahead the engine's rate is read, as for a lap (lap-trace-follow.ts). */
 const AHEAD = Seconds(0.1);

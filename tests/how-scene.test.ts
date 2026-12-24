@@ -80,7 +80,8 @@ describe('another view chosen on a step', () => {
   // The overview's model lays its own focus on again after a change of view: the step's light and ghosts come back over it.
   const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
-  const scene = new HowScene({ stage, view: { mode: 'xray' } } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
+  const view = { mode: 'xray' as 'xray' | 'solid' | 'mechanism' };
+  const scene = new HowScene({ stage, view } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
   // The still car only: no sound here to put its drivetrain on the crank with.
   vi.spyOn(scene as unknown as { driveFor(): Promise<void> }, 'driveFor').mockResolvedValue();
   scene.layout(true, true);
@@ -114,7 +115,7 @@ describe('another view chosen on a step', () => {
   const SUBJECT: Record<string, string[]> = { gears: ['gbx-gear-loose', 'gbx-gear-fixed'], clutch: ['flywheel', 'gbx-input', 'car.clutch-disc', 'car.clutch-plate'] };
 
   it.each(HOW_STEPS.map((step) => [step.id, step] as const))('answers a tap on what step %s speaks of with that part, in a short name', (id, step) => {
-    scene.layout(false);
+    scene.layout(false, false);
     scene.show(step, 0);
     scene.setView('xray');
     const car = scene.model;
@@ -187,5 +188,15 @@ describe('another view chosen on a step', () => {
     const infoOf = (k: string) => car.parts[k] ?? partInfo(k);
     expect(pickFrom(hits, infoOf, (h) => car.standing(h.object, h.instanceId))!.info.name).toMatch(/^(Диск зчеплення|Натискний диск)$/);
     expect(pickFrom(hits.slice(0, 1), infoOf, (h) => car.standing(h.object, h.instanceId))!.key).toBe('car.body');
+  });
+
+  it('does not draw the push of the gas over an engine that is closed', () => {
+    const { arrow } = scene as unknown as { arrow: { draws: number } };
+    for (const mode of ['xray', 'mechanism', 'solid'] as const) {
+      view.mode = mode;
+      scene.setView(mode);
+      scene.show(HOW_STEPS[1]!, 0);
+      expect(arrow.draws > 0, mode).toBe(mode !== 'solid');
+    }
   });
 });
