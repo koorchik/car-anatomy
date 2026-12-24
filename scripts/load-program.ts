@@ -38,6 +38,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim, type SimParams } from '../src/engine/sim.ts';
 import type { EngineTorqueMap } from '../src/engine/torque-map.ts';
+import { keysOf } from '../src/shared/keys.ts';
 import { Celsius } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { AutomaticLoad } from '../src/vehicle/automatic-load.ts';
@@ -121,7 +122,7 @@ export function loadCases(): LoadCase[] {
     cases.push(caseOf(`lap/${car}`, () => parts(lapDriveSpec(drive(), 0.95))));
   }
   // The four-wheel-drive runs on the whole chassis.
-  for (const car of Object.keys(CARS).filter(hasK2Car)) {
+  for (const car of keysOf(CARS).filter(hasK2Car)) {
     const built = memo(() => k2Build({ car, lane: 'own' }).car);
     cases.push(caseOf(`k2/${car}`, () => ({ spec: withModes(built().load, driveModesOfCar(car)?.modes), map: built().map, engine: built().engine })));
   }
