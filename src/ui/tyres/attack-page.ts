@@ -19,7 +19,7 @@ import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { TYRE_GHOST } from '../../scene/palette.ts';
 import { AttackModel, bendSteer, newAttackFrame } from '../../scene/tyres/attack-model.ts';
 import { leftLabel } from '../../shell/panels.ts';
-import { narrowStage, phoneLayout } from '../../shell/phone.ts';
+import { lowLayout, narrowStage, phoneLayout } from '../../shell/phone.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
@@ -75,8 +75,8 @@ const WRITE_EVERY_S = 0.15;
 const HOME = [0.75, 0.42, -0.95] as const;
 /** With ghosts lower, farther and from its right: a ghost some twenty metres ahead then stands in the free part of the stage, beside the title. */
 const HOME_WITH_GHOSTS = [-0.42, 0.28, -1] as const;
-/** Of the free room the car takes: the larger, the farther the camera. */
-const FIT = { desktop: { alone: 0.78, ghosts: 1.15 }, phone: { alone: 0.9, ghosts: 1.2 } } as const;
+/** Of the free room the car takes: the larger, the farther the camera. A phone on its side is too low to step back. */
+const FIT = { desktop: { alone: 0.78, ghosts: 1.15 }, phone: { alone: 0.9, ghosts: 1.2 }, low: { alone: 0.78, ghosts: 0.78 } } as const;
 const STEP_S = 5;
 
 const requestOf = ({ tyre, front, rear, ...rest }: AttackSettings): AttackRequest => ({ ...rest, tyre, front: coldBar(tyre, front), rear: coldBar(tyre, rear) });
@@ -375,7 +375,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
 
   private view(): { home: readonly [number, number, number]; fitScale: number } {
     const company = this.state.ghosts.length ? 'ghosts' : 'alone';
-    return { home: company === 'ghosts' ? HOME_WITH_GHOSTS : HOME, fitScale: FIT[narrowStage() ? 'phone' : 'desktop'][company] };
+    return { home: company === 'ghosts' ? HOME_WITH_GHOSTS : HOME, fitScale: FIT[lowLayout() ? 'low' : narrowStage() ? 'phone' : 'desktop'][company] };
   }
 
   /** As many ghosts on the road as the panel has seats taken, each in its seat's colour. */
