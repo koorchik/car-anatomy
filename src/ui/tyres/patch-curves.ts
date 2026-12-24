@@ -1,7 +1,7 @@
 // The curves of the scene «Patch», folded away under «Curves» for whoever wants them: side force against slip angle at four
 // loads, force along against slip, the friction ellipse and the moment that straightens the wheel, with what camber does
 // in the model's numbers. All of them of the tyre as it is set, straight from the Magic Formula (src/vehicle/tyre-curves.ts).
-// They came from the suspensions' scene «Tyre» (src/ui/suspensions/tyre-scene.ts), which shows them until it moves here.
+// They came from the suspensions' scene «Tyre» with stage T3b.
 
 import { t } from '../../i18n/t.ts';
 import { degToRad, type Degrees } from '../../shared/units.ts';

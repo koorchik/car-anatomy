@@ -75,7 +75,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     const { slots } = ctx;
     const own = (part: 'setup' | 'about' | 'figures'): string => [...this.scenes].map(([id, scene]) => `<div ${SCENE_ATTR}="${id}">${scene[part]()}</div>`).join('');
     slots.panel.add(`<div class="panel-scroll" id="typ-setup" data-panel-tab="settings" tabindex="0">${own('setup')}</div>
-  <div class="panel-scroll" id="typ-about" data-panel-tab="about" tabindex="0"><div id="typ-article"></div><p id="typ-links"></p>${own('about')}<p class="ty-note">${modelOpening()}</p><section id="typ-marks"></section></div>`);
+  <div class="panel-scroll" id="typ-about" data-panel-tab="about" tabindex="0"><div id="typ-article"></div><p id="typ-links"></p>${own('about')}<section id="typ-alignment"></section><p class="ty-note">${modelOpening()}</p><section id="typ-marks"></section></div>`);
     withDictionaries(['tyres-types'], () => import('./type-article.ts')).then(
       (articles) => {
         this.articles = articles;
@@ -269,6 +269,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   private writeArticle(): void {
     if (!this.articles) return;
     this.el('typ-article').innerHTML = this.articles.typeArticleHtml(this.type);
+    this.el('typ-alignment').innerHTML = this.articles.alignmentHtml(this.type);
     this.marks!.setType(this.type);
     this.showAttackLink();
   }

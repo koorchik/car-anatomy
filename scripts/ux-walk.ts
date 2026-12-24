@@ -143,7 +143,6 @@ const SCREENS: Screen[] = [
   { id: 'drv-designer-from', hash: '#/drivetrains/designer/from/civic-awd-30-70', kind: 'designer' },
   { id: 'drv-mr-then-designer', after: '#/drivetrains/mr', hash: '#/drivetrains/designer/from/gt4-fwd', kind: 'designer', own: { h1: 'Конструктор приводу', article: '' } },
   { id: 'susp-macpherson', hash: '#/suspensions/macpherson', kind: 'catalogue' },
-  { id: 'susp-tyre', hash: '#/suspensions/macpherson?s=tyre', kind: 'catalogue' },
   { id: 'susp-car', hash: '#/suspensions/macpherson/porsche-718-cayman-gt4', kind: 'catalogue' },
   { id: 'susp-travel', hash: '#/suspensions/macpherson?s=travel', kind: 'catalogue' },
   { id: 'susp-roll', hash: '#/suspensions/macpherson?s=roll', kind: 'catalogue' },

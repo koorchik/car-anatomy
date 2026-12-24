@@ -41,8 +41,8 @@ describe('the travel scene in the ToolRow', () => {
   });
 
   it('offers «Розібрати» where the model comes apart and switches where the scene has them', () => {
-    expect(SCENES.filter(sceneExplodes)).toEqual(['travel', 'tyre']);
-    expect(SCENES.filter((s) => !sceneHasTools(s))).toEqual(['tyre', 'lap']);
+    expect(SCENES.filter(sceneExplodes)).toEqual(['travel']);
+    expect(SCENES.filter((s) => !sceneHasTools(s))).toEqual(['lap']);
   });
 });
 
