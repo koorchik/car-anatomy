@@ -62,4 +62,15 @@ export const BRAKES_DEMOS_EN: Dictionary = {
   'Здебільшого ні: під «поведеним» диском знаходять саме такий нерівний шар. Чавун справді змінюється, але вище приблизно {a}. Тут навіть десять стопів поспіль нагрівають його лише до {b}.':
     'Mostly not: what is found on a “warped” rotor is just such an uneven layer. Iron does change, but above about {a}. Here even ten stops in a row heat it to only {b}.',
   'Висота педалі: лінія вгору означає, що педаль штовхає ногу': 'Height of the pedal: a line going up means that the pedal pushes the foot',
+
+  // The same hardware as ABS
+  'Авто крутить далі': 'The car goes on turning',
+  'Мокра дорога, {kmh} км/год, кермо різко ліворуч і праворуч. ESP вимкнено. Кермо вже прямо, а через секунду лишилося {n} % повороту, і ніс відвернувся від напрямку руху на {deg}°. Педалі гальма ніхто не торкався, тож клапани й насос ABS стоять без діла.':
+    'A wet road, {kmh} km/h, the steering hard left and hard right. ESP is off. The steering is straight again, yet a second later {n}% of the turn is left, and the nose has turned {deg}° away from where the car goes. Nobody has touched the brake pedal, so the valves and the pump of ABS stand idle.',
+  'Насос тисне сам': 'The pump presses by itself',
+  'Той самий маневр з ESP. Насос ABS підіймає тиск у якомусь одному колесі, до {bar} бар, а клапани тримають решту коліс вільними. Через секунду від повороту лишається {n} %, а ніс відхиляється щонайбільше на {deg}°. Нових гальмівних деталей тут немає: додалися датчики повороту й керма та програма.':
+    'The same swerve with ESP. The pump of ABS raises the pressure at some one wheel, up to {bar} bar, while the valves keep the other wheels free. A second later {n}% of the turn is left, and the nose turns away by {deg}° at most. There are no new brake parts here: only sensors of the turn and of the steering, and a program.',
+  'І на старті той самий насос': 'The same pump at the start',
+  'Ліві колеса на льоду, праві на сухому, газ у підлозі. Насос пригальмовує заднє колесо, що буксує, з тиском {bar} бар, і більше сили дістається колесу на сухому. За {s} с авто проїжджає {a} м, а без цього лише {b} м. Без ABS підняти тиск в одному колесі було б нічим.':
+    'The left wheels on ice, the right ones on dry asphalt, the gas to the floor. The pump brakes the spinning rear wheel at {bar} bar, and more force reaches the wheel on the dry side. In {s} s the car goes {a} m, and without this only {b} m. Without ABS there would be nothing to raise the pressure at one wheel with.',
 };

@@ -128,6 +128,8 @@ export const DICTIONARIES = {
   'brakes-demos': { module: 'src/i18n/en/brakes-demos.ts', load: () => import('./en/brakes-demos.ts').then((m) => m.BRAKES_DEMOS_EN) },
   /** The scene 'A split road' of the brakes' pages (src/ui/brakes/split-*.ts). */
   'brakes-split': { module: 'src/i18n/en/brakes-split.ts', load: () => import('./en/brakes-split.ts').then((m) => m.BRAKES_SPLIT_EN) },
+  /** The scene 'ESP and traction' of the brakes' pages (src/ui/brakes/esp-*.ts). */
+  'brakes-esp': { module: 'src/i18n/en/brakes-esp.ts', load: () => import('./en/brakes-esp.ts').then((m) => m.BRAKES_ESP_EN) },
   /** The brakes' scene 'Regeneration' with its model's part cards, for the chunk of the brakes' pages. */
   'brakes-regen': { module: 'src/i18n/en/brakes-regen.ts', load: () => import('./en/brakes-regen.ts').then((m) => m.BRAKES_REGEN_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },

@@ -502,7 +502,7 @@ body.section-brakes {
 }
 
 /* Eleven types of tyre are more than one row holds. */
-:is(#brk-tyre, #brk-h-tyre, #brk-a-tyre, #brk-sp-tyre) {
+:is(#brk-tyre, #brk-h-tyre, #brk-a-tyre, #brk-sp-tyre, #brk-esp-tyre) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-1);
@@ -510,7 +510,7 @@ body.section-brakes {
   background: none;
 }
 
-:is(#brk-tyre, #brk-h-tyre, #brk-a-tyre, #brk-sp-tyre) button {
+:is(#brk-tyre, #brk-h-tyre, #brk-a-tyre, #brk-sp-tyre, #brk-esp-tyre) button {
   border: 1px solid var(--rule);
   border-radius: var(--r-1);
 }
