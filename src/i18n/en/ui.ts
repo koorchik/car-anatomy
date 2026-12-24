@@ -38,6 +38,7 @@ export const UI_EN: Record<string, string> = {
   'У межах однієї сторінки всі двигуни показано в однаковому масштабі': 'All engines on one page are shown at the same scale',
   'Сховати': 'Hide',
   'Закрити': 'Close',
+  'Закрити картку деталі': 'Close the part’s card',
   'Усі двигуни': 'All engines',
   'Ця сторінка показує двигуни у 3D, а браузер не зміг увімкнути WebGL. Спробуй увімкнути апаратне прискорення або відкрий сторінку в іншому браузері.': 'This page shows engines in 3D, but the browser could not turn on WebGL. Try enabling hardware acceleration or open the page in another browser.',
   '{cm} см': '{cm} cm',

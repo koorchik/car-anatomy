@@ -921,8 +921,40 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 4px 14px rgba(0, 15, 20, 0.35);
 }
 
+/* Only its «×» takes the pointer: a drag that starts on the card's words still turns the model. */
+.part-card-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.part-card-close span {
+  display: block;
+  width: 28px;
+  margin: 0 auto;
+  line-height: 28px;
+  border-radius: var(--r-1);
+}
+
+.part-card-close:hover span,
+.part-card-close:focus-visible span {
+  background: var(--petrol-deep);
+  color: var(--bone);
+}
+
 .part-card strong {
   display: block;
+  padding-right: 28px;
   font-family: var(--display);
   font-size: 21px;
   line-height: 1.1;
