@@ -4,7 +4,8 @@
 //                on to the one that grips: the electronic differential lock. Its law is edlOnAxle of
 //                src/drivetrain/control/brakes.ts and nothing else; here its torque becomes a pressure of the pump;
 //   the engine   when both wheels of a driven axle slip past their tyres' peak there is nobody to pass torque on to, and
-//                the engine has to give less: BrakeDemand.engineNm.
+//                the engine has to give less: BrakeDemand.engineNm. So it has to when one wheel runs away from a brake
+//                that holds it with all it may: the other wheel gets no more from a faster one, and the rest is only heat.
 // A car whose driveline has an EDL of its own (DrivelineControl) keeps that one: `locks` is false while it is switched on,
 // so no wheel is braked for its spin by both.
 //
@@ -58,6 +59,9 @@ export interface TractionSpec {
 
 /** Both wheels of an axle past this many times the slip of their peak, and the engine is held back. @source brakes/traction-gains */
 const CUTS_OVER_PEAK = 1.2;
+/** A wheel this much faster than the road, m/s, under a brake that gives all it may, and the engine is held back: some way
+ *  past the spin at which the EDL's own law asks for all of it. @source brakes/traction-gains */
+const MOST_SPIN_MS = 6 as Ms;
 /** Below this speed a slip is counted over it, m/s: that of a car that hardly moves has no meaning, and the start needs some. @source brakes/traction-gains */
 export const CRAWL_MS = 3 as Ms;
 /** The bound's integral: its time, s, and the most the slip counts for over the peak, in peaks. @source brakes/traction-gains */
@@ -121,6 +125,8 @@ export class TractionControl implements BrakeController {
   private road = 1;
   /** How far past the peak the driven wheels are, in peaks, through the filter. */
   private over = 0;
+  /** It is one wheel's spin the engine is held for, while the other one of its axle grips. */
+  private oneSide = false;
   /** What a bend leaves the tyres for the push, as a share of their grip. */
   private along = 1;
   /** How much faster than the estimate the road goes under each wheel, by what the wheels say, m/s. */
@@ -268,7 +274,10 @@ export class TractionControl implements BrakeController {
   }
 
   private engine(sense: Readonly<BrakeSense>, demand: BrakeDemand, dt: S): void {
-    const over = this.overPeak(sense);
+    const both = this.overPeak(sense);
+    const one = this.overBrake(sense);
+    this.oneSide = one > Math.max(0, both);
+    const over = this.oneSide ? one : both;
     const { engineNm } = sense;
     this.carried = Math.max(over < 1 ? engineNm : 0, this.carried * Math.exp(-dt / CARRIED_S));
     this.passed += (1 - Math.exp(-dt / PASSED_S)) * (Math.max(0, sense.passedNm) - this.passed);
@@ -287,14 +296,23 @@ export class TractionControl implements BrakeController {
       this.letGo();
       return;
     }
-    if (!waits) {
-      // The wheels are at the road's limit only while the bound is what holds them.
+    if (!waits && !this.oneSide) {
+      // The wheels are at the road's limit only while the bound is what holds them, and both of them.
       const gives = Math.hypot(sense.ax / this.weight, sense.ay) / this.dryGrip;
       this.road += (1 - Math.exp(-dt / LEARNS_S)) * (Math.min(1, gives) - this.road);
     }
     if (e < 0 || !waits) this.bound = Math.max(LEAST_BOUND, Math.min(this.bound, this.along * this.passed), this.bound * Math.exp((dt * e) / RESET_S));
-    if (this.rolling.length === 0) this.watchCut(sense, dt);
+    if (this.rolling.length === 0 && !this.oneSide) this.watchCut(sense, dt);
     demand.engineNm = Math.min(demand.engineNm, quick * this.bound) as Nm;
+  }
+
+  /** How far the wheel that spins the most runs away from a brake at its most, in MOST_SPIN_MS; 0 with none. */
+  private overBrake(sense: Readonly<BrakeSense>): number {
+    if (!this.locks) return 0;
+    let most = 0;
+    for (const { wheels, edlNm } of this.axles)
+      for (const w of wheels) if (edlNm > 0 && this.asked[w]! >= edlNm) most = Math.max(most, (sense.wheel[w]! - this.under[w]!) / MOST_SPIN_MS);
+    return most;
   }
 
   /** How far the driven axle that slips the most is past its peak, in peaks, by the lesser slip of its two wheels. */

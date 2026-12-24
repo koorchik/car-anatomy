@@ -6,7 +6,7 @@
 // control and without. In portions, as MooseSearch works. No DOM.
 
 import type { Chassis } from '../../suspension/chassis.ts';
-import { MOOSE_START_KMH, MooseRun, MooseSearch, type MooseOptions, type MooseResult } from '../../suspension/moose.ts';
+import { MOOSE_START_KMH, MOOSE_STEP_KMH, MooseRun, MooseSearch, type MooseOptions, type MooseResult } from '../../suspension/moose.ts';
 import type { Kmh } from '../units.ts';
 import { fitUnit, type FittedUnit, type UnitFit } from './unit-on-car.ts';
 
@@ -17,23 +17,35 @@ export interface MooseSetup {
   /** Each wheel's surface as a share of dry friction (SURFACE_MU), dry by default, and what it ploughs up when it slides. */
   surfaceMu?: ArrayLike<number>;
   plough?: ArrayLike<number>;
-  /** The first speed tried, for a road on which the search's own, 40 km/h, is too fast already. */
+  /** The first speed tried, for a road on which the search's own, 40 km/h, is too fast already. A car that fails it gets one more, a step up: so slow, the driver's own line may take a gripping tyre over a cone. */
   startKmh?: Kmh;
   options?: MooseOptions;
 }
 
 export class EspMoose {
-  readonly search: MooseSearch;
+  search: MooseSearch;
   private readonly setup: MooseSetup;
   private readonly units = new Map<MooseRun, FittedUnit>();
   private ready: MooseRun | null = null;
 
   constructor(setup: MooseSetup) {
     this.setup = setup;
-    this.search = new MooseSearch(setup.chassis, setup.options);
-    const { startKmh = MOOSE_START_KMH } = setup;
-    if (startKmh !== MOOSE_START_KMH) this.search.current = new MooseRun(setup.chassis, startKmh, setup.options);
+    this.search = this.searchFrom(setup.startKmh ?? MOOSE_START_KMH);
     this.prepare();
+  }
+
+  private searchFrom(kmh: number): MooseSearch {
+    const { chassis, options } = this.setup;
+    const search = new MooseSearch(chassis, options);
+    if (kmh !== MOOSE_START_KMH) search.current = new MooseRun(chassis, kmh, options);
+    return search;
+  }
+
+  /** The first run of a slippery road's search failed: whether the car or the driver was at fault the next speed tells. */
+  private startAgain(): void {
+    const { startKmh } = this.setup;
+    const { firstFail, lastPass } = this.search;
+    if (startKmh !== undefined && !lastPass && firstFail?.entryKmh === startKmh) this.search = this.searchFrom(startKmh + MOOSE_STEP_KMH);
   }
 
   /** The road and the unit for a run that has not begun. */
@@ -66,6 +78,7 @@ export class EspMoose {
       // A portion with no time to spare ends with the run it is in, so the next run waits here for its unit.
       this.search.advance(0);
       if (run.done) this.units.get(run)?.catchUp();
+      this.startAgain();
       if (!this.done) this.prepare();
       if (performance.now() >= until) break;
     }
@@ -74,6 +87,8 @@ export class EspMoose {
 
   finish(): MooseResult {
     while (!this.advance(1000));
-    return this.search.result()!;
+    const result = this.search.result()!;
+    // With no pass the first speed has failed too, whatever was tried after it.
+    return this.search.lastPass ? result : { ...result, failKmh: this.setup.startKmh ?? result.failKmh };
   }
 }
