@@ -176,7 +176,9 @@ describe('crankshafts by the makers’ firing orders', () => {
   const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
   it('pairs throws 1,3 and 2,4 in each half of the Bugatti, a quarter turn apart, and so it rocks', () => {
-    // Pomeroy and Conway on the 1-5-2-6-3-7-4-8 of the Type 35: balanced but for a couple between the two halves.
+    // Four in a row firing 1-2-3-4 half a turn apart have throws up, down, up, down: no force is left over, but a couple is.
+    // The Bugatti Trust bears it out with the Type 39A, 1-6-2-7-3-8-4-5, «achieved by turning one half of the crankshaft
+    // through 180 degrees»: that order comes of these pairs, and of no crank with 1,4 and 2,3 together.
     const p = pins('i8/bugatti-type-35');
     for (const [a, b] of [[1, 3], [2, 4], [5, 7], [6, 8]]) expect(apart(p[a! - 1]!, p[b! - 1]!), `${a}-${b}`).toBeCloseTo(0, 6);
     expect(apart(p[0]!, p[1]!)).toBeCloseTo(180, 6);
