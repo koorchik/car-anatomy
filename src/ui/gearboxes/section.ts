@@ -1229,10 +1229,11 @@ export class GearboxSection implements Section {
     this.buildModel(false);
     const { time, panels } = this.ctx;
     if (this.leftBeforeLab && this.mode === 'table') panels.setOpen('left', true);
-    panels.relayout();
     time.refresh();
     if (this.timeBefore && this.mode === 'table') time.set(this.timeBefore);
     this.timeBefore = null;
+    // Once the lab's slowdown has left the tool row, over which the box is framed: the row is lower without it.
+    panels.relayout();
   }
 
   // ---- Demonstrations 2 and 3, in the car ----
