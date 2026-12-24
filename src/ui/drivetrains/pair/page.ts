@@ -19,6 +19,7 @@ import { PAIR_SIDES, PairModel, type PairLabelKind, type PairLayer, type PairSid
 import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { narrowStage, phoneLayout } from '../../../shell/phone.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
@@ -31,7 +32,7 @@ import { aboutHtml, pairedCar, type PairedCar } from './about.ts';
 import { dashHtml, labelsHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
 import { pairHref } from '../pages.ts';
 import { PairModes } from './modes.ts';
-import { BOTH_PANELS, PairPlaces, PHONE } from './places.ts';
+import { BOTH_PANELS, PairPlaces } from './places.ts';
 import { canMove } from './motion-race.ts';
 import { labelText, pairRow, pairWalk, shortName, stageLine, wayLine } from './words.ts';
 import './pair.css';
@@ -228,13 +229,14 @@ export class PairPage {
     this.showWay(false);
     this.ids = ids;
     const { stage, view, slots } = this.ctx;
-    const phone = window.innerWidth <= PHONE;
+    const phone = phoneLayout();
+    const narrow = narrowStage();
     const [a, b] = ids;
     const largest = PAIR_CARS.map((id) => carBodyById(id)!);
     const before = this.model;
     this.model = new PairModel({ a: pairInputs(a), b: pairInputs(b) }, largest, phone ? 'low' : 'high');
     // The frame is the same for every pair, so another one keeps the visitor's camera.
-    stage.setModel(this.model, { home: phone ? HOME_PHONE : HOME, fitScale: phone ? FIT_PHONE : FIT, keepCamera: !arriving && before !== null, keepScale: !arriving });
+    stage.setModel(this.model, { home: narrow ? HOME_PHONE : HOME, fitScale: narrow ? FIT_PHONE : FIT, keepCamera: !arriving && before !== null, keepScale: !arriving });
     stage.setGround({ y: GROUND_Y });
     this.model.setView(view.mode);
     this.model.setExplode(this.explode);
@@ -431,10 +433,10 @@ export class PairPage {
     const card = this.ctx.status.card('dlx-way-card');
     const { step, model } = this;
     const on = this.present && step !== null && model !== null;
-    card.show(on && window.innerWidth <= PHONE);
+    card.show(on && phoneLayout());
     this.el('dlx-caption').hidden = !on;
     // The walk's words take the room of the two modes while it goes on.
-    this.modes.giveWay(on && window.innerWidth > PHONE);
+    this.modes.giveWay(on && !phoneLayout());
     if (!on) return;
     const names = [this.name('a'), this.name('b')] as const;
     const whole = step >= model.stages;
@@ -473,7 +475,7 @@ export class PairPage {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {

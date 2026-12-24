@@ -1,7 +1,7 @@
-// The tyres section as the shell sees it: the pages under one section id, now the comparison of five tyres (#/tyres,
-// section.ts); the types' own pages (stage T2c) and the timed laps (T4b) are a row of PAGES each. As in the drivetrains'
-// section (src/ui/drivetrains/host.ts), each page is written as if it were a section of its own and comes as a chunk of
-// its own: the host fetches it the first time its address is opened, leaves one page before entering the other, clears
+// The tyres section as the shell sees it: the pages under one section id, the comparison of five tyres (#/tyres,
+// section.ts), a type close by (#/tyres/<type>, type-page.ts) and the laps against the clock (#/tyres/attack,
+// attack-page.ts). As in the drivetrains' section (src/ui/drivetrains/host.ts), each page is written as if it were a
+// section of its own and comes as a chunk of its own: the host fetches it the first time its address is opened, leaves one page before entering the other, clears
 // the shell's TitleBlock and panels' frame between them, and hides what the page not shown put into the shared places.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
@@ -19,13 +19,19 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.tyres;
 /** The section's pages by their name in the address table (src/shell/routes.ts). */
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
   compare: () => withDictionaries(['tyres'], () => import('./section.ts')).then((m) => new m.CompareTyres()),
+  catalogue: () => withDictionaries(['tyres', 'tyres-patch', 'suspension-tyre'], () => import('./type-page.ts')).then((m) => new m.TypePage()),
+  attack: () => withDictionaries(['tyres', 'tyres-attack'], () => import('./attack-page.ts')).then((m) => new m.AttackPage()),
 };
 const FIRST = 'compare';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);
 
 export class TyresHost implements Section {
   readonly id = 'tyres' as const;
-  readonly solidLabel = t('Ціле авто');
+  /** What the first view shows, by the page the section opens on: the comparison draws whole cars, a type's page a tyre. */
+  get solidLabel(): string {
+    return this.wanted === 'catalogue' ? t('Шина') : t('Ціле авто');
+  }
+
   private ctx!: SectionContext;
   private readonly pages = new Map<string, Page>();
   private readonly loading = new Map<string, Promise<Page>>();
@@ -39,7 +45,8 @@ export class TyresHost implements Section {
 
   /** Fetches the page of the section's first address before the shell shows the section. */
   async prepare(route: Route): Promise<void> {
-    await this.load(pageId(route));
+    this.wanted = pageId(route);
+    await this.load(this.wanted);
   }
 
   mount(ctx: SectionContext): void {

@@ -123,6 +123,7 @@ export interface SkeletonElements {
   /** The 'All …' button of the top bar, for a section still drawing its own name (nav.ts). */
   openTable: HTMLButtonElement;
   titleBlock: HTMLElement;
+  topBar: HTMLElement;
   /** The TitleBlock's rows after the Crumbs, drawn by the shell (title-block.ts). */
   titleShared: HTMLElement;
   tableHeadText: HTMLElement;
@@ -237,6 +238,7 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     canvas: $<HTMLCanvasElement>('#stage'),
     openTable: $<HTMLButtonElement>('#open-table'),
     titleBlock: $('.engine-name'),
+    topBar: $('.topbar'),
     titleShared: $('#title-shared'),
     tableHeadText: $('#table-head-text'),
     tableTools: $('#table-tools'),

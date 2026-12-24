@@ -113,7 +113,7 @@ function compileFor(model: CarAssembly, present: CarAssembly, stage: Stage): Pro
   }
 }
 
-const nextFrame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
+export const nextFrame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
 
 /**
  * Builds a car in the view the page shows while the `present` one goes on turning. Null when `stale` says that the

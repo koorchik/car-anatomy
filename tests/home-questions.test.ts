@@ -79,7 +79,7 @@ describe('the questions of the home page', () => {
 
   it('stands on the home page under the names of the sections, a few in sight and the rest one level deeper', () => {
     const html = homeHtml();
-    const block = /<div class="home-questions">([\s\S]*?)<\/section>/.exec(html)![1]!;
+    const block = /<div class="home-questions">([\s\S]*?)<div class="home-tries">/.exec(html)![1]!;
     for (const group of questionGroups()) {
       const markup = block.split('<div class="question-group">').find((part) => part.startsWith(`<h3>${group.title}</h3>`))!;
       expect(markup, group.title).toBeDefined();

@@ -95,6 +95,8 @@ export interface StepCard {
   /** The buttons besides Back and Next: Close in the head, Again between them. A page's own steps have neither. */
   close?: boolean;
   again?: boolean;
+  /** The counter stands between Back and Next as well, for a sheet too low to keep its head (.demo-card-foot-count). */
+  footCounter?: boolean;
 }
 
 /** The card of a step, one look for every kind: the head with its name and counter, the step, the buttons. */
@@ -109,7 +111,7 @@ export function stepCardHtml(card: StepCard): string {
       <h3 class="demo-card-title">${esc(card.title)}</h3>
       <p class="demo-card-text">${esc(card.text)}</p>
       <div class="demo-card-extra"></div>
-      ${card.more ?? ''}<footer class="demo-card-foot${onward ? ' onward' : ''}">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${next}</footer>`;
+      ${card.more ?? ''}<footer class="demo-card-foot${onward ? ' onward' : ''}">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${card.footCounter ? `<span class="demo-card-foot-count" aria-hidden="true">${esc(card.counter)}</span>` : ''}${next}</footer>`;
 }
 
 /** The card for step `at` of a demonstration. */
@@ -336,11 +338,11 @@ export class ShellDemos implements DemosControl {
     const button = document.querySelector<HTMLElement>('[data-action="demos"]');
     this.opener = (document.activeElement as HTMLElement | null) ?? button;
     menu.innerHTML = demoMenuHtml(this.list);
-    // Under the button, inside the window.
+    // Under the button, inside the window; a list longer than the room below scrolls (tools.css).
     const rect = button?.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, rect?.left ?? 18)}px`;
-    menu.style.top = `${(rect?.bottom ?? 120) + 4}px`;
     menu.hidden = false;
+    menu.style.left = `${Math.max(8, Math.min(rect?.left ?? 18, window.innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.setProperty('--menu-top', `${(rect?.bottom ?? 120) + 4}px`);
     button?.setAttribute('aria-expanded', 'true');
     menu.querySelector<HTMLElement>('[data-demo]')?.focus();
   }

@@ -74,6 +74,9 @@ export function demoTitle(page: GearboxDemoPage, id: string): string {
 /** The words on the card while a step's chunk or run is on its way: a lab's steps come with its module. */
 export const loadingStep = (): DemoStep => ({ title: t('Завантажую…'), text: '' });
 
+/** The words when it has not come: 'Again' on the card runs the step anew, which asks for the chunk once more. */
+export const failedStep = (): DemoStep => ({ title: t('Не вдалося завантажити'), text: t('Натисни «Ще раз», щоб спробувати знову.') });
+
 /**
  * A piece of a page that a demonstration shows in the card (a lab's controls and figures, a chart): moved into the
  * card's place under the step's text as a step plays, and back to where it lives on the page, hidden, as the card

@@ -35,7 +35,7 @@ const COLD_DAY = { air: Celsius(5), road: Celsius(5) };
 const timesOf = (laps: readonly AttackLap[]): number[] => laps.map((lap) => lap.trace.lapTime);
 /** The numbers of a trace, for a comparison to the bit. */
 const numbersOf = ({ track: _track, tyre: _tyre, ...numbers }: LapTrace) => numbers;
-const RECORDED = ['surface', 'bulk', 'pressure', 'share', 'tread'] as const;
+const RECORDED = ['surface', 'bulk', 'pressure', 'share', 'tread', 'slide'] as const;
 
 /** The brakes section's withBrakeLimit until it is here: brakes that can slow the car by no more than `cap`, m/s². */
 const withBrakeCap = <M extends GripModel>(grip: M, cap: number): M => ({

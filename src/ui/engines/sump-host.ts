@@ -12,6 +12,7 @@ import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { SystemLayer } from '../../scene/systems/layer.ts';
 import { t } from '../../i18n/t.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import type { StatusCard, TitleState } from '../../shell/section.ts';
 import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import type { SumpHost, SumpPage } from '../sump/sump-page.ts';
@@ -195,7 +196,7 @@ export class SumpMode {
   set(on: boolean): void {
     const s = this.section;
     const { stage, view, time, panels } = s.ctx;
-    const { balance, systems, dyno } = s.features;
+    const { balance, systems } = s.features;
     this.on = on;
     document.body.classList.toggle('sump-mode', on);
     for (const id of ['sump-host', 'sump-dash']) $(id).hidden = !on;
@@ -207,7 +208,7 @@ export class SumpMode {
       $('article').hidden = true;
       s.settings.root.hidden = true;
       // The lap puts its own load on the crank (lap-trace-load.ts), in place of the dyno's.
-      dyno?.setActive(false);
+      s.features.dropDyno();
       this.forcesBefore = balance?.isOn ?? false;
       balance?.show(false);
       // The lap works the pedal and lets it go on leaving: a held pedal would come back showing a throttle the engine no longer gets.
@@ -224,7 +225,7 @@ export class SumpMode {
       view.set('xray');
       this.oilLayerBefore = systems.isOn('oil');
       if (!this.oilLayerBefore) systems.toggle('oil', false);
-      panels.setOpen('right', window.innerWidth > 860);
+      panels.setOpen('right', !phoneLayout());
       this.regions(true);
     } else {
       this.page?.leave();
@@ -237,6 +238,7 @@ export class SumpMode {
       if (!this.oilLayerBefore && systems.isOn('oil')) systems.toggle('oil', false);
       systems.sim.oilSupply = 1;
       if (this.forcesBefore) balance?.show(true);
+      s.features.catchUp();
       stage.fitScale = 0.68;
       stage.setOrbit(true);
     }
@@ -250,9 +252,12 @@ export class SumpMode {
 
   /** Each address of the page: loads its code the first time, then hands it the route. */
   enter(): void {
-    void SUMP.load().then(({ SumpPage }) => {
+    const s = this.section;
+    const code = SUMP.load();
+    if (!this.page) s.ctx.loading.part(code);
+    code.then(({ SumpPage }) => {
       // Another page, or another section, came while the code was loading: its name and frame are not this page's.
-      if (!this.on || this.section.away) return;
+      if (!this.on || s.away) return;
       if (!this.page) {
         const { slots, status } = this.section.ctx;
         this.page = new SumpPage(this.host);
@@ -274,6 +279,6 @@ export class SumpMode {
       }
       this.page.enter(this.section.ctx.router.current);
       this.section.ctx.panels.relayout();
-    });
+    }, () => undefined);
   }
 }

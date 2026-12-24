@@ -24,11 +24,11 @@ import { withDictionaries } from '../../../i18n/dictionaries.ts';
 import { t } from '../../../i18n/t.ts';
 import { SteerOverlay } from '../../../scene/driveline/steer-overlay.ts';
 import { RACK_FORCE } from '../../../scene/palette.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { k2Singles } from '../k2-runner.ts';
 import { num, signed } from '../words.ts';
-import { PHONE } from './circle-camera.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 import { TimeChart } from './time-chart.ts';
@@ -550,7 +550,7 @@ export class SteerScene implements LayoutScene {
   private writeCard(): void {
     const { ctx } = this.host;
     const card = ctx.status.card('dlp-steer');
-    card.show(this.run !== null && (window.innerWidth <= PHONE || !ctx.panels.isOpen('left')));
+    card.show(this.run !== null && (phoneLayout() || !ctx.panels.isOpen('left')));
     if (this.run) card.set({ title: this.verdict(), text: this.reason() });
   }
 

@@ -74,7 +74,10 @@ const PAGES: PagePath[] = [
   { id: 'pair', label: 'дві схеми поруч', exists: 'src/ui/drivetrains/pair/page.ts', modules: ['src/ui/drivetrains/pair/page.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
   { id: 'pair-motion', label: 'дві схеми в русі', exists: 'src/ui/drivetrains/pair/motion.ts', modules: ['src/ui/drivetrains/pair/motion.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
   { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: 400, limitText: '400' },
+  { id: 'tyres-attack', label: 'шини на час', exists: 'src/ui/tyres/attack-page.ts', modules: ['src/ui/tyres/attack-page.ts', 'src/ui/tyres/host.ts'], limit: 400, limitText: '400' },
   { id: 'tyres', label: 'шини', exists: 'src/ui/tyres/section.ts', modules: ['src/ui/tyres/section.ts', 'src/ui/tyres/host.ts'], limit: 400, limitText: '400' },
+  { id: 'tyre-type', label: 'шина зблизька', exists: 'src/ui/tyres/type-page.ts', modules: ['src/ui/tyres/type-page.ts', 'src/ui/tyres/host.ts'], limit: 400, limitText: '400' },
+  { id: 'brake-designer', label: 'конструктор гальм', exists: 'src/ui/brakes/designer/page.ts', modules: ['src/ui/brakes/designer/page.ts', 'src/ui/brakes/host.ts'], limit: 450, limitText: '450' },
   { id: 'brakes', label: 'гальма', exists: 'src/ui/brakes/section.ts', modules: ['src/ui/brakes/section.ts', 'src/ui/brakes/host.ts'], limit: P_D6, limitText: 'P_Д6' },
   { id: 'brake-stop', label: 'гальмівний шлях', exists: 'src/ui/brakes/stop/page.ts', modules: ['src/ui/brakes/stop/page.ts', 'src/ui/brakes/host.ts'], limit: 400, limitText: '400' },
   // The loaders of the suspensions and the car fetch the host of their two pages alongside the page (load.ts of each).

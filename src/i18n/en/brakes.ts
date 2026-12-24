@@ -33,6 +33,9 @@ export const BRAKES_EN: Record<string, string> = {
   'За проводом': 'By wire',
   'інші гальма': 'other brakes',
   'Про гальма': 'About the brakes',
+  'Сконструюй свої гальма': 'Design your own brakes',
+  'Обери диски, поршні й головний циліндр справжньому авто, а тоді зупини його й порівняй із заводськими.':
+    'Choose the discs, the pistons and the master cylinder of a real car, then stop it and compare it with the brakes it left the factory with.',
   'Чим гальмо притискає колодки, кожне на справжньому авто. Числа — розрахунок моделі, а не дані виробників.': 'What presses the pads, each kind on a real car. The numbers are worked out by the model, not makers’ data.',
   'Ідеальний розподіл гальмівної сили між осями залежить від того, як сильно авто гальмує. Сталий розподіл збігається з ним лише в одній точці.':
     'The ideal split of the brake force between the axles depends on how hard the car is braking. A fixed split matches it at one point only.',
@@ -323,4 +326,10 @@ export const BRAKES_EN: Record<string, string> = {
   'Сила мотора й сила колодок під кожним колесом': 'The force of the motor and of the pads under each wheel',
   'Гальмувати або зупинити показ': 'Brake or pause the playback',
   'Гальмування грає в справжньому часі. Сповільнити його можна «Уповільненням»': 'The stop plays in real time. “Slow motion” slows it down',
+  // The demonstrations (src/ui/brakes/demos.ts)
+  'Гальма GT3 на іншому авто': 'The GT3’s brakes on another car',
+  'Зник один контур': 'One circuit is lost',
+  'Чому педаль дрижить': 'Why the pedal trembles',
+  'Рідина закипає після фінішу': 'The fluid boils after the finish',
+  '«Поведений» диск': 'The “warped” rotor',
 };

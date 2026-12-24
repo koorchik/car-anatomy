@@ -122,7 +122,7 @@ describe('the table of all the suspensions', async () => {
 describe('the table of all the tyres', async () => {
   const data = await TYRE_CATALOGUE.table();
 
-  it('has every type of tyre with its friction on three roads, and opens each in the comparison', () => {
+  it('has every type of tyre with its friction on three roads, and opens each on its page or in the comparison', () => {
     expect(data.cards.map((c) => c.id)).toEqual([...TYRE_IDS]);
     expect(TYRE_CATALOGUE.count()).toBe(TYRE_IDS.length);
     for (const card of data.cards) {

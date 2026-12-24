@@ -7,8 +7,8 @@
 //   - the figures as soon as the models give them: evaluateSteps runs in slices of SLICE_MS on timers, so a build of
 //     four section models never holds the page, however slowly it draws (a newer change drops the older slices);
 //   - the 3D at most every REBUILD_INTERVAL_MS, and only when what it draws changed (assemblyKey);
-//   - the address after URL_DELAY_MS; the store (memory and local storage) at once, so a jump right after a change
-//     takes the build as the visitor left it;
+//   - the address once a change is over (design-address.ts), before its figures are in if they take a while; the store
+//     (memory and local storage) with the figures, so a jump right after a change takes the build as the visitor left it;
 //   - oil and wear on the lap after OIL_DELAY_MS of quiet, and "what this changes" after HINTS_DELAY_MS, both in
 //     slices too.
 //
@@ -20,13 +20,13 @@
 // The page is shown by the car section (src/ui/car/host.ts) as one of its pages: it gets the section's context and
 // borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
 
-import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
+import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildBrakes, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
 import { DEFAULT_DONOR, DONORS, factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
 import { carMetrics, type CarMetric } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
-import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
+import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, brakesJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
 import { comparedWith, planPut } from '../../car-designer/put.ts';
 import { keepBuild, keepPrevious, previousBuild, takePut } from '../../car-designer/store.ts';
@@ -35,11 +35,16 @@ import { CarAssembly, carFrame } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { Stage } from '../../scene/stage.ts';
+import { DesignAddress } from '../widgets/design-address.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
+import { narrowStage, phoneLayout } from '../../shell/phone.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { isDriveRoute } from '../car/overview-cars.ts';
 import { changesOf } from './figure-text.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
+import { oneChange } from '../tyres/chain-strip.ts';
+import { tyreChain } from './tyre-chain.ts';
 import { putCard, type PutIn } from './put-note.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
 import { carDesignerTitle } from './title.ts';
@@ -47,7 +52,6 @@ import '../car/car.css';
 import './car-designer.css';
 
 export const REBUILD_INTERVAL_MS = 130;
-const URL_DELAY_MS = 300;
 const OIL_DELAY_MS = 500;
 const HINTS_DELAY_MS = 1200;
 /** Work one slice gives the models, ms, and the pause after it: the figures of a change get most of the thread, the
@@ -65,8 +69,6 @@ const DRIVE_PROBLEM = {
   gearbox: () => t('Поїхати не можна: водій прямої ще не вміє перемикати таку коробку.'),
 } as const;
 
-/** The shell's phone width (src/shell/app.ts): at or below it the panels are sheets with their own buttons. */
-const PHONE_WIDTH = 860;
 const PANEL_CLOSED = 'panel-closed';
 
 /** Every donor is framed for the longest of them, so cars opened one after another show true size. */
@@ -95,7 +97,7 @@ export class CarDesignerPage {
   private oil: OilAndWear | null = null;
   private pinned: PinnedBuild | null = null;
   /** The figures before the control being moved was first touched, to say what moving it did. */
-  private before: { id: string; metrics: CarMetric[] } | null = null;
+  private before: { id: string; metrics: CarMetric[]; build: CarBuild } | null = null;
   private job: Job<unknown> | null = null;
   /** The quiet work after a change: oil and wear, then "what this changes". */
   private later: Job<unknown> | null = null;
@@ -106,7 +108,10 @@ export class CarDesignerPage {
   private builtKey = '';
   private lastRebuild = -Infinity;
   private rebuildTimer = 0;
-  private urlTimer = 0;
+  /** The build a control has asked for whose figures are not in yet, null once they are: the address and the store take it. */
+  private asked: CarBuild | null = null;
+  /** The address with the build's code; from mount on. */
+  private address!: DesignAddress;
   private shown = false;
   private small = false;
   private borrowed: Array<() => void> = [];
@@ -125,6 +130,14 @@ export class CarDesignerPage {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
+    this.address = new DesignAddress(ctx.router, {
+      target: () => carDesignerRoute((this.asked ?? this.build)!),
+      keep: () => {
+        if (this.asked) keepBuild(this.asked);
+      },
+      // The same page's address with m=drive is the drive of a link's build, which the overview shows.
+      allowed: () => !isDriveRoute(ctx.router.current),
+    });
     registerParts(BODY_PARTS);
     registerParts(CAR_PARTS);
     const presets = { factory: factoryPresets(), odd: oddPresets() };
@@ -195,12 +208,12 @@ export class CarDesignerPage {
     if (!kind && this.build && JSON.stringify(raw) === JSON.stringify(this.build)) {
       if (first) this.refresh();
       if (source === 'broken-link') this.panel.setNote(SOURCE_NOTES['broken-link']!());
-      this.scheduleUrl();
+      this.address.schedule();
       this.pump();
       return;
     }
     if (put && source === 'kept') {
-      const plan = planPut(put.kind, raw, previousBuild());
+      const plan = planPut(put.kind, raw, previousBuild(), put.changed);
       if (plan.outcome === 'gearbox-refused') keepPrevious(null);
       this.open(plan.raw, '', { outcome: plan.outcome, unit: put.unit });
     } else this.open(raw, SOURCE_NOTES[source]?.() ?? '');
@@ -228,7 +241,7 @@ export class CarDesignerPage {
     this.borrowed.push(
       this.borrow(() => document.title, (v) => (document.title = v), t('Зібрати авто. Анатомія авто')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
-      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), this.small ? FIT.phone : FIT.wide),
+      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), narrowStage() ? FIT.phone : FIT.wide),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !this.small),
     );
@@ -251,7 +264,7 @@ export class CarDesignerPage {
     // a page that closed it (the gearbox designer below 1280 px does) must not take them away here. On a phone the
     // panels are sheets over the car, and a sheet left open by the page before (a unit's designer) would hide the car
     // the visitor came back to see.
-    if (window.innerWidth > PHONE_WIDTH) panels.setOpen('left', true);
+    if (!phoneLayout()) panels.setOpen('left', true);
     else for (const side of ['left', 'right'] as const) panels.setOpen(side, false);
     panels.relayout();
   }
@@ -266,7 +279,7 @@ export class CarDesignerPage {
     if (!this.shown) return;
     this.shown = false;
     window.clearTimeout(this.rebuildTimer);
-    window.clearTimeout(this.urlTimer);
+    this.address.leave();
     window.clearTimeout(this.laterTimer);
     window.clearTimeout(this.hintsTimer);
     window.clearTimeout(this.pumpTimer);
@@ -293,6 +306,7 @@ export class CarDesignerPage {
     this.put = put;
     this.panel.setPrevious(!!previousBuild());
     this.before = null;
+    this.asked = null;
     this.panel.clearEffects();
     this.panel.setNote(note);
     this.evaluate(raw, null);
@@ -313,10 +327,15 @@ export class CarDesignerPage {
 
   /** One change from the panel (the control's set, through editBuild), and what it moved once the figures are in. */
   private edit(controlId: string, next: CarBuild): void {
-    if (this.perf && this.before?.id !== controlId) this.before = { id: controlId, metrics: carMetrics(this.perf) };
+    if (this.perf && this.before?.id !== controlId) this.before = { id: controlId, metrics: carMetrics(this.perf), build: this.perf.build };
     this.panel.setNote('');
     this.dropPut();
     this.evaluate(next, controlId);
+    // The models may take a while: the change is in the address and the store before their figures are in.
+    if (this.job) {
+      this.asked = next;
+      this.address.schedule();
+    }
   }
 
   /** Starts the models on a build; the figures arrive a slice at a time. */
@@ -350,8 +369,10 @@ export class CarDesignerPage {
     } catch (error) {
       // A model that throws on a build leaves the last figures standing; the console says why.
       console.error(error);
-      if (job === this.job) this.job = null;
-      else {
+      if (job === this.job) {
+        this.job = null;
+        this.asked = null;
+      } else {
         this.later = null;
         // No example will come: «?» says what the control is and promises no more.
         this.panel.setHints([]);
@@ -368,6 +389,7 @@ export class CarDesignerPage {
   /** The figures of the build are in: numbers, panel, keep it, then the 3D and the address. */
   private arrive(p: CarPerformance, controlId: string | null): void {
     this.evaluations++;
+    this.asked = null;
     this.build = p.build;
     this.perf = p;
     this.diagnoses = diagnoseBuild(p);
@@ -377,10 +399,18 @@ export class CarDesignerPage {
     this.writeNumbers();
     this.panel.sync(p.build, this.jumps(p));
     if (controlId && this.before) this.panel.showEffects(controlId, changesOf(this.before.metrics, carMetrics(p)).slice(0, 6));
+    this.showTyreChain(p);
     this.scheduleRebuild();
-    this.scheduleUrl();
+    this.address.schedule();
     if (this.put) this.startPut(p, this.put);
     else this.laterTimer = window.setTimeout(() => this.startOil(p), OIL_DELAY_MS);
+  }
+
+  /** The chain of effects of the last change of the tyres; where something else changed last, of all that was done to the factory's. */
+  private showTyreChain(p: CarPerformance): void {
+    const last = this.before && tyreChain(p, this.before.build);
+    const chain = last ?? tyreChain(p);
+    this.panel.setTyreChain(chain, last ? t('Що дала остання зміна шин') : chain && !oneChange(chain) ? t('Проти заводських шин, усі зміни разом') : t('Проти заводських шин'));
   }
 
   /** The card of the part that came: at once, its figures as soon as the build before it has its own; oil after that. */
@@ -449,7 +479,7 @@ export class CarDesignerPage {
     const router = this.ctx.router;
     const suspension = suspensionJump(p);
     const driveline = drivelineJump(p);
-    return { engine: router.href(engineJump(p)), gearbox: router.href(gearboxJump(p)), driveline: driveline ? router.href(driveline) : null, suspension: suspension ? router.href(suspension) : null };
+    return { engine: router.href(engineJump(p)), gearbox: router.href(gearboxJump(p)), driveline: driveline ? router.href(driveline) : null, suspension: suspension ? router.href(suspension) : null, brakes: router.href(brakesJump(p)) };
   }
 
   /** The title's line, the headline and the results. */
@@ -471,8 +501,7 @@ export class CarDesignerPage {
         diagnoses: this.diagnoses,
         drive: (target) => {
           // The address this page has yet to write goes in first, so Back from the drive brings the build as left.
-          window.clearTimeout(this.urlTimer);
-          if (this.build) this.ctx.router.replace(carDesignerRoute(this.build));
+          this.address.commit();
           this.ctx.router.push(target);
         },
       }),
@@ -521,7 +550,7 @@ export class CarDesignerPage {
     // setModel disposes the assembly it replaces; releasing it first would leave its geometry on the GPU.
     this.model = model;
     this.rebuilds++;
-    stage.fitScale = this.small ? FIT.phone : FIT.wide;
+    stage.fitScale = narrowStage() ? FIT.phone : FIT.wide;
     stage.setModel(model, { home: HOME, frameScale: LONGEST_M / p.car.dimensions!.lengthM, keepCamera: !first, keepScale: !first });
     model.setView(view.mode);
     if (this.explode) model.setExplode(this.explode);
@@ -551,21 +580,11 @@ export class CarDesignerPage {
       const kept: string[] = [];
       if (p.build.suspension) kept.push(t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.'));
       if (!drawsBuildDrive(p)) kept.push(t('Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.'));
+      if (!drawsBuildBrakes(p)) kept.push(t('Барабани в авто 3D ще не малює: на їхньому місці типові диски.'));
       text = kept.join(' ');
     }
     if (text) note.set({ text, tone: 'info' });
     note.show(!!text);
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.shown || !this.build) return;
-      // A jump into a unit's designer may be under way (its hashchange not handled yet): its address must stay.
-      const now = this.ctx.router.current;
-      if (now.section !== 'car' || now.page !== 'designer') return;
-      this.ctx.router.replace(carDesignerRoute(this.build));
-    }, URL_DELAY_MS);
   }
 
   frame(): void {
@@ -581,7 +600,7 @@ export class CarDesignerPage {
     this.small = viewport.small;
     if (this.shown) {
       this.ctx.stage.setShadows(!viewport.small);
-      this.ctx.stage.fitScale = viewport.small ? FIT.phone : FIT.wide;
+      this.ctx.stage.fitScale = narrowStage(viewport.width, viewport.height) ? FIT.phone : FIT.wide;
     }
     // The shared frame's sizes (panels.ts), which the shell applies once the section's words have come.
     return { right: PANEL_RIGHT_W, left: PANEL_LEFT_W, dash: 0, rightLabel: t('Параметри') };

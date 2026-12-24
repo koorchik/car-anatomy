@@ -68,7 +68,7 @@ describe('the «?» of the car builder', () => {
     expect(engine.after.find((m) => m.id === 'zeroTo100')!.value).toBeNaN();
     expect(exampleOf(engine, engine.label)).toMatch(/» авто не розігналося б до 100 км\/год і за хвилину, максимальна швидкість стала б /);
     // The visitor who picks it reads the same first under the list.
-    expect(changesOf(engine.before, engine.after)[0]).toMatchObject({ name: '0–100 км/год', text: expect.stringMatching(/^[\d,]+ с→понад хвилину$/) });
+    expect(changesOf(engine.before, engine.after)[0]).toMatchObject({ name: '0–100 км/год', text: expect.stringMatching(/^[\d,]+ с→понад хвилину$/) as string });
     const back = { ...engine, before: engine.after, after: engine.before };
     expect(exampleOf(back, 'X')).toMatch(/» авто розігналося б до 100 км\/год за [\d,]+ с, а зараз не встигає й за хвилину, /);
 

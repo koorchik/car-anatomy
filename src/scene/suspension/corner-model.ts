@@ -31,7 +31,7 @@ import type { Vec3 } from '../../suspension/spec.ts';
 import { drawnRimWidthM } from '../../vehicle/tyre-size.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { cornerParts, isCoilover } from './parts.ts';
-import { armTo, Bellows, boss, knuckleGeometry, lathe, latheAlong, ringProfile, rodBetween, toScene, tyreProfile, type KnuckleEnd } from './geometry.ts';
+import { armTo, Bellows, boss, type CoilDetail, knuckleGeometry, lathe, latheAlong, ringProfile, rodBetween, toScene, tyreProfile, type KnuckleEnd } from './geometry.ts';
 import { linkBody, strutBody } from './corner-body.ts';
 import { DamperUnit, LoneSpring } from './damper-unit.ts';
 import { RockerView } from './rocker-view.ts';
@@ -140,6 +140,8 @@ export interface CornerModelOptions {
   partSpace?: string;
   /** The car's own disc brake, from its record (src/scene/brakes/car-corner.ts), in place of the typical one. */
   brake?: OwnBrake;
+  /** 'low' where the corner is one of a whole car's: the tyre and the spring are turned finer than a car shows, and share its triangles. */
+  quality?: 'low' | 'high';
 }
 
 /**
@@ -158,6 +160,11 @@ export interface OwnBrake {
   /** The cards of both. */
   parts: { disc: PartInfo; calliper: PartInfo };
 }
+
+/** How finely the tyre is turned: segments round the wheel, steps across its section. */
+const TYRE_DETAIL = { high: { round: 120, across: 44 }, low: { round: 84, across: 24 } } as const;
+/** How finely the spring's wire is. */
+const COIL_DETAIL: Record<'high' | 'low', CoilDetail> = { high: [], low: [20, 6] };
 
 /** A part key in a space: susp.spring → susp.front.spring. */
 export const spacedKey = (key: string, space: string | undefined): string => (space && key.startsWith('susp.') ? `susp.${space}.${key.slice(5)}` : key);
@@ -382,6 +389,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
         springMeanR: meanR * 10,
         springTurns: DRAWING.springTurns,
         springEndTurns: DRAWING.springEndTurns,
+        springDetail: COIL_DETAIL[options.quality ?? 'high'],
         upperSeat: seats.upperM * 10,
         lowerSeat: seats.lowerM * 10,
         stopLength: resolved.bumpStop.lengthM * 10,
@@ -410,7 +418,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
       this.body.add(this.rockerView.group);
     } else this.rockerView = null;
     if (!coilOnUnit && spec.spring.wheel !== 'strut') {
-      this.loneSpring = new LoneSpring(meanR * 10, DRAWING.springTurns, DRAWING.springEndTurns, this.springWire, m);
+      this.loneSpring = new LoneSpring(meanR * 10, DRAWING.springTurns, DRAWING.springEndTurns, this.springWire, m, COIL_DETAIL[options.quality ?? 'high']);
       this.springTop0 = toScene(spec.spring.body);
       this.springSeat = seatOf(spec.spring.wheel, spec.spring.on);
       this.body.add(this.loneSpring.group);
@@ -568,7 +576,8 @@ export class CornerModel implements SceneModel<CornerFrame> {
     }
     this.nuts = tag(new THREE.Mesh(merge(nutParts), m.nut), 'susp.wheel');
     const tyreWidth = (options.wheel?.tyreWidthM ?? resolved.tyre.widthM) * 10;
-    const tyreGeo = lathe(tyreProfile(resolved.tyre.freeRadiusM * 10, rimR, tyreWidth, rimW), 120).rotateZ(-Math.PI / 2);
+    const fine = TYRE_DETAIL[options.quality ?? 'high'];
+    const tyreGeo = lathe(tyreProfile(resolved.tyre.freeRadiusM * 10, rimR, tyreWidth, rimW, fine.across), fine.round).rotateZ(-Math.PI / 2);
     this.tyre = tag(new THREE.Mesh(tyreGeo, m.tyre), 'susp.tyre');
     this.tyre.customDepthMaterial = m.tyreDepth;
     this.tyre.frustumCulled = false;

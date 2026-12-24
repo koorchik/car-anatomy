@@ -6,9 +6,11 @@
 import './shell.css';
 import './regions.css';
 import './tools.css';
+import './phone.css';
 import { locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { Stage } from '../scene/stage.ts';
+import { CodeOnTheWay } from './code-on-the-way.ts';
 import { ShellAudio } from './audio-host.ts';
 import { DashEdges, dashPage } from './dash-edges.ts';
 import { ShellDemos } from './demos.ts';
@@ -29,6 +31,8 @@ import { NotFound } from './not-found.ts';
 import { ParamsSheet } from './params-sheet.ts';
 import { PartCard, partCardPlace } from './part-card.ts';
 import { partUi } from './part-ui.ts';
+import { watchBar } from './low-bar.ts';
+import { lowLayout, phoneLayout } from './phone.ts';
 import type { SectionEntry } from './registry.ts';
 import { router, type Router } from './router.ts';
 import { formatRoute, parseRoute, type Route } from './routes.ts';
@@ -59,9 +63,6 @@ declare global {
     };
   }
 }
-
-/** Below this width the side panels are sheets over the stage. */
-const PHONE_WIDTH = 860;
 
 /** A section that takes longer than this to load shows that it is loading. */
 const LOADING_DELAY_MS = 150;
@@ -117,6 +118,15 @@ export class Shell {
   private readonly frameHidden = new Set<HTMLElement>();
   /** The timer that shows a section's loading, and the address it is loading for. */
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Opens the address again: what a page that did not load asks for. */
+  private readonly reopen = (): void => this.go(router.current);
+  /** The code of the section shown that is still on its way at this address (LoadingControl). */
+  private readonly onTheWay = new CodeOnTheWay((state) => {
+    // While another section is on its way, its own loading is what the visitor is told of.
+    if (router.current.section !== router.owner) return;
+    const entry = this.sections.find((s) => s.id === this.shown?.id);
+    if (entry) this.showLoading(state && { entry, ...state, retry: () => this.onTheWay.retry() });
+  }, LOADING_DELAY_MS);
   private readonly lost: NotFound;
   private readonly mounted = new Set<Section>();
   /** The sections made so far, by id (window.__app.sections). */
@@ -165,7 +175,7 @@ export class Shell {
       root.innerHTML = `<div class="no-webgl"><p>${t('Ця сторінка показує двигуни у 3D, а браузер не зміг увімкнути WebGL. Спробуй увімкнути апаратне прискорення або відкрий сторінку в іншому браузері.')}</p></div>`;
       throw error;
     }
-    const small = window.innerWidth <= PHONE_WIDTH;
+    const small = phoneLayout();
     this.open = { right: !small, left: !small };
     this.wasSmall = small;
 
@@ -190,7 +200,7 @@ export class Shell {
       },
       reveal: (side) => {
         const other = side === 'right' ? 'left' : 'right';
-        const over = window.innerWidth <= PHONE_WIDTH && this.open[other];
+        const over = phoneLayout() && this.open[other];
         if (this.open[side] && !over) return;
         this.open[side] = true;
         if (over) this.open[other] = false;
@@ -237,11 +247,13 @@ export class Shell {
       router,
       () => {
         this.refreshHint();
+        // Another page of a section may show another thing: the tyres have a page of cars and pages of one tyre.
+        if (this.shown) this.nameView(this.shown);
         this.sheet.figures(figuresHtml(this.nav?.state?.figures ?? []));
         // The frame names the panel after the section's words, which come with its catalogue: once they are here. A
         // TitleBlock drawn again with the same words (a designer's name as it is typed) lays nothing out again.
-        const words = this.nav?.words ?? null;
-        if (this.shown && this.frames.has(this.shown.id) && words !== this.framedWords) {
+        const words = this.shown ? (this.nav?.wordsOf(this.shown.id) ?? null) : null;
+        if (words && this.frames.has(this.shown!.id) && words !== this.framedWords) {
           this.framedWords = words;
           this.applyFrame();
           this.relayout();
@@ -266,7 +278,7 @@ export class Shell {
       },
     };
     keys.onUse(() => this.refreshHint());
-    this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title, tools: this.tools, status: this.status, demos };
+    this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title, tools: this.tools, status: this.status, demos, loading: { page: (code) => this.onTheWay.follow(code, false, this.reopen), part: (code, retry) => this.onTheWay.follow(code, true, retry ?? this.reopen) } };
 
     const shellKeys = shellBindings({
       // Esc closes what is on top: the help, the sheet, the table, then the part's card.
@@ -305,7 +317,7 @@ export class Shell {
       this.relayout();
       // A panel closing under the keyboard's focus hands it to the button that brings the panel back.
       if (!open && hadFocus) {
-        const back = side === 'right' ? (window.innerWidth <= PHONE_WIDTH ? elements.panelOpen : elements.panelToggleClosed) : elements.resultsOpen;
+        const back = side === 'right' ? (phoneLayout() ? elements.panelOpen : elements.panelToggleClosed) : elements.resultsOpen;
         if (!back.hidden) back.focus();
       }
     };
@@ -377,8 +389,10 @@ export class Shell {
   start(section: Section): void {
     const route = router.current;
     this.loaded.set(section.id, Promise.resolve(section));
+    router.owner = section.id;
     this.show(section);
     new ResizeObserver(() => this.relayout()).observe(this.root);
+    watchBar(this.elements.topBar);
     // On a phone the scale bar stands under the page's title block, whose height each page's buttons, cars and chips
     // decide (a variant list, the way back to the car, a row of demonstrations): a fixed place crossed them.
     // The status cards keep clear of it too, where the stage is too narrow for both side by side.
@@ -462,12 +476,17 @@ export class Shell {
       section.mount(this.context);
     }
     this.shown = section;
-    this.view.name(section.solidLabel);
-    this.solidKey.label = section.solidLabel;
-    this.elements.canvas.setAttribute('aria-label', t('Тривимірна модель: {name}. Перетягуй, щоб обертати, коліщатком наближай.', { name: section.solidLabel.toLocaleLowerCase() }));
+    this.nameView(section);
     this.time.showSection();
     this.refreshHint();
     this.applyFrame();
+  }
+
+  /** The first view in the words of the section shown (Section.solidLabel). */
+  private nameView({ solidLabel }: Section): void {
+    this.view.name(solidLabel);
+    this.solidKey.label = solidLabel;
+    this.elements.canvas.setAttribute('aria-label', t('Тривимірна модель: {name}. Перетягуй, щоб обертати, коліщатком наближай.', { name: solidLabel.toLocaleLowerCase() }));
   }
 
   /**
@@ -477,7 +496,7 @@ export class Shell {
   private applyFrame(): void {
     const el = this.elements;
     const spec = this.shown ? this.frames.get(this.shown.id) : undefined;
-    const words = this.nav.words;
+    const words = this.shown ? this.nav.wordsOf(this.shown.id) : null;
     // A page that leaves the frame, or a tab chosen anew, shows again the bodies the frame's tabs hid; a body its section
     // hid itself (another page of the section) stays hidden.
     for (const body of this.frameHidden) body.hidden = false;
@@ -509,33 +528,44 @@ export class Shell {
 
   /**
    * A section being fetched (the plan of one layout, loading states): the TitleBlock names it and says it is loading,
-   * the panel shows its head, the stage 'Loading…'; a failure says so and offers to try again. Null hides it all.
+   * the panel shows its head, the stage 'Loading…'; a failure says so and offers to try again. A mode or a feature of
+   * the page shown (`part`) leaves the page as it is: only the stage says that it loads, and a failure stands under the
+   * title. Null hides it all.
    */
-  private showLoading(state: { entry: SectionEntry; route: Route; failed: boolean } | null): void {
+  private showLoading(state: { entry: SectionEntry; failed: boolean; part?: boolean; retry: () => void } | null): void {
     const el = this.elements;
     if (this.loadingTimer !== null) clearTimeout(this.loadingTimer);
     this.loadingTimer = null;
-    el.titleBlock.classList.toggle('loading', state !== null);
-    el.sectionLoading.hidden = state === null;
+    const whole = state !== null && !state.part;
+    el.titleBlock.classList.toggle('loading', whole);
+    el.sectionLoading.hidden = !whole && !state?.failed;
+    el.sectionLoading.classList.toggle('of-part', state?.part === true);
     el.stageLoading.hidden = state === null || state.failed;
-    el.panelLoading.hidden = state === null;
+    el.panelLoading.hidden = !whole;
     // The hint names the keys of the page in use; the coming section's are not in use yet.
     if (!state) {
       this.refreshHint();
+      return;
+    }
+    const retry = `<button class="btn" type="button" id="section-retry">${t('Спробувати ще раз')}</button>`;
+    if (state.part) {
+      el.sectionLoading.innerHTML = state.failed ? `<p>${t('Не вдалося завантажити цю частину сторінки')}</p>${retry}` : '';
+      el.sectionLoading.querySelector('#section-retry')?.addEventListener('click', state.retry);
       return;
     }
     el.hint.innerHTML = '';
     const name = sectionLabel(state.entry.id);
     el.panelLoadingTitle.textContent = name;
     el.sectionLoading.innerHTML = state.failed
-      ? `<p class="loading-name">${name}</p><p>${t('Не вдалося завантажити розділ')}</p><button class="btn" type="button" id="section-retry">${t('Спробувати ще раз')}</button>`
+      ? `<p class="loading-name">${name}</p><p>${t('Не вдалося завантажити розділ')}</p>${retry}`
       : `<p class="loading-name">${name}</p><p class="loading-bars" aria-hidden="true"><i></i><i></i></p><p class="sr-only">${t('Завантажую…')}</p>`;
-    el.sectionLoading.querySelector('#section-retry')?.addEventListener('click', () => this.go(state.route));
+    el.sectionLoading.querySelector('#section-retry')?.addEventListener('click', state.retry);
   }
 
   /** Another address. A section not shown yet loads first; the page stays as it is until then. */
   private go(route: Route): void {
     const ticket = ++this.navigation;
+    this.onTheWay.forget();
     if (route.section === 'home') {
       this.goHome(route);
       return;
@@ -552,7 +582,7 @@ export class Shell {
     }
     if (this.loadingTimer !== null) clearTimeout(this.loadingTimer);
     this.loadingTimer = setTimeout(() => {
-      if (ticket === this.navigation) this.showLoading({ entry, route, failed: false });
+      if (ticket === this.navigation) this.showLoading({ entry, failed: false, retry: () => this.go(route) });
     }, LOADING_DELAY_MS);
     this.load(entry, route).then(
       (section) => {
@@ -563,7 +593,7 @@ export class Shell {
       },
       (error: unknown) => {
         console.error(error);
-        if (ticket === this.navigation) this.showLoading({ entry, route, failed: true });
+        if (ticket === this.navigation) this.showLoading({ entry, failed: true, retry: () => this.go(route) });
       },
     );
   }
@@ -571,6 +601,8 @@ export class Shell {
   private enter(section: Section, route: Route): void {
     const from = this.route;
     this.route = route;
+    // From here on the address is this section's to write; until now the one shown had lost it already.
+    router.owner = section.id;
     // The table lies over the page it was opened on: another address (a link in it, Back) closes it, within the section
     // too. A page whose own address asks for the table opens it after this (ShellNav.tableOn, from mark).
     this.context.slots.table.open(false);
@@ -586,6 +618,8 @@ export class Shell {
       this.elements.panel.inert = !this.open.right;
     }
     if (section !== this.shown) {
+      // What the page left asked for after the address had changed is not the coming page's to report.
+      this.onTheWay.forget();
       if (this.shown) {
         if (!left) this.shown.leave(route);
         this.sectionDom.claim(this.shown.id);
@@ -631,6 +665,11 @@ export class Shell {
         // A failed download may work on the next visit to the address.
         this.homeView = null;
         console.error(error);
+        if (ticket !== this.navigation || !this.away) return;
+        // The empty address hides the shell under the home page (base.css); without one its card and menu are the page.
+        delete document.body.dataset.section;
+        this.root.inert = false;
+        this.lost.showFailed(route, this.menu.items, () => this.go(router.current));
       },
     );
     this.root.inert = true;
@@ -702,8 +741,8 @@ export class Shell {
     if (!section) return;
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const small = width <= PHONE_WIDTH;
-    // Crossing the phone width: a side panel would otherwise become a sheet covering the model.
+    const small = phoneLayout(width, height);
+    // Crossing into the phone layout or out of it: a side panel would otherwise become a sheet covering the model.
     if (small !== this.wasSmall) {
       this.wasSmall = small;
       this.open.right = !small;
@@ -711,7 +750,7 @@ export class Shell {
     }
     const asked = section.layout({ width, height, small });
     const frame = this.frames.get(section.id);
-    const words = this.nav.words;
+    const words = this.nav.wordsOf(section.id);
     const sizes = frame && words ? framedSizes(frame, asked, words) : asked;
     const panelW = this.open.right && !small ? sizes.right : 0;
     const leftW = this.open.left && !small ? sizes.left : 0;
@@ -754,11 +793,13 @@ export class Shell {
     this.nav.fit();
     this.menu.fit();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
-    const toolsH = el.tools.offsetHeight + 8;
-    // On a phone a designer's title block carries the design's line and figures too, except over an open sheet.
-    const titleH = small ? (frame?.kind === 'designer' && sheetH === 0 ? 130 : 90) : 60;
+    // A phone held sideways has the row beside the page's navigation instead (phone.css), and its name in the bar.
+    const low = lowLayout(width, height);
+    const toolsH = low ? 0 : el.tools.offsetHeight + 8;
+    // On an upright phone a designer's title block carries the design's line and figures too, except over an open sheet.
+    const titleH = small ? (frame?.kind === 'designer' && sheetH === 0 && !low ? 130 : 90) : 60;
     const topH = Math.max(titleH, sizes.cover?.top ?? 0);
-    const bottomH = Math.max(covered, sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)));
+    const bottomH = Math.max(covered, sizes.dash + (low ? 8 : small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)));
     this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH });
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);

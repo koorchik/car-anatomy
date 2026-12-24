@@ -21,6 +21,7 @@ import { markDamaged, tag, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT } from '../palette.ts';
 import type { PartInfo } from '../parts-info.ts';
 import type { CarPackaging, CarRecord, Vec3 } from '../../vehicle/car.ts';
+import { ARCH_CLEARANCE_M } from '../../vehicle/wheel-arch.ts';
 import { BODY_PARTS } from './body-parts.ts';
 
 /** What a body is drawn from: a car's record, or as much of one as a car without an engine has. */
@@ -52,9 +53,6 @@ export interface WheelArch {
   /** The tower the body holds over this wheel (a strut's top mount), which the top of the shell covers; null: none. */
   tower: ArchTower | null;
 }
-
-/** Room left between the wheel's sweep and the arch or the well's inner wall, m: typical. */
-export const ARCH_CLEARANCE_M = 0.03;
 
 /** Skin over the top of a suspension tower, m: typical. */
 export const TOWER_COVER_M = 0.02;

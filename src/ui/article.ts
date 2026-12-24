@@ -142,6 +142,7 @@ const balanceChart = (engine: Engine): string => {
       <span class="bar-name">${name}</span>
       <span class="bar-track"><span class="bar-fill" style="width:${width.toFixed(1)}%"></span></span>
       <span class="bar-value">${zero ? '0' : num(value, 2)}</span>
+      <small class="bar-hint">${hint}</small>
     </div>`;
   }).join('');
   return `<div class="bars">${rows}</div>
@@ -238,7 +239,7 @@ function factsHtml(facts: EngineFacts, voice: string, rotary: boolean, assumed: 
   const verify = unknown.length || rod ? `<p class="verify">${unknown.length ? t('Не вдалося звірити з першоджерелом: {fields}.', { fields: unknown.join(', ') }) : ''}${rod}</p>` : '';
   const typical = assumed.length ? `<p class="verify">${t('У джерелах цього немає, тож узято типове для такого двигуна: {fields}.', { fields: assumed.join(', ') })}</p>` : '';
   const sources = facts.sources.length
-    ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(facts.sources.slice(0, 5)) })}</p>`
+    ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(facts.sources) })}</p>`
     : '';
   return `<h3>${escapeHtml(facts.name)}</h3>
     ${facts.note ? `<p>${escapeHtml(facts.note)}</p>` : ''}

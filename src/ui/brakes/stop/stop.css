@@ -328,14 +328,14 @@ body.brakes-stop .hint {
   min-height: 0;
 }
 
-@media (min-width: 861px) and (max-height: 800px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 800px) {
   .brs-road {
     top: calc(var(--title-bottom, 200px) + var(--s-1));
     bottom: calc(var(--dash-h) + var(--tool-row-h, 60px) + var(--s-3) + var(--s-2));
   }
 }
 
-@media (min-width: 861px) and (max-width: 1200px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1200px) {
   .dash > .brs-now {
     flex-basis: 360px;
   }
@@ -345,13 +345,13 @@ body.brakes-stop .hint {
   }
 }
 
-@media (min-width: 861px) and (max-width: 1200px) and (max-height: 760px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1200px) and (max-height: 760px) {
   .brs-legend {
     display: none;
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* What is compared, how fast and on what road: nothing else on the first screen of a phone says it. */
   body.brakes-stop .engine-name .title-sub {
     display: block;

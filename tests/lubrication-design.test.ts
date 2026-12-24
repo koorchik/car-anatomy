@@ -99,6 +99,7 @@ describe('the catalogue', () => {
   const NOT_WET: Record<string, SumpKind> = {
     b6: 'dry', 'v8-flat': 'dry', v10: 'dry', v12: 'dry', f12: 'dry', w16: 'dry', r4: 'dry',
     'b6/porsche-992-carrera-3-0': 'integrated-dry', 'b6/porsche-718-gt4-4-0': 'integrated-dry', 'b6/porsche-718-gt4-4-0-pdk': 'integrated-dry', 'b6/porsche-cayman-981-3-4': 'integrated-dry', 'b6/porsche-993-carrera': 'dry',
+    'b4/porsche-718-2-0': 'integrated-dry', 'b4/porsche-718-2-5': 'integrated-dry', 'v2/hd-pan-america-revolution-max': 'integrated-dry',
     'v8-flat/ferrari-488-gtb-f154': 'dry', 'v8-flat/mclaren-720s-m840t': 'dry', 'v8-flat/corvette-z06-c8-lt6': 'dry',
     'v10/audi-r8-52-fsi': 'dry', 'v10/huracan-lp610-4': 'dry', 'v10/gallardo-50-even-fire': 'dry', 'v10/bmw-m5-e60-s85': 'baffled',
     'v12/ferrari-812-superfast-f140': 'dry', 'v12/aventador-lp700-4-l539': 'dry',

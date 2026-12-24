@@ -25,6 +25,11 @@ export interface TyreLook {
   carcass: Carcass;
 }
 
+export interface TyreModelOptions {
+  /** Without its own whole tyre and its own painted patch: the scene that wraps it brings a tread with a pattern and a patch of its own shape (src/scene/tyres/patch-model.ts). */
+  bare?: boolean;
+}
+
 export interface TyreFrame {
   /** Slip angle, rad: positive turns the wheel's heading to the right of the direction of travel (the tyre's α). */
   alpha: number;
@@ -213,7 +218,8 @@ export class TyreModel implements SceneModel<TyreFrame> {
   /** Turns with the slip angle and leans with the camber, on the road; the wheel's centre at its loaded height. */
   private readonly pivot = new THREE.Group();
   /** The wheel's own frame at its centre, spin axis +X. */
-  private readonly wheelFrame = new THREE.Group();
+  readonly wheelFrame = new THREE.Group();
+  private readonly bare: boolean;
   private readonly materials: THREE.Material[] = [];
   private readonly solid: THREE.Object3D[] = [];
   private readonly layers: Layer[] = [];
@@ -237,8 +243,9 @@ export class TyreModel implements SceneModel<TyreFrame> {
   private readonly eye = new THREE.Vector3();
   private readonly origin = new THREE.Vector3();
 
-  constructor(look: TyreLook) {
+  constructor(look: TyreLook, { bare = false }: TyreModelOptions = {}) {
     this.look = look;
+    this.bare = bare;
     this.group.add(this.pivot);
     this.pivot.add(this.wheelFrame);
 
@@ -292,7 +299,7 @@ export class TyreModel implements SceneModel<TyreFrame> {
     this.patchMesh.onBeforeRender = (_r, _s, camera) => {
       patchMat.depthTest = camera.getWorldPosition(this.eye).y > this.group.getWorldPosition(this.origin).y;
     };
-    this.group.add(this.patchMesh);
+    if (!bare) this.group.add(this.patchMesh);
 
     this.rimSolid = new THREE.MeshStandardMaterial({ color: '#c9ccce', metalness: 0.9, roughness: 0.3 });
     // In the X-ray the wheel is glass, so the layers of the cut read through it.
@@ -308,6 +315,11 @@ export class TyreModel implements SceneModel<TyreFrame> {
   /** The tyre's outer radius, m, as the sidewall code gives it. */
   get outerRadiusM(): number {
     return this.outerR / 10;
+  }
+
+  /** The cut layers with their cords, as the last build made them: a new look makes them anew. */
+  get cutaway(): readonly THREE.Object3D[] {
+    return this.layers.map((layer) => layer.cut);
   }
 
   /** A new size or carcass: the wheel is built again. */
@@ -346,11 +358,13 @@ export class TyreModel implements SceneModel<TyreFrame> {
       this.built.push(o);
     };
     // The whole tyre for the solid view.
-    const rubber = new THREE.MeshStandardMaterial({ color: '#1e1f21', metalness: 0, roughness: 0.82, side: THREE.DoubleSide });
-    const tyre = tag(new THREE.Mesh(turned(tyreProfile(outerR, rimR, width, rimW).reverse(), 0, Math.PI * 2, 120), rubber), 'susp.tyre');
-    tyre.castShadow = true;
-    add(tyre);
-    this.solid.push(tyre);
+    if (!this.bare) {
+      const rubber = new THREE.MeshStandardMaterial({ color: '#1e1f21', metalness: 0, roughness: 0.82, side: THREE.DoubleSide });
+      const tyre = tag(new THREE.Mesh(turned(tyreProfile(outerR, rimR, width, rimW).reverse(), 0, Math.PI * 2, 120), rubber), 'susp.tyre');
+      tyre.castShadow = true;
+      add(tyre);
+      this.solid.push(tyre);
+    }
 
     // The layers, cut open at the front.
     const path = carcassPath(outerR, rimR, width, beadHalf);
@@ -460,7 +474,7 @@ export class TyreModel implements SceneModel<TyreFrame> {
     // Length along the heading, width across it, at least a sliver so the patch never vanishes.
     this.patchMesh.scale.set(Math.max(0.05, p.lengthM * 10), Math.max(0.05, p.widthM * 10), 1);
     const key = `${p.phi.toFixed(3)}|${p.dirY.toFixed(2)}`;
-    if (key !== this.lastPatchKey) {
+    if (!this.bare && key !== this.lastPatchKey) {
       this.lastPatchKey = key;
       const ctx = this.patchCanvas.getContext('2d')!;
       const { width: w, height: h } = this.patchCanvas;
@@ -476,6 +490,7 @@ export class TyreModel implements SceneModel<TyreFrame> {
 
   dispose(): void {
     disposeTree(this.group);
+    this.patchMesh.geometry.dispose();
     for (const m of this.materials) m.dispose();
     this.patchTexture.dispose();
     this.gridTexture.dispose();

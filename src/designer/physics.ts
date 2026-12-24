@@ -908,7 +908,7 @@ export class Model {
 }
 
 /** Smallest piston-to-valve distance through the overlap, mm. */
-export function valveClearance(d: Design, events: ValveEvents): number {
+export function valveClearance(d: Design, events: Pick<ValveEvents, 'exhaustOpen' | 'exhaustClose' | 'intakeOpen' | 'intakeClose'>): number {
   if (isRotary(d)) return Infinity;
   const r = d.stroke / 2;
   const l = d.rodLength;

@@ -4,6 +4,7 @@
 // Conventions are at the top of kinematics.ts. Core modules hold no visitor-facing text: names live in the UI and in
 // src/data/.
 
+import type { BarGauge } from '../shared/units.ts';
 import type { TyreChoice } from '../vehicle/tyre-data.ts';
 import type { TyreDims } from '../vehicle/tyre-rating.ts';
 import type { VehicleBody } from '../vehicle/car.ts';
@@ -318,6 +319,11 @@ export interface ChassisAxleSpec {
   /** The size printed on the tyre, when known: it scales the tyre file's stiffness and load (src/vehicle/tyre-rating.ts).
    *  Left out or null, the axle rides on the file's own tyre. */
   tyreSize?: TyreDims | null;
+  /** The size the car's maker put on this axle, where the axle now stands on another: what the new one does is told
+   *  against it (src/tyres/refit.ts). Left out, `tyreSize` is the size the axle was made with. */
+  tyreMade?: TyreDims;
+  /** Cold pressure; left out, the usual one of the tyre's type. */
+  tyrePressure?: BarGauge;
 }
 
 /**

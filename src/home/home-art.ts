@@ -345,6 +345,27 @@ function drivetrainDesignerArt(): string {
   );
 }
 
+/** A vented disc in its caliper, with the pad that heats it. */
+function brakeDesignerArt(): string {
+  const vanes = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * Math.PI) / 6;
+    const at = (r: number, turn: number): string => `${(72 + r * Math.cos(a + turn)).toFixed(1)} ${(70 + r * Math.sin(a + turn)).toFixed(1)}`;
+    return `M${at(26, 0)} L${at(45, 0.22)}`;
+  }).join(' ');
+  return svg(
+    '0 0 240 140',
+    `${boardGrid()}
+    <circle class="a-strong a-fill-dark" cx="72" cy="70" r="50" />
+    <path class="a-line" d="${vanes}" />
+    <circle class="a-line" cx="72" cy="70" r="22" />
+    <circle class="a-strong" cx="72" cy="70" r="8" />
+    <path class="a-hot a-hot-soft" d="M84 22 A50 50 0 0 1 121 60 L102 63 A31 31 0 0 0 80 40 Z" />
+    <path class="a-strong" d="M86 14 A58 58 0 0 1 129 59" stroke-width="4" />
+    ${sliders(148)}`,
+    'art-designer',
+  );
+}
+
 function suspensionDesignerArt(): string {
   return svg(
     '0 0 240 140',
@@ -403,6 +424,25 @@ function tyreArt(): string {
     <path class="a-cool" d="M176 126 C176 80 196 50 232 43" />
     <path class="a-ghost" d="M12 104 H148" />`,
     'art-tyre',
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The laps against the clock: a stopwatch whose hand goes round and the laps it wrote down, the fastest one lit.
+
+function lapsArt(): string {
+  const times = [30, 47, 60, 68, 72, 66, 57];
+  const ticks = Array.from({ length: 12 }, (_, i) => `<path class="a-line" transform="rotate(${30 * i})" d="M0 -39 V-34" />`);
+  return svg(
+    '0 0 240 140',
+    `<g transform="translate(62 78)">
+      <circle class="a-strong a-fill-dark" r="45" /><path class="a-strong" d="M-8 -57 H8 M0 -57 V-45 M34 -40 l6 -6" />
+      ${ticks.join('')}
+      <g class="spin-a"><path class="a-hot" d="M0 8 V-31" /></g><circle class="a-line" r="3" />
+    </g>
+    ${times.map((h, i) => `<rect class="${i === 4 ? 'a-hot' : 'a-line'}" x="${128 + 15 * i}" y="${124 - h}" width="9" height="${h}" />`).join('')}
+    <path class="a-cool" d="M122 58 H234" stroke-dasharray="6 5" /><path class="a-ghost" d="M122 124 H234" />`,
+    'art-laps',
   );
 }
 
@@ -496,6 +536,7 @@ const ARTS: Record<ArtId, () => string> = {
   drivetrain: drivetrainArt,
   suspension: suspensionArt,
   tyre: tyreArt,
+  laps: lapsArt,
   brake: brakeArt,
   oil: oilArt,
   cylinder: cylinderArt,
@@ -503,6 +544,7 @@ const ARTS: Record<ArtId, () => string> = {
   'engine-designer': engineDesignerArt,
   'gearbox-designer': gearboxDesignerArt,
   'drivetrain-designer': drivetrainDesignerArt,
+  'brake-designer': brakeDesignerArt,
   'suspension-designer': suspensionDesignerArt,
   'car-designer': carDesignerArt,
 };

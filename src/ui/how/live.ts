@@ -6,7 +6,7 @@
 
 import { clampPedal } from '../../drivetrain/elements.ts';
 import type { EngineState } from '../../engine/sim.ts';
-import { RAD_PER_DEG, RPM_PER_RAD_S, type CrankDegrees, type NewtonMetres, type Rpm, type Seconds } from '../../shared/units.ts';
+import { RAD_PER_DEG, RPM_PER_RAD_S, type CrankDegrees, type Degrees, type NewtonMetres, type Rpm, type Seconds } from '../../shared/units.ts';
 import type { VehicleCommand } from '../../vehicle/vehicle-load.ts';
 import type { SoundLevel } from '../../shell/sound-level.ts';
 import type { HowStepId } from './steps.ts';
@@ -53,7 +53,7 @@ function volume({ lambda, compression }: PushShape, angle: number): number {
  * The gas's push on the piston in its working stroke, as a share of the peak at full throttle; 0 in the other strokes,
  * where the piston works on the gas. `phase` is the cycle's, 0 at the spark's top (cyclePhase), `charge` the drop's.
  * A picture's shape, not the cycle: the pressure rises to its peak and falls as the gas grows, in proportion to the
- * charge.
+ * charge. It stands in until the computed cycles are here (fire.ts), whose own pressure the arrow then takes.
  */
 export function gasPush(shape: PushShape, phase: number, charge: number): number {
   const angle = phase * 720;
@@ -82,7 +82,7 @@ const SELF_TURN = 80;
 /** On the drop's step: slowly while it burns, quickly between two sparks, and at once to the next one after a change. */
 const BURN_TURN = { burning: 42, between: 210, hurry: 620 } as const;
 /** Where it burns, in phases of the cycle: from a little before the spark to the end of the push. */
-const BURNING = { from: 0.965, to: 0.13 } as const;
+const BURNING = { from: 0.945, to: 0.13 } as const;
 
 export class HandCrank {
   /** The visitor has taken it: it no longer turns by itself. */
@@ -347,6 +347,9 @@ export interface LiveShown {
   /** The rear wheels: the one the hand holds and the other. */
   held: Rpm;
   other: Rpm;
+  /** The angles the picture has the crank and a rear wheel at, growing as they turn on. */
+  crank: Degrees;
+  wheel: Degrees;
 }
 
 /** The state of the route's controls: the card's hands write it, the picture reads it, and it outlives both. */
@@ -361,7 +364,7 @@ export class HowLive {
   private readonly level: SoundLevel;
   /** The car is on the crank: the controls of its steps work. */
   ready = false;
-  readonly shown: LiveShown = { phase: 0, running: false, engine: 0 as Rpm, disc: 0 as Rpm, held: 0 as Rpm, other: 0 as Rpm };
+  readonly shown: LiveShown = { phase: 0, running: false, engine: 0 as Rpm, disc: 0 as Rpm, held: 0 as Rpm, other: 0 as Rpm, crank: 0 as Degrees, wheel: 0 as Degrees };
 
   constructor(level: SoundLevel) {
     this.level = level;

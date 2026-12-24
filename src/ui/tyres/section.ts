@@ -11,6 +11,7 @@ import { t } from '../../i18n/t.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
 import { leftLabel } from '../../shell/panels.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { PUDDLE } from '../../tyres/chain.ts';
@@ -19,6 +20,7 @@ import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { pickChain, tellingLane, type Control } from './chain-pick.ts';
+import { compareWalk } from './catalogue.ts';
 import { ChainStrip } from './chain-strip.ts';
 import { BEND, compare, type Comparison } from './compare.ts';
 import { BendView, outlineOf } from './compare-view.ts';
@@ -38,7 +40,6 @@ import { degrees, esc, inSentence, mm, num, signed, sizeText, speedText, surface
 
 const BODY_CLASS = 'section-tyres';
 const PANEL_CLOSED = 'panel-closed';
-const PHONE = 860;
 /** The least window for both side panels beside the bend, px, as on the drivetrains' pages. */
 const BOTH_PANELS = 1200;
 /** From this height of the window down the chart gives some of its own to the bend, px. */
@@ -176,6 +177,8 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     this.present = false;
     this.playing = false;
     this.choose(null);
+    // The shell keeps a section's cards together: the section's other page would stand under this one's.
+    this.chain.show(null);
     this.ctx.time.clock(null);
     this.ctx.keys.use([]);
     for (const giveBack of this.borrowed.reverse()) giveBack();
@@ -454,14 +457,21 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
         `${esc(surfaceName(state.surface).toLowerCase())}, ${state.water > 0 ? `${t('вода {n}', { n: mm(state.water, state.water % 1 ? 1 : 0) })}, ` : ''}${degrees(comparison.road)}`,
         speedText(comparison.speed),
       ].join(' · '),
+      walk: compareWalk(state.types[0]!, this.kept()),
       actions: this.figuresShown ? [{ key: 'ty-figures', label: leftLabel(), run: () => this.toggleFigures() }] : [],
     });
     document.title = t('{title}. Анатомія авто', { title: t('П’ять шин, один поворот') });
   }
 
+  /** What the neighbours keep of the comparison: its car, its road and its settings, but not the other lanes. */
+  private kept(): Record<string, string> {
+    const { t: _types, ...query } = queryOf(this.state);
+    return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
+  }
+
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -509,7 +519,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     this.present = true;
     const { slots, audio, keys, panels } = this.ctx;
     audio.suspend();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     const results = slots.results.parent;
     const body = document.body;
     this.borrowed = [

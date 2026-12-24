@@ -215,7 +215,7 @@
 }
 
 /* A phone: the action and the chart in sight, the lap a swipe away. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > #brk-h-action {
     flex-basis: 132px;
     padding-inline: 6px;

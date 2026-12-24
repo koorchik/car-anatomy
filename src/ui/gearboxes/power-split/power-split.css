@@ -175,7 +175,7 @@ body.gbp-car .gbp-pedals .latch {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   body.gbp-car .dash > .gbp-pedals {
     flex: 0 0 auto;
     min-width: 128px;

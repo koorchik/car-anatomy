@@ -4,6 +4,7 @@
 //
 // Every page of the section shows it: give a card to `new ChainStrip(card)` and a chain of src/tyres/chain.ts to show().
 
+import './chain.css';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import type { StatusCard } from '../../shell/section.ts';
@@ -15,7 +16,7 @@ import { degrees, esc, inSentence, num, signed, sizeText, surfaceName } from './
 const icon = (paths: string): string => `<svg class="ty-pic" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 
 /** A tyre from behind, a gauge, drops: what the hand is on. */
-const CHANGE_ICONS: Readonly<Record<TyreChange['of'], string>> = {
+export const CHANGE_ICONS: Readonly<Record<TyreChange['of'], string>> = {
   type: '<rect x="6" y="3" width="14" height="20" rx="4"/><path d="M6 9l7 3 7-3M6 15l7 3 7-3"/>',
   width: '<rect x="8" y="3" width="10" height="13" rx="3"/><path d="M4 21h18M7 18l-3 3 3 3M19 18l3 3-3 3"/>',
   profile: '<circle cx="13" cy="13" r="10"/><circle cx="13" cy="13" r="5.5"/><path d="M13 3v4.5"/>',
@@ -27,7 +28,7 @@ const CHANGE_ICONS: Readonly<Record<TyreChange['of'], string>> = {
   speed: '<path d="M5 20a10 10 0 1 1 16 0"/><path d="M13 14l4.5-5"/>',
 };
 const PATCH_ICON = '<circle cx="13" cy="9" r="7"/><path d="M8 18h10M6 22h14"/>';
-const FRICTION_ICON = '<circle cx="13" cy="13" r="10"/><path d="M13 13V6M10.5 8.5L13 6l2.5 2.5"/>';
+export const FRICTION_ICON = '<circle cx="13" cy="13" r="10"/><path d="M13 13V6M10.5 8.5L13 6l2.5 2.5"/>';
 const CAR_ICONS: Readonly<Record<Chain['car']['of'], string>> = {
   bend: '<path d="M4 23C4 11 11 4 23 4"/><path d="M12 23c0-7 4-11 11-11"/>',
   floats: '<circle cx="13" cy="9" r="6"/><path d="M3 19c2.5-2 4-2 6.5 0s4 2 6.5 0 4-2 6.5 0"/><path d="M5 23.5h16"/>',
@@ -43,29 +44,38 @@ const percent = (change: number): string => {
 /** An effect as its cell writes it: there is no per cent of nothing, as of the friction of a tyre that was afloat. */
 const share = ({ before, change }: Effect): string => (before === 0 && change !== 0 ? t('було 0') : percent(change));
 
-interface Cell {
+/** What a strip of effects is made of: a pictogram, one number, and its words. */
+export interface Cell {
   readonly icon: string;
   readonly number: string;
   readonly words: string;
 }
 
+/** Whether one thing was changed, on one axle or on both alike; else the strip names the first of the changes, and its
+ *  figures are of them all. */
+export const oneChange = ({ changed: [first, ...rest] }: Chain): boolean => rest.every((next) => {
+  if (first!.of === 'width' && next.of === 'width') return next.after.widthMm - next.before.widthMm === first!.after.widthMm - first!.before.widthMm;
+  return first!.of === 'profile' && next.of === 'profile' && next.after.aspect - next.before.aspect === first!.after.aspect - first!.before.aspect;
+});
+
 /** The one axle whose tyres were changed; null where all four were, and the larger of the two changes is told. */
 const axleOf = ({ changed }: Chain): Axle | null => {
   const [first] = changed;
-  return changed.length === 1 && (first!.of === 'width' || first!.of === 'profile') ? first!.axle : null;
+  return changed.length === 1 && (first!.of === 'width' || first!.of === 'profile' || first!.of === 'pressure') ? (first!.axle ?? null) : null;
 };
 const byAxle = (axle: Axle | null, both: string, front: string, rear: string): string => (axle === null ? both : axle === 0 ? front : rear);
 
-/** What was changed: the first of the changes tells, for both axles are changed together or one alone. */
+/** What was changed: the first of the changes tells, of its own axle where the other's was not the same. */
 function changeCell(chain: Chain): Cell {
   const [first] = chain.changed;
   if (!first) return { icon: CHANGE_ICONS.type, number: '0', words: t('нічого не змінено') };
   const of = (number: string, words: string): Cell => ({ icon: CHANGE_ICONS[first.of], number, words });
+  const axle = oneChange(chain) ? axleOf(chain) : ('axle' in first && first.axle !== undefined ? first.axle : null);
   switch (first.of) {
     case 'type': return of(TYRE_NAMES[first.after], t('були {type}', { type: inSentence(first.before) }));
-    case 'width': return of(t('{n} мм', { n: signed(first.after.widthMm - first.before.widthMm) }), byAxle(axleOf(chain), t('ширина шин'), t('ширина спереду'), t('ширина ззаду')));
+    case 'width': return of(t('{n} мм', { n: signed(first.after.widthMm - first.before.widthMm) }), byAxle(axle, t('ширина шин'), t('ширина спереду'), t('ширина ззаду')));
     case 'profile': return of(sizeText(first.after), t('був {size}', { size: sizeText(first.before) }));
-    case 'pressure': return of(t('{n} бар', { n: signed(first.after - first.before, 1) }), t('тиск'));
+    case 'pressure': return of(t('{n} бар', { n: signed(first.after - first.before, 1) }), byAxle(axle, t('тиск'), t('тиск спереду'), t('тиск ззаду')));
     case 'tread': return of(t('{n} мм', { n: signed(first.after - first.before, 1) }), t('протектор'));
     case 'water': return of(t('{n} мм', { n: signed(first.after - first.before, 1) }), t('вода на дорозі'));
     case 'temperature': return of(t('{n} °C', { n: signed(first.after - first.before) }), t('дорога, тепер {at}', { at: degrees(first.after) }));
@@ -140,9 +150,18 @@ export function chainText(chain: Chain): string {
   ].join(' → ');
 }
 
-export const chainHtml = (chain: Chain): string => `<ol class="ty-chain">${cellsOf(chain)
+const cellsHtml = (cells: readonly Cell[], note: string): string => `<ol class="ty-chain">${cells
   .map(({ icon: paths, number, words }) => `<li>${icon(paths)}<span><b>${esc(number)}</b><small>${esc(words)}</small></span></li>`)
-  .join('')}</ol><p class="ty-chain-note">${esc(chainNote(chain))}</p>`;
+  .join('')}</ol><p class="ty-chain-note">${esc(note)}</p>`;
+
+export const chainHtml = (chain: Chain): string => cellsHtml(cellsOf(chain), chainNote(chain));
+
+/** A strip of effects in a card of state: `line` is all of it for a phone's folded strip. */
+export interface EffectStrip {
+  readonly line: string;
+  readonly cells: readonly Cell[];
+  readonly note: string;
+}
 
 export class ChainStrip {
   private readonly card: StatusCard;
@@ -153,10 +172,15 @@ export class ChainStrip {
   }
 
   show(chain: Chain | null): void {
-    this.card.show(chain !== null);
-    if (!chain) return;
-    const title = chainText(chain);
-    const html = chainHtml(chain);
+    this.draw(chain && { line: chainText(chain), cells: cellsOf(chain), note: chainNote(chain) });
+  }
+
+  /** The same strip with a page's own effects. */
+  draw(strip: EffectStrip | null): void {
+    this.card.show(strip !== null);
+    if (!strip) return;
+    const { line: title } = strip;
+    const html = cellsHtml(strip.cells, strip.note);
     if (html === this.html) return;
     this.html = html;
     // The card's own line is what the shell folds into the strip; the cells stand after it.

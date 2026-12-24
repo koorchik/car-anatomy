@@ -159,8 +159,8 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   'Оцінки, а не дані виробника, для {car}: {list}.': 'Estimates, not the maker’s data, for the {car}: {list}.',
   'Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.':
     'The engines of both cars hold 2000 rpm in first gear, so the pull equals the resistance and the grade. An electric car holds a similar speed.',
-  'На льоду під ведучою віссю й малому газу муфта то вмикає другу вісь, то відпускає її: модель не пам’ятає, що дорога слизька.':
-    'With ice under the driven axle and a light throttle, the clutch keeps bringing in the second axle and letting it go: the model does not remember that the road is slippery.',
+  'На льоду під ведучою віссю муфта вмикає другу вісь після першого ковзання й тримає її, доки ведуча не впорається сама. Пороги цього керування — наша оцінка: виробники їх не публікують.':
+    'With ice under the driven axle, the clutch brings in the second axle after the first slip and holds it until the driven one can manage alone. The thresholds of this control are our estimate: the makers do not publish them.',
   'Сторінки цих авто': 'The pages of these cars',
   '{car}: {layout}': '{car}: {layout}',
   '{car}: усе авто': '{car}: the whole car',
@@ -269,7 +269,7 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   'Ширину шини модель знає лише як запас бічної сили, це теж оцінка.': 'The model knows the width of a tire only as a reserve of side force; that is an estimate too.',
   'Протибуксовки й стабілізації немає: електроніка справжнього авто прибрала б газ або пригальмувала колесо.':
     'There is no traction or stability control: the electronics of a real car would cut the gas or brake a wheel.',
-  'Що вийшло': 'What came out',
+  'Що вийшло': 'What came of it',
   'Що дає сам привід': 'What the drive alone gives',
   'Що ще робить їх різними': 'What else sets them apart',
   'Яка вісь зривається першою': 'Which axle lets go first',

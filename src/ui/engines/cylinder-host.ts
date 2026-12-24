@@ -9,6 +9,7 @@ import { t } from '../../i18n/t.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { CylinderModel } from '../../scene/cylinder/cylinder-model.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
+import { narrowStage, phoneLayout } from '../../shell/phone.ts';
 import type { StatusCard, TimeCapabilities, TimeMode, TitleState } from '../../shell/section.ts';
 import type { CylinderPage } from '../cylinder/cylinder-page.ts';
 import { CYLINDER } from './chunks.ts';
@@ -100,9 +101,9 @@ export class CylinderMode {
     const model = this.page?.model;
     if (!model || !this.on) return;
     const options = { ...(sameSide ? {} : { direction: HOME }), ...(atOnce ? { durationS: 0 } : {}) };
-    // On a phone the page's name takes the top of the stage, and the width is what bounds the picture; a demonstration's
+    // On an upright phone the page's name takes the top of the stage, and the width is what bounds the picture; a demonstration's
     // sheet takes the bottom half too.
-    const phone = window.innerWidth <= 860;
+    const phone = narrowStage();
     const box = !phone ? model.chamberBox() : this.page!.inDemo ? model.chamberBox(1.25, 1.95) : model.chamberBox(2.2);
     if (look === 'chamber') stage.focus(box, options);
     else if (!atOnce) stage.focusWhole(options);
@@ -182,7 +183,7 @@ export class CylinderMode {
     // Its card closes first, while the page is still there to be put back.
     if (!on) s.ctx.demos.offer([]);
     const { stage, time, panels } = s.ctx;
-    const { balance, dyno } = s.features;
+    const { balance } = s.features;
     this.on = on;
     document.body.classList.toggle('cylinder-mode', on);
     const { settings, dash } = this.makePlaces();
@@ -193,7 +194,7 @@ export class CylinderMode {
       panels.frame(null);
       $('article').hidden = true;
       s.settings.root.hidden = true;
-      dyno?.setActive(false);
+      s.features.dropDyno();
       this.forcesBefore = balance?.isOn ?? false;
       balance?.show(false);
       // The cylinder is worked out, not heard: the engine stops and waits off the stage.
@@ -205,7 +206,7 @@ export class CylinderMode {
       if (s.model) stage.release(s.model);
       stage.setOrbit(false);
       this.lookAtCut();
-      panels.setOpen('right', window.innerWidth > 860);
+      panels.setOpen('right', !phoneLayout());
       this.regions(true);
     } else {
       this.leave();
@@ -214,7 +215,8 @@ export class CylinderMode {
       if (s.model) s.placeModel(s.model, false);
       this.regions(false);
       if (this.forcesBefore) balance?.show(true);
-      stage.setOrbit(!s.reducedMotion);
+      s.features.catchUp();
+      stage.setOrbit(true);
     }
     s.useKeys();
     time.refresh();
@@ -269,8 +271,10 @@ export class CylinderMode {
 
   /** Each address of the page: loads its code the first time, then hands it the route. */
   enter(): void {
-    void CYLINDER.load().then(({ CylinderPage }) => {
-      const s = this.section;
+    const s = this.section;
+    const code = CYLINDER.load();
+    if (!this.page) s.ctx.loading.part(code);
+    code.then(({ CylinderPage }) => {
       if (!this.on || s.away) return;
       const { ctx } = s;
       if (!this.page) {
@@ -296,7 +300,7 @@ export class CylinderMode {
             },
             closeUp: (on) => {
               const was = this.look === 'chamber';
-              if (was !== on || window.innerWidth <= 860) this.lookAt(on ? 'chamber' : 'whole');
+              if (was !== on || phoneLayout()) this.lookAt(on ? 'chamber' : 'whole');
               return was;
             },
             go: (to, inPlace) => (inPlace ? ctx.router.swap(to) : ctx.router.push(to)),
@@ -331,6 +335,6 @@ export class CylinderMode {
       ctx.panels.relayout();
       // Last: an address with ?demo= opens its card at once, on a page that is all there.
       ctx.demos.offer(this.page.demos());
-    });
+    }, () => undefined);
   }
 }

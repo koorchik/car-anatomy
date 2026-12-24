@@ -12,6 +12,8 @@ import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import { EDL_THRESHOLD } from '../../../drivetrain/control/brakes.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { t } from '../../../i18n/t.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
+import { SHOD_ROAD } from '../../../tyres/shoes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { esc, num, pct } from '../words.ts';
@@ -19,6 +21,7 @@ import { groundName, WHEEL_NAMES, WHEEL_SHORT } from './flow-scene.ts';
 import { iceCaptions, iceResult, iceState } from './ice-words.ts';
 import { pageLinks } from './links.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
+import { mountTyreControl, onOwnTyres, tyreControlHtml, writeTyreControl } from './tyre-control.ts';
 import { voiceColumn } from './voice.ts';
 
 /** A start lasts three seconds and more: half the speed is slow enough to follow the brake. */
@@ -54,11 +57,9 @@ const heatRow = (id: 'heat' | 'car', label: string): string => `<div class="dlp-
         <span class="dlp-ice-bar" aria-hidden="true"><i data-part="${id}" id="dlp-ice-${id}-bar"></i></span>
       </div>`;
 
-/** From this width down the page is laid out for a phone (the shell's breakpoint). */
-const PHONE = 860;
-
 export class IceScene implements LayoutScene {
   readonly id = 'ice' as const;
+  readonly shoes = true;
   private host!: SceneHost;
   private run!: IceRun;
   private facts!: IceFacts;
@@ -132,12 +133,13 @@ export class IceScene implements LayoutScene {
     <div class="dl-ctl">
       ${range('edlThreshold', t('Поріг спрацювання'))}
       <p class="dl-note">${t('На скільки колесо має обігнати середнє своєї осі, щоб гальмо втрутилося. Менший поріг ловить раніше, більший лишає колесу крутитися.')}</p>
-    </div>`;
+    </div>
+    ${tyreControlHtml('dlp-ice')}`;
   }
 
   isStock(): boolean {
     const { setup, stock } = this.host;
-    return setup.edl === stock.edl && setup.edlThreshold === stock.edlThreshold;
+    return setup.edl === stock.edl && setup.edlThreshold === stock.edlThreshold && onOwnTyres(this.host);
   }
 
   mount(host: SceneHost): void {
@@ -149,6 +151,7 @@ export class IceScene implements LayoutScene {
     });
     for (const key of ['grade', 'edlThreshold'] as const) host.el<HTMLInputElement>(`dlp-ice-${key}`).addEventListener('input', (event) => host.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
     host.el<HTMLInputElement>('dlp-ice-edl').addEventListener('change', (event) => host.edit({ edl: (event.target as HTMLInputElement).checked }));
+    mountTyreControl(host, 'dlp-ice');
     host.el('dlp-ice-edl-dash').addEventListener('click', (event) => {
       const v = (event.target as HTMLElement).closest<HTMLElement>('button[data-v]')?.dataset.v;
       if (v) host.edit({ edl: v === 'on' });
@@ -158,17 +161,16 @@ export class IceScene implements LayoutScene {
 
   enter(): void {
     const { host } = this;
-    const { records, setup, ctx, stage } = host;
+    const { records, setup, stage } = host;
     // Another car under an open demonstration: its setup is new already, and nothing of the last car's comes back.
     this.aside = null;
-    ctx.demos.offer([]);
+    host.ctx.demos.offer([]);
     this.run = new IceRun(records, { cgHeightM: cgHeightOf(records.car).m });
     this.readings = this.run.readings();
-    this.facts = iceFacts(this.run);
-    this.steps = iceSteps(this.facts, this.run.slots[0]);
     this.car = records.car.id;
     this.before = { grounds: setup.grounds, grade: setup.grade, input: setup.input };
     this.edit({ grounds: iceUnder(this.run.slots[0]), grade: 0, input: 1 });
+    this.facts = iceFacts(this.run);
     // The most this brake takes in the scene: both wheels' speed on the one, at the control's limit.
     stage.setBrakeScale(Math.max(1, this.facts.brakeNm * 2 * this.run.caseRad));
     const [ice, dry] = this.run.slots;
@@ -178,10 +180,17 @@ export class IceScene implements LayoutScene {
     host.el('dlp-ice-ground').setAttribute('aria-label', `${t('Дорога під колесами')}: ${WHEEL_NAMES[ice]!().toLowerCase()}`);
     host.put('dlp-ice-edl-note', t('Принцип описала VW: колесо, що буксує, пригальмовують, і тягу через диференціал отримує друге. Закон керування й усі його числа тут наші оцінки, а чи має таку функцію саме {car}, ми не звіряли.', { car: records.car.name }));
     this.recall();
-    const captions = iceCaptions(this.facts);
-    ctx.demos.offer([{ id: DEMO, title: t('Гальмо й диференціал'), steps: captions, run: (step, extra) => this.play(step, extra), close: () => this.closed() }]);
+    // An address with the demonstration opens it at once, and it takes the recap away: so the recap comes first.
+    this.offer();
     this.write();
     this.since = Number.POSITIVE_INFINITY;
+  }
+
+  /** The steps, their grades and their words, for the tyres the car is on. */
+  private offer(): void {
+    this.facts = iceFacts(this.run);
+    this.steps = iceSteps(this.facts, this.run.slots[0]);
+    this.host.ctx.demos.offer([{ id: DEMO, title: t('Гальмо й диференціал'), steps: iceCaptions(this.facts), run: (step, extra) => this.play(step, extra), close: () => this.closed() }]);
   }
 
   leave(): void {
@@ -255,6 +264,7 @@ export class IceScene implements LayoutScene {
       this.aside = null;
       this.host.ctx.demos.open(null);
     }
+    if (now.tyre !== was.tyre) this.offer();
     this.write();
     this.since = Number.POSITIVE_INFINITY;
   }
@@ -315,6 +325,7 @@ export class IceScene implements LayoutScene {
     const select = host.el<HTMLSelectElement>('dlp-ice-ground');
     const ground = setup.grounds[run.slots[0]]!;
     if (select.value !== ground) select.value = ground;
+    writeTyreControl(host, 'dlp-ice', ground === 'air' ? 'dry' : ground, SHOD_ROAD.ice);
     this.action.setLabel(run.isGoing ? t('Стоп') : t('Їхати'), run.isGoing);
     const slides = run.slots.filter((k) => slipState(host.stage.overlay, k) === 'past').map((k) => WHEEL_NAMES[k]!().toLowerCase());
     this.action.setStatus(iceState(this.readings, { going: run.isGoing, edl: setup.edl, wheel: WHEEL_NAMES[run.slots[0]]!(), slides: slides.join(', ') }));
@@ -366,7 +377,7 @@ export class IceScene implements LayoutScene {
       if (this.result.textContent !== said) {
         this.result.textContent = said;
         // The sheet of a phone grew with the words: the car is framed over it anew. Not back again, or it would jump.
-        const px = window.innerWidth <= PHONE ? this.result.offsetHeight : 0;
+        const px = phoneLayout() ? this.result.offsetHeight : 0;
         if (px > this.resultPx) {
           this.resultPx = px;
           host.ctx.panels.relayout();

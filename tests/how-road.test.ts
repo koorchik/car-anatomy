@@ -23,7 +23,7 @@ const { drawCalls, drawn } = await import('../src/scene/car/detail.ts');
 const { PHONE_DRAWS, ROAD_Y } = await import('../src/scene/car/road-look.ts');
 const { ShellIdle } = await import('../src/shell/idle.ts');
 const { SoundLevel } = await import('../src/shell/sound-level.ts');
-const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/ui/how/places.ts');
+const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/scene/car/phone-room.ts');
 const { HowRoad } = await import('../src/ui/how/road.ts');
 const { HowLive } = await import('../src/ui/how/live.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
@@ -221,6 +221,23 @@ describe('the hump', () => {
       return high - low;
     };
     expect(swing(road.runs.get('spring:off')!)).toBeGreaterThan(10 * swing(road.runs.get('spring:on')!));
+    // The card draws the same swinging over the whole run, on one scale for both: calm by its end, or still going.
+    const drawnEnd = (dampers: boolean): number => {
+      start('spring', { dampers });
+      const { body, wheel } = road.reading.swing!;
+      expect([body[0], wheel[0]]).toEqual([0, 0]);
+      // The hump lifted the wheel by about its own height.
+      expect(Math.max(...wheel)).toBeGreaterThan(0.6 * HUMP_HEIGHT);
+      const end = body.slice(-body.length / 3);
+      return Math.max(...end) - Math.min(...end);
+    };
+    expect(drawnEnd(true)).toBeLessThan(0.002);
+    expect(drawnEnd(false)).toBeGreaterThan(0.02);
+    expect(road.reading.played).toBe(0);
+    playTo();
+    expect(road.reading.played).toBeGreaterThan(0.99);
+    start('brakes');
+    expect(road.reading.swing).toBeNull();
     const rods = (): boolean[] => {
       const found: boolean[] = [];
       scene.model.group.traverse((o) => {
@@ -335,7 +352,7 @@ describe('the budget', () => {
   it.each(['tyre', 'spring', 'brakes'] as const)('of step %s holds on a desktop and on a phone in every view, the road drawn', (id) => {
     for (const phone of [false, true]) {
       stage.shadows = !phone;
-      scene.layout(phone);
+      scene.layout(phone, phone);
       for (const mode of ['mechanism', 'solid', 'xray'] as const) {
         view.mode = mode;
         scene.setView(mode);

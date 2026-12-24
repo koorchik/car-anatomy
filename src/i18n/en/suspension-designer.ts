@@ -424,7 +424,6 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Дорожні': 'Street',
   'Напівсліки': 'Semi-slicks',
   'Сліки': 'Slicks',
-  'Класичні вузькі': 'Classic narrow',
   'Пасивні': 'Passive',
   'Адаптивні': 'Adaptive',
   'Активні': 'Active',

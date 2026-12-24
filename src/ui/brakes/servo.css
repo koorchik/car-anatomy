@@ -224,7 +224,7 @@
   color: var(--ignition);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > #brk-s-action {
     flex-basis: 124px;
   }

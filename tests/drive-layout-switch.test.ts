@@ -78,6 +78,7 @@ function context(): SectionContext {
     audio: { suspend: () => undefined, current: null },
     keys: { bind: () => undefined, use: () => undefined },
     panels: { frame: () => undefined, setOpen: () => undefined, isOpen: () => true, relayout: () => undefined },
+    loading: { page: () => undefined, part: () => undefined },
     time: { refresh: () => undefined, open: () => undefined },
     view: { onChange: () => undefined, mode: 'xray' },
     stage: { fitScale: 1, orbit: false, shadows: true, setOrbit: () => undefined, setShadows: () => undefined },

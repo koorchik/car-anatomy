@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CAMERA_FAR, CameraMove, ease, farPlane, fitDistance, presetDirection, type FrameView } from '../src/scene/camera-moves.ts';
+import { SlowOrbit } from '../src/scene/slow-orbit.ts';
 import { fitBox, partKeyOf, pickFrom, Stage, systemOf } from '../src/scene/stage.ts';
 import { FAST_SECONDS_TO_RAISE, QUALITY_BEST, QUALITY_LEAST, QualityGovernor, SLOW_FRAMES_TO_DROP } from '../src/scene/stage-quality.ts';
 
@@ -33,9 +34,10 @@ describe('fitBox', () => {
 describe('the slow orbit', () => {
   it('never turns with prefers-reduced-motion, whatever a page asks', () => {
     const turns = (reducedMotion: boolean, asked: boolean): boolean => {
-      const stage = Object.assign(Object.create(Stage.prototype), { reducedMotion, controls: { autoRotate: !asked } }) as Stage & { controls: { autoRotate: boolean } };
+      const controls = { autoRotate: !asked };
+      const stage = Object.assign(Object.create(Stage.prototype), { orbiting: new SlowOrbit(controls, reducedMotion) }) as Stage;
       stage.setOrbit(asked);
-      return stage.controls.autoRotate;
+      return controls.autoRotate;
     };
     expect([turns(false, true), turns(false, false), turns(true, true), turns(true, false)]).toEqual([true, false, false, false]);
   });

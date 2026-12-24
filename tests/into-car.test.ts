@@ -1,8 +1,11 @@
 // A designed part's way into the car (src/ui/widgets/into-car.ts, src/car-designer/put.ts, mine.ts): one rule for the
-// engine, gearbox, drivetrain and suspension designers. «Поставити в авто» needs no visit to the car builder first; the
+// engine, gearbox, drivetrain, suspension and brake designers. «Поставити в авто» needs no visit to the car builder first; the
 // part opened from the builder never writes over the visitor's own last design; the way back asks about changes nobody
 // put in; the builder can go back to the build before, lists the visitor's own parts and names what a part left behind.
 
+import { encodeBrakes } from '../src/brake-designer/codec.ts';
+import { factoryBrakes } from '../src/brake-designer/defaults.ts';
+import { editBrakes } from '../src/brake-designer/edit.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { factoryBuild, type CarBuild } from '../src/car-designer/build.ts';
 import { buildControls, MINE, type ChoiceControl, type ChoiceOption } from '../src/car-designer/controls.ts';
@@ -22,12 +25,14 @@ import { resolveGearboxDesign } from '../src/gearbox-designer/constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../src/gearbox-designer/design.ts';
 import { withGearboxType } from '../src/gearbox-designer/presets.ts';
 import type { StatusCard, StatusCardContent } from '../src/shell/section.ts';
+import { Router } from '../src/shell/router.ts';
 import { statusCardHtml } from '../src/shell/status-cards.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { encodeChassis } from '../src/suspension-designer/codec.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
-import { optionsHtml } from '../src/ui/car-designer/panel.ts';
+import { optionsHtml } from '../src/ui/widgets/options.ts';
 import { putCard, putText } from '../src/ui/car-designer/put-note.ts';
+import { DesignAddress, type GestureWindow } from '../src/ui/widgets/design-address.ts';
 import { IntoCar } from '../src/ui/widgets/into-car.ts';
 
 const CIVIC = 'civic-type-r-fk8';
@@ -128,18 +133,23 @@ describe('a part opened from the car builder', () => {
     expect(ownDesign('engine')).toBe('b');
   });
 
-  it('does not write its address over the one the visitor went to while that section loads', () => {
+  it('is kept as its address is written, and that address never lands over the one the visitor went to', () => {
     const { into, state } = page('engine', 'a');
+    const clock = { addEventListener: () => undefined, setTimeout: () => 1, clearTimeout: () => undefined } as unknown as GestureWindow;
+    const address = new DesignAddress(new Router(() => win), { target: () => ({ section: 'engines', page: 'designer', path: [state.code], query: {} }), keep: () => into.keep() }, clock);
     into.enter(NATURAL);
-    const own = { section: 'engines', page: 'designer', path: ['b'], query: {} } as const;
     state.code = 'b';
     win.location.hash = '#/car/designer';
-    into.write({ ...own, path: ['b'] });
+    address.schedule();
+    address.commit();
     expect(win.location.hash).toBe('#/car/designer');
     expect(ownDesign('engine')).toBe('b');
+    state.code = 'c';
     win.location.hash = '#/designer/a';
-    into.write({ ...own, path: ['b'] });
-    expect(win.location.hash).toBe('#/designer/b');
+    address.schedule();
+    address.commit();
+    expect(win.location.hash).toBe('#/designer/c');
+    expect(ownDesign('engine')).toBe('c');
   });
 
   it('that no car of the builder takes cannot be put in, and the question says so', () => {
@@ -154,7 +164,7 @@ describe('a part opened from the car builder', () => {
 
 describe('«Поставити в авто»', () => {
   it('is the main action of every part\'s designer, without the car builder first', () => {
-    for (const kind of ['engine', 'gearbox', 'driveline', 'suspension'] as const) {
+    for (const kind of ['engine', 'gearbox', 'driveline', 'suspension', 'brakes'] as const) {
       const { into } = page(kind, 'x');
       into.enter(NATURAL);
       expect(into.actions()).toMatchObject([{ key: 'put-in-car', label: 'Поставити в авто', primary: true }]);
@@ -237,12 +247,14 @@ describe('the builder\'s lists', () => {
   it('start with «Мої»: the last design of each designer, which goes in as «Поставити в авто» puts it', () => {
     const e30 = factoryBuild('bmw-m3-e30');
     const drive = resolveDriveline({ ...factoryDesign('bmw-m3-e30'), driven: 'both', cls: 'permanent' });
+    const own = editBrakes(factoryBrakes('bmw-m3-e30'), { outerMmF: 290 });
     keepOwnDesign('engine', encodeDesign(engine));
     keepOwnDesign('gearbox', encodeGearboxDesign(box));
     keepOwnDesign('driveline', encodeDriveline(drive));
     keepOwnDesign('suspension', encodeChassis(DEFAULT_CHASSIS));
-    const units: Record<UnitKind, CarUnit> = { engine: { engine }, gearbox: { gearbox: box }, driveline: { driveline: drive }, suspension: { suspension: DEFAULT_CHASSIS } };
-    for (const kind of ['engine', 'gearbox', 'driveline', 'suspension'] as const) {
+    keepOwnDesign('brakes', encodeBrakes(own));
+    const units: Record<UnitKind, CarUnit> = { engine: { engine }, gearbox: { gearbox: box }, driveline: { driveline: drive }, suspension: { suspension: DEFAULT_CHASSIS }, brakes: { brakes: own } };
+    for (const kind of ['engine', 'gearbox', 'driveline', 'suspension', 'brakes'] as const) {
       const c = control(e30, kind);
       expect(first(e30, kind), kind).toMatchObject([MINE, expect.any(String), { group: 'Мої', off: false }]);
       expect(c.get(e30)).not.toBe(MINE);

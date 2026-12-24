@@ -72,7 +72,7 @@ export class SetupPanel {
     host.el('dlp-factory').addEventListener('click', () => {
       const { grounds, grade, input, four } = host.setup;
       host.current?.toFactory?.();
-      host.edit({ ...host.stock, grounds, grade, input, ...(four ? { four: { ...host.stock.four!, range: four.range, edl: four.edl } } : {}) });
+      host.edit({ ...host.stock, grounds, grade, input, tyre: 'weather', ...(four ? { four: { ...host.stock.four!, range: four.range, edl: four.edl } } : {}) });
     });
   }
 

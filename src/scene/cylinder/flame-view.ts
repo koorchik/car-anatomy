@@ -98,6 +98,8 @@ export class FlameView {
   readonly tint = new THREE.Color();
   /** How much of the flame is still drawn: it hands over to the gas as it ends. */
   share = 0;
+  /** How thick the fire is, 1 as a full charge's: one with half the gas in it shines through twice as much. */
+  strength = 1;
   private readonly chamber: Chamber;
   private readonly calm: boolean;
   private roughness = wrinkleHeight(0 as MetresPerS);
@@ -212,7 +214,7 @@ export class FlameView {
     un.height!.value = wrinkles.height * UNITS;
     un.hot!.value = smooth(WHITE_K[0], WHITE_K[1], m.burntTemperature);
     un.burning!.value = 1 - smooth(0.85, 0.99, m.burnt);
-    un.opacity!.value = this.share;
+    un.opacity!.value = this.share * this.strength;
     (un.drift!.value as THREE.Vector3).set(Math.cos(3 * angle), Math.sin(3 * angle), Math.sin(2 * angle)).multiplyScalar(1.1);
   }
 

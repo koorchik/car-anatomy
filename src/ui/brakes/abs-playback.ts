@@ -4,6 +4,7 @@
 // one got to it.
 
 import { VALVE } from '../../brakes/control.ts';
+import type { PedalStand } from '../../brakes/pedal-pulse.ts';
 import { STANDS_BELOW } from '../../brakes/runs/panic.ts';
 import { newStopMoment, sampleStop, STOP_STRIDE, stopCarAt, stopDuration, stopWheelAt, type StopMoment, type StopRecord } from '../../brakes/runs/stop-record.ts';
 import type { AbsFrame } from '../../scene/brakes/abs-corner.ts';
@@ -11,6 +12,9 @@ import { TYRE_FILES, TYRE_VERTICAL } from '../../vehicle/tyre-data.ts';
 import { contactPatch } from '../../vehicle/tyre-patch.ts';
 import { longitudinalPeakN, mfForces, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 
+/** How far past a change of the valves nextPhase stands, and how far before one a part of the cycle ends, s. */
+const PAST_S = 1e-4;
+const HAIR_S = 2e-5;
 /** The pump turns at this speed, rad/s: 3000 rpm [illustration], and runs on for so long after a valve last let fluid out, s. */
 const PUMP_RAD_S = 100 * Math.PI;
 const PUMP_ON_S = 0.3;
@@ -29,6 +33,12 @@ export function slipCurve(tyre: Tyre, loadN: number, surfaceMu: number, points: 
     return [slip, Math.max(0, -mf.fx / loadN + plough * slip)] as const;
   });
 }
+
+/**
+ * Parts of a stop with the anti-lock at work: from the foot's touch until the wheel's pressure is first let out, until it is
+ * first added again, until it is let out the next time; and the whole stop.
+ */
+export type AbsStretch = 'rise' | 'release' | 'refill' | 'whole';
 
 export class AbsPlayback {
   readonly record: StopRecord;
@@ -106,8 +116,9 @@ export class AbsPlayback {
   /** Whether the pump turns at `t`. */
   pumping(t: number): boolean {
     const { samples, sampleS } = this.record;
-    const i = Math.min(samples - 2, Math.max(0, Math.floor(t / sampleS)));
-    return this.pump[i + 1]! > this.pump[i]!;
+    // Like the valves, by the sample it is in and not by the one to come.
+    const i = Math.min(samples - 1, Math.max(1, Math.floor(t / sampleS)));
+    return this.pump[i]! > this.pump[i - 1]!;
   }
 
   /** The first moment the valves of the wheel do `phase`, or the wheel stands (`phase` null), s; null when it never comes. */
@@ -151,14 +162,64 @@ export class AbsPlayback {
     return out;
   }
 
+  /**
+   * From when to when a part of the stop goes for a wheel, s; without its valves at work the whole stop. A part stands at
+   * its end, so it ends a hair before the valves change: the picture there is still the one its words are about. The
+   * hold between the outlet's shutting and the inlet's opening belongs to the refill.
+   */
+  stretch(part: AbsStretch, wheel: number): readonly [from: number, until: number] {
+    const { brakeAtS } = this.record;
+    const next = (phase: number, from: number): number => {
+      for (let at: number | null = from; at !== null; at = this.nextPhase(at, wheel)) if (at > from && this.valveAt(at, wheel) === phase) return at;
+      return this.duration;
+    };
+    const dump = this.first(VALVE.dump, wheel);
+    if (part === 'whole' || dump === null) return [brakeAtS, this.duration];
+    if (part === 'rise') return [brakeAtS, dump - HAIR_S];
+    const shut = this.nextPhase(dump, wheel) ?? this.duration;
+    return part === 'release' ? [dump, shut - PAST_S - HAIR_S] : [shut, next(VALVE.dump, shut) - PAST_S - HAIR_S];
+  }
+
+  private valveAt(t: number, wheel: number): number {
+    const { data, samples, sampleS } = this.record;
+    return data[Math.min(samples - 1, Math.max(0, Math.floor(t / sampleS + 1e-6))) * STOP_STRIDE + stopWheelAt('valve', wheel)]!;
+  }
+
   /** When the wheel's valves next do something else, s; null when they do not. */
   nextPhase(t: number, wheel: number): number | null {
     const { data, samples, sampleS } = this.record;
     const valve = stopWheelAt('valve', wheel);
     const from = Math.min(samples - 1, Math.max(0, Math.floor(t / sampleS + 1e-6)));
     const now = data[from * STOP_STRIDE + valve]!;
-    for (let i = from + 1; i < samples; i++) if (data[i * STOP_STRIDE + valve] !== now) return i * sampleS + 1e-4;
+    for (let i = from + 1; i < samples; i++) if (data[i * STOP_STRIDE + valve] !== now) return i * sampleS + PAST_S;
     return null;
+  }
+}
+
+/** Where the pedal stands over a stop, mm of its travel: from the pressures of the wheels (PedalStand). */
+export class PedalTravel {
+  /** The highest and the deepest it goes while the valves work: before them it comes down from the top, and after them the foot is on the wheels again. */
+  readonly least: number;
+  readonly most: number;
+  private readonly mm: Float32Array;
+  private readonly sampleS: number;
+
+  constructor({ data, samples, sampleS }: StopRecord, stand: PedalStand) {
+    const at = stopWheelAt('pressure', 0);
+    this.sampleS = sampleS;
+    this.mm = Float32Array.from({ length: samples }, (_, i) => 1000 * stand.travel(data.subarray(i * STOP_STRIDE + at, i * STOP_STRIDE + at + 4)));
+    const valve = stopWheelAt('valve', 0);
+    const lets = Array.from({ length: samples }, (_, i) => i).filter((i) => data.subarray(i * STOP_STRIDE + valve, i * STOP_STRIDE + valve + 4).includes(VALVE.dump));
+    const works = lets.length > 0 ? this.mm.subarray(lets[0]!, lets.at(-1)! + 1) : this.mm;
+    this.least = works.reduce((a, b) => Math.min(a, b), Infinity);
+    this.most = works.reduce((a, b) => Math.max(a, b), 0);
+  }
+
+  at(t: number): number {
+    const { mm } = this;
+    const x = Math.min(mm.length - 1, Math.max(0, t / this.sampleS));
+    const i = Math.min(mm.length - 2, Math.floor(x));
+    return mm[i]! + (mm[i + 1]! - mm[i]!) * (x - i);
   }
 }
 

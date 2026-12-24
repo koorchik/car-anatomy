@@ -20,11 +20,13 @@ import type { BrakeControlDef } from './driveline-record.ts';
 import {
   DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT,
 } from './final-drive.ts';
-import { SLIP } from './solver.ts';
+import { handOverNm } from './held-engine.ts';
+import { LOCKED, SLIP } from './solver.ts';
 import type { DifferentialDef } from './spec.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec, type LongitudinalSpec } from '../vehicle/longitudinal.ts';
-import { SURFACE_MU, type RoadSurfaceId } from '../vehicle/surface.ts';
+import { roadLoadN } from '../vehicle/road-load.ts';
+import { SURFACE_MU, type RoadSurfaceId, type SurfaceId } from '../vehicle/surface.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR, type WheelBus } from '../vehicle/wheel-bus.ts';
 
@@ -162,6 +164,7 @@ export class DiffRig {
   brakes: BrakeControl | null = null;
   private brakeDef: BrakeControlDef | null = null;
   private grounds: [WheelGround, WheelGround] = ['dry', 'dry'];
+  private shareOf: (surface: SurfaceId) => number = (surface) => SURFACE_MU[surface];
   /** The free axle's wheels, left and right. */
   private freeGrounds: [WheelGround, WheelGround] = ['dry', 'dry'];
   /** A device with figures of the visitor's own, in place of `device`. */
@@ -170,6 +173,8 @@ export class DiffRig {
   private inputNm: number | null = null;
   /** The hill hold lets go as soon as the axle pulls more than the grade, not after HILL_HOLD_S. */
   holdToPull = false;
+  /** The foot eases the clutch in over the last of its slip (held-engine.ts), so the car settles at the engine's speed without a jolt; off where the scene measures how hard it pulls. */
+  easesIn = false;
   private gradeValue = 0;
   private radius: number | null = null;
   private going = false;
@@ -234,6 +239,12 @@ export class DiffRig {
 
   ground(side: 0 | 1): WheelGround {
     return this.grounds[side];
+  }
+
+  /** What each surface holds as a share of the car's dry friction: SURFACE_MU until a scene puts other tyres on. */
+  setRoadShare(of: (surface: SurfaceId) => number): void {
+    this.shareOf = of;
+    this.applyRoad();
   }
 
   /** The ground under a wheel of the axle that is not driven. */
@@ -306,7 +317,7 @@ export class DiffRig {
   step(): void {
     const veh = this.veh;
     const since = veh.time - this.goneAt;
-    veh.solver.command[this.ix.clutch] = this.going ? Math.min(this.inputNm === null ? 1 : this.inputNm / this.ix.clutchNm, since / CLUTCH_CLOSE_S) : 0;
+    veh.solver.command[this.ix.clutch] = this.going ? Math.min(this.inputNm === null ? 1 : this.letInNm(this.inputNm) / this.ix.clutchNm, since / CLUTCH_CLOSE_S) : 0;
     if (this.holdToPull && this.holdS > 0 && this.pulls()) this.holdS = 0;
     // The hill hold is the free axle's: brakes on the driven one would hold the wheels the scene is about.
     const hold = !this.going ? HOLD_NM : 0;
@@ -325,6 +336,18 @@ export class DiffRig {
     this.brakes?.afterStep(b, RIG_STEP);
     this.roads[0] += RIG_STEP * v0l;
     this.roads[1] += RIG_STEP * v0r;
+  }
+
+  /** What the clutch lets in of the pedal's torque, N·m: up to all of it, less while the foot eases it in (easesIn). */
+  private letInNm(inputNm: number): number {
+    const { solver, bus } = this.veh;
+    const { clutch } = this.ix;
+    if (!this.easesIn || solver.state[clutch] === LOCKED) return inputNm;
+    const { chassis, cd } = this;
+    const { roadLoad } = chassis.spec;
+    // How far the car goes for a radian of the crank, m.
+    const reach = bus.rEff[cd.driven[0]]! / (cd.gears[0]!.ratio * cd.axle.ratio);
+    return handOverNm(inputNm, roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach, solver.slip[clutch]!, RIG_RPM * RAD, roadLoad.massKg * reach * reach);
   }
 
   /** Whether the driven tyres push harder than the grade and the rolling resistance hold the car back. */
@@ -441,7 +464,7 @@ export class DiffRig {
     const [l, r] = this.cd.driven;
     const [fl, fr] = l === FL ? [RL, RR] : [FL, FR];
     const put = (slot: number, g: WheelGround): void => {
-      ch.surfaceMu[slot] = SURFACE_MU[g === 'air' ? 'dry' : g];
+      ch.surfaceMu[slot] = this.shareOf(g === 'air' ? 'dry' : g);
       ch.lifted[slot] = g === 'air' ? 1 : 0;
     };
     put(l, this.grounds[0]);

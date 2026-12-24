@@ -6,3 +6,4 @@
 {"field":["design.bore","design.stroke"],"found":[60,88],"unit":"mm","doc":"catalogues/bugatti-type-35-2004","also":["catalogues/bugatti-type-35-ultimatespecs-com"],"quote":"60 mm X 88 mm","verdict":"weak","was":[60,88],"read":"2026-12-23"}
 {"field":"design.rpmLimit","found":6000,"unit":"rpm","doc":"encyclopedia/en-bugatti-type-35","quote":"allowed the engine to rev to 6,000 rpm. Output was up to 90 hp (67","verdict":"weak","was":6000,"read":"2026-12-23"}
 {"field":"powerHp","found":91,"unit":"PS","doc":"catalogues/bugatti-type-35-ultimatespecs-com","verdict":"weak","was":91,"read":"2026-12-23"}
+{"field":"firing.order","found":[1,5,2,6,3,7,4,8],"doc":"bugatti/bugatti-type-35-35b-35c-35t-the-bugatti-trust-2014","quote":"Firing Order: 1, 5, 2, 6, 3, 7, 4, 8","verdict":"confirms","was":[1,5,2,6,3,7,4,8],"read":"2026-12-24"}

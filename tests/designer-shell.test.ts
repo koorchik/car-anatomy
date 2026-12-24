@@ -20,7 +20,7 @@ const change: PageAction = { key: 'params', label: 'Змінити параме�
 
 describe('a designer in the shell', () => {
   it('is there in every section that has one', () => {
-    expect(designers.map((d) => d.entry.id).sort()).toEqual(['car', 'drivetrains', 'engines', 'gearboxes', 'suspensions']);
+    expect(designers.map((d) => d.entry.id).sort()).toEqual(['brakes', 'car', 'drivetrains', 'engines', 'gearboxes', 'suspensions']);
   });
 
   it('has one name: the menu, the home card and the page say the same', () => {

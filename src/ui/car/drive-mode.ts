@@ -490,7 +490,7 @@ export class DriveMode {
     this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
     this.drawFactory(null);
     this.centre.setCar('awd' in drive.cd ? drive.cd : null, levelsOf(drive));
-    this.brakes.setCar(drive.perf.donor.id, !!drive.spec.brakes);
+    this.brakes.setCar(drive.perf.donor.id, !!drive.spec.brakes, drive.build.brakes?.design);
     this.modes.setCar(driveModesOfBox(boxOf(drive.perf)));
     keys.use([DRIVE_KEY_CONTEXT, ...this.centre.keys, 'car']);
     this.show(true);
