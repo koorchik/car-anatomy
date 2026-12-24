@@ -91,7 +91,7 @@ export function modelKey(d: ChassisDesign): string {
       return NaN;
     }
   };
-  return JSON.stringify([geometryKey(f, 'F', d.drive, d.wheelbaseMm), geometryKey(r, 'R', d.drive, d.wheelbaseMm), d.wheelbaseMm, d.frontShare, f.barMm > 0, r.barMm > 0, wire('F'), wire('R')]);
+  return JSON.stringify([geometryKey(f, 'F', d.drive, d.wheelbaseMm), geometryKey(r, 'R', d.drive, d.wheelbaseMm), d.wheelbaseMm, d.frontShare, f.barMm, r.barMm, wire('F'), wire('R')]);
 }
 
 interface Evaluation {

@@ -41,7 +41,8 @@ export interface RollAxle {
   which: 'front' | 'rear';
   /** The left corner, resolved; the right is its mirror. */
   corner: ResolvedCorner;
-  antiRollBar: boolean;
+  /** Its anti-roll bar's outside diameter, mm; 0 where it has none. */
+  barMm: number;
 }
 
 /** A solid axle of the car (a live axle or a de Dion tube), drawn whole; its tyre's free radius and width, m. */
@@ -144,7 +145,7 @@ export class RollModel implements SceneModel<RollState> {
         ? new SolidAxleModel({ ...a.solid, which: a.which })
         : 'beam' in a
           ? new TwistBeamModel({ ...a.beam, which: a.which, partSpace: a.which })
-          : new IndependentAxleModel({ which: a.which, corner: a.corner, antiRollBar: a.antiRollBar, barStripe: true }),
+          : new IndependentAxleModel({ which: a.which, corner: a.corner, barMm: a.barMm, barStripe: true }),
     );
     const shell = view === 'car' ? (options.shell ?? null) : null;
     this.chassisModel = shell ? new ChassisModel(shell, { axles: { front: models[0]!, rear: models[1]! } }) : null;

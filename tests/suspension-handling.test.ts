@@ -267,8 +267,8 @@ describe('the handling scene', () => {
       roll: {
         chassis: rwd,
         axles: [
-          { which: 'front', corner: corner('F'), antiRollBar: true },
-          { which: 'rear', corner: corner('R'), antiRollBar: true },
+          { which: 'front', corner: corner('F'), barMm: 22 },
+          { which: 'rear', corner: corner('R'), barMm: 16 },
         ],
       },
       circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M },
@@ -325,8 +325,8 @@ describe('the handling scene', () => {
           roll: {
             chassis,
             axles: [
-              { which: 'front', corner: corner('F'), antiRollBar: true },
-              { which: 'rear', corner: corner('R'), antiRollBar: true },
+              { which: 'front', corner: corner('F'), barMm: 22 },
+              { which: 'rear', corner: corner('R'), barMm: 16 },
             ],
           },
           circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M },
@@ -540,8 +540,8 @@ describe('the ghost (stage P12b)', () => {
     const roll = {
       chassis: rwd,
       axles: [
-        { which: 'front' as const, corner: corner('F'), antiRollBar: true },
-        { which: 'rear' as const, corner: corner('R'), antiRollBar: true },
+        { which: 'front' as const, corner: corner('F'), barMm: 22 },
+        { which: 'rear' as const, corner: corner('R'), barMm: 16 },
       ] as const,
     };
     const model = new HandlingModel({ roll, circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M } });

@@ -264,7 +264,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
       }
     } else {
       if (!options.corner) throw new Error('An independent axle needs its corner');
-      this.independent = new IndependentAxleModel({ which: 'front', corner: options.corner, wheel: options.wheel, antiRollBar: false });
+      this.independent = new IndependentAxleModel({ which: 'front', corner: options.corner, wheel: options.wheel, barMm: 0 });
       this.solid = null;
       this.group.add(this.independent.group);
       parts = { ...this.independent.parts };

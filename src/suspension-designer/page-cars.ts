@@ -14,7 +14,8 @@ import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
 import { CARS } from '../data/cars.ts';
-import { BAR_TYPICAL_MM, catalogueChassis } from './catalogue.ts';
+import { BAR_TYPICAL_MM } from '../suspension/car-chassis.ts';
+import { catalogueChassis } from './catalogue.ts';
 import { heaveTwin } from './beam-page.ts';
 import { cornerSprungKg, resolveChassis } from './constraints.ts';
 import { carParams, DEFAULT_CAR, typicalAxle } from './defaults.ts';
@@ -67,7 +68,7 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
   let a: AxleParams = {
     ...onTyre(typicalAxle(f.layouts[i], end), { tyreWidthMm: size.widthMm, tyreAspect: size.aspect, rimIn: size.rimIn }),
     trackMm: f.trackMm[i],
-    barMm: (f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end] : 0,
+    barMm: (f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end === 'F' ? 'front' : 'rear'] : 0,
     camberDeg: f.camberDeg?.[i] ?? typicalCamberDeg(f.layouts[i], end),
   };
   const knuckle = end === 'F' ? (f.knuckle ?? 'plain') : 'plain';

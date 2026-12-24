@@ -106,14 +106,14 @@ export function sceneAxles(design: ChassisDesign): [SceneAxle, SceneAxle] {
       return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
     }
     if (a.layout === 'twist-beam') {
-      const { axle: spec, bar } = beamSpec(design, end);
+      const { axle: spec, barMm } = beamSpec(design, end);
       const widthM = a.tyreWidthMm / 1000;
       const freeRadiusM = (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 1e5;
-      return { which, beam: { spec, bar, body: false, wheel: { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: widthM * 0.85, tyreWidthM: widthM } }, tyre: { freeRadiusM, widthM } };
+      return { which, beam: { spec, barMm, body: false, wheel: { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: widthM * 0.85, tyreWidthM: widthM } }, tyre: { freeRadiusM, widthM } };
     }
     const c = designCorner(design, end);
     const corner = resolveCorner(c, factorySetup(c));
-    return { which, corner, antiRollBar: a.barMm > 0 && barSeat(corner) };
+    return { which, corner, barMm: barSeat(corner) ? a.barMm : 0 };
   };
   return [axle('F', 'front'), axle('R', 'rear')];
 }
@@ -402,7 +402,7 @@ export class RollScene {
     const fBar = barMmOf(base, 'F', this.bars[0]);
     const rBar = barMmOf(base, 'R', this.bars[1]);
     // The model: rebuilt only when what it draws changed.
-    const modelKey = JSON.stringify([carId, choice.page.id, this.view, fBar > 0, rBar > 0]);
+    const modelKey = JSON.stringify([carId, choice.page.id, this.view, fBar, rBar]);
     if (modelKey !== this.modelKey || !this.model) {
       const keep = !!this.model && this.modelKey !== '' && JSON.parse(this.modelKey)[2] === this.view;
       this.modelKey = modelKey;
