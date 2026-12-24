@@ -44,6 +44,12 @@ export type LiftKey = 'exhaustLift' | 'intakeLift';
 export const SPARK_FROM = -80;
 export const SPARK_TO = 30;
 export const COMPRESSION = { from: 7, to: 16, step: 0.1 } as const;
+/** A slider as wide as it is for most engines, or up to the engine's own value where that lies past an end: a pre-war eight squeezes 5 : 1. */
+export function holding<R extends { from: number; to: number; step: number }>(range: R, own: number): { from: number; to: number; step: number } {
+  const tidy = (steps: number): number => Math.round(steps * range.step * 1e6) / 1e6;
+  return { from: Math.min(range.from, tidy(Math.floor(own / range.step + 1e-6))), to: Math.max(range.to, tidy(Math.ceil(own / range.step - 1e-6))), step: range.step };
+}
+export const compressionRange = (engine: Engine): { from: number; to: number; step: number } => holding(COMPRESSION, engine.spec.compression);
 export const LAMBDA = { from: 0.7, to: 1.4, step: 0.01 } as const;
 export const RPM_STEP = 100;
 /** The core stands less, but there the charge is mostly old gas and the flame dies. */
@@ -83,10 +89,11 @@ const lift = (mm: number): Millimetres => round(within(mm, LIFT.from, LIFT.to), 
 
 export function clampSetup(s: CylinderSetup, engine: Engine): CylinderSetup {
   const rpm = rpmRange(engine);
+  const squeeze = compressionRange(engine);
   const intakeOpens = event(s, 'intakeOpens');
   return {
     rpm: within(Math.round(s.rpm / RPM_STEP) * RPM_STEP, rpm.from, rpm.to) as CrankRpm,
-    compression: Math.round(within(s.compression, COMPRESSION.from, COMPRESSION.to) * 10) / 10,
+    compression: Math.round(within(s.compression, squeeze.from, squeeze.to) * 10) / 10,
     lambda: Math.round(within(s.lambda, LAMBDA.from, LAMBDA.to) * 100) / 100,
     fuel: PETROLS.includes(s.fuel) ? s.fuel : 'ai95',
     spark: typeof s.spark === 'number' ? clampSpark(s.spark) : s.spark,

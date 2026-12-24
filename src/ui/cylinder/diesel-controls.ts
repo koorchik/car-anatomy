@@ -5,7 +5,7 @@ import { smokeLambda } from '../../designer/physics.ts';
 import { t } from '../../i18n/t.ts';
 import type { CrankDegrees, CrankRpm } from '../../shared/units.ts';
 import type { DieselRun } from './diesel-run.ts';
-import { DIESEL_COMPRESSION, DIESEL_LAMBDA, START, startOf, type DieselSetup } from './diesel-setup.ts';
+import { DIESEL_LAMBDA, dieselCompressionRange, START, startOf, type DieselSetup } from './diesel-setup.ts';
 import type { PageControl } from './kind.ts';
 import { rpmRange, RPM_STEP } from './setup.ts';
 import { angleText, fmt } from './words.ts';
@@ -50,7 +50,7 @@ const lambda: DieselControl = {
 const compression: DieselControl = {
   key: 'compression',
   label: t('Стиснення'),
-  range: () => DIESEL_COMPRESSION,
+  range: (run) => dieselCompressionRange(run.engine),
   value: (run) => run.setup.compression,
   mark: (run) => run.factory.compression,
   text: (value) => fmt(value, 1),

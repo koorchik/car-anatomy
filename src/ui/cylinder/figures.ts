@@ -4,7 +4,7 @@
 import type { Knock } from '../../combustion/knock.ts';
 import { t } from '../../i18n/t.ts';
 import type { CrankDegrees } from '../../shared/units.ts';
-import type { LinePart, PageCycle } from './kind.ts';
+import type { LinePart, PageCycle, PageRun } from './kind.ts';
 import type { CylinderRun } from './run.ts';
 import { angleText, bar, celsius, fmt, percent } from './words.ts';
 
@@ -38,6 +38,21 @@ export const was = (value: string, before: string | undefined): string =>
 /** What the lower loop takes from the work the gas has given, or adds to it: the strokes that change the gas. */
 export const loopShare = ({ record }: PageCycle): number => record.sums.pumpingPressure / record.sums.grossPressure;
 
+/** A cycle's work over the one the page opened with; in joules where that one gives none, as a designer's engine may. */
+const workOf = (run: PageRun, cycle: PageCycle): string => {
+  const share = run.share(cycle);
+  return share === null ? t('{n} Дж', { n: fmt(cycle.record.sums.netWork) }) : percent(share);
+};
+/** The same in a phone's line, 100 % from the first cycle on. */
+export const workShort = (run: PageRun, cycle: PageCycle): string => (run.factoryWork === null ? percent(1) : workOf(run, cycle));
+/** 'Work 96 % (was 100) of the first cycle's.' Nothing until the page knows what to compare with. */
+export function workLine(run: PageRun, short = false): LinePart[] {
+  const { shown, before } = run;
+  if (!shown || run.factoryWork === null) return [];
+  const n = was(workOf(run, shown), before && !short ? workOf(run, before) : undefined);
+  return [{ text: run.factoryWork > 0 ? t('Робота {n} від початкової.', { n }) : t('Робота {n}.', { n }) }];
+}
+
 /** 'takes 23 %' of the lower loop, or what it adds where the inlet presses harder than the exhaust. */
 export function loopText(cycle: PageCycle): string {
   const share = loopShare(cycle);
@@ -58,13 +73,12 @@ export function resultLine(run: CylinderRun, short = false, loop = false): LineP
   if (!shown) return [{ text: t('Рахую цикл…') }];
   const now = shown.record.sums;
   const { knock } = shown;
-  const share = run.share(shown);
   // Hardly any air has come in: shares of so little say nothing.
   if (now.burnt < 0.5 && now.residual > 0.5) return [{ text: t('Горіти майже нічому: у циліндрі здебільшого старий газ.'), bad: true }];
   const air = (c: PageCycle): string => percent(c.record.sums.air / run.factoryAir!);
   const looking = { text: t('Шукаю найкращу іскру…') };
   if (short) {
-    const work = percent(share ?? 1);
+    const work = workShort(run, shown);
     if (loop && run.factoryAir) return [{ text: t('Робота {work}, повітря {air}, {loop}.', { work, air: air(shown), loop: loopText(shown) }) }];
     return [
       { text: t('Робота {work}, вихлоп {t}.', { work, t: celsius(now.exhaustTemperature) }) },
@@ -72,10 +86,9 @@ export function resultLine(run: CylinderRun, short = false, loop = false): LineP
     ];
   }
   const old = before?.record.sums;
-  const oldShare = run.share(before);
-  if (loop && share !== null && run.factoryAir) {
+  if (loop && run.factoryWork !== null && run.factoryAir) {
     return [
-      { text: t('Робота {n} від заводської.', { n: was(percent(share), oldShare === null ? undefined : percent(oldShare)) }) },
+      ...workLine(run),
       { text: t('Повітря {n}.', { n: was(air(shown), before ? air(before) : undefined) }) },
       { text: `${capital(loopText(shown))}.` },
       { text: t('Старого газу {n}.', { n: was(percent(now.residual), old && percent(old.residual)) }) },
@@ -83,7 +96,7 @@ export function resultLine(run: CylinderRun, short = false, loop = false): LineP
     ];
   }
   return [
-    ...(share === null ? [] : [{ text: t('Робота {n} від заводської.', { n: was(percent(share), oldShare === null ? undefined : percent(oldShare)) }) }]),
+    ...workLine(run),
     { text: t('ККД {n}.', { n: was(percent(now.efficiency), old && percent(old.efficiency)) }) },
     { text: t('Вихлоп {t}.', { t: was(celsius(now.exhaustTemperature), old && celsius(old.exhaustTemperature)) }) },
     { text: t('Пік {p} {angle}.', { p: was(bar(now.peakPressure), old && bar(old.peakPressure)), angle: angleText(now.peakAngle) }) },

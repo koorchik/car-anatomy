@@ -51,10 +51,10 @@ export class DieselRun implements PageRun<DieselSetup> {
   /** The fuel of a full injection: the factory's at the page's revs. */
   private full = 0 as Kilograms;
 
-  constructor(engine: Engine) {
+  constructor(engine: Engine, design: Design = designFromSpec(engine.spec)) {
     this.engine = engine;
     this.own = flat(engine);
-    this.design = designFromSpec(engine.spec);
+    this.design = design;
     this.prechamber = !this.design.directInjection;
     this.opensTwice = TWICE.includes(shownSystems(this.design).fuelSystem);
     this.factory = clampDiesel(
@@ -102,7 +102,7 @@ export class DieselRun implements PageRun<DieselSetup> {
   }
 
   share(cycle: DieselCycle | null): number | null {
-    return cycle && this.factoryWork ? cycle.record.sums.netWork / this.factoryWork : null;
+    return cycle && this.factoryWork !== null && this.factoryWork > 0 ? cycle.record.sums.netWork / this.factoryWork : null;
   }
 
   private air(rpm: CrankRpm): Kilograms {

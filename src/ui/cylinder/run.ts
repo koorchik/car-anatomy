@@ -90,10 +90,10 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   /** Setups searched lately, for the way back to one of them. */
   private readonly found: Array<{ setup: CylinderSetup; sparks: Sparks; from: ChargeState }> = [];
 
-  constructor(engine: Engine) {
+  constructor(engine: Engine, design: Design = designFromSpec(engine.spec)) {
     this.engine = engine;
     this.own = cylinderOf(engine);
-    this.design = designFromSpec(engine.spec);
+    this.design = design;
     const { fuel, lambda } = this.design;
     const { intake, exhaust } = this.own;
     const mm = (metres: number): Millimetres => (metres * 1e3) as Millimetres;
@@ -210,9 +210,9 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     return yield* earlyClosingSearch(this.cylinder(setup), point, cycle.record.sums.air);
   }
 
-  /** The work on show over the factory's, or null while that is not known. */
+  /** The work on show over the factory's, or null while that is not known, or where the engine as it is gives none. */
   share(cycle: CylinderCycle | null): number | null {
-    return cycle && this.factoryWork ? cycle.record.sums.netWork / this.factoryWork : null;
+    return cycle && this.factoryWork !== null && this.factoryWork > 0 ? cycle.record.sums.netWork / this.factoryWork : null;
   }
 
   private *settled(asked: CylinderSetup): Generator<void, { cycle: CylinderCycle; sparks: Sparks }, void> {

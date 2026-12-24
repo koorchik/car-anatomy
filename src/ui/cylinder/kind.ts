@@ -5,6 +5,7 @@
 import type { CycleRecord } from '../../combustion/cycle.ts';
 import type { Cylinder } from '../../combustion/cylinder.ts';
 import type { Knock } from '../../combustion/knock.ts';
+import type { Design } from '../../designer/design.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { CrankDegrees, CrankRpm, Joules, Metres } from '../../shared/units.ts';
 import type { Closeup } from './charts.ts';
@@ -137,7 +138,8 @@ export interface CylinderKind<S extends PageSetup = PageSetup, R extends PageRun
   /** What a phone's dash offers while no demonstration is open. */
   phone: readonly ControlKey[];
   demos: readonly PageDemo<S, R>[];
-  run(engine: Engine): R;
+  /** `design` is what the performance model knows the engine by. */
+  run(engine: Engine, design: Design): R;
   /** The line under the charts; `loop` speaks of the gas exchange, for the chart that shows its loop close by. */
   result(run: R, short: boolean, loop: boolean): LinePart[];
   /** What sets the real engine apart from the cylinder shown, or null. */
