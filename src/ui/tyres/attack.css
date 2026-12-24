@@ -138,6 +138,87 @@
   border-top: 2px dashed var(--ignition);
 }
 
+/* The runs beside the visitor's: each in its colour of TYRE_GHOST (src/scene/palette.ts). */
+.tya-swatch {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 4px;
+  margin: 0 6px 3px 0;
+  border-radius: var(--r-1);
+}
+
+.tya-rivals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tya-rivals:empty {
+  display: none;
+}
+
+.tya-rivals b {
+  display: inline-block;
+  min-width: 58px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tya-seat {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--s-1);
+}
+
+.tya-seat .tya-swatch {
+  width: 14px;
+  height: 14px;
+  margin: 0 var(--s-2) 0 0;
+}
+
+.tya-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tya-table :is(th, td) {
+  padding: 4px 6px 4px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tya-table thead th {
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.tya-table tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tya-numbers :is(td, thead th:not(:first-child)) {
+  text-align: right;
+}
+
+.tya-differs {
+  margin: 0 0 var(--s-2);
+  padding-left: 18px;
+}
+
+#tya-keep {
+  margin: var(--s-2) 0;
+}
+
 /* The laps stand on one scale: the plot lies behind the buttons and each button's dot on it. */
 .tya-strip {
   --words: 46px;
@@ -173,6 +254,15 @@
   fill: none;
   stroke: var(--bone-dim);
   stroke-width: 1.5;
+}
+
+.tya-plot polyline.tya-ghost {
+  stroke-width: 2;
+}
+
+.tya-plot polyline.tya-a {
+  stroke: var(--bone);
+  stroke-dasharray: 2 4;
 }
 
 .tya-canonical {

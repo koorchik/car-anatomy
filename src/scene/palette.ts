@@ -389,6 +389,9 @@ export const GRIP_LIMIT = '#ece6d6';
  */
 export const TYRE_HEAT = { cold: '#2448b8', working: '#178a4e', overheated: '#ff8248' } as const;
 
+/** The ghosts of the laps against the clock, on the road, in the strip of laps and in the words: the seats in order. */
+export const TYRE_GHOST: readonly string[] = ['#f2c14e', '#62c6ec', '#c98bff'];
+
 /**
  * Who slows the car in the brakes' scene 'Regeneration', in its column, its chart, its arrows and its balls of energy: the
  * motors in the green of a motor that gives back, the pads in the red of friction's heat.

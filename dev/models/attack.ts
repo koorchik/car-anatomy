@@ -2,6 +2,7 @@
 // three ghosts and the marks of its slides. The controls set the frame by hand; no run of the core is behind them.
 
 import { CAR_LIST, carById } from '../../src/data/cars.ts';
+import { TYRE_GHOST } from '../../src/scene/palette.ts';
 import { AttackModel, bendSteer, newAttackFrame, type GhostState } from '../../src/scene/tyres/attack-model.ts';
 import { Celsius, Metres, MetresPerS2, PerMetre } from '../../src/shared/units.ts';
 import { treadMarks } from '../../src/tyres/warmth.ts';
@@ -9,7 +10,6 @@ import { buildTrack, TEST_CIRCUIT } from '../../src/vehicle/track.ts';
 import { TYRE_IDS, type TyreId } from '../../src/vehicle/vehicle.ts';
 import { defineModel, type Values } from '../model-api.ts';
 
-const GHOST_COLOURS = ['#f2c14e', '#e6e9ea', '#c98bff'];
 /** The circuit's bends are arcs that begin at once: the wheels turn in over this much of the lap. */
 const TURN_IN_M = 8;
 
@@ -33,7 +33,7 @@ export default defineModel({
     const ghosts = Number(values.ghosts);
     const id = values.tyre as TyreId;
     const track = buildTrack(TEST_CIRCUIT, 1);
-    const model = new AttackModel({ car, tyre: id, track, ghosts: GHOST_COLOURS.slice(0, ghosts) });
+    const model = new AttackModel({ car, tyre: id, track, ghosts: TYRE_GHOST.slice(0, ghosts) });
     const frame = newAttackFrame(ghosts);
     const marks = treadMarks(id);
     console.info(`${id}: ${marks.cold.toFixed(0)} … ${marks.from.toFixed(0)}–${marks.to.toFixed(0)} … ${marks.overheated.toFixed(0)} °C`);
