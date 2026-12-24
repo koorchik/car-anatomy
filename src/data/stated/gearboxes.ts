@@ -37,10 +37,10 @@ export const STATED: Readonly<Record<string, Stated>> = {
     sources: [
       'https://archive.org/download/BMWTechnicalTrainingDocuments/ST709%204th%20Generation%20M3%20Complete%20Vehicle/05_4th%2520Generation%2520M3%2520Drivetrain.pdf',
       'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/1%20M3%20Complete%20Vehicle.pdf',
+      'https://motorsport.org.au/wpblob0fe832abcb/wp-content/uploads/docs/default-source/sporting-technical/group-3e/3-18-007-bmw-e46-m3.pdf',
     ],
     secondary: [],
     unverified: [
-      'layout.desc.reverse.engage',
       'amt.timing',
       'amt.maxSleeveN',
       'layout.desc.gateForward',
@@ -73,6 +73,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://hondanews.com/en-US/honda-automobiles/releases/2017-civic-type-r-specifications-features',
       'https://hondanews.com/en-US/honda-automobiles/releases/2023-honda-civic-type-r-specifications-features',
       'https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1',
+      'https://motorsport.org.au/wpblob0fe832abcb/wp-content/uploads/docs/default-source/sporting-technical/group-3e/3-21-001-honda-civic-typer-fk8.pdf',
     ],
     secondary: [],
     unverified: [
@@ -100,7 +101,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'layout.desc.final.kind',
       'layout.desc.final.module',
       'layout.desc.sleeves',
-      'layout.desc.reverse.engage',
       'layout.desc.pressureAngle',
       'layout.desc.meshEfficiency',
       'layout.desc.sleeveWidth',
@@ -298,6 +298,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
     sources: [
       'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf',
       'https://info.ornl.gov/sites/publications/Files/Pub26762.pdf',
+      'https://citelec.vub.ac.be/EVS24/files/proceedings/EVS-24-740055.pdf',
     ],
     secondary: [],
     unverified: [
@@ -449,14 +450,14 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'published.ratios',
       'published.reverse',
       'layout.desc.speeds[0].teeth',
+      'layout.desc.speeds[1].teeth',
+      'layout.desc.speeds[2].teeth',
       'layout.desc.speeds[3].teeth',
       'layout.desc.speeds[4].teeth',
       'layout.desc.speeds[5].teeth',
+      'layout.desc.reverse.teeth',
       'layout.desc.final.pinions',
       'layout.desc.final.ring',
-      'layout.desc.speeds[1].teeth',
-      'layout.desc.speeds[2].teeth',
-      'layout.desc.reverse.teeth',
       'layout.desc.pressureAngle',
       'layout.desc.meshEfficiency',
       'layout.desc.sleeveWidth',
