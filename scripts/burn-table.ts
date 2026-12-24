@@ -51,7 +51,7 @@ for (const id of ids.length ? ids : ['i1', 'v6-90', 'i8', 'v8-cross', 'i4/coroll
     const same = runCycle(cylinder, { ...operating, spark: CrankDegrees(spark + p.knockRetard) }).sums.peakPressure / 1e5;
     sum += p.peakPressureBar / same;
     count++;
-    console.log(`${id.padEnd(28)} ${f(rpm, 6)} ${f(design.compression, 4, 1)}  ${design.fuel.padEnd(5)} ${f(p.fillRatio, 4, 2)} | ${f(p.peakPressureBar, 5)} ${f(same, 6)} ${f(p.peakPressureBar / same, 5, 2)} | ${f(p.knockRetard, 5)} ${limit ? f(limit.retard, 6, 1) : '   >40'} ${f(peak, 5)} | ${[6, 16, -10].map((l) => f(100 * (1 - timingKept(l)), 5, 1)).join(' ')}  ${[6, 16, -10].map(lost).join(' ')}`);
+    console.log(`${id.padEnd(28)} ${f(rpm, 6)} ${f(design.compression, 4, 1)}  ${design.fuel.padEnd(5)} ${f(p.fillRatio, 4, 2)} | ${f(p.peakPressureBar, 5)} ${f(same, 6)} ${f(p.peakPressureBar / same, 5, 2)} | ${f(p.knockRetard, 5)} ${limit ? f(limit.retard, 6, 1) : '   >40'} ${f(peak, 5)} | ${[6, 16, -10].map((l) => f(100 * (1 - timingKept(l, model.burnDegrees(rpm))), 5, 1)).join(' ')}  ${[6, 16, -10].map(lost).join(' ')}`);
   }
 }
 console.log(`mean peak, model over cycle: ${(sum / count).toFixed(3)}`);

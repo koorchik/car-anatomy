@@ -119,12 +119,12 @@ describe('knock', () => {
 
 describe('a spark off its best timing', () => {
   it('costs what MIT measured: 1 % at 6° late and 5 to 10 % at 17°, and less early', () => {
-    expect(1 - timingKept(6)).toBeGreaterThan(0.005);
-    expect(1 - timingKept(6)).toBeLessThan(0.02);
-    expect(1 - timingKept(17)).toBeGreaterThan(0.05);
-    expect(1 - timingKept(17)).toBeLessThan(0.11);
-    expect(1 - timingKept(-10)).toBeGreaterThan(0.01);
-    expect(1 - timingKept(-10)).toBeLessThan(0.03);
+    expect(1 - timingKept(6, 45)).toBeGreaterThan(0.005);
+    expect(1 - timingKept(6, 45)).toBeLessThan(0.02);
+    expect(1 - timingKept(17, 45)).toBeGreaterThan(0.05);
+    expect(1 - timingKept(17, 45)).toBeLessThan(0.11);
+    expect(1 - timingKept(-10, 45)).toBeGreaterThan(0.01);
+    expect(1 - timingKept(-10, 45)).toBeLessThan(0.03);
   });
 
   it('heats the exhaust by what the piston did not take, whoever set it late', () => {

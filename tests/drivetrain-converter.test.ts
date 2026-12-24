@@ -89,7 +89,7 @@ describe('7. torque converter', () => {
     expect(Math.abs(kForStall((rpm) => fullLoad(input.map, rpm), 2200) / run.kStall - 1)).toBeLessThan(0.02);
   });
 
-  it('on a lift of the throttle from any speed: no NaN, no kink that a finer step does not smooth, and the same coast at 1/3000 s and at 1 ms', () => {
+  it('on a lift of the throttle from any speed: no NaN, no kink but what the step makes, at 1/3000 s and half of it, and the same at 1 ms', () => {
     const spec = withPlanetaryFriction(input.spec, input.ratedInputNm);
     const box = buildGearbox(spec);
     const launch = input.spec.launch;
@@ -104,7 +104,8 @@ describe('7. torque converter', () => {
     const wheels = memberIndex(core, WHEELS);
     // The coast torque 1 s after the lift, by speed, at the test step: the main thread's 1 ms must agree.
     const coast = new Map<number, number>();
-    for (const h of [1 / 6000, 1 / 3000, 0.001]) {
+    const kinks = new Map<number, number>();
+    for (const h of [1 / 3000, 1 / 6000, 0.001]) {
       for (const kmh of [5, 15, 30, 45]) {
         const s = new DrivetrainSolver(core);
         for (const id of stateByName(box, '1').closed) s.command[elementIndex(core, id)] = 1;
@@ -119,9 +120,9 @@ describe('7. torque converter', () => {
         // The scale is the torque the converter carried before the lift. Near SR 1 the converter is a stiff fluid
         // coupling: at 4000 rpm the pump's speed settles against the light engine side in about 7 ms, so after the
         // pedal's step its torque falls by several per cent per 1/3000 s step, and that is the physics. A jump of the
-        // solver is a kink from one step to the next instead: the change of the step-to-step change is what must
-        // stay small. How large it comes out hangs on where in a step the flow crosses SR 1, up to 6.4 % by speed and
-        // engine at 1/3000 s; physics halves with the step, a jump of the solver would not.
+        // solver is a kink from one step to the next instead: the change of the step-to-step change. The bend of a steep
+        // but smooth fall halves with the step, a jump does not: at the plan's step it is told, at half of it it must have
+        // halved and stay under 5 %.
         const scale = Math.abs(s.converter.turbine);
         let before = s.converter.turbine;
         let lastDelta = 0;
@@ -145,10 +146,13 @@ describe('7. torque converter', () => {
           continue;
         }
         // At 1 ms the crank's spring to the pump (its mode at 150 Hz, gearbox plan) rings for a few steps after the
-        // pedal's step: the kink test is for the plan's step of 1/3000 s; at 1 ms the result must be the same.
-        if (h < 0.0005) {
-          expect(biggest, `${kmh} km/h`).toBeLessThan(0.07 * scale);
+        // pedal's step: the kink test is the plan's, at its step of 1/3000 s; at 1 ms the result must be the same.
+        if (h === 1 / 3000) {
+          kinks.set(kmh, biggest);
           coast.set(kmh, at1);
+        } else if (h < 1 / 3000) {
+          expect(biggest, `${kmh} km/h`).toBeLessThan(0.05 * scale);
+          expect(biggest / kinks.get(kmh)!, `${kmh} km/h`).toBeLessThan(0.6);
         } else {
           expect(Math.abs(at1 - coast.get(kmh)!), `${kmh} km/h`).toBeLessThan(0.02 * Math.abs(coast.get(kmh)!) + 0.5);
         }
