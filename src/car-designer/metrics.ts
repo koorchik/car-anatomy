@@ -40,7 +40,7 @@ export function carMetrics(p: CarPerformance): CarMetric[] {
     val('spin', t('Буксування до'), p.spinKmh, t('км/год'), 0, 10, 'quasi-static'),
     val('fit', t('Двигун виходить за відсік'), Math.max(...Object.values(p.fit.overMm)), t('мм'), 0, 20, 'geometry'),
     val('crankDrop', t('Двигун нижче, ніж у донора'), p.fit.crankDropMm, t('мм'), 0, 10, 'geometry'),
-    pct('braking', t('Гальмівний шлях 100–0'), c ? c.brakingM : null, 'chassis'),
+    pct('braking', t('Гальмівний шлях 100–0, ідеальна ABS'), c ? c.brakingM : null, 'chassis'),
     pct('skidpad', t('Межа на скідпеді'), c ? c.skidpadAcc / G : null, 'chassis'),
     val('understeer', t('Недостатня поворотність'), c ? c.understeerPerG * DEG : null, t('°/g'), 2, 1, 'chassis'),
     pct('rideF', t('Частота кузова спереду'), c ? c.axles[0].rideHz : null, 'chassis'),
