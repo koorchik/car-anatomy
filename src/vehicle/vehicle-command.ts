@@ -4,7 +4,7 @@
 import type { Range } from '../drivetrain/awd.ts';
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import type { Celsius } from '../shared/units.ts';
-import { pedalShare, type CarCommand } from './geared-load.ts';
+import { pedalShare, type CarCommand } from './car-on-crank.ts';
 import { RoadChassis } from './road-chassis.ts';
 import type { VehicleLoad } from './vehicle-load.ts';
 import { WHEELS } from './wheel-bus.ts';

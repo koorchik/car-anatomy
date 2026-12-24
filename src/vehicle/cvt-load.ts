@@ -7,7 +7,8 @@ import { CvtControl, type CvtMode, type CvtSpec } from '../drivetrain/control/cv
 import type { CrankInput, EngineRequest, LoadCommand } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
 import { type CrankRpm, RPM_PER_RAD_S, type Seconds } from '../shared/units.ts';
-import { carCommand, carCrankEnd, GearedLoad, pedalShare, straightCar, type CarCommand, type GearedReadings, type GearedSnapshot, type StraightCarSpec } from './geared-load.ts';
+import { carCommand, carCrankEnd, pedalShare, straightCar, type CarCommand, type StraightCarSpec } from './car-on-crank.ts';
+import { GearedLoad, type GearedReadings, type GearedSnapshot } from './geared-load.ts';
 import type { LongitudinalChassis } from './longitudinal.ts';
 import type { VehicleStep } from './vehicle-step.ts';
 

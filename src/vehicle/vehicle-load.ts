@@ -31,7 +31,8 @@ import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, EngineRequest, Engagement, LoadCommand } from '../engine/load.ts';
 import type { CarHeat, CarHeatSpec } from '../tyres/car-heat.ts';
 import { EngineAsk } from './engine-ask.ts';
-import { carCrankEnd, GearedLoad, type CarSpec, type GearedReadings, type GearedSnapshot } from './geared-load.ts';
+import { carCrankEnd, type CarSpec } from './car-on-crank.ts';
+import { GearedLoad, type GearedReadings, type GearedSnapshot } from './geared-load.ts';
 import { LapDriver, type LapDriverSpec } from './lap-driver.ts';
 import { type BrakingMu, LaunchDriver, type LaunchSpec } from './launch-driver.ts';
 import { LiftChassis, type LiftSpec } from './lift.ts';
@@ -45,7 +46,7 @@ import { newTyreSlip, tyreSlip, type TyreSlip } from './tyre-slip.ts';
 import { VehicleStep } from './vehicle-step.ts';
 import { WHEELS } from './wheel-bus.ts';
 
-export { CRANK_SLOT } from './geared-load.ts';
+export { CRANK_SLOT } from './car-on-crank.ts';
 export type { VehicleCommand } from './vehicle-command.ts';
 
 export interface VehicleLoadSpec extends CarSpec<'vehicle'> {
