@@ -8,7 +8,7 @@ import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
 import { encodeDesign } from '../src/designer/codec.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
-import { evaluate, smokeLambda } from '../src/designer/physics.ts';
+import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { CrankDegrees } from '../src/shared/units.ts';
@@ -36,13 +36,13 @@ const open = (address: string) => {
 const designed = (over: Partial<Design>): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], factory: null, ...over });
 
 /** Mean pressure the performance model has the gas press with over the two strokes with the valves shut, bar, at some revs. */
-function pressedByModel(design: Design, rpm: number): { gross: number; retard: number; unburned: number } {
+function pressedByModel(design: Design, rpm: number): { gross: number; retard: number } {
   const points = evaluate(design).points.map((p) => {
     // The energy's friction has the accessories in it, as shares of the same fuel.
     const friction = (p.energy.friction / p.energy.brake) * p.bmepBar;
-    return { rpm: p.rpm, gross: p.bmepBar + friction + p.pumpingBar, retard: p.knockRetard, unburned: p.energy.unburned };
+    return { rpm: p.rpm, gross: p.bmepBar + friction + p.pumpingBar, retard: p.knockRetard };
   });
-  return { gross: atRevs(points, rpm, 'gross'), retard: atRevs(points, rpm, 'retard'), unburned: atRevs(points, rpm, 'unburned') };
+  return { gross: atRevs(points, rpm, 'gross'), retard: atRevs(points, rpm, 'retard') };
 }
 
 /**
@@ -50,20 +50,22 @@ function pressedByModel(design: Design, rpm: number): { gross: number; retard: n
  * held back by knock: the two models have one formula for it over two charges, and the cylinder's end gas is squeezed by a
  * flame of its own, so its limit falls elsewhere.
  */
-const APART: Record<string, { from: number; to: number; why: 'waits longer' | 'loses less' | 'burns it all' }> = {
+const APART: Record<string, { from: number; to: number; why: 'waits longer' | 'loses less' | 'as every diesel' }> = {
   // The spark waits 12 to 28° longer than the performance model's; at that one's spark the two agree.
   'v8-cross/camaro-ss-lt1': { from: 0.75, to: 0.85, why: 'waits longer' },
   i3: { from: 0.79, to: 0.85, why: 'waits longer' },
   'i3/bmw-i8-15': { from: 0.79, to: 0.85, why: 'waits longer' },
   // Both hold it back by about 25°, which the performance model charges a fifth of the work for and the cylinder an eighth.
   'v8-flat/mclaren-720s-m840t': { from: 1.15, to: 1.25, why: 'loses less' },
-  // More fuel than its air can find in time: the performance model leaves some of it as smoke, the cylinder burns it all.
-  'i6d/mercedes-s400d-om656': { from: 1.15, to: 1.18, why: 'burns it all' },
+  // The cylinder is 8 to 15 % above for every diesel: this one is a hair past the line, with nothing of its own behind it.
+  'i6d/mercedes-s400d-om656': { from: 1.15, to: 1.18, why: 'as every diesel' },
 };
 
 describe('the engines of the cylinder page', () => {
   it('are all of the site\'s with pistons: each cycle is finite and gives what evaluate has from the same air', () => {
     const seen: string[] = [];
+    const diesels: number[] = [];
+    const late: Array<{ id: string; ratio: number }> = [];
     for (const id of PISTON) {
       const { choice, kind, run } = open(`#/cylinder/${id}`);
       expect(choice.id).toBe(id);
@@ -78,6 +80,7 @@ describe('the engines of the cylinder page', () => {
       const model = pressedByModel(choice.design, run.setup.rpm);
       const ratio = record.sums.grossPressure / 1e5 / model.gross;
       const apart = APART[id];
+      if (choice.spec.fuel === 'diesel' && !apart) diesels.push(ratio);
       if (!apart) {
         expect(Math.abs(ratio - 1), `${id} ${ratio.toFixed(2)}`).toBeLessThan(0.15);
         continue;
@@ -86,10 +89,8 @@ describe('the engines of the cylinder page', () => {
       expect(ratio, id).toBeGreaterThan(apart.from);
       expect(ratio, id).toBeLessThan(apart.to);
       // The reason given is the reason.
-      if (apart.why === 'burns it all') {
-        expect(choice.design.lambda, id).toBeLessThan(smokeLambda(choice.design, run.setup.rpm));
-        expect(record.sums.burnt, id).toBeGreaterThan(0.99);
-        expect(ratio * (1 - model.unburned), id).toBeLessThan(1.15);
+      if (apart.why === 'as every diesel') {
+        late.push({ id, ratio });
         continue;
       }
       const petrol = new CylinderRun(run.engine, choice.design);
@@ -108,6 +109,9 @@ describe('the engines of the cylinder page', () => {
       }
     }
     expect(new Set(seen)).toEqual(new Set(Object.keys(APART)));
+    // One bias of the two models, not a dozen: all diesels lie in a narrow band above, and the exception next to its top.
+    expect(Math.min(...diesels)).toBeGreaterThan(1.05);
+    for (const { id, ratio } of late) expect(ratio - Math.max(...diesels), id).toBeLessThan(0.02);
   }, 240_000);
 
   it('leave the list with the kinds the plan asks for, the page\'s own first', () => {
