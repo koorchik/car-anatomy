@@ -16,10 +16,10 @@
 
 import { MANUAL_SPIN_LOSS } from '../drivetrain/elements.ts';
 import { pairShifts, type DogRingDesc, type SequentialDesc } from '../drivetrain/layouts/sequential.ts';
+import { RAD_PER_DEG } from '../shared/units.ts';
 import type { GearboxDesign } from './design.ts';
 import type { PickedPair } from './teeth.ts';
 
-const DEG = Math.PI / 180;
 /** The narrowest dog, degrees of the ring [estimate]: the free angle takes what the dogs leave of the pitch. @source gearboxes/dog-shape */
 export const MIN_DOG_DEG = 8;
 export const DOG_COUNT = { min: 3, max: 8 };
@@ -87,7 +87,7 @@ export function dogFigures(d: Pick<GearboxDesign, 'dogs' | 'dogBacklashDeg'>, pe
     dogs: d.dogs,
     backlashDeg: d.dogBacklashDeg,
     torquePerDogNm: gearNm / d.dogs,
-    lashJ: gearNm * d.dogBacklashDeg * DEG,
+    lashJ: gearNm * d.dogBacklashDeg * RAD_PER_DEG,
     shiftS: DOG_SHIFT_S,
   };
 }

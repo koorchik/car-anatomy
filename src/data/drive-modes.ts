@@ -23,6 +23,7 @@
 // An upshift with the floor pedal stays where the car pulls best, in every mode.
 
 import { NEUTRAL_MODE, type DriveModeDef } from '../drivetrain/control/drive-mode.ts';
+import { G } from '../shared/units.ts';
 import { carById } from './cars.ts';
 import { drivelineById } from './drivelines.ts';
 import { allSources, statedOf, type Source } from '../shared/stated.ts';
@@ -43,8 +44,6 @@ export interface DriveModeSet {
   unverified: readonly string[];
 }
 
-/** @source gearboxes/numerics */
-const G = 9.81;
 /** @source gearboxes/drive-modes */
 const SPORT = { pedalPower: 0.75, shift: { later: 0.3, hysteresis: 0.13, topGear: null, cornerMs2: 0.3 * G, time: 0.9 }, coupling: { preloadNm: 0, gain: 1.25, wake: 0.6 } };
 /** @source gearboxes/drive-modes */

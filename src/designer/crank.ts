@@ -1,8 +1,9 @@
 // Crank pins and firing. A cylinder's pin angle and firing turn fully define when it fires, so any table
 // here is a mechanically valid engine. Presets only fill the table in.
 
-import { buildEngine, DEG, mod } from '../engine/kinematics.ts';
+import { buildEngine, mod } from '../engine/kinematics.ts';
 import type { EngineSpec, LayoutDef } from '../engine/spec.ts';
+import { RAD_PER_DEG } from '../shared/units.ts';
 import type { CrankPreset, CrankThrow, Design } from './design.ts';
 
 /** Cylinder axis angles and rows, without any firing information. */
@@ -138,7 +139,7 @@ const probeSpec = (d: Design, order: number[]): EngineSpec => {
 const shakeCost = (alphas: number[], fires: number[], zOf: number[], lambda: number): number => {
   const sum = { f1: [0, 0], f2p: [0, 0], f2m: [0, 0], m1: [0, 0], m2p: [0, 0], m2m: [0, 0] };
   alphas.forEach((alpha, i) => {
-    const gamma = -fires[i]! * DEG; // pin - alpha = -fire
+    const gamma = -fires[i]! * RAD_PER_DEG; // pin - alpha = -fire
     const z = zOf[i]!;
     // Reverse first order is what counterweights can't reach; second order has both senses.
     const addTo = (bucket: number[], moment: number, angle: number): void => {
@@ -167,7 +168,7 @@ const neighbourCost = (order: number[]): number => {
 
 /** Residual shake of an even-firing order. */
 const orderCost = (d: Design, order: number[], zOf: number[], step: number, lambda: number): number =>
-  shakeCost(order.map((n) => axisAngle(d, n) * DEG), order.map((_, i) => i * step), order.map((n) => zOf[n - 1]!), lambda) + neighbourCost(order);
+  shakeCost(order.map((n) => axisAngle(d, n) * RAD_PER_DEG), order.map((_, i) => i * step), order.map((n) => zOf[n - 1]!), lambda) + neighbourCost(order);
 
 /** Cylinder positions along the crank, in cylinder pitches. @source engines/order-search */
 const positions = (d: Design): number[] => {
@@ -415,7 +416,7 @@ function sharedPins(design: Design): SharedPins | null {
   const zOf = positions(d);
   const cylinders = Array.from({ length: d.cylinders }, (_, i) => i + 1);
   const degrees = cylinders.map((n) => axisAngle(d, n));
-  const alphas = degrees.map((a) => a * DEG);
+  const alphas = degrees.map((a) => a * RAD_PER_DEG);
   const row = cylinders.map((n) => rowOf(d, n));
   let best: number[] | null = null;
   let bestCost = Infinity;
@@ -442,7 +443,7 @@ function evenPreset(design: Design): CrankThrow[] {
   if (shared && d.layout === 'flatvee') return shared.throws;
   const free = evenThrows(d, balancedOrder(d));
   if (!shared) return free;
-  const alphas = free.map((_, i) => axisAngle(d, i + 1) * DEG);
+  const alphas = free.map((_, i) => axisAngle(d, i + 1) * RAD_PER_DEG);
   const freeCost = shakeCost(alphas, free.map((t, i) => axisAngle(d, i + 1) - t.pin), positions(d), d.stroke / 2 / d.rodLength);
   return shared.cost <= freeCost + 0.02 ? shared.throws : free;
 }
@@ -486,4 +487,4 @@ export function crankForPreset(d: Design, preset: CrankPreset): CrankThrow[] {
 }
 
 /** Radians, for drawing the crank end-on. */
-export const pinVector = (pin: number): [number, number] => [Math.sin(pin * DEG), Math.cos(pin * DEG)];
+export const pinVector = (pin: number): [number, number] => [Math.sin(pin * RAD_PER_DEG), Math.cos(pin * RAD_PER_DEG)];

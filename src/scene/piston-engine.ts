@@ -1,7 +1,7 @@
 import * as THREE from 'three';
+import { RAD_PER_DEG } from '../shared/units.ts';
 import { turboParts, turboSize } from './turbo.ts';
 import {
-  DEG,
   blockCamMm,
   cyclePhase,
   exhaustLift,
@@ -244,7 +244,7 @@ export class PistonEngineModel implements EngineModel {
     for (const def of e.cylinders) {
       const frame = new THREE.Group();
       frame.position.z = def.z * MM;
-      frame.rotation.z = -def.alpha * DEG;
+      frame.rotation.z = -def.alpha * RAD_PER_DEG;
       this.mounted.add(frame);
 
       const piston = new THREE.Group();
@@ -283,7 +283,7 @@ export class PistonEngineModel implements EngineModel {
   private bankHalfWidth(alpha: number, cylinders: number[]): number {
     const spread = cylinders
       .map((n) => this.engine.cylinders.find((c) => c.n === n)!)
-      .reduce((max, c) => Math.max(max, Math.abs(Math.sin((c.alpha - alpha) * DEG)) * this.deck), 0);
+      .reduce((max, c) => Math.max(max, Math.abs(Math.sin((c.alpha - alpha) * RAD_PER_DEG)) * this.deck), 0);
     return this.bore * 0.6 + spread;
   }
 
@@ -331,7 +331,7 @@ export class PistonEngineModel implements EngineModel {
     const groups: THREE.Group[] = [];
     for (const bank of e.banks) {
       const frame = new THREE.Group();
-      frame.rotation.z = -bank.alpha * DEG;
+      frame.rotation.z = -bank.alpha * RAD_PER_DEG;
       this.mounted.add(frame);
       groups.push(frame);
 
@@ -385,7 +385,7 @@ export class PistonEngineModel implements EngineModel {
         this.peripheral.push(coils);
       }
 
-      const out = new THREE.Vector3(Math.sin(bank.alpha * DEG), Math.cos(bank.alpha * DEG), 0);
+      const out = new THREE.Vector3(Math.sin(bank.alpha * RAD_PER_DEG), Math.cos(bank.alpha * RAD_PER_DEG), 0);
       this.explodables.push({ object: frame, direction: out.multiplyScalar(2.6) });
     }
     return groups;
@@ -403,7 +403,7 @@ export class PistonEngineModel implements EngineModel {
     if (spread < 40 || spread > 150 || this.visualExhaustGroups().length < 2) return null;
     const b = this.bore;
     const size = turboSize(e.spec.turboHp || 200);
-    const half = (spread / 2) * DEG;
+    const half = (spread / 2) * RAD_PER_DEG;
     // High enough for the pipes under the turbine to clear the flywheel.
     const y = Math.max(Math.cos(half) * (this.deck + this.headHeight()) + b * 0.15, flywheelRadiusMm(e) * MM + 0.42 * size + b * 0.6);
     const zs = e.cylinders.map((c) => c.z * MM);
@@ -445,7 +445,7 @@ export class PistonEngineModel implements EngineModel {
     const stemLen = b * (dohc ? 0.72 : 0.62);
     const stemR = b * 0.024;
     const crossOffset = dohc ? b * 0.2 : 0;
-    const tilt = dohc ? 15 * DEG : 0;
+    const tilt = dohc ? 15 * RAD_PER_DEG : 0;
     const intakeCount = count === 2 ? 1 : count === 3 ? 2 : count === 4 ? 2 : 3;
     const exhaustCount = count - intakeCount;
     const spread = (n: number, width: number): number[] => (n === 1 ? [0] : n === 2 ? [width, -width] : [width * 1.35, 0, -width * 1.35]);
@@ -505,20 +505,20 @@ export class PistonEngineModel implements EngineModel {
           const thetaPeak = cyl.fire + peak;
 
           if (ohv) {
-            const bankInv = new THREE.Matrix4().makeRotationZ(bankAlpha * DEG);
+            const bankInv = new THREE.Matrix4().makeRotationZ(bankAlpha * RAD_PER_DEG);
             const tipLocal = new THREE.Vector3(0, stemLen, 0).applyMatrix4(base);
             const tipBank = tipLocal.clone().applyMatrix4(bankInv);
             const side = this.ohvPushrodSide(cyl.bank);
             const pivotBank = new THREE.Vector3(tipBank.x + side * b * 0.17, tipBank.y + b * 0.1, tipBank.z);
             const rodEndBank = new THREE.Vector3(pivotBank.x + side * b * 0.17, pivotBank.y - b * 0.06, pivotBank.z);
-            const toEngine = new THREE.Matrix4().makeRotationZ(-bankAlpha * DEG);
+            const toEngine = new THREE.Matrix4().makeRotationZ(-bankAlpha * RAD_PER_DEG);
             const pivot = pivotBank.clone().applyMatrix4(toEngine);
             const rodEnd = rodEndBank.clone().applyMatrix4(toEngine);
             const camCenter = new THREE.Vector3(blockCam!.x, blockCam!.y, tipLocal.z);
             const camDir = rodEnd.clone().sub(camCenter).setZ(0).normalize();
             // Nose must aim at the lifter when this valve is at full lift. Nose at rest points to -Y.
             const aim = Math.atan2(camDir.x, -camDir.y);
-            blockLobes.push({ z: tipLocal.z, rotation: (thetaPeak / 2) * DEG + aim, halfSpan: halfSpanFor(exhaust) });
+            blockLobes.push({ z: tipLocal.z, rotation: (thetaPeak / 2) * RAD_PER_DEG + aim, halfSpan: halfSpanFor(exhaust) });
             valve.ohv = { pivot, camDir, camCenter, rodEnd, valveTip: tipLocal, camBase };
             pushrodValves.push(valve);
           } else {
@@ -526,16 +526,16 @@ export class PistonEngineModel implements EngineModel {
             const cam = camFor(cyl.bank, key);
             const tipBank = new THREE.Vector3(0, stemLen, 0)
               .applyMatrix4(base)
-              .applyMatrix4(new THREE.Matrix4().makeRotationZ(bankAlpha * DEG));
+              .applyMatrix4(new THREE.Matrix4().makeRotationZ(bankAlpha * RAD_PER_DEG));
             const dirBank = new THREE.Vector3(0, 1, 0)
               .applyMatrix4(new THREE.Matrix4().extractRotation(local))
-              .applyMatrix4(new THREE.Matrix4().makeRotationZ(-(cyl.alpha - bankAlpha) * DEG));
+              .applyMatrix4(new THREE.Matrix4().makeRotationZ(-(cyl.alpha - bankAlpha) * RAD_PER_DEG));
             const camPos = tipBank.clone().addScaledVector(dirBank, camBase);
             cam.x = dohc ? (cam.x === 0 ? camPos.x : (cam.x + camPos.x) / 2) : 0;
             cam.y = camPos.y;
             cam.zs.push(tipBank.z);
             const aim = -Math.atan2(dirBank.x, dirBank.y);
-            cam.lobes.push(...this.gear.lobesFor(`${cyl.bank}/${key}`, cyl.bank, cyl, exhaust, { z: tipBank.z, rotation: (thetaPeak / 2) * DEG + aim, halfSpan: halfSpanFor(exhaust) }, tipBank, dirBank));
+            cam.lobes.push(...this.gear.lobesFor(`${cyl.bank}/${key}`, cyl.bank, cyl, exhaust, { z: tipBank.z, rotation: (thetaPeak / 2) * RAD_PER_DEG + aim, halfSpan: halfSpanFor(exhaust) }, tipBank, dirBank));
           }
         }
       }
@@ -735,7 +735,7 @@ export class PistonEngineModel implements EngineModel {
     let plenumPos: THREE.Vector3;
     if (vee) {
       const spread = Math.abs(e.banks[0]!.alpha - e.banks[1]!.alpha) / 2;
-      plenumPos = new THREE.Vector3(0, Math.cos(spread * DEG) * engineTop + b * 0.15, 0);
+      plenumPos = new THREE.Vector3(0, Math.cos(spread * RAD_PER_DEG) * engineTop + b * 0.15, 0);
     } else if (flat) {
       plenumPos = new THREE.Vector3(0, b * 1.2 + e.r * MM, 0);
     } else {
@@ -757,7 +757,7 @@ export class PistonEngineModel implements EngineModel {
       const halfW = this.bankHalfWidth(e.banks[cyl.bank]!.alpha, e.banks[cyl.bank]!.cylinders);
       const port = new THREE.Vector3(sign * halfW, this.deck + hh * 0.5, cyl.z * MM).applyMatrix4(bankFrame.matrix);
       const start = new THREE.Vector3(plenumPos.x, plenumPos.y, valley ? Math.max(cyl.z * MM, zMin) : cyl.z * MM);
-      const outward = new THREE.Vector3(sign * b * 0.6, b * 0.1, 0).applyMatrix4(new THREE.Matrix4().makeRotationZ(-e.banks[cyl.bank]!.alpha * DEG));
+      const outward = new THREE.Vector3(sign * b * 0.6, b * 0.1, 0).applyMatrix4(new THREE.Matrix4().makeRotationZ(-e.banks[cyl.bank]!.alpha * RAD_PER_DEG));
       const pts = [port, port.clone().add(outward.clone().multiplyScalar(0.5)), port.clone().add(outward).lerp(start, 0.25), start];
       runnerParts.push(tubeAlong(pts, runnerR, 18, 10));
       this.record.runners.push({ n: cyl.n, points: pts, r: runnerR });
@@ -787,7 +787,7 @@ export class PistonEngineModel implements EngineModel {
       const sign = this.exhaustSide(bankIdx);
       const bankFrame = heads[bankIdx]!;
       const halfW = this.bankHalfWidth(e.banks[bankIdx]!.alpha, e.banks[bankIdx]!.cylinders);
-      const al = e.banks[bankIdx]!.alpha * DEG;
+      const al = e.banks[bankIdx]!.alpha * RAD_PER_DEG;
       const outDir = new THREE.Vector3(sign * Math.cos(al), sign * -Math.sin(al), 0);
       const outerX = sign * Math.max(Math.abs(Math.sin(al)) * (this.deck + hh * 0.5), b * 0.6);
       const zEnd = Math.min(...cyls.map((c) => c.z * MM)) - b * 0.65;
@@ -1264,7 +1264,7 @@ export class PistonEngineModel implements EngineModel {
     const charge = state.charge ?? 1;
     const rPos = e.r * MM;
 
-    this.crank.rotation.z = -theta * DEG;
+    this.crank.rotation.z = -theta * RAD_PER_DEG;
 
     const resting = state.valves?.off ?? NONE_RESTING;
     const fuelOnly = e.spec.vvt?.deactivation?.kind === 'fuel';
@@ -1272,7 +1272,7 @@ export class PistonEngineModel implements EngineModel {
       const def = c.def;
       const d = pistonPin(e, def, theta) * MM;
       c.piston.position.y = d;
-      const gamma = (theta + def.pin - def.alpha) * DEG;
+      const gamma = (theta + def.pin - def.alpha) * RAD_PER_DEG;
       const bx = rPos * Math.sin(gamma);
       const by = rPos * Math.cos(gamma);
       c.rod.position.set(bx, by, 0);
@@ -1308,9 +1308,9 @@ export class PistonEngineModel implements EngineModel {
     }
 
     // Cams turn at half crank speed in the same direction, each turned further by its phaser.
-    for (const cam of this.cams) cam.rotation.z = -(theta - this.gear.shiftOf(cam, state.valves)) * 0.5 * DEG;
+    for (const cam of this.cams) cam.rotation.z = -(theta - this.gear.shiftOf(cam, state.valves)) * 0.5 * RAD_PER_DEG;
     for (const s of this.spinners) {
-      s.object.rotation.z = -theta * s.ratio * DEG;
+      s.object.rotation.z = -theta * s.ratio * RAD_PER_DEG;
     }
     const chainShift = (theta / 360) * 1.2;
     for (const tex of this.chainMaterials) tex.offset.x = -chainShift % 1;
@@ -1354,7 +1354,7 @@ export class PistonEngineModel implements EngineModel {
       const camLift = (v.exhaust ? exhaustLift(phi, live.timing) * live.exhaustLift : intakeLift(phi, live.timing) * live.intakeLift) * this.valveLift;
       const l = shut.includes(v.cyl.n) ? 0 : camLift;
       lift.makeTranslation(0, -l, 0);
-      const bankAlpha = e.banks[v.cyl.bank]!.alpha * DEG;
+      const bankAlpha = e.banks[v.cyl.bank]!.alpha * RAD_PER_DEG;
       offset.makeTranslation(Math.sin(bankAlpha) * exploded * 2.6 * b, Math.cos(bankAlpha) * exploded * 2.6 * b, 0);
       m.multiplyMatrices(v.base, lift).premultiply(offset);
       if (lent && v.cyl.n === this.lent!.n) {

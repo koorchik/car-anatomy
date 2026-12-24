@@ -7,7 +7,7 @@
 // The trace is the quarter car's own step output (QuarterSim.out, semi-implicit Euler at 1 ms), so its peaks are
 // the ones the tests hold against RK4. Pure: no DOM, no text.
 
-import { G } from './forces.ts';
+import { G } from '../shared/units.ts';
 import { QUARTER_STEP_S, QuarterSim } from './quarter.ts';
 import { EventRoad, RoadBuffer, type RoadEvent } from './road.ts';
 import { resolveCorner, type CornerSetup, type ResolvedCorner } from './setup.ts';

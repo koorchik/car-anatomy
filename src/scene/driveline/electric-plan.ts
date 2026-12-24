@@ -12,6 +12,7 @@
 // Front-axle frame of the car, like plan.ts.
 
 import type { AxleName, Driveline, DrivenAxle, MotorAxleDef } from '../../drivetrain/driveline-record.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { CarBody, CarPackaging, Vec3 } from '../../vehicle/car.ts';
 import type { ShellCar } from '../car/body-shell.ts';
 import { deviceOf, OUTER_JOINT_IN_M, wheelsOf, type AxlePlan, type CarPlan, type DrivePlan, type FinalPlan } from './plan.ts';
@@ -84,8 +85,6 @@ const MOTOR_RIGHT_MM = 8;
 /** Inner joints of the halfshafts of a car whose record has none, m from the middle [estimate: clear of the gears]. */
 const INNER_JOINT_M = 0.16;
 
-const DEG = Math.PI / 180;
-
 /**
  * Teeth of the two pairs of a reduction, driving first: of the small gears allowed, the pairs whose product is nearest
  * to the ratio. A pair shares no divisor, so that every tooth meets every other, and the first pair reduces as much as
@@ -113,7 +112,7 @@ export function reductionTeeth(ratio: number): [[number, number], [number, numbe
 
 /** A pair whose big gear has this pitch radius, mm. */
 const pairOf = (teeth: [number, number], bigR: number, at: { rightMm: number; faceMm: number }): PairPlan => ({
-  teeth, module: (2 * bigR * Math.cos(HELIX * DEG)) / teeth[1], helix: HELIX, pressureAngle: PRESSURE_ANGLE, ...at,
+  teeth, module: (2 * bigR * Math.cos(HELIX * RAD_PER_DEG)) / teeth[1], helix: HELIX, pressureAngle: PRESSURE_ANGLE, ...at,
 });
 
 function motorPlan(which: AxleName, m: MotorAxleDef, ratio: number, centre: Vec3): MotorPlan {

@@ -5,10 +5,10 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { G } from '../../shared/units.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import type { CornerFrame } from '../../scene/suspension/corner-model.ts';
 import { rigFrame } from '../../scene/suspension/rig-frame.ts';
-import { G } from '../../suspension/forces.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
 import {
   ELEMENTS, LOAD_KG, lawOf, loadCurve, loadState, poseHz, standPose, standSpring, standStopKg, type ElementId, type LoadCurve,

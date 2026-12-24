@@ -10,8 +10,9 @@
 // semi-implicit Euler (velocities from forces, then positions from the new velocities); RK4 is here as the reference
 // the tests hold it to. Nothing is allocated in a step.
 
+import { G } from '../shared/units.ts';
 import type { ResolvedCorner } from './setup.ts';
-import { bumpStopForce, coilForce, damperForce, G, tyreNormalForce } from './forces.ts';
+import { bumpStopForce, coilForce, damperForce, tyreNormalForce } from './forces.ts';
 import type { DamperController } from './damper-control.ts';
 
 /** The road as the quarter car reads it: enveloped height and its slope at x (RoadBuffer, or a plain function). */

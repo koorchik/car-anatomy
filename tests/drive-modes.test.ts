@@ -18,7 +18,7 @@ import { modesOf, NEUTRAL_MODE, pedalThrottle, throttlePedal, withModes } from '
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { fullLoadNm } from '../src/engine/torque-map.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { G } from '../src/shared/units.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import type { BodyCarId } from '../src/data/ids.ts';

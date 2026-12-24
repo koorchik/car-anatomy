@@ -9,6 +9,7 @@
 // mean (torque-ripple.ts): the crank then speeds up and slows down within the cycle by itself, and EngineSim leaves out
 // the made-up ripple it otherwise gives the angle.
 
+import { RAD_S_PER_RPM } from '../shared/units.ts';
 import type { AnyLoadReadings, CrankLoad, EngineRequest, LoadSnapshot } from './load.ts';
 import type { EngineSim } from './sim.ts';
 import {
@@ -59,7 +60,6 @@ export interface CrankSnapshot {
   load: LoadSnapshot | null;
 }
 
-const RAD = Math.PI / 30;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Idle governor: closed-loop bandwidth, rad/s, and damping. @source engines/idle-governor */
@@ -195,7 +195,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
 
     // Idle governor, with gains set by this engine's inertia and how much torque a unit of charge makes at idle.
     const inertia = map.inertia + load.inertia();
-    const idleOmega = idleRpm * RAD;
+    const idleOmega = idleRpm * RAD_S_PER_RPM;
     const slope = Math.max(mapValue(map, map.baseNm, idleRpm) + mapValue(map, map.interceptNm, idleRpm), 1);
     const kp = (2 * IDLE_ZETA * IDLE_W * inertia) / slope;
     const ki = (IDLE_W * IDLE_W * inertia) / slope;
@@ -238,7 +238,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
 
     const torque = load.step({ omega, pedal: sim.pedal, engineNm: this.engineNm, engineInertia: map.inertia, state: sim.state }, dt);
     const next = omega + (dt * (engineNm + ripple - torque.torqueNm)) / (inertia + dt * Math.max(0, torque.dTorque));
-    sim.rpm = Math.max(0, next) / RAD;
+    sim.rpm = Math.max(0, next) / RAD_S_PER_RPM;
     this.engineNm = engineNm;
 
     // A load that drags the engine far below idle stalls it, and one that holds the crank still does so sooner: the
@@ -290,7 +290,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     this.stallTime = 0;
     this.limiter = false;
     this.engineNm = 0;
-    this.load.engage({ omega: sim.rpm * RAD, engineNm: 0, throttle });
+    this.load.engage({ omega: sim.rpm * RAD_S_PER_RPM, engineNm: 0, throttle });
     this.engaged = true;
   }
 

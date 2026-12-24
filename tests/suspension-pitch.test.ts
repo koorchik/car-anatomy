@@ -6,8 +6,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { LIVE_AXLE_PAGE } from '../src/data/suspensions/live-axle.ts';
+import { DEG_PER_RAD, G } from '../src/shared/units.ts';
 import { antiGeometry } from '../src/suspension/anti.ts';
-import { G } from '../src/suspension/forces.ts';
 import {
   pitchLimits, rearSplitN, sideView, steadyPitch, textbookTransfer, withAntiDive, PitchSweep,
 } from '../src/suspension/pitch.ts';
@@ -27,7 +27,6 @@ const { PitchModel } = await import('../src/scene/suspension/pitch-model.ts');
 const mustangCar = LIVE_AXLE_PAGE.cars.find((c) => c.link.car === 'ford-mustang-gt-s197')!;
 const mustang = rollChassis(rollSpec(mustangCar.design, mustangCar.link.car));
 const camaro = rollChassis(rollSpec(pitchCamaro(), null));
-const DEG = 180 / Math.PI;
 
 describe('the pitch scene', () => {
   it('is on every page, the twist-beam and solid-axle ones too', () => {
@@ -53,8 +52,8 @@ describe('the pitch scene', () => {
     const textbook = textbookTransfer(car, ax);
     for (const s of states) expect(Math.abs(s.transferN - textbook) / textbook).toBeLessThan(0.05);
     expect(Math.abs(states[2]!.transferN - states[0]!.transferN) / states[0]!.transferN).toBeLessThan(0.02);
-    expect(states[1]!.pitch).toBeLessThan(states[0]!.pitch - 0.2 / DEG);
-    expect(states[2]!.pitch).toBeLessThan(states[1]!.pitch - 0.2 / DEG);
+    expect(states[1]!.pitch).toBeLessThan(states[0]!.pitch - 0.2 / DEG_PER_RAD);
+    expect(states[2]!.pitch).toBeLessThan(states[1]!.pitch - 0.2 / DEG_PER_RAD);
     // Braking: the nose goes down.
     for (const s of states) expect(s.pitch).toBeGreaterThan(0);
   });

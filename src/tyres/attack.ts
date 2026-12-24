@@ -9,11 +9,10 @@
 // All laps are flying ones, as every lap of simulateLap: the first begins at speed on cold tyres. What the model leaves
 // out: the way out of the pits, wind, temperature across the tread, the driver, who here always finds the limit.
 
-import type { Celsius, Joules, MetresPerS, Millimetres, Newtons, Seconds, SquareMetres, Watts } from '../shared/units.ts';
+import { G, type Celsius, type Joules, type MetresPerS, type Millimetres, type Newtons, type Seconds, type SquareMetres, type Watts } from '../shared/units.ts';
 import { lapSlipPower } from '../suspension/lap-slip.ts';
 import { newWheelGrip } from '../suspension/lap-wheels.ts';
 import { gripModel, wheelLoads, type GripChassis } from '../suspension/lap.ts';
-import { G } from '../vehicle/constants.ts';
 import { sampleDt, simulateLap, type LapTrace } from '../vehicle/lap.ts';
 import type { Powertrain } from '../vehicle/powertrain.ts';
 import type { Track } from '../vehicle/track.ts';

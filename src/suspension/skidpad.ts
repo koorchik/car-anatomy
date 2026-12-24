@@ -13,9 +13,9 @@
 // page can play it back at any speed. The step is a parameter: the same run at 1/3000 and 1/1000 s agrees within 1 %.
 // No DOM.
 
+import { G } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, SpeedController, type DriverParams } from './driver.ts';
-import { G } from './forces.ts';
 import type { FreeCar, FreeCarOptions } from './free-car.ts';
 import { freeCarOf } from './own-tyres.ts';
 import { newRollState, type RollState } from './roll.ts';

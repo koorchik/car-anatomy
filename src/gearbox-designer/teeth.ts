@@ -18,9 +18,8 @@
 
 import { centreDistance, helixForCentre, shiftSumForCentre, undercut } from '../drivetrain/gear-geometry.ts';
 import { gcd, type PairPick } from '../drivetrain/gear-pick.ts';
+import { RAD_PER_DEG } from '../shared/units.ts';
 import { HELIX_SPREAD, MAX_HELIX, MAX_TEETH, MIN_TEETH, type FinalSetting, type PairSetting, type ReverseSetting } from './design.ts';
-
-const DEG = Math.PI / 180;
 
 /** A pair as the layout gets it, with what the picker made of it. */
 export interface PickedPair extends PairSetting {
@@ -229,7 +228,7 @@ export const handPair = (p: PairSetting): PickedPair => ({
 /** The layouts' shafts are steel of 0.4 times the centre distance across (layouts/layshaft.ts): their radius. @source gearboxes/shaft-stiffness */
 export const shaftRadius = (centreMm: number): number => 0.2 * centreMm;
 /** Tip radius of a spur or helical gear, mm. */
-const tipRadius = (teeth: number, module: number, helix: number, shift: number): number => (module * teeth) / (2 * Math.cos(helix * DEG)) + module * (1 + shift);
+const tipRadius = (teeth: number, module: number, helix: number, shift: number): number => (module * teeth) / (2 * Math.cos(helix * RAD_PER_DEG)) + module * (1 + shift);
 /** Clearance between tips that never mesh, in modules. @source gearboxes/reverse-layout */
 const TIP_CLEARANCE = 0.5;
 /** The idler sits off the line between the shafts by at least this share of the centre distance [layout rule]. @source gearboxes/reverse-layout */
@@ -412,7 +411,7 @@ export function maxModuleFor(u: number, centreMm: number, nominalHelix: number):
   const [lo] = helixRange(nominalHelix);
   // One tooth more than the fewest, and one over: a coprime ratio on the far side of the target stays on the grid.
   const need = (MIN_TEETH + 1) * (1 + Math.max(u, 1 / u)) + 1;
-  return (2 * centreMm * Math.cos(lo * DEG)) / need;
+  return (2 * centreMm * Math.cos(lo * RAD_PER_DEG)) / need;
 }
 
 /**
@@ -423,5 +422,5 @@ export function maxModuleFor(u: number, centreMm: number, nominalHelix: number):
 export function minModuleFor(u: number, centreMm: number, nominalHelix: number): number {
   const [, hi] = helixRange(nominalHelix);
   const k = Math.max(u, 1 / u);
-  return (2 * centreMm * Math.cos(hi * DEG) * k) / ((1 + k) * (MAX_TEETH - 2));
+  return (2 * centreMm * Math.cos(hi * RAD_PER_DEG) * k) / ((1 + k) * (MAX_TEETH - 2));
 }

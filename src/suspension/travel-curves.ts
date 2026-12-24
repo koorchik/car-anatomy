@@ -3,6 +3,7 @@
 // halfshaft's joints over the travel and the lock, the corner with its inner tie-rod (toe-link) joint moved up or down,
 // and the motions the links leave free when some are taken away. Pure: no DOM, no three.js, no text.
 
+import { DEG_PER_RAD } from '../shared/units.ts';
 import { Axle, newCornerSample, type CornerSample } from './kinematics.ts';
 import { POSE_SIZE } from './solve.ts';
 import type { AxleSpec, Rod } from './spec.ts';
@@ -22,7 +23,6 @@ export interface TravelCurves {
 export type CurveId = 'camber' | 'toe' | 'halfTrack' | 'rcHeight';
 export const CURVE_IDS: readonly CurveId[] = ['camber', 'toe', 'halfTrack', 'rcHeight'];
 
-const DEG = 180 / Math.PI;
 /** Points of the curves per metre of travel: one every 4 mm, twice the table's grid. @source suspension/numerics */
 const STEP_M = 0.004;
 
@@ -41,8 +41,8 @@ export function travelCurves(axle: Axle): TravelCurves {
   for (let i = 0; i < n; i++) {
     const q = i === n - 1 ? bumpM : -droopM + i * STEP_M;
     out.travel[i] = q;
-    out.camberDeg[i] = axle.value('camber', q) * DEG;
-    out.toeDeg[i] = axle.value('toe', q) * DEG;
+    out.camberDeg[i] = axle.value('camber', q) * DEG_PER_RAD;
+    out.toeDeg[i] = axle.value('toe', q) * DEG_PER_RAD;
     out.halfTrackMm[i] = (axle.value('contactY', q) - y0) * 1000;
     out.rcHeightMm[i] = axle.value('rcHeight', q) * 1000;
   }
@@ -134,7 +134,7 @@ export function withInnerToeShift(spec: AxleSpec, dzM: number): AxleSpec {
 /** Toe change over the travel, degrees per 25 mm of bump at design: the slope the tie-rod pad tilts.
  *  @source suspension/corner-kinematics */
 export function bumpSteerPer25(axle: Axle): number {
-  return axle.value('bumpSteer', 0) * DEG * 0.025;
+  return axle.value('bumpSteer', 0) * DEG_PER_RAD * 0.025;
 }
 
 /** The halfshaft's joints over the travel and the lock (suspensions plan, the travel scene, step 8). */
@@ -182,9 +182,9 @@ export function jointRange(axle: Axle, rackM: number): JointRange | null {
       axle.measure(pose, q, rack, s);
       out.plunge[0] = Math.min(out.plunge[0], s.plunge);
       out.plunge[1] = Math.max(out.plunge[1], s.plunge);
-      out.innerDeg = Math.max(out.innerDeg, s.cvInner * DEG);
-      if (s.cvOuter * DEG > out.outerDeg) {
-        out.outerDeg = s.cvOuter * DEG;
+      out.innerDeg = Math.max(out.innerDeg, s.cvInner * DEG_PER_RAD);
+      if (s.cvOuter * DEG_PER_RAD > out.outerDeg) {
+        out.outerDeg = s.cvOuter * DEG_PER_RAD;
         out.outerAt = { travel: q, rack };
       }
     }

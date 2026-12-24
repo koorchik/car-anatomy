@@ -3,6 +3,7 @@
 // car's own clock, since the hanging or launching driveline swings on its shafts a few times a second. No DOM, no text.
 
 import type { AwdDrive } from '../../drivetrain/awd.ts';
+import { RPM_PER_RAD_S } from '../../shared/units.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 
@@ -32,8 +33,6 @@ export function shareOf(frontNm: number, rearNm: number): number | null {
   return Math.abs(sum) < LEAST_NM ? null : Math.min(1, Math.max(0, frontNm / sum));
 }
 
-const RPM = 30 / Math.PI;
-
 /** A figure as the dash rounds it: an axle that all but stands and creeps back reads 0, not −0. */
 export const whole = (v: number): number => Math.round(v) + 0;
 
@@ -60,8 +59,8 @@ export class CentreMeter {
     const w = v.wheelOmega;
     r.frontNm += k * (d.frontNm * this.finals[0] - r.frontNm);
     r.rearNm += k * (d.rearNm * this.finals[1] - r.rearNm);
-    r.frontRpm += k * (((w[FL]! + w[FR]!) / 2) * RPM - r.frontRpm);
-    r.rearRpm += k * (((w[RL]! + w[RR]!) / 2) * RPM - r.rearRpm);
+    r.frontRpm += k * (((w[FL]! + w[FR]!) / 2) * RPM_PER_RAD_S - r.frontRpm);
+    r.rearRpm += k * (((w[RL]! + w[RR]!) / 2) * RPM_PER_RAD_S - r.rearRpm);
     r.frontShare = shareOf(r.frontNm, r.rearNm);
     const held = d.lockHeld || d.clutchHeld;
     this.changing = held === r.held ? 0 : this.changing + (fresh ? HOLD_S : dt);

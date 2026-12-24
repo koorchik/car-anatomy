@@ -19,11 +19,12 @@
 // that is how a stiffer front bar adds understeer (the load sensitivity of PDY2 and PKY1–2), and the gradient is
 // d(α_f − α_r)/d(a_y/g), positive for understeer.
 
+import { G } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { type ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import { PrescribedSim } from './prescribed-sim.ts';
 import { newWheelSample } from './axle-tables.ts';
-import { G, springForce } from './forces.ts';
+import { springForce } from './forces.ts';
 import { solveLinear } from './vec.ts';
 import { chassisTyres } from './chassis-tyres.ts';
 import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';

@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { SystemsSpec } from '../../engine/systems-spec.ts';
 import { ACCUMULATOR_DEAD_L, ACCUMULATOR_L } from '../../lubrication/constants.ts';
+import { SCENE_PER_MM } from '../../shared/units.ts';
 import type { PanShape } from '../../systems/sump.ts';
 import { sumpLayout, type SumpLayout } from '../systems/sump-layout.ts';
 import type { EngineMount } from '../../vehicle/vehicle.ts';
@@ -21,7 +22,6 @@ import { SUMP_PARTS } from './parts.ts';
 registerParts(SYSTEM_PARTS);
 registerParts(SUMP_PARTS);
 
-const MM = 0.01;
 const NX = 12;
 const NZ = 24;
 const OIL = new THREE.Color(FLUID.oil);
@@ -123,8 +123,8 @@ export class SumpScene {
   constructor(engine: Engine, systems: SystemsSpec, mount: EngineMount, o: SumpSceneOptions) {
     this.layout = sumpLayout(engine, systems, { mount });
     const shape = (this.shape = this.layout.shape);
-    const b = engine.spec.bore * MM;
-    const r = engine.r * MM;
+    const b = engine.spec.bore * SCENE_PER_MM;
+    const r = engine.r * SCENE_PER_MM;
     const W = 2 * shape.halfW;
     const L = shape.zMax - shape.zMin;
     const zMid = (shape.zMin + shape.zMax) / 2;
@@ -134,7 +134,7 @@ export class SumpScene {
     const add = (geo: THREE.BufferGeometry, part: string, color = STEEL): void => {
       pieces.push({ geo, part, color });
     };
-    const t = 2.5 * MM;
+    const t = 2.5 * SCENE_PER_MM;
 
     const box = shape.box;
     const track = shape.kind === 'baffled' || shape.kind === 'integrated-dry';
@@ -186,14 +186,14 @@ export class SumpScene {
       const bars = 9;
       for (let i = 0; i <= bars; i++) {
         const x = w.x0 + ((w.x1 - w.x0) * i) / bars;
-        add(boxAt(x, box.top, (w.z0 + w.z1) / 2, 1.2 * MM, 1.2 * MM, w.z1 - w.z0), 'windage-screen');
+        add(boxAt(x, box.top, (w.z0 + w.z1) / 2, 1.2 * SCENE_PER_MM, 1.2 * SCENE_PER_MM, w.z1 - w.z0), 'windage-screen');
         const z = w.z0 + ((w.z1 - w.z0) * i) / bars;
-        add(boxAt((w.x0 + w.x1) / 2, box.top, z, w.x1 - w.x0, 1.2 * MM, 1.2 * MM), 'windage-screen');
+        add(boxAt((w.x0 + w.x1) / 2, box.top, z, w.x1 - w.x0, 1.2 * SCENE_PER_MM, 1.2 * SCENE_PER_MM), 'windage-screen');
       }
       // The crank scraper: a curved blade a few millimetres off the counterweights, on the side they throw oil.
-      const orbit = r + 0.3 * b + 3 * MM;
-      const zLen = (engine.zMax - engine.zMin) * MM;
-      const zc = ((engine.zMax + engine.zMin) / 2) * MM;
+      const orbit = r + 0.3 * b + 3 * SCENE_PER_MM;
+      const zLen = (engine.zMax - engine.zMin) * SCENE_PER_MM;
+      const zc = ((engine.zMax + engine.zMin) / 2) * SCENE_PER_MM;
       for (let k = 0; k < 6; k++) {
         const a = ((105 + k * 9) * Math.PI) / 180;
         const g = new THREE.BoxGeometry(0.16 * orbit, t, zLen);
@@ -211,7 +211,7 @@ export class SumpScene {
       add(cyl, 'deaeration', DARK);
       for (const alpha of o.heads) {
         const a = (alpha * Math.PI) / 180;
-        const reach = engine.deck * MM * 0.9;
+        const reach = engine.deck * SCENE_PER_MM * 0.9;
         const head = new THREE.Vector3(Math.sin(a) * reach, Math.cos(a) * reach - 0.25 * b, shape.zMin + 0.1 * b);
         const down = new THREE.Vector3(Math.sign(Math.sin(a) || 1) * (shape.halfW + 0.12 * b), shape.top - 0.05, shape.zMin + 0.1 * b);
         add(tube([head, down, new THREE.Vector3(down.x, chamber.y, chamber.z), chamber.clone()], 0.025 * b), 'head-scavenge', DARK);
@@ -245,8 +245,8 @@ export class SumpScene {
     }
     if (o.accumulator && shape.kind !== 'dry') {
       // A 3-quart Accusump, 4¼ x 16 inches, lying along the engine, with its hose to the gallery by the filter.
-      const radius = 108 * MM * 0.5;
-      const length = 406 * MM;
+      const radius = 108 * SCENE_PER_MM * 0.5;
+      const length = 406 * SCENE_PER_MM;
       const x = shape.halfW + 1.0;
       const y = shape.yFloor + 0.4;
       const z0 = zMid - length / 2;
@@ -299,7 +299,7 @@ export class SumpScene {
     // The oil itself: a height field over the pan's columns plus a skirt round its edge, one mesh, one draw call.
     const vx = NX + 1;
     const vz = NZ + 1;
-    const inset = 2 * MM;
+    const inset = 2 * SCENE_PER_MM;
     this.gridX = new Float32Array(vx);
     this.gridZ = new Float32Array(vz);
     for (let i = 0; i < vx; i++) this.gridX[i] = -shape.halfW + inset + ((W - 2 * inset) * i) / NX;
@@ -317,7 +317,7 @@ export class SumpScene {
         const z = this.gridZ[j]!;
         const k = j * vx + i;
         const inWell = x >= w.x0 - 1e-6 && x <= w.x1 + 1e-6 && z >= w.z0 - 1e-6 && z <= w.z1 + 1e-6;
-        this.floor[k] = (inWell ? shape.yFloor : shape.yShelf) + 1 * MM;
+        this.floor[k] = (inWell ? shape.yFloor : shape.yShelf) + 1 * SCENE_PER_MM;
         const inside = !!box && x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1;
         this.inBox[k] = inside ? 1 : 0;
         this.ceil[k] = inside && track ? box!.top : shape.top;
@@ -405,11 +405,11 @@ export class SumpScene {
       for (const alpha of o.heads) {
         const a = (alpha * Math.PI) / 180;
         // A slab in the middle of the head that grows as the head fills: how much oil is held up there.
-        const reach = engine.deck * MM + 0.35 * b;
+        const reach = engine.deck * SCENE_PER_MM + 0.35 * b;
         this.puddleData.push({
-          position: new THREE.Vector3(Math.sin(a) * reach, Math.cos(a) * reach, ((engine.zMax + engine.zMin) / 2) * MM),
+          position: new THREE.Vector3(Math.sin(a) * reach, Math.cos(a) * reach, ((engine.zMax + engine.zMin) / 2) * SCENE_PER_MM),
           rotation: -a,
-          size: new THREE.Vector3(0.3 * b, 0.3 * b, ((engine.zMax - engine.zMin) * MM + 0.4 * b) * 0.85),
+          size: new THREE.Vector3(0.3 * b, 0.3 * b, ((engine.zMax - engine.zMin) * SCENE_PER_MM + 0.4 * b) * 0.85),
         });
       }
       this.root.add(this.puddles);
@@ -437,7 +437,7 @@ export class SumpScene {
       const axis = this.v.set(d.normal.z, 0, -d.normal.x);
       this.q.setFromAxisAngle(axis, -Math.min(1, Math.max(0, open[i]!)) * (Math.PI / 3));
       const wide = Math.abs(d.normal.z) > 0.5;
-      this.s.set(wide ? d.w : 2 * MM, d.h, wide ? 2 * MM : d.w);
+      this.s.set(wide ? d.w : 2 * SCENE_PER_MM, d.h, wide ? 2 * SCENE_PER_MM : d.w);
       this.m4.compose(d.hinge, this.q, this.s);
       this.doors.setMatrixAt(i, this.m4);
     }
@@ -471,7 +471,7 @@ export class SumpScene {
         colA[k * 4] = OIL.r;
         colA[k * 4 + 1] = OIL.g;
         colA[k * 4 + 2] = OIL.b;
-        colA[k * 4 + 3] = raw > fl + 1.5 * MM ? 0.86 : 0;
+        colA[k * 4 + 3] = raw > fl + 1.5 * SCENE_PER_MM ? 0.86 : 0;
       }
     }
     // The skirt: from the floor up to the surface along the edge.

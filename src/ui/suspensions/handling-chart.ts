@@ -6,9 +6,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-
-const G = 9.81;
-const DEG = 180 / Math.PI;
+import { DEG_PER_RAD, G } from '../../shared/units.ts';
 
 /** One run as the chart draws it. */
 export interface SteerSeries {
@@ -85,25 +83,25 @@ export class HandlingChart {
     const upto = Math.min(run.n, Math.floor(shown) + 1);
     const runs = [run, this.factory].filter((s): s is SteerSeries => !!s);
     let xMax = 1;
-    let hi = run.base * DEG + 1;
+    let hi = run.base * DEG_PER_RAD + 1;
     for (const s of runs) {
       for (let k = s.from; k < s.n; k++) {
         xMax = Math.max(xMax, s.ay[k]! / G);
-        hi = Math.max(hi, s.steer[k]! * DEG);
+        hi = Math.max(hi, s.steer[k]! * DEG_PER_RAD);
       }
     }
     xMax = Math.ceil(xMax * 5) / 5;
     // Past the limit the steer runs away as the driver winds on lock: the scale stops a little above the limit's.
     const capAt = (s: SteerSeries): number => {
       let top = 0;
-      for (let k = s.from; k < Math.min(s.n, s.limitAt + 1); k++) top = Math.max(top, s.steer[k]! * DEG);
+      for (let k = s.from; k < Math.min(s.n, s.limitAt + 1); k++) top = Math.max(top, s.steer[k]! * DEG_PER_RAD);
       return top;
     };
     hi = Math.min(hi, Math.max(...runs.map(capAt)) * 1.25 + 0.5);
     // From a little under L/R, so the rise above it (the understeer) fills the chart; before the run has left its
     // settling there is no steer to scale to, and the top stays above L/R.
-    const lo = Math.max(0, Math.floor(run.base * DEG - 1));
-    hi = Math.max(Math.ceil(hi), Math.ceil(run.base * DEG + 1), lo + 1);
+    const lo = Math.max(0, Math.floor(run.base * DEG_PER_RAD - 1));
+    hi = Math.max(Math.ceil(hi), Math.ceil(run.base * DEG_PER_RAD + 1), lo + 1);
     const pad = { l: 30, r: 10, t: 16, b: 14 };
     const left = pad.l;
     const top = pad.t;
@@ -128,7 +126,7 @@ export class HandlingChart {
     ctx.textAlign = 'right';
     ctx.fillText(label(xMax, 1), left + pw, top + ph + 1);
     const X = (a: number): number => left + (a / G / xMax) * pw;
-    const Y = (v: number): number => top + ((hi - v * DEG) / (hi - lo)) * ph;
+    const Y = (v: number): number => top + ((hi - v * DEG_PER_RAD) / (hi - lo)) * ph;
     ctx.save();
     ctx.beginPath();
     ctx.rect(left, top, pw, ph);

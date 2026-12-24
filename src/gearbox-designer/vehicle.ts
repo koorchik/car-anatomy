@@ -10,8 +10,9 @@ import { DISC_DAMPER, DISC_HUB, DISC_REFERENCE_MM, discInertia, DMF_DAMPER, DRY_
 import { CASE_INERTIA, FINAL_DRIVE_EFFICIENCY, PINION_INERTIA, PROPSHAFT_FITTINGS, SIDE_INERTIA, tubeInertia } from '../drivetrain/final-drive.ts';
 import type { DamperDef, DifferentialDef, FrictionDef, SpinLossDef } from '../drivetrain/spec.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
+import { G } from '../shared/units.ts';
 import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
-import { AIR_DENSITY, G } from '../vehicle/constants.ts';
+import { AIR_DENSITY } from '../vehicle/constants.ts';
 import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { parseTyreSize, rollingRadiusM } from '../vehicle/tyre-size.ts';
 import { refit } from '../tyres/refit.ts';

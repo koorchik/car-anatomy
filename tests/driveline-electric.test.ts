@@ -11,7 +11,7 @@ import { electricBodyOf, electricDriveOf, electricVehicle, FRONT_MOTOR, REAR_MOT
 import { FINAL_DRIVE_EFFICIENCY } from '../src/drivetrain/final-drive.ts';
 import { stableStep } from '../src/drivetrain/modes.ts';
 import { carById } from '../src/data/cars.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { G } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { coeffsFromDrag, roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';

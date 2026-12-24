@@ -5,7 +5,7 @@
 // The limit is the foot's alone. While the tyres are what ends the braking, on a straight and level road, it is infinite
 // and the lap is the canonical one to the bit. No DOM, no t().
 
-import { G } from '../vehicle/constants.ts';
+import { G } from '../shared/units.ts';
 import type { GripLimit, GripModel } from '../vehicle/lap.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { PEDAL_MAX } from './pedal.ts';
@@ -86,7 +86,7 @@ export class WorstBrakes {
     const { table, braking, car } = this;
     if (this.heat.length) {
       this.put(this.heat);
-      const ask: BrakingAsk = { v: 0 as Ms, decel: ALL, ay: 0 as Ms2, normal: G as Ms2, slope: 0, gear: null };
+      const ask: BrakingAsk = { v: 0 as Ms, decel: ALL, ay: 0 as Ms2, normal: G, slope: 0, gear: null };
       for (let k = 1; k < table.length; k++) {
         ask.v = (k * EVERY) as Ms;
         ask.gear = gearAt(ask.v);

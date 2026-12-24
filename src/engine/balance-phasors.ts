@@ -22,9 +22,9 @@
 // Couples are taken about the middle of the crank (z = 0 of kinematics.ts), as BalanceForces.sum does: each force
 // weighted by its z, in m.
 
+import { RAD_PER_DEG } from '../shared/units.ts';
 import { BALANCE_FACTOR, harmonic, type BalanceForces, type Complex, type ForceArrow, type ForceSum } from './balance-forces.ts';
 
-const DEG = Math.PI / 180;
 /** @source engines/numerics */
 const STEPS = 360;
 
@@ -132,7 +132,7 @@ const axisOf = (deg: number): number => {
  * when given, so a picture redrawn every frame makes no garbage, as BalanceForces.sum does.
  */
 export function phasorAt(plus: Complex, minus: Complex, order: number, theta: number, side: PolygonSide = 'net', out: Vec2 = { x: 0, y: 0 }): Vec2 {
-  const a = order * theta * DEG;
+  const a = order * theta * RAD_PER_DEG;
   const c = Math.cos(a);
   const s = Math.sin(a);
   let re = 0;
@@ -169,7 +169,7 @@ export function locusOf(plus: Complex, minus: Complex, unit: number): Locus {
   const major = a + b;
   const minor = Math.abs(a - b);
   // The two phasors line up where the sum is longest, half way between their angles.
-  const axis = axisOf((Math.atan2(plus.im, plus.re) + Math.atan2(minus.im, minus.re)) / 2 / DEG);
+  const axis = axisOf((Math.atan2(plus.im, plus.re) + Math.atan2(minus.im, minus.re)) / 2 / RAD_PER_DEG);
   if (major <= unit * NOTHING) return { shape: 'point', sense: 0, axis: 0, major, minor };
   if (minor <= major * SLIM) return { shape: 'line', sense: 0, axis, major, minor };
   const sense = a > b ? 1 : -1;
@@ -241,7 +241,7 @@ function mirrorOf(elements: PhasorElement[]): number | null {
     if (first === null) first = twice;
     else if (Math.abs(Math.sin((twice - first) / 2)) > 1e-6) return null;
   }
-  return first === null ? null : axisOf(first / 2 / DEG);
+  return first === null ? null : axisOf(first / 2 / RAD_PER_DEG);
 }
 
 /**

@@ -24,8 +24,10 @@ import { awdBestWheelForce, awdSteadyTopSpeed } from '../src/drivetrain/awd-figu
 import { bestWheelForce, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { DRIVELINE } from '../src/lubrication/scenario.ts';
 import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
+import { G, KG_PER_LB, MPS_PER_MPH, N_PER_LBF } from '../src/shared/units.ts';
+import { M_PER_IN } from '../src/shared/units.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
-import { AIR_DENSITY, G } from '../src/vehicle/constants.ts';
+import { AIR_DENSITY } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
 import { isCrossPly } from '../src/vehicle/tyre-size.ts';
 import { topSpeed } from '../src/vehicle/powertrain.ts';
@@ -44,17 +46,13 @@ export interface EpaRow {
   C: number;
 }
 
-const LBF = 4.4482216;
-const MPH = 0.44704;
-const LB = 0.45359237;
-
 /** An EPA row in SI: N, N/(m/s), N/(m/s)². */
-export const epaSi = (row: EpaRow): { a: number; b: number; c: number } => ({ a: row.A * LBF, b: (row.B * LBF) / MPH, c: (row.C * LBF) / (MPH * MPH) });
+export const epaSi = (row: EpaRow): { a: number; b: number; c: number } => ({ a: row.A * N_PER_LBF, b: (row.B * N_PER_LBF) / MPS_PER_MPH, c: (row.C * N_PER_LBF) / (MPS_PER_MPH * MPS_PER_MPH) });
 
 /** The EPA row's force at a speed, N, computed in the list's own units. */
 export const epaForceN = (row: EpaRow, v: number): number => {
-  const mph = v / MPH;
-  return (row.A + row.B * mph + row.C * mph * mph) * LBF;
+  const mph = v / MPS_PER_MPH;
+  return (row.A + row.B * mph + row.C * mph * mph) * N_PER_LBF;
 };
 
 interface KEpaCar {
@@ -78,8 +76,6 @@ const EPA_LISTS = {
   25: 'https://www.epa.gov/system/files/documents/2026-01/25-testcar-2026-01-21.xlsx',
 };
 
-const IN = 0.0254;
-
 /** Cars with an EPA row and the maker's aerodynamic figures: what k_EPA is fitted on. */
 export const K_EPA_LIST: readonly KEpaCar[] = [
   {
@@ -87,8 +83,8 @@ export const K_EPA_LIST: readonly KEpaCar[] = [
     epa: { list: '13tstcar.csv', vehicle: 'FE991-MT-12', etwLb: 3500, A: 31.473, B: 0.10999, C: 0.01764 },
     cd: 0.29,
     areaM2: null,
-    widthM: 71.18 * IN,
-    heightM: 51.3 * IN,
+    widthM: 71.18 * M_PER_IN,
+    heightM: 51.3 * M_PER_IN,
     sources: [EPA_LISTS[13], 'https://newsroom.porsche.com/dam/jcr:e1638451-d7dc-4f0e-a00d-b169cf342b86/2013_911_Technical_Specifications.pdf.PDF'],
     note: 'Porsche gives Cd, width and height; the area is estimated with areaShare',
   },
@@ -117,8 +113,8 @@ export const K_EPA_LIST: readonly KEpaCar[] = [
     epa: { list: '18tstcar-2018-10-24.xlsx', vehicle: 'FE-991IIGT3-MT-18', etwLb: 3625, A: 34.396, B: 0.43415, C: 0.016303 },
     cd: 0.33,
     areaM2: null,
-    widthM: 72.9 * IN,
-    heightM: 50 * IN,
+    widthM: 72.9 * M_PER_IN,
+    heightM: 50 * M_PER_IN,
     sources: [EPA_LISTS[18], 'https://www.stuttcars.com/wp-content/uploads/2021/05/Porsche_US-911GT3_2018.pdf'],
     note: 'Porsche gives Cd, width and height; the area is estimated with areaShare; the wing makes downforce, which the coast-down sees and Cd may not',
   },
@@ -203,7 +199,7 @@ export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibr
   }
 
   // Every row of the list counts for the rolling part, per kg of the test weight.
-  const perKg = K_EPA_LIST.map((c) => ({ ...epaSi(c.epa), m: c.epa.etwLb * LB }));
+  const perKg = K_EPA_LIST.map((c) => ({ ...epaSi(c.epa), m: c.epa.etwLb * KG_PER_LB }));
   const rolling = {
     aPerKg: perKg.reduce((s, r) => s + r.a / r.m, 0) / perKg.length,
     bPerKg: perKg.reduce((s, r) => s + r.b / r.m, 0) / perKg.length,

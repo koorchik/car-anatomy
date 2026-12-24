@@ -9,10 +9,10 @@ import { newStopMoment, sampleStop, STOP_STRIDE, stopCarAt, stopDuration, stopWh
 import { PA_PER_BAR, type Nm } from '../../brakes/units.ts';
 import type { OverlayFrame, PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import type { PathPoint } from '../../scene/brakes/path-trace.ts';
+import { DEG_PER_RAD } from '../../shared/units.ts';
 import type { MfSet } from '../../vehicle/tyre-data.ts';
 import { overlayWheels, wayOf } from './run-rows.ts';
 
-const DEG = 180 / Math.PI;
 /** Slower than this nothing turns the car any more, m/s. */
 const CREEPS_MS = 0.3;
 /** Slower than this the angle of a car's way says nothing, m/s, as the tape has it. */
@@ -46,7 +46,7 @@ export const tipped = (r: EspResult): boolean => (r.event === 'dwell' && r.rolle
 
 /** How a run went: as asked, past what the event allows, or with the car gone round. */
 export function fateOf(r: EspResult): EspFate {
-  if (tipped(r) || (r.event === 'moose' && r.end === 'spin') || r.slip * DEG > LOST_DEG) return 'lost';
+  if (tipped(r) || (r.event === 'moose' && r.end === 'spin') || r.slip * DEG_PER_RAD > LOST_DEG) return 'lost';
   if (r.event === 'dwell') return settles(r) ? 'kept' : 'off';
   if (r.event === 'moose') return r.end === 'pass' ? 'kept' : 'off';
   return 'kept';
@@ -78,7 +78,7 @@ export class EspPlayback {
       if (Math.hypot(data[row + u]!, data[row + v]!) > GOES_MS) slip = Math.max(slip, Math.abs(Math.atan2(data[row + v]!, data[row + u]!)));
     }
     this.wayM = way;
-    this.slipDeg = slip * DEG;
+    this.slipDeg = slip * DEG_PER_RAD;
   }
 
   get duration(): number {
@@ -102,8 +102,8 @@ export class EspPlayback {
     const i = Math.floor(at);
     const [a, b] = [i * ESP_STRIDE, Math.min(record.samples - 1, i + 1) * ESP_STRIDE];
     const mid = (c: number): number => record.extra[a + c]! + (record.extra[b + c]! - record.extra[a + c]!) * (at - i);
-    now.wanted = mid(WANTED) * DEG;
-    now.turns = m.yawRate * DEG;
+    now.wanted = mid(WANTED) * DEG_PER_RAD;
+    now.turns = m.yawRate * DEG_PER_RAD;
     now.engineNm = mid(ENGINE);
     now.held = record.extra[a + HELD] === 1;
     // The wheel the unit is about; before its pressure has risen, and once the unit has let go, the one whose pressure is
@@ -138,12 +138,12 @@ export class EspPlayback {
   turns(): number[] {
     const { data } = this.record;
     const c = stopCarAt('yawRate');
-    return this.series((row) => data[row + c]! * DEG);
+    return this.series((row) => data[row + c]! * DEG_PER_RAD);
   }
 
   asked(): number[] {
     const { extra } = this.record;
-    return this.series((_, at) => extra[at + WANTED]! * DEG);
+    return this.series((_, at) => extra[at + WANTED]! * DEG_PER_RAD);
   }
 
   /** The pressure of the wheel braked the most, bar. */

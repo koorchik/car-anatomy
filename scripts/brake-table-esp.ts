@@ -5,12 +5,11 @@ import { DWELL_LIMITS, settles, type SineDwellResult } from '../src/brakes/runs/
 import type { Rad } from '../src/brakes/units.ts';
 import { espMooseOf, sineDwellOf, sineDwellSeriesOf, steadyCornering, steeringRatio } from '../src/data/brake-stability.ts';
 import { brakeChassis } from '../src/data/brake-stops.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { DEG_PER_RAD, G } from '../src/shared/units.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
 
-const DEG = 180 / Math.PI;
 const CARS: ReadonlyArray<readonly [string, BodyCarId, TyreId]> = [
   ['E30', 'bmw-m3-e30', 'street'],
   ['GT4', 'porsche-718-cayman-gt4', 'semi'],
@@ -18,7 +17,7 @@ const CARS: ReadonlyArray<readonly [string, BodyCarId, TyreId]> = [
 ];
 const ROADS: readonly SurfaceId[] = ['dry', 'wet', 'snow', 'ice'];
 /** The amplitude of the research's table, at the front wheels. */
-const EIGHT = (8 / DEG) as Rad;
+const EIGHT = (8 / DEG_PER_RAD) as Rad;
 
 const worst = (all: readonly SineDwellResult[], of: (r: SineDwellResult) => number): number => Math.max(...all.map((r) => Math.abs(of(r))));
 
@@ -38,7 +37,7 @@ export function espTables(): void {
   for (const [car, id, tyre] of CARS) {
     const chassis = brakeChassis(id, tyre);
     const { steerAt03g, gradient, characteristicMs } = steadyCornering(chassis);
-    console.log(`  ${car.padEnd(6)} A ${(steerAt03g * DEG).toFixed(2)}° at the wheels, ${(steerAt03g * DEG * steeringRatio(chassis)).toFixed(0)}° at the steering wheel; ${(gradient * DEG * G).toFixed(2)} °/g, v_ch ${(characteristicMs * 3.6).toFixed(0)} km/h`);
+    console.log(`  ${car.padEnd(6)} A ${(steerAt03g * DEG_PER_RAD).toFixed(2)}° at the wheels, ${(steerAt03g * DEG_PER_RAD * steeringRatio(chassis)).toFixed(0)}° at the steering wheel; ${(gradient * DEG_PER_RAD * G).toFixed(2)} °/g, v_ch ${(characteristicMs * 3.6).toFixed(0)} km/h`);
   }
 
   console.log('\nStability control, without → with: a sine with dwell of 8° at the wheels from 80 km/h, and the moose test');
@@ -47,7 +46,7 @@ export function espTables(): void {
     for (const surface of ROADS) {
       const [off, on] = [false, true].map((esp) => sineDwellOf({ car: id, tyre, surface, esp, amplitude: EIGHT }).finish()) as [SineDwellResult, SineDwellResult];
       const moose = surface === 'ice' ? '' : both(espMooseOf({ car: id, tyre, surface, esp: false }).finish().passKmh, espMooseOf({ car: id, tyre, surface, esp: true }).finish().passKmh, ' km/h');
-      console.log(`  ${`${car}, ${surface}`.padEnd(16)}${both(Math.abs(off.first) * 100, Math.abs(on.first) * 100, ' %').padEnd(16)}${both(off.slip * DEG, on.slip * DEG, '°').padEnd(16)}${`${off.aside.toFixed(2)} → ${on.aside.toFixed(2)} m`.padEnd(16)}${moose}`);
+      console.log(`  ${`${car}, ${surface}`.padEnd(16)}${both(Math.abs(off.first) * 100, Math.abs(on.first) * 100, ' %').padEnd(16)}${both(off.slip * DEG_PER_RAD, on.slip * DEG_PER_RAD, '°').padEnd(16)}${`${off.aside.toFixed(2)} → ${on.aside.toFixed(2)} m`.padEnd(16)}${moose}`);
     }
 
   console.log('\nEvery amplitude of the rule, without → with: how many keep within its 35 and 20 %, the worst yaw after 1 s, the largest slip, the most way aside lost');
@@ -55,7 +54,7 @@ export function espTables(): void {
     for (const surface of ROADS) {
       const [off, on] = [false, true].map((esp) => sineDwellSeriesOf({ car: id, tyre, surface, esp }).finish()) as [readonly SineDwellResult[], readonly SineDwellResult[]];
       const lost = Math.max(...off.map((r, k) => r.aside - on[k]!.aside));
-      console.log(`  ${`${car}, ${surface}`.padEnd(16)}${`${off.filter(settles).length} → ${on.filter(settles).length} of ${on.length}`.padEnd(16)}${both(worst(off, (r) => r.first) * 100, worst(on, (r) => r.first) * 100, ' %').padEnd(16)}${both(worst(off, (r) => r.slip) * DEG, worst(on, (r) => r.slip) * DEG, '°').padEnd(16)}${lost.toFixed(2)} m`);
+      console.log(`  ${`${car}, ${surface}`.padEnd(16)}${`${off.filter(settles).length} → ${on.filter(settles).length} of ${on.length}`.padEnd(16)}${both(worst(off, (r) => r.first) * 100, worst(on, (r) => r.first) * 100, ' %').padEnd(16)}${both(worst(off, (r) => r.slip) * DEG_PER_RAD, worst(on, (r) => r.slip) * DEG_PER_RAD, '°').padEnd(16)}${lost.toFixed(2)} m`);
     }
   console.log(`  (the rule asks for ${DWELL_LIMITS.aside} m from ${DWELL_LIMITS.asideFromA} A on, on a dry road; the other roads are our own use of its steering)`);
 }

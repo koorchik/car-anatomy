@@ -1,8 +1,8 @@
 // Which values a parameter may take, given all the others. These are the limits of geometry:
 // past them the parts would physically occupy the same space. Poor engineering is allowed and diagnosed later.
 
-import { DEG } from '../engine/kinematics.ts';
 import { t } from '../i18n/t.ts';
+import { RAD_PER_DEG } from '../shared/units.ts';
 import { crankForPreset } from './crank.ts';
 import { DEFAULT_DESIGN, valveSplit, type Design, type DesignLayout, type PublishedFigures } from './design.ts';
 import { COOLINGS, FUEL_SYSTEMS, IGNITIONS, OIL_COOLERS, OIL_PUMP_DRIVES, SUMP_KINDS } from '../engine/systems-spec.ts';
@@ -47,7 +47,7 @@ const deckHeight = (d: Design): number => d.rodLength + d.stroke / 2 + d.stroke 
 const minVeeAngle = (d: Design): number => {
   const headHalf = d.bore * 0.6;
   const ratio = Math.min(0.98, (headHalf * 1.15) / deckHeight(d));
-  return Math.ceil((2 * Math.asin(ratio)) / DEG);
+  return Math.ceil((2 * Math.asin(ratio)) / RAD_PER_DEG);
 };
 
 /** @source engines/head-packing */

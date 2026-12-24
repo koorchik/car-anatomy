@@ -6,10 +6,10 @@
 // With a GripModel (LapOptions.grip, level L2) the same passes take their limits from it instead of the flat ellipse,
 // each at the wheel loads of the state it allows (src/suspension/lap.ts, docs/vehicle-model.md).
 
-import { CrankRpm, Metres, MetresPerS, MetresPerS2, Radians, Seconds } from '../shared/units.ts';
+import { CrankRpm, G, Metres, MetresPerS, MetresPerS2, Radians, Seconds } from '../shared/units.ts';
 import type { Powertrain, DriveSample } from './powertrain.ts';
 import type { Track } from './track.ts';
-import { AIR_DENSITY, dragForce, G, type TyreSpec, type VehicleSpec } from './vehicle.ts';
+import { AIR_DENSITY, dragForce, type TyreSpec, type VehicleSpec } from './vehicle.ts';
 
 export interface LapTrace {
   lapTime: number;

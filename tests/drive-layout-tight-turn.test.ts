@@ -17,8 +17,8 @@ import {
 } from '../src/drive-layout/tight-turn.ts';
 import { axleSpeedRatio } from '../src/drive-layout/windup.ts';
 import { twoAxleDrive } from '../src/drivetrain/driveline.ts';
+import { G } from '../src/shared/units.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { PEAK_OVER_MU, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
 

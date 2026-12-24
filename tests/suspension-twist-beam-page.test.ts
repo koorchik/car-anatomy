@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { pageCar, suspensionPage } from '../src/data/suspensions.ts';
 import { axleFrame } from '../src/scene/suspension/axle-model.ts';
 import { TwistBeamModel } from '../src/scene/suspension/twist-beam-model.ts';
+import { G } from '../src/shared/units.ts';
 import { newBeamSample, TwistBeamAxle } from '../src/suspension/beam-kinematics.ts';
 import { buildAxle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { steadyRoll } from '../src/suspension/roll.ts';
@@ -21,7 +22,6 @@ import { beamChartSvg, beamRearSvg } from '../src/ui/suspensions/beam-svg.ts';
 import { sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
 
 const WHEEL = { rimRadiusM: 0.1905, rimWidthM: 0.17, tyreWidthM: 0.205 };
-const G = 9.81;
 
 /** The beam model of the typical template at a place, posed at travels. */
 function posed(beamPos: number, zL: number, zR: number): TwistBeamModel {

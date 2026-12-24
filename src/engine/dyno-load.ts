@@ -6,6 +6,7 @@
 // by the power its cooling water can carry away. A water brake full of water holds torque as the square of speed.
 // Sizes and rotor inertias follow the Horiba WT and DT ranges. Shape factors and time constants are estimates.
 
+import { RAD_S_PER_RPM } from '../shared/units.ts';
 import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadSnapshot, LoadTorque } from './load.ts';
 import { HoldRegulator, type RegulatorState } from './hold-regulator.ts';
 import { mapValue, peakPower, peakTorque, type EngineTorqueMap } from './torque-map.ts';
@@ -98,7 +99,6 @@ const RAMPDOWN_RPM_S = 1000;
 /** @source engines/dyno-control */
 const TRACK_RPM = 150;
 
-const RAD = Math.PI / 30;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 /** @source engines/dyno-size */
 const pick = (series: number[], wanted: number): number => series.find((v) => v >= wanted) ?? Math.ceil(wanted / 500) * 500;
@@ -123,12 +123,12 @@ export function sizeAbsorber(map: EngineTorqueMap, absorber: AbsorberKind): Dyno
 }
 
 /** Speed where rated torque meets rated power, rpm. */
-const baseRpm = (spec: DynoSpec): number => (spec.ratedKw * 1000) / spec.ratedNm / RAD;
+const baseRpm = (spec: DynoSpec): number => (spec.ratedKw * 1000) / spec.ratedNm / RAD_S_PER_RPM;
 
 /** Most torque the absorber can hold at a speed, N·m. @source engines/dyno-brake */
 export function absorberMax(spec: DynoSpec, rpm: number): number {
   if (rpm > spec.maxRpm || rpm <= 0) return 0;
-  const power = (spec.ratedKw * 1000) / (rpm * RAD);
+  const power = (spec.ratedKw * 1000) / (rpm * RAD_S_PER_RPM);
   const base = baseRpm(spec);
   if (spec.absorber === 'eddy') return Math.min(spec.ratedNm * Math.min(1, rpm / (0.3 * base)), power);
   return Math.min(spec.ratedNm * (rpm / (0.6 * base)) ** 2, spec.ratedNm, power);
@@ -228,7 +228,7 @@ export class DynoLoad implements CrankLoad {
   }
 
   engage(state: Engagement): void {
-    const rpm = state.omega / RAD;
+    const rpm = state.omega / RAD_S_PER_RPM;
     this.absorber = absorberMin(this.spec, rpm);
     this.lastAbsorber = this.absorber;
     this.regulator.reset();
@@ -250,7 +250,7 @@ export class DynoLoad implements CrankLoad {
       case 'hold': {
         const { min, max } = holdRange(this.spec);
         this.phase = 'hold';
-        this.setpoint = clamp(cmd.rpm, min, max) * RAD;
+        this.setpoint = clamp(cmd.rpm, min, max) * RAD_S_PER_RPM;
         this.rate = 0;
         this.auto = cmd.throttle;
         this.gaveUp = false;
@@ -260,7 +260,7 @@ export class DynoLoad implements CrankLoad {
         this.sweep = { from: cmd.fromRpm, to: Math.min(cmd.toRpm, sweepEndRpm(this.spec)), rate: cmd.rate, throttle: clamp(cmd.throttle, 0, 1) };
         this.phase = 'settle';
         this.phaseTime = 0;
-        this.setpoint = cmd.fromRpm * RAD;
+        this.setpoint = cmd.fromRpm * RAD_S_PER_RPM;
         this.rate = 0;
         this.auto = this.sweep.throttle;
         this.gaveUp = false;
@@ -278,7 +278,7 @@ export class DynoLoad implements CrankLoad {
   private startRampdown(): void {
     this.phase = 'rampdown';
     this.auto = 0;
-    this.rate = -RAMPDOWN_RPM_S * RAD;
+    this.rate = -RAMPDOWN_RPM_S * RAD_S_PER_RPM;
   }
 
   /** Moves the sweep along: settle, ramp, ramp down, release. The settling time counts once the engine is there. */
@@ -287,14 +287,14 @@ export class DynoLoad implements CrankLoad {
     if (this.phase === 'settle' && this.phaseTime >= SETTLE_S) {
       this.phase = 'ramp';
       this.phaseTime = 0;
-      this.rate = this.sweep.rate * RAD;
+      this.rate = this.sweep.rate * RAD_S_PER_RPM;
     }
     if (this.phase === 'ramp' || this.phase === 'rampdown' || this.phase === 'hold') this.setpoint += this.rate * dt;
-    if (this.phase === 'ramp' && this.setpoint >= this.sweep.to * RAD) {
-      this.setpoint = this.sweep.to * RAD;
+    if (this.phase === 'ramp' && this.setpoint >= this.sweep.to * RAD_S_PER_RPM) {
+      this.setpoint = this.sweep.to * RAD_S_PER_RPM;
       this.startRampdown();
     }
-    if (this.phase === 'rampdown' && this.setpoint <= this.sweep.from * RAD) {
+    if (this.phase === 'rampdown' && this.setpoint <= this.sweep.from * RAD_S_PER_RPM) {
       this.phase = 'off';
       this.auto = null;
       this.rate = 0;
@@ -304,7 +304,7 @@ export class DynoLoad implements CrankLoad {
   step(input: CrankInput, dt: number): LoadTorque {
     const spec = this.spec;
     const omega = input.omega;
-    const rpm = omega / RAD;
+    const rpm = omega / RAD_S_PER_RPM;
     this.pedal = clamp(input.pedal, 0, 1);
     // Measurement over the step just finished: the absorber's torque then, plus what its rotor took to accelerate.
     const alpha = this.lastOmega === null || !(dt > 0) ? 0 : (omega - this.lastOmega) / dt;
@@ -318,7 +318,7 @@ export class DynoLoad implements CrankLoad {
       this.tracking = 'ok';
       return { torqueNm: 0, dTorque: 0 };
     }
-    const approaching = rpm < this.setpoint / RAD - REACH_BAND_RPM;
+    const approaching = rpm < this.setpoint / RAD_S_PER_RPM - REACH_BAND_RPM;
     this.sequence(dt, approaching);
 
     // The cell's throttle actuator.
@@ -340,7 +340,7 @@ export class DynoLoad implements CrankLoad {
     this.absorber += (command - this.absorber) * Math.min(1, dt / lag);
     this.absorber = clamp(this.absorber, 0, Math.max(hi, lo));
 
-    const off = rpm - this.setpoint / RAD;
+    const off = rpm - this.setpoint / RAD_S_PER_RPM;
     const weak = off < -TRACK_RPM && command <= lo + 1e-9;
     this.tracking = off > TRACK_RPM && this.absorber >= 0.98 * hi ? 'absorber-weak' : weak ? 'engine-weak' : 'ok';
     this.weakTime = weak ? this.weakTime + dt : 0;
@@ -406,7 +406,7 @@ export class DynoLoad implements CrankLoad {
     s.alpha += alpha;
     s.measured += measured;
     s.absorber += this.lastAbsorber;
-    s.setpoint += this.setpoint / RAD;
+    s.setpoint += this.setpoint / RAD_S_PER_RPM;
     const hi = absorberMax(this.spec, rpm);
     s.share += hi > 0 ? this.lastAbsorber / hi : 0;
   }

@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { DEG_PER_RAD } from '../src/shared/units.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { TYPICAL_TYRE } from '../src/suspension/templates/tyre-height.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
@@ -17,7 +18,6 @@ import { chassisPreset, CHASSIS_PRESETS } from '../src/suspension-designer/prese
 import { rideHz } from '../src/suspension-designer/to-spec.ts';
 import { onTypicalPoints } from '../src/suspension-designer/typical-points.ts';
 
-const DEG = 180 / Math.PI;
 const figuresOf = (d: ChassisDesign) => evaluateChassis(catalogueChassis(d));
 
 /** Road tyres from a small hatchback's to an off-roader's, on the front (the plan's limits: 135–355 mm, 25–85 %). */
@@ -41,18 +41,18 @@ describe('a taller tyre carries the hardpoints along', () => {
         const a = figuresOf(d).axles[0];
         const tyre = `${tyreWidthMmF}/${tyreAspectF} R${rimInF}`;
         // Same links about the hub: the camber the wheel gains is the axle's, not the tyre's.
-        expect(a.camberGain * DEG, tyre).toBeLessThan(-0.6 * Math.abs(own.camberGain * DEG));
-        expect(a.camberGain * DEG, tyre).toBeGreaterThan(-1.6 * Math.abs(own.camberGain * DEG));
+        expect(a.camberGain * DEG_PER_RAD, tyre).toBeLessThan(-0.6 * Math.abs(own.camberGain * DEG_PER_RAD));
+        expect(a.camberGain * DEG_PER_RAD, tyre).toBeGreaterThan(-1.6 * Math.abs(own.camberGain * DEG_PER_RAD));
         expect(a.rollCentreM, tyre).toBeGreaterThan(0);
         expect(a.rollCentreM, tyre).toBeLessThan(0.25);
-        expect(Math.abs(a.bumpSteer * DEG), tyre).toBeLessThan(10);
+        expect(Math.abs(a.bumpSteer * DEG_PER_RAD), tyre).toBeLessThan(10);
       }
     }, 60_000);
   }
 
   it('the off-roader on leaves has an ordinary front axle: a wheel that leans in on bump, a roll centre above the road', () => {
     const front = figuresOf(chassisPreset('leaf-offroader')!.design()).axles[0];
-    expect(front.camberGain * DEG).toBeLessThan(-10);
+    expect(front.camberGain * DEG_PER_RAD).toBeLessThan(-10);
     expect(front.rollCentreM).toBeGreaterThan(0.03);
   });
 
@@ -106,13 +106,13 @@ describe('links made before the hardpoints moved with the tyre', () => {
       // A track is the road's since stage P2, so the hubs of a leaning wheel moved in: 2 mm of roll centre a degree at most.
       expect(Math.abs(f.rollCentreM * 1000 - figures.rcF)).toBeLessThan(0.6 + 2 * Math.abs(d.camberDegF));
       expect(Math.abs(r.rollCentreM * 1000 - figures.rcR)).toBeLessThan(0.6 + 2 * Math.abs(d.camberDegR));
-      expect(Math.abs(f.camberGain * DEG - figures.cgF)).toBeLessThan(0.06);
-      expect(Math.abs(r.camberGain * DEG - figures.cgR)).toBeLessThan(0.06);
+      expect(Math.abs(f.camberGain * DEG_PER_RAD - figures.cgF)).toBeLessThan(0.06);
+      expect(Math.abs(r.camberGain * DEG_PER_RAD - figures.cgR)).toBeLessThan(0.06);
       // What sits on the tyres moves with the model of the tyres (their stiffness follows their size since stage P2), so
       // these hold only as closely as a tyre is soft next to the springs.
       expect(Math.abs(rideHz(d, 'F') / figures.hzF - 1)).toBeLessThan(0.05);
       expect(Math.abs(rideHz(d, 'R') / figures.hzR - 1)).toBeLessThan(0.05);
-      expect(Math.abs((perf.rollPerG * DEG) / figures.roll - 1)).toBeLessThan(0.1);
+      expect(Math.abs((perf.rollPerG * DEG_PER_RAD) / figures.roll - 1)).toBeLessThan(0.1);
     });
   }
 });

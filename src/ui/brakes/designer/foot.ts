@@ -9,7 +9,7 @@ import { N } from '../../../brakes/units.ts';
 import type { BrakeDonor } from '../../../brake-designer/donor.ts';
 import type { ColdStatics } from '../../../brake-designer/statics.ts';
 import { carBodyById } from '../../../data/car-bodies.ts';
-import { G } from '../../../vehicle/constants.ts';
+import { G } from '../../../shared/units.ts';
 import type { SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';

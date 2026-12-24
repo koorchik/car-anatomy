@@ -5,8 +5,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { pageCar, suspensionPage } from '../src/data/suspensions.ts';
+import { G } from '../src/shared/units.ts';
 import { rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
-import { G } from '../src/suspension/forces.ts';
 import { runSkidpad, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
 import { brakingDistance } from '../src/suspension/brake-turn.ts';
 import { TYRE_MU } from '../src/vehicle/tyre-data.ts';

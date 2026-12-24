@@ -4,8 +4,8 @@
 // road acts at the centre of mass as the inertia of braking does, so the axle loads are those of braking at tan θ with
 // the nose down, or of speeding up as much with the nose up, times cos θ [derived].
 
+import { G } from '../shared/units.ts';
 import { axleLoads, transferPerG, type BrakeCar } from './balance.ts';
-import { G } from '../vehicle/constants.ts';
 import type { M, N, Nm } from './units.ts';
 
 export type SlopeOutcome = 'holds' | 'rolls' | 'slides';

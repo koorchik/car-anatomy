@@ -8,10 +8,9 @@ import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
 import { momentKind, newWheelGrip, OVERFULL, wheelGrip, wheelGripAt } from '../src/suspension/lap-wheels.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { timeAtDistance } from '../src/vehicle/lap.ts';
 import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
-import { Metres } from '../src/shared/units.ts';
+import { G, Metres } from '../src/shared/units.ts';
 import { lapSceneData, type LapSceneData } from '../src/ui/suspensions/lap-job.ts';
 import type { CarId } from '../src/data/ids.ts';
 

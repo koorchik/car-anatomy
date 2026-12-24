@@ -8,6 +8,7 @@
 // wheels' steer per output, which the linkage's exact solves give. Loads are static (the car's weight on its front
 // axle, shared equally by the two wheels): the load transfer in a bend and on the brakes is left out of these moments.
 
+import { G } from '../shared/units.ts';
 import type { AxleSpec, ChassisSpec, SolidAxleLinkage } from './spec.ts';
 import {
   ackermannShare, CornerSteering, GEAR_EFFICIENCY, gearInputFor, gearOutput, gearOutputRate, LINK_ARMS_AHEAD, linkTravel,
@@ -17,7 +18,6 @@ import { turningCircleM } from './turning-circle.ts';
 import {
   driverTorque, manualTorque, sideForceMoment, spindleMoment, splitMuSteer, standstillMoment, tyreAligning,
 } from './steering-forces.ts';
-import { G } from './forces.ts';
 import { chassisTyres } from './chassis-tyres.ts';
 import { TYRE_MU } from '../vehicle/tyre-data.ts';
 

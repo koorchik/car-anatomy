@@ -10,10 +10,15 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
-    // The small modules that read and write addresses come with every page, the home page first. Left to itself the
-    // bundler makes each a chunk of its own, because the sections share them in different sets, and a hundred bytes of
-    // code then cost the loader more in imports and file names than they weigh.
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'address', test: /\/src\/(shared\/(parse|keys)|shell\/(routes|query|how-steps|phone))\.ts$/ }] } } },
+    rolldownOptions: {
+      // A constant goes into the code that names it, as a number: the conversion constants all come from
+      // src/shared/units.ts, and by reference each chunk would carry the module's whole export list for the sake of one.
+      optimization: { inlineConst: { mode: 'all' } },
+      // The small modules that read and write addresses come with every page, the home page first. Left to itself the
+      // bundler makes each a chunk of its own, because the sections share them in different sets, and a hundred bytes of
+      // code then cost the loader more in imports and file names than they weigh.
+      output: { codeSplitting: { groups: [{ name: 'address', test: /\/src\/(shared\/(parse|keys)|shell\/(routes|query|how-steps|phone))\.ts$/ }] } },
+    },
   },
   // A worker is code for one thread and no page: the bundler drops a module nothing of is used, and the comments that a
   // dynamic chunk keeps for the next bundler. The audio thread's is read whole before the first sound.

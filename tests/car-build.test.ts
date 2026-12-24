@@ -34,7 +34,7 @@ import type { GearboxType } from '../src/gearbox-designer/design.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
 import { designFromRecord, withGearboxType } from '../src/gearbox-designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
-import { MM } from '../src/scene/geometry.ts';
+import { M_PER_SCENE } from '../src/shared/units.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
 import { cgHeightM, drivingMassKg, vehicleSpec } from '../src/vehicle/car.ts';
@@ -622,7 +622,6 @@ describe('"what this changes"', () => {
 describe('engineEnvelope', () => {
   /** Extrusions carry a bevel of up to 2 mm beyond their outline (geometry.ts), which the box leaves out. */
   const BEVEL_M = 0.005;
-  const M_PER_UNIT = 1 / (MM * 1000);
 
   it.each(['r2', 'r4'] as const)('%s: holds what the rotary model draws of its core', async (id) => {
     const { RotaryEngineModel } = await import('../src/scene/rotary-engine.ts');
@@ -638,8 +637,8 @@ describe('engineEnvelope', () => {
     });
     const box = engineEnvelope(engine);
     const front = crankFrontZMm(engine) / 1000;
-    const lo = [drawn.min.x * M_PER_UNIT, drawn.min.y * M_PER_UNIT, drawn.min.z * M_PER_UNIT - front];
-    const hi = [drawn.max.x * M_PER_UNIT, drawn.max.y * M_PER_UNIT, drawn.max.z * M_PER_UNIT - front];
+    const lo = [drawn.min.x * M_PER_SCENE, drawn.min.y * M_PER_SCENE, drawn.min.z * M_PER_SCENE - front];
+    const hi = [drawn.max.x * M_PER_SCENE, drawn.max.y * M_PER_SCENE, drawn.max.z * M_PER_SCENE - front];
     for (let k = 0; k < 3; k++) {
       expect(lo[k]!, `min ${'xyz'[k]}`).toBeGreaterThanOrEqual(box.min[k]! - BEVEL_M);
       expect(hi[k]!, `max ${'xyz'[k]}`).toBeLessThanOrEqual(box.max[k]! + BEVEL_M);

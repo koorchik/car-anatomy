@@ -5,15 +5,13 @@
 // pale ghost on every graph. Figures follow every change at once; the graphs come with them, from curves.ts.
 
 import { t } from '../../i18n/t.ts';
-import { G } from '../../suspension/forces.ts';
+import { DEG_PER_RAD, G } from '../../shared/units.ts';
 import type { ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
 import type { InvariantPoints } from '../../suspension/evaluate.ts';
 import type { SteeringPerformance } from '../../suspension/evaluate-steering.ts';
 import type { ChassisCharacter, ChassisDiagnostic } from '../../suspension-designer/diagnostics.ts';
 import { type RollCentreCurve, type TravelCurves, type TurnCurves, type UndersteerPart } from '../../suspension-designer/curves.ts';
 import { BarChart, fmt, LineChart, SERIES_COLORS, type LineSeries } from './charts.ts';
-
-const DEG = 180 / Math.PI;
 
 /** What the graphs show of one design. */
 export interface DesignCurves {
@@ -41,13 +39,13 @@ export function headlineRows(perf: ChassisPerformance, steering: SteeringPerform
     ['zeta', t('Демпфування кузова F / R'), pair(fmt(f.body.zeta, 2), fmt(r.body.zeta, 2))],
     ['comfort', t('Прискорення кузова на дорозі'), t('{value} м/с²', { value: fmt(perf.comfortAw, 2) })],
     ['grip', t('Зчеплення на поганій дорозі'), `${fmt(perf.roughGrip * 100, 1)}%`],
-    ['roll', t('Крен'), t('{value}°/g', { value: fmt(perf.rollPerG * DEG, 1) })],
+    ['roll', t('Крен'), t('{value}°/g', { value: fmt(perf.rollPerG * DEG_PER_RAD, 1) })],
     ['transfer', t('Частка перенесення спереду'), `${fmt(perf.frontTransferShare * 100, 0)}%`],
-    ['understeer', t('Недостатня поворотність'), `${t('{value}°/g', { value: fmt(perf.understeerPerG * DEG, 2) })}${critical}`],
+    ['understeer', t('Недостатня поворотність'), `${t('{value}°/g', { value: fmt(perf.understeerPerG * DEG_PER_RAD, 2) })}${critical}`],
     ['skidpad', t('Межа на скідпеді'), t('{value} g', { value: fmt(perf.skidpadAcc / G, 2) })],
     ['braking', t('Гальмівний шлях 100–0, ідеальна ABS'), t('{value} м', { value: fmt(perf.brakingM, 1) })],
     ['lock', t('Без ABS першою блокується'), t('{axle} на {value} g', { axle: perf.firstLock === 0 ? t('передня вісь') : t('задня вісь'), value: fmt(perf.lockAcc / G, 2) })],
-    ['pitch', t('Тангаж на гальмах'), t('{value}°/g', { value: fmt(perf.pitchPerG * DEG, 2) })],
+    ['pitch', t('Тангаж на гальмах'), t('{value}°/g', { value: fmt(perf.pitchPerG * DEG_PER_RAD, 2) })],
   ];
   if (steering) {
     rows.push(['steer', t('Передатне число керма'), `${fmt(steering.ratioCentre, 1)} · ${t('{value} об. від упору до упору', { value: fmt(steering.turnsLockToLock, 1) })}`]);
@@ -167,7 +165,7 @@ export class DesignerResults {
     const axis = (pick: (k: 0 | 1) => { x: readonly number[]; y: readonly number[] }): LineSeries[] =>
       ([0, 1] as const).map((k) => ({ name: k === 0 ? front() : rear(), color: k === 0 ? SERIES_COLORS.front : SERIES_COLORS.rear, ...pick(k) }));
     const mm = (xs: readonly number[]): number[] => xs.map((x) => x * 1000);
-    const deg = (ys: readonly number[]): number[] => ys.map((y) => y * DEG);
+    const deg = (ys: readonly number[]): number[] => ys.map((y) => y * DEG_PER_RAD);
     const travel = (c: DesignCurves, f: 'camber' | 'toe') => axis((k) => ({ x: mm(c.travel[k].travelM), y: deg(c.travel[k][f]) }));
     const restMark = [{ x: 0, label: t('спокій') }];
     this.camber.set({ series: travel(curves, 'camber'), ghost: ghost ? travel(ghost, 'camber') : [], marks: restMark, xUnit: t('мм'), yUnit: '°', xDigits: 0, yDigits: 2, minSpan: 2 });
@@ -180,7 +178,7 @@ export class DesignerResults {
     this.steer.set({
       series: L(curves),
       ghost: ghost ? L(ghost) : [],
-      level: { y: curves.turn.neutral * DEG, label: t('нейтральна') },
+      level: { y: curves.turn.neutral * DEG_PER_RAD, label: t('нейтральна') },
       xUnit: 'g',
       yUnit: roadWheel ? t('° колеса') : t('° керма'),
       xDigits: 2,
@@ -203,8 +201,8 @@ export class DesignerResults {
     const total = (c: DesignCurves): number => c.understeer.reduce((s, p) => s + p.value, 0);
     this.understeer.set(
       [
-        ...curves.understeer.map((p, i) => ({ label: label[p.id], value: p.value * DEG, ghost: ghost ? ghost.understeer[i]!.value * DEG : undefined })),
-        { label: t('Разом'), value: total(curves) * DEG, ghost: ghost ? total(ghost) * DEG : undefined, total: true },
+        ...curves.understeer.map((p, i) => ({ label: label[p.id], value: p.value * DEG_PER_RAD, ghost: ghost ? ghost.understeer[i]!.value * DEG_PER_RAD : undefined })),
+        { label: t('Разом'), value: total(curves) * DEG_PER_RAD, ghost: ghost ? total(ghost) * DEG_PER_RAD : undefined, total: true },
       ],
       t('°/g'),
       2,

@@ -13,15 +13,14 @@ import { AwdModel, type AwdFrame } from '../../src/scene/gearbox/awd-model.ts';
 import { DrivelineOverlays, OVERLAY_LAYERS } from '../../src/scene/driveline/overlays.ts';
 import { OVERLAY_LEGEND } from '../../src/scene/driveline/overlay-legend.ts';
 import { numberLocale } from '../../src/i18n/locale.ts';
+import { G, RAD_PER_DEG } from '../../src/shared/units.ts';
 import { cgHeightM, drivingMassKg, tyreRadiiM } from '../../src/vehicle/car.ts';
-import { G } from '../../src/vehicle/constants.ts';
 import { tubeTorsion } from '../../src/drivetrain/final-drive.ts';
 import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreFor } from '../../src/vehicle/tyre.ts';
 import { defineModel, type Values } from '../model-api.ts';
 import { partIn } from '../../src/scene/parts-registry.ts';
 
 const CAR = 'subaru-wrx-sti-va';
-const RAD = Math.PI / 180;
 /** Share of dry friction of the ice under a wheel, and the speed the heat and the turning wheels are drawn at, m/s. */
 const ICE = 0.1;
 const V = 5;
@@ -146,8 +145,8 @@ export default defineModel({
           const locked = v.lock === true && i === 1;
           f.locked[i] = locked ? 1 : 0;
           f.kappa[i] = locked ? -1 : ((axle === 0 ? pose.front : pose.rear) * gain) / 100;
-          f.steer[i] = axle === 0 ? (v.steer as number) * RAD : 0;
-          mfForces(tyre.set, left ? 'left' : 'right', f.kappa[i]!, -pose.alpha * RAD, 0, f.fz[i]!, mu, mf, 0);
+          f.steer[i] = axle === 0 ? (v.steer as number) * RAD_PER_DEG : 0;
+          mfForces(tyre.set, left ? 'left' : 'right', f.kappa[i]!, -pose.alpha * RAD_PER_DEG, 0, f.fz[i]!, mu, mf, 0);
           f.fx[i] = mf.fx;
           f.fy[i] = mf.fy;
           f.dx[i] = longitudinalPeakN(tyre.set, f.fz[i]!, 0, mu);

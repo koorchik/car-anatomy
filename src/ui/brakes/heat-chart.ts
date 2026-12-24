@@ -8,7 +8,7 @@
 import { HEAT_STRIDE, heatCarChannel, heatDuration, heatWheelChannel, type HeatRecord } from '../../brakes/runs/heat-record.ts';
 import { t } from '../../i18n/t.ts';
 import { BRAKE_FLUID, HEAT_CURVE } from '../../scene/palette.ts';
-import { G } from '../../vehicle/constants.ts';
+import { G } from '../../shared/units.ts';
 import { num } from './words.ts';
 
 /** AP Racing keeps a race car's iron discs between these, °C, through the ring (docs/research/brakes.md, 4). */

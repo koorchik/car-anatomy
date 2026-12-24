@@ -14,8 +14,9 @@ import { LOUDNESS_TARGET_DB, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { BalanceForces, massesOf } from '../src/engine/balance-forces.ts';
 import { blockCamMm, buildEngine } from '../src/engine/kinematics.ts';
-import { HP_PER_KW, mapValue, peakTorque } from '../src/engine/torque-map.ts';
+import { mapValue, peakTorque } from '../src/engine/torque-map.ts';
 import { DESIGN_ENGINE, engineSource } from '../src/gearbox-designer/engine-source.ts';
+import { HP_PER_KW } from '../src/shared/units.ts';
 import { reachable } from './import-graph.ts';
 
 const codeOf = (id: string): string => id.slice(DESIGN_ENGINE_PREFIX.length);

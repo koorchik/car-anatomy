@@ -4,6 +4,7 @@
 
 import { awdCarById } from '../../data/awd-cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
+import { DEG_PER_RAD } from '../../shared/units.ts';
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { engineFacts } from '../../data/engines.ts';
@@ -40,7 +41,6 @@ export interface SystemCard {
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 /** A ratio to as many places as it was published with, two to three. */
 const ratio = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 3, minimumFractionDigits: 2 });
-const DEG = 180 / Math.PI;
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /** A figure the model estimates, not one from a source. */
@@ -251,7 +251,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const propRows: Array<[string, string]> = prop
     ? [
         [t('Кардан, від фланця коробки до фланця головної передачі'), estimate(t('{m} м', { m: num(span(prop.flange, prop.bearing) + span(prop.bearing, prop.centreJoint) + span(prop.centreJoint, prop.rearJoint) + span(prop.rearJoint, prop.pinionFlange), 2) }))],
-        [t('Кут кожного карданного шарніра'), estimate(`${num(prop.angles[0] * DEG, 1)}°`)],
+        [t('Кут кожного карданного шарніра'), estimate(`${num(prop.angles[0] * DEG_PER_RAD, 1)}°`)],
       ]
     : [];
   const halfshafts = card(
@@ -375,7 +375,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       // The outer wheel's lock alone: the published circle fixes how tight both wheels turn the car together
       // (turning-circle.ts), and which of them turns more comes from the typical arms of the suspension's template,
       // which are not the car's and could even contradict the text above.
-      ...(lock ? [[t('Повний поворот зовнішнього колеса'), estimate(`${num(lock.outerRad * DEG, 1)}°`)] as [string, string]] : []),
+      ...(lock ? [[t('Повний поворот зовнішнього колеса'), estimate(`${num(lock.outerRad * DEG_PER_RAD, 1)}°`)] as [string, string]] : []),
     ],
     lock ? t('Кут повного повороту виведено з опублікованого розвороту й колісної бази; рульові важелі типові.') : null,
   );

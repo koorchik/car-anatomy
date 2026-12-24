@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEG_PER_RAD, RAD_PER_DEG } from '../src/shared/units.ts';
 import { macphersonJtekt } from '../src/suspension/templates/macpherson.ts';
 import { Axle, buildAxle, mirrorPose, newCornerSample, type CornerSample } from '../src/suspension/kinematics.ts';
 import { CornerSolver, POSE_SIZE } from '../src/suspension/solve.ts';
@@ -499,14 +500,13 @@ describe('SVD and null space', () => {
 });
 
 describe('solid axle solver (weighted least squares)', () => {
-  const DEG = Math.PI / 180;
   const build = (intent: SolidAxleIntent, tweak?: (spec: AxleSpec<SolidAxleLinkage>) => void): SolidAxle => {
     const spec = solidAxle(intent);
     tweak?.(spec);
     return new SolidAxle(spec);
   };
   /** Travels of a 3° roll of the axle against the body: the wheel centres ±(t/2)·sin 3°. */
-  const roll3 = (axle: SolidAxle): number => axle.spec.wheelCentre[1] * Math.sin(3 * DEG);
+  const roll3 = (axle: SolidAxle): number => axle.spec.wheelCentre[1] * Math.sin(3 * RAD_PER_DEG);
   /** Every rigid link of the axle as (name, body point, axle point, length); a Watt rod's axle end is its rocker end. */
   const rodsOf = (axle: SolidAxle) => axle.spec.linkage.rods.map((r) => ({ name: r.id, body: r.body, axle: r.knuckle, len: dist(r.body, r.knuckle) }));
   const at = (axle: SolidAxle, s: Float64Array, a: Vec3): Vec3 => {
@@ -764,7 +764,6 @@ describe('solid axle solver (weighted least squares)', () => {
     expect(axle.spec.diff).toBe('body');
     const s = axle.rest();
     const out = newSolidSample();
-    const D = 180 / Math.PI;
     let least = 0;
     let most = 0;
     for (const [zL, zR] of grid) {
@@ -781,8 +780,8 @@ describe('solid axle solver (weighted least squares)', () => {
         const spin = [0, 0, 0];
         axle.solver.direction(s, m(axle.spec.spinAxis), spin);
         expect(out.cvOuter).toBeCloseTo(Math.acos(Math.abs(axis[0] * spin[0]! + axis[1] * spin[1]! + axis[2] * spin[2]!)), 9);
-        expect(out.cvInner * D).toBeLessThan(shaft.innerMaxDeg);
-        expect(out.cvOuter * D).toBeLessThan(shaft.outerMaxDeg);
+        expect(out.cvInner * DEG_PER_RAD).toBeLessThan(shaft.innerMaxDeg);
+        expect(out.cvOuter * DEG_PER_RAD).toBeLessThan(shaft.outerMaxDeg);
         least = Math.min(least, out.plunge);
         most = Math.max(most, out.plunge);
       }
@@ -802,7 +801,6 @@ describe('solid axle solver (weighted least squares)', () => {
 });
 
 describe('steered solid axle: knuckles, tie rod, drag link, pitman arm (P13-core)', () => {
-  const D = Math.PI / 180;
   const frontAxle = (lateral: SolidAxleIntent['lateral']): AxleSpec<SolidAxleLinkage> =>
     solidAxle({ ...SOLID_TYPICAL.panhard, lateral, front: true, driven: false });
   const beamOf = (s: AxleSpec<SolidAxleLinkage>, dragLinkDeg: number, ackermann: number | null = null): SteeredBeam =>
@@ -855,13 +853,13 @@ describe('steered solid axle: knuckles, tie rod, drag link, pitman arm (P13-core
 
   it('steers the wheels in heave when the drag link is not parallel to the Panhard rod, and not when it is', () => {
     // Parallel and as long as the rod: the two arcs coincide, so only second-order terms of the axle's roll are left.
-    expect(Math.abs(beamOf(panhard, 0).heaveSteer(0.05)) / D).toBeLessThan(0.05);
-    expect(Math.abs(beamOf(panhard, 0).heaveSteer(-0.05)) / D).toBeLessThan(0.05);
+    expect(Math.abs(beamOf(panhard, 0).heaveSteer(0.05)) / RAD_PER_DEG).toBeLessThan(0.05);
+    expect(Math.abs(beamOf(panhard, 0).heaveSteer(-0.05)) / RAD_PER_DEG).toBeLessThan(0.05);
     // Tilted by α: first order, the drag link's end moves across by about Δz·tan α against the steering arm's run.
     let prev = 0;
     for (const deg of [5, 10, 20]) {
       const steer = Math.abs(beamOf(panhard, deg).heaveSteer(0.05));
-      const expected = (0.05 * Math.tan(deg * D)) / 0.15;
+      const expected = (0.05 * Math.tan(deg * RAD_PER_DEG)) / 0.15;
       expect(steer / expected, `${deg}°`).toBeGreaterThan(0.75);
       expect(steer / expected, `${deg}°`).toBeLessThan(1.25);
       expect(steer).toBeGreaterThan(prev);
@@ -874,8 +872,8 @@ describe('steered solid axle: knuckles, tie rod, drag link, pitman arm (P13-core
   it('reaches the lock with the inner wheel turned more than the outer, Ackermann growing with the arms\' share', () => {
     const shares = [0, 0.5, 1].map((share) => {
       const b = beamOf(panhard, 0, share);
-      const lock = b.lock(38 * D);
-      expect(Math.max(lock.left, lock.right) / D).toBeCloseTo(38, 3);
+      const lock = b.lock(38 * RAD_PER_DEG);
+      expect(Math.max(lock.left, lock.right) / RAD_PER_DEG).toBeCloseTo(38, 3);
       const axis = b.axis();
       return ackermannShare(lock.left, lock.right, 2.4, 2 * (panhard.wheelCentre[1] - axis.scrub));
     });

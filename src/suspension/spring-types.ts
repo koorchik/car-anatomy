@@ -6,6 +6,7 @@
 // levelling a gas spring sinks like a coil but stiffens as it goes. All along the element's own axis; a corner converts
 // through its motion ratio.
 
+import { G } from '../shared/units.ts';
 import { gasSpringFor, gasSpringForce, gasSpringRate, levelGasSpring, type GasKind } from './forces.ts';
 
 export type SpringType = 'coil' | GasKind;
@@ -52,7 +53,7 @@ export function springUnderLoad(s: SpringAtDesign, staticN: number): SpringUnder
  * `designKg` to `kg`: the springs scene's curve.
  * @source suspension/gas-spring
  */
-export function frequencyAtLoad(type: SpringType, levelled: boolean, designKg: number, designHz: number, kg: number, g = 9.81): number {
+export function frequencyAtLoad(type: SpringType, levelled: boolean, designKg: number, designHz: number, kg: number, g: number = G): number {
   const rateNm = designKg * (2 * Math.PI * designHz) ** 2;
   const s: SpringAtDesign = { type, staticN: designKg * g, rateNm, lenM: 0.3, levelled };
   return Math.sqrt(springUnderLoad(s, kg * g).rateNm / kg) / (2 * Math.PI);

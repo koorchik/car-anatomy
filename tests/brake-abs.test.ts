@@ -16,6 +16,7 @@ import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { Kg, Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 import type { StopWorkerAnswer, StopWorkerRequest } from '../src/data/brake-stops-worker.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
@@ -25,7 +26,6 @@ import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-sto
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { peakSlip } from '../src/suspension/braking-peak.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { ROAD_SURFACE_IDS, SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { longitudinalPeakN, mfEval, newMfForces } from '../src/vehicle/tyre.ts';
@@ -36,7 +36,6 @@ import type { BodyCarId } from '../src/data/ids.ts';
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
 const TESLA = 'tesla-model-3-lr-awd';
-const DEG = Math.PI / 180;
 
 const made = new Map<string, StopRecord>();
 /** A stop, worked out once. */
@@ -297,7 +296,7 @@ describe('the anti-lock', () => {
   it('finds the speed again after a spin, and does not let the car roll away backwards', () => {
     for (const [car, tyre] of [[E30, 'street'], [GT4, 'semi'], [TESLA, 'street']] as const) {
       const split = (electronics: boolean): StopRecord => stop({ car, tyre, surface: ['ice', 'dry', 'ice', 'dry'], fromKmh: 100, electronics });
-      expect(split(true).result.maxYaw / DEG, car).toBeGreaterThan(90);
+      expect(split(true).result.maxYaw / RAD_PER_DEG, car).toBeGreaterThan(90);
       expect(split(true).result.brakingM, car).toBeLessThan(split(false).result.brakingM);
     }
   });
@@ -386,7 +385,7 @@ describe('a car that goes over its nose', () => {
         expect(brakingM).toBeGreaterThan(0);
         expect(brakingM).toBeLessThan((fromKmh / 3.6) ** 2 / (2 * lifts() * G) + (fromKmh / 3.6) * 0.2);
         expect(run.data.every(Number.isFinite)).toBe(true);
-        for (const m of moments(run)) expect(Math.abs(m.pitch) / DEG).toBeLessThan(20.5);
+        for (const m of moments(run)) expect(Math.abs(m.pitch) / RAD_PER_DEG).toBeLessThan(20.5);
         const last = sampleStop(run, stopDuration(run), newStopMoment());
         expect(last.fz[RL]! + last.fz[RR]!).toBe(0);
       }
@@ -433,9 +432,9 @@ describe('locked wheels', () => {
   it('a locked rear axle turns the car round, a locked front one does not', () => {
     expect(tooMuch).toBeGreaterThan(enough);
     const rear = swing(REAR_FIRST);
-    expect(rear.result.maxYaw / DEG).toBeGreaterThan(60);
+    expect(rear.result.maxYaw / RAD_PER_DEG).toBeGreaterThan(60);
     const front = swing(FRONT_FIRST);
-    expect(front.result.maxYaw / DEG).toBeLessThan(5);
+    expect(front.result.maxYaw / RAD_PER_DEG).toBeLessThan(5);
     // Each locks the axle it says first, and the other still rolls; the swing itself locks the front wheels later.
     const rearLocked = asBothLock(rear, RL, RR);
     expect(Math.min(rearLocked[FL]!, rearLocked[FR]!)).toBeGreaterThan(-0.3);
@@ -444,7 +443,7 @@ describe('locked wheels', () => {
   });
 
   it('with its electronics the same car, disturbed the same, goes straight', () => {
-    expect(stop({ car: E30, tyre: 'street', fromKmh: 160, yawRate: RadS(0.03) }).result.maxYaw / DEG).toBeLessThan(5);
+    expect(stop({ car: E30, tyre: 'street', fromKmh: 160, yawRate: RadS(0.03) }).result.maxYaw / RAD_PER_DEG).toBeLessThan(5);
   });
 });
 
@@ -495,7 +494,7 @@ describe('the electronic split of the axles', () => {
         for (const m of moments(r)) if (m.u > 5) front = Math.min(front, m.slip[FL]!);
         if (foot === 500) expect(front).toBeLessThan(-0.95);
         expect(worstRear(r), `${surface}, ${foot} N`).toBeGreaterThan(-0.8);
-        expect(r.result.maxYaw / DEG).toBeLessThan(1);
+        expect(r.result.maxYaw / RAD_PER_DEG).toBeLessThan(1);
       }
     }
   });
@@ -611,7 +610,7 @@ describe('the frame', () => {
       const { car, torque, worst } = pulled(wheel, true);
       torque.forEach((t, w) => (w === wheel ? expect(t).toBeGreaterThan(500) : expect(t).toBe(0)));
       expect(Math.sign(car.yaw)).toBe(wheel === FL ? 1 : -1);
-      expect(Math.abs(car.yaw) / DEG).toBeGreaterThan(1);
+      expect(Math.abs(car.yaw) / RAD_PER_DEG).toBeGreaterThan(1);
       expect(worst).toBeLessThan(0.6);
       expect(pulled(wheel, false).worst).toBeGreaterThan(0.95);
     }

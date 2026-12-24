@@ -3,9 +3,9 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
-import { G } from '../src/suspension/forces.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -89,7 +89,6 @@ describe('the corner on its rig', () => {
 
 describe('the lasers', () => {
   it('show the static camber and toe of the setup, and follow a change of it at once', () => {
-    const DEG = Math.PI / 180;
     const angles = (setup: Partial<ReturnType<typeof factorySetup>>): { camber: number; toe: number } => {
       const rc = resolveCorner(corner, { ...factorySetup(corner), ...setup });
       const model = new CornerModel(rc);
@@ -104,7 +103,7 @@ describe('the lasers', () => {
       const cos = (plumb[0]! * laser[0]! + plumb[1]! * laser[1]! + plumb[2]! * laser[2]!) / (Math.hypot(...plumb) * Math.hypot(...laser));
       model.dispose();
       // Toe-in turns the front of the left wheel inboard, to −x.
-      return { camber: Math.acos(Math.min(1, cos)) / DEG, toe: Math.atan2(-dx, dz) / DEG };
+      return { camber: Math.acos(Math.min(1, cos)) / RAD_PER_DEG, toe: Math.atan2(-dx, dz) / RAD_PER_DEG };
     };
     const set = angles({ camberDeg: -2, toeDeg: 0.4 });
     expect(set.camber).toBeCloseTo(2, 2);

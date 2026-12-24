@@ -6,9 +6,8 @@
 //   Crank pin of cylinder i sits at theta + pin_i. Piston i is at TDC when theta + pin_i = alpha_i.
 //   phi_i = theta - fire_i is the cylinder's own cycle position: phi = 0 is TDC at ignition.
 
+import { RAD_PER_DEG } from '../shared/units.ts';
 import type { EngineSpec, LayoutDef, ValveTiming } from './spec.ts';
-
-export const DEG = Math.PI / 180;
 
 export const mod = (a: number, m: number): number => ((a % m) + m) % m;
 
@@ -310,7 +309,7 @@ export function buildEngine(spec: EngineSpec): Engine {
 
 /** Distance from the crank centre to the wrist pin along the cylinder axis. */
 export function pistonPin(engine: Engine, cyl: Cylinder, theta: number): number {
-  const gamma = (theta + cyl.pin - cyl.alpha) * DEG;
+  const gamma = (theta + cyl.pin - cyl.alpha) * RAD_PER_DEG;
   const { r, l } = engine;
   const s = r * Math.sin(gamma);
   return r * Math.cos(gamma) + Math.sqrt(l * l - s * s);
@@ -318,7 +317,7 @@ export function pistonPin(engine: Engine, cyl: Cylinder, theta: number): number 
 
 /** Axial acceleration of the piston per unit omega^2, in the cylinder's own frame. */
 export function pistonAcceleration(engine: Engine, cyl: Cylinder, theta: number): number {
-  const gamma = (theta + cyl.pin - cyl.alpha) * DEG;
+  const gamma = (theta + cyl.pin - cyl.alpha) * RAD_PER_DEG;
   const { r, l } = engine;
   const lam = r / l;
   const s = Math.sin(gamma);
@@ -423,7 +422,7 @@ function inertia(engine: Engine, theta: number): { force: Complex; couple: Compl
   const couple = { re: 0, im: 0 };
   for (const cyl of engine.cylinders) {
     const a = pistonAcceleration(engine, cyl, theta);
-    const al = cyl.alpha * DEG;
+    const al = cyl.alpha * RAD_PER_DEG;
     // w = Fy + i Fx turns with +theta for anything rotating with the crank.
     const re = a * Math.cos(al);
     const im = a * Math.sin(al);

@@ -21,6 +21,7 @@ import { newK2Moment, sampleK2, type K2Record } from '../src/drive-layout/k2-rec
 import { driveYawNm } from '../src/drive-layout/overlay-frame.ts';
 import { leanBody } from '../src/scene/driveline/car-body.ts';
 import { onGround, TurnGround, WheelTrails } from '../src/scene/driveline/turn-ground.ts';
+import { DEG_PER_RAD } from '../src/shared/units.ts';
 import { answerText, cornerRace, cornerSteps, deviceText, gripText, yawOf, type CornerCompare, type CornerRace } from '../src/ui/drivetrains/layout/corner-race.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import { num, pct } from '../src/ui/drivetrains/words.ts';
@@ -31,7 +32,6 @@ const GT4 = 'porsche-718-cayman-gt4';
 const E30 = 'bmw-m3-e30';
 const CIVIC = 'civic-type-r-fk8';
 const STI = 'subaru-wrx-sti-va';
-const DEG = 180 / Math.PI;
 /** A few whole-car runs on a busy machine. */
 const RUNS = { timeout: 120_000 };
 
@@ -54,7 +54,7 @@ describe('the gas in a turn', () => {
     for (const id of [GT4, CIVIC, STI] as const) {
       const race = raceIn(id);
       const runs = Object.fromEntries(runsOf(race).map((r, k) => [race.lanes[k]!.drive, r]));
-      const change = Object.fromEntries(Object.entries(runs).map(([drive, r]) => [drive, understeerChange(r) * DEG]));
+      const change = Object.fromEntries(Object.entries(runs).map(([drive, r]) => [drive, understeerChange(r) * DEG_PER_RAD]));
       // The Cayman stands on semi-slicks, which the same gas moves less.
       expect(change.fwd!, id).toBeGreaterThan(id === GT4 ? 0.8 : 1);
       // The Cayman's rear tyres, with most of the car on them, hold the first second of full gas, and let go after it.
@@ -167,7 +167,7 @@ describe('the steps', () => {
         if (step.id === 'rwd') expect(text).toContain(id === GT4 ? 'вже стоїть боком' : 'закручує');
         if (step.id === 'fwd' || step.id === 'rwd') {
           const run = runs[race.lanes.findIndex((l) => l.drive === step.id)]!;
-          expect(text, step.id).toContain(`${num(Math.abs(understeerChange(run)) * DEG, 1)}°`);
+          expect(text, step.id).toContain(`${num(Math.abs(understeerChange(run)) * DEG_PER_RAD, 1)}°`);
         }
         if (step.id === 'grip') expect(text).toContain(`${pct(gripTaken(runs[0]!, GAS_S + ANSWER_S, tyreFor(race.records.car).set, 1))} %`);
         if (step.id === 'device') expect(text).toContain('у поворот');
@@ -251,7 +251,7 @@ describe('the picture', () => {
       place.at(sampleK2(r, GAS_S, m), out);
       expect(Math.abs(out.x)).toBeLessThan(1e-6);
       expect(Math.abs(out.y)).toBeLessThan(1);
-      expect(Math.abs(out.yaw) * DEG).toBeLessThan(8);
+      expect(Math.abs(out.yaw) * DEG_PER_RAD).toBeLessThan(8);
       // Its trail goes through the same points.
       const path = pathOf(r, place, 0, 0);
       const i = Math.round(GAS_S / r.sampleS);

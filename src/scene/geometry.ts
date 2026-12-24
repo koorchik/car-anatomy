@@ -2,9 +2,9 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DEG } from '../engine/kinematics.ts';
+import { RAD_PER_DEG, SCENE_PER_MM } from '../shared/units.ts';
 
-export const MM = 0.01;
+export const MM = SCENE_PER_MM;
 
 export const merge = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry => {
   // mergeGeometries requires matching attributes, so drop what we never use and un-index everything.
@@ -124,7 +124,7 @@ export function rodGeometry(length: number, bigR: number, smallR: number, pinR: 
 const webGeometry = (r: number, pinR: number, mainR: number, cwR: number, width: number): THREE.BufferGeometry => {
   const s = new THREE.Shape();
   const lobe = pinR * 1.28;
-  const cwSpan = 62 * DEG;
+  const cwSpan = 62 * RAD_PER_DEG;
   const base = -Math.PI / 2;
   s.moveTo(-lobe, r);
   s.absarc(0, r, lobe, Math.PI, 0, true);
@@ -149,7 +149,7 @@ export function crankGeometry(throws: ThrowDef[], r: number, pinR: number, mainR
   const parts: THREE.BufferGeometry[] = [zCylinder(mainR, zMax - zMin, 36, 0, 0, (zMax + zMin) / 2)];
   const web = webGeometry(r, pinR, mainR, cwR, webWidth);
   for (const t of throws) {
-    const a = t.angle * DEG;
+    const a = t.angle * RAD_PER_DEG;
     parts.push(zCylinder(pinR, t.length + webWidth * 0.5, 28, r * Math.sin(a), r * Math.cos(a), t.z));
     for (const side of [-1, 1]) {
       const w = web.clone();
@@ -197,7 +197,7 @@ const lobeShape = (baseR: number, lift: number, halfSpanCamDeg: number): THREE.S
   const steps = 80;
   for (let i = 0; i <= steps; i++) {
     const a = (i / steps) * Math.PI * 2;
-    const fromNose = Math.abs(((a / DEG + 180) % 360) - 180);
+    const fromNose = Math.abs(((a / RAD_PER_DEG + 180) % 360) - 180);
     let rad = baseR;
     if (fromNose < halfSpanCamDeg) {
       const c = Math.cos((Math.PI / 2) * (fromNose / halfSpanCamDeg));
@@ -360,8 +360,8 @@ export const tubeAlong = (points: THREE.Vector3[], radius: number, tubular = 48,
 
 /** Block cross-section built from the banks, with a valley between them where there is room. */
 export function blockSection(banks: Array<{ alpha: number; halfWidth: number }>, deck: number, crankcaseR: number): THREE.Shape {
-  const dir = (deg: number): THREE.Vector2 => new THREE.Vector2(Math.sin(deg * DEG), Math.cos(deg * DEG));
-  const perp = (deg: number): THREE.Vector2 => new THREE.Vector2(Math.cos(deg * DEG), -Math.sin(deg * DEG));
+  const dir = (deg: number): THREE.Vector2 => new THREE.Vector2(Math.sin(deg * RAD_PER_DEG), Math.cos(deg * RAD_PER_DEG));
+  const perp = (deg: number): THREE.Vector2 => new THREE.Vector2(Math.cos(deg * RAD_PER_DEG), -Math.sin(deg * RAD_PER_DEG));
   const sorted = [...banks].sort((a, b) => a.alpha - b.alpha);
   const pts: THREE.Vector2[] = [];
   const count = sorted.length;
@@ -396,8 +396,8 @@ export function blockSection(banks: Array<{ alpha: number; halfWidth: number }>,
       }
     } else {
       // Round crankcase bottom between the banks.
-      const startAngle = b.alpha + (Math.asin(Math.min(0.95, b.halfWidth / crankcaseR)) / DEG);
-      const endAngle = (i === count - 1 ? next.alpha + 360 : next.alpha) - (Math.asin(Math.min(0.95, next.halfWidth / crankcaseR)) / DEG);
+      const startAngle = b.alpha + (Math.asin(Math.min(0.95, b.halfWidth / crankcaseR)) / RAD_PER_DEG);
+      const endAngle = (i === count - 1 ? next.alpha + 360 : next.alpha) - (Math.asin(Math.min(0.95, next.halfWidth / crankcaseR)) / RAD_PER_DEG);
       const start = a.clone().multiplyScalar(Math.sqrt(Math.max(0, crankcaseR * crankcaseR - b.halfWidth * b.halfWidth))).addScaledVector(p, b.halfWidth);
       pts.push(start);
       const n = 16;

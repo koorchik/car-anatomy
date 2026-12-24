@@ -8,6 +8,7 @@
 import '@fontsource/fira-sans/400.css';
 import '@fontsource/fira-sans/500.css';
 import '@fontsource/fira-sans/600.css';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 import './models.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -38,7 +39,6 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getEl
 const params = new URLSearchParams(location.search);
 const flag = (key: string): boolean => params.get(key) === '1';
 
-const DEG = Math.PI / 180;
 /** How much of the free area the model's bounding sphere fills, as Stage.fitScale. */
 const FIT = 0.8;
 const HOME: [number, number, number] = [0.82, 0.42, 0.92];
@@ -235,7 +235,7 @@ function fitBox(root: THREE.Object3D): THREE.Box3 {
 let fitted = { center: new THREE.Vector3(), radius: 1, distance: 5 };
 
 function fitDistance(radius: number): number {
-  const vFov = camera.fov * DEG;
+  const vFov = camera.fov * RAD_PER_DEG;
   const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
   return Math.max(radius / Math.sin(vFov / 2), radius / Math.sin(hFov / 2)) * FIT;
 }
@@ -333,7 +333,7 @@ let shownScale = 0;
 /** The site's ruler: the length of a round number of centimetres at the depth of the target. */
 function updateScaleBar(): void {
   const distance = camera.position.distanceTo(controls.target);
-  const perCm = height / (2 * distance * Math.tan((camera.fov * DEG) / 2)) / 10;
+  const perCm = height / (2 * distance * Math.tan((camera.fov * RAD_PER_DEG) / 2)) / 10;
   if (Math.abs(perCm - shownScale) < 0.02) return;
   shownScale = perCm;
   const cm = SCALE_STEPS_CM.filter((v) => v * perCm <= 150).pop() ?? SCALE_STEPS_CM[0]!;

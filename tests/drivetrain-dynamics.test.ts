@@ -30,7 +30,7 @@ import { stubTorque } from '../src/drivetrain/engine-stub.ts';
 import { DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, lockOfTbr, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
 import { dynamicRun, inputForForce, setRolling } from '../src/drivetrain/runs.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { G, RAD_PER_DEG, RAD_S_PER_RPM, RPM_PER_RAD_S } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -417,14 +417,13 @@ describe('elements', () => {
 // The car (stage K2b): the BMW M3 E30's drivetrain on the longitudinal chassis, the engine on the stub.
 
 const H = 1 / 3000;
-const RAD = Math.PI / 30;
 const chassisOf = (veh: VehicleStep) => veh.chassis as LongitudinalChassis;
 
 /** The car at rest in first with the engine held at `rpm` and the clutch open. */
 function heldEngine(cd: CarDrive, rpm: number): VehicleStep {
   const veh = carVehicle(cd);
   const s = veh.solver;
-  const w = rpm * RAD;
+  const w = rpm * RAD_S_PER_RPM;
   s.drive[memberIndex(s.core, CRANK)] = w;
   s.core.coords.forEach((id, k) => {
     if (id === CRANK || id === DISC) s.phiDot[k] = w;
@@ -464,7 +463,7 @@ describe('3. launch energy', () => {
 
   it('the clutch locks within the run, with the car moving at the speed first gear gives 2000 rpm', () => {
     expect(s.state[clutch]).toBe(LOCKED);
-    expect(ch.v).toBeGreaterThan(0.95 * ((2000 * RAD) / (stateByName(cd.box, '1').ratio! * cd.axle.ratio)) * cd.radius[RL]!);
+    expect(ch.v).toBeGreaterThan(0.95 * ((2000 * RAD_S_PER_RPM) / (stateByName(cd.box, '1').ratio! * cd.axle.ratio)) * cd.radius[RL]!);
   });
 
   it('dissipates in the clutch the energy given to the car plus the work of the resistances while it slipped, to 2 %', () => {
@@ -473,12 +472,12 @@ describe('3. launch energy', () => {
   });
 
   it('balances exactly: what the engine passed through the clutch went into the slip, the car and the resistances', () => {
-    expect(Math.abs((2000 * RAD * impulse) / (s.energy[clutch]! + behind + resist) - 1)).toBeLessThan(0.002);
+    expect(Math.abs((2000 * RAD_S_PER_RPM * impulse) / (s.energy[clutch]! + behind + resist) - 1)).toBeLessThan(0.002);
   });
 
   it('dissipates at least the body\'s kinetic energy at the synchronous speed (research §15.3: 14.8 kJ for the KAIST car)', () => {
     // The car alone at the speed first gear gives 2000 rpm; the turning parts and the resistances only add to it.
-    const vSync = ((2000 * RAD) / (stateByName(cd.box, '1').ratio! * cd.axle.ratio)) * cd.radius[RL]!;
+    const vSync = ((2000 * RAD_S_PER_RPM) / (stateByName(cd.box, '1').ratio! * cd.axle.ratio)) * cd.radius[RL]!;
     expect(s.energy[clutch]!).toBeGreaterThan(0.5 * ch.spec.roadLoad.massKg * vSync ** 2);
   });
 });
@@ -487,7 +486,7 @@ describe('4. shunt', () => {
   /** Frequency of the halfshaft torque's swing after a step from 500 to 1500 N at the wheels, at 3000 rpm. */
   function shuntHz(cd: CarDrive, gear: string): { sim: number; linear: number } {
     const g = cd.gears.find((x) => x.name === gear)!;
-    const w = 3000 * RAD;
+    const w = 3000 * RAD_S_PER_RPM;
     const v = (w / (g.ratio * cd.axle.ratio)) * cd.radius[RL]!;
     const veh = carVehicle(cd);
     const s = veh.solver;
@@ -1102,24 +1101,23 @@ describe('16. state hand-over', () => {
 });
 
 describe('17. Cardan joints', () => {
-  const DEG = Math.PI / 180;
   const turn = Array.from({ length: 720 }, (_, i) => (i * 2 * Math.PI) / 720);
 
   it.each([3, 10, 30])('one joint at %i°: the 3D geometry gives ω₂/ω₁ = cos β/(1 − sin²β·cos²θ) to 1e-9, 1 on average over a turn', (deg) => {
-    const beta = deg * DEG;
+    const beta = deg * RAD_PER_DEG;
     for (const t of turn) expect(Math.abs(singleJoint(t, beta).omega - cardanRatio(t, beta))).toBeLessThan(1e-9);
     const mean = turn.reduce((s, t) => s + singleJoint(t, beta).omega, 0) / turn.length;
     expect(Math.abs(mean - 1)).toBeLessThan(1e-9);
   });
 
   it.each([3, 10, 30])('two joints at %i° with the intermediate yokes in one plane turn the output evenly to 1e-9', (deg) => {
-    for (const t of turn) expect(Math.abs(twoJoints(t, deg * DEG, 0) - 1)).toBeLessThan(1e-9);
+    for (const t of turn) expect(Math.abs(twoJoints(t, deg * RAD_PER_DEG, 0) - 1)).toBeLessThan(1e-9);
   });
 
   // Stage K6b: the kinematics the 3D turns its shafts by (propshaft-pose.ts), which the bench and the axle draw.
   const unwrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
   it.each([3, 10, 30])('the bench as drawn, one joint at %i°: its output shaft turns at cos β/(1 − sin²β·cos²θ), by its speed to 1e-9 and by its angle to 1e-6', (deg) => {
-    const beta = deg * DEG;
+    const beta = deg * RAD_PER_DEG;
     const h = 1e-5;
     for (const t of turn) {
       expect(Math.abs(benchPose(beta, 1, 0, t).speeds[1]! - cardanRatio(t, beta))).toBeLessThan(1e-9);
@@ -1129,7 +1127,7 @@ describe('17. Cardan joints', () => {
   });
 
   it('the bench as drawn, two joints at 30° in phase: the output\'s angle keeps the input\'s to 1e-9; at 90° it swings twice one joint\'s', () => {
-    const beta = 30 * DEG;
+    const beta = 30 * RAD_PER_DEG;
     const lead = unwrap(benchPose(beta, 2, 0, 0).angles[2]!);
     for (const t of turn) expect(Math.abs(unwrap(benchPose(beta, 2, 0, t).angles[2]! - t - lead))).toBeLessThan(1e-9);
     const range = (f: (t: number) => number) => Math.max(...turn.map(f)) - Math.min(...turn.map(f));
@@ -1143,8 +1141,8 @@ describe('17. Cardan joints', () => {
     const [a, b] = layout.angles;
     expect(Math.abs(a - b)).toBeLessThan(1e-9);
     // A few degrees, as a propshaft runs [the points are estimates]: a tenth of a per cent of unevenness or so.
-    expect(a / DEG).toBeGreaterThan(1);
-    expect(a / DEG).toBeLessThan(6);
+    expect(a / RAD_PER_DEG).toBeGreaterThan(1);
+    expect(a / RAD_PER_DEG).toBeLessThan(6);
     for (const t of turn) expect(Math.abs(propshaftPose(layout, t).speeds[2] - 1)).toBeLessThan(1e-9);
     const swing = Math.max(...turn.map((t) => propshaftPose(layout, t).speeds[1])) - Math.min(...turn.map((t) => propshaftPose(layout, t).speeds[1]));
     expect(swing).toBeCloseTo(1 / Math.cos(a) - Math.cos(a), 8);
@@ -1152,8 +1150,8 @@ describe('17. Cardan joints', () => {
 
   it('turning the intermediate yokes by 90° doubles the unevenness instead (10°: to 1 %)', () => {
     const range = (f: (t: number) => number) => Math.max(...turn.map(f)) - Math.min(...turn.map(f));
-    const one = range((t) => singleJoint(t, 10 * DEG).omega);
-    expect(Math.abs(range((t) => twoJoints(t, 10 * DEG, Math.PI / 2)) / one - 2)).toBeLessThan(0.02);
+    const one = range((t) => singleJoint(t, 10 * RAD_PER_DEG).omega);
+    expect(Math.abs(range((t) => twoJoints(t, 10 * RAD_PER_DEG, Math.PI / 2)) / one - 2)).toBeLessThan(0.02);
   });
 });
 
@@ -1161,7 +1159,6 @@ describe('17. Cardan joints', () => {
 describe('11. the Prius power-split hybrid', () => {
   const pd = buildPowerSplitDrive('toyota-prius-xw30');
   const k = pd.kin;
-  const RPM_ = 30 / Math.PI;
 
   it('keeps 30·ω_MG1 + 78·ω_ring = 108·ω_engine on every step of a floored start, and never passes a motor\'s or the battery\'s limits', () => {
     const b = pd.hybrid.battery;
@@ -1205,7 +1202,7 @@ describe('11. the Prius power-split hybrid', () => {
   it('splits the engine torque 72/28: MG1 holds 30/108 of what the car takes from the crank, the ring gets the rest', () => {
     const r = hybridRig(pd);
     const c = r.load.control;
-    c.holdOmega = 2500 / RPM_;
+    c.holdOmega = 2500 / RPM_PER_RAD_S;
     c.holdShare = 0.6;
     c.pedal = 0.3;
     runRig(r, 8);

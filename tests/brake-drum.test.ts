@@ -7,6 +7,7 @@ import {
 import type { ShoeLayout, Shoes } from '../src/brakes/spec.ts';
 import { Deg, M, N, Rad } from '../src/brakes/units.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
+import { G } from '../src/shared/units.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
 
 const shoes = (layout: ShoeLayout): Shoes => ({
@@ -143,7 +144,6 @@ describe('the lining pressure the scene draws', () => {
 });
 
 describe('the parking brake', () => {
-  const G = 9.81;
   /** FMVSS 135, S7.12: the car stands on 20 % either way with no more than 400 N on the lever. */
   const grade = Math.sin(Math.atan(0.2));
   it.each([

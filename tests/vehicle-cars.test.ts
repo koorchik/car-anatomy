@@ -20,6 +20,8 @@ import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, testTrack } from '../src/lubrication/scenario.ts';
 import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
+import { G } from '../src/shared/units.ts';
+import { M_PER_IN } from '../src/shared/units.ts';
 import {
   bodyOf,
   carFrameToCg,
@@ -58,7 +60,7 @@ import { aeroDragN, nonEpaRule, roadLoadCoeffs, roadLoadN, roadLoadRule } from '
 import { ROAD_LOAD_TRIM } from '../src/vehicle/road-load-trim.ts';
 import { buildTrack, TEST_CIRCUIT, TEST_SECTORS } from '../src/vehicle/track.ts';
 import { outerDiameterM, parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
-import { dragForce, G, TYRES, type EngineMount, type VehicleSpec } from '../src/vehicle/vehicle.ts';
+import { dragForce, TYRES, type EngineMount, type VehicleSpec } from '../src/vehicle/vehicle.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
@@ -765,16 +767,15 @@ describe("the four-wheel drives' outside sizes (stage V4a)", () => {
 describe('the WRX STI with its four-wheel drive (stage C8b)', () => {
   const car = CARS['subaru-wrx-sti-va'];
   const awd = awdCarById('subaru-wrx-sti-va')!;
-  const IN = 0.0254;
 
   it("takes its sizes and its axles from Subaru's 2015 specifications", () => {
     const d = car.dimensions!;
     // 180.9 × 70.7 × 58.1 in, 4.9 in of road clearance, 104.3 in of wheelbase; the overhangs share the rest.
-    expect(d.lengthM).toBeCloseTo(180.9 * IN, 3);
-    expect(d.widthM).toBeCloseTo(70.7 * IN, 3);
-    expect(d.heightM).toBeCloseTo(58.1 * IN, 3);
-    expect(d.groundClearanceM).toBeCloseTo(4.9 * IN, 3);
-    expect(car.body.wheelbaseM).toBeCloseTo(104.3 * IN, 2);
+    expect(d.lengthM).toBeCloseTo(180.9 * M_PER_IN, 3);
+    expect(d.widthM).toBeCloseTo(70.7 * M_PER_IN, 3);
+    expect(d.heightM).toBeCloseTo(58.1 * M_PER_IN, 3);
+    expect(d.groundClearanceM).toBeCloseTo(4.9 * M_PER_IN, 3);
+    expect(car.body.wheelbaseM).toBeCloseTo(104.3 * M_PER_IN, 2);
     expect(d.frontOverhangM + car.body.wheelbaseM + d.rearOverhangM).toBeCloseTo(d.lengthM, 9);
     for (const path of ['dimensions.lengthM', 'dimensions.widthM', 'dimensions.heightM', 'dimensions.groundClearanceM']) expect(car.unverified).not.toContain(path);
     expect(car.suspension).toEqual({ front: 'macpherson', rear: 'double-wishbone' });

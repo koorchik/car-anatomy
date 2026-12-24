@@ -15,12 +15,13 @@
 
 import * as THREE from 'three';
 import type { N } from '../../brakes/units.ts';
+import { SCENE_PER_M } from '../../shared/units.ts';
 import { arrowHeadGeometry, Arrows, arrowShaftGeometry, overlayMaterial } from '../arrows.ts';
 import { castBumpTexture, glassMaterial } from '../materials.ts';
 import { markDamaged, tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT, OVERLAY_WHITE, SHOE_FORCE } from '../palette.ts';
 import {
-  adjusterGeometry, axialOf, casingGeometry, cylinderGeometry, drumPort, holdDownGeometry, housingGeometry, leverGeometry, leverPlace, liningGeometry, M_TO_SCENE,
+  adjusterGeometry, axialOf, casingGeometry, cylinderGeometry, drumPort, holdDownGeometry, housingGeometry, leverGeometry, leverPlace, liningGeometry,
   pistonGeometry, plateGeometry, returnSpringGeometry, shoeGeometry, supportGeometry, trackGeometry, unitRodGeometry, type DrumAxial,
 } from './drum-geometry.ts';
 import { brakeMaterial, type BrakeLook } from './heat-material.ts';
@@ -29,7 +30,7 @@ import type { PartDictionary } from '../parts-registry.ts';
 import { drumParts } from './drum-parts.ts';
 import type { PartKey } from '../part-keys.ts';
 
-const S = M_TO_SCENE;
+const S = SCENE_PER_M;
 
 export interface DrumFrame {
   /** Angle of the drum, rad, growing as the car goes forwards. */

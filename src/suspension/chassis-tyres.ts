@@ -1,10 +1,10 @@
 // The tyres a chassis rides on (src/vehicle/car-tyre.ts), front and rear, by the sizes its axles name. One place, so the
 // designer's estimate, the free car, the prescribed forces and the steering all take the same pair. No DOM, no text.
 
+import { G } from '../shared/units.ts';
 import type { ChassisAxleSpec, ChassisSpec } from './spec.ts';
 import { refit, type Refit } from '../tyres/refit.ts';
 import { carTyres, type AxleSizes, type AxleTyres } from '../vehicle/car-tyre.ts';
-import { G } from '../vehicle/constants.ts';
 import { verticalStiffness, type TyreVertical } from '../vehicle/tyre-data.ts';
 import { sizedVertical } from '../vehicle/tyre-rating.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { finiteNumber, oneOf, quantityIn, quantityInText } from '../src/shared/parse.ts';
 import {
   absoluteToGauge, BarAbsolute, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius, celsiusToKelvin, CrankDegrees, CrankRadPerS, CrankRpm,
-  crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, hpToKw, KelvinAbsolute,
+  crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, HP_PER_KW, hpToKw, KelvinAbsolute,
+  KG_PER_LB, KGF_N, KMH_PER_MPH, KMH_PER_MPS, KW_PER_HP, M_PER_FT, M_PER_IN, M_PER_SCENE, MPS_PER_MPH, N_PER_LBF, PA_PER_ATM, SCENE_PER_M, SCENE_PER_MM,
   KelvinDifference, kelvinToCelsius, Kilograms, Kilopascals, Kilowatts, KmPerH, kmhToMps, kpaToBar, kwToHp, kwToW, Litres, LitresPerMin, MetresPerS, MetresPerS2,
   MetricHp, Metres, Milliseconds, Millimetres, mm2ToM2, mmToM, mmToScene, mps2ToGravities, mpsToKmh, msToS, mToMm, Newtons, NewtonMetres, NewtonsPerMetre,
   NewtonsPerMm, nPerMmToNPerM, nPerMToNPerMm, Pascals, paToBar, perMinToPerS, perSToPerMin, RAD_PER_DEG, RAD_S_PER_RPM, Radians, radToDeg, radSToRpm, RadPerS,
@@ -212,7 +213,7 @@ describe('units', () => {
 
   it('take a metric horsepower, 75 kgf·m/s', () => {
     // The site's rounding of the figure is good to two parts in a million.
-    const kw = (75 * 9.80665) / 1000;
+    const kw = (75 * KGF_N) / 1000;
     expect(Math.abs(kwToHp(Kilowatts(kw)) - 1)).toBeLessThan(2e-6);
     expect(hpToKw(MetricHp(100))).toBeCloseTo(73.55, 3);
     // Not the imperial one, 745.7 W.
@@ -240,6 +241,19 @@ describe('units', () => {
     expect(Math.PI * DEG_PER_RAD).toBe(180);
     expect(60 * RAD_S_PER_RPM).toBeCloseTo(2 * Math.PI, 12);
     expect(2 * Math.PI * RPM_PER_RAD_S).toBeCloseTo(60, 12);
+    expect(100 * KMH_PER_MPS).toBe(360);
+    expect(60 * KMH_PER_MPH).toBeCloseTo(96.56, 2);
+    expect(MPS_PER_MPH * KMH_PER_MPS).toBeCloseTo(KMH_PER_MPH, 12);
+    expect(KG_PER_LB * KGF_N).toBeCloseTo(N_PER_LBF, 6);
+    expect((75 * KGF_N) / 1000).toBeCloseTo(KW_PER_HP, 12);
+    expect(Math.abs(KW_PER_HP * HP_PER_KW - 1)).toBeLessThan(2e-6);
+    // A foot is 12 inches and a mile 5280 feet.
+    expect(12 * M_PER_IN).toBeCloseTo(M_PER_FT, 12);
+    expect((5280 * M_PER_FT) / 1000).toBeCloseTo(KMH_PER_MPH, 12);
+    expect(SCENE_PER_M * M_PER_SCENE).toBe(1);
+    expect(1000 * SCENE_PER_MM).toBe(SCENE_PER_M);
+    // Torricelli: 760 mm of mercury, 13 595.1 kg/m³.
+    expect(13595.1 * KGF_N * 0.76).toBeCloseTo(PA_PER_ATM, -1);
   });
 
   it('have one type for each unit of the list, and one maker under the name of its type', () => {

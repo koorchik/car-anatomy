@@ -24,6 +24,7 @@ import { brakeControlSpec, edlOnAxle } from '../src/drivetrain/control/brakes.ts
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { DEG_PER_RAD } from '../src/shared/units.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 import type { VehicleLoad, VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
@@ -34,7 +35,6 @@ import type { BodyCarId } from '../src/data/ids.ts';
 const GT4 = 'porsche-718-cayman-gt4';
 const E30 = 'bmw-m3-e30';
 const CARS = [GT4, E30] as const;
-const DEG = 180 / Math.PI;
 const DT = 1 / 1000;
 const RUNS_MS = 60_000;
 /** The left wheels on ice, the right ones on a dry road. */
@@ -75,7 +75,7 @@ describe('a start on a road that is slippery all over', () => {
     expect(slip(spun)).toBeGreaterThan(50 * peak);
     expect(atEnd(held).x / atEnd(spun).x).toBeGreaterThan(1.03);
     expect(atEnd(held).v / atEnd(spun).v).toBeGreaterThan(1.05);
-    expect(Math.abs(atEnd(held).beta)).toBeLessThan(1 / DEG);
+    expect(Math.abs(atEnd(held).beta)).toBeLessThan(1 / DEG_PER_RAD);
   }, RUNS_MS);
 
   it.each(CARS)('%s: on snow and wet it gets further too, and on a dry road loses nothing', (car) => {
@@ -207,12 +207,12 @@ describe('the gas floored in a wet bend', () => {
     expect(held!.spun).toBe(false);
     const t = k2Duration(without!);
     const from = at(without!, TRACTION_BEND.step!.atS).yaw;
-    const turned = (r: K2Record): number => (at(r, t).yaw - from) * DEG;
+    const turned = (r: K2Record): number => (at(r, t).yaw - from) * DEG_PER_RAD;
     expect(turned(without!)).toBeGreaterThan(turned(held!) + 20);
     const nose = (r: K2Record): number => {
       const m = newK2Moment();
       let most = 0;
-      for (let s = 0; s <= k2Duration(r); s += r.sampleS) most = Math.max(most, Math.abs(sampleK2(r, s, m).beta) * DEG);
+      for (let s = 0; s <= k2Duration(r); s += r.sampleS) most = Math.max(most, Math.abs(sampleK2(r, s, m).beta) * DEG_PER_RAD);
       return most;
     };
     expect(nose(held!)).toBeLessThan(10);
@@ -225,7 +225,7 @@ describe('the gas floored in a wet bend', () => {
       const r = new K2Run(carOnBrakes(STI, brakesOf(GT4)!.spec, traction), { ...TRACTION_BEND, surfaceMu: [mu, mu, mu, mu] }).finish();
       const m = newK2Moment();
       let nose = 0;
-      for (let s = 0; s <= k2Duration(r); s += r.sampleS) nose = Math.max(nose, Math.abs(sampleK2(r, s, m).beta) * DEG);
+      for (let s = 0; s <= k2Duration(r); s += r.sampleS) nose = Math.max(nose, Math.abs(sampleK2(r, s, m).beta) * DEG_PER_RAD);
       return { spun: r.spun, nose };
     };
     for (const mu of [0.55, 0.6, 0.65]) {

@@ -8,9 +8,9 @@
 // computes it ahead in portions (advance), like the shaker's points; portions give the numbers of one go.
 // Pure: no DOM, no text.
 
+import { G } from '../shared/units.ts';
 import { comfortBands, RideMeter, type ComfortBand, type RideResult } from './comfort.ts';
 import { lineariseQuarter, roughRoadEstimate, type QuarterLinear, type RoughRoadEstimate } from './evaluate.ts';
-import { G } from './forces.ts';
 import { QUARTER_STEP_S, QuarterSim } from './quarter.ts';
 import { Iso8608Road, RoadBuffer, type RoadClass } from './road.ts';
 import { resolveCorner, type CornerSetup, type ResolvedCorner } from './setup.ts';

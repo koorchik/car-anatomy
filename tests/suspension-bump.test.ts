@@ -1,11 +1,11 @@
 // The bump scene's run (src/suspension/bump.ts): what the «Перешкода» page plays back and the numbers it prints.
 
 import { describe, expect, it } from 'vitest';
+import { G } from '../src/shared/units.ts';
 import {
   BUMP_DEFAULT, BUMP_PUNCH, clampScene, newBumpSample, OBSTACLE_IDS, resolveBumpCorner, runBump, sampleTrace, traceSeconds,
   WHEEL_UNSPRUNG_KG, type BumpScene,
 } from '../src/suspension/bump.ts';
-import { G } from '../src/suspension/forces.ts';
 import { QuarterSim } from '../src/suspension/quarter.ts';
 import { RoadBuffer, EventRoad } from '../src/suspension/road.ts';
 import { factorySetup, type CornerSetup } from '../src/suspension/setup.ts';

@@ -11,10 +11,10 @@ import { AJ133, AJ133_FIRED, DIESEL, F1A, PART_THROTTLE, PETROL } from '../src/c
 import { OUTSIDE_AIR } from '../src/engine/cylinder-of.ts';
 import { liveTiming, restingState, ruleSchedule, type VariableValves } from '../src/engine/valve-control.ts';
 import type { KelvinAbsolute, MetresPerS } from '../src/shared/units.ts';
+import { PA_PER_ATM } from '../src/shared/units.ts';
 
 /** CODATA (NIST). */
 const R = 8.314462618;
-const ATM = 101325;
 /** Of nitrogen and oxygen, NIST-JANAF: K, then H − H(298.15 K), kJ/mol. */
 const N2_O2 = [[400, 2.971, 3.025], [500, 5.911, 6.084], [700, 11.937, 12.499], [900, 18.223, 19.241], [1100, 24.76, 26.212], [1300, 31.503, 33.344]] as const;
 
@@ -23,7 +23,7 @@ describe('the flame and its gas', () => {
     const conway = (phi: number, t: number, atm: number, f: number): number =>
       (33.72 - 110.82 * (phi - 1.13) ** 2) * (t / 298) ** (2.18 - 0.8 * (phi - 1)) * atm ** (-0.16 + 0.22 * (phi - 1)) * (1 - 2.1 * f);
     for (const [phi, t, atm, f] of [[1, 298, 1, 0], [1.13, 298, 1, 0], [0.9, 700, 15, 0.05], [1.25, 800, 30, 0.1]] as const) {
-      expect(laminarSpeed(1 / phi, t, atm * ATM, f) * 100, `φ ${phi}, ${t} K, ${atm} atm`).toBeCloseTo(conway(phi, t, atm, f), 9);
+      expect(laminarSpeed(1 / phi, t, atm * PA_PER_ATM, f) * 100, `φ ${phi}, ${t} K, ${atm} atm`).toBeCloseTo(conway(phi, t, atm, f), 9);
     }
   });
 
@@ -52,7 +52,7 @@ describe('the flame and its gas', () => {
   it('dissociates by the constants of formation of CO and CO2 of NIST-JANAF', () => {
     // log Kf of CO (table C-093) and of CO2 (C-095).
     for (const [t, co, co2] of [[2000, 7.47, 10.351], [2500, 6.84, 8.275], [3000, 6.404, 6.886]] as const) {
-      const p = 40 * ATM;
+      const p = 40 * PA_PER_ATM;
       const m = burntMakeup(1, 1 / 14.6, burntGas(1).r);
       const y = tiedHeat(m, t, p, newTiedHeat()).heat / 283e3;
       const k = (y * Math.sqrt((y / 2) * m.molarKg * 40)) / (m.co2 - y) / DISSOCIATION;
@@ -88,7 +88,7 @@ describe('what the cycle was held against', () => {
   });
 
   it('counts the outside air as a gas of 101.3 kPa and 298 K', () => {
-    expect(OUTSIDE_AIR / ((ATM * 0.02897) / (R * 298))).toBeCloseTo(1, 3);
+    expect(OUTSIDE_AIR / ((PA_PER_ATM * 0.02897) / (R * 298))).toBeCloseTo(1, 3);
   });
 });
 

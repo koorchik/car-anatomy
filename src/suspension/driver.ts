@@ -15,7 +15,7 @@
 // The driver's parameters are part of the scenario (look-ahead time, its least distance, the steer rate, the gains)
 // and are the same for every car it drives. No DOM, nothing allocated per step.
 
-import { G } from './forces.ts';
+import { G } from '../shared/units.ts';
 
 export interface DriverParams {
   /** Look-ahead as time at the present speed, s, and its least distance, m. */

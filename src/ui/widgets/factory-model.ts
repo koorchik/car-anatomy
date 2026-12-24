@@ -10,6 +10,7 @@
 import { publishedFigures, reasonOf, type FigureId, type PublishedFigure, type ReasonId } from '../../data/published-figures.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { KMH_PER_MPH } from '../../shared/units.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { SITE_FIGURES } from './site-figures.ts';
@@ -38,14 +39,12 @@ const REASONS: Record<ReasonId, () => string> = {
   close: () => t('Модель сходиться з опублікованим.'),
 };
 
-const MPH = 1.609344;
-
 /** What the figure is. A stop names the speed it is from, in miles too where the test was run in them. */
 export function figureName(p: Pick<PublishedFigure, 'figure' | 'fromKmh'>): string {
   if (p.figure === 'zeroTo100') return t('Розгін 0–100 км/год');
   if (p.figure === 'vmax') return t('Максимальна швидкість');
   const from = p.fromKmh!;
-  return Number.isInteger(from) ? t('Гальмівний шлях {from}–0 км/год', { from: num(from, 0) }) : t('Гальмівний шлях {from}–0 км/год ({mph} миль/год)', { from: num(from, 0), mph: num(from / MPH, 0) });
+  return Number.isInteger(from) ? t('Гальмівний шлях {from}–0 км/год', { from: num(from, 0) }) : t('Гальмівний шлях {from}–0 км/год ({mph} миль/год)', { from: num(from, 0), mph: num(from / KMH_PER_MPH, 0) });
 }
 
 /** A figure with its unit, in the digits every page gives it. */

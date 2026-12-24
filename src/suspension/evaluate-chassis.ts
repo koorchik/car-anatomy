@@ -20,6 +20,7 @@
 // the road load of the car on top; the brake balance says which axle gets there first. Each figure says what it leaves
 // out where it is defined.
 
+import { G, RAD_PER_DEG } from '../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec, ChassisSpec, DamperKind, SolidAxleLinkage, SwayBarSpec, TwistBeamLinkage } from './spec.ts';
 import { buildChassis, type Chassis } from './chassis.ts';
 import { ChassisAxle, newWheelSample } from './chassis-axle.ts';
@@ -32,7 +33,7 @@ import { COMPLIANCE_ILLUSTRATIVE } from './free-car.ts';
 import { ALL_TURN_TERMS, linearSlope, understeerAngle, type TurnCar, type TurnTerms } from './steady-turn.ts';
 import { antiGeometry, type AntiGeometry } from './anti.ts';
 import { chassisTyres } from './chassis-tyres.ts';
-import { G, gasSpringRate, levelGasSpring, springForce } from './forces.ts';
+import { gasSpringRate, levelGasSpring, springForce } from './forces.ts';
 import { ADAPTIVE_SCALES, controlledLinear } from './damper-control.ts';
 import {
   EVALUATE_ROADS, invariantPoints, quarterGains, quarterModes, roughRoadEstimate, newQuarterGains, type InvariantPoints,
@@ -295,9 +296,8 @@ function cornerProbe(spec: AxleSpec<AnyAxleLinkage>): AxleProbe {
 }
 
 function jointShare(cvInner: number, cvOuter: number, plunge: number, shaft: NonNullable<AxleSpec['halfshaft']>): number {
-  const DEG = Math.PI / 180;
-  const inner = Math.abs(cvInner) / (shaft.innerMaxDeg * DEG);
-  const outer = shaft.outerMaxDeg > 0 ? Math.abs(cvOuter) / (shaft.outerMaxDeg * DEG) : 0;
+  const inner = Math.abs(cvInner) / (shaft.innerMaxDeg * RAD_PER_DEG);
+  const outer = shaft.outerMaxDeg > 0 ? Math.abs(cvOuter) / (shaft.outerMaxDeg * RAD_PER_DEG) : 0;
   const [pull, push] = shaft.plungeM;
   const axial = plunge >= 0 ? (push > 0 ? plunge / push : 0) : pull < 0 ? plunge / pull : 0;
   return Math.max(inner, outer, axial);

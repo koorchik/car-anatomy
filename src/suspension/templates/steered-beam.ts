@@ -7,11 +7,10 @@
 // at design like the rod and has its body end on the same side, so in heave both swing on the same arc and the wheels do
 // not steer. `dragLinkDeg` tilts it in the front view about its knuckle end, positive with the pitman end higher.
 
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { AxleSpec, SolidAxleLinkage, Vec3 } from '../spec.ts';
 import type { SteeredBeamSpec } from '../steering.ts';
 import { dist, mirrorY } from '../vec.ts';
-
-const DEG = Math.PI / 180;
 
 /** Typical steered axle, estimates: kingpin inclination and caster, scrub radius at the road, kingpin ball joints
  *  above and below the hub, steering arm behind the kingpin and its height relative to the hub, the drag link's end
@@ -48,8 +47,8 @@ export function steeredBeam(spec: AxleSpec<SolidAxleLinkage>, intent: SteeredBea
   const zW = W[2];
   const groundY = W[1] - it.scrubM;
   // The axis through the scrub point and, in the side view, the hub, leaning in by the KPI and back by the caster.
-  const tk = Math.tan(it.kpiDeg * DEG);
-  const tc = Math.tan(it.casterDeg * DEG);
+  const tk = Math.tan(it.kpiDeg * RAD_PER_DEG);
+  const tc = Math.tan(it.casterDeg * RAD_PER_DEG);
   const onAxis = (z: number): Vec3 => [W[0] - tc * (z - zW), groundY - tk * z, z];
   const kingpinLower = onAxis(zW - it.ballDzM);
   const kingpinUpper = onAxis(zW + it.ballDzM);
@@ -60,7 +59,7 @@ export function steeredBeam(spec: AxleSpec<SolidAxleLinkage>, intent: SteeredBea
   const dragKnuckle: Vec3 = [Kd[0] - it.armM, Kd[1], Kd[2]];
   const lateral = spec.linkage.lateral;
   const length = lateral.kind === 'panhard' ? dist(lateral.body, lateral.axle) : it.dragLinkM;
-  const a = intent.dragLinkDeg * DEG;
+  const a = intent.dragLinkDeg * RAD_PER_DEG;
   const pitmanBall: Vec3 = [dragKnuckle[0], dragKnuckle[1] + length * Math.cos(a), dragKnuckle[2] + length * Math.sin(a)];
   return {
     kingpinLower,

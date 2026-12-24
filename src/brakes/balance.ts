@@ -13,7 +13,7 @@
 //
 // No DOM, no three.js, no text: the page, the tests and the scripts read the same numbers.
 
-import { G } from '../vehicle/constants.ts';
+import { G } from '../shared/units.ts';
 import { Kg, N, type M } from './units.ts';
 
 /** What the split needs of a car. */

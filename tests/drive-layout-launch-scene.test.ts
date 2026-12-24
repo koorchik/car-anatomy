@@ -27,13 +27,13 @@ import { newOverlayFrame } from '../src/drive-layout/overlay-frame.ts';
 import { leanBody } from '../src/scene/driveline/car-body.ts';
 import { LAUNCH_HOME, launchFrame, LaunchLanes, STRIP, type GhostPose } from '../src/scene/driveline/launch-lanes.ts';
 import { planDriveline } from '../src/scene/driveline/plan.ts';
+import { G } from '../src/shared/units.ts';
 import { crossoverText, gapsText, launchRaceOf, launchSteps, motorLimits, stockFigures, variantName, variantsToM, wayDeltaS, type LaunchSurface } from '../src/ui/drivetrains/layout/launch-race.ts';
 import { boundRuns, k2RaceRequests, k2RaceRuns } from '../src/ui/drivetrains/k2-race.ts';
 import { K2Dropped, K2Runner, k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import { raceOf, shortOf100, type Race } from '../src/ui/drivetrains/race.ts';
 import { num, pct } from '../src/ui/drivetrains/words.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
 

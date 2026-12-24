@@ -3,12 +3,12 @@
 // reads the lap's accelerations, so new optional fields cost it nothing. A real car's VehicleSpec is derived from its
 // record by vehicleSpec() in car.ts.
 
-import { AIR_DENSITY, G } from './constants.ts';
+import { AIR_DENSITY } from './constants.ts';
 import { roadLoadN, type RoadLoadCoeffs } from './road-load.ts';
 import { TYRE_MU } from './tyre-data.ts';
 import type { BodyCarId } from '../data/ids.ts';
 
-export { AIR_DENSITY, G };
+export { AIR_DENSITY };
 
 /** A type of tyre, never a brand. What each type does on every surface and at any temperature: src/tyres/types.ts. */
 export type TyreId =

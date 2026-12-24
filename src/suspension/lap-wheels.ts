@@ -12,7 +12,7 @@
 // them. That peak is a little above the lap's μ: the whole car holds μ on a skidpad (lap.ts, lapFitted).
 // No DOM, no three.js, no text (src/suspension/ rules).
 
-import { G } from '../vehicle/constants.ts';
+import { G } from '../shared/units.ts';
 import type { LapTrace } from '../vehicle/lap.ts';
 import { longitudinalPeakN, lateralPeakN } from '../vehicle/tyre.ts';
 import { axleUsage, newAxleUsage, type GripChassis } from './lap.ts';

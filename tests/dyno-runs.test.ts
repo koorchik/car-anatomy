@@ -5,8 +5,9 @@ import { DynoLoad, sizeAbsorber, sweepEndRpm, sweepStartRpm } from '../src/engin
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank, type CrankReadings } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { HP_PER_KW, mapValue, peakTorque } from '../src/engine/torque-map.ts';
+import { mapValue, peakTorque } from '../src/engine/torque-map.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
+import { HP_PER_KW } from '../src/shared/units.ts';
 import { RunRecorder, StepTest, peaksOf, shownPoint, turboSag, type RunPoint } from '../src/ui/dyno/runs.ts';
 
 const DT = 1 / 3000;

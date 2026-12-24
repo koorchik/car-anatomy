@@ -11,7 +11,8 @@
 // wheel rate scales with the spring's rate along its axis (the motion ratio does not change with the load, the stand
 // holds the wheel at its travel). Pure: no DOM, no text.
 
-import { bumpStopForce, coilForce, G, gasSpringFor, gasSpringForce, levelGasSpring, P_ATM_PA, type GasSpring } from './forces.ts';
+import { G } from '../shared/units.ts';
+import { bumpStopForce, coilForce, gasSpringFor, gasSpringForce, levelGasSpring, P_ATM_PA, type GasSpring } from './forces.ts';
 import type { ResolvedCorner } from './setup.ts';
 import { springUnderLoad, type SpringAtDesign, type SpringType } from './spring-types.ts';
 

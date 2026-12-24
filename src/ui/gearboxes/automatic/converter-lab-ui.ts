@@ -14,10 +14,10 @@ import { CONVERTER_SR, CONVERTER_TR, stallTorque } from '../../../drivetrain/con
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import type { ConverterFrame } from '../../../scene/gearbox/converter-mesh.ts';
+import { RPM_PER_RAD_S } from '../../../shared/units.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const TAU = Math.PI * 2;
-const RPM = 30 / Math.PI;
 /** A step's stretch ends, holds this long, s of the run, and starts again. */
 const HOLD_S = 0.6;
 /** Chart box, SVG units. */
@@ -110,8 +110,8 @@ export class ConverterLabUi {
     const i = this.index();
     const r = this.run;
     const c = this.shown.converter;
-    const pumpW = r.engineRpm[i]! / RPM;
-    const turbineW = r.turbineRpm[i]! / RPM;
+    const pumpW = r.engineRpm[i]! / RPM_PER_RAD_S;
+    const turbineW = r.turbineRpm[i]! / RPM_PER_RAD_S;
     c.pump = wrap(c.pump + pumpW * moved);
     c.turbine = wrap(c.turbine + turbineW * moved);
     const free = r.statorFree[i] === 1;

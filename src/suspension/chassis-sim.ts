@@ -70,9 +70,10 @@
 // (wheel-forces.ts marks such a sample impossible instead): whether real tyres would let go first is for the scene to
 // read from `impossible` and for the designer's rollover diagnosis.
 
+import { G } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { newWheelSample, type WheelSample } from './axle-tables.ts';
-import { bumpStopForce, damperForce, G, springForce, tyreNormalForce } from './forces.ts';
+import { bumpStopForce, damperForce, springForce, tyreNormalForce } from './forces.ts';
 import { brakesOnKnuckle, newTyreShare, type TyreShare, type WheelForces } from './wheel-forces.ts';
 
 /** Fixed physics step, s. @source suspension/numerics */

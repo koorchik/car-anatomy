@@ -10,6 +10,7 @@ import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { PLANETARY_PARTS } from '../src/scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel } from '../src/scene/gearbox/planetary-model.ts';
 import { buildRingGeometry } from '../src/scene/gearbox/ring-mesh.ts';
+import { SCENE_PER_MM } from '../src/shared/units.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
@@ -17,7 +18,6 @@ const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), s
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
 const box = buildGearbox(gearboxSpec(gearboxById('automatic')!));
-const MM = 0.01;
 
 describe('the planetary model', () => {
   const model = new PlanetaryModel(box);
@@ -34,7 +34,7 @@ describe('the planetary model', () => {
           const centres = model.planetCentres(k);
           expect(centres).toHaveLength(copies.angles.length);
           const axis = new THREE.Vector3().setFromMatrixPosition(model.mounted.matrixWorld);
-          for (const c of centres) expect(Math.hypot(c.x - axis.x, c.y - axis.y) / MM, `${name} ${member}`).toBeCloseTo(copies.radius, 4);
+          for (const c of centres) expect(Math.hypot(c.x - axis.x, c.y - axis.y) / SCENE_PER_MM, `${name} ${member}`).toBeCloseTo(copies.radius, 4);
           // Copies stay evenly spaced: neighbours one n-th of a turn apart.
           const angles = centres.map((c) => Math.atan2(c.x - axis.x, c.y - axis.y));
           const step = (2 * Math.PI) / angles.length;

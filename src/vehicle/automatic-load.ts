@@ -14,14 +14,13 @@
 import { AutomaticControl, type AutomaticSpec, type Selector } from '../drivetrain/control/automatic.ts';
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
+import { RPM_PER_RAD_S } from '../shared/units.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { longitudinalOf, type Tyre } from './tyre.ts';
 import type { AutoFrame, VehicleFrame } from './vehicle-frame.ts';
 import { CRANK_SLOT } from './vehicle-load.ts';
 import { VehicleStep } from './vehicle-step.ts';
 import { WHEELS } from './wheel-bus.ts';
-
-const RPM = 30 / Math.PI;
 
 export interface AutomaticLoadSpec {
   kind: 'automatic';
@@ -195,7 +194,7 @@ export class AutomaticLoad implements CrankLoad<AutomaticReadings> {
       phase: c.phase,
       kickdown: c.kickdown,
       lockup: s.command[sp.lockup]!,
-      lockupSlipRpm: (s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine)) * RPM,
+      lockupSlipRpm: (s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine)) * RPM_PER_RAD_S,
       crankNm: sum.crankNm / n,
       wheelNm: sum.wheelNm / n,
     };
@@ -250,7 +249,7 @@ export class AutomaticLoad implements CrankLoad<AutomaticReadings> {
     a.from = c.gearName(c.phase === 'engaged' ? c.gear : c.from);
     a.target = c.gearName(c.target);
     a.kickdown = c.kickdown;
-    a.turbineRpm = s.memberSpeed(sp.turbine) * RPM;
+    a.turbineRpm = s.memberSpeed(sp.turbine) * RPM_PER_RAD_S;
     a.cut = Number.isFinite(c.maxNm);
     for (let k = 0; k < sp.elements.length; k++) a.elements[k] = s.command[sp.elements[k]!]!;
     return f;

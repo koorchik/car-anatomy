@@ -7,11 +7,10 @@
 // peaks was tried first and could not meet both on engines whose model torque peak sits close to the power peak.
 
 import { mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
+import { HP_PER_KW } from '../shared/units.ts';
 import type { PublishedFigures } from './design.ts';
 import type { RpmPoint } from './physics.ts';
 
-/** @source engines/units */
-const HP_PER_KW = 1.35962;
 /** @source engines/units */
 const RPM_PER_KW_NM = 9549.296585513721;
 /** @source engines/anchor */

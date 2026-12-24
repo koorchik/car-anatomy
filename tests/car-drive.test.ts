@@ -16,6 +16,7 @@ import { factoryDesign, resolveDriveline } from '../src/drive-layout/designer/co
 import type { DrivelineDesign } from '../src/drive-layout/designer/design.ts';
 import { presetById } from '../src/drive-layout/designer/presets.ts';
 import { overallRatio, primaryRadius } from '../src/drivetrain/awd.ts';
+import { KMH_PER_MPS } from '../src/shared/units.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { isDriveRoute } from '../src/ui/car/overview-cars.ts';
@@ -26,8 +27,6 @@ import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { engineById } from '../src/data/engines.ts';
 import type { CarId } from '../src/data/ids.ts';
-
-const KMH_PER_MS = 3.6;
 
 /** Builds as links carry them: a swap, a designer engine with another sump, new tyres and a final drive. */
 const BUILDS = {
@@ -75,7 +74,7 @@ describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, bui
     const radius = 'awd' in cd ? primaryRadius(cd) : cd.radius[cd.driven[0]]!;
     expect(gears.length).toBe(designer.gearbox.gears.length);
     gears.forEach((g, k) => {
-      const kmhPer1000 = ((1000 * Math.PI) / 30 / overall(g)) * radius * KMH_PER_MS;
+      const kmhPer1000 = ((1000 * Math.PI) / 30 / overall(g)) * radius * KMH_PER_MPS;
       expect(kmhPer1000, `gear ${g.name}`).toBeCloseTo(designer.gearbox.gears[k]!.kmhPer1000, 6);
     });
   });

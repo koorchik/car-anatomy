@@ -4,12 +4,12 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { KMH_PER_MPS } from '../../shared/units.ts';
 import type { LapTrace } from '../../vehicle/lap.ts';
 
 const W = 320;
 const H = 170;
 const PAD = { l: 34, r: 10, t: 10, b: 24 };
-const KMH = 3.6;
 /** Points of a line: a lap has thousands of samples, a 300 px wide line needs a few hundred. */
 const POINTS = 400;
 
@@ -27,7 +27,7 @@ function line(lap: LapTrace, x: (km: number) => number, y: (kmh: number) => numb
   const n = lap.track.n;
   const every = Math.max(1, Math.floor(n / POINTS));
   let d = '';
-  for (let i = 0; i < n; i += every) d += `${i ? 'L' : 'M'}${x((i * lap.track.ds) / 1000).toFixed(1)} ${y(lap.v[i]! * KMH).toFixed(1)}`;
+  for (let i = 0; i < n; i += every) d += `${i ? 'L' : 'M'}${x((i * lap.track.ds) / 1000).toFixed(1)} ${y(lap.v[i]! * KMH_PER_MPS).toFixed(1)}`;
   return d;
 }
 
@@ -35,7 +35,7 @@ function line(lap: LapTrace, x: (km: number) => number, y: (kmh: number) => numb
 export function lapSpeedSvg(now: LapTrace, pinned: LapTrace | null): string {
   const laps = [now, ...(pinned ? [pinned] : [])];
   const xMax = Math.max(...laps.map((l) => l.track.length / 1000));
-  const vMax = Math.max(...laps.map((l) => l.v.reduce((m, v) => Math.max(m, v), 0) * KMH)) * 1.05;
+  const vMax = Math.max(...laps.map((l) => l.v.reduce((m, v) => Math.max(m, v), 0) * KMH_PER_MPS)) * 1.05;
   const plotW = W - PAD.l - PAD.r;
   const plotH = H - PAD.t - PAD.b;
   const x = (km: number): number => PAD.l + (km / xMax) * plotW;

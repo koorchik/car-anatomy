@@ -23,6 +23,7 @@ import { CornerModel, cornerFrame, cornerGeometryKey } from '../../scene/suspens
 import { SUSPENSION_REGISTERED } from '../../scene/suspension/parts.ts';
 import { rigFrame, rigTravelRange } from '../../scene/suspension/rig-frame.ts';
 import type { Stage } from '../../scene/stage.ts';
+import { DEG_PER_RAD } from '../../shared/units.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { narrowStage } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
@@ -90,7 +91,6 @@ const BEAM_FRAME = { wide: 1, small: 1.45 };
 const BODY_CLASS = 'section-suspensions';
 /** The shell's class for a closed right panel, which its layout keeps on <body> whatever the section. */
 const PANEL_CLOSED = 'panel-closed';
-const DEG = 180 / Math.PI;
 /** The slow-down's factor the page opens at (step 1), one of SLOWDOWN (scene-regions.ts). */
 const OPENING_FACTOR = 0.1;
 /** Simulated seconds the wheel rolls on after a run before the next one starts over. */
@@ -1322,8 +1322,8 @@ export class SuspensionSection implements Section {
         toe = this.rackSample.toe;
       }
     }
-    this.$('susp-r-camber').textContent = `${signed(camber * DEG, 2)}°`;
-    this.$('susp-r-toe').textContent = `${signed(toe * DEG, 2)}°`;
+    this.$('susp-r-camber').textContent = `${signed(camber * DEG_PER_RAD, 2)}°`;
+    this.$('susp-r-toe').textContent = `${signed(toe * DEG_PER_RAD, 2)}°`;
     this.$('susp-r-spring-len').textContent = t('{value} мм', { value: plain(axle.value('springLen', q) * 1000, 0) });
     this.$('susp-r-spring').textContent = t('{value} кН', { value: plain(this.frameData.springN / 1000, 2) });
   }

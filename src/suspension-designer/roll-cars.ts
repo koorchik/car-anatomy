@@ -8,6 +8,7 @@
 // 0.55 m, the JTEKT strut in front with a 20 mm bar, the typical twist beam at the rear with no bar of its own beside the
 // beam's torsion (stage P6a draws it); every number an estimate.
 
+import { KGF_N } from '../shared/units.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import { ChassisAxle } from '../suspension/chassis-axle.ts';
@@ -142,7 +143,7 @@ export function rollSpec(design: ChassisDesign, carId: SuspensionCarId | null): 
   const spec = catalogueChassis(design);
   const row = carId ? NHTSA_CARS.find((r) => r.car === NHTSA_ROW[carId]) : undefined;
   if (!row) return spec;
-  const k = design.massKg / (row.weightN / 9.80665);
+  const k = design.massKg / (row.weightN / KGF_N);
   return { ...spec, body: { ...spec.body, inertia: { ixx: row.ixx * k, iyy: row.iyy * k, izz: row.izz * k, source: 'nhtsa' } } };
 }
 

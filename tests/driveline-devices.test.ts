@@ -23,13 +23,13 @@ import { DIFF_CASE, HUB_LEFT, PINION, SIDE_LEFT, SIDE_RIGHT } from '../src/drive
 import { dynamicRun, quasiStaticRun } from '../src/drivetrain/runs.ts';
 import { DrivetrainSolver, LOCKED, SLIP } from '../src/drivetrain/solver.ts';
 import type { ViscousHumpDef } from '../src/drivetrain/spec.ts';
+import { RAD_S_PER_RPM } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
 
 const H = 1 / 3000;
-const RAD = Math.PI / 30;
 const STI = 'subaru-wrx-sti-va';
 const base = buildAwdDrive(STI);
 
@@ -138,7 +138,7 @@ describe('the overspeed of the axle behind the coupling', () => {
   function pull(ad: AwdDrive, nm: number): VehicleStep {
     const veh = awdVehicle(ad);
     const s = veh.solver;
-    const w = 1500 * RAD;
+    const w = 1500 * RAD_S_PER_RPM;
     s.drive[memberIndex(s.core, CRANK)] = w;
     s.core.coords.forEach((id, k) => {
       if (id === CRANK || id === DISC) s.phiDot[k] = w;
@@ -210,7 +210,7 @@ function partTime(primary: 'front' | 'rear', o: { engaged?: boolean; hubs?: bool
 function iceStart(ad: AwdDrive, seconds: number, ice: readonly number[] = [FL, FR]): VehicleStep {
   const veh = awdVehicle(ad);
   const s = veh.solver;
-  const w = AWD_RIG_RPM * RAD;
+  const w = AWD_RIG_RPM * RAD_S_PER_RPM;
   s.drive[memberIndex(s.core, CRANK)] = w;
   s.core.coords.forEach((id, k) => {
     if (id === CRANK || id === DISC) s.phiDot[k] = w;

@@ -8,11 +8,11 @@ import { newStopMoment, sampleStop, stopDuration, type StopRecord } from '../src
 import { USUAL_SPLIT_CONTROL } from '../src/brakes/split.ts';
 import { Kmh, M, Rad, S } from '../src/brakes/units.ts';
 import { patchWidthM, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
 
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
-const DEG = Math.PI / 180;
 const ICE_LEFT: StopRequest['surface'] = ['ice', 'dry', 'ice', 'dry'];
 
 const split = (car: BodyCarId, more: Partial<StopRequest>): StopRecord =>
@@ -60,9 +60,9 @@ describe('a stop on it', () => {
   it.each([E30, GT4] as const)('%s: hands keep the car in its lane; without them it turns and leaves for the dry side', (car) => {
     const [held, let_go] = [split(car, { hands: DEFAULT_HANDS }), split(car, {})];
     expect(held.result.end).toBe('stopped');
-    expect(held.result.maxYaw).toBeLessThan(10 * DEG);
+    expect(held.result.maxYaw).toBeLessThan(10 * RAD_PER_DEG);
     expect(Math.abs(endY(held))).toBeLessThan(0.8);
-    expect(let_go.result.maxYaw).toBeGreaterThan(12 * DEG);
+    expect(let_go.result.maxYaw).toBeGreaterThan(12 * RAD_PER_DEG);
     expect(endY(let_go)).toBeLessThan(-4);
     // It stops sooner, but only because all of it has left the ice.
     expect(let_go.result.brakingM).toBeLessThan(held.result.brakingM);
@@ -71,7 +71,7 @@ describe('a stop on it', () => {
   it('gives slower hands the time they need when the pressure grows slowly', () => {
     const late = { ...DEFAULT_HANDS, delayS: S(0.5) };
     const at = (yawDelayS: number): StopRecord => split(GT4, { tyre: 'semi', hands: late, sides: { selectLow: true, yawDelayS: S(yawDelayS) } });
-    expect(at(0).result.maxYaw).toBeGreaterThan(45 * DEG);
-    expect(at(1).result.maxYaw).toBeLessThan(15 * DEG);
+    expect(at(0).result.maxYaw).toBeGreaterThan(45 * RAD_PER_DEG);
+    expect(at(1).result.maxYaw).toBeLessThan(15 * RAD_PER_DEG);
   }, 60_000);
 });

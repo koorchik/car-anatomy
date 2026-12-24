@@ -11,6 +11,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { G } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
@@ -20,7 +21,6 @@ import { antiGeometry, type AntiGeometry } from '../../suspension/anti.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import type { ChassisSim } from '../../suspension/chassis-sim.ts';
 import { PrescribedSim } from '../../suspension/prescribed-sim.ts';
-import { G } from '../../suspension/forces.ts';
 import {
   copyPitchState, easePitchState, newPitchState, PitchSweep, pitchLimits, rearSplitN, steadyPitch, textbookTransfer,
   withAntiDive, type PitchState,

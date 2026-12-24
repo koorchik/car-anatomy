@@ -8,12 +8,12 @@ import { SplitAngles } from '../../src/drivetrain/power-split-view.ts';
 import { buildGearbox } from '../../src/drivetrain/topology.ts';
 import { POWER_SPLIT_PARTS } from '../../src/scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../../src/scene/gearbox/power-split-model.ts';
+import { RAD_S_PER_RPM } from '../../src/shared/units.ts';
 import { defineModel } from '../model-api.ts';
 import { partIn } from '../../src/scene/parts-registry.ts';
 
 const box = buildGearbox(gearboxSpec(gearboxById('power-split')!));
 const kin = splitKinematics(box);
-const RAD = Math.PI / 30;
 
 export default defineModel({
   title: 'Гібрид Toyota P410 (Prius 3)',
@@ -43,7 +43,7 @@ export default defineModel({
       group: model.group,
       groundY: 0,
       frame(_time, dt) {
-        angles.step(dt, (values.engine as number) * RAD, ((values.ring as number) * RAD) / kin.ring);
+        angles.step(dt, (values.engine as number) * RAD_S_PER_RPM, ((values.ring as number) * RAD_S_PER_RPM) / kin.ring);
         draw();
       },
       set: () => draw(),

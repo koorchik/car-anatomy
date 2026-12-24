@@ -10,13 +10,12 @@
 // bump, which is how a designer sets a rising rate. The third spring joins a point of each rocker across the car
 // (ThirdSpringSpec): it adds stiffness in heave, almost none in roll.
 
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { AxleSpec, RockerSpec, Vec3 } from '../spec.ts';
 import { add, scale, sub } from '../vec.ts';
 import { finishElements, wishboneDefaults, type WishboneIntent, doubleWishbone } from './double-wishbone.ts';
 import { buildAxleLite } from '../axle-lite.ts';
 import { thirdSpringRatio } from '../rocker.ts';
-
-const DEG = Math.PI / 180;
 
 export interface PushrodIntent extends WishboneIntent {
   /** Rocker's element arm over its rod arm (the rocker ratio). */
@@ -56,14 +55,14 @@ export function pushrodRocker(base: AxleSpec, it: PushrodIntent): { rocker: Rock
   if (!lower) throw new Error('A pushrod needs the lower arm of a double wishbone');
   const centre = scale(add(lower.front, lower.rear), 0.5);
   const rodOuter = add(add(centre, scale(sub(lower.ball, centre), 0.85)), [0, 0, 0.02]);
-  const s = Math.sin(it.rodLeanDeg * DEG);
-  const c = Math.cos(it.rodLeanDeg * DEG);
+  const s = Math.sin(it.rodLeanDeg * RAD_PER_DEG);
+  const c = Math.cos(it.rodLeanDeg * RAD_PER_DEG);
   const along: Vec3 = [0, -s, c];
   const rodEnd = add(rodOuter, scale(along, it.rodM));
   // The rod arm runs from the pivot outboard and up, square to the rod; the rod pushes it about +x.
   const pivot = add(rodEnd, scale([0, -c, -s], it.rodArmM));
   // The element arm: the rod arm turned +90° about x (along the rod), less `progressionDeg`.
-  const a = (90 - it.progressionDeg) * DEG;
+  const a = (90 - it.progressionDeg) * RAD_PER_DEG;
   const armDir: Vec3 = [0, c * Math.cos(a) - s * Math.sin(a), c * Math.sin(a) + s * Math.cos(a)];
   const elementEnd = add(pivot, scale(armDir, it.rodArmM * it.rockerRatio));
   // The coilover runs from the element end along the way it moves at design (square to its arm at progression 0).

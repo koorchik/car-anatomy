@@ -11,10 +11,11 @@
 
 import { wetClutch, type BikeRecord } from '../../drivetrain/bike.ts';
 import { statedOf } from '../../shared/stated.ts';
+import { KGF_N } from '../../shared/units.ts';
 import { STATED } from '../stated/bikes.ts';
 
 /** What the clutch holds: 7.6 kgf·m, Hartford's «torque rating», N·m. Twice the engine's peak through the primary drive. */
-const CLUTCH_HOLD_NM = 7.6 * 9.80665;
+const CLUTCH_HOLD_NM = 7.6 * KGF_N;
 /** Five friction plates, four plain ones between them, the centre and the pressure plate: ten faces. */
 const CLUTCH_FACES = 10;
 

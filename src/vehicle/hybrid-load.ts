@@ -12,6 +12,7 @@
 import { ThsControl, type ThsSpec } from '../drivetrain/control/ths.ts';
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
+import { RPM_PER_RAD_S } from '../shared/units.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { longitudinalOf, type Tyre } from './tyre.ts';
 import { CRANK_SLOT } from './vehicle-load.ts';
@@ -65,8 +66,6 @@ export interface HybridSnapshot {
   kind: 'hybrid';
   values: Float64Array;
 }
-
-const RPM = 30 / Math.PI;
 
 export class HybridLoad implements CrankLoad<HybridReadings> {
   readonly spec: HybridLoadSpec;
@@ -145,7 +144,7 @@ export class HybridLoad implements CrankLoad<HybridReadings> {
         c.capOn = cmd.on;
         break;
       case 'hold':
-        c.holdOmega = cmd.rpm === null ? Number.NaN : cmd.rpm / RPM;
+        c.holdOmega = cmd.rpm === null ? Number.NaN : cmd.rpm / RPM_PER_RAD_S;
         if (cmd.share !== undefined) c.holdShare = Math.min(1, Math.max(0, cmd.share));
         break;
       case 'road':
@@ -167,9 +166,9 @@ export class HybridLoad implements CrankLoad<HybridReadings> {
       seconds: sum.seconds,
       speed: this.chassis.v,
       distance: this.chassis.x,
-      mg1Rpm: c.mg1Omega * RPM,
+      mg1Rpm: c.mg1Omega * RPM_PER_RAD_S,
       mg1Nm: c.mg1Nm,
-      mg2Rpm: c.mg2Omega * RPM,
+      mg2Rpm: c.mg2Omega * RPM_PER_RAD_S,
       mg2Nm: c.mg2Nm,
       batteryKw: c.batteryW / 1000,
       soc: c.soc,

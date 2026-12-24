@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SUSPENSION_PAGES, suspensionPage, pageCar } from '../src/data/suspensions.ts';
 import { SteeringModel } from '../src/scene/suspension/steering-model.ts';
 import { solidWheel } from '../src/scene/suspension/solid-rig-model.ts';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { carTurn } from '../src/suspension/turning-circle.ts';
 import type { SolidAxleLinkage } from '../src/suspension/spec.ts';
@@ -25,7 +26,6 @@ import { scenesOf, sceneOn } from '../src/ui/suspensions/scenes.ts';
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-const DEG = Math.PI / 180;
 const rigOf = (d = DEFAULT_CHASSIS): SteeringRig => new SteeringRig(chassisToSpec(d));
 const page = (id: string) => suspensionPage(id)!;
 
@@ -140,8 +140,8 @@ describe('the Wrangler YJ\'s steered axle', () => {
     const parallel = steerAt(0);
     const tilted = steerAt(12);
     const most = (xs: number[]): number => Math.max(...xs.map(Math.abs));
-    expect(most(parallel)).toBeLessThan(0.1 * DEG);
-    expect(most(tilted)).toBeGreaterThan(3 * DEG);
+    expect(most(parallel)).toBeLessThan(0.1 * RAD_PER_DEG);
+    expect(most(tilted)).toBeGreaterThan(3 * RAD_PER_DEG);
     expect(Math.sign(steerAt(-12).at(-1)!)).toBe(-Math.sign(tilted.at(-1)!));
   });
 
@@ -329,10 +329,10 @@ describe('the Corvair\'s box and relay linkage', () => {
     let hi = rig.thetaLock;
     for (let i = 0; i < 40; i++) {
       const mid = (lo + hi) / 2;
-      if (rig.at(mid).left < 20 * DEG) lo = mid;
+      if (rig.at(mid).left < 20 * RAD_PER_DEG) lo = mid;
       else hi = mid;
     }
-    expect(Math.abs(rig.at(lo).right / DEG - 18.03)).toBeLessThan(0.1);
+    expect(Math.abs(rig.at(lo).right / RAD_PER_DEG - 18.03)).toBeLessThan(0.1);
     // 39.5 ft to the right and 39.0 to the left from curb to curb; the model's circle is of the middle of the tyre.
     expect(Math.abs(rig.perf.turningCircleM + design.tyreWidthMmF / 1000 - 39.25 * 0.3048)).toBeLessThan(0.1);
     // 4.60 turns between the wheel stops: an outcome of typical arms, so only near.

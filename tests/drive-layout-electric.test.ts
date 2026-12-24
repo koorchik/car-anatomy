@@ -14,7 +14,7 @@ import { twistEnergyJ } from '../src/drive-layout/overlay-frame.ts';
 import { FRONT, REAR } from '../src/drivetrain/awd.ts';
 import { dynamicFrontShare, SPLIT_MODES } from '../src/drivetrain/control/motors.ts';
 import { MOTOR_EFFICIENCY } from '../src/drivetrain/battery.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { G } from '../src/shared/units.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.

@@ -5,9 +5,8 @@
 // In the frame of the balance model: forward is −Z and left −X, the origin under the centre of mass at the moment shown.
 
 import * as THREE from 'three';
+import { SCENE_PER_M } from '../../shared/units.ts';
 
-/** Scene units of a metre. */
-const M = 10;
 /** Over the road, scene units: over the wheels' marks. */
 const Y = -0.018;
 /** The outline's line, m. */
@@ -47,7 +46,7 @@ export class PathTrace {
       const [ax, ay] = points[Math.min(points.length - 1, i + 1)]!;
       const length = Math.hypot(ax - bx, ay - by) || 1;
       const [nx, ny] = [-(ay - by) / length, (ax - bx) / length];
-      for (const side of [widthM / 2, -widthM / 2]) position.push(-(y + side * ny) * M, 0, -(x + side * nx) * M);
+      for (const side of [widthM / 2, -widthM / 2]) position.push(-(y + side * ny) * SCENE_PER_M, 0, -(x + side * nx) * SCENE_PER_M);
       if (i > 0) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
     });
     this.band = flat(position, index, material);
@@ -60,7 +59,7 @@ export class PathTrace {
       // A closed line: every corner twice, inside and out, the ring joined to its start.
       corners.forEach(([a, l], i) => {
         const inset = (v: number, by: number): number => v - Math.sign(v) * by;
-        p.push(-l * M, 0, -a * M, -inset(l, LINE_M) * M, 0, -inset(a, LINE_M) * M);
+        p.push(-l * SCENE_PER_M, 0, -a * SCENE_PER_M, -inset(l, LINE_M) * SCENE_PER_M, 0, -inset(a, LINE_M) * SCENE_PER_M);
         const n = (i + 1) % corners.length;
         ix.push(2 * i, 2 * i + 1, 2 * n, 2 * i + 1, 2 * n + 1, 2 * n);
       });
@@ -79,7 +78,7 @@ export class PathTrace {
   /** The way up to `t`, s of its own record, seen from a centre of mass at x along the road and y to its left, m; `base` is where that stands along Z, scene units. */
   show(t: number, x: number, y: number, base: number): void {
     const { points } = this;
-    this.road.position.set(y * M, 0, base + x * M);
+    this.road.position.set(y * SCENE_PER_M, 0, base + x * SCENE_PER_M);
     let i = 0;
     let hi = points.length - 1;
     while (i < hi) {
@@ -94,7 +93,7 @@ export class PathTrace {
     const b = points[Math.min(points.length - 1, i + 1)]!;
     const f = b[3] > a[3] ? Math.min(1, Math.max(0, (t - a[3]) / (b[3] - a[3]))) : 0;
     const at = (k: 0 | 1 | 2): number => a[k] + (b[k] - a[k]) * f;
-    this.outline.position.set(-at(1) * M, Y, -at(0) * M);
+    this.outline.position.set(-at(1) * SCENE_PER_M, Y, -at(0) * SCENE_PER_M);
     this.outline.rotation.y = at(2);
   }
 

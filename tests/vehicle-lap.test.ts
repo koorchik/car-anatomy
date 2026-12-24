@@ -4,8 +4,8 @@ import { lagFilter, sampleDt, sampleLap, newLapSample, simulateLap } from '../sr
 import { idealGearbox, topSpeed } from '../src/vehicle/powertrain.ts';
 import { carToEngine, surfaceSlope } from '../src/vehicle/mount.ts';
 import { coeffsFromDrag } from '../src/vehicle/road-load.ts';
-import { MetresPerS2 } from '../src/shared/units.ts';
-import { AIR_DENSITY, dragForce, G, TYRES, type EngineMount, type VehicleSpec } from '../src/vehicle/vehicle.ts';
+import { G, MetresPerS2 } from '../src/shared/units.ts';
+import { AIR_DENSITY, dragForce, TYRES, type EngineMount, type VehicleSpec } from '../src/vehicle/vehicle.ts';
 
 const CAR: VehicleSpec = {
   name: 'test',
@@ -214,12 +214,12 @@ describe('car to engine', () => {
 
   it('raises the oil toward the car front under braking, whichever way the engine faces', () => {
     const o = { x: 0, y: 0, z: 0 };
-    surfaceSlope(mounts[0]!, MetresPerS2(-G), MetresPerS2(0), MetresPerS2(0), MetresPerS2(G), o);
+    surfaceSlope(mounts[0]!, MetresPerS2(-G), MetresPerS2(0), MetresPerS2(0), G, o);
     expect(o.z).toBeCloseTo(1, 6); // engine front is the car front: 45° up toward +Z
-    surfaceSlope(mounts[1]!, MetresPerS2(-G), MetresPerS2(0), MetresPerS2(0), MetresPerS2(G), o);
+    surfaceSlope(mounts[1]!, MetresPerS2(-G), MetresPerS2(0), MetresPerS2(0), G, o);
     expect(o.z).toBeCloseTo(-1, 6);
     // A left turn throws the oil to the right of the car: engine -X on a forward engine.
-    surfaceSlope(mounts[0]!, MetresPerS2(0), MetresPerS2(1.3 * G), MetresPerS2(0), MetresPerS2(G), o);
+    surfaceSlope(mounts[0]!, MetresPerS2(0), MetresPerS2(1.3 * G), MetresPerS2(0), G, o);
     expect(Math.atan(-o.x) / (Math.PI / 180)).toBeCloseTo(52.43, 1);
   });
 });

@@ -19,13 +19,13 @@
 // Heat: a brake takes its torque times the wheel's speed, so a locked wheel heats no disc by itself; a tyre takes its
 // force times the speed at which it slides over the road. No DOM.
 
+import { G } from '../../shared/units.ts';
 import { AntiLock } from '../../suspension/brake-turn.ts';
 import { BRAKE_RAMP_S } from '../../suspension/braking-peak.ts';
 import { ROLLOVER_RAD } from '../../suspension/chassis-sim.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { freeCarOf } from '../../suspension/own-tyres.ts';
-import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { Tyre } from '../../vehicle/tyre.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';

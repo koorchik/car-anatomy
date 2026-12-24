@@ -28,6 +28,7 @@ import { t } from '../../../i18n/t.ts';
 import { POWER_SPLIT_PARTS } from '../../../scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../../../scene/gearbox/power-split-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { RPM_PER_RAD_S } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -65,7 +66,6 @@ const HOME: [number, number, number] = [1, 0.5, 0.45];
 const FIT = 0.95;
 const FIT_PHONE = 0.9;
 const DEMO_ID = 'split';
-const RPM = 30 / Math.PI;
 /** The brake key eases the pedal toward this far, of floored, at these rates, 1/s (as on the manual car). */
 const KEY_BRAKE = 0.6;
 const KEY_RATE_ON = 5;
@@ -562,7 +562,7 @@ export class PowerSplitSection implements Section {
       v.speed = r.speed;
       v.mg1Rpm = r.mg1Rpm;
       v.mg2Rpm = r.mg2Rpm;
-      v.ringRpm = outputOmega * this.pd.kin.ring * RPM;
+      v.ringRpm = outputOmega * this.pd.kin.ring * RPM_PER_RAD_S;
       demo.done = step.frame(v, this.demoControls, dt);
     }
     const result = step.result();
@@ -597,7 +597,7 @@ export class PowerSplitSection implements Section {
       }
       this.sendBrake(dt);
       const r = this.ready ? this.latest?.load : undefined;
-      outputOmega = r ? r.mg2Rpm / RPM / kin.mg2 : 0;
+      outputOmega = r ? r.mg2Rpm / RPM_PER_RAD_S / kin.mg2 : 0;
       if (r) {
         torques = this.torqueNow;
         torques.mg1 = r.mg1Nm;
@@ -608,10 +608,10 @@ export class PowerSplitSection implements Section {
     } else {
       outputOmega = outputOfRoad(this.tableKmh / 3.6, this.radius);
     }
-    const ringRpm = outputOmega * kin.ring * RPM;
+    const ringRpm = outputOmega * kin.ring * RPM_PER_RAD_S;
     const spec = this.engine.spec;
     const scale = time.mode === 'readable' ? readableScale(engineRpm, ringRpm, (rpm) => readableDegreesPerSecond(rpm, spec.idleRpm, spec.redlineRpm)) : 1;
-    this.angles.step(step, (engineRpm / RPM) * scale, outputOmega * scale);
+    this.angles.step(step, (engineRpm / RPM_PER_RAD_S) * scale, outputOmega * scale);
     if (this.model) {
       this.powerShares(engineRpm, outputOmega, torques);
       this.model.update({ angles: this.angles.angles(), meshPower: this.meshPower });
@@ -651,7 +651,7 @@ export class PowerSplitSection implements Section {
       return;
     }
     const full = 1000 * this.pd.hybrid.control.systemKw;
-    const engine = Math.abs(torques.engine * (engineRpm / RPM)) / full;
+    const engine = Math.abs(torques.engine * (engineRpm / RPM_PER_RAD_S)) / full;
     const mg2 = Math.abs(torques.mg2 * outputOmega * this.pd.kin.mg2) / full;
     const wheels = Math.abs((this.latest?.load.wheelNm ?? 0) * outputOmega) / full;
     this.box.meshes.forEach((m, j) => {
@@ -662,9 +662,9 @@ export class PowerSplitSection implements Section {
 
   private readouts(engineRpm: number, outputOmega: number, running: boolean): void {
     const kin = this.pd.kin;
-    const mg1 = kin.mg1[0] * engineRpm + kin.mg1[1] * outputOmega * RPM;
-    const mg2 = kin.mg2 * outputOmega * RPM;
-    const ring = kin.ring * outputOmega * RPM;
+    const mg1 = kin.mg1[0] * engineRpm + kin.mg1[1] * outputOmega * RPM_PER_RAD_S;
+    const mg2 = kin.mg2 * outputOmega * RPM_PER_RAD_S;
+    const ring = kin.ring * outputOmega * RPM_PER_RAD_S;
     const r = this.mode === 'drive' && this.ready ? this.latest?.load : undefined;
     const rpm = (v: number): string => t('{rpm} об/хв', { rpm: num(Math.abs(v)) }) + (v < -20 ? ` ${t('назад')}` : '');
     const withNm = (v: number, nm: number | undefined): string => (nm === undefined ? rpm(v) : `${rpm(v)} · ${t('{nm} Н·м', { nm: num(nm) })}`);

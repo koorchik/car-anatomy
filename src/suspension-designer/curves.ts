@@ -8,6 +8,7 @@
 // rest outward. A point the linkage cannot reach is NaN and the graph leaves a gap there. The turn reads turnAt, the
 // same models as the understeer gradient and the skidpad limit, so a graph and its number never disagree.
 
+import { G } from '../shared/units.ts';
 import { Axle, newCornerSample } from '../suspension/kinematics.ts';
 import { CornerSolver, POSE_SIZE } from '../suspension/solve.ts';
 import { rolledRollCentre } from '../suspension/axle-lite.ts';
@@ -16,7 +17,6 @@ import { TwistBeamSolver } from '../suspension/solve-twist-beam.ts';
 import { SolidAxle, newSolidSample } from '../suspension/solid-kinematics.ts';
 import { frequencyResponse, type ChassisPerformance, type UndersteerTerms } from '../suspension/evaluate-chassis.ts';
 import type { SteeringPerformance } from '../suspension/evaluate-steering.ts';
-import { G } from '../suspension/forces.ts';
 import type { AnyAxleLinkage, AxleSpec, SolidAxleLinkage, TwistBeamLinkage } from '../suspension/spec.ts';
 
 /** Points of a curve over the travel. @source suspension/numerics */

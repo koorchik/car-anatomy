@@ -20,6 +20,7 @@ import type { GearboxFrame } from '../src/scene/gearbox/gearbox-model.ts';
 import { GEARBOX_PARTS } from '../src/scene/gearbox/parts.ts';
 import { TransaxleModel } from '../src/scene/gearbox/transaxle-model.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
+import { SCENE_PER_MM } from '../src/shared/units.ts';
 import { blockBackZMm, gearboxToCar, transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { crankFrontZMm, engineToCar } from '../src/vehicle/packaging.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
@@ -37,7 +38,6 @@ const BOXES = [
 /** The boxes of the overview's cars, which have an engine bay and inner joints to stand in. */
 const PLACED = BOXES.filter(({ car }) => DRIVE_CARS[car]);
 const boxOf = (id: string): Gearbox => buildGearbox(gearboxSpec(gearboxById(id)!));
-const MM = 0.01;
 
 /** The section of a drawn cylindrical gear at world z: its outline in world x, y, between the two layers around z. */
 function slice(mesh: THREE.Mesh, worldZ: number): THREE.Vector2[] {
@@ -123,7 +123,7 @@ function bevelOverlaps(model: TransaxleModel, box: Gearbox): number {
     const pos = ma.geometry.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(toB);
-      if (bevelPenetration(shape, v.x / MM, v.y / MM, v.z / MM, 0) > 1e-3) count++;
+      if (bevelPenetration(shape, v.x / SCENE_PER_MM, v.y / SCENE_PER_MM, v.z / SCENE_PER_MM, 0) > 1e-3) count++;
     }
   }
   return count;
@@ -269,7 +269,7 @@ function solids(model: TransaxleModel, box: Gearbox) {
       const points: Array<[number, number]> = [];
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(toFrame);
-        points.push([-v.z / MM, Math.hypot(v.x, v.y) / MM]);
+        points.push([-v.z / SCENE_PER_MM, Math.hypot(v.x, v.y) / SCENE_PER_MM]);
       }
       points.sort((p, q) => p[0] - q[0]);
       const merged = part === 'gbx-ta-synchro-hub' || part === 'gbx-blocker-ring';
@@ -374,7 +374,7 @@ describe('in the car', () => {
   const gearboxPoint = (model: TransaxleModel, key: string): GearboxPoint => {
     model.mounted.updateMatrix();
     const p = model.anchors()[key]!.applyMatrix4(model.mounted.matrix.clone().invert());
-    return [p.x / MM, p.y / MM, -p.z / MM];
+    return [p.x / SCENE_PER_MM, p.y / SCENE_PER_MM, -p.z / SCENE_PER_MM];
   };
 
   it.each(PLACED)('$id: the stub ends sit on the car’s inner joints, DriveCar.diffOutputs and its mirror', ({ id, car: carId }) => {
@@ -418,7 +418,7 @@ describe('in the car', () => {
       const pos = mesh.geometry.getAttribute('position');
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(m);
-        const p = toCar([v.x / MM, v.y / MM, -v.z / MM]);
+        const p = toCar([v.x / SCENE_PER_MM, v.y / SCENE_PER_MM, -v.z / SCENE_PER_MM]);
         for (const k of axes) {
           if (p[k]! < bay.min[k]! || p[k]! > bay.max[k]!) outside.push(`${o.userData.part as string} ${'xyz'[k]} ${p[k]!.toFixed(3)}`);
         }
