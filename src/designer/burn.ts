@@ -4,6 +4,8 @@
 // 14, boost 0 to 0.8 bar, 1500 to 6000 rpm, bores of 56 to 107 mm and sparks from 15° early to 25° late. Node
 // scripts/burn-table.ts prints both side by side; sources and status: docs/engine-designer-model.md.
 
+import { CrankDegrees, type KelvinAbsolute, type Milliseconds } from '../shared/units.ts';
+
 /** γ − 1 of the heat added, and the exponent the gas expands with once burnt. @source engines/peak-pressure */
 const HEATING = 0.4;
 /** @source engines/peak-pressure */
@@ -27,11 +29,11 @@ export interface Burn {
   /** Heat released over the internal energy of the squeezed charge's volume: Q/(p·V) at the end of compression. */
   heat: number;
   /** Crank degrees the flame takes. A diesel's peak does not ask for them. */
-  degrees: number;
+  degrees: CrankDegrees;
 }
 
 /** Peak pressure over that at the end of compression, for a timing this many degrees later than the best. @source engines/peak-pressure */
-export function peakRatio(b: Burn, late: number): number {
+export function peakRatio(b: Burn, late: CrankDegrees): number {
   const kind = b.diesel ? 'diesel' : 'petrol';
   const long = b.diesel ? 0 : LONG_BURN * (Math.min(75, Math.max(30, b.degrees)) - 50);
   const angle = Math.max(0, PEAK_ANGLE[kind] + PEAK_SHIFT * late - long) * (b.rotary ? 2 / 3 : 1);
@@ -51,14 +53,14 @@ const END_GAS_TIME = 1;
 const END_GAS_RISE = 0.32;
 
 /** The end gas's way to self-ignition by the time the flame has burnt all but 5 %: 1 is knock. pressure in atm and temperature in K at the end of compression, burn in ms, peak from peakRatio(). @source engines/knock-one-state */
-export function knockIntegral(pressure: number, temperature: number, peak: number, burnMs: number, octane: number): number {
+export function knockIntegral(pressure: number, temperature: KelvinAbsolute, peak: number, burnMs: Milliseconds, octane: number): number {
   const rise = 1 + (peak - 1) * END_GAS_RISE;
   const delay = 17.68 * (octane / 100) ** 3.402 * (pressure * rise) ** -1.7 * Math.exp(3800 / (temperature * rise ** 0.25));
   return (END_GAS_TIME * burnMs) / delay;
 }
 
 /** The latest a knock sensor may push the ignition, degrees: the burn must still end before the exhaust opens. @source engines/retard-bounds */
-export const MOST_RETARD = 30;
+export const MOST_RETARD = CrankDegrees(30);
 /**
  * Retard worth a warning, degrees: 18° costs a tenth of the work, more than the compression that asked for it gave. A boosted
  * engine lives with 15 to 20° in the middle of its revs by design, for the air is worth more than that [estimates, on the
@@ -67,7 +69,7 @@ export const MOST_RETARD = 30;
  */
 export const LONG_RETARD = { aspirated: 18, boosted: 22 };
 /** @source engines/retard-bounds */
-export const HARD_RETARD = 29;
+export const HARD_RETARD = CrankDegrees(29);
 
 /**
  * Share of the work lost, per degree squared, by a burn of LATE_BURN degrees. Late: 6° take 1 % and 17° take 9 % at 1500 rpm
@@ -85,5 +87,5 @@ const LATE_POWER = 0.7;
 const EARLY_LOSS = 0.0002;
 
 /** Share of the work an ignition this many degrees later than the best keeps; negative is earlier. The burn is Burn.degrees. @source engines/spark-timing-loss */
-export const timingKept = (late: number, degrees: number): number =>
+export const timingKept = (late: CrankDegrees, degrees: CrankDegrees): number =>
   Math.max(0.3, 1 - (late > 0 ? LATE_LOSS * (LATE_BURN / Math.max(20, degrees)) ** LATE_POWER : EARLY_LOSS) * late * late);

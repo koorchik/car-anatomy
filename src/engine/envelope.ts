@@ -8,7 +8,7 @@
 // origin at the crankshaft's front end (crankFrontZMm), where a car record's crankFront places it. No DOM: it reads the
 // pan from systems/sump.ts as the oil model does, so the audio thread never imports it.
 
-import { M_PER_MM, MM_PER_SCENE, RAD_PER_DEG } from '../shared/units.ts';
+import { M_PER_MM, Millimetres, MM_PER_SCENE, RAD_PER_DEG } from '../shared/units.ts';
 import { panShape } from '../systems/sump.ts';
 import { blockCamMm, type Engine } from './kinematics.ts';
 import { systemsOf, type SystemsSpec } from './systems-spec.ts';
@@ -49,16 +49,16 @@ export const TIMING_COVER_BORES = 0.4;
 export const ROTARY = { halfWidthR: 1.32, tallRE: 1.28, bandMm: 3, boltsMm: 13, shaftEndMm: 55, flywheelR: 1.1, flywheelThickR: 0.26, flywheelMm: 45 } as const;
 
 /** Flywheel radius, mm, as the 3D model draws it: a heavier flywheel is larger, within what fits under the engine. @source engines/envelope */
-export function flywheelRadiusMm(engine: Engine): number {
+export function flywheelRadiusMm(engine: Engine): Millimetres {
   const b = engine.spec.bore;
   const kg = engine.spec.tuning?.flywheelKg;
   const scale = kg ? Math.min(1.25, Math.max(0.72, Math.cbrt(kg / 10))) : 1;
-  return Math.max(1.28 * b, engine.r + 1.05 * b) * scale;
+  return Millimetres(Math.max(1.28 * b, engine.r + 1.05 * b) * scale);
 }
 
 /** Where a record's crankFront sits on the crank axis, engine-frame Z in mm: the crank pulley's outer face. */
-export const crankFrontZMm = (engine: Engine): number =>
-  engine.isRotary ? engine.zMax + ROTARY.shaftEndMm : engine.zMax + PULLEY_FACE_BORES * engine.spec.bore;
+export const crankFrontZMm = (engine: Engine): Millimetres =>
+  engine.isRotary ? Millimetres(engine.zMax + ROTARY.shaftEndMm) : Millimetres(engine.zMax + PULLEY_FACE_BORES * engine.spec.bore);
 
 /** Height of a bank's top above the crank axis along its cylinders, mm: block, head, cam cover and coil packs. */
 function bankTopMm(engine: Engine): number {

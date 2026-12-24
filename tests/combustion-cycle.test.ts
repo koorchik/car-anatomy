@@ -160,7 +160,7 @@ describe('the flame in its chamber', () => {
 describe('the valves', () => {
   it('lift as the engine model draws them', () => {
     const v = SQUARE_HALF_LITRE.intake;
-    for (let a = 0; a < 720; a += 7) expect(liftShare(v, CrankDegrees(a))).toBeCloseTo(liftWindow(a, v.opens, v.closes), 12);
+    for (let a = 0; a < 720; a += 7) expect(liftShare(v, CrankDegrees(a))).toBeCloseTo(liftWindow(CrankDegrees(a), v.opens, v.closes), 12);
   });
 
   it('choke at the critical pressure ratio and stop at equal pressures', () => {

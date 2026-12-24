@@ -15,6 +15,7 @@ import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { VehicleLoad, type VehicleCommand } from '../src/vehicle/vehicle-load.ts';
 
 const CAR = 'bmw-m3-e30';
@@ -77,7 +78,7 @@ describe('the car on the page, without the firing torque', () => {
     let knocks = 0;
     const run = (seconds: number) => {
       for (let t = 0; t < seconds; t += dt) {
-        sim.step(dt);
+        sim.step(Seconds(dt));
         knocks += s.lashHits;
         s.lashHits = 0;
         s.lashEnergy = 0;

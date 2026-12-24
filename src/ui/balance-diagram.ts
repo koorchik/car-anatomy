@@ -7,6 +7,7 @@ import { diagramAt, isInline, planDiagram, type DiagramFrame, type DiagramPlan, 
 import type { BalancePhasors, PhasorView, Quantity, Vec2 } from '../engine/balance-phasors.ts';
 import { t } from '../i18n/t.ts';
 import { FORCE_COLORS, colorOf } from '../scene/balance-arrows.ts';
+import type { CrankDegrees } from '../shared/units.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** Half the drawing in viewBox units: the farthest point of a diagram lands this far from the middle. */
@@ -194,7 +195,7 @@ class Panel {
   draw(theta: number): void {
     const plan = this.plan;
     if (!plan) return;
-    const frame = diagramAt(plan, theta, this.frame);
+    const frame = diagramAt(plan, theta as CrankDegrees, this.frame);
     for (const g of this.groups) {
       const points = frame.chains[g.chain]!;
       let d = '';

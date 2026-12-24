@@ -3,7 +3,7 @@
 // pressure drops below its own, and refills through a restrictor, slower, so that refilling never robs the bearings.
 
 import { ACCUMULATOR_DEAD_L, ACCUMULATOR_IN, ACCUMULATOR_L, ACCUMULATOR_OUT, ACCUMULATOR_PRECHARGE_BAR, ATM_BAR } from './constants.ts';
-import { BarGauge, Litres, LitresPerS, type Seconds } from '../shared/units.ts';
+import { type BarGauge, Litres, type LitresPerS, type Seconds } from '../shared/units.ts';
 
 /** @source lubrication/accumulator-air */
 export class Accumulator {

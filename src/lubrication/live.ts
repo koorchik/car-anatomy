@@ -12,7 +12,7 @@
 //
 // No DOM: the tests run it in Node.
 
-import { CrankRpm, G, MetresPerS2, Radians, Seconds, type Along } from '../shared/units.ts';
+import { type CrankRpm, G, MetresPerS2, Radians, Seconds, type Along } from '../shared/units.ts';
 import { DT } from './constants.ts';
 import { newOilSample, type LiveOil, type LubeRunner, type OilSample } from './run.ts';
 

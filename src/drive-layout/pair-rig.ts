@@ -20,6 +20,7 @@ import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from '../drivetrain/final-drive.ts';
 import { mapValue } from '../engine/torque-map.ts';
 import { sideClutchMaxNm } from '../drivetrain/vectoring-axle.ts';
+import type { CrankRpm } from '../shared/units.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis } from '../vehicle/longitudinal.ts';
@@ -210,7 +211,7 @@ export class BothAxlesCar implements PairCar {
     const { rig } = this;
     GROUNDS[road].forEach((g, k) => rig.setGround(k, g));
     rig.setGrade(grade);
-    rig.setInput(pedalThrottle(this.pedalPower, throttle) * mapValue(rig.ad.map, rig.ad.map.wotNm, AWD_RIG_RPM));
+    rig.setInput(pedalThrottle(this.pedalPower, throttle) * mapValue(rig.ad.map, rig.ad.map.wotNm, AWD_RIG_RPM as CrankRpm));
   }
 
   go(on: boolean): void {

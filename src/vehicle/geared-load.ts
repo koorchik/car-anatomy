@@ -16,6 +16,7 @@ import type { DrivetrainCore } from '../drivetrain/core.ts';
 import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import type { AnyLoadReadings, CrankInput, CrankLoad, EngineRequest, Engagement, LoadCommand, LoadFrame, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { setState, stateOf, type Carried, type State } from '../shared/state.ts';
+import { CrankNm, type KilogramSquareMetres, NewtonMetreSecondsPerRad, type Seconds } from '../shared/units.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { longitudinalOf, type Tyre } from './tyre.ts';
 import { VehicleStep } from './vehicle-step.ts';
@@ -115,7 +116,7 @@ export abstract class GearedLoad<S extends GearedSpec, R extends AnyLoadReadings
   /** Seconds the vehicle has been on the crank, by the simulation's own clock: the dash times 0–100 km/h by it. */
   time = 0;
   protected readonly crank: CrankEnd;
-  private readonly torque: LoadTorque = { torqueNm: 0, dTorque: 0 };
+  private readonly torque: LoadTorque = { torqueNm: CrankNm(0), dTorque: NewtonMetreSecondsPerRad(0) };
   private sum = { samples: 0, seconds: 0, crankNm: 0, wheelNm: 0 };
 
   protected constructor(spec: S, crank: CrankEnd) {
@@ -134,12 +135,12 @@ export abstract class GearedLoad<S extends GearedSpec, R extends AnyLoadReadings
     return true;
   }
 
-  inertia(): number {
-    return 0;
+  inertia(): KilogramSquareMetres {
+    return 0 as KilogramSquareMetres;
   }
 
-  maxStepS(): number {
-    return this.spec.maxStepS;
+  maxStepS(): Seconds {
+    return this.spec.maxStepS as Seconds;
   }
 
   /** The crank angle moves on every step, on the engine's free path too, so there is nothing to catch up. */
@@ -158,8 +159,8 @@ export abstract class GearedLoad<S extends GearedSpec, R extends AnyLoadReadings
     this.crankSpeed = input.omega;
     const S = s.core.springs;
     // springApplied is what the damper passed to its anchor, the crank; braking the crank is positive here.
-    t.torqueNm = -s.springApplied[damper]!;
-    t.dTorque = S.damping[damper]! + S.stiffness[damper]! * dt;
+    t.torqueNm = (-s.springApplied[damper]!) as CrankNm;
+    t.dTorque = (S.damping[damper]! + S.stiffness[damper]! * dt) as NewtonMetreSecondsPerRad;
     const { sum } = this;
     sum.samples += 1;
     sum.seconds += dt;

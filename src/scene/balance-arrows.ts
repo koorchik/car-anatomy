@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import type { ForceArrow, ForceSum } from '../engine/balance-forces.ts';
 import { sumAt, type BalancePhasors, type PhasorView } from '../engine/balance-phasors.ts';
 import { ShownForces } from '../engine/balance-shown.ts';
+import type { CrankDegrees } from '../shared/units.ts';
 import { Arrows, CoupleArcs, ON_TOP, arrowHeadGeometry, arrowShaftGeometry, inert, outOfFrame, overlayMaterial } from './arrows.ts';
 import { MM } from './geometry.ts';
 import { BALANCE_FORCE, OVERLAY_WHITE } from './palette.ts';
@@ -110,7 +111,7 @@ export class BalanceOverlay {
     const k = this.scale;
     const count = this.phasors.forces.arrows.length;
     for (let i = 0; i < count; i++) this.arrows.hide(i);
-    for (const a of this.shown.at(view, theta)) this.arrows.set(a.slot, a.x * MM, a.y * MM, a.z * MM, a.fx * k, a.fy * k, 0);
+    for (const a of this.shown.at(view, theta as CrankDegrees)) this.arrows.set(a.slot, a.x * MM, a.y * MM, a.z * MM, a.fx * k, a.fy * k, 0);
     this.arrows.commit();
     // A shaft shows in the view of its order, with its weights where shown.at() has just put them.
     const forces = this.phasors.forces;
@@ -125,7 +126,7 @@ export class BalanceOverlay {
         parts.weights[i]!.position.set(w.x * MM, w.y * MM, w.z * MM);
       }
     }
-    const sum = sumAt(view, theta, this.total);
+    const sum = sumAt(view, theta as CrankDegrees, this.total);
     this.net.set(0, 0, 0, 0, sum.fx * k, sum.fy * k, 0);
     this.net.commit();
     // Each arc is as long as the arrow of a force that makes this couple on the lever of one cylinder spacing,

@@ -10,7 +10,7 @@ import { COMBUSTION_SPEED, SWIRL_CLOSED, SWIRL_OPEN, woschni } from '../src/comb
 import { AJ133, AJ133_FIRED, DIESEL, F1A, PART_THROTTLE, PETROL } from '../src/combustion/reference.ts';
 import { OUTSIDE_AIR } from '../src/engine/cylinder-of.ts';
 import { liveTiming, restingState, ruleSchedule, type VariableValves } from '../src/engine/valve-control.ts';
-import type { KelvinAbsolute, MetresPerS } from '../src/shared/units.ts';
+import { CrankDegrees, CrankRpm, type KelvinAbsolute, type MetresPerS, Millimetres } from '../src/shared/units.ts';
 import { PA_PER_ATM } from '../src/shared/units.ts';
 
 /** CODATA (NIST). */
@@ -94,12 +94,12 @@ describe('what the cycle was held against', () => {
 
 describe('the valve gear', () => {
   const gear = (more: Partial<VariableValves>): VariableValves => ({
-    phaser: 'none', intakeRange: 0, exhaustRange: 0, wotRpm: [], wotIntake: [], wotExhaust: [], partIntake: 0, partExhaust: 0, switching: null, lift: null, deactivation: null, ...more,
+    phaser: 'none', intakeRange: CrankDegrees(0), exhaustRange: CrankDegrees(0), wotRpm: [], wotIntake: [], wotExhaust: [], partIntake: CrankDegrees(0), partExhaust: CrankDegrees(0), switching: null, lift: null, deactivation: null, ...more,
   });
-  const park = { intakeOpen: 350, intakeClose: 590, exhaustOpen: 130, exhaustClose: 370 };
+  const park = { intakeOpen: CrankDegrees(350), intakeClose: CrankDegrees(590), exhaustOpen: CrankDegrees(130), exhaustClose: CrankDegrees(370) };
 
   it('lets the lever take a constant bite out of the lobe: open only where sin² stands above it', () => {
-    const lever = gear({ lift: { kind: 'continuous', maxLift: 10 } });
+    const lever = gear({ lift: { kind: 'continuous', maxLift: Millimetres(10) } });
     for (const share of [0.02, 0.3, 0.8, 1]) {
       const { timing, intakeLift } = liveTiming(park, lever, { ...restingState(), liftShare: share });
       expect(intakeLift).toBeCloseTo(share, 12);
@@ -110,7 +110,7 @@ describe('the valve gear', () => {
   });
 
   it('follows Toyota’s account of VVT-i: earlier at part load, an early close at low speed and a later one as it rises', () => {
-    const { wotIntake, partIntake, wotRpm } = ruleSchedule('intake', 50, 0, 6500);
+    const { wotIntake, partIntake, wotRpm } = ruleSchedule('intake', CrankDegrees(50), CrankDegrees(0), CrankRpm(6500));
     expect(partIntake).toBeLessThan(0);
     expect(wotIntake[0]).toBe(-50);
     for (let i = 1; i < wotRpm.length; i++) expect(wotIntake[i]!).toBeGreaterThanOrEqual(wotIntake[i - 1]!);

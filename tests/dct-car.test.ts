@@ -24,7 +24,7 @@ import { createLoad } from '../src/engine/loads.ts';
 import type { CrankInput } from '../src/engine/load.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { fullLoadTorque } from '../src/drivetrain/engine-stub.ts';
-import { RAD_S_PER_RPM } from '../src/shared/units.ts';
+import { CrankNm, CrankRadPerS, RAD_S_PER_RPM, Seconds } from '../src/shared/units.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { RL, RR } from '../src/vehicle/wheel-bus.ts';
@@ -114,7 +114,7 @@ describe('the car on the crank with its PDK', () => {
 
   it('runs the straight\'s standing start through its gears with no break in the drive, the two clutches swapping', () => {
     const { sim, load, dct } = onRoad();
-    for (let t = 0; t < 0.5; t += DT) sim.step(DT);
+    for (let t = 0; t < 0.5; t += DT) sim.step(Seconds(DT));
     load.command({ kind: 'vehicle', action: 'launch', on: true });
     const seen = new Set<string>();
     let swaps = 0;
@@ -125,7 +125,7 @@ describe('the car on the crank with its PDK', () => {
     let both = false;
     let cut = false;
     for (let t = 0; t < 12 && load.launch!.phase !== 'brake'; t += DT) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       const s = load.vehicle.solver;
       seen.add(load.control.gearIn(s));
       if (dct.active && !swapping) {
@@ -158,12 +158,12 @@ describe('the car on the crank with its PDK', () => {
     const spec = structuredClone(drive.spec);
     spec.launch!.stopKmh = 200;
     const { sim, load, dct } = onRoad(spec);
-    for (let t = 0; t < 0.5; t += DT) sim.step(DT);
+    for (let t = 0; t < 0.5; t += DT) sim.step(Seconds(DT));
     load.command({ kind: 'vehicle', action: 'launch', on: true });
     const swapS: number[] = [];
     let swapping = false;
     for (let t = 0; t < 16 && load.launch!.phase !== 'brake'; t += DT) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       if (dct.active && !swapping) {
         expect(dct.tcu.waiting, `the gear for the swap out of ${dct.tcu.from + 1}`).toBe(dct.tcu.target);
         swapS.push(0);
@@ -196,7 +196,7 @@ describe('the car on the crank with its PDK', () => {
     sim.pedal = 1;
     let maxRpm = 0;
     for (let t = 0; t < 4; t += DT) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       maxRpm = Math.max(maxRpm, sim.rpm);
     }
     // First held: at the limiter, never second.
@@ -205,19 +205,19 @@ describe('the car on the crank with its PDK', () => {
     // Up to fourth with the paddles.
     for (const g of ['2', '3', '4']) {
       load.command({ kind: 'vehicle', action: 'gear', gear: g });
-      for (let t = 0; t < 1.5; t += DT) sim.step(DT);
+      for (let t = 0; t < 1.5; t += DT) sim.step(Seconds(DT));
       expect(load.control.gearIn(load.vehicle.solver)).toBe(g);
     }
     // Into first at this speed would take the engine far past its limit: refused, fourth stays.
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
-    for (let t = 0; t < 0.5; t += DT) sim.step(DT);
+    for (let t = 0; t < 0.5; t += DT) sim.step(Seconds(DT));
     expect(load.control.gearIn(load.vehicle.solver)).toBe('4');
     expect(dct.active).toBe(false);
     // Off the pedal and on the brake: the box shifts down by itself before the engine lugs, and the car stops in a
     // low gear with the engine running.
     sim.pedal = 0;
     load.command({ kind: 'vehicle', action: 'brake', value: 0.6 });
-    for (let t = 0; t < 8; t += DT) sim.step(DT);
+    for (let t = 0; t < 8; t += DT) sim.step(Seconds(DT));
     expect(Math.abs(load.chassis.v)).toBeLessThan(0.3);
     expect(sim.state).toBe('running');
     expect(['1', '2', 'N']).toContain(load.control.gearIn(load.vehicle.solver));
@@ -227,21 +227,21 @@ describe('the car on the crank with its PDK', () => {
     const { sim, load, dct } = onRoad();
     load.command({ kind: 'vehicle', action: 'dctAuto', on: false });
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
-    for (let t = 0; t < 0.5; t += DT) sim.step(DT);
+    for (let t = 0; t < 0.5; t += DT) sim.step(Seconds(DT));
     sim.pedal = 0.4;
     for (const g of ['1', '2', '3']) {
       load.command({ kind: 'vehicle', action: 'gear', gear: g });
-      for (let t = 0; t < 1.5; t += DT) sim.step(DT);
+      for (let t = 0; t < 1.5; t += DT) sim.step(Seconds(DT));
     }
     expect(load.control.gearIn(load.vehicle.solver)).toBe('3');
     // Slow enough for second (it runs to 112 km/h at the limit).
     expect(load.chassis.v * 3.6).toBeLessThan(90);
     sim.pedal = 0;
-    for (let t = 0; t < 0.5; t += DT) sim.step(DT);
+    for (let t = 0; t < 0.5; t += DT) sim.step(Seconds(DT));
     load.command({ kind: 'vehicle', action: 'gear', gear: '2' });
     let blipped = false;
     for (let t = 0; t < 1.5; t += DT) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       if (dct.blip > 0 && (load.engineRequest()?.throttle ?? 0) > 0.5) blipped = true;
     }
     expect(blipped).toBe(true);
@@ -254,13 +254,13 @@ describe('the car on the crank with its PDK', () => {
     const b = new VehicleLoad(drive.spec);
     const J = drive.map.inertia;
     const crank = { omega: 2000 * RAD_S_PER_RPM };
-    const input = (c: { omega: number }): CrankInput => ({ omega: c.omega, pedal: 1, engineNm: fullLoadTorque(drive.map, c.omega), engineInertia: J, state: 'running' });
+    const input = (c: { omega: number }): CrankInput => ({ omega: CrankRadPerS(c.omega), pedal: 1, engineNm: CrankNm(fullLoadTorque(drive.map, c.omega)), engineInertia: J, state: 'running' });
     const step = (load: VehicleLoad, c: { omega: number }): void => {
       const i = input(c);
       const tq = load.step(i, DT);
       c.omega += ((i.engineNm - tq.torqueNm) / J) * DT;
     };
-    a.engage({ omega: crank.omega, engineNm: 0, throttle: 0 });
+    a.engage({ omega: CrankRadPerS(crank.omega), engineNm: CrankNm(0), throttle: 0 });
     a.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     let k = 0;
     while (!(a.dct!.tcu.phase === 'inertia') && k++ < 20000) step(a, crank);

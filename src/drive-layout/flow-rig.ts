@@ -19,6 +19,7 @@ import { LSD, PINION } from '../drivetrain/final-drive.ts';
 import { SLIP } from '../drivetrain/solver.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
 import { mapValue } from '../engine/torque-map.ts';
+import type { CrankRpm } from '../shared/units.ts';
 import { drivingMassKg, tyreRadiiM } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { wheelEnergy } from '../vehicle/wheel.ts';
@@ -142,7 +143,7 @@ export class OneAxleFlow implements FlowRig {
     const r = tyreRadiiM(cd.car);
     this.radii = [r.front, r.rear];
     this.peak = new PeakSlip(cd.tyre.set);
-    this.fullNm = mapValue(cd.map, cd.map.wotNm, RIG_RPM);
+    this.fullNm = mapValue(cd.map, cd.map.wotNm, RIG_RPM as CrankRpm);
     this.fullW = this.fullNm * RIG_RPM * RAD;
     this.rig.holdToPull = true;
     this.diff = this.rig.readings();
@@ -363,7 +364,7 @@ const shareOf = (w: number, full: number): number => Math.min(1, Math.abs(w) / f
 
 /** The most torque each kind of shaft carries in first with an open axle, N·m, and how stiff it is, N·m/rad: the scales the overlays light the shafts on. */
 export function shaftScales(cd: OneAxleDrive): { fullNm: { half: number; prop: number }; stiffness: { half: number; prop: number } } {
-  const input = mapValue(cd.map, cd.map.wotNm, RIG_RPM);
+  const input = mapValue(cd.map, cd.map.wotNm, RIG_RPM as CrankRpm);
   const box = Math.abs(cd.gears[0]!.ratio);
   const prop = cd.axle.propshaft?.stiffness ?? cd.axle.halfshaftStiffness;
   return { fullNm: { half: (input * box * cd.axle.ratio) / 2, prop: input * box }, stiffness: { half: cd.axle.halfshaftStiffness, prop } };

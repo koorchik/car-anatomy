@@ -5,7 +5,7 @@ import { PICKUP_LOSS_K, REFERENCE_PERIOD_S, SUMP_KIND_CONSTANTS, TUBE_FRICTION }
 import { sloshOmega } from '../src/lubrication/slosh.ts';
 import { inletPressure } from '../src/lubrication/supply.ts';
 import { AMBIENT_C, airStep, newAirState } from '../src/systems/air.ts';
-import { G, LitresPerS, Metres } from '../src/shared/units.ts';
+import { CrankDegrees, CrankRpm, G, LitresPerS, Metres } from '../src/shared/units.ts';
 
 describe('the constants of the oil model', () => {
   it('the period of the reference pan is the first slosh of 0.30 m with 50 mm of oil', () => {
@@ -22,7 +22,7 @@ describe('the constants of the oil model', () => {
   it('the outside air weighs 1.18 kg a cubic metre', () => {
     // Dry air at 25 °C: 101 325 Pa · 28.97 g/mol / (8.314 J/(mol·K) · 298.15 K). Filled with one litre a turn at 60 rpm.
     const out = newAirState();
-    const p = { litresPerRev: 1, diesel: false, turbo: false, supercharger: null, boostBar: 0, intercooler: 0, limitRpm: 6000, strokeM: 0.08, afr: 14.6, lhvMJ: 43, lambda: 1, breathing: { rpm: [0, 6000], ve: [1, 1], retard: [0, 0] } };
+    const p = { litresPerRev: 1, diesel: false, turbo: false, supercharger: null, boostBar: 0, intercooler: 0, limitRpm: 6000, strokeM: 0.08, afr: 14.6, lhvMJ: 43, lambda: 1, breathing: { rpm: [CrankRpm(0), CrankRpm(6000)], ve: [1, 1], retard: [CrankDegrees(0), CrankDegrees(0)] } };
     airStep(p, { rpm: 60, load: 1, boost: 0, fuelCut: false }, out);
     expect(AMBIENT_C).toBe(25);
     expect(out.airGs).toBeCloseTo((101325 * 0.02897) / (8.314 * 298.15), 2);

@@ -21,6 +21,7 @@ import { mapValue } from '../engine/torque-map.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm } from '../drivetrain/vectoring-axle.ts';
+import type { CrankRpm } from '../shared/units.ts';
 import { wheelEnergy } from '../vehicle/wheel.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { buildOf, fourStock, type FourWheelSetup } from './edit-awd.ts';
@@ -110,7 +111,7 @@ export class TwoAxleFlow implements FlowRig {
     this.current = this.stock;
     this.rig = new AwdRig({ build: (o) => twoAxleDrive(records, o) });
     this.peak = new PeakSlip(this.own.tyre.set);
-    this.fullNm = mapValue(this.own.map, this.own.map.wotNm, AWD_RIG_RPM);
+    this.fullNm = mapValue(this.own.map, this.own.map.wotNm, AWD_RIG_RPM as CrankRpm);
     this.fullW = this.fullNm * AWD_RIG_RPM * RAD;
     this.rig.holdToPull = true;
     this.write(null);
@@ -414,7 +415,7 @@ export function awdOverlay(rig: AwdRig, peak: PeakSlip, props: readonly AxleName
 
 /** The most torque each kind of shaft carries in first behind the car's own centre, N·m, and how stiff it is: shaftScales() for both axles. */
 export function fourShaftScales(ad: TwoAxleDrive): { fullNm: { half: number; prop: number }; stiffness: { half: number; prop: number } } {
-  const input = mapValue(ad.map, ad.map.wotNm, AWD_RIG_RPM);
+  const input = mapValue(ad.map, ad.map.wotNm, AWD_RIG_RPM as CrankRpm);
   const box = Math.abs(ad.gears[0]!.ratio) * (ad.awd.transfer?.high ?? 1);
   return {
     fullNm: { half: (input * box * ad.rear.ratio) / (4 * (ad.rear.hubRatio ?? 1)), prop: input * box },

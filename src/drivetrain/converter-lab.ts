@@ -21,6 +21,7 @@
 // slip. Scripts, tests and the main thread: it derives (topology.ts).
 
 import { brakeTorque, holdCharge, leakCharge, mapValue, peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
+import { CrankRpm } from '../shared/units.ts';
 import { automaticCore, withPlanetaryFriction, WHEELS, type AutomaticLoad } from './automatic.ts';
 import { converterDamper, couplingPoint, lockupClutch, stallSpeed, TURBINE_INERTIA } from './converter.ts';
 import { LockupControl } from './control/lockup.ts';
@@ -107,12 +108,12 @@ export interface ConverterLabRun {
  */
 export function labEngineTorque(map: EngineTorqueMap, omega: number, pedal: number): number {
   const rpm = omega * RPM;
-  if (rpm > map.limitRpm) return brakeTorque(map, rpm, 0);
-  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, rpm));
-  const leak = leakCharge(map, rpm);
+  if (rpm > map.limitRpm) return brakeTorque(map, CrankRpm(rpm), 0);
+  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, CrankRpm(rpm)));
+  const leak = leakCharge(map, CrankRpm(rpm));
   let charge = leak + (top - leak) * Math.min(1, Math.max(0, pedal));
-  if (rpm < map.idleRpm) charge = Math.max(charge, Math.min(1, holdCharge(map, rpm) * (1 + (IDLE_GAIN * (map.idleRpm - rpm)) / map.idleRpm)));
-  return brakeTorque(map, rpm, charge);
+  if (rpm < map.idleRpm) charge = Math.max(charge, Math.min(1, holdCharge(map, CrankRpm(rpm)) * (1 + (IDLE_GAIN * (map.idleRpm - rpm)) / map.idleRpm)));
+  return brakeTorque(map, CrankRpm(rpm), charge);
 }
 
 /** The full-load torque at `rpm`: what the stall test meets. */
@@ -170,7 +171,7 @@ export function runConverterLab(input: LabInput): ConverterLabRun {
     engineRpm: f32(), turbineRpm: f32(), speedKmh: f32(), sr: f32(), tr: f32(), engineNm: f32(), pumpNm: f32(), turbineNm: f32(),
     lockupNm: f32(), slipRpm: f32(), pedal: f32(), brake: f32(), statorFree: new Uint8Array(frames),
   };
-  for (let rpm = map.idleRpm; rpm <= Math.min(map.limitRpm, 4500); rpm += 50) {
+  for (let rpm = map.idleRpm; rpm <= Math.min(map.limitRpm, 4500); rpm = CrankRpm(rpm + 50)) {
     run.curve.rpm.push(rpm);
     run.curve.nm.push(fullLoad(map, rpm));
   }

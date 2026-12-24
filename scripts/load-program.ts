@@ -39,7 +39,7 @@ import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim, type SimParams } from '../src/engine/sim.ts';
 import type { EngineTorqueMap } from '../src/engine/torque-map.ts';
 import { keysOf } from '../src/shared/keys.ts';
-import { Celsius } from '../src/shared/units.ts';
+import { Celsius, CrankRpm, RpmPerS, Seconds } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { AutomaticLoad } from '../src/vehicle/automatic-load.ts';
 import { BikeLoad } from '../src/vehicle/bike-load.ts';
@@ -248,8 +248,8 @@ function bikeActs({ sim }: LoadRig, bike: BikeLoad): Act[] {
 }
 
 const dynoActs = ({ sim, load }: LoadRig): Act[] => [
-  [0.5, () => load.command({ kind: 'dyno', action: 'hold', rpm: 3000, throttle: 0.8, keep: true })],
-  [4.0, () => load.command({ kind: 'dyno', action: 'sweep', fromRpm: 2000, toRpm: 5500, rate: 700, throttle: 1 })],
+  [0.5, () => load.command({ kind: 'dyno', action: 'hold', rpm: CrankRpm(3000), throttle: 0.8, keep: true })],
+  [4.0, () => load.command({ kind: 'dyno', action: 'sweep', fromRpm: CrankRpm(2000), toRpm: CrankRpm(5500), rate: RpmPerS(700), throttle: 1 })],
   [13.0, () => { load.command({ kind: 'dyno', action: 'free', pedal: 0.3 }); sim.pedal = 0.3; }],
 ];
 
@@ -299,7 +299,7 @@ export class LoadProgram {
   run(seconds: number, each?: () => void): void {
     for (const end = this.steps + Math.round(seconds / this.dt); this.steps < end; this.steps++) {
       for (; this.next < this.acts.length && this.acts[this.next]![0] <= this.time; this.next++) this.acts[this.next]![1]();
-      this.rig.sim.step(this.dt);
+      this.rig.sim.step(Seconds(this.dt));
       each?.();
     }
   }

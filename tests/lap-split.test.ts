@@ -11,6 +11,7 @@ import { awdCarById } from '../src/data/awd-cars.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { setState, stateOf } from '../src/shared/state.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { declutched } from '../src/vehicle/lap-driver.ts';
 import { LapSplit, SHIFT_TAIL_S } from '../src/vehicle/lap-split.ts';
@@ -32,12 +33,12 @@ describe.each(OVERVIEW_CARS)('the lap against L2 in the %s', (id) => {
     const lap = load.lap!;
     // A drivetrain with both axles driven steps shorter than a millisecond (VehicleLoadSpec.maxStepS).
     const dt = spec.driveline ? spec.maxStepS : DT;
-    for (let t = 0; t < 260 && lap.laps < 1; t += dt) sim.step(dt);
+    for (let t = 0; t < 260 && lap.laps < 1; t += dt) sim.step(Seconds(dt));
     // The standing lap is no comparison: the frame keeps the split from the dash.
     expect(lap.laps).toBe(1);
     expect(lap.split.lastFlying).toBe(false);
     expect(vehicleFrame(load).lap!.splitShift).toBeNaN();
-    for (let t = 0; t < 260 && lap.laps < 2; t += dt) sim.step(dt);
+    for (let t = 0; t < 260 && lap.laps < 2; t += dt) sim.step(Seconds(dt));
     expect(lap.laps).toBe(2);
     const split = lap.split;
     expect(split.lastFlying).toBe(true);

@@ -19,7 +19,7 @@
 // this core file imports no data.
 
 import { mapValue } from '../engine/torque-map.ts';
-import type { MetresPerS, Radians } from '../shared/units.ts';
+import type { CrankRpm, MetresPerS, Radians } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
@@ -635,7 +635,7 @@ export class AwdRig {
 
   /** The pedal a predictive coupling reads: the torque asked for as a share of the engine's most. */
   private get throttle(): number {
-    return this.inputNm === null ? 1 : Math.min(1, this.inputNm / mapValue(this.ad.map, this.ad.map.wotNm, this.rpm));
+    return this.inputNm === null ? 1 : Math.min(1, this.inputNm / mapValue(this.ad.map, this.ad.map.wotNm, this.rpm as CrankRpm));
   }
 
   /**

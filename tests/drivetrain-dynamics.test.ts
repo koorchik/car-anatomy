@@ -30,7 +30,7 @@ import { stubTorque } from '../src/drivetrain/engine-stub.ts';
 import { DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, lockOfTbr, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
 import { dynamicRun, inputForForce, setRolling } from '../src/drivetrain/runs.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
-import { G, MetresPerS, Newtons, RAD_PER_DEG, RAD_S_PER_RPM, Radians, RPM_PER_RAD_S } from '../src/shared/units.ts';
+import { CrankRpm, G, MetresPerS, Newtons, RAD_PER_DEG, RAD_S_PER_RPM, Radians, RPM_PER_RAD_S, Seconds } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -661,15 +661,15 @@ describe('8. the synchroniser', () => {
       const h = 1 / 3000;
       while (!story.shifts.some((s) => s.to === '3' && s.tLocked !== null) && story.time < 30) {
         story.drive(h);
-        sim.step(h);
+        sim.step(Seconds(h));
       }
       for (let i = 0; i < 1500; i++) {
         story.drive(h);
-        sim.step(h);
+        sim.step(Seconds(h));
       }
       load.command({ kind: 'vehicle', action: 'autoClutch', on: false });
       sim.pedal = 0.15;
-      for (let i = 0; i < 3000; i++) sim.step(h);
+      for (let i = 0; i < 3000; i++) sim.step(Seconds(h));
       return { load, sim, h };
     }
     function shift(gear: string, revMatch: boolean, pedal: number) {
@@ -680,7 +680,7 @@ describe('8. the synchroniser', () => {
       let heard = 0;
       let inAt = Number.NaN;
       for (let i = 0; i < 4500; i++) {
-        sim.step(h);
+        sim.step(Seconds(h));
         if (load.control.synchro.sound.crunchHz > 0) heard++;
         if (Number.isNaN(inAt) && load.control.gearIn(load.vehicle.solver) === gear) inAt = i * h;
       }
@@ -1000,7 +1000,7 @@ function engineOnCar(): { sim: EngineSim; load: VehicleLoad; cmd: (c: VehicleCom
 const runFor = (sim: EngineSim, seconds: number, each?: (t: number) => void): void => {
   for (let i = 0, n = Math.round(seconds / H); i < n; i++) {
     each?.(i * H);
-    sim.step(H);
+    sim.step(Seconds(H));
   }
 };
 
@@ -1053,7 +1053,7 @@ describe('16. state hand-over', () => {
     const c = r.load.control;
     c.target = c.sleeve = c.gearIndex('4')!;
     r.sim.startImmediately();
-    r.sim.rpm = ((80 / 3.6 / e30Car.radius[e30Car.driven[0]]!) * e30Car.axle.ratio * fourth.ratio * 30) / Math.PI;
+    r.sim.rpm = CrankRpm(((80 / 3.6 / e30Car.radius[e30Car.driven[0]]!) * e30Car.axle.ratio * fourth.ratio * 30) / Math.PI);
     r.sim.pedal = 0.5;
     runFor(r.sim, 1);
     return r;
@@ -1498,8 +1498,8 @@ describe('10. the variator', () => {
       const end = run.samples[run.samples.length - 1]!;
       expect(end.rpm / end.targetRpm, `pedal ${pedal}`).toBeCloseTo(1, 2);
       // The last step's torque at its speed: LINE_SHARE of the full load, and the pedal's share of the peak power.
-      const now = brakeTorque(cd.map, end.rpm, end.charge);
-      const load = now / brakeTorque(cd.map, end.rpm, 1);
+      const now = brakeTorque(cd.map, CrankRpm(end.rpm), end.charge);
+      const load = now / brakeTorque(cd.map, CrankRpm(end.rpm), 1);
       expect(load, `pedal ${pedal}`).toBeGreaterThan(0.8);
       expect(load, `pedal ${pedal}`).toBeLessThan(0.9);
       expect((now * end.rpm * Math.PI) / 30 / (pedal * sp(run).powerW), `pedal ${pedal}`).toBeCloseTo(1, 1);

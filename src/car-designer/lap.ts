@@ -80,7 +80,7 @@ export function buildLapPowertrain(design: Design, published: PublishedFigures |
     return idealGearbox({
       torqueAt: torque.at,
       idleRpm: CrankRpm(idleRpm),
-      redlineRpm: CrankRpm(design.rpmLimit),
+      redlineRpm: design.rpmLimit,
       gears: box.ideal.gears,
       spread: box.ideal.spread,
       topSpeedMs: topSpeed(vehicle, torque.peakPowerW, DRIVELINE.efficiency),
@@ -88,7 +88,7 @@ export function buildLapPowertrain(design: Design, published: PublishedFigures |
       efficiency: DRIVELINE.efficiency,
     });
   }
-  return ratioPowertrain(box.gears, torque.at, CrankRpm(idleRpm), CrankRpm(design.rpmLimit), vehicle.tyreRadiusM);
+  return ratioPowertrain(box.gears, torque.at, CrankRpm(idleRpm), design.rpmLimit, vehicle.tyreRadiusM);
 }
 
 /** The canonical lap of the build's car on its tyres. L2 needs the car's record for its weight transfer, and the donor's

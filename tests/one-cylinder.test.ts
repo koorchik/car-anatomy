@@ -24,7 +24,7 @@ import { airPerCylinder, chargedWith, cylinderOf } from '../src/engine/cylinder-
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { opensTwice } from '../src/engine/systems-spec.ts';
 import { dieselLasts, dieselStart } from '../src/systems/diesel-start.ts';
-import type { CrankDegrees, CrankRpm, Degrees, KelvinAbsolute, Kilograms, Metres, Pascals } from '../src/shared/units.ts';
+import { CrankDegrees, CrankRpm, type Degrees, KelvinAbsolute, type Kilograms, type Metres, type Pascals } from '../src/shared/units.ts';
 
 /** Of the rev limit: about where the torque and where the power is greatest. */
 const SPEEDS = [0.4, 0.85];
@@ -49,7 +49,7 @@ function bench(design: Design, share: number) {
   // As the page «Inside the cylinder» has a diesel: a flat head with the injector in the middle.
   const cylinder = diesel ? { ...own, roof: 0 as Degrees, plugOffset: 0 as Metres } : own;
   const rpm = Math.round((design.rpmLimit * share) / 100) * 100;
-  const point = model.at(rpm, { throttle: 1, lambda: design.lambda, noBoost: false });
+  const point = model.at(CrankRpm(rpm), { throttle: 1, lambda: design.lambda, noBoost: false });
   // The air's temperature at the valve is the model's own: outside air through the charger, its cooler and the fuel.
   const density = (point.fillRatio / point.volumetricEfficiency) * (101300 / (287 * 298));
   const intakeK = (point.boostBar * 1e5 + 101300) / (287 * density);
@@ -64,7 +64,7 @@ function compare(id: string, share: number): Compared {
   const design = resolveDesign({ ...designFromSpec(engineById(id)!), factory: null, camPhaser: 'none' });
   const { model, engine, cylinder, rpm, point, intakeK, start, diesel, air } = bench(design, share);
   const against = (sums: { peakPressure: number; exhaustTemperature: number }, late: number | null): Compared => ({
-    id, rpm, late, peak: (point.peakPressureBar * 1e5) / sums.peakPressure, exhaust: valveExhaustK(point.egtC, intakeK) - sums.exhaustTemperature,
+    id, rpm, late, peak: (point.peakPressureBar * 1e5) / sums.peakPressure, exhaust: valveExhaustK(point.egtC, KelvinAbsolute(intakeK)) - sums.exhaustTemperature,
   });
   if (diesel) {
     const fuel = (air / (DIESEL.airPerFuel * design.lambda)) as Kilograms;
@@ -80,7 +80,7 @@ function compare(id: string, share: number): Compared {
   const at = (late: number) => runCycle(cylinder, { ...operating, spark: (spark + late) as CrankDegrees }).sums;
   // Both at the designer's own timing: the peaks and the exhaust compare only there.
   const same = at(point.knockRetard - design.ignitionOffset);
-  return against(same, (1 - timingKept(10, model.burnDegrees(rpm))) / (1 - at(10).netWork / best));
+  return against(same, (1 - timingKept(CrankDegrees(10), model.burnDegrees(CrankRpm(rpm)))) / (1 - at(10).netWork / best));
 }
 
 const piston = ENGINES.filter((e) => e.layout.kind !== 'wankel');

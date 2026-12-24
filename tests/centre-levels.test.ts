@@ -14,6 +14,7 @@ import { liftLoadSpec } from '../src/drivetrain/lift-load.ts';
 import { SLIP } from '../src/drivetrain/solver.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { centreState } from '../src/ui/car/centre-dash.ts';
 import { CentreMeter, shareOf, whole, type CentreReadings } from '../src/ui/car/centre-readings.ts';
 import { VehicleLoad, type VehicleCommand, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
@@ -36,7 +37,7 @@ function rig(spec: VehicleLoadSpec) {
   let shown: CentreReadings | null = null;
   const run = (seconds: number, each?: (r: CentreReadings) => void): CentreReadings => {
     for (let i = 1, n = Math.round(seconds / H); i <= n; i++) {
-      sim.step(H);
+      sim.step(Seconds(H));
       if (i % 100) continue;
       shown = meter.step(load.frame());
       each?.(shown!);

@@ -10,6 +10,7 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
+import { CrankRpm, Seconds } from '../shared/units.ts';
 import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
@@ -148,12 +149,12 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
   solver.state[core.elements.ids.indexOf(gear.element)] = LOCKED;
   load.crankSpeed = o.rpm / RPM;
   sim.startImmediately();
-  sim.rpm = o.rpm;
+  sim.rpm = CrankRpm(o.rpm);
   sim.pedal = 0;
 
   const dt = Math.min(o.dt ?? 0.0005, loadSpec.maxStepS);
   const coast = o.coastS ?? 1.5;
-  for (let time = 0; time < coast; time += dt) sim.step(dt);
+  for (let time = 0; time < coast; time += dt) sim.step(Seconds(dt));
   solver.lashEnergy = 0;
   solver.lashHits = 0;
 
@@ -177,7 +178,7 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
   sim.pedal = o.pedal;
   const steps = Math.round(after / dt);
   for (let i = 0; i < steps; i++) {
-    sim.step(dt);
+    sim.step(Seconds(dt));
     const t = (i + 1) * dt;
     if (solver.lashHits > 0) {
       run.knocks.push(t);

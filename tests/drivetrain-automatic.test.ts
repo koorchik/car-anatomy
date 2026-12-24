@@ -17,7 +17,7 @@ import { runShiftLab, SHIFT_LAB_CASES, type ShiftLabCaseId, type ShiftLabInput }
 import { LOCKED } from '../src/drivetrain/solver.ts';
 import { fullLoadNm } from '../src/engine/torque-map.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
-import { MetresPerS, RAD_S_PER_RPM, Radians } from '../src/shared/units.ts';
+import { CrankRpm, MetresPerS, RAD_S_PER_RPM, Radians } from '../src/shared/units.ts';
 import { nonEpaRule, roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { AutomaticLoad } from '../src/vehicle/automatic-load.ts';
 import { gripBoundS } from './grip-bound.ts';
@@ -45,7 +45,7 @@ describe('the shift map, from the torque map', () => {
       const full = map.up[g]!.at(-1)!;
       const rpm = rpmAt(full, g);
       if (map.crossover[g]) {
-        const pull = (gear: number) => fullLoadNm(ad.map, rpmAt(full, gear)) * ratios[gear]! * ad.gears[gear]!.efficiency;
+        const pull = (gear: number) => fullLoadNm(ad.map, CrankRpm(rpmAt(full, gear))) * ratios[gear]! * ad.gears[gear]!.efficiency;
         expect(pull(g + 1)).toBeGreaterThanOrEqual(pull(g) * 0.999);
       } else {
         expect(Math.abs(rpm - (ad.map.limitRpm - LIMIT_MARGIN_RPM))).toBeLessThan(1);

@@ -5,6 +5,7 @@ import { T_ATM, chargerEfficiency, compressorOutletK, coolerEffectiveness, super
 import type { Engine } from '../engine/kinematics.ts';
 import type { BreathingCurve, SuperchargerKind, SystemsSpec } from '../engine/systems-spec.ts';
 import { interpolate } from '../engine/valve-control.ts';
+import type { BarGauge, CrankRpm, Metres } from '../shared/units.ts';
 import { litresPerRev, strokeM, turboCountOf } from './size.ts';
 
 /** @source lubrication/standard-atmosphere */
@@ -94,7 +95,7 @@ export function airStep(p: AirParams, input: AirInput, out: AirState): void {
   if (p.turbo) pr = 1 + p.boostBar * clamp(input.boost, 0, 1);
   else if (p.supercharger) {
     // Full throttle follows the designer's law; at part throttle the blower's bypass valve stands open (estimate).
-    const wot = superchargerRatio(p.supercharger, p.boostBar, input.rpm, p.strokeM);
+    const wot = superchargerRatio(p.supercharger, p.boostBar as BarGauge, input.rpm as CrankRpm, p.strokeM as Metres);
     pr = 1 + (wot - 1) * clamp((load - 0.3) / 0.55, 0, 1);
   }
   const t2 = pr > 1 ? compressorOutletK(pr, chargerEfficiency(p.supercharger ?? 'turbo', pr)) : T_ATM;

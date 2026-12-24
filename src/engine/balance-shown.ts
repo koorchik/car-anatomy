@@ -6,6 +6,7 @@
 // the real engine. The arrows of 'order2' carry only the 2nd harmonic: the small 4th and 6th orders that the arrows of
 // BalanceForces fold in belong to no view.
 
+import { type CrankDegrees, Millimetres } from '../shared/units.ts';
 import type { ForceSum } from './balance-forces.ts';
 import { vectorAt, type BalancePhasors, type ElementKind, type PhasorView, type Vec2 } from './balance-phasors.ts';
 
@@ -16,9 +17,9 @@ export interface ShownArrow {
   /** Order of that arrow: tells a piston's first order from its second. */
   order: 1 | 2;
   /** Point the force acts at, engine frame, mm. */
-  x: number;
-  y: number;
-  z: number;
+  x: Millimetres;
+  y: Millimetres;
+  z: Millimetres;
   /** Force on the engine per unit omega^2, kg m. */
   fx: number;
   fy: number;
@@ -33,14 +34,14 @@ export class ShownForces {
 
   constructor(phasors: BalancePhasors) {
     this.phasors = phasors;
-    this.pool = phasors.forces.arrows.map((a, slot) => ({ slot, kind: a.kind, order: a.order, x: 0, y: 0, z: a.z, fx: 0, fy: 0 }));
+    this.pool = phasors.forces.arrows.map((a, slot) => ({ slot, kind: a.kind, order: a.order, x: Millimetres(0), y: Millimetres(0), z: a.z, fx: 0, fy: 0 }));
   }
 
   /**
    * The view's arrows at crank angle theta, degrees. The list and its arrows are the same objects on every call. Moves
    * the arrows of BalanceForces to theta, which is where the 3D layer wants them too.
    */
-  at(view: PhasorView, theta: number): readonly ShownArrow[] {
+  at(view: PhasorView, theta: CrankDegrees): readonly ShownArrow[] {
     const arrows = this.phasors.forces.at(theta).arrows;
     this.list.length = 0;
     for (const el of view.elements) {

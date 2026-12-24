@@ -20,7 +20,7 @@
 // 1 + PDY3·γ²), and the combined trail uses sign(α_t) (Chrono writes sign(κ)). Chrono's clamp of B·x at ±π/2 is not used: it bends the curve past the peak.
 
 import {
-  G, Metres, NewtonMetres, Newtons, NewtonSecondsPerMetre, NewtonsPerRad, Radians, SlipRatio, type FrictionCoefficient, type MetresPerS, type Seconds,
+  type FrictionCoefficient, G, Metres, type MetresPerS, NewtonMetres, Newtons, NewtonSecondsPerMetre, NewtonsPerRad, Radians, type Seconds, SlipRatio,
   type WheelRadPerS,
 } from '../shared/units.ts';
 import { drivingMassKg, type CarBody } from './car.ts';

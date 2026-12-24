@@ -12,8 +12,8 @@ import { deliveredOil, newOilState, oilStep, type OilInput } from '../systems/oi
 import { SCAVENGE_BELL } from '../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../vehicle/lap.ts';
 import {
-  BarGauge, CrankRpm, G, Litres, LitresPerS, M_PER_SCENE, Metres, MetresPerS2, Millimetres, perMinToPerS, perSToPerMin, SCENE_PER_MM, sceneToM, sceneToMm,
-  SceneUnits, Seconds, type Along,
+  type Along, BarGauge, CrankRpm, G, Litres, LitresPerS, M_PER_SCENE, type Metres, MetresPerS2, Millimetres, perMinToPerS, perSToPerMin, SCENE_PER_MM,
+  sceneToM, sceneToMm, SceneUnits, Seconds,
 } from '../shared/units.ts';
 import { surfaceSlope, type Vec3 } from '../vehicle/mount.ts';
 import { Accumulator } from './accumulator.ts';
@@ -199,7 +199,7 @@ export class LubeRunner {
     };
     if (trace) sampleLap(trace, 0 as Seconds, this.sample);
     else {
-      this.sample.rpm = CrankRpm(setup.engine.spec.idleRpm);
+      this.sample.rpm = setup.engine.spec.idleRpm;
       this.sample.throttle = 0;
       this.sample.axF = this.sample.ayF = this.sample.avF = MetresPerS2(0);
     }
@@ -394,7 +394,7 @@ export class LubeRunner {
     const atPump = this.tube.push(atScreen, (tubeFlow * DT) as Litres);
     const lift = ((s.tube.inletY - level) * M_PER_SCENE) as Metres;
     const inlet = inletPressure(lift, tubeFlow, s.tube.d, s.tube.length);
-    const aeration = windageAeration(rpm, s.engine.spec.redlineRpm as CrankRpm, k.aeration) + cavitationAeration(inlet);
+    const aeration = windageAeration(rpm, s.engine.spec.redlineRpm, k.aeration) + cavitationAeration(inlet);
     const supply = Math.max(0, atPump * (1 - aeration));
 
     // Gallery pressure with the accumulator's flow, lagged by the gallery's compliance. It refills only from the

@@ -24,6 +24,7 @@
 
 import type { CrankInput, EngineRequest } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
+import type { CrankNm } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -295,13 +296,13 @@ export class AmtControl {
     const up = Math.abs(m.spec.gears[this.to]!.ratio) < Math.abs(m.spec.gears[this.from]!.ratio);
     switch (this.phase) {
       case 'torque-down':
-        r.maxNm = this.startNm * Math.max(0, 1 - (this.time + dt) / Math.max(T.torqueDownS, 1e-9));
+        r.maxNm = (this.startNm * Math.max(0, 1 - (this.time + dt) / Math.max(T.torqueDownS, 1e-9))) as CrankNm;
         break;
       case 'clutch-open':
-        r.maxNm = 0;
+        r.maxNm = 0 as CrankNm;
         break;
       case 'torque-up':
-        r.maxNm = this.spec.peakNm * Math.min(1, (this.time + dt) / Math.max(T.torqueUpS, 1e-9));
+        r.maxNm = (this.spec.peakNm * Math.min(1, (this.time + dt) / Math.max(T.torqueUpS, 1e-9))) as CrankNm;
         break;
       default: {
         if (up) {
@@ -310,7 +311,7 @@ export class AmtControl {
         }
         const out = m.spec.output;
         if (out === undefined || this.phase === 'clutch-close') {
-          r.maxNm = 0;
+          r.maxNm = 0 as CrankNm;
           break;
         }
         const want = s.memberSpeed(out) * m.spec.gears[this.to]!.ratio;

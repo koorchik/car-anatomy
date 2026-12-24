@@ -1,6 +1,7 @@
 // What the systems layers draw: how the engine is fed, lit, cooled and oiled. Derived from the design,
 // so the catalogue and the designer agree. Pure data, safe to run anywhere.
 
+import { BarGauge, CrankDegrees, type CrankRpm, Litres, MegajoulesPerKg } from '../shared/units.ts';
 import { derivedOilL } from '../systems/oil-capacity.ts';
 import type { EngineSpec } from './spec.ts';
 
@@ -45,11 +46,11 @@ export const opensTwice = (f: FuelSystem): boolean => f === 'common-rail' || f =
 
 /** What the power model computed over the speed range at full throttle: rpm ascending, one value of each per speed. */
 export interface BreathingCurve {
-  rpm: number[];
+  rpm: CrankRpm[];
   /** Volumetric efficiency relative to the manifold's own density. */
   ve: number[];
   /** Degrees the ignition computer had to retard against knock. */
-  retard: number[];
+  retard: CrankDegrees[];
 }
 
 export interface SystemsSpec {
@@ -67,27 +68,27 @@ export interface SystemsSpec {
   oilFilter: boolean;
   sump: SumpKind;
   /** Oil capacity with the filter, litres. */
-  oilL: number;
+  oilL: Litres;
   /**
    * Where the pan's well sits in the car and which way the engine faces in it. Only the oil-on-track page sets it;
    * elsewhere the well is in the middle.
    */
   well?: { place: 'front' | 'middle' | 'rear'; front: 'forward' | 'rearward' | 'left' | 'right' };
   /** Gauge boost at full charge, bar. Zero without a charger. */
-  boostBar: number;
+  boostBar: BarGauge;
   /** Intercooler effectiveness 0..0.95, zero without one. */
   intercooler: number;
   supercharger: SuperchargerKind | null;
   /** Stoichiometric air-fuel ratio of the fuel. */
   afr: number;
   /** Lower heating value of the fuel, MJ/kg. */
-  lhvMJ: number;
+  lhvMJ: MegajoulesPerKg;
   /** Mixture at full load: the design's lambda, the same enrichment the power model uses. */
   lambda: number;
   /** Ignition relative to best timing, crank degrees, positive earlier. */
-  ignitionOffset: number;
+  ignitionOffset: CrankDegrees;
   /** Highest rail pressure of a petrol direct injection, bar, where a source gives it. */
-  railMaxBar?: number;
+  railMaxBar?: BarGauge;
   /** Only where the power model has run anyway (the designer): the catalogue is built without it. */
   breathing?: BreathingCurve;
 }
@@ -116,13 +117,13 @@ export function systemsOf(spec: EngineSpec): SystemsSpec {
     oilPump: rotary ? 'chain' : 'crank',
     oilFilter: true,
     sump: 'wet',
-    oilL: derivedOilL(specLitres(spec), 'wet', diesel),
-    boostBar: boosted ? 0.8 : 0,
+    oilL: Litres(derivedOilL(specLitres(spec), 'wet', diesel)),
+    boostBar: BarGauge(boosted ? 0.8 : 0),
     intercooler: boosted && spec.aspiration !== 'supercharged' ? 0.7 : 0,
     supercharger: spec.aspiration === 'supercharged' ? 'roots' : null,
     afr: diesel ? 14.5 : 14.6,
-    lhvMJ: diesel ? 42.7 : 43,
+    lhvMJ: MegajoulesPerKg(diesel ? 42.7 : 43),
     lambda: diesel ? 1.4 : 0.9,
-    ignitionOffset: 0,
+    ignitionOffset: CrankDegrees(0),
   };
 }

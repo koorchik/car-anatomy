@@ -3,7 +3,7 @@
 
 import { buildEngine, mod } from '../engine/kinematics.ts';
 import type { EngineSpec, LayoutDef } from '../engine/spec.ts';
-import { RAD_PER_DEG } from '../shared/units.ts';
+import { CrankDegrees, CrankRpm, Degrees, Metres, MetricHp, Millimetres, RAD_PER_DEG, type Radians, Seconds } from '../shared/units.ts';
 import type { CrankPreset, CrankThrow, Design } from './design.ts';
 
 /** Cylinder axis angles and rows, without any firing information. */
@@ -13,9 +13,9 @@ export function layoutDef(d: Design): LayoutDef {
     case 'inline':
       return { kind: 'inline', tilt: d.tilt };
     case 'vee':
-      return { kind: 'vee', bankA: (-side * d.veeAngle) / 2, bankB: (side * d.veeAngle) / 2, numbering: d.numbering };
+      return { kind: 'vee', bankA: Degrees((-side * d.veeAngle) / 2), bankB: Degrees((side * d.veeAngle) / 2), numbering: d.numbering };
     case 'flatvee':
-      return { kind: 'vee', bankA: -side * 90, bankB: side * 90, numbering: d.numbering };
+      return { kind: 'vee', bankA: Degrees(-side * 90), bankB: Degrees(side * 90), numbering: d.numbering };
     case 'boxer':
       return { kind: 'boxer', numbering: d.numbering };
     case 'vr':
@@ -28,29 +28,29 @@ export function layoutDef(d: Design): LayoutDef {
 }
 
 /** Cylinder axis angle in degrees, for each 1-based cylinder number. */
-export function axisAngle(d: Design, n: number): number {
+export function axisAngle(d: Design, n: number): Degrees {
   const firstBank = d.numbering === 'alternating' ? n % 2 === 1 : n <= d.cylinders / 2;
   const side = d.veeMirror ? -1 : 1;
   switch (d.layout) {
     case 'inline':
       return d.tilt;
     case 'vee':
-      return firstBank ? (-side * d.veeAngle) / 2 : (side * d.veeAngle) / 2;
+      return firstBank ? Degrees((-side * d.veeAngle) / 2) : Degrees((side * d.veeAngle) / 2);
     case 'flatvee':
-      return firstBank ? -side * 90 : side * 90;
+      return firstBank ? Degrees(-side * 90) : Degrees(side * 90);
     case 'boxer':
-      return firstBank ? 90 : -90;
+      return firstBank ? Degrees(90) : Degrees(-90);
     case 'vr':
-      return n % 2 === 1 ? d.narrowAngle / 2 : -d.narrowAngle / 2;
+      return n % 2 === 1 ? Degrees(d.narrowAngle / 2) : Degrees(-d.narrowAngle / 2);
     case 'w': {
       const perBank = d.cylinders / 2;
       const bank = n <= perBank ? 0 : 1;
       const index = bank === 0 ? n - 1 : n - 1 - perBank;
       const centre = bank === 0 ? -d.wAngle / 2 : d.wAngle / 2;
-      return centre + (index % 2 === 0 ? -d.narrowAngle / 2 : d.narrowAngle / 2);
+      return Degrees(centre + (index % 2 === 0 ? -d.narrowAngle / 2 : d.narrowAngle / 2));
     }
     case 'rotary':
-      return 0;
+      return Degrees(0);
   }
 }
 
@@ -58,7 +58,7 @@ export interface FiringPlan {
   /** Cylinder numbers in the order they fire. */
   order: number[];
   /** Crank degrees to the next firing, same length as order. Sums to 720. */
-  intervals: number[];
+  intervals: CrankDegrees[];
 }
 
 /** Firing order and gaps that follow from the crank table. Two cylinders may fire together: their gap is 0. @source engines/firing */
@@ -74,16 +74,16 @@ export function firingFromCrank(d: Design, throws: CrankThrow[]): FiringPlan {
     const next = fires[i + 1];
     return next ? next.fire - f.fire : 720 - f.fire + fires[0]!.fire;
   });
-  return { order: fires.map((f) => f.n), intervals };
+  return { order: fires.map((f) => f.n), intervals: intervals as CrankDegrees[] };
 }
 
 /** The table that fires the given order at evenly spaced intervals. @source engines/firing */
 function evenThrows(d: Design, order: number[]): CrankThrow[] {
   const step = 720 / d.cylinders;
-  const throws: CrankThrow[] = Array.from({ length: d.cylinders }, () => ({ pin: 0, turn: 0 }));
+  const throws: CrankThrow[] = Array.from({ length: d.cylinders }, () => ({ pin: CrankDegrees(0), turn: 0 }));
   order.forEach((n, i) => {
     const fire = i * step;
-    throws[n - 1] = { pin: mod(axisAngle(d, n) - fire, 360), turn: fire >= 360 ? 1 : 0 };
+    throws[n - 1] = { pin: CrankDegrees(mod(axisAngle(d, n) - fire, 360)), turn: fire >= 360 ? 1 : 0 };
   });
   return throws;
 }
@@ -117,18 +117,18 @@ const probeSpec = (d: Design, order: number[]): EngineSpec => {
     compression: d.compression,
     layout: layoutDef(d),
     firingOrder: order,
-    firingIntervals: order.map(() => step),
+    firingIntervals: order.map(() => step) as CrankDegrees[],
     valvetrain: 'dohc',
     valvesPerCyl: 4,
-    idleRpm: 800,
-    redlineRpm: 7000,
-    revTimeS: 1,
+    idleRpm: CrankRpm(800),
+    redlineRpm: CrankRpm(7000),
+    revTimeS: Seconds(1),
     rough: 0,
     pops: 0,
     turboWhine: 0,
-    turboHp: 0,
+    turboHp: MetricHp(0),
     blowoff: 0,
-    exhaust: { groups: [order], headerM: 0.6, pipeM: 1.6, open: 0.5, rasp: 0 },
+    exhaust: { groups: [order], headerM: Metres(0.6), pipeM: Metres(1.6), open: 0.5, rasp: 0 },
     coverColor: '#000',
     blockMaterial: 'iron',
     article: { lead: '', how: '', sound: '', pros: [], cons: [], cars: [] },
@@ -184,10 +184,10 @@ const positions = (d: Design): number[] => {
  * design, and of its link, then never depends on which designs were opened before it, nor flips as the stroke moves.
  * @source engines/order-search
  */
-const nominal = (d: Design): Design => ({ ...d, bore: 86, stroke: 86, rodLength: 145, tilt: 0 });
+const nominal = (d: Design): Design => ({ ...d, bore: Millimetres(86), stroke: Millimetres(86), rodLength: Millimetres(145), tilt: Degrees(0) });
 
 /** What the search of an order reads: the bank angle in steps of five degrees, about which the best order holds. @source engines/order-search */
-const orderDesign = (d: Design): Design => ({ ...nominal(d), veeAngle: 5 * Math.round(d.veeAngle / 5) });
+const orderDesign = (d: Design): Design => ({ ...nominal(d), veeAngle: Degrees(5 * Math.round(d.veeAngle / 5)) });
 
 /** Everything the axes of the cylinders come from. */
 const layoutKey = (d: Design): string => `${d.layout}/${d.cylinders}/${d.veeAngle}/${d.narrowAngle}/${d.wAngle}/${d.numbering}/${d.veeMirror}`;
@@ -291,7 +291,7 @@ const rowCount = (d: Design): number => {
 /** Picks firing turns so a given set of pins fires as evenly as it can. */
 function spreadTurns(d: Design, pins: number[]): CrankThrow[] {
   const items = pins.map((pin, i) => ({ i, tdc: mod(axisAngle(d, i + 1) - pin, 360) })).sort((a, b) => a.tdc - b.tdc);
-  const throws: CrankThrow[] = pins.map((pin) => ({ pin, turn: 0 }));
+  const throws: CrankThrow[] = pins.map((pin) => ({ pin: CrankDegrees(pin), turn: 0 }));
   // Alternating turns along the sorted TDC list spaces the firings across both turns of the cycle.
   items.forEach((item, k) => {
     throws[item.i]!.turn = (k % 2) as 0 | 1;
@@ -369,7 +369,7 @@ function pickTurns(d: Design, pins: number[]): CrankThrow[] {
   let best: CrankThrow[] = [];
   let bestCost = Infinity;
   for (let mask = 0; mask < 2 ** (pairs.length - 1); mask++) {
-    const throws: CrankThrow[] = pins.map((pin) => ({ pin, turn: 0 }));
+    const throws: CrankThrow[] = pins.map((pin) => ({ pin: CrankDegrees(pin), turn: 0 }));
     pairs.forEach(([a, b], k) => {
       const flipped = k > 0 && (mask >> (k - 1)) & 1;
       throws[flipped ? a! : b!]!.turn = 1;
@@ -388,7 +388,7 @@ function fromFirst(d: Design, throws: CrankThrow[]): CrankThrow[] {
   const fires = throws.map((t, i) => mod(axisAngle(d, i + 1) - t.pin, 360) + t.turn * 360);
   return fires.map((f, i) => {
     const fire = mod(f - fires[0]!, 720);
-    return { pin: mod(axisAngle(d, i + 1) - fire, 360), turn: fire >= 360 ? 1 : 0 };
+    return { pin: CrankDegrees(mod(axisAngle(d, i + 1) - fire, 360)), turn: fire >= 360 ? 1 : 0 };
   });
 }
 
@@ -471,13 +471,13 @@ export function crankForPreset(d: Design, preset: CrankPreset): CrankThrow[] {
       // Two groups of near-simultaneous firings, one per crank turn, with long silences between.
       const halves = Math.ceil(n / 2);
       const clump = 720 / n / 3;
-      const throws: CrankThrow[] = Array.from({ length: n }, () => ({ pin: 0, turn: 0 }));
+      const throws: CrankThrow[] = Array.from({ length: n }, () => ({ pin: CrankDegrees(0), turn: 0 }));
       for (let k = 0; k < n; k++) {
         const nCyl = k + 1;
         const group = k < halves ? 0 : 1;
         const index = group === 0 ? k : k - halves;
         const fire = group * 360 + index * clump;
-        throws[k] = { pin: mod(axisAngle(d, nCyl) - fire, 360), turn: group as 0 | 1 };
+        throws[k] = { pin: CrankDegrees(mod(axisAngle(d, nCyl) - fire, 360)), turn: group };
       }
       return throws;
     }
@@ -487,4 +487,4 @@ export function crankForPreset(d: Design, preset: CrankPreset): CrankThrow[] {
 }
 
 /** Radians, for drawing the crank end-on. */
-export const pinVector = (pin: number): [number, number] => [Math.sin(pin * RAD_PER_DEG), Math.cos(pin * RAD_PER_DEG)];
+export const pinVector = (pin: Radians): [number, number] => [Math.sin(pin * RAD_PER_DEG), Math.cos(pin * RAD_PER_DEG)];

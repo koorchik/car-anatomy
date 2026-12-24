@@ -29,6 +29,7 @@ import { wheelSlip } from '../src/ui/gearboxes/wheel-road.ts';
 import type { Run } from '../src/ui/dyno/runs.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const CAR = 'bmw-m3-e30';
 const DT = 1 / 3000;
@@ -41,7 +42,7 @@ function rig(car: string = CAR) {
   const command = (c: Record<string, unknown>) => load.command({ kind: 'vehicle', ...c } as Parameters<VehicleLoad['command']>[0]);
   const run = (seconds: number, each?: () => void) => {
     for (let t = 0; t < seconds; t += DT) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       each?.();
     }
   };

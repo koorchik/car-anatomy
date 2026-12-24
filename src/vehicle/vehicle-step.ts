@@ -13,7 +13,7 @@
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { DrivetrainSolver } from '../drivetrain/solver.ts';
 import type { State } from '../shared/state.ts';
-import { Metres, Newtons, NewtonSecondsPerMetre, type MetresPerS, type NewtonMetres, type Seconds, type WheelRadPerS } from '../shared/units.ts';
+import { Metres, type MetresPerS, type NewtonMetres, Newtons, NewtonSecondsPerMetre, type Seconds, type WheelRadPerS } from '../shared/units.ts';
 import { CarHeat, type CarHeatSpec } from '../tyres/car-heat.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import type { LongitudinalTyre, TyreLongForce, TyreLongState } from './tyre.ts';

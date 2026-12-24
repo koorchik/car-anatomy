@@ -10,7 +10,7 @@
 // every throw that together cancel those masses and the half of each piston's first order that turns with the crank
 // (the classic 50% balance factor). Balance shafts then take out what is left of their order.
 
-import { RAD_PER_DEG } from '../shared/units.ts';
+import { type CrankDegrees, type CrankRpm, Kilograms, type Metres, type Millimetres, type Newtons, RAD_PER_DEG } from '../shared/units.ts';
 import type { EngineSpec } from './spec.ts';
 import { blockCamMm, harmonic, pistonAcceleration, pistonPin, type Complex, type Engine } from './kinematics.ts';
 
@@ -23,9 +23,9 @@ export interface ForceArrow {
   /** 1 changes once per crank turn, 2 twice (with the small higher orders folded in). */
   order: 1 | 2;
   /** Point where the force acts, engine frame, mm. */
-  x: number;
-  y: number;
-  z: number;
+  x: Millimetres;
+  y: Millimetres;
+  z: Millimetres;
   /** Force on the engine per unit omega^2, kg m. */
   fx: number;
   fy: number;
@@ -37,19 +37,19 @@ export interface BalanceShaft {
   /** 1 turns with the crank, -1 against it. */
   sense: 1 | -1;
   /** Axis position, mm. */
-  x: number;
-  y: number;
+  x: Millimetres;
+  y: Millimetres;
   /** Arrows of its front and rear weights. */
   weights: ForceArrow[];
 }
 
 export interface BalanceMasses {
   /** Piston, pin, rings and a third of the rod, per cylinder, kg. */
-  reciprocatingKg: number;
+  reciprocatingKg: Kilograms;
   /** Rest of the rod and the crankpin share, per cylinder, kg. */
-  rotatingKg: number;
+  rotatingKg: Kilograms;
   /** One rotor, kg. */
-  rotorKg: number;
+  rotorKg: Kilograms;
   shafts: 0 | 1 | 2;
 }
 
@@ -66,9 +66,9 @@ export const ALL_LAYERS: ForceLayers = { order1: true, order2: true, balancing: 
 
 /** Masses the spec carries. A spec written by hand gets the figures of a typical car engine. @source engines/moving-masses */
 export const massesOf = (spec: EngineSpec): BalanceMasses => ({
-  reciprocatingKg: spec.tuning?.reciprocatingKg ?? 0.55,
-  rotatingKg: spec.tuning?.rotatingKg ?? 0.55,
-  rotorKg: spec.tuning?.rotorKg ?? 4.5,
+  reciprocatingKg: spec.tuning?.reciprocatingKg ?? Kilograms(0.55),
+  rotatingKg: spec.tuning?.rotatingKg ?? Kilograms(0.55),
+  rotorKg: spec.tuning?.rotorKg ?? Kilograms(4.5),
   shafts: spec.tuning?.balanceShafts ?? 0,
 });
 
@@ -133,7 +133,7 @@ export class BalanceForces {
    */
   readonly pistonPeak: number;
   /** Lever couples are measured on, as kinematics.balance() does: one cylinder spacing, m. */
-  readonly lever: number;
+  readonly lever: Metres;
   private readonly weights: ShaftWeights[] = [];
   /** Arrows of a rotary, split once so that placing them every frame does not search. */
   private readonly rotors: ForceArrow[] = [];
@@ -145,7 +145,7 @@ export class BalanceForces {
   constructor(engine: Engine, masses: BalanceMasses) {
     this.engine = engine;
     this.masses = masses;
-    this.lever = (engine.spec.bore * 1.18) / 1000;
+    this.lever = ((engine.spec.bore * 1.18) / 1000) as Metres;
     const r = engine.r / 1000;
     if (engine.isRotary) {
       this.primary = masses.rotorKg * r;
@@ -160,17 +160,17 @@ export class BalanceForces {
       const one = this.engine.cylinders[0]!;
       for (let i = 0; i < STEPS; i++) {
         second = Math.max(second, Math.abs(this.secondAccel(one, i)));
-        whole = Math.max(whole, Math.abs(pistonAcceleration(engine, one, i)));
+        whole = Math.max(whole, Math.abs(pistonAcceleration(engine, one, i as CrankDegrees)));
       }
       this.secondary = masses.reciprocatingKg * (second / 1000);
       this.pistonPeak = masses.reciprocatingKg * (whole / 1000);
       this.buildShafts();
     }
-    this.at(0);
+    this.at(0 as CrankDegrees);
   }
 
   private arrow(kind: ForceKind, order: 1 | 2, z: number): ForceArrow {
-    const a: ForceArrow = { kind, order, x: 0, y: 0, z, fx: 0, fy: 0 };
+    const a: ForceArrow = { kind, order, x: 0 as Millimetres, y: 0 as Millimetres, z: z as Millimetres, fx: 0, fy: 0 };
     this.arrows.push(a);
     return a;
   }
@@ -204,7 +204,7 @@ export class BalanceForces {
   /** Piston acceleration minus its first order, mm per unit omega^2. */
   private secondAccel(c: Engine['cylinders'][number], theta: number): number {
     const gamma = (theta + c.pin - c.alpha) * RAD_PER_DEG;
-    return pistonAcceleration(this.engine, c, theta) + this.engine.r * Math.cos(gamma);
+    return pistonAcceleration(this.engine, c, theta as CrankDegrees) + this.engine.r * Math.cos(gamma);
   }
 
   /** What a balance shaft must cancel: one harmonic of the pistons' own forces and couples. */
@@ -262,7 +262,7 @@ export class BalanceForces {
     const zs = this.engine.cylinders.map((c) => c.z);
     const zFront = Math.max(...zs);
     const zRear = Math.min(...zs);
-    const shaft: BalanceShaft = { order, sense, x, y, weights: [] };
+    const shaft: BalanceShaft = { order, sense, x: x as Millimetres, y: y as Millimetres, weights: [] };
     const F = target.force;
     const M = target.couple;
     let front: Complex;
@@ -284,12 +284,12 @@ export class BalanceForces {
   }
 
   /** Crank angle the arrows were last put at, degrees. */
-  get angle(): number {
-    return this.theta;
+  get angle(): CrankDegrees {
+    return this.theta as CrankDegrees;
   }
 
   /** Puts every arrow at crank angle theta, degrees. */
-  at(theta: number): this {
+  at(theta: CrankDegrees): this {
     if (theta === this.theta) return this;
     this.theta = theta;
     if (this.engine.isRotary) this.placeRotary(theta);
@@ -308,23 +308,23 @@ export class BalanceForces {
       const gamma = (theta + c.pin - c.alpha) * RAD_PER_DEG;
       const ux = Math.sin(c.alpha * RAD_PER_DEG);
       const uy = Math.cos(c.alpha * RAD_PER_DEG);
-      const d = pistonPin(e, c, theta);
+      const d = pistonPin(e, c, theta as CrankDegrees);
       const first = (m.reciprocatingKg * r * Math.cos(gamma)) / 1000;
       const second = (-m.reciprocatingKg * this.secondAccel(c, theta)) / 1000;
       // Both orders in turn, without an array a frame: the 3D layer calls this every frame.
       for (let order = 0; order < 2; order++) {
         const along = order === 0 ? first : second;
         const a = this.arrows[k++]!;
-        a.x = d * ux;
-        a.y = d * uy;
+        a.x = (d * ux) as Millimetres;
+        a.y = (d * uy) as Millimetres;
         a.fx = along * ux;
         a.fy = along * uy;
       }
       const px = Math.sin((theta + c.pin) * RAD_PER_DEG);
       const py = Math.cos((theta + c.pin) * RAD_PER_DEG);
       const pin = this.arrows[k++]!;
-      pin.x = r * px;
-      pin.y = r * py;
+      pin.x = (r * px) as Millimetres;
+      pin.y = (r * py) as Millimetres;
       pin.fx = turning * px;
       pin.fy = turning * py;
     }
@@ -335,8 +335,8 @@ export class BalanceForces {
       const counter = (t.cylinders.length * (m.rotatingKg + m.reciprocatingKg * BALANCE_FACTOR) * r) / 2000;
       for (let side = 0; side < 2; side++) {
         const weight = this.arrows[k++]!;
-        weight.x = -cw * px;
-        weight.y = -cw * py;
+        weight.x = (-cw * px) as Millimetres;
+        weight.y = (-cw * py) as Millimetres;
         weight.fx = -counter * px;
         weight.fy = -counter * py;
       }
@@ -353,8 +353,8 @@ export class BalanceForces {
         w.fx = amp.re * s + amp.im * c;
         const len = Math.hypot(w.fx, w.fy);
         // The weight sits on the side it pulls towards. A weight with nothing to do rests at the bottom.
-        w.x = shaft.x + (len > 0 ? (w.fx / len) * ecc : 0);
-        w.y = shaft.y + (len > 0 ? (w.fy / len) * ecc : -ecc);
+        w.x = (shaft.x + (len > 0 ? (w.fx / len) * ecc : 0)) as Millimetres;
+        w.y = (shaft.y + (len > 0 ? (w.fy / len) * ecc : -ecc)) as Millimetres;
       }
     }
   }
@@ -375,8 +375,8 @@ export class BalanceForces {
       const py = Math.cos(a);
       const arrow = rotors[i]!;
       const f = (m.rotorKg * e.r) / 1000;
-      arrow.x = e.r * px;
-      arrow.y = e.r * py;
+      arrow.x = (e.r * px) as Millimetres;
+      arrow.y = (e.r * py) as Millimetres;
       arrow.fx = f * px;
       arrow.fy = f * py;
       fx += arrow.fx;
@@ -393,8 +393,8 @@ export class BalanceForces {
     const radius = e.spec.bore * 0.45;
     for (const w of this.rotaryWeights) {
       const len = Math.hypot(w.fx, w.fy);
-      w.x = len > 0 ? (w.fx / len) * radius : 0;
-      w.y = len > 0 ? (w.fy / len) * radius : 0;
+      w.x = (len > 0 ? (w.fx / len) * radius : 0) as Millimetres;
+      w.y = (len > 0 ? (w.fy / len) * radius : 0) as Millimetres;
     }
   }
 
@@ -419,8 +419,8 @@ export class BalanceForces {
   private turn(layers: ForceLayers): ForceSum[] {
     const keep = this.theta;
     const out: ForceSum[] = [];
-    for (let i = 0; i < STEPS; i++) out.push(this.at(i).sum(layers));
-    this.at(Number.isNaN(keep) ? 0 : keep);
+    for (let i = 0; i < STEPS; i++) out.push(this.at(i as CrankDegrees).sum(layers));
+    this.at((Number.isNaN(keep) ? 0 : keep) as CrankDegrees);
     return out;
   }
 
@@ -473,7 +473,7 @@ export class BalanceForces {
 }
 
 /** Newtons at a crank speed for a figure kept per unit omega^2. */
-export const atRpm = (perOmega2: number, rpm: number): number => perOmega2 * ((rpm * Math.PI) / 30) ** 2;
+export const atRpm = (perOmega2: number, rpm: CrankRpm): Newtons => (perOmega2 * ((rpm * Math.PI) / 30) ** 2) as Newtons;
 
 /** Three significant figures: the masses behind every force are estimates. */
 export const roughly = (v: number): number => {

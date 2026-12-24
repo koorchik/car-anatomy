@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { engineById } from '../src/data/engines.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, mod, type Engine } from '../src/engine/kinematics.ts';
@@ -10,8 +10,9 @@ import { airParams, airStep, newAirState } from '../src/systems/air.ts';
 import { dieselLasts, dieselStart } from '../src/systems/diesel-start.ts';
 import { FuelModel, sparkAdvance, TRAILING_LAG, type FuelInput } from '../src/systems/fuel.ts';
 import { shownAdvance, SystemsSim } from '../src/systems/sim.ts';
+import { CrankDegrees } from '../src/shared/units.ts';
 
-const design = (over: Partial<Design>): Engine => {
+const design = (over: DesignPatch): Engine => {
   const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
   return buildEngine(designToSpec(d, evaluate(d)));
 };
@@ -158,7 +159,7 @@ describe('injection', () => {
 
   it('moves with valve timing from feature/vvt and skips a switched-off cylinder', () => {
     const model = new FuelModel(plain, systemsOf(plain.spec));
-    const timing = { ...plain.timing, intakeOpen: plain.timing.intakeOpen - 30 };
+    const timing = { ...plain.timing, intakeOpen: CrankDegrees(plain.timing.intakeOpen - 30) };
     const moved = model.step(input(plain, { rpm: 2500, load: 0.4, timing }));
     expect(mod(timing.intakeOpen - moved.injectEnd, 720)).toBeCloseTo(20, 6);
     const active = plain.cylinders.map((_, i) => i !== 0);

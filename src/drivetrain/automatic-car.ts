@@ -33,6 +33,7 @@ import type { DifferentialDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
+import { CrankRpm } from '../shared/units.ts';
 
 
 /** What the drivetrain needs to know about a car with an automatic, on top of its shared record. */
@@ -136,7 +137,7 @@ export function automaticDriveOf(records: AutomaticRecords): AutomaticDrive {
       radiusM,
       idleRpm: map.idleRpm,
       limitRpm: map.limitRpm,
-      fullLoadNm: (rpm) => fullLoadNm(map, rpm),
+      fullLoadNm: (rpm) => fullLoadNm(map, CrankRpm(rpm)),
     }),
   };
 }
@@ -256,7 +257,7 @@ export function controlSpec(ad: ControlParts, core: DrivetrainCore): AutomaticSp
     roadLoad: ad.roadLoad,
     idleRpm: map.idleRpm,
     limitRpm: map.limitRpm,
-    peakNm: Math.max(...Array.from({ length: 61 }, (_, i) => fullLoadNm(map, map.idleRpm + ((map.limitRpm - map.idleRpm) * i) / 60))),
+    peakNm: Math.max(...Array.from({ length: 61 }, (_, i) => fullLoadNm(map, CrankRpm(map.idleRpm + ((map.limitRpm - map.idleRpm) * i) / 60)))),
     pairInertia,
     pairCross,
     pumpInertia: PUMP_INERTIA + map.inertia,

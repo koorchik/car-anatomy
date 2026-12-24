@@ -4,9 +4,7 @@
 // limiter holds it and the figure is checked; else the maker's Cd·A times k_EPA. The numbers outside the records come
 // from road-load-trim.ts, which `node scripts/calibrate-road-load.ts` writes (docs/vehicle-model.md).
 
-import {
-  G, NewtonSecondsPerMetre, type Kilograms, type MetresPerS, type Newtons, type NewtonS2PerM2, type Radians, type SquareMetres,
-} from '../shared/units.ts';
+import { G, type Kilograms, type MetresPerS, type Newtons, type NewtonS2PerM2, NewtonSecondsPerMetre, type Radians, type SquareMetres } from '../shared/units.ts';
 import type { CarBody } from './car.ts';
 import { AIR_DENSITY } from './constants.ts';
 import { drivingMassKg } from './mass.ts';

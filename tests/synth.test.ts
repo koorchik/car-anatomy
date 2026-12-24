@@ -8,13 +8,14 @@ import { AllPass, Biquad, Pipe, softUnclip } from '../src/audio/dsp.ts';
 import { CLIP_LIMIT_DBA, clipDbA, HEADROOM_POINTS, headroomGain, loudnessFilter, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import { randomDesign, withLayout } from '../src/designer/presets.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { sizeAbsorber, sweepEndRpm, sweepStartRpm } from '../src/engine/dyno-load.ts';
 import { ATM_BAR, holdCharge, manifoldBar, mapValue, turboShaft } from '../src/engine/torque-map.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
+import { CrankRpm } from '../src/shared/units.ts';
 
 const energy = (rows: OrderRow[], test: (order: number) => boolean): number =>
   rows.filter((r) => test(r.order)).reduce((sum, r) => sum + r.amp * r.amp, 0);
@@ -185,10 +186,10 @@ describe('designed engines sound sane', () => {
       const synth = new EngineSynth(synthConfig(engine, trim), 48000);
       const rpm = spec.redlineRpm * 0.8;
       synth.sim.state = 'running';
-      synth.sim.rpm = rpm;
+      synth.sim.rpm = CrankRpm(rpm);
       synth.sim.load = 1;
       synth.sim.pedal = 1;
-      synth.sim.lockedRpm = rpm;
+      synth.sim.lockedRpm = CrankRpm(rpm);
       const l = new Float32Array(48000);
       const r = new Float32Array(48000);
       synth.process(l, r);
@@ -209,8 +210,8 @@ describe('a turbine softens the exhaust pulses', () => {
     synth.sim.start();
     synth.sim.state = 'running';
     synth.sim.pedal = 1;
-    synth.sim.lockedRpm = 4000;
-    synth.sim.rpm = 4000;
+    synth.sim.lockedRpm = CrankRpm(4000);
+    synth.sim.rpm = CrankRpm(4000);
     synth.sim.load = 1;
     const l = new Float32Array(FS * 2);
     const r = new Float32Array(FS * 2);
@@ -509,8 +510,8 @@ describe('under the hood the engine still answers the throttle', () => {
     const synth = new EngineSynth(synthConfig(buildEngine(spec)), FS);
     synth.setListen('bay');
     synth.sim.state = 'running';
-    synth.sim.rpm = 2500;
-    synth.sim.lockedRpm = 2500;
+    synth.sim.rpm = CrankRpm(2500);
+    synth.sim.lockedRpm = CrankRpm(2500);
     synth.sim.pedal = pedal;
     const x = new Float32Array(FS * 2);
     const other = new Float32Array(128);
@@ -602,7 +603,7 @@ describe('what the engine does reaches the sound', () => {
 
   it('in the designer an open pipe is louder than a road silencer, and rasp costs no loudness', () => {
     const base = resolveDesign({ ...DEFAULT_DESIGN, throws: [] });
-    const heard = (change: Partial<Design>): number => {
+    const heard = (change: DesignPatch): number => {
       const design = resolveDesign({ ...base, ...change });
       const spec = designToSpec(design, evaluate(design));
       const trim = measureTrim(spec);
@@ -736,7 +737,7 @@ describe('on the dyno', () => {
     // engine held at 4000 rpm needs only the charge that covers friction and pumping; on the dyno at full load the
     // manifold is at atmospheric pressure. At least 2.5 times the pressure is 8 dB; the synth must give 6 or more.
     const map = catalogueTorqueMap(engineById('i4')!);
-    const freeManifold = manifoldBar(map, 4000, holdCharge(map, 4000), 1) + ATM_BAR;
+    const freeManifold = manifoldBar(map, CrankRpm(4000), holdCharge(map, CrankRpm(4000)), 1) + ATM_BAR;
     expect(freeManifold).toBeLessThan(0.4);
     const free = measureOrders('i4', 4000, 'free', 0, 'l', 6);
     const dyno = measureOrders('i4', 4000, 'dyno', 1, 'l', 6);
@@ -766,7 +767,7 @@ describe('on the dyno', () => {
       return { db: 20 * Math.log10(top / around[Math.floor(around.length / 2)]!), boost };
     };
     const on = prominence(spec.turboWhine);
-    expect(on.boost).toBeGreaterThan(0.9 * turboShaft(map, mapValue(map, map.pressureRatio, rpm)));
+    expect(on.boost).toBeGreaterThan(0.9 * turboShaft(map, mapValue(map, map.pressureRatio, CrankRpm(rpm))));
     expect(on.db).toBeGreaterThan(10);
     // Without the whine the window holds only noise, and the loudest of its 41 bins over the median of the bins
     // around is about 7 dB for Rayleigh-distributed magnitudes (√(2 ln 41) / √(2 ln 2)). It stays under 12 dB with

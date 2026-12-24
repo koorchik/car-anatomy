@@ -214,8 +214,8 @@ describe('the bearings', () => {
         if (engine.isRotary) continue;
         const spec = engine.spec;
         const oil = newOilState();
-        oilStep(oilParams(engine, systemsOf(spec)), { rpm: CrankRpm(spec.redlineRpm), tempC: T_OIL_TRACK, supply: 1, scavengeSupply: 1, running: true, live: true }, oil);
-        expect(oil.pressure / pressureNeed(CrankRpm(spec.redlineRpm), mainJournalRadius(Millimetres(spec.bore), Millimetres(spec.stroke))), id).toBeGreaterThan(1);
+        oilStep(oilParams(engine, systemsOf(spec)), { rpm: spec.redlineRpm, tempC: T_OIL_TRACK, supply: 1, scavengeSupply: 1, running: true, live: true }, oil);
+        expect(oil.pressure / pressureNeed(spec.redlineRpm, mainJournalRadius(spec.bore, spec.stroke)), id).toBeGreaterThan(1);
       }
     }
   });
@@ -225,7 +225,7 @@ describe('the bearings', () => {
     let wear = 0;
     for (let t = 0; t < 1; t += DT) {
       film.step(BarGauge(0), BarGauge(2), DT);
-      wear += wearRateAt(starvationLoad(6000, 1, { margin: 0, reserveLeft: film.left })) * DT;
+      wear += wearRateAt(starvationLoad(CrankRpm(6000), 1, { margin: 0, reserveLeft: film.left })) * DT;
     }
     expect(wear).toBeGreaterThan(0);
     expect(wear).toBeLessThan(0.03);

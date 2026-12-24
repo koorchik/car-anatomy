@@ -8,6 +8,7 @@ import { LoadedCrank, type CrankReadings } from '../engine/loaded-crank.ts';
 import { createLoad } from '../engine/loads.ts';
 import type { EngineSnapshot } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
+import type { CrankRpm } from '../shared/units.ts';
 import { applyRung, LoadLadder, type LadderRung } from './load-ladder.ts';
 import { ProcessMeter, scopeClock, type LoadMethod } from './process-meter.ts';
 
@@ -118,7 +119,7 @@ class EngineProcessor extends AudioWorkletProcessor {
         break;
       case 'lock':
         if (!this.synth) break;
-        this.synth.sim.lockedRpm = cmd.rpm;
+        this.synth.sim.lockedRpm = cmd.rpm as CrankRpm | null;
         if (cmd.running) this.synth.sim.startImmediately();
         break;
       case 'listen':

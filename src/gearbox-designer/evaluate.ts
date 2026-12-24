@@ -37,7 +37,7 @@ import { speedRatio } from '../drivetrain/layouts/transaxle.ts';
 import { RUN } from '../drivetrain/runs.ts';
 import type { Gearbox, StateInfo } from '../drivetrain/topology.ts';
 import { mapValue, peakPower, peakTorque, powerKw, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { G, KMH_PER_MPS, MetresPerS, Newtons, Radians, RPM_PER_RAD_S, SlipRatio } from '../shared/units.ts';
+import { CrankNm, CrankRpm, G, KMH_PER_MPS, MetresPerS, Newtons, Radians, RPM_PER_RAD_S, SlipRatio } from '../shared/units.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 import { mfEval, newMfForces } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -255,7 +255,7 @@ export const forwardStates = (box: Gearbox): StateInfo[] =>
  * engine stub the runs of runs.ts step with (engine-stub.ts) asks for an atmospheric charge, which is the same on an
  * engine without a turbo; turbo lag is not in a quasi-static run.
  */
-const fullLoadTorque = (map: EngineTorqueMap, omega: number): number => mapValue(map, map.wotNm, Math.min(omega * RPM_PER_RAD_S, map.limitRpm));
+const fullLoadTorque = (map: EngineTorqueMap, omega: number): number => mapValue(map, map.wotNm, CrankRpm(Math.min(omega * RPM_PER_RAD_S, map.limitRpm)));
 
 const spin = (v: DesignVehicle, omegaIn: number): number => v.spinLoss.a * Math.sign(omegaIn) + v.spinLoss.b * omegaIn;
 
@@ -655,11 +655,11 @@ function startGrade(m: Model): { pct: number; limit: StartGradeLimit } {
 function powerBand(m: Model): [number, number] {
   const map = m.v.map;
   const top = peakPower(map);
-  const at = (rpm: number) => powerKw(mapValue(map, map.wotNm, rpm), rpm);
+  const at = (rpm: number) => powerKw(CrankNm(mapValue(map, map.wotNm, CrankRpm(rpm))), CrankRpm(rpm));
   let lo = top.rpm;
-  while (lo - 50 >= map.rpm[0]! && at(lo - 50) >= BAND_SHARE * top.kw) lo -= 50;
+  while (lo - 50 >= map.rpm[0]! && at(lo - 50) >= BAND_SHARE * top.kw) lo = CrankRpm(lo - 50);
   let hi = top.rpm;
-  while (hi + 50 <= map.limitRpm && at(hi + 50) >= BAND_SHARE * top.kw) hi += 50;
+  while (hi + 50 <= map.limitRpm && at(hi + 50) >= BAND_SHARE * top.kw) hi = CrankRpm(hi + 50);
   return [lo, hi];
 }
 

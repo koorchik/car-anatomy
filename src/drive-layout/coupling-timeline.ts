@@ -15,6 +15,7 @@ import type { AwdDrive } from '../drivetrain/awd.ts';
 import type { AxleName, DrivelineRecords } from '../drivetrain/driveline.ts';
 import type { CentreLevels } from '../drivetrain/control/centre-level.ts';
 import { mapValue } from '../engine/torque-map.ts';
+import { CrankRpm } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { TwoAxleFlow, type FourFlowReadings } from './awd-flow.ts';
@@ -69,7 +70,7 @@ export type GrFourMode = (typeof GR_FOUR_MODES)[number]['id'];
 
 /** The coupling's cap that a mode comes to: its share of first gear's full torque at the engine's held speed, to the nearest 10 N·m. */
 export function modeCapNm(ad: AwdDrive, rear: number): number {
-  const nm = mapValue(ad.map, ad.map.wotNm, AWD_RIG_RPM) * Math.abs(ad.gears[0]!.ratio);
+  const nm = mapValue(ad.map, ad.map.wotNm, CrankRpm(AWD_RIG_RPM)) * Math.abs(ad.gears[0]!.ratio);
   return Math.round((rear * nm) / 10) * 10;
 }
 

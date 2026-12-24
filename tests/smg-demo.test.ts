@@ -13,6 +13,7 @@ import type { AmtPhase } from '../src/drivetrain/control/amt.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { pullAwayDemo, shiftingDemo, type CarDemo, type DemoControls, type DemoView } from '../src/ui/gearboxes/car-demos.ts';
 import { DriveMeter } from '../src/ui/gearboxes/drive-meter.ts';
 import { DEFAULT_DRIVE_SETTINGS, gradeRad } from '../src/ui/gearboxes/drive-panel.ts';
@@ -53,7 +54,7 @@ function runStep(make: (cd: ReturnType<typeof buildCarDrive>) => CarDemo, at: nu
   let done = false;
   for (let t = 0; t < maxS && !done; t += frame) {
     for (let s = 0; s < frame; s += DT) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       if (load.amt) phases.add(load.amt.phase);
     }
     const f = load.frame();

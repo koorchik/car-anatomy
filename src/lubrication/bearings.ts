@@ -4,7 +4,7 @@
 // clearance and the drillings, a fraction of a second.
 
 import { FILM_BAR, FILM_RESERVE_S, JOURNAL_STROKES, MAIN_JOURNAL_SHARE, OIL_DENSITY, RESERVE_REFILL } from './constants.ts';
-import { BarGauge, Metres, PA_PER_BAR, Seconds, type CrankRpm, type Millimetres } from '../shared/units.ts';
+import { BarGauge, Metres, PA_PER_BAR, type Seconds, type CrankRpm, type Millimetres } from '../shared/units.ts';
 
 /**
  * Main journal radius. It follows the bore up to square; a shorter stroke then holds it back: a big-bore, high-revving

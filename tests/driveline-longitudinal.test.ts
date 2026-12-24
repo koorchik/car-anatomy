@@ -30,6 +30,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { stateSize } from '../src/shared/state.ts';
+import { CrankNm, CrankRadPerS, Seconds } from '../src/shared/units.ts';
 import type { VehicleCommand, VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
 import { coupling, COUPLING_NM, lineOf, longitudinal, oneShaftDesc, records, SELF_LOCKING, ultra } from './longitudinal-car.ts';
@@ -419,7 +420,7 @@ function rig(d: TwoAxleDrive): Rig {
 }
 function run(r: Rig, seconds: number, each?: () => void): void {
   for (let i = 0, n = Math.round(seconds / H); i < n; i++) {
-    r.sim.step(H);
+    r.sim.step(Seconds(H));
     each?.();
   }
 }
@@ -535,10 +536,10 @@ describe('the cut axle travels between the threads', () => {
       copy.restore(structuredClone(load.snapshot()));
       expect(copy.snapshot().values).toEqual(load.snapshot().values);
     }
-    const input: CrankInput = { omega: 0, pedal, engineNm: 60, engineInertia: d.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: CrankRadPerS(0), pedal, engineNm: CrankNm(60), engineInertia: d.map.inertia, state: 'running' };
     const seen = new Set<string>();
     for (let i = 0; i < 6000; i++) {
-      input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+      input.omega = CrankRadPerS(load.crankSpeed + 0.5 * Math.sin(i / 50));
       if (i === 1000) for (const l of [load, ...copies]) for (const cmd of later) l.command(cmd);
       const t = load.step(input, H).torqueNm;
       for (const copy of copies) if (copy.step(input, H).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);

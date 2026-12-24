@@ -6,6 +6,7 @@ import { Biquad, softClip, softUnclip } from '../audio/dsp.ts';
 import { EngineSynth, synthConfig } from '../audio/synth.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import type { EngineSpec } from '../engine/spec.ts';
+import { CrankRpm } from '../shared/units.ts';
 
 /** @source sound/loudness-measure */
 const FS = 24000;
@@ -167,10 +168,10 @@ const heardAt = (spec: EngineSpec): Hear => (trim, share, pedal, limited = true)
   const synth = new EngineSynth(synthConfig(buildEngine(spec), trim), FS);
   const rpm = spec.redlineRpm * share;
   synth.sim.state = 'running';
-  synth.sim.rpm = rpm;
+  synth.sim.rpm = CrankRpm(rpm);
   synth.sim.load = pedal;
   synth.sim.pedal = pedal;
-  synth.sim.lockedRpm = rpm;
+  synth.sim.lockedRpm = CrankRpm(rpm);
   synth.sim.lockedBoost = true;
   synth.limitPeaks = limited;
   const left = new Float32Array(256);

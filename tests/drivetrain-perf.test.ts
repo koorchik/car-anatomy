@@ -13,6 +13,7 @@ import { buildCarDrive } from '../src/data/car-drive.ts';
 import { carVehicle } from '../src/drivetrain/car-model.ts';
 import { CENTRE_CLUTCH } from '../src/drivetrain/awd.ts';
 import type { CrankInput } from '../src/engine/load.ts';
+import { CrankNm, CrankRadPerS } from '../src/shared/units.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { awdDrive, DCCD_NM, onWholeChassis, STI } from './awd-load.ts';
 
@@ -156,7 +157,7 @@ describe('budget of four-wheel drive on the whole chassis (stage V2a)', () => {
     load.command({ kind: 'vehicle', action: 'autoClutch', on: false });
     load.command({ kind: 'vehicle', action: 'clutch', pedal: 1 });
     for (const wheel of [2, 3]) load.command({ kind: 'vehicle', action: 'wheelBrake', wheel, value: 1 });
-    const input: CrankInput = { omega: 4500 * (Math.PI / 30), pedal: 0.5, engineNm: 150, engineInertia: d.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: CrankRadPerS(4500 * (Math.PI / 30)), pedal: 0.5, engineNm: CrankNm(150), engineInertia: d.map.inertia, state: 'running' };
     const h = 1 / 3000;
     for (let i = 0; i < 1500; i++) load.step(input, h);
     load.command({ kind: 'vehicle', action: 'clutch', pedal: 0.5 });

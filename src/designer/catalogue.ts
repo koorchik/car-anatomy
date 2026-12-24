@@ -6,10 +6,11 @@ import { mod } from '../engine/kinematics.ts';
 import type { Article, EngineSpec } from '../engine/spec.ts';
 import { resolveDesign } from './constraints.ts';
 import { axisAngle } from './crank.ts';
-import { DEFAULT_DESIGN, type CrankThrow, type Design, type PublishedFigures } from './design.ts';
+import { DEFAULT_DESIGN, type CrankThrow, type Design, type DesignPatch, type PublishedFigures } from './design.ts';
 import type { SYSTEM_KEYS } from './systems.ts';
 import { factoryInputs, designToSpec } from './to-spec.ts';
 import { NO_MECHANISMS } from './valvetrain.ts';
+import { CrankDegrees, type CrankNm, type CrankRpm, type CubicCentimetres, type MetricHp, type Plain } from '../shared/units.ts';
 import type { Source } from '../shared/stated.ts';
 import type { EnginePageId } from '../data/ids.ts';
 
@@ -27,7 +28,7 @@ export interface CatalogueEntry {
   /** Published behaviour of the real engine, used until the visitor changes something. */
   factory: { idleRpm: number; revTimeS: number; rough: number };
   /** Everything that differs from the designer's defaults. */
-  design: Partial<Design>;
+  design: DesignPatch;
   /** Hardware of this engine alone for the systems layers. Variants don't inherit it: each has its own or the derived one. */
   systems?: SystemFacts;
   article: Article;
@@ -47,11 +48,11 @@ export interface EngineFacts {
    * Metric horsepower (PS, ch, cv: 0.7355 kW), as the whole site counts it. SAE and imperial horsepower are 1.4 % larger
    * units: a US figure is multiplied by 1.0139 before it goes here.
    */
-  powerHp: number;
+  powerHp: MetricHp;
   /** Null where no source gives the figure: early engines were often published with power alone. */
-  powerRpm: number | null;
-  torqueNm: number | null;
-  torqueRpm: number | null;
+  powerRpm: CrankRpm | null;
+  torqueNm: CrankNm | null;
+  torqueRpm: CrankRpm | null;
   /** Set when a source says the real engine moves its valve timing or lift, but not enough to build it: the article says so. */
   variableValves?: true;
   /** Set when a source gives the real engine a balance shaft the model leaves out: the article says so. */
@@ -63,7 +64,7 @@ export interface EngineFacts {
   /** The connecting rod's length has a source. Otherwise it follows the layout's usual ratio, and the article says so. */
   rodLengthSourced?: true;
   /** A rotary: the maker's figure for one chamber, cm³. */
-  chamberCc?: number;
+  chamberCc?: CubicCentimetres;
   /** How the whistle, the dump valve and the pops were settled: from reports on this car, or the quiet default. */
   voiceEvidence: 'sourced' | 'pops' | 'owner' | 'estimate' | 'default';
   /** The words for the fields that no document gives (FIELD_NAMES of the article). */
@@ -78,12 +79,12 @@ export interface EngineVariant extends EngineFacts {
   id: string;
   factory: CatalogueEntry['factory'];
   firing?: CatalogueEntry['firing'];
-  design: Partial<Design>;
+  design: DesignPatch;
   systems?: SystemFacts;
 }
 
 /** The systems hardware, plus the sump and its oil, which do change the figures (src/designer/lubrication.ts). */
-export type SystemFacts = Partial<Pick<Design, (typeof SYSTEM_KEYS)[number] | 'sump' | 'oilL'>>;
+export type SystemFacts = Partial<Pick<Plain<Design>, (typeof SYSTEM_KEYS)[number] | 'sump' | 'oilL'>>;
 
 export interface PageVariants {
   base: EngineFacts;
@@ -92,10 +93,10 @@ export interface PageVariants {
 
 /** The crank table that gives this firing order on this layout. */
 function throwsForFiring(d: Design, order: number[], intervals: number[]): CrankThrow[] {
-  const throws: CrankThrow[] = Array.from({ length: d.cylinders }, () => ({ pin: 0, turn: 0 }));
+  const throws: CrankThrow[] = Array.from({ length: d.cylinders }, () => ({ pin: CrankDegrees(0), turn: 0 }));
   let fire = 0;
   order.forEach((n, i) => {
-    throws[n - 1] = { pin: mod(axisAngle(d, n) - fire, 360), turn: fire >= 360 ? 1 : 0 };
+    throws[n - 1] = { pin: CrankDegrees(mod(axisAngle(d, n) - fire, 360)), turn: fire >= 360 ? 1 : 0 };
     fire += intervals[i]!;
   });
   return throws;
@@ -110,7 +111,7 @@ export function catalogueDesign(entry: CatalogueEntry, variant?: EngineVariant, 
   const name = variant?.name ?? entry.example;
   const trimKey = variant ? `${entry.id}/${variant.id}` : entry.id;
   // Valve gear is a fact about one engine, not about the layout: a variant states its own or has none.
-  const base: Design = { ...DEFAULT_DESIGN, ...entry.design, ...(variant ? { ...NO_MECHANISMS, balanceShafts: 0 as const } : {}), ...variant?.design, ...(variant ? variant.systems : entry.systems), name };
+  const base = { ...DEFAULT_DESIGN, ...entry.design, ...(variant ? { ...NO_MECHANISMS, balanceShafts: 0 as const } : {}), ...variant?.design, ...(variant ? variant.systems : entry.systems), name } as Design;
   const rotary = base.layout === 'rotary';
   const firing = variant?.firing ?? entry.firing;
   const { order } = firing;

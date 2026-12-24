@@ -15,7 +15,7 @@
 
 import type { EngineSim } from '../engine/sim.ts';
 import { brakeTorque, mapValue } from '../engine/torque-map.ts';
-import type { Newtons } from '../shared/units.ts';
+import { type Newtons, Seconds } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
@@ -297,7 +297,7 @@ export class DriveStory {
 export function runStory(story: DriveStory, dt: number, maxS = 90, each?: () => void): void {
   while (!story.done && story.time < maxS) {
     story.drive(dt);
-    story.sim.step(dt);
+    story.sim.step(Seconds(dt));
     each?.();
   }
 }

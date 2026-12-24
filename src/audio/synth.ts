@@ -11,6 +11,7 @@
 import { mod } from '../engine/kinematics.ts';
 import { EngineSim, type EngineSnapshot } from '../engine/sim.ts';
 import { interpolate, liveTiming } from '../engine/valve-control.ts';
+import type { CrankDegrees, Seconds } from '../shared/units.ts';
 import { AllPass, Biquad, Delay, Noise, OnePoleHP, OnePoleLP, Pipe, softClip } from './dsp.ts';
 import { GearVoice } from './gear-voice.ts';
 import type { ListenPosition, SynthConfig, SynthCylinder } from './synth-config.ts';
@@ -642,7 +643,7 @@ export class EngineSynth {
     for (let s = 0; s < n; s++) {
       if (s % every === 0) {
         angle = sim.angle;
-        sim.step(dt * every);
+        sim.step((dt * every) as Seconds);
         turn = sim.angle - angle;
         if (turn < 0) turn += this.cfg.sim.cycle;
         turn /= every;
@@ -677,8 +678,8 @@ export class EngineSynth {
       }
 
       const cycle = this.cfg.sim.cycle;
-      angle += turn;
-      if (angle >= cycle) angle -= cycle;
+      angle = (angle + turn) as CrankDegrees;
+      if (angle >= cycle) angle = (angle - cycle) as CrankDegrees;
       const rpm = sim.rpm;
       const nRpm = rpm / this.cfg.sim.redlineRpm;
       const stepDeg = rpm * 6 * dt;

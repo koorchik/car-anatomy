@@ -39,7 +39,7 @@ import {
 } from '../src/gearbox-designer/strength.ts';
 import { designClutches, designDifferential } from '../src/gearbox-designer/vehicle.ts';
 import { staticCapacity } from '../src/drivetrain/elements.ts';
-import { DEG_PER_RAD } from '../src/shared/units.ts';
+import { CrankRpm, DEG_PER_RAD } from '../src/shared/units.ts';
 import type { CarId } from '../src/data/ids.ts';
 
 const seeded = (seed: number) => () => {
@@ -497,7 +497,7 @@ describe('figures', () => {
     const d = resolveGearboxDesign({ ...DEFAULT_GEARBOX_DESIGN, engine: 'i4d' });
     const e = evaluateGearbox(d);
     const map = catalogueTorqueMap(engineById('i4d')!);
-    const force = (g: GearFigures, rpm: number) => g.overall * g.efficiency * mapValue(map, map.wotNm, Math.min(rpm, map.limitRpm));
+    const force = (g: GearFigures, rpm: number) => g.overall * g.efficiency * mapValue(map, map.wotNm, CrankRpm(Math.min(rpm, map.limitRpm)));
     let early = 0;
     for (const s of e.shifts) {
       const from = e.gears[s.from - 1]!;

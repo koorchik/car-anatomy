@@ -6,6 +6,7 @@
 
 import type { EngineSpec } from '../engine/spec.ts';
 import { brakeTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
+import { CrankRpm } from '../shared/units.ts';
 import { drivingMassKg, drivenTyreRadiusM, tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { tyreFor, type Tyre } from '../vehicle/tyre.ts';
@@ -101,12 +102,12 @@ export function operatingLine(map: EngineTorqueMap, minOmega: number, maxOmega: 
   const steps = 60;
   for (let i = 0; i <= steps; i++) {
     const w = minOmega + ((maxOmega - minOmega) * i) / steps;
-    const p = LINE_SHARE * brakeTorque(map, w * RPM, 1) * w;
+    const p = LINE_SHARE * brakeTorque(map, CrankRpm(w * RPM), 1) * w;
     if (lineW.length && p <= lineW[lineW.length - 1]!) continue;
     lineW.push(p);
     lineOmega.push(w);
   }
-  lineW.push(brakeTorque(map, maxOmega * RPM, 1) * maxOmega);
+  lineW.push(brakeTorque(map, CrankRpm(maxOmega * RPM), 1) * maxOmega);
   lineOmega.push(maxOmega);
   return { lineW, lineOmega };
 }
@@ -128,7 +129,7 @@ export function thsSpec(pd: PowerSplitDrive, core: DrivetrainCore): ThsSpec {
   const maxOmega = Math.min(hybrid.control.engineMaxRpm, map.limitRpm - LIMITER_MARGIN_RPM) / RPM;
   const line = operatingLine(map, minOmega, maxOmega);
   // The engine's peak torque reaches the output through the ring: −k.mg1[1]/k.mg1[0] = (z_r/(z_s + z_r))·i_ring.
-  const peakNm = Math.max(...Array.from({ length: 41 }, (_, i) => brakeTorque(map, (minOmega + ((maxOmega - minOmega) * i) / 40) * RPM, 1)));
+  const peakNm = Math.max(...Array.from({ length: 41 }, (_, i) => brakeTorque(map, CrankRpm((minOmega + ((maxOmega - minOmega) * i) / 40) * RPM), 1)));
   const engineAtOutput = (-kin.mg1[1] / kin.mg1[0]) * peakNm;
   return {
     kind: 'ths',

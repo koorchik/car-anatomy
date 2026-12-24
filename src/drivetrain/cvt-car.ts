@@ -34,6 +34,7 @@ import { buildGearbox, type Gearbox } from './topology.ts';
 import { ratioLimits } from './variator.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
+import { CrankRpm } from '../shared/units.ts';
 
 const RPM = 30 / Math.PI;
 
@@ -136,8 +137,8 @@ export function cvtDriveOf(records: CvtRecords): CvtDrive {
   const desc = gearbox.layout.desc;
   const box = buildGearbox(gearboxSpec(gearbox));
   const variator = box.spec.variator!;
-  const peakNm = Math.max(...Array.from({ length: 61 }, (_, k) => brakeTorque(map, map.idleRpm + ((map.limitRpm - map.idleRpm) * k) / 60, 1)));
-  const kStall = kForStall((rpm) => brakeTorque(map, rpm, 1), cvt.stallRpm);
+  const peakNm = Math.max(...Array.from({ length: 61 }, (_, k) => brakeTorque(map, CrankRpm(map.idleRpm + ((map.limitRpm - map.idleRpm) * k) / 60), 1)));
+  const kStall = kForStall((rpm) => brakeTorque(map, CrankRpm(rpm), 1), cvt.stallRpm);
   const damper = converterDamper(map.inertia);
   const launch = converterLaunchDraft(box.spec.input, { engineInertia: map.inertia, damper, turbineInertia: TURBINE_INERTIA, kStall, lockup: lockupClutch(peakNm) });
   const r = tyreRadiiM(car);
@@ -171,7 +172,7 @@ export function cvtDriveOf(records: CvtRecords): CvtDrive {
 export function peakPowerOmega(map: EngineTorqueMap): number {
   let best = 0;
   let at = map.idleRpm;
-  for (let rpm = map.idleRpm; rpm <= map.limitRpm; rpm += 25) {
+  for (let rpm = map.idleRpm; rpm <= map.limitRpm; rpm = CrankRpm(rpm + 25)) {
     const p = brakeTorque(map, rpm, 1) * rpm;
     if (p > best) {
       best = p;
@@ -214,7 +215,7 @@ export function cvtSpec(cd: CvtDrive, core: DrivetrainCore): CvtSpec {
     powerOmega,
     limitOmega: map.limitRpm / RPM,
     map,
-    fullLoadNm: Array.from({ length: 25 }, (_, k) => brakeTorque(map, map.idleRpm + ((map.limitRpm - map.idleRpm) * k) / 24, 1)),
+    fullLoadNm: Array.from({ length: 25 }, (_, k) => brakeTorque(map, CrankRpm(map.idleRpm + ((map.limitRpm - map.idleRpm) * k) / 24), 1)),
     ...line,
     powerW: line.lineW[line.lineW.length - 1]!,
     lockupSpeed: cd.cvt.lockupKmh / 3.6,

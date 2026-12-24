@@ -4,18 +4,18 @@ import { paramRange, type NumericKey, type Range } from '../../designer/constrai
 import type { Reliability } from '../../designer/reliability.ts';
 import { previewEffects, type Effect } from '../../designer/sensitivity.ts';
 import { axisAngle, firingFromCrank } from '../../designer/crank.ts';
-import { exhaustGroups, isRotary, type CrankThrow, type Design } from '../../designer/design.ts';
+import { exhaustGroups, isRotary, type CrankThrow, type Design, type DesignPatch } from '../../designer/design.ts';
 import type { Performance } from '../../designer/physics.ts';
 import { onePipeLength, pipeTables } from '../../designer/pipes.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { LiveTiming } from '../../engine/valve-control.ts';
+import { CrankDegrees } from '../../shared/units.ts';
 import { CamDiagram } from './cam-diagram.ts';
 import { PARAM_GROUPS, type ChoiceParam, type ColorParam, type NumberParam, type Param, type ParamGroup, type ToggleParam } from './params.ts';
 import { CycleLink } from './cycle-link.ts';
 import { TrackWidget } from './track-widget.ts';
 
-export type DesignPatch = Partial<Design>;
 
 const toSlider = (value: number, range: Range, log: boolean): number => {
   if (!log) return value;
@@ -549,7 +549,7 @@ class CrankWidget {
     const turn = el('button', 'btn crank-turn');
     turn.type = 'button';
     turn.title = t('У якому з двох обертів циклу спалахує циліндр');
-    slider.addEventListener('input', () => this.patch(index, { pin: Number(slider.value) }));
+    slider.addEventListener('input', () => this.patch(index, { pin: CrankDegrees(Number(slider.value)) }));
     slider.addEventListener('change', this.onCommit);
     turn.addEventListener('click', () => {
       const current = this.latest?.throws[index]?.turn ?? 0;

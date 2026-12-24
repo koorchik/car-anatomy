@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { liftWindow, mod, type Cylinder, type Engine } from '../engine/kinematics.ts';
 import { liveScratch, liveTiming, type ValveState, type VariableValves } from '../engine/valve-control.ts';
 import type { ValveTiming } from '../engine/spec.ts';
-import { RAD_PER_DEG } from '../shared/units.ts';
+import { type CrankDegrees, RAD_PER_DEG } from '../shared/units.ts';
 import { MM, camshaftGeometry, extrude, merge, roundedRect, zCylinder, type LobeDef } from './geometry.ts';
 import type { EngineMaterials } from './materials.ts';
 import { tag, type FrameState } from './model-types.ts';
@@ -388,7 +388,7 @@ export class VariableValveGear {
     for (const set of this.pinSets) {
       set.locked += ((vs?.highCam ? 1 : 0) - set.locked) * ease;
       const phi = mod(theta - set.cyl.fire, 720);
-      const window = (t: ValveTiming): number => (set.exhaust ? liftWindow(phi, t.exhaustOpen, t.exhaustClose) : liftWindow(phi, t.intakeOpen, t.intakeClose));
+      const window = (t: ValveTiming): number => (set.exhaust ? liftWindow(phi as CrankDegrees, t.exhaustOpen, t.exhaustClose) : liftWindow(phi as CrankDegrees, t.intakeOpen, t.intakeClose));
       const highLift = window(high.timing) * lift * (set.exhaust ? high.exhaustLift : high.intakeLift);
       const outerLift = this.resting.has(set.cyl.n) ? 0 : window(now.timing) * lift * (set.exhaust ? now.exhaustLift : now.intakeLift);
       const pads = this.padMeshes[set.mesh]!;

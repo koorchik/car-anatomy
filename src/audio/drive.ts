@@ -8,6 +8,7 @@ import { buildLoad, requireLoad } from '../engine/load-registry.ts';
 import { EngineSim, type EngineState } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { ValveState } from '../engine/valve-control.ts';
+import type { CrankDegrees, CrankRpm, Seconds } from '../shared/units.ts';
 import { continueFrame } from '../vehicle/frame-continue.ts';
 import type { LadderRung } from './load-ladder.ts';
 import type { LoadMethod } from './process-meter.ts';
@@ -343,7 +344,7 @@ export class Drive {
     this.waiting = null;
     // Both copies stand now, and the local one is the newest: a last report from before the halt says the engine still
     // runs, and taken over from there it would run down after all, on the audio thread, on the page that comes back.
-    if (this.wasWorklet && Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
+    if (this.wasWorklet && Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle as CrankDegrees;
     this.wasWorklet = false;
     this.awaiting = false;
     this.unreported = [];
@@ -355,7 +356,7 @@ export class Drive {
   /** Holds the crank at a fixed speed for slow motion. Null releases it. */
   lock(rpm: number | null): void {
     this.lockedRpm = rpm;
-    this.local.lockedRpm = rpm;
+    this.local.lockedRpm = rpm as CrankRpm | null;
     const running = this.wanted && this.snapshot().state === 'running';
     this.post({ type: 'lock', rpm, running });
   }
@@ -455,7 +456,7 @@ export class Drive {
       // is stable only below its own step.
       const longest = Math.min(0.005, this.local.crank?.load.maxStepS?.() ?? Number.POSITIVE_INFINITY);
       const steps = Math.ceil(dt / longest);
-      for (let i = 0; i < steps; i++) this.local.step(dt / steps);
+      for (let i = 0; i < steps; i++) this.local.step((dt / steps) as Seconds);
       this.shownAngle = this.local.angle;
       if (this.local.crank && steps > 0) this.queueReading(this.local.crank.readings());
       const frame = this.local.crank?.load.frame?.(this.localFrame ?? undefined);
@@ -540,7 +541,7 @@ export class Drive {
     if (sameLoad) for (const { command } of this.unreported) this.local.crank?.load.command(command);
     this.unreported = [];
     // The crank goes on from where the picture showed it.
-    if (Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
+    if (Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle as CrankDegrees;
     if (!this.wanted) this.local.stop();
     else if (r.taken < start) this.startLocal();
   }

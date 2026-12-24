@@ -231,7 +231,7 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
       if (this.traction) this.traction.locks = !this.driveline?.brakes?.edl;
       // The straight's run holds the tyres at their limit itself, and its figures are the car's without electronics.
       if (this.brakes.aids) this.brakes.aids.asleep = !!this.launch?.on;
-      this.brakes.step(this.control.brake, bus, dt as Seconds, input.engineNm as NewtonMetres, passedNm as NewtonMetres);
+      this.brakes.step(this.control.brake, bus, dt as Seconds, input.engineNm, passedNm as NewtonMetres);
     }
     const floored = this.control.spec.brakeNm;
     for (let i = 0; i < WHEELS; i++) {

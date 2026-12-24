@@ -16,7 +16,7 @@ import { carById } from '../src/data/cars.ts';
 import { buildAnyDrive } from '../src/data/car-drive.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { DriveStory, driverView, type StoryOptions } from '../src/drivetrain/drive-story.ts';
-import { Seconds } from '../src/shared/units.ts';
+import { CrankRpm, RpmPerS, Seconds } from '../src/shared/units.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { LapTraceLoad, lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
 import { lapFollowAt, newLapFollow } from '../src/vehicle/lap-trace-follow.ts';
@@ -122,12 +122,12 @@ export function render(id: string, steps: Step[], trim?: number, options: Render
   for (const step of steps) {
     const end = Math.min(samples, offset + Math.floor(step.seconds * FS));
     synth.sim.pedal = step.pedal;
-    synth.sim.lockedRpm = step.rpm ?? null;
+    synth.sim.lockedRpm = (step.rpm ?? null) as CrankRpm | null;
     if (step.dyno !== undefined && load) load.command(dynoCommand(step.dyno, spec.idleRpm, spec.redlineRpm));
     if (lapLoad) lapLoad.command(step.lap ? { kind: 'lap-trace', action: 'follow', rpm: step.lap.rpm, rate: 0, throttle: step.lap.throttle } : { kind: 'lap-trace', action: 'off' });
     if (step.rpm !== undefined) {
       synth.sim.state = 'running';
-      synth.sim.rpm = step.rpm;
+      synth.sim.rpm = CrankRpm(step.rpm);
       synth.sim.load = step.pedal;
     }
     while (offset < end) {
@@ -142,9 +142,9 @@ export function render(id: string, steps: Step[], trim?: number, options: Render
 
 function dynoCommand(step: DynoStep, idleRpm: number, redlineRpm: number): DynoCommand {
   if (step === 'off') return { kind: 'dyno', action: 'off' };
-  if ('hold' in step) return { kind: 'dyno', action: 'hold', rpm: step.hold, throttle: null, keep: true };
-  if ('free' in step) return { kind: 'dyno', action: 'free', pedal: freePedalFor(step.free, idleRpm, redlineRpm, PEDAL_TOP_SPEED) };
-  return { kind: 'dyno', action: 'sweep', fromRpm: step.sweep.from, toRpm: step.sweep.to, rate: step.sweep.rate, throttle: 1 };
+  if ('hold' in step) return { kind: 'dyno', action: 'hold', rpm: CrankRpm(step.hold), throttle: null, keep: true };
+  if ('free' in step) return { kind: 'dyno', action: 'free', pedal: freePedalFor(CrankRpm(step.free), CrankRpm(idleRpm), CrankRpm(redlineRpm), PEDAL_TOP_SPEED) };
+  return { kind: 'dyno', action: 'sweep', fromRpm: CrankRpm(step.sweep.from), toRpm: CrankRpm(step.sweep.to), rate: RpmPerS(step.sweep.rate), throttle: 1 };
 }
 
 /** Idle, a held full-load point at half the limit, a 300 rpm/s sweep, the ramp down and idle again. */
@@ -263,7 +263,7 @@ export function renderLap(carId: BodyCarId, tyre: TyreId = lapTyreOf(carId), loc
     if (t >= 0 && t >= next) {
       lapFollowAt(trace, t, follow);
       if (locked) {
-        synth.sim.lockedRpm = follow.rpm;
+        synth.sim.lockedRpm = CrankRpm(follow.rpm);
         synth.sim.pedal = follow.throttle;
       } else {
         load.command({ kind: 'lap-trace', action: 'follow', rpm: follow.rpm, rate: follow.rate, throttle: follow.throttle });

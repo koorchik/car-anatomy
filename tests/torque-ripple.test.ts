@@ -20,7 +20,7 @@ import { EngineSim } from '../src/engine/sim.ts';
 import { brakeTorque, holdCharge, motoringTorque } from '../src/engine/torque-map.ts';
 import { pressureTable, type PressureTable } from '../src/engine/pressure-table.ts';
 import { airOf, cycleTorque, exhaustBarFor, rippleTable, rippleTorque, type RippleTable } from '../src/engine/torque-ripple.ts';
-import { RAD_S_PER_RPM } from '../src/shared/units.ts';
+import { BarAbsolute, CrankDegrees, CrankNm, CrankRadPerS, Kilograms, Pascals, RAD_S_PER_RPM, Seconds } from '../src/shared/units.ts';
 import { dmfDemo } from '../src/ui/gearboxes/dmf-demo.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
@@ -67,7 +67,7 @@ const POINTS = [
   { rpm: 6000, charge: 1.0, nm: 220, motoring: 60 },
 ];
 const torqueAt = (table: RippleTable, p: (typeof POINTS)[number], diesel = false, omega = p.rpm * RAD_S_PER_RPM): number[] =>
-  cycleTorque(table, p.nm, p.motoring, p.charge, airOf(p.charge, diesel), omega);
+  cycleTorque(table, CrankNm(p.nm), CrankNm(p.motoring), p.charge, airOf(p.charge, diesel), CrankRadPerS(omega));
 
 describe('the crank torque table', () => {
   // Every layout of the catalogue: its own engine stands for the real ones beside it.
@@ -78,7 +78,7 @@ describe('the crank torque table', () => {
     for (const spec of ENGINES.filter((e) => e.layout.kind === 'wankel')) {
       const engine = buildEngine(spec);
       expect(pressureTable(engine), spec.id).toBeNull();
-      expect(rippleTable(engine, 1, null), spec.id).toBeNull();
+      expect(rippleTable(engine, Kilograms(1), null), spec.id).toBeNull();
     }
   });
 
@@ -121,7 +121,7 @@ describe('the crank torque table', () => {
         return area * (r + l - r * Math.cos(a) - Math.sqrt(l * l - (r * Math.sin(a)) ** 2) + (2 * r) / (spec.compression - 1));
       };
       const intake = 1.013 * pressures.air[0]!;
-      const exhaust = exhaustBarFor(intake, spec.aspiration.includes('turbo'));
+      const exhaust = exhaustBarFor(BarAbsolute(intake), spec.aspiration.includes('turbo'));
       // The pipe's pressure from the exhaust's opening to the top, the manifold's until the intake shuts, a polytrope between:
       // an exhaust that opens before the bottom gives a part of the pumping back.
       const pressure = (deg: number): number =>
@@ -167,7 +167,7 @@ describe('the crank torque table', () => {
     for (const spec of piston.filter((e) => e.fuel !== 'diesel')) {
       const { pressures } = both(spec.id);
       const row = pressures.fired[2 * 3]!;
-      const at = row.indexOf(Math.max(...row));
+      const at = row.indexOf(Pascals(Math.max(...row)));
       expect(at, spec.id).toBeGreaterThan(5);
       expect(at, spec.id).toBeLessThan(25);
     }
@@ -191,21 +191,21 @@ describe('the crank torque table', () => {
 
   it('goes over from one point of the grid to the next without a step, and holds the ends', () => {
     const table = tableOf('i4/bmw-m3-e30-s14');
-    const at = (omega: number, charge: number) => rippleTorque(table, 20, 21, { charge, air: charge, burnNm: 150, omega });
+    const at = (omega: number, charge: number) => rippleTorque(table, CrankDegrees(20), CrankDegrees(21), { charge, air: charge, burnNm: CrankNm(150), omega: CrankRadPerS(omega) });
     for (const omega of [...table.omega]) expect(Math.abs(at(omega * (1 + 1e-7), 0.6) - at(omega * (1 - 1e-7), 0.6))).toBeLessThan(1e-3);
     for (const charge of [...table.charge]) expect(Math.abs(at(300, charge + 1e-7) - at(300, charge - 1e-7))).toBeLessThan(1e-3);
-    const inertia = (omega: number) => at(omega, 0.6) - rippleTorque({ ...table, inertia: table.inertia.map(() => 0) }, 20, 21, { charge: 0.6, air: 0.6, burnNm: 150, omega });
+    const inertia = (omega: number) => at(omega, 0.6) - rippleTorque({ ...table, inertia: table.inertia.map(() => 0) }, CrankDegrees(20), CrankDegrees(21), { charge: 0.6, air: 0.6, burnNm: CrankNm(150), omega: CrankRadPerS(omega) });
     const top = table.omega.at(-1)!;
     expect(at(top * 1.2, 0.6) - inertia(top * 1.2)).toBeCloseTo(at(top, 0.6) - inertia(top), 6);
   });
 
   it('averages to nothing over any whole cycle, wherever the step boundaries fall', () => {
     const table = tableOf('i4/bmw-m3-e30-s14');
-    const load = { charge: 0.6, air: 0.6, burnNm: 80, omega: 300 };
+    const load = { charge: 0.6, air: 0.6, burnNm: CrankNm(80), omega: CrankRadPerS(300) };
     for (const start of [0, 17.3, 400.9, 1439.5]) {
       const steps = 97;
       let sum = 0;
-      for (let i = 0; i < steps; i++) sum += rippleTorque(table, start + (i * 720) / steps, start + ((i + 1) * 720) / steps, load);
+      for (let i = 0; i < steps; i++) sum += rippleTorque(table, CrankDegrees(start + (i * 720) / steps), CrankDegrees(start + ((i + 1) * 720) / steps), load);
       expect(Math.abs(sum / steps)).toBeLessThan(1e-9);
     }
   });
@@ -236,8 +236,8 @@ describe('the crank torque table', () => {
     const r = spec.stroke / 2000;
     const omega = 600;
     // The same gas with and without the pistons' mass: what is left is the inertia alone.
-    const torque = cycleTorque(table, 0, 0, 1, 1, omega);
-    const gasOnly = cycleTorque({ ...table, inertia: table.inertia.map(() => 0) }, 0, 0, 1, 1, omega);
+    const torque = cycleTorque(table, CrankNm(0), CrankNm(0), 1, 1, CrankRadPerS(omega));
+    const gasOnly = cycleTorque({ ...table, inertia: table.inertia.map(() => 0) }, CrankNm(0), CrankNm(0), 1, 1, CrankRadPerS(omega));
     const inertia = torque.map((v, i) => v - gasOnly[i]!);
     const second = orders(inertia).find((o) => o.order === 2)!.amp;
     expect(second / (2 * massesOf(spec).reciprocatingKg * r * r * omega * omega)).toBeCloseTo(1, 1);
@@ -291,7 +291,7 @@ describe('the crank under a car idling in neutral, the clutch up', () => {
       sim.startImmediately();
       const trace: number[] = [];
       for (let i = 0; i < 1500; i++) {
-        sim.step(0.001);
+        sim.step(Seconds(0.001));
         trace.push(sim.rpm, sim.angle);
       }
       return trace;
@@ -305,10 +305,10 @@ describe('the crank under a car idling in neutral, the clutch up', () => {
     const sim = new EngineSim(synthConfig(buildEngine(spec)).sim);
     sim.attach(new LoadedCrank(map, load));
     sim.startImmediately();
-    for (let i = 0; i < 2000; i++) sim.step(0.001);
+    for (let i = 0; i < 2000; i++) sim.step(Seconds(0.001));
     for (let i = 0; i < 50; i++) {
       const before = sim.angle;
-      sim.step(0.001);
+      sim.step(Seconds(0.001));
       expect(sim.physicalRipple).toBe(true);
       expect(((sim.angle - before + 720) % 720) / (sim.rpm * 6 * 0.001)).toBeCloseTo(1, 9);
     }

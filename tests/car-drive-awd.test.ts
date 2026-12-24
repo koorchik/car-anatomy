@@ -27,6 +27,7 @@ import type { CrankInput } from '../src/engine/load.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
+import { CrankNm, CrankRadPerS, Seconds } from '../src/shared/units.ts';
 import { liftReadings } from '../src/ui/car/lift-readings.ts';
 import { hasDrive, hasLift } from '../src/ui/car/overview-cars.ts';
 import { drivingMassKg, vehicleSpec } from '../src/vehicle/car.ts';
@@ -53,7 +54,7 @@ function onCrank(spec: VehicleLoadSpec) {
   sim.startImmediately();
   const run = (seconds: number, each?: () => void): void => {
     for (let i = 0, n = Math.round(seconds / H); i < n; i++) {
-      sim.step(H);
+      sim.step(Seconds(H));
       each?.();
     }
   };
@@ -64,7 +65,7 @@ function onCrank(spec: VehicleLoadSpec) {
 /** The crank's speed, rad/s. */
 const omegaOf = (sim: EngineSim): number => (sim.rpm * Math.PI) / 30;
 /** What a load's copy is stepped by beside the original. */
-const inputAt = (sim: EngineSim): CrankInput => ({ omega: omegaOf(sim), engineNm: 150, engineInertia: drive.map.inertia, pedal: 0.4, state: 'running' });
+const inputAt = (sim: EngineSim): CrankInput => ({ omega: CrankRadPerS(omegaOf(sim)), engineNm: CrankNm(150), engineInertia: drive.map.inertia, pedal: 0.4, state: 'running' });
 
 describe('which cars the site drives', () => {
   it('asks for a driveline, whichever record holds it: every car of the gearbox section with dynamics, and the four-wheel-drive ones', () => {

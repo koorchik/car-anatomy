@@ -14,7 +14,7 @@ import type { CarDrive } from '../drivetrain/car-model.ts';
 import { evaluate, type Performance } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SumpKind, SystemsSpec } from '../engine/systems-spec.ts';
-import { CrankRpm, Litres, Newtons, type MetresPerS } from '../shared/units.ts';
+import { CrankRpm, Litres, type MetresPerS, Newtons } from '../shared/units.ts';
 import type { WellPlace } from '../systems/sump.ts';
 import { gripChassisFor, transferLap } from '../suspension/lap.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
@@ -52,7 +52,7 @@ export function lapPowertrain(design: Design, published: PublishedFigures | null
   return idealGearbox({
     torqueAt: torque.at,
     idleRpm: idleRpm as CrankRpm,
-    redlineRpm: design.rpmLimit as CrankRpm,
+    redlineRpm: design.rpmLimit,
     gears: DRIVELINE.gears,
     spread: DRIVELINE.spread,
     topSpeedMs: topSpeed(car, torque.peakPowerW, DRIVELINE.efficiency),

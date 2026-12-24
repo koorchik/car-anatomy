@@ -11,6 +11,7 @@ import {
   pistonAcceleration,
   pistonPin,
 } from '../src/engine/kinematics.ts';
+import { CrankDegrees, CrankNm, CrankRpm } from '../src/shared/units.ts';
 
 const engine = (id: string) => buildEngine(engineById(id)!);
 const pinSet = (id: string): number[] =>
@@ -152,7 +153,7 @@ describe('piston motion', () => {
       if (e.isRotary) continue;
       for (const c of e.cylinders) {
         expect(pistonPin(e, c, c.fire)).toBeCloseTo(e.r + e.l, 6);
-        expect(pistonPin(e, c, c.fire + 180)).toBeCloseTo(e.l - e.r, 6);
+        expect(pistonPin(e, c, CrankDegrees(c.fire + 180))).toBeCloseTo(e.l - e.r, 6);
       }
     }
   });
@@ -163,8 +164,8 @@ describe('piston motion', () => {
     const h = 0.05;
     for (const theta of [0, 37, 90, 141, 233]) {
       const numeric =
-        (pistonPin(e, c, theta + h) - 2 * pistonPin(e, c, theta) + pistonPin(e, c, theta - h)) / ((h * Math.PI) / 180) ** 2;
-      expect(pistonAcceleration(e, c, theta)).toBeCloseTo(numeric, 2);
+        (pistonPin(e, c, CrankDegrees(theta + h)) - 2 * pistonPin(e, c, CrankDegrees(theta)) + pistonPin(e, c, CrankDegrees(theta - h))) / ((h * Math.PI) / 180) ** 2;
+      expect(pistonAcceleration(e, c, CrankDegrees(theta))).toBeCloseTo(numeric, 2);
     }
   });
 });
@@ -289,8 +290,8 @@ describe('torque smoothness', () => {
       const e = buildEngine(engineById(id)!);
       const swept = (e.displacementCc * 1e-6) / e.spec.cylinders;
       const nm = (bmep * e.displacementCc) / (40 * Math.PI);
-      const charge = fullLoadCharge(e, { nm, rpm, lambda });
-      const { fired, unfired } = pressuresAt(e, [rpm], [charge], { lambda, top: charge })!;
+      const charge = fullLoadCharge(e, { nm: CrankNm(nm), rpm: CrankRpm(rpm), lambda });
+      const { fired, unfired } = pressuresAt(e, [CrankRpm(rpm)], [charge], { lambda, top: charge })!;
       const [r, l] = [e.r / 1000, e.l / 1000];
       const height = (deg: number) => r * Math.cos((deg * Math.PI) / 180) + Math.sqrt(l * l - (r * Math.sin((deg * Math.PI) / 180)) ** 2);
       const area = (Math.PI / 4) * (e.spec.bore / 1000) ** 2;

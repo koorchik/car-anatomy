@@ -63,7 +63,7 @@ import type { LaneCar } from '../drive-layout/k2-lanes.ts';
 import { DRIVELINE, oilRunner } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../designer/lap-torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
-import { G, Kilograms, KMH_PER_MPS, Metres, MetresPerS, Newtons, NewtonSecondsPerMetre, Radians, RPM_PER_RAD_S } from '../shared/units.ts';
+import { CrankRpm, G, Kilograms, KMH_PER_MPS, Litres, Metres, MetresPerS, Newtons, NewtonSecondsPerMetre, Radians, RPM_PER_RAD_S } from '../shared/units.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { evaluateChassis, type ChassisPerformance } from '../suspension/evaluate-chassis.ts';
@@ -142,7 +142,7 @@ export interface BuildEngineParts {
 function engineDesign(build: CarBuild): Design {
   const own = 'catalogue' in build.engine ? designFromSpec(engineById(build.engine.catalogue)!) : build.engine.design;
   const lube = build.lubrication;
-  return lube ? { ...own, sump: lube.sump, oilL: lube.oilL } : own;
+  return lube ? { ...own, sump: lube.sump, oilL: Litres(lube.oilL) } : own;
 }
 
 export function engineParts(build: CarBuild, design: Design, perf: Performance): BuildEngineParts {
@@ -150,7 +150,7 @@ export function engineParts(build: CarBuild, design: Design, perf: Performance):
   if ('catalogue' in build.engine) {
     const id = build.engine.catalogue;
     const base = engineById(id)!;
-    const spec = lube ? { ...base, systems: { ...systemsOf(base), sump: lube.sump, oilL: lube.oilL } } : base;
+    const spec = lube ? { ...base, systems: { ...systemsOf(base), sump: lube.sump, oilL: Litres(lube.oilL) } } : base;
     return { catalogueId: id, name: base.example, design, spec, engine: buildEngine(spec), systems: systemsOf(spec), published: engineFacts(id) ?? null };
   }
   const spec = designToSpec(design, design.factory ? factoryInputs(design) : perf);
@@ -437,7 +437,7 @@ function cruiseFuel(design: Design, rpm: number, kw: number, kmh: number): numbe
   const model = new Model({ ...design, factory: null });
   const diesel = FUELS[design.fuel].diesel;
   const solve = (noBoost: boolean): RpmPoint | null => {
-    const at = (x: number): RpmPoint => model.at(rpm, diesel ? { throttle: 1, lambda: x, noBoost } : { throttle: x, lambda: 1, noBoost });
+    const at = (x: number): RpmPoint => model.at(CrankRpm(rpm), diesel ? { throttle: 1, lambda: x, noBoost } : { throttle: x, lambda: 1, noBoost });
     // Power rises with throttle and falls with a leaner diesel mixture.
     let lo = diesel ? 9 : 0.04;
     let hi = diesel ? 1.2 : 1;
@@ -840,7 +840,7 @@ export function* oilAndWearSteps(p: CarPerformance): Generator<void, OilAndWear,
   let wear = 0;
   for (let i = 0; i < lap.t.length; i++) {
     const dt = (i + 1 < lap.t.length ? lap.t[i + 1]! : lap.lapTime) - lap.t[i]!;
-    wear += wearNow(engine.reliability, lap.rpm[i]!, lap.throttle[i]!).rate * dt;
+    wear += wearNow(engine.reliability, CrankRpm(lap.rpm[i]!), lap.throttle[i]!).rate * dt;
   }
   return { oil, minImmersionMm, minTankL, wearPerLap: wear };
 }

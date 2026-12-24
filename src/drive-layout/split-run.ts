@@ -16,6 +16,7 @@ import type { WheelGround } from '../drivetrain/diff-rig.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { mapValue } from '../engine/torque-map.ts';
+import type { CrankRpm } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { SURFACE_MU, type RoadSurfaceId } from '../vehicle/surface.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
@@ -130,7 +131,7 @@ export class SplitRun {
     this.flow.rig.rpm = SPLIT_RPM;
     const { ad } = this.flow.rig;
     this.fullN = rangeForces(ad).high;
-    this.mostInput = mapValue(ad.map, ad.map.wotNm, SPLIT_RPM) / this.flow.fullNm;
+    this.mostInput = mapValue(ad.map, ad.map.wotNm, SPLIT_RPM as CrankRpm) / this.flow.fullNm;
     this.now = this.flow.readings();
     this.set(this.flow.stock, 'free', 'dry');
   }

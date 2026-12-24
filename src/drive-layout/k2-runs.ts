@@ -37,6 +37,7 @@ import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT } from '../drivetrain/vectoring-axle.ts';
+import type { Seconds } from '../shared/units.ts';
 import type { DriverParams } from '../suspension/driver.ts';
 import { rampPaths } from '../suspension/road.ts';
 import { G } from '../vehicle/constants.ts';
@@ -343,7 +344,7 @@ export class K2Run {
       this.command({ kind: 'vehicle', action: 'launch', on: true });
     }
     this.steps++;
-    this.sim.step(h);
+    this.sim.step(h as Seconds);
     const phase = this.load.launch!.phase;
     const v = this.chassis.v;
     if (Number.isNaN(this.t)) {
@@ -382,7 +383,7 @@ export class K2Run {
       this.command({ kind: 'vehicle', action: 'gear', gear: this.car.names[0]! });
     }
     this.steps++;
-    this.sim.step(h);
+    this.sim.step(h as Seconds);
     if (Number.isNaN(this.t)) {
       const { control, vehicle } = this.load;
       if (!this.asked || control.gearIn(vehicle.solver) !== this.car.names[0]) return;
@@ -413,7 +414,7 @@ export class K2Run {
     const { car } = this.chassis;
     if (this.steps * h >= IDLE_S) driver.step(this.sim, h);
     this.steps++;
-    this.sim.step(h);
+    this.sim.step(h as Seconds);
     // The hands stay where they are: the follower's steer for the next step is put aside.
     if (this.heldSteer !== null) car.steer = this.heldSteer;
     if (this.overturns()) {
@@ -451,7 +452,7 @@ export class K2Run {
     const p = this.protocol as RampRun;
     if (this.steps * h >= IDLE_S) driver.step(this.sim, h);
     this.steps++;
-    this.sim.step(h);
+    this.sim.step(h as Seconds);
     if (Number.isNaN(this.t)) {
       if (this.steps * h >= IDLE_S && this.load.control.clamp > 0 && this.load.control.gearIn(this.load.vehicle.solver) !== 'N') this.begin(true);
       return;

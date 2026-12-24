@@ -19,6 +19,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { stateSize } from '../src/shared/state.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { steadyLimits } from '../src/suspension/lap.ts';
 import { BRAKE_GRIP, STOP_KMH } from '../src/vehicle/launch-driver.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
@@ -48,9 +49,9 @@ type Run = ReturnType<typeof onCrank>;
 /** 0–100–0 as the page's button has it, until the run gives the car back; from the end of the last one it goes on. */
 function straight({ sim, load }: Run, each?: () => void): void {
   load.command({ kind: 'vehicle', action: 'launch', on: true });
-  sim.step(DT);
+  sim.step(Seconds(DT));
   for (let t = 0; t < 40 && load.launch!.phase !== 'off'; t += DT) {
-    sim.step(DT);
+    sim.step(Seconds(DT));
     each?.();
   }
   expect(load.launch!.phase).toBe('off');
@@ -68,8 +69,8 @@ describe('a car without its own brakes in the spec', () => {
     plain.load.command({ kind: 'vehicle', action: 'brakesCold', on: true });
     for (const { load } of [plain, own]) load.command({ kind: 'vehicle', action: 'launch', on: true });
     while (plain.load.launch!.phase !== 'brake') {
-      plain.sim.step(DT);
-      own.sim.step(DT);
+      plain.sim.step(Seconds(DT));
+      own.sim.step(Seconds(DT));
       if (own.load.chassis.v !== plain.load.chassis.v) throw new Error(`at ${plain.load.chassis.v} m/s the car with its own brakes parts from the other`);
     }
     expect(own.load.vehicle.bus.omega).toEqual(plain.load.vehicle.bus.omega);
@@ -134,13 +135,13 @@ describe("the visitor's own foot on the straight", () => {
   const stop = (d: DriveBuild, pedal: number) => {
     const { sim, load } = onCrank(d);
     load.command({ kind: 'vehicle', action: 'launch', on: true });
-    while (load.chassis.v < 100 / 3.6) sim.step(DT);
+    while (load.chassis.v < 100 / 3.6) sim.step(Seconds(DT));
     load.command({ kind: 'vehicle', action: 'launch', on: false });
     load.command({ kind: 'vehicle', action: 'brake', value: pedal });
     const from = load.chassis.x;
     let [works, held] = [0, 0];
     while (load.chassis.v > 0.1) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       if (!load.brakes) continue;
       if (load.brakes.frame().antiLock) works++;
       else if (load.brakes.system.pressure[RL]! < load.brakes.system.foot.pressure[RL]!) held++;
@@ -168,11 +169,11 @@ describe('the hand-over between threads', () => {
     const spec = lapDriveSpec(d, 1);
     const { sim, load } = onCrank(d, spec);
     const braking = (): boolean => load.vehicle.bus.brakeNm[FL]! > 300 && load.chassis.v > 25 && load.brakes!.frame().discC[FL]! > 150;
-    for (let t = 0; t < 60 && !braking(); t += DT) sim.step(DT);
+    for (let t = 0; t < 60 && !braking(); t += DT) sim.step(Seconds(DT));
     expect(braking()).toBe(true);
     const fresh = onCrank(d, spec);
     const elsewhere = onCrank(d, spec);
-    for (let t = 0; t < 12; t += DT) elsewhere.sim.step(DT);
+    for (let t = 0; t < 12; t += DT) elsewhere.sim.step(Seconds(DT));
     elsewhere.load.command({ kind: 'vehicle', action: 'brakesCold', on: true });
     const copies = [fresh, elsewhere];
     const input = { t: 0, dt: DT, omega: sim.rpm * (Math.PI / 30), theta: 0, throttle: 0, fuelCut: false, state: 'running' as const, engineJ: 0.15, engineNm: 40 };
@@ -193,7 +194,7 @@ describe('whoever brakes a wheel heats its disc', () => {
     const { sim, load } = onCrank(d, { ...lapDriveSpec(d), driveline: { brake } as VehicleLoadSpec['driveline'] });
     load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.1, 1, 0.1, 1] });
     sim.pedal = 0.7;
-    for (let t = 0; t < 3; t += DT) sim.step(DT);
+    for (let t = 0; t < 3; t += DT) sim.step(Seconds(DT));
     const { system, pedalNm } = load.brakes!;
     expect(pedalNm[RL]).toBe(0);
     const edlJ = load.driveline!.brakes!.heatJ[RL]!;
@@ -215,7 +216,7 @@ describe("the lap's driver on brakes that give less", () => {
     let widest = 0;
     let pedal = 0;
     for (let t = 0; t < 230 && lap.laps < 2; t += DT) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       if (lap.laps === 0) continue;
       widest = Math.max(widest, Math.abs(lap.offset));
       pedal = Math.max(pedal, load.control.brake);
@@ -260,7 +261,7 @@ describe('the stability and the traction control in the drive', () => {
     let before = 0;
     let widest = 0;
     for (let t = 0; t < 400 && load.lap!.laps < laps; t += DT) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       if (load.lap!.laps < laps - 1) before = load.brakes!.aids!.frame().count;
       widest = Math.max(widest, Math.abs(load.lap!.offset));
     }
@@ -289,7 +290,7 @@ describe('the stability and the traction control in the drive', () => {
     esp(without!.load, true);
     for (const { load } of [without!, off!, on!]) road(load, 'snow');
     for (let t = 0; t < 40; t += DT) {
-      for (const { sim } of [without!, off!, on!]) sim.step(DT);
+      for (const { sim } of [without!, off!, on!]) sim.step(Seconds(DT));
       if (off!.load.chassis.v !== without!.load.chassis.v || off!.sim.rpm !== without!.sim.rpm) throw new Error(`the cars part at ${t} s`);
     }
     expect(off!.load.vehicle.bus.omega).toEqual(without!.load.vehicle.bus.omega);
@@ -308,14 +309,14 @@ describe('the stability and the traction control in the drive', () => {
       load.command({ kind: 'vehicle', action: 'launch', on: true });
     }
     for (let t = 0; t < (surface === 'dry' ? 5 : 12); t += DT) {
-      without.sim.step(DT);
-      on.sim.step(DT);
+      without.sim.step(Seconds(DT));
+      on.sim.step(Seconds(DT));
       if (on.load.chassis.v !== without.load.chassis.v) throw new Error(`the cars part at ${t} s`);
     }
     expect(aids(on.load)).toMatchObject({ on: true, asleep: true, count: 0 });
     // The visitor has the car back, and them with it.
     on.load.command({ kind: 'vehicle', action: 'launch', on: false });
-    on.sim.step(DT);
+    on.sim.step(Seconds(DT));
     expect(aids(on.load).asleep).toBe(false);
   }, RUNS_MS);
 
@@ -327,7 +328,7 @@ describe('the stability and the traction control in the drive', () => {
       run.load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
       run.sim.pedal = 1;
       // The flywheel's speed goes into the snow, which holds a semi-slick with 0.1 g: 12 s until the wheels are back.
-      for (let t = 0; t < 14; t += DT) run.sim.step(DT);
+      for (let t = 0; t < 14; t += DT) run.sim.step(Seconds(DT));
       return run.load;
     });
     const spin = ({ vehicle: { bus }, chassis }: VehicleLoad): number => (bus.omega[RL]! * bus.rEff[RL]!) / chassis.v;
@@ -345,7 +346,7 @@ describe('the stability and the traction control in the drive', () => {
     const { sim, load } = onCrank(d, spec);
     const wheelBraked = (): boolean => load.chassis.v > 15 && aids(load).braked.some((since) => since === 0);
     let t = 0;
-    for (; t < 60 && !wheelBraked(); t += DT) sim.step(DT);
+    for (; t < 60 && !wheelBraked(); t += DT) sim.step(Seconds(DT));
     expect(wheelBraked()).toBe(true);
     const copy = onCrank(d, spec).load;
     esp(copy, false);

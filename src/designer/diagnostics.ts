@@ -4,6 +4,7 @@
 import { balance, buildEngine } from '../engine/kinematics.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { Millimetres } from '../shared/units.ts';
 import { isBoosted, isRotary, isTurbo, type Design } from './design.ts';
 import { HARD_RETARD, LONG_RETARD } from './burn.ts';
 import { FUELS, exhaustLimitC } from './fuels.ts';
@@ -20,9 +21,9 @@ export type Severity = 'fatal' | 'warning' | 'note';
  * 260 mm. A crankcase too big for a car stands in a truck, whose frame leaves room in proportion.
  * @source engines/diagnosis-bounds
  */
-export const deepPanMm = (bore: number, stroke: number): number => Math.max(270, 2.2 * (stroke / 2 + 0.55 * bore));
+export const deepPanMm = (bore: Millimetres, stroke: Millimetres): Millimetres => Millimetres(Math.max(270, 2.2 * (stroke / 2 + 0.55 * bore)));
 /** Oil over the pickup's bell at the limiter on a level road below which a pan is short of oil (estimate). @source engines/diagnosis-bounds */
-export const LOW_OIL_MM = 20;
+export const LOW_OIL_MM = Millimetres(20);
 
 export interface Diagnostic {
   id: string;

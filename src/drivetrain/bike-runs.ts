@@ -9,7 +9,7 @@ import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import { peakPower, type EngineTorqueMap } from '../engine/torque-map.ts';
-import type { Kilograms, SquareMetres } from '../shared/units.ts';
+import { type Kilograms, Seconds, type SquareMetres } from '../shared/units.ts';
 import { coeffsFromDrag } from '../vehicle/road-load.ts';
 import { BikeLoad, type BikeLoadSpec, type BikeReadings, type DogKnock } from '../vehicle/bike-load.ts';
 import { BIKE_CRANK_SLOT, bikeCore, bikeStep, chainRatio, CUSH, drivingMassKg, inchTyreRadiusM, REAR_SLOT, type BikeRecord } from './bike.ts';
@@ -137,7 +137,7 @@ export function flatShiftRun(bd: BikeDrive, seconds = 30, every = 0.01, shiftRpm
   const out: FlatShiftRun = { samples: [], knocks: load.knocks, shifts: [], zeroTo60S: null };
   // Settle at idle, then first gear with the clutch in.
   let t = 0;
-  for (; t < 0.3; t += dt) sim.step(dt);
+  for (; t < 0.3; t += dt) sim.step(Seconds(dt));
   c.shift(-1, s);
   const t0 = t;
   let next = 0;
@@ -152,7 +152,7 @@ export function flatShiftRun(bd: BikeDrive, seconds = 30, every = 0.01, shiftRpm
       cutS = 0;
       c.shift(1, s);
     }
-    sim.step(dt);
+    sim.step(Seconds(dt));
     if (c.cut) cutS += dt;
     // The record closes once the cut is over and the engine has settled on the new gear.
     if (open && !c.busy && !c.cut && t - open.t >= SETTLE_S) {

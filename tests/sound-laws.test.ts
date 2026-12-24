@@ -8,6 +8,7 @@ import { Biquad, Delay, Noise, OnePoleHP, OnePoleLP, softClip, softUnclip } from
 import { cylinderVolume, EngineSynth, PORT_M, synthConfig } from '../src/audio/synth.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
+import { CrankRpm } from '../src/shared/units.ts';
 
 const FS = 48000;
 const db = (x: number): number => 20 * Math.log10(x);
@@ -104,7 +105,7 @@ describe('the engine’s pipes and pulses', () => {
   const held = (rpm: number): Voices => {
     const synth = new EngineSynth(synthConfig(buildEngine(engineById('i4')!)), FS);
     synth.sim.startImmediately();
-    synth.sim.lockedRpm = rpm;
+    synth.sim.lockedRpm = CrankRpm(rpm);
     const block = new Float32Array(FS / 2);
     synth.process(block, new Float32Array(block.length));
     return synth as unknown as Voices;

@@ -73,7 +73,7 @@ describe('the recorder', () => {
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     sim.pedal = FLOORED_PEDAL;
     const every = Math.ceil(ROAD_SAMPLE_S / d.spec.maxStepS);
-    for (let i = 0; i < Math.round(LAUNCH_S / ROAD_SAMPLE_S) * every; i++) sim.step(ROAD_SAMPLE_S / every);
+    for (let i = 0; i < Math.round(LAUNCH_S / ROAD_SAMPLE_S) * every; i++) sim.step(Seconds(ROAD_SAMPLE_S / every));
     const end = at(floored.snow, LAUNCH_S);
     expect(end.speed).toBe(load.chassis.v);
     expect(end.rpm).toBe(sim.rpm);

@@ -10,7 +10,7 @@
 // the circuit. Wheels in the order FL, FR, RL, RR.
 
 import * as THREE from 'three';
-import { Celsius, G, Metres, MetresPerS2, Radians, type PerMetre } from '../../shared/units.ts';
+import { Celsius, G, Metres, MetresPerS2, type PerMetre, Radians } from '../../shared/units.ts';
 import { cgBehindFrontAxleM } from '../../vehicle/car.ts';
 import type { Track } from '../../vehicle/track.ts';
 import { outerDiameterM, parseTyreSize, rollingRadiusM, type TyreSize } from '../../vehicle/tyre-size.ts';

@@ -12,6 +12,7 @@ import {
   hasPetrolRail,
 } from '../engine/systems-spec.ts';
 import { t } from '../i18n/t.ts';
+import { BarGauge } from '../shared/units.ts';
 import { isBoosted, isRotary, type Design } from './design.ts';
 import { FUELS } from './fuels.ts';
 import { effectiveOilL, effectiveSump } from './lubrication.ts';
@@ -100,7 +101,7 @@ export function systemsOfDesign(d: Design): SystemsSpec {
     oilFilter: s.oilFilter,
     sump: effectiveSump(d),
     oilL: effectiveOilL(d),
-    boostBar: boosted ? d.boostBar : 0,
+    boostBar: boosted ? d.boostBar : BarGauge(0),
     intercooler: boosted ? d.intercooler : 0,
     supercharger: d.charger === 'roots' || d.charger === 'centrifugal' ? d.charger : null,
     afr: fuel.afr,
@@ -115,7 +116,7 @@ export function systemsOfDesign(d: Design): SystemsSpec {
 export function resolveSystems(d: Design): void {
   if (d.fuelSystem !== null && !fuelSystemsFor(d).includes(d.fuelSystem)) d.fuelSystem = null;
   const rail = typeof d.railMaxBar === 'number' && Number.isFinite(d.railMaxBar) && hasPetrolRail(shownSystems(d).fuelSystem);
-  d.railMaxBar = rail ? Math.min(700, Math.max(100, d.railMaxBar!)) : null;
+  d.railMaxBar = (rail ? Math.min(700, Math.max(100, d.railMaxBar!)) : null) as BarGauge | null;
 }
 
 export const FUEL_SYSTEM_NAMES: Record<FuelSystem, string> = {

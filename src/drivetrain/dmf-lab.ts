@@ -15,6 +15,7 @@ import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import { conditionsOf, tableSteps } from '../engine/pressure-table.ts';
 import { rippleTable } from '../engine/torque-ripple.ts';
 import { runAll } from '../shared/steps.ts';
+import { Seconds } from '../shared/units.ts';
 import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
@@ -142,7 +143,7 @@ export function* idleSteps(records: CarDriveRecords, spec: EngineSpec, damper: D
   const input = loadSpec.control.input;
   let taken = 0;
   for (let time = 0; time < (o.settleS ?? 4); time += dt) {
-    sim.step(dt);
+    sim.step(Seconds(dt));
     if (++taken % PAUSE_AFTER === 0) yield;
   }
 
@@ -159,7 +160,7 @@ export function* idleSteps(records: CarDriveRecords, spec: EngineSpec, damper: D
   const crank: number[] = [];
   const shaft: number[] = [];
   for (let i = 0; i < steps; i++) {
-    sim.step(dt);
+    sim.step(Seconds(dt));
     t.push((i - Math.floor(perCycle / 2)) * dt);
     crank.push(sim.rpm);
     shaft.push(solver.memberSpeed(input) * RPM);

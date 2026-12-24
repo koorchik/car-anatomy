@@ -4,18 +4,19 @@ import { CATALOGUE } from '../src/data/engines.ts';
 import { catalogueDesign, type CatalogueEntry } from '../src/designer/catalogue.ts';
 import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
 import { paramRange, resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
 import { CRUISE_KW, evaluate, KNOCK_MARGIN, lastEvaluateCalls, Model } from '../src/designer/physics.ts';
 import { editDesign, randomDesign } from '../src/designer/presets.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { camAt, deactivationSets, effectiveCompression, hasVariableValves, mechanismFrictionBar, phaserRanges, remainingIntervals } from '../src/designer/valvetrain.ts';
+import { CrankDegrees, CrankRpm, Seconds } from '../src/shared/units.ts';
 import { REAL_VALVETRAIN } from './real-engines.ts';
 
-const base = (over: Partial<Design> = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
+const base = (over: DesignPatch = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
 
 /** A catalogue engine or variant, freed from its factory figures so the model speaks. */
-const real = (id: string, over: Partial<Design> = {}): Design => {
+const real = (id: string, over: DesignPatch = {}): Design => {
   const [page, vid] = id.split('/');
   const entry = CATALOGUE.find((e) => e.id === page)!;
   const variant = vid ? ENGINE_VARIANTS[page!]!.variants.find((v) => v.id === vid)! : undefined;
@@ -23,7 +24,7 @@ const real = (id: string, over: Partial<Design> = {}): Design => {
 };
 
 /** A design with a given firing order, built the way the catalogue builds one. */
-const withFiring = (order: number[], design: Partial<Design>): Design =>
+const withFiring = (order: number[], design: DesignPatch): Design =>
   catalogueDesign({ id: 'test', title: '', example: 'test', firing: { order }, factory: { idleRpm: 800, revTimeS: 1, rough: 0.3 }, design, article: { lead: '', how: '', sound: '', pros: [], cons: [], cars: [] } } as unknown as CatalogueEntry);
 
 const seeded = (seed: number): (() => number) => () => {
@@ -94,7 +95,7 @@ describe('the mechanisms a design may have', () => {
   });
 
   it('keeps the factory figures for a change that is only drawn or heard', () => {
-    const d = { ...real('i4'), factory: { idleRpm: 800, revTimeS: 1, rough: 0.3, trim: 0.5 } };
+    const d = { ...real('i4'), factory: { idleRpm: CrankRpm(800), revTimeS: Seconds(1), rough: 0.3, trim: 0.5 } };
     expect(editDesign(d, { switchKind: 'slide' }).factory).not.toBeNull();
     expect(editDesign(d, { deactivateGroup: 'second' }).factory).not.toBeNull();
     expect(editDesign(d, { camPhaser: 'none' }).factory).toBeNull();
@@ -130,7 +131,7 @@ describe('cylinders that rest', () => {
     expect([window.rpmMin, window.rpmMax, window.documented]).toEqual([1600, 3000, true]);
     expect(designToSpec(real('v8-cross/camaro-ss-lt1'), evaluate(real('v8-cross/camaro-ss-lt1'))).vvt!.deactivation!.documented).toBe(false);
     // A window that leaves out the cruise speed keeps every cylinder on there.
-    expect(evaluate({ ...gt4, deactivateRpm: [3000, 4500] }).cruise.activeCylinders).toBe(6);
+    expect(evaluate({ ...gt4, deactivateRpm: [CrankRpm(3000), CrankRpm(4500)] }).cruise.activeCylinders).toBe(6);
     expect(evaluate(gt4).cruise.activeCylinders).toBe(3);
   });
 
@@ -159,11 +160,11 @@ describe('cylinders that rest', () => {
     const d = real('v8-cross/camaro-ss-lt1');
     const model = new Model(d);
     const op = { throttle: 0.5, lambda: 1, noBoost: true, cam: camAt(d, { high: true }) };
-    const all = model.at(2000, op).fillRatio;
+    const all = model.at(CrankRpm(2000), op).fillRatio;
     // Half the air with the valves shut: only the back pressure, and so the residual gas, moves a little.
-    expect(model.at(2000, { ...op, active: 0.5 }).fillRatio / all).toBeCloseTo(0.5, 2);
+    expect(model.at(CrankRpm(2000), { ...op, active: 0.5 }).fillRatio / all).toBeCloseTo(0.5, 2);
     const fuel = new Model({ ...d, deactivation: 'fuel' });
-    expect(fuel.at(2000, { ...op, active: 0.5 }).fillRatio / all).toBeCloseTo(1, 2);
+    expect(fuel.at(CrankRpm(2000), { ...op, active: 0.5 }).fillRatio / all).toBeCloseTo(1, 2);
   });
 });
 
@@ -175,7 +176,7 @@ describe('cam phasers', () => {
     const mid = camAt(plain, { high: true }).events;
     const park = camAt(phased, { high: true }).events;
     expect(park.intakeOpen - mid.intakeOpen).toBeCloseTo(r / 2, 6);
-    expect(camAt(phased, { high: true, intakeShift: -r }).events.intakeOpen - mid.intakeOpen).toBeCloseTo(-r / 2, 6);
+    expect(camAt(phased, { high: true, intakeShift: CrankDegrees(-r) }).events.intakeOpen - mid.intakeOpen).toBeCloseTo(-r / 2, 6);
   });
 
   it('keeps the BMW S54 and S85 inside the spreads BMW publishes', () => {
@@ -187,11 +188,11 @@ describe('cam phasers', () => {
       const d = real(id);
       const r = phaserRanges(d);
       const centreIn = (shift: number): number => {
-        const e = camAt(d, { high: true, intakeShift: shift }).events;
+        const e = camAt(d, { high: true, intakeShift: CrankDegrees(shift) }).events;
         return (e.intakeOpen + e.intakeClose) / 2 - 360;
       };
       const centreEx = (shift: number): number => {
-        const e = camAt(d, { high: true, exhaustShift: shift }).events;
+        const e = camAt(d, { high: true, exhaustShift: CrankDegrees(shift) }).events;
         return 360 - (e.exhaustOpen + e.exhaustClose) / 2;
       };
       expect(r.intake).toBe(intake[1] - intake[0]);
@@ -249,9 +250,9 @@ describe('compression from the moment the intake closes', () => {
     const d = base({ compression: 13, stroke: 88, rodLength: 140 });
     const a = 44;
     const travel = (deg: number): number => a + 140 - (a * Math.cos((deg * Math.PI) / 180) + Math.sqrt(140 ** 2 - (a * Math.sin((deg * Math.PI) / 180)) ** 2));
-    const late = effectiveCompression(d, { ...camAt(d).events, ivcAbdc: 70 });
+    const late = effectiveCompression(d, { ...camAt(d).events, ivcAbdc: CrankDegrees(70) });
     expect(late).toBeCloseTo(1 + (12 * travel(110)) / 88, 9);
-    expect(effectiveCompression(d, { ...camAt(d).events, ivcAbdc: -70 })).toBeCloseTo(late, 9);
+    expect(effectiveCompression(d, { ...camAt(d).events, ivcAbdc: CrankDegrees(-70) })).toBeCloseTo(late, 9);
   });
 
   it('lets a hybrid’s Atkinson engine run 13 : 1 on regular, where a short cam knocks', () => {
@@ -275,17 +276,17 @@ describe('compression from the moment the intake closes', () => {
     const ref = REAL_VALVETRAIN.miller;
     const d = base({ ...ref.design, camPhaser: 'intake', intakePhaseRange: 80 });
     const model = new Model(d);
-    const at = (shift: number) => model.at(3000, { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high: true, intakeShift: shift }) });
-    const early = camAt(d, { high: true, intakeShift: -80 }).events;
+    const at = (shift: number) => model.at(CrankRpm(3000), { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high: true, intakeShift: CrankDegrees(shift) }) });
+    const early = camAt(d, { high: true, intakeShift: CrankDegrees(-80) }).events;
     expect(early.ivcAbdc).toBeLessThan(-25);
     const atBdc = -camAt(d, { high: true }).events.ivcAbdc;
     const miller = at(-80);
     const plain = at(atBdc);
-    expect(effectiveCompression(d, early)).toBeLessThan(effectiveCompression(d, camAt(d, { high: true, intakeShift: atBdc }).events));
+    expect(effectiveCompression(d, early)).toBeLessThan(effectiveCompression(d, camAt(d, { high: true, intakeShift: CrankDegrees(atBdc) }).events));
     expect(miller.knockRetard).toBeLessThan(plain.knockRetard);
     // Where neither cycle knocks, so that the retard doesn't lower the plain cycle's peak for it.
     const race = new Model({ ...d, fuel: 'methanol', compression: 9 });
-    const peak = (shift: number) => race.at(3000, { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high: true, intakeShift: shift }) });
+    const peak = (shift: number) => race.at(CrankRpm(3000), { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high: true, intakeShift: CrankDegrees(shift) }) });
     expect(peak(-80).knockRetard).toBe(0);
     expect(peak(-80).peakPressureBar).toBeLessThan(peak(atBdc).peakPressureBar);
   });
@@ -294,8 +295,8 @@ describe('compression from the moment the intake closes', () => {
     const d = base({ compression: 12, camPhaser: 'intake', intakePhaseRange: 60 });
     // On a fuel that never knocks there: a later spark would lower the higher compression's peak.
     const model = new Model({ ...d, fuel: 'methanol' });
-    const op = (shift: number) => ({ throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high: true, intakeShift: shift }) });
-    expect(model.at(3000, op(0)).peakPressureBar).toBeLessThan(model.at(3000, op(-60)).peakPressureBar);
+    const op = (shift: number) => ({ throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high: true, intakeShift: CrankDegrees(shift) }) });
+    expect(model.at(CrankRpm(3000), op(0)).peakPressureBar).toBeLessThan(model.at(CrankRpm(3000), op(-60)).peakPressureBar);
   });
 });
 
@@ -328,7 +329,7 @@ describe('residual gas', () => {
     // Heywood gives 20-30 % at light load for engines with generous overlap.
     const v8 = real('v8-cross');
     const model = new Model(v8);
-    const light = model.at(2500, { throttle: 0.4, lambda: 1, noBoost: true });
+    const light = model.at(CrankRpm(2500), { throttle: 0.4, lambda: 1, noBoost: true });
     expect(light.residual).toBeGreaterThan(0.08);
     expect(light.residual).toBeLessThan(0.35);
   });
@@ -345,10 +346,10 @@ describe('a second cam profile', () => {
   it('switching at the crossover leaves no dip, switching early does', () => {
     const at = real('i4');
     const cross = evaluate(at).valvetrain!.crossoverRpm!;
-    const right = evaluate({ ...at, switchRpm: Math.round(cross) });
+    const right = evaluate({ ...at, switchRpm: CrankRpm(Math.round(cross)) });
     const near = right.points.filter((p) => Math.abs(p.rpm - cross) < 300);
     for (let i = 1; i < near.length; i++) expect(near[i]!.torqueNm / near[i - 1]!.torqueNm).toBeGreaterThan(0.98);
-    const early = { ...at, switchRpm: 4000 };
+    const early = { ...at, switchRpm: CrankRpm(4000) };
     const perf = evaluate(early);
     expect(perf.valvetrain!.switchDeficitNm).toBeGreaterThan(2);
     expect(diagnose(early, perf).map((x) => x.id)).toContain('switch-early');
@@ -423,7 +424,7 @@ describe('cost and the catalogue', () => {
     const lim = { intake: phaserRanges(d).intake, exhaust: phaserRanges(d).exhaust };
     for (const p of evaluate(d).points) {
       if (p.knockRetard <= KNOCK_MARGIN) continue;
-      const middle = d.camPhaser === 'coupled' ? { intakeShift: lim.intake / 2, exhaustShift: lim.intake / 2 } : { intakeShift: -lim.intake / 2, exhaustShift: lim.exhaust / 2 };
+      const middle = d.camPhaser === 'coupled' ? { intakeShift: CrankDegrees(lim.intake / 2), exhaustShift: CrankDegrees(lim.intake / 2) } : { intakeShift: CrankDegrees(-lim.intake / 2), exhaustShift: CrankDegrees(lim.exhaust / 2) };
       const at = model.at(p.rpm, { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { ...middle, high: p.highCam }) });
       expect(p.knockRetard, `${id} at ${Math.round(p.rpm)} rpm`).toBeLessThanOrEqual(at.knockRetard + 1e-9);
     }

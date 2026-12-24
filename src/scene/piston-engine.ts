@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RAD_PER_DEG } from '../shared/units.ts';
+import { type CrankDegrees, RAD_PER_DEG } from '../shared/units.ts';
 import { turboParts, turboSize } from './turbo.ts';
 import {
   blockCamMm,
@@ -1270,7 +1270,7 @@ export class PistonEngineModel implements EngineModel {
     const fuelOnly = e.spec.vvt?.deactivation?.kind === 'fuel';
     for (const c of this.cylinders) {
       const def = c.def;
-      const d = pistonPin(e, def, theta) * MM;
+      const d = pistonPin(e, def, theta as CrankDegrees) * MM;
       c.piston.position.y = d;
       const gamma = (theta + def.pin - def.alpha) * RAD_PER_DEG;
       const bx = rPos * Math.sin(gamma);
@@ -1284,7 +1284,7 @@ export class PistonEngineModel implements EngineModel {
       c.gas.scale.y = gap;
 
       if (this.viewMode !== 'solid') {
-        const phase = cyclePhase(e, def, theta);
+        const phase = cyclePhase(e, def, theta as CrankDegrees);
         const rests = resting.includes(def.n);
         const firing = running && !fuelCut && !rests;
         const look = gasAppearance(phase, firing);
@@ -1351,7 +1351,7 @@ export class PistonEngineModel implements EngineModel {
 
     for (const v of this.valves) {
       const phi = mod(theta - v.cyl.fire, 720);
-      const camLift = (v.exhaust ? exhaustLift(phi, live.timing) * live.exhaustLift : intakeLift(phi, live.timing) * live.intakeLift) * this.valveLift;
+      const camLift = (v.exhaust ? exhaustLift(phi as CrankDegrees, live.timing) * live.exhaustLift : intakeLift(phi as CrankDegrees, live.timing) * live.intakeLift) * this.valveLift;
       const l = shut.includes(v.cyl.n) ? 0 : camLift;
       lift.makeTranslation(0, -l, 0);
       const bankAlpha = e.banks[v.cyl.bank]!.alpha * RAD_PER_DEG;
@@ -1448,7 +1448,7 @@ export class PistonEngineModel implements EngineModel {
     const ranked = this.cylinders
       .filter((c) => !resting.includes(c.def.n))
       // A lent cylinder lights up before its top already, from its own spark on.
-      .map((c) => ({ c, phase: c.def.n === this.lent?.n && this.lent.glow > 0 ? 0 : cyclePhase(e, c.def, state.theta) }))
+      .map((c) => ({ c, phase: c.def.n === this.lent?.n && this.lent.glow > 0 ? 0 : cyclePhase(e, c.def, state.theta as CrankDegrees) }))
       .sort((a, b) => a.phase - b.phase);
     this.flash.forEach((light, i) => {
       const item = ranked[i];

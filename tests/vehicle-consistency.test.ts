@@ -34,7 +34,7 @@ import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { awdPowertrain, drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
-import { CrankRpm, MetresPerS, NewtonMetres, Radians } from '../src/shared/units.ts';
+import { MetresPerS, NewtonMetres, Radians } from '../src/shared/units.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap } from '../src/vehicle/lap.ts';
 import { TRACK_TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
 import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
@@ -263,8 +263,8 @@ describe('one engine on the lap, the dyno and the gearbox pages', () => {
     const map = catalogueTorqueMap(spec);
     let peak = 0;
     for (const p of points) {
-      peak = Math.max(peak, curve.at(CrankRpm(p.rpm)));
-      expect(curve.at(CrankRpm(p.rpm)), `${p.rpm} rpm`).toBeCloseTo(fullLoadTorque(map, (p.rpm * Math.PI) / 30), 3);
+      peak = Math.max(peak, curve.at(p.rpm));
+      expect(curve.at(p.rpm), `${p.rpm} rpm`).toBeCloseTo(fullLoadTorque(map, (p.rpm * Math.PI) / 30), 3);
     }
     expect(Math.abs(peak / facts.torqueNm! - 1)).toBeLessThan(0.03);
     expect(Math.abs(curve.peakPowerW / 735.5 / facts.powerHp - 1)).toBeLessThan(0.03);

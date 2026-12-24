@@ -42,7 +42,7 @@
 import type { ManualControl } from '../drivetrain/control/manual.ts';
 import { carryRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
-import type { Newtons } from '../shared/units.ts';
+import type { CrankNm, Newtons } from '../shared/units.ts';
 import type { PathPoint } from '../suspension/driver.ts';
 import { BrakeFeel } from './brake-feel.ts';
 import type { RoadChassis } from './road-chassis.ts';
@@ -414,7 +414,7 @@ export class LapDriver {
     this.phase = 'drive';
     control.brake = brake;
     req.throttle = throttle;
-    if (throttle > 0 && Number.isFinite(this.grip)) req.maxNm = this.grip;
+    if (throttle > 0 && Number.isFinite(this.grip)) req.maxNm = this.grip as CrankNm;
   }
 
   /** After control.step: each wheel's brake held at what its tyre has left (the ideal ABS limit). */

@@ -27,6 +27,7 @@ import { figuresHtml } from '../src/shell/title-block.ts';
 import { headlineFigures } from '../src/ui/car-designer/title.ts';
 import { factoryModelHtml, figureRowHtml, publishedOf, publishedText } from '../src/ui/widgets/factory-model.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const CIVIC = carById('civic-type-r-fk8')!;
 const GT4 = carById('porsche-718-cayman-gt4')!;
@@ -69,7 +70,7 @@ describe('the reasons', () => {
     sim.startImmediately();
     const dt = Math.min(1 / 3000, load.maxStepS());
     const run = (s: number): void => {
-      for (let time = 0; time < s; time += dt) sim.step(dt);
+      for (let time = 0; time < s; time += dt) sim.step(Seconds(dt));
     };
     run(1);
     load.command({ kind: 'vehicle', action: 'launch', on: true });

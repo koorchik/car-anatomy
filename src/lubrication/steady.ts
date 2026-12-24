@@ -3,7 +3,7 @@
 
 import type { Engine } from '../engine/kinematics.ts';
 import type { SystemsSpec } from '../engine/systems-spec.ts';
-import { CrankRpm, Litres, Millimetres, perMinToPerS, SceneUnits, sceneToMm } from '../shared/units.ts';
+import { Litres, Millimetres, perMinToPerS, sceneToMm, SceneUnits } from '../shared/units.ts';
 import { deliveredOil, newOilState, oilParams, oilStep } from '../systems/oil.ts';
 import { fixedOilL } from '../systems/oil-capacity.ts';
 import { fourStrokeLitres } from '../systems/size.ts';
@@ -17,7 +17,7 @@ export function steadyImmersionMm(engine: Engine, systems: SystemsSpec): Millime
   const shape = panShape(engine, systems);
   const litres = fourStrokeLitres(engine);
   const out = newOilState();
-  oilStep(oilParams(engine, systems), { rpm: CrankRpm(engine.spec.redlineRpm), tempC: T_OIL_TRACK, supply: 1, running: true, live: false }, out);
+  oilStep(oilParams(engine, systems), { rpm: engine.spec.redlineRpm, tempC: T_OIL_TRACK, supply: 1, running: true, live: false }, out);
   const q = perMinToPerS(deliveredOil(out));
   const heads = engine.banks.length > 1 ? 2 : 1;
   const inHeads = Math.min(heads * headCapacityL(litres, heads), HEAD_FLOW_SHARE * q * HEAD_TAU_S);

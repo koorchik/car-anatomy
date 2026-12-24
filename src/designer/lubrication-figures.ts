@@ -4,6 +4,7 @@
 import { buildEngine } from '../engine/kinematics.ts';
 import { panShape, tankSize } from '../systems/sump.ts';
 import { steadyImmersionMm } from '../lubrication/steady.ts';
+import { CrankRpm, type Kilograms, Litres, Millimetres, Seconds } from '../shared/units.ts';
 import { isRotary, type Design } from './design.ts';
 import { effectiveOilL, effectiveSump, sumpMassKg } from './lubrication.ts';
 import { valveEvents } from './physics.ts';
@@ -11,15 +12,15 @@ import { designToSpec } from './to-spec.ts';
 
 export interface LubricationFigures {
   /** Crank axis to the pan's lowest point, mm. NaN on a rotary. */
-  crankHeightMm: number;
-  oilL: number;
+  crankHeightMm: Millimetres;
+  oilL: Litres;
   /** Oil the pan of a full engine holds at rest, litres. */
-  panOilL: number;
+  panOilL: Litres;
   /** A dry sump's tank, litres. Null otherwise. */
-  tankL: number | null;
-  massKg: number;
+  tankL: Litres | null;
+  massKg: Kilograms;
   /** Oil over the pickup's bell at the limiter on a level road, mm. Infinity on a dry sump or a rotary. */
-  immersionMm: number;
+  immersionMm: Millimetres;
 }
 
 const cache = new Map<string, LubricationFigures>();
@@ -32,9 +33,9 @@ export function lubricationFigures(d: Design): LubricationFigures {
   const oilL = effectiveOilL(d);
   let figures: LubricationFigures;
   if (isRotary(d)) {
-    figures = { crankHeightMm: Number.NaN, oilL, panOilL: Number.NaN, tankL: null, massKg: sumpMassKg(d), immersionMm: Infinity };
+    figures = { crankHeightMm: Millimetres(Number.NaN), oilL, panOilL: Litres(Number.NaN), tankL: null, massKg: sumpMassKg(d), immersionMm: Millimetres(Infinity) };
   } else {
-    const spec = designToSpec(d, { events: valveEvents(d), idleRpm: 800, redlineRpm: d.rpmLimit, revTimeS: 1, roughness: 0.3, torqueTable: [], boostLagS: 0, catches: true });
+    const spec = designToSpec(d, { events: valveEvents(d), idleRpm: CrankRpm(800), redlineRpm: d.rpmLimit, revTimeS: Seconds(1), roughness: 0.3, torqueTable: [], boostLagS: Seconds(0), catches: true });
     const engine = buildEngine(spec);
     const shape = panShape(engine, spec.systems!);
     figures = {

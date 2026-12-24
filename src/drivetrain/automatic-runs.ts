@@ -7,6 +7,7 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import { EngineSim } from '../engine/sim.ts';
+import { Seconds } from '../shared/units.ts';
 import { AutomaticLoad, type AutomaticReadings } from '../vehicle/automatic-load.ts';
 import { automaticLoadSpec, type AutomaticDrive } from './automatic-car.ts';
 import type { Selector } from './control/automatic.ts';
@@ -46,7 +47,7 @@ export function automaticRig(ad: AutomaticDrive, engine: EngineSpec, o: { select
 export function runAutomatic(r: AutomaticRig, seconds: number, each?: (r: AutomaticRig) => boolean | void): void {
   const steps = Math.round(seconds / r.dt);
   for (let i = 0; i < steps; i++) {
-    r.sim.step(r.dt);
+    r.sim.step(Seconds(r.dt));
     if (each?.(r)) return;
   }
 }

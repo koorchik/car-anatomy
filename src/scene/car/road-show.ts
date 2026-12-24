@@ -7,7 +7,7 @@
 // Everything here is outside the framing and picking. Scene frame: x the car's left, y up, z ahead, 1 unit = 100 mm.
 
 import * as THREE from 'three';
-import { Metres, type Radians, SceneUnits, Seconds } from '../../shared/units.ts';
+import { type Metres, type Radians, SceneUnits, Seconds } from '../../shared/units.ts';
 import { EventRoad, type PathEvents } from '../../suspension/road.ts';
 import { newRoadMoment, roadDuration, sampleRoad, type RoadMoment, type RoadRecord } from '../../vehicle/road-record.ts';
 import { RL, RR } from '../../vehicle/wheel-bus.ts';

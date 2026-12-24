@@ -5,6 +5,7 @@
 
 import { GEAR_TRIM } from '../audio/gear-trim.ts';
 import { fullLoadNm, peakTorque } from '../engine/torque-map.ts';
+import { CrankRpm } from '../shared/units.ts';
 import { brakeFrontShare } from '../vehicle/brake-share.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
@@ -103,7 +104,7 @@ function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: Manual
     radiusM,
     idleRpm: cd.map.idleRpm,
     limitRpm: cd.map.limitRpm,
-    fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
+    fullLoadNm: (rpm) => fullLoadNm(cd.map, CrankRpm(rpm)),
   });
   // Ahead of the final drives the output is a shaft of the box, which turns that much faster and against the crank.
   const ahead = control.gears[0]!.ratio < 0;

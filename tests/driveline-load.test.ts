@@ -23,6 +23,7 @@ import { EngineSim } from '../src/engine/sim.ts';
 import { VehicleLoad, type VehicleCommand, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import { awdDrive, DCCD_NM, LC100, onWholeChassis, STI, YARIS } from './awd-load.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { CrankNm, CrankRadPerS, Seconds } from '../src/shared/units.ts';
 
 const H = 1 / 3000;
 const ICE = 0.1;
@@ -56,7 +57,7 @@ const command = (r: Rig, cmd: VehicleCommand extends infer C ? (C extends { kind
 
 function run(r: Rig, seconds: number, each?: () => void): void {
   for (let i = 0, n = Math.round(seconds / H); i < n; i++) {
-    r.sim.step(H);
+    r.sim.step(Seconds(H));
     each?.();
   }
 }
@@ -226,7 +227,7 @@ describe('the control between the axles', () => {
     command(creeping, { action: 'gear', gear: '1' });
     run(creeping, 0.5);
     creeping.sim.pedal = 0.15;
-    for (let i = 0; i < 9000 && creeping.load.chassis.v < 0.84 * RANGE_STAND; i++) creeping.sim.step(H);
+    for (let i = 0; i < 9000 && creeping.load.chassis.v < 0.84 * RANGE_STAND; i++) creeping.sim.step(Seconds(H));
     expect(creeping.load.chassis.v).toBeGreaterThan(0.8 * RANGE_STAND);
     expect(creeping.load.chassis.v).toBeLessThan(RANGE_STAND);
     // Asked for high with the wheels spinning on ice where the car stands: the same.
@@ -235,7 +236,7 @@ describe('the control between the axles', () => {
     command(spinning, { action: 'gear', gear: '1' });
     run(spinning, 0.5);
     spinning.sim.pedal = 0.4;
-    for (let i = 0; i < 9000 && outputs(spinning)[1] < 30; i++) spinning.sim.step(H);
+    for (let i = 0; i < 9000 && outputs(spinning)[1] < 30; i++) spinning.sim.step(Seconds(H));
     expect(outputs(spinning)[1]).toBeGreaterThanOrEqual(30);
     expect(spinning.load.chassis.v).toBeLessThan(RANGE_STAND);
     for (const [r, from, to] of [[creeping, 'low', 'high'], [spinning, 'high', 'low']] as const) {
@@ -478,11 +479,11 @@ describe('snapshot and restore across threads', () => {
     const a = rig(viscousSti());
     command(a, { action: 'road', gradeRad: 0, surfaceMu: [ICE, ICE, 1, 1] });
     pullAway(a, 0.6, 0.2);
-    for (let i = 0; i < 9000 && !a.load.driveline!.hump!.touching; i++) a.sim.step(H);
+    for (let i = 0; i < 9000 && !a.load.driveline!.hump!.touching; i++) a.sim.step(Seconds(H));
     expect(a.load.driveline!.hump!.touching).toBe(true);
     const copy = createLoad(structuredClone(a.load.spec)) as VehicleLoad;
     copy.restore(structuredClone(a.load.snapshot()));
-    const input: CrankInput = { omega: a.load.crankSpeed, pedal: 0.6, engineNm: 200, engineInertia: a.d.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: CrankRadPerS(a.load.crankSpeed), pedal: 0.6, engineNm: CrankNm(200), engineInertia: a.d.map.inertia, state: 'running' };
     for (let i = 0; i < 1500; i++) expect(copy.step(input, H).torqueNm).toBe(a.load.step(input, H).torqueNm);
     expect(copy.snapshot().values).toEqual(a.load.snapshot().values);
   });
@@ -497,9 +498,9 @@ describe('snapshot and restore across threads', () => {
     const copies = [fresh, elsewhere.load];
     for (const copy of copies) copy.restore(structuredClone(load.snapshot()));
     for (const copy of copies) expect(copy.snapshot().values).toEqual(load.snapshot().values);
-    const input: CrankInput = { omega: 0, pedal: 0.6, engineNm: 200, engineInertia: d.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: CrankRadPerS(0), pedal: 0.6, engineNm: CrankNm(200), engineInertia: d.map.inertia, state: 'running' };
     for (let i = 0; i < 6000; i++) {
-      input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+      input.omega = CrankRadPerS(load.crankSpeed + 0.5 * Math.sin(i / 50));
       if (i === 1000) for (const l of [load, ...copies]) for (const cmd of later) l.command(cmd);
       const t = load.step(input, H).torqueNm;
       for (const copy of copies) if (copy.step(input, H).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);

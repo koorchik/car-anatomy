@@ -24,7 +24,7 @@ import { brakeControlSpec, edlOnAxle } from '../src/drivetrain/control/brakes.ts
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { DEG_PER_RAD } from '../src/shared/units.ts';
+import { DEG_PER_RAD, Seconds } from '../src/shared/units.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 import type { VehicleLoad, VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
@@ -186,7 +186,7 @@ describe('a start with one side on ice', () => {
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     let most = 0;
     for (let i = 0; i < 4000; i++) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       expect(load.brakes!.pedalNm[RL]).toBe(0);
       most = Math.max(most, load.vehicle.bus.brakeNm[RL]!);
     }
@@ -195,7 +195,7 @@ describe('a start with one side on ice', () => {
     expect(most).toBeLessThanOrEqual(own.axles[0]!.edlNm);
     // Switched off, it hands the wheel over.
     load.driveline!.brakes!.edl = false;
-    for (let i = 0; i < 2000; i++) sim.step(DT);
+    for (let i = 0; i < 2000; i++) sim.step(Seconds(DT));
     expect(load.brakes!.pedalNm[RL]).toBeGreaterThan(0.8 * car.load.brakes!.traction!.axles[0]!.edlNm);
   }, RUNS_MS);
 });
@@ -248,7 +248,7 @@ describe('a car that has no need of it', () => {
     });
     const step = Math.min(DT, own!.load.maxStepS());
     for (let i = 0; i * step < 6; i++) {
-      for (const { sim } of [plain!, own!]) sim.step(step);
+      for (const { sim } of [plain!, own!]) sim.step(Seconds(step));
       if (plain!.load.chassis.v !== own!.load.chassis.v || plain!.sim.rpm !== own!.sim.rpm) throw new Error(`the cars part at step ${i}`);
       if (own!.load.traction!.cuts || own!.load.brakes!.engineMax !== Infinity) throw new Error(`it held the engine at step ${i}`);
     }
@@ -268,7 +268,7 @@ describe('a car that has no need of it', () => {
       sim.attach(new LoadedCrank(d.map, load));
       sim.startImmediately();
       load.command({ kind: 'vehicle', action: 'launch', on: true });
-      for (let t = 0; t < 15 && load.launch!.phase !== 'brake'; t += DT) sim.step(DT);
+      for (let t = 0; t < 15 && load.launch!.phase !== 'brake'; t += DT) sim.step(Seconds(DT));
       return load.clock!.to100;
     });
     expect(times[0]).toBeGreaterThan(3);
@@ -284,12 +284,12 @@ describe('as one of the electronics', () => {
     sim.startImmediately();
     sim.pedal = 1;
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
-    for (let i = 0; i < 1500; i++) sim.step(DT);
+    for (let i = 0; i < 1500; i++) sim.step(Seconds(DT));
     expect(load.traction!.cuts).toBe(true);
     expect(load.traction!.roadShare).toBeLessThan(0.2);
     expect(load.engineRequest()!.maxNm).toBe(load.brakes!.engineMax);
     load.command({ kind: 'vehicle', action: 'brake', value: 0.5 });
-    for (let i = 0; i < 100; i++) sim.step(DT);
+    for (let i = 0; i < 100; i++) sim.step(Seconds(DT));
     expect(load.traction!.cuts).toBe(false);
     expect(load.brakes!.engineMax).toBe(Infinity);
     expect(() => tractionCarOf('luaz-969m', true)).toThrow();
@@ -312,15 +312,15 @@ describe('as one of the electronics', () => {
     a.sim.startImmediately();
     a.sim.pedal = 1;
     a.load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
-    for (let i = 0; i * step < 1.2 || (i * step < 6 && !busy(a.load.brakes!)); i++) a.sim.step(step);
+    for (let i = 0; i * step < 1.2 || (i * step < 6 && !busy(a.load.brakes!)); i++) a.sim.step(Seconds(step));
     expect(busy(a.load.brakes!)).toBe(true);
     const b = onCrank(car, 'dry');
     b.sim.start();
     b.sim.pedal = 1;
     b.sim.restore(structuredClone(a.sim.snapshot()));
     for (let i = 0; i < 2500; i++) {
-      a.sim.step(step);
-      b.sim.step(step);
+      a.sim.step(Seconds(step));
+      b.sim.step(Seconds(step));
       if (a.load.chassis.v !== b.load.chassis.v) throw new Error(`the copy parts at step ${i}`);
     }
     expect(b.load.snapshot().values).toEqual(a.load.snapshot().values);

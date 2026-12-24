@@ -17,7 +17,7 @@ import {
   peakTorque,
   type EngineTorqueMap,
 } from '../src/engine/torque-map.ts';
-import { HP_PER_KW } from '../src/shared/units.ts';
+import { CrankNm, CrankRpm, HP_PER_KW } from '../src/shared/units.ts';
 
 const ALL = ENGINES.flatMap((e) => pageChoices(e.id).map((c) => c.id));
 
@@ -120,7 +120,7 @@ describe('part load follows the Willans line', () => {
       // The charge asked for a torque gives that torque, on light load and on boost.
       for (const share of [0, 0.1, 0.5, 0.95]) {
         const nm = share * mapValue(map, map.wotNm, rpm);
-        expect(brakeTorque(map, rpm, chargeFor(map, rpm, nm))).toBeCloseTo(nm, 6);
+        expect(brakeTorque(map, rpm, chargeFor(map, rpm, CrankNm(nm)))).toBeCloseTo(nm, 6);
       }
     }
   });
@@ -155,7 +155,7 @@ describe('part load follows the Willans line', () => {
       expect(absolute, id).toBeLessThan(0.45);
       expect(leakCharge(map, map.idleRpm)).toBeLessThan(holdCharge(map, map.idleRpm));
       // The leak is choked: charge per cycle halves when the speed doubles.
-      expect(leakCharge(map, map.idleRpm * 2)).toBeCloseTo(leakCharge(map, map.idleRpm) / 2, 9);
+      expect(leakCharge(map, CrankRpm(map.idleRpm * 2))).toBeCloseTo(leakCharge(map, map.idleRpm) / 2, 9);
     }
   });
 });

@@ -25,6 +25,7 @@
 import type { CrankInput } from '../../engine/load.ts';
 import { brakeTorque, type EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { State } from '../../shared/state.ts';
+import type { CrankRpm } from '../../shared/units.ts';
 import { WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { batteryEnergyJ, chargeLimitW, dischargeLimitW, electricPower, mechanicalPower, type BatteryDef } from '../battery.ts';
 import type { SplitKinematics } from '../layouts/power-split.ts';
@@ -257,7 +258,7 @@ export class ThsControl {
       target = hold ? this.holdOmega : this.lineOmegaFor(power);
       target = clamp(Math.max(target, floor, sp.minOmega), sp.minOmega, Math.min(sp.maxOmega, ceiling));
       if (!running) target = Math.max(sp.startOmega, Math.min(target, sp.startOmega * 1.2));
-      const full = brakeTorque(sp.map, we * RPM, 1);
+      const full = brakeTorque(sp.map, (we * RPM) as CrankRpm, 1);
       // Slowing the car, the engine turns without fuel, unless it charges a low battery.
       const dry = demand <= 0 && !this.charging;
       engineNm = hold ? this.holdShare * full : dry ? 0 : Math.min(full, power / Math.max(we, sp.minOmega));
@@ -352,8 +353,8 @@ export class ThsControl {
   /** Throttle that gives this engine torque at this speed: the map's charge, linear between shut and full. */
   private throttleFor(nm: number, omega: number): number {
     const rpm = omega * RPM;
-    const shut = brakeTorque(this.spec.map, rpm, 0);
-    const full = brakeTorque(this.spec.map, rpm, 1);
+    const shut = brakeTorque(this.spec.map, rpm as CrankRpm, 0);
+    const full = brakeTorque(this.spec.map, rpm as CrankRpm, 1);
     return clamp((nm - shut) / Math.max(full - shut, 1e-6), 0, 1);
   }
 

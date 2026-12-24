@@ -6,7 +6,7 @@ import { oilParams, type OilParams } from '../systems/oil.ts';
 import { fixedOilL } from '../systems/oil-capacity.ts';
 import { fourStrokeLitres } from '../systems/size.ts';
 import { panShape, type PanShape, type WellPlace } from '../systems/sump.ts';
-import { Degrees, Litres, M_PER_SCENE, Metres, Millimetres, SCENE_PER_MM, SceneUnits } from '../shared/units.ts';
+import { Degrees, Litres, M_PER_SCENE, Metres, SCENE_PER_MM, SceneUnits } from '../shared/units.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
 import { mainJournalRadius } from './bearings.ts';
 import { GALLERY_L_PER_L, headCapacityL, SUMP_KIND_CONSTANTS, type SumpKindConstants } from './constants.ts';
@@ -90,7 +90,7 @@ export function lubeSetup(engine: Engine, systems: SystemsSpec, mount: EngineMou
     totalL: Litres(Math.max(0.5, systems.oilL + o.oilDeltaL)),
     fixedL: fixedOilL(litres),
     heads: headsOf(engine, litres),
-    journalR: mainJournalRadius(Millimetres(engine.spec.bore), Millimetres(engine.spec.stroke)),
+    journalR: mainJournalRadius(engine.spec.bore, engine.spec.stroke),
     tube: { litres: Litres((Math.PI / 4) * d * d * length * 1000), d, length: length, inletY: SceneUnits(inletY) },
     galleryL: Litres(GALLERY_L_PER_L * litres),
     lifters: engine.spec.valvetrain === 'ohv' && engine.spec.fuel !== 'diesel',

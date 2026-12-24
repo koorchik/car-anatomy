@@ -7,7 +7,7 @@
 import { AutomaticControl, type AutomaticSpec, type Selector } from '../drivetrain/control/automatic.ts';
 import type { CrankInput, EngineRequest, LoadCommand } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
-import { RPM_PER_RAD_S } from '../shared/units.ts';
+import { type CrankNm, RPM_PER_RAD_S } from '../shared/units.ts';
 import { automaticFrame } from './automatic-frame.ts';
 import { carCommand, carCrankEnd, GearedLoad, straightCar, type CarCommand, type GearedReadings, type GearedSnapshot, type StraightCarSpec } from './geared-load.ts';
 import type { LongitudinalChassis } from './longitudinal.ts';
@@ -68,7 +68,7 @@ export class AutomaticLoad extends GearedLoad<AutomaticLoadSpec, AutomaticReadin
     const { throttle, maxNm } = this.control;
     if (throttle === null) return null;
     this.request.throttle = throttle;
-    this.request.maxNm = maxNm;
+    this.request.maxNm = maxNm as CrankNm;
     return this.request;
   }
 

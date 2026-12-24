@@ -36,7 +36,7 @@ import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import { LOCKED } from '../drivetrain/solver.ts';
 import { carryRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
-import type { Newtons } from '../shared/units.ts';
+import type { CrankNm, Newtons } from '../shared/units.ts';
 import type { LongitudinalTyre } from './tyre.ts';
 import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -304,7 +304,7 @@ export class LaunchDriver {
         req.throttle = inGear && input.omega < sp.launchOmega ? 1 : 0;
         if (this.how === 'control' && inGear) {
           req.throttle = 1;
-          req.maxNm = Math.max(0, CONTROL_GAIN * input.engineInertia * (sp.launchOmega - input.omega));
+          req.maxNm = Math.max(0, CONTROL_GAIN * input.engineInertia * (sp.launchOmega - input.omega)) as CrankNm;
           if (this.time < CONTROL_HOLD_S) break;
         }
         if (inGear && input.omega >= REV_SHARE * sp.launchOmega) this.to('launch');
@@ -313,7 +313,7 @@ export class LaunchDriver {
       case 'launch': {
         this.ramp = Math.min(1, this.time / LAUNCH_RAMP_S);
         req.throttle = 1;
-        req.maxNm = this.ramp * grip;
+        req.maxNm = (this.ramp * grip) as CrankNm;
         // The clutch passes the engine's own torque and turns its speed toward the launch speed (as the auto clutch's
         // pull-away does, at the protocol's speed); it waits for the gear to be in.
         const inGear = control.gearIn(s) === this.gearName(control, this.gear);
@@ -322,7 +322,7 @@ export class LaunchDriver {
           // Never more than the tyres take: on snow what brings a revved engine down to the launch speed would spin the
           // wheels. The engine gives that much less instead.
           if (want > grip) {
-            req.maxNm = Math.max(0, req.maxNm - (want - grip));
+            req.maxNm = Math.max(0, req.maxNm - (want - grip)) as CrankNm;
             want = grip;
           }
           const E = s.core.elements;
@@ -341,7 +341,7 @@ export class LaunchDriver {
       case 'drive':
         this.ramp = Math.min(1, this.ramp + dt / TORQUE_RAMP_S);
         req.throttle = 1;
-        req.maxNm = this.ramp * grip;
+        req.maxNm = (this.ramp * grip) as CrankNm;
         this.clamp = 1;
         // Past STOP_KMH, or with nothing more to gain short of a shift: a build that never reaches it (a small engine
         // on a long final drive, held in the gear of its top speed) brakes from that speed instead of running on. A car
@@ -363,7 +363,7 @@ export class LaunchDriver {
         break;
       case 'swap':
         req.throttle = 1;
-        req.maxNm = this.ramp * grip;
+        req.maxNm = (this.ramp * grip) as CrankNm;
         this.clamp = 1;
         if (control.gearIn(s) === this.gearName(control, this.gear + 1) && control.sleeve === control.target) {
           this.gear++;
@@ -373,7 +373,7 @@ export class LaunchDriver {
       case 'lift':
         this.ramp = Math.max(0, 1 - this.time / TORQUE_RAMP_S);
         req.throttle = 1;
-        req.maxNm = this.ramp * grip;
+        req.maxNm = (this.ramp * grip) as CrankNm;
         if (this.time >= TORQUE_RAMP_S) {
           this.gear++;
           control.target = gears[this.gear]!.index;
@@ -389,7 +389,7 @@ export class LaunchDriver {
         const target = wheel * this.overall(control, this.gear);
         // The throttle stays open, so a turbo keeps its boost, and the torque held to what brings the engine there.
         req.throttle = 1;
-        req.maxNm = Math.max(0, MATCH_GAIN * (target - input.omega)) * grip;
+        req.maxNm = (Math.max(0, MATCH_GAIN * (target - input.omega)) * grip) as CrankNm;
         if (input.omega > target) req.cutFuel = true;
         this.clamp = 0;
         if (this.time >= gears[this.gear - 1]!.pauseS && control.gearIn(s) === this.gearName(control, this.gear)) this.to('close');
@@ -397,7 +397,7 @@ export class LaunchDriver {
       }
       case 'close':
         req.throttle = 1;
-        req.maxNm = 0;
+        req.maxNm = 0 as CrankNm;
         req.cutFuel = true;
         this.clamp = Math.min(1, this.time / CLOSE_S);
         if (this.clamp >= 1) {

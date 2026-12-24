@@ -21,6 +21,7 @@ import { coolantPlan, rotaryCoolantPlan } from './routes-coolant.ts';
 import { fuelPlan, fuelSlots, rotaryFuelPlan } from './routes-fuel.ts';
 import { airPlan, rotaryAirPlan, runnerChannel } from './routes-air.ts';
 import { intakeLift, mod } from '../../engine/kinematics.ts';
+import type { CrankDegrees } from '../../shared/units.ts';
 import type { LayerPlan } from './route.ts';
 
 export { LAYER_IDS, LAYER_STYLES, type LayerId } from './styles.ts';
@@ -226,7 +227,7 @@ function airFeed(engine: Engine, anchors: EngineAnchors, layer: SystemLayer): (s
         }
       } else {
         const c = byNumber.get(r.n)!;
-        lift = intakeLift(mod(state.theta - c.fire, 720), timing);
+        lift = intakeLift(mod(state.theta - c.fire, 720) as CrankDegrees, timing);
       }
       const pulse = flowing ? lift * (0.3 + 0.7 * air.fill) : 0;
       const area = Math.PI * (r.r * 0.1) ** 2;

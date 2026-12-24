@@ -20,6 +20,7 @@ import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
 import { RampRoad, WheelBars } from '../../../scene/driveline/ramp-road.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
+import { CrankRpm } from '../../../shared/units.ts';
 import { addressOf } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
@@ -244,7 +245,7 @@ export class RampScene implements LayoutScene {
           shafts: host.stage.overlays.labels.map((l) => l.id),
           clutches: FOUR_CLUTCHES,
           stiffness: scales.stiffness,
-          fullW: mapValue(drive.map, drive.map.wotNm, AWD_RIG_RPM) * AWD_RIG_RPM * RAD,
+          fullW: mapValue(drive.map, drive.map.wotNm, CrankRpm(AWD_RIG_RPM)) * AWD_RIG_RPM * RAD,
           frontShare: centre?.frontShare ?? drive.awd.centre.frontShare,
         },
         record,

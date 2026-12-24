@@ -6,6 +6,7 @@ import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
+import { Seconds } from '../shared/units.ts';
 import { HybridLoad, type HybridReadings } from '../vehicle/hybrid-load.ts';
 import { LINE_SHARE } from './control/ths.ts';
 import { hybridLoadSpec, type PowerSplitDrive } from './power-split-car.ts';
@@ -35,7 +36,7 @@ export function hybridRig(pd: PowerSplitDrive, o: { soc?: number; cap?: boolean 
 export function runRig(r: HybridRig, seconds: number, each?: (r: HybridRig) => boolean | void): void {
   const steps = Math.round(seconds / r.dt);
   for (let i = 0; i < steps; i++) {
-    r.sim.step(r.dt);
+    r.sim.step(Seconds(r.dt));
     if (each?.(r)) return;
   }
 }

@@ -26,6 +26,7 @@
 
 import type { CrankInput, EngineRequest } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
+import type { CrankNm } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -286,7 +287,7 @@ export class DctDrive {
     r.maxNm = undefined;
     this.blip = 0;
     if (!this.active) return;
-    if (Number.isFinite(tcu.maxNm) && tcu.maxNm > 0) r.maxNm = tcu.maxNm;
+    if (Number.isFinite(tcu.maxNm) && tcu.maxNm > 0) r.maxNm = tcu.maxNm as CrankNm;
     const to = tcu.gearOf(tcu.target);
     const from = tcu.gearOf(tcu.from);
     if (!to || !from || tcu.target >= tcu.from) return;

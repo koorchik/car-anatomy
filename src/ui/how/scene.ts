@@ -26,7 +26,7 @@ import type { PistonAnchors } from '../../scene/systems/anchors.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
-import { RAD_PER_DEG, radToDeg, RPM_PER_RAD_S, type Degrees, type Radians, type Rpm } from '../../shared/units.ts';
+import { type CrankDegrees, type Degrees, RAD_PER_DEG, type Radians, radToDeg, type Rpm, RPM_PER_RAD_S } from '../../shared/units.ts';
 import { LIFT } from '../../vehicle/lift.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import type { LiftDrive, TurnedAngles } from '../car/lift-drive.ts';
@@ -669,7 +669,7 @@ export class HowScene {
 
   /** The front cylinder's place in its cycle. */
   private get phase(): number {
-    return cyclePhase(this.model.engine, this.front, this.turned.theta);
+    return cyclePhase(this.model.engine, this.front, this.turned.theta as CrankDegrees);
   }
 
   /** What the card says of the picture. */

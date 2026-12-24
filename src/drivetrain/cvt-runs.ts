@@ -7,6 +7,7 @@ import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
+import { Seconds } from '../shared/units.ts';
 import { CvtLoad, type CvtReadings } from '../vehicle/cvt-load.ts';
 import type { CvtMode } from './control/cvt.ts';
 import { cvtLoadSpec, type CvtDrive } from './cvt-car.ts';
@@ -141,7 +142,7 @@ export class CvtRun {
       const started = this.t >= this.o.holdS;
       c.brake = started ? 0 : 1;
       r.sim.pedal = started ? this.pedal(r.load.chassis.v, r.dt) : 0;
-      r.sim.step(r.dt);
+      r.sim.step(Seconds(r.dt));
       this.t += r.dt;
       const v = r.load.chassis.v;
       this.accel += (((v - this.lastV) / r.dt - this.accel) * r.dt) / CRUISE_FILTER_S;

@@ -18,7 +18,7 @@ import { EngineSim } from '../src/engine/sim.ts';
 import { POWER_SPLIT_PARTS } from '../src/scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../src/scene/gearbox/power-split-model.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
-import { RPM_PER_RAD_S } from '../src/shared/units.ts';
+import { RPM_PER_RAD_S, Seconds } from '../src/shared/units.ts';
 import { drivenTyreRadiusM } from '../src/vehicle/car.ts';
 import { HybridLoad } from '../src/vehicle/hybrid-load.ts';
 import { HOLD_RPM, powerSplitDemo, type SplitControls, type SplitDemoStep, type SplitView } from '../src/ui/gearboxes/power-split/demo.ts';
@@ -222,7 +222,7 @@ function rig() {
     let t = 0;
     for (;;) {
       for (let i = 0; i < 16; i++) {
-        sim.step(dt);
+        sim.step(Seconds(dt));
         states.add(sim.state);
       }
       t += 16 * dt;

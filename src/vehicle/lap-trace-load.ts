@@ -12,7 +12,7 @@
 import { HoldRegulator, type RegulatorState } from '../engine/hold-regulator.ts';
 import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { RAD_S_PER_RPM } from '../shared/units.ts';
+import { type CrankNm, type CrankRadPerS, type KilogramSquareMetres, type NewtonMetreSecondsPerRad, RAD_S_PER_RPM, RadPerS, type RadPerS2, type Seconds } from '../shared/units.ts';
 
 export interface LapTraceSpec {
   kind: 'lap-trace';
@@ -98,7 +98,7 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
   private since = 0;
   private throttle = 0;
   private torque = 0;
-  private readonly regulator = new HoldRegulator(CONTROL_W, CONTROL_ZETA);
+  private readonly regulator = new HoldRegulator(RadPerS(CONTROL_W), CONTROL_ZETA);
   /** The regulator worked on the last step: a fresh start (after 'off' or with the engine not running) resets it. */
   private holding = false;
   private sum = { samples: 0, seconds: 0, rpm: 0, setpoint: 0, load: 0 };
@@ -112,8 +112,8 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
   }
 
   /** The car's inertia is in the controller, not on the crank: let go, the engine revs as it does on its own. */
-  inertia(): number {
-    return 0;
+  inertia(): KilogramSquareMetres {
+    return 0 as KilogramSquareMetres;
   }
 
   engineRequest(): EngineRequest | null {
@@ -152,14 +152,14 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
     if (!this.following || input.state !== 'running') {
       this.holding = false;
       this.torque = 0;
-      return { torqueNm: 0, dTorque: 0 };
+      return { torqueNm: 0 as CrankNm, dTorque: 0 as NewtonMetreSecondsPerRad };
     }
     // A hold that starts again starts from where things are, not from the integral of the last one.
     if (!this.holding) this.regulator.reset();
     this.holding = true;
     const rate = this.since <= MAX_EXTRAPOLATION_S ? this.rate : 0;
-    this.torque = this.regulator.step(input.omega, this.setpoint, rate, input.engineNm, s.engineInertia, -s.clutchNm, s.clutchNm, 0, 0, dt);
-    return { torqueNm: this.torque, dTorque: 0 };
+    this.torque = this.regulator.step(input.omega, this.setpoint as CrankRadPerS, rate as RadPerS2, input.engineNm, s.engineInertia as KilogramSquareMetres, (-s.clutchNm) as CrankNm, s.clutchNm as CrankNm, 0, 0, dt as Seconds);
+    return { torqueNm: this.torque as CrankNm, dTorque: 0 as NewtonMetreSecondsPerRad };
   }
 
   snapshot(): LapTraceSnapshot {

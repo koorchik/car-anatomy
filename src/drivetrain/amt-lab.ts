@@ -10,6 +10,7 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
+import { Seconds } from '../shared/units.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
 import { carDriveOf, type CarDriveRecords } from './car-model.ts';
@@ -114,7 +115,7 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
         run.rpm.push(s.rpm);
       }
     }
-    sim.step(dt);
+    sim.step(Seconds(dt));
     const time = story.time;
     if (!Number.isNaN(start)) {
       const since = time - start;

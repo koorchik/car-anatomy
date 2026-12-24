@@ -35,6 +35,7 @@
 import type { CrankInput } from '../../engine/load.ts';
 import { brakeTorque, type EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { State } from '../../shared/state.ts';
+import type { CrankRpm } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 
@@ -193,8 +194,8 @@ export class CvtControl {
   ecoThrottle(pedal: number, omega: number): number {
     const { map, powerW, idleOmega } = this.spec;
     const rpm = omega * RPM;
-    const shut = brakeTorque(map, rpm, 0);
-    const full = brakeTorque(map, rpm, 1);
+    const shut = brakeTorque(map, rpm as CrankRpm, 0);
+    const full = brakeTorque(map, rpm as CrankRpm, 1);
     const most = LINE_SHARE + (1 - LINE_SHARE) * Math.min(1, Math.max(0, (pedal - ECO_FULL_FROM) / (1 - ECO_FULL_FROM)));
     const nm = Math.min(most * full, (pedal * powerW) / Math.max(omega, idleOmega));
     const take = Math.min(1, pedal / ECO_TAKE_UP);

@@ -24,6 +24,7 @@ import type { EngineSpec } from '../src/engine/spec.ts';
 import type { EngineTorqueMap } from '../src/engine/torque-map.ts';
 import { lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
 import type { CarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const H = 1 / 3000;
 
@@ -129,7 +130,7 @@ describe('a copy of the engine that takes the state of the other', () => {
       return sim;
     };
     const go = (sim: EngineSim, seconds: number): void => {
-      for (let i = 0, n = Math.round(seconds / H); i < n; i++) sim.step(H);
+      for (let i = 0, n = Math.round(seconds / H); i < n; i++) sim.step(Seconds(H));
     };
     const a = make();
     for (const cmd of c.first ?? []) a.crank!.load.command(cmd);
@@ -160,7 +161,7 @@ describe('a copy of the engine that takes the state of the other', () => {
       const sim = new EngineSim(synthConfig(buildEngine(engineById(id)!)).sim);
       sim.start();
       sim.pedal = pedal;
-      for (let i = 0; i < seconds / H; i++) sim.step(H);
+      for (let i = 0; i < seconds / H; i++) sim.step(Seconds(H));
       return sim;
     };
     expect(after(resting.id, 6, 0.2).valves.state.off.length).toBeGreaterThan(0);

@@ -4,7 +4,7 @@
 import { synthConfig } from '../../audio/synth-config.ts';
 import { decodeDesign, encodeDesign } from '../../designer/codec.ts';
 import { adjustedKeys, resolveDesign } from '../../designer/constraints.ts';
-import { DEFAULT_DESIGN, displacementL, isRotary, type Design } from '../../designer/design.ts';
+import { DEFAULT_DESIGN, displacementL, isRotary, type Design, type DesignPatch } from '../../designer/design.ts';
 import type { FuelId } from '../../designer/fuels.ts';
 import { trimSteps } from '../../designer/loudness.ts';
 import { evaluate, type Performance } from '../../designer/physics.ts';
@@ -18,6 +18,7 @@ import { compareMetrics, snapshot, type Metric } from '../../designer/sensitivit
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { CrankRpm } from '../../shared/units.ts';
 import { DesignAddress } from '../widgets/design-address.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
@@ -25,7 +26,7 @@ import type { StatusCard } from '../../shell/section.ts';
 import { keptFeatures } from '../engines/routes.ts';
 import { IntoCar } from '../widgets/into-car.ts';
 import { probesFor } from './probes.ts';
-import { DesignerControls, type DesignPatch } from './controls.ts';
+import { DesignerControls } from './controls.ts';
 import { DesignerResults } from './results.ts';
 
 const REBUILD_INTERVAL_MS = 130;
@@ -326,7 +327,7 @@ export class DesignerPage {
   }
 
   private apply(patch: DesignPatch): void {
-    const wanted: Design = { ...this.design, ...patch };
+    const wanted = { ...this.design, ...patch } as Design;
     const key = Object.keys(patch)[0] ?? '';
     // A run of changes to one control counts from where that control started.
     if (this.before?.key !== key) this.before = { key, metrics: snapshot(this.design) };
@@ -449,7 +450,7 @@ export class DesignerPage {
       if (!this.broken) this.host.health(this.condition, null, 0);
       return;
     }
-    const wear = wearNow(this.reliability, rpm, throttle);
+    const wear = wearNow(this.reliability, CrankRpm(rpm), throttle);
     this.condition = Math.max(0, this.condition - wear.rate * dt);
     const overSpeed = rpm > this.reliability.failureRpm;
     if (overSpeed || this.condition <= 0) {

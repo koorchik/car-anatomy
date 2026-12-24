@@ -19,7 +19,7 @@
 
 import { BELL_HOUSING_C, DISC_COOLING_S, staticCapacity } from '../drivetrain/elements.ts';
 import { mapValue, peakTorque } from '../engine/torque-map.ts';
-import { G, MetresPerS, Radians, RPM_PER_RAD_S } from '../shared/units.ts';
+import { CrankRpm, G, MetresPerS, Radians, RPM_PER_RAD_S } from '../shared/units.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 import type { GearboxDesign } from './design.ts';
 import { axleGripN, clutchKineticNm, designClutches, type DesignVehicle } from './vehicle.ts';
@@ -77,7 +77,7 @@ export function clutchFigures(
   const omegaE = LAUNCH_RPM / RPM_PER_RAD_S;
   const eff = first.efficiency * v.axleEfficiency;
   const grip = axleGripN(v, v.massKg * G * v.frontShare, v.massKg * G * (1 - v.frontShare));
-  const torque = Math.min(mapValue(map, map.wotNm, Math.min(LAUNCH_RPM, map.limitRpm)), clutchKineticNm(f), (grip * v.radius) / (first.overall * eff));
+  const torque = Math.min(mapValue(map, map.wotNm, CrankRpm(Math.min(LAUNCH_RPM, map.limitRpm))), clutchKineticNm(f), (grip * v.radius) / (first.overall * eff));
   const vLock = (omegaE * v.radius) / first.overall;
   const accel = ((torque * first.overall * eff) / v.radius - roadLoadN(v.roadLoad, MetresPerS(vLock / 2), Radians(0))) / first.mDown;
   const launchS = accel > 0 ? vLock / accel : Infinity;

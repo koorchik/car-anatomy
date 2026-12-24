@@ -15,8 +15,9 @@
 // dyno's torque map with a steady boost (labEngineTorque), held back by the control's maxNm. Scripts, tests and the
 // main thread: it derives.
 
+import type { CrankInput } from '../../engine/load.ts';
 import { fullLoadNm, peakTorque } from '../../engine/torque-map.ts';
-import { Kilograms, SquareMetres } from '../../shared/units.ts';
+import { type CrankNm, type CrankRadPerS, CrankRpm, Kilograms, SquareMetres } from '../../shared/units.ts';
 import { coeffsFromDrag } from '../../vehicle/road-load.ts';
 import { newWheelBus } from '../../vehicle/wheel-bus.ts';
 import { withPlanetaryFriction, WHEELS, type AutomaticLoad } from '../automatic.ts';
@@ -234,7 +235,7 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
   const spec = controlSpec(
     {
       box, map, gears, reverse, finalDrive: load.finalDrive, radiusM: load.radiusM,
-      shiftMap: shiftMap({ ratios: gears.map((g) => g.ratio), efficiencies: gears.map((g) => g.efficiency), finalDrive: load.finalDrive, radiusM: load.radiusM, idleRpm: map.idleRpm, limitRpm: map.limitRpm, fullLoadNm: (rpm) => fullLoadNm(map, rpm) }),
+      shiftMap: shiftMap({ ratios: gears.map((g) => g.ratio), efficiencies: gears.map((g) => g.efficiency), finalDrive: load.finalDrive, radiusM: load.radiusM, idleRpm: map.idleRpm, limitRpm: map.limitRpm, fullLoadNm: (rpm) => fullLoadNm(map, CrankRpm(rpm)) }),
       brakeNm: [0, 0, 0, 0], driven: [2, 3], vmaxCap: null,
       // The lab's car runs without road load.
       massKg: load.wheelInertia / load.radiusM ** 2, roadLoad: coeffsFromDrag(Kilograms(0), SquareMetres(0), 0),
@@ -263,7 +264,7 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
   control.gear = 0;
   control.target = 0;
   const bus = newWheelBus();
-  const crankInput = { omega: 0, pedal: SHIFT_LAB.pedal, engineNm: 0, engineInertia: map.inertia, state: 'running' as const };
+  const crankInput: CrankInput = { omega: 0 as CrankRadPerS, pedal: SHIFT_LAB.pedal, engineNm: 0 as CrankNm, engineInertia: map.inertia, state: 'running' };
 
   const frames = Math.floor(SHIFT_LAB.durationS / SHIFT_LAB_FRAME_S) + 1;
   const f32 = () => new Float32Array(frames);
@@ -316,8 +317,8 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
       books = { e: 0, k: kinetic(s), sp: springEnergy(s), loss: others(), other: s.energy[off]! + s.energy[on]! };
     }
     const wc = s.memberSpeed(crank);
-    crankInput.omega = wc;
-    crankInput.engineNm = engineNm;
+    crankInput.omega = wc as CrankRadPerS;
+    crankInput.engineNm = engineNm as CrankNm;
     control.step(s, bus, crankInput, h);
     engineNm = Math.min(labEngineTorque(map, wc, SHIFT_LAB.pedal), control.maxNm);
     s.memberTorque[crank] = engineNm;

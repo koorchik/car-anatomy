@@ -20,6 +20,7 @@ import type { CrankInput } from '../src/engine/load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { CrankNm, CrankRadPerS, Seconds } from '../src/shared/units.ts';
 
 const CAR = 'bmw-m3-e46';
 const BOX = 'manual-rwd/bmw-m3-e46';
@@ -92,16 +93,16 @@ describe('the actuator across threads', () => {
     const dt = 1 / 2000;
     while (!(load.amt!.phase === 'sync' && story.shifts.length === 1) && story.time < 30) {
       story.drive(dt);
-      sim.step(dt);
+      sim.step(Seconds(dt));
     }
     expect(load.amt!.phase).toBe('sync');
     const mid = structuredClone(load.snapshot());
     const copy = new VehicleLoad(spec);
     copy.restore(mid);
     expect(copy.engineRequest()).toEqual(load.engineRequest());
-    const input: CrankInput = { omega: 0, pedal: 1, engineNm: 0, engineInertia: cd.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: CrankRadPerS(0), pedal: 1, engineNm: CrankNm(0), engineInertia: cd.map.inertia, state: 'running' };
     for (let i = 0; i < 600; i++) {
-      input.omega = load.crankSpeed - 0.3 * i * dt * 100;
+      input.omega = CrankRadPerS(load.crankSpeed - 0.3 * i * dt * 100);
       const a = load.step(input, dt);
       const b = copy.step(input, dt);
       expect(b.torqueNm).toBe(a.torqueNm);
@@ -113,7 +114,7 @@ describe('the actuator across threads', () => {
     third.restore(mid);
     third.command({ kind: 'vehicle', action: 'amt', on: false });
     expect(third.amt!.on).toBe(true);
-    for (let i = 0; i < 2000 && third.amt!.active; i++) third.step({ ...input, omega: third.crankSpeed }, dt);
+    for (let i = 0; i < 2000 && third.amt!.active; i++) third.step({ ...input, omega: CrankRadPerS(third.crankSpeed) }, dt);
     expect(third.amt!.active).toBe(false);
     expect(third.amt!.on).toBe(false);
     expect(third.control.sleeve).toBe(third.amt!.to);
@@ -134,13 +135,13 @@ describe('a downshift asked of the actuator', () => {
     const third = m.gearIndex('3')!;
     while (!(m.sleeve === third && !load.amt!.active && sim.rpm > 6000) && story.time < 30) {
       story.drive(dt);
-      sim.step(dt);
+      sim.step(Seconds(dt));
     }
     expect(sim.rpm).toBeGreaterThan(6000);
     // First or second from third at 6000 rpm would turn the engine far past its 8000 rpm limit.
     for (const gear of ['1', '2']) {
       load.command({ kind: 'vehicle', action: 'gear', gear });
-      for (let i = 0; i < 20; i++) sim.step(dt);
+      for (let i = 0; i < 20; i++) sim.step(Seconds(dt));
       expect(load.amt!.active, gear).toBe(false);
       expect(m.target, gear).toBe(third);
       expect(m.gearIn(load.vehicle.solver), gear).toBe('3');
@@ -148,14 +149,14 @@ describe('a downshift asked of the actuator', () => {
     // Off the gas and on the brake down to 4500 rpm, where second needs about 6800.
     sim.pedal = 0;
     load.command({ kind: 'vehicle', action: 'brake', value: 0.3 });
-    for (let i = 0; i < 20_000 && sim.rpm > 4500; i++) sim.step(dt);
+    for (let i = 0; i < 20_000 && sim.rpm > 4500; i++) sim.step(Seconds(dt));
     load.command({ kind: 'vehicle', action: 'brake', value: 0 });
     load.command({ kind: 'vehicle', action: 'gear', gear: '2' });
-    sim.step(dt);
+    sim.step(Seconds(dt));
     expect(load.amt!.active).toBe(true);
     let peak = 0;
     for (let i = 0; i < 4000 && load.amt!.active; i++) {
-      sim.step(dt);
+      sim.step(Seconds(dt));
       peak = Math.max(peak, sim.rpm);
     }
     expect(m.gearIn(load.vehicle.solver)).toBe('2');

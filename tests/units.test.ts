@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { finiteNumber, oneOf, quantityIn, quantityInText } from '../src/shared/parse.ts';
+import { resolveDesign } from '../src/designer/constraints.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import type { Engine } from '../src/engine/kinematics.ts';
+import type { CrankInput, CrankLoad } from '../src/engine/load.ts';
+import { fullLoadNm, type EngineTorqueMap } from '../src/engine/torque-map.ts';
+import type { EngineSpec } from '../src/engine/spec.ts';
 import { morphPivot } from '../src/suspension-designer/pivot-morph.ts';
 import type { AxleParams } from '../src/suspension-designer/design.ts';
 import { wheelCentreZM } from '../src/suspension-designer/geometry.ts';
@@ -16,14 +21,15 @@ import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
 import { outerDiameterM } from '../src/vehicle/tyre-size.ts';
 import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, stepTyre, type LongitudinalTyre, type Tyre, type TyreLongState, type TyreState } from '../src/vehicle/tyre.ts';
 import {
-  absoluteToGauge, BarAbsolute, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius, celsiusToKelvin, CrankDegrees, CrankRadPerS, CrankRpm,
-  crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, HP_PER_KW, hpToKw, KelvinAbsolute,
-  KelvinDifference, kelvinToCelsius, KG_PER_LB, KGF_N, Kilograms, Kilopascals, Kilowatts, KMH_PER_MPH, KMH_PER_MPS, kmhToMps, KmPerH, kpaToBar, KW_PER_HP,
-  kwToHp, kwToW, Litres, LitresPerMin, M_PER_FT, M_PER_IN, M_PER_SCENE, Metres, MetresPerS, MetresPerS2, MetricHp, Millimetres, Milliseconds, mm2ToM2, mmToM,
-  mmToScene, MPS_PER_MPH, mps2ToGravities, mpsToKmh, msToS, mToMm, N_PER_LBF, NewtonMetres, Newtons, NewtonsPerMetre, NewtonsPerMm, nPerMmToNPerM,
-  nPerMToNPerMm, PA_PER_ATM, Pascals, paToBar, perMinToPerS, perSToPerMin, RAD_PER_DEG, RAD_S_PER_RPM, Radians, RadPerS, radSToRpm, radToDeg, Rpm,
-  RPM_PER_RAD_S, rpmToRadS, SCENE_PER_M, SCENE_PER_MM, sceneToM, sceneToMm, SceneUnits, Seconds, SlipRatio, SquareMillimetres, sToMs, Watts, WheelRadPerS,
-  wToKw, type Along, type Bar, type Hertz, type Inches, type Joules, type Of, type Plain, type Quantity,
+  absoluteToGauge, type Along, type Bar, BarAbsolute, type BarDifference, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius,
+  celsiusToKelvin, CrankDegrees, type CrankNm, CrankRadPerS, CrankRpm, crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, type FrictionCoefficient, G,
+  gaugeToAbsolute, Gravities, gravitiesToMps2, type Hertz, HP_PER_KW, hpToKw, type Inches, type Joules, KelvinAbsolute, type KelvinDifference,
+  kelvinToCelsius, KG_PER_LB, KGF_N, type Kilograms, Kilopascals, Kilowatts, KMH_PER_MPH, KMH_PER_MPS, kmhToMps, KmPerH, kpaToBar, KW_PER_HP, kwToHp,
+  kwToW, Litres, LitresPerMin, M_PER_FT, M_PER_IN, M_PER_SCENE, Metres, MetresPerS, type MetresPerS2, MetricHp, Millimetres, Milliseconds, mm2ToM2,
+  mmToM, mmToScene, mps2ToGravities, MPS_PER_MPH, mpsToKmh, msToS, mToMm, N_PER_LBF, type NewtonMetres, type Newtons, NewtonsPerMetre, NewtonsPerMm,
+  nPerMmToNPerM, nPerMToNPerMm, type Of, PA_PER_ATM, Pascals, paToBar, perMinToPerS, perSToPerMin, type Plain, type Quantity, RAD_PER_DEG,
+  RAD_S_PER_RPM, Radians, RadPerS, radSToRpm, radToDeg, Rpm, RPM_PER_RAD_S, rpmToRadS, SCENE_PER_M, SCENE_PER_MM, sceneToM, sceneToMm, SceneUnits,
+  Seconds, SlipRatio, SquareMillimetres, sToMs, Watts, type WheelNm, type WheelRadPerS, wToKw,
 } from '../src/shared/units.ts';
 
 /**
@@ -208,6 +214,32 @@ export function refusedTyre(
   roadLoadN(roadLoadCoeffs({} as CarRecord), kmh, angle);
   // @ts-expect-error newtons per radian of slip angle for newtons per metre of a spring
   nPerMToNPerMm(newMfForces().ky);
+}
+
+/** What an engine, its valve gear and a load on its crank take, refused as above. Never called. */
+export function refusedEngine(
+  design: Design, plain: DesignPatch, spec: EngineSpec, map: EngineTorqueMap, load: CrankLoad, input: CrankInput,
+  crank: CrankRpm, crankW: CrankRadPerS, wheelW: WheelRadPerS, crankNm: CrankNm, wheelNm: WheelNm, cam: CamDegrees, gauge: BarGauge, bmep: BarDifference, dt: Seconds,
+): void {
+  // Goes: everything in its place, and a design written in plain numbers through the one door.
+  fullLoadNm(map, crank);
+  load.step({ ...input, omega: crankW, engineNm: crankNm }, dt);
+  design = resolveDesign({ ...DEFAULT_DESIGN, ...plain });
+  // @ts-expect-error a design written in plain numbers is none until resolveDesign has checked it
+  design = { ...DEFAULT_DESIGN, ...plain };
+  // @ts-expect-error a catalogue engine's bore in plain numbers, past the same door
+  spec = { ...spec, bore: 84 };
+  // @ts-expect-error radians per second for rpm
+  fullLoadNm(map, crankW);
+  // @ts-expect-error a wheel's speed at the crank
+  input = { ...input, omega: wheelW };
+  // @ts-expect-error a torque past the gears at the crank
+  input = { ...input, engineNm: wheelNm };
+  // @ts-expect-error the angle between the lobes is on the camshaft, the travel of a phaser on the crank
+  design = { ...design, intakePhaseRange: cam };
+  // @ts-expect-error the mean pressure on the pistons for the boost
+  design = { ...design, boostBar: bmep };
+  design = { ...design, boostBar: gauge };
 }
 
 /** What a suspension takes, refused as above. Never called. */
