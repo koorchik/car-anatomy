@@ -3,7 +3,7 @@
 // from the site's tyre (src/vehicle/tyre.ts) with the size, the pressure and the tread of the settings (src/tyres/).
 
 import { Celsius, degToRad, Degrees, Metres, Newtons, type BarGauge, type FrictionCoefficient, type Millimetres, type NewtonsPerMetre } from '../../shared/units.ts';
-import { frictionAt, onTread } from '../../tyres/alone.ts';
+import { evenSided, frictionAt, onTread } from '../../tyres/alone.ts';
 import { treadTemperature } from '../../tyres/grip.ts';
 import { printEdges, printOf, springOf, type Print, type PrintEdges } from '../../tyres/patch.ts';
 import { factorsOf, nominalPressure, pressureOf, wheelLoad } from '../../tyres/shod.ts';
@@ -56,7 +56,7 @@ function tyreOf(state: CompareState) {
   const { axle } = state;
   const car = carOn(state, type!);
   const temperature = treadTemperature('dry', state.temperature);
-  const tyre = onTread(fitTyre(tyreAt(type!, wheelLoad(car, axle)), factorsOf(car, axle)), { temperature, depth: car.set.tread });
+  const tyre = onTread(fitTyre(evenSided(tyreAt(type!, wheelLoad(car, axle))), factorsOf(car, axle)), { temperature, depth: car.set.tread });
   return { type: type!, car, tyre, temperature, size: car.set.sizes[axle], factory: car.factory[axle], pressure: pressureOf(car.set, axle) };
 }
 
@@ -79,6 +79,9 @@ export function readPatch(state: CompareState, load: Newtons = state.load): Read
     holds: Newtons(friction * load), friction,
   };
 }
+
+/** What the car puts on this wheel standing still: the load the comparison's patches and frictions stand under. */
+export const standingLoad = (state: CompareState): Newtons => wheelLoad(carOn(state, state.types[0]!), state.axle);
 
 /** The parts of the patch that stick and that slide, %, rounded so that the two make a hundred. */
 export function patchShares({ contact }: Pick<Reading, 'contact'>): { stick: number; slide: number } {
