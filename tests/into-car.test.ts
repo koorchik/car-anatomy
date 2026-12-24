@@ -26,7 +26,7 @@ import { statusCardHtml } from '../src/shell/status-cards.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { encodeChassis } from '../src/suspension-designer/codec.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
-import { optionsHtml } from '../src/ui/car-designer/panel.ts';
+import { optionsHtml } from '../src/ui/widgets/options.ts';
 import { putCard, putText } from '../src/ui/car-designer/put-note.ts';
 import { IntoCar } from '../src/ui/widgets/into-car.ts';
 

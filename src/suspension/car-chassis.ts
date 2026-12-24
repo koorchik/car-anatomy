@@ -75,6 +75,9 @@ export function wheelSize(size: string): WheelSize {
   return { outerRadiusM: outerDiameterM(s) / 2, rimRadiusM: (s.rimIn * 0.0254) / 2, rimWidthM: drawnRimWidthM(tyreWidthM), tyreWidthM };
 }
 
+/** Room left between the wheel's sweep and the arch or the well's inner wall, m: typical. @source vehicle/wheel-arch */
+export const ARCH_CLEARANCE_M = 0.03;
+
 /** Where the wheel sweeps relative to its design centre (axle frame, left wheel), for the body's wheel arches. */
 export interface WheelSweep {
   /** Farthest any tyre point gets from the axle line in the side view, above the wheel centre or level with it, m. */
