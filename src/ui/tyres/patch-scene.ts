@@ -17,7 +17,7 @@ import { Chart } from '../widgets/line-chart.ts';
 import { pastCurves, PatchCurves, ticks } from './patch-curves.ts';
 import { PrintView } from './patch-draw.ts';
 import { FIGURES, patchAboutHtml, patchDashHtml, patchFiguresHtml, patchSetupHtml, type FigureRow } from './patch-markup.ts';
-import { asMade, factoryPrint, FORCE_CAMBER_MAX, loadCurves, measuredTo, readPatch, SWEPT_LOADS, type LoadCurves, type Reading } from './patch-reading.ts';
+import { asMade, factoryPrint, FORCE_CAMBER_MAX, loadCurves, loadCurvesKey, measuredTo, readPatch, SWEPT_LOADS, type LoadCurves, type Reading } from './patch-reading.ts';
 import { DEFAULT_SETTINGS, LOAD, type WheelSettings } from './state-code.ts';
 import type { CompareState } from './state.ts';
 import type { TypeHost, TypeScene } from './type-scene.ts';
@@ -63,6 +63,9 @@ export class PatchScene implements TypeScene {
   private friction!: Chart;
   private byLoad!: LoadCurves;
   private madeByLoad!: LoadCurves;
+  /** What the two were worked out for: each is a search for the peak at every load, too dear for a slider that moves neither. */
+  private byLoadKey = '';
+  private madeKey = '';
   private reading!: Reading;
   /** Seconds into the sweep; null while the wheel stands at the visitor's load. */
   private sweep: Seconds | null = null;
@@ -122,8 +125,11 @@ export class PatchScene implements TypeScene {
 
   change(state: CompareState): void {
     this.state = state;
-    this.byLoad = loadCurves(state);
-    this.madeByLoad = loadCurves(asMade(state));
+    const made = asMade(state);
+    const [key, madeKey] = [loadCurvesKey(state), loadCurvesKey(made)];
+    if (key !== this.byLoadKey) this.byLoad = loadCurves(state);
+    if (madeKey !== this.madeKey) this.madeByLoad = key === madeKey ? this.byLoad : loadCurves(made);
+    [this.byLoadKey, this.madeKey] = [key, madeKey];
     this.curves.change();
     this.dirty = true;
   }
@@ -191,7 +197,7 @@ export class PatchScene implements TypeScene {
     this.print.draw({ ...reading, ghost: factoryPrint(state, reading.load) });
     const xs = SWEPT_LOADS.map((load) => load / 1000);
     const at = reading.load / 1000;
-    // Past the load the set was measured to the model only holds on to its last friction: that stretch is dotted.
+    // Past the end of the set's range the model only holds on to its last friction: that stretch is dotted.
     const end = Math.max(0, SWEPT_LOADS.filter((load) => load <= measuredTo(reading)).length - 1);
     const chart = (into: Chart, now: readonly number[], made: readonly number[], y: number, from: number): void => {
       const top = 1.08 * Math.max(...now, ...made);
@@ -256,7 +262,7 @@ export class PatchScene implements TypeScene {
       if (note !== undefined) box.querySelector('.ty-note')!.textContent = note;
     };
     const { load, camber, slip, along } = { ...state, load: reading.load };
-    wheel('load', Math.round(load / LOAD.step) * LOAD.step, t('{n} кН', { n: kilonewtons(load) }), load <= measuredTo(reading) ? t('Це вага {kg} кг.', { kg: num(load / G) }) : t('Набір кривих цієї шини виміряно лише до {n} кН: далі тертя тримаємо сталим, а насправді воно падало б.', { n: kilonewtons(measuredTo(reading)) }));
+    wheel('load', Math.round(load / LOAD.step) * LOAD.step, t('{n} кН', { n: kilonewtons(load) }), load <= measuredTo(reading) ? t('Це вага {kg} кг.', { kg: num(load / G) }) : t('Криві моделі для цієї шини дійсні лише до {n} кН: далі тертя тримаємо сталим, а насправді воно падало б.', { n: kilonewtons(measuredTo(reading)) }));
     wheel('camber', camber, `${signed(camber, 1)}°`, pastCurves(camber)
       ? t('Сили рахуємо для {n}°: далі криві моделі втрачають фізичну форму.', { n: signed(FORCE_CAMBER_MAX, 1) })
       : camber < 0 ? t('Верх нахилено до авто.') : camber > 0 ? t('Верх нахилено від авто.') : t('Колесо стоїть рівно.'));
@@ -273,8 +279,8 @@ export class PatchScene implements TypeScene {
 
   /** The line under the button: what the load has just done, or what the button will do. */
   private said(): string {
-    const { reading, sweep } = this;
-    return t('{load} кН: втримає {holds} кН, тертя {mu}', { load: kilonewtons(sweep === null ? reading.load : Math.round(reading.load / 500) * 500), holds: kilonewtons(reading.holds), mu: num(reading.friction, 2) });
+    const { reading } = this;
+    return t('{load} кН: втримає {holds} кН, тертя {mu}', { load: kilonewtons(reading.load), holds: kilonewtons(reading.holds), mu: num(reading.friction, 2) });
   }
 
   /** For checks in the browser. */

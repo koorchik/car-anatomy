@@ -13,7 +13,7 @@ export const TYRES_PATCH_EN: Record<string, string> = {
   // The panel.
   'Навантаження на колесо': 'Load on the wheel',
   'Це вага {kg} кг.': 'That is the weight of {kg} kg.',
-  'Набір кривих цієї шини виміряно лише до {n} кН: далі тертя тримаємо сталим, а насправді воно падало б.': 'This tire’s set of curves was measured only up to {n} kN: past that we hold the friction where it was, while in truth it would go on falling.',
+  'Криві моделі для цієї шини дійсні лише до {n} кН: далі тертя тримаємо сталим, а насправді воно падало б.': 'The model’s curves for this tire are good only up to {n} kN: past that we hold the friction where it was, while in truth it would go on falling.',
   'Розвал': 'Camber',
   'Верх нахилено до авто.': 'The top leans towards the car.',
   'Верх нахилено від авто.': 'The top leans away from the car.',
@@ -102,6 +102,7 @@ export const TYRES_PATCH_EN: Record<string, string> = {
   'Колір гуми — температура протектора проти вікна цього типу. Тут вона йде за дорогою, а на треку її гріє саме ковзання.': 'The color of the rubber is the tread’s temperature against this type’s window. Here it follows the road, while on a track the sliding itself heats it.',
   'Стерта шина на сухому тримає трохи більше: нижчі блоки менше гнуться. На мокрому все навпаки.': 'A worn tire holds a little more in the dry: lower blocks bend less. In the wet it is the other way round.',
   'Каркас міняє лише розріз: сил діагональної шини модель не має.': 'The carcass changes only the cutaway: the model has no forces for a bias-ply tire.',
+  'Навіть без ковзання криві дають кілька відсотків навантаження вздовж і трохи моменту. Це зсув, який лишився в наборі від підгонки, а не справжня тяга.': 'Even without slip the curves give a few percent of the load along the road and a little moment. That is an offset the fit left in the set, not a real pull.',
   'сила дороги на шину': 'the road’s force on the tire',
   'навантаження': 'load',
 

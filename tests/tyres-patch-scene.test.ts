@@ -7,7 +7,7 @@ import { OPEN_TYRE_PAGES, TYRE_PAGES } from '../src/data/tyres.ts';
 import { degToRad, Degrees, Metres, Millimetres, Newtons, Radians, Seconds } from '../src/shared/units.ts';
 import { areaOf, printEdges } from '../src/tyres/patch.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
-import { asMade, factoryPrint, forceCamber, loadCurves, measuredTo, patchStateOf, readPatch, SWEPT_LOADS } from '../src/ui/tyres/patch-reading.ts';
+import { asMade, factoryPrint, forceCamber, loadCurves, loadCurvesKey, measuredTo, patchStateOf, readPatch, SWEPT_LOADS } from '../src/ui/tyres/patch-reading.ts';
 import { allowed, COMPARE_CARS, type CompareState } from '../src/ui/tyres/state.ts';
 import { LOAD } from '../src/ui/tyres/state-code.ts';
 
@@ -126,6 +126,29 @@ describe('«Load it»', () => {
     expect(sweptLoad(Seconds(6), own)).toBeCloseTo(own, 6);
   });
 
+  it('works its curves out again only for a tyre that changed: every control but the load and the slips', () => {
+    const key = loadCurvesKey(STREET);
+    for (const change of [{ load: Newtons(5000) }, { slip: Degrees(6) }, { along: 5 }]) {
+      expect(loadCurvesKey(set(change))).toBe(key);
+      expect(loadCurves(set(change))).toEqual(loadCurves(STREET));
+    }
+    const moves: Array<Partial<CompareState>> = [
+      { front: mmOf(10) }, { rear: mmOf(10) }, { pressure: 0.2 as CompareState['pressure'] }, { camber: Degrees(1) },
+      { temperature: 40 as CompareState['temperature'] }, { tread: mmOf(3) }, { axle: 1 }, { car: COMPARE_CARS.find((car) => car.id !== STREET.car)!.id },
+    ];
+    for (const change of moves) expect(loadCurvesKey(set(change)), JSON.stringify(change)).not.toBe(key);
+    expect(loadCurvesKey(patchStateOf('semi', {}))).not.toBe(key);
+    // Not every width takes another profile, so the step is written past the panel's bounds.
+    expect(loadCurvesKey({ ...STREET, profile: 1 })).not.toBe(key);
+  });
+
+  it('quotes a friction that is the force it holds over the load, at every moment', () => {
+    for (const load of SWEPT_LOADS) {
+      const { holds, friction } = readPatch(STREET, load);
+      expect(holds / load).toBeCloseTo(friction, 12);
+    }
+  });
+
   it.each(OPEN_TYRE_PAGES)('%s holds more force and less of its load all the way', (type) => {
     for (const car of COMPARE_CARS) {
       const state = set({ car: car.id }, patchStateOf(type, {}));
@@ -133,7 +156,7 @@ describe('«Load it»', () => {
       const end = measuredTo(readPatch(state));
       for (let i = 1; i < SWEPT_LOADS.length; i++) {
         expect(holds[i], `${car.id} ${SWEPT_LOADS[i]}`).toBeGreaterThan(holds[i - 1]!);
-        // Past the load its set was measured to the model holds the friction where it was, and the page dots the curve; the
+        // Past the end of its set's range the model holds the friction where it was, and the page dots the curve; the
         // search for the peak steps by 0.05°, which leaves a trace in the seventh digit.
         if (SWEPT_LOADS[i]! <= end) expect(friction[i], `${car.id} ${SWEPT_LOADS[i]}`).toBeLessThan(friction[i - 1]!);
         else expect(friction[i]! - friction[i - 1]!, `${car.id} ${SWEPT_LOADS[i]}`).toBeLessThan(1e-5);

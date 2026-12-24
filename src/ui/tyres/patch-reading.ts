@@ -6,10 +6,10 @@ import { Celsius, degToRad, Degrees, Metres, Newtons, type BarGauge, type Fricti
 import { frictionAt, onTread } from '../../tyres/alone.ts';
 import { treadTemperature } from '../../tyres/grip.ts';
 import { printEdges, printOf, springOf, type Print, type PrintEdges } from '../../tyres/patch.ts';
-import { factorsOf, newTread, nominalPressure, wheelLoad } from '../../tyres/shod.ts';
+import { factorsOf, nominalPressure, wheelLoad } from '../../tyres/shod.ts';
 import { fitTyre } from '../../tyres/size.ts';
 import { tyreAt, type Tyre } from '../../vehicle/tyre.ts';
-import { lateralPeak, tyrePoint } from '../../vehicle/tyre-curves.ts';
+import { tyrePoint } from '../../vehicle/tyre-curves.ts';
 import { contactPatch, type ContactPatch } from '../../vehicle/tyre-patch.ts';
 import type { TyreDims } from '../../vehicle/tyre-rating.ts';
 import { outerDiameterM } from '../../vehicle/tyre-size.ts';
@@ -33,7 +33,6 @@ export interface Reading {
   readonly factory: TyreDims;
   readonly pressure: BarGauge;
   readonly depth: Millimetres;
-  readonly newDepth: Millimetres;
   /** Of the tread. */
   readonly temperature: Celsius;
   readonly spring: NewtonsPerMetre;
@@ -49,8 +48,6 @@ export interface Reading {
   /** The most it holds to its side under this load, and that over the load. */
   readonly holds: Newtons;
   readonly friction: FrictionCoefficient;
-  /** The slip angle at which it holds the most. */
-  readonly peakAt: Degrees;
 }
 
 /** The tyre of the settings, without what presses it. */
@@ -72,14 +69,14 @@ export function readPatch(state: CompareState, load: Newtons = state.load): Read
   const spring = springOf(type, size, pressure);
   const drawn = contactPatch({ set: tyre.set, fz: load, alpha, kappa, camber, freeRadiusM: radius, ktNm: spring, widthM: print.width / 1000 });
   const { fx, fy, mz } = tyrePoint(tyre.set, load, alpha, kappa, camber);
-  const peak = lateralPeak(tyre.set, load, camber);
+  const friction = frictionAt(tyre, load, camber);
   return {
     type, tyre, size, factory, pressure, temperature, spring, load, print,
-    depth: car.set.tread, newDepth: newTread(type),
+    depth: car.set.tread,
     edges: printEdges(print, radius, degToRad(state.camber)),
     contact: { ...drawn, lengthM: print.length / 1000, deflectionM: print.sag / 1000 },
     along: Newtons(fx), across: Newtons(fy), moment: mz,
-    holds: Newtons(peak.fy), friction: frictionAt(tyre, load, camber), peakAt: Degrees(peak.alphaDeg),
+    holds: Newtons(friction * load), friction,
   };
 }
 
@@ -105,8 +102,12 @@ export interface LoadCurves {
   readonly friction: readonly number[];
 }
 
-/** The load the set's measurements end at. Past it the model holds the friction where it was (loadChange of src/vehicle/tyre.ts), so the page says so and dots the curve. */
+/** The load the set's range ends at, which moves with the car's weight and the tyre's width as the set does. Past it the model holds the friction where it was (loadChange of src/vehicle/tyre.ts), so the page says so and dots the curve. */
 export const measuredTo = ({ tyre: { set } }: Pick<Reading, 'tyre'>): Newtons => Newtons(set.FZMAX);
+
+/** What the curves over the load follow: the tyre alone, so the sliders of the load and of the slips leave them as they are. */
+export const loadCurvesKey = ({ types: [type], car, axle, front, rear, profile, pressure, tread, temperature, camber }: CompareState): string =>
+  [type, car, axle, front, rear, profile, pressure, tread, temperature, camber].join();
 
 /** How the tyre answers a growing load: the force grows, the share of the load it is falls. */
 export function loadCurves(state: CompareState): LoadCurves {
