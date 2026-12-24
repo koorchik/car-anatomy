@@ -58,9 +58,14 @@ export function sizeFactors(size: TyreDims, factorySize: TyreDims, pressure: Bar
  * peakLoad·F, its cornering stiffness multiplied. The set stays centred on the same load.
  */
 export function fitTyre(tyre: Tyre, factors: SizeFactors): Tyre {
-  const { peakLoad: r, corneringStiffness: stiffer } = factors;
-  if (r === 1 && stiffer === 1) return tyre;
-  const p = tyre.set;
+  if (factors.peakLoad === 1 && factors.corneringStiffness === 1) return tyre;
+  const set = resized(tyre.set, factors);
+  // A tyre that brakes on a set of its own (car-tyre.ts, onChassis) is the same rubber in the same size.
+  return { ...tyre, set, mu: tyre.mu * (set.PDY1 / tyre.set.PDY1), ...(tyre.braking ? { braking: resized(tyre.braking, factors) } : {}) };
+}
+
+/** A set in another size and pressure (fitTyre). */
+function resized(p: MfSet, { peakLoad: r, corneringStiffness: stiffer }: SizeFactors): MfSet {
   // μ = p1 + p2·(r·F/F0 − 1) written again as p1' + p2'·(F/F0 − 1). The end of the range moves with it, so the friction
   // of the wider tyre stops falling where it is what the factory tyre's was there (tyre.ts, loadChange).
   const set: MfSet = {
@@ -78,7 +83,7 @@ export function fitTyre(tyre: Tyre, factors: SizeFactors): Tyre {
   // The weights of combined slip act on slips over the one the tyre saturates at (tyreAt).
   set.RBX1 = p.RBX1 * (saturationAlpha(p) / saturationAlpha(set));
   set.RBY1 = p.RBY1 * (saturationKappa(p) / saturationKappa(set));
-  return { ...tyre, set, mu: tyre.mu * (set.PDY1 / p.PDY1) };
+  return set;
 }
 
 /**

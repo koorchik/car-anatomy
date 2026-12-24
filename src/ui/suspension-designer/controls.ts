@@ -4,6 +4,7 @@
 // twice, previewChassisEffects), and after a change the figures it moved stand under it. Which controls show follows
 // the design (controlsFor): a layout brings its own geometry, an own damper its coefficients.
 
+import { TYRE_OPTIONS } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import { paramRange, type NumericKey, type Range } from '../../suspension-designer/constraints.ts';
 import { axleControl, controlsFor, type ChassisControl } from '../../suspension-designer/controls.ts';
@@ -13,6 +14,7 @@ import { previewChassisEffects, controlTries } from '../../suspension-designer/s
 import { autoShown, springRateNm } from '../../suspension-designer/to-spec.ts';
 import { publishedLockRad } from '../../suspension-designer/car-steering.ts';
 import type { Effect } from '../../shared/sensitivity-core.ts';
+import { optionsHtml } from '../widgets/options.ts';
 import { fmt } from './charts.ts';
 import { GROUPS, limitText, optionLabel, PARAMS, type ParamInfo } from './params.ts';
 
@@ -287,12 +289,7 @@ export class ControlsPanel {
         const select = document.createElement('select');
         select.id = id;
         select.className = 'sd-select';
-        for (const v of options) {
-          const o = document.createElement('option');
-          o.value = String(v);
-          o.textContent = optionLabel(bareOf(key), v);
-          select.append(o);
-        }
+        select.innerHTML = key === 'tyre' ? optionsHtml(TYRE_OPTIONS.map(({ id: type, name, group }) => [type, name, { group }])) : optionsHtml(options.map((v) => [String(v), optionLabel(bareOf(key), v)]));
         select.addEventListener('change', () => this.handlers.edit({ [key]: select.value } as Partial<ChassisDesign>));
         input = select;
       }

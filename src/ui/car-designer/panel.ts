@@ -8,7 +8,7 @@
 // slider being dragged keeps its place.
 
 import type { CarBuild } from '../../car-designer/build.ts';
-import { buildControls, CONTROL_GROUPS, type BuildControl, type ChoiceOption, type NumberControl } from '../../car-designer/controls.ts';
+import { buildControls, CONTROL_GROUPS, type BuildControl, type NumberControl } from '../../car-designer/controls.ts';
 import { myUnits } from '../../car-designer/mine.ts';
 import type { ControlEffects } from '../../car-designer/sensitivity.ts';
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
@@ -18,6 +18,9 @@ import type { Effect } from '../../shared/sensitivity-core.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import { designerActionsRow } from '../widgets/designer-actions.ts';
 import { CONTROL_WORDS, exampleOf } from './control-help.ts';
+import { optionsHtml } from '../widgets/options.ts';
+import { chainHtml, chainText } from '../tyres/chain-strip.ts';
+import type { Chain } from '../../tyres/chain.ts';
 
 export type BuildUnit = 'engine' | 'gearbox' | 'driveline' | 'suspension';
 
@@ -50,21 +53,6 @@ const JUMP_LABELS: Record<BuildUnit, () => string> = {
 /** A unit's list has the unit's own id, in the group of the same name; the way into its designer stands right under it. */
 const UNITS = Object.keys(JUMP_LABELS) as BuildUnit[];
 
-/** The options of a list, those of one group under its name. */
-export function optionsHtml(options: readonly ChoiceOption[]): string {
-  let html = '';
-  let open: string | undefined;
-  for (const [value, name, extra] of options) {
-    if (extra?.group !== open) {
-      if (open !== undefined) html += '</optgroup>';
-      open = extra?.group;
-      if (open !== undefined) html += `<optgroup label="${escapeHtml(open)}">`;
-    }
-    html += `<option value="${escapeHtml(value)}"${extra?.off ? ' disabled' : ''}>${escapeHtml(name)}</option>`;
-  }
-  return open === undefined ? html : `${html}</optgroup>`;
-}
-
 /** The preset that brings the build before the last "Put in the car" back. */
 const PREVIOUS = 'previous';
 
@@ -76,7 +64,7 @@ const numberText = (v: number, { step, unit }: NumberControl): string => {
 
 /** What makes the controls' markup: their ids, kinds, ranges and options. */
 function shapeOf(b: CarBuild, controls: BuildControl[]): string {
-  return JSON.stringify(controls.map((c) => (c.kind === 'choice' ? [c.id, c.options(b)] : [c.id, c.range(b), c.step])));
+  return JSON.stringify(controls.map((c) => (c.kind === 'choice' ? [c.id, c.label, c.options(b)] : [c.id, c.label, c.range(b), c.step])));
 }
 
 export class BuildPanel {
@@ -94,6 +82,7 @@ export class BuildPanel {
   private hints: ControlEffects[] | null = null;
   /** The controls whose «?» is open: they stay open when the controls are drawn again. */
   private readonly explained = new Set<string>();
+  private chain: { chain: Chain; title: string } | null = null;
 
   constructor(handlers: PanelHandlers, presets: { factory: PresetOption[]; odd: PresetOption[] }) {
     this.handlers = handlers;
@@ -178,6 +167,7 @@ export class BuildPanel {
       if (!list.length && !jump) continue;
       const jumpHtml = unit && jump ? `<a class="btn cd-jump" id="cd-jump-${unit}" href="${escapeHtml(jump)}">${escapeHtml(JUMP_LABELS[unit]())}</a>` : '';
       parts.push(`<section class="cd-group" data-group="${group.id}"><h3>${escapeHtml(group.label)}</h3>`);
+      if (group.id === 'tyres') parts.push('<div class="cd-chain" id="cd-tyre-chain" role="group" hidden></div>');
       for (const c of list) {
         const id = `cd-ctl-${c.id}`;
         const open = this.explained.has(c.id);
@@ -197,6 +187,23 @@ export class BuildPanel {
       parts.push('</section>');
     }
     this.body.innerHTML = parts.join('');
+    this.drawChain();
+  }
+
+  /** What the last change of the tyres does, over their controls; null hides it. */
+  setTyreChain(chain: Chain | null, title = ''): void {
+    this.chain = chain && { chain, title };
+    this.drawChain();
+  }
+
+  private drawChain(): void {
+    const box = this.body.querySelector<HTMLElement>('#cd-tyre-chain');
+    if (!box) return;
+    box.hidden = !this.chain;
+    if (!this.chain) return;
+    const { chain, title } = this.chain;
+    box.setAttribute('aria-label', `${title}: ${chainText(chain)}`);
+    box.innerHTML = `<p class="cd-note">${escapeHtml(title)}</p>${chainHtml(chain)}`;
   }
 
   private onInput(event: Event): void {
