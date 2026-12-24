@@ -27,6 +27,8 @@
 // hub and disc 0.9 kg·m² (gearbox plan).
 
 import type { DriveCar } from '../../drivetrain/drive-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-cars.ts';
 
 export const BMW_M3_E30: DriveCar = {
   car: 'bmw-m3-e30',
@@ -49,24 +51,5 @@ export const BMW_M3_E30: DriveCar = {
     halfshaft: { diameterMm: 24, lengthM: 0.47 },
     wheelInertia: 0.9,
   },
-  sources: [
-    'https://en.wikipedia.org/wiki/BMW_M3_(E30)',
-    'https://www.auto-motor-und-sport.de/test/bmw-m3-e30/technische-daten/',
-    'http://www.m3-klassik.de/m3_daten.htm',
-    'https://bmwfans.info/parts-catalog/E30-2-doors/Europe/M3-S14/L-M/browse/rear_axle/rear_axle_drive',
-    'https://bmwfans.info/parts-catalog/E30-2-doors/Europe/M3-S14/L-M/browse/rear_axle/differential_limited_slip_diff_unit',
-    'https://bmwfans.info/parts-catalog/E30-2-doors/Europe/M3-S14/L-M/browse/drive_shaft/drive_shaft_univ_joint_center_mounting',
-    'https://bmwfans.info/parts-catalog/E30-2-doors/Europe/M3-S14/L-M/browse/rear_axle/output_shaft',
-  ],
-  unverified: [
-    'finalDrive.kind',
-    'differential.lockCoast',
-    'differential.preloadNm',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-    'dynamics.clutch',
-    'dynamics.propshaft',
-    'dynamics.halfshaft',
-    'dynamics.wheelInertia',
-  ],
+  ...statedOf(STATED, 'bmw-m3-e30'),
 };

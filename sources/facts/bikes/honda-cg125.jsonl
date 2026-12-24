@@ -3,3 +3,12 @@
 {"searched":["riderKg","cdA","crr","wheelInertia","cushNmPerRad","brakeNm","clutch","primaryNmPerRad","basketInertia","published.vmaxKmh"],"read":"2026-12-23","note":"Hidden parameters left for last: not searched one by one, and none turned up in the documents read for the visible figures."}
 {"field":"wheelbaseM","found":1204,"unit":"mm","doc":"honda/cg125-red-2021","quote":"Wheel Base: 1204 mm","verdict":"confirms","was":1204,"read":"2026-12-23"}
 {"field":"massKg","found":105,"unit":"kg","doc":"encyclopedia/en-honda-cg125","quote":"Weight | 95 kg (209 lb) (dry): 105 kg (231 lb) (wet)","verdict":"weak","was":105,"read":"2026-12-23"}
+{"field":"years","found":"1976 to 2008","doc":"encyclopedia/en-honda-cg125","verdict":"weak","was":"1976–2008","read":"2026-12-23"}
+{"field":["tyres.front","tyres.rear"],"found":["2.50-18","3.00-17"],"doc":"honda/cg125-red-2021","quote":"3.00","verdict":"confirms","was":["2.50-18","3.00-17"],"read":"2026-12-23","note":"Atlas Honda, Honda's licensee, which still builds the bike."}
+{"field":["chain.front","chain.rear","chain.pitch"],"found":[14,45,"428"],"doc":"parts/jt-sprockets-catalogue-model-s166","quote":"Pitch: 428","verdict":"confirms","was":[14,45,"428"],"read":"2026-12-23","note":"The bike of 2006. Hartford's manual gives 15/41."}
+{"field":"published.vmaxKmh","found":105,"unit":"km/h","doc":"encyclopedia/en-honda-cg125","verdict":"weak","was":105,"read":"2026-12-23"}
+{"field":"riderKg","basis":"estimate","note":"A grown rider, as homologation tests take one."}
+{"field":["cdA","crr"],"basis":"estimate","by":"gearboxes/bike-road-load","note":"An upright rider without a fairing and a bicycle-like narrow tyre; no coast-down of this bike was found."}
+{"field":["wheelInertia","cushNmPerRad","brakeNm","primaryNmPerRad","basketInertia"],"basis":"estimate","note":"Neither Honda nor a manual gives it. Of the size such small parts have; the damping and the stiffness keep the driveline calm in the model."}
+{"field":"clutch","basis":"estimate","by":"gearboxes/wet-clutch","note":"Sized by the model's own rule to hold three times the engine's torque through the primary drive. Hartford's manual gives five plates, the site has four pairs of faces."}
+{"field":"published.powerHp","basis":"unverified","note":"Where 10.5 hp was read is not recorded. The library has 9.5 hp at 8200 rpm for Hartford's copy of the engine and 10.8 hp at 9000 rpm in a catalogue for the bike of 1991 to 1994."}

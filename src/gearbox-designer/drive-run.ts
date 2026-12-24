@@ -31,9 +31,9 @@ import { designDifferential, designLaunch, designVehicle, type DesignEngine } fr
 
 const RPM = 30 / Math.PI;
 const KMH = 3.6;
-/** Halfshafts of a car without its own drivetrain dynamics [estimate: the E30's 24 mm steel over 0.47 m]. */
+/** Halfshafts of a car without its own drivetrain dynamics [estimate: the E30's 24 mm steel over 0.47 m]. @source gearboxes/unknown-driveline */
 const HALFSHAFT_ESTIMATE = { diameterMm: 24, lengthM: 0.47 };
-/** Propshaft of a layshaft design in a car whose record has none [estimate, the E30's tube; as vehicle.ts]. */
+/** Propshaft of a layshaft design in a car whose record has none [estimate, the E30's tube; as vehicle.ts]. @source gearboxes/unknown-driveline */
 const PROPSHAFT_ESTIMATE = { outerMm: 70, wallMm: 1.6, wheelbaseShare: 0.5 };
 
 /** The base car as the design changes it: mass, weight split, drive, driven tyres and the road load of vehicle.ts. */
@@ -103,7 +103,7 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
   const gears: CarGear[] = carGears(box);
   const front = d.drive === 'fwd' ? v.radius : v.otherRadius;
   const rear = d.drive === 'fwd' ? v.otherRadius : v.radius;
-  const gearbox: GearboxRecord = { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], unverified: [] };
+  const gearbox: GearboxRecord = { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], secondary: [], unverified: [] };
   const drive: DriveCar = {
     car: d.car,
     gearbox: 'designer',

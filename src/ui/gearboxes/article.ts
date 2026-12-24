@@ -6,6 +6,7 @@ import { tractionGapS } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
+import { allSources } from '../../shared/stated.ts';
 import { numberedSources } from '../source-links.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -86,8 +87,8 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
       <p class="note">${t('У режимі «В авто» перемикач «Керування» вибирає, хто перемикає, а демонстрація «Робот і механіка» порівнює обидва перемикання на графіку.')}</p>`
     : '';
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
-  const sources = record.sources.length
-    ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(record.sources) })}</p>`
+  const sources = allSources(record).length
+    ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(allSources(record)) })}</p>`
     : '';
   const general = a
     ? `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2>

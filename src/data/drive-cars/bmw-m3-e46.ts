@@ -14,6 +14,8 @@
 // an 18″ wheel with its tyre, hub and disc 1.1 kg·m².
 
 import type { DriveCar } from '../../drivetrain/drive-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-cars.ts';
 
 export const BMW_M3_E46: DriveCar = {
   car: 'bmw-m3-e46',
@@ -36,20 +38,5 @@ export const BMW_M3_E46: DriveCar = {
     halfshaft: { diameterMm: 26, lengthM: 0.5 },
     wheelInertia: 1.1,
   },
-  sources: [
-    'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/1%20M3%20Complete%20Vehicle.pdf',
-    'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/4%20RunningGear.pdf',
-    'https://archive.org/download/BMWTechnicalTrainingDocuments/ST041%20M3%20Complete%20Vehicle/5%20SMG.pdf',
-    'https://www.bimmerworld.com/Driveline-Shifter/E46-M3-Stock-Rebuild-Differential.html',
-  ],
-  unverified: [
-    'finalDrive.kind',
-    'differential.nmPerRadS',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-    'dynamics.clutch',
-    'dynamics.propshaft',
-    'dynamics.halfshaft',
-    'dynamics.wheelInertia',
-  ],
+  ...statedOf(STATED, 'bmw-m3-e46'),
 };

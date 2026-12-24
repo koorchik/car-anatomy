@@ -74,45 +74,63 @@ export interface ThsSpec {
   brakeNm: number[];
 }
 
-/** The engine runs along a line at this share of its full-load torque [estimate]. */
+/** The engine runs along a line at this share of its full-load torque [estimate]. @source gearboxes/hybrid-control */
 export const LINE_SHARE = 0.85;
-/** The driver's power request above which the engine joins [estimate: "under hard acceleration"], W. */
+/** The driver's power request above which the engine joins [estimate: "under hard acceleration"], W. @source gearboxes/hybrid-control */
 export const ENGINE_ON_W = 20000;
-/** Below this request, for ENGINE_OFF_S, the engine stops again (where the car allows it), W and s. */
+/** Below this request, for ENGINE_OFF_S, the engine stops again (where the car allows it), W and s. @source gearboxes/hybrid-control */
 const ENGINE_OFF_W = 8000;
 const ENGINE_OFF_S = 1;
-/** Least power the engine gives while it runs, W [estimate]. */
+/** Least power the engine gives while it runs, W [estimate]. @source gearboxes/hybrid-control */
 const ENGINE_MIN_W = 4000;
-/** Charge the engine adds per unit of state of charge below the target, W, and the target. */
+/** Charge the engine adds per unit of state of charge below the target, W, and the target. @source gearboxes/hybrid-control */
 const CHARGE_W_PER_SOC = 60000;
+/** @source gearboxes/hybrid-control */
 const SOC_TARGET = 0.6;
-/** Below this state of charge the engine runs whatever the driver asks. */
+/** Below this state of charge the engine runs whatever the driver asks. @source gearboxes/hybrid-control */
 const SOC_LOW = 0.45;
-/** An engine that began to charge at SOC_LOW goes on to here, so neither it nor its fuel switches at one threshold. */
+/**
+ * An engine that began to charge at SOC_LOW goes on to here, so neither it nor its fuel switches at one threshold.
+ * @source gearboxes/hybrid-control
+ */
 const SOC_ENOUGH = SOC_LOW + 0.05;
-/** MG1's speed loop: bandwidth, rad/s, and damping [estimate]. */
+/** MG1's speed loop: bandwidth, rad/s, and damping [estimate]. @source gearboxes/mg1-speed-loop */
 const SPEED_W = 9;
+/** @source gearboxes/mg1-speed-loop */
 const SPEED_ZETA = 0.9;
 /**
  * The engine's speed keeps MG1 within this share of its speed limit [estimate]. The rest is for what comes on top: the
  * speed loop's overshoot, and a floored brake, which slows the ring faster than MG1 can slow the engine: MG1 gains
  * 2.6 rpm for each rpm the ring loses.
+ * @source gearboxes/mg1-speed-loop
  */
 const MG1_SPEED_SHARE = 0.90;
-/** Under the brake, MG1 past these shares of its speed limit pulls the engine down whatever the battery takes [estimate]. */
+/**
+ * Under the brake, MG1 past these shares of its speed limit pulls the engine down whatever the battery takes [estimate].
+ * @source gearboxes/mg1-speed-loop
+ */
 const SPILL_FROM = 0.93;
+/** @source gearboxes/mg1-speed-loop */
 const SPILL_FULL = 0.98;
-/** Below this engine speed with the engine not wanted, MG1 lets it come to rest, rad/s. */
+/** Below this engine speed with the engine not wanted, MG1 lets it come to rest, rad/s. @source gearboxes/mg1-speed-loop */
 const REST_OMEGA = 5;
-/** The cap takes this much output torque away per m/s over it, N·m·s/m [estimate: under 1 km/h of droop at 180 km/h]. */
+/**
+ * The cap takes this much output torque away per m/s over it, N·m·s/m [estimate: under 1 km/h of droop at 180 km/h].
+ * @source gearboxes/hybrid-coasting
+ */
 const CAP_GAIN = 2000;
 /**
  * Below this road speed recovery fades to nothing and the friction brakes take over, m/s [estimate: hybrids hand the
  * last few km/h to the friction brakes]. Without it the brake pedal asks MG2 for a negative torque at standstill.
+ * @source gearboxes/hybrid-coasting
  */
 const REGEN_FADE_SPEED = 2;
-/** Coasting with the foot off, the control recovers as an engine brake would: this share of the weight [estimate]. */
+/**
+ * Coasting with the foot off, the control recovers as an engine brake would: this share of the weight [estimate].
+ * @source gearboxes/hybrid-coasting
+ */
 const COAST_G = 0.02;
+/** @source gearboxes/numerics */
 const G = 9.81;
 
 export type ThsMode = 'ev' | 'starting' | 'hybrid' | 'stopping' | 'standby';
@@ -123,6 +141,7 @@ export interface ThsEngineRequest {
   throttle: number;
 }
 
+/** @source gearboxes/hybrid-control */
 export class ThsControl {
   readonly spec: ThsSpec;
   /** The driver's pedal and brake, 0…1. */

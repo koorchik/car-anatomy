@@ -55,18 +55,24 @@ export interface DctCarSpec extends DctControlSpec {
   powerOffNm: number;
 }
 
-/** A downshift blips the throttle until the engine is within this share of the new gear's speed, looking ahead (amt.ts). */
+/**
+ * A downshift blips the throttle until the engine is within this share of the new gear's speed, looking ahead (amt.ts).
+ * @source gearboxes/dct-in-car
+ */
 const BLIP_BAND = 0.03;
+/** @source gearboxes/dct-in-car */
 const BLIP_LEAD_S = 0.05;
-/** Below this share of idle in a gear above first the box shifts down in either mode [estimate]. */
+/** Below this share of idle in a gear above first the box shifts down in either mode [estimate]. @source gearboxes/dct-in-car */
 const LUG_SHARE = 1.4;
-/** The car moves forward above this road speed, m/s: the box shifts on the move only. */
+/** The car moves forward above this road speed, m/s: the box shifts on the move only. @source gearboxes/dct-in-car */
 const MOVING = 0.5;
-/** The foot is off below this pedal, and on above this one: the pre-selection follows it with this hysteresis. */
+/** The foot is off below this pedal, and on above this one: the pre-selection follows it with this hysteresis. @source gearboxes/dct-in-car */
 const FOOT_OFF = 0.05;
+/** @source gearboxes/dct-in-car */
 const FOOT_ON = 0.15;
 
 const RAD = Math.PI / 30;
+/** @source gearboxes/numerics */
 const OWN_SIZE = 5;
 
 export class DctDrive {

@@ -32,8 +32,9 @@ export type NumericKey =
   | 'pressureAngle' | 'helix' | 'faceWidth' | 'centreMm' | 'coneAngle' | 'roofAngle' | 'shiftForceN' | 'clutchMm' | 'clampN'
   | 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr' | 'massKg' | 'frontShare' | 'cdA' | 'crr' | 'dogs' | 'dogBacklashDeg';
 
-/** Finest module of any pair, mm (gearbox plan: 1.5–4 mm for the speeds). */
+/** Finest module of any pair, mm (gearbox plan: 1.5–4 mm for the speeds). @source gearboxes/designer-limits */
 export const MODULE_FLOOR = 1.5;
+/** @source gearboxes/designer-limits */
 const FIXED: Partial<Record<NumericKey, Range>> = {
   firstRatio: { min: 1.5, max: 7 },
   progression: { min: 0, max: 1 },
@@ -61,16 +62,25 @@ const FIXED: Partial<Record<NumericKey, Range>> = {
  * the other output shaft, which stands as far from the input as its own.
  */
 const DCT_MIN_CENTRE = 60;
-/** Smallest and largest clutch disc, mm; the largest also stops at the flywheel plus 10 % [estimate, gearbox plan]. */
+/**
+ * Smallest and largest clutch disc, mm; the largest also stops at the flywheel plus 10 % [estimate, gearbox plan].
+ * @source gearboxes/designer-limits
+ */
 const CLUTCH_MM = { min: 150, max: 350 };
+/** @source gearboxes/designer-limits */
 const LOWEST_TOP = 0.45;
-/** A typed-in ratio: wider than the ladder's ends, narrow enough that some module gives its pair 12 to 120 teeth. */
+/**
+ * A typed-in ratio: wider than the ladder's ends, narrow enough that some module gives its pair 12 to 120 teeth.
+ * @source gearboxes/designer-limits
+ */
 const OVERRIDE: Range = { min: 0.3, max: 8 };
+/** @source gearboxes/designer-limits */
 const MAIN_PAIR: Range = { min: 1, max: 2.5 };
+/** @source gearboxes/designer-limits */
 const HIGHEST_TOP = 1.3;
 
 const flywheels = new Map<string, number>();
-/** Flywheel radius of the design's engine as the 3D draws it, mm (packaging.ts). */
+/** Flywheel radius of the design's engine as the 3D draws it, mm (packaging.ts). @source gearboxes/designer-limits */
 export function engineFlywheelMm(engineId: string): number {
   let r = flywheels.get(engineId);
   if (r === undefined) {
@@ -94,13 +104,17 @@ function pickedPairRatios(d: GearboxDesign): Array<number | null> {
 /** The reverse's own ratio: a layshaft's runs through the constant-mesh pair too. */
 const reversePairRatio = (d: GearboxDesign): number => (d.type === 'layshaft' ? d.reverseRatio / mainRatioOf(d) : d.reverseRatio);
 
-/** Coarsest module the reverse leaves room for: two gears that never mesh share the centre distance [tip rule of teeth.ts]. */
+/**
+ * Coarsest module the reverse leaves room for: two gears that never mesh share the centre distance [tip rule of teeth.ts].
+ * @source gearboxes/module-room
+ */
 const reverseMaxModule = (d: GearboxDesign): number => {
   if (d.type !== 'layshaft') return Infinity; // a transaxle turns to a compound idler
   const u = reversePairRatio(d);
   return (2 * d.centreMm) / (12 * (1 + Math.max(u, 1 / u)) + 5);
 };
 
+/** @source gearboxes/designer-limits */
 export function paramRange(d: GearboxDesign, key: NumericKey): Range {
   const fixed = FIXED[key];
   if (fixed) return fixed;
@@ -168,6 +182,7 @@ export function paramRange(d: GearboxDesign, key: NumericKey): Range {
  * A front-drive dual-clutch box's ring gear sits below both output shafts' pinions (dct-layout.ts): a module too fine
  * brings it up against the input shaft, one too coarse makes the pinions meet each other. The modules on the 0.05 mm
  * grid whose picked final drive fits, finest to coarsest; the plain range when none does (the last guard takes over).
+ * @source gearboxes/module-room
  */
 function dctRingModules(d: GearboxDesign): Range {
   const helix = helixOf(d);
@@ -183,7 +198,10 @@ function dctRingModules(d: GearboxDesign): Range {
 const floorTo = (v: number, step: number): number => Number((Math.floor(v / step + 1e-9) * step).toFixed(10));
 const ceilTo = (v: number, step: number): number => Number((Math.ceil(v / step - 1e-9) * step).toFixed(10));
 
-/** Modules between the finest that keeps the big gears within MAX_TEETH and the coarsest that leaves the pinions room. */
+/**
+ * Modules between the finest that keeps the big gears within MAX_TEETH and the coarsest that leaves the pinions room.
+ * @source gearboxes/module-room
+ */
 function moduleRange(min: number, max: number): Range {
   const lo = Math.max(MODULE_FLOOR, ceilTo(min, 0.05));
   return { min: lo, max: Math.max(lo, floorTo(max, 0.05)) };
@@ -198,12 +216,15 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const intIn = (v: unknown, lo: number, hi: number): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : null);
 const numIn = (v: unknown, lo: number, hi: number): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
 
-/** Largest profile shift a link may give a gear, either way (the picker's stay within ±1.3). */
+/** Largest profile shift a link may give a gear, either way (the picker's stay within ±1.3). @source gearboxes/designer-limits */
 const SHIFT_LIMIT = 1.5;
-/** Teeth beyond what any car box has; the 3D and the search stay sane. */
+/** Teeth beyond what any car box has; the 3D and the search stay sane. @source gearboxes/designer-limits */
 const HAND_MAX_TEETH = 150;
 
-/** A pair from a link: well-formed numbers, a face of 6–14 modules, a shift within ±SHIFT_LIMIT; null if anything is off. */
+/**
+ * A pair from a link: well-formed numbers, a face of 6–14 modules, a shift within ±SHIFT_LIMIT; null if anything is off.
+ * @source gearboxes/designer-limits
+ */
 function cleanPair(v: unknown): PairSetting | null {
   if (!isObject(v) || !Array.isArray(v.teeth) || !Array.isArray(v.shift)) return null;
   const z1 = intIn(v.teeth[0], MIN_HAND_TEETH, HAND_MAX_TEETH);
@@ -222,6 +243,7 @@ const spans = (p: PairSetting, centreMm: number, alpha: number): boolean => {
   return Number.isFinite(beta) && beta >= 0 && beta <= MAX_HELIX;
 };
 
+/** @source gearboxes/designer-limits */
 function cleanReverse(v: unknown, type: GearboxType): ReverseSetting | null {
   if (!isObject(v) || !Array.isArray(v.teeth)) return null;
   const count = v.teeth.length;
@@ -234,6 +256,7 @@ function cleanReverse(v: unknown, type: GearboxType): ReverseSetting | null {
   return { teeth: teeth as number[], module: m, helix, faceWidth: Math.min(14 * m, Math.max(6 * m, b)) };
 }
 
+/** @source gearboxes/designer-limits */
 function cleanFinal(v: unknown, kind: 'helical' | 'bevel'): FinalSetting | null {
   if (!isObject(v) || !Array.isArray(v.teeth)) return null;
   const zp = intIn(v.teeth[0], MIN_HAND_TEETH, 40);
@@ -250,7 +273,7 @@ function cleanFinal(v: unknown, kind: 'helical' | 'bevel'): FinalSetting | null 
   return { teeth: [zp, zr], module: m, faceWidth: Math.min(max, Math.max(min, b)), helix: kind === 'bevel' ? 0 : helix, shift: kind === 'bevel' ? shift : 0 };
 }
 
-/** Moves every field inside its limits, given the others. Accepts anything; the result always builds. */
+/** Moves every field inside its limits, given the others. Accepts anything; the result always builds. @source gearboxes/designer-limits */
 export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   const raw = (isObject(input) ? input : {}) as Record<string, unknown>;
   const D = DEFAULT_GEARBOX_DESIGN;
@@ -334,6 +357,7 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
  * Hand-set pairs that do not span the centre distance, or that break the order of the ratios, become typed-in ratios;
  * the centre grows until every picked pair fits the finest module, and each module stops where its pairs still fit.
  * Repeats until nothing moves, since a dropped pair changes the targets of the others.
+ * @source gearboxes/designer-limits
  */
 function settleTeeth(d: GearboxDesign): void {
   for (let round = 0; round < 2 * MAX_GEARS + 4; round++) {
@@ -384,6 +408,7 @@ function settleTeeth(d: GearboxDesign): void {
 /**
  * The last guard: a design whose teeth cannot be picked (a hand-set reverse that cannot reach both gears, a pair the
  * finest module leaves no room for) loses what it set by hand, then its modules shrink and its centre grows.
+ * @source gearboxes/designer-starts
  */
 function buildable(d: GearboxDesign): GearboxDesign {
   const tries: Array<(x: GearboxDesign) => void> = [
@@ -432,6 +457,7 @@ function buildable(d: GearboxDesign): GearboxDesign {
 /**
  * A design of each type known to build: the starting design, or for the other types its own numbers [the designer's
  * own, not a real box's] (tests/gearbox-designer 1 builds each).
+ * @source gearboxes/designer-starts
  */
 export function typeStart(type: GearboxType, drive: GearboxDesign['drive']): GearboxDesign {
   const D = DEFAULT_GEARBOX_DESIGN;
@@ -451,6 +477,7 @@ export function typeStart(type: GearboxType, drive: GearboxDesign['drive']): Gea
   }
 }
 
+/** @source gearboxes/designer-limits */
 const validTyreSize = (s: string): boolean => {
   try {
     const t = parseTyreSize(s);

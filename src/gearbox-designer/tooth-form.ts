@@ -19,6 +19,7 @@ export const toolTipRadius = (alpha: number): number =>
 /**
  * Y_Fa·Y_Sa of a tooth of the virtual spur gear with `zn` teeth, normal pressure angle `alpha` and profile shift `x`
  * (in modules), its tip shortened by `shortening` modules.
+ * @source gearboxes/tooth-bending
  */
 export function toothFormFactor(zn: number, alpha: number, x: number, shortening = 0): number {
   const rho = toolTipRadius(alpha);

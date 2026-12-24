@@ -26,9 +26,9 @@ import { AXLE, HALFSHAFTS, type ShiftEnergy, type ShiftLabRun } from './shift-qu
 const RPM = 30 / Math.PI;
 export const DCT_WHEELS = 'wheels';
 
-/** KAIST's car (research §15.1): mass, tyre radius, the wheels' inertia, the halfshafts to the wheels. */
+/** KAIST's car (research §15.1): mass, tyre radius, the wheels' inertia, the halfshafts to the wheels. @source gearboxes/dct-lab */
 export const KAIST_CAR = { massKg: 1600, radiusM: 0.312, wheelInertia: 1.77, halfshaftNmPerRad: 9520, halfshaftDamping: 591 } as const;
-/** The axle between the final drive and the car, kg·m² [estimate, as shift-quality.ts]. */
+/** The axle between the final drive and the car, kg·m² [estimate, as shift-quality.ts]. @source gearboxes/axle-inertias */
 const AXLE_INERTIA = 0.08;
 export { DCT_SLEEVE_N };
 
@@ -41,8 +41,11 @@ export interface DctLabInput {
   shaftScale?: number;
 }
 
+/** @source gearboxes/dct-lab */
 export const DCT_LAB_STEP_S = 0.00025;
+/** @source gearboxes/dct-lab */
 export const DCT_LAB_FRAME_S = 0.0025;
+/** @source gearboxes/dct-lab */
 export const DCT_LAB = { requestS: 0.5, durationS: 1.7 };
 
 export type DctCaseId = 'normal' | 'early' | 'late' | 'comfort' | 'fast' | 'no-cut' | 'up-2-3' | 'kick-ready' | 'kick-cold';
@@ -60,6 +63,7 @@ export interface DctLabCase {
   tuning: Partial<DctTuning>;
 }
 
+/** @source gearboxes/dct-lab */
 export const DCT_LAB_CASES: readonly DctLabCase[] = [
   { id: 'normal', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: {} },
   { id: 'early', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { release: 'early' } },
@@ -171,7 +175,7 @@ function rigidSpeeds(core: DrivetrainCore, locked: number[], member: number, ome
   return Float64Array.from(v, (x) => (x * omega) / w);
 }
 
-/** Runs one case. About 6000 steps. */
+/** Runs one case. About 6000 steps. @source gearboxes/dct-lab */
 export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
   const { map, desc } = input;
   const box = buildGearbox(input.spec);

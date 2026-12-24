@@ -56,6 +56,7 @@ export interface DogKnock {
   energyJ: number;
 }
 
+/** @source gearboxes/bike-road-load */
 export class BikeLoad implements CrankLoad<BikeReadings> {
   readonly spec: BikeLoadSpec;
   readonly solver: DrivetrainSolver;

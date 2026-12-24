@@ -2,6 +2,8 @@
 // the tooth form of ISO 6336, the clutch in every gear and its heat, the clutch disc the synchroniser turns, and what
 // the page says about each. Every test states the physical or sourced fact behind the figure.
 import { describe, expect, it } from 'vitest';
+import { originsOf } from '../scripts/sources/figures.ts';
+import { documents } from '../scripts/sources/register.ts';
 import { discInertia } from '../src/drivetrain/elements.ts';
 import { gearGeometry, pairGeometry, type GearShape } from '../src/drivetrain/gear-geometry.ts';
 import { CONE_TEST_LIMITS, selfLocking } from '../src/drivetrain/synchro-math.ts';
@@ -19,7 +21,6 @@ import { bendingStress, contactStress, ENDURANCE_LOAD, startsAt } from '../src/g
 import { toothFormFactor } from '../src/gearbox-designer/tooth-form.ts';
 import { faceFor } from '../src/gearbox-designer/to-spec.ts';
 import { clampToHold, clutchInputInertia, designVehicle } from '../src/gearbox-designer/vehicle.ts';
-import { ALL_GEARBOXES } from '../src/data/gearboxes.ts';
 
 const own = resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN);
 const copies = catalogueGearboxPresets();
@@ -344,10 +345,13 @@ describe('the top speed', () => {
 });
 
 describe('the facts in the data', () => {
+  const docs = new Map(documents().map((d) => [d.id, d]));
   it('no record of a car\'s gearbox claims measured teeth but the TR-6060 MZ6, as the page\'s note says', () => {
     for (const c of copies) {
-      const record = ALL_GEARBOXES.find((r) => r.id === c.design.factory!.gearbox)!;
-      expect(record.unverified, c.id).toContain('teeth');
+      const origins = [...originsOf(`gearboxes/${c.design.factory!.gearbox}`, docs)];
+      const teeth = origins.filter(([figure]) => figure.path.startsWith('layout.desc.speeds') && figure.path.endsWith('.teeth'));
+      expect(teeth.length, c.id).toBeGreaterThan(0);
+      expect(teeth.filter(([, origin]) => origin.state === 'source' || origin.state === 'weak source').map(([figure]) => figure.path), c.id).toEqual([]);
     }
   });
 });

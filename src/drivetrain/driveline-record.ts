@@ -233,6 +233,7 @@ export function drivelineOfDriveCar(drive: DriveCar): Driveline {
     driveline: drive.driveline,
     ...(drive.revMatch === undefined ? {} : { revMatch: drive.revMatch }),
     sources: drive.sources,
+    ...(drive.secondary ? { secondary: drive.secondary } : {}),
     unverified: renamed(drive.unverified, oneAxleRenames(axle, drive.vectoring !== undefined)),
   };
 }
@@ -344,6 +345,7 @@ export function driveCarOf(d: Driveline): DriveCar {
     driveline: d.driveline,
     dynamics: { clutch: d.clutch, propshaft, halfshaft: axle.halfshaft, ...(axle.hubRatio === null ? {} : { hubRatio: axle.hubRatio }), wheelInertia: d.wheelInertia },
     sources: d.sources,
+    ...(d.secondary ? { secondary: d.secondary } : {}),
     unverified: renamed(d.unverified, back(oneAxleRenames(d.driven, vectoring !== undefined))),
   };
 }

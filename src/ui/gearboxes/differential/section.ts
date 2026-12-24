@@ -31,6 +31,7 @@ import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import type { CarRecord } from '../../../vehicle/car.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../../vehicle/car-systems.ts';
+import { allSources } from '../../../shared/stated.ts';
 import { cardanChartSvg, benchSpeeds } from './cardan-chart.ts';
 import { differentialArticleHtml } from './article.ts';
 import { applyAxleScene, cardanDemo, DEMO_TURN_M, demoFacts, differentialDemo, type DemoControls, type DemoScene, type DemoStep, type DiffDemoFacts } from './demo.ts';
@@ -262,7 +263,7 @@ export class DifferentialSection implements Section {
       limits: { open: 100 * this.limits.open.grade, plate: 100 * this.limits.plate.grade, helical: 100 * this.limits.helical.grade, locked: 100 * this.limits.locked.grade },
       propAnglesDeg: [this.layoutProp.angles[0] / DEG, this.layoutProp.angles[1] / DEG],
       propSwingPct: (100 * this.facts.propSwing) / 2,
-      sources: this.driveCar.sources,
+      sources: allSources({ sources: this.driveCar.sources, secondary: this.driveCar.secondary ?? [] }),
     });
     const names: Record<DiffDevice, string> = { open: t('вільний'), plate: t('пакетний'), helical: t('гвинтовий'), locked: t('заблокований') };
     this.el('gbf-limits').innerHTML = DIFF_DEVICES.map((d) => `<div><dt>${names[d]}</dt><dd>${num(100 * this.limits[d].grade, 1)} %</dd></div>`).join('');

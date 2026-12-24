@@ -16,20 +16,21 @@ import { pairCandidates } from '../gear-pick.ts';
 import type { LayshaftDesc, PairDesc } from './layshaft.ts';
 import { withSpeedCount } from './layshaft-speeds.ts';
 
-/** Speed counts the panel offers. */
+/** Speed counts the panel offers. @source gearboxes/setup-ranges */
 export const SETUP_SPEEDS: readonly number[] = [4, 5, 6];
-/** Final drive range of the panel. */
+/** Final drive range of the panel. @source gearboxes/setup-ranges */
 export const FINAL_DRIVE_RANGE: readonly [number, number] = [2, 5.5];
-/** Overall ratio range of a speed's slider. */
+/** Overall ratio range of a speed's slider. @source gearboxes/setup-ranges */
 export const RATIO_RANGE: readonly [number, number] = [0.6, 5];
-/** Helix angles a re-toothed pair may take, degrees: the range layshaft-speeds.ts adds speeds with. */
+/** Helix angles a re-toothed pair may take, degrees: the range layshaft-speeds.ts adds speeds with. @source gearboxes/setup-ranges */
 export const SETUP_HELIX: [number, number] = [15, 35];
-/** Fewest teeth on a gear of the panel. */
+/** Fewest teeth on a gear of the panel. @source gearboxes/setup-ranges */
 const MIN_TEETH = 12;
 /** A gear's root circle clears the shaft it sits on (or turns on) by at least this, mm. */
 const SHAFT_CLEAR = 1;
-/** Shaft radii of gearbox-model.ts as shares of the centre distance: output shaft and countershaft. */
+/** Shaft radii of gearbox-model.ts as shares of the centre distance: output shaft and countershaft. @source gearboxes/setup-ranges */
 const OUTPUT_SHAFT = 0.2;
+/** @source gearboxes/setup-ranges */
 const COUNTER_SHAFT = 0.19;
 
 export interface LayshaftSetup {

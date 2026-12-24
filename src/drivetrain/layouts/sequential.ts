@@ -54,20 +54,24 @@ export interface SequentialDesc {
   meshEfficiency: number;
 }
 
-/** Spacing along the shafts, mm (layout estimates for the 3D, not data). */
+/** Spacing along the shafts, mm (layout estimates for the 3D, not data). @source gearboxes/layout-spacing */
 const FRONT_WALL = 10;
-/** Between a gear face and its dog ring: the dogs' height plus clearance. */
+/** Between a gear face and its dog ring: the dogs' height plus clearance. @source gearboxes/layout-spacing */
 const DOG_GAP = 6;
+/** @source gearboxes/layout-spacing */
 const GAP = 3;
 
 /**
  * Shafts and rings for the dynamics [estimate, layout rules]: steel shafts of 0.36 times the centre distance in
  * diameter along the gear stack, the mainshaft reaching 60 mm further into the clutch; each ring a steel ring from the
  * shaft out to 0.5 times the centre distance. Gears add their own.
+ * @source gearboxes/shaft-stiffness
  */
 const SHAFT_SHARE = 0.36;
 const CLUTCH_REACH = 60;
+/** @source gearboxes/shaft-stiffness */
 const RING_SHARE = 0.5;
+/** @source gearboxes/steel */
 const STEEL = 7850;
 const ringInertia = (w: number, r1: number, r2: number): number => (STEEL * Math.PI * (w / 1000) * ((r2 / 1000) ** 4 - (r1 / 1000) ** 4)) / 2;
 

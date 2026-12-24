@@ -3,7 +3,7 @@
 //
 // What is published (docs/gearbox-model.md, the manual-transaxle section):
 // - Civic: 3.625 / 2.115 / 1.529 / 1.125 / 0.911 / 0.734, reverse 3.757, final drive 4.111 and the helical limited-slip
-//   differential, from Honda Europe's 2017 release (primary). DSPORT gives sixth as 0.735 (secondary); the Civic Type
+//   differential, from Honda Europe's 2017 release (primary). American Honda gives sixth as 0.735 (primary); the Civic Type
 //   R FL5 has the same set with a 3.842 final drive (Honda, primary).
 // - 911 Carrera T: 3.91 / 2.29 / 1.58 / 1.18 / 0.94 / 0.79 / 0.62, reverse 3.55, final drive 3.56 and the 9.0 in
 //   (229 mm) clutch, from Porsche's US technical specifications (primary).
@@ -11,8 +11,8 @@
 //   the product 1.423 × 3.231 × 2.955, from Ford of Europe's technical specifications (primary).
 //
 // Reconstructed (ours): every tooth count, module, helix and centre distance. We read Honda's figures as tooth ratios
-// cut after three places rather than rounded, since Honda gives sixth as 0.734 and DSPORT as 0.735; the Civic's teeth
-// reproduce them that way (sixth 36/49 = 0.73469 gives both). The final drive 18/74 shares its tooth sum 92 with the
+// cut after three places rather than rounded, since Honda Europe gives sixth as 0.734 and American Honda as 0.735; the
+// Civic's teeth reproduce them that way (sixth 36/49 = 0.73469 gives both). The final drive 18/74 shares its tooth sum 92 with the
 // FL5's 19/73 = 3.842, so both run on one centre distance in one case. No single reverse idler between shafts 80 mm
 // apart gives 3.757, so the Civic's reverse runs through a compound idler; so does the 911's, since a single idler
 // reaches 3.55 at 85 mm only with a 1.5 mm module, too fine for 450 N·m (docs/gearbox-model.md). The 911's pairs
@@ -27,6 +27,8 @@ import { GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN, GEARBOX_MANUAL_TRANSAXLE_EN } from
 import { locale } from '../../i18n/locale.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 const CIVIC_FK8: GearboxRecord = {
   id: 'manual-transaxle',
@@ -64,16 +66,11 @@ const CIVIC_FK8: GearboxRecord = {
   published: { ratios: [3.625, 2.115, 1.529, 1.125, 0.911, 0.734], reverse: 3.757, ratedTorqueNm: null, centreMm: null, finalDrive: 4.111 },
   verifyNote:
     'Передаточні числа 3,625 / 2,115 / 1,529 / 1,125 / 0,911 / 0,734, задній хід 3,757 і головна передача 4,111 — з технічних характеристик Honda Europe для Civic Type R 2017 року. ' +
-    'Зубці, модулі, кути нахилу й міжосьові відстані — наша реконструкція. Ми припускаємо, що Honda обрізає числа після третього знака, а не округлює: шосту Honda дає як 0,734, а DSPORT для того самого авто як 0,735. Наша шоста 36/49 = 0,73469 дає обидва: обрізане й округлене. ' +
+    'Зубці, модулі, кути нахилу й міжосьові відстані — наша реконструкція. Ми припускаємо, що Honda обрізає числа після третього знака, а не округлює: шосту Honda Europe дає як 0,734, а американська Honda для того самого авто як 0,735. Наша шоста 36/49 = 0,73469 дає обидва: обрізане й округлене. ' +
     'Головну пару 18/74 підказує Civic Type R FL5 з головною передачею 3,842 = 73/19: сума зубців та сама (92), тож у тому самому картері обидві пари стоять на одній міжосьовій. ' +
     'Задній хід 3,757 не дає жодна пара через одну проміжну шестерню, що вміщується між валами за 80 мм, тож ми взяли подвійну проміжну шестерню (19 → 34 і 20 → 42). ' +
-    'Міжосьова 80 мм, розташування валів, ширини вінців, напрям нахилу зубців, порядок муфт (1–2 на вторинному валу, 3–4 і 5–6 на первинному) і місце диференціала — оцінка.',
-  sources: [
-    'https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1',
-    'https://hondanews.com/en-US/honda-automobiles/releases/2023-honda-civic-type-r-specifications-features',
-    'https://dsportmag.com/the-cars/first-drive/first-drive-2017-honda-civic-type-r/2/',
-  ],
-  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.centreMm', 'final.deg'],
+    'Міжосьова 80 мм, розташування валів, ширини вінців, напрям нахилу зубців, порядок муфт (1–2 на вторинному валу, 3–4 і 5–6 на первинному) і місце диференціала — оцінка. У формі австралійської автоспортивної федерації на це авто задній хід без синхронізатора, а в моделі він його має.',
+  ...statedOf(STATED, 'manual-transaxle'),
 };
 
 const PORSCHE_992_CARRERA_T: GearboxRecord = {
@@ -119,11 +116,7 @@ const PORSCHE_992_CARRERA_T: GearboxRecord = {
     'Головна пара конічна, бо піввісі йдуть поперек валів коробки, але чи вона гіпоїдна, Porsche не пише; ми намалювали її прямозубою. ' +
     'Задній хід 3,55 через одну проміжну шестерню між валами за 85 мм дає лише дуже дрібний модуль, тож ми взяли подвійну проміжну шестерню (18 → 25 і 18 → 46). ' +
     'Міжосьова 85 мм, порядок муфт, ширини вінців і місце диференціала — оцінка.',
-  sources: [
-    'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
-    'https://newsroom.porsche.com/dam/jcr:e1638451-d7dc-4f0e-a00d-b169cf342b86/2013_911_Technical_Specifications.pdf.PDF',
-  ],
-  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.shift', 'final.side'],
+  ...statedOf(STATED, 'manual-transaxle/porsche-911-carrera-t-992'),
 };
 
 // The LuAZ-969M's box (stage V4b): the two-shaft box of the rear-engined Zaporozhets turned round to stand behind an
@@ -172,8 +165,7 @@ const LUAZ_969M: GearboxRecord = {
     'Головну пару справжнього авто зроблено зі спіральними зубцями, ми намалювали її прямозубою. ' +
     'Ще множать момент колісні редуктори 1,294: вони стоять біля маточин, тож у числах коробки їх немає, але швидкості в таблиці їх ураховують. ' +
     'Порядок муфт, ширини вінців і місце диференціала — оцінка.',
-  sources: ['https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m', 'https://ride-classic.com/library/instrukciya-luaz-969m'],
-  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'crawler', 'sleeves', 'final.teeth', 'final.module', 'final.shift', 'final.side'],
+  ...statedOf(STATED, 'manual-transaxle/luaz-969m'),
 };
 
 const FORD_FOCUS_RS_MK3: GearboxRecord = {
@@ -223,10 +215,7 @@ const FORD_FOCUS_RS_MK3: GearboxRecord = {
     'П’ята, шоста й задній хід ідуть через другу головну передачу, 2,955, тож у справжній коробці два вторинні вали, кожен зі своєю ведучою шестернею на спільному веденому колесі. Обидва числа дає одне колесо на 65 зубців: 65/16 = 4,063 і 65/22 = 2,955. ' +
     'Тут вторинний вал один, а п’ята, шоста й задній хід дістали зубці, що з першою головною передачею дають те саме загальне число. ' +
     'Зубці, модулі, кути нахилу, міжосьова 82 мм, розташування валів, ширини вінців, порядок муфт, подвійна проміжна шестерня заднього ходу (17 → 30 і 19 → 36) і місце диференціала — наша реконструкція.',
-  sources: [
-    'https://web.archive.org/web/20220323235442/https://media.ford.com/content/dam/fordmedia/Europe/documents/productReleases/Focus%20RS/FocusRS_TechnicalSpecifications_EU.pdf',
-  ],
-  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'shift', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.centreMm', 'final.deg'],
+  ...statedOf(STATED, 'manual-transaxle/ford-focus-rs-mk3'),
 };
 
 // The article (stage K6a-geom). The layout, one mesh per speed and no direct drive: research §3.1; the helical final

@@ -26,6 +26,8 @@ import type { DctDesc } from '../../drivetrain/layouts/dct.ts';
 import { applyGearboxNotesEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { GEARBOX_AWD_EN } from '../../i18n/en/gearbox-awd.ts';
 import { locale } from '../../i18n/locale.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 export const SUBARU_TY856: GearboxRecord = {
   id: 'subaru-ty856',
@@ -61,13 +63,7 @@ export const SUBARU_TY856: GearboxRecord = {
     },
   },
   published: { ratios: [3.636, 2.235, 1.521, 1.137, 0.971, 0.756], reverse: 3.545, ratedTorqueNm: null, centreMm: null, finalDrive: 3.9 },
-  sources: [
-    'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti',
-    'https://media.subaru.com/download.do?id=559',
-    'https://en.wikipedia.org/wiki/List_of_Subaru_transmissions',
-    'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
-  ],
-  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'shift', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.shift', 'final.side'],
+  ...statedOf(STATED, 'subaru-ty856'),
 };
 
 export const TOYOTA_H151F: GearboxRecord = {
@@ -100,8 +96,7 @@ export const TOYOTA_H151F: GearboxRecord = {
     },
   },
   published: { ratios: [4.081, 2.294, 1.49, 1.0, 0.881], reverse: 4.313, ratedTorqueNm: null, centreMm: null },
-  sources: ['https://lc100e.github.io/pdf/ncf/ncf147e/m_ap_0306.pdf'],
-  unverified: ['teeth', 'module', 'helix', 'faceWidth', 'shift', 'counterHand', 'centreMm', 'reverse', 'sleeves'],
+  ...statedOf(STATED, 'toyota-h151f'),
 };
 
 // Toyota GR Yaris six-speed manual (2020, the 261 PS car), a transverse box with two output shafts, each with its own
@@ -153,8 +148,7 @@ export const TOYOTA_GR_YARIS_6MT: GearboxRecord = {
     finalDrive: 3.941,
     secondFinalDrive: { ratio: 3.35, speeds: [5, 6, 'R'] },
   },
-  sources: ['https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf', 'https://media.toyota.co.uk/?p=11533'],
-  unverified: ['published.ratios', 'published.reverse', 'published.finalDrive', 'teeth', 'module', 'helix', 'faceWidth', 'shift', 'inputHand', 'centreMm', 'outputDeg', 'reverse', 'sleeves', 'final.teeth', 'final.module', 'final.centreMm'],
+  ...statedOf(STATED, 'toyota-gr-yaris-6mt'),
 };
 
 // The seven-speed dual-clutch boxes of the longitudinal cars (stage W3): Audi's S tronic 0B5 of the first Q5, its
@@ -164,7 +158,8 @@ export const TOYOTA_GR_YARIS_6MT: GearboxRecord = {
 //
 // What is published:
 // - 0B5: 3.69 / 2.24 / 1.56 / 1.18 / 0.92 / 0.74 / 0.62, reverse 2.94, final drive 4.66: the data table of auto motor und
-//   sport's test of the Q5 2.0 TFSI (secondary; no Audi sheet of this car was found). Odd speeds on the solid shaft behind
+//   sport's test of the Q5 2.0 TFSI (secondary); the workshop table of the 0B5 has the same ratios with their teeth, 13/48,
+//   21/47, 34/53, 40/47, 47/43, 51/38, 60/37 and reverse 18/53, read after ours were picked. Odd speeds on the solid shaft behind
 //   K1, even ones and reverse on the hollow one behind K2, the gears 4, 6, 2, R, 1, 3, 7, 5 from the front back: Audi's
 //   press text of 2008 (a copy of it, so secondary).
 // - Q5 45 TFSI: 3.188 / 2.190 / 1.517 / 1.057 / 0.738 / 0.557 / 0.433, reverse 2.750, final drive 5.302: Audi's data sheet of
@@ -198,8 +193,6 @@ const ONE_SHAFT = {
   meshEfficiency: 0.99,
 } satisfies Partial<DctDesc>;
 
-const ONE_SHAFT_UNVERIFIED = ['teeth', 'module', 'helix', 'faceWidth', 'shift', 'inputHand', 'outputs', 'stack', 'sleeves', 'clutches', 'final.teeth', 'final.module', 'final.shift'];
-
 export const AUDI_0B5: GearboxRecord = {
   id: 'audi-0b5',
   name: 'Audi S tronic (0B5)',
@@ -224,11 +217,10 @@ export const AUDI_0B5: GearboxRecord = {
   },
   published: { ratios: [3.69, 2.24, 1.56, 1.18, 0.92, 0.74, 0.62], reverse: 2.94, ratedTorqueNm: null, centreMm: null, finalDrive: 4.66 },
   verifyNote:
-    'Передаточні числа 3,69 / 2,24 / 1,56 / 1,18 / 0,92 / 0,74 / 0,62, задній хід 2,94 і головну передачу 4,66 узято з таблиці тесту auto motor und sport: паспорта Audi для цього авто ми не знайшли. ' +
+    'Передаточні числа 3,69 / 2,24 / 1,56 / 1,18 / 0,92 / 0,74 / 0,62, задній хід 2,94 і головну передачу 4,66 узято з таблиці тесту auto motor und sport. Сервісна таблиця коробки 0B5 для Q5 2.0 TFSI дає їх із точнішими знаками й разом із зубцями: 13/48, 21/47, 34/53, 40/47, 47/43, 51/38, 60/37, задній хід 18/53. ' +
     'Що непарні передачі сидять на суцільному валу, а парні й задня на порожнистому, і порядок шестерень 4, 6, 2, R, 1, 3, 7, 5 — з тексту Audi 2008 року, який ми читали в копії. ' +
-    'Зубці, модулі, кути нахилу, міжосьова 90 мм, один вторинний вал, муфти й диски зчеплень — наша реконструкція. Вона відтворює кожну передачу до опублікованого знака, а головна 42/9 дає 4,67.',
-  sources: ['https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/', 'https://www.audiblog.nl/2008/07/q5-in-detail'],
-  unverified: ['published.ratios', 'published.reverse', 'published.finalDrive', ...ONE_SHAFT_UNVERIFIED],
+    'Зубці моделі ми підібрали до того, як прочитали цю таблицю, тож із нею збігаються лише перша й задня. Модулі, кути нахилу, міжосьова 90 мм, один вторинний вал, муфти й диски зчеплень теж наша реконструкція. Вона відтворює кожну передачу до опублікованого знака, а головна 42/9 дає 4,67. Третя й задня в Audi мають триконусні синхронізатори, у моделі — двоконусні.',
+  ...statedOf(STATED, 'audi-0b5'),
 };
 
 export const AUDI_0CJ: GearboxRecord = {
@@ -258,11 +250,7 @@ export const AUDI_0CJ: GearboxRecord = {
     'Передаточні числа 3,188 / 2,190 / 1,517 / 1,057 / 0,738 / 0,557 / 0,433, задній хід 2,750 і головна передача 5,302 — з паспорта Audi Q5 45 TFSI quattro S tronic (квітень 2024). ' +
     'Код коробки 0CJ називає сервісний бюлетень Audi про quattro ultra. ' +
     'Зубців, валів і порядку шестерень Audi не публікує. Усе це наша реконструкція за зразком попередньої коробки 0B5: один вторинний вал, міжосьова 90 мм. П’ять передач і задній хід вона відтворює з точністю до 0,1 %, шосту до 0,2 %, сьому (19/44) до 0,3 %, а головна 53/10 дає 5,300.',
-  sources: [
-    'https://uploads.audi-mediacenter.com/system/production/car_motorizations/1120/file_de/cea98844230377952a6f24d0db8d613766f88572/TD-Audi-Q5-45-TFSI-quattro-S_tronic-195kW-MHEV_240402.pdf',
-    'https://static.nhtsa.gov/odi/tsbs/2018/MC-10153124-9999.pdf',
-  ],
-  unverified: ONE_SHAFT_UNVERIFIED,
+  ...statedOf(STATED, 'audi-0cj'),
 };
 
 export const PORSCHE_MACAN_PDK: GearboxRecord = {
@@ -291,8 +279,7 @@ export const PORSCHE_MACAN_PDK: GearboxRecord = {
   verifyNote:
     'Передаточні числа 3,69 / 2,15 / 1,41 / 1,03 / 0,79 / 0,63 / 0,52, задній хід 2,94 і головна передача задньої осі 4,67 — з технічних даних Porsche для Macan (серпень 2021). ' +
     'Числа передньої головної пари, зубців, валів і порядку шестерень Porsche не публікує. Реконструкція наша: один вторинний вал, міжосьова 90 мм, порядок шестерень, як у коробці Audi 0B5. Вона відтворює кожну передачу до опублікованого знака. Передню пару 61/13 (4,69) ми підібрали так, щоб обидві осі на своїх шинах крутилися майже однаково.',
-  sources: ['https://newsroom.porsche.com/dam/jcr:b47ff7c0-5982-4f32-8831-b3eda1ad486e/PAG_Macan_TD_EN.pdf'],
-  unverified: ONE_SHAFT_UNVERIFIED,
+  ...statedOf(STATED, 'porsche-macan-pdk'),
 };
 
 /** The AWD cars' gearboxes: their cars are on the layout pages of the drivetrains section. */

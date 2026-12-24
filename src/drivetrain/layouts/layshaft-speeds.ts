@@ -15,6 +15,7 @@ export const SPEED_COUNT_RANGE: [number, number] = [2, 8];
 const overall = (desc: LayshaftDesc, speed: PairDesc | 'direct'): number =>
   speed === 'direct' ? 1 : (desc.main.teeth[1] / desc.main.teeth[0]) * (speed.teeth[1] / speed.teeth[0]);
 
+/** @source gearboxes/setup-ranges */
 export function withSpeedCount(desc: LayshaftDesc, count: number): LayshaftDesc {
   const [lo, hi] = SPEED_COUNT_RANGE;
   if (!Number.isInteger(count) || count < lo || count > hi) throw new Error(`${desc.id}: ${count} speeds; a layshaft box here has ${lo}–${hi}`);

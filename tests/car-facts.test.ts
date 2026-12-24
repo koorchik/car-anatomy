@@ -145,7 +145,7 @@ describe('figures of the records against their sources', () => {
   it('knows the two locking values Porsche publishes for the GT4 with PDK', () => {
     const gt4 = driveCarById('porsche-718-cayman-gt4')!;
     expect(gt4.differential).toMatchObject({ lockDrive: 0.3, lockCoast: 0.37 });
-    expect(gt4.unverified).toContain('differential.preloadNm');
+    expect(gt4.differential).not.toHaveProperty('preloadNm');
     expect(gt4.unverified).not.toContain('differential.lockCoast');
     expect(driveCarById(DIFFERENTIAL_PAGE_CAR)!.unverified).toContain('differential.lockCoast');
   });

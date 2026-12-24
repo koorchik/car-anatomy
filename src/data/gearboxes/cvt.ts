@@ -21,6 +21,8 @@ import { locale } from '../../i18n/locale.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { forwardClutch } from '../../drivetrain/layouts/cvt.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 /** Peak torque of the FB25 (Subaru: 174 lb-ft) times the converter's stall ratio: what the forward clutch holds, N·m. */
 const FORWARD_HOLD_NM = 235 * 1.81;
@@ -55,13 +57,7 @@ const TR580_FORESTER: GearboxRecord = {
     'Розміри шківів, міжосьову 165 мм, кут щік 11°, тертя ланцюга 0,09 і запас притискання 1,3, швидкість зміни числа, гідротрансформатор, пакет муфти переднього ходу й втрати Subaru не публікує: це наша оцінка. ' +
     'Понижувальну пару 40/28 ми вивели з одного припущення: якщо обидва шківи мають однакові найменший і найбільший радіуси, варіатор дає від ρ до 1/ρ, і тоді 3,581/0,570 = ρ² дає пару √(3,581·0,570) = 1,4287. ' +
     'Ряд заднього ходу не намальовано: його зубців немає в джерелах.',
-  sources: [
-    'https://media.subaru.com/download.do?id=394',
-    'https://media.subaru.com/pressrelease/716/1/2014-subaru-forester-press-kit',
-    'https://www.epa.gov/sites/default/files/2016-07/14tstcar.csv',
-    'https://en.wikipedia.org/wiki/List_of_Subaru_transmissions',
-  ],
-  unverified: ['name', 'published.ratedTorqueNm', 'variator', 'reduction', 'forward', 'spinLoss', 'variatorEfficiency', 'pulleyInertia'],
+  ...statedOf(STATED, 'cvt'),
 };
 
 // The article (stage K14). Research §11: the push belt and the chain, the clamp F_s ≥ S_f·T·cos λ/(2μ·r_p), the open

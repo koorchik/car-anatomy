@@ -8,6 +8,8 @@
 // pairs' teeth are not published, and this record has no need to invent them. The main pair's module is ours.
 
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 export const TR6060_MZ6: GearboxRecord = {
   id: 'tr6060-mz6',
@@ -30,10 +32,5 @@ export const TR6060_MZ6: GearboxRecord = {
     },
   },
   published: { ratios: [2.966, 2.066, 1.426, 1.0, 0.71, 0.562], reverse: 3.276, ratedTorqueNm: 580, centreMm: 85 },
-  sources: [
-    'https://www.thetruthaboutcars.com/2014/07/saturation-dive-manual-transmission-gear-design/?print=1',
-    'https://corvetteactioncenter.com/specs/c6/2008/2008tr6060.html',
-    'https://web.archive.org/web/20240430101326/https://www.tremec.com/anexos/TREMEC_TR-6060_1017.pdf',
-  ],
-  unverified: ['main.module', 'main.faceWidth', 'speeds.module', 'counterHand'],
+  ...statedOf(STATED, 'tr6060-mz6'),
 };
