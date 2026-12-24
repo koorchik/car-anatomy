@@ -18,7 +18,8 @@ import { TyreDemoPlayer, type DemoStage, type TyreDemoStep } from '../src/ui/tyr
 import { aheadFrom, fadeOf, steps as attackSteps, type Runs } from '../src/ui/tyres/demo-steps-attack.ts';
 import { laneOf, steps as compareSteps } from '../src/ui/tyres/demo-steps-compare.ts';
 import { areaOf, floatsSooner, stepsOf } from '../src/ui/tyres/demo-steps-type.ts';
-import { patchStateOf, readPatch } from '../src/ui/tyres/patch-reading.ts';
+import { readPatch } from '../src/ui/tyres/patch-reading.ts';
+import { patchStateOf } from '../src/ui/tyres/patch-state.ts';
 import { WET_CHANGE } from '../src/ui/tyres/says.ts';
 import { allowed } from '../src/ui/tyres/state.ts';
 import { readWater, waterStateOf } from '../src/ui/tyres/water-reading.ts';

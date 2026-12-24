@@ -351,4 +351,10 @@ export const BRAKES_EN: Record<string, string> = {
   'як у цього авто': 'as in this car',
   'Як у Toyota Prius: нога тисне пружину, а тиск робить насос. Числа такої педалі виробники не публікують, тож тут оцінки.':
     'As in the Toyota Prius: the foot presses a spring, and a pump makes the pressure. Makers do not publish the figures of such a pedal, so these are estimates.',
+  // The dash (balance-scene.ts, stop/markup.ts)
+  'Пауза': 'Pause',
+  // Which axle, and the figures of the moment
+  'Зараз': 'Now',
+  'Передній': 'Front',
+  'Задній': 'Rear',
 };

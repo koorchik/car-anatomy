@@ -13,7 +13,7 @@ import type { BrakeSpec } from '../../brakes/spec.ts';
 import { M, N, S } from '../../brakes/units.ts';
 import { brakeCarOf } from '../../data/brake-cars.ts';
 import { brakesOf } from '../../data/brake-records.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import { PressModel, type PressFrame, type PressPlace } from '../../scene/brakes/press-model.ts';
 import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';

@@ -4,12 +4,7 @@
 // one round trip more than the loader and its text, and not one per chunk. The empty address is the home page, which
 // needs no shell: it comes alone, and the shell starts coming only when a link of it is about to be followed.
 
-import '@fontsource/fira-sans/400.css';
-import '@fontsource/fira-sans/500.css';
-import '@fontsource/fira-sans/600.css';
-import '@fontsource/fira-sans-extra-condensed/600.css';
-import '@fontsource/fira-sans-extra-condensed/700.css';
-import '@fontsource/fira-sans-extra-condensed/800.css';
+import './shell/fonts.css';
 import './shell/base.css';
 import './shell/frame.css';
 import type { Drive } from './audio/drive.ts';
@@ -20,7 +15,7 @@ import { locale } from './i18n/locale.ts';
 import { begin, bootNotice, reloadsForNewBuild } from './shell/boot.ts';
 import { BootFrame } from './shell/boot-frame.ts';
 import { LoadCount, readSizes, watchChunks } from './shell/boot-progress.ts';
-import { lacksPage } from './shell/catalogue.ts';
+import { lacksPage, pageName } from './shell/catalogue.ts';
 import type { FreezeOptions } from './shell/freeze.ts';
 import { phoneLayout } from './shell/phone.ts';
 import { SECTIONS, sectionEntry } from './shell/registry.ts';
@@ -79,21 +74,19 @@ const tellProgress = (): void => {
 const stopWatching = watchChunks(document.head, chunks, tellProgress);
 
 /**
- * The route's name and text, as soon as their chunks are here. A page without them opens all the same. An address of no
- * page (lacksPage) gets no text of another one: the frame keeps the section's name until the shell's card says so.
+ * The route's name and text, as soon as their chunks are here: the name with the catalogue, the lighter of the two. A page
+ * without them opens all the same. An address of no page (lacksPage) gets no text of another one: the frame keeps the
+ * section's name until the shell's card says so.
  */
 async function textFirst(route: Route): Promise<void> {
   const entry = sectionEntry(route);
   if (entry.id !== route.section) return;
-  try {
-    const [text, catalogue] = await Promise.all([entry.text?.(route) ?? null, entry.catalogue().catch(() => null)]);
-    if (catalogue && lacksPage(catalogue, route)) return;
-    if (entry.text) return frame.text(route, text);
-    const item = catalogue?.items().find((one) => one.id === catalogue.locate(route)?.item);
-    if (item) frame.text(route, { title: item.title() });
-  } catch (error) {
-    console.error(error);
-  }
+  const text = entry.text?.(route).catch((error: unknown) => (console.error(error), null));
+  const catalogue = await entry.catalogue().catch(() => null);
+  if (catalogue && lacksPage(catalogue, route)) return;
+  const title = catalogue && entry.kind(route) === 'catalogue' ? pageName(catalogue, route) : null;
+  if (title) frame.text(route, { title });
+  if (text) frame.text(route, await text);
 }
 
 /** The address the frame shows, and the wait for its text. */
@@ -159,7 +152,7 @@ stopWatching();
 watching.abort();
 const [{ Shell }, first, catalogue] = made;
 const shell = new Shell(document.getElementById('app')!, SECTIONS, loadHome);
-shell.start(first, catalogue);
+shell.start(first, catalogue, frame.reading);
 frame.remove();
 // The home page the visit began on gives way to the page, unless the visitor has gone back to it meanwhile.
 if (beganHome && address().section !== 'home') beganHome.show(false);
@@ -212,5 +205,7 @@ if (first.id === 'engines' || first.id === 'gearboxes') window.__engine = {
     return shown?.id === 'gearboxes' ? ((shown as GearboxPages).page as GearboxSection | AutomaticSection | CvtSection | null) : null;
   },
   freeze: (options) => shell.freeze(options),
-  loadAll: () => (first.id === 'engines' ? engines.loadAll() : Promise.resolve()),
+  loadAll: async () => {
+    await Promise.all([shell.fillAbout(), first.id === 'engines' ? engines.loadAll() : null]);
+  },
 };

@@ -150,4 +150,7 @@ export const BRAKES_STOP_EN: Record<string, string> = {
   'після 10 зупинок': 'after 10 stops',
   'холодні': 'cold',
   'Старт або пауза': 'Start or pause',
+  // What the race of the drivetrains says too
+  '{v} км/год': '{v} km/h',
+  'Поїхали': 'Go',
 };

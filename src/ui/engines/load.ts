@@ -3,6 +3,7 @@
 // cylinder, and the dyno's, the layers' and the forces' when the address asks for them.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
+import type { FirstText } from '../../shell/boot-frame.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { Section } from '../../shell/section.ts';
 import { CYLINDER, DESIGNER, DYNO, FORCES, LAYER_CODE, SUMP } from './chunks.ts';
@@ -27,4 +28,13 @@ export async function loadEngines(route: Route): Promise<Section> {
     forcesCode?.catch(() => null),
   ]);
   return new EnginesSection();
+}
+
+/** What the route's page says before its 3D is here (SectionEntry.text). The designer is named by the menu. */
+export async function engineText(route: Route): Promise<FirstText | null> {
+  const page = enginesPage(route);
+  if (page === 'designer') return null;
+  if (page === 'cylinder') return withDictionaries(['engines', 'engine-common', 'cylinder', 'engine-records'], () => import('../cylinder/first-text.ts')).then((m) => m.firstText(route));
+  if (page === 'sump') return withDictionaries(['engines', 'engine-common', 'lubrication'], () => import('../sump/first-text.ts')).then((m) => m.firstText());
+  return withDictionaries(['engines', 'engine-common', 'engine-records'], () => import('./first-text.ts')).then((m) => m.firstText(route));
 }

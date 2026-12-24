@@ -5,9 +5,7 @@
 // It must not import src/main.ts, src/ui/ or src/scene/stage.ts (tests/dev-viewer.test.ts), and vite build leaves
 // it out: only index.html is an entry.
 
-import '@fontsource/fira-sans/400.css';
-import '@fontsource/fira-sans/500.css';
-import '@fontsource/fira-sans/600.css';
+import '../src/shell/fonts.css';
 import './models.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';

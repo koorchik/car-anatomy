@@ -51,10 +51,10 @@ describe('the frame of a page on its way', () => {
   });
 
   it('puts the article where the page has it: in the panel on a desktop, in the sheet on a phone', () => {
-    const text: FirstText = { title: 'V8 <1>', sub: 'LS3 & co', panel: { heading: 'Про двигун', tabs: true, note: '<p class="model-note"></p>', html: '<p class="lead">Стаття</p>' } };
+    const text: FirstText = { title: 'V8 <1>', sub: 'LS3 &amp; <a href="#/x">co</a>', panel: { heading: 'Про двигун', tabs: true, note: '<p class="model-note"></p>', html: '<p class="lead">Стаття</p>' } };
     const desktop = html('#/engines/v8-cross', false, text);
     expect(h1(desktop)).toBe('V8 &lt;1&gt;');
-    expect(desktop).toContain('LS3 &amp; co');
+    expect(desktop).toContain('LS3 &amp; <a href="#/x">co</a>');
     expect(desktop.match(/<aside class="panel">.*<\/aside>/)![0]).toContain('<p class="lead">Стаття</p>');
     expect(desktop).not.toContain('boot-article');
     const phone = html('#/engines/v8-cross', true, text);
@@ -110,13 +110,13 @@ describe('the places of a page on its way', () => {
 });
 
 describe('the text that comes before the 3D', () => {
-  const texts = filesUnder('src/ui').filter((f) => f.endsWith('/first-text.ts'));
+  const texts = filesUnder('src/ui').filter((f) => f.endsWith('first-text.ts'));
 
   // The article's widget «factory · model»: nothing else speaks of its class, so its place in the cascade is all one.
   const WIDGET = 'src/ui/widgets/factory-model.css';
 
   it('brings no styles early: they would stand before the shell’s in the cascade, and lose', () => {
-    expect(texts).toHaveLength(4);
+    expect(texts.length).toBeGreaterThan(10);
     for (const file of texts) {
       const from = reachable(file);
       const styled = [...from.keys()].flatMap((f) => referencesOf(f).filter((r) => r.kind === 'value' && r.to.endsWith('.css') && r.to !== WIDGET).map(() => chain(from, f)));
@@ -132,8 +132,10 @@ describe('the text that comes before the 3D', () => {
   });
 
   it('comes from its section’s entry, which names every one of them', () => {
-    expect(importsOf('src/shell/registry.ts').filter((e) => e.dynamic && e.to.endsWith('/first-text.ts')).map((e) => e.to).sort()).toEqual([...texts].sort());
-    expect(SECTIONS.filter((s) => 'text' in s).map((s) => s.id).sort()).toEqual(['car', 'engines', 'suspensions']);
+    // The entries stand in the registry, the loads of the sections and the list of the gearbox pages: all of them in the loader.
+    const named = [...reachable('src/main.ts').keys()].flatMap((f) => importsOf(f).filter((e) => e.dynamic && e.to.endsWith('first-text.ts')).map((e) => e.to));
+    expect([...new Set(named)].sort()).toEqual([...texts].sort());
+    expect(SECTIONS.filter((s) => !s.text).map((s) => s.id)).toEqual([]);
   });
 
   it('is the page’s own, word for word', async () => {
@@ -142,8 +144,8 @@ describe('the text that comes before the 3D', () => {
     const { engineById } = await import('../src/data/engines.ts');
     expect(v8!.title).toBe(engineById('v8-cross')!.title);
     expect(v8!.panel!.html).toContain('class="lead"');
-    // A page of the section that is no catalogue page keeps the menu's name.
-    expect(await engines.text!(parseRoute('#/sump'))).toBeNull();
+    // A designer keeps the menu's name.
+    expect(await engines.text!(parseRoute('#/designer'))).toBeNull();
     const car = SECTIONS.find((s) => s.id === 'car')!;
     const { carById } = await import('../src/data/cars.ts');
     expect((await car.text!(parseRoute('#/car/bmw-m3-e30')))!.title).toBe(carById('bmw-m3-e30')!.name);
@@ -152,6 +154,46 @@ describe('the text that comes before the 3D', () => {
     expect(await car.text!(parseRoute('#/car/designer'))).toBeNull();
     const suspensions = SECTIONS.find((s) => s.id === 'suspensions')!;
     expect((await suspensions.text!(parseRoute('#/suspensions')))!.panel!.html).toContain('<p');
+  }, 60_000);
+
+  // Every page with an article: whoever adds one adds it here.
+  it.each([
+    ['#/sump', 'Олива на треку'],
+    ['#/cylinder', 'Усередині циліндра'],
+    ['#/gearboxes/manual-rwd', 'BMW M3'],
+    ['#/gearboxes/automatic', 'Supra'],
+    ['#/gearboxes/cvt', 'авто'],
+    ['#/gearboxes/dct', 'двома зчепленнями'],
+    ['#/gearboxes/power-split', 'Prius'],
+    ['#/gearboxes/sequential', 'Honda'],
+    ['#/gearboxes/differential', 'BMW'],
+    ['#/drivetrains', 'Porsche'],
+    ['#/drivetrains/mr', 'Porsche'],
+    ['#/drivetrains/part-time', ''],
+    ['#/tyres', 'км/год'],
+    ['#/tyres/street', 'колесо'],
+    ['#/tyres/attack', 'дорога'],
+    ['#/brakes', ''],
+    ['#/brakes/drum', ''],
+    ['#/brakes/stop', 'км/год'],
+  ])('%s says its name and its article', async (hash, words) => {
+    const route = parseRoute(hash);
+    const text = (await SECTIONS.find((s) => s.id === route.section)!.text!(route))!;
+    expect(`${text.title} ${text.sub ?? ''}`).toContain(words);
+    expect(`${text.title}${text.sub}${text.panel!.html}`).not.toMatch(/\[object|NaN|undefined</);
+    expect(text.panel!.html.replace(/<[^>]+>/g, '').length).toBeGreaterThan(600);
+  }, 60_000);
+
+  it('is the beginning of a layout’s article, which its page goes on from', async () => {
+    const { articleOpening } = await import('../src/ui/drivetrains/layout/article-opening.ts');
+    const { layoutArticleHtml } = await import('../src/ui/drivetrains/layout/article.ts');
+    const { LAYOUT_ROWS } = await import('../src/ui/drivetrains/pages.ts');
+    const { layoutRecords } = await import('../src/data/electric-records.ts');
+    const { stockOf } = await import('../src/drive-layout/flow-rig.ts');
+    const records = layoutRecords('porsche-718-cayman-gt4');
+    const article = await LAYOUT_ROWS.mr.article();
+    const whole = layoutArticleHtml({ article, records, stock: stockOf(records as Parameters<typeof stockOf>[0], 0.5), links: [], compareHref: null });
+    expect(whole.startsWith(articleOpening(article, records.car))).toBe(true);
   }, 60_000);
 });
 
@@ -220,7 +262,7 @@ describe('the frame’s way out', () => {
   const main = readFileSync(join(ROOT, 'src/main.ts'), 'utf8');
 
   it('is right behind the shell’s first picture, so that no two pages stand in the document', () => {
-    expect(main).toMatch(/shell\.start\(first, catalogue\);\nframe\.remove\(\);/);
+    expect(main).toMatch(/shell\.start\(first, catalogue, frame\.reading\);\nframe\.remove\(\);/);
   });
 
   it('leaves nothing the shell could find: it stands beside #app, not in it', () => {

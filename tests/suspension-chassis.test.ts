@@ -8,9 +8,8 @@ import { PrescribedSim } from '../src/suspension/prescribed-sim.ts';
 import { newWheelSample, type WheelSample } from '../src/suspension/chassis-axle.ts';
 import { TwistBeamAxle, newBeamSample } from '../src/suspension/beam-kinematics.ts';
 import { SolidAxle, newSolidSample } from '../src/suspension/solid-kinematics.ts';
-import {
-  axleRollStiffness, liftOff, millikenTransfer, rollModel, settle, settleAt, understeerGradient, type SteadyState,
-} from '../src/suspension/statics.ts';
+import { axleRollStiffness, millikenTransfer, rollModel } from '../src/suspension/roll-model.ts';
+import { liftOff, settle, settleAt, understeerGradient, type SteadyState } from '../src/suspension/statics.ts';
 import { antiGeometry } from '../src/suspension/anti.ts';
 import { WheelForces, newTyreShare } from '../src/suspension/wheel-forces.ts';
 import { carLongitudinal } from '../src/suspension/car-longitudinal.ts';

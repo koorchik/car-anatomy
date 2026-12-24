@@ -70,4 +70,6 @@ export const TYRES_WATER_EN: Record<string, string> = {
   'Тут гума ще стоїть на дорозі, і лише ця частина тримає авто. Біла рамка — уся пляма колеса, яке стоїть. На швидкості спливання зеленого не лишається зовсім.': 'Here the rubber still stands on the road, and only this part holds the car. The white frame is the whole patch of a standing wheel. At the speed of floating no green is left at all.',
   'Шина без блоків протектора. Канавки — це місце, куди вода встигає втекти з-під плями. У зношеної шини вони мілкі, тож вода лишається під гумою.': 'The tire without its tread blocks. The grooves are the room the water escapes to from under the patch. On a worn tire they are shallow, so the water stays under the rubber.',
   'Блоки вичавлюють воду в канавки, а канавки женуть її назад і вбік. Рисунок показує тип шини, а не виріб якоїсь марки, а глибину задає повзунок «Протектор».': 'The blocks press the water into the grooves, and the grooves send it back and aside. The pattern shows a type of tire, not the product of a brand, and the depth is set by the «Tread» slider.',
+  // The chart's axis
+  'км/год': 'km/h',
 };

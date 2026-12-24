@@ -1,6 +1,9 @@
 // English for what the car's pages share with the rest of the site: the parts of a whole car and the words of a drive
 // that other sections show too. The car pages' own text is in car.ts.
+import { CAR_BODY_EN } from './car-body.ts';
+
 export const CAR_COMMON_EN: Record<string, string> = {
+  ...CAR_BODY_EN,
   // The page (src/ui/car/).
   'Ціле авто': 'Whole car',
   'Довжина цього відрізка в натурі': 'The real length of this bar',
@@ -54,7 +57,6 @@ export const CAR_COMMON_EN: Record<string, string> = {
     'The suspension and steering of the front wheels with the halfshafts: the same geometry as on the suspension page.',
   'Задня підвіска': 'Rear suspension',
   'Підвіска задніх коліс: геометрія та сама, що на сторінці підвісок.': 'The suspension of the rear wheels: the same geometry as on the suspension page.',
-  'Кузов': 'Body',
   'Оболонка за розмірами справжнього авто. Капот побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне.':
     'A shell to the real car’s dimensions. The hood is built from the same engine bay the fit check uses, so the picture and the check always agree.',
   'Вихлоп': 'Exhaust',
@@ -174,15 +176,4 @@ export const CAR_COMMON_EN: Record<string, string> = {
   'Піввісь': 'Halfshaft',
   'Вилка перемикання': 'Shift fork',
   // Cards of the glass body shell, which most sections show (src/scene/car/body-parts.ts)
-  'Оболонка за розмірами справжнього авто: довжина, ширина й висота, база й колія, звиси, лінії капота, лобового скла й даху. Форма між цими точками приблизна, а дверей, ручок і фар немає: кузов тут лише показує, де все стоїть. Колісні ніші зроблено за тим, куди ходить колесо, тож шина не торкається кузова навіть на повному повороті керма.':
-    'A shell with the real car’s dimensions: length, width and height, wheelbase and track, overhangs, and the lines of the hood, windshield and roof. The shape between those points is approximate, and there are no doors, handles or lights: here the body only shows where everything sits. The wheel wells follow where the wheel travels, so the tire never touches the body, even at full steering lock.',
-  'Капот': 'Hood',
-  'Кришка моторного відсіку спереду. Її межі — це межі відсіку, у який має вміститися двигун, а кузов над відсіком ніде не нижчий за його верх. Тож двигун, який уміщується у відсік, крізь капот не стирчить.':
-    'The lid of the engine bay at the front. Its edges are the edges of the bay the engine has to fit in, and the body over the bay is nowhere lower than the bay’s top. So an engine that fits the bay never pokes through the hood.',
-  'Кришка моторного відсіку': 'Engine lid',
-  'Двигун тут стоїть позаду водія, тож відсік закриває кришка в задній частині кузова. Її межі — це межі відсіку, у який має вміститися двигун, а кузов над відсіком ніде не нижчий за його верх.':
-    'Here the engine sits behind the driver, so a lid in the rear of the body closes the bay. Its edges are the edges of the bay the engine has to fit in, and the body over the bay is nowhere lower than the bay’s top.',
-  'Моторний щит': 'Firewall',
-  'Перегородка між моторним відсіком і салоном. Тримає жар, шум і запахи двигуна подалі від людей.':
-    'The wall between the engine bay and the cabin. It keeps the engine’s heat, noise and fumes away from the people inside.',
 };

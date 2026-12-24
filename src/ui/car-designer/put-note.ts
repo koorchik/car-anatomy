@@ -9,7 +9,7 @@ import { leftOut, type LeftOut, type PutOutcome, type PutPerformance } from '../
 import { drivenTyreSize } from '../../car-designer/resolve.ts';
 import type { CarUnit } from '../../car-designer/store.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { engineSource } from '../../gearbox-designer/engine-source.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';

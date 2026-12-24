@@ -15,7 +15,7 @@ import { brakesToSpec } from '../../brake-designer/to-spec.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
 import type { PageBalance } from '../../data/brakes.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { PeakSlip } from '../../vehicle/peak-slip.ts';
 import { t } from '../../i18n/t.ts';
 import { BalanceModel } from '../../scene/brakes/balance-model.ts';

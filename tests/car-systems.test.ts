@@ -29,7 +29,8 @@ import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { OVERVIEW_CARS, OVERVIEW_LINKS } from '../src/ui/car/overview-cars.ts';
 import { compareCarOf } from '../src/ui/drivetrains/race.ts';
 import { layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
-import { patchStateOf, readPatch } from '../src/ui/tyres/patch-reading.ts';
+import { readPatch } from '../src/ui/tyres/patch-reading.ts';
+import { patchStateOf } from '../src/ui/tyres/patch-state.ts';
 import { BRAKE_PAGE_OF_CAR, CAR_SYSTEMS, drillTarget, focusForRoute, isCarSystem, returnFocus, type PageShown } from '../src/vehicle/car-systems.ts';
 
 const shown: PageShown = (section, page, car) => pageShown(section, page) && (car === undefined || pageHasCar(section, page, car));

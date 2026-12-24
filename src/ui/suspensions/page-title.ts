@@ -7,7 +7,7 @@
 import { t } from '../../i18n/t.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import type { PageAction, PageMode, TitleState } from '../../shell/title-block.ts';
-import { choicePath, titleOf, type PageChoice } from './pages.ts';
+import { choicePath, escapeHtml, titleOf, type PageChoice } from './pages.ts';
 import { defaultSceneOf, pageScenesOf, sceneLabel, scenesOf, type SceneId } from './scenes.ts';
 
 /** The target of a scene of a page: the page's own scene has no `s=`; the axle the address asked for stays; `extra` adds the scene's own keys (the lap's tyres). */
@@ -40,6 +40,3 @@ export function pageTitle(choice: PageChoice, modes: PageMode[], actions: PageAc
   const heading = titleOf(choice);
   return { title: heading.title, sub: escapeHtml(heading.sub), modes, modeLabel: t('Сцена'), actions };
 }
-
-/** The line under the name is markup in the TitleBlock: a car's name or a source may hold '&' or '<'. */
-const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);

@@ -9,6 +9,7 @@
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
+import { PagePlaces } from '../widgets/page-places.ts';
 import type { SuspensionSection } from './section.ts';
 
 /** The designer's page, fetched with its dictionary the first time it is opened. */
@@ -44,7 +45,7 @@ export class SuspensionsHost implements Section {
   /** The page the last route asked for, so a chunk that comes late does not open over a later address. */
   private wanted: PageId = 'catalogue';
   private readonly mounted = new Set<PageId>();
-  private readonly owned = new Map<Element, PageId>();
+  private readonly owned = new PagePlaces<PageId>(() => this.places(), PAGE_AWAY);
   /** Whether the section itself is on screen (between the shell's enter and leave). */
   private onScreen = false;
 
@@ -72,26 +73,15 @@ export class SuspensionsHost implements Section {
   /** Mounts a page once and claims what it put into the places. */
   private mountPage(id: PageId, page: Page): void {
     if (this.mounted.has(id)) return;
-    const before = new Set<Element>();
-    for (const place of this.places()) for (const el of Array.from(place.children)) before.add(el);
+    this.owned.claim(null);
     page.mount(this.ctx);
     this.mounted.add(id);
-    for (const place of this.places()) for (const el of Array.from(place.children)) if (!before.has(el) && !this.owned.has(el)) this.owned.set(el, id);
-  }
-
-  /** Shows the elements of page `id` and hides the other page's. */
-  private reveal(id: PageId): void {
-    for (const [el, owner] of this.owned) {
-      if (!el.isConnected) {
-        this.owned.delete(el);
-        continue;
-      }
-      if (owner === id) el.removeAttribute(PAGE_AWAY);
-      else el.setAttribute(PAGE_AWAY, '');
-    }
+    this.owned.claim(id);
   }
 
   enter(route: Route, from: Route | null): void {
+    // What came while other sections were on is theirs.
+    if (!this.onScreen) this.owned.claim(null);
     this.onScreen = true;
     const id: PageId = route.page === 'designer' ? 'designer' : 'catalogue';
     this.wanted = id;
@@ -118,14 +108,18 @@ export class SuspensionsHost implements Section {
         this.ctx.title.set(null);
         this.ctx.panels.frame(null);
       }
-      if (this.shown) this.page(this.shown)!.leave(route);
+      if (this.shown) {
+        // A scene that came on demand has added its own since the page was mounted.
+        this.owned.claim(this.shown, [this.ctx.slots.dash.parent]);
+        this.page(this.shown)!.leave(route);
+      }
       // The shared TitleBlock and panels' frame are the section's in the shell: a page on them says its own on every
       // enter, so what the other page said goes first (a page not on them draws its own name again).
       this.ctx.title.set(null);
       this.ctx.panels.frame(null);
       this.mountPage(id, page);
       this.shown = id;
-      this.reveal(id);
+      this.owned.reveal(id);
       page.enter(route, from);
       this.ctx.panels.relayout();
       return;
@@ -135,7 +129,10 @@ export class SuspensionsHost implements Section {
 
   leave(to: Route): void {
     this.onScreen = false;
-    if (this.shown) this.page(this.shown)!.leave(to);
+    if (this.shown) {
+      this.owned.claim(this.shown, [this.ctx.slots.dash.parent]);
+      this.page(this.shown)!.leave(to);
+    }
     this.shown = null;
   }
 

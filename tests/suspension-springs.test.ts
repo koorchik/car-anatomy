@@ -17,7 +17,7 @@ import { doubleWishbone } from '../src/suspension/templates/double-wishbone.ts';
 import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { Rocker, thirdSpringLength } from '../src/suspension/rocker.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
-import { axleRollStiffness } from '../src/suspension/statics.ts';
+import { axleRollStiffness } from '../src/suspension/roll-model.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';

@@ -143,4 +143,7 @@ export const TYRES_PATCH_EN: Record<string, string> = {
   'Що написано на шині': 'What is written on a tire',
   'Поруч з іншими типами в одному повороті': 'Beside the other types in one bend',
   'Як вона гальмує': 'How it brakes',
+  // The scenes' tabs (type-scenes.ts), whose own words come with them
+  'Гума': 'Rubber',
+  'Вода': 'Water',
 };
