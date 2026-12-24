@@ -25,8 +25,13 @@ export const FIRST_PAGES: Readonly<Record<string, readonly string[]>> = {
 };
 
 export function chunkSizes(): Plugin {
+  // The site's own folder, which is not the working one when another commit is built (scripts/bundle-report.ts --at).
+  let root = process.cwd();
   return {
     name: 'chunk-sizes',
+    configResolved(config) {
+      root = config.root;
+    },
     transformIndexHtml: {
       order: 'post',
       handler(_html, { bundle }) {
@@ -42,7 +47,7 @@ export function chunkSizes(): Plugin {
           return size;
         };
         const byModule = new Map<string, string>();
-        for (const [file, out] of Object.entries(bundle)) if (out.type === 'chunk' && out.facadeModuleId) byModule.set(relative(process.cwd(), out.facadeModuleId).split('\\').join('/'), file);
+        for (const [file, out] of Object.entries(bundle)) if (out.type === 'chunk' && out.facadeModuleId) byModule.set(relative(root, out.facadeModuleId).split('\\').join('/'), file);
         const closure = (file: string, into: Set<string>): Set<string> => {
           if (into.has(file)) return into;
           into.add(file);
