@@ -16,6 +16,8 @@
 import * as THREE from 'three';
 import { SCENE_PER_M } from '../../shared/units.ts';
 import type { ViewMode } from '../model-types.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
+import { ROAD_FILM } from '../palette.ts';
 import { drawCalls } from './detail.ts';
 
 /** Scene units per metre (1 unit = 100 mm). */
@@ -38,6 +40,16 @@ export const ROAD_COLOURS = {
 
 /** The same road under trodden snow, its paint covered [illustration]. */
 export const SNOW_COLOURS = { asphalt: '#8d9ea9', grass: '#b0bec7', paint: '#8d9ea9' } as const;
+
+/** The colours a road is laid in where they depend on what covers it. */
+export type RoadColours = Readonly<Record<'asphalt' | 'grass' | 'paint', string>>;
+
+/** A road and its verges under snow in the dusk of the stage: light enough to read as snow, dark enough for the page's pale title over it. */
+const UNDER_SNOW = { grass: '#72848f', asphalt: '#596973', paint: '#dfe7ea' } as const;
+/** What a wet, a snowed and an icy road differ from the dry one by [illustration]. */
+export const ROAD_COVERS: Readonly<Record<'snow' | 'ice' | 'wet', Partial<RoadColours>>> = { snow: UNDER_SNOW, ice: { ...UNDER_SNOW, asphalt: '#5f8696' }, wet: { asphalt: ROAD_FILM.wet } };
+/** The colours of a road by what is on it. */
+export const roadColours = (surface: RoadSurfaceId): RoadColours => (surface === 'dry' ? ROAD_COLOURS : { ...ROAD_COLOURS, ...ROAD_COVERS[surface] });
 
 /** What a vertex of the road is: its depth layer and how its surface is drawn. */
 export const ROAD_LAYER = { paint: 0, asphalt: 1, grass: 2 } as const;
@@ -71,13 +83,17 @@ export class RoadRoom {
   private view: ViewMode | null = null;
   private shadows = false;
   private fits = true;
+  /** Draws left beside the car and its road, for what lights up on it: no end of them on a desktop. */
+  spare = Infinity;
 
   check(model: THREE.Object3D, view: ViewMode, shadows: boolean): boolean {
     if (model !== this.model || view !== this.view || shadows !== this.shadows) {
       this.model = model;
       this.view = view;
       this.shadows = shadows;
-      this.fits = shadows || roadFitsPhone(drawCalls(model));
+      const calls = shadows ? 0 : drawCalls(model);
+      this.fits = shadows || roadFitsPhone(calls);
+      this.spare = shadows ? Infinity : Math.max(0, PHONE_DRAWS.budget - PHONE_DRAWS.reserve - 1 - calls);
     }
     return this.fits;
   }

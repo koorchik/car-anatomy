@@ -11,7 +11,7 @@ export const TYRES_PATCH_EN: Record<string, string> = {
 
   // The panel.
   'Навантаження на колесо': 'Load on the wheel',
-  'Це вага {kg} кг.': 'That is the weight of {kg} kg.',
+  'Це вага {kg} кг. Коли це авто стоїть, на колесі {own} кН.': 'That is the weight of {kg} kg. When this car stands, the wheel carries {own} kN.',
   'Криві моделі для цієї шини дійсні лише до {n} кН: далі тертя тримаємо сталим, а насправді воно падало б.': 'The model’s curves for this tire are good only up to {n} kN: past that we hold the friction where it was, while in truth it would go on falling.',
   'Розвал': 'Camber',
   'Верх нахилено до авто.': 'The top leans towards the car.',

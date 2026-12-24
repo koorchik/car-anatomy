@@ -8,7 +8,7 @@ import {
   AFTER_PILOT_S, BURNING_S, coldStart, firstBurnRate, ignitionDelay, LEAST_AIR_K, LEAST_RPM, peakBurnRate, Spray, steepestRise, VAPORISING_S,
 } from '../src/combustion/diesel.ts';
 import { AIR, enthalpy } from '../src/combustion/gas.ts';
-import { DIESEL, F1A, F1A_PLAIN, F1A_POINTS, F1A_UNSEEN, FULL_THROTTLE, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
+import { DIESEL, F1A, F1A_PLAIN, F1A_POINTS, F1A_UNSEEN, FULL_THROTTLE, PEAK_POINTS, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
 import { CrankRpm, CrankDegrees, KelvinAbsolute, Kilograms, MetresPerS, Pascals } from '../src/shared/units.ts';
 
 const plain = (rest: Partial<Operating> = {}): Operating => ({ ...F1A_PLAIN, ...rest });
@@ -29,6 +29,45 @@ describe('against the F1A (Politecnico di Torino)', () => {
     const r = runCycle(F1A, operating);
     expect(Math.abs(peakBurnRate(r).rate / burnRate - 1)).toBeLessThan(0.3);
     expect(Math.abs(r.sums.peakAngle - peakAngle)).toBeLessThan(1.5);
+  });
+});
+
+describe('against two more engines, which nothing was fitted to', () => {
+  it.each(PEAK_POINTS)('peaks as high as measured: $name', ({ peakBar, half, cylinder, operating }) => {
+    const { sums } = runCycle(cylinder, operating);
+    expect(Math.abs(sums.peakPressure / 1e5 / peakBar - 1)).toBeLessThan(0.07);
+    if (half !== null) expect(Math.abs(sums.ca50! - half)).toBeLessThan(1.5);
+  });
+});
+
+describe('a chamber beside the cylinder', () => {
+  // A boosted four of two litres, as in SAE 851213: 18.5 : 1 with the injector in the cylinder, 22 : 1 beside it, each with its start.
+  const four: Cylinder = { ...F1A, bore: 0.0865 as Cylinder['bore'], stroke: 0.085 as Cylinder['stroke'], rod: 0.135 as Cylinder['rod'] };
+  const run = (speed: number, lambda: number, divided: boolean, compression = divided ? 22 : 18.5, start = divided ? -15 : -6, fire = true): CycleRecord =>
+    runCycle({ ...four, compression }, {
+      ...F1A_PLAIN, speed: CrankRpm(speed), intakePressure: Pascals(1.7e5), exhaustPressure: Pascals(1.7e5), lambda, divided, fire,
+      injection: { start: CrankDegrees(start), duration: CrankDegrees((28 * 1.5) / lambda) },
+    });
+  const SPEEDS = [2000, 3000, 4000];
+
+  it('turns 10 to 15 % less of its fuel into work at a high load, as measured', () => {
+    const kept = SPEEDS.map((n) => run(n, 1.6, true).sums.efficiency / run(n, 1.6, false).sums.efficiency);
+    const mean = kept.reduce((a, b) => a + b, 0) / kept.length;
+    expect(mean).toBeGreaterThan(0.85);
+    expect(mean).toBeLessThan(0.9);
+    for (const k of kept) expect(k).toBeLessThan(0.95);
+  });
+
+  it('burns longer, starts softer and heats the walls more at equal settings', () => {
+    for (const n of SPEEDS) {
+      const [beside, direct] = [true, false].map((d) => run(n, 1.6, d, 20, -10)) as [CycleRecord, CycleRecord];
+      expect(beside.sums.ca90! - beside.sums.ca10!, `${n}`).toBeGreaterThan(1.3 * (direct.sums.ca90! - direct.sums.ca10!));
+      expect(firstBurnRate(beside), `${n}`).toBeLessThan(0.6 * firstBurnRate(direct));
+      expect(beside.sums.peakPressure, `${n}`).toBeLessThan(direct.sums.peakPressure);
+      const [turned, turnedDirect] = [true, false].map((d) => run(n, 1.6, d, 20, -10, false).sums.wallLoss as number) as [number, number];
+      expect(turned / turnedDirect, `${n}`).toBeGreaterThan(1.2);
+      expect(beside.sums.efficiency, `${n}`).toBeLessThan(direct.sums.efficiency);
+    }
   });
 });
 

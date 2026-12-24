@@ -463,6 +463,8 @@ export class Shell {
     document.fonts.addEventListener('loadingdone', () => {
       this.nav.fit();
       this.menu.fit();
+      // The tools wrap into other rows too, and the model is framed over them.
+      this.toolsSettled();
     });
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
@@ -495,6 +497,8 @@ export class Shell {
    * section takes the camera home on its next frame, once the model stands at the frozen angle (TimeControl.frozen).
    */
   freeze(options: FreezeOptions | null): void {
+    // Framed anew: the last layout may have measured the tools before a font or a switch came.
+    if (options) this.relayout();
     this.time.freeze(options);
     if (!options) this.stage.freeze(null);
   }

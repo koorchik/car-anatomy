@@ -1,11 +1,10 @@
 // The controls of a diesel's cylinder; controls.ts has the petrol one's. Pure: tests/cylinder-diesel.test.ts moves each.
 
-import { ownStart } from '../../combustion/injector.ts';
 import { smokeLambda } from '../../designer/physics.ts';
 import { t } from '../../i18n/t.ts';
 import type { CrankDegrees, CrankRpm } from '../../shared/units.ts';
 import type { DieselRun } from './diesel-run.ts';
-import { dieselCompressionRange, dieselLambdaRange, START, startOf, type DieselSetup } from './diesel-setup.ts';
+import { dieselCompressionRange, dieselLambdaRange, ownStart, START, startOf, type DieselSetup } from './diesel-setup.ts';
 import type { PageControl } from './kind.ts';
 import { rpmRange, RPM_STEP } from './setup.ts';
 import { angleText, fmt } from './words.ts';
@@ -17,16 +16,20 @@ const start: DieselControl = {
   label: t('Початок уприску'),
   ends: [t('раніше'), t('пізніше')],
   range: () => START,
-  value: (run) => startOf(run.setup),
-  mark: (run) => ownStart(run.setup.rpm),
+  value: (run) => startOf(run, run.setup),
+  mark: (run) => ownStart(run, run.setup),
   text: angleText,
-  with: (setup, value) => ({ ...setup, start: value === ownStart(setup.rpm) ? 'own' : (value as CrankDegrees) }),
-  note: ({ shown }) => {
+  with: (setup, value, run) => ({ ...setup, start: value === ownStart(run, setup) ? 'own' : (value as CrankDegrees) }),
+  note: (run) => {
+    const { setup, shown } = run;
     const diesel = shown?.record.diesel;
     if (!diesel) return null;
     if (diesel.ignition === null) return t('Паливо не спалахує: повітря стиснуте замало або вже розширюється.');
     if (diesel.mainIgnition === null) return t('Пілотна порція займається {angle}, а головна вже ні.', { angle: angleText(diesel.ignition) });
-    if (diesel.mainIgnition !== diesel.ignition) return t('Пілотна порція займається {first}, головна {angle}.', { first: angleText(diesel.ignition), angle: angleText(diesel.mainIgnition) });
+    if (diesel.mainIgnition !== diesel.ignition) {
+      const lit = { first: angleText(diesel.ignition), angle: angleText(diesel.mainIgnition) };
+      return setup.start === 'own' && startOf(run, setup) > 0 ? t('Пілотна порція займається {first}, головна {angle}. Її впорскують аж після ВМТ: пілотна вже горить, а пізніший вогонь тихіший.', lit) : t('Пілотна порція займається {first}, головна {angle}.', lit);
+    }
     return t('Займається {angle}.', { angle: angleText(diesel.ignition) });
   },
 };

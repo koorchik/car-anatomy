@@ -43,6 +43,8 @@ export interface EngineTorqueMap {
   pressureRatio: number[];
   /** The highest of pressureRatio, where the turbo shaft is at full speed. */
   topPressureRatio: number;
+  /** Pressure in front of the turbine over the manifold's, both absolute, at full load; a turbo engine's only. */
+  turbineRatio?: number[];
   /** Air mass flow at full load without boost, relative to its value at spoolRpm. */
   flowShare: number[];
   idleRpm: number;

@@ -76,7 +76,7 @@ export class Control {
     if (this.mark) {
       this.mark.hidden = mark === null;
       if (mark !== null) this.mark.style.left = along(share(mark));
-      this.mark.title = spec.key === 'spark' ? t('Найкраща без стуку') : spec.key === 'start' ? t('Займеться коло ВМТ') : t('Як із заводу');
+      this.mark.title = spec.key === 'spark' ? t('Найкраща без стуку') : spec.key === 'start' ? t('Звичайний початок') : t('Як із заводу');
     }
     if (spec.key !== 'spark' || !this.loud || !this.best) return;
     const { sparks, setup } = run as CylinderRun;

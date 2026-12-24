@@ -210,5 +210,9 @@ export function cycleTorque(r: RippleTable, meanNm: number, motoringNm: number, 
   return Array.from({ length: samples }, (_, i) => meanNm + rippleTorque(r, i * span, (i + 1) * span, load));
 }
 
-/** Back pressure, absolute bar: a little over atmospheric, or what the turbine needs to give the boost [estimate]. @source combustion/ripple-pressures */
-export const exhaustBarFor = (intakeBar: number, turbo: boolean): number => Math.max(BACK_PRESSURE * ATM_BAR, turbo ? intakeBar : 0);
+/**
+ * Back pressure, absolute bar: a little over atmospheric, or what the turbine needs to give the boost. `ratio` is that over
+ * the intake's, from the performance model; without one the two are taken alike [estimate].
+ * @source combustion/ripple-pressures
+ */
+export const exhaustBarFor = (intakeBar: number, turbo: boolean, ratio = 1): number => Math.max(BACK_PRESSURE * ATM_BAR, turbo ? ratio * intakeBar : 0);
