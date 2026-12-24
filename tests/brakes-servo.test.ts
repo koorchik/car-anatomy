@@ -25,7 +25,8 @@ import {
   type ServoNumber, type ServoResult, type ServoSetup,
 } from '../src/ui/brakes/servo-setup.ts';
 import { brakesB, editOnPage, pageBase } from '../src/ui/brakes/page-brakes.ts';
-import { factorySetup, readChanges, setupFromQuery, setupQuery, writeChanges } from '../src/ui/brakes/setup.ts';
+import { readChanges, writeChanges } from '../src/ui/brakes/changes.ts';
+import { factorySetup, setupFromQuery, setupQuery } from '../src/ui/brakes/setup.ts';
 import { scenesHere } from '../src/ui/brakes/section.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';

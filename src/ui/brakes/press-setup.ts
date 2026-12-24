@@ -1,12 +1,12 @@
 // What the visitor set in the scene 'Pedal' besides the page's brakes (page-brakes.ts): what is broken and the air in the
-// line. Pure: the address carries the change in `b` beside the other scenes' fields (setup.ts), and the tests move every
+// line. Pure: the address carries the change in `b` beside the other scenes' fields (changes.ts), and the tests move every
 // control.
 
 import type { BrakeDesign } from '../../brake-designer/design.ts';
 import type { HydraulicFaults } from '../../brakes/hydraulics.ts';
 import { M3 } from '../../brakes/units.ts';
 import { brakesOn, editOnPage, pageBase, type Query } from './page-brakes.ts';
-import { readChanges, writeChanges } from './setup.ts';
+import { readChanges, writeChanges } from './changes.ts';
 
 export const BREAKS = ['none', 'first', 'second'] as const;
 export type CircuitBreak = (typeof BREAKS)[number];

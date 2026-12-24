@@ -2,7 +2,7 @@
 // changed in the panel. Every scene of the page reads the same design, so an experiment goes along when he walks them.
 // Pure: the address carries it, and the tests move every control.
 //
-// In `b` of the address (setup.ts) stand, beside the scenes' own fields: `brakes`, what differs from the page's start;
+// In `b` of the address (changes.ts) stand, beside the scenes' own fields: `brakes`, what differs from the page's start;
 // `a`, what was remembered to compare with; and `compare`, false while the comparison is put away. A is the car and
 // whoever steers it: its brakes, its load, its tyres. The run, the road and the speed are the page's now, so that both
 // are put through the same.
@@ -17,7 +17,7 @@ import type { BrakeSceneId } from '../../data/brakes.ts';
 import { BY_WIRE_PEDAL } from '../../data/brake-by-wire.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { PA_PER_BAR } from '../../brakes/units.ts';
-import { readChanges, writeB } from './setup.ts';
+import { readChanges, writeB } from './changes.ts';
 
 export type Query = Readonly<Record<string, string>>;
 export type BrakesPatch = Partial<BrakeDesign>;

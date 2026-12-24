@@ -12,7 +12,8 @@ import { M, Ms, S } from '../../brakes/units.ts';
 import type { HeatRequest } from '../../data/brake-heat.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { brakesOn, pageBase } from './page-brakes.ts';
-import { BOOT_KG, readChanges, writeChanges } from './setup.ts';
+import { readChanges, writeChanges } from './changes.ts';
+import { BOOT_KG } from './setup.ts';
 import { tyresOf } from './tyre-list.ts';
 
 export const HEAT_RUNS = ['stops', 'descent', 'laps'] as const;

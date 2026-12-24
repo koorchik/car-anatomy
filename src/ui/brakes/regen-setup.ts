@@ -1,5 +1,5 @@
 // What the visitor set in the scene 'Regeneration' besides the page's brakes (page-brakes.ts), whose booster makes the kind
-// of the pedal: how hard to brake, from what speed, the battery and who may brake. Pure: the address carries the change in `b` beside the other scenes' fields (setup.ts), and the
+// of the pedal: how hard to brake, from what speed, the battery and who may brake. Pure: the address carries the change in `b` beside the other scenes' fields (changes.ts), and the
 // tests move every control. The road is the page's own key `g`, shared with the scene 'Between the axles'.
 
 import type { BrakeDesign } from '../../brake-designer/design.ts';
@@ -10,7 +10,7 @@ import type { BlendRequest } from '../../data/brake-blend.ts';
 import { REGEN } from '../../data/brake-regen.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { brakesOn, pageBase } from './page-brakes.ts';
-import { readChanges, writeChanges } from './setup.ts';
+import { readChanges, writeChanges } from './changes.ts';
 
 export interface RegenSetup {
   readonly brakes: BrakeDesign;
