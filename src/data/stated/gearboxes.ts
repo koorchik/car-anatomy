@@ -327,8 +327,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://www.todomecanica.com/component/k2/download/2177_476f4008c01eacebfd887006d3e835cb.html',
     ],
     unverified: [
-      'layout.desc.speeds[3].teeth',
-      'layout.desc.primary.teeth',
       'layout.desc.centreMm',
       'layout.desc.module',
       'layout.desc.speeds[0].faceWidth',
