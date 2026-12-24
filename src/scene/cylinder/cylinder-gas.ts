@@ -92,6 +92,7 @@ export class CylinderGas {
   /** A new cycle, or the same record written over: the dots are counted anew, the front's folds follow the revs. */
   setCycle(record: CycleRecord): void {
     this.dots.setCycle(record);
+    this.flame.jets = record.operating.prechamber === true;
     this.flame.setSpeed(meanPistonSpeed(record.cylinder, record.operating.speed));
   }
 
