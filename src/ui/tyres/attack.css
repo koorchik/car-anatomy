@@ -7,6 +7,11 @@
   --tya-hot: #ff8248;
 }
 
+/* The tool row takes the whole width under this stage, and the ruler would lie over the last of its buttons. */
+body.tyres-attack .scale-bar {
+  display: none;
+}
+
 /* The four wheels */
 .tya-wheels {
   display: grid;
