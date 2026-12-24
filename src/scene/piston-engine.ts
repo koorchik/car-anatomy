@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { turboParts, turboSize } from './turbo.ts';
 import {
   DEG,
+  blockCamMm,
   cyclePhase,
   exhaustLift,
   intakeLift,
@@ -465,7 +466,8 @@ export class PistonEngineModel implements EngineModel {
 
     // Lifter camshaft for pushrod engines: one in the block.
     const blockLobes: LobeDef[] = [];
-    const blockCam = ohv ? this.blockCamPosition() : null;
+    const camMm = blockCamMm(e);
+    const blockCam = camMm ? { x: camMm.x * MM, y: camMm.y * MM } : null;
     this.record.blockCam = blockCam;
 
     const pushrodValves: ValveDef[] = [];
@@ -581,17 +583,6 @@ export class PistonEngineModel implements EngineModel {
         this.mounted.add(mesh);
       }
     }
-  }
-
-  private blockCamPosition(): { x: number; y: number } {
-    const e = this.engine;
-    const b = this.bore;
-    if (e.banks.length === 2) {
-      const flat = Math.abs(e.banks[0]!.alpha - e.banks[1]!.alpha) > 150;
-      // Above the crank in the valley; on a flat twin, below it where the real cam sits.
-      return flat ? { x: 0, y: e.r * MM + b * 0.55 } : { x: 0, y: e.r * MM + b * 0.85 };
-    }
-    return { x: -b * 0.78, y: e.r * MM + b * 0.42 };
   }
 
   private ohvPushrodSide(bankIndex: number): number {

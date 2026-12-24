@@ -1,6 +1,6 @@
 {
  "figures": {
-  "design-engines/luaz-969m": 35,
+  "design-engines/luaz-969m": 34,
   "engines/b2": 33,
   "engines/b2/bmw-700": 27,
   "engines/b2/bmw-r1250": 33,
@@ -163,7 +163,7 @@
   "src/engine/balance-forces.ts": 6,
   "src/engine/balance-phasors.ts": 4,
   "src/engine/dyno-load.ts": 21,
-  "src/engine/envelope.ts": 13,
+  "src/engine/envelope.ts": 12,
   "src/engine/hold-regulator.ts": 1,
   "src/engine/kinematics.ts": 13,
   "src/engine/load.ts": 1,

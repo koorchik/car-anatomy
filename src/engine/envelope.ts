@@ -9,7 +9,7 @@
 // pan from systems/sump.ts as the oil model does, so the audio thread never imports it.
 
 import { panShape } from '../systems/sump.ts';
-import { DEG, type Engine } from './kinematics.ts';
+import { blockCamMm, DEG, type Engine } from './kinematics.ts';
 import { systemsOf, type SystemsSpec } from './systems-spec.ts';
 
 export type Vec3 = readonly [number, number, number];
@@ -69,15 +69,6 @@ function bankTopMm(engine: Engine): number {
   const cover = (valvetrain === 'dohc' ? COVER_BORES.dohc : COVER_BORES.other) * b;
   const coils = fuel !== 'diesel' && (systems?.ignition ?? 'coil-on-plug') === 'coil-on-plug' ? COIL_BORES * b : 0;
   return engine.deck + head + cover + coils;
-}
-
-/** A pushrod engine's block cam, mm (piston-engine.ts): over the crank in a vee or a flat engine, beside it in a row. */
-function blockCamMm(engine: Engine): { x: number; y: number } | null {
-  if (engine.spec.valvetrain !== 'ohv') return null;
-  const b = engine.spec.bore;
-  if (engine.banks.length !== 2) return { x: -0.78 * b, y: engine.r + 0.42 * b };
-  const flat = Math.abs(engine.banks[0]!.alpha - engine.banks[1]!.alpha) > 150;
-  return { x: 0, y: engine.r + (flat ? 0.55 : 0.85) * b };
 }
 
 /** Collects points into a box, millimetres. */

@@ -250,6 +250,18 @@ function buildRotary(spec: EngineSpec, layout: Extract<LayoutDef, { kind: 'wanke
   };
 }
 
+/**
+ * A pushrod engine's block cam, mm, as the 3D model draws it: over the crank in a vee or a flat engine, beside it in a
+ * row. Null with the cams in the heads. @source engines/block-cam
+ */
+export function blockCamMm(engine: Engine): { x: number; y: number } | null {
+  if (engine.spec.valvetrain !== 'ohv') return null;
+  const b = engine.spec.bore;
+  if (engine.banks.length !== 2) return { x: -0.78 * b, y: engine.r + 0.42 * b };
+  const flat = Math.abs(engine.banks[0]!.alpha - engine.banks[1]!.alpha) > 150;
+  return { x: 0, y: engine.r + (flat ? 0.55 : 0.85) * b };
+}
+
 export function buildEngine(spec: EngineSpec): Engine {
   if (spec.layout.kind === 'wankel') return buildRotary(spec, spec.layout);
   const count = spec.firingOrder.length;
