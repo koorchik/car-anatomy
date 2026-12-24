@@ -70,6 +70,11 @@ describe('a tint', () => {
     const many = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 3);
     const tint = new HighlightOverlay([{ mesh }, { mesh: many, instances: [1] }], '#fff');
     expect([isTinted(mesh), isTinted(mesh, undefined, tint), isTinted(many, 1), isTinted(many, 2)]).toEqual([true, false, true, false]);
+    // Not drawn at no strength: a brake disc still cold is not lit.
+    tint.setStrength(0);
+    expect(isTinted(mesh)).toBe(false);
+    tint.setStrength(0.4);
+    expect(isTinted(mesh)).toBe(true);
     tint.dispose();
     expect([isTinted(mesh), isTinted(many, 1)]).toEqual([false, false]);
   });

@@ -25,6 +25,8 @@ export class HighlightOverlay {
   /** The meshes tinted, each with its instances where only some of them are. */
   private readonly on = new Map<THREE.Object3D, ReadonlySet<number> | null>();
   private readonly material: THREE.MeshBasicMaterial;
+  /** Drawn at all: a tint at no strength (a brake disc still cold) lights nothing. */
+  private shown = true;
 
   /** `parts` is the mesh to tint and, for an instanced mesh, which of its instances. */
   constructor(parts: ReadonlyArray<{ mesh: THREE.Mesh; instances?: readonly number[] }>, color: THREE.ColorRepresentation) {
@@ -67,8 +69,9 @@ export class HighlightOverlay {
     }
   }
 
-  /** Whether it tints the mesh, or the instance of it. */
+  /** Whether it tints the mesh, or the instance of it, now. */
   covers(mesh: THREE.Object3D, instance?: number): boolean {
+    if (!this.shown) return false;
     const instances = this.on.get(mesh);
     return instances === null || (instances !== undefined && instance !== undefined && instances.has(instance));
   }
@@ -76,7 +79,8 @@ export class HighlightOverlay {
   /** The tint as strong as `share` of its full look; at 0 it is not drawn. */
   setStrength(share: number): void {
     this.material.opacity = OPACITY * share;
-    for (const child of this.children) child.visible = share > 0;
+    this.shown = share > 0;
+    for (const child of this.children) child.visible = this.shown;
   }
 
   /** Takes the tint off and frees what it made (the shared geometry stays its mesh's). */
