@@ -51,6 +51,8 @@ const PHONE = 860;
 /** The least window for both side panels beside the car, px, as on the comparison. */
 const BOTH_PANELS = 1200;
 const LOW_PX = 820;
+/** What a low window keeps clear above the dash, px. */
+const LOW_TOOLS_PX = 108;
 /** A run is asked for once the slider has rested this long, and the address follows a little later. */
 const ASK_MS = 150;
 const ADDRESS_MS = 300;
@@ -175,7 +177,10 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   layout({ width, height, small }: Viewport): PanelSizes {
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: dashHeight(height <= LOW_PX ? 168 : 212, small), rightLabel: t('Про кола на час') };
+    const low = height <= LOW_PX;
+    const dash = dashHeight(low ? 168 : 212, small);
+    // In a low window the tool row takes two lines and would lie over the nearest wheel: the car is framed above it.
+    return { right: 380, left: 320, dash, ...(low && !small ? { cover: { bottom: dash + LOW_TOOLS_PX } } : {}), rightLabel: t('Про кола на час') };
   }
 
   laidOut(): void {
