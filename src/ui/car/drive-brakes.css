@@ -2,7 +2,7 @@
 
 body.section-car .dash > .brake-col {
   flex: 0 0 212px;
-  gap: 6px;
+  gap: 4px;
   justify-content: flex-start;
 }
 
@@ -101,13 +101,12 @@ body.section-car .dash > .brake-col[hidden] {
   stroke-opacity: 0.35;
 }
 
-.esp-switch.off .esp-lamp,
-.esp-switch.works .esp-lamp {
+:is(.esp-switch, .esp-tell):is(.off, .works) .esp-lamp {
   stroke: var(--warn);
   stroke-opacity: 1;
 }
 
-.esp-switch.works .esp-lamp {
+:is(.esp-switch, .esp-tell).works .esp-lamp {
   animation: esp-blink 0.4s steps(1) infinite;
 }
 
@@ -118,8 +117,27 @@ body.section-car .dash > .brake-col[hidden] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .esp-switch.works .esp-lamp {
+  :is(.esp-switch, .esp-tell).works .esp-lamp {
     animation: none;
+  }
+}
+
+/* The lamp again in a phone's first column, for the switch is past the edge there: only while it has something to say. */
+.esp-tell {
+  display: none;
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .action-col:has(> .esp-tell) {
+    position: relative;
+  }
+
+  .esp-tell:is(.off, .works):not([hidden]) {
+    position: absolute;
+    right: var(--s-2);
+    bottom: var(--s-1);
+    display: block;
+    line-height: 0;
   }
 }
 

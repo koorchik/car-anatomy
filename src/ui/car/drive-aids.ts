@@ -20,7 +20,11 @@ export type AidsOf = 'has' | 'none';
 const wheelName = (w: number): string => [t('переднє ліве'), t('переднє праве'), t('заднє ліве'), t('заднє праве')][w]!;
 
 /** Whether the lamp blinks. */
-export const works = ({ braked, cut }: AidsFrame): boolean => Math.min(cut, ...braked) < LAMP_S;
+export function works({ on, braked, cut }: AidsFrame): boolean {
+  let since: number = cut;
+  for (let w = 0; w < WHEELS; w++) since = Math.min(since, braked[w]!);
+  return on && since < LAMP_S;
+}
 
 /** The line under the switch. Pure, so the test reads every state of it. */
 export function aidsText(a: AidsFrame): string {
@@ -43,6 +47,8 @@ const LAMP = `<svg class="esp-lamp" viewBox="0 0 24 20" aria-hidden="true"><path
 export class DriveAids {
   readonly button: HTMLButtonElement;
   readonly line: HTMLElement;
+  /** The lamp alone, for a phone's first screen of the dash: this column is past its edge there. */
+  readonly lamp: HTMLElement;
   private readonly drive: () => Drive | null;
   private on = true;
   private has = false;
@@ -63,6 +69,10 @@ export class DriveAids {
     });
     this.line = document.createElement('p');
     this.line.className = 'brake-line';
+    this.lamp = document.createElement('span');
+    this.lamp.className = 'esp-tell';
+    this.lamp.setAttribute('aria-hidden', 'true');
+    this.lamp.innerHTML = LAMP;
   }
 
   /** The car on the road; null puts everything away. `ready`: a ready car and not a build with brakes of its own. */
@@ -71,7 +81,8 @@ export class DriveAids {
     this.has = of === 'has';
     this.lights = this.has && model ? new WheelLights(model.chassisModel) : null;
     this.button.hidden = !this.has;
-    this.button.classList.remove('works');
+    this.lamp.hidden = !this.has;
+    this.light(false);
     this.write(of === 'none' ? (ready ? t('ESP на цьому авто не було') : t('У цих гальмах ESP немає')) : '');
     this.resend();
   }
@@ -80,15 +91,21 @@ export class DriveAids {
   resend(): void {
     this.button.setAttribute('aria-pressed', String(this.on));
     this.button.classList.toggle('off', !this.on);
+    this.lamp.classList.toggle('off', !this.on);
     if (this.has) this.drive()?.loadCommand({ kind: 'vehicle', action: 'esp', on: this.on });
   }
 
   /** Every frame: the lamp and the wheels, with `spare` draws left for their light. */
   frame(a: AidsFrame | undefined, spare: number): void {
     if (!a || !this.has) return;
-    this.button.classList.toggle('works', works(a));
+    this.light(works(a));
     for (let w = 0; w < WHEELS; w++) this.lit[w] = a.braked[w]! < WHEEL_S;
     this.lights?.show(this.lit, spare);
+  }
+
+  private light(on: boolean): void {
+    this.button.classList.toggle('works', on);
+    this.lamp.classList.toggle('works', on);
   }
 
   /** The line, as often as the column's figures are drawn. */

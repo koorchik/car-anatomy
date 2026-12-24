@@ -34,6 +34,8 @@ describe('the line and the lamp', () => {
     expect([1, 3, 7].map((count) => aidsText(frame({ count, cut: 5 as S })))).toEqual(['ESP спрацювала 1 раз', 'ESP спрацювала 3 рази', 'ESP спрацювала 7 разів']);
     expect(works(frame({ count: 2, cut: 5 as S }))).toBe(false);
     expect(works(frame({}, RR))).toBe(true);
+    // Switched off, it stands still at once, whatever they did a moment ago.
+    expect(works(frame({ on: false }, RR))).toBe(false);
   });
 });
 

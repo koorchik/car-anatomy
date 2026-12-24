@@ -365,6 +365,7 @@ export class DriveMode {
     this.gauges = fromHtml(gaugesHtml());
     this.oilCard.el.append(this.gauges);
     this.brakes = new DriveBrakes(ctx, () => this.engineDrive);
+    this.carDash.columns[0]!.append(this.brakes.aids.lamp);
     this.tyres = new DriveTyres(ctx, () => this.engineDrive, () => void this.retyre(), () => this.drawTyres());
     this.offerCard = ctx.status.card('drive-offer');
     this.offerCard.set({ text: t('Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.'), tone: 'warn' });

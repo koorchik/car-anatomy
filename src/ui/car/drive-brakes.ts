@@ -97,7 +97,7 @@ export class DriveBrakes {
   private readonly drive: () => Drive | null;
   private readonly card: StatusCard;
   /** The stability and the traction control, in this column too. */
-  private readonly aids: DriveAids;
+  readonly aids: DriveAids;
   /** What the card holds under its title: its words and the way to the scene. */
   private readonly cardBody: HTMLElement;
   private readonly parts = new Map<string, HTMLElement>();
