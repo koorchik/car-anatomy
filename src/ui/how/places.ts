@@ -99,15 +99,6 @@ export function partsOf(model: CarAssembly, { keys, pick }: PlaceParts): Array<{
   return found.filter(({ at }) => (pick === 'left' ? at.x > 0 : pick === 'front' ? ahead - at.z < SAME_CYLINDER : true));
 }
 
-/** The keys of all that is lit on the car now. */
-export function litKeys(model: CarAssembly): Set<string> {
-  const keys = new Set<string>();
-  model.group.traverse((o) => {
-    if (typeof o.userData.part === 'string' && model.standing(o)?.lit) keys.add(o.userData.part);
-  });
-  return keys;
-}
-
 /** The bounds of a place of the car, in the scene. */
 export function placeBox(model: CarAssembly, place: HowPlace): THREE.Box3 {
   return partsOf(model, PLACES[place]).reduce((box, f) => box.union(f.box), new THREE.Box3());

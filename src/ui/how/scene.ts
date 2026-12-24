@@ -16,8 +16,6 @@
 
 import type * as THREE from 'three';
 import { CAR_BANDS, CarAssembly, carFrame, carInputs, type CarFrame } from '../../scene/car/assembly.ts';
-import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
-import { registerParts } from '../../scene/parts-registry.ts';
 import { ClutchDisc } from '../../scene/car/clutch-disc.ts';
 import type { LiftRig } from '../../scene/car/lift-model.ts';
 import { PushArrow } from '../../scene/car/push-arrow.ts';
@@ -30,13 +28,11 @@ import type { SectionContext } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { RAD_PER_DEG, radToDeg, RPM_PER_RAD_S, type Degrees, type Radians, type Rpm } from '../../shared/units.ts';
 import { LIFT } from '../../vehicle/lift.ts';
-import { partCards, systemCards } from '../car/cards.ts';
-import { bringModelParts } from '../car/model-parts.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import type { LiftDrive, TurnedAngles } from '../car/lift-drive.ts';
 import { discRpm, drives, gasPush, isLive, Pace, type HowLive, type LiveReading, type PushShape } from './live.ts';
 import { HOW_PARTS } from './part-words.ts';
-import { FIRE_ROOM, litKeys, shaftEnd, stepBox, showStep } from './places.ts';
+import { FIRE_ROOM, shaftEnd, stepBox, showStep } from './places.ts';
 import type { HowFire } from './fire.ts';
 import type { HowRoad } from './road.ts';
 import { isRoadStep, type RoadChoice } from './road-steps.ts';
@@ -103,8 +99,6 @@ export class HowScene {
   /** Another car in its place on the last step, and which one the visitor has asked for last. */
   private guest: Guest | null = null;
   private asked = 0;
-  /** The words for the parts of each car shown, worked out once. */
-  private readonly partWords = new WeakMap<CarAssembly, ReturnType<typeof partCards>>();
   /** The angles of the picture, whoever turns it. */
   private readonly turned: TurnedAngles;
   private readonly delta: number[];
@@ -154,9 +148,6 @@ export class HowScene {
   constructor(ctx: SectionContext, live: HowLive) {
     this.ctx = ctx;
     this.live = live;
-    registerParts(BODY_PARTS);
-    registerParts(CAR_PARTS);
-    bringModelParts();
     this.model = new CarAssembly(carInputs(HOW_CAR));
     this.neutral = poseAt(this.model.gearboxModel.box, 'N', 0);
     this.turned = { theta: 0, wheels: new Float64Array(4), angles: this.neutral.angles };
@@ -219,20 +210,6 @@ export class HowScene {
     this.exchange(guest);
     this.lightUp(this.step!);
     return true;
-  }
-
-  /**
-   * What the parts answer a click with: the ones the route speaks of in its own words (part-words.ts), what else is lit or
-   * in the system in focus with its own card, the rest with their system's, in the overview's words for the car shown. The
-   * 911's coolers lie over its engine, not at a radiator in the nose. A part of lightUp: another view and another screen
-   * lay the light on again, and what is lit may differ.
-   */
-  private nameParts(focus: HowStep['system']): void {
-    const { shown } = this;
-    let cards = this.partWords.get(shown);
-    if (!cards) this.partWords.set(shown, (cards = partCards(systemCards(shown.car, shown))));
-    shown.setCards(cards, focus, litKeys(shown));
-    Object.assign(shown.parts, HOW_PARTS);
   }
 
   /** Changes the car on the stage: a guest in, or (null) the route's own back. The one that leaves is freed, unless it is the route's. */
@@ -501,7 +478,8 @@ export class HowScene {
     this.arrow.show(inside && this.ctx.view.mode !== 'solid');
     this.clutch.group.visible = step.id === 'clutch';
     this.standOnRoad();
-    this.nameParts(step.system);
+    // Every part answers a tap in the route's own words (part-words.ts); the overview's follow its focus.
+    Object.assign(this.shown.parts, HOW_PARTS);
   }
 
   /** The car as a step has it; gives back the step's light. */
