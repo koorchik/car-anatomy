@@ -111,7 +111,7 @@ function carCell(chain: Chain, car = chain.car): Cell {
 }
 
 const ONLY_WORDS: Readonly<Record<OnlyWhere, () => string>> = {
-  inWater: () => t('Без води протектор у цій моделі нічого не міняє.'),
+  inWater: () => t('На мокрій дорозі без калюж протектор у моделі нічого не міняє.'),
   afloat: () => t('Шини вже спливли, тож тримати нічим.'),
   noLaw: () => t('Тут модель такого зв’язку не знає.'),
   little: () => t('Тут ця зміна майже нічого не дає.'),

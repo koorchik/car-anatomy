@@ -337,6 +337,7 @@ export class CarSection implements Section {
     if (drive && this.drive?.on) {
       this.drive.setRoad(this.driveRoad);
       this.drive.tyres.follow(route.query);
+      this.drive.readSurface(route.query);
     }
     if (lap) this.openLap(route);
     this.publishTitle();
@@ -391,6 +392,7 @@ export class CarSection implements Section {
       };
       // The tyres the address asks for; what it says nothing of stays as the visitor has it.
       drive.tyres.read(this.ctx.router.current.query);
+      drive.readSurface(this.ctx.router.current.query);
       let built: DriveBuild;
       try {
         built = await m.prepareDrive(m.choiceBuild(choice), drive.tyres.state);

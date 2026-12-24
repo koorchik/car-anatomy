@@ -12,6 +12,8 @@
 | MIT-15, MIT-16 | Той самий курс, лекції 15 і 16 (дизель, розпил, затримка займання) | <https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/583ccfe7bc14d0c18bb75efcf0ab2f05_MIT2_61S17_lec15.pdf>, <https://ocw.mit.edu/courses/2-61-internal-combustion-engines-spring-2017/1f6c5374f82f59c50c7f50a8eb5d6b82_MIT2_61S17_lec16.pdf> |
 | Conway | G. T. Conway, дисертація, University of Leeds, 2013: виміряні тиски атмосферного Jaguar AJ133 5.0 V8 і наддувного UB100, модель LUSIE | <https://etheses.whiterose.ac.uk/id/eprint/5320/1/Graham_Thomas_Conway_PhD_2013.pdf> |
 | Polito | Дисертація Politecnico di Torino: виміряні тиски й швидкість згоряння дизеля F1A 2,3 л | <https://webthesis.biblio.polito.it/11306/1/tesi.pdf> |
+| Polito-F1C | Дисертація Politecnico di Torino (G. Šamelis): тиски, впорскування й тепловиділення дизеля F1C 3,0 л на 2000 об/хв | <https://webthesis.biblio.polito.it/11974/1/tesi.pdf> |
+| Laguitton | O. Laguitton, дисертація, University of Brighton, 2005: одноциліндровий дизель 0,5 л, повне навантаження на 1000, 2000 і 4000 об/хв | <https://www.brighton.ac.uk/_pdf/research/cae/laguitton-phd-thesis-uncorrected.pdf> |
 | MECCA | Žák та ін., тепловіддача в циліндрі, CTU Prague: сталі Woschni | <https://ojs.cvut.cz/ojs/index.php/MECCA/article/view/7571/6039> |
 | Sandia | Dernotte та ін., SAND2015: Woschni на бензиновому одноциліндровому двигуні | <https://www.osti.gov/pages/servlets/purl/1237374> |
 | Патенти MBT | US 4867123 і 7290442: керування запалюванням за тиском, CA50 8–10° і пік близько 15° | <https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4867123>, <https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7290442> |

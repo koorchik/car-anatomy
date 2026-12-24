@@ -17,7 +17,7 @@ import { Chart } from '../widgets/line-chart.ts';
 import { pastCurves, PatchCurves, ticks } from './patch-curves.ts';
 import { PrintView } from './patch-draw.ts';
 import { FIGURES, patchAboutHtml, patchDashHtml, patchFiguresHtml, patchSetupHtml, type FigureRow } from './patch-markup.ts';
-import { asMade, factoryPrint, FORCE_CAMBER_MAX, loadCurves, loadCurvesKey, measuredTo, patchShares, readPatch, SWEPT_LOADS, type LoadCurves, type Reading } from './patch-reading.ts';
+import { asMade, factoryPrint, FORCE_CAMBER_MAX, loadCurves, loadCurvesKey, measuredTo, patchShares, readPatch, standingLoad, SWEPT_LOADS, type LoadCurves, type Reading } from './patch-reading.ts';
 import { DEFAULT_SETTINGS, LOAD, type WheelSettings } from './state-code.ts';
 import type { CompareState } from './state.ts';
 import type { TypeHost, TypeScene } from './type-scene.ts';
@@ -271,7 +271,7 @@ export class PatchScene implements TypeScene {
       if (note !== undefined) box.querySelector('.ty-note')!.textContent = note;
     };
     const { load, camber, slip, along } = { ...state, load: reading.load };
-    wheel('load', Math.round(load / LOAD.step) * LOAD.step, t('{n} кН', { n: kilonewtons(load) }), load <= measuredTo(reading) ? t('Це вага {kg} кг.', { kg: num(load / G) }) : t('Криві моделі для цієї шини дійсні лише до {n} кН: далі тертя тримаємо сталим, а насправді воно падало б.', { n: kilonewtons(measuredTo(reading)) }));
+    wheel('load', Math.round(load / LOAD.step) * LOAD.step, t('{n} кН', { n: kilonewtons(load) }), load <= measuredTo(reading) ? t('Це вага {kg} кг. Коли це авто стоїть, на колесі {own} кН.', { kg: num(load / G), own: kilonewtons(standingLoad(state)) }) : t('Криві моделі для цієї шини дійсні лише до {n} кН: далі тертя тримаємо сталим, а насправді воно падало б.', { n: kilonewtons(measuredTo(reading)) }));
     wheel('camber', camber, `${signed(camber, 1)}°`, pastCurves(camber)
       ? t('Сили рахуємо для {n}°: далі криві моделі втрачають фізичну форму.', { n: signed(FORCE_CAMBER_MAX, 1) })
       : camber < 0 ? t('Верх нахилено до авто.') : camber > 0 ? t('Верх нахилено від авто.') : t('Колесо стоїть рівно.'));

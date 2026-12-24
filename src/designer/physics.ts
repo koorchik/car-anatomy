@@ -79,17 +79,11 @@ export const valveExhaustK = (egtC: number, intakeK: number): number => {
 /** Hotter gas earlier in the stroke gives the walls more heat, later ignition less, per degree [fitted to the exhaust of the cylinder model: 130 to 190 K hotter at 20° late]. @source engines/wall-heat */
 const SPARK_WALL = 0.012;
 /**
- * Direct injection cools the charge in the cylinder. What it adds to the air trapped, K: of the coolness of the end gas,
- * DIRECT_COOLER, the vapour takes a part back, for it needs room among the air.
+ * Direct injection cools the charge in the cylinder (FuelData.directCooling), as the page of the cylinder does too. Of that
+ * coolness of the end gas so much brings more air in: the rest comes when the intake is nearly shut, or is the walls'.
  * @source engines/charge-warming
  */
-const DIRECT_DENSER = 8;
-/**
- * And to the coolness of the end gas, K: by so much hotter could the air of an engine measured with both injections be, on
- * petrol, to knock at the same point. About a unit of compression, as makers use it. The cylinder's page cools by it too.
- * @source combustion/direct-cooling
- */
-export const DIRECT_COOLER = 14;
+const DIRECT_DENSER = 8 / 14;
 /** The heat capacity of the vapour holds back the heating of a rich charge as it is squeezed: exponent per unit of fuel over λ 1 [from tables of petrol vapour]. @source engines/charge-warming */
 const VAPOUR_HEATING = 0.036;
 /** What the valves, the walls and the gas pushed about warm the fresh charge by until the intake closes, K [fitted to the cylinder model: 20 to 40]. @source engines/charge-warming */
@@ -717,14 +711,19 @@ export class Model {
     const rIvc = effectiveCompression(d, cam.events);
     // Fresh charge warmed by the walls, and by whatever exhaust stayed behind, as hot as it is at this speed.
     const { chargeCooling, diesel } = this.fuel;
-    const direct = d.directInjection && !diesel;
+    const direct = this.directCooling;
     // Fuel over what the density has counted: injected into the cylinder, or more of it in a rich mixture.
-    const cooler = (chargeCooling + (direct ? DIRECT_COOLER : 0)) / lambda - chargeCooling - (direct ? DIRECT_DENSER : 0);
+    const cooler = (chargeCooling + direct) / lambda - chargeCooling - DIRECT_DENSER * direct;
     const warm = tIm - cooler + WALL_WARMING;
     const tIvc = warm + residual * (tResidual - warm);
     const t = tIvc * rIvc ** (SQUEEZE - (diesel ? 0 : VAPOUR_HEATING * (1 / lambda - 1)));
     // The gas law for what is in the clearance now: the air, and what was left of the last cycle.
     return { p: ((rho * ve * (r - 1)) / Math.max(1 - residual, 0.2)) * R_AIR * t / 101325, t };
+  }
+
+  /** What fuel sprayed into the cylinder cools the end gas by, K; a diesel's comes too late to. */
+  private get directCooling(): number {
+    return this.d.directInjection ? this.fuel.directCooling : 0;
   }
 
   /** Time the flame takes across the chamber, ms. A rotor has two plugs along its chamber, so each flame has half the way. */
@@ -804,7 +803,7 @@ export class Model {
       const cooled = charger === 'none' ? T_ATM : t2 - coolerEffectiveness(d.intercooler, (pressureRatio * op.throttle * rpm) / ((1 + d.boostBar) * d.rpmLimit)) * (t2 - T_ATM);
       const icDrop = charger !== 'none' && d.intercooler > 0 ? 3000 * clamp(pressureRatio - 1, 0, 2) : 0;
       const pIm = Math.max(5e3, (P_ATM * pressureRatio - icDrop) * op.throttle);
-      const tIm = Math.max(240, cooled - fuel.chargeCooling - (d.directInjection && !fuel.diesel ? DIRECT_DENSER : 0));
+      const tIm = Math.max(240, cooled - fuel.chargeCooling - DIRECT_DENSER * this.directCooling);
       const sound = Math.sqrt(1.4 * R_AIR * tIm);
       const rho = pIm / (R_AIR * tIm);
       const z = this.machIndex(rpm, sound, cam);

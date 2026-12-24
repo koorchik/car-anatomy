@@ -12,8 +12,9 @@ import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
-import { pressureTable } from '../engine/pressure-table.ts';
+import { conditionsOf, tableSteps } from '../engine/pressure-table.ts';
 import { rippleTable } from '../engine/torque-ripple.ts';
+import { runAll } from '../shared/steps.ts';
 import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
@@ -25,18 +26,24 @@ const RPM = 30 / Math.PI;
 /** A map's own with the ripple: its table takes the cylinder model some tenths of a second. */
 const RIPPLED = new WeakMap<EngineTorqueMap, EngineTorqueMap>();
 
-/** The torque map with the engine's crank torque table: what a load that wants the ripple needs. */
-export function mapWithRipple(map: EngineTorqueMap, spec: EngineSpec): EngineTorqueMap {
+/** The torque map with the engine's crank torque table, cycle by cycle of the cylinder model. */
+export function* rippleSteps(map: EngineTorqueMap, spec: EngineSpec): Generator<void, EngineTorqueMap, void> {
   if (map.ripple) return map;
   let rippled = RIPPLED.get(map);
   if (!rippled) {
     const engine = buildEngine(spec);
-    const ripple = rippleTable(engine, massesOf(spec).reciprocatingKg, pressureTable(engine, { top: map.topPressureRatio }));
+    const ripple = rippleTable(engine, massesOf(spec).reciprocatingKg, yield* tableSteps(engine, conditionsOf(map)));
     rippled = ripple ? { ...map, ripple } : map;
     RIPPLED.set(map, rippled);
   }
   return rippled;
 }
+
+/** rippleSteps run to its end: what a load that wants the ripple needs. */
+export const mapWithRipple = (map: EngineTorqueMap, spec: EngineSpec): EngineTorqueMap => runAll(rippleSteps(map, spec));
+
+/** Whether mapWithRipple has its answer at once. */
+export const hasRipple = (map: EngineTorqueMap): boolean => map.ripple !== undefined || RIPPLED.has(map);
 
 /**
  * The damper's mode with the clutch up in neutral, √(k(1/J₁ + 1/J₂))/2π, Hz: the engine against the mass behind the
@@ -112,14 +119,17 @@ function angleSwing(ripple: number[], dt: number): number {
   return halfSwing(angles);
 }
 
+/** Steps of the car between two places where a page may stop. @source gearboxes/numerics */
+const PAUSE_AFTER = 40;
+
 /**
  * The car of `records` idling in neutral with the clutch up and `damper` between the crank and the gearbox. A dual-mass
  * flywheel's secondary comes on top of the engine's flywheel, as in the gearbox designer (docs/gearbox-model.md, the
  * primary mass).
  * @source gearboxes/flywheel-at-idle
  */
-export function idleTrace(records: CarDriveRecords, spec: EngineSpec, damper: DamperDef, o: IdleOptions = {}): IdleTrace {
-  const map = mapWithRipple(records.map, spec);
+export function* idleSteps(records: CarDriveRecords, spec: EngineSpec, damper: DamperDef, o: IdleOptions = {}): Generator<void, IdleTrace, void> {
+  const map = yield* rippleSteps(records.map, spec);
   const cd = carDriveOf({ ...records, map }, { damper });
   const loadSpec = { ...vehicleLoadSpec(cd), ripple: true };
   const load = new VehicleLoad(loadSpec);
@@ -130,7 +140,11 @@ export function idleTrace(records: CarDriveRecords, spec: EngineSpec, damper: Da
   const dt = Math.min(o.dt ?? 0.0005, loadSpec.maxStepS);
   const solver = load.vehicle.solver;
   const input = loadSpec.control.input;
-  for (let time = 0; time < (o.settleS ?? 4); time += dt) sim.step(dt);
+  let taken = 0;
+  for (let time = 0; time < (o.settleS ?? 4); time += dt) {
+    sim.step(dt);
+    if (++taken % PAUSE_AFTER === 0) yield;
+  }
 
   const rattle = load.rattle;
   if (rattle) {
@@ -149,6 +163,7 @@ export function idleTrace(records: CarDriveRecords, spec: EngineSpec, damper: Da
     t.push((i - Math.floor(perCycle / 2)) * dt);
     crank.push(sim.rpm);
     shaft.push(solver.memberSpeed(input) * RPM);
+    if (++taken % PAUSE_AFTER === 0) yield;
   }
   const crankRipple = withinCycle(crank, perCycle);
   const inputRipple = withinCycle(shaft, perCycle);
@@ -170,3 +185,6 @@ export function idleTrace(records: CarDriveRecords, spec: EngineSpec, damper: Da
     rattlePeak: rattle?.peak ?? 0,
   };
 }
+
+/** idleSteps run to its end. */
+export const idleTrace = (records: CarDriveRecords, spec: EngineSpec, damper: DamperDef, o: IdleOptions = {}): IdleTrace => runAll(idleSteps(records, spec, damper, o));

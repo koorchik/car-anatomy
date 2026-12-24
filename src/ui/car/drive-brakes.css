@@ -2,7 +2,7 @@
 
 body.section-car .dash > .brake-col {
   flex: 0 0 212px;
-  gap: 6px;
+  gap: 4px;
   justify-content: flex-start;
 }
 
@@ -68,6 +68,77 @@ body.section-car .dash > .brake-col[hidden] {
   padding: 3px 8px;
   font-size: 12.5px;
   white-space: nowrap;
+}
+
+.brake-switches {
+  display: flex;
+  gap: 6px;
+}
+
+.esp-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 3px 4px;
+}
+
+.esp-switch[hidden] {
+  display: none;
+}
+
+/* The lamp of the dash: dim while the unit only watches, blinking while it works, lit once it is switched off. */
+.esp-lamp {
+  width: 24px;
+  height: 18px;
+  padding: 1px 2px;
+  border-radius: var(--r-1);
+  background: var(--petrol-deep);
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 0.35;
+}
+
+:is(.esp-switch, .esp-tell):is(.off, .works) .esp-lamp {
+  stroke: var(--warn);
+  stroke-opacity: 1;
+}
+
+:is(.esp-switch, .esp-tell).works .esp-lamp {
+  animation: esp-blink 0.4s steps(1) infinite;
+}
+
+@keyframes esp-blink {
+  50% {
+    stroke-opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.esp-switch, .esp-tell).works .esp-lamp {
+    animation: none;
+  }
+}
+
+/* The lamp again in a phone's first column, for the switch is past the edge there: only while it has something to say. */
+.esp-tell {
+  display: none;
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .action-col:has(> .esp-tell) {
+    position: relative;
+  }
+
+  .esp-tell:is(.off, .works):not([hidden]) {
+    position: absolute;
+    right: var(--s-2);
+    bottom: var(--s-1);
+    display: block;
+    line-height: 0;
+  }
 }
 
 /* A warning comes in sight: on top of the drive's own cards, which fill a laptop's column. A phone's cards open upwards

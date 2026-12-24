@@ -66,10 +66,10 @@ describe('the chain of a change', () => {
   };
   const roads = { dry: DRY, 'a wet film': FILM, 'standing water': POOL, snow: { ...DRY, surface: 'snow' as const, temperature: Celsius(-5) } };
 
-  // Where a control does less, and why: the grooves have nothing to do without a puddle, and no law of the tread or of the
+  // Where a control does less, and why: on a wet road the grooves have nothing to do without a puddle, and no law of the tread or of the
   // temperature is for snow. Everywhere else it must move two cells.
   const only: Record<string, Partial<Record<keyof typeof roads, OnlyWhere>>> = {
-    tread: { dry: 'inWater', 'a wet film': 'inWater', snow: 'noLaw' },
+    tread: { 'a wet film': 'inWater', snow: 'noLaw' },
     temperature: { snow: 'noLaw' },
   };
 
@@ -116,7 +116,7 @@ describe('the chain of a change', () => {
   });
 
   it('works in water where the control does, and says so elsewhere', () => {
-    expect(chainOf(run(DRY), run(DRY, { tread: Millimetres(4) }))).toMatchObject({ only: 'inWater', car: { of: 'floats', puddle: true } });
+    expect(chainOf(run(FILM), run(FILM, { tread: Millimetres(4) }))).toMatchObject({ only: 'inWater', car: { of: 'floats', puddle: true } });
     expect(chainOf(run(POOL), run(POOL, { tread: Millimetres(4) }))).toMatchObject({ only: null, patch: { of: 'dry' }, car: { of: 'floats', puddle: false } });
     // Friction on snow does not follow the temperature: nothing measured was found.
     expect(chainOf(run(roads.snow), run({ ...roads.snow, temperature: Celsius(-15) }))).toMatchObject({ only: 'noLaw', outcomes: [] });

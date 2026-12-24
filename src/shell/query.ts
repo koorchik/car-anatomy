@@ -46,7 +46,7 @@ const ROWS = [
   { key: 'l', sections: ['engines'], meaning: 'systems layers and the arrows of the inertia forces (forces) shown, comma-separated' },
   { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code; what the four lanes of the stopping distance share' },
   { key: 'c', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'car of the comparison of drives or of tyres, or the cars in the lanes of the stopping distance' },
-  { key: 'g', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'road under the comparison of drives, under the tyres, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], tyres: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice', 'gravel'] } },
+  { key: 'g', sections: ['drivetrains', 'tyres', 'brakes', 'car'], meaning: "road under the comparison of drives, under the tyres, under the brakes, or under a car's drive", values: { car: ['dry', 'wet', 'snow', 'ice'], drivetrains: ['dry', 'wet', 'snow', 'ice'], tyres: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice', 'gravel'] } },
   { key: 'road', sections: ['car'], meaning: 'road of the drive: the lap, where it is not the straight', values: { car: ['lap'] } },
   { key: 'v', sections: ['gearboxes'], meaning: "the differential page's stand of the propshaft", values: { gearboxes: ['cardan'] } },
   { key: 'x', sections: ['tyres'], meaning: 'what differs between the five cars of the comparison of tyres', values: { tyres: ['type', 'width', 'pressure', 'tread'] } },

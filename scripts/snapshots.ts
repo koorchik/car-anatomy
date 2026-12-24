@@ -146,7 +146,14 @@ function sourceFor(options: Options): Source {
 
 async function buildSite(root: string, outDir: string): Promise<void> {
   const { build } = await import('vite');
-  await build({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'warn', build: { outDir, emptyOutDir: true } });
+  // As `npm run build` does it, from the site's own folder: the plugin that weighs the chunks names their modules from there.
+  const back = process.cwd();
+  process.chdir(root);
+  try {
+    await build({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'warn', build: { outDir, emptyOutDir: true } });
+  } finally {
+    process.chdir(back);
+  }
 }
 
 const TYPES: Record<string, string> = {

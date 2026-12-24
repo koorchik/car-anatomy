@@ -51,7 +51,7 @@ const LOW_PX = 820;
 const AFTER_S = Seconds(0.4);
 /** The address follows a slider only once it rests: a browser takes a hundred addresses in half a minute. */
 const ADDRESS_MS = 300;
-/** What the page pours on a road without puddles when the pressure or the tread is to differ: they show in water alone. */
+/** What the page pours on a road without puddles when the pressure or the tread is to differ: they show there most. */
 const POURED = PUDDLE;
 
 export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoStage<CompareState> {

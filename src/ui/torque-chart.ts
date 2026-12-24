@@ -3,7 +3,9 @@
 
 import { engineDesign, engineFacts } from '../data/engines.ts';
 import { FUELS } from '../designer/fuels.ts';
+import { catalogueTorqueMap } from '../designer/torque-map.ts';
 import { torqueCurve } from '../engine/cycle-torque.ts';
+import { conditionsOf } from '../engine/pressure-table.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import { t } from '../i18n/t.ts';
 import type { JoulesPerKg } from '../shared/units.ts';
@@ -20,6 +22,7 @@ function fullLoadCurve(engine: Engine): number[] {
     const facts = engineFacts(id);
     const petrol = design && !FUELS[design.fuel].diesel ? FUELS[design.fuel] : null;
     curve = torqueCurve(engine, {
+      ...conditionsOf(catalogueTorqueMap(engine.spec)),
       nm: facts?.torqueNm,
       rpm: facts?.torqueRpm,
       lambda: design?.lambda,
