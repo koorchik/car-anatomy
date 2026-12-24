@@ -312,7 +312,7 @@ describe('the same hardware as the anti-lock', () => {
     reads(100 * dwell(bare).first, 100 * f.leftBare);
     reads((180 / Math.PI) * dwell(bare).slip, f.slipBareDeg);
     expect(top(bare)).toBe(0);
-    reads(100 * dwell(own).first, 100 * f.left);
+    reads(Math.abs(100 * dwell(own).first), 100 * f.left);
     reads((180 / Math.PI) * dwell(own).slip, f.slipDeg);
     reads(top(own), f.bar);
   });

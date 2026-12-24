@@ -294,7 +294,8 @@ describe('the player', () => {
     await Promise.resolve();
     await Promise.resolve();
     player.frame();
-    expect([at.shows, at.mode, open.left, player.playing]).toEqual([7, 'real', false, true]);
+    // The panels are the shell's to close and to give back (src/shell/demo-room.ts).
+    expect([at.shows, at.mode, open.left, player.playing]).toEqual([7, 'real', true, true]);
     demos.open(null);
     expect([at.shows, at.mode, at.factor, open.left, player.playing]).toEqual([1, 'slowdown', 0.25, true, false]);
   });

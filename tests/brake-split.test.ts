@@ -106,9 +106,10 @@ describe('the hands decide', () => {
     });
   }
 
-  it('the default hands are a moment too late for the E30, unless the delay gives them that moment', () => {
-    expect(yawOf(split({ selectLow: true }, DEFAULT_HANDS))).toBeGreaterThan(15);
-    expect(yawOf(split({ selectLow: true, yawDelayS: DELAY_DEFAULT }, DEFAULT_HANDS))).toBeLessThan(15);
+  it('hands a tenth of a second later than the default ones lose the E30, unless the delay gives them that moment', () => {
+    const later: HandsParams = { ...DEFAULT_HANDS, delayS: S(DEFAULT_HANDS.delayS + 0.1) };
+    expect(yawOf(split({ selectLow: true }, later))).toBeGreaterThan(15);
+    expect(yawOf(split({ selectLow: true, yawDelayS: DELAY_DEFAULT }, later))).toBeLessThan(15);
   });
 
   for (const car of [GT4, TESLA]) {

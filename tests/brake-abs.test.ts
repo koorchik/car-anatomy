@@ -234,7 +234,7 @@ describe('the anti-lock', () => {
       const types = (['winter', 'touring', 'street', 'track200', 'semi'] as const).map((tyre) => stop({ car, tyre, fromKmh: 100 }).result.brakingM);
       for (let i = 1; i < types.length; i++) expect(types[i]!, car).toBeLessThan(types[i - 1]!);
       // Nearly as its μ: the rise of the pressure and the air are the rest.
-      expect(types[0]! / types[2]!).toBeCloseTo(1 / TYRE_MU.winter, 1);
+      expect(types[0]! / types[2]!).toBeCloseTo(TYRE_MU.street / TYRE_MU.winter, 1);
     }
   }, 60_000);
 

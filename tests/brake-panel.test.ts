@@ -39,6 +39,7 @@ import { PressScene } from '../src/ui/brakes/press-scene.ts';
 import { factoryPress, writeFaults } from '../src/ui/brakes/press-setup.ts';
 import { Rebuild } from '../src/ui/brakes/rebuild.ts';
 import { RegenScene } from '../src/ui/brakes/regen-scene.ts';
+import { footN } from '../src/ui/brakes/regen-figures.ts';
 import { factoryRegen, regenRequest } from '../src/ui/brakes/regen-setup.ts';
 import { scenesHere } from '../src/ui/brakes/section.ts';
 import { ServoScene } from '../src/ui/brakes/servo-scene.ts';
@@ -92,7 +93,11 @@ const FIGURES: Readonly<Record<BrakeSceneId, (p: Page, d: BrakeDesign) => unknow
     const { now, pushN, hold } = servoResult(servoRig(brakes, other), setup, car, 0.9, radii.rear);
     return [now, pushN, hold];
   },
-  regen: ({ page }, brakes) => blendRunOf({ ...regenRequest({ ...factoryRegen(page.car), brakes, scheme: brakes.booster === 'by-wire' ? 'by-wire' : 'accelerator' }), fromKmh: Kmh(60) }).finish().result,
+  regen: ({ page }, brakes) => {
+    const record = blendRunOf({ ...regenRequest({ ...factoryRegen(page.car), brakes, scheme: brakes.booster === 'by-wire' ? 'by-wire' : 'accelerator' }), fromKmh: Kmh(60) }).finish();
+    // A booster of another strength leaves the stop as it is and changes the foot.
+    return [record.result, footN(record)];
+  },
   esp: ({ page, body }, brakes) => {
     const run = espSceneRunOf(espRequest({ ...espFactory(page.id, page.car, page.balance?.tyre ?? body.tyre.id), brakes }));
     while (!run.advance(1000));
