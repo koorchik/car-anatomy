@@ -602,8 +602,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
   },
   'semi-trailing/porsche-944': {
     sources: [
-      'https://static.nhtsa.gov/odi/tsbs/2021/MC-10199874-0001.pdf',
       'https://newsroom.porsche.com/dam/jcr:6d881b1d-040a-416e-b48e-4dd7ab061e65/Datenblatt%20Porsche%20944%20Coup%C3%A9_%231244.pdf',
+      'https://static.nhtsa.gov/odi/tsbs/2021/MC-10199874-0001.pdf',
     ],
     secondary: [
       'https://www.auto-motor-und-sport.de/oldtimer/porsche-944-kaufberatung-kultivierter-transaxle-porsche/technische-daten/',
@@ -1056,8 +1056,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
   },
   'de-dion/smart-fortwo-451': {
     sources: [
-      'https://www.evilution.co.uk/wp-content/uploads/smartmanuals/brochures/2008fortwotech.pdf',
       'https://www.evilution.co.uk/wp-content/uploads/smartmanuals/brochures/2007fortwo451reverse.pdf',
+      'https://www.evilution.co.uk/wp-content/uploads/smartmanuals/brochures/2008fortwotech.pdf',
       'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v06300/v06334R001.pdf',
       'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
     ],
