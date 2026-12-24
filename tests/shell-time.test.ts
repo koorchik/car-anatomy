@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { TimeCapabilities, TimeMode } from '../src/shell/section.ts';
-import { beforeStartWords, clockLabel, factorLabel, modeWords, ShellTime, STILL_REASON, TIME_MODES, timeButtons } from '../src/shell/time.ts';
+import { beforeStartWords, clockLabel, factorChoice, factorLabel, modeWords, ShellTime, STILL_REASON, TIME_MODES, timeButtons } from '../src/shell/time.ts';
 
 /** A button of the segmented control, as much of it as the control touches. */
 interface FakeButton {
@@ -328,6 +328,7 @@ describe('ShellTime', () => {
 
   it('prints the factor and the clock of the slow-down', () => {
     expect([1 / 2, 1 / 4, 1 / 8, 0.05, 0.001].map(factorLabel)).toEqual(['удвічі повільніше', 'у 4 рази повільніше', 'у 8 разів повільніше', 'у 20 разів повільніше', 'у 1000 разів повільніше']);
+    expect([1 / 2, 1 / 4, 1 / 8, 0.01].map(factorChoice)).toEqual(['удвічі', 'в 4 рази', 'в 8 разів', 'в 100 разів']);
     expect(clockLabel(0.3124)).toBe('0,312 с');
   });
 });

@@ -10,8 +10,9 @@ import type { BrakePageId } from '../../data/brake-links.ts';
 import { t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY, ESP_COLOUR, SPLIT_TRACE } from '../../scene/palette.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
+import { SURFACE_IDS, SURFACE_MU } from '../../vehicle/surface.ts';
 import { OFF_DEG_S, tipped, type EspPlayback } from './esp-playback.ts';
-import { BEND_KMH, BEND_M, type EspEvent, type EspSetup } from './esp-setup.ts';
+import { BEND_KMH, BEND_M, ESP_RANGES, type EspEvent, type EspSetup } from './esp-setup.ts';
 import { num } from './words.ts';
 
 /** A wheel this much faster than the road plainly spins, km/h. */
@@ -32,7 +33,12 @@ export function espCard(play: EspPlayback, at: number, setup: EspSetup, spinKmh:
   const pressed = wheel >= 0 ? t('{wheel} колесо гальмує з тиском {n} бар, а педалі ніхто не торкається.', { wheel: wheelName(wheel), n: num(bar) }) : '';
   const first = pressed && pressed[0]!.toUpperCase() + pressed.slice(1);
   if (setup.espEvent === 'gas') {
-    if (wheel >= 0) return card('info', t('Гальмо тримає колесо, що буксує'), first, held ? t('Електроніка ще й притримує двигун.') : '');
+    if (wheel >= 0) {
+      const back = held ? t('Електроніка ще й притримує двигун.') : '';
+      // The unit brakes a wheel as hard as the drive's own control may, which does not always stop its spin.
+      if (spinKmh > SPINS_KMH) return card('info', t('Гальмо переводить тягу на друге колесо'), first, t('Колесо ще буксує, на {n} км/год швидше за дорогу, але впирається в гальмо, тож друге тягне сильніше.', { n: num(spinKmh) }), back);
+      return card('info', t('Гальмо тримає колесо, що буксує'), first, back);
+    }
     if (held) return card('info', t('Електроніка притримує потужність'), t('Педаль у підлозі, а колеса отримують лише стільки, скільки витримує дорога.'));
     if (spinKmh > SPINS_KMH) return card('warn', t('Колесо буксує'), t('Воно крутиться на {n} км/год швидше, ніж їде авто.', { n: num(spinKmh) }));
     return card('info', t('Газ у підлозі'), t('Ведучі колеса котяться майже без пробуксовки.'));
@@ -94,10 +100,17 @@ export function espCompare(now: EspPlayback, other: EspPlayback, setup: EspSetup
     return by > 0 ? t('За той самий час авто зараз проїхало на {n} м більше, ніж A.', { n: num(by) }) : t('За той самий час авто зараз проїхало на {n} м менше, ніж A.', { n: num(-by) });
   }
   if (setup.espEvent === 'moose') {
-    if (a === b) return a ? t('На цій швидкості між конусами проходять обидва авто. Спробуйте швидше.') : t('На цій швидкості не проходить жодне авто: ESP зчеплення не додає.');
+    if (a === b) {
+      if (a) return t('На цій швидкості між конусами проходять обидва авто. Спробуйте швидше.');
+      const neither = t('На цій швидкості не проходить жодне авто: ESP зчеплення не додає.');
+      return setup.mooseKmh > ESP_RANGES.mooseKmh.min ? `${neither} ${t('Спробуйте повільніше.')}` : neither;
+    }
     return a ? t('Авто зараз проходить між конусами, а A ні.') : t('A проходить між конусами, а авто зараз ні.');
   }
-  if (a === b) return a ? t('Обидва авто лишилися керованими. Спробуйте більший поворот керма або слизькішу дорогу.') : t('Не втрималося жодне авто.');
+  if (a === b) {
+    if (!a) return t('Не втрималося жодне авто.');
+    return SURFACE_IDS.some((id) => SURFACE_MU[id] < SURFACE_MU[setup.surface]) ? t('Обидва авто лишилися керованими. Спробуйте більший поворот керма або слизькішу дорогу.') : t('Обидва авто лишилися керованими. Спробуйте більший поворот керма.');
+  }
   return a ? t('Авто зараз лишилося керованим, а A ні.') : t('A лишилося керованим, а авто зараз ні.');
 }
 

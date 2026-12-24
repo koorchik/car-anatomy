@@ -237,9 +237,23 @@ describe('the moose test', { timeout: 60_000 }, () => {
     });
 
   it('begins at 30 km/h on snow, where 40 is too fast for a road car, and at the 40 of the suspension section on dry', () => {
-    const at = (surface: 'dry' | 'snow'): number => espMooseOf({ car: TESLA, tyre: 'street', surface, esp: true }).search.current.entryKmh;
-    expect([at('dry'), at('snow')]).toEqual([40, 30]);
+    const at = (surface: 'dry' | 'wet' | 'snow'): number => espMooseOf({ car: TESLA, tyre: 'street', surface, esp: true }).search.current.entryKmh;
+    expect([at('dry'), at('wet'), at('snow')]).toEqual([40, 30, 30]);
     expect(espMooseOf({ car: TESLA, tyre: 'street', surface: 'snow', esp: true }).finish().passKmh).toBeLessThan(40);
+  });
+
+  it('has a figure where the search used to give up at its first speed: winter tyres on wet, and slicks the driver weaves on at 30 km/h', () => {
+    expect(espMooseOf({ car: TESLA, tyre: 'winter', surface: 'wet', esp: false }).finish().passKmh).toBeGreaterThanOrEqual(30);
+    const slick = espMooseOf({ car: GT4, tyre: 'slick', surface: 'gravel', esp: true });
+    expect(slick.finish().passKmh).toBeGreaterThan(40);
+    expect(slick.unitOf(slick.search.lastPass!)).not.toBeNull();
+  });
+
+  it('still says that nobody passes on ice, not even at the first speed, after one more', () => {
+    const moose = espMooseOf({ car: GT4, tyre: 'semi', surface: 'ice', esp: true });
+    const { passKmh, failKmh } = moose.finish();
+    expect(moose.search.firstFail!.entryKmh).toBe(32);
+    expect([passKmh, failKmh]).toEqual([Number.NaN, 30]);
   });
 
   it('gains where the car spins: the GT4 on wet by more than 5 km/h', () => {

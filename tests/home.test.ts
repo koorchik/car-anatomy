@@ -16,7 +16,7 @@ import { homeHelpHtml } from '../src/home/home-top-bar.ts';
 import { homeHtml, sectionCardHtml } from '../src/home/home.ts';
 import type { SectionCatalogue } from '../src/shell/catalogue.ts';
 import { allLabel } from '../src/shell/catalogue-table.ts';
-import { modelsAbout } from '../src/shell/model-note.ts';
+import { modelsAbout } from '../src/shell/models-about.ts';
 import { UI_EN } from '../src/i18n/en/ui.ts';
 import { pageShown, SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { Router, type RouterWindow } from '../src/shell/router.ts';

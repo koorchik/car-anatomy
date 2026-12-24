@@ -21,13 +21,14 @@ import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { formatRoute, parseRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
 import { shoeOf, type Shoe } from '../../tyres/shoes.ts';
-import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
+import { type RoadSurfaceId } from '../../vehicle/surface.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { shoeName, shoeNote, tyresHref } from '../widgets/shoe.ts';
 import { AccelChart } from './accel-chart.ts';
 import { articleHtml } from './article.ts';
 import { compareModes } from './compare-modes.ts';
+import { compareChoice, compareHeading } from './first-text.ts';
 import { cgHeightNote, frontShareNote } from './figure-notes.ts';
 import { fourOrWinter, type FourOrWinter, type WinterRoad } from './four-or-winter.ts';
 import { fourOrWinterText } from './four-or-winter-text.ts';
@@ -38,11 +39,11 @@ import { dashHtml, raceHtml, resultsHtml, settingsHtml } from './markup.ts';
 import { layoutChips } from './layout-cars.ts';
 import { makerTimeText } from './maker-time.ts';
 import { layoutHref, layoutOpen } from './pages.ts';
-import { COMPARE_CARS, compareCarOf, raceOf, type Race } from './race.ts';
+import { COMPARE_CARS, raceOf, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
 import { layoutShort } from './short-names.ts';
 import { siteTimes } from './site-time.ts';
-import { brokenOff, deltaText, esc, laneName, limitWord, num, ownShortText, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
+import { brokenOff, deltaText, laneName, limitWord, num, ownShortText, pct, signedGap, splitLabel, TIE_S, weightPct } from './words.ts';
 import './lanes.css';
 import './drivetrains.css';
 
@@ -142,10 +143,7 @@ export class DrivetrainsSection implements Section {
     // shell's shared places is taken again after every leave(), not on the first enter alone.
     const arriving = !this.present;
     if (arriving) this.takePlaces();
-    const car = compareCarOf(route.query);
-    const asked = route.query.g as RoadSurfaceId | undefined;
-    const surface = asked !== undefined && ROAD_SURFACE_IDS.includes(asked) ? asked : 'dry';
-    const tyre = shoeOf(route.query.t);
+    const { car, surface, tyre } = compareChoice(route.query);
     if (car !== this.carId) {
       this.carId = car;
       this.change = { ...(surface === 'dry' ? {} : { surface }), ...(tyre === 'weather' ? {} : { tyre }) };
@@ -551,13 +549,12 @@ export class DrivetrainsSection implements Section {
   }
 
   private showTitle(): void {
-    const { record, setup } = this.race;
+    const { setup } = this.race;
     const layout = layoutOfCar(this.carId)!.id;
     this.figuresShown = this.wantsFigures();
-    const title = t('Передній, задній чи повний: хто рушить першим');
+    const heading = compareHeading({ car: this.carId, surface: setup.surface, tyre: this.tyre });
     this.ctx.title.set({
-      title,
-      sub: `${esc(record.name)} · ${esc(surfaceName(setup.surface).toLowerCase())}${this.tyre === 'weather' ? '' : ` · ${esc(t('шини: {name}', { name: shoeName(this.tyre).toLowerCase() }))}`}`,
+      ...heading,
       modes: compareModes('compare'),
       actions: [
         ...(this.figuresShown ? [{ key: 'dl-figures', label: leftLabel(), run: () => this.toggleFigures() }] : []),
@@ -566,7 +563,7 @@ export class DrivetrainsSection implements Section {
       ],
       walk: this.walk(),
     });
-    document.title = t('{title}. Анатомія авто', { title });
+    document.title = t('{title}. Анатомія авто', { title: heading.title });
   }
 
   /** ← → go through the cars raced here, on the same road and tyres; the catalogue's own items lead to the layouts' pages. */

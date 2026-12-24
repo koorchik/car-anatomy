@@ -75,8 +75,8 @@ export const CHART_SPEEDS: readonly KmPerH[] = Array.from({ length: (ROLLS.max -
 /** The dry share at each of CHART_SPEEDS for a tyre that floats up at `floats`. */
 export const dryCurve = (floats: MetresPerS): readonly number[] => CHART_SPEEDS.map((kmh) => dryShare(kmhToMps(kmh), floats));
 
-/** The tests that measured a speed of floating and name the depth of the water: they stand on the chart of every type. */
-export const CHART_TESTS: readonly FloatTest[] = TYRE_IDS.flatMap(floatTests);
+/** The tests that measured a speed of floating in a puddle as deep as the page's own: they stand on the chart of every type. */
+export const CHART_TESTS: readonly FloatTest[] = TYRE_IDS.flatMap(floatTests).filter(({ water }) => water === PUDDLE);
 
 // ---- «Get going»
 

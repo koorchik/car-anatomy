@@ -4,19 +4,19 @@
 // inactive with its own reason; every dash is one of the shared heights, with the action column first; the scenes'
 // lines of state become status cards.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { STILL_REASON, timeButtons } from '../src/shell/time.ts';
 import { toolRowHtml } from '../src/shell/tool-row.ts';
-import { handlingDashHtml } from '../src/ui/suspensions/handling-scene.ts';
-import { lapDashHtml } from '../src/ui/suspensions/lap-scene.ts';
-import { dashHtml, toolsHtml } from '../src/ui/suspensions/markup.ts';
-import { pitchDashHtml } from '../src/ui/suspensions/pitch-scene.ts';
-import { rollDashHtml } from '../src/ui/suspensions/roll-scene.ts';
+import { dashHtml, dashPlaceHtml, panelHtml, toolsHtml } from '../src/ui/suspensions/markup.ts';
+import { chunkOf, loadScene, SCENE_CHUNKS } from '../src/ui/suspensions/scene-chunks.ts';
+import { SCENE_DASHES, sceneMarkup, type SceneMarkup } from '../src/ui/suspensions/scene-parts.ts';
 import { statusContent, statusSources } from '../src/ui/suspensions/scene-status.ts';
-import { solidDashHtml } from '../src/ui/suspensions/solid-scene.ts';
 import { sceneDashHeight, sceneExplodes, sceneHasTools, sceneTime } from '../src/ui/suspensions/scene-regions.ts';
 import { SCENES } from '../src/ui/suspensions/scenes.ts';
 import { DASH_HEIGHTS, PHONE_DASH_HEIGHT } from '../src/ui/widgets/dash-size.ts';
+
+const MARKUP: ReadonlyMap<string, SceneMarkup> = new Map(await Promise.all(SCENE_CHUNKS.map(async (id) => [id, sceneMarkup(id, await loadScene(id))] as const)));
 
 /** The row as the page has it: the section's switches in the shell's box for them (ctx.tools.add). */
 const pageRow = (scene: (typeof SCENES)[number]): string =>
@@ -71,8 +71,43 @@ describe('the dash of every suspension scene', () => {
   });
 });
 
+describe('the scenes that come with code of their own', () => {
+  const page = toolsHtml(-80, 80) + panelHtml();
+
+  it('are every scene but the obstacle', () => {
+    for (const beam of [false, true]) for (const scene of SCENES) expect(chunkOf(scene, beam) === null, scene).toBe(scene === 'bump');
+    expect(chunkOf('travel', true)).not.toBe(chunkOf('travel', false));
+  });
+
+  it('have one place in the page for each part they bring, and no place stands empty', () => {
+    const kept = [...page.matchAll(/data-susp-place="([a-z]+-[a-z]+)"/g)].map((m) => m[1]!);
+    const brought = [...MARKUP].flatMap(([id, m]) => (['tools', 'settings', 'about'] as const).filter((part) => m[part] !== undefined).map((part) => `${id}-${part}`));
+    expect(kept.sort()).toEqual(brought.sort());
+  });
+
+  it('fill the footer the section made for them', () => {
+    for (const dash of SCENE_DASHES) {
+      const html = MARKUP.get(dash.chunk)!.dashes[dash.id]!;
+      expect(html.trim().startsWith(dashPlaceHtml(dash).replace('</footer>', '')), dash.id).toBe(true);
+      expect(html.match(/<footer/g), dash.id).toHaveLength(1);
+    }
+    expect([...MARKUP.values()].flatMap((m) => Object.keys(m.dashes)).sort()).toEqual(SCENE_DASHES.map((d) => d.id).sort());
+  });
+
+  // A page opened by its address has the code of one scene: the section reached for the others' sliders and stopped there.
+  it('keep their controls to themselves: the section asks by name only for its own', () => {
+    const section = readFileSync('src/ui/suspensions/section.ts', 'utf8');
+    const asked = [...section.matchAll(/\$(?:<\w+>)?\('([\w-]+)'\)/g)].map((m) => m[1]!);
+    const own = new Set([...(page + dashHtml()).matchAll(/\bid="([\w-]+)"/g)].map((m) => m[1]!));
+    // Read where the scene's code has just come (build()) or been checked for (setRideMass()).
+    const guarded = ['susp-ride-mass', 'susp-road-again', 'susp-active-again'];
+    expect(asked.length).toBeGreaterThan(30);
+    expect([...new Set(asked)].filter((id) => !own.has(id) && !guarded.includes(id))).toEqual([]);
+  });
+});
+
 describe('the dash and the status cards of the suspension scenes', () => {
-  const dashes = dashHtml() + rollDashHtml() + pitchDashHtml() + lapDashHtml() + solidDashHtml() + handlingDashHtml();
+  const dashes = dashHtml() + [...MARKUP.values()].flatMap((m) => Object.values(m.dashes)).join('');
 
   it('puts the shared action column first in every dash that has an event', () => {
     for (const footer of dashes.split('</footer>').filter((f) => f.includes('<footer'))) {

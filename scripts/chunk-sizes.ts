@@ -16,17 +16,21 @@ const SHELL = 'src/shell/app.ts';
 export const FIRST_PAGES: Readonly<Record<string, readonly string[]>> = {
   home: ['src/home/home.ts'],
   engines: [SHELL, 'src/ui/engines/first-text.ts', 'src/ui/engines/section.ts'],
-  gearboxes: [SHELL, 'src/ui/gearboxes/catalogue.ts', 'src/ui/gearboxes/pages.ts'],
-  drivetrains: [SHELL, 'src/ui/drivetrains/catalogue.ts', 'src/ui/drivetrains/host.ts', 'src/ui/drivetrains/section.ts'],
-  suspensions: [SHELL, 'src/ui/suspensions/first-text.ts', 'src/ui/suspensions/catalogue.ts', 'src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'],
-  tyres: [SHELL, 'src/ui/tyres/catalogue.ts', 'src/ui/tyres/host.ts', 'src/ui/tyres/section.ts'],
-  brakes: [SHELL, 'src/ui/brakes/catalogue.ts', 'src/ui/brakes/host.ts', 'src/ui/brakes/section.ts'],
+  gearboxes: [SHELL, 'src/ui/gearboxes/first-text.ts', 'src/ui/gearboxes/catalogue.ts', 'src/ui/gearboxes/pages.ts'],
+  drivetrains: [SHELL, 'src/ui/drivetrains/first-text.ts', 'src/ui/drivetrains/catalogue.ts', 'src/ui/drivetrains/host.ts', 'src/ui/drivetrains/section.ts'],
+  suspensions: [SHELL, 'src/ui/suspensions/first-text.ts', 'src/ui/suspensions/catalogue.ts', 'src/ui/suspensions/section.ts'],
+  tyres: [SHELL, 'src/ui/tyres/first-text.ts', 'src/ui/tyres/catalogue.ts', 'src/ui/tyres/host.ts', 'src/ui/tyres/section.ts'],
+  brakes: [SHELL, 'src/ui/brakes/first-text.ts', 'src/ui/brakes/catalogue.ts', 'src/ui/brakes/host.ts', 'src/ui/brakes/section.ts'],
   car: [SHELL, 'src/ui/car/first-text.ts', 'src/ui/car/catalogue.ts', 'src/ui/car/section.ts', 'src/ui/car/host.ts'],
 };
 
 export function chunkSizes(): Plugin {
+  let root = '';
   return {
     name: 'chunk-sizes',
+    configResolved(config) {
+      root = config.root;
+    },
     transformIndexHtml: {
       order: 'post',
       handler(_html, { bundle }) {
@@ -42,7 +46,7 @@ export function chunkSizes(): Plugin {
           return size;
         };
         const byModule = new Map<string, string>();
-        for (const [file, out] of Object.entries(bundle)) if (out.type === 'chunk' && out.facadeModuleId) byModule.set(relative(process.cwd(), out.facadeModuleId).split('\\').join('/'), file);
+        for (const [file, out] of Object.entries(bundle)) if (out.type === 'chunk' && out.facadeModuleId) byModule.set(relative(root, out.facadeModuleId).split('\\').join('/'), file);
         const closure = (file: string, into: Set<string>): Set<string> => {
           if (into.has(file)) return into;
           into.add(file);

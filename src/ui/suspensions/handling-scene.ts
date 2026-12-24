@@ -22,7 +22,7 @@ import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { HandlingModel, newHandlingFrame, type HandlingFrame } from '../../scene/suspension/handling-model.ts';
 import type { RollModelOptions } from '../../scene/suspension/roll-model.ts';
@@ -55,8 +55,8 @@ import {
 } from './handling-manoeuvres.ts';
 import { ManoeuvreChart } from './manoeuvre-chart.ts';
 import type { PageChoice } from './pages.ts';
-import { barSeat, frontRelay } from './roll-scene.ts';
-import { inertiaNote } from './roll-text.ts';
+import { barSeat, frontRelay } from './scene-axles.ts';
+import { inertiaNote } from './inertia-note.ts';
 
 /** Wall time a frame may spend running ahead, ms. */
 const RUN_BUDGET_MS = 6;
@@ -196,7 +196,7 @@ export const handlingPanelHtml = (): string => `<section class="susp-handling-co
         <button type="button" class="btn" id="susp-handling-drv-reset">${t('Типовий водій')}</button>
       </div>
       <p class="susp-note">${t('Модель: кузов на чотирьох колесах, рух площиною й обертання коліс, шина Magic Formula. Привід — проста заглушка: однаковий момент на ведучі колеса, як у відкритого диференціала. Податливість ілюстративна: кожне переднє колесо повертає з повороту на {deg}° на кілоньютон бічної сили, ззаду — ні; число підібране так, щоб її частка в недостатній поворотності типового авто сторінки Макферсона була такою, як в авто 1 GM do Brasil.', { deg: fmt(COMPLIANCE_ILLUSTRATIVE.steerPerN[0] * 1000 * DEG, 2) })}</p>
-      <p class="susp-note">${t('Шину взято таку, щоб типове авто з перенесенням ваги тримало μ шини, для дорожньої спортивної — 1,14. Але частина зчеплення тут іде на те, щоб тягти авто по колу проти опору шин, тож межа здебільшого на 10–20 % нижча за оцінку конструктора. З тестами журналів вона розходиться від кількох відсотків до восьмої частини, в обидва боки: дорожня шина моделі одна на всі авто, а справжні різняться. Порівнюй авто й налаштування між собою, а не з журналом.')}</p>
+      <p class="susp-note">${t('Шину взято таку, щоб типове авто з перенесенням ваги тримало μ шини, для дорожньої спортивної — 1,14. Але частина зчеплення тут іде на те, щоб тягти авто по колу проти опору шин, тож межа нижча, ніж дали б самі піки шин. Конструктор рахує той самий поворот і показує ту саму межу. З тестами журналів вона розходиться від кількох відсотків до восьмої частини, в обидва боки: дорожня шина моделі одна на всі авто, а справжні різняться. Порівнюй авто й налаштування між собою, а не з журналом.')}</p>
     </section>`;
 
 /** The manoeuvre's article (filled for the one chosen), in the panel's tab about the suspension. */

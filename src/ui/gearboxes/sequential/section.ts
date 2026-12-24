@@ -15,13 +15,11 @@
 
 import type { Drive } from '../../../audio/drive.ts';
 import { buildBikeDrive } from '../../../data/bike-drive.ts';
-import { engineFacts } from '../../../data/engines.ts';
 import { GEARBOX_PAGES } from '../../../data/gearboxes.ts';
-import { chainRatio } from '../../../drivetrain/bike.ts';
-import { bikeRig, kmhAt, shiftRpmFor, type BikeDrive, type BikeRig, type BikeSample } from '../../../drivetrain/bike-runs.ts';
+import { bikeRig, shiftRpmFor, type BikeDrive, type BikeRig, type BikeSample } from '../../../drivetrain/bike-runs.ts';
 import type { GearboxPage } from '../../../drivetrain/catalogue.ts';
 import { memberIndex } from '../../../drivetrain/core.ts';
-import { drumNext, primaryRatio } from '../../../drivetrain/layouts/sequential.ts';
+import { drumNext } from '../../../drivetrain/layouts/sequential.ts';
 import { LOCKED } from '../../../drivetrain/solver.ts';
 import { buildEngine, type Engine } from '../../../engine/kinematics.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
@@ -40,7 +38,8 @@ import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, sequentialKeys } from '../keys.ts';
 import { figuresAction, ownPageFrame } from '../page-frame.ts';
 import { demoTitle } from '../demo-card.ts';
-import { sequentialArticleHtml, vmaxNote } from './article.ts';
+import { vmaxNote } from './article.ts';
+import { sequentialWords } from './first-text.ts';
 import { rideChartSvg } from './chart.ts';
 import { demoCaption } from './demo.ts';
 import { dashHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
@@ -291,29 +290,9 @@ export class SequentialSection implements Section {
   }
 
   private showPage(): void {
-    const record = this.page.base;
-    const bd = this.bd;
-    const facts = engineFacts(bd.bike.engine);
-    const engineName = facts?.name ?? this.engine.spec.example;
-    const href = `#/engines/${bd.bike.engine}`;
-    this.sub = t('{gearbox} · мотоцикл {bike} · {engine}', {
-      gearbox: record.name,
-      bike: bd.bike.name,
-      engine: `<a href="${href}">${t('двигун {name}, {hp} к.с.', { name: engineName, hp: num(facts?.powerHp ?? 0, 1) })}</a>`,
-    });
-    const ratios = bd.box.states.filter((s) => s.kind === 'gear').map((s) => Math.abs(s.ratio!));
-    this.el('gbq-article').innerHTML = sequentialArticleHtml({
-      page: this.page,
-      desc: bd.desc,
-      bike: bd.bike,
-      ratios,
-      primary: primaryRatio(bd.desc),
-      chain: chainRatio(bd.bike),
-      kmhAtLimit: ratios.map((r) => kmhAt(bd, bd.map.limitRpm, r)),
-      limitRpm: bd.map.limitRpm,
-      engine: { href, name: engineName, powerHp: facts?.powerHp ?? null },
-      modelVmaxKmh: this.vmax,
-    });
+    const words = sequentialWords(this.vmax);
+    this.sub = words.sub;
+    this.el('gbq-article').innerHTML = words.html;
   }
 
   private present(): void {

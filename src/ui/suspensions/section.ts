@@ -1,23 +1,21 @@
 // The suspensions section (`#/suspensions/<page>/<car>`): the corner of a suspension page (macpherson, double-wishbone,
-// multilink; stage P4) or of one of its real cars, in six scenes. The bump scene (stage P1d) rolls the corner over an
-// obstacle and plays the run back with its strip chart and numbers; the rough road and the shaker (stage P3,
-// road-scene.ts and shaker-scene.ts) drive it along an ISO 8608 road and shake it on a stand; the travel scene (stages
-// P1b and P4) holds the wheel on a rig at the travel a slider picks, with the corner's curves, its front view, the
-// lowering, the tie-rod pad and the five links taken away (travel-scene.ts). The Setup panel (build order, A3) edits
-// the corner's setup in all of them, and every change shows at once on the arrows, the lasers, the tyre and the numbers. The
-// roll scene (stage P7, roll-scene.ts) turns the page's whole car on its own model with its own panel, and the
-// handling scene (stage P12a, handling-scene.ts) drives it on the skidpad the same way. A solid-axle page (live
-// axle, de Dion; stage P6b) has no corner to drive: it shows its axle's rig (solid-scene.ts) and the roll scene, each on its own model, and the
-// corner it keeps is only its comparison. The braking and acceleration scene (stage P9, pitch-scene.ts) brakes and
-// accelerates the page's whole car on every page, on its own model like the roll scene. There
-// is no engine here, so the sound is suspended while the section is shown (the plan of the whole car, its amendments to
-// the suspensions plan, item 9).
+// multilink; stage P4) or of one of its real cars, in its scenes. The bump scene (stage P1d) is the section's own: it rolls
+// the corner over an obstacle and plays the run back with its strip chart and numbers. Every other scene comes with its
+// own code the first time it is opened (scene-chunks.ts, scene-parts.ts): the rough road and the shaker (stage P3) drive
+// the page's corner along an ISO 8608 road and shake it on a stand, the springs and the active suspension (stage P14) load
+// it, the travel scene (stages P1b and P4) holds the wheel on a rig at the travel a slider picks. The roll, pitch, lap,
+// handling and steering scenes and a solid axle's rig put a model of their own on the stage with their own panels; a
+// solid-axle page (live axle, de Dion; stage P6b) has no corner to drive, and the corner it keeps is only its comparison.
+// The Setup panel (build order, A3) edits the corner's setup in the corner's scenes, and every change shows at once on the
+// arrows, the lasers, the tyre and the numbers. There is no engine here, so the sound is suspended while the section is
+// shown (the plan of the whole car, its amendments to the suspensions plan, item 9).
 //
 // Things the section borrows from the shared page (the tab's title, the panel's heading, the stage's orbit and fit)
 // it gives back exactly on leaving; what it put into the shared places the shell hides itself (section-dom.ts).
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import type { SceneModel } from '../../scene/model-types.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import { CornerModel, cornerFrame, cornerGeometryKey } from '../../scene/suspension/corner-model.ts';
 import { SUSPENSION_REGISTERED } from '../../scene/suspension/parts.ts';
@@ -41,6 +39,7 @@ import type { ChassisDesign } from '../../suspension-designer/design.ts';
 import { encodeChassis } from '../../suspension-designer/codec.ts';
 import { carriedNote, designWithSetup, handNote, pageDesign } from '../../suspension-designer/from-setup.ts';
 import { pageCorner } from '../../suspension-designer/page-cars.ts';
+import { steeringCar } from '../../suspension-designer/steering-cars.ts';
 import { designSweep, morphCorner, rollCentreBySweep } from '../../suspension-designer/pivot-morph.ts';
 import { pageArticleHtml } from './article.ts';
 import { bumpCaption, bumpRows } from './bump-text.ts';
@@ -50,32 +49,23 @@ import { axleActions } from './axle.ts';
 import { pageTitle, sceneModes, sceneTarget } from './page-title.ts';
 import { PhoneNumbers } from './phone-numbers.ts';
 import { sceneDashHeight, sceneExplodes, sceneHasNumbers, sceneHasTools, sceneTime } from './scene-regions.ts';
+import { chunkOf, loadScene, sceneCode, type SceneChunkId } from './scene-chunks.ts';
+import { isOwnScene, OWN_SCENES, placeScene, SCENE_DASHES, sceneMarkup, type OwnScene, type OwnSceneHost, type OwnSceneId, type OwnScenes } from './scene-parts.ts';
 import { SceneStatus } from './scene-status.ts';
 import { choiceOf, type PageChoice } from './pages.ts';
-import { RoadScene } from './road-scene.ts';
-import { DEFAULT_SCENE, isRideScene, pageScenesOf, sceneOf, sceneOn, type SceneId } from './scenes.ts';
-import { BeamScene, beamDashHtml } from './beam-scene.ts';
+import type { RoadScene } from './road-scene.ts';
+import { DEFAULT_SCENE, isRideScene, pageScenesOf, sceneOf, sceneOn, SCENES, type SceneId } from './scenes.ts';
+import type { BeamScene } from './beam-scene.ts';
 import type { TwistBeamModel } from '../../scene/suspension/twist-beam-model.ts';
-import { ShakerScene } from './shaker-scene.ts';
-import { SpringsScene } from './springs-scene.ts';
-import { ActiveScene } from './active-scene.ts';
-import { LOWER_M, TravelScene, travelDashHtml } from './travel-scene.ts';
-import { RollScene, rollDashHtml } from './roll-scene.ts';
-import { PitchScene, pitchDashHtml } from './pitch-scene.ts';
-import type { PitchModel, PitchView } from '../../scene/suspension/pitch-model.ts';
-import { LapScene, lapDashHtml } from './lap-scene.ts';
-import type { LapModel } from '../../scene/suspension/lap-model.ts';
-import { SolidScene, solidDashHtml } from './solid-scene.ts';
-import { SteeringScene, steeringDashHtml } from './steering-scene.ts';
-import type { SteeringModel } from '../../scene/suspension/steering-model.ts';
-import { STEERING_PARTS } from '../../scene/suspension/steering-parts.ts';
-import type { SolidRigModel } from '../../scene/suspension/solid-rig-model.ts';
-import type { RollModel, RollView } from '../../scene/suspension/roll-model.ts';
-import { HandlingScene, handlingDashHtml } from './handling-scene.ts';
-import type { HandlingModel } from '../../scene/suspension/handling-model.ts';
+import type { ShakerScene } from './shaker-scene.ts';
+import type { SpringsScene } from './springs-scene.ts';
+import type { ActiveScene } from './active-scene.ts';
+import type { TravelScene } from './travel-scene.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { ThirdSpringPanel } from './third-spring-panel.ts';
 import { StripChart } from './strip-chart.ts';
+// The host of the section's two pages, which load.ts takes with it.
+export { SuspensionsHost } from './host.ts';
 import './suspensions.css';
 import './scene-regions.css';
 
@@ -94,23 +84,10 @@ const DEG = 180 / Math.PI;
 const OPENING_FACTOR = 0.1;
 /** Simulated seconds the wheel rolls on after a run before the next one starts over. */
 const HOLD_S = 0.6;
-/** Where the camera looks at a solid axle's rig from: behind the axle, a little from above and the side. */
-const SOLID_HOME: readonly [number, number, number] = [-0.45, 0.4, -1];
 /** The class on <body> of a solid-axle page: its scene switch offers the rig and the roll scene only. */
 const SOLID_PAGE_CLASS = 'susp-solid-page';
 /** The class on <body> of a page whose car has no steering scene (steering-cars.ts): the switch leaves it out. */
 const NO_STEERING_CLASS = 'susp-no-steering';
-/** The steering scene's front axle seen from ahead and above, a little from the driver's side. */
-const STEER_HOME: readonly [number, number, number] = [0.35, 0.8, 1];
-/** Where the camera looks at the roll scene's model from: an axle head-on, a little from above; the chassis from ahead. */
-const ROLL_HOME: Record<RollView, readonly [number, number, number]> = { front: [0, 0.2, 1], rear: [0, 0.2, -1], car: [0.8, 0.5, 1] };
-/** The pitch scene's car seen from its left side, or from behind and a little to the left for the start. */
-const PITCH_HOME: Record<PitchView, readonly [number, number, number]> = { side: [1, 0.16, 0.06], rear: [0.5, 0.3, -1] };
-/** The lap scene's car seen from behind and above. */
-const LAP_HOME: readonly [number, number, number] = [0.3, 0.42, -1];
-/** Where the camera follows the handling scene's car from: behind and outside the turn, a little from above, so the
- *  body's lean shows. */
-const HANDLING_HOME: readonly [number, number, number] = [-0.45, 0.42, -1];
 /** Real seconds between two writes of the clock. */
 const CLOCK_EVERY_S = 0.1;
 /** Frames the frame-time figure averages over (window.__suspension.section.frameStats). */
@@ -144,20 +121,22 @@ export class SuspensionSection implements Section {
   private tieDzM = 0;
   private rack = 0;
   private removed: string[] = [];
-  private travelScene!: TravelScene;
+  private travelScene: TravelScene | null = null;
   /** A pivot page's design and the angle its axis slider holds (pivot-morph.ts); null on any other corner. */
   private sweep: { design: ChassisDesign; deg: number } | null = null;
-  private rollScene!: RollScene;
-  private pitchScene!: PitchScene;
-  private lapScene!: LapScene;
-  private solidScene!: SolidScene;
-  private handlingScene!: HandlingScene;
+  /** The scenes with a model of their own whose code is here (scene-chunks.ts). */
+  private readonly own: Partial<OwnScenes> = {};
   /** A twist-beam page's travel scene (stage P6a): the beam on the stage in place of the corner. */
-  private beamScene!: BeamScene;
-  /** The steering scene (stage P13): the front axle of the page's car with what steers it. */
-  private steeringScene!: SteeringScene;
-  /** Which model the stage holds while the section is shown. */
-  private onStage: 'corner' | 'roll' | 'pitch' | 'lap' | 'axle' | 'handling' | 'beam' | 'steering' = 'corner';
+  private beamScene: BeamScene | null = null;
+  /** Whether the page's car has a steering scene (steering-cars.ts). */
+  private steers = false;
+  /** Which model the stage holds while a scene is shown. */
+  private onStage: 'corner' | 'beam' | OwnSceneId | null = null;
+  /** Whether a scene is shown: not between the section's enter and the coming of its first scene's code. */
+  private on = false;
+  /** The chunks whose markup is in the page, and the one the address waits for. */
+  private readonly placed = new Set<SceneChunkId>();
+  private wanted: SceneChunkId | null = null;
   /** Whether the shell last laid the page out for a phone. */
   private small = false;
   /** Space, named after the scene shown in the help and the hint (sceneEventLabel). */
@@ -176,11 +155,11 @@ export class SuspensionSection implements Section {
   private thirdSpring!: ThirdSpringPanel;
   private strip!: StripChart;
   /** The rough road and the shaker (stage P3): each resolves its own corner on the wheel the shared mass control picks. */
-  private road!: RoadScene;
-  private shaker!: ShakerScene;
+  private road: RoadScene | null = null;
+  private shaker: ShakerScene | null = null;
   /** The springs on a loaded rig and the active suspension (stage P14): both on the page's own corner. */
-  private springs!: SpringsScene;
-  private active!: ActiveScene;
+  private springs: SpringsScene | null = null;
+  private active: ActiveScene | null = null;
   /** The active suspension's run whose road the model shows. */
   private activeRoadShown: ActiveScene['road'] = null;
   private readonly frameData = cornerFrame();
@@ -240,120 +219,27 @@ export class SuspensionSection implements Section {
     // Shown again with the section's first scene: until then the designer's page, or another section, has the row.
     this.toolsBox.hidden = true;
     slots.panel.add(panelHtml());
-    slots.afterDash.add(dashHtml() + travelDashHtml() + beamDashHtml() + rollDashHtml() + pitchDashHtml() + lapDashHtml() + solidDashHtml() + handlingDashHtml() + steeringDashHtml());
+    slots.afterDash.add(dashHtml());
     const numbersBox = document.createElement('div');
     numbersBox.className = 'panel-scroll susp-results';
     slots.results.add(numbersBox);
-    this.numbers = new PhoneNumbers(numbersBox, Array.from(slots.root.querySelectorAll<HTMLElement>('footer.susp-dash')));
+    this.numbers = new PhoneNumbers(numbersBox);
+    this.numbers.add(this.$('susp-dash'));
     this.sceneStatus = new SceneStatus(ctx.status, (id) => this.$(id));
     this.strip = new StripChart(this.$<HTMLCanvasElement>('susp-strip'));
     this.setupPanel = new SetupPanel(this.$('susp-panel'), factory, () => (this.dirty = true));
     this.thirdSpring = new ThirdSpringPanel(this.$('susp-panel'));
     this.thirdSpring.setCorner(this.pageCorner);
-    this.travelScene = new TravelScene((id) => this.$(id), {
-      lower: (on) => this.setupPanel.edit({ rideHeightM: on ? -LOWER_M : 0 }),
-      tie: (dz) => {
-        this.tieDzM = dz;
-        this.dirty = true;
-      },
-      rack: (m) => {
-        this.rack = m;
-        this.readout();
-      },
-      links: (removed) => this.setLinks(removed),
-      sweep: (deg) => this.setSweep(deg),
-    });
-    this.beamScene = new BeamScene((id) => this.$(id), {
-      showModel: (model, keep) => this.showBeamModel(model, keep),
-      openDesigner: (design) => this.ctx.router.push({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} }),
-    });
-    this.road = new RoadScene(slots.root, this.pageCorner, () => (this.dirty = true));
-    this.shaker = new ShakerScene(slots.root, this.pageCorner, this.road.scene.unsprungKg, () => (this.dirty = true));
-    setSegment(this.$('susp-ride-mass'), String(this.road.scene.unsprungKg));
-    // Their own controls redraw them: the corner is resolved again only for the setup.
-    this.springs = new SpringsScene(slots.root, () => {});
-    this.active = new ActiveScene(slots.root, () => {});
-    this.rollScene = new RollScene((id) => this.$(id), {
-      viewMode: () => this.ctx.view.mode,
-      showModel: (model, keep) => this.showRollModel(model, keep),
-      timeFactor: () => (this.ctx.time.mode === 'slowdown' ? this.ctx.time.factor : 1),
-      frozen: () => !!this.ctx.time.frozen,
-      clock: (seconds) => this.ctx.time.clock(seconds),
-    });
-    this.pitchScene = new PitchScene((id) => this.$(id), {
-      viewMode: () => this.ctx.view.mode,
-      showModel: (model, keep) => this.showPitchModel(model, keep),
-      timeFactor: () => (this.ctx.time.mode === 'slowdown' ? this.ctx.time.factor : 1),
-      frozen: () => !!this.ctx.time.frozen,
-      clock: (seconds) => this.ctx.time.clock(seconds),
-    });
-    this.lapScene = new LapScene((id) => this.$(id), {
-      viewMode: () => this.ctx.view.mode,
-      showModel: (model, keep) => this.showLapModel(model, keep),
-      timeFactor: () => (this.ctx.time.mode === 'slowdown' ? this.ctx.time.factor : 1),
-      frozen: () => !!this.ctx.time.frozen,
-      clock: (seconds) => this.ctx.time.clock(seconds),
-      slowDown: (factor) => this.ctx.time.open('slowdown', factor),
-      href: (target) => this.ctx.router.href(target),
-      // Other tyres are the lap's own keys in its scene link too: the title is drawn again from the new address.
-      record: (query) => {
-        this.ctx.router.replace({ query: { ...sceneTarget(this.choice, 'lap').query, ...query } });
-        if (this.shown) this.writeHeading();
-      },
-    });
-    this.solidScene = new SolidScene((id) => this.$(id), {
-      viewMode: () => this.ctx.view.mode,
-      showModel: (model, keep) => this.showSolidModel(model, keep),
-      openDesigner: (design) => {
-        handNote('');
-        this.ctx.router.push({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} });
-      },
-    });
-    this.handlingScene = new HandlingScene((id) => this.$(id), {
-      viewMode: () => this.ctx.view.mode,
-      showModel: (model, keep) => this.showHandlingModel(model, keep),
-      camera: (view) => {
-        if (this.shown && this.onStage === 'handling') this.ctx.stage.setCameraPreset(view === 'top' ? 'top' : 'home');
-      },
-      calm: () => this.ctx.time.calm,
-      timeFactor: () => (this.ctx.time.mode === 'slowdown' ? this.ctx.time.factor : 1),
-      frozen: () => !!this.ctx.time.frozen,
-      clock: (seconds) => this.ctx.time.clock(seconds),
-    });
-    registerParts(STEERING_PARTS);
-    this.steeringScene = new SteeringScene((id) => this.$(id), {
-      viewMode: () => this.ctx.view.mode,
-      showModel: (model, keep) => this.showSteeringModel(model, keep),
-      openDesigner: (design) => {
-        handNote('');
-        this.ctx.router.push({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} });
-      },
-    });
     this.listen();
     const keyBindings = suspensionKeys({
       event: () => {
-        if (this.scene === 'roll') {
-          this.rollScene.swerve();
-          return true;
-        }
-        if (this.scene === 'lap') {
-          this.lapScene.go();
-          return true;
-        }
-        if (this.scene === 'handling') {
-          this.handlingScene.restart();
-          return true;
-        }
-        if (this.scene === 'pitch') {
-          this.pitchScene.brake();
-          return true;
-        }
+        if (isOwnScene(this.scene)) return this.ownEvent(this.scene);
         if (this.scene === 'road') {
-          this.playRide(this.road);
+          this.playRide(this.road!);
           return true;
         }
         if (this.scene === 'active') {
-          this.playRide(this.active);
+          this.playRide(this.active!);
           return true;
         }
         if (this.scene !== 'bump') return false;
@@ -368,19 +254,155 @@ export class SuspensionSection implements Section {
     window.__suspension = { stage: ctx.stage, section: this };
   }
 
+  // ---- The scenes' code
+
+  /** Whether a chunk's code is here; the first time it is, its markup and its scenes take their places in the page. */
+  private ready(id: SceneChunkId): boolean {
+    if (this.placed.has(id)) return true;
+    const code = sceneCode(id);
+    if (!code) return false;
+    this.placed.add(id);
+    placeScene(this.ctx.slots.root, id, sceneMarkup(id, code));
+    for (const dash of SCENE_DASHES) if (dash.chunk === id) this.numbers.add(this.$(dash.id));
+    this.build(id);
+    return true;
+  }
+
+  private build(id: SceneChunkId): void {
+    const { root } = this.ctx.slots;
+    const $ = <T extends HTMLElement>(of: string): T => this.$<T>(of);
+    switch (id) {
+      case 'travel': {
+        const { TravelScene: Travel, LOWER_M } = sceneCode(id)!;
+        this.travelScene = new Travel($, {
+          lower: (on) => this.setupPanel.edit({ rideHeightM: on ? -LOWER_M : 0 }),
+          tie: (dz) => {
+            this.tieDzM = dz;
+            this.dirty = true;
+          },
+          rack: (m) => {
+            this.rack = m;
+            this.readout();
+          },
+          links: (removed) => this.setLinks(removed),
+          sweep: (deg) => this.setSweep(deg),
+        });
+        this.travelScene.setCorner(this.choice, this.resolved, null, this.tieDzM, this.removed);
+        this.writeSweep();
+        return;
+      }
+      case 'ride': {
+        const { RoadScene: Road, ShakerScene: Shaker } = sceneCode(id)!;
+        const road = (this.road = new Road(root, this.pageCorner, () => (this.dirty = true)));
+        this.shaker = new Shaker(root, this.pageCorner, road.scene.unsprungKg, () => (this.dirty = true));
+        setSegment(this.$('susp-ride-mass'), String(road.scene.unsprungKg));
+        onSegment(this.$('susp-ride-mass'), (v) => this.setRideMass(Number(v)));
+        this.$('susp-road-again').addEventListener('click', () => this.playRide(road));
+        return;
+      }
+      case 'stands': {
+        const { SpringsScene: Springs, ActiveScene: Active } = sceneCode(id)!;
+        // Their own controls redraw them: the corner is resolved again only for the setup.
+        this.springs = new Springs(root, () => {});
+        const active = (this.active = new Active(root, () => {}));
+        this.$('susp-active-again').addEventListener('click', () => this.playRide(active));
+        return;
+      }
+      case 'beam':
+        this.beamScene = new (sceneCode(id)!.BeamScene)($, {
+          showModel: (model, keep) => this.showBeamModel(model, keep),
+          openDesigner: (design) => this.handToDesigner(design),
+        });
+        return;
+      case 'steering':
+        registerParts(sceneCode(id)!.STEERING_PARTS);
+        this.buildOwn(id);
+        return;
+      case 'axle':
+      case 'roll':
+      case 'pitch':
+      case 'lap':
+      case 'handling':
+        this.buildOwn(id);
+    }
+  }
+
+  private buildOwn<Id extends OwnSceneId>(id: Id): void {
+    const time = this.ctx.time;
+    const host: OwnSceneHost = {
+      viewMode: () => this.ctx.view.mode,
+      showModel: (model, keep) => {
+        if (!this.shown || this.onStage !== id) return;
+        const { home, frameScale = 1 } = OWN_SCENES[id].camera(this.own[id]!, { narrow: narrowStage(), beamFrame: this.isBeam ? this.beamFrame : 1 });
+        this.ctx.stage.setModel(model, { home, keepCamera: keep, keepScale: keep, frameScale });
+        model.setView(this.ctx.view.mode);
+      },
+      camera: (view) => {
+        if (this.shown && this.onStage === id) this.ctx.stage.setCameraPreset(view === 'top' ? 'top' : 'home');
+      },
+      timeFactor: () => (time.mode === 'slowdown' ? time.factor : 1),
+      frozen: () => !!time.frozen,
+      calm: () => time.calm,
+      clock: (seconds) => time.clock(seconds),
+      slowDown: (factor) => time.open('slowdown', factor),
+      href: (target) => this.ctx.router.href(target),
+      // Other tyres are the lap's own keys in its scene link too: the title is drawn again from the new address.
+      record: (query) => {
+        this.ctx.router.replace({ query: { ...sceneTarget(this.choice, id).query, ...query } });
+        if (this.shown) this.writeHeading();
+      },
+      openDesigner: (design) => this.handToDesigner(design),
+    };
+    this.own[id] = OWN_SCENES[id].make(sceneCode(id)!, <T extends HTMLElement>(of: string): T => this.$<T>(of), host);
+  }
+
+  /** Space in a scene with a model of its own; false where it has no event. */
+  private ownEvent<Id extends OwnSceneId>(id: Id): boolean {
+    const scene = this.own[id];
+    if (!scene || !OWN_SCENES[id].event) return false;
+    OWN_SCENES[id].event(scene);
+    return true;
+  }
+
+  private get ownScenes(): OwnScene[] {
+    return Object.values(this.own);
+  }
+
+  /**
+   * The address asks for a scene whose code is not here: the scene shown stays until it comes, and the shell says what
+   * is on the way and, if it does not come, offers to ask again.
+   */
+  private wait(chunk: SceneChunkId, choice: PageChoice): void {
+    const code = loadScene(chunk);
+    if (this.on && choice.page === this.choice.page && choice.car === this.choice.car) this.ctx.loading.part(code, this.again);
+    else this.ctx.loading.page(code);
+    this.wanted = chunk;
+    code.then(
+      () => {
+        if (this.shown && this.wanted === chunk) this.again();
+      },
+      // The shell has said so (ctx.loading).
+      () => undefined,
+    );
+  }
+
+  private readonly again = (): void => this.enter(this.ctx.router.current, null);
+
+  private handToDesigner(design: ChassisDesign): void {
+    handNote('');
+    this.ctx.router.push({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} });
+  }
+
   /** Shows a page or one of its cars: its corner at the factory setup, its name, its cars and its article. */
   private setChoice(choice: PageChoice): void {
     const same = this.choice && choice.page === this.choice.page && choice.car === this.choice.car;
     this.choice = choice;
     this.$('susp-article').innerHTML = pageArticleHtml(choice);
-    this.rollScene.setChoice(choice);
-    this.pitchScene.setChoice(choice);
-    this.solidScene.setChoice(choice);
-    this.steeringScene.setChoice(choice);
+    this.steers = steeringCar(choice.page, choice.car) !== null;
+    for (const scene of this.ownScenes) scene.setChoice?.(choice);
     document.body.classList.toggle(SOLID_PAGE_CLASS, !!choice.page.solid && this.shown);
-    this.handlingScene.setChoice(choice);
-    document.body.classList.toggle(NO_STEERING_CLASS, !this.steeringScene.available && this.shown);
-    if (choice.page.beam) this.beamScene.setChoice(choice);
+    document.body.classList.toggle(NO_STEERING_CLASS, !this.steers && this.shown);
+    if (choice.page.beam) this.beamScene?.setChoice(choice);
     // A twist-beam or solid-axle page has its own scenes (scenes.ts): the TitleBlock lists them.
     this.writeHeading();
     if (same) return;
@@ -395,14 +417,13 @@ export class SuspensionSection implements Section {
     this.setupPanel.setAdjusters({ camber: !!spec.linkage.strut, toe: spec.linkage.rods.some((r) => r.steer) });
     this.tieDzM = 0;
     this.rack = 0;
-    this.$<HTMLInputElement>('susp-rack').value = '0';
     // The rough road and the shaker resolve the page's corner on their own wheel.
-    this.road.setCorner(this.pageCorner);
-    this.shaker.setCorner(this.pageCorner);
+    this.road?.setCorner(this.pageCorner);
+    this.shaker?.setCorner(this.pageCorner);
     this.thirdSpring.setCorner(this.pageCorner);
     // Another corner has all its links: the model too, when it is kept for the same geometry.
     if (this.removed.length) this.setLinks([]);
-    this.travelScene.resetLinks();
+    this.travelScene?.newCorner();
     this.travel = 0;
     this.apply();
   }
@@ -424,19 +445,19 @@ export class SuspensionSection implements Section {
     this.sweep.deg = deg;
     this.pageCorner = morphCorner(this.sweep.design, this.end, deg);
     this.setupPanel.setFactory(factorySetup(this.pageCorner));
-    this.road.setCorner(this.pageCorner);
-    this.shaker.setCorner(this.pageCorner);
+    this.road?.setCorner(this.pageCorner);
+    this.shaker?.setCorner(this.pageCorner);
     this.writeSweep();
     this.dirty = true;
   }
 
   private writeSweep(): void {
     if (!this.sweep) {
-      this.travelScene.setSweep(null);
+      this.travelScene?.setSweep(null);
       return;
     }
     const [row] = rollCentreBySweep(this.sweep.design, this.end, [this.sweep.deg]);
-    this.travelScene.setSweep(this.sweep.deg, row!.rcMm, row!.pivotMm);
+    this.travelScene?.setSweep(this.sweep.deg, row!.rcMm, row!.pivotMm);
   }
 
   /** Takes links away from the travel scene's corner, or puts them back with an empty list. */
@@ -447,13 +468,13 @@ export class SuspensionSection implements Section {
     this.model.setOverlays({ forces: !this.removed.length && this.$<HTMLInputElement>('susp-forces').checked });
     this.$<HTMLInputElement>('susp-forces').disabled = this.removed.length > 0;
     if (!this.removed.length) this.model.setWobble(null);
-    this.travelScene.setCorner(this.choice, this.resolved, null, this.tieDzM, this.removed);
+    this.travelScene?.setCorner(this.choice, this.resolved, null, this.tieDzM, this.removed);
   }
 
   /** Moves the wheel to `mm` of travel, as the slider does. */
   setTravel(mm: number): void {
     if (this.isBeam) {
-      this.beamScene.setTravel(mm);
+      this.beamScene!.setTravel(mm);
       this.syncTravelSlider();
       return;
     }
@@ -466,30 +487,23 @@ export class SuspensionSection implements Section {
 
   /** The travel slider's range, value and label for what the stage holds: the beam's or the corner's. */
   private syncTravelSlider(): void {
+    const beam = this.isBeam ? this.beamScene : null;
+    // The beam's own scene comes with its first show: the slider is out of sight until then.
+    if (this.isBeam && !beam) return;
     const slider = this.$<HTMLInputElement>('susp-travel');
-    const beam = this.isBeam;
     const corner = rigTravelRange(this.resolved);
-    const range = beam ? this.beamScene.rangeMm : { min: Math.round(corner.min * 1000), max: Math.round(corner.max * 1000) };
+    const range = beam ? beam.rangeMm : { min: Math.round(corner.min * 1000), max: Math.round(corner.max * 1000) };
     slider.min = String(range.min);
     slider.max = String(range.max);
-    const mm = beam ? this.beamScene.travelMm : Math.round(this.travel * 1000);
+    const mm = beam ? beam.travelMm : Math.round(this.travel * 1000);
     if (Number(slider.value) !== mm) slider.value = String(mm);
     if (beam) this.$('susp-travel-value').textContent = t('{value} мм', { value: signed(mm, 0) });
   }
 
-  /** The twist-beam scene, for checks in the browser. */
-  get beam(): BeamScene {
-    return this.beamScene;
-  }
-
-  /** The rough road and the shaker, for checks in the browser. */
-  get ride(): { road: RoadScene; shaker: ShakerScene } {
-    return { road: this.road, shaker: this.shaker };
-  }
-
-  /** The springs and the active suspension (stage P14), for checks in the browser. */
-  get stands(): { springs: SpringsScene; active: ActiveScene } {
-    return { springs: this.springs, active: this.active };
+  /** The scenes whose code is here, for checks in the browser. */
+  get scenes(): Readonly<Partial<OwnScenes>> & { travel: TravelScene | null; beam: BeamScene | null; road: RoadScene | null; shaker: ShakerScene | null; springs: SpringsScene | null; active: ActiveScene | null } {
+    const { travelScene: travel, beamScene: beam, road, shaker, springs, active } = this;
+    return { ...this.own, travel, beam, road, shaker, springs, active };
   }
 
   /** The run shown now and where its playback is: for checks in the browser. */
@@ -539,39 +553,27 @@ export class SuspensionSection implements Section {
     this.$('susp-laser').addEventListener('change', overlays);
     onSegment(this.$('susp-obstacle'), (v) => this.editBump({ obstacle: v as ObstacleId }));
     onSegment(this.$('susp-wheel'), (v) => this.editBump({ wheel: v as WheelId }));
-    onSegment(this.$('susp-ride-mass'), (v) => this.setRideMass(Number(v)));
     this.$<HTMLInputElement>('susp-speed').addEventListener('input', (event) => this.editBump({ speedKmh: Number((event.target as HTMLInputElement).value) }));
     this.$('susp-punch').addEventListener('click', () => {
       this.editBump({ obstacle: BUMP_PUNCH.obstacle, speedKmh: BUMP_PUNCH.speedKmh });
       this.restart();
     });
     this.$('susp-go').addEventListener('click', () => this.restart());
-    this.$('susp-road-again').addEventListener('click', () => this.playRide(this.road));
-    this.$('susp-active-again').addEventListener('click', () => this.playRide(this.active));
     this.$('susp-pause').addEventListener('click', () => this.setPaused(!this.paused));
     // The view is the shell's and outlives this section: another section's choice is not drawn here until it is back.
     view.onChange((mode) => {
       if (!this.shown) return;
-      if (this.onStage === 'roll') this.rollScene.current?.setView(mode);
-      else if (this.onStage === 'pitch') this.pitchScene.current?.setView(mode);
-      else if (this.onStage === 'lap') this.lapScene.current?.setView(mode);
-      else if (this.onStage === 'axle') this.solidScene.current?.setView(mode);
-      else if (this.onStage === 'handling') this.handlingScene.current?.setView(mode);
-      else if (this.onStage === 'steering') this.steeringScene.current?.setView(mode);
-      else this.stagedModel()?.setView(mode);
+      this.stagedModel()?.setView(mode);
     });
-  }
-
-  /** The solid axle's rig, for checks in the browser. */
-  get solid(): SolidScene {
-    return this.solidScene;
   }
 
   /** The wheel's mass of the rough road and the shaker (their step 4). */
   setRideMass(kg: number): void {
-    this.road.edit({ unsprungKg: kg });
-    this.shaker.setUnsprung(this.road.scene.unsprungKg);
-    setSegment(this.$('susp-ride-mass'), String(this.road.scene.unsprungKg));
+    const { road, shaker } = this;
+    if (!road || !shaker) return;
+    road.edit({ unsprungKg: kg });
+    shaker.setUnsprung(road.scene.unsprungKg);
+    setSegment(this.$('susp-ride-mass'), String(road.scene.unsprungKg));
     this.dirty = true;
   }
 
@@ -640,7 +642,7 @@ export class SuspensionSection implements Section {
     this.strip.setRun(run);
     this.setupPanel.show(resolved);
     this.writeBump();
-    this.travelScene.setCorner(this.choice, resolved, untouched?.axle ?? null, this.tieDzM, this.removed);
+    this.travelScene?.setCorner(this.choice, resolved, untouched?.axle ?? null, this.tieDzM, this.removed);
     if (this.scene === 'travel' && !this.isBeam) this.setTravel(Math.round(this.travel * 1000));
   }
 
@@ -672,7 +674,7 @@ export class SuspensionSection implements Section {
 
   /** The rough road or the shaker resolves the corner on its own wheel; the model and the panel show that corner. */
   private applyRide(scene: 'road' | 'shaker'): void {
-    const ride = scene === 'road' ? this.road : this.shaker;
+    const ride = scene === 'road' ? this.road! : this.shaker!;
     const setup = this.setupPanel.current;
     // Only the scene shown resolves now; each compares the setup with its own last one, so coming back costs nothing.
     const resolved = ride.apply(setup);
@@ -699,8 +701,8 @@ export class SuspensionSection implements Section {
     if (cornerGeometryKey(resolved) === this.modelKey) this.model.setCorner(resolved);
     else this.newModel(resolved);
     this.setupPanel.show(resolved);
-    if (scene === 'springs') this.springs.setCorner(resolved);
-    else this.active.setCorner(resolved);
+    if (scene === 'springs') this.springs!.setCorner(resolved);
+    else this.active!.setCorner(resolved);
   }
 
   /** The scene's controls, the line in the dash, the numbers and the caption for the current run. */
@@ -726,26 +728,36 @@ export class SuspensionSection implements Section {
   enter(route: Route, _from: Route | null): void {
     const choice = choiceOf(route.path, route.query);
     const asked = sceneOf(route.query);
-    const scene = sceneOn(asked, pageScenesOf(choice.page), SteeringScene.offered(choice));
+    const scene = sceneOn(asked, pageScenesOf(choice.page), steeringCar(choice.page, choice.car) !== null);
     // A scene this page does not have (a corner scene on a twist-beam or solid-axle page) leaves the address for the
     // page's own.
     const fix = scene !== asked && 's' in route.query;
-    this.setChoice(choice);
-    // The lap scene takes the page's car when it is one of the oil page's, and a link's tyres and place on the lap.
-    if (scene === 'lap') {
-      this.lapScene.open(this.choice.car?.link.car ?? null, route.query);
-      // The tyres the scene kept from before stay in the address, whatever link brought the visitor here.
-      this.ctx.router.replace({ query: { ...route.query, ...this.lapScene.addressKeys() } });
-    }
-    if (this.shown) {
-      this.setScene(scene, fix);
+    if (!this.shown) this.takePlaces();
+    const chunk = chunkOf(scene, !!choice.page.beam);
+    if (chunk && !this.ready(chunk)) {
+      this.wait(chunk, choice);
       return;
     }
+    this.wanted = null;
+    this.setChoice(choice);
+    // The lap scene takes the page's car when it is one of the oil page's, and a link's tyres and place on the lap.
+    const { lap } = this.own;
+    if (scene === 'lap' && lap) {
+      lap.open(this.choice.car?.link.car ?? null, route.query);
+      // The tyres the scene kept from before stay in the address, whatever link brought the visitor here.
+      this.ctx.router.replace({ query: { ...route.query, ...lap.addressKeys() } });
+    }
+    this.setScene(scene, fix);
+  }
+
+  /** Takes the shared places of the shell, before any scene is shown. */
+  private takePlaces(): void {
     this.shown = true;
-    document.body.classList.toggle(SOLID_PAGE_CLASS, !!choice.page.solid);
-    document.body.classList.toggle(NO_STEERING_CLASS, !this.steeringScene.available);
-    const { stage, slots, audio, keys, view } = this.ctx;
+    this.on = false;
+    const { stage, slots, audio, keys } = this.ctx;
     audio.suspend();
+    // The dash of the scene shown last waits with it: the address may ask for one whose code is still on its way.
+    for (const id of ['susp-dash', ...SCENE_DASHES.map((d) => d.id)]) this.$(id).hidden = true;
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
     const attribute = (el: Element | null, name: string, value: string): (() => void) | null =>
@@ -766,66 +778,37 @@ export class SuspensionSection implements Section {
     }
     // The body's classes are another section's modes (the engine designer's, the dyno's) but for the shell's own.
     const body = document.body;
-    const own = [BODY_CLASS, ...[PANEL_CLOSED, SOLID_PAGE_CLASS, NO_STEERING_CLASS].filter((c) => body.classList.contains(c))].join(' ');
+    const own = [BODY_CLASS, ...[PANEL_CLOSED].filter((c) => body.classList.contains(c))].join(' ');
     this.borrowed.push(this.borrow(() => body.className, (v) => (body.className = v), own));
     // The shared first-visit hint stands above the tools row by --tools-h, which the engine pages measure for theirs.
     const rootStyle = document.documentElement.style;
     this.borrowed.push(this.borrow(() => rootStyle.getPropertyValue('--tools-h'), (v) => (v ? rootStyle.setProperty('--tools-h', v) : rootStyle.removeProperty('--tools-h')), ''));
     slots.partCard.hidden = true;
-    stage.setModel(this.model, { home: HOME });
-    this.onStage = 'corner';
-    this.model.setView(view.mode);
     keys.use(SUSPENSION_KEY_CONTEXTS);
     // The right panel in the shared frame: 'About the suspension' and 'Setup' (panels.ts), and on a phone 'Performance'
     // with the scene's numbers.
     this.ctx.panels.frame({ kind: 'catalogue', settings: true, left: 'phone' });
-    this.setScene(scene, fix);
   }
 
   /** Shows a scene: its controls, its dash and its choice of time; `record` writes it into the address. */
   private setScene(scene: SceneId, record = true): void {
     const beam = this.isBeam;
-    const want =
-      scene === 'roll' || scene === 'pitch' || scene === 'lap' || scene === 'axle' || scene === 'handling' || scene === 'steering'
-        ? scene
-        : scene === 'travel' && beam
-          ? 'beam'
-          : 'corner';
-    const changed = scene !== this.scene || !document.body.classList.contains(`susp-scene-${scene}`) || want !== this.onStage;
+    const want = isOwnScene(scene) ? scene : scene === 'travel' && beam ? 'beam' : 'corner';
+    const changed = !this.on || scene !== this.scene || want !== this.onStage;
     const time = this.ctx.time;
-    if (changed && this.scene === 'bump' && scene !== 'bump') this.bumpTime = { mode: time.mode, factor: time.factor };
+    if (this.on && this.scene === 'bump' && scene !== 'bump') this.bumpTime = { mode: time.mode, factor: time.factor };
     this.scene = scene;
+    this.on = true;
     const body = document.body;
-    body.classList.toggle('susp-scene-bump', scene === 'bump');
-    body.classList.toggle('susp-scene-road', scene === 'road');
-    body.classList.toggle('susp-scene-shaker', scene === 'shaker');
-    body.classList.toggle('susp-scene-travel', scene === 'travel');
-    body.classList.toggle('susp-scene-roll', scene === 'roll');
-    body.classList.toggle('susp-scene-pitch', scene === 'pitch');
-    body.classList.toggle('susp-scene-lap', scene === 'lap');
-    body.classList.toggle('susp-scene-springs', scene === 'springs');
-    body.classList.toggle('susp-scene-active', scene === 'active');
-    body.classList.toggle('susp-scene-axle', scene === 'axle');
-    body.classList.toggle('susp-scene-handling', scene === 'handling');
+    for (const id of SCENES) body.classList.toggle(`susp-scene-${id}`, id === scene);
     body.classList.toggle('susp-beam', beam);
-    body.classList.toggle('susp-scene-steering', scene === 'steering');
     this.$('susp-dash').hidden = scene !== 'bump';
-    this.$('susp-travel-dash').hidden = scene !== 'travel' || beam;
-    this.$('susp-beam-dash').hidden = scene !== 'travel' || !beam;
-    this.$('susp-roll-dash').hidden = scene !== 'roll';
-    this.$('susp-pitch-dash').hidden = scene !== 'pitch';
-    this.$('susp-lap-dash').hidden = scene !== 'lap';
-    this.$('susp-solid-dash').hidden = scene !== 'axle';
-    this.$('susp-handling-dash').hidden = scene !== 'handling';
-    this.$('susp-road-dash').hidden = scene !== 'road';
-    this.$('susp-shaker-dash').hidden = scene !== 'shaker';
-    this.$('susp-springs-dash').hidden = scene !== 'springs';
-    this.$('susp-active-dash').hidden = scene !== 'active';
-    this.$('susp-steer-dash').hidden = scene !== 'steering';
+    const chunk = chunkOf(scene, beam);
+    for (const dash of SCENE_DASHES) this.$(dash.id).hidden = dash.scene !== scene || dash.chunk !== chunk;
     this.numbers.sync();
     this.toolsBox.hidden = !sceneHasTools(scene);
     this.offerExplode(changed);
-    if (record) this.ctx.router.replace({ query: sceneTarget(this.choice, scene, scene === 'lap' ? this.lapScene.addressKeys() : {}).query });
+    if (record) this.ctx.router.replace({ query: sceneTarget(this.choice, scene, scene === 'lap' ? this.lapKeys() : {}).query });
     // The help and the hint are drawn again with the title (ShellNav.render), Space named after this scene.
     if (this.eventKey) this.eventKey.label = sceneEventLabel(scene);
     this.writeHeading();
@@ -843,7 +826,7 @@ export class SuspensionSection implements Section {
     this.syncTravelSlider();
     // The links taken away belong to the travel scene: the obstacle, the rough road and the shaker need the whole linkage.
     if (scene !== 'travel' && this.removed.length) this.setLinks([]);
-    if (scene === 'roll' || scene === 'pitch' || scene === 'lap' || scene === 'axle' || scene === 'handling' || scene === 'steering') {
+    if (isOwnScene(scene)) {
       // The roll, pitch, lap and handling scenes play in true time and may be slowed down. The rig and the steering
       // stand still.
     } else if (scene === 'bump') {
@@ -851,17 +834,17 @@ export class SuspensionSection implements Section {
       this.restart();
       if (time.calm) this.setPaused(true);
     } else if (scene === 'road') {
-      this.model.setRoad(this.road.road);
-      this.playRide(this.road);
+      this.model.setRoad(this.road!.road);
+      this.playRide(this.road!);
       this.waiting = time.calm;
     } else if (scene === 'shaker' || scene === 'springs') {
       this.model.setRoad(null);
-      if (scene === 'shaker' && time.calm) this.shaker.setShaking(false);
+      if (scene === 'shaker' && time.calm) this.shaker!.setShaking(false);
     } else if (scene === 'active') {
       // The run's road goes onto the model when it is ready.
       this.activeRoadShown = null;
       this.model.setRoad(null);
-      this.playRide(this.active);
+      this.playRide(this.active!);
       this.waiting = time.calm;
     } else {
       this.model.setRoad(null);
@@ -899,7 +882,7 @@ export class SuspensionSection implements Section {
   private setExplode(x: number): void {
     this.explodeX = x;
     this.model.setExplode(x);
-    this.beamScene.model?.setExplode(x);
+    this.beamScene?.model?.setExplode(x);
   }
 
   /** Sets a shared value for as long as the section is shown, and gives back what restores it. */
@@ -912,47 +895,49 @@ export class SuspensionSection implements Section {
   /** The page's name, its line and its scenes, for the shell's TitleBlock, which adds the neighbours and the cars. */
   private writeHeading(): void {
     const { router } = this.ctx;
-    const modes = sceneModes(this.choice, this.scene, this.steeringScene.available, (target) => router.href(target), (scene) => (scene === 'lap' ? this.lapScene.addressKeys() : {}));
+    const modes = sceneModes(this.choice, this.scene, this.steers, (target) => router.href(target), (scene) => (scene === 'lap' ? this.lapKeys() : {}));
     this.ctx.title.set(pageTitle(this.choice, modes, axleActions(this.choice.car, this.scene, (target) => router.push(target))));
   }
 
-  /** The model on the stage but a roll, pitch, lap, handling or rig model: the corner or the beam. */
-  private stagedModel(): CornerModel | TwistBeamModel | null {
-    return this.onStage === 'beam' ? this.beamScene.model : this.onStage === 'corner' ? this.model : null;
+  /** The lap's own keys in its address: the tyres it kept, once it has been opened. */
+  private lapKeys(): Record<string, string | null> {
+    return this.own.lap?.addressKeys() ?? {};
   }
 
-  /**
-   * Gives the stage to the corner, the roll scene, the pitch scene, the lap scene, the handling scene, the
-   * solid axle's rig or the twist beam; the model leaving it waits, not disposed (but a roll, pitch, lap, handling or
-   * rig model).
-   */
-  private putOnStage(want: 'corner' | 'roll' | 'pitch' | 'lap' | 'axle' | 'handling' | 'beam' | 'steering'): void {
+  /** The model of the scene shown. */
+  private stagedModel(): SceneModel<unknown> | null {
+    const on = this.onStage;
+    if (on === null) return null;
+    if (on === 'corner') return this.model;
+    return on === 'beam' ? this.beamScene!.model : this.own[on]!.current;
+  }
+
+  /** Gives the stage to the page's corner, the twist beam or a scene with a model of its own. */
+  private putOnStage(want: 'corner' | 'beam' | OwnSceneId): void {
     if (want === this.onStage) return;
     const { stage, view, slots } = this.ctx;
-    if (this.onStage === 'roll') this.dropRollModel();
-    else if (this.onStage === 'pitch') this.dropPitchModel();
-    else if (this.onStage === 'lap') this.dropLapModel();
-    else if (this.onStage === 'axle') this.dropSolidModel();
-    else if (this.onStage === 'handling') this.dropHandlingModel();
-    else if (this.onStage === 'steering') this.dropSteeringModel();
-    else {
-      const leaving = this.stagedModel();
-      if (leaving) stage.release(leaving);
-    }
+    this.takeOffStage();
     slots.partCard.hidden = true;
     this.onStage = want;
-    if (want === 'roll') this.rollScene.enter();
-    else if (want === 'pitch') this.pitchScene.enter();
-    else if (want === 'lap') this.lapScene.enter();
-    else if (want === 'axle') this.solidScene.enter();
-    else if (want === 'handling') this.handlingScene.enter();
-    else if (want === 'steering') this.steeringScene.enter();
-    else {
-      const model = want === 'beam' ? this.beamScene.model : this.model;
-      if (!model) return;
-      stage.setModel(model, { home: want === 'beam' ? BEAM_HOME : HOME, ...(want === 'beam' ? { frameScale: this.beamFrame } : {}) });
-      model.setView(view.mode);
+    if (want !== 'corner' && want !== 'beam') {
+      this.own[want]!.enter();
+      return;
     }
+    const model = this.stagedModel();
+    if (!model) return;
+    stage.setModel(model, want === 'beam' ? { home: BEAM_HOME, frameScale: this.beamFrame } : { home: HOME });
+    model.setView(view.mode);
+  }
+
+  /** Takes the model off the stage: the corner and the beam wait for the next visit, the others are freed. */
+  private takeOffStage(): void {
+    const on = this.onStage;
+    const model = this.stagedModel();
+    if (model) this.ctx.stage.release(model);
+    this.onStage = null;
+    if (on === null || on === 'corner' || on === 'beam') return;
+    model?.dispose();
+    this.own[on]!.leave();
   }
 
   private get beamFrame(): number {
@@ -968,144 +953,15 @@ export class SuspensionSection implements Section {
     return true;
   }
 
-  /** Puts the roll scene's model on the stage in place of whatever roll model was there. */
-  private showRollModel(model: RollModel, keep: boolean): void {
-    if (!this.shown || this.onStage !== 'roll') return;
-    // An axle view frames the ground slab and the instant centres' lines; a twist beam (a beam page's rear axle) has no
-    // instant centres, so on a phone it would stand closer than a corner page's axle and lose its wheels at the edges.
-    const frameScale = this.isBeam && model.view === 'rear' ? this.beamFrame : 1;
-    this.ctx.stage.setModel(model, { home: ROLL_HOME[model.view], keepCamera: keep, keepScale: keep, frameScale });
-    model.setView(this.ctx.view.mode);
-  }
-
-  /** Puts the pitch scene's model on the stage in place of whatever pitch model was there. */
-  private showPitchModel(model: PitchModel, keep: boolean): void {
-    if (!this.shown || this.onStage !== 'pitch') return;
-    // The whole car from the side is long: on a phone's narrow stage it is framed from farther away.
-    const narrow = narrowStage();
-    this.ctx.stage.setModel(model, { home: PITCH_HOME[this.pitchScene.pitchView], keepCamera: keep, keepScale: keep, frameScale: narrow ? 1.3 : 1 });
-    model.setView(this.ctx.view.mode);
-  }
-
-  /** Takes the pitch model off the stage and frees it. */
-  private dropPitchModel(): void {
-    const pitch = this.pitchScene.current;
-    if (pitch) {
-      this.ctx.stage.release(pitch);
-      pitch.dispose();
-    }
-    this.pitchScene.leave();
-    this.onStage = 'corner';
-  }
-
-  /** Puts the lap scene's model on the stage in place of the one there. */
-  private showLapModel(model: LapModel, keep: boolean): void {
-    if (!this.shown || this.onStage !== 'lap') return;
-    this.ctx.stage.setModel(model, { home: LAP_HOME, keepCamera: keep, keepScale: keep });
-    model.setView(this.ctx.view.mode);
-  }
-
-  /** Takes the lap model off the stage and frees it. */
-  private dropLapModel(): void {
-    const lap = this.lapScene.current;
-    if (lap) {
-      this.ctx.stage.release(lap);
-      lap.dispose();
-    }
-    this.lapScene.leave();
-    this.onStage = 'corner';
-  }
-
-  /** Puts the solid axle's rig on the stage in place of whatever was there. */
-  private showSolidModel(model: SolidRigModel, keep: boolean): void {
-    if (!this.shown || this.onStage !== 'axle') return;
-    // A whole axle is wider than a corner: on a phone's narrow stage it is framed from farther away.
-    const narrow = narrowStage();
-    this.ctx.stage.setModel(model, { home: SOLID_HOME, keepCamera: keep, keepScale: keep, frameScale: narrow ? 1.5 : 1 });
-    model.setView(this.ctx.view.mode);
-  }
-
-  /** Puts the steering scene's model on the stage in place of whatever was there. */
-  private showSteeringModel(model: SteeringModel, keep: boolean): void {
-    if (!this.shown || this.onStage !== 'steering') return;
-    const narrow = narrowStage();
-    this.ctx.stage.setModel(model, { home: STEER_HOME, keepCamera: keep, keepScale: keep, frameScale: narrow ? 1.4 : 1 });
-    model.setView(this.ctx.view.mode);
-  }
-
-  /** Takes the steering model off the stage and frees it. */
-  private dropSteeringModel(): void {
-    const model = this.steeringScene.current;
-    if (model) {
-      this.ctx.stage.release(model);
-      model.dispose();
-    }
-    this.steeringScene.leave();
-    this.onStage = 'corner';
-  }
-
-  /** The steering scene, for checks in the browser. */
-  get steering(): SteeringScene {
-    return this.steeringScene;
-  }
-
-  /** Takes the rig's model off the stage and frees it. */
-  private dropSolidModel(): void {
-    const model = this.solidScene.current;
-    if (model) {
-      this.ctx.stage.release(model);
-      model.dispose();
-    }
-    this.solidScene.leave();
-    this.onStage = 'corner';
-  }
-
-  /** Puts the handling scene's model on the stage in place of whatever handling model was there. */
-  private showHandlingModel(model: HandlingModel, keep: boolean): void {
-    if (!this.shown || this.onStage !== 'handling') return;
-    this.ctx.stage.setModel(model, { home: HANDLING_HOME, keepCamera: keep, keepScale: keep });
-    model.setView(this.ctx.view.mode);
-  }
-
-  /** Takes the handling model off the stage and frees it. */
-  private dropHandlingModel(): void {
-    const model = this.handlingScene.current;
-    if (model) {
-      this.ctx.stage.release(model);
-      model.dispose();
-    }
-    this.handlingScene.leave();
-    this.onStage = 'corner';
-  }
-
-  /** Takes the roll model off the stage and frees it; the corner's goes back on. */
-  private dropRollModel(): void {
-    const roll = this.rollScene.current;
-    if (roll) {
-      this.ctx.stage.release(roll);
-      roll.dispose();
-    }
-    this.rollScene.leave();
-    this.onStage = 'corner';
-  }
-
   leave(_to: Route): void {
     if (!this.shown) return;
     this.shown = false;
-    const { stage, slots, time } = this.ctx;
+    this.wanted = null;
+    const { slots, time } = this.ctx;
     // The speed of the bump waits here for the visitor's return: the next section does not take it over.
-    if (this.scene === 'bump') this.bumpTime = { mode: time.mode, factor: time.factor };
-    if (this.onStage === 'roll') this.dropRollModel();
-    else if (this.onStage === 'pitch') this.dropPitchModel();
-    else if (this.onStage === 'lap') this.dropLapModel();
-    else if (this.onStage === 'axle') this.dropSolidModel();
-    else if (this.onStage === 'handling') this.dropHandlingModel();
-    else if (this.onStage === 'steering') this.dropSteeringModel();
-    else {
-      const leaving = this.stagedModel();
-      if (leaving) stage.release(leaving);
-    }
-    this.onStage = 'corner';
+    if (this.on && this.scene === 'bump') this.bumpTime = { mode: time.mode, factor: time.factor };
+    this.takeOffStage();
+    this.on = false;
     slots.partCard.hidden = true;
     time.clock(null);
     this.clockShown = Number.NaN;
@@ -1119,30 +975,27 @@ export class SuspensionSection implements Section {
   }
 
   frame(dt: number): void {
+    // The first scene's code is still on its way.
+    if (!this.on) return;
     const started = performance.now();
     if (this.dirty) this.apply();
     const time = this.ctx.time;
     const frozen = time.frozen;
     if (this.scene === 'bump') this.bumpFrame(frozen ? null : dt);
-    else if (this.scene === 'roll') this.rollScene.frame(frozen ? 0 : dt);
-    else if (this.scene === 'pitch') this.pitchScene.frame(frozen ? 0 : dt);
-    else if (this.scene === 'lap') this.lapScene.frame(frozen ? 0 : dt);
-    else if (this.scene === 'axle') this.solidScene.frame(frozen ? 0 : dt);
-    else if (this.scene === 'handling') this.handlingScene.frame(frozen ? 0 : dt);
-    else if (this.scene === 'steering') this.steeringScene.frame(frozen ? 0 : dt);
+    else if (isOwnScene(this.scene)) this.own[this.scene]!.frame(frozen ? 0 : dt);
     else if (isRideScene(this.scene)) this.rideFrame(this.scene, frozen ? null : dt);
     else if (this.scene === 'springs') {
-      if (!this.springs.frame(this.frameData)) rigFrame(this.resolved, this.resolved.staticTravelM, this.frameData);
+      if (!this.springs!.frame(this.frameData)) rigFrame(this.resolved, this.resolved.staticTravelM, this.frameData);
       this.model.update(this.frameData);
     } else if (this.scene === 'active') this.activeFrame(frozen ? null : dt);
-    else if (this.isBeam) this.beamScene.frame();
+    else if (this.isBeam) this.beamScene!.frame();
     else {
       rigFrame(this.resolved, this.travel, this.frameData);
       this.frameData.rack = this.rack;
       this.clock += frozen ? 0 : dt;
-      this.model.setWobble(this.travelScene.wobble(this.travel, this.clock, this.wobble));
+      this.model.setWobble(this.travelScene!.wobble(this.travel, this.clock, this.wobble));
       this.model.update(this.frameData);
-      this.travelScene.frame(this.travel, this.rack);
+      this.travelScene!.frame(this.travel, this.rack);
     }
     this.sceneStatus.update(this.scene);
     if (!frozen) {
@@ -1157,24 +1010,26 @@ export class SuspensionSection implements Section {
   /** The rough road plays its run, the shaker shakes its corner: `dt` real seconds, slowed by the factor. */
   private rideFrame(scene: 'road' | 'shaker', dt: number | null): void {
     const time = this.ctx.time;
+    const road = this.road!;
+    const shaker = this.shaker!;
     const sim = dt === null ? null : dt * (time.mode === 'slowdown' ? time.factor : 1);
     let shown: boolean;
     let clock: number;
     if (scene === 'road') {
-      this.road.compute();
+      road.compute();
       // A new run swaps its road in when it is ready.
-      if (this.road.road !== this.roadShown) {
-        this.roadShown = this.road.road;
+      if (road.road !== this.roadShown) {
+        this.roadShown = road.road;
         this.model.setRoad(this.roadShown);
       }
-      const before = this.road.clockS;
-      shown = this.road.frame(sim === null ? null : this.waiting ? 0 : sim, this.frameData);
-      clock = this.road.clockS;
+      const before = road.clockS;
+      shown = road.frame(sim === null ? null : this.waiting ? 0 : sim, this.frameData);
+      clock = road.clockS;
       this.waiting ||= time.calm && clock < before;
     } else {
-      this.shaker.compute();
-      shown = this.shaker.frame(sim, this.frameData);
-      clock = this.shaker.clockS;
+      shaker.compute();
+      shown = shaker.frame(sim, this.frameData);
+      clock = shaker.clockS;
     }
     if (!shown) {
       rigFrame(this.resolved, this.resolved.staticTravelM, this.frameData);
@@ -1193,7 +1048,7 @@ export class SuspensionSection implements Section {
   /** The active suspension plays its chosen run: `dt` real seconds, slowed by the factor (null: rest for a snapshot). */
   private activeFrame(dt: number | null): void {
     const time = this.ctx.time;
-    const active = this.active;
+    const active = this.active!;
     active.compute();
     if (active.road !== this.activeRoadShown) {
       this.activeRoadShown = active.road;
@@ -1266,18 +1121,7 @@ export class SuspensionSection implements Section {
 
   laidOut(): void {
     this.strip.resize();
-    this.travelScene.resize();
-    this.road.resize();
-    this.shaker.resize();
-    this.springs.resize();
-    this.active.resize();
-    this.rollScene.resize();
-    this.pitchScene.resize();
-    this.lapScene.resize();
-    this.solidScene.resize();
-    this.handlingScene.resize();
-    this.beamScene.resize();
-    this.steeringScene.resize();
+    for (const scene of [this.travelScene, this.road, this.shaker, this.springs, this.active, this.beamScene, ...this.ownScenes]) scene?.resize();
     this.measureTools();
   }
 

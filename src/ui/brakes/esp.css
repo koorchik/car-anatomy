@@ -4,8 +4,10 @@
   display: none;
 }
 
+/* The larger letters of a phone stand taller than the room over the upper band. */
 .brk-e-chart {
   width: 100%;
+  overflow: visible;
 }
 
 .brk-chart .brk-e-now {

@@ -18,7 +18,7 @@ import { CARS } from '../src/data/cars.ts';
 import { rollBaseDesign, rollChassis, rollDesignOf, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { antiCaption, shaftCaption } from '../src/ui/suspensions/pitch-text.ts';
 import { sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
-import { sceneAxles } from '../src/ui/suspensions/roll-scene.ts';
+import { sceneAxles } from '../src/ui/suspensions/scene-axles.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });

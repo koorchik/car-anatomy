@@ -31,8 +31,9 @@ import { compareHref, layoutCompared, layoutShown } from '../catalogue.ts';
 import { drivetrainKeys, LAYOUT_KEY_CONTEXTS } from '../keys.ts';
 import { FIRST_LAYOUT, type OpenLayoutId } from '../open-layouts.ts';
 import { LAYOUT_ROWS, layoutHref, layoutOfRoute, pairHref } from '../pages.ts';
-import { esc, j1952Name } from '../words.ts';
+import { esc } from '../words.ts';
 import { layoutArticleHtml } from './article.ts';
+import { layoutHeading } from './first-text.ts';
 import { FourPanel } from './awd-panel.ts';
 import { ElectricPanel } from './electric-panel.ts';
 import { linkedParts, pageLinks } from './links.ts';
@@ -395,9 +396,10 @@ export class LayoutPages implements PanelHost {
       const { s: _s, demo: _demo, ...query } = router.current.query;
       return router.href({ ...router.current, query: id === scenes[0] ? query : { ...query, s: id } });
     };
+    const heading = layoutHeading(page, car);
     this.ctx.title.set({
-      title: layoutLabel(page.id),
-      sub: `${esc(car.name)}, ${esc(car.years.replace('-', '–'))}${page.j1952 ? ` · ${j1952Name(page.j1952)}` : ''}${scene.shoes && this.setup.tyre ? ` · ${esc(t('шини: {name}', { name: shoeName(this.setup.tyre).toLowerCase() }))}` : ''}`,
+      title: heading.title,
+      sub: `${heading.sub}${scene.shoes && this.setup.tyre ? ` · ${esc(t('шини: {name}', { name: shoeName(this.setup.tyre).toLowerCase() }))}` : ''}`,
       // One scene needs no choice.
       ...(scenes.length > 1
         ? { modes: scenes.map((id) => ({ key: id, label: sceneModule(id, page.id)!.label(), href: sceneHref(id), current: id === scene.id, ...(sceneOff(id, car.id) === null ? {} : { disabled: sceneOff(id, car.id)! }) })), modeLabel: t('Сцена') }

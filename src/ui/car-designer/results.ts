@@ -14,7 +14,6 @@ import { t } from '../../i18n/t.ts';
 import { modelOpening } from '../../shell/model-note.ts';
 import type { RiskBand } from '../../lubrication/run.ts';
 import { tractionSvg } from '../gearbox-designer/charts.ts';
-import { stopIn } from '../../data/published-figures.ts';
 import { attackHref } from '../tyres/pages.ts';
 import { factoryModelHtml, publishedOf, type FigureRow } from '../widgets/factory-model.ts';
 import { lapSpeedSvg } from './charts.ts';
@@ -51,7 +50,7 @@ const LEVEL_HELP: Record<MetricLevel, () => string> = {
   estimate: () => t('Оцінка моделей конструкторів, а не вимір.'),
   'quasi-static': () => t('Квазістатичний розгін моделі коробки: обережний водій, перемикання по 0,25 с, без часу реакції й без контролю старту.'),
   lap: () => t('Канонічне коло сайту: без часу перемикань і без притискної сили. Перенесення ваги між осями взято з даних авто, тож інша підвіска часу кола не змінює.'),
-  chassis: () => t('Швидка оцінка шасі: ідеальний ABS, однаковий склад гуми на обох осях, податливість підвіски й керма ілюстративна, однакова для всіх авто. Шину взято таку, щоб типове авто тримало стільки ж, як на колі. Але коло не враховує, що колеса в повороті нахиляються, тож тут межа відрізняється від нього на кілька відсотків, а на сліках — до шостої частини. Живе авто в режимі «Їзда» гальмує довше: там шини вздовж дороги тримають менше. Напівсліки гальмують тут помітно коротше за справжні.'),
+  chassis: () => t('Швидка оцінка шасі: однаковий склад гуми на обох осях, податливість підвіски й керма ілюстративна, однакова для всіх авто. Межа на скідпеді — та сама, що в сцені «Поворот на швидкості» розділу «Підвіски». Вона на 5–20 % нижча за те, що авто тримає на колі: коло не враховує, що шини в повороті гальмують авто, а колеса нахиляються. Гальмівний шлях рахується від першого дотику до педалі й для авто з ABS.'),
   geometry: () => t('Габарит двигуна проти моторного відсіку донора.'),
   brakes: () => t('Модель конструктора гальм на суху дорогу: педаль холодних гальм і десять стопів поспіль зі 100 км/год (якщо авто не набирає стільки вчасно, то з меншої швидкості). Гальмівний шлях у таблиці рахує модель шасі на межі шин. Якщо гальма до неї не дотягують, справжній шлях довший, і про це каже діагноз.'),
 };
@@ -97,7 +96,7 @@ function factoryRows(p: CarPerformance): FigureRow[] {
   const model = { zeroTo100: p.zeroTo100S, stop: p.chassis?.brakingM ?? null, vmax: p.vmaxKmh };
   return (['zeroTo100', 'stop', 'vmax'] as const).flatMap((figure) => {
     const published = publishedOf(p.donor, figure);
-    return published ? [{ published: figure === 'stop' ? stopIn('builder', published) : published, model: model[figure] }] : [];
+    return published ? [{ published, model: model[figure] }] : [];
   });
 }
 

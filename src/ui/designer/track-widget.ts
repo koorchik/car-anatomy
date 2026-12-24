@@ -8,7 +8,7 @@ import { effectiveSump } from '../../designer/lubrication.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { TRACK_TYRE_IDS } from '../../vehicle/vehicle.ts';
 import { nextTask } from '../next-task.ts';
 

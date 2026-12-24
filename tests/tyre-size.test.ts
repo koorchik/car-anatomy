@@ -10,8 +10,11 @@ import { brakeTorques } from '../src/drivetrain/car-load.ts';
 import { BarGauge } from '../src/shared/units.ts';
 import { BrakeTurnRun, BRAKE_FLOORED } from '../src/suspension/brake-turn.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
+import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { gripChassisFor, gripChassisOf, steadyLimits } from '../src/suspension/lap.ts';
+import { peaksLimit } from '../src/suspension/limit-breakdown.ts';
+import { runSkidpad } from '../src/suspension/skidpad.ts';
 import { catalogueChassis, CHASSIS_CATALOGUE } from '../src/suspension-designer/catalogue.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import type { ChassisDesign } from '../src/suspension-designer/design.ts';
@@ -82,12 +85,16 @@ describe('the size of a tyre', () => {
   });
 
   it('small tyres under a heavy car hold little but never let go: every figure stays a number', () => {
+    // The tyres keep most of their friction; the car turns on less, as its light inner driven wheel runs out of pull.
     for (const tyre of KINDS) {
       let last = Infinity;
       for (const massKg of [800, 1400, 2200, 3500]) {
-        const p = estimate(editChassis(DEFAULT_CHASSIS, { tyre, massKg, tyreWidthMmF: 135, tyreWidthMmR: 135 }));
+        const spec = catalogueChassis(editChassis(DEFAULT_CHASSIS, { tyre, massKg, tyreWidthMmF: 135, tyreWidthMmR: 135 }));
+        const p = evaluateChassis(spec);
+        const chassis = buildChassis(spec);
         expect(p.skidpadAcc, `${tyre} ${massKg} kg`).toBeLessThan(last);
-        expect(p.skidpadAcc, `${tyre} ${massKg} kg`).toBeGreaterThan(0.6 * TYRE_MU[tyre] * G);
+        expect(peaksLimit(chassis, chassisTyres(chassis)), `${tyre} ${massKg} kg`).toBeGreaterThan(0.6 * TYRE_MU[tyre] * G);
+        expect(Math.abs(p.skidpadAcc / runSkidpad(chassis).result.limitAy - 1), `${tyre} ${massKg} kg`).toBeLessThan(0.07);
         expect(Number.isFinite(p.understeerPerG), `${tyre} ${massKg} kg`).toBe(true);
         last = p.skidpadAcc;
       }
@@ -146,18 +153,29 @@ describe('the kind of a tyre', () => {
   });
 
   it('holds more from classic to street, semi-slick and slick on every car', () => {
+    const tip: string[] = [];
     const cars = [DEFAULT_CHASSIS, ...CHASSIS_PRESETS.map((p) => p.design()), ...PAGE_CARS.map((c) => c.design)];
     for (const d of cars) {
       const [classic, street, semi, slick] = KINDS.map((tyre) => estimate({ ...d, tyre }));
       const name = `${d.car ?? '-'} ${d.massKg} kg`;
       expect(street!.skidpadAcc, name).toBeGreaterThan(classic!.skidpadAcc);
       expect(semi!.skidpadAcc, name).toBeGreaterThan(street!.skidpadAcc);
-      // Lap tests put 8 % of friction between the two.
-      expect(slick!.skidpadAcc / semi!.skidpadAcc, name).toBeGreaterThan(1.04);
+      // Lap tests put 8 % of friction between the two, at the same load. The car gets less of it, as its outer tyres
+      // carry more the harder it turns and its inner driven one less, and one that tips over gets none.
+      const [semiPeak, slickPeak] = (['semi', 'slick'] as const).map((tyre) => {
+        const chassis = buildChassis(catalogueChassis({ ...d, tyre }));
+        const [front, rear] = chassisTyres(chassis);
+        return lateralPeakN(front.set, chassis.corners[0].staticN) + lateralPeakN(rear.set, chassis.corners[2].staticN);
+      });
+      expect(slickPeak! / semiPeak!, name).toBeGreaterThan(1.04);
+      if (slick!.limitEnds === 'tips') tip.push(name);
+      else expect(slick!.skidpadAcc, name).toBeGreaterThan(semi!.skidpadAcc);
       expect(street!.brakingM, name).toBeLessThan(classic!.brakingM);
       expect(semi!.brakingM, name).toBeLessThan(street!.brakingM);
       expect(slick!.brakingM, name).toBeLessThan(semi!.brakingM);
     }
+    // The tall and the narrow: the off-roader and the preset like it, and the smart.
+    expect(tip).toHaveLength(3);
   }, 120_000);
 
   it('a straight rolling wheel pulls by the tens of newtons its file has, no harder for a stiffer compound', () => {

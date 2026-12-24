@@ -183,8 +183,11 @@ export class ShellStatus implements StatusControl {
     this.writeStrip();
   }
 
-  /** Folded, the strip says what the cards do; open, they stand right over it, and it only folds them. */
+  /**
+   * Folded, the strip says what the cards do; open, they stand right over it, and it only folds them. Neither the arrow
+   * nor a figure's percent sign starts a line of its own.
+   */
   private writeStrip(): void {
-    this.el.strip.textContent = this.expanded ? `${t('Сховати')} ▴` : `${this.said} ▾`;
+    this.el.strip.textContent = this.expanded ? `${t('Сховати')} ▴` : `${this.said.replace(/(\d) %/g, '$1\u00a0%')}\u00a0▾`;
   }
 }

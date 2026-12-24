@@ -66,7 +66,6 @@ type Shod = readonly [TyreDims, BarGauge];
 
 /** The tyre before and after a change of size or pressure; null for any other change. */
 function sizeChange(by: Change): readonly [Shod, Shod] | null {
-  if ('widthMm' in by) return [[{ ...USUAL_SIZE, widthMm: by.widthMm[0] }, USUAL_BAR], [{ ...USUAL_SIZE, widthMm: by.widthMm[1] }, USUAL_BAR]];
   if ('bar' in by) return [[USUAL_SIZE, by.bar[0]], [USUAL_SIZE, by.bar[1]]];
   if ('pressureShare' in by) return [[USUAL_SIZE, USUAL_BAR], [USUAL_SIZE, BarGauge(USUAL_BAR * by.pressureShare)]];
   return null;
@@ -139,7 +138,6 @@ function wornStop(type: TyreId, surface: SurfaceId, tread: Millimetres, from: Me
 
 /** The tread a change left, or null for any other change. */
 function wornTread(type: TyreId, by: Change): Millimetres | null {
-  if ('wornTo' in by) return by.wornTo;
   return 'treadDepthShare' in by ? ((TYRE_TYPES[type].tread.value * by.treadDepthShare) as Millimetres) : null;
 }
 
@@ -182,6 +180,8 @@ export function checkTest(test: TyreTest, lapTime?: LapTime, antiLock?: AntiLock
       const other = kmhToMps(figure.fromKmh) ** 2 / (2 * G * modelGrip(figure.than, surface, road));
       return made('ratio', other / (other + figure.byMetres), over(figure.than));
     }
+    case 'stopLongerBy':
+      return made('ratio', mean([1 / (1 + figure.percent[0] / 100), 1 / (1 + figure.percent[1] / 100)]), over(figure.than));
     case 'stillAt':
       return made('ratio', 1 - (figure.kmh / figure.fromKmh) ** 2, over(figure.when));
     case 'aquaplaning': {

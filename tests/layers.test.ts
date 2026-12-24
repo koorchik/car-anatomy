@@ -58,7 +58,7 @@ const FORBIDDEN: Partial<Record<Layer, readonly Layer[]>> = {
  * key-words.ts names the keys inside a page's own sentences and on its pedals, and leaves them out on a touch screen.
  * phone.ts says which screens are laid out as a phone's: a section that kept a rule of its own would disagree with it.
  */
-const SHELL_INTERFACE = ['catalogue-table', 'demos', 'how-steps', 'key-words', 'model-note', 'panels', 'part-card', 'phone', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'time'].map((name) => `src/shell/${name}.ts`);
+const SHELL_INTERFACE = ['catalogue-table', 'demos', 'how-steps', 'key-words', 'model-note', 'models-about', 'panels', 'part-card', 'phone', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'time'].map((name) => `src/shell/${name}.ts`);
 /** The home page draws the shell's top row with no shell there, from its parts. */
 const HOME_INTERFACE = [...SHELL_INTERFACE, ...['key-help', 'keys', 'menu', 'menu-model', 'top-bar'].map((name) => `src/shell/${name}.ts`)];
 

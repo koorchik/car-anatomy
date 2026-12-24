@@ -8,9 +8,12 @@ import { TYRE_TYPES } from './types.ts';
 
 export type TreadState = 'cold' | 'working' | 'overheated';
 
-/** A tread works while it gives away no more than this share of its best friction [estimate: cornering speed goes as √μ, so it costs about 1 % of a lap's time]. */
+/**
+ * A tread works while it gives away no more than this share of its best friction [estimate: cornering speed goes as √μ, so it costs about 1 % of a lap's time].
+ * @source tyres/working-window
+ */
 export const WORKING_LOSS = 0.02;
-/** And it is as cold, or as hot, as the scale shows once it has lost this much [estimate]. */
+/** And it is as cold, or as hot, as the scale shows once it has lost this much [estimate]. @source tyres/working-window */
 export const FULL_LOSS = 0.08;
 
 // Friction is 1 − x² at x half-widths from the optimum (grip.ts), so a loss of L is √L half-widths away.

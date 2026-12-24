@@ -11,7 +11,7 @@ import { discPulse, type DiscPulse, type DiscShape } from '../../brakes/pedal-pu
 import { HEAT_CAR, HEAT_STRIDE, heatCarChannel, newHeatMoment, sampleHeat, type HeatMoment, type HeatRecord } from '../../brakes/runs/heat-record.ts';
 import { TEN_STOPS_RUN } from '../../brakes/runs/protocols.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import { HEAT_LEGEND, HEAT_WAYS, type HeatMode } from '../../scene/brakes/heat-legend.ts';
 import { HEAT_EDGE, HEAT_HOME, HeatModel } from '../../scene/brakes/heat-model.ts';

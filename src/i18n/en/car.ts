@@ -547,14 +547,14 @@ export const CAR_EN: Record<string, string> = {
   'ESP стримує двигун': 'ESP holds the engine back',
   'ESP стримує {wheel} і двигун': 'ESP holds {wheel} and the engine',
   'ESP гальмує {wheel}': 'ESP is braking {wheel}',
-  'ESP чекає': 'ESP is watching',
+  'Проста ESP моделі чекає': 'The model’s plain ESP waits',
   'ESP спрацювала {n} раз': 'ESP has stepped in {n} time',
   'ESP спрацювала {n} рази': 'ESP has stepped in {n} times',
   'ESP спрацювала {n} разів': 'ESP has stepped in {n} times',
   'ESP на цьому авто не було': 'This car never had ESP',
   'У цих гальмах ESP немає': 'These brakes have no ESP',
-  'Стабілізація руху й протибуксувальна: вимкніть і порівняйте. Лампа блимає, коли вони працюють, і світиться, коли їх вимкнено.':
-    'Stability and traction control: switch them off and compare. The lamp blinks while they work and stays lit while they are off.',
+  'Стабілізація руху й протибуксувальна: вимкніть і порівняйте. Лампа блимає, коли вони працюють, і світиться, коли їх вимкнено. Це проста ESP нашої моделі, а не система цього авто.':
+    'Stability and traction control: switch them off and compare. The lamp blinks while they work and stays lit while they are off. This is the plain ESP of our model, not this car\'s own system.',
   'Заводські цифри міряли на сухій дорозі: порівнюйте з ними заїзд на сухій.': 'The factory figures were measured on a dry road: compare a run on a dry one with them.',
   'Розрахункове коло — на сухій дорозі.': 'The calculated lap is on a dry road.',
   'Розібрати нагрів на сцені': 'Take the heat apart in its scene',

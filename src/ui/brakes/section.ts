@@ -3,7 +3,7 @@
 // article, the title with the scenes as its modes, the view and the shell's places. The scene shown (scenes.ts) brings its model and its controls.
 
 import type { BrakeDesign } from '../../brake-designer/design.ts';
-import { BRAKE_PAGES, brakePage, scenesOfPage, type BrakeArticle, type BrakePage, type BrakeSceneId } from '../../data/brakes.ts';
+import { BRAKE_PAGES, brakePage, scenesOfPage, type BrakePage, type BrakeSceneId } from '../../data/brakes.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
@@ -20,6 +20,8 @@ import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { brakeArticleHtml } from './article.ts';
+import { BRAKE_ARTICLES } from './articles.ts';
+import { brakeHeading } from './first-text.ts';
 import type { BrakesPanel } from './brakes-panel.ts';
 import type { DemoAct } from './demo-act.ts';
 import { DemoPlayer, type DemoStage } from './demo-player.ts';
@@ -29,7 +31,6 @@ import { aQuery, asMadeQuery, brakesB, brakesFromQuery, comparedB, forgottenB, p
 import { LEFT_PX, SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
 import { SCENE_MODULES, sceneModule } from './scenes.ts';
 import { showSuspensionLink } from './suspension-link.ts';
-import { esc } from './words.ts';
 import './brakes.css';
 
 /** A desktop narrower than this has room for one side panel. */
@@ -38,14 +39,6 @@ const BODY_CLASS = 'section-brakes';
 const PANEL_CLOSED = 'panel-closed';
 /** The page writes its address this long after the last change, so that a slider does not write it at every step. */
 const RECORD_AFTER_MS = 300;
-
-/** The articles, each a chunk with its own English. */
-const ARTICLES: Readonly<Record<BrakePageId, () => Promise<BrakeArticle>>> = {
-  fixed: () => withDictionaries(['brakes-fixed'], () => import('../../data/brake-articles/fixed.ts')).then((m) => m.FIXED_ARTICLE),
-  floating: () => withDictionaries(['brakes-floating'], () => import('../../data/brake-articles/floating.ts')).then((m) => m.FLOATING_ARTICLE),
-  drum: () => withDictionaries(['brakes-drum'], () => import('../../data/brake-articles/drum.ts')).then((m) => m.DRUM_ARTICLE),
-  blended: () => withDictionaries(['brakes-blended'], () => import('../../data/brake-articles/blended.ts')).then((m) => m.BLENDED_ARTICLE),
-};
 
 /** The scenes of a page that have what plays them, in the order of its tabs. */
 export const scenesHere = (id: BrakePageId): BrakeSceneId[] => scenesOfPage(id).filter((scene) => sceneModule(scene) !== undefined);
@@ -351,7 +344,7 @@ export class BrakePages implements SceneHost, DemoStage {
   private loadArticle(id: BrakePageId): void {
     const about = this.el('brk-about');
     const { page, car } = this;
-    const code = ARTICLES[id]();
+    const code = BRAKE_ARTICLES[id]();
     this.ctx.loading.part(code, () => this.loadArticle(id));
     code.then(
       (article) => {
@@ -420,8 +413,7 @@ export class BrakePages implements SceneHost, DemoStage {
       return router.href({ ...router.current, query: id === scenes[0] ? query : { ...query, s: id } });
     };
     this.ctx.title.set({
-      title: page.title(),
-      sub: `${esc(car.name)}, ${esc(car.years.replace('-', '–'))}`,
+      ...brakeHeading(page, car),
       // One scene needs no choice.
       ...(scenes.length > 1 ? { modes: scenes.map((id) => ({ key: id, label: sceneModule(id)!.label(), href: sceneHref(id), current: id === scene.id })), modeLabel: t('Сцена') } : {}),
       actions: this.figuresShown ? [{ key: 'brk-figures', label: t('Показники'), run: () => this.toggleFigures() }] : [],
