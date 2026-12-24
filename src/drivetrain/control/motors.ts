@@ -228,6 +228,8 @@ export class MotorControl {
   regen = 0;
   /** The speed below which recovery fades: REGEN_FADE_SPEED unless the car brakes to a stand by its motors (brakes/blend.ts, 'hold'). */
   regenFadeMs = REGEN_FADE_SPEED;
+  /** Off, nothing holds the wheels' slip and the pedal gets what the map gives: for a page that shows what the loop is worth. */
+  holdsSlip = true;
   /** The front axle's share the mode asks for, before the limits and the lag. */
   shareTarget: number;
   readonly front: MotorAxle | null;
@@ -338,6 +340,7 @@ export class MotorControl {
   /** An axle's slip bound, N; an axle nobody asks anything of has none, whatever its wheels do. */
   private slipBound(axle: MotorAxle | null, dir: number, left: number, right: number, ask: number, dt: number): number {
     if (!axle) return 0;
+    if (!this.holdsSlip) return Number.POSITIVE_INFINITY;
     // A loop that held the axle the other way (drive before recovery) has nothing to say this way.
     if (!(ask > 0) || dir * axle.nm < 0) axle.release();
     return ask > 0 ? axle.slipForce(dir, left, right, dt) : Number.POSITIVE_INFINITY;

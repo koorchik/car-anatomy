@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { electronicsOf } from '../src/brakes/abs.ts';
 import { BrakeUnit, newBrakeDemand, newSensorReadings, type BrakeController } from '../src/brakes/control.ts';
-import { ESP_MIN_MS, espElectronicsOf, NO_WHEEL, StabilityControl } from '../src/brakes/esp.ts';
+import { ESP_MIN_MS, espElectronicsOf, LATE_S, NO_WHEEL, StabilityControl } from '../src/brakes/esp.ts';
 import { Hydraulics } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { DWELL_LIMITS, dwellAmplitudes, dwellSteer, goesAside, settles, SINE_HZ, STEER_ENDS_S, type SineDwellResult } from '../src/brakes/runs/sine-dwell.ts';
@@ -409,6 +409,32 @@ describe('the frame', { timeout: 60_000 }, () => {
     expect(b).toEqual(a);
     a.reset();
     expect(a).toEqual(make());
+  });
+
+  it('a unit made late waits off its turn, brakes the same wheel then, and carries the wait in its snapshot', () => {
+    const chassis = brakeChassis(E30, 'street');
+    const make = () => new StabilityControl(unitCarOf(new FreeCar(chassis)), Ms(22), LATE_S);
+    const sense = { ...newSensorReadings(), driver: new Float64Array(4), speed: Ms(20), steer: 0.1 as Rad, yawRate: RadS(0.9) };
+    const step = (unit: StabilityControl): number => {
+      unit.step(sense as never, newBrakeDemand(), S(1 / 3000));
+      return unit.wheel;
+    };
+    const [a, b] = [make(), make()];
+    for (let k = 0; k < 500; k++) expect(step(a)).toBe(NO_WHEEL);
+    const state = new Float64Array(a.snapshotSize());
+    a.snapshot(state, 0);
+    b.restore(state, 0);
+    expect(b).toEqual(a);
+    let steps = 500;
+    for (; steps < 3000 && step(a) === NO_WHEEL; steps++) expect(step(b)).toBe(NO_WHEEL);
+    expect(step(b)).toBe(FR);
+    expect(a.wheel).toBe(FR);
+    expect(steps / 3000).toBeCloseTo(LATE_S, 2);
+    // Back on its turn it lets go, and starts to wait anew.
+    sense.yawRate = a.wanted;
+    expect(step(a)).toBe(NO_WHEEL);
+    sense.yawRate = RadS(0.9);
+    expect(step(a)).toBe(NO_WHEEL);
   });
 
   it('works in portions bit for bit, one run and the whole series', () => {

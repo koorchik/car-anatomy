@@ -25,8 +25,8 @@ import type { Chassis } from '../../suspension/chassis.ts';
 import { FreeCar } from '../../suspension/free-car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
-import { inclinationOf, lateralPeakN, longitudinalPeakN, type Tyre } from '../../vehicle/tyre.ts';
-import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
+import type { Tyre } from '../../vehicle/tyre.ts';
+import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { wheelEnergy } from '../../vehicle/wheel.ts';
 import { BrakeUnit, newSensorReadings, VALVE, type BrakeController, type UnitCar } from '../control.ts';
 import { newHydraulicState, type Hydraulics } from '../hydraulics.ts';
@@ -36,7 +36,8 @@ import type { WheelBrakes } from '../wheel-brakes.ts';
 import { readSensors, unitCarOf } from './free-car-unit.ts';
 import type { WheelPlaces } from './mu-split.ts';
 import { surfacesUnder, type SplitRoad } from './split-road.ts';
-import { STOP_CAR, STOP_STRIDE, STOP_WHEEL, type StopEnd, type StopRecord, type StopResult } from './stop-record.ts';
+import { STOP_STRIDE, type StopEnd, type StopRecord, type StopResult } from './stop-record.ts';
+import { heldTorque, writeStopRow } from './stop-row.ts';
 
 /** The step of the run: short enough for the tyre's slip under a valve that opens and shuts, s. @source brakes/numerics */
 export const STOP_STEP_S = 1 / 3000;
@@ -49,8 +50,6 @@ const STOPPED_MS = 0.05;
 const COUNT_ABOVE_MS = 3;
 /** The body's pitch among the chassis's positions (ChassisSim.pos). @source brakes/numerics */
 const PITCH = 2;
-/** Slower than this a recorded slip is read at it, m/s. @source brakes/numerics */
-const SLOWEST_MS = 0.5;
 
 /** Who turns the steering wheel: the front wheels' steer for this step, positive to the left, from what the car does. */
 export interface StopHands {
@@ -234,7 +233,7 @@ export class StopRun {
     const { valve } = this.unit.modulator;
     for (let w = 0; w < WHEELS; w++) {
       const omega = (this.before[w]! + bus.omega[w]!) / 2;
-      this.held[w] = this.torque(w);
+      this.held[w] = heldTorque(this.car, w);
       this.turned[w] = omega;
       this.brakeJ[w]! += this.held[w]! * Math.abs(omega) * this.dt;
       this.tyreJ[w]! += (bus.fx[w]! * (omega * bus.rEff[w]! - bus.vx[w]!) - bus.fy[w]! * bus.vy[w]!) * this.dt;
@@ -253,13 +252,6 @@ export class StopRun {
     this.setup.brakes.afterStep?.(this.held, this.turned, this.car.u as Ms, this.dt as S);
   }
 
-  /** Torque the brake of a wheel holds it with: all it can while the wheel turns, what the road asks once it stands. */
-  private torque(w: number): number {
-    const { bus } = this.car;
-    const most = bus.brakeNm[w]!;
-    return bus.omega[w] !== 0 ? most : Math.min(most, Math.abs(bus.fx[w]! * bus.rEff[w]!));
-  }
-
   private sample(): void {
     const at = this.samples * STOP_STRIDE;
     if (at + STOP_STRIDE > this.data.length) {
@@ -267,31 +259,8 @@ export class StopRun {
       more.set(this.data);
       this.data = more;
     }
-    const { car, unit } = this;
-    const { bus } = car;
-    const o = car.sim.out;
-    const own: Record<(typeof STOP_CAR)[number], number> = {
-      u: car.u, v: car.v, x: car.x, y: car.y, yaw: car.yaw, yawRate: car.r, ax: car.ax, ay: car.ay,
-      heave: o.z, roll: o.roll, pitch: o.pitch, steer: car.steer, sensedSpeed: unit.controllers.length > 0 ? unit.sense.speed : 0, pedalN: this.pedal,
-    };
-    STOP_CAR.forEach((c, k) => (this.data[at + k] = own[c]));
-    for (let w = 0; w < WHEELS; w++) {
-      const side = car.chassis.corners[w]!.side;
-      const { set } = car.tyres[w < RL ? 0 : 1];
-      const fz = bus.fz[w]!;
-      const gamma = inclinationOf(side, bus.camber[w]!);
-      const mu = bus.surfaceMu[w]!;
-      const vx = bus.vx[w]!;
-      const wheel: Record<(typeof STOP_WHEEL)[number], number> = {
-        pressure: unit.modulator.pressure[w]!, driver: this.foot.pressure[w]!, valve: unit.modulator.valve[w]!,
-        fz, fx: bus.fx[w]!, fy: bus.fy[w]!,
-        use: fz > 0 ? Math.hypot(bus.fx[w]! / longitudinalPeakN(set, fz, gamma, mu), bus.fy[w]! / lateralPeakN(set, fz, gamma, mu)) : 0,
-        slip: (bus.omega[w]! * bus.rEff[w]! - vx) / Math.max(SLOWEST_MS, Math.abs(vx)), alpha: car.alpha[w]!,
-        torqueNm: this.torque(w), omega: bus.omega[w]!, angle: bus.angle[w]!, travel: o.travel[w]!,
-        brakeJ: this.brakeJ[w]!, tyreJ: this.tyreJ[w]!,
-      };
-      STOP_WHEEL.forEach((c, k) => (this.data[at + STOP_CAR.length + k * WHEELS + w] = wheel[c]));
-    }
+    const { car, unit, foot, brakeJ, tyreJ } = this;
+    writeStopRow(this.data, at, car, { sensedSpeed: unit.controllers.length > 0 ? unit.sense.speed : 0, pedalN: this.pedal, pressure: unit.modulator.pressure, driver: foot.pressure, valve: unit.modulator.valve, brakeJ, tyreJ });
     this.samples++;
   }
 

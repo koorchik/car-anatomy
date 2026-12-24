@@ -14,7 +14,7 @@ import { runSkidpad, SAMPLE_EVERY_S, SkidpadRun, SKIDPAD_RADIUS_M } from '../src
 import { settle } from '../src/suspension/statics.ts';
 import { withAxle } from '../src/suspension-designer/design.ts';
 import { BrakeTurnRun } from '../src/suspension/brake-turn.ts';
-import { mooseTrack, MooseSearch, MOOSE_DRIVER, MOOSE_START_KMH } from '../src/suspension/moose.ts';
+import { MooseRun, mooseTrack, MooseSearch, MOOSE_DRIVER, MOOSE_START_KMH } from '../src/suspension/moose.ts';
 import { crossing, runStepSteer, STEP_AY, STEP_SPEED_MS } from '../src/suspension/step-steer.ts';
 import {
   GM_DO_BRASIL_1_SHARES, UndersteerBreakdown, UNDERSTEER_TERMS, type UndersteerBreakdownResult,
@@ -484,6 +484,22 @@ describe('the moose test, ISO 3888-2 (stage P12b)', () => {
     expect(l5.x0 - l3.x1).toBeCloseTo(12.5, 9);
     // Every cone stands outside the lanes, its base touching an edge.
     for (const c of track.cones) for (const l of track.lanes) if (c.x > l.x0 && c.x < l.x1) expect(c.y < l.yLo || c.y > l.yHi).toBe(true);
+  });
+
+  it('drives a failed car on when asked to, with the same verdict and the same record up to it', () => {
+    const short = new MooseRun(rwd, 90);
+    const long = new MooseRun(rwd, 90, { onwardS: 1 });
+    const end = short.finish();
+    expect(end).not.toBe('pass');
+    expect(long.finish()).toBe(end);
+    expect(long.failX).toBe(short.failX);
+    expect(long.car.t - short.car.t).toBeGreaterThan(0.9);
+    expect(long.car.t - short.car.t).toBeLessThan(1.1);
+    expect([...long.trace.y.subarray(0, short.trace.n - 1)]).toEqual([...short.trace.y.subarray(0, short.trace.n - 1)]);
+    // A pass ends where it ended.
+    const [a, b] = [new MooseRun(rwd, 40), new MooseRun(rwd, 40, { onwardS: 1 })];
+    expect([a.finish(), b.finish()]).toEqual(['pass', 'pass']);
+    expect(b.trace.n).toBe(a.trace.n);
   });
 
   it('gives A against B with the same driver bit for bit, and another driver other speeds', () => {
