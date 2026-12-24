@@ -2,7 +2,8 @@
 // section's own switches (systems, forces, lasers, the power's path, vibrations), always in that order, on a backing of
 // its own so that no label lies on the model. On a phone the three groups are three menu buttons in one row:
 // 'View ▾', 'Speed ▾', '⋯ Tools' (.menus), and so they are on a computer beside a demonstration's card that needs the
-// row's height (demo-room.ts). On a page where the model stands still the speed is one line of words instead of its
+// row's height (demo-room.ts), or where a low stage has no room for the model over a row of more than one line: first the
+// section's tools go behind '⋯ Tools' (.more-menu), then all three groups (stage-words.ts, chooseFold). On a page where the model stands still the speed is one line of words instead of its
 // buttons (time.ts), on a phone in the row itself, with no menu to open.
 //
 // The shell owns the first three: the view (view.ts), the time (time.ts) and the explode slider, which a section asks
@@ -14,6 +15,7 @@
 
 import { t } from '../i18n/t.ts';
 import { isAway } from './section-dom.ts';
+import { chooseFold, type ToolFold } from './stage-words.ts';
 import type { ToolsControl } from './section.ts';
 import { timeButtonsHtml, type TimeButtonState } from './time.ts';
 
@@ -199,11 +201,53 @@ export class ShellToolRow implements ToolsControl {
     this.refresh();
   }
 
-  /** The groups as menu buttons on one line, or spread out in the row. */
-  menus(on: boolean): void {
-    if (this.el.row.classList.contains('menus') === on) return;
-    this.openMenu(null);
-    this.el.row.classList.toggle('menus', on);
+  /** The groups as menu buttons on one line, the section's tools alone behind theirs ('more'), or all spread out. */
+  fold(to: ToolFold): void {
+    const { classList } = this.el.row;
+    const was = this.folded;
+    classList.toggle('menus', to === 'all');
+    classList.toggle('more-menu', to === 'more');
+    if (was !== to) this.openMenu(null);
+    this.tighten();
+  }
+
+  /** A row spread over several lines takes closer, smaller buttons where that saves it a line: the model gets the room. */
+  private tighten(): void {
+    const { classList } = this.el.row;
+    classList.remove('compact');
+    if (this.folded === 'all') return;
+    const lines = this.lines;
+    if (lines <= 1) return;
+    classList.add('compact');
+    if (this.lines >= lines) classList.remove('compact');
+  }
+
+  get folded(): ToolFold {
+    const { classList } = this.el.row;
+    return classList.contains('menus') ? 'all' : classList.contains('more-menu') ? 'more' : 'none';
+  }
+
+  /** Folds the row as little as leaves the model room between the title and the tools, `between` px high without them. */
+  foldFor(between: number): void {
+    const { row } = this.el;
+    // A menu the visitor has open stays open where the row ends up folded as it was: the trials are not shown.
+    const open = this.openGroup;
+    const was = this.folded;
+    const now = chooseFold(between, (fold) => {
+      row.classList.toggle('menus', fold === 'all');
+      row.classList.toggle('more-menu', fold === 'more');
+      this.tighten();
+      return { lines: this.lines, height: row.offsetHeight };
+    });
+    if (now !== was && open) this.openMenu(null);
+  }
+
+  /** How many lines the row's items take now. */
+  private get lines(): number {
+    const { row } = this.el;
+    const items = rowItems(row).filter((item) => item.offsetParent === row && getComputedStyle(item).position !== 'fixed');
+    const feet = items.map((item) => item.offsetTop + item.offsetHeight).sort((a, b) => a - b);
+    return feet.reduce((n, foot, i) => (i === 0 || foot - feet[i - 1]! > 12 ? n + 1 : n), 0);
   }
 
   /** The group whose menu is open, or null. */

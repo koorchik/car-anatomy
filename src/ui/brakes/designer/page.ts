@@ -630,7 +630,8 @@ export class BrakeDesignerPage {
   }
 
   laidOut(): void {
-    if (this.present && this.figuresShown !== this.wantsFigures()) this.writeTitle();
+    // On a first visit the shell lays the page out before its design has any figure to name.
+    if (this.present && this.metrics.length > 0 && this.figuresShown !== this.wantsFigures()) this.writeTitle();
   }
 
   private el<T extends HTMLElement>(id: string): T {

@@ -6,6 +6,7 @@
 //
 // The page writes the overlays' frame and says the moments; nothing here is worked out.
 
+import { Box3, Vector3 } from 'three';
 import type { BrakeSpec } from '../../brakes/spec.ts';
 import type { StopRows } from '../../brakes/runs/stop-record.ts';
 import type { CarBody, CarRecord } from '../../vehicle/car.ts';
@@ -56,6 +57,12 @@ export class SplitModel extends BalanceModel {
     const [front, length, width] = dimensions ? [dimensions.frontOverhangM, dimensions.lengthM, dimensions.widthM] : [0.85, wheelbaseM + 1.75, trackFrontM + 0.25];
     const noseM = wheelbaseM / 2 - this.cgAheadM + front;
     this.outline = { noseM, tailM: noseM - length, halfWidthM: width / 2 };
+  }
+
+  /** The car with some room for it to swing round, world units: what the page's words keep clear of. */
+  carBox(): Box3 {
+    const { noseM, tailM, halfWidthM } = this.outline;
+    return new Box3(new Vector3(-15 * halfWidthM, 0, 10 * tailM), new Vector3(15 * halfWidthM, 14, 10 * noseM));
   }
 
   setSides(left: SurfaceId, right: SurfaceId): void {

@@ -181,7 +181,6 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Параметри': 'Parameters',
   'Довжина цього відрізка в натурі': 'The real length of this bar',
   'Тривимірна модель твоєї збірки. Перетягуй, щоб обертати, коліщатком наближай.': 'A 3D model of your build. Drag to turn it, scroll to zoom.',
-  'Посилання не прочиталося: відкрито найближчу збірку, яку вдалося зібрати.': 'The link could not be read: this is the nearest build that could be put together.',
   'Твоя остання збірка.': 'Your last build.',
   'Заготовка «{name}».': 'Preset "{name}".',
   '0–100': '0–100',

@@ -201,18 +201,6 @@
   background: var(--c);
 }
 
-/* The page's names are read over ice and snow here, too light for the dim ink. */
-body.section-brakes:has(.dash > .brk-sp-wheel-col:not([hidden])) :is(h1, .title-sub, .item-types, .topbar .brand, .topbar .sections a) {
-  color: var(--bone);
-  text-shadow: 0 0 6px var(--petrol-deep), 0 0 2px var(--petrol-deep);
-}
-
-body.section-brakes:has(.dash > .brk-sp-wheel-col:not([hidden])) .scale-bar {
-  padding: 3px 6px;
-  background: var(--status-glass);
-  border-radius: var(--r-1);
-}
-
 @media (max-width: 860px), (max-height: 500px) {
   .dash > #brk-sp-action {
     flex-basis: 132px;

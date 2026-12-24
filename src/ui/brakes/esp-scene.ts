@@ -224,7 +224,7 @@ export class EspScene implements SceneBody {
   private lookFromAbove(durationS?: number): void {
     const { phone, ctx } = this.host;
     const room = ROOM[this.setup.espEvent === 'moose' ? 'moose' : 'car'];
-    ctx.stage.focus(phone ? room.tall : room.wide, { direction: phone ? [0, 0.94, 0.34] : [0.34, 0.94, 0], durationS });
+    ctx.stage.focus(phone ? room.tall : room.wide, { direction: phone ? [0, 0.94, 0.34] : [0.34, 0.94, 0], subject: this.model?.carBox(), durationS });
   }
 
   /** A new layout frames the whole model again. */

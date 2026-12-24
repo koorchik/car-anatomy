@@ -25,5 +25,10 @@ export const lowLayout = (width = window.innerWidth, height = window.innerHeight
  */
 export const narrowStage = (width = window.innerWidth, height = window.innerHeight): boolean => phoneLayout(width, height) && !lowLayout(width, height);
 
+/** A computer's window narrower than this has room for one side panel beside the model, px: the left one gives way. */
+export const BOTH_PANELS = 1200;
+
+export const onePanel = (width = window.innerWidth, height = window.innerHeight): boolean => !phoneLayout(width, height) && width < BOTH_PANELS;
+
 /** A phone too low for a stage over 360 px of dash: a small one, or any held sideways. The stand folds into tabs (short-dash.css). */
 export const SHORT_PHONE_QUERY = `(max-width: ${PHONE_WIDTH}px) and (max-height: 760px), (max-height: ${PHONE_HEIGHT}px)`;

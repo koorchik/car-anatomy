@@ -36,6 +36,7 @@ import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { Stage } from '../../scene/stage.ts';
 import { DesignAddress } from '../widgets/design-address.ts';
+import { UnreadLink } from '../widgets/unread-link.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import { narrowStage, phoneLayout } from '../../shell/phone.ts';
@@ -82,13 +83,13 @@ interface Job<T> {
 }
 
 const SOURCE_NOTES: Partial<Record<BuildSource, () => string>> = {
-  'broken-link': () => t('Посилання не прочиталося: відкрито найближчу збірку, яку вдалося зібрати.'),
   kept: () => t('Твоя остання збірка.'),
 };
 
 export class CarDesignerPage {
   private ctx!: SectionContext;
   private panel!: BuildPanel;
+  private unread!: UnreadLink;
   private results!: BuildResults;
   /** The build the panel shows: the last asked for, resolved once its figures are in. */
   private build: CarBuild | null = null;
@@ -200,6 +201,7 @@ export class CarDesignerPage {
     // The TitleBlock at once: the name, and the figures of the build shown until a new build's come.
     this.writeTitle();
     const { raw, source } = buildFromRoute(route);
+    this.unread.opened(route.path, source !== 'unknown-donor' && source !== 'broken-link');
     // The page's own address coming back (its code rewritten after a change) keeps what it shows.
     // A broken link that falls back on the build already shown still says so, and every address that names this build
     // some other way (a broken link, from/<car>, none) gets its code.
@@ -208,7 +210,6 @@ export class CarDesignerPage {
     // A part just put in is said even when the build had it already.
     if (!kind && this.build && JSON.stringify(raw) === JSON.stringify(this.build)) {
       if (first) this.refresh();
-      if (source === 'broken-link') this.panel.setNote(SOURCE_NOTES['broken-link']!());
       this.address.schedule();
       this.pump();
       return;
@@ -227,6 +228,7 @@ export class CarDesignerPage {
     audio.suspend();
     // The shared frame of the panels: 'Performance' on the left, 'Parameters' on the right, the same names on a phone.
     panels.frame({ kind: 'designer', left: true });
+    this.unread = new UnreadLink(status);
     tools.explode((x) => {
       this.explode = x;
       this.model?.setExplode(x);
@@ -279,6 +281,7 @@ export class CarDesignerPage {
   leave(): void {
     if (!this.shown) return;
     this.shown = false;
+    this.unread.close();
     window.clearTimeout(this.rebuildTimer);
     this.address.leave();
     window.clearTimeout(this.laterTimer);

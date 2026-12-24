@@ -84,16 +84,20 @@ body.section-car .dash > .tyre-col {
   flex-basis: 196px;
 }
 
-/* The brakes' column and the drive modes' one beside it are more than a wide screen holds: the narrow columns of
- * mode-dash.css a little longer, and what is still left over scrolls sideways, as on a laptop. */
+/* The brakes' column and the one of the drive modes or of the centre beside it are more than a wide screen holds: the
+ * narrow columns of mode-dash.css a little longer, and what is still left over scrolls sideways, as on a laptop. */
 @media (min-width: 1401px) and (max-width: 1800px) {
-  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) {
+  body.section-car .dash:has(> :is(.mode-col, .centre-col):not([hidden])):has(> .tyre-col:not([hidden])) {
     overflow-x: auto;
     scrollbar-width: thin;
   }
 
-  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) > .car-dash-tacho {
+  body.section-car .dash:has(> :is(.mode-col, .centre-col):not([hidden])):has(> .tyre-col:not([hidden])) > .car-dash-tacho {
     flex-basis: 150px;
+  }
+
+  body.section-car .dash:has(> .centre-col:not([hidden])):has(> .tyre-col:not([hidden])) > .car-dash-pedals {
+    flex-basis: 215px;
   }
 
   /* Named twice, to go before the brakes' own rule in mode-dash.css, which comes later and is as particular. */
@@ -101,15 +105,60 @@ body.section-car .dash > .tyre-col {
     flex-basis: 170px;
   }
 
-  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) > .gear-col .gear-gate {
+  body.section-car .dash:has(> :is(.mode-col, .centre-col):not([hidden])):has(> .tyre-col:not([hidden])) > .gear-col .gear-gate {
     grid-template-columns: repeat(3, 38px);
   }
 
-  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) > .gear-col .gear-pos {
+  body.section-car .dash:has(> :is(.mode-col, .centre-col):not([hidden])):has(> .tyre-col:not([hidden])) > .gear-col .gear-pos {
     height: 38px;
   }
 
-  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) > .car-dash-extra {
-    flex: 1 0 200px;
+  body.section-car .dash:has(> :is(.mode-col, .centre-col):not([hidden])):has(> .tyre-col:not([hidden])) > .car-dash-extra {
+    flex: 1 0 180px;
+  }
+}
+
+/* The 718 GT4 has all three beside its gate of eight: on a desktop's usual width every column gives a little, and none has
+ * to be scrolled to. */
+@media (min-width: 1401px) and (max-width: 1610px) {
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])):has(> .brake-col:not(.tyre-col, [hidden])) > .action-col {
+    flex: 0 0 164px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])):has(> .brake-col:not(.tyre-col, [hidden])) > .car-dash-tacho {
+    flex-basis: 126px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])):has(> .brake-col:not(.tyre-col, [hidden])) > .mode-col {
+    flex-basis: 200px;
+    padding-inline: 10px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])):has(> .brake-col:not(.tyre-col, [hidden])) > .speedo-col {
+    flex-basis: 104px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])):has(> .brake-col:not(.tyre-col, [hidden])) > .car-dash-pedals {
+    flex-basis: 140px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])):has(> .brake-col:not(.tyre-col, [hidden])) > .gear-col .gear-gate {
+    grid-template-columns: repeat(3, 34px);
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])):has(> .brake-col:not(.tyre-col, [hidden])) > .tyre-col {
+    flex-basis: 180px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])):has(> .brake-col:not(.tyre-col, [hidden])) > .car-dash-extra {
+    flex: 1 0 175px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])):has(> .brake-col:not(.tyre-col, [hidden])) .mode-shift {
+    font-size: 12.5px;
+  }
+
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])):has(> .brake-col:not(.tyre-col, [hidden])) .mode-says {
+    font-size: 12px;
   }
 }

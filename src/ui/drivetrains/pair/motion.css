@@ -34,7 +34,7 @@
   background: var(--pair-b);
 }
 
-.dash > .dly-verdict {
+.dash > .dash-col.dly-verdict {
   flex: 0 1 300px;
 }
 
@@ -44,15 +44,15 @@
   line-height: 1.35;
 }
 
-.dash > .dly-strip {
+.dash > .dash-col.dly-strip {
   flex: 1 1 520px;
 }
 
-.dash > .dly-map {
+.dash > .dash-col.dly-map {
   flex: 1.5 1 420px;
 }
 
-.dash > .dly-chart {
+.dash > .dash-col.dly-chart {
   flex: 1 1 300px;
 }
 
@@ -112,16 +112,16 @@
 }
 
 @media (max-width: 860px), (max-height: 500px) {
-  .dash > .dly-verdict {
+  .dash > .dash-col.dly-verdict {
     flex: 0 0 250px;
   }
 
-  .dash > .dly-strip,
-  .dash > .dly-map {
+  .dash > .dash-col.dly-strip,
+  .dash > .dash-col.dly-map {
     flex: 0 0 360px;
   }
 
-  .dash > .dly-chart {
+  .dash > .dash-col.dly-chart {
     flex: 0 0 300px;
   }
 }

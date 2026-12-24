@@ -188,12 +188,18 @@ export function crumbsHtml(crumbs: NonNullable<TitleBlockModel['crumbs']>): stri
   return back || tabs ? `<div class="title-nav" data-region="crumbs">${back}${tabs}</div>` : '';
 }
 
+/** 'Type 4 of 25 · 137 engines in all': the count stands apart, for a stage with no room for it (regions.css). */
+function typesHtml(types: string): string {
+  const [place, ...rest] = types.split(' · ');
+  return esc(place!) + (rest.length ? `<span> · ${esc(rest.join(' · '))}</span>` : '');
+}
+
 export function itemNavHtml(nav: ItemNavModel): string {
   const step = (side: 'prev' | 'next', link: NonNullable<ItemNavModel['prev']>): string =>
     `<a class="btn item-${side}" href="${esc(link.href)}" rel="${side}" aria-label="${esc(link.label)}" title="${esc(link.label)}">${side === 'prev' ? '‹ ' : ''}<span class="${link.short ? 'item-short' : 'item-word'}">${esc(link.text)}</span>${side === 'next' ? ' ›' : ''}</a>`;
   // In a designer the list of ready things steps back behind what the page is for.
   const parts = [
-    nav.types ? `<span class="item-types">${esc(nav.types)}</span>` : '',
+    nav.types ? `<span class="item-types">${typesHtml(nav.types)}</span>` : '',
     nav.change ? `<button class="btn primary item-change" type="button" data-action="${esc(nav.change.key)}">${esc(nav.change.label)}</button>` : '',
     nav.prev ? step('prev', nav.prev) : '',
     `<button class="btn${nav.kind === 'designer' || nav.all.quiet ? '' : ' btn-catalogue'} item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,

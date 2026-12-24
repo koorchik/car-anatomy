@@ -27,7 +27,7 @@ export function partUi(stage: Stage, { canvas, tip, card, callout }: PartElement
 
   {
     const touch = window.matchMedia('(hover: none)').matches;
-    callout.textContent = touch ? t('Торкнись будь-якої деталі, щоб дізнатися, що це') : t('Наведи на будь-яку деталь, щоб побачити її назву. Клацни, щоб дізнатися, що вона робить');
+    callout.textContent = touch ? t('Торкнись будь-якої деталі, щоб дізнатися, що це') : t('Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше');
     let learned = false;
     try {
       learned = localStorage.getItem(PARTS_LEARNED_KEY) === '1';
