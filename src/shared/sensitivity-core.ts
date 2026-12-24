@@ -60,8 +60,8 @@ export function describe(before: Metric, after: Metric): Effect | null {
     const to = valueText(b, digits);
     // A change the decimals cannot show ("143→143 mm") is not worth a line.
     if (from === to) return null;
-    // Degrees and percent stand right after the number, as elsewhere on the site; other units after a space.
-    const unit = !before.unit ? '' : /^[°%]/.test(before.unit) ? before.unit : ` ${before.unit}`;
+    // Degrees of angle and percent stand right after the number, as elsewhere on the site; other units after a space.
+    const unit = !before.unit ? '' : /^(°(?!C)|%)/.test(before.unit) ? before.unit : ` ${before.unit}`;
     return { id: before.id, name: before.name, text: `${from}→${to}${unit}`, size };
   }
   const size = (Math.abs(b - a) / Math.max(Math.abs(a), 1e-6)) * 100;

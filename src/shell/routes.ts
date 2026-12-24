@@ -41,8 +41,10 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'drivetrains', page: 'catalogue', prefix: ['drivetrains'] },
   { section: 'suspensions', page: 'designer', prefix: ['suspensions', 'designer'] },
   { section: 'suspensions', page: 'catalogue', prefix: ['suspensions'] },
-  // The types' own pages (stage T2c) and the timed laps (T4b) are still to come: until then their addresses are nobody's.
+  { section: 'tyres', page: 'attack', prefix: ['tyres', 'attack'], bare: true },
   { section: 'tyres', page: 'compare', prefix: ['tyres'], bare: true },
+  // A type, #/tyres/semi. A word that is no type with a page opens the comparison (type-page.ts).
+  { section: 'tyres', page: 'catalogue', prefix: ['tyres'] },
   { section: 'brakes', page: 'stop', prefix: ['brakes', 'stop'] },
   { section: 'brakes', page: 'designer', prefix: ['brakes', 'designer'] },
   { section: 'brakes', page: 'catalogue', prefix: ['brakes'] },
@@ -120,8 +122,9 @@ export const QUERY_KEYS: readonly QueryKey[] = [
       brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp', 'stop'],
     },
   },
+  { key: 'axle', sections: ['suspensions'], meaning: "axle a page shows of a car whose both axles are of the page's layout", values: { suspensions: ['front', 'rear'] } },
   { key: 'demo', sections: ['engines', 'gearboxes', 'drivetrains', 'tyres', 'brakes'], meaning: 'demonstration of the page' },
-  { key: 'ls', sections: ['engines', 'suspensions', 'tyres', 'car'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
+  { key: 'ls', sections: ['engines', 'suspensions', 'tyres', 'car', 'brakes'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
   { key: 'lt', sections: ['engines'], meaning: "seconds into the oil page's own lap, only within that page" },
   { key: 'k', sections: ['engines'], meaning: 'sump of the oil page' },
   { key: 't', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'car', 'brakes'], meaning: 'tyres: one type, or a comma-separated list where cars on several stand side by side' },
@@ -134,7 +137,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'c', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'car of the comparison of drives or of tyres, or the cars in the lanes of the stopping distance' },
   { key: 'g', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'road under the comparison of drives, under the tyres, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], tyres: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice', 'gravel'] } },
   { key: 'x', sections: ['tyres'], meaning: 'what differs between the five cars of the comparison of tyres', values: { tyres: ['type', 'width', 'pressure', 'tread'] } },
-  { key: 'y', sections: ['tyres'], meaning: "a tyre page's settings (temperature, speed, water, widths, profile, pressure, tread) as one code" },
+  { key: 'y', sections: ['tyres'], meaning: "a tyre page's settings (temperatures, speed, water, widths, profile, pressures, tread, what presses the one wheel of a type's page, laps, pace and the lap shown) as one code" },
   { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'], meaning: 'the car the visitor came from: context and the way back' },
   {
     key: 'ret',

@@ -17,6 +17,7 @@ import { withDictionaries } from './i18n/dictionaries.ts';
 import { begin, bootNotice } from './shell/boot.ts';
 import type { FreezeOptions } from './shell/freeze.ts';
 import { SECTIONS, sectionEntry } from './shell/registry.ts';
+import { router } from './shell/router.ts';
 import { parseRoute, type Route } from './shell/routes.ts';
 import type { DesignerPage } from './ui/designer/designer-page.ts';
 import type { DynoPanel } from './ui/dyno/dyno-panel.ts';
@@ -66,7 +67,17 @@ const address = (): Route => parseRoute(location.hash);
 const { made, home: beganHome } = await begin({
   route: address,
   changed: () => new Promise((done) => window.addEventListener('hashchange', done, { once: true })),
-  home: loadHome,
+  home: async () => {
+    const page = await loadHome();
+    return {
+      show: (on) => page.show(on),
+      leaving: () => {
+        // «All engines: 132»: the shell is not here to open the table, so the history entry says it has one.
+        if (page.opensTable(location.hash)) router.cover('page');
+        page.leaving();
+      },
+    };
+  },
   sectionOf: (route) => sectionEntry(route).id,
   load: (route) => {
     const shellReady = loadShell();

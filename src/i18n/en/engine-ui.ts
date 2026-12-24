@@ -37,7 +37,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'У салоні': 'In cabin',
   'Цикл у порядку спалахів': 'Cycle in firing order',
   'Спектр звуку': 'Sound spectrum',
-  'Кожна компоновка зі своїми реальними двигунами. На значках видно напрям циліндрів, якщо дивитись на двигун спереду.': 'Each layout with its real engines. The icons show which way the cylinders point, looking at the engine from the front.',
+  'Кожна компоновка зі своїми реальними двигунами. На значках рядних видно, скільки циліндрів стоїть у ряд, на решті — куди дивляться циліндри, якщо глянути спереду.': 'Each layout with its real engines. The icons of the inline ones show how many cylinders stand in the row, the others which way the cylinders point, seen from the front.',
   'Вимкнути звук': 'Mute',
   // The engine pages' keys and the time control (src/ui/engines/section.ts)
   'Про оливу': 'About oil',
@@ -525,6 +525,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Хитний міст': 'Swing axle',
   'Скручувана балка': 'Twist beam',
   'спереду': 'at the front',
+  'спереду й ззаду': 'front and rear',
   'ззаду': 'at the rear',
   'Двигун крутиться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дають «Повільно» і «Наочно».': 'The crankshaft turns together with the sound, so true physics cannot be slowed down here. For slow motion use Slow and Visual.',
 };

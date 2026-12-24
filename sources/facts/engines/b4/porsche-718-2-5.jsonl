@@ -11,3 +11,4 @@
 {"field":"design.stroke","found":76.4,"unit":"mm","doc":"motorsport-australia/motorsport-australia-group-3e-3-18-012-porsche-718-cayman-s-2023","at":"p. 2","quote":"316. Stroke 76.4 +0/- 0.1 mm","verdict":"confirms","was":76.4,"read":"2026-12-23"}
 {"field":"powerHp","found":350,"unit":"PS","doc":"encyclopedia/en-porsche-718-boxster-and-cayman-982","quote":"(102x76.4 mm) flat-4 | 350 PS (345 hp; 257 kW) | 420 N⋅m (310","verdict":"weak","was":350,"read":"2026-12-23"}
 {"field":"torqueNm","found":420,"unit":"N·m","doc":"encyclopedia/en-porsche-718-boxster-and-cayman-982","quote":"hp; 420 PS) at 7,600 rpm and 420 N⋅m (310 lb⋅ft) of torque at","verdict":"weak","was":420,"read":"2026-12-23"}
+{"field":"systems.sump","found":"integrated-dry","doc":"porsche/porsche-718-cayman-press-information-us-2016","quote":"Integrated dry sump lubrication and demand-controlled oil pump","verdict":"confirms","was":"integrated-dry","read":"2026-12-24"}

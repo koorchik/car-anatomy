@@ -4,11 +4,21 @@
 import { DEG, buildEngine } from '../engine/kinematics.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 
-/** End-on sketch of the engine: where the cylinders point. */
+/** The row of an inline engine from its side: from the end every one of them is the same single cylinder. */
+function rowGlyph(cylinders: number, size: number): string {
+  const step = Math.min(9, 40 / cylinders);
+  const wide = step * 0.68;
+  const left = (size - step * cylinders) / 2;
+  const row = Array.from({ length: cylinders }, (_, i) => `<rect x="${(left + step * i + (step - wide) / 2).toFixed(1)}" y="8" width="${wide.toFixed(1)}" height="21" class="glyph-bore" />`);
+  return `<svg viewBox="0 0 ${size} ${size}" class="glyph" aria-hidden="true">${row.join('')}<rect x="${left.toFixed(1)}" y="31" width="${(step * cylinders).toFixed(1)}" height="6" rx="1" class="glyph-fill" /></svg>`;
+}
+
+/** End-on sketch of the engine: where the cylinders point. An inline one from its side: how many stand in the row. */
 export function layoutGlyph(spec: EngineSpec): string {
   const engine = buildEngine(spec);
   const size = 44;
   const c = size / 2;
+  if (spec.family === 'inline') return rowGlyph(spec.cylinders, size);
   if (engine.isRotary) {
     return `<svg viewBox="0 0 ${size} ${size}" class="glyph" aria-hidden="true">
       <ellipse cx="${c}" cy="${c}" rx="14" ry="17" class="glyph-line" />

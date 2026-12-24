@@ -397,6 +397,11 @@
   opacity: 0.85;
 }
 
+.glyph-bore {
+  fill: currentColor;
+  opacity: 0.85;
+}
+
 .glyph-line {
   fill: none;
   stroke: currentColor;

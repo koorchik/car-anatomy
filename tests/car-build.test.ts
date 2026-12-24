@@ -5,6 +5,8 @@
 // engine's box holds what the rotary model draws.
 
 import * as THREE from 'three';
+import { factoryBrakes } from '../src/brake-designer/defaults.ts';
+import { editBrakes } from '../src/brake-designer/edit.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { DONORS, factoryBuild, isFactory, type CarBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
@@ -358,6 +360,8 @@ function sampleBuilds(): CarBuild[] {
     resolveBuild({ ...civic, driveline: { driven: 'both', frontShare: 0.35 }, tyre: { id: 'semi', size: '265/30 R20' } }),
     resolveBuild({ ...civic, driveline: { design: designedDrive('civic-type-r-fk8', { driven: 'both', cls: 'permanent', centreSplit: 0.3, deviceR: 'plate' }) }, finalDrive: 4.4 }),
     resolveBuild({ ...sti, driveline: { design: designedDrive('subaru-wrx-sti-va', { driven: 'both', cls: 'coupling', cgHeightM: 0.6 }) } }),
+    resolveBuild({ ...civic, brakes: { design: factoryBrakes('porsche-718-cayman-gt4') } }),
+    resolveBuild({ ...sti, brakes: { design: editBrakes(factoryBrakes('subaru-wrx-sti-va'), { brakeR: 'drum', booster: 'none', ducts: true }) }, tyre: { id: 'semi', size: '265/30 R18' } }),
   ];
 }
 
@@ -393,6 +397,9 @@ describe('links', () => {
       { donor: 'civic-type-r-fk8', engine: { design: {} } },
       { donor: 'civic-type-r-fk8', engine: { design: { layout: 'nonsense', cylinders: 'x', bore: 'big' } } },
       { donor: 'subaru-wrx-sti-va', driveline: 'all' },
+      { donor: 'bmw-m3-e30', brakes: 'big' },
+      { donor: 'bmw-m3-e30', brakes: { code: '%%%' } },
+      { donor: 'bmw-m3-e30', brakes: { design: { car: 'no-such-car', outerMmF: 'x', brakeR: 'magnetic', masterMm: -4 } } },
       { donor: 'subaru-wrx-sti-va', driveline: { driven: 'left' }, gearbox: { catalogue: 'manual-rwd' } },
       { donor: 'bmw-m3-e30', driveline: { driven: 'both', frontShare: 7 } },
       { donor: 'bmw-m3-e30', driveline: { code: '%%%' } },

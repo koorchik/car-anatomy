@@ -60,7 +60,7 @@ import { GearboxModel, type GearboxFrame } from '../gearbox/gearbox-model.ts';
 import { TransaxleModel } from '../gearbox/transaxle-model.ts';
 import { DctModel } from '../gearbox/dct-model.ts';
 import type { DctDesc } from '../../drivetrain/layouts/dct.ts';
-import type { FrameState, SceneModel, ViewMode } from '../model-types.ts';
+import type { FrameState, SceneModel, Standing, ViewMode } from '../model-types.ts';
 import { HIGHLIGHT, POWER } from '../palette.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { PistonEngineModel } from '../piston-engine.ts';
@@ -72,14 +72,14 @@ import type { PistonAnchors } from '../systems/anchors.ts';
 import type { LayerPlan } from '../systems/route.ts';
 import { ANCILLARY, IntercoolerModel, RadiatorModel, underfloorCoolantY, type HoseEnd, type TankTunnel } from './ancillaries.ts';
 import { attachGearbox } from './attach.ts';
-import { brakesFit, ownBrakes } from './car-brakes.ts';
+import { brakesFit, ownBrakes, recordBrakes, type DrawnBrakes } from './car-brakes.ts';
 import { CAR_TO_SCENE, fromScene, toScene } from './car-frame.ts';
 import { DesignedLineModel, type DesignedLine } from './designed-line.ts';
 import { CarDetail, drawn } from './detail.ts';
 import { dropGhosts, fitsPhone } from './phone-room.ts';
 import { EXHAUST, ExhaustModel, exhaustRoute, mufflerTopZ } from './exhaust.ts';
 import { FuelSystemModel, fuelInlet, fuelLineRoute } from './fuel-line.ts';
-import { HighlightOverlay } from './highlight-overlay.ts';
+import { HighlightOverlay, isTinted } from './highlight-overlay.ts';
 import { SYSTEM_CARDS, type CarSystem } from './parts.ts';
 
 export type { CarSystem } from './parts.ts';
@@ -181,6 +181,8 @@ export interface CarInputs {
   /** A build on a drive that is not its donor's (stage V9c): what stands beyond the gearbox's case, null for nothing.
    *  Absent: the car's own drive. */
   line?: DesignedLine | null;
+  /** The brakes a build has in place of its donor's (stage B8d). Absent: the car's own. */
+  brakes?: DrawnBrakes;
   /** Its big models, where they were built beforehand one by one (assemblySteps): the assembly takes them as its own. */
   models?: Partial<CarModels>;
 }
@@ -276,14 +278,18 @@ function gearboxModelOf({ car, engine, gearbox, joint, dct }: CarInputs): CarMod
   return dct ? new DctModel(gearbox, dct, { stubs, quality: 'low' }) : new TransaxleModel(gearbox, { flywheelRadiusMm: flywheelRadiusMm(engine), stubs, quality: 'low' });
 }
 
-/** Whether the wheels this chassis has take the car's own brakes (car-brakes.ts). */
-const wheelsTakeBrakes = ({ car, chassis }: Pick<CarInputs, 'car' | 'chassis'>): boolean =>
-  brakesFit(car.id, { front: chassis.front.wheel.rimRadiusM, rear: chassis.rear.wheel.rimRadiusM });
+/** The brakes the car stands on, as far as anybody knows them. */
+const brakesIn = ({ car, brakes }: Pick<CarInputs, 'car' | 'brakes'>): DrawnBrakes | null => brakes ?? recordBrakes(car.id);
+
+/** Whether the wheels this chassis has take those brakes (car-brakes.ts). */
+const wheelsTakeBrakes = ({ chassis, ...rest }: Pick<CarInputs, 'car' | 'chassis' | 'brakes'>): boolean =>
+  brakesFit(brakesIn(rest), { front: chassis.front.wheel.rimRadiusM, rear: chassis.rear.wheel.rimRadiusM });
 
 /** The chassis with its body shell and the car's own brakes, the lid open where the engine comes through. */
-function chassisModelOf({ car, engine, chassis }: CarInputs): ChassisModel {
+function chassisModelOf(inputs: CarInputs): ChassisModel {
+  const { car, engine, chassis } = inputs;
   const cut = bayOverflow(car, engine).throughLid;
-  return new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [], brakes: wheelsTakeBrakes({ car, chassis }) ? ownBrakes(car.id) : {}, quality: 'low' });
+  return new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [], brakes: wheelsTakeBrakes(inputs) ? ownBrakes(brakesIn(inputs)) : {}, quality: 'low' });
 }
 
 /**
@@ -336,7 +342,10 @@ export class CarAssembly implements SceneModel<CarFrame> {
   /** The far part of a build's drive (stage V9c); null for a car on its maker's. */
   readonly lineModel: DesignedLineModel | null;
   readonly chassisModel: ChassisModel;
-  /** Whether the car's own brakes go into its wheels; a build on smaller wheels stands on the typical ones. */
+  /** The car's own brakes, or the build's (`designed`); null while the site knows none. */
+  readonly brakes: DrawnBrakes | null;
+  readonly brakesDesigned: boolean;
+  /** Whether those go into its wheels; a build on smaller wheels stands on the typical ones. */
   readonly brakesFit: boolean;
   readonly exhaust: ExhaustModel;
   readonly radiator: RadiatorModel | null;
@@ -359,6 +368,10 @@ export class CarAssembly implements SceneModel<CarFrame> {
   /** The power's way to the driven wheels while it glows (glowPower). */
   private powerGlow: HighlightOverlay | null = null;
   private focused: CarSystem | null = null;
+  /** The roots of the models that have faded for the focus. */
+  private readonly faded = new Set<THREE.Object3D>();
+  /** What a page speaks of and does not tint: the gas in a cylinder has a colour of its own. Standing() counts it as lit. */
+  subject: ReadonlySet<THREE.Object3D> | null = null;
   /** The system of every part key. */
   readonly partSystems = new Map<string, CarSystem>();
   /** Each system's meshes. */
@@ -451,6 +464,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
 
     // ---- Chassis and body, with the lid open where the engine comes through ----
     this.overflow = bayOverflow(car, engine);
+    this.brakes = brakesIn(inputs);
+    this.brakesDesigned = inputs.brakes !== undefined;
     this.brakesFit = wheelsTakeBrakes(inputs);
     this.chassisModel = inputs.models?.chassis ?? chassisModelOf(inputs);
     this.chassisModel.group.position.copy(toScene(cgPoint(car)).setY(0));
@@ -815,7 +830,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
   focusSystem(system: CarSystem | null): void {
     this.focused = system;
     const keep = system ? (this.systemModels.get(system) ?? new Set()) : null;
-    for (const { model } of this.models) model.setGhost?.(keep && !keep.has(model) ? GHOST_ALPHA : 1);
+    this.faded.clear();
+    for (const { model } of this.models) {
+      const fades = !!keep && !keep.has(model);
+      model.setGhost?.(fades ? GHOST_ALPHA : 1);
+      if (fades) this.faded.add(model.group);
+    }
     // The engine's feed shows with the engine, as the fuel layer would on its page.
     this.fuelTank?.setFlow(system === 'engine' || system === 'fuel');
     this.detail.set(keep ?? new Set());
@@ -847,6 +867,18 @@ export class CarAssembly implements SceneModel<CarFrame> {
       this.detail.set(full);
     } else if (this.ghostsDropped) for (const group of groups(false)) group.visible = true;
     this.ghostsDropped = !!keep;
+  }
+
+  /**
+   * What the focus has faded and what is lit (SceneModel.standing): the system in focus, the power's way, and what a page
+   * lights itself (a step of «How a car works»). The tint that follows the pointer over the whole car lights nothing: it
+   * comes from a pick.
+   */
+  standing(object: THREE.Object3D, instance?: number): Standing | null {
+    let faded = false;
+    if (this.faded.size) for (let o: THREE.Object3D | null = object; o && !faded; o = o.parent) faded = this.faded.has(o);
+    const lit = !!this.subject?.has(object) || isTinted(object, instance, this.focused ? null : this.overlay);
+    return lit || faded ? { lit, faded } : null;
   }
 
   /** The system in focus now. */
@@ -887,11 +919,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
 
   /**
    * The cards the parts answer with. In the overview every part names its system (`cards`, over SYSTEM_CARDS); the
-   * parts of the system in focus answer with their own cards from their section's model or registry.
+   * parts of the system in focus answer with their own cards from their section's model or registry, and so do the ones
+   * `lit` outside it (a step of «How a car works» lights the flywheel on the gearbox's step).
    */
-  setCards(cards: Partial<Record<CarSystem, PartInfo>>, focus: CarSystem | null): void {
+  setCards(cards: Partial<Record<CarSystem, PartInfo>>, focus: CarSystem | null, lit?: ReadonlySet<string>): void {
     for (const [key, system] of this.partSystems) {
-      if (system === focus) {
+      if (system === focus || lit?.has(key)) {
         const own = this.models.map(({ model }) => model.parts?.[key]).find((info) => info) ?? this.chassisModel.parts[key];
         if (own) this.parts[key] = own;
         else delete this.parts[key];

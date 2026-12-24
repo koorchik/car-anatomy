@@ -8,7 +8,7 @@
 //   (driveline). Such a design is made on one car, so another donor's does not go in.
 // - A unit that names nothing (an unknown engine, gearbox, chassis or tyre) falls back to the donor's.
 // - Nested designs go through their sections' resolvers (resolveDesign, resolveGearboxDesign, resolveChassis,
-//   the drivetrain designer's resolveDriveline).
+//   the drivetrain designer's resolveDriveline, resolveBrakes). Brakes made for another car are made to fit this one's rims.
 // - Choosing what the build has anyway is no choice: the same build has one form, and one link. That goes for the donor's
 //   units, for the final drive and the differential of the build's own gearbox (own.ts), and for a unit that comes back
 //   from its designer as the catalogue has it (recognise.ts).
@@ -16,6 +16,10 @@
 // It takes anything (a link from someone else decodes to any JSON), never throws and is idempotent:
 // resolveBuild(resolveBuild(x)) is resolveBuild(x).
 
+import { resolveBrakes } from '../brake-designer/constraints.ts';
+import { factoryBrakes } from '../brake-designer/defaults.ts';
+import { sameDesign } from '../brake-designer/design.ts';
+import { onDonor } from '../brake-designer/edit.ts';
 import { engineById } from '../data/engines.ts';
 import { ALL_GEARBOXES, gearboxById } from '../data/gearboxes.ts';
 import { driveCarById } from '../data/drive-cars.ts';
@@ -34,8 +38,6 @@ import { isFactory as isOwnDriveline, resolveDriveline as resolveDrivelineDesign
 import { CARS } from '../data/cars.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
-import { parseTyreSize } from '../vehicle/tyre-size.ts';
-import { DESIGNER_TYRE_IDS, type TyreId } from '../vehicle/vehicle.ts';
 import {
   DEFAULT_DONOR, donorById, FINAL_DRIVE, FRONT_SHARE, IDEAL_GEARS, IDEAL_SPREAD, type BuildEngine, type BuildGearbox, type CarBuild, type DrivelineChoice,
 } from './build.ts';
@@ -43,8 +45,9 @@ import { donorGearboxType } from './donor-gearbox.ts';
 import { designable, onAxles } from './driveline.ts';
 import { gearboxBase, ownDiff } from './own.ts';
 import { catalogueEngine, catalogueGearbox, catalogueSuspension } from './recognise.ts';
+import { diameterBound, drivenTyreSize, resolveTyre, tyresOnAxles, validSize, type DiameterBound } from './tyres.ts';
 
-export { donorGearboxType };
+export { donorGearboxType, drivenTyreSize, validSize };
 
 /** What resolveBuild changed and why; diagnostics.ts says it in words. */
 export type ResolveNote =
@@ -55,9 +58,13 @@ export type ResolveNote =
   | { id: 'gearbox-axis'; donor: EngineAxis }
   | { id: 'suspension'; asked: string }
   | { id: 'tyre' }
+  | ({ id: 'tyre-diameter' } & DiameterBound)
   | { id: 'lubrication-rotary' }
   | { id: 'driveline' }
-  | { id: 'driveline-donor' };
+  | { id: 'driveline-donor' }
+  | { id: 'brakes' }
+  /** Brakes made for another car, of its id, on this one's rims. */
+  | { id: 'brakes-donor'; made: string };
 
 type EngineAxis = EngineMount['axis'];
 
@@ -152,38 +159,6 @@ function resolveSuspension(raw: unknown, car: CarRecord, notes: ResolveNote[]): 
   return isObject(design) ? { design: resolveChassis(design) } : null;
 }
 
-/** Whether the tyre and chassis models take a size: a radial of the sizes they were made for. */
-export const validSize = (s: string): boolean => {
-  try {
-    const t = parseTyreSize(s);
-    return t.rimIn >= 10 && t.rimIn <= 24 && t.widthMm >= 125 && t.widthMm <= 355 && t.aspect >= 25 && t.aspect <= 80;
-  } catch {
-    return false;
-  }
-};
-
-/** The same tyre, however its size is written (a design keeps numbers, and drops the speed letters). */
-const sameSize = (a: string, b: string): boolean => {
-  const [x, y] = [parseTyreSize(a), parseTyreSize(b)];
-  return x.widthMm === y.widthMm && x.aspect === y.aspect && x.rimIn === y.rimIn;
-};
-
-/** The donor's tyre size on its driven axle (the rear on four-wheel drive, as the lap takes it). */
-export const drivenTyreSize = (car: CarRecord): string => (car.drive === 'fwd' ? car.tyre.size : (car.tyre.sizeRear ?? car.tyre.size));
-
-function resolveTyre(raw: unknown, car: CarRecord, notes: ResolveNote[]): CarBuild['tyre'] {
-  if (!isObject(raw)) return null;
-  const id = own(raw, 'id');
-  const size = own(raw, 'size');
-  const known = DESIGNER_TYRE_IDS.includes(id as TyreId);
-  const fits = typeof size === 'string' && validSize(size);
-  // What cannot be read of a tyre is the donor's; what can, stays.
-  if (!known || !fits) notes.push({ id: 'tyre' });
-  const made = drivenTyreSize(car);
-  const tyre = { id: known ? (id as TyreId) : car.tyre.id, size: fits && !sameSize(size, made) ? size.trim() : made };
-  return tyre.id === car.tyre.id && tyre.size === made ? null : tyre;
-}
-
 function resolveLubrication(raw: unknown, engine: BuildEngine, notes: ResolveNote[]): CarBuild['lubrication'] {
   if (!isObject(raw)) return null;
   const design = engineDesignOf(engine);
@@ -222,6 +197,20 @@ function resolveDriveline(raw: unknown, car: CarRecord, notes: ResolveNote[]): D
   const asked = own(raw, 'frontShare');
   const frontShare = finite(asked) ? round(clamp(asked, FRONT_SHARE.min, FRONT_SHARE.max), 0.01) : 0.5;
   return drive.link?.kind === 'centre' && drive.link.centre.device.kind === 'open' && round(drive.link.centre.frontShare, 0.01) === frontShare ? null : { driven, frontShare };
+}
+
+/** The brakes of a design; the donor's own come back as null, and another car's fitted to this one's rims. */
+function resolveOwnBrakes(raw: unknown, car: CarRecord, notes: ResolveNote[]): CarBuild['brakes'] {
+  if (raw === null || raw === undefined) return null;
+  const asked = isObject(raw) ? own(raw, 'design') : undefined;
+  if (!isObject(asked)) {
+    notes.push({ id: 'brakes' });
+    return null;
+  }
+  const made = resolveBrakes(asked);
+  if (made.car !== car.id) notes.push({ id: 'brakes-donor', made: made.car });
+  const design = made.car === car.id ? made : onDonor(made, car.id);
+  return sameDesign(design, factoryBrakes(car.id)) ? null : { design };
 }
 
 /** The build as it can be, and what had to change. */
@@ -275,12 +264,31 @@ export function resolveBuildWithNotes(input: unknown): { build: CarBuild; notes:
     finalDrive,
     differential,
     suspension,
-    tyre: resolveTyre(own(raw, 'tyre'), onAxles(car, driveline), notes),
+    tyre: resolveTyre(own(raw, 'tyre'), onAxles(car, driveline), diameterBound({ donor: car.id, driveline }), notes),
     lubrication: resolveLubrication(lube, engine, notes),
     driveline,
+    brakes: resolveOwnBrakes(own(raw, 'brakes'), car, notes),
   };
   return { build, notes };
 }
 
 /** The build as it can be (see the header). */
 export const resolveBuild = (input: unknown): CarBuild => resolveBuildWithNotes(input).build;
+
+/** `next`, a change of the build `b` not resolved yet: where it moved the drive to other axles, every tyre stays where it was. */
+export function withTyresKept(b: CarBuild, next: CarBuild): CarBuild {
+  if (!b.tyre || next.donor !== b.donor || JSON.stringify(next.tyre) !== JSON.stringify(b.tyre)) return next;
+  const car = donorById(b.donor)!;
+  const tyre = tyresOnAxles(onAxles(car, b.driveline), onAxles(car, resolveBuild(next).driveline), b.tyre);
+  return tyre === b.tyre ? next : { ...next, tyre };
+}
+
+/** `next`, a build a suspension's design has just been put in (withUnit): its tyres were told from the axle the design
+ *  drives, and the build may drive the other one. */
+export function withDesignTyres(next: CarBuild): CarBuild {
+  const d = next.suspension && typeof next.suspension === 'object' && 'design' in next.suspension ? next.suspension.design : null;
+  const car = typeof next.donor === 'string' ? donorById(next.donor) : undefined;
+  if (!next.tyre || !d || !car || d.car !== car.id) return next;
+  const tyre = tyresOnAxles({ drive: d.drive, tyre: car.tyre }, onAxles(car, resolveBuild(next).driveline), next.tyre);
+  return tyre === next.tyre ? next : { ...next, tyre };
+}

@@ -9,7 +9,7 @@
 // The layout pages (src/drive-layout/awd-flow.ts) ask more of it than the demonstration does: the torque at the
 // gearbox's input in place of the clutch closed for good (setInput), the visitor's masses (setMass), any driveline of
 // the car instead of a centre mode's (setBuild), the DCCD's level, and a hill hold that lets go as soon as the car
-// pulls. The scene of the couplings (coupling-timeline.ts) adds the driver's brake pedal (setPedal) and a viscous coupling
+// pulls. The pair of cars side by side asks for a foot that eases the clutch in (easesIn). The scene of the couplings (coupling-timeline.ts) adds the driver's brake pedal (setPedal) and a viscous coupling
 // with its hump. All of it is off until it is asked for, so that the demonstration's figures stay what they were.
 //
 // The limit grade with the front axle on ice is iceFrontLimitGrade (awd-figures.ts), the number the core's test holds
@@ -21,6 +21,7 @@
 import { mapValue } from '../engine/torque-map.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
+import { roadLoadN } from '../vehicle/road-load.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
@@ -40,6 +41,7 @@ import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import type { RigMass, WheelGround } from './diff-rig.ts';
 import type { BrakeControlDef } from './driveline-record.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
+import { handOverNm } from './held-engine.ts';
 import { LOCKED } from './solver.ts';
 
 /** What a wheel stands on. */
@@ -249,8 +251,10 @@ export class AwdRig {
   private brakeDef: BrakeControlDef | null = null;
   /** The engine's held speed, rpm. */
   rpm = AWD_RIG_RPM;
-  /** The hill hold lets go as soon as the tyres pull more than the grade, not after AWD_HILL_HOLD_S. */
+  /** The hill hold lets go as soon as the drive can beat the grade (pulls), not after AWD_HILL_HOLD_S. */
   holdToPull = false;
+  /** The foot eases the clutch in over the last of its slip (held-engine.ts), so the car settles at the engine's speed without a jolt; off where the scene measures how hard it pulls. */
+  easesIn = false;
   /**
    * The control of the clutches for each wheel is told the engine's torque as a mean over ENGINE_MEAN_S, not the shafts'
    * at each step: at a held engine speed a closed clutch carries whatever the driveline twists back with, and with a
@@ -427,6 +431,7 @@ export class AwdRig {
   }
 
   setGround(slot: number, ground: AwdGround): void {
+    if (this.grounds[slot] !== ground) this.coupling?.forgetRoad();
     this.grounds[slot] = ground;
     this.applyRoad();
   }
@@ -479,7 +484,7 @@ export class AwdRig {
     const veh = this.veh;
     const since = veh.time - this.goneAt;
     const s = veh.solver;
-    s.command[this.ix.clutch] = this.going ? Math.min(this.inputNm === null ? 1 : this.inputNm / this.ix.clutchNm, since / AWD_CLUTCH_CLOSE_S) : 0;
+    s.command[this.ix.clutch] = this.going ? Math.min(this.inputNm === null ? 1 : this.letInNm(this.inputNm) / this.ix.clutchNm, since / AWD_CLUTCH_CLOSE_S) : 0;
     if (this.holdToPull && this.holdS > 0 && this.pulls()) this.holdS = 0;
     const { pedal } = this;
     if (pedal) s.command[this.ix.clutch] = 0;
@@ -509,6 +514,18 @@ export class AwdRig {
     if (!this.vectoring) return;
     if (!this.meanDrive) this.turn.driveNm = s.springApplied[this.ix.frontShaft]! * this.ad.front.ratio + s.springApplied[this.ix.rearShaft]! * this.ad.rear.ratio;
     this.turn.spin = directSpin(b, FL);
+  }
+
+  /** What the clutch lets in of the pedal's torque, N·m: up to all of it, less while the foot eases it in (easesIn). */
+  private letInNm(inputNm: number): number {
+    const { solver, bus } = this.veh;
+    const { clutch } = this.ix;
+    if (!this.easesIn || solver.state[clutch] === LOCKED) return inputNm;
+    const { chassis } = this;
+    const { roadLoad } = chassis.spec;
+    // How far the car goes for a radian of the crank, m.
+    const reach = bus.rEff[primaryAxle(this.ad.centre) === 'front' ? FL : RL]! / overallRatio(this.ad, this.gear, this.rangeValue);
+    return handOverNm(inputNm, roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach, solver.slip[clutch]!, this.rpm * RAD, roadLoad.massKg * reach * reach);
   }
 
   /** The engine's torque through its clutch, N·m: its mean once the clutch is closed. */
@@ -617,12 +634,23 @@ export class AwdRig {
   /**
    * Whether the drive would push harder than the grade holds the car back: the torque at the four hubs, each up to about
    * what its tyre holds. The tyres' own forces cannot say it, since the rear ones, on the brakes, carry the car's weight.
+   * A coupling brings the second axle in when the driven one slips, which the brakes do not let it do: there the drive
+   * counts whole, up to what all four tyres hold, as a real hill hold goes by the engine's torque.
    */
   private pulls(): boolean {
     const b = this.veh.bus;
     let push = 0;
-    for (let i = 0; i < 4; i++) if (b.fz[i]! > 0) push += Math.min(b.driveNm[i]! / b.rEff[i]!, b.surfaceMu[i]! * b.fz[i]!);
-    return push > this.climbN;
+    let drive = 0;
+    let holds = 0;
+    for (let i = 0; i < 4; i++) {
+      if (!(b.fz[i]! > 0)) continue;
+      const hub = b.driveNm[i]! / b.rEff[i]!;
+      const tyre = b.surfaceMu[i]! * b.fz[i]!;
+      push += Math.min(hub, tyre);
+      drive += hub;
+      holds += tyre;
+    }
+    return (this.coupling ? Math.min(drive, holds) : push) > this.climbN;
   }
 
   private sameBuild(a: CentreMode, b: CentreMode): boolean {
