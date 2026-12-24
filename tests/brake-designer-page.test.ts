@@ -337,6 +337,8 @@ describe('The runs of the brake designer', { timeout: 120_000 }, () => {
     void runner.get(request);
     runner.drop(request);
     expect(sent).toHaveLength(1);
+    // The first lap comes early, and the run is not over with it.
+    answer({ data: { id: sent[0]!.id, part: 'one lap' } });
     answer({ data: { id: sent[0]!.id, record: 'laps' } });
     expect(await findings).toBe('laps');
     // One nobody waits for is dropped, and asked for anew.
