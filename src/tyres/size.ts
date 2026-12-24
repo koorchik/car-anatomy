@@ -40,7 +40,10 @@ export interface SizeFactors {
 /** Cornering stiffness at a share of the pressure it was known at (Flat-Trac). A heated tyre asks it for its hot pressure. */
 export const pressureStiffness = (bar: number): number => Math.sqrt(bar);
 
-/** The factors of a size at a cold pressure against the size and the pressure the car was made with. */
+/**
+ * The factors of a size at a cold pressure against the size and the pressure the car was made with.
+ * @source tyres/size-factors
+ */
 export function sizeFactors(size: TyreDims, factorySize: TyreDims, pressure: BarGauge, factoryPressure: BarGauge): SizeFactors {
   const width = size.widthMm / factorySize.widthMm;
   const bar = pressure / factoryPressure;

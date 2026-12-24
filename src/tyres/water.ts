@@ -23,17 +23,18 @@ export interface WetTyre {
   readonly grooves: number;
 }
 
+/** @source tyres/spin-up */
 const FITTED = { speed: kmhToMps(KmPerH(85)), bar: 2.3, widthMm: 225, waterMm: 4.8 } as const;
 /** Some water is left under any tread, though never more than stands on the road: a film thinner than this lifts less,
- *  so the first drop changes nothing. */
+ *  so the first drop changes nothing. @source tyres/spin-up */
 const LEAST_WATER = Millimetres(0.5);
-/** No tyre floats below this share of Horne's speed, however little tread it has [estimate]. */
+/** No tyre floats below this share of Horne's speed, however little tread it has [estimate]. @source tyres/horne */
 export const LEAST_OF_HORNE = 0.6;
 
-/** Horne's speed: a smooth tyre on deep water, 6.36·√p km/h with p in kPa. */
-export const horneSpeed = (pressure: BarGauge): MetresPerS => kmhToMps((6.36 * Math.sqrt(barToKpa(pressure))) as KmPerH);
+/** Horne's speed: a smooth tyre on deep water, 6.35·√p km/h with p in kPa. @source tyres/horne */
+export const horneSpeed = (pressure: BarGauge): MetresPerS => kmhToMps((6.35 * Math.sqrt(barToKpa(pressure))) as KmPerH);
 
-/** The speed at which the tyre floats up on `water` standing on the road; infinite where none stands. */
+/** The speed at which the tyre floats up on `water` standing on the road; infinite where none stands. @source tyres/spin-up */
 export function spinUpSpeed(tyre: WetTyre, water: Millimetres): MetresPerS {
   if (!(water > 0)) return Infinity as MetresPerS;
   const left = Math.min(water, Math.max(water - tyre.grooves * tyre.tread, LEAST_WATER));
@@ -41,7 +42,7 @@ export function spinUpSpeed(tyre: WetTyre, water: Millimetres): MetresPerS {
   return Math.max(speed, LEAST_OF_HORNE * horneSpeed(tyre.pressure)) as MetresPerS;
 }
 
-/** The share of the patch still on the road at speed `v`: 1 standing, 0 from the spin-up speed on. */
+/** The share of the patch still on the road at speed `v`: 1 standing, 0 from the spin-up speed on. @source tyres/dry-share */
 export function dryShare(v: MetresPerS, spinUp: MetresPerS): number {
   const lifted = v / spinUp;
   return Math.max(0, 1 - lifted * lifted);

@@ -13,22 +13,32 @@
 import type { Joules, Millimetres, SquareMetres } from '../shared/units.ts';
 import type { Rubber } from './rubber.ts';
 
-/** How much of its tread `work` over the area takes off a tyre; the whole area wears, as a flat spot is not modelled. */
+/**
+ * How much of its tread `work` over the area takes off a tyre; the whole area wears, as a flat spot is not modelled.
+ * @source tyres/wear-rate
+ */
 export const treadWorn = ({ wear }: Pick<Rubber, 'wear'>, work: Joules, area: SquareMetres): Millimetres => ((wear * work) / area) as Millimetres;
 
 /** The share of a new tyre's tread that is gone, 0…1. */
 export const treadLost = (rubber: Pick<Rubber, 'tread'>, tread: Millimetres): number => Math.min(1, Math.max(0, 1 - tread / rubber.tread));
 
-/** Cornering stiffness over the new tyre's [Flat-Trac]. */
+/** Cornering stiffness over the new tyre's [Flat-Trac]. @source tyres/worn-tread */
 export const wornStiffness = (lost: number): number => 1 + 0.5 * lost;
 
-/** Dry peak over the new tyre's [Flat-Trac]. */
+/** Dry peak over the new tyre's [Flat-Trac]. @source tyres/worn-tread */
 export const wornDryPeak = (lost: number): number => 1 + lost / 6;
 
-/** A bald tyre is a slick: that is about a quarter of a winter tyre's friction on snow, types.ts says, and no less is left. */
+/**
+ * A bald tyre is a slick: that is about a quarter of a winter tyre's friction on snow, types.ts says, and no less is left.
+ * @source tyres/worn-tread
+ */
 const BALD_ON_SNOW = 0.24;
-/** Three quarters gone is the most anybody measured; from there to the bald tyre the line is ours [estimate]. */
+/**
+ * Three quarters gone is the most anybody measured; from there to the bald tyre the line is ours [estimate].
+ * @source tyres/worn-tread
+ */
 const MEASURED_LOSS = 0.75;
+/** @source tyres/worn-tread */
 const LOST_ON_SNOW = 0.22;
 /** Friction on snow over the new tyre's [ADAC]. */
 export const wornOnSnow = (lost: number): number => {

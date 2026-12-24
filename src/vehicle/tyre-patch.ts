@@ -60,7 +60,7 @@ export const shearAt = (phi: number, xi: number): number => Math.min(phi * xi, x
 /** True where the tread slides at ξ. */
 export const slidesAt = (phi: number, xi: number): boolean => xi > adhesionShare(phi);
 
-/** Brush force for a normalised slip, as a share of the friction limit: 3φ − 3φ² + φ³ up to φ = 1. */
+/** Brush force for a normalised slip, as a share of the friction limit: 3φ − 3φ² + φ³ up to φ = 1. @source tyres/brush */
 export const brushShare = (phi: number): number => (phi >= 1 ? 1 : 3 * phi - 3 * phi * phi + phi * phi * phi);
 
 const mf = newMfForces();

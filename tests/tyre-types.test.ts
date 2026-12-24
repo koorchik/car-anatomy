@@ -12,6 +12,8 @@ import { TYRE_TYPES, type Figure } from '../src/tyres/types.ts';
 import { SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
 import { BRUSH_SLIP_STIFFNESS, STREET_SHARE, TYRE_MU, TYRE_SETS } from '../src/vehicle/tyre-data.ts';
 import { TRACK_TYRE_IDS, TYRE_GROUPS, TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { documents } from '../scripts/sources/register.ts';
+import { originsOf } from '../scripts/sources/figures.ts';
 import { filesUnder, reachable, referencesOf } from './import-graph.ts';
 
 const IDS = Object.keys(TYRE_TYPES) as TyreId[];
@@ -39,6 +41,8 @@ describe('the types against published tests', () => {
       'adac25-ice-winter',
       // Snow of a hall and of a brand: 0.338 against the TCS's 0.292 to 0.306, and one brand's summer tyre, a third worse than the TCS's.
       'adac25-snow-allseason', 'brand-snow-allseason', 'brand-snow-touring',
+      // The same brand's tyres on ice, further behind its Nordic one than those of the VTI's three series.
+      'brand-ice-allseason', 'brand-ice-winter',
       // Two tests of nearly one size, 225/45 and 225/40 R18, floated at 90 to 97 and at 76 km/h: no law of width, tread and pressure holds both.
       'sa20-aquaplaning', 'golf-aquaplaning-225',
       // A stop on tyres rolled warm, below the window the maker gives them.
@@ -194,5 +198,30 @@ describe('src/tyres', () => {
       expect(all.filter((f) => !cores.test(f)), file).toEqual([]);
       expect(all.flatMap(referencesOf).filter((ref) => ref.kind !== 'type').map((ref) => ref.to).filter((to) => !to.startsWith('src/')), file).toEqual([]);
     }
+  });
+});
+
+describe('what the pages say of a figure', () => {
+  // The type's article prints the status beside each figure; where the figure is from, the register says (sources/facts/tyre-types).
+  it('is «estimate» exactly where the register has no document for it', () => {
+    const docs = new Map(documents().map((doc) => [doc.id, doc]));
+    const said: string[] = [];
+    let seen = 0;
+    for (const id of IDS) {
+      const origins = new Map([...originsOf(`tyre-types/${id}`, docs)].map(([figure, origin]) => [figure.path, origin.state]));
+      const type: Record<string, unknown> = { ...TYRE_TYPES[id] };
+      for (const [group, value] of Object.entries(type)) {
+        const figures = value && typeof value === 'object' ? ('status' in value ? [[group, value]] : Object.entries(value).map(([key, figure]) => [`${group}.${key}`, figure])) : [];
+        for (const [path, figure] of figures as Array<[string, Partial<Figure<unknown>>]>) {
+          const state = origins.get(path);
+          // The dry friction is TYRE_MU over again, and its own row says what that one stands on.
+          if (!figure?.status || state === undefined || path === 'dry.mu') continue;
+          seen++;
+          if ((figure.status === 'estimate') !== (state === 'estimate')) said.push(`${id}.${path}: ${figure.status}, ${state}`);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(90);
+    expect(said).toEqual([]);
   });
 });

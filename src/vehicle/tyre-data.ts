@@ -34,10 +34,11 @@ export interface TyreVertical {
 /**
  * Vertical damping of the tyre. The files disagree 40-fold: 50 N·s/m in mf_185_80R14 and Continental, 500 in TNO,
  * 2000 in Sedan_Pac02Tire. 2000 would smear the invariant point of the quarter car, 50 moves it by a few per cent, so
- * every set takes 50 (estimate; docs/research/suspensions.md, 13.1).
+ * every set takes 50 (estimate; docs/research/suspensions.md, 13.1). @source tyres/vertical-damping
  */
 export const TYRE_DAMPING_NSM = 50;
 
+/** @source tyres/mf-sets */
 export const TYRE_FILES: Record<TyreFileId, TyreVertical> = {
   'sedan-pac02': {
     file: 'sedan-pac02',
@@ -87,7 +88,7 @@ export const tyreVertical = (choice: TyreChoice): TyreVertical => TYRE_FILES[TYR
 /**
  * How much 1 % more pressure stiffens the tyre, in per cent: k_t = k_t0·(1 + s·(p − p0)/p0). Linear estimate in the
  * form of MF 6.2 (PFZ1 is 0.71 in the TNO 205/60 R15 file and 0.85 in the Continental 225/50 R18 file; order of
- * magnitude only, those files are not ours to ship).
+ * magnitude only, those files are not ours to ship). @source tyres/pressure-stiffness
  */
 export const PRESSURE_KT_SLOPE = 0.8;
 
@@ -137,7 +138,7 @@ export type MfCombined = Pick<MfSet,
   'RBX1' | 'RBX2' | 'RCX1' | 'REX1' | 'REX2' | 'RHX1' | 'RBY1' | 'RBY2' | 'RBY3' | 'RCY1' | 'REY1' | 'REY2' | 'RHY1' |
   'RHY2' | 'RVY1' | 'RVY2' | 'RVY3' | 'RVY4' | 'RVY5' | 'RVY6'>;
 
-/** mf_185_80R14.tir as published: 185/80 R14, 1.9 bar, dry, tested at 16.7 m/s. */
+/** mf_185_80R14.tir as published: 185/80 R14, 1.9 bar, dry, tested at 16.7 m/s. @source tyres/mf-sets */
 export const MF_185_80R14: MfSet = {
   FNOMIN: 3800, FZMAX: 8550, UNLOADED_RADIUS: 0.376, LFZO: 1, LMUX: 1, LMUY: 1,
   PCX1: 1.5587, PDX1: 1.09, PDX2: -0.079328, PDX3: 9.9376e-6, PEX1: 0.27403, PEX2: 0.10232, PEX3: 0.074903,
@@ -166,7 +167,7 @@ const combinedOf = (s: MfSet): MfCombined => ({
  * Sedan_Pac02Tire.tir: 245/40 R18, PAC2002 with camber terms, measured as a left tyre. The file has no combined-slip
  * coefficients, so they come from mf_185_80R14 (also Chrono, BSD-3-Clause); without them the weighting functions would
  * be undefined. tyreAt (tyre.ts) rescales their slip scales to the tyre they are put on. It has no PDX3, QBZ10 or
- * SSZ*, which stay 0 as in Chrono. LFZO 0.81 is the file's: its nominal load is 3929 N, not FNOMIN.
+ * SSZ*, which stay 0 as in Chrono. LFZO 0.81 is the file's: its nominal load is 3929 N, not FNOMIN. @source tyres/mf-sets
  */
 export const SEDAN_PAC02: MfSet = {
   FNOMIN: 4850, FZMAX: 10125, UNLOADED_RADIUS: 0.344, LFZO: 0.81, LMUX: 1, LMUY: 1,
@@ -188,7 +189,7 @@ export const SEDAN_PAC02: MfSet = {
  * The types with no tyre file of their own hold a share of the street tyre's dry friction (docs/research/tyres.md, §8;
  * src/tyres/types.ts has the status of each). The slip and the cornering stiffness take the same share, so such a tyre
  * peaks at the street tyre's slip and its whole curve is the street tyre's, lower or higher: an estimate, as no test of
- * a type gives its stiffness.
+ * a type gives its stiffness. @source tyres/street-share
  */
 export const STREET_SHARE = {
   touring: 0.9, track200: 1.07, allseason: 0.81, winter: 0.75, nordic: 0.74, studded: 0.7, offroad: 0.7, rain: 0.85,
@@ -201,6 +202,7 @@ const sharing = <T>(of: (share: number) => T): Record<SharedType, T> =>
  * Longitudinal slip stiffness of the brush form, C_κ/F_z, per tyre (gearbox plan: 22 street, 26 semi-slick, 30 slick,
  * from the .tir files of the suspension research; classic 20 from PKX1 19.7 of mf_185_80R14). The semi-slick and slick
  * MF sets below scale PKX1 to the same ratios, so the brush form and the MF are one tyre for every choice.
+ * @source tyres/scaled-sets
  */
 export const BRUSH_SLIP_STIFFNESS: Record<TyreId, number> = { classic: 20, street: 22, semi: 26, slick: 30, ...sharing((share) => 22 * share) };
 
@@ -238,7 +240,7 @@ export const BRAKING_OVER_CORNERING: Record<TyreId, number> = {
  * Peak friction of each tyre at a typical car's mean wheel load, over the μ the car holds on it: across the road and
  * along it. A whole car holds less than its tyre at that load, because the load it moves makes the tyres hold less;
  * along the road BRAKING_OVER_CORNERING is in it. Computed by typicalPeaks (src/suspension/lap.ts);
- * tests/suspension-one-limit.test.ts keeps them so.
+ * tests/suspension-one-limit.test.ts keeps them so. @source tyres/peak-over-mu
  */
 export const PEAK_OVER_MU: Readonly<Record<TyreId, { across: number; along: number }>> = {
   classic: { across: 1.0985, along: 1.178 },
@@ -275,7 +277,7 @@ const stiffer = (cornering: number, slip: number): MfSet => ({
  * tyre's: a peak F_z·(p1 + p2·dfz) turns over at 1/2 + p1/(2|p2|) nominal loads, 3.4 here, and doubling p2 for the slick
  * brought that down to 1.95, inside what an outer wheel carries, so a slick held less than a semi-slick there. And the
  * side force of a wheel rolling straight (ply steer and conicity, K_yα·PHY1) stays the measured newtons: the shift is
- * divided by what the stiffness was multiplied by.
+ * divided by what the stiffness was multiplied by. @source tyres/scaled-sets
  */
 export const TYRE_SETS: Record<TyreId, MfSet> = {
   classic: MF_185_80R14,
