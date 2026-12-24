@@ -2,7 +2,7 @@ import { catalogueSpec, type CatalogueEntry, type EngineFacts } from '../designe
 import { designEngineById } from './design-engines.ts';
 import { ENGINE_VARIANTS } from './engine-variants.ts';
 import { applyEnglish } from '../i18n/en/apply.ts';
-import { locale } from '../i18n/locale.ts';
+import { recordText } from '../i18n/english.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 
 // Each engine is a configuration of the designer. Fields not listed keep the designer's defaults.
@@ -1236,7 +1236,8 @@ export const CATALOGUE: CatalogueEntry[] = [
   },
 ];
 
-if (locale === 'en') applyEnglish(CATALOGUE, ENGINE_VARIANTS);
+const english = recordText('engine-records');
+if (english) applyEnglish(CATALOGUE, ENGINE_VARIANTS, english);
 
 export const ENGINES: EngineSpec[] = CATALOGUE.map((entry) => catalogueSpec(entry));
 

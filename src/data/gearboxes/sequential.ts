@@ -17,8 +17,7 @@
 // rings and the drum's tracks are our reconstruction: Honda publishes none of them.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
-import { GEARBOX_SEQUENTIAL_ARTICLE_EN, GEARBOX_SEQUENTIAL_EN } from '../../i18n/en/gearbox-sequential.ts';
-import { locale } from '../../i18n/locale.ts';
+import { recordText } from '../../i18n/english.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 
@@ -102,4 +101,4 @@ const ARTICLE: GearboxArticle = {
 
 export const SEQUENTIAL: GearboxPage = { id: 'sequential', base: CG125, variants: [], article: ARTICLE };
 
-if (locale === 'en') applyGearboxEnglish(SEQUENTIAL, GEARBOX_SEQUENTIAL_EN, GEARBOX_SEQUENTIAL_ARTICLE_EN);
+applyGearboxEnglish(SEQUENTIAL, recordText('gearbox-records'));

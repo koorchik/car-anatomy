@@ -72,7 +72,7 @@ export const SECTIONS: readonly SectionEntry[] = [
   {
     id: 'engines',
     load: loadEngines,
-    catalogue: () => withDictionaries(['engines'], () => import('../ui/engines/catalogue.ts')).then((m) => m.ENGINE_CATALOGUE),
+    catalogue: () => withDictionaries(['engines', 'engine-records'], () => import('../ui/engines/catalogue.ts')).then((m) => m.ENGINE_CATALOGUE),
     // The oil on track and the cylinder walk lists of their own.
     kind: (route) => (route.page === 'sump' || route.page === 'cylinder' ? 'tool' : designerOr(route)),
     pages: [
@@ -86,7 +86,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'gearboxes',
     load: loadGearboxes,
     openPages: GEARBOX_PAGES_SHOWN,
-    catalogue: () => withDictionaries(['engines', 'gearboxes', 'gearbox-parts'], () => import('../ui/gearboxes/catalogue.ts')).then((m) => m.GEARBOX_CATALOGUE),
+    catalogue: () => withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-records'], () => import('../ui/gearboxes/catalogue.ts')).then((m) => m.GEARBOX_CATALOGUE),
     kind: designerOr,
     pages: [
       { key: 'catalogue', href: `#/gearboxes/${GEARBOX_PAGES_SHOWN[0]!}` },
@@ -155,7 +155,7 @@ export const SECTIONS: readonly SectionEntry[] = [
   {
     id: 'car',
     load: loadCar,
-    catalogue: () => withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension'], () => import('../ui/car/catalogue.ts')).then((m) => m.CAR_CATALOGUE),
+    catalogue: () => withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension', 'engine-records'], () => import('../ui/car/catalogue.ts')).then((m) => m.CAR_CATALOGUE),
     // A build's drive (#/car/designer/<code>?m=drive) is the builder's, though the overview's page shows it. «How a car
     // works» (#/how/<step>) walks its own ten steps.
     kind: (route) => (route.page === 'how' ? 'tool' : designerOr(route)),

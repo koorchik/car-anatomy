@@ -24,14 +24,14 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.drivetrains;
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
   compare: () => withDictionaries(['drivetrains'], () => import('./section.ts')).then((m) => new m.DrivetrainsSection()),
   catalogue: () =>
-    withDictionaries(['drivetrains', 'drivetrains-pages', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./layout/page.ts')).then((m) => new m.LayoutPages()),
+    withDictionaries(['drivetrains', 'drivetrains-pages', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets', 'engine-records', 'gearbox-records'], () => import('./layout/page.ts')).then((m) => new m.LayoutPages()),
   designer: () =>
-    withDictionaries(['drivetrains', 'drivetrains-designer', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./designer/page.ts')).then((m) => new m.DrivetrainDesignerPage()),
+    withDictionaries(['drivetrains', 'drivetrains-designer', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets', 'engine-records', 'gearbox-records'], () => import('./designer/page.ts')).then((m) => new m.DrivetrainDesignerPage()),
   pair: () =>
-    withDictionaries(['drivetrains', 'drivetrains-pair', 'drive-modes', 'driveline-parts', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./pair/page.ts')).then((m) => new m.PairPage()),
+    withDictionaries(['drivetrains', 'drivetrains-pair', 'drive-modes', 'driveline-parts', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets', 'engine-records', 'gearbox-records'], () => import('./pair/page.ts')).then((m) => new m.PairPage()),
   // The same pair on the move (stage W8): an address of the pair with a scene.
   'pair-motion': () =>
-    withDictionaries(['drivetrains', 'drivetrains-pair', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./pair/motion.ts')).then((m) => new m.PairMotionPage()),
+    withDictionaries(['drivetrains', 'drivetrains-pair', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets', 'engine-records', 'gearbox-records'], () => import('./pair/motion.ts')).then((m) => new m.PairMotionPage()),
 };
 const FIRST = 'compare';
 const pageId = (route: Route): string => (motionSceneOf(route) ? 'pair-motion' : route.page in PAGES ? route.page : FIRST);

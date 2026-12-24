@@ -25,8 +25,7 @@
 // hands, the sleeves' order and the differential's place are layout estimates.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
-import { GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN, GEARBOX_MANUAL_TRANSAXLE_EN } from '../../i18n/en/gearbox-manual-transaxle.ts';
-import { locale } from '../../i18n/locale.ts';
+import { recordText } from '../../i18n/english.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 
@@ -273,4 +272,4 @@ const ARTICLE: GearboxArticle = {
 
 export const MANUAL_TRANSAXLE: GearboxPage = { id: 'manual-transaxle', base: CIVIC_FK8, variants: [PORSCHE_992_CARRERA_T, LUAZ_969M, FORD_FOCUS_RS_MK3], article: ARTICLE };
 
-if (locale === 'en') applyGearboxEnglish(MANUAL_TRANSAXLE, GEARBOX_MANUAL_TRANSAXLE_EN, GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN);
+applyGearboxEnglish(MANUAL_TRANSAXLE, recordText('gearbox-records'));
