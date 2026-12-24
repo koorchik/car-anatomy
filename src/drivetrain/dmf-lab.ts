@@ -12,6 +12,7 @@ import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
+import { pressureTable } from '../engine/pressure-table.ts';
 import { rippleTable } from '../engine/torque-ripple.ts';
 import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
@@ -21,11 +22,20 @@ import type { DamperDef } from './spec.ts';
 
 const RPM = 30 / Math.PI;
 
+/** A map's own with the ripple: its table takes the cylinder model some tenths of a second. */
+const RIPPLED = new WeakMap<EngineTorqueMap, EngineTorqueMap>();
+
 /** The torque map with the engine's crank torque table: what a load that wants the ripple needs. */
 export function mapWithRipple(map: EngineTorqueMap, spec: EngineSpec): EngineTorqueMap {
   if (map.ripple) return map;
-  const ripple = rippleTable(buildEngine(spec), massesOf(spec).reciprocatingKg);
-  return ripple ? { ...map, ripple } : map;
+  let rippled = RIPPLED.get(map);
+  if (!rippled) {
+    const engine = buildEngine(spec);
+    const ripple = rippleTable(engine, massesOf(spec).reciprocatingKg, pressureTable(engine, { top: map.topPressureRatio }));
+    rippled = ripple ? { ...map, ripple } : map;
+    RIPPLED.set(map, rippled);
+  }
+  return rippled;
 }
 
 /**

@@ -3,9 +3,10 @@
 
 import { mod, type Engine } from '../engine/kinematics.ts';
 import type { ValveTiming } from '../engine/spec.ts';
-import { hasPetrolRail, hasPortInjectors, isDieselSystem, type SystemsSpec } from '../engine/systems-spec.ts';
+import { hasPetrolRail, hasPortInjectors, isDieselSystem, opensTwice, type SystemsSpec } from '../engine/systems-spec.ts';
 import { interpolate } from '../engine/valve-control.ts';
 import { airParams, airStep, newAirState } from './air.ts';
+import { dieselStart } from './diesel-start.ts';
 
 /** Injector dead time, s: it opens late by about this much (port injection). */
 const DEAD_TIME = 0.0006;
@@ -89,9 +90,6 @@ export function sparkAdvance(rpm: number, idleRpm: number, load: number, pressur
   const r = clamp((rpm - idleRpm) / Math.max(4000 - idleRpm, 1), 0, 1);
   return clamp(12 + 24 * r - 10 * load * (1 - 0.5 * r) - perBar * (pressureRatio - 1) + offset, -5, 45);
 }
-
-/** Main diesel injection, degrees before TDC: from about TDC with no load to 6-15 before it at full load (Autospeed). */
-export const dieselStart = (load: number, rpm: number, redline: number): number => -1 + 12 * load * (0.7 + 0.3 * rpm / redline);
 
 export class FuelModel {
   readonly engine: Engine;
@@ -222,7 +220,7 @@ export class FuelModel {
       st.injectStart = mod(cycle - soi, cycle);
       st.injectEnd = mod(st.injectStart + span, cycle);
       st.pulseMs = (span / degPerSecond) * 1000;
-      if (system === 'common-rail' || system === 'unit-injector') {
+      if (opensTwice(system)) {
         st.pilotEnd = mod(st.injectStart - 12, cycle);
         st.pilotStart = mod(st.pilotEnd - 1.5, cycle);
       }

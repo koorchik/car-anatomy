@@ -12,7 +12,6 @@
 import type { AnyLoadReadings, CrankLoad, EngineRequest, LoadSnapshot } from './load.ts';
 import type { EngineSim } from './sim.ts';
 import {
-  ATM_BAR,
   brakeTorque,
   chargeLimit,
   holdCharge,
@@ -26,7 +25,7 @@ import {
   type EngineTorqueMap,
 } from './torque-map.ts';
 import type { LoadReadings } from './load.ts';
-import { exhaustBarFor, heatFor, rippleTorque, type RippleLoad, type RippleTable } from './torque-ripple.ts';
+import { rippleTorque, type RippleLoad, type RippleTable } from './torque-ripple.ts';
 
 export interface CrankReadings<R extends AnyLoadReadings = LoadReadings> {
   /** Steps averaged. */
@@ -96,7 +95,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
   private engineNm = 0;
   private request: EngineRequest | null = null;
   private charge = 0;
-  private readonly rippleLoad: RippleLoad = { intakeBar: ATM_BAR, exhaustBar: ATM_BAR, heatJ: 0, omega: 0 };
+  private readonly rippleLoad: RippleLoad = { charge: 1, air: 1, burnNm: 0, omega: 0 };
   private sum = { samples: 0, coupled: 0, engineNm: 0, manifold: 0, spool: 0, spoolS: 0 };
 
   constructor(map: EngineTorqueMap, load: CrankLoad<R>) {
@@ -261,16 +260,16 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
   }
 
   /**
-   * The crank torque over the mean on this step, N·m: the gas of the manifold's charge (or a diesel's boost) through the
-   * loop, a burn that gives the map's gross torque, brake plus motoring at this charge (none with the fuel off), and the
-   * pistons' inertia, averaged over the angle the crank covers in the step.
+   * The crank torque over the mean on this step, N·m: the cylinders' gas at the manifold's charge (or a diesel's boost), a
+   * fire that gives the map's gross torque, brake plus motoring at this charge (none with the fuel off), and the pistons'
+   * inertia, averaged over the angle the crank covers in the step.
    */
   private rippleNm(table: RippleTable, sim: EngineSim, omega: number, dt: number, engineNm: number | null, charge: number): number {
     const map = this.map;
     const r = this.rippleLoad;
-    r.intakeBar = ATM_BAR * (map.diesel ? chargeLimit(map, sim.rpm, this.pressure) : Math.max(charge, 0.05));
-    r.exhaustBar = exhaustBarFor(r.intakeBar, map.boostKind === 'turbo');
-    r.heatJ = engineNm === null ? 0 : heatFor(table, engineNm + motoringTorque(map, sim.rpm, charge));
+    r.charge = Math.max(charge, 0.05);
+    r.air = map.diesel ? chargeLimit(map, sim.rpm, this.pressure) : r.charge;
+    r.burnNm = engineNm === null ? 0 : Math.max(0, engineNm + motoringTorque(map, sim.rpm, charge));
     r.omega = omega;
     return rippleTorque(table, sim.angle, sim.angle + (omega * dt * 180) / Math.PI, r);
   }

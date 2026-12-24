@@ -24,7 +24,7 @@ export interface Burn {
   compression: number;
   /** Heat released over the internal energy of the squeezed charge's volume: Q/(p·V) at the end of compression. */
   heat: number;
-  /** Crank degrees the flame takes. A diesel's is not asked. */
+  /** Crank degrees the flame takes. A diesel's peak does not ask for them. */
   degrees: number;
 }
 
@@ -65,11 +65,20 @@ export const LONG_RETARD = { aspirated: 18, boosted: 22 };
 export const HARD_RETARD = 29;
 
 /**
- * Share of the work lost, per degree squared. Late: 6° take 1 % and 17° take 9 to 10 % at 1500 rpm (MIT 2.61, lecture 9), and
- * less at high speed, where the cylinder model loses 3 to 5 % at 16°. Early the cylinder model loses 1 to 3 % at 10°.
+ * Share of the work lost, per degree squared, by a burn of LATE_BURN degrees. Late: 6° take 1 % and 17° take 9 % at 1500 rpm
+ * (MIT 2.61, lecture 9), and the cylinder model 1 and 7. The same degrees are a smaller part of a longer burn and cost less at
+ * high speed: both figures are fitted to the cylinder model of the catalogue's engines (tests/one-cylinder.test.ts). With a
+ * steeper power boosted engines, all of them held back by knock, would pull hundreds of rpm later than their makers say.
+ * Early the cylinder model loses 1 to 3 % at 10°. @source engines/spark-timing-loss
  */
-const LATE_LOSS = 0.0003;
+const LATE_LOSS = 0.00025;
+/** @source engines/spark-timing-loss */
+const LATE_BURN = 45;
+/** @source engines/spark-timing-loss */
+const LATE_POWER = 0.7;
+/** @source engines/spark-timing-loss */
 const EARLY_LOSS = 0.0002;
 
-/** Share of the work an ignition this many degrees later than the best keeps; negative is earlier. */
-export const timingKept = (late: number): number => Math.max(0.3, 1 - (late > 0 ? LATE_LOSS : EARLY_LOSS) * late * late);
+/** Share of the work an ignition this many degrees later than the best keeps; negative is earlier. The burn is Burn.degrees. @source engines/spark-timing-loss */
+export const timingKept = (late: number, degrees: number): number =>
+  Math.max(0.3, 1 - (late > 0 ? LATE_LOSS * (LATE_BURN / Math.max(20, degrees)) ** LATE_POWER : EARLY_LOSS) * late * late);

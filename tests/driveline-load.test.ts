@@ -320,9 +320,16 @@ describe('the control between the axles', () => {
     command(r, { action: 'road', gradeRad: 0, surfaceMu: [1, 1, 1, 1] });
     pullAway(r, 0.4, 2);
     const f = r.load.frame().driveline!;
-    // Going straight the two clutches hold alike; the front axle's wheels have none.
+    // Going straight the two clutches hold alike, on the mean of half a second: the half-shafts swing about it, each its own
+    // way. The front axle's wheels have none.
+    const held = [0, 0];
+    run(r, 0.5, () => {
+      const { sideNm } = r.load.frame().driveline!;
+      held[0]! += sideNm![2]!;
+      held[1]! += sideNm![3]!;
+    });
     expect(f.sideNm![2]).toBeGreaterThan(50);
-    expect(f.sideNm![3]! / f.sideNm![2]!).toBeCloseTo(1, 1);
+    expect(held[1]! / held[0]!).toBeCloseTo(1, 1);
     expect([f.sideNm![0], f.sideNm![1]]).toEqual([0, 0]);
     // The rear shaft's torque is what the clutches let through.
     expect(f.rearNm).toBeGreaterThan(50);
