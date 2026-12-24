@@ -19,6 +19,7 @@ import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf } from '../src/data/drive-layouts.ts';
 import { G, KMH_PER_MPH } from '../src/shared/units.ts';
+import { M_PER_FT } from '../src/shared/units.ts';
 import { brakingDistance } from '../src/suspension/brake-turn.ts';
 import { settleAt } from '../src/suspension/statics.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
@@ -56,8 +57,6 @@ const GT4 = 'porsche-718-cayman-gt4';
 const E30 = 'bmw-m3-e30';
 const TESLA = 'tesla-model-3-lr-awd';
 const LUAZ = 'luaz-969m';
-/** Exact by definition. */
-const M_PER_FT = 0.3048;
 
 /** The stop from 100 km/h with every brake beyond the tyres and the ideal anti-lock: cold brakes, as the first stop is. */
 function firstStop(car: string, tyre: TyreId): number {

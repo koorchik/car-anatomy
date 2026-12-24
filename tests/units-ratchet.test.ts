@@ -6,7 +6,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseSync } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { DEG_PER_RAD, G, HP_PER_KW, RAD_PER_DEG, RAD_S_PER_RPM, RPM_PER_RAD_S } from '../src/shared/units.ts';
+import {
+  DEG_PER_RAD, G, HP_PER_KW, KG_PER_LB, KGF_N, KMH_PER_MPH, KW_PER_HP, M_PER_FT, M_PER_IN, MPS_PER_MPH, N_PER_LBF, RAD_PER_DEG, RAD_S_PER_RPM, RPM_PER_RAD_S,
+} from '../src/shared/units.ts';
 import { filesUnder, ROOT } from './import-graph.ts';
 
 const UNITS = 'src/shared/units.ts';
@@ -14,11 +16,20 @@ const UNITS = 'src/shared/units.ts';
 const NOT_YET = ['src/drivetrain/', 'src/drive-layout/', 'src/ui/drivetrains/'];
 
 /** Told by the value, whatever the name: nothing else on the site has it. */
-const OWN_VALUE = new Set<number | null>([RAD_PER_DEG, DEG_PER_RAD, RAD_S_PER_RPM, RPM_PER_RAD_S, HP_PER_KW, G]);
+const OWN_VALUE = new Set<number | null>([
+  RAD_PER_DEG, DEG_PER_RAD, RAD_S_PER_RPM, RPM_PER_RAD_S, HP_PER_KW, KW_PER_HP, G, KGF_N, KG_PER_LB, N_PER_LBF, KMH_PER_MPH, MPS_PER_MPH, M_PER_FT,
+]);
+/** An inch is also the bore of a master cylinder in the catalogue, so only a declaration is told by it. */
+const OWN_OF_DECLARATION = new Set<number | null>([M_PER_IN, 1000 * M_PER_IN]);
 /** Told by the name, for it does not say the direction; the values (0.01, 3.6) are common numbers. */
 const NAMELESS = new Set(['DEG', 'RAD', 'RPM', 'MM', 'KMH', 'MPH']);
-/** The scene writes `15 * MM` as a drawing does: one name, declared once, by the constant it stands for. */
-const ALLOWED = new Set(['src/scene/geometry.ts: MM = SCENE_PER_MM']);
+const ALLOWED = new Set([
+  // The scene writes `15 * MM` as a drawing does: one name, declared once, by the constant it stands for.
+  'src/scene/geometry.ts: MM = SCENE_PER_MM',
+  // Gravity a thirtieth of a per cent under the site's: by G these tests would check other numbers.
+  'tests/suspension-one-limit.test.ts: G = 9.80665',
+  'tests/tyre-size.test.ts: G = 9.80665',
+]);
 
 interface Node { type: string; start: number; end: number; [key: string]: unknown }
 const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null && typeof (v as Node).type === 'string';
@@ -51,7 +62,7 @@ function ownConstants(file: string, text: string): string[] {
     const naming = NAMING[node.type];
     if (naming) {
       const [name, value] = [node[naming[0]], node[naming[1]]];
-      if (isNode(name) && isNode(value) && (OWN_VALUE.has(valueOf(value)) || (node.type === 'VariableDeclarator' && NAMELESS.has(String(name['name']))))) {
+      if (isNode(name) && isNode(value) && (OWN_VALUE.has(valueOf(value)) || (node.type === 'VariableDeclarator' && (OWN_OF_DECLARATION.has(valueOf(value)) || NAMELESS.has(String(name['name'])))))) {
         found.push(`${file}: ${text.slice(name.start, name.end)} = ${text.slice(value.start, value.end)}`);
       }
     }
@@ -83,10 +94,10 @@ describe('conversion constants', () => {
 
   it('are recognised by the value, however they are written and named', () => {
     const of = (text: string): number => ownConstants('a.ts', text).length;
-    for (const text of ['const D = Math.PI / 180;', 'export const toDeg: number = (180 / Math.PI);', 'class A { static k = Math.PI / 30; }', 'const c = { rpm: 30 / Math.PI };', 'const G0 = 9.81 as MetresPerS2;', 'const g = MetresPerS2(9.81);', 'function f(g = 9.81) {}', 'const PS = 1.35962;', 'const MM = 0.01;', 'const DEG = DEG_PER_RAD;', "import { RAD_PER_DEG as DEG } from './units.ts';"]) {
+    for (const text of ['const D = Math.PI / 180;', 'export const toDeg: number = (180 / Math.PI);', 'class A { static k = Math.PI / 30; }', 'const c = { rpm: 30 / Math.PI };', 'const G0 = 9.81 as MetresPerS2;', 'const g = MetresPerS2(9.81);', 'function f(g = 9.81) {}', 'const PS = 1.35962;', 'const kgf = 9.80665;', 'const inch = 0.0254;', 'const MM = 0.01;', 'const DEG = DEG_PER_RAD;', "import { RAD_PER_DEG as DEG } from './units.ts';"]) {
       expect(of(text), text).toBe(1);
     }
-    for (const text of ['const a = (x * Math.PI) / 180;', 'const v = kmh / 3.6;', 'const w = 2 * RAD_PER_DEG;', 'const tau = 2 * Math.PI;', "import { MM } from './geometry.ts';", 'const weight = mass * 9.81;', 'type T = { DEG: number };']) {
+    for (const text of ['const a = (x * Math.PI) / 180;', 'const v = kmh / 3.6;', 'const w = 2 * RAD_PER_DEG;', 'const tau = 2 * Math.PI;', "import { MM } from './geometry.ts';", 'const weight = mass * 9.81;', 'const master = { boreM: 0.0254 };', 'type T = { DEG: number };']) {
       expect(of(text), text).toBe(0);
     }
   });

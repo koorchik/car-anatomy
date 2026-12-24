@@ -6,12 +6,12 @@
 import { PAD_GAP } from '../../brakes/hydraulics.ts';
 import type { BrakeSpec, DiscBrake } from '../../brakes/spec.ts';
 import type { M } from '../../brakes/units.ts';
-import { RAD_PER_DEG } from '../../shared/units.ts';
+import { RAD_PER_DEG, SCENE_PER_M } from '../../shared/units.ts';
 import { MM } from '../geometry.ts';
 import { DRAWING } from '../suspension/drawing.ts';
 
 /** Metres to scene units. */
-export const M_TO_SCENE = 1000 * MM;
+export const M_TO_SCENE = SCENE_PER_M;
 
 /**
  * How many times wider than life the gap between a pad and the disc is drawn, and with it every movement of the pads,

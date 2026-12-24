@@ -232,13 +232,20 @@ export const RAD_S_PER_RPM = Math.PI / 30;
 export const RPM_PER_RAD_S = 30 / Math.PI;
 /** @source vehicle/units */
 export const M_PER_MM = 0.001;
+/** @source vehicle/units */
+export const M_PER_IN = 0.0254;
+/** @source vehicle/units */
+export const M_PER_FT = 0.3048;
 /** The scene's unit is 100 mm. @source vehicle/units */
 export const SCENE_PER_MM = 0.01;
+export const SCENE_PER_M = 10;
 /** @source vehicle/units */
 export const M_PER_SCENE = 0.1;
 export const MM_PER_SCENE = 100;
 /** @source vehicle/units */
 export const PA_PER_BAR = 1e5;
+/** The atmosphere of a correlation. The pressure of the air round a model is that model's own figure. @source combustion/standard-atmosphere */
+export const PA_PER_ATM = 101325;
 /** One metric horsepower is 735.49875 W, and the whole site rounds the inverse: 1000 / 735.49875 is 1.3596216. @source engines/units */
 export const HP_PER_KW = 1.35962;
 /** The same horsepower unrounded, so the two multiply to a millionth less than 1. @source engines/units */

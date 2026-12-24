@@ -8,6 +8,7 @@
 // DISSOCIATION, multiplies K to stand for all of them (docs/in-cylinder-model.md).
 
 import type { JoulesPerKg } from '../shared/units.ts';
+import { PA_PER_ATM } from '../shared/units.ts';
 
 /** ln K = LN_K0 − ACTIVATION_K/T, through log Kf of CO and CO2 at 2000 and 3000 K (NIST-JANAF; at 2500 K within 0.02). @source combustion/co2-equilibrium */
 const LN_K0 = 9.94;
@@ -19,8 +20,6 @@ const CO_HEAT = 283e3;
 const O2_IN_AIR = 7.23;
 /** Moles of carbon per mole of O2 burnt with it: petrol, CH1.87. @source combustion/burnt-makeup */
 const CARBON_PER_O2 = 0.68;
-/** @source combustion/standard-atmosphere */
-const PA_PER_ATM = 101325;
 /** Below this the tied heat is under 0.01 % of the fuel's. @source combustion/numerics */
 const COLD_K = 1200;
 

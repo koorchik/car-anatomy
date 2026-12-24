@@ -6,6 +6,7 @@
 // knows is when the rest lights and how much of it there is, not where. Formulas and their status: docs/in-cylinder-model.md.
 
 import type { CrankDegrees, Hertz, KelvinAbsolute, Metres, Milliseconds, Pascals } from '../shared/units.ts';
+import { PA_PER_ATM } from '../shared/units.ts';
 import { CYCLE_DEG, type CycleRecord } from './cycle.ts';
 import { burntGas, gamma } from './gas.ts';
 
@@ -24,8 +25,6 @@ export const KNOCK_SHARE = 0.05;
 /** The octane numbers the delay's formula was checked for (Conway). Outside them a fuel's number is an effective one. @source combustion/knock-delay */
 export const OCTANE_CHECKED = [80, 100] as const;
 
-/** @source combustion/knock-delay */
-const PA_PER_ATM = 101325;
 /** First root of J₁′: the gas swings from one side of the bore to the other. @source combustion/knock-ring */
 const FIRST_MODE = 1.841;
 

@@ -25,6 +25,7 @@ import { bestWheelForce, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { DRIVELINE } from '../src/lubrication/scenario.ts';
 import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import { G, KG_PER_LB, MPS_PER_MPH, N_PER_LBF } from '../src/shared/units.ts';
+import { M_PER_IN } from '../src/shared/units.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
 import { AIR_DENSITY } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
@@ -75,8 +76,6 @@ const EPA_LISTS = {
   25: 'https://www.epa.gov/system/files/documents/2026-01/25-testcar-2026-01-21.xlsx',
 };
 
-const IN = 0.0254;
-
 /** Cars with an EPA row and the maker's aerodynamic figures: what k_EPA is fitted on. */
 export const K_EPA_LIST: readonly KEpaCar[] = [
   {
@@ -84,8 +83,8 @@ export const K_EPA_LIST: readonly KEpaCar[] = [
     epa: { list: '13tstcar.csv', vehicle: 'FE991-MT-12', etwLb: 3500, A: 31.473, B: 0.10999, C: 0.01764 },
     cd: 0.29,
     areaM2: null,
-    widthM: 71.18 * IN,
-    heightM: 51.3 * IN,
+    widthM: 71.18 * M_PER_IN,
+    heightM: 51.3 * M_PER_IN,
     sources: [EPA_LISTS[13], 'https://newsroom.porsche.com/dam/jcr:e1638451-d7dc-4f0e-a00d-b169cf342b86/2013_911_Technical_Specifications.pdf.PDF'],
     note: 'Porsche gives Cd, width and height; the area is estimated with areaShare',
   },
@@ -114,8 +113,8 @@ export const K_EPA_LIST: readonly KEpaCar[] = [
     epa: { list: '18tstcar-2018-10-24.xlsx', vehicle: 'FE-991IIGT3-MT-18', etwLb: 3625, A: 34.396, B: 0.43415, C: 0.016303 },
     cd: 0.33,
     areaM2: null,
-    widthM: 72.9 * IN,
-    heightM: 50 * IN,
+    widthM: 72.9 * M_PER_IN,
+    heightM: 50 * M_PER_IN,
     sources: [EPA_LISTS[18], 'https://www.stuttcars.com/wp-content/uploads/2021/05/Porsche_US-911GT3_2018.pdf'],
     note: 'Porsche gives Cd, width and height; the area is estimated with areaShare; the wing makes downforce, which the coast-down sees and Cd may not',
   },
