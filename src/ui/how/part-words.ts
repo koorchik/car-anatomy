@@ -1,6 +1,8 @@
 // What the parts of the car answer a tap with on «How a car works»: a short name and one sentence in the words of the
 // route's cards. The parts' own cards (parts-info.ts, gearbox/parts.ts and others) are written for those who came to that
 // section; a part without words here answers with its own card where it is lit or in focus, and with its system's else.
+// The last step puts other cars in the route's place, a flat six among them, so the words hold for every one of them: no
+// piston goes «down» here.
 
 import { t } from '../../i18n/t.ts';
 import type { PartDictionary, PartInfo } from '../../scene/parts-registry.ts';
@@ -17,8 +19,8 @@ const damper: PartInfo = { name: t('Амортизатор'), text: t('Гаси�
 export const HOW_PARTS: PartDictionary = {
   liner: { name: t('Циліндр'), text: t('Металева труба, у якій ходить поршень.') },
   gas: { name: t('Газ у циліндрі'), text: t('Повітря з бензином, а після іскри розжарений газ. Колір показує, що з ним зараз.') },
-  piston: { name: t('Поршень'), text: t('Газ штовхає його вниз, а він через шатун крутить колінвал.') },
-  rod: { name: t('Шатун'), text: t('Стрижень між поршнем і колінвалом: робить із руху вгору й униз обертання.') },
+  piston: { name: t('Поршень'), text: t('Газ штовхає його, а він через шатун крутить колінвал.') },
+  rod: { name: t('Шатун'), text: t('Стрижень між поршнем і колінвалом: робить із руху туди й назад обертання.') },
   crank: { name: t('Колінвал'), text: t('Зігнутий вал: поршні штовхають його по черзі, і він крутиться.') },
   flywheel: { name: t('Маховик'), text: t('Важкий диск на кінці колінвала. До нього притискається диск зчеплення.') },
   'car.clutch-disc': { name: t('Диск зчеплення'), text: t('Сидить на валу коробки. Притиснутий до маховика, він передає обертання двигуна далі, а відсунутий не передає.') },

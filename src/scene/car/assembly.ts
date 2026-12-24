@@ -360,6 +360,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
   private focused: CarSystem | null = null;
   /** The roots of the models that have faded for the focus. */
   private readonly faded = new Set<THREE.Object3D>();
+  /** What a page speaks of and does not tint: the gas in a cylinder has a colour of its own. Standing() counts it as lit. */
+  subject: ReadonlySet<THREE.Object3D> | null = null;
   /** The system of every part key. */
   readonly partSystems = new Map<string, CarSystem>();
   /** Each system's meshes. */
@@ -830,7 +832,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
   standing(object: THREE.Object3D, instance?: number): Standing | null {
     let faded = false;
     if (this.faded.size) for (let o: THREE.Object3D | null = object; o && !faded; o = o.parent) faded = this.faded.has(o);
-    const lit = isTinted(object, instance, this.focused ? null : this.overlay);
+    const lit = !!this.subject?.has(object) || isTinted(object, instance, this.focused ? null : this.overlay);
     return lit || faded ? { lit, faded } : null;
   }
 

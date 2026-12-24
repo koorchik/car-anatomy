@@ -49,6 +49,9 @@ const LIT: Partial<Record<HowStepId, PlaceParts>> = {
   whole: { keys: ['crank', 'flywheel', 'gbx-input', 'gbx-ta-input'] },
 };
 
+/** What the card speaks of and a tint would spoil, as the gas shows by its colour what happens to it: it answers a tap as lit parts do. */
+const SPOKEN: Partial<Record<HowStepId, PlaceParts>> = { fuel: { keys: ['gas'] }, piston: { keys: ['gas'] } };
+
 /**
  * What the route has not spoken of. On the last step, the whole car, a phone leaves it out, one after another, until the
  * way of the force fits its calls and triangles: a flat six with two turbochargers (the 911) nearly fills them alone.
@@ -122,6 +125,8 @@ export function showStep(model: CarAssembly, step: HowStep, phone: boolean, besi
   model.focusSystem(step.system);
   // The line of fuel, which the engine in focus shows running, belongs to the step of the drop alone.
   model.fuelTank?.setFlow(step.id === 'fuel');
+  const spoken = SPOKEN[step.id];
+  model.subject = spoken ? new Set(partsOf(model, spoken).map(({ mesh }) => mesh)) : null;
   const spare = isRoadStep(step.id) ? ROAD_ROOM : step.system ? { draws: 0, triangles: 0 } : WHOLE_ROOM;
   const room = (): number => PHONE_DRAWS.budget - PHONE_DRAWS.reserve - spare.draws - beside - drawCalls(model.group);
   const triangles = (): number => PHONE_TRIANGLES - spare.triangles - drawnTriangles(model.group);

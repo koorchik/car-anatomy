@@ -109,8 +109,8 @@ describe('another view chosen on a step', () => {
     }
   });
 
-  /** What a step without a light of its own speaks of. */
-  const SUBJECT: Record<string, string[]> = { fuel: ['liner', 'gas', 'piston'], gears: ['gbx-gear-loose', 'gbx-gear-fixed'] };
+  /** What a step speaks of besides what it lights. */
+  const SUBJECT: Record<string, string[]> = { gears: ['gbx-gear-loose', 'gbx-gear-fixed'], clutch: ['flywheel', 'gbx-input', 'car.clutch-disc', 'car.clutch-plate'] };
 
   it.each(HOW_STEPS.map((step) => [step.id, step] as const))('answers a tap on what step %s speaks of with that part, in a short name', (id, step) => {
     scene.layout(false);
@@ -141,14 +141,17 @@ describe('another view chosen on a step', () => {
         reach = Math.max(reach, Math.hypot(corner.x - middle.x, corner.y - middle.y));
       }
       // From the middle of the part outward, for one with a hole there (a tyre) or with another before it: the first
-      // point where the part itself is in sight, with nothing solid and nothing lit before it.
-      for (let n = 0; n < 160; n++) {
-        const r = (reach * Math.sqrt(n)) / Math.sqrt(160);
+      // point where the part itself is in sight, with nothing solid and nothing lit before it, and for a glass one (a rim)
+      // nothing solid and lit behind it either: that is what is seen there.
+      for (let n = 0; n < 60; n++) {
+        const r = (reach * Math.sqrt(n)) / Math.sqrt(60);
         ray.setFromCamera(new THREE.Vector2(middle.x + r * Math.cos(n * 2.4), middle.y + r * Math.sin(n * 2.4)), camera);
+        // The part alone first: a ray through the whole car costs a hundred times as much.
+        if (!ray.intersectObject(mesh, false).length) continue;
         const hits = ray.intersectObject(car.group, true).filter((h) => drawn(h.object) && h.object.userData.part);
         const at = hits.findIndex((h) => h.object === mesh);
         const solid = (h: THREE.Intersection): boolean => !((h.object as THREE.Mesh).material as THREE.Material).transparent;
-        if (at < 0 || hits.slice(0, at).some((h) => solid(h) || lit(h.object)) || (!solid(hits[at]!) && !lit(mesh))) continue;
+        if (at < 0 || hits.slice(0, at).some((h) => solid(h) || lit(h.object)) || (!solid(hits[at]!) && (!lit(mesh) || hits.slice(at).some((h) => solid(h) && lit(h.object))))) continue;
         const picked = pickFrom(hits, (k) => car.parts[k] ?? partInfo(k), (h) => car.standing(h.object, h.instanceId));
         expect(picked?.key, `${key} at ${n}`).toBe(key);
         answered.add(key);
@@ -157,10 +160,10 @@ describe('another view chosen on a step', () => {
     }
     // Every part the card names is in sight somewhere, but a shaft inside others.
     const subject: Record<string, string[]> = {
-      fuel: ['piston'],
-      piston: ['piston'],
+      fuel: ['gas'],
+      piston: ['gas', 'piston'],
       crank: ['crank', 'rod'],
-      clutch: ['gbx-input'],
+      clutch: ['flywheel', 'gbx-input', 'car.clutch-disc', 'car.clutch-plate'],
       gears: ['gbx-gear-loose', 'gbx-gear-fixed'],
       differential: ['gbx-axle-pinion', 'gbx-axle-crown', 'gbx-axle-spider', 'gbx-axle-side-gear', 'susp.rear.wheel', 'susp.rear.halfshaft'],
       tyre: ['susp.rear.tyre'],

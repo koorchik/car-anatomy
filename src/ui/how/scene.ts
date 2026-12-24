@@ -173,14 +173,14 @@ export class HowScene {
     }
     this.exchange(guest);
     this.lightUp(this.step!);
-    this.nameParts(null);
     return true;
   }
 
   /**
    * What the parts answer a click with: the ones the route speaks of in its own words (part-words.ts), what else is lit or
    * in the system in focus with its own card, the rest with their system's, in the overview's words for the car shown. The
-   * 911's coolers lie over its engine, not at a radiator in the nose. After lightUp, which says what is lit.
+   * 911's coolers lie over its engine, not at a radiator in the nose. A part of lightUp: another view and another screen
+   * lay the light on again, and what is lit may differ.
    */
   private nameParts(focus: HowStep['system']): void {
     const { shown } = this;
@@ -354,7 +354,6 @@ export class HowScene {
     }
     this.lightUp(step);
     void this.driveFor(step);
-    this.nameParts(step.system);
     // Only the last step, the whole car, turns slowly on show.
     stage.setOrbit(!step.system);
     if (this.opening === null) this.look(durationS);
@@ -398,6 +397,7 @@ export class HowScene {
     // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
     this.light = showStep(this.shown, step, this.phone, raised(step) ? this.rigShown.meshCount : 0);
     this.standOnRoad();
+    this.nameParts(step.system);
   }
 
   /** A new layout framed the whole car again (Stage.resize): back to the step's part. */
