@@ -19,6 +19,7 @@ import { SLIP } from '../src/drivetrain/solver.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { peakTorque } from '../src/engine/torque-map.ts';
 import { siteZeroTo100 } from '../src/data/site-time.ts';
+import { KW_PER_HP, RAD_S_PER_RPM } from '../src/shared/units.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { linksIn } from './source-links-in.ts';
@@ -28,14 +29,13 @@ const car = carById(ID)!;
 const carreraT = carById('porsche-911-carrera-t-992')!;
 const line = drivelineById(ID)!;
 const drive = fourWheelDrive(ID)!;
-const RAD = Math.PI / 30;
 const shaft = (veh: VehicleStep, id: string): number => veh.solver.springApplied[veh.solver.core.springs.ids.indexOf(id)]!;
 
 describe('the records', () => {
   it('take the 283 kW engine at 450 N·m, not the 440 of one release', () => {
     expect(car.engine).toBe(carreraT.engine);
     const facts = engineFacts(car.engine)!;
-    expect(facts.powerHp! * 0.73549875).toBeCloseTo(283, 0);
+    expect(facts.powerHp! * KW_PER_HP).toBeCloseTo(283, 0);
     // Porsche's US data sheets give this engine 331 lb-ft; 440 N·m would be 325.
     expect(facts.torqueNm! / 1.35581795).toBeGreaterThan(330.5);
     expect(facts.torqueNm! / 1.35581795).toBeLessThan(332);
@@ -107,9 +107,9 @@ describe('the clutch to the front axle', () => {
     const device = drive.centre.device;
     if (device.kind !== 'coupling') throw new Error('a coupling');
     const control = new CouplingControl(s, capacity === undefined ? device : { ...device, maxNm: capacity }, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR });
-    s.drive[crank] = 1500 * RAD;
+    s.drive[crank] = 1500 * RAD_S_PER_RPM;
     s.core.coords.forEach((id, k) => {
-      if (id === CRANK || id === DISC) s.phiDot[k] = 1500 * RAD;
+      if (id === CRANK || id === DISC) s.phiDot[k] = 1500 * RAD_S_PER_RPM;
     });
     s.command[elementIndex(s.core, drive.gears[1]!.element)] = 600;
     const h = 1 / 3000;

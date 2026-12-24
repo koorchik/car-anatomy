@@ -32,6 +32,7 @@ import { limitGrade } from '../src/drivetrain/diff-rig.ts';
 import { fullLoadTorque } from '../src/drivetrain/engine-stub.ts';
 import { twoAxleDrive } from '../src/drivetrain/driveline.ts';
 import { awdCarOf } from '../src/drivetrain/driveline-record.ts';
+import { DEG_PER_RAD } from '../src/shared/units.ts';
 import { FINDINGS } from '../src/ui/drivetrains/designer/words.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { cgHeightM } from '../src/vehicle/car.ts';
@@ -441,11 +442,10 @@ describe('the quick figures', () => {
   }, 60_000);
 
   it('push the car out of its circle, or its tail, the way the run does', () => {
-    const deg = 180 / Math.PI;
     const understeer = (run: K2Record): number => {
       const m = newK2Moment();
       const before = sampleK2(run, 1, m).understeer;
-      return (sampleK2(run, 1.5, m).understeer - before) * deg;
+      return (sampleK2(run, 1.5, m).understeer - before) * DEG_PER_RAD;
     };
     let off = 0;
     let n = 0;
@@ -454,7 +454,7 @@ describe('the quick figures', () => {
         const d = design(id, patch);
         if (d.driven !== patch.driven) continue;
         const run = understeer(k2RunOf({ car: id, lane, splitFront: d.centreSplit, surfaceMu: wheels('dry'), run: { kind: 'circle', maxS: 1.6 } }).finish());
-        const quick = evaluateDriveline(d).gas.understeerRad * deg;
+        const quick = evaluateDriveline(d).gas.understeerRad * DEG_PER_RAD;
         // A quarter of a degree is neither out nor in.
         if (Math.abs(run) > 0.25) expect(Math.sign(quick), `${id} ${lane}: ${quick} for ${run}`).toBe(Math.sign(run));
         expect(Math.abs(quick - run), `${id} ${lane}`).toBeLessThan(1.6);

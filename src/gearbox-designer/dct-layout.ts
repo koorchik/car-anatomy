@@ -17,10 +17,9 @@
 
 import { centreDistance, helixForCentre } from '../drivetrain/gear-geometry.ts';
 import { DCT_SHAFT_R, type DctClutchDesc, type DctFinalDesc, type DctSleeveDesc, type DctSpeed } from '../drivetrain/layouts/dct.ts';
+import { RAD_PER_DEG } from '../shared/units.ts';
 import type { GearboxDesign } from './design.ts';
 import { unshiftedMinTeeth, type PickedPair } from './teeth.ts';
-
-const DEG = Math.PI / 180;
 
 /**
  * Directions of the two output shafts, degrees clockwise from +Y seen from the front (the PDK record's) [estimate].
@@ -47,7 +46,7 @@ const TRANSFER_MODULE = { min: 2.5, max: 4 };
 
 /** The output shafts' axes, mm. */
 export function dctOutputAxes(centreMm: number): Array<{ x: number; y: number }> {
-  return DCT_OUTPUT_DEG.map((deg) => ({ x: centreMm * Math.sin(deg * DEG), y: centreMm * Math.cos(deg * DEG) }));
+  return DCT_OUTPUT_DEG.map((deg) => ({ x: centreMm * Math.sin(deg * RAD_PER_DEG), y: centreMm * Math.cos(deg * RAD_PER_DEG) }));
 }
 
 /** Sleeves and the order along the shafts for n forward speeds (6–8). @source gearboxes/designer-layout */
@@ -84,7 +83,7 @@ export function dctClutches(d: Pick<GearboxDesign, 'clutchMm' | 'clampN'>): { od
   return { odd: { rIn: 0.77 * r1, rOut: r1, faces: 8, clampN: d.clampN }, even: { rIn: 0.74 * r2, rOut: r2, faces: 10, clampN: d.clampN } };
 }
 
-const tip = (teeth: number, module: number, helix: number, shift: number): number => (module * teeth) / (2 * Math.cos(helix * DEG)) + module * (1 + shift);
+const tip = (teeth: number, module: number, helix: number, shift: number): number => (module * teeth) / (2 * Math.cos(helix * RAD_PER_DEG)) + module * (1 + shift);
 
 /** Where an axis lies at distance d1 from p and d2 from q, on `side` of the line from p to q (layouts/dct.ts). */
 function axisFromTwo(p: { x: number; y: number }, d1: number, q: { x: number; y: number }, d2: number, side: 1 | -1): { x: number; y: number } | null {
@@ -175,7 +174,7 @@ export { REVERSE_OUTPUT, REVERSE_SIDE };
 /** The constant pair of a rear-drive final drive: equal gears whose centre distance is about the outputs' own. @source gearboxes/designer-layout */
 export function dctTransfer(d: Pick<GearboxDesign, 'centreMm' | 'mainModule' | 'helix'>, faceWidth: number): NonNullable<Extract<DctFinalDesc, { kind: 'bevel' }>['transfer']> {
   const module = Math.min(TRANSFER_MODULE.max, Math.max(TRANSFER_MODULE.min, d.mainModule));
-  const teeth = Math.max(17, Math.round((d.centreMm * Math.cos(d.helix * DEG)) / module));
+  const teeth = Math.max(17, Math.round((d.centreMm * Math.cos(d.helix * RAD_PER_DEG)) / module));
   return { teeth: [teeth, teeth], module, helix: d.helix, faceWidth, side: 1 };
 }
 

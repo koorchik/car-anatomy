@@ -6,8 +6,8 @@
 // 718 GT4's 3.9 s and the GR Supra's 4.3 s asked for more than their tyres gave (the second physics audit).
 
 import { textbookLimitG } from '../src/drive-layout/launch-bound.ts';
+import { G } from '../src/shared/units.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { PEAK_OVER_MU, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 
 /** Seconds from rest to 100 km/h at the bound of the car's driven wheels all the way. */

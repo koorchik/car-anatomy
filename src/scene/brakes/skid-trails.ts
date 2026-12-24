@@ -7,10 +7,9 @@
 
 import * as THREE from 'three';
 import { STOP_STRIDE, stopCarAt, stopWheelAt, type StopRows } from '../../brakes/runs/stop-record.ts';
+import { SCENE_PER_M } from '../../shared/units.ts';
 import { SKID_MARK } from '../palette.ts';
 
-/** Scene units of a metre. */
-const M = 10;
 /** Over the road, as the other marks (balance-model.ts). */
 const Y = -0.025;
 /** A wheel that stands, turning slower than this, rad/s, or is past this slip, of either sign, as the car may slide tail first, or goes sideways this much, m/s, rubs the road; slower than CREEP it leaves nothing. */
@@ -64,7 +63,7 @@ export class SkidTrails {
         // Across the wheel's own way over the road, wherever the wheel points.
         const speed = Math.hypot(along, across);
         const [wx, wy] = [(along * c - across * s) / speed, (along * s + across * c) / speed];
-        for (const side of [1, -1]) position.push(-(y + (side * wx * width) / 2) * M, 0, -(x - (side * wy * width) / 2) * M);
+        for (const side of [1, -1]) position.push(-(y + (side * wx * width) / 2) * SCENE_PER_M, 0, -(x - (side * wy * width) / 2) * SCENE_PER_M);
         if (before) index.push(before.vertex, before.vertex + 1, vertex, before.vertex + 1, vertex + 1, vertex);
         last[w] = { x, y, vertex };
       });
@@ -87,8 +86,8 @@ export class SkidTrails {
     const count = this.until[i]!;
     this.mesh.visible = count > 0;
     this.mesh.geometry.setDrawRange(0, count);
-    this.mesh.position.x = y * M;
-    this.mesh.position.z = this.base + x * M;
+    this.mesh.position.x = y * SCENE_PER_M;
+    this.mesh.position.z = this.base + x * SCENE_PER_M;
   }
 
   /** Where the centre of mass stands in the model along Z, scene units. */

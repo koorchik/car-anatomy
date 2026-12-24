@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { G } from '../src/shared/units.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import { factorySetup, resolveCorner, type ResolvedCorner } from '../src/suspension/setup.ts';
 import { FLAT_ROAD, QuarterSim } from '../src/suspension/quarter.ts';
 import { EventRoad, Iso8608Road, RoadBuffer, type RoadClass, type RoadEvent } from '../src/suspension/road.ts';
-import { G } from '../src/suspension/forces.ts';
 import {
   EVALUATE_ROADS, evaluateQuarter, invariantPoints, lineariseQuarter, newQuarterGains, quarterGains, quarterModes,
   roughRoadEstimate, type QuarterLinear,

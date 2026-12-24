@@ -21,6 +21,7 @@ import { DIFF, ENGINE_CARRIER, MG1_ROTOR, MG2_ROTOR, REDUCTION_CARRIER, RING, CO
 import { transverse } from '../../drivetrain/gear-geometry.ts';
 import type { GearDef } from '../../drivetrain/spec.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
+import { DEG_PER_RAD } from '../../shared/units.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
 import { castAluminiumMaterial } from '../materials.ts';
 import { tag, type SceneModel, type ViewMode } from '../model-types.ts';
@@ -70,7 +71,6 @@ const DAMPER_GAP = 34;
 const CASE_WALL = 8;
 
 const TAU = Math.PI * 2;
-const DEG = 180 / Math.PI;
 
 /** A flat bar from radius r0 to r1 (mm) in the direction `a` (rad, clockwise from +Y), PLATE thick, at scene-side z (mm). */
 function box3(r0: number, r1: number, a: number, z: number): THREE.BufferGeometry {
@@ -88,7 +88,7 @@ function box3(r0: number, r1: number, a: number, z: number): THREE.BufferGeometr
 function straight(g: GearDef): GearDef {
   if (!g.helix) return g;
   const { mt, alphaT } = transverse(g.module, g.helix, g.pressureAngle);
-  return { ...g, helix: 0, module: mt, pressureAngle: alphaT * DEG, shift: (g.shift * g.module) / mt };
+  return { ...g, helix: 0, module: mt, pressureAngle: alphaT * DEG_PER_RAD, shift: (g.shift * g.module) / mt };
 }
 const wrap = (angle: number): number => angle - Math.floor(angle / TAU) * TAU;
 

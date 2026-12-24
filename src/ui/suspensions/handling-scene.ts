@@ -17,6 +17,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { DEG_PER_RAD, G } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
@@ -31,7 +32,6 @@ import { BrakeTurnRun, BRAKE_READ_S } from '../../suspension/brake-turn.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import type { CirclePath, DriverParams } from '../../suspension/driver.ts';
-import { G } from '../../suspension/forces.ts';
 import { COMPLIANCE_ILLUSTRATIVE } from '../../suspension/free-car.ts';
 import { MOOSE_START_KMH, MooseRun, MooseSearch } from '../../suspension/moose.ts';
 import { newRollState, steadyRoll } from '../../suspension/roll.ts';
@@ -68,7 +68,6 @@ const HOLD_S = 3;
 const REBUILD_AFTER_MS = 150;
 /** The rear wheels' steer the slider reaches, as a share of the front's, either way. */
 const REAR_STEER_MAX = 0.1;
-const DEG = 180 / Math.PI;
 
 /** A number in the page's language with a typographic minus; what rounds to nothing shows no sign. */
 const fmt = (v: number, digits: number): string =>
@@ -195,7 +194,7 @@ export const handlingPanelHtml = (): string => `<section class="susp-handling-co
         ${slider('susp-handling-drv-gain', t('Підсилення'), ...DRIVER_RANGES.gain)}
         <button type="button" class="btn" id="susp-handling-drv-reset">${t('Типовий водій')}</button>
       </div>
-      <p class="susp-note">${t('Модель: кузов на чотирьох колесах, рух площиною й обертання коліс, шина Magic Formula. Привід — проста заглушка: однаковий момент на ведучі колеса, як у відкритого диференціала. Податливість ілюстративна: кожне переднє колесо повертає з повороту на {deg}° на кілоньютон бічної сили, ззаду — ні; число підібране так, щоб її частка в недостатній поворотності типового авто сторінки Макферсона була такою, як в авто 1 GM do Brasil.', { deg: fmt(COMPLIANCE_ILLUSTRATIVE.steerPerN[0] * 1000 * DEG, 2) })}</p>
+      <p class="susp-note">${t('Модель: кузов на чотирьох колесах, рух площиною й обертання коліс, шина Magic Formula. Привід — проста заглушка: однаковий момент на ведучі колеса, як у відкритого диференціала. Податливість ілюстративна: кожне переднє колесо повертає з повороту на {deg}° на кілоньютон бічної сили, ззаду — ні; число підібране так, щоб її частка в недостатній поворотності типового авто сторінки Макферсона була такою, як в авто 1 GM do Brasil.', { deg: fmt(COMPLIANCE_ILLUSTRATIVE.steerPerN[0] * 1000 * DEG_PER_RAD, 2) })}</p>
       <p class="susp-note">${t('Шину взято таку, щоб типове авто з перенесенням ваги тримало μ шини, для дорожньої спортивної — 1,14. Але частина зчеплення тут іде на те, щоб тягти авто по колу проти опору шин, тож межа здебільшого на 10–20 % нижча за оцінку конструктора. З тестами журналів вона розходиться від кількох відсотків до восьмої частини, в обидва боки: дорожня шина моделі одна на всі авто, а справжні різняться. Порівнюй авто й налаштування між собою, а не з журналом.')}</p>
     </section>`;
 
@@ -238,7 +237,7 @@ interface DriverEdit {
 /** The design's widest tyre section, m: the moose test sizes its lanes on the car's width. */
 const tyreWidthOf = (d: ChassisDesign): number => Math.max(axleOf(d, 'F').tyreWidthMm, axleOf(d, 'R').tyreWidthMm) / 1000;
 
-const driverEditOf = (d: DriverParams): DriverEdit => ({ previewS: d.previewS, steerRateDeg: d.steerRateRad * DEG, gain: d.yawIntegral });
+const driverEditOf = (d: DriverParams): DriverEdit => ({ previewS: d.previewS, steerRateDeg: d.steerRateRad * DEG_PER_RAD, gain: d.yawIntegral });
 
 export class HandlingScene {
   private readonly $: <T extends HTMLElement = HTMLElement>(id: string) => T;
@@ -327,7 +326,7 @@ export class HandlingScene {
       // moose test's speeds and the slider would do nothing there.
       const base = defaultDriver(m);
       const previewMinM = (base.previewMinM * d.previewS) / base.previewS;
-      this.drivers[m] = { ...this.drivers[m], previewS: d.previewS, previewMinM, steerRateRad: d.steerRateDeg / DEG, yawIntegral: d.gain };
+      this.drivers[m] = { ...this.drivers[m], previewS: d.previewS, previewMinM, steerRateRad: d.steerRateDeg / DEG_PER_RAD, yawIntegral: d.gain };
       this.touch();
     };
     $<HTMLInputElement>('susp-handling-drv-preview').addEventListener('input', (e) => driverEdit((d) => (d.previewS = Number((e.target as HTMLInputElement).value))));
@@ -843,9 +842,9 @@ export class HandlingScene {
     const rows: Array<[string, string, string]> = [
       ['speed', t('Швидкість'), t('{value} км/год', { value: fmt(s.u * 3.6, 0) })],
       ['ay', t('Бокове прискорення'), t('{value} g', { value: fmt(s.roll.ay / G, 2) })],
-      ['steer', t('Кут передніх коліс'), `${fmt(s.steer * DEG, 1)}°`],
-      ['slip', t('Відведення, перед / зад'), `${fmt((-(s.alpha[0]! + s.alpha[1]!) / 2) * DEG, 1)}° / ${fmt((-(s.alpha[2]! + s.alpha[3]!) / 2) * DEG, 1)}°`],
-      ['roll', t('Крен'), `${fmt(s.roll.roll * DEG, 1)}°`],
+      ['steer', t('Кут передніх коліс'), `${fmt(s.steer * DEG_PER_RAD, 1)}°`],
+      ['slip', t('Відведення, перед / зад'), `${fmt((-(s.alpha[0]! + s.alpha[1]!) / 2) * DEG_PER_RAD, 1)}° / ${fmt((-(s.alpha[2]! + s.alpha[3]!) / 2) * DEG_PER_RAD, 1)}°`],
+      ['roll', t('Крен'), `${fmt(s.roll.roll * DEG_PER_RAD, 1)}°`],
       ...this.manoeuvreRows(run),
     ];
     const html = rows.map(([id, label, value]) => `<div class="susp-number" data-row="${id}"><dt>${label}</dt><dd>${value}</dd></div>`).join('');
@@ -864,14 +863,14 @@ export class HandlingScene {
     if (run instanceof SkidpadRun) {
       const r = run.result();
       return [
-        ['gradient', t('Недостатня поворотність'), r.linear && Number.isFinite(r.gradient) ? t('{value}°/g', { value: fmt(r.gradient * DEG, 1) }) : '—'],
+        ['gradient', t('Недостатня поворотність'), r.linear && Number.isFinite(r.gradient) ? t('{value}°/g', { value: fmt(r.gradient * DEG_PER_RAD, 1) }) : '—'],
         ['limit', t('Межа'), run.done ? t('{value} g', { value: fmt(r.limitAy / G, 2) }) : '—'],
       ];
     }
     if (run instanceof StepSteerRun) {
       const r = run.result();
       return [
-        ['yaw', t('Швидкість рискання'), t('{value}°/с', { value: fmt(this.sample.r * DEG, 1) })],
+        ['yaw', t('Швидкість рискання'), t('{value}°/с', { value: fmt(this.sample.r * DEG_PER_RAD, 1) })],
         ['response', t('Час реакції'), r ? t('{value} с', { value: fmt(r.responseTime, 2) }) : '—'],
         ['overshoot', t('Перерегулювання рискання'), r ? `${fmt(r.overshoot * 100, 0)} %` : '—'],
       ];
@@ -947,7 +946,7 @@ export class HandlingScene {
       if (!run.done) return t('Рахую скідпед…');
       const line = (x: SkidpadRun): string => {
         const r = x.result();
-        return t('{gradient}°/g, межа {limit} g', { gradient: fmt(r.gradient * DEG, 1), limit: fmt(r.limitAy / G, 2) });
+        return t('{gradient}°/g, межа {limit} g', { gradient: fmt(r.gradient * DEG_PER_RAD, 1), limit: fmt(r.limitAy / G, 2) });
       };
       if (same || !refDone) return t('Недостатня поворотність {value}.', { value: line(run) });
       return t('Недостатня поворотність: B {value}; A {factory}.', { value: line(run), factory: line(ref as SkidpadRun) });
@@ -1009,11 +1008,11 @@ export class HandlingScene {
       return `<div class="susp-bd-row">
           <span class="susp-bd-label">${termLabel(term)}</span>
           <span class="susp-bd-bar"><i style="--c: ${TERM_COLORS[term]}; ${v >= 0 ? 'left: 50%' : `right: 50%`}; width: ${width.toFixed(1)}%"></i></span>
-          <span class="susp-bd-value">${t('{value}°/g', { value: signed(v * DEG, 2) })} <small>${fmt(share, 0)} %</small></span>
+          <span class="susp-bd-value">${t('{value}°/g', { value: signed(v * DEG_PER_RAD, 2) })} <small>${fmt(share, 0)} %</small></span>
         </div>`;
     }).join('');
     box.innerHTML = `${head}${rows}
-      <p class="susp-bd-total">${t('Разом {value}°/g', { value: fmt(result.total * DEG, 2) })}</p>
+      <p class="susp-bd-total">${t('Разом {value}°/g', { value: fmt(result.total * DEG_PER_RAD, 2) })}</p>
       <p class="susp-note">${t('Плюс — до недостатньої поворотності, мінус — до надмірної. Податливість ілюстративна: її частку підібрано під авто 1 GM do Brasil, у якого шини з перенесенням ваги дали {tyres}, стабілізуючий момент {aligning}, податливість {compliance} і підрулювання на ході {kinematic} з {total}°/g (Vilela і Barbosa, 2011). Решта часток виходить із самого авто. Підрулювання тут дає типова геометрія, а не заводська, тому його частка менша.', {
         tyres: fmt(GM_DO_BRASIL_1_SHARES.tyres * GM_DO_BRASIL_1.kinematic, 2),
         aligning: fmt(GM_DO_BRASIL_1_SHARES.aligning * GM_DO_BRASIL_1.kinematic, 2),

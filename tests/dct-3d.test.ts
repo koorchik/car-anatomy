@@ -13,12 +13,12 @@ import { DCT_PARTS } from '../src/scene/gearbox/dct-parts.ts';
 import { DctModel, type DctFrame } from '../src/scene/gearbox/dct-model.ts';
 import type { GearLayer } from '../src/scene/gearbox/gear-mesh.ts';
 import { GEARBOX_PARTS } from '../src/scene/gearbox/parts.ts';
+import { SCENE_PER_MM } from '../src/shared/units.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-const MM = 0.01;
 const records = [DCT.base, ...DCT.variants];
 
 function slice(mesh: THREE.Mesh, worldZ: number): THREE.Vector2[] {
@@ -100,7 +100,7 @@ function bevelOverlaps(model: DctModel, box: Gearbox): number {
     const pos = ma.geometry.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(toB);
-      if (bevelPenetration(shape(b), v.x / MM, v.y / MM, v.z / MM, 0) > 1e-3) count++;
+      if (bevelPenetration(shape(b), v.x / SCENE_PER_MM, v.y / SCENE_PER_MM, v.z / SCENE_PER_MM, 0) > 1e-3) count++;
     }
   }
   return count;

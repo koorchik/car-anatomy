@@ -19,6 +19,7 @@
 // Compound, tread and construction are the kind's (classic, street, semi, slick) and do not follow from the size.
 // Plain numbers, no text, no DOM: the audio worklet may load it.
 
+import { KGF_N } from '../shared/units.ts';
 import { outerDiameterM, type TyreSize } from './tyre-size.ts';
 import { TYRE_SETS, tyreVertical, type TyreChoice, type TyreFileId, type TyreVertical } from './tyre-data.ts';
 
@@ -47,7 +48,7 @@ export function nominalLoadN(id: TyreChoice, size: TyreDims): number {
 export function rhyneStiffnessNm(size: TyreDims, bar: number): number {
   const s = size.widthMm;
   const kgPerMm = 0.00028 * bar * 100 * Math.sqrt((1.03 - 0.004 * size.aspect) * s * ((s * size.aspect) / 50 + size.rimIn * 25.4)) + 3.45;
-  return kgPerMm * 9.80665 * 1000;
+  return kgPerMm * KGF_N * 1000;
 }
 
 /**

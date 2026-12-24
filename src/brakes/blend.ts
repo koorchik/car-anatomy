@@ -30,7 +30,7 @@
 
 import { batteryEnergyJ, mechanicalPower, type BatteryDef } from '../drivetrain/battery.ts';
 import { MotorControl, REGEN_FADE_SPEED, REGEN_G, type MotorAxle, type MotorControlSpec } from '../drivetrain/control/motors.ts';
-import { G } from '../vehicle/constants.ts';
+import { G } from '../shared/units.ts';
 import { RL, WHEELS } from '../vehicle/wheel-bus.ts';
 import type { Celsius, J, Kg, Ms, Ms2, N, S, W } from './units.ts';
 

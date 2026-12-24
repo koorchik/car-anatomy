@@ -5,8 +5,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-
-const DEG = 180 / Math.PI;
+import { DEG_PER_RAD } from '../../shared/units.ts';
 
 export interface SolidChartSeries {
   color: string;
@@ -54,7 +53,7 @@ export class SolidChart {
     if (!ctx || this.width < 40 || this.height < 40 || !this.series.length) return;
     ctx.clearRect(0, 0, this.width, this.height);
     const xs = this.series.flatMap((s) => s.roll);
-    const ys = this.series.flatMap((s) => s.camber.map((c) => c * DEG));
+    const ys = this.series.flatMap((s) => s.camber.map((c) => c * DEG_PER_RAD));
     const x0 = Math.min(...xs);
     const x1 = Math.max(...xs);
     const span = Math.max(2, Math.max(...ys.map(Math.abs)) * 1.15);
@@ -86,13 +85,13 @@ export class SolidChart {
     ctx.fillText(fmt(lo, 0), pad.l - 4, pad.t + ph + 1);
     ctx.textBaseline = 'top';
     ctx.textAlign = 'center';
-    ctx.fillText(t('крен кузова, від {lo}° до {hi}°', { lo: fmt(x0 * DEG, 0), hi: fmt(x1 * DEG, 0) }), pad.l + pw / 2, pad.t + ph + 1);
+    ctx.fillText(t('крен кузова, від {lo}° до {hi}°', { lo: fmt(x0 * DEG_PER_RAD, 0), hi: fmt(x1 * DEG_PER_RAD, 0) }), pad.l + pw / 2, pad.t + ph + 1);
     for (const s of [...this.series].sort((a, b) => Number(b.faint) - Number(a.faint))) {
       ctx.strokeStyle = s.color;
       ctx.lineWidth = s.faint ? 1.5 : 2.5;
       ctx.setLineDash(s.faint ? [5, 4] : []);
       ctx.beginPath();
-      s.roll.forEach((r, i) => (i ? ctx.lineTo(X(r), Y(s.camber[i]! * DEG)) : ctx.moveTo(X(r), Y(s.camber[i]! * DEG))));
+      s.roll.forEach((r, i) => (i ? ctx.lineTo(X(r), Y(s.camber[i]! * DEG_PER_RAD)) : ctx.moveTo(X(r), Y(s.camber[i]! * DEG_PER_RAD))));
       ctx.stroke();
     }
     ctx.setLineDash([]);

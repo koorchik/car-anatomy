@@ -10,12 +10,11 @@
 // every throw that together cancel those masses and the half of each piston's first order that turns with the crank
 // (the classic 50% balance factor). Balance shafts then take out what is left of their order.
 
+import { RAD_PER_DEG } from '../shared/units.ts';
 import type { EngineSpec } from './spec.ts';
 import { blockCamMm, harmonic, pistonAcceleration, pistonPin, type Complex, type Engine } from './kinematics.ts';
 
 export { harmonic, type Complex };
-
-const DEG = Math.PI / 180;
 
 export type ForceKind = 'piston' | 'rotating' | 'counterweight' | 'shaft' | 'rotor';
 
@@ -204,7 +203,7 @@ export class BalanceForces {
 
   /** Piston acceleration minus its first order, mm per unit omega^2. */
   private secondAccel(c: Engine['cylinders'][number], theta: number): number {
-    const gamma = (theta + c.pin - c.alpha) * DEG;
+    const gamma = (theta + c.pin - c.alpha) * RAD_PER_DEG;
     return pistonAcceleration(this.engine, c, theta) + this.engine.r * Math.cos(gamma);
   }
 
@@ -217,10 +216,10 @@ export class BalanceForces {
       const f = { re: 0, im: 0 };
       const z = { re: 0, im: 0 };
       for (const c of this.engine.cylinders) {
-        const gamma = (i + c.pin - c.alpha) * DEG;
+        const gamma = (i + c.pin - c.alpha) * RAD_PER_DEG;
         const along = order === 1 ? m * this.engine.r * Math.cos(gamma) : -m * this.secondAccel(c, i);
-        const re = along * Math.cos(c.alpha * DEG);
-        const im = along * Math.sin(c.alpha * DEG);
+        const re = along * Math.cos(c.alpha * RAD_PER_DEG);
+        const im = along * Math.sin(c.alpha * RAD_PER_DEG);
         f.re += re;
         f.im += im;
         z.re += c.z * re;
@@ -306,9 +305,9 @@ export class BalanceForces {
     const turning = (m.rotatingKg * r) / 1000;
     let k = 0;
     for (const c of e.cylinders) {
-      const gamma = (theta + c.pin - c.alpha) * DEG;
-      const ux = Math.sin(c.alpha * DEG);
-      const uy = Math.cos(c.alpha * DEG);
+      const gamma = (theta + c.pin - c.alpha) * RAD_PER_DEG;
+      const ux = Math.sin(c.alpha * RAD_PER_DEG);
+      const uy = Math.cos(c.alpha * RAD_PER_DEG);
       const d = pistonPin(e, c, theta);
       const first = (m.reciprocatingKg * r * Math.cos(gamma)) / 1000;
       const second = (-m.reciprocatingKg * this.secondAccel(c, theta)) / 1000;
@@ -321,8 +320,8 @@ export class BalanceForces {
         a.fx = along * ux;
         a.fy = along * uy;
       }
-      const px = Math.sin((theta + c.pin) * DEG);
-      const py = Math.cos((theta + c.pin) * DEG);
+      const px = Math.sin((theta + c.pin) * RAD_PER_DEG);
+      const py = Math.cos((theta + c.pin) * RAD_PER_DEG);
       const pin = this.arrows[k++]!;
       pin.x = r * px;
       pin.y = r * py;
@@ -330,8 +329,8 @@ export class BalanceForces {
       pin.fy = turning * py;
     }
     for (const t of e.throws) {
-      const px = Math.sin((theta + t.angle) * DEG);
-      const py = Math.cos((theta + t.angle) * DEG);
+      const px = Math.sin((theta + t.angle) * RAD_PER_DEG);
+      const py = Math.cos((theta + t.angle) * RAD_PER_DEG);
       // Each of the two webs takes half of what turns on its pin.
       const counter = (t.cylinders.length * (m.rotatingKg + m.reciprocatingKg * BALANCE_FACTOR) * r) / 2000;
       for (let side = 0; side < 2; side++) {
@@ -344,7 +343,7 @@ export class BalanceForces {
     }
     const ecc = e.spec.bore * 0.1;
     for (const { shaft, front, rear } of this.weights) {
-      const a = shaft.sense * shaft.order * theta * DEG;
+      const a = shaft.sense * shaft.order * theta * RAD_PER_DEG;
       const c = Math.cos(a);
       const s = Math.sin(a);
       for (let i = 0; i < shaft.weights.length; i++) {
@@ -371,7 +370,7 @@ export class BalanceForces {
     e.banks.forEach((bank, i) => {
       const c = e.cylinders.find((x) => x.n === bank.cylinders[0])!;
       // Same angle the rotary model gives the rotor centre.
-      const a = (theta + c.pin + 90) * DEG;
+      const a = (theta + c.pin + 90) * RAD_PER_DEG;
       const px = Math.sin(a);
       const py = Math.cos(a);
       const arrow = rotors[i]!;

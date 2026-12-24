@@ -3,8 +3,7 @@
 // them. No DOM and no text.
 
 import type { DriveSnapshot } from '../../audio/drive.ts';
-
-const RPM = 30 / Math.PI;
+import { RPM_PER_RAD_S } from '../../shared/units.ts';
 
 /** Which step of the plan's scenario the car is at, by what it does now. */
 export type LiftStage = 'off' | 'neutral' | 'coasting' | 'shifting' | 'declutched' | 'gear' | 'uneven' | 'wheel-braked' | 'braking';
@@ -51,9 +50,9 @@ export function liftReadings(snap: DriveSnapshot, driven: readonly [number, numb
   return {
     kmh: Math.round(Math.abs(v.speed) * 3.6),
     crankRpm: Math.round(snap.rpm),
-    leftRpm: Math.round(wl * RPM),
-    rightRpm: Math.round(wr * RPM),
-    caseRpm: Math.round(((wl + wr) / 2) * RPM),
+    leftRpm: Math.round(wl * RPM_PER_RAD_S),
+    rightRpm: Math.round(wr * RPM_PER_RAD_S),
+    caseRpm: Math.round(((wl + wr) / 2) * RPM_PER_RAD_S),
     gear: v.gear,
     selected: v.selected,
     stage,

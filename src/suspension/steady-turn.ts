@@ -16,8 +16,8 @@
 // own reading stands up to 0.4°/g higher: its skidpad speeds up all the way, which unloads the front axle and gives
 // the driven wheels work (a ramp five times slower takes most of the difference away). No DOM, no text.
 
+import { G } from '../shared/units.ts';
 import type { Compliance } from './free-car.ts';
-import { G } from './forces.ts';
 import { LINEAR_RANGE_G } from './skidpad.ts';
 import { mfForces, newMfForces, type Tyre, type TyreSide } from '../vehicle/tyre.ts';
 

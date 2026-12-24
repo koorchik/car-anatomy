@@ -16,22 +16,21 @@ import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { espFit, espMooseOf, sineDwellOf, sineDwellSeriesOf, steadyCornering, steeringRatio, type StabilityRequest } from '../src/data/brake-stability.ts';
 import { brakeChassis } from '../src/data/brake-stops.ts';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { MooseSearch } from '../src/suspension/moose.ts';
 import { newSkidpadTrace, SKIDPAD_RADIUS_M, SkidpadRun } from '../src/suspension/skidpad.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
 const TESLA = 'tesla-model-3-lr-awd';
-const DEG = Math.PI / 180;
 const CARS = [
   { car: E30, tyre: 'street' },
   { car: GT4, tyre: 'semi' },
   { car: TESLA, tyre: 'street' },
 ] as const satisfies readonly Partial<StabilityRequest>[];
-const EIGHT = (8 * DEG) as Rad;
+const EIGHT = (8 * RAD_PER_DEG) as Rad;
 
 const dwell = (r: StabilityRequest, amplitude = EIGHT): SineDwellResult => sineDwellOf({ ...r, amplitude }).finish();
 
@@ -49,14 +48,14 @@ describe('the test of FMVSS 126', () => {
 
   it('raises the amplitude from 1.5 A by 0.5 A to 6.5 A or 270° of the steering wheel, never past 300°', () => {
     // A of 30° at the steering wheel: 6.5 A is 195°, so the last run is at 270°.
-    const wheel = dwellAmplitudes((2 * DEG) as Rad, 15).map((a) => (a * 15) / DEG);
+    const wheel = dwellAmplitudes((2 * RAD_PER_DEG) as Rad, 15).map((a) => (a * 15) / RAD_PER_DEG);
     expect(wheel[0]).toBeCloseTo(45, 9);
     expect(wheel[1]).toBeCloseTo(60, 9);
     expect(wheel.at(-1)).toBeCloseTo(270, 9);
     expect(wheel).toHaveLength(16);
     // Of 42°, 6.5 A is 273°; of 60° it is 390°, and the last run is at 300°.
-    expect((dwellAmplitudes((2.8 * DEG) as Rad, 15).at(-1)! * 15) / DEG).toBeCloseTo(273, 9);
-    expect((dwellAmplitudes((4 * DEG) as Rad, 15).at(-1)! * 15) / DEG).toBeCloseTo(300, 9);
+    expect((dwellAmplitudes((2.8 * RAD_PER_DEG) as Rad, 15).at(-1)! * 15) / RAD_PER_DEG).toBeCloseTo(273, 9);
+    expect((dwellAmplitudes((4 * RAD_PER_DEG) as Rad, 15).at(-1)! * 15) / RAD_PER_DEG).toBeCloseTo(300, 9);
   });
 
   it('knows the car by its slow steer: a car that understeers, with the gradient the skidpad gives', () => {
@@ -86,7 +85,7 @@ describe('stability control on a dry road', { timeout: 60_000 }, () => {
       const results = on.finish();
       expect(results.length).toBeGreaterThan(8);
       results.forEach((r, k) => {
-        const at = `${car}, ${(r.amplitude / DEG).toFixed(1)}°`;
+        const at = `${car}, ${(r.amplitude / RAD_PER_DEG).toFixed(1)}°`;
         expect(settles(r), at).toBe(true);
         if (on.asksAside(r)) expect(r.aside, at).toBeGreaterThan(DWELL_LIMITS.aside);
         expect(goesAside(r) || !on.asksAside(r)).toBe(true);
@@ -110,14 +109,14 @@ describe('stability control on wet and snow', { timeout: 60_000 }, () => {
         const on = dwell({ car, tyre, surface, esp: true });
         expect(Math.abs(on.first)).toBeLessThan(DWELL_LIMITS.first);
         expect(Math.abs(on.second)).toBeLessThan(DWELL_LIMITS.second);
-        expect(on.slip / DEG).toBeLessThan(10);
+        expect(on.slip / RAD_PER_DEG).toBeLessThan(10);
         expect(on.slip).toBeLessThan(dwell({ car, tyre, surface, esp: false }).slip);
       });
 
   // The prototype of the research had the GT4 at 97 % on wet at 8° too. On the springs of a car made for semi-slicks it
   // holds the road at 6° and loses it from 7° on.
   it('without it the same steering spins the car: the GT4 and the Tesla on wet and on snow at 8°', () => {
-    const off = (car: string, tyre: 'semi' | 'street', surface: 'wet' | 'snow', deg = 8): number => Math.abs(dwell({ car, tyre, surface, esp: false }, (deg * DEG) as Rad).first);
+    const off = (car: string, tyre: 'semi' | 'street', surface: 'wet' | 'snow', deg = 8): number => Math.abs(dwell({ car, tyre, surface, esp: false }, (deg * RAD_PER_DEG) as Rad).first);
     expect(off(GT4, 'semi', 'snow')).toBeGreaterThan(0.8);
     expect(off(GT4, 'semi', 'wet', 6)).toBeLessThan(0.35);
     expect(off(GT4, 'semi', 'wet')).toBeGreaterThan(0.8);
@@ -125,7 +124,7 @@ describe('stability control on wet and snow', { timeout: 60_000 }, () => {
     expect(off(GT4, 'street', 'wet')).toBeGreaterThan(0.8);
     expect(off(TESLA, 'street', 'wet')).toBeGreaterThan(0.8);
     expect(off(TESLA, 'street', 'snow')).toBeGreaterThan(0.8);
-    expect(Math.abs(dwell({ car: GT4, tyre: 'semi', surface: 'wet', esp: true }, (14 * DEG) as Rad).first)).toBeLessThan(0.35);
+    expect(Math.abs(dwell({ car: GT4, tyre: 'semi', surface: 'wet', esp: true }, (14 * RAD_PER_DEG) as Rad).first)).toBeLessThan(0.35);
   });
 
   it('finds the grip of the road from what the car shows, without being told', () => {
@@ -154,7 +153,7 @@ describe('stability control on wet and snow', { timeout: 60_000 }, () => {
 describe('the wheel it brakes', () => {
   for (const { car, tyre } of CARS)
     it(`${car}: one at a time, the front outer against oversteer or the rear inner against understeer, and no engine`, () => {
-      const run = sineDwellOf({ car, tyre, surface: 'wet', esp: true, amplitude: (12 * DEG) as Rad });
+      const run = sineDwellOf({ car, tyre, surface: 'wet', esp: true, amplitude: (12 * RAD_PER_DEG) as Rad });
       const { unit } = run.unit!;
       const esp = unit.controllers.find((c) => c instanceof StabilityControl)!;
       const step = run.car.step.bind(run.car);

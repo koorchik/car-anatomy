@@ -18,6 +18,7 @@ import { carBodyById } from '../src/data/car-bodies.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { ServoModel, type ServoFrame } from '../src/scene/brakes/servo-model.ts';
 import { DAMAGE, SHOE_FORCE } from '../src/scene/palette.ts';
+import { G } from '../src/shared/units.ts';
 import { ServoChart, servoChartHtml, servoLines, SERVO_CHART } from '../src/ui/brakes/servo-chart.ts';
 import { growthText, pullOf, servoFiguresHtml, servoStory } from '../src/ui/brakes/servo-notes.ts';
 import {
@@ -28,7 +29,6 @@ import { brakesB, editOnPage, pageBase } from '../src/ui/brakes/page-brakes.ts';
 import { readChanges, writeChanges } from '../src/ui/brakes/changes.ts';
 import { factorySetup, setupFromQuery, setupQuery } from '../src/ui/brakes/setup.ts';
 import { scenesHere } from '../src/ui/brakes/section.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
 
 const page = brakePage('drum')!;

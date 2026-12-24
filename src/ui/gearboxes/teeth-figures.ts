@@ -12,9 +12,9 @@ import {
 import { halfToothAngle } from '../../drivetrain/gear-geometry.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { DEG_PER_RAD } from '../../shared/units.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
-const DEG = 180 / Math.PI;
 const TAU = Math.PI * 2;
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -151,8 +151,8 @@ export class MeshFigure {
   /** The pinion at θ, the wheel with it (its phase error included); returns the pairs in contact. */
   set(theta: number, wheelTheta: number, jammed: boolean): { section: number; face: number } {
     const lab = this.lab!;
-    this.pinion.setAttribute('transform', `rotate(${(-theta * DEG).toFixed(4)})`);
-    this.wheel.setAttribute('transform', `rotate(${(-wheelTheta * DEG).toFixed(4)})`);
+    this.pinion.setAttribute('transform', `rotate(${(-theta * DEG_PER_RAD).toFixed(4)})`);
+    this.wheel.setAttribute('transform', `rotate(${(-wheelTheta * DEG_PER_RAD).toFixed(4)})`);
     const count = jammed ? { section: 0, face: 0 } : contactCount(lab, theta, this.contacts);
     this.dots.forEach((dot, i) => {
       const s = jammed ? undefined : this.contacts[i];

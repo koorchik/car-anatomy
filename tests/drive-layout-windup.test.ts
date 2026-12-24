@@ -15,6 +15,7 @@ import { k2CarOf, K2Run, TIGHT_TURN_RUN } from '../src/drive-layout/k2-runs.ts';
 import { axleSpeedRatio, windupEnergy, windupLimitNm, windupTorque } from '../src/drive-layout/windup.ts';
 import type { AwdDrive } from '../src/drivetrain/awd.ts';
 import { drivelineOfAwdCar, twoAxleDrive } from '../src/drivetrain/driveline.ts';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
@@ -204,7 +205,6 @@ describe('a step of gas on the circle', { timeout: 120_000 }, () => {
   const GAS_S = 1;
   /** The change of the understeer angle over the second and a half after the gas, rad: the driven tyres hold more along the road than across, so a strong car needs a second to pass them. */
   const change = (r: K2Record, afterS = 1.5): number => at(r, GAS_S + afterS).understeer - at(r, GAS_S).understeer;
-  const DEG = Math.PI / 180;
 
   it('begins in the steady state: the speed, the circle and the steering hold', () => {
     for (const [car, lane] of [[CIVIC, 'own'], [GT4, 'own'], [STI, 'own']] as const) {
@@ -215,17 +215,17 @@ describe('a step of gas on the circle', { timeout: 120_000 }, () => {
         expect(Math.abs(m.v * 3.6 - 50), car).toBeLessThan(1);
         expect(Math.abs(m.v / m.yawRate / 40 - 1), car).toBeLessThan(0.03);
       }
-      expect(Math.abs(b.steer - a.steer), car).toBeLessThan(0.25 * DEG);
-      expect(Math.abs(b.understeer - a.understeer), car).toBeLessThan(0.15 * DEG);
+      expect(Math.abs(b.steer - a.steer), car).toBeLessThan(0.25 * RAD_PER_DEG);
+      expect(Math.abs(b.understeer - a.understeer), car).toBeLessThan(0.15 * RAD_PER_DEG);
     }
   });
 
   it.each([CIVIC, GT4])('pushes the front-driven %s wide and swings the rear-driven one in, with the steering where it was', (car) => {
     const [front, rear, both] = (['fwd', 'rwd', 'split'] as const).map((lane) => recordOf(circle(car, lane))) as [K2Record, K2Record, K2Record];
     // The Cayman's semi-slicks give way to the gas a little less than the Civic's street tyres.
-    expect(change(front)).toBeGreaterThan((car === GT4 ? 0.8 : 1) * DEG);
+    expect(change(front)).toBeGreaterThan((car === GT4 ? 0.8 : 1) * RAD_PER_DEG);
     // Two and a half seconds pass before the Cayman's rear tyres let go; the Civic's do so at once.
-    expect(change(rear, k2Duration(rear) - GAS_S)).toBeLessThan(-DEG);
+    expect(change(rear, k2Duration(rear) - GAS_S)).toBeLessThan(-RAD_PER_DEG);
     expect(at(front, GAS_S + 0.5).steer).toBeCloseTo(at(front, GAS_S).steer, 2);
     expect([front.spun, rear.spun]).toEqual([false, true]);
     // With both axles driven it lies between the two, until the Cayman has gathered speed on all four semi-slicks.
@@ -236,9 +236,9 @@ describe('a step of gas on the circle', { timeout: 120_000 }, () => {
 
   it('without the gas nothing changes, and hands on the circle keep steering', () => {
     const steady = recordOf(circle(GT4, 'fwd', { step: null, maxS: 3 }));
-    expect(Math.abs(at(steady, 3).understeer - at(steady, 0).understeer)).toBeLessThan(0.15 * DEG);
+    expect(Math.abs(at(steady, 3).understeer - at(steady, 0).understeer)).toBeLessThan(0.15 * RAD_PER_DEG);
     const path = recordOf(circle(GT4, 'fwd', { step: { atS: GAS_S, pedal: 1, hands: 'path' } }));
-    expect(at(path, 2).steer).toBeGreaterThan(at(path, GAS_S).steer + 3 * DEG);
+    expect(at(path, 2).steer).toBeGreaterThan(at(path, GAS_S).steer + 3 * RAD_PER_DEG);
   });
 
   it('says when the tyres do not hold the speed asked for, with nothing but numbers in the record', () => {

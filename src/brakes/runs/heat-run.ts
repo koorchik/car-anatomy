@@ -5,8 +5,8 @@
 // Every step moves the car by the mean of its speeds before and after, so the work of the forces is the kinetic energy
 // lost, exactly, whatever the step. No DOM, no t().
 
+import { G } from '../../shared/units.ts';
 import { newAxleGrip, axleGripLimit } from '../../suspension/lap.ts';
-import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
 import type { BrakeSpec } from '../spec.ts';

@@ -12,6 +12,7 @@
 import { HoldRegulator, type RegulatorState } from '../engine/hold-regulator.ts';
 import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadSnapshot, LoadTorque } from '../engine/load.ts';
 import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
+import { RAD_S_PER_RPM } from '../shared/units.ts';
 
 export interface LapTraceSpec {
   kind: 'lap-trace';
@@ -80,7 +81,6 @@ const MAX_EXTRAPOLATION_S = 0.1;
 /** The setpoint stays this far under the rev limit, so a lap that shifts at the limit does not bounce off it. */
 const LIMIT_MARGIN_RPM = 100;
 
-const RAD = Math.PI / 30;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** The lap-trace load for an engine of this torque map. */
@@ -133,19 +133,19 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
     }
     const s = this.spec;
     this.following = true;
-    this.setpoint = clamp(cmd.rpm, s.idleRpm, s.limitRpm - LIMIT_MARGIN_RPM) * RAD;
-    this.rate = clamp(Number.isFinite(cmd.rate) ? cmd.rate : 0, -MAX_RATE_RPM_S, MAX_RATE_RPM_S) * RAD;
+    this.setpoint = clamp(cmd.rpm, s.idleRpm, s.limitRpm - LIMIT_MARGIN_RPM) * RAD_S_PER_RPM;
+    this.rate = clamp(Number.isFinite(cmd.rate) ? cmd.rate : 0, -MAX_RATE_RPM_S, MAX_RATE_RPM_S) * RAD_S_PER_RPM;
     this.throttle = clamp(cmd.throttle, 0, 1);
     this.since = 0;
   }
 
   step(input: CrankInput, dt: number): LoadTorque {
     const s = this.spec;
-    this.accumulate(dt, input.omega / RAD);
+    this.accumulate(dt, input.omega / RAD_S_PER_RPM);
     if (this.following) {
       this.since += dt;
       const rate = this.since <= MAX_EXTRAPOLATION_S ? this.rate : 0;
-      this.setpoint = clamp(this.setpoint + rate * dt, s.idleRpm * RAD, (s.limitRpm - LIMIT_MARGIN_RPM) * RAD);
+      this.setpoint = clamp(this.setpoint + rate * dt, s.idleRpm * RAD_S_PER_RPM, (s.limitRpm - LIMIT_MARGIN_RPM) * RAD_S_PER_RPM);
     }
     // The car holds a running engine on the lap's revs. It does not push-start one that is off, being cranked or
     // stopping (the page sends the lap before its audio has started the engine), and it lets go when the lap pauses.
@@ -193,7 +193,7 @@ export class LapTraceLoad implements CrankLoad<LapTraceReadings> {
     m.samples += 1;
     m.seconds += dt;
     m.rpm += rpm;
-    m.setpoint += this.setpoint / RAD;
+    m.setpoint += this.setpoint / RAD_S_PER_RPM;
     m.load += this.torque;
   }
 

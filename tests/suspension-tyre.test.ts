@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { drivingMassKg, type CarRecord } from '../src/vehicle/car.ts';
 import {
   brushAdhesionShare,
@@ -26,13 +27,12 @@ import {
   type TyreLongForce,
 } from '../src/vehicle/tyre.ts';
 import { BRUSH_SLIP_STIFFNESS, MF_185_80R14, PEAK_OVER_MU, SEDAN_PAC02, TYRE_FILES, TYRE_SETS, type MfSet } from '../src/vehicle/tyre-data.ts';
-import { G, TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 import { aligningPeak, camberNumbers, frictionEnvelope, lateralPeak, toeNumbers, tyrePoint } from '../src/vehicle/tyre-curves.ts';
 import { contactPatch, shearAt, slidesAt } from '../src/vehicle/tyre-patch.ts';
 import { decodeSidewall, isInchSize, LOAD_INDEX_KG, SPEED_SYMBOL_KMH } from '../src/vehicle/tyre-sidewall.ts';
 import { outerDiameterM, parseTyreSize } from '../src/vehicle/tyre-size.ts';
 
-const DEG = Math.PI / 180;
 const o = newMfForces();
 
 /** Name = value pairs of a .tir file, as the text gives them. */
@@ -51,7 +51,7 @@ const UNUSED = /^(QSX\d+|QSY\d+|QTZ1|MBELT|BREFF|DREFF|FREFF)$/;
 const COEFFICIENT = /^(P[CDEKHVT][XY]\d+|Q[BCDEHS][XYZ]\d+|R[BCEHV][XY]\d+|SSZ\d+|QTZ1|MBELT)$/;
 
 /** Largest |F| along the slip angle in one direction, by a scan of `steps` steps of `stepRad` (0.005° up to 30°). */
-function peakFy(p: MfSet, fz: number, gamma: number, sign: 1 | -1, stepRad = 0.005 * DEG, steps = 6000): number {
+function peakFy(p: MfSet, fz: number, gamma: number, sign: 1 | -1, stepRad = 0.005 * RAD_PER_DEG, steps = 6000): number {
   let best = 0;
   for (let i = 1; i <= steps; i++) {
     mfEval(p, 0, sign * i * stepRad, gamma, fz, 1, o);
@@ -136,22 +136,22 @@ describe('the research numbers, same coefficients (docs/research/suspensions.md 
     // Fy > 0 (to the left) comes from α < 0; γ = −2° leans the top to the left, into the force. The research scanned
     // α in 0.0005 rad steps up to 0.2 rad.
     const scan = (gamma: number): number => peakFy(flat, 4850, gamma, -1, 0.0005, 399);
-    expect(scan(-2 * DEG) / scan(0) - 1).toBeCloseTo(0.014, 3);
-    expect(scan(2 * DEG) / scan(0) - 1).toBeCloseTo(-0.0085, 3);
+    expect(scan(-2 * RAD_PER_DEG) / scan(0) - 1).toBeCloseTo(0.014, 3);
+    expect(scan(2 * RAD_PER_DEG) / scan(0) - 1).toBeCloseTo(-0.0085, 3);
     // Leaning away moves the peak to 12.8°, past that scan: over the whole range the loss is 0.7 %.
-    expect(peakFy(flat, 4850, 2 * DEG, -1) / peakFy(flat, 4850, 0, -1) - 1).toBeCloseTo(-0.0072, 3);
-    expect(peakFy(flat, 4850, -2 * DEG, -1) / peakFy(flat, 4850, 0, -1) - 1).toBeCloseTo(0.014, 3);
+    expect(peakFy(flat, 4850, 2 * RAD_PER_DEG, -1) / peakFy(flat, 4850, 0, -1) - 1).toBeCloseTo(-0.0072, 3);
+    expect(peakFy(flat, 4850, -2 * RAD_PER_DEG, -1) / peakFy(flat, 4850, 0, -1) - 1).toBeCloseTo(0.014, 3);
   });
 
   it('the camber effect comes from the S_Vy shift, not from PDY3', () => {
-    const split = (p: MfSet): number => (peakFy(p, 4850, -2 * DEG, -1) - peakFy(p, 4850, 2 * DEG, -1)) / peakFy(p, 4850, 0, -1);
+    const split = (p: MfSet): number => (peakFy(p, 4850, -2 * RAD_PER_DEG, -1) - peakFy(p, 4850, 2 * RAD_PER_DEG, -1)) / peakFy(p, 4850, 0, -1);
     const full = split(flat);
     const noShift = split({ ...flat, PVY3: 0, PVY4: 0 });
     expect(Math.abs(noShift)).toBeLessThan(0.2 * Math.abs(full));
     // PDY3 alone: (1 − PDY3·γ²) raises μ by 0.35 % at 2° with the file's negative PDY3, and the peak of the whole
     // curve moves by about that, either way the wheel leans.
-    expect(-SEDAN_PAC02.PDY3 * (2 * DEG) ** 2).toBeCloseTo(0.0035, 4);
-    for (const gamma of [-2 * DEG, 2 * DEG]) {
+    expect(-SEDAN_PAC02.PDY3 * (2 * RAD_PER_DEG) ** 2).toBeCloseTo(0.0035, 4);
+    for (const gamma of [-2 * RAD_PER_DEG, 2 * RAD_PER_DEG]) {
       for (const sign of [1, -1] as const) {
         const gain = peakFy(flat, 4850, gamma, sign) / peakFy({ ...flat, PDY3: 0 }, 4850, gamma, sign) - 1;
         expect(gain).toBeGreaterThan(0);
@@ -165,13 +165,13 @@ describe('the research numbers, same coefficients (docs/research/suspensions.md 
     for (let gd = -5; gd <= 3.5; gd += 0.5) {
       for (let fz = 225; fz <= 10125; fz += 100) {
         for (const s of [1, -1]) {
-          mfEval(SEDAN_PAC02, 0, s * 0.05, gd * DEG, fz, 1, o);
+          mfEval(SEDAN_PAC02, 0, s * 0.05, gd * RAD_PER_DEG, fz, 1, o);
           worst = Math.max(worst, o.eyRaw);
         }
       }
     }
     expect(worst).toBeLessThanOrEqual(1);
-    mfEval(SEDAN_PAC02, 0, -0.05, 5 * DEG, 10125, 1, o);
+    mfEval(SEDAN_PAC02, 0, -0.05, 5 * RAD_PER_DEG, 10125, 1, o);
     expect(o.eyRaw).toBeCloseTo(1.31, 2);
     expect(o.ey).toBe(1);
   });
@@ -182,7 +182,7 @@ describe('the research numbers, same coefficients (docs/research/suspensions.md 
         // The force against the slip, −sign·Fy, from α = 0 to 30°: it must not dip before its largest value.
         const f: number[] = [];
         for (let i = 0; i <= 6000; i++) {
-          mfEval(SEDAN_PAC02, 0, sign * i * 0.005 * DEG, gd * DEG, 10000, 1, o);
+          mfEval(SEDAN_PAC02, 0, sign * i * 0.005 * RAD_PER_DEG, gd * RAD_PER_DEG, 10000, 1, o);
           f.push(-sign * o.fy);
         }
         const top = f.indexOf(Math.max(...f));
@@ -269,7 +269,7 @@ describe('signs, mirror and combined slip', () => {
   const p = tyre.set;
 
   it('pushes against the sliding, drives with positive slip and aligns the wheel with its path', () => {
-    mfEval(p, 0, 3 * DEG, 0, 4000, 1, o);
+    mfEval(p, 0, 3 * RAD_PER_DEG, 0, 4000, 1, o);
     expect(o.fy).toBeLessThan(0);
     expect(o.mz).toBeGreaterThan(0);
     mfEval(p, 0.05, 0, 0, 4000, 1, o);
@@ -277,7 +277,7 @@ describe('signs, mirror and combined slip', () => {
     mfEval(p, -0.05, 0, 0, 4000, 1, o);
     expect(o.fx).toBeLessThan(0);
     // Camber thrust: a positive inclination (top to the right) pushes to the right.
-    mfEval(p, 0, 0, 2 * DEG, 4000, 1, o);
+    mfEval(p, 0, 0, 2 * RAD_PER_DEG, 4000, 1, o);
     const leaning = o.fy;
     mfEval(p, 0, 0, 0, 4000, 1, o);
     expect(leaning).toBeLessThan(o.fy);
@@ -300,13 +300,13 @@ describe('signs, mirror and combined slip', () => {
     // A car with equal camber on both sides corners the same both ways.
     const left = newMfForces();
     const right = newMfForces();
-    const gL = inclinationOf('left', -2 * DEG);
-    const gR = inclinationOf('right', -2 * DEG);
-    mfForces(p, 'left', 0, 4 * DEG, gL, 4000, 1, left);
-    mfForces(p, 'right', 0, 4 * DEG, gR, 4000, 1, right);
+    const gL = inclinationOf('left', -2 * RAD_PER_DEG);
+    const gR = inclinationOf('right', -2 * RAD_PER_DEG);
+    mfForces(p, 'left', 0, 4 * RAD_PER_DEG, gL, 4000, 1, left);
+    mfForces(p, 'right', 0, 4 * RAD_PER_DEG, gR, 4000, 1, right);
     const turnA = left.fy + right.fy;
-    mfForces(p, 'left', 0, -4 * DEG, gL, 4000, 1, left);
-    mfForces(p, 'right', 0, -4 * DEG, gR, 4000, 1, right);
+    mfForces(p, 'left', 0, -4 * RAD_PER_DEG, gL, 4000, 1, left);
+    mfForces(p, 'right', 0, -4 * RAD_PER_DEG, gR, 4000, 1, right);
     expect(left.fy + right.fy).toBeCloseTo(-turnA, 9);
   });
 
@@ -317,13 +317,13 @@ describe('signs, mirror and combined slip', () => {
       const peak = (camber: number): number => {
         let best = 0;
         for (let i = 1; i <= 4000; i++) {
-          mfForces(p, side, 0, sign * i * 0.005 * DEG, inclinationOf(side, camber), 4000, 1, o);
+          mfForces(p, side, 0, sign * i * 0.005 * RAD_PER_DEG, inclinationOf(side, camber), 4000, 1, o);
           best = Math.max(best, Math.abs(o.fy));
         }
         return best;
       };
-      expect(peak(-2 * DEG), side).toBeGreaterThan(peak(0));
-      expect(peak(2 * DEG), side).toBeLessThan(peak(0));
+      expect(peak(-2 * RAD_PER_DEG), side).toBeGreaterThan(peak(0));
+      expect(peak(2 * RAD_PER_DEG), side).toBeLessThan(peak(0));
     }
   });
 
@@ -350,7 +350,7 @@ describe('signs, mirror and combined slip', () => {
             // The envelope for this slip angle: the largest resultant over κ, against the pure peaks.
             let env = 0;
             for (let k = -0.4; k <= 0.4001; k += 0.0025) {
-              mfEval(set, k, ad * DEG, 0, load, mu, o);
+              mfEval(set, k, ad * RAD_PER_DEG, 0, load, mu, o);
               env = Math.max(env, Math.hypot(o.fx / o.dx, o.fy / o.dy));
             }
             lo = Math.min(lo, env);
@@ -371,7 +371,7 @@ describe('signs, mirror and combined slip', () => {
       for (const mu of [1, 0.6, 0.3, 0.1]) {
         for (const k of [-1, -0.2, -0.05, -0.02, 0.02, 0.05, 0.2, 0.5, 1.5]) {
           for (const ad of [1, 3, 8, 20, 45, 60, -1, -8, -45]) {
-            mfEval(set, k, ad * DEG, 0, 4000, mu, o);
+            mfEval(set, k, ad * RAD_PER_DEG, 0, 4000, mu, o);
             expect(Math.sign(k) * o.fx, `${id} μ ${mu} κ ${k} α ${ad}°`).toBeGreaterThanOrEqual(0);
             expect(Math.sign(ad) * o.fy, `${id} μ ${mu} κ ${k} α ${ad}°`).toBeLessThanOrEqual(0);
           }
@@ -389,7 +389,7 @@ describe('signs, mirror and combined slip', () => {
       const share = (mu: number, ad: number): number => {
         mfEval(set, -1, 0, 0, 4000, mu, o);
         const pure = Math.abs(o.fx);
-        mfEval(set, -1, ad * DEG, 0, 4000, mu, o);
+        mfEval(set, -1, ad * RAD_PER_DEG, 0, 4000, mu, o);
         return Math.hypot(o.fx, o.fy) / pure;
       };
       for (const ad of [2, 5, 10, 20]) {
@@ -408,7 +408,7 @@ describe('signs, mirror and combined slip', () => {
       let mzPeak = 0;
       let mzAt = 0;
       for (let i = 1; i <= 3000; i++) {
-        const a = i * 0.005 * DEG;
+        const a = i * 0.005 * RAD_PER_DEG;
         mfEval(set, 0, a, 0, 4000, 1, o);
         if (Math.abs(o.fy) > fyPeak) [fyPeak, fyAt] = [Math.abs(o.fy), a];
         if (o.mz > mzPeak) [mzPeak, mzAt] = [o.mz, a];
@@ -495,7 +495,7 @@ describe('relaxation and low speed', () => {
     const tyre = tyreAt('street', 4000);
     for (const v of [5, 20, 50]) {
       for (const deg of [0.2, 0.5]) {
-        const t = riseTime(tyre, v, v * Math.tan(deg * DEG), v / 0.33, 'fy');
+        const t = riseTime(tyre, v, v * Math.tan(deg * RAD_PER_DEG), v / 0.33, 'fy');
         expect(Math.abs(t / (sigmaAlpha(tyre.set, 4000) / v) - 1), `${v} m/s ${deg}°`).toBeLessThan(0.05);
       }
       const t = riseTime(tyre, v, 0, (v * 1.002) / 0.33, 'fx');
@@ -512,8 +512,8 @@ describe('relaxation and low speed', () => {
         for (const k of [-0.1, 0, 0.05]) {
           const v = 25;
           const s = newTyreState();
-          for (let i = 0; i < 6000; i++) stepTyre(tyre, side, s, (v * (1 + k)) / 0.33, 0.33, v, v * Math.tan(deg * DEG), 4000, 0.02, 1, dt, f);
-          mfForces(tyre.set, side, k, deg * DEG, 0.02, 4000, 1, steady);
+          for (let i = 0; i < 6000; i++) stepTyre(tyre, side, s, (v * (1 + k)) / 0.33, 0.33, v, v * Math.tan(deg * RAD_PER_DEG), 4000, 0.02, 1, dt, f);
+          mfForces(tyre.set, side, k, deg * RAD_PER_DEG, 0.02, 4000, 1, steady);
           expect(f.fx, `${side} ${deg}° κ ${k}`).toBeCloseTo(steady.fx, 3);
           expect(f.fy, `${side} ${deg}° κ ${k}`).toBeCloseTo(steady.fy, 3);
           expect(f.mz, `${side} ${deg}° κ ${k}`).toBeCloseTo(steady.mz, 4);
@@ -779,7 +779,7 @@ describe('the brush picture of the patch', () => {
     // Negative camber leans a left wheel's top towards the car, to its right, and the thrust pushes it right too.
     for (const camberDeg of [-5, -2, 2, 3.5]) {
       const p = patchAt(0, 4000, 0, camberDeg);
-      const thrust = tyrePoint(tyre.set, 4000, 0, 0, camberDeg * DEG).fy - tyrePoint(tyre.set, 4000, 0, 0, 0).fy;
+      const thrust = tyrePoint(tyre.set, 4000, 0, 0, camberDeg * RAD_PER_DEG).fy - tyrePoint(tyre.set, 4000, 0, 0, 0).fy;
       expect(p.adhesion, `${camberDeg}°`).toBeLessThan(1);
       expect(p.dirY, `${camberDeg}°`).toBe(camberDeg < 0 ? -1 : 1);
       expect(p.forceN / Math.abs(thrust), `${camberDeg}°`).toBeCloseTo(1, 1);

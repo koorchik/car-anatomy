@@ -10,6 +10,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { G } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
@@ -21,7 +22,6 @@ import { relayGear, type RelayGear } from '../../scene/suspension/relay-linkage.
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
-import { G } from '../../suspension/forces.ts';
 import {
   copyRollState, frontTransferShare, lowerChassis, newRollState, rigidRollGradient, ROLL_LOWER_M, RollSweep, runSwerve,
   steadyRoll, swerveAt, swerveSeconds, SWERVE_EVERY_S, type RollState, type SwerveTrace,

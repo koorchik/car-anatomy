@@ -7,10 +7,10 @@ import {
   CONE_TEST_LIMITS, SHIFT_FORCE_N, type SyncCase, blockingMargin, blocks, coneArea, coneTorque, coneTorquePerN, coneSlip, crunchHz, indexTorque,
   inputSpeedChange, perConeArea, selfLocking, syncEnergy, syncPeakPower, syncTime,
 } from '../src/drivetrain/synchro-math.ts';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 
 /** The research example: μ_C 0.10, R_C 35 mm, α 6.5°, R_I 40 mm, μ_I 0.06, a 35 × 8 mm cone. */
 const ring = (chamfer: number, cones: 1 | 2 | 3 = 1): SynchroDef => ({ ...ESTIMATED_SYNCHRO, cones, chamfer });
-const DEG = Math.PI / 180;
 
 describe('blocking inequality (research §4.2)', () => {
   it('the cone side is 0.773·R_I, the index side 0.74·R_I at 50° and 0.50·R_I at 60°', () => {
@@ -41,7 +41,7 @@ describe('blocking inequality (research §4.2)', () => {
   it('the ring sticks on the cone once μ_C > tan α', () => {
     expect(selfLocking(ring(60))).toBe(false); // tan 6.5° = 0.114 > 0.10
     expect(selfLocking({ ...ring(60), coneHalfAngle: 5 })).toBe(true); // tan 5° = 0.087
-    expect(Math.tan(6.5 * DEG)).toBeGreaterThan(ESTIMATED_SYNCHRO.muCone);
+    expect(Math.tan(6.5 * RAD_PER_DEG)).toBeGreaterThan(ESTIMATED_SYNCHRO.muCone);
   });
 });
 

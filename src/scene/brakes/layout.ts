@@ -6,11 +6,12 @@
 import { PAD_GAP } from '../../brakes/hydraulics.ts';
 import type { BrakeSpec, DiscBrake } from '../../brakes/spec.ts';
 import type { M } from '../../brakes/units.ts';
+import { RAD_PER_DEG, SCENE_PER_M } from '../../shared/units.ts';
 import { MM } from '../geometry.ts';
 import { DRAWING } from '../suspension/drawing.ts';
 
 /** Metres to scene units. */
-export const M_TO_SCENE = 1000 * MM;
+export const M_TO_SCENE = SCENE_PER_M;
 
 /**
  * How many times wider than life the gap between a pad and the disc is drawn, and with it every movement of the pads,
@@ -62,7 +63,6 @@ export const RIM_WELL = 0.16;
 
 /** Behind the axle, level with it. */
 export const CALLIPER_AT = Math.PI;
-const DEG = Math.PI / 180;
 
 export interface CornerLayout {
   /** The disc's faces and its radii; `cheek` of a solid disc is half its thickness. */
@@ -155,7 +155,7 @@ export function cornerLayout({ brake, parkingDrumM = null, hatDepthM = TYPICAL.h
     chamber: mm(TYPICAL.chamber),
     wall: mm(TYPICAL.wall),
     bodyR: [pistonAt - widestPiston - mm(TYPICAL.bodyMargin), edgeR + mm(TYPICAL.bridge)],
-    bodyHalf: padHalf + (floating ? 12 : 11) * DEG,
+    bodyHalf: padHalf + (floating ? 12 : 11) * RAD_PER_DEG,
     paw: mm(TYPICAL.paw),
     shieldOut: ringIn - mm(TYPICAL.shieldGap),
     shieldIn: ringIn - mm(TYPICAL.shieldGap + TYPICAL.shield),

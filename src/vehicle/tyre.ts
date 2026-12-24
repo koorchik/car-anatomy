@@ -19,8 +19,8 @@
 // book: μy changes with camber as (1 − PDY3·γ²), so the Sedan file's negative PDY3 raises it (Chrono writes
 // 1 + PDY3·γ²), and the combined trail uses sign(α_t) (Chrono writes sign(κ)). Chrono's clamp of B·x at ±π/2 is not used: it bends the curve past the peak.
 
+import { G } from '../shared/units.ts';
 import { drivingMassKg, type CarBody } from './car.ts';
-import { G } from './constants.ts';
 import { MF_185_80R14, PEAK_OVER_MU, TYRE_MU, TYRE_SETS, type MfSet } from './tyre-data.ts';
 import type { TyreId } from './vehicle.ts';
 

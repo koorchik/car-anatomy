@@ -13,6 +13,7 @@
 // car behind the axle, level at design, from the body on the right to the axle on the left; Watt's linkage puts its
 // rocker behind the axle on the centre line, rods out to both sides.
 
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { AxleSpec, HalfshaftSpec, LeafSpec, Rod, SolidAxleLinkage, SolidLateral, Vec3 } from '../spec.ts';
 import { dist, mirrorY } from '../vec.ts';
 import { SolidAxleSolver } from '../solve-axle.ts';
@@ -156,8 +157,6 @@ const DAMPER_TOP: Vec3 = [-0.15, 0, 0.3];
  *  @source suspension/solid-axle-typical */
 const OUTER_JOINT_INBOARD_M = 0.1;
 
-const DEG = Math.PI / 180;
-
 /** A solid axle from its intent. Damper coefficients are left for the axle, as on the other templates.
  *  @source suspension/solid-axle-typical */
 export function solidAxle(intent: SolidAxleIntent): AxleSpec<SolidAxleLinkage> {
@@ -182,7 +181,7 @@ export function solidAxle(intent: SolidAxleIntent): AxleSpec<SolidAxleLinkage> {
   const ahead = intent.front ? -1 : 1;
 
   const link = (id: string, part: string, axle: Vec3, length: number, angleDeg: number, bodyY = axle[1]): Rod => {
-    const a = angleDeg * DEG;
+    const a = angleDeg * RAD_PER_DEG;
     const dy = bodyY - axle[1];
     // length² = run² + dy² + (run·tan a)²: the side view shows the slope a whatever the link's angle in plan.
     const run = Math.cos(a) * Math.sqrt(length * length - dy * dy);
@@ -309,7 +308,7 @@ function leafOf(intent: SolidAxleIntent): LeafSpec {
   const seat: Vec3 = [0, l.yM, intent.wheelCentreZM + l.seatDzM];
   const xf = l.lengthM * l.frontShare;
   const xr = -l.lengthM * (1 - l.frontShare);
-  const t = Math.tan(l.slopeDeg * DEG);
+  const t = Math.tan(l.slopeDeg * RAD_PER_DEG);
   const mid = seat[2] + l.archM;
   return {
     frontEye: [xf, l.yM, mid + xf * t],

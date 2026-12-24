@@ -3,13 +3,13 @@
 
 import { TyreModel, type Carcass } from '../../src/scene/suspension/tyre-model.ts';
 import { TYRE_PARTS } from '../../src/scene/suspension/tyre-parts.ts';
+import { RAD_PER_DEG } from '../../src/shared/units.ts';
 import { tyreAt } from '../../src/vehicle/tyre.ts';
 import { tyreVertical, verticalStiffness } from '../../src/vehicle/tyre-data.ts';
 import { contactPatch } from '../../src/vehicle/tyre-patch.ts';
 import { decodeSidewall } from '../../src/vehicle/tyre-sidewall.ts';
 import { defineModel, type Values } from '../model-api.ts';
 
-const DEG = Math.PI / 180;
 const CODES = ['245/40 R18 97Y', '185/80 R14', '205/55 R16 91V', '315/30 R21 105Y'];
 
 export default defineModel({
@@ -31,14 +31,14 @@ export default defineModel({
       const patch = contactPatch({
         set: tyre.set,
         fz: (v.load as number) * 1000,
-        alpha: (v.alpha as number) * DEG,
+        alpha: (v.alpha as number) * RAD_PER_DEG,
         kappa: 0,
-        camber: (v.camber as number) * DEG,
+        camber: (v.camber as number) * RAD_PER_DEG,
         freeRadiusM: code.outerDiameterMm / 2000,
         ktNm: verticalStiffness(vertical, vertical.nominalBar),
         widthM: (code.size.widthMm / 1000) * 0.8,
       });
-      model.update({ alpha: (v.alpha as number) * DEG, camber: (v.camber as number) * DEG, patch });
+      model.update({ alpha: (v.alpha as number) * RAD_PER_DEG, camber: (v.camber as number) * RAD_PER_DEG, patch });
     };
     draw(values);
     return {

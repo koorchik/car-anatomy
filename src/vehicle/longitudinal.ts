@@ -5,9 +5,9 @@
 // with a_x of the step before, split equally left and right. Every wheel may stand on its own surface. The wheels'
 // spin is not here: wheel.ts integrates it for every chassis. No DOM: the worklet runs it.
 
+import { G } from '../shared/units.ts';
 import { cgHeightM, tyreRadiiM, type CarBody } from './car.ts';
 import type { ChassisPort } from './chassis-port.ts';
-import { G } from './constants.ts';
 import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from './road-load.ts';
 import { FL, FR, RL, RR, WHEELS, type WheelBus } from './wheel-bus.ts';
 

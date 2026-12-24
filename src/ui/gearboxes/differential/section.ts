@@ -27,6 +27,7 @@ import { DIFF_AXLE_PARTS } from '../../../scene/gearbox/axle-parts.ts';
 import { AxleModel, SIDE_TO_SPIDER } from '../../../scene/gearbox/axle-model.ts';
 import { CardanBenchModel, type BenchMode } from '../../../scene/gearbox/cardan-bench-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { RAD_PER_DEG, RPM_PER_RAD_S } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -59,8 +60,6 @@ const READABLE = 0.5;
 const MAX_STEP_S = 1 / 20;
 /** Figures and the chart are written at most this often, s. */
 const FIGURES_EVERY = 0.1;
-const RPM = 30 / Math.PI;
-const DEG = Math.PI / 180;
 
 type Scene = 'axle' | 'bench';
 type DemoId = 'diff' | 'cardan';
@@ -94,7 +93,7 @@ export class DifferentialSection implements Section {
     glow: this.glow,
   };
   private benchMode: BenchMode = 'single';
-  private beta = 30 * DEG;
+  private beta = 30 * RAD_PER_DEG;
   private benchRpm = 20;
   private theta = 0;
   private sinceFigures = Number.POSITIVE_INFINITY;
@@ -257,7 +256,7 @@ export class DifferentialSection implements Section {
       lockPct: 100 * lock,
       helicalTbr: HELICAL_TBR_ESTIMATE,
       limits: { open: 100 * this.limits.open.grade, plate: 100 * this.limits.plate.grade, helical: 100 * this.limits.helical.grade, locked: 100 * this.limits.locked.grade },
-      propAnglesDeg: [this.layoutProp.angles[0] / DEG, this.layoutProp.angles[1] / DEG],
+      propAnglesDeg: [this.layoutProp.angles[0] / RAD_PER_DEG, this.layoutProp.angles[1] / RAD_PER_DEG],
       propSwingPct: (100 * this.facts.propSwing) / 2,
       sources: allSources({ sources: this.driveCar.sources, secondary: this.driveCar.secondary ?? [] }),
     });
@@ -270,8 +269,8 @@ export class DifferentialSection implements Section {
       m: num(o.massKg),
     });
     this.el('gbf-e30-prop').textContent = t('Кути шарнірів {a}° і {b}° (за точками сцени, оцінка), вилки задньої труби в одній площині: задня труба крутиться нерівномірно на ±{swing} %, фланець моста — рівно.', {
-      a: num(this.layoutProp.angles[0] / DEG, 1),
-      b: num(this.layoutProp.angles[1] / DEG, 1),
+      a: num(this.layoutProp.angles[0] / RAD_PER_DEG, 1),
+      b: num(this.layoutProp.angles[1] / RAD_PER_DEG, 1),
       swing: num((100 * this.facts.propSwing) / 2, 2),
     });
     this.syncControls();
@@ -368,7 +367,7 @@ export class DifferentialSection implements Section {
       this.syncControls();
     });
     this.el<HTMLInputElement>('gbf-beta').addEventListener('input', (event) => {
-      this.beta = Number((event.target as HTMLInputElement).value) * DEG;
+      this.beta = Number((event.target as HTMLInputElement).value) * RAD_PER_DEG;
       this.syncControls();
     });
     this.el<HTMLInputElement>('gbf-bench-rpm').addEventListener('input', (event) => {
@@ -414,7 +413,7 @@ export class DifferentialSection implements Section {
     this.action.setLabel(rig.isGoing ? t('Стоп') : t('Їхати'), rig.isGoing);
     this.el('gbf-go').setAttribute('aria-pressed', String(rig.isGoing));
     const beta = this.el<HTMLInputElement>('gbf-beta');
-    const deg = Math.round(this.beta / DEG);
+    const deg = Math.round(this.beta / RAD_PER_DEG);
     if (Number(beta.value) !== deg) beta.value = String(deg);
     this.el('gbf-beta-value').textContent = String(deg);
     const rpm = this.el<HTMLInputElement>('gbf-bench-rpm');
@@ -559,7 +558,7 @@ export class DifferentialSection implements Section {
   private axleFigures(): void {
     const r = this.readings;
     if (!r) return;
-    const rpm = (w: number): string => t('{rpm} об/хв', { rpm: num(Math.abs(w * RPM)) }) + (w * RPM < -2 ? ` ${t('назад')}` : '');
+    const rpm = (w: number): string => t('{rpm} об/хв', { rpm: num(Math.abs(w * RPM_PER_RAD_S)) }) + (w * RPM_PER_RAD_S < -2 ? ` ${t('назад')}` : '');
     // Each figure on its own unbroken span, so a narrow panel wraps between them, not inside one.
     const nw = (part: string): string => `<span class="gbd-nw">${part}</span>`;
     const wheel = (i: 0 | 1): string =>
@@ -569,7 +568,7 @@ export class DifferentialSection implements Section {
     this.put('gbf-fig-car', `${nw(t('{kmh} км/год', { kmh: num(r.v * 3.6, 1) }))} · ${nw(t('{a} м/с²', { a: num(r.ax, 2) }))}`, true);
     this.put('gbf-fig-case', rpm(r.caseOmega));
     // A spider gear on its pin turns one way or the other: no forward or backward to it.
-    this.put('gbf-fig-spider', t('{rpm} об/хв', { rpm: num(Math.abs(((r.sideOmega[0] - r.sideOmega[1]) / 2) * SIDE_TO_SPIDER * RPM)) }));
+    this.put('gbf-fig-spider', t('{rpm} об/хв', { rpm: num(Math.abs(((r.sideOmega[0] - r.sideOmega[1]) / 2) * SIDE_TO_SPIDER * RPM_PER_RAD_S)) }));
     this.put('gbf-fig-left', wheel(0), true);
     this.put('gbf-fig-right', wheel(1), true);
     const dev = this.rig.device;
@@ -599,7 +598,7 @@ export class DifferentialSection implements Section {
     const lo = Math.cos(this.beta);
     const note =
       this.benchMode === 'single'
-        ? t('Один шарнір на {deg}°: вихід від {lo} до {hi} швидкості входу, двічі за оберт.', { deg: num(this.beta / DEG), lo: num(lo, 3), hi: num(1 / lo, 3) })
+        ? t('Один шарнір на {deg}°: вихід від {lo} до {hi} швидкості входу, двічі за оберт.', { deg: num(this.beta / RAD_PER_DEG), lo: num(lo, 3), hi: num(1 / lo, 3) })
         : this.benchMode === 'double'
           ? t('Два шарніри у фазі: вихід рівний (суцільна лінія), проміжний вал смикається (пунктир).')
           : this.benchMode === 'double-90'

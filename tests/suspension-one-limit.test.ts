@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import type { ChassisDesign } from '../src/suspension-designer/design.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
@@ -24,7 +25,6 @@ import { PEAK_OVER_MU, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const G = 9.80665;
-const DEG = Math.PI / 180;
 
 /** Every real car of the suspension section, once: the catalogue's and the pages'. */
 const CARS_SHOWN = new Map<string, ChassisDesign>();
@@ -42,7 +42,7 @@ describe('one truth about understeer', () => {
       if (d.car === null && name.endsWith('chevrolet-corvair')) {
         // Chevrolet asked for softer front tyres to keep it from oversteering, and the model fills all four alike: near
         // neutral, with a critical speed no such car reached.
-        expect(Math.abs(perf.understeerPerG) / DEG, name).toBeLessThan(0.5);
+        expect(Math.abs(perf.understeerPerG) / RAD_PER_DEG, name).toBeLessThan(0.5);
         expect(perf.criticalSpeedMs * 3.6, name).toBeGreaterThan(200);
       } else {
         expect(perf.understeerPerG, name).toBeGreaterThan(0);
@@ -67,10 +67,10 @@ describe('one truth about understeer', () => {
       const run = new UndersteerBreakdown(free(d)).finish();
       const t = quick.understeerTerms;
       expect(Object.values(t).reduce((s, v) => s + v, 0), id).toBeCloseTo(quick.understeerPerG, 10);
-      expect(Math.abs(t.aligning - run.shares.aligning) / DEG, id).toBeLessThan(0.1);
+      expect(Math.abs(t.aligning - run.shares.aligning) / RAD_PER_DEG, id).toBeLessThan(0.1);
       expect(Math.abs(t.compliance / run.shares.compliance - 1), id).toBeLessThan(0.1);
       // The rest is the skidpad's own speeding up (steady-turn.ts): the free car reads a little more, never less.
-      const gap = (run.total - quick.understeerPerG) / DEG;
+      const gap = (run.total - quick.understeerPerG) / RAD_PER_DEG;
       expect(gap, id).toBeGreaterThan(0);
       expect(gap, id).toBeLessThan(0.5);
     }

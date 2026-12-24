@@ -27,6 +27,7 @@ import type { Vec3 } from '../../drivetrain/cardan.ts';
 import type { DiffDevice, RigAngles, WheelGround } from '../../drivetrain/diff-rig.ts';
 import type { DriveCar } from '../../drivetrain/drive-car.ts';
 import { propshaftLayout, propshaftPose, REAR_JOINT_AHEAD_M, type PropshaftLayout } from '../../drivetrain/propshaft-pose.ts';
+import { SCENE_PER_M } from '../../shared/units.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
@@ -58,7 +59,6 @@ export interface AxleModelOptions {
   inCar?: { points: readonly Vec3[]; device: DiffDevice };
 }
 
-const M = 1000 * MM;
 const TAU = Math.PI * 2;
 const PINION_TEETH_DEFAULT = 12;
 const CROWN_TEETH_DEFAULT = 39;
@@ -137,7 +137,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
 
   /** A point of the car's frame in the scene, units. */
   at(p: Vec3): THREE.Vector3 {
-    return new THREE.Vector3(-p[1] * M, p[2] * M, -(p[0] - this.axleX) * M);
+    return new THREE.Vector3(-p[1] * SCENE_PER_M, p[2] * SCENE_PER_M, -(p[0] - this.axleX) * SCENE_PER_M);
   }
 
   /** A direction of the car's frame in the scene, into `out` when given. */

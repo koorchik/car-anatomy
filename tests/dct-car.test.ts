@@ -24,6 +24,7 @@ import { createLoad } from '../src/engine/loads.ts';
 import type { CrankInput } from '../src/engine/load.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { fullLoadTorque } from '../src/drivetrain/engine-stub.ts';
+import { RAD_S_PER_RPM } from '../src/shared/units.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { RL, RR } from '../src/vehicle/wheel-bus.ts';
@@ -32,7 +33,6 @@ import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 const ID = 'porsche-718-cayman-gt4';
 const PDK = gearboxById('dct/porsche-718-cayman-gt4')!;
 const RA = PDK.published.finalDrive!;
-const RAD = Math.PI / 30;
 const DT = 1 / 1000;
 const drive = driveOf(factoryBuild(ID));
 const cd = buildCarDrive(ID);
@@ -253,7 +253,7 @@ describe('the car on the crank with its PDK', () => {
     const a = new VehicleLoad(drive.spec);
     const b = new VehicleLoad(drive.spec);
     const J = drive.map.inertia;
-    const crank = { omega: 2000 * RAD };
+    const crank = { omega: 2000 * RAD_S_PER_RPM };
     const input = (c: { omega: number }): CrankInput => ({ omega: c.omega, pedal: 1, engineNm: fullLoadTorque(drive.map, c.omega), engineInertia: J, state: 'running' });
     const step = (load: VehicleLoad, c: { omega: number }): void => {
       const i = input(c);

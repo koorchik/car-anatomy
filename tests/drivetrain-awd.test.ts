@@ -18,6 +18,7 @@ import { lockOfTbr } from '../src/drivetrain/final-drive.ts';
 import { finalRatio, speedRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { LOCKED, SLIP, type DrivetrainSolver } from '../src/drivetrain/solver.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
+import { RAD_S_PER_RPM } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -25,7 +26,6 @@ import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
 
 const H = 1 / 3000;
-const RAD = Math.PI / 30;
 const chassisOf = (veh: VehicleStep) => veh.chassis as LongitudinalChassis;
 const shaftNm = (s: DrivetrainSolver, id: string) => s.springTorque(s.core.springs.ids.indexOf(id));
 const sti = (o: AwdDriveOptions = {}) => buildAwdDrive('subaru-wrx-sti-va', o);
@@ -34,7 +34,7 @@ const sti = (o: AwdDriveOptions = {}) => buildAwdDrive('subaru-wrx-sti-va', o);
 function heldEngine(ad: AwdDrive, rpm: number): VehicleStep {
   const veh = awdVehicle(ad);
   const s = veh.solver;
-  const w = rpm * RAD;
+  const w = rpm * RAD_S_PER_RPM;
   s.drive[memberIndex(s.core, CRANK)] = w;
   s.core.coords.forEach((id, k) => {
     if (id === CRANK || id === DISC) s.phiDot[k] = w;

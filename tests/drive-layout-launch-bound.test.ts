@@ -17,7 +17,7 @@ import {
   type LaunchCar,
 } from '../src/drive-layout/launch-bound.ts';
 import { clampSetup, launchCarOf, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { G } from '../src/shared/units.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 
 // docs/research/drivetrains.md §3.2: thrust over weight for front drive, rear drive, 50:50, 41:59 and s_f*.

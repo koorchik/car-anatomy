@@ -9,9 +9,10 @@
 // about it by the parallel-axis theorem. NHTSA measures the whole car, so this is how the body equations get theirs
 // (suspensions plan, the data types).
 
+import { G } from '../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec, ChassisAxleSpec, ChassisSpec, SprungBody, SwayBarSpec } from './spec.ts';
 import { ChassisAxle, newWheelSample, type WheelSample } from './chassis-axle.ts';
-import { bumpStopForce, coilCompression, gasSpringFor, swayBarTorsionRate, G, type DamperCoeffs, type GasSpring } from './forces.ts';
+import { bumpStopForce, coilCompression, gasSpringFor, swayBarTorsionRate, type DamperCoeffs, type GasSpring } from './forces.ts';
 import { thirdSpringRatio } from './rocker.ts';
 import { axleVertical } from './chassis-tyres.ts';
 import { bodyInertia, type BodyInertia } from '../vehicle/body-estimate.ts';

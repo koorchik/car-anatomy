@@ -16,6 +16,7 @@ import { balanceLeft, shakeTable } from '../src/engine/vibration.ts';
 import type { EngineSpec } from '../src/engine/spec.ts';
 import { numberLocale } from '../src/i18n/locale.ts';
 import { t } from '../src/i18n/t.ts';
+import { KW_PER_HP } from '../src/shared/units.ts';
 import { articleHtml, figures } from '../src/ui/article.ts';
 
 // What the published sources and plain geometry say about the catalogue's engines, whatever the model makes of them.
@@ -78,7 +79,7 @@ describe('published power', () => {
   };
 
   it('is metric horsepower for every maker', () => {
-    for (const [id, kw] of Object.entries(KW)) expect(Math.abs(row(id).facts.powerHp * 0.73549875 - kw), id).toBeLessThan(0.9);
+    for (const [id, kw] of Object.entries(KW)) expect(Math.abs(row(id).facts.powerHp * KW_PER_HP - kw), id).toBeLessThan(0.9);
     for (const [id, hp] of Object.entries(SAE)) expect(Math.abs(row(id).facts.powerHp - hp * 1.01387), id).toBeLessThan(0.6);
   });
 

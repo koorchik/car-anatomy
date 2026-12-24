@@ -4,10 +4,10 @@
 // left tyre with the slip angle positive, so the side force points to the wheel's right; the plots show it positive.
 // No DOM and no text.
 
+import { RAD_PER_DEG } from '../shared/units.ts';
 import { inclinationOf, mfForces, newMfForces } from './tyre.ts';
 import type { MfSet } from './tyre-data.ts';
 
-const DEG = Math.PI / 180;
 const o = newMfForces();
 
 /** One point of a tyre: forces in N (side force positive to the wheel's right), aligning moment in N·m. */
@@ -25,7 +25,7 @@ export function tyrePoint(set: MfSet, fz: number, alpha: number, kappa: number, 
 
 /** Side force over slip angles `alphasDeg`, N (positive), with the slip along held at `kappa`. */
 export const lateralCurve = (set: MfSet, fz: number, camber: number, alphasDeg: readonly number[], kappa = 0): number[] =>
-  alphasDeg.map((a) => tyrePoint(set, fz, a * DEG, kappa, camber).fy);
+  alphasDeg.map((a) => tyrePoint(set, fz, a * RAD_PER_DEG, kappa, camber).fy);
 
 /** Force along over slips `kappas`, N, with the slip angle held at `alpha` rad. */
 export const longitudinalCurve = (set: MfSet, fz: number, camber: number, kappas: readonly number[], alpha = 0): number[] =>
@@ -33,7 +33,7 @@ export const longitudinalCurve = (set: MfSet, fz: number, camber: number, kappas
 
 /** Aligning moment over slip angles `alphasDeg`, N·m, with the slip along held at `kappa`. */
 export const aligningCurve = (set: MfSet, fz: number, camber: number, alphasDeg: readonly number[], kappa = 0): number[] =>
-  alphasDeg.map((a) => tyrePoint(set, fz, a * DEG, kappa, camber).mz);
+  alphasDeg.map((a) => tyrePoint(set, fz, a * RAD_PER_DEG, kappa, camber).mz);
 
 /** Evenly spaced values from a to b, `n` of them. */
 export const span = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
@@ -116,8 +116,8 @@ export function camberNumbers(set: MfSet, fz: number, camberDeg = 2): CamberNumb
   const flat = lateralPeak(set, fz, 0).fy;
   return {
     slipPerCamber: camberStiffness / corneringStiffness,
-    gainPct: (lateralPeak(set, fz, -camberDeg * DEG).fy / flat - 1) * 100,
-    lossPct: (lateralPeak(set, fz, camberDeg * DEG).fy / flat - 1) * 100,
+    gainPct: (lateralPeak(set, fz, -camberDeg * RAD_PER_DEG).fy / flat - 1) * 100,
+    lossPct: (lateralPeak(set, fz, camberDeg * RAD_PER_DEG).fy / flat - 1) * 100,
   };
 }
 
@@ -140,5 +140,5 @@ export function toeNumbers(set: MfSet, fz: number, totalMm: number, diameterM: n
   // The mean of the axle's two wheels: the right one is the left's mirror, so the files' zero-slip side force (ply
   // steer, conicity) cancels and only the force the toe itself makes is left.
   const fy = (tyrePoint(set, fz, alpha, 0, 0).fy - tyrePoint(set, fz, -alpha, 0, 0).fy) / 2;
-  return { perWheelDeg: alpha / DEG, scrubMmPerKm: Math.tan(alpha) * 1e6, dragN: fy * Math.sin(alpha) };
+  return { perWheelDeg: alpha / RAD_PER_DEG, scrubMmPerKm: Math.tan(alpha) * 1e6, dragN: fy * Math.sin(alpha) };
 }

@@ -6,6 +6,7 @@
 // Allen et al.'s: on the cars it was made from it gives roll within ±13 % and pitch and yaw within ±22 % (tests). No
 // DOM and no text, so the audio worklet may import it.
 
+import { KGF_N } from '../shared/units.ts';
 import type { VehicleBody } from './car.ts';
 
 /** One row of NHTSA's table: weight with a full tank, N; wheelbase and tracks, m; pitch, roll and yaw, kg·m². */
@@ -31,11 +32,8 @@ export const NHTSA_CARS: readonly NhtsaRow[] = [
   { car: '1991 Volvo 240', weightN: 14403, wheelbaseM: 2.647, trackM: [1.435, 1.356], iyy: 2560, ixx: 476, izz: 2663 },
 ];
 
-/** Standard gravity: NHTSA's newtons back to kilograms. @source vehicle/gravity */
-const G0 = 9.80665;
-
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
-const radius = (i: number, weightN: number): number => Math.sqrt(i / (weightN / G0));
+const radius = (i: number, weightN: number): number => Math.sqrt(i / (weightN / KGF_N));
 
 /** Mean radius of gyration over the scaling size: roll over the mean track, pitch and yaw over the wheelbase. @source vehicle/gyration */
 export const GYRATION_RATIOS = {

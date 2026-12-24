@@ -3,14 +3,14 @@
 // what fires them. Injections and sparks are events the fuel model times; this plan only says where they show.
 
 import * as THREE from 'three';
-import { DEG, type Engine } from '../../engine/kinematics.ts';
+import { type Engine } from '../../engine/kinematics.ts';
 import { hasDirectInjectors, hasPetrolRail, hasPortInjectors, isDieselSystem, type FuelSystem, type SystemsSpec } from '../../engine/systems-spec.ts';
+import { RAD_PER_DEG, SCENE_PER_MM } from '../../shared/units.ts';
 import { SPARK } from '../palette.ts';
 import { housingPoint } from '../rotary-engine.ts';
 import type { PistonAnchors, RotaryAnchors } from './anchors.ts';
 import { addRoute, bankPoint, emptyPlan, pointAlong, type LayerPlan } from './route.ts';
 
-const MM = 0.01;
 const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
 
 /** Event slots of the fuel layer, in the order the fuel model fills them. */
@@ -67,7 +67,7 @@ export function fuelPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors)
   const diesel = isDieselSystem(system);
   const dohc = spec.valvetrain === 'dohc';
   const ohv = spec.valvetrain === 'ohv';
-  const crown = spec.stroke * 0.42 * MM;
+  const crown = spec.stroke * 0.42 * SCENE_PER_MM;
   const line = 0.022 * b;
   const intakeOf = (bank: number): number => -a.banks[bank]!.exhaustSide;
   const zs = a.cylinders.map((c) => c.z);
@@ -88,7 +88,7 @@ export function fuelPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors)
       const c = a.cylinders[i]!;
       const tip = pointAlong(runner.points, 0.18);
       const along = pointAlong(runner.points, 0.24).sub(tip).normalize();
-      const up = v(Math.sin(c.alpha * DEG), Math.cos(c.alpha * DEG), 0);
+      const up = v(Math.sin(c.alpha * RAD_PER_DEG), Math.cos(c.alpha * RAD_PER_DEG), 0);
       const axis = up.clone().addScaledVector(along, 0.6).normalize();
       const top = tip.clone().addScaledVector(axis, runner.r + 0.3 * b);
       plan.parts.push({ part: 'injector-port', shape: 'cylinder', position: tip.clone().lerp(top, 0.55), axis, radius: 0.045 * b, length: tip.distanceTo(top) * 0.9, material: 'dark' });
@@ -105,7 +105,7 @@ export function fuelPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors)
     a.cylinders.forEach((c, i) => {
       const s = intakeOf(c.bank);
       const tip = cyl(c.alpha, s * 0.4 * b, a.deck - 0.02 * b, c.z);
-      const top = cyl(c.alpha, s * (0.4 + 0.5 * Math.cos(25 * DEG)) * b, a.deck - 0.02 * b + 0.5 * Math.sin(25 * DEG) * b, c.z);
+      const top = cyl(c.alpha, s * (0.4 + 0.5 * Math.cos(25 * RAD_PER_DEG)) * b, a.deck - 0.02 * b + 0.5 * Math.sin(25 * RAD_PER_DEG) * b, c.z);
       plan.parts.push({ part: injector, shape: 'cylinder', position: tip.clone().lerp(top, 0.5), axis: top.clone().sub(tip).normalize(), radius: 0.04 * b, length: tip.distanceTo(top), material: 'dark' });
       plan.pistonSprays.push({ part: injector, channel: 'spray', cylinder: i, from: new THREE.Vector2(s * 0.38 * b, a.deck - 0.04 * b), toX: -s * 0.1 * b, aboveWrist: crown, radius: 0.08 * b, slot: system === 'dual' ? slots.pilot(i) : slots.inject(i) });
       directTops[c.bank]!.push(top);
@@ -224,7 +224,7 @@ export function fuelPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors)
       a.cylinders.forEach((c) => {
         const s = a.banks[c.bank]!.exhaustSide;
         const tip = cyl(c.alpha, s * 0.3 * b, a.deck + 0.01 * b, c.z);
-        const dir = v(Math.sin((c.alpha + s * 35) * DEG), Math.cos((c.alpha + s * 35) * DEG), 0);
+        const dir = v(Math.sin((c.alpha + s * 35) * RAD_PER_DEG), Math.cos((c.alpha + s * 35) * RAD_PER_DEG), 0);
         plan.parts.push({ part: 'glow-plug', shape: 'cylinder', position: tip.clone().addScaledVector(dir, 0.3 * b), axis: dir, radius: 0.03 * b, length: 0.6 * b, material: 'metal' });
         plan.flashes!.push({ part: 'glow-plug', position: tip, slot: slots.glow, color: SPARK.glowPlug, size: 0.7 });
       });
@@ -249,7 +249,7 @@ export function fuelPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors)
     }
     for (const p of places) {
       const tip = cyl(c.alpha, p.x, a.deck + 0.02 * b, c.z + p.z);
-      const dir = v(Math.sin((c.alpha + p.lean) * DEG), Math.cos((c.alpha + p.lean) * DEG), 0);
+      const dir = v(Math.sin((c.alpha + p.lean) * RAD_PER_DEG), Math.cos((c.alpha + p.lean) * RAD_PER_DEG), 0);
       const length = hh + 0.12 * b;
       plan.parts.push({ part: 'spark-plug', shape: 'cylinder', position: tip.clone().addScaledVector(dir, length / 2), axis: dir, radius: 0.045 * b, length, material: 'metal' });
       plan.flashes!.push({ part: 'spark-plug', position: tip.clone(), slot: slots.spark(i) });

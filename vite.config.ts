@@ -7,7 +7,9 @@ import { chunkSizes } from './scripts/chunk-sizes.ts';
 export default defineConfig({
   base: './',
   plugins: [chunkSizes()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
+  // A constant goes into the code that names it, as a number: the conversion constants all come from src/shared/units.ts,
+  // and by reference each chunk would carry the module's whole export list for the sake of one of them.
+  build: { target: 'es2022', chunkSizeWarningLimit: 1200, rolldownOptions: { optimization: { inlineConst: { mode: 'all' } } } },
   // A worker is code for one thread and no page: the bundler drops a module nothing of is used, and the comments that a
   // dynamic chunk keeps for the next bundler. The audio thread's is read whole before the first sound.
   worker: { rolldownOptions: { treeshake: { moduleSideEffects: false }, output: { comments: false } } },

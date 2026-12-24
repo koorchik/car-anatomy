@@ -23,6 +23,7 @@ import { carBodyById } from '../src/data/car-bodies.ts';
 import { FOOT_SCALE, NEAR, PressModel, ROAD_SCALE } from '../src/scene/brakes/press-model.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { PHONE_DRAWS } from '../src/scene/car/road-look.ts';
+import { G } from '../src/shared/units.ts';
 import { chainLabels, type ChainLabel } from '../src/ui/brakes/press-chain.ts';
 import { BREAKS, clampPress, factoryPress, pressFromQuery, pressQuery, writeFaults, type PressSetup } from '../src/ui/brakes/press-setup.ts';
 import { pressEstimates } from '../src/ui/brakes/record-facts.ts';
@@ -30,7 +31,6 @@ import { sceneModule } from '../src/ui/brakes/scenes.ts';
 import { BY_WIRE_OPTION, brakesB, editOnPage, pageOptions, withOption } from '../src/ui/brakes/page-brakes.ts';
 import { factorySetup, setupFromQuery, setupQuery } from '../src/ui/brakes/setup.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 
 interface PageCase {

@@ -17,7 +17,7 @@ import { engineById } from '../src/data/engines.ts';
 import { rangeForces } from '../src/drivetrain/awd-rig.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { DrivelineModel } from '../src/scene/driveline/model.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { G } from '../src/shared/units.ts';
 import { SplitScene } from '../src/ui/drivetrains/layout/split-scene.ts';
 import { layoutArticleHtml } from '../src/ui/drivetrains/layout/article.ts';
 

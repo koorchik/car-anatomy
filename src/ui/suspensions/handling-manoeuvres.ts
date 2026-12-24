@@ -4,6 +4,7 @@
 // serves them all.
 
 import { t } from '../../i18n/t.ts';
+import { DEG_PER_RAD } from '../../shared/units.ts';
 import { BRAKE_DECELS_G, BrakeTurnRun } from '../../suspension/brake-turn.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import { DEFAULT_DRIVER, type DriverParams } from '../../suspension/driver.ts';
@@ -85,13 +86,12 @@ const timesFor = (n: number): Float32Array => {
   return times;
 };
 
-const DEG = 180 / Math.PI;
 /** The yaw rate in °/s, per trace (the chart reads it every frame). */
 const yawDeg = new WeakMap<SkidpadTrace, { n: number; v: Float32Array }>();
 function yawOf(trace: SkidpadTrace): Float32Array {
   let c = yawDeg.get(trace);
   if (!c || c.v.length < trace.r.length) yawDeg.set(trace, (c = { n: 0, v: new Float32Array(trace.r.length) }));
-  for (let k = c.n; k < trace.n; k++) c.v[k] = trace.r[k]! * DEG;
+  for (let k = c.n; k < trace.n; k++) c.v[k] = trace.r[k]! * DEG_PER_RAD;
   c.n = trace.n;
   return c.v;
 }
@@ -140,7 +140,7 @@ export function chartOf(m: Manoeuvre, run: SceneRun, reference: SceneRun | Moose
     yDigits: 0,
     run: line,
     reference: ref,
-    level: run instanceof StepSteerRun && run.done ? (run.result()?.yawRate ?? Number.NaN) * DEG : Number.NaN,
+    level: run instanceof StepSteerRun && run.done ? (run.result()?.yawRate ?? Number.NaN) * DEG_PER_RAD : Number.NaN,
     mark: STEP_LEAD_S,
   };
 }

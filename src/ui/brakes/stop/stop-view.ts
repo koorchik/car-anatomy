@@ -6,7 +6,7 @@
 //
 // Everything of a car is drawn in the lane's own frame, u along the road and w across it to the car's right.
 
-import { G } from '../../../vehicle/constants.ts';
+import { G } from '../../../shared/units.ts';
 import { drivingMassKg } from '../../../vehicle/car.ts';
 import { DRIVE_OVERLAY, STOP_LAMP } from '../../../scene/palette.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';

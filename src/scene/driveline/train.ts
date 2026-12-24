@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import type { DrivelineFrame, DrivelineGround } from '../../drive-layout/driveline-frame.ts';
 import type { Range } from '../../drivetrain/awd.ts';
 import type { CentreMode } from '../../drivetrain/awd-rig.ts';
+import { SCENE_PER_M } from '../../shared/units.ts';
 import type { Vec3 } from '../../vehicle/car.ts';
 import type { MeshQuality } from '../gearbox/gear-mesh.ts';
 import { GearboxSceneBase, lathe } from '../gearbox/scene-base.ts';
@@ -21,7 +22,8 @@ import { extrude, gearShape, merge, MM, zCylinder } from '../geometry.ts';
 import { castAluminiumMaterial } from '../materials.ts';
 import { tag, type SceneModel } from '../model-types.ts';
 
-export const M = 1000 * MM;
+/** Metres, written as MM is: 1.5 * M. */
+export const M = SCENE_PER_M;
 export const TAU = Math.PI * 2;
 /** A road strip under each wheel: width and length, mm, and the spacing of its marks. */
 const ROAD_W = 320;

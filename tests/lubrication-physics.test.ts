@@ -17,8 +17,8 @@ import type { WellPlace } from '../src/systems/sump.ts';
 import { simulateLap, type LapTrace } from '../src/vehicle/lap.ts';
 import { idealGearbox } from '../src/vehicle/powertrain.ts';
 import { coeffsFromDrag } from '../src/vehicle/road-load.ts';
-import { BarGauge, CrankRpm, Litres, Metres, MetresPerS2, Millimetres, RadPerS, SceneUnits, Seconds } from '../src/shared/units.ts';
-import { G, TYRES, type VehicleSpec } from '../src/vehicle/vehicle.ts';
+import { BarGauge, CrankRpm, G, Litres, Metres, MetresPerS2, Millimetres, RadPerS, SceneUnits, Seconds } from '../src/shared/units.ts';
+import { TYRES, type VehicleSpec } from '../src/vehicle/vehicle.ts';
 
 /** A lap that holds one speed and one acceleration throughout, for the steady-state checks. */
 function steadyTrace(rpm: number, ax: number, ay: number, av = 0): LapTrace {

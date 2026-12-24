@@ -5,13 +5,13 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { CornerSpec } from '../../suspension/spec.ts';
 import { axleModes, ownThirdWheelNm, type AxleModes } from '../../suspension/third-spring.ts';
 
 /** The slider's range, N/mm at each wheel. */
 export const THIRD_SPRING_MAX_NMM = 100;
 const THIRD_SPRING_STEP_NMM = 5;
-const DEG = Math.PI / 180;
 const COLORS = { heave: '#7fd3ff', roll: '#ffb36b' };
 
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -97,7 +97,7 @@ export class ThirdSpringPanel {
     this.$('susp-third-value').textContent = t('{value} Н/мм', { value: fmt(nmm, 0) });
     const m = axleModes(corner.axle, nmm * 1000);
     this.bar('heave', m.heaveNm, none.heaveNm, most.heaveNm, t('{value} Н/мм', { value: fmt(m.heaveNm / 1000, 0) }), pct(m.heaveNm, none.heaveNm));
-    this.bar('roll', m.rollNmRad, none.rollNmRad, most.rollNmRad, t('{value} Н·м/°', { value: fmt(m.rollNmRad * DEG, 0) }), pct(m.rollNmRad, none.rollNmRad));
+    this.bar('roll', m.rollNmRad, none.rollNmRad, most.rollNmRad, t('{value} Н·м/°', { value: fmt(m.rollNmRad * RAD_PER_DEG, 0) }), pct(m.rollNmRad, none.rollNmRad));
   }
 
   private bar(id: 'heave' | 'roll', now: number, was: number, top: number, value: string, change: string): void {

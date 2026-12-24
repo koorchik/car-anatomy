@@ -5,9 +5,9 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { LubeRun } from '../../lubrication/run.ts';
 import { FLUID } from '../../scene/palette.ts';
-import type { BarGauge } from '../../shared/units.ts';
+import { G, type BarGauge } from '../../shared/units.ts';
 import type { LapTrace } from '../../vehicle/lap.ts';
-import { G, TYRES, type TyreId } from '../../vehicle/vehicle.ts';
+import { TYRES, type TyreId } from '../../vehicle/vehicle.ts';
 
 const BONE = '#ece6d6';
 const DIM = 'rgba(236, 230, 214, 0.55)';

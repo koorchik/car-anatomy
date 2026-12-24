@@ -12,12 +12,10 @@ import type { Engine } from '../engine/kinematics.ts';
 import { dctFrame } from '../drivetrain/layouts/dct.ts';
 import { transaxleFrame, type GearboxPoint } from '../drivetrain/layouts/transaxle.ts';
 import type { GearboxSpec } from '../drivetrain/spec.ts';
+import { M_PER_MM } from '../shared/units.ts';
 import type { CarRecord, Vec3 } from './car.ts';
 import { carToEngine } from './mount.ts';
 import { CRANK_END_BORES, crankFrontZMm, engineToCar } from './packaging.ts';
-
-/** @source gearboxes/numerics */
-const MM_M = 0.001;
 
 /** The block's back face on the crank axis, engine-frame Z in mm: where a bellhousing bolts on. */
 export const blockBackZMm = (engine: Engine): number => engine.zMin - CRANK_END_BORES * engine.spec.bore;
@@ -40,7 +38,7 @@ export function gearboxToCar(car: CarRecord, engine: Engine, bellhousing: number
   const at = car.packaging.crankFront;
   const front = crankFrontZMm(engine);
   return ([x, y, z]) => {
-    const q = engineToCar(car.mount, [x * MM_M, y * MM_M, (engineZ(engine, bellhousing, z) - front) * MM_M]);
+    const q = engineToCar(car.mount, [x * M_PER_MM, y * M_PER_MM, (engineZ(engine, bellhousing, z) - front) * M_PER_MM]);
     return [q[0] + at[0], q[1] + at[1], q[2] + at[2]];
   };
 }
@@ -53,8 +51,8 @@ export function carToGearbox(car: CarRecord, engine: Engine, bellhousing: number
   const v = { x: 0, y: 0, z: 0 };
   return (p) => {
     carToEngine(car.mount, p[0] - at[0], p[1] - at[1], p[2] - at[2], v);
-    const zEngine = v.z / MM_M + front;
-    return [v.x / MM_M, v.y / MM_M, blockBackZMm(engine) - zEngine + bellhousing];
+    const zEngine = v.z / M_PER_MM + front;
+    return [v.x / M_PER_MM, v.y / M_PER_MM, blockBackZMm(engine) - zEngine + bellhousing];
   };
 }
 

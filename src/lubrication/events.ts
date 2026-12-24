@@ -1,8 +1,8 @@
 // The worst moments of a lap for the oil: stretches where the gallery fell below what the bearings need, ranked by
 // how much they fell short, with the corner they happened in and what the car was doing.
 
+import { G } from '../shared/units.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../vehicle/lap.ts';
-import { G } from '../vehicle/vehicle.ts';
 import type { LubeRun } from './run.ts';
 
 export type Phase = 'braking' | 'cornering' | 'accelerating' | 'crest';

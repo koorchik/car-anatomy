@@ -3,6 +3,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { KG_PER_LB } from '../src/shared/units.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../src/vehicle/car-systems.ts';
 import { CARS, carById } from '../src/data/cars.ts';
 import { driveCarById } from '../src/data/drive-cars.ts';
@@ -15,7 +16,6 @@ import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 import { CG_CLASS_M, rolloverRisk, ssfHeightM } from '../src/vehicle/cg-height.ts';
 
-const LB = 0.45359237;
 const pageCar = (page: string, car: string) => SUSPENSION_PAGES.find((p) => p.id === page)!.cars.find((c) => c.link.car === car)!;
 const BODIES = [...Object.values(CARS), carBodyById('tesla-model-3-lr-awd')!].map((car) => [car.id, car] as const);
 
@@ -94,7 +94,7 @@ describe('figures of the records against their sources', () => {
     const z06 = carById('chevrolet-corvette-z06-c8')!;
     // 1789 kg in running order, a driver of 75 kg in it.
     expect(z06.massKg).toBe(1789 - 75);
-    expect(z06.massKg - 3434 * LB).toBeGreaterThan(80);
+    expect(z06.massKg - 3434 * KG_PER_LB).toBeGreaterThan(80);
     expect(z06.massBasis).toBe('kerb');
     expect(z06.unverified).not.toContain('massKg');
     expect(pageCar('double-wishbone', z06.id).design.massKg).toBe(drivingMassKg(z06));

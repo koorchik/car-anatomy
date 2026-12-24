@@ -25,7 +25,7 @@
 //
 // Each wheel's speed is brought to the centre of mass by the yaw rate and the steer. No DOM; allocates nothing.
 
-import { G } from '../vehicle/constants.ts';
+import { G } from '../shared/units.ts';
 import { RL, WHEELS } from '../vehicle/wheel-bus.ts';
 import type { SensorReadings, UnitCar } from './control.ts';
 import type { Ms, S } from './units.ts';

@@ -4,7 +4,7 @@
 //
 // No DOM, no t().
 
-import { G } from '../vehicle/constants.ts';
+import { G } from '../shared/units.ts';
 import type { DiscBrake } from './spec.ts';
 import { HeatedBrake, type HeatFlows, type HeatOptions } from './thermal.ts';
 import { Celsius, Kg, M, M2, Ms, RadS, S, W } from './units.ts';

@@ -6,8 +6,9 @@
 // of least overlap: intake later, exhaust earlier, a coupled shaft earlier. Shifts here are crank degrees
 // later than park, the same convention the live controller in src/engine/valve-control.ts uses.
 
-import { DEG, liftWindow } from '../engine/kinematics.ts';
+import { liftWindow } from '../engine/kinematics.ts';
 import type { ValveTiming } from '../engine/spec.ts';
+import { RAD_PER_DEG } from '../shared/units.ts';
 import { firingFromCrank } from './crank.ts';
 import { DEFAULT_DESIGN, isRotary, valveSplit, type Design } from './design.ts';
 import { FUELS } from './fuels.ts';
@@ -205,7 +206,7 @@ export const timingOf = (e: ValveEvents): ValveTiming => ({ exhaustOpen: e.exhau
 /** Distance of the piston below top dead centre at a crank angle from it, mm. */
 export function pistonTravel(stroke: number, rod: number, angleDeg: number): number {
   const a = stroke / 2;
-  const g = angleDeg * DEG;
+  const g = angleDeg * RAD_PER_DEG;
   const s = a * Math.sin(g);
   return a + rod - (a * Math.cos(g) + Math.sqrt(rod * rod - s * s));
 }

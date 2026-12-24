@@ -7,8 +7,8 @@
 // counts on an ideal split, and a car without an anti-lock has none.
 // No DOM, no t().
 
+import { G } from '../../shared/units.ts';
 import type { LapTrace } from '../../vehicle/lap.ts';
-import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { Track } from '../../vehicle/track.ts';
 import { WorstBrakes, type BrakeLimit } from '../lap-limit.ts';
@@ -95,7 +95,7 @@ function* laps(run: HeatRun, replan: Replan, { laps: fast, pace: asked, engine, 
     return usual[near]!;
   };
   const worst = new WorstBrakes(run.car, run.system);
-  const ask: BrakingAsk = { v: 0 as Ms, decel: 0 as Ms2, ay: 0 as Ms2, normal: G as Ms2, slope: 0, gear: null };
+  const ask: BrakingAsk = { v: 0 as Ms, decel: 0 as Ms2, ay: 0 as Ms2, normal: G, slope: 0, gear: null };
   run.phase = 'lap';
   run.v = (trace.v[0]! * share) as Ms;
   for (let lap = 0; lap < count; lap++) {

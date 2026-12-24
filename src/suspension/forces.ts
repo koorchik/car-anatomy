@@ -3,9 +3,6 @@
 // with mr = −dL/dq the element's shortening per metre of bump travel (kinematics.ts). Formulas and their status are in
 // docs/suspension-model.md.
 
-/** @source suspension/physical-constants */
-export const G = 9.81;
-
 /**
  * Coil spring of free length `freeM` at length `lenM`. A progressive coil changes rate from `rate` to `rate2` after
  * `fromM` of compression, blended over 5 mm so the force stays smooth. Seats cannot pull: a spring longer than its

@@ -18,6 +18,7 @@ import { EngineSim } from '../src/engine/sim.ts';
 import { POWER_SPLIT_PARTS } from '../src/scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../src/scene/gearbox/power-split-model.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
+import { RPM_PER_RAD_S } from '../src/shared/units.ts';
 import { drivenTyreRadiusM } from '../src/vehicle/car.ts';
 import { HybridLoad } from '../src/vehicle/hybrid-load.ts';
 import { HOLD_RPM, powerSplitDemo, type SplitControls, type SplitDemoStep, type SplitView } from '../src/ui/gearboxes/power-split/demo.ts';
@@ -31,7 +32,6 @@ const pd = buildPowerSplitDrive('toyota-prius-xw30');
 const box = pd.box;
 const kin = pd.kin;
 const radius = drivenTyreRadiusM(pd.car);
-const RPM = 30 / Math.PI;
 const at = (speeds: number[], id: string): number => speeds[box.members.indexOf(id)]!;
 
 describe('the power-split view', () => {
@@ -42,7 +42,7 @@ describe('the power-split view', () => {
       expect(at(v, ENGINE_CARRIER)).toBeCloseTo(we, 9);
       expect(at(v, MG2_ROTOR) / at(v, RING) || -58 / 22).toBeCloseTo(-58 / 22, 6);
       expect(at(v, REDUCTION_CARRIER)).toBeCloseTo(0, 9);
-      expect(mg1RpmOf(kin, we * RPM, wo)).toBeCloseTo(at(v, MG1_ROTOR) * RPM, 6);
+      expect(mg1RpmOf(kin, we * RPM_PER_RAD_S, wo)).toBeCloseTo(at(v, MG1_ROTOR) * RPM_PER_RAD_S, 6);
     }
   });
 
@@ -51,7 +51,7 @@ describe('the power-split view', () => {
     expect(kmh).toBeCloseTo(73.74, 1);
     const wo = outputOfRoad(kmh / 3.6, radius);
     expect(mg1RpmOf(kin, 1500, wo)).toBeCloseTo(0, 6);
-    expect((at(splitMemberSpeeds(box, 1500 / RPM, wo), RING) * RPM) / 1500).toBeCloseTo(108 / 78, 9);
+    expect((at(splitMemberSpeeds(box, 1500 / RPM_PER_RAD_S, wo), RING) * RPM_PER_RAD_S) / 1500).toBeCloseTo(108 / 78, 9);
   });
 
   it('moves the angles as P times the base angles, and slows both speeds by one factor in the readable time', () => {
@@ -210,9 +210,9 @@ function rig() {
       engineRpm: sim.rpm,
       running: sim.state === 'running',
       speed: load.chassis.v,
-      mg1Rpm: load.control.mg1Omega * RPM,
-      mg2Rpm: load.control.mg2Omega * RPM,
-      ringRpm: load.vehicle.solver.memberSpeed(out) * kin.ring * RPM,
+      mg1Rpm: load.control.mg1Omega * RPM_PER_RAD_S,
+      mg2Rpm: load.control.mg2Omega * RPM_PER_RAD_S,
+      ringRpm: load.vehicle.solver.memberSpeed(out) * kin.ring * RPM_PER_RAD_S,
     };
   };
   const dt = Math.min(0.001, spec.maxStepS);

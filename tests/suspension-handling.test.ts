@@ -4,13 +4,13 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { pageCar, suspensionPage, SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { handlingBaseDesign, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf } from '../src/suspension-designer/roll-cars.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { CirclePath, PathFollower, SpeedController } from '../src/suspension/driver.ts';
 import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, type LinearTyres } from '../src/suspension/free-car.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
-import { G } from '../src/suspension/forces.ts';
 import { runSkidpad, SAMPLE_EVERY_S, SkidpadRun, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
 import { settle } from '../src/suspension/statics.ts';
 import { withAxle } from '../src/suspension-designer/design.ts';
@@ -21,7 +21,6 @@ import {
   GM_DO_BRASIL_1_SHARES, UndersteerBreakdown, UNDERSTEER_TERMS, type UndersteerBreakdownResult,
 } from '../src/suspension/understeer-breakdown.ts';
 
-const DEG = Math.PI / 180;
 const rwd = rollChassis(rollSpec(TYPICAL_RWD, null));
 const hotHatch = rollChassis(rollSpec(ROLL_HOT_HATCH, null));
 /** The semi-trailing page's E30: rear arms whose side-view lines are steep, so a force along the road that is put
@@ -42,7 +41,7 @@ describe('the linear limit', () => {
   it('has the understeer gradient of the bicycle model, W_f/C_f − W_r/C_r', () => {
     const { result } = runSkidpad(rwd, { car: { linear: LINEAR }, maxG: 0.5 });
     const k = bicycleModel(rwd, LINEAR, 20).gradient;
-    expect(k).toBeGreaterThan(0.5 * DEG);
+    expect(k).toBeGreaterThan(0.5 * RAD_PER_DEG);
     expect(result.gradient / k).toBeGreaterThan(0.95);
     expect(result.gradient / k).toBeLessThan(1.05);
     // The understeer angle starts from nothing: δ = L/R + K·a_y.
@@ -64,7 +63,7 @@ describe('the linear limit', () => {
     const { a, b } = rwd;
     const cf = 2 * LINEAR.cornering[0];
     const cr = 2 * LINEAR.cornering[1];
-    const steer = 0.5 * DEG;
+    const steer = 0.5 * RAD_PER_DEG;
     const dt = 0.001;
     let v = 0;
     let r = 0;
@@ -108,7 +107,7 @@ describe('the skidpad', () => {
       const { result } = skidpad(name);
       const chassis = name === 'rwd' ? rwd : hotHatch;
       expect(result.gradient).toBeGreaterThan(0);
-      expect(result.gradient).toBeLessThan(6 * DEG);
+      expect(result.gradient).toBeLessThan(6 * RAD_PER_DEG);
       expect(result.end === 'wide' || result.end === 'spin').toBe(true);
       // The limit is below the steady estimate of the designer, which takes each axle's peak side force with nothing
       // asked of the tyres along the road: on the skidpad they also drive the car against the cornering drag.

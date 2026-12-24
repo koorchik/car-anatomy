@@ -7,9 +7,7 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { LOAD_SHARE } from '../../scene/palette.ts';
-
-const G = 9.81;
-const DEG = 180 / Math.PI;
+import { DEG_PER_RAD, G } from '../../shared/units.ts';
 
 export interface CamberSeries {
   label: string;
@@ -126,12 +124,12 @@ export class RollChart {
     if (!series.length) return;
     let lo = Infinity;
     let hi = -Infinity;
-    for (const s of series) for (const c of s.camber) (lo = Math.min(lo, c * DEG)), (hi = Math.max(hi, c * DEG));
+    for (const s of series) for (const c of s.camber) (lo = Math.min(lo, c * DEG_PER_RAD)), (hi = Math.max(hi, c * DEG_PER_RAD));
     [lo, hi] = niceRange(lo, hi, 2);
     const xMax = 1;
     const { left, top, pw, ph } = this.frame(ctx, t('Розвал зовнішнього колеса до дороги, °'), lo, hi, t('бокове прискорення, g'), 1);
     const X = (a: number): number => left + (Math.min(a / G, xMax) / xMax) * pw;
-    const Y = (v: number): number => top + ((hi - v * DEG) / (hi - lo)) * ph;
+    const Y = (v: number): number => top + ((hi - v * DEG_PER_RAD) / (hi - lo)) * ph;
     ctx.save();
     ctx.beginPath();
     ctx.rect(left, top, pw, ph);

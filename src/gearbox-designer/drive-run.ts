@@ -19,6 +19,7 @@ import type { DriveCar } from '../drivetrain/drive-car.ts';
 import { axleDraft, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts } from '../drivetrain/final-drive.ts';
 import { awdDynamicRun } from '../drivetrain/awd-runs.ts';
 import { dynamicRun, type RunOptions, type RunResult } from '../drivetrain/runs.ts';
+import { KMH_PER_MPS, RPM_PER_RAD_S } from '../shared/units.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
@@ -29,8 +30,6 @@ import { ownLine } from './line-car.ts';
 import { designBuild, designLayout } from './to-spec.ts';
 import { designDifferential, designLaunch, designVehicle, type DesignEngine } from './vehicle.ts';
 
-const RPM = 30 / Math.PI;
-const KMH = 3.6;
 /** Halfshafts of a car without its own drivetrain dynamics [estimate: the E30's 24 mm steel over 0.47 m]. @source gearboxes/unknown-driveline */
 const HALFSHAFT_ESTIMATE = { diameterMm: 24, lengthM: 0.47 };
 /** Propshaft of a layshaft design in a car whose record has none [estimate, the E30's tube; as vehicle.ts]. @source gearboxes/unknown-driveline */
@@ -161,8 +160,8 @@ export function designRun(d: GearboxDesign): DesignRun {
       const ch = veh.chassis as LongitudinalChassis;
       samples.push({
         t: veh.time,
-        kmh: ch.v * KMH,
-        rpm: veh.solver.memberSpeed(crank) * RPM,
+        kmh: ch.v * KMH_PER_MPS,
+        rpm: veh.solver.memberSpeed(crank) * RPM_PER_RAD_S,
         gear: gear + 1,
         throttle: phase === 'shift' || phase === 'close' ? 0 : 1,
       });

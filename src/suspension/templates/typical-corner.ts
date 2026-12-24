@@ -3,9 +3,10 @@
 // centre at the tyre's loaded radius, and the «comfort» damper (ζ = 0.25, OptimumG) at the corner's own ride frequency.
 // For the 3D and the model viewer until the pages give each layout its real car.
 
+import { G } from '../../shared/units.ts';
 import type { AxleSpec, CornerSpec } from '../spec.ts';
 import { Axle, newCornerSample } from '../kinematics.ts';
-import { dampingFromZeta, G } from '../forces.ts';
+import { dampingFromZeta } from '../forces.ts';
 import { TYRE_FILES, TYRE_VERTICAL } from '../../vehicle/tyre-data.ts';
 
 /** @source suspension/typical-corner */

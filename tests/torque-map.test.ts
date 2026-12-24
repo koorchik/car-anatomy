@@ -7,7 +7,6 @@ import { designFromSpec, editDesign } from '../src/designer/presets.ts';
 import { torqueMapFor } from '../src/designer/torque-map.ts';
 import {
   ATM_BAR,
-  HP_PER_KW,
   brakeTorque,
   chargeFor,
   holdCharge,
@@ -18,6 +17,7 @@ import {
   peakTorque,
   type EngineTorqueMap,
 } from '../src/engine/torque-map.ts';
+import { HP_PER_KW } from '../src/shared/units.ts';
 
 const ALL = ENGINES.flatMap((e) => pageChoices(e.id).map((c) => c.id));
 

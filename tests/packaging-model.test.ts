@@ -7,8 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { CAR_LIST } from '../src/data/cars.ts';
 import { ENGINES, engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import { MM } from '../src/scene/geometry.ts';
 import { PistonEngineModel } from '../src/scene/piston-engine.ts';
+import { M_PER_SCENE } from '../src/shared/units.ts';
 import { crankFrontZMm, engineCoreBox } from '../src/vehicle/packaging.ts';
 
 // The model only draws its glow and spark sprites on a canvas, which nothing here looks at.
@@ -19,8 +19,6 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const CORE = new Set(['crank', 'pulley', 'flywheel', 'chain', 'block', 'head', 'cover', 'coil', 'cam', 'sump']);
 /** Extrusions carry a bevel of up to 2 mm beyond their outline (geometry.ts), which the box leaves out. */
 const BEVEL_M = 0.005;
-/** Metres per scene unit (MM is scene units per millimetre). */
-const M_PER_UNIT = 1 / (MM * 1000);
 
 const ids = [...new Set([...ENGINES.map((e) => e.id), ...CAR_LIST.filter((c) => c.packaging).map((c) => c.engine)])].filter(
   (id) => !buildEngine(engineById(id)!).isRotary,
@@ -46,8 +44,8 @@ describe.each(ids)('%s', (id) => {
     expect(parts).toBeGreaterThan(5);
     const box = engineCoreBox(engine);
     const front = crankFrontZMm(engine) / 1000;
-    const lo = [drawn.min.x * M_PER_UNIT, drawn.min.y * M_PER_UNIT, drawn.min.z * M_PER_UNIT - front];
-    const hi = [drawn.max.x * M_PER_UNIT, drawn.max.y * M_PER_UNIT, drawn.max.z * M_PER_UNIT - front];
+    const lo = [drawn.min.x * M_PER_SCENE, drawn.min.y * M_PER_SCENE, drawn.min.z * M_PER_SCENE - front];
+    const hi = [drawn.max.x * M_PER_SCENE, drawn.max.y * M_PER_SCENE, drawn.max.z * M_PER_SCENE - front];
     for (let k = 0; k < 3; k++) {
       expect(lo[k]!, `min ${'xyz'[k]}`).toBeGreaterThanOrEqual(box.min[k]! - BEVEL_M);
       expect(hi[k]!, `max ${'xyz'[k]}`).toBeLessThanOrEqual(box.max[k]! + BEVEL_M);

@@ -4,6 +4,8 @@
 // carry sector ids, and pages show them through SECTOR_NAMES (src/data/vehicle-names.ts). The whole-car section
 // reuses it.
 
+import { RAD_PER_DEG } from '../shared/units.ts';
+
 export type TrackPiece =
   | {
       kind: 'straight';
@@ -60,12 +62,10 @@ export interface Track {
   closers: { a: number; b: number };
 }
 
-const DEG = Math.PI / 180;
-
 /** End point and heading of a piece started at heading h, from the origin. */
 function pieceDelta(p: TrackPiece, h: number, length: number): { dx: number; dy: number; dh: number } {
   if (p.kind === 'straight') return { dx: length * Math.cos(h), dy: length * Math.sin(h), dh: 0 };
-  const a = p.angle * DEG;
+  const a = p.angle * RAD_PER_DEG;
   const R = p.radius;
   // Chord of the arc, turned half the angle.
   const chord = 2 * R * Math.sin(Math.abs(a) / 2);
@@ -104,7 +104,7 @@ export function buildTrack(def: TrackDef, ds = 1): Track {
   const turn = def.pieces.reduce((sum, p) => sum + (p.kind === 'arc' ? p.angle : 0), 0);
   if (Math.abs(turn - 360) > 1e-9) throw new Error(`Track ${def.id} turns ${turn}°, not 360°`);
   const closers = solveClosers(def);
-  const lengths = def.pieces.map((p) => (p.kind === 'arc' ? (p.radius * Math.abs(p.angle) * DEG) : p.closer === 'a' ? closers.a : p.closer === 'b' ? closers.b : p.length));
+  const lengths = def.pieces.map((p) => (p.kind === 'arc' ? (p.radius * Math.abs(p.angle) * RAD_PER_DEG) : p.closer === 'a' ? closers.a : p.closer === 'b' ? closers.b : p.length));
   const total = lengths.reduce((a, b) => a + b, 0);
   const n = Math.round(total / ds);
   const step = total / n;

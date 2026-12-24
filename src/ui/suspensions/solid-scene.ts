@@ -11,6 +11,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { BIND_FULL_M } from '../../scene/suspension/solid-axle-model.ts';
@@ -27,7 +28,6 @@ import { SolidChart, type SolidChartSeries } from './solid-chart.ts';
 import { PAGE_COLORS } from './travel-scene.ts';
 import './solid-scene.css';
 
-const DEG = Math.PI / 180;
 /** The sliders' reach: roll, degrees; heave and bump, mm. */
 export const SOLID_ROLL_DEG: readonly [number, number] = [-6, 6];
 export const SOLID_HEAVE_MM: readonly [number, number] = [-60, 60];
@@ -97,7 +97,7 @@ const signed = (v: number, digits: number): string => {
   const r = Number(v.toFixed(digits));
   return r > 0 ? `+${fmt(r, digits)}` : r < 0 ? `−${fmt(-r, digits)}` : fmt(0, digits);
 };
-const deg = (rad: number): string => `${signed(rad / DEG, 2)}°`;
+const deg = (rad: number): string => `${signed(rad / RAD_PER_DEG, 2)}°`;
 const mm = (m: number, digits = 0): string => t('{value} мм', { value: signed(m * 1000, digits) });
 
 /** The scene's sliders under the stage. */
@@ -196,7 +196,7 @@ export function camberSweep(rig: SolidRig, indep: Axle, heaveM: number): { roll:
   const solid: number[] = [];
   const other: number[] = [];
   for (let i = 0; i < SWEEP_N; i++) {
-    const r = (SOLID_ROLL_DEG[0] + ((SOLID_ROLL_DEG[1] - SOLID_ROLL_DEG[0]) * i) / (SWEEP_N - 1)) * DEG;
+    const r = (SOLID_ROLL_DEG[0] + ((SOLID_ROLL_DEG[1] - SOLID_ROLL_DEG[0]) * i) / (SWEEP_N - 1)) * RAD_PER_DEG;
     try {
       const out = rig.solve({ rollRad: r, heaveM, bumpM: 0 });
       roll.push(r);
@@ -241,7 +241,7 @@ export class SolidScene {
     this.$ = $;
     this.host = host;
     this.chart = new SolidChart($<HTMLCanvasElement>('susp-solid-chart'));
-    $<HTMLInputElement>('susp-solid-roll').addEventListener('input', (e) => this.setInput({ rollRad: Number((e.target as HTMLInputElement).value) * DEG }));
+    $<HTMLInputElement>('susp-solid-roll').addEventListener('input', (e) => this.setInput({ rollRad: Number((e.target as HTMLInputElement).value) * RAD_PER_DEG }));
     $<HTMLInputElement>('susp-solid-heave').addEventListener('input', (e) => this.setInput({ heaveM: Number((e.target as HTMLInputElement).value) / 1000 }));
     $<HTMLInputElement>('susp-solid-bump').addEventListener('input', (e) => this.setInput({ bumpM: Number((e.target as HTMLInputElement).value) / 1000 }));
     onSegment($('susp-solid-locator'), (v) => this.setLocator(v as SolidLocator));
@@ -313,7 +313,7 @@ export class SolidScene {
     const base = this.choice ? choiceDesign(this.choice.page, this.choice.car) : null;
     this.locator = bindDemoLocator(base ? locatorOf(axleOf(base, this.end)) : BIND_DEMO.locator);
     this.upperDeg = BIND_DEMO.upperDeg;
-    this.input = { rollRad: BIND_DEMO.rollDeg * DEG, heaveM: BIND_DEMO.heaveMm / 1000, bumpM: BIND_DEMO.bumpMm / 1000 };
+    this.input = { rollRad: BIND_DEMO.rollDeg * RAD_PER_DEG, heaveM: BIND_DEMO.heaveMm / 1000, bumpM: BIND_DEMO.bumpMm / 1000 };
     this.dirty = true;
   }
 
@@ -409,10 +409,10 @@ export class SolidScene {
     const $ = this.$;
     // Sliders and their values.
     const roll = $<HTMLInputElement>('susp-solid-roll');
-    if (document.activeElement !== roll) roll.value = String(Math.round(this.input.rollRad / DEG / 0.5) * 0.5);
+    if (document.activeElement !== roll) roll.value = String(Math.round(this.input.rollRad / RAD_PER_DEG / 0.5) * 0.5);
     $<HTMLInputElement>('susp-solid-heave').value = String(Math.round(this.input.heaveM * 1000));
     $<HTMLInputElement>('susp-solid-bump').value = String(Math.round(this.input.bumpM * 1000));
-    $('susp-solid-roll-value').textContent = `${signed(this.input.rollRad / DEG, 1)}°`;
+    $('susp-solid-roll-value').textContent = `${signed(this.input.rollRad / RAD_PER_DEG, 1)}°`;
     $('susp-solid-heave-value').textContent = mm(this.input.heaveM);
     $('susp-solid-bump-value').textContent = t('{value} мм', { value: fmt(this.input.bumpM * 1000, 0) });
     // The panel.
@@ -449,7 +449,7 @@ export class SolidScene {
     const shaft = this.built ? shaftState(this.built.rig, this.built.spec) : null;
     if (shaft) {
       rows.push({ id: 'plunge', label: t('Хід піввісі в шарнірі'), value: mm(shaft.plungeM, 1) });
-      rows.push({ id: 'joints', label: t('Кути шарнірів піввісі'), value: `${fmt(shaft.innerRad / DEG, 1)}° / ${fmt(shaft.outerRad / DEG, 1)}°` });
+      rows.push({ id: 'joints', label: t('Кути шарнірів піввісі'), value: `${fmt(shaft.innerRad / RAD_PER_DEG, 1)}° / ${fmt(shaft.outerRad / RAD_PER_DEG, 1)}°` });
     }
     const html = rows.map((r) => `<div class="susp-number${r.alarm ? ' alarm' : ''}" data-row="${r.id}"><dt>${r.label}</dt><dd>${r.value}</dd></div>`).join('');
     $('susp-solid-numbers').innerHTML = html;
@@ -474,7 +474,7 @@ export class SolidScene {
       caption = t('Зв’язків рівно стільки, скільки свобод треба забрати: мосту лишаються підйом і крен, і він рухається, нічого не розтягуючи.');
     }
     $('susp-solid-caption').textContent = caption;
-    const tilt = Math.abs(out.camberRoad[0]) > 0.05 * DEG;
+    const tilt = Math.abs(out.camberRoad[0]) > 0.05 * RAD_PER_DEG;
     $('susp-solid-what').textContent = tilt
       ? t('Горб нахиляє міст з обома колесами.')
       : t('Крен не нахиляє коліс: вони стоять на мосту.');

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { DEG, cyclePhase, mod, strokeAt, type Cylinder, type Engine } from '../engine/kinematics.ts';
+import { cyclePhase, mod, strokeAt, type Cylinder, type Engine } from '../engine/kinematics.ts';
+import { RAD_PER_DEG } from '../shared/units.ts';
 import { MM, extrude, flywheelGeometry, gearShape, merge, pulleyGeometry, roundedRect, tubeAlong, zCylinder } from './geometry.ts';
 import { createMaterials, glowTexture, hotPipeMaterial, type EngineMaterials, type HotPipeUniforms } from './materials.ts';
 import { GAS, disposeTree, markDamaged, tag, type EngineModel, type FrameState, type ViewMode } from './model-types.ts';
@@ -9,7 +10,7 @@ import { panDims } from '../systems/sump.ts';
 
 /** Point on the housing's inner surface, parameter in degrees. Matches the apex path. */
 export function housingPoint(psiDeg: number, R: number, e: number): [number, number] {
-  const p = psiDeg * DEG;
+  const p = psiDeg * RAD_PER_DEG;
   return [e * Math.sin(3 * p) + R * Math.sin(p), e * Math.cos(3 * p) + R * Math.cos(p)];
 }
 
@@ -18,8 +19,8 @@ export const FLANK_BULGE = 0.165;
 
 /** Point on a rotor flank in the rotor's own frame. `face` is the flank index, t runs from apex to apex. */
 export function flankPoint(face: number, t: number, R: number): [number, number] {
-  const a0 = (face * 120) * DEG;
-  const a1 = ((face + 1) * 120) * DEG;
+  const a0 = (face * 120) * RAD_PER_DEG;
+  const a1 = ((face + 1) * 120) * RAD_PER_DEG;
   const x0 = R * Math.sin(a0);
   const y0 = R * Math.cos(a0);
   const x1 = R * Math.sin(a1);
@@ -125,7 +126,7 @@ export class RotaryEngineModel implements EngineModel {
     for (let i = 0; i < rotors; i++) {
       const phase = this.rotorPhase(i);
       // Rotor journal: offset from the shaft by the eccentricity, at its own firing phase.
-      const a = (90 - phase) * DEG;
+      const a = (90 - phase) * RAD_PER_DEG;
       lobes.push(zCylinder(this.R * 0.46, this.width * 0.92, 40, this.e * Math.sin(a), this.e * Math.cos(a), this.zOf(i, rotors)));
     }
     const shaft = tag(new THREE.Mesh(merge(lobes), m.crank), 'eccentric');
@@ -464,17 +465,17 @@ export class RotaryEngineModel implements EngineModel {
     const R = this.R;
     const ecc = this.e;
 
-    this.shaft.rotation.z = -theta * DEG;
-    for (const s of this.spinners) s.object.rotation.z = -theta * s.ratio * DEG;
+    this.shaft.rotation.z = -theta * RAD_PER_DEG;
+    for (const s of this.spinners) s.object.rotation.z = -theta * s.ratio * RAD_PER_DEG;
 
     // Rotor position: theta 0 of a rotor's own frame sits 90 degrees before TDC on the plug side.
     for (const parts of this.rotors) {
       const own = theta - parts.phase + 90;
-      const a = own * DEG;
+      const a = own * RAD_PER_DEG;
       const centreX = ecc * Math.sin(a);
       const centreY = ecc * Math.cos(a);
       parts.group.position.set(centreX, centreY, 0);
-      parts.group.rotation.z = -(own / 3) * DEG;
+      parts.group.rotation.z = -(own / 3) * RAD_PER_DEG;
     }
 
     const firing = state.running && !state.fuelCut;
@@ -488,10 +489,10 @@ export class RotaryEngineModel implements EngineModel {
       const parts = c.rotor;
       const own = theta - parts.phase + 90;
       const rotorAngle = own / 3;
-      const a = own * DEG;
+      const a = own * RAD_PER_DEG;
       const cx = ecc * Math.sin(a);
       const cy = ecc * Math.cos(a);
-      const rot = -rotorAngle * DEG;
+      const rot = -rotorAngle * RAD_PER_DEG;
       const cos = Math.cos(rot);
       const sin = Math.sin(rot);
       const start = rotorAngle + c.face * 120;

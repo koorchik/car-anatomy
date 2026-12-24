@@ -5,11 +5,11 @@
 
 import * as THREE from 'three';
 import type { AbsorberKind, DynoSpec } from '../engine/dyno-load.ts';
+import { RAD_PER_DEG } from '../shared/units.ts';
 import { glassMaterial } from './materials.ts';
 import { tag, type EngineModel, type ViewMode } from './model-types.ts';
 import { merge, zCylinder } from './geometry.ts';
 
-const DEG = Math.PI / 180;
 /** Lever arm to the load cell, scene units: 0.35 m, as the readout uses. */
 const ARM = 3.5;
 /** Stator tilt at full absorber torque, exaggerated so it can be seen. */
@@ -191,13 +191,13 @@ export class DynoRig {
   /** Shaft and rotor at the crank's angle, the stator tilted by the absorber's torque. */
   update(theta: number, absorberShare: number): void {
     if (!this.model || !this.group.visible) return;
-    this.spinning.rotation.z = -theta * DEG;
-    this.engineSide.rotation.z = -theta * DEG;
+    this.spinning.rotation.z = -theta * RAD_PER_DEG;
+    this.engineSide.rotation.z = -theta * RAD_PER_DEG;
     const g = this.model.group;
     this.engineSide.position.set(this.axis.x + g.position.x, this.axis.y + g.position.y, g.position.z);
     this.engineSide.rotation.x = g.rotation.x;
     this.engineSide.rotation.y = g.rotation.y;
-    this.stator.rotation.z = -Math.min(1, Math.max(0, absorberShare)) * TILT_DEG * DEG;
+    this.stator.rotation.z = -Math.min(1, Math.max(0, absorberShare)) * TILT_DEG * RAD_PER_DEG;
   }
 
   get attached(): boolean {

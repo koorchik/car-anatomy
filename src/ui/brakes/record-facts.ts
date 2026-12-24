@@ -5,6 +5,7 @@
 import type { BrakeSpec, Calliper, DiscBrake, WheelBrake } from '../../brakes/spec.ts';
 import { isUnverified, type BrakeOption, type BrakeRecord, type MeasuredStop } from '../../brakes/record.ts';
 import { plural, t } from '../../i18n/t.ts';
+import { KMH_PER_MPH } from '../../shared/units.ts';
 import { esc, num } from './words.ts';
 
 export type FactRow = readonly [name: string, value: string];
@@ -91,11 +92,9 @@ function optionSizes({ spec }: BrakeOption): string {
   return t('{front} спереду, {rear} ззаду', { front: discSize(front), rear: discSize(rear) });
 }
 
-const MPH = 1.609344;
-
 function stopRow(stop: MeasuredStop): FactRow {
   // A round number of miles an hour is said in both.
-  const mph = stop.fromKmh / MPH;
+  const mph = stop.fromKmh / KMH_PER_MPH;
   const speeds = Number.isInteger(stop.fromKmh) ? t('{from}–{to} км/год', { from: num(stop.fromKmh), to: num(stop.toKmh) }) : t('{from}–{to} км/год (від {mph} миль/год)', { from: num(stop.fromKmh), to: num(stop.toKmh), mph: num(mph) });
   const which = stop.stop && { cold: t('холодні гальма'), warm: t('теплі гальма'), mean: t('середнє з кількох') }[stop.stop];
   const metres = t('{n} м', { n: num(stop.metres, 1) });

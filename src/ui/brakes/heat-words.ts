@@ -7,8 +7,8 @@ import { HEAT_STRIDE, heatCarChannel, heatWheelChannel, PHASES, type HeatMoment,
 import type { BrakePageId } from '../../data/brake-links.ts';
 import { plural, t } from '../../i18n/t.ts';
 import type { HeatWay } from '../../scene/brakes/heat-legend.ts';
+import { G } from '../../shared/units.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
-import { G } from '../../vehicle/constants.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
 import type { HeatFailure } from './heat-failure.ts';
 import { fastLaps, lapTime, lostSeconds } from './heat-laps.ts';

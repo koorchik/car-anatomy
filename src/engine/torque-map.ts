@@ -3,6 +3,9 @@
 
 import type { RippleTable } from './torque-ripple.ts';
 
+// Until src/drive-layout takes it from units.ts itself (stage A6).
+export { HP_PER_KW } from '../shared/units.ts';
+
 /** The same fields as PublishedFigures in the designer, repeated so the worklet never imports it. */
 export interface PublishedFiguresLike {
   powerHp: number;
@@ -59,8 +62,6 @@ export interface EngineTorqueMap {
 
 /** Atmospheric pressure in bar, as the performance model takes it. @source combustion/standard-atmosphere */
 export const ATM_BAR = 1.013;
-/** One metric horsepower is 735.49875 W. @source engines/units */
-export const HP_PER_KW = 1.35962;
 /** Turbo coming down when the throttle shuts: the wastegate or the dump valve, s. @source engines/spool */
 const SPOOL_DOWN_S = 0.3;
 /** Compressor exponent (gamma - 1) / gamma for air. @source engines/gas-at-room */

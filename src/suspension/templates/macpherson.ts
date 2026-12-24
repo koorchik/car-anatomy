@@ -31,10 +31,11 @@
 // corner gives the toe-in, but out of line with the knuckle's arc: three times the toe curve's bend. Porsche publishes
 // no hardpoints for its rear axle, so this is typical geometry, as the front is for any car but JTEKT's.
 
+import { G } from '../../shared/units.ts';
 import type { AxleSpec, CornerSpec, KnuckleKind, SplitKnuckle, StrutDamper, Vec3 } from '../spec.ts';
 import { add, cross, dist, dot, scale, sub, unit } from '../vec.ts';
 import { TYRE_VERTICAL, TYRE_FILES } from '../../vehicle/tyre-data.ts';
-import { dampingFromZeta, G } from '../forces.ts';
+import { dampingFromZeta } from '../forces.ts';
 import { CornerSolver } from '../solve.ts';
 
 type Mm = readonly [number, number, number];

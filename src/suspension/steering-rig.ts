@@ -16,8 +16,8 @@
 // road wheels to the right with positive scrub (where the car already goes) and to the left with negative scrub, against
 // the yaw: the steering wheel pulls toward that side.
 
+import { G } from '../shared/units.ts';
 import type { ChassisSpec } from './spec.ts';
-import { G } from './forces.ts';
 import { evaluateSteering, ICE_MU, kinematicsOf, type Kinematics, type SteeringPerformance } from './evaluate-steering.ts';
 import { ackermannInner, GEAR_EFFICIENCY, gearOutput, linkTravel, SteeredBeam, type CornerSteering, type SteerSample } from './steering.ts';
 import { driverTorque, manualTorque, splitMuSteer, tyreAligning } from './steering-forces.ts';

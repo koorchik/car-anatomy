@@ -39,6 +39,7 @@ import {
 } from '../src/gearbox-designer/strength.ts';
 import { designClutches, designDifferential } from '../src/gearbox-designer/vehicle.ts';
 import { staticCapacity } from '../src/drivetrain/elements.ts';
+import { DEG_PER_RAD } from '../src/shared/units.ts';
 
 const seeded = (seed: number) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -241,7 +242,6 @@ describe('2. ratios from the teeth', () => {
     // β = acos(m·Z/2a) within ±8° of the nominal helix; a spur pair's sum is closed by a shift sum S of at most ±1. A pair
     // is cut without undercut when its shift sum reaches the two gears' limits.
     let checked = 0;
-    const DEG = 180 / Math.PI;
     for (const d of designs) {
       const { teeth } = designBuild(d);
       const a = d.centreMm;
@@ -261,7 +261,7 @@ describe('2. ratios from the teeth', () => {
         } else {
           for (let sum = 24; sum <= 240; sum++) {
             const c = (m * sum) / (2 * a);
-            const helix = Math.acos(c) * DEG;
+            const helix = Math.acos(c) * DEG_PER_RAD;
             if (c <= 1 && helix >= Math.max(0, d.helix - 8) && helix <= Math.min(40, d.helix + 8)) sums.push({ sum, shiftSum: 0, helix });
           }
         }

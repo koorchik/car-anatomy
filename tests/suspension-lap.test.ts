@@ -16,12 +16,11 @@ import {
 import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
 import { settle } from '../src/suspension/statics.ts';
 import { typicalChassis, type TypicalCar } from '../src/suspension/templates/typical-chassis.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { CANONICAL_LAP_LEVEL, newLapSample, sampleLap, simulateLap, timeAtDistance, type LapTrace } from '../src/vehicle/lap.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { buildTrack, TEST_CIRCUIT, type TrackDef } from '../src/vehicle/track.ts';
 import { lateralPeakN } from '../src/vehicle/tyre.ts';
-import { Metres } from '../src/shared/units.ts';
+import { G, Metres } from '../src/shared/units.ts';
 import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const recordOf = (c: SumpCar) => {
