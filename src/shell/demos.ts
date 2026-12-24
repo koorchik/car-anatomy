@@ -9,7 +9,7 @@
 
 import { plural, t } from '../i18n/t.ts';
 import type { Router } from './router.ts';
-import type { Route } from './routes.ts';
+import type { Route, QueryText, QueryPatch } from './routes.ts';
 import type { DemoEntry, DemoStep, DemosControl } from './section.ts';
 import type { PageAction } from './title-block.ts';
 
@@ -46,7 +46,7 @@ export function demoMenuLabel(count: number): string {
 }
 
 /** The address's query with a demonstration open, or with none; the page's other keys (?m=, car=) stay. */
-export function demoQuery(query: Readonly<Record<string, string>>, id: string | null): Record<string, string | null> {
+export function demoQuery(query: QueryText, id: string | null): QueryPatch {
   return { ...query, demo: id };
 }
 

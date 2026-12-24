@@ -18,10 +18,10 @@ import { t } from '../../i18n/t.ts';
 import { leftLabel } from '../../shell/panels.ts';
 import { phoneLayout } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import { formatRoute, parseRoute } from '../../shell/routes.ts';
+import { addressOf, parseRoute, sectionQuery } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
 import { shoeOf, type Shoe } from '../../tyres/shoes.ts';
-import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { shoeName, shoeNote, tyresHref } from '../widgets/shoe.ts';
@@ -149,9 +149,8 @@ export class DrivetrainsSection implements Section {
     const arriving = !this.present;
     if (arriving) this.takePlaces();
     const car = compareCarOf(route.query);
-    const asked = route.query.g as RoadSurfaceId | undefined;
-    const surface = asked !== undefined && ROAD_SURFACE_IDS.includes(asked) ? asked : 'dry';
-    const tyre = shoeOf(route.query.t);
+    const { g: surface = 'dry', t } = sectionQuery('drivetrains', route.query);
+    const tyre = shoeOf(t);
     if (car !== this.shownCar) {
       this.shownCar = car;
       this.change = { ...(surface === 'dry' ? {} : { surface }), ...(tyre === 'weather' ? {} : { tyre }) };
@@ -562,11 +561,11 @@ export class DrivetrainsSection implements Section {
 
   /** ← → go through the cars raced here, on the same road and tyres; the catalogue's own items lead to the layouts' pages. */
   private walk(): NonNullable<TitleState['walk']> {
-    const { g, t: tyre } = this.ctx.router.current.query;
+    const { g, t: tyre } = sectionQuery('drivetrains', this.ctx.router.current.query);
     const at = COMPARE_CARS.indexOf(this.carId);
     const link = (step: number) => {
       const car = COMPARE_CARS[(at + step + COMPARE_CARS.length) % COMPARE_CARS.length]!;
-      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}), ...(tyre ? { t: tyre } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id), short: layoutShort(layoutOfCar(car)!.id) };
+      return { href: addressOf({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}), ...(tyre ? { t: tyre } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id), short: layoutShort(layoutOfCar(car)!.id) };
     };
     return { prev: link(-1), next: link(1) };
   }

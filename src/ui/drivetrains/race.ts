@@ -10,12 +10,13 @@ import { clampSetup, launchCarOf, ownLane, type LaunchSetup } from '../../drive-
 import type { CarBody } from '../../vehicle/car.ts';
 import type { BodyCarId } from '../../data/ids.ts';
 import { oneOf } from '../../shared/parse.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 /** The car the page opens on: its rear drive and the ideal split differ the most of the cars with a run of their own. */
 export const DEFAULT_COMPARE_CAR: LayoutCarId = 'porsche-718-cayman-gt4';
 
 /** The car an address asks for: its own key, then the car the visitor came from, else the page's own. */
-export function compareCarOf(query: Readonly<Record<string, string>>): LayoutCarId {
+export function compareCarOf(query: QueryText): LayoutCarId {
   return oneOf(COMPARE_CARS, query.c) ?? oneOf(COMPARE_CARS, query.car) ?? DEFAULT_COMPARE_CAR;
 }
 

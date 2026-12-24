@@ -19,8 +19,10 @@ import { brakesOf } from '../../data/brake-records.ts';
 import { PA_PER_BAR } from '../../brakes/units.ts';
 import { readChanges, writeB } from './changes.ts';
 import type { BodyCarId } from '../../data/ids.ts';
+import type { QueryText } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
-export type Query = Readonly<Record<string, string>>;
+export type Query = QueryText;
 export type BrakesPatch = Partial<BrakeDesign>;
 
 const bases = new Map<string, BrakeDesign>();
@@ -96,7 +98,7 @@ export function aQuery(query: Query): Query | null {
   if (!rememberedIn(query).compared) return null;
   const { t, ...car } = readChanges(query.b).a as Record<string, unknown>;
   const none = Object.fromEntries(['brakes', 'a', 'compare', ...CAR_FIELDS].map((key) => [key, undefined]));
-  const b = writeB(query.b, { ...none, ...Object.fromEntries(Object.entries(car).filter(([key]) => key === 'brakes' || (CAR_FIELDS as readonly string[]).includes(key))) });
+  const b = writeB(query.b, { ...none, ...Object.fromEntries(Object.entries(car).filter(([key]) => key === 'brakes' || oneOf(CAR_FIELDS, key) !== null)) });
   const { b: _b, t: _t, ...rest } = query;
   return { ...rest, ...(b ? { b } : {}), ...(typeof t === 'string' ? { t } : {}) };
 }

@@ -33,6 +33,7 @@ import { drawSlope, servoSlopeHtml } from './servo-slope.ts';
 import { brakesFromQuery, pageBase } from './page-brakes.ts';
 import { num } from './words.ts';
 import './servo.css';
+import type { QueryText } from '../../shell/routes.ts';
 
 /** The car whose front disc stands in for the drum: the only one-piece iron disc with a floating calliper among the pages. */
 const DISC_CAR = 'bmw-m3-e30';
@@ -145,7 +146,7 @@ export class ServoScene implements SceneBody {
     host.el('brk-s-grab').addEventListener('click', () => this.edit({ grab: !this.setup.grab }));
   }
 
-  enter(query: Readonly<Record<string, string>>): void {
+  enter(query: QueryText): void {
     const { host } = this;
     const { car } = host;
     this.made = servoRig(pageBase(car.id), brakesOf(DISC_CAR)!.spec);
@@ -161,7 +162,7 @@ export class ServoScene implements SceneBody {
     this.open(query);
   }
 
-  open(query: Readonly<Record<string, string>>): void {
+  open(query: QueryText): void {
     this.setup = servoFromQuery(query, this.factory);
     this.rig = servoRig(this.setup.brakes, brakesOf(DISC_CAR)!.spec);
     this.apply();

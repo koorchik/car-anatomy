@@ -2,7 +2,7 @@
 // the router.
 
 import type { LayerId } from '../../scene/systems/styles.ts';
-import { formatRoute, type Route } from '../../shell/routes.ts';
+import { addressOf, type Route, type QueryTo, sectionQuery } from '../../shell/routes.ts';
 import { codeObject } from '../../shared/base64url.ts';
 
 export type EnginesPage = 'catalogue' | 'designer' | 'sump' | 'cylinder';
@@ -41,14 +41,15 @@ export function routeForces(route: Route): boolean | null {
 }
 
 /** The keys that say what the catalogue and the designer show on top of the engine: the dyno, the layers, the forces. */
-export function featureQuery(dyno: boolean, layers: readonly LayerId[], forces = false): { m: string | null; l: string | null } {
+export function featureQuery(dyno: boolean, layers: readonly LayerId[], forces = false): Pick<QueryTo<'engines'>, 'm' | 'l'> {
   const shown = [...LAYER_IDS.filter((id) => layers.includes(id)), ...(forces ? [FORCES] : [])];
   return { m: dyno ? 'dyno' : null, l: shown.length ? shown.join(',') : null };
 }
 
 /** Those keys of a route as they stand, for a page that rewrites its own address and keeps them (the designer). */
-export function keptFeatures(route: Route): { m: string | null; l: string | null } {
-  return { m: route.query.m ?? null, l: route.query.l ?? null };
+export function keptFeatures(route: Route): Pick<QueryTo<'engines'>, 'm' | 'l'> {
+  const { m = null, l = null } = sectionQuery('engines', route.query);
+  return { m, l };
 }
 
 /** The engine a catalogue address asks for, `page` or `page/variant`. Undefined leaves the choice to the page. */
@@ -67,7 +68,7 @@ function engineOfRoute(route: Route): string | null {
   return path.length ? path.slice(0, 2).join('/') : null;
 }
 
-const engineHash = (page: EnginesPage, path: string): string => formatRoute({ section: 'engines', page, path: path.split('/'), query: {} });
+const engineHash = (page: EnginesPage, path: string): string => addressOf({ section: 'engines', page, path: path.split('/'), query: {} });
 
 /** Where the menu's tabs lead from an engine's page: the same engine on the section's other pages (MenuPage.at). */
 export function engineCatalogueAt(route: Route): string | null {

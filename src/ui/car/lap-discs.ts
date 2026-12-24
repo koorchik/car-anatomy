@@ -84,7 +84,7 @@ export function discAt(curve: Float32Array, { everyM }: Pick<LapDiscs, 'everyM'>
 }
 
 /** The scene 'Heat' of the car's brakes at the same metre of the same hot lap on the same tyres; null for a car without a record. */
-export function heatLapTarget(car: CarId, s: Metres, tyre: TyreId): RouteTarget | null {
+export function heatLapTarget(car: CarId, s: Metres, tyre: TyreId): RouteTarget<'brakes'> | null {
   const page = BRAKE_PAGE_OF_CAR[car];
   if (!page) return null;
   const laps: Partial<HeatSetup> = { run: 'laps', laps: HOT_LAP, pace: 1 };

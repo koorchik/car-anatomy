@@ -16,6 +16,7 @@ import { readChanges, writeChanges } from './changes.ts';
 import { BOOT_KG } from './setup.ts';
 import { tyresOf } from './tyre-list.ts';
 import type { BodyCarId } from '../../data/ids.ts';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
 
 export const HEAT_RUNS = ['stops', 'descent', 'laps'] as const;
 export type HeatRunKind = (typeof HEAT_RUNS)[number];
@@ -109,7 +110,8 @@ export function clampHeat(asked: Readonly<Record<string, unknown>>, page: HeatPa
   const out = { ...factoryHeat(page), brakes: brakesOn(page.car, asked.brakes) };
   const has = heatControls(page);
   const one = <K extends keyof HeatSetup>(key: K, list: ReadonlyArray<HeatSetup[K]>): void => {
-    if (has.has(key) && list.includes(asked[key] as HeatSetup[K])) out[key] = asked[key] as HeatSetup[K];
+    const value = list.find((v) => v === asked[key]);
+    if (has.has(key) && value !== undefined) out[key] = value;
   };
   for (const key of Object.keys(HEAT_RANGES) as HeatNumber[]) {
     const value = asked[key];
@@ -128,10 +130,10 @@ export function clampHeat(asked: Readonly<Record<string, unknown>>, page: HeatPa
 
 const CODED = ['bootKg', 'runoutMm', 'depositMm', 'axle', 'run', 'grade', 'speedKmh', 'gear', 'laps', 'pace', 'cool'] as const satisfies ReadonlyArray<keyof HeatSetup>;
 
-export const heatFromQuery = (query: Readonly<Record<string, string>>, page: HeatPage): HeatSetup => clampHeat({ ...readChanges(query.b), tyre: query.t }, page);
+export const heatFromQuery = (query: QueryText, page: HeatPage): HeatSetup => clampHeat({ ...readChanges(query.b), tyre: query.t }, page);
 
 /** The keys of the address for a setup: the other scenes' fields of `b` stay, and what is as made is left out. */
-export function heatQuery(setup: HeatSetup, page: HeatPage, before: string | undefined): Record<'b' | 't', string | null> {
+export function heatQuery(setup: HeatSetup, page: HeatPage, before: string | undefined): Pick<QueryTo<'brakes'>, 'b' | 't'> {
   const factory = factoryHeat(page);
   return { b: writeChanges(before, setup, factory, CODED), t: setup.tyre === factory.tyre ? null : setup.tyre };
 }

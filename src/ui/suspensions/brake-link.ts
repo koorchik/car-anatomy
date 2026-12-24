@@ -5,7 +5,7 @@
 
 import { brakeSceneFor, LINKED_SCENE_PAGES, OPEN_BRAKE_PAGES, type BrakePageId } from '../../data/brake-links.ts';
 import { t } from '../../i18n/t.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import { BRAKE_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
 import { isBodyCarId } from '../../data/ids.ts';
 import type { SuspensionCarId } from '../../data/suspension-links.ts';
@@ -24,7 +24,7 @@ export function brakeLink(scene: keyof typeof LABEL, car: SuspensionCarId | null
   const own = isBodyCarId(car) ? BRAKE_PAGE_OF_CAR[car] : undefined;
   const has: readonly BrakePageId[] = LINKED_SCENE_PAGES[brakes];
   const page = OPEN_BRAKE_PAGES.find((p) => p === own && has.includes(p)) ?? TYPICAL_PAGE;
-  return { href: formatRoute({ section: 'brakes', page: 'catalogue', path: [page], query: { s: brakes } }), label: LABEL[scene]() };
+  return { href: addressOf({ section: 'brakes', page: 'catalogue', path: [page], query: { s: brakes } }), label: LABEL[scene]() };
 }
 
 /** Its place in a scene's panel, filled by showBrakeLink. */

@@ -12,7 +12,7 @@ import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { AWD_RIG_RPM, AwdRig, type AwdReadings } from '../../../drivetrain/awd-rig.ts';
 import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
-import { formatRoute } from '../../../shell/routes.ts';
+import { addressOf } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import type { Shoe } from '../../../tyres/shoes.ts';
 import { G } from '../../../vehicle/constants.ts';
@@ -27,7 +27,7 @@ import { voiceColumn } from './voice.ts';
 
 const RAD = Math.PI / 30;
 /** The page that opens a differential itself: these scenes only remind of what follows from it. */
-const DIFFERENTIAL = formatRoute({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} });
+const DIFFERENTIAL = addressOf({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} });
 /** The longest stretch of the car's time one frame steps, s: a slow machine then plays the step slower and stays usable. */
 const MAX_STEP_S = 1 / 15;
 

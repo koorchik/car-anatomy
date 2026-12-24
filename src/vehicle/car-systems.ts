@@ -19,6 +19,7 @@
 import type { CarRecord } from './car.ts';
 import type { BodyCarId } from '../data/ids.ts';
 import { keysOf } from '../shared/keys.ts';
+import { oneOf } from '../shared/parse.ts';
 
 /** What of a car's record says where its systems lead: enough for the menu, which has no records (overview-cars.ts). */
 export type CarLink = Pick<CarRecord, 'id' | 'engine' | 'gearbox' | 'suspension' | 'drive'> & { tyre: Pick<CarRecord['tyre'], 'id'> };
@@ -116,14 +117,23 @@ export const CAR_SYSTEMS: readonly CarSystem[] = [
   'body',
 ];
 
-export const isCarSystem = (value: string | undefined | null): value is CarSystem => !!value && (CAR_SYSTEMS as readonly string[]).includes(value);
+export const isCarSystem = (value: string | undefined | null): value is CarSystem => !!value && oneOf(CAR_SYSTEMS, value) !== null;
 
 /** A route as the router takes it (router.ts RouteTarget), without importing the shell. */
-export interface SystemTarget {
-  section: 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'tyres' | 'brakes';
+export type SystemTarget =
+  | Target<'engines', { l?: Layer }>
+  | Target<'gearboxes'>
+  | Target<'drivetrains'>
+  | Target<'brakes'>
+  | Target<'suspensions', { s?: typeof STEERING_SCENE; axle?: 'front' | 'rear' }>
+  | Target<'tyres', { s: 'patch'; c: BodyCarId }>;
+/** The keys some section's address takes beside the car, which the others do without. */
+type OwnKey = 'l' | 's' | 'axle' | 'c';
+interface Target<S extends string, Own = unknown> {
+  section: S;
   page: string;
   path: string[];
-  query: Record<string, string>;
+  query: { car: BodyCarId } & Own & { [K in Exclude<OwnKey, keyof Own>]?: undefined };
 }
 
 /**
@@ -134,7 +144,8 @@ export interface SystemTarget {
 export type PageShown = (section: 'gearboxes' | 'drivetrains' | 'suspensions' | 'tyres' | 'brakes', page: string, car?: BodyCarId) => boolean;
 
 /** The engines' systems layer each system of the engine bay opens (`l=`). */
-const LAYER: Partial<Record<CarSystem, string>> = { cooling: 'coolant', fuel: 'fuel', air: 'air' };
+type Layer = 'coolant' | 'fuel' | 'air';
+const LAYER = { cooling: 'coolant', fuel: 'fuel', air: 'air' } as const satisfies Partial<Record<CarSystem, Layer>>;
 
 /**
  * The scene of the front suspension's page the steering opens (`s=`, src/ui/suspensions/scenes.ts, stage P13). A page
@@ -161,7 +172,7 @@ export function drillTarget(car: CarLink, system: CarSystem, shown: PageShown): 
     // The page with this car when it lists the car, else the layout's own page; `car=` keeps the way back either way.
     const listed = shown('suspensions', page, car.id);
     // A car with the page's layout at both ends has both axles on it (the Cayman's struts): the address says which.
-    const axle: Record<string, string> = listed && bothAxlesOn(car, page) ? { axle: end } : {};
+    const axle = listed && bothAxlesOn(car, page) ? { axle: end } : {};
     return { section: 'suspensions', page: 'catalogue', path: listed ? [page, car.id] : [page], query: { ...(scene ? { s: scene } : {}), ...axle, ...query } };
   };
   const gearbox = (): SystemTarget | null => {
@@ -183,7 +194,7 @@ export function drillTarget(car: CarLink, system: CarSystem, shown: PageShown): 
     case 'cooling':
     case 'fuel':
     case 'air':
-      return { section: 'engines', page: 'catalogue', path: engine, query: { l: LAYER[system]!, ...query } };
+      return { section: 'engines', page: 'catalogue', path: engine, query: { l: LAYER[system], ...query } };
     case 'gearbox':
       return gearbox() ?? layout();
     case 'final-drive':
@@ -213,7 +224,7 @@ export interface RouteLike {
   section: string;
   page: string;
   path: readonly string[];
-  query: Readonly<Record<string, string>>;
+  query: { readonly [K in OwnKey | 'car']?: string };
 }
 
 /** The engines' layer of a route, when exactly one is on: the system of the bay it belongs to. */

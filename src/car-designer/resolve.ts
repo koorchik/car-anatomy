@@ -31,7 +31,7 @@ import { effectiveOilL, effectiveSump } from '../designer/lubrication.ts';
 import { designFromSpec } from '../designer/from-spec.ts';
 import { SUMP_KINDS, type SumpKind } from '../engine/systems-spec.ts';
 import { resolveGearboxDesign } from '../gearbox-designer/constraints.ts';
-import { DIFF_CHOICES, type DiffChoice, type GearboxDesign, type GearboxType } from '../gearbox-designer/design.ts';
+import { DIFF_CHOICES, type GearboxDesign, type GearboxType } from '../gearbox-designer/design.ts';
 import { catalogueEntry } from '../suspension-designer/catalogue.ts';
 import { resolveChassis } from '../suspension-designer/constraints.ts';
 import { isFactory as isOwnDriveline, resolveDriveline as resolveDrivelineDesign } from '../drive-layout/designer/constraints.ts';
@@ -47,6 +47,7 @@ import { gearboxBase, ownDiff } from './own.ts';
 import { catalogueEngine, catalogueGearbox, catalogueSuspension } from './recognise.ts';
 import { diameterBound, drivenTyreSize, resolveTyre, tyresOnAxles, validSize, type DiameterBound } from './tyres.ts';
 import type { BodyCarId, GearboxId } from '../data/ids.ts';
+import { oneOf } from '../shared/parse.ts';
 
 export { donorGearboxType, drivenTyreSize, validSize };
 
@@ -171,7 +172,7 @@ function resolveLubrication(raw: unknown, engine: BuildEngine, notes: ResolveNot
     return null;
   }
   const sumpRaw = own(raw, 'sump');
-  const sump: SumpKind = SUMP_KINDS.includes(sumpRaw as SumpKind) ? (sumpRaw as SumpKind) : effectiveSump(design);
+  const sump: SumpKind = oneOf(SUMP_KINDS, sumpRaw) ?? effectiveSump(design);
   const withSump: Design = { ...design, sump, oilL: null };
   const range = paramRange(withSump, 'oilL');
   const oilRaw = own(raw, 'oilL');
@@ -243,7 +244,7 @@ export function resolveBuildWithNotes(input: unknown): { build: CarBuild; notes:
   const fd = own(raw, 'finalDrive');
   let finalDrive = finite(fd) ? round(clamp(fd, FINAL_DRIVE.min, FINAL_DRIVE.max), 0.01) : null;
   const diff = own(raw, 'differential');
-  let differential = DIFF_CHOICES.includes(diff as DiffChoice) ? (diff as DiffChoice) : null;
+  let differential = oneOf(DIFF_CHOICES, diff);
   const box = (g: BuildGearbox | null) => ({ donor: car!.id, gearbox: g, driveline });
   if (gearbox && 'design' in gearbox) {
     const known = catalogueGearbox(gearbox.design, car, gearboxChoices(car), (id) => ownDiff(box({ catalogue: id })));

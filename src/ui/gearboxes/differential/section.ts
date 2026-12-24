@@ -45,6 +45,7 @@ import '../../engines/engines.css';
 import '../gearboxes.css';
 import './differential.css';
 import { pageLookup, type PageLookup } from '../page-scope.ts';
+import { sectionQuery } from '../../../shell/routes.ts';
 
 const CAR_ID = DIFFERENTIAL_PAGE_CAR;
 const BOTH_PANELS = 1200;
@@ -162,8 +163,9 @@ export class DifferentialSection implements Section {
       this.away = false;
       this.present();
     }
-    const demo = route.query.demo === 'diff' || route.query.demo === 'cardan' ? (route.query.demo as DemoId) : null;
-    const scene: Scene = route.query.v === 'cardan' ? 'bench' : 'axle';
+    const query = sectionQuery('gearboxes', route.query);
+    const demo = query.demo === 'diff' || query.demo === 'cardan' ? query.demo : null;
+    const scene: Scene = query.v === 'cardan' ? 'bench' : 'axle';
     // The shell's card opens and closes the demonstration the address names (demo-card.ts); an address without it
     // closes it here first, so that the scene it names comes now.
     if (!demo) this.closeDemo(false);
@@ -441,7 +443,7 @@ export class DifferentialSection implements Section {
   private startDemo(id: DemoId): void {
     this.demo = { id, steps: this.demoSteps(id), at: 0 };
     // The address names the bench while the cardan's demonstration plays on it.
-    this.ctx.router.replace({ query: { ...this.ctx.router.current.query, v: id === 'cardan' ? 'cardan' : null } });
+    this.ctx.router.amend('gearboxes', { v: id === 'cardan' ? 'cardan' : null });
     // The figures are half of the demonstration and the axle the other half.
     if (!phoneLayout()) {
       const { panels } = this.ctx;
@@ -462,7 +464,7 @@ export class DifferentialSection implements Section {
     this.result = null;
     if (!this.away) {
       // Closed, a demonstration leaves the scene it showed, and the address says which (the tabs' links compare with it).
-      if (write) this.ctx.router.replace({ query: { ...this.ctx.router.current.query, v: this.scene === 'bench' ? 'cardan' : null } });
+      if (write) this.ctx.router.amend('gearboxes', { v: this.scene === 'bench' ? 'cardan' : null });
       this.ctx.panels.relayout();
     }
     // The wheel-in-the-air step's example preload belongs to the demonstration: the visitor's plate pack is the car's own.

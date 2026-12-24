@@ -14,6 +14,8 @@ import { readChanges, writeChanges } from './changes.ts';
 import { brakesOn, editOnPage, pageBase } from './page-brakes.ts';
 import { tyresOf } from './tyre-list.ts';
 import type { BodyCarId } from '../../data/ids.ts';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export const ESP_EVENTS = ['dwell', 'moose', 'gas'] as const;
 export type EspEvent = (typeof ESP_EVENTS)[number];
@@ -70,7 +72,7 @@ export const espFactory = (page: BrakePageId, car: BodyCarId, tyre: TyreId): Esp
 /** A setup from anywhere, a link included, with only what the scene can show. A road left out is the event's own. */
 export function clampEsp(asked: Readonly<Record<string, unknown>>, factory: EspSetup): EspSetup {
   const { car } = factory.brakes;
-  const one = <T>(list: readonly T[], value: unknown, or: T): T => (list.includes(value as T) ? (value as T) : or);
+  const one = <T extends string | number>(list: readonly T[], value: unknown, or: T): T => (oneOf(list, value) ?? or);
   const number = (key: EspNumber): number => {
     const { min, max, step } = ESP_RANGES[key];
     const value = asked[key];
@@ -96,13 +98,13 @@ export function clampEsp(asked: Readonly<Record<string, unknown>>, factory: EspS
 export const editEsp = (setup: EspSetup, change: Partial<EspSetup>, factory: EspSetup): EspSetup =>
   clampEsp({ ...setup, ...(change.espEvent || change.gasPlace ? { surface: undefined } : {}), ...change }, factory);
 
-export const espFromQuery = (query: Readonly<Record<string, string>>, factory: EspSetup): EspSetup =>
+export const espFromQuery = (query: QueryText, factory: EspSetup): EspSetup =>
   clampEsp({ ...readChanges(query.b), tyre: query.t, surface: query.g }, factory);
 
 const FIELDS = ['espEvent', 'espLate', 'dwellKmh', 'steerDeg', 'mooseKmh', 'gasPlace'] as const;
 
 /** The keys of the address: null for what is as the event opens. `b` is the address's now. */
-export function espQuery(setup: EspSetup, factory: EspSetup, b?: string): Record<'b' | 't' | 'g', string | null> {
+export function espQuery(setup: EspSetup, factory: EspSetup, b?: string): Pick<QueryTo<'brakes'>, 'b' | 't' | 'g'> {
   return {
     b: writeChanges(b, setup, factory, FIELDS),
     t: setup.tyre === factory.tyre ? null : setup.tyre,

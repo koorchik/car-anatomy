@@ -15,15 +15,16 @@ import { carOn, roadOf } from './lanes.ts';
 import { allowed, DEFAULT_STATE, queryOf, stateOf, type CompareState } from './state.ts';
 import { DEFAULT_SETTINGS, ROLLS, TREAD, type TyreSettings } from './state-code.ts';
 import { floatTests, type FloatTest } from './water-chart.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 /** The scene opens on the water of the tests. */
 export const WATER_OPENS: TyreSettings = { ...DEFAULT_SETTINGS, water: PUDDLE };
 
 /** The wheel of an address: a front wheel of one type on a wet road, whatever the road the link was made on. */
-export const waterStateOf = (type: TyreId, query: Readonly<Record<string, string>>): CompareState =>
+export const waterStateOf = (type: TyreId, query: QueryText): CompareState =>
   allowed({ ...stateOf({ ...query, g: 'wet' }, WATER_OPENS), types: [type], surface: 'wet', differ: DEFAULT_STATE.differ, axle: 0 });
 
-export const waterQueryOf = (state: CompareState, now: Readonly<Record<string, string>> = {}): ReturnType<typeof queryOf> => queryOf(state, now, WATER_OPENS);
+export const waterQueryOf = (state: CompareState, now: QueryText = {}): ReturnType<typeof queryOf> => queryOf(state, now, WATER_OPENS);
 
 export interface WaterReading {
   readonly type: TyreId;

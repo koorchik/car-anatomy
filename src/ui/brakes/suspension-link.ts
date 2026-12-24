@@ -5,7 +5,7 @@
 import { SUSPENSION_SCENE_OF, type LinkedBrakeScene } from '../../data/brake-links.ts';
 import { suspensionCarLink, SUSPENSION_CAR_LINKS } from '../../data/suspension-links.ts';
 import { t } from '../../i18n/t.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import type { BodyCarId } from '../../data/ids.ts';
 
 /** The page for a car the suspensions do not have: its typical car has every scene. */
@@ -22,7 +22,7 @@ export function suspensionLink(scene: string, car: BodyCarId): { href: string; l
   // A car on two pages is asked for on the one with its front axle, or on the typical page if that one has it.
   const own = suspensionCarLink(TYPICAL_PAGE, car) ?? SUSPENSION_CAR_LINKS.find((l) => l.car === car);
   return {
-    href: formatRoute({ section: 'suspensions', page: 'catalogue', path: own ? [own.page, own.car] : [TYPICAL_PAGE], query: { s: SUSPENSION_SCENE_OF[id] } }),
+    href: addressOf({ section: 'suspensions', page: 'catalogue', path: own ? [own.page, own.car] : [TYPICAL_PAGE], query: { s: SUSPENSION_SCENE_OF[id] } }),
     label: LABEL[id](),
   };
 }

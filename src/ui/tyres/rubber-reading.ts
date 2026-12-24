@@ -13,16 +13,17 @@ import type { TyreId } from '../../vehicle/vehicle.ts';
 import { roadTemperature } from './lanes.ts';
 import { allowed, DEFAULT_STATE, queryOf, stateOf, type CompareState } from './state.ts';
 import { RUBBER, TEMPERATURE } from './state-code.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 /** On a wet road the same rubber works under water, which is a scene of its own. */
 export const RUBBER_ROADS: readonly RubberRoad[] = ['dry', 'snow', 'ice'];
 const roadOf = (id: string | undefined): RubberRoad => RUBBER_ROADS.find((road) => road === id) ?? 'dry';
 
-export const rubberStateOf = (type: TyreId, query: Readonly<Record<string, string>>): CompareState =>
+export const rubberStateOf = (type: TyreId, query: QueryText): CompareState =>
   allowed({ ...stateOf(query), types: [type], surface: roadOf(query.g), differ: DEFAULT_STATE.differ });
 
 /** The scene opens on a dry road, so that is the one its address leaves out. */
-export const rubberQueryOf = (state: CompareState, now: Readonly<Record<string, string>> = {}): ReturnType<typeof queryOf> => ({ ...queryOf(state, now), g: state.surface === 'dry' ? undefined : state.surface });
+export const rubberQueryOf = (state: CompareState, now: QueryText = {}): ReturnType<typeof queryOf> => ({ ...queryOf(state, now), g: state.surface === 'dry' ? undefined : state.surface });
 
 /** One slide of the block: past every stone of the road once, at the speed a tread slides at in a patch of a tyre near its limit [estimate; Persson counts with 1 m/s]. */
 export const SLIDE = { speed: MetresPerS(1), way: Millimetres(ROAD_PERIOD) } as const;

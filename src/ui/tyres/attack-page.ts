@@ -24,7 +24,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import type { WalkLink } from '../../shell/title-block.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import { Metres, Seconds, type BarGauge } from '../../shared/units.ts';
 import type { AttackPace } from '../../tyres/attack.ts';
 import { treadMarks } from '../../tyres/warmth.ts';
@@ -85,7 +85,6 @@ const STEP_S = 5;
 
 const requestOf = ({ tyre, front, rear, ...rest }: AttackSettings): AttackRequest => ({ ...rest, tyre, front: coldBar(tyre, front), rear: coldBar(tyre, rear) });
 const keyOf = (settings: AttackSettings): string => JSON.stringify(settingsOf(settings));
-const known = (query: Record<string, string | undefined>): Record<string, string> => Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
 
 /** The sizes the car's model is drawn on; none where they are its own. */
 function drawnSizes({ car, wideFront, wideRear }: AttackSettings): { front: string; rear: string } | undefined {
@@ -643,8 +642,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
     if (!this.present) return;
     const { s } = this.moment.car;
     // The lap and the metre of one moment, driving or not: an old metre on a later lap would be a place the car never was.
-    const query = { ...this.ctx.router.current.query, ...queryOf(this.state), ls: s >= 0.5 ? lapDistanceParam(s) : undefined };
-    this.ctx.router.replace({ query: known(query) });
+    this.ctx.router.amend('tyres', { ...queryOf(this.state), ls: s >= 0.5 ? lapDistanceParam(s) : null });
     this.showTitle();
   }
 
@@ -812,7 +810,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
 
   private neighbour(way: -1 | 1): WalkLink {
     const tyre = TYRE_IDS[(TYRE_IDS.indexOf(this.state.tyre) + way + TYRE_IDS.length) % TYRE_IDS.length]!;
-    return { href: formatRoute({ section: 'tyres', page: 'attack', path: [], query: known(queryOf(withTyre(this.state, tyre))) }), title: TYRE_NAMES[tyre], short: TYRE_NAMES[tyre] };
+    return { href: addressOf({ section: 'tyres', page: 'attack', path: [], query: queryOf(withTyre(this.state, tyre)) }), title: TYRE_NAMES[tyre], short: TYRE_NAMES[tyre] };
   }
 
   private showTitle(): void {

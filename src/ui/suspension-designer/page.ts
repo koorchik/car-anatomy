@@ -54,7 +54,7 @@ const BODY_CLASS = 'section-suspensions susp-designer';
 const PANEL_CLOSED = 'panel-closed';
 
 /** The designer's address for a design. */
-export const chassisDesignerRoute = (design: ChassisDesign): RouteTarget => ({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} });
+export const chassisDesignerRoute = (design: ChassisDesign): RouteTarget<'suspensions'> => ({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} });
 
 /** The design an address names: #/suspensions/designer/from/<preset, car or type> (starts.ts) or #/suspensions/designer/<code>; null for none. */
 export function designFromPath(path: readonly string[]): ChassisDesign | null {
@@ -483,7 +483,7 @@ export class SuspensionDesignerPage {
       button.textContent = t('Посилання скопійовано');
     } catch {
       // Without clipboard access the address bar holds the link, as it would be shared: without the visitor's context.
-      this.ctx.router.replace({ ...target, query: { car: null, ret: null } });
+      this.ctx.router.replaceShared(target);
       button.textContent = t('Скопіюй з адресного рядка');
     }
     window.setTimeout(() => (button.textContent = label), 2200);

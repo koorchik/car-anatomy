@@ -3,7 +3,7 @@
 // there goes to the nearest size any of them can wear, and a pressure past their slider to its end; the link says which.
 
 import { tyrePage } from '../../data/tyres.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import { BarDifference, Millimetres, type BarGauge } from '../../shared/units.ts';
 import { nominalPressure, type Axle } from '../../tyres/shod.ts';
 import { profileSteps, WIDTH_CHANGE, widthRange } from '../../tyres/widths.ts';
@@ -94,7 +94,7 @@ export function wheelLink(wheel: Wheel): WheelLink {
   const { y } = queryOf({ ...DEFAULT_STATE, ...set, car, pressure });
   return {
     // The car by name, also the first: the visitor's own (`car=`) would take the place of one left out.
-    href: formatRoute({ section: 'tyres', page: 'catalogue', path: [tyrePage(type) ? type : 'street'], query: { s: 'patch', c: car, ...(y === undefined ? {} : { y }) } }),
+    href: addressOf({ section: 'tyres', page: 'catalogue', path: [tyrePage(type) ? type : 'street'], query: { s: 'patch', c: car, ...(y === undefined ? {} : { y }) } }),
     instead: same(shown, size) ? null : shown,
     pressedTo: Math.abs(opened - wheel.pressure) > PRESSURE.step / 2 ? opened : null,
   };

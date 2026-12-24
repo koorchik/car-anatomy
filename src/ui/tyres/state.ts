@@ -14,6 +14,8 @@ import { parseTyreSize } from '../../vehicle/tyre-size.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import { clamp, decode, DEFAULT_SETTINGS, encode, type TyreSettings } from './state-code.ts';
 import type { BodyCarId } from '../../data/ids.ts';
+import type { QueryText, QueryOf } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export { SPEED, TEMPERATURE } from './state-code.ts';
 
@@ -78,7 +80,7 @@ export function withType(types: readonly TyreId[], lane: number, type: TyreId): 
   return next;
 }
 
-const isType = (id: string): id is TyreId => (TYRE_IDS as readonly string[]).includes(id);
+const isType = (id: string): id is TyreId => oneOf(TYRE_IDS, id) !== null;
 
 /** The five lanes of a list from an address: the types it names, then those the page opens with. */
 export function typesOf(list: string | undefined): readonly TyreId[] {
@@ -96,10 +98,10 @@ function listOf(types: readonly TyreId[]): string | null {
 }
 
 /** The car the page opens on when its own key `c=` names none: the one the visitor came from (`car=`), else the first. */
-const openingCar = (query: Readonly<Record<string, string>>): BodyCarId => COMPARE_CARS.find((car) => car.id === query.car)?.id ?? FIRST_CAR;
+const openingCar = (query: QueryText): BodyCarId => COMPARE_CARS.find((car) => car.id === query.car)?.id ?? FIRST_CAR;
 
 /** `opens`: the settings a page opens with, where they are not the site's usual ones (encode). */
-export const stateOf = (query: Readonly<Record<string, string>>, opens?: TyreSettings): CompareState =>
+export const stateOf = (query: QueryText, opens?: TyreSettings): CompareState =>
   allowed({
     ...decode(query.y, opens),
     car: COMPARE_CARS.find((car) => car.id === query.c)?.id ?? openingCar(query),
@@ -109,7 +111,7 @@ export const stateOf = (query: Readonly<Record<string, string>>, opens?: TyreSet
   });
 
 /** The page's own keys of an address with `now` in it (the car the visitor came from); undefined takes a key out. */
-export const queryOf = (state: CompareState, now: Readonly<Record<string, string>> = {}, opens?: TyreSettings): Record<'c' | 't' | 'g' | 'x' | 'y', string | undefined> => ({
+export const queryOf = (state: CompareState, now: QueryText = {}, opens?: TyreSettings): Pick<QueryOf<'tyres'>, 'c' | 't' | 'g' | 'x' | 'y'> => ({
   c: state.car === openingCar(now) ? undefined : state.car,
   t: listOf(state.types) ?? undefined,
   g: state.surface === DEFAULT_STATE.surface ? undefined : state.surface,

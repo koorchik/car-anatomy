@@ -17,6 +17,7 @@ import {
   type AxleDeviceId, type DesignKey, type DriveClass, type DrivelineDesign, type FlagKey, type NumberKey,
 } from './design.ts';
 import { donorOf, type Donor } from './donors.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export interface Range {
   min: number;
@@ -300,7 +301,7 @@ export function resolveDriveline(raw: Partial<Record<DesignKey, unknown>>): Driv
       if (key === 'hub') d.hub = 1;
       continue;
     }
-    if (options) (d as Record<DesignKey, unknown>)[key] = typeof value === 'string' && options.includes(value) ? value : options.includes(factory[key] as string) ? factory[key] : options[0];
+    if (options) (d as Record<DesignKey, unknown>)[key] = oneOf(options, value) ?? oneOf(options, factory[key]) ?? options[0];
     else if (isFlag(key)) (d as Record<DesignKey, unknown>)[key] = typeof value === 'boolean' ? value : factory[key];
     else {
       const { min, max } = rangeOf(d, key as NumberKey);

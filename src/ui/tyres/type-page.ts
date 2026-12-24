@@ -36,6 +36,7 @@ import { SCENE_ATTR, type TypeHost, type TypeScene } from './type-scene.ts';
 import { TYPE_SCENES, typeSceneModule } from './type-scenes.ts';
 import { esc, sizeText } from './words.ts';
 import { carOn } from './lanes.ts';
+import { sectionQuery } from '../../shell/routes.ts';
 
 const BODY_CLASS = 'section-tyre';
 const PANEL_CLOSED = 'panel-closed';
@@ -114,7 +115,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const type = typeOfRoute(route);
     if (!type) {
       // What is no type at all opens the comparison; the address keeps the car and the settings.
-      this.ctx.router.swap({ section: 'tyres', page: 'compare', path: [], query: route.query });
+      this.ctx.router.swap({ section: 'tyres', page: 'compare', path: [], query: sectionQuery('tyres', route.query) });
       return;
     }
     this.demos.moveOn();
@@ -287,8 +288,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const own = this.scene!.queryOf?.(this.state, query) ?? queryOf(this.state, query);
     const { c, y } = own;
     // A scene that knows one road leaves the road of the address to the others.
-    const g = this.scene!.ownRoad ? own.g : query.g;
-    this.ctx.router.replace({ query: Object.fromEntries(Object.entries({ ...query, c, g, y }).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
+    const g = this.scene!.ownRoad ? own.g : sectionQuery('tyres', query).g;
+    this.ctx.router.amend('tyres', { c, g, y });
     this.showTitle();
   }
 

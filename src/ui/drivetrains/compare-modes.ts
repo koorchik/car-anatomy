@@ -3,7 +3,7 @@
 // W8, `?s=launch|corner`). All of them show the same ModeTabs. Light: the host asks it which page an address is.
 
 import { t } from '../../i18n/t.ts';
-import { formatRoute, type Route } from '../../shell/routes.ts';
+import { addressOf, type Route } from '../../shell/routes.ts';
 import type { PageMode } from '../../shell/title-block.ts';
 
 export type MotionScene = 'launch' | 'corner';
@@ -25,7 +25,7 @@ export const compareModes = (current: CompareMode, pair?: ComparePair): PageMode
   const mode = (key: CompareMode, label: string, scene?: MotionScene): PageMode => ({
     key,
     label,
-    href: key === 'compare' ? formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: {} }) : formatRoute({ section: 'drivetrains', page: 'pair', path, query: scene ? { s: scene } : {} }),
+    href: key === 'compare' ? addressOf({ section: 'drivetrains', page: 'compare', path: [], query: {} }) : addressOf({ section: 'drivetrains', page: 'pair', path, query: scene ? { s: scene } : {} }),
     current: key === current,
     ...(scene ? waits : {}),
   });

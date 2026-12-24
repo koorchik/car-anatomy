@@ -25,7 +25,8 @@ import { exhaustBarFor } from '../../engine/torque-ripple.ts';
 import { liveTiming, restingState, shiftAtLoad } from '../../engine/valve-control.ts';
 import { mmToM, type BarGauge, type CrankDegrees, type CrankRpm, type Joules, type KelvinAbsolute, type Kilograms, type Millimetres, type Pascals } from '../../shared/units.ts';
 import type { PageCycle, PageRun } from './kind.ts';
-import { chargeTemperature, clampSetup, clampSpark, evaporationOf, pageRpm, petrolOf, PETROLS, samePoint, SPARK_FROM, SPARK_TO, type CylinderSetup, type LiftKey, type PetrolId, type ValveKey } from './setup.ts';
+import { chargeTemperature, clampSetup, clampSpark, evaporationOf, pageRpm, petrolOf, PETROLS, samePoint, SPARK_FROM, SPARK_TO, type CylinderSetup, type LiftKey, type ValveKey } from './setup.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 /** The outside's air, absolute bar. */
 export const OUTSIDE = 1.013;
@@ -138,7 +139,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     const { fuel, lambda } = this.design;
     this.factory = clampSetup(
       {
-        rpm: pageRpm(engine), compression: this.own.compression, lambda, fuel: PETROLS.includes(fuel as PetrolId) ? (fuel as PetrolId) : 'ai95', direct: this.design.directInjection, prechamber: false, spark: 'best', throttle: 1, boost: null,
+        rpm: pageRpm(engine), compression: this.own.compression, lambda, fuel: oneOf(PETROLS, fuel) ?? 'ai95', direct: this.design.directInjection, prechamber: false, spark: 'best', throttle: 1, boost: null,
         ...valvesOf(this.own),
       },
       engine,

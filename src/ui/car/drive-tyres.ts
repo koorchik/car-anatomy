@@ -26,6 +26,7 @@ import { AIR, TEMPERATURE } from '../tyres/state-code.ts';
 import { optionsHtml } from '../widgets/options.ts';
 import { AS_MADE, queryOfTyres, tyresOfQuery, type DriveTyreState } from './drive-tyre-state.ts';
 import './drive-tyres.css';
+import type { QueryText } from '../../shell/routes.ts';
 
 const FORMATS = [0, 1, 2].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
 const num = (v: number, digits = 0): string => FORMATS[digits]!.format(v).replace('-', '−');
@@ -149,12 +150,12 @@ export class DriveTyres {
   }
 
   /** What an address asks for, before the car is prepared. */
-  read(query: Readonly<Record<string, string | undefined>>): void {
+  read(query: QueryText): void {
     this.state = tyresOfQuery(query, this.state);
   }
 
   /** The car is on the road already, and another address of the same drive opens: it follows what that one says. */
-  follow(query: Readonly<Record<string, string | undefined>>): void {
+  follow(query: QueryText): void {
     this.apply(tyresOfQuery(query, this.state));
   }
 
@@ -204,7 +205,7 @@ export class DriveTyres {
     const { router } = this.ctx;
     const { query } = router.current;
     const { t: type, y } = queryOfTyres(this.state);
-    if ((query.t ?? null) !== type || (query.y ?? null) !== y) router.replace({ query: { ...query, t: type, y } });
+    if ((query.t ?? null) !== type || (query.y ?? null) !== y) router.amend('car', { t: type, y });
   }
 
   private barText(v: number): string {

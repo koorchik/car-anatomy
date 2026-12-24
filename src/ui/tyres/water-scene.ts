@@ -28,6 +28,7 @@ import { asNew, asWorn, CHART_SPEEDS, CHART_TESTS, dryCurve, readWater, RUN_S, r
 import { WayView } from './water-way-view.ts';
 import { mm, num, speedText } from './words.ts';
 import { carNamed } from './state.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 /** From where the wheel is seen: under the glass, a little ahead of it; and beside it, where the wedge shows its height. */
 const FROM: Readonly<Record<Look, readonly [number, number, number]>> = { below: [0.4, -0.86, 0.42], aside: [1, 0.1, 0.12] };
@@ -123,11 +124,11 @@ export class WaterScene implements TypeScene {
     return this.host.el('tyw-rolls').querySelector('input')!;
   }
 
-  stateOf(type: TyreId, query: Readonly<Record<string, string>>): CompareState {
+  stateOf(type: TyreId, query: QueryText): CompareState {
     return waterStateOf(type, query);
   }
 
-  queryOf(state: CompareState, now: Readonly<Record<string, string>>): ReturnType<typeof waterQueryOf> {
+  queryOf(state: CompareState, now: QueryText): ReturnType<typeof waterQueryOf> {
     return waterQueryOf(state, now);
   }
 

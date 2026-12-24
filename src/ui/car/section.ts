@@ -34,7 +34,7 @@ import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { tabLabel } from '../../shell/menu-model.ts';
 import { lowLayout } from '../../shell/phone.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf, sectionQuery } from '../../shell/routes.ts';
 import { fillPartCard, measurePartCard } from '../../shell/part-card.ts';
 import type { PageMode, TitleState } from '../../shell/title-block.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
@@ -57,7 +57,7 @@ import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
 import { bringModelParts } from './model-parts.ts';
 import { focusCardHtml, panelHtml, summaryLine } from './markup.ts';
-import { CAR_MODES, carHasMode, carModeHref, carModeTabHref, focusQuery, type CarMode } from './modes.ts';
+import { CAR_MODES, carHasMode, carModeHref, carModeTabHref, type CarMode } from './modes.ts';
 import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import { OVERVIEW_KEY_CONTEXT, overviewKeys } from './overview-keys.ts';
 import './car.css';
@@ -91,7 +91,7 @@ declare global {
 }
 
 /** The address of a system's page, as a link on the overview writes it. */
-export const drillHref = (target: SystemTarget): string => formatRoute({ section: target.section, page: target.page, path: target.path, query: target.query });
+export const drillHref = (target: SystemTarget): string => addressOf(target);
 
 export class CarSection implements Section {
   readonly id = 'car' as const;
@@ -304,9 +304,10 @@ export class CarSection implements Section {
     }
     // What the address asks of the car: the lap, the drive (a ready car, or a link's build), the lift. A car the drive
     // or the lift does not take (one without a driveline) stays on the overview.
-    const lap = route.query.m === 'lap' && hasCarLap(carId);
-    const drive = route.query.m === 'drive' ? (linked !== null ? { code: linked } : hasDrive(carId) ? { car: carId } : null) : null;
-    const lift = route.query.m === 'lift' && hasLift(carId);
+    const query = sectionQuery('car', route.query);
+    const lap = query.m === 'lap' && hasCarLap(carId);
+    const drive = query.m === 'drive' ? (linked !== null ? { code: linked } : hasDrive(carId) ? { car: carId } : null) : null;
+    const lift = query.m === 'lift' && hasLift(carId);
     this.mode = lap ? 'lap' : drive ? 'drive' : lift ? 'lift' : 'overview';
     const first = !this.shown;
     if (first) this.show();
@@ -314,13 +315,13 @@ export class CarSection implements Section {
     // The drive of a link keeps the car it shows: the build's own (perhaps with another engine) once it is on the road.
     const lifted = this.lift?.on ?? false;
     const placed = linked !== null && this.model ? false : this.showCar(carId);
-    const asked = route.query.focus;
+    const asked = query.focus;
     const model = this.model!;
     if (isCarSystem(asked) && model.has(asked)) {
       const system = returnFocus(this.car!, asked, this.came(carId), shown, from);
       // A focus asked by the address the page opens with is there at once; a change while the car is shown is a move.
       this.setFocus(system, first || placed ? 0 : undefined);
-    } else if (this.focused || route.query.focus !== undefined) {
+    } else if (this.focused || query.focus !== undefined) {
       this.setFocus(null, first || placed ? 0 : undefined);
     }
     // The lap lets go first: leaving it silences the overview (audio.suspend), which must come before the lift takes
@@ -331,7 +332,7 @@ export class CarSection implements Section {
     this.setLift(lift);
     // Another car left the lift while it was put in place (showCar): the page still stands as for the lift's dash.
     if (lifted && placed && !lift) this.afterLift();
-    this.driveRoad = route.query.road === 'lap' ? 'lap' : 'straight';
+    this.driveRoad = query.road === 'lap' ? 'lap' : 'straight';
     if (drive) this.setDrive(drive);
     if (drive && this.drive?.on) {
       this.drive.setRoad(this.driveRoad);
@@ -431,7 +432,7 @@ export class CarSection implements Section {
   private openLap(route: Route): void {
     if (this.focused) this.setFocus(null, 0);
     const go = (mode: CarLapMode): void => {
-      if (!this.shown || !this.model || !this.car || this.ctx.router.current.query.m !== 'lap') return;
+      if (!this.shown || !this.model || !this.car || sectionQuery('car', this.ctx.router.current.query).m !== 'lap') return;
       if (this.lapViewFor !== this.model) {
         const stage = this.ctx.stage;
         stage.release(this.model);
@@ -657,7 +658,7 @@ export class CarSection implements Section {
     this.drawFocus();
     // The rest of the query stays: a system in focus on the road or on the lift does not leave the mode.
     const { query } = this.ctx.router.current;
-    if ((system ?? undefined) !== query.focus) this.ctx.router.replace({ query: focusQuery(query, system) });
+    if ((system ?? undefined) !== query.focus) this.ctx.router.amend('car', { focus: system });
     // On a wide screen the card lives in the right panel, which a focus opens if the visitor had closed it. The page is
     // laid out before the camera moves: a relayout frames the stage again (Stage.resize), which would stop the move.
     if (system && changed && !this.small && this.drive?.on) this.ctx.panels.tab('about');

@@ -18,7 +18,7 @@ import type { StopRequest } from '../../../data/brake-stops.ts';
 import { BRAKE_PAGES } from '../../../data/brakes.ts';
 import { carBodyById } from '../../../data/car-bodies.ts';
 import { fromBase64Url, toBase64Url } from '../../../shared/base64url.ts';
-import { formatRoute } from '../../../shell/routes.ts';
+import { addressOf, type QueryText, type QueryTo } from '../../../shell/routes.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
@@ -269,7 +269,7 @@ function readShared(code: string | undefined): SharedCode {
 }
 
 /** The comparison an address asks for. A visitor who came from a car finds it among the lanes: in the first, unless the page opens with it. */
-export function comparisonFromQuery(query: Readonly<Record<string, string>>): Comparison {
+export function comparisonFromQuery(query: QueryText): Comparison {
   const { v, r, abs, hot } = readShared(query.b);
   const from = query.car !== undefined && !DEFAULT_COMPARISON.lanes.some((l) => l.car === query.car) ? [{ car: query.car }] : [];
   const lanes = query.c ? query.c.split(',').map(readLane) : from;
@@ -278,7 +278,7 @@ export function comparisonFromQuery(query: Readonly<Record<string, string>>): Co
   return v === undefined ? { ...c, speedKmh: presetOf(c)?.speedKmh ?? c.speedKmh } : c;
 }
 
-export type StopQuery = Record<'b' | 'c' | 't' | 'g', string | null>;
+export type StopQuery = Pick<QueryTo<'brakes'>, 'b' | 'c' | 't' | 'g'>;
 
 /** The keys of the address for a comparison: null for what is as the page opens. */
 export function comparisonQuery(c: Comparison): StopQuery {
@@ -299,7 +299,7 @@ export function comparisonQuery(c: Comparison): StopQuery {
 
 export function stopHref(c: Comparison): string {
   const query = Object.fromEntries(Object.entries(comparisonQuery(c)).filter((e): e is [string, string] => e[1] !== null));
-  return formatRoute({ section: 'brakes', page: 'stop', path: [], query });
+  return addressOf({ section: 'brakes', page: 'stop', path: [], query });
 }
 
 // ---- What the lanes ask of the models

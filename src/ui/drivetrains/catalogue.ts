@@ -8,7 +8,7 @@ import { LAYOUT_PAGES, layoutLabel, layoutOfCar, layoutPage, type DriveLayoutId,
 import { drivelineById } from '../../data/drivelines.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
-import { formatRoute, type Route } from '../../shell/routes.ts';
+import { addressOf, type Route } from '../../shell/routes.ts';
 import { layoutGlyph } from './glyph.ts';
 import { carLine, layoutCardLinks, layoutVariants, locateLayout } from './layout-cars.ts';
 import { layoutHref, layoutOfRoute, layoutOpen } from './pages.ts';
@@ -18,7 +18,7 @@ import { groupName, j1952Name, laneName, num, weightPct } from './words.ts';
 import type { BodyCarId } from '../../data/ids.ts';
 
 /** The comparison's address for a car. */
-export const compareHref = (car: BodyCarId): string => formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car } });
+export const compareHref = (car: BodyCarId): string => addressOf({ section: 'drivetrains', page: 'compare', path: [], query: { c: car } });
 
 /** Where a layout is shown: its own page, or the comparison while it has none. */
 export const layoutItemHref = (id: DriveLayoutId): string => (layoutOpen(id) ? layoutHref(id) : compareHref(layoutPage(id)!.car));
@@ -87,15 +87,15 @@ export const drivetrainCatalogue = (pages: readonly DriveLayoutPage[]): SectionC
   designerHref: (route) => {
     if (route.section !== 'drivetrains' || route.page === 'designer') return null;
     const car = route.page === 'compare' ? compareCarOf(route.query) : layoutOfRoute(route, pages)?.car;
-    return car === undefined ? '#/drivetrains/designer' : formatRoute({ section: 'drivetrains', page: 'designer', path: ['from', car], query: {} });
+    return car === undefined ? '#/drivetrains/designer' : addressOf({ section: 'drivetrains', page: 'designer', path: ['from', car], query: {} });
   },
   keep: ['g', 's', 't'],
   table: async () => ({
     intro: t('Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, поки авто рушає своїм приводом.'),
     more: [
-      { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: {} }), title: t('Порівняти: хто рушить першим') },
+      { href: addressOf({ section: 'drivetrains', page: 'compare', path: [], query: {} }), title: t('Порівняти: хто рушить першим') },
       // The axle's gears and the shafts to them are a page of the gearboxes, and a visitor looks for them here.
-      { href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} }), title: t('Диференціал і кардан') },
+      { href: addressOf({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} }), title: t('Диференціал і кардан') },
     ],
     banner: {
       href: '#/drivetrains/designer',

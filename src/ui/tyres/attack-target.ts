@@ -16,7 +16,7 @@ export const NO_ATTACK: readonly CarId[] = ['luaz-969m', 'toyota-prius-xw30'];
 export const hasAttack = (carId: string | undefined): carId is CarId => isCarId(carId) && !NO_ATTACK.includes(carId);
 
 /** The laps of `carId` on `tyre`, the other types of a lap beside it as ghosts, at `s` metres from the start; null where the page has no such car. */
-export function attackTarget(carId: string | undefined, tyre: TyreId, s?: Metres): RouteTarget | null {
+export function attackTarget(carId: string | undefined, tyre: TyreId, s?: Metres): RouteTarget<'tyres'> | null {
   if (!hasAttack(carId)) return null;
   const types = [tyre, ...TRACK_TYRE_IDS.filter((id) => id !== tyre)].join();
   return { section: 'tyres', page: 'attack', path: [], query: { c: carId, t: types, ...(s === undefined ? {} : { ls: lapDistanceParam(s) }) } };

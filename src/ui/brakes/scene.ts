@@ -11,6 +11,7 @@ import type { CarBody } from '../../vehicle/car.ts';
 import type { BrakeDesign } from '../../brake-designer/design.ts';
 import type { DemoAct } from './demo-act.ts';
 import type { Query } from './page-brakes.ts';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
 
 /** The page as a scene sees it. */
 export interface SceneHost {
@@ -27,7 +28,7 @@ export interface SceneHost {
   /** Puts the scene's model on the stage in place of whatever stands there, in the view and pulled apart as the visitor has it. */
   show(model: BrakeModel, options: ModelOptions): void;
   /** Writes keys of the scene into the address, a moment after the last change: null drops a key. Only a visitor's hand calls it: it takes the scene over from a demonstration. */
-  record(query: Record<string, string | null>): void;
+  record(query: QueryTo<'brakes'>): void;
   /** An element of the page by id, wherever the page put it. */
   el<T extends HTMLElement = HTMLElement>(id: string): T;
   /** Writes a text only when it changed. */
@@ -74,11 +75,11 @@ export interface BrakeScene {
   /** Once, after the markup is on the page. */
   mount(host: SceneHost): void;
   /** The scene is shown: first, after another one, or on another page. It takes its keys from the address and shows its model. */
-  enter(query: Readonly<Record<string, string>>): void;
+  enter(query: QueryText): void;
   /** The same page and scene with another address, or the brakes changed in the page's panel, or A: it takes its keys, the page's brakes and A anew. */
-  open(query: Readonly<Record<string, string>>): void;
+  open(query: QueryText): void;
   /** The scene's keys of the address for what it shows now, a demonstration's settings too: what it would record. */
-  address(): Record<string, string | null>;
+  address(): QueryTo<'brakes'>;
   /** Another scene, page or section comes: the scene lets go of everything held. The page takes its model off the stage. */
   leave(): void;
   /** Draws a frame; `dt` is 0 while the page is held still. */

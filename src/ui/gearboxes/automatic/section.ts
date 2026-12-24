@@ -56,6 +56,7 @@ import '../../engines/engines.css';
 import '../gearboxes.css';
 import './automatic.css';
 import { pageLookup, type PageLookup } from '../page-scope.ts';
+import { sectionQuery } from '../../../shell/routes.ts';
 
 const PAGE_ID = 'automatic';
 /** The key context of this page (the shell's KeyMap): its own, so that the manual page's bindings never reach it. */
@@ -211,7 +212,8 @@ export class AutomaticSection implements Section {
       this.model?.setExplode(x);
     });
     if (this.away) this.resume();
-    const mode = route.query.m === 'drive' && !route.query.demo ? 'drive' : 'table';
+    const query = sectionQuery('gearboxes', route.query);
+    const mode = query.m === 'drive' && !query.demo ? 'drive' : 'table';
     if (mode !== this.mode || (mode === 'drive' && !this.car?.on)) void this.setMode(mode);
     // On the table, and staying there: a car still on its way for an address left since does not come.
     else if (mode === 'table') this.modeTicket++;
@@ -563,7 +565,7 @@ export class AutomaticSection implements Section {
   private leaveCar(): void {
     const { router } = this.ctx;
     // The query's other keys stay: the demonstration the card has just written among them.
-    if (router.current.query.m === 'drive') router.replace({ query: { ...router.current.query, m: null } });
+    if (sectionQuery('gearboxes', router.current.query).m === 'drive') router.amend('gearboxes', { m: null });
     if (this.mode === 'drive') void this.setMode('table');
     else this.modeTicket++;
   }

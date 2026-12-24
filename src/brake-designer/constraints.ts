@@ -140,7 +140,7 @@ const AXLE_ORDER = [
   'cylinderMm',
 ] as const satisfies readonly AxleNumericKey[];
 const SHOE_ORDER = ['drumMm', 'widthMm', 'arcFromDeg', 'arcToDeg', 'pivotMm', 'armMm'] as const satisfies readonly ShoeSize[];
-const isShoeSize = (key: AxleNumericKey): key is ShoeSize => (SHOE_ORDER as readonly string[]).includes(key);
+const isShoeSize = (key: AxleNumericKey): key is ShoeSize => oneOf(SHOE_ORDER, key) !== null;
 /** Whole numbers. */
 const COUNTS: readonly AxleKey[] = ['vanes', 'pistons'];
 
@@ -283,5 +283,5 @@ export const resolveBrakes = (input: unknown): BrakeDesign => resolveNoted(input
 /** Every key of an axle has a type here or a range above; tests/brake-designer.test.ts walks them. */
 export const isNumericKey = (key: DesignKey): key is NumericKey => {
   const axle = axleKeyOf(key);
-  return axle ? AXLE_KEYS.includes(axle[0]) && (AXLE_ORDER as readonly string[]).includes(axle[0]) : (CAR_ORDER as readonly string[]).includes(key);
+  return axle ? AXLE_KEYS.includes(axle[0]) && oneOf(AXLE_ORDER, axle[0]) !== null : oneOf(CAR_ORDER, key) !== null;
 };

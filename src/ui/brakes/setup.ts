@@ -22,6 +22,8 @@ import { readChanges, writeChanges } from './changes.ts';
 import { brakesOn, editOnPage, pageBase } from './page-brakes.ts';
 import { tyresOf } from './tyre-list.ts';
 import type { BodyCarId } from '../../data/ids.ts';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export interface BrakeSetup {
   brakes: BrakeDesign;
@@ -136,7 +138,7 @@ export function editPage(d: BrakeDesign, key: DesignKey, value: BrakeDesign[Desi
 
 /** A setup from anywhere, a link included, with only what the page can show: anything else stays as made. */
 export function clampSetup(asked: Readonly<Record<string, unknown>>, factory: BrakeSetup): BrakeSetup {
-  const one = <T extends string>(list: readonly T[], value: unknown, or: T): T => (list.includes(value as T) ? (value as T) : or);
+  const one = <T extends string>(list: readonly T[], value: unknown, or: T): T => (oneOf(list, value) ?? or);
   const { bootKg } = asked;
   return {
     brakes: brakesOn(factory.brakes.car, asked.brakes),
@@ -147,13 +149,11 @@ export function clampSetup(asked: Readonly<Record<string, unknown>>, factory: Br
   };
 }
 
-type SetupQuery = Partial<Record<'b' | 't' | 'g', string>>;
-
 /** The setup an address asks for. */
-export const setupFromQuery = (query: Readonly<Record<string, string>>, factory: BrakeSetup): BrakeSetup => clampSetup({ ...readChanges(query.b), tyre: query.t, surface: query.g }, factory);
+export const setupFromQuery = (query: QueryText, factory: BrakeSetup): BrakeSetup => clampSetup({ ...readChanges(query.b), tyre: query.t, surface: query.g }, factory);
 
 /** The keys of the address for a setup: null for what is as made, so that the car's own address stays short. `b` is the address's now. */
-export function setupQuery(setup: BrakeSetup, factory: BrakeSetup, b?: string): Record<keyof SetupQuery, string | null> {
+export function setupQuery(setup: BrakeSetup, factory: BrakeSetup, b?: string): Pick<QueryTo<'brakes'>, 'b' | 't' | 'g'> {
   return {
     b: writeChanges(b, setup, factory, ['ebd', 'bootKg']),
     t: setup.tyre === factory.tyre ? null : setup.tyre,

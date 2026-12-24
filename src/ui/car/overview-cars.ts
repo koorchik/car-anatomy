@@ -7,6 +7,7 @@ import type { CarRecord } from '../../vehicle/car.ts';
 import type { CarLink } from '../../vehicle/car-systems.ts';
 import type { CarId } from '../../data/ids.ts';
 import { oneOf } from '../../shared/parse.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 /** What the menu reads of a car's record (src/data/cars/<id>.ts): its name, and the pages its systems lead to. */
 export type OverviewCar = CarLink & Pick<CarRecord, 'name'>;
@@ -42,7 +43,7 @@ export const overviewCarId = (path: readonly string[]): CarId => oneOf(OVERVIEW_
 
 /** Whether an address of the car builder is a build's drive (#/car/designer/<code>?m=drive): the overview page shows it
  *  (drive-mode.ts), not the builder (host.ts). */
-export const isDriveRoute = (route: { page: string; query: Readonly<Record<string, string | undefined>> }): boolean =>
+export const isDriveRoute = (route: { page: string; query: QueryText }): boolean =>
   route.page === 'designer' && route.query.m === 'drive';
 
 /**

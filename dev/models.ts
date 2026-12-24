@@ -16,6 +16,7 @@ import { Studio } from './studio.ts';
 import { DICTIONARIES, RECORD_TEXTS, withDictionaries, type DictionaryName, type RecordTextName } from '../src/i18n/dictionaries.ts';
 import { CAMERA_FAR, farPlane } from '../src/scene/camera-moves.ts';
 import type { ViewMode } from '../src/scene/model-types.ts';
+import { oneOf } from '../src/shared/parse.ts';
 
 // The cast and crinkle bump maps of the engine materials are noise. Seeded, they come out the same on every load,
 // and so does a shot.
@@ -686,7 +687,7 @@ async function load(id: string): Promise<void> {
     document.title = `${def.title} · Стенд моделей`;
     $('title').textContent = def.title;
     const own = def.controls ?? [];
-    const clash = own.filter((c, i) => (RESERVED_KEYS as readonly string[]).includes(c.key) || own.findIndex((o) => o.key === c.key) !== i);
+    const clash = own.filter((c, i) => oneOf(RESERVED_KEYS, c.key) !== null || own.findIndex((o) => o.key === c.key) !== i);
     if (clash.length > 0) throw new Error(`ключі контролів зайняті: ${clash.map((c) => c.key).join(', ')}`);
     const values: Values = {};
     for (const c of own) values[c.key] = parseValue(c, params.get(c.key));

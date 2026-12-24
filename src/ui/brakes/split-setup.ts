@@ -15,6 +15,8 @@ import { brakesB, brakesOn, editOnPage, pageBase, rememberedB, type Query } from
 import { readChanges, writeChanges } from './changes.ts';
 import { tyresOf } from './tyre-list.ts';
 import type { BodyCarId } from '../../data/ids.ts';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export interface SplitSetup {
   brakes: BrakeDesign;
@@ -59,7 +61,7 @@ export const splitFactory = (car: BodyCarId, tyre: TyreId): SplitSetup => ({
 
 /** A setup from anywhere, a link included, with only what the scene can show. */
 export function clampSplit(asked: Readonly<Record<string, unknown>>, factory: SplitSetup): SplitSetup {
-  const one = <T>(list: readonly T[], value: unknown, or: T): T => (list.includes(value as T) ? (value as T) : or);
+  const one = <T extends string | number>(list: readonly T[], value: unknown, or: T): T => (oneOf(list, value) ?? or);
   const flag = (value: unknown, or: boolean): boolean => (typeof value === 'boolean' ? value : or);
   const number = (key: SplitNumber, top = Infinity): number => {
     const { min, max, step } = SPLIT_RANGES[key];
@@ -80,13 +82,13 @@ export function clampSplit(asked: Readonly<Record<string, unknown>>, factory: Sp
   };
 }
 
-export const splitFromQuery = (query: Readonly<Record<string, string>>, factory: SplitSetup): SplitSetup =>
+export const splitFromQuery = (query: QueryText, factory: SplitSetup): SplitSetup =>
   clampSplit({ ...readChanges(query.b), tyre: query.t }, factory);
 
 const FIELDS = ['steers', 'handRate', 'handDelay', 'onLeft', 'onRight', 'splitKmh'] as const;
 
 /** The keys of the address: null for what is as the scene opens. `b` is the address's now. */
-export function splitQuery(setup: SplitSetup, factory: SplitSetup, b?: string): Record<'b' | 't', string | null> {
+export function splitQuery(setup: SplitSetup, factory: SplitSetup, b?: string): Pick<QueryTo<'brakes'>, 'b' | 't'> {
   return { b: writeChanges(b, setup, factory, FIELDS), t: setup.tyre === factory.tyre ? null : setup.tyre };
 }
 
@@ -131,7 +133,7 @@ export const LATE_HANDS: Readonly<Partial<Record<BrakePageId, Pick<SplitSetup, '
 export const onRoadOf = (now: SplitSetup, { brakes, steers, handRate, handDelay, tyre }: SplitSetup): SplitSetup => ({ ...now, brakes, steers, handRate, handDelay, tyre });
 
 /** The address of that moment: the car as made, and as A beside it the one whose pressure comes at once. The tyres are the page's own, whose limits it was chosen by. */
-export function lateQuery(page: BrakePageId, factory: SplitSetup, query: Query): Record<'b' | 't', string | null> {
+export function lateQuery(page: BrakePageId, factory: SplitSetup, query: Query): Pick<QueryTo<'brakes'>, 'b' | 't'> {
   const made = pageBase(factory.brakes.car);
   const { t: _t, ...rest } = query;
   const b = writeChanges(query.b, { ...factory, ...LATE_HANDS[page] }, factory, FIELDS);

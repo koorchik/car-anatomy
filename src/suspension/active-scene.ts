@@ -20,6 +20,7 @@ import { EventRoad, Iso8608Road, RoadBuffer, type RoadEvent, type RoadProfile } 
 import { frfCurve, postAmplitude, type FrfCurve } from './shaker-scene.ts';
 import type { ResolvedCorner } from './setup.ts';
 import type { DamperKind } from './spec.ts';
+import { oneOf } from '../shared/parse.ts';
 
 export type ActiveMode = 'passive' | 'adaptive' | 'magneride' | 'active' | 'preview';
 export const ACTIVE_MODES: readonly ActiveMode[] = ['passive', 'adaptive', 'magneride', 'active', 'preview'];
@@ -39,7 +40,7 @@ export const ACTIVE_SPEED_KMH: readonly [number, number] = [30, 130];
 export const ACTIVE_DEFAULT: ActiveScene = { mode: 'magneride', adaptive: 0, speedKmh: 60 };
 
 export function clampActive(s: Partial<ActiveScene>): ActiveScene {
-  const mode = ACTIVE_MODES.includes(s.mode as ActiveMode) ? (s.mode as ActiveMode) : ACTIVE_DEFAULT.mode;
+  const mode = oneOf(ACTIVE_MODES, s.mode) ?? ACTIVE_DEFAULT.mode;
   const a = Math.round(Number(s.adaptive));
   const adaptive = a >= 0 && a < ADAPTIVE_SCALES.length ? a : ACTIVE_DEFAULT.adaptive;
   const v = Number(s.speedKmh);

@@ -47,6 +47,7 @@ import './awd.css';
 import './split.css';
 import './electric.css';
 import type { BodyCarId } from '../../../data/ids.ts';
+import { oneOf } from '../../../shared/parse.ts';
 
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
@@ -144,8 +145,8 @@ export class LayoutPages implements PanelHost {
     if (arriving) this.takePlaces();
     if (another || arriving) this.buildModel();
     const scenes = this.scenesHere();
-    const asked = route.query.s as SceneId | undefined;
-    this.showScene(asked !== undefined && scenes.includes(asked) && sceneOff(asked, car) === null ? asked : scenes[0]!, another || arriving);
+    const asked = oneOf(scenes, route.query.s);
+    this.showScene(asked !== null && sceneOff(asked, car) === null ? asked : scenes[0]!, another || arriving);
     this.writeTyre();
     this.showTitle();
     // An old address of this page (routes.ts, movedAwd) becomes the one it has now, in the same history entry.

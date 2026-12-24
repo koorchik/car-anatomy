@@ -282,7 +282,7 @@ export class StopPage {
 
   private record(): void {
     const { router } = this.ctx;
-    router.replace({ query: { ...router.current.query, ...comparisonQuery(this.c) } });
+    router.amend('brakes', comparisonQuery(this.c));
     // ItemNav's links are of the comparison shown.
     this.showTitle();
   }

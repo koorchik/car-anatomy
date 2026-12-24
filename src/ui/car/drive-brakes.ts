@@ -79,7 +79,7 @@ const discLine = (b: LiveBrakesFrame, left: number, right: number): string =>
   t('Зараз: ліворуч {l} °C, праворуч {r} °C, а на самій поверхні {fl} і {fr} °C.', { l: num(b.discC[left]!), r: num(b.discC[right]!), fl: num(b.faceC[left]!), fr: num(b.faceC[right]!) });
 
 /** Where the heat of these brakes is taken apart: the car's own on their page, a build's in the brake designer; null for brakes with neither. */
-export function heatScene(car: CarId, design: BrakeDesign | null): RouteTarget | null {
+export function heatScene(car: CarId, design: BrakeDesign | null): RouteTarget<'brakes'> | null {
   if (design) return { section: 'brakes', page: 'designer', path: [encodeBrakes(design)], query: { s: 'heat', car } };
   const page = BRAKE_PAGE_IDS.find((id) => BRAKE_PAGE_CAR[id] === car && OPEN_BRAKE_PAGES.includes(id));
   return page ? { section: 'brakes', page: 'catalogue', path: [page], query: { s: 'heat', car } } : null;

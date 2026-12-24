@@ -11,7 +11,7 @@ import { BODY_PARTS } from '../../../scene/car/parts.ts';
 import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
 import type { PartDictionary, PartInfo } from '../../../scene/parts-registry.ts';
 import { pageShown } from '../../../shell/registry.ts';
-import { formatRoute } from '../../../shell/routes.ts';
+import { addressOf } from '../../../shell/routes.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../../vehicle/car-systems.ts';
 import { esc } from '../words.ts';
 import { partIn } from '../../../scene/parts-registry.ts';
@@ -31,10 +31,10 @@ const PROPSHAFT = ['drv.prop-rear', 'drv.ujoint', 'drv.flex-disc', 'drv.centre-b
 /** A car with motors has neither its engine nor its gearbox on the site: the hybrid's page has two motors at work in one case. */
 export const pageLinks = (records: LayoutRecords): PageLink[] => (hasMotors(records) ? electricLinks() : gearedLinks(records));
 
-const differentialHref = (): string => formatRoute({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} });
+const differentialHref = (): string => addressOf({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} });
 
 const electricLinks = (): PageLink[] => [
-  ...(pageShown('gearboxes', 'power-split') ? [{ id: 'motors', href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: ['power-split'], query: {} }), text: t('Два електромотори поруч із двигуном: коробка гібрида') } as const] : []),
+  ...(pageShown('gearboxes', 'power-split') ? [{ id: 'motors', href: addressOf({ section: 'gearboxes', page: 'catalogue', path: ['power-split'], query: {} }), text: t('Два електромотори поруч із двигуном: коробка гібрида') } as const] : []),
   ...(pageShown('gearboxes', 'differential') ? [{ id: 'differential', href: differentialHref(), text: t('Як працює диференціал і самоблок') } as const] : []),
 ];
 
@@ -45,12 +45,12 @@ function gearedLinks({ car, gearbox }: DrivelineRecords): PageLink[] {
     { id: 'engine', href: engineHref(car.engine), text: designEngineById(car.engine) ? t('Двигун: {name}, модель конструктора', { name }) : t('Двигун: {name}', { name }) },
   ];
   const box = gearbox.id.split('/');
-  if (pageShown('gearboxes', box[0]!)) links.push({ id: 'gearbox', href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: box, query: {} }), text: t('Коробка: {name}', { name: gearbox.name }) });
+  if (pageShown('gearboxes', box[0]!)) links.push({ id: 'gearbox', href: addressOf({ section: 'gearboxes', page: 'catalogue', path: box, query: {} }), text: t('Коробка: {name}', { name: gearbox.name }) });
   if (pageShown('gearboxes', 'differential')) {
     const own = car.id === DIFFERENTIAL_PAGE_CAR;
     links.push({ id: 'differential', href: differentialHref(), text: own ? t('Цей самий міст і кардан: як працює диференціал') : t('Як працює диференціал і самоблок'), ...(own ? { also: PROPSHAFT } : {}) });
   }
-  if (car.packaging && pageShown('car', car.id)) links.push({ id: 'overview', href: formatRoute({ section: 'car', page: 'overview', path: [car.id], query: {} }), text: t('Усе авто: {name}', { name: car.name }) });
+  if (car.packaging && pageShown('car', car.id)) links.push({ id: 'overview', href: addressOf({ section: 'car', page: 'overview', path: [car.id], query: {} }), text: t('Усе авто: {name}', { name: car.name }) });
   return links;
 }
 

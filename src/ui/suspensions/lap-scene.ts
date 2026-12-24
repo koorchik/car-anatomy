@@ -37,6 +37,8 @@ import {
   lapArticleHtml, lapLegendHtml, levelLine, momentLine, num, overCaption, sectorOf, timesLine, worstCaption,
 } from './lap-text.ts';
 import type { CarId } from '../../data/ids.ts';
+import type { QueryTo } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 /** The cars of the scene: the oil page's, by record id. */
 const LAP_CARS = SUMP_CARS.map((c) => ({ id: c.car!, name: c.vehicle.name, engineId: c.engineId }));
@@ -113,7 +115,7 @@ export interface LapHost {
   slowDown(factor: number): void;
   /** The address of a target, with the visitor's context; and the scene's own keys written into the current one. */
   href(target: RouteTarget): string;
-  record(query: Record<string, string | null>): void;
+  record(query: QueryTo<'suspensions'>): void;
 }
 
 export class LapScene {
@@ -178,7 +180,7 @@ export class LapScene {
    * its tyres (t=) and a distance from the start to land on (ls=).
    */
   open(pageCar: string | null, query: Record<string, string>): void {
-    const tyre = (TRACK_TYRE_IDS as readonly string[]).includes(query.t ?? '') ? (query.t as TyreId) : undefined;
+    const tyre = oneOf(TRACK_TYRE_IDS, query.t) ?? undefined;
     const car = pageCar && isLapCar(pageCar) ? pageCar : undefined;
     const s = lapDistanceOf(query);
     if (s !== null) this.pendingS = s;
@@ -201,7 +203,7 @@ export class LapScene {
   }
 
   /** The scene's own keys of the address: the tyres, when not the car's own. */
-  addressKeys(): Record<string, string | null> {
+  addressKeys(): QueryTo<'suspensions'> {
     return { t: this.tyre === lapTyreOf(this.car) ? null : this.tyre };
   }
 

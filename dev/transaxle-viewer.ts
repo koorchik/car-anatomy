@@ -17,6 +17,7 @@ import { transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { flywheelRadiusMm } from '../src/vehicle/packaging.ts';
 import type { ModelDef } from './model-api.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
+import { oneOf } from '../src/shared/parse.ts';
 
 export function transaxleViewer(recordId: string, title: string): ModelDef {
   const record = gearboxById(recordId)!;
@@ -56,7 +57,7 @@ export function transaxleViewer(recordId: string, title: string): ModelDef {
         ...(flywheel ? { flywheelRadiusMm: flywheel } : {}),
         ...(values.car && stubs ? { stubs } : {}),
       });
-      const table = new TableDrive(box, gears.includes(values.gear as string) ? (values.gear as string) : 'N');
+      const table = new TableDrive(box, oneOf(gears, values.gear) ?? 'N');
       const pose = table.frame();
       const unlit = { angles: pose.angles, sleeves: pose.sleeves, meshPower: box.meshes.map(() => 0) };
       const draw = () => model.update(values.glow ? pose : unlit);

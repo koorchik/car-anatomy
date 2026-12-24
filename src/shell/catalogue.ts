@@ -3,7 +3,7 @@
 // chips), the count on 'All …: N' and the cards of the table T opens. A section declares this once, in the registry;
 // the shell draws the navigation from it and the section draws none. Pure, so the tests walk every catalogue in Node.
 
-import { parseRoute, type Route } from './routes.ts';
+import { parseRoute, type Route, type QueryKey } from './routes.ts';
 
 /** A real example of an item: an engine of the layout, a gearbox of the type, a car with the suspension. */
 export interface CatalogueVariant {
@@ -115,7 +115,7 @@ export interface SectionCatalogue {
   /** Where '✎ Change in the designer' leads from this route; null hides it. */
   designerHref?: (route: Route) => string | null;
   /** Query keys a step to a neighbour or to a variant keeps: the car's mode stays when ← goes to the next car. */
-  readonly keep?: readonly string[];
+  readonly keep?: readonly QueryKey[];
   /**
    * Whether a step from `route` stops at `item`; one that does not is passed over. The cars' walk passes over a car
    * without the mode kept (the four-wheel-drive WRX STI has no drive), so the step stays in the mode. All by default.

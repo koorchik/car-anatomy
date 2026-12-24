@@ -32,7 +32,7 @@ import { catalogueTorqueMap, torqueMapFor } from '../../designer/torque-map.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { EngineModel } from '../../scene/model-types.ts';
 import { router } from '../../shell/router.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import type { Route } from '../../shell/routes.ts';
 import { SumpScene, type SumpSceneFrame } from '../../scene/lubrication/sump-scene.ts';
 import { RELIEF_BAR, reliefBarOf } from '../../systems/oil.ts';
@@ -595,8 +595,8 @@ export class SumpPage {
     // A car with both axles driven stands with its gearbox on its page of the drivetrains.
     const layout = lapAwdDrive(this.car.carId!) ? layoutPathOf(this.car.carId!) : null;
     const href = layout
-      ? formatRoute({ section: 'drivetrains', page: 'catalogue', path: layout, query: {} })
-      : formatRoute({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
+      ? addressOf({ section: 'drivetrains', page: 'catalogue', path: layout, query: {} })
+      : addressOf({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
     const car = this.car;
     const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
     // The model's figures beside the maker's, with why they differ (widgets/factory-model.ts).

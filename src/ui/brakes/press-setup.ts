@@ -8,6 +8,7 @@ import { M3 } from '../../brakes/units.ts';
 import { brakesOn, editOnPage, pageBase, type Query } from './page-brakes.ts';
 import { readChanges, writeChanges } from './changes.ts';
 import type { BodyCarId } from '../../data/ids.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export const BREAKS = ['none', 'first', 'second'] as const;
 export type CircuitBreak = (typeof BREAKS)[number];
@@ -41,7 +42,7 @@ export function clampPress(asked: Readonly<Record<string, unknown>>, factory: Pr
     brakes,
     // What is not there cannot fail.
     boosterFailed: asked.boosterFailed === true && brakes.booster !== 'none',
-    broken: BREAKS.includes(broken as CircuitBreak) ? (broken as CircuitBreak) : factory.broken,
+    broken: oneOf(BREAKS, broken) ?? factory.broken,
     airCm3: typeof airCm3 === 'number' && Number.isFinite(airCm3) ? Math.min(AIR_CM3.max, Math.max(AIR_CM3.min, airCm3)) : factory.airCm3,
   };
 }

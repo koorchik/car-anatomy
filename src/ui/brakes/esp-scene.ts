@@ -37,6 +37,7 @@ import { tyresOf } from './tyre-list.ts';
 import { num, pct, surfaceName, tyreNote } from './words.ts';
 import './split.css';
 import './esp.css';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
 
 /** 'Readable': the wheel that is braked can be seen before the next one is. */
 export const READABLE = 0.4;
@@ -183,7 +184,7 @@ export class EspScene implements SceneBody {
 
   // ---- The scene and its address ----
 
-  enter(query: Readonly<Record<string, string>>): void {
+  enter(query: QueryText): void {
     const { host } = this;
     const { car } = host;
     this.factory = espFactory(host.page.id, car.id, host.page.balance?.tyre ?? car.tyre.id);
@@ -198,7 +199,7 @@ export class EspScene implements SceneBody {
     this.take(espFromQuery(query, this.factory), true);
   }
 
-  open(query: Readonly<Record<string, string>>): void {
+  open(query: QueryText): void {
     this.then = null;
     this.take(espFromQuery(query, this.factory), false);
   }
@@ -277,7 +278,7 @@ export class EspScene implements SceneBody {
     this.host.record(this.address());
   }
 
-  address(): Record<string, string | null> {
+  address(): QueryTo<'brakes'> {
     return espQuery(this.setup, this.factory, this.host.query.b);
   }
 

@@ -13,7 +13,7 @@ import { designFromSpec } from '../../designer/from-spec.ts';
 import { designToSpec } from '../../designer/to-spec.ts';
 import type { EngineSpec } from '../../engine/spec.ts';
 import type { RouteTarget } from '../../shell/router.ts';
-import { formatRoute, type Route } from '../../shell/routes.ts';
+import { addressOf, type Route } from '../../shell/routes.ts';
 import type { WalkLink } from '../../shell/title-block.ts';
 import type { KindId } from './kind.ts';
 
@@ -63,8 +63,8 @@ export function cylinderChoice(route: Pick<Route, 'path'>): CylinderChoice {
   return isRotary(spec) ? ofCatalogue(DEFAULT_CYLINDER, 'rotary') : ofCatalogue(id);
 }
 
-export const routeOf = (id: string, query: Record<string, string> = {}): RouteTarget => ({ section: 'engines', page: 'cylinder', path: id.split('/'), query });
-const hrefOf = (id: string): string => formatRoute({ section: 'engines', page: 'cylinder', path: id.split('/'), query: {} });
+export const routeOf = (id: string, query: Record<string, string> = {}): RouteTarget<'engines'> => ({ section: 'engines', page: 'cylinder', path: id.split('/'), query });
+const hrefOf = (id: string): string => addressOf({ section: 'engines', page: 'cylinder', path: id.split('/'), query: {} });
 
 /** The neighbours of an engine on the page's list. */
 export function cylinderWalk(id: string): { prev: WalkLink; next: WalkLink } {

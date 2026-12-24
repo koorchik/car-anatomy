@@ -22,6 +22,7 @@ import { ownLine, rideable } from './line-car.ts';
 import { bevelMaxFace, designBuild, faceFor, handRatios } from './to-spec.ts';
 import { compoundClears, maxModuleFor, minModuleFor, pickCylPair, pickFinal } from './teeth.ts';
 import { isCarId, type CarId } from '../data/ids.ts';
+import { oneOf } from '../shared/parse.ts';
 
 export interface Range {
   min: number;
@@ -206,7 +207,6 @@ export function moduleRange(min: number, max: number): Range {
 
 const finite = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const clamp = (v: number, r: Range): number => Math.min(r.max, Math.max(r.min, v));
-const oneOf = <T>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const intIn = (v: unknown, lo: number, hi: number): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : null);
 const numIn = (v: unknown, lo: number, hi: number): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
@@ -289,8 +289,8 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   const d: GearboxDesign = { ...D, ratios: [...D.ratios], pairs: [...D.pairs], cones: [...D.cones] };
 
   d.name = typeof raw.name === 'string' ? raw.name.slice(0, 80) : D.name;
-  d.type = oneOf(raw.type, GEARBOX_TYPES, D.type);
-  d.drive = axleOutside(d.type) ? 'rwd' : oneOf(raw.drive, DRIVE_CHOICES, 'fwd');
+  d.type = oneOf(GEARBOX_TYPES, raw.type) ?? D.type;
+  d.drive = axleOutside(d.type) ? 'rwd' : oneOf(DRIVE_CHOICES, raw.drive) ?? 'fwd';
 
   // The car first: the clutch's limit needs its engine.
   d.car = isCarId(raw.car) && rideable(raw.car) ? raw.car : D.car;
@@ -299,7 +299,7 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   d.engine = typeof raw.engine === 'string' && engineSource(raw.engine) ? raw.engine : D.engine;
   for (const key of ['massKg', 'frontShare', 'cdA', 'crr'] as const) d[key] = clamp(num(key), FIXED[key]!);
   d.tyreSize = typeof raw.tyreSize === 'string' && validTyreSize(raw.tyreSize) ? raw.tyreSize.trim() : drivenSize(d.car, d.drive);
-  d.tyre = oneOf(raw.tyre, TYRE_IDS, D.tyre);
+  d.tyre = oneOf(TYRE_IDS, raw.tyre) ?? D.tyre;
 
   // The ladder.
   d.gears = Math.round(clamp(num('gears'), GEAR_COUNTS[d.type]));
@@ -339,18 +339,18 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
     const c = list(raw.cones)[i];
     return (c === 1 || c === 2 || c === 3 ? c : 1) as ConeCount;
   });
-  d.synchroMaterial = oneOf(raw.synchroMaterial, SYNCHRO_MATERIALS, D.synchroMaterial);
+  d.synchroMaterial = oneOf(SYNCHRO_MATERIALS, raw.synchroMaterial) ?? D.synchroMaterial;
   for (const key of ['coneAngle', 'roofAngle', 'shiftForceN'] as const) d[key] = clamp(num(key), FIXED[key]!);
   d.dogs = Math.round(clamp(num('dogs'), DOG_COUNT));
   d.dogBacklashDeg = clamp(num('dogBacklashDeg'), paramRange(d, 'dogBacklashDeg'));
 
   // Clutch and differential. A dual-clutch box has its two wet packs (dct-layout.ts).
-  d.clutch = d.type === 'dct' ? 'wet' : oneOf(raw.clutch, CLUTCH_KINDS, D.clutch);
+  d.clutch = d.type === 'dct' ? 'wet' : oneOf(CLUTCH_KINDS, raw.clutch) ?? D.clutch;
   d.clutchMm = clamp(num('clutchMm'), paramRange(d, 'clutchMm'));
   d.clampN = clamp(num('clampN'), FIXED.clampN!);
-  d.facing = oneOf(raw.facing, FACING_KINDS, D.facing);
-  d.damper = oneOf(raw.damper, DAMPER_CHOICES, D.damper);
-  d.diff = oneOf(raw.diff, DIFF_CHOICES, D.diff);
+  d.facing = oneOf(FACING_KINDS, raw.facing) ?? D.facing;
+  d.damper = oneOf(DAMPER_CHOICES, raw.damper) ?? D.damper;
+  d.diff = oneOf(DIFF_CHOICES, raw.diff) ?? D.diff;
   for (const key of ['lockDrive', 'lockCoast', 'preloadNm', 'tbr'] as const) d[key] = clamp(num(key), FIXED[key]!);
 
   const factory = isObject(raw.factory) && typeof raw.factory.gearbox === 'string' ? gearboxById(raw.factory.gearbox) : undefined;

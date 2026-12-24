@@ -12,7 +12,7 @@ import { t } from '../../../i18n/t.ts';
 import type { PairFigures } from '../../../scene/driveline/pair-model.ts';
 import { allSources, type Source } from '../../../shared/stated.ts';
 import { pageShown } from '../../../shell/registry.ts';
-import { formatRoute } from '../../../shell/routes.ts';
+import { addressOf } from '../../../shell/routes.ts';
 import type { CarBody } from '../../../vehicle/car.ts';
 import { numberedSources } from '../../source-links.ts';
 import { estimateSentence } from '../../drive-modes/words.ts';
@@ -125,7 +125,7 @@ export function linksOf({ car }: PairedCar): Link[] {
   const name = shortName(car.name);
   return [
     ...(page && layoutOpen(page.id) ? [{ href: layoutHref(page.id, car.id), text: t('{car}: {layout}', { car: name, layout: layoutLabel(page.id).toLowerCase() }) }] : []),
-    ...(pageShown('car', car.id) ? [{ href: formatRoute({ section: 'car', page: 'overview', path: [car.id], query: {} }), text: t('{car}: усе авто', { car: name }) }] : []),
+    ...(pageShown('car', car.id) ? [{ href: addressOf({ section: 'car', page: 'overview', path: [car.id], query: {} }), text: t('{car}: усе авто', { car: name }) }] : []),
   ];
 }
 

@@ -58,6 +58,7 @@ import { CarLapRunner } from './lap-runner.ts';
 import '../engines/engines.css';
 import './lap.css';
 import type { CarId } from '../../data/ids.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 registerLoad('lap-trace', LapTraceLoad);
 
@@ -283,7 +284,7 @@ export class CarLapMode {
   }
 
   /** Into the mode with this car and its model, or another car while in it; `query` may carry a place to land on (ls=). */
-  enter(car: CarRecord, model: CarAssembly, query: Readonly<Record<string, string>>): void {
+  enter(car: CarRecord, model: CarAssembly, query: QueryText): void {
     const s = lapDistanceOf(query);
     const first = !this.active;
     this.active = true;

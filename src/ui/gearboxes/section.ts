@@ -74,6 +74,8 @@ import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
 import './gearboxes.css';
 import { pageLookup, type PageLookup } from './page-scope.ts';
+import { sectionQuery } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 /** The designer in the shared panels: its parameters on the right, its figures on the left, 'Performance'. */
 const DESIGNER_FRAME: PanelFrameSpec = { kind: 'designer', left: true };
@@ -331,14 +333,15 @@ export class GearboxSection implements Section {
       this.showPage();
       this.present();
     }
+    const asked = sectionQuery('gearboxes', route.query);
     // The tyres an address names; one without them leaves the car on those it has.
-    if (route.query.t !== undefined) {
-      if (this.car?.on && !otherPage) this.car.panel.set({ tyre: shoeOf(route.query.t) });
-      else this.askedTyre = shoeOf(route.query.t);
+    if (asked.t !== undefined) {
+      if (this.car?.on && !otherPage) this.car.panel.set({ tyre: shoeOf(asked.t) });
+      else this.askedTyre = shoeOf(asked.t);
     }
-    const carDemo = (CAR_DEMO_IDS as readonly string[]).includes(route.query.demo ?? '') ? (route.query.demo as CarDemoId) : null;
+    const carDemo = oneOf(CAR_DEMO_IDS, asked.demo);
     // A demonstration in the car takes the page into the car.
-    const mode: GearboxMode = route.query.m === 'drive' || carDemo ? 'drive' : 'table';
+    const mode: GearboxMode = asked.m === 'drive' || carDemo ? 'drive' : 'table';
     // Another page or variant in the car puts its own car on the crank (or goes to the table if it has none to drive):
     // the old one would drive on under the new page's engine, box and gate.
     if (mode !== this.mode || (mode === 'drive' && (!this.car?.on || otherPage))) void this.setMode(mode);
@@ -602,16 +605,16 @@ export class GearboxSection implements Section {
       this.ctx.demos.open(id);
       return;
     }
-    this.ctx.router.replace({ query: { ...this.ctx.router.current.query, m: null, demo: id } });
+    this.ctx.router.amend('gearboxes', { m: null, demo: id });
     void this.setMode('table');
   }
 
   /** A table's demonstration while the car is still on its way: the page stays on the table, and the address says so. */
   private stayOnTable(): void {
     const { router } = this.ctx;
-    if (this.mode !== 'table' || router.current.query.m !== 'drive') return;
+    if (this.mode !== 'table' || sectionQuery('gearboxes', router.current.query).m !== 'drive') return;
     this.modeTicket++;
-    router.replace({ query: { ...router.current.query, m: null } });
+    router.amend('gearboxes', { m: null });
   }
 
   /** The line at the top of 'Performance' that says what the mode shown does; none in the designer. */

@@ -6,11 +6,12 @@
 import { KmPerH, Metres } from '../../shared/units.ts';
 import type { TimeCapabilities } from '../../shell/section.ts';
 import { HOW_STEP_IDS, type HowStepId } from './steps.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export const ROAD_STEP_IDS = ['tyre', 'spring', 'brakes'] as const satisfies readonly HowStepId[];
 export type RoadStepId = (typeof ROAD_STEP_IDS)[number];
 
-export const isRoadStep = (id: HowStepId): id is RoadStepId => (ROAD_STEP_IDS as readonly string[]).includes(id);
+export const isRoadStep = (id: HowStepId): id is RoadStepId => oneOf(ROAD_STEP_IDS, id) !== null;
 
 /** From this step of the route on, the runs are worked out: the visitor reads the step before the road. */
 export const ROAD_READY_FROM = HOW_STEP_IDS.indexOf(ROAD_STEP_IDS[0]) - 1;

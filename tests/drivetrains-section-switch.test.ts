@@ -58,7 +58,7 @@ function context(): SectionContext {
     time: { onChange: () => undefined, refresh: () => undefined, clock: () => undefined, factor: 1 },
     view: { onChange: () => undefined, mode: 'xray' },
     title: { set: (model: { title: string }) => (shell.title = model.title) },
-    router: { current: parseRoute('#/drivetrains'), replace: () => undefined, push: () => undefined },
+    router: { current: parseRoute('#/drivetrains'), replace: () => undefined, amend: () => undefined, push: () => undefined },
   } as unknown as SectionContext;
 }
 

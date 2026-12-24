@@ -14,7 +14,7 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { phoneLayout } from '../../shell/phone.ts';
-import { parseRoute, type Route } from '../../shell/routes.ts';
+import { parseRoute, type Route, type QueryText, type QueryTo } from '../../shell/routes.ts';
 import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
@@ -76,7 +76,7 @@ export class BrakePages implements SceneHost, DemoStage {
   /** What the model was last framed beside (BrakeScene.cover). */
   private covered = '';
   private homedFor: FreezeOptions | null = null;
-  private recording: { timer: number; query: Record<string, string | null> } | null = null;
+  private recording: { timer: number; query: QueryTo<'brakes'> } | null = null;
   /** Its rows and their words are the designer's, and come after the first scene has asked for its own. */
   private panel: BrakesPanel | null = null;
   private panelComing = false;
@@ -232,7 +232,7 @@ export class BrakePages implements SceneHost, DemoStage {
     return this.worn ? null : aQuery(this.query);
   }
 
-  record(query: Record<string, string | null>): void {
+  record(query: QueryTo<'brakes'>): void {
     const { worn } = this;
     this.demos.touched();
     this.worn = null;
@@ -243,17 +243,18 @@ export class BrakePages implements SceneHost, DemoStage {
     };
     if (worn) {
       // Whoever takes a demonstration over keeps the brakes it showed, and has the A of before beside them again.
-      this.recording.query.b = brakesB(worn, this.query.b);
+      this.recording.query = { ...this.recording.query, b: brakesB(worn, this.query.b) };
       if (this.a) queueMicrotask(() => this.present && this.scene.open(this.query));
     }
     this.showBrakes();
   }
 
   /** The visitor's hand on the brakes' own part of the panel: the scene takes them, and all else of it stays as it stands. */
-  private change(to: (query: Query) => Record<string, string | null>): void {
+  private change(to: (query: Query) => QueryTo<'brakes'>): void {
     // A demonstration's settings are not in the address, and the hand on the brakes keeps them.
-    const shown = this.worn ? this.scene.address() : {};
-    if (this.worn) shown.b = brakesB(this.worn, shown.b ?? undefined);
+    const { worn } = this;
+    const own: QueryTo<'brakes'> = worn ? this.scene.address() : {};
+    const shown = worn ? { ...own, b: brakesB(worn, own.b ?? undefined) } : own;
     this.worn = null;
     // Where a link has put the time (ls=) is not where a run on other brakes stands.
     this.record({ ...shown, ls: null, ...to(merged(this.query, shown)) });
@@ -305,7 +306,7 @@ export class BrakePages implements SceneHost, DemoStage {
     const { router } = this.ctx;
     const { query } = this.recording;
     this.dropRecord();
-    router.replace({ query: { ...router.current.query, ...query } });
+    router.amend('brakes', query);
     // The scenes' tabs are links that carry the settings: without this the other scene would open as made.
     this.showTitle();
   }
@@ -368,7 +369,7 @@ export class BrakePages implements SceneHost, DemoStage {
     );
   }
 
-  private showScene(id: BrakeSceneId, query: Readonly<Record<string, string>>, anew: boolean): void {
+  private showScene(id: BrakeSceneId, query: QueryText, anew: boolean): void {
     this.dropRecord();
     const next = this.scenes.get(id)!;
     const before = this.scene as BrakeScene | undefined;
@@ -501,5 +502,5 @@ export class BrakePages implements SceneHost, DemoStage {
 }
 
 /** An address with changes on it, null for a key that goes. */
-const merged = (query: Query, change: Readonly<Record<string, string | null>>): Query =>
+const merged = (query: Query, change: QueryTo<'brakes'>): Query =>
   Object.fromEntries(Object.entries({ ...query, ...change }).filter((entry): entry is [string, string] => entry[1] !== null));

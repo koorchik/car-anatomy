@@ -7,10 +7,11 @@ import { OVERVIEW_LINKS } from '../ui/car/overview-cars.ts';
 import { BRAKE_PAGE_OF_CAR, carOfLayoutPath, DIFFERENTIAL_PAGE_CAR, focusForRoute } from '../vehicle/car-systems.ts';
 import { howBackLabel, howBackShort, stepOfReturn } from './how-steps.ts';
 import type { MenuPage, SectionEntry } from './registry.ts';
-import { formatRoute, type Route, type SectionId } from './routes.ts';
+import { addressOf, SECTION_IDS, type Route, type SectionId } from './routes.ts';
+import { oneOf } from '../shared/parse.ts';
 
 /** The sections in the order of the top menu. */
-export const MENU_ORDER: readonly SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'];
+export const MENU_ORDER = SECTION_IDS;
 
 /** Sections the menu leaves out until they have a page, instead of showing 'coming soon': the car comes with its own stage. */
 const HIDDEN_UNTIL_READY: readonly SectionId[] = ['car'];
@@ -110,11 +111,12 @@ export function tabLabel(key: string): string | undefined {
  * here gets its section's name, never its id.
  */
 export function keyContextLabel(context: string): string {
-  if ((MENU_ORDER as readonly string[]).includes(context)) return sectionLabel(context as SectionId);
+  const whole = oneOf(MENU_ORDER, context);
+  if (whole) return sectionLabel(whole);
   const named = TAB_LABELS[context] ?? KEY_CONTEXT_LABELS[context];
   if (named) return named();
-  const section = context.split('/')[0]!;
-  return (MENU_ORDER as readonly string[]).includes(section) ? sectionLabel(section as SectionId) : t('Ця сторінка');
+  const section = oneOf(MENU_ORDER, context.split('/')[0]);
+  return section ? sectionLabel(section) : t('Ця сторінка');
 }
 
 /**
@@ -177,14 +179,14 @@ export function routeEntry(route: Route, sections: readonly SectionEntry[]): Sec
 export function backToCar(route: Route): string | null {
   if (route.section === 'home' || route.section === 'not-found') return null;
   const step = stepOfReturn(route.query.ret);
-  if (step && route.page !== 'how') return formatRoute({ section: 'car', page: 'how', path: [step], query: {} });
+  if (step && route.page !== 'how') return addressOf({ section: 'car', page: 'how', path: [step], query: {} });
   if (route.section === 'car') return null;
-  if (route.query.ret === 'car') return formatRoute({ section: 'car', page: 'designer', path: [], query: {} });
+  if (route.query.ret === 'car') return addressOf({ section: 'car', page: 'designer', path: [], query: {} });
   const car = route.query.car;
   if (!car) return null;
   // The system the page is about: the overview brings back the one the visitor came from (car-systems.ts).
   const focus = focusForRoute(route, OVERVIEW_LINKS.find((c) => c.id === car));
-  return formatRoute({ section: 'car', page: 'overview', path: [car], query: focus ? { focus } : {} });
+  return addressOf({ section: 'car', page: 'overview', path: [car], query: focus ? { focus } : {} });
 }
 
 /** What the way back says: to the step of the route it leads to, to the car builder after ret=car, to the car otherwise. */
@@ -224,5 +226,5 @@ export function onCar(route: Route): { href: string; name: string } | null {
   if (cars.length !== 1) return null;
   const car = cars[0]!;
   const focus = focusForRoute(route, car);
-  return { href: formatRoute({ section: 'car', page: 'overview', path: [car.id], query: focus ? { focus } : {} }), name: car.name };
+  return { href: addressOf({ section: 'car', page: 'overview', path: [car.id], query: focus ? { focus } : {} }), name: car.name };
 }

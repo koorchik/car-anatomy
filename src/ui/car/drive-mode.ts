@@ -163,8 +163,8 @@ export function storedBuild(): CarBuild | null {
 }
 
 /** The route of a choice's drive, on `road`. */
-export function driveTarget(c: DriveChoice, road: DriveRoad = 'straight'): RouteTarget {
-  const target: RouteTarget = c.kind === 'car' ? { section: 'car', page: 'overview', path: [c.id], query: { m: 'drive' } } : driveRoute(c.build);
+export function driveTarget(c: DriveChoice, road: DriveRoad = 'straight'): RouteTarget<'car'> {
+  const target: RouteTarget<'car'> = c.kind === 'car' ? { section: 'car', page: 'overview', path: [c.id], query: { m: 'drive' } } : driveRoute(c.build);
   return { ...target, query: { ...target.query, road: road === 'lap' ? 'lap' : null } };
 }
 

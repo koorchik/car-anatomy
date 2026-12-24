@@ -10,6 +10,7 @@ import { sourceLinks } from '../source-links.ts';
 import { unverifiedWords } from './unverified.ts';
 import { asAxle, onAxle, type Axle } from './axle.ts';
 import type { SuspensionCarId } from '../../data/suspension-links.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 export interface PageChoice {
   page: SuspensionPage;
@@ -23,7 +24,7 @@ export interface PageChoice {
  * The page and car a route's path names, on the axle its query asks for; the macpherson page for anything else, its own
  * corner for an unknown car.
  */
-export function choiceOf(path: readonly string[], query: Readonly<Record<string, string>> = {}): PageChoice {
+export function choiceOf(path: readonly string[], query: QueryText = {}): PageChoice {
   const page = suspensionPage(path[0] ?? '') ?? SUSPENSION_PAGES[0]!;
   const car = path[1] ? (pageCar(page, path[1]) ?? null) : null;
   const axle = asAxle(query.axle);

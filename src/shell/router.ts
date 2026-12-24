@@ -4,18 +4,16 @@
 // back to the car the visitor came from.
 
 import { stepOfReturn } from './how-steps.ts';
-import { CONTEXT_KEYS, formatRoute, parseRoute, type Route } from './routes.ts';
+import { CONTEXT_KEYS, formatRoute, parseRoute, type Destination, type ParsedRoute, type QueryPatch, type QueryText, type QueryTo, type Route, type SectionId } from './routes.ts';
+import { oneOf } from '../shared/parse.ts';
 
-/** Where to go. A query value of null drops that key, the context keys included. */
-export interface RouteTarget {
-  section: Route['section'];
-  page: string;
-  path: string[];
-  query?: Record<string, string | null>;
-}
+export type { RouteTarget } from './routes.ts';
 
-/** Changes to the current route: what is left out stays as it is, the whole query included. */
-export type RoutePatch = Partial<RouteTarget>;
+/**
+ * Changes to the current route: what is left out stays as it is, the whole query included. A query given stands in place
+ * of the current one, and amend() is for changing a key or two of it.
+ */
+export type RoutePatch = Destination | { section?: undefined; page?: string; path?: string[]; query?: QueryPatch };
 
 /** What the router needs of the browser, so that tests can hand it a stand-in. */
 export interface RouterWindow {
@@ -50,14 +48,19 @@ interface EntryState {
 }
 
 /** The query of a target over the current one: its own keys, then the context the target does not mention. */
-function withContext(current: Record<string, string>, query: Record<string, string | null>): Record<string, string> {
+function withContext(current: QueryText, query: QueryPatch): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(query)) if (value !== null) out[key] = value;
+  for (const [key, value] of Object.entries(query)) if (value != null) out[key] = value;
   for (const key of CONTEXT_KEYS) {
     const value = current[key];
     if (!Object.hasOwn(query, key) && value !== undefined) out[key] = value;
   }
   return out;
+}
+
+/** A target without the visitor's context. */
+function shared({ section, page, path, query = {} }: Destination): Route {
+  return { section, page, path, query: Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] != null && oneOf(CONTEXT_KEYS, entry[0]) === null)) };
 }
 
 export class Router {
@@ -80,7 +83,7 @@ export class Router {
   }
 
   /** The route the address bar holds now. */
-  get current(): Route {
+  get current(): ParsedRoute {
     return parseRoute(this.win().location.hash);
   }
 
@@ -91,17 +94,27 @@ export class Router {
   replace(patch: RoutePatch): void {
     const now = this.current;
     if (this.owner !== null && now.section !== this.owner) return;
-    const hash = formatRoute({
+    this.write({
       section: patch.section ?? now.section,
       page: patch.page ?? now.page,
       path: patch.path ?? now.path,
       query: patch.query ? withContext(now.query, patch.query) : now.query,
     });
+  }
+
+  private write(route: Route): void {
+    const hash = formatRoute(route);
     const win = this.win();
     // The entry keeps what it says of the table over it.
     if (win.location.hash !== hash) win.history.replaceState(win.history.state ?? null, '', hash);
     // As the browser holds it, which may write a letter its own way.
     this.last = win.location.hash;
+  }
+
+  /** replace() of these keys of the current query alone: the rest of it stays. A value of null drops its key. */
+  amend<S extends SectionId>(section: S, change: QueryTo<S>): void {
+    const now = this.current;
+    if (now.section === section) this.replace({ query: { ...now.query, ...change } });
   }
 
   private get state(): EntryState {
@@ -177,7 +190,7 @@ export class Router {
    * settings): only while the address is still that page's. False when the visitor has gone elsewhere meanwhile, within
    * the section too.
    */
-  replaceOwn(target: RouteTarget): boolean {
+  replaceOwn(target: Destination): boolean {
     const now = this.current;
     if (now.section !== target.section || now.page !== target.page) return false;
     this.replace(target);
@@ -185,7 +198,7 @@ export class Router {
   }
 
   /** Goes to a route: a new history entry, and the hashchange that opens it. */
-  push(target: RouteTarget): void {
+  push(target: Destination): void {
     this.win().location.hash = this.href(target);
   }
 
@@ -194,12 +207,12 @@ export class Router {
    * For a page's mode that changes the page in place (a designer's 'Overview / On the dyno'), where an entry of its own
    * would hold the design as it was and Back would undo the visitor's changes.
    */
-  swap(target: RouteTarget): void {
+  swap(target: Destination): void {
     this.win().location.replace(this.href(target));
   }
 
   /** The hash of a target with the visitor's context kept, for links within the site. */
-  href(target: RouteTarget): string {
+  href(target: Destination): string {
     return formatRoute({ section: target.section, page: target.page, path: target.path, query: withContext(this.current.query, target.query ?? {}) });
   }
 
@@ -212,7 +225,7 @@ export class Router {
    * menu too (`from`): a visitor who picks a section there has chosen a way of their own. car= and ret=car go on.
    */
   link(hash: string, from: 'page' | 'menu' = 'page'): string {
-    const query = { ...this.current.query };
+    const query: { -readonly [K in keyof QueryText]: QueryText[K] } = { ...this.current.query };
     if (from === 'menu' && stepOfReturn(query.ret) !== null) delete query.ret;
     if (!CONTEXT_KEYS.some((key) => query[key] !== undefined)) return hash;
     const target = parseRoute(hash);
@@ -232,11 +245,14 @@ export class Router {
   }
 
   /** A whole address to share. The visitor's context belongs to their visit, not to the page, and stays out. */
-  shareUrl(target: RouteTarget): string {
-    const query: Record<string, string> = {};
-    for (const [key, value] of Object.entries(target.query ?? {})) if (value !== null && !(CONTEXT_KEYS as readonly string[]).includes(key)) query[key] = value;
+  shareUrl(target: Destination): string {
     const { origin, pathname, search } = this.win().location;
-    return `${origin}${pathname}${search}${formatRoute({ section: target.section, page: target.page, path: target.path, query })}`;
+    return `${origin}${pathname}${search}${formatRoute(shared(target))}`;
+  }
+
+  /** shareUrl()'s address in the bar itself, to copy from there. */
+  replaceShared(target: Destination): void {
+    if (this.owner === null || this.current.section === this.owner) this.write(shared(target));
   }
 }
 

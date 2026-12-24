@@ -5,7 +5,7 @@
 
 import { keptBuild } from '../../car-designer/store.ts';
 import { codeObject } from '../../shared/base64url.ts';
-import { formatRoute, type Route } from '../../shell/routes.ts';
+import { formatRoute, type Route, type QueryPatch } from '../../shell/routes.ts';
 import { hasDrive, hasLift, isDriveRoute, NOT_ON_OIL_PAGE, DEFAULT_CAR, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import type { CarId } from '../../data/ids.ts';
 import { oneOf } from '../../shared/parse.ts';
@@ -43,7 +43,7 @@ export function carMode(route: Pick<Route, 'page' | 'path' | 'query'>): CarMode 
  * drive or on the lift leaves the car there, so an address without the mode would name another page than the one shown:
  * its «Overview» tab would lead nowhere, and Back from the system's section would come to the standing car.
  */
-export const focusQuery = (query: Readonly<Record<string, string | null>>, system: string | null): Record<string, string | null> => ({ ...query, focus: system });
+export const focusQuery = <const Q extends QueryPatch>(query: Q, system: string | null) => ({ ...query, focus: system });
 
 /**
  * The car a page is about: the overview's, the donor of the build on the builder or in its drive (its link's, else the

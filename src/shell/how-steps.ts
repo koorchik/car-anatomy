@@ -25,7 +25,7 @@ export const HOW_STEP_TITLES: Readonly<Record<HowStepId, () => string>> = {
 const RETURN_PREFIX = 'how-';
 
 /** What `ret=` says on a page opened from a step: 'how-gears'. */
-export const howReturn = (id: HowStepId): string => `${RETURN_PREFIX}${id}`;
+export const howReturn = (id: HowStepId): `how-${HowStepId}` => `${RETURN_PREFIX}${id}`;
 
 /** The step a `ret=` leads back to; null for another value (ret=car) and for a step nobody knows. */
 export function stepOfReturn(ret: string | undefined): HowStepId | null {

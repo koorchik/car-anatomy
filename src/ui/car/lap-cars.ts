@@ -22,7 +22,7 @@ export const hasCarLap = (carId: string | undefined): carId is CarId =>
   isCarId(carId) && OVERVIEW_CARS.includes(carId) && !NOT_ON_OIL_PAGE.includes(carId) && CHASSIS_CARS[carId] !== undefined;
 
 /** The car lap of `carId` at `s` metres from the start, or null when the car lap does not play that car. */
-export function carLapTarget(carId: string | undefined, s?: Metres): RouteTarget | null {
+export function carLapTarget(carId: string | undefined, s?: Metres): RouteTarget<'car'> | null {
   if (!hasCarLap(carId)) return null;
   return { section: 'car', page: 'overview', path: [carId], query: s === undefined ? { m: 'lap' } : { m: 'lap', ls: lapDistanceParam(s) } };
 }

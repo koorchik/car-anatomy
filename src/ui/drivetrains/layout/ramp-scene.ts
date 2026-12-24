@@ -20,7 +20,7 @@ import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
 import { RampRoad, WheelBars } from '../../../scene/driveline/ramp-road.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
-import { formatRoute } from '../../../shell/routes.ts';
+import { addressOf } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
 import { LOW_SPEED_MS, tyreFor } from '../../../vehicle/tyre.ts';
@@ -39,7 +39,7 @@ const RAD = Math.PI / 30;
 const READABLE = 0.3;
 /** From the left and a little ahead: the wheel on the ramp and the one in the air are both on this side. */
 const HOME = [-1, 0.42, -0.62] as const;
-const DIFFERENTIAL = formatRoute({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} });
+const DIFFERENTIAL = addressOf({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} });
 /** A bar of the dash is this many times the wheel's load at rest at full width. */
 const BAR_FULL = 2.6;
 

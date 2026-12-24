@@ -12,6 +12,7 @@ import type { MetresPerS } from '../../shared/units.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import type { Control } from './chain-pick.ts';
 import type { CompareState, queryOf } from './state.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 /** The page as a scene sees it. */
 export interface TypeHost {
@@ -38,8 +39,8 @@ export interface TypeScene {
   /** Once, after the markup is on the page. */
   mount(host: TypeHost): void;
   /** The tyre of an address and the address's own keys of a tyre, for a scene on another road than the dry one or that opens on settings of its own (encode in state-code.ts). */
-  stateOf?(type: TyreId, query: Readonly<Record<string, string>>): CompareState;
-  queryOf?(state: CompareState, now: Readonly<Record<string, string>>): ReturnType<typeof queryOf>;
+  stateOf?(type: TyreId, query: QueryText): CompareState;
+  queryOf?(state: CompareState, now: QueryText): ReturnType<typeof queryOf>;
   /** The visitor chooses the scene's road, so `g` of the address is the scene's; without it the page leaves that key as it stands. */
   readonly ownRoad?: true;
   /** The speed the strip of effects tells of; without it, the one that tells tyres apart on a dry road. */

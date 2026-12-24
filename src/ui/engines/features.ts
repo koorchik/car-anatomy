@@ -9,7 +9,7 @@
 import type { Engine } from '../../engine/kinematics.ts';
 import type { EngineModel } from '../../scene/model-types.ts';
 import { phoneLayout } from '../../shell/phone.ts';
-import type { Route } from '../../shell/routes.ts';
+import { sectionQuery, type Route } from '../../shell/routes.ts';
 import type { BalancePanel } from '../balance-panel.ts';
 import type { DynoPanel, EngineSource } from '../dyno/dyno-panel.ts';
 import { dynoColumn, dynoToggle } from '../dyno/toggle.ts';
@@ -89,8 +89,9 @@ export class EngineFeatures {
   fromRoute(route: Route): void {
     if (isToolPage(route)) return;
     const layers = routeLayers(route);
+    const { m } = sectionQuery('engines', route.query);
     // 'Overview' among the modes asks for the dyno off; the address is rewritten without it below.
-    if (route.query.m === OVERVIEW_MODE) {
+    if (m === OVERVIEW_MODE) {
       this.dynoAsked = null;
       this.dyno?.setActive(false);
     }
@@ -102,7 +103,7 @@ export class EngineFeatures {
     } finally {
       this.applying = false;
     }
-    if (route.query.m === 'dyno' && !this.dyno?.isActive) {
+    if (m === 'dyno' && !this.dyno?.isActive) {
       this.askDyno(route);
       return;
     }
@@ -156,7 +157,7 @@ export class EngineFeatures {
     const { router } = s.ctx;
     const route = router.current;
     if (this.applying || s.away || route.section !== 'engines' || isToolPage(route)) return;
-    router.replace({ query: { ...route.query, ...featureQuery(this.dynoShown, this.systems.shown, this.forcesOn) } });
+    router.amend('engines', featureQuery(this.dynoShown, this.systems.shown, this.forcesOn));
     // The modes' addresses carry the layers and say which mode is on.
     s.publishTitle();
   }

@@ -33,6 +33,7 @@ import { factoryRegen, onStopOf, padsRequest, REGEN_RANGES, regenFromQuery, rege
 import type { SceneHost } from './scene.ts';
 import { inG, num, surfaceName } from './words.ts';
 import './regen.css';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
 
 /** The runs are asked for this long after the last change of a slider, ms. */
 const ASK_AFTER_MS = 150;
@@ -144,7 +145,7 @@ export class RegenScene implements SceneBody {
     onSegment(host.el('brk-rg-surface'), (v) => this.edit({ surface: v as SurfaceId }));
   }
 
-  enter(query: Readonly<Record<string, string>>): void {
+  enter(query: QueryText): void {
     const { host } = this;
     const { car, ctx } = host;
     this.factory = factoryRegen(car.id);
@@ -164,7 +165,7 @@ export class RegenScene implements SceneBody {
     this.open(query);
   }
 
-  open(query: Readonly<Record<string, string>>): void {
+  open(query: QueryText): void {
     this.setup = regenFromQuery(query, this.factory);
     // A slider of the page's panel may be moving: only the first stop is asked for at once.
     const first = !this.rebuild.standing;
@@ -239,7 +240,7 @@ export class RegenScene implements SceneBody {
     this.host.record(this.address());
   }
 
-  address(): Record<'b' | 'g', string | null> {
+  address(): Pick<QueryTo<'brakes'>, 'b' | 'g'> {
     return regenQuery(this.setup, this.factory, this.host.query.b);
   }
 
