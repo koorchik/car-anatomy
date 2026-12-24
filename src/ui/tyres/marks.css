@@ -18,6 +18,11 @@
   color: var(--bone-dim);
 }
 
+/* A temperature stays on one line with its unit; the status beside it may break. */
+.ty-spread th small {
+  white-space: nowrap;
+}
+
 .ty-spread + p {
   margin-top: var(--s-3);
 }
