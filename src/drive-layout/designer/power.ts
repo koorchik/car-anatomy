@@ -11,7 +11,8 @@ import { motorLimitNm, type MotorAxleSpec } from '../../drivetrain/control/motor
 import { drivelineDrive } from '../../drivetrain/driveline.ts';
 import { electricBodyOf, electricDriveOf } from '../../drivetrain/electric.ts';
 import { awdRunMasses } from '../../drivetrain/launch-spec.ts';
-import { launchOmega, RUN, runMasses } from '../../drivetrain/runs.ts';
+import { launchOmega, RUN } from '../../drivetrain/launch-protocol.ts';
+import { runMasses } from '../../drivetrain/runs.ts';
 import { shiftBreaks } from '../../drivetrain/shift-break.ts';
 import { Kilograms, Metres, type MetresPerS, Newtons, RadPerS, Seconds } from '../../shared/units.ts';
 import { FL } from '../../vehicle/wheel-bus.ts';

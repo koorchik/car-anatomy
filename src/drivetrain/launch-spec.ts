@@ -14,7 +14,8 @@ import { CRANK, gearHeld, isDualClutch, rigidMass, WHEEL_LEFT, type CarDrive } f
 import { buildCore, type CoreDraft } from './core.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { SIDE_LEFT } from './final-drive.ts';
-import { launchOmega, RUN, runMasses, slipFor } from './runs.ts';
+import { launchOmega, RUN } from './launch-protocol.ts';
+import { runMasses, slipFor } from './runs.ts';
 
 /**
  * runMasses of a car with both axles driven: the mass at the tyres of everything that turns with the car in each gear,

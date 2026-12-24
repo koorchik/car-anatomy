@@ -2,20 +2,15 @@
 // - quasi-static: the car as one equivalent mass per gear with the engine's full-load curve through the gears'
 //   efficiencies, the traction limit with weight transfer, the tyre's steady slip, and shifts as a pause;
 // - dynamic: the whole core stepped on the longitudinal chassis by a scripted driver who does the same things.
-// Both follow one protocol: launch with the engine held at LAUNCH_SHARE of the rev limit (or at peak torque, if lower)
-// and the clutch torque rising over LAUNCH_RAMP_S to what the tyres can take, full load after the clutch locks, the
-// driver easing off so the driven tyres pull GRIP_TARGET of their peak; at the rev limit an upshift: the foot comes
-// off over TORQUE_RAMP_S, the clutch stays open for SHIFT_S, or until the new gear's synchroniser is through
-// (shift-break.ts), while the engine is matched to the new gear, and the torque comes back over TORQUE_RAMP_S. A dual-clutch box shifts without a break: the quasi-static car takes the next
-// gear at once, the dynamic one hands the torque from one clutch to the other (control/dct.ts), asked for so early that
-// the swap's torque phase ends at the rev limit, as the box's unit plans it. The dynamic driver also feels the wheels: when the
-// driven tyres slip past their peak slip it eases off, as a driver would; a run that keeps it at that is a sign the
-// two models disagree. The protocol is ours [estimate]; the figures it gives are checked against the maker's 0–100
-// within ±25 % (drivetrain-vehicle 3).
-//
-// Scripts and tests only; the worklet will get its driver from control/ (stage K2c).
+// Both follow the protocol of launch-protocol.ts: the engine held at the launch speed while the clutch brings the torque in,
+// then all that the engine has and the driven tyres take at RUN.gripTarget of their peak, and at the rev limit an upshift.
+// The quasi-static shift is a pause of RUN.shiftS, or longer where the new gear's synchroniser needs it (shift-break.ts);
+// the dynamic one waits for the sleeve and the clutch themselves. A dual-clutch box shifts without a break: the quasi-static
+// car takes the next gear at once, the dynamic one hands the torque from one clutch to the other (control/dct.ts). The
+// dynamic driver also feels the wheels: when the driven tyres slip past their peak slip it eases off, as a driver would; a
+// run that keeps it at that is a sign the two models disagree. The protocol is ours [estimate]; the figures it gives are
+// checked against the maker's 0–100 within ±25 % (drivetrain-vehicle 3).
 
-import { peakTorque } from '../engine/torque-map.ts';
 import {
   CrankRadPerS, Kilograms, KMH_PER_MPS, KmPerH, MetresPerS, MetresPerS2, NewtonMetres, Newtons, type Radians, RadPerS, RPM_PER_RAD_S, Seconds,
   SlipRatio, WheelRadPerS,
@@ -27,49 +22,21 @@ import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-
 import { longitudinalOf, mfEval, newMfForces } from '../vehicle/tyre.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
-import { carVehicle, CRANK, dctControlSpecOf, gearHeld, isDualClutch, modalCore, rigidMass, rollingSpeeds, type CarDrive, type CarGear } from './car-model.ts';
-import { DCT_TUNING, DctControl } from './control/dct.ts';
+import { carVehicle, CRANK, gearHeld, isDualClutch, modalCore, rigidMass, rollingSpeeds, type CarDrive, type CarGear } from './car-model.ts';
 import { elementIndex, memberIndex } from './core.ts';
-import { stribeckMu } from './elements.ts';
 import { fullLoadTorque, stubTorque } from './engine-stub.ts';
 import { DIFF_CASE, HUB_LEFT, HUB_RIGHT, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from './final-drive.ts';
+import { CoreLaunch } from './launch-core.ts';
+import { allowedSlip, easedSteeply, feel, launchOmega, LaunchProtocol, QUASI_RULES, RUN, shiftOmega, SLIP_SPEED } from './launch-protocol.ts';
 import { finalRatio } from './layouts/transaxle.ts';
 import { stableStep } from './modes.ts';
 import { shiftBreaks } from './shift-break.ts';
-import { LOCKED } from './solver.ts';
-
-/** Below this road speed the dynamic driver allows the slip of this speed, m/s: the tyre's low-speed range. @source gearboxes/standing-start */
-const SLIP_SPEED = 3;
-
-/** The protocol of both runs [estimates of a quick, clean driver]. @source gearboxes/standing-start */
-export const RUN = {
-  /** Launch speed as a share of the rev limit, unless the engine's torque peaks lower. */
-  launchShare: 0.65,
-  /** The clutch torque of the launch rises over this time, s, so the first shunt does not spin the wheels. */
-  launchRampS: 0.3,
-  shiftMarginRpm: 0,
-  /** Clutch open during an upshift, s. */
-  shiftS: 0.25,
-  /** Before and after an upshift the torque goes and comes back over this time, s, as the driver's foot does. */
-  torqueRampS: 0.15,
-  /** Share of the driven tyres' peak force the driver asks for. */
-  gripTarget: 0.98,
-  /** Sleeve force of a firm shift, N (gearbox plan: 600 N "normal"). */
-  sleeveN: 600,
-  /** Time constant of the acceleration the dynamic driver feels, s. */
-  feelS: 0.05,
-};
 
 /**
  * Step of the whole core, s: its stable step, at most 1 ms (gearbox-model.md, the step). The halfshafts swinging the
  * side gears against the wheels put it below 1 ms on the E30.
  */
 export const driveStep = (cd: CarDrive): Seconds => Seconds(Math.min(0.001, stableStep(cd.core)));
-
-/** Engine speed of the launch, rad/s. */
-export const launchOmega = (cd: Pick<CarDrive, 'map'>): CrankRadPerS => CrankRadPerS(Math.min(peakTorque(cd.map).rpm, RUN.launchShare * cd.map.limitRpm) / RPM_PER_RAD_S);
-/** @source gearboxes/best-upshift */
-const shiftOmega = (cd: CarDrive): number => (cd.map.limitRpm - RUN.shiftMarginRpm) / RPM_PER_RAD_S;
 
 /** Radius of the driven wheels, m. */
 const drivenRadius = (cd: CarDrive): number => cd.radius[cd.driven[0]]!;
@@ -87,7 +54,7 @@ export const forceFromInput = (cd: CarDrive, g: CarGear, torque: NewtonMetres, o
 export const inputForForce = (cd: CarDrive, g: CarGear, force: Newtons, omegaIn: RadPerS): NewtonMetres =>
   NewtonMetres(((force * drivenRadius(cd)) / (cd.axle.ratio * cd.axle.efficiency * g.ratio) + spinNm(cd, omegaIn)) / g.efficiency);
 
-/** What the driver asks of the driven tyres at these loads and surfaces: GRIP_TARGET of their peak, N. */
+/** What the driver asks of the driven tyres at these loads and surfaces: RUN.gripTarget of their peak, N. */
 export function gripForce(cd: CarDrive, fz: ArrayLike<number>, surfaceMu: ArrayLike<number>): Newtons {
   const tyre = longitudinalOf(cd.tyre);
   return Newtons(cd.driven.reduce((s, i) => s + RUN.gripTarget * tyre.peakMu(fz[i]! as Newtons) * fz[i]! * surfaceMu[i]!, 0));
@@ -214,8 +181,8 @@ export function runMasses(cd: CarDrive): { locked: Kilograms[]; down: Kilograms[
   };
 }
 
-/** @source gearboxes/standing-start */
-class Recorder {
+/** What a run is asked for, read off its steps. @source gearboxes/standing-start */
+export class Recorder {
   readonly result: RunResult;
   private next = 0;
   constructor(sampleS: number) {
@@ -250,56 +217,40 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   const r = drivenRadius(cd);
   const fz = new Float64Array(WHEELS);
   const dry = Float64Array.of(1, 1, 1, 1);
-  const omegaL = launchOmega(cd);
-  const dual = isDualClutch(cd.box);
-  const breaks = shiftBreaks(cd, RadPerS(shiftOmega(cd)), Seconds(RUN.shiftS), Newtons(RUN.sleeveN));
-  let phase: 'launch' | 'drive' | 'lift' | 'shift' = 'launch';
-  let g = 0;
-  let shiftT = 0;
-  let liftT = 0;
-  let backT = Number.NEGATIVE_INFINITY;
+  const shiftAt = shiftOmega(cd);
+  const breaks = shiftBreaks(cd, shiftAt, Seconds(RUN.shiftS), Newtons(RUN.sleeveN));
+  const gears = cd.gears.map((_, k) => ({ shiftOmega: shiftAt, pauseS: breaks[k] ?? Seconds(0) }));
+  const run = new LaunchProtocol({ launchOmega: launchOmega(cd), gears }, isDualClutch(cd.box) ? { ...QUASI_RULES, upshift: 'at-once' } : QUASI_RULES);
   let t = 0;
   let v = 0;
   let x = 0;
   let a = 0;
   while (t < (o.maxS ?? 60)) {
+    run.at(t);
     chassis.ax = MetresPerS2(a);
     const { front, rear } = chassis.axleLoads();
     fz.set([front / 2, front / 2, rear / 2, rear / 2]);
     const grip = gripForce(cd, fz, dry);
     const resist = v > 0 ? roadLoadN(rl, v as MetresPerS, 0 as Radians) : 0;
-    const gear = cd.gears[g]!;
+    const gear = cd.gears[run.gear]!;
     // The engine turns with the driven wheels and their slip at the force the tyres pull now.
     const tyreForce = masses.body * a + resist;
-    const kappa = v > 3 ? slipFor(cd, Newtons(tyreForce / 2), Newtons(fz[cd.driven[0]]!)) : 0;
+    const kappa = v > SLIP_SPEED ? slipFor(cd, Newtons(tyreForce / 2), Newtons(fz[cd.driven[0]]!)) : 0;
     const omegaIn = ((v * (1 + kappa)) / r) * overall(cd, gear);
-    if (phase === 'launch') {
-      const engine = forceFromInput(cd, gear, NewtonMetres(fullLoadTorque(cd.map, omegaL) * Math.min(1, t / RUN.launchRampS)), RadPerS(omegaIn));
-      a = Math.max(0, Math.min((engine - resist) / masses.down[g]!, (grip - resist) / masses.body));
-      if (omegaIn >= omegaL) phase = 'drive';
-    } else if (phase === 'drive' || phase === 'lift') {
-      if (phase === 'drive' && omegaIn >= shiftOmega(cd) && g < cd.gears.length - 1) {
-        if (dual) g++;
-        else {
-          phase = 'lift';
-          liftT = t;
-        }
-      }
-      const ramp = phase === 'lift' ? Math.max(0, 1 - (t - liftT) / RUN.torqueRampS) : Math.min(1, (t - backT) / RUN.torqueRampS);
-      const engine = forceFromInput(cd, gear, NewtonMetres(ramp * fullLoadTorque(cd.map, CrankRadPerS(omegaIn))), RadPerS(omegaIn));
-      a = Math.min((engine - resist) / masses.locked[g]!, (ramp * grip - resist) / masses.body);
-      if (phase === 'lift' && t - liftT >= RUN.torqueRampS) {
-        phase = 'shift';
-        shiftT = t;
-      }
-    }
-    if (phase === 'shift') {
-      a = -resist / masses.down[g + 1]!;
-      if (t - shiftT >= breaks[g]!) {
-        g++;
-        phase = 'drive';
-        backT = t;
-      }
+    run.revs(omegaIn);
+    run.footUp();
+    const share = run.share();
+    if (run.phase === 'launch') {
+      const engine = forceFromInput(cd, gear, NewtonMetres(fullLoadTorque(cd.map, run.spec.launchOmega) * share), RadPerS(omegaIn));
+      a = Math.max(0, Math.min((engine - resist) / masses.down[run.gear]!, (grip - resist) / masses.body));
+      run.met(omegaIn);
+    } else if (run.broken) {
+      a = -resist / masses.down[run.next]!;
+      run.sleeveIn(true);
+    } else {
+      // On the step a dual-clutch box takes the next gear, the force is still the old one's and the mass the new one's.
+      const engine = forceFromInput(cd, gear, NewtonMetres(share * fullLoadTorque(cd.map, CrankRadPerS(omegaIn))), RadPerS(omegaIn));
+      a = Math.min((engine - resist) / masses.locked[run.gear]!, (share * grip - resist) / masses.body);
     }
     const v1 = Math.max(0, v + a * dt);
     const x1 = x + v1 * dt;
@@ -348,127 +299,37 @@ export function setRolling(cd: CarDrive, veh: VehicleStep, v: MetresPerS, g: Car
 export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   const veh = carVehicle(cd);
   const s = veh.solver;
-  const { core } = s;
   const ch = veh.chassis as LongitudinalChassis;
   const dt = o.dt ?? driveStep(cd);
   const rec = new Recorder(o.sampleS ?? 0.1);
   const masses = runMasses(cd);
-  const crank = memberIndex(core, CRANK);
-  // The clutch first gear drives through: the one clutch, or a dual-clutch box's odd one.
-  const clutch = elementIndex(core, cd.gears[0]!.clutch);
-  const E = core.elements;
-  const omegaL = launchOmega(cd);
-  const dct = isDualClutch(cd.box) ? new DctControl(dctControlSpecOf(cd, core)) : null;
-  /** The swap's torque phase ends this long after it is asked for: the box asks that much before the limit. */
-  const swapLead = DCT_TUNING.fillS + DCT_TUNING.torqueS;
-  let lastOmega = 0;
-  let phase: 'launch' | 'drive' | 'lift' | 'shift' | 'close' | 'swap' = 'launch';
-  let g = 0;
-  let shiftT = 0;
-  let liftT = 0;
-  let backT = Number.NEGATIVE_INFINITY;
-  let feel = 0;
+  const hand = new CoreLaunch(cd, s, cd.gears.map((g) => overall(cd, g)), o.sleeveN ?? Newtons(RUN.sleeveN));
+  const { run } = hand;
+  let felt = 0;
   const peakSlip = slipFor(cd, Newtons(Number.POSITIVE_INFINITY), Newtons(staticDrivenLoad(cd)));
   /**
-   * Share of the asked torque the driver keeps when the driven tyres slip past their peak slip. The driver feels the
-   * slip through the same lag as the acceleration: read raw, the wheels swinging on the halfshafts (some 25 Hz on the
-   * 911) closed a loop through the easing that the car itself does not have, and the run shook the clutch shut.
+   * The driver feels the slip through the same lag as the acceleration: read raw, the wheels swinging on the halfshafts
+   * (some 25 Hz on the 911) closed a loop through the easing that the car itself does not have, and the run shook the
+   * clutch shut.
    */
   let slipFelt = 0;
-  const feelSlip = (): void => {
-    const [l, r] = cd.driven;
-    const slip = (veh.bus.omega[l]! * cd.radius[l]! + veh.bus.omega[r]! * cd.radius[r]!) / 2 - ch.v;
-    slipFelt += (dt / (RUN.feelS + dt)) * (slip - slipFelt);
-  };
-  const easing = (): number => {
-    const allowed = peakSlip * Math.max(ch.v, SLIP_SPEED);
-    return slipFelt <= allowed ? 1 : Math.max(0, 2 - slipFelt / allowed);
-  };
-  s.drive[crank] = omegaL;
-  core.coords.forEach((id, k) => {
-    if (id === CRANK || id === 'disc') s.phiDot[k] = omegaL;
-  });
-  const sleeveN = o.sleeveN ?? RUN.sleeveN;
-  s.command[elementIndex(core, cd.gears[0]!.element)] = sleeveN;
-  // A dual-clutch box has second waiting on the free side from the start.
-  if (dct && cd.gears[1]) s.command[elementIndex(core, cd.gears[1].element)] = dct.spec.sleeveN;
+  const [l, r] = cd.driven;
   while (veh.time < (o.maxS ?? 60)) {
-    feel += (dt / (RUN.feelS + dt)) * (ch.ax - feel);
-    feelSlip();
-    const grip = gripForce(cd, veh.bus.fz, veh.bus.surfaceMu);
-    const gear = cd.gears[g]!;
-    const omegaE = s.memberSpeed(crank);
+    felt = feel(felt, ch.ax, dt);
+    slipFelt = feel(slipFelt, (veh.bus.omega[l]! * cd.radius[l]! + veh.bus.omega[r]! * cd.radius[r]!) / 2 - ch.v, dt);
     // Speeds from the driven wheels, which the body steadies: the shafts between them and the box ring.
-    const wheel = (veh.bus.omega[cd.driven[0]]! + veh.bus.omega[cd.driven[1]]!) / 2;
-    const omegaIn = wheel * overall(cd, gear);
-    if (phase === 'launch') {
-      // The clutch passes what the tyres take with the downstream masses accelerating, up to the engine's full load.
-      const ramp = Math.min(1, veh.time / RUN.launchRampS);
-      const want = ramp * easing() * Math.min(fullLoadTorque(cd.map, omegaL), inputForForce(cd, gear, Newtons(grip + (masses.down[g]! - masses.body) * feel), RadPerS(omegaIn)));
-      const mu = stribeckMu(E.muStatic[clutch]!, E.muKinetic[clutch]!, E.stribeck[clutch]!, s.slip[clutch]!);
-      s.command[clutch] = Math.min(1, Math.max(0, want) / (mu * E.scale[clutch]!));
-      if (s.state[clutch] === LOCKED) {
-        s.drive[crank] = Number.NaN;
-        s.command[clutch] = 1;
-        phase = 'drive';
-        if (dct) dct.place(s, 0, cd.gears.length > 1 ? 1 : -1);
-      }
-    } else if (phase === 'swap') {
-      // The clutches swap under full load; the engine's torque only as low as the box's cut asks, and once the
-      // oncoming clutch carries the drive (past the torque phase) as much as the tyres take through the new gear.
-      const k = dct!.phase === 'inertia' || dct!.phase === 'finish' ? g + 1 : g;
-      const carrying = cd.gears[k]!;
-      const want = easing() * Math.min(fullLoadTorque(cd.map, CrankRadPerS(omegaE)), inputForForce(cd, carrying, Newtons(grip + (masses.locked[k]! - masses.body) * feel), RadPerS(wheel * overall(cd, carrying))));
-      dct!.step(s, NewtonMetres(s.memberTorque[crank]!), dt);
-      s.memberTorque[crank] = omegaE * RPM_PER_RAD_S > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omegaE), 1) : Math.min(want, dct!.maxNm);
-      if (dct!.phase === 'engaged' && dct!.gear === g + 1) {
-        g++;
-        phase = 'drive';
-        backT = Number.NEGATIVE_INFINITY;
-      }
-    } else if (phase === 'drive' || phase === 'lift') {
-      const rising = Math.max(0, (omegaE - lastOmega) / dt);
-      // Between shifts the box keeps the next gear waiting on the free side.
-      if (dct && phase === 'drive') dct.step(s, NewtonMetres(s.memberTorque[crank]!), dt);
-      if (dct && phase === 'drive' && omegaE + rising * swapLead >= shiftOmega(cd) && g < cd.gears.length - 1) {
-        dct.request(s, g + 1, NewtonMetres(s.memberTorque[crank]!));
-        phase = 'swap';
-      } else if (phase === 'drive' && omegaE >= shiftOmega(cd) && g < cd.gears.length - 1) {
-        phase = 'lift';
-        liftT = veh.time;
-      }
-      if (phase === 'swap') {
-        // Asked for above: the swap's first step comes on the next round.
-      } else if (phase === 'lift' && veh.time - liftT >= RUN.torqueRampS) {
-        phase = 'shift';
-        shiftT = veh.time;
-        s.memberTorque[crank] = 0;
-        s.command[clutch] = 0;
-        s.command[elementIndex(core, gear.element)] = 0;
-        s.command[elementIndex(core, cd.gears[g + 1]!.element)] = sleeveN;
-      } else {
-        const ramp = phase === 'lift' ? Math.max(0, 1 - (veh.time - liftT) / RUN.torqueRampS) : Math.min(1, (veh.time - backT) / RUN.torqueRampS);
-        const want = ramp * easing() * Math.min(fullLoadTorque(cd.map, CrankRadPerS(omegaE)), inputForForce(cd, gear, Newtons(grip + (masses.locked[g]! - masses.body) * feel), RadPerS(omegaIn)));
-        s.memberTorque[crank] = omegaE * RPM_PER_RAD_S > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omegaE), 1) : want;
-      }
+    const wheel = WheelRadPerS((veh.bus.omega[l]! + veh.bus.omega[r]!) / 2);
+    hand.before(veh.time, dt);
+    if (hand.pulls) {
+      // What the tyres take with the turning masses accelerating, up to the engine's full load.
+      const gear = cd.gears[hand.gear]!;
+      const mass = (run.phase === 'launch' ? masses.down : masses.locked)[hand.gear]!;
+      const grip = gripForce(cd, veh.bus.fz, veh.bus.surfaceMu) + (mass - masses.body) * felt;
+      const most = Math.min(fullLoadTorque(cd.map, hand.omegaE), inputForForce(cd, gear, Newtons(grip), RadPerS(wheel * overall(cd, gear))));
+      hand.pull(run.share() * easedSteeply(slipFelt / allowedSlip(peakSlip, ch.v)) * most, dt);
     }
-    if (phase === 'shift' || phase === 'close') {
-      // The engine follows the new gear's input speed, so the clutch closes on no slip.
-      s.drive[crank] = wheel * overall(cd, cd.gears[g + 1]!);
-      if (phase === 'shift' && veh.time - shiftT >= RUN.shiftS && s.state[elementIndex(core, cd.gears[g + 1]!.element)] === LOCKED) {
-        s.command[clutch] = 1;
-        phase = 'close';
-      }
-      if (phase === 'close' && s.state[clutch] === LOCKED) {
-        s.drive[crank] = Number.NaN;
-        s.memberTorque[crank] = 0;
-        g++;
-        phase = 'drive';
-        backT = veh.time;
-      }
-    }
-    lastOmega = omegaE;
-    o.observe?.(veh, phase, g);
+    hand.after(wheel);
+    o.observe?.(veh, run.phase, run.gear);
     const [t0, v0, x0] = [veh.time, ch.v, ch.x];
     veh.step(dt);
     const done = rec.add(t0, v0, x0, veh.time, ch.v, ch.x);
