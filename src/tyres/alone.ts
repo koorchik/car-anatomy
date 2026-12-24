@@ -39,11 +39,22 @@ export function onTread(tyre: Tyre, state: TreadState): Tyre {
 }
 
 /**
- * The tyre without the side force its measured sample makes running straight (ply steer, conicity): on a car the right
- * wheel is the left one's mirror and the two cancel. So its peak is the same to either side, the mean of the sample's
- * two, which is the friction the lap and the comparison give the type (tyreAt fits it so).
+ * What makes the measured sample answer one side otherwise than the other (ply steer, conicity), upright: shifts of the
+ * side force and of the moment, a curvature and an arm that know left from right. And what it pushes along with no slip
+ * along, which is where the test counted its slip from: a wheel nobody drives does not drive the car.
  */
-export const evenSided = (tyre: Tyre): Tyre => ({ ...tyre, set: { ...tyre.set, PHY1: 0, PHY2: 0, PVY1: 0, PVY2: 0 } });
+const OWN_TO_THE_SAMPLE = {
+  PHY1: 0, PHY2: 0, PVY1: 0, PVY2: 0, PEY3: 0, RVY1: 0, RVY2: 0, RBY3: 0, RHX1: 0,
+  QHZ1: 0, QHZ2: 0, QDZ6: 0, QDZ7: 0, QEZ4: 0, SSZ1: 0,
+  PHX1: 0, PHX2: 0, PVX1: 0, PVX2: 0,
+} as const satisfies Partial<MfSet>;
+
+/**
+ * The tyre without them: on a car the right wheel is the left one's mirror and they cancel. So an upright wheel answers
+ * the same to either side, and its peak is the mean of the sample's two, which is the friction the lap and the comparison
+ * give the type (tyreAt fits it so).
+ */
+export const evenSided = (tyre: Tyre): Tyre => ({ ...tyre, set: { ...tyre.set, ...OWN_TO_THE_SAMPLE } });
 
 /** The most the tyre holds to its side under a load, over that load. */
 export const frictionAt = ({ set }: Pick<Tyre, 'set'>, load: Newtons, camber = 0): FrictionCoefficient => FrictionCoefficient(lateralPeak(set, load, camber).fy / load);
