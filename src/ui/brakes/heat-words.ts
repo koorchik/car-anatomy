@@ -12,6 +12,7 @@ import type { StatusCardContent } from '../../shell/section.ts';
 import { G } from '../../vehicle/constants.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
 import type { HeatFailure } from './heat-failure.ts';
+import { lostSeconds } from './heat-laps.ts';
 import { recordSpec, type Ducts, type Gear, type HeatRunKind, type HeatSetup, type PADS } from './heat-setup.ts';
 import { inG, num } from './words.ts';
 
@@ -116,7 +117,8 @@ export function heatFigures(r: HeatRecord, run: HeatRunKind, axle: HeatSetup['ax
   } else if (result.laps.length) {
     const last = result.laps.filter((lap) => !lap.cool).at(-1)!;
     out.push(pedal(last.pedalN, t('Сила на педалі на останньому колі')));
-    out.push({ id: 'missing', label: t('Забракло сповільнення'), value: inG(last.missing / G), raw: last.missing });
+    const lost = lostSeconds(r);
+    out.push({ id: 'lost', label: t('Останнє коло довше за перше на'), value: t('{n} с', { n: num(lost, 2) }), raw: lost });
   }
   return out;
 }

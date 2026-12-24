@@ -14,6 +14,13 @@ import { testTrack } from '../src/lubrication/scenario.ts';
 import { gripChassisFor, gripModel } from '../src/suspension/lap.ts';
 import type { LapTrace } from '../src/vehicle/lap.ts';
 import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { Metres } from '../src/shared/units.ts';
+import { formatRoute, parseRoute } from '../src/shell/routes.ts';
+import { brakesOf } from '../src/data/brake-records.ts';
+import { cornerLosses, lapsLossHtml, lapsTableHtml, lapTime, lostSeconds } from '../src/ui/brakes/heat-laps.ts';
+import { heatFromQuery, type HeatPage } from '../src/ui/brakes/heat-setup.ts';
+import { discsText } from '../src/ui/car/lap-brakes.ts';
+import { discAt, heatLapTarget, HOT_LAP, lapDiscs, lapDiscsRequest } from '../src/ui/car/lap-discs.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
 const IRON = 'iron';
@@ -152,5 +159,68 @@ describe('the corners a lap loses its time at', () => {
     // The most goes where the car comes the fastest to the slowest bend.
     const { sectors } = heatLapOf(GT4, 'slick').track;
     expect(sectors[lost.indexOf(Math.max(...lost))]!.id).toBe('hairpin');
+  });
+});
+
+describe('the laps on the page of the scene', () => {
+  const { sectors } = testTrack();
+  const iron = heatRunOf(request(IRON, 'slick')).finish();
+  const ceramic = heatRunOf(request(null, 'semi')).finish();
+
+  it('have a row each, with what it lost', () => {
+    const html = lapsTableHtml(iron, null, 0);
+    expect(html.match(/<tr>/g)).toHaveLength(LAPS + 1);
+    expect(html).toContain('0:59,14');
+    expect(html).toContain('+0,58');
+    // Beside each other both sets have a column of losses.
+    expect(lapsTableHtml(iron, ceramic, 0).match(/втрата, с/g)).toHaveLength(2);
+    expect(lapTime(59.996)).toBe('1:00,00');
+  });
+
+  it('say where the seconds went, or that none did and why', () => {
+    const losses = cornerLosses(iron, sectors);
+    expect(losses.reduce((sum, loss) => sum + loss.seconds, 0)).toBeCloseTo(lostSeconds(iron), 1);
+    expect(lapsLossHtml(iron, sectors, { tyre: 'slick', pace: 1, laps: LAPS })).toContain('Шпилька');
+    const none = lapsLossHtml(ceramic, sectors, { tyre: 'semi', pace: 1, laps: LAPS });
+    expect(none).toContain('Час не росте');
+    // The way to a loss is offered while there is one left.
+    expect(none).toContain('brk-h-harder');
+    expect(lapsLossHtml(ceramic, sectors, { tyre: 'slick', pace: 1, laps: LAPS })).not.toContain('brk-h-harder');
+  });
+});
+
+describe('the discs on the car’s lap', () => {
+  const tyre = carById(GT4)!.tyre.id;
+  const track = testTrack();
+  const record = heatRunOf(lapDiscsRequest(GT4, tyre)!).finish();
+  const discs = lapDiscs(record, track.length);
+
+  it('are the run’s own along the first lap and the last', () => {
+    const [first, hot] = [record.result.laps[0]!, record.result.laps[HOT_LAP - 1]!];
+    expect(discs.cold.front[0]).toBeCloseTo(20, 0);
+    expect(Math.max(...discs.cold.front)).toBeCloseTo(first.hottest[0], -1);
+    expect(Math.max(...discs.hot.front)).toBeCloseTo(hot.hottest[0], -1);
+    expect(Math.min(...discs.hot.rear)).toBeCloseTo(hot.coldest[1], -1);
+    for (const s of [0, 333, track.length]) expect(discAt(discs.hot.front, discs, s)).toBeGreaterThan(discAt(discs.cold.front, discs, s));
+  });
+
+  it('cost this lap nothing on its own tyres, and the words say so', () => {
+    expect(discs.lostS).toBeCloseTo(0, 9);
+    expect(discs.pedalN).toBeLessThan(PEDAL_MAX);
+    expect(discsText(discs)).toContain('часу кола нагрів не коштує');
+    expect(discsText({ ...discs, lostS: 0.4 })).toContain('0,40');
+  });
+
+  it('are none for a car whose brakes nobody has written down', () => {
+    expect(lapDiscsRequest('civic-type-r-fk8', 'street')).toBeNull();
+    expect(heatLapTarget('civic-type-r-fk8', Metres(10), 'street')).toBeNull();
+  });
+
+  it('lead to the scene at the same metre, laps and tyres', () => {
+    const route = parseRoute(formatRoute(heatLapTarget(GT4, Metres(620.3), tyre)! as never));
+    expect(route.path).toEqual(['fixed']);
+    expect(route.query).toMatchObject({ s: 'heat', ls: '620', car: GT4 });
+    const page: HeatPage = { car: GT4, record: brakesOf(GT4)!, tyre: 'semi', laps: true, geared: true, vmaxKmh: 300 };
+    expect(heatFromQuery(route.query, page)).toMatchObject({ run: 'laps', laps: HOT_LAP, pace: 1, tyre, option: null, ducts: 'none' });
   });
 });

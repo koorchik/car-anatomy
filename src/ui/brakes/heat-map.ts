@@ -82,6 +82,11 @@ export class HeatMap {
     }).observe(box);
   }
 
+  /** The named parts of the circuit. */
+  get sectors(): Track['sectors'] {
+    return (this.track ??= buildTrack(TEST_CIRCUIT, 1)).sectors;
+  }
+
   show(r: HeatRecord): void {
     this.track ??= buildTrack(TEST_CIRCUIT, 1);
     this.zones = lapPower(r, this.track.length);

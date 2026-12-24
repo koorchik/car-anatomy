@@ -140,6 +140,62 @@
   color: var(--bone-dim);
 }
 
+.brk-h-laps {
+  font-size: 13px;
+}
+
+.brk-h-laps thead th {
+  font-weight: 400;
+  vertical-align: bottom;
+  white-space: normal;
+}
+
+.brk-h-laps thead th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.brk-h-laps tbody th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The columns of the brakes set now stand apart from the remembered ones'. */
+.brk-h-laps.both tr > :nth-child(4) {
+  padding-left: var(--s-4);
+}
+
+.brk-h-losses {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px var(--s-2);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}
+
+.brk-h-losses li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.brk-h-losses i {
+  width: calc(100% * var(--share));
+  height: 8px;
+  background: var(--warn);
+  border-radius: var(--r-1);
+}
+
+.brk-h-losses b {
+  font-variant-numeric: tabular-nums;
+}
+
+#brk-h-harder {
+  margin-bottom: var(--s-2);
+}
+
 .brk-h-ways th {
   position: relative;
   padding-left: 24px;
