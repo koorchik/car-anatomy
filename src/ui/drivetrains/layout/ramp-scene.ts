@@ -20,7 +20,7 @@ import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
 import { RampRoad, WheelBars } from '../../../scene/driveline/ramp-road.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
-import { KMH_PER_MPS, type Metres, Newtons, RAD_S_PER_RPM, Seconds, Watts } from '../../../shared/units.ts';
+import { KMH_PER_MPS, type Metres, Newtons, RAD_S_PER_RPM, type Seconds, Watts } from '../../../shared/units.ts';
 import { addressOf } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
@@ -300,7 +300,7 @@ export class RampScene implements LayoutScene {
       }
       if (this.over !== was) this.since = Number.POSITIVE_INFINITY;
     }
-    const m = run.read(Seconds(this.at));
+    const m = run.read(this.at as Seconds);
     run.frame(pose);
     run.overlay(stage.overlay);
     const mode = modeOf(this.step, this.words);

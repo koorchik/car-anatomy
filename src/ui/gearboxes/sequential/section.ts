@@ -552,7 +552,7 @@ export class SequentialSection implements Section {
     if (this.engineOn) {
       const drive = this.drive;
       drive.setPedal(c.cut ? 0 : sim.pedal);
-      drive.lock(CrankRpm(Math.max(this.engine.spec.idleRpm, sim.rpm)));
+      drive.lock(Math.max(this.engine.spec.idleRpm, sim.rpm) as CrankRpm);
     }
     const kmh = load.speed * 3.6;
     this.lever.set(c.busy ? `${c.name}→${c.spec.detents[c.target]!.name}` : c.name);

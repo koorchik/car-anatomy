@@ -12,7 +12,7 @@ import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { AWD_RIG_RPM, AwdRig, type AwdReadings } from '../../../drivetrain/awd-rig.ts';
 import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
-import { KMH_PER_MPS, RAD_S_PER_RPM, Seconds } from '../../../shared/units.ts';
+import { KMH_PER_MPS, RAD_S_PER_RPM, type Seconds } from '../../../shared/units.ts';
 import { addressOf } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import type { Shoe } from '../../../tyres/shoes.ts';
@@ -175,7 +175,7 @@ export class StepsScene implements LayoutScene {
     const { host, rig } = this;
     const { time } = host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
-    if (dt > 0) rig.advance(Seconds(Math.min(MAX_STEP_S, dt * factor)));
+    if (dt > 0) rig.advance(Math.min(MAX_STEP_S, dt * factor) as Seconds);
     host.voice.rig(rig.veh, factor);
     const { stage } = host;
     this.draw();

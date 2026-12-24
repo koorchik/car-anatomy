@@ -3,7 +3,7 @@
 // moment, the loads and the thrust of the axles against what their tyres hold, so the comparison page swaps one for the
 // other and the launch scene of the layout pages reads the second. No DOM, no t().
 
-import { MetresPerS, MetresPerS2, Newtons, Seconds } from '../shared/units.ts';
+import { type MetresPerS, type MetresPerS2, type Newtons, Seconds } from '../shared/units.ts';
 import { launchAt, type LaunchCar, type LaunchLane, type LaunchMoment, type LaunchTrace } from './launch-bound.ts';
 import { carChannel, k2Duration, K2_STRIDE, newK2Moment, sampleK2, type K2Moment, type K2Record } from './k2-record.ts';
 
@@ -62,8 +62,8 @@ function between(row: Float64Array, stepS: number, t: number): number {
 }
 
 /** The curve's acceleration `t` seconds into the run, and its speed there. */
-export const curveAt = ({ a, stepS }: AccelCurve, t: Seconds): MetresPerS2 => MetresPerS2(between(a, stepS, t));
-export const curveSpeedAt = ({ v, stepS }: AccelCurve, t: Seconds): MetresPerS => MetresPerS(between(v, stepS, t));
+export const curveAt = ({ a, stepS }: AccelCurve, t: Seconds): MetresPerS2 => between(a, stepS, t) as MetresPerS2;
+export const curveSpeedAt = ({ v, stepS }: AccelCurve, t: Seconds): MetresPerS => between(v, stepS, t) as MetresPerS;
 
 export function boundRun(car: LaunchCar, trace: LaunchTrace, splitFront: number): LaneRun {
   return {
@@ -80,16 +80,16 @@ export function boundRun(car: LaunchCar, trace: LaunchTrace, splitFront: number)
 
 /** A recorded moment as the race draws it: the axles' loads, their thrust and the most their tyres hold at those loads. */
 export function launchMomentOf(car: Pick<LaunchCar, 'peakMu'>, m: K2Moment, out: LaunchMoment): LaunchMoment {
-  const cap = (k: number): number => (m.fz[k]! > 0 ? car.peakMu(Newtons(m.fz[k]!)) * m.fz[k]! : 0);
+  const cap = (k: number): number => (m.fz[k]! > 0 ? car.peakMu(m.fz[k]! as Newtons) * m.fz[k]! : 0);
   out.x = m.x;
   out.v = m.v;
-  out.loadF = Newtons(m.fz[0]! + m.fz[1]!);
-  out.loadR = Newtons(m.fz[2]! + m.fz[3]!);
+  out.loadF = (m.fz[0]! + m.fz[1]!) as Newtons;
+  out.loadR = (m.fz[2]! + m.fz[3]!) as Newtons;
   // A wheel that is not driven rolls with a little force back: that is no thrust.
-  out.driveF = Newtons(Math.max(0, m.fx[0]! + m.fx[1]!));
-  out.driveR = Newtons(Math.max(0, m.fx[2]! + m.fx[3]!));
-  out.capF = Newtons(cap(0) + cap(1));
-  out.capR = Newtons(cap(2) + cap(3));
+  out.driveF = Math.max(0, m.fx[0]! + m.fx[1]!) as Newtons;
+  out.driveR = Math.max(0, m.fx[2]! + m.fx[3]!) as Newtons;
+  out.capF = (cap(0) + cap(1)) as Newtons;
+  out.capR = (cap(2) + cap(3)) as Newtons;
   out.onLimit = m.onLimit > 0;
   return out;
 }

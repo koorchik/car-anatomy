@@ -31,7 +31,7 @@ import { gainScale, OVERLAY_LEGEND } from '../../../scene/driveline/overlay-lege
 import type { OverlayGain } from '../../../scene/driveline/overlays.ts';
 import { M } from '../../../scene/driveline/train.ts';
 import { POWER } from '../../../scene/palette.ts';
-import { DEG_PER_RAD, KMH_PER_MPS, Metres, MetricHp, Radians, Seconds } from '../../../shared/units.ts';
+import { DEG_PER_RAD, KMH_PER_MPS, Metres, MetricHp, Radians, type Seconds } from '../../../shared/units.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
@@ -483,7 +483,7 @@ export class CornerScene implements LayoutScene {
     const { model } = host.stage;
     const middle = model.plan.midX - this.cg[0];
     for (const { pose, place, at, trails, record } of going) {
-      place.at(pose.read(Seconds(this.clock)), at, middle);
+      place.at(pose.read(this.clock as Seconds), at, middle);
       trails.upTo(this.clock / record.sampleS);
     }
     own.pose.frame(this.pose);

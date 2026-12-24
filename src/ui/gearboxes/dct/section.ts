@@ -567,7 +567,7 @@ export class DctSection implements Section {
       // The engine's torque cut in the inertia phase lowers the pedal the sound hears: the "brap".
       const cut = Math.max(0.05, Math.min(1, run.engineNm[k]! / Math.max(1, run.engineNm[k0]!)));
       drive.setPedal(which.pedal * (cut < 0.9 ? cut * 0.3 : 1));
-      drive.lock(CrankRpm(Math.max(this.engine.spec.idleRpm, rpm)));
+      drive.lock(Math.max(this.engine.spec.idleRpm, rpm) as CrankRpm);
     }
     const gear = run.gear[k]!;
     const waiting = run.waiting[k]!;

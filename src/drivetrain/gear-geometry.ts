@@ -308,7 +308,7 @@ export function internalMeshPhase(thetaA: Radians, teethA: number, teethB: numbe
 export const direction = (from: { x: number; y: number }, to: { x: number; y: number }): Radians => Radians(Math.atan2(to.x - from.x, to.y - from.y));
 
 /** Angle in [0, 2π). */
-export const wrap = (angle: Radians): Radians => Radians(((angle % TAU) + TAU) % TAU);
+export const wrap = (angle: Radians): Radians => (((angle % TAU) + TAU) % TAU) as Radians;
 
 /**
  * Outline of the whole gear in its own frame, as x, y pairs in mm: tooth k is centred at 2πk/z clockwise from +Y.

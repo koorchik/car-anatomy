@@ -31,7 +31,7 @@ import { elementColor } from '../../../scene/gearbox/element-colors.ts';
 import { PLANETARY_PARTS } from '../../../scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel, type PlanetaryFrame } from '../../../scene/gearbox/planetary-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
-import { CrankRpm, Seconds } from '../../../shared/units.ts';
+import { CrankRpm, type Seconds } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -688,7 +688,7 @@ export class AutomaticSection implements Section {
       this.table.select(shown.gear);
       this.stateChanged();
     }
-    this.table.step(Seconds(shown.moved), CrankRpm(shown.engineRpm));
+    this.table.step(shown.moved as Seconds, shown.engineRpm as CrankRpm);
     if (this.model) {
       const pose = this.table.frame();
       this.labPose.angles = pose.angles;
@@ -836,7 +836,7 @@ export class AutomaticSection implements Section {
     const rollBase = time.mode === 'slow' ? this.slowRpm : time.mode === 'readable' || this.demoMode ? readableDegreesPerSecond(spec.idleRpm, spec.idleRpm, spec.redlineRpm) / 6 : spec.idleRpm;
     // It turns by itself before the first start only for a visitor who has nothing against it.
     const still = this.demoMode && time.calm && time.mode !== 'slow';
-    this.table.step(Seconds(frozen || still ? 0 : dt), CrankRpm(held ? 0 : revs.seen), ROLL_SHARE * rollBase);
+    this.table.step((frozen || still ? 0 : dt) as Seconds, (held ? 0 : revs.seen) as CrankRpm, ROLL_SHARE * rollBase);
     if (this.model) {
       const pose = this.table.frame();
       if (this.glow) this.model.update(pose);
@@ -860,7 +860,7 @@ export class AutomaticSection implements Section {
   private labFrame(dt: number): void {
     const lab = this.lab!;
     const shown = lab.frame(dt);
-    this.table.step(Seconds(shown.moved), CrankRpm(shown.turbineRpm));
+    this.table.step(shown.moved as Seconds, shown.turbineRpm as CrankRpm);
     if (this.model) {
       const pose = this.table.frame();
       this.labPose.angles = pose.angles;

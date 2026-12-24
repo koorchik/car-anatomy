@@ -10,7 +10,7 @@
 // axle there does not move the needle either. No DOM: the worklet steps it inside VehicleLoad.
 
 import type { State } from '../shared/state.ts';
-import { Metres, MetresPerS, MetresPerS2, type Radians, type Seconds } from '../shared/units.ts';
+import type { Metres, MetresPerS, MetresPerS2, Radians, Seconds } from '../shared/units.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -77,9 +77,9 @@ export class LiftChassis implements ChassisPort {
     const pair = 0.5 * (bus.omega[l]! * this.radius(l) + bus.omega[r]! * this.radius(r));
     const share = this.spec.frontShare;
     const v = share === undefined ? pair : (1 - share) * pair + share * 0.5 * this.spec.radiusFront * (bus.omega[FL]! + bus.omega[FR]!);
-    this.ax = MetresPerS2((v - this.v) / dt);
-    this.x = Metres(this.x + dt * v);
-    this.v = MetresPerS(v);
+    this.ax = ((v - this.v) / dt) as MetresPerS2;
+    this.x = (this.x + dt * v) as Metres;
+    this.v = v as MetresPerS;
   }
 
   carry(state: State): void {

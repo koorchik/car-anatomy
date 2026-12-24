@@ -141,7 +141,7 @@ export function evenDiameterMm(axle: SteerAxle, setup: SteerSetup): Millimetres 
 export function outerHeight({ outerZ: { fromM, stepM, z } }: SteerAxle, travelM: Metres): Metres {
   const at = Math.min(z.length - 1, Math.max(0, (travelM - fromM) / stepM));
   const i = Math.min(z.length - 2, Math.floor(at));
-  return Metres(z[i]! + (z[i + 1]! - z[i]!) * (at - i));
+  return (z[i]! + (z[i + 1]! - z[i]!) * (at - i)) as Metres;
 }
 
 /** The differential as the split of torques sees it. */
@@ -184,14 +184,14 @@ export const newSteerMoment = (): SteerMoment => ({ nm: [0, 0], bend: [0, 0], wi
 export function torqueDifference(totalNm: NewtonMetres, slope: number, [left, right]: Readonly<Pair>, bias: SteerBias): NewtonMetres {
   const locked = (totalNm * (left - right)) / (left + right);
   const ratio = totalNm < 0 ? bias.coast : bias.drive;
-  if (ratio === Infinity) return NewtonMetres(locked);
+  if (ratio === Infinity) return locked as NewtonMetres;
   // (9): the halves of the torque wind the two shafts up at paces set by their stiffnesses. The faster side is the softer.
   const wind = (slope / 2) * (1 / left - 1 / right);
   const share = Math.min(1, Math.abs(wind) / FULL_BIAS_RAD_S);
   const tbr = 1 + (ratio - 1) * share;
   const held = (Math.abs(totalNm) * (tbr - 1)) / (tbr + 1) + bias.preloadNm * share;
   // The side gear that turns slower gets more; the shafts' own twist is all that can feed the difference.
-  return NewtonMetres(-Math.sign(wind) * Math.min(held, Math.abs(locked)));
+  return (-Math.sign(wind) * Math.min(held, Math.abs(locked))) as NewtonMetres;
 }
 
 /** One moment by the paper's equations (1)–(3) and (7)–(11), written into `out`. @source drivetrains/torque-steer */
@@ -199,23 +199,23 @@ export function steerAt(axle: SteerAxle, shafts: SteerShafts, bias: SteerBias, o
   const difference = torqueDifference(totalNm, slope, shafts.stiffness, bias);
   out.nm[0] = (totalNm + difference) / 2;
   out.nm[1] = (totalNm - difference) / 2;
-  out.windRadS = RadPerS((slope / 2) * (1 / shafts.stiffness[0] - 1 / shafts.stiffness[1]));
+  out.windRadS = ((slope / 2) * (1 / shafts.stiffness[0] - 1 / shafts.stiffness[1])) as RadPerS;
   const small = Math.min(Math.abs(out.nm[0]), Math.abs(out.nm[1]));
   out.bias = small > 1e-9 ? Math.max(Math.abs(out.nm[0]), Math.abs(out.nm[1])) / small : 1;
   for (let s = 0; s < 2; s++) {
     // Where the wheel's end of the shaft is lower, the torque that turns the wheel forward has a part along the
     // vertical: down on the left, up on the right. The pull is outboard of the axis and turns each wheel inwards.
     const side = s === 0 ? -1 : 1;
-    const bend = Math.atan2(axle.innerZ - outerHeight(axle, Metres(travelM[s]!)), shafts.spanM[s]!);
+    const bend = Math.atan2(axle.innerZ - outerHeight(axle, travelM[s]! as Metres), shafts.spanM[s]!);
     out.bend[s] = bend;
     out.jointNm[s] = side * out.nm[s]! * Math.sin(bend) * axle.axisCos;
     out.pullNm[s] = side * ((out.nm[s]! * Math.cos(bend)) / axle.wheelRadiusM) * offsetM * axle.axisCos;
   }
   // Virtual work: the rack moves by dy while the wheel turns by dφ about its axis, whose vertical part is the steer.
   const perNm = axle.steerPerRackM / axle.axisCos;
-  out.jointN = Newtons((out.jointNm[0] + out.jointNm[1]) * perNm);
-  out.pullN = Newtons((out.pullNm[0] + out.pullNm[1]) * perNm);
-  out.rackN = Newtons(out.jointN + out.pullN);
+  out.jointN = ((out.jointNm[0] + out.jointNm[1]) * perNm) as Newtons;
+  out.pullN = ((out.pullNm[0] + out.pullNm[1]) * perNm) as Newtons;
+  out.rackN = (out.jointN + out.pullN) as Newtons;
   return out;
 }
 
@@ -296,7 +296,7 @@ export function sampleSteer(run: SteerRun, t: Seconds, out: SteerMoment): SteerM
   const f = at - i;
   between[0] = lerp(run.travel[0], i, f);
   between[1] = lerp(run.travel[1], i, f);
-  return steerAt(run.axle, run.shafts, run.bias, run.offsetM, NewtonMetres(lerp(run.totalNm, i, f)), lerp(run.slope, i, f), between, out);
+  return steerAt(run.axle, run.shafts, run.bias, run.offsetM, lerp(run.totalNm, i, f) as NewtonMetres, lerp(run.slope, i, f), between, out);
 }
 
 /** The launch the scene plays: the clutch bites, the torque rises and settles, before the first gear change. @source drivetrains/numerics */

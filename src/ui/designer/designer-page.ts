@@ -18,7 +18,7 @@ import { compareMetrics, snapshot, type Metric } from '../../designer/sensitivit
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { CrankRpm } from '../../shared/units.ts';
+import type { CrankRpm } from '../../shared/units.ts';
 import { DesignAddress } from '../widgets/design-address.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
@@ -450,7 +450,7 @@ export class DesignerPage {
       if (!this.broken) this.host.health(this.condition, null, 0);
       return;
     }
-    const wear = wearNow(this.reliability, CrankRpm(rpm), throttle);
+    const wear = wearNow(this.reliability, rpm as CrankRpm, throttle);
     this.condition = Math.max(0, this.condition - wear.rate * dt);
     const overSpeed = rpm > this.reliability.failureRpm;
     if (overSpeed || this.condition <= 0) {

@@ -438,7 +438,7 @@ function planetCopies(
 }
 
 /** The gear's angle when its member has turned by `memberAngle` (rad, positive in the crank's direction). */
-export const gearAngle = (box: Gearbox, gear: string, memberAngle: Radians): Radians => wrap(Radians((box.phases[gear] ?? 0) + memberAngle));
+export const gearAngle = (box: Gearbox, gear: string, memberAngle: Radians): Radians => wrap(((box.phases[gear] ?? 0) + memberAngle) as Radians);
 
 export const stateByName = (box: Gearbox, name: string): StateInfo => {
   const s = box.states.find((x) => x.name === name);

@@ -335,7 +335,7 @@ export class TeethLab {
     time.clock(null);
     this.el('gbx-teeth-quiet').hidden = !slowed;
     if (step.string) this.string.set((this.stringClock % 5) / 4);
-    const wheel = wheelAngle(this.lab, Radians(this.theta));
+    const wheel = wheelAngle(this.lab, this.theta as Radians);
     const count = this.mesh.set(this.theta, wheel, this.jammed);
     this.text('gbx-teeth-pairs', this.jammed ? '—' : t('{s} у перерізі, {f} на всій ширині', { s: count.section, f: count.face }));
     const f = this.frame;

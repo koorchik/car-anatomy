@@ -22,7 +22,7 @@ import { axleSpeedRatio } from '../../../drive-layout/windup.ts';
 import { twoAxleDrive } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { DRIVE_OVERLAY } from '../../../scene/palette.ts';
-import { DEG_PER_RAD, KMH_PER_MPS, KmPerH, Metres, Newtons, RPM_PER_RAD_S, Seconds } from '../../../shared/units.ts';
+import { DEG_PER_RAD, KMH_PER_MPS, KmPerH, Metres, Newtons, RPM_PER_RAD_S, type Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { drivingMassKg } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
@@ -244,15 +244,15 @@ export class TurnScene implements LayoutScene {
       const from = this.at;
       this.at += Math.min(MAX_STEP_S, dt * factor);
       host.voice.motors([], factor);
-      host.voice.knock(knocksBetween(run.record.knocks ?? [], Seconds(from), Seconds(this.at)));
+      host.voice.knock(knocksBetween(run.record.knocks ?? [], from as Seconds, this.at as Seconds));
       if (this.at >= this.end) {
         this.at = this.end;
         this.playing = false;
         this.redraw();
       }
     }
-    sampleK2(run.record, Seconds(this.at), moment);
-    turnFrame(run, Seconds(this.at), moment, this.car, pose);
+    sampleK2(run.record, this.at as Seconds, moment);
+    turnFrame(run, this.at as Seconds, moment, this.car, pose);
     turnOverlay(run, moment, this.car, host.stage.overlay);
     host.stage.draw(pose);
     this.since += dt;

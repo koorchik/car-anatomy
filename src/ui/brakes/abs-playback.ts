@@ -8,7 +8,7 @@ import type { PedalStand } from '../../brakes/pedal-pulse.ts';
 import { STANDS_BELOW } from '../../brakes/runs/panic.ts';
 import { newStopMoment, sampleStop, STOP_STRIDE, stopCarAt, stopDuration, stopWheelAt, type StopMoment, type StopRecord } from '../../brakes/runs/stop-record.ts';
 import type { AbsFrame } from '../../scene/brakes/abs-corner.ts';
-import { Metres, Newtons, Radians, SlipRatio } from '../../shared/units.ts';
+import { type Metres, Newtons, Radians, SlipRatio } from '../../shared/units.ts';
 import { TYRE_FILES, TYRE_VERTICAL } from '../../vehicle/tyre-data.ts';
 import { contactPatch } from '../../vehicle/tyre-patch.ts';
 import { longitudinalPeakN, mfForces, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
@@ -146,14 +146,14 @@ export class AbsPlayback {
     out.valve = m.valve[wheel]!;
     out.pump = this.pump[i]! + (this.pump[next]! - this.pump[i]!) * (at - i);
     out.forceN = Math.max(0, -m.fx[wheel]!);
-    out.limitN = fz > 0 ? longitudinalPeakN(tyre.set, Newtons(fz), 0, surfaceMu) : 0;
+    out.limitN = fz > 0 ? longitudinalPeakN(tyre.set, fz as Newtons, 0, surfaceMu) : 0;
     if (plough > 0 && fz > 0) {
       // On loose stones the locked wheel may hold more than the peak of the rubber's friction.
-      mfForces(tyre.set, 'right', SlipRatio(-1), Radians(0), Radians(0), Newtons(fz), surfaceMu, mf);
+      mfForces(tyre.set, 'right', (-1) as SlipRatio, 0 as Radians, 0 as Radians, fz as Newtons, surfaceMu, mf);
       out.limitN = Math.max(out.limitN, plough * fz - mf.fx);
     }
     // The brush of the site's tyre (tyre-patch.ts); a wheel that all but stands slides all over.
-    const patch = contactPatch({ set: tyre.set, fz: Newtons(fz), alpha: Radians(0), kappa: SlipRatio(Math.max(-0.98, Math.min(0, slip))), camber: Radians(0), freeRadiusM: Metres(size.freeRadiusM), ktNm: TYRE_FILES[TYRE_VERTICAL[tyre.id]].ktNm, widthM: Metres(size.widthM) });
+    const patch = contactPatch({ set: tyre.set, fz: fz as Newtons, alpha: 0 as Radians, kappa: Math.max(-0.98, Math.min(0, slip)) as SlipRatio, camber: 0 as Radians, freeRadiusM: size.freeRadiusM as Metres, ktNm: TYRE_FILES[TYRE_VERTICAL[tyre.id]].ktNm, widthM: size.widthM as Metres });
     out.patchLengthM = patch.lengthM;
     out.patchWidthM = patch.widthM;
     // The brush knows the dry road: on another its tread lets go at a smaller slip, as the limit is lower.

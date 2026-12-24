@@ -27,7 +27,7 @@ import { DIFF_AXLE_PARTS } from '../../../scene/gearbox/axle-parts.ts';
 import { AxleModel, SIDE_TO_SPIDER } from '../../../scene/gearbox/axle-model.ts';
 import { CardanBenchModel, type BenchMode } from '../../../scene/gearbox/cardan-bench-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
-import { Metres, type NewtonMetres, RAD_PER_DEG, Radians, RPM_PER_RAD_S, Seconds } from '../../../shared/units.ts';
+import { Metres, type NewtonMetres, RAD_PER_DEG, Radians, RPM_PER_RAD_S, type Seconds } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -510,7 +510,7 @@ export class DifferentialSection implements Section {
     const frozen = time.frozen;
     const step = frozen ? 0 : Math.min(MAX_STEP_S, dt * (time.mode === 'readable' ? READABLE : 1));
     if (this.scene === 'axle') {
-      if (step > 0) this.rig.advance(Seconds(step));
+      if (step > 0) this.rig.advance(step as Seconds);
       this.readings = this.rig.readings(this.readings ?? undefined);
       this.drawAxle();
     } else {

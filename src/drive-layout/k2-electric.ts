@@ -10,7 +10,7 @@
 import { MotorControl } from '../drivetrain/control/motors.ts';
 import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { stableStep } from '../drivetrain/modes.ts';
-import { type KmPerH, type Metres, type MetresPerS, type MetresPerS2, Seconds, Watts } from '../shared/units.ts';
+import { type KmPerH, type Metres, type MetresPerS, type MetresPerS2, Seconds, type Watts } from '../shared/units.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
 import { newBodyPose, RoadChassis } from '../vehicle/road-chassis.ts';
@@ -116,7 +116,7 @@ export class ElectricK2Run {
       this.done = this.overturned = true;
       return;
     }
-    this.peakW = Watts(Math.max(this.peakW, control.powerW));
+    this.peakW = Math.max(this.peakW, control.powerW) as Watts;
     this.since++;
     const from = this.t;
     this.t = this.since * h;

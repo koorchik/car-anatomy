@@ -12,7 +12,7 @@
 // Member speeds always lie in the null space of the permanent links, so the angles integrated from them keep every
 // mesh in step. Kinematics only; no DOM.
 
-import { type CrankRpm, Radians, type Seconds } from '../shared/units.ts';
+import type { CrankRpm, Radians, Seconds } from '../shared/units.ts';
 import { multiply, nullSpace, type Matrix } from './linalg.ts';
 import { analyseState, type Gearbox, type StateInfo } from './topology.ts';
 
@@ -144,7 +144,7 @@ export class PlanetaryTable {
     const scale = s.kind === 'gear' || s.kind === 'neutral' ? w : s.kind === 'input-locked' ? roll : 0;
     for (let i = 0; i < speeds.length; i++) speeds[i] = per ? per[i]! : 0;
     const angles = this.pose.angles;
-    for (let i = 0; i < angles.length; i++) angles[i] = Radians(angles[i]! + speeds[i]! * scale * dt);
+    for (let i = 0; i < angles.length; i++) angles[i] = (angles[i]! + speeds[i]! * scale * dt) as Radians;
     const power = this.pose.meshPower;
     for (let j = 0; j < power.length; j++) power[j] = s.kind === 'gear' ? (s.meshLoads?.[j]?.power ?? 0) : 0;
   }

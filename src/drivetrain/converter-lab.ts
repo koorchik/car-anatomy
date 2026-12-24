@@ -107,12 +107,12 @@ export interface ConverterLabRun {
  */
 export function labEngineTorque(map: EngineTorqueMap, omega: CrankRadPerS, pedal: number): CrankNm {
   const rpm = omega * RPM_PER_RAD_S;
-  if (rpm > map.limitRpm) return brakeTorque(map, CrankRpm(rpm), 0);
-  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, CrankRpm(rpm)));
-  const leak = leakCharge(map, CrankRpm(rpm));
+  if (rpm > map.limitRpm) return brakeTorque(map, rpm as CrankRpm, 0);
+  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, rpm as CrankRpm));
+  const leak = leakCharge(map, rpm as CrankRpm);
   let charge = leak + (top - leak) * Math.min(1, Math.max(0, pedal));
-  if (rpm < map.idleRpm) charge = Math.max(charge, Math.min(1, holdCharge(map, CrankRpm(rpm)) * (1 + (IDLE_GAIN * (map.idleRpm - rpm)) / map.idleRpm)));
-  return brakeTorque(map, CrankRpm(rpm), charge);
+  if (rpm < map.idleRpm) charge = Math.max(charge, Math.min(1, holdCharge(map, rpm as CrankRpm) * (1 + (IDLE_GAIN * (map.idleRpm - rpm)) / map.idleRpm)));
+  return brakeTorque(map, rpm as CrankRpm, charge);
 }
 
 /** The full-load torque at `rpm`: what the stall test meets. */

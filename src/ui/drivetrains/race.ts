@@ -10,7 +10,7 @@ import { clampSetup, launchCarOf, ownLane, type LaunchSetup } from '../../drive-
 import type { CarBody } from '../../vehicle/car.ts';
 import type { BodyCarId } from '../../data/ids.ts';
 import { oneOf } from '../../shared/parse.ts';
-import { MetresPerS, MetricHp, Newtons, Seconds } from '../../shared/units.ts';
+import { type MetresPerS, MetricHp, Newtons, Seconds } from '../../shared/units.ts';
 import type { QueryText } from '../../shell/routes.ts';
 
 /** The car the page opens on: its rear drive and the ideal split differ the most of the cars with a run of their own. */
@@ -101,5 +101,5 @@ export function accelAt(race: Race, lane: LaneResult, v: number): number {
   const { thrustN, powerW } = laneDrive(race.car, lane.lane);
   const most = Math.min(lane.trace.limit.thrustN, thrustN);
   const thrust = v * most > powerW ? powerW / v : most;
-  return Math.max(0, thrust - race.car.resistanceN(MetresPerS(v))) / race.car.massKg;
+  return Math.max(0, thrust - race.car.resistanceN(v as MetresPerS)) / race.car.massKg;
 }

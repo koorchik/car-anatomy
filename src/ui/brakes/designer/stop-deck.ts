@@ -138,7 +138,7 @@ export class StopDeck extends ReplayDeck<'stop'> {
       f.fy[w] = m.fy[w]!;
       f.dx[w] = f.dy[w] = m.use[w]! > 0.05 ? force / m.use[w]! : mu * m.fz[w]!;
       f.kappa[w] = m.slip[w]!;
-      f.kappaPeak[w] = slip.at(Newtons(Math.max(1, m.fz[w]!)), share);
+      f.kappaPeak[w] = slip.at(Math.max(1, m.fz[w]!) as Newtons, share);
       f.locked[w] = m.slip[w]! < LOCKED && m.u > 0.5 ? 1 : 0;
       f.brakeW[w] = Math.max(0, m.torqueNm[w]! * m.omega[w]!);
     }

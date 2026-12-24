@@ -13,7 +13,7 @@ import type { TablePose } from '../../drivetrain/table-drive.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import type { AudioHost } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
-import { type CrankDegrees, type Rpm, Seconds } from '../../shared/units.ts';
+import type { CrankDegrees, Rpm, Seconds } from '../../shared/units.ts';
 import { VehicleLoad, type VehicleCommand, type VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { registerLoad } from '../../engine/load-registry.ts';
@@ -112,7 +112,7 @@ export class LiftDrive {
   frame(dt: number, snap: DriveSnapshot, frame: CarFrame, slow: number | null): void {
     const v = snap.vehicle;
     if (!v) return;
-    const pose = this.pose.update(v, Seconds(dt));
+    const pose = this.pose.update(v, dt as Seconds);
     const { raw, view } = this;
     if (this.fresh || raw.angles.length !== pose.angles.length) {
       this.fresh = false;

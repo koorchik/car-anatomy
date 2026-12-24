@@ -13,7 +13,7 @@ import type { Range } from '../drivetrain/awd.ts';
 import type { DiffDevice, RigAngles } from '../drivetrain/diff-rig.ts';
 import { primaryAxle } from '../drivetrain/awd-car.ts';
 import type { AxleName, InterAxleLink } from '../drivetrain/driveline-record.ts';
-import { type Kilowatts, Metres, type NewtonMetres, Radians, type RadPerS, Watts } from '../shared/units.ts';
+import { type Kilowatts, Metres, type NewtonMetres, Radians, type RadPerS, type Watts } from '../shared/units.ts';
 
 /** What a wheel stands on; 'air' drops the road from under it, 'ramp' lifts the wheel. */
 export type DrivelineGround = 'dry' | 'wet' | 'gravel' | 'ice' | 'snow' | 'air' | 'ramp';
@@ -105,7 +105,7 @@ export interface DrivelineFrame {
 
 /** A motor's electric power as a share of the most it draws, −1…1, from its torque, N·m, its speed, rad/s, and its peak power, kW. */
 export function motorPowerShare(nm: NewtonMetres, omega: RadPerS, maxKw: Kilowatts): number {
-  return Math.max(-1, Math.min(1, electricPower(Watts(nm * omega)) / electricPower(Watts(1000 * maxKw))));
+  return Math.max(-1, Math.min(1, electricPower((nm * omega) as Watts) / electricPower((1000 * maxKw) as Watts)));
 }
 
 export const newDrivelineAngles = (): DrivelineAngles => ({
@@ -133,7 +133,7 @@ export function oneAxleAngles(rig: RigAngles, axle: AxleName, radiiM: readonly [
   for (const s of [0, 1] as const) {
     a.sides[s] = rig.sides[s];
     out.wheels[2 * d + s] = rig.wheels[s];
-    out.wheels[2 * (1 - d) + s] = Radians(rig.roads[s] / radiiM[1 - d]!);
+    out.wheels[2 * (1 - d) + s] = (rig.roads[s] / radiiM[1 - d]!) as Radians;
     out.roads[s] = out.roads[2 + s] = rig.roads[s];
   }
   return out;

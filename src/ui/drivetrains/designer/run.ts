@@ -27,7 +27,7 @@ import { num, pct, signed, signedGap, surfaceName, TIE_S, unitsWhole } from '../
 import type { DesignStage } from './stage.ts';
 import { PROBLEMS, RUN_NAMES, runNote } from './words.ts';
 import type { BodyCarId } from '../../../data/ids.ts';
-import { DEG_PER_RAD, KmPerH, Metres, Radians, Seconds } from '../../../shared/units.ts';
+import { DEG_PER_RAD, KmPerH, type Metres, type Radians, Seconds } from '../../../shared/units.ts';
 
 /** The run's own slow speed: a start to 100 km/h in a third of a minute. */
 const READABLE = 0.3;
@@ -300,10 +300,10 @@ export class RunDeck {
         this.redraw();
       }
     }
-    sampleK2(record, Seconds(this.at), m);
+    sampleK2(record, this.at as Seconds, m);
     const grounds = stage.frame.grounds as DrivelineGround[];
     grounds.fill(this.surface);
-    replayFrame(m, stage.replay, Radians(wayAt(way.turn, record.sampleS, Seconds(this.at))), Metres(wayAt(way.way, record.sampleS, Seconds(this.at))), stage.frame);
+    replayFrame(m, stage.replay, wayAt(way.turn, record.sampleS, this.at as Seconds) as Radians, wayAt(way.way, record.sampleS, this.at as Seconds) as Metres, stage.frame);
     replayOverlay(m, stage.replay, stage.shafts, stage.clutches, stage.stiffness, stage.overlay);
     this.since += dt;
     const due = this.since >= FIGURES_EVERY;

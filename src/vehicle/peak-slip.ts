@@ -1,7 +1,7 @@
 // The slip at which a tyre holds the most along the road, by load and surface, for code that asks every frame or every step:
 // the overlays of the drivetrains and the brakes, and the driver who looks for the first lock (src/brakes/runs/panic.ts).
 
-import { type Newtons, SlipRatio } from '../shared/units.ts';
+import type { Newtons, SlipRatio } from '../shared/units.ts';
 import type { MfSet } from './tyre-data.ts';
 import { loadChange, longitudinalPeakN, MU_MIN } from './tyre.ts';
 
@@ -52,9 +52,9 @@ export class PeakSlip {
   }
 
   at(fz: Newtons, surfaceMu = 1): SlipRatio {
-    if (!(fz > 0)) return SlipRatio(0);
+    if (!(fz > 0)) return 0 as SlipRatio;
     const x = Math.min(PEAK_NODES - 1, Math.max(0, fz / this.stepN - 1));
     const i = Math.min(PEAK_NODES - 2, Math.floor(x));
-    return SlipRatio((this.table[i]! + (this.table[i + 1]! - this.table[i]!) * (x - i)) * Math.max(MU_MIN, surfaceMu));
+    return ((this.table[i]! + (this.table[i + 1]! - this.table[i]!) * (x - i)) * Math.max(MU_MIN, surfaceMu)) as SlipRatio;
   }
 }

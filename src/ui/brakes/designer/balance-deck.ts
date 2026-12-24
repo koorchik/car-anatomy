@@ -14,7 +14,7 @@ import { t } from '../../../i18n/t.ts';
 import type { StatusCard, TimeCapabilities } from '../../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
 import { roadShare } from '../../../brakes/grip.ts';
-import { Newtons } from '../../../shared/units.ts';
+import type { Newtons } from '../../../shared/units.ts';
 import { tyreFor } from '../../../vehicle/tyre.ts';
 import { TimeChart } from '../../drivetrains/layout/time-chart.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
@@ -203,7 +203,7 @@ export class BalanceDeck implements Deck {
       f.fy[w] = 0;
       f.dx[w] = f.dy[w] = state.peak[a] / 2;
       f.locked[w] = state.locked[a] ? 1 : 0;
-      f.kappaPeak[w] = this.peak.at(Newtons(f.fz[w]!), roadShare(tyre, surface));
+      f.kappaPeak[w] = this.peak.at(f.fz[w]! as Newtons, roadShare(tyre, surface));
       // Before the peak the slip grows with the force and faster and faster [illustration: a brush tyre's shape].
       const use = state.peak[a] > 0 ? Math.min(1, state.force[a] / state.peak[a]) : 0;
       f.kappa[w] = state.locked[a] ? -1 : -f.kappaPeak[w]! * (1 - Math.sqrt(1 - use * use) * (1 - use / 2)) * use;

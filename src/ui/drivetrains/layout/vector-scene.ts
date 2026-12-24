@@ -28,7 +28,7 @@ import type { OverlayGain } from '../../../scene/driveline/overlays.ts';
 import { TurnGround, WheelTrails } from '../../../scene/driveline/turn-ground.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
 import { POWER } from '../../../scene/palette.ts';
-import { DEG_PER_RAD, KMH_PER_MPS, Metres, MetricHp, Radians, Seconds } from '../../../shared/units.ts';
+import { DEG_PER_RAD, KMH_PER_MPS, Metres, MetricHp, Radians, type Seconds } from '../../../shared/units.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
@@ -513,7 +513,7 @@ export class VectorScene implements LayoutScene {
     }
     const { model } = host.stage;
     const { pose, place, at, trails, record } = going;
-    place.at(pose.read(Seconds(this.clock)), at, model.plan.midX - this.cg[0]);
+    place.at(pose.read(this.clock as Seconds), at, model.plan.midX - this.cg[0]);
     trails.upTo(this.clock / record.sampleS);
     // Only the car's own clutches are pressed: another device's lane leaves them as this puts them.
     (this.pose.sideClutches as number[] | undefined)?.fill(0);

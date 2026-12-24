@@ -169,7 +169,7 @@ export class PedalPair {
     const write = this.since >= FIGURES_EVERY;
     if (write) this.since = 0;
     for (const side of this.sides) {
-      const m = sampleK2(side.record!, Seconds(at), this.moment);
+      const m = sampleK2(side.record!, at as Seconds, this.moment);
       const gear = m.gear >= 0 ? m.gear : 0;
       side.gauge.update(m.rpm, side.record!.gears[gear] ?? '', side.marks[gear] ?? Number.NaN, num(Math.round(m.rpm / 50) * 50));
       const pull = thrust(m.fx);

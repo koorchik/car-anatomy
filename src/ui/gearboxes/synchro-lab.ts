@@ -388,7 +388,7 @@ export class SynchroLab {
     }
     time.clock(this.time);
     this.el('gbx-lab-quiet').hidden = !slowed;
-    const i = labFrame(r, Seconds(this.time));
+    const i = labFrame(r, this.time as Seconds);
     const f = this.frame;
     const phase = SYNCHRO_PHASES[r.phase[i]!]!;
     f.x = r.x[i]!;

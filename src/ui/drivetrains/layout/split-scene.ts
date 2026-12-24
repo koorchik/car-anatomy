@@ -13,7 +13,7 @@ import { FOUR_RANGES } from '../../../drive-layout/edit-awd.ts';
 import { SETUP_RANGES, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { centreRange, curveG, SPLIT_ROADS, SPLIT_RPM, SplitRun, type SplitCentre, type SplitResult, type SplitRoad } from '../../../drive-layout/split-run.ts';
 import { t } from '../../../i18n/t.ts';
-import { Metres, MetricHp, Seconds } from '../../../shared/units.ts';
+import { Metres, MetricHp, type Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { layoutHref } from '../pages.ts';
@@ -200,7 +200,7 @@ export class SplitScene implements LayoutScene {
     const { time } = host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
     const going = run.isGoing;
-    if (dt > 0) run.advance(Seconds(Math.min(MAX_STEP_S, dt * factor)));
+    if (dt > 0) run.advance(Math.min(MAX_STEP_S, dt * factor) as Seconds);
     if (going) host.voice.rig(run.flow.rig.veh, factor);
     run.frame(this.pose);
     run.flow.overlay(host.stage.overlay);

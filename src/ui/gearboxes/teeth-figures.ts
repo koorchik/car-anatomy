@@ -328,7 +328,7 @@ export function mountTeethFigures(root: HTMLElement): void {
     if (mesh && lab) {
       // A tooth every two seconds.
       const theta = (clock / 2) * (TAU / lab.settings.teeth);
-      const c = mesh.set(theta, wheelAngle(lab, Radians(theta)), false);
+      const c = mesh.set(theta, wheelAngle(lab, theta as Radians), false);
       if (countLabel) {
         countLabel.textContent = t('Лінія зачеплення (синя), її робоча ділянка (помаранчева) і пари в контакті: зараз {n}, у середньому ε_α = {e}.', {
           n: c.section,

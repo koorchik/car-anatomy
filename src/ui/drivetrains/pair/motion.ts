@@ -54,7 +54,7 @@ import './pair.css';
 import './motion.css';
 import { isCarId, type CarId } from '../../../data/ids.ts';
 import { oneOf } from '../../../shared/parse.ts';
-import { DEG_PER_RAD, KMH_PER_MPS, Metres, Radians, Seconds } from '../../../shared/units.ts';
+import { DEG_PER_RAD, KMH_PER_MPS, Metres, Radians, type Seconds } from '../../../shared/units.ts';
 
 /** From behind and above: both cars look the way they go, and the one that gets ahead goes up the picture. */
 const HOME: readonly [number, number, number] = [0.16, 0.62, 1];
@@ -561,7 +561,7 @@ export class PairMotionPage {
     }
     for (const side of PAIR_SIDES) {
       const { pose, at, place, ground, trails, record, car } = going[side];
-      pose.read(Seconds(this.clock));
+      pose.read(this.clock as Seconds);
       pose.frame(this.frames[side]);
       pose.overlay(model.overlay(side));
       if (!place || !ground) continue;

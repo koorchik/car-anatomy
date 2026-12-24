@@ -65,7 +65,7 @@ export interface TractionLimit {
 }
 
 /** The friction a rear tyre has at a load: its own surface's where the road differs under the axles. */
-const rearPeakMu = (car: LaunchCar, fz: number): number => (car.peakMuRear ? car.peakMuRear(Newtons(fz)) : car.peakMu(Newtons(fz)));
+const rearPeakMu = (car: LaunchCar, fz: number): number => (car.peakMuRear ? car.peakMuRear(fz as Newtons) : car.peakMu(fz as Newtons));
 
 /** The limit in g, as the research's table counts it: thrust over weight, before rolling resistance and drag. */
 export const limitG = (car: Pick<LaunchCar, 'massKg'>, limit: Pick<TractionLimit, 'thrustN'>): number => limit.thrustN / (car.massKg * G);
@@ -238,16 +238,16 @@ export function launchAt(car: LaunchCar, trace: LaunchTrace, splitFront: number,
   const f = at - i;
   const mix = (a: Float64Array): number => a[i]! + (a[i + 1]! - a[i]!) * f;
   out.x = mix(trace.x);
-  out.v = MetresPerS(mix(trace.v));
+  out.v = mix(trace.v) as MetresPerS;
   const thrust = t < 0 ? 0 : mix(trace.thrust);
   const moved = (thrust * car.cgHeightM) / car.wheelbaseM;
-  out.loadF = Newtons(Math.max(0, car.frontShare * weight - moved));
-  out.loadR = Newtons(weight - out.loadF);
-  out.capF = Newtons(out.loadF > 0 ? car.peakMu(Newtons(out.loadF / 2)) * out.loadF : 0);
-  out.capR = Newtons(rearPeakMu(car, out.loadR / 2) * out.loadR);
+  out.loadF = Math.max(0, car.frontShare * weight - moved) as Newtons;
+  out.loadR = (weight - out.loadF) as Newtons;
+  out.capF = (out.loadF > 0 ? car.peakMu((out.loadF / 2) as Newtons) * out.loadF : 0) as Newtons;
+  out.capR = (rearPeakMu(car, out.loadR / 2) * out.loadR) as Newtons;
   const s = laneShare(trace.lane, splitFront) ?? out.capF / (out.capF + out.capR);
-  out.driveF = Newtons(s * thrust);
-  out.driveR = Newtons((1 - s) * thrust);
+  out.driveF = (s * thrust) as Newtons;
+  out.driveR = ((1 - s) * thrust) as Newtons;
   out.onLimit = t >= 0 && thrust >= trace.limit.thrustN * (1 - 1e-9);
   return out;
 }
