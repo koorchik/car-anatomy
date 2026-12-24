@@ -211,7 +211,8 @@ export const TYRES_EN: Record<string, string> = {
   'відгук передніх шин': 'response of the front tires',
   'відгук задніх шин': 'response of the rear tires',
   'було 0': 'was 0',
-  'Без води протектор у цій моделі нічого не міняє.': 'Without water the tread changes nothing in this model.',
+  'На мокрій дорозі без калюж протектор у моделі нічого не міняє.':
+    'On a wet road without puddles the tread changes nothing in the model.',
   'Шини вже спливли, тож тримати нічим.': 'The tires are afloat already, so there is nothing to hold with.',
   'Решта тут майже не міняється.': 'The rest hardly changes here.',
   'Тут ця зміна майже нічого не дає.': 'Here this change does next to nothing.',

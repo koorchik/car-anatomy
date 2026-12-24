@@ -31,12 +31,17 @@
 //
 // Brakes that heat (brakes plan, stage B7a): a car whose brakes the site has a record of drives on them
 // (drive-brakes.ts of the builder), and drive-brakes.ts here shows what the heat does to them.
+//
+// The road under the car (stage BE4): dry, wet, snowed or icy (`g=`), the same under every wheel, as this type of tyre has
+// it. The driver of the lap plans for it, and the canonical lap beside him stays a dry one. On a car that had them the
+// stability and the traction control are at work (drive-stability.ts of the builder, drive-aids.ts here).
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
 import { factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { decodeBuild } from '../../car-designer/codec.ts';
 import { withOwnBrakes } from '../../car-designer/drive-brakes.ts';
+import { stabilitySteps } from '../../car-designer/drive-stability.ts';
 import { onTyres, withTyreHeat, type OtherTyres } from '../../car-designer/drive-tyres.ts';
 import { boxOf, driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
 import { estimateSentence } from '../drive-modes/words.ts';
@@ -57,7 +62,7 @@ import type { TablePose } from '../../drivetrain/table-drive.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { plural, t } from '../../i18n/t.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
-import { RoadRoom } from '../../scene/car/road-look.ts';
+import { roadColours, RoadRoom } from '../../scene/car/road-look.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
 import { TrackModel } from '../../scene/car/track-model.ts';
 import { dashKeys, keyMark } from '../../shell/key-words.ts';
@@ -67,6 +72,9 @@ import { DEFAULT_PACE, PACE_RANGE } from '../../vehicle/lap-driver.ts';
 import type { LaunchPhase } from '../../vehicle/launch-driver.ts';
 import type { LapFrame, VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
+import { roadShare } from '../../brakes/grip.ts';
+import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
+import { surfaceName } from '../drivetrains/words.ts';
 import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
@@ -131,6 +139,8 @@ export function splitLine(l: LapFrame): string {
   });
 }
 
+const readSurface = (raw: string | undefined): RoadSurfaceId | undefined => ROAD_SURFACE_IDS.find((id) => id === raw);
+
 /** The levels of the centre lock of a drive that still has the donor's centre; null without them. */
 const levelsOf = (d: DriveBuild): CentreLevels | null => ('awd' in d.cd && !d.build.driveline ? centreLevelsOf(d.cd.car.id) : null);
 
@@ -168,7 +178,7 @@ export function driveTarget(c: DriveChoice, road: DriveRoad = 'straight'): Route
 }
 
 /** The drive of the build, on other tyres when the visitor has put them on, prepared over frames. */
-export const prepareDrive = async (build: CarBuild, tyres: OtherTyres = {}): Promise<DriveBuild> => withTyreHeat(withOwnBrakes(await inPortions(driveSteps(onTyres(build, tyres)))));
+export const prepareDrive = async (build: CarBuild, tyres: OtherTyres = {}): Promise<DriveBuild> => withTyreHeat(await inPortions(stabilitySteps(withOwnBrakes(await inPortions(driveSteps(onTyres(build, tyres)))))));
 
 const factory = new Map<string, CarPerformance>();
 
@@ -217,6 +227,7 @@ const cardHtml = (): string => `<div class="drive-card" id="drive-caption">
       <button class="btn" type="button" data-road="lap" aria-pressed="false">${t('Тестове коло')}</button>
       <a class="btn link drive-mine" id="drive-mine" href="#/car" hidden>${t('Моя збірка')}</a>
     </div>
+    <div class="segmented drive-surface" id="drive-surface" role="group" aria-label="${t('Дорога')}">${ROAD_SURFACE_IDS.map((s) => `<button type="button" data-surface="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
     <button class="btn drive-tyres-open" id="drive-tyres-open" type="button"></button>
     <label class="drive-pace" id="drive-pace-row" hidden><span>${t('Темп')}</span>
       <input type="range" id="drive-pace" min="${Math.round(PACE_RANGE[0] * 100)}" max="${Math.round(PACE_RANGE[1] * 100)}" step="5" value="${Math.round(DEFAULT_PACE * 100)}" aria-label="${t('Темп водія, відсотків швидкості канонічного кола')}" />
@@ -225,7 +236,7 @@ const cardHtml = (): string => `<div class="drive-card" id="drive-caption">
     <p class="drive-text" id="drive-no-road" hidden>${t('Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.')}</p>
     <p class="drive-split" id="drive-lap-split" hidden></p>
     <div class="drive-factory" id="drive-factory" hidden></div>
-    <p class="drive-note drive-factory-warm" id="drive-factory-warm" hidden>${t('Нагрів шин увімкнено: ваші 0–100 і зупинка — на тих шинах, які зараз під авто, а заводські цифри порівнюйте з вимкненим нагрівом.')}</p>
+    <p class="drive-note drive-factory-warm" id="drive-factory-warm" hidden></p>
     <p class="drive-note" id="drive-note"></p>
   </div>`;
 
@@ -281,6 +292,8 @@ export class DriveMode {
   /** The road the car is on, and the lap's pace the slider holds. */
   private roadKind: DriveRoad = 'straight';
   private pace = DEFAULT_PACE;
+  /** What lies on it: the visitor's, so it stays from car to car. */
+  private surface: RoadSurfaceId = 'dry';
   private readonly gauges: HTMLElement;
   private readonly offer: HTMLElement;
   private readonly map = new TrackMap();
@@ -352,6 +365,7 @@ export class DriveMode {
     this.gauges = fromHtml(gaugesHtml());
     this.oilCard.el.append(this.gauges);
     this.brakes = new DriveBrakes(ctx, () => this.engineDrive);
+    this.carDash.columns[0]!.append(this.brakes.aids.lamp);
     this.tyres = new DriveTyres(ctx, () => this.engineDrive, () => void this.retyre(), () => this.drawTyres());
     this.offerCard = ctx.status.card('drive-offer');
     this.offerCard.set({ text: t('Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.'), tone: 'warn' });
@@ -412,8 +426,12 @@ export class DriveMode {
       const target = driveTarget(this.choice, button.dataset.road === 'lap' ? 'lap' : 'straight');
       // The other road is the same car in the same mode: a system in focus stays so.
       // So do the tyres on it.
-      const { focus, t: type = null, y = null } = this.ctx.router.current.query;
-      this.ctx.router.push({ ...target, query: focusQuery({ ...target.query, t: type, y }, focus ?? null) });
+      const { focus, t: type = null, y = null, g = null } = this.ctx.router.current.query;
+      this.ctx.router.push({ ...target, query: focusQuery({ ...target.query, t: type, y, g }, focus ?? null) });
+    });
+    this.$('drive-surface').addEventListener('click', (event) => {
+      const id = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-surface]')?.dataset.surface;
+      this.setSurface(readSurface(id) ?? this.surface);
     });
     this.$('drive-tyres-open').addEventListener('click', () => {
       this.ctx.panels.tab('settings');
@@ -478,6 +496,7 @@ export class DriveMode {
     engineDrive.setEngine(drive.engine);
     engineDrive.setTorqueMap(drive.map);
     engineDrive.setLoad(this.loadSpec());
+    this.sendSurface();
     this.syncSound();
     this.carDash.tacho.configure(drive.engine.spec.redlineRpm);
     this.placeRoad();
@@ -506,10 +525,11 @@ export class DriveMode {
     this.drawAutoClutch();
     this.drawMine();
     this.drawRoad();
+    this.drawSurface();
     this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
     this.drawFactory(null);
     this.centre.setCar('awd' in drive.cd ? drive.cd : null, levelsOf(drive));
-    this.brakes.setCar(drive.perf.donor.id, !!drive.spec.brakes, drive.build.brakes?.design);
+    this.brakes.setCar(drive.perf.donor.id, drive.spec.brakes, drive.build.brakes?.design, model);
     this.tyres.setCar(choiceBuild(choice), model);
     this.modes.setCar(driveModesOfBox(boxOf(drive.perf)));
     keys.use([DRIVE_KEY_CONTEXT, ...this.centre.keys, 'car']);
@@ -533,8 +553,49 @@ export class DriveMode {
   private drawTyres(): void {
     this.$('drive-tyres-open').textContent = this.tyres.buttonText;
     // The reasons beside the published figures (drawFactory) are those of tyres of one friction.
-    this.$('drive-factory-warm').hidden = !this.tyres.painted;
+    this.drawFactoryNote();
     this.onTyres();
+  }
+
+  /** What an address says of the road, before the car is on it or as it drives; nothing said, it stays. */
+  readSurface(query: Readonly<Record<string, string | undefined>>): void {
+    this.setSurface(readSurface(query.g) ?? this.surface);
+  }
+
+  private setSurface(surface: RoadSurfaceId): void {
+    const other = surface !== this.surface;
+    this.surface = surface;
+    if (!this.on) return;
+    this.drawSurface();
+    if (!other) return;
+    this.sendSurface();
+    this.layRoad();
+    this.drawFactoryNote();
+    // The lap's words say what the driver plans on.
+    this.shownLap.split = '';
+  }
+
+  /** The road for the load on the crank: the share of its dry friction this type of tyre has there. */
+  private sendSurface(): void {
+    const mu = roadShare(this.drive!.perf.car.tyre.id, this.surface);
+    this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [mu, mu, mu, mu] });
+  }
+
+  private drawSurface(): void {
+    for (const b of this.$('drive-surface').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.surface === this.surface));
+    const { router } = this.ctx;
+    const { query } = router.current;
+    const g = this.surface === 'dry' ? null : this.surface;
+    if ((query.g ?? null) !== g) router.replace({ query: { ...query, g } });
+  }
+
+  /** Why the published figures and the visitor's own do not compare now. */
+  private drawFactoryNote(): void {
+    const el = this.$('drive-factory-warm');
+    el.hidden = this.surface === 'dry' && !this.tyres.painted;
+    el.textContent = this.surface === 'dry'
+      ? t('Нагрів шин увімкнено: ваші 0–100 і зупинка — на тих шинах, які зараз під авто, а заводські цифри порівнюйте з вимкненим нагрівом.')
+      : t('Заводські цифри міряли на сухій дорозі: порівнюйте з ними заїзд на сухій.');
   }
 
   /** Off the road: the car stands on the overview's floor again, the engine quiet. */
@@ -565,7 +626,7 @@ export class DriveMode {
     this.removeRoad();
     this.oil.stop();
     this.centre.setCar(null, null);
-    this.brakes.setCar(null, false);
+    this.brakes.setCar(null);
     this.tyres.putAway();
     this.modes.setCar(null);
     this.model = null;
@@ -587,13 +648,18 @@ export class DriveMode {
 
   /** The road under the car in the 3D, on the scene itself (not the stage's extras), so the framing stays the car's. */
   private placeRoad(): void {
-    this.removeRoad();
-    const stage = this.ctx.stage;
-    const model = this.roadKind === 'lap' ? (this.track = new TrackModel(this.drive!.perf.lap.track)) : (this.road = new RoadModel());
-    model.setView(this.ctx.view.mode);
-    stage.scene.add(model.group);
-    this.$('drive-no-road').hidden = true;
+    this.layRoad();
     this.rest = null;
+  }
+
+  /** The road in the colours of what lies on it; the car on it stays as it is. */
+  private layRoad(): void {
+    this.removeRoad();
+    const colours = roadColours(this.surface);
+    const model = this.roadKind === 'lap' ? (this.track = new TrackModel(this.drive!.perf.lap.track, colours)) : (this.road = new RoadModel(colours));
+    model.setView(this.ctx.view.mode);
+    this.ctx.stage.scene.add(model.group);
+    this.$('drive-no-road').hidden = true;
   }
 
   /** The road drawn or not; without it nothing in the 3D moves past the car, so the card says where the road is seen. */
@@ -621,6 +687,7 @@ export class DriveMode {
     const drive = this.engineDrive!;
     this.carDash.pedal.reset();
     drive.setLoad(this.loadSpec());
+    this.sendSurface();
     this.centre.resend();
     this.brakes.resend();
     this.tyres.resend();
@@ -931,7 +998,7 @@ export class DriveMode {
     this.drawDash(v, running, known(st?.to100), known(st?.stopS), known(st?.stopM));
     if (v.lap) this.drawLap(v.lap);
     this.centre.frame(v);
-    this.brakes.frame(v, model);
+    this.brakes.frame(v, model, this.roadRoom.spare);
     this.tyres.frame(v);
     this.modes.frame(v);
 
@@ -1000,7 +1067,8 @@ export class DriveMode {
     this.carDash.speed(v.speed * 3.6, v.gear !== v.selected ? `${v.gear}→${v.selected}` : waits ? t('{gear}, чекає {next}', { gear: v.gear, next: v.dct!.waiting }) : v.gear, timed ? `0–100\n${s.to100}` : '');
     const stopBefore = s.stop;
     set('drive-stop', 'stop', stopS === null || stopM === null ? '—' : t('{s} с, {m} м', { s: num(stopS, 2), m: num(stopM, 1) }));
-    if (s.stop !== stopBefore) this.drawFactory(stopM);
+    // A stop on another road is no match for the published one, and it must not stand there once the road is dry again.
+    if (s.stop !== stopBefore) this.drawFactory(this.surface === 'dry' ? stopM : null);
     this.carDash.gear(v.selected);
     const phase = v.launch ?? 'off';
     const run = this.runWait || phase !== 'off' ? 'on' : 'off';
@@ -1039,7 +1107,7 @@ export class DriveMode {
     if (s.split !== splitKey) {
       s.split = splitKey;
       const el = this.$('drive-lap-split');
-      el.textContent = splitLine(l);
+      el.textContent = this.surface === 'dry' ? splitLine(l) : `${splitLine(l)} ${t('Розрахункове коло — на сухій дорозі.')}`;
       el.classList.toggle('drive-split-wait', splitKey === 'wait');
       // A phone keeps the stage clear: the split takes the place of the driver's caption once there is one.
       this.caption.classList.toggle('drive-has-split', splitKey !== 'wait');

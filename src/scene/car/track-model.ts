@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import type { ViewMode } from '../model-types.ts';
 import { LAP_TRACK_WIDTH_M } from '../../vehicle/track-path.ts';
 import type { Track } from '../../vehicle/track.ts';
-import { RibbonBuilder, ROAD_COLOURS, ROAD_UNIT, RoadLook } from './road-look.ts';
+import { RibbonBuilder, ROAD_COLOURS, ROAD_UNIT, RoadLook, type RoadColours } from './road-look.ts';
 
 /** The painted lines' width and how far inside the edge they run, m [illustration]. */
 export const LINE_M = 0.15;
@@ -81,12 +81,15 @@ export class TrackModel {
   private static readonly UP = new THREE.Vector3(0, 1, 0);
   private readonly p: CentrePoint = { x: 0, y: 0, heading: 0 };
 
-  constructor(track: Track) {
+  private readonly colours: RoadColours;
+
+  constructor(track: Track, colours: RoadColours = ROAD_COLOURS) {
     this.track = track;
+    this.colours = colours;
     const half = LAP_TRACK_WIDTH_M / 2;
     const b = new RibbonBuilder();
     this.ground(b);
-    b.set('asphalt', ROAD_COLOURS.asphalt);
+    b.set('asphalt', this.colours.asphalt);
     this.strip(b, 0, track.length, half, -half);
     this.markings(b);
     this.group.add(this.look.mesh(this.own(b.build())));
@@ -106,7 +109,7 @@ export class TrackModel {
       y0 = Math.min(y0, y[i]!);
       y1 = Math.max(y1, y[i]!);
     }
-    b.set('grass', ROAD_COLOURS.grass);
+    b.set('grass', this.colours.grass);
     // Travelling east along the quad's south edge: its left (a) is north.
     const a0 = b.vertex(x0 - MARGIN_M, y1 + MARGIN_M);
     const b0 = b.vertex(x0 - MARGIN_M, y0 - MARGIN_M);
@@ -141,7 +144,7 @@ export class TrackModel {
     const L = this.track.length;
     const half = LAP_TRACK_WIDTH_M / 2;
     const edge = half - LINE_IN_M;
-    b.set('paint', ROAD_COLOURS.paint);
+    b.set('paint', this.colours.paint);
     this.strip(b, 0, L, edge, edge - LINE_M);
     this.strip(b, 0, L, -edge + LINE_M, -edge);
     // The broken line from behind the start line's squares round to the start again.
@@ -173,7 +176,7 @@ export class TrackModel {
     // The start line: chequered squares between the edge lines, the line's first row on the start.
     for (let row = 0; row < START.rows; row++) {
       for (let c = 0; c < across; c++) {
-        b.set('paint', (row + c) % 2 === 0 ? ROAD_COLOURS.paint : ROAD_COLOURS.chequerDark);
+        b.set('paint', (row + c) % 2 === 0 ? this.colours.paint : ROAD_COLOURS.chequerDark);
         const left = inner - c * side;
         this.strip(b, row * side, (row + 1) * side, left, left - side);
       }

@@ -88,6 +88,8 @@ export interface Operating {
   evaporation?: Evaporation;
   /** The spark is in a small chamber round the plug, and jets out of it light the charge (prechamber.ts). */
   prechamber?: boolean;
+  /** Of a diesel whose fuel burns first in a chamber beside the cylinder and only then with the rest of the air (divided.ts). */
+  divided?: boolean;
   /** false turns the engine without a spark or without fuel in its injector. */
   fire?: boolean;
   /** Crank angle of one step; 0.5 when left out. The cycle takes the nearest that divides it. */

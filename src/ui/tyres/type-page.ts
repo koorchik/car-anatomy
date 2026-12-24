@@ -28,7 +28,7 @@ import { TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { stopHref } from './pages.ts';
 import { patchStateOf } from './patch-state.ts';
 import type { MarksArticle } from './marks-article.ts';
-import { roomForBoth } from './room.ts';
+import { roomForBoth, titleRoom } from './room.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { allowed, queryOf, TELLING_KMH, type CompareState } from './state.ts';
 import { typeHeading } from './type-heading.ts';
@@ -233,7 +233,9 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const { width, height, small } = viewport;
     const { panels } = this.ctx;
     if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    const cover = this.scene?.cover?.(viewport);
+    const own = this.scene?.cover?.(viewport);
+    const left = titleRoom(viewport, panels.isOpen('left') ? 320 : 0, panels.isOpen('right') ? 380 : 0);
+    const cover = left > 0 ? { ...own, left } : own;
     return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про шини'), ...(cover ? { cover } : {}) };
   }
 
@@ -382,10 +384,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const { state, scene } = this;
     // The wheel shown has one width; the other axle's keeps its own.
     this.setups.get(scene!.id)!.show(state, [state.axle === 0 ? 'rear' : 'front']);
-    // On a dry road the chain has no word for the tread, and the scene does: a worn one holds a little more there.
     const touched = scene!.ownWords ? null : this.touched;
-    const told = touched && (touched !== 'tread' || state.surface === 'wet');
-    this.chain.show(told && !this.demos.playing ? controlChain(state, touched, scene!.chainSpeed?.(state) ?? kmhToMps(TELLING_KMH.dry)) : null);
+    this.chain.show(touched && !this.demos.playing ? controlChain(state, touched, scene!.chainSpeed?.(state) ?? kmhToMps(TELLING_KMH.dry)) : null);
     this.showAttackLink();
     this.showLinks();
     this.showTitle();

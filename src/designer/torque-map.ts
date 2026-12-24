@@ -69,6 +69,7 @@ export function torqueMapFor(design: Design, perf: Performance = evaluate(design
     atmosphereNm: perf.motoring.atmosphereNm,
     pressureRatio,
     topPressureRatio: Math.max(...pressureRatio),
+    ...(turbo ? { turbineRatio: points.map((p) => (ATM_BAR + p.backpressureBar) / (ATM_BAR + p.boostBar)) } : {}),
     flowShare,
     idleRpm: perf.idleRpm,
     limitRpm: design.rpmLimit,

@@ -6,7 +6,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseRoute } from '../src/shell/routes.ts';
 import type { SectionContext } from '../src/shell/section.ts';
-import { LOW } from '../src/ui/tyres/room.ts';
+import { LOW, titleRoom } from '../src/ui/tyres/room.ts';
 
 vi.mock('../src/ui/tyres/compare-view.ts', () => ({ BendView: class { resize(): void {} draw(): void {} enlarged = () => 1; }, outlineOf: () => ({}) }));
 vi.mock('../src/ui/tyres/friction-view.ts', () => ({ FrictionView: class { resize(): void {} draw(): void {} } }));
@@ -169,5 +169,14 @@ describe('coming to the comparison of tyres', () => {
     section.enter(parseRoute('#/tyres?x=width&c=luaz-969m'), here);
     expect((shell.chains.at(-1) as { changed: { of: string }[] }).changed.map(({ of }) => of)).toEqual(['width', 'width']);
     section.leave();
+  });
+});
+
+describe('the room beside the title of a type', () => {
+  it('is kept in a low window that has it, and nowhere else', () => {
+    const at = (width: number, height: number, left = 0): number => titleRoom({ width, height, small: false }, left, 380);
+    expect(at(1280, 720)).toBeGreaterThan(400);
+    expect(at(1920, 860, 320)).toBe(320 + at(1280, 720));
+    expect([at(1440, 900), at(1024, 720), titleRoom({ width: 1280, height: 720, small: true }, 0, 0)]).toEqual([0, 0, 0]);
   });
 });

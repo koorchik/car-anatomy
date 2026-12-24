@@ -7,9 +7,8 @@
 
 import * as THREE from 'three';
 import { drawCalls } from '../car/detail.ts';
-import { GRASS_CELL_M, RibbonBuilder, ROAD_COLOURS, ROAD_UNIT, RoadLook } from '../car/road-look.ts';
+import { GRASS_CELL_M, RibbonBuilder, ROAD_COLOURS, roadColours, ROAD_UNIT, RoadLook } from '../car/road-look.ts';
 import type { ViewMode } from '../model-types.ts';
-import { ROAD_FILM } from '../palette.ts';
 import type { Vec3 } from '../../vehicle/car.ts';
 import { GhostCars, type GhostLane, type GhostPlace } from './ghost-cars.ts';
 import type { CarPlan } from './plan.ts';
@@ -17,11 +16,8 @@ import { M } from './train.ts';
 
 /** Width of a lane, m, and the strip's reach behind the start line and past it [illustration]. */
 export const STRIP = { laneM: 3.4, behindM: 60, aheadM: 420, finishM: 100, lineM: 0.12, vergeM: 80 } as const;
-/** A road under snow in the dusk of the stage: light enough to read as snow, dark enough for the page's pale title over it. */
-const SNOW = { grass: '#72848f', asphalt: '#596973', paint: '#dfe7ea' } as const;
 /** What lies on the road and beside it; a dry one has nothing. */
 export type StripCover = 'snow' | 'ice' | 'wet';
-const COVERS: Readonly<Record<StripCover, Partial<Record<'grass' | 'asphalt' | 'paint', string>>>> = { snow: SNOW, ice: { ...SNOW, asphalt: '#5f8696' }, wet: { asphalt: ROAD_FILM.wet } };
 
 /**
  * Where the scene looks from: the right side, high, a little from behind. The lanes stack up the picture, so how far one
@@ -65,7 +61,7 @@ export class Strip {
       const b0 = b.vertex(from, right);
       b.quad(a0, b0, b.vertex(to, left), b.vertex(to, right));
     };
-    const colours = cover ? { ...ROAD_COLOURS, ...COVERS[cover] } : ROAD_COLOURS;
+    const colours = roadColours(cover ?? 'dry');
     const { laneM, behindM, aheadM, finishM, lineM, vergeM } = STRIP;
     const right = -laneM / 2;
     const left = right + lanes * laneM;

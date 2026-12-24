@@ -56,7 +56,7 @@ export type CarEffect =
 export type Effect = PatchEffect | FrictionEffect | CarEffect;
 
 /**
- * Why a change moves fewer than two cells: it works in standing water alone; the tyres are afloat before it and after it,
+ * Why a change moves fewer than two cells: on a wet road it works in standing water alone; the tyres are afloat before it and after it,
  * so there is no friction to change; the model has no such law for this road; or it has one, and here it gives next to
  * nothing (two types alike on this road, water the grooves still take away, a worn slick).
  */
@@ -133,7 +133,7 @@ const floatEffects = (a: ChainRun, b: ChainRun): readonly CarEffect[] => {
 function onlyWhere(changed: readonly TyreChange[], frictions: readonly FrictionEffect[], a: ChainRun, b: ChainRun): OnlyWhere {
   if (frictions.every(({ before, after }) => before === 0 && after === 0)) return 'afloat';
   const all = (...of: readonly TyreChange['of'][]): boolean => changed.every((change) => of.includes(change.of));
-  if (all('tread') && paved(b)) return stands(a) > 0 ? 'little' : 'inWater';
+  if (all('tread') && b.road.surface === 'wet') return stands(a) > 0 ? 'little' : 'inWater';
   // Nobody we have read measured friction on snow against its temperature, and no law of the tread is for snow or ice yet.
   return all('tread', 'temperature') && (b.road.surface === 'snow' || (b.road.surface === 'ice' && all('tread'))) ? 'noLaw' : 'little';
 }

@@ -7,6 +7,7 @@ import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, mod, type Engine } from '../src/engine/kinematics.ts';
 import { systemsOf, type SystemsSpec } from '../src/engine/systems-spec.ts';
 import { airParams, airStep, newAirState } from '../src/systems/air.ts';
+import { dieselLasts, dieselStart } from '../src/systems/diesel-start.ts';
 import { FuelModel, sparkAdvance, TRAILING_LAG, type FuelInput } from '../src/systems/fuel.ts';
 import { shownAdvance, SystemsSim } from '../src/systems/sim.ts';
 
@@ -259,6 +260,38 @@ describe('injection', () => {
     // Cold, the second shot also comes from the direct injector.
     const cold = shots(1, 25);
     expect([cold.port, cold.direct]).toEqual([0, 2]);
+  });
+
+  it('starts a diesel\'s main injection as measured on three engines, and a pump\'s at one angle', () => {
+    // Politecnico di Torino, the F1A: rpm, mean pressure of the load in bar (22 is full), degrees before TDC. Table 9 of the 2021
+    // thesis, where a minus is after TDC, and the injections drawn in the 2019 one (F1A_POINTS and F1A_UNSEEN).
+    const f1a = [
+      [1250, 2, -2.8], [1750, 5, -3.4], [1500, 9, -7.2], [2000, 9.6, -2.4], [2250, 14.4, -2.4],
+      [2500, 22, 4.9], [1000, 9, -7.5], [4000, 12, 13.7], [2500, 12, 1.9], [2500, 2, -2.3],
+    ].map(([rpm, bar, start]) => [rpm! / 4400, bar! / 22, start!] as const);
+    // The F1C, red line 3850 rpm, and the Brighton four, 4500, at the starts of PEAK_POINTS; the four's own at 1000 rpm as well.
+    const others = [[2000 / 3850, 1, 0.2], [2000 / 3850, 0.5, 0.6], [1000 / 4500, 0.455, -0.2], [2000 / 4500, 1, 0.7], [4000 / 4500, 0.735, 10.5]] as const;
+    const off = [...f1a, ...others].map(([revs, load, start]) => dieselStart(revs, load, 'common-rail') - start);
+    expect(Math.sqrt(off.reduce((sum, d) => sum + d * d, 0) / off.length)).toBeLessThan(2.75);
+    for (const d of off) expect(Math.abs(d)).toBeLessThan(6.5);
+    for (const system of ['diesel-pump', 'diesel-idi'] as const) expect(dieselStart(0.2, 0.1, system)).toBe(dieselStart(0.7, 1, system));
+    // The pump of the OM617 begins to press at 24°; its nozzle opens after that, and before a pump's straight into the cylinder.
+    expect(dieselStart(0.7, 1, 'diesel-idi')).toBeLessThan(24);
+    expect(dieselStart(0.7, 1, 'diesel-idi')).toBeGreaterThan(dieselStart(0.7, 1, 'diesel-pump'));
+  });
+
+  it('keeps a rail\'s main injection open as long as measured on the same three engines', () => {
+    // Speed over the red line, the main injection's fuel over the full fuel, degrees: the F1A's five drawn injections, the F1C's
+    // two and the Brighton four's at full load.
+    const measured = [
+      [0.23, 0.42, 9.2], [0.57, 0.98, 27.9], [0.57, 0.55, 18.5], [0.57, 0.15, 8.7], [0.91, 0.57, 29.4],
+      [0.52, 0.95, 17.4], [0.52, 0.46, 8.9], [0.22, 0.43, 6.2], [0.44, 1, 25], [0.89, 0.74, 31],
+    ] as const;
+    const off = measured.map(([revs, share, degrees]) => Math.log(dieselLasts(revs, share, 'common-rail') / degrees));
+    expect(Math.sqrt(off.reduce((sum, d) => sum + d * d, 0) / off.length)).toBeLessThan(0.23);
+    // The EA288 at its torque speed: at the 28° of a pump its pressure would peak 25 bar lower.
+    expect(dieselLasts(0.4, 1, 'common-rail')).toBeLessThan(22);
+    expect(dieselLasts(0.4, 1, 'diesel-pump')).toBe(dieselLasts(0.8, 1, 'diesel-pump'));
   });
 
   it('a diesel injects near TDC, with a pilot before it on common rail and none from a mechanical pump', () => {

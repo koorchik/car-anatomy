@@ -23,8 +23,8 @@ export const TYRES_WATER_EN: Record<string, string> = {
   'Ваги несе вода, %': 'Load carried by water, %',
   'Тертя, що лишилося': 'Friction that is left',
   'Усі числа тут — оцінка моделі. Стерта: протектор 1,6 мм, найменший за законом.': 'Every number here is the model’s estimate. Worn: a tread of 1.6 mm, the least the law allows.',
-  'За правилом Horne гладка шина з таким тиском на глибокій воді спливає на {v}.': 'By Horne’s rule a smooth tire at this pressure floats at {v} on deep water.',
-  'Ця шина вже на нижній межі моделі, {n} від тієї швидкості: ширина й ще більша вода тут нічого не міняють.': 'This tire is already at the model’s lower bound, {n} of that speed: the width and still more water change nothing here.',
+  'За правилом Horne гладка шина з таким тиском на глибокій воді спливає на {v}. Проте шини в тестах спливали раніше, ніж каже правило, тож модель бере від нього лише нижню межу: {n} цієї швидкості.': 'By Horne’s rule a smooth tire at this pressure floats at {v} on deep water. Tires in the tests floated sooner than the rule says, though, so the model takes only its lower bound from it: {n} of that speed.',
+  'Ця шина вже на цій межі: ширина й ще більша вода тут нічого не міняють.': 'This tire is already at that bound: the width and still more water change nothing here.',
   'Задні колеса цього авто ширші: у такій самій воді вони спливли б раніше, на {v}, і справжнє авто могло б занести.': 'The rear wheels of this car are wider: in the same water they would float sooner, at {v}, and a real car might spin.',
   'Задні колеса цього авто вужчі: у такій самій воді вони спливли б пізніше, на {v}.': 'The rear wheels of this car are narrower: in the same water they would float later, at {v}.',
 

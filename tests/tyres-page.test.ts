@@ -212,9 +212,14 @@ describe('five of one type', () => {
     for (const surface of ['snow', 'ice'] as const) expect(reason(at({ differ: 'width', surface })), surface).toContain('модель не знає');
   });
 
-  it('treads: from the new one to 1.6 mm, told apart by water alone', () => {
+  it('treads: from the new one to 1.6 mm, the worn one ahead a little on a dry road and afloat first in water', () => {
     expect(laneTreads('touring')).toEqual([8, 6.4, 4.8, 3.2, 1.6]);
-    expect(new Set(limits(at({ differ: 'tread', surface: 'dry' }))).size).toBe(1);
+    expect(new Set(limits(at({ differ: 'tread', surface: 'wet' }))).size).toBe(1);
+    const dry = at({ differ: 'tread', surface: 'dry' });
+    expect(rising(limits(dry))).toBe(true);
+    // The Flat-Trac's tyre: a tenth more friction with 60 % of the tread gone, so the lane four fifths worn has 13 % more.
+    expect(dry.lanes[4]!.friction / dry.lanes[0]!.friction).toBeCloseTo(1 + 0.8 / 6, 9);
+    expect(reason(dry)).toContain('стерта шина тримає трохи більше');
     const wet = at({ differ: 'tread', water: Millimetres(5) });
     expect(rising(limits(wet).reverse())).toBe(true);
     expect(wet.lanes[0]!.outcome).toBe('holds');
@@ -285,7 +290,7 @@ describe('the chain of effects over the bend', () => {
   it('is told in one line, signed, and says where a change works', () => {
     expect(chainText(chain({ front: Millimetres(20) }, 'front'))).toBe('+20 мм → пляма −7,5 % → тертя +1,1 % → спливає на 3,8 % раніше');
     expect(chainNote(chain({ front: Millimetres(20) }, 'front'))).toContain('Калюжа 8 мм');
-    expect(chainNote(chain({ differ: 'tread' }))).toContain('Без води');
+    expect(chainNote(chain({ differ: 'tread' }))).toContain('без калюж');
     expect(chainNote(chain({ surface: 'snow', temperature: Celsius(-9) }, 'temperature'))).toContain('не знає');
     // Afloat in a puddle: neither is there no water, nor does the model not know.
     expect(chainNote(chain({ differ: 'tread', water: Millimetres(8), speed: KmPerH(90) }))).toContain('вже спливли');
