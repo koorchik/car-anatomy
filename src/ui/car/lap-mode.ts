@@ -273,7 +273,6 @@ export class CarLapMode {
     this.panel.hidden = false;
     if (first) {
       this.ctx.audio.resume();
-      this.name(t('Про коло'));
     }
     if (this.car?.id !== car.id || this.model !== model) {
       if (this.model && this.model !== model) this.rest(this.model);
@@ -312,20 +311,10 @@ export class CarLapMode {
     this.model = null;
     this.road?.group.removeFromParent();
     document.body.classList.remove('car-lap');
-    this.name(t('Про авто'));
     this.showDash(false);
     this.panel.hidden = true;
     this.ctx.audio.suspend();
     this.syncButtons();
-  }
-
-  /** The panel's name in its title, on the desktop's button that brings it back and for screen readers. */
-  private name(text: string): void {
-    const root = this.ctx.slots.root;
-    this.ctx.slots.panelTitle.textContent = text;
-    const toggle = root.querySelector<HTMLElement>('#panel-toggle-closed');
-    if (toggle) toggle.textContent = text;
-    root.querySelector('#panel')?.setAttribute('aria-label', text);
   }
 
   /** The model as the overview shows it: level, wheels straight, engine stopped. */

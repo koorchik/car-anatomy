@@ -16,7 +16,7 @@ export function probesFor(d: Design): Probe[] {
       if (param.applies && !param.applies(d)) continue;
       if (NOT_PROBED.has(param.key)) continue;
       if (param.kind === 'number') {
-        if (!param.only) probes.push(numberProbe(param.key, param.label));
+        if (!param.only) probes.push(numberProbe(param.key, param.words?.(d)?.label ?? param.label));
       } else if (param.kind === 'choice') {
         const options = typeof param.options === 'function' ? param.options(d) : param.options;
         if (!param.only) probes.push(choiceProbe(param.key, param.label, options));

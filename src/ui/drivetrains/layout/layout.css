@@ -455,6 +455,21 @@ body.section-drive-layout .scale-bar {
   }
 }
 
+/* A small laptop or a tablet: a column keeps the width it can be read at, and the dash scrolls sideways past what it holds. */
+@media (min-width: 861px) and (max-width: 1399px) {
+  body.section-drive-layout .dash {
+    overflow: auto hidden;
+  }
+
+  body.section-drive-layout .dash > .dash-col:not(.action-col, .dlp-sliders, .dle-mode-col, .dlp-strip-col) {
+    min-width: 220px;
+  }
+
+  body.section-drive-layout .dash > .dlp-strip-col {
+    min-width: 350px;
+  }
+}
+
 @media (max-width: 860px) {
   /* The phone's dash is lower: where to listen from gives way to the state, as on the engines' pages, and so does the
      volume, which a phone has on its side. The mute stands beside the smaller buttons, so four lines of state fit. */

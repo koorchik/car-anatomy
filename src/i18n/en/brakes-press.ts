@@ -69,7 +69,10 @@ export const BRAKES_PRESS_EN: Record<string, string> = {
   'як у цього авто': 'as in this car',
   'у цього авто інакше, це для порівняння': 'this car has it otherwise; this is for comparison',
   '{n} см³': '{n} cm³',
+  'як поділено контури в самого авто, ми не звірили': 'we have not checked how the circuits of the car itself are split',
   'у цього авто {n} мм': 'this car has {n} mm',
+  'у моделі цього авто {n} мм (оцінка)': 'the model of this car has {n} mm (estimate)',
+  '{value}; діаметр — оцінка': '{value}; the diameter is an estimate',
   'Клапани відкривають прямий шлях: нога тисне на колеса сама.': 'The valves open the direct path: the foot presses the wheels by itself.',
   'Мотор із редуктором множить силу ноги на {n}, доки не дасть усе, що може.': 'A geared motor multiplies the force of the foot by {n} until it gives all it has.',
   'У цього авто він лише в передньому контурі й множить тиск на {n}.': 'In this car it is in the front circuit only and multiplies the pressure by {n}.',
@@ -99,6 +102,7 @@ export const BRAKES_PRESS_EN: Record<string, string> = {
   'Американський стандарт FMVSS 135 дає водієві 500 Н і вимагає зупинки зі 100 км/год за 70 м: це {g}.':
     'The US standard FMVSS 135 gives the driver 500 N and asks for a stop from 100 km/h within 70 m: that is {g}.',
   'Гальма просять {g}, та більше не тримають шини.': 'The brakes ask for {g}, but the tires hold no more.',
+  'ABS у цього авто немає, тож тиснути можна лише {n}: далі заблокуються {wheels}.': 'This car has no ABS, so the foot may press with {n} only: past that {wheels} lock.',
   'Стільки дають гальма, шини ще мають запас.': 'That is what the brakes give; the tires still have some in reserve.',
   'Шини: {tyre}; {road}, μ {n}.': 'Tires: {tyre}; {road}, μ {n}.',
   'жодна': 'none',
@@ -110,6 +114,12 @@ export const BRAKES_PRESS_EN: Record<string, string> = {
   'Для тієї самої ноги було {n} мм: {why}': 'For the same foot it was {n} mm: {why}',
   'педаль м’якша й провалюється глибше.': 'the pedal is softer and sinks deeper.',
   'педаль твердіша й коротша.': 'the pedal is harder and shorter.',
+
+  'Що тут оцінка': 'What is estimated here',
+  'Без джерела, за оцінкою: {list}. Тому сила ноги, тиск, момент і хід педалі тут приблизні.':
+    'Estimated, for want of a source: {list}. So the force of the foot, the pressure, the torque and the travel of the pedal are approximate here.',
+  'З поршнями моделі передня вісь отримує {a} % сили, а на сцені «Між осями» {b} %, бо там розподіл виведено інакше. Обидва числа — оцінки.':
+    'With the pistons of the model the front axle gets {a}% of the force, but {b}% in the scene “Between axles”, where the split was worked out another way. Both figures are estimates.',
 
   // The dash
   'Тиск, бар': 'Pressure, bar',

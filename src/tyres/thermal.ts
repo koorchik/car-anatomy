@@ -79,6 +79,10 @@ export const hotPressure = (cold: BarGauge, gas: Celsius, air: Celsius): BarGaug
   // Written as a rise, so that cold gas has the cold pressure to the last bit.
   (cold + (gaugeToAbsolute(cold, ATMOSPHERE) * (gas - air)) / celsiusToKelvin(air)) as BarGauge;
 
+/** The cold pressure of a tyre that has `hot` with its gas at `gas`: hotPressure turned round. */
+export const coldPressure = (hot: BarGauge, gas: Celsius, air: Celsius): BarGauge =>
+  ((gaugeToAbsolute(hot, ATMOSPHERE) * celsiusToKelvin(air)) / celsiusToKelvin(gas) - ATMOSPHERE) as BarGauge;
+
 /** Numbers a wheel has in a snapshot. */
 const NODES = 3;
 
