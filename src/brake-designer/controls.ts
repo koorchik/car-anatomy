@@ -21,6 +21,8 @@ const always = (): boolean => true;
 const assisted = (d: BrakeDesign): boolean => d.booster !== 'none' && d.booster !== 'by-wire';
 const inHat = (d: BrakeDesign): boolean => d.parking === 'drum-in-disc';
 const pulled = (d: BrakeDesign): boolean => d.parking !== 'calliper';
+/** There is a disc for the air to blow on: into a drum none gets. */
+const withDisc = (d: BrakeDesign): boolean => d.brakeF === 'disc' || d.brakeR === 'disc';
 const boosted = (kind: BrakeDesign['booster']) => (d: BrakeDesign): boolean => d.booster === kind;
 
 /** Where a parameter of the car means something; a key left out always does. */
@@ -35,6 +37,7 @@ const CAR_APPLIES: Partial<Record<CarKey, (d: BrakeDesign) => boolean>> = {
   simulatorNmm: boosted('by-wire'),
   limiterBar: (d) => d.limiter,
   limiterSlope: (d) => d.limiter,
+  ducts: withDisc,
   parking: (d) => choicesOf(d, 'parking').length > 1,
   ...Object.fromEntries(SHOE_KEYS.map((key) => [PARK_KEYS[key], inHat])),
   pullBy: pulled,

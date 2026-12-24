@@ -28,6 +28,8 @@ export interface BlendRequest {
   askG: number;
   /** The car's own by default. The other one shows the same car with the other pedal. */
   scheme?: BlendScheme;
+  /** Brakes of a panel in place of the car's. */
+  spec?: BrakeSpec;
   mode?: BlendMode;
   /** The Tesla's stopping mode: 'roll' by default, 'hold' stops without the foot. */
   stopping?: Stopping;
@@ -41,8 +43,9 @@ export interface BlendRequest {
   maxS?: S;
 }
 
-/** The car's brakes with a by-wire pedal that asks as much pressure per newton as its own does under a light foot. */
+/** The brakes with a by-wire pedal: their own when they have one, else one that asks as much pressure per newton as its own does under a light foot. */
 function byWire(spec: BrakeSpec): BrakeSpec {
+  if (spec.booster.kind === 'by-wire') return spec;
   const light = Pa(1e6);
   const paPerN = light / new Hydraulics(spec).pedalFor(light);
   return { ...spec, booster: { kind: 'by-wire', paPerN, maxPa: PUMP_PA, simulatorNPerM: SIMULATOR_N_PER_M } };
@@ -54,7 +57,7 @@ export function blendRunOf(r: BlendRequest): BlendRun {
   if (!regen) throw new Error(`${r.car}: no motors that brake it`);
   const drive = electricDriveById(r.car);
   const chassis = brakeChassis(r.car, r.tyre);
-  const spec = brakeSpecOf(r.car);
+  const spec = r.spec ?? brakeSpecOf(r.car);
   const scheme = r.scheme ?? regen.scheme;
   const { front, rear, layout } = drive.control;
   // The motors turn with this chassis's wheels and hold this chassis's mass.

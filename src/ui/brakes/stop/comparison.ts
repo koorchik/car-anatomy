@@ -22,7 +22,7 @@ import { formatRoute } from '../../../shell/routes.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
-import { tyresOf } from '../setup.ts';
+import { tyresOf } from '../tyre-list.ts';
 
 export const LANES = 4;
 

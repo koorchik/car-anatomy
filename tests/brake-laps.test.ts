@@ -23,6 +23,7 @@ import { brakesOf } from '../src/data/brake-records.ts';
 import { cornerLosses, lapsLossHtml, lapsTableHtml, lapTime, lostSeconds } from '../src/ui/brakes/heat-laps.ts';
 import { heatFromQuery, type HeatPage } from '../src/ui/brakes/heat-setup.ts';
 import { heatFigures } from '../src/ui/brakes/heat-words.ts';
+import { pageBase } from '../src/ui/brakes/page-brakes.ts';
 import { discsText } from '../src/ui/car/lap-brakes.ts';
 import { discAt, heatLapTarget, HOT_LAP, lapDiscs, lapDiscsRequest } from '../src/ui/car/lap-discs.ts';
 
@@ -251,7 +252,7 @@ describe('the discs on the car’s lap', () => {
     const route = parseRoute(formatRoute(heatLapTarget(GT4, Metres(620.3), tyre)! as never));
     expect(route.path).toEqual(['fixed']);
     expect(route.query).toMatchObject({ s: 'heat', ls: '620', car: GT4 });
-    const page: HeatPage = { car: GT4, record: brakesOf(GT4)!, tyre: 'semi', laps: true, geared: true, vmaxKmh: 300 };
-    expect(heatFromQuery(route.query, page)).toMatchObject({ run: 'laps', laps: HOT_LAP, pace: 1, tyre, option: null, ducts: 'none' });
+    const page: HeatPage = { car: GT4, tyre: 'semi', laps: true, geared: true, vmaxKmh: 300 };
+    expect(heatFromQuery(route.query, page)).toMatchObject({ run: 'laps', laps: HOT_LAP, pace: 1, tyre, brakes: pageBase(GT4) });
   });
 });

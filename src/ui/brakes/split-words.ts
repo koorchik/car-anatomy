@@ -1,6 +1,7 @@
 // What the scene 'A split road' says: of the car at this moment, of how the stop ended, of the two stops side by side,
 // and of who really holds the car. The figures are the records' own.
 
+import { sameDesign } from '../../brake-designer/design.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { plural, t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY, SPLIT_TRACE } from '../../scene/palette.ts';
@@ -8,7 +9,7 @@ import type { StatusCardContent } from '../../shell/section.ts';
 import { SURFACE_MU } from '../../vehicle/surface.ts';
 import { fateOf, LANE_HALF_M, type SplitEnd, type SplitPlayback } from './split-playback.ts';
 import type { SplitSetup } from './split-setup.ts';
-import { num, surfaceName } from './words.ts';
+import { num } from './words.ts';
 
 /** To the left positive. */
 const toSide = (v: number): string => (v > 0 ? t('ліворуч') : t('праворуч'));
@@ -73,10 +74,12 @@ function endCard(end: SplitEnd, setup: SplitSetup): StatusCardContent {
   if (fate === 'kept')
     return card('info', t('Авто спинилося у своїй смузі'), setup.steers && end.wheelDeg >= 1 ? t('Руки повертали кермо щонайбільше на {n}°.', { n: num(end.wheelDeg) }) : t('Кермо весь час стояло прямо.'));
   if (!setup.steers) return card('bad', fate === 'spun' ? t('Авто закрутило') : t('Авто виїхало зі смуги'), t('Його розвернуло на {n}°.', { n: num(end.maxYaw) }), far);
-  const tip = !setup.selectLow
+  const tip = !setup.brakes.abs
+    ? t('Увімкніть ABS: вона ділить тиск між лівими й правими колесами.')
+    : !setup.brakes.selectLow
     ? t('Поверніть задній осі тиск слабшого колеса.')
-    : !setup.gradual
-      ? t('Спробуйте той самий заїзд із тиском «Поступово».')
+    : !setup.brakes.yawDelay
+      ? t('Спробуйте той самий заїзд із затримкою сили на одному боці.')
       : t('Цим рукам забракло часу: спробуйте меншу швидкість або швидші руки.');
   return card('bad', fate === 'spun' ? t('Руки не втримали: авто закрутило') : t('Руки не втримали авто в смузі'), t('Його розвернуло на {n}°.', { n: num(end.maxYaw) }), far, tip);
 }
@@ -87,14 +90,14 @@ export function splitCompare(now: SplitEnd, other: SplitEnd, setup: SplitSetup, 
   const by = Math.abs(now.brakingM - other.brakingM);
   if (a === 'kept' && b === 'kept') return by < 1 ? t('Обидва заїзди лишилися в смузі, і шлях у них майже однаковий.') : t('Обидва заїзди лишилися в смузі, а шлях різниться на {n} м.', { n: num(by) });
   if (a !== 'kept' && b !== 'kept') return t('Обидва заїзди виїхали зі смуги.');
-  // Another speed, road or tyre stops a car elsewhere whatever becomes of its lane.
-  if ((['splitKmh', 'onLeft', 'onRight', 'tyre'] as const).some((key) => setup[key] !== otherSetup[key])) return t('Один заїзд лишився в смузі, а другий виїхав. Умови в них різні, тож шлях не порівнюємо.');
+  // Other tyres stop a car elsewhere whatever becomes of its lane.
+  if (setup.tyre !== otherSetup.tyre) return t('Один заїзд лишився в смузі, а другий виїхав. Шини в них різні, тож шлях не порівнюємо.');
   if (by < 1) return t('Шлях майже однаковий, але один заїзд виїхав зі смуги.');
   const [held, lost] = a === 'kept' ? [now, other] : [other, now];
   if (lost.brakingM > held.brakingM) return t('Заїзд, що втратив смугу, ще й спинився на {n} м далі.', { n: num(by) });
   // Without select-low the better rear brake shortens the stop too.
   const better = betterSide(setup);
-  return better !== 0 && Math.sign(lost.aside) === better && setup.selectLow === otherSetup.selectLow
+  return better !== 0 && Math.sign(lost.aside) === better && setup.brakes.selectLow === otherSetup.brakes.selectLow
     ? t('Заїзд, що виїхав зі смуги, спинився на {n} м раніше, але лише тому, що з’їхав туди, де шини тримають. На дорозі там може стояти інше авто.', { n: num(by) })
     : t('Заїзд, що виїхав зі смуги, спинився на {n} м раніше, але вже поза нею.', { n: num(by) });
 }
@@ -105,11 +108,12 @@ export function differsText(kept: SplitSetup, now: SplitSetup, steeringRatio: nu
   if (kept.steers !== now.steers) out.push(kept.steers ? t('руки тримають') : t('руки відпустили'));
   if (kept.steers && kept.handRate !== now.handRate) out.push(t('кермо {n}°/с', { n: num(wheelRate(kept.handRate, steeringRatio)) }));
   if (kept.steers && kept.handDelay !== now.handDelay) out.push(t('руки за {n} с', { n: num(kept.handDelay, 1) }));
-  if (kept.selectLow !== now.selectLow) out.push(kept.selectLow ? t('ззаду тиск за слабшим') : t('ззаду кожне колесо окремо'));
-  if (kept.gradual !== now.gradual) out.push(kept.gradual ? t('тиск поступово') : t('тиск одразу'));
-  if (kept.onLeft !== now.onLeft || kept.onRight !== now.onRight) out.push(`${surfaceName(kept.onLeft).toLowerCase()} | ${surfaceName(kept.onRight).toLowerCase()}`);
-  if (kept.splitKmh !== now.splitKmh) out.push(t('{n} км/год', { n: num(kept.splitKmh) }));
+  if (kept.brakes.abs !== now.brakes.abs) out.push(kept.brakes.abs ? t('з ABS') : t('без ABS'));
+  if (kept.brakes.selectLow !== now.brakes.selectLow) out.push(kept.brakes.selectLow ? t('ззаду тиск за слабшим') : t('ззаду кожне колесо окремо'));
+  if (kept.brakes.yawDelay !== now.brakes.yawDelay) out.push(kept.brakes.yawDelay ? t('тиск поступово') : t('тиск одразу'));
   if (kept.tyre !== now.tyre) out.push(TYRE_NAMES[kept.tyre]);
+  // The unit is told of above; whatever else the panel has changed leaves its own small mark on the stop.
+  if (!sameDesign({ ...kept.brakes, abs: now.brakes.abs, selectLow: now.brakes.selectLow, yawDelay: now.brakes.yawDelay }, now.brakes)) out.push(t('інші гальма'));
   return out.length ? out.join(', ') : t('те саме, що й зараз');
 }
 
