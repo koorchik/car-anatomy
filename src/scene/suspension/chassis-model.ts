@@ -41,13 +41,15 @@ export interface ChassisModelOptions {
   axles?: { front: AxleModel; rear: AxleModel };
   /** The car's own brakes, for the axles built here (the car overview, for a car with a record of them). */
   brakes?: { front?: OwnBrake; rear?: OwnBrake };
+  /** 'low' in a whole car, whose engine and gearbox share the frame's triangles. Default 'high'. */
+  quality?: 'low' | 'high';
 }
 
 /** An independent axle of the chassis, from its resolved left corner. */
-function independentAxle(axle: ChassisAxle, brake: OwnBrake | undefined): AxleModel {
+function independentAxle(axle: ChassisAxle, quality: 'low' | 'high', brake: OwnBrake | undefined): AxleModel {
   const resolved = resolveCorner(axle.corner, factorySetup(axle.corner));
   const { rimRadiusM, rimWidthM, tyreWidthM } = axle.wheel;
-  return new IndependentAxleModel({ which: axle.which, corner: resolved, wheel: { rimRadiusM, rimWidthM, tyreWidthM }, antiRollBar: axle.antiRollBar, ...(brake && { brake }) });
+  return new IndependentAxleModel({ which: axle.which, corner: resolved, wheel: { rimRadiusM, rimWidthM, tyreWidthM }, antiRollBar: axle.antiRollBar, quality, ...(brake && { brake }) });
 }
 
 export class ChassisModel implements SceneModel<ChassisFrame> {
@@ -64,8 +66,9 @@ export class ChassisModel implements SceneModel<ChassisFrame> {
   constructor(chassis: CarChassis, options: ChassisModelOptions = {}) {
     this.chassis = chassis;
     const car = chassis.car;
-    this.front = options.axles?.front ?? independentAxle(chassis.front, options.brakes?.front);
-    this.rear = options.axles?.rear ?? independentAxle(chassis.rear, options.brakes?.rear);
+    const quality = options.quality ?? 'high';
+    this.front = options.axles?.front ?? independentAxle(chassis.front, quality, options.brakes?.front);
+    this.rear = options.axles?.rear ?? independentAxle(chassis.rear, quality, options.brakes?.rear);
     // Each axle's own frame sits on its axle line in the CG frame.
     this.front.group.position.set(0, 0, chassis.front.xCg * 10);
     this.rear.group.position.set(0, 0, chassis.rear.xCg * 10);

@@ -12,3 +12,5 @@
 {"field":"design.compression","found":7.5,"unit":":1","doc":"research/bmw-700-kfz-tech-de","quote":"Rear engine, longitudinal, 7,5 : 1, ohv, Blower cooling, 50 Nm","verdict":"weak","was":7.5,"read":"2026-12-23"}
 {"field":"powerHp","found":30,"unit":"hp","doc":"bmw/bmw-700-sedan-bmw-group-classic","quote":"30 bhp at 5000 rpm","verdict":"confirms","was":30,"read":"2026-12-23"}
 {"field":"powerRpm","found":5000,"unit":"rpm","doc":"bmw/bmw-700-sedan-bmw-group-classic","quote":"30 bhp at 5000 rpm","verdict":"confirms","was":5000,"read":"2026-12-23"}
+{"field":"design.blockMaterial","found":"iron","doc":"fia/fia-homologation-1140-group-t","quote":"Werkstoff des Zylinderblockes: Grauguß","verdict":"confirms","was":"iron","read":"2026-12-24","note":"Of the cylinders; the form does not name the crankcase."}
+{"field":["design.intakeValve","design.exhaustValve","design.lift"],"basis":"estimate","note":"The homologation form gives 38 and 34 mm and an intake lift of 7.5 mm. The model has no carburettor choke and makes 38 hp with those valves instead of 30, so smaller ones with a lift of their own stand in for it."}

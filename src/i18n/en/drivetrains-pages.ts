@@ -1199,6 +1199,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'The rear tires decide how much, not the coupling: it can pass up to {max} N·m (an estimate, {maker} does not publish the figure).',
   '{maker} розрахувала її на {max} Н·м, і поки авто рушає, диски ковзають саме на цій межі. Коли вони схоплюються, вал гойдається й на мить показує трохи більше.':
     '{maker} rated it for {max} N·m, and while the car sets off the plates slip right at that limit. As they grab, the shaft swings and for a moment shows a little more.',
+  '{maker} розрахувала її на {max} Н·м, і поки гальма ще тримають авто, диски ковзають саме на цій межі. Далі скільки піде назад, вирішують задні шини.':
+    '{maker} rated it for {max} N·m, and while the brakes still hold the car the plates slip right at that limit. After that the rear tires decide how much goes back.',
   '«Режими GR-Four» тут неактивні: це режими Toyota, і має їх лише GR Yaris.':
     '“GR-Four modes” is inactive here: they are Toyota’s modes, and only the GR Yaris has them.',
   'Чи робить так GR Yaris, Toyota не пише.': 'Whether the GR Yaris does so, Toyota does not say.',
@@ -1227,4 +1229,9 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'The rear left is in the air, the car stands: {push}.',
   'Самоблок цього авто тут прибрано, лишилися самі шестерні.':
     'This car’s lock is taken out here; only the gears are left.',
+
+  // The tyres of the scenes on ice and in a turn (tyre-control.ts)
+  'Шини': 'Tires',
+  'Порівняти шини': 'Compare tires',
+  'шини: {name}': 'tires: {name}',
 };

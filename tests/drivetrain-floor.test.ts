@@ -10,6 +10,8 @@ import type { Stage } from '../src/scene/stage.ts';
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 const element = () => ({ width: 0, height: 0, dataset: {}, getContext: () => context, remove: () => {}, replaceChildren: () => {}, append: () => {} });
 vi.stubGlobal('document', { createElement: element });
+// The stages ask how wide the window is, to frame the car.
+vi.stubGlobal('window', { innerWidth: 1440, innerHeight: 900 });
 
 const { layoutRecords } = await import('../src/data/electric-records.ts');
 const { DesignStage } = await import('../src/ui/drivetrains/designer/stage.ts');

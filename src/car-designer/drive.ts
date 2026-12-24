@@ -26,17 +26,19 @@ import { launchSpecOf } from '../drivetrain/launch-spec.ts';
 import { RUN } from '../drivetrain/runs.ts';
 import { designCarDrive } from '../gearbox-designer/drive-run.ts';
 import { designLineDrive } from '../gearbox-designer/line.ts';
-import type { DesignEngine } from '../gearbox-designer/vehicle.ts';
+import { factoryTyre, type DesignEngine } from '../gearbox-designer/vehicle.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
-import { chassisSizes } from '../suspension/chassis-tyres.ts';
+import { madeSizes, refitted } from '../suspension/chassis-tyres.ts';
+import { tyreRadiiM } from '../vehicle/car.ts';
 import { onChassis } from '../vehicle/car-tyre.ts';
+import { tyreFor } from '../vehicle/tyre.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
 import { factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { driveProblem } from './routes.ts';
-import { evaluateSteps, type CarPerformance } from './evaluate.ts';
+import { atPressures, evaluateSteps, type CarPerformance } from './evaluate.ts';
 
 /** A build on the road, whichever axles it drives (`'awd' in cd`). */
 export interface DriveBuild<D extends CarDrive | AwdDrive = CarDrive | AwdDrive> {
@@ -82,13 +84,18 @@ export function boxOf({ build, donor }: Pick<CarPerformance, 'build' | 'donor'>)
 export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   const problem = driveProblem(perf);
   if (problem) throw new Error(`drive: the build on ${perf.donor.id} cannot be driven (${problem})`);
-  const cd = driveOfLine(perf);
+  const made = driveOfLine(perf);
+  // The core of a gearbox design knows the size of one axle; the build says what the other one rolls on too.
+  const { front, rear } = tyreRadiiM(perf.car);
+  const cd = perf.build.tyre ? { ...made, radius: Float64Array.of(front, front, rear, rear) } : made;
   if (!perf.chassisDesign) throw new Error(`drive: the build on ${perf.donor.id} has no chassis model`);
-  const base = catalogueChassis(perf.chassisDesign);
+  const base = atPressures(catalogueChassis(perf.chassisDesign), perf.build.tyre?.bar);
   // The chassis pushes against the build's road load and turns a live axle by the build's final drive.
   const finalDrive = 'awd' in cd ? cd.awd.rear.finalDrive.ratio : cd.drive.finalDrive.ratio;
   const chassis = buildChassis({ ...base, longitudinal: { ...base.longitudinal, roadLoad: perf.vehicle.roadLoad, finalDrive } });
   const base0 = vehicleLoadSpec(cd);
+  // The tyres as the car was made with them, and on each axle what the build did to its size and pressure.
+  const stock = perf.line ? tyreFor(perf.car) : factoryTyre(perf.gearboxDesign);
   // The quasi-static model's upshifts and pauses, so the straight's run is the protocol of the builder's 0–100 km/h. A
   // car with both axles driven shifts as in awd-runs.ts, short of the limiter; as made it is that run's own protocol.
   const atMost = cd.map.limitRpm - RUN.shiftMarginRpm;
@@ -99,7 +106,7 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   const spec: VehicleLoadSpec = withModes({
     ...base0,
     ...(brakes ? { control: { ...base0.control, brakeNm: brakeTorques(cd, forceShare(brakes.spec, { front: M(cd.radius[FL]!), rear: M(cd.radius[RL]!) })) } } : {}),
-    chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: onChassis(cd.tyre, chassisSizes(chassis.spec)), radius: Array.from(cd.radius) } },
+    chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: refitted(onChassis(stock, madeSizes(chassis.spec)), chassis.spec), radius: Array.from(cd.radius) } },
     launch: launchSpecOf(cd, base0, shifts),
   }, driveModesOfBox(boxOf(perf))?.modes);
   return { build: perf.build, perf, engine: perf.engine.engine, map: cd.map, cd, spec };

@@ -26,7 +26,8 @@ const { overviewFrameRadius } = await import('../src/ui/car/frame.ts');
 const { HowLive } = await import('../src/ui/how/live.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
 const { SoundLevel } = await import('../src/shell/sound-level.ts');
-const { drawnTriangles, PHONE_TRIANGLES, showStep } = await import('../src/ui/how/places.ts');
+const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/scene/car/phone-room.ts');
+const { showStep } = await import('../src/ui/how/places.ts');
 const { GEAR, GearedCar, ghostLift } = await import('../src/ui/how/whole-car.ts');
 
 const WHOLE = HOW_STEPS.at(-1)!;

@@ -6,6 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openTab, sleep, type Browser } from './cdp.ts';
+import { phoneLayout } from '../src/shell/phone.ts';
 
 /** A page of each kind each section has: its catalogue, its designer and its tools, by the ids of ux-walk.ts. And
  * the lift, under another car than the overview's: a mode with a dash, left for a car without one. */
@@ -128,7 +129,7 @@ export async function walkPairs(browser: Browser, options: { url: string; sizes:
     const size = `${width}x${height}`;
     const load = async (screen: PairScreen): Promise<{ tab: Tab; places: Places | null }> => {
       const tab = await openTab(browser.cdp);
-      await tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 860 });
+      await tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phoneLayout(width, height) });
       await tab.send('Page.navigate', { url: new URL(`?lang=uk${screen.hash}`, options.url).href });
       return { tab, places: await settled(tab) };
     };

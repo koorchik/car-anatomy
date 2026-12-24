@@ -20,7 +20,7 @@ const change: PageAction = { key: 'params', label: 'Змінити параме�
 
 describe('a designer in the shell', () => {
   it('is there in every section that has one', () => {
-    expect(designers.map((d) => d.entry.id).sort()).toEqual(['car', 'drivetrains', 'engines', 'gearboxes', 'suspensions']);
+    expect(designers.map((d) => d.entry.id).sort()).toEqual(['brakes', 'car', 'drivetrains', 'engines', 'gearboxes', 'suspensions']);
   });
 
   it('has one name: the menu, the home card and the page say the same', () => {
@@ -50,7 +50,7 @@ describe('a designer in the shell', () => {
     const point = (powerHp: number, torqueNm: number) => ({ powerHp, torqueNm }) as never;
     const doomed = { verdict: 'doomed', verdictName: 'Приречений' } as const;
     expect(designerFigures({ peakPower: point(169.6, 0), peakTorque: point(0, 190.7) }, { verdict: 'solid', verdictName: 'Надійний' }).map((f) => f.value)).toEqual(['170 к.с.', '191 Н·м', 'Надійний']);
-    expect(designerFigures({ peakPower: point(-3, 0), peakTorque: point(0, -8) }, doomed)).toEqual([{ value: '0 к.с.' }, { value: '0 Н·м' }, { value: 'Приречений', tone: 'bad' }]);
+    expect(designerFigures({ peakPower: point(-3, 0), peakTorque: point(0, -8) }, doomed)).toEqual([{ value: '0 к.с.' }, { value: '0 Н·м' }, { value: 'Приречений', tone: 'bad', opens: '.reliability' }]);
     expect(figuresHtml([{ label: '<b>', value: 'a & b', tone: 'warn' }])).toBe('<span class="title-figure" data-tone="warn"><small>&lt;b&gt;</small> a &amp; b</span>');
   });
 });

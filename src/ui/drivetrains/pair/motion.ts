@@ -28,6 +28,7 @@ import { TurnGround, WheelTrails } from '../../../scene/driveline/turn-ground.ts
 import type { ViewMode } from '../../../scene/model-types.ts';
 import { POWER } from '../../../scene/palette.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { narrowStage, phoneLayout } from '../../../shell/phone.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
 import type { DemoEntry, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
@@ -47,7 +48,7 @@ import { SlipStrip, TrailMap } from './motion-charts.ts';
 import { CORNER_NUMBERS, dashHtml, labelsHtml, panelHtml, resultsHtml, SCENE_ATTR, toolsHtml } from './motion-markup.ts';
 import { canMove, couplingOf, MOTION_START, motionRequests, motionRuns, playedRuns, recordOf, startOf, tyreSwap, type MotionRuns, type MotionSetup, type PairIds, type StartSurface } from './motion-race.ts';
 import { aboutHtml, carName, motionSteps, verdictLine, type MotionStep } from './motion-words.ts';
-import { BOTH_PANELS, PairPlaces, PHONE } from './places.ts';
+import { BOTH_PANELS, PairPlaces } from './places.ts';
 import { pairWalk } from './words.ts';
 import '../lanes.css';
 import './pair.css';
@@ -309,15 +310,16 @@ export class PairMotionPage {
     const swap = setup.alike ? tyreSwap(ids) : null;
     const key = [this.scene, ...ids, swap ? `${swap.side}${swap.from}` : ''].join();
     if (key !== this.modelKey) {
-      const phone = window.innerWidth <= PHONE;
+      const phone = phoneLayout();
+      const narrow = narrowStage();
       this.clear();
       const cars = (this.cars = { a: motionCar(ids[0], swap?.side === 0 ? swap.from : null), b: motionCar(ids[1], swap?.side === 1 ? swap.from : null) });
       const before = this.model;
-      if (!this.step) stage.fitScale = phone ? FIT_PHONE : FIT;
+      if (!this.step) stage.fitScale = narrow ? FIT_PHONE : FIT;
       this.model = new PairMotionModel({ a: cars.a.inputs, b: cars.b.inputs }, { a: cars.a.overlayCar, b: cars.b.overlayCar }, PAIR_CARS.map((id) => carBodyById(id)!), phone ? 'low' : 'high');
       this.modelKey = key;
       this.model.setRoomAhead(this.step === null);
-      stage.setModel(this.model, { home: phone ? HOME_PHONE : HOME, keepCamera: !home && before !== null, keepScale: !home });
+      stage.setModel(this.model, { home: narrow ? HOME_PHONE : HOME, keepCamera: !home && before !== null, keepScale: !home });
       this.model.setGain(GAIN[this.scene]);
       this.model.setView(view.mode);
       this.model.setExplode(this.explode);
@@ -607,7 +609,7 @@ export class PairMotionPage {
       ground.setView(mode);
       calls += drawCalls(ground.group);
     }
-    if (window.innerWidth <= PHONE) model!.setBeside(calls);
+    if (phoneLayout()) model!.setBeside(calls);
   }
 
   private drawCharts(): void {
@@ -705,7 +707,7 @@ export class PairMotionPage {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -766,7 +768,7 @@ export class PairMotionPage {
         // Where the trails go is seen from above; the next step looks as it found the page.
         const top = this.step.id === 'trails';
         if (top !== this.stepTop) this.lookFrom((this.stepTop = top));
-        if (opening || window.innerWidth <= PHONE) this.ctx.panels.relayout();
+        if (opening || phoneLayout()) this.ctx.panels.relayout();
       },
       close: () => {
         const { kept } = this;
@@ -788,7 +790,7 @@ export class PairMotionPage {
     if (!this.step || demos.current?.id !== this.scene) return;
     demos.follow(demos.current.step);
     // The words are longer than the wait for them was: a phone's sheet leaves the cars less room.
-    if (window.innerWidth <= PHONE) this.ctx.panels.relayout();
+    if (phoneLayout()) this.ctx.panels.relayout();
   }
 
   // ---- The page's elements and the shell's places ----

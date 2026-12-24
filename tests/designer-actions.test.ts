@@ -11,7 +11,7 @@ import { UI_EN } from '../src/i18n/en/ui.ts';
 const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : name.endsWith('.ts') ? [join(dir, name)] : []));
 
 /** The designers' pages. */
-const DESIGNER_DIRS = ['src/ui/designer', 'src/ui/gearbox-designer', 'src/ui/drivetrains/designer', 'src/ui/suspension-designer', 'src/ui/car-designer'];
+const DESIGNER_DIRS = ['src/ui/designer', 'src/ui/gearbox-designer', 'src/ui/drivetrains/designer', 'src/ui/suspension-designer', 'src/ui/brakes/designer', 'src/ui/car-designer'];
 
 /** The shared words, and the other names the same actions went by before they were agreed. */
 const SHARED = Object.values(DESIGNER_ACTIONS).map((word) => word());

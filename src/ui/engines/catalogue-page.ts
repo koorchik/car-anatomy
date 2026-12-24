@@ -8,6 +8,7 @@ import { articleHtml } from '../article.ts';
 import { $ } from './dom.ts';
 import { catalogueEngineId, DEFAULT_ENGINE } from './routes.ts';
 import type { EnginesSection } from './section.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 
 export class CataloguePage {
   private readonly section: EnginesSection;
@@ -33,7 +34,6 @@ export class CataloguePage {
   /** Puts an engine of the catalogue on the page, heard and drawn. */
   load(next: Engine, keepRunning: boolean, keepCamera = false): void {
     const s = this.section;
-    const { slots } = s.ctx;
     s.drive.setEngine(next);
     s.showEngine(next, keepCamera);
     // Each catalogue engine starts warm: the usual picture. A cold start is the visitor's own choice.
@@ -44,7 +44,6 @@ export class CataloguePage {
     s.setHeading(spec.title, `${spec.example}${asp}`);
     $('article').innerHTML = articleHtml(s.engine);
     $('article').scrollTop = 0;
-    slots.table.open(false);
     s.settings.setDesigner(`#/designer/from/${spec.id}`);
     if (!keepRunning) s.visualTheta = 0;
   }
@@ -57,9 +56,7 @@ export class CataloguePage {
     if (next.spec.id !== now.spec.id) {
       // Within one layout the camera stays where it is, so one engine next to another shows its real size.
       this.load(next, true, next.spec.id.split('/')[0] === now.spec.id.split('/')[0]);
-      if (window.innerWidth <= 860) s.setPanel(false);
-    } else {
-      s.ctx.slots.table.open(false);
+      if (phoneLayout()) s.setPanel(false);
     }
   }
 }

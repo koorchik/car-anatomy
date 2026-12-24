@@ -354,7 +354,7 @@ export const CATALOGUE: CatalogueEntry[] = [
     factory: { idleRpm: 850, revTimeS: 1, rough: 0.75 },
     design: {
       camPhaser: 'dual',
-      intakePhaseRange: 50,
+      intakePhaseRange: 30,
       pops: 0,
       turboWhine: 0.12,
       layout: 'boxer',
@@ -404,12 +404,13 @@ export const CATALOGUE: CatalogueEntry[] = [
     design: {
       camPhaser: 'dual',
       intakePhaseRange: 50,
-      exhaustPhaseRange: 40,
+      exhaustPhaseRange: 42,
       camSwitch: 'exhaust',
       switchKind: 'slide',
-      switchRpm: 3500,
-      lowLift: 9,
-      lowDuration: 210,
+      switchRpm: 3800,
+      lowLift: 10,
+      // The exhaust cam's high profile is 5° longer than the intake's here, so its low one lasts Audi's 200°.
+      lowDuration: 195,
       pops: 0,
       turboWhine: 0.12,
       layout: 'inline',
@@ -640,7 +641,7 @@ export const CATALOGUE: CatalogueEntry[] = [
       cons: ['Нерівний холостий хід', 'Сильні вібрації', 'Широкий розвал для шести циліндрів'],
       cars: ['Buick Special (1962)', 'Jeep CJ-5 Dauntless', 'Maserati Merak (нерівні спалахи)'],
     },
-    verifyNote: 'Ступінь стиснення 8:1 і межу обертів 4800 об/хв для 231 до 1977 року не вдалося звірити.',
+    verifyNote: 'Межу обертів 4800 об/хв для 231 до 1977 року не вдалося звірити.',
   },
   {
     id: 'vr6',

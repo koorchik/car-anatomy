@@ -295,6 +295,12 @@ const newWatch = (): Watch => ({
 
 const grip = newAxleGrip();
 
+/** Whether full throttle takes a car to a speed: on ice an old four-wheel drive runs into its own drag first. */
+export function reaches(car: HeatCar, to: Ms): boolean {
+  for (let v = 0; v < to; v++) if (fullThrottle(car, v as Ms) < LEAST_PULL) return false;
+  return fullThrottle(car, to) >= LEAST_PULL;
+}
+
 /** The car's acceleration with all its drive has, or all that its driven tyres hold at the loads of that acceleration. */
 export function fullThrottle(car: HeatCar, v: Ms): Ms2 {
   const { grip: gc } = car;

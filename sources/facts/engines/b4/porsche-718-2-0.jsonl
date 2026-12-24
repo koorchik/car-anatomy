@@ -13,3 +13,4 @@
 {"field":"powerRpm","found":6500,"unit":"rpm","doc":"catalogues/porsche-718-cayman-982-2-0-300-hp-2018","quote":"300 Hp @ 6500 rpm.","verdict":"weak","was":6500,"read":"2026-12-23"}
 {"field":"torqueNm","found":380,"unit":"N·m","doc":"catalogues/porsche-718-cayman-982-2-0-300-hp-2018","quote":"300 Hp, 380 Nm280 lb.-ft.","verdict":"weak","was":380,"read":"2026-12-23"}
 {"field":"design.oilL","found":5.7,"unit":"L","doc":"catalogues/porsche-718-cayman-982-2-0-300-hp-2018","quote":"Engine oil capacity 5.7 l 6.02 US qt | 5.02 UK qt","verdict":"weak","was":5.7,"read":"2026-12-23"}
+{"field":"systems.sump","found":"integrated-dry","doc":"porsche/porsche-718-cayman-press-information-us-2016","quote":"Integrated dry sump lubrication and demand-controlled oil pump","verdict":"confirms","was":"integrated-dry","read":"2026-12-24"}

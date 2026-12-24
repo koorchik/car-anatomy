@@ -202,6 +202,11 @@ export interface TimeControl {
    * Another section goes back to the visitor's own choice, and never starts slowed down because this one did.
    */
   open(mode: TimeMode, factor?: number): boolean;
+  /**
+   * Back to the visitor's own choice, as on coming to another section: a page calls it when what it slowed down by
+   * itself closes (a lab, a demonstration, the car). Of the modes the page offers now, the one they chose last.
+   */
+  restore(): void;
   /** Called after every accepted set(). Gives back the function that removes the listener. */
   onChange(listener: (mode: TimeMode) => void): () => void;
   /**
@@ -388,6 +393,22 @@ export interface DemosControl {
 // ---------------------------------------------------------------------------------------------------------------
 // The contract
 
+/**
+ * Code of the section still on its way: the shell says that it is loading and, when it does not come, says so and offers
+ * to try again, as it does for a whole section. A section passes the promise on every enter() that still waits for it;
+ * once the visitor has gone to another address, neither its coming nor its failure says anything.
+ */
+export interface LoadingControl {
+  /** The page of the address: 'Loading…' in place of the title until it is here. Trying again opens the address anew. */
+  page(code: Promise<unknown>): void;
+  /**
+   * A mode or a feature of the page shown (the car, the lift, the dyno, the force arrows): the page and its title stay.
+   * Trying again calls `retry`, or without one opens the address anew. Pass the same function each time: it is what
+   * tells that a switch pressed again after a failure asks for the same code, and the failure told before goes.
+   */
+  part(code: Promise<unknown>, retry?: () => void): void;
+}
+
 export interface SectionContext {
   stage: Stage;
   audio: AudioHost;
@@ -411,6 +432,8 @@ export interface SectionContext {
   status: StatusControl;
   /** The page's demonstrations: the menu among the TitleBlock's actions and the card of the step. */
   demos: DemosControl;
+  /** The section's own code still loading: a page, a mode, a feature. */
+  loading: LoadingControl;
 }
 
 export interface Section {

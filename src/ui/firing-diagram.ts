@@ -3,6 +3,7 @@
 
 import { cyclePhase, strokeAt, type Cylinder, type Engine, type Stroke } from '../engine/kinematics.ts';
 import { t } from '../i18n/t.ts';
+import { bindChartPointer } from './widgets/chart-pointer.ts';
 
 export const STROKE_NAMES: Record<Stroke, string> = {
   intake: t('Впуск'),
@@ -59,14 +60,10 @@ export class FiringDiagram {
     this.element.className = 'firing-canvas';
     this.element.setAttribute('role', 'img');
     this.ctx = this.element.getContext('2d')!;
-    this.element.addEventListener('pointermove', (e) => {
-      const rect = this.element.getBoundingClientRect();
-      this.hover = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      this.showTooltip(e.clientX, e.clientY);
-    });
-    this.element.addEventListener('pointerleave', () => {
-      this.hover = null;
-      this.tooltip.hidden = true;
+    bindChartPointer(this.element, (at, e) => {
+      this.hover = at;
+      if (e) this.showTooltip(e.clientX, e.clientY);
+      else this.tooltip.hidden = true;
     });
   }
 

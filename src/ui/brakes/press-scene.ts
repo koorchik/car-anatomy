@@ -26,7 +26,8 @@ import { pressLegendHtml } from './press-legend.ts';
 import { BREAKS, choosesPedal, CIRCUITS, factoryPress, PEDALS, pistonOf, pressFromQuery, pressQuery, pressRanges, pressSpec, writeFaults, type CircuitBreak, type PedalKind, type PressNumber, type PressRanges, type PressSetup } from './press-setup.ts';
 import { pressEstimates } from './record-facts.ts';
 import type { SceneBody } from './lazy-scene.ts';
-import { cardReachPx, SCENE_ATTR, type SceneHost } from './scene.ts';
+import { demoCardRect } from '../widgets/demo-cover.ts';
+import { cardReachPx, SCENE_ATTR, type SceneDemo, type SceneHost } from './scene.ts';
 import { factorySetup, setupFromQuery } from './setup.ts';
 import { inG, num, surfaceName } from './words.ts';
 import './press.css';
@@ -269,15 +270,37 @@ export class PressScene implements SceneBody {
     this.latch(false);
   }
 
+  readonly demo: SceneDemo = {
+    play: (act) => {
+      if (act.scene !== 'press') return;
+      this.setup = { ...this.factory, ...act.setup };
+      this.apply(true);
+      this.held = this.fullStop;
+      // The foot comes down anew, so that the pedal is seen to go.
+      this.foot = 0;
+      this.latch(true);
+    },
+    keep: () => {
+      const { held, latched, under } = this;
+      return () => {
+        this.held = held;
+        this.under = under;
+        this.latch(latched);
+      };
+    },
+  };
+
   /** The model stands between the page's title and the labels of the wheels, which stand over the tools. */
   cover({ height, small }: Viewport): PanelSizes['cover'] {
     this.measured = false;
     const { title, tools } = this.host.ctx.slots;
     const top = Math.ceil(title.parent.getBoundingClientRect().bottom) + 6;
-    const under = Math.ceil(height - tools.parent.getBoundingClientRect().top);
+    // On a phone the card of a demonstration is a sheet over the tools: the wheels and their labels stand over it.
+    const sheet = small ? demoCardRect() : null;
+    const under = Math.ceil(height - (sheet ?? tools.parent.getBoundingClientRect()).top);
     const label = small ? LABEL_PX.phone : LABEL_PX.desktop;
     // Under a wrapped row of tools the wheels would be out of sight, and their labels with them.
-    const low = !small && height - top - under - label < MODEL_MIN_PX;
+    const low = sheet !== null || (!small && height - top - under - label < MODEL_MIN_PX);
     this.labels.oneLine(low);
     const [room, least] = low ? [LOW.labelPx, LOW.modelMinPx] : [label, MODEL_MIN_PX];
     return { top, bottom: Math.min(under + room, Math.max(0, height - top - least)), right: this.cardPx };
@@ -392,7 +415,8 @@ export class PressScene implements SceneBody {
       const tools = slots.tools.parent.getBoundingClientRect().top;
       // A phone has its status cards as a strip over the tools.
       const cards = slots.root.querySelector(this.host.phone ? '#status-strip' : '#status-list')!.getBoundingClientRect();
-      this.labels.measure(stage.renderer.domElement, this.host.phone && cards.height ? Math.min(tools, cards.top) : tools, this.host.phone || !cards.height ? null : cards);
+      const sheet = this.host.phone ? demoCardRect() : null;
+      this.labels.measure(stage.renderer.domElement, sheet ? sheet.top : this.host.phone && cards.height ? Math.min(tools, cards.top) : tools, this.host.phone || !cards.height ? null : cards);
     }
     this.labels.place(model, stage.camera, model.showsForces);
   }

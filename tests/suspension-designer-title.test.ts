@@ -71,7 +71,7 @@ describe('the suspension designer in the TitleBlock', () => {
     expect(row('understeer')).toContain(figure('Недостатня'));
     // A design the diagnoses call dangerous says so in the line.
     const odd = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: 20, tyreWidthMmF: 225 });
-    expect(titleBlockHtml(titleOf(odd))).toMatch(/data-tone="bad"><small>Небезпечно<\/small> [1-9]/);
+    expect(titleBlockHtml(titleOf(odd))).toMatch(/data-tone="bad"[^>]*><small>Небезпечно:<\/small> [1-9]/);
   });
 
   it('draws no navigation, title or explode slider of its own: the shell has them (the plan of one layout, rule 4)', () => {

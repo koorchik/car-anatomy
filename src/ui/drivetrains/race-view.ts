@@ -59,6 +59,8 @@ const AT_LIMIT = { bound: 0.999, full: 0.95 } as const;
 /** Below this width the lanes stand up, px, when the picture is tall enough to stand in. */
 const UPRIGHT_BELOW = 560;
 const UPRIGHT_FROM_HEIGHT = 260;
+/** A lane lower than this, px (a phone held sideways), has no line for its words over the car: they stand before the strip. */
+const WORDS_OVER_FROM = 34;
 
 /** The lane colours as the stylesheet has them now. */
 export function laneColours(el: Element): LaneColours {
@@ -138,19 +140,24 @@ export class RaceView {
   private drawLying(race: Race, at: RaceMoment): void {
     const g = this.g;
     const axisH = 18;
-    const gap = 6;
+    const gap = this.height < 160 ? 3 : 6;
     const laneH = (this.height - axisH - 3 * gap) / 4;
-    const textH = Math.max(14, Math.min(20, laneH * 0.22));
+    const beside = laneH < WORDS_OVER_FROM;
+    const textH = beside ? 0 : Math.max(14, Math.min(20, laneH * 0.22));
     const outline = outlineOf(race.record);
     const base = textH > 16 ? 5 : 3;
-    const size = textH - 4;
+    const size = beside ? Math.max(10, Math.min(13, laneH - 4)) : textH - 4;
+    // The names' column and the figures' after it, where the words stand before the strip.
+    const all = race.lanes.map((lane) => at.words[lane.lane]);
+    const names = beside ? 12 + Math.max(...all.map((w) => this.widthOf(w.name, size, 600))) : 0;
+    const aside = beside ? names + 10 + Math.max(...all.map((w) => this.widthOf(w.short, size))) : 0;
     // The car, then the bars under it.
-    const carW = Math.min(64, (laneH - textH) * 0.56);
+    const carW = beside ? laneH * 0.8 : Math.min(64, (laneH - textH) * 0.56);
     const scale = Math.min(carW / outline.widthM, (this.width * 0.24) / outline.lengthM);
-    const barRoom = laneH - textH - scale * outline.widthM - 7;
+    const barRoom = beside ? 0 : laneH - textH - scale * outline.widthM - 7;
     const wheelbase = scale * race.car.wheelbaseM;
     // Room behind a car on the line for its tail and for the number beside its rear bar.
-    const start = 10 + Math.max(scale * outline.lengthM, scale * outline.frontOverhangM + wheelbase + 48);
+    const start = aside + 10 + Math.max(scale * outline.lengthM, scale * outline.frontOverhangM + wheelbase + (barRoom > 0 ? 48 : 0));
     const end = this.width - 10 - Math.max(12, wheelbase * 0.75 - scale * outline.frontOverhangM);
     this.ticks(start, end, (u, label, strong) => {
       this.line(u, 0, u, this.height - axisH, strong);
@@ -165,18 +172,22 @@ export class RaceView {
       this.ticks(start, end, (u, _label, strong) => this.line(u, y + textH, u, y + laneH, strong));
       g.fillStyle = this.c.lanes[lane.lane];
       g.fillRect(0, y, 4, laneH);
-      const nameEnd = 12 + this.text(words.name, 12, y + textH - base, size, this.c.bone, 'left', 600);
+      const ink = own ? this.c.bone : this.c.dim;
+      const line = beside ? y + laneH / 2 + size * 0.35 : y + textH - base;
+      const nameEnd = 12 + this.text(words.name, 12, line, size, this.c.bone, 'left', 600);
       const noteSize = Math.min(13, size);
-      const fits = nameEnd + 24 + this.widthOf(words.note, noteSize) < this.width;
-      this.text(fits ? words.note : words.short, nameEnd + 12, y + textH - base, noteSize, own ? this.c.bone : this.c.dim, 'left');
+      const fits = !beside && nameEnd + 24 + this.widthOf(words.note, noteSize) < this.width;
+      this.text(fits ? words.note : words.short, beside ? names + 10 : nameEnd + 12, line, noteSize, ink, 'left');
       const m = this.moments[i]!;
       const nose = start + (Math.min(m.x, LAUNCH_DISTANCE_M) / LAUNCH_DISTANCE_M) * (end - start);
       g.save();
-      g.translate(nose, y + textH + 2 + (scale * outline.widthM) / 2);
+      const middle = beside ? y + laneH / 2 : y + textH + 2 + (scale * outline.widthM) / 2;
+      g.translate(nose, middle);
       this.car(race, lane.lane, m, outline, scale, barRoom, at, true);
       g.restore();
       const gapText = this.finishText(at.runs, i, at.t);
-      if (gapText) this.text(gapText, nose - scale * outline.lengthM - 12, y + textH + 2 + (scale * outline.widthM) / 2 + Math.min(24, laneH * 0.34) / 3, Math.min(24, laneH * 0.34), this.c.bone, 'right', 600, DISPLAY);
+      const gapSize = Math.min(24, laneH * (beside ? 0.9 : 0.34));
+      if (gapText) this.text(gapText, nose - scale * outline.lengthM - 12, middle + gapSize / 3, gapSize, this.c.bone, 'right', 600, DISPLAY);
     });
   }
 
@@ -324,8 +335,10 @@ export class RaceView {
       // Outwards of the two bars, so that the numbers of a small car do not meet.
       if (numbers && barRoom > 10) this.text(t('{n} %', { n: num((100 * load) / weight) }), u + side * (barW / 2 + 6), top + Math.min(12, barRoom), 12, this.c.bone, side < 0 ? 'right' : 'left');
     };
-    bar(front, m.loadF, car.frontShare, 1);
-    bar(rear, m.loadR, 1 - car.frontShare, -1);
+    if (barRoom > 0) {
+      bar(front, m.loadF, car.frontShare, 1);
+      bar(rear, m.loadR, 1 - car.frontShare, -1);
+    }
     // The arrows of the thrust against what the tyres can carry.
     const perN = (scale * car.wheelbaseM) / this.arrowScaleN(race);
     const near = at.runs.full ? AT_LIMIT.full : AT_LIMIT.bound;

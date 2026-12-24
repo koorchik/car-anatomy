@@ -133,6 +133,49 @@ body.section-drivetrains .hint {
   color: var(--bone);
 }
 
+.dl-shod td {
+  white-space: nowrap;
+}
+
+/* A name of two lines keeps clear of its chip, and one that must not break never drops under it. */
+#dl-results tbody th {
+  position: relative;
+  padding-left: 17px;
+}
+
+#dl-results tbody th small {
+  margin-left: 0;
+}
+
+/* "did not get there" in the last column leaves the names just room enough. */
+#dl-results td {
+  padding-left: 9px;
+}
+
+#dl-results tbody .dl-chip {
+  position: absolute;
+  top: 14px;
+  left: 0;
+}
+
+/* The name of a row that puts its road and tyres on the race. */
+.dl-watch {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.dl-watch:hover {
+  text-decoration-color: currentcolor;
+}
+
 /* The dash */
 .dash > .dl-now {
   flex: 0 0 330px;
@@ -213,7 +256,7 @@ body.section-drivetrains .hint {
 
 /* On a low screen, and where both side panels leave the lanes a narrow place under rows that wrap, the chips take none
  * of their height: one line beside the button before them, the rest behind 'N more ▾' (src/shell/chip-fold.ts). */
-@media (min-width: 861px) and (max-height: 800px), (min-width: 1200px) and (max-width: 1439px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 800px), (min-width: 1200px) and (min-height: 501px) and (max-width: 1439px) {
   body.section-drivetrains .page-actions {
     flex-wrap: nowrap;
     align-items: center;
@@ -241,7 +284,7 @@ body.section-drivetrains .hint {
 }
 
 /* A laptop: the tool row on one line and a shorter legend leave the lanes their height. */
-@media (min-width: 861px) and (max-width: 1599px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1599px) {
   body.section-drivetrains .view-tools {
     gap: var(--s-2) var(--s-3);
   }
@@ -252,7 +295,7 @@ body.section-drivetrains .hint {
   }
 }
 
-@media (min-width: 861px) and (max-height: 800px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 800px) {
   .dl-race {
     top: calc(var(--title-bottom, 200px) + var(--s-1));
     bottom: calc(var(--dash-h) + var(--tool-row-h, 60px) + var(--s-3) + var(--s-2));
@@ -267,13 +310,13 @@ body.section-drivetrains .hint {
   }
 }
 
-@media (min-width: 861px) and (max-width: 1200px) and (max-height: 760px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1200px) and (max-height: 760px) {
   .dl-legend {
     display: none;
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* Which car races and on what road: nothing else on the first screen of a phone says it. */
   body.section-drivetrains .engine-name .title-sub {
     display: block;
@@ -361,5 +404,41 @@ body.section-drivetrains .hint {
 
   .dl-now-table td:last-child {
     min-width: 47px;
+  }
+}
+
+/* A phone held sideways: the lanes take what height there is, their legend and the model's line one row under them. The
+ * lanes are too low for the bars of the axle loads (race-view.ts), so the legend does not speak of them. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .dl-race {
+    top: calc(var(--title-bottom, 90px) + var(--s-1));
+    bottom: calc(var(--dash-h) + var(--s-1));
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--s-1) var(--s-4);
+  }
+
+  #dl-canvas {
+    grid-column: 1 / -1;
+    height: 100%;
+  }
+
+  .dl-race .dl-legend {
+    grid-row: 2;
+    flex-wrap: nowrap;
+  }
+
+  .dl-legend > :has(> .dl-key-bar) {
+    display: none;
+  }
+
+  .dl-model {
+    grid-row: 2;
+    grid-column: 2;
+    overflow: hidden;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
