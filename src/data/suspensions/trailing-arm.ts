@@ -13,6 +13,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, TYPICAL_FWD_TRAILING, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -22,7 +23,7 @@ const CITROEN_2CV: PageCar = {
     car: 'citroen-2cv',
     massKg: 560 + DRIVER_KG,
     frontShare: 0.591,
-    cgHeightMm: null,
+    cgHeightMm: CG_CLASS_M.passenger * 1000,
     wheelbaseMm: 2400,
     trackMm: [1260, 1260],
     drive: 'fwd',

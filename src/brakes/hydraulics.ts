@@ -26,34 +26,34 @@ import { clampArea, WheelFriction } from './friction.ts';
 import { axleBrake, circuitOf, type Booster, type BrakeSpec, type CircuitIndex, type RearLimiter, type WheelBrake } from './spec.ts';
 import { M, M2, M3, N, Pa } from './units.ts';
 
-/** The atmosphere, Pa absolute: what the air in a line stands under before the foot comes. */
+/** The atmosphere, Pa absolute: what the air in a line stands under before the foot comes. @source brakes/line-volume */
 export const ATMOSPHERE = Pa(101_325);
-/** Bulk modulus of the fluid [estimate, 1.5–2 GPa in the research]. */
+/** Bulk modulus of the fluid [estimate, 1.5–2 GPa in the research]. @source brakes/line-stiffness */
 export const FLUID_BULK = Pa(1.7e9);
-/** Fluid between the master cylinder and one wheel's pistons, those included [estimate]. */
+/** Fluid between the master cylinder and one wheel's pistons, those included [estimate]. @source brakes/line-stiffness */
 export const FLUID_PER_WHEEL = M3(40e-6);
-/** What the hoses of one wheel swell, m³/Pa [estimate: 0.1 cm³ at 100 bar]. */
+/** What the hoses of one wheel swell, m³/Pa [estimate: 0.1 cm³ at 100 bar]. @source brakes/line-stiffness */
 export const HOSE_SWELL = 1e-14;
-/** Gap between each pad and the disc with the foot off [estimate]. */
+/** Gap between each pad and the disc with the foot off [estimate]. @source brakes/line-stiffness */
 export const PAD_GAP = M(0.00012);
-/** Travel of each wheel cylinder piston until the shoes touch, with the adjuster in order [estimate]. */
+/** Travel of each wheel cylinder piston until the shoes touch, with the adjuster in order [estimate]. @source brakes/line-stiffness */
 export const SHOE_TRAVEL = M(0.0008);
-/** How stiff the calliper with its pads and the drum with its shoes are, N/m of the piston's travel [estimates; a fixed calliper is about twice as stiff]. */
+/** How stiff the calliper with its pads and the drum with its shoes are, N/m of the piston's travel [estimates; a fixed calliper is about twice as stiff]. @source brakes/line-stiffness */
 export const STIFFNESS = { floating: 8e7, fixed: 1.6e8, drum: 2.5e7 } as const;
 
-/** Input force at which the booster gives all it has; Infinity without one. */
+/** Input force at which the booster gives all it has; Infinity without one. @source brakes/booster-law */
 export function boosterKnee(booster: Booster): N {
   if (booster.kind === 'vacuum') return booster.kneeN;
   if (booster.kind === 'electromechanical' && booster.gain > 1) return (booster.assistMaxN / (booster.gain - 1)) as N;
   return Infinity as N;
 }
 
-/** The law of every servo: `gain` times the input up to the knee, the input and a constant above it. */
+/** The law of every servo: `gain` times the input up to the knee, the input and a constant above it. @source brakes/booster-law */
 const servo = (x: number, gain: number, knee: number): number => (x <= knee ? gain * x : x + (gain - 1) * knee);
-/** The way back through a servo's law: its input from its output. */
+/** The way back through a servo's law: its input from its output. @source brakes/booster-law */
 export const servoInput = (y: number, gain: number, knee: number): number => (y <= gain * knee ? y / gain : y - (gain - 1) * knee);
 
-/** Pressure at a rear wheel behind the limiter. */
+/** Pressure at a rear wheel behind the limiter. @source brakes/rear-limiter */
 export const limitRear = (pressure: Pa, limiter: RearLimiter | null): Pa =>
   (!limiter || pressure <= limiter.kneePa ? pressure : limiter.kneePa + limiter.slope * (pressure - limiter.kneePa)) as Pa;
 
@@ -61,7 +61,7 @@ export const limitRear = (pressure: Pa, limiter: RearLimiter | null): Pa =>
 const gapOf = (brake: WheelBrake): M => (brake.kind === 'disc' ? PAD_GAP : SHOE_TRAVEL);
 const stiffnessOf = (brake: WheelBrake): number => (brake.kind === 'disc' ? STIFFNESS[brake.calliper.kind] : STIFFNESS.drum);
 
-/** What a wheel's brake and its line take: the volume that closes the gap, and m³ more per pascal. */
+/** What a wheel's brake and its line take: the volume that closes the gap, and m³ more per pascal. @source brakes/line-volume */
 export function wheelVolume(brake: WheelBrake): { gapM3: M3; perPa: number } {
   const area = brake.kind === 'disc' ? clampArea(brake.calliper) : M2((Math.PI * brake.cylinderM ** 2) / 4);
   // Both gaps are closed with the area of one side: a fixed calliper has it on each side, the pistons of a floating
@@ -114,7 +114,7 @@ export const newHydraulicState = (): HydraulicState => ({
   saturated: false,
 });
 
-/** The pressure at which k·p + air·p/(p₀ + p) is a volume. */
+/** The pressure at which k·p + air·p/(p₀ + p) is a volume. @source brakes/line-volume */
 function pressureOf(volume: number, k: number, air: number): Pa {
   const b = k * ATMOSPHERE + air - volume;
   return ((-b + Math.sqrt(b * b + 4 * k * volume * ATMOSPHERE)) / (2 * k)) as Pa;

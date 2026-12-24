@@ -2,8 +2,8 @@
 // (src/ui/suspensions/articles/pushrod.ts). Each suspension page has its own dictionary (build order, shared files).
 
 export const SUSPENSION_PUSHROD_EN: Record<string, string> = {
-  'Найменша дозволена маса — 798 кг разом із пілотом, на шинах для сухої траси й без пального.':
-    'The minimum allowed mass is 798 kg with the driver, on dry-weather tires and without fuel.',
+  'Найменша дозволена маса — 798 кг у 2022–2024 роках і 800 кг у 2025-му, разом із пілотом, на шинах для сухої траси й без пального. Модель бере 798 кг.':
+    'The minimum allowed mass was 798 kg in 2022–2024 and 800 kg in 2025, with the driver, on dry-weather tires and without fuel. The model takes 798 kg.',
   'З 2022 року колеса 18-дюймові замість 13-дюймових, а діаметр шини збільшили з 670 до 720 мм. Боковина стала нижчою, тож шина менше прогинається, і геометрія підвіски важить більше.':
     'Since 2022 the wheels are 18-inch instead of 13-inch, and the tire diameter grew from 670 to 720 mm. The sidewall got lower, so the tire flexes less and the suspension geometry matters more.',
   'За правилами FIA передня шина має бути завширшки 345–375 мм, задня 440–470 мм, а діаметр не більший за 725 мм. База не довша за 3600 мм, і дизайн бере саме її. Передня шина в ньому 355 мм; задня така сама, бо ширшої конструктор не має.':
@@ -27,8 +27,8 @@ export const SUSPENSION_PUSHROD_EN: Record<string, string> = {
   'Штовхач чи тяга': 'Pushrod or pullrod',
   'Штовхач працює на стиск, тому мусить бути товстішим, щоб не вигнутися, а коромисло стоїть високо. У варіанті з тягою (pullrod) коромисло внизу, і тяга лише тягне: за словами Гері Андерсона, тут вистачило б і дроту. Нижче стоять і пружини з амортизаторами, а з ними центр мас, зате до них важче дістатися. У Формулі 1 2023 року команди ставили обидва варіанти в усіх поєднаннях: Red Bull мав тягу спереду й штовхач ззаду, Mercedes навпаки.':
     'A pushrod works in compression, so it has to be thicker not to buckle, and the rocker sits high. With a pullrod the rocker is low and the rod only pulls: in Gary Anderson’s words, a piece of wire would do. The springs and dampers sit lower too, and the center of gravity with them, but they are harder to reach. In 2023 Formula 1 teams used both in every combination: Red Bull had a pullrod in front and a pushrod at the rear, Mercedes the other way round.',
-  'Пружини з амортизаторами, які повертало коромисло, мав уже BRM P261 1965 року. На дорожніх авто так зроблено в Lamborghini Aventador 2011 року: амортизатори лежать поперек під лобовим склом і біля двигуна. Lamborghini називала його першим серійним авто з такою підвіскою, але це, мабуть, перебільшення (перевірити).':
-    'The 1965 BRM P261 already had coil-overs worked by rockers. Among road cars, the 2011 Lamborghini Aventador has them: the dampers lie across the car under the windshield and next to the engine. Lamborghini called it the first production car with this suspension, but that is probably an overstatement (to verify).',
+  'Пружини з амортизаторами, які повертало коромисло, мав уже BRM P261 1965 року. На дорожніх авто так зроблено в Lamborghini Aventador 2011 року: амортизатори лежать поперек під лобовим склом і біля двигуна. Lamborghini називала його першим серійним авто з такою підвіскою, але штовхачі й пружини з амортизаторами всередині кузова мав уже Porsche Carrera GT 2003 року.':
+    'The 1965 BRM P261 already had coil-overs worked by rockers. Among road cars, the 2011 Lamborghini Aventador has them: the dampers lie across the car under the windshield and next to the engine. Lamborghini called it the first production car with this suspension, but the 2003 Porsche Carrera GT already had pushrods with inboard springs and dampers.',
   'Геометрія типова: шаблон сайту ставить коромисло на подвійні поперечні важелі. Авто сторінки — заготовка конструктора «Гоночний на коромислах»: 900 кг, сліки, треті пружини на обох осях; усі його цифри ілюстративні.':
     'The geometry is typical: the site’s template puts a rocker on double wishbones. The page’s car is the designer’s “Pushrod racer” preset: 900 kg, slicks, third springs on both axles; all its numbers are illustrative.',
   'Притискної сили модель не має, тож її межа в повороті й гальмівний шлях цього авто — лише самі шини. Справжнє на швидкості тримає значно більше.':

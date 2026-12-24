@@ -12,10 +12,10 @@ import { N, type M } from './units.ts';
 import { ColdBrakes } from './wheel-brakes.ts';
 import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
 
-/** A foot no booster of a road car runs out of help at. */
+/** A foot no booster of a road car runs out of help at. @source brakes/record-share */
 const LIGHT_FOOT = N(100);
 
-/** β: the front axle's share of the brake force, both axles together 1, with every wheel turning forwards. */
+/** β: the front axle's share of the brake force, both axles together 1, with every wheel turning forwards. @source brakes/record-share */
 export function forceShare(spec: BrakeSpec, radii: { readonly front: M; readonly rear: M }, foot: N = LIGHT_FOOT): number {
   const { pressure } = new Hydraulics(spec).solve(foot, newHydraulicState());
   const torque = new Float64Array(WHEELS);

@@ -1,0 +1,2 @@
+{"searched":["verify: centre of mass"],"read":"2026-12-23","note":"NCF147E gives axle loads, not the height."}
+{"field":"verify: clutch","found":"300 x 190","unit":"mm","doc":"toyota-land-cruiser/toyota-land-cruiser-100-new-car-features-ncf147e-clutch-p151-1998","at":"p. 151","quote":"… 1HD-FTE: Facing Size (Outer Diameter x Inner Diameter x Thickness) 300 x 190 x 3.5 mm","verdict":"corrects","was":"estimate, 300/195 mm","read":"2026-12-23","note":"The table has the engine's own column (1HD-T / 1HD-FTE). No longer an estimate; take the clutch out of the text."}

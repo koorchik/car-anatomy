@@ -9,7 +9,7 @@
 // - Toyota GR Supra (A90): wheelbase 2470 mm and 1410–1520 kg (Wikipedia). The strut in front and the five links at the
 //   rear, the tracks and the tyres are Toyota GB's technical specifications, which also give the 3.0 automatic's 1495
 //   kg without a driver, as the shared record has it; 50:50 is Toyota's own rounded claim (press pack), the centre of
-//   mass Car and Driver's measurement (19.5 in).
+//   mass Car and Driver's measurement (19.5 in): all of it is in the shared record.
 // - Volkswagen Golf 7: the «modular performance suspension» at the rear, 49 kg, on the stronger versions (a trailing
 //   link, the spring link, the upper transverse link and the tie rod: four links, as the launch text names them), and
 //   the 38 kg «modular lightweight» axle, a transverse profile with torsion inserts (a twist beam), on those under 90
@@ -17,15 +17,19 @@
 //   either way); wheelbase 2637 mm (Wikipedia). The mass is the five-door 2.0 TDI Highline's as ADAC weighed it with
 //   its options: 1385 kg, which with the 475 kg of payload makes the 1860 kg gross mass, so no driver is in it; the
 //   standard tyres are the same sheet's, the tracks Volkswagen's press kit of 2012. The weight split is the Mk6 GTI's
-//   from Car and Driver.
+//   from Car and Driver. The centre of mass follows from NHTSA's rollover risk of the three-door Golf of 2015 and 2016,
+//   11.1 %, a static stability factor of 1.40 (cg-height.ts). Its 13.4 % of the five-door would make 0.58 m, but one
+//   figure stands there for the five-door, the R and the SportWagen estate alike, so it is not the hatchback's own.
 // - Honda Civic Type R (FK8): the car of the overview, so that its rear suspension leads here. Its design is the
 //   catalogue's own, as on the macpherson page. The rear multi-link with upper, lower and trailing arms unique to the
 //   Type R, and the stability under braking with less roll, are Honda Europe's 2017 press text; the hardpoints are the
 //   template's, as for every car of this page.
 
+import { CAR as SUPRA } from '../cars/toyota-gr-supra-a90.ts';
 import { t } from '../../i18n/t.ts';
 import { catalogueEntry } from '../../suspension-designer/catalogue.ts';
-import { figuresDesign, TYPICAL_RWD, designCorner, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { figuresDesign, recordFigures, TYPICAL_RWD, designCorner, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 
@@ -54,17 +58,7 @@ const W201: PageCar = {
 
 const SUPRA_A90: PageCar = {
   link: suspensionCarLink('multilink', 'toyota-gr-supra-a90')!,
-  design: figuresDesign({
-    car: 'toyota-gr-supra-a90',
-    massKg: 1495 + DRIVER_KG,
-    frontShare: 0.5,
-    cgHeightMm: 495,
-    wheelbaseMm: 2470,
-    trackMm: [1594, 1589],
-    drive: 'rwd',
-    tyres: ['255/35 R19', '275/35 R19'],
-    layouts: ['macpherson', 'multilink'],
-  }),
+  design: figuresDesign(recordFigures(SUPRA, ['macpherson', 'multilink'])),
   facts: [
     t('Спереду стійка Макферсон із подвійним шарніром унизу, ззаду п’ять тяг, важелі алюмінієві.'),
     t('Car and Driver виміряв висоту центра мас: 19,5 дюйма (495 мм). Розподіл ваги 50:50 заявляє сама Toyota, і це округлена цифра.'),
@@ -84,7 +78,7 @@ const GOLF_7: PageCar = {
     car: 'vw-golf-7',
     massKg: 1385 + DRIVER_KG,
     frontShare: 0.615,
-    cgHeightMm: null,
+    cgHeightMm: ssfHeightM(1.549, 1.52, 1.4) * 1000,
     wheelbaseMm: 2637,
     trackMm: [1549, 1520],
     drive: 'fwd',

@@ -2,7 +2,8 @@
 // Chromium and checks the shared layout's contract on each, at a desktop's and a phone's width: one h1 in the
 // TitleBlock, the Crumbs in sight on a desktop, «Усі …» on every page of a section, both neighbours on a catalogue
 // page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console, and the
-// ToolRow's groups in the order View → Speed → Tools with the four speeds always there. On the home page it checks the
+// ToolRow's groups in the order View → Speed → Tools with the four speeds always there (hidden behind one line where
+// nothing moves). On the home page it checks the
 // top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of it fitting) and a count
 // on every section's card. Every gearbox demonstration's address (?demo=, src/ui/gearboxes/demo-card.ts) is a screen
 // too, which must show the DemoCard under the page's h1. It reports the tools a section still draws outside the ToolRow
@@ -51,6 +52,8 @@ const SCREENS: Screen[] = [
   { id: 'eng-designer-car', hash: '#/designer/from/i4/civic-type-r-k20c1?car=civic-type-r-fk8&ret=car', kind: 'designer' },
   { id: 'sump', hash: '#/sump', kind: 'tool' },
   { id: 'sump-engine', hash: '#/sump/b6/porsche-718-gt4-4-0-pdk', kind: 'tool' },
+  { id: 'cylinder', hash: '#/cylinder', kind: 'tool' },
+  { id: 'cylinder-engine', hash: '#/cylinder/v8-flat', kind: 'tool' },
   { id: 'gbx-manual-rwd', hash: '#/gearboxes/manual-rwd', kind: 'catalogue' },
   { id: 'gbx-manual-transaxle', hash: '#/gearboxes/manual-transaxle', kind: 'catalogue' },
   { id: 'gbx-drive', hash: '#/gearboxes/manual-rwd?m=drive', kind: 'catalogue' },
@@ -71,6 +74,8 @@ const SCREENS: Screen[] = [
   { id: 'gbx-differential-then-dct', after: '#/gearboxes/differential', hash: '#/gearboxes/dct', kind: 'catalogue', own: { h1: 'Коробка з двома зчепленнями', article: 'PDK' } },
   { id: 'drv-compare', hash: '#/drivetrains', kind: 'catalogue' },
   { id: 'drv-compare-snow', hash: '#/drivetrains?c=subaru-wrx-sti-va&g=snow', kind: 'catalogue' },
+  { id: 'drv-pair', hash: '#/drivetrains/pair', kind: 'catalogue' },
+  { id: 'drv-pair-sti', hash: '#/drivetrains/pair/subaru-wrx-sti-va/audi-q5-8r', kind: 'catalogue' },
   { id: 'drv-fwd', hash: '#/drivetrains/fwd', kind: 'catalogue' },
   { id: 'drv-fr', hash: '#/drivetrains/fr', kind: 'catalogue' },
   { id: 'drv-rr', hash: '#/drivetrains/rr', kind: 'catalogue' },
@@ -89,6 +94,9 @@ const SCREENS: Screen[] = [
   { id: 'drv-part-time', hash: '#/drivetrains/part-time', kind: 'catalogue' },
   { id: 'drv-part-time-turn', hash: '#/drivetrains/part-time?s=tight-turn', kind: 'catalogue' },
   { id: 'drv-part-time-low', hash: '#/drivetrains/part-time?s=low', kind: 'catalogue' },
+  { id: 'drv-vectoring', hash: '#/drivetrains/vectoring', kind: 'catalogue' },
+  { id: 'drv-vectoring-vector', hash: '#/drivetrains/vectoring?s=vector', kind: 'catalogue' },
+  { id: 'drv-mr-vector', hash: '#/drivetrains/mr?s=vector', kind: 'catalogue' },
   { id: 'drv-electric', hash: '#/drivetrains/electric', kind: 'catalogue' },
   { id: 'drv-electric-launch', hash: '#/drivetrains/electric?s=launch', kind: 'catalogue' },
   { id: 'drv-electric-timeline', hash: '#/drivetrains/electric?s=timeline', kind: 'catalogue' },
@@ -103,7 +111,7 @@ const SCREENS: Screen[] = [
   { id: 'drv-compare-then-mr', after: '#/drivetrains', hash: '#/drivetrains/mr?s=flow', kind: 'catalogue', own: { h1: 'Двигун у базі, привід назад', article: 'між кабіною й задньою віссю' } },
   { id: 'drv-designer', hash: '#/drivetrains/designer', kind: 'designer' },
   { id: 'drv-designer-from', hash: '#/drivetrains/designer/from/civic-awd-30-70', kind: 'designer' },
-  { id: 'drv-mr-then-designer', after: '#/drivetrains/mr', hash: '#/drivetrains/designer/from/gt4-fwd', kind: 'designer', own: { h1: 'Свій привід', article: '' } },
+  { id: 'drv-mr-then-designer', after: '#/drivetrains/mr', hash: '#/drivetrains/designer/from/gt4-fwd', kind: 'designer', own: { h1: 'Конструктор приводу', article: '' } },
   { id: 'susp-macpherson', hash: '#/suspensions/macpherson', kind: 'catalogue' },
   { id: 'susp-tyre', hash: '#/suspensions/macpherson?s=tyre', kind: 'catalogue' },
   { id: 'susp-car', hash: '#/suspensions/macpherson/porsche-718-cayman-gt4', kind: 'catalogue' },
@@ -120,11 +128,17 @@ const SCREENS: Screen[] = [
   { id: 'susp-active', hash: '#/suspensions/macpherson?s=active', kind: 'catalogue' },
   { id: 'susp-beam', hash: '#/suspensions/twist-beam', kind: 'catalogue' },
   { id: 'susp-designer', hash: '#/suspensions/designer', kind: 'designer' },
+  { id: 'ty-compare', hash: '#/tyres', kind: 'catalogue' },
+  { id: 'ty-compare-snow', hash: '#/tyres?g=snow', kind: 'catalogue' },
   { id: 'brk-fixed', hash: '#/brakes', kind: 'catalogue' },
   { id: 'brk-floating', hash: '#/brakes/floating', kind: 'catalogue' },
   { id: 'brk-drum', hash: '#/brakes/drum', kind: 'catalogue' },
   { id: 'brk-blended', hash: '#/brakes/blended', kind: 'catalogue' },
+  { id: 'brk-abs', hash: '#/brakes/fixed?s=abs', kind: 'catalogue' },
+  { id: 'brk-split', hash: '#/brakes/floating?s=mu-split', kind: 'catalogue' },
   { id: 'brk-fixed-wet', hash: '#/brakes/fixed?s=balance&g=wet', kind: 'catalogue' },
+  { id: 'brk-stop', hash: '#/brakes/stop', kind: 'tool' },
+  { id: 'brk-stop-ice', hash: '#/brakes/stop?g=ice', kind: 'tool' },
   { id: 'car', hash: '#/car/civic-type-r-fk8', kind: 'catalogue' },
   { id: 'car-911', hash: '#/car/porsche-911-carrera-t-992', kind: 'catalogue' },
   { id: 'car-gt4', hash: '#/car/porsche-718-cayman-gt4', kind: 'catalogue' },
@@ -333,6 +347,12 @@ const HOME_SHEET = `(() => {
   return { open: !!sheet && !sheet.hidden && sheet.getBoundingClientRect().width > 0, sections: sheet ? sheet.querySelectorAll('.sheet-section > a').length : 0 };
 })()`;
 
+/** A designer's sheet of parameters on a phone (src/shell/params-sheet.ts), after «Змінити параметри» was pressed. */
+const PARAMS_SHEET = `(() => {
+  const r = document.querySelector('#panel').getBoundingClientRect();
+  return { top: Math.round(r.top), bottom: Math.round(r.bottom), figures: (document.querySelector('.panel-figures')?.textContent ?? '').trim() };
+})()`;
+
 /** The home page's contract: the top bar of every screen with its menu (☰ on a phone), and a count on every section's card. */
 function judgeHome([width]: [number, number], r: HomeRegions): { hard: string[]; soft: string[] } {
   const hard: string[] = [];
@@ -449,6 +469,16 @@ async function main(): Promise<void> {
             writeFileSync(join(options.out, `${name}-sheet.png`), Buffer.from(shot.data, 'base64'));
             if (!sheet?.open) verdict.hard.push('☰ does not open the sheet of sections');
             else if (sheet.sections < 4) verdict.hard.push(`${sheet.sections} sections in the sheet`);
+          }
+          // On a phone a designer's main button opens the parameters under the model, its figures at the sheet's top.
+          if (screen.kind === 'designer' && width <= 860) {
+            await tab.send('Runtime.evaluate', { expression: `document.querySelector('.item-change')?.click()` });
+            await sleep(600);
+            const sheet = (await tab.send<{ result: { value?: { top: number; bottom: number; figures: string } } }>('Runtime.evaluate', { expression: PARAMS_SHEET, returnByValue: true })).result.value;
+            const shot = await tab.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
+            writeFileSync(join(options.out, `${name}-sheet.png`), Buffer.from(shot.data, 'base64'));
+            if (!sheet || sheet.top < height * 0.4 || sheet.top > height * 0.6 || sheet.bottom !== height) verdict.hard.push(`«Змінити параметри» does not open the sheet over the lower half (${sheet?.top}–${sheet?.bottom})`);
+            else if (!sheet.figures) verdict.hard.push("no figures at the top of the designer's sheet");
           }
           if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
           const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, errors: tab.errors };

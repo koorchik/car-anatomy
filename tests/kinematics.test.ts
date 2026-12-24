@@ -81,6 +81,20 @@ describe('firing order implies the known crank layout', () => {
     expect(pinSet('v6-90')).toEqual([0, 120, 240]);
   });
 
+  it('the V6 TDI splits each pair of pins by 30 degrees to fire evenly from the same 90-degree V', () => {
+    const e = engine('v6-90/audi-30-tdi-ea897');
+    expect(e.intervals.every((i) => Math.abs(i - 120) < 1e-9)).toBe(true);
+    expect(e.throws).toHaveLength(6);
+    const pin = (n: number): number => e.cylinders.find((c) => c.n === n)!.pin;
+    for (const [a, b] of [[1, 4], [2, 5], [3, 6]] as const) {
+      const apart = mod(pin(a) - pin(b), 360);
+      expect(Math.min(apart, 360 - apart), `${a} and ${b}`).toBeCloseTo(30);
+    }
+    // One manifold to a bank, so each hears its own cylinders every 240 degrees.
+    expect(e.spec.exhaust.groups).toEqual(e.banks.map((bank) => [...bank.cylinders].sort((a, b) => a - b)));
+    expect(e.spec.exhaust.groups.map((g) => groupIntervals(e, g))).toEqual([[240, 240, 240], [240, 240, 240]]);
+  });
+
   it('180-degree V12 shares pins, boxer six does not', () => {
     expect(engine('f12').throws).toHaveLength(6);
     expect(engine('b6').throws).toHaveLength(6);

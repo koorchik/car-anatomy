@@ -11,6 +11,9 @@
 // bay, exhaust, tank, radiator and top-mounted intercooler sit are estimates (docs/vehicle-model.md); the crank's front
 // is placed so that the front differential in the gearbox's case stands 5 cm behind the front axle's line, the boxer
 // ahead of it, and the radiator still finds room in the nose.
+// The height of the centre of mass: this generation's STI has no rating of its own; NHTSA gives the 2020 WRX of the same
+// body a rollover risk of 10.1 %, a static stability factor of 1.45 (cg-height.ts). The WRX/STI of 2012-2014, the body
+// before it, was rated at 10.3 %, a factor of 1.44.
 
 import type { CarRecord } from '../../vehicle/car.ts';
 
@@ -25,7 +28,7 @@ export const CAR: CarRecord = {
   massKg: 1536,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.6, cgHeightM: null, wheelbaseM: 2.65, trackFrontM: 1.529, trackRearM: 1.539, inertia: null, seat: null },
+  body: { frontShare: 0.6, cgHeightM: 0.53, cgKnown: { method: 'ssf', factor: 1.45, ratedCar: 'Subaru WRX 2020' }, wheelbaseM: 2.65, trackFrontM: 1.529, trackRearM: 1.539, inertia: null, seat: null },
   tyre: { size: '245/40 R18', id: 'street' },
   roadLoad: { a: 182.4, b: 5.646, c: 0.4171, source: 'EPA test car list MY2015 (15tstcar.csv): WRX STI, 2.5 L, 6MT, axle 3.90, vehicle FBE-UG74' },
   aero: null,

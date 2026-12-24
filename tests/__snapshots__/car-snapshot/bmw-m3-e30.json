@@ -20,6 +20,9 @@
   "body": {
     "frontShare": 0.533,
     "cgHeightM": 0.533,
+    "cgKnown": {
+      "method": "measured"
+    },
     "wheelbaseM": 2.562,
     "trackFrontM": 1.412,
     "trackRearM": 1.424,
@@ -320,6 +323,30 @@
       5.6405,
       5.6405
     ]
+  },
+  "brakes": {
+    "front": {
+      "disc": [
+        280,
+        25
+      ],
+      "calliper": [
+        -81.9,
+        43.9,
+        164
+      ]
+    },
+    "rear": {
+      "disc": [
+        282,
+        12
+      ],
+      "calliper": [
+        -68.9,
+        43.9,
+        163
+      ]
+    }
   },
   "systems": [
     "body",

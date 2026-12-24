@@ -10,6 +10,7 @@
 //
 // It is a page of the drivetrains section (host.ts): it borrows the shared places for as long as it is shown.
 
+import { donorById } from '../../../car-designer/build.ts';
 import { encodeDriveline } from '../../../drive-layout/designer/codec.ts';
 import { DESIGN_KEYS, factoryDesign, isFactory, resolveDriveline } from '../../../drive-layout/designer/constraints.ts';
 import type { DesignValue } from '../../../drive-layout/designer/controls.ts';
@@ -17,6 +18,7 @@ import type { DesignKey, DrivelineDesign } from '../../../drive-layout/designer/
 import { diagnoseDriveline, worstOf } from '../../../drive-layout/designer/diagnostics.ts';
 import { DEFAULT_DONOR } from '../../../drive-layout/designer/donors.ts';
 import { editDesign } from '../../../drive-layout/designer/edit.ts';
+import { engineAxisOf, turnEngine, type EngineAxis } from '../../../drive-layout/designer/engine-axis.ts';
 import { evaluateDriveline, type DrivelinePerformance } from '../../../drive-layout/designer/evaluate.ts';
 import { DRIVELINE_PRESETS, presetById } from '../../../drive-layout/designer/presets.ts';
 import { randomDesign } from '../../../drive-layout/designer/random.ts';
@@ -29,16 +31,17 @@ import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
+import { IntoCar } from '../../widgets/into-car.ts';
 import { DESIGNER_KEY_CONTEXTS, drivetrainKeys } from '../keys.ts';
-import { SiteTimes } from '../site-time.ts';
+import { siteTimes } from '../site-time.ts';
 import { ControlsPanel } from './controls.ts';
 import { readChanges, shownMetrics, type SiteTime } from './figures.ts';
 import { DesignerResults } from './results.ts';
-import { designFromPath, driveDesignerRoute, saveDesign, savedDesign } from './route.ts';
+import { designFromPath, driveDesignerRoute, pairHref, savedDesign } from './route.ts';
 import { RunDeck } from './run.ts';
 import { DesignStage } from './stage.ts';
 import { designerTitle } from './title.ts';
-import { ADDED, presetNote } from './words.ts';
+import { ADDED, presetNote, turnNote } from './words.ts';
 import './designer.css';
 
 const PHONE = 860;
@@ -58,12 +61,13 @@ export class DrivetrainDesignerPage {
   private deck!: RunDeck;
   stage!: DesignStage;
   private readonly labels = document.createElement('div');
-  private readonly siteTimes = new SiteTimes();
   /** The site's 0–100 of the donors asked about so far. */
   private readonly sites = new Map<string, number | null>();
   private perf: DrivelinePerformance = evaluateDriveline(factoryDesign(DEFAULT_DONOR));
   /** The design the visitor kept to compare with; null: the donor as made. */
   private pinned: DrivelineDesign | null = null;
+  /** The last turn of the engine: from which design to which. */
+  private turned: { was: DrivelineDesign; now: DrivelineDesign } | null = null;
   /** The figures before the control being moved was first touched, to say what moving it did. */
   private before: { key: DesignKey; metrics: DriveMetric[] } | null = null;
   private compared: { design: DrivelineDesign; site: SiteTime; metrics: DriveMetric[] } | null = null;
@@ -79,6 +83,17 @@ export class DrivetrainDesignerPage {
   private overlaysOn = true;
   private explode = 0;
   private figuresShown = false;
+  /** 'Put in the car' and the way back to the car builder. */
+  private readonly intoCar = new IntoCar({
+    kind: 'driveline',
+    card: () => this.ctx.status.card('dld-into-car'),
+    code: () => encodeDriveline(this.design),
+    unit: () => (donorById(this.design.donor) ? { driveline: this.design } : null),
+    settle: () => {
+      window.clearTimeout(this.urlTimer);
+      this.ctx.router.replace(driveDesignerRoute(this.design));
+    },
+  });
   private homedFor: FreezeOptions | null = null;
 
   mount(ctx: SectionContext): void {
@@ -92,6 +107,7 @@ export class DrivetrainDesignerPage {
     slots.status.add(this.labels);
     this.panel = new ControlsPanel({
       edit: (key, value) => this.edit(key, value),
+      turn: (axis) => this.turn(axis),
       preset: (id) => {
         const p = presetById(id);
         if (p) this.setDesign(p.design(), presetNote(p));
@@ -154,7 +170,7 @@ export class DrivetrainDesignerPage {
       else this.writeTitle();
     } else {
       const unread = route.path.length ? t('У цьому посиланні немає приводу, який можна прочитати.') : '';
-      if (arriving) this.setDesign(savedDesign() ?? this.design, unread, true);
+      if (arriving) this.setDesign(savedDesign(route) ?? factoryDesign(DEFAULT_DONOR), unread, true);
       else {
         // The menu's own link, or a link nobody can read, over the design shown: it stays, and the address says so again.
         if (unread) this.panel.setNote(unread);
@@ -162,6 +178,9 @@ export class DrivetrainDesignerPage {
         this.scheduleUrl();
       }
     }
+    // Whose part this is, the car's or the visitor's own, shows in the title.
+    this.intoCar.enter(route);
+    this.writeTitle();
     if (arriving) {
       this.ctx.time.refresh();
       this.ctx.time.open('real');
@@ -179,6 +198,7 @@ export class DrivetrainDesignerPage {
     for (const timer of [this.rebuildTimer, this.urlTimer, this.causesTimer]) window.clearTimeout(timer);
     this.dropCauses?.();
     this.dropCauses = null;
+    this.intoCar.leave();
     this.deck.leave();
     this.note3d?.show(false);
     this.stage.hide(this.ctx.stage);
@@ -218,11 +238,21 @@ export class DrivetrainDesignerPage {
     this.scheduleUrl();
   }
 
+  /** The engine the other way. Straight back again it is the design the visitor turned, and not the nearest car once more. */
+  private turn(axis: EngineAxis): void {
+    const was = this.design;
+    if (engineAxisOf(was) === axis) return;
+    const back = this.turned && encodeDriveline(this.turned.now) === encodeDriveline(was) ? this.turned.was : null;
+    const now = back ?? turnEngine(was, axis);
+    this.turned = { was, now };
+    this.setDesign(now, turnNote(was, now, back !== null));
+  }
+
   private evaluate(design: DrivelineDesign): void {
     const { donor } = design;
     this.perf = evaluateDriveline(design, { siteTo100S: this.sites.get(donor) });
     if (this.sites.has(donor)) return;
-    this.siteTimes.get(donor).then(
+    siteTimes.get(donor).then(
       (seconds) => this.gotSite(donor, seconds),
       (error: unknown) => {
         // Without the site's figure the page shows the model's own rather than nothing.
@@ -263,6 +293,7 @@ export class DrivetrainDesignerPage {
     this.panel.sync(design, DRIVELINE_PRESETS.find((p) => p.design().donor === design.donor && encodeDriveline(p.design()) === code)?.id ?? null);
     this.panel.setPinned(pinned !== null);
     this.deck.setDesign(design);
+    this.intoCar.edited();
     this.writeTitle();
     this.scheduleCauses();
   }
@@ -305,11 +336,9 @@ export class DrivetrainDesignerPage {
   /** From a cause to its control, on whichever panel hides it. */
   private showControl(key: DesignKey): void {
     const { panels } = this.ctx;
-    if (!panels.isOpen('right')) {
-      panels.setOpen('right', true);
-      if (window.innerWidth < BOTH_PANELS) panels.setOpen('left', false);
-      panels.relayout();
-    }
+    // A narrow desktop has room for one panel too.
+    if (!panels.isOpen('right') && window.innerWidth < BOTH_PANELS) panels.setOpen('left', false);
+    panels.reveal('right');
     this.panel.show(key);
   }
 
@@ -359,15 +388,23 @@ export class DrivetrainDesignerPage {
   private writeTitle(): void {
     if (!this.present) return;
     this.figuresShown = this.wantsFigures();
-    this.ctx.title.set(
-      designerTitle({
+    const put = this.intoCar.actions();
+    const pair = pairHref(this.design);
+    this.ctx.title.set({
+      ...this.intoCar.title(),
+      ...designerTitle({
         perf: this.perf,
         site: this.site,
         worst: worstOf(diagnoseDriveline(this.perf)),
-        actions: this.figuresShown ? [{ key: 'dld-figures', label: t('Показники'), run: () => this.toggleFigures() }] : [],
+        actions: [
+          ...put,
+          ...(this.figuresShown ? [{ key: 'dld-figures', label: t('Показники'), run: () => this.toggleFigures() }] : []),
+          ...(pair ? [{ key: 'dld-pair', label: t('Порівняти з іншим авто'), run: () => this.ctx.router.follow(pair) }] : []),
+        ],
+        homeless: !put.length,
       }),
-    );
-    document.title = t('Свій привід. Анатомія авто');
+    });
+    document.title = t('Конструктор приводу. Анатомія авто');
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
@@ -387,8 +424,7 @@ export class DrivetrainDesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.present) return;
-      this.ctx.router.replace(driveDesignerRoute(this.design));
-      saveDesign(this.design);
+      this.intoCar.write(driveDesignerRoute(this.design));
     }, URL_MS);
   }
 
@@ -426,10 +462,9 @@ export class DrivetrainDesignerPage {
     this.borrowed.push(
       this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Параметри')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
-      this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another page's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
-      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${this.dashPx(small)}px`),
+      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${dashHeight(212, small)}px`),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.

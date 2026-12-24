@@ -6,7 +6,8 @@
 // and third springs on both axles, every number illustrative.
 //
 // What is sourced for the Formula 1 car:
-// - the minimum mass, 798 kg with the driver, on dry tyres and without fuel; the 18-inch wheels of 2022 in place of the
+// - the minimum mass, 798 kg with the driver, on dry tyres and without fuel, 800 kg in 2025
+//   (RaceFans, 23 July 2024: a larger allowance for the driver); the 18-inch wheels of 2022 in place of the
 //   13-inch ones and the tyre diameter raised from 670 to 720 mm; the 305 and 405 mm of the
 //   size code are not the widths (Wikipedia, «Formula One car»);
 // - the FIA's 2022 Technical Regulations, Issue 13: tyres 345–375 mm wide in front and 440–470 mm at the rear, at most
@@ -75,7 +76,7 @@ const F1_2022: PageCar = {
   design: f1Design(),
   engineAt: 'mid',
   facts: [
-    t('Найменша дозволена маса — 798 кг разом із пілотом, на шинах для сухої траси й без пального.'),
+    t('Найменша дозволена маса — 798 кг у 2022–2024 роках і 800 кг у 2025-му, разом із пілотом, на шинах для сухої траси й без пального. Модель бере 798 кг.'),
     t('З 2022 року колеса 18-дюймові замість 13-дюймових, а діаметр шини збільшили з 670 до 720 мм. Боковина стала нижчою, тож шина менше прогинається, і геометрія підвіски важить більше.'),
     t('За правилами FIA передня шина має бути завширшки 345–375 мм, задня 440–470 мм, а діаметр не більший за 725 мм. База не довша за 3600 мм, і дизайн бере саме її. Передня шина в ньому 355 мм; задня така сама, бо ширшої конструктор не має.'),
     t('Для кваліфікації правила задають і розподіл маси: спереду має бути щонайменше 44,5 % найменшої дозволеної маси, ззаду щонайменше 54 %.'),
@@ -86,6 +87,7 @@ const F1_2022: PageCar = {
   ],
   sources: [
     'https://en.wikipedia.org/wiki/Formula_One_car',
+    'https://en.wikipedia.org/wiki/2025_Formula_One_World_Championship',
     'https://www.formula1.com/en/latest/article/tech-tuesday-the-banned-features-that-will-make-a-big-impact-on-2022s-wheel.1DLBALUtPidndI4E8TziHQ',
     'https://the-race.com/formula-1/gary-anderson-2022-f1-rules-give-teams-a-suspension-headache/',
     'https://www.fia.com/sites/default/files/fia_2022_formula_1_technical_regulations_-_issue_13_-_2022-08-16.pdf',

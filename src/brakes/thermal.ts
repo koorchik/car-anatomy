@@ -39,11 +39,13 @@ export interface HeatMaterial {
  * is an estimate, and its conductivity is held.
  */
 export const DISC_MATERIALS: Readonly<Record<DiscMaterial, HeatMaterial>> = {
+  /** @source brakes/iron-heat */
   iron: { density: 7250, k0: 53.5, k1: -0.01, c0: 407, c1: 0.494 },
+  /** @source brakes/ceramic-heat */
   'carbon-ceramic': { density: 2450, k0: 40, k1: 0, c0: 786, c1: 0.7 },
 };
 
-/** Constants fitted on one experiment, the Alpine Descent of Volvo, and never per car. */
+/** Constants fitted on one experiment, the Alpine Descent of Volvo, and never per car. @source brakes/disc-fit */
 export const FITTED = {
   /** Forced convection in a wheelhouse over the stand's of the table. */
   wheelhouse: 1.3,
@@ -65,29 +67,34 @@ export const FITTED = {
   fluid: 0.68,
 } as const;
 
-/** Emissivity of a rubbed iron face: the middle of the 0.4–0.7 that le Gigan's survey gives for drag braking. */
+/** Emissivity of a rubbed iron face: the middle of the 0.4–0.7 that le Gigan's survey gives for drag braking. @source brakes/disc-radiation */
 export const EMISSIVITY = 0.55;
+/** @source brakes/disc-radiation */
 const STEFAN = 5.67e-8;
-/** What ducts to the discs add to the forced convection [estimate]. */
+/** What ducts to the discs add to the forced convection [estimate]. @source brakes/disc-parts */
 export const DUCT_FACTOR = 1.5;
 
-/** What a hat of another metal on bobbins lets through, over a neck of iron [estimate]. */
+/** What a hat of another metal on bobbins lets through, over a neck of iron [estimate]. @source brakes/disc-parts */
 const TWO_PIECE_NECK = 0.35;
-/** Heat of a hat: of iron, or of aluminium, J/K; and its area in the air, m² [estimates]. */
+/** Heat of a hat: of iron, or of aluminium, J/K; and its area in the air, m² [estimates]. @source brakes/disc-parts */
 const HAT_HEAT = { 'one-piece': 1000, 'two-piece': 900 } as const;
+/** @source brakes/disc-parts */
 const HAT_AREA = 0.07;
-/** The bolted joint between the hat and the hub, W/K [estimate]. */
+/** The bolted joint between the hat and the hub, W/K [estimate]. @source brakes/disc-parts */
 const HUB_JOINT = 25;
-/** Lining and backing plate of a pad, J/K per m² of its area: 10 mm at 2.5 g/cm³ and 6 mm of steel [estimate]. */
+/** Lining and backing plate of a pad, J/K per m² of its area: 10 mm at 2.5 g/cm³ and 6 mm of steel [estimate]. @source brakes/disc-parts */
 const PAD_HEAT = 47_000;
-/** The fluid that stands in one calliper: 40 cm³, J/K [estimate]. */
+/** The fluid that stands in one calliper: 40 cm³, J/K [estimate]. @source brakes/disc-parts */
 const FLUID_HEAT = 100;
 
-/** Channel between the cheeks that the vanes fill, along the circle and along the radius, read off the drawing of the table's disc. */
+/** Channel between the cheeks that the vanes fill, along the circle and along the radius, read off the drawing of the table's disc. @source brakes/disc-parts */
 const VANE_PITCH_SHARE = 0.4;
+/** @source brakes/disc-parts */
 const VANE_REACH = 0.75;
+/** Share of the channel between the cheeks that is iron. */
+export const VANE_IRON = VANE_PITCH_SHARE * VANE_REACH;
 
-/** How the faces are worked: more area to the air and less iron [estimates]. What the edges do to the pad is in friction.ts. */
+/** How the faces are worked: more area to the air and less iron [estimates]. What the edges do to the pad is in friction.ts. @source brakes/disc-parts */
 const FACE_WORK: Readonly<Record<DiscFace, { area: number; mass: number }>> = {
   plain: { area: 1, mass: 1 },
   drilled: { area: 1.1, mass: 0.96 },
@@ -95,24 +102,29 @@ const FACE_WORK: Readonly<Record<DiscFace, { area: number; mass: number }>> = {
   grooved: { area: 1.02, mass: 0.99 },
 };
 
-/** Drum: the wall behind the lining, and what the path from the shoe to the wheel cylinder lets through over a piston on a pad [estimates]. */
+/** Drum: the wall behind the lining, and what the path from the shoe to the wheel cylinder lets through over a piston on a pad [estimates]. @source brakes/disc-parts */
 const DRUM_WALL_M = 0.009;
+/** @source brakes/disc-parts */
 const SHOE_PATH = 0.2;
 
 // Convection coefficients of a ventilated disc, W/(m²·K) (Chandrasekar, Chalmers 2026, tables A.6 and A.4). By the speed
 // of the wheel at a surface of 500 °C, and how much more or less at another temperature, at 30 and at 180 km/h. The
 // thesis has the wheel turn 213.63 min⁻¹ at 30 km/h; the disc knows its own turning only.
+/** @source brakes/disc-wind */
 const TABLE_OMEGA = [30, 80, 130, 180, 230, 280].map((kmh) => ((213.63 * Math.PI) / 30) * (kmh / 30));
+/** @source brakes/disc-wind */
 const TABLE_500 = {
   vanes: [19.21, 42.95, 59.7, 75.42, 88.48, 100.65],
   inner: [18.33, 30.14, 40.96, 51.44, 60.34, 68.45],
   outer: [14.28, 23.12, 31.45, 39.6, 45.81, 52.7],
 } as const;
+/** @source brakes/disc-wind */
 const TABLE_SLOW = {
   vanes: [27.11, 26.46, 25.03, 23.47, 21.24, 19.21, 17.09, 15.01, 13.19],
   inner: [20.12, 20.19, 19.8, 19.19, 18.39, 18.33, 18.32, 17.99, 17.73],
   outer: [17.07, 17.67, 17.03, 16.35, 14.97, 14.28, 13.72, 13.59, 13.61],
 } as const;
+/** @source brakes/disc-wind */
 const TABLE_FAST = {
   vanes: [78.03, 77.93, 78.33, 77.09, 77.12, 75.42, 72.0, 69.53, 65.78],
   inner: [63.25, 60.81, 58.22, 55.19, 53.71, 51.44, 49.14, 48.14, 45.37],
@@ -124,7 +136,7 @@ const SLOW = TABLE_OMEGA[0]!;
 const FAST = TABLE_OMEGA[3]!;
 const last = TABLE_OMEGA.length - 1;
 
-/** The table at 500 °C by the turning of the wheel: straight between its speeds, by the power law of the nearest two past its ends. */
+/** The table at 500 °C by the turning of the wheel: straight between its speeds, by the power law of the nearest two past its ends. @source brakes/disc-wind */
 function atSpeed(row: readonly number[], w: number): number {
   let i = 0;
   while (i < last - 1 && w > TABLE_OMEGA[i + 1]!) i++;
@@ -134,7 +146,7 @@ function atSpeed(row: readonly number[], w: number): number {
   return row[i]! * (w / from) ** (Math.log(row[i + 1]! / row[i]!) / Math.log(to / from));
 }
 
-/** A column of the table by the temperature: rows at 30, 100, 200 … 800 °C, held past its ends. */
+/** A column of the table by the temperature: rows at 30, 100, 200 … 800 °C, held past its ends. @source brakes/disc-wind */
 function atTemperature(row: readonly number[], temp: number): number {
   if (temp <= 30) return row[0]!;
   if (temp < 100) return row[0]! + ((row[1]! - row[0]!) * (temp - 30)) / 70;
@@ -153,7 +165,7 @@ function heatFactor(surface: CooledSurface, mix: number, temp: number): number {
   return slow + (fast - slow) * mix;
 }
 
-/** Forced convection on the table's stand, W/(m²·K), of a wheel that turns at omega, at the temperature of the surface. */
+/** Forced convection on the table's stand, W/(m²·K), of a wheel that turns at omega, at the temperature of the surface. @source brakes/disc-wind */
 export function forcedConvection(surface: CooledSurface, omega: RadS, temp: Celsius): number {
   const w = Math.abs(omega);
   return w > 0 ? atSpeed(TABLE_500[surface], w) * heatFactor(surface, columnMix(w), temp) : 0;
@@ -186,6 +198,7 @@ export interface HeatBody {
 
 const ringArea = (outer: number, inner: number): number => (Math.PI * (outer * outer - inner * inner)) / 4;
 
+/** @source brakes/disc-heat */
 export function heatBody(brake: WheelBrake): HeatBody {
   if (brake.kind === 'drum') {
     const material = DISC_MATERIALS.iron;
@@ -214,7 +227,7 @@ export function heatBody(brake: WheelBrake): HeatBody {
   const face = ringArea(brake.outerM, brake.innerM);
   const vented = brake.vanes > 0;
   const channel = vented ? brake.thicknessM - 2 * brake.cheekM : 0;
-  const filled = vented ? VANE_PITCH_SHARE * VANE_REACH : 0;
+  const filled = vented ? VANE_IRON : 0;
   const vaneLength = (VANE_REACH * (brake.outerM - brake.innerM)) / 2;
   return {
     material,
@@ -265,15 +278,17 @@ export interface HeatFlows {
   fluid: W;
 }
 
+/** @source brakes/disc-heat */
 const NODES = 8;
-/** Of the longest step at which the explicit scheme does not swing. */
+/** Of the longest step at which the explicit scheme does not swing. @source brakes/disc-heat */
 const STEP_MARGIN = 0.75;
-/** Below this the wheel counts as standing. */
+/** Below this the wheel counts as standing. @source brakes/disc-heat */
 const STANDING = 0.05;
 
 /**
  * What the bulk temperature of an iron disc says, °C. The paints on its edge change for good at these, and the window is
  * where a disc works all lap long (AP Racing); past `judder` the iron itself changes (a patent's 650–700).
+ * @source brakes/disc-paint
  */
 export const DISC_LIMITS = {
   paint: { green: Celsius(430), orange: Celsius(560), red: Celsius(610) },
@@ -281,7 +296,7 @@ export const DISC_LIMITS = {
   judder: Celsius(650),
 } as const;
 
-/** The heat of one wheel's brake. */
+/** The heat of one wheel's brake. @source brakes/disc-heat, brakes/disc-radiation */
 export class HeatedBrake {
   readonly body: HeatBody;
   readonly air: Celsius;

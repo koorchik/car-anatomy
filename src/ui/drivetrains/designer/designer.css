@@ -43,33 +43,26 @@ body.section-drive-designer {
   accent-color: var(--ignition);
 }
 
-/* The line under the name: the donor and its drive, then the figures that say most. */
-.dld-summary {
+/* Under the line of the name: the car builder has not got this donor. */
+.dld-homeless {
   display: block;
-}
-
-.dld-headline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-1) var(--s-3);
   margin-top: var(--s-1);
-  font-size: 13.5px;
-  color: var(--bone);
-  font-variant-numeric: tabular-nums;
-}
-
-.dld-headline small {
   font-size: 12px;
   color: var(--bone-dim);
 }
 
-.dld-headline [data-severity='fatal'],
+/* A phone keeps the design's line to one row. */
+@media (max-width: 860px) {
+  .dld-homeless {
+    display: none;
+  }
+}
+
 .dld-verdict[data-severity='fatal'],
 .dld-finding[data-severity='fatal'] small {
   color: var(--dld-bad-ink);
 }
 
-.dld-headline [data-severity='warning'],
 .dld-verdict[data-severity='warning'],
 .dld-finding[data-severity='warning'] small {
   color: var(--warn);
@@ -530,21 +523,6 @@ body.section-drive-designer {
 }
 
 @media (max-width: 860px) {
-  /* The shell hides the line under a page's name on a phone; the figures stay, the summary goes. */
-  .engine-name .title-sub:has(> .dld-headline) {
-    display: block;
-  }
-
-  .dld-summary {
-    display: none;
-  }
-
-  .dld-headline {
-    margin-top: 0;
-    font-size: 12.5px;
-    gap: 2px 10px;
-  }
-
   .dash > .dld-chart-col {
     flex: 0 0 320px;
   }

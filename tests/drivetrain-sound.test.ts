@@ -13,7 +13,7 @@ import { LAB_SYNCHRO, runSynchroLab } from '../src/drivetrain/synchro.ts';
 import { ERROR_UM, GEAR_MARGIN_DB, WHINE_GAIN, helixGainDb, whineFactor, type MeshWhine } from '../src/drivetrain/gear-whine.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { GEAR_TRIM } from '../src/audio/gear-trim.ts';
-import { dbA, launchRun, meshOrders, orderSpectrum, pullDb, secondGearPull } from '../scripts/gear-sound.ts';
+import { dbA, launchRun, meshOrders, orderSpectrum, pullDb, secondGearPull, WHINING_CARS } from '../scripts/gear-sound.ts';
 import type { DriveStory } from '../src/drivetrain/drive-story.ts';
 import { EngineSynth, synthConfig } from '../src/audio/synth.ts';
 import { carById } from '../src/data/cars.ts';
@@ -305,9 +305,9 @@ describe('3–5. the direct gear, idle meshes, reverse and the engine on top', (
     expect(Math.abs(dbA(gears.l, second.from, second.to) - dbA(engine.l, second.from, second.to) + GEAR_MARGIN_DB)).toBeLessThan(0.5);
   });
 
-  it('5. under the hood and in the cabin the gears take a larger share than by the exhaust, the largest in the cabin', () => {
+  it.each(WHINING_CARS)('5. %s: under the hood and in the cabin the gears take a larger share than by the exhaust, the largest in the cabin', (id) => {
     const margin = (listen: 'bay' | 'cabin'): number =>
-      pullDb(secondGearPull(E30, { part: 'gears', listen })) - pullDb(secondGearPull(E30, { part: 'engine', listen }));
+      pullDb(secondGearPull(id, { part: 'gears', listen })) - pullDb(secondGearPull(id, { part: 'engine', listen }));
     const bay = margin('bay');
     const cabin = margin('cabin');
     expect(bay).toBeGreaterThan(-GEAR_MARGIN_DB + 1);

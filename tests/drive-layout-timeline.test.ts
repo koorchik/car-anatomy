@@ -106,11 +106,12 @@ describe('the modes of the GR-Four', () => {
 
   it('30:70: the rear torque follows the cap while the plates slip, sample by sample', () => {
     const r = run('rear', 'modes', { control: 'predictive', couplingNm: modeCapNm(ad, 0.7) });
-    const front = (i: number): number => r.frontV[i]! / r.v[i]!;
+    // Over the rear rims and not over the road: with both axles spinning alike the plates stick, whatever the car does.
+    const front = (i: number): number => r.frontV[i]! / r.rearV[i]!;
     let slipping = 0;
-    // A tenth of a second after the ice the shafts have swung out; while the front rims run well ahead the plates slip.
+    // A tenth of a second after the ice the shafts have swung out; while the front rims run ahead of the rear ones the plates slip.
     for (let i = Math.round((r.script.atS + 0.1) / r.sampleS); i < r.samples; i++) {
-      if (front(i) < 1.2) continue;
+      if (front(i) < 1.1) continue;
       slipping++;
       expect(Math.abs(r.hungNm[i]! / r.holdNm[i]! - 1), `${i}`).toBeLessThan(0.05);
     }
@@ -201,7 +202,7 @@ describe('the words of the scene', () => {
   )('%s: every choice is the setup it names, and the captions read the figures of its run', (_name, hung, s) => {
     const ad = twoAxleDrive(drivelineRecords(CARS[hung]));
     const choices = choicesOf(s.step, ad);
-    expect(stepText(s, hung, ad)).not.toMatch(/NaN|undefined|\{/);
+    expect(stepText(s, hung, ad, CARS[hung])).not.toMatch(/NaN|undefined|\{/);
     choices.forEach((choice, i) => {
       const { four } = carOf(hung, choice.change).setup;
       expect(chosen(choices, four!)).toBe(i);

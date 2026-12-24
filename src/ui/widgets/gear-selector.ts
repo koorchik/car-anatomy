@@ -7,6 +7,7 @@
 // gearPositions(), gearSelectorHtml() and gearSelectorKeys() are pure for the tests.
 
 import { t } from '../../i18n/t.ts';
+import { keyMark } from '../../shell/key-words.ts';
 import type { KeyBinding } from '../../shell/section.ts';
 import './widgets.css';
 
@@ -63,7 +64,7 @@ export function gearSelectorHtml(model: GearSelectorModel, id = 'gear-selector')
     .map((g) => `<button type="button" class="gear-pos" data-gear="${esc(g)}" aria-pressed="${g === model.current}" aria-label="${esc(gearName(g))}" title="${esc(gearName(g))}">${esc(g)}</button>`)
     .join('');
   const taps = hasTaps(model)
-    ? `<div class="gear-taps"><button type="button" class="btn gear-tap" data-shift="-1" aria-label="${esc(t('Передача вниз'))}" title="${esc(t('Передача вниз'))}">Q ▼</button>${model.variant === 'sequential' ? `<b class="gear-now" aria-live="polite">${esc(model.current)}</b>` : ''}<button type="button" class="btn gear-tap" data-shift="1" aria-label="${esc(t('Передача вгору'))}" title="${esc(t('Передача вгору'))}">E ▲</button></div>`
+    ? `<div class="gear-taps"><button type="button" class="btn gear-tap" data-shift="-1" aria-label="${esc(t('Передача вниз'))}" title="${esc(t('Передача вниз'))}">${keyMark('KeyQ')} ▼</button>${model.variant === 'sequential' ? `<b class="gear-now" aria-live="polite">${esc(model.current)}</b>` : ''}<button type="button" class="btn gear-tap" data-shift="1" aria-label="${esc(t('Передача вгору'))}" title="${esc(t('Передача вгору'))}">${keyMark('KeyE')} ▲</button></div>`
     : '';
   const gate = positions ? `<div class="gear-gate gear-${model.variant}" role="group" aria-label="${esc(t('Передача'))}">${positions}</div>` : '';
   return `<section class="dash-col gear-col" id="${esc(id)}">${gate}${taps}</section>`;

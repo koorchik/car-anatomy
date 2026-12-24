@@ -11,6 +11,7 @@
 // The scene's geometry is typical (templates/steered-beam.ts), not either car's.
 
 import type { SteeringGearKind } from '../suspension/steering.ts';
+import type { Source } from '../shared/stated.ts';
 
 export interface SteeringExample {
   id: string;
@@ -22,7 +23,7 @@ export interface SteeringExample {
   linkage: 'rack' | 'idler' | 'drag-link';
   /** Fields no primary source confirms. */
   unverified: ReadonlyArray<'gear' | 'linkage'>;
-  sources: readonly string[];
+  sources: readonly Source[];
 }
 
 export const STEERING_EXAMPLES: readonly SteeringExample[] = [

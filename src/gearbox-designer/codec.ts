@@ -11,7 +11,7 @@ import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
  * open as another gearbox: when a default in DEFAULT_GEARBOX_DESIGN changes, the value it had stays here. The E30's
  * tyres were 225/45 R16 until its record took the 205/55 R15 of the homologation form.
  */
-const LINK_BASE: GearboxDesign = { ...DEFAULT_GEARBOX_DESIGN, tyreSize: '225/45 R16' };
+const LINK_BASE: GearboxDesign = Object.freeze({ ...DEFAULT_GEARBOX_DESIGN, tyreSize: '225/45 R16' });
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 

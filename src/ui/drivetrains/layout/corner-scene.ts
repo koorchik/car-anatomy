@@ -8,18 +8,19 @@
 
 import * as THREE from 'three';
 import { factorySetup, LAYOUT_CARS } from '../../../data/drive-layouts.ts';
-import { FOUR_CLUTCHES, fourShaftScales } from '../../../drive-layout/awd-flow.ts';
+import { fourShaftScales } from '../../../drive-layout/awd-flow.ts';
 import {
   axleGrip, circleStart, CORNER_RANGES, CORNER_STOCK, CornerPlace, CornerPose, editCorner, GAS_S, isStockCorner, lateralG, newAxleGrip, pathOf, topSpeedKmh, understeerChange,
   type CornerNumber, type CornerSetup, type PlanePose,
 } from '../../../drive-layout/corner.ts';
 import { newDrivelineFrame, type DrivelineFrame } from '../../../drive-layout/driveline-frame.ts';
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
-import { FLOW_CLUTCHES, shaftScales } from '../../../drive-layout/flow-rig.ts';
+import { shaftScales } from '../../../drive-layout/flow-rig.ts';
 import { carChannel, K2_STRIDE, k2Duration, type K2Record } from '../../../drive-layout/k2-record.ts';
 import type { LaunchLane } from '../../../drive-layout/launch-bound.ts';
 import { launchCarOf } from '../../../drive-layout/launch-car.ts';
 import type { OverlayFrame } from '../../../drive-layout/overlay-frame.ts';
+import type { DiffDevice } from '../../../drivetrain/diff-rig.ts';
 import { oneAxleDrive, twoAxleDrive } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { drawCalls } from '../../../scene/car/detail.ts';
@@ -39,9 +40,9 @@ import { k2Key, k2Runs } from '../k2-runner.ts';
 import { laneColours } from '../race-view.ts';
 import { num, pct, signed } from '../words.ts';
 import { answerOf, answerWord, cornerRace, cornerSteps, turnText, yawOf, yawText, type CornerCompare, type CornerLane, type CornerRace, type CornerStep } from './corner-race.ts';
+import { CIRCLE_HOME, CircleCamera, PHONE } from './circle-camera.ts';
 import { GhostLabels } from './ghost-labels.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
-import { StageRoom } from './stage-room.ts';
 import type { CloseUp } from './stage.ts';
 import { TimeChart, type ChartLine } from './time-chart.ts';
 import '../lanes.css';
@@ -58,12 +59,6 @@ const FIGURES_EVERY = 0.1;
 const GAIN: OverlayGain = { forces: 2.5, yaw: 3 };
 /** The most cars round one circle. */
 const SLOTS = [0, 1, 2] as const;
-/** From behind the car and the outside of the turn, high: the circle runs up the picture past the page's title. */
-const HOME = [0.6, 0.62, 1] as const;
-/** From above the way ahead goes up and to the right by this, rad, for the same reason. */
-const TOP_TURN = 0.5;
-/** What the camera frames, scene units: the car and the ground round it, more of it ahead, where the page's title stands. */
-const ROOM = { home: [[-30, 0, -58], [30, 10, 36]], top: [[-62, 0, -100], [62, 10, 62]], topPhone: [[-40, 0, -70], [40, 10, 46]] } as const;
 /** The shadow falls on the road itself: the pads the other scenes stand it under are away. */
 const GROUND_Y = -0.02;
 /** A ghost is drawn once it has parted from the page's car by this, m, or this, rad: before that it would only fog it. */
@@ -75,12 +70,9 @@ const GHOST_TRAIL_M = 0.16;
 /** The chart ends a line here, degrees: a spin goes on far past it and would flatten the others. */
 const CHART_DEG = 8;
 const DEG = 180 / Math.PI;
-const UP = new THREE.Vector3(0, 1, 0);
 /** A ghost's name hangs over its nose, m from the middle of its wheelbase: the page's car has its own labels aft. */
 const NAME_AHEAD_M = 2.4;
 const KMH = 3.6;
-/** The shell's own width of a phone, px (base.css). */
-const PHONE = 860;
 
 const NUMBERS = Object.keys(CORNER_RANGES) as CornerNumber[];
 const LABELS: Record<CornerNumber, () => string> = {
@@ -118,13 +110,16 @@ interface Going {
 
 export class CornerScene implements LayoutScene {
   readonly id = 'corner' as const;
-  /** The car is framed beside the card of the steps while it is open. */
-  readonly demo = true;
+  /** The car is framed beside the card of the steps while it is open: not while the card is on the screen, it is still there as it closes. */
+  get demo(): boolean {
+    return this.step !== null;
+  }
+
   private host!: SceneHost;
   private action!: ActionColumn;
   private chart!: TimeChart;
   private labels!: GhostLabels;
-  private readonly room = new StageRoom();
+  private readonly view = new CircleCamera();
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly pose = newDrivelineFrame();
   private corner: CornerSetup = CORNER_STOCK;
@@ -141,9 +136,6 @@ export class CornerScene implements LayoutScene {
   private clock = 0;
   private playing = false;
   private present = false;
-  private top = false;
-  /** How far the camera is turned from the car's own heading now, rad. */
-  private turned = 0;
   private asked = 0;
   private askTimer: ReturnType<typeof setTimeout> | undefined;
   private since = 0;
@@ -154,8 +146,6 @@ export class CornerScene implements LayoutScene {
   private colours: Record<LaunchLane, string> | null = null;
   private cg: Vec3 = [0, 0, 0];
   private readonly spot = new THREE.Vector3();
-  /** What the camera frames the scene about, before it turns with the circle. */
-  private readonly centre = new THREE.Vector3();
   private readonly grips = [newAxleGrip(), newAxleGrip()] as const;
 
   dash(): string {
@@ -201,7 +191,7 @@ export class CornerScene implements LayoutScene {
     this.labels = new GhostLabels(host);
     this.action = new ActionColumn(host.el('dlp-corner-action'), { primary: () => this.start(true) });
     host.el('dlp-corner-pause').addEventListener('click', () => this.pause());
-    host.el('dlp-corner-top').addEventListener('click', () => this.lookFrom(!this.top));
+    host.el('dlp-corner-top').addEventListener('click', () => this.lookFrom(!this.view.top));
     onSegment(host.el('dlp-corner-compare'), (value) => {
       this.compare = value as CornerCompare;
       this.kept = null;
@@ -235,14 +225,13 @@ export class CornerScene implements LayoutScene {
     this.colours ??= laneColours(host.el('dlp-corner-chart'));
     ctx.stage.setGround({ y: GROUND_Y });
     this.enlarge(GAIN);
-    this.top = false;
     this.lookFrom(false);
     this.ask(0);
     ctx.demos.offer([this.demonstration()]);
   }
 
   closeUp(): CloseUp {
-    return { home: HOME };
+    return { home: CIRCLE_HOME };
   }
 
   leave(): void {
@@ -255,7 +244,7 @@ export class CornerScene implements LayoutScene {
     ctx.time.clock(null);
     ctx.status.card('dlp-corner').show(false);
     this.clear();
-    this.room.frame(ctx.stage, null);
+    this.view.leave(ctx.stage);
     this.enlarge(null);
     stage.setRoad(null);
     stage.model.setBodyPose(0, 0, [0, 0, 0]);
@@ -350,7 +339,7 @@ export class CornerScene implements LayoutScene {
     const scales = both ? fourShaftScales(twoAxleDrive(host.records)) : shaftScales(oneAxleDrive(host.records));
     const { wheelPowerW } = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, factorySetup(car));
     const base = {
-      car, tyre: tyreFor(car).set, surfaceMu: 1, ground: 'dry', shafts: host.stage.overlays.labels.map((l) => l.id), clutches: both ? FOUR_CLUTCHES : FLOW_CLUTCHES, stiffness: scales.stiffness, fullW: wheelPowerW,
+      car, tyre: tyreFor(car).set, surfaceMu: 1, ground: 'dry', shafts: host.stage.overlays.labels.map((l) => l.id), clutches: host.stage.clutches, stiffness: scales.stiffness, fullW: wheelPowerW,
     } as const;
     this.clear();
     this.runs = [...records];
@@ -430,34 +419,8 @@ export class CornerScene implements LayoutScene {
   }
 
   private lookFrom(top: boolean): void {
-    const { stage } = this.host.ctx;
-    this.top = top;
-    const [from, to] = ROOM[!top ? 'home' : window.innerWidth <= PHONE ? 'topPhone' : 'top'];
-    this.room.frame(stage, new THREE.Box3(new THREE.Vector3(...from), new THREE.Vector3(...to)));
-    // At once: on the way there the camera would not keep to the circle.
-    stage.setCameraPreset(top ? 'top' : 'home', { durationS: 0 });
-    this.turned = 0;
-    this.centre.copy(stage.controls.target);
+    this.view.lookFrom(this.host.ctx.stage, top, this.step !== null);
     this.host.el('dlp-corner-top').setAttribute('aria-pressed', String(top));
-  }
-
-  /**
-   * The camera goes round the circle beside the car and does not turn with its body: a car that runs wide or swings its
-   * tail is seen to do so. The model stands still at the scene's origin, so it is the camera that turns about it, and the
-   * visitor's own view with it.
-   */
-  private goRound(at: PlanePose): void {
-    const course = Math.atan2(at.x, this.going[0]!.place.radiusM - at.y);
-    const want = course - at.yaw + (this.top ? TOP_TURN : 0);
-    const by = Math.atan2(Math.sin(want - this.turned), Math.cos(want - this.turned));
-    const { camera, controls } = this.host.ctx.stage;
-    // Where the target stands with the turn: a new size of the stage puts it back to where the frame began.
-    this.spot.copy(this.centre).applyAxisAngle(UP, this.turned + by);
-    if (Math.abs(by) < 1e-5 && this.spot.distanceToSquared(controls.target) < 1e-6) return;
-    this.turned += by;
-    camera.position.sub(controls.target).applyAxisAngle(UP, by).add(this.spot);
-    controls.target.copy(this.spot);
-    camera.lookAt(controls.target);
   }
 
   private start(play: boolean): void {
@@ -528,7 +491,7 @@ export class CornerScene implements LayoutScene {
     host.stage.draw(this.pose);
     model.steerWheels(own.pose.steer);
     ground.place(own.at.x, own.at.y, own.at.yaw);
-    this.goRound(own.at);
+    this.view.goRound(host.ctx.stage, own.at, own.place.radiusM);
     this.places.forEach((out, k) => this.placeGhost(out, going[k + 1]!, own.at));
     ghosts.update(this.places);
     this.since += dt;
@@ -552,7 +515,8 @@ export class CornerScene implements LayoutScene {
     const { setup, records } = this.host;
     const { four } = setup;
     if (four) {
-      out.devices = [four.frontDevice, four.rearDevice];
+      const drawn = (d: typeof four.rearDevice): DiffDevice | null => (d === 'twin-clutch' ? null : d);
+      out.devices = [drawn(four.frontDevice), drawn(four.rearDevice)];
       out.mode = four.centre;
       out.locked = this.going[0]!.lane.request.lockCentre === true;
     } else out.devices = records.driveline.driven === 'front' ? [setup.device, null] : [null, setup.device];
@@ -626,6 +590,7 @@ export class CornerScene implements LayoutScene {
       [
         turnText(corner),
         ...(runs?.some((r) => !r.steady) ? [t('Риска замість числа: на цьому колі авто не пішло рівно з такою швидкістю, тож газ порівняти ні з чим.')] : []),
+        ...((host.records.car.body.inertia?.source ?? 'estimate') === 'estimate' ? [t('Моменти інерції оцінено з маси, бази й колії за середніми відношеннями авто, які виміряла NHTSA. Де саме стоїть двигун, ця оцінка не знає, тож тут не видно, що важке посередині легше повернути.')] : []),
         ...(LAYOUT_CARS[host.records.car.id]!.standInChassis ? [t('Своєї підвіски цього авто на сайті ще немає, тут типова.')] : []),
       ].join(' '),
     );
@@ -682,8 +647,8 @@ export class CornerScene implements LayoutScene {
         this.compare = step.compare;
         this.host.sceneSet();
         this.ask(0);
-        // The card takes a part of the stage: the car is framed beside it.
-        if (opening) this.host.ctx.panels.relayout();
+        // The card takes a part of the stage: the car is framed beside it. On a phone it is as tall as its step's words.
+        if (opening || window.innerWidth <= PHONE) this.reframe();
       },
       close: () => {
         this.step = null;
@@ -696,9 +661,15 @@ export class CornerScene implements LayoutScene {
           this.host.sceneSet();
           this.ask(0);
         }
-        this.host.ctx.panels.relayout();
+        this.reframe();
       },
     };
+  }
+
+  /** The steps' card opened or closed: another part of the stage is free, and the camera stands for it. */
+  private reframe(): void {
+    this.host.ctx.panels.relayout();
+    this.lookFrom(this.view.top);
   }
 
   private closeSteps(): void {
@@ -712,6 +683,9 @@ export class CornerScene implements LayoutScene {
 
   private follow(): void {
     const { demos } = this.host.ctx;
-    if (this.step && demos.current?.id === 'corner') demos.follow(demos.current.step);
+    if (!this.step || demos.current?.id !== 'corner') return;
+    demos.follow(demos.current.step);
+    // The step's words came with the runs, and the sheet of a phone grew with them.
+    if (window.innerWidth <= PHONE) this.reframe();
   }
 }

@@ -21,7 +21,7 @@
 
 import type { Chassis } from './chassis.ts';
 import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
-import { newWheelSample } from './chassis-axle.ts';
+import { newWheelSample } from './axle-tables.ts';
 import { G, springForce } from './forces.ts';
 import { solveLinear } from './vec.ts';
 import { chassisTyres } from './chassis-tyres.ts';

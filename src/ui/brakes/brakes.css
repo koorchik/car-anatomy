@@ -401,6 +401,20 @@ body.section-brakes {
   list-style: none;
 }
 
+/* Eleven types of tyre are more than one row holds. */
+#brk-tyre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  border: 0;
+  background: none;
+}
+
+#brk-tyre button {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+}
+
 /* A laptop: a lower tool row leaves the car its height, as on the drivetrains' pages. */
 @media (min-width: 861px) and (max-width: 1599px) {
   body.section-brakes .view-tools {
@@ -417,7 +431,7 @@ body.section-brakes {
   }
 }
 
-/* A phone keeps the action and the chart in sight; the pedal and the figures are a swipe away. */
+/* A phone keeps the action, the pedal and the most of the chart in sight; the figures are a swipe away. */
 @media (max-width: 860px) {
   .dash > #brk-action {
     flex-basis: 124px;
@@ -439,12 +453,8 @@ body.section-brakes {
     font-size: 17px;
   }
 
-  .dash > .brk-pedal-col {
-    order: 2;
-  }
-
   .dash > .brk-now {
-    order: 3;
+    order: 2;
     flex: 0 0 auto;
     padding-block: 4px;
   }

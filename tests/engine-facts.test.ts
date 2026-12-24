@@ -121,7 +121,7 @@ describe('balance shafts', () => {
   const built = (id: string) => buildEngine(row(id).spec);
 
   it('stand in the engines whose makers fit them, and only there', () => {
-    expect(ROWS.filter((r) => r.design.balanceShafts > 0).map((r) => r.id).sort()).toEqual(['i2', 'i2/tata-nano', 'i3', 'i3/bmw-i8-15', 'i4d/bmw-320d-n47', 'v2/hd-pan-america-revolution-max']);
+    expect(ROWS.filter((r) => r.design.balanceShafts > 0).map((r) => r.id).sort()).toEqual(['i2', 'i2/tata-nano', 'i3', 'i3/bmw-i8-15', 'i4d/bmw-320d-n47', 'v2/hd-pan-america-revolution-max', 'v6-90/audi-30-tdi-ea897']);
   });
 
   it('take the first order out of the article’s chart', () => {

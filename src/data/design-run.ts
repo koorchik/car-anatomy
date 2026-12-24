@@ -8,7 +8,7 @@
 
 import { synthConfig } from '../audio/synth.ts';
 import { decodeDriveline } from '../drive-layout/designer/codec.ts';
-import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
+import { hasCentreGears, type DrivelineDesign } from '../drive-layout/designer/design.ts';
 import { donorOf, type ElectricDonor, type GearedDonor } from '../drive-layout/designer/donors.ts';
 import { designCar } from '../drive-layout/designer/evaluate.ts';
 import { runProblem } from '../drive-layout/designer/runnable.ts';
@@ -28,7 +28,6 @@ import { electricChassis } from './electric-chassis.ts';
 
 /** Layouts of the donors without a chassis, front and rear: the makers' own, but for the LuAZ, whose front trailing arms no layout of a steered axle has. */
 const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
-  'ford-focus-rs-mk3': ['macpherson', 'multilink'],
   'porsche-911-carrera-4-992': ['macpherson', 'multilink'],
   'luaz-969m': ['double-wishbone', 'trailing-arm'],
 };
@@ -51,7 +50,9 @@ function gearedRun(donor: GearedDonor, d: DrivelineDesign, r: K2Request, stepS?:
   const chassis = buildChassis(catalogueChassis({ ...chassisDesignOf(donor), massKg, frontShare, cgHeightMm: cgHeightM * 1000 }));
   const engine = synthConfig(buildEngine(carEngineSpec(donor.car.engine)!)).sim;
   const protocol: LaunchRun | CircleRun = r.run?.kind === 'circle' ? { ...CIRCLE_RUN, ...r.run } : { ...LAUNCH_RUN, ...(r.run as Partial<LaunchRun> | undefined) };
-  return new K2Run(k2CarOf(drive, chassis, engine), { ...protocol, surfaceMu: r.surfaceMu }, stepS);
+  // The clutch beside the centre gears is shut to pull away and open to turn, as the quick figures have it.
+  const clutch = protocol.kind === 'launch' && d.centreClutchNm > 0 && hasCentreGears(d) ? { centreClutch: 1 } : {};
+  return new K2Run(k2CarOf(drive, chassis, engine), { ...protocol, ...clutch, surfaceMu: r.surfaceMu }, stepS);
 }
 
 function electricRun(donor: ElectricDonor, d: DrivelineDesign, r: K2Request, stepS?: number): ElectricK2Run {
@@ -69,7 +70,7 @@ export function designRunOf(r: K2Request, stepS?: number): K2Run | ElectricK2Run
   const kind = r.run?.kind ?? 'launch';
   if (kind !== 'launch' && kind !== 'circle') throw new Error('design-run: a design runs a launch or a circle');
   const donor = donorOf(d.donor);
-  const problem = runProblem(d, kind, donor.kind === 'motors');
+  const problem = runProblem(kind, donor.kind === 'motors');
   if (problem) throw new Error(`${d.donor}: the design cannot make a ${kind}: ${problem}`);
   return donor.kind === 'motors' ? electricRun(donor, d, r, stepS) : gearedRun(donor, d, r, stepS);
 }

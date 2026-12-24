@@ -297,9 +297,12 @@ describe('the rig and the figures on cars with these devices', () => {
       for (const mode of rig.modes) {
         rig.setMode(mode);
         const { lockToFront, lockToRear, overspeed } = rig.ad.centre;
-        expect([lockToFront, lockToRear, overspeed], mode).toEqual([undefined, undefined, undefined]);
+        // Its own gears with their own lock are no comparison: they keep the values of the record.
+        expect([lockToFront, lockToRear, overspeed], mode).toEqual(mode === 'self-locking' ? [0.3, 0.25, undefined] : [undefined, undefined, undefined]);
       }
     }
+    expect(rigOf(crown).modes).toContain('self-locking');
+    for (const ad of [gearless, partTime('front'), base]) expect(rigOf(ad).modes).not.toContain('self-locking');
     // The Torsen of the comparison is the STI's own comparison Torsen, not one with the crown gears' limits.
     const [a, b] = [rigOf(crown), rigOf(base)];
     for (const rig of [a, b]) rig.setMode('torsen');

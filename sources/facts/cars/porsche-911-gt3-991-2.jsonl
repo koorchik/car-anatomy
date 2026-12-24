@@ -1,0 +1,4 @@
+{"field":"body.trackFrontM","found":1.551,"unit":"m","doc":"press/porsche-911-gt3-991-2-im-supertest-technische-daten-2017","quote":"Spurweite vorn / hinten 1551 / 1555 mm","verdict":"confirms","was":1.551,"read":"2026-12-23","note":"Test of 05/2017, 4562 x 1852 x 1271 mm, wheelbase 2457 mm."}
+{"field":"body.trackRearM","found":1.555,"unit":"m","doc":"press/porsche-911-gt3-991-2-im-supertest-technische-daten-2017","quote":"Spurweite vorn / hinten 1551 / 1555 mm","verdict":"confirms","was":1.555,"read":"2026-12-23","note":"Test of 05/2017, 4562 x 1852 x 1271 mm, wheelbase 2457 mm."}
+{"searched":["body.frontShare"],"read":"2026-12-23","note":"The CVS has 38/62 only for the 991.1 GT3 of model year 2014. The axle weights of the sport auto Supertest are not in the page as served."}
+{"searched":["body.cgHeightM"],"read":"2026-12-23","note":"No measurement found."}

@@ -12,6 +12,7 @@
 // transverse layout, not checked for the G16E. The side profile is an estimate from the silhouette.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 
 export const CAR: CarRecord = {
   id: 'toyota-gr-yaris',
@@ -24,7 +25,7 @@ export const CAR: CarRecord = {
   massKg: 1280,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.6, cgHeightM: null, wheelbaseM: 2.56, trackFrontM: 1.536, trackRearM: 1.572, inertia: null, seat: null },
+  body: { frontShare: 0.6, cgHeightM: CG_CLASS_M.passenger, cgKnown: { method: 'class' }, wheelbaseM: 2.56, trackFrontM: 1.536, trackRearM: 1.572, inertia: null, seat: null },
   tyre: { size: '225/40 R18', id: 'street' },
   roadLoad: null,
   aero: { cd: 0.352, areaM2: 2.25 },

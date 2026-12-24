@@ -4,7 +4,7 @@
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
-import { paramRange } from './constraints.ts';
+import { offeredRange } from './module-fit.ts';
 import type { GearboxControl } from './controls.ts';
 import type { GearboxDesign } from './design.ts';
 import { editGearboxDesign } from './edit.ts';
@@ -106,7 +106,7 @@ export function compareGearboxMetrics(before: GearboxMetric[], after: GearboxMet
 export function controlTries(d: GearboxDesign, c: GearboxControl, share = 0.1): Array<{ patch: Partial<GearboxDesign>; label: string }> {
   if (c.kind === 'choice') return c.options(d).filter(([value]) => value !== c.get(d)).map(([value, label]) => ({ patch: c.patch(d, value), label }));
   const value = d[c.key];
-  const range = paramRange(d, c.key);
+  const range = offeredRange(d, c.key);
   const whole = c.step ?? 0;
   const step = whole ? Math.max(whole, Math.round(((range.max - range.min) * share) / whole) * whole) : (range.max - range.min) * share;
   const out: Array<{ patch: Partial<GearboxDesign>; label: string }> = [];

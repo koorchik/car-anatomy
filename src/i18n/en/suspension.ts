@@ -169,6 +169,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Обертається на підшипнику в кулаці. До її фланця кріпляться гальмівний диск і колесо, а всередину заходить шліцьований хвостовик ШРУСа.':
     'Turns on a bearing in the knuckle. The brake rotor and the wheel bolt to its flange, and the splined stub of the CV joint goes into it.',
   'Гальмівний диск': 'Brake rotor',
+  'Гальма: звідки береться ця частка й котра вісь блокується першою': 'Brakes: where this share comes from and which axle locks first',
+  'Гальма: коли під лівими й правими колесами різний ґрунт': 'Brakes: when the left and right wheels stand on different ground',
   'Обертається разом із колесом. Колодки супорта стискають його, і тертя перетворює рух на тепло. Канали між двома половинами диска продувають його повітрям.':
     'Turns with the wheel. The caliper’s pads clamp it, and friction turns motion into heat. Vanes between its two halves pump air through it.',
   'Супорт': 'Brake caliper',
@@ -394,6 +396,16 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Цифри — для власної геометрії сторінки (у Макферсона виміряної JTEKT, в інших типової) у проєктному положенні; у скручуваної балки й мостів розвал на стиску рахується для обох коліс разом, а значок показує вісь ззаду.':
     'The numbers are for the page’s own geometry (the strut’s measured by JTEKT, the others’ typical) at the design position; on the twist beam and the axles the camber in bump is for both wheels together, and the glyph shows the axle from behind.',
   'Попередня або наступна підвіска': 'Previous or next suspension',
+  'Тип {n} з {of} · усього підвісок {all}': 'Type {n} of {of} · {all} suspensions in all',
+  'Приклади': 'Examples',
+  'Макферсон': 'MacPherson',
+  'Подвійні важелі': 'Double wishbones',
+  'Багаторичажна': 'Multilink',
+  'Поздовжні': 'Trailing',
+  'Косі': 'Semi-trailing',
+  'Балка': 'Twist beam',
+  'Суцільний міст': 'Live axle',
+  'Де Діон': 'De Dion',
   'інша підвіска': 'another suspension',
   'Про підвіску': 'About the suspension',
   'Попередня підвіска': 'Previous suspension',

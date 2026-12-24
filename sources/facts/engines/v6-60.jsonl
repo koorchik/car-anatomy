@@ -1,0 +1,4 @@
+{"searched":["design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"A check value for the scan tool, not the full travel of the phaser; the site has 50.","near":["nissan/nissan-350z-2004-5-shop-manual"]}
+{"field":["design.bore","design.stroke"],"found":[95.5,81.4],"unit":"mm","doc":"catalogues/2003-2006-nissan-350z-z33-encycarpedia-com","also":["forums/specifications-of-nissan-350z-rx8-car-parts-2005"],"quote":"95.5 x 81.4 mm","verdict":"weak","was":[95.5,81.4],"read":"2026-12-23"}
+{"field":"design.compression","found":10.3,"unit":":1","doc":"catalogues/2003-2006-nissan-350z-z33-encycarpedia-com","also":["forums/specifications-of-nissan-350z-rx8-car-parts-2005"],"verdict":"weak","was":10.3,"read":"2026-12-23"}
+{"field":"design.rpmLimit","found":6600,"unit":"rpm","doc":"forums/specifications-of-nissan-350z-rx8-car-parts-2005","quote":"Maximum Engine Speed 6,600 RPM","verdict":"weak","was":6600,"read":"2026-12-23"}

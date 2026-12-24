@@ -16,6 +16,7 @@
 // behind the front corners of the nose, the 718's layout as its photographs show it.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-718-cayman-gt4',
@@ -28,7 +29,7 @@ export const CAR: CarRecord = {
   massKg: 1450,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.43, cgHeightM: null, wheelbaseM: 2.484, trackFrontM: 1.538, trackRearM: 1.534, inertia: null, seat: null },
+  body: { frontShare: 0.43, cgHeightM: CG_CLASS_M.sports, cgKnown: { method: 'class' }, wheelbaseM: 2.484, trackFrontM: 1.538, trackRearM: 1.534, inertia: null, seat: null },
   tyre: { size: '245/35 ZR20', sizeRear: '295/30 ZR20', id: 'street' },
   roadLoad: null,
   aero: { cd: 0.34, areaM2: 2 },

@@ -23,7 +23,7 @@ export const layoutLine = (car: CarRecord): string => [DRIVE[car.drive](), LAYOU
 
 /** The drive, where the engine stands and the mass, from the record, joined by middle dots. */
 export function summaryLine(car: CarRecord): string {
-  return [layoutLine(car), t('{value} кг', { value: car.massKg.toLocaleString(numberLocale) })].join(' · ');
+  return [layoutLine(car), t('{value} кг', { value: Math.round(car.massKg).toLocaleString(numberLocale) })].join(' · ');
 }
 
 /** The card of the system in focus, over the stage on the right (a sheet at the bottom on a phone). */
@@ -41,5 +41,6 @@ export const focusCardHtml = (): string => `<section class="car-focus" id="car-f
   </section>`;
 
 export const panelHtml = (): string => `<div class="panel-scroll car-panel" id="car-panel" tabindex="0">
+    <div class="car-build" id="car-build" hidden></div>
     <div id="car-article"></div>
   </div>`;

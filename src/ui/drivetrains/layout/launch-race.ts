@@ -73,6 +73,7 @@ export function gapsText(race: Race, runs: RaceRuns): string {
     const who = withDrive(lane, race.own);
     const d = shortOf100(race) ? wayDeltaS(runs, i) : runs.deltaS[i]!;
     if (runs.runs[i]!.overturned) return t('{who} перекидається', { who });
+    if (runs.runs[i]!.spun) return t('{who} авто розвертає', { who });
     // Without a difference one of the two did not get there within the run, and which one is the whole point.
     if (d === null) return runs.runs[i]!.to100KmhS === null ? t('{who} за час заїзду не доходить', { who }) : t('{who} доходить, а свій за час заїзду ні', { who });
     if (Math.abs(d) < TIE_S) return t('{who} так само', { who });
@@ -197,7 +198,7 @@ const OWNER: LaunchStep = {
   id: 'owner',
   surface: 'dry',
   words: (race, runs) => ({
-    title: t('Авто власника: 718 Cayman GT4 з PDK'),
+    title: t('Той самий GT4, якби тягнули інші колеса'),
     text: runs
       ? t('Модель: Porsche такого GT4 не робила. Маса, двигун і PDK ті самі, розгін до сотні проти заднього: {gaps}. Справжній повний був би важчий і виграв би менше.', { gaps: gapsText(race, runs) })
       : working(),

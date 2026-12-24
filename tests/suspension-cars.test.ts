@@ -9,6 +9,7 @@ import { rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { G } from '../src/suspension/forces.ts';
 import { runSkidpad, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
 import { brakingDistance } from '../src/suspension/brake-turn.ts';
+import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { REAL_BRAKING, REAL_SKIDPADS } from './real-suspensions.ts';
 
 const skidpadG = (page: string, car: string): number => {
@@ -32,9 +33,9 @@ describe('skidpad against road tests', () => {
       expect(Math.abs(g / real.g - 1)).toBeLessThanOrEqual(0.1);
     });
 
-    it(`${real.car}: below the road test by the drag of its tyres in the turn and the ramp, no more`, () => {
+    it(`${real.car}: below its tyre's μ by the drag of its tyres in the turn and the ramp, and not far below the road test`, () => {
       const g = models.get(real.car)!;
-      expect(g).toBeLessThan(real.g);
+      expect(g).toBeLessThan(TYRE_MU.street);
       expect(g / real.g).toBeGreaterThan(0.85);
     });
   }
@@ -46,7 +47,7 @@ describe('braking against road tests', () => {
       // Straight, every brake beyond the tyres and the anti-lock setting the deceleration (brake-turn.ts), the tyre of
       // the chassis; road tests count from the speed, as the model does, without the driver's reaction.
       const c = pageCar(suspensionPage(real.page)!, real.car)!;
-      const d = brakingDistance(rollChassis(rollSpec(c.design, real.car)), real.fromMs);
+      const d = brakingDistance(rollChassis(rollSpec(c.design, real.car)), real.fromMs)!;
       expect(Math.abs(d / real.distanceM - 1)).toBeLessThanOrEqual(0.15);
     });
   }

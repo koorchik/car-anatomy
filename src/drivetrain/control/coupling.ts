@@ -11,6 +11,14 @@
 // from the throttle as well, and the larger of the two targets wins. The figures of a real coupling (its curve of
 // clamp over slip, its lag) are not published for any car of the site; they are the car's data, estimates there.
 //
+// In a turn the front axle has further to go than the rear one, 1/cos δ times as far at the steering angle δ, and its
+// shaft runs ahead without a wheel slipping. The control knows the angle, as the car's own units do off the steering
+// column, and takes that lead out of the slip it reads (couplingSlip). While the car is parked, turned wheels at a walking
+// pace under a light pedal (parkingShare), the pedal asks for no more than PARKING_CLAMP either: with the plates shut the
+// axles would wind up against the tyres. VW's self-study programmes 206 and 333 on the Haldex couplings give parking a low
+// contact pressure and "no strain on clutch when parking and manoeuvring vehicle"; how the units tell it is published
+// nowhere, so the thresholds are estimates.
+//
 // Two rules a car's data may add (stage V2a). `openOnBrake`: the coupling lets go while the brakes are on, so the axles
 // turn freely of each other and the brakes' own control has each wheel to itself (VW's self-study programme 206 on the
 // first Haldex generation gives "braking: open" among the clutch's states). `taper`: the clamp fades with road speed.
@@ -34,6 +42,14 @@ import type { DecoupleRule, LetGoRule, SpeedTaper } from '../spec.ts';
 
 /** Slip between the front-driven shaft and the rear propshaft at which a slip-driven coupling reaches full capacity, rad/s [estimate]. */
 export const COUPLING_FULL_SLIP = 5;
+/** What of its capacity a coupling clamped from the throttle holds while the car is parked [estimate: "low contact pressure" in SSP 206]. */
+export const PARKING_CLAMP = 0.05;
+/** The car is being parked up to the first figure of each pair and not at all from the second [estimates]: road speed, m/s, and
+ *  pedal, whose first one is the pedal below which a decoupled axle is let go (DECOUPLE_ESTIMATE). */
+const PARKING_SPEED = [3, 6] as const;
+const PARKING_PEDAL = [0.25, 0.4] as const;
+/** Lead of the front axle at which the wheels count as turned, all the way: 14° at the road wheels [estimate]. */
+const PARKING_LEAD = 0.03;
 /** The brakes count as on above this share of the pedal, as the brake light's switch reads them [estimate]. */
 export const BRAKE_ON = 0.02;
 /** Opened by the brakes, a coupling with less than this share of its capacity left holds nothing: the piston is back [estimate]. */
@@ -69,10 +85,36 @@ export interface CouplingIds {
 export const DECOUPLE_PHASES = ['joined', 'opening', 'apart', 'syncing'] as const;
 export type DecouplePhase = (typeof DECOUPLE_PHASES)[number];
 
+/** What somebody keeps the cut axle at, whatever the rule would do; null leaves it to the rule. */
+export type AxleHold = 'apart' | 'joined' | null;
+
 /** The share of the clamp a taper leaves at road speed v, m/s. */
 export function taperShare(t: SpeedTaper, v: number): number {
   const x = (Math.abs(v) - t.fromMs) / (t.toMs - t.fromMs);
   return 1 + (t.share - 1) * Math.min(1, Math.max(0, x));
+}
+
+/** How much further than the rear axle the front one has to go with its wheels at this angle, rad, as a share. */
+export const steerLead = (steerRad: number): number => 1 / Math.cos(steerRad) - 1;
+
+const falling = (x: number, [from, to]: readonly [number, number]): number => Math.min(1, Math.max(0, (to - x) / (to - from)));
+
+/** How far the car is being parked, 0–1: walking pace (m/s), light pedal, wheels turned (steerLead). */
+export const parkingShare = (speed: number, throttle: number, lead: number): number =>
+  falling(Math.abs(speed), PARKING_SPEED) * falling(throttle, PARKING_PEDAL) * Math.min(1, lead / PARKING_LEAD);
+
+/** The slip between the shafts, front less rear, rad/s, without the part the turn itself makes at the rear shaft's speed. */
+export function couplingSlip(slip: number, rear: number, lead: number): number {
+  const turn = lead * rear;
+  return slip * turn <= 0 ? slip : Math.sign(slip) * Math.max(0, Math.abs(slip) - Math.abs(turn));
+}
+
+/** What a coupling's control asks for, N·m: at this slip (couplingSlip, rad/s), throttle (0–1) and share of parking (parkingShare). */
+export function couplingTarget({ maxNm, control }: Pick<CouplingDef, 'maxNm' | 'control'>, slip: number, throttle: number, parking = 0): number {
+  const fromSlip = maxNm * Math.min(1, Math.abs(slip) / COUPLING_FULL_SLIP);
+  if (control !== 'predictive') return fromSlip;
+  const pedal = Math.min(1, Math.max(0, throttle));
+  return Math.max(fromSlip, maxNm * (pedal - parking * Math.max(0, pedal - PARKING_CLAMP)));
 }
 
 export class CouplingControl {
@@ -87,6 +129,8 @@ export class CouplingControl {
   /** The cut halfshaft, on an axle that has one: element indices, the dog's two halves, the side the axle is on. */
   private readonly cut: { dog: number; drag: number; inner: number; outer: number; hung: 1 | -1; ratio: number } | null = null;
   phase: DecouplePhase = 'joined';
+  /** A visitor's hand on the dog (AwdRig.setAxleHold). A command of a rig that is never handed over, so no snapshot has it. */
+  hold: AxleHold = null;
   /** How long nobody has needed the axle, s. */
   private quietS = 0;
   /** How far the shaft lagged its wheels on the last step, rad/s: a change of its sign is the dog's halves passing each other. */
@@ -127,19 +171,14 @@ export class CouplingControl {
     return this.phase === 'apart' || this.phase === 'syncing';
   }
 
-  /** What the control asks for at this slip (rad/s) and throttle (0–1), N·m. */
-  target(slip: number, throttle: number): number {
-    const fromSlip = this.def.maxNm * Math.min(1, Math.abs(slip) / COUPLING_FULL_SLIP);
-    const ahead = this.def.control === 'predictive' ? this.def.maxNm * Math.min(1, Math.max(0, throttle)) : 0;
-    return Math.max(fromSlip, ahead);
-  }
-
   /**
    * Moves the capacity toward the target over a step of h seconds and writes it as the coupling's command. `brake` is
-   * the brake pedal, 0–1, and `speed` the road speed, m/s: only a coupling with openOnBrake or a taper reads them.
+   * the brake pedal, 0–1, which only a coupling with openOnBrake reads, `speed` the road speed, m/s, and `steerRad` the
+   * front wheels' angle, 0 for a car that only goes straight.
    */
-  step(solver: DrivetrainSolver, h: number, throttle = 0, brake = 0, speed = 0): void {
-    let slip = solver.memberSpeed(this.front) - solver.memberSpeed(this.rear);
+  step(solver: DrivetrainSolver, h: number, throttle = 0, brake = 0, speed = 0, steerRad = 0): void {
+    let rear = solver.memberSpeed(this.rear);
+    let slip = solver.memberSpeed(this.front) - rear;
     const { taper, openOnBrake, maxNm, lagS } = this.def;
     const open = openOnBrake === true && brake > BRAKE_ON;
     const { cut } = this;
@@ -148,8 +187,11 @@ export class CouplingControl {
       // How far the shaft behind the coupling lags its own wheels, at the shaft: with the dog in, nothing.
       behind = (-cut.ratio * (solver.memberSpeed(cut.inner) - solver.memberSpeed(cut.outer))) / 2;
       slip -= cut.hung * behind;
+      if (cut.hung === 1) rear += behind;
     }
-    let target = open ? 0 : this.target(slip, throttle);
+    const lead = steerLead(steerRad);
+    slip = couplingSlip(slip, rear, lead);
+    let target = open ? 0 : couplingTarget(this.def, slip, throttle, parkingShare(speed, throttle, lead));
     if (taper) target *= taperShare(taper, speed);
     if (cut) {
       target = this.decouple(solver, h, slip, behind, throttle, open, target);
@@ -189,10 +231,11 @@ export class CouplingControl {
     const { cut, front, rear } = this;
     const { hung } = cut!;
     const driven = solver.memberSpeed(hung === 1 ? front : rear);
-    const wanted = !open && this.wanted(rule, slip, driven, throttle);
+    const { hold } = this;
+    const wanted = hold ? hold === 'joined' : !open && this.wanted(rule, slip, driven, throttle);
     if (this.phase === 'joined') {
       this.quietS = wanted ? 0 : this.quietS + h;
-      if (this.quietS < rule.holdS) return target;
+      if (this.quietS < rule.holdS && hold !== 'apart') return target;
       this.phase = 'opening';
       return 0;
     }

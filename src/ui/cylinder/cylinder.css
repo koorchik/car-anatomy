@@ -1,0 +1,335 @@
+/* Inside the cylinder (#/cylinder): the page's dash with its two charts, and its panel. The page's chunk loads it. Only
+ * tokens here: tests/ui-tokens.test.ts allows this file no literal colour or radius. */
+
+.cyl-dash {
+  display: flex;
+  height: 100%;
+}
+
+.cyl-dash > .action-col,
+.cyl-col {
+  padding: var(--s-3);
+  min-width: 0;
+}
+
+.cyl-dash > .action-col {
+  flex: 0 0 236px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  border-right: 1px solid var(--rule);
+}
+
+.cyl-now {
+  margin: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+
+.cyl-now dt {
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--bone-dim);
+}
+
+.cyl-now dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.cyl-plots {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.cyl-charts {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  gap: var(--s-5);
+}
+
+.cyl-chart {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cyl-chart-angle {
+  flex-grow: 1.35;
+}
+
+.cyl-chart canvas {
+  display: block;
+}
+
+.cyl-chart-angle canvas {
+  cursor: ew-resize;
+}
+
+.cyl-result {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+/* The phone's own: the second spark control and the switch between the charts. */
+.cyl-tabs,
+.cyl-spark-col {
+  display: none;
+}
+
+.cyl-panel h3 {
+  margin: var(--s-5) 0 var(--s-2);
+  font-size: 15px;
+}
+
+.cyl-panel ul {
+  margin: 0 0 var(--s-3);
+  padding-left: 18px;
+}
+
+.cyl-hint {
+  margin: var(--s-3) 0;
+  font-size: 13.5px;
+  color: var(--bone-dim);
+}
+
+.cyl-control {
+  margin-bottom: var(--s-4);
+}
+
+.cyl-control-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-2);
+  font-size: 16px;
+}
+
+.cyl-control-head output {
+  font-weight: 500;
+}
+
+.cyl-control-track {
+  position: relative;
+  padding-top: var(--s-2);
+}
+
+.cyl-control-track input {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--ignition);
+}
+
+.cyl-control select {
+  width: 100%;
+  margin-top: var(--s-1);
+  min-height: 34px;
+  padding: 0 var(--s-2);
+  font: inherit;
+  color: var(--bone);
+  background: var(--petrol-deep);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+}
+
+/* The best spark, or the factory's own value: a tick over the track that points at it. */
+.cyl-control-mark {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 0;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top: 8px solid var(--intake);
+  border-bottom: 0;
+  pointer-events: none;
+}
+
+/* The sparks that knock: a red line over that end of the track. */
+.cyl-control-loud {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: 3px;
+  background: var(--bad);
+  pointer-events: none;
+}
+
+.cyl-control-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+.cyl-control-note {
+  margin: var(--s-1) 0 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+.cyl-control-best {
+  margin-top: var(--s-2);
+}
+
+.cyl-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* A step's figures with 'Hear the knock' beside them. */
+.cyl-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.cyl-extra .btn {
+  flex: none;
+}
+
+.cyl-found {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.cyl-found:empty {
+  display: none;
+}
+
+.cyl-result-bad {
+  color: var(--bad);
+}
+
+.cyl-legend i {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-1);
+}
+
+.cyl-legend-marks {
+  position: relative;
+  height: 20px;
+  font-size: 12.5px;
+  color: var(--bone-dim);
+}
+
+.cyl-legend-marks span {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.cyl-legend-marks span:last-child {
+  transform: translateX(-80%);
+}
+
+/* The step's card takes the room beside the cylinder, which is narrower than an engine: its figures stand in sight. */
+@media (min-width: 861px) {
+  .cylinder-mode .demo-card {
+    width: clamp(min(360px, calc(100vw - var(--panel-w) - 36px)), 32vw, 460px);
+  }
+
+  .cylinder-mode .demo-card-text {
+    margin-bottom: var(--s-1);
+  }
+
+  .cylinder-mode .demo-card-foot {
+    padding-top: var(--s-1);
+  }
+}
+
+@media (max-width: 860px) {
+  .cyl-dash {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .cyl-dash > .action-col {
+    order: 0;
+    flex: 0 0 148px;
+    padding: var(--s-2);
+    gap: var(--s-2);
+  }
+
+  /* The angle and the pressure are what one looks for beside the picture; the rest is in the panel. */
+  .cyl-now > div:nth-child(n + 3) {
+    display: none;
+  }
+
+  .cyl-now dd {
+    font-size: 14px;
+  }
+
+  .cyl-col {
+    padding: var(--s-2);
+  }
+
+  /* The chart with its dot stands beside the action column, the edge of the spark behind it. Scrolled to the end, the
+   * chart and the spark that changes it fill the width together. */
+  .cyl-plots {
+    flex: 0 0 calc(100vw - 172px);
+    max-width: 420px;
+  }
+
+  .cyl-spark-col {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    flex: 1 0 172px;
+    border-left: 1px solid var(--rule);
+  }
+
+  .cyl-spark-col .cyl-control {
+    margin-bottom: var(--s-3);
+  }
+
+  .cyl-spark-col .cyl-control-note {
+    display: none;
+  }
+
+  .cyl-control-head {
+    font-size: 14px;
+  }
+
+  .cyl-control-best {
+    width: 100%;
+    height: auto;
+    padding: var(--s-1);
+    font-size: 13px;
+    white-space: normal;
+  }
+
+  .cyl-tabs {
+    display: flex;
+    align-self: flex-start;
+  }
+
+  .cyl-result {
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+}
+
+/* The chamber close by stands behind the keys' hint and the end of the page's subtitle, which the fuel and the mixture
+   have made long: bright stems and the cut metal would swallow their thin letters. */
+.cylinder-mode .hint,
+.cylinder-mode .title-sub {
+  text-shadow: 0 0 3px var(--petrol-deep), 0 0 3px var(--petrol-deep), 0 0 6px var(--petrol-deep);
+}
+
+.cylinder-mode .title-sub {
+  color: var(--bone);
+}

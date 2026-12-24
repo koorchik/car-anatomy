@@ -1,9 +1,9 @@
-// The cars a design of the drivetrain designer may start from: those of the section's own pages, each with a driveline
-// and a gearbox or motors. What the designer reads of a donor is gathered here once, so the rest of it takes no data.
+// The cars a design of the drivetrain designer may start from: those that stand for a layout on the section's pages, and
+// every other car with a driveline of its own (stage W9), each with a gearbox or motors. What the designer reads of a donor is gathered here once, so the rest of it takes no data.
 // Main thread, scripts and tests, in a chunk with the `presets` dictionary (the engine's torque map).
 
 import { drivelineRecords } from '../../data/driveline-drive.ts';
-import { drivelineById } from '../../data/drivelines.ts';
+import { drivelineById, OWN_DRIVELINES } from '../../data/drivelines.ts';
 import { cgHeightOf, LAYOUT_PAGES } from '../../data/drive-layouts.ts';
 import { electricCarById } from '../../data/electric-cars.ts';
 import { gearboxSpec, type GearboxRecord } from '../../drivetrain/catalogue.ts';
@@ -40,8 +40,8 @@ export interface ElectricDonor extends DonorBase {
 
 export type Donor = GearedDonor | ElectricDonor;
 
-/** The donors in the order of the section's pages. */
-export const DONOR_IDS: readonly string[] = LAYOUT_PAGES.map((p) => p.car);
+/** The donors in the order of the section's pages, then the cars no page stands for: the first one is every old link's fallback. */
+export const DONOR_IDS: readonly string[] = [...new Set([...LAYOUT_PAGES, ...OWN_DRIVELINES].map((x) => x.car))];
 export const DEFAULT_DONOR = DONOR_IDS[0]!;
 
 const known = new Map<string, Donor>();

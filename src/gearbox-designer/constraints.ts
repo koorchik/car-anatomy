@@ -9,7 +9,7 @@ import { helixForCentre } from '../drivetrain/gear-geometry.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { flywheelRadiusMm } from '../vehicle/packaging.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
-import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
+import { DESIGNER_TYRE_IDS } from '../vehicle/vehicle.ts';
 import { dctHelicalFits } from './dct-layout.ts';
 import {
   axleOutside, CLUTCH_KINDS, DAMPER_CHOICES, DEFAULT_GEARBOX_DESIGN, DIFF_CHOICES, DRIVE_CHOICES, FACING_KINDS, GEAR_COUNTS, GEARBOX_TYPES, helixOf,
@@ -95,7 +95,7 @@ function pickedPairRatios(d: GearboxDesign): Array<number | null> {
 const reversePairRatio = (d: GearboxDesign): number => (d.type === 'layshaft' ? d.reverseRatio / mainRatioOf(d) : d.reverseRatio);
 
 /** Coarsest module the reverse leaves room for: two gears that never mesh share the centre distance [tip rule of teeth.ts]. */
-const reverseMaxModule = (d: GearboxDesign): number => {
+export const reverseMaxModule = (d: GearboxDesign): number => {
   if (d.type !== 'layshaft') return Infinity; // a transaxle turns to a compound idler
   const u = reversePairRatio(d);
   return (2 * d.centreMm) / (12 * (1 + Math.max(u, 1 / u)) + 5);
@@ -184,7 +184,7 @@ const floorTo = (v: number, step: number): number => Number((Math.floor(v / step
 const ceilTo = (v: number, step: number): number => Number((Math.ceil(v / step - 1e-9) * step).toFixed(10));
 
 /** Modules between the finest that keeps the big gears within MAX_TEETH and the coarsest that leaves the pinions room. */
-function moduleRange(min: number, max: number): Range {
+export function moduleRange(min: number, max: number): Range {
   const lo = Math.max(MODULE_FLOOR, ceilTo(min, 0.05));
   return { min: lo, max: Math.max(lo, floorTo(max, 0.05)) };
 }
@@ -217,7 +217,7 @@ function cleanPair(v: unknown): PairSetting | null {
 }
 
 /** Whether a pair spans the centre distance with a helix of 0–40°. */
-const spans = (p: PairSetting, centreMm: number, alpha: number): boolean => {
+export const spans = (p: PairSetting, centreMm: number, alpha: number): boolean => {
   const beta = helixForCentre(centreMm, p.module, p.teeth[0], p.teeth[1], alpha, p.shift[0] + p.shift[1]);
   return Number.isFinite(beta) && beta >= 0 && beta <= MAX_HELIX;
 };
@@ -251,6 +251,18 @@ function cleanFinal(v: unknown, kind: 'helical' | 'bevel'): FinalSetting | null 
   return { teeth: [zp, zr], module: m, faceWidth: Math.min(max, Math.max(min, b)), helix: kind === 'bevel' ? 0 : helix, shift: kind === 'bevel' ? shift : 0 };
 }
 
+/** The design with pairs set by hand handed back to the picker, each keeping its ratio as a typed-in one: the gears at these places, or all with the constant mesh. */
+export function dropHandPairs(d: GearboxDesign, which: readonly number[] | 'all'): GearboxDesign {
+  const kept = handRatios(d);
+  const goes = (i: number): boolean => d.pairs[i] !== null && (which === 'all' || which.includes(i));
+  return {
+    ...d,
+    ratios: d.ratios.map((r, i) => (goes(i) ? (kept[i] ?? r) : r)),
+    pairs: d.pairs.map((p, i) => (goes(i) ? null : p)),
+    mainPair: which === 'all' ? null : d.mainPair,
+  };
+}
+
 /** Moves every field inside its limits, given the others. Accepts anything; the result always builds. */
 export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   const raw = (isObject(input) ? input : {}) as Record<string, unknown>;
@@ -269,7 +281,7 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   d.engine = typeof raw.engine === 'string' && engineSource(raw.engine) ? raw.engine : D.engine;
   for (const key of ['massKg', 'frontShare', 'cdA', 'crr'] as const) d[key] = clamp(num(key), FIXED[key]!);
   d.tyreSize = typeof raw.tyreSize === 'string' && validTyreSize(raw.tyreSize) ? raw.tyreSize.trim() : drivenSize(d.car, d.drive);
-  d.tyre = oneOf(raw.tyre, Object.keys(TYRES) as TyreId[], D.tyre);
+  d.tyre = oneOf(raw.tyre, DESIGNER_TYRE_IDS, D.tyre);
 
   // The ladder.
   d.gears = Math.round(clamp(num('gears'), GEAR_COUNTS[d.type]));
