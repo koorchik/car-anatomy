@@ -10,7 +10,7 @@ export const BRAKES_EN: Record<string, string> = {
   'наш розрахунок: частка, ідеальна для 911 GT3 991.2 на 1,25 g. Porsche розподілу не публікує': 'our calculation: the share that is ideal for the 911 GT3 991.2 at 1.25 g. Porsche does not publish the split',
   'розрахунок за поршнями з омологаційної форми FISA, {front} мм спереду й {rear} мм ззаду. Радіуси, на яких тиснуть колодки, взято однаковими':
     'worked out from the pistons in the FISA homologation form, {front} mm front and {rear} mm rear. The radii the pads press at are taken as equal',
-  'оцінка: типові барабани, а підсилювач лише в передньому контурі. Справжніх розмірів ми не знайшли':
+  'розрахунок за розмірами із заводського посібника: барабани 230 мм і циліндри 25 мм на всіх колесах, підсилювач лише в передньому контурі. Наскільки регулятор зменшує тиск ззаду — оцінка':
     'an estimate: typical drums, with a booster in the front circuit only. We did not find the real sizes',
   'оцінка: Tesla публікує розміри дисків, але не поршнів. Гальмування моторами сюди не входить':
     'an estimate: Tesla publishes the sizes of the rotors but not of the pistons. Braking by the motors is not included',
