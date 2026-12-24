@@ -20,11 +20,11 @@
 // under the exhaust's flange and not under the sill. The side profile and where the engine, bay, exhaust, tank and
 // radiator sit are estimates (docs/vehicle-model.md).
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'bmw-m3-e30',
   name: 'BMW M3 (E30)',
   years: '1986-1989',
@@ -70,4 +70,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 235, vmaxLimited: false, vmaxGear: null, zeroTo100S: 6.7 },
   ...statedOf(STATED, 'bmw-m3-e30'),
-};
+});

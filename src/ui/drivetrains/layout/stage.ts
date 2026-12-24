@@ -23,6 +23,7 @@ import { vectoringClutches } from '../../../scene/driveline/vectoring-plan.ts';
 import type { PartDictionary } from '../../../scene/parts-registry.ts';
 import type { Stage } from '../../../scene/stage.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
+import { Millimetres } from '../../../shared/units.ts';
 import { drivingMassKg, type Vec3 } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { gearboxToCar } from '../../../vehicle/gearbox-place.ts';
@@ -75,7 +76,7 @@ export function shaftsOf(plan: CarPlan, fullNm: { half: number; prop: number }, 
 export function clutchesOf(plan: CarPlan, engine: Engine | null, driveline?: Driveline): OverlayClutch[] {
   // A motor drives its axle through gears alone.
   if (!engine || !hasEngine(plan)) return [];
-  const toCar = gearboxToCar(plan.placed, engine, 0);
+  const toCar = gearboxToCar(plan.placed, engine, Millimetres(0));
   const face = toCar([0, 0, 0]);
   const ahead = toCar([0, 0, 1000]);
   const length = Math.hypot(...face.map((v, i) => v - ahead[i]!));

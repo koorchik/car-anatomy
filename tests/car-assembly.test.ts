@@ -11,8 +11,8 @@ import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import { SCENE_PER_MM } from '../src/shared/units.ts';
-import { cgPoint, type Vec3 } from '../src/vehicle/car.ts';
+import { Metres, SCENE_PER_MM } from '../src/shared/units.ts';
+import { carPoint, cgPoint, type Vec3 } from '../src/vehicle/car.ts';
 import { transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { carToEngine, mountMatrix } from '../src/vehicle/mount.ts';
 import { bayOverflow, bodyBox, crankFrontZMm, engineBoxInCar, engineToCar, fitsBay, wheelCentre } from '../src/vehicle/packaging.ts';
@@ -76,7 +76,7 @@ describe('mountMatrix', () => {
   it('turns the engine without mirroring or scaling it, the inverse of carToEngine, and puts its front at crankFront', () => {
     for (const front of MOUNTS) {
       const mount: EngineMount = { axis: front === 'forward' || front === 'rearward' ? 'longitudinal' : 'transverse', front, position: 'front' };
-      const m = new THREE.Matrix4().fromArray(mountMatrix(mount, { crankFront: [0.3, -0.2, 0.45] }, 0.25));
+      const m = new THREE.Matrix4().fromArray(mountMatrix(mount, { crankFront: carPoint(0.3, -0.2, 0.45) }, Metres(0.25)));
       expect(m.determinant(), front).toBeCloseTo(1, 12);
       // A car-frame direction into the engine frame and back through the matrix's turn comes back unchanged.
       const turn = new THREE.Matrix3().setFromMatrix4(m);

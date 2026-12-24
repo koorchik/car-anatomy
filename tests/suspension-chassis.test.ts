@@ -2,7 +2,7 @@
 // lateral part of the suspensions plan's tests and the laws of stage 7's acceptance.
 
 import { describe, expect, it } from 'vitest';
-import { G, KGF_N, RAD_PER_DEG } from '../src/shared/units.ts';
+import { G, KGF_N, Kilograms, KilogramSquareMetres, Metres, RAD_PER_DEG } from '../src/shared/units.ts';
 import { buildChassis, type Chassis } from '../src/suspension/chassis.ts';
 import { type ChassisSim, ROLLOVER_RAD } from '../src/suspension/chassis-sim.ts';
 import { PrescribedSim } from '../src/suspension/prescribed-sim.ts';
@@ -97,7 +97,7 @@ describe('chassis at rest', () => {
       id: 'e30', massKg, frontShare: 0.533, cgHeightM: 0.533, wheelbaseM: 2.57, trackM: [1.402, 1.394],
       front: 'double-wishbone', rear: 'semi-trailing', drive: 'rwd', barsMm: [null, null], unsprungKg: [40, 40], rideHz: [1.2, 1.4],
     });
-    const spec: ChassisSpec = { ...base, body: { ...base.body, inertia: { ixx: 381, iyy: 2011, izz: 2027, source: 'nhtsa' } } };
+    const spec: ChassisSpec = { ...base, body: { ...base.body, inertia: { ixx: KilogramSquareMetres(381), iyy: KilogramSquareMetres(2011), izz: KilogramSquareMetres(2027), source: 'nhtsa' } } };
     const c = buildChassis(spec);
     const s = c.sprung;
     let m = s.massKg;
@@ -594,7 +594,7 @@ describe('inertias without a measurement', () => {
     expect(GYRATION_RATIOS.roll).toBeGreaterThan(0.38);
     expect(GYRATION_RATIOS.roll).toBeLessThan(0.42);
     for (const r of NHTSA_CARS) {
-      const est = estimateInertia(r.weightN / KGF_N, r.wheelbaseM, (r.trackM[0] + r.trackM[1]) / 2);
+      const est = estimateInertia(Kilograms(r.weightN / KGF_N), Metres(r.wheelbaseM), Metres((r.trackM[0] + r.trackM[1]) / 2));
       near(est.ixx, r.ixx, 0.13);
       near(est.iyy, r.iyy, 0.22);
       near(est.izz, r.izz, 0.22);

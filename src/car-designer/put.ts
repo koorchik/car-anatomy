@@ -5,6 +5,7 @@
 // made on another car does (withUnit), it then starts a build of the car it was made for; where that car takes no such
 // box either (a dog box has none here), the build stays as it was and the note says why.
 
+import { Inches, Millimetres } from '../shared/units.ts';
 import { axleOf, type AxleEnd, type ChassisDesign } from '../suspension-designer/design.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { AIR_DENSITY } from '../vehicle/constants.ts';
@@ -65,7 +66,7 @@ type Wheel = Pick<TyreSize, 'widthMm' | 'aspect' | 'rimIn'>;
 const sameSize = (a: Wheel, b: Wheel): boolean => Math.abs(a.widthMm - b.widthMm) < 0.01 && Math.abs(a.aspect - b.aspect) < 0.01 && a.rimIn === b.rimIn;
 const onSize = (d: ChassisDesign, end: AxleEnd, size: string): boolean => {
   const { tyreWidthMm: widthMm, tyreAspect: aspect, rimIn } = axleOf(d, end);
-  return sameSize({ widthMm, aspect, rimIn }, parseTyreSize(size));
+  return sameSize({ widthMm: Millimetres(widthMm), aspect, rimIn: Inches(rimIn) }, parseTyreSize(size));
 };
 
 /** Read from the design that came and not from the build: what the catalogue has is in the build under its name there. */

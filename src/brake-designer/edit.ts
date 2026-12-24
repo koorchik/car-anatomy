@@ -7,7 +7,7 @@
 
 import { brakeCarOf } from '../data/brake-cars.ts';
 import { carBodyById } from '../data/car-bodies.ts';
-import { M, PA_PER_BAR } from '../brakes/units.ts';
+import { PA_PER_BAR } from '../brakes/units.ts';
 import { tyreRadiiM } from '../vehicle/car.ts';
 import { paramRange, resolveBrakes, type NumericKey } from './constraints.ts';
 import { factoryBrakes, isDonor, typicalParkingShoes, TYPICAL_BOOSTER, TYPICAL_PULL } from './defaults.ts';
@@ -53,7 +53,7 @@ const KNEE_BEFORE_G = 0.1;
 function limiterBar(d: BrakeDesign): number | null {
   const car = carBodyById(d.car)!;
   const { front, rear } = tyreRadiiM(car);
-  const statics = new ColdStatics(brakesToSpec({ ...d, limiter: false }), brakeCarOf(car), { front: M(front), rear: M(rear) });
+  const statics = new ColdStatics(brakesToSpec({ ...d, limiter: false }), brakeCarOf(car), { front, rear });
   const critical = statics.criticalG();
   if (critical === null || critical <= KNEE_BEFORE_G) return null;
   const pressure = statics.rearPressureAt(critical - KNEE_BEFORE_G);

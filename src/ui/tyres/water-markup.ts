@@ -4,7 +4,7 @@
 import { TYRE_TESTS, type TyreTest } from '../../data/tyre-tests.ts';
 import { ROAD_WATER } from '../../scene/palette.ts';
 import { t } from '../../i18n/t.ts';
-import { Millimetres, mpsToKmh } from '../../shared/units.ts';
+import { mpsToKmh } from '../../shared/units.ts';
 import { PUDDLE } from '../../tyres/chain.ts';
 import { nominalPressure } from '../../tyres/shod.ts';
 import { TYRE_TYPES } from '../../tyres/types.ts';
@@ -84,7 +84,7 @@ export function missedCase(): { size: string; measured: number; model: number; s
   const row = TYRE_TESTS.find((test) => test.id === 'golf-aquaplaning-225')!;
   if (row.figure.kind !== 'aquaplaning') throw new Error(`${row.id} measured no floating`);
   const type = TYRE_TYPES[row.type];
-  const tyre = { width: Millimetres(parseTyreSize(row.size!).widthMm), pressure: nominalPressure(row.type), tread: type.tread.value, grooves: type.grooves.value };
+  const tyre = { width: parseTyreSize(row.size!).widthMm, pressure: nominalPressure(row.type), tread: type.tread.value, grooves: type.grooves.value };
   return { size: row.size!, source: row.source, measured: row.figure.kmh[0], model: mpsToKmh(spinUpSpeed(tyre, PUDDLE)) };
 }
 

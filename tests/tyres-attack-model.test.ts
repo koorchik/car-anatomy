@@ -87,7 +87,7 @@ describe('the car', () => {
     const model = build(car);
     const f = newAttackFrame();
     f.ay = MetresPerS2(16);
-    f.steer = bendSteer(Metres(car.body.wheelbaseM), PerMetre(1 / 20));
+    f.steer = bendSteer(car.body.wheelbaseM, PerMetre(1 / 20));
     model.update(f);
     model.group.updateMatrixWorld(true);
     const { shape, group } = (model as unknown as { shell: { shape: { contains(p: [number, number, number]): boolean }; group: THREE.Group } }).shell;

@@ -115,7 +115,7 @@ function carOn(id: string, tyre: TyreId | undefined, surface: SurfaceId, lap: bo
     const grip = gripChassisFor(car, TYRES[tyre ?? car.tyre.id]);
     made = {
       grip: onSurface(lap ? grip : alongBrakes(grip), roadShare(tyre ?? car.tyre.id, surface)),
-      radius: [M(front), M(rear)],
+      radius: [front, rear],
       overrun,
       pull: overrun ? (v) => overrun.pull(v) : pullOfFigure(car),
     };

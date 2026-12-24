@@ -4,7 +4,7 @@
 // limiter holds it and the figure is checked; else the maker's Cd·A times k_EPA. The numbers outside the records come
 // from road-load-trim.ts, which `node scripts/calibrate-road-load.ts` writes (docs/vehicle-model.md).
 
-import { G } from '../shared/units.ts';
+import { G, type Newtons, type NewtonS2PerM2, type NewtonSecondsPerMetre } from '../shared/units.ts';
 import type { CarBody } from './car.ts';
 import { AIR_DENSITY } from './constants.ts';
 import { drivingMassKg } from './mass.ts';
@@ -12,9 +12,9 @@ import { ROAD_LOAD_TRIM } from './road-load-trim.ts';
 
 /** EPA coast-down in SI: N, N/(m/s), N/(m/s)². */
 export interface RoadLoad {
-  a: number;
-  b: number;
-  c: number;
+  a: Newtons;
+  b: NewtonSecondsPerMetre;
+  c: NewtonS2PerM2;
   /** Where the row comes from: the EPA test car list file and its line. */
   source: string;
 }

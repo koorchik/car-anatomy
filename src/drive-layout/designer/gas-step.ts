@@ -16,6 +16,7 @@
 // those of full gas with the time constant BUILD_S, and after GAS_S the understeer angle δ − L·r/u is read as the K2 run reads it.
 // tests/drivetrain-designer.test.ts holds its sign and its size to that run. No DOM, no text.
 
+import { Kilograms, Metres } from '../../shared/units.ts';
 import { estimateInertia } from '../../vehicle/body-estimate.ts';
 import { G } from '../../vehicle/constants.ts';
 import { lateralPeakN, longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
@@ -117,7 +118,7 @@ export function gasStep(car: GasCar, mu: number, radiusM: number, speedMs: numbe
   let u = speedMs;
   let r = speedMs / radiusM;
   let vy = toRear * r - u * Math.tan(alphaR);
-  const inertia = estimateInertia(m, L, (car.trackFrontM + car.trackRearM) / 2).izz;
+  const inertia = estimateInertia(Kilograms(m), Metres(L), Metres((car.trackFrontM + car.trackRearM) / 2)).izz;
   // Small differences between this start and the balance of its own curves would drift: the held state is taken off.
   const across = (f: AxleGrip, b: AxleGrip, driveF: number): [number, number] => [
     sideForce(f, steer - Math.atan((vy + toFront * r) / u)) + driveF * Math.sin(steer), sideForce(b, -Math.atan((vy - toRear * r) / u)),

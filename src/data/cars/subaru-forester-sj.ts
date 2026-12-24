@@ -13,11 +13,11 @@
 // The car drives on its CVT through src/data/cvt-cars/ (stage K14). `gearbox` stays null, as the Prius's does: a link
 // asks for a DriveCar with the driveline's geometry (diffOutputs, the propshaft), which a CVT car does not have yet.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'subaru-forester-sj',
   name: 'Subaru Forester',
   years: '2012-2018',
@@ -34,4 +34,4 @@ export const CAR: CarRecord = {
   aero: null,
   published: { vmaxKmh: 196, vmaxLimited: false, vmaxGear: null, zeroTo100S: 9.9 },
   ...statedOf(STATED, 'subaru-forester-sj'),
-};
+});

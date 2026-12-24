@@ -20,7 +20,7 @@ import type { GearboxFrame } from '../src/scene/gearbox/gearbox-model.ts';
 import { GEARBOX_PARTS } from '../src/scene/gearbox/parts.ts';
 import { TransaxleModel } from '../src/scene/gearbox/transaxle-model.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
-import { SCENE_PER_MM } from '../src/shared/units.ts';
+import { Millimetres, SCENE_PER_MM } from '../src/shared/units.ts';
 import { blockBackZMm, gearboxToCar, transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { crankFrontZMm, engineToCar } from '../src/vehicle/packaging.ts';
 
@@ -383,7 +383,7 @@ describe('in the car', () => {
     const axle = car.drive === 'fwd' ? 'front' : 'rear';
     const left = DRIVE_CARS[carId]!.driveline.diffOutputs[axle]!;
     const frame = transaxleFrame(box.spec);
-    const toCar = gearboxToCar(car, engine, frame.bellhousing);
+    const toCar = gearboxToCar(car, engine, Millimetres(frame.bellhousing));
     for (const stubs of [transaxleStubs(car, engine, box.spec, left), undefined]) {
       const model = new TransaxleModel(box, { quality: 'low', ...(stubs ? { stubs } : {}) });
       const ends = ['stub0', 'stub1'].map((k) => toCar(gearboxPoint(model, k)));
@@ -403,7 +403,7 @@ describe('in the car', () => {
     const box = boxOf(id);
     const model = new TransaxleModel(box, { quality: 'low' });
     model.setView('solid');
-    const toCar = gearboxToCar(car, engine, transaxleFrame(box.spec).bellhousing);
+    const toCar = gearboxToCar(car, engine, Millimetres(transaxleFrame(box.spec).bellhousing));
     const bay = car.packaging!.bay;
     const axes = car.mount.axis === 'transverse' ? [0, 1, 2] : [1, 2];
     model.group.updateMatrixWorld(true);
@@ -434,7 +434,7 @@ describe('in the car', () => {
     const model = new TransaxleModel(box, { quality: 'low' });
     const bell = gearboxPoint(model, 'bellhousing');
     expect(bell[2]).toBeCloseTo(transaxleFrame(box.spec).bellhousing, 9);
-    const p = gearboxToCar(car, engine, transaxleFrame(box.spec).bellhousing)(bell);
+    const p = gearboxToCar(car, engine, Millimetres(transaxleFrame(box.spec).bellhousing))(bell);
     const crank = car.packaging!.crankFront;
     const expected = engineToCar(car.mount, [0, 0, (blockBackZMm(engine) - crankFrontZMm(engine)) / 1000]);
     for (let k = 0; k < 3; k++) expect(p[k]).toBeCloseTo(crank[k]! + expected[k]!, 9);

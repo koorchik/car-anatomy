@@ -7,7 +7,7 @@ import { CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { brakeTorques } from '../src/drivetrain/car-load.ts';
-import { BarGauge } from '../src/shared/units.ts';
+import { BarGauge, Inches, Millimetres } from '../src/shared/units.ts';
 import { BrakeTurnRun, BRAKE_FLOORED } from '../src/suspension/brake-turn.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
@@ -31,7 +31,7 @@ import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const G = 9.80665;
 const KINDS: readonly TyreChoice[] = ['classic', 'street', 'semi', 'slick'];
-const size = (widthMm: number, aspect: number, rimIn: number): TyreDims => ({ widthMm, aspect, rimIn });
+const size = (widthMm: number, aspect: number, rimIn: number): TyreDims => ({ widthMm: Millimetres(widthMm), aspect, rimIn: Inches(rimIn) });
 const both = (s: TyreDims) => ({ tyreWidthMmF: s.widthMm, tyreAspectF: s.aspect, rimInF: s.rimIn, tyreWidthMmR: s.widthMm, tyreAspectR: s.aspect, rimInR: s.rimIn });
 const estimate = (d: ChassisDesign) => evaluateChassis(catalogueChassis(d));
 const PAGE_CARS = SUSPENSION_PAGES.flatMap((p) => p.cars);
@@ -279,7 +279,7 @@ describe('the camber of ordinary cars', () => {
 describe('another size or pressure next to the factory tyre', () => {
   const bar = BarGauge(2.3);
   const factory = size(225, 45, 17);
-  const wider = (share: number): TyreDims => ({ ...factory, widthMm: factory.widthMm * share });
+  const wider = (share: number): TyreDims => ({ ...factory, widthMm: Millimetres(factory.widthMm * share) });
   const IDS = Object.keys(TYRES) as TyreId[];
   const LOADS = [500, 1500, 3500, 6000, 9000, 14_000];
 
@@ -374,7 +374,7 @@ describe('the lap on tyres of another size', () => {
   const car = CARS['porsche-718-cayman-gt4']!;
   const front = parseTyreSize(car.tyre.size);
   const rear = parseTyreSize(car.tyre.sizeRear!);
-  const wide = (s: TyreDims, by: number): TyreDims => ({ ...s, widthMm: s.widthMm + by });
+  const wide = (s: TyreDims, by: number): TyreDims => ({ ...s, widthMm: Millimetres(s.widthMm + by) });
 
   it('is the lap as it was on the car’s own sizes, front and rear apart', () => {
     for (const tyre of [TYRES.street, TYRES.semi, TYRES.slick]) {
@@ -401,7 +401,7 @@ describe('the lap on tyres of another size', () => {
   it('agrees with the car designer’s build where the wheel keeps its height', () => {
     // The build moves the load a size is made for by width times diameter (tyre-rating.ts), the lap by width alone.
     const aspect = (front.aspect * front.widthMm) / 275;
-    const size275 = { ...front, widthMm: 275, aspect };
+    const size275 = { ...front, widthMm: Millimetres(275), aspect };
     const build = { ...car, tyre: { ...car.tyre, size: '275/31 R20' } } as CarBody;
     const [a] = gripChassisFor(build, TYRES.street, car).tyres;
     const [b] = gripChassisFor(car, TYRES.street, car, [size275, null]).tyres;

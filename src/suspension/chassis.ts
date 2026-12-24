@@ -9,7 +9,7 @@
 // about it by the parallel-axis theorem. NHTSA measures the whole car, so this is how the body equations get theirs
 // (suspensions plan, the data types).
 
-import { G } from '../shared/units.ts';
+import { G, Kilograms } from '../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec, ChassisAxleSpec, ChassisSpec, SprungBody, SwayBarSpec } from './spec.ts';
 import { ChassisAxle, newWheelSample, type WheelSample } from './chassis-axle.ts';
 import { bumpStopForce, coilCompression, gasSpringFor, swayBarTorsionRate, type DamperCoeffs, type GasSpring } from './forces.ts';
@@ -192,7 +192,7 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
   }
 
   // The sprung body: the whole car minus four point masses at the wheel centres at rest.
-  const inertia = bodyInertia(body, m);
+  const inertia = bodyInertia(body, Kilograms(m));
   const mu = corners.reduce((s, c) => s + c.unsprungKg, 0);
   const ms = m - mu;
   const cgX = -corners.reduce((s, c) => s + c.unsprungKg * c.x, 0) / ms;

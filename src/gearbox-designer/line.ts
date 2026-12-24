@@ -15,6 +15,7 @@ import { oneAxleDrive, twoAxleDrive, type AxleDevice, type DrivenAxle, type Driv
 import { awdRunMasses, drivenWheels } from '../drivetrain/launch-spec.ts';
 import { runMasses } from '../drivetrain/runs.ts';
 import { CARS } from '../data/cars.ts';
+import { Kilograms, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre } from '../shared/units.ts';
 import { refit } from '../tyres/refit.ts';
 import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
 import type { AxleTyres } from '../vehicle/car-tyre.ts';
@@ -76,12 +77,12 @@ function lineCar(d: GearboxDesign, line: Driveline, v: DesignVehicle, sizes?: De
     line.driven === 'front' ? { size: d.tyreSize, sizeRear: sizeRear ?? size, id: d.tyre } : line.driven === 'rear' || sizeRear ? { size, sizeRear: d.tyreSize, id: d.tyre } : { size: d.tyreSize, id: d.tyre };
   return {
     ...base,
-    massKg: d.massKg,
+    massKg: Kilograms(d.massKg),
     // The design's mass already carries the driver.
     massBasis: 'eu',
     body: { ...base.body, frontShare: d.frontShare },
     tyre,
-    roadLoad: { a: v.roadLoad.a, b: v.roadLoad.b, c: v.roadLoad.c, source: 'designer' },
+    roadLoad: { a: Newtons(v.roadLoad.a), b: NewtonSecondsPerMetre(v.roadLoad.b), c: NewtonS2PerM2(v.roadLoad.c), source: 'designer' },
   };
 }
 

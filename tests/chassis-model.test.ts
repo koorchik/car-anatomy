@@ -8,7 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import { CHASSIS_CARS, chassisCarById } from '../src/data/chassis.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
-import { bodyOf, cgBehindFrontAxleM, cgToCarFrame, drivingMassKg, tyreRadiiM, type CarRecord } from '../src/vehicle/car.ts';
+import { Metres } from '../src/shared/units.ts';
+import { bodyOf, carPoint, cgBehindFrontAxleM, cgToCarFrame, drivingMassKg, tyreRadiiM, type CarRecord } from '../src/vehicle/car.ts';
 import { wheelCentre } from '../src/vehicle/packaging.ts';
 import { middleDiameterM, turningCircleM } from '../src/suspension/turning-circle.ts';
 import { carChassis, sweepPoints, type CarChassis } from '../src/suspension/car-chassis.ts';
@@ -29,7 +30,7 @@ const built = new Map(IDS.map((id) => [id, chassisOf(id)]));
 const models = new Map(IDS.map((id) => [id, new ChassisModel(built.get(id)!)]));
 
 /** A scene point of the chassis (CG frame) in the record's front-axle frame. */
-const toCar = (car: CarRecord, v: THREE.Vector3): Vec3 => cgToCarFrame(car)([v.z / 10, v.x / 10, v.y / 10]);
+const toCar = (car: CarRecord, v: THREE.Vector3): Vec3 => cgToCarFrame(car)([Metres(v.z / 10), Metres(v.x / 10), Metres(v.y / 10)]);
 
 /** Every vertex of the meshes under `root` that are on show and pass `keep`, in the front-axle frame, as drawn. */
 function drawnPoints(car: CarRecord, root: THREE.Object3D, keep: (mesh: THREE.Mesh) => boolean, visit: (p: Vec3, part: string) => void): void {
@@ -302,7 +303,7 @@ describe.each(IDS)('%s', (id) => {
   });
 
   it('places the shell where carFrameToCg puts the front axle', () => {
-    const origin = chassis.toCg([0, 0, 0]);
+    const origin = chassis.toCg(carPoint(0, 0, 0));
     const p = model.shell!.group.position;
     expect([p.z / 10, p.x / 10, p.y / 10]).toEqual([origin[0], origin[1], origin[2]]);
   });

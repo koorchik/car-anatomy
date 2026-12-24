@@ -4,7 +4,6 @@
 
 import { idealFrontShare } from '../brakes/balance.ts';
 import { forceShare } from '../brakes/force-share.ts';
-import { M } from '../brakes/units.ts';
 import { brakeCarOf } from '../data/brake-cars.ts';
 import { BRAKE_RECORDS, brakesOf } from '../data/brake-records.ts';
 import { carBodyById } from '../data/car-bodies.ts';
@@ -41,7 +40,7 @@ export const optionBrakes = (car: string, option: string): BrakeDesign => {
 /** β of a design on its donor, with a light foot. */
 export function shareOf(d: BrakeDesign): number {
   const { front, rear } = tyreRadiiM(carBodyById(d.car)!);
-  return forceShare(brakesToSpec(d), { front: M(front), rear: M(rear) });
+  return forceShare(brakesToSpec(d), { front, rear });
 }
 
 /** The design with rear pistons, or a drum's cylinder, that give the front axle a share of the force: the torque goes with the square of the bore. */

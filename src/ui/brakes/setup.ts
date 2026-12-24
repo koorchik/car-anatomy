@@ -4,7 +4,7 @@
 
 import { criticalDecelG, withRearLoad, type BrakeCar, type BrakeSplit } from '../../brakes/balance.ts';
 import { PEDAL_MAX } from '../../brakes/pedal.ts';
-import { Kg, M, N, PA_PER_BAR } from '../../brakes/units.ts';
+import { Kg, N, PA_PER_BAR } from '../../brakes/units.ts';
 import { sameDesign, type BrakeDesign, type DesignKey } from '../../brake-designer/design.ts';
 import { editBrakes } from '../../brake-designer/edit.ts';
 import { shareOf, withFrontShare } from '../../brake-designer/presets.ts';
@@ -96,7 +96,7 @@ const HALVINGS = 30;
 const staticsOf = (d: BrakeDesign): ColdStatics => {
   const car = carBodyById(d.car)!;
   const { front, rear } = tyreRadiiM(car);
-  return new ColdStatics({ ...brakesToSpec(d), rearLimiter: null }, brakeCarOf(car), { front: M(front), rear: M(rear) });
+  return new ColdStatics({ ...brakesToSpec(d), rearLimiter: null }, brakeCarOf(car), { front, rear });
 };
 
 /** The deceleration at which the rear lines reach the valve's pressure, g; null for one that a foot of `from` is past. */

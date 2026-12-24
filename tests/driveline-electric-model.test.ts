@@ -20,6 +20,7 @@ import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan.ts';
 import { geometryCacheStats } from '../src/scene/gearbox/geometry-cache.ts';
 import { MOTOR_POWER } from '../src/scene/palette.ts';
+import { Metres } from '../src/shared/units.ts';
 import type { Vec3 } from '../src/vehicle/car.ts';
 import { insideShare } from './gear-inside.ts';
 
@@ -302,12 +303,12 @@ describe('the electric plan', () => {
     };
     const other = [
       withRear({ maxNm: 404 }), withRear({ machine: 'induction' }), withRear({}, { finalDrive: { ...driveline.rear!.finalDrive, ratio: 9.73 } }),
-      withRear({}, { device: { kind: 'locked' } }), withCar({ tyre: { ...car.tyre, size: '235/35 R20' } }), withCar({ body: { ...car.body, wheelbaseM: 2.9 } }),
+      withRear({}, { device: { kind: 'locked' } }), withCar({ tyre: { ...car.tyre, size: '235/35 R20' } }), withCar({ body: { ...car.body, wheelbaseM: Metres(2.9) } }),
       withCar({ dimensions: carById('civic-type-r-fk8')!.dimensions }), electricGeometryKey(withOneMotor('rear')), electricGeometryKey(withOneMotor('front')),
     ];
     expect(new Set([own, ...other]).size).toBe(other.length + 1);
     expect(withRear({ maxKw: 202, maxRpm: 18000, rotorInertia: 0.05 })).toBe(own);
-    expect(withCar({ body: { ...car.body, frontShare: 0.46, cgHeightM: 0.45 } })).toBe(own);
+    expect(withCar({ body: { ...car.body, frontShare: 0.46, cgHeightM: Metres(0.45) } })).toBe(own);
   });
 });
 

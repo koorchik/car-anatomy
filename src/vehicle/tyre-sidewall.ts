@@ -7,6 +7,7 @@
 // Tables: load index (LI 50–130) and speed symbols as in the ETRTO tables reproduced by Wikipedia, «Tire code», read
 // 2026-11-26 (secondary source: the ETRTO standards manual and UN Regulation 30 annexes are not openly readable).
 
+import { Inches, Millimetres } from '../shared/units.ts';
 import { outerDiameterM, type TyreSize } from './tyre-size.ts';
 
 /** How the carcass plies run: R radial; D diagonal (cross-ply), also written as a dash; B bias-belted. */
@@ -101,7 +102,7 @@ export function decodeSidewall(code: string): SidewallCode | null {
   const service = rest ? SERVICE.exec(rest) : null;
   if (rest && !service) return null;
   const oldSpeed = m[3] ?? '';
-  const size: TyreSize = { widthMm, aspect, rimIn, speed: oldSpeed };
+  const size: TyreSize = { widthMm: Millimetres(widthMm), aspect, rimIn: Inches(rimIn), speed: oldSpeed };
   const construction: Construction = m[4] === 'R' ? 'radial' : m[4] === 'B' ? 'bias-belted' : 'bias';
   const loadIndex = service ? Number(service[2]) : null;
   const loadKg = loadIndex !== null ? (LOAD_INDEX_KG[loadIndex] ?? null) : null;

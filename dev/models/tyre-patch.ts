@@ -4,7 +4,7 @@
 import { TREAD_PATTERNS } from '../../src/scene/tyres/tread-pattern.ts';
 import { PatchModel, type PatchFrame, type PatchLook } from '../../src/scene/tyres/patch-model.ts';
 import { PATCH_PARTS } from '../../src/scene/tyres/patch-parts.ts';
-import { BarGauge, Celsius, degToRad, Degrees, Metres, Millimetres, Newtons } from '../../src/shared/units.ts';
+import { BarGauge, Celsius, degToRad, Degrees, Inches, Metres, Millimetres, Newtons } from '../../src/shared/units.ts';
 import { treadTemperature } from '../../src/tyres/grip.ts';
 import { printEdges, printOf, springOf } from '../../src/tyres/patch.ts';
 import { newTread, nominalPressure } from '../../src/tyres/shod.ts';
@@ -16,7 +16,7 @@ import { outerDiameterM } from '../../src/vehicle/tyre-size.ts';
 import { TYRE_IDS, type TyreId } from '../../src/vehicle/vehicle.ts';
 import { defineModel, type Values } from '../model-api.ts';
 
-const FACTORY = { widthMm: 245, aspect: 35, rimIn: 20 };
+const FACTORY = { widthMm: Millimetres(245), aspect: 35, rimIn: Inches(20) };
 
 export default defineModel({
   title: 'Пляма: шина з рисунком на склі',

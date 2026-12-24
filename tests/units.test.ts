@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { finiteNumber, oneOf, quantityIn, quantityInText } from '../src/shared/parse.ts';
+import type { Engine } from '../src/engine/kinematics.ts';
+import { carFrameToCg, cgToCarFrame, type CarPoint, type CarRecord, type CgPoint } from '../src/vehicle/car.ts';
+import { containsBox, containsPoint, engineBoxInCar, engineCoreBox, engineToCar, wheelCentre } from '../src/vehicle/packaging.ts';
+import { outerDiameterM } from '../src/vehicle/tyre-size.ts';
 import {
   absoluteToGauge, BarAbsolute, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius, celsiusToKelvin, CrankDegrees, CrankRadPerS, CrankRpm,
   crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, HP_PER_KW, hpToKw, KelvinAbsolute,
@@ -9,7 +13,7 @@ import {
   MetricHp, Metres, Milliseconds, Millimetres, mm2ToM2, mmToM, mmToScene, mps2ToGravities, mpsToKmh, msToS, mToMm, Newtons, NewtonMetres, NewtonsPerMetre,
   NewtonsPerMm, nPerMmToNPerM, nPerMToNPerMm, Pascals, paToBar, perMinToPerS, perSToPerMin, RAD_PER_DEG, RAD_S_PER_RPM, Radians, radToDeg, radSToRpm, RadPerS,
   Rpm, RPM_PER_RAD_S, rpmToRadS, SceneUnits, sceneToM, sceneToMm, Seconds, SlipRatio, SquareMillimetres, sToMs, Watts, WheelRadPerS, wToKw,
-  type Along, type Bar, type Joules, type Of, type Plain, type Quantity,
+  type Along, type Bar, type Inches, type Joules, type Of, type Plain, type Quantity,
 } from '../src/shared/units.ts';
 
 /**
@@ -135,6 +139,34 @@ export function refusedKinds(
   takes<Quantity<'m/s2'>>(0 as never);
   // @ts-expect-error nor is a misspelt kind a new kind
   takes<Of<Rpm, 'crnak'>>(0 as never);
+}
+
+/** The two frames of a car's points, the engine's own axes, and the records of the cars: refused as above. Never called. */
+export function refusedFrames(car: CarRecord, inCar: CarPoint, inCg: CgPoint, engine: Engine, rim: Inches, mm: Millimetres): void {
+  const toCg = carFrameToCg(car);
+  const toCar = cgToCarFrame(car);
+  // Goes: there, and back.
+  toCar(toCg(inCar));
+  containsPoint(engineBoxInCar(car, engine), wheelCentre(car, 'front', 'left'));
+  // @ts-expect-error a point measured from the centre of mass, moved to it once more
+  toCg(inCg);
+  // @ts-expect-error the same the other way: the point was never moved
+  toCar(inCar);
+  // @ts-expect-error a point from the centre of mass in a box from the front axle
+  containsPoint(car.packaging!.bay, inCg);
+  // @ts-expect-error the engine's box in its own axes for the one in the car
+  containsBox(car.packaging!.bay, engineCoreBox(engine));
+  // @ts-expect-error a vector along the engine's axes is what engineToCar takes, not a point of the car
+  engineToCar(car.mount, inCar);
+  // @ts-expect-error along the car's axes, but still from the engine's front: no point of the car yet
+  toCg(engineToCar(car.mount, engineCoreBox(engine).min));
+  // @ts-expect-error a rim's inches for millimetres
+  mmToM(rim);
+  // @ts-expect-error and a tyre of a rim in millimetres
+  outerDiameterM({ widthMm: mm, aspect: 40, rimIn: mm, speed: '' });
+  // @ts-expect-error a car's file gives its record only through defineCar, which checks it
+  const typed: CarRecord = {} as Plain<CarRecord>;
+  void typed;
 }
 
 /**

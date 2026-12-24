@@ -9,6 +9,7 @@
 // weight); its drag stays the car's, the body being the same. The inertias are estimated from the mass and sizes
 // (src/vehicle/body-estimate.ts), or the car's measured ones scaled to the design's mass.
 
+import { Kilograms, KilogramSquareMetres, Metres } from '../shared/units.ts';
 import type { AxleSpec, ChassisAxleSpec, ChassisLongitudinal, ChassisSpec, ChassisSteering, SolidAxleLinkage, SwayBarSpec } from '../suspension/spec.ts';
 import { ackermannArmShare } from '../suspension/steering.ts';
 import { STEERED_BEAM_TYPICAL, steeredBeam } from '../suspension/templates/steered-beam.ts';
@@ -162,7 +163,7 @@ function tyreMadeOf(car: string | null, end: AxleEnd, size: TyreDims): { tyreMad
 
 /** Brakes, drive and road load of a design. */
 export function designLongitudinal(d: ChassisDesign): ChassisLongitudinal {
-  const typical = typicalLongitudinal(d.massKg, { frontShare: d.frontShare, cgHeightM: d.cgHeightMm / 1000, wheelbaseM: d.wheelbaseMm / 1000 });
+  const typical = typicalLongitudinal(d.massKg, { frontShare: d.frontShare, cgHeightM: Metres(d.cgHeightMm / 1000), wheelbaseM: Metres(d.wheelbaseMm / 1000) });
   const car = d.car !== null && Object.hasOwn(CARS, d.car) ? CARS[d.car]! : null;
   let roadLoad = typical.roadLoad;
   if (car) {
@@ -193,17 +194,17 @@ export function chassisToSpec(d: ChassisDesign): ChassisSpec {
   const measured = car?.body.inertia ?? null;
   const k = car ? d.massKg / drivingMassKg(car) : 1;
   const inertia = measured
-    ? { ixx: measured.ixx * k, iyy: measured.iyy * k, izz: measured.izz * k, source: measured.source }
-    : estimateInertia(d.massKg, L, (trackF + trackR) / 2);
+    ? { ixx: KilogramSquareMetres(measured.ixx * k), iyy: KilogramSquareMetres(measured.iyy * k), izz: KilogramSquareMetres(measured.izz * k), source: measured.source }
+    : estimateInertia(Kilograms(d.massKg), Metres(L), Metres((trackF + trackR) / 2));
   return {
     id: d.car ?? 'designer',
     body: {
       massKg: d.massKg,
       frontShare: d.frontShare,
-      cgHeightM: d.cgHeightMm / 1000,
-      wheelbaseM: L,
-      trackFrontM: trackF,
-      trackRearM: trackR,
+      cgHeightM: Metres(d.cgHeightMm / 1000),
+      wheelbaseM: Metres(L),
+      trackFrontM: Metres(trackF),
+      trackRearM: Metres(trackR),
       inertia,
       seat: null,
     },

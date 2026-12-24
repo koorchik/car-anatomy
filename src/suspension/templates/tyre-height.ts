@@ -8,10 +8,11 @@
 // arm's pivots move with it, so the arm keeps its slope. Metres; no text, no DOM.
 
 import { outerDiameterM, ROLLING_SHARE } from '../../vehicle/tyre-size.ts';
+import { Inches, Millimetres } from '../../shared/units.ts';
 
 /** The tyre the typical heights are drawn for: the designer's default car stands on it (225/45 R17).
  *  @source suspension/heights-on-tyre */
-export const TYPICAL_TYRE = { widthMm: 225, aspect: 45, rimIn: 17 } as const;
+export const TYPICAL_TYRE = { widthMm: Millimetres(225), aspect: 45, rimIn: Inches(17) } as const;
 
 /** Clearance of a ball joint inside the rim, m. @source suspension/heights-on-tyre */
 export const RIM_CLEARANCE_M = 0.025;

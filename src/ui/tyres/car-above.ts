@@ -20,13 +20,13 @@ export function outlineOf(car: CarBody): Outline {
   const { wheelbaseM, trackFrontM, trackRearM } = car.body;
   const size = (text: string): readonly [Metres, Metres] => {
     const tyre = parseTyreSize(text);
-    return [Metres(outerDiameterM(tyre)), Metres(tyre.widthMm / 1000)];
+    return [outerDiameterM(tyre), Metres(tyre.widthMm / 1000)];
   };
   return {
     lengthM: Metres(car.dimensions?.lengthM ?? wheelbaseM + 1.8),
     widthM: Metres(car.dimensions?.widthM ?? Math.max(trackFrontM, trackRearM) + 0.28),
-    wheelbaseM: Metres(wheelbaseM),
-    trackM: [Metres(trackFrontM), Metres(trackRearM)],
+    wheelbaseM,
+    trackM: [trackFrontM, trackRearM],
     tyres: [size(car.tyre.size), size(car.tyre.sizeRear ?? car.tyre.size)],
   };
 }

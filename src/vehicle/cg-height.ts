@@ -5,6 +5,8 @@
 //  3. the estimate of its class, CG_CLASS_M.
 // One car has one height: the record holds it and every section reads it there. No DOM and no text (audio worklet).
 
+import { Metres } from '../shared/units.ts';
+
 export type CgMethod = 'measured' | 'ssf' | 'class';
 
 /** How a height is known; with 'ssf', NHTSA's factor and the car it rated. */
@@ -30,8 +32,8 @@ export const CG_CLASS_M = { sports: 0.47, passenger: 0.52, crossover: 0.62, ligh
 
 /** The height a static stability factor means on the car's own tracks, m, to a centimetre: the factor has two decimals.
  * @source vehicle/cg-from-ssf */
-export const ssfHeightM = (trackFrontM: number, trackRearM: number, factor: number): number =>
-  Math.round((100 * (trackFrontM + trackRearM)) / 4 / factor) / 100;
+export const ssfHeightM = (trackFrontM: number, trackRearM: number, factor: number): Metres =>
+  Metres(Math.round((100 * (trackFrontM + trackRearM)) / 4 / factor) / 100);
 
 /**
  * NHTSA's rollover risk in a single-vehicle crash of a car that did not tip in the test, by its static stability factor.

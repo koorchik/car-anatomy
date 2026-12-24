@@ -12,7 +12,7 @@ import { fixedSplitLimit } from '../src/brakes/balance.ts';
 import { Hydraulics, newHydraulicState, noFaults } from '../src/brakes/hydraulics.ts';
 import { FMVSS_135, newPedalState, PedalChain, TEST_PEDAL, type PedalCar } from '../src/brakes/press.ts';
 import type { BrakeSpec } from '../src/brakes/spec.ts';
-import { M, N, S } from '../src/brakes/units.ts';
+import { N, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { tyreGrip } from '../src/brakes/grip.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
@@ -44,7 +44,7 @@ const CASES: readonly PageCase[] = BRAKE_PAGE_IDS.map((id) => {
   const body = carBodyById(page.car)!;
   const own = brakesOf(page.car)!.spec;
   const radii = tyreRadiiM(body);
-  return { id, own, car: { ...brakeCarOf(body), radii: { front: M(radii.front), rear: M(radii.rear) }, mu: tyreGrip(body, page.balance!.tyre, 'dry').mu }, factory: factoryPress(page.car) };
+  return { id, own, car: { ...brakeCarOf(body), radii: { front: radii.front, rear: radii.rear }, mu: tyreGrip(body, page.balance!.tyre, 'dry').mu }, factory: factoryPress(page.car) };
 });
 /** A brake of the page's car with one thing changed on its panel. */
 const made = ({ factory }: PageCase, key: keyof BrakeDesign, value: BrakeDesign[keyof BrakeDesign]): BrakeDesign => editOnPage(factory.brakes, key, value);

@@ -126,7 +126,7 @@ export class AttackModel implements SceneModel<AttackFrame> {
     const { car, track, sizes } = options;
     this.tyreType = options.tyre;
     const { wheelbaseM, trackFrontM, trackRearM } = car.body;
-    this.cgBehind = Metres(cgBehindFrontAxleM(car));
+    this.cgBehind = cgBehindFrontAxleM(car);
     const front = parseTyreSize(sizes?.front ?? car.tyre.size);
     const rear = parseTyreSize(sizes?.rear ?? sizes?.front ?? car.tyre.sizeRear ?? car.tyre.size);
     this.sizes = [front, rear];
@@ -172,7 +172,7 @@ export class AttackModel implements SceneModel<AttackFrame> {
     const steer = new THREE.Group();
     const spin = new THREE.Group();
     // The loaded tyre stands a little lower than its free radius; what sinks is under the road.
-    const radius = Metres(rollingRadiusM(size));
+    const radius = rollingRadiusM(size);
     steer.position.set(left * ROAD_UNIT, radius * ROAD_UNIT, forward * ROAD_UNIT);
     const mesh = tag(new THREE.Mesh(tyre, material), 'tyr.tyre');
     const rim = tag(new THREE.Mesh(disc, this.wheelMaterial), 'tyr.wheel');

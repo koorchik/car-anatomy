@@ -93,8 +93,8 @@ export function brakeDonor(p: StoppedCar): BrakeDonor {
     shares: shares(p),
   });
   const grip = { ...alongBrakes(gripChassisFor(car, TYRES[tyre], donor)), roadLoad: vehicle.roadLoad, tyres: brakeTyresOf(car, tyre) };
-  const heat: HeatCar = { grip, radius: [M(front), M(rear)], overrun, pull: (v) => overrun.pull(v) };
-  return { heat, body: brakeCarOf(car), radii: { front: M(front), rear: M(rear) }, tyreG: steadyLimits(grip).braking / G, from: stopsFrom(donor.id, heat), roadMu: 1 };
+  const heat: HeatCar = { grip, radius: [front, rear], overrun, pull: (v) => overrun.pull(v) };
+  return { heat, body: brakeCarOf(car), radii: { front, rear }, tyreG: steadyLimits(grip).braking / G, from: stopsFrom(donor.id, heat), roadMu: 1 };
 }
 
 /** The figures of brakes on a car, in portions of a few milliseconds. */

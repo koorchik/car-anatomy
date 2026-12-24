@@ -7,7 +7,7 @@
 // the generic car's of src/vehicle/constants.ts, the final drive and the drag's height estimates. Every number is an
 // estimate (docs/suspension-model.md).
 
-import { G } from '../../shared/units.ts';
+import { G, Kilograms, Metres } from '../../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec, ChassisLongitudinal, ChassisSpec, SwayBarSpec, Vec3 } from '../spec.ts';
 import { Axle, newCornerSample } from '../kinematics.ts';
 import { TwistBeamAxle, newBeamSample } from '../beam-kinematics.ts';
@@ -23,7 +23,6 @@ import { add, scale, sub, unit } from '../vec.ts';
 import { tyreVertical, type TyreChoice } from '../../vehicle/tyre-data.ts';
 import { estimateInertia } from '../../vehicle/body-estimate.ts';
 import { brakeFrontShare } from '../../vehicle/brake-share.ts';
-import type { VehicleBody } from '../../vehicle/car.ts';
 import { coeffsFromDrag } from '../../vehicle/road-load.ts';
 import { GENERIC_CAR } from '../../vehicle/constants.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from '../wheel-forces.ts';
@@ -68,7 +67,7 @@ export interface ChassisIntent {
 
 /** A typical car's brakes, drive and road load: outboard brakes shared as the axles' loads ask (brake-share.ts), the drive split evenly when both
  *  axles are driven, the generic car's drag and rolling resistance, the drag at the estimated height. */
-export function typicalLongitudinal(massKg: number, body: Pick<VehicleBody, 'frontShare' | 'cgHeightM' | 'wheelbaseM'>): ChassisLongitudinal {
+export function typicalLongitudinal(massKg: number, body: { frontShare: number; cgHeightM: number; wheelbaseM: number }): ChassisLongitudinal {
   return {
     brakeFront: brakeFrontShare(body.frontShare, body.cgHeightM, body.wheelbaseM),
     brakeInboard: [false, false],
@@ -121,11 +120,11 @@ export function chassisOf(it: ChassisIntent): ChassisSpec {
     body: {
       massKg: it.massKg,
       frontShare: it.frontShare,
-      cgHeightM: it.cgHeightM,
-      wheelbaseM: it.wheelbaseM,
-      trackFrontM: trackF,
-      trackRearM: trackR,
-      inertia: estimateInertia(it.massKg, it.wheelbaseM, (trackF + trackR) / 2),
+      cgHeightM: Metres(it.cgHeightM),
+      wheelbaseM: Metres(it.wheelbaseM),
+      trackFrontM: Metres(trackF),
+      trackRearM: Metres(trackR),
+      inertia: estimateInertia(Kilograms(it.massKg), Metres(it.wheelbaseM), Metres((trackF + trackR) / 2)),
       seat: null,
     },
     front: {

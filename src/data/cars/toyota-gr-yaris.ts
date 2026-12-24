@@ -11,12 +11,12 @@
 // estimate for a transverse engine ahead of the front axle. The timing end on the car's right is the usual Toyota
 // transverse layout, not checked for the G16E. The side profile is an estimate from the silhouette.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'toyota-gr-yaris',
   name: 'Toyota GR Yaris',
   years: '2020-2024',
@@ -43,4 +43,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 230, vmaxLimited: true, vmaxGear: null, zeroTo100S: 5.5 },
   ...statedOf(STATED, 'toyota-gr-yaris'),
-};
+});

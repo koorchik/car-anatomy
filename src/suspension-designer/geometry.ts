@@ -11,6 +11,7 @@
 // on a real car's chassis (car-chassis.ts). Static camber and toe are built into the knuckle (the spin axis turns), the
 // way a twist beam's stub axle has them; the camber plates and tie-rod lengths of setup.ts belong to the setup panels.
 
+import { Inches, Millimetres } from '../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec } from '../suspension/spec.ts';
 import { Axle, newCornerSample } from '../suspension/kinematics.ts';
 import { TwistBeamAxle, newBeamSample } from '../suspension/beam-kinematics.ts';
@@ -47,10 +48,10 @@ export interface AxleGeometry {
 
 /** Free radius of a tyre size, m. */
 export const freeRadiusM = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): number =>
-  outerDiameterM({ widthMm: a.tyreWidthMm, aspect: a.tyreAspect, rimIn: a.rimIn, speed: '' }) / 2;
+  outerDiameterM({ widthMm: Millimetres(a.tyreWidthMm), aspect: a.tyreAspect, rimIn: Inches(a.rimIn), speed: '' }) / 2;
 
 /** The size an axle's tyres have, as the tyre's physics takes it (src/vehicle/tyre-rating.ts). */
-export const tyreSizeOf = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): TyreDims => ({ widthMm: a.tyreWidthMm, aspect: a.tyreAspect, rimIn: a.rimIn });
+export const tyreSizeOf = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): TyreDims => ({ widthMm: Millimetres(a.tyreWidthMm), aspect: a.tyreAspect, rimIn: Inches(a.rimIn) });
 
 /** Vertical stiffness of an axle's tyres, N/m: the design's kind of tyre in the axle's size. */
 export const axleStiffnessNm = (d: ChassisDesign, end: AxleEnd): number => sizedVertical(d.tyre, tyreSizeOf(axleOf(d, end))).ktNm;

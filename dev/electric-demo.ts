@@ -4,6 +4,7 @@
 
 import type { DrivenAxle, Driveline } from '../src/drivetrain/driveline-record.ts';
 import type { ElectricInputs } from '../src/scene/driveline/electric-plan.ts';
+import { Metres } from '../src/shared/units.ts';
 
 const AXLE: DrivenAxle = {
   finalDrive: { ratio: 9, teeth: null, kind: 'helical' },
@@ -37,7 +38,7 @@ const DRIVELINE: Driveline = {
 export const ELECTRIC_DEMO: ElectricInputs = {
   car: {
     id: 'electric-demo',
-    body: { frontShare: 0.499, cgHeightM: 0.46, wheelbaseM: 2.875, trackFrontM: 1.58, trackRearM: 1.58, inertia: null, seat: null },
+    body: { frontShare: 0.499, cgHeightM: Metres(0.46), wheelbaseM: Metres(2.875), trackFrontM: Metres(1.58), trackRearM: Metres(1.58), inertia: null, seat: null },
     tyre: { size: '235/45 R18', id: 'street' },
   },
   driveline: DRIVELINE,

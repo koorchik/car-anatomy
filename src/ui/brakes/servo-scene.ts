@@ -150,7 +150,7 @@ export class ServoScene implements SceneBody {
     const { car } = host;
     this.made = servoRig(pageBase(car.id), brakesOf(DISC_CAR)!.spec);
     this.car = brakeCarOf(car);
-    this.wheelRadius = tyreRadiiM(car).rear as M;
+    this.wheelRadius = tyreRadiiM(car).rear;
     this.tyreMu = tyreGrip(car, host.page.balance?.tyre ?? car.tyre.id, 'dry').mu;
     this.factory = servoFactory(car.id, this.made);
     this.built = '';

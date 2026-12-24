@@ -25,12 +25,12 @@
 // model drives with is named in the driveline (src/data/drivelines/porsche-911-carrera-4-992.ts), not here, where it would
 // say that this car was sold with it.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'porsche-911-carrera-4-992',
   name: 'Porsche 911 Carrera 4 (992)',
   years: '2019-2024',
@@ -57,4 +57,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 291, vmaxLimited: false, vmaxGear: null, zeroTo100S: 4.2 },
   ...statedOf(STATED, 'porsche-911-carrera-4-992'),
-};
+});

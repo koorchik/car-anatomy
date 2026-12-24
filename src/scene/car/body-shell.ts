@@ -315,7 +315,7 @@ export function bodyShape(car: ShellCar, arches: WheelArch[]): BodyShape {
 
   // ---- Stations: every STATION_M, and either side of each arch's ends, where the well opens ----
   const xs: number[] = [];
-  for (let x = xF; x > xR; x -= STATION_M) xs.push(x);
+  for (let x: number = xF; x > xR; x -= STATION_M) xs.push(x);
   xs.push(xR);
   for (const a of arches) for (const end of [a.x - a.radius, a.x + a.radius]) xs.push(end - 1e-4, end + 1e-4);
   const stations = [...new Set(xs.filter((x) => x <= xF && x >= xR))].sort((a, b) => b - a);

@@ -274,7 +274,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
     // The body leans by what the chassis feels, a little after the tyres give it.
     frameState.ax = moment.car.axF;
     frameState.ay = moment.car.ayF;
-    frameState.steer = bendSteer(Metres(carOf(settings).body.wheelbaseM), moment.curvature);
+    frameState.steer = bendSteer(carOf(settings).body.wheelbaseM, moment.curvature);
     for (let w = 0; w < 4; w++) {
       frameState.temperature[w] = moment.tread[w]!;
       frameState.slide[w] = moment.slide[w]!;

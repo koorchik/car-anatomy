@@ -9,12 +9,12 @@
 // 0.0227 lbf/mph²); which of them carries the Z07 package is our guess. docs/vehicle-model.md weighs it: the MY2025
 // list's carbon-aero rows share the other car's A and B, but on this row the lap's top speed is 9 % over 195 mph.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'chevrolet-corvette-z06-c8',
   name: 'Chevrolet Corvette Z06 (C8)',
   years: '2023-',
@@ -31,4 +31,4 @@ export const CAR: CarRecord = {
   aero: null,
   published: { vmaxKmh: 314, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
   ...statedOf(STATED, 'chevrolet-corvette-z06-c8'),
-};
+});

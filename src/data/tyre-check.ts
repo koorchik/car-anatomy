@@ -8,7 +8,7 @@ import { REFERENCE, TYRE_TYPES } from '../tyres/types.ts';
 import { dryShare, spinUpSpeed } from '../tyres/water.ts';
 import { rubberOf } from '../tyres/rubber.ts';
 import { treadLost, wornDryPeak, wornOnSnow, wornStiffness } from '../tyres/wear.ts';
-import { BarGauge, Celsius, FrictionCoefficient, G, kmhToMps, KmPerH, Millimetres, mpsToKmh, type Metres, type MetresPerS } from '../shared/units.ts';
+import { BarGauge, Celsius, FrictionCoefficient, G, Inches, kmhToMps, KmPerH, Millimetres, mpsToKmh, type Metres, type MetresPerS } from '../shared/units.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
 import type { TyreDims } from '../vehicle/tyre-rating.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
@@ -50,7 +50,7 @@ const DEEP_WATER = Millimetres(8);
 /** The film of a wet stop. */
 const WET_FILM = Millimetres(1);
 const WET_STOP_FROM = kmhToMps(KmPerH(80));
-const USUAL_SIZE: TyreDims = { widthMm: 225, aspect: 40, rimIn: 18 };
+const USUAL_SIZE: TyreDims = { widthMm: Millimetres(225), aspect: 40, rimIn: Inches(18) };
 const USUAL_BAR = BarGauge(2.3);
 const WHEEL_LOAD_N = 4000;
 /** How far brands of one size stand from each other in the speed they float at: 80–86 km/h over the TCS's tyres, rounded up. */
@@ -74,7 +74,7 @@ function sizeChange(by: Change): readonly [Shod, Shod] | null {
 
 /** The speed a type floats up at; a new tread where the test names none. */
 const floatsAt = (type: TyreId, [size, pressure]: Shod, water: Millimetres, tread: Millimetres = TYRE_TYPES[type].tread.value): MetresPerS =>
-  spinUpSpeed({ width: Millimetres(size.widthMm), pressure, tread, grooves: TYRE_TYPES[type].grooves.value }, water);
+  spinUpSpeed({ width: size.widthMm, pressure, tread, grooves: TYRE_TYPES[type].grooves.value }, water);
 
 /** Mean friction of a stop from `v` on a film, over what the tyre would hold if none of its patch were lifted: the
  *  distance is the integral of v·dv over the dry share. */

@@ -9,7 +9,7 @@ import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { attackSpec, type AttackChoice } from '../src/lubrication/attack-scenario.ts';
 import { lapFor, lapPowertrain } from '../src/lubrication/scenario.ts';
-import { BarGauge, Celsius, G } from '../src/shared/units.ts';
+import { BarGauge, Celsius, G, Inches, Millimetres } from '../src/shared/units.ts';
 import { axleUsage, gripModel, onSurface } from '../src/suspension/lap.ts';
 import { AttackRun, bestLap, lapOnShares, runAttack, type AttackLap, type AttackSpec } from '../src/tyres/attack.ts';
 import { evenShares, withTyreHeat, type AxleShares } from '../src/tyres/lap-heat.ts';
@@ -209,7 +209,7 @@ describe('the run', () => {
 
   it('takes the sizes the visitor puts on', () => {
     const own = spec('semi');
-    const wide = spec('semi', { sizes: [{ widthMm: 265, aspect: 35, rimIn: 20 }, null] });
+    const wide = spec('semi', { sizes: [{ widthMm: Millimetres(265), aspect: 35, rimIn: Inches(20) }, null] });
     expect(own.tyres.map((tyre) => tyre.width)).toEqual([245, 295]);
     expect(wide.tyres.map((tyre) => tyre.width)).toEqual([265, 295]);
     expect(wide.car.chassis.tyres[0].set.PDY1).toBeGreaterThan(own.car.chassis.tyres[0].set.PDY1);

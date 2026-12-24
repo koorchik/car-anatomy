@@ -14,6 +14,7 @@ import {
   COVER_BORES, CRANKCASE_BORES, engineEnvelope, FLYWHEEL_FACE_BORES, flywheelRadiusMm, HEAD_BORES, HEAD_HALF_WIDTH_BORES, PULLEY_FACE_BORES, ROTARY,
 } from '../../engine/envelope.ts';
 import type { Engine } from '../../engine/kinematics.ts';
+import { Millimetres } from '../../shared/units.ts';
 import type { Vec3 } from '../../vehicle/car.ts';
 import { blockBackZMm, gearboxToCar } from '../../vehicle/gearbox-place.ts';
 import { lathe, ring } from '../gearbox/scene-base.ts';
@@ -197,7 +198,7 @@ export class PowerUnit {
 
   constructor(kit: TrainKit, on: THREE.Object3D, plan: DrivelinePlan, engine: Engine, gearbox: GearboxSpec) {
     // A point of the engine's frame, mm, in the car's: gearbox-place.ts measures its depth back from the block.
-    const toCar = gearboxToCar(plan.placed, engine, 0);
+    const toCar = gearboxToCar(plan.placed, engine, Millimetres(0));
     const engineToCar = ([x, y, z]: Vec3): Vec3 => toCar([x, y, blockBackZMm(engine) - z]);
     // The engine's axes in the scene, from where three of its points stand.
     const o = kit.at(engineToCar([0, 0, 0]));

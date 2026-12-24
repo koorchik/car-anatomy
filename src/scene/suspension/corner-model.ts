@@ -16,7 +16,7 @@
 // stage how this corner's knuckle, joints and spring read.
 
 import * as THREE from 'three';
-import { G } from '../../shared/units.ts';
+import { G, Metres } from '../../shared/units.ts';
 import { markDamaged, tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { DAMAGE, HIGHLIGHT } from '../palette.ts';
 import { merge } from '../geometry.ts';
@@ -571,7 +571,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
     this.hub = tag(new THREE.Mesh(hubGeo, m.steel), 'susp.hub');
     this.disc = tag(new THREE.Mesh(own?.disc ?? discGeometry(face, ringIn, ringOut), m.disc), 'susp.brake-disc');
     const rimR = (options.wheel?.rimRadiusM ?? resolved.tyre.rimRadiusM) * 10;
-    const rimW = (options.wheel?.rimWidthM ?? (resolved.corner.tyreSize ? drawnRimWidthM(resolved.tyre.widthM) : DRAWING.rimWidthM)) * 10;
+    const rimW = (options.wheel?.rimWidthM ?? (resolved.corner.tyreSize ? drawnRimWidthM(Metres(resolved.tyre.widthM)) : DRAWING.rimWidthM)) * 10;
     this.wheel = tag(new THREE.Mesh(wheelGeometry(rimR, rimW, face, own?.rimWell), m.wheel), 'susp.wheel');
     this.shells.push({ mesh: this.wheel, solid: m.wheel, glass: m.wheelGlass });
     const nutParts: THREE.BufferGeometry[] = [];

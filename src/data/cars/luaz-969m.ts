@@ -16,14 +16,14 @@
 // (src/data/design-engines.ts), and the road load follows from the top speed. Two axles' suspension: independent,
 // trailing arms on torsion bars with a gear hub on each wheel, a layout the suspensions section does not have.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { t } from '../../i18n/t.ts';
 import { MEMZ_969A } from '../design-engines.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'luaz-969m',
   name: t('ЛуАЗ-969М'),
   years: '1979-1992',
@@ -50,4 +50,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 85, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
   ...statedOf(STATED, 'luaz-969m'),
-};
+});

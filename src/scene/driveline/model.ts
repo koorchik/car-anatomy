@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import type { CentreBody, DrivelineFrame } from '../../drive-layout/driveline-frame.ts';
 import type { CentreMode } from '../../drivetrain/awd-rig.ts';
+import { Millimetres } from '../../shared/units.ts';
 import type { MeshQuality } from '../gearbox/gear-mesh.ts';
 import { lathe } from '../gearbox/scene-base.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
@@ -96,7 +97,7 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
     const kit = this.kit();
     // The engine and the gearbox, by the crankshaft's front end of the record or of the plan.
     if ('placed' in plan && 'engine' in inputs) {
-      const back = gearboxToCar(plan.placed, inputs.engine, 0)([0, 0, 0]);
+      const back = gearboxToCar(plan.placed, inputs.engine, Millimetres(0))([0, 0, 0]);
       this.power = new PowerUnit(kit, this.place('power', back[0]), plan, inputs.engine, inputs.gearbox);
       this.points.engine = this.at(plan.placed.packaging!.crankFront);
     }

@@ -12,7 +12,7 @@ import { lockPoints } from '../src/brakes/balance.ts';
 import { tyreGrip } from '../src/brakes/grip.ts';
 import { newPedalState, PedalChain } from '../src/brakes/press.ts';
 import { noFaults } from '../src/brakes/hydraulics.ts';
-import { Kmh, M, N } from '../src/brakes/units.ts';
+import { Kmh, N } from '../src/brakes/units.ts';
 import { blendRunOf } from '../src/data/brake-blend.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
 import type { EspRecord } from '../src/brakes/runs/esp-record.ts';
@@ -58,7 +58,7 @@ const pageOf = (id: BrakePageId) => {
   const page = brakePage(id)!;
   const body = carBodyById(page.car)!;
   const radii = tyreRadiiM(body);
-  return { id, page, balance: page.balance!, body, car: brakeCarOf(body), radii: { front: M(radii.front), rear: M(radii.rear) } };
+  return { id, page, balance: page.balance!, body, car: brakeCarOf(body), radii: { front: radii.front, rear: radii.rear } };
 };
 type Page = ReturnType<typeof pageOf>;
 

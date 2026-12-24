@@ -63,7 +63,7 @@ import type { LaneCar } from '../drive-layout/k2-lanes.ts';
 import { DRIVELINE, oilRunner } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../designer/lap-torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
-import { G, KMH_PER_MPS, RPM_PER_RAD_S } from '../shared/units.ts';
+import { G, Kilograms, KMH_PER_MPS, Metres, RPM_PER_RAD_S } from '../shared/units.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { evaluateChassis, type ChassisPerformance } from '../suspension/evaluate-chassis.ts';
@@ -593,8 +593,8 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
     return {
       ...base,
       engine: engineId,
-      massKg: donor.massKg + engineDelta + gearboxDelta + addedKg,
-      body: moved ? { ...donor.body, frontShare: 1 + x1 / donor.body.wheelbaseM, cgHeightM: z1 } : donor.body,
+      massKg: Kilograms(donor.massKg + engineDelta + gearboxDelta + addedKg),
+      body: moved ? { ...donor.body, frontShare: 1 + x1 / donor.body.wheelbaseM, cgHeightM: Metres(z1) } : donor.body,
       tyre: tyreRecord(base, build.tyre),
     };
   };

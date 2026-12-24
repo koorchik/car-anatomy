@@ -23,7 +23,7 @@ import { STAND_MAX } from '../src/brakes/runs/heat-run.ts';
 import { stopsRun } from '../src/brakes/runs/ten-stops.ts';
 import { specProblems } from '../src/brakes/spec.ts';
 import { DUCT_FACTOR } from '../src/brakes/thermal.ts';
-import { Kmh, M, N } from '../src/brakes/units.ts';
+import { Kmh, N } from '../src/brakes/units.ts';
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
 import { replanOf } from '../src/data/brake-heat.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
@@ -336,7 +336,7 @@ describe('the figures', { timeout: 60_000 }, () => {
     for (const { design, car } of brakePresets()) {
       const perf = figuresOf(design);
       const { front, rear } = tyreRadiiM(carBodyById(car)!);
-      const statics = new ColdStatics(brakesToSpec(design), donorOf(car).body, { front: M(front), rear: M(rear) });
+      const statics = new ColdStatics(brakesToSpec(design), donorOf(car).body, { front, rear });
       // The LuAZ alone does not get to 1 g with all that a foot has.
       expect(perf.pedal1g === null, car).toBe(perf.footG < 1);
       if (perf.pedal1g) expect(statics.press(perf.pedal1g.forceN)).toBeCloseTo(1, 6);

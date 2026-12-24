@@ -18,7 +18,7 @@ import type { BrakeSpec } from '../brakes/spec.ts';
 import { NO_SPLIT_CONTROL, splitElectronicsOf, type SplitChoice } from '../brakes/split.ts';
 import { Kg, Ms, RadS, type Kmh, type M, type Ms2, type N, type S } from '../brakes/units.ts';
 import { ColdBrakes, SplitBrakes } from '../brakes/wheel-brakes.ts';
-import { G } from '../shared/units.ts';
+import { G, Metres } from '../shared/units.ts';
 import { catalogueEntry, shodChassis } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { figuresDesign, recordFigures } from '../suspension-designer/page-cars.ts';
@@ -80,7 +80,7 @@ const chassisMade = new Map<string, Chassis>();
 function standIn(id: string): ChassisDesign | null {
   const car = id === 'luaz-969m' ? carById(id) : undefined;
   if (!car) return null;
-  return figuresDesign(recordFigures({ ...car, body: { ...car.body, cgHeightM: cgHeightOf(car).m } }, ['trailing-arm', 'trailing-arm']));
+  return figuresDesign(recordFigures({ ...car, body: { ...car.body, cgHeightM: Metres(cgHeightOf(car).m) } }, ['trailing-arm', 'trailing-arm']));
 }
 
 /** Mass and front share with a load over the rear axle at the height of the car's own centre of mass (withRearLoad). */

@@ -9,11 +9,11 @@
 // The car drives on its automatic through src/data/automatic-cars/ (stage K12b); `gearbox` links it once its record has
 // the driveline geometry the gearbox section's cross links check (DriveCar), as for the Prius.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'toyota-gr-supra-a90',
   name: 'Toyota GR Supra',
   years: '2019-',
@@ -30,4 +30,4 @@ export const CAR: CarRecord = {
   aero: null,
   published: { vmaxKmh: 250, vmaxLimited: true, vmaxGear: null, zeroTo100S: 4.3 },
   ...statedOf(STATED, 'toyota-gr-supra-a90'),
-};
+});

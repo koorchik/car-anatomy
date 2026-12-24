@@ -15,11 +15,11 @@
 // body a rollover risk of 10.1 %, a static stability factor of 1.45 (cg-height.ts). The WRX/STI of 2012-2014, the body
 // before it, was rated at 10.3 %, a factor of 1.44.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'subaru-wrx-sti-va',
   name: 'Subaru WRX STI',
   years: '2014-2021',
@@ -56,4 +56,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 255, vmaxLimited: false, vmaxGear: null, zeroTo100S: 5.2 },
   ...statedOf(STATED, 'subaru-wrx-sti-va'),
-};
+});
