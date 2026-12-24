@@ -232,7 +232,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'У повороті': 'In a bend',
   'На снігу': 'On snow',
   'На льоду': 'On ice',
-  'Показати цей заїзд': 'Show this race',
+  'Показати цей заїзд': 'Show this run',
   'На снігу два ведучі колеса на зимових шинах рушають краще за чотири на літніх: {a} g проти {b}.':
     'On snow, two driven wheels on winter tires pull away better than four on touring tires: {a} g against {b}.',
   'На льоду два ведучі колеса на зимових шинах рушають краще за чотири на літніх: {a} g проти {b}.':
