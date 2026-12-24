@@ -356,7 +356,7 @@ export const CAR_EN: Record<string, string> = {
   'Температури шин, гальм і оливи немає: олива стоїть на 120 °C.': 'There are no tire, brake or oil temperatures: the oil stays at 120 °C.',
   'Температури шин і оливи немає: олива стоїть на 120 °C. Нагрів гальм пораховано окремо, і на рух авто тут він не впливає.':
     'There are no tire or oil temperatures: the oil stays at 120 °C. The heat of the brakes is worked out separately and does not change how the car drives here.',
-  'ABS і ESC немає, лише ідеальна межа зчеплення.': 'There is no ABS or ESC, only the ideal limit of grip.',
+  'ABS і ESP немає, лише ідеальна межа зчеплення.': 'There is no ABS or ESP, only the ideal limit of grip.',
   // Its discs (stage B7b: src/ui/car/lap-brakes.ts).
   'Гальмівні диски, {n}-ме коло поспіль': 'Brake rotors, lap {n} in a row',
   'Температура передніх і задніх дисків уздовж кола': 'Temperature of the front and rear rotors along the lap',

@@ -302,7 +302,7 @@ export class CouplingControl {
 
   /**
    * The road under the car is another one, so what the driven axle held on the last one says nothing. A real unit reads that
-   * off the ESC's estimate of the road, which this model has not: whoever changes the ground tells it (AwdRig.setGround, a load's 'road' command).
+   * off the ESP's estimate of the road, which this model has not: whoever changes the ground tells it (AwdRig.setGround, a load's 'road' command).
    */
   forgetRoad(): void {
     this.grip = -1;
