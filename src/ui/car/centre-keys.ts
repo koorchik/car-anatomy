@@ -11,5 +11,5 @@ export const CENTRE_KEY_CONTEXT = 'car/centre';
 
 /** `step` moves the level down (−1) or up (1). */
 export function centreKeys(step: (by: -1 | 1) => void): KeyBinding[] {
-  return [{ codes: ['Minus', 'Equal'], label: t('Блокування міжосьового слабше або сильніше'), down: (event) => step(event.code === 'Minus' ? -1 : 1) }];
+  return [{ codes: ['Minus', 'Equal'], label: t('Блокування міжосьового диференціала: слабше або сильніше'), down: (event) => step(event.code === 'Minus' ? -1 : 1) }];
 }

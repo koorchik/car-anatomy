@@ -397,17 +397,17 @@ describe('what the page says', () => {
       const setup = setupOf('fixed', change);
       return espCompare(playOf('fixed', setup), playOf('fixed', otherUnit(setup)), setup);
     };
-    expect(said({ surface: 'ice', tyre: 'slick', dwellKmh: 50 })).toMatch(/більший поворот керма\.$/);
+    expect(said({ surface: 'ice', tyre: 'slick', dwellKmh: 50 })).toMatch(/повернути кермо більше\.$/);
     expect(said({ surface: 'dry' })).toMatch(/слизькішу дорогу/);
-    expect(said({ espEvent: 'moose', surface: 'snow' })).toMatch(/повільніше\.$/);
+    expect(said({ espEvent: 'moose', surface: 'snow' })).toMatch(/меншу\.$/);
     expect(said({ espEvent: 'moose', surface: 'ice', mooseKmh: ESP_RANGES.mooseKmh.min })).toMatch(/не додає\.$/);
   });
 
   it('says that the unit is a plain one, whose the moose speed is, that no grip is added, and on motors that regeneration is off', () => {
     for (const page of PAGES) {
       const html = espNotesHtml(page, BRAKE_PAGE_CAR[page]);
-      expect(html).toMatch(/проста ESP/);
-      expect(html).toMatch(/належить нашому водієві/);
+      expect(html).toMatch(/спрощена ESP/);
+      expect(html).toMatch(/від нашого водія/);
       expect(html).toMatch(/Зчеплення ESP не додає/);
       expect(/Рекуперацію .* вимкнено/.test(html)).toBe(page === 'blended');
     }
@@ -435,7 +435,7 @@ describe('what became of the car', () => {
     expect(play.now.wheel).toBe(2);
     const card = espCard(play, 2.8, setup, 93);
     expect(card.title).toBe('Гальмо переводить тягу на друге колесо');
-    expect(card.text).toContain('на 93 км/год швидше за дорогу');
+    expect(card.text).toContain('на 93 км/год швидше за авто');
     expect(espCard(play, 2.8, setup, 2).title).toBe('Гальмо тримає колесо, що буксує');
   });
 
@@ -455,7 +455,7 @@ describe('what became of the car', () => {
     expect(ice.record.result).toMatchObject({ steady: false });
     expect(snow.record.result).toMatchObject({ steady: true });
     expect(3.6 * cell(ice.record, 0, stopCarAt('u'))).toBeLessThan(0.6 * BEND_KMH);
-    expect(end(ice, gas('bend', 'ice')).text).toMatch(/не набрало в повороті й 40 км\/год/);
+    expect(end(ice, gas('bend', 'ice')).text).toMatch(/не змогло розігнатися в повороті навіть до 40 км\/год/);
     expect(end(snow, gas('bend', 'snow')).text).toMatch(/зчеплення не додає/);
   });
 

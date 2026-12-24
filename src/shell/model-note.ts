@@ -12,10 +12,10 @@ export const MODELS_ABOUT_ATTR = 'data-models-about';
 
 /** The line under the panel's head on every page. */
 export function modelNoteHtml(): string {
-  return `<p class="model-note"><b>${t('Модель, а не копія.')}</b> ${t('Розрахункова модель механізму: розміри й цифри з даних виробника, форма деталей схематична.')} <button type="button" class="model-note-link" ${MODELS_ABOUT_ATTR}>${t('Що це за модель')}</button></p>`;
+  return `<p class="model-note"><b>${t('Модель, а не копія.')}</b> ${t('Розрахункова модель механізму: розміри й цифри — з даних виробника, а форма деталей схематична.')} <button type="button" class="model-note-link" ${MODELS_ABOUT_ATTR}>${t('Що це за модель')}</button></p>`;
 }
 
 /** The sentence an article's section about its model starts with, before what is particular to that model. */
 export function modelOpening(): string {
-  return t('Як і все на сайті, це розрахункова модель, а не копія конкретного авто: вона будується з кількох ключових розмірів, звірена з цифрами виробника, а форма деталей схематична.');
+  return t('Як і все на сайті, це розрахункова модель, а не копія конкретного авто: її побудовано з кількох ключових розмірів і звірено з цифрами виробника, а форма деталей схематична.');
 }

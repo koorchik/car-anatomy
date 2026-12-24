@@ -124,7 +124,7 @@ export class ServoScene implements SceneBody {
       <div class="brk-shoe" id="brk-s-shoe-0"><span id="brk-s-name-0"></span><i class="brk-bar" aria-hidden="true"><i id="brk-s-bar-0"></i></i><b id="brk-s-share-0"></b></div>
       <div class="brk-shoe" id="brk-s-shoe-1"><span id="brk-s-name-1"></span><i class="brk-bar" aria-hidden="true"><i id="brk-s-bar-1"></i></i><b id="brk-s-share-1"></b></div>
       <p class="brk-s-jump" id="brk-s-jump"></p>
-      <p class="brk-note brk-s-typical">${t('Розміри барабана типові, а не самого ЛуАЗ')}</p>
+      <p class="brk-note brk-s-typical">${t('Барабан 230 мм, як у ЛуАЗ, а розміри накладок — оцінка')}</p>
     </section>
     <section class="dash-col brk-slope-col" id="brk-s-slope-col">${servoSlopeHtml()}<p id="brk-s-slope-text"></p></section>`;
   }
@@ -299,13 +299,13 @@ export class ServoScene implements SceneBody {
     host.el('brk-s-handN-ctl').hidden = !hand;
     host.el('brk-s-gradePct-ctl').hidden = !hand;
     put('brk-s-mu-value', num(setup.mu, 2));
-    put('brk-s-mu-note', t('у холодної накладки десь {n} (оцінка): волога, перегрів чи олива його змінюють', { n: num(factory.mu, 2) }));
+    put('brk-s-mu-note', t('у холодної накладки десь {n} (оцінка); волога, перегрів чи олива його змінюють', { n: num(factory.mu, 2) }));
     put('brk-s-bar-value', t('{n} бар', { n: num(setup.bar) }));
-    put('brk-s-bar-note', t('на кожну колодку циліндр тисне з силою {n} Н', { n: num(result.pushN) }));
+    put('brk-s-bar-note', t('циліндр тисне на кожну колодку з силою {n} Н', { n: num(result.pushN) }));
     put('brk-s-handN-value', t('{n} Н', { n: num(setup.handN) }));
     put('brk-s-handN-note', t('важелі множать її на {k} (оцінка), тож на колодку йде {n} Н', { k: num(this.rig.parking.pull.ratio), n: num(result.pushN) }));
     put('brk-s-gradePct-value', t('{n} %', { n: num(setup.gradePct) }));
-    put('brk-s-gradePct-note', t('американський стандарт FMVSS 135 вимагає триматися на 20 %, тягнучи важіль не сильніше ніж 400 Н'));
+    put('brk-s-gradePct-note', t('за американським стандартом FMVSS 135 авто має втриматися на схилі 20 %, коли важіль тягнуть із силою до 400 Н'));
     put('brk-s-way-name', hand ? t('Авто стоїть') : t('Колесо крутиться'));
     put('brk-s-forward', hand ? t('Носом униз') : t('Уперед'));
     put('brk-s-back', hand ? t('Носом угору') : t('Назад'));
@@ -322,7 +322,7 @@ export class ServoScene implements SceneBody {
     const forward = !setup.back;
     const finite = Number.isFinite(now.cStar) && !now.locks;
     put('brk-s-cstar', finite ? `×${num(now.cStar, 2)}` : cStarText(now.cStar, now.locks));
-    put('brk-s-cstar-note', now.locks ? t('колодка тримає себе сама') : finite ? t('на 100 Н притискання — {n} Н тертя', { n: num(100 * now.cStar) }) : t('майже самоклинення'));
+    put('brk-s-cstar-note', now.locks ? t('колодка затискає себе сама') : finite ? t('на 100 Н притискання — {n} Н тертя', { n: num(100 * now.cStar) }) : t('майже самоклин'));
     const names = shoeNames(setup.kind, forward);
     for (const i of [0, 1] as const) {
       const share = finite ? now.shoes[i] / now.cStar : Number.isFinite(now.shoes[i]) ? 0 : 1;
@@ -363,7 +363,7 @@ export class ServoScene implements SceneBody {
     const then = clampServo({ ...setup, brakes: brakesFromQuery(host.a, host.car.id) }, factory);
     const a = figures(then, servoRig(then.brakes, brakesOf(DISC_CAR)!.spec));
     const now = figures(setup, rig);
-    showCompared(place, [t('Самопідсилення C*'), t('Момент на колесі'), t('Колодка самоклинить')].map((label, i) => ({ label, a: a[i]!, now: now[i]! })));
+    showCompared(place, [t('Самопідсилення C*'), t('Момент на колесі'), t('Самоклинення колодки')].map((label, i) => ({ label, a: a[i]!, now: now[i]! })));
   }
 
   private noticeOf(): StatusCardContent | null {
@@ -372,8 +372,8 @@ export class ServoScene implements SceneBody {
     if (now.locks) {
       return {
         tone: 'bad',
-        title: t('Колодка самоклинить'),
-        text: t('За тертя від {n} барабан затягує її сам: колесо стає, хоч би як слабко тиснули. Формула дає тут нескінченну силу, тому стрілок немає.', { n: num(result.lockMu, 2) }),
+        title: t('Самоклинення колодки'),
+        text: t('Коли тертя {n} або більше, барабан затягує колодку сам: колесо блокується, хоч би як слабко тиснули. Формула дає тут нескінченну силу, тому стрілок немає.', { n: num(result.lockMu, 2) }),
       };
     }
     if (setup.by !== 'hand' || hold.outcome === 'holds') return null;
@@ -386,7 +386,7 @@ export class ServoScene implements SceneBody {
     const { setup, result, model } = this;
     this.action.setStatus(
       !on
-        ? this.host.phone ? t('Натисніть кнопку') : t('Натисніть кнопку або тримайте пробіл')
+        ? this.host.phone ? t('Натисни кнопку') : t('Натисни кнопку або тримай пробіл')
         : this.locked[0] || this.locked[1] ? t('Колесо стоїть')
         : this.jump ? this.jump
         : model!.capped ? t('Найдовші стрілки вкорочено')

@@ -71,7 +71,7 @@ const LIFTS: readonly ControlKey[] = ['exhaustLift', 'intakeLift'];
 const WHY: Record<Refusal, () => string> = {
   rotary: () => t('Роторний двигун поршня не має, тож тут циліндр BMW M3.'),
   unknown: () => t('Такого двигуна в каталозі немає, тож тут циліндр BMW M3.'),
-  unread: () => t('Посилання на двигун із конструктора не читається, тож тут циліндр BMW M3.'),
+  unread: () => t('Не вдалося прочитати посилання на двигун із конструктора, тож тут циліндр BMW M3.'),
 };
 
 export function cylinderTime(rpm: CrankRpm | null): TimeCapabilities {
@@ -186,7 +186,7 @@ export class CylinderPage {
     this.playing = !reducedMotion;
     if (reducedMotion) this.angle = STILL_ANGLE;
     this.fuels.setAttribute('role', 'group');
-    this.fuels.setAttribute('aria-label', t('Чим живиться двигун'));
+    this.fuels.setAttribute('aria-label', t('На чому працює двигун'));
     this.fuels.addEventListener('click', (event) => {
       const kind = (event.target as HTMLElement).closest<HTMLElement>('[data-kind]')?.dataset.kind as KindId | undefined;
       if (kind && kind !== this.kind.id) this.host.go(routeOf(this.lastOf[kind]), false);
@@ -202,7 +202,7 @@ export class CylinderPage {
     this.settings.append(
       this.fuels,
       this.aside,
-      el('p', 'cyl-hint', t('Змінюй будь-що: бліда лінія на графіках лишиться від циклу до зміни.')),
+      el('p', 'cyl-hint', t('Змінюй що завгодно: бліда лінія на графіках показує цикл до останньої зміни.')),
       this.panelControls,
       buttons,
       el('h3', '', t('Колір газу')),

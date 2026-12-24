@@ -77,7 +77,7 @@ export function gapsText(race: Race, runs: RaceRuns): string {
     if (runs.runs[i]!.overturned) return t('{who} перекидається', { who });
     if (runs.runs[i]!.spun) return t('{who} авто розвертає', { who });
     // Without a difference one of the two did not get there within the run, and which one is the whole point.
-    if (d === null) return runs.runs[i]!.to100KmhS === null ? t('{who} за час заїзду не доходить', { who }) : t('{who} доходить, а свій за час заїзду ні', { who });
+    if (d === null) return runs.runs[i]!.to100KmhS === null ? t('{who} за час заїзду не доходить', { who }) : t('{who} доходить, а з власним приводом за час заїзду — ні', { who });
     if (Math.abs(d) < TIE_S) return t('{who} так само', { who });
     const s = num(Math.abs(d), Math.abs(d) < 0.05 ? 2 : 1);
     return d > 0 ? t('{who} на {s} с довше', { who, s }) : t('{who} на {s} с швидше', { who, s });
@@ -87,7 +87,7 @@ export function gapsText(race: Race, runs: RaceRuns): string {
 
 /** What the gaps of a race are of, with them. */
 const against = (race: Race, runs: RaceRuns): string =>
-  shortOf100(race) ? t('Перші 100 м проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) }) : t('Розгін до сотні проти свого приводу: {gaps}.', { gaps: gapsText(race, runs) });
+  shortOf100(race) ? t('Перші 100 м проти власного приводу: {gaps}.', { gaps: gapsText(race, runs) }) : t('Розгін до сотні проти власного приводу: {gaps}.', { gaps: gapsText(race, runs) });
 
 /** Whether a speed lies past what the car can reach, so the crossover never comes. */
 const never = (race: Race, kmh: number): boolean => kmh > (race.record.published.vmaxKmh ?? Number.POSITIVE_INFINITY);
@@ -101,9 +101,9 @@ const CLOSE_KMH = 10;
 /** Up to what speed the all-wheel drive leads (research §3.4): computed for this car, never a fixed speed. */
 export function crossoverText(race: Race): string {
   const v = { awd: num(race.vAwdKmh), own: num(race.vOwnKmh) };
-  if (never(race, race.vOwnKmh)) return t('На такій дорозі потужності вистачає, щоб зривати шини свого приводу до найвищої швидкості авто: повний веде весь час.');
+  if (never(race, race.vOwnKmh)) return t('На такій дорозі потужності вистачає, щоб із власним приводом ведучі колеса буксували аж до найвищої швидкості авто: повний привід попереду весь час.');
   if (race.own === 'split' && race.vOwnKmh - race.vAwdKmh < CLOSE_KMH) return t('Це авто вже повнопривідне: від {own} км/год його тягу обмежує потужність, а не шини, і заблокований міжосьовий нічого не додає.', v);
-  return t('Повний веде, доки тягу обмежують шини. Сам він упирається в потужність від {awd} км/год, а свій привід — від {own} км/год. Там перевага закінчується: далі обидва прискорюються однаково, лише вже набраний відрив лишається.', v);
+  return t('Повний привід попереду, доки тягу обмежують шини. Сам він упирається в потужність від {awd} км/год, а власний привід — від {own} км/год. Там перевага закінчується: далі обидва прискорюються однаково, і лишається тільки вже набраний відрив.', v);
 }
 
 /** A second after the clutch bites the car sits on its tyres, and every car of the site still accelerates hard. */
@@ -128,7 +128,7 @@ const best = (race: Race): string => num(limitG(race.car, race.lanes.find((l) =>
 
 const snowText = (race: Race): string => {
   const g = { own: own(race), awd: best(race) };
-  return race.own === 'split' ? t('Шини тримають до {own} g зі своїм приводом і {awd} g із заблокованим міжосьовим.', g) : t('Шини тримають до {own} g зі своїм приводом і {awd} g з повним.', g);
+  return race.own === 'split' ? t('Шини тримають до {own} g із власним приводом і {awd} g із заблокованим міжосьовим.', g) : t('Шини тримають до {own} g із власним приводом і {awd} g з повним.', g);
 };
 
 /** What stops the thrust of a car with motors, g: its tyres, or the torque of both motors together. */
@@ -146,7 +146,7 @@ export function motorsText(race: Race): string {
     motorsG < tyresG
       ? t('Шини тримають до {tyres} g, а обидва мотори разом дають {motors} g, тож авто рушає на повному моменті. Від {v} км/год тягу обмежує потужність.', v)
       : t('Шини тримають до {tyres} g, а мотори дали б {motors} g, тож момент обмежує програма. Від {v} км/год тягу обмежує потужність.', v);
-  return `${start} ${t('З одним мотором меншою стає й потужність, тому відрив росте на будь-якій швидкості. У повнопривідного авто з двигуном не так: там обидві осі ділять ту саму потужність.')}`;
+  return `${start} ${t('З одним мотором меншою стає й потужність, тому відрив росте на будь-якій швидкості. У повнопривідного авто з двигуном внутрішнього згоряння не так: там обидві осі ділять ту саму потужність.')}`;
 }
 
 /** Who sets the split off the line: the motors by their size while both give all they have, the program once a tyre slips. */
@@ -174,7 +174,7 @@ const MOTOR_STEPS: readonly LaunchStep[] = [
       };
     },
   },
-  { id: 'crossover', surface: 'dry', words: (race) => ({ title: t('Чому відрив не закінчується'), text: motorsText(race) }) },
+  { id: 'crossover', surface: 'dry', words: (race) => ({ title: t('Чому відрив росте й далі'), text: motorsText(race) }) },
 ];
 
 const STEPS: readonly LaunchStep[] = [
@@ -191,7 +191,7 @@ const STEPS: readonly LaunchStep[] = [
       text: runs ? `${snowText(race)} ${against(race, runs)}` : working(),
     }),
   },
-  { id: 'crossover', surface: 'dry', words: (race) => ({ title: t('До якої швидкості веде повний'), text: crossoverText(race) }) },
+  { id: 'crossover', surface: 'dry', words: (race) => ({ title: t('До якої швидкості повний привід попереду'), text: crossoverText(race) }) },
 ];
 
 /** The GT4 with the twin-clutch box against itself on other axles. */
@@ -202,7 +202,7 @@ const OWNER: LaunchStep = {
   words: (race, runs) => ({
     title: t('Той самий GT4, якби тягнули інші колеса'),
     text: runs
-      ? t('Модель: Porsche такого GT4 не робила. Маса, двигун і PDK ті самі, розгін до сотні проти заднього: {gaps}. Справжній повний був би важчий і виграв би менше.', { gaps: gapsText(race, runs) })
+      ? t('Модель: Porsche такого GT4 не робила. Маса, двигун і PDK ті самі, розгін до сотні проти заднього приводу: {gaps}. Справжнє авто з повним приводом було б важчим і виграло б менше.', { gaps: gapsText(race, runs) })
       : working(),
   }),
 };

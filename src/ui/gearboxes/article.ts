@@ -46,7 +46,7 @@ export interface ArticleFacts {
 /** The block about the tooth (stage K8): three figures, drawn and captioned by teeth-figures.ts once on screen. */
 function teethArticleHtml(): string {
   return `<h3>${t('Як зроблено зубець')}</h3>
-    <p>${t('Профіль зубця — евольвента. Намотайте на коло нитку й змотуйте її натягнутою: кінець нитки малює саме цю криву. Нитка завжди перпендикулярна до кривої, тож дві евольвенти тиснуть одна на одну вздовж однієї прямої, і шестерні крутяться рівно, без ривків.')}</p>
+    <p>${t('Профіль зубця — евольвента. Намотай на коло нитку й змотуй її натягнутою: кінець нитки малює саме цю криву. Нитка завжди перпендикулярна до кривої, тож дві евольвенти тиснуть одна на одну вздовж однієї прямої, і шестерні крутяться рівно, без ривків.')}</p>
     <figure class="gbx-teeth-figure" data-teeth-fig="string"><figcaption>${t('Нитка змотується з основного кола, і її кінець малює евольвенту.')}</figcaption></figure>
     <p>${t('Зубці двох шестерень торкаються лише на спільній дотичній до їхніх основних кіл. Це лінія зачеплення: точка контакту біжить нею від вершини зубця колеса до вершини зубця шестірні. Поки одна пара не вийшла, наступна вже має ввійти, тож у контакті то одна, то дві пари.')}</p>
     <figure class="gbx-teeth-figure" data-teeth-fig="mesh"><figcaption data-teeth-count></figcaption></figure>
@@ -61,7 +61,7 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
   const p = record.published;
   const rows: Array<[string, string]> = [
     [t('Коробка'), escapeHtml(record.name)],
-    [t('Передаточні числа'), f.ratios.map((r) => num(r, 3)).join(' · ')],
+    [t('Передатні числа'), f.ratios.map((r) => num(r, 3)).join(' · ')],
   ];
   if (f.crawler) rows.push([t('Знижувальна передача'), num(f.crawler, 3)]);
   if (f.reverse !== null) rows.push([t('Задній хід'), num(f.reverse, 3)]);
@@ -71,25 +71,25 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
   if (p.ratedTorqueNm !== null) rows.push([t('Розрахунковий момент'), t('{nm} Н·м', { nm: num(p.ratedTorqueNm) })]);
   if (f.car) rows.push([t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years)}`]);
   if (f.engine) {
-    const power = f.engine.powerHp === null ? '' : t(', {hp} к.с.', { hp: num(f.engine.powerHp) });
+    const power = f.engine.powerHp === null ? '' : t(', {hp} к. с.', { hp: num(f.engine.powerHp) });
     rows.push([t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}${f.engine.own ? t(', двигун — модель конструктора') : ''}`]);
   }
   if (f.car && f.rollingRadiusMm !== null) rows.push([t('Шини'), t('{size}, радіус кочення {mm} мм', { size: escapeHtml(f.tyre), mm: num(f.rollingRadiusMm) })]);
   // Most makers publish no teeth; some boxes' are in a homologation form or a workshop manual.
   const published = !p.ratios.length ? '' : `<p class="note">${
     record.unverified.includes('teeth')
-      ? t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.', { ratios: figs(p.ratios) })
+      ? t('Опубліковані числа: {ratios}. Наведені вище числа пораховано за зубцями, кількість яких ми відновили за опублікованими числами.', { ratios: figs(p.ratios) })
       : t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, теж опублікованих.', { ratios: figs(p.ratios) })
   }</p>`;
   // The teeth of a box drawn with one output shaft give these speeds over the first final drive, so the two rows differ.
   const second = p.secondFinalDrive;
   const twoFinals = second && p.finalDrive
-    ? `<p class="note">${t('Передачі {speeds} у справжній коробці йдуть через другу головну передачу, {second}. Число кожної з них вище зведено до першої, {first}: загальне число з колесами те саме.', { speeds: second.speeds.join(', '), second: fig(second.ratio), first: fig(p.finalDrive) })}</p>`
+    ? `<p class="note">${t('Передачі {speeds} у справжній коробці йдуть через другу головну передачу, {second}. Наведені вище числа цих передач зведено до першої головної, {first}: загальне число до коліс те саме.', { speeds: second.speeds.join(', '), second: fig(second.ratio), first: fig(p.finalDrive) })}</p>`
     : '';
   const amt = record.amt
     ? `<h3>${t('Два керування')}</h3>
       <p>${t('Цю коробку ставили з педаллю зчеплення й важелем або як {name}: зчеплення й муфти тоді рухає гідравлічний привід, а шестерні, синхронізатори й зчеплення ті самі. Перемикання робота — сім кроків: двигун скидає момент, зчеплення розмикається, муфта виходить у нейтраль, синхронізатор вирівнює оберти, муфта входить, зчеплення замикається, двигун повертає момент. У найшвидшій програмі без тяги {gap} мс.', { name: escapeHtml(record.amt.name), gap: num(tractionGapS(record.amt.timing) * 1000) })}</p>
-      <p class="note">${t('У режимі «В авто» перемикач «Керування» вибирає, хто перемикає, а демонстрація «Робот і механіка» порівнює обидва перемикання на графіку.')}</p>`
+      <p class="note">${t('У режимі «В авто» перемикач «Керування» визначає, хто перемикає, а демонстрація «Робот і механіка» порівнює обидва перемикання на графіку.')}</p>`
     : '';
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
   const sources = allSources(record).length

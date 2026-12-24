@@ -111,7 +111,7 @@ export class LaunchScene implements LayoutScene {
     </section>
     <section class="dash-col dl-chart-col dlp-launch-chart-col">
       <h4>${t('Прискорення, тонкі лінії — межа')}</h4>
-      <canvas id="dlp-launch-chart" class="dlp-launch-chart" role="img" aria-label="${t('Прискорення кожного приводу в заїзді залежно від швидкості, тонкими лініями межа шин і потужності')}"></canvas>
+      <canvas id="dlp-launch-chart" class="dlp-launch-chart" role="img" aria-label="${t('Прискорення кожного приводу в заїзді залежно від швидкості, тонкими лініями — межа шин і потужності')}"></canvas>
     </section>`;
   }
 
@@ -130,7 +130,7 @@ export class LaunchScene implements LayoutScene {
     <p class="dl-note">${closedFormNote()}</p>
     <dl class="dl-speeds">
       <div><dt>${t('повний виходить на межу потужності')}</dt><dd id="dlp-launch-v-awd"></dd></div>
-      <div><dt>${t('свій привід виходить на неї, і перевага зникає')}</dt><dd id="dlp-launch-v-own"></dd></div>
+      <div><dt>${t('власний привід виходить на неї, і перевага зникає')}</dt><dd id="dlp-launch-v-own"></dd></div>
     </dl>
     <p class="dl-note">${t('Пристрій між ведучими колесами тут нічого не міняє: на прямій обидва колеса осі навантажені однаково.')}</p>
     </div>
@@ -268,7 +268,7 @@ export class LaunchScene implements LayoutScene {
             if (asked !== this.asked) return;
             // The lanes still coming in are no progress any more.
             this.asked++;
-            ctx.status.card('dlp-launch').set({ title: t('Заїзд не порахувався'), text: t('Змініть дорогу або авто, і розрахунок почнеться знову.'), tone: 'warn' });
+            ctx.status.card('dlp-launch').set({ title: t('Заїзд порахувати не вдалося'), text: t('Зміни дорогу або авто, і розрахунок почнеться знову.'), tone: 'warn' });
           },
         );
     }, delayMs);
@@ -368,7 +368,7 @@ export class LaunchScene implements LayoutScene {
     const over = this.runs !== null && this.clock >= this.endS;
     const own = this.moments[0];
     this.action.setStatus(
-      paused ? t('Пауза') : over ? t('Ваше авто на 100 м') : this.playing && own && this.clock > 0 ? (own.onLimit ? t('Тягу тримають шини') : this.host.electric ? t('Мотори дають усе, шини мають запас') : t('Тягу дає двигун: шини мають запас')) : '',
+      paused ? t('Пауза') : over ? t('Твоє авто на 100 м') : this.playing && own && this.clock > 0 ? (own.onLimit ? t('Тягу обмежують шини') : this.host.electric ? t('Мотори дають усе, шини мають запас') : t('Тягу обмежує двигун: шини мають запас')) : '',
     );
   }
 
@@ -459,7 +459,7 @@ export class LaunchScene implements LayoutScene {
       host.el(`dlp-lane-${k}`).hidden = host.el(`dlp-row-${k}`).hidden = !lane;
       if (!lane) continue;
       const drive = variantName(lane, race.own);
-      const name = k === 0 ? t('{drive}, свій', { drive }) : drive;
+      const name = k === 0 ? t('{drive}, власний', { drive }) : drive;
       host.put(`dlp-lane-${k}-name`, name);
       host.put(`dlp-row-${k}-name`, name);
       host.el(`dlp-lane-${k}-chip`).dataset.lane = host.el(`dlp-row-${k}-chip`).dataset.lane = host.el(`dlp-lane-${k}-car`).dataset.lane = lane;
@@ -495,24 +495,24 @@ export class LaunchScene implements LayoutScene {
     const asMade = host.setup.cgHeightM === host.stock.cgHeightM && host.setup.frontShare === host.stock.frontShare;
     const stock = this.surface === 'dry' && asMade;
     // Against the differences on snow the site's time would read as a time on snow, and a longer one than itself.
-    host.put('dlp-row-0-when', stock || motors || shortOf100(race) ? '' : this.surface === 'dry' ? t('модель, як із заводу') : t('на сухому'));
+    host.put('dlp-row-0-when', stock || motors || shortOf100(race) ? '' : this.surface === 'dry' ? t('модель, заводська збірка') : t('на сухому'));
     host.put(
       'dlp-launch-note',
       [
         ...(motors
           ? [
               t('Час — розрахунок цієї моделі для вибраних умов, а не цифра Tesla.'),
-              ...(stock && car.published.zeroTo100S ? [t('Tesla 2019 року називала {s} с: модель не рахує меж батареї, тому може бути швидша.', { s: num(car.published.zeroTo100S, 1) })] : []),
+              ...(stock && car.published.zeroTo100S ? [t('У 2019 році Tesla називала {s} с: модель не враховує обмежень батареї, тому може бути швидшою.', { s: num(car.published.zeroTo100S, 1) })] : []),
               t('Інші авто — модель: той самий кузов лише з переднім або лише із заднім мотором і його власною потужністю. Вагу знятого мотора не віднято.'),
             ]
           : [
-              ...(shortOf100(race) ? [t('До 100 км/год це авто не доходить: його найвища швидкість {v} км/год. Порівнюйте час на 100 м.', { v: num(car.published.vmaxKmh) })] : []),
-              ...(host.setup.four?.car.partTime ? [t('Свій привід тут 2WD, а повний — це те саме авто з увімкненим заднім мостом.')] : []),
-              ...(shortOf100(race) ? [] : [boxed ? t('Час свого приводу той самий, що в розділі коробок.') : t('Час свого приводу дає повний заїзд моделі з коробкою.'), makerTimeText(car, this.siteS)]),
-              ...(stock || shortOf100(race) ? [] : [t('Це час моделі з заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.')]),
+              ...(shortOf100(race) ? [t('До 100 км/год це авто не доходить: його найвища швидкість {v} км/год. Порівнюй час на 100 м.', { v: num(car.published.vmaxKmh) })] : []),
+              ...(host.setup.four?.car.partTime ? [t('Власний привід тут 2WD, а повний — це те саме авто з увімкненим заднім мостом.')] : []),
+              ...(shortOf100(race) ? [] : [boxed ? t('Час власного приводу той самий, що в розділі коробок.') : t('Час власного приводу дає повний заїзд моделі з коробкою.'), makerTimeText(car, this.siteS)]),
+              ...(stock || shortOf100(race) ? [] : [t('Це час моделі із заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.')]),
               t('Інші приводи — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. Повний тут із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням.'),
             ]),
-        ...(LAYOUT_CARS[car.id]!.standInChassis ? [t('Своєї підвіски цього авто на сайті ще немає, тут типова.')] : []),
+        ...(LAYOUT_CARS[car.id]!.standInChassis ? [t('Підвіски саме цього авто на сайті ще немає, тут стоїть типова.')] : []),
         ...(runs ? brokenOff(runs) : []),
       ]
         .filter(Boolean)

@@ -61,7 +61,7 @@ describe('the controls of the cylinder', () => {
     const best = figuresOf(run);
     expect(run.sparks!.limit).toBeNull();
     const fuel = CONTROLS.find((c) => c.key === 'fuel')!;
-    expect(fuel.note(run)).toContain('октан лише відсуває стук');
+    expect(fuel.note(run)).toContain('вище октанове число лише відсуває стук');
     set(run, { compression: 7, fuel: 'ai95', rpm: 6000 as CrankRpm });
     expect(Math.abs(figuresOf(run).work / best.work - 1)).toBeLessThan(1e-4);
     // The octane numbers of the alcohols and the race petrol are past what the formula was checked for.
@@ -289,7 +289,7 @@ describe('the demonstrations of the cylinder', () => {
       expect(just!.text.includes('Клапани цього двигуна малі'), `${id} exhaust in the middle`).toBe(chokes);
       if (!chokes) expect(soon!.sums.netWork, `${id} exhaust early`).toBeLessThan(0.98 * just!.sums.netWork);
       // Good valves let the gas out fast even so late: a V8 held back by knock loses under a hundredth, but loses.
-      expect(tardy!.text, `${id} exhaust late`).not.toContain('Утрату майже повернула іскра');
+      expect(tardy!.text, `${id} exhaust late`).not.toContain('Утрачене майже повернула іскра');
       expect(tardy!.sums.netWork, `${id} exhaust late`).toBeLessThan(0.995 * just!.sums.netWork);
       expect(both!.now.setup.exhaustCloses - both!.now.setup.intakeOpens, `${id} overlap`).toBe(50);
       expect(both!.sums.residual, `${id} overlap`).toBeGreaterThan(both!.old!.residual + 0.01);

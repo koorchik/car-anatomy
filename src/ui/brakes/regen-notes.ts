@@ -21,8 +21,8 @@ const kept = (text: string): string => text.replace(/(\d) (g|°C)(?!\w)/g, '$1\u
 export const schemeNote = (id: BlendScheme): string =>
   kept(
     {
-      accelerator: () => t('Мотори гальмують, коли водій відпускає газ, до {g}. Чого бракує, він помічає й додає ногою.', { g: inG(REGEN_LEVEL_G.accelerator) }),
-      'by-wire': () => t('Педаль за проводом, як у Prius: одна педаль, а силу ділить електроніка: мотори до {g}, решту додає насос. Авто те саме, змінено лише педаль.', { g: inG(REGEN_LEVEL_G['by-wire']) }),
+      accelerator: () => t('Коли водій відпускає газ, мотори гальмують і дають до {g}. Якщо цього мало, він це помічає й додає ногою.', { g: inG(REGEN_LEVEL_G.accelerator) }),
+      'by-wire': () => t('Педаль по дроту, як у Prius: водій тисне одну педаль, а силу ділить електроніка: до {g} дають мотори, решту додає насос. Авто те саме, змінено лише педаль.', { g: inG(REGEN_LEVEL_G['by-wire']) }),
     }[id](),
   );
 
@@ -35,17 +35,17 @@ export function batteryShort(battery: TractionBattery, { soc, batteryC }: Pick<R
 /** Why the motors give what they give at this moment. */
 export function limitText(limit: RegenLimit, battery: TractionBattery, setup: Pick<RegenSetup, 'soc' | 'batteryC' | 'scheme'>): string {
   return {
-    asked: () => t('дають усе, що просять'),
+    asked: () => t('дають усе, що треба'),
     level: () => t('дають свій найбільший рівень, {g}', { g: inG(REGEN_LEVEL_G[setup.scheme]) }),
-    torque: () => t('більшого моменту не мають'),
-    power: () => t('більшої потужності не мають'),
+    torque: () => t('момент уже найбільший'),
+    power: () => t('потужність уже найбільша'),
     battery: () =>
       ({
-        full: () => t('батарея повна й нічого не бере'),
-        'nearly-full': () => t('майже повна батарея бере мало'),
-        cold: () => t('холодна батарея бере мало'),
+        full: () => t('батарея повна й нічого не приймає'),
+        'nearly-full': () => t('майже повна батарея приймає мало'),
+        cold: () => t('холодна батарея приймає мало'),
       })[batteryShort(battery, setup)](),
-    speed: () => t('майже на місці відпускають'),
+    speed: () => t('перед самою зупинкою відпускають'),
     grip: () => t('шини не тримають більше'),
     'anti-lock': () => t('працює ABS, мотори відпустили'),
     off: () => t('вимкнено'),
@@ -64,10 +64,10 @@ export function regenFiguresHtml(r: BlendRecord, pads: BlendRecord | null, setup
   const all = shares.battery + shares.motors + shares.pads + shares.tyres + shares.road;
   const parts = [
     ['battery', t('повернулося в батарею'), shares.battery],
-    ['motors', t('втратили мотори'), shares.motors],
+    ['motors', t('втрачено в моторах'), shares.motors],
     ['pads', t('стало теплом у гальмах'), shares.pads],
-    ['tyres', t('забрали шини, що ковзали'), shares.tyres],
-    ['road', t('забрали повітря й кочення'), shares.road],
+    ['tyres', t('забрали шини, коли ковзали'), shares.tyres],
+    ['road', t('забрали опір повітря й кочення'), shares.road],
   ] as const;
   const bar = parts.map(([key, , j]) => `<i data-energy="${key}" style="width:${((100 * j) / all).toFixed(2)}%"></i>`).join('');
   const own = setup.mode === 'friction';
@@ -94,9 +94,9 @@ export function regenFiguresHtml(r: BlendRecord, pads: BlendRecord | null, setup
 }
 
 function wayNote(r: BlendRecord, pads: BlendRecord | null, setup: RegenSetup): string {
-  if (setup.mode === 'motor') return t('Нижче за {v} км/год мотори вже не гальмують, і далі авто спиняють лише повітря й шини.', { v: num(3.6 * HANDOVER_TO) });
+  if (setup.mode === 'motor') return t('На швидкості, меншій за {v} км/год, мотори вже не гальмують, і далі авто сповільнюють лише повітря й шини.', { v: num(3.6 * HANDOVER_TO) });
   const foot = footN(r);
-  const press = foot < 1 ? t('Педалі гальма водій не торкався.') : t('Нога тисне на педаль гальма щонайбільше з силою {n} Н.', { n: num(foot) });
+  const press = foot < 1 ? t('Педалі гальма водій не торкався.') : t('Нога тисне на педаль гальма із силою щонайбільше {n} Н.', { n: num(foot) });
   if (setup.mode === 'friction' || !pads || pads.result.end !== 'stopped') return press;
   const more = r.result.metres - pads.result.metres;
   if (Math.abs(more) < 1) return `${press} ${t('Шлях такий самий, як лише з колодками.')}`;
@@ -105,25 +105,25 @@ function wayNote(r: BlendRecord, pads: BlendRecord | null, setup: RegenSetup): s
 
 /** How the hand-over felt. */
 export function handoverHtml(h: Handover | null, setup: RegenSetup): string {
-  const why = t('Чим повільніше крутиться мотор, тим менше енергії він дає, а біля нуля вже витрачав би свою. Тому від {a} до {b} км/год він поступово відпускає.', { a: num(3.6 * HANDOVER_FROM), b: num(3.6 * HANDOVER_TO) });
+  const why = t('Що повільніше крутиться мотор, то менше енергії він дає, а біля нуля вже витрачав би її сам. Тому від {a} до {b} км/год він поступово відпускає.', { a: num(3.6 * HANDOVER_FROM), b: num(3.6 * HANDOVER_TO) });
   let text: string;
   if (h) {
     text = h.slipping
-      ? t('Дорога слизька: щойно колодки підхопили, колеса почали блокуватися, і ABS відпустила їх. Тому сума просідає на {n} %.', { n: num(100 * h.sag) })
+      ? t('Дорога слизька: щойно колодки підхопили, колеса почали блокуватися, і ABS відпустила їх. Тому сповільнення просідає на {n} %.', { n: num(100 * h.sag) })
       : setup.scheme === 'by-wire'
         ? h.sag < 0.06
-          ? t('Колодки підхоплюють рівно стільки, скільки відпускають мотори: сума просідає лише на {n} %. Педаль під ногою не рухається.', { n: num(100 * h.sag) })
-          : t('Насос додає тиск, щойно мотори відпускають, а сума просідає на {n} %.', { n: num(100 * h.sag) })
-        : t('Тут колодки додає сам водій, коли помітить, що авто гальмує слабше. Він запізнюється, і сума на мить просідає на {n} %. Перемкніть педаль у «Налаштувати» на «За проводом» і порівняйте.', { n: num(100 * h.sag) });
-  } else text = setup.mode === 'motor' ? t('Колодок не ввімкнено, тож підхопити нікому.') : t('Наприкінці мотори вже не гальмували, тож передавати нічого.');
+          ? t('Колодки підхоплюють рівно стільки, скільки відпускають мотори: сповільнення просідає лише на {n} %. Педаль під ногою не рухається.', { n: num(100 * h.sag) })
+          : t('Насос додає тиск, щойно мотори відпускають, і сповільнення просідає на {n} %.', { n: num(100 * h.sag) })
+        : t('Тут колодки додає сам водій, коли помітить, що авто гальмує слабше. Він запізнюється, і сповільнення на мить просідає на {n} %. Перемкни педаль у «Налаштувати» на «По дроту» й порівняй.', { n: num(100 * h.sag) });
+  } else text = setup.mode === 'motor' ? t('Колодки вимкнено, тож підхопити гальмування нічому.') : t('Наприкінці мотори вже не гальмували, тож передавати було нічого.');
   return `<h3>${t('Передача колодкам')}</h3><p>${text}</p><p class="brk-note">${why}</p>`;
 }
 
 /** What the scene takes for granted, and what follows for the owner of such a car. */
-export const regenNotesHtml = (): string => `<h3>${t('Чому такі диски ржавіють')}</h3>
-    <p>${t('У спокійній їзді колодки майже не торкаються дисків, і волога встигає зробити своє. Тому час від часу варто загальмувати сильніше.')}</p>
-    <h3>${t('Що тут оцінка')}</h3>
-    <p class="brk-note">${t('Скільки приймає повна чи холодна батарея, Tesla не публікує: у моделі прийом падає від {a} % заряду до нуля на 100 % і від {warm} до {cold} °C. Ємність батареї — з преси. Швидкість, на якій мотори відпускають, і реакція водія теж оцінки.', { a: num(100 * ACCEPT_FULL_TO), warm: num(ACCEPT_WARM), cold: num(ACCEPT_COLD) })}</p>
+export const regenNotesHtml = (): string => `<h3>${t('Чому такі диски іржавіють')}</h3>
+    <p>${t('Під час спокійної їзди колодки майже не торкаються дисків, і волога встигає зробити своє. Тому час від часу варто загальмувати сильніше.')}</p>
+    <h3>${t('Що тут — оцінка')}</h3>
+    <p class="brk-note">${t('Скільки приймає повна чи холодна батарея, Tesla не публікує. У моделі потужність заряджання починає падати з {a} % заряду й доходить до нуля на 100 %. На холоді вона так само падає до нуля між {warm} і {cold} °C. Ємність батареї взято з преси. Швидкість, на якій мотори відпускають, і реакція водія — теж оцінки.', { a: num(100 * ACCEPT_FULL_TO), warm: num(ACCEPT_WARM), cold: num(ACCEPT_COLD) })}</p>
     <p class="brk-note">${t('Повзунок задає лише силу гальм. Опір повітря й кочення додаються до неї, тож справжнє сповільнення трохи більше.')}</p>`;
 
 const swatch = (shape: string, color: string, text: string): string => `<li><i class="brk-key" data-shape="${shape}" style="--c:${color}" aria-hidden="true"></i>${text}</li>`;

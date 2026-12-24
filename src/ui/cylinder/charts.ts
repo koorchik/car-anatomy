@@ -372,7 +372,7 @@ export class CycleChart {
       const row = words + (low ? 2 : 14);
       c.textAlign = 'right';
       c.fillStyle = FUEL;
-      c.fillText(`━ ${t('уприск')}`, right, row);
+      c.fillText(`━ ${t('упорскування')}`, right, row);
       if (ignition !== null && !this.draws) {
         c.fillStyle = LIT;
         c.fillText(`● ${t('займання')}`, right, row + 15);
@@ -380,7 +380,7 @@ export class CycleChart {
     } else {
       c.fillStyle = FUEL;
       c.textAlign = 'right';
-      c.fillText(t('уприск'), this.xOfAngle((pilot ?? injection).start) - 4, words + 12);
+      c.fillText(t('упорскування'), this.xOfAngle((pilot ?? injection).start) - 4, words + 12);
     }
     if (ignition === null || this.draws) return;
     for (const at of mainIgnition === null || mainIgnition === ignition ? [ignition] : [ignition, mainIgnition]) {

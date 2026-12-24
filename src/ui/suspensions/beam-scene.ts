@@ -52,7 +52,7 @@ export const beamPanelHtml = (): string => `<section class="susp-only-beam susp-
 /** The scene's dash: the roll centre against the beam's place, the axle from behind and the numbers. */
 export const beamDashHtml = (): string => `<footer class="susp-dash susp-travel-dash susp-beam-dash" id="susp-beam-dash" hidden>
       <section class="susp-dash-chart">
-        <h4>${t('Центр крену від місця балки')}</h4>
+        <h4>${t('Центр крену залежно від місця балки')}</h4>
         <div class="susp-beam-chart" id="susp-beam-chart"></div>
       </section>
       <section class="susp-fv-box">

@@ -19,7 +19,7 @@ export const roadHtml = (): string => `<div class="brs-road" id="brs-road">
       <span><i class="brs-key" data-key="reaction" aria-hidden="true"></i>${t('водій ще не натиснув')}</span>
       <span><i class="brs-key" data-key="braking" aria-hidden="true"></i>${t('гальмує')}</span>
       <span><i class="brs-key" data-key="skid" aria-hidden="true"></i>${t('колесо ковзає')}</span>
-      <span><i class="brs-key" data-key="force" aria-hidden="true"></i>${t('сила гальм осі, контур: скільки тримають шини')}</span>
+      <span><i class="brs-key" data-key="force" aria-hidden="true"></i>${t('сила гальм осі; контур — скільки тримають шини')}</span>
       <span><i class="brs-key" data-key="measured" aria-hidden="true"></i>${t('замір журналу')}</span>
       <span class="brs-legend-scale" id="brs-scale"></span>
     </p>
@@ -53,7 +53,7 @@ const ownLabel = (choice: OwnChoice): string =>
     tyre: () => t('Шини'),
     surface: () => t('Дорога'),
     abs: () => t('ABS'),
-    hot: () => t('Гальма перед стопом'),
+    hot: () => t('Гальма перед зупинкою'),
     option: () => t('Комплект гальм'),
   })[choice]();
 
@@ -70,13 +70,13 @@ export const settingsHtml = (): string => `<div class="panel-scroll brs-settings
       'brs-reaction',
       t('Реакція водія'),
       REACTION,
-      `<div class="brs-marks" id="brs-marks" role="group" aria-label="${t('Скільки реагують водії')}">${REACTION_MARKS.map((m) => `<button type="button" data-v="${m.s}" aria-pressed="false"><b>${secondsText(m.s)}</b> ${reactionMarkName(m.id)}</button>`).join('')}</div>
-      <p class="brk-note">${t('Позначки: перші три з огляду Green (2000), 2,5 с закладають у розрахунок доріг. Ці оцінки оскаржують, тому тут повзунок.')}</p>`,
+      `<div class="brs-marks" id="brs-marks" role="group" aria-label="${t('Як швидко реагують водії')}">${REACTION_MARKS.map((m) => `<button type="button" data-v="${m.s}" aria-pressed="false"><b>${secondsText(m.s)}</b> ${reactionMarkName(m.id)}</button>`).join('')}</div>
+      <p class="brk-note">${t('Позначки: перші три з огляду Green (2000), 2,5 с закладають у розрахунок доріг. Про ці оцінки сперечаються, тому тут повзунок.')}</p>`,
     )}
     ${segment('brs-surface', t('Дорога'), SURFACE_IDS.map((s) => [s, surfaceName(s)] as const))}
     ${select('brs-tyre', t('Шини'), [option('', t('у кожного авто свої')), ...sharedTyres().map((id) => option(id, tyreName(id)))].join(''), '<p class="brk-note" id="brs-tyre-note"></p>')}
     ${segment('brs-abs', t('ABS'), [['on', t('Працює')], ['off', t('Вимкнено')]], `<p class="brk-note" id="brs-abs-note"></p>`)}
-    ${segment('brs-hot', t('Гальма перед стопом'), [['cold', t('Холодні')], ['hot', t('Після 10 зупинок')]], `<p class="brk-note" id="brs-hot-note"></p>`)}
+    ${segment('brs-hot', t('Гальма перед зупинкою'), [['cold', t('Холодні')], ['hot', t('Після 10 гальмувань')]], `<p class="brk-note" id="brs-hot-note"></p>`)}
     <h3>${t('Кожна смуга окремо')}</h3>
     ${lanes(laneHtml).join('\n    ')}
     <button type="button" class="btn" id="brs-reset">${t('Як спочатку')}</button>

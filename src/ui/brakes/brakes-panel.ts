@@ -49,7 +49,7 @@ const OWN = 'own';
 
 /** What an option is called on its button. */
 export function optionText({ patch }: PageOption): string {
-  if (patch.booster) return patch.booster === 'by-wire' ? t('За проводом') : t('Через гідравліку');
+  if (patch.booster) return patch.booster === 'by-wire' ? t('По дроту') : t('Через гідравліку');
   return patch.materialF === 'carbon-ceramic' ? t('Кераміка PCCB') : t('Чавун');
 }
 
@@ -59,7 +59,7 @@ export const optionsName = (options: readonly PageOption[]): string => (options.
 /** What there is to say of the option worn; '' once something of it was changed. */
 export function optionNote(option: PageOption | undefined): string {
   if (!option) return '';
-  if (option.patch.booster === 'by-wire') return t('Як у Toyota Prius: нога тисне пружину, а тиск робить насос. Числа такої педалі виробники не публікують, тож тут оцінки.');
+  if (option.patch.booster === 'by-wire') return t('Як у Toyota Prius: нога тисне на пружину, а тиск створює насос. Чисел для такої педалі виробники не публікують, тож тут оцінки.');
   if (option.patch.booster) return t('як у цього авто');
   return option.id === null ? t('як на моделі сайту') : t('стандартні диски GT4');
 }
@@ -182,7 +182,7 @@ export class BrakesPanel {
     this.compare.setAttribute('aria-pressed', String(compared));
     const a = aQuery(query);
     const changes = a && changesText(brakesFromQuery(a, design.car));
-    this.aNote.textContent = a ? t('A: {what}', { what: changes || t('гальма як із заводу') }) : has ? t('A чекає: «Порівняти» знову покаже її поруч.') : '';
+    this.aNote.textContent = a ? t('A: {what}', { what: changes || t('гальма як із заводу') }) : has ? t('A збережено: «Порівняти» знову покаже її поруч.') : '';
   }
 
   private writeShare(): void {
@@ -200,11 +200,11 @@ export class BrakesPanel {
     range.value = String(share);
     el('brk-share-value').textContent = t('{n} %', { n: pct(share) });
     const own = pageShare(pageBase(design.car), balance);
-    el('brk-share-note').textContent = `${share === own ? balance.how() : t('у цього авто {n} %', { n: pct(own) })}. ${design.brakeR === 'drum' ? t('Повзунок міняє колісні циліндри задніх гальм') : t('Повзунок міняє поршні задніх гальм')}`;
+    el('brk-share-note').textContent = `${share === own ? balance.how() : t('у цього авто {n} %', { n: pct(own) })}. ${design.brakeR === 'drum' ? t('Повзунок змінює колісні циліндри задніх гальм') : t('Повзунок змінює поршні задніх гальм')}`;
     const { valve } = splitOf({ brakes: design }, balance);
     // The electronics are the scene's own switch under this panel, and a valve has nothing left to do beside them.
     const ebd = !this.state.demo && readChanges(this.state.query.b).ebd === true;
-    el('brk-valve-note').textContent = ebd && design.limiter ? t('Силу ззаду ділить EBD, тож регулятор тут нічого не міняє.') : valve.kind === 'limiter' ? t('Регулятор стримує задні гальма від {g}.', { g: inG(valve.kneeG) }) : design.limiter ? t('Задні гальма стримує пружина біля педалі: вона діє від найлегшого натиску, тож уже врахована в частці.') : '';
+    el('brk-valve-note').textContent = ebd && design.limiter ? t('Силу ззаду регулює EBD, тож регулятор тут нічого не змінює.') : valve.kind === 'limiter' ? t('Регулятор стримує задні гальма, починаючи з {g}.', { g: inG(valve.kneeG) }) : design.limiter ? t('Задні гальма стримує пружина біля педалі: вона діє навіть за найлегшого натиску, тож уже врахована в частці.') : '';
   }
 
   /** The rows by groups, laid out anew only when other controls apply. */
@@ -242,6 +242,6 @@ export class BrakesPanel {
     // The set worn stands on its button above, whatever the scene.
     const option = wornOption(design);
     const list = elsewhere(design, scene, scenes).filter(({ key }) => !option || !(key in option.patch));
-    this.others.textContent = list.length ? t('Змінено також: {list}. У дужках сцена, де це міняють.', { list: list.map(({ key, scene: at }) => `${fullName(key)} (${state.sceneName(at)})`).join(', ') }) : '';
+    this.others.textContent = list.length ? t('Змінено також: {list}. У дужках — сцена, де це змінюють.', { list: list.map(({ key, scene: at }) => `${fullName(key)} (${state.sceneName(at)})`).join(', ') }) : '';
   }
 }

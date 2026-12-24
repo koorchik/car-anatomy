@@ -16,8 +16,8 @@ function axleText({ end, kind, wasMm, nowMm }: RefittedAxle): string {
 export function movedBrakesText(was: Pick<CarBuild, 'donor' | 'brakes'>, now: Pick<CarBuild, 'donor' | 'brakes'>): string {
   const smaller = brakesMoved(was, now);
   if (!smaller) return '';
-  const stay = t('Гальма збірки лишилися, тепер вони на {car}.', { car: donorName(now.donor) });
+  const stay = t('Гальма збірки лишилися, а авто тепер інше: {car}.', { car: donorName(now.donor) });
   return smaller.length
-    ? `${stay} ${t('Під його ободи їх зменшено: {what}.', { what: smaller.map(axleText).join(', ') })}`
-    : `${stay} ${t('У його ободи вони стають без змін.')}`;
+    ? `${stay} ${t('Щоб умістилися в його ободи, їх зменшено: {what}.', { what: smaller.map(axleText).join(', ') })}`
+    : `${stay} ${t('У його ободи вони вміщуються без змін.')}`;
 }

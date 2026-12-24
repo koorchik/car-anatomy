@@ -56,20 +56,20 @@ export const TYPE_FACTS: Readonly<Record<TyreId, readonly TypeFact[]>> = {
     },
     {
       tests: ['tcs-wet7-touring', 'tcs-wet7-winter', 'tcs-wet16-touring', 'tcs-wet16-winter'],
-      text: () => t('На мокрому з {v} км/год при {cold} їй треба {own} м, зимовій {other} м. При {warm} навпаки: {ownWarm} і {otherWarm} м.', {
+      text: () => t('На мокрому за {cold}, щоб зупинитися з {v} км/год, їй треба {own} м, а зимовій {other} м. За {warm} навпаки: {ownWarm} і {otherWarm} м.', {
         v: from('tcs-wet7-touring'),
         cold: road('tcs-wet7-touring'), own: metres('tcs-wet7-touring'), other: metres('tcs-wet7-winter'), warm: road('tcs-wet16-touring'), ownWarm: metres('tcs-wet16-touring'), otherWarm: metres('tcs-wet16-winter'),
       }),
     },
     {
       tests: ['tcs-snow-touring', 'tcs-snow-winter'],
-      text: () => t('На снігу з {v} км/год: {own} м, а зимова за {other} м.', { v: from('tcs-snow-touring'), own: metres('tcs-snow-touring'), other: metres('tcs-snow-winter') }),
+      text: () => t('На снігу з {v} км/год зупинилася за {own} м, а зимова за {other} м.', { v: from('tcs-snow-touring'), own: metres('tcs-snow-touring'), other: metres('tcs-snow-winter') }),
     },
   ],
   street: [
     {
       tests: ['ams-wet-street', 'ams-wet-semi'],
-      text: () => t('На мокрому з {v} км/год найкраща дорожня зупинилась за {own} м, напівсліки за {other} м.', { v: from('ams-wet-street'), own: metres('ams-wet-street'), other: metres('ams-wet-semi') }),
+      text: () => t('На мокрому з {v} км/год найкраща дорожня зупинилася за {own} м, а напівсліки за {other} м.', { v: from('ams-wet-street'), own: metres('ams-wet-street'), other: metres('ams-wet-semi') }),
     },
     { tests: ['flat-trac-hot-peak'], text: () => t('На стенді перегріта шина тримала на {n} % менше, ніж холодна.', { n: changed('flat-trac-hot-peak') }) },
     { tests: ['adac25-wet-street'], text: () => t('На мокрому з {v} км/год різні марки одного розміру зупинилися за {n} м.', { v: from('adac25-wet-street'), n: metres('adac25-wet-street') }) },
@@ -90,7 +90,7 @@ export const TYPE_FACTS: Readonly<Record<TyreId, readonly TypeFact[]>> = {
       tests: ['fsae-slick-cold'],
       text: () => {
         const by = figure('fsae-slick-cold', 'change').by as { tread: Span<number> };
-        return t('Гоночний слік із протектором {cold} °C тримає на {n} % менше, ніж на {hot} °C.', { cold: num(by.tread[1]), hot: num(by.tread[0]), n: changed('fsae-slick-cold') });
+        return t('Гоночний слік із протектором, нагрітим до {cold} °C, тримає на {n} % менше, ніж за {hot} °C.', { cold: num(by.tread[1]), hot: num(by.tread[0]), n: changed('fsae-slick-cold') });
       },
     },
     {
@@ -104,15 +104,15 @@ export const TYPE_FACTS: Readonly<Record<TyreId, readonly TypeFact[]>> = {
   allseason: [
     {
       tests: ['tcs-snow-allseason', 'tcs-snow-winter', 'tcs-snow-touring'],
-      text: () => t('На снігу з {v} км/год: {own} м. Зимовій треба {winter} м, літній {summer} м.', { v: from('tcs-snow-allseason'), own: metres('tcs-snow-allseason'), winter: metres('tcs-snow-winter'), summer: metres('tcs-snow-touring') }),
+      text: () => t('На снігу з {v} км/год зупиняється за {own} м. Зимовій треба {winter} м, літній {summer} м.', { v: from('tcs-snow-allseason'), own: metres('tcs-snow-allseason'), winter: metres('tcs-snow-winter'), summer: metres('tcs-snow-touring') }),
     },
     {
       tests: ['tcs-dry-allseason', 'tcs-dry-touring', 'tcs-dry-winter'],
-      text: () => t('На сухому з {v} км/год: {own} м, між літньою ({summer} м) і зимовою ({winter} м).', { v: from('tcs-dry-allseason'), own: metres('tcs-dry-allseason'), summer: metres('tcs-dry-touring'), winter: metres('tcs-dry-winter') }),
+      text: () => t('На сухому з {v} км/год зупиняється за {own} м: це між літньою ({summer} м) і зимовою ({winter} м).', { v: from('tcs-dry-allseason'), own: metres('tcs-dry-allseason'), summer: metres('tcs-dry-touring'), winter: metres('tcs-dry-winter') }),
     },
     {
       tests: ['tcs-wet7-allseason', 'tcs-wet16-allseason'],
-      text: () => t('На мокрому з {v} км/год найкраща зупинилась за {best} м, найгірша за {worst} м, і при {cold}, і при {warm}.', {
+      text: () => t('На мокрому з {v} км/год найкраща зупинилася за {best} м, найгірша за {worst} м, і за {cold}, і за {warm}.', {
         v: from('tcs-wet7-allseason'),
         best: plain(figure('tcs-wet7-allseason', 'stop').metres[0]), worst: plain(figure('tcs-wet7-allseason', 'stop').metres[1]), cold: road('tcs-wet7-allseason'), warm: road('tcs-wet16-allseason'),
       }),
@@ -121,11 +121,11 @@ export const TYPE_FACTS: Readonly<Record<TyreId, readonly TypeFact[]>> = {
   winter: [
     {
       tests: ['tcs-snow-winter', 'tcs-snow-touring'],
-      text: () => t('На снігу з {v} км/год зупинилась за {own} м, а літня за {other} м.', { v: from('tcs-snow-winter'), own: metres('tcs-snow-winter'), other: metres('tcs-snow-touring') }),
+      text: () => t('На снігу з {v} км/год зупинилася за {own} м, а літня за {other} м.', { v: from('tcs-snow-winter'), own: metres('tcs-snow-winter'), other: metres('tcs-snow-touring') }),
     },
     {
       tests: ['tcs-wet7-winter', 'tcs-wet7-touring', 'tcs-wet16-winter', 'tcs-wet16-touring'],
-      text: () => t('На мокрому з {v} км/год при {cold} їй треба {own} м, літній {other} м. При {warm} навпаки: {ownWarm} і {otherWarm} м.', {
+      text: () => t('На мокрому за {cold}, щоб зупинитися з {v} км/год, їй треба {own} м, а літній {other} м. За {warm} навпаки: {ownWarm} і {otherWarm} м.', {
         v: from('tcs-wet7-winter'),
         cold: road('tcs-wet7-winter'), own: metres('tcs-wet7-winter'), other: metres('tcs-wet7-touring'), warm: road('tcs-wet16-winter'), ownWarm: metres('tcs-wet16-winter'), otherWarm: metres('tcs-wet16-touring'),
       }),
@@ -139,7 +139,7 @@ export const TYPE_FACTS: Readonly<Record<TyreId, readonly TypeFact[]>> = {
     },
   ],
   nordic: [
-    { tests: ['vti-ice0-nordic'], text: () => t('На льоду при {road} зимова шина, зроблена під шипи, але без них, мала тертя {mu}.', { road: road('vti-ice0-nordic'), mu: friction('vti-ice0-nordic') }) },
+    { tests: ['vti-ice0-nordic'], text: () => t('На льоду за {road} зимова шина, зроблена під шипи, але без них, показала тертя {mu}.', { road: road('vti-ice0-nordic'), mu: friction('vti-ice0-nordic') }) },
     { tests: ['vti-cold-nordic'], text: () => t('Та сама шина на холоднішому льоду, {road}: {mu}.', { road: road('vti-cold-nordic'), mu: friction('vti-cold-nordic') }) },
     {
       tests: ['brand-dry-nordic', 'brand-dry-winter'],
@@ -147,7 +147,7 @@ export const TYPE_FACTS: Readonly<Record<TyreId, readonly TypeFact[]>> = {
     },
   ],
   studded: [
-    { tests: ['vti-ice0-studded', 'vti-ice0-nordic'], text: () => t('На льоду при {road} тертя {mu}, а в шини без шипів {other}.', { road: road('vti-ice0-studded'), mu: friction('vti-ice0-studded'), other: friction('vti-ice0-nordic') }) },
+    { tests: ['vti-ice0-studded', 'vti-ice0-nordic'], text: () => t('На льоду за {road} тертя {mu}, а в шини без шипів {other}.', { road: road('vti-ice0-studded'), mu: friction('vti-ice0-studded'), other: friction('vti-ice0-nordic') }) },
     { tests: ['vti-cold-studded', 'vti-cold-nordic'], text: () => t('На холоднішому льоду, {road}, різниця менша: {mu} проти {other}.', { road: road('vti-cold-studded'), mu: friction('vti-cold-studded'), other: friction('vti-cold-nordic') }) },
     { tests: ['brand-dry-studded', 'brand-dry-nordic'], text: () => t('На сухому асфальті зупинилася за {own} м, а шина без шипів тієї самої марки за {other} м.', { own: besideOwn('brand-dry-studded'), other: besideOwn('brand-dry-nordic') }) },
   ],
@@ -156,10 +156,10 @@ export const TYPE_FACTS: Readonly<Record<TyreId, readonly TypeFact[]>> = {
       tests: ['adac-wet-offroad'],
       text: () => {
         const { fromKmh, byMetres } = figure('adac-wet-offroad', 'stopLonger');
-        return t('На мокрому з {v} км/год навіть найкраща з восьми зупиняється на {n} м далі, ніж легкова всесезонна.', { v: plain(fromKmh), n: plain(byMetres) });
+        return t('На мокрому з {v} км/год навіть у найкращої з восьми гальмівний шлях на {n} м довший, ніж у легкової всесезонної.', { v: plain(fromKmh), n: plain(byMetres) });
       },
     },
-    { tests: ['adac-wet-offroad-worst'], text: () => t('Найгірша з них із {v} км/год зупинилась аж за {n} м.', { v: from('adac-wet-offroad-worst'), n: metres('adac-wet-offroad-worst') }) },
+    { tests: ['adac-wet-offroad-worst'], text: () => t('Найгірша з них із {v} км/год зупинилася аж за {n} м.', { v: from('adac-wet-offroad-worst'), n: metres('adac-wet-offroad-worst') }) },
     { tests: ['adac-dry-offroad'], text: () => t('На сухому вісім позашляхових зупинилися за {own} м, а легкова всесезонна за {other} м.', { own: besideOwn('adac-dry-offroad'), other: besideOther('adac-dry-offroad') }) },
   ],
   classic: [],

@@ -48,7 +48,7 @@ export class CamDiagram {
   constructor() {
     this.root.className = 'cams-widget';
     this.root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="cam-diagram" role="img"><g class="cam-static"></g><polyline class="cam-live cam-live-ex" points="" /><polyline class="cam-live cam-live-in" points="" /></svg>
-      <p class="note cam-legend"><span class="cam-key cam-key-in"></span>${t('впуск')} <span class="cam-key cam-key-ex"></span>${t('випуск')}. ${t('Лінія — вихідне положення, заливка — куди сягає фазообертач, пунктир — низький кулачок, яскрава лінія — зараз.')}</p>`;
+      <p class="note cam-legend"><span class="cam-key cam-key-in"></span>${t('впуск')} <span class="cam-key cam-key-ex"></span>${t('випуск')}. ${t('Лінія — вихідне положення, заливка — межі, до яких сягає фазообертач, пунктир — низький кулачок, яскрава лінія — положення зараз.')}</p>`;
     this.svg = this.root.querySelector('svg')!;
     this.liveIntake = this.root.querySelector('.cam-live-in')!;
     this.liveExhaust = this.root.querySelector('.cam-live-ex')!;

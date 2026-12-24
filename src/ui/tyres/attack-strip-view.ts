@@ -9,7 +9,7 @@ import { esc } from './words.ts';
 
 export const stripHtml = (): string => `<section class="dash-col tya-strip-col" id="tya-strip-col">
       <h4><b>${t('Кола')}</b> <span>${t('що вище точка, то швидше')}</span> <span class="tya-line-key" id="tya-line-key"></span> <span class="tya-a-key" id="tya-a-key" hidden>${t('заїзд A')}</span></h4>
-      <ul class="tya-rivals" id="tya-rivals" aria-label="${t('Різниця з привидами на цьому метрі')}"></ul>
+      <ul class="tya-rivals" id="tya-rivals" aria-label="${t('Різниця з привидами в цій точці кола')}"></ul>
       <div class="tya-strip" id="tya-strip" role="group" aria-label="${t('Вибір кола')}"></div>
     </section>`;
 
@@ -51,7 +51,7 @@ ${laps.map((lap) => `<button type="button" data-lap="${lap.index}" data-mark="${
   }
 
   private line(canonical: Seconds | null): void {
-    const text = canonical === null ? '' : t('без тепла {time}', { time: clockText(canonical) });
+    const text = canonical === null ? '' : t('без нагріву {time}', { time: clockText(canonical) });
     if (this.key.textContent !== text) this.key.textContent = text;
   }
 

@@ -62,7 +62,7 @@ export function chainsNote(plan: DiagramPlan): string {
   if (plan.mode === 'projection') {
     const what =
       view.order === 1
-        ? t('Половину, що крутиться з валом, гасять противаги, а ту, що назустріч, лише вал, який крутиться назустріч.')
+        ? t('Половину, що крутиться з валом, гасять противаги, а ту, що крутиться назустріч, — лише вал, який теж крутиться назустріч.')
         : t('Їх гасять лише вали Ланчестера на подвійних обертах.');
     return `<span>${chainSwatch(false)}${t('вектори, що крутяться з валом; сила — їхня тінь на осі циліндрів')}</span> ${what}`;
   }
@@ -70,7 +70,7 @@ export function chainsNote(plan: DiagramPlan): string {
   const minus = sides.includes('minus');
   if (view.view === 'rotating') return `<span>${chainSwatch(false)}${t('з валом: гасять противаги')}</span>`;
   if (view.order === 2) {
-    return `${plus ? `<span>${chainSwatch(false)}${t('з валом')}</span> ` : ''}${minus ? `<span>${chainSwatch(true)}${t('назустріч валу')}</span> ` : ''}${t('Обидва гасять лише вали Ланчестера на подвійних обертах.')}`;
+    return `${plus ? `<span>${chainSwatch(false)}${t('з валом')}</span> ` : ''}${minus ? `<span>${chainSwatch(true)}${t('назустріч валу')}</span> ` : ''}${t('Обидві половини гасять лише вали Ланчестера на подвійних обертах.')}`;
   }
   return `${plus ? `<span>${chainSwatch(false)}${t('з валом: гасять противаги')}</span> ` : ''}${minus ? `<span>${chainSwatch(true)}${t('назустріч валу: гасить лише вал, що крутиться назустріч')}</span>` : ''}`;
 }
@@ -83,7 +83,7 @@ export function diagramLabel(force: DiagramPlan, couple: DiagramPlan): string {
     return plan.chains
       .map((c) => {
         const side = c.side === 'plus' ? t('з валом') : t('назустріч валу');
-        return c.closes ? t('{side} замикається', { side }) : t('{side} не замикається', { side });
+        return c.closes ? t('частина «{side}» замикається', { side }) : t('частина «{side}» не замикається', { side });
       })
       .join(', ');
   };
@@ -303,7 +303,7 @@ export class DiagramSheet {
     const how = document.createElement('p');
     how.className = 'forces-sheet-how';
     how.textContent = t(
-      'Кожна сила вибраного виду — вектор, і їх складено один за одним, голова до хвоста, як видно спереду двигуна. Замкнувся многокутник — ці сили гасять одна одну. Ні — біла стрілка від початку до кінця і є залишком, а її слід за останній оберт показує, куди він тягне двигун. Мала схема — те саме для моменту гойдання: кожну силу помножено на відстань циліндра від середини колінвала.',
+      'Кожна сила вибраного виду — вектор, і їх складено один за одним, кожен від кінця попереднього, як видно спереду двигуна. Якщо многокутник замкнувся, ці сили гасять одна одну. Якщо ні, біла стрілка від початку до кінця і є залишком, а її слід за останній оберт показує, куди він тягне двигун. Мала схема — те саме для моменту гойдання: кожну силу помножено на відстань циліндра від середини колінвала.',
     );
     this.dialog.append(head, this.diagram.element, how);
     // A tap on the backdrop closes the sheet, as on the panels of a phone.

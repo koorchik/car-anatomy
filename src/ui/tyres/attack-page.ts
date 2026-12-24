@@ -256,7 +256,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
 
   time(): TimeCapabilities {
     const own = t('Тут кола йдуть у справжньому темпі або вчетверо швидше: ×1 і ×4 у панелі приладів');
-    return { modes: ['real'], unavailable: { slow: t('Тут програється записане коло, а не двигун на сталих обертах'), readable: own, slowdown: own } };
+    return { modes: ['real'], unavailable: { slow: t('Тут іде відтворення записаного кола, а не двигун на сталих обертах'), readable: own, slowdown: own } };
   }
 
   frame(dt: number): void {
@@ -680,7 +680,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
     const usual = coldBar(tyre, DEFAULT_ATTACK.front);
     const pressure = (key: 'front' | 'rear'): [string, string] => [
       state[key] === 0 ? t('{n}, звичайний', { n: bar(usual) }) : bar(coldBar(tyre, state[key])),
-      t('Його ставлять на холодній шині. Нагріта покаже більше.'),
+      t('Тиск виставляють на холодній шині. У нагрітій він вищий.'),
     ];
     const made = factorySizes(car);
     const widths = { wideFront: widthText(made[0], state.wideFront), wideRear: widthText(made[1], state.wideRear) };
@@ -690,7 +690,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
       wideRear: [widths.wideRear.text, widths.wideRear.note],
       front: pressure('front'),
       rear: pressure('rear'),
-      air: [degrees(state.air), t('Стільки ж мають шини на старті.')],
+      air: [degrees(state.air), t('Таку саму температуру мають шини на старті.')],
       road: [degrees(state.road), t('У сонячний день дорога гарячіша за повітря.')],
       laps: [num(state.laps), state.pace === 'warm' ? t('І ще два кола перед ними, щоб нагріти шини.') : ''],
     };
@@ -703,7 +703,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
       this.put(`tya-${key}-note`, note);
     }
     setSegment(this.el('tya-pace'), state.pace);
-    this.put('tya-pace-note', state.pace === 'warm' ? t('Перші два кола на чотирьох п’ятих зчеплення, без годинника.') : t('Перше ж коло на час, на холодних шинах.'));
+    this.put('tya-pace-note', state.pace === 'warm' ? t('Перші два кола — на чотирьох п’ятих зчеплення й не на час.') : t('На час іде вже перше коло, на холодних шинах.'));
   }
 
   /** What the run came to: the strip of laps, the sentences, the run set aside and the strip of effects. */
@@ -793,8 +793,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
     link('tya-oil-link', facts?.oilPage, oilHref(car, s, onOil ? settings.tyre : null));
     const any = !!facts && (facts.carLap || facts.oilPage);
     this.el('tya-links-title').hidden = !any;
-    this.put('tya-links-note', !any ? '' : !onOil ? t('Там кола їдуть без тепла й на інших шинах: цього типу вони не мають.')
-      : facts.carLap && facts.oilPage ? t('Там кола їдуть без тепла: авто на заводських шинах, олива на цьому типі.') : t('Там кола їдуть без тепла.'));
+    this.put('tya-links-note', !any ? '' : !onOil ? t('Там кола пораховано без нагріву й на інших шинах: цього типу там немає.')
+      : facts.carLap && facts.oilPage ? t('Там кола пораховано без нагріву шин: на сторінці авто — на заводських, на сторінці оливи — на цьому типі.') : t('Там кола пораховано без нагріву шин.'));
     this.put('tya-box-note', facts && !facts.ownGearbox ? t('Справжньої коробки цього авто розділ коробок ще не має, тож на колі воно їде з умовною.') : '');
   }
 

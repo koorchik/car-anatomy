@@ -209,15 +209,15 @@ export class LapBrakes {
 export function discsText(discs: LapDiscs, record: Pick<BrakeRecord, 'spec' | 'options'> | undefined): string {
   const { cold, hot, pedalN, lostS } = discs;
   const most = (curve: Float32Array): string => num(Math.max(...curve));
-  const heat = t('Гальмівні диски: на першому колі передні нагріваються до {a} °C, на {n}-му поспіль до {b} °C, задні до {c} °C.', {
+  const heat = t('Гальмівні диски: на першому колі передні нагріваються до {a} °C, а на {n}-му поспіль — до {b} °C, задні — до {c} °C.', {
     a: most(cold.front), n: HOT_LAP, b: most(hot.front), c: most(hot.rear),
   });
   const cost =
     lostS < LOST
-      ? t('Нозі вистачає {f} Н із {max}, тож часу кола нагрів не коштує.', { f: num(pedalN), max: num(PEDAL_MAX) })
-      : t('Гальма слабшають, і таке коло довше за перше на {s} с. Тут авто їде перше.', { s: formats[1]!.format(lostS) });
+      ? t('На педаль досить тиснути з силою {f} Н, а можна й {max}, тож на час кола нагрів не впливає.', { f: num(pedalN), max: num(PEDAL_MAX) })
+      : t('Гальма слабшають, і таке коло на {s} с довше за перше. Тут авто їде перше коло.', { s: formats[1]!.format(lostS) });
   const front = record?.spec.front;
   const optional = front?.kind === 'disc' && front.material === 'carbon-ceramic' && record!.options.some(({ spec }) => spec.front.kind === 'disc' && spec.front.material === 'iron');
-  const which = optional ? `${t('На авто стоять керамічні диски PCCB. Це опція, а стандартні чавунні можна вибрати в сцені «Нагрів» розділу «Гальма».')} ` : '';
+  const which = optional ? `${t('На цьому авто стоять керамічні диски PCCB. Це опція, а стандартні чавунні можна вибрати в сцені «Нагрів» розділу «Гальма».')} ` : '';
   return `${heat} ${which}${cost} ${t('Це оцінка моделі без повітроводів до гальм: таких вимірів ніхто не опублікував.')}`;
 }

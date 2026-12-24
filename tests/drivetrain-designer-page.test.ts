@@ -103,7 +103,7 @@ describe('The words of the drivetrain designer', () => {
   it('say of the centre clutch what the figures and the run do with it', () => {
     const d = editDesign(factoryDesign('porsche-911-carrera-t-992'), { driven: 'both', cls: 'permanent', centreLock: false, centreClutchNm: NewtonMetres(500) });
     expect(runNote(d, 'launch', 50)).toContain('замкнена');
-    expect(runNote(d, 'circle', 50)).toContain('відкрита');
+    expect(runNote(d, 'circle', 50)).toContain('розімкнена');
   });
 
   it('say every finding of any design, and the split, in whole sentences', () => {
@@ -263,7 +263,7 @@ describe('A run of the drivetrain designer', () => {
     expect(runRequest(factoryDesign('luaz-969m'), 'circle', 'dry').run).toMatchObject({ kind: 'circle', speedKmh: 30 });
     for (const run of DESIGN_RUNS) for (const words of [RUN_NAMES[run](), RUN_NOTES[run](50)]) expect(words).not.toBe('');
     for (const words of Object.values(PROBLEMS)) expect(words()).not.toBe('');
-    expect(runNote(presetById('luaz-full-time')!.design(), 'launch', 50)).toContain('Замок міжосьового відкритий');
+    expect(runNote(presetById('luaz-full-time')!.design(), 'launch', 50)).toContain('Блокування міжосьового вимкнено');
     expect(runNote(factoryDesign('luaz-969m'), 'launch', 50)).toBe(RUN_NOTES.launch(50));
   });
 
@@ -274,7 +274,7 @@ describe('A run of the drivetrain designer', () => {
     expect(later).toContain('+3,0 с');
     expect(later).not.toContain('8,0');
     expect(outcomeText('launch', run(5), run(5), 50)).toContain('нарівні');
-    expect(outcomeText('launch', run(null), run(5), 50)).toContain('не дійшло');
+    expect(outcomeText('launch', run(null), run(5), 50)).toContain('не розігналося');
     expect(outcomeText('launch', run(5, { overturned: true }), run(5), 50)).toContain('перекинулося');
     expect(outcomeText('launch', run(null, { spun: true }), run(5), 50)).toContain('розвернуло');
     expect(outcomeText('launch', run(5), run(null, { spun: true }), 50)).toContain('цей тримає');

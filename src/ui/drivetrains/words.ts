@@ -35,13 +35,13 @@ export function deltaText({ runs, deltaS, full }: Pick<RaceRuns, 'runs' | 'delta
 }
 
 /** Beside the speeds up to which the all-wheel drive leads, on the comparison page and in the launch scene alike. */
-export const closedFormNote = (): string => t('Рахує замкнена формула: шини рівно на піку, коробка ідеальна, потужність завжди найбільша. У заїзді двигун крутиться крізь передачі, тож там прискорення зрівнюються на інших швидкостях.');
+export const closedFormNote = (): string => t('Це рахує проста формула: шини рівно на піку зчеплення, коробка ідеальна, потужність завжди найбільша. У заїзді двигун розкручується на кожній передачі заново, тож там прискорення зрівнюються на інших швидкостях.');
 
 /** What broke a race off before its end, as sentences for the line under it; empty when every car drove on. */
 export function brokenOff({ runs }: Pick<RaceRuns, 'runs'>): string[] {
   return [
     ...(runs.some((r) => r.overturned) ? [t('З таким центром мас одне з авто перекидається назад: далі його заїзду немає.')] : []),
-    ...(runs.some((r) => r.spun) ? [t('Одне з авто на розгоні розвертає: далі його заїзду немає.')] : []),
+    ...(runs.some((r) => r.spun) ? [t('Одне з авто під час розгону розвертає: далі його заїзду немає.')] : []),
   ];
 }
 
@@ -49,8 +49,8 @@ export function brokenOff({ runs }: Pick<RaceRuns, 'runs'>): string[] {
 export function ownShortText({ runs, full }: Pick<RaceRuns, 'runs' | 'full'>, own: number): string {
   const { to100KmhS, overturned, spun } = runs[own]!;
   if (!full || to100KmhS !== null) return '';
-  if (overturned) return t('За вибраних умов авто з власним приводом перекидається назад і до 100 не доїжджає.');
-  return spun ? t('За вибраних умов авто з власним приводом на розгоні розвертає, і до 100 воно не доїжджає.') : t('За вибраних умов власний привід за час заїзду до 100 не дійшов.');
+  if (overturned) return t('За вибраних умов авто з власним приводом перекидається назад і до 100 не розганяється.');
+  return spun ? t('За вибраних умов авто з власним приводом під час розгону розвертає, і до 100 воно не розганяється.') : t('За вибраних умов авто з власним приводом за час заїзду до 100 не розігналося.');
 }
 
 export const pct = (share: number): string => num(100 * share);

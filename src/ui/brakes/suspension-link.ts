@@ -12,7 +12,7 @@ import type { BodyCarId } from '../../data/ids.ts';
 const TYPICAL_PAGE = 'macpherson';
 
 const LABEL: Readonly<Record<LinkedBrakeScene, () => string>> = {
-  balance: () => t('Підвіски: як кузов клює на гальмуванні'),
+  balance: () => t('Підвіски: як кузов клює під час гальмування'),
   'mu-split': () => t('Підвіски: як авто гальмує в повороті'),
 };
 

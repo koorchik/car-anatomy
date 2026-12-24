@@ -4,16 +4,16 @@
 import type { CarMetric } from '../../car-designer/metrics.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText, withUnit } from '../../i18n/units.ts';
 import { compareMetrics, type Effect } from '../../shared/sensitivity-core.ts';
 
 export const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 
 /** A figure as the page writes it, with its unit; a dash where the model has nothing to say. */
 export function valueText(m: CarMetric): string {
-  if (!Number.isFinite(m.value)) return m.id === 'rearFirst' ? t('ніколи') : m.id === 'brakePedal' ? t('не дотисне') : '—';
+  if (!Number.isFinite(m.value)) return m.id === 'rearFirst' ? t('ніколи') : m.id === 'brakePedal' ? t('недосяжно') : '—';
   if (m.format === 'percent') return pctText(m);
-  const unit = m.unit ? (/^(°(?!C)|%)/.test(m.unit) ? m.unit : ` ${m.unit}`) : '';
-  return `${fmt(m.value, m.digits ?? 0)}${unit}`;
+  return withUnit(fmt(m.value, m.digits ?? 0), m.unit);
 }
 
 /**
@@ -43,7 +43,7 @@ function pctText(m: CarMetric): string {
     case 'comfort':
       return t('{value} м/с²', { value: fmt(m.value, 2) });
     case 'gearboxLoad':
-      return `${fmt(m.value * 100, 0)}%`;
+      return percentText(fmt(m.value * 100, 0));
     default:
       return fmt(m.value, 2);
   }

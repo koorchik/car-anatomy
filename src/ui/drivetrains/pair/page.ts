@@ -432,7 +432,7 @@ export class PairPage {
     }
     this.action.setLabel(this.going ? t('Стоп') : t('Їхати'), this.going);
     const rolled = PAIR_SIDES.filter((side) => this.held[side] || (this.going && this.stuck(side))).map((side) => this.name(side));
-    this.action.setStatus(rolled.length ? t('Не рушає на цей ухил: {cars}', { cars: rolled.join(', ') }) : this.going ? '' : t('Обидва стоять на гальмах'));
+    this.action.setStatus(rolled.length ? t('Не заїде на цей ухил: {cars}', { cars: rolled.join(', ') }) : this.going ? '' : t('Обидва авто тримають гальма'));
     const way = this.el('dlx-way');
     way.setAttribute('aria-pressed', String(this.step !== null));
     this.put('dlx-way', this.step === null ? t('Показати шлях') : t('Сховати шлях'));

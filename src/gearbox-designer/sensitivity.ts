@@ -4,6 +4,7 @@
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { percentText } from '../i18n/units.ts';
 import { offeredRange } from './module-fit.ts';
 import type { GearboxControl } from './controls.ts';
 import type { GearboxDesign } from './design.ts';
@@ -28,7 +29,7 @@ export function gearboxMetrics(perf: GearboxPerformance, rel: GearboxReliability
     { id: 'zeroTo400', name: t('400 м з місця'), value: perf.zeroTo400mS ?? Number.NaN, format: 'percent' },
     { id: 'vmax', name: t('Найбільша швидкість'), value: perf.vmaxKmh, format: 'percent' },
     { id: 'rpm120', name: t('Оберти на 120 км/год'), value: perf.topRpmAt120, format: 'rpm' },
-    { id: 'startGrade', name: t('Найкрутіший ухил рушання'), value: perf.startGradePct, format: 'percent' },
+    { id: 'startGrade', name: t('Найкрутіший ухил для рушання'), value: perf.startGradePct, format: 'percent' },
     { id: 'iceGrade', name: t('Ухил, коли одне ведуче колесо на льоду'), value: perf.iceGradePct ?? Number.NaN, format: 'percent' },
     { id: 'range', name: t('Діапазон чисел'), value: perf.range, format: 'percent' },
     { id: 'mass', name: t('Маса коробки'), value: perf.mass.totalKg, format: 'percent' },
@@ -37,7 +38,7 @@ export function gearboxMetrics(perf: GearboxPerformance, rel: GearboxReliability
     { id: 'syncAll', name: t('Час усіх синхронізацій'), value: perf.shifts.reduce((s, x) => s + x.syncS, 0) + downs, format: 'percent' },
     { id: 'blocking', name: t('Запас блокування кільця'), value: perf.synchro.blocking, format: 'percent' },
     { id: 'clutchMargin', name: t('Запас зчеплення'), value: perf.clutch.margin, format: 'percent' },
-    { id: 'launch', name: t('Робота зчеплення при рушанні'), value: perf.clutch.launchJ, format: 'percent' },
+    { id: 'launch', name: t('Робота зчеплення під час рушання'), value: perf.clutch.launchJ, format: 'percent' },
     { id: 'damper', name: t('Частота демпфера'), value: perf.clutch.damperHz, format: 'percent' },
     { id: 'whine', name: t('Завивання шестерень'), value: Number.isFinite(loudest) ? loudest : Number.NaN, format: 'db' },
   ];
@@ -78,7 +79,7 @@ function describe(before: GearboxMetric, after: GearboxMetric): GearboxEffect | 
   if (before.format === 'load') {
     const size = Math.abs(b - a) * 100;
     if (size < 1) return null;
-    return { id: before.id, name: before.name, text: `${Math.round(a * 100)}→${Math.round(b * 100)}%`, size: size * 1.1 };
+    return { id: before.id, name: before.name, text: `${Math.round(a * 100)}→${percentText(Math.round(b * 100))}`, size: size * 1.1 };
   }
   if (before.format === 'db') {
     const size = Math.abs(b - a);
@@ -89,7 +90,7 @@ function describe(before: GearboxMetric, after: GearboxMetric): GearboxEffect | 
   const size = (Math.abs(b - a) / Math.max(Math.abs(a), 1e-6)) * 100;
   if (size < 1) return null;
   if (before.format === 'rpm') return { id: before.id, name: before.name, text: `${rpmText(a)}→${rpmText(b)}`, size };
-  return { id: before.id, name: before.name, text: `${b > a ? '+' : '−'}${Math.round(size)}%`, size };
+  return { id: before.id, name: before.name, text: `${b > a ? '+' : '−'}${percentText(Math.round(size))}`, size };
 }
 
 /** Differences worth showing, biggest first. */

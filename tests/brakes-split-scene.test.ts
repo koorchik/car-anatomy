@@ -278,7 +278,7 @@ describe('what the page says', () => {
     const own = factoryOf('fixed');
     expect(differsText(own, own, 17)).toBe('те саме, що й зараз');
     expect(differsText(otherHands(own), own, 17)).toBe('руки відпустили');
-    expect(differsText({ ...own, ...unit('fixed', { yawDelay: false }), tyre: 'slick' }, own, 17)).toContain('тиск одразу, ');
+    expect(differsText({ ...own, ...unit('fixed', { yawDelay: false }), tyre: 'slick' }, own, 17)).toContain('тиск росте одразу, ');
   });
 });
 

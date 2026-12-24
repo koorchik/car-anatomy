@@ -22,6 +22,7 @@ import type { DifferentialDef } from '../../../drivetrain/spec.ts';
 import { peakTorque } from '../../../engine/torque-map.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { percentText } from '../../../i18n/units.ts';
 import { DIFF_AXLE_PARTS } from '../../../scene/gearbox/axle-parts.ts';
 import { AxleModel, SIDE_TO_SPIDER } from '../../../scene/gearbox/axle-model.ts';
 import { CardanBenchModel, type BenchMode } from '../../../scene/gearbox/cardan-bench-model.ts';
@@ -250,15 +251,15 @@ export class DifferentialSection implements Section {
     const words = differentialWords();
     this.sub = words.sub;
     this.el('gbf-article').innerHTML = words.html;
-    const names: Record<DiffDevice, string> = { open: t('вільний'), plate: t('пакетний'), helical: t('гвинтовий'), locked: t('заблокований') };
-    this.el('gbf-limits').innerHTML = DIFF_DEVICES.map((d) => `<div><dt>${names[d]}</dt><dd>${num(100 * this.limits[d].grade, 1)} %</dd></div>`).join('');
+    const names: Record<DiffDevice, string> = { open: t('вільний'), plate: t('дисковий'), helical: t('гвинтовий'), locked: t('заблокований') };
+    this.el('gbf-limits').innerHTML = DIFF_DEVICES.map((d) => `<div><dt>${names[d]}</dt><dd>${percentText(num(100 * this.limits[d].grade, 1))}</dd></div>`).join('');
     const o = this.limits.open;
-    this.el('gbf-limit-calc').textContent = t('Лід тримає {ice} Н під навантаженням колеса, кочення {roll} Н, маса {m} кг. Вільний дає обом колесам момент льоду: sin θ = (2·{ice} − {roll}) / ({m}·9,81). Самоблок дає сухому колесу TBR моментів льоду, заблокований — усе, що воно тримає.', {
+    this.el('gbf-limit-calc').textContent = t('Лід тримає {ice} Н під навантаженням колеса, опір кочення {roll} Н, маса {m} кг. Вільний диференціал дає обом колесам лише той момент, який тримає лід: sin θ = (2·{ice} − {roll}) / ({m}·9,81). Самоблок дає колесу на сухому в TBR разів більший момент, заблокований — увесь, який воно тримає.', {
       ice: num(o.iceN),
       roll: num(o.rollN),
       m: num(o.massKg),
     });
-    this.el('gbf-e30-prop').textContent = t('Кути шарнірів {a}° і {b}° (за точками сцени, оцінка), вилки задньої труби в одній площині: задня труба крутиться нерівномірно на ±{swing} %, фланець моста — рівно.', {
+    this.el('gbf-e30-prop').textContent = t('Кути шарнірів {a}° і {b}° (за точками сцени, оцінка), вилки задньої труби в одній площині: задня труба крутиться з нерівномірністю ±{swing} %, фланець моста — рівно.', {
       a: num(this.layoutProp.angles[0] / RAD_PER_DEG, 1),
       b: num(this.layoutProp.angles[1] / RAD_PER_DEG, 1),
       swing: num((100 * this.facts.propSwing) / 2, 2),
@@ -317,8 +318,8 @@ export class DifferentialSection implements Section {
     for (const id of ['gbf-action', 'gbf-dash-device', 'gbf-dash-wheels', 'gbf-dash-road']) this.el(id).hidden = bench;
     for (const id of ['gbf-dash-joints', 'gbf-dash-angle']) this.el(id).hidden = !bench;
     this.el('gbf-scene-text').textContent = bench
-      ? t('вхідний вал крутиться рівно; жовта стрілка — вихід, сіра — рівна')
-      : t('двигун тримає 2000 об/хв на першій; пристрій, колеса й дорогу вибираєте внизу');
+      ? t('вхідний вал крутиться рівно; жовта стрілка — вихід, сіра — рівномірне обертання')
+      : t('двигун тримає 2000 об/хв на першій; пристрій, колеса й дорогу вибираєш внизу');
     for (const k of Object.keys(this.shown)) delete this.shown[k];
     this.sinceFigures = Number.POSITIVE_INFINITY;
     if (changed && !this.away) this.buildModel();
@@ -573,7 +574,7 @@ export class DifferentialSection implements Section {
     this.put('gbf-fig-device', device);
     const limit = this.limits[dev].grade;
     const state = !this.rig.isGoing
-      ? t('Авто стоїть на гальмах. Натисніть «Їхати».')
+      ? t('Авто стоїть на гальмах. Натисни «Їхати».')
       : this.rig.grade > 0 && this.rig.ground(0) === 'ice' !== (this.rig.ground(1) === 'ice')
         ? t('Ухил {grade} %, межа цього пристрою {limit} %.', { grade: num(100 * this.rig.grade, 1), limit: num(100 * limit, 1) })
         : t('Їде: {kmh} км/год.', { kmh: num(r.v * 3.6, 1) });
@@ -588,12 +589,12 @@ export class DifferentialSection implements Section {
     const lo = Math.cos(this.beta);
     const note =
       this.benchMode === 'single'
-        ? t('Один шарнір на {deg}°: вихід від {lo} до {hi} швидкості входу, двічі за оберт.', { deg: num(this.beta / RAD_PER_DEG), lo: num(lo, 3), hi: num(1 / lo, 3) })
+        ? t('Один шарнір під кутом {deg}°: двічі за оберт швидкість виходу змінюється від {lo} до {hi} швидкості входу.', { deg: num(this.beta / RAD_PER_DEG), lo: num(lo, 3), hi: num(1 / lo, 3) })
         : this.benchMode === 'double'
           ? t('Два шарніри у фазі: вихід рівний (суцільна лінія), проміжний вал смикається (пунктир).')
           : this.benchMode === 'double-90'
             ? t('Вилки під 90°: нерівномірність двох шарнірів додається.')
-            : t('ШРУС: вихід рівний на будь-якому куті.');
+            : t('ШРУС: вихід рівний за будь-якого кута.');
     this.put('gbf-bench-note', note);
     this.put('gbf-bench-state', ratio);
   }

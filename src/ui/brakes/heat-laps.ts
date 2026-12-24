@@ -76,11 +76,11 @@ export function lapsLossHtml(r: HeatRecord, sectors: Track['sectors'], setup: Pi
   const last = fastLaps(r).at(-1)!;
   if (lost < LOST_SHOWN) {
     // One lap has nothing to be compared with, and a shortage on the last lap is paid for only on the next.
-    if (setup.laps < 2) return `<p class="brk-note">${t('Щоб побачити, чи коштує нагрів часу, треба хоча б два кола.')}</p>`;
+    if (setup.laps < 2) return `<p class="brk-note">${t('Щоб побачити, чи забирає нагрів час, треба хоча б два кола.')}</p>`;
     const why =
       last.pedalN < PEDAL_MAX - 1
-        ? t('Час не росте. На останньому колі нога тисне щонайбільше {n} Н із {max}, тож сили ще є, і час кола визначають шини й темп водія, а не гальма.', { n: num(last.pedalN), max: num(PEDAL_MAX) })
-        : t('Час ще не виріс, але на останньому колі нога вже тисне на всі {max} Н: далі водій гальмуватиме раніше.', { max: num(PEDAL_MAX) });
+        ? t('Час кола не росте. На останньому колі нога тисне щонайбільше {n} Н із {max}, тож сили ще є, і час кола визначають шини й темп водія, а не гальма.', { n: num(last.pedalN), max: num(PEDAL_MAX) })
+        : t('Час кола ще не виріс, але на останньому колі нога вже тисне на всі {max} Н: далі водій гальмуватиме раніше.', { max: num(PEDAL_MAX) });
     const harder = setup.tyre === 'slick' && setup.pace >= 1 ? '' : `<button type="button" class="btn" id="brk-h-harder">${t('Сліки й темп 100 %')}</button>`;
     return `<p class="brk-note">${why}</p>${harder}`;
   }
@@ -91,5 +91,5 @@ export function lapsLossHtml(r: HeatRecord, sectors: Track['sectors'], setup: Pi
   );
   return `<h4>${t('Де губляться ці {s} с', { s: num(lost, 2) })}</h4>
     <ul class="brk-h-losses">${rows.join('')}</ul>
-    <p class="brk-note">${t('Гарячим колодкам бракує тертя, а нога сильніше не може. Тому водій гальмує раніше й до повороту їде повільніше. Секунди записано на поворот, до якого він гальмує.')}</p>`;
+    <p class="brk-note">${t('Гарячим колодкам бракує тертя, а сильніше натиснути нога не може. Тому водій гальмує раніше й до повороту їде повільніше. Втрачені секунди записано на поворот, перед яким він гальмує.')}</p>`;
 }

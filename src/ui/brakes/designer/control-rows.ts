@@ -174,7 +174,7 @@ function help(host: RowHost, root: HTMLElement, control: BrakeControl): () => vo
       text.innerHTML = `${about}<p>${esc(ONLY[control.only]())}</p>`;
       return;
     }
-    text.innerHTML = `${about}<p>${t('Рахую, що дасть зміна…')}</p>`;
+    text.innerHTML = `${about}<p>${t('Рахую, що змінилося б…')}</p>`;
     const values = controlTries(design, control);
     drop = preview.work(control, (tries) => {
       text.innerHTML = `${about}${tries
@@ -191,4 +191,4 @@ function help(host: RowHost, root: HTMLElement, control: BrakeControl): () => vo
   return explain;
 }
 
-export const nothing = (control?: BrakeControl): string => (control?.only ? ONLY[control.only]() : t('На цих гальмах майже нічого не змінилося.'));
+export const nothing = (control?: BrakeControl): string => (control?.only ? ONLY[control.only]() : t('У цих гальмах майже нічого не змінилося б.'));

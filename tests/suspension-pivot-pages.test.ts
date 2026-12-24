@@ -125,11 +125,11 @@ describe('the pivot-axis pages', () => {
     semi.axle.measureAt(Metres(0), s);
     const plunge0 = s.plunge;
     const semiText = semiTrailingArticleHtml();
-    expect(semiText).toContain(`центр крену близько ${Math.round(s.rcHeight * 1000)} мм`);
+    expect(semiText).toContain(`центр крену на висоті близько ${Math.round(s.rcHeight * 1000)} мм`);
     expect(semiText).toContain(`${uk((s.camberGain * 180) / Math.PI, 1)}° на метр ходу`);
     expect(semiText).toContain(`розвал ${uk(curveAt(semi.curves, 'camber', 0.12), 1)}°`);
     semi.axle.measureAt(Metres(0.12), s);
-    expect(semiText).toContain(`на ${uk(Math.abs(s.plunge - plunge0) * 1000, 1)} мм`);
+    expect(semiText).toContain(`— на ${uk(Math.abs(s.plunge - plunge0) * 1000, 1)} мм`);
     const swing = at('swing-axle');
     const swingText = swingAxleArticleHtml();
     expect(swingText).toContain(`${uk(curveAt(swing.curves, 'camber', 0.12), 1)}° на +120 мм`);

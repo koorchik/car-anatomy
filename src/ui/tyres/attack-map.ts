@@ -25,7 +25,7 @@ export class LapMap {
     const m = ((right - left) * MARGIN) / 100;
     let way = '';
     for (let i = 0; i < track.n; i += 6) way += `${i ? 'L' : 'M'}${x[i]!.toFixed(1)} ${(-y[i]!).toFixed(1)}`;
-    box.innerHTML = `<svg viewBox="${left - m} ${-high - m} ${right - left + 2 * m} ${high - low + 2 * m}" role="img" aria-label="${t('Коло згори. Натисни місце, щоб поставити туди авто')}"><path d="${way}Z" vector-effect="non-scaling-stroke" /><path class="tya-start" d="M${x[0]!} ${-y[0]! - 14}v28" vector-effect="non-scaling-stroke" />${ghosts.map((colour) => `<circle class="tya-map-ghost" style="fill:${colour}" r="${(m * 0.36).toFixed(1)}" hidden />`).join('')}<circle class="tya-map-car" r="${(m * 0.42).toFixed(1)}" /></svg>`;
+    box.innerHTML = `<svg viewBox="${left - m} ${-high - m} ${right - left + 2 * m} ${high - low + 2 * m}" role="img" aria-label="${t('Коло згори. Натисни на місце, куди поставити авто')}"><path d="${way}Z" vector-effect="non-scaling-stroke" /><path class="tya-start" d="M${x[0]!} ${-y[0]! - 14}v28" vector-effect="non-scaling-stroke" />${ghosts.map((colour) => `<circle class="tya-map-ghost" style="fill:${colour}" r="${(m * 0.36).toFixed(1)}" hidden />`).join('')}<circle class="tya-map-car" r="${(m * 0.42).toFixed(1)}" /></svg>`;
     this.root = box.querySelector('svg')!;
     this.dot = box.querySelector('.tya-map-car')!;
     this.ghosts = [...box.querySelectorAll<SVGCircleElement>('.tya-map-ghost')];

@@ -60,7 +60,7 @@ export class HeatDeck extends ReplayDeck<HeatRunKind> {
   }
 
   protected problem(): string | null {
-    return this.chosen === 'laps' && !canLap(this.host.shown().design.car) ? t('Кола водить модель двигуна, а в цього авто двигуна немає.') : null;
+    return this.chosen === 'laps' && !canLap(this.host.shown().design.car) ? t('Для кіл потрібна модель двигуна, а для цього авто її на сайті немає.') : null;
   }
 
   protected duration(r: HeatRecord): number {
@@ -103,7 +103,7 @@ export class HeatDeck extends ReplayDeck<HeatRunKind> {
     if (this.chosen === 'stops') {
       const [a, b] = [result.stops[0]!, result.stops.at(-1)!].map((s) => num(s.metres, 1));
       const other = made?.result.stops.at(-1);
-      return other ? t('Перший стоп {a} м, десятий {b} м. На гальмах для порівняння десятий — {c} м.', { a: a!, b: b!, c: num(other.metres, 1) }) : t('Перший стоп {a} м, десятий {b} м.', { a: a!, b: b! });
+      return other ? t('Перше гальмування {a} м, десяте {b} м. З гальмами для порівняння десяте — {c} м.', { a: a!, b: b!, c: num(other.metres, 1) }) : t('Перше гальмування {a} м, десяте {b} м.', { a: a!, b: b! });
     }
     if (this.chosen === 'descent') return result.lostAt !== null ? t('Через {n} хв гальма вже не тримають авто.', { n: num(result.lostAt / 60) }) : t('Гальма втримали авто. За десять хвилин стоянки рідина нагрілася до {c} °C.', { c: num(result.fluidMax) });
     const last = result.laps.at(-1)!;
@@ -157,14 +157,14 @@ export class HeatDeck extends ReplayDeck<HeatRunKind> {
     host.put('bkd-heat-clock', this.end > 600 ? t('{n} хв', { n: num(this.at / 60, 1) }) : t('{s} с', { s: num(this.at, 1) }));
     host.put('bkd-heat-v', t('{v} км/год', { v: num(m.v * 3.6) }));
     const count = m.count + 1;
-    host.put('bkd-heat-count', chosen === 'stops' ? t('стоп {n} з {of}', { n: num(count), of: num(record.result.stops.length) }) : chosen === 'laps' ? t('коло {n} з {of}', { n: num(count), of: num(TRACK_LAPS) }) : record.result.standsAt !== null && this.at >= record.result.standsAt ? t('стоїть') : t('униз'));
-    host.put('bkd-heat-foot', m.floored ? t('у підлозі') : t('{n} Н', { n: num(m.pedalN) }));
+    host.put('bkd-heat-count', chosen === 'stops' ? t('гальмування {n} з {of}', { n: num(count), of: num(record.result.stops.length) }) : chosen === 'laps' ? t('коло {n} з {of}', { n: num(count), of: num(TRACK_LAPS) }) : record.result.standsAt !== null && this.at >= record.result.standsAt ? t('стоїть') : t('униз'));
+    host.put('bkd-heat-foot', m.floored ? t('до підлоги') : t('{n} Н', { n: num(m.pedalN) }));
     host.put('bkd-heat-front', temperature(m.bulk[0]!));
     host.put('bkd-heat-rear', temperature(m.bulk[2]!));
     host.put('bkd-heat-fluid', temperature(Math.max(m.fluid[0]!, m.fluid[2]!)));
   }
 
   time(): TimeCapabilities {
-    return { modes: ['readable', 'real'], unavailable: { slow: t('Тут гріються гальма, а не крутиться двигун'), slowdown: t('Нагрів триває хвилини: сповільнювати його немає потреби') } };
+    return { modes: ['readable', 'real'], unavailable: { slow: t('Тут гріються гальма, а двигун не крутиться'), slowdown: t('Нагрів триває хвилини: сповільнювати його немає сенсу') } };
   }
 }

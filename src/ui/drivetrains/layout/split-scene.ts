@@ -83,7 +83,7 @@ export class SplitScene implements LayoutScene {
       <div class="dlp-presets" role="group" aria-label="${t('Пристрій Audi на шасі STI, модель')}">${CENTRE_DEVICES.map((d) => chip('centre', d.id, NAMES[d.id]())).join('')}</div>
     </section>
     <section class="dash-col dls-chart-col">
-      <h4>${t('Межа розгону від поділу перед : зад')}</h4>
+      <h4>${t('Межа розгону залежно від поділу перед : зад')}</h4>
       <canvas id="${P}-chart" role="img"></canvas>
     </section>`;
   }
@@ -99,7 +99,7 @@ export class SplitScene implements LayoutScene {
         <span class="dls-bar" aria-hidden="true"><i class="dls-band" id="${P}-band-${c}"></i><i class="dls-best" id="${P}-best-${c}"></i><i class="dls-live" id="${P}-live-${c}" hidden></i></span>
         <small id="${P}-run-${c}"></small></div>`,
     ).join('')}</div>
-    <p class="dl-note">${t('Синє: куди пристрій може зсунути поділ. Оранжева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.')} ${t('Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини, якщо двигун стільки має.', { rpm: num(SPLIT_RPM) })}</p>
+    <p class="dl-note">${t('Синє: куди пристрій може зсунути поділ. Помаранчева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.')} ${t('Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини, якщо двигун стільки дає.', { rpm: num(SPLIT_RPM) })}</p>
     <h3>${t('Друга причина: поворот')}</h3>
     <p class="dl-note" id="${P}-corner"></p>
     ${fourFiguresHtml(P)}`;
@@ -107,7 +107,7 @@ export class SplitScene implements LayoutScene {
 
   /** The devices between the axles are in the dash here. */
   ownDevices(): string {
-    return t('Пристрій між осями, поділ і дорогу ця сцена має на панелі приладів.');
+    return t('Пристрій між осями, поділ і дорогу в цій сцені вибирають на панелі приладів.');
   }
 
   mount(host: SceneHost): void {
@@ -257,14 +257,14 @@ export class SplitScene implements LayoutScene {
     this.action.setStatus(this.state());
     const card = host.ctx.status.card(P);
     card.show(true);
-    card.set({ title: run.centre === 'free' ? t('Чому 41:59') : NAMES[run.centre](), text: run.engineShort ? `${this.told()} ${t('На першій двигун дає менше, ніж тут тримають шини, тож точка заїзду стоїть нижче за криву.')}` : this.told() });
+    card.set({ title: run.centre === 'free' ? t('Чому 41:59') : NAMES[run.centre](), text: run.engineShort ? `${this.told()} ${t('На першій передачі двигун дає менше, ніж тут тримають шини, тож точка заїзду лежить нижче від кривої.')}` : this.told() });
   }
 
   /** What the car does now, in a line under the button. */
   private state(): string {
     const { run } = this;
     const { result } = run;
-    if (run.over && result) return t('Заїзд скінчено. Найдужче тягнуло при {split}: {g} g', { split: splitLabel(result.share), g: num(result.g, 2) });
+    if (run.over && result) return t('Заїзд скінчено. Найдужче авто тягнуло за поділу {split}: {g} g', { split: splitLabel(result.share), g: num(result.g, 2) });
     if (!run.isGoing) return run.time > 0 ? t('Пауза') : t('Стоїть на старті');
     return Number.isFinite(run.share) ? t('Зараз поділ {split}, розгін {g} g', { split: splitLabel(run.share), g: num(run.accelG, 2) }) : t('Зчеплення замикається');
   }
@@ -279,23 +279,23 @@ export class SplitScene implements LayoutScene {
     const alike = road === 'dry' || road === 'snow';
     if (centre === 'locked') {
       return alike
-        ? t('Блокування вирівнює швидкості осей, і поділ сам іде за навантаженням — близько найкращого, {best}. Навпіл воно не ділить.', { best })
+        ? t('Блокування вирівнює швидкості осей, тож поділ сам іде за навантаженням і виходить близьким до найкращого, {best}. Навпіл воно не ділить.', { best })
         : t('Блокування вирівнює швидкості осей, і поділ сам іде за тим, що тримають шини: найкращий тут {best}. Навпіл воно не ділить.', { best });
     }
     if (isAudi(centre)) {
       const [least, most] = centreRange(centre, run.split);
-      const device = t('Пристрій Audi на шасі STI, модель. Шестерні дають передній осі {n} %, а блокування зсуває це від {least} до {most} %.', { n: pct(centreDevice(centre).frontShare), least: pct(least), most: pct(most) });
+      const device = t('Пристрій Audi на шасі STI, модель. Шестерні дають передній осі {n} %, а блокування може зсунути цю частку в межах від {least} до {most} %.', { n: pct(centreDevice(centre).frontShare), least: pct(least), most: pct(most) });
       const fits = curve.best >= least && curve.best <= most;
-      return `${device} ${fits ? t('Найкращий поділ, {best}, він дістає сам.', { best }) : t('Найкращий тут {best}, тож пристрій упирається в {limit} %.', { best, limit: pct(curve.best < least ? least : most) })}`;
+      return `${device} ${fits ? t('Найкращого поділу, {best}, він досягає сам.', { best }) : t('Найкращий тут {best}, тож пристрій упирається в {limit} %.', { best, limit: pct(curve.best < least ? least : most) })}`;
     }
-    if (!alike) return t('Вільні шестерні тримають свій поділ {split}, хоч найкращий тут {best}: вісь на льоду ковзає, а друга не отримує більше. Поставте блокування.', { split: splitLabel(run.split), best });
+    if (!alike) return t('Вільні шестерні тримають свій поділ {split}, хоч найкращий тут {best}: вісь на льоду ковзає, а друга не отримує більше. Постав блокування.', { split: splitLabel(run.split), best });
     const [ownG, evenG] = [curveG(curve, own), curveG(curve, 0.5)];
     const figures = { best, own: splitLabel(own), ownG: num(ownG, 2), evenG: num(evenG, 2) };
     if (road === 'snow' && curve.best > own + SAME && evenG > ownG) return t('На снігу розгін слабкий, вага лишається спереду, і найкращий поділ зсувається вперед: {best}. Там 50:50 дає {evenG} g, а {own} лише {ownG} g.', figures);
     // The estimates are ours only until the visitor moves them.
     const ours = setup.cgHeightM === stock.cgHeightM && setup.frontShare === stock.frontShare;
     if (road === 'dry' && ours && Math.abs(curve.best - own) <= SAME) {
-      return t('За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум {best}, поруч із {own}; посуньте висоту центра мас.', { phi: weightPct(setup.frontShare), h: num(setup.cgHeightM, 2), best, own: figures.own });
+      return t('За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум — {best}, поруч із {own}; зміни висоту центра мас.', { phi: weightPct(setup.frontShare), h: num(setup.cgHeightM, 2), best, own: figures.own });
     }
     if (best === figures.own) return t('Найкращий поділ і тут {best}, як у STI: до {bestG} g.', { best, bestG: num(curve.bestG, 2) });
     return t('Найкращий поділ тепер {best}: до {bestG} g. {own} дає {ownG} g.', { ...figures, bestG: num(curve.bestG, 2) });
@@ -336,7 +336,7 @@ export class SplitScene implements LayoutScene {
       if (!mark.hidden) mark.style.left = `${(100 * Math.min(1, Math.max(0, share))).toFixed(1)}%`;
       put(
         `${P}-run-${c}`,
-        here && run.isGoing ? (Number.isFinite(share) ? t('зараз {n} %', { n: pct(share) }) : t('рушає')) : result ? t('у заїзді {n} %, до {g} g', { n: pct(result.share), g: num(result.g, 2) }) : t('ще не їхав'),
+        here && run.isGoing ? (Number.isFinite(share) ? t('зараз {n} %', { n: pct(share) }) : t('рушає')) : result ? t('у заїзді {n} %, до {g} g', { n: pct(result.share), g: num(result.g, 2) }) : t('заїзду ще не було'),
       );
     }
     host.el(`${P}-chart`).setAttribute(
@@ -346,8 +346,8 @@ export class SplitScene implements LayoutScene {
       }),
     );
     const id = host.page.id;
-    const why = t('Кожен ньютон тяги забирає в осі бічну силу. Поділ із перевагою задньої осі лишає передній більше на поворот, тож під газом авто менше випихається назовні, а завелика перевага вже закручує його.');
-    const link = scenesOf(id).includes('corner') ? ` <a href="${layoutHref(id)}?s=corner">${t('Подивитися в повороті')}</a>` : '';
+    const why = t('Кожен ньютон тяги забирає в осі бічну силу. Поділ із перевагою задньої осі лишає передній більше на поворот, тож під газом авто менше виносить назовні, а завелика перевага вже закручує його.');
+    const link = scenesOf(id).includes('corner') ? ` <a href="${layoutHref(id)}?s=corner">${t('Подивитися на повороті')}</a>` : '';
     const corner = host.el(`${P}-corner`);
     if (corner.dataset.for !== id + link) {
       corner.dataset.for = id + link;

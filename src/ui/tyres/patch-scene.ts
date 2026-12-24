@@ -258,7 +258,7 @@ export class PatchScene implements TypeScene {
     const at = { at: degrees(temperature) };
     host.put('typ-heat-text', {
       cold: () => t('Протектор {at}: холодний для цього типу.', at),
-      working: () => t('Протектор {at}: у своєму вікні.', at),
+      working: () => t('Протектор {at}: у робочому вікні.', at),
       overheated: () => t('Протектор {at}: перегрітий для цього типу.', at),
     }[treadState(type, temperature)]());
 
@@ -271,9 +271,9 @@ export class PatchScene implements TypeScene {
       if (note !== undefined) box.querySelector('.ty-note')!.textContent = note;
     };
     const { load, camber, slip, along } = { ...state, load: reading.load };
-    wheel('load', Math.round(load / LOAD.step) * LOAD.step, t('{n} кН', { n: kilonewtons(load) }), load <= measuredTo(reading) ? t('Це вага {kg} кг. Коли це авто стоїть, на колесі {own} кН.', { kg: num(load / G), own: kilonewtons(standingLoad(state)) }) : t('Криві моделі для цієї шини дійсні лише до {n} кН: далі тертя тримаємо сталим, а насправді воно падало б.', { n: kilonewtons(measuredTo(reading)) }));
+    wheel('load', Math.round(load / LOAD.step) * LOAD.step, t('{n} кН', { n: kilonewtons(load) }), load <= measuredTo(reading) ? t('Стільки важать {kg} кг. Коли це авто стоїть, на колесо припадає {own} кН.', { kg: num(load / G), own: kilonewtons(standingLoad(state)) }) : t('Криві моделі для цієї шини дійсні лише до {n} кН: далі вважаємо тертя сталим, хоча насправді воно падало б.', { n: kilonewtons(measuredTo(reading)) }));
     wheel('camber', camber, `${signed(camber, 1)}°`, pastCurves(camber)
-      ? t('Сили рахуємо для {n}°: далі криві моделі втрачають фізичну форму.', { n: signed(FORCE_CAMBER_MAX, 1) })
+      ? t('Сили рахуємо для {n}°: далі криві моделі втрачають фізичний зміст.', { n: signed(FORCE_CAMBER_MAX, 1) })
       : camber < 0 ? t('Верх нахилено до авто.') : camber > 0 ? t('Верх нахилено від авто.') : t('Колесо стоїть рівно.'));
     wheel('slip', slip, t('{n}°', { n: num(slip, 1) }));
     wheel('along', along, t('{n} %', { n: signed(along) }));

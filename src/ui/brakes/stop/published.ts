@@ -14,11 +14,11 @@ import type { BodyCarId } from '../../../data/ids.ts';
 const metres = (m: MeasuredStop): string => t('{m} м', { m: num(m.metres, 1) });
 
 /** What sets the stop apart: the mean of a row is not one stop, and a cold one says so. */
-const which = (m: MeasuredStop): string[] => [...(m.stop === 'mean' ? [t('середнє кількох зупинок')] : m.stop === 'cold' ? [t('холодні гальма')] : []), ...(m.tyres === null ? [t('шини не названо')] : [])];
+const which = (m: MeasuredStop): string[] => [...(m.stop === 'mean' ? [t('середнє кількох гальмувань')] : m.stop === 'cold' ? [t('холодні гальма')] : []), ...(m.tyres === null ? [t('шини не вказано')] : [])];
 
 /** The tyres the tester drove on, by the site's kind of them and by their own name; the source may keep silent. */
 const tyresOfTest = (car: BodyCarId, m: MeasuredStop): string =>
-  m.tyres === null ? t('шини не названо') : t('шини {kind}, {tyres}', { kind: tyreName(m.kind ?? ownTyre(car)).toLowerCase(), tyres: esc(m.tyres) });
+  m.tyres === null ? t('шини не вказано') : t('шини {kind}, {tyres}', { kind: tyreName(m.kind ?? ownTyre(car)).toLowerCase(), tyres: esc(m.tyres) });
 
 const byline = (m: MeasuredStop): string => (m.source ? sourceLinks([m.source]) : esc(m.by ?? ''));
 

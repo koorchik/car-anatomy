@@ -262,7 +262,7 @@ describe('the sets a car came with', () => {
   it('are the discs of the GT4 and the pedal of the Tesla, and no choice elsewhere', () => {
     const names = (id: BrakePageId): string[] => pageOptions(pageOf(id).page.car).map(optionText);
     expect(names('fixed')).toEqual(['Кераміка PCCB', 'Чавун']);
-    expect(names('blended')).toEqual(['Через гідравліку', 'За проводом']);
+    expect(names('blended')).toEqual(['Через гідравліку', 'По дроту']);
     expect([names('floating'), names('drum')]).toEqual([[], []]);
   });
 

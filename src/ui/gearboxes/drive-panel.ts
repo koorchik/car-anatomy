@@ -10,6 +10,7 @@ import type { CarDrive } from '../../drivetrain/car-model.ts';
 import { tractionGapS } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { dashKeys } from '../../shell/key-words.ts';
 import { shodShare, shoeOf, type Shoe } from '../../tyres/shoes.ts';
 import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
@@ -83,10 +84,10 @@ export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id
     <section class="gbx-drive-block">
       <h3>${t('Помічники')}</h3>
       <label class="check"><input type="checkbox" id="gbx-auto-clutch" checked /> ${t('Автозчеплення')}</label>
-      <p class="note" id="gbx-auto-clutch-note">${t('Вимкніть його, щоб рушати самому педаллю зчеплення{clutch} і газом.', dashKeys())}</p>
+      <p class="note" id="gbx-auto-clutch-note">${t('Вимкни його, щоб рушати самому педаллю зчеплення{clutch} і газом.', dashKeys())}</p>
       <label class="check"><input type="checkbox" id="gbx-rev-match" /> ${t('Підгазовка')}</label>
-      <p class="note">${t('Перемикаючи вниз, система піднімає оберти до тих, які матиме нижча передача, і зчеплення замикається без ривка.')}</p>
-      <p class="note" id="gbx-rev-match-factory" hidden>${t('У цього авто підгазовка заводська: виробник ставить її в коробку, і її можна вимкнути в налаштуваннях авто.')}</p>
+      <p class="note">${t('Під час перемикання вниз система піднімає оберти до тих, які потрібні на нижчій передачі, і зчеплення замикається без ривка.')}</p>
+      <p class="note" id="gbx-rev-match-factory" hidden>${t('У цьому авто підгазовка заводська: її передбачив виробник, а вимкнути її можна в налаштуваннях авто.')}</p>
       <p class="note">${t('ABS у моделі немає: гальмо до підлоги блокує колеса, навіть якщо справжнє авто має ABS.')}</p>
       <label class="check"><input type="checkbox" id="gbx-hints" checked /> ${t('Підказки перемикання')}</label>
     </section>
@@ -109,13 +110,13 @@ export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id
         ${LISTEN_IDS.map((id) => `<button type="button" data-listen="${id}" aria-pressed="${id === 'exhaust'}">${LISTEN_NAMES[id]()}</button>`).join('')}
       </div>
       <label class="check"><input type="checkbox" id="gbx-gear-only" /> ${t('Лише коробка')}</label>
-      <p class="note">${t('Двигун замовкає, і чути самі шестерні, як в електромобілі: кожна пара завиває на частоті своїх зубців, і тон росте з обертами. Під двигуном їх майже не чути.')}</p>
+      <p class="note">${t('Двигун замовкає, і чути самі шестерні, як в електромобілі: кожна пара завиває на частоті своїх зубців, і тон росте з обертами. За звуком двигуна їх майже не чути.')}</p>
       <p class="gbx-drive-label">${t('Зубці')}</p>
       <div class="segmented gbx-teeth" role="group" aria-label="${t('Зубці')}" id="gbx-teeth">
         <button type="button" data-spur="false" aria-pressed="true">${t('Косі, як у коробці')}</button>
         <button type="button" data-spur="true" aria-pressed="false">${t('Прямі')}</button>
       </div>
-      <p class="note">${t('Прямі зубці на тих самих шестернях: так звучала б коробка з прямозубими шестернями, як гоночна чи задній хід. Змінюється лише звук.')}</p>
+      <p class="note">${t('Прямі зубці на тих самих шестернях: так звучала б коробка з прямозубими шестернями, як у гоночного авто чи на задньому ході. Змінюється лише звук.')}</p>
     </section>
     <section class="gbx-drive-block">
       <h3>${t('Зчеплення')}</h3>
@@ -135,7 +136,7 @@ export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id
     </section>
     <section class="gbx-drive-block">
       <h3>${t('Тяга')}</h3>
-      <p class="note">${t('Сила на колесах за швидкістю на повному газу в кожній передачі, кН. Пунктир — опір руху на цьому ухилі, крапка — авто зараз.')}</p>
+      <p class="note">${t('Сила на колесах залежно від швидкості: повний газ на кожній передачі, кН. Пунктир — опір руху на цьому ухилі, крапка — авто зараз.')}</p>
       <canvas class="gbx-traction" id="gbx-traction" role="img" aria-label="${t('Тяга')}"></canvas>
       <p class="note" id="gbx-traction-source"></p>
     </section>
@@ -301,7 +302,7 @@ export class DrivePanel {
     this.el('gbx-traction-source').innerHTML =
       tr.source === 'dyno'
         ? t('Звідки ця крива: двигун на стенді. Момент узято з останнього заміру на сторінці двигуна.')
-        : t('Момент узято з моделі двигуна. Зробіть замір на стенді на <a href="{href}">сторінці двигуна</a> на повному газу, і крива візьме його.', { href: this.host.engineHref() });
+        : t('Момент узято з моделі двигуна. Зроби замір на стенді на <a href="{href}">сторінці двигуна</a> на повному газі, і криву буде побудовано за ним.', { href: this.host.engineHref() });
   }
 
   private showSettings(): void {
@@ -314,12 +315,12 @@ export class DrivePanel {
     for (const button of this.el('gbx-control-pick').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String((button.dataset.control === 'amt') === !!amt));
     const name = this.cd?.gearbox.amt?.name ?? '';
     this.el('gbx-control-note').textContent = amt
-      ? t('{name}: педалі зчеплення немає. Привід сам скидає момент двигуна, розмикає зчеплення, перемикає й замикає його, а нога лишається на газу. Без тяги {gap} мс на перемикання. Нижчу передачу, на якій оберти вийшли б за відсічку, привід не вмикає. У справжньому авто важіль послідовний (на себе — вгору, від себе — вниз) і є пелюстки на кермі; тут передачу вибирають тією самою кулісою.', { name, gap: fmt(tractionGapS(amt.timing) * 1000) })
-      : t('Та сама коробка, але зчеплення й важіль ваші; автозчеплення допомагає. Перемкніть на {name}, щоб перемикав привід.', { name });
+      ? t('{name}: педалі зчеплення немає. Привід сам скидає момент двигуна, розмикає зчеплення, перемикає передачу й знову замикає зчеплення, а нога лишається на газі. Без тяги {gap} мс на перемикання. Нижчу передачу, на якій оберти вийшли б за відсічку, привід не вмикає. У справжньому авто важіль послідовний (на себе — вгору, від себе — вниз) і є пелюстки на кермі; тут передачу вибирають тією самою кулісою.', { name, gap: fmt(tractionGapS(amt.timing) * 1000) })
+      : t('Та сама коробка, але зчеплення й важіль твої; автозчеплення допомагає. Перемкни на {name}, щоб перемикав привід.', { name });
     this.el<HTMLInputElement>('gbx-rev-match').checked = s.revMatch;
     this.el<HTMLInputElement>('gbx-hints').checked = s.hints;
     this.el<HTMLInputElement>('gbx-grade').value = String(s.gradePct);
-    this.el('gbx-grade-value').textContent = `${fmt(s.gradePct)} %`;
+    this.el('gbx-grade-value').textContent = percentText(fmt(s.gradePct));
     for (const button of this.el('gbx-surface').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.surface === s.surface));
     this.el<HTMLSelectElement>('gbx-tyre').value = s.tyre;
     this.el('gbx-tyre-note').textContent = shoeNote(s.tyre, s.surface);

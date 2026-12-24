@@ -259,7 +259,7 @@ export class StopView {
     const m = this.moments[i]!;
     const size = Math.max(14, Math.min(24, strip * 0.4));
     const y = road.mid + size / 3;
-    if (r.failed && !r.tipped) this.text(t('не вийшло порахувати'), nose + 12, y, 13, this.c.bad, 'left');
+    if (r.failed && !r.tipped) this.text(t('порахувати не вдалося'), nose + 12, y, 13, this.c.bad, 'left');
     else if (m.phase === 'tipped') this.text(t('перекидається вперед'), nose + 12, y, 13, this.c.bad, 'left', 600);
     else if (m.phase === 'waiting') this.text(t('рахую…'), nose + 12, y, 13, this.c.dim, 'left');
     else if (m.phase === 'stopped') this.text(t('{m} м', { m: num(totalM(r)!) }), metresFrom(nose, markU, 10, 3 * size), y, size, this.c.bone, 'left', 600, DISPLAY);
@@ -310,7 +310,7 @@ export class StopView {
       g.restore();
       const nose = start - m.x * perM;
       const say = (text: string, size: number, colour: string, family = DISPLAY, u = nose - 7): void => void this.text(text, x + laneW / 2, u, size, colour, 'center', 600, family);
-      if (r.failed && !r.tipped) this.fit(t('не вийшло порахувати'), x + 5, nose - 7, 12, room, this.c.bad);
+      if (r.failed && !r.tipped) this.fit(t('порахувати не вдалося'), x + 5, nose - 7, 12, room, this.c.bad);
       else if (m.phase === 'tipped') this.fit(t('перекидається вперед'), x + 5, nose - 7, 12, room, this.c.bad, 600);
       else if (m.phase === 'waiting') say(t('рахую…'), 12, this.c.dim, FONT);
       else if (m.phase === 'stopped') say(t('{m} м', { m: num(totalM(r)!) }), 21, this.c.bone, DISPLAY, start - metresFrom(start - nose, this.markAt(p, i, 0, perM), 7, 21));

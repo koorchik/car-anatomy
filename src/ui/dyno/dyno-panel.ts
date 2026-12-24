@@ -17,6 +17,7 @@ import { powerKw, type EngineTorqueMap } from '../../engine/torque-map.ts';
 import { registerLoad } from '../../engine/load-registry.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { plural, t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { CrankNm, CrankRpm, HP_PER_KW, RpmPerS } from '../../shared/units.ts';
 import type { RunStore } from '../../shell/section.ts';
 import { RpmChart, type ChartSeries } from '../designer/chart.ts';
@@ -102,8 +103,8 @@ export class DynoPanel {
   private readonly help = document.createElement('div');
   /** What had focus as the help opened. */
   private helpOpener: HTMLElement | null = null;
-  private readonly torqueChart = new RpmChart(t('Момент на стенді за обертами'));
-  private readonly powerChart = new RpmChart(t('Потужність на стенді за обертами'));
+  private readonly torqueChart = new RpmChart(t('Момент на стенді залежно від обертів'));
+  private readonly powerChart = new RpmChart(t('Потужність на стенді залежно від обертів'));
   private readonly host: DynoHost;
   private readonly rig = new DynoRig();
   private model: EngineModel | null = null;
@@ -157,7 +158,7 @@ export class DynoPanel {
         <button type="button" role="tab" data-tab="readouts" aria-selected="false">${t('Покази')}</button>
         <div class="segmented dyno-which" role="group" aria-label="${t('Який графік')}">
           <button type="button" data-v="torque" aria-pressed="true">${t('Момент, Н·м')}</button>
-          <button type="button" data-v="power" aria-pressed="false">${t('Потужність, к.с.')}</button>
+          <button type="button" data-v="power" aria-pressed="false">${t('Потужність, к. с.')}</button>
         </div>
       </div>
       <div class="dyno-charts">
@@ -165,7 +166,7 @@ export class DynoPanel {
           <div class="chart-title"><span>${t('Момент')}</span><span class="chart-unit">${t('Н·м')}</span></div>
         </div>
         <div class="dyno-chart dyno-power">
-          <div class="chart-title"><span>${t('Потужність')}</span><span class="chart-unit">${t('к.с.')}</span></div>
+          <div class="chart-title"><span>${t('Потужність')}</span><span class="chart-unit">${t('к. с.')}</span></div>
         </div>
         <p class="dyno-summary" data-el="summary" aria-live="polite"></p>
       </div>
@@ -173,7 +174,7 @@ export class DynoPanel {
         <div class="dyno-readouts">
           <div class="dyno-big"><b data-el="rpm">0</b><span>${t('об/хв')}</span></div>
           <div class="dyno-big"><b data-el="nm">0</b><span>${t('Н·м')}</span></div>
-          <div class="dyno-big"><b data-el="hp">0</b><span>${t('к.с.')}</span></div>
+          <div class="dyno-big"><b data-el="hp">0</b><span>${t('к. с.')}</span></div>
           <div class="dyno-small"><b data-el="kw">0</b><span>${t('кВт')}</span></div>
           <div class="dyno-small"><b data-el="throttle">0%</b><span>${t('Газ')}</span></div>
           <div class="dyno-small"><b data-el="manifold">0,0</b><span>${t('Колектор, бар (модель)')}</span></div>
@@ -202,7 +203,7 @@ export class DynoPanel {
             <button type="button" class="btn small" data-act="point">${t('Записати точку')}</button>
             <button type="button" class="btn small" data-act="steps">${t('Пройти точки')}</button>
             <select class="param-select small" data-el="step-throttle" aria-label="${t('Газ для точок')}">
-              ${THROTTLES.map((v) => `<option value="${v}">${Math.round(v * 100)}%</option>`).join('')}
+              ${THROTTLES.map((v) => `<option value="${v}">${percentText(Math.round(v * 100))}</option>`).join('')}
             </select>
           </div>
           <div class="dyno-row" data-el="hold-row3" hidden>
@@ -714,7 +715,7 @@ export class DynoPanel {
     };
     for (const [chart, of, unit] of [
       [this.torqueChart, 'nm', t('Н·м')],
-      [this.powerChart, 'hp', t('к.с.')],
+      [this.powerChart, 'hp', t('к. с.')],
     ] as const) {
       chart.setOverlay({ reference: reference(of), dots: [...dots(this.previous, of).map((d) => ({ ...d, hollow: true })), ...dots(run, of)], markers: markers(of) });
       chart.setMarker(this.shown.rpm, false);
@@ -734,10 +735,10 @@ export class DynoPanel {
     this.$('hp').textContent = num(hp);
     this.$('kw').textContent = num(kw);
     const auto = r?.load.automatic ? ` ${t('авто')}` : '';
-    this.$('throttle').textContent = `${num(this.shown.throttle * 100)}%${auto}`;
+    this.$('throttle').textContent = `${percentText(num(this.shown.throttle * 100))}${auto}`;
     const manifold = this.shown.manifold;
     this.$('manifold').textContent = `${manifold > 0.005 ? '+' : manifold < -0.005 ? '−' : ''}${num(Math.abs(manifold), 2)}`;
-    this.$('formula').textContent = t('{kw} кВт = {nm} Н·м × {rpm} об/хв ÷ 9549 = {hp} к.с.', { kw: num(kw), nm: num(nm), rpm: num(rpm), hp: num(hp) });
+    this.$('formula').textContent = t('{kw} кВт = {nm} Н·м × {rpm} об/хв ÷ 9549 = {hp} к. с.', { kw: num(kw), nm: num(nm), rpm: num(rpm), hp: num(hp) });
     // The load cell holds the absorber's casing, and the heat goes into its water: both are the absorber's torque alone.
     const absorberNm = Math.max(0, this.shown.absorber);
     const force = absorberNm / ARM_M;
@@ -772,15 +773,15 @@ export class DynoPanel {
     } else if (this.sweeping) {
       lines.push(t('Розгін іде: газ відкриває автоматика.'));
     } else if (this.mode === 'sweep') {
-      if (r?.load.phase === 'rampdown') lines.push(t('Замір закінчено: газ закрито, і гальмо спускає оберти до початкових.'));
-      else if (this.current?.kind === 'sweep' && this.current.map === map) lines.push(t('Замір готовий. Новий «Пуск» малює наступний, а цей стане пунктиром.'));
+      if (r?.load.phase === 'rampdown') lines.push(t('Замір закінчено: газ закрито, і гальмо знижує оберти до початкових.'));
+      else if (this.current?.kind === 'sweep' && this.current.map === map) lines.push(t('Замір готовий. Новий «Пуск» намалює наступний, а цей стане пунктиром.'));
       else lines.push(t('Натисни «Пуск»: стенд сам відкриє газ і рівно підніматиме оберти.'));
     } else if (this.mode === 'off' && map && spec) {
       lines.push(t('Гальмо вимкнене: двигун крутить ще й ротор гальма, тому розганяється в {ratio} раза повільніше, а стенд нічого не міряє.', { ratio: num((map.inertia + spec.inertia) / map.inertia, 1) }));
     } else if (this.mode === 'hold' && this.listening) {
       lines.push(t('Гальмо відпустило двигун, а газ тримає ті самі оберти без навантаження. Порівняй звук.'));
     } else if (this.mode === 'hold') {
-      lines.push(t('Педаль задає газ: у боксі заслінку відкриває привод, повний хід за секунду.'));
+      lines.push(t('Педаль задає газ: у боксі заслінку відкриває привід, повний хід за секунду.'));
     }
     return lines.filter(Boolean).join(' ');
   }
@@ -791,11 +792,11 @@ export class DynoPanel {
     if (!map) return '';
     const a = map.anchor;
     if (a.published) {
-      const model = t('Модель без цього дає {hp} к.с. і {nm} Н·м.', { hp: num(a.modelHp), nm: num(a.modelNm) });
+      const model = t('Модель без цього дає {hp} к. с. і {nm} Н·м.', { hp: num(a.modelHp), nm: num(a.modelNm) });
       const torqueMatches = a.published.torqueNm === null || Math.abs(a.modelNm / a.published.torqueNm - 1) < 0.005;
       const rings = t('Кола на графіку — ці цифри.');
       const tail = [rings, this.shortText()].filter(Boolean).join(' ');
-      if (Math.abs(a.modelHp / a.published.powerHp - 1) < 0.005 && torqueMatches) return `${t('Збігається з заводськими {figures}.', { figures: publishedText(a.published) })} ${tail}`;
+      if (Math.abs(a.modelHp / a.published.powerHp - 1) < 0.005 && torqueMatches) return `${t('Збігається із заводськими {figures}.', { figures: publishedText(a.published) })} ${tail}`;
       if (a.clamped) return `${t('Модель надто далека від заводських цифр ({figures}), тому їх досягнуто лише частково.', { figures: publishedText(a.published) })} ${model} ${tail}`;
       return `${t('Приведено до заводських {figures}.', { figures: publishedText(a.published) })} ${model} ${tail}`;
     }
@@ -811,10 +812,10 @@ export class DynoPanel {
     const short = shortfalls(map);
     const lines: string[] = [];
     if (short.torque) {
-      lines.push(t('При {rpm} об/хв крива дає лише {got} Н·м із {want}.', { rpm: num(short.torque.rpm), got: num(short.torque.got), want: num(short.torque.want) }));
-      if (this.engine && engineFacts(this.engine.spec.id)?.stagedTurbos) lines.push(t('Справжні турбіни вступають одна за одною, а в моделі розкручуються всі разом, тому знизу їй бракує наддуву.'));
+      lines.push(t('На {rpm} об/хв крива дає лише {got} Н·м із {want}.', { rpm: num(short.torque.rpm), got: num(short.torque.got), want: num(short.torque.want) }));
+      if (this.engine && engineFacts(this.engine.spec.id)?.stagedTurbos) lines.push(t('Справжні турбіни вступають одна за одною, а в моделі розкручуються всі разом, тому на низьких обертах їй бракує наддуву.'));
     }
-    if (short.power) lines.push(t('При {rpm} об/хв крива дає лише {got} к.с. із {want}.', { rpm: num(short.power.rpm), got: num(short.power.got), want: num(short.power.want) }));
+    if (short.power) lines.push(t('На {rpm} об/хв крива дає лише {got} к. с. із {want}.', { rpm: num(short.power.rpm), got: num(short.power.got), want: num(short.power.want) }));
     return lines.join(' ');
   }
 
@@ -835,7 +836,7 @@ export class DynoPanel {
     if (run.map !== this.map) parts.push(t('Суцільна лінія: замір {engine}.', { engine: run.engine }));
     if (run.kind === 'sweep') {
       parts.push(
-        t('Виміряно {nm} Н·м при {rpm} об/хв; ще {inertia} Н·м пішло на розгін маховика (J·ε); з поправкою {corrected} Н·м.', {
+        t('Виміряно {nm} Н·м на {rpm} об/хв; ще {inertia} Н·м пішло на розгін маховика (J·ε); з поправкою {corrected} Н·м.', {
           nm: num(raw.torque.nm),
           rpm: rpmText(raw.torque.rpm),
           inertia: num(corrected.inertiaNm, 1),
@@ -843,14 +844,14 @@ export class DynoPanel {
         }),
       );
       const peaks = this.correction ? corrected : raw;
-      parts.push(t('{hp} к.с. при {rpm} об/хв.', { hp: num(peaks.power.hp), rpm: rpmText(peaks.power.rpm) }));
+      parts.push(t('{hp} к. с. на {rpm} об/хв.', { hp: num(peaks.power.hp), rpm: rpmText(peaks.power.rpm) }));
       const sag = turboSag(run);
       if (sag && sag.share > 0.02) {
-        parts.push(t('На {rpm} об/хв крива з поправкою на {share}% нижча за усталену: на такому темпі турбіна не встигає.', { rpm: rpmText(sag.rpm), share: num(sag.share * 100) }));
+        parts.push(t('На {rpm} об/хв крива з поправкою нижча за усталену на {share} %: за такого темпу турбіна не встигає.', { rpm: rpmText(sag.rpm), share: num(sag.share * 100) }));
       }
     } else {
       const peaks = this.correction ? corrected : raw;
-      parts.push(t('Найбільше {nm} Н·м при {rpm1} об/хв, {hp} к.с. при {rpm2} об/хв.', { nm: num(peaks.torque.nm), rpm1: rpmText(peaks.torque.rpm), hp: num(peaks.power.hp), rpm2: rpmText(peaks.power.rpm) }));
+      parts.push(t('Найбільше {nm} Н·м на {rpm1} об/хв, {hp} к. с. на {rpm2} об/хв.', { nm: num(peaks.torque.nm), rpm1: rpmText(peaks.torque.rpm), hp: num(peaks.power.hp), rpm2: rpmText(peaks.power.rpm) }));
       if (run.points.some((p) => !p.settled)) parts.push(t('Порожні точки не встигли встоятися.'));
     }
     if (run.stopped && run.stoppedAt !== null) parts.push(STOP_TEXT[run.stopped].replace('{rpm}', rpmText(run.stoppedAt)));
@@ -904,21 +905,21 @@ export class DynoPanel {
       : '';
     const max = spec ? absorberMax(spec, CrankRpm(Math.max(1, this.holdRpm))) : 0;
     const paragraphs = [
-      t('Двигун крутить ротор гальма. Корпус гальма підвішено на опорах, і момент, з яким ротор тягне його за собою, тримає тензодатчик на важелі. Це і є виміряний момент. Потужність стенд не міряє, а рахує: P = M × n ÷ 9549, у кіловатах, а 1 к.с. дорівнює 0,7355 кВт.'),
-      t('Вихрострумове гальмо: у роторі, що обертається в полі котушок, виникають вихрові струми й гальмують його. Струм котушок змінюється за десяті частки секунди, тому стенд швидко тримає задані оберти. Крутити двигун таке гальмо не вміє, лише гальмує. На дуже низьких обертах сили в нього мало, далі межу ставить найбільший момент, а ще вище найбільша потужність, яку встигає відвести охолодна вода.'),
-      t('Гідравлічне гальмо: ротор збиває воду в корпусі. Повне води гальмо тримає момент, що росте з квадратом обертів, тому на низьких обертах воно слабке, і повний газ на 1500 об/хв воно не втримає. Воду додають і зливають клапаном, тому гальмо відповідає повільніше, і регулятор стенда мусить випереджати його. Зате воно легше й дешевше на ту саму потужність.'),
+      t('Двигун крутить ротор гальма. Корпус гальма підвішено на опорах, і момент, з яким ротор тягне його за собою, тримає тензодатчик на важелі. Це і є виміряний момент. Потужність стенд не міряє, а рахує: P = M × n ÷ 9549, у кіловатах, а 1 к. с. дорівнює 0,7355 кВт.'),
+      t('Вихрострумове гальмо: у роторі, що обертається в полі котушок, виникають вихрові струми й гальмують його. Струм котушок змінюється за десяті частки секунди, тому стенд швидко тримає задані оберти. Крутити двигун таке гальмо не вміє, лише гальмує. На дуже низьких обертах сили в нього мало, далі його обмежує найбільший момент, а ще вище — найбільша потужність, яку встигає відвести охолодна вода.'),
+      t('Гідравлічне гальмо: ротор збиває воду в корпусі. Повне води гальмо тримає момент, що росте з квадратом обертів, тому на низьких обертах воно слабке, і повний газ на 1500 об/хв воно не втримає. Воду додають і зливають клапаном, тому гальмо відповідає повільніше, і регулятор стенда мусить випереджати його. Зате за тієї самої потужності воно легше й дешевше.'),
       spec ? t('Зараз на {rpm} об/хв це гальмо втримає щонайбільше {nm} Н·м.', { rpm: num(this.holdRpm), nm: num(max) }) : '',
-      t('Утримання обертів: гальмо тримає оберти, а газ задаєш ти. Коли все встоялося, момент двигуна дорівнює моменту гальма. Так знімають точні точки, і саме так видно, як турбіна за секунду-дві набирає тиск, на низьких обертах довше.'),
-      t('Розгін: стенд піднімає оберти з однаковим темпом, найчастіше від 300 до 600 об/хв за секунду. Частина моменту йде на розкручування маховика й колінвала, тому крива виходить нижчою, ніж в усталеному режимі, на J × ε. Програма стенда може повернути цю частку, якщо знає інерцію. Турбодвигун на швидкому розгоні ще й не встигає набрати наддув.'),
+      t('Утримання обертів: гальмо тримає оберти, а газ задаєш ти. Коли все встоялося, момент двигуна дорівнює моменту гальма. Так знімають точні точки, і саме так видно, як турбіна за секунду-дві набирає тиск, а на низьких обертах ще довше.'),
+      t('Розгін: стенд піднімає оберти в сталому темпі, найчастіше від 300 до 600 об/хв за секунду. Частина моменту йде на розкручування маховика й колінвала, тому крива виходить на J × ε нижчою, ніж в усталеному режимі. Програма стенда може повернути цю частку, якщо знає інерцію. Турбодвигун під час швидкого розгону ще й не встигає набрати наддув.'),
       t('Чому пік потужності завжди на вищих обертах, ніж пік моменту: там, де момент перестає рости, потужність ще росте, бо оберти далі збільшуються.'),
       t('Чому двигун нахиляється: гальмо тримає ротор, а двигун так само сильно тягне назад свій корпус. Тому корпус гальма тисне на датчик, а двигун хитається на опорах у протилежний бік. Це третій закон Ньютона.'),
       t('Куди йде потужність: гальмо перетворює всю потужність двигуна на тепло в охолодній воді. 200 кВт — це сто електрочайників, увімкнених разом.'),
-      t('Поправка на погоду: потужність залежить від тиску й температури повітря, тому результат приводять до стандартних умов. SAE J1349 і ISO 1585, на якому стоять правила ООН R85, беруть 25 °C і 99 кПа сухого повітря. Старий німецький DIN 70020 бере 20 °C і 1013 гПа, тому за DIN той самий замір дає приблизно на 2% більше. Наш бокс завжди має стандартні умови, тому поправка тут дорівнює 1.'),
-      t('Що є на листку стенда: криві моменту й потужності за обертами, стандарт поправки та її значення, тиск, температура й вологість у боксі, тип гальма, тип і темп заміру, згладжування. Без цих рядків цифри з різних стендів порівнювати не можна.'),
+      t('Поправка на погоду: потужність залежить від тиску й температури повітря, тому результат приводять до стандартних умов. SAE J1349 і ISO 1585, на якому ґрунтуються Правила ООН R85, беруть 25 °C і 99 кПа сухого повітря. Старий німецький DIN 70020 бере 20 °C і 1013 гПа, тому за DIN той самий замір дає приблизно на 2 % більше. Наш бокс завжди має стандартні умови, тому поправка тут дорівнює 1.'),
+      t('Що є на листку стенда: криві моменту й потужності залежно від обертів, стандарт поправки та її значення, тиск, температура й вологість у боксі, тип гальма, тип і темп заміру, згладжування. Без цих рядків цифри з різних стендів порівнювати не можна.'),
       sheet,
-      t('Лінії на графіку: суцільна — цей замір, пунктир — попередній, тонкий пунктир — розрахунок усталеного повного газу, порожні кола — заводські дані. Точки утримання заповнені, а порожня точка означає, що двигун не встиг устоятися.'),
-      t('Звідки цифри: криву дає та сама модель, що й конструктор. На сторінці двигуна її приведено до заводських цифр зі статті. Нижче них крива зберігає форму моделі, а там, де сягає їх, іде рівно на заводському моменті або на сталій заводській потужності, тому оберти піків можуть відрізнятися від модельних. У конструкторі стенд показує саму модель, і порожні кола там показують заводські цифри для порівняння.'),
-      t('Тиск у колекторі стенд не міряє, його дає модель. На холостому вона показує 0,1–0,2 бар абсолютного тиску, а справжній двигун тримає 0,3–0,4: блок керування пізнім запалюванням тримає запас моменту, і частину заряду займають залишкові гази. Модель про це не знає.'),
+      t('Лінії на графіку: суцільна — цей замір, пунктир — попередній, тонкий пунктир — розрахунок усталеного повного газу, порожні кола — заводські дані. Точки утримання заповнені, а порожня точка означає, що режим не встиг устоятися.'),
+      t('Звідки цифри: криву дає та сама модель, що й конструктор. На сторінці двигуна її приведено до заводських цифр зі статті. Поки крива нижча за них, вона зберігає форму моделі, а там, де досягає їх, тримається заводського моменту або сталої заводської потужності, тому оберти піків можуть відрізнятися від модельних. У конструкторі стенд показує саму модель, і порожні кола там показують заводські цифри для порівняння.'),
+      t('Тиск у колекторі стенд не міряє, його дає модель. На холостому ходу вона показує 0,1–0,2 бар абсолютного тиску, а справжній двигун тримає 0,3–0,4: завдяки пізньому запалюванню блок керування тримає запас моменту, а частину заряду займають залишкові гази. Модель про це не знає.'),
     ].filter(Boolean);
     this.help.innerHTML = `<div class="dyno-help-card">
       <div class="panel-head"><h2>${t('Як читати стенд')}</h2><button type="button" class="btn" data-act="close-help">${t('Закрити')}</button></div>

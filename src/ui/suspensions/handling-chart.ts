@@ -122,7 +122,7 @@ export class HandlingChart {
     ctx.fillText(label(lo, 0), left - 4, top + ph + 1);
     ctx.textBaseline = 'top';
     ctx.textAlign = 'center';
-    ctx.fillText(t('бокове прискорення, g'), left + pw / 2, top + ph + 1);
+    ctx.fillText(t('бічне прискорення, g'), left + pw / 2, top + ph + 1);
     ctx.textAlign = 'right';
     ctx.fillText(label(xMax, 1), left + pw, top + ph + 1);
     const X = (a: number): number => left + (a / G / xMax) * pw;

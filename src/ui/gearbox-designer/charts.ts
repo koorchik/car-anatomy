@@ -85,7 +85,7 @@ export function tractionSvg(now: TractionCurves, pinned: TractionCurves | null):
     })
     .join('');
   const road = `<path class="gbd-road" d="${paths(now.kmh, kn(now.roadLoadN), f)}" />`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="gbd-chart" role="img" aria-label="${t('Тяга на колесах у кожній передачі за швидкістю й опір руху')}">${f.axes}${ghost}${road}${gears}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="gbd-chart" role="img" aria-label="${t('Опір руху й тяга на колесах на кожній передачі залежно від швидкості')}">${f.axes}${ghost}${road}${gears}</svg>`;
 }
 
 /** Speed over time of the full run, with a dashed mark at 100 km/h and its time. */
@@ -115,7 +115,7 @@ export function runSvg(samples: readonly RunSample[], zeroTo100S: number | null)
       : `<line class="gbd-mark" x1="${PAD.l}" x2="${f.x(zeroTo100S).toFixed(1)}" y1="${f.y(100).toFixed(1)}" y2="${f.y(100).toFixed(1)}" />
          <line class="gbd-mark" x1="${f.x(zeroTo100S).toFixed(1)}" x2="${f.x(zeroTo100S).toFixed(1)}" y1="${f.y(100).toFixed(1)}" y2="${f.y(0)}" />
          <text class="chart-label" x="${(f.x(zeroTo100S) + 3).toFixed(1)}" y="${(f.y(100) - 4).toFixed(1)}">${t('100 км/год за {s} с', { s: num(zeroTo100S, 1) })}</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="gbd-chart" role="img" aria-label="${t('Швидкість за часом у заїзді з місця')}" data-tmax="${tMax}" data-pad-l="${PAD.l}" data-pad-r="${PAD.r}" data-w="${W}">${f.axes}<path class="gbd-run-shadow" d="${line}" />${spans.join('')}${mark}<line class="gbd-playhead" x1="${PAD.l}" x2="${PAD.l}" y1="${PAD.t}" y2="${f.y(0)}" visibility="hidden" /></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="gbd-chart" role="img" aria-label="${t('Швидкість залежно від часу у заїзді з місця')}" data-tmax="${tMax}" data-pad-l="${PAD.l}" data-pad-r="${PAD.r}" data-w="${W}">${f.axes}<path class="gbd-run-shadow" d="${line}" />${spans.join('')}${mark}<line class="gbd-playhead" x1="${PAD.l}" x2="${PAD.l}" y1="${PAD.t}" y2="${f.y(0)}" visibility="hidden" /></svg>`;
 }
 
 /** Moves the playhead of a chart runSvg drew to time `t`, s; null hides it. */

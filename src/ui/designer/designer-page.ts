@@ -74,11 +74,11 @@ const CHARGER_WORDS: Record<Design['charger'], string> = {
 
 // Written out rather than lower-cased from the fuel's name, which would spoil "E85" and "RON" in English.
 const FUEL_WORDS: Record<FuelId, string> = {
-  ai92: t('бензин а-92'),
-  ai95: t('бензин а-95'),
-  ai98: t('бензин а-98'),
+  ai92: t('бензин А-92'),
+  ai95: t('бензин А-95'),
+  ai98: t('бензин А-98'),
   race: t('гоночний бензин'),
-  e85: t('етанол e85'),
+  e85: t('етанол E85'),
   methanol: t('метанол'),
   diesel: t('дизель'),
 };
@@ -246,7 +246,7 @@ export class DesignerPage {
     actions.append(random, reset, this.copyButton, gearbox);
 
     this.factoryNote.className = 'factory-note';
-    this.factoryNote.textContent = t('Двигун із каталогу без змін: той самий механізм, звук і поведінка, що на його сторінці. Перша зміна вмикає розрахунок за моделлю.');
+    this.factoryNote.textContent = t('Двигун із каталогу без змін: ті самі механізм, звук і поведінка, що й на його сторінці. Перша зміна вмикає розрахунок за моделлю.');
 
     header.append(nameLabel, this.nameInput, presetLabel, this.presetSelect, actions, this.factoryNote);
     this.controlsHost.append(header);
@@ -485,7 +485,7 @@ export class DesignerPage {
       case 'throttle':
         return t('{failure} {fix} Запуск полагодить двигун, але з такою конфігурацією він зламається знову, щойно дати повний газ.', values);
       case 'revs':
-        return t('{failure} {fix} Запуск полагодить двигун, але відсічка стоїть вище, ніж він витримує, тож на повному газу він зламається знову.', values);
+        return t('{failure} {fix} Запуск полагодить двигун, але відсічка стоїть вище, ніж він витримує, тож на повному газі він зламається знову.', values);
       case 'fine':
         return t('{failure} {fix} Запуск полагодить двигун.', values);
     }

@@ -576,7 +576,7 @@ export class CarSection implements Section {
     const scaleBar = slots.root.querySelector('.scale-bar');
     if (scaleBar) {
       const before = scaleBar.getAttribute('title');
-      scaleBar.setAttribute('title', t('Довжина цього відрізка в натурі'));
+      scaleBar.setAttribute('title', t('Справжня довжина цього відрізка'));
       this.borrowed.push(() => (before === null ? scaleBar.removeAttribute('title') : scaleBar.setAttribute('title', before)));
     }
     // The body's classes are another section's modes (the engine designer's, the dyno's) but for the shell's own.

@@ -25,8 +25,8 @@ export interface DesignerTitle {
 export function designerTitle({ design, perf, worst, scene, sceneHref, noStop, actions = [] }: DesignerTitle): TitleState {
   const tone = worst === null ? 'ok' : worst === 'fatal' ? 'bad' : worst === 'warning' ? 'warn' : undefined;
   const figures: TitleFigure[] = [
-    { label: t('перший стоп'), value: metricText('firstStop', perf.first.metres) },
-    { label: t('десятий'), value: metricText('tenthStop', perf.tenth.metres) },
+    { label: t('перше гальмування'), value: metricText('firstStop', perf.first.metres) },
+    { label: t('десяте'), value: metricText('tenthStop', perf.tenth.metres) },
     { value: VERDICTS[worst ?? 'clean'](), tone },
   ];
   const summary = t('{car} · спереду {front} · ззаду {rear}', { car: donorName(design.car), front: brakeLine(design, 'F'), rear: brakeLine(design, 'R') });

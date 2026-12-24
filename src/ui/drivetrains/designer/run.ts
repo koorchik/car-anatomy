@@ -69,13 +69,13 @@ export function runRequest(d: DrivelineDesign, kind: DesignRunKind, surface: Run
 
 /** What a finished run comes to, against the donor's own. */
 export function outcomeText(kind: DesignRunKind, own: K2Record, made: K2Record | null, circle: number): string {
-  if (own.overturned) return t('Передок відірвався, і авто перекинулося назад.');
+  if (own.overturned) return t('Передні колеса відірвалися від дороги, і авто перекинулося назад.');
   if (kind === 'launch') {
-    if (own.spun) return t('На розгоні авто розвернуло: далі його прогону немає.');
-    if (own.to100KmhS === null) return t('За {s} с до 100 км/год не дійшло.', { s: num(LAUNCH_MAX_S) });
+    if (own.spun) return t('Під час розгону авто розвернуло: далі його прогону немає.');
+    if (own.to100KmhS === null) return t('Авто не розігналося до 100 км/год за {s} с.', { s: num(LAUNCH_MAX_S) });
     if (!made) return '';
     if (made.spun) return t('Заводський привід на цьому газі розвертає авто, а цей тримає.');
-    if (made.to100KmhS === null) return t('Заводський привід за цей час до 100 км/год не доходить, а цей дійшов.');
+    if (made.to100KmhS === null) return t('Із заводським приводом авто за цей час до 100 км/год не розганяється, а з цим розігналося.');
     const gap = own.to100KmhS - made.to100KmhS;
     if (Math.abs(gap) < TIE_S) return t('До 100 км/год — нарівні із заводським приводом.');
     return t('До 100 км/год: {gap} с проти заводського приводу.', { gap: signedGap(gap) });

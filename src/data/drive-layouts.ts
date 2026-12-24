@@ -53,7 +53,7 @@ const CARS_HERE = {
   'porsche-911-carrera-4-992': {
     powerHp: 385, compared: false,
     note: () =>
-      t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
+      t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Через які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
   },
   'ford-focus-rs-mk3': { powerHp: 350, compared: false, standInChassis: true },
   // 147 + 188 kW.
@@ -160,7 +160,7 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
   { id: 'ice', pages: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'], shown: ['fwd', 'fr', 'mr', 'rr', 'full-time', 'centre-lsd', 'hang-on'] },
   { id: 'steer', pages: ['fwd'], shown: ['fwd'] },
   { id: 'air', pages: ['part-time', 'full-time', 'centre-lsd', 'hang-on'], shown: ['part-time', 'full-time', 'centre-lsd', 'hang-on'] },
-  { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'], off: { 'audi-q5-8r': () => t('Ця сцена про шестерні 41:59 і муфту DCCD, а їх має лише WRX STI. Свій самоблок Q5 показує в «Потоці потужності».') } },
+  { id: 'split', pages: ['centre-lsd'], shown: ['centre-lsd'], off: { 'audi-q5-8r': () => t('Ця сцена про шестерні 41:59 і муфту DCCD, а їх має лише WRX STI. Самоблок Q5 показано в «Потоці потужності».') } },
   { id: 'tight-turn', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
   { id: 'low', pages: ['part-time', 'full-time'], shown: ['part-time', 'full-time'] },
   { id: 'timeline', pages: ['hang-on', 'hang-on-rear', 'electric'], shown: ['hang-on', 'hang-on-rear', 'electric'] },

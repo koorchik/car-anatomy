@@ -23,12 +23,12 @@ export interface IceCaption {
 export function iceCaptions(f: IceFacts): readonly IceCaption[] {
   const passes =
     f.bias > 1
-      ? t('Самоблок цього авто передає сухому в {k} раза більше: до {gain} Н·м.', { k: num(f.bias, 2), gain: num(f.gainNm) })
-      : t('Вільний диференціал передає сухому стільки само: до {gain} Н·м.', { gain: num(f.gainNm) });
+      ? t('Самоблок цього авто передає сухому колесу в {k} раза більше: до {gain} Н·м.', { k: num(f.bias, 2), gain: num(f.gainNm) })
+      : t('Вільний диференціал передає сухому колесу стільки само: до {gain} Н·м.', { gain: num(f.gainNm) });
   return [
     {
       title: t('Гальмо ловить колесо, що буксує'),
-      text: `${t('Рівна дорога. Щойно колесо на льоду обжене середнє своєї осі на {th} рад/с, EDL гальмує його, тут не сильніше ніж {brake} Н·м.', { th: num(EDL_THRESHOLD), brake: num(f.brakeNm) })} ${passes}`,
+      text: `${t('Рівна дорога. Щойно колесо на льоду почне крутитися на {th} рад/с швидше за середню швидкість своєї осі, EDL гальмує його, тут не сильніше ніж {brake} Н·м.', { th: num(EDL_THRESHOLD), brake: num(f.brakeNm) })} ${passes}`,
     },
     {
       title: t('Без гальма сюди не заїхати'),
@@ -40,7 +40,7 @@ export function iceCaptions(f: IceFacts): readonly IceCaption[] {
     },
     {
       title: t('Вищий поріг: більше тепла'),
-      text: t('Той самий підйом, але поріг {late} рад/с замість {th}. Після розгойдування колесо на льоду лишається саме на стільки попереду середнього, а авто їде {vLate} км/год замість {v}. Диск швидший, тож на кожен метр іде більше тепла.', {
+      text: t('Той самий підйом, але поріг {late} рад/с замість {th}. Коли коливання вщухають, колесо на льоду крутиться саме на стільки швидше за середню швидкість осі, а авто їде {vLate} км/год замість {v}. Диск крутиться швидше, тож на кожен метр іде більше тепла.', {
         late: num(LATE_THRESHOLD),
         th: num(EDL_THRESHOLD),
         vLate: num(KMH_PER_MPS * f.settles(LATE_THRESHOLD), 1),

@@ -101,7 +101,7 @@ describe('a unit put back from its designer', () => {
     const alike = put(made, { suspension: editChassis(units.suspension.suspension, wide) });
     const designer = evaluateBuild({ ...made, tyre: { id: 'slick', size: '305/30 R20' } });
     expect(alike.p.chassis!.brakingM).toBeCloseTo(designer.chassis!.brakingM, 1);
-    expect(note).toMatch(/Авто лишило своє: маса: .* кг, а не 1\s000 кг/);
+    expect(note).toMatch(/В авто лишилося своє: маса: .* кг, а не 1\s000 кг/);
     expect(note).not.toContain('; шини');
     expect(note).toContain('Шини взято з конструктора: 305/30 R20, сліки.');
     // Only the tyres changed: the suspension is the catalogue's, and the note still says whose the tyres are.
@@ -110,7 +110,7 @@ describe('a unit put back from its designer', () => {
     expect(put(alike.p.build, { suspension: editChassis(units.suspension.suspension, { ...wide, barMmF: Millimetres(27) }) }).note).toBe('В авто стоїть підвіска з конструктора.');
     const box = put(made, { gearbox: editGearboxDesign(units.gearbox.gearbox, { tyre: 'semi', massKg: 1000 }) });
     expect(box.p.build.tyre?.id).toBe('semi');
-    expect(box.note).toMatch(/Авто лишило своє: маса: .* кг, а не 1\s000 кг/);
+    expect(box.note).toMatch(/В авто лишилося своє: маса: .* кг, а не 1\s000 кг/);
     // A box looked up on another car does not bring that car's wheels.
     const stranger = put(made, { gearbox: designFromRecord(gearboxById('manual-transaxle/porsche-911-carrera-t-992')!) });
     expect(stranger.p.build.tyre).toBeNull();
@@ -122,7 +122,7 @@ describe('a unit put back from its designer', () => {
     const { gearbox } = opened(evaluateBuild(made)).gearbox;
     const { p, note } = put(made, { gearbox: withGearboxType(gearbox, 'dct') });
     expect(p.build.gearbox).toBeNull();
-    expect(note).toMatch(/^Коробка не стала: Honda Civic Type R.* такої не приймає\. Збірка лишилася, як була\.$/);
+    expect(note).toMatch(/^Коробка не підійшла: в Honda Civic Type R.* такий тип не встановити\. Збірка лишилася, як була\.$/);
   });
 });
 

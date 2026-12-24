@@ -58,8 +58,8 @@ export const tyreSettingsHtml = (): string => (['type', 'front', 'rear', 'profil
 /** Why the road is not as cold or as warm as asked; empty when it is. */
 export function clampNote({ state, road }: { state: CompareState; road: Celsius }): string {
   if (state.temperature === road) return '';
-  if (state.surface === 'wet') return t('Мокру дорогу рахуємо не холоднішою за {at}: далі це вже лід (оцінка).', { at: degrees(road) });
-  return state.surface === 'snow' ? t('Сніг не буває тепліший за 0 °C, тож дорога тут {at}.', { at: degrees(road) }) : t('Лід не буває тепліший за 0 °C, тож дорога тут {at}.', { at: degrees(road) });
+  if (state.surface === 'wet') return t('Мокру дорогу рахуємо не холоднішою за {at}: холодніша — це вже лід (оцінка).', { at: degrees(road) });
+  return state.surface === 'snow' ? t('Сніг не буває теплішим за 0 °C, тож дорога тут {at}.', { at: degrees(road) }) : t('Лід не буває теплішим за 0 °C, тож дорога тут {at}.', { at: degrees(road) });
 }
 
 /** Why a width goes no further, by the bound it stands at. */
@@ -147,7 +147,7 @@ export class SetupPanel {
     const surfaces = this.surfaces();
     if (surfaces) setSegment(surfaces, surface);
     this.write('water', state.water, surface !== 'wet' ? t('немає') : state.water > 0 ? mm(state.water, 1) : t('тонка плівка'),
-      surface !== 'wet' ? t('Вода стоїть лише на мокрій дорозі: торкнися повзунка, і дорога стане мокрою.') : state.water > 0 ? t('Канавки відводять частину води, решта підіймає шину.') : t('Дорога мокра, але калюж немає, як у тестах мокрого тертя.'));
+      surface !== 'wet' ? t('Вода стоїть лише на мокрій дорозі: посунь повзунок, і дорога стане мокрою.') : state.water > 0 ? t('Канавки відводять частину води, решта підіймає шину.') : t('Дорога мокра, але калюж немає, як у тестах мокрого тертя.'));
     const types = this.types();
     if (types) types.value = type!;
 
@@ -163,7 +163,7 @@ export class SetupPanel {
       steps.length === 1 ? t('Інший профіль змінив би діаметр більше ніж на 3 %.') : t('Діаметр не відходить від заводського більше ніж на 3 %: інакше брехав би спідометр.'), { min: steps[0]!, max: steps.at(-1)! });
     const usual = nominalPressure(type!);
     this.write('pressure', state.pressure, state.pressure === DEFAULT_SETTINGS.pressure ? t('{n}, звичайний', { n: bar(usual) }) : bar(usual + state.pressure),
-      typesUsed(state).length > 1 ? t('Однаково додаємо або випускаємо в усіх п’яти.') : t('Холодний тиск. Звичайний для цього типу {n} (оцінка).', { n: bar(usual) }));
+      typesUsed(state).length > 1 ? t('Тиск в усіх п’яти міняється на ту саму величину.') : t('Холодний тиск. Звичайний для цього типу {n} (оцінка).', { n: bar(usual) }));
     const deep = Math.max(...typesUsed(state).map(newTread));
     const tread = state.tread ?? deep;
     this.write('tread', tread, state.tread === null ? t('нові шини') : mm(tread, 1), state.tread === null

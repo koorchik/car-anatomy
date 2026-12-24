@@ -18,7 +18,7 @@ const PRESS: SceneFacts = {
   id: 'press',
   opens: 'real',
   overlays: () => ({ label: t('Сили'), title: t('Сила ноги й сили коліс на дорозі') }),
-  spaceLabel: () => t('Тиснути на педаль, доки тримаєте'),
+  spaceLabel: () => t('Тиснути на педаль, доки тримаєш'),
   time: () => {
     const why = t('Тут ніщо не крутиться: рухається лише те, що штовхає нога');
     return { modes: ['real'], unavailable: { readable: why, slow: why, slowdown: why } };
@@ -30,7 +30,7 @@ const HEAT: SceneFacts = {
   id: 'heat',
   opens: 'readable',
   overlays: () => ({ label: t('Тепло'), title: t('Стрілки тепла й повітря в каналах') }),
-  spaceLabel: () => t('Пустити заїзд або зупинити'),
+  spaceLabel: () => t('Запустити заїзд або зупинити'),
   time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
 };
 const loadHeat = () => withDictionaries(['brakes-heat', 'brakes-corner', 'brake-drum', 'driving', 'lubrication-common'], () => import('./heat-scene.ts')).then((m) => new m.HeatScene());
@@ -45,7 +45,7 @@ const loadServo = () => withDictionaries(['brakes-servo', 'brake-drum', 'brakes-
 const ABS: SceneFacts = {
   id: 'abs',
   opens: 'readable',
-  overlays: () => ({ label: t('Сили'), title: t('Сила дороги, пляма контакту й мітки ковзання') }),
+  overlays: () => ({ label: t('Сили'), title: t('Сила від дороги, пляма контакту й мітки ковзання') }),
   spaceLabel: () => t('Загальмувати або зупинити показ'),
   time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.1, 0.05, 0.02], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
 };
@@ -54,7 +54,7 @@ const loadAbs = () => withDictionaries(['brakes-abs', 'brakes-corner', 'brake-hy
 const SPLIT: SceneFacts = {
   id: 'mu-split',
   opens: 'readable',
-  overlays: () => ({ label: t('Сили'), title: t('Сили шин, їхні межі й дуги, що крутять авто') }),
+  overlays: () => ({ label: t('Сили'), title: t('Сили шин, їхні межі й дуги, що показують, куди розвертає авто') }),
   spaceLabel: () => t('Загальмувати або зупинити показ'),
   time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
 };
@@ -68,7 +68,7 @@ const REGEN: SceneFacts = {
   time: () => ({
     modes: ['real', 'slowdown'],
     slowdown: [0.5, 0.25, 0.1],
-    unavailable: { slow: t('Тут їде все авто, а не один двигун'), readable: t('Гальмування грає в справжньому часі. Сповільнити його можна «Уповільненням»') },
+    unavailable: { slow: t('Тут їде все авто, а не один двигун'), readable: t('Гальмування показано в реальному часі. Сповільнити його можна «Уповільненням»') },
   }),
 };
 const loadRegen = () => withDictionaries(['brakes-regen', 'driveline-parts', 'driving', 'car-common'], () => import('./regen-scene.ts')).then((m) => new m.RegenScene());
@@ -76,8 +76,8 @@ const loadRegen = () => withDictionaries(['brakes-regen', 'driveline-parts', 'dr
 const ESP: SceneFacts = {
   id: 'esp',
   opens: 'readable',
-  overlays: () => ({ label: t('Сили'), title: t('Сили шин, їхні межі й дуги, що крутять авто') }),
-  spaceLabel: () => t('Пустити заїзд або зупинити'),
+  overlays: () => ({ label: t('Сили'), title: t('Сили шин, їхні межі й дуги, що показують, куди розвертає авто') }),
+  spaceLabel: () => t('Запустити заїзд або зупинити'),
   time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
 };
 const loadEsp = () => withDictionaries(['lubrication-common', 'brakes-esp', 'driving', 'car-common'], () => import('./esp-scene.ts')).then((m) => new m.EspScene());

@@ -136,12 +136,12 @@ export class PressScene implements SceneBody {
 
   figures(): string {
     return `${comparePlace('brk-ab-press')}
-    ${figure('left', t('Скільки просить нога'))}
+    ${figure('left', t('Сила гальм, у g'))}
     ${figure('test', t('Чи досить 500 Н'))}
-    ${figure('need', t('Нога, щоб просити 1 g'))}
+    ${figure('need', t('Сила ноги для 1 g'))}
     ${figure('travel', t('Хід педалі'))}
     ${pressLegendHtml()}
-    <h3>${t('Що тут оцінка')}</h3>
+    <h3>${t('Що тут — оцінка')}</h3>
     <p class="brk-note" id="brk-p-estimates"></p>`;
   }
 
@@ -152,7 +152,7 @@ export class PressScene implements SceneBody {
     <section class="dash-col brk-p-result">
       <label class="brk-ctl-head" for="brk-p-foot"><span>${t('Сила ноги')}</span><output id="brk-p-foot-value" for="brk-p-foot"></output></label>
       <input type="range" id="brk-p-foot" min="0" max="${TEST_PEDAL}" step="${FOOT_STEP}" aria-describedby="brk-p-line" />
-      <p class="brk-z"><b id="brk-p-z"></b><span>${t('просять гальма')}</span></p>
+      <p class="brk-z"><b id="brk-p-z"></b><span>${t('дають гальма')}</span></p>
       <p class="brk-p-line" id="brk-p-line"></p>
     </section>
     <section class="dash-col brk-now brk-p-now">
@@ -430,7 +430,7 @@ export class PressScene implements SceneBody {
       'brk-p-broken-note',
       diagonal
         ? t('Перший контур: {a}. Другий: {b}.', { a: circuitWheels(spec, 0), b: circuitWheels(spec, 1) })
-        : t('Рідина витікає, і без тиску лишаються обидва колеса контуру.'),
+        : t('Рідина витікає, і обидва колеса контуру лишаються без тиску.'),
     );
 
     put('brk-p-airCm3-name', diagonal ? t('Повітря в першому контурі') : t('Повітря в передньому контурі'));
@@ -442,13 +442,13 @@ export class PressScene implements SceneBody {
     const { booster } = this.spec;
     switch (booster.kind) {
       case 'by-wire':
-        return t('Клапани відкривають прямий шлях: нога тисне на колеса сама.');
+        return t('Клапани відкривають прямий шлях: нога тисне на гальма сама.');
       case 'electromechanical':
         return t('Мотор із редуктором множить силу ноги на {n}, доки не дасть усе, що може.', { n: brief(booster.gain) });
       case 'line-vacuum':
         return t('У цього авто він лише в передньому контурі й множить тиск на {n}.', { n: brief(booster.gain) });
       case 'vacuum':
-        return t('Вакуум двигуна тягне мембрану й множить силу ноги на {n}, доки не дасть усе, що може.', { n: brief(booster.gain) });
+        return t('Вакуум із двигуна тягне мембрану й множить силу ноги на {n}, доки не дасть усе, що може.', { n: brief(booster.gain) });
       case 'none':
         return t('Підсилювача в цього авто немає.');
     }
@@ -456,8 +456,8 @@ export class PressScene implements SceneBody {
 
   private airNote(): string {
     const { setup, spec } = this;
-    if (setup.broken === 'first') return t('Цей контур порожній, тож повітря в ньому нічого не міняє.');
-    if (spec.booster.kind === 'by-wire' && !setup.boosterFailed) return t('Насос дотисне й повітря, тож нога його не відчує. Вимкніть насос.');
+    if (setup.broken === 'first') return t('Цей контур порожній, тож повітря в ньому нічого не змінює.');
+    if (spec.booster.kind === 'by-wire' && !setup.boosterFailed) return t('Насос дотисне й повітря, тож нога його не відчує. Вимкни насос.');
     return t('Газ стискається: педаль іде далі, а поршень може дійти до упору. Так само діє пара від перегрітої рідини.');
   }
 
@@ -476,8 +476,8 @@ export class PressScene implements SceneBody {
     put(
       'brk-p-left-note',
       same
-        ? t('Нога {n} просить у гальм 1 g: силу, що дорівнює вазі авто.', { n: force(fullStop) })
-        : t('Та сама нога {n}, що на справних заводських гальмах просить 1 g.', { n: force(fullStop) }),
+        ? t('За сили ноги {n} гальма дають 1 g: силу, що дорівнює вазі авто.', { n: force(fullStop) })
+        : t('Та сама сила ноги {n}, з якою справні заводські гальма дають 1 g.', { n: force(fullStop) }),
     );
 
     const best = chain.hardest(TEST_PEDAL, faults);
@@ -491,8 +491,8 @@ export class PressScene implements SceneBody {
       'brk-p-test-note',
       `${
         lost
-          ? t('Американський стандарт FMVSS 135 дає водієві 500 Н і після відмови вимагає зупинки зі 100 км/год за 168 м: це {g}.', { g: inG(required) })
-          : t('Американський стандарт FMVSS 135 дає водієві 500 Н і вимагає зупинки зі 100 км/год за 70 м: це {g}.', { g: inG(required) })
+          ? t('Американський стандарт FMVSS 135 дозволяє водієві тиснути з силою 500 Н і після відмови вимагає зупинки зі 100 км/год за 168 м: це {g}.', { g: inG(required) })
+          : t('Американський стандарт FMVSS 135 дозволяє водієві тиснути з силою 500 Н і вимагає зупинки зі 100 км/год за 70 м: це {g}.', { g: inG(required) })
       } ${this.limitNote(best, judged.askedG)} ${this.onRoad}`,
     );
 
@@ -501,11 +501,11 @@ export class PressScene implements SceneBody {
     put(
       'brk-p-need-note',
       !Number.isFinite(need)
-        ? t('Скільки не тисни, гальма цього не дадуть.')
+        ? t('Хоч як тисни, гальма цього не дадуть.')
         : need > TEST_PEDAL
           ? t('Це більше за 500 Н, які дозволяє стандарт.')
           : same
-            ? t('Із запасом до 500 Н, які дозволяє стандарт.')
+            ? t('Це із запасом менше за 500 Н, які дозволяє стандарт.')
             : t('На заводських гальмах було {n}.', { n: force(fullStop) }),
     );
 
@@ -514,10 +514,10 @@ export class PressScene implements SceneBody {
     put(
       'brk-p-travel-note',
       Math.abs(travel - was) < 0.5
-        ? t('Стільки проходить нога, доки гальма просять 1 g.')
-        : t('Для тієї самої ноги було {n} мм: {why}', { n: num(was), why: travel > was ? t('педаль м’якша й провалюється глибше.') : t('педаль твердіша й коротша.') }),
+        ? t('Стільки проходить педаль, доки гальма не дадуть 1 g.')
+        : t('За тієї самої сили ноги було {n} мм: {why}', { n: num(was), why: travel > was ? t('педаль м’якша й провалюється глибше.') : t('педаль твердіша й коротша.') }),
     );
-    put('brk-p-line', `${same ? t('Нога {n} просить 1 g.', { n: force(fullStop) }) : t('Нога {n} просила 1 g, тепер {g}.', { n: force(fullStop), g: inG(left) })} ${enough ? t('500 Н досить: {a} за потрібних {b}.', { a: inG(slows), b: inG(required) }) : t('500 Н замало: {a} за потрібних {b}.', { a: inG(slows), b: inG(required) })}`);
+    put('brk-p-line', `${same ? t('Сила ноги {n} дає 1 g.', { n: force(fullStop) }) : t('Сила ноги {n} давала 1 g, тепер {g}.', { n: force(fullStop), g: inG(left) })} ${enough ? t('500 Н досить: виходить {a}, а треба {b}.', { a: inG(slows), b: inG(required) }) : t('500 Н замало: виходить {a}, а треба {b}.', { a: inG(slows), b: inG(required) })}`);
     host.el('brk-p-line').classList.toggle('bad', !enough);
     host.el('brk-p-test').classList.toggle('bad', !enough);
     this.writeCompared();
@@ -540,15 +540,15 @@ export class PressScene implements SceneBody {
     };
     const a = figures(new PedalChain(brakesToSpec(pressFromQuery(host.a, factory).brakes), { ...this.car, mu }));
     const now = figures(this.chain);
-    const labels = [t('Нога {n} просить', { n: force(fullStop) }), t('Хід педалі від неї'), t('Нога, щоб просити 1 g'), t('За 500 Н авто гальмує')];
+    const labels = [t('Сила ноги {n} дає', { n: force(fullStop) }), t('Хід педалі за цієї сили'), t('Сила ноги для 1 g'), t('Сповільнення за 500 Н')];
     showCompared(place, labels.map((label, i) => ({ label, a: a[i]!, now: now[i]! })));
   }
 
   /** What ends the hardest stop: the tyres under ABS, the first axle to lock without it, or the brakes. */
   private limitNote({ g, footN, locks }: HardestStop, asked: number): string {
     if (locks)
-      return t('ABS у цього авто немає, тож тиснути можна лише {n}: далі заблокуються {wheels}.', { n: force(footN), wheels: locks === 'front' ? t('передні колеса') : t('задні колеса') });
-    return asked > g + 0.005 ? t('Гальма просять {g}, та більше не тримають шини.', { g: inG(asked) }) : t('Стільки дають гальма, шини ще мають запас.');
+      return t('ABS у цього авто немає, тож тиснути можна лише з силою {n}: далі заблокуються {wheels}.', { n: force(footN), wheels: locks === 'front' ? t('передні колеса') : t('задні колеса') });
+    return asked > g + 0.005 ? t('Гальма могли б дати {g}, але шини більше не тримають.', { g: inG(asked) }) : t('Стільки дають гальма, а шини ще мають запас.');
   }
 
   /** What of the chain has no source, for a figure made of it is no better than it; and where the pistons split the force otherwise than the page's other scene. */
@@ -557,8 +557,8 @@ export class PressScene implements SceneBody {
     const { roadN } = this.measure.solve(fullStop, noFaults(), this.judged);
     const share = (roadN[0]! + roadN[1]!) / roadN.reduce((sum, f) => sum + f, 0);
     const other = host.page.balance?.frontForceShare;
-    const words = [t('Без джерела, за оцінкою: {list}. Тому сила ноги, тиск, момент і хід педалі тут приблизні.', { list: pressEstimates(this.record).join(', ') })];
-    if (other !== undefined && Math.abs(share - other) > SHARE_DIFFERS) words.push(t('З поршнями моделі передня вісь отримує {a} % сили, а на сцені «Між осями» {b} %, бо там розподіл виведено інакше. Обидва числа — оцінки.', { a: num(100 * share), b: num(100 * other) }));
+    const words = [t('Джерел немає, тому це наші оцінки: {list}. Через це сила ноги, тиск, момент і хід педалі тут приблизні.', { list: pressEstimates(this.record).join(', ') })];
+    if (other !== undefined && Math.abs(share - other) > SHARE_DIFFERS) words.push(t('З поршнями моделі передня вісь отримує {a} % сили, а в сцені «Між осями» — {b} %, бо там розподіл виведено інакше. Обидва числа — оцінки.', { a: num(100 * share), b: num(100 * other) }));
     host.put('brk-p-estimates', words.join(' '));
   }
 
@@ -582,7 +582,7 @@ export class PressScene implements SceneBody {
       put(`brk-p-torque-${end}`, num(state.torqueNm[w]!));
       put(`brk-p-road-${end}`, num(state.roadN[w]! / 1000, 1));
     }
-    this.action.setStatus(foot > 0 ? t('Нога тисне') : host.phone ? t('Натисніть кнопку або тримайте педаль') : t('Тримайте пробіл або педаль'));
+    this.action.setStatus(foot > 0 ? t('Нога тисне') : host.phone ? t('Натисни кнопку або тримай педаль') : t('Тримай пробіл або педаль'));
   }
 
   /** What is broken, in words: what still works and what the driver feels. */
@@ -597,7 +597,7 @@ export class PressScene implements SceneBody {
     // The card comes and goes, over the model or under the labels of a phone.
     this.measured = false;
     if (line.floored) {
-      this.card.set({ tone: 'bad', title: t('Педаль на підлозі'), text: t('Обидва поршні головного циліндра дійшли до упору: скільки не тисни, тиску майже немає.') });
+      this.card.set({ tone: 'bad', title: t('Педаль на підлозі'), text: t('Обидва поршні головного циліндра дійшли до упору: хоч як тисни, тиску майже немає.') });
       return;
     }
     if (lost !== null) {
@@ -614,7 +614,7 @@ export class PressScene implements SceneBody {
     // What a by-wire pedal does without its pump the labels say themselves.
     if (setup.boosterFailed)
       this.card.set(
-        wire ? { tone: 'warn', title: t('Насос відмовив') } : { tone: 'warn', title: t('Підсилювач мовчить'), text: t('Гальма працюють самою ногою: педаль тверда, і тиснути треба значно сильніше.') },
+        wire ? { tone: 'warn', title: t('Насос відмовив') } : { tone: 'warn', title: t('Підсилювач не працює'), text: t('Гальма працюють лише від сили ноги: педаль тверда, і тиснути треба значно сильніше.') },
       );
   }
 }

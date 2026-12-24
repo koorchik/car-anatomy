@@ -134,7 +134,7 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
     <section class="home-block cars-block" aria-labelledby="home-cars">
       <div class="block-head">
         <h2 id="home-cars">${t('Готові авто')}</h2>
-        <p class="block-lead">${t('Відкрий авто в рентгені, а звідти будь-який його вузол. Помаранчевим позначено двигун і ведучі колеса.')}</p>
+        <p class="block-lead">${t('Відкрий авто в рентгені, а звідти перейди до будь-якого його вузла. Помаранчевим позначено двигун і ведучі колеса.')}</p>
       </div>
       <div class="home-cars">${cars}${parts}</div>
     </section>
@@ -148,7 +148,7 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
 
     <section class="home-block" aria-labelledby="home-designers">
       <h2 id="home-designers">${t('Конструктори')}</h2>
-      <p class="block-lead">${t('Зміни будь-яку цифру, і модель перерахує, що з цього вийде: потужність, розгін, міцність, поведінку на дорозі. Посилання зберігає конструкцію, тож нею легко поділитися.')}</p>
+      <p class="block-lead">${t('Зміни будь-яку цифру, і модель порахує, що з цього вийде: потужність, розгін, міцність, поведінку на дорозі. Посилання зберігає конструкцію, тож нею легко поділитися.')}</p>
       <div class="home-grid designers-grid">${designerCards()
         .map((card) => cardHtml(card, card.section === 'car'))
         .join('')}</div>

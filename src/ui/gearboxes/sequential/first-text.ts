@@ -39,7 +39,7 @@ export function sequentialWords(vmaxKmh: number | null = null): { title: string;
     sub: t('{gearbox} · мотоцикл {bike} · {engine}', {
       gearbox,
       bike: bike.name,
-      engine: `<a href="${engine.href}">${t('двигун {name}, {hp} к.с.', { name: engine.name, hp: num(engine.powerHp ?? 0, 1) })}</a>`,
+      engine: `<a href="${engine.href}">${t('двигун {name}, {hp} к. с.', { name: engine.name, hp: num(engine.powerHp ?? 0, 1) })}</a>`,
     }),
     html: sequentialArticleHtml({ page, desc, bike, ratios, primary: primaryRatio(desc), chain: chainRatio(bike), kmhAtLimit: ratios.map(kmh), limitRpm, engine, modelVmaxKmh: vmaxKmh }),
   };

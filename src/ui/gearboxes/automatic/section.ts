@@ -348,7 +348,7 @@ export class AutomaticSection implements Section {
   time(): TimeCapabilities {
     if (this.lab || this.shift) return { modes: ['slowdown', 'real'], slowdown: LAB_SLOWDOWN };
     if (this.mode === 'drive') {
-      const reason = t('В авто час іде справжній');
+      const reason = t('В авто час іде в реальному темпі');
       return { modes: ['slow', 'readable', 'real'], unavailable: { slow: reason, readable: reason } };
     }
     return { modes: ['slow', 'readable', 'real'], ...(this.demoMode ? { words: beforeStartWords() } : {}) };
@@ -892,11 +892,11 @@ export class AutomaticSection implements Section {
     let note: string;
     if (state.kind === 'gear' && this.lastShift && this.table.gear) {
       const change = shiftChange(this.box, this.lastShift.from, this.lastShift.to);
-      note = t('{from} → {to}: {off} відпускає, {on} замикає', { from: this.lastShift.from, to: this.lastShift.to, off: change.off.join(' + '), on: change.on.join(' + ') });
+      note = t('{from} → {to}: {off} розмикається, {on} замикається', { from: this.lastShift.from, to: this.lastShift.to, off: change.off.join(' + '), on: change.on.join(' + ') });
     } else if (state.kind === 'gear') {
       note = this.table.gear ? t('Три замкнені елементи лишають один рух') : t('Цієї трійки немає в матриці, але вона теж дає передачу');
     } else if (state.kind === 'neutral') {
-      note = t('Замкніть три елементи, щоб увімкнути передачу');
+      note = t('Замкни три елементи, щоб увімкнути передачу');
     } else if (state.kind === 'input-locked') {
       note = this.stalled ? t('Двигун заглух: вхід тримається на картері, а вихід вільно крутиться') : t('Вхід тримається на картері, а вихід вільно крутиться: двигун заблоковано, авто котиться');
     } else {

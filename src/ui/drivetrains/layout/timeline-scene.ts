@@ -87,7 +87,7 @@ export class TimelineScene implements LayoutScene {
       <p class="dla-text" id="${P}-text"></p>
     </section>
     <section class="dash-col dlt-chart">
-      <h4>${t('Обід коліс, км/год')}<span class="dla-speed" id="${P}-clock"></span></h4>
+      <h4>${t('Ободи коліс, км/год')}<span class="dla-speed" id="${P}-clock"></span></h4>
       <canvas id="${P}-speeds" role="img"></canvas>
     </section>
     <section class="dash-col dlt-chart">
@@ -103,7 +103,7 @@ export class TimelineScene implements LayoutScene {
       ${row(`${P}-hold`, t('диски тримають, Н·м'))}
       ${row(`${P}-aim`, t('керування просить, Н·м'))}
       ${row(`${P}-heat`, t('гріє диски й рідину, кВт'))}
-      ${row(`${P}-rise`, t('рідина тепліша за довкілля на, °C'))}
+      ${row(`${P}-rise`, t('наскільки рідина тепліша за довкілля, °C'))}
     </dl>`;
   }
 

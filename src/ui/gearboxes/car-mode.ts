@@ -301,7 +301,7 @@ export class CarMode {
     const f = this.drive().snapshot().vehicle;
     if (!this.cd || !f || this.panel.settings.autoClutch) return null;
     if (f.lever === 'N' || this.clutchPedal >= CLUTCH_DOWN) return null;
-    return t('Щоб завести, вичавіть зчеплення{clutch} або поставте нейтраль{neutral}.', KEYS);
+    return t('Щоб завести, вичави зчеплення{clutch} або постав нейтраль{neutral}.', KEYS);
   }
 
   /**
@@ -573,15 +573,15 @@ export class CarMode {
     this.wasRunning = running;
     this.stalledFor = Math.max(0, this.stalledFor - dt);
     const crunches = snap.vehicle?.crunches ?? 0;
-    if (crunches > this.crunchesSeen) this.say(t('Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення{clutch} або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.', KEYS), 5);
+    if (crunches > this.crunchesSeen) this.say(t('Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичави зчеплення{clutch} або вирівняй оберти: перед нижчою передачею дай газу в нейтралі, перед вищою відпусти газ.', KEYS), 5);
     this.crunchesSeen = crunches;
     if (this.note && (this.note.left -= dt) <= 0) this.note = null;
     let text = '';
     if (this.note) text = this.note.text;
-    else if (this.stalledFor > 0 && !running) text = t('Двигун заглух: зчеплення замкнулося, а обертів не вистачило. Вичавіть зчеплення{clutch} або поставте нейтраль і заведіть знову.', KEYS);
+    else if (this.stalledFor > 0 && !running) text = t('Двигун заглух: зчеплення замкнулося, а обертів не вистачило. Вичави зчеплення{clutch} або постав нейтраль і заведи знову.', KEYS);
     else if (this.panel.settings.hints && running && snap.vehicle && snap.vehicle.shift === 'engaged') {
       const hint = shiftHint(this.cd!, gear, snap.rpm, snap.vehicle.speed, snap.throttle);
-      if (hint) text = hint.direction === 'up' ? t('Перемкніть вище: {gear}', { gear: hint.to }) : t('Перемкніть нижче: {gear}', { gear: hint.to });
+      if (hint) text = hint.direction === 'up' ? t('Перемкни вище: {gear}', { gear: hint.to }) : t('Перемкни нижче: {gear}', { gear: hint.to });
     }
     if (text === this.shown.hint) return;
     this.shown.hint = text;

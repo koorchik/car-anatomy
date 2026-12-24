@@ -105,9 +105,9 @@ function cardData(page: SuspensionPage, glyph: string, camberDeg: number, rcM: n
     title: pageName(page.id),
     glyph,
     numbers: [
-      { label: t('Розвал на 25 мм стиску'), value: `${signed(camberDeg, 2)}°` },
+      { label: t('Зміна розвалу за 25 мм стиску'), value: `${signed(camberDeg, 2)}°` },
       { label: t('Центр крену'), value: t('{value} мм', { value: fmt(rcM * 1000, 0) }) },
-      { label: t('Непідресорена маса кута'), value: t('{value} кг', { value: fmt(unsprungKg, 0) }) },
+      { label: t('Непідресорена маса на колесо'), value: t('{value} кг', { value: fmt(unsprungKg, 0) }) },
     ],
     links: [
       { id: page.id, href: choiceHref(page.id), title: page.base.geometry === 'measured' ? t('Виміряна JTEKT') : t('Типова'), sub: endLabel(page.base.end) },
@@ -129,6 +129,6 @@ export function allSuspensionsTable(): CatalogueTableData {
       text: t('Обери компоновку осей, пружини, амортизатори й шини і подивись, як авто поводиться на дорозі.'),
     },
     cards: SUSPENSION_PAGES.map(cardOf),
-    note: t('Цифри — для власної геометрії сторінки (у Макферсона виміряної JTEKT, в інших типової) у проєктному положенні; у скручуваної балки й мостів розвал на стиску рахується для обох коліс разом, а значок показує вісь ззаду.'),
+    note: t('Цифри пораховано в проєктному положенні для геометрії самої сторінки (у Макферсона її виміряла JTEKT, в інших вона типова); для скручуваної балки й мостів зміну розвалу на стиску пораховано для обох коліс разом, а значок показує вісь ззаду.'),
   };
 }

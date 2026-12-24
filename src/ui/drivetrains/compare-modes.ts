@@ -24,7 +24,7 @@ export interface ComparePair {
 
 export const compareModes = (current: CompareMode, pair?: ComparePair): PageMode[] => {
   const path = pair ? [...pair.ids] : [];
-  const waits = pair && !pair.moves ? { disabled: t('Повної моделі одного з цих авто ще немає, тож заїзду для пари не порахувати') } : {};
+  const waits = pair && !pair.moves ? { disabled: t('Повної моделі одного з цих авто ще немає, тож порахувати заїзд для цієї пари не можна') } : {};
   const mode = (key: CompareMode, label: string, scene?: MotionScene): PageMode => ({
     key,
     label,

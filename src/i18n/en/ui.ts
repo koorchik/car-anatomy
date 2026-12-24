@@ -22,21 +22,21 @@ export const UI_EN: Record<string, string> = {
   // The arrows at the edges of a dash that scrolls sideways (src/shell/dash-edges.ts)
   'Далі на панелі приладів': 'More of the dashboard',
   'Назад на панелі приладів': 'Back along the dashboard',
-  'Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше': 'Hover over a part to see its name, click to learn more',
+  'Наведи на деталь, щоб побачити назву, клацни, щоб дізнатися більше': 'Hover over a part to see its name, click to learn more',
   'У межах однієї сторінки всі двигуни показано в однаковому масштабі': 'All engines on one page are shown at the same scale',
   'Сховати': 'Hide',
   'Закрити': 'Close',
   'Закрити картку деталі': 'Close the part’s card',
   'Усі двигуни': 'All engines',
   'Знайти в таблиці': 'Search the table',
-  'Групи таблиці': 'Groups of the table',
+  'Групи таблиці': 'Table groups',
   'За запитом «{query}» нічого немає.': 'Nothing matches “{query}”.',
   'Показати всі': 'Show all',
   'Знайдено: {n}': 'Found: {n}',
   'Ця сторінка показує двигуни у 3D, а браузер не зміг увімкнути WebGL. Спробуй увімкнути апаратне прискорення або відкрий сторінку в іншому браузері.': 'This page shows engines in 3D, but the browser could not turn on WebGL. Try enabling hardware acceleration or open the page in another browser.',
   '{cm} см': '{cm} cm',
   'Торкнись будь-якої деталі, щоб дізнатися, що це': 'Tap any part to find out what it is',
-  'клацни, щоб дізнатись більше': 'click to learn more',
+  'клацни, щоб дізнатися більше': 'click to learn more',
   'усі клавіші': 'all keys',
 
   // The shared layout's regions (src/shell/title-block.ts, nav.ts, catalogue-table.ts, app.ts): the title block, the
@@ -62,11 +62,11 @@ export const UI_EN: Record<string, string> = {
 
   // The actions every designer shares (src/i18n/designer-actions.ts), and the engine's modes on the designer's page
   'Почати з': 'Start from',
-  'Такої заготовки немає': 'There is no such start',
+  'Такої заготовки немає': 'There is no such preset',
   'Зрозуміло': 'Got it',
-  'Посилання не читається': 'The link cannot be read',
-  'У посиланні названо «{id}», а конструктор такої заготовки не має, тож відкрив свою початкову. Усі заготовки є в списку «Почати з».': 'The link names "{id}", but the builder has no such start, so it opened its own. All the starts are in the "Start from" list.',
-  'Можливо, його скопійовано не до кінця. Конструктор відкрив те, з чого починає сам.': 'Perhaps it was not copied whole. The builder opened what it starts from by itself.',
+  'Не вдалося прочитати посилання': 'The link could not be read',
+  'У посиланні названо «{id}», але такої заготовки в конструкторі немає, тож відкрито початкову. Усі заготовки є в списку «Почати з».': 'The link names “{id}”, but the designer has no such preset, so its default one is open. All the presets are in the “Start from” list.',
+  'Можливо, його скопійовано не до кінця. Конструктор відкрив свою початкову заготовку.': 'Perhaps it was not copied in full. The designer opened its default preset.',
   'Випадковий': 'Random',
   'Скинути': 'Reset',
   'Копіювати посилання': 'Copy link',
@@ -79,12 +79,12 @@ export const UI_EN: Record<string, string> = {
   // Menu, keys, time and the lost address (src/shell/menu-model.ts, key-help.ts, time.ts, not-found.ts)
   // A designer on a phone (src/shell/params-sheet.ts)
   'Змінити параметри': 'Change parameters',
-  'Параметри на весь екран': 'Parameters over the whole screen',
-  'Параметри на пів екрана': 'Parameters over half the screen',
+  'Параметри на весь екран': 'Parameters on the full screen',
+  'Параметри на пів екрана': 'Parameters on half the screen',
   // The first view in the car section, whichever of its pages the visitor opens first.
   'Сторінки розділу': 'Section pages',
   // The steps of the route and the way back to one (src/shell/how-steps.ts)
-  'На авто: {car} · ціле авто': 'In the car: {car} · whole car',
+  'В авто: {car} · ціле авто': 'In the car: {car} · whole car',
   'Клавіші': 'Keys',
   'На кожній сторінці': 'On every page',
   'Пробіл': 'Space',
@@ -102,9 +102,9 @@ export const UI_EN: Record<string, string> = {
   // What kind of model the site shows (src/shell/model-note.ts): the line under every panel's head and the head of its card,
   // whose text is in home.ts
   'Модель, а не копія.': 'A model, not a replica.',
-  'Розрахункова модель механізму: розміри й цифри з даних виробника, форма деталей схематична.': 'A computational model of the mechanism: dimensions and figures from manufacturer data, schematic part shapes.',
+  'Розрахункова модель механізму: розміри й цифри — з даних виробника, а форма деталей схематична.': 'A computational model of the mechanism: dimensions and figures from manufacturer data, schematic part shapes.',
   'Що це за модель': 'What kind of model this is',
-  'Як і все на сайті, це розрахункова модель, а не копія конкретного авто: вона будується з кількох ключових розмірів, звірена з цифрами виробника, а форма деталей схематична.':
+  'Як і все на сайті, це розрахункова модель, а не копія конкретного авто: її побудовано з кількох ключових розмірів і звірено з цифрами виробника, а форма деталей схематична.':
     'Like everything on the site, this is a computational model, not a replica of a particular car: it is built from a few key dimensions and checked against the manufacturer’s figures, and the shapes of its parts are schematic.',
   'Як влаштовані моделі на сайті': 'How the models on this site work',
 
@@ -127,12 +127,12 @@ export const UI_EN: Record<string, string> = {
   // The shared regions under and over the stage (src/shell/tool-row.ts, time.ts, status-cards.ts, demos.ts)
   'Розібрати': 'Take apart',
   'Інструменти': 'Tools',
-  'Тут модель стоїть': 'The model stands still here',
-  'Двигун ледь крутиться, і звук такий самий повільний': 'The engine barely turns, and its sound is as slow',
+  'Тут модель нерухома': 'The model stands still here',
+  'Двигун ледь крутиться, і звук такий самий повільний': 'The engine barely turns, and its sound is just as slow',
   'Сповільнено лише картинку, щоб устежити оком': 'Only the picture is slowed, so the eye can follow',
   'Усе сповільнено настільки, щоб устежити оком': 'Everything is slowed enough for the eye to follow',
-  'Після запуску двигуна швидкість буде справжня': 'True speed once the engine is started',
-  'Справжня швидкість, нічого не сповільнено': 'The true speed, nothing is slowed',
+  'Після запуску двигуна швидкість буде справжня': 'Real speed once the engine is started',
+  'Справжня швидкість, нічого не сповільнено': 'Real speed, nothing is slowed',
   'Уся модель, як на сповільненому відео': 'The whole model, as in a slow-motion video',
   'удвічі повільніше': 'half speed',
   'у {n} раз повільніше': '{n} times slower',

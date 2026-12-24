@@ -201,7 +201,7 @@ export class TrackMap extends CanvasWidget {
   private readonly transform = { s: 1, ox: 0, oy: 0 };
 
   constructor() {
-    super(t('Мапа кола з автомобілем'));
+    super(t('Мапа кола з авто'));
   }
 
   setLap(trace: LapTrace, run: LubeRun | null): void {

@@ -23,7 +23,7 @@ export const resultsHtml = (): string => `<p class="gbx-mode-note" id="gbf-scene
         <div><dt>${t('Праве колесо')}</dt><dd id="gbf-fig-right"></dd></div>
         <div><dt>${t('Пристрій')}</dt><dd id="gbf-fig-device"></dd></div>
       </dl>
-      <h3>${t('Межовий ухил з одним колесом на льоду')}</h3>
+      <h3>${t('Граничний ухил з одним колесом на льоду')}</h3>
       <p class="note" id="gbf-limit-calc"></p>
       <dl class="gbd-table" id="gbf-limits"></dl>
     </div>
@@ -43,7 +43,7 @@ export const dashHtml = (): string => `${actionColumnHtml({ id: 'gbf-action', la
       <h4>${t('Пристрій у корпусі')}</h4>
       ${choices('gbf-device', t('Пристрій у корпусі'), [
         ['open', t('Вільний')],
-        ['plate', t('Пакетний (заводський)')],
+        ['plate', t('Дисковий (заводський)')],
         ['helical', t('Гвинтовий')],
         ['locked', t('Заблокований')],
       ])}

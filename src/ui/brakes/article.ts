@@ -24,7 +24,7 @@ const list = (items: ReadonlyArray<() => string>): string => items.map((item) =>
 /** How the height of the centre of mass is known: a wrong one moves the ideal curve more than anything else. */
 function cgNote(car: CarBody): string {
   const h = cgHeightOf(car);
-  if (h.method === 'measured') return car.body.measuredOn ? t('виміряна NHTSA на {car}', { car: car.body.measuredOn }) : t('виміряна');
+  if (h.method === 'measured') return car.body.measuredOn ? t('за виміром NHTSA на {car}', { car: car.body.measuredOn }) : t('виміряна');
   if (h.method === 'ssf') return t('розрахунок із коефіцієнта стійкості NHTSA {n} для {car}', { n: num(h.factor, 2), car: h.ratedCar });
   return t('оцінка за класом авто: виробник її не публікує');
 }
@@ -77,8 +77,8 @@ export function brakeArticleHtml(page: BrakePage, article: BrakeArticle, car: Ca
     <h3>${t('Де ще трапляється')}</h3>
     <ul>${list(article.others)}</ul>
     ${page.balance ? `<h3>${t('Що рахує сцена «Між осями»')}</h3>
-    <p>${t('Модель знає масу авто, де його центр мас і скільки тримають шини, а решту рахує з рівноваги сил: вагу на осях, межу кожної шини, вісь, що зірветься першою. Дорога під авто біжить зі сталою швидкістю, тож тут видно одну мить гальмування. Нагрів гальм має власну сцену, а весь шлях до зупинки — сторінку «Гальмівний шлях».')}</p>
-    <p>${t('Зчеплення шини тут стале. Справжня шина під більшою вагою тримає відносно гірше, тому передні насправді здаються трохи раніше, ніж на графіку, а задні пізніше. ABS, повороту й ухилу в цій сцені немає, а опір повітря не враховано.')}</p>` : ''}
+    <p>${t('Модель знає масу авто, де його центр мас і скільки тримають шини, а решту рахує з рівноваги сил: вагу на осях, межу кожної шини й вісь, що зірветься першою. Дорога під авто біжить зі сталою швидкістю, тож тут видно одну мить гальмування. Нагрів гальм має власну сцену, а весь шлях до зупинки — сторінку «Гальмівний шлях».')}</p>
+    <p>${t('Зчеплення шини тут стале. Справжня шина під більшою вагою тримає відносно гірше, тому передні насправді зриваються трохи раніше, ніж на графіку, а задні пізніше. ABS, повороту й ухилу в цій сцені немає, а опір повітря не враховано.')}</p>` : ''}
     ${primary.length ? `<p class="note small">${t('Джерела: {links}', { links: sourceLinks(primary) })}</p>` : ''}
     ${secondary.length ? `<p class="note small">${t('Преса, каталоги й енциклопедії: {links}', { links: sourceLinks(secondary) })}</p>` : ''}`;
 }

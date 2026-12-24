@@ -52,17 +52,17 @@ const ENGINE_ORDER = { solid: 0, sport: 1, race: 2, oneshot: 3, doomed: 4 } as c
 
 /** Why the diameters of the two axles may part by this much and no further, by what stands between them. */
 export const DIAMETER_WHY: Record<DiameterBound['by'], (percent: string) => string> = {
-  'centre-gears': (n) => t('Між осями стоять шестерні, тож діаметри передніх і задніх шин мають збігатися до {n} %: інакше міжосьовий крутився б увесь час.', { n }),
-  dog: (n) => t('Осі з’єднує кулачкова муфта, тож діаметри передніх і задніх шин мають збігатися до {n} %: інакше привід закрутило б.', { n }),
-  decoupler: (n) => t('Другу вісь від’єднує муфта, тож діаметри передніх і задніх шин мають збігатися до {n} %: інакше вона не ввімкнулася б на ходу.', { n }),
-  clutch: (n) => t('Осі з’єднує муфта, тож діаметри передніх і задніх шин мають збігатися до {n} %: інакше вона ковзала б і грілася.', { n }),
+  'centre-gears': (n) => t('Між осями стоять шестерні, тож діаметри передніх і задніх шин мають збігатися з точністю до {n} %: інакше міжосьовий диференціал крутився б увесь час.', { n }),
+  dog: (n) => t('Осі з’єднує кулачкова муфта, тож діаметри передніх і задніх шин мають збігатися з точністю до {n} %: інакше вали приводу закручувало б.', { n }),
+  decoupler: (n) => t('Другу вісь від’єднує муфта, тож діаметри передніх і задніх шин мають збігатися з точністю до {n} %: інакше вона не ввімкнулася б на ходу.', { n }),
+  clutch: (n) => t('Осі з’єднує муфта, тож діаметри передніх і задніх шин мають збігатися з точністю до {n} %: інакше вона ковзала б і грілася.', { n }),
 };
 
 /** What resolveBuild had to change, in words. */
 export function noteText(n: ResolveNote): { title: string; text: string } {
   switch (n.id) {
     case 'donor':
-      return { title: t('Такого авто немає'), text: t('В посиланні авто «{id}», якого немає серед донорів. Збірка починається з Civic Type R.', { id: n.asked }) };
+      return { title: t('Такого авто немає'), text: t('У посиланні вказано авто «{id}», якого немає серед донорів. Збірка починається з Civic Type R.', { id: n.asked }) };
     case 'engine':
       return { title: t('Такого двигуна немає'), text: t('Двигуна «{id}» немає в каталозі, тож в авто стоїть його заводський.', { id: n.asked }) };
     case 'gearbox':
@@ -70,26 +70,26 @@ export function noteText(n: ResolveNote): { title: string; text: string } {
     case 'gearbox-type':
       // Only one pair of kinds has a reason that short: the others differ in more than where the final drive sits.
       return n.asked === 'transaxle' && n.donor === 'layshaft'
-        ? { title: t('Коробку замінено'), text: t('Двовальна коробка з головною передачею в картері не стане за поздовжнім двигуном спереду: стоїть заводська коробка авто.') }
-        : { title: t('Коробку замінено'), text: t('Коробка такої будови цьому авто не підійде: стоїть заводська коробка авто.') };
+        ? { title: t('Коробку замінено'), text: t('Двовальна коробка з головною передачею в картері не підходить до поздовжнього двигуна спереду: лишається заводська.') }
+        : { title: t('Коробку замінено'), text: t('Коробка такої будови цьому авто не підходить: лишається заводська.') };
     case 'gearbox-axis':
       return n.donor === 'transverse'
-        ? { title: t('Коробку замінено'), text: t('Коробка для поздовжнього двигуна не стане біля поперечного: стоїть заводська коробка авто.') }
-        : { title: t('Коробку замінено'), text: t('Коробка для поперечного двигуна не стане за поздовжнім: стоїть заводська коробка авто.') };
+        ? { title: t('Коробку замінено'), text: t('Коробка для поздовжнього двигуна не підходить до поперечного: лишається заводська.') }
+        : { title: t('Коробку замінено'), text: t('Коробка для поперечного двигуна не підходить до поздовжнього: лишається заводська.') };
     case 'suspension':
       return { title: t('Такої підвіски немає'), text: t('Підвіски «{id}» немає в каталозі, тож стоїть заводська підвіска авто.', { id: n.asked }) };
     case 'tyre':
-      return { title: t('Шини не прочитано'), text: t('Розмір шин у посиланні не прочитався, тож стоять шини авто.') };
+      return { title: t('Шини не прочитано'), text: t('Розмір шин у посиланні не вдалося прочитати, тож стоять шини авто.') };
     case 'tyre-diameter': {
       const share = (n.share * 100).toLocaleString(numberLocale, { maximumFractionDigits: 2 });
-      return { title: t('Такі шини на двох осях не зійшлися'), text: DIAMETER_WHY[n.by](share) };
+      return { title: t('Шини двох осей не підходять одна до одної'), text: DIAMETER_WHY[n.by](share) };
     }
     case 'driveline':
-      return { title: t('Привід не прочитано'), text: t('Привід із посилання не прочитався, тож авто їде зі своїм.') };
+      return { title: t('Привід не прочитано'), text: t('Привід у посиланні не вдалося прочитати, тож авто їде зі своїм.') };
     case 'driveline-donor':
-      return { title: t('Привід не став'), text: t('Привід із посилання зроблено для іншого авто, тож це їде зі своїм.') };
+      return { title: t('Привід не підійшов'), text: t('Привід із посилання зроблено для іншого авто, тож це авто лишається зі своїм.') };
     case 'brakes':
-      return { title: t('Гальма не прочитано'), text: t('Гальма з посилання не прочиталися, тож в авто стоять його власні.') };
+      return { title: t('Гальма не прочитано'), text: t('Не вдалося прочитати гальма з посилання, тож в авто лишилися його власні.') };
     case 'brakes-donor':
       return { title: t('Гальма іншого авто'), text: t('Гальма зроблено для {car}, тож їх підігнано під ободи цього авто.', { car: donorName(n.made) }) };
     case 'lubrication-rotary':
@@ -163,9 +163,9 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
   // The engine itself, as the engine designer judges it.
   const engineVerdict = p.engine.reliability.verdict;
   if (engineVerdict === 'doomed') {
-    add('engine-doomed', 'fatal', t('Двигун не переживе першого повного газу'), t('Конструктор двигуна дає йому вирок «{verdict}»: {part}.', { verdict: p.engine.reliability.verdictName, part: p.engine.reliability.worst.name }), t('Виправте двигун у конструкторі двигуна.'));
+    add('engine-doomed', 'fatal', t('Двигун не переживе першого повного газу'), t('Конструктор двигуна виносить йому вирок «{verdict}»: {part}.', { verdict: p.engine.reliability.verdictName, part: p.engine.reliability.worst.name }), t('Виправ двигун у конструкторі двигуна.'));
   } else if (ENGINE_ORDER[engineVerdict] >= ENGINE_ORDER.oneshot) {
-    add('engine-oneshot', 'warning', t('Двигун на хвилини повного газу'), t('Конструктор двигуна дає йому вирок «{verdict}»: {part}.', { verdict: p.engine.reliability.verdictName, part: p.engine.reliability.worst.name }));
+    add('engine-oneshot', 'warning', t('Двигун витримає лише кілька хвилин повного газу'), t('Конструктор двигуна виносить йому вирок «{verdict}»: {part}.', { verdict: p.engine.reliability.verdictName, part: p.engine.reliability.worst.name }));
   }
 
   // Does it fit the bay.
@@ -178,7 +178,7 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
   ];
   const worst = sides.reduce((a, b) => (b[0] > a[0] ? b : a));
   if (worst[0] > 0) {
-    add('fit', 'warning', t('Двигун не вміщується'), `${worst[1](n0(worst[0]))} ${t('Габарит без колекторів і навісного, тож насправді місця треба ще більше.')}`, t('Інше авто-донор або менший двигун.'));
+    add('fit', 'warning', t('Двигун не вміщується'), `${worst[1](n0(worst[0]))} ${t('Габарит без колекторів і навісного обладнання, тож насправді місця треба ще більше.')}`, t('Інше авто-донор або менший двигун.'));
   }
   if (p.fit.clearanceMm < 0) {
     add('clearance', 'warning', t('Піддон нижче за просвіт'), t('Найнижча точка двигуна на {mm} мм нижче за дорожній просвіт авто.', { mm: n0(-p.fit.clearanceMm) }), t('Сухий картер, у нього мілкий піддон.'));
@@ -187,16 +187,16 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
   // The gearbox behind it.
   const gr = p.gearboxReliability;
   if (gr.verdict === 'doomed') {
-    add('gearbox-doomed', 'fatal', t('Коробка не витримає цього двигуна'), t('Конструктор коробки дає їй вирок «{verdict}»: {part}.', { verdict: gr.verdictName, part: gr.worst.name }), t('Міцніша коробка або двигун з меншим моментом.'));
+    add('gearbox-doomed', 'fatal', t('Коробка не витримає цього двигуна'), t('Конструктор коробки виносить їй вирок «{verdict}»: {part}.', { verdict: gr.verdictName, part: gr.worst.name }), t('Міцніша коробка або двигун з меншим моментом.'));
   } else if (GEARBOX_ORDER[gr.verdict] > GEARBOX_ORDER[p.donorGearboxVerdict]) {
-    add('gearbox-worse', 'warning', t('Коробці важче, ніж із заводським двигуном'), t('Конструктор коробки дає їй вирок «{verdict}»: {part}.', { verdict: gr.verdictName, part: gr.worst.name }));
+    add('gearbox-worse', 'warning', t('Коробці важче, ніж із заводським двигуном'), t('Конструктор коробки виносить їй вирок «{verdict}»: {part}.', { verdict: gr.verdictName, part: gr.worst.name }));
   }
   const ratio = p.engine.peakNm / p.engine.donorPeakNm;
   if (p.gearboxKind === 'donor' && ratio > CAR_LIMITS.torqueRatio) {
     add('torque', 'warning', t('Момент вищий за той, під який зроблено коробку'), t('Момент двигуна {nm} Н·м у {k} раза вищий, ніж у заводського двигуна цього авто ({donor} Н·м).', { nm: n0(p.engine.peakNm), k: n1(ratio), donor: n0(p.engine.donorPeakNm) }));
   }
   if (p.gearbox.clutch.margin < 1) {
-    add('clutch', 'warning', t('Зчеплення ковзатиме на повному газу'), t('Зчеплення тримає {cap} Н·м, а двигун дає {nm} Н·м.', { cap: n0(p.gearbox.clutch.staticNm), nm: n0(p.engine.peakNm) }), t('Більше зусилля притискання або більший диск у конструкторі коробки.'));
+    add('clutch', 'warning', t('Зчеплення ковзатиме на повному газі'), t('Зчеплення тримає {cap} Н·м, а двигун дає {nm} Н·м.', { cap: n0(p.gearbox.clutch.staticNm), nm: n0(p.engine.peakNm) }), t('Більше зусилля притискання або більший диск у конструкторі коробки.'));
   }
 
   // Grip at the launch.
@@ -204,7 +204,7 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
   if (spin > CAR_LIMITS.spinKmh) {
     const axle = p.car.drive === 'fwd' ? t('Передні колеса') : p.car.drive === 'rwd' ? t('Задні колеса') : t('Усі колеса');
     const donorSpin = p.donorSpinKmh;
-    add('wheelspin', spin > donorSpin + CAR_LIMITS.spinWorseKmh ? 'warning' : 'note', t('Колеса буксують'), t('{axle} буксують на першій передачі на повному газу до {kmh} км/год.', { axle, kmh: n0(spin) }), t('Ширші або липкіші шини, довша перша передача.'));
+    add('wheelspin', spin > donorSpin + CAR_LIMITS.spinWorseKmh ? 'warning' : 'note', t('Колеса буксують'), t('{axle} буксують на першій передачі на повному газі до {kmh} км/год.', { axle, kmh: n0(spin) }), t('Ширші або липкіші шини, довша перша передача.'));
   }
 
   // The body on its springs.
@@ -214,14 +214,14 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
       const before = p.donorChassis!.axles[k]!.rideHz;
       if (Math.abs(a.rideHz / before - 1) > CAR_LIMITS.rideShare) {
         const title = a.rideHz < before ? t('Пружини підібрано під легше авто') : t('Пружини підібрано під важче авто');
-        add(`ride-${k}`, 'note', title, t('{axle} частота кузова {hz} Гц замість {was} Гц.', { axle: names[k]!, hz: n1(a.rideHz), was: n1(before) }), t('Підберіть пружини в конструкторі підвіски.'));
+        add(`ride-${k}`, 'note', title, t('{axle} вісь: кузов коливається з частотою {hz} Гц замість {was} Гц.', { axle: names[k]!, hz: n1(a.rideHz), was: n1(before) }), t('Підбери пружини в конструкторі підвіски.'));
       }
     });
   } else if (!p.chassis) {
     add('no-chassis', 'note', t('Немає моделі підвіски'), t('Для цієї підвіски ще немає моделі, тож гальмування й поворот не пораховано.'));
   }
   if (Math.abs(p.frontShare - p.donor.body.frontShare) > CAR_LIMITS.frontShare) {
-    add('balance', 'note', t('Розподіл маси змінився'), t('На передню вісь припадає {now}% ваги замість {was}%.', { now: n0(p.frontShare * 100), was: n0(p.donor.body.frontShare * 100) }));
+    add('balance', 'note', t('Розподіл маси змінився'), t('На передню вісь припадає {now} % ваги замість {was} %.', { now: n0(p.frontShare * 100), was: n0(p.donor.body.frontShare * 100) }));
   }
 
   // The tyres.
@@ -230,12 +230,12 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
     const mm = n0(by);
     const text = where === 'outside'
       ? front ? t('Передня шина на {mm} мм виступає за бік кузова.', { mm }) : t('Задня шина на {mm} мм виступає за бік кузова.', { mm })
-      : front ? t('Передній шині бракує {mm} мм до стінки арки на ході або в повороті керма.', { mm }) : t('Задній шині бракує {mm} мм до стінки арки на ході.', { mm });
-    add(`arch-${axle}`, 'warning', t('Шина не вміщується в арку'), `${text} ${t('У 3D арку вирізано під нову шину, у справжнього кузова довелося б її розширювати. Кути підвіски типові, тож це оцінка.')}`, where === 'outside' ? t('Вужча шина.') : t('Вужча шина або нижчий профіль.'));
+      : front ? t('Передній шині бракує в арці {mm} мм, коли підвіска стискається або кермо вивернуто до упору.', { mm }) : t('Задній шині бракує в арці {mm} мм, коли підвіска стискається.', { mm });
+    add(`arch-${axle}`, 'warning', t('Шина не вміщується в арку'), `${text} ${t('У 3D арку вирізано під нову шину, а в справжньому кузові її довелося б розширювати. Геометрія підвіски типова, тож це оцінка.')}`, where === 'outside' ? t('Вужча шина.') : t('Вужча шина або нижчий профіль.'));
   }
   if ((TYRE_GROUPS.winter as readonly TyreId[]).includes(p.car.tyre.id)) {
     const { id } = p.car.tyre;
-    add('tyre-heat', 'note', t('Зимові шини на колі перегріваються'), t('Теплого дня їхня гума вже на першому колі гарячіша за {to} °C, до яких вона тримає найкраще, і кожне наступне коло повільніше. Це оцінка моделі нагріву, а час кола тут пораховано без неї.', { to: n0(treadMarks(id).to) }), undefined, { to: 'attack', type: id, car: p.donor.id });
+    add('tyre-heat', 'note', t('Зимові шини на колі перегріваються'), t('У теплий день їхня гума вже на першому колі нагрівається понад {to} °C, верхню межу найкращого зчеплення, і кожне наступне коло повільніше. Це оцінка моделі нагріву, а час кола тут пораховано без нагріву.', { to: n0(treadMarks(id).to) }), undefined, { to: 'attack', type: id, car: p.donor.id });
   }
 
   // The brakes, as the brake designer judges them, but for what it says of the donor as made.
@@ -244,7 +244,7 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
     add(['brakes', f.id, ...(f.values.axle === undefined ? [] : [f.values.axle])].join('-'), f.severity, title(f.values), text(f.values), fix?.(f.values));
   }
   brakesOverRimMm(p.build, p.car).forEach((over, k) => {
-    if (over > 0) add(`brakes-rim-${k}`, 'warning', k ? t('Заднє гальмо не вміщується в обід') : t('Переднє гальмо не вміщується в обід'), t('Воно на {mm} мм більше, ніж пускає обід вибраних шин.', { mm: n0(Math.ceil(over)) }), t('Більший обід або менший диск чи барабан.'));
+    if (over > 0) add(`brakes-rim-${k}`, 'warning', k ? t('Заднє гальмо не вміщується в обід') : t('Переднє гальмо не вміщується в обід'), t('Воно на {mm} мм більше, ніж уміщується в обід вибраних шин.', { mm: n0(Math.ceil(over)) }), t('Більший обід або менший диск чи барабан.'));
   });
 
   // Gearing.
@@ -256,13 +256,13 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
     const { final, ratio } = cure;
     const fix = final
       ? t('Головна передача {ratio} дасть близько {kmh} км/год.', { ratio: n2(final.value), kmh: n0(final.kmh) })
-      : t('Число {ratio} у {gear}-й передачі дасть близько {kmh} км/год: змінити його можна в конструкторі коробки.', { ratio: n2(ratio!.value), gear: ratio!.gear, kmh: n0(ratio!.kmh) });
+      : t('Передатне число {ratio} на {gear}-й передачі дасть близько {kmh} км/год: змінити його можна в конструкторі коробки.', { ratio: n2(ratio!.value), gear: ratio!.gear, kmh: n0(ratio!.kmh) });
     const values = { kmh: n0(p.vmaxKmh), gear: p.vmaxGear, next: p.vmaxGear + 1 };
-    if (p.vmaxGear < p.gearbox.gears.length) add('gap', 'note', t('Вища передача задовга для двигуна'), t('У {gear}-й передачі на {kmh} км/год двигун уже на відсічці, а в {next}-й йому не вистачає тяги їхати швидше.', values), fix);
+    if (p.vmaxGear < p.gearbox.gears.length) add('gap', 'note', t('Вища передача задовга для двигуна'), t('На {gear}-й передачі двигун упирається у відсічку на {kmh} км/год, а на {next}-й йому не вистачає тяги, щоб їхати швидше.', values), fix);
     else add('limiter', 'note', t('Найвища передача впирається у відсічку'), t('На {kmh} км/год двигун доходить до межі обертів раніше, ніж опір повітря зупиняє розгін.', values), fix);
   }
   if (p.donorLimitKmh !== null) {
-    add('donor-limit', 'note', t('Обмежувач швидкості не перенесено'), t('Заводське авто обмежене на {kmh} км/год електронікою; збірка показує, скільки дає сам опір.', { kmh: n0(p.donorLimitKmh) }));
+    add('donor-limit', 'note', t('Обмежувач швидкості не перенесено'), t('Заводське авто обмежене на {kmh} км/год електронікою; збірка показує, скільки дозволяє сам опір повітря.', { kmh: n0(p.donorLimitKmh) }));
   }
   if (p.build.lubrication) {
     const sump = SUMP_NAMES[p.build.lubrication.sump];

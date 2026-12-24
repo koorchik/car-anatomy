@@ -184,7 +184,7 @@ export class ValveDial {
     for (const i of [0, 1]) this.overlap[i]!.textContent = words[i] ?? '';
     const hit = run.valveHit(run.setup);
     this.note.hidden = hit < 0.05;
-    this.note.textContent = hit < 0.05 ? '' : t('У справжньому двигуні клапан тут ударив би поршень: бракує {n} мм. Модель цього не знає й рахує далі.', { n: fmt(hit, 1) });
+    this.note.textContent = hit < 0.05 ? '' : t('У справжньому двигуні клапан тут ударився б об поршень: бракує {n} мм. Розрахунок цього не враховує й іде далі.', { n: fmt(hit, 1) });
   }
 
   /** The crank as it stands now. */

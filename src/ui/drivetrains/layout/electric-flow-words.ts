@@ -44,15 +44,15 @@ export function drivingState(r: ElectricReadings, setup: DrivelineSetup, now: Dr
   const stands = Math.abs(r.v) < STANDS_MS;
   if (now.hangs) return t('Усі колеса в повітрі: авто висить на місці');
   if (r.v < -0.1) return t('Тяги бракує: авто котиться назад');
-  if (down && idle) return electric.frontNm + electric.rearNm > 0 && electric.mode === '50:50' ? t('Мотори не дають моменту: програма ділить порівну, а одному з них лишили 0 Н·м') : t('Мотори не дають моменту: їм лишили 0 Н·м');
+  if (down && idle) return electric.frontNm + electric.rearNm > 0 && electric.mode === '50:50' ? t('Мотори не дають моменту: програма ділить порівну, а для одного з них задано 0 Н·м') : t('Мотори не дають моменту: для них задано 0 Н·м');
   if (r.held) return t('Гальма тримають авто, доки мотори не потягнуть');
   if (stands && !down) return now.going ? t('Педаль відпущено: авто стоїть на гальмах') : t('Стоїть на гальмах');
   if (r.recovers) return t('Мотори гальмують, енергія повертається в батарею');
   if (!down) {
     if (r.brakes) return t('Гальмує');
-    if (idle) return t('Котиться: моторам лишили 0 Н·м, гальмувати нічим');
+    if (idle) return t('Котиться: для моторів задано 0 Н·м, гальмувати нічим');
     // The slip loop holds the motors at next to nothing: their wheels hang in the air.
-    if (r.front.limiting || r.rear.limiting) return t('Котиться: колесам моторів нема об що гальмувати');
+    if (r.front.limiting || r.rear.limiting) return t('Котиться: ведучим колесам бракує зчеплення, щоб гальмувати');
     // The torque turns within a few hundredths of a second: with a recovery set the motors are about to brake.
     return electric.regenG > 0 ? t('Мотори гальмують, енергія повертається в батарею') : t('Котиться: рекуперацію вимкнено');
   }
@@ -65,6 +65,6 @@ export function drivingState(r: ElectricReadings, setup: DrivelineSetup, now: Dr
   if (stands && steady && r.front.nm + r.rear.nm > 0) return t('Тяги бракує, щоб рушити з місця');
   if (r.front.full || r.rear.full) return t('Мотор дає все, що може');
   if (steady && r.v > CRUISE_MS - EASE_MS) return t('Тримає 100 км/год');
-  if (steady && r.v > 1) return t('Їде рівно');
+  if (steady && r.v > 1) return t('Їде рівномірно');
   return r.ax <= -STEADY ? t('Сповільнюється: тяга менша за опір') : t('Розганяється');
 }

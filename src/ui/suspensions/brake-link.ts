@@ -15,7 +15,7 @@ const TYPICAL_PAGE = 'floating';
 
 const LABEL = {
   pitch: () => t('Гальма: звідки береться ця частка й котра вісь блокується першою'),
-  handling: () => t('Гальма: коли під лівими й правими колесами різний ґрунт'),
+  handling: () => t('Гальма: коли під лівими й правими колесами різне покриття'),
 } as const;
 
 export function brakeLink(scene: keyof typeof LABEL, car: SuspensionCarId | null): { href: string; label: string } | null {

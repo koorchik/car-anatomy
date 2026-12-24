@@ -14,7 +14,7 @@ export const frictionText = ({ low, high }: ChartPoint): string => t('тертя
 /** What the test itself published; empty where that is the friction already said. */
 function publishedText({ figure }: TyreTest): string {
   if (figure.kind === 'stop') return t('гальмування з {v} км/год за {m} м', { v: num(figure.fromKmh), m: span(figure.metres[0], figure.metres[1], 1) });
-  return figure.kind === 'skidpad' ? t('{g} g на колі', { g: span(figure.g[0], figure.g[1], 2) }) : '';
+  return figure.kind === 'skidpad' ? t('{g} g на скідпеді', { g: span(figure.g[0], figure.g[1], 2) }) : '';
 }
 
 /** The car, the size and the road, as far as the test names them. */

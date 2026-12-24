@@ -6,6 +6,7 @@
 import { VALVE } from '../../brakes/control.ts';
 import { STOP_STRIDE, stopCarAt, stopWheelAt, type StopRecord } from '../../brakes/runs/stop-record.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import type { Tyre } from '../../vehicle/tyre.ts';
 import { slipCurve } from './abs-playback.ts';
 import { esc, num } from './words.ts';
@@ -22,7 +23,7 @@ const TAIL_STEPS = 12;
 const LOAD_STEP = 0.03;
 const POINTS = 40;
 
-export const slipChartHtml = (): string => `<section class="dash-col brk-a-chart-col"><svg class="brk-chart brk-a-chart" id="brk-a-slip" viewBox="0 0 ${S.w} ${S.h}" role="img" aria-label="${esc(t('Скільки тримає шина залежно від ковзання колеса'))}">
+export const slipChartHtml = (): string => `<section class="dash-col brk-a-chart-col"><svg class="brk-chart brk-a-chart" id="brk-a-slip" viewBox="0 0 ${S.w} ${S.h}" role="img" aria-label="${esc(t('Як міцно тримає шина залежно від ковзання колеса'))}">
       <g id="brk-a-slip-frame"></g><path class="brk-a-curve" id="brk-a-slip-curve"/>
       <path class="brk-a-peak" id="brk-a-slip-peak"/><text class="brk-c-num" id="brk-a-slip-peak-text" y="${S.top + 8}"></text>
       <path class="brk-a-tail" id="brk-a-slip-tail"/><circle class="brk-c-asked" id="brk-a-slip-now" r="7"/>
@@ -53,7 +54,7 @@ export class SlipChart {
     const base = S.h - S.bottom;
     this.el('frame').innerHTML = `${lines.map((mu) => `<path class="brk-c-grid" d="M${S.left} ${r1(this.y(mu))}H${S.w - S.right}"/><text class="brk-c-num" x="${S.left - 4}" y="${r1(this.y(mu) + 4)}" text-anchor="end">${num(mu, step < 0.1 ? 2 : 1)}</text>`).join('')}
       <path class="brk-c-axis" d="M${S.left} ${S.top}V${base}H${S.w - S.right}"/>
-      ${[0, 50, 100].map((p) => `<text class="brk-c-num" x="${r1(this.x(p / 100))}" y="${base + 16}" text-anchor="${p === 0 ? 'start' : p === 100 ? 'end' : 'middle'}">${p === 100 ? esc(t('заблоковано')) : `${p} %`}</text>`).join('')}
+      ${[0, 50, 100].map((p) => `<text class="brk-c-num" x="${r1(this.x(p / 100))}" y="${base + 16}" text-anchor="${p === 0 ? 'start' : p === 100 ? 'end' : 'middle'}">${p === 100 ? esc(t('заблоковано')) : percentText(p)}</text>`).join('')}
       <text class="brk-c-name" x="${S.w - S.right}" y="${base - 6}" text-anchor="end">${esc(t('ковзання →'))}</text>`;
   }
 
@@ -84,7 +85,7 @@ export class SlipChart {
     const past = at > 0.6;
     text.setAttribute('x', r1(this.x(at) + (past ? -5 : 5)));
     text.setAttribute('text-anchor', past ? 'end' : 'start');
-    text.textContent = t('найбільше на {n} %', { n: num(100 * at) });
+    text.textContent = t('найбільше за {n} %', { n: num(100 * at) });
   }
 
   private x(slip: number): number {

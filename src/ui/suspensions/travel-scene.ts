@@ -70,7 +70,7 @@ export const travelControlsHtml = (): string => `<section class="susp-travel-con
       </div>
       <section class="susp-links" id="susp-links">
         <h3>${t('П’ять тяг, один рух')}</h3>
-        <p>${t('Кожна тяга сталої довжини забирає в кулака один рух із шести. Знімай їх по одній і дивись, як кулак хитається вздовж рухів, що звільнилися.')}</p>
+        <p>${t('Кожна тяга сталої довжини забирає в кулака один рух із шести. Знімай тяги по одній і дивись, як кулак починає хитатися в тих напрямках, які вони стримували.')}</p>
         <div class="susp-links-row">
           <button type="button" class="btn" id="susp-link-off">${t('Зняти тягу')}</button>
           <button type="button" class="btn" id="susp-links-back">${t('Повернути всі')}</button>
@@ -246,16 +246,16 @@ export class TravelScene {
     const gain = (q: number): string => signed(camberGainLeft(c, q), 2);
     const turn = camberReversal(c, from);
     const caption = camberFlat(c)
-      ? t('Занижене авто стоїть на 40 мм вище по кривих. Центр крену: {from} → {to} мм. Розвал на ході не змінюється, тож заниження його не зачіпає.', { from: rc(from), to: rc(to) })
+      ? t('У заниженого авто точка спокою на кривих зсунута на 40 мм у бік стиску. Центр крену: {from} → {to} мм. Розвал на ході не змінюється, тож заниження на нього не впливає.', { from: rc(from), to: rc(to) })
       : turn === null
-        ? t('Занижене авто стоїть на 40 мм вище по кривих. Центр крену: {from} → {to} мм. Набір розвалу до відбійника: {g0}° → {g1}°, розвороту немає.', { from: rc(from), to: rc(to), g0: gain(from), g1: gain(to) })
-        : t('Занижене авто стоїть на 40 мм вище по кривих. Центр крену: {from} → {to} мм. Розвал набирається ще {g0}°, а заниженому лишається {g1}°: далі він повертає назад.', { from: rc(from), to: rc(to), g0: gain(from), g1: gain(to) });
+        ? t('У заниженого авто точка спокою на кривих зсунута на 40 мм у бік стиску. Центр крену: {from} → {to} мм. Набір розвалу до відбійника: {g0}° → {g1}°, назад розвал не повертає.', { from: rc(from), to: rc(to), g0: gain(from), g1: gain(to) })
+        : t('У заниженого авто точка спокою на кривих зсунута на 40 мм у бік стиску. Центр крену: {from} → {to} мм. Зі звичайної висоти розвал набирає ще {g0}°, а в заниженого авто — лише {g1}°: далі він повертає назад.', { from: rc(from), to: rc(to), g0: gain(from), g1: gain(to) });
     this.$('susp-lower-caption').textContent = caption;
     const steer = bumpSteerPer25(this.own.axle);
     this.$('susp-tie-caption').textContent =
       tieDzM === 0
         ? t('Підрулювання на ході: {value}° на 25 мм. Зсунь шарнір — крива сходження нахилиться.', { value: signed(steer, 2) })
-        : t('Підрулювання на ході: {value}° на 25 мм. Так з’являється підрулювання на нерівностях: колесо саме повертає, коли йде вгору чи вниз.', { value: signed(steer, 2) });
+        : t('Підрулювання на ході: {value}° на 25 мм. Так з’являється підрулювання на нерівностях: колесо саме повертається, коли йде вгору чи вниз.', { value: signed(steer, 2) });
   }
 
   /** The chart's line, the front view and the numbers at `travel` and `rack`, m; only what changed is drawn again. */

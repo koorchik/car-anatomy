@@ -76,7 +76,7 @@ const ON_WHEEL: ReadonlySet<HowStepId> = new Set(['differential', 'tyre', 'brake
 /** The views that show nothing of what a step speaks of. */
 export const refusedViews = (id: HowStepId): ViewRefusals => ({
   ...(INSIDE.has(id) ? { solid: t('Те, про що йдеться на цьому кроці, сховане всередині: ззовні його не видно.') } : {}),
-  ...(ON_WHEEL.has(id) ? { mechanism: t('У цьому вигляді від колеса видно лише обвід, а на цьому кроці важливо бачити його цілим.') } : {}),
+  ...(ON_WHEEL.has(id) ? { mechanism: t('У цьому вигляді від колеса видно лише обрис, а на цьому кроці важливо бачити його цілим.') } : {}),
 });
 
 /** Steps 7 to 9 on the road; its runs come from a worker (road-runner.ts). */
@@ -641,7 +641,7 @@ export class HowPage {
 
   time(): TimeCapabilities {
     const { id, motion } = HOW_STEPS[this.at]!;
-    if (isRoadStep(id)) return roadTime(t('На дорозі показано записаний заїзд: у справжньому часі або сповільнено.'));
+    if (isRoadStep(id)) return roadTime(t('На дорозі показано записаний заїзд: у реальному часі або сповільнено.'));
     if (motion === 'rest') return { modes: [] };
     if (drives(id)) {
       const why = t('Двигун і колеса крутяться разом зі звуком, тож сповільнити тут можна лише картинку: для цього є «Наочно».');

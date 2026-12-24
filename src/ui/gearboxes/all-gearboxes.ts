@@ -156,6 +156,6 @@ export function allGearboxesTable(titleOf: (page: ShownGearboxPageId) => string)
       text: t('Обери тип, число передач і зубці шестерень, а тоді подивись, як вона працює в авто.'),
     },
     cards: [...GEARBOX_PAGES_SHOWN.map((id) => pageCard(id, titleOf(id), rows.filter((r) => r.path === id || r.path.startsWith(`${id}/`)))), drivetrainsCard()],
-    note: t('Момент — той, на який виробник розраховує вхідний вал; прочерк, де він його не публікує. У варіатора й гібрида немає сталих передач.'),
+    note: t('Момент — той, на який виробник розраховує вхідний вал; прочерк означає, що виробник його не публікує. У варіатора й гібрида немає сталих передач.'),
   };
 }

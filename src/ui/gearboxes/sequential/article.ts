@@ -33,7 +33,7 @@ export function sequentialArticleHtml(f: SequentialFacts): string {
   const record = f.page.base;
   const a = f.page.article;
   const b = f.bike;
-  const power = f.engine.powerHp === null ? '' : t(', {hp} к.с.', { hp: num(f.engine.powerHp, 1) });
+  const power = f.engine.powerHp === null ? '' : t(', {hp} к. с.', { hp: num(f.engine.powerHp, 1) });
   const gears = f.ratios.map((r, i) => `${i + 1}: ${num(r, 3)}`).join(', ');
   const overall = f.ratios.map((r, i) => `${i + 1}: ${num(r * f.primary * f.chain, 2)}`).join(', ');
   const limit = f.kmhAtLimit.map((v, i) => `${i + 1}: ${num(v)}`).join(', ');
@@ -42,7 +42,7 @@ export function sequentialArticleHtml(f: SequentialFacts): string {
     [t('Передачі'), gears],
     [t('Порядок на барабані'), f.desc.drum.join(' – ')],
     [t('Первинна передача'), `${num(f.primary, 3)} (${f.desc.primary.teeth[1]}/${f.desc.primary.teeth[0]})`],
-    [t('Ланцюг'), t('{ratio} (зірочки {front} і {rear} зубців, ланцюг {pitch})', { ratio: num(f.chain, 3), front: b.chain.front, rear: b.chain.rear, pitch: b.chain.pitch })],
+    [t('Ланцюг'), t('{ratio} (зубців на зірочках: {front} і {rear}, ланцюг {pitch})', { ratio: num(f.chain, 3), front: b.chain.front, rear: b.chain.rear, pitch: b.chain.pitch })],
     [t('Від колінвала до колеса'), overall],
     [t('Швидкість на межі {rpm} об/хв, км/год', { rpm: num(f.limitRpm) }), limit],
     [t('Кулачки кілець'), t('{n} на кожному боці кільця, зазор {deg}°', { n: f.desc.dogs.teeth, deg: num(f.desc.dogs.backlashDeg) })],
@@ -72,9 +72,9 @@ export function sequentialArticleHtml(f: SequentialFacts): string {
     <dl class="figures">${rows.map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join('')}</dl>
     ${published}
     ${verify}
-    <p class="note">${t('Вершника 75 кг, опір повітря й кочення, інерцію коліс, гумові демпфери маточини, зчеплення й часи перемикання (барабан 30 мс, відсічка 50 мс) ми оцінили: Honda їх не публікує.')} ${t('Перемикання вниз, яке закрутило б двигун понад межу обертів, модель не дає: справжній барабан пустив би, але двигун такого не витримав би.')}</p>
+    <p class="note">${t('Масу мотоцикліста (75 кг), опір повітря й кочення, інерцію коліс, гумові демпфери маточини, зчеплення й час перемикання (барабан — 30 мс, відсічка — 50 мс) ми оцінили: Honda цих даних не публікує.')} ${t('Модель не дозволяє перемикатися вниз, якщо від цього двигун розкрутився б понад межу обертів: справжній барабан таке перемикання пропустив би, але двигун його не витримав би.')}</p>
     ${sources}
-    <p class="note">${t('Мотоцикл їде просто зараз: справжній двигун CG125 з каталогу на первинній передачі, зчеплення, коробка, ланцюг і заднє колесо з вершником. Тисніть газ, E і Q, а час сповільнюйте кнопками внизу, щоб побачити поворот барабана.')}</p>
+    <p class="note">${t('Мотоцикл їде просто зараз: справжній двигун CG125 з каталогу, первинна передача, зчеплення, коробка, ланцюг і заднє колесо, а в сідлі мотоцикліст. Тисни на газ, перемикай передачі клавішами E і Q, а час сповільнюй кнопками внизу, щоб побачити, як повертається барабан.')}</p>
     ${general}`;
 }
 

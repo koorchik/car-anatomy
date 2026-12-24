@@ -82,8 +82,8 @@ export function worstGear(perf: GearboxPerformance, by: 'bending' | 'contact'): 
 /** What makes the teeth of this gear stronger: first has a module of its own (lowModule), except in a dog box. */
 export const teethFix = (perf: GearboxPerformance, gear: number): string =>
   gear === 1 && !perf.dogs
-    ? t('Ширший зубець, грубіший модуль першої, більша міжосьова або менше число першої.')
-    : t('Ширший зубець, грубіший модуль передач або більша міжосьова.');
+    ? t('Ширший зубець, грубіший модуль першої, більша міжосьова відстань або менше число першої.')
+    : t('Ширший зубець, грубіший модуль передач або більша міжосьова відстань.');
 
 /** @source gearboxes/verdicts */
 export function assessGearbox(perf: GearboxPerformance): GearboxReliability {
@@ -95,7 +95,7 @@ export function assessGearbox(perf: GearboxPerformance): GearboxReliability {
   const hardest = done.reduce((w, s) => (!w || s.load > w.load ? s : w), done[0]);
   const c = perf.clutch;
   const guess = (gear: number): boolean => guessed(perf, gear);
-  const roughly = (gear: number): string => (guess(gear) ? ` ${t('Розміри зубців реконструйовано, тож це лише порядок величини.')}` : '');
+  const roughly = (gear: number): string => (guess(gear) ? ` ${t('Розміри зубців реконструйовано, тож це лише приблизна оцінка.')}` : '');
   const heat = c.hotPlateC === null ? null : (c.hotPlateC - BELL_HOUSING_C) / (c.facingLimitC! - BELL_HOUSING_C);
   const { limits } = perf.synchro;
   const items: GearboxLimit[] = [
@@ -104,21 +104,21 @@ export function assessGearbox(perf: GearboxPerformance): GearboxReliability {
       name: t('Згин зубців'),
       load: weakest.bending,
       fatalAt: loadForStarts(FATAL_STARTS),
-      detail: t('Найслабша пара {teeth} у {gear}-й передачі: {stress} МПа в корені зубця з {limit} на моменті {torque} Н·м.', {
+      detail: t('Найслабша пара {teeth} на {gear}-й передачі: у корені зубця {stress} МПа з допустимих {limit} за моменту {torque} Н·м.', {
         teeth: teeth(weakest.weakest?.teeth), gear: weakest.gear, stress: n0(weakest.weakest?.bendingMpa ?? 0), limit: n0(BENDING_LIMIT_MPA), torque: n0(weakest.torqueNm),
-      }) + (weakest.torqueNm < perf.peakTorqueNm - 0.5 ? ` ${t('Більше в цій передачі не пропустять шини або зчеплення.')}` : '') + roughly(weakest.gear),
+      }) + (weakest.torqueNm < perf.peakTorqueNm - 0.5 ? ` ${t('Більшого моменту на цій передачі не пропустять шини або зчеплення.')}` : '') + roughly(weakest.gear),
       fix: teethFix(perf, weakest.gear),
-      failure: t('Відламало зубець у {gear}-й передачі.', { gear: weakest.gear }),
+      failure: t('Відламало зубець на {gear}-й передачі.', { gear: weakest.gear }),
     },
     {
       id: 'flanks',
       name: t('Контакт зубців'),
       load: flank.contact,
       fatalAt: Infinity,
-      detail: t('Пара {teeth} у {gear}-й передачі: {stress} МПа на робочій поверхні з {limit}. Понад межу поверхня викришується.', {
+      detail: t('Пара {teeth} на {gear}-й передачі: на робочій поверхні {stress} МПа з допустимих {limit}. Якщо межу перевищено, поверхня викришується.', {
         teeth: teeth(flankMesh?.teeth), gear: flank.gear, stress: n0(flankMesh?.contactMpa ?? 0), limit: n0(FLANK_LIMIT_MPA),
       }) + roughly(flank.gear),
-      fix: t('Ширший зубець або більша міжосьова.'),
+      fix: t('Ширший зубець або більша міжосьова відстань.'),
       failure: t('Поверхню зубців викришило: коробка завиває й тріщить.'),
     },
     {
@@ -141,7 +141,7 @@ export function assessGearbox(perf: GearboxPerformance): GearboxReliability {
       fatalAt: 1,
       detail: t('Тримає {capacity} Н·м при піковому моменті {torque} Н·м: запас {margin}.', { capacity: n0(c.staticNm), torque: n0(perf.peakTorqueNm), margin: n2(c.margin) }),
       fix: t('Більший диск, сильніше притискання, другий диск або керамічна накладка.'),
-      failure: t('Зчеплення ковзає й горить на повному газу.'),
+      failure: t('Зчеплення ковзає й горить на повному газі.'),
     },
     // A wet pack hands its heat to the oil, which is not modelled.
     ...(heat === null ? [] : [{
@@ -150,7 +150,7 @@ export function assessGearbox(perf: GearboxPerformance): GearboxReliability {
       load: Math.min(heat, 10),
       fatalAt: Infinity,
       detail: Number.isFinite(heat)
-        ? t('Рушання з 2000 об/хв кладе в диск {kj} кДж за {s} с. Якщо рушати так щоразу через {every} с, натискний диск нагріється до {hot} °C, а накладка тримає близько {limit} °C.', {
+        ? t('Під час рушання з 2000 об/хв диск отримує {kj} кДж тепла за {s} с. Якщо рушати так щоразу через {every} с, натискний диск нагріється до {hot} °C, а накладка витримує близько {limit} °C.', {
           kj: n0(c.launchJ / 1000), s: n1(c.launchS), every: LAUNCH_EVERY_S, hot: n0(c.hotPlateC!), limit: n0(c.facingLimitC!),
         })
         : t('Із цією передачею авто з 2000 об/хв не рушає: зчеплення лише ковзає.'),
@@ -175,8 +175,8 @@ export function assessGearbox(perf: GearboxPerformance): GearboxReliability {
   };
   let lifeText: string;
   if (verdict === 'solid') lifeText = t('Сотні тисяч кілометрів');
-  else if (verdict === 'rated' && worst.id === 'teeth' && Number.isFinite(starts)) lifeText = t('Близько {starts} стартів на повному газу', { starts: startsText(starts) });
-  else if (verdict === 'rated') lifeText = t('Як серійна коробка під свій розрахунковий момент');
+  else if (verdict === 'rated' && worst.id === 'teeth' && Number.isFinite(starts)) lifeText = t('Близько {starts} стартів на повному газі', { starts: startsText(starts) });
+  else if (verdict === 'rated') lifeText = t('Як серійна коробка за свого розрахункового моменту');
   else if (verdict === 'doomed') {
     if (worst.id === 'clutch') lifeText = t('Зчеплення ковзає вже на піковому моменті');
     else if (!Number.isFinite(starts)) lifeText = t('Зубці не витримають такого моменту');
@@ -184,7 +184,7 @@ export function assessGearbox(perf: GearboxPerformance): GearboxReliability {
     else if (starts < 10) lifeText = t('Зламається за кілька стартів');
     else lifeText = t('Зламається за кілька десятків стартів');
   }
-  else if (worst.id === 'teeth' && Number.isFinite(starts)) lifeText = t('Близько {starts} стартів на повному газу', { starts: startsText(starts) });
+  else if (worst.id === 'teeth' && Number.isFinite(starts)) lifeText = t('Близько {starts} стартів на повному газі', { starts: startsText(starts) });
   else lifeText = t('Швидко зношується: {part}', { part: worst.name.toLowerCase() });
   return { items, worst, verdict, verdictName: names[verdict], lifeText, starts, weakestGear: weakest.weakest ? weakest.gear : 0 };
 }

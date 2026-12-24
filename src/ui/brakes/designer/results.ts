@@ -48,10 +48,10 @@ const legendHtml = (mode: HeatMode): string =>
 
 const limitsHtml = (): string =>
   [
-    t('Таблицю рахує швидка модель: авто — одна маса, а водій завжди бере від шин усе. «Стоп цілого авто» рахує ще підвіску, ковзання й клапани ABS. На сухому шляхи майже збігаються, а на снігу й льоду цей помітно довший; чому, каже сама сцена.'),
-    t('Тертя колодок від температури — типове для їхнього класу, а не чиєсь виміряне. Так само оцінено обдув диска, повітроводи й жорсткість скоб.'),
-    t('Тепло йде одним шляхом через диск, маточину, колодки, скобу й рідину. Тріщини, жолоблення диска й знос колодок модель не рахує.'),
-    t('Вагу дисків і барабанів модель не додає до ваги авто: різниця в кілька кілограмів шлях майже не змінює.'),
+    t('Таблицю рахує швидка модель: авто — одна маса, а водій завжди використовує все зчеплення шин. «Гальмування цілого авто» враховує ще підвіску, ковзання й клапани ABS. На сухій дорозі обидва шляхи майже збігаються, а на снігу й льоду другий помітно довший; чому саме, пояснено в самій сцені.'),
+    t('Те, як тертя колодок залежить від температури, типове для їхнього класу, а не виміряне на справжніх колодках. Обдув диска, повітроводи й жорсткість скоб теж оцінено.'),
+    t('Шлях тепла спрощено: диск, маточина, колодки, скоба й рідина. Тріщин, жолоблення диска й зносу колодок модель не рахує.'),
+    t('Маси дисків і барабанів ця сторінка до маси авто не додає: кілька кілограмів майже не змінюють гальмівного шляху. Різницю із заводськими враховує конструктор авто.'),
     lawText(),
   ]
     .map((text) => `<p class="bkd-note">${text}</p>`)
@@ -80,8 +80,8 @@ export class DesignerResults {
       ${section('causes', t('Що це змінює'))}
       <details class="bkd-group" id="bkd-more"><summary>${t('Усі цифри')}</summary><div class="bkd-body"></div></details>
       <details class="bkd-group"><summary>${t('Що намальовано на авто')}</summary>${carLegendHtml()}</details>
-      <details class="bkd-group"><summary>${t('Кольори нагріву')}</summary><p class="bkd-note">${t('Як бачить око: метал світиться лише від 500 °C.')}</p>${legendHtml('glow')}<p class="bkd-note">${t('Умовні кольори, перемикач «Тепло кольором» під сценою:')}</p>${legendHtml('scale')}</details>
-      <details class="bkd-group"><summary>${t('Що модель не знає')}</summary>${limitsHtml()}</details>`;
+      <details class="bkd-group"><summary>${t('Кольори нагріву')}</summary><p class="bkd-note">${t('Так бачить око: метал світиться лише від 500 °C.')}</p>${legendHtml('glow')}<p class="bkd-note">${t('Умовні кольори, перемикач «Тепло кольором» під сценою:')}</p>${legendHtml('scale')}</details>
+      <details class="bkd-group"><summary>${t('Чого модель не знає')}</summary>${limitsHtml()}</details>`;
     this.root.addEventListener('click', (event) => {
       const at = event.target as HTMLElement;
       const ask = at.closest<HTMLElement>('[data-ask]')?.dataset.ask as MetricId | undefined;
@@ -101,9 +101,9 @@ export class DesignerResults {
     const verdict = this.root.querySelector<HTMLElement>('#bkd-verdict')!;
     verdict.dataset.severity = worst;
     verdict.textContent = VERDICTS[worst]();
-    this.body('findings').innerHTML = findings.length ? findings.map(findingHtml).join('') : `<p class="bkd-note">${t('Модель не бачить у цих гальмах нічого, про що варто попередити.')}</p>`;
+    this.body('findings').innerHTML = findings.length ? findings.map(findingHtml).join('') : `<p class="bkd-note">${t('Модель не знайшла в цих гальмах нічого, про що варто попередити.')}</p>`;
     const focused = (document.activeElement as HTMLElement | null)?.dataset.ask;
-    this.body('figures').innerHTML = `${tableHtml(now, was, wasName, this.asked, true)}<p class="bkd-note">${t('Стопи — з {v} км/год на всю силу. Оберіть цифру, щоб побачити, що змінює її найдужче.', { v: num(fromKmh) })}</p>`;
+    this.body('figures').innerHTML = `${tableHtml(now, was, wasName, this.asked, true)}<p class="bkd-note">${t('Гальмування — з {v} км/год на повну силу. Вибери цифру, щоб побачити, що змінює її найбільше.', { v: num(fromKmh) })}</p>`;
     this.body('more').innerHTML = tableHtml(now, was, wasName, this.asked, false);
     if (focused) this.root.querySelector<HTMLElement>(`[data-ask="${focused}"]`)?.focus({ preventScroll: true });
   }

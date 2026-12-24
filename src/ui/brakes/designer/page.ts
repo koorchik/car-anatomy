@@ -135,11 +135,11 @@ export class BrakeDesignerPage {
         const p = brakePresets().find((x) => x.id === id);
         if (p) this.setDesign(p.design, startNote(p));
       },
-      donor: (car) => this.setDesign(editBrakes(this.design, { car }), sameDesign(this.design, factoryBrakes(this.design.car)) ? '' : t('Ваші гальма переставлено на інше авто. Розміри підігнано до його ободів.')),
+      donor: (car) => this.setDesign(editBrakes(this.design, { car }), sameDesign(this.design, factoryBrakes(this.design.car)) ? '' : t('Твої гальма переставлено на інше авто. Розміри підігнано до його ободів.')),
       tyre: (tyre) => this.setRoad({ tyre }),
       surface: (surface) => this.setRoad({ surface }),
-      random: () => this.setDesign(randomBrakes(), t('Випадкові гальма: усе в межах конструктора, але про розумність ніхто не дбав.')),
-      reset: () => this.setDesign(factoryBrakes(this.design.car), t('Гальма знову такі, з якими авто приїхало сюди.')),
+      random: () => this.setDesign(randomBrakes(), t('Випадкові гальма: усе в межах конструктора, але чи мають вони сенс, ніхто не перевіряв.')),
+      reset: () => this.setDesign(factoryBrakes(this.design.car), t('Гальма знову такі, як були на початку.')),
       link: () => brakeDesignerRoute(this.design, this.state),
       pin: () => this.pin(),
       preview: (control, done) => this.preview(control, done),
@@ -233,7 +233,7 @@ export class BrakeDesignerPage {
     const state = stateFromQuery(query, design.car, wanted || design.car !== this.design.car ? undefined : this.state);
     if (state.scene === 'stop' && stopProblem(design.car)) state.scene = 'heat';
     const another = state.scene !== this.state.scene;
-    const unread = path.length > 0 && !wanted ? t('У цьому посиланні немає гальм, які можна прочитати.') : '';
+    const unread = path.length > 0 && !wanted ? t('Не вдалося прочитати гальма з цього посилання.') : '';
     const same = sameDesign(design, this.design) && state.tyre === this.state.tyre && state.surface === this.state.surface;
     const preset = presetFromPath(path);
     if (arriving || !same) {
@@ -541,7 +541,7 @@ export class BrakeDesignerPage {
     const { scene } = this.state;
     for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== scene;
     for (const { el, kind } of this.tools) el.hidden = kind !== this.deck.kind;
-    this.ctx.stage.renderer.domElement.setAttribute('aria-label', this.deck.kind === 'pair' ? t('Тривимірні переднє й заднє гальма в справжньому розмірі. Перетягуйте, щоб обертати, коліщатком наближайте.') : t('Тривимірна модель авто з вашими гальмами. Перетягуйте, щоб обертати, коліщатком наближайте.'));
+    this.ctx.stage.renderer.domElement.setAttribute('aria-label', this.deck.kind === 'pair' ? t('Тривимірні переднє й заднє гальма в справжньому розмірі. Перетягуй, щоб обертати, коліщатком наближай.') : t('Тривимірна модель авто з твоїми гальмами. Перетягуй, щоб обертати, коліщатком наближай.'));
   }
 
   frame(dt: number): void {
@@ -674,8 +674,8 @@ export class BrakeDesignerPage {
     this.stage.setExplode(0);
     this.stage.setView(this.ctx.view.mode);
     this.tools = [
-      this.tool('bkd-cut', 'pair', t('Розріз'), t('Відрізати чверть гальма, щоб було видно, що всередині'), true, (on) => this.stage.setCut(on)),
-      this.tool('bkd-scale', 'pair', t('Тепло кольором'), t('Умовні кольори за температурою замість справжнього світіння'), false, (on) => this.stage.setFalseColour(on)),
+      this.tool('bkd-cut', 'pair', t('Розріз'), t('Вирізати чверть гальма, щоб було видно, що всередині'), true, (on) => this.stage.setCut(on)),
+      this.tool('bkd-scale', 'pair', t('Тепло кольором'), t('Умовні кольори за температурою замість справжнього світіння металу'), false, (on) => this.stage.setFalseColour(on)),
       this.tool('bkd-forces', 'car', t('Сили'), t('Сили, кола тертя й навантаження'), true, (on) => this.stage.setOverlays(on)),
     ];
     this.borrowed.push(() => {

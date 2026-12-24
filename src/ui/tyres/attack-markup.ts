@@ -74,7 +74,7 @@ export const resultsHtml = (): string => `<div class="panel-scroll" id="tya-resu
     <section id="tya-rivals-box" hidden>
       <h3>${t('Привиди поруч')}</h3>
       <table class="tya-table"><thead><tr><th scope="col">${t('Шини')}</th><th scope="col">${t('Це коло')}</th><th scope="col">${t('Усі кола')}</th></tr></thead><tbody id="tya-rivals-rows"></tbody></table>
-      <p class="ty-note">${t('На кожному колі привиди стартують поруч із тобою. Розрив — різниця часу на тому самому метрі.')}</p>
+      <p class="ty-note">${t('На кожному колі привиди стартують поруч із тобою. Розрив — різниця часу в тій самій точці кола.')}</p>
       <p id="tya-first-lap"></p>
     </section>
     <h3>${t('Що вийшло')}</h3>
@@ -112,7 +112,7 @@ export const rivalKeyHtml = ({ tyre, seat, gap }: RivalShown): string =>
 
 /** The run set aside as A, and lap by lap what the one now costs against it. */
 export function comparedHtml(a: SetRun | null, now: SetRun | null, compared: Compared | null): string {
-  if (!a) return `<p class="ty-note">${t('Запам’ятай цей заїзд, зміни щось у панелі й подивись коло за колом, скільки це коштувало.')}</p>`;
+  if (!a) return `<p class="ty-note">${t('Запам’ятай цей заїзд, зміни щось у панелі й подивись коло за колом, що це дало.')}</p>`;
   if (!now || !compared) return `<p class="ty-note">${t('Рахую кола…')}</p>`;
   if (!compared.differs.length) return `<p class="ty-note">${t('Зараз їде той самий заїзд, що й A. Зміни щось у панелі «Налаштувати».')}</p>`;
   const row = (name: string, was: string, is: string, change: number): string =>
@@ -125,7 +125,7 @@ export function comparedHtml(a: SetRun | null, now: SetRun | null, compared: Com
 }
 
 const speedsHtml = (): string => `<div class="tya-play">
-      <div class="segmented" id="tya-speed" role="group" aria-label="${t('Швидкість програвання')}"><button type="button" data-v="1" aria-pressed="true">×1</button><button type="button" data-v="4" aria-pressed="false">×4</button></div>
+      <div class="segmented" id="tya-speed" role="group" aria-label="${t('Швидкість відтворення')}"><button type="button" data-v="1" aria-pressed="true">×1</button><button type="button" data-v="4" aria-pressed="false">×4</button></div>
       <button type="button" class="btn" id="tya-restart">${t('З початку')}</button>
     </div>`;
 

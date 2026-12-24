@@ -64,12 +64,12 @@ describe('the suspension designer in the TitleBlock', () => {
     const state = titleOf(DEFAULT_CHASSIS);
     expect(state.title).toBe('Конструктор підвіски');
     expect(state.sub).toContain(summaryOf(DEFAULT_CHASSIS));
-    for (const label of ['Характер', 'Скідпед', 'Недостатня', 'Частота F / R']) expect(state.figures?.map((f) => f.label)).toContain(label);
+    for (const label of ['Характер', 'Скідпед', 'Недостатня поворотність', 'Частота спереду / ззаду']) expect(state.figures?.map((f) => f.label)).toContain(label);
     // The same figure in «Показники» beside it reads the same, to the last digit.
     const row = (id: string): string => headlineRows(evaluateChassis(chassisToSpec(DEFAULT_CHASSIS)), null).find((r) => r[0] === id)![2];
     const figure = (label: string): string => state.figures!.find((f) => f.label === label)!.value;
     expect(figure('Скідпед')).toBe(row('skidpad'));
-    expect(row('understeer')).toContain(figure('Недостатня'));
+    expect(row('understeer')).toContain(figure('Недостатня поворотність'));
     // A design the diagnoses call dangerous says so in the line.
     const odd = editChassis(chassisPreset('corvair-swing-axle')!.design(), { barMmR: Millimetres(20), tyreWidthMmF: Millimetres(225) });
     expect(titleBlockHtml(titleOf(odd))).toMatch(/data-tone="bad"[^>]*><small>Небезпечно:<\/small> [1-9]/);

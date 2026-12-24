@@ -358,19 +358,19 @@ export class DrivetrainsSection implements Section {
         ? t('Повна модель не порахувалася: їде спрощена, без коробки й перемикань.')
         : coming
           ? this.pending
-            ? t('Рахую заїзд повної моделі: {n} з {of}. Спрощена не знає, як шини ковзають на слизькому, тож різниць поки немає.', { n: coming.done, of: coming.of })
+            ? t('Рахую заїзд повної моделі: {n} з {of}. Проста формула не знає, як шини ковзають на слизькому, тож різниць поки немає.', { n: coming.done, of: coming.of })
             : t('Рахую заїзд повної моделі: {n} з {of}. Поки що цифри спрощеної, без перемикань.', { n: coming.done, of: coming.of })
-          : `${t('Їде повна модель: коробка, зчеплення, підвіска, ковзання шин. Без звуку: сповільнений запис мав би чужий тон.')}${standInChassis ? ` ${t('Своєї підвіски цього авто на сайті ще немає, тут типова.')}` : ''}${brokenOff(runs).map((s) => ` ${s}`).join('')}`;
+          : `${t('Їде повна модель: коробка, зчеплення, підвіска, ковзання шин. Без звуку: у сповільненому записі тон був би неправильним.')}${standInChassis ? ` ${t('Підвіски саме цього авто на сайті ще немає, тут стоїть типова.')}` : ''}${brokenOff(runs).map((s) => ` ${s}`).join('')}`;
     const el = this.el('dl-model');
     if (el.textContent !== words) el.textContent = words;
     el.classList.toggle('is-coming', this.waiting);
     this.el('dl-race').setAttribute('aria-busy', String(this.waiting));
-    this.el('dl-chart-title').textContent = runs.full ? t('Прискорення в заїзді, тонкі лінії й риски — межа') : t('Прискорення на межі шин і потужності');
+    this.el('dl-chart-title').textContent = runs.full ? t('Прискорення в заїзді; тонкі лінії й риски — межа') : t('Прискорення на межі шин і потужності');
     this.el('dl-chart').setAttribute(
       'aria-label',
       runs.full
-        ? t('Прискорення чотирьох приводів у заїзді залежно від швидкості, з провалами на перемиканнях. Тонкі лінії — межа шин і потужності за замкненою формулою, риски — швидкості, на яких її дає вже потужність.')
-        : t('Прискорення чотирьох приводів залежно від швидкості: рівна ділянка тримається на шинах, спадна на потужності'),
+        ? t('Прискорення чотирьох приводів у заїзді залежно від швидкості, з провалами на перемиканнях. Тонкі лінії — межа шин і потужності за простою формулою, риски — швидкості, від яких прискорення обмежує вже потужність.')
+        : t('Прискорення чотирьох приводів залежно від швидкості: рівну ділянку обмежують шини, спадну — потужність'),
     );
   }
 
@@ -397,18 +397,18 @@ export class DrivetrainsSection implements Section {
   private siteCar(): string {
     // The split of the all-wheel lane is not a figure of a car with one driven axle.
     if (this.unchanged(NUMBERS.filter((key) => key !== 'splitFront' || this.race.own === 'split'))) return '';
-    return this.race.setup.surface === 'dry' ? t('модель, як із заводу') : t('на сухому');
+    return this.race.setup.surface === 'dry' ? t('модель, заводська збірка') : t('на сухому');
   }
 
   private deltaNote(i: number): string {
     if (this.pending) return t('рахую…');
     const { full, runs, deltaS } = this.runs;
     if (runs[i]!.overturned) return t('перекинулось назад');
-    if (runs[i]!.spun) return t('розвернуло на розгоні');
+    if (runs[i]!.spun) return t('розвернуло під час розгону');
     if (runs[i]!.to100KmhS === null) return full ? t('до 100 за час заїзду не дійшло') : t('до 100 не дійде: опір більший за тягу');
-    if (deltaS[i] === null) return full ? t('до 100 дійшло, а свій привід за час заїзду ні') : t('до 100 дійде, а свій привід на цій дорозі ні');
+    if (deltaS[i] === null) return full ? t('до 100 дійшло, а власний привід за час заїзду — ні') : t('до 100 дійде, а власний привід на цій дорозі — ні');
     const d = this.delta(i);
-    return full ? t('0–100: {d} проти свого приводу, модель: те саме авто з іншим приводом', { d }) : t('0–100: {d} проти свого приводу на цій дорозі, модель без перемикань', { d });
+    return full ? t('0–100: {d} проти власного приводу, модель: те саме авто з іншим приводом', { d }) : t('0–100: {d} проти власного приводу на цій дорозі, модель без перемикань', { d });
   }
 
   /** The difference of a lane from the car's own drive, or in a word why there is none: short enough for a phone's lane. */
@@ -443,7 +443,7 @@ export class DrivetrainsSection implements Section {
     const { setup, factory, record } = race;
     const layout = layoutOfCar(this.carId)!;
     this.el<HTMLSelectElement>('dl-car').value = this.carId;
-    this.el('dl-car-note').textContent = t('{layout}. {hp} к.с., у кожній доріжці ті самі.', { layout: layoutLabel(layout.id), hp: num(layout.powerHp) });
+    this.el('dl-car-note').textContent = t('{layout}. {hp} к. с., на кожній доріжці ті самі.', { layout: layoutLabel(layout.id), hp: num(layout.powerHp) });
     setSegment(this.el('dl-surface'), setup.surface);
     this.el<HTMLSelectElement>('dl-tyre').value = this.tyre;
     this.el('dl-tyre-note').textContent = shoeNote(this.tyre, setup.surface);
@@ -492,7 +492,7 @@ export class DrivetrainsSection implements Section {
         row.querySelector(`[data-cell="${cell}"]`)!.textContent = text;
       };
       put('name', name);
-      put('by', t('впирається: {what}', { what: limitWord(lane.by) }));
+      put('by', t('на межі: {what}', { what: limitWord(lane.by) }));
       put('limit', t('{g} g', { g: num(lane.limitG, 2) }));
       put('time', own ? this.words[lane.lane].short : this.delta(i));
       put('when', own ? this.siteCar() : '');
@@ -502,7 +502,7 @@ export class DrivetrainsSection implements Section {
     if (this.siteCar()) {
       const at = LAUNCH_LANES.indexOf(race.own);
       const ownDelta = this.runs.deltaS[at];
-      lines.push(t('Це час моделі з заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.'));
+      lines.push(t('Це час моделі із заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.'));
       if (race.lanes[at]!.trace.toSpeedS === null) lines.push(t('На цій дорозі власний привід до 100 не дійде: опір більший за тягу.'));
       else lines.push(ownShortText(this.runs, at));
       if (!this.pending && ownDelta && Math.abs(ownDelta) >= TIE_S) lines.push(t('З таким поділом 0–100 власного приводу змінюється на {d} с.', { d: signedGap(ownDelta) }));
@@ -511,8 +511,8 @@ export class DrivetrainsSection implements Section {
     if (!this.pending) {
       lines.push(
         this.runs.full
-          ? t('Решта — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. «Повний ідеальний» — повний із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням. Стовпчик «Межа» дає замкнена формула.')
-          : t('Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.'),
+          ? t('Решта — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. «Повний ідеальний» — повний із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням. Стовпчик «Межа» пораховано за формулою.')
+          : t('Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — розрахована за формулою межа для заблокованого міжосьового диференціала.'),
       );
     }
     this.el('dl-time-note').textContent = lines.filter(Boolean).join(' ');
@@ -531,9 +531,9 @@ export class DrivetrainsSection implements Section {
     this.el('dl-v-own').textContent = speed(race.vOwnKmh);
     this.el('dl-v-note').textContent =
       race.vOwnKmh > top
-        ? t('На такій дорозі потужності вистачає, щоб зривати шини до найвищої швидкості авто, тож перевага повного не зникає.')
+        ? t('На такій дорозі потужності вистачає, щоб шини буксували аж до найвищої швидкості авто, тож перевага повного не зникає.')
         : race.own !== 'split'
-          ? t('Далі повний і свій привід обмежує потужність, і вони прискорюються однаково. Доріжка, чиї шини тримають ще менше, наздоганяє їхнє прискорення пізніше.')
+          ? t('Далі й повний, і власний привід обмежені потужністю, тож прискорення однакове. Доріжка, чиї шини тримають ще менше, виходить на таке прискорення пізніше.')
           : race.vOwnKmh - race.vAwdKmh < CLOSE_KMH
             ? t('Це авто вже повнопривідне, тож обидві швидкості близькі.')
             : t('Це авто вже повнопривідне, але його поділ тут далекий від найкращого, тож ідеальний веде довше.');

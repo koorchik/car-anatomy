@@ -19,6 +19,7 @@ import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { SUMP_KINDS, systemsOf, type SumpKind, type SystemsSpec } from '../../engine/systems-spec.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { ACCUMULATOR_DEAD_L, ACCUMULATOR_L } from '../../lubrication/constants.ts';
 import { buildersRule } from '../../lubrication/bearings.ts';
 import { worstMoments, type OilMoment, type Phase } from '../../lubrication/events.ts';
@@ -113,7 +114,7 @@ const BAND_TEXT: Record<RiskBand, string> = {
   hundreds: t('сотні кіл'),
   tens: t('десятки кіл'),
   few: t('кілька кіл'),
-  lap: t('не доїде коло'),
+  lap: t('менш ніж коло'),
 };
 
 const PHASE_TEXT: Record<Phase, string> = {
@@ -285,7 +286,7 @@ export class SumpPage {
     // The panel's two tabs. Setup: the car, the sump, the tyres, the oil, the well, the accumulator, the same lap with
     // the other sumps and the lap's worst moments. About oil: the article.
     const carField = el('label', 'sump-field');
-    carField.append(el('span', 'sump-label', t('Двигун і автомобіль')));
+    carField.append(el('span', 'sump-label', t('Двигун і авто')));
     this.carSelect = el('select', 'sump-select');
     this.carSelect.addEventListener('change', () => this.pickCar(this.carSelect.value));
     carField.append(this.carSelect);
@@ -293,7 +294,7 @@ export class SumpPage {
     this.gearboxFigures = el('div', 'sump-figures');
     this.oilNote = el('p', 'note small sump-oil-note');
     this.lapLink = el('a', 'btn sump-to-lap', t('Що тут із підвіскою'));
-    this.lapLink.title = t('Те саме місце кола на сцені «Коло» підвісок, на тих самих шинах');
+    this.lapLink.title = t('Те саме місце кола у сцені «Коло» розділу підвісок, на тих самих шинах');
     this.lapLink.hidden = true;
     this.carLapLink = el('a', 'btn sump-to-lap', t('Те саме місце на колі авто'));
     this.carLapLink.title = t('Ціле авто на тому самому місці траси, на його заводських шинах');
@@ -330,8 +331,8 @@ export class SumpPage {
     const row = el('div', 'sump-play-row');
     this.speedButton = el('button', 'btn', '×1');
     this.speedButton.type = 'button';
-    this.speedButton.title = t('Швидкість програвання');
-    this.speedButton.setAttribute('aria-label', t('Швидкість програвання'));
+    this.speedButton.title = t('Швидкість відтворення');
+    this.speedButton.setAttribute('aria-label', t('Швидкість відтворення'));
     this.speedButton.addEventListener('click', () => this.setSpeed(this.speed === 1 ? 0.25 : 1));
     const restart = el('button', 'btn', t('З початку'));
     restart.type = 'button';
@@ -344,7 +345,7 @@ export class SumpPage {
     bearings.setAttribute('role', 'meter');
     bearings.setAttribute('aria-label', t('Ресурс вкладишів'));
     // The wear belongs to the engine: another engine comes with new bearings, a change of sump, tyres or oil keeps them.
-    bearings.title = t('Вкладиші цього двигуна. Інший картер, шини чи олива їх не відновлюють, лише ремонт; інший двигун приходить з новими.');
+    bearings.title = t('Вкладиші цього двигуна. Інший картер, шини чи рівень оливи їх не відновлять, допоможе лише ремонт; в іншого двигуна вкладиші нові.');
     bearings.setAttribute('aria-valuemin', '0');
     bearings.setAttribute('aria-valuemax', '100');
     const track = el('i');
@@ -581,11 +582,11 @@ export class SumpPage {
     const box = lapGearbox(this.designOf(s), this.published(s), this.car);
     const level = lapLevelOf(this.car) === 'L2'
       ? t('Модель кола: точкова маса з перенесенням ваги, шиною Magic Formula й опором руху цього авто, перемикання без втрати часу.')
-      : t('Модель кола: точкова маса без перенесення ваги, бо в умовного авто немає центру мас і колії, перемикання без втрати часу.');
+      : t('Модель кола: точкова маса без перенесення ваги, бо в умовного авто немає центра мас і колії, перемикання без втрати часу.');
     // The stand-in box knows no rev limiter of a governed car and no real gears: its top speed is not offered.
     if (!box.gearbox) {
       this.gearboxFigures.innerHTML = '';
-      this.gearboxNote.textContent = `${t('На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку коло бере лише в авто, чию трансмісію описано на сайті.', { gears: box.gears, eff: fmt(DRIVELINE.efficiency, 2) })} ${level}`;
+      this.gearboxNote.textContent = `${t('На колі умовна {gears}-ступінчаста коробка з ККД {eff}. Справжню коробку враховано лише для авто, чию трансмісію описано на сайті.', { gears: box.gears, eff: fmt(DRIVELINE.efficiency, 2) })} ${level}`;
       return;
     }
     const [page, ...path] = box.gearbox.split('/');
@@ -598,7 +599,7 @@ export class SumpPage {
       ? addressOf({ section: 'drivetrains', page: 'catalogue', path: layout, query: {} })
       : addressOf({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
     const car = this.car;
-    const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
+    const vmax = t('Максимальна швидкість {kmh} км/год (на {gear}-й передачі).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
     // The model's figures beside the maker's, with why they differ (widgets/factory-model.ts).
     const published = publishedFigures(carById(car.carId!)!);
     const render = (zeroTo100: number | null | undefined): void => {
@@ -712,8 +713,8 @@ export class SumpPage {
       const band = s.band === 'none' ? '' : s.band === 'hundreds' ? ' warn' : ' bad';
       return `<tr${kind === this.sumpKind ? ' class="current"' : ''}><th>${name}</th><td>${fmt(s.minPressure)}</td><td>${fmt(s.belowNeedS)}</td><td class="band${band}">${BAND_TEXT[s.band]}</td></tr>`;
     }).join('');
-    this.table.innerHTML = `<table><thead><tr><th>${t('Картер')}</th><th>${t('Мін. тиск, бар')}</th><th>${t('Нижче потрібного, с')}</th><th>${t('Вкладиші витримають')}</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="note small">${t('Шини: {tyre}, олива: {oil}. Кіл до поломки модель дає лише за порядком величини.', { tyre: TYRE_NAMES[this.tyre].toLowerCase(), oil: OIL_LEVELS.find(([v]) => v === this.oilDeltaL)?.[2] ?? '' })}</p>`;
+    this.table.innerHTML = `<table><thead><tr><th>${t('Картер')}</th><th>${t('Мін. тиск, бар')}</th><th>${t('Тиск нижчий за потрібний, с')}</th><th>${t('Вкладиші витримають')}</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="note small">${t('Шини: {tyre}, олива: {oil}. Скільки кіл лишилося до поломки, модель оцінює лише за порядком величини.', { tyre: TYRE_NAMES[this.tyre].toLowerCase(), oil: OIL_LEVELS.find(([v]) => v === this.oilDeltaL)?.[2] ?? '' })}</p>`;
   }
 
   private renderMoments(): void {
@@ -910,11 +911,11 @@ export class SumpPage {
     const percent = Math.max(0, Math.round(this.health * 100));
     this.bearingBar.style.width = `${percent}%`;
     this.bearingBar.classList.toggle('low', this.health < 0.35);
-    this.bearingText.textContent = `${percent}%`;
+    this.bearingText.textContent = percentText(percent);
     this.bearingText.parentElement?.setAttribute('aria-valuenow', String(percent));
     const smp = this.sample;
     const sector = smp.sector >= 0 ? sectorName(this.trace!.track.sectors[smp.sector]!.id) : '';
-    this.rpmText.textContent = t('{rpm} об/хв, {gear}-а', { rpm: fmt(Math.round(smp.rpm), 0), gear: smp.gear });
+    this.rpmText.textContent = t('{rpm} об/хв на {gear}-й', { rpm: fmt(Math.round(smp.rpm), 0), gear: smp.gear });
     const where = `${sector ? `${sector} · ` : ''}${t('{v} км/год', { v: Math.round(smp.v * 3.6) })}`;
     const lapTarget = suspensionLapTarget(this.car.carId, smp.s, this.tyre);
     this.lapLink.hidden = !lapTarget;

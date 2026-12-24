@@ -171,7 +171,7 @@ export class SetupPanel<D = unknown, S = unknown> {
       .join('');
     const [final0, final1] = model.finalRange;
     const figures = `
-      <h3>${t('Швидкість у передачах')}</h3>
+      <h3>${t('Швидкість на кожній передачі')}</h3>
       <div class="gbx-speed-table" id="gbx-speed-table"></div>
       <h3>${t('Оберти після перемикання')}</h3>
       <div class="gbx-ladder" id="gbx-ladder"></div>`;
@@ -242,7 +242,7 @@ export class SetupPanel<D = unknown, S = unknown> {
           <thead><tr><th scope="col">${t('Передача')}</th><th scope="col">${t('Число')}</th><th scope="col">${t('км/год на 1000 об/хв')}</th><th scope="col">${t('км/год на {rpm} об/хв', { rpm: num(ctx.redlineRpm) })}</th></tr></thead>
           <tbody>${ctx.crawler ? row(t('Знижувальна'), ctx.crawler) : ''}${ratios.map((r, i) => row(String(i + 1), r)).join('')}${ctx.reverse === null ? '' : row(t('Задній хід'), ctx.reverse)}</tbody>
         </table>
-        <p class="note small">${t('Шини {tyre}, радіус кочення {mm} мм, без проковзування. Межа обертів двигуна {rpm} об/хв.', { tyre: ctx.tyre, mm: num(ctx.radiusM * 1000), rpm: num(ctx.redlineRpm) })}${hub === 1 ? '' : ` ${t('Колісні редуктори {hub} враховано.', { hub: num(hub, 3) })}`}</p>`;
+        <p class="note small">${t('Шини {tyre}, радіус кочення {mm} мм, без проковзування. Межа обертів двигуна — {rpm} об/хв.', { tyre: ctx.tyre, mm: num(ctx.radiusM * 1000), rpm: num(ctx.redlineRpm) })}${hub === 1 ? '' : ` ${t('Колісні редуктори {hub} враховано.', { hub: num(hub, 3) })}`}</p>`;
     }
     const ladder = this.figures.querySelector<HTMLElement>('#gbx-ladder');
     if (ladder) {

@@ -68,7 +68,7 @@ export class SolidChart {
     ctx.fillStyle = 'rgba(236, 230, 214, 0.85)';
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
-    ctx.fillText(t('Розвал зовнішнього колеса до дороги, °'), 4, 1, this.width - 8);
+    ctx.fillText(t('Розвал зовнішнього колеса відносно дороги, °'), 4, 1, this.width - 8);
     ctx.strokeStyle = 'rgba(236, 230, 214, 0.16)';
     ctx.lineWidth = 1;
     ctx.strokeRect(pad.l, pad.t, pw, ph);

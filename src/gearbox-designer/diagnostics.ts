@@ -57,11 +57,11 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
       'teeth-break',
       rel.verdict === 'doomed' && rel.worst.id === 'teeth' ? 'fatal' : 'warning',
       t('Зубцям {gear}-ї передачі цього забагато', { gear: weakest.gear }),
-      t('Пара {teeth} навантажена на {pct}% від межі. Розміри зубців реконструйовано, тож це лише порядок величини, але такий запас серійна коробка навряд чи має.', { teeth: pair(weakest.weakest.teeth), pct: n0(weakest.bending * 100) }),
+      t('Пара {teeth} навантажена на {pct} % від межі. Розміри зубців реконструйовано, тож це лише приблизна оцінка, але запасу на таке перевантаження серійна коробка навряд чи має.', { teeth: pair(weakest.weakest.teeth), pct: n0(weakest.bending * 100) }),
       teethFix(perf, weakest.gear),
     );
   } else if (weakest && weakest.weakest && guess(weakest.gear) && Math.max(weakest.bending, flank.contact) > OVER_LOAD) {
-    add('teeth-guess', 'note', t('Запас зубців відомий лише приблизно'), t('Виробник не публікує всіх розмірів зубців цієї коробки, тож ми реконструювали їх під опубліковані числа. Найбільше навантаження тут {pct}%, але до {spread}% це може бути похибка реконструкції, а не слабка коробка.', {
+    add('teeth-guess', 'note', t('Запас міцності зубців відомий лише приблизно'), t('Виробник не публікує всіх розмірів зубців цієї коробки, тож ми реконструювали їх під опубліковані числа. Найбільше навантаження тут {pct} %, але до {spread} % це може бути похибка реконструкції, а не слабка коробка.', {
       pct: n0(Math.max(weakest.bending, flank.contact) * 100), spread: n0(RECONSTRUCTED_SPREAD * 100),
     }));
   } else if (weakest && weakest.bending > OVER_LOAD && weakest.weakest) {
@@ -72,25 +72,25 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
       starts < FATAL_STARTS ? 'fatal' : 'warning',
       starts < FEW_STARTS ? t('Зубці {gear}-ї передачі зламаються', { gear: weakest.gear }) : t('Ресурс зубців {gear}-ї передачі обмежений', { gear: weakest.gear }),
       starts < 1.5
-        ? t('На повному газу пара {teeth} зламається з першого ж старту: корінь зубця навантажено на {pct}% від межі.', at)
-        : t('На повному газу пара {teeth} витримає близько {starts} стартів: корінь зубця навантажено на {pct}% від межі.', at),
+        ? t('На повному газі пара {teeth} зламається з першого ж старту: корінь зубця навантажено на {pct} % від межі.', at)
+        : t('На повному газі пара {teeth} витримає близько {starts} стартів: корінь зубця навантажено на {pct} % від межі.', at),
       teethFix(perf, weakest.gear),
     );
   }
   if (countedLoad(flank.contact, guess(flank.gear)) > OVER_LOAD) {
-    add('pitting', 'warning', t('Поверхня зубців викришиться'), t('У {gear}-й передачі тиск на робочій поверхні {pct}% від межі: з часом на ній з’являться раковини.', { gear: flank.gear, pct: n0(flank.contact * 100) }), t('Ширший зубець або більша міжосьова.'));
+    add('pitting', 'warning', t('Поверхня зубців викришиться'), t('На {gear}-й передачі тиск на робочій поверхні — {pct} % від межі: з часом на ній з’являться раковини.', { gear: flank.gear, pct: n0(flank.contact * 100) }), t('Ширший зубець або більша міжосьова відстань.'));
   }
 
   // Clutch.
   const c = perf.clutch;
   if (c.margin < 1) {
-    add('clutch-slips', 'fatal', t('Зчеплення ковзає на піковому моменті'), t('Воно тримає {capacity} Н·м, а двигун дає {torque}: на повному газу диск прослизає й горить.', { capacity: n0(c.staticNm), torque: n0(perf.peakTorqueNm) }), t('Більший диск, сильніше притискання, другий диск або керамічна накладка.'));
+    add('clutch-slips', 'fatal', t('Зчеплення ковзає на піковому моменті'), t('Воно тримає {capacity} Н·м, а двигун дає {torque}: на повному газі диск проковзує й горить.', { capacity: n0(c.staticNm), torque: n0(perf.peakTorqueNm) }), t('Більший диск, сильніше притискання, другий диск або керамічна накладка.'));
   } else if (c.margin < CLUTCH_MARGIN) {
-    add('clutch-margin', 'warning', t('Зчеплення без запасу'), t('Запас лише {margin} при звичних 1,2–1,5: зношений диск почне прослизати.', { margin: n2(c.margin) }), t('Більший диск або сильніше притискання.'));
+    add('clutch-margin', 'warning', t('Зчеплення без запасу'), t('Запас лише {margin} при звичних 1,2–1,5: зношений диск почне проковзувати.', { margin: n2(c.margin) }), t('Більший диск або сильніше притискання.'));
   }
 
   const heat = rel.items.find((i) => i.id === 'clutchHeat');
-  if (heat && heat.load > 1 && c.margin >= 1) add('clutch-heat', 'warning', t('Зчеплення перегрівається на рушанні'), heat.detail, heat.fix);
+  if (heat && heat.load > 1 && c.margin >= 1) add('clutch-heat', 'warning', t('Зчеплення перегрівається під час рушання'), heat.detail, heat.fix);
 
   // Synchronisers.
   // A dual-clutch box pre-selects the next gear long before the shift: nobody waits for its synchroniser.
@@ -98,25 +98,25 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
     d.type === 'dct' ? null : perf.synchro.shifts.filter((s) => !s.fails && s.direction === direction && s.timeS > SLOW_SYNC_S[direction]).sort((a, b) => b.timeS - a.timeS)[0] ?? null;
   const up = slow('up');
   if (up) {
-    add('sync-slow', 'warning', t('Синхронізатор {from}→{to} не встигає', { from: up.from, to: up.to }), t('На межі обертів він вирівнює швидкості {ms} мс: рука водія чекає на важелі.', { ms: n0(up.timeS * 1000) }), t('Більше конусів, матеріал із більшим тертям, менший кут конуса або сильніше на важіль.'));
+    add('sync-slow', 'warning', t('Синхронізатор {from}→{to} не встигає', { from: up.from, to: up.to }), t('На межі обертів він вирівнює швидкості {ms} мс: водієві доводиться тиснути на важіль і чекати.', { ms: n0(up.timeS * 1000) }), t('Більше конусів, матеріал із більшим тертям, менший кут конуса або більша сила на важелі.'));
   }
   const down = slow('down');
   if (down) {
-    add('sync-slow-down', 'warning', t('Синхронізатор {from}→{to} не встигає', { from: down.from, to: down.to }), t('Униз він розкручує вхідний вал {s} с, бо опір оливи йому заважає: рука водія довго чекає на важелі.', { s: n1(down.timeS) }), t('Перегазовка перед вмиканням, більше конусів, матеріал із більшим тертям або сильніше на важіль.'));
+    add('sync-slow-down', 'warning', t('Синхронізатор {from}→{to} не встигає', { from: down.from, to: down.to }), t('Під час перемикання вниз він розкручує вхідний вал {s} с, бо опір оливи йому заважає: водієві доводиться довго тиснути на важіль.', { s: n1(down.timeS) }), t('Підгазовка перед вмиканням, більше конусів, матеріал із більшим тертям або більша сила на важелі.'));
   }
   const stuck = perf.synchro.shifts.filter((s) => s.fails);
   if (stuck.length) {
-    add('sync-drag', 'warning', t('Синхронізатор не розкручує вал'), t('При перемиканні вниз {shifts} опір прокручування в коробці гальмує вхідний вал сильніше, ніж його тягне конус: без перегазовки передача не ввімкнеться.', {
+    add('sync-drag', 'warning', t('Синхронізатор не розкручує вал'), t('Під час перемикання вниз {shifts} опір прокручування в коробці гальмує вхідний вал сильніше, ніж його розкручує конус: без підгазовки передача не ввімкнеться.', {
       shifts: stuck.map((s) => `${s.from}→${s.to}`).join(', '),
-    }), t('Більше конусів, менший кут конуса або сильніше на важіль.'));
+    }), t('Більше конусів, менший кут конуса або більша сила на важелі.'));
   }
   const hot = perf.synchro.shifts.filter((s) => !s.fails && s.load > 1);
   if (hot.length) {
     const s = hot.reduce((w, x) => (x.load > w.load ? x : w), hot[0]!);
-    add('sync-hot', 'warning', t('Синхронізатор перегрівається'), t('Перемикання {from}→{to} кладе на конус {energy} Дж/мм² і {power} Вт/мм²: більше, ніж витримує така накладка.', { from: s.from, to: s.to, energy: n2(s.energyJPerMm2), power: n2(s.powerWPerMm2) }), d.synchroMaterial === 'carbon' ? t('Більше конусів або ближчі числа передач.') : t('Більше конусів, вуглецеве покриття або ближчі числа передач.'));
+    add('sync-hot', 'warning', t('Синхронізатор перегрівається'), t('Перемикання {from}→{to} дає на конусі {energy} Дж/мм² і {power} Вт/мм²: більше, ніж витримує така накладка.', { from: s.from, to: s.to, energy: n2(s.energyJPerMm2), power: n2(s.powerWPerMm2) }), d.synchroMaterial === 'carbon' ? t('Більше конусів або ближчі числа передач.') : t('Більше конусів, вуглецеве покриття або ближчі числа передач.'));
   }
   if (perf.synchro.blocking < 1) {
-    add('sync-crunch', 'warning', t('Кільце не блокує муфту'), t('Фаски провертають кільце раніше, ніж швидкості зрівняються (запас блокування {margin}): передачі вмикаються з хрускотом.', { margin: n2(perf.synchro.blocking) }), t('Тупіший кут даху, менший кут конуса або матеріал із більшим тертям.'));
+    add('sync-crunch', 'warning', t('Кільце не блокує муфту'), t('Фаски провертають кільце раніше, ніж швидкості зрівняються (запас блокування {margin}): передачі вмикаються з хрускотом.', { margin: n2(perf.synchro.blocking) }), t('Тупіший кут даху фасок, менший кут конуса або матеріал із більшим тертям.'));
   }
   if (perf.synchro.sticks) {
     add('sync-sticks', 'warning', t('Кільце прилипає до конуса'), t('Кут конуса замалий для такого тертя: після перемикання кільце не відходить і гальмує шестерню.'), t('Більший кут конуса.'));
@@ -125,9 +125,9 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
   // Ratios and the car.
   const out1 = perf.shifts.filter((s) => !s.inBand);
   if (out1.length) {
-    add('band', 'note', t('Двигун випадає зі смуги потужності'), t('Після перемикання {shifts} оберти падають нижче {rpm} об/хв, де двигун ще дає 85% піку.', {
+    add('band', 'note', t('Двигун випадає зі смуги потужності'), t('Після перемикання {shifts} оберти падають нижче {rpm} об/хв, де двигун ще дає 85 % піку.', {
       shifts: out1.map((s) => `${s.from}→${s.to}`).join(', '), rpm: n0(perf.powerBand[0]),
-    }), t('Більше передач або ближчі числа внизу.'));
+    }), t('Більше передач або ближчі числа нижчих передач.'));
   }
   if (perf.startGradePct < START_GRADE_PCT) {
     const cause = {
@@ -135,22 +135,22 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
       clutch: { title: t('Зчеплення заслабке, щоб рушити на підйомі'), fix: t('Більший диск, сильніше притискання або накладка з більшим тертям.') },
       grip: { title: t('Шини не дають рушити на підйомі'), fix: t('Шини з більшим тертям або більше ваги на ведучій осі.') },
     }[perf.startGradeLimit];
-    add('start-grade', 'warning', cause.title, t('Рушити вдасться лише з ухилу {pct}%, а не з {need}%.', { pct: n0(perf.startGradePct), need: START_GRADE_PCT }), cause.fix);
+    add('start-grade', 'warning', cause.title, t('Рушити вдасться на ухилі щонайбільше {pct} %, а не {need} %.', { pct: n0(perf.startGradePct), need: START_GRADE_PCT }), cause.fix);
   }
   const top = perf.gears[perf.gears.length - 1]!;
   // Where the gearing leaves speed on the table, the model names the number that takes it (vmax-cure.ts). On the limiter
   // with nothing to gain the car is as fast as its power, and the gears past that one are overdrives.
   const cure = perf.vmaxCure;
   const cured = cure && [
-    cure.ratio && t('Число {ratio} у {gear}-й передачі дасть близько {kmh} км/год.', { ratio: n2(cure.ratio.value), gear: cure.ratio.gear, kmh: n0(cure.ratio.kmh) }),
+    cure.ratio && t('Число {ratio} на {gear}-й передачі дасть близько {kmh} км/год.', { ratio: n2(cure.ratio.value), gear: cure.ratio.gear, kmh: n0(cure.ratio.kmh) }),
     cure.final && t('Головна передача {ratio} дасть близько {kmh} км/год.', { ratio: n2(cure.final.value), kmh: n0(cure.final.kmh) }),
   ].filter(Boolean).join(' ');
   if (cured && perf.vmaxGear < perf.gears.length) {
-    add('gap', 'note', t('Вищі передачі задовгі'), t('Найбільша швидкість {kmh} км/год — у {gear}-й, на відсічці. У вищих передачах двигуну не вистачає тяги, щоб їхати швидше.', { kmh: n0(perf.vmaxKmh), gear: perf.vmaxGear }), cured);
+    add('gap', 'note', t('Вищі передачі задовгі'), t('Найбільша швидкість {kmh} км/год — на {gear}-й, на відсічці. На вищих передачах двигуну не вистачає тяги, щоб їхати швидше.', { kmh: n0(perf.vmaxKmh), gear: perf.vmaxGear }), cured);
   } else if (cured) {
-    add('limiter', 'note', t('Вища передача впирається у відсічку'), t('На {kmh} км/год двигун уже на межі обертів, хоча опір ще дозволив би їхати швидше.', { kmh: n0(perf.vmaxKmh) }), cured);
+    add('limiter', 'note', t('Найвища передача впирається у відсічку'), t('На {kmh} км/год двигун уже на межі обертів, хоча опір ще дозволив би їхати швидше.', { kmh: n0(perf.vmaxKmh) }), cured);
   } else if (perf.vmaxGear < perf.gears.length || top.kmhAtLimit > perf.vmaxKmh * OVERDRIVE_SHARE) {
-    add('overdrive', 'note', t('Вища передача — овердрайв'), t('Найбільша швидкість {kmh} км/год у {gear}-й, а вища передача до межі обертів не доходить: вона для тихої їзди на трасі.', { kmh: n0(perf.vmaxKmh), gear: perf.vmaxGear }));
+    add('overdrive', 'note', t('Найвища передача — овердрайв'), t('Найбільша швидкість {kmh} км/год на {gear}-й, а найвища передача до межі обертів не доходить: вона для тихої їзди на трасі.', { kmh: n0(perf.vmaxKmh), gear: perf.vmaxGear }));
   }
 
   // A dog box's drum.
@@ -165,7 +165,7 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
   const spur = [...forwardMeshes].filter((j) => !box.meshes[j]!.bevel && box.meshes[j]!.geometry.a.beta === 0);
   if (spur.length) {
     const loudest = Math.max(...perf.tones.flatMap((g) => g.meshes.map((m) => m.db)));
-    add('spur-whine', 'note', t('Прямозубі шестерні завивають'), t('Зачеплення без нахилу зуба дзвенить на частоті зубців, на {db} дБ гучніше за звичайну косозубу пару.', { db: n1(loudest - HELICAL_BASE_DB) }));
+    add('spur-whine', 'note', t('Прямозубі шестерні завивають'), t('Зачеплення без нахилу зубців дзвенить на частоті зубців, на {db} дБ гучніше за звичайну косозубу пару.', { db: n1(loudest - HELICAL_BASE_DB) }));
   }
   const pairs = [teeth.main, ...teeth.speeds].filter((p) => p !== null);
   const shifted = pairs.filter((p) => {
@@ -174,11 +174,11 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
     return p.shift[small] > 0 && undercutLimit(p.teeth[small], Number.isFinite(helix) ? helix : 0, d.pressureAngle) > 0;
   });
   if (shifted.length) {
-    add('undercut', 'note', t('Підрізання виправлено зміщенням профілю'), t('У пар {pairs} мала шестерня зрізана б біля основи зубця, тому інструмент відсунуто: зуб товщий біля кореня.', { pairs: shifted.map((p) => pair(p.teeth)).join(', ') }));
+    add('undercut', 'note', t('Підрізання виправлено зміщенням профілю'), t('У пар {pairs} інструмент підрізав би зубці малої шестерні біля основи, тому його відсунуто: зубець товщий біля кореня.', { pairs: shifted.map((p) => pair(p.teeth)).join(', ') }));
   }
   const shared = pairs.filter((p) => !p.coprime);
   if (shared.length) {
-    add('hunting', 'note', t('Зубці пари мають спільний дільник'), t('У пар {pairs} той самий зубець зустрічає лише частину зубців партнера, тому вони зношуються нерівно.', { pairs: shared.map((p) => pair(p.teeth)).join(', ') }), t('Змінити кількість зубців на одиницю.'));
+    add('hunting', 'note', t('Зубці пари мають спільний дільник'), t('У пар {pairs} кожен зубець зустрічає лише частину зубців другої шестерні, тому вони зношуються нерівномірно.', { pairs: shared.map((p) => pair(p.teeth)).join(', ') }), t('Змінити кількість зубців на одиницю.'));
   }
 
   const order: Record<GearboxSeverity, number> = { fatal: 0, warning: 1, note: 2 };

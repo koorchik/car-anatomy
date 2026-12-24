@@ -197,7 +197,7 @@ export class SuspensionDesignerPage {
         if (p) this.setDesign(p.design(), p.note);
       },
       random: () => this.setDesign(randomChassis(), t('Випадкова підвіска: усе в межах конструктора, але про розумність ніхто не дбав.')),
-      reset: () => this.setDesign(DEFAULT_CHASSIS, t('Типове компактне передньопривідне авто: стійки спереду, багаторичажна ззаду.')),
+      reset: () => this.setDesign(DEFAULT_CHASSIS, t('Типове компактне передньопривідне авто: стійки спереду, багатоважільна ззаду.')),
       copy: (button) => void this.copyLink(button),
       pin: () => this.pin(),
     });
@@ -284,7 +284,7 @@ export class SuspensionDesignerPage {
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
     );
     attribute(canvas, 'aria-label', t('Тривимірна модель обох осей твоєї підвіски. Перетягуй, щоб обертати, коліщатком наближай.'));
-    attribute(root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі'));
+    attribute(root.querySelector('.scale-bar'), 'title', t('Справжня довжина цього відрізка'));
     const body = document.body;
     const own = [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ');
     this.borrowed.push(this.borrow(() => body.className, (v) => (body.className = v), own));

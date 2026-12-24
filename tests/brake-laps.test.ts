@@ -210,7 +210,7 @@ describe('the laps on the page of the scene', () => {
     expect(losses.reduce((sum, loss) => sum + loss.seconds, 0)).toBeCloseTo(lostSeconds(iron), 1);
     expect(lapsLossHtml(iron, sectors, { tyre: 'slick', pace: 1, laps: LAPS })).toContain('Шпилька');
     const none = lapsLossHtml(ceramic, sectors, { tyre: 'semi', pace: 1, laps: LAPS });
-    expect(none).toContain('Час не росте');
+    expect(none).toContain('Час кола не росте');
     // The way to a loss is offered while there is one left.
     expect(none).toContain('brk-h-harder');
     expect(lapsLossHtml(ceramic, sectors, { tyre: 'slick', pace: 1, laps: LAPS })).not.toContain('brk-h-harder');
@@ -236,7 +236,7 @@ describe('the discs on the car’s lap', () => {
     expect(discs.lostS).toBeCloseTo(0, 9);
     expect(discs.pedalN).toBeLessThan(PEDAL_MAX);
     const text = discsText(discs, brakesOf(GT4));
-    expect(text).toContain('часу кола нагрів не коштує');
+    expect(text).toContain('на час кола нагрів не впливає');
     // The car stands on an option, and the page says so.
     expect(text).toContain('PCCB. Це опція');
     expect(discsText(discs, brakesOf('bmw-m3-e30'))).not.toContain('PCCB');

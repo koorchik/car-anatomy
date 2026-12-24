@@ -5,6 +5,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { NewtonsPerMetre, RAD_PER_DEG } from '../../shared/units.ts';
 import type { CornerSpec } from '../../suspension/spec.ts';
 import { axleModes, ownThirdWheelNm, type AxleModes } from '../../suspension/third-spring.ts';
@@ -18,7 +19,7 @@ const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale
 const pct = (now: number, was: number): string => {
   const p = ((now - was) / was) * 100;
   const digits = Math.abs(p) < 10 ? 1 : 0;
-  return `${p >= 0 ? '+' : '−'}${fmt(Math.abs(p), digits)} %`;
+  return `${p >= 0 ? '+' : '−'}${percentText(fmt(Math.abs(p), digits))}`;
 };
 
 const barHtml = (id: 'heave' | 'roll', label: string): string => `<div class="susp-bar" data-third="${id}" style="--c: ${COLORS[id]}">
@@ -31,14 +32,14 @@ export const thirdSpringHtml = (): string => `<section class="susp-bump-controls
       <h3>${t('Третя пружина')}</h3>
       <p>${t('Вона стоїть поперек авто між коромислами лівого й правого колеса. Посунь повзунок: жорсткість на підйом росте, а на крен майже не змінюється.')}</p>
       <label class="susp-ctl" for="susp-third-rate">
-        <span class="susp-ctl-head"><span>${t('Додає кожному колесу на підйомі')}</span><output id="susp-third-value" for="susp-third-rate"></output></span>
+        <span class="susp-ctl-head"><span>${t('Додає жорсткості кожному колесу')}</span><output id="susp-third-value" for="susp-third-rate"></output></span>
         <input type="range" id="susp-third-rate" min="0" max="${THIRD_SPRING_MAX_NMM}" step="${THIRD_SPRING_STEP_NMM}" value="0" />
       </label>
       <div class="susp-third-bars">
         ${barHtml('heave', t('На підйом'))}
         ${barHtml('roll', t('На крен'))}
       </div>
-      <p class="susp-note">${t('Бліда позначка — без третьої пружини. Жорсткість на підйом — на кожне колесо, коли обидва йдуть угору на 10 мм; на крен — від пружин, коли одне колесо йде вгору, а друге вниз (без стабілізатора). Сцени з одним колесом третьої пружини не бачать: вона працює, лише коли рухаються обидва.')}</p>
+      <p class="susp-note">${t('Бліда позначка — без третьої пружини. Жорсткість на підйом показано для кожного колеса, коли обидва йдуть угору на 10 мм, а на крен — лише від пружин, без стабілізатора, коли одне колесо йде вгору, а друге вниз. У сценах з одним колесом третя пружина не діє: вона працює, лише коли рухаються обидва.')}</p>
     </section>`;
 
 export class ThirdSpringPanel {

@@ -39,9 +39,9 @@ function sevenDegrees(): CompareStep[] {
   const change = { cross: degrees(WET_CHANGE.model), low: num(WET_CHANGE.tested[0]), high: degrees(WET_CHANGE.tested[1]) };
   return [
     at('wet', 20, (f) => t('Звичайні літні тримають поворот, а зимові з’їхали з дороги: тертя {summer} проти {winter}{estimate}. Що буде, коли дорога охолоне до 7 °C?', f)),
-    at('wet', 7, (f) => t('Попереду вже зимові: {winter} проти {summer}{estimate}. Шини міняються місцями десь між {low} і {high} за тестом, а в моделі біля {cross}, тож сім градусів — не точна межа.', { ...f, ...change })),
+    at('wet', 7, (f) => t('Попереду вже зимові: {winter} проти {summer}{estimate}. У тесті шини міняються місцями десь між {low} і {high}, а в моделі — біля {cross}, тож сім градусів — не точна межа.', { ...f, ...change })),
     at('wet', 0, (f) => t('Тепер з’їхали літні, а зимові тримаються: {summer} проти {winter}{estimate}. А якщо дорога висохне, зимові лишаться попереду?', f)),
-    at('dry', 0, (f) => t('Ні: на сухому навіть при нулі літні тримають краще, {summer} проти {winter}{estimate}. За {speed} зимові з’їжджають з дороги, а літні ні.', f)),
+    at('dry', 0, (f) => t('Ні: на сухому навіть за нуля літні тримають краще, {summer} проти {winter}{estimate}. На швидкості {speed} зимові з’їжджають з дороги, а літні ні.', f)),
     at('dry', 20, (f) => t('У теплі порядок той самий: {summer} проти {winter}{estimate}. Отже, місцями шини міняє не сам холод, а холод разом із водою.', f)),
   ];
 }
@@ -65,11 +65,11 @@ function summerOnSnow(): CompareStep[] {
   });
   const step = (c: Comparison, text: string, title = titleOf(c.state.surface, c.state.temperature)): CompareStep => ({ title, text, act: c.state });
   return [
-    step(wet, t('На мокрій дорозі {speed} тримають усі п’ять авто, і літні шини теж. Уночі випав сніг: хто лишиться на дорозі?', mu(wet))),
-    step(snow, t('За {speed} з’їхали лише літні: їхнє тертя {summer}, а в зимових {winter}. Сніг тримають не так гумою, як канавками й ламелями протектора.', mu(snow))),
-    step(slow, t('Літні втримаються, якщо скинути до {speed}, а решта тут пройде й на {others}. А якщо сніг укатають до льоду, зимові врятують?', { ...mu(slow), others: speedText(kmhToMps(others)) }), t('Літнім треба їхати повільніше')),
-    step(ice, t('Ні: на льоду зимові з’їжджають уже за {speed}, їхнє тертя лише {winter}{estimate}. Тримаються фрикційні, {nordic}, і шиповані, {studded}.', { ...mu(ice), estimate: estimate(ice, ['winter', 'nordic', 'studded']) })),
-    step(thaw, t('Біля нуля лід найслизькіший, бо на ньому тонка вода, і тримаються самі шиповані: {studded} проти {nordic} у фрикційних{estimate}. Шип дістає до льоду крізь цю воду.', { ...mu(thaw), estimate: estimate(thaw, ['studded', 'nordic']) })),
+    step(wet, t('На мокрій дорозі на швидкості {speed} тримаються всі п’ять авто, і на літніх шинах теж. Уночі випав сніг: хто лишиться на дорозі?', mu(wet))),
+    step(snow, t('На {speed} з’їхали лише літні: їхнє тертя {summer}, а в зимових {winter}. На снігу тримає не так гума, як канавки й ламелі протектора.', mu(snow))),
+    step(slow, t('На літніх авто втримається, якщо скинути до {speed}, а на решті шин пройде тут і на {others}. А якщо сніг укатають до льоду, зимові врятують?', { ...mu(slow), others: speedText(kmhToMps(others)) }), t('На літніх треба їхати повільніше')),
+    step(ice, t('Ні: на льоду зимові з’їжджають уже на {speed}, їхнє тертя лише {winter}{estimate}. Тримаються фрикційні, {nordic}, і шиповані, {studded}.', { ...mu(ice), estimate: estimate(ice, ['winter', 'nordic', 'studded']) })),
+    step(thaw, t('Біля нуля лід найслизькіший, бо вкритий тонкою плівкою води, і тримаються самі шиповані: {studded} проти {nordic} у фрикційних{estimate}. Шип дістає до льоду крізь цю воду.', { ...mu(thaw), estimate: estimate(thaw, ['studded', 'nordic']) })),
   ];
 }
 

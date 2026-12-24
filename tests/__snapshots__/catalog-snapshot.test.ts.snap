@@ -203,7 +203,7 @@ exports[`catalogue engine b2 has not changed 1`] = `
 
 exports[`catalogue engine b4 has not changed 1`] = `
 {
-  "article": "1083:6f2392b4",
+  "article": "1083:b0babe26",
   "aspiration": "turbo",
   "badge": "B4",
   "blockMaterial": "aluminium",
@@ -1742,7 +1742,7 @@ exports[`catalogue engine i2 has not changed 1`] = `
 
 exports[`catalogue engine i3 has not changed 1`] = `
 {
-  "article": "892:586be66a",
+  "article": "891:68c93bf8",
   "aspiration": "turbo",
   "badge": "I3",
   "blockMaterial": "aluminium",
@@ -3924,7 +3924,7 @@ exports[`catalogue engine i8 has not changed 1`] = `
 
 exports[`catalogue engine r2 has not changed 1`] = `
 {
-  "article": "1063:cda14307",
+  "article": "1065:35007591",
   "aspiration": "twin-turbo",
   "badge": "2R",
   "blockMaterial": "iron",
@@ -4171,7 +4171,7 @@ exports[`catalogue engine r2 has not changed 1`] = `
 
 exports[`catalogue engine r4 has not changed 1`] = `
 {
-  "article": "830:f795a106",
+  "article": "832:5f8fa5cc",
   "aspiration": "na",
   "badge": "4R",
   "blockMaterial": "iron",
@@ -4743,7 +4743,7 @@ exports[`catalogue engine v2 has not changed 1`] = `
 
 exports[`catalogue engine v6-60 has not changed 1`] = `
 {
-  "article": "884:30793d7d",
+  "article": "897:1bcd2058",
   "aspiration": "na",
   "badge": "V6",
   "blockMaterial": "aluminium",
@@ -5110,7 +5110,7 @@ exports[`catalogue engine v6-60 has not changed 1`] = `
 
 exports[`catalogue engine v6-90 has not changed 1`] = `
 {
-  "article": "868:1c510bfb",
+  "article": "882:10c806be",
   "aspiration": "na",
   "badge": "V6",
   "blockMaterial": "iron",
@@ -5409,7 +5409,7 @@ exports[`catalogue engine v6-90 has not changed 1`] = `
 
 exports[`catalogue engine v8-cross has not changed 1`] = `
 {
-  "article": "1131:842e6fd0",
+  "article": "1131:bf97cff6",
   "aspiration": "na",
   "badge": "V8",
   "blockMaterial": "aluminium",
@@ -7357,7 +7357,7 @@ exports[`catalogue engine vr6 has not changed 1`] = `
 
 exports[`catalogue engine w12 has not changed 1`] = `
 {
-  "article": "848:6108b39d",
+  "article": "849:53cad599",
   "aspiration": "twin-turbo",
   "badge": "W12",
   "blockMaterial": "aluminium",
@@ -7894,7 +7894,7 @@ exports[`catalogue engine w12 has not changed 1`] = `
 
 exports[`catalogue engine w16 has not changed 1`] = `
 {
-  "article": "910:fe38d724",
+  "article": "917:b06a5902",
   "aspiration": "quad-turbo",
   "badge": "W16",
   "blockMaterial": "aluminium",

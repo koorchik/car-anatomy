@@ -388,7 +388,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
     input.setAttribute('aria-valuetext', speedText(comparison.speed));
     this.put('ty-speed-value', speedText(comparison.speed));
     const alike = comparison.lanes.every((lane) => lane.limitSpeed === comparison.lanes[0]!.limitSpeed);
-    this.put('ty-speed-note', alike ? t('На цій дорозі всі п’ять мають ту саму межу.') : speed === telling ? t('На цій швидкості різниця між шинами найпомітніша.') : t('Найпомітніша різниця тут на {v} км/год.', { v: num(telling) }));
+    this.put('ty-speed-note', alike ? t('На цій дорозі в усіх п’яти межа однакова.') : speed === telling ? t('На цій швидкості різниця між шинами найпомітніша.') : t('Найпомітніша різниця тут на швидкості {v} км/год.', { v: num(telling) }));
     this.el<HTMLSelectElement>('ty-car').value = state.car;
     this.put('ty-car-note', t('{n} кг із водієм, на кожній доріжці те саме авто.', { n: num(drivingMassKg(carBodyById(state.car)!)) }));
     for (const select of this.typeSelects()) select.value = state.types[Number(select.dataset.lane)]!;
@@ -429,10 +429,10 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
     const bounds = widthsAlike(factory);
     const note = {
       width: () => [t('Профіль кожної підібрано так, щоб діаметр не відійшов від заводського більше ніж на 3 %.'), bounds.min > -40 ? t('Вужче не можна. {why}', { why: boundNote(bounds.why.min) }) : '', bounds.max < 40 ? t('Ширше не можна. {why}', { why: boundNote(bounds.why.max) }) : ''].filter(Boolean).join(' '),
-      pressure: () => t('Звичайний тиск типу — оцінка: у записах авто його немає.'),
+      pressure: () => t('Звичайний тиск типу — оцінка: у даних про авто його немає.'),
       tread: () => t('Від нової до 1,6 мм, межі за законом.'),
     }[differ];
-    this.put('ty-lanes-note', `${note()} ${t('Торкнися рядка, і ланцюг над поворотом розкаже про нього.')}`);
+    this.put('ty-lanes-note', `${note()} ${t('Торкнися рядка, і ланцюжок над поворотом покаже, що дає ця зміна.')}`);
   }
 
   private writeChain(): void {
@@ -449,7 +449,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
   private writeResults(): void {
     const { comparison } = this;
     const { differ, surface, water } = this.state;
-    this.put('ty-asked', t('Поворот радіусом {r} м на {speed} просить {g} g.', { r: BEND.radius, speed: speedText(comparison.speed), g: num(comparison.asked / 9.81, 2) }));
+    this.put('ty-asked', t('На {speed} поворот радіусом {r} м потребує бічного прискорення {g} g.', { r: BEND.radius, speed: speedText(comparison.speed), g: num(comparison.asked / 9.81, 2) }));
     const paved = surface === 'dry' || surface === 'wet';
     comparison.lanes.forEach((lane, i) => {
       const put = (table: string, cells: Record<string, string>): void => {
@@ -473,7 +473,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
       !paved ? '' : water > 0 ? t('«Спливає» — швидкість, на якій вода підіймає першу вісь.') : t('«Спливає» — швидкість, на якій калюжа {n} підіймає першу вісь.', { n: mm(PUDDLE) }),
     ].filter(Boolean).join(' '));
     this.put('ty-patch-note', t('Оцінка для авто, що стоїть рівно. Площу задають вага й тиск, а ширина міняє лише форму.'));
-    this.put('ty-wheel-note', t('Важче авто просить у шин більше, але й притискає їх міцніше, тож межа швидкості в усіх авто майже однакова.'));
+    this.put('ty-wheel-note', t('Важчому авто на повороті потрібна більша сила, але воно й притискає шини міцніше, тож межа швидкості в усіх авто майже однакова.'));
   }
 
   private writeSays(): void {
@@ -484,7 +484,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
     this.el('ty-canvas').setAttribute('aria-label', t('П’ять доріжок одного повороту згори: {car}, {road}, {at}, {speed}. {says}', {
       car: carBodyById(state.car)!.name, road: surfaceName(state.surface).toLowerCase(), at: degrees(comparison.road), speed: speedText(comparison.speed), says,
     }));
-    this.put('ty-chart-title', t('Тертя від температури дороги: {road}', { road: surfaceName(state.surface).toLowerCase() }));
+    this.put('ty-chart-title', t('Тертя залежно від температури дороги: {road}', { road: surfaceName(state.surface).toLowerCase() }));
     this.el('ty-chart').setAttribute('aria-label', t('Тертя п’яти типів шин залежно від температури дороги. Зараз {at}: {list}', {
       at: degrees(comparison.road), list: comparison.lanes.map((lane) => `${TYRE_NAMES[lane.type]} ${num(lane.friction, 2)}`).join(', '),
     }));

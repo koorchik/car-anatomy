@@ -42,7 +42,7 @@ export function cardanChartSvg(mode: BenchMode, beta: number, theta: number): st
   const s = benchSpeeds(mode, beta, now);
   const nx = PAD.l + (now / TAU) * (W - PAD.l - PAD.r);
   const ticks = [lo + 0.05 * (hi - lo), 1, hi - 0.05 * (hi - lo)];
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('Швидкість виходу до швидкості входу за оберт')}">
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('Відношення швидкості виходу до швидкості входу за оберт')}">
     <line x1="${PAD.l}" x2="${W - PAD.r}" y1="${y(1)}" y2="${y(1)}" class="gbd-chart-axis" />
     ${ticks.map((v) => `<text x="${PAD.l - 4}" y="${y(v) + 4}" text-anchor="end" class="gbd-chart-tick">${num(v, 3)}</text>`).join('')}
     ${[0, 90, 180, 270, 360].map((d) => `<text x="${PAD.l + (d / 360) * (W - PAD.l - PAD.r)}" y="${H - 8}" text-anchor="middle" class="gbd-chart-tick">${d}°</text>`).join('')}

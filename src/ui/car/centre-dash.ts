@@ -9,6 +9,7 @@ import type { AwdDrive } from '../../drivetrain/awd.ts';
 import { centreCommand, clampLevel, levelNm, type CentreLevels } from '../../drivetrain/control/centre-level.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import { CENTRE_KEY_CONTEXT, centreKeys } from './centre-keys.ts';
@@ -30,10 +31,10 @@ interface Car {
 
 /** The state under the level, in words. Pure, so the test reads every state of it. */
 export function centreState(levels: CentreLevels, level: number, held: boolean, frontShare: number): string {
-  if (level === 0) return t('Відкритий: момент ділять шестерні, {front}:{rear}', { front: num(100 * frontShare), rear: num(100 * (1 - frontShare)) });
+  if (level === 0) return t('Вільний: момент ділять шестерні, {front}:{rear}', { front: num(100 * frontShare), rear: num(100 * (1 - frontShare)) });
   if (level === levels.levels) return t('Заблоковано: осі крутяться разом');
   if (held) return t('Муфта тримає: осі крутяться разом');
-  return t('Муфта ковзає й переносить {nm} Н·м (оцінка)', { nm: num(levelNm(levels, level)) });
+  return t('Муфта ковзає й передає {nm} Н·м (оцінка)', { nm: num(levelNm(levels, level)) });
 }
 
 const barHtml = (): string => `<div class="centre-names"><span>${t('перед')} <b data-centre="front"></b></span><span><b data-centre="rear"></b> ${t('зад')}</span></div>
@@ -105,7 +106,7 @@ export class CentreDash {
       const { frontShare } = this.car.cd.centre;
       const mark = this.part('mark');
       mark.style.left = `${100 * frontShare}%`;
-      mark.title = t('Поділ шестерень: {front}:{rear}', { front: num(100 * frontShare), rear: num(100 * (1 - frontShare)) });
+      mark.title = t('Розподіл моменту шестернями: {front}:{rear}', { front: num(100 * frontShare), rear: num(100 * (1 - frontShare)) });
     }
     this.drawLevel();
   }
@@ -143,8 +144,8 @@ export class CentreDash {
     if (!car || !r) return null;
     if (this.shows === 'torque') {
       const pct = r.frontShare === null ? null : Math.round(100 * r.frontShare);
-      this.write('front', pct === null ? '—' : `${pct} %`);
-      this.write('rear', pct === null ? '—' : `${100 - pct} %`);
+      this.write('front', pct === null ? '—' : percentText(pct));
+      this.write('rear', pct === null ? '—' : percentText(100 - pct));
       const width = `${pct ?? 0}%`;
       if (this.shown.get('fill') !== width) {
         this.shown.set('fill', width);

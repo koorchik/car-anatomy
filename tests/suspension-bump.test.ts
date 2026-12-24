@@ -156,7 +156,7 @@ describe('what the scene says about a run', async () => {
   it('explains the obstacle by its frequency against the body and the wheel', () => {
     expect(bumpCaption(runBump(rc, { ...BUMP_DEFAULT, obstacle: 'hump', speedKmh: 10 }).stats)).toContain('перекочується');
     expect(bumpCaption(runBump(rc, { ...BUMP_DEFAULT, speedKmh: 15 }).stats)).toContain('пружина й амортизатор');
-    expect(bumpCaption(runBump(rc, { ...BUMP_DEFAULT, speedKmh: 60 }).stats)).toContain('вища за підскок');
+    expect(bumpCaption(runBump(rc, { ...BUMP_DEFAULT, speedKmh: 60 }).stats)).toContain('вища за частоту підскоку');
     expect(bumpCaption(runBump(rc, { ...BUMP_DEFAULT, obstacle: 'kerb' }).stats)).toContain('сходинка');
   });
 

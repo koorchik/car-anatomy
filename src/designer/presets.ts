@@ -188,8 +188,8 @@ export const ODD_PRESETS: DesignPreset[] = [
   },
   {
     id: 'mega-rotary',
-    name: t('Чотирироторний наддув'),
-    note: t('Чотири секції та дві турбіни: компактно, гучно і дуже спрагло.'),
+    name: t('Чотирироторник із наддувом'),
+    note: t('Чотири секції та дві турбіни: компактно, гучно і дуже ненажерливо.'),
     design: make({ name: t('Чотирироторний із наддувом'), layout: 'rotary', cylinders: 4, charger: 'twinturbo', boostBar: 1, turboSizeHp: 500, fuel: 'race', lambda: 0.85, compression: 9, rpmLimit: 9000, muffler: 'open', catalyst: false, pipeDia: 90, flywheelKg: 6 }),
   },
 ];

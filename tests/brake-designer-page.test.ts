@@ -338,12 +338,12 @@ describe('The runs of the brake designer', { timeout: 120_000 }, () => {
     };
     // On a dry road the two agree; on ice the valves of the anti-lock and the locked wheels of a car without one cost metres.
     expect(said(luaz, 'dry')).toMatch(/майже стільки ж/);
-    expect(said(factoryBrakes(drums.car), 'dry')).toMatch(/майже стільки ж|коштує 3 %/);
-    expect(said(factoryBrakes(drums.car), 'ice')).toMatch(/клапани ABS .* коштує 1\d %/);
-    expect(said(luaz, 'ice')).toMatch(/під самим блокуванням/);
-    expect(said(luaz, 'gravel')).toMatch(/гравію/);
+    expect(said(factoryBrakes(drums.car), 'dry')).toMatch(/майже стільки ж|на 3 % довший/);
+    expect(said(factoryBrakes(drums.car), 'ice')).toMatch(/клапани .* на 1\d % довший/);
+    expect(said(luaz, 'ice')).toMatch(/на самій межі блокування/);
+    expect(said(luaz, 'gravel')).toMatch(/гравій/);
     // A design whose rear axle locks far too early: the table's driver stops there, and the whole car's foot goes on.
-    expect(said(withFrontShare(luaz, 0.35), 'dry')).toMatch(/друга вісь дає більше/);
+    expect(said(withFrontShare(luaz, 0.35), 'dry')).toMatch(/друга вісь гальмує сильніше/);
   }, 60_000);
 
   it('lap only cars with an engine, and stop whole only those with a suspension', () => {

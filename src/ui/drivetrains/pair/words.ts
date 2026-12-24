@@ -125,7 +125,7 @@ export const stageName = (steps: readonly TorqueStep[]): string => [...new Set(s
 /** The line of a step of the walk for both cars. */
 export function stageLine(a: { name: string; steps: readonly TorqueStep[] }, b: { name: string; steps: readonly TorqueStep[] }): string {
   const [inA, inB] = [stageName(a.steps), stageName(b.steps)];
-  if (inA === inB) return t('В обох: {steps}', { steps: inA });
+  if (inA === inB) return t('В обох авто: {steps}', { steps: inA });
   const arrived = t('уже на колесах');
   return `${a.name}: ${inA || arrived}. ${b.name}: ${inB || arrived}`;
 }

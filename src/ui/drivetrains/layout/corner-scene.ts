@@ -79,7 +79,7 @@ const NUMBERS = Object.keys(CORNER_RANGES) as CornerNumber[];
 const LABELS: Record<CornerNumber, () => string> = {
   radiusM: () => t('Радіус кола'),
   speedKmh: () => t('Швидкість перед газом'),
-  pedal: () => t('Крок газу'),
+  pedal: () => t('Натискання педалі газу'),
 };
 const slider = (key: CornerNumber): string => {
   const { min, max, step } = CORNER_RANGES[key];
@@ -160,27 +160,27 @@ export class CornerScene implements LayoutScene {
     </section>
     <section class="dash-col dl-chart-col dlp-corner-chart-col">
       <h4>${t('Виносить (+) чи закручує (−), °')}</h4>
-      <canvas id="dlp-corner-chart" class="dlp-launch-chart" role="img" aria-label="${t('На скільки градусів кожне авто повертає слабше або сильніше, ніж перед газом, за часом')}"></canvas>
+      <canvas id="dlp-corner-chart" class="dlp-launch-chart" role="img" aria-label="${t('На скільки градусів кожне авто повертає слабше або сильніше, ніж перед газом, залежно від часу')}"></canvas>
     </section>`;
   }
 
   figures(): string {
     return `<h3>${t('За секунду після газу')}</h3>
     <table class="dl-table dlp-launch-table">
-      <thead><tr><th scope="col">${t('Авто')}</th><th scope="col">${t('Кут, °')}</th><th scope="col">${t('Дуга, Н·м')}</th></tr></thead>
+      <thead><tr><th scope="col">${t('Авто')}</th><th scope="col">${t('Кут, °')}</th><th scope="col">${t('Рискання, Н·м')}</th></tr></thead>
       <tbody>${SLOTS.map((k) => `<tr id="dlp-turn-row-${k}"><th scope="row"><i class="dl-chip" id="dlp-turn-row-${k}-chip" aria-hidden="true"></i><span id="dlp-turn-row-${k}-name"></span></th><td id="dlp-turn-row-${k}-deg"></td><td id="dlp-turn-row-${k}-nm"></td></tr>`).join('')}</tbody>
     </table>
-    <p class="dl-note">${t('Кут каже, як змінився поворот, доки кермо стоїть: плюс — ніби передні колеса випрямили, авто виносить; мінус — ніби довернули, авто закручує. Дуга — як різна тяга лівих і правих коліс повертає авто: плюс у поворот, мінус із нього.')}</p>
+    <p class="dl-note">${t('Кут каже, як змінився поворот, доки кермо стоїть: плюс — ніби передні колеса випрямили, авто виносить; мінус — ніби довернули, авто закручує. Рискання показує, як різна тяга лівих і правих коліс повертає авто: плюс у поворот, мінус із нього.')}</p>
     <p class="dl-note" id="dlp-corner-note"></p>
-    <h3>${t('Що тяга лишила осям убік')}</h3>
+    <h3>${t('Скільки бічного зчеплення тяга лишила осям')}</h3>
     <div class="dlp-loads">${gripRow('front', t('Передня'))}${gripRow('rear', t('Задня'))}</div>
     <div class="dlp-legend"><ul>
       <li><i class="dlp-swatch" style="--c:var(--intake)" aria-hidden="true"></i>${t('шини тримають убік')}</li>
       <li><i class="dlp-swatch" style="--c:var(--ignition)" aria-hidden="true"></i>${t('забрала тяга')}</li>
     </ul></div>
-    <h3>${t('Дуга рискання від тяги')}</h3>
+    <h3>${t('Момент рискання від тяги')}</h3>
     <dl class="dl-speeds"><div><dt>${t('зараз')}</dt><dd id="dlp-corner-yaw"></dd></div></dl>
-    <h3>${t('Що модель не знає')}</h3>
+    <h3>${t('Чого модель не знає')}</h3>
     <p class="dl-note">${t('Руки тримають кермо нерухомо, і електронної стабілізації немає: справжній водій прибрав би газ або довернув кермо, а ESP пригальмувала б колесо. Інші приводи — модель: те саме авто без ваги зайвої осі й валів. Майданчик рівний і сухий.')}</p>`;
   }
 
@@ -323,7 +323,7 @@ export class CornerScene implements LayoutScene {
           () => {
             if (asked !== this.asked) return;
             this.asked++;
-            this.host.ctx.status.card('dlp-corner').set({ title: t('Поворот не порахувався'), text: t('Змініть радіус, швидкість або авто, і розрахунок почнеться знову.'), tone: 'warn' });
+            this.host.ctx.status.card('dlp-corner').set({ title: t('Поворот порахувати не вдалося'), text: t('Зміни радіус, швидкість або авто, і розрахунок почнеться знову.'), tone: 'warn' });
           },
         );
     }, delayMs);
@@ -453,7 +453,7 @@ export class CornerScene implements LayoutScene {
     const own = runs?.[0];
     const over = own !== undefined && clock >= this.endS;
     this.action.setStatus(
-      !own ? '' : paused ? t('Пауза') : over ? (own.spun ? t('Авто розвернуло') : own.overturned ? t('Авто перекинулося') : t('Кінець запису')) : !own.steady ? t('Не рівно по колу') : !playing ? '' : clock < GAS_S ? t('Рівно по колу') : t('Газ є, кермо стоїть'),
+      !own ? '' : paused ? t('Пауза') : over ? (own.spun ? t('Авто розвернуло') : own.overturned ? t('Авто перекинулося') : t('Кінець запису')) : !own.steady ? t('Нерівно по колу') : !playing ? '' : clock < GAS_S ? t('Рівно по колу') : t('Газ є, кермо стоїть'),
     );
   }
 
@@ -594,8 +594,8 @@ export class CornerScene implements LayoutScene {
       [
         turnText(corner),
         ...(runs?.some((r) => !r.steady) ? [t('Риска замість числа: на цьому колі авто не пішло рівно з такою швидкістю, тож газ порівняти ні з чим.')] : []),
-        ...((host.records.car.body.inertia?.source ?? 'estimate') === 'estimate' ? [t('Моменти інерції оцінено з маси, бази й колії за середніми відношеннями авто, які виміряла NHTSA. Де саме стоїть двигун, ця оцінка не знає, тож тут не видно, що важке посередині легше повернути.')] : []),
-        ...(LAYOUT_CARS[host.records.car.id]!.standInChassis ? [t('Своєї підвіски цього авто на сайті ще немає, тут типова.')] : []),
+        ...((host.records.car.body.inertia?.source ?? 'estimate') === 'estimate' ? [t('Моменти інерції оцінено з маси, бази й колії за середніми відношеннями авто, які виміряла NHTSA. Місця двигуна така оцінка не враховує, тож тут не видно, що авто з важким вузлом посередині легше повернути.')] : []),
+        ...(LAYOUT_CARS[host.records.car.id]!.standInChassis ? [t('Підвіски саме цього авто на сайті ще немає, тут стоїть типова.')] : []),
       ].join(' '),
     );
   }
@@ -608,7 +608,7 @@ export class CornerScene implements LayoutScene {
       const answered = this.clock > GAS_S;
       const spun = record.spun && this.clock >= k2Duration(record);
       host.put(`dlp-turn-${k}-deg`, !answered || spun || !record.steady ? '' : t('{n}°', { n: signed(change * DEG_PER_RAD, 1) }));
-      host.put(`dlp-turn-${k}-word`, !record.steady ? (circleStart(record) === 'left' ? t('зійшло з кола') : t('не рівно')) : !answered ? t('по колу') : spun ? t('розвернуло') : answerWord(answerOf(change)));
+      host.put(`dlp-turn-${k}-word`, !record.steady ? (circleStart(record) === 'left' ? t('зійшло з кола') : t('нерівно')) : !answered ? t('по колу') : spun ? t('розвернуло') : answerWord(answerOf(change)));
     });
     const { moment } = going[0]!.pose;
     host.put('dlp-corner-now', t('{v} км/год, {g} g убік, педаль {n} %', { v: num(moment.v * KMH_PER_MPS), g: num(Math.abs(moment.ay) / 9.81, 2), n: pct(moment.pedal) }));

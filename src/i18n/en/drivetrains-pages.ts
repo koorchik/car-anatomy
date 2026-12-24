@@ -4,24 +4,24 @@
 export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   // The article's frame (article.ts)
   'Потужність': 'Power',
-  '{n} к.с.': '{n} hp',
+  '{n} к. с.': '{n} hp',
   'Вага спереду й ззаду': 'Weight front and rear',
   'Перша передача': 'First gear',
   'Між ведучими колесами': 'Between the driven wheels',
-  '{device}: {drive} % під тягою, {coast} % під гальмуванням двигуном': '{device}: {drive}% under load, {coast}% on overrun',
+  '{device}: {drive} % під тягою, {coast} % під час гальмування двигуном': '{device}: {drive}% under load, {coast}% on overrun',
   'Як це влаштовано': 'How it works',
   'Чому саме так': 'Why it is done this way',
   'Сильні сторони': 'Strengths',
   'Слабкі сторони': 'Weaknesses',
-  'Подивитися частинами': 'See it part by part',
-  'Хто рушить першим: те саме авто з іншим приводом': 'Who pulls away first: the same car with another drive',
+  'Роздивитися по частинах': 'See it part by part',
+  'Хто рушить першим: те саме авто з іншим приводом': 'Who pulls away first: the same car with a different drivetrain',
   'Де ще трапляється': 'Where else you find it',
   'Що тут рахується': 'What is computed here',
   'Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски. Двигун на сталих обертах мовчить, а шини, що ковзають, чути.':
-    'The engine holds 2000 rpm in first gear, and the clutch lets through as much torque as the slider allows. The rest is computed by the driveline model: friction in the clutch and the differential, gear losses, twist of the halfshafts, tires with their limit, weight transfer. The body drives straight, without suspension. The engine at a constant speed is silent, but you can hear the tires slide.',
+    'The engine holds 2000 rpm in first gear, and the clutch lets through as much torque as the slider allows. The rest is computed by the driveline model: friction in the clutch and the limited-slip differential, gear losses, twist of the halfshafts, tires with their grip limit, load transfer. The body moves straight ahead, with no suspension. The engine at a constant speed is silent, but you can hear the tires slide.',
   'Джерела: {links}': 'Sources: {links}',
   'Цей самий міст і кардан: як працює диференціал': 'This very axle and driveshaft: how a differential works',
-  'Як працює диференціал і самоблок': 'How a differential and a limited slip work',
+  'Як працюють диференціал і самоблок': 'How a differential and a limited-slip differential work',
   'Усе авто: {name}': 'The whole car: {name}',
 
   // The panels (setup-panel.ts, markup.ts, page.ts, voice.ts)
@@ -31,9 +31,9 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Гвинтовий самоблок': 'Helical limited-slip',
   'Заблокований': 'Locked',
   'Ділить момент порівну: колесо на льоду лишає без тяги й друге.': 'Splits the torque equally: a wheel on ice leaves the other one without drive too.',
-  'Диски труться між колесами: те, що тримає, отримує більший момент.': 'Plates rub between the wheels: the one that grips gets more torque.',
+  'Диски труться між колесами: те, що тримає дорогу, отримує більший момент.': 'Plates rub between the wheels: the one that grips gets more torque.',
   'Косозубі шестерні під навантаженням труться об корпус. Без навантаження не блокують.': 'Helical gears rub against the case under load. With no load they do not lock.',
-  'Обидва колеса крутяться як одне: тягне те, що тримає.': 'Both wheels turn as one: the one that grips does the pulling.',
+  'Обидва колеса крутяться як одне: тягне те, що тримає дорогу.': 'Both wheels turn as one: the one that grips does the pulling.',
   '{back}. Ковзає: {wheels}': '{back}. Sliding: {wheels}',
   '{n} % униз': '{n}% downhill',
   '{n} % угору': '{n}% uphill',
@@ -41,13 +41,13 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Усі колеса в повітрі: авто висить на місці': 'Every wheel is in the air: the car hangs in place',
   'Гальма не тримають: авто сповзає': 'The brakes do not hold: the car slides down',
   'Блокування під час гальмування двигуном': 'Locking under engine braking',
-  'Попередній натяг': 'Preload',
+  'Попереднє стиснення': 'Preload',
   'Відношення моментів TBR': 'Torque bias ratio (TBR)',
   'Із заводу тут {device}.': 'The car comes with: {device}.',
-  'колесо, що тримає, отримує до {n} раза більший момент': 'the wheel that grips gets up to {n} times the torque',
-  '{bias}. Працює, коли колеса крутять двигун: у «Потоці потужності» поставте ухил униз':
+  'колесо, що тримає дорогу, отримує до {n} раза більший момент': 'the wheel that grips gets up to {n} times the torque',
+  '{bias}. Працює, коли колеса крутять двигун: у «Потоці потужності» постав ухил униз':
     '{bias}. Works when the wheels turn the engine: set a downhill grade in “Power flow”',
-  'на стільки більший момент може отримати одне колесо, навіть коли друге в повітрі. Якщо провертати одне колесо, а друге тримати, самоблок зрушить на половині цього': 'one wheel can get this much more torque than the other, even with the other in the air. If you turn one wheel while the other is held, the unit slips at half of this',
+  'на стільки більший момент може отримати одне колесо, навіть коли друге в повітрі. Якщо провертати одне колесо, а друге тримати, самоблок почне проковзувати вже на половині цього моменту': 'one wheel can get this much more torque than the other, even with the other in the air. If you turn one wheel while the other is held, the unit slips at half of this',
   'Сили й навантаження': 'Forces and loads',
   'Сили': 'Forces',
   'Що намальовано': 'What is drawn',
@@ -87,29 +87,29 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'дає двигун': 'from the engine',
   'гріє зчеплення': 'heats the clutch',
   'втрачають шестерні': 'lost in the gears',
-  'гріє самоблок': 'heats the limited slip',
-  'гріє самоблок між осями': 'heats the lock between the axles',
+  'гріє самоблок': 'heats the limited-slip differential',
+  'гріє самоблок між осями': 'heats the self-locking center',
   'розкручує вали й колеса': 'spins up shafts and wheels',
   'гріє шини ковзання': 'heats the slipping tires',
   'штовхає авто': 'pushes the car',
   'Гальмує': 'Braking',
-  'Стоїть на гальмах': 'Standing on the brakes',
+  'Стоїть на гальмах': 'Held by the brakes',
   'Обидва ведучі колеса буксують': 'Both driven wheels are spinning',
   'Буксує: {wheel}': 'Spinning: {wheel}',
-  'Зчеплення розімкнене: моменту немає': 'The clutch is open: no torque',
+  'Зчеплення розімкнене: моменту немає': 'The clutch is disengaged: no torque',
   'Гальма тримають авто, доки зчеплення не потягне': 'The brakes hold the car until the clutch pulls',
   'Зчеплення ковзає й підтягує авто до двигуна': 'The clutch slips and brings the car up to the engine',
-  'Зчеплення замкнулося: колеса йдуть за двигуном': 'The clutch has locked: the wheels follow the engine',
+  'Зчеплення замкнулося: колеса йдуть за двигуном': 'The clutch is fully engaged: the wheels follow the engine',
   'Ще до старту': 'Before it moves',
   'Ведуча вісь на рівному вже несе {n} % ваги: її стовпчики найвищі.': 'On the level the driven axle already carries {n}% of the weight: its bars are the tallest.',
   'Ведуча вісь на рівному несе лише {n} % ваги: її стовпчики нижчі.': 'On the level the driven axle carries only {n}% of the weight: its bars are the shorter ones.',
-  'Рушайте: розгін переносить вагу назад, і вони виростуть.': 'Drive off: acceleration moves weight to the rear, and they will grow.',
-  'Рушайте: розгін переносить вагу назад, і вони покоротшають.': 'Drive off: acceleration moves weight to the rear, and they will shrink.',
+  'Рушай: розгін переносить вагу назад, і вони виростуть.': 'Drive off: acceleration moves weight to the rear, and they will grow.',
+  'Рушай: розгін переносить вагу назад, і вони покоротшають.': 'Drive off: acceleration moves weight to the rear, and they will shrink.',
   'Тяги бракує: авто котиться назад': 'Not enough pull: the car rolls back',
-  'Авто підганяє двигун: потужність іде назад': 'The car drives the engine: the power runs back',
+  'Авто підганяє двигун: потужність іде назад': 'The car drives the engine: power flows back',
   '{n} кН': '{n} kN',
   'як у спокої, {n} % ваги': 'as at rest, {n}% of the weight',
-  '{d} кН проти спокою на рівному': '{d} kN against rest on the level',
+  '{d} кН проти спокою на рівному': '{d} kN compared with rest on level ground',
   'Зараз на ведучій осі {n} % притиску. Більше притиску — більша сила, яку тримають її шини.': 'The driven axle now carries {n}% of the load. More load means more force its tires can hold.',
   'Колеса': 'Wheels',
   'зчеплення': 'clutch',
@@ -139,8 +139,8 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Осі закручують вали одна проти одної: одна тягне, другу тягнуть.':
     'The axles wind the shafts against each other: one pulls, the other is dragged.',
   '{f} : {r}': '{f} : {r}',
-  'Поділ {share}. Вали розійшлися на {n} об/хв.': 'The split is {share}. The shafts turn {n} rpm apart.',
-  'Поділ {share}. Вали крутяться разом, тож поділ вирішують шини.': 'The split is {share}. The shafts turn together, so the tires decide the split.',
+  'Поділ {share}. Швидкості валів різняться на {n} об/хв.': 'The split is {share}. The shaft speeds differ by {n} rpm.',
+  'Поділ {share}. Вали крутяться разом, тож поділ визначають шини.': 'The split is {share}. The shafts turn together, so the tires decide the split.',
   'Поділ {share}. Вали крутяться однаково.': 'The split is {share}. The shafts turn at the same speed.',
 
   // The scene 'Power flow' of a car with both axles driven (awd-flow-scene.ts, awd-strip.ts)
@@ -148,21 +148,21 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Зад на льоду': 'Rear on ice',
   'Діагональ у повітрі': 'Diagonal in the air',
   'гріє муфта між осями': 'heats the coupling between the axles',
-  'гріють самоблоки мостів': 'heats the axles’ limited slips',
+  'гріють самоблоки мостів': 'heats the axles’ limited-slip differentials',
   'гріє гальма': 'heats the brakes',
   'Буксують усі чотири колеса': 'All four wheels are spinning',
   'Передня вісь буксує': 'The front axle is spinning',
   'Задня вісь буксує': 'The rear axle is spinning',
   'Момент тікає в колеса, що висять: авто стоїть': 'The torque escapes into the wheels in the air: the car stands still',
-  'Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушайте, а потім поставте передню вісь на лід.':
+  'Шестерні між осями ділять момент {split}, хоч би що було під колесами. Рушай, а потім постав передню вісь на лід.':
     'The gears between the axles split the torque {split}, whatever is under the wheels. Drive off, and then put the front axle on ice.',
-  'Муфту DCCD відпущено, тож шестерні лише ділять момент {split}. Рушайте, поставте передню вісь на лід, а потім підніміть рівень DCCD на вкладці «Налаштувати».':
+  'Муфту DCCD відпущено, тож шестерні лише ділять момент {split}. Рушай, постав передню вісь на лід, а потім підніми рівень DCCD на вкладці «Налаштувати».':
     'The DCCD clutch is released, so the gears only split the torque {split}. Drive off, put the front axle on ice, and then raise the DCCD level on the “Setup” tab.',
-  'Шестерні між осями ділять момент {split}, але блокування віддає більше тій осі, що тримає. Рушайте, а потім поставте передню вісь на лід.':
-    'The gears between the axles split the torque {split}, but the locking gives more to the axle that grips. Drive off, and then put the front axle on ice.',
-  'Обидва вали крутяться як один, тож тягне та вісь, що тримає. Рушайте, а потім поставте передню вісь на лід.':
+  'Шестерні між осями ділять момент {split}, але блокування віддає більше тій осі, що тримає дорогу. Рушай, а потім постав передню вісь на лід.':
+    'The gears between the axles split the torque {split}, but the locking action sends more to the axle that grips. Drive off, and then put the front axle on ice.',
+  'Обидва вали крутяться як один, тож тягне та вісь, що тримає дорогу. Рушай, а потім постав передню вісь на лід.':
     'Both shafts turn as one, so the axle that grips does the pulling. Drive off, and then put the front axle on ice.',
-  'Передня вісь тягне завжди, а задня отримує лише те, що пропустить муфта. Рушайте, а потім поставте передню вісь на лід.':
+  'Передня вісь тягне завжди, а задня отримує лише те, що пропустить муфта. Рушай, а потім постав передню вісь на лід.':
     'The front axle always pulls, and the rear one gets only what the coupling lets through. Drive off, and then put the front axle on ice.',
   'Осі': 'Axles',
   'муфта': 'coupling',
@@ -181,20 +181,20 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
     'The front axle is tied to the transmission directly, and the rear one gets its torque through a pack of plates.',
   'Задню вісь від’єднано: авто передньопривідне.': 'The rear axle is disconnected: the car is front-wheel drive.',
   'Шестерні ділять момент у сталій пропорції, а муфта поруч із ними стримує різницю швидкостей осей.':
-    'The gears split the torque in a fixed proportion, and the clutch beside them holds back the difference of the axle speeds.',
+    'The gears split the torque in a fixed proportion, and the clutch beside them restrains the speed difference between the axles.',
   'Шестерні ділять момент у сталій пропорції: вісь на льоду лишає без тяги й другу.':
     'The gears split the torque in a fixed proportion: an axle on ice leaves the other one without drive too.',
-  'Обидва вали крутяться як один: тягне та вісь, що тримає.': 'Both shafts turn as one: the axle that grips does the pulling.',
-  'Вісь, що тримає, отримує до {n} разів більший момент. На цьому авто такого немає.':
-    'The axle that grips gets up to {n} times the torque. This car does not have one.',
-  'Передня вісь тягне завжди, задня через муфту. На цьому авто такої немає.':
-    'The front axle always pulls, the rear one through the coupling. This car does not have one.',
+  'Обидва вали крутяться як один: тягне та вісь, що тримає дорогу.': 'Both shafts turn as one: the axle that grips does the pulling.',
+  'Вісь, що тримає дорогу, отримує до {n} разів більший момент. У цьому авто такого немає.':
+    'The axle that grips gets up to {n} times the torque. This car does not have such a differential.',
+  'Передня вісь тягне завжди, задня — через муфту. У цьому авто такої немає.':
+    'The front axle always pulls, the rear one through a coupling. This car does not have one.',
   'Поділ моменту шестернями': 'Torque split by the gears',
   'Рівень DCCD': 'DCCD level',
-  'Найбільший момент муфти': 'The coupling’s greatest torque',
+  'Найбільший момент муфти': 'The coupling’s maximum torque',
   'Запізнення муфти': 'Coupling lag',
   'Коли муфта стискається': 'When the coupling closes',
-  'Одразу, від газу': 'At once, by the throttle',
+  'Одразу, від газу': 'At once, with the throttle',
   'Після ковзання передньої осі': 'After the front axle slips',
   'пряма {high}, знижена {low}': 'high {high}, low {low}',
   'Пряма': 'High',
@@ -203,7 +203,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'У задньому мосту': 'In the rear axle',
   'Гальма стримують колесо, що буксує (EDL)': 'The brakes hold back a spinning wheel (EDL)',
   'Диференціал тоді віддає момент другому колесу моста. Закон цього регулятора ілюстративний.':
-    'The differential then gives torque to the axle’s other wheel. The law of this controller is an illustration.',
+    'The differential then gives torque to the axle’s other wheel. The control law here is illustrative.',
   'перед : зад, як у цього авто': 'front : rear, as in this car',
   'у цього авто {split}': 'this car has {split}',
   'муфту відпущено: лишилися самі шестерні': 'the clutch is released: only the gears are left',
@@ -211,10 +211,10 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'муфта тримає до {nm} Н·м (оцінка)': 'the clutch holds up to {nm} N·m (estimate)',
   'Типове значення — з документів виробника': 'The default comes from the maker’s documents',
   'Виробник цієї цифри не публікує: типове значення — оцінка': 'The maker does not publish this figure: the default is an estimate',
-  'за цей час муфта проходить 63 % шляху. Типове значення — оцінка': 'in this time the coupling covers 63% of the way. The default is an estimate',
-  'Знижена передача {low}: шестерні дають колесам у стільки ж разів більшу силу, доки її тримають шини, а швидкість менша. Авто рушає знову з місця.':
-    'Low range {low}: the gears give the wheels as many times more force, as long as the tires hold it, and the speed is lower. The car starts again from rest.',
-  'Тут дорогу й пристрої задає сама сцена. Свої налаштування пробуйте в сцені {link}.':
+  'за цей час муфта набирає 63 % потрібного моменту. Типове значення — оцінка': 'in this time the coupling gets 63% of the way there. The default is an estimate',
+  'Знижена передача {low}: шестерні дають колесам у стільки ж разів більшу силу, доки її тримають шини, а швидкість менша. Авто знову рушає з місця.':
+    'Low range {low}: the gears multiply the force at the wheels by the same factor, as long as the tires hold it, and the speed is lower. The car starts again from rest.',
+  'Тут дорогу й пристрої задає сама сцена. Свої налаштування пробуй в сцені {link}.':
     'Here the scene itself sets the road and the devices. Try your own settings in the scene {link}.',
   '«Потік потужності»': '“Power flow”',
 
@@ -228,41 +228,41 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'з EDL': 'with EDL',
   'без EDL': 'without EDL',
   'у гальма пішло {kj} кДж тепла': '{kj} kJ of heat went into the brakes',
-  'Гальма тримають колеса в повітрі моментом {a} і {b} Н·м.': 'The brakes hold the wheels in the air with {a} and {b} N·m.',
+  'Гальма стримують вивішені колеса моментом {a} і {b} Н·м.': 'The brakes hold the wheels in the air with {a} and {b} N·m.',
   'Та сама діагональ, але з гальмами': 'The same diagonal, but with the brakes',
-  'Ті самі два колеса в повітрі, усі диференціали вільні. Тепер працює електронне блокування гальмами (EDL): гальмо тримає колесо, що крутиться в повітрі, і диференціал віддає такий самий момент другому колесу цього моста. VW у програмі самонавчання 333 пише, що з двома такими колесами по діагоналі теоретично не рушити, а EDL на чотирьох колесах повертає рух. Платять гальма: вони гріються. Закон EDL тут ілюстративний, свій Subaru не публікує.':
-    'The same two wheels in the air, every differential open. Now the electronic differential lock (EDL) works through the brakes: a brake holds the wheel that spins in the air, and the differential gives the same torque to the axle’s other wheel. VW’s self-study program 333 says that with two such wheels on a diagonal the car cannot, in theory, pull away, and that EDL on all four wheels brings the drive back. The brakes pay for it: they heat up. The EDL law here is an illustration; Subaru does not publish its own.',
+  'Ті самі два колеса в повітрі, усі диференціали вільні. Тепер працює електронне блокування гальмами (EDL): гальмо тримає колесо, що крутиться в повітрі, і диференціал віддає такий самий момент другому колесу цього моста. VW у програмі самонавчання 333 пише, що з двома такими колесами по діагоналі теоретично не рушити, а EDL на чотирьох колесах повертає авто змогу їхати. Платять гальма: вони гріються. Закон EDL тут ілюстративний, свій Subaru не публікує.':
+    'The same two wheels in the air, every differential open. Now the electronic differential lock (EDL) works through the brakes: a brake holds the wheel that spins in the air, and the differential gives the same torque to the axle’s other wheel. VW’s self-study program 333 says that with two such wheels on a diagonal the car cannot, in theory, pull away, and that EDL on all four wheels gets the car moving again. The brakes pay for it: they heat up. The EDL law here is illustrative; Subaru does not publish its own.',
   'Одна вісь на льоду': 'One axle on ice',
   'Land Cruiser 100 на рівній дорозі, обидва передні колеса на льоду. Конічні шестерні міжосьового ділять момент порівну, тож задня вісь на сухому отримує стільки ж, скільки тримає лід спереду. Потім водій блокує міжосьовий: обидва вали крутяться як один, і задня вісь тягне всім, що дає двигун.':
-    'The Land Cruiser 100 on a level road, both front wheels on ice. The bevel gears of the center differential split the torque equally, so the rear axle on dry pavement gets only as much as the ice holds at the front. Then the driver locks the center: both shafts turn as one, and the rear axle pulls with all the engine gives.',
-  'за {s} с {kmh} км/год, передня вісь тягне {front} Н, задня {rear} Н': 'after {s} s {kmh} km/h, the front axle pulls {front} N, the rear {rear} N',
+    'The Land Cruiser 100 on a level road, both front wheels on ice. The bevel gears of the center differential split the torque equally, so the rear axle on dry asphalt gets only as much as the ice holds at the front. Then the driver locks the center differential: both shafts turn as one, and the rear axle pulls with everything the engine gives.',
+  'за {s} с {kmh} км/год, передня вісь тягне {front} Н, задня {rear} Н': 'after {s} s: {kmh} km/h, the front axle pulls {front} N, the rear {rear} N',
   'Те саме на підйомі': 'The same on a hill',
   'Сцена рахує ухил, вище якого Land Cruiser із вільним міжосьовим і передньою віссю на льоду вже не їде: {limit} %. Ставимо {grade} %. Із заблокованим межа зовсім інша, {locked} %, бо її задають задні шини на сухому.':
-    'The scene works out the grade above which the Land Cruiser with an open center and its front axle on ice no longer climbs: {limit}%. We set {grade}%. With the center locked the limit is quite another, {locked}%, because the rear tires on dry pavement set it.',
+    'The scene works out the grade above which the Land Cruiser with an open center differential and its front axle on ice no longer climbs: {limit}%. We set {grade}%. With the differential locked the limit is completely different, {locked}%, because the rear tires on dry asphalt set it.',
   '{state}, {kmh} км/год, задні колеса тягнули до {rear} Н': '{state}, {kmh} km/h, the rear wheels pulled up to {rear} N',
-  'Муфта передає назад': 'The coupling sends torque back',
+  'Муфта передає назад': 'The coupling sends torque to the rear',
   '{car} на ухилі {grade} %, обидва передні колеса на льоду. Спершу муфту розімкнено, і авто передньопривідне: лід тримає його лише до ухилу {limit} %. Потім муфта працює: вона стискається від газу, передній вал крутиться швидше за задній, і момент іде назад.':
-    'The {car} on a {grade}% grade, both front wheels on ice. First the coupling is released, and the car is front-wheel drive: the ice holds it only up to a {limit}% grade. Then the coupling works: it closes with the throttle, the front shaft turns faster than the rear one, and torque goes back.',
+    'The {car} on a {grade}% grade, both front wheels on ice. First the coupling is released, and the car is front-wheel drive: the ice holds it only up to a {limit}% grade. Then the coupling works: it closes with the throttle, the front shaft turns faster than the rear one, and torque goes to the rear.',
   'муфта розімкнена': 'coupling released',
   'муфта працює': 'coupling at work',
   '{state}, {kmh} км/год, задній вал до {nm} Н·м, задні колеса тягнули до {rear} Н':
     '{state}, {kmh} km/h, rear shaft up to {nm} N·m, the rear wheels pulled up to {rear} N',
   'Діагональ без гальм і з гальмами': 'The diagonal without the brakes and with them',
   'Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у {car}. Муфта замкнена, та це не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. VW описує саме такий випадок для своїх 4Motion з муфтою Haldex. Закон гальм тут ілюстративний.':
-    'The front left and rear right wheels are in the air, and the axle differentials are open, as in {car}. The coupling is closed, but that does not help: each axle gives both wheels the torque of the one spinning in the air. Then we switch EDL on: the brakes hold both wheels in the air, and the car pulls away. VW describes this very case for its 4Motion cars with a Haldex coupling. The law of the brakes here is an illustration.',
+    'The front left and rear right wheels are in the air, and the axle differentials are open, as in {car}. The coupling is closed, but that does not help: each axle gives both wheels the torque of the one spinning in the air. Then we switch EDL on: the brakes hold both wheels in the air, and the car pulls away. VW describes this very case for its 4Motion cars with a Haldex coupling. The brake control law here is illustrative.',
   'Задні гальма тримають авто, доки зчеплення замикається…': 'The rear brakes hold the car while the clutch engages…',
   'Зчеплення замикається…': 'The clutch is engaging…',
   'стоїть': 'stands still',
   'їде вгору': 'climbs',
   'сповзає назад': 'slides back',
   'Передня вісь на льоду': 'Front axle on ice',
-  'WRX STI на рівній дорозі, обидва передні колеса на льоду. Міжосьовий вільний: лише його планетарні шестерні {shares}, без блокування. Шестерні дають задній осі {k} від моменту передньої, а передня тримає лише те, що тримає лід. Авто їде, але повільно.':
+  'WRX STI на рівній дорозі, обидва передні колеса на льоду. Міжосьовий вільний: лише його планетарні шестерні {shares}, без блокування. Шестерні дають задній осі у {k} раза більший момент, ніж передній, а передня тягне лише з тією силою, яку тримає лід. Авто їде, але повільно.':
     'The WRX STI on a level road, both front wheels on ice. The center differential is open: only its planetary gears, {shares}, with no lock. The gears give the rear axle {k} times the front’s torque, and the front holds only what the ice holds. The car moves, but slowly.',
   'Прискорення {a} м/с²; за формулою ({front} · (1 + {k}) − {roll}) / {m} = {calc} м/с². Передні колеса тягнуть {front} Н, задні {rear} Н.':
     'Acceleration {a} m/s²; by the formula ({front} · (1 + {k}) − {roll}) / {m} = {calc} m/s². The front wheels pull {front} N, the rear ones {rear} N.',
   'Той самий лід на підйомі': 'The same ice on a hill',
-  'Сцена рахує для STI ухил, на якому лід спереду разом із часткою задньої осі вже не тягнуть авто вгору: {limit} %. Ставимо на 2 п. п. більше, {grade} %. З вільним міжосьовим авто не їде, хоча задні колеса стоять на сухому. Це межа самих шестерень. У справжнього STI поруч стоїть ще й механічний самоблок, але його силу не опубліковано, тож у моделі його немає: справжнє авто візьме крутіший ухил.':
-    'The scene works out the grade at which the ice at the front and the rear axle’s share no longer pull the STI up: {limit}%. We set 2 points more, {grade}%. With an open center differential the car does not climb, though its rear wheels stand on dry pavement. This is the limit of the gears alone. The real STI also has a mechanical limited slip beside them, but how strong it is is not published, so the model leaves it out: the real car climbs a steeper grade.',
+  'Сцена рахує для STI ухил, на якому тяги передньої осі на льоду разом із часткою задньої вже не вистачає, щоб їхати вгору: {limit} %. Ставимо на 2 відсоткові пункти більше, {grade} %. З вільним міжосьовим авто не їде, хоча задні колеса стоять на сухому. Це межа самих шестерень. У справжнього STI поруч стоїть ще й механічний самоблок, але його силу не опубліковано, тож у моделі його немає: справжнє авто візьме крутіший ухил.':
+    'The scene works out the grade at which the ice at the front and the rear axle’s share no longer pull the STI up: {limit}%. We set it 2 percentage points higher, {grade}%. With an open center differential the car does not climb, though its rear wheels stand on dry asphalt. This is the limit of the gears alone. The real STI also has a mechanical limited-slip differential beside them, but its strength is not published, so the model leaves it out: the real car climbs a steeper grade.',
   'Авто {state}: {kmh} км/год. Передні колеса буксують на {rpm} об/хв, задні тягнуть лише {rear} Н.':
     'The car {state}: {kmh} km/h. The front wheels spin at {rpm} rpm, the rear ones pull only {rear} N.',
   'блокування (верхній рівень DCCD)': 'lock (the DCCD’s top level)',
@@ -270,38 +270,38 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'муфта підключення': 'coupling',
   '{device}: {state}, {kmh} км/год, задній вал {nm} Н·м': '{device}: {state}, {kmh} km/h, rear shaft {nm} N·m',
   'муфта стиснулася до половини за {s} с після того, як передня вісь почала буксувати':
-    'the coupling reached half its clamp {s} s after the front axle began to spin',
+    'the coupling reached half its clamp force {s} s after the front axle began to spin',
   'Зараз: {device}.': 'Now: {device}.',
   'Блокування на тому самому підйомі': 'A lock on the same hill',
-  'Той самий ухил {grade} %. Заблокований міжосьовий з’єднує вали, і задня вісь тягне всім, що тримають її шини: межа {locked} %. Torsen 50:50 дає до {most} % одній осі (TBR {tbr}, як у перших Audi з Torsen, для порівняння): межа {torsen} %. Муфта Haldex-типу (для порівняння) спершу дає пробуксувати передній осі, а потім із затримкою стискається й підключає задню. Пристрої йдуть по черзі.':
-    'The same {grade}% grade. The locked center differential joins the shafts, and the rear axle pulls with all its tires hold: the limit is {locked}%. A 50:50 Torsen sends up to {most}% to one axle (TBR {tbr}, as in the first Audis with a Torsen, for comparison): the limit is {torsen}%. A Haldex-type coupling (for comparison) first lets the front axle spin, then clamps with a delay and brings in the rear. The devices take turns.',
-  'міжосьовий вільний': 'center open',
-  'міжосьовий заблокований': 'center locked',
+  'Той самий ухил {grade} %. Заблокований міжосьовий з’єднує вали, і задня вісь тягне всім, що тримають її шини: межа {locked} %. Torsen 50:50 віддає одній осі до {most} % моменту (TBR {tbr}, як у перших Audi з Torsen, для порівняння): межа {torsen} %. Муфта типу Haldex (для порівняння) спершу дає передній осі пробуксувати, а потім із затримкою стискається й підключає задню. Пристрої йдуть по черзі.':
+    'The same {grade}% grade. The locked center differential joins the shafts, and the rear axle pulls with all the force its tires can hold: the limit is {locked}%. A 50:50 Torsen sends up to {most}% to one axle (TBR {tbr}, as in the first Audis with a Torsen, for comparison): the limit is {torsen}%. A Haldex-type coupling (for comparison) first lets the front axle spin, then clamps with a delay and brings in the rear. The devices take turns.',
+  'міжосьовий вільний': 'center differential open',
+  'міжосьовий заблокований': 'center differential locked',
   '{device}: колеса на землі тягнуть {n} Н, {kmh} км/год': '{device}: the wheels on the ground pull {n} N, {kmh} km/h',
   'Діагональне вивішування': 'Diagonal lift',
   'Переднє ліве й заднє праве колеса в повітрі, мостові диференціали вільні, дорога рівна. Кожен мостовий віддає обом своїм колесам момент того, що в повітрі, тобто нуль. Блокування міжосьового не допомагає: обидва мости й далі дають TBR × 0 = 0. Заводські гвинтовий і Torsen STI без попереднього стиснення поводяться так само.':
-    'The front left and rear right wheels in the air, open axle differentials, a level road. Each axle differential gives both its wheels the torque of the one in the air, which is nothing. Locking the center does not help: both axles still give TBR × 0 = 0. The STI’s own helical and Torsen differentials, without preload, do the same.',
-  'Вільний міст дає обом колесам момент слабшого.': 'An open axle gives both its wheels the torque of the weaker one.',
+    'The front left and rear right wheels are in the air, the axle differentials are open, the road is level. Each axle differential gives both its wheels the torque of the one in the air, which is nothing. Locking the center differential does not help: both axles still give TBR × 0 = 0. The STI’s own helical and Torsen differentials, without preload, do the same.',
+  'Вільний міст дає обом колесам момент слабшого.': 'An open axle differential gives both its wheels the torque of the weaker one.',
   'Як працює сам диференціал': 'How the differential itself works',
-  'Диски стиснуто на {nm} Н·м.': 'The plates are clamped for {nm} N·m.',
-  'прямий діапазон': 'high range',
-  'знижений діапазон': 'low range',
+  'Диски стиснуто на {nm} Н·м.': 'The plates are clamped to hold {nm} N·m.',
+  'пряма передача': 'high range',
+  'знижена передача': 'low range',
   '{range}: {kmh} км/год': '{range}: {kmh} km/h',
   'Зараз: {range}.': 'Now: {range}.',
   'Знижена передача на підйомі': 'Low range on a hill',
-  'Land Cruiser 100 на ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу, яку дають шестерні: на повному газу на цих обертах {high} Н у прямому діапазоні й {lowN} Н у зниженому, у {k} раза більше, а швидкість у стільки ж разів менша. Стільки дорога не прийме: на цьому ухилі шини тримають разом {hill} Н, а на рівному сухому асфальті {dry} Н. Знижена потрібна, щоб їхати повільно й точно, а не заради зчеплення.':
-    'The Land Cruiser 100 on a {grade}% grade, front axle on ice, center locked. The engine holds {rpm} rpm in first. The transfer case’s low range of {low} (Toyota’s figure) multiplies the force the gears give: at full throttle at this speed {high} N in high range and {lowN} N in low, {k} times as much, and the speed as many times lower. The road cannot take that much: on this grade the tires hold {hill} N together, and on level dry pavement {dry} N. Low range is for going slowly and precisely, not for grip.',
+  'Land Cruiser 100 на ухилі {grade} %, передня вісь на льоду, міжосьовий заблокований. Двигун тримає {rpm} об/хв на першій передачі. Знижена передача роздавальної коробки {low} (дані Toyota) множить силу, яку дають шестерні: на повному газі за цих обертів {high} Н на прямій передачі й {lowN} Н на зниженій, у {k} раза більше, а швидкість у стільки ж разів менша. Стільки дорога не прийме: на цьому ухилі шини тримають разом {hill} Н, а на рівному сухому асфальті {dry} Н. Знижена потрібна, щоб їхати повільно й точно, а не заради зчеплення.':
+    'The Land Cruiser 100 on a {grade}% grade, front axle on ice, center differential locked. The engine holds {rpm} rpm in first. The transfer case’s low range of {low} (Toyota’s figure) multiplies the force the gears give: at full throttle at this rpm, {high} N in high range and {lowN} N in low, {k} times as much, while the road speed is lower by the same factor. The road cannot take that much: on this grade the tires hold {hill} N in total, and on level dry asphalt {dry} N. Low range is for going slowly and precisely, not for grip.',
   'Швидкість у {k} раза менша на тих самих обертах.': 'The speed is {k} times lower at the same engine speed.',
 
   // The scene 'One wheel on ice'
   'Одне колесо на льоду': 'One wheel on ice',
-  'Вільний міст дає обом колесам момент слабшого': 'An open axle gives both wheels the torque of the weaker one',
+  'Вільний міст дає обом колесам момент слабшого': 'An open axle differential gives both wheels the torque of the weaker one',
   'Гальмо проти буксування, EDL': 'Brake traction control, EDL',
   'З EDL': 'With EDL',
   'Без EDL': 'Without EDL',
   'це авто': 'this car',
   'Під {wheel}': 'Under {wheel}',
-  'Момент на півосях, Н·м': 'Halfshaft torque, N·m',
+  'Момент на піввісях, Н·м': 'Halfshaft torque, N·m',
   'дорога {road} + гальмо {brake}': 'road {road} + brake {brake}',
   'сам міст {rest} + завдяки гальму {gain}': 'axle alone {rest} + thanks to the brake {gain}',
   '{v} км/год, без EDL {p}': '{v} km/h, without EDL {p}',
@@ -315,33 +315,33 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Шлях, м': 'Distance, m',
   'Момент сухого колеса, Н·м': 'Torque of the dry wheel, N·m',
   'Керування': 'Control',
-  'гальмо тримає, Н·м': 'brake holds, N·m',
-  'гальмо гріється, кВт': 'brake heats, kW',
-  'Скільки з моменту сухого колеса дало гальмо, видно з самої півосі на льоду: її момент складається з опору льоду й опору гальма, а диференціал передає обидва однаково.': 'How much of the dry wheel’s torque came from the brake shows in the halfshaft on ice: its torque is the ice’s resistance plus the brake’s, and the differential passes both on alike.',
+  'гальмо тримає, Н·м': 'brake torque, N·m',
+  'гальмо гріється, кВт': 'brake heating, kW',
+  'Скільки з моменту сухого колеса дало гальмо, видно з самої піввісі на льоду: її момент складається з опору льоду й опору гальма, а диференціал передає обидва однаково.': 'The halfshaft on ice shows how much of the dry wheel’s torque came from the brake: its torque is the ice’s resistance plus the brake’s, and the differential passes both on alike.',
   'Пригальмовувати колесо, що буксує': 'Brake the wheel that spins',
   'Поріг спрацювання': 'Threshold',
-  'На скільки колесо має обігнати середнє своєї осі, щоб гальмо втрутилося. Менший поріг ловить раніше, більший лишає колесу крутитися.': 'How far a wheel must run ahead of its axle’s mean before the brake steps in. A lower threshold catches it sooner, a higher one lets it spin.',
-  'Принцип описала VW: колесо, що буксує, пригальмовують, і тягу через диференціал отримує друге. Закон керування й усі його числа тут наші оцінки, а чи має таку функцію саме {car}, ми не звіряли.': 'VW described the principle: the spinning wheel is braked, and the other one gets the pull through the differential. The control law and all its numbers here are our estimates, and we have not verified whether the {car} itself has this function.',
+  'На скільки колесо має обігнати середнє своєї осі, щоб гальмо втрутилося. Менший поріг ловить раніше, більший дає колесу покрутитися.': 'How much faster than its axle’s average a wheel must spin before the brake steps in. A lower threshold catches it sooner, a higher one lets it spin.',
+  'Принцип описала VW: колесо, що буксує, пригальмовують, і тягу через диференціал отримує друге. Закон керування й усі його числа тут — наші оцінки, а чи має таку функцію саме {car}, ми не звіряли.': 'VW described the principle: the spinning wheel is braked, and the drive goes to the other one through the differential. The control law and all its numbers here are our estimates, and we have not verified whether the {car} itself has this function.',
   '{n} рад/с': '{n} rad/s',
-  'звичайний {n}': 'usual {n}',
+  'звичайний {n}': 'default {n}',
   'Гальмо ловить колесо, що буксує': 'The brake catches the spinning wheel',
   'Водій ще тримає авто гальмами…': 'The driver still holds the car on the brakes…',
   'Водій тримає гальмо, і EDL чекає': 'The driver holds the brake, and EDL waits',
   'EDL гальмує {wheel}': 'EDL brakes {wheel}',
-  'Ведучі колеса крутяться однаково': 'The driven wheels turn alike',
+  'Ведучі колеса крутяться однаково': 'The driven wheels turn at the same speed',
   'Випередження менше за поріг: гальмо відпущене': 'The wheel is within the threshold: the brake is released',
   'Гальмо й диференціал': 'The brake and the differential',
   'випередження колеса, рад/с': 'wheel ahead of the mean, rad/s',
-  'Самоблок цього авто передає сухому в {k} раза більше: до {gain} Н·м.': 'This car’s limited slip passes {k} times that to the dry one: up to {gain} N·m.',
-  'Вільний диференціал передає сухому стільки само: до {gain} Н·м.': 'The open differential passes the same to the dry one: up to {gain} N·m.',
-  'Рівна дорога. Щойно колесо на льоду обжене середнє своєї осі на {th} рад/с, EDL гальмує його, тут не сильніше ніж {brake} Н·м.': 'A level road. Once the wheel on ice runs {th} rad/s ahead of its axle’s mean, EDL brakes it, here with no more than {brake} N·m.',
+  'Самоблок цього авто передає сухому колесу в {k} раза більше: до {gain} Н·м.': 'This car’s limited-slip differential passes {k} times that to the dry wheel: up to {gain} N·m.',
+  'Вільний диференціал передає сухому колесу стільки само: до {gain} Н·м.': 'The open differential passes the same torque to the dry wheel: up to {gain} N·m.',
+  'Рівна дорога. Щойно колесо на льоду почне крутитися на {th} рад/с швидше за середню швидкість своєї осі, EDL гальмує його, тут не сильніше ніж {brake} Н·м.': 'A level road. Once the wheel on ice runs {th} rad/s ahead of its axle’s mean, EDL brakes it, here with no more than {brake} N·m.',
   'Без гальма сюди не заїхати': 'No way up without the brake',
-  'З одним колесом на льоду це авто бере до {limit} % ухилу, а з EDL до {edl} %. Тут {grade} %: з гальмом авто їде вгору, без нього сповзає.': 'With one wheel on ice this car climbs up to {limit}%, and with EDL up to {edl}%. Here it is {grade}%: with the brake the car drives up, without it, it slides back.',
+  'З одним колесом на льоду це авто бере до {limit} % ухилу, а з EDL до {edl} %. Тут {grade} %: з гальмом авто їде вгору, без нього сповзає.': 'With one wheel on ice this car climbs up to {limit}%, and with EDL up to {edl}%. Here it is {grade}%: with the brake the car drives up; without it, it slides back.',
   'Вищий поріг: більше тепла': 'A higher threshold: more heat',
-  'Той самий підйом, але поріг {late} рад/с замість {th}. Після розгойдування колесо на льоду лишається саме на стільки попереду середнього, а авто їде {vLate} км/год замість {v}. Диск швидший, тож на кожен метр іде більше тепла.': 'The same grade, but a threshold of {late} rad/s instead of {th}. After some swinging the wheel on ice stays exactly that far ahead of the mean, and the car does {vLate} km/h instead of {v}. The disc turns faster, so every meter takes more heat.',
+  'Той самий підйом, але поріг {late} рад/с замість {th}. Коли коливання вщухають, колесо на льоду крутиться саме на стільки швидше за середню швидкість осі, а авто їде {vLate} км/год замість {v}. Диск крутиться швидше, тож на кожен метр іде більше тепла.': 'The same grade, but a threshold of {late} rad/s instead of {th}. After some oscillation the wheel on ice settles exactly that far ahead of the mean, and the car does {vLate} km/h instead of {v}. The rotor turns faster, so every meter takes more heat.',
   'Колеса зрівнялися, гальмо відпустило': 'The wheels have evened out, the brake has let go',
   'Гальмо {brake} Н·м дало сухому колесу {gain} Н·м': 'A brake of {brake} N·m gave the dry wheel {gain} N·m',
-  'Шлях угору: з EDL {x} м, без EDL {px} м': 'Way up: with EDL {x} m, without EDL {px} m',
+  'Шлях угору: з EDL {x} м, без EDL {px} м': 'Distance climbed: with EDL {x} m, without EDL {px} m',
   'Гальмо: {per} кДж на метр': 'Brake: {per} kJ per meter',
   '{v} км/год, {per} кДж на метр шляху': '{v} km/h, {per} kJ per meter',
 
@@ -353,51 +353,51 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'із заблокованим міжосьовим': 'with a locked center',
   'з повним приводом': 'with all-wheel drive',
   '{who} перекидається': '{who} it tips over',
-  '{who} авто розвертає': '{who} the car spins round',
-  '{who} за час заїзду не доходить': '{who} not within the run',
-  '{who} доходить, а свій за час заїзду ні': '{who} it gets there, its own drive not within the run',
+  '{who} авто розвертає': '{who} the car spins out',
+  '{who} за час заїзду не доходить': '{who} it does not get there within the run',
+  '{who} доходить, а з власним приводом за час заїзду — ні': '{who} it gets there, but with its own drive it does not within the run',
   '{who} так само': '{who} the same',
   '{who} на {s} с довше': '{who} {s} s longer',
   '{who} на {s} с швидше': '{who} {s} s quicker',
-  'На такій дорозі потужності вистачає, щоб зривати шини свого приводу до найвищої швидкості авто: повний веде весь час.':
-    'On such a road the car has the power to spin the tires of its own drive all the way to its top speed: all-wheel drive leads throughout.',
+  'На такій дорозі потужності вистачає, щоб із власним приводом ведучі колеса буксували аж до найвищої швидкості авто: повний привід попереду весь час.':
+    'On such a road the car has enough power to spin its tires with its own drive all the way to top speed: all-wheel drive leads throughout.',
   'Це авто вже повнопривідне: від {own} км/год його тягу обмежує потужність, а не шини, і заблокований міжосьовий нічого не додає.':
-    'This car already drives all its wheels: from {own} km/h power limits it, not the tires, and a locked center adds nothing.',
-  'Повний веде, доки тягу обмежують шини. Сам він упирається в потужність від {awd} км/год, а свій привід — від {own} км/год. Там перевага закінчується: далі обидва прискорюються однаково, лише вже набраний відрив лишається.':
-    'All-wheel drive leads for as long as the tires limit the thrust. It runs into the power itself from {awd} km/h, the car’s own drive from {own} km/h. There the lead ends: past it both accelerate alike, and only the gap already gained remains.',
+    'This car already drives all its wheels: from {own} km/h up its thrust is limited by power, not by the tires, and a locked center adds nothing.',
+  'Повний привід попереду, доки тягу обмежують шини. Сам він упирається в потужність від {awd} км/год, а власний привід — від {own} км/год. Там перевага закінчується: далі обидва прискорюються однаково, і лишається тільки вже набраний відрив.':
+    'All-wheel drive leads for as long as the tires limit the thrust. It becomes power-limited at {awd} km/h, the car’s own drive at {own} km/h. There the advantage ends: beyond that both accelerate alike, and only the gap already gained remains.',
   'Розгін переносить вагу назад: за секунду після старту на передній осі {n} % ваги, а в спокої {rest} %.':
     'Accelerating moves weight to the rear: a second after the start the front axle carries {n}% of it, at rest {rest}%.',
   'Рахую заїзд повної моделі…': 'Working out the full model’s run…',
   'Старт на сухому': 'Launch on a dry road',
-  'Розгін до сотні проти свого приводу: {gaps}.': 'To 100 km/h against its own drive: {gaps}.',
+  'Розгін до сотні проти власного приводу: {gaps}.': 'To 100 km/h against its own drive: {gaps}.',
   'Той самий старт на снігу': 'The same launch on snow',
-  'Шини тримають до {own} g зі своїм приводом і {awd} g із заблокованим міжосьовим.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with the center locked.',
-  'Шини тримають до {own} g зі своїм приводом і {awd} g з повним.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with all-wheel drive.',
-  'До якої швидкості веде повний': 'Up to what speed all-wheel drive leads',
+  'Шини тримають до {own} g із власним приводом і {awd} g із заблокованим міжосьовим.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with the center locked.',
+  'Шини тримають до {own} g із власним приводом і {awd} g з повним.': 'The tires hold up to {own} g with the car’s own drive and {awd} g with all-wheel drive.',
+  'До якої швидкості повний привід попереду': 'Up to what speed all-wheel drive leads',
   'Той самий GT4, якби тягнули інші колеса': 'The same GT4 with other wheels driven',
-  'Модель: Porsche такого GT4 не робила. Маса, двигун і PDK ті самі, розгін до сотні проти заднього: {gaps}. Справжній повний був би важчий і виграв би менше.':
-    'A model: Porsche never made such a GT4. The mass, engine and PDK are the same, to 100 km/h against rear-wheel drive: {gaps}. A real all-wheel one would be heavier and gain less.',
+  'Модель: Porsche такого GT4 не робила. Маса, двигун і PDK ті самі, розгін до сотні проти заднього приводу: {gaps}. Справжнє авто з повним приводом було б важчим і виграло б менше.':
+    'A model: Porsche never made such a GT4. The mass, engine and PDK are the same; to 100 km/h against rear-wheel drive: {gaps}. A real all-wheel-drive one would be heavier and gain less.',
   'Без звуку: сповільнений запис мав би чужий тон.': 'No sound: a slowed recording would have the wrong pitch.',
   'Перші 100 м': 'The first 100 m',
-  'Прискорення, тонкі лінії — межа': 'Acceleration, thin lines are the limit',
-  'Прискорення кожного приводу в заїзді залежно від швидкості, тонкими лініями межа шин і потужності':
+  'Прискорення, тонкі лінії — межа': 'Acceleration; the thin lines are the limit',
+  'Прискорення кожного приводу в заїзді залежно від швидкості, тонкими лініями — межа шин і потужності':
     'Acceleration of each drive in the run against speed, with thin lines for the limit of tires and power',
   '100 м': '100 m',
   'Пристрій між ведучими колесами тут нічого не міняє: на прямій обидва колеса осі навантажені однаково.':
     'The device between the driven wheels changes nothing here: on a straight both wheels of an axle carry the same load.',
-  'Заїзд не порахувався': 'The run could not be worked out',
-  'Змініть дорогу або авто, і розрахунок почнеться знову.': 'Change the road or the car, and the calculation starts again.',
+  'Заїзд порахувати не вдалося': 'The run could not be worked out',
+  'Зміни дорогу або авто, і розрахунок почнеться знову.': 'Change the road or the car, and the calculation starts again.',
   'Рахую заїзд: {n} з {of}': 'Working out the run: {n} of {of}',
   'Повна модель: коробка, зчеплення, підвіска, ковзання шин.': 'The full model: transmission, clutch, suspension, tire slip.',
-  'Ваше авто на 100 м': 'Your car is at 100 m',
-  'Тягу тримають шини': 'The tires limit the thrust',
-  'Тягу дає двигун: шини мають запас': 'The engine limits the thrust: the tires have grip to spare',
+  'Твоє авто на 100 м': 'Your car is at 100 m',
+  'Тягу обмежують шини': 'The tires limit the thrust',
+  'Тягу обмежує двигун: шини мають запас': 'The engine limits the thrust: the tires have grip to spare',
   '{d} м': '{d} m',
-  '{drive}, свій': '{drive}, its own',
-  'Час свого приводу той самий, що в розділі коробок.': 'The time of the car’s own drive is the one of the transmissions section.',
-  'Час свого приводу дає повний заїзд моделі з коробкою.': 'The time of the car’s own drive comes from the model’s full run with the transmission.',
+  '{drive}, власний': '{drive}, its own',
+  'Час власного приводу той самий, що в розділі коробок.': 'The time with the car’s own drive is the same as in the transmissions section.',
+  'Час власного приводу дає повний заїзд моделі з коробкою.': 'The time with the car’s own drive comes from the model’s full run with the transmission.',
   'Інші приводи — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. Повний тут із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням.':
-    'The other drives are a model: the same car with another drive, without the weight of the extra axle and shafts. All-wheel here has a locked center: on a straight the split follows the load by itself.',
+    'The other drives are a model: the same car with another drive, without the weight of the extra axle and shafts. All-wheel drive here has a locked center: in a straight line the split follows the load by itself.',
   '{n} % ваги, у спокої {rest} %': '{n}% of the weight, at rest {rest}%',
   'Кузов стоїть рівно.': 'The body sits level.',
   'Ніс піднявся на {n}°, хвіст присів.': 'The nose has risen by {n}°, the tail has squatted.',
@@ -414,35 +414,35 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Через проміжний вал': 'With an intermediate shaft',
   'Без нього': 'Without it',
   'Сила на рейці, Н: мінус — праворуч': 'Rack force, N: minus is to the right',
-  'Мить старту': 'Moment of the launch',
-  'Закручена на, °': 'Wound up by, °',
+  'Мить старту': 'Point in the launch',
+  'Кут закручування, °': 'Wound up by, °',
   'Нахил у шарнірі, °': 'Joint angle, °',
-  'Повертає шарнір, Н·м': 'Joint steers with, N·m',
-  'Повертає тяга, Н·м': 'Pull steers with, N·m',
+  'Повертає шарнір, Н·м': 'Steering by the joint, N·m',
+  'Повертає тяга, Н·м': 'Steering by the pull, N·m',
   'Сила на рейці': 'Rack force',
   'зараз': 'now',
   'найбільша за старт': 'largest in the launch',
-  'мить піку': 'moment of the peak',
-  'з неї від різниці тяги': 'of it from uneven pull',
-  'з неї від шарнірів': 'of it from the joints',
+  'мить піку': 'time of the peak',
+  'з неї від різниці тяги': 'of which from uneven pull',
+  'з неї від шарнірів': 'of which from the joints',
   'Що повертає колеса': 'What steers the wheels',
   'Ліве': 'Left',
   'Праве': 'Right',
   'Плюс повертає колесо ліворуч, мінус праворуч. Однакові моменти двох боків гасять одне одного на рейці.':
     'Plus steers a wheel to the left, minus to the right. Equal moments of the two sides cancel at the rack.',
-  'піввісі закручуються врізнобіч, об/хв': 'halfshafts wind up apart, rpm',
+  'різниця швидкостей закручування піввісей, об/хв': 'difference in halfshaft wind-up speed, rpm',
   'більший момент проти меншого': 'larger torque over the smaller',
-  'момент росте найдужче': 'torque rises the hardest',
+  'момент росте найдужче': 'torque rises fastest',
   'Стрілки на рейці': 'Arrows on the rack',
   'штовхає ліве колесо': 'the left wheel pushes',
   'штовхає праве колесо': 'the right wheel pushes',
   'лишається водієві: сума двох': 'left for the driver: the sum of the two',
   'рейка, тяги й осі повороту коліс': 'the rack, the tie rods and the kingpin axes',
-  '1 кН = 400 мм, удесятеро більше за сили шин': '1 kN = 400 mm, ten times the scale of the tire forces',
-  'Руки тримають кермо нерухомо, підсилювач не допомагає. Старт записано з однаковими піввісями, тож стрілки тяги біля шин у лівого й правого колеса рівні: інший поділ моменту рахуємо поверх запису. Запис кінчається перед тим, як замкнеться зчеплення: далі привід коротко хитається, і цього тут не показано.':
-    'The hands hold the wheel still, and the power steering does not help. The launch was recorded with equal halfshafts, so the pull arrows at the left and right tires are equal: the other split of torque is worked out on top of the record. The record ends before the clutch locks: after that the driveline shudders for a moment, which is not shown here.',
-  'Рівняння взято зі статті інженерів Honda 2019 року. Момент шарніра в ній пропорційний синусу кута, а ідеальний шарнір рівних швидкостей дає вдвічі менше, тож частка шарнірів тут радше завищена. Розміри піввісей, проміжний вал і відношення моментів самоблока — оцінки. На скількох обертах за хвилину самоблок береться на повну ({n}), прочитано з графіка тієї статті, а він про інше авто.':
-    'The equations come from a 2019 paper by Honda engineers. There the joint’s moment goes with the sine of the angle, while an ideal constant-velocity joint gives half as much, so the joints’ share here is rather too large. The halfshafts’ sizes, the intermediate shaft and the differential’s torque bias ratio are estimates. The speed at which the differential bites in full ({n} rpm) is read off a chart of that paper, which is about another car.',
+  '1 кН = 400 мм, масштаб удесятеро більший, ніж у сил шин': '1 kN = 400 mm, ten times the scale of the tire forces',
+  'Руки тримають кермо нерухомо, підсилювач не допомагає. Старт записано з однаковими піввісями, тож стрілки тяги біля шин у лівого й правого колеса рівні: інший поділ моменту рахуємо поверх запису. Запис закінчується перед тим, як замкнеться зчеплення: після цього трансмісія на мить здригається, і цього тут не показано.':
+    'The hands hold the wheel still, and the power steering does not help. The launch was recorded with equal halfshafts, so the pull arrows at the left and right tires are equal: a different torque split is worked out on top of the recording. The recording ends before the clutch locks: after that the driveline shudders briefly, which is not shown here.',
+  'Рівняння взято зі статті інженерів Honda 2019 року. Момент шарніра в ній пропорційний синусу кута, а ідеальний шарнір рівних кутових швидкостей дає вдвічі менше, тож частка шарнірів тут радше завищена. Розміри піввісей, проміжний вал і відношення моментів самоблока — оцінки. Різницю обертів, за якої самоблок спрацьовує на повну ({n} об/хв), взято з графіка тієї статті, а він про інше авто.':
+    'The equations come from a 2019 paper by Honda engineers. In it the joint’s moment is proportional to the sine of the angle, while an ideal constant-velocity joint gives half as much, so the joints’ share here is, if anything, overstated. The halfshafts’ sizes, the intermediate shaft and the differential’s torque bias ratio are estimates. The speed at which the differential is fully engaged ({n} rpm) is read off a chart of that paper, which is about another car.',
   'пік {n} Н, {s} с': 'peak {n} N, {s} s',
   'із заводу': 'stock',
   'від тяги': 'from pull',
@@ -454,18 +454,18 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Кермо майже не тягне': 'The steering hardly pulls',
   'Кермо тягне {way}: до {n} Н': 'The steering pulls {way}: up to {n} N',
   'Старт порахувати не вдалося': 'The launch could not be worked out',
-  'Рахуємо старт…': 'Working out the launch…',
+  'Рахую старт…': 'Working out the launch…',
   'Зчеплення ковзає': 'The clutch slips',
-  'Пауза на піку': 'Held at the peak',
+  'Пауза на піку': 'Paused at the peak',
   'Момент сталий': 'Steady torque',
   'Старт зупинено': 'The launch is paused',
   '{n} мм': '{n} mm',
-  'права {n} мм. Коротша стоїть під більшим кутом до колеса й туго закручується':
+  'права {n} мм. Коротша стоїть під більшим кутом до колеса, і закрутити її важче':
     'the right one is {n} mm. A shorter shaft stands at a larger angle to the wheel and is stiffer',
   'жорсткість {left} Н·м на градус, правого боку {right}. Однакова буде за {even} мм': 'stiffness {left} N·m per degree, the right side’s {right}. Equal at {even} mm',
   'оцінка: Honda свого числа не публікує, лише пише, що зменшила його на 19 мм проти звичайного Civic':
     'an estimate: Honda does not publish its figure, only that it is 19 mm smaller than on the regular Civic',
-  'із заводу {n} мм. На цьому плечі тяга повертає колесо': '{n} mm stock. The pull steers the wheel on this arm',
+  'із заводу {n} мм. На цьому плечі тяга повертає колесо': '{n} mm stock. This is the lever arm through which the pull steers the wheel',
   'Від диференціала йде вал {between} мм, за ним піввісь {right} мм: така сама, як ліва із заводу.':
     'A {between} mm shaft leaves the differential, then a {right} mm halfshaft: the same as the stock left one.',
   'Одна піввісь {right} мм через пів авто. Вона м’якша за ліву ({left} мм) і закручується швидше.':
@@ -473,48 +473,48 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Одна піввісь {right} мм через пів авто. Навіть вона жорсткіша за тонку ліву ({left} мм), і швидше закручується ліва.':
     'One {right} mm halfshaft across half the car. Even so it is stiffer than the thin left one ({left} mm), and the left one winds up faster.',
   'Два боки майже однакові й гасять один одного.': 'The two sides are nearly the same and cancel each other.',
-  'Заблокований диференціал не дає бокам крутитися врізнобіч, тож момент ділиться за жорсткістю піввісей: більше бере жорсткіша, {side}, і не лише поки момент росте.':
-    'A locked differential does not let the sides turn apart, so the torque splits by the stiffness of the halfshafts: the stiffer one, the {side}, takes more, and not only while the torque rises.',
-  'Поки момент росте, м’якша піввісь закручується швидше, і через самоблок більше моменту бере жорсткіша, {side}. Рівні піввісі зменшують цю різницю тяги, а коротше плече на осі колеса зменшує її важіль.':
+  'Заблокований диференціал не дає бокам крутитися з різною швидкістю, тож момент ділиться за жорсткістю піввісей: більше бере жорсткіша, {side}, і не лише поки момент росте.':
+    'A locked differential does not let the two sides turn at different speeds, so the torque splits by the stiffness of the halfshafts: the stiffer one, the {side}, takes more, and not only while the torque rises.',
+  'Поки момент росте, м’якша піввісь закручується швидше, і через самоблок більше моменту бере жорсткіша, {side}. Однакові піввісі зменшують цю різницю тяги, а коротше плече на осі колеса зменшує її важіль.':
     'While the torque rises, the softer halfshaft winds up faster, and the limited-slip differential gives more to the stiffer one, the {side}. Equal halfshafts make this difference in pull smaller, and a shorter spindle offset gives it less leverage.',
-  'Момент дійшов верху й трохи спадає: м’якша піввісь, {side}, розкручується швидше, і через самоблок на мить бере більше моменту. Поки момент ріс, більше брала жорсткіша, і тяга повертала колеса в інший бік.':
-    'The torque has reached its top and falls back a little: the softer halfshaft, the {side}, unwinds faster, and through the limited-slip differential it takes more torque for a moment. While the torque was rising, the stiffer one took more, and the pull steered the wheels the other way.',
-  'Найдужче колеса тут повертають шарніри, бо піввісі стоять під різними кутами. Рівні піввісі це прибирають.':
-    'Here the joints steer the wheels the hardest, because the halfshafts stand at different angles. Equal halfshafts remove this.',
+  'Момент досяг піку й трохи спадає: м’якша піввісь, {side}, розкручується швидше, і через самоблок на мить бере більше моменту. Поки момент ріс, більше брала жорсткіша, і тяга повертала колеса в інший бік.':
+    'The torque has peaked and is falling back a little: the softer halfshaft, the {side}, unwinds faster, and through the limited-slip differential it takes more torque for a moment. While the torque was rising, the stiffer one took more, and the pull steered the wheels the other way.',
+  'Найдужче колеса тут повертають шарніри, бо піввісі стоять під різними кутами. Однакові піввісі це прибирають.':
+    'Here it is the joints that steer the wheels the most, because the halfshafts stand at different angles. Equal halfshafts remove this.',
   'на рейці майже нічого': 'hardly anything on the rack',
   '{n} Н {way}': '{n} N {way}',
   '0 Н': '0 N',
   '{n} із {full}': '{n} of {full}',
   'у {n} раза': '{n} times',
-  'на {s} с': 'at {s} s',
+  'через {s} с': 'at {s} s',
 
   // The scene 'Wheel on a ramp' (ramp-scene.ts, ramp-words.ts)
   'Колесо на рампі': 'Wheel on a ramp',
   'Несе колесо, кН': 'Load on each wheel, kN',
-  'Риска: у спокої на рівному.': 'The mark: at rest on the level.',
+  'Риска: у спокої на рівному.': 'The mark: at rest on level ground.',
   'Рампа проти приводу': 'The ramp against the drive',
   'рампа штовхає назад, Н': 'the ramp pushes back, N',
   'привід дає вперед, Н': 'the drive pushes forward, N',
   'кузов нахилився вбік': 'the body leans sideways',
   'Хід підвіски: RTI': 'Suspension travel: RTI',
-  'Стільки тисячних колісної бази переднє колесо проїжджає вгору по рампі 20°, доки якесь колесо не відірветься. Білі риски на рампі — кожна сотня. Число дає модель підвіски.':
-    'That many thousandths of the wheelbase is how far a front wheel drives up a 20° ramp before some wheel lifts. The white lines on the ramp mark every hundred. The figure comes from the suspension model.',
-  'Моменти інерції оцінено з маси, бази й колії за середніми відношеннями авто, які виміряла NHTSA. Де саме стоїть двигун, ця оцінка не знає, тож тут не видно, що важке посередині легше повернути.':
-    'The moments of inertia are estimated from the mass, the wheelbase and the track by the average ratios of cars NHTSA measured. Where the engine sits is unknown to that estimate, so it does not show here that weight in the middle is easier to turn.',
-  'Своєї підвіски цього авто на сайті ще немає, тут типова.': 'The site does not have this car’s own suspension yet, so a typical one stands in.',
-  'Водій відпускає зчеплення, щойно колесо зірвалося, і тримає двигун трохи вище холостих. Коли авто починає сповзати, передні гальма втримують його, доки привід не потягне сам. Диференціали осей в усіх кроках вільні: порівнюємо те, що стоїть між осями.':
-    'The driver releases the clutch as soon as a wheel lets go and keeps the engine a little above idle. When the car begins to roll back, the front brakes hold it until the drive can pull by itself. The axle differentials are open in every step: what we compare is the device between the axles.',
-  'Кузов у моделі нахиляється на малі кути, тож на найвищій точці рампи навантаження коліс неточні на кілька відсотків.':
+  'Стільки тисячних колісної бази переднє колесо проїжджає вгору по рампі з нахилом 20°, доки якесь колесо не відірветься. Білі риски на рампі позначають кожну сотню. Число дає модель підвіски.':
+    'How far a front wheel drives up a 20° ramp before one of the wheels lifts, in thousandths of the wheelbase. The white lines on the ramp mark every hundred. The figure comes from the suspension model.',
+  'Моменти інерції оцінено з маси, бази й колії за середніми відношеннями авто, які виміряла NHTSA. Місця двигуна така оцінка не враховує, тож тут не видно, що авто з важким вузлом посередині легше повернути.':
+    'The moments of inertia are estimated from the mass, the wheelbase and the track by the average ratios for cars NHTSA measured. This estimate does not take the engine’s position into account, so it does not show here that a car with its weight in the middle is easier to turn.',
+  'Підвіски саме цього авто на сайті ще немає, тут стоїть типова.': 'The site does not have this car’s own suspension yet, so a typical one stands in.',
+  'Водій відпускає зчеплення, щойно колесо зірвалося, і тримає двигун трохи вище холостих обертів. Коли авто починає сповзати, передні гальма втримують його, доки привід не потягне сам. Диференціали осей в усіх кроках вільні: порівнюємо те, що стоїть між осями.':
+    'The driver releases the clutch as soon as a wheel breaks loose and keeps the engine a little above idle. When the car begins to roll back, the front brakes hold it until the drive can pull by itself. The axle differentials are open in every step: what we compare is the device between the axles.',
+  'Модель розраховано на малі кути нахилу кузова, тож у найвищій точці рампи навантаження на колеса неточні на кілька відсотків.':
     'The model assumes that the body leans by small angles, so high on the ramp the wheel loads are off by a few percent.',
   'Одне колесо в повітрі на одній осі': 'One wheel in the air on a single axle',
-  'Рахую заїзд на рампу': 'Computing the run up the ramp',
-  'Відкрийте сцену ще раз, і розрахунок почнеться знову.': 'Open the scene again, and the computation will start over.',
-  'Ручне: {nm} Н·м на колесо': 'Handbrake: {nm} N·m per wheel',
+  'Рахую заїзд на рампу': 'Working out the run up the ramp',
+  'Відкрий сцену ще раз, і розрахунок почнеться знову.': 'Reopen the scene, and the calculation starts again.',
+  'Ручне гальмо: {nm} Н·м на колесо': 'Parking brake: {nm} N·m per wheel',
   'Передні гальма не дають сповзти': 'The front brakes stop it from rolling back',
   'Якби міжосьовий був вільний': 'If it had an open center differential',
   'Вільний міжосьовий': 'Open center differential',
-  'Своїх шестерень між осями це авто не має: тут вони стоять замість муфти.': 'This car has no gears of its own between the axles: here they stand in place of the coupling.',
-  'Своїх шестерень між осями це авто не має: тут вони стоять замість зубчастої муфти.': 'This car has no gears of its own between the axles: here they stand in place of the dog clutch.',
+  'Своїх шестерень між осями це авто не має: тут вони стоять замість муфти.': 'This car has no gears of its own between the axles: here they take the place of the coupling.',
+  'Своїх шестерень між осями це авто не має: тут вони стоять замість кулачкової муфти.': 'This car has no gears of its own between the axles: here they sit in place of the dog clutch.',
   'Заднє ліве колесо майже висить, і дорога його ледь тримає. Вільні шестерні дають кожному з решти коліс не більше, ніж взяло воно: колесо крутиться, авто стоїть.':
     'The rear left wheel all but hangs, and the road barely holds it. Open gears give each of the other wheels no more than this one takes: the wheel spins and the car stands still.',
   'Диференціали осей тут теж вільні, хоч у самого авто вони самоблокувальні.': 'The axle differentials are open here too, although the car itself has limited-slip ones.',
@@ -522,27 +522,27 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Torsen дає одній осі до {k} разів більше, ніж бере інша. Він допомагає, доки колесо хоч трохи тисне на дорогу. Коли воно в повітрі, задня вісь не бере нічого, а {k} × 0 = 0: авто знову стоїть.':
     'A Torsen gives one axle up to {k} times what the other one takes. It helps as long as the wheel presses on the road at least a little. Once it is in the air, the rear axle takes nothing, and {k} × 0 = 0: the car stands still again.',
   'Torsen і легке гальмо': 'Torsen and a light brake',
-  'Той самий Torsen. Коли авто стало, водій потроху підтягує ручне. Тепер задня вісь має на що спертися, Torsen дає передній до {k} разів більше, і авто рушає.':
-    'The same Torsen. Once the car has stopped, the driver gradually pulls the handbrake. Now the rear axle has something to push against, the Torsen gives the front one up to {k} times more, and the car moves off.',
-  'Своя муфта, стиснута': 'Its own coupling, clamped',
-  'Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
-    'The coupling clamps its plates, and both shafts turn together. The wheel in the air can no longer run away alone, and the front axle, with both wheels on the road, does the pulling.',
+  'Той самий Torsen. Коли авто стало, водій потроху підтягує ручне гальмо. Тепер задня вісь має на що спертися, Torsen дає передній до {k} разів більше, і авто рушає.':
+    'The same Torsen. Once the car has stopped, the driver gradually applies the parking brake. Now the rear axle has something to push against, the Torsen gives the front one up to {k} times as much, and the car moves off.',
+  'Власна муфта, стиснута': 'Its own coupling, clamped',
+  'Муфта стискає диски, і обидва вали крутяться разом. Колесо в повітрі вже не може розкрутитися окремо від решти, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'The coupling clamps its plates, and both shafts turn together. The wheel in the air can no longer spin up on its own, and the front axle, with both wheels on the road, does the pulling.',
   'Заблокований міжосьовий': 'Locked center differential',
-  'Обидва вали з’єднано жорстко. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
-    'The two shafts are joined rigidly. The wheel in the air can no longer run away alone, and the front axle, with both wheels on the road, does the pulling.',
+  'Обидва вали з’єднано жорстко. Колесо в повітрі вже не може розкрутитися окремо від решти, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'The two shafts are joined rigidly. The wheel in the air can no longer spin up on its own, and the front axle, with both wheels on the road, does the pulling.',
   'Увімкнений задній міст': 'The rear axle, engaged',
-  'Зубчаста муфта з’єднує обидва вали жорстко. Колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
-    'The dog clutch joins the two shafts rigidly. The wheel in the air can no longer run away alone, and the front axle, with both wheels on the road, does the pulling.',
-  'рампа штовхає назад з силою {slope} кН, привід дає {pull} кН': 'the ramp pushes back with {slope} kN, the drive gives {pull} kN',
+  'Кулачкова муфта з’єднує обидва вали жорстко. Колесо в повітрі вже не може розкрутитися окремо від решти, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'The dog clutch joins the two shafts rigidly. The wheel in the air can no longer spin up on its own, and the front axle, with both wheels on the road, does the pulling.',
+  'рампа штовхає назад із силою {slope} кН, привід дає {pull} кН': 'the ramp pushes back with {slope} kN, the drive gives {pull} kN',
   'Рівна дорога: заднє ліве несе {n} кН.': 'Level road: the rear left carries {n} kN.',
-  'Рампа піднімає переднє ліве. Заднє ліве несе вже {n} кН з {rest}.': 'The ramp lifts the front left. The rear left now carries {n} kN of its {rest}.',
+  'Рампа піднімає переднє ліве. Заднє ліве несе тепер лише {n} кН із {rest}.': 'The ramp lifts the front left. The rear left now carries {n} kN of its {rest}.',
   'Гальмо тримає колесо, що крутиться, і авто рушає: {push}.': 'The brake holds the spinning wheel back, and the car moves off: {push}.',
-  'Заднє ліве зірвалося в буксування: {push}.': 'The rear left has broken into a spin: {push}.',
+  'Заднє ліве зірвалося в буксування: {push}.': 'The rear left has broken loose and spins: {push}.',
   'Праве переднє несе лише {n} кН і прослизає разом із заднім лівим, та авто повзе далі: {push}.':
     'The front right carries only {n} kN and slips together with the rear left, yet the car crawls on: {push}.',
   'Колесо крутиться, авто стоїть: {push}.': 'The wheel spins, the car stands still: {push}.',
   'Заднє ліве в повітрі, а авто їде далі: {push}.': 'The rear left is in the air, and the car drives on: {push}.',
-  'Рушило: вистачило {nm} Н·м ручного на кожному задньому колесі.': 'It moves: {nm} N·m of handbrake on each rear wheel was enough.',
+  'Рушило: вистачило {nm} Н·м ручного гальма на кожному задньому колесі.': 'It moves: {nm} N·m of parking brake on each rear wheel was enough.',
   'Їде далі: заднє ліве відірвалося, а авто не спинилося.': 'It drives on: the rear left has lifted, and the car has not stopped.',
   'Стоїть. Далі це авто з таким приводом не заїде.': 'It stands still. With this drive the car gets no further.',
   'Стоїть, лише на {cm} см далі, ніж із вільним міжосьовим.': 'It stands still, only {cm} cm further than with an open center differential.',
@@ -552,85 +552,85 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Тісний поворот': 'Tight turn',
   'Накочений гравій': 'Packed gravel',
   'Закручування валів, Н·м': 'Wind-up of the shafts, N·m',
-  'Мить повороту': 'Moment of the turn',
+  'Мить повороту': 'Point in the turn',
   'Вал до осі, об/хв': 'Shaft to the axle, rpm',
   'Момент у валу, Н·м': 'Torque in the shaft, N·m',
-  'Сила шин уздовж, Н': 'Tire force lengthwise, N',
+  'Поздовжня сила шин, Н': 'Longitudinal tire force, N',
   'Ковзання, %': 'Slip, %',
-  'Довший шлях': 'The longer way',
+  'Довший шлях': 'The longer path',
   'радіус задньої осі, м': 'radius of the rear axle, m',
-  'передня вісь має йти швидше на, %': 'the front axle has to go faster by, %',
-  'її вал швидший на, %': 'its shaft is faster by, %',
-  'Перше число з формули √(1 + (L/R)²), де L — база, а R — радіус задньої осі. Друге рахує модель.':
+  'наскільки швидше має йти передня вісь, %': 'the front axle has to go faster by, %',
+  'наскільки швидше крутиться її вал, %': 'its shaft is faster by, %',
+  'Перший відсоток — з формули √(1 + (L/R)²), де L — база, а R — радіус задньої осі. Другий рахує модель.':
     'The first figure is from the formula √(1 + (L/R)²), where L is the wheelbase and R the radius of the rear axle. The second is the model’s.',
   'Осі одна проти одної': 'Axle against axle',
   'Мінус гальмує авто, плюс штовхає.': 'Minus brakes the car, plus pushes it.',
   'Закручування': 'Wind-up',
   'момент, Н·м': 'torque, N·m',
-  'найбільше, що пустять шини, Н·м': 'the most the tires let through, N·m',
-  'вали закручено на, °': 'the shafts are twisted by, °',
-  'у них сидить, Дж': 'stored in them, J',
+  'найбільше, що дозволять шини, Н·м': 'the most the tires let through, N·m',
+  'кут закручування валів, °': 'the shafts are twisted by, °',
+  'накопичена в них енергія, Дж': 'stored in them, J',
   'Чого це коштує': 'What it costs',
   'момент двигуна, щоб тримати хід, Н·м': 'engine torque to keep moving, N·m',
   'на нейтралі прокотиться, м': 'rolls in neutral, m',
-  'Що модель не знає': 'What the model does not know',
+  'Чого модель не знає': 'What the model does not know',
   'нейтраль': 'neutral',
   'межа шин': 'tire limit',
   'у валах': 'in the shafts',
-  'нарізно': 'apart',
+  'нарізно': 'independent',
   'зв’язані': 'tied',
-  'Закручування валів під газом {nm} Н·м, шини пустять не більше {cap} Н·м':
+  'Закручування валів під газом {nm} Н·м, шини дозволять не більше {cap} Н·м':
     'Wind-up of the shafts under throttle {nm} N·m; the tires let no more than {cap} N·m through',
   'Поворот порахувати не вдалося': 'The turn could not be worked out',
-  'Рахуємо поворот…': 'Working out the turn…',
-  'Рушає на першій передачі': 'Setting off in first gear',
-  'Тримає {v} км/год по колу': 'Holding {v} km/h round the circle',
+  'Рахую поворот…': 'Working out the turn…',
+  'Рушає на першій передачі': 'Pulling away in first gear',
+  'Тримає {v} км/год по колу': 'Holding {v} km/h around the circle',
   'Стоїть, а вали лишилися закручені': 'Standing, and the shafts are still wound up',
   'Зупинилося само': 'It has rolled to a stop',
   'На нейтралі: осі гальмують одна одну': 'In neutral: the axles brake each other',
   'На нейтралі: котиться': 'In neutral: rolling',
-  'Шини тримають найдужче.': 'The tires grip the hardest.',
-  'Зчеплення {n} % від сухого асфальту{estimate}.': 'Grip is {n}% of dry pavement’s{estimate}.',
-  ', оцінка': ', an estimate',
-  'Кермо вивернуто до упору: радіус пораховано з 5 м по зовнішньому передньому колесу. Обидва передні колеса моделі повертають на один кут, а не кожне на свій.':
-    'The steering is at full lock: the radius is worked out from 5 m at the outer front wheel. Both front wheels of the model steer by one angle, not each by its own.',
-  'Обидва передні колеса моделі повертають на один кут, а не кожне на свій.': 'Both front wheels of the model steer by one angle, not each by its own.',
-  'Шини для всіх авто сайту одні, лише підігнані під навантаження, розміри валів — оцінка. Сипке під колесом не зсувається: гравій і сніг тут лише тримають слабше.':
-    'All cars of the site share one tire, only fitted to the load, and the sizes of the shafts are estimates. Loose ground does not shift under the wheel: gravel and snow here only grip less.',
-  'Підвіску ЛуАЗ модель бере найближчу з тих, що має: на поздовжніх важелях спереду й ззаду.':
-    'For the suspension of the LuAZ the model takes the nearest it has: trailing arms front and rear.',
+  'Шини тримають найдужче.': 'The tires grip best here.',
+  'Зчеплення — {n} % від того, що на сухому асфальті{estimate}.': 'Grip is {n}% of dry asphalt’s{estimate}.',
+  ' (оцінка)': ' (an estimate)',
+  'Кермо вивернуто до упору: радіус пораховано з 5 м по зовнішньому передньому колесу. Обидва передні колеса моделі повертаються на однаковий кут, а не кожне на свій.':
+    'The steering is at full lock: the radius is worked out from the outer front wheel’s 5 m turning radius. Both front wheels of the model turn by the same angle, not each by its own.',
+  'Обидва передні колеса моделі повертаються на однаковий кут, а не кожне на свій.': 'Both front wheels of the model turn by the same angle, not each by its own.',
+  'Шини для всіх авто сайту одні й ті самі, лише підігнані під навантаження, а розміри валів — оцінка. Сипке покриття під колесом не зсувається: гравій і сніг тут лише тримають слабше.':
+    'All cars on the site share one tire, only adjusted to the load, and the shaft sizes are estimates. Loose ground does not shift under the wheel: gravel and snow here only grip less.',
+  'Для ЛуАЗ модель бере найближчу підвіску з тих, що має: на поздовжніх важелях спереду й ззаду.':
+    'For the LuAZ’s suspension the model uses the closest one it has: trailing arms front and rear.',
   'Задню вісь від’єднано: валам нічого ділити': 'The rear axle is disconnected: the shafts have nothing to share',
-  'Вали крутяться нарізно, закручувати нічого': 'The shafts turn apart: there is nothing to wind up',
+  'Вали крутяться нарізно, закручувати нічого': 'The shafts turn independently: there is nothing to wind up',
   'Вали закручено на {nm} Н·м': 'The shafts are wound up to {nm} N·m',
   'Передні колеса йдуть на {n} % довшим шляхом, та задні тепер просто котяться своїм. Вал до них крутиться повільніше, і шини не ковзають.':
-    'The front wheels cover a way {n}% longer, but the rear ones now simply roll along their own. The shaft to them turns slower, and the tires do not slip.',
+    'The front wheels travel a path {n}% longer, but the rear ones now simply roll along their own. The shaft to them turns more slowly, and the tires do not slip.',
   'Передні колеса йдуть на {n} % довшим шляхом, і вільний міжосьовий дає передньому валу крутитися на стільки ж швидше.':
-    'The front wheels cover a way {n}% longer, and the open center differential lets the front shaft turn faster by as much.',
+    'The front wheels travel a path {n}% longer, and the open center differential lets the front shaft turn faster by the same amount.',
   'Передні колеса йдуть на {n} % довшим шляхом, а вали крутяться як один. Різницю беруть шини: передні гальмують, задні штовхають.':
-    'The front wheels cover a way {n}% longer, while the shafts turn as one. The tires take the difference: the front ones brake, the rear ones push.',
+    'The front wheels travel a path {n}% longer, while the shafts turn as one. The tires take the difference: the front ones brake, the rear ones push.',
   'Більше {cap} Н·м не буде: далі шини легшої осі вже ковзають.': 'It will not pass {cap} N·m: beyond that the tires of the lighter axle slide.',
   'Тут шини ковзають уже за {cap} Н·м, і зайве зникає під колесами.': 'Here the tires slide at only {cap} N·m, and the rest disappears under the wheels.',
-  'Шини слабшої за зчепленням осі пустять не більше {cap} Н·м.': 'The tires of the axle with less grip let no more than {cap} N·m through.',
+  'Шини осі зі слабшим зчепленням дозволять не більше {cap} Н·м.': 'The tires of the axle with less grip let no more than {cap} N·m through.',
   'понад {m} м': 'more than {m} m',
   '{m} м': '{m} m',
   '{s} с': '{s} s',
-  'Із зв’язаними осями двигун дає {tied} Н·м, нарізно {free} Н·м. На нейтралі перше авто прокотиться {a}, друге {b}.':
-    'With the axles tied the engine gives {tied} N·m, apart {free} N·m. In neutral the first car rolls {a}, the second {b}.',
+  'Зі зв’язаними осями двигун дає {tied} Н·м, а коли осі крутяться нарізно — {free} Н·м. На нейтралі авто прокотиться {a} і {b} відповідно.':
+    'With the axles tied together the engine gives {tied} N·m, with them independent {free} N·m. In neutral the first car rolls {a}, the second {b}.',
   '{s} с, закручування {nm} Н·м': '{s} s, wind-up {nm} N·m',
   'понад {n}': 'more than {n}',
-  'Зараз 2WD: тягнуть лише передні колеса, а задній міст від’єднано. Рушайте, потім поставте передню вісь на лід і ввімкніть задній міст у «Налаштувати».':
-    'This is 2WD: only the front wheels pull, and the rear axle is disconnected. Set off, then put the front axle on ice and engage the rear one on the “Setup” tab.',
+  'Зараз 2WD: тягнуть лише передні колеса, а задній міст від’єднано. Рушай, потім постав передню вісь на лід і ввімкни задній міст на вкладці «Налаштувати».':
+    'This is 2WD: only the front wheels pull, and the rear axle is disconnected. Pull away, then put the front axle on ice and engage the rear one under “Setup”.',
   '4WD: задній міст увімкнено': '4WD: rear axle engaged',
   '2WD: тягне лише перед': '2WD: only the front pulls',
-  'Зубчаста муфта з’єднує обидва мости в один вал, диференціала між ними немає. На сухому асфальті так не їздять: у повороті вали закручуються.':
-    'A dog clutch joins both axles into one shaft, with no differential between them. That is not for dry pavement: in a turn the shafts wind up.',
+  'Зубчаста муфта з’єднує обидва мости в один вал, диференціала між ними немає. На сухому асфальті так не їздять: на повороті вали закручуються.':
+    'A dog clutch joins both axles into one shaft, with no differential between them. That is not for dry asphalt: in a turn the shafts wind up.',
   'Задній міст від’єднано, його колеса просто котяться.': 'The rear axle is disconnected, and its wheels simply roll.',
   'Заблокувати задній диференціал': 'Lock the rear differential',
   'Знижувальна передача': 'Creeper gear',
   'Блокування є лише в заводському диференціалі.': 'Only the stock differential has the lock.',
   'Обидва задні колеса крутяться як одне: рятує, коли одне висить або стоїть на льоду.':
     'Both rear wheels turn as one: it helps when one hangs in the air or stands on ice.',
-  'Число {creeper} замість {first} на першій: сила більша, швидкість менша. Вмикається лише разом із заднім мостом, і авто рушає знову з місця.':
+  'Передатне число {creeper} замість {first} на першій передачі: сила більша, швидкість менша. Вмикається лише разом із заднім мостом, і авто рушає знову з місця.':
     'A ratio of {creeper} in place of first gear’s {first}: more force, less speed. It engages only together with the rear axle, and the car starts again from rest.',
   'вільний': 'open',
   'заблокований': 'locked',
@@ -641,27 +641,27 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   '{device}: {kmh} км/год': '{device}: {kmh} km/h',
   'Зараз задній диференціал заблоковано.': 'The rear differential is locked now.',
   'Зараз задній диференціал вільний.': 'The rear differential is open now.',
-  'Перша проти знижувальної': 'First against the creeper',
-  'ЛуАЗ-969М на сухому підйомі {grade} %, обидва мости ввімкнено. На першій від двигуна до коліс {b1} · {fd} · {hub} = {o1}, і на 2000 об/хв усього моменту двигуна вистачає лише до {limit} %: авто стоїть, а зчеплення ковзає. Знижувальна передача {b2} дає {o2}: сила в {k} раза більша, а швидкість у стільки ж разів менша. У справжньому авто вона вмикається тим самим важелем, що й задній міст, і лише стоячи.':
-    'The LuAZ-969M on a dry {grade}% climb with both axles engaged. In first the ratio from the engine to the wheels is {b1} · {fd} · {hub} = {o1}, and at 2,000 rpm all of the engine’s torque is enough for only {limit}%: the car stands and the clutch slips. The {b2} creeper gear gives {o2}: the force is {k} times greater and the speed as many times lower. In the real car it is engaged with the same lever as the rear axle, and only at a standstill.',
+  'Перша проти знижувальної': 'First gear against the creeper gear',
+  'ЛуАЗ-969М на сухому підйомі {grade} %, обидва мости ввімкнено. На першій передачі передатне число від двигуна до коліс — {b1} · {fd} · {hub} = {o1}, і на 2000 об/хв усього моменту двигуна вистачає лише на підйом до {limit} %: авто стоїть, а зчеплення ковзає. Знижувальна передача {b2} дає {o2}: сила в {k} раза більша, а швидкість у стільки ж разів менша. У справжньому авто вона вмикається тим самим важелем, що й задній міст, і лише стоячи.':
+    'The LuAZ-969M on a dry {grade}% climb with both axles engaged. In first the ratio from the engine to the wheels is {b1} · {fd} · {hub} = {o1}, and at 2000 rpm all of the engine’s torque is enough for only {limit}%: the car stands and the clutch slips. The {b2} creeper gear gives {o2}: the force is {k} times greater and the speed as many times lower. In the real car it is engaged with the same lever as the rear axle, and only at a standstill.',
   'Редуктори в маточинах': 'Hub reductions',
   'Той самий підйом на знижувальній. Остання пара шестерень, {hub}, стоїть у самому колесі, тож піввісі, диференціал і головна передача несуть у {hub} раза менший момент, ніж колеса, і можуть бути меншими. Піввісь заходить у маточину вище від осі колеса, тому й картери мостів стоять вище: дорожній просвіт авто — {mm} мм.':
-    'The same climb in the creeper gear. The last pair of gears, {hub}, sits in the wheel itself, so the halfshafts, the differential and the final drive carry {hub} times less torque than the wheels and can be smaller. The halfshaft enters the hub above the wheel’s axis, so the axle cases stand higher too: the car’s ground clearance is {mm} mm.',
+    'The same climb in the creeper gear. The last pair of gears, {hub}, sits in the wheel itself, so the halfshafts, the differential and the final drive carry {hub} times less torque than the wheels and can be smaller. The halfshaft enters the hub above the wheel’s axis, so the axle housings sit higher too: the car’s ground clearance is {mm} mm.',
   'На задньому колесі {wheel} Н·м, а в його піввісі {shaft} Н·м. Авто {state}, {kmh} км/год.':
     '{wheel} N·m at the rear wheel and {shaft} N·m in its halfshaft. The car {state}, {kmh} km/h.',
-  'Діагональ і блокування заднього диференціала': 'The diagonal and the rear differential lock',
+  'Діагональ і блокування заднього диференціала': 'Diagonal lift and the rear differential lock',
   'Переднє ліве й заднє праве колеса в повітрі, обидва мости ввімкнено, перша передача. Поки диференціали вільні, усе йде в колеса, що крутяться в повітрі. Потім водій блокує задній диференціал: муфта з’єднує його напівосьову шестерню з корпусом, обидва задні колеса крутяться як одне, і те, що на землі, везе авто.':
-    'The front left and the rear right wheels are in the air, both axles are engaged, first gear. While the differentials are open, everything goes to the wheels that spin in the air. Then the driver locks the rear differential: a clutch joins its side gear to the case, both rear wheels turn as one, and the one on the ground drives the car.',
+    'The front left and the rear right wheels are in the air, both axles are engaged, first gear. While the differentials are open, everything goes to the wheels that spin in the air. Then the driver locks the rear differential: a dog clutch joins its side gear to the case, both rear wheels turn as one, and the one on the ground drives the car.',
   'зубчаста муфта, яку вмикає водій': 'a dog clutch the driver engages',
   '{n} на всіх колесах': '{n} at every wheel',
   'вільні диференціали, задній водій може заблокувати': 'open differentials; the driver can lock the rear one',
   'У піввісі, Н·м': 'In the halfshaft, N·m',
   'Скільки моменту двигуна пропускає зчеплення на знижувальній передачі. Двигун тримає 2000 об/хв.':
     'How much of the engine’s torque the clutch lets through in the creeper gear. The engine holds 2000 rpm.',
-  'Перші 100 м проти свого приводу: {gaps}.': 'The first 100 m against its own drive: {gaps}.',
-  'До 100 км/год це авто не доходить: його найвища швидкість {v} км/год. Порівнюйте час на 100 м.':
+  'Перші 100 м проти власного приводу: {gaps}.': 'The first 100 m against its own drive: {gaps}.',
+  'До 100 км/год це авто не доходить: його найвища швидкість {v} км/год. Порівнюй час на 100 м.':
     'This car does not reach 100 km/h: its top speed is {v} km/h. Compare the time over 100 m.',
-  'Свій привід тут 2WD, а повний — це те саме авто з увімкненим заднім мостом.':
+  'Власний привід тут 2WD, а повний — це те саме авто з увімкненим заднім мостом.':
     'Its own drive here is 2WD, and all-wheel drive is the same car with the rear axle engaged.',
   // The scene «Why 41:59» (split-scene.ts, split-chart.ts)
   'Чому 41:59': 'Why 41:59',
@@ -675,138 +675,138 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Поділ шестерень': 'Split of the gears',
   'Міжосьовий STI': 'The STI’s center differential',
   'Пристрій Audi на шасі STI, модель': 'An Audi device on the STI’s chassis, a model',
-  'Межа розгону від поділу перед : зад': 'Acceleration limit by front : rear split',
+  'Межа розгону залежно від поділу перед : зад': 'Acceleration limit by front : rear split',
   'Межа розгону тут': 'Acceleration limit here',
   'Скільки отримує передня вісь': 'What the front axle gets',
-  'Синє: куди пристрій може зсунути поділ. Оранжева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.':
+  'Синє: куди пристрій може зсунути поділ. Помаранчева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.':
     'Blue: how far the device can move the split. Orange mark: the best split on this road. Light mark: what the run gave.',
-  'Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини, якщо двигун стільки має.':
-    'The engine holds {rpm} rpm here, and the clutch lets in a little more torque than the tires can hold, as long as the engine has it.',
+  'Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини, якщо двигун стільки дає.':
+    'The engine holds {rpm} rpm here, and the clutch passes a little more torque than the tires can hold, as long as the engine has it.',
   'Друга причина: поворот': 'The other reason: corners',
-  'Пристрій між осями, поділ і дорогу ця сцена має на панелі приладів.': 'This scene has the device between the axles, the split and the road on its dash.',
+  'Пристрій між осями, поділ і дорогу в цій сцені вибирають на панелі приладів.': 'In this scene the device between the axles, the split and the road are set on the dash.',
   '{split}, як у STI': '{split}, as in the STI',
   '{h} м, як у STI': '{h} m, as in the STI',
   'Стоїть на старті': 'Standing at the start',
-  'Заїзд скінчено. Найдужче тягнуло при {split}: {g} g': 'The run is over. It pulled hardest at {split}: {g} g',
+  'Заїзд скінчено. Найдужче авто тягнуло за поділу {split}: {g} g': 'The run is over. It pulled hardest at {split}: {g} g',
   'Зараз поділ {split}, розгін {g} g': 'The split now is {split}, the acceleration {g} g',
-  'Зчеплення замикається': 'The clutch is closing',
-  'Блокування вирівнює швидкості осей, і поділ сам іде за навантаженням — близько найкращого, {best}. Навпіл воно не ділить.':
-    'The lock levels the speeds of the axles, and the split follows the load by itself, close to the best one, {best}. It does not halve the torque.',
+  'Зчеплення замикається': 'The clutch is engaging',
+  'Блокування вирівнює швидкості осей, тож поділ сам іде за навантаженням і виходить близьким до найкращого, {best}. Навпіл воно не ділить.':
+    'The lock equalizes the speeds of the axles, and the split follows the load by itself, close to the best one, {best}. It does not split the torque 50:50.',
   'Блокування вирівнює швидкості осей, і поділ сам іде за тим, що тримають шини: найкращий тут {best}. Навпіл воно не ділить.':
-    'The lock levels the speeds of the axles, and the split follows what the tires hold by itself: the best one here is {best}. It does not halve the torque.',
-  'Пристрій Audi на шасі STI, модель. Шестерні дають передній осі {n} %, а блокування зсуває це від {least} до {most} %.':
+    'The lock equalizes the speeds of the axles, and by itself the split follows what the tires can hold: the best one here is {best}. It does not split the torque 50:50.',
+  'Пристрій Audi на шасі STI, модель. Шестерні дають передній осі {n} %, а блокування може зсунути цю частку в межах від {least} до {most} %.':
     'An Audi device on the STI’s chassis, a model. The gears give the front axle {n}%, and the locking moves that anywhere from {least} to {most}%.',
-  'Найкращий поділ, {best}, він дістає сам.': 'It reaches the best split, {best}, by itself.',
+  'Найкращого поділу, {best}, він досягає сам.': 'It reaches the best split, {best}, by itself.',
   'Найкращий тут {best}, тож пристрій упирається в {limit} %.': 'The best one here is {best}, so the device comes up against its limit of {limit}%.',
-  'Вільні шестерні тримають свій поділ {split}, хоч найкращий тут {best}: вісь на льоду ковзає, а друга не отримує більше. Поставте блокування.':
-    'Open gears keep their split of {split}, though the best one here is {best}: the axle on ice slips, and the other one gets no more. Put in a lock.',
-  'На першій двигун дає менше, ніж тут тримають шини, тож точка заїзду стоїть нижче за криву.':
-    'In first gear the engine gives less than the tyres hold here, so the point of the run stands below the curve.',
+  'Вільні шестерні тримають свій поділ {split}, хоч найкращий тут {best}: вісь на льоду ковзає, а друга не отримує більше. Постав блокування.':
+    'Open gears keep their split of {split}, though the best one here is {best}: the axle on ice slips, and the other one gets no more. Choose a device that locks.',
+  'На першій передачі двигун дає менше, ніж тут тримають шини, тож точка заїзду лежить нижче від кривої.':
+    'In first gear the engine gives less than the tires can hold here, so the point of the run lies below the curve.',
   'На снігу розгін слабкий, вага лишається спереду, і найкращий поділ зсувається вперед: {best}. Там 50:50 дає {evenG} g, а {own} лише {ownG} g.':
     'On snow the launch is gentle, the weight stays at the front, and the best split moves forward: {best}. There 50:50 gives {evenG} g and {own} only {ownG} g.',
-  'За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум {best}, поруч із {own}; посуньте висоту центра мас.':
-    'With our estimates of the front weight ({phi}%) and of the height of the center of mass ({h} m) the optimum is {best}, next to {own}; move the height of the center of mass.',
+  'За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум — {best}, поруч із {own}; зміни висоту центра мас.':
+    'With our estimates of the front weight ({phi}%) and of the height of the center of mass ({h} m) the optimum is {best}, close to {own}; now change the height of the center of mass.',
   'Найкращий поділ тепер {best}: до {bestG} g. {own} дає {ownG} g.': 'The best split is now {best}: up to {bestG} g. {own} gives {ownG} g.',
   'Найкращий поділ і тут {best}, як у STI: до {bestG} g.': 'The best split is {best} here too, as in the STI: up to {bestG} g.',
   '{split}, найкращий': '{split}, the best',
   '{split}, найкращий, як у STI': '{split}, the best, as in the STI',
   '{split}, шестерні STI': '{split}, the STI’s gears',
-  'як тримають шини': 'as the tires hold',
+  'як тримають шини': 'set by the tires',
   '{least}–{most} %': '{least}–{most}%',
   'зараз {n} %': 'now {n}%',
   'рушає': 'starting',
   'у заїзді {n} %, до {g} g': 'in the run {n}%, up to {g} g',
-  'ще не їхав': 'no run yet',
+  'заїзду ще не було': 'no run yet',
   'Межа розгону залежно від поділу. Найкращий поділ {best}, {bestG} g; {own} дає {ownG} g, 50:50 дає {evenG} g.':
     'Acceleration limit against the split. The best split is {best}, {bestG} g; {own} gives {ownG} g, 50:50 gives {evenG} g.',
-  'Кожен ньютон тяги забирає в осі бічну силу. Поділ із перевагою задньої осі лишає передній більше на поворот, тож під газом авто менше випихається назовні, а завелика перевага вже закручує його.':
-    'Every newton of drive takes lateral force away from an axle. A split that favors the rear leaves the front more of it for the corner, so under power the car runs wide less; too much of a bias already spins it.',
-  'Подивитися в повороті': 'See it in a corner',
+  'Кожен ньютон тяги забирає в осі бічну силу. Поділ із перевагою задньої осі лишає передній більше на поворот, тож під газом авто менше виносить назовні, а завелика перевага вже закручує його.':
+    'Every newton of drive takes lateral force away from an axle. A split that favors the rear leaves the front more of it for the corner, so under power the car runs wide less, but too much bias will spin it.',
+  'Подивитися на повороті': 'See it in a corner',
   // The vector in a turn (vector-race.ts, vector-scene.ts, radius-chart.ts)
-  'Вектор у повороті': 'Vector in a turn',
+  'Вектор у повороті': 'Vectoring in a turn',
   'Гальмо внутрішнього колеса': 'Inner wheel brake',
   'Гальма': 'Brakes',
   'Без допомоги гальм': 'Without the brakes',
   'Без гальма': 'No brake',
   'Муфти': 'Clutches',
   'Вільний': 'Open',
-  'Накладальний ступінь': 'Superposition stage',
+  'Прискорювальний ступінь': 'Superposition stage',
   'Ступінь': 'Stage',
-  'За формулою без ковзання шин, з випередженням {o} % корпус муфт швидший за зовнішнє колесо на кожному радіусі.':
-    'By the formula without tire slip, with an overspeed of {o}% the clutch housing is faster than the outer wheel on every radius.',
-  'За формулою без ковзання шин, без випередження зовнішнє колесо переганяє корпус муфт на кожному радіусі, більшому за {from} м.':
-    'By the formula without tire slip, with no overspeed the outer wheel outruns the clutch housing on every radius over {from} m.',
-  'За формулою без ковзання шин, з випередженням {o} % зовнішнє колесо переганяє корпус муфт на радіусах від {from} до {to} м.':
-    'By the formula without tire slip, with an overspeed of {o}% the outer wheel outruns the clutch housing on radii from {from} to {to} m.',
-  'Справжнє авто так тісно не повертає: його найменше коло близько {r} м за серединою задньої осі.':
-    'The real car does not turn this tightly: its smallest circle is about {r} m by the middle of the rear axle.',
-  'Коло {r} м, {v} км/год, {g} g убік, тяга {pull} g.': 'A {r} m circle, {v} km/h, {g} g sideways, a thrust of {pull} g.',
-  'Одне з авто зійшло з кола ще до газу, тож порівнювати ні з чим.': 'One of the cars left the circle before the gas, so there is nothing to compare with.',
+  'Якщо не враховувати ковзання шин, з випередженням {o} % корпус муфт крутиться швидше за зовнішнє колесо на будь-якому радіусі.':
+    'Leaving tire slip aside, with an overspeed of {o}% the clutch housing turns faster than the outer wheel on any radius.',
+  'Якщо не враховувати ковзання шин, без випередження зовнішнє колесо переганяє корпус муфт на будь-якому радіусі, більшому за {from} м.':
+    'Leaving tire slip aside, with no overspeed the outer wheel outruns the clutch housing on any radius over {from} m.',
+  'Якщо не враховувати ковзання шин, з випередженням {o} % зовнішнє колесо переганяє корпус муфт на радіусах від {from} до {to} м.':
+    'Leaving tire slip aside, with an overspeed of {o}% the outer wheel outruns the clutch housing on radii from {from} to {to} m.',
+  'Справжнє авто так тісно не повертає: радіус його найменшого кола — близько {r} м, якщо міряти по середині задньої осі.':
+    'The real car does not turn this tightly: the radius of its smallest circle is about {r} m, measured at the middle of the rear axle.',
+  'Коло радіусом {r} м, {v} км/год, {g} g убік, тяга {pull} g.': 'A circle of {r} m radius, {v} km/h, {g} g sideways, a thrust of {pull} g.',
+  'Одне з авто зійшло з кола ще до того, як водій додав газу, тож порівнювати немає з чим.': 'One of the cars left the circle before the gas went on, so there is nothing to compare with.',
   'Муфта штовхає зовнішнє колесо': 'The clutch pushes the outer wheel',
-  'Назад іде {share} % моменту, з них {outer} % на зовнішнє колесо. Дуга рискання: {nm}. Кут недостатньої поворотності {a}° проти {b}° з вільним диференціалом: чим він менший, тим охочіше авто повертає.':
-    '{share}% of the torque goes to the rear, {outer}% of that to the outer wheel. Yaw moment: {nm}. The understeer angle is {a}° against {b}° with an open differential: the smaller it is, the more willingly the car turns.',
+  'Назад іде {share} % моменту, з них {outer} % — на зовнішнє колесо. Момент рискання: {nm}. Кут недостатньої поворотності — {a}° проти {b}° з вільним диференціалом: що він менший, то охочіше авто повертає.':
+    '{share}% of the torque goes to the rear, {outer}% of that to the outer wheel. Yaw moment: {nm}. The understeer angle is {a}° against {b}° with an open differential: the smaller it is, the more readily the car turns.',
   'Тут штовхати нічим': 'Nothing to push with here',
-  'Керування відпускає муфти, і дуга гасне: {nm}. Авто їде як передньопривідне.': 'The control releases the clutches and the yaw arc fades: {nm}. The car goes like a front-wheel-drive one.',
+  'Електроніка відпускає муфти, і момент рискання спадає: {nm}. Авто їде як передньопривідне.': 'The electronics release the clutches, and the yaw moment fades: {nm}. The car behaves like a front-wheel-drive one.',
   'А якщо муфту не відпустити': 'And if the clutch is not released',
-  'Стиснута муфта гальмує зовнішнє колесо, бо корпус повільніший за нього. Дуга розвертається: {nm}. Саме тому керування муфту відпускає.':
-    'The closed clutch brakes the outer wheel, because the housing is slower than it. The yaw arc turns round: {nm}. This is why the control releases the clutch.',
+  'Стиснута муфта гальмує зовнішнє колесо, бо корпус крутиться повільніше за нього. Момент рискання міняє напрям: {nm}. Саме тому електроніка муфту відпускає.':
+    'The closed clutch brakes the outer wheel, because the housing turns slower than it does. The yaw moment changes direction: {nm}. This is why the electronics release the clutch.',
   'На найтіснішому колі муфта знову штовхає': 'On the tightest circle the clutch pushes again',
-  'Передні колеса тут ідуть значно довшим шляхом, ніж задні, і кардан крутиться швидше. Корпус муфт знову переганяє зовнішнє колесо: {nm}. Тісніше Focus RS уже не повертає.':
-    'Here the front wheels take a much longer way than the rear ones, and the driveshaft turns faster. The clutch housing outruns the outer wheel again: {nm}. The Focus RS turns no tighter than this.',
-  'Накладальний ступінь Audi': 'Audi’s superposition stage',
-  'Він крутиться на 10 % швидше за корпус свого диференціала, тож штовхає зовнішнє колесо на всіх радіусах, більших за {r} м. Тут дуга {nm}, а муфти дають: {clutches}. Це модель на шасі того самого авто.':
-    'It turns 10% faster than the case of its own differential, so it pushes the outer wheel on every radius over {r} m. Here the yaw moment is {nm}, while the clutches give: {clutches}. This is a model on the chassis of the same car.',
-  'Те саме гальмом': 'The same with a brake',
-  'Гальмо тримає внутрішнє колесо, і вільний диференціал віддає більше зовнішньому. Дуга {nm}, але за той самий шлях авто на {v} км/год повільніше, ніж із муфтами, а гальмо взяло {kj} кДж тепла. Закон гальма ілюстративний.':
-    'The brake holds the inner wheel, and the open differential gives more to the outer one. The yaw moment is {nm}, but over the same way the car is {v} km/h slower than with the clutches, and the brake has taken {kj} kJ of heat. The brake’s law is illustrative.',
-  'Сам самоблок випрямляє авто': 'The limited-slip alone straightens the car',
-  'Внутрішнє заднє колесо йде коротшим шляхом і крутиться повільніше, тож самоблок віддає більше моменту йому. Дуга рискання: {nm}.':
-    'The inner rear wheel takes the shorter way and turns slower, so the limited-slip differential gives it more torque. Yaw moment: {nm}.',
+  'Передні колеса тут проходять значно довший шлях, ніж задні, і кардан крутиться швидше. Корпус муфт знову переганяє зовнішнє колесо: {nm}. Тісніше Focus RS уже не повертає.':
+    'Here the front wheels travel much farther than the rear ones, and the driveshaft turns faster. The clutch housing outruns the outer wheel again: {nm}. The Focus RS cannot turn any tighter than this.',
+  'Прискорювальний ступінь Audi': 'Audi’s superposition stage',
+  'Він крутиться на 10 % швидше за корпус свого диференціала, тож штовхає зовнішнє колесо на всіх радіусах, більших за {r} м. Тут момент рискання {nm}, а з муфтами — {clutches}. Це модель: ступінь поставлено на шасі того самого авто.':
+    'It turns 10% faster than the case of its own differential, so it pushes the outer wheel on every radius over {r} m. Here the yaw moment is {nm}, and with the clutches {clutches}. This is a model: the stage is put on the chassis of the same car.',
+  'Те саме за допомогою гальма': 'The same with a brake',
+  'Гальмо тримає внутрішнє колесо, і вільний диференціал віддає більше моменту зовнішньому. Момент рискання {nm}, але той самий шлях авто закінчує на {v} км/год повільніше, ніж із муфтами, а в гальмі виділилося {kj} кДж тепла. Закон роботи гальма ілюстративний.':
+    'The brake holds the inner wheel, and the open differential gives more torque to the outer one. The yaw moment is {nm}, but the car ends the same distance {v} km/h slower than with the clutches, and the brake has taken {kj} kJ of heat. The brake control law is illustrative.',
+  'Самоблок без гальм випрямляє авто': 'The limited-slip differential alone straightens the car',
+  'Внутрішнє заднє колесо проходить коротший шлях і крутиться повільніше, тож самоблок віддає більше моменту саме йому. Момент рискання: {nm}.':
+    'The inner rear wheel travels a shorter path and turns slower, so the limited-slip differential gives it more torque. Yaw moment: {nm}.',
   'Гальмо допомагає повернути': 'The brake helps the car turn',
-  'Porsche Torque Vectoring пригальмовує внутрішнє заднє колесо. Дуга стає {nm}, кут недостатньої поворотності {a}° замість {b}°. За той самий шлях авто на {v} км/год повільніше, а гальмо взяло {kj} кДж тепла. Закон гальма ілюстративний: свого Porsche не публікує.':
-    'Porsche Torque Vectoring brakes the inner rear wheel. The yaw moment becomes {nm}, the understeer angle {a}° in place of {b}°. Over the same way the car is {v} km/h slower, and the brake has taken {kj} kJ of heat. The brake’s law is illustrative: Porsche does not publish its own.',
-  'У тіснішому повороті': 'In a tighter turn',
-  'Гальму не потрібне жодне випередження, тож воно працює на кожному радіусі: {nm} проти {open} без нього.':
+  'Porsche Torque Vectoring пригальмовує внутрішнє заднє колесо. Момент рискання стає {nm}, кут недостатньої поворотності — {a}° замість {b}°. Той самий шлях авто закінчує на {v} км/год повільніше, а в гальмі виділилося {kj} кДж тепла. Закон роботи гальма ілюстративний: свого Porsche не публікує.':
+    'Porsche Torque Vectoring brakes the inner rear wheel. The yaw moment becomes {nm}, the understeer angle {a}° instead of {b}°. The car ends the same distance {v} km/h slower, and the brake has taken {kj} kJ of heat. The brake control law is illustrative: Porsche does not publish its own.',
+  'На тіснішому повороті': 'In a tighter turn',
+  'Гальму випередження не потрібне, тож воно працює на кожному радіусі: {nm} проти {open} без нього.':
     'A brake needs no overspeed, so it works on every radius: {nm} against {open} without it.',
   'Тяга після газу': 'Thrust after the gas',
-  'Дуга рискання, Н·м': 'Yaw moment, N·m',
-  'Чиї сили показує авто': 'Whose forces the car shows',
-  'Дуга за радіусом': 'Yaw against radius',
-  'лінії — за формулою без ковзання шин, крапки — повна модель': 'lines: the formula without tire slip, dots: the whole model',
-  'На авто показано лише тягу й гальмування коліс: бічні сили в кілька разів більші й закрили б їх.': 'Only the thrust and the braking of the wheels are drawn on the car: the side forces are several times larger and would hide them.',
-  'Момент рискання кожного пристрою за радіусом повороту; крапки — з повної моделі': 'Yaw moment of each device against the radius of the turn; the dots are from the whole model',
-  'Дуга за часом, Н·м': 'Yaw over time, N·m',
-  'Момент рискання від тяги й гальм кожного пристрою за часом': 'Yaw moment of the thrust and the brakes of each device over time',
-  'Хто як повертає': 'Who turns how',
+  'Момент рискання, Н·м': 'Yaw moment, N·m',
+  'Сили якого пристрою показано на авто': 'Which device’s forces the car shows',
+  'Рискання залежно від радіуса': 'Yaw moment by radius',
+  'лінії — за формулою без ковзання шин, крапки — повна модель': 'lines: the formula without tire slip; dots: the full model',
+  'На авто показано лише тягу й гальмування коліс: бічні сили в кілька разів більші й закрили б їх собою.': 'Only the thrust and the braking of the wheels are drawn on the car: the lateral forces are several times larger and would hide them.',
+  'Момент рискання кожного пристрою залежно від радіуса повороту; крапки — з повної моделі': 'Yaw moment of each device against the radius of the turn; the dots are from the full model',
+  'Рискання в часі, Н·м': 'Yaw moment over time, N·m',
+  'Момент рискання від тяги й гальм кожного пристрою в часі': 'Yaw moment from the thrust and the brakes of each device over time',
+  'Хто як повертає': 'How each one turns',
   'Пристрій': 'Device',
-  'Дуга: плюс повертає авто в поворот, мінус випрямляє. Кут недостатньої поворотності: на стільки більше доводиться повертати кермо, ніж вимагає саме коло. Обидва — середні після газу.':
-    'Yaw moment: plus turns the car into the turn, minus straightens it. Understeer angle: this much more steering is needed than the circle itself asks for. Both are means after the gas.',
+  'Момент рискання: плюс повертає авто в поворот, мінус випрямляє. Кут недостатньої поворотності: на стільки більше доводиться повертати кермо, ніж вимагає саме коло. Обидві цифри — середні за час після газу.':
+    'Yaw moment: plus turns the car into the turn, minus straightens it. Understeer angle: how much more steering is needed than the circle itself asks for. Both are averages after the gas.',
   'Чим за це заплачено': 'What it costs',
-  'Тепло гальм і муфт після газу, на тому самому шляху для всіх, і швидкість наприкінці.': 'Heat of the brakes and the clutches after the gas, over the same way for all, and the speed at its end.',
+  'Тепло гальм і муфт після газу на однаковому для всіх шляху, а також швидкість наприкінці.': 'Heat in the brakes and the clutches after the gas, over the same distance for all, and the speed at the end of it.',
   'Задні колеса зараз': 'The rear wheels now',
   'Внутрішнє, ліве': 'Inner, left',
   'Зовнішнє, праве': 'Outer, right',
-  'Дуга зараз': 'Yaw moment now',
+  'Момент рискання зараз': 'Yaw moment now',
   'Коли колесо переганяє корпус': 'When the wheel outruns the housing',
   'Відпустити': 'Release',
   'Тримати': 'Hold',
-  'Справжнє керування муфту відпускає. Стиснута, вона гальмувала б колесо, яке мала б штовхати.': 'The real control releases the clutch. Closed, it would brake the wheel it is meant to push.',
-  'Що стоїть між задніми колесами, ця сцена порівнює сама, на тому самому авто: пристрій вибирайте на панелі приладів.':
-    'What stands between the rear wheels is compared by this scene itself, on the same car: pick the device in the dash.',
-  'Змініть радіус, тягу або авто, і розрахунок почнеться знову.': 'Change the radius, the thrust or the car, and the calculation starts again.',
+  'Справжня електроніка муфту відпускає. Стиснута, вона гальмувала б колесо, яке має штовхати.': 'The real electronics release the clutch. Closed, it would brake the wheel it is meant to push.',
+  'Пристрої між задніми колесами ця сцена порівнює сама, на тому самому авто: вибирай пристрій на панелі приладів.':
+    'This scene itself compares what sits between the rear wheels, on the same car: pick the device in the dash.',
+  'Зміни радіус, тягу або авто, і розрахунок почнеться знову.': 'Change the radius, the thrust or the car, and the calculation will start again.',
   'газ': 'gas',
   '{v} км/год: на кожному радіусі бічне прискорення те саме, {g} g': '{v} km/h: the lateral acceleration is the same on every radius, {g} g',
   '{n} g': '{n} g',
-  'з такою силою колеса штовхають авто, у частках його ваги': 'the force the wheels push the car with, as a share of its weight',
+  'сила, з якою колеса штовхають авто, у частках його ваги': 'the force with which the wheels push the car, as a share of its weight',
   '{n} кДж': '{n} kJ',
   '{v} км/год, на {d} повільніше': '{v} km/h, {d} slower',
   '{v} км/год, на {d} швидше': '{v} km/h, {d} faster',
-  'На такому тісному колі не кожне авто встигло піти зовсім рівно, тож числа тут гойдаються.': 'On so tight a circle not every car has settled fully, so the figures sway here.',
-  'Порівняння пристроїв — модель: усі їдуть на шасі того самого авто, без різниці в масі. Закони керування ілюстративні, бо виробники своїх не публікують. Гальма, які справжнє авто додає до муфт, показано окремо. Крапки ступеня й гальма на графіку вищі за лінії, бо керування додає дуги, коли авто повертає слабше, ніж просить кермо, а формула без ковзання шин цього не бачить.':
-    'The comparison of the devices is a model: all of them ride on the chassis of the same car, with no difference in mass. The control laws are illustrative, because the makers do not publish theirs. The brakes, which the real car adds to its clutches, are shown on their own. The dots of the stage and the brake in the chart lie above their lines, because the control adds yaw moment when the car turns less than the steering asks for, and the formula without tire slip does not see that.',
-  'Закон гальма ілюстративний: Porsche пише лише, що воно вибірково пригальмовує внутрішнє заднє колесо.':
-    'The brake’s law is illustrative: Porsche says only that it brakes the inner rear wheel selectively.',
-  'Кермо після газу стоїть, електронної стабілізації немає, майданчик рівний і сухий.': 'After the gas the steering stays still, there is no ESP, and the ground is flat and dry.',
+  'На такому тісному колі не кожне авто встигло поїхати зовсім рівно, тож числа тут коливаються.': 'On so tight a circle not every car has settled completely, so the figures fluctuate here.',
+  'Порівняння пристроїв — модель: усі вони стоять на шасі того самого авто, без різниці в масі. Закони керування ілюстративні, бо виробники своїх не публікують. Гальма, які справжнє авто додає до муфт, показано окремо. Крапки ступеня й гальма на графіку вищі за лінії, бо електроніка збільшує момент рискання, коли авто повертає слабше, ніж вимагає кермо, а формула без ковзання шин цього не враховує.':
+    'The comparison of the devices is a model: all of them are put on the chassis of the same car, with no difference in mass. The control laws are illustrative, because the makers do not publish theirs. The brakes, which the real car uses along with its clutches, are shown separately. The dots of the stage and the brake in the chart lie above their lines, because the electronics add yaw moment when the car turns less than the steering asks for, and the formula without tire slip does not include that.',
+  'Закон роботи гальма ілюстративний: Porsche пише лише, що система вибірково пригальмовує внутрішнє заднє колесо.':
+    'The brake control law is illustrative: Porsche says only that the system selectively brakes the inner rear wheel.',
+  'Після газу кермо нерухоме, електронної стабілізації немає, майданчик рівний і сухий.': 'After the gas the steering is held still, there is no ESP, and the ground is flat and dry.',
   'м': 'm',
   'колесо переганяє корпус': 'wheel outruns housing',
   '{n} Н': '{n} N',
@@ -827,101 +827,100 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   '{v} км/год, {g} g убік, педаль {n} %': '{v} km/h, {g} g sideways, pedal {n}%',
   'Повний {split}': 'All-wheel {split}',
   'Авто перекинулося': 'The car rolled over',
-  'Авто перекинулося: його центр мас зависоко для такого повороту.': 'The car rolled over: its centre of mass is too high for such a turn.',
+  'Авто перекинулося: його центр мас зависоко для такого повороту.': 'The car rolled over: its center of mass is too high for such a turn.',
   'Авто розвернуло': 'The car spun',
-  'Але далі зад не тримає: через {s} с після газу його вже закручує.': 'But then the rear lets go: {s} s after the gas it is turning in.',
-  'Але далі перед не тримає: через {s} с після газу його вже виносить.': 'But then the front lets go: {s} s after the gas it is running wide.',
+  'Але далі зад не тримає: через {s} с після газу авто вже закручує.': 'But then the rear lets go: {s} s after the gas it is turning in.',
+  'Але далі перед не тримає: через {s} с після газу авто вже виносить.': 'But then the front lets go: {s} s after the gas it is running wide.',
   'виносить': 'runs wide',
   'Виносить (+) чи закручує (−), °': 'Runs wide (+) or turns in (−), °',
   'Внутрішнє колесо розвантажене й прокручується, тож самоблок віддає більше моменту зовнішньому.':
     'The inner wheel is unloaded and spins, so the limited-slip differential gives more torque to the outer one.',
   'газ до підлоги': 'the gas goes to the floor',
-  'газ на {n} %': 'the gas goes down to {n}%',
+  'газ на {n} %': 'the gas goes to {n}%',
   'Газ є, кермо стоїть': 'Gas on, steering held',
   'Газ лише на {n} %.': 'The gas at {n}% only.',
   'Газ у повороті: куди веде кожен привід': 'Gas in a turn: where each drive takes the car',
-  'Дивіться на кола тертя: стрілка тяги росте, і вбік місця лишається менше.': 'Watch the friction circles: the thrust arrow grows and leaves less room sideways.',
-  'Дуга, Н·м': 'Yaw, N·m',
-  'Дуга рискання від тяги': 'Yaw moment of the thrust',
+  'Дивись на кола тертя: стрілка тяги росте, і вбік місця лишається менше.': 'Watch the friction circles: the thrust arrow grows and leaves less room sideways.',
+  'Рискання, Н·м': 'Yaw, N·m',
+  'Момент рискання від тяги': 'Yaw moment of the thrust',
   'забрала тяга': 'taken by the thrust',
-  'Задній привід на газу': 'Rear-wheel drive under gas',
+  'Задній привід під газом': 'Rear-wheel drive under gas',
   'закручує': 'turns in',
-  'За секунду авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.':
+  'Через секунду авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.':
     'After a second the car turns as if the front wheels had been straightened by {n}°: it runs wide.',
-  'За секунду авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.':
-    'After a second the car turns as if the front wheels had been turned {n}° further: it turns in.',
+  'Через секунду авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.':
+    'After a second the car turns as if the front wheels had been turned {n}° farther: it turns in.',
   'За секунду після газу': 'A second after the gas',
-  'За секунду після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %.':
-    'A second after the gas the thrust has taken {front}% of the front axle’s side grip and {rear}% of the rear one’s.',
-  'За секунду після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %.':
-    'A second after the gas the thrust has taken {rear}% of the rear axle’s side grip and {front}% of the front one’s.',
-  'За секунду поворот майже не змінився: різниця {n}°.': 'After a second the turn has hardly changed: {n}° of difference.',
+  'За секунду після газу тяга забрала {front} % бічного зчеплення передньої осі, а задньої — {rear} %.':
+    'A second after the gas the thrust has taken {front}% of the front axle’s lateral grip and {rear}% of the rear one’s.',
+  'За секунду після газу тяга забрала {rear} % бічного зчеплення задньої осі, а передньої — {front} %.':
+    'A second after the gas the thrust has taken {rear}% of the rear axle’s lateral grip and {front}% of the front one’s.',
+  'Через секунду поворот майже не змінився: різниця {n}°.': 'After a second the turn has hardly changed: a difference of {n}°.',
   'Згори': 'From above',
   'зійшло з кола': 'left the circle',
-  'з іншим радіусом бічне прискорення лишається тим самим': 'another radius keeps the lateral acceleration',
-  'Змініть радіус, швидкість або авто, і розрахунок почнеться знову.': 'Change the radius, the speed or the car, and the calculation starts again.',
+  'з іншим радіусом бічне прискорення лишається тим самим': 'changing the radius keeps the lateral acceleration the same',
+  'Зміни радіус, швидкість або авто, і розрахунок почнеться знову.': 'Change the radius, the speed or the car, and the calculation starts again.',
   'З чим порівняти': 'What to compare with',
   'із {most} кН; тяга забрала {n} %': 'of {most} kN; the thrust took {n}%',
   'Інший диференціал': 'Another differential',
   'Інші приводи': 'Other drives',
   'Кінець запису': 'End of the recording',
   'Колеса ще тримають, внутрішнє йде коротшим шляхом і крутиться повільніше, тож самоблок віддає більше моменту йому й випрямляє авто.':
-    'The wheels still hold, and the inner one takes the shorter way and turns slower, so the limited-slip differential gives it more torque and straightens the car.',
+    'The wheels still hold, and the inner one takes the shorter path and turns more slowly, so the limited-slip differential gives it more torque and straightens the car.',
   'Коло {r} м, {v} км/год, {g} g убік. На помаранчевій смузі {gas}, а кермо стоїть.': 'A {r} m circle, {v} km/h, {g} g sideways. At the orange stripe {gas}, and the steering stays still.',
-  'Крок газу': 'Step of the gas',
+  'Натискання педалі газу': 'Step of the gas',
   'Куди веде газ': 'Where the gas takes it',
   'Кут, °': 'Angle, °',
-  'Кут каже, як змінився поворот, доки кермо стоїть: плюс — ніби передні колеса випрямили, авто виносить; мінус — ніби довернули, авто закручує. Дуга — як різна тяга лівих і правих коліс повертає авто: плюс у поворот, мінус із нього.':
+  'Кут каже, як змінився поворот, доки кермо стоїть: плюс — ніби передні колеса випрямили, авто виносить; мінус — ніби довернули, авто закручує. Рискання показує, як різна тяга лівих і правих коліс повертає авто: плюс у поворот, мінус із нього.':
     'The angle says how the turn changed while the steering stood still: plus is as if the front wheels were straightened and the car runs wide; minus is as if they were turned further and the car turns in. The yaw moment is how the uneven thrust of the left and right wheels turns the car: plus into the turn, minus out of it.',
   'майже нуль': 'almost zero',
   'майже рівно': 'almost even',
-  'На скільки градусів кожне авто повертає слабше або сильніше, ніж перед газом, за часом': 'By how many degrees each car turns less or more than before the gas, over time',
+  'На скільки градусів кожне авто повертає слабше або сильніше, ніж перед газом, залежно від часу': 'By how many degrees each car turns less or more than before the gas, over time',
   'на стільки натиснуто педаль, а не скільки дає двигун': 'how far the pedal is down, not what the engine gives',
   'Внутрішнє колесо розвантажене й тримає менше, тож самоблок віддає більше моменту зовнішньому.':
     'The inner wheel is unloaded and holds less, so the limited-slip differential gives more torque to the outer one.',
   'Зад тримає гірше, і авто закручує.': 'The rear holds less, and the car turns in.',
   'На цьому колі авто не втримало такої швидкості: шинам або вивороту коліс забракло запасу, і воно зійшло з кола ще до газу.':
-    'The car could not keep this speed on this circle: its tires or its steering lock ran out, and it left the circle before the gas.',
-  'На цьому колі авто не пішло рівно з такою швидкістю, тож газ тут порівняти ні з чим.': 'The car did not go steadily round this circle at this speed, so there is nothing to compare the gas with.',
-  'не рівно': 'not steady',
-  'Не рівно по колу': 'Not steady on the circle',
+    'The car could not keep this speed on this circle: its tires ran out of grip or its front wheels out of steering angle, and it left the circle before the gas.',
+  'На цьому колі авто не пішло рівно з такою швидкістю, тож газ тут порівняти ні з чим.': 'The car did not go steadily around this circle at this speed, so there is nothing to compare the gas with.',
+  'нерівно': 'not steady',
+  'Нерівно по колу': 'Not steady on the circle',
   'Перед тримає гірше, і авто виносить.': 'The front holds less, and the car runs wide.',
   'Риска замість числа: на цьому колі авто не пішло рівно з такою швидкістю, тож газ порівняти ні з чим.':
-    'A dash for a number: the car did not go steadily round this circle at this speed, so there is nothing to compare the gas with.',
+    'A dash instead of a number: the car did not go steadily around this circle at this speed, so there is nothing to compare the gas with.',
   'педаль до підлоги': 'pedal to the floor',
-  'Передній привід на газу': 'Front-wheel drive under gas',
-  'Повний привід на газу': 'All-wheel drive under gas',
-  'Поворот не порахувався': 'The turn could not be worked out',
+  'Передній привід під газом': 'Front-wheel drive under gas',
+  'Повний привід під газом': 'All-wheel drive under gas',
   'Поїхали': 'Go',
   'по колу': 'on the circle',
   'Радіус кола': 'Radius of the circle',
   'Рахую поворот: {n} з {of}': 'Working out the turn: {n} of {of}',
-  'Рахую поворот повної моделі…': 'Working out the turn of the whole model…',
+  'Рахую поворот повної моделі…': 'Working out the full model’s turn…',
   'Рівно по колу': 'Steady on the circle',
-  'Різна тяга коліс повертає авто (дуга рискання). Середня за секунду: {a} — {na}, {b} — {nb}.':
-    'The uneven thrust of the wheels turns the car (the yaw moment). Its mean over a second: {a} {na}, {b} {nb}.',
+  'Різна тяга коліс повертає авто: це момент рискання. Середній за секунду: {a} — {na}, {b} — {nb}.':
+    'The uneven thrust of the wheels turns the car: this is the yaw moment. Its average over a second: {a} {na}, {b} {nb}.',
   'Руки тримають кермо нерухомо, і електронної стабілізації немає: справжній водій прибрав би газ або довернув кермо, а ESP пригальмувала б колесо. Інші приводи — модель: те саме авто без ваги зайвої осі й валів. Майданчик рівний і сухий.':
     'The hands hold the steering still and there is no ESP: a real driver would lift off or correct, and ESP would brake a wheel. The other drives are a model: the same car without the weight of the extra axle and shafts. The pad is flat and dry.',
-  'Самоблок на виході з повороту': 'A limited-slip differential on the way out of the turn',
+  'Самоблок на виході з повороту': 'A limited-slip differential on corner exit',
   'Те саме авто з іншим приводом.': 'The same car with another drive.',
-  'Той самий вихід на малому газу': 'The same way out on light gas',
-  'Тяга ділиться на дві осі: за секунду після газу вона забрала {front} % бічного зчеплення передньої і {rear} % задньої.':
-    'The thrust is shared by two axles: a second after the gas it has taken {front}% of the front one’s side grip and {rear}% of the rear one’s.',
+  'Той самий вихід на малому газі': 'The same corner exit at light throttle',
+  'Тяга ділиться на дві осі: за секунду після газу вона забрала {front} % бічного зчеплення передньої та {rear} % задньої.':
+    'The thrust is shared by two axles: a second after the gas it has taken {front}% of the front one’s lateral grip and {rear}% of the rear one’s.',
   'Через {s} с після газу воно вже стоїть боком.': '{s} s after the gas it is already sideways.',
   'Швидкість перед газом': 'Speed before the gas',
   'Шина має одне зчеплення на обидва напрямки: що пішло в тягу, того бракує вбік.': 'A tire has one grip for both directions: what goes into thrust is missing sideways.',
   'шини тримають убік': 'the tires hold sideways',
-  'Що тяга забирає вбік': 'What the thrust takes sideways',
-  'Що тяга лишила осям убік': 'What the thrust leaves the axles sideways',
+  'Скільки бічного зчеплення забирає тяга': 'Side grip the thrust takes',
+  'Скільки бічного зчеплення тяга лишила осям': 'Side grip the thrust leaves each axle',
   // The front axle on a coupling, and the viscous one in its place (awd-panel.ts, awd-flow-scene.ts)
-  'Задня вісь тягне завжди, а передня отримує лише те, що пропустить муфта. Рушайте, а потім поставте задню вісь на лід.':
+  'Задня вісь тягне завжди, а передня отримує лише те, що пропустить муфта. Рушай, а потім постав задню вісь на лід.':
     'The rear axle always pulls, and the front one gets only what the coupling lets through. Pull away, then put the rear axle on ice.',
   'Муфта до передньої осі': 'Coupling to the front axle',
   'В’язкісна муфта, як у 911 поколінь 993 і 996': 'Viscous coupling, as in the 911s of the 993 and 996 generations',
   'Задня вісь зв’язана з коробкою напряму, а передня отримує момент через пакет дисків.': 'The rear axle is linked to the transmission directly, and the front one gets torque through a pack of plates.',
   'Передню вісь від’єднано: авто задньопривідне.': 'The front axle is disconnected: the car is rear-wheel drive.',
-  'Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці валів, а після довгого ковзання рідина гріється, і вони майже замикаються. Момент у моделі росте рівномірно з різницею. Справжня рідина зі швидкістю рідшає, тож мала різниця дає більшу частку моменту, ніж тут. Числа — оцінки.':
-    'Nothing controls it: plates in a silicone fluid pass {c} N·m for every rad/s between the shafts, and after a long slip the fluid heats up and they all but lock. In the model the torque grows evenly with the difference. A real fluid thins as it is sheared faster, so a small difference gives a larger part of the torque than here. The figures are estimates.',
+  'Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці швидкостей валів, а після довгого ковзання рідина гріється, і вони майже замикаються. У моделі момент росте рівномірно з різницею швидкостей. Справжня рідина, коли її перемішувати швидше, рідшає, тож за малої різниці передає більшу частку моменту, ніж тут. Числа — оцінки.':
+    'Nothing controls it: plates in a silicone fluid pass {c} N·m for every rad/s of speed difference between the shafts, and after a long slip the fluid heats up and they all but lock. In the model the torque grows in proportion to the difference. A real fluid thins as it is sheared faster, so at a small difference it passes a larger share of the torque than here. The figures are estimates.',
   'Випередження осі за муфтою': 'Overspeed of the axle behind the coupling',
   '{nm} Н·м': '{nm} N·m',
   'вали крутяться однаково, доки не ковзають шини': 'the shafts turn alike until the tires slip',
@@ -932,11 +931,11 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Хто перший': 'Who is first',
   'Яка муфта': 'Which coupling',
   'Муфта між осями': 'The coupling between the axles',
-  'Обід коліс, км/год': 'Wheel rims, km/h',
+  'Ободи коліс, км/год': 'Wheel rims, km/h',
   'диски тримають, Н·м': 'the plates hold, N·m',
   'керування просить, Н·м': 'the control asks for, N·m',
   'гріє диски й рідину, кВт': 'heats the plates and the fluid, kW',
-  'рідина тепліша за довкілля на, °C': 'the fluid is warmer than the air by, °C',
+  'наскільки рідина тепліша за довкілля, °C': 'the fluid is warmer than the air by, °C',
   'Диски муфти й вал до задньої осі, Н·м': 'Coupling plates and the shaft to the rear axle, N·m',
   'Диски муфти й вал до передньої осі, Н·м': 'Coupling plates and the shaft to the front axle, N·m',
   'гальмо': 'brake',
@@ -968,63 +967,63 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Режими GR-Four': 'GR-Four modes',
   'В’язкісна муфта': 'Viscous coupling',
   'Гальмування': 'Braking',
-  'Авто рушає на {input} % моменту двигуна, а на {at} с переднє ліве колесо потрапляє на лід. Муфта, що чекає на ковзання, стискається тоді, коли передній вал обжене задній. Керування від газу стискає диски ще зі старту.':
-    'The car pulls away on {input}% of the engine torque, and at {at} s its front left wheel meets ice. A coupling that waits for slip closes once the front shaft outruns the rear one. A control by the throttle presses the plates from the start.',
-  'Авто рушає на {input} % моменту двигуна, а на {at} с заднє ліве колесо потрапляє на лід. Муфта, що чекає на ковзання, стискається тоді, коли задній вал обжене передній. Керування від газу стискає диски ще зі старту.':
-    'The car pulls away on {input}% of the engine torque, and at {at} s its rear left wheel meets ice. A coupling that waits for slip closes once the rear shaft outruns the front one. A control by the throttle presses the plates from the start.',
-  'Повний газ, а на {at} с обидва передні колеса потрапляють на лід. Кожен режим тут — межа муфти: частка, яку Toyota називає для задньої осі, від моменту першої передачі на {rpm} об/хв, які тримає двигун у цій сцені ({nm} Н·м). Поділ, що виходить, — наслідок цієї межі й шин, а не шестерень. Для Toyota ці частки лише базові: система сама міняє їх за діями водія, дорогою й ковзанням. Модель цього не робить, тож який режим тягне на льоду краще, тут випливає з нашого припущення.':
-    'Full throttle, and at {at} s both front wheels meet ice. Each mode here is a limit of the coupling: the share Toyota names for the rear axle, taken of the first-gear torque at {rpm} rpm, which the engine holds in this scene ({nm} N·m). The split that comes out is the result of this limit and the tires, not of gears. To Toyota these shares are only the base: the system itself adjusts them to the driver, the road and the slip. The model does not, so which mode pulls better on ice follows here from our assumption.',
-  'Те саме колесо на льоду, але на підйомі {grade} %. У Carrera 4 поколінь 993 і 996 передню вісь вела в’язкісна муфта. Момент вона дає лише від різниці швидкостей валів, а після довгого ковзання рідина гріється, диски торкаються, і муфта майже замикається. Момент у моделі росте рівномірно з різницею, а справжня рідина зі швидкістю рідшає і за малої різниці тягне відносно сильніше. Числа муфти — оцінки.':
-    'The same wheel on ice, but on a {grade}% climb. In the 993 and 996 Carrera 4 a viscous coupling drove the front axle. It gives torque only by the speed difference of its shafts, and after a long slip the fluid heats up, the plates touch and the coupling all but locks. In the model the torque grows evenly with the difference, while a real fluid thins with speed and pulls relatively harder at a small one. The figures of the coupling are estimates.',
-  'На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління на гальмах відпускала диски (навчальна програма VW 206).':
+  'Авто рушає на {input} % моменту двигуна, а через {at} с переднє ліве колесо потрапляє на лід. Муфта, що чекає на ковзання, стискається тоді, коли передній вал крутиться швидше за задній. Керування від газу стискає диски ще зі старту.':
+    'The car pulls away on {input}% of the engine torque, and at {at} s its front left wheel hits ice. A coupling that waits for slip closes once the front shaft outruns the rear one. Throttle-based control clamps the plates right from the start.',
+  'Авто рушає на {input} % моменту двигуна, а через {at} с заднє ліве колесо потрапляє на лід. Муфта, що чекає на ковзання, стискається тоді, коли задній вал крутиться швидше за передній. Керування від газу стискає диски ще зі старту.':
+    'The car pulls away on {input}% of the engine torque, and at {at} s its rear left wheel hits ice. A coupling that waits for slip closes once the rear shaft outruns the front one. Throttle-based control clamps the plates right from the start.',
+  'Повний газ, а через {at} с обидва передні колеса потрапляють на лід. Кожен режим тут — межа муфти: частка, яку Toyota називає для задньої осі, від моменту на першій передачі за {rpm} об/хв, які тримає двигун у цій сцені ({nm} Н·м). Поділ, що виходить, — наслідок цієї межі й шин, а не шестерень. Для Toyota ці частки лише базові: система сама змінює їх залежно від дій водія, дороги й ковзання. Модель цього не робить, тож який режим краще тягне на льоду, тут випливає з нашого припущення.':
+    'Full throttle, and at {at} s both front wheels hit ice. Each mode here is a limit of the coupling: the share Toyota names for the rear axle, applied to the first-gear torque at {rpm} rpm, which the engine holds in this scene ({nm} N·m). The split that comes out is the result of this limit and the tires, not of gears. For Toyota these shares are only the baseline: the system itself adjusts them to the driver, the road and the slip. The model does not, so which mode pulls better on ice follows here from our assumption.',
+  'Те саме колесо на льоду, але на підйомі {grade} %. У Carrera 4 поколінь 993 і 996 передню вісь вела в’язкісна муфта. Момент вона дає лише від різниці швидкостей валів, а після довгого ковзання рідина гріється, диски торкаються, і муфта майже замикається. У моделі момент росте рівномірно з різницею швидкостей, а справжня рідина, коли її перемішувати швидше, рідшає, тож за малої різниці тягне відносно сильніше. Числа муфти — оцінки.':
+    'The same wheel on ice, but on a {grade}% climb. In the 993 and 996 Carrera 4 a viscous coupling drove the front axle. It passes torque only in response to the speed difference between its shafts, and after a long slip the fluid heats up, the plates touch and the coupling all but locks. In the model the torque grows in proportion to the difference, while a real fluid thins as it is sheared faster and so pulls relatively harder at a small one. The figures of the coupling are estimates.',
+  'Через {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління під час гальмування відпускала диски (навчальна програма VW 206).':
     'At {at} s the car runs onto snow, the driver lifts off and brakes hard. The model has no ABS. The front brakes are stronger, so the front wheels lock. The first-generation Haldex coupling released its plates under braking (VW self-study program 206).',
-  'На {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління у VW на гальмах відпускала диски (навчальна програма 206).':
+  'Через {at} с авто виїжджає на сніг, водій відпускає газ і різко гальмує. ABS у моделі немає. Передні гальма сильніші, тож передні колеса блокуються. Муфта Haldex першого покоління у VW під час гальмування відпускала диски (навчальна програма 206).':
     'At {at} s the car runs onto snow, the driver lifts off and brakes hard. The model has no ABS. The front brakes are stronger, so the front wheels lock. VW’s first-generation Haldex coupling released its plates under braking (self-study program 206).',
   'Муфту розімкнено на вкладці «Налаштувати»: осі за нею моменту не дістається.': 'The coupling is released on the “Setup” tab: the axle behind it gets no torque.',
-  'Наприкінці обід передніх коліс іде на {front} % швидкості авто, задніх на {rear} %.': 'At the end the front wheel rims run at {front}% of the car’s speed, the rear ones at {rear}%.',
+  'Наприкінці швидкість ободів передніх коліс — {front} % швидкості авто, задніх — {rear} %.': 'At the end the front wheel rims run at {front}% of the car’s speed, the rear ones at {rear}%.',
   'Для порівняння, «{name}»: {front} % і {rear} %.': 'For comparison, “{name}”: {front}% and {rear}%.',
-  'Стиснуті диски тягнуть задні колеса за заблокованими передніми, а колеса, що стоять, не тримають авто збоку.': 'The closed plates drag the rear wheels down with the locked front ones, and wheels that stand still do not hold the car sideways.',
-  'До льоду вперед ішло {before} Н·м.': 'Before the ice {before} N·m went forward.',
-  'До льоду назад ішло {before} Н·м.': 'Before the ice {before} N·m went to the rear.',
-  'Від ковзання муфта передає {slip} Н·м і гріється, а на {t} с диски торкаються: це «горб», до {most} Н·м.': 'From the slip the coupling passes {slip} N·m and heats up, and at {t} s its plates touch: this is the “hump”, up to {most} N·m.',
+  'Стиснуті диски тягнуть задні колеса за заблокованими передніми, а колеса, що не крутяться, не втримують авто від зсуву вбік.': 'The closed plates drag the rear wheels down with the locked front ones, and wheels that stand still do not hold the car sideways.',
+  'До виїзду на лід вперед ішло {before} Н·м.': 'Before the ice {before} N·m went forward.',
+  'До виїзду на лід назад ішло {before} Н·м.': 'Before the ice {before} N·m went to the rear.',
+  'Від ковзання муфта передає {slip} Н·м і гріється, а через {t} с після старту диски торкаються: це «горб», до {most} Н·м.': 'As it slips, the coupling passes {slip} N·m and heats up, and at {t} s its plates touch: this is the “hump”, up to {most} N·m.',
   'За цей час рідина не нагрілася досить, щоб диски торкнулися: наприкінці муфта передає {late} Н·м.': 'In this time the fluid has not heated enough for the plates to touch: at the end the coupling passes {late} N·m.',
-  'Керована муфта до льоду вже передавала {before} Н·м. Швидкість наприкінці {own} км/год проти {other} км/год із нею.': 'The controlled coupling was already passing {before} N·m before the ice. The speed at the end is {own} km/h against {other} km/h with it.',
+  'Керована муфта ще до виїзду на лід передавала {before} Н·м. Швидкість наприкінці {own} км/год проти {other} км/год із нею.': 'The controlled coupling was already passing {before} N·m before the ice. The speed at the end is {own} km/h against {other} km/h with it.',
   'На сухому диски ковзають, і назад іде рівно стільки, скільки вони тримають: {nm} Н·м, або {n} %.': 'On dry road the plates slip, and exactly what they hold goes to the rear: {nm} N·m, or {n}%.',
   'На сухому диски не ковзають: межа {cap} Н·м більша, ніж беруть задні шини. Поділ вирішують шини, і назад іде {nm} Н·м, або {n} %.': 'On dry road the plates do not slip: the limit of {cap} N·m is more than the rear tires take. The tires decide the split, and {nm} N·m, or {n}%, goes to the rear.',
-  'На льоду передні колеса буксують, диски ковзають, і назад іде вся межа: {nm} Н·м, або {n} % моменту.': 'On ice the front wheels spin, the plates slip, and the whole limit goes to the rear: {nm} N·m, or {n}% of the torque.',
+  'На льоду передні колеса буксують, диски ковзають, і назад іде стільки, скільки дозволяє межа муфти: {nm} Н·м, або {n} % моменту.': 'On ice the front wheels spin, the plates slip, and the whole limit goes to the rear: {nm} N·m, or {n}% of the torque.',
   'На льоду назад іде {nm} Н·м, або {n} % моменту.': 'On ice {nm} N·m, or {n}% of the torque, goes to the rear.',
   'У режимі {name} на льоду {nm} Н·м.': 'In {name} mode it is {nm} N·m on ice.',
-  'У мить льоду диски тримали {hold} Н·м, назад ішло {nm} Н·м, а потім передня вісь обігнала авто на {v} м/с.': 'At the moment of the ice the plates held {hold} N·m and {nm} N·m went to the rear; then the front axle outran the car by {v} m/s.',
-  'У мить льоду диски тримали {hold} Н·м, вперед ішло {nm} Н·м, а потім задня вісь обігнала авто на {v} м/с.': 'At the moment of the ice the plates held {hold} N·m and {nm} N·m went forward; then the rear axle outran the car by {v} m/s.',
+  'У мить виїзду на лід диски тримали {hold} Н·м, назад ішло {nm} Н·м, а потім передня вісь обігнала авто на {v} м/с.': 'When the car reached the ice, the plates held {hold} N·m and {nm} N·m went to the rear; then the front axle outran the car by {v} m/s.',
+  'У мить виїзду на лід диски тримали {hold} Н·м, вперед ішло {nm} Н·м, а потім задня вісь обігнала авто на {v} м/с.': 'When the car reached the ice, the plates held {hold} N·m and {nm} N·m went forward; then the rear axle outran the car by {v} m/s.',
   'Для порівняння, «{name}»: {hold} Н·м, {nm} Н·м і {v} м/с.': 'For comparison, “{name}”: {hold} N·m, {nm} N·m and {v} m/s.',
-  'За {lag} с запізнення диски пройшли {n} % шляху до {aim} Н·м.': 'In the lag of {lag} s the plates covered {n}% of the way to {aim} N·m.',
+  'За {lag} с запізнення диски пройшли {n} % шляху до {aim} Н·м.': 'During the {lag} s lag the plates covered {n}% of the way to {aim} N·m.',
   'Муфта на кожне колесо': 'A clutch for each wheel',
   'Спільний вал без диференціала': 'One shaft, no differential',
-  'Вал до заднього моста завжди крутиться разом із передньою віссю. Скільки візьмуть задні колеса, вирішують їхні дві муфти.':
-    'The shaft to the rear axle always turns with the front axle. How much the rear wheels take is up to their two clutches.',
+  'Вал до заднього моста завжди крутиться разом із передньою віссю. Скільки моменту отримають задні колеса, вирішують їхні дві муфти.':
+    'The shaft to the rear axle always turns with the front axle. How much torque the rear wheels get is up to their two clutches.',
   'Випередження корпусу муфт': 'Overspeed of the clutch housing',
-  'корпус іде рівно з передньою віссю: у звичайному повороті зовнішнє колесо його переганяє, і муфта не може його штовхати':
-    'the housing goes level with the front axle: in an ordinary turn the outer wheel outruns it, and the clutch cannot push the wheel',
+  'корпус крутиться нарівні з передньою віссю: на звичайному повороті зовнішнє колесо його переганяє, і муфта не може штовхати колесо':
+    'the housing turns level with the front axle: in an ordinary turn the outer wheel outruns it, and the clutch cannot push the wheel',
   'на стільки корпус муфт крутиться швидше за передню вісь. У цього авто {own} %': 'how much faster than the front axle the clutch housing turns. This car has {own}%',
   'Гальма допомагають повертати': 'The brakes help the car turn',
-  'У повороті вони підгальмовують внутрішнє колесо. На прямій нічого не роблять. Закон ілюстративний.':
-    'In a turn they brake the inner wheel a little. On a straight they do nothing. The law is illustrative.',
-  'Поділ {share}. Муфти задніх коліс можуть утримати {left} Н·м ліворуч і {right} Н·м праворуч.': 'The split is {share}. The clutches of the rear wheels can hold {left} N·m on the left and {right} N·m on the right.',
+  'На повороті вони підгальмовують внутрішнє колесо, а на прямій нічого не роблять. Закон роботи гальм ілюстративний.':
+    'In a turn they brake the inner wheel slightly; on a straight they do nothing. The control law is illustrative.',
+  'Поділ {share}. Муфти задніх коліс можуть утримати {left} Н·м ліворуч і {right} Н·м праворуч.': 'The split is {share}. The rear wheels’ clutches can hold {left} N·m on the left and {right} N·m on the right.',
   'гріють муфти задніх коліс': 'heats the rear wheels’ clutches',
-  'Вал до заднього моста крутиться завжди, а кожне заднє колесо тягне через свою муфту. Рушайте й дивіться, скільки забирають муфти, а потім поставте передню вісь на лід.':
-    'The shaft to the rear axle always turns, and each rear wheel pulls through a clutch of its own. Set off and see how much the clutches take, then put the front axle on ice.',
+  'Вал до заднього моста крутиться завжди, а кожне заднє колесо тягне через свою муфту. Рушай і дивись, скільки забирають муфти, а потім постав передню вісь на лід.':
+    'The shaft to the rear axle always turns, and each rear wheel pulls through a clutch of its own. Pull away and see how much the clutches take, then put the front axle on ice.',
 
   // The page of a car with a motor on each axle: the article's rows, the links and the table
   'асинхронний, {nm} Н·м, {kw} кВт': 'induction, {nm} N·m, {kw} kW',
-  'синхронний на магнітах, {nm} Н·м, {kw} кВт': 'synchronous with magnets, {nm} N·m, {kw} kW',
+  'синхронний на постійних магнітах, {nm} Н·м, {kw} кВт': 'permanent-magnet synchronous, {nm} N·m, {kw} kW',
   'Передній мотор': 'Front motor',
   'Задній мотор': 'Rear motor',
-  'Редуктори': 'Reductions',
+  'Редуктори': 'Reduction gears',
   '{n} на обох осях': '{n} on both axles',
   'нічого': 'nothing',
-  'Потужність моторів разом': 'Power of both motors',
-  'Програма моторів, їхні межі за моментом і потужністю, запізнення моменту, втрати в моторах і шестернях, закручування піввісей, шини з їхньою межею, перехід ваги. Авто розганяється до 100 км/год і тримає їх. Кузов їде прямо, без підвіски. Мотори й шестерні редукторів чути, коли час іде по-справжньому.':
-    'The motors’ program, their torque and power limits, the lag of the torque, the losses in the motors and the gears, the wind-up of the half shafts, the tires with their limit, the weight transfer. The car accelerates to 100 km/h and holds it. The body goes straight, without a suspension. The motors and the gears of the reductions are heard while time runs at its real pace.',
+  'Сумарна потужність моторів': 'Power of both motors',
+  'Програма моторів, їхні межі за моментом і потужністю, запізнення моменту, втрати в моторах і шестернях, закручування піввісей, шини з їхньою межею, перенесення ваги. Авто розганяється до 100 км/год і тримає їх. Кузов їде прямо, без підвіски. Мотори й шестерні редукторів чути, коли час іде з реальною швидкістю.':
+    'The motors’ program, their torque and power limits, the lag of the torque, the losses in the motors and the gears, the wind-up of the halfshafts, the tires with their limit, and the load transfer. The car accelerates to 100 km/h and holds it. The body moves straight ahead and has no suspension. The motors and the reduction gears are heard while time runs at its real pace.',
   'Два електромотори поруч із двигуном: коробка гібрида': 'Two electric motors beside an engine: the hybrid’s transmission',
 
   // The electric page's panels (electric-figures.ts, electric-panel.ts)
@@ -1035,44 +1034,44 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Оберти, об/хв': 'Speed, rpm',
   'Мотори майже без моменту.': 'The motors carry almost no torque.',
   'Поділ заданий, і те, чого не тримає одна вісь, друга не бере.': 'The split is fixed, and what one axle cannot hold the other does not take.',
-  'Поділ заданий і не зважає на навантаження.': 'The split is fixed and does not mind the load.',
+  'Поділ заданий і не зважає на навантаження.': 'The split is fixed and ignores the load.',
   'Вісь, що ковзає, отримує рівно стільки, скільки тримає, а решту бере друга.': 'The axle that slips gets just as much as it holds, and the other takes the rest.',
   'Один мотор уже дає все, що може, решту бере другий.': 'One motor already gives all it can, the other takes the rest.',
-  'Сила йде за навантаженням: обидві осі ближчають до межі шин разом.': 'The force follows the load: both axles near the limit of their tires together.',
+  'Сила йде за навантаженням: обидві осі наближаються до межі шин одночасно.': 'The force follows the load: both axles approach the limit of their tires together.',
   'Програма моторів': 'The motors’ program',
   'За навантаженням': 'By the load',
   'Лише задній': 'Rear only',
   'Лише передній': 'Front only',
-  'Кожна вісь отримує ту частку сили, яку частку ваги вона зараз несе.': 'Each axle gets the share of the force that it now carries of the weight.',
-  'Порівну, попри вагу на осях. Слабший мотор стримує обидва.': 'Half each, whatever the axles carry. The weaker motor holds both back.',
+  'Кожна вісь отримує таку саму частку сили, яку частку ваги зараз несе.': 'Each axle’s share of the force equals its share of the weight at that moment.',
+  'Порівну, хоч яка вага на осях. Слабший мотор стримує обидва.': 'Half each, whatever weight the axles carry. The weaker motor holds both back.',
   'Передній мотор без струму: авто стає задньопривідним.': 'No current in the front motor: the car becomes rear-wheel drive.',
   'Задній мотор без струму: авто стає передньопривідним.': 'No current in the rear motor: the car becomes front-wheel drive.',
   'Найбільший момент переднього мотора': 'The front motor’s peak torque',
   'Найбільший момент заднього мотора': 'The rear motor’s peak torque',
   'Запізнення моменту': 'Lag of the torque',
   'Рекуперація без педалі': 'Regeneration with the pedal up',
-  'цифра з посібника Tesla. Потужність лишається тією самою': 'the figure of Tesla’s manual. The power stays the same',
+  'цифра з посібника Tesla. Потужність лишається тією самою': 'the figure from Tesla’s manual. The power stays the same',
   'у цього авто {nm} Н·м. Потужність лишається тією самою': '{nm} N·m on this car. The power stays the same',
   '{n} мс': '{n} ms',
   'Мотори й програма на старті такі, як із заводу. Змінити їх можна в сценах «Потік потужності» й «Хто перший», а тут діють лише висота центра мас і розподіл ваги.':
-    'At the launch the motors and the program are as from the factory. They can be changed in the scenes “Power flow” and “Who is first”; here only the height of the center of mass and the weight split act.',
-  'за цей час момент проходить 63 % шляху. Типове значення — оцінка за 10 мс, які Porsche називає для своїх моторів': 'in this time the torque goes 63% of its way. The stock value is an estimate after the 10 ms Porsche gives for its motors',
+    'At the launch the motors and the program are as they come from the factory. You can change them in the “Power flow” and “Who is first” scenes; here only the height of the center of mass and the weight split have an effect.',
+  'за цей час момент проходить 63 % шляху. Типове значення — оцінка за 10 мс, які Porsche називає для своїх моторів': 'in this time the torque covers 63% of the way to its target. The stock value is an estimate based on the 10 ms Porsche gives for its motors',
   'так мотори сповільнюють авто, коли педаль відпущено. Типове значення — оцінка': 'this is how the motors slow the car with the pedal released. The stock value is an estimate',
-  'Батарея приймає не більше': 'The battery takes at most',
+  'Батарея приймає не більше': 'The battery accepts at most',
   '{n} кВт': '{n} kW',
-  'що швидше їде авто, то більша потужність потрібна на те саме сповільнення. Типове значення — оцінка, і тут воно нічого не обмежує. Tesla своєї цифри не публікує, а сторонні джерела пишуть про 60–77 кВт у Model 3 (не звірено): з такою межею на швидкості авто гальмує слабше, ніж у місті':
-    'the faster the car, the more power the same deceleration takes. The stock value is an estimate and limits nothing here. Tesla publishes no figure, and secondary sources give 60–77 kW for the Model 3 (not verified): with such a limit the car slows less at speed than in town',
+  'що швидше їде авто, то більша потужність потрібна для такого самого сповільнення. Типове значення — оцінка, і тут воно нічого не обмежує. Tesla своєї цифри не публікує, а сторонні джерела пишуть про 60–77 кВт у Model 3 (не звірено): з такою межею на великій швидкості авто сповільнюється слабше, ніж у місті':
+    'the faster the car goes, the more power the same deceleration takes. The stock value is an estimate and limits nothing here. Tesla publishes no figure, and secondary sources give 60–77 kW for the Model 3 (not verified): with such a limit the car slows less at high speed than in town',
 
   // The electric page's power flow (electric-flow-scene.ts, electric-strip.ts)
   'дає батарея': 'given by the battery',
   'гріє мотори й інвертори': 'heats the motors and inverters',
   'Педаль': 'Pedal',
-  'Мотори чути у швидкості «Реально».': 'The motors are heard at the “Real” speed.',
+  'Мотори чути в режимі «Реально».': 'The motors are heard at the “Real” speed.',
   'Енергія від старту': 'Energy since the start',
   'віддала батарея': 'given by the battery',
   'повернулося в неї': 'returned to it',
-  'Мотор з інвертором у моделі має сталий ККД 90 %, а батарея приймає потужність до межі з панелі «Налаштувати». Обидва числа — оцінки. У справжнього авто межа, мабуть, нижча, тож на великій швидкості рекуперація в нього слабша.': 'In the model a motor with its inverter has a constant efficiency of 90%, and the battery takes power up to the limit set in the “Setup” panel. Both are estimates. A real car’s limit is probably lower, so its regeneration is weaker at high speed.',
-  'Двигуна з обертами тут немає: авто сповільнює «Уповільнення»': 'There is no engine speed here: “Slow motion” slows the car down',
+  'Мотор з інвертором у моделі має сталий ККД 90 %, а батарея приймає потужність до межі з панелі «Налаштувати». Обидва числа — оцінки. У справжньому авто межа, мабуть, нижча, тож на великій швидкості рекуперація слабша.': 'In the model a motor with its inverter has a constant efficiency of 90%, and the battery accepts power up to the limit set in the “Setup” panel. Both figures are estimates. In the real car the limit is probably lower, so regeneration is weaker at high speed.',
+  'Тут немає двигуна, оберти якого можна притримати: авто сповільнює «Уповільнення»': 'There is no engine speed here: “Slow motion” slows the car down',
   'відпущено': 'released',
   'Відпустити педаль': 'Release the pedal',
   'Гальма тримають авто, доки мотори не потягнуть': 'The brakes hold the car until the motors pull',
@@ -1080,20 +1079,20 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Програма тримає обидві осі на межі шин': 'The program holds both axles at the limit of their tires',
   'Програма тримає передню вісь на межі шин': 'The program holds the front axle at the limit of its tires',
   'Програма тримає задню вісь на межі шин': 'The program holds the rear axle at the limit of its tires',
-  'Мотори не дають моменту: програма ділить порівну, а одному з них лишили 0 Н·м': 'The motors give no torque: the program shares equally, and one of them is left with 0 N·m',
-  'Мотори не дають моменту: їм лишили 0 Н·м': 'The motors give no torque: they are left with 0 N·m',
-  'Педаль відпущено: авто стоїть на гальмах': 'The pedal is released: the car stands on the brakes',
-  'Котиться: моторам лишили 0 Н·м, гальмувати нічим': 'Coasting: the motors are left with 0 N·m and cannot brake',
-  'Котиться: колесам моторів нема об що гальмувати': 'Coasting: the motors’ wheels have nothing to brake against',
+  'Мотори не дають моменту: програма ділить порівну, а для одного з них задано 0 Н·м': 'The motors give no torque: the program shares it equally, and one of them is set to 0 N·m',
+  'Мотори не дають моменту: для них задано 0 Н·м': 'The motors give no torque: they are set to 0 N·m',
+  'Педаль відпущено: авто стоїть на гальмах': 'The pedal is released: the brakes hold the car',
+  'Котиться: для моторів задано 0 Н·м, гальмувати нічим': 'Coasting: the motors are set to 0 N·m and cannot brake',
+  'Котиться: ведучим колесам бракує зчеплення, щоб гальмувати': 'Coasting: the driven wheels have no grip to brake with',
   'Котиться: рекуперацію вимкнено': 'Coasting: regeneration is off',
-  'Тяги бракує, щоб рушити з місця': 'Too little thrust to pull away',
-  'Їде рівно': 'Runs at a steady speed',
-  'Сповільнюється: тяга менша за опір': 'Slowing: the thrust is less than the drag',
+  'Тяги бракує, щоб рушити з місця': 'Not enough thrust to pull away',
+  'Їде рівномірно': 'Moving at a steady speed',
+  'Сповільнюється: тяга менша за опір': 'Slowing down: the thrust is less than the drag',
   'Мотор дає все, що може': 'A motor gives all it can',
-  'Тримає 100 км/год': 'Holds 100 km/h',
+  'Тримає 100 км/год': 'Holding 100 km/h',
   'Розганяється': 'Accelerating',
-  'Між осями немає жодного вала: поділ сили робить програма двох моторів. Рушайте, потім поставте передню вісь на лід, а на швидкості відпустіть педаль.':
-    'There is no shaft between the axles: the program of the two motors shares the force. Pull away, then put the front axle on ice, and once up to speed release the pedal.',
+  'Між осями немає жодного вала: тягу ділить програма, що керує двома моторами. Рушай, потім постав передню вісь на лід, а на швидкості відпусти педаль.':
+    'There is no shaft between the axles: the program that runs the two motors splits the force. Pull away, then put the front axle on ice, and once up to speed release the pedal.',
   '{n} Вт·год': '{n} Wh',
   'Батарея': 'Battery',
   'у моторах': 'motors',
@@ -1108,24 +1107,24 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Два мотори проти одного': 'Two motors against one',
   'Одна з осей уже на межі шин, і програма притримує її мотор.': 'One of the axles is already at the limit of its tires, and the program holds its motor back.',
   'Шини мають запас, і обидва мотори дають увесь момент, тож скільки тягне кожна вісь, тут вирішує розмір мотора, а не програма.':
-    'The tires have a reserve and both motors give all their torque, so how much each axle pulls is decided here by the size of its motor, not by the program.',
+    'The tires have grip to spare and both motors give all their torque, so how much each axle pulls here depends on the size of its motor, not on the program.',
   'Шини тримають до {both} g з обома моторами, {front} g лише з переднім і {rear} g лише із заднім: на снігу вирішує вага на ведучих колесах, а не потужність.':
-    'The tires hold up to {both} g with both motors, {front} g with the front one alone and {rear} g with the rear one alone: on snow the weight on the driven wheels decides, not the power.',
+    'The tires hold up to {both} g with both motors, {front} g with the front one alone and {rear} g with the rear one alone: on snow, what counts is the weight on the driven wheels, not the power.',
   'Розгін до сотні проти авто з обома моторами: {gaps}.': 'To 100 km/h against the car with both motors: {gaps}.',
-  'Чому відрив не закінчується': 'Why the gap goes on growing',
+  'Чому відрив росте й далі': 'Why the gap goes on growing',
   'Шини тримають до {tyres} g, а обидва мотори разом дають {motors} g, тож авто рушає на повному моменті. Від {v} км/год тягу обмежує потужність.':
-    'The tires hold up to {tyres} g, and both motors together give {motors} g, so the car pulls away at full torque. From {v} km/h on the power limits the thrust.',
+    'The tires hold up to {tyres} g, and both motors together give {motors} g, so the car pulls away at full torque. From {v} km/h on, power limits the thrust.',
   'Шини тримають до {tyres} g, а мотори дали б {motors} g, тож момент обмежує програма. Від {v} км/год тягу обмежує потужність.':
-    'The tires hold up to {tyres} g, and the motors would give {motors} g, so the program limits the torque. From {v} km/h on the power limits the thrust.',
-  'З одним мотором меншою стає й потужність, тому відрив росте на будь-якій швидкості. У повнопривідного авто з двигуном не так: там обидві осі ділять ту саму потужність.':
-    'With one motor there is less power too, so the gap grows at any speed. An all-wheel-drive car with an engine is not like that: there both axles share the same power.',
+    'The tires hold up to {tyres} g, and the motors would give {motors} g, so the program limits the torque. From {v} km/h on, power limits the thrust.',
+  'З одним мотором меншою стає й потужність, тому відрив росте на будь-якій швидкості. У повнопривідного авто з двигуном внутрішнього згоряння не так: там обидві осі ділять ту саму потужність.':
+    'With one motor there is less power too, so the gap grows at any speed. An all-wheel-drive car with an engine is different: there, both axles share the same power.',
   'Що обмежує тягу': 'What limits the thrust',
   'шини тримають': 'the tires hold',
   'обидва мотори разом дають': 'both motors together give',
-  'далі обмежує потужність, від': 'then the power limits it, from',
+  'далі обмежує потужність, від': 'then power is the limit, from',
   'Повна модель: мотори, програма, підвіска, ковзання шин.': 'The full model: motors, program, suspension, tire slip.',
-  'Мотори дають усе, шини мають запас': 'The motors give all they can, the tires have a reserve',
-  'Tesla 2019 року називала {s} с: модель не рахує меж батареї, тому може бути швидша.': 'Tesla gave {s} s in 2019: the model leaves out the battery’s limits, so it may be quicker.',
+  'Мотори дають усе, шини мають запас': 'The motors give all they can, the tires have grip to spare',
+  'У 2019 році Tesla називала {s} с: модель не враховує обмежень батареї, тому може бути швидшою.': 'Tesla gave {s} s in 2019: the model leaves out the battery’s limits, so it may be quicker.',
   'Час — розрахунок цієї моделі для вибраних умов, а не цифра Tesla.': 'The time is this model’s calculation for the conditions chosen, not Tesla’s figure.',
   'Інші авто — модель: той самий кузов лише з переднім або лише із заднім мотором і його власною потужністю. Вагу знятого мотора не віднято.':
     'The other cars are a model: the same body with the front or the rear motor alone and that motor’s own power. The weight of the motor taken off is not subtracted.',
@@ -1134,101 +1133,101 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   'Розгін 0–100 км/год': '0–100 km/h',
 
   // Who is first, on a car with a motor on each axle (electric-timeline-scene.ts, electric-timeline-words.ts)
-  'Тягне на сухому': 'Pulls on the dry',
+  'Тягне на сухому': 'Pulling on dry asphalt',
   'Заднє ліве на лід': 'Rear left onto ice',
   'Переднє ліве на лід': 'Front left onto ice',
   'Яке колесо їде на лід': 'Which wheel runs onto ice',
-  'Що несе момент в авто на сцені': 'What carries the torque in the car on the stage',
+  'Що передає момент в авто на сцені': 'What carries the torque in the car on the stage',
   'Мотор': 'Motor',
   'Диски PTM': 'PTM',
   'Ел. муфта': 'Coupling',
   'Після льоду': 'After the ice',
-  'Підхопила, через': 'Took over after',
+  'Підхопила через': 'Took over after',
   'Найбільше ковзання, км/год': 'Largest slip, km/h',
-  'Крутилося зайве': 'Spun for',
+  'Буксувало': 'Spun for',
   'досі': 'still',
-  'Авто розігналося на, км/год': 'The car gained, km/h',
+  'Приріст швидкості авто, км/год': 'The car gained, km/h',
   'Момент на передніх колесах, Н·м': 'Torque at the front wheels, N·m',
   'Момент на задніх колесах, Н·м': 'Torque at the rear wheels, N·m',
-  'Обід на льоду швидший за дорогу на, км/год': 'The rim on ice is faster than the road by, km/h',
+  'Наскільки обід на льоду швидший за дорогу, км/год': 'The rim on ice is faster than the road by, km/h',
   '«Підхопила» — друга вісь набрала 80 % того, що їй дає найшвидше з трьох авто. Педаль натиснуто на {n} %.':
-    '“Took over”: the other axle has 80% of what the quickest of the three cars gives it. The pedal is {n}% down.',
-  'В усіх трьох авто ті самі мотори й програма, різне лише запізнення моменту: {a} у мотора, {b} у дисків PTM (Porsche обіцяє для 911 Turbo 997 відповідь за 100 мс, і ми рахуємо це за 90 % моменту), {c} в електромагнітної муфти (оцінка). Це час, за який момент проходить 63 % шляху. Повільнішу ланку програма й веде повільніше, інакше момент розгойдався б. Решти того, чим муфта відрізняється від мотора, тут немає.':
-    'All three cars have the same motors and program, only the lag of the torque differs: {a} for the motor, {b} for the PTM plates (Porsche promises an answer within 100 ms for the 911 Turbo 997, and we read that as 90% of the torque), {c} for an electromagnetic coupling (an estimate). In this time the torque goes 63% of its way. The program also steers a slower carrier more slowly, or the torque would swing. What else sets a coupling apart from a motor is not here.',
+    '“Took over”: the other axle has reached 80% of what the quickest of the three cars gives it. The pedal is {n}% down.',
+  'В усіх трьох авто ті самі мотори й програма, різне лише запізнення моменту: {a} у мотора, {b} у дисків PTM (Porsche обіцяє для 911 Turbo 997 відповідь за 100 мс, і ми вважаємо, що за цей час набирається 90 % моменту), {c} в електромагнітної муфти (оцінка). Це час, за який момент проходить 63 % шляху. Повільнішу ланку програма й веде повільніше, інакше момент розгойдався б. Інших відмінностей муфти від мотора модель не враховує.':
+    'All three cars have the same motors and program; only the torque lag differs: {a} for the motor, {b} for the PTM plates (Porsche promises a response within 100 ms for the 911 Turbo 997, and we take that as the time to 90% of the torque), {c} for an electromagnetic coupling (an estimate). This is the time in which the torque covers 63% of the way to its target. The program also controls a slower device more slowly, or the torque would oscillate. Nothing else that sets a coupling apart from a motor is modeled here.',
   'Різниця у швидкості невелика: головний виграш мотора в іншому, бо колесо, що крутиться набагато швидше за дорогу, майже не тримає авто збоку.':
-    'The difference in speed is small. The motor’s main advantage is elsewhere: a wheel that turns much faster than the road holds the car sideways hardly at all.',
-  'Це колесо отримує менше, ніж тримає навіть лід, тож під ним нічого не змінюється. Дайте його осі більше: поділом «За навантаженням» або моментом її мотора.':
-    'This wheel gets less than even ice holds, so nothing changes under it. Give its axle more: by the split “By the load” or by its motor’s torque.',
+    'The difference in speed is small. The motor’s main advantage is elsewhere: a wheel that turns much faster than the road gives the car hardly any sideways grip.',
+  'Це колесо отримує менше, ніж тримає навіть лід, тож під ним нічого не змінюється. Дай його осі більше: поділом «За навантаженням» або моментом її мотора.':
+    'This wheel gets less than even ice can hold, so nothing changes under it. Give its axle more: with the “By the load” split or with more torque from its motor.',
   'Обід на льоду обганяє дорогу щонайбільше на {a} км/год із мотором, на {b} з дисками PTM і на {c} з муфтою.': 'The rim on ice outruns the road by {a} km/h at most with the motor, by {b} with the PTM plates and by {c} with the coupling.',
-  'Друга вісь не бере нічого: так вирішує вибрана програма, а не запізнення.': 'The other axle takes nothing over: the program chosen decides that, not the lag.',
+  'Друга вісь не бере нічого: так вирішує вибрана програма, а не запізнення.': 'The other axle takes over nothing: the chosen program decides that, not the lag.',
   'Передня вісь підхоплює тягу через {a} з мотором, {b} з дисками PTM і {c} з муфтою.': 'The front axle takes the thrust over after {a} with the motor, {b} with the PTM plates and {c} with the coupling.',
   'Задня вісь підхоплює тягу через {a} з мотором, {b} з дисками PTM і {c} з муфтою.': 'The rear axle takes the thrust over after {a} with the motor, {b} with the PTM plates and {c} with the coupling.',
 
   // The other cars of a layout: both Audi Q5 and the Porsche Macan (stage W7)
-  'Нижче її показано на іншому авто: {link}.': 'Below it is told on another car: {link}.',
+  'Нижче її показано на іншому авто: {link}.': 'Below, it is shown on another car: {link}.',
   'Поставити поруч': 'Side by side',
   'Поставити поруч…': 'Side by side…',
   'Те саме авто, інша схема: {link}': 'The same car, another layout: {link}',
   'Чим відрізняється від {car}': 'How it differs from the {car}',
-  'Диференціал із самоблоком': 'Limited-slip differential',
-  'Ті самі шестерні без самоблока': 'The same gears without the lock',
-  'Шестерні ділять момент у сталій пропорції, а тертя між ними віддає більше тій осі, що тримає. Передня отримує від {least} до {most} % моменту.':
+  'Диференціал із самоблоком': 'Self-locking differential',
+  'Ті самі шестерні без самоблока': 'The same gears without self-locking',
+  'Шестерні ділять момент у сталій пропорції, а тертя між ними віддає більше тій осі, що тримає дорогу. Передня отримує від {least} до {most} % моменту.':
     'The gears split the torque in a fixed proportion, and the friction between them gives more to the axle that grips. The front one gets from {least} to {most}% of the torque.',
   'Від’єднана': 'Disconnected',
   'Під’єднана': 'Connected',
-  'Так вирішило керування: газу мало, ніщо не буксує. Кардан стоїть.':
-    'The control did it: little throttle and no wheelspin. The propshaft stands still.',
-  'Так вирішило керування. Дайте менше моменту, ніж {n} %, і воно від’єднає вісь.':
-    'The control has decided so. Give less than {n}% of the torque, and it will disconnect the axle.',
-  'Тримаєте ви. Натисніть ще раз, щоб віддати керуванню.':
-    'You are holding it. Press again to give it back to the control.',
-  'Справжній Audi: Q5 2008 року': 'A real Audi: the Q5 of 2008',
+  'Так вирішила електроніка: газу мало, ніщо не буксує. Кардан стоїть.':
+    'The electronics decided so: little throttle and no wheelspin. The driveshaft stands still.',
+  'Так вирішила електроніка. Дай менше ніж {n} % моменту, і вона від’єднає вісь.':
+    'The electronics decided so. Give less than {n}% of the torque, and they will disconnect the axle.',
+  'Зараз вирішуєш ти. Натисни ще раз, щоб знову вирішувала електроніка.':
+    'You are in control now. Press again to hand control back to the electronics.',
+  'Справжній Audi: Q5 2008 року': 'A real Audi: the 2008 Q5',
   'самі шестерні': 'the gears alone',
-  'із самоблоком': 'with the lock',
-  'Audi Q5 2008 року на рівній дорозі, обидва передні колеса на льоду. Спершу самі шестерні {split}: задня вісь отримує лише в {k} раза більше, ніж тримає лід спереду. Потім той самий диференціал зі своїм самоблоком: тертя в ньому віддає задній осі до {most} % моменту.':
-    'The Audi Q5 of 2008 on a level road, both front wheels on ice. First the gears alone, {split}: the rear axle gets only {k} times what the ice holds in front. Then the same differential with its own lock: the friction in it gives the rear axle up to {most}% of the torque.',
+  'із самоблоком': 'with self-locking',
+  'Audi Q5 2008 року на рівній дорозі, обидва передні колеса на льоду. Спершу самі шестерні {split}: задня вісь отримує лише в {k} раза більше, ніж тримає лід спереду. Потім той самий диференціал із власним самоблоком: тертя в ньому віддає задній осі до {most} % моменту.':
+    'The 2008 Audi Q5 on a level road, both front wheels on ice. First the gears alone, {split}: the rear axle gets only {k} times what the ice holds in front. Then the same differential with its self-locking action: the friction in it gives the rear axle up to {most}% of the torque.',
   'за {s} с {kmh} км/год, задні колеса тягнули до {rear} Н':
-    '{kmh} km/h in {s} s, the rear wheels pulled up to {rear} N',
-  'Сцена рахує ухил, вище якого Q5 із самими шестернями й передньою віссю на льоду вже не їде: {limit} %. Ставимо {grade} %. Із самоблоком межа {own} %. Безмежною вона не стане: самоблок лише множить те, що ще тримає вісь на льоду, а цілком вали не з’єднує.':
-    'The scene works out the grade above which the Q5 with the gears alone and its front axle on ice no longer goes: {limit}%. We set {grade}%. With the lock the limit is {own}%. It never becomes endless: the lock only multiplies what the axle on ice still holds and does not join the shafts altogether.',
-  'Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у самого Q5. Самоблок між осями тут не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. Закон гальм тут ілюстративний, свого Audi не публікує.':
-    'The front left and rear right wheels are in the air, and the axle differentials are open, as in the Q5 itself. The lock between the axles does not help here: each axle gives both wheels the torque of the one spinning in the air. Then we switch EDL on: the brakes hold both wheels in the air, and the car pulls away. The law of the brakes here is an illustration; Audi does not publish its own.',
+    '{kmh} km/h in {s} s, the rear wheels pulled with up to {rear} N',
+  'Сцена рахує найбільший ухил, на якому Q5 із самими шестернями й передньою віссю на льоду ще їде: {limit} %. Ставимо {grade} %. Із самоблоком межа {own} %. Зовсім вона не зникає: самоблок лише множить те, що ще тримає вісь на льоду, а жорстко вали не з’єднує.':
+    'The scene works out the steepest grade the Q5 can still climb with the gears alone and its front axle on ice: {limit}%. We set {grade}%. With self-locking the limit is {own}%. It never disappears: self-locking only multiplies what the axle on ice still holds and does not join the shafts rigidly.',
+  'Переднє ліве й заднє праве колеса в повітрі, диференціали в мостах вільні, як у самого Q5. Самоблок між осями тут не допомагає: кожен міст віддає обом колесам момент того, що крутиться в повітрі. Потім вмикаємо EDL: гальма тримають обидва колеса в повітрі, і авто рушає. Закон гальм тут ілюстративний: свого Audi не публікує.':
+    'The front left and rear right wheels are in the air, and the axle differentials are open, as in the Q5 itself. The self-locking center does not help here: each axle gives both wheels the torque of the one spinning in the air. Then we switch EDL on: the brakes hold both wheels in the air, and the car pulls away. The brake control law here is illustrative: Audi does not publish its own.',
   'базового GR Yaris': 'the base GR Yaris',
   'самого Q5': 'the Q5 itself',
   'Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).':
-    'The rear tires decide how much, not the coupling: it can pass up to {max} N·m (an estimate, {maker} does not publish the figure).',
-  '{maker} розрахувала її на {max} Н·м, і поки авто рушає, диски ковзають саме на цій межі. Коли вони схоплюються, вал гойдається й на мить показує трохи більше.':
-    '{maker} rated it for {max} N·m, and while the car sets off the plates slip right at that limit. As they grab, the shaft swings and for a moment shows a little more.',
-  '{maker} розрахувала її на {max} Н·м, і поки гальма ще тримають авто, диски ковзають саме на цій межі. Далі скільки піде назад, вирішують задні шини.':
-    '{maker} rated it for {max} N·m, and while the brakes still hold the car the plates slip right at that limit. After that the rear tires decide how much goes back.',
+    'The rear tires decide how much, not the coupling: it can pass up to {max} N·m (an estimate; {maker} does not publish the figure).',
+  '{maker} розрахувала її на {max} Н·м, і поки авто рушає, диски ковзають саме на цій межі. Коли вони перестають ковзати, вал розгойдується, і на мить момент на ньому трохи більший.':
+    '{maker} rated it for {max} N·m, and while the car pulls away the plates slip right at that limit. As they grab, the shaft oscillates, and for a moment the torque in it is slightly higher.',
+  '{maker} розрахувала її на {max} Н·м, і поки гальма ще тримають авто, диски ковзають саме на цій межі. А далі те, скільки моменту піде назад, вирішують задні шини.':
+    '{maker} rated it for {max} N·m, and while the brakes still hold the car the plates slip right at that limit. After that the rear tires decide how much torque goes to the rear.',
   '«Режими GR-Four» тут неактивні: це режими Toyota, і має їх лише GR Yaris.':
     '“GR-Four modes” is inactive here: they are Toyota’s modes, and only the GR Yaris has them.',
-  'Чи робить так GR Yaris, Toyota не пише.': 'Whether the GR Yaris does so, Toyota does not say.',
-  'Чи робить так муфта Q5, ми не знаємо.': 'Whether the Q5’s coupling does so, we do not know.',
-  'Чи робить так муфта Porsche, ми не знаємо.': 'Whether Porsche’s coupling does so, we do not know.',
+  'Чи робить так GR Yaris, Toyota не пише.': 'Toyota does not say whether the GR Yaris does this.',
+  'Чи робить так муфта Q5, ми не знаємо.': 'We do not know whether the Q5’s coupling does this.',
+  'Чи робить так муфта Porsche, ми не знаємо.': 'We do not know whether Porsche’s coupling does this.',
   'У Macan вона стоїть лише для порівняння, на місці його власної.':
-    'In the Macan it stands only for comparison, in place of its own.',
-  'Свій самоблок': 'Its own lock',
-  'Самоблок цього авто дає передній осі до {most} % моменту, тобто до {k} раза більше, ніж бере задня. Він допомагає, доки колесо хоч трохи тисне на дорогу. Коли воно в повітрі, задня вісь не бере майже нічого, і множити нема чого: авто знову стоїть.':
-    'This car’s limited-slip center gives the front axle up to {most}% of the torque, that is up to {k} times what the rear one takes. It helps while the wheel still presses on the road at all. Once the wheel is in the air, the rear axle takes almost nothing, and there is nothing to multiply: the car stands again.',
-  'Свій самоблок і легке гальмо': 'Its own lock and a light brake',
-  'Той самий самоблок. Коли авто стало, водій потроху підтягує ручне. Тепер задня вісь має на що спертися, передня отримує до {k} раза більше, і авто рушає.':
-    'The same lock. Once the car has stopped, the driver pulls the handbrake up little by little. Now the rear axle has something to push against, the front one gets up to {k} times as much, and the car goes.',
+    'In the Macan it is there only for comparison, in place of its own.',
+  'Свій самоблок': 'Its own self-locking center',
+  'Самоблок цього авто дає передній осі до {most} % моменту, тобто до {k} раза більше, ніж бере задня. Він допомагає, доки колесо хоч трохи тисне на дорогу. Коли воно в повітрі, задня вісь не бере майже нічого, і множити немає чого: авто знову стоїть.':
+    'This car’s self-locking center gives the front axle up to {most}% of the torque, that is up to {k} times what the rear one takes. It helps as long as the wheel still presses on the road at all. Once the wheel is in the air, the rear axle takes almost nothing, and there is nothing to multiply: the car is stuck again.',
+  'Свій самоблок і легке гальмо': 'Its own self-locking center and light braking',
+  'Той самий самоблок. Коли авто стало, водій потроху підтягує ручне гальмо. Тепер задня вісь має на що спертися, передня отримує до {k} раза більше, і авто рушає.':
+    'The same self-locking center. Once the car has stopped, the driver gradually tightens the parking brake. Now the rear axle has something to push against, the front one gets up to {k} times as much, and the car moves off.',
   'Якби міжосьовий блокувався': 'If the center could be locked',
-  'Такого замка це авто не має, тут його позичено. Обидва вали з’єднано жорстко, колесо в повітрі вже не може втекти саме, а тягне передня вісь, у якої на дорозі обидва колеса.':
-    'This car has no such lock; it is borrowed here. Both shafts are joined rigidly, the wheel in the air can no longer run away by itself, and the front axle, with both its wheels on the road, pulls.',
-  'Той самий Torsen. Коли авто стало, водій потроху підтягує ручне. Задня вісь має на що спертися, і передня отримує до {k} разів більше. Та праве переднє колесо теж майже висить і прослизає, тож авто не рушає.':
-    'The same Torsen. Once the car has stopped, the driver pulls the handbrake up little by little. The rear axle has something to push against, and the front one gets up to {k} times as much. But the front right wheel is nearly in the air as well and slips, so the car does not move off.',
-  'Той самий самоблок. Коли авто стало, водій потроху підтягує ручне. Задня вісь має на що спертися, і передня отримує до {k} раза більше. Та праве переднє колесо теж майже висить і прослизає, тож авто не рушає.':
-    'The same lock. Once the car has stopped, the driver pulls the handbrake up little by little. The rear axle has something to push against, and the front one gets up to {k} times as much. But the front right wheel is nearly in the air as well and slips, so the car does not move off.',
+  'Такого блокування це авто не має, тут його додано для порівняння. Обидва вали з’єднано жорстко, колесо в повітрі вже не може розкрутитися окремо від решти, а тягне передня вісь, у якої на дорозі обидва колеса.':
+    'This car has no such lock; it is added here for comparison. Both shafts are joined rigidly, the wheel in the air can no longer spin up on its own, and the front axle, with both wheels on the road, does the pulling.',
+  'Той самий Torsen. Коли авто стало, водій потроху підтягує ручне гальмо. Задня вісь має на що спертися, і передня отримує до {k} разів більше. Та праве переднє колесо теж майже висить і прослизає, тож авто не рушає.':
+    'The same Torsen. Once the car has stopped, the driver gradually tightens the parking brake. The rear axle has something to push against, and the front one gets up to {k} times as much. But the front right wheel is nearly in the air as well and slips, so the car does not move off.',
+  'Той самий самоблок. Коли авто стало, водій потроху підтягує ручне гальмо. Задня вісь має на що спертися, і передня отримує до {k} раза більше. Та праве переднє колесо теж майже висить і прослизає, тож авто не рушає.':
+    'The same self-locking center. Once the car has stopped, the driver gradually tightens the parking brake. The rear axle has something to push against, and the front one gets up to {k} times as much. But the front right wheel is nearly in the air as well and slips, so the car does not move off.',
   'Обидва вали крутяться разом, і авто заїжджає трохи вище. Та тягне передня вісь, а її праве колесо теж майже висить. Вільний диференціал моста дає лівому не більше, ніж тримає праве, і цього замало. Допоміг би самоблок у самому мосту або гальма, що стримують колесо.':
-    'Both shafts turn together, and the car climbs a little higher. But the front axle does the pulling, and its right wheel is nearly in the air as well. The axle’s open differential gives the left one no more than the right one holds, and that is too little. A limited slip in the axle itself would help, or brakes that hold the wheel back.',
-  'Такого замка це авто не має, тут його позичено.':
-    'This car has no such lock; it is borrowed here.',
+    'Both shafts turn together, and the car climbs a little higher. But the front axle does the pulling, and its right wheel is nearly in the air as well. The axle’s open differential gives the left one no more than the right one holds, and that is too little. A limited-slip differential in the axle itself would help, or brakes that hold the wheel back.',
+  'Такого блокування це авто не має, тут його додано для порівняння.':
+    'This car has no such lock; it is added here for comparison.',
   'Заднє ліве в повітрі, авто стоїть: {push}.':
-    'The rear left is in the air, the car stands: {push}.',
+    'The rear left is in the air, the car does not move: {push}.',
   'Самоблок цього авто тут прибрано, лишилися самі шестерні.':
-    'This car’s lock is taken out here; only the gears are left.',
+    'This car’s self-locking action is removed here; only the gears are left.',
 
   // The tyres of the scenes on ice and in a turn (tyre-control.ts)
   'Шини': 'Tires',

@@ -25,17 +25,17 @@ export const TYRES_EN: Record<string, string> = {
   'Сім градусів': 'Seven degrees',
   'Літня на снігу': 'A summer tire on snow',
   'Ширше — не більше': 'Wider is not bigger',
-  'Спливання': 'Aquaplaning',
+  'Спливання': 'Hydroplaning',
   'Холодний слік': 'The cold slick',
   'Перегрів': 'Overheating',
 
   // The table of the types.
   'Сухо, 20 °C': 'Dry, 20 °C',
   'Мокро, 7 °C': 'Wet, 7 °C',
-  'Типи шин за тертям на трьох дорогах: яку частку ваги авто шина може втримати вбік чи гальмуванням. Типи, а не марки: цифри з відкритих тестів, а де їх немає, оцінка.':
-    'The types of tires by their friction on three roads: how much of the car’s weight a tire can hold sideways or under braking. Types, not brands: the figures come from published tests, and where there are none they are estimates.',
+  'Типи шин за тертям на трьох дорогах: яку силу, у частках ваги авто, шина дає на повороті чи під час гальмування. Типи, а не марки: цифри з відкритих тестів, а де їх немає, оцінка.':
+    'Types of tires by their friction on three roads: how much force, as a share of the car’s weight, a tire gives in a bend or under braking. Types, not brands: the figures come from published tests, and where there are none they are estimates.',
   'Тертя з моделі сайту. Малюнок протектора показує тип шини, а не чийсь справжній протектор.':
-    'Friction from the site’s model. The tread drawn shows the type of tire, not anybody’s real tread.',
+    'Friction from the site’s model. The tread drawing shows the type of tire, not any real tread.',
 
   // The panel.
   'Температура дороги': 'Road temperature',
@@ -43,67 +43,67 @@ export const TYRES_EN: Record<string, string> = {
   'Яке авто': 'Car',
   'Які шини, від зовнішньої доріжки': 'Which tires, from the outer lane in',
   'Доріжка {n}': 'Lane {n}',
-  'На цій швидкості різниця між шинами найпомітніша.': 'At this speed the tires differ the most clearly.',
-  'На цій дорозі всі п’ять мають ту саму межу.': 'On this road all five have the same limit.',
-  'Найпомітніша різниця тут на {v} км/год.': 'On this road they differ the most clearly at {v} km/h.',
+  'На цій швидкості різниця між шинами найпомітніша.': 'At this speed the difference between the tires is most noticeable.',
+  'На цій дорозі в усіх п’яти межа однакова.': 'On this road all five have the same limit.',
+  'Найпомітніша різниця тут на швидкості {v} км/год.': 'On this road the difference is most noticeable at {v} km/h.',
   '{n} кг із водієм, на кожній доріжці те саме авто.': '{n} kg with the driver, the same car in every lane.',
-  'Мокру дорогу рахуємо не холоднішою за {at}: далі це вже лід (оцінка).': 'A wet road is never colder than {at} here: past that it is ice (an estimate).',
-  'Сніг не буває тепліший за 0 °C, тож дорога тут {at}.': 'Snow is never warmer than 0 °C, so the road here is at {at}.',
-  'Лід не буває тепліший за 0 °C, тож дорога тут {at}.': 'Ice is never warmer than 0 °C, so the road here is at {at}.',
+  'Мокру дорогу рахуємо не холоднішою за {at}: холодніша — це вже лід (оцінка).': 'We never take a wet road as colder than {at}: below that it is ice (an estimate).',
+  'Сніг не буває теплішим за 0 °C, тож дорога тут {at}.': 'Snow is never warmer than 0 °C, so the road here is at {at}.',
+  'Лід не буває теплішим за 0 °C, тож дорога тут {at}.': 'Ice is never warmer than 0 °C, so the road here is at {at}.',
 
   // The bend.
   'У поворот': 'Into the bend',
   'У поворот ще раз': 'Into the bend again',
   'скільки тримає колесо': 'what the wheel can hold',
-  'скільки просить поворот': 'what the bend asks',
-  'просить більше, ніж є': 'asks for more than there is',
+  'скільки треба на повороті': 'what the bend takes',
+  'треба більше, ніж є': 'more than there is',
   'авто намальовано ×{n}': 'cars drawn ×{n}',
   'до {v} км/год': 'up to {v} km/h',
   'П’ять доріжок одного повороту згори: {car}, {road}, {at}, {speed}. {says}': 'Five lanes of one bend from above: {car}, {road}, {at}, {speed}. {says}',
-  'Не втримався ніхто: {speed} для такої дороги забагато.': 'Nobody held: {speed} is too fast for this road.',
+  'Не втримався ніхто: {speed} для такої дороги забагато.': 'Nobody held on: {speed} is too fast for this road.',
   'Тримаються всі п’ять. Додай швидкості або зміни дорогу.': 'All five hold. Go faster or change the road.',
   'Винесло з дороги: {types}.': 'Off the road: {types}.',
   'Найшвидші тут {types}: до {v} км/год.': 'Fastest here: {types}, up to {v} km/h.',
   ' (оцінка)': ' (an estimate)',
   'Винесло назовні, але лишилися на дорозі: {types}.': 'Ran wide but stayed on the road: {types}.',
   'Втрималися: {types}.': 'Held: {types}.',
-  'Мороз на сухому асфальті зимових не повертає: при {at} їхнє тертя {winter}, а в літніх {summer} (оцінка). Уперед вони виходять лише на мокрому, холоднішому за {cross}, на снігу й на льоду.':
-    'Frost does not bring the winter tires back on dry asphalt: at {at} their friction is {winter} against {summer} for the summer ones (an estimate). They lead only on a wet road colder than {cross}, on snow and on ice.',
-  'На сухому зимові програють літнім за будь-якої погоди: зараз у моделі {winter} проти {summer}. Уперед вони виходять лише на мокрому, холоднішому за {cross}, на снігу й на льоду.':
-    'In the dry, winter tires lose to summer ones in any weather: {winter} against {summer} in the model now. They lead only on a wet road colder than {cross}, on snow and on ice.',
-  'Мокра дорога при {at} — межа за моделлю: зимові й звичайні літні тримають однаково, по {winter}. Холодніше попереду зимові, тепліше літні, а за тестом міняються вони десь між {low} і {high}.':
-    'A wet road at {at} is the turning point of the model: winter and ordinary summer tires hold the same, {winter}. Colder, the winter ones lead, warmer, the summer ones; in the test they change places somewhere between {low} and {high}.',
-  'На холодній мокрій дорозі зимові попереду звичайних літніх: {winter} проти {summer}{estimate}. Місцями вони міняються за моделлю біля {cross}, а за тестом десь між {low} і {high}.':
+  'Навіть у мороз на сухому асфальті зимові не виходять уперед: за {at} їхнє тертя {winter}, а в літніх {summer} (оцінка). Вони кращі лише на мокрій дорозі, холоднішій за {cross}, на снігу й на льоду.':
+    'Even in freezing weather winter tires do not take the lead on dry asphalt: at {at} their friction is {winter} against {summer} for the summer ones (an estimate). They lead only on a wet road colder than {cross}, on snow and on ice.',
+  'На сухому зимові програють літнім за будь-якої погоди: зараз у моделі {winter} проти {summer}. Вони кращі лише на мокрій дорозі, холоднішій за {cross}, на снігу й на льоду.':
+    'On a dry road winter tires lose to summer ones in any weather: {winter} against {summer} in the model now. They lead only on a wet road colder than {cross}, on snow and on ice.',
+  'Мокра дорога за {at} — межа в моделі: зимові й звичайні літні тримають однаково, по {winter}. На холоднішій попереду зимові, на теплішій літні, а в тесті вони міняються місцями десь між {low} і {high}.':
+    'A wet road at {at} is the turning point in the model: winter and ordinary summer tires grip the same, {winter} each. On a colder road the winter ones lead, on a warmer one the summer ones; in the test they change places somewhere between {low} and {high}.',
+  'На холодній мокрій дорозі зимові попереду звичайних літніх: {winter} проти {summer}{estimate}. У моделі вони міняються місцями біля {cross}, а в тесті — десь між {low} і {high}.':
     'On a cold wet road the winter tires lead the ordinary summer ones: {winter} against {summer}{estimate}. They change places near {cross} in the model, and somewhere between {low} and {high} in the test.',
-  'На теплій мокрій дорозі звичайні літні попереду зимових: {summer} проти {winter}{estimate}. Місцями вони міняються за моделлю біля {cross}, а за тестом десь між {low} і {high}.':
+  'На теплій мокрій дорозі звичайні літні попереду зимових: {summer} проти {winter}{estimate}. У моделі вони міняються місцями біля {cross}, а в тесті — десь між {low} і {high}.':
     'On a warm wet road the ordinary summer tires lead the winter ones: {summer} against {winter}{estimate}. They change places near {cross} in the model, and somewhere between {low} and {high} in the test.',
-  'Сніг тримають не так гумою, як малюнком: канавки й ламелі зачіпаються за нього, тому в літніх {summer}, а в зимових {winter}. Від температури тертя на снігу в моделі не залежить: вимірів для цього не знайшлося.':
-    'Snow is held by the tread pattern more than by the rubber: grooves and sipes bite into it, so the summer tires have {summer} and the winter ones {winter}. In the model friction on snow does not depend on the temperature: no measurements of that were found.',
-  'Лід біля нуля найслизькіший, на ньому тонка вода: у зимових зараз лише {winter} (оцінка). Холодніший лід тримає краще, а шипи найбільше дають саме біля нуля.':
-    'Ice is at its slipperiest near zero, under a film of water: the winter tires have only {winter} now (an estimate). Colder ice holds better, and studs give the most right near zero.',
+  'На снігу тримає не так гума, як рисунок протектора: канавки й ламелі чіпляються за сніг, тому в літніх {summer}, а в зимових {winter}. Від температури тертя на снігу в моделі не залежить: вимірів для цього не знайшлося.':
+    'On snow it is less the rubber that grips than the tread pattern: grooves and sipes bite into the snow, so the summer tires have {summer} and the winter ones {winter}. In the model friction on snow does not depend on the temperature: we found no measurements of that.',
+  'Лід біля нуля найслизькіший, бо його вкриває тонка плівка води: у зимових зараз лише {winter} (оцінка). Холодніший лід тримає краще, а шипи найбільше дають саме біля нуля.':
+    'Ice is most slippery near its melting point, under a thin film of water: the winter tires have only {winter} now (an estimate). Colder ice grips better, and studs help the most right near the melting point.',
 
   // The figures.
   'Хто тримає поворот': 'Who holds the bend',
-  'Поворот радіусом {r} м на {speed} просить {g} g.': 'A bend of {r} m radius at {speed} asks for {g} g.',
+  'На {speed} поворот радіусом {r} м потребує бічного прискорення {g} g.': 'At {speed} a bend of {r} m radius takes {g} g of lateral acceleration.',
   'Тертя': 'Friction',
   'Межа, км/год': 'Limit, km/h',
-  'Переднє зовнішнє колесо': 'Front outer wheel',
-  'Просить': 'Asked',
+  'Переднє зовнішнє колесо': 'Outer front wheel',
+  'Треба': 'Needs',
   'Може': 'Can hold',
-  'Важче авто просить у шин більше, але й притискає їх міцніше, тож межа швидкості в усіх авто майже однакова.':
-    'A heavier car asks more of its tires but also presses them down harder, so the limit of speed is almost the same for every car.',
+  'Важчому авто на повороті потрібна більша сила, але воно й притискає шини міцніше, тож межа швидкості в усіх авто майже однакова.':
+    'A heavier car needs more force from its tires in the bend but also presses them down harder, so the speed limit of the bend is almost the same for every car.',
 
   // The chart and the tests behind it.
-  'Тертя від температури дороги: {road}': 'Friction against road temperature: {road}',
+  'Тертя залежно від температури дороги: {road}': 'Friction against road temperature: {road}',
   'суцільна лінія — виміряно,': 'solid line: measured,',
   'пунктир — оцінка': 'dashed: an estimate',
-  'Тертя п’яти типів шин залежно від температури дороги. Зараз {at}: {list}': 'Friction of the five types of tires against the road temperature. Now {at}: {list}',
+  'Тертя п’яти типів шин залежно від температури дороги. Зараз {at}: {list}': 'Friction of the five types of tires against road temperature. Now {at}: {list}',
   'тут уже лід': 'ice from here on',
-  'теплішим не буває': 'never any warmer',
+  'теплішим не буває': 'never warmer than this',
   'без t°': 'no t°',
   'тертя {mu}': 'friction {mu}',
   'гальмування з {v} км/год за {m} м': 'braking from {v} km/h in {m} m',
-  '{g} g на колі': '{g} g on a skidpad',
+  '{g} g на скідпеді': '{g} g on a skidpad',
   '{from}…{to} °C': '{from}…{to} °C',
   'температури не вказано': 'no temperature given',
   'Тестів із цифрами для цієї дороги не знайшлося: уся крива — оцінка.': 'No tests with figures were found for this road: the whole curve is an estimate.',
@@ -112,7 +112,7 @@ export const TYRES_EN: Record<string, string> = {
   'Тут немає валів, які треба сповільнювати окремо: для повороту є «Уповільнення»': 'There are no shafts here to slow down on their own: “Slow motion” is there for the bend',
 
   // The switch of what differs, the lanes and the water.
-  'Різняться': 'They differ by',
+  'Різняться': 'They differ in',
   'Типом': 'Type',
   'Шириною': 'Width',
   'Тиском': 'Pressure',
@@ -127,19 +127,19 @@ export const TYRES_EN: Record<string, string> = {
   'стерта': 'worn',
   'межа за законом': 'the legal limit',
   'Профіль кожної підібрано так, щоб діаметр не відійшов від заводського більше ніж на 3 %.':
-    'The profile of each is picked so that the diameter stays within 3% of the factory one.',
+    'The profile of each is chosen so that the diameter stays within 3% of the factory one.',
   'Вужче не можна. {why}': 'No narrower. {why}',
   'Ширше не можна. {why}': 'No wider. {why}',
-  'Звичайний тиск типу — оцінка: у записах авто його немає.': 'The usual pressure of a type is an estimate: the records of the cars do not have it.',
+  'Звичайний тиск типу — оцінка: у даних про авто його немає.': 'The usual pressure of a type is an estimate: the car data does not include it.',
   'Від нової до 1,6 мм, межі за законом.': 'From a new tire down to 1.6 mm, the legal limit.',
-  'Торкнися рядка, і ланцюг над поворотом розкаже про нього.': 'Tap a row and the chain over the bend will tell about it.',
+  'Торкнися рядка, і ланцюжок над поворотом покаже, що дає ця зміна.': 'Tap a row, and the chain above the bend will show what that change does.',
 
   // The setup panel.
   'Вода на дорозі': 'Water on the road',
   'Тип шин': 'Type of tire',
   'Ширина спереду': 'Front width',
   'Ширина ззаду': 'Rear width',
-  'Профіль': 'Profile',
+  'Профіль': 'Aspect ratio',
   'Тиск': 'Pressure',
   'Протектор': 'Tread',
   '{n} мм': '{n} mm',
@@ -147,29 +147,29 @@ export const TYRES_EN: Record<string, string> = {
   '{n} км/год': '{n} km/h',
   '{n} %': '{n}%',
   'Далі шина вже не сяде на цей обід (оцінка).': 'Past that a tire no longer fits this rim (an estimate).',
-  'Вужчих дорожніх шин майже не роблять (оцінка).': 'Hardly any narrower road tires are made (an estimate).',
-  'Ширших дорожніх шин майже не роблять (оцінка).': 'Hardly any wider road tires are made (an estimate).',
-  'Далі немає профілю, з яким діаметр лишився б у межах 3 %.': 'Past that no profile keeps the diameter within 3%.',
+  'Вужчих дорожніх шин майже не роблять (оцінка).': 'Hardly any road tires are made narrower (an estimate).',
+  'Ширших дорожніх шин майже не роблять (оцінка).': 'Hardly any road tires are made wider (an estimate).',
+  'Далі немає профілю, з яким діаметр лишився б у межах 3 %.': 'Past that no aspect ratio keeps the diameter within 3%.',
   'Діаметр заводський': 'Factory diameter',
   'Діаметр {n} %': 'Diameter {n}%',
   'тонка плівка': 'a thin film',
   'немає': 'none',
-  'Вода стоїть лише на мокрій дорозі: торкнися повзунка, і дорога стане мокрою.':
-    'Water stands on a wet road only: touch the slider and the road gets wet.',
-  'Канавки відводять частину води, решта підіймає шину.': 'The grooves take part of the water away, the rest lifts the tire.',
-  'Дорога мокра, але калюж немає, як у тестах мокрого тертя.': 'The road is wet but without puddles, as in the tests of wet friction.',
+  'Вода стоїть лише на мокрій дорозі: посунь повзунок, і дорога стане мокрою.':
+    'Water stands only on a wet road: move the slider, and the road gets wet.',
+  'Канавки відводять частину води, решта підіймає шину.': 'The grooves carry away part of the water; the rest lifts the tire.',
+  'Дорога мокра, але калюж немає, як у тестах мокрого тертя.': 'The road is wet but without puddles, as in wet-friction tests.',
   '{size}, заводська': '{size}, factory',
-  'найближчий до заводського діаметра': 'nearest to the factory diameter',
-  '{n} до найближчого': '{n} from the nearest',
-  'Інший профіль змінив би діаметр більше ніж на 3 %.': 'Another profile would change the diameter by more than 3%.',
+  'найближчий до заводського діаметра': 'closest to the factory diameter',
+  '{n} до найближчого': '{n} from the closest',
+  'Інший профіль змінив би діаметр більше ніж на 3 %.': 'Any other aspect ratio would change the diameter by more than 3%.',
   'Діаметр не відходить від заводського більше ніж на 3 %: інакше брехав би спідометр.':
-    'The diameter stays within 3% of the factory one, or the speedometer would lie.',
-  '{n}, звичайний': '{n}, the usual',
-  'Однаково додаємо або випускаємо в усіх п’яти.': 'Let in or out of all five alike.',
-  'Холодний тиск. Звичайний для цього типу {n} (оцінка).': 'Cold pressure. The usual for this type is {n} (an estimate).',
+    'The diameter stays within 3% of the factory one; otherwise the speedometer would lie.',
+  '{n}, звичайний': '{n}, usual',
+  'Тиск в усіх п’яти міняється на ту саму величину.': 'The pressure changes by the same amount in all five.',
+  'Холодний тиск. Звичайний для цього типу {n} (оцінка).': 'Cold pressure. The usual one for this type is {n} (an estimate).',
   'нові шини': 'new tires',
-  'Кожен тип має свою глибину, від {a} до {b} мм.': 'Each type has a depth of its own, from {a} to {b} mm.',
-  'У нових цього типу {n}.': 'New ones of this type have {n}.',
+  'Кожен тип має свою глибину, від {a} до {b} мм.': 'Each type has its own depth, from {a} to {b} mm.',
+  'У нових цього типу {n}.': 'New tires of this type have {n}.',
   'Закон дозволяє їздити до 1,6 мм.': 'The law lets you drive down to 1.6 mm.',
 
   // The chain of effects.
@@ -177,25 +177,25 @@ export const TYRES_EN: Record<string, string> = {
   'були {type}': 'were {type}',
   'був {size}': 'was {size}',
   'було: {road}': 'was: {road}',
-  'ширина спереду': 'front width',
-  'ширина ззаду': 'rear width',
-  'ширина шин': 'width of the tires',
+  'ширина спереду': 'width, front',
+  'ширина ззаду': 'width, rear',
+  'ширина шин': 'tire width',
   'тиск': 'pressure',
   'тиск спереду': 'pressure, front',
   'тиск ззаду': 'pressure, rear',
   'протектор': 'tread',
   'вода на дорозі': 'water on the road',
-  'дорога, тепер {at}': 'the road, now {at}',
+  'дорога, тепер {at}': 'road, now {at}',
   'швидкість': 'speed',
-  'довжина плями': 'length of the patch',
+  'довжина плями': 'patch length',
   'суха пляма': 'dry patch',
   'просідання': 'sag',
   'тертя': 'friction',
-  'швидкість спливання': 'floating speed',
-  'відгук на кермо': 'response to the wheel',
+  'швидкість спливання': 'hydroplaning speed',
+  'відгук на кермо': 'steering response',
   'пляма та сама': 'the patch is the same',
-  'довжина плями спереду': 'length of the front patch',
-  'довжина плями ззаду': 'length of the rear patch',
+  'довжина плями спереду': 'patch length, front',
+  'довжина плями ззаду': 'patch length, rear',
   'суха пляма спереду': 'dry patch, front',
   'суха пляма ззаду': 'dry patch, rear',
   'просідання спереду': 'sag, front',
@@ -205,18 +205,18 @@ export const TYRES_EN: Record<string, string> = {
   'тертя те саме': 'friction is the same',
   'авто те саме': 'the car is the same',
   'межа в повороті': 'limit in the bend',
-  'швидкість спливання спереду': 'floating speed, front',
-  'швидкість спливання ззаду': 'floating speed, rear',
-  'швидкість на тих самих обертах': 'speed at the same revs',
-  'відгук передніх шин': 'response of the front tires',
-  'відгук задніх шин': 'response of the rear tires',
+  'швидкість спливання спереду': 'hydroplaning speed, front',
+  'швидкість спливання ззаду': 'hydroplaning speed, rear',
+  'швидкість на тих самих обертах': 'speed at the same rpm',
+  'відгук передніх шин': 'front tire response',
+  'відгук задніх шин': 'rear tire response',
   'було 0': 'was 0',
   'На мокрій дорозі без калюж протектор у моделі нічого не міняє.':
     'On a wet road without puddles the tread changes nothing in the model.',
-  'Шини вже спливли, тож тримати нічим.': 'The tires are afloat already, so there is nothing to hold with.',
+  'Шини вже спливли, тож тримати нічим.': 'The tires are already hydroplaning, so there is nothing to grip with.',
   'Решта тут майже не міняється.': 'The rest hardly changes here.',
   'Тут ця зміна майже нічого не дає.': 'Here this change does next to nothing.',
-  'Тут модель такого зв’язку не знає.': 'The model knows no such link here.',
+  'Тут модель такого зв’язку не враховує.': 'The model does not account for such a link here.',
   'А ще {what}: {n}.': 'Also {what}: {n}.',
   'Калюжа {n} мм.': 'A puddle of {n} mm.',
   'пляма {n}': 'patch {n}',
@@ -224,41 +224,41 @@ export const TYRES_EN: Record<string, string> = {
   'просідання {n}': 'sag {n}',
   'тертя {n}': 'friction {n}',
   'межа {n}': 'limit {n}',
-  'спливає на {n} раніше': 'floats {n} sooner',
-  'спливає на {n} пізніше': 'floats {n} later',
+  'спливає на {n} раніше': 'hydroplanes {n} sooner',
+  'спливає на {n} пізніше': 'hydroplanes {n} later',
   'швидкість {n}': 'speed {n}',
   'відгук {n}': 'response {n}',
 
   // What the page says of the water, the width, the pressure and the tread.
   'вода {n}': 'water {n}',
   'Спливли всі п’ять: на {speed} вода підняла шини, кермо не працює, і авто їдуть прямо.':
-    'All five floated: at {speed} the water lifted the tires, the steering does nothing and the cars go straight on.',
-  'Спливли й поїхали прямо: {types}.': 'Floated and went straight on: {types}.',
-  'Те, що в моделі {types} не поступаються тут зимовим, не доведено: їх міряли в іншому тесті й на іншому авто, а порівняння в холоді ми не знайшли.':
-    'That {types} tires keep up with the winter ones here in the model is not proven: they were measured in another test on another car, and we found no comparison in the cold.',
-  'У воді {water} канавки в усіх п’яти однаково не встигають: усі спливають на {a}.':
-    'In {water} of water the grooves of all five fall short alike: they all float at {a}.',
-  'Ланцюг про {type}.': 'The chain is about {type}.',
-  'У воді {water} важить не лише гума, а й канавки: першими спливають {first}, на {a}, останніми {last}, на {b}.':
-    'In {water} of water the grooves count along with the rubber: {first} float first, at {a}, {last} last, at {b}.',
-  'Воду {water} канавки всіх п’яти ще відводять, тож вирішує гума, як і на тонкій плівці.':
-    'The grooves of all five still take {water} of water away, so the rubber decides, as on a thin film.',
+    'All five hydroplaned: at {speed} the water lifted the tires, the steering does nothing, and the cars go straight on.',
+  'Спливли й поїхали прямо: {types}.': 'Hydroplaned and went straight on: {types}.',
+  'Те, що в моделі {types} не поступаються тут зимовим, не доведено: їх випробовували в іншому тесті й на іншому авто, а порівняння в холоді ми не знайшли.':
+    'It is not proven that {types} tires really keep up with the winter ones here, as they do in the model: they were measured in a different test on a different car, and we found no comparison in the cold.',
+  'У воді завглибшки {water} канавки в усіх п’яти однаково не встигають: усі спливають на {a}.':
+    'In water {water} deep the grooves of all five fail to keep up alike: they all hydroplane at {a}.',
+  'Тут ланцюжок про {type}.': 'This chain is for: {type}.',
+  'У воді завглибшки {water} важить не лише гума, а й канавки: першими спливають {first}, на {a}, останніми {last}, на {b}.':
+    'In water {water} deep it is not only the rubber that matters but also the grooves. First to hydroplane: {first}, at {a}; last: {last}, at {b}.',
+  '{water} води канавки всіх п’яти ще відводять, тож вирішує гума, як і на тонкій плівці.':
+    'The grooves of all five still carry away {water} of water, so the rubber decides, as on a thin film.',
 
   // The figures and the chart of the water.
-  'Спливає, км/год': 'Floats, km/h',
+  'Спливає, км/год': 'Hydroplanes, km/h',
   'понад 200': 'over 200',
   '«≈» — оцінка. «Межа» — найбільша швидкість усього авто в цьому повороті.':
-    '“≈” is an estimate. “Limit” is the highest speed of the whole car in this bend.',
-  '«Спливає» — швидкість, на якій вода підіймає першу вісь.': '“Floats” is the speed at which the water lifts the first axle.',
-  '«Спливає» — швидкість, на якій калюжа {n} підіймає першу вісь.': '“Floats” is the speed at which a puddle of {n} lifts the first axle.',
-  'Пляма переднього колеса': 'Patch of a front wheel',
+    '“≈” is an estimate. “Limit” is the car’s highest speed in this bend.',
+  '«Спливає» — швидкість, на якій вода підіймає першу вісь.': '“Hydroplanes” is the speed at which the water lifts the first axle.',
+  '«Спливає» — швидкість, на якій калюжа {n} підіймає першу вісь.': '“Hydroplanes” is the speed at which a puddle of {n} lifts the first axle.',
+  'Пляма переднього колеса': 'Front wheel’s contact patch',
   'Довжина × ширина, мм': 'Length × width, mm',
   'Суха частка': 'Dry share',
   'Оцінка для авто, що стоїть рівно. Площу задають вага й тиск, а ширина міняє лише форму.':
-    'An estimate for the car standing level. The weight and the pressure set the area; the width only changes the shape.',
-  'Швидкість від глибини води, км/год': 'Speed against the depth of the water, km/h',
-  'суцільна лінія — межа повороту,': 'solid line: the limit in the bend,',
-  'пунктир — шина спливає': 'dashed: the tire floats',
+    'An estimate for a car standing level. The weight and the pressure set the area; the width only changes the shape.',
+  'Швидкість залежно від глибини води, км/год': 'Speed against water depth, km/h',
+  'суцільна лінія — межа повороту,': 'solid line: limit in the bend,',
+  'пунктир — шина спливає': 'dashed: the tire hydroplanes',
 
   // About the tyres.
   'А як вони гальмують?': 'And how do they brake?',

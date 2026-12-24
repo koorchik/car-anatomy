@@ -86,13 +86,13 @@ export function typeReason(c: Comparison): string {
 
 /** Five types in standing water: the grooves decide with the rubber, once they no longer take all of it. */
 function watered(c: Comparison, water: string): string {
-  if (allDrain(c)) return t('Воду {water} канавки всіх п’яти ще відводять, тож вирішує гума, як і на тонкій плівці.', { water });
+  if (allDrain(c)) return t('{water} води канавки всіх п’яти ще відводять, тож вирішує гума, як і на тонкій плівці.', { water });
   const order = [...c.lanes].sort((a, b) => Math.min(...a.floats) - Math.min(...b.floats));
   const [a, b] = [afloatAt(order[0]!), afloatAt(order.at(-1)!)];
-  if (a === b) return t('У воді {water} канавки в усіх п’яти однаково не встигають: усі спливають на {a}.', { water, a });
+  if (a === b) return t('У воді завглибшки {water} канавки в усіх п’яти однаково не встигають: усі спливають на {a}.', { water, a });
   // Types with the same grooves and tread float up together: all of them are named.
   const at = (speed: string): string => c.lanes.filter((lane) => afloatAt(lane) === speed).map((lane) => inSentence(lane.type)).join(', ');
-  return t('У воді {water} важить не лише гума, а й канавки: першими спливають {first}, на {a}, останніми {last}, на {b}.', { water, first: at(a), a, last: at(b), b });
+  return t('У воді завглибшки {water} важить не лише гума, а й канавки: першими спливають {first}, на {a}, останніми {last}, на {b}.', { water, first: at(a), a, last: at(b), b });
 }
 
 /** Summer types that keep up with the winter tyre on a cold wet road only in the model: their friction there is from tests of
@@ -102,7 +102,7 @@ function unproven(lanes: readonly Lane[], road: Celsius): string {
   const hundredths = (type: TyreId): number => Math.round(100 * frictionAt(type, 'wet', road));
   const ahead = lanes.filter(({ type }) => TYRE_TYPES[type].wet.window.value === TYRE_TYPES[SUMMER].wet.window.value && hundredths(type) >= hundredths(WINTER));
   const types = [...new Set(ahead.map(({ type }) => inSentence(type)))].join(', ');
-  return types && t('Те, що в моделі {types} не поступаються тут зимовим, не доведено: їх міряли в іншому тесті й на іншому авто, а порівняння в холоді ми не знайшли.', { types });
+  return types && t('Те, що в моделі {types} не поступаються тут зимовим, не доведено: їх випробовували в іншому тесті й на іншому авто, а порівняння в холоді ми не знайшли.', { types });
 }
 
 /** Five types with no water standing: the road and its temperature decide. */
@@ -114,18 +114,18 @@ function byWeather({ state, road, lanes }: Comparison): string {
   switch (surface) {
     case 'dry':
       return road <= 0
-        ? t('Мороз на сухому асфальті зимових не повертає: при {at} їхнє тертя {winter}, а в літніх {summer} (оцінка). Уперед вони виходять лише на мокрому, холоднішому за {cross}, на снігу й на льоду.', both)
-        : t('На сухому зимові програють літнім за будь-якої погоди: зараз у моделі {winter} проти {summer}. Уперед вони виходять лише на мокрому, холоднішому за {cross}, на снігу й на льоду.', both);
+        ? t('Навіть у мороз на сухому асфальті зимові не виходять уперед: за {at} їхнє тертя {winter}, а в літніх {summer} (оцінка). Вони кращі лише на мокрій дорозі, холоднішій за {cross}, на снігу й на льоду.', both)
+        : t('На сухому зимові програють літнім за будь-якої погоди: зараз у моделі {winter} проти {summer}. Вони кращі лише на мокрій дорозі, холоднішій за {cross}, на снігу й на льоду.', both);
     case 'wet':
       // Two figures the visitor reads as the same are no lead.
-      if (both.winter === both.summer) return t('Мокра дорога при {at} — межа за моделлю: зимові й звичайні літні тримають однаково, по {winter}. Холодніше попереду зимові, тепліше літні, а за тестом міняються вони десь між {low} і {high}.', { ...both, ...tests });
+      if (both.winter === both.summer) return t('Мокра дорога за {at} — межа в моделі: зимові й звичайні літні тримають однаково, по {winter}. На холоднішій попереду зимові, на теплішій літні, а в тесті вони міняються місцями десь між {low} і {high}.', { ...both, ...tests });
       return lead > 0
-        ? [t('На холодній мокрій дорозі зимові попереду звичайних літніх: {winter} проти {summer}{estimate}. Місцями вони міняються за моделлю біля {cross}, а за тестом десь між {low} і {high}.', { ...both, ...tests }), unproven(lanes, road)].filter(Boolean).join(' ')
-        : t('На теплій мокрій дорозі звичайні літні попереду зимових: {summer} проти {winter}{estimate}. Місцями вони міняються за моделлю біля {cross}, а за тестом десь між {low} і {high}.', { ...both, ...tests });
+        ? [t('На холодній мокрій дорозі зимові попереду звичайних літніх: {winter} проти {summer}{estimate}. У моделі вони міняються місцями біля {cross}, а в тесті — десь між {low} і {high}.', { ...both, ...tests }), unproven(lanes, road)].filter(Boolean).join(' ')
+        : t('На теплій мокрій дорозі звичайні літні попереду зимових: {summer} проти {winter}{estimate}. У моделі вони міняються місцями біля {cross}, а в тесті — десь між {low} і {high}.', { ...both, ...tests });
     case 'snow':
-      return t('Сніг тримають не так гумою, як малюнком: канавки й ламелі зачіпаються за нього, тому в літніх {summer}, а в зимових {winter}. Від температури тертя на снігу в моделі не залежить: вимірів для цього не знайшлося.', both);
+      return t('На снігу тримає не так гума, як рисунок протектора: канавки й ламелі чіпляються за сніг, тому в літніх {summer}, а в зимових {winter}. Від температури тертя на снігу в моделі не залежить: вимірів для цього не знайшлося.', both);
     case 'ice':
-      return t('Лід біля нуля найслизькіший, на ньому тонка вода: у зимових зараз лише {winter} (оцінка). Холодніший лід тримає краще, а шипи найбільше дають саме біля нуля.', both);
+      return t('Лід біля нуля найслизькіший, бо його вкриває тонка плівка води: у зимових зараз лише {winter} (оцінка). Холодніший лід тримає краще, а шипи найбільше дають саме біля нуля.', both);
   }
 }
 

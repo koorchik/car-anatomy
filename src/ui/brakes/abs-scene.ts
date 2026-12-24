@@ -130,7 +130,7 @@ export class AbsScene implements SceneBody {
 
   figures(): string {
     return `${comparePlace('brk-ab-abs')}
-    <h3>${t('Від дотику до педалі до зупинки')}</h3>
+    <h3>${t('Від натискання педалі до зупинки')}</h3>
     <table class="brk-a-table"><thead><tr><td></td><th scope="col">${t('З ABS')}</th><th scope="col">${t('Без ABS')}</th></tr></thead><tbody>
       <tr><th scope="row">${t('Шлях, м')}</th><td id="brk-a-m-with"></td><td id="brk-a-m-without"></td></tr>
       <tr><th scope="row">${t('Час, с')}</th><td id="brk-a-s-with"></td><td id="brk-a-s-without"></td></tr>
@@ -536,7 +536,7 @@ export class AbsScene implements SceneBody {
     const { state } = clock;
     const playing = state === 'playing';
     action.setLabel(playing ? t('Пауза') : state === 'held' ? (this.calm.matches ? t('Далі') : t('Продовжити')) : state === 'done' ? t('Ще раз') : t('Загальмувати'), playing);
-    action.setStatus(!this.play ? t('Рахуємо…') : state === 'ready' ? (host.phone ? t('Натисніть кнопку') : t('Натисніть пробіл')) : state === 'done' ? t('Обидва авто стоять') : playing ? t('Гальмує') : t('Показ зупинено'));
+    action.setStatus(!this.play ? t('Рахуємо…') : state === 'ready' ? (host.phone ? t('Натисни кнопку') : t('Натисни пробіл')) : state === 'done' ? t('Обидва авто стоять') : playing ? t('Гальмує') : t('Показ зупинено'));
   }
 
   private writePanel(): void {
@@ -550,8 +550,8 @@ export class AbsScene implements SceneBody {
     put('brk-a-wheel-note', t('праве колесо; авто їде праворуч'));
     const { slideMu } = tyreGrip(this.host.car, setup.tyre, setup.surface);
     put('brk-a-surface-note', SURFACE_PLOUGH[setup.surface] > 0
-      ? t('шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}', { n: num(TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * roadShare(setup.tyre, setup.surface), 2), locked: num(slideMu, 2) })
-      : t('на такій дорозі ці шини тримають {n} % від сухого', { n: pct(roadShare(setup.tyre, setup.surface)) }));
+      ? t('зчеплення шини тут — {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин із камінців і тримає {locked}', { n: num(TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * roadShare(setup.tyre, setup.surface), 2), locked: num(slideMu, 2) })
+      : t('на такій дорозі зчеплення цих шин — {n} % від зчеплення на сухій', { n: pct(roadShare(setup.tyre, setup.surface)) }));
     put('brk-a-tyre-note', tyreNote(setup.tyre, [setup.surface]));
     setSegment(host.el('brk-a-wheel'), setup.absWheel);
     setSegment(host.el('brk-a-surface'), setup.surface);

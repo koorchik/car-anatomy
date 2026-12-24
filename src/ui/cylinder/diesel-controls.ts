@@ -13,7 +13,7 @@ type DieselControl = PageControl<DieselSetup, DieselRun>;
 
 const start: DieselControl = {
   key: 'start',
-  label: t('Початок уприску'),
+  label: t('Початок упорскування'),
   ends: [t('раніше'), t('пізніше')],
   range: () => START,
   value: (run) => startOf(run, run.setup),
@@ -24,7 +24,7 @@ const start: DieselControl = {
     const { setup, shown } = run;
     const diesel = shown?.record.diesel;
     if (!diesel) return null;
-    if (diesel.ignition === null) return t('Паливо не спалахує: повітря стиснуте замало або вже розширюється.');
+    if (diesel.ignition === null) return t('Паливо не спалахує: повітря стиснуте надто слабко або вже розширюється.');
     if (diesel.mainIgnition === null) return t('Пілотна порція займається {angle}, а головна вже ні.', { angle: angleText(diesel.ignition) });
     if (diesel.mainIgnition !== diesel.ignition) {
       const lit = { first: angleText(diesel.ignition), angle: angleText(diesel.mainIgnition) };
@@ -46,7 +46,7 @@ const lambda: DieselControl = {
   note: ({ design, setup, shown }) => {
     if (setup.lambda < smokeLambda(design, setup.rpm) - 1e-9) return t('Паливу бракує повітря: справжній дизель тут чадить, а модель сажі не рахує.');
     if (shown?.record.diesel?.ignition != null && shown.record.sums.burnt < 0.97) return t('До відкриття випуску згоряє {n} % палива.', { n: fmt(shown.record.sums.burnt * 100) });
-    return t('Повітря завжди стільки ж: дроселя тут немає, тягу міняє лише паливо.');
+    return t('Повітря завжди стільки ж: дроселя тут немає, момент змінює лише кількість палива.');
   },
 };
 
@@ -83,7 +83,7 @@ const pilot: DieselControl = {
   with: (setup, value) => ({ ...setup, pilot: value === 1 }),
   note: (run) => {
     if (run.setup.pilot && !run.opensTwice) return t('Насос справжнього двигуна двічі за цикл не впорскує: це лише приклад.');
-    return run.setup.pilot ? t('Крапля палива займається першою, тож головна порція заходить у вогонь і не спалахує вся разом. Найкраще це видно на малих обертах.') : t('Усе паливо чекає, а тоді те, що встигло випаруватися, згоряє разом.');
+    return run.setup.pilot ? t('Крапля палива займається першою, тож головна порція потрапляє вже у вогонь і не спалахує вся разом. Найкраще це видно на малих обертах.') : t('Усе паливо чекає, а тоді те, що встигло випаруватися, згоряє все відразу.');
   },
 };
 

@@ -12,6 +12,7 @@ import { gearboxCausesOf, type GearboxCause } from '../../gearbox-designer/sensi
 import { fullRun } from '../../gearbox-designer/drive-run.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { DESIGNER_WORDS } from '../widgets/designer-actions.ts';
 import { GEAR_COLOURS, movePlayhead, runSvg, tractionSvg } from './charts.ts';
 
@@ -126,7 +127,7 @@ export class GearboxResultsPanel {
     if (changed && this.openLimit) this.findCauses();
     this.renderHero();
     this.renderActions();
-    this.traction.innerHTML = `${tractionSvg(perf.traction, this.pinned?.perf.traction ?? null)}${this.pinned ? `<p class="legend chart-legend"><span class="legend-item"><i class="swatch-now"></i>${t('Зараз')}</span><span class="legend-item"><i class="swatch-then"></i>${escapeHtml(this.pinned.name)}</span></p>` : ''}<p class="note small">${t('Сила на ведучих колесах на повному газу; пунктир — опір руху на рівній дорозі. Де лінія передачі вище за наступну, там вигідніше не перемикатися.')}</p>`;
+    this.traction.innerHTML = `${tractionSvg(perf.traction, this.pinned?.perf.traction ?? null)}${this.pinned ? `<p class="legend chart-legend"><span class="legend-item"><i class="swatch-now"></i>${t('Зараз')}</span><span class="legend-item"><i class="swatch-then"></i>${escapeHtml(this.pinned.name)}</span></p>` : ''}<p class="note small">${t('Сила на ведучих колесах на повному газі; пунктир — опір руху на рівній дорозі. Де лінія передачі проходить вище за лінію наступної, там вигідніше не перемикатися.')}</p>`;
     this.renderGears();
     this.renderVerdict();
     this.diagnostics.innerHTML = diags.length
@@ -175,7 +176,7 @@ export class GearboxResultsPanel {
     this.hero.innerHTML = [
       fig(perf.zeroTo100S === null ? '—' : num(perf.zeroTo100S, 1), t('с'), t('0–100 км/год'), delta(perf.zeroTo100S, base?.zeroTo100S, 2, t('с'), 'less')),
       fig(perf.zeroTo400mS === null ? '—' : num(perf.zeroTo400mS, 1), t('с'), t('400 м з місця'), delta(perf.zeroTo400mS, base?.zeroTo400mS, 2, t('с'), 'less')),
-      fig(num(perf.vmaxKmh), t('км/год'), perf.vmaxAtLimiter ? t('найбільша, у відсічку на {gear}-й', { gear: perf.vmaxGear }) : t('найбільша, на {gear}-й', { gear: perf.vmaxGear }), delta(perf.vmaxKmh, base?.vmaxKmh, 0, t('км/год'), 'more')),
+      fig(num(perf.vmaxKmh), t('км/год'), perf.vmaxAtLimiter ? t('найбільша, на {gear}-й, до відсічки', { gear: perf.vmaxGear }) : t('найбільша, на {gear}-й', { gear: perf.vmaxGear }), delta(perf.vmaxKmh, base?.vmaxKmh, 0, t('км/год'), 'more')),
       fig(num(perf.mass.totalKg, 1), t('кг'), t('маса коробки, оцінка'), delta(perf.mass.totalKg, base?.mass.totalKg, 1, t('кг'), 'less')),
     ].join('');
   }
@@ -203,7 +204,7 @@ export class GearboxResultsPanel {
     const diff = r.zeroTo100S !== null && view.panel100 !== null ? (r.zeroTo100S / view.panel100 - 1) * 100 : null;
     const line =
       r.zeroTo100S === null
-        ? t('До 100 км/год авто не доїхало.')
+        ? t('До 100 км/год авто не розігналося.')
         : t('Повна модель: 0–100 км/год за {run} с, 400 м за {quarter} с. На панелі {panel} с, різниця {diff} %.', {
             run: num(r.zeroTo100S, 2),
             quarter: r.zeroTo400mS === null ? '—' : num(r.zeroTo400mS, 2),
@@ -222,7 +223,7 @@ export class GearboxResultsPanel {
       .map((g, i) => {
         const s = perf.strength[i];
         const shift = drops.get(g.gear);
-        const pct = (v: number | undefined): string => (v === undefined ? '—' : `${Math.round(v * 100)}%`);
+        const pct = (v: number | undefined): string => (v === undefined ? '—' : percentText(Math.round(v * 100)));
         const over = (v: number | undefined): string => (v !== undefined && v > 1 ? ' class="gbd-over"' : v !== undefined && v > WEAR_LOAD ? ' class="gbd-wear"' : '');
         return `<tr><th scope="row"><i class="gbd-swatch" style="background:${GEAR_COLOURS[i % GEAR_COLOURS.length]}"></i>${g.gear}</th><td>${g.pair ? `${g.pair.teeth[0]}/${g.pair.teeth[1]}` : t('пряма')}</td><td>${num(g.ratio, 3)}</td><td>${g.step === null ? '' : num(g.step, 2)}</td><td>${num(g.kmhAtLimit)}</td><td>${shift ? num(shift.rpmAfter) : ''}</td><td${over(s?.bending)}>${pct(s?.bending)}</td><td${over(s?.contact)}>${pct(s?.contact)}</td></tr>`;
       })
@@ -231,7 +232,7 @@ export class GearboxResultsPanel {
     this.gears.innerHTML = `<div class="gbd-scroll"><table>
         <thead><tr><th scope="col">${t('Пер.')}</th><th scope="col">${t('Зубці')}</th><th scope="col">${t('Число')}</th><th scope="col">${t('Крок')}</th><th scope="col">${t('км/год')}</th><th scope="col">${t('Після')}</th><th scope="col">${t('Згин')}</th><th scope="col">${t('Контакт')}</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
-      <p class="note small">${main}${t('Головна передача {final}, задній хід {reverse}, діапазон {range}. Км/год — швидкість на відсічці; «після» — оберти, коли з цієї передачі перемкнулися на наступну. Згин і контакт — навантаження найслабшої пари передачі, де 100 % — межа. Рахуємо їх на піковому моменті {torque} Н·м або на меншому, якщо раніше зриваються шини чи зчеплення.', {
+      <p class="note small">${main}${t('Головна передача {final}, задній хід {reverse}, діапазон {range}. Км/год — швидкість на відсічці; «після» — оберти після перемикання з цієї передачі на наступну. Згин і контакт — навантаження найслабшої пари передачі, де 100 % — межа. Рахуємо їх для пікового моменту {torque} Н·м або для меншого, якщо шини чи зчеплення починають проковзувати раніше.', {
         final: num(perf.finalDrive, 2),
         reverse: perf.reverse ? num(perf.reverse.ratio, 2) : t('немає'),
         range: num(perf.range, 2),
@@ -253,9 +254,9 @@ export class GearboxResultsPanel {
   }
 
   private causesHtml(): string {
-    if (!this.causes) return `<p class="note">${t('Рахую, що на це впливає…')}</p>`;
-    if (!this.causes.length) return `<p class="note">${t('На цій коробці майже нічого на це не впливає.')}</p>`;
-    return `<p class="note">${t('Що найбільше змінює це навантаження, якщо рухати контрол на десяту частину його діапазону:')}</p>${this.causes
+    if (!this.causes) return `<p class="note">${t('З’ясовую, що на це впливає…')}</p>`;
+    if (!this.causes.length) return `<p class="note">${t('У цій коробці майже нічого на це не впливає.')}</p>`;
+    return `<p class="note">${t('Що найбільше змінює це навантаження, якщо зсунути параметр на десяту частину його діапазону:')}</p>${this.causes
       .map((c) => `<button type="button" class="cause" data-jump="${escapeHtml(c.control)}"><span>${escapeHtml(c.name)}: ${escapeHtml(c.label)}</span><b>${escapeHtml(c.effect.text)}</b></button>`)
       .join('')}`;
   }
@@ -272,7 +273,7 @@ export class GearboxResultsPanel {
         return `<div class="limit"><button type="button" class="limit-row limit-${zone}" data-limit="${item.id}" aria-expanded="${open}">
             <span class="limit-name">${escapeHtml(item.name)}</span>
             <span class="limit-track"><i style="width:${Math.min(100, item.load * 100).toFixed(1)}%"></i></span>
-            <span class="limit-value">${Math.round(item.load * 100)}%</span>
+            <span class="limit-value">${percentText(Math.round(item.load * 100))}</span>
           </button>${body}</div>`;
       })
       .join('');
@@ -293,16 +294,16 @@ export class GearboxResultsPanel {
     const sync: Array<[string, string]> =
       type === 'dog' ? [] : [[type === 'dct' ? t('Попередній вибір 1→2') : t('Синхронізація 1→2'), seconds(sync12)], ...(type === 'dct' ? [] : [[t('Синхронізація 2→1'), seconds(sync21)] as [string, string]])];
     const rows: Array<[string, string]> = [
-      [t('Оберти на 100 і 120 км/год у вищій'), t('{a} і {b} об/хв', { a: num(perf.topRpmAt100), b: num(perf.topRpmAt120) })],
+      [t('Оберти на 100 і 120 км/год, найвища передача'), t('{a} і {b} об/хв', { a: num(perf.topRpmAt100), b: num(perf.topRpmAt120) })],
       [t('Смуга потужності'), t('{a}–{b} об/хв', { a: num(perf.powerBand[0]), b: num(perf.powerBand[1]) })],
-      [t('Найкрутіший ухил рушання'), `${num(perf.startGradePct)} %`],
-      ...(perf.iceGradePct === null ? [] : [[t('Ухил, коли одне ведуче колесо на льоду'), `${num(perf.iceGradePct, 1)} %`] as [string, string]]),
+      [t('Найкрутіший ухил для рушання'), percentText(num(perf.startGradePct))],
+      ...(perf.iceGradePct === null ? [] : [[t('Ухил, коли одне ведуче колесо на льоду'), percentText(num(perf.iceGradePct, 1))] as [string, string]]),
       ...this.shiftRows(),
       ...sync,
       [t('Запас зчеплення'), num(c.margin, 2)],
-      [t('Робота зчеплення при рушанні'), t('{kj} кДж за {s} с', { kj: num(c.launchJ / 1000, 1), s: num(c.launchS, 2) })],
-      [t('Частота демпфера'), t('{hz} Гц (спалахи на холостому {idle} Гц)', { hz: num(c.damperHz, 1), idle: num(c.idleFiringHz) })],
-      [t('Завивання шестерень'), Number.isFinite(loudest) ? t('{db} дБ від прямозубої пари', { db: `${loudest > 0 ? '+' : loudest < 0 ? '−' : ''}${num(Math.abs(loudest), 1)}` }) : '—'],
+      [t('Робота зчеплення під час рушання'), t('{kj} кДж за {s} с', { kj: num(c.launchJ / 1000, 1), s: num(c.launchS, 2) })],
+      [t('Частота демпфера'), t('{hz} Гц (спалахи на холостому ходу {idle} Гц)', { hz: num(c.damperHz, 1), idle: num(c.idleFiringHz) })],
+      [t('Завивання шестерень'), Number.isFinite(loudest) ? t('{db} дБ відносно прямозубої пари', { db: `${loudest > 0 ? '+' : loudest < 0 ? '−' : ''}${num(Math.abs(loudest), 1)}` }) : '—'],
       [t('Довжина пакета шестерень'), t('{mm} мм', { mm: num(perf.mass.lengthMm) })],
     ];
     this.details.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -316,9 +317,9 @@ export class GearboxResultsPanel {
     if (!dogs) return [];
     return [
       [t('Перемикання'), t('{ms} мс без тяги, з відсічкою запалювання', { ms: num(dogs.shiftS * 1000) })],
-      [t('Момент на кулачок'), t('{nm} Н·м на кожен із {n} у першій', { nm: num(dogs.torquePerDogNm), n: dogs.dogs })],
+      [t('Момент на кулачок'), t('{nm} Н·м на кожен із {n} на першій', { nm: num(dogs.torquePerDogNm), n: dogs.dogs })],
       // An upper bound (dog-layout.ts): the engine's whole peak torque at once, with nothing in the drive giving way.
-      [t('Удар у зазорі кулачків'), t('до {j} Дж на різкому газі в першій', { j: num(dogs.lashJ) })],
+      [t('Удар у зазорі кулачків'), t('до {j} Дж від різкого натискання газу на першій', { j: num(dogs.lashJ) })],
     ];
   }
 }

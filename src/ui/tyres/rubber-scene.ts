@@ -134,7 +134,7 @@ export class RubberScene implements TypeScene {
       unavailable: {
         slow: t('Тут немає двигуна: ковзання сповільнює «Уповільнення»'),
         readable: t('Тут нічого не крутиться: ковзання сповільнює «Уповільнення»'),
-        real: t('Блок проїжджає п’ять сантиметрів за двадцяту частку секунди: у справжньому часі цього не встигнути побачити'),
+        real: t('Блок проїжджає п’ять сантиметрів за двадцяту частку секунди: у реальному часі цього не встигнеш побачити'),
       },
     };
   }
@@ -206,7 +206,7 @@ export class RubberScene implements TypeScene {
     const rows: Readonly<Record<RubberRow, readonly [string, string] | null>> = {
       tread: [t('Гума'), degrees(tread)],
       friction: [t('Тертя зараз'), num(friction, 2)],
-      best: best && [t('Найбільше, на {at}', { at: degrees(best.tread) }), num(best.friction, 2)],
+      best: best && [t('Найбільше, за {at}', { at: degrees(best.tread) }), num(best.friction, 2)],
       left: best && [t('Лишилося від найбільшого'), t('{n} %', { n: num((100 * friction) / best.friction) })],
       beside: beside && [t('Поруч: {type}', { type: TYRE_NAMES[beside.type] }), num(beside.friction, 2)],
     };
@@ -218,11 +218,11 @@ export class RubberScene implements TypeScene {
       line.querySelector('td')!.textContent = row[1];
     }
     host.put('typ-rubber-status', {
-      dry: () => t('Найбільше тертя — середнє з тестів цього типу або оцінка за ними. Як воно падає від вікна, оцінено для кожного типу.'),
+      dry: () => t('Найбільше тертя — середнє з тестів цього типу або оцінка за ними. Наскільки воно падає поза робочим вікном, оцінено для кожного типу.'),
       snow: () => t('Тертя на снігу — з тестів гальмування або оцінка за ними. Як воно залежить від температури, ніхто не опублікував.'),
-      ice: () => t('На 0 і на −14 °C тертя виміряно, між ними проведено пряму. Для решти типів узято частку від фрикційних шин.'),
+      ice: () => t('За 0 і за −14 °C тертя виміряно, а між ними проведено пряму. Для решти типів узято частку від тертя фрикційних шин.'),
     }[road]());
-    host.put('typ-rubber-chart-note', road === 'snow' && beside ? t('пунктиром — {type}; вплив градусів не виміряно', { type: inSentence(beside.type) }) : dry ? t('оцінка') : beside ? t('пунктиром — без шипів') : '');
+    host.put('typ-rubber-chart-note', road === 'snow' && beside ? t('пунктиром — {type}; вплив температури не виміряно', { type: inSentence(beside.type) }) : dry ? t('оцінка') : beside ? t('пунктиром — без шипів') : '');
     host.put('typ-rubber-mu', num(friction, 2));
     host.el('typ-rubber-water').hidden = road !== 'ice';
     const swatch = host.el('typ-rubber-swatch');

@@ -486,7 +486,7 @@ describe('the articles of the four-wheel drives', () => {
     const sti = await words('centre-lsd');
     const front = flowOf('centre-lsd').four.split;
     expect(sti).toContain(`${uk(100 * front)}:${uk(100 * (1 - front))}`);
-    expect(sti).toContain(`рівними частками ${LEVELS.clutchNm} Н·м`);
+    expect(sti).toContain(`рівні частки від ${LEVELS.clutchNm} Н·м`);
     for (const [id, lead] of [['hang-on', 'на {n} % повільніше'], ['hang-on-rear', 'на {n} % понад різницю']] as const) {
       const { couplingNm, lagS, overspeed } = flowOf(id).four;
       expect(await words(id)).toContain(`${couplingNm} Н·м і запізнення ${String(lagS).replace('.', ',')} с`);

@@ -40,7 +40,7 @@ const diesel: CylinderKind<DieselSetup, DieselRun> = {
   demos: [DIESEL_DEMO],
   run: (engine, design) => new DieselRun(engine, design),
   result: dieselLine,
-  aside: (run) => (run.prechamber ? t('У справжньому двигуні паливо спершу горить у передкамері збоку від циліндра. Модель це рахує: вогонь триває довше, а стінки забирають більше тепла. Намальовано простіше: форсунка просто в циліндрі.') : null),
+  aside: (run) => (run.prechamber ? t('У справжньому двигуні паливо спершу горить у передкамері збоку від циліндра. Модель це враховує: вогонь триває довше, а стінки забирають більше тепла. Намальовано простіше: форсунка просто в циліндрі.') : null),
   point: ({ setup: { lambda, rpm } }) => t('дизельне паливо, λ {n}; {rpm} об/хв', { n: fmt(lambda, 2), rpm: fmt(rpm) }),
 };
 

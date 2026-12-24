@@ -379,7 +379,7 @@ export class PairMotionPage {
           () => {
             if (asked !== this.asked) return;
             this.asked++;
-            this.ctx.status.card('dly-progress').set({ title: t('Заїзд не порахувався'), text: t('Змініть умови або авто, і розрахунок почнеться знову.'), tone: 'warn' });
+            this.ctx.status.card('dly-progress').set({ title: t('Заїзд порахувати не вдалося'), text: t('Зміни умови або авто, і розрахунок почнеться знову.'), tone: 'warn' });
           },
         );
     }, delayMs);
@@ -675,8 +675,8 @@ export class PairMotionPage {
         ? clock <= 0
           ? ''
           : lead < LEVEL_M
-            ? t('Зараз ідуть поруч.')
-            : t('Зараз попереду {car}, на {m} м.', { car: carName(ids[a.x > b.x ? 0 : 1]), m: num(lead, 1) })
+            ? t('Зараз авто їдуть поруч.')
+            : t('Зараз попереду {car}: на {m} м.', { car: carName(ids[a.x > b.x ? 0 : 1]), m: num(lead, 1) })
         : '',
     );
   }
@@ -744,7 +744,7 @@ export class PairMotionPage {
     const steps = motionSteps(this.scene, this.ids);
     return {
       id: this.scene,
-      title: this.scene === 'launch' ? t('Слизький старт: котра вісь зривається першою') : t('Газ у повороті: чи видно, котра вісь ведуча'),
+      title: this.scene === 'launch' ? t('Слизький старт: яка вісь зривається першою') : t('Газ на повороті: чи видно, яка вісь ведуча'),
       // Read when the card is drawn and again when the runs are here (follow).
       steps: steps.map((step) => ({
         get title(): string {

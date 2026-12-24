@@ -134,7 +134,7 @@ describe('the article on another car of the page', () => {
     return Promise.all([texts(Q5_8R, 'centre-lsd'), texts(Q5_FY, 'hang-on'), texts(MACAN, 'hang-on-rear')]).then(([a, b, c]) => {
       if (q5!.link?.kind !== 'centre' || fy!.link?.kind !== 'coupling' || macan!.link?.kind !== 'coupling') throw new Error('another link');
       const [least, most] = ownShareRange(q5!.link.centre);
-      expect(a).toContain(`${splitLabel(q5!.link.centre.frontShare)} у звичайному русі`);
+      expect(a).toContain(`у звичайному русі ${splitLabel(q5!.link.centre.frontShare)}`);
       expect(a).toContain(`до ${pct(most)} % моменту вперед або до ${pct(1 - least)} % назад`);
       expect(a).toContain(num(q5!.front!.finalDrive!.ratio, 2));
       expect(b).toContain(`${num(fy!.link.coupling.maxNm)} Н·м`);
@@ -299,7 +299,7 @@ describe('on ice', () => {
     }
     const ad = buildTwoAxleDrive(Q5_8R);
     const limits = { open: iceLimitGrade(ad, 'open')!, own: iceLimitGrade(ad, 'self-locking')! };
-    expect(all[1]!.text).toContain(`вже не їде: ${num(100 * limits.open, 1)} %`);
+    expect(all[1]!.text).toContain(`ще їде: ${num(100 * limits.open, 1)} %`);
     expect(all[1]!.text).toContain(`Із самоблоком межа ${num(100 * limits.own, 1)} %`);
     const { rig, line } = play(all[1]!, Q5_8R, 13);
     about(line, Q5_8R);

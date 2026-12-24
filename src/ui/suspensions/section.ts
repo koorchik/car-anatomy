@@ -774,7 +774,7 @@ export class SuspensionSection implements Section {
     ];
     // The skeleton's scale bar speaks of engines.
     for (const giveBack of [
-      attribute(slots.root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі')),
+      attribute(slots.root.querySelector('.scale-bar'), 'title', t('Справжня довжина цього відрізка')),
     ]) {
       if (giveBack) this.borrowed.push(giveBack);
     }

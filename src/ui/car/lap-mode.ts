@@ -88,20 +88,20 @@ export function momentText(m: CarMoment): string {
   const wheel = m.corner >= 0 ? WHEEL()[m.corner]! : '';
   switch (m.kind) {
     case 'oil':
-      return t('{sector}: тиск оливи падає до {p} бар, а вкладишам треба {need}, {s} с', { sector, p: fmt(m.value), need: fmt(m.ref), s: fmt(m.duration) });
+      return t('{sector}: тиск оливи падає до {p} бар, а вкладишам треба {need}; це триває {s} с', { sector, p: fmt(m.value), need: fmt(m.ref), s: fmt(m.duration) });
     case 'grip':
       // Past its circle the wheel is asked for more than the tyre has: one of the impossible moments the limits count.
       return m.value > OVERFULL
-        ? t('{sector}: {wheel} колесо мало б дати {u} % свого кола тертя, більше, ніж шина має', { sector, wheel, u: fmt(m.value * 100, 0) })
+        ? t('{sector}: {wheel} колесо мало б дати {u} % свого кола тертя, тобто більше, ніж може шина', { sector, wheel, u: fmt(m.value * 100, 0) })
         : t('{sector}: {wheel} колесо бере {u} % свого кола тертя', { sector, wheel, u: fmt(m.value * 100, 0) });
     case 'stop':
       return t('{sector}: {wheel} колесо тисне на відбійник із силою {kn} кН', { sector, wheel, kn: fmt(m.value / 1000) });
     case 'transfer':
-      return t('{sector}: найбільше навантаження, {wheel} колесо, {kn} кН, у {x} раза більше, ніж стоячи', { sector, wheel, kn: fmt(m.value / 1000), x: fmt(m.ref) });
+      return t('{sector}: найбільше навантаження на колесо: {wheel}, {kn} кН, у {x} раза більше, ніж коли авто стоїть', { sector, wheel, kn: fmt(m.value / 1000), x: fmt(m.ref) });
     case 'wear':
       return t('{sector}: вкладиші зношуються найшвидше', { sector });
     case 'impossible':
-      return t('{sector}: моделі шасі бракує {p} % зчеплення осі, {s} с', { sector, p: fmt(m.value * 100), s: fmt(m.duration, 2) });
+      return t('{sector}: моделі шасі бракує {p} % зчеплення на осі; це триває {s} с', { sector, p: fmt(m.value * 100), s: fmt(m.duration, 2) });
   }
 }
 
@@ -192,7 +192,7 @@ export class CarLapMode {
     this.action.setMuted(true);
     const row = document.createElement('div');
     row.className = 'car-lap-row';
-    row.innerHTML = `<button type="button" class="btn" id="car-lap-speed" title="${t('Швидкість програвання')}" aria-label="${t('Швидкість програвання')}">×1</button><button type="button" class="btn" id="car-lap-restart">${t('З початку')}</button>`;
+    row.innerHTML = `<button type="button" class="btn" id="car-lap-speed" title="${t('Швидкість відтворення')}" aria-label="${t('Швидкість відтворення')}">×1</button><button type="button" class="btn" id="car-lap-restart">${t('З початку')}</button>`;
     controls.querySelector('.action-primary')!.after(row);
     this.panel = document.createElement('section');
     this.panel.className = 'car-lap-panel';
@@ -206,13 +206,13 @@ export class CarLapMode {
       <p class="car-note" id="car-lap-brakes-text" hidden></p>
       <ul class="car-lap-links">
         <li><a id="car-lap-oil-link" href="#/sump">${t('Відкрити на сторінці оливи')}</a></li>
-        <li><a id="car-lap-susp-link" href="#/suspensions">${t('Відкрити на сцені підвісок')}</a></li>
+        <li><a id="car-lap-susp-link" href="#/suspensions">${t('Відкрити в розділі підвісок')}</a></li>
         <li><a id="car-lap-heat-link" href="#/brakes">${t('Відкрити нагрів гальм')}</a></li>
         <li><a id="car-lap-attack-link" href="#/tyres/attack">${t('На час: коло за колом, поки гріються шини')}</a></li>
       </ul>
       <p class="car-note" id="car-lap-links-note"></p>
       <details class="car-lap-limits" id="car-lap-limits">
-        <summary>${t('Що модель не знає')}</summary>
+        <summary>${t('Чого модель не знає')}</summary>
         <ul id="car-lap-limits-list"></ul>
       </details>`;
     const home = ctx.slots.root.querySelector('#car-panel') ?? ctx.slots.panel.parent;
@@ -362,7 +362,7 @@ export class CarLapMode {
       () => {
         if (this.asked !== car.id) return;
         this.asked = '';
-        this.action.setStatus(t('Коло не вдалося порахувати. Відкрий сторінку ще раз.'));
+        this.action.setStatus(t('Не вдалося розрахувати коло. Відкрий сторінку ще раз.'));
       },
     );
   }
@@ -383,8 +383,8 @@ export class CarLapMode {
     this.map.setLap(d.trace, d.run);
     this.brakes.setLap({ car: d.car, tyre: d.tyre, lengthM: d.trace.track.length });
     this.gg.clear();
-    this.$('car-lap-time').textContent = t('Час кола {time}: той самий, що на сторінці оливи й у сцені «Коло» підвісок.', { time: lapClock(d.trace.lapTime) });
-    this.$('car-lap-level').textContent = `${t('Модель кола: точкова маса з перенесенням ваги, шиною Magic Formula й опором руху цього авто, перемикання без втрати часу.')} ${t('Кузов, колеса й їхні навантаження дає модель шасі, яка програє прискорення кола.')}`;
+    this.$('car-lap-time').textContent = t('Час кола {time}: той самий, що на сторінці оливи і в сцені «Коло» розділу підвісок.', { time: lapClock(d.trace.lapTime) });
+    this.$('car-lap-level').textContent = `${t('Модель кола: точкова маса з перенесенням ваги, шиною Magic Formula й опором руху цього авто, перемикання без втрати часу.')} ${t('Рух кузова й коліс і навантаження на колеса дає модель шасі, яка відтворює прискорення кола.')}`;
     const kinds = new Set(d.moments.map((m) => m.kind));
     const none = NONE_TEXT();
     const rows = d.moments.map(
@@ -396,23 +396,23 @@ export class CarLapMode {
     const longest = r.events.reduce((m, e) => Math.max(m, e.duration), 0);
     const peak = r.events.reduce((m, e) => Math.max(m, e.peak), 0);
     const limits = [
-      t('Коло квазістатичне: у кожній точці траси авто на межі зчеплення, яку дає перенесення ваги, і перемикає передачі миттєво. Водій не помиляється й не береже шини.'),
-      t('Кузов, крен, клювання й навантаження коліс дає модель шасі в заданому режимі: вона програє прискорення кола із запізненням шин 0,15 с, сама не кермує й не ковзає. Геометрія підвіски, пружини й амортизатори типові для такого авто, а не заводські. Діаметри стабілізаторів заводські лише там, де їх називає документ.'),
-      t('Шини моделі шасі підібрано так, щоб вона тримала μ кола на скідпеді й на гальмуванні по прямій, як і авто кола.'),
-      t('Неможливі миті: {share} % кола, {events} подій, найдовша {long} с, до {peak} % понад еліпс тертя осі. Тоді вісь у моделі шасі потребує більше, ніж може дати. Причин дві. Кузов перехитується після входу в поворот чи різкого гальмування, а квазістатичне коло цього не знає. І коло ділить перенесення ваги між осями за оцінкою із запису авто, а модель шасі за своїми пружинами й стабілізаторами, тож у довгому повороті й на виході з нього вісь може не дотягувати й кілька секунд. Модель таких митей не обрізає.', {
+      t('Коло квазістатичне: у кожній точці траси авто їде на межі зчеплення, яку дає перенесення ваги, і перемикає передачі миттєво. Водій не помиляється й не береже шин.'),
+      t('Рух кузова, крен, клювання й навантаження на колеса дає модель шасі в заданому режимі: вона відтворює прискорення кола із запізненням шин 0,15 с, сама не кермує й не ковзає. Геометрія підвіски, пружини й амортизатори типові для такого авто, а не заводські. Діаметри стабілізаторів заводські лише там, де їх указано в документах.'),
+      t('Шини моделі шасі підібрано так, щоб на скідпеді й під час гальмування по прямій вона мала той самий коефіцієнт зчеплення μ, що й авто на розрахунковому колі.'),
+      t('Неможливі миті: {share} % кола, випадків: {events}, найдовший {long} с, до {peak} % понад еліпс тертя осі. Тоді від осі в моделі шасі треба більше, ніж вона може дати. Причин дві. Після входу в поворот чи різкого гальмування кузов на мить нахиляється сильніше, ніж в усталеному русі, а квазістатичне коло цього не враховує. І коло ділить перенесення ваги між осями за оцінкою з даних авто, а модель шасі — за своїми пружинами й стабілізаторами, тож на довгому повороті й на виході з нього осі може бракувати зчеплення й кілька секунд. Модель не обмежує сил у такі миті.', {
         share: fmt(r.impossibleShare * 100),
         events: r.events.length,
         long: fmt(longest, 2),
         peak: fmt(peak * 100),
       }),
-      t('Коло авто їде лише на заводських шинах: на чіпкіших модель шасі з типовою геометрією й оцінкою центру мас відриває внутрішні колеса або перекидається раніше, ніж відпускають шини.'),
+      t('Коло авто розраховано лише для заводських шин: на чіпкіших модель шасі з типовою геометрією й оцінкою центра мас відриває внутрішні колеса від дороги або перекидається раніше, ніж шини втрачають зчеплення.'),
       `${t('Притискної сили немає, а коефіцієнт опору повітря однаковий на всіх швидкостях: сама сила росте з квадратом швидкості.')} ${
         // The discs heat in a run of their own, and the lap played is the cold one.
         this.brakes.column.hidden
-          ? t('Температури шин, гальм і оливи немає: олива стоїть на 120 °C.')
-          : t('Температури шин і оливи немає: олива стоїть на 120 °C. Нагрів гальм пораховано окремо, і на рух авто тут він не впливає.')
+          ? t('Температур шин, гальм і оливи модель не рахує: олива завжди має 120 °C.')
+          : t('Температур шин і оливи модель не рахує: олива завжди має 120 °C. Нагрів гальм пораховано окремо, і на рух авто тут він не впливає.')
       } ${t('ABS і ESP немає, лише ідеальна межа зчеплення.')}`,
-      t('Олива рахується для заводського картера, повного рівня й без акумулятора, як на сторінці оливи. Двигун у моделі оливи не нахиляється разом із креном кузова.'),
+      t('Поведінку оливи розраховано для заводського картера з повним рівнем і без акумулятора оливи, як на сторінці оливи. Двигун у цій моделі не нахиляється разом із кузовом.'),
     ];
     this.$('car-lap-limits-list').innerHTML = limits.map((line) => `<li>${line}</li>`).join('');
     this.writeAge = Infinity;
@@ -687,7 +687,7 @@ export class CarLapMode {
     const smp = this.sample;
     const sector = smp.sector >= 0 ? sectorName(d.trace.track.sectors[smp.sector]!.id) : t('між поворотами');
     this.action.setStatus(`${lapClock(this.time)} / ${lapClock(d.trace.lapTime)} · ${sector}`);
-    this.dashEl('car-lap-readout').textContent = t('{v} км/год · {gear}-а передача', { v: fmt(smp.v * 3.6, 0), gear: smp.gear });
+    this.dashEl('car-lap-readout').textContent = t('{v} км/год · передача {gear}', { v: fmt(smp.v * 3.6, 0), gear: smp.gear });
     const s = smp.s;
     const engine = d.engineId;
     this.$<HTMLAnchorElement>('car-lap-oil-link').href = this.ctx.router.href({ section: 'engines', page: 'sump', path: engine.split('/'), query: { ls: lapDistanceParam(s), t: d.tyre } });
@@ -705,7 +705,7 @@ export class CarLapMode {
     // Every car of this lap has the laps against the clock too (tests/tyres-attack-links.test.ts); its page leads back here.
     const attack = attackTarget(d.car, d.tyre, s)!;
     this.$<HTMLAnchorElement>('car-lap-attack-link').href = this.ctx.router.href({ ...attack, query: { ...attack.query, car: d.car } });
-    const note = t('Посилання відкривають те саме місце траси: вони несуть відстань від старту, а не час.');
+    const note = t('Посилання відкривають те саме місце траси: у них записано відстань від старту, а не час.');
     const noteEl = this.$('car-lap-links-note');
     if (noteEl.textContent !== note) noteEl.textContent = note;
     this.syncButtons();

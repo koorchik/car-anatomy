@@ -91,7 +91,7 @@ describe('the figures of a mode', () => {
   });
 });
 
-describe('the clutch to the second axle', () => {
+describe('the coupling to the second axle', () => {
   const { load } = k2Build({ car: MACAN, lane: 'own' }).car;
   const own = (mode: number): { nm: (throttle: number) => number; lets: (throttle: number) => boolean } => {
     const steps = (throttle: number) => {

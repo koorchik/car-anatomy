@@ -72,8 +72,8 @@ export function shaftText(f: Pick<FourFigures, 'frontNm' | 'rearNm' | 'frontOmeg
   const apart = Math.abs(f.frontOmega - f.rearOmega) * RPM_PER_RAD_S;
   const share = t('{f} : {r}', { f: pct(Math.abs(f.frontNm) / both), r: pct(Math.abs(f.rearNm) / both) });
   if (f.sideNm) return t('Поділ {share}. Муфти задніх коліс можуть утримати {left} Н·м ліворуч і {right} Н·м праворуч.', { share, left: num(f.sideNm[0]), right: num(f.sideNm[1]) });
-  if (apart > 3) return t('Поділ {share}. Вали розійшлися на {n} об/хв.', { share, n: num(apart) });
-  return mode === 'locked' || mode === 'coupling' ? t('Поділ {share}. Вали крутяться разом, тож поділ вирішують шини.', { share }) : t('Поділ {share}. Вали крутяться однаково.', { share });
+  if (apart > 3) return t('Поділ {share}. Швидкості валів різняться на {n} об/хв.', { share, n: num(apart) });
+  return mode === 'locked' || mode === 'coupling' ? t('Поділ {share}. Вали крутяться разом, тож поділ визначають шини.', { share }) : t('Поділ {share}. Вали крутяться однаково.', { share });
 }
 
 export function writeFourFigures(host: SceneHost, p: string, f: FourFigures, mode: CentreMode, overlay: OverlayFrame, grounds: readonly DrivelineGround[]): void {

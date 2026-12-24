@@ -56,5 +56,5 @@ export function lapSpeedSvg(now: LapTrace, pinned: LapTrace | null): string {
   parts.push(`<text class="chart-label" x="${W - PAD.r}" y="${PAD.t + 10}" text-anchor="end">${t('км/год')}</text>`);
   parts.push(`<text class="chart-label" x="${W - PAD.r}" y="${(y(0) - 4).toFixed(1)}" text-anchor="end">${t('км')}</text>`);
   const ghost = pinned ? `<path class="cd-lap-ghost" d="${line(pinned, x, y)}" />` : '';
-  return `<svg viewBox="0 0 ${W} ${H}" class="cd-chart" role="img" aria-label="${t('Швидкість на колі за відстанню від старту')}">${parts.join('')}${ghost}<path class="cd-lap-line" d="${line(now, x, y)}" /></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="cd-chart" role="img" aria-label="${t('Як змінюється швидкість на колі з відстанню від старту')}">${parts.join('')}${ghost}<path class="cd-lap-line" d="${line(now, x, y)}" /></svg>`;
 }

@@ -5,6 +5,7 @@
 // names and units come with the figures.
 
 import { numberLocale } from '../i18n/locale.ts';
+import { percentText, withUnit } from '../i18n/units.ts';
 
 export interface Metric {
   id: string;
@@ -49,7 +50,7 @@ export function describe(before: Metric, after: Metric): Effect | null {
   if (before.format === 'load') {
     const size = Math.abs(b - a) * 100;
     if (size < 1) return null;
-    return { id: before.id, name: before.name, text: `${Math.round(a * 100)}→${Math.round(b * 100)}%`, size: size * 1.1 };
+    return { id: before.id, name: before.name, text: `${Math.round(a * 100)}→${percentText(Math.round(b * 100))}`, size: size * 1.1 };
   }
   if (before.format === 'value') {
     const scale = before.scale ?? Math.max(Math.abs(a), 1e-6);
@@ -60,14 +61,12 @@ export function describe(before: Metric, after: Metric): Effect | null {
     const to = valueText(b, digits);
     // A change the decimals cannot show ("143→143 mm") is not worth a line.
     if (from === to) return null;
-    // Degrees of angle and percent stand right after the number, as elsewhere on the site; other units after a space.
-    const unit = !before.unit ? '' : /^(°(?!C)|%)/.test(before.unit) ? before.unit : ` ${before.unit}`;
-    return { id: before.id, name: before.name, text: `${from}→${to}${unit}`, size };
+    return { id: before.id, name: before.name, text: `${from}→${withUnit(to, before.unit)}`, size };
   }
   const size = (Math.abs(b - a) / Math.max(Math.abs(a), 1e-6)) * 100;
   if (size < 1) return null;
   if (before.format === 'rpm') return { id: before.id, name: before.name, text: `${rpmText(a)}→${rpmText(b)}`, size };
-  return { id: before.id, name: before.name, text: `${b > a ? '+' : '−'}${Math.round(size)}%`, size };
+  return { id: before.id, name: before.name, text: `${b > a ? '+' : '−'}${percentText(Math.round(size))}`, size };
 }
 
 /** Differences worth showing, biggest first. */

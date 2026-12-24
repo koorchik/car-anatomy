@@ -160,8 +160,8 @@ export class SpringsChart {
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
     const ends = [
-      { y: yOf(d.coil.hz[d.coil.hz.length - 1]!), text: t('сталь, торсіон, ресора'), color: SPRING_COLORS.coil },
-      { y: yOf(d.air.hz[d.air.hz.length - 1]!), text: t('пневмо з вирівнюванням'), color: SPRING_COLORS.air },
+      { y: yOf(d.coil.hz[d.coil.hz.length - 1]!), text: t('пружина, торсіон, ресора'), color: SPRING_COLORS.coil },
+      { y: yOf(d.air.hz[d.air.hz.length - 1]!), text: t('пневматика з вирівнюванням'), color: SPRING_COLORS.air },
       { y: yOf(d.hydro.hz[d.hydro.hz.length - 1]!), text: t('гідропневматика'), color: SPRING_COLORS.hydro },
     ].sort((a, b) => a.y - b.y);
     let last = -Infinity;

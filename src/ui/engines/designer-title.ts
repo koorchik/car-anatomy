@@ -30,7 +30,7 @@ export function designerFigures(perf: Pick<Performance, 'peakPower' | 'peakTorqu
   const whole = (v: number): string => Math.round(Math.max(0, v)).toLocaleString(numberLocale);
   const runs = perf.peakPower.powerHp > 0;
   return [
-    { value: `${whole(perf.peakPower.powerHp)} ${t('к.с.')}` },
+    { value: `${whole(perf.peakPower.powerHp)} ${t('к. с.')}` },
     { value: `${runs ? whole(perf.peakTorque.torqueNm) : 0} ${t('Н·м')}` },
     { value: reliability.verdictName, tone: VERDICT_TONE[reliability.verdict], opens: '.reliability' },
   ];

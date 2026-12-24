@@ -25,7 +25,7 @@ const row = (id: string, label: string): string => `<dt>${label}</dt><dd id="${i
 
 export const springsPanelHtml = (): string => `<section class="susp-bump-controls susp-only-springs">
       <h3>${t('Пружини')}</h3>
-      <p class="susp-caption">${t('Кут стоїть на стенді, а на кузов кладуть вантаж. Вибери, на чому він тримається: що стається з висотою кузова й частотою його гойдання, коли вантаж росте?')}</p>
+      <p class="susp-caption">${t('Колесо з підвіскою стоїть на стенді, а на кузов кладуть вантаж. Вибери, на чому тримається кузов. Що стається з його висотою й частотою гойдання, коли вантаж росте?')}</p>
       <div class="susp-ctl">
         <span class="susp-ctl-head"><span>${t('Пружний елемент')}</span></span>
         <div class="segmented susp-springs-type" role="group" aria-label="${t('Пружний елемент')}" id="susp-springs-type">
@@ -33,7 +33,7 @@ export const springsPanelHtml = (): string => `<section class="susp-bump-control
         </div>
       </div>
       <label class="susp-ctl" for="susp-springs-load">
-        <span class="susp-ctl-head"><span>${t('Вантаж на кут')}</span><output id="susp-springs-load-value" for="susp-springs-load"></output></span>
+        <span class="susp-ctl-head"><span>${t('Вантаж на колесо')}</span><output id="susp-springs-load-value" for="susp-springs-load"></output></span>
         <input type="range" id="susp-springs-load" min="${LOAD_KG[0]}" max="${LOAD_KG[1]}" step="10" value="0" />
       </label>
       <label class="check"><input type="checkbox" id="susp-springs-level" checked /> ${t('Вирівнювання висоти')}</label>
@@ -43,12 +43,12 @@ export const springsPanelHtml = (): string => `<section class="susp-bump-control
         ${row('susp-springs-p', t('Тиск'))}
       </dl>
       <p class="susp-caption" id="susp-springs-caption"></p>
-      <p class="susp-note">${t('Торсіон і ресора підкоряються тому самому лінійному закону, що й пружина, лише стоять інакше, тому крива в них спільна. Елемент будується під власне навантаження кута з його жорсткістю, тож без вантажу всі п’ять дають ту саму частоту. Тиск газу в спокої — оцінка: близько 6 бар у пневмоподушці й 50 бар у сфері. У 3D кут лишається зі своєю пружиною, а сам елемент показує малюнок унизу.')}</p>
+      <p class="susp-note">${t('Торсіон і ресора підкоряються тому самому лінійному закону, що й пружина, лише стоять інакше, тому крива в них спільна. Кожен елемент підібрано під вагу, що вже припадає на це колесо, і під жорсткість його підвіски, тож без вантажу всі п’ять дають ту саму частоту. Тиск газу в спокої — оцінка: близько 6 бар у пневмоподушці й 50 бар у сфері. У 3D підвіска лишається зі своєю пружиною, а сам елемент показує малюнок унизу.')}</p>
     </section>`;
 
 export const springsDashHtml = (): string => `<footer class="susp-dash susp-pair-dash" id="susp-springs-dash" hidden>
       <section class="susp-dash-chart">
-        <canvas id="susp-springs-chart" aria-label="${t('Графік: частота кузова залежно від вантажу на кут для сталевої пружини, пневмоподушки й гідропневматики')}" role="img"></canvas>
+        <canvas id="susp-springs-chart" aria-label="${t('Графік: частота кузова залежно від вантажу на колесо для сталевої пружини, пневмоподушки й гідропневматики')}" role="img"></canvas>
       </section>
       <section class="susp-dash-chart">
         <canvas id="susp-springs-drawing" aria-label="${t('Малюнок пружного елемента під вантажем')}" role="img"></canvas>
@@ -178,7 +178,7 @@ export class SpringsScene {
     this.drawing.set({ id: this.element, levelled, state: st, sagM, onStop: this.pose.onStop });
     const empty = loadState(s, this.element, levelled, 0);
     const change = hz / empty.hz - 1;
-    this.$('susp-springs-hz').textContent = t('{value} Гц ({change} від порожнього)', {
+    this.$('susp-springs-hz').textContent = t('{value} Гц ({change} проти порожнього)', {
       value: fmt(hz, 2),
       // Through the dictionary: Ukrainian keeps a space before the sign, English none.
       change: t('{value} %', { value: `${change >= 0 ? '+' : '−'}${fmt(Math.abs(change) * 100, 0)}` }),
@@ -188,7 +188,7 @@ export class SpringsScene {
       : t('{value} мм', { value: fmt(sagM * 1000, 0) });
     this.$('susp-springs-p').textContent = gas
       ? law === 'hydro' && levelled
-        ? t('{value} бар, газу {gas} %, доливу оливи {oil} %', { value: fmt(st.gaugePa / 1e5, 0), gas: fmt(st.gasShare * 100, 0), oil: fmt(st.oilShare * 100, 0) })
+        ? t('{value} бар, газу {gas} %, долито оливи {oil} %', { value: fmt(st.gaugePa / 1e5, 0), gas: fmt(st.gasShare * 100, 0), oil: fmt(st.oilShare * 100, 0) })
         : t('{value} бар, газу {gas} %', { value: fmt(st.gaugePa / 1e5, law === 'air' ? 1 : 0), gas: fmt(st.gasShare * 100, 0) })
       : '—';
     this.$('susp-springs-caption').textContent = this.caption(law, levelled, change, st.hz / empty.hz - 1, hz);
@@ -196,19 +196,19 @@ export class SpringsScene {
 
   /** `change` is the readout's change of frequency, `springChange` the spring curve's, `hz` the readout's frequency. */
   private caption(law: 'coil' | 'air' | 'hydro', levelled: boolean, change: number, springChange: number, hz: number): string {
-    if (this.loadKg === 0) return t('Посунь «Вантаж на кут»: точка на графіку піде по кривій вибраного елемента, а дві інші криві покажуть, що зробили б інші.');
+    if (this.loadKg === 0) return t('Посунь «Вантаж на колесо»: точка на графіку піде по кривій вибраного елемента, а дві інші криві покажуть, що було б з іншими елементами.');
     const onStop = this.pose?.onStop ?? false;
     if (law === 'coil') {
       return onStop
-        ? t('Сталь має сталу жорсткість: кузов просідає на вантаж, поділений на жорсткість, і тут уже сів на відбійник. Сама пружина опустила б частоту на {change} % (пунктир), але гума відбійника набагато жорсткіша: частота підскочила до {hz} Гц, і кузов відчуває кожну нерівність.', { change: fmt(Math.abs(springChange) * 100, 0), hz: fmt(hz, 2) })
-        : t('Сталь має сталу жорсткість: кузов просідає на вантаж, поділений на жорсткість, а частота падає як 1/√m: на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
+        ? t('Жорсткість сталевого елемента не змінюється: просідання дорівнює вантажу, поділеному на жорсткість, і тут кузов уже сів на відбійник. Сама пружина опустила б частоту на {change} % (пунктир), але гума відбійника набагато жорсткіша: частота підскочила до {hz} Гц, і кузов відчуває кожну нерівність.', { change: fmt(Math.abs(springChange) * 100, 0), hz: fmt(hz, 2) })
+        : t('Жорсткість сталевого елемента не змінюється: просідання дорівнює вантажу, поділеному на жорсткість, а частота падає як 1/√m: на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
     }
     if (!levelled) {
       return onStop
         ? t('Без вирівнювання газ стискається, кузов просідає й тут уже сів на відбійник: тепер частоту задає гума відбійника, {hz} Гц.', { hz: fmt(hz, 2) })
         : t('Без вирівнювання газ стискається, кузов просідає, а жорсткість росте швидше за вантаж: частота навіть підіймається на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
     }
-    if (law === 'air') return t('Компресор доповнює подушку повітрям: висота та сама, тиск росте разом із вантажем, а з ним і жорсткість. Частота майже стоїть: змінилася лише на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
+    if (law === 'air') return t('Компресор підкачує подушку: висота та сама, тиск росте разом із вантажем, а з ним і жорсткість. Частота майже не змінилася: лише на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
     return t('Насос доливає оливу під мембрану: висота та сама, але газ у сфері стискається, і жорсткість росте швидше за вантаж. Частота росте як m^0,36: на {change} %.', { change: fmt(Math.abs(change) * 100, 0) });
   }
 }

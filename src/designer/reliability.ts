@@ -57,7 +57,7 @@ const VERDICTS: Record<VerdictId, { name: string; life: string; upTo: number }> 
   solid: { name: t('Надійний'), life: t('Сотні тисяч кілометрів'), upTo: 0.75 },
   sport: { name: t('Спортивний'), life: t('Десятки тисяч кілометрів, якщо не зловживати'), upTo: 0.88 },
   race: { name: t('Гоночний'), life: t('Десятки годин між ремонтами'), upTo: 1 },
-  oneshot: { name: t('Одноразовий'), life: t('Хвилини на повному газу'), upTo: 1.15 },
+  oneshot: { name: t('Одноразовий'), life: t('Хвилини на повному газі'), upTo: 1.15 },
   doomed: { name: t('Приречений'), life: t('Не переживе першого повного газу'), upTo: Infinity },
 };
 
@@ -103,8 +103,8 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
     items.push({
       id: 'rod-tension',
       name: t('Шатун на розрив'),
-      detail: t('Поршень {mass} кг розганяється до {accel} тис. м/с² і рветься з шатуна: {stress} МПа з {limit}. Сила росте з квадратом обертів.', { mass: n1(perf.reciprocatingKg), accel: n1(perf.pistonAccel / 1000), stress: n0(stress), limit: n0(strength) }),
-      fix: t('Менші оберти чи хід, легший поршень, титановий шатун.'),
+      detail: t('Поршень масою {mass} кг рухається з прискоренням до {accel} тис. м/с² і тягне шатун на розрив: {stress} МПа з {limit}. Сила росте з квадратом обертів.', { mass: n1(perf.reciprocatingKg), accel: n1(perf.pistonAccel / 1000), stress: n0(stress), limit: n0(strength) }),
+      fix: t('Нижчі оберти, менший хід, легший поршень, титановий шатун.'),
       failure: t('Обірвало шатун: він не витримав сили інерції поршня.'),
       part: 'rod',
       at: (rpm) => rodStressAt(d, rpm) / strength,
@@ -132,7 +132,7 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
         forged: t('Тиск у циліндрі {bar} бар, а кований поршень витримує близько {limit}.', pistonValues),
       }[d.pistonMaterial],
       fix: t('Кований поршень, менший наддув чи стиснення.'),
-      failure: t('Тріснув поршень: тиск згоряння зруйнував перемичку кілець.'),
+      failure: t('Тріснув поршень: тиск згоряння зруйнував перемичку між канавками кілець.'),
       part: 'piston',
       at: (rpm, throttle) => (nearest(points, rpm).peakPressureBar * (0.3 + 0.7 * throttle)) / pistonBar,
     });
@@ -149,8 +149,8 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
     items.push({
       id: 'valve-float',
       name: t('Клапанні пружини'),
-      detail: t('Пружина {force} Н утримує клапан до {rpm} об/хв. Далі клапан не встигає за кулачком.', { force: n0(d.springForce), rpm: n0(perf.floatRpm) }),
-      fix: t('Сильніша пружина, менший підйом, легший привод.'),
+      detail: t('Пружина силою {force} Н утримує клапан до {rpm} об/хв. Далі клапан не встигає за кулачком.', { force: n0(d.springForce), rpm: n0(perf.floatRpm) }),
+      fix: t('Сильніша пружина, менший підйом, легший привід.'),
       failure: t('Клапан завис і зустрівся з поршнем: пружина не встигла його повернути.'),
       part: 'valve',
       at: (rpm) => rpm / perf.floatRpm,
@@ -158,10 +158,10 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
     const clearanceLoad = (clearance: number): number => 1.02 - clearance / 4;
     items.push({
       id: 'valve-clearance',
-      name: t('Зазор клапан-поршень'),
-      detail: t('Найменший зазор {gap} мм у перекритті фаз. Він залежить від стиснення, підйому й фаз.', { gap: n1(perf.valveClearance) }),
+      name: t('Зазор між клапаном і поршнем'),
+      detail: t('Найменший зазор {gap} мм під час перекриття клапанів. Він залежить від стиснення, підйому й фаз.', { gap: n1(perf.valveClearance) }),
       fix: t('Менше стиснення, менший підйом або менше перекриття.'),
-      failure: t('Клапан ударив по поршню: у перекритті фаз їм не вистачило місця.'),
+      failure: t('Клапан ударив по поршню: під час перекриття клапанів їм не вистачило місця.'),
       part: 'valve',
       at: () => clearanceLoad(perf.valveClearance),
     });
@@ -183,7 +183,7 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
     items.push({
       id: 'shake',
       name: t('Вібрації'),
-      detail: t('Незрівноважені сили й моменти: {value}. Вони розхитують кронштейни й підшипники, тим більше що вище оберти.', { value: n1(shakeTotal) }),
+      detail: t('Незрівноважені сили й моменти: {value}. Вони розхитують опори й підшипники, і що вищі оберти, то сильніше.', { value: n1(shakeTotal) }),
       fix: t('Рівні спалахи, інший кут розвалу, балансирні вали.'),
       failure: t('Вібрації зруйнували опори двигуна.'),
       part: 'mounts',
@@ -222,15 +222,15 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
       id: 'knock',
       name: t('Детонація'),
       detail: worstKnock.knockRetard > 0
-        ? t('Близько {rpm} об/хв блок керування відкочує запалювання на {deg}° із {most} можливих. {piston}', {
+        ? t('Близько {rpm} об/хв блок керування зсуває запалювання пізніше на {deg}° із {most} можливих. {piston}', {
             rpm: n0(worstKnock.rpm),
             deg: worstKnock.knockRetard,
             most: MOST_RETARD,
             piston: rotary ? '' : d.pistonMaterial === 'forged' ? t('Кований поршень терпить це краще.') : d.pistonMaterial === 'light' ? t('Полегшений поршень має менший запас і від детонації страждає першим.') : t('Литий поршень крихкий і від детонації тріскає.'),
           })
-        : t('Паливо горить рівно на всіх обертах, запалювання не відкочується.'),
+        : t('Паливо горить рівно на всіх обертах, запалювання зсувати не треба.'),
       fix: t('Вищий октан, менше стиснення чи наддуву, кращий інтеркулер.'),
-      failure: rotary ? t('Детонація розбила апексні ущільнення: ротор втратив компресію.') : t('Прогорів поршень: детонація вибила кромку й кільця.'),
+      failure: rotary ? t('Детонація розбила апексні ущільнення: ротор втратив компресію.') : t('Прогорів поршень: детонація зруйнувала край днища й кільця.'),
       part: 'piston',
       at: (rpm, throttle) => knockLoad(nearest(points, rpm)) * throttle * throttle,
     });
@@ -262,7 +262,7 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
     items.push({
       id: 'turbo',
       name: isTurbo(d) ? t('Турбіна') : t('Відцентровий нагнітач'),
-      detail: t('Ступінь підвищення тиску компресора {ratio} із приблизно 4,5 можливих для одного ступеня.', { ratio: n1(ratio) }),
+      detail: t('Ступінь підвищення тиску в компресорі — {ratio} із приблизно 4,5 можливих для одного ступеня.', { ratio: n1(ratio) }),
       fix: t('Менший наддув.'),
       failure: isTurbo(d) ? t('Розірвало колесо турбіни: воно перевищило граничні оберти.') : t('Розірвало колесо нагнітача: воно перевищило граничні оберти.'),
       part: 'turbo',

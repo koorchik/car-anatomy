@@ -29,15 +29,15 @@ export const deviceName = (kind: AxleDeviceKind | 'twin-clutch'): string => (kin
 
 const DEVICE_NOTES: Record<AxleDeviceKind, () => string> = {
   open: () => t('Ділить момент порівну: колесо на льоду лишає без тяги й друге.'),
-  plate: () => t('Диски труться між колесами: те, що тримає, отримує більший момент.'),
+  plate: () => t('Диски труться між колесами: те, що тримає дорогу, отримує більший момент.'),
   helical: () => t('Косозубі шестерні під навантаженням труться об корпус. Без навантаження не блокують.'),
-  locked: () => t('Обидва колеса крутяться як одне: тягне те, що тримає.'),
+  locked: () => t('Обидва колеса крутяться як одне: тягне те, що тримає дорогу.'),
 };
 
 const LABELS: Record<PanelNumber, () => string> = {
   lockDrive: () => t('Блокування під тягою'),
   lockCoast: () => t('Блокування під час гальмування двигуном'),
-  preloadNm: () => t('Попередній натяг'),
+  preloadNm: () => t('Попереднє стиснення'),
   tbr: () => t('Відношення моментів TBR'),
   cgHeightM: () => t('Висота центра мас'),
   frontShare: () => t('Вага на передній осі'),
@@ -84,11 +84,11 @@ export class SetupPanel {
     host.el<HTMLSelectElement>('dlp-device').value = setup.device;
     host.put('dlp-device-note', `${DEVICE_NOTES[setup.device]()}${setup.device === stock.device ? '' : ` ${t('Із заводу тут {device}.', { device: deviceName(stock.device).toLowerCase() })}`}`);
     const own = DEVICE_NUMBERS[setup.device];
-    const bias = (v: number): string => t('колесо, що тримає, отримує до {n} раза більший момент', { n: num(v, 2) });
+    const bias = (v: number): string => t('колесо, що тримає дорогу, отримує до {n} раза більший момент', { n: num(v, 2) });
     const texts: Record<PanelNumber, [string, string]> = {
       lockDrive: [t('{n} %', { n: pct(setup.lockDrive) }), bias(setupBias(setup))],
-      lockCoast: [t('{n} %', { n: pct(setup.lockCoast) }), t('{bias}. Працює, коли колеса крутять двигун: у «Потоці потужності» поставте ухил униз', { bias: bias(setupCoastBias(setup)) })],
-      preloadNm: [t('{nm} Н·м', { nm: num(setup.preloadNm) }), t('на стільки більший момент може отримати одне колесо, навіть коли друге в повітрі. Якщо провертати одне колесо, а друге тримати, самоблок зрушить на половині цього')],
+      lockCoast: [t('{n} %', { n: pct(setup.lockCoast) }), t('{bias}. Працює, коли колеса крутять двигун: у «Потоці потужності» постав ухил униз', { bias: bias(setupCoastBias(setup)) })],
+      preloadNm: [t('{nm} Н·м', { nm: num(setup.preloadNm) }), t('на стільки більший момент може отримати одне колесо, навіть коли друге в повітрі. Якщо провертати одне колесо, а друге тримати, самоблок почне проковзувати вже на половині цього моменту')],
       tbr: [num(setup.tbr, 1), bias(setup.tbr)],
       cgHeightM: [
         t('{h} м', { h: num(setup.cgHeightM, 2) }),

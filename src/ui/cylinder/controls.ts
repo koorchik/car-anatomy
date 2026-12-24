@@ -65,7 +65,7 @@ const fuel: ControlSpec = {
   note: ({ setup, sparks }) => {
     const { octane } = FUELS[setup.fuel];
     if (octane > OCTANE_CHECKED[1]) return t('Октанове число {n} тут умовне: формулу стуку перевіряли лише від {from} до {to}.', { n: octane, from: OCTANE_CHECKED[0], to: OCTANE_CHECKED[1] });
-    return sparks && sparks.limit === null ? t('Стуку тут немає, тож між бензинами різниці не видно: октан лише відсуває стук.') : null;
+    return sparks && sparks.limit === null ? t('Стуку тут немає, тож між бензинами різниці не видно: вище октанове число лише відсуває стук.') : null;
   },
 };
 
@@ -78,14 +78,14 @@ const direct: ControlSpec = {
   mark: () => null,
   text: (value) => (value ? t('у циліндр') : t('у канал')),
   with: (setup, value) => ({ ...setup, direct: value === 1 }),
-  note: (run) => (run.carburettor && !run.setup.direct ? t('Сам цей двигун має карбюратор: паливо приходить у канал разом із повітрям.') : null),
+  note: (run) => (run.carburettor && !run.setup.direct ? t('У самого цього двигуна карбюратор: паливо потрапляє в канал разом із повітрям.') : null),
 };
 
 /** Richer than this the pre-chamber of the measured engine helped less and less, and the model's as much as ever. */
 const TOO_RICH = 0.95;
 const prechamber: ControlSpec = {
   key: 'prechamber',
-  label: t('Що підпалює'),
+  label: t('Чим підпалювати'),
   options: [t('свічка'), t('передкамера')],
   range: () => ({ from: 0, to: 1, step: 1 }),
   value: (run) => Number(run.setup.prechamber),
@@ -94,7 +94,7 @@ const prechamber: ControlSpec = {
   with: (setup, value) => ({ ...setup, prechamber: value === 1 }),
   note: ({ setup }) => {
     if (!setup.prechamber) return null;
-    return setup.lambda < TOO_RICH ? `${jetsCaption()} ${t('З багатою сумішшю справжня передкамера допомагає мало, а тут забагато.')}` : jetsCaption();
+    return setup.lambda < TOO_RICH ? `${jetsCaption()} ${t('З багатою сумішшю справжня передкамера допомагає мало, а в цій моделі — забагато.')}` : jetsCaption();
   },
 };
 
@@ -132,8 +132,8 @@ const throttle: ControlSpec = {
     const inlet = run.inletAt(run.setup);
     const boost = run.boostAt(run.setup);
     if (inlet === null || run.setup.throttle < 1 || inlet < 1.07e5 * (1.013 + boost)) return null;
-    if (boost > 0) return t('Понад тиск наддуву додано те, що в справжньому двигуні дотискають хвилі в трубах: самих хвиль модель не має.');
-    return t('Наддуву тут немає. Понад атмосферу додано те, що в справжньому двигуні дотискають хвилі в трубах: самих хвиль модель не має.');
+    if (boost > 0) return t('Тиск понад наддув замінює те, що в справжньому двигуні додають хвилі в трубах: самих хвиль у моделі немає.');
+    return t('Наддуву тут немає. Тиск понад атмосферний замінює те, що в справжньому двигуні додають хвилі в трубах: самих хвиль у моделі немає.');
   },
 };
 
@@ -147,9 +147,9 @@ const boost: ControlSpec = {
   with: (setup, value) => ({ ...setup, boost: value as BarGauge }),
   note: (run) => {
     if (run.boostAt(run.setup) === 0) return null;
-    if (run.boosted && !run.turbocharged) return t('Нагнітач крутить сам колінвал. Роботу на це тут не відраховано.');
+    if (run.boosted && !run.turbocharged) return t('Нагнітач крутиться від колінвала. Роботу на це тут не відраховано.');
     if (run.boosted) return t('Тиск перед турбіною й тепло, яке інтеркулер лишає в повітрі, — з моделі потужності цього двигуна.');
-    return `${t('Сам цей двигун наддуву не має.')} ${t('Турбіна тримає у вихлопі такий самий тиск, який дає на впуску; повітря після неї охолоджено.')}`;
+    return `${t('Сам цей двигун наддуву не має.')} ${t('Турбіна тримає у вихлопі такий самий тиск, як дає на впуску; повітря після неї охолоджено.')}`;
   },
 };
 

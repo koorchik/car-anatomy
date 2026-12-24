@@ -6,6 +6,7 @@
 
 import { TYRE_OPTIONS } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
+import { withUnit } from '../../i18n/units.ts';
 import { paramRange, type NumericKey, type Range } from '../../suspension-designer/constraints.ts';
 import { axleControl, controlsFor, type ChassisControl } from '../../suspension-designer/controls.ts';
 import type { AxleEnd, ChassisDesign, DesignKey } from '../../suspension-designer/design.ts';
@@ -43,11 +44,10 @@ const noneLabel = (bare: string): string | null => (bare === 'barMm' ? t('Без
 
 const valueOf = (d: ChassisDesign, key: DesignKey): unknown => (d as unknown as Record<string, unknown>)[key];
 
-/** A number as the panel shows it, with its unit: degrees and percent right after the number. */
+/** A number as the panel shows it, with its unit. */
 export function shownText(info: ParamInfo, value: number): string {
   const v = value * (info.scale ?? 1);
-  const unit = !info.unit ? '' : /^[°%″]/.test(info.unit) ? info.unit : ` ${info.unit}`;
-  return `${fmt(v, info.digits)}${unit}`;
+  return withUnit(fmt(v, info.digits), info.unit);
 }
 
 /** The number a spring, a steering-arm or a lock control shows when the design keeps the typical one (null). */

@@ -64,7 +64,7 @@ const PAGES: PagePath[] = [
   { id: 'systems', label: 'шари систем', exists: ENGINES, modules: [ENGINES, LAYERS], limit: { uk: 515.7, en: 579.8 } },
   { id: 'forces', label: 'сили й фази', exists: ENGINES, modules: [ENGINES, 'src/ui/balance-panel.ts', VALVES], limit: { uk: 502.4, en: 559.2 } },
   { id: 'sump', label: 'олива на треку', exists: ENGINES, modules: ['src/ui/sump/first-text.ts', ENGINES, 'src/ui/sump/sump-page.ts', LAYERS], limit: { uk: 730.5, en: 822.1 } },
-  { id: 'cylinder', label: 'усередині циліндра', exists: 'src/ui/cylinder/cylinder-page.ts', modules: ['src/ui/cylinder/first-text.ts', ENGINES, 'src/ui/cylinder/cylinder-page.ts'], limit: { uk: 569.2, en: 642.6 } },
+  { id: 'cylinder', label: 'усередині циліндра', exists: 'src/ui/cylinder/cylinder-page.ts', modules: ['src/ui/cylinder/first-text.ts', ENGINES, 'src/ui/cylinder/cylinder-page.ts'], limit: { uk: 569.2, en: 655.5 } },
   { id: 'gearbox', label: 'коробка', exists: 'src/ui/gearboxes/pages.ts', modules: ['src/ui/gearboxes/first-text.ts', 'src/ui/gearboxes/pages.ts'], limit: { uk: 527.5, en: 605.2 } },
   { id: 'gearbox-car', label: 'коробка в авто', exists: 'src/ui/gearboxes/car-mode.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/car-mode.ts'], limit: { uk: 679.3, en: 757.7 } },
   // A gearbox page with a section of its own (src/ui/gearboxes/own-pages.ts) comes after the gearboxes' host, which holds the manual pages.

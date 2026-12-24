@@ -14,7 +14,7 @@ const some = (set: DriveModeSet, changes: (m: DriveModeDef) => boolean): boolean
 /** What a mode of this set changes, and that the engine's full torque is not among it. */
 export function modeSentence(set: DriveModeSet): string {
   const parts = [
-    ...(some(set, (m) => m.pedalPower !== 1) ? [t('відповідь педалі')] : []),
+    ...(some(set, (m) => m.pedalPower !== 1) ? [t('відгук на педаль газу')] : []),
     ...(some(set, (m) => m.shift.later > 0 || m.shift.topGear !== null) ? [t('перемикання')] : []),
     ...(some(set, (m) => m.coupling.gain !== 1 || m.coupling.preloadNm > 0) ? [t('муфту другої осі')] : []),
   ];
@@ -23,14 +23,14 @@ export function modeSentence(set: DriveModeSet): string {
 
 /** By the figure of a mode, or by the part it belongs to. */
 const ESTIMATE: Readonly<Record<string, () => string>> = {
-  pedalPower: () => t('відповідь педалі'),
+  pedalPower: () => t('відгук на педаль газу'),
   'shift.later': () => t('точки перемикання'),
   'shift.hysteresis': () => t('точки перемикання'),
-  'shift.cornerMs2': () => t('коли коробка тримає передачу в повороті'),
+  'shift.cornerMs2': () => t('коли коробка тримає передачу на повороті'),
   'shift.time': () => t('час перемикання'),
-  coupling: () => t('притиск муфти'),
+  coupling: () => t('сила стискання муфти'),
   idleRaiseRpm: () => t('оберти холостого ходу'),
-  espBands: () => t('поріг ESP'),
+  espBands: () => t('поріг спрацювання ESP'),
 };
 
 /** The set's figures no maker publishes, by their names. Throws for a path without a name. */
@@ -45,7 +45,7 @@ export function modeEstimates(set: DriveModeSet): string[] {
 }
 
 /** That a mode's figures are ours, in one sentence. */
-export const estimateSentence = (set: DriveModeSet): string => t('Як саме режим це робить, виробник у числах не публікує, тож це наша оцінка: {list}.', { list: modeEstimates(set).join(', ') });
+export const estimateSentence = (set: DriveModeSet): string => t('Чисел для своїх режимів виробник не публікує, тож тут наша оцінка: {list}.', { list: modeEstimates(set).join(', ') });
 
 /** The buttons of the car's switch, the chosen one pressed. */
 export const modeButtonsHtml = (set: DriveModeSet, chosen: string): string => set.modes.map((m) => `<button type="button" data-v="${m.id}" aria-pressed="${m.id === chosen}">${m.name}</button>`).join('');

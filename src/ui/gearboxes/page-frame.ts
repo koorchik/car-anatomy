@@ -30,8 +30,8 @@ export interface SubEngine {
  */
 export function gearboxSubHtml(gearbox: string, car: string | null, engine: SubEngine | null, num: (v: number) => string): string {
   if (!car) return esc(gearbox);
-  const link = engine ? `<a href="${esc(engine.href)}">${esc(t('двигун {name}, {hp} к.с.', { name: engine.name, hp: num(engine.powerHp ?? 0) }))}</a>` : '';
-  return t('{gearbox} · на авто {car} · {engine}', { gearbox: esc(gearbox), car: esc(car), engine: link });
+  const link = engine ? `<a href="${esc(engine.href)}">${esc(t('двигун {name}, {hp} к. с.', { name: engine.name, hp: num(engine.powerHp ?? 0) }))}</a>` : '';
+  return t('{gearbox} · в авто {car} · {engine}', { gearbox: esc(gearbox), car: esc(car), engine: link });
 }
 
 export type GearboxMode = 'table' | 'drive';
@@ -64,7 +64,7 @@ export function tableDriveModes(route: Route, mode: GearboxMode, drive: boolean)
 
 /** What a mode of the page means, for the card over the stage. */
 export function modeText(mode: GearboxMode): string {
-  return mode === 'drive' ? t('двигун через зчеплення й коробку везе авто, зчеплення працює саме') : t('двигун крутить первинний вал, вихід вільний');
+  return mode === 'drive' ? t('двигун везе авто через зчеплення й коробку, зчеплення працює саме') : t('двигун крутить первинний вал, вихід вільний');
 }
 
 /**

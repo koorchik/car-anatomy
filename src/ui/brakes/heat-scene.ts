@@ -177,7 +177,7 @@ export class HeatScene implements SceneBody {
     <label class="brk-h-check"><input type="checkbox" id="brk-h-cut" checked /> ${t('Розріз: видно тепло всередині')}</label>
     <div id="brk-h-paint"><h3>${t('Термофарба на диску')}</h3>
     <ul class="brk-h-dabs">${HEAT_PAINT.map(dab).join('')}</ul>
-    <p class="brk-note">${t('Так перевіряють диски механіки на треку: мазок міняє колір на своїй температурі й назад не вертається.')}</p></div>
+    <p class="brk-note">${t('Так перевіряють диски механіки на треку: кожен мазок змінює колір за своєї температури, і назад колір уже не вертається.')}</p></div>
     <div id="brk-h-notes"></div>`;
   }
 
@@ -185,7 +185,7 @@ export class HeatScene implements SceneBody {
     const read = ({ id, color, name }: (typeof READINGS)[number]): string => `<span class="brk-h-read" id="brk-h-read-${id}"><i style="--c:${color}" aria-hidden="true"></i><span>${name()}</span> <b id="brk-h-now-${id}"></b></span>`;
     return `${actionColumnHtml({
       id: 'brk-h-action',
-      label: t('Десять стопів'),
+      label: t('Десять гальмувань'),
       primaryId: 'brk-h-go',
       more: [{ id: 'brk-h-stand', label: t('Стати й чекати') }],
       extra: `<div class="segmented brk-h-runs" id="brk-h-run" role="group" aria-label="${t('Заїзд')}">${buttons(HEAT_RUNS, runName)}</div>`,
@@ -634,12 +634,12 @@ export class HeatScene implements SceneBody {
     put('brk-h-pace-note', t('яку частку зчеплення шин бере водій; 100 % — межа'));
     put('brk-h-bootKg-value', t('{n} кг', { n: num(setup.bootKg) }));
     put('brk-h-runoutMm-value', t('{n} мм', { n: num(setup.runoutMm, 2) }));
-    put('brk-h-runoutMm-note', t('на скільки край диска ходить за оберт; Tesla допускає 0,05 мм'));
+    put('brk-h-runoutMm-note', t('наскільки край диска відхиляється за оберт; Tesla допускає 0,05 мм'));
     put('brk-h-depositMm-value', t('{n} мм', { n: num(setup.depositMm, 3) }));
     put('brk-h-depositMm-note', t('наскільки диск там товщий; Tesla допускає 0,01 мм'));
     // The lap of the site is planned without a load, and the brakes are what is asked here.
-    put('brk-h-bootKg-note', setup.run === 'laps' ? t('коло їдуть зі швидкостями авто без вантажу, тож гальма мають більше роботи') : '');
-    put('brk-h-gear-note', setup.gear === 'n' ? t('авто тримають самі гальма') : t('двигун бере частину роботи на себе'));
+    put('brk-h-bootKg-note', setup.run === 'laps' ? t('швидкості на колі взято для авто без вантажу, тож гальма мають більше роботи') : '');
+    put('brk-h-gear-note', setup.gear === 'n' ? t('авто стримують лише гальма') : t('двигун бере частину роботи на себе'));
     const pressed: Record<string, string> = {
       run: setup.run, gear: setup.gear, axle: setup.axle, cool: yes(setup.cool), tyre: setup.tyre,
     };
@@ -740,7 +740,7 @@ export class HeatScene implements SceneBody {
       const was = then?.find((f) => f.id === id)?.value;
       return `<tr${then && was !== value ? ' class="changed"' : ''}><th scope="row">${esc(label)}</th>${then ? `<td>${esc(was ?? '')}</td>` : ''}<td>${esc(value)}</td></tr>`;
     }).join('')}</tbody>`;
-    if (a && sameCar(a, setup)) table.insertAdjacentHTML('beforeend', `<caption>${t('Поки що обидва однакові: змініть щось у «Налаштувати».')}</caption>`);
+    if (a && sameCar(a, setup)) table.insertAdjacentHTML('beforeend', `<caption>${t('Поки що обидва однакові: зміни щось у «Налаштувати».')}</caption>`);
   }
 
   /** The key of the disc's colours as they are now. */
@@ -751,7 +751,7 @@ export class HeatScene implements SceneBody {
     const [from, to] = [stops[0]!.celsius, stops.at(-1)!.celsius];
     const place = (celsius: number): string => `${((100 * (celsius - from)) / (to - from)).toFixed(1)}%`;
     host.el('brk-h-scale').innerHTML = `<i style="background:linear-gradient(90deg,${stops.map((s) => `${s.color} ${place(s.celsius)}`).join(',')})"></i>${[200, 400, 600, 800].map((c) => `<span style="left:${place(c)}">${num(c)}</span>`).join('')}`;
-    host.put('brk-h-scale-note', mode === 'glow' ? t('Так світиться чавун: до 450 °C лише темніє, з 500 стає темно-червоним.') : t('Це не світіння, а шкала: холодне тут синє, і так видно й 150 °C.'));
+    host.put('brk-h-scale-note', mode === 'glow' ? t('Так світиться чавун: до 450 °C він лише темніє, а з 500 стає темно-червоним.') : t('Це не світіння, а шкала: холодне тут синє, тож видно навіть 150 °C.'));
   }
 }
 

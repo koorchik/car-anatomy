@@ -287,8 +287,8 @@ export class WaterScene implements TypeScene {
       for (const [key, of] of Object.entries(rows)) table.querySelector(`tr[data-row="${row}"] [data-cell="${key}"]`)!.textContent = of[row];
     }
     host.put('tyw-horne', [
-      t('За правилом Horne гладка шина з таким тиском на глибокій воді спливає на {v}. Проте шини в тестах спливали раніше, ніж каже правило, тож модель бере від нього лише нижню межу: {n} цієї швидкості.', { v: speedText(reading.horne), n: num(LEAST_OF_HORNE, 1) }),
-      reading.atLeast ? t('Ця шина вже на цій межі: ширина й ще більша вода тут нічого не міняють.') : '',
+      t('За правилом Horne гладка шина з таким тиском на глибокій воді спливає на {v}. Проте шини в тестах спливали раніше, ніж випливає з правила, тож модель бере від нього лише нижню межу: {n} цієї швидкості.', { v: speedText(reading.horne), n: num(LEAST_OF_HORNE, 1) }),
+      reading.atLeast ? t('Ця шина вже на цій межі: ні ширина, ні глибша вода тут нічого не міняють.') : '',
     ].filter(Boolean).join(' '));
     const rear = { v: speedText(rearFloats) };
     host.put('tyw-rear', !Number.isFinite(floats) || Math.round(mpsToKmh(rearFloats)) === Math.round(mpsToKmh(floats)) ? ''
@@ -303,14 +303,14 @@ export class WaterScene implements TypeScene {
     box.querySelector('output')!.textContent = speedText(speed);
     box.querySelector('.ty-note')!.textContent = !Number.isFinite(floats)
       ? t('Калюж немає, тож спливати ні на чому.')
-      : t('У воді {water} із протектором {tread} шина спливає на {v} (оцінка).', { water: mm(water, water % 1 ? 1 : 0), tread: mm(depth, 1), v: speedText(floats) });
+      : t('У воді завглибшки {water}, із протектором {tread} шина спливає на {v} (оцінка).', { water: mm(water, water % 1 ? 1 : 0), tread: mm(depth, 1), v: speedText(floats) });
 
     host.put('tyw-chart-text', Number.isFinite(floats) ? t('спливає на {v}, оцінка', { v: speedText(floats) }) : t('без калюж не спливає'));
     this.action.setLabel(t('Розігнати'), this.run !== null);
     this.action.setStatus(dry > 0 ? t('{v}: на дорозі {n} % плями', { v: speedText(speed), n: num(100 * dry) }) : t('{v}: шина пливе', { v: speedText(speed) }));
     host.put('tyw-way-text', speed === 0 ? t('Авто стоїть.') : {
-      holds: () => t('Кермо слухається: авто входить у поворот.'),
-      wide: () => t('Тертя замало: авто несе повз поворот.'),
+      holds: () => t('Авто слухається керма: воно входить у поворот.'),
+      wide: () => t('Тертя замало: авто виносить із повороту.'),
       straight: () => t('Сухої плями немає: кермо повернуто, а авто їде прямо.'),
     }[wayOf(reading).outcome]());
     host.el<HTMLSelectElement>('tyw-car').value = state.car;

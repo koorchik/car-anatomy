@@ -7,15 +7,15 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Хід колеса': 'Wheel travel',
   'Лазери': 'Lasers',
   'Рухай повзунок «Хід колеса»: колесо пройде від повного відбою до стиснутого відбійника, а цифри нижче покажуть, як при цьому змінюються розвал, сходження й пружина.':
-    'Move the “Wheel travel” slider: the wheel goes from full droop to a pressed bump stop, and the numbers below show how the camber, the toe and the spring change on the way.',
+    'Move the “Wheel travel” slider: the wheel goes from full droop to a compressed bump stop, and the numbers below show how the camber, the toe and the spring change on the way.',
   '«Рентген» робить шину, диск і корпус амортизатора скляними, «Механізм» лишає самі ланки й шарніри. Клацни будь-яку деталь, щоб дізнатися, що вона робить.':
     '“X-ray” turns the tire, the wheel and the strut body to glass, and “Mechanism” leaves only the links and joints. Click any part to find out what it does.',
   'На цьому ході': 'At this travel',
   'Сходження': 'Toe',
   'Довжина пружини': 'Spring length',
   'Зусилля пружини': 'Spring force',
-  'Хід рахується від проєктної висоти кузова, плюс — колесо вгору. Розвал від’ємний, коли верх колеса нахилений до кузова; сходження додатне, коли перед колеса повернутий до середини авто.':
-    'Travel is measured from the design ride height, plus is the wheel moving up. Camber is negative when the top of the wheel leans toward the body; toe is positive when the front of the wheel points toward the middle of the car.',
+  'Хід відлічуємо від проєктної висоти кузова, плюс — колесо вгору. Розвал від’ємний, коли верх колеса нахилений до кузова; сходження додатне, коли передній край колеса повернутий до середини авто.':
+    'Travel is measured from the design ride height; plus means the wheel has moved up. Camber is negative when the top of the wheel leans toward the body; toe is positive when the front of the wheel points toward the middle of the car.',
   'Точки кріплення стійки, важеля й рульової тяги виміряні на справжньому компактному передньопривідному авто: JTEKT Engineering Journal 1019E (2023), таблиця 1. Модель авто стаття не називає. Висота центра колеса, межі ходу, пружина, відбійник і піввісь типові: їх у статті немає.':
     'The mounting points of the strut, the arm and the tie rod were measured on a real compact front-wheel-drive car: JTEKT Engineering Journal 1019E (2023), Table 1. The paper does not name the car. The wheel center height, the travel limits, the spring, the bump stop and the halfshaft are typical: the paper does not give them.',
   // The scenes and the bump scene (src/ui/suspensions/markup.ts, bump-text.ts, strip-chart.ts).
@@ -23,14 +23,14 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Наїхати на перешкоду': 'Drive over the obstacle',
   // What Space does in each scene, in the help of the keys (keys.ts, sceneEventLabel).
   'Почати коло': 'Start the lap',
-  'Почати маневр': 'Start the manoeuvre',
+  'Почати маневр': 'Start the maneuver',
   // The scenes' time modes, inactive with the scene's reason (src/ui/suspensions/scene-regions.ts).
-  'Тут немає валу, обертів якого можна притримати: рух сповільнює «Уповільнення»': 'There is no shaft here whose revs could be held: “Slow motion” slows the motion down',
-  'Балку тримає на ході повзунок «Хід колеса»: у часі тут нічого не відбувається': 'The “Wheel travel” slider holds the beam at its travel: nothing happens in time here',
-  'Колесо тримає на ході повзунок «Хід колеса»: у часі тут нічого не відбувається': 'The “Wheel travel” slider holds the wheel at its travel: nothing happens in time here',
-  'Вантаж на кут кладуть налаштування: у часі тут нічого не відбувається': 'The setup puts the load on the corner: nothing happens in time here',
-  'Міст ставлять у положення повзунки: у часі тут нічого не відбувається': 'The sliders put the axle where it stands: nothing happens in time here',
-  'Колеса повертає повзунок «Кермо»: у часі тут нічого не відбувається': 'The “Steering” slider turns the wheels: nothing happens in time here',
+  'Тут немає вала, оберти якого можна було б притримати: рух сповільнює «Уповільнення»': 'There is no rotating shaft here to hold at a set speed: use “Slow motion” to slow things down',
+  'Положення балки задає повзунок «Хід колеса»: з часом тут нічого не змінюється': 'The “Wheel travel” slider sets how far the beam has moved: nothing here changes with time',
+  'Положення колеса задає повзунок «Хід колеса»: з часом тут нічого не змінюється': 'The “Wheel travel” slider sets how far the wheel has moved: nothing here changes with time',
+  'Вантаж на колесо задають налаштування: з часом тут нічого не змінюється': 'The settings put the load on the corner: nothing here changes with time',
+  'Положення моста задають повзунки: з часом тут нічого не змінюється': 'The sliders set the axle’s position: nothing here changes with time',
+  'Колеса повертає повзунок «Кермо»: з часом тут нічого не змінюється': 'The “Steering” slider turns the wheels: nothing here changes with time',
   'Стрічка за останні 2 с: дорога, центр колеса, кузов і сила в плямі контакту': 'Strip chart of the last 2 s: the road, the wheel center, the body and the contact patch force',
   'Горб 50 мм': '50 mm bump',
   'Лежачий поліцейський': 'Speed bump',
@@ -45,12 +45,12 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Сталеві': 'Steel',
   'Литі': 'Cast',
   'Ковані': 'Forged',
-  'Пробити: бордюр 120 мм на 40 км/год': 'Bottom out: a 120 mm curb at 40 km/h',
+  'Пробити підвіску: бордюр 120 мм, 40 км/год': 'Bottom out: a 120 mm curb at 40 km/h',
   'Центр колеса': 'Wheel center',
   'Сила в плямі': 'Contact patch force',
-  'Кузов, найбільше': 'Body, at most',
+  'Кузов, найбільше': 'Body, peak',
   '{g} g, піднявся на {mm} мм': '{g} g, rose {mm} mm',
-  'від {lo} до {hi} статичного навантаження': 'from {lo} to {hi} of the static load',
+  'від {lo} до {hi} статичного навантаження': '{lo} to {hi} times the static load',
   'ні, весь час на дорозі': 'no, on the road all the time',
   '{ms} мс': '{ms} ms',
   '{ms} мс, відривалося {n} рази': '{ms} ms, left the road {n} times',
@@ -58,19 +58,19 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Удар у відбійник': 'Bump stop hit',
   '{g} g, хід {mm} мм із {stop}': '{g} g, travel {mm} mm of {stop}',
   'Хід': 'Travel',
-  '{mm} мм із {stop} до відбійника': '{mm} mm of {stop} to the bump stop',
+  '{mm} мм із {stop} до відбійника': '{mm} mm of the {stop} mm to the bump stop',
   'Заспокоївся': 'Settled',
   'ні, гойдається й через 3 с': 'no, still bouncing after 3 s',
   'за {s} с': 'in {s} s',
   'Край бордюру — сходинка: дорога за ним вища, тож колесо мусить піднятися на всю висоту одразу, а кузов слідом за ним. Частота кузова {body} Гц, підскоку колеса {hop} Гц.':
-    'A curb edge is a step: the road beyond it is higher, so the wheel has to rise its whole height at once, and the body after it. Body frequency {body} Hz, wheel hop {hop} Hz.',
+    'A curb edge is a step: the road beyond it is higher, so the wheel has to climb the full height at once, and the body follows it. Body frequency {body} Hz, wheel hop {hop} Hz.',
   'Удар триває {ms} мс, тобто частота V/L = {hz} Гц': 'The hit lasts {ms} ms, a frequency V/L of {hz} Hz',
   '{head}: недалеко від частоти кузова ({body} Гц), тому кузов повільно перекочується через перешкоду разом із колесом.':
-    '{head}: not far from the body frequency ({body} Hz), so the body slowly rolls over the obstacle together with the wheel.',
-  '{head}: між частотою кузова ({body} Гц) і підскоком колеса ({hop} Гц). Колесо йде за дорогою, а пружина й амортизатор передають удар кузову.':
-    '{head}: between the body frequency ({body} Hz) and the wheel hop ({hop} Hz). The wheel follows the road, and the spring and the shock pass the hit on to the body.',
-  '{head}: вища за підскок колеса ({hop} Гц). Колесо не встигає за дорогою, удар беруть шина й амортизатор, а кузов піднімається менше, ніж на повільному проїзді. Тому дрібну хвилю краще проїжджати швидко, а лежачого поліцейського повільно.':
-    '{head}: above the wheel hop ({hop} Hz). The wheel cannot keep up with the road, the tire and the shock take the hit, and the body rises less than on a slow pass. That is why small ripples are better taken fast and a speed bump slowly.',
+    '{head}: not far from the body frequency ({body} Hz), so the body slowly rides over the obstacle together with the wheel.',
+  '{head}: між частотами кузова ({body} Гц) і підскоку колеса ({hop} Гц). Колесо йде за дорогою, а пружина й амортизатор передають удар кузову.':
+    '{head}: between the body frequency ({body} Hz) and the wheel hop frequency ({hop} Hz). The wheel follows the road, and the spring and the shock pass the hit on to the body.',
+  '{head}: вища за частоту підскоку колеса ({hop} Гц). Колесо не встигає за дорогою, удар беруть на себе шина й амортизатор, а кузов піднімається менше, ніж під час повільного проїзду. Тому дрібну хвилю краще проїжджати швидко, а лежачого поліцейського — повільно.':
+    '{head}: above the wheel hop frequency ({hop} Hz). The wheel cannot keep up with the road, the tire and the shock take the hit, and the body rises less than on a slow pass. That is why small ripples are better taken fast and a speed bump slowly.',
   'Колесо відривається від дороги.': 'The wheel leaves the road.',
   'Удар у відбійник.': 'The bump stop is hit.',
   // The Setup panel (src/ui/suspensions/setup-panel.ts).
@@ -84,9 +84,9 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Сходження в статиці': 'Static toe',
   'Тиск у шині': 'Tire pressure',
   'Найближчий розмір там: {size}.': 'The nearest size there: {size}.',
-  'Тиск там буде {n} бар: далі повзунок не йде.': 'The pressure there will be {n} bar: the slider goes no further.',
+  'Тиск там буде {n} бар: це край повзунка.': 'The pressure there will be {n} bar: that is the end of the slider.',
   '{value} Н/мм': '{value} N/mm',
-  'як із заводу': 'as from the factory',
+  'як із заводу': 'factory setting',
   'Частота кузова': 'Body frequency',
   'Підскок колеса': 'Wheel hop',
   'Зусилля пружини в спокої': 'Spring force at rest',
@@ -101,19 +101,19 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Гц': 'Hz',
   // The body shell of the chassis (src/scene/car/parts.ts), which the car overview shares.
   'Усі підвіски': 'All suspensions',
-  'Кожна компоновка зі своїми реальними авто. Значок — вид спереду, обчислений з точок кріплення: ланки, колесо, лінія від плями контакту через миттєвий центр і центр крену на середині авто.': 'Each layout with its real cars. The icon is the front view computed from the hardpoints: the links, the wheel, the line from the contact patch through the instant center, and the roll center on the middle of the car.',
+  'Кожна компоновка зі своїми реальними авто. Значок — вид спереду, обчислений з точок кріплення: ланки, колесо, лінія від плями контакту через миттєвий центр і центр крену на середині авто.': 'Each layout with its real cars. The icon is the front view computed from the hardpoints: the links, the wheel, the line from the contact patch through the instant center, and the roll center on the car’s centerline.',
   'Вид спереду: {name}': 'Front view: {name}',
-  'Розвал на 25 мм стиску': 'Camber over 25 mm of bump',
+  'Зміна розвалу за 25 мм стиску': 'Camber gain over 25 mm of bump',
   'Центр крену': 'Roll center',
-  'Непідресорена маса кута': 'Unsprung mass of a corner',
-  'Цифри — для власної геометрії сторінки (у Макферсона виміряної JTEKT, в інших типової) у проєктному положенні; у скручуваної балки й мостів розвал на стиску рахується для обох коліс разом, а значок показує вісь ззаду.':
-    'The numbers are for the page’s own geometry (the strut’s measured by JTEKT, the others’ typical) at the design position; on the twist beam and the axles the camber in bump is for both wheels together, and the glyph shows the axle from behind.',
+  'Непідресорена маса на колесо': 'Unsprung mass per corner',
+  'Цифри пораховано в проєктному положенні для геометрії самої сторінки (у Макферсона її виміряла JTEKT, в інших вона типова); для скручуваної балки й мостів зміну розвалу на стиску пораховано для обох коліс разом, а значок показує вісь ззаду.':
+    'The numbers are for the page’s own geometry (measured by JTEKT for the MacPherson strut, typical for the others) at the design position; for the twist beam and the live and de Dion axles, camber in bump is computed for both wheels together, and the icon shows the axle from behind.',
   'Попередня або наступна підвіска': 'Previous or next suspension',
   'Тип {n} з {of} · усього підвісок {all}': 'Type {n} of {of} · {all} suspensions in all',
   'Приклади': 'Examples',
   'Макферсон': 'MacPherson',
   'Подвійні важелі': 'Double wishbones',
-  'Багаторичажна': 'Multilink',
+  'Багато важелів': 'Multilink',
   'Поздовжні': 'Trailing',
   'Косі': 'Semi-trailing',
   'Балка': 'Twist beam',
@@ -132,35 +132,35 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Виміряна JTEKT': 'Measured by JTEKT',
   'Типова': 'Typical',
   'маса': 'mass',
-  'чи перевернуті й передні амортизатори (у 3D вони звичайні)': 'whether the front shocks are upside-down too (the 3D shows them conventional)',
-  'плече осі повороту кулака': 'the knuckle’s kingpin offset',
+  'чи перевернуті й передні амортизатори (у 3D вони звичайні)': 'whether the front shocks are upside-down too (the 3D model shows conventional ones)',
+  'плече осі повороту кулака': 'the knuckle’s spindle offset',
   'тип передньої підвіски': 'the front suspension type',
   'тип задньої підвіски': 'the rear suspension type',
   'чи є передній стабілізатор': 'whether there is a front anti-roll bar',
   'чи є задній стабілізатор': 'whether there is a rear anti-roll bar',
   'чи стоять задні гальма біля диференціала': 'whether the rear brakes sit by the differential',
-  'що тримає передній міст упоперек': 'what holds the front axle across',
-  'тяги, що тримають передній міст уздовж': 'the links that hold the front axle along the car',
+  'що тримає передній міст упоперек': 'what holds the front axle sideways',
+  'тяги, що тримають передній міст уздовж': 'the links that hold the front axle fore and aft',
   'Двигун цього авто': 'This car’s engine',
-  'Точки кріплення важелів — типова геометрія цієї компоновки, поставлена на колію й шини авто: виробники їх не публікують. Пружини, амортизатори, стабілізатори й розвал коліс теж типові, якщо вище не сказано іншого.': 'The hardpoints are this layout’s typical geometry set on the car’s track and tires: makers do not publish them. The springs, shocks, sway bars and wheel camber are typical too, unless the text above says otherwise.',
-  'Склад гуми в усіх старих авто один: як у радіальної шини 1980-х. Діагональні шини, на яких їздили перші з них, тримали менше, тож межа зчеплення найстаріших авто тут завищена.': 'All the old cars have one rubber compound here, that of a 1980s radial. The bias-ply tires the first of them ran on held less, so the grip limit of the oldest cars is too high here.',
+  'Точки кріплення важелів — типова геометрія цієї компоновки, підігнана під колію й шини авто: виробники їх не публікують. Пружини, амортизатори, стабілізатори й розвал коліс теж типові, якщо вище не сказано іншого.': 'The hardpoints are this layout’s typical geometry fitted to the car’s track and tires: makers do not publish them. The springs, shocks, anti-roll bars and wheel camber are typical too, unless the text above says otherwise.',
+  'Склад гуми в усіх старих авто один: як у радіальної шини 1980-х. Діагональні шини, на яких їздили перші з них, тримали менше, тож межа зчеплення найстаріших авто тут завищена.': 'All the old cars share one rubber compound here, that of a 1980s radial. The bias-ply tires the first of them ran on gripped less, so the grip limit shown here for the oldest cars is too high.',
   'Преса, каталоги й енциклопедії: {links}': 'Press, catalogs and encyclopedias: {links}',
   'П’ять тяг, один рух': 'Five links, one motion',
   // The pushrod page (stage P14): its name and line, its part cards, the third spring's block and unverified names.
   'Штовхач і коромисло': 'Pushrod and rocker',
-  'Передня підвіска гоночного авто · пружина в кузові, третя пружина · типова геометрія': 'Front suspension of a racing car · spring inside the body, third spring · typical geometry',
+  'Передня підвіска гоночного авто · пружина в кузові, третя пружина · типова геометрія': 'Front suspension of a race car · spring inside the body, third spring · typical geometry',
   'колісна база': 'wheelbase',
   'пружини': 'springs',
   'треті пружини': 'third springs',
   'Вона стоїть поперек авто між коромислами лівого й правого колеса. Посунь повзунок: жорсткість на підйом росте, а на крен майже не змінюється.':
     'It sits across the car between the rockers of the left and right wheels. Move the slider: the heave stiffness grows, and the roll stiffness barely changes.',
-  'Додає кожному колесу на підйомі': 'Adds to each wheel in heave',
+  'Додає жорсткості кожному колесу': 'Adds to each wheel in heave',
   'На підйом': 'In heave',
   'На крен': 'In roll',
-  'Бліда позначка — без третьої пружини. Жорсткість на підйом — на кожне колесо, коли обидва йдуть угору на 10 мм; на крен — від пружин, коли одне колесо йде вгору, а друге вниз (без стабілізатора). Сцени з одним колесом третьої пружини не бачать: вона працює, лише коли рухаються обидва.':
-    'The pale mark is without the third spring. Heave stiffness is per wheel, with both rising 10 mm; roll stiffness is from the springs, with one wheel rising and the other dropping (no anti-roll bar). The single-wheel scenes do not see the third spring: it works only when both wheels move.',
+  'Бліда позначка — без третьої пружини. Жорсткість на підйом показано для кожного колеса, коли обидва йдуть угору на 10 мм, а на крен — лише від пружин, без стабілізатора, коли одне колесо йде вгору, а друге вниз. У сценах з одним колесом третя пружина не діє: вона працює, лише коли рухаються обидва.':
+    'The pale mark shows the stiffness without the third spring. Heave stiffness is per wheel, with both rising 10 mm; roll stiffness is from the springs, with one wheel rising and the other dropping (no anti-roll bar). The single-wheel scenes leave the third spring out: it works only when both wheels move.',
   '{value} Н·м/°': '{value} N·m/°',
-  '{change} до значення без третьої пружини': '{change} against the value without the third spring',
+  '{change} до значення без третьої пружини': '{change} compared with no third spring',
   // The cards of a solid axle's parts (src/scene/suspension/solid-parts.ts).
   'Тяга Панара': 'Panhard rod',
   'Механізм Ватта': 'Watt’s linkage',
@@ -174,7 +174,7 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Авто зі сторінки підвіски з твоїм налаштуванням.': 'The car from the suspension page with your setup.',
   'висоту кузова': 'the ride height',
   'тиск у шині': 'the tire pressure',
-  'Конструктор поки не задає {settings}: тут стоять заводські значення.': 'The designer cannot set {settings} yet: the factory values stand here.',
+  'Конструктор поки не задає {settings}: тут стоять заводські значення.': 'The designer cannot set {settings} yet, so the factory values are used here.',
   // The lap scene (stage P10, lap-scene.ts and lap-text.ts).
   // The springs and the active suspension (stage P14: springs-scene.ts, active-scene.ts, springs-article.ts).
   'Пружини': 'Springs',
@@ -187,8 +187,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Міст де Діона': 'De Dion axle',
   'Задня підвіска задньопривідного авто · чотири тяги й тяга Панара · типова геометрія': 'Rear suspension of a rear-wheel-drive car · four links and a Panhard rod · typical geometry',
   'Задня підвіска задньопривідного авто · диференціал на кузові, механізм Ватта · типова геометрія': 'Rear suspension of a rear-wheel-drive car · differential on the body, Watt’s linkage · typical geometry',
-  'що тримає задній міст упоперек': 'what holds the rear axle across',
-  'тяги, що тримають задній міст уздовж': 'the links that hold the rear axle along the car',
+  'що тримає задній міст упоперек': 'what locates the rear axle laterally',
+  'тяги, що тримають задній міст уздовж': 'the links that locate the rear axle lengthwise',
   'Ресори': 'Leaf springs',
   'Нахил верхніх тяг': 'Upper link angle',
   'Закушування': 'Link binding',
@@ -196,8 +196,8 @@ export const SUSPENSION_EN: Record<string, string> = {
   // The handling scene «Поворот на швидкості» (handling-scene.ts, handling-chart.ts).
   'Поворот на швидкості': 'Cornering at speed',
   // The manoeuvres of stage P12b (handling-scene.ts, handling-manoeuvres.ts).
-  'Стабілізуючий момент шин': 'Tire aligning moment',
-  'Податливість (ілюстративно)': 'Compliance (illustrative)',
+  'Стабілізувальний момент шин': 'Tire aligning moment',
+  'Податливість (умовна)': 'Compliance (illustrative)',
   'Розвал на крені': 'Camber in roll',
   'Підрулювання на крені': 'Roll steer',
   '{value}°/g': '{value}°/g',
@@ -211,18 +211,18 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Сталевий пруток або труба всередині профілю балки, приварена до неї біля важелів. Закручується разом із балкою й додає їй жорсткості на кручення, тож окремого стабілізатора з тягами не треба.':
     'A steel bar or tube inside the beam’s section, welded to it near the arms. It twists with the beam and adds to its torsional stiffness, so no separate anti-roll bar with links is needed.',
   'Гумова втулка у вушку важеля на кузові. Двома такими втулками вісь тримається на кузові, і від них же залежить, як вона піддається бічній силі.':
-    'A rubber bushing in the arm’s eye on the body. The axle hangs on the body by two such bushings, and they also decide how it gives way to a side force.',
+    'A rubber bushing in the arm’s eye on the body. Two such bushings attach the axle to the body, and they also decide how much it gives under a side force.',
   'Стоїть на майданчику важеля біля маточини й упирається в кузов. Важелі з балкою тримають колесо, тож пружина лише несе вагу й приймає удари.':
     'It sits on a pad on the arm by the hub and pushes against the body. The arms and the beam locate the wheel, so the spring only carries the weight and takes the bumps.',
   'Нижнім вушком кріпиться до важеля біля маточини, верхнім до кузова. Гасить коливання кузова й підскакування колеса.':
     'Its lower eye is bolted to the arm by the hub, its upper one to the body. It damps the body’s motion and the wheel’s hop.',
   'Обертається на підшипнику на цапфі, привареній до кінця важеля. Розвал і сходження задано кутом цієї цапфи, тож регулювати їх нічим.':
-    'It turns on a bearing on the stub axle welded to the end of the arm. Camber and toe are set by the angle of that stub, so there is nothing to adjust them with.',
+    'It turns on a bearing on the stub axle welded to the end of the arm. Camber and toe are set by the angle of that stub, so they cannot be adjusted.',
   'Закріплений на кінці важеля й охоплює диск. На багатьох легких авто ззаду стоять барабанні гальма, тут намальовано диск.':
-    'It is mounted at the end of the arm and straddles the disc. Many light cars have drum brakes at the rear; a disc is drawn here.',
-  'Підлога над віссю, кронштейни сайлентблоків і чашки пружин та амортизаторів.': 'The floor over the axle, the bushings’ brackets and the cups of the springs and dampers.',
-  'Задня підвіска передньопривідного авто · два важелі й балка між ними · типова геометрія': 'Rear suspension of a front-drive car · two arms and a beam between them · typical geometry',
-  'Висота центра крену залежно від того, де балка з’єднує важелі': 'Height of the roll center by where the beam joins the arms',
+    'It is mounted at the end of the arm and straddles the brake rotor. Many light cars have drum brakes at the rear; a disc brake is drawn here.',
+  'Підлога над віссю, кронштейни сайлентблоків і чашки пружин та амортизаторів.': 'The floor over the axle, the bushing brackets, and the spring and damper seats.',
+  'Задня підвіска передньопривідного авто · два важелі й балка між ними · типова геометрія': 'Rear suspension of a front-wheel-drive car · two arms and a beam between them · typical geometry',
+  'Висота центра крену залежно від того, де балка з’єднує важелі': 'Height of the roll center against where the beam joins the arms',
   'центр колеса': 'wheel center',
   'біля опор': 'at the bushings',
   'біля коліс': 'at the wheels',
@@ -230,11 +230,11 @@ export const SUSPENSION_EN: Record<string, string> = {
   // The pitch scene (pitch-scene.ts, pitch-text.ts, pitch-chart.ts).
   'Гальмування й розгін': 'Braking and acceleration',
   'Гальмо в підлогу': 'Full brake',
-  'Анти-клювання': 'Anti-dive',
-  'Перенесення ваги': 'Weight transfer',
-  'Анти-підйом ззаду на гальмах': 'Rear anti-lift under braking',
-  'Анти-присідання': 'Anti-squat',
-  'Анти-підйом спереду під газом': 'Front anti-lift under power',
+  'Антиклювання': 'Anti-dive',
+  'Перенесення ваги': 'Load transfer',
+  'Антипідйом ззаду на гальмах': 'Rear anti-lift under braking',
+  'Антиприсідання': 'Anti-squat',
+  'Антипідйом спереду під газом': 'Front anti-lift under power',
   // The table of all the suspensions (all-table.ts): the designer first.
   'Сконструюй свою підвіску': 'Design your own suspension',
   'Обери компоновку осей, пружини, амортизатори й шини і подивись, як авто поводиться на дорозі.':

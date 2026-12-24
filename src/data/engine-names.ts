@@ -21,7 +21,7 @@ export const ASPIRATION_NAMES: Record<Aspiration, string> = {
 };
 
 export const VALVETRAIN_NAMES: Record<Valvetrain, string> = {
-  dohc: t('два розподільчі вали в головці'),
-  sohc: t('один розподільчий вал у головці'),
-  ohv: t('нижній розподільчий вал і штанги'),
+  dohc: t('два розподільні вали в головці'),
+  sohc: t('один розподільний вал у головці'),
+  ohv: t('нижній розподільний вал і штанги'),
 };

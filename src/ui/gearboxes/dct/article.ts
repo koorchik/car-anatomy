@@ -37,7 +37,7 @@ export function dctArticleHtml(f: DctFacts): string {
     const gears = desc.speeds.flatMap((_, i) => (i % 2 === side ? [String(i + 1)] : [])).join(', ');
     return reverseSide(desc) === side ? t('{gears} і задній хід', { gears }) : gears;
   };
-  const power = f.engine.powerHp === null ? '' : t(', {hp} к.с.', { hp: num(f.engine.powerHp) });
+  const power = f.engine.powerHp === null ? '' : t(', {hp} к. с.', { hp: num(f.engine.powerHp) });
   const carCell = f.car.href ? `<a class="sibling" href="${f.car.href}">${escapeHtml(f.car.name)}</a>` : escapeHtml(f.car.name);
   const rows: Array<[string, string]> = [
     [t('Коробка'), escapeHtml(record.name)],
@@ -59,13 +59,13 @@ export function dctArticleHtml(f: DctFacts): string {
   rows.push([t('Автомобіль'), carCell]);
   rows.push([t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}`]);
   const publishedRatios = p.ratios.map((r) => num(r, digits(r))).join(' / ');
-  const published = `<p class="note">${t('Опубліковано: {ratios}{reverse}{final}. Зубці моделі дають кожне число до опублікованого знака.', {
+  const published = `<p class="note">${t('Опубліковано: {ratios}{reverse}{final}. Зубці моделі дають кожне число з точністю до останнього опублікованого знака.', {
     ratios: publishedRatios,
     reverse: p.reverse === null ? '' : t(', задній {r}', { r: num(p.reverse, 2) }),
     final: p.finalDrive === undefined ? '' : t(', головна {f}', { f: num(p.finalDrive, 2) }),
   })}</p>`;
   const unverified = record.unverified.includes('published.ratios')
-    ? `<p class="verify"><b>${t('Передаточні числа не звірено з першоджерелом.')}</b></p>`
+    ? `<p class="verify"><b>${t('Передатні числа не звірено з першоджерелом.')}</b></p>`
     : '';
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
   const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(allSources(record)) })}</p>`;
@@ -91,6 +91,6 @@ export function dctArticleHtml(f: DctFacts): string {
     ${published}
     ${verify}
     ${sources}
-    <p class="note">${t('Непарний бік — синій, парний — бурштиновий. Сторінка програє перемикання, які модель порахувала наперед: справжній двигун із каталогу, двомасовий маховик, обидва мокрі зчеплення, синхронізатори й авто за піввісями. Виберіть сцену праворуч, а час сповільнюйте кнопками внизу.')}</p>
+    <p class="note">${t('Непарний бік — синій, парний — бурштиновий. Сторінка відтворює перемикання, які модель порахувала наперед: справжній двигун із каталогу, двомасовий маховик, обидва мокрі зчеплення, синхронізатори, піввісі й саме авто. Вибери сцену праворуч, а час сповільнюй кнопками внизу.')}</p>
     ${general}`;
 }

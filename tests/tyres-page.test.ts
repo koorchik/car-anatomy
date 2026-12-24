@@ -200,7 +200,7 @@ describe('five of one type', () => {
     expect(reason(at(POOL))).toContain('останніми зимові, шиповані');
     expect(reason(at({ differ: 'tread', ...POOL, types: typesOf('slick') }))).toContain('У сліка канавок немає');
     expect(reason(at({ differ: 'tread', water: Millimetres(10), types: typesOf('semi') }))).toContain('замало й нових канавок');
-    expect(reason(at({ differ: 'tread', ...POOL }))).toContain('Воду 8 мм відводять канавки');
+    expect(reason(at({ differ: 'tread', ...POOL }))).toContain('8 мм води відводять канавки');
   });
 
   it('do not send a visitor to a puddle for a difference a slick never has, nor call the same five both first and last', () => {
@@ -295,7 +295,7 @@ describe('the chain of effects over the bend', () => {
     expect(chainText(chain({ front: Millimetres(20) }, 'front'))).toBe('+20 мм → пляма −7,5 % → тертя +1,1 % → спливає на 3,8 % раніше');
     expect(chainNote(chain({ front: Millimetres(20) }, 'front'))).toContain('Калюжа 8 мм');
     expect(chainNote(chain({ differ: 'tread' }))).toContain('без калюж');
-    expect(chainNote(chain({ surface: 'snow', temperature: Celsius(-9) }, 'temperature'))).toContain('не знає');
+    expect(chainNote(chain({ surface: 'snow', temperature: Celsius(-9) }, 'temperature'))).toContain('не враховує');
     // Afloat in a puddle: neither is there no water, nor does the model not know.
     expect(chainNote(chain({ differ: 'tread', water: Millimetres(8), speed: KmPerH(90) }))).toContain('вже спливли');
     // The puddle is named wherever floating is told of, in the second place too.
@@ -489,7 +489,7 @@ describe('the words', () => {
 
   it('say that a dry road does not bring the winter tyre back even in frost, only a cold wet one and snow do', () => {
     const says = reason(at({ surface: 'dry', temperature: Celsius(-10) }));
-    for (const word of ['Мороз на сухому асфальті зимових не повертає', 'мокрому', 'снігу']) expect(says).toContain(word);
+    for (const word of ['Навіть у мороз на сухому асфальті зимові не виходять уперед', 'мокрій', 'снігу']) expect(says).toContain(word);
     expect(says).toContain('−10 °C');
     // Frost was measured by nobody the site has read, and ice is a road where winter tyres lead as well.
     expect(says).toContain('оцінка');
@@ -518,7 +518,7 @@ describe('the claims about the weather', () => {
     expect(WET_CHANGE.tested).toEqual([7, 16]);
     expect(WET_CHANGE.model).toBeGreaterThan(WET_CHANGE.tested[0]);
     expect(WET_CHANGE.model).toBeLessThan(WET_CHANGE.tested[1]);
-    for (const road of [0, 10, 20]) expect(reason(at({ temperature: Celsius(road) }))).toContain(`за моделлю біля ${WET_CHANGE.model}\u00a0°C`.replace('\u00a0', ' '));
+    for (const road of [0, 10, 20]) expect(reason(at({ temperature: Celsius(road) }))).toContain(`У моделі вони міняються місцями біля ${WET_CHANGE.model}\u00a0°C`.replace('\u00a0', ' '));
   });
 
   it('say that a summer tyre of another test ahead of the winter one in the cold is only the model\'s', () => {

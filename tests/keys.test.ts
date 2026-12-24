@@ -308,7 +308,7 @@ describe('keys of the site', () => {
   it('gives the cylinder page Space and , . for its cycle, and holds back the engine it does not run', () => {
     const own = siteKeys().of('engines/cylinder');
     const label = (code: string) => own.find((b) => b.codes.includes(code))?.label;
-    expect(label('Space')).toBe('Крутити або пауза');
+    expect(label('Space')).toBe('Крутити або зупинити');
     expect(label('Comma')).toBe('На градус назад або вперед');
     for (const code of ['ArrowUp', 'KeyS', 'KeyM', 'Digit4']) expect(label(code), code).toBeNull();
     expect(SECTIONS.find((s) => s.id === 'engines')!.kind(parseRoute('#/cylinder/i4'))).toBe('tool');
@@ -439,7 +439,7 @@ describe('keys of the site', () => {
     const help = (contexts: readonly string[]) => keyHelp([...contexts, OVERVIEW_KEY_CONTEXT, SHELL_KEYS], (context) => keys.of(context));
     for (const mode of [LIFT_KEY_CONTEXT, DRIVE_KEY_CONTEXT]) {
       const group = help([mode, CENTRE_KEY_CONTEXT]).find((g) => g.context === CENTRE_KEY_CONTEXT)!;
-      expect(group).toEqual({ context: CENTRE_KEY_CONTEXT, title: 'Міжосьовий диференціал', rows: [{ caps: ['−', '+'], label: 'Блокування міжосьового слабше або сильніше' }] });
+      expect(group).toEqual({ context: CENTRE_KEY_CONTEXT, title: 'Міжосьовий диференціал', rows: [{ caps: ['−', '+'], label: 'Блокування міжосьового диференціала: слабше або сильніше' }] });
       expect(help([mode]).flatMap((g) => g.rows.flatMap((row) => row.caps))).not.toContain('−');
     }
     // [ and ] keep walking the page's modes there, as on every page.

@@ -37,7 +37,7 @@ describe('the gearbox designer\'s title block', () => {
 
   it('says what the design is under its name, its car\'s markup escaped', () => {
     const state = gearboxDesignerTitle({ ...DEFAULT_GEARBOX_DESIGN, name: 'Моя <коробка>' }, []);
-    expect(state.sub).toBe('Моя &lt;коробка&gt; · 5 передач, з проміжним валом · BMW M3 (E30) · двигун BMW M3 E30 (S14)');
+    expect(state.sub).toBe('Моя &lt;коробка&gt; · Передач: 5 · з проміжним валом · BMW M3 (E30) · двигун BMW M3 E30 (S14)');
     expect(titleBlockHtml(state)).toContain('Моя &lt;коробка&gt;');
   });
 

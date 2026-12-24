@@ -27,11 +27,11 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   'Заводські': 'Factory',
   '{value} бар': '{value} bar',
   '{value} Гц': '{value} Hz',
-  'Довжина цього відрізка в натурі': 'The real length of this bar',
+  'Справжня довжина цього відрізка': 'The real length of this bar',
   '{value} мм': '{value} mm',
   'Поворотний кулак': 'Steering knuckle',
   'Литий кулак, на якому обертається маточина колеса. До нього сходяться всі ланки: стійка, кульова опора важеля й рульова тяга, тож саме він визначає, як колесо ходить і повертається.':
-    'A cast knuckle the wheel hub turns in. Every link meets here: the strut, the control arm’s ball joint and the tie rod, so the knuckle decides how the wheel moves and steers.',
+    'A cast knuckle the wheel hub turns in. All the links meet here: the strut, the control arm’s ball joint and the tie rod, so the knuckle decides how the wheel moves and steers.',
   'Нижній важіль': 'Lower control arm',
   'Тримає низ кулака й передає на кузов поздовжні й бічні сили від колеса. Хитається на двох сайлентблоках, а з кулаком з’єднаний кульовою опорою.':
     'Holds the bottom of the knuckle and passes the wheel’s fore-aft and side forces to the body. It pivots on two bushings and joins the knuckle through a ball joint.',
@@ -42,11 +42,11 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   'Шарнір між важелем і кулаком: кулька в обоймі дає кулаку і хитатися разом із важелем, і повертатися з кермом. Разом із верхньою опорою стійки вона задає вісь повороту колеса.':
     'The joint between the arm and the knuckle: a ball in a socket lets the knuckle both swing with the arm and turn with the steering. Together with the strut mount it sets the steering axis.',
   'Стійка': 'Strut',
-  'Корпус амортизатора, жорстко з’єднаний з кулаком. У підвісці Макферсона він сам працює ланкою: його вісь тримає верх кулака, тому шток згинають бічні сили від колеса.':
-    'The shock absorber body, fixed rigidly to the knuckle. In a MacPherson strut it is a link itself: its axis holds the top of the knuckle, so the wheel’s side forces bend the piston rod.',
+  'Корпус амортизатора, жорстко з’єднаний з кулаком. У підвісці Макферсон він сам працює ланкою: його вісь тримає верх кулака, тому шток згинають бічні сили від колеса.':
+    'The shock absorber body, fixed rigidly to the knuckle. In a MacPherson suspension it also serves as a link: its axis holds the top of the knuckle, so the wheel’s side forces bend the piston rod.',
   'Перевернута стійка': 'Upside-down strut',
-  'Корпус амортизатора тут висить на верхній опорі, а не стоїть у кулаці: стійку перевернуто (upside-down). Як і звичайна стійка Макферсона, вона працює ланкою й тримає верх кулака, але бічні сили бере товста хромована труба, що глибоко заходить у корпус, а не тонкий шток. Тож стійка менше гнеться, а важкий корпус сидить на кузові, і з колесом ходить менша маса. Такі стійки стоять ззаду в Porsche 718 Cayman GT4, взяті з 911 GT3.':
-    'Here the shock absorber’s body hangs from the top mount instead of standing in the knuckle: the strut is upside-down. Like a conventional MacPherson strut it works as a link and holds the top of the knuckle, but the side forces go into a thick chrome tube reaching deep into the body, not into a thin piston rod. So the strut bends less, and the heavy body rides on the car, so less mass moves with the wheel. The Porsche 718 Cayman GT4 has these struts at the rear, taken from the 911 GT3.',
+  'Корпус амортизатора тут висить на верхній опорі, а не стоїть у кулаці: стійку перевернуто (upside-down). Як і звичайна стійка Макферсон, вона працює ланкою й тримає верх кулака, але бічні сили бере товста хромована труба, що глибоко заходить у корпус, а не тонкий шток. Тож стійка менше гнеться, а важкий корпус сидить на кузові, і з колесом ходить менша маса. Такі стійки, взяті з 911 GT3, стоять ззаду в Porsche 718 Cayman GT4.':
+    'Here the shock absorber’s body hangs from the strut mount instead of standing in the knuckle: the strut is mounted upside down. Like a conventional MacPherson strut it works as a link and holds the top of the knuckle, but the side forces go into a thick chrome tube reaching deep into the body, not into a thin piston rod. So the strut bends less, and with the heavy body fixed to the car, less mass moves with the wheel. The Porsche 718 Cayman GT4 has these struts at the rear, taken from the 911 GT3.',
   'Внутрішня труба стійки': 'Strut inner tube',
   'Хромована труба перевернутої стійки, затиснута в кулаці, з нижньою чашкою пружини над затискачем. Ходить разом із колесом, ковзає в корпусі й несе на верхньому кінці поршень. Вона тонша за корпус, але набагато товща за шток звичайної стійки, тож менше гнеться під бічними силами.':
     'The chrome tube of an upside-down strut, clamped in the knuckle, with the spring’s lower seat above the clamp. It moves with the wheel, slides in the body and carries the piston on its upper end. It is thinner than the body but far thicker than a conventional strut’s piston rod, so it bends less under side forces.',
@@ -80,11 +80,11 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
     'A toothed rack in its housing slides sideways when the steering wheel is turned and pulls both tie rods with it. A bellows boot protects its inner joint. Only the end of the rack near the wheel is shown here.',
   'Маточина': 'Hub',
   'Обертається на підшипнику в кулаці. До її фланця кріпляться гальмівний диск і колесо, а всередину заходить шліцьований хвостовик ШРУСа.':
-    'Turns on a bearing in the knuckle. The brake rotor and the wheel bolt to its flange, and the splined stub of the CV joint goes into it.',
+    'Turns on a bearing in the knuckle. The brake rotor and the wheel bolt to its flange, and the CV joint’s splined stub shaft goes into it.',
   'Гальмівний диск': 'Brake rotor',
-  'Обертається разом із колесом. Колодки супорта стискають його, і тертя перетворює рух на тепло. Канали між двома половинами диска продувають його повітрям.':
+  'Обертається разом із колесом. Колодки скоби стискають його, і тертя перетворює рух на тепло. Канали між двома половинами диска продувають його повітрям.':
     'Turns with the wheel. The caliper’s pads clamp it, and friction turns motion into heat. Vanes between its two halves pump air through it.',
-  'Супорт': 'Brake caliper',
+  'Скоба': 'Caliper',
   'Закріплений на кулаці й охоплює диск. Тиск гальмівної рідини притискає колодки до диска.':
     'Bolted to the knuckle and straddling the rotor. Brake fluid pressure presses the pads against the rotor.',
   'Колісний диск': 'Wheel',
@@ -114,26 +114,26 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   'Дорога': 'Road',
   'Смуга дороги під колесом з нерівностями сцени.': 'A strip of road under the wheel, with the scene’s bumps on it.',
   'Верхній важіль': 'Upper control arm',
-  'Тримає верх кулака. Він коротший за нижній, тож на стиску тягне верх колеса всередину, і в повороті зовнішнє колесо менше завалюється разом із кузовом. Хитається на двох сайлентблоках, а з кулаком з’єднаний кульовою опорою.':
+  'Тримає верх кулака. Він коротший за нижній, тож під час стиску тягне верх колеса всередину, і на повороті зовнішнє колесо менше завалюється разом із кузовом. Хитається на двох сайлентблоках, а з кулаком з’єднаний кульовою опорою.':
     'Holds the top of the knuckle. It is shorter than the lower arm, so in bump it pulls the top of the wheel inward, and in a turn the outside wheel leans less with the body. It pivots on two bushings and joins the knuckle through a ball joint.',
   'Тяга сходження': 'Toe link',
-  'Тримає задню частину кулака, щоб колесо не поверталося від бічних і гальмівних сил. Її довжиною виставляють сходження заднього колеса, а висотою внутрішнього шарніра задають, як воно змінюється на ходу.':
+  'Тримає задню частину кулака, щоб колесо не поверталося від бічних і гальмівних сил. Її довжиною виставляють сходження заднього колеса, а висотою внутрішнього шарніра задають, як воно змінюється з ходом підвіски.':
     'Holds the back of the knuckle so side and braking forces cannot steer the wheel. Its length sets the rear wheel’s toe, and the height of its inner joint sets how the toe changes with suspension travel.',
   'Нижня тяга': 'Lower link',
-  'Одна з двох нижніх тяг. Кожна тримає кулак лише вздовж себе, а пара разом працює як нижній важіль з уявною кульовою опорою там, де сходяться їхні лінії. Тому й вісь повороту колеса тут уявна й рухається на ходу.':
-    'One of the two lower links. Each holds the knuckle only along itself, and together the pair works as a lower arm with a virtual ball joint where their lines meet. That is why the steering axis is virtual here too and moves with suspension travel.',
+  'Одна з двох нижніх тяг. Кожна тримає кулак лише вздовж себе, а пара разом працює як нижній важіль з уявною кульовою опорою там, де сходяться їхні лінії. Тому й вісь повороту колеса тут уявна й зміщується з ходом підвіски.':
+    'One of the two lower links. Each holds the knuckle only along its own length, and together the pair works as a lower arm with a virtual ball joint where their lines meet. That is why the steering axis is virtual here too and moves with suspension travel.',
   'Верхня тяга': 'Upper link',
-  'Одна з двох верхніх тяг. Разом вони працюють як верхній важіль з уявною кульовою опорою за межами кулака. П’ять тяг лишають кулаку один рух, хід колеса, а їхні довжини й кути задають, як колесо змінює розвал і сходження на ходу.':
+  'Одна з двох верхніх тяг. Разом вони працюють як верхній важіль з уявною кульовою опорою за межами кулака. П’ять тяг лишають кулаку один рух — хід колеса, а їхні довжини й кути задають, як колесо змінює розвал і сходження з ходом підвіски.':
     'One of the two upper links. Together they work as an upper arm with a virtual ball joint outside the knuckle. Five links leave the knuckle a single motion, the wheel’s travel, and their lengths and angles set how camber and toe change along it.',
   'Носій стійки': 'Strut carrier',
-  'Литий носій, жорстко з’єднаний зі стійкою, стоїть на нижньому важелі. Колісний кулак повертається в ньому навколо власної осі, ближчої до колеса, тож сама стійка з кермом не повертається. Вісь повороту підходить до середини колеса, і момент на ведених колесах менше смикає кермо.':
+  'Литий носій, жорстко з’єднаний зі стійкою, стоїть на нижньому важелі. Колісний кулак повертається в ньому навколо власної осі, ближчої до колеса, тож сама стійка з кермом не повертається. Вісь повороту підходить до середини колеса, і момент на ведучих колесах менше смикає кермо.':
     'A cast carrier fixed rigidly to the strut, standing on the lower control arm. The steering knuckle turns in it about its own axis, closer to the wheel, so the strut itself does not steer. The steering axis comes nearer the middle of the wheel, and torque at the driven wheels tugs at the steering wheel less.',
   'Колісний кулак': 'Steering knuckle',
   'Несе маточину й гальмо, а з кермом повертається в носії стійки на двох опорах, зверху й знизу. Лінія через них і є віссю повороту колеса. Рульова тяга тягне саме цей кулак.':
     'Carries the hub and the brake, and turns with the steering in the strut carrier on two bearings, one above and one below. The line through them is the steering axis. The tie rod pulls on this knuckle.',
   'Амортизатор': 'Shock absorber',
   'Корпус з оливою й поршнем, на який навито пружину. Нижнім вушком стоїть на важелі чи тязі, верхнім кінцем кріпиться до кузова. Ланкою він не працює: кулак тримають важелі чи тяги, тож бічні сили шток не згинають.':
-    'A body with oil and a piston, the coil spring wound around it. Its lower eye sits on an arm or a link, its top end is fixed to the body. It is not a link: the arms or links hold the knuckle, so side forces do not bend the piston rod.',
+    'A body with oil and a piston, with the coil spring around it. Its lower eye sits on an arm or a link, and its top end is fixed to the body. It is not a link: the arms or links hold the knuckle, so side forces do not bend the piston rod.',
   'Литий кулак з маточиною. Його тримають дві кульові опори, верхня й нижня, і рульова тяга. Лінія через дві кульові опори і є віссю повороту колеса.':
     'A cast knuckle with the hub. Two ball joints, upper and lower, and a tie rod hold it. The line through the two ball joints is the steering axis.',
   'Шарнір між важелем і кулаком: кулька в обоймі дає кулаку і хитатися разом із важелем, і повертатися з кермом. Верхня й нижня кульові опори разом задають вісь повороту колеса.':
@@ -146,8 +146,8 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
     'Fixes the shock absorber’s piston rod to the body through rubber, which damps noise and lets the shock absorber tilt a little as the wheel moves.',
   'Опора амортизатора, лонжерон і кронштейн, на якому хитаються верхні ланки. Сюди приходять сили від колеса, а вагу авто пружина передає через верхню опору амортизатора.':
     'The shock absorber’s tower, the frame rail and the bracket the upper links pivot on. The forces from the wheel end up here, and the spring passes the car’s weight on through the shock absorber’s upper mount.',
-  'Корпус амортизатора, жорстко з’єднаний з носієм. Як у звичайній стійці Макферсона, він працює ланкою: його вісь тримає верх носія, тому шток згинають бічні сили від колеса.':
-    'The shock absorber body, fixed rigidly to the carrier. As in a plain MacPherson strut it is a link itself: its axis holds the top of the carrier, so the wheel’s side forces bend the piston rod.',
+  'Корпус амортизатора, жорстко з’єднаний з носієм. Як у звичайній стійці Макферсон, він працює ланкою: його вісь тримає верх носія, тому шток згинають бічні сили від колеса.':
+    'The shock absorber body, fixed rigidly to the carrier. As in a conventional MacPherson strut, it also serves as a link: its axis holds the top of the carrier, so the wheel’s side forces bend the piston rod.',
   'Кріпить шток до чашки кузова через гуму, яка гасить шум. Стійка тут з кермом не повертається: повертається лише колісний кулак у носії.':
     'Fixes the piston rod to the strut tower through rubber, which damps noise. The strut does not steer here: only the steering knuckle turns in the carrier.',
   'Шарнір носія': 'Carrier joint',
@@ -162,16 +162,16 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
     'A cast knuckle with the hub. Two ball joints, upper and lower, and a toe link hold it: without the link the knuckle would turn about the line through the ball joints, and with it the wheel only moves up and down.',
   'Шарнір між важелем і кулаком: кулька в обоймі дає кулаку хитатися разом із важелем. Повертатися навколо лінії через обидві кульові опори кулаку не дає тяга сходження.':
     'The joint between the arm and the knuckle: a ball in a socket lets the knuckle swing with the arm. The toe link keeps the knuckle from turning about the line through both ball joints.',
-  'Литий кулак з маточиною. Його тримають п’ять тяг, кожна на своєму шарнірі, і кожна забирає в нього одну можливість рухатися. Лишається одна, хід колеса, тож колесо ходить угору й униз і не повертається.':
+  'Литий кулак з маточиною. Його тримають п’ять тяг, кожна на своєму шарнірі, і кожна забирає в нього одну можливість рухатися. Лишається одна — хід колеса, тож колесо ходить угору й униз і не повертається.':
     'A cast knuckle with the hub. Five links hold it, each on its own joint, and each takes away one way it could move. One is left, the wheel’s travel, so the wheel moves up and down and does not turn.',
-  'Одна з двох нижніх тяг. Кожна тримає кулак лише вздовж себе, а пара разом працює як нижній важіль з уявною кульовою опорою там, де сходяться їхні лінії. Ця уявна опора рухається на ходу, тож довжини й кути тяг задають, як колесо змінює розвал і сходження.':
-    'One of the two lower links. Each holds the knuckle only along itself, and together the pair works as a lower arm with a virtual ball joint where their lines meet. That virtual joint moves with suspension travel, so the links’ lengths and angles set how camber and toe change.',
+  'Одна з двох нижніх тяг. Кожна тримає кулак лише вздовж себе, а пара разом працює як нижній важіль з уявною кульовою опорою там, де сходяться їхні лінії. Ця уявна опора зміщується з ходом підвіски, тож довжини й кути тяг задають, як колесо змінює розвал і сходження.':
+    'One of the two lower links. Each holds the knuckle only along its own length, and together the pair works as a lower arm with a virtual ball joint where their lines meet. That virtual joint moves with suspension travel, so the links’ lengths and angles set how camber and toe change.',
   'Тримає вагу авто й приймає удари від дороги. Від її жорсткості залежать висота кузова й частота його коливань. Тут вона стоїть на тязі ближче до кузова, ніж колесо, тож стискається менше, ніж піднімається колесо, і мусить бути жорсткішою.':
     'Carries the car’s weight and takes the blows from the road. Its rate sets the ride height and how fast the body bounces. Here it sits on a link nearer the body than the wheel, so it compresses less than the wheel rises and has to be stiffer.',
   'Тримає вагу авто й приймає удари від дороги. Від її жорсткості залежать висота кузова й частота його коливань. Тут вона стоїть просто на кулаці, тож стискається майже на стільки ж, на скільки піднімається колесо.':
     'Carries the car’s weight and takes the blows from the road. Its rate sets the ride height and how fast the body bounces. Here it sits right on the knuckle, so it compresses almost as much as the wheel rises.',
   'Корпус з оливою й поршнем. Нижнім вушком стоїть на важелі, тязі чи кулаці, верхнім кінцем кріпиться до кузова. Пружина стоїть окремо від нього, а ланкою він не працює: кулак тримають важелі чи тяги, тож бічні сили шток не згинають.':
-    'A body with oil and a piston. Its lower eye sits on an arm, a link or the knuckle, its top end is fixed to the body. The spring stands apart from it, and it is not a link: the arms or links hold the knuckle, so side forces do not bend the piston rod.',
+    'A body with oil and a piston. Its lower eye sits on an arm, a link or the knuckle, and its top end is fixed to the body. The spring sits apart from it, and it is not a link: the arms or links hold the knuckle, so side forces do not bend the piston rod.',
   'Опора амортизатора, лонжерон і кронштейн, на якому хитаються верхні ланки. Сюди приходять сили від колеса, а вагу авто пружина передає через свою верхню чашку.':
     'The shock absorber’s tower, the frame rail and the bracket the upper links pivot on. The forces from the wheel end up here, and the spring passes the car’s weight on through its own upper seat.',
   'Передає момент від диференціала до колеса. На її кінцях стоять шарніри рівних кутових швидкостей, тож колесо крутиться рівномірно, хоч піввісь нахиляється з ходом підвіски. Біля диференціала її обрізано.':
@@ -187,7 +187,7 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   '{value} кг': '{value} kg',
   // The axle as a whole (axle-model.ts).
   'Стабілізатор': 'Anti-roll bar',
-  'Пружний сталевий пруток поперек авто, кінцями з’єднаний з обома колесами осі. Коли кузов нахиляється в повороті, одне колесо йде вгору, а друге вниз, пруток закручується й опирається крену. Коли обидва колеса йдуть разом, він не працює.':
+  'Пружний сталевий пруток поперек авто, кінцями з’єднаний з обома колесами осі. Коли кузов нахиляється на повороті, одне колесо йде вгору, а друге вниз, пруток закручується й опирається крену. Коли обидва колеса йдуть разом, він не працює.':
     'A springy steel bar across the car, its ends joined to both wheels of the axle. When the body leans in a corner, one wheel rises and the other drops, so the bar twists and resists the roll. When both wheels move together, it does nothing.',
   'Стійка стабілізатора': 'Anti-roll bar link',
   'Коротка тяга з кульовими шарнірами на кінцях. Передає зусилля з кінця стабілізатора на підвіску колеса й дає їм рухатися одне відносно одного.':
@@ -195,7 +195,7 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   'Зубчаста рейка в картері, закріпленому на підрамнику. Шестерня на кінці рульового вала рухає її вбік, і рейка тягне за собою обидві рульові тяги. Гофровані пильники захищають внутрішні шарніри тяг.':
     'A toothed rack in a housing bolted to the subframe. A pinion on the end of the steering shaft moves it sideways, and the rack pulls both tie rods with it. Pleated boots protect the tie rods’ inner joints.',
   // The body shell of the chassis (src/scene/car/parts.ts), which the car overview shares.
-  'Оболонка за розмірами справжнього авто: довжина, ширина й висота, база й колія, звиси, лінії капота, лобового скла й даху. Форма між цими точками приблизна, а дверей, ручок і фар немає: кузов тут лише показує, де все стоїть. Колісні ніші зроблено за тим, куди ходить колесо, тож шина не торкається кузова навіть на повному повороті керма.':
+  'Оболонка за розмірами справжнього авто: довжина, ширина й висота, база й колія, звиси, лінії капота, лобового скла й даху. Форма між цими точками приблизна, а дверей, ручок і фар немає: кузов тут лише показує, де все стоїть. Колісні ніші побудовано за простором, у якому рухається колесо, тож шина не торкається кузова навіть на повному повороті керма.':
     'A shell with the real car’s dimensions: length, width and height, wheelbase and track, overhangs, and the lines of the hood, windshield and roof. The shape between those points is approximate, and there are no doors, handles or lights: here the body only shows where everything sits. The wheel wells follow where the wheel travels, so the tire never touches the body, even at full steering lock.',
   'Капот': 'Hood',
   'Кришка моторного відсіку спереду. Її межі — це межі відсіку, у який має вміститися двигун, а кузов над відсіком ніде не нижчий за його верх. Тож двигун, який уміщується у відсік, крізь капот не стирчить.':
@@ -209,7 +209,7 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   'Попередня': 'Previous',
   'Наступна': 'Next',
   'Подвійні поперечні важелі': 'Double wishbone',
-  'Багаторичажна підвіска': 'Multi-link suspension',
+  'Багатоважільна підвіска': 'Multilink suspension',
   'Поздовжні важелі': 'Trailing arms',
   'Косі важелі': 'Semi-trailing arms',
   'Хитний міст': 'Swing axle',
@@ -217,12 +217,12 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   'Важіль, що тягнеться від кузова назад до колеса й хитається на осі поперек авто. Колесо ходить по дузі в площині, паралельній боку авто, тож розвал відносно кузова не змінюється, а на крені колесо нахиляється разом із кузовом.':
     'An arm that reaches back from the body to the wheel and swings on an axis across the car. The wheel moves on an arc in a plane parallel to the side of the car, so its camber relative to the body does not change, and in roll the wheel leans with the body.',
   'Косий важіль': 'Semi-trailing arm',
-  'Трикутний важіль, вісь хитання якого повернута в плані на кут між поперечною й поздовжньою. На ході колесо набирає від’ємний розвал і трохи сходження, а піввісь мусить змінювати довжину, тож на ній два шарніри з осьовим ходом.':
-    'A triangular arm whose pivot axis is turned in plan to an angle between transverse and longitudinal. Over the travel the wheel gains negative camber and a little toe-in, and the halfshaft has to change length, so it has two joints with plunge.',
-  'Труба з піввіссю всередині, що хитається на шарнірі біля диференціала, і поздовжня тяга, яка тримає її від повороту. Колесо завжди перпендикулярне до піввісі, тому розвал змінюється сильно, а центр крену стоїть високо.':
-    'A tube with the halfshaft inside that swings on a joint by the differential, and a radius rod that keeps it from turning. The wheel is always square to the halfshaft, so camber changes a lot and the roll center stands high.',
+  'Трикутний важіль, вісь хитання якого, якщо дивитися згори, стоїть навскіс: між поперечною й поздовжньою. На ході колесо набирає від’ємний розвал і трохи сходження, а піввісь мусить змінювати довжину, тож на ній два шарніри з осьовим ходом.':
+    'A triangular arm whose pivot axis is set at an angle in plan view, between transverse and longitudinal. As it moves through its travel, the wheel gains negative camber and a little toe-in, and the halfshaft has to change length, so it has two plunging joints.',
+  'Труба з піввіссю всередині, що хитається на шарнірі біля диференціала, і поздовжня тяга, яка не дає їй повертатися. Колесо завжди перпендикулярне до піввісі, тому розвал змінюється сильно, а центр крену стоїть високо.':
+    'A tube with the halfshaft inside that swings on a joint by the differential, and a radius rod that keeps it from turning. The wheel is always square to the halfshaft, so camber changes a lot and the roll center is high.',
   'Маточина на важелі': 'Hub on the arm',
-  'Корпус підшипника маточини, жорстко прикручений до важеля або відлитий разом із ним. Окремих шарнірів між ними немає, тож колесо разом із важелем лише хитається навколо осі через два сайлентблоки.':
+  'Корпус підшипника маточини, жорстко прикручений до важеля або відлитий разом із ним. Окремих шарнірів між ними немає, тож колесо разом із важелем лише хитається навколо осі, що проходить через два сайлентблоки.':
     'The housing of the hub bearing, bolted rigidly to the arm or cast in one piece with it. There are no joints between them, so the wheel and the arm only swing together about the axis through two bushings.',
   'Маточина на трубі': 'Hub on the tube',
   'Корпус підшипника маточини на кінці труби хитного моста. Окремих шарнірів між ними немає, тож колесо разом із трубою хитається навколо осі, що йде через шарнір біля диференціала й сайлентблок поздовжньої тяги.':
@@ -243,15 +243,15 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   'Про цю компоновку загалом': 'About this layout in general',
   // The pushrod page (stage P14): its name and line, its part cards, the third spring's block and unverified names.
   'Штовхач': 'Pushrod',
-  'Тонка тяга від нижнього важеля до коромисла на кузові. Коли колесо йде вгору, вона штовхає коромисло й працює на стиск, тому мусить бути товстішою, ніж тяга, що тягне (pullrod).':
+  'Тонка тяга від нижнього важеля до коромисла на кузові. Коли колесо йде вгору, вона штовхає коромисло й працює на стиск, тому мусить бути товстішою, ніж тяга, яка працює на розтяг (pullrod).':
     'A thin rod from the lower arm to the rocker on the body. When the wheel rises it pushes the rocker and works in compression, so it has to be thicker than a rod that pulls (pullrod).',
   'Коромисло': 'Rocker',
-  'Важіль на осі в кузові: одним плечем його повертає штовхач, другим він стискає пружину з амортизатором. Відношення плечей і кути між ними задають, на скільки стискається пружина за міліметр ходу колеса і як це відношення росте на ході.':
-    'A lever on an axis in the body: the pushrod turns it by one arm, and with the other it compresses the spring and the shock absorber. The ratio of the arms and the angles between them set how far the spring compresses per millimeter of wheel travel and how that ratio rises over the travel.',
+  'Важіль на осі в кузові: на одне його плече тисне штовхач, а друге стискає пружину з амортизатором. Відношення плечей і кути між ними задають, на скільки стискається пружина за міліметр ходу колеса і як це відношення росте на ході.':
+    'A lever on an axis in the body: the pushrod moves one arm, and the other compresses the spring and the shock absorber. The ratio of the arms and the angles between them set how far the spring compresses per millimeter of wheel travel and how that ratio rises over the travel.',
   'Третя пружина': 'Third spring',
-  'Пружина поперек авто між коромислами лівого й правого колеса. Коли обидва колеса йдуть угору, коромисла повертаються в один бік і стискають її; на крені вони повертаються назустріч, і її довжина майже не змінюється. Тож вона тримає кузов на підйомі, а крену майже не помічає.':
+  'Пружина поперек авто між коромислами лівого й правого колеса. Коли обидва колеса йдуть угору, коромисла повертаються в один бік і стискають її; на крені вони повертаються назустріч одне одному, і її довжина майже не змінюється. Тож вона тримає кузов, коли обидва колеса стискаються разом, а на крен майже не впливає.':
     'A spring across the car between the rockers of the left and right wheels. When both wheels rise, the rockers turn the same way and compress it; in roll they turn against each other and its length barely changes. So it holds the body in heave and hardly notices roll.',
-  'Тримає вагу авто й приймає удари від дороги. Стоїть усередині кузова разом з амортизатором, а стискає її коромисло, тож вона не важить на колесі й не заважає повітрю.':
+  'Тримає вагу авто й приймає удари від дороги. Стоїть усередині кузова разом з амортизатором, а стискає її коромисло, тож її вага не ходить разом із колесом, і вона не заважає потоку повітря.':
     'Carries the car’s weight and takes the blows from the road. It sits inside the body with the shock absorber and the rocker compresses it, so it adds no weight to the wheel and stays out of the airflow.',
   // The roll scene (src/ui/suspensions/roll-scene.ts, roll-text.ts, roll-chart.ts).
   'Немає': 'None',
@@ -290,7 +290,7 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   'Сліки': 'Slicks',
   'Поїхали': 'Go',
   'Шини': 'Tires',
-  'Як із заводу': 'As from the factory',
+  'Як із заводу': 'Factory settings',
   'це авто': 'this car',
   'Недостатня поворотність': 'Understeer',
   'Межа': 'Limit',
@@ -300,16 +300,16 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   'Відпустити': 'Release',
   'відпущено': 'released',
   'Механізм з кульовою гайкою': 'Recirculating-ball steering gear',
-  'Гвинт на рульовому валу крутиться в гайці, а між ними по канавках біжать кульки й повертаються трубкою назад. Гайка має зубці й повертає сектор вала сошки. Кульки замінюють тертя ковзання тертям кочення, тож механізм легкий і міцний.':
+  'Гвинт на рульовому валу крутиться в гайці, а між ними по канавках біжать кульки й повертаються трубкою назад. Гайка має зубці й повертає сектор вала сошки. Кульки замінюють тертя ковзання тертям кочення, тож кермо крутиться легко, а механізм міцний.':
     'A worm on the steering shaft turns inside a nut, with balls running in the grooves between them and returning through a tube. The nut has teeth and turns the sector of the pitman shaft. The balls replace sliding friction with rolling, so the gear is light to turn and strong.',
   'Механізм черв’як-ролик': 'Worm-and-roller steering gear',
   'Глобоїдний черв’як на рульовому валу котить ролик на валу сошки. Простий і дешевий, але тертя в ньому більше, ніж у кульовій гайці.':
-    'An hourglass worm on the steering shaft rolls a roller on the pitman shaft. Simple and cheap, but with more friction than a recirculating ball.',
+    'An hourglass worm on the steering shaft drives a roller on the pitman shaft. Simple and cheap, but with more friction than a recirculating ball.',
   'Сошка': 'Pitman arm',
   'Важіль на валу рульового механізму. Механізм повертає її, і вона тягне за собою рульову тягу.': 'The arm on the steering gear’s output shaft. The gear swings it, and it pulls the steering link along.',
   'Середня рульова тяга': 'Relay rod',
-  'Тяга між сошкою і маятниковим важелем. Важелі однакові й паралельні, тож вона ходить упоперек авто, не повертаючись, і веде внутрішні шарніри обох рульових тяг. Разом з важелями трохи зсувається вздовж авто, тому колеса повертаються не так, як від рейки.':
-    'The rod between the pitman arm and the idler arm. The arms are equal and parallel, so it moves across the car without turning and carries the inner joints of both tie rods. With the arms it also shifts a little along the car, so the wheels do not turn quite as a rack would turn them.',
+  'Тяга між сошкою і маятниковим важелем. Важелі однакові й паралельні, тож вона ходить упоперек авто, не повертаючись, і веде внутрішні шарніри обох рульових тяг. Разом із важелями вона ще й зсувається трохи вздовж авто, тому колеса повертаються не зовсім так, як від рейки.':
+    'The rod between the pitman arm and the idler arm. The arms are equal and parallel, so it moves across the car without turning and carries the inner joints of both tie rods. Along with the arms it also shifts a little fore and aft, so the wheels do not turn quite as a rack would turn them.',
   'Маятниковий важіль': 'Idler arm',
   'Такий самий завдовжки, як сошка, але його нічого не крутить: він лише тримає другий кінець середньої тяги й гойдається на втулці. Коли втулка зношена, у кермі з’являється люфт.':
     'As long as the pitman arm, but nothing drives it: it only holds the other end of the relay rod and swings on a bushing. A worn bushing puts play into the steering.',

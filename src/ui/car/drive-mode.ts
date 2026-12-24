@@ -61,6 +61,7 @@ import { clampPedal } from '../../drivetrain/elements.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { plural, t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { roadColours, RoadRoom } from '../../scene/car/road-look.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
@@ -128,9 +129,9 @@ const signed = (s: number): string => t('{s} с', { s: `${s < 0 ? '−' : '+'}${
 /** The last flying lap against the canonical one, or what comes after the second lap (lap-split.ts). */
 export function splitLine(l: LapFrame): string {
   if (Number.isNaN(l.splitShift)) {
-    return t('Після другого кола тут з’явиться різниця з розрахунковим колом: перемикання, водій не на межі, динаміка шасі й шин. Перше коло починається з місця й не рахується.');
+    return t('Після другого кола тут з’явиться різниця з розрахунковим колом і її складники: перемикання, їзда не на межі, динаміка шасі й шин. Перше коло починається з місця, тож його не враховано.');
   }
-  return t('Коло {n}: {last} проти {l2} за розрахунком, {diff}. Перемикання {shift}, водій не на межі {off}, динаміка шасі й шин {chassis}.', {
+  return t('Коло {n}: {last} проти {l2} за розрахунком, {diff}. Перемикання: {shift}, їзда не на межі: {off}, динаміка шасі й шин: {chassis}.', {
     n: String(l.laps),
     last: lapClock(l.last),
     l2: lapClock(l.l2),
@@ -211,7 +212,7 @@ async function inPortions<T>(steps: Generator<void, T, void>): Promise<T> {
 const extraHtml = (): string => `<div class="lift-buttons">
         <button class="btn drive-lap-gears" id="drive-lap-gears" type="button" aria-pressed="true" hidden>${t('Передачі: водій')}</button>
         <button class="btn lift-auto-clutch" id="drive-auto-clutch" type="button" aria-pressed="true">${t('Автозчеплення')}</button>
-        <button class="btn drive-dct-auto" id="drive-dct-auto" type="button" aria-pressed="true" hidden title="${t('Коробка з двома зчепленнями: увімкнено — передачі вибирає вона сама (D), вимкнено — ви, кнопками передач або цифрами, як пелюстками (M)')}">${t('Передачі: коробка')}</button>
+        <button class="btn drive-dct-auto" id="drive-dct-auto" type="button" aria-pressed="true" hidden title="${t('Коробка з двома зчепленнями: увімкнено — передачі вибирає вона сама (D), вимкнено — ти, кнопками передач або цифрами, як пелюстками (M)')}">${t('Передачі: коробка')}</button>
       </div>
       <dl class="lift-wheels drive-figures" id="drive-straight-figures">
         <div><dt>0–100 ${t('км/год')}<small class="drive-published" id="drive-to100-published" hidden></small></dt><dd id="drive-to100">—</dd></div>
@@ -232,10 +233,10 @@ const cardHtml = (): string => `<div class="drive-card" id="drive-caption">
     <div class="segmented drive-surface" id="drive-surface" role="group" aria-label="${t('Дорога')}">${ROAD_SURFACE_IDS.map((s) => `<button type="button" data-surface="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
     <button class="btn drive-tyres-open" id="drive-tyres-open" type="button"></button>
     <label class="drive-pace" id="drive-pace-row" hidden><span>${t('Темп')}</span>
-      <input type="range" id="drive-pace" min="${Math.round(PACE_RANGE[0] * 100)}" max="${Math.round(PACE_RANGE[1] * 100)}" step="5" value="${Math.round(DEFAULT_PACE * 100)}" aria-label="${t('Темп водія, відсотків швидкості канонічного кола')}" />
-      <output id="drive-pace-out">${Math.round(DEFAULT_PACE * 100)} %</output></label>
+      <input type="range" id="drive-pace" min="${Math.round(PACE_RANGE[0] * 100)}" max="${Math.round(PACE_RANGE[1] * 100)}" step="5" value="${Math.round(DEFAULT_PACE * 100)}" aria-label="${t('Темп водія, у відсотках від швидкості розрахункового кола')}" />
+      <output id="drive-pace-out">${percentText(Math.round(DEFAULT_PACE * 100))}</output></label>
     <p class="drive-text" id="drive-caption-text" aria-live="polite"></p>
-    <p class="drive-text" id="drive-no-road" hidden>${t('Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.')}</p>
+    <p class="drive-text" id="drive-no-road" hidden>${t('Дорогу видно у вигляді «Ціле авто» або «Механізм»: разом із рентгеном вона для телефона заважка.')}</p>
     <p class="drive-split" id="drive-lap-split" hidden></p>
     <div class="drive-factory" id="drive-factory" hidden></div>
     <p class="drive-note drive-factory-warm" id="drive-factory-warm" hidden></p>
@@ -370,7 +371,7 @@ export class DriveMode {
     this.carDash.columns[0]!.append(this.brakes.aids.lamp);
     this.tyres = new DriveTyres(ctx, () => this.engineDrive, () => void this.retyre(), () => this.drawTyres());
     this.offerCard = ctx.status.card('drive-offer');
-    this.offerCard.set({ text: t('Пристрій не встигає рахувати звук для цілого авто, тому він може тріщати. Без звуку авто поїде далі, як їхало.'), tone: 'warn' });
+    this.offerCard.set({ text: t('Пристрій не встигає рахувати звук цілого авто, тому звук може тріщати. Без нього авто поїде далі, як їхало.'), tone: 'warn' });
     this.offer = fromHtml(offerHtml());
     this.offerCard.el.append(this.offer);
     this.map.resize(150, 104);
@@ -441,7 +442,7 @@ export class DriveMode {
     });
     this.$<HTMLInputElement>('drive-pace').addEventListener('input', (event) => {
       this.pace = Number((event.target as HTMLInputElement).value) / 100;
-      this.$('drive-pace-out').textContent = `${Math.round(this.pace * 100)} %`;
+      this.$('drive-pace-out').textContent = percentText(Math.round(this.pace * 100));
       this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'pace', value: this.pace });
     });
     this.$('drive-lap-gears').addEventListener('click', () => {
@@ -528,7 +529,7 @@ export class DriveMode {
     this.drawMine();
     this.drawRoad();
     this.drawSurface();
-    this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
+    this.$('drive-note').textContent = `${fellBack ? `${t('На цій збірці поки не можна поїхати, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
     this.drawFactory(null);
     this.centre.setCar('awd' in drive.cd ? drive.cd : null, levelsOf(drive));
     this.brakes.setCar(drive.perf.donor.id, drive.spec.brakes, drive.build.brakes?.design, model);
@@ -596,8 +597,8 @@ export class DriveMode {
     const el = this.$('drive-factory-warm');
     el.hidden = this.surface === 'dry' && !this.tyres.painted;
     el.textContent = this.surface === 'dry'
-      ? t('Нагрів шин увімкнено: ваші 0–100 і зупинка — на тих шинах, які зараз під авто, а заводські цифри порівнюйте з вимкненим нагрівом.')
-      : t('Заводські цифри міряли на сухій дорозі: порівнюйте з ними заїзд на сухій.');
+      ? t('Нагрів шин увімкнено: твій розгін 0–100 і гальмування залежать від того, наскільки шини зараз теплі. Із заводськими цифрами порівнюй заїзди з вимкненим нагрівом.')
+      : t('Заводські цифри міряли на сухій дорозі: порівнюй із ними заїзд на сухій.');
   }
 
   /** Off the road: the car stands on the overview's floor again, the engine quiet. */
@@ -720,7 +721,7 @@ export class DriveMode {
     this.mapCard.show(lap && this.on);
     this.gauges.dataset.road = this.roadKind;
     this.$<HTMLInputElement>('drive-pace').value = String(Math.round(this.pace * 100));
-    this.$('drive-pace-out').textContent = `${Math.round(this.pace * 100)} %`;
+    this.$('drive-pace-out').textContent = percentText(Math.round(this.pace * 100));
     this.shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '', split: '' };
     this.$('drive-lap-split').hidden = !lap;
     this.caption.classList.remove('drive-has-split');
@@ -757,13 +758,13 @@ export class DriveMode {
     if (levels) {
       const n = levels.levels;
       const count = plural(n, { one: t('{n} ручний рівень', { n }), few: t('{n} ручні рівні', { n }), many: t('{n} ручних рівнів', { n }) });
-      centre = ` ${t('{name} має {levels} (− і +). Ємність його муфти не опублікована, {nm} Н·м — наша оцінка. Автоматичного режиму й механічного самоблока, що стоїть поруч у міжосьовому, в моделі немає.', { name: levels.name, levels: count, nm: num(levels.clutchNm) })}`;
+      centre = ` ${t('{name} має {levels} (− і +). Який момент тримає його муфта, не опубліковано; {nm} Н·м — наша оцінка. Автоматичного режиму й механічного самоблока, що стоїть поруч у міжосьовому диференціалі, у моделі немає.', { name: levels.name, levels: count, nm: num(levels.clutchNm) })}`;
     }
     const modes = driveModesOfBox(boxOf(perf));
     if (modes) centre += ` ${estimateSentence(modes)}`;
     if (this.choice?.kind !== 'build') return `${base}${centre}`;
-    const shown = perf.engine.engine.isRotary ? `${t('Роторний двигун в авто 3D поки не малює: на моделі двигун донора.')} ` : '';
-    const drawn = perf.build.driveline && !drawsBuildDrive(perf) ? `${t('На моделі привід донора: іншого приводу 3D поки не малює.')} ` : '';
+    const shown = perf.engine.engine.isRotary ? `${t('Роторного двигуна в авто в 3D поки немає: на моделі стоїть двигун донора.')} ` : '';
+    const drawn = perf.build.driveline && !drawsBuildDrive(perf) ? `${t('На моделі показано привід донора: іншого приводу в 3D поки немає.')} ` : '';
     return `${shown}${drawn}${base}${centre}`;
   }
 
@@ -810,7 +811,7 @@ export class DriveMode {
       return;
     }
     if (v && Math.abs(v.speed) > 0.1) {
-      this.$('drive-caption-text').textContent = t('Розгін починається з місця: зупиніть авто{brake}.', KEYS);
+      this.$('drive-caption-text').textContent = t('Розгін починається з місця: зупини авто{brake}.', KEYS);
       return;
     }
     const state = drive.snapshot().state;
@@ -853,7 +854,7 @@ export class DriveMode {
   private drawBoxShifts(): void {
     const b = this.$('drive-dct-auto');
     b.setAttribute('aria-pressed', String(this.boxShifts));
-    b.textContent = this.boxShifts ? t('Передачі: коробка (D)') : t('Передачі: ви (M)');
+    b.textContent = this.boxShifts ? t('Передачі: коробка (D)') : t('Передачі: ти (M)');
   }
 
   private setAutoClutch(on: boolean): void {
@@ -1102,7 +1103,7 @@ export class DriveMode {
       s.gears = String(l.ownGears);
       const b = this.$('drive-lap-gears');
       b.setAttribute('aria-pressed', String(l.ownGears));
-      b.textContent = l.ownGears ? t('Передачі: водій') : t('Передачі: ви');
+      b.textContent = l.ownGears ? t('Передачі: водій') : t('Передачі: ти');
     }
     // The last flying lap against L2, or what will come after the second lap.
     const splitKey = Number.isNaN(l.splitShift) ? 'wait' : `${l.laps}`;
@@ -1121,7 +1122,7 @@ export class DriveMode {
       set(
         'drive-lap-note',
         'note',
-        t('Розрахункове коло {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.', {
+        t('Розрахункове коло — {l2}, у темпі {pace} % — {pred}, а за планом водія, який зважає на межу авто на поворотах, — {plan}.', {
           l2: lapClock(this.drive!.perf.lap.lapTime),
           pace: String(Math.round(l.pace * 100)),
           pred: lapClock(l.predicted),
@@ -1136,46 +1137,46 @@ export class DriveMode {
     switch (phase) {
       case 'rev':
       case 'launch':
-        return t('Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.');
+        return t('Старт: газ до підлоги, але двигун дає не більше моменту, ніж можуть передати шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.');
       case 'drive':
         return t('Повний газ: момент обмежує зчеплення шин із дорогою, а на нижчих передачах ще й те, що треба розкрутити двигун, вали й колеса.');
       case 'swap':
-        return t('Перемикання без розриву тяги: наступна передача вже ввімкнена на другому валу, одне зчеплення стискається, друге відпускає, газ не знято.');
+        return t('Перемикання без розриву тяги: наступна передача вже ввімкнена на другому валу, одне зчеплення замикається, друге розмикається, а газ не скинуто.');
       case 'lift':
       case 'shift':
       case 'close':
-        return t('Перемикання на межі обертів: газ знято, зчеплення розімкнене, синхронізатор вирівнює оберти, і за {pause} с тяга повертається.', {
+        return t('Перемикання на межі обертів: газ скинуто, зчеплення розімкнене, синхронізатор вирівнює оберти, і за {pause} с тяга повертається.', {
           pause: num(this.drive!.spec.launch?.gears[0]?.pauseS ?? 0.25, 2),
         });
       case 'brake':
-        if (v.brakes) return t('Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): нога тисне на всю, а водій тримає кожне колесо трохи нижче межі шини. Рух авто стає теплом: дивіться на диски в показнику «Гальма».');
+        if (v.brakes) return t('Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): нога тисне на повну силу, а водій тримає кожне колесо трохи нижче від межі шини. Енергія руху авто стає теплом: дивись на диски в показнику «Гальма».');
         return t('Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.');
       case 'off':
         break;
     }
     if (!v.brakes && v.speed > 2 && v.wheelOmega.some((w, i) => w * v.wheelRadius[i]! < 0.3 * v.speed)) {
-      return t('Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпустіть гальмо трохи, і колеса знову покотяться.');
+      return t('Колеса заблоковані й ковзають: ABS у моделі немає, хоч справжнє авто її має. Відпусти гальмо трохи, і колеса знову покотяться.');
     }
     if (Math.abs(v.speed) < 0.15 && v.gear === 'N') {
       return running
-        ? t('Авто стоїть на прямій. Натисніть «Розгін 0–100–0»{launch}, і водій проїде сам. Або ведіть самі: увімкніть першу (1) і тисніть газ{gas}.', KEYS)
-        : t('Авто стоїть на старті прямої. Натисніть «Розгін 0–100–0»{launch}, і водій проїде сам. Або ведіть самі: заведіть двигун{start}, увімкніть першу (1) і тисніть газ{gas}.', KEYS);
+        ? t('Авто стоїть на прямій. Натисни «Розгін 0–100–0»{launch}, і водій проїде сам. Або їдь сам: увімкни першу (1) і тисни газ{gas}.', KEYS)
+        : t('Авто стоїть на старті прямої. Натисни «Розгін 0–100–0»{launch}, і водій проїде сам. Або їдь сам: заведи двигун{start}, увімкни першу (1) і тисни газ{gas}.', KEYS);
     }
     if (this.dual) {
       return this.boxShifts
-        ? t('Газ{gas} і гальмо{brake}: передачі вибирає коробка (D), поки на другому валу чекає наступна. Вимкніть «Передачі: коробка», щоб перемикати самому (1–{n}).', { ...KEYS, n: String(this.drive!.cd.gears.length) })
-        : t('Передачі ваші (1–{n}), як пелюстками: коробка тримає передачу до відсічки, сама понижує лише перед зупинкою й відмовляє, якщо двигун вийшов би за межу обертів.', { n: String(this.drive!.cd.gears.length) });
+        ? t('Газ{gas} і гальмо{brake}: передачі вибирає коробка (D), а наступна вже чекає на другому валу. Вимкни «Передачі: коробка», щоб перемикати самому (1–{n}).', { ...KEYS, n: String(this.drive!.cd.gears.length) })
+        : t('Передачі вибираєш ти (1–{n}), як пелюстками: коробка тримає передачу до відсічки, сама понижує її лише перед зупинкою, а пониження, після якого двигун вийшов би за межу обертів, не виконує.', { n: String(this.drive!.cd.gears.length) });
     }
-    return t('Газ{gas}, гальмо{brake}, зчеплення{clutch}, передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.', {
+    return t('Газ{gas}, гальмо{brake}, зчеплення{clutch}, передачі (1–{n}). Час 0–100 відлічується з місця, 100–0 — під час гальмування від 100 км/год до зупинки.', {
       ...KEYS,
       n: String(this.drive!.cd.gears.length),
     });
   }
 
   private lapCaption(l: LapFrame, running: boolean): string {
-    if (!running) return t('Авто стоїть на старті кола. Заведіть двигун{start}, і водій-автомат поїде сам.', KEYS);
-    if (l.phase === 'visitor') return t('Педалі ваші, поки ви їх тримаєте: водій кермує далі й візьме газ і гальмо, щойно ви їх відпустите.');
-    const driver = t('Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ{gas} і гальмо{brake} ваші, поки тиснете; передача (1–{n}) забирає важіль.', {
+    if (!running) return t('Авто стоїть на старті кола. Заведи двигун{start}, і водій-автомат поїде сам.', KEYS);
+    if (l.phase === 'visitor') return t('Педалі твої, поки ти їх тримаєш: водій кермує далі, а щойно ти їх відпустиш, знову візьме газ і гальмо на себе.');
+    const driver = t('Водій-автомат кермує й тримає темп відносно розрахункового кола, а на поворотах їде не швидше, ніж авто може їхати на скідпеді. Газ{gas} і гальмо{brake} твої, поки ти їх тиснеш; увімкни передачу (1–{n}), і далі перемикатимеш вручну.', {
       ...KEYS,
       n: String(this.drive!.cd.gears.length),
     });

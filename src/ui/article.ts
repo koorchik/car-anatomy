@@ -46,7 +46,7 @@ export const figures = (engine: Engine): Array<[string, string]> => {
     rows.push([t('Порядок запалювання'), s.firingOrder.join('-')]);
     rows.push([t('Спалах кожні'), intervalPattern(engine.intervals)]);
     if (s.exhaust.groups.length > 1 && s.exhaust.groups[0]!.length > 1) {
-      rows.push([t('Спалахи в одному випуску'), intervalPattern(groupIntervals(engine, s.exhaust.groups[0]!))]);
+      rows.push([t('Інтервали спалахів в одному випуску'), intervalPattern(groupIntervals(engine, s.exhaust.groups[0]!))]);
     }
     rows.push([t('Шатунних шийок'), String(engine.throws.length)]);
     rows.push([t('Клапани'), `${s.valvesPerCyl * s.cylinders}, ${engineFacts(s.id)?.sideValve ? t('у блоці збоку від циліндрів') : VALVETRAIN_NAMES[s.valvetrain]}`]);
@@ -76,7 +76,7 @@ const gearboxRows = (s: EngineSpec): string => {
 
 /** A suspension page's name as the engine article links it; the same words as the suspension pages' own. */
 const suspensionName = (page: string): string =>
-  page === 'macpherson' ? t('Стійка Макферсон') : page === 'double-wishbone' ? t('Подвійні поперечні важелі') : page === 'multilink' ? t('Багаторичажна підвіска')
+  page === 'macpherson' ? t('Стійка Макферсон') : page === 'double-wishbone' ? t('Подвійні поперечні важелі') : page === 'multilink' ? t('Багатоважільна підвіска')
     : page === 'trailing-arm' ? t('Поздовжні важелі') : page === 'semi-trailing' ? t('Косі важелі') : page === 'swing-axle' ? t('Хитний міст') : page === 'twist-beam' ? t('Скручувана балка') : page;
 
 /** The suspension row: each car with this engine on a suspension page that can be opened (suspensions plan, real cars). */
@@ -116,18 +116,18 @@ const forcesAtRedline = (engine: Engine): string => {
         : couple
           ? t('На межі обертів ({rpm} об/хв) сила інерції одного поршня сягає {piston} Н, а {after} лишається до {couple} Н·м моменту.', values)
           : bf.higherLeft()
-            ? t('На межі обертів ({rpm} об/хв) сила інерції одного поршня сягає {piston} Н, а {after} 1-й і 2-й порядки гасять одне одного. Лишаються лише слабкі вищі порядки, до {force} Н.', values)
-            : t('На межі обертів ({rpm} об/хв) сила інерції одного поршня сягає {piston} Н, але {after} всі вони гасять одна одну.', values);
+            ? t('На межі обертів ({rpm} об/хв) сила інерції одного поршня сягає {piston} Н, а {after} сили 1-го і 2-го порядків гасять одна одну. Лишаються лише слабкі вищі порядки, до {force} Н.', values)
+            : t('На межі обертів ({rpm} об/хв) сила інерції одного поршня сягає {piston} Н, але {after} всі сили гасять одна одну.', values);
   // The card's force polygon shows what the bars and figures only state: which forces cancel and which are left.
   const polygon = engine.isRotary
     ? ''
-    : ` ${t('Чому так, видно в картці сил поруч із моделлю: многокутник складає сили голова до хвоста й замикається лише там, де вони гасять одна одну, а слово під ним каже, як хитає двигун те, що лишилось.')}`;
+    : ` ${t('Чому так, видно в картці сил поруч із моделлю: многокутник складає сили одну за одною, кожну від кінця попередньої, і замикається лише там, де вони гасять одна одну, а слово під ним каже, як хитає двигун те, що лишилось.')}`;
   return `<p>${text}${polygon} <button type="button" class="btn forces-show" data-show-forces>${t('Показати сили на моделі й на схемі')}</button></p>`;
 };
 
 const balanceChart = (engine: Engine): string => {
   if (engine.isRotary) {
-    return `<p class="note">${t('Ротор обертається, а не рухається туди-сюди, і зрівноважується противагами на ексцентриковому валу. Вільних сил майже немає, тому тут графіка немає.')}</p>${forcesAtRedline(engine)}`;
+    return `<p class="note">${t('Ротор обертається, а не рухається туди-сюди, і зрівноважується противагами на ексцентриковому валу. Незрівноважених сил майже немає, тому й графіка тут немає.')}</p>${forcesAtRedline(engine)}`;
   }
   const b = balanceLeft(engine);
   const counted = engine.spec.tuning?.balanceShafts ?? 0;
@@ -155,8 +155,8 @@ export const siblingsOf = (spec: EngineSpec): EngineSpec[] => ENGINES.filter((e)
 
 export const FIELD_NAMES: Record<string, string> = {
   intakeDuration: t('тривалість впуску'), bore: t('діаметр'), stroke: t('хід'), compression: t('ступінь стиснення'), rodLength: t('довжину шатуна'), valvesPerCyl: t('кількість клапанів'),
-  valvetrain: t('привод клапанів'), charger: t('тип наддуву'), boostBar: t('тиск наддуву'), intercooler: t('ефективність інтеркулера'), directInjection: t('тип упорскування'), blockMaterial: t('матеріал блока'),
-  engineCode: t('код двигуна'), fuel: t('паливо'), years: t('роки випуску'), redline: t('межу обертів'), idle: t('холостий хід'), powerHp: t('потужність'), powerRpm: t('оберти потужності'), torqueNm: t('момент'), torqueRpm: t('оберти моменту'),
+  valvetrain: t('привід клапанів'), charger: t('тип наддуву'), boostBar: t('тиск наддуву'), intercooler: t('ефективність інтеркулера'), directInjection: t('тип упорскування'), blockMaterial: t('матеріал блока'),
+  engineCode: t('код двигуна'), fuel: t('паливо'), years: t('роки випуску'), redline: t('межу обертів'), idle: t('холостий хід'), powerHp: t('потужність'), powerRpm: t('оберти максимальної потужності'), torqueNm: t('момент'), torqueRpm: t('оберти максимального моменту'),
   firingOrder: t('порядок запалювання'), numbering: t('нумерацію циліндрів'), veeAngle: t('кут розвалу'), firingIntervals: t('інтервали спалахів'), exhaust: t('характер вихлопу'),
   rotorR: t('радіус ротора'), rotorE: t('ексцентриситет'), rotorWidth: t('ширину ротора'),
   fuelSystem: t('систему живлення'), cooling: t('тип охолодження'), oilCooler: t('оливний радіатор'), pistonJets: t('охолодження поршнів оливою'), sparkPlugs: t('кількість свічок'), ignition: t('систему запалювання'), glowPlugs: t('свічки розжарювання'), oilPump: t('привід оливного насоса'), oilFilter: t('оливний фільтр'),
@@ -181,7 +181,7 @@ function voiceText(s: EngineSpec): string {
   if (turbo && s.fuel !== 'diesel') parts.push(s.blowoff >= 0.8 ? t('скид тиску в атмосферу') : s.blowoff > 0 ? t('тихий скид тиску') : t('скид тиску назад у впуск, без пшику'));
   // Two manifolds into one turbine are apart only as far as the turbine.
   if (s.exhaust.groups.length > 1) parts.push(s.aspiration === 'turbo' && s.layout.kind !== 'inline' ? t('випускні колектори рядів сходяться в одній турбіні') : t('випускні групи розділені'));
-  if (s.fuel !== 'diesel') parts.push(s.pops >= 0.7 ? t('часті прострели') : s.pops >= 0.3 ? t('заводські прострели у спортивному режимі') : s.pops > 0 ? t('зрідка хлопки на скиданні газу') : t('без прострелів'));
+  if (s.fuel !== 'diesel') parts.push(s.pops >= 0.7 ? t('часті прострели') : s.pops >= 0.3 ? t('заводські прострели у спортивному режимі') : s.pops > 0 ? t('поодинокі прострели, коли відпускаєш газ') : t('без прострелів'));
   return t('Голос: {parts}.', { parts: parts.join(', ') });
 }
 
@@ -198,7 +198,7 @@ function factsHtml(facts: EngineFacts, voice: string, rotary: boolean, assumed: 
   const line = [facts.cars.join(', '), facts.years, facts.engineCode].filter(Boolean).join('; ');
   const figure = (value: number | null, unit: string, rpm: number | null): string =>
     value === null ? '' : rpm === null ? `${num(value)} ${unit}` : t('{value} {unit} при {rpm} об/хв', { value: num(value), unit, rpm: num(rpm) });
-  const figures = [figure(facts.powerHp, t('к.с.'), facts.powerRpm), figure(facts.torqueNm, t('Н·м'), facts.torqueRpm)].filter(Boolean).join(', ');
+  const figures = [figure(facts.powerHp, t('к. с.'), facts.powerRpm), figure(facts.torqueNm, t('Н·м'), facts.torqueRpm)].filter(Boolean).join(', ');
   const about = [line, t('Заводські дані: {figures}', { figures })].filter(Boolean).join('. ');
   // Most rods come from the layout's usual ratio, so one sentence says it rather than a field in every list.
   const rod = rotary || facts.rodLengthSourced ? '' : ` ${t('Довжину шатуна оцінено за типовим для цієї компоновки відношенням до ходу.')}`;

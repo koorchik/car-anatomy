@@ -104,7 +104,7 @@ describe('what the pages say', () => {
       expect(estimateSentence(set)).toContain(modeEstimates(set)[0]);
       expect(modeButtonsHtml(set, set.modes[0]!.id).match(/aria-pressed="true"/g)).toHaveLength(1);
       expect(modeSentence(set).includes('муфту'), box).toBe(set.modes.some((m) => m.coupling.gain !== 1));
-      expect(modeSentence(set).includes('педалі'), box).toBe(set.modes.some((m) => m.pedalPower !== 1));
+      expect(modeSentence(set).includes('педаль'), box).toBe(set.modes.some((m) => m.pedalPower !== 1));
     }
   });
 });

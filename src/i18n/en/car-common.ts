@@ -6,14 +6,14 @@ export const CAR_COMMON_EN: Record<string, string> = {
   ...CAR_BODY_EN,
   // The page (src/ui/car/).
   'Ціле авто': 'Whole car',
-  'Довжина цього відрізка в натурі': 'The real length of this bar',
+  'Справжня довжина цього відрізка': 'The real length of this bar',
   'Передній привід': 'Front-wheel drive',
   'Повний привід': 'All-wheel drive',
   '{value} кг': '{value} kg',
   // The car's own bodies (CAR_PARTS).
   'Вихлопна труба': 'Exhaust pipe',
-  'Труба від турбіни (або від колектора в двигуна без турбіни) до зрізу ззаду. Її шлях задає компоновка авто, а не звук: довжину для звуку підібрано окремо, тож глушник стоїть там, куди її доводить звук, якщо лінія це дозволяє.':
-    'The pipe from the turbine (or from the manifold on an engine without one) to the tailpipe at the back. Its path is set by the layout of the car, not by the sound: the length for the sound is tuned separately, so the muffler sits where the sound puts it, if the line has room.',
+  'Труба від турбіни (або від колектора в двигуна без турбіни) до зрізу ззаду. Її шлях задає компоновка авто, а не звук: довжину для звуку підібрано окремо, тож глушник стоїть там, де він потрібен для звуку, якщо на лінії є місце.':
+    'The pipe from the turbo (or from the manifold on an engine without one) to the tailpipe at the back. Its path is set by the layout of the car, not by the sound: the length for the sound is tuned separately, so the muffler sits where the sound puts it, if the line has room.',
   'Каталізатор': 'Catalytic converter',
   'Кераміка з тонкими каналами, вкритими платиною, паладієм і родієм, допалює те, що не згоріло в циліндрах, і розкладає оксиди азоту. Стоїть одразу за двигуном, бо працює лише гарячим. Розмір тут типовий.':
     'A ceramic block of fine channels coated with platinum, palladium and rhodium burns what did not burn in the cylinders and breaks up nitrogen oxides. It sits right behind the engine because it only works hot. The size here is typical.',
@@ -21,8 +21,8 @@ export const CAR_COMMON_EN: Record<string, string> = {
   'Камери й перфоровані труби гасять імпульси вихлопу, перш ніж вони вийдуть назовні. Від того, як далеко він від колектора, залежить, які частоти чути найбільше. Розмір і форма тут типові.':
     'Chambers and perforated tubes damp the exhaust pulses before they get out. How far it is from the manifold decides which frequencies are heard most. The size and shape here are typical.',
   'Радіатор': 'Radiator',
-  'Гаряча рідина з двигуна йде тонкими трубками між ребрами, а зустрічне повітря її охолоджує. Стоїть у носі, де повітря найбільше. Розмір тут типовий.':
-    'Hot coolant from the engine runs through thin tubes between fins, and the oncoming air cools it. It sits in the nose, where the air is. The size here is typical.',
+  'Гаряча рідина з двигуна йде тонкими трубками між ребрами, а зустрічне повітря її охолоджує. Стоїть спереду, де повітря найбільше. Розмір тут типовий.':
+    'Hot coolant from the engine runs through thin tubes between fins, and the oncoming air cools it. It sits in the nose, where there is the most air. The size here is typical.',
   'Патрубок радіатора': 'Radiator hose',
   'Верхній патрубок несе гарячу рідину від термостата в радіатор, нижній повертає охолоджену до насоса.':
     'The upper hose carries hot coolant from the thermostat to the radiator, the lower one brings it back cooled to the pump.',
@@ -37,14 +37,14 @@ export const CAR_COMMON_EN: Record<string, string> = {
   // The fuel line (stage C8d).
   'Паливна магістраль': 'Fuel line',
   'Диск зчеплення': 'Clutch disc',
-  'Сидить на валу коробки, між маховиком і натискним диском. Коли його притиснуто, він крутиться разом із двигуном; поки ковзає, гріється. Розмір тут типовий, а проміжок біля натиснутої педалі намальовано в багато разів ширшим за справжній.':
-    'It sits on the gearbox’s shaft, between the flywheel and the pressure plate. Pressed, it turns with the engine; while it slips, it heats up. The size here is typical, and the gap with the pedal down is drawn many times wider than the real one.',
+  'Сидить на валу коробки, між маховиком і натискним диском. Коли його притиснуто, він крутиться разом із двигуном; поки ковзає, гріється. Розмір тут типовий, а проміжок, який з’являється, коли натиснуто педаль, намальовано в багато разів ширшим за справжній.':
+    'It sits on the transmission’s input shaft, between the flywheel and the pressure plate. Clamped, it turns with the engine; while it slips, it heats up. The size here is typical, and the gap that opens when the pedal is pressed is drawn many times wider than the real one.',
   'Натискний диск': 'Pressure plate',
   'Крутиться разом із маховиком і сильною пружиною притискає до нього диск зчеплення. Педаль відтягує його назад. Справжній диск суцільний, а тут у ньому прорізи, щоб було видно диск зчеплення за ним.':
-    'It turns with the flywheel, and a strong spring makes it press the clutch disc against it. The pedal pulls it back. The real plate is a full ring; here it has gaps, so that the clutch disc behind it can be seen.',
-  'Трубка, якою насос у баку жене паливо під днищем до двигуна. Тут вона закінчується там, де на сторінці двигуна шар палива бере паливо: біля насоса високого тиску або паливної рампи. Коли у фокусі двигун або паливо, трубку позначено штрихами кольору шару палива. Шлях трубки тут типовий.':
+    'It turns with the flywheel, and a strong spring makes it press the clutch disc against the flywheel. The pedal pulls it back. The real plate is a full ring; here it has gaps, so that you can see the clutch disc behind it.',
+  'Трубка, якою насос у баку жене паливо під днищем до двигуна. Тут вона закінчується там, де на сторінці двигуна починається шар палива: біля насоса високого тиску або паливної рампи. Коли вибрано двигун або паливо, трубку позначено штрихами кольору шару палива. Шлях трубки тут типовий.':
     'The line through which the pump in the tank sends fuel under the floor to the engine. Here it ends where the engine page’s fuel layer takes its fuel: at the high-pressure fuel pump or the fuel rail. With the engine or the fuel in focus, the line carries dashes in the fuel layer’s color. The line’s path here is typical.',
-  'Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма тут умовна.':
+  'Бак лежить спереду, між передніми колесами, перед салоном: двигун ззаду, тож тут є вільне місце. Форма тут умовна.':
     'The tank lies at the front, between the front wheels ahead of the cabin: the engine is at the back, so the nose has room. Its shape here is schematic.',
   // The systems (SYSTEM_CARDS).
   'Той самий двигун, що на його сторінці, у тому самому масштабі: тут видно, як він стоїть в авто і як з’єднується з коробкою передач.':
@@ -58,11 +58,11 @@ export const CAR_COMMON_EN: Record<string, string> = {
   'Задня підвіска': 'Rear suspension',
   'Підвіска задніх коліс: геометрія та сама, що на сторінці підвісок.': 'The suspension of the rear wheels: the same geometry as on the suspension page.',
   'Оболонка за розмірами справжнього авто. Капот побудовано з того самого моторного відсіку, за яким перевіряють, чи вміщується двигун, тож картинка й перевірка завжди кажуть одне.':
-    'A shell to the real car’s dimensions. The hood is built from the same engine bay the fit check uses, so the picture and the check always agree.',
+    'A shell with the real car’s dimensions. The hood is built from the same engine bay the fit check uses, so the picture and the check always agree.',
   'Вихлоп': 'Exhaust',
   'Лінія від двигуна під днищем до зрізу ззаду: каталізатор одразу за двигуном, далі глушник.': 'The line from the engine under the floor to the tailpipe at the back: the catalytic converter right behind the engine, then the muffler.',
   'Охолодження': 'Cooling',
-  'Радіатор у носі й патрубки до двигуна: гаряча рідина йде в радіатор, охолоджена повертається до насоса.':
+  'Радіатор спереду й патрубки до двигуна: гаряча рідина йде в радіатор, охолоджена повертається до насоса.':
     'The radiator in the nose and its hoses to the engine: hot coolant goes to the radiator and comes back cooled to the pump.',
   'Повітря': 'Air',
   'Інтеркулер перед радіатором і патрубки наддуву: стиснене турбіною повітря охолоджується, перш ніж зайти в циліндри.':
@@ -71,13 +71,13 @@ export const CAR_COMMON_EN: Record<string, string> = {
   'Паливний бак і магістраль від нього до двигуна.': 'The fuel tank and the fuel line from it to the engine.',
   // The overview (stage C1b): the chips, the cards of the systems, the article and the table "All cars".
   'Головна передача й диференціал': 'Final drive and differential',
-  'Остання пара шестерень перед колесами та диференціал, який дає колесам крутитися з різною швидкістю в повороті.': 'The last pair of gears before the wheels, and the differential that lets the wheels turn at different speeds in a corner.',
-  'Піввісі': 'Half-shafts',
+  'Остання пара шестерень перед колесами та диференціал, який дає колесам крутитися з різною швидкістю на повороті.': 'The last pair of gears before the wheels, and the differential that lets the wheels turn at different speeds in a corner.',
+  'Піввісі': 'Halfshafts',
   'Вали від диференціала до коліс, із шарнірами рівних кутових швидкостей на обох кінцях.': 'Shafts from the differential to the wheels, with constant-velocity joints at both ends.',
   'Рейка й рульові тяги, що повертають передні колеса.': 'The rack and the tie rods that turn the front wheels.',
   'Колеса й шини': 'Wheels and tires',
-  'Диски, шини й маточини.': 'Rims, tires and hubs.',
-  'Диски й супорти на кожному колесі.': 'A disc and a caliper at every wheel.',
+  'Диски, шини й маточини.': 'Wheels, tires and hubs.',
+  'Диски й скоби на кожному колесі.': 'A rotor and a caliper at every wheel.',
   'Піддон двигуна, з якого насос бере оливу.': 'The engine’s oil pan, which the pump draws oil from.',
   'Привід': 'Driven wheels',
   'Коробка': 'Transmission',
@@ -118,7 +118,7 @@ export const CAR_COMMON_EN: Record<string, string> = {
   'Розгін 0–100 км/год': '0–100 km/h',
   '{nm} Н·м': '{nm} N·m',
   'Робочий об’єм': 'Displacement',
-  'Передаточні числа': 'Gear ratios',
+  'Передатні числа': 'Gear ratios',
   'Задній хід': 'Reverse',
   'Диференціал': 'Differential',
   'Тип': 'Type',
@@ -147,9 +147,9 @@ export const CAR_COMMON_EN: Record<string, string> = {
   'Ліве колесо': 'Left wheel',
   'Праве колесо': 'Right wheel',
   'Корпус диференціала': 'Differential case',
-  'Щоб завести, вичавіть зчеплення{clutch} або поставте нейтраль{neutral}.': 'To start the engine, press the clutch{clutch} or select neutral{neutral}.',
+  'Щоб завести, вичави зчеплення{clutch} або постав нейтраль{neutral}.': 'To start the engine, press the clutch{clutch} or select neutral{neutral}.',
   // The car's lap (stage C3b: src/ui/car/lap-mode.ts, friction-circles.ts).
-  'Що модель не знає': 'What the model does not know',
+  'Чого модель не знає': 'What the model does not know',
   // Stage C8a: the M3 E30, its propshaft, rear axle and semi-trailing arms.
   'Блокування під тягою': 'Locking under power',
   'Блокування під час гальмування двигуном': 'Locking under engine braking',

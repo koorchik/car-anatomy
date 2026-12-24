@@ -301,7 +301,7 @@ describe('the cards', () => {
       expect(title).not.toMatch(/[{}]|NaN|undefined/);
       expect(text).not.toMatch(/[{}]|NaN|undefined/);
     }
-    expect(soakCard(100, 180, 130, false, false).text).toContain('найгарячішою буде за 3 хвилини');
+    expect(soakCard(100, 180, 130, false, false).text).toContain('найгарячішою буде через 3 хвилини');
     // The record ends while the fluid still gets hotter: that is not its peak.
     expect(soakCard(100, 900, 130, true, false).text).not.toContain('найгарячішою');
   });
@@ -324,12 +324,12 @@ describe('the cards', () => {
       const r = runOf(setup, page);
       return phaseText(sampleHeat(r, r.result.standsAt! - before, newHeatMoment()), setup.run, 10, r.result.standsAt, before === 0);
     };
-    expect(at(setupOf(drum, {}), drum, 1)).toBe('Стоп 10 з 10');
+    expect(at(setupOf(drum, {}), drum, 1)).toBe('Гальмування 10 з 10');
     expect(at(setupOf(drum, { run: 'descent' }), drum, 1)).toBe('Гальмує внизу');
     expect(at(setupOf(drum, {}), drum, 0)).toBe('Стоїть 0 хв 00 с');
     // The car of the drums does not reach 100 km/h.
     const first = (page: HeatPage): string => heatFigures(runOf(setupOf(page, {}), page), 'stops', 'front', 230).find((f) => f.id === 'first')!.label;
-    expect([first(drum), first(fixed)]).toEqual(['Перший стоп, 80–0 км/год', 'Перший стоп, 100–0 км/год']);
+    expect([first(drum), first(fixed)]).toEqual(['Перше гальмування, 80–0 км/год', 'Перше гальмування, 100–0 км/год']);
   });
 
   it('give the peak of the fluid of the brake shown', () => {

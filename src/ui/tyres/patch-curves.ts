@@ -35,11 +35,11 @@ const chart = (id: string, title: string, label: string, note = ''): string => `
 
 export const curvesHtml = (): string => `<details class="ty-curves" id="typ-curves">
       <summary>${t('Криві')}</summary>
-      ${chart('typ-lateral', t('Сила вбік від кута відведення'), t('Бічна сила від кута відведення на чотирьох навантаженнях'),
+      ${chart('typ-lateral', t('Бічна сила залежно від кута відведення'), t('Бічна сила залежно від кута відведення за чотирьох навантажень'),
         `<p class="ty-curve-key">${LOADS.map((load, i) => `<span style="--c:${LOAD_COLOURS[i]}">${t('{n} кН', { n: num(load / 1000) })}</span>`).join('')}<span style="--c:${INK}">${t('зараз')}</span></p>`)}
-      ${chart('typ-along', t('Сила вздовж від ковзання'), t('Поздовжня сила від ковзання'))}
+      ${chart('typ-along', t('Поздовжня сила залежно від ковзання'), t('Поздовжня сила залежно від ковзання'))}
       ${chart('typ-ellipse', t('Еліпс тертя'), t('Еліпс тертя: найбільша сила в кожному напрямку й поточна точка'), `<p class="ty-note">${t('Що більше шина тягне вздовж, то менше їй лишається вбік.')}</p>`)}
-      ${chart('typ-moment', t('Момент, що вирівнює колесо'), t('Стабілізуючий момент від кута відведення'), '<p class="ty-note" id="typ-moment-note"></p>')}
+      ${chart('typ-moment', t('Момент, що вирівнює колесо'), t('Стабілізувальний момент залежно від кута відведення'), '<p class="ty-note" id="typ-moment-note"></p>')}
       <h4>${t('Розвал у числах')}</h4>
       <p class="ty-note" id="typ-camber-note"></p>
     </details>`;
@@ -117,9 +117,9 @@ export class PatchCurves {
         { kind: 'dot', x: wheel.slip, y: kappa === 0 ? moment : tyrePoint(set, load, alpha, SlipRatio(0), camber).mz, color: INK },
       ],
     });
-    this.put('typ-moment-note', t('Момент найбільший на {mz}°, а сила вбік лише на {fy}°. Далі кермо легшає ще до того, як шина зірветься: так водій відчуває межу.', { mz: num(first.alphaDeg, 1), fy: num(last.alphaDeg, 1) }));
+    this.put('typ-moment-note', t('Момент найбільший за кута {mz}°, а бічна сила — лише за {fy}°. Після піку момент падає, і кермо легшає ще до того, як шина зірветься: так водій відчуває межу.', { mz: num(first.alphaDeg, 1), fy: num(last.alphaDeg, 1) }));
     const lean = camberNumbers(set, load, 2);
-    this.put('typ-camber-note', t('1° розвалу дає стільки ж сили вбік, скільки {slip}° кута відведення. Нахил на 2° у бік сили, як у зовнішнього колеса в повороті, міняє найбільшу силу на {gain} %, а від сили на {loss} %. Це число нашого набору кривих: опублікованого піку дорожньої шини за розвалом ми не знайшли.', {
+    this.put('typ-camber-note', t('1° розвалу дає стільки ж бічної сили, скільки {slip}° кута відведення. Нахил на 2° у бік сили, як у зовнішнього колеса на повороті, змінює найбільшу силу на {gain} %, а в протилежний бік — на {loss} %. Це число нашого набору кривих: опублікованих даних, за якого розвалу бічна сила дорожньої шини найбільша, ми не знайшли.', {
       slip: num(lean.slipPerCamber, 2), gain: signed(lean.gainPct, 1), loss: signed(lean.lossPct, 1),
     }));
   }

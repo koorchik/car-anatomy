@@ -29,7 +29,7 @@ const POINTS = 320;
 const TIE_M = 0.25;
 
 /** Why a donor cannot make this run; null for one that can. */
-export const stopProblem = (car: BodyCarId): string | null => (canStop(car) ? null : t('Підвіски цього авто в нас ще немає, а без неї цілого авто не зупинити. Перші й десяті стопи в таблиці є.'));
+export const stopProblem = (car: BodyCarId): string | null => (canStop(car) ? null : t('Підвіски цього авто на сайті ще немає, а без неї не розрахувати гальмування цілого авто. Перше й десяте гальмування є в таблиці.'));
 
 export class StopDeck extends ReplayDeck<'stop'> {
   readonly id = 'stop' as const;
@@ -41,7 +41,7 @@ export class StopDeck extends ReplayDeck<'stop'> {
   private peak: { key: string; slip: PeakSlip; mu: number } | null = null;
 
   protected what(): string {
-    return `<h4>${t('Стоп на всю силу')}</h4><p class="bkd-note" id="bkd-stop-note"></p><p class="bkd-note" id="bkd-stop-road"></p>`;
+    return `<h4>${t('Гальмування на повну силу')}</h4><p class="bkd-note" id="bkd-stop-note"></p><p class="bkd-note" id="bkd-stop-road"></p>`;
   }
 
   protected now(): string {
@@ -83,12 +83,12 @@ export class StopDeck extends ReplayDeck<'stop'> {
 
   protected outcome({ result }: StopRecord, made: StopRecord | null): string {
     if (result.end === 'rollover') return t('Авто перекинулося.');
-    if (result.end === 'time') return t('За відведений час авто не зупинилося.');
+    if (result.end === 'time') return t('Авто не встигло зупинитися за відведений час.');
     const way = t('Зупинилося за {m} м.', { m: num(result.brakingM, 1) });
     if (made?.result.end !== 'stopped') return way;
     const gap = result.brakingM - made.result.brakingM;
-    if (Math.abs(gap) < TIE_M) return `${way} ${t('Стільки ж, як на гальмах для порівняння.')}`;
-    return `${way} ${gap > 0 ? t('На {n} м довше, ніж на гальмах для порівняння.', { n: num(gap, 1) }) : t('На {n} м коротше, ніж на гальмах для порівняння.', { n: num(-gap, 1) })}`;
+    if (Math.abs(gap) < TIE_M) return `${way} ${t('Стільки ж, скільки з гальмами для порівняння.')}`;
+    return `${way} ${gap > 0 ? t('На {n} м довше, ніж із гальмами для порівняння.', { n: num(gap, 1) }) : t('На {n} м коротше, ніж із гальмами для порівняння.', { n: num(-gap, 1) })}`;
   }
 
   /** The car stands on its road, and nothing pulls at it. */

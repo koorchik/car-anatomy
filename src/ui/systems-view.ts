@@ -377,19 +377,19 @@ export class SystemsView {
     const ms = fmt(f.pulseMs, 1);
     let first: string;
     if (system === 'carburettor') first = t('Карбюратор: потік повітря підхоплює паливо в дифузорі');
-    else if (system === 'mechanical') first = t('Безперервне упорскування: форсунки бризкають весь час');
+    else if (system === 'mechanical') first = t('Безперервне впорскування: форсунки бризкають весь час');
     else if (system === 'mechanical-timed') first = t('Дозувальний насос відміряє кожному циліндру порцію раз на цикл');
     else if (system === 'mechanical-direct') first = t('Плунжер насоса штовхає порцію прямо в камеру на такті впуску, рампи немає');
     else if (diesel) {
       const btdc = (((engine.cycle - f.injectStart) % engine.cycle) + engine.cycle) % engine.cycle;
-      const main = t('основне упорскування {a}', { a: beforeTdc(btdc > engine.cycle / 2 ? btdc - engine.cycle : btdc) });
+      const main = t('основне впорскування {a}', { a: beforeTdc(btdc > engine.cycle / 2 ? btdc - engine.cycle : btdc) });
       first = f.railBar !== null ? `${t('Тиск у рампі {p} бар', { p: Math.round(f.railBar) })} · ${main}` : main.charAt(0).toLocaleUpperCase() + main.slice(1);
       if (f.pilotEnd > f.pilotStart) first += ` · ${t('пілотне перед ним')}`;
     } else if (system === 'port') {
       first = engine.isRotary
-        ? t('Упорскування {ms} мс, закінчується за {deg}° до відкриття впускного вікна', { ms, deg: 20 })
-        : t('Упорскування {ms} мс, закінчується за {deg}° до відкриття впускного клапана', { ms, deg: 20 });
-    } else if (system === 'direct') first = `${t('Тиск {p} бар', { p: Math.round(f.railBar ?? 0) })} · ${t('упорскування на такті впуску, {ms} мс', { ms })}`;
+        ? t('Впорскування {ms} мс, закінчується за {deg}° до відкриття впускного вікна', { ms, deg: 20 })
+        : t('Впорскування {ms} мс, закінчується за {deg}° до відкриття впускного клапана', { ms, deg: 20 });
+    } else if (system === 'direct') first = `${t('Тиск {p} бар', { p: Math.round(f.railBar ?? 0) })} · ${t('впорскування на такті впуску, {ms} мс', { ms })}`;
     else first = `${t('У канали {share} %, решта в циліндри', { share: Math.round(f.portShare * 100) })} · ${t('Тиск {p} бар', { p: Math.round(f.railBar ?? 0) })}`;
     const turning = s.running || s.cranking;
     section.lines[0]!.textContent = turning ? first : t('Двигун стоїть: палива немає');
@@ -398,7 +398,7 @@ export class SystemsView {
         ? t('Свічки розжарювання ввімкнено')
         : ''
       : engine.isRotary && systems.sparkPlugs === 2
-        ? t('Провідна свічка {a}, відстаюча {b}', { a: beforeTdc(f.advance), b: beforeTdc(f.trailingAdvance) })
+        ? t('Перша свічка {a}, друга {b}', { a: beforeTdc(f.advance), b: beforeTdc(f.trailingAdvance) })
         : t('Іскра {a}', { a: beforeTdc(f.advance) });
     section.flags.textContent = second;
     section.flags.hidden = !second;
@@ -435,7 +435,7 @@ export class SystemsView {
       if (o.jetsOpen > 0.05) flags.push(t('Форсунки поршнів працюють'));
       oil.flags.textContent = flags.join(' · ');
       oil.flags.hidden = !flags.length;
-      oil.warning.textContent = o.warning ? t('Тиск оливи майже нуль') : '';
+      oil.warning.textContent = o.warning ? t('Тиск оливи майже нульовий') : '';
       oil.warning.hidden = !o.warning;
     }
     const coolant = this.sections.get('coolant');
@@ -486,7 +486,7 @@ export class SystemsView {
       const text = [section.lines[0]!.textContent, section.flags.hidden ? '' : section.flags.textContent].filter(Boolean).join(' · ');
       if (section.root.title !== text) section.root.title = text;
     }
-    const announce = s.oil.warning ? t('Тиск оливи майже нуль') : s.oil.reliefOpen && this.on.has('oil') ? t('Редукційний клапан відкрився') : '';
+    const announce = s.oil.warning ? t('Тиск оливи майже нульовий') : s.oil.reliefOpen && this.on.has('oil') ? t('Редукційний клапан відкрився') : '';
     // The warning is said at once; the valve only once it has held for a moment, so that a valve hovering at its
     // opening isn't announced over and over.
     const now = performance.now();

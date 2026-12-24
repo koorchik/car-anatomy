@@ -7,7 +7,7 @@ export const GEARBOX_AWD_EN: Readonly<Partial<Record<GearboxId, GearboxTextEn>>>
   'audi-0b5': {
     verifyNote:
       'The tooth counts of all seven gears (48:13, 47:21, 53:34, 47:40, 43:47, 38:51, 37:60) and of reverse (53:18) come from Audi’s workshop manual for the first Q5, for the 155 kW 2.0 TFSI engine. ' +
-      'There the front final drive is made of two pairs, a spur pair 35:31 and a bevel pair 33:8, 4.657 together. In the model the bevel pair stands in the gearbox, and the spur pair at the center differential, where the side shaft begins. ' +
+      'There the front final drive is made of two pairs, a spur pair 35:31 and a bevel pair 33:8, 4.657 together. In the model the bevel pair sits in the transmission, and the spur pair at the center differential, where the side shaft begins. ' +
       'That the odd gears sit on the solid shaft and the even ones and reverse on the hollow one, the order of the gears, 4, 6, 2, R, 1, 3, 7, 5, and the triple-cone synchronizers on 1–3 and reverse come from an Audi text of 2008, which we read in a copy. ' +
       'The modules, helix angles, the 90 mm center distance, the single output shaft, the gear on the reverse shaft that meshes with second gear, the sleeves and the clutch plates are our reconstruction.',
   },

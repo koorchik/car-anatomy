@@ -51,7 +51,7 @@ export class AbsStrip {
     this.longestM = Math.max(1, longestM);
     const tick = TICKS_M.find((m) => this.longestM / FULL / m <= TICKS) ?? 500;
     this.root.style.setProperty('--tick', `${((100 * FULL * tick) / this.longestM).toFixed(2)}%`);
-    this.root.querySelector('#brk-a-scale')!.textContent = t('поділка {n} м, від дотику до педалі', { n: tick });
+    this.root.querySelector('#brk-a-scale')!.textContent = t('поділка {n} м, від натискання педалі', { n: tick });
     for (const lane of LANES) this.lanes[lane].root.classList.toggle('ghost', lane !== solid);
   }
 

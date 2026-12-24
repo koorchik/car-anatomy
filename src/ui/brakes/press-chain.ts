@@ -76,13 +76,13 @@ export function chainLabels(input: ChainInput): ChainLabel[] {
   if (booster.kind === 'vacuum' || booster.kind === 'electromechanical') {
     // With the foot off the booster still has its gain.
     const by = line.pushrodN > 0 ? line.masterN / line.pushrodN : booster.gain;
-    out.push(one('booster', force(line.masterN), setup.boosterFailed ? t('підсилювач мовчить, ×1') : t('підсилювач, ×{n}', { n: brief(by) })));
+    out.push(one('booster', force(line.masterN), setup.boosterFailed ? t('підсилювач не працює, ×1') : t('підсилювач, ×{n}', { n: brief(by) })));
   }
   const bore = brief(master.boreM * 1000);
   const area = num(input.chain.hydraulics.masterArea * 1e4, 1);
   if (booster.kind === 'by-wire' && !setup.boosterFailed) {
-    out.push(one('master', t('лише пружина'), t('нога тисне симулятор')));
-    out.push(one('pump', bar(Math.max(line.circuit[0]!, line.circuit[1]!)), t('насос, {n} бар на 100 Н ноги', { n: num((100 * booster.paPerN) / 1e5) })));
+    out.push(one('master', t('лише пружина'), t('нога тисне на симулятор')));
+    out.push(one('pump', bar(Math.max(line.circuit[0]!, line.circuit[1]!)), t('насос, {n} бар на 100 Н від ноги', { n: num((100 * booster.paPerN) / 1e5) })));
   } else {
     // A circuit with a break has no pressure, and the other one what the piston makes: the master cylinder shows the best
     // of them, and where a booster stands in one line, what came out before it.
@@ -92,7 +92,7 @@ export function chainLabels(input: ChainInput): ChainLabel[] {
       booster.kind !== 'line-vacuum' ? Math.max(line.circuit[0]!, line.circuit[1]!) : lost === 1 - booster.circuit ? before : line.circuit[1 - booster.circuit]!;
     // Pistons that stand at the ends of their strokes keep what their volume gives, and the area no longer says it.
     out.push(one('master', bar(direct), line.floored ? t('обидва поршні на упорі') : t('головний циліндр Ø{d}, ÷ {n} см²', { d: bore, n: area })));
-    if (booster.kind === 'by-wire') out.push(one('pump', t('насос мовчить'), t('нога тисне на колеса напряму')));
+    if (booster.kind === 'by-wire') out.push(one('pump', t('насос не працює'), t('нога тисне на гальма напряму')));
     if (booster.kind === 'line-vacuum') {
       const c: CircuitIndex = booster.circuit;
       const gain = before > 0 ? line.circuit[c]! / before : booster.gain;
@@ -100,7 +100,7 @@ export function chainLabels(input: ChainInput): ChainLabel[] {
         one(
           'lineBooster',
           bar(line.circuit[c]!),
-          lost === c ? t('контур підсилювача порожній') : setup.boosterFailed ? t('підсилювач мовчить, ×1') : spec.circuits === 'front-rear' ? t('підсилювач лише переднього контуру, ×{n}', { n: brief(gain) }) : t('підсилювач лише першого контуру, ×{n}', { n: brief(gain) }),
+          lost === c ? t('контур підсилювача порожній') : setup.boosterFailed ? t('підсилювач не працює, ×1') : spec.circuits === 'front-rear' ? t('підсилювач лише переднього контуру, ×{n}', { n: brief(gain) }) : t('підсилювач лише першого контуру, ×{n}', { n: brief(gain) }),
         ),
       );
     }

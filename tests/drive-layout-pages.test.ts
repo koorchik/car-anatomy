@@ -405,7 +405,7 @@ describe('the articles', () => {
     expect(words).toContain(`${uk(cgHeightOf(car).m, 2)} м`);
     if (stock.device === 'plate') expect(words).toContain(`${uk(setupBias(stock), 2)} раза`);
     else expect(words).toContain(`у моделі ${uk(HELICAL_TBR_ESTIMATE, 1)}`);
-    if (id !== 'mr') expect(words).toContain(`${LAYOUT_CARS[car.id]!.powerHp} к.с.`);
+    if (id !== 'mr') expect(words).toContain(`${LAYOUT_CARS[car.id]!.powerHp} к. с.`);
   });
 
   it('name the Ukrainian cars of their kinds, quoted by the plants’ manuals', async () => {

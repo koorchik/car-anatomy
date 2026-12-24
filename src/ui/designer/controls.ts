@@ -545,10 +545,10 @@ class CrankWidget {
     slider.setAttribute('aria-label', t('Кут шийки циліндра {n}', { n: index + 1 }));
     const value = el('span', 'crank-value');
     const tdc = el('span', 'crank-tdc');
-    tdc.title = t('Кут вала, на якому цей циліндр спалахує');
+    tdc.title = t('Кут вала, на якому спалахує суміш у цьому циліндрі');
     const turn = el('button', 'btn crank-turn');
     turn.type = 'button';
-    turn.title = t('У якому з двох обертів циклу спалахує циліндр');
+    turn.title = t('У якому з двох обертів циклу спалахує суміш у циліндрі');
     slider.addEventListener('input', () => this.patch(index, { pin: CrankDegrees(Number(slider.value)) }));
     slider.addEventListener('change', this.onCommit);
     turn.addEventListener('click', () => {

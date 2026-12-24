@@ -151,7 +151,7 @@ export class AutomaticCarMode {
     const snap = this.drive().snapshot();
     const moving = Math.abs(snap.vehicle?.speed ?? 0) > 1.5;
     const refused = moving && (selector === 'P' || selector === 'R' || (snap.vehicle?.auto?.selector === 'R' && (selector === 'D' || selector === 'M')));
-    if (moving && (selector === 'P' || selector === 'R')) this.say(t('На ходу P і R не вмикаються: спершу зупиніться.'));
+    if (moving && (selector === 'P' || selector === 'R')) this.say(t('На ходу P і R не вмикаються: спершу зупинися.'));
     if (!refused) this.asked = { selector, left: ASKED_S };
     this.drive().loadCommand({ kind: 'automatic', action: 'select', selector });
   }
@@ -172,7 +172,7 @@ export class AutomaticCarMode {
     // Before the first frame the car stands in P, where enter() put it.
     const lever = this.asked?.selector ?? this.drive().snapshot().vehicle?.auto?.selector ?? 'P';
     if (!this.ad || lever === 'P' || lever === 'N') return null;
-    return t('Двигун заводиться лише в P або N: поставте селектор туди.');
+    return t('Двигун заводиться лише в P або N: постав селектор туди.');
   }
 
   say(text: string, seconds = 4): void {
@@ -209,7 +209,7 @@ export class AutomaticCarMode {
     const lockup = v.clutch <= 0.01 ? t('розімкнена') : t('замкнена, ковзає {rpm} об/хв', { rpm: num(slipRpm) });
     if (lockup !== s.lockup) this.el('gba-car-lockup').textContent = s.lockup = lockup;
     const phase = PHASE_TEXT[auto.phase]?.() ?? '';
-    const shift = auto.kickdown ? t('кікдаун: {phase}', { phase }) : phase || t('передача тримає');
+    const shift = auto.kickdown ? t('кікдаун: {phase}', { phase }) : phase || t('передачу ввімкнено');
     if (shift !== s.shift) this.el('gba-car-shift').textContent = s.shift = shift;
     if (auto.selector !== s.selector) {
       s.selector = auto.selector;

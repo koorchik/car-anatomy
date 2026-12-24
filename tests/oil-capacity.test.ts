@@ -12,7 +12,7 @@ import { articleHtml } from '../src/ui/article.ts';
 
 const ids = ENGINES.flatMap((page) => pageChoices(page.id).map((c) => c.id));
 
-describe('the oil capacity', () => {
+describe('oil capacity', () => {
   it('is the published fill where a document gives one', () => {
     // Owner's and workshop manuals with the filter, litres (the entries' sources).
     const published: Record<string, number> = {

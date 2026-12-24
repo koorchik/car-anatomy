@@ -219,7 +219,7 @@ describe('«Поставити в авто»', () => {
     const p = evaluateBuild({ ...factoryBuild(CIVIC), suspension: { design: suspension } });
     const put = { outcome: 'suspension', unit: { suspension } } as const;
     expect(leftOut(p, put.unit).map((x) => x.id)).toEqual(['drive', 'mass', 'wheelbase', 'split', 'cg', 'tyres']);
-    expect(putText(put, p, was.build)).toMatch(/^Авто лишило своє: передній привід, а не задній привід; маса: 1\s\d{3} кг, а не 1\s000 кг; колісна база: 2\s\d{3} мм, а не 2\s400 мм; розподіл ваги; висота центра мас; шини\.$/);
+    expect(putText(put, p, was.build)).toMatch(/^В авто лишилося своє: передній привід, а не задній привід; маса: 1\s\d{3} кг, а не 1\s000 кг; колісна база: 2\s\d{3} мм, а не 2\s400 мм; розподіл ваги; висота центра мас; шини\.$/);
     const back = vi.fn();
     const close = vi.fn();
     const card = putCard(put, p, { build: was.build, was }, { back, close });
@@ -231,7 +231,7 @@ describe('«Поставити в авто»', () => {
     // Without a build before there is none to bring back.
     const fresh = putCard(put, p, { build: was.build, was }, { back: null, close });
     expect(fresh.actions!.map((a) => a.key)).toEqual(['close']);
-    expect(fresh.lines![0]).toBe('Проти заводського авто:');
+    expect(fresh.lines![0]).toBe('Порівняно із заводським авто:');
     // A box no car took changed nothing.
     expect(putCard({ outcome: 'gearbox-refused', unit: { gearbox: box } }, p, { build: was.build, was }, { back, close })).toMatchObject({ lines: [], tone: 'warn', actions: [{ key: 'close' }] });
     // The gearbox designer's engine stays there.
@@ -281,7 +281,7 @@ describe('the builder\'s lists', () => {
     keepOwnDesign('gearbox', encodeGearboxDesign(box));
     keepOwnDesign('driveline', encodeDriveline(resolveDriveline({ ...factoryDesign('bmw-m3-e30'), driven: 'both', cls: 'permanent' })));
     const civic = factoryBuild(CIVIC);
-    expect(first(civic, 'gearbox')).toEqual([MINE, 'Коробка з конструктора (не стане в це авто)', { group: 'Мої', off: true }]);
+    expect(first(civic, 'gearbox')).toEqual([MINE, 'Коробка з конструктора (не підходить цьому авто)', { group: 'Мої', off: true }]);
     expect(first(civic, 'driveline')[1]).toContain('(зроблено для BMW M3 (E30))');
     expect(optionsHtml(control(civic, 'gearbox').options(civic))).toMatch(/^<optgroup label="Мої"><option value="mine" disabled>[^<]*<\/option><\/optgroup><option value="donor">/);
   });

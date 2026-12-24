@@ -17,7 +17,7 @@ import { choiceHref, choiceOf, pageName } from './pages.ts';
 const SHORT: Readonly<Record<SuspensionPageId, () => string>> = {
   macpherson: () => t('Макферсон'),
   'double-wishbone': () => t('Подвійні важелі'),
-  multilink: () => t('Багаторичажна'),
+  multilink: () => t('Багато важелів'),
   'trailing-arm': () => t('Поздовжні'),
   'semi-trailing': () => t('Косі'),
   'swing-axle': () => t('Хитний міст'),

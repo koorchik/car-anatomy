@@ -9,6 +9,7 @@
 // nothing of the page ever finds it.
 
 import { t } from '../i18n/t.ts';
+import { percentText } from '../i18n/units.ts';
 import { onePanel } from './phone.ts';
 import { stageShort, stageTight } from './stage-words.ts';
 import { backLabel, backToCar, crumbTabs, menuItems, onCar, sectionLabel, tabLabel } from './menu-model.ts';
@@ -107,7 +108,7 @@ function barHtml(route: Route, sections: readonly SectionEntry[], link: Link): s
 function crumbsHtml(route: Route, sections: readonly SectionEntry[], link: Link): string {
   const back = backToCar(route);
   const on = back === null ? onCar(route) : null;
-  const way = back !== null ? { href: back, label: backLabel(route) } : on ? { href: on.href, label: t('На авто: {car}', { car: on.name }) } : null;
+  const way = back !== null ? { href: back, label: backLabel(route) } : on ? { href: on.href, label: t('В авто: {car}', { car: on.name }) } : null;
   const tabs = crumbTabs(menuItems(sections, route, link).find((item) => item.current)?.tabs ?? []);
   const row = tabs.length > 1 ? tabs.map((tab) => `<a href="${esc(tab.href)}"${here(tab.current)}>${esc(tab.label)}</a>`).join('') : '';
   return `<div class="title-nav">${way ? `<a class="back-to-car" href="${esc(way.href)}">${esc(way.label)}</a>` : ''}<nav class="subtabs">${row}</nav></div>`;
@@ -232,7 +233,7 @@ export class BootFrame {
     const percent = Math.floor(share * 100);
     bar.style.setProperty('--done', String(share));
     bar.setAttribute('aria-valuenow', String(percent));
-    this.el.querySelector('.boot-share')!.textContent = `${percent} %`;
+    this.el.querySelector('.boot-share')!.textContent = percentText(percent);
   }
 
   /** The download failed: the frame stays, and no longer says that the page is coming (bootNotice says what became of it). */

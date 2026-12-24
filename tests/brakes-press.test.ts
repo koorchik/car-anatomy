@@ -286,7 +286,7 @@ describe('what the scene tells', () => {
     expect(failed.state.askedG).toBeLessThan(wire.state.askedG / 3);
     const spots = (p: ReturnType<typeof pressed>): ChainLabel[] => chainLabels({ ...p, footN: 100, radii: page.car.radii });
     expect(spots(wire).find((l) => l.spot === 'pump')!.lines[0]!.value).toBe('30 бар');
-    expect(spots(failed).find((l) => l.spot === 'pump')!.lines[0]!.value).toBe('насос мовчить');
+    expect(spots(failed).find((l) => l.spot === 'pump')!.lines[0]!.value).toBe('насос не працює');
   });
 });
 

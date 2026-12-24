@@ -14,7 +14,7 @@ export const toolsHtml = (): string => `<label class="check" id="gbc-glow-tool">
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbc-article" data-panel-tab="about" tabindex="0"></div>`;
 
 // 'Performance': which run plays, the variator's mode, the chart of the run and the variator's figures.
-export const resultsHtml = (): string => `<p class="gbx-mode-note"><b id="gbc-run-title">${t('Повний газ з місця')}</b> <span>${t('заїзд пораховано моделлю наперед, сторінка його програє')}</span></p>
+export const resultsHtml = (): string => `<p class="gbx-mode-note"><b id="gbc-run-title">${t('Повний газ з місця')}</b> <span>${t('модель порахувала заїзд наперед, сторінка його відтворює')}</span></p>
   <div class="panel-scroll gbc-results" id="gbc-results" tabindex="0">
     <div class="gbc-modes" role="group" aria-label="${t('Режим варіатора')}" id="gbc-modes">
       <button type="button" data-mode="eco" aria-pressed="false">${t('Економ')}</button>
@@ -29,7 +29,7 @@ export const resultsHtml = (): string => `<p class="gbx-mode-note"><b id="gbc-ru
       <div><dt>${t('Хід рухомих щік')}</dt><dd id="gbc-shifts"></dd></div>
       <div><dt>${t('Довжина ланцюга')}</dt><dd id="gbc-length"></dd></div>
       <div><dt>${t('Ковзання гідротрансформатора')}</dt><dd id="gbc-slip"></dd></div>
-      <div><dt>${t('Ланцюг несе / тримає')}</dt><dd id="gbc-belt"></dd></div>
+      <div><dt>${t('Ланцюг передає / може передати')}</dt><dd id="gbc-belt"></dd></div>
     </dl>
     <button class="btn" id="gbc-again" type="button">${t('Ще раз')}</button>
   </div>`;

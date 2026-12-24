@@ -195,7 +195,7 @@ export class ShiftQualityLab {
         ${row(t('Час, с'), [a.timeS, b.timeS], [k.comfort.timeS, k.fast.timeS], 2)}
         ${row(t('Тепло, кДж'), [a.heatKJ, b.heatKJ], [k.comfort.heatKJ, k.fast.heatKJ], 1)}
       </tbody>
-      <caption>${t('KAIST моделював коробку з двома зчепленнями на авто 1600 кг з меншим моментом, тому числа інші; порівнювати варто напрям: швидше перемикання дає більший ривок і менше тепла.')}</caption>`;
+      <caption>${t('KAIST моделював коробку з двома зчепленнями для авто масою 1600 кг і з меншим моментом, тому числа інші; порівнювати варто напрям: швидше перемикання дає більший ривок і менше тепла.')}</caption>`;
     table.hidden = false;
   }
 
@@ -268,7 +268,7 @@ export function automaticShiftCases(): ShiftLabCaseView[] {
       label: t('Вчасно'),
       text: (r) =>
         t(
-          'Фаза моменту: {on} бере момент, а {off} відпускає саме тоді, коли його момент перетинає нуль. Оберти ще ті, що на {from}-й, тож момент на виході падає з першого числа на друге: це провал {dip} Н·м, і жодне керування його не прибере. Далі інерційна фаза: {on} ковзає й тягне двигун до обертів {to}-ї за {s} с, а двигун на цей час віддає менше моменту рівно на те, що вивільняє інерція, тож момент на виході не підскакує.',
+          'Фаза моменту: {on} бере момент, а {off} відпускає саме тоді, коли його момент перетинає нуль. Оберти ще ті, що на {from}-й, тож момент на виході падає з рівня нижчої передачі до рівня вищої: це провал {dip} Н·м, і жодне керування його не прибере. Далі інерційна фаза: {on} ковзає й тягне двигун до обертів {to}-ї за {s} с, а двигун на цей час віддає менше моменту — рівно на стільки, скільки вивільняє інерція, тож момент на виході не підскакує.',
           { on: r.onElement, off: r.offElement, from: r.from, to: r.to, dip: num(r.figures.dipNm), s: num(r.inertiaPhase ? r.inertiaPhase[1] - r.inertiaPhase[0] : 0, 2) },
         ),
     },
@@ -277,7 +277,7 @@ export function automaticShiftCases(): ShiftLabCaseView[] {
       label: t('Рано'),
       text: (r, plain) =>
         t(
-          '{off} відпускає на початку фази моменту, поки {on} ще не тримає. Двигун нічим не тримається і злітає на {flare} об/хв понад оберти {from}-ї передачі, а момент на виході провалюється на {dip} Н·м замість {plainDip}. Потім {on} мусить погасити злет ковзанням: {heat} кДж тепла замість {plainHeat}.',
+          '{off} відпускає на початку фази моменту, поки {on} ще не тримає. Двигуна ніщо не тримає, і він злітає на {flare} об/хв понад оберти {from}-ї передачі, а момент на виході провалюється на {dip} Н·м замість {plainDip}. Потім {on} мусить погасити злет ковзанням: {heat} кДж тепла замість {plainHeat}.',
           { off: r.offElement, on: r.onElement, from: r.from, flare: num(r.figures.flareRpm), dip: num(r.figures.dipNm), plainDip: num(plain.figures.dipNm), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) },
         ),
     },
@@ -319,7 +319,7 @@ export function dctShiftCases(): ShiftLabCaseView[] {
       label: t('Вчасно'),
       text: (r) =>
         t(
-          'Друга вже ввімкнена на парному валу, тож перемикання — лише обмін зчеплень. Фаза моменту: {on} стискається й бере момент, а {off} відпускає саме тоді, коли його момент перетинає нуль. Оберти ще ті, що на {from}-й, тож момент на виході падає з першого числа на друге: провал {dip} Н·м, але не до нуля, як у механіці. Далі {on} ковзає й тягне двигун до обертів {to}-ї за {s} с, а двигун на цей час віддає менше: це «брап» у вихлопі.',
+          'Друга вже ввімкнена на парному валу, тож перемикання — лише обмін зчеплень. Фаза моменту: {on} стискається й бере момент, а {off} відпускає саме тоді, коли його момент перетинає нуль. Оберти ще ті, що на {from}-й, тож момент на виході падає з рівня нижчої передачі до рівня вищої: провал {dip} Н·м, але не до нуля, як у механічній коробці. Далі {on} ковзає й тягне двигун до обертів {to}-ї за {s} с, а двигун на цей час віддає менше: це «брап» у вихлопі.',
           { on: r.onElement, off: r.offElement, from: r.from, to: r.to, dip: num(r.figures.dipNm), s: num(r.inertiaPhase ? r.inertiaPhase[1] - r.inertiaPhase[0] : 0, 2) },
         ),
     },
@@ -328,7 +328,7 @@ export function dctShiftCases(): ShiftLabCaseView[] {
       label: t('Рано'),
       text: (r, plain) =>
         t(
-          '{off} відпускає на початку фази моменту, поки {on} ще не тримає. Двигун нічим не тримається і злітає на {flare} об/хв понад оберти {from}-ї, а момент на виході провалюється на {dip} Н·м замість {plainDip}. Потім {on} мусить погасити злет ковзанням: {heat} кДж тепла замість {plainHeat}.',
+          '{off} відпускає на початку фази моменту, поки {on} ще не тримає. Двигуна ніщо не тримає, і він злітає на {flare} об/хв понад оберти {from}-ї, а момент на виході провалюється на {dip} Н·м замість {plainDip}. Потім {on} мусить погасити злет ковзанням: {heat} кДж тепла замість {plainHeat}.',
           { off: r.offElement, on: r.onElement, from: r.from, flare: num(r.figures.flareRpm), dip: num(r.figures.dipNm), plainDip: num(plain.figures.dipNm), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) },
         ),
     },
@@ -346,7 +346,7 @@ export function dctShiftCases(): ShiftLabCaseView[] {
       label: t('Комфорт'),
       compare: 'comfort',
       text: (r, plain) =>
-        t('Фаза моменту 0,14 с замість 0,1 с, інерційна 0,4 с замість 0,2 с: ривок {jerk} м/с³ проти {plainJerk} у звичайному перемиканні, але зчеплення ковзає довше й набирає {heat} кДж тепла замість {plainHeat}.', { jerk: num(r.figures.jerk), plainJerk: num(plain.figures.jerk), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) }),
+        t('Фаза моменту 0,14 с замість 0,1 с, інерційна 0,4 с замість 0,2 с: ривок {jerk} м/с³ проти {plainJerk} під час звичайного перемикання, але зчеплення ковзає довше й набирає {heat} кДж тепла замість {plainHeat}.', { jerk: num(r.figures.jerk), plainJerk: num(plain.figures.jerk), heat: num(r.figures.heatKJ, 1), plainHeat: num(plain.figures.heatKJ, 1) }),
     },
     {
       id: 'fast',

@@ -11,6 +11,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { G, MetresPerS2, Milliseconds } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
@@ -60,7 +61,7 @@ const VIEWS: readonly PitchView[] = ['side', 'rear'];
 
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const viewLabel = (v: PitchView): string => ({ side: t('Збоку'), rear: t('Ззаду') })[v];
-const antiLabel = (a: AntiChoice): string => (a === 'car' ? t('Як в авто') : `${a} %`);
+const antiLabel = (a: AntiChoice): string => (a === 'car' ? t('Як в авто') : percentText(a));
 
 /** Whether the shown state is as good as the target: well under a pixel and a newton. */
 function closeStates(a: PitchState, b: PitchState): boolean {
@@ -93,7 +94,7 @@ export const pitchDashHtml = (): string => `<footer class="susp-dash susp-pitch-
       <p class="susp-dash-what" id="susp-pitch-what" hidden></p>
       <section class="susp-dash-chart">
         <div class="susp-strip-legend" id="susp-pitch-legend"></div>
-        <canvas id="susp-pitch-chart" role="img" aria-label="${t('Тангаж кузова залежно від поздовжнього прискорення з різним анти-клюванням')}"></canvas>
+        <canvas id="susp-pitch-chart" role="img" aria-label="${t('Тангаж кузова залежно від поздовжнього прискорення з різним антиклюванням')}"></canvas>
       </section>
       <section class="susp-dash-numbers">
         <dl class="susp-numbers" id="susp-pitch-numbers"></dl>
@@ -116,8 +117,8 @@ export const pitchPanelHtml = (): string => `<section class="susp-roll-controls 
       ${brakeLinkHtml('susp-pitch-brakes')}
       <p class="susp-caption" id="susp-pitch-start"></p>
       <div class="susp-ctl">
-        <span class="susp-ctl-head"><span>${t('Анти-клювання')}</span><output id="susp-pitch-anti-value"></output></span>
-        <div class="segmented" role="group" aria-label="${t('Анти-клювання')}" id="susp-pitch-anti">
+        <span class="susp-ctl-head"><span>${t('Антиклювання')}</span><output id="susp-pitch-anti-value"></output></span>
+        <div class="segmented" role="group" aria-label="${t('Антиклювання')}" id="susp-pitch-anti">
           ${ANTI_CHOICES.map((a) => `<button type="button" data-v="${a}" aria-pressed="false">${antiLabel(a)}</button>`).join('')}
         </div>
       </div>
@@ -326,10 +327,10 @@ export class PitchScene {
     const anti0 = anti === 'car' ? ownAnti.braking[0] : anti;
     // The car's own line takes the colour of the page it is shown on (series()); a cached car may have been built
     // for another page's start comparison.
-    const sweeps = [{ sweep: new PitchSweep(chassis, limits), label: t('анти-клювання {pct} %', { pct: pct(anti0) }), color: '', faint: false }];
+    const sweeps = [{ sweep: new PitchSweep(chassis, limits), label: t('антиклювання {pct} %', { pct: pct(anti0) }), color: '', faint: false }];
     for (const ref of [0, 100] as const) {
       if (Math.abs(anti0 - ref) < 1) continue;
-      sweeps.push({ sweep: new PitchSweep(ref === 0 ? none : withAntiDive(own, ref), limits), label: t('анти-клювання {pct} %', { pct: String(ref) }), color: ref === 0 ? '#9aa4a8' : '#ece6d6', faint: true });
+      sweeps.push({ sweep: new PitchSweep(ref === 0 ? none : withAntiDive(own, ref), limits), label: t('антиклювання {pct} %', { pct: String(ref) }), color: ref === 0 ? '#9aa4a8' : '#ece6d6', faint: true });
     }
     const built: Built = { key, design, carId, own, chassis, anti: antiGeometry(chassis), ownAnti, limits, sim, propshaft, none, noneSim: new PrescribedSim(none), sweeps };
     if (this.cache.size > 12) this.cache.delete(this.cache.keys().next().value!);
@@ -369,7 +370,7 @@ export class PitchScene {
     pageCar.textContent = choice?.car ? choice.car.link.name : t('Авто сторінки');
     // On the live-axle page the Mustang is the page's own car: one button for it.
     this.$('susp-pitch-car-mustang').hidden = choice?.car?.link.car === MUSTANG_ID;
-    this.$('susp-pitch-anti-value').textContent = `${pct(built.anti.braking[0])} %`;
+    this.$('susp-pitch-anti-value').textContent = percentText(pct(built.anti.braking[0]));
     const inboard = this.$<HTMLInputElement>('susp-pitch-inboard');
     inboard.checked = this.inboard;
     inboard.disabled = !canInboard;
@@ -387,13 +388,13 @@ export class PitchScene {
   /** What car this is, in one line. */
   private carLine(base: { carId: SuspensionCarId | null; name: string; design: ChassisDesign; ownBars: boolean; propshaft: boolean }, b: Built): string {
     const who = this.car === 'camaro'
-      ? t('Chevrolet Camaro SS (2016–2024): маса, розподіл ваги, база, колії й шини з даних авто; спереду стійки, ззаду незалежна п’ятиважільна підвіска на типовій геометрії, пружини й стабілізатори типові.')
+      ? t('Chevrolet Camaro SS (2016–2024): маса, розподіл ваги, база, колії й шини з даних авто; спереду стійки, ззаду незалежна п’ятиважільна підвіска з типовою геометрією, пружини й стабілізатори типові.')
       : base.carId
         ? base.ownBars
           ? t('{car}: маса, розподіл ваги, колії й стабілізатори з даних авто, пружини типові.', { car: base.name })
           : t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: base.name })
         : t('Типове авто сторінки «{page}» (оцінка): маса, центр мас і геометрія типові.', { page: base.name });
-    const brakes = t('Частка гальм спереду {pct} %: оцінка за вагою осей на гальмуванні 0,8 g, бо виробники її не публікують.', { pct: fmt(Math.round(b.own.spec.longitudinal.brakeFront * 100), 0) });
+    const brakes = t('Частка гальм спереду {pct} %: оцінка за навантаженням осей під час гальмування з уповільненням 0,8 g, бо виробники її не публікують.', { pct: fmt(Math.round(b.own.spec.longitudinal.brakeFront * 100), 0) });
     // The propshaft's torque is the drive force over the final drive: say where its ratio comes from.
     const ratio = !base.propshaft
       ? ''
@@ -517,11 +518,11 @@ export class PitchScene {
           ? this.pedal >= 1
             ? t('Газ до межі зчеплення: {value} g.', { value: fmt(ax / G, 2) })
             : t('Розгін: {value} g.', { value: fmt(ax / G, 2) })
-          : t('Авто стоїть. Натисніть гальмо або газ.');
+          : t('Авто стоїть. Натисни гальмо або газ.');
     this.$('susp-pitch-anti-line').textContent =
       ax < -0.005 * G
         ? antiCaption({ pct: b.anti.braking[0], pitch: s.pitch, pitchNone: this.none.pitch, transferN: s.transferN, transferNoneN: this.none.transferN })
-        : t('Анти-клювання діє на гальмах: натисніть гальмо, щоб побачити, що воно змінює тангаж, а перенесення ваги ні.');
+        : t('Антиклювання діє під час гальмування: натисни гальмо, щоб побачити, що воно змінює тангаж, а перенесення ваги — ні.');
     const shaft = shaftCaption(s, !b.propshaft && spec.rear.axle.driven && !spec.front.axle.driven);
     const el = this.$('susp-pitch-shaft');
     if (el.textContent !== shaft) el.textContent = shaft;

@@ -45,7 +45,7 @@ const row = (id: string, label: string): string => `<dt>${label}</dt><dd id="${i
 
 export const shakerPanelHtml = (): string => `<section class="susp-bump-controls susp-only-shaker">
       <h3>${t('Стенд')}</h3>
-      <p class="susp-caption">${t('Циліндр під колесом трусить шину синусом, від 0,5 до 25 Гц. Криві — розрахунок, точки — заміри симуляції: на кожній частоті вона чекає, доки коливання встановляться, і міряє за цілу кількість періодів.')}</p>
+      <p class="susp-caption">${t('Циліндр під колесом трусить шину за синусоїдою, від 0,5 до 25 Гц. Криві — розрахунок, точки — заміри симуляції: на кожній частоті вона чекає, доки коливання встановляться, і міряє за цілу кількість періодів.')}</p>
       <label class="susp-ctl" for="susp-shaker-hz">
         <span class="susp-ctl-head"><span>${t('Частота циліндра')}</span><output id="susp-shaker-hz-value" for="susp-shaker-hz"></output></span>
         <input type="range" id="susp-shaker-hz" min="0" max="${SLIDER_STEPS}" step="1" />
@@ -57,10 +57,10 @@ export const shakerPanelHtml = (): string => `<section class="susp-bump-controls
         ${row('susp-shaker-body', t('Частота кузова'))}
         ${row('susp-shaker-hop', t('Підскок колеса'))}
         ${row('susp-shaker-inv', t('Незмінна точка √(k_t/m_u)'))}
-        ${row('susp-shaker-gap', t('Точки від кривої'))}
+        ${row('susp-shaker-gap', t('Відхилення точок від кривої'))}
       </dl>
       <p class="susp-caption" id="susp-shaker-caption"></p>
-      <p class="susp-note">${t('На стенді амортизатор однаковий на стиск і відбій, тому його точно описує одна крива. Справжній м’якший на стиск, ніж на відбій, а такий нелінійний амортизатор відходить від кривої до 3 %. Точки міряно на швидкості циліндра 0,02 м/с, а в 3D циліндр рухається в 2,5 раза сильніше, щоб гойдання було видно.')}</p>
+      <p class="susp-note">${t('На стенді амортизатор однаковий на стиск і відбій, тому його точно описує одна крива. Справжній м’якший на стиск, ніж на відбій, а такий нелінійний амортизатор відхиляється від кривої щонайбільше на 3 %. Точки міряно за швидкості циліндра 0,02 м/с, а в 3D циліндр рухається в 2,5 раза сильніше, щоб гойдання було видно.')}</p>
     </section>`;
 
 export const shakerDashHtml = (): string => `<footer class="susp-dash susp-shaker-dash" id="susp-shaker-dash" hidden>
@@ -267,7 +267,7 @@ export class ShakerScene {
     this.sweeping = on;
     const button = this.$('susp-shaker-sweep');
     button.setAttribute('aria-pressed', String(on));
-    button.textContent = on ? t('Тримати частоту') : t('Прохід частот');
+    button.textContent = on ? t('Тримати частоту') : t('Пройти всі частоти');
   }
 
   /**

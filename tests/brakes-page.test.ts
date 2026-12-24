@@ -212,7 +212,7 @@ describe('the figures of the articles', () => {
     expect(html('fixed')).toContain('<dd>410 × 36 мм, вентильовані</dd>');
     expect(html('fixed')).toContain('<dd>380 × 34 мм спереду, 380 × 30 мм ззаду</dd>');
     expect(html('fixed')).toContain('за доплату');
-    expect(html('fixed')).toContain('перший стоп однаковий');
+    expect(html('fixed')).toContain('перше гальмування однакове');
     expect(html('fixed')).toContain('скоба</dt><dd>нерухома, 6 поршнів по 30 мм</dd>');
     expect(html('fixed')).toContain('скоба</dt><dd>нерухома, 4 поршні по 34 мм</dd>');
   });

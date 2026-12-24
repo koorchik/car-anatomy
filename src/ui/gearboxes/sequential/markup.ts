@@ -23,7 +23,7 @@ export const resultsHtml = (): string => `<p class="gbx-mode-note"><b>${t('Мо�
       <button class="btn" id="gbq-run" type="button">${t('Розгін з відсічками')}</button>
       <button class="btn" id="gbq-reset" type="button">${t('Зупинити мотоцикл')}</button>
     </div>
-    <p class="note small" id="gbq-run-note">${t('Повний газ із місця, перемикання вгору на {rpm} об/хв без зчеплення: відсічка запалювання на кожному.', { rpm: '<span id="gbq-shift-rpm"></span>' })}</p>
+    <p class="note small" id="gbq-run-note">${t('Повний газ із місця, перемикання вгору на {rpm} об/хв без зчеплення, щоразу з відсічкою запалювання.', { rpm: '<span id="gbq-shift-rpm"></span>' })}</p>
     <div class="gbc-chart gbq-chart" id="gbq-chart"></div>
     <p class="gbc-legend"><i class="rpm"></i>${t('оберти двигуна')} <i class="speed"></i>${t('швидкість')} <i class="cut"></i>${t('відсічка запалювання')}</p>
     <dl class="gbc-figures">

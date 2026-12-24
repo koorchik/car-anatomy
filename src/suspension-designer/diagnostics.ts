@@ -80,7 +80,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'rollover',
       'fatal',
       t('Перекинеться раніше, ніж зісковзне'),
-      t('Авто перекидається вже на {roll} g, хоча шини тримали б і далі: центр мас надто високо для такої колії.', { roll: fmt(Math.min(perf.skidpadAcc, perf.rolloverAcc) / G, 2) }),
+      t('Авто перекидається вже на {roll} g, хоча шини тримали б і далі: центр мас зависоко для такої колії.', { roll: fmt(Math.min(perf.skidpadAcc, perf.rolloverAcc) / G, 2) }),
       t('Опусти центр мас або розшир колію.'),
     );
   }
@@ -116,7 +116,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
     add(
       'rear-roll-steer',
       'warning',
-      t('Задня вісь підрулює назовні повороту'),
+      t('Задня вісь підрулює в зовнішній бік повороту'),
       t('На крені задні колеса повертаються назовні на {deg}° на кожне g: задня вісь сама додає надмірної поворотності.', { deg: fmt(-rearSteerPerG * DEG_PER_RAD, 2) }),
       t('Зміни геометрію задньої осі так, щоб на стиску колесо йшло в сходження.'),
     );
@@ -126,7 +126,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'rear-lock',
       'warning',
       t('Без ABS першою блокується задня вісь'),
-      t('Уже на {g} g задні гальма беруть більше, ніж тримають розвантажені задні шини: без ABS авто розвертає. Правила ООН для легкових авто вимагають, щоб до 0,8 g першою блокувалася передня вісь.', { g: fmt(perf.lockAcc / G, 2) }),
+      t('Уже на {g} g задні гальма дають більше сили, ніж можуть утримати розвантажені задні шини: без ABS авто розвертає. Правила ООН для легкових авто вимагають, щоб до 0,8 g першою блокувалася передня вісь.', { g: fmt(perf.lockAcc / G, 2) }),
       t('Збільш частку гальм спереду.'),
     );
   }
@@ -156,7 +156,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
     add(
       'wheel-hop',
       'warning',
-      t('Колесо втрачає дорогу'),
+      t('Колесо втрачає контакт із дорогою'),
       t('На дорозі класу B на 90 км/год притискання коліс {axle} коливається на {dlc} % від ваги: на хвилях колесо ледь торкається дороги.', { axle: axleName(hop), dlc: fmt(perf.axles[hop]!.smooth.dlc * 100) }),
       t('Полегши колесо або додай демпфування.'),
     );
@@ -191,8 +191,8 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
     add(
       'jacking',
       'warning',
-      t('Кузов підкидає в повороті'),
-      t('Центр крену {axle} на висоті {h} мм: бічна сила шин піднімає кузов, а розвал колеса в повороті різко змінюється.', { axle: axleName(jacking), h: fmt(perf.axles[jacking]!.rollCentreM * 1000) }),
+      t('Кузов підкидає на повороті'),
+      t('Центр крену {axle} на висоті {h} мм: бічна сила шин піднімає кузов, а розвал колеса на повороті різко змінюється.', { axle: axleName(jacking), h: fmt(perf.axles[jacking]!.rollCentreM * 1000) }),
       t('Опусти внутрішні опори важелів.'),
     );
   }
@@ -201,7 +201,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
     add(
       'roll-centre-below',
       'warning',
-      t('Кузов осідає в повороті'),
+      t('Кузов осідає на повороті'),
       t('Центр крену {axle} на {h} мм нижче дороги: бічна сила тягне кузов донизу, а крен більшає.', { axle: axleName(sinking), h: fmt(-perf.axles[sinking]!.rollCentreM * 1000) }),
       t('Підніми внутрішні опори нижнього важеля.'),
     );
@@ -210,7 +210,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
     add(
       'scrub',
       'warning',
-      t('Тягне на гальмах на різному покритті'),
+      t('Тягне вбік під час гальмування на різному покритті'),
       t('Плече обкатки {mm} мм: коли під лівими й правими колесами різне зчеплення, гальмівна сила повертає кермо.', { mm: fmt(front.scrubM * 1000) }),
       t('Зменш плече обкатки.'),
     );
@@ -219,8 +219,8 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
     add(
       'snap',
       'warning',
-      t('Схильне до заносу'),
-      t('Спереду лише {lltd} % перенесення ваги в повороті при {share} % ваги на передній осі: на межі першою зісковзує задня вісь.', { lltd: fmt(perf.frontTransferShare * 100), share: fmt(d.frontShare * 100) }),
+      t('Авто схильне до заносу'),
+      t('Спереду лише {lltd} % перенесення ваги на повороті при {share} % ваги на передній осі: на межі першою зісковзує задня вісь.', { lltd: fmt(perf.frontTransferShare * 100), share: fmt(d.frontShare * 100) }),
       t('Жорсткіший передній стабілізатор або м’якший задній.'),
     );
   }
@@ -228,7 +228,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
     add(
       'pitch',
       'note',
-      t('Гойдає по тангажу після нерівності'),
+      t('Кузов гойдається вперед-назад після нерівності'),
       t('Частота кузова спереду {f} Гц, ззаду {r} Гц: нерівність, яку першою проходить передня вісь, розгойдує кузов уперед і назад.', { f: fmt(front.rideHz, 2), r: fmt(rear.rideHz, 2) }),
       t('Зроби задні пружини трохи жорсткішими за передні.'),
     );
@@ -248,10 +248,10 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
     add(
       'anti-dive',
       'note',
-      t('Гальмування жорстке на кермі'),
-      t('Анти-клювання {pct} %: кузов майже не опускається на гальмах, зате гальмівна сила йде через важелі, і підвіска на гальмах жорсткішає.', { pct: fmt(perf.anti.braking[0]) }) +
+      t('Підвіска жорстка на гальмах'),
+      t('Антиклювання {pct} %: кузов майже не опускається на гальмах, зате гальмівна сила йде через важелі, і підвіска на гальмах жорсткішає.', { pct: fmt(perf.anti.braking[0]) }) +
         (strut ? ` ${t('Так виходить у типової стійки моделі (її точки виміряла JTEKT на іншому авто). Справжніх точок цього авто модель не знає.')}` : ''),
-      strut ? undefined : t('Зменш нахил осей важелів у боковому виді.'),
+      strut ? undefined : t('Зменш нахил осей важелів збоку.'),
     );
   }
   // Toe-out the page can show: a solver's −0.000° is a zero toe, not a nervous axle.

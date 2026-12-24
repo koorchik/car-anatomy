@@ -42,7 +42,7 @@ export const stateText = (state: TreadState): string =>
     overheated: () => t('перегріта'),
   })[state]();
 
-export const paceText = (pace: AttackPace): string => (pace === 'warm' ? t('Два кола гріти') : t('Одразу на межі'));
+export const paceText = (pace: AttackPace): string => (pace === 'warm' ? t('Два кола прогріву') : t('Одразу на межі'));
 
 /** What a finished run came to, and why it went so. */
 export function runText({ laps, best, canonical }: Strip, run: readonly AttackLap[], { tyre }: AttackSettings): string {
@@ -56,12 +56,12 @@ export function runText({ laps, best, canonical }: Strip, run: readonly AttackLa
   if (last.mark === 'fade') {
     says.push(treadState(tyre, tread) === 'overheated'
       ? t('Далі гума перегрівається, і останнє коло вже на {s} с повільніше.', { s: num(last.time - best.time, 1) })
-      : t('Далі кола повільнішають: останнє гірше на {s} с.', { s: num(last.time - best.time, 1) }));
+      : t('Далі кола повільнішають: останнє довше на {s} с.', { s: num(last.time - best.time, 1) }));
   } else if (best === last) says.push(t('Гума досі гріється, тож кожне коло трохи швидше за попереднє.'));
   else says.push(t('Після нього час майже не міняється.'));
   if (canonical) {
     const off = Number((best.time - canonical.time).toFixed(1));
-    says.push(off === 0 ? t('Це стільки ж, як у колі без тепла.') : off < 0 ? t('Це на {s} с швидше за коло без тепла.', { s: num(-off, 1) }) : t('Це на {s} с повільніше за коло без тепла.', { s: num(off, 1) }));
+    says.push(off === 0 ? t('Це стільки ж, як у колі без нагріву.') : off < 0 ? t('Це на {s} с швидше за коло без нагріву.', { s: num(-off, 1) }) : t('Це на {s} с повільніше за коло без нагріву.', { s: num(off, 1) }));
   }
   return says.join(' ');
 }
@@ -105,9 +105,9 @@ export function firstLapText(first: readonly FirstLap[], runs: readonly SetRun[]
   const [dearest, next] = first;
   if (!dearest || !next || dearest.loses < TELLING_S || dearest.loses - next.loses < 0.1 || runs.some((run) => run.settings.pace === 'warm')) return '';
   const says = [
-    t('Холодне перше коло найдорожче обходиться типу «{type}»: на {a} с повільніше за власне найшвидше.', { type: TYRE_NAMES[dearest.tyre], a: num(dearest.loses, 1) }),
+    t('Холодне перше коло найдорожче обходиться типу «{type}»: воно на {a} с повільніше за найшвидше на цих шинах.', { type: TYRE_NAMES[dearest.tyre], a: num(dearest.loses, 1) }),
     // On a hot road a road tyre's first lap may be its fastest.
-    next.loses < 0.05 ? t('Типу «{next}» воно не коштує нічого.', { next: TYRE_NAMES[next.tyre] }) : t('У типу «{next}» ця втрата {b} с.', { next: TYRE_NAMES[next.tyre], b: num(next.loses, 1) }),
+    next.loses < 0.05 ? t('Тип «{next}» не втрачає нічого.', { next: TYRE_NAMES[next.tyre] }) : t('Тип «{next}» втрачає {b} с.', { next: TYRE_NAMES[next.tyre], b: num(next.loses, 1) }),
   ];
   const timed = runs.map(({ settings, result }) => {
     const times = result.laps.map((lap) => lap.trace.lapTime);
@@ -117,7 +117,7 @@ export function firstLapText(first: readonly FirstLap[], runs: readonly SetRun[]
   const rivals = timed.filter((run) => run !== own);
   if (rivals.every((run) => own.best < run.best)) {
     if (rivals.some((run) => own.first > run.first)) says.push(t('Тож перше коло він програє, хоч потім найшвидший.'));
-    else says.push(t('Але й холодний він тут швидший за решту.'));
+    else says.push(t('Але й холодним він тут швидший за решту.'));
   }
   return says.join(' ');
 }
@@ -128,11 +128,11 @@ export function overheatText(first: OverheatFirst | null, { drive }: Pick<CarRec
   const { axle, lap: n } = first;
   const own = drive === 'awd' ? null : (drive === 'fwd') === (axle === 'front');
   if (axle === 'front') {
-    if (own) return t('Першою, на колі {n}, перегрівається передня вісь: вона і повертає, і везе авто.', { n });
-    return own === null ? t('Першою, на колі {n}, перегрівається передня вісь, хоч двигун крутить обидві.', { n }) : t('Першою, на колі {n}, перегрівається передня вісь, хоч везе авто задня.', { n });
+    if (own) return t('Першою, на колі {n}, перегрівається передня вісь: її колеса і повертають авто, і тягнуть його.', { n });
+    return own === null ? t('Першою, на колі {n}, перегрівається передня вісь, хоча двигун крутить обидві.', { n }) : t('Першою, на колі {n}, перегрівається передня вісь, хоча авто задньопривідне.', { n });
   }
-  if (own) return t('Першою, на колі {n}, перегрівається задня вісь: вона і тримає авто в повороті, і везе його.', { n });
-  return own === null ? t('Першою, на колі {n}, перегрівається задня вісь, хоч двигун крутить обидві.', { n }) : t('Першою, на колі {n}, перегрівається задня вісь, хоч везе авто передня.', { n });
+  if (own) return t('Першою, на колі {n}, перегрівається задня вісь: її колеса і тримають авто на повороті, і штовхають його.', { n });
+  return own === null ? t('Першою, на колі {n}, перегрівається задня вісь, хоча двигун крутить обидві.', { n }) : t('Першою, на колі {n}, перегрівається задня вісь, хоча авто передньопривідне.', { n });
 }
 
 const CAR_ICON = '<path d="M3 17v-4l3-1 3-5h8l3 5 3 1v4z"/><circle cx="8" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>';
@@ -165,7 +165,7 @@ function noteOf({ changed, others, time }: AttackChain): string {
   return [
     others ? t('Змінилося не лише це.') : '',
     changed === 'front' || changed === 'rear'
-      ? t('Тут тиск міняє лише нагрів. Як він міняє тертя, модель кола не знає, тож добирати його за цим часом не варто.')
+      ? t('Тут тиск міняє лише нагрів. Як він міняє тертя, модель кола не враховує, тож добирати його за цим часом не варто.')
       : !moves(time) ? t('На найшвидше коло це не впливає.') : '',
   ].filter(Boolean).join(' ');
 }
