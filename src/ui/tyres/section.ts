@@ -466,7 +466,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
 
   /** What the neighbours keep of the comparison: its car, its road and its settings, but not the other lanes. */
   private kept(): Record<string, string> {
-    const { t: _types, ...query } = queryOf(this.state);
+    const { t: _types, ...query } = queryOf(this.state, this.ctx.router.current.query);
     return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
   }
 

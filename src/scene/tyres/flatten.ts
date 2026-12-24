@@ -18,27 +18,32 @@ export interface FlattenUniforms {
   uUpInHub: { value: THREE.Vector3 };
   /** Half the print's width and half its length at the edge towards the car and at the other, and the wheel's radius, scene units. */
   uPrint: { value: THREE.Vector4 };
+  /** Water under the tread (the scene «Water»): how high it carries the print's front edge, where along the print it begins to and over what length it rises, scene units; nothing on a dry road. */
+  uLift: { value: THREE.Vector3 };
 }
 
 export const flattenUniforms = (): FlattenUniforms => ({
   uHeadingFromHub: { value: new THREE.Matrix4() },
   uUpInHub: { value: new THREE.Vector3(0, 1, 0) },
   uPrint: { value: new THREE.Vector4(1, 0.5, 0.5, 3) },
+  uLift: { value: new THREE.Vector3(0, 0, 1) },
 });
 
 /** The shoulders round off over this radius past the print's sides, scene units [estimate, for the drawing]. */
-const SHOULDER = 0.6;
+export const SHOULDER = 0.6;
 
 const COMMON = `
 uniform mat4 uHeadingFromHub;
 uniform vec3 uUpInHub;
 uniform vec4 uPrint;
+uniform vec3 uLift;
 attribute float aBelow;
 float treadOver(vec3 at) {
   float across = clamp(at.x / (2.0 * uPrint.x) + 0.5, 0.0, 1.0);
   float ahead = max(0.0, abs(at.z) - mix(uPrint.y, uPrint.z, across));
   float aside = max(0.0, abs(at.x) - uPrint.x);
-  return ahead * ahead / (2.0 * uPrint.w) + aside * aside / ${(2 * SHOULDER).toFixed(1)};
+  float lift = uLift.x * clamp((at.z - uLift.y) / uLift.z, 0.0, 1.0);
+  return ahead * ahead / (2.0 * uPrint.w) + aside * aside / ${(2 * SHOULDER).toFixed(1)} + lift;
 }
 `;
 
@@ -88,9 +93,11 @@ export function setFlatten(u: FlattenUniforms, camber: number, loadedR: number, 
 export function flattened(u: FlattenUniforms, hub: THREE.Vector3, below: number, out: THREE.Vector3): THREE.Vector3 {
   out.copy(hub).applyMatrix4(u.uHeadingFromHub.value);
   const { x: half, y: inner, z: outer, w: radius } = u.uPrint.value;
+  const { x: lift, y: from, z: over } = u.uLift.value;
   const across = Math.min(1, Math.max(0, out.x / (2 * half) + 0.5));
   const ahead = Math.max(0, Math.abs(out.z) - (inner + (outer - inner) * across));
   const aside = Math.max(0, Math.abs(out.x) - half);
-  out.y = Math.max(out.y, (ahead * ahead) / (2 * radius) + (aside * aside) / (2 * SHOULDER) + below);
+  const raised = lift * Math.min(1, Math.max(0, (out.z - from) / over));
+  out.y = Math.max(out.y, (ahead * ahead) / (2 * radius) + (aside * aside) / (2 * SHOULDER) + raised + below);
   return out;
 }

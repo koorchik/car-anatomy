@@ -118,6 +118,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     const another = this.type !== type;
     this.type = type;
     const scene = this.sceneOf(route.query.s);
+    const anotherScene = scene !== this.scene;
     this.state = scene.stateOf?.(type, route.query) ?? patchStateOf(type, route.query);
     if (arriving) this.touched = null;
     if (another) {
@@ -129,6 +130,10 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     if (arriving) {
       this.ctx.time.refresh();
       this.ctx.time.open(this.scene!.opens);
+    } else if (anotherScene) {
+      // Its canvases were hidden, maybe through a change of the window, and it keeps other parts of the stage free. The
+      // host lays the page out only when the page itself arrives.
+      this.ctx.panels.relayout();
     }
   }
 
@@ -244,10 +249,10 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     clearTimeout(this.addressTimer);
     if (!this.present) return;
     const { query } = this.ctx.router.current;
-    const own = this.scene!.queryOf?.(this.state);
-    const { c, y } = own ?? queryOf(this.state);
+    const own = this.scene!.queryOf?.(this.state, query) ?? queryOf(this.state, query);
+    const { c, y } = own;
     // A scene that knows one road leaves the road of the address to the others.
-    const g = own ? own.g : query.g;
+    const g = this.scene!.ownRoad ? own.g : query.g;
     this.ctx.router.replace({ query: Object.fromEntries(Object.entries({ ...query, c, g, y }).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
     this.showTitle();
   }
@@ -260,7 +265,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     this.setups.get(scene!.id)!.show(state, [state.axle === 0 ? 'rear' : 'front']);
     // On a dry road the chain has no word for the tread, and the scene does: a worn one holds a little more there.
     const touched = scene!.ownWords ? null : this.touched;
-    this.chain.show(touched && touched !== 'tread' ? controlChain(state, touched, scene!.chainSpeed?.(state) ?? kmhToMps(TELLING_KMH.dry)) : null);
+    const told = touched && (touched !== 'tread' || state.surface === 'wet');
+    this.chain.show(told ? controlChain(state, touched, scene!.chainSpeed?.(state) ?? kmhToMps(TELLING_KMH.dry)) : null);
     this.showAttackLink();
     this.showLinks();
     this.showTitle();
@@ -292,11 +298,11 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   /** This tyre beside the others, and its stopping distance, which is the brakes' page. */
   private showLinks(): void {
     const { state, type } = this;
-    const { c } = queryOf(state);
+    const { c, g, y } = queryOf(state, this.ctx.router.current.query);
     const stop = stopHref(state);
-    // Snow or ice of the scene goes along. From a dry road the comparison opens on its own: there the types differ least.
-    const g = this.scene!.queryOf?.(state).g;
-    const compare = compareHref(type, { ...(c === undefined ? {} : { c }), ...(g === undefined ? {} : { g }) });
+    // Snow or ice of the scene goes along, and the water of a wet road. From a dry one the comparison opens on its own: there the types differ least.
+    const told = state.surface === 'dry' ? { c } : state.surface === 'wet' ? { c, y } : { c, g };
+    const compare = compareHref(type, Object.fromEntries(Object.entries(told).filter((entry): entry is [string, string] => entry[1] !== undefined)));
     const html = [`<a href="${esc(compare)}">${t('Поруч з іншими типами в одному повороті')}</a>`, ...(stop ? [`<a href="${esc(stop)}">${t('Як вона гальмує')}</a>`] : [])].join(' · ');
     if (this.written.get('typ-links') === html) return;
     this.written.set('typ-links', html);

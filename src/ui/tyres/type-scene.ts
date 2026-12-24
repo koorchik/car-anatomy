@@ -39,7 +39,9 @@ export interface TypeScene {
   mount(host: TypeHost): void;
   /** The tyre of an address and the address's own keys of a tyre, for a scene on another road than the dry one or that opens on settings of its own (encode in state-code.ts). */
   stateOf?(type: TyreId, query: Readonly<Record<string, string>>): CompareState;
-  queryOf?(state: CompareState): ReturnType<typeof queryOf>;
+  queryOf?(state: CompareState, now: Readonly<Record<string, string>>): ReturnType<typeof queryOf>;
+  /** The visitor chooses the scene's road, so `g` of the address is the scene's; without it the page leaves that key as it stands. */
+  readonly ownRoad?: true;
   /** The speed the strip of effects tells of; without it, the one that tells tyres apart on a dry road. */
   chainSpeed?(state: CompareState): MetresPerS;
   /** The scene's own card says what a change does, so the strip of effects stays away: both do not fit beside the model. */

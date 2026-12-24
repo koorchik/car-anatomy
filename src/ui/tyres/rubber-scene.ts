@@ -43,6 +43,7 @@ export class RubberScene implements TypeScene {
   readonly opens = 'slowdown' as const;
   readonly goLabel = t('Ковзнути блоком');
   readonly ownWords = true as const;
+  readonly ownRoad = true as const;
   readonly setup = rubberSetupHtml;
   readonly about = rubberAboutHtml;
   readonly figures = rubberFiguresHtml;

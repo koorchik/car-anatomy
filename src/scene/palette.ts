@@ -377,6 +377,13 @@ export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0', grav
 /** The ways of two cars over a split road (src/scene/brakes/split-model.ts) and on its plan: this stop's, and the one it is laid beside. */
 export const SPLIT_TRACE = { now: '#ff7a1a', other: '#f4e9c8' } as const;
 
+/**
+ * Standing water under a tyre (src/scene/tyres/water-model.ts), in its chart and over it: the film on the road, the wedge
+ * that carries the tread, the foam and the drops; `dry` is the part of the patch that still stands on the road, the green
+ * of the tread that sticks.
+ */
+export const ROAD_WATER = { film: '#3d8fc4', wedge: '#4fc3ff', foam: '#e6f6ff', dry: '#43c46b' } as const;
+
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
 
