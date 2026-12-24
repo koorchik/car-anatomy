@@ -665,6 +665,11 @@ body.section-how .engine-name::after {
   text-decoration: none;
 }
 
+/* Five doors: the last one takes the place of two, so no hole is left in either grid. */
+.how-card .how-doors .btn:last-child {
+  grid-column: span 2;
+}
+
 .how-card .how-doors .btn:hover {
   background: var(--bone-dim);
 }
@@ -677,8 +682,9 @@ body.section-how .engine-name::after {
     line-height: 1.3;
   }
 
+  /* The line that asks to try repeats the names on the buttons under it: the ways on at the card's foot take its place. */
   .how-card:has(.how-doors) .how-try {
-    font-size: 14.5px;
+    display: none;
   }
 
   .how-doors {
@@ -693,12 +699,8 @@ body.section-how .engine-name::after {
   }
 }
 
-/* Lower still, the line that asks to try repeats the names on the buttons under it. */
+/* Lower still, the doors and the ways on keep to less. */
 @media (max-height: 700px) {
-  .how-card:has(.how-doors) .how-try {
-    display: none;
-  }
-
   .how-card .how-doors .btn {
     min-height: 34px;
   }

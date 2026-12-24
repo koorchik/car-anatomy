@@ -211,31 +211,32 @@ body.section-drivetrains .hint {
   color: var(--ignition);
 }
 
-/* A phone's row of chips scrolls and cuts off what stands outside one: the ring of the focus goes inside. */
-body.section-drivetrains .action-chips .chip:focus-visible {
-  outline-offset: -2px;
-}
-
-/* The layouts' chips open over the lanes, not above them: the race keeps its height while one is chosen. */
-@media (min-width: 861px) {
-  body.section-drivetrains .engine-name:has(.action-chips:not([hidden])) {
-    z-index: var(--z-tools);
-  }
-
+/* On a low screen, and where both side panels leave the lanes a narrow place under rows that wrap, the chips take none
+ * of their height: one line beside the button before them, the rest behind 'N more ▾' (src/shell/chip-fold.ts). */
+@media (min-width: 861px) and (max-height: 800px), (min-width: 1200px) and (max-width: 1439px) {
   body.section-drivetrains .page-actions {
-    position: relative;
+    flex-wrap: nowrap;
+    align-items: center;
+    max-width: 100%;
   }
 
-  body.section-drivetrains .action-chips:not([hidden]) {
-    position: absolute;
-    top: calc(100% + var(--s-1));
-    left: 0;
-    width: max-content;
-    max-width: min(620px, calc(100vw - var(--panel-w, 0px) - var(--left-w, 0px) - var(--s-6)));
-    padding: var(--s-2);
-    background: var(--petrol-deep);
-    border: 1px solid var(--rule);
-    border-radius: var(--r-2);
+  body.section-drivetrains .page-actions > .btn {
+    flex: none;
+  }
+
+  body.section-drivetrains .action-chips {
+    --fold-rows: 1;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Opened, they take the whole width under the button: beside it the list would run down into the dash. */
+  body.section-drivetrains .page-actions:has(.chip-more[aria-expanded='true']) {
+    flex-wrap: wrap;
+  }
+
+  body.section-drivetrains .action-chips:has(.chip-more[aria-expanded='true']) {
+    flex-basis: 100%;
   }
 }
 
