@@ -33,6 +33,9 @@ export const BRAKES_EN: Record<string, string> = {
   'За проводом': 'By wire',
   'інші гальма': 'other brakes',
   'Про гальма': 'About the brakes',
+  'Сконструюй свої гальма': 'Design your own brakes',
+  'Обери диски, поршні й головний циліндр справжньому авто, а тоді зупини його й порівняй із заводськими.':
+    'Choose the discs, the pistons and the master cylinder of a real car, then stop it and compare it with the brakes it left the factory with.',
   'Чим гальмо притискає колодки, кожне на справжньому авто. Числа — розрахунок моделі, а не дані виробників.': 'What presses the pads, each kind on a real car. The numbers are worked out by the model, not makers’ data.',
   'Ідеальний розподіл гальмівної сили між осями залежить від того, як сильно авто гальмує. Сталий розподіл збігається з ним лише в одній точці.':
     'The ideal split of the brake force between the axles depends on how hard the car is braking. A fixed split matches it at one point only.',

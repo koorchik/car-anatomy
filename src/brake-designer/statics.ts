@@ -115,23 +115,35 @@ export class ColdStatics {
     return Pa(Math.max(ahead(RL), ahead(RR)));
   }
 
+  /** The most the tyres of a wheel hold at a deceleration, N. */
+  private mostN(w: number, z: number, mu: number): number {
+    const { front, rear } = axleLoads(this.car, z);
+    return (mu * (w < RL ? front : rear)) / 2;
+  }
+
+  /** What the strongest leg gets out of the brakes on tyres of `mu`, g, with every wheel held at its own limit: under `mu` an axle's brakes are short of its tyres. */
+  heldG(mu: number, faults?: Readonly<HydraulicFaults>): number {
+    this.press(PEDAL_MAX, faults);
+    const gives = (z: number): number => this.forceN.reduce((sum, f, w) => sum + Math.min(f, this.mostN(w, z, mu)), 0) / this.weight;
+    return least(mu, (z) => gives(z) <= z) ?? mu;
+  }
+
+  /** The axle whose brakes use the least of its tyres under the strongest leg at a deceleration, g. */
+  weakAxle(mu: number, z: number): 0 | 1 {
+    this.press(PEDAL_MAX);
+    const use = (w: number): number => this.forceN[w]! / Math.max(1, this.mostN(w, z, mu));
+    return use(0) <= use(RL) ? 0 : 1;
+  }
+
   /**
    * The hardest a leg slows the car, g, on tyres that hold `mu` of their load, with something wrong. An anti-lock holds
    * every wheel at its own limit; without one the driver stops short of the pedal at which the first wheel locks.
    */
   bestG(mu: number, faults?: Readonly<HydraulicFaults>): number {
-    const most = (w: number, z: number): number => {
-      const { front, rear } = axleLoads(this.car, z);
-      return (mu * (w < RL ? front : rear)) / 2;
-    };
-    if (this.spec.abs) {
-      this.press(PEDAL_MAX, faults);
-      const gives = (z: number): number => this.forceN.reduce((sum, f, w) => sum + Math.min(f, most(w, z)), 0) / this.weight;
-      return least(mu, (z) => gives(z) <= z) ?? mu;
-    }
+    if (this.spec.abs) return this.heldG(mu, faults);
     const locks = (foot: number): boolean => {
       const z = this.press(N(foot), faults);
-      return this.forceN.some((f, w) => f > most(w, z));
+      return this.forceN.some((f, w) => f > this.mostN(w, z, mu));
     };
     return this.press(N(least(PEDAL_MAX, locks) ?? PEDAL_MAX), faults);
   }

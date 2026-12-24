@@ -10,6 +10,7 @@ import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
 import type { BrakeSceneId } from '../../data/brakes.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import type { DemoEntry, DemoStep, SectionContext, TimeMode } from '../../shell/section.ts';
 import { demosOfPage, type BrakeDemo } from './demos.ts';
 import type { BrakeScene } from './scene.ts';
@@ -109,7 +110,7 @@ export class DemoPlayer {
     body.play(act);
     if (pedal) this.trace = new steps.PedalTrace(extra);
     // The card takes the room of the panel: the model stands between them otherwise, small.
-    if (panels.isOpen('right') && window.innerWidth > PHONE) panels.setOpen('right', false);
+    if (panels.isOpen('right') && !phoneLayout()) panels.setOpen('right', false);
     panels.relayout();
   }
 
@@ -134,7 +135,7 @@ export class DemoPlayer {
   }
 
   private openRight({ right }: Kept): void {
-    if (right && window.innerWidth > PHONE) this.page.ctx.panels.setOpen('right', true);
+    if (right && !phoneLayout()) this.page.ctx.panels.setOpen('right', true);
   }
 
   /**
@@ -162,4 +163,3 @@ export class DemoPlayer {
   }
 }
 
-const PHONE = 860;

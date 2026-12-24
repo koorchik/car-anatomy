@@ -3,6 +3,7 @@
 // places on `from === null` alone came from the menu without its body class, its panels and its keys, with the 3D
 // stage's hints over the race. The DOM here is a stand-in that answers everything; the pictures are not drawn.
 
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseRoute } from '../src/shell/routes.ts';
 import type { SectionContext } from '../src/shell/section.ts';
@@ -66,7 +67,7 @@ describe('coming to the comparison', () => {
   const engines = parseRoute('#/engines/v8-cross');
   let section: InstanceType<typeof DrivetrainsSection>;
 
-  const there = (): boolean => body.className === 'section-drivetrains' && shell.keys.includes('drivetrains') && shell.title === 'Хто рушить першим';
+  const there = (): boolean => body.className === 'section-drivetrains' && shell.keys.includes('drivetrains') && shell.title === 'Передній, задній чи повний: хто рушить першим';
 
   beforeEach(() => {
     Object.assign(shell, { keys: [], frames: 0, suspended: 0, title: '' });
@@ -114,5 +115,15 @@ describe('coming to the comparison', () => {
     section.enter(parseRoute('#/drivetrains?c=bmw-m3-e30'), here);
     expect(shell.frames).toBe(1);
     expect(there()).toBe(true);
+  });
+});
+
+describe("the dash's height on the body", () => {
+  // A page that wrote it itself gave its own height back on leaving, and the car's overview after it stood over an empty
+  // band. The shell alone writes it, from what the page's layout() says (src/shell/app.ts).
+  it('is written by no page', () => {
+    const files = readdirSync('src/ui', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts'));
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter((f) => /setProperty\('--dash-h'/.test(readFileSync(`src/ui/${f}`, 'utf8')))).toEqual([]);
   });
 });

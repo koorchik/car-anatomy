@@ -19,6 +19,7 @@ import { driveCarById } from '../../data/drive-cars.ts';
 import { engineById } from '../../data/engines.ts';
 import { catalogueTorqueMap } from '../../designer/torque-map.ts';
 import { vehicleLoadSpec } from '../../drivetrain/car-load.ts';
+import type { Shoe } from '../../tyres/shoes.ts';
 import { carDriveOf, type CarDrive, type CarDriveRecords } from '../../drivetrain/car-model.ts';
 import { mapWithRipple } from '../../drivetrain/dmf-lab.ts';
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
@@ -93,6 +94,7 @@ export function pageCarRecords(carId: string, gearbox: GearboxRecord, desc: Tabl
 export class CarMode {
   private readonly root: PageLookup;
   private readonly drive: () => Drive;
+  private readonly shod: (tyre: Shoe) => void;
   readonly inset: WheelRoad;
   private cd: CarDrive | null = null;
   /** The records the car on the crank was built from, its map with the firing torque's table (dmf-lab.ts). */
@@ -134,7 +136,9 @@ export class CarMode {
    */
   private demo: { step: CarDemoStep; done: boolean; held: boolean; controls: DemoControls; view: DemoView; clock: number } | null = null;
 
-  constructor(root: PageLookup, drive: () => Drive, runs: RunStore, engineHref: () => string) {
+  /** `shod` hears which tyres the car goes on, whoever chose them: the page keeps them in its address. */
+  constructor(root: PageLookup, drive: () => Drive, runs: RunStore, engineHref: () => string, shod: (tyre: Shoe) => void) {
+    this.shod = shod;
     this.root = root;
     this.drive = drive;
     this.inset = new WheelRoad(root);
@@ -274,7 +278,8 @@ export class CarMode {
     const amt = !!this.cd.gearbox.amt && s.amt;
     drive.loadCommand({ kind: 'vehicle', action: 'amt', on: amt });
     this.el('gbx-clutch').hidden = amt;
-    drive.loadCommand({ kind: 'vehicle', action: 'road', gradeRad: gradeRad(s.gradePct), surfaceMu: this.panel.surfaceMu() });
+    drive.loadCommand({ kind: 'vehicle', action: 'road', gradeRad: gradeRad(s.gradePct), surfaceMu: this.panel.surfaceMu(this.cd.car.tyre.id) });
+    this.shod(s.tyre);
     drive.loadCommand({ kind: 'vehicle', action: 'teeth', spur: s.spur });
     this.listenBefore ??= drive.listenPosition;
     drive.setListen(s.listen);

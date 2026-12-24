@@ -204,7 +204,7 @@ body.section-drive-pair {
 }
 
 /* A laptop: the tool row on one line leaves the cars their height. */
-@media (min-width: 861px) and (max-width: 1599px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1599px) {
   body.section-drive-pair .view-tools {
     gap: var(--s-2) var(--s-3);
   }
@@ -224,7 +224,7 @@ body.section-drive-pair {
 }
 
 /* More columns than such a window is wide: the dash scrolls sideways, as on a phone. */
-@media (min-width: 861px) and (max-width: 1439px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1439px) {
   body.section-drive-pair .dash:has(> .dlx-modes:not([hidden])) {
     overflow-x: auto;
     scrollbar-width: thin;
@@ -235,7 +235,7 @@ body.section-drive-pair {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The caption is a card over the tools here: the dash scrolls sideways. */
   .dlx-caption {
     display: none;

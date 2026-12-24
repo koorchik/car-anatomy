@@ -179,7 +179,7 @@
   white-space: normal;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .gba-gears {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 3px;
@@ -310,7 +310,7 @@
   background: #e0b62e;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .gba-lab-chart svg {
     max-height: 96px;
   }
@@ -353,7 +353,7 @@ body.gba-car #gba-note {
   display: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The lever stands beside the pedals within the screen (widgets.css). */
   body.gba-car .dash > .gbx-pedal {
     flex: 0 0 min(29vw, 150px);

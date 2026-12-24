@@ -203,10 +203,11 @@ export class HomePage {
 
   /** Shows the page, where the visitor left it, or hides it. */
   show(on: boolean): void {
+    // Shown, or shown again: a link was followed, and Back came before its page did.
+    this.root.classList.remove('leaving');
     if (on === !this.root.hidden) return;
     if (!on) this.scroll = this.root.scrollTop;
     this.root.hidden = !on;
-    this.root.classList.remove('leaving');
     if (!on) return;
     document.documentElement.lang = locale;
     document.title = t('Анатомія авто');

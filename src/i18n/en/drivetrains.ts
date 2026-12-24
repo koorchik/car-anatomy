@@ -52,6 +52,11 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   // The race and its legend (race-view.ts, markup.ts)
   'Ціле авто': 'Whole car',
   'Хто рушить першим': 'Who pulls away first',
+  'Передній, задній чи повний: хто рушить першим': 'Front, rear or all-wheel drive: who pulls away first',
+  'Відкрити тип': 'Open the type',
+  'Сконструюй свій привід': 'Design your own drivetrain',
+  'Обери ведучі осі, муфти й самоблоки справжньому авто, а тоді подивись, як воно рушає на сухому, на снігу й на льоду.':
+    'Pick the driven axles, clutches and limited-slip differentials of a real car, then watch it pull away on a dry road, on snow and on ice.',
   'Старт': 'Start',
   'Пауза': 'Pause',
   'Старт або пауза': 'Start or pause',
@@ -221,4 +226,31 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   // Why a scene is inactive on one of its cars (src/data/drive-layouts.ts)
   'Ця сцена про шестерні 41:59 і муфту DCCD, а їх має лише WRX STI. Свій самоблок Q5 показує в «Потоці потужності».':
     'This scene is about the 41:59 gears and the DCCD clutch, which only the WRX STI has. The Q5 shows its own limited-slip center in “Power flow”.',
+  'Слизький старт': 'Slippery start',
+  'Газ у повороті': 'Gas in a turn',
+  'Повної моделі одного з цих авто ще немає, тож заїзду для пари не порахувати': 'One of these cars has no full model yet, so the pair cannot be run',
+
+  // The choice of tyres and what it does beside the drive (section.ts, four-or-winter-text.ts)
+  'Шини': 'Tires',
+  'Порівняти шини': 'Compare tires',
+  'шини: {name}': 'tires: {name}',
+  '{drive}: {tyres}': '{drive}: {tyres}',
+  'Привід чи шини': 'Drive or tires',
+  'Рушає': 'Pulls away',
+  'У повороті': 'In a bend',
+  'На снігу': 'On snow',
+  'На льоду': 'On ice',
+  'Показати цей заїзд': 'Show this run',
+  'На снігу два ведучі колеса на зимових шинах рушають краще за чотири на літніх: {a} g проти {b}.':
+    'On snow, two driven wheels on winter tires pull away better than four on touring tires: {a} g against {b}.',
+  'На льоду два ведучі колеса на зимових шинах рушають краще за чотири на літніх: {a} g проти {b}.':
+    'On ice, two driven wheels on winter tires pull away better than four on touring tires: {a} g against {b}.',
+  'На снігу чотири ведучі колеса на літніх шинах ще рушають краще за два на зимових: {b} g проти {a}.':
+    'On snow, four driven wheels on touring tires still pull away better than two on winter tires: {b} g against {a}.',
+  'На льоду чотири ведучі колеса на літніх шинах ще рушають краще за два на зимових: {b} g проти {a}.':
+    'On ice, four driven wheels on touring tires still pull away better than two on winter tires: {b} g against {a}.',
+  'У повороті авто на зимових тримає в {k} раза більше, на гальмах теж: кермо й гальма не питають, скільки коліс ведучі.':
+    'In a bend the car on winter tires holds {k} times as much, and under braking too: the steering and the brakes do not ask how many wheels are driven.',
+  'Це те саме авто як із заводу; тертя типів шин оцінено за тестами.': 'This is the same car as made; the friction of the tire types is estimated from tests.',
+  'Гальмівний шлях на них': 'Stopping distance on them',
 };

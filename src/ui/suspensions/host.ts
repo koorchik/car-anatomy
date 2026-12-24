@@ -97,13 +97,16 @@ export class SuspensionsHost implements Section {
     this.wanted = id;
     if (id === 'designer' && !this.designer) {
       // The page shown stays until the designer's code is here.
-      void this.loadDesigner().then(
+      const code = this.loadDesigner();
+      this.ctx.loading.page(code);
+      code.then(
         (module) => {
           this.designer ??= new module.SuspensionDesignerPage();
           const current = this.ctx.router.current;
           if (this.onScreen && this.wanted === 'designer' && current.section === 'suspensions' && current.page === 'designer') this.enter(current, from);
         },
-        (error: unknown) => console.error(error),
+        // The shell has said so, and asks for it again (ctx.loading).
+        () => undefined,
       );
       return;
     }

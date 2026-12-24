@@ -242,7 +242,7 @@ export class SynchroLab {
     this.playing = true;
     this.time = step.from(this.run);
     this.held = 0;
-    this.host.time.set('slowdown', step.factor);
+    this.host.time.open('slowdown', step.factor);
     this.host.told(this.at, step);
     this.el<HTMLDetailsElement>('gbx-lab-settings').open = step.free === true;
     this.startSound();

@@ -14,7 +14,8 @@
 // the lift again, in gear, and its engine turns the wheels at the speed of «Readable» time at idle; there another car
 // may stand in its place (whole-car.ts), and every other step has the route's own back.
 
-import { CarAssembly, carFrame, carInputs, type CarFrame } from '../../scene/car/assembly.ts';
+import type * as THREE from 'three';
+import { CAR_BANDS, CarAssembly, carFrame, carInputs, type CarFrame } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import { ClutchDisc } from '../../scene/car/clutch-disc.ts';
@@ -33,11 +34,12 @@ import { partCards, systemCards } from '../car/cards.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import type { LiftDrive, TurnedAngles } from '../car/lift-drive.ts';
 import { discRpm, drives, gasPush, isLive, Pace, type HowLive, type LiveReading, type PushShape } from './live.ts';
-import { stepBox, showStep } from './places.ts';
+import { FIRE_ROOM, stepBox, showStep } from './places.ts';
+import type { HowFire } from './fire.ts';
 import type { HowRoad } from './road.ts';
 import { isRoadStep, type RoadChoice } from './road-steps.ts';
-import { HOW_CAR, HOW_STEPS, type HowStep } from './steps.ts';
-import { buildGuest, disposeGuest, GearedCar, ghostLift, type Guest } from './whole-car.ts';
+import { HOW_CAR, HOW_STEPS, type HowStep, type HowStepId } from './steps.ts';
+import { buildGuest, disposeGuest, GearedCar, ghostLift, nextFrame, type Guest } from './whole-car.ts';
 
 /** From the front left and a little above, as in the overview: the last step's direction. */
 const HOME = HOW_STEPS[HOW_STEPS.length - 1]!.from;
@@ -57,6 +59,27 @@ const raised = (step: HowStep): boolean => isLive(step.id) || !step.system;
 
 /** The Drive's side of the lift with the engine's torque map, which needs its own dictionary: fetched after the car. */
 const loadDrive = () => withDictionaries(['presets'], () => import('../car/lift-drive.ts'));
+
+/** The computed fire of the first two steps: the cylinder's page has its words, and the air of the engine is the designer's. */
+const loadFire = () => withDictionaries(['engines', 'presets', 'cylinder'], () => import('./fire.ts'));
+
+/** The first two steps look into one cylinder. */
+const looksInside = (id: HowStepId): boolean => id === 'fuel' || id === 'piston';
+
+/**
+ * Makes the shaders of something on the stage that is not seen yet. A driver may leave the last of the work to a shader's
+ * first use, so each is used once here, one a frame, or all of them would hold the frame that first draws them.
+ */
+async function readyShaders({ renderer, camera, scene }: SectionContext['stage'], part: THREE.Object3D): Promise<void> {
+  const known = new Set(renderer.info.programs);
+  const compiled = renderer.compileAsync(part, camera, scene);
+  const made = renderer.info.programs!.filter((p) => !known.has(p));
+  await compiled;
+  for (const program of made) {
+    await nextFrame();
+    program.getUniforms();
+  }
+}
 
 export class HowScene {
   readonly model: CarAssembly;
@@ -86,6 +109,14 @@ export class HowScene {
   /** The car on the crank, from the third step on, and its code on the way. */
   private lifted: LiftDrive | null = null;
   private loading: Promise<void> | null = null;
+  /** The computed fire in the front cylinder; null until its code has come (fire.ts), and until its first cycle has the engine's own gas shows. */
+  fire: HowFire | null = null;
+  private fireLoading: Promise<void> | null = null;
+  /** The cycles still to be worked out, and what takes that work off the page's idle time. */
+  private fireWork: Generator<void, void, void> | null = null;
+  private dropFireWork: (() => void) | null = null;
+  /** The intake is glass now: it stands before the cylinder the first two steps look into. */
+  private opened = false;
   private height: number = LIFT.heightM;
   private readonly pace = new Pace(SLOW_SHARE);
   private readonly reading: { -readonly [K in keyof LiveReading]: LiveReading[K] } = { state: 'off', gear: 'N', wheels: new Float64Array(4) };
@@ -93,6 +124,8 @@ export class HowScene {
   /** What the step's card speaks of, lit. */
   private light: ReturnType<typeof showStep> = null;
   private phone = false;
+  /** The stage is narrower than it is high, and the whole car is framed from farther away. */
+  private narrow = false;
   private onStage = false;
   /** Share of the readable speed the engine turns at now, where no step's control turns it. */
   private spin = 0;
@@ -248,6 +281,7 @@ export class HowScene {
     if (!this.onStage) return;
     this.onStage = false;
     this.opening = null;
+    this.restFire();
     // A car on its way comes no more.
     this.asked++;
     this.standOnRoad();
@@ -255,6 +289,37 @@ export class HowScene {
     this.rigShown.group.removeFromParent();
     this.shown.group.position.y = 0;
     this.ctx.stage.release(this.shown);
+  }
+
+  // The computed fire.
+
+  /** Fetches the fire on the steps that show it, after the car is on the screen, and has its cycles worked out while they are shown. */
+  private async lightFire(): Promise<void> {
+    if (!this.step || !looksInside(this.step.id)) return this.restFire();
+    this.fireLoading ??= loadFire()
+      .then(({ HowFire }) => {
+        const { engine, engineModel } = this.model;
+        this.fire = new HowFire(engine, engineModel, this.front, CAR_BANDS.engine, matchMedia('(prefers-reduced-motion: reduce)').matches);
+        this.fireWork = this.fire.cycles.work();
+        void this.fire.compile((part) => readyShaders(this.ctx.stage, part));
+      })
+      .catch((error: unknown) => {
+        console.error(error);
+        this.fireLoading = null;
+      });
+    await this.fireLoading;
+    if (!this.fireWork || this.dropFireWork || !this.onStage || !this.step || !looksInside(this.step.id)) return;
+    this.dropFireWork = this.ctx.idle.add(() => {
+      const done = this.fireWork!.next().done === true;
+      if (done) this.fireWork = this.dropFireWork = null;
+      return done;
+    });
+  }
+
+  /** Off the two steps the work on the cycles waits. */
+  private restFire(): void {
+    this.dropFireWork?.();
+    this.dropFireWork = null;
   }
 
   // The drivetrain on the crank.
@@ -325,7 +390,7 @@ export class HowScene {
   }
 
   private get wholeFit(): number {
-    return this.phone ? FIT.wholePhone : FIT.whole;
+    return this.narrow ? FIT.wholePhone : FIT.whole;
   }
 
   /** Brings a step's part into the picture: `durationS` 0 at once, left out as the stage moves. */
@@ -349,6 +414,7 @@ export class HowScene {
     }
     this.lightUp(step);
     void this.driveFor(step);
+    void this.lightFire();
     this.nameParts(step.system);
     // Only the last step, the whole car, turns slowly on show.
     stage.setOrbit(!step.system);
@@ -379,7 +445,8 @@ export class HowScene {
     if (this.step) this.lightUp(this.step);
   }
 
-  layout(phone: boolean): void {
+  layout(phone: boolean, narrow: boolean): void {
+    this.narrow = narrow;
     if (phone === this.phone) return;
     this.phone = phone;
     if (this.step && this.onStage) this.lightUp(this.step);
@@ -388,10 +455,20 @@ export class HowScene {
   /** The step's system in focus and its part lit, in place of the last step's. */
   private lightUp(step: HowStep): void {
     this.light?.dispose();
-    this.arrow.show(step.id === 'fuel' || step.id === 'piston');
+    const inside = looksInside(step.id);
+    if (inside !== this.opened) {
+      this.opened = inside;
+      this.model.engineModel.setSystemsLook({ intakeGlass: inside, ownSparks: true });
+      // The car's own rules over the engine's look: which bodies cast a shadow.
+      this.model.setView(this.ctx.view.mode);
+    }
+    // A step on the road poses the car itself, so the engine takes its cylinder back here.
+    if (!inside) this.fire?.show(false);
+    // A closed body shows neither the gas nor the piston: an arrow over it would point at nothing.
+    this.arrow.show(inside && this.ctx.view.mode !== 'solid');
     this.clutch.group.visible = step.id === 'clutch';
     // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
-    this.light = showStep(this.shown, step, this.phone, raised(step) ? this.rigShown.meshCount : 0);
+    this.light = showStep(this.shown, step, this.phone, (raised(step) ? this.rigShown.meshCount : 0) + (inside ? FIRE_ROOM : 0));
     this.standOnRoad();
   }
 
@@ -449,7 +526,7 @@ export class HowScene {
     const { live, lifted, ctx } = this;
     const { driver, crank, drop } = live;
     const e = this.frameState.engine;
-    const slow = step.id === 'fuel' || step.id === 'piston';
+    const slow = looksInside(step.id);
     const snap = ctx.audio.snapshot;
     const v = snap?.vehicle;
     if (lifted && snap && v) {
@@ -520,11 +597,15 @@ export class HowScene {
     e.theta = turned.theta;
     e.dt = dt;
     if (running !== undefined) e.running = running;
+    // Before the engine, which takes the light of this cylinder from it.
+    const inside = !!this.step && looksInside(this.step.id);
+    this.fire?.show(inside && this.ctx.view.mode !== 'solid');
+    const push = (inside ? this.fire?.update(this.phase, live.drop) : null) ?? (e.running ? gasPush(this.shape, this.phase, live.drop) : 0);
     if (still) {
       model.engineModel.update(e);
       model.gearboxModel.update(this.frameState.gearbox);
     } else model.update(this.frameState);
-    this.arrow.update(turned.theta, e.running ? gasPush(this.shape, this.phase, live.drop) : 0);
+    this.arrow.update(turned.theta, push);
     if (this.clutch.group.visible) {
       const v = this.ctx.audio.snapshot?.vehicle;
       this.clutch.update(turned.theta * RAD_PER_DEG, turned.angles[this.input]!, live.driver.clutch, v ? Math.abs(v.clutchSlip) * v.clutch : 0);

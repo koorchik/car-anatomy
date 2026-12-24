@@ -17,7 +17,7 @@ import type { Engine } from '../../engine/kinematics.ts';
 import type { CrankDegrees, CrankRpm, Degrees, Joules, KgPerS, Kilograms, Metres, Pascals } from '../../shared/units.ts';
 import { clampDiesel, DIESEL_AIR, startOf, type DieselSetup } from './diesel-setup.ts';
 import type { PageCycle, PageRun } from './kind.ts';
-import { fillAt } from './run.ts';
+import { atRevs } from './run.ts';
 import { pageRpm } from './setup.ts';
 
 export type DieselCycle = PageCycle<DieselSetup>;
@@ -106,7 +106,7 @@ export class DieselRun implements PageRun<DieselSetup> {
   }
 
   private air(rpm: CrankRpm): Kilograms {
-    return airPerCylinder(this.engine, fillAt(this.points!, rpm));
+    return airPerCylinder(this.engine, atRevs(this.points!, rpm, 'fillRatio'));
   }
 
   private injection(setup: DieselSetup, fuel: Kilograms, pilot: boolean): Injection {
@@ -135,7 +135,7 @@ export class DieselRun implements PageRun<DieselSetup> {
     }
     let pressure = this.pressures.get(setup.rpm);
     if (pressure === undefined) {
-      const fill = fillAt(this.points, setup.rpm);
+      const fill = atRevs(this.points, setup.rpm, 'fillRatio');
       const open = this.operating({ ...this.factory, rpm: setup.rpm }, (1.05e5 * Math.max(0.5, fill)) as Pascals);
       pressure = (yield* chargeSearch(this.own, open, this.air(setup.rpm))).intakePressure;
       this.pressures.set(setup.rpm, pressure);

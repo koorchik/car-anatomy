@@ -4,7 +4,7 @@
 import { changedBrakes, type BrakeChange } from '../brakes/change.ts';
 import { alongBrakes } from '../brakes/grip.ts';
 import { descentRun, type DescentProtocol } from '../brakes/runs/descent.ts';
-import type { HeatRun, HeatRunOptions } from '../brakes/runs/heat-run.ts';
+import { reaches, type HeatRun, type HeatRunOptions } from '../brakes/runs/heat-run.ts';
 import { lapsRun, type LapsProtocol } from '../brakes/runs/laps.ts';
 import { overrunOf, type Overrun } from '../brakes/runs/overrun.ts';
 import { withLoad, type HeatCar } from '../brakes/runs/quasi.ts';
@@ -136,11 +136,22 @@ export function heatLapOf(id: string, tyre?: TyreId): LapTrace {
   return lapFor(design, engineFacts(car.engine) ?? design.factory?.published ?? null, vehicleSpec(car), tyre ?? car.tyre.id);
 }
 
+const TEN_KMH = 10 / 3.6;
+
 /** The whole tens of km/h that a car reaches with ease. @source brakes/stops-start */
 export const easyTop = (id: string): Ms => Ms((Math.floor((carBodyById(id)!.published.vmaxKmh * 0.95) / 10) * 10) / 3.6);
 
-/** From where a car stops when nobody says: 100 km/h, or the most that it reaches with ease. @source brakes/stops-start */
-export const stopsFrom = (id: string): Ms => Ms(Math.min(TEN_STOPS_RUN.from, easyTop(id)));
+/**
+ * From where a car stops when nobody says: 100 km/h, or the most that it reaches with ease. For a row of stops `again`
+ * is the car on its road.
+ * @source brakes/stops-start
+ */
+export function stopsFrom(id: string, again: HeatCar | null = null): Ms {
+  let from = Ms(Math.min(TEN_STOPS_RUN.from, easyTop(id)));
+  // Between two stops it must come to that speed once more, and on ice not every car does.
+  while (again && from > 1.5 * TEN_KMH && !reaches(again, from)) from = Ms(Math.round(from / TEN_KMH - 1) * TEN_KMH);
+  return from;
+}
 
 /** The run of a request, to be advanced. The same request gives the same bits. */
 export function heatRunOf(request: HeatRequest): HeatRun {
@@ -149,5 +160,5 @@ export function heatRunOf(request: HeatRequest): HeatRun {
   const loaded = (car: HeatCar): HeatCar => (rearLoadKg > 0 ? withLoad(car, Kg(rearLoadKg)) : car);
   if (run.kind === 'laps') return lapsRun(loaded(lapCarOf(id, tyre)), spec, heatLapOf(id, tyre), run, heat);
   const car = loaded(heatCarOf(id, tyre, surface));
-  return run.kind === 'stops' ? stopsRun(car, spec, { from: stopsFrom(id), ...run }, heat) : descentRun(car, spec, run, heat);
+  return run.kind === 'stops' ? stopsRun(car, spec, { from: stopsFrom(id, run.stops === 1 ? null : car), ...run }, heat) : descentRun(car, spec, run, heat);
 }

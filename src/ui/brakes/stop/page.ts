@@ -9,6 +9,7 @@
 import type { StopRecord } from '../../../brakes/runs/stop-record.ts';
 import { t } from '../../../i18n/t.ts';
 import { leftLabel } from '../../../shell/panels.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { PanelSizes, Route, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../../shell/section.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../../vehicle/surface.ts';
@@ -36,7 +37,6 @@ import './stop.css';
 /** The section's own class with its tool row and controls, and this page's over it. */
 const BODY_CLASSES = 'section-brakes brakes-stop';
 const PANEL_CLOSED = 'panel-closed';
-const PHONE = 860;
 /** The least window for both side panels beside the lanes, px, as on the drivetrains' race. */
 const BOTH_PANELS = 1200;
 /** The page asks for new runs, and writes its address, this long after the last change: a slider moves through many. */
@@ -348,7 +348,7 @@ export class StopPage {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -476,7 +476,7 @@ export class StopPage {
     this.present = true;
     const { slots, audio, keys, panels, time } = this.ctx;
     audio.suspend();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     const results = slots.results.parent;
     const { body } = document;
     this.borrowed = [

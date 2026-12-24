@@ -122,7 +122,7 @@ p.brk-p-line.bad,
   color: var(--bad);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The values alone stay beside the parts: what multiplied them is in the panel and the dash. */
   .brk-p-label {
     padding: 1px 5px;

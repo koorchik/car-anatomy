@@ -34,7 +34,7 @@ export class GearboxPages implements Section {
   /** Pages whose chunk has come while another address was shown: mounted when their address is. */
   private readonly unmounted = new Map<string, GearboxPage>();
   /** Pages whose chunk is on its way, and the address that asked last. */
-  private readonly loading = new Set<string>();
+  private readonly loading = new Map<string, Promise<GearboxPage>>();
   private wanted: { route: Route; from: Route | null } | null = null;
   private current: { key: string; page: GearboxPage } | null = null;
   /** The section is not shown: its page has left already. */
@@ -82,9 +82,14 @@ export class GearboxPages implements Section {
         this.away = false;
         // No page's keys meanwhile; the shell's (T, ← →) still work.
         this.ctx.keys.use([]);
-        if (!this.loading.has(key)) {
-          this.loading.add(key);
-          ownPage('gearboxes', key)!.load().then(
+        let code = this.loading.get(key);
+        const asked = code !== undefined;
+        code ??= ownPage('gearboxes', key)!.load();
+        this.loading.set(key, code);
+        // Every address that waits for the page says so, not only the first: the visitor may have been elsewhere since.
+        this.ctx.loading.page(code);
+        if (!asked)
+          code.then(
             (loaded) => {
               this.loading.delete(key);
               const wanted = this.wanted;
@@ -93,13 +98,9 @@ export class GearboxPages implements Section {
               this.unmounted.set(key, loaded);
               if (wanted && !this.away && this.keyOf(wanted.route) === key) this.enter(wanted.route, wanted.from);
             },
-            (error: unknown) => {
-              // A failed download may work on the next visit to the address.
-              this.loading.delete(key);
-              console.error(error);
-            },
+            // The shell has said so; the next visit to the address, or its button, asks for the page again.
+            () => void this.loading.delete(key),
           );
-        }
         return;
       }
       if (!page) {
@@ -113,7 +114,12 @@ export class GearboxPages implements Section {
     const switched = fromForPage === null && from !== null;
     this.away = false;
     this.show(key);
+    // Another page of the section starts at the visitor's own speed, as another section does: not at the one the page
+    // before slowed down to by itself. Before it enters, so that it can open at a speed of its own.
+    if (switched) this.ctx.time.restore();
     this.current!.page.enter(route, fromForPage);
+    // A page that mounted now laid itself out while it was not the section's page yet, over the usual dash.
+    if (fromForPage === null) this.ctx.panels.relayout();
     // Another page of the section offers its own time modes.
     if (switched) this.ctx.time.refresh();
   }

@@ -12,6 +12,7 @@ import { BRAKE_PARTS } from '../../scene/brakes/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
@@ -28,7 +29,6 @@ import { showSuspensionLink } from './suspension-link.ts';
 import { esc } from './words.ts';
 import './brakes.css';
 
-const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
 const LEFT_PX = 320;
@@ -149,7 +149,7 @@ export class BrakePages implements SceneHost, DemoStage {
 
   private get viewport(): Viewport {
     const { innerWidth: width, innerHeight: height } = window;
-    return { width, height, small: width <= PHONE };
+    return { width, height, small: phoneLayout(width, height) };
   }
 
   private coverOf(viewport: Viewport): PanelSizes['cover'] {
@@ -260,10 +260,16 @@ export class BrakePages implements SceneHost, DemoStage {
   private setPage(id: BrakePageId): void {
     this.page = brakePage(id) ?? BRAKE_PAGES[0]!;
     this.car = carBodyById(this.page.car)!;
+    this.el('brk-about').textContent = '';
+    this.loadArticle(id);
+  }
+
+  private loadArticle(id: BrakePageId): void {
     const about = this.el('brk-about');
-    about.textContent = '';
     const { page, car } = this;
-    ARTICLES[id]().then(
+    const code = ARTICLES[id]();
+    this.ctx.loading.part(code, () => this.loadArticle(id));
+    code.then(
       (article) => {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;
@@ -271,7 +277,8 @@ export class BrakePages implements SceneHost, DemoStage {
         fillSiteFigures(about, car);
         about.scrollTop = 0;
       },
-      (error: unknown) => console.error(error),
+      // The shell has said so, and asks for it again (ctx.loading).
+      () => undefined,
     );
   }
 
@@ -337,7 +344,7 @@ export class BrakePages implements SceneHost, DemoStage {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -355,7 +362,7 @@ export class BrakePages implements SceneHost, DemoStage {
     const { slots, audio, keys, panels, stage, tools } = this.ctx;
     // No engine turns here, and the section has no sound of its own yet.
     audio.suspend();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     this.phone = small;
     const results = slots.results.parent;
     const { body } = document;

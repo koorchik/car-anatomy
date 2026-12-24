@@ -72,7 +72,7 @@ const BORE_OF_RING = 1.15;
 /** The narrowest channel between the cheeks, mm, the thinnest cheek, and the fewest vanes that hold a disc together. */
 const CHANNEL_MIN_MM = 4;
 const CHEEK_MIN_MM = 3;
-const VANES_MIN = 12;
+export const VANES_MIN = 12;
 /** Room for the parking shoes: between their drum and the ring, mm, and the smallest drum the core takes. */
 const HAT_WALL_MM = 5;
 const SHOES_MIN_MM = 60;

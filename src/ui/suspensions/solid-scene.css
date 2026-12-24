@@ -55,7 +55,7 @@ dl.susp-solid-numbers-phone,
   display: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .susp-solid-tool .tool-label {
     display: inline;
   }

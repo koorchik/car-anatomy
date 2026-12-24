@@ -1,0 +1,91 @@
+/* The dyno on a phone with no height for the usual 360 px of its dash (a small phone, or any phone held sideways): the
+ * same dash in tabs. «Двигун» holds the start, the tachometer and the gas, which stand over the others' tabs on a taller
+ * phone; the stage keeps the rest. dyno-panel.ts asks the same query (SHORT_PHONE_QUERY of phone.ts). Only tokens here. */
+
+.dyno-tab-engine {
+  display: none;
+}
+
+@media (max-width: 860px) and (max-height: 760px), (max-height: 500px) {
+  .dyno-mode .dash:has(> .dyno-col) {
+    grid-template-rows: 40px minmax(0, 1fr);
+  }
+
+  .dyno-mode .dash:has(> .dyno-col) > :not(.dyno-col) {
+    grid-row: 2;
+  }
+
+  /* Over the usual rules of the phone's dash, which show and hide its columns themselves. */
+  .dyno-mode .dash:has(> .dyno-col:not(.tab-engine)) > :not(.dyno-col) {
+    display: none !important;
+  }
+
+  .dyno-mode .dash > .dyno-col {
+    grid-row: 1 / -1;
+    min-height: 0;
+    padding: 0 var(--s-2) var(--s-1);
+    border-top: 0;
+  }
+
+  .dyno-mode .dash > .dyno-col.tab-engine {
+    grid-row: 1;
+    padding-bottom: 0;
+  }
+
+  .dyno-col .dyno-tab-engine {
+    display: block;
+  }
+
+  .dyno-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .dyno-tabs button {
+    white-space: nowrap;
+  }
+
+  .dyno-tabs button[role='tab'] {
+    min-height: 40px;
+    padding-inline: 6px;
+  }
+
+  .dyno-which button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+
+  .tab-engine :is(.dyno-charts, .dyno-info, .dyno-controls),
+  .dyno-col:not(.tab-chart) .dyno-which {
+    display: none !important;
+  }
+
+  .dyno-col .dyno-chart .rpm-chart {
+    min-height: 40px;
+  }
+}
+
+/* Sideways there is width instead: the brake's settings stand beside the graph, not under it. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .dyno-mode .dash > .dyno-col.tab-chart {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 330px);
+    grid-template-areas: 'tabs tabs' 'charts controls';
+    grid-template-rows: 40px minmax(0, 1fr);
+    gap: 0 var(--s-3);
+  }
+
+  .tab-chart .dyno-tabs {
+    grid-area: tabs;
+  }
+
+  .tab-chart .dyno-controls {
+    display: flex;
+    align-items: flex-start;
+    overflow: hidden auto;
+  }
+
+  .tab-chart .dyno-controls .dyno-row {
+    flex-wrap: wrap;
+  }
+}

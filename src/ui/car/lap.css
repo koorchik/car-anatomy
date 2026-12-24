@@ -138,7 +138,7 @@ body.section-car .dash > .car-lap-map {
   color: var(--bone-dim);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   body.section-car .dash > .car-lap-tacho {
     flex: 0 0 150px;
   }

@@ -1,5 +1,5 @@
 // The brakes section as the shell sees it: the pages under one section id, now the types of brake (#/brakes/<type>,
-// section.ts) and the stopping distance (#/brakes/stop, stop/page.ts); the designer (B8c) is a row of PAGES as well. As in the
+// section.ts), the stopping distance (#/brakes/stop, stop/page.ts) and the designer (#/brakes/designer, designer/page.ts). As in the
 // drivetrains' section (src/ui/drivetrains/host.ts), each page is written as if it were a section of its own and comes as
 // a chunk of its own: the host fetches it the first time its address is opened, leaves one page before entering the
 // other, clears the shell's TitleBlock and panels' frame between them, and hides what the page not shown put into the
@@ -21,6 +21,7 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.brakes;
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
   catalogue: () => withDictionaries(['brakes', 'drivetrains', 'driveline-overlays', 'lubrication', 'brakes-abs'], () => import('./section.ts')).then((m) => new m.BrakePages()),
   stop: () => withDictionaries(['brakes', 'brakes-stop', 'drivetrains', 'lubrication'], () => import('./stop/page.ts')).then((m) => new m.StopPage()),
+  designer: () => withDictionaries(['brakes', 'brakes-designer', 'brakes-corner', 'brake-drum', 'drivetrains', 'driveline-overlays', 'lubrication', 'engines', 'presets'], () => import('./designer/page.ts')).then((m) => new m.BrakeDesignerPage()),
 };
 const FIRST = 'catalogue';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);
@@ -102,12 +103,15 @@ export class BrakesHost implements Section {
     const page = this.pages.get(id);
     if (!page) {
       // The page shown stays until the other's code is here.
-      this.load(id).then(
+      const code = this.load(id);
+      this.ctx.loading.page(code);
+      code.then(
         () => {
           const current = this.ctx.router.current;
           if (this.onScreen && this.wanted === id && current.section === 'brakes' && pageId(current) === id) this.enter(current, from);
         },
-        (error: unknown) => console.error(error),
+        // The shell has said so, and asks for it again (ctx.loading).
+        () => undefined,
       );
       return;
     }

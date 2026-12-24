@@ -28,7 +28,7 @@ body.section-tyres .hint {
 
 /* The chain of effects (chain-strip.ts): what was changed, the patch, the friction, the car. On a desktop its card lies
  * along the whole stage, over the picture. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   body.section-tyres .status-cards {
     top: calc(var(--title-bottom, 200px) + var(--s-2));
     left: calc(var(--left-w, 0px) + 18px);
@@ -470,7 +470,7 @@ body.section-tyres .hint {
 }
 
 /* A laptop: the tool row on one line leaves the bend its height. */
-@media (min-width: 861px) and (max-width: 1599px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1599px) {
   body.section-tyres .view-tools {
     gap: var(--s-2);
     padding-inline: var(--s-2);
@@ -482,7 +482,7 @@ body.section-tyres .hint {
   }
 }
 
-@media (min-width: 861px) and (max-width: 1100px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1100px) {
   .ty-chain b {
     font-size: 14px;
   }
@@ -492,7 +492,7 @@ body.section-tyres .hint {
   }
 }
 
-@media (min-width: 861px) and (max-height: 800px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 800px) {
   .ty-bend {
     top: calc(var(--title-bottom, 200px) + var(--status-cards-h, 0px) + var(--s-2) + var(--s-1));
     bottom: calc(var(--dash-h) + var(--tool-row-h, 60px) + var(--s-3) + var(--s-2));
@@ -503,7 +503,7 @@ body.section-tyres .hint {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* Which car, road and speed: nothing else on a phone's first screen says it. */
   body.section-tyres .engine-name .title-sub {
     display: block;
