@@ -48,7 +48,7 @@ node scripts/bundle-report.ts [--at <ref>]    # розмір кожного шм
 node scripts/first-paint.ts --url <preview>   # повільний канал: коли видно першу картинку, назву, текст і 3D, і CLS
 node scripts/suspension-sweep.ts [damper=worn ride=-40 …]  # кінематика й чверть авто кута Макферсона в CSV у .tmp/
 node scripts/suspension-templates.ts [upperAngleDeg=3 …]    # статичні числа й криві всіх незалежних шаблонів
-node scripts/limit-table.ts [частина назви…]   # скідпед конструктора за частками проти вільного авто й стоп зі 100 проти розділу «Гальма»
+node scripts/limit-table.ts [частина назви…]   # скідпед конструктора за частками проти вільного авто й стоп зі 100 проти розділу «Гальма»; остання таблиця дає `ANTI_LOCK_HOLDS`: перевір її після зміни ABS
 node scripts/suspension-ride.ts [class=C speed=140 …]       # погана дорога ISO 8608 і стенд: частотна оцінка проти часу
 node scripts/car-table.ts [id...]             # конструктор авто: донори проти заводських цифр, діагнози дивних заготовок
 node scripts/tyre-heat-table.ts [авто] [повітря дорога кіл]  # нагрів шин усіх типів за канонічні кола
