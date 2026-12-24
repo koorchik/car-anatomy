@@ -519,6 +519,22 @@ export const CAR_EN: Record<string, string> = {
   'Диски й колодки лишаються такими, як на старті, скільки б ви не гальмували: порівняйте з гарячими':
     'The rotors and the pads stay as they were at the start, however much you brake: compare with the hot ones',
   'Гальма слабшають': 'The brakes are fading',
+  // The stability and the traction control of the drive, and the road under it (stage BE4).
+  'ESP вимкнено': 'ESP is off',
+  'ESP не втручається в заїзд': 'ESP stays out of the run',
+  'ESP стримує двигун': 'ESP holds the engine back',
+  'ESP стримує {wheel} і двигун': 'ESP holds {wheel} and the engine',
+  'ESP гальмує {wheel}': 'ESP is braking {wheel}',
+  'ESP чекає': 'ESP is watching',
+  'ESP спрацювала {n} раз': 'ESP has stepped in {n} time',
+  'ESP спрацювала {n} рази': 'ESP has stepped in {n} times',
+  'ESP спрацювала {n} разів': 'ESP has stepped in {n} times',
+  'ESP на цьому авто не було': 'This car never had ESP',
+  'У цих гальмах ESP немає': 'These brakes have no ESP',
+  'Стабілізація руху й протибуксувальна: вимкніть і порівняйте. Лампа блимає, коли вони працюють, і світиться, коли їх вимкнено.':
+    'Stability and traction control: switch them off and compare. The lamp blinks while they work and stays lit while they are off.',
+  'Заводські цифри міряли на сухій дорозі: порівнюйте з ними заїзд на сухій.': 'The factory figures were measured on a dry road: compare a run on a dry one with them.',
+  'Розрахункове коло — на сухій дорозі.': 'The calculated lap is on a dry road.',
   'Розібрати нагрів на сцені': 'Take the heat apart in its scene',
   'Рідина в супорті закипіла: пара стискається замість того, щоб передавати тиск, і педаль провалюється.':
     'The fluid in the caliper has boiled: vapor compresses instead of passing the pressure on, and the pedal goes to the floor.',

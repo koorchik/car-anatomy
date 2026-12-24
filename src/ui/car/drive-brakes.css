@@ -70,6 +70,59 @@ body.section-car .dash > .brake-col[hidden] {
   white-space: nowrap;
 }
 
+.brake-switches {
+  display: flex;
+  gap: 6px;
+}
+
+.esp-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 3px 4px;
+}
+
+.esp-switch[hidden] {
+  display: none;
+}
+
+/* The lamp of the dash: dim while the unit only watches, blinking while it works, lit once it is switched off. */
+.esp-lamp {
+  width: 24px;
+  height: 18px;
+  padding: 1px 2px;
+  border-radius: var(--r-1);
+  background: var(--petrol-deep);
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 0.35;
+}
+
+.esp-switch.off .esp-lamp,
+.esp-switch.works .esp-lamp {
+  stroke: var(--warn);
+  stroke-opacity: 1;
+}
+
+.esp-switch.works .esp-lamp {
+  animation: esp-blink 0.4s steps(1) infinite;
+}
+
+@keyframes esp-blink {
+  50% {
+    stroke-opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esp-switch.works .esp-lamp {
+    animation: none;
+  }
+}
+
 /* A warning comes in sight: on top of the drive's own cards, which fill a laptop's column. A phone's cards open upwards
  * from their strip, so there it stays the last, right over it. */
 @media (min-width: 861px) and (min-height: 501px) {
