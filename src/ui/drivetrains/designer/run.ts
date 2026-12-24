@@ -26,6 +26,7 @@ import { TimeChart } from '../layout/time-chart.ts';
 import { num, pct, signed, signedGap, surfaceName, TIE_S, unitsWhole } from '../words.ts';
 import type { DesignStage } from './stage.ts';
 import { PROBLEMS, RUN_NAMES, runNote } from './words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 /** The run's own slow speed: a start to 100 km/h in a third of a minute. */
 const READABLE = 0.3;
@@ -50,7 +51,7 @@ export const RUN_SURFACES: readonly RunSurface[] = ['dry', 'snow'];
 const strong = new Map<string, boolean>();
 
 /** The speed a donor's circle starts at: the design's own and the donor's as made alike. */
-export function circleKmh(donor: string, surface: RunSurface): number {
+export function circleKmh(donor: BodyCarId, surface: RunSurface): number {
   if (surface !== 'dry') return SLOW_CIRCLE_KMH;
   let fast = strong.get(donor);
   if (fast === undefined) strong.set(donor, (fast = evaluateDriveline(factoryDesign(donor)).dry.toHundredS !== null));

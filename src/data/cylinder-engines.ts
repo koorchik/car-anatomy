@@ -2,7 +2,9 @@
 // cylinder rather than another car. Any piston engine of the site opens there by its address, from its article or from
 // the engine designer; these are the ones worth comparing first. Ids of the catalogue, page or page/variant.
 
-export const CYLINDER_ENGINES: readonly string[] = [
+import type { CatalogueEngineId } from './ids.ts';
+
+export const CYLINDER_ENGINES: readonly CatalogueEngineId[] = [
   // The page opens with it: a big bore, four valves, a plug in the middle and no turbo to explain first.
   'i4/bmw-m3-e30-s14',
   // The same size of cylinder under more than a bar of boost: twice the push, and knock holds the spark back past TDC.

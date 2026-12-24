@@ -16,6 +16,7 @@ import { Iso8608Road, RoadBuffer, type RoadClass } from './road.ts';
 import { resolveCorner, type CornerSetup, type ResolvedCorner } from './setup.ts';
 import type { CornerSpec } from './spec.ts';
 import { tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { oneOf } from '../shared/parse.ts';
 
 export const ROAD_CLASSES: readonly RoadClass[] = ['A', 'B', 'C', 'D'];
 /** Unsprung masses of step 4, kg (the plan's choice; the page corner's own is 40). @source suspension/obstacles */
@@ -46,7 +47,7 @@ export function clampRough(s: Partial<RoughScene>): RoughScene {
   const speed = Number(s.speedKmh);
   const mass = Number(s.unsprungKg);
   return {
-    roadClass: ROAD_CLASSES.includes(s.roadClass as RoadClass) ? (s.roadClass as RoadClass) : ROUGH_DEFAULT.roadClass,
+    roadClass: oneOf(ROAD_CLASSES, s.roadClass) ?? ROUGH_DEFAULT.roadClass,
     speedKmh: Number.isFinite(speed) ? Math.min(ROUGH_SPEED_KMH[1], Math.max(ROUGH_SPEED_KMH[0], speed)) : ROUGH_DEFAULT.speedKmh,
     unsprungKg: ROUGH_UNSPRUNG_KG.includes(mass) ? mass : ROUGH_DEFAULT.unsprungKg,
   };

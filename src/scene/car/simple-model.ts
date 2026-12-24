@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { glassMaterial } from '../materials.ts';
 import { markDamaged, tag, type SceneModel, type ViewMode } from '../model-types.ts';
+import type { PartKey } from '../part-keys.ts';
 
 export class SimpleModel implements SceneModel<unknown> {
   readonly group = new THREE.Group();
@@ -42,7 +43,7 @@ export class SimpleModel implements SceneModel<unknown> {
   }
 
   /** A body solid in the car's view and glass in the X-ray. */
-  protected shell(geometry: THREE.BufferGeometry, solid: THREE.MeshStandardMaterial, glass: THREE.MeshStandardMaterial, part: string, order = 1): THREE.Mesh {
+  protected shell(geometry: THREE.BufferGeometry, solid: THREE.MeshStandardMaterial, glass: THREE.MeshStandardMaterial, part: PartKey, order = 1): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geometry, solid), part);
     mesh.renderOrder = order;
     this.shells.push({ mesh, solid, glass });
@@ -51,7 +52,7 @@ export class SimpleModel implements SceneModel<unknown> {
   }
 
   /** A part solid in every view but the mechanism: a pipe, a hose. */
-  protected solid(geometry: THREE.BufferGeometry, material: THREE.MeshStandardMaterial, part: string): THREE.Mesh {
+  protected solid(geometry: THREE.BufferGeometry, material: THREE.MeshStandardMaterial, part: PartKey): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geometry, material), part);
     this.solids.push(mesh);
     this.group.add(mesh);

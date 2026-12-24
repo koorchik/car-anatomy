@@ -36,6 +36,8 @@ import { BOTH_PANELS, PairPlaces } from './places.ts';
 import { canMove } from './motion-race.ts';
 import { labelText, pairRow, pairWalk, shortName, stageLine, wayLine } from './words.ts';
 import './pair.css';
+import type { BodyCarId } from '../../../data/ids.ts';
+import { oneOf } from '../../../shared/parse.ts';
 
 /** From ahead and above: both noses side by side, the engines' reach and the shafts in one look. */
 const HOME: readonly [number, number, number] = [0.07, 0.8, -1];
@@ -66,7 +68,8 @@ const WHOLE_S = 4;
 export class PairPage {
   private ctx!: SectionContext;
   private present = false;
-  private ids: readonly [string, string] = ['', ''];
+  /** The pair shown; null before the first. */
+  private shownIds: readonly [BodyCarId, BodyCarId] | null = null;
   private drive: PairDrive = { ...PAIR_START };
   private going = false;
   private model: PairModel | null = null;
@@ -128,8 +131,8 @@ export class PairPage {
     this.el('dlx-way-next').addEventListener('click', () => this.stepWay(1));
     PAIR_SIDES.forEach((side, i) =>
       this.el<HTMLSelectElement>(`dlx-car-${side}`).addEventListener('change', (event) => {
-        const ids: [string, string] = [...this.ids];
-        ids[i] = (event.target as HTMLSelectElement).value;
+        const ids: [BodyCarId, BodyCarId] = [...this.ids];
+        ids[i] = oneOf(PAIR_CARS, (event.target as HTMLSelectElement).value) ?? ids[i]!;
         ctx.router.push(parseRoute(pairHref(...ids)));
       }),
     );
@@ -148,7 +151,7 @@ export class PairPage {
     }
     const arriving = !this.present;
     if (arriving) this.takePlaces();
-    const another = pair[0] !== this.ids[0] || pair[1] !== this.ids[1];
+    const another = pair[0] !== this.shownIds?.[0] || pair[1] !== this.shownIds[1];
     if (another || arriving) this.setPair(pair, arriving);
     this.showTitle();
     if (!arriving) return;
@@ -225,9 +228,9 @@ export class PairPage {
 
   // ---- The pair ----
 
-  private setPair(ids: readonly [string, string], arriving: boolean): void {
+  private setPair(ids: readonly [BodyCarId, BodyCarId], arriving: boolean): void {
     this.showWay(false);
-    this.ids = ids;
+    this.shownIds = ids;
     const { stage, view, slots } = this.ctx;
     const phone = phoneLayout();
     const narrow = narrowStage();
@@ -544,6 +547,10 @@ export class PairPage {
         tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
       }
     }
+  }
+
+  private get ids(): readonly [BodyCarId, BodyCarId] {
+    return this.shownIds!;
   }
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {

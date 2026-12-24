@@ -6,8 +6,9 @@ import { BRAKES as BLENDED } from './brakes/blended.ts';
 import { BRAKES as DRUM } from './brakes/drum.ts';
 import { BRAKES as FIXED } from './brakes/fixed.ts';
 import { BRAKES as FLOATING } from './brakes/floating.ts';
+import type { BodyCarId } from './ids.ts';
 
 export const BRAKE_RECORDS: readonly BrakeRecord[] = [FIXED, FLOATING, DRUM, BLENDED];
 
 /** A car's brakes; undefined for a car whose brakes nobody has written down here. */
-export const brakesOf = (car: string): BrakeRecord | undefined => BRAKE_RECORDS.find((r) => r.car === car);
+export const brakesOf = (car: BodyCarId): BrakeRecord | undefined => BRAKE_RECORDS.find((r) => r.car === car);

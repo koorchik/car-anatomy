@@ -5,7 +5,7 @@
 
 import { engineFacts } from '../../data/engines.ts';
 import { SUMP_CARS } from '../../data/sump-cars.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import type { WalkLink } from '../../shell/title-block.ts';
 import { carEngineName } from './car-name.ts';
 
@@ -13,7 +13,7 @@ import { carEngineName } from './car-name.ts';
 export const sumpCarTitle = (engineId: string, carName: string): string => carEngineName(carName, engineFacts(engineId)?.name ?? engineId);
 
 /** The page of a car of the list: its engine's address, with none of the choices, as the selector opens it. */
-const sumpHref = (engineId: string): string => formatRoute({ section: 'engines', page: 'sump', path: engineId.split('/'), query: {} });
+const sumpHref = (engineId: string): string => addressOf({ section: 'engines', page: 'sump', path: engineId.split('/'), query: {} });
 
 /** The neighbours of the engine `engineId` (a design's key or any other id is outside the list). */
 export function sumpWalk(engineId: string | null): { prev: WalkLink; next: WalkLink } {

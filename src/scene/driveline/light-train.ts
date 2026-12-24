@@ -139,7 +139,7 @@ export class LightTrain extends DrivelineTrain {
 
   /** Tubes along a polyline, each spinning about its own axis with the axle's shaft, a joint at each bend. */
   private shaftAlong(path: readonly Vec3[], tubeMm: number, which: 'front' | 'rear', marks: boolean): void {
-    const part = `prop-${which}`;
+    const part = `prop-${which}` as const;
     const rMm = Math.max(14, tubeMm);
     for (let k = 0; k + 1 < path.length; k++) {
       const { group, length } = this.along(path[k]!, path[k + 1]!);

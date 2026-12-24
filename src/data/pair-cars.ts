@@ -10,9 +10,10 @@ import { cgHeightOf } from './drive-layouts.ts';
 import { drivelineRecords } from './driveline-drive.ts';
 import { drivelineById } from './drivelines.ts';
 import { electricCarById } from './electric-cars.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** A car on its rig, standing. */
-export function pairCar(id: string): PairCar {
+export function pairCar(id: BodyCarId): PairCar {
   const electric = electricCarById(id);
   const driveline = drivelineById(id);
   if (!driveline) throw new Error(`${id}: no driveline to stand in a pair`);

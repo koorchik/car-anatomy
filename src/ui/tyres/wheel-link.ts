@@ -3,7 +3,7 @@
 // there goes to the nearest size any of them can wear, and a pressure past their slider to its end; the link says which.
 
 import { tyrePage } from '../../data/tyres.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import { BarDifference, Millimetres, type BarGauge } from '../../shared/units.ts';
 import { nominalPressure, type Axle } from '../../tyres/shod.ts';
 import { profileSteps, WIDTH_CHANGE, widthRange } from '../../tyres/widths.ts';
@@ -13,6 +13,7 @@ import { outerDiameterM } from '../../vehicle/tyre-size.ts';
 import { sizeWith } from './lanes.ts';
 import { COMPARE_CARS, DEFAULT_STATE, factorySizes, queryOf } from './state.ts';
 import { DEFAULT_SETTINGS, onStep, PRESSURE, type TyreSettings } from './state-code.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export interface Wheel {
   readonly type: TyreChoice;
@@ -24,7 +25,7 @@ export interface Wheel {
   readonly pressure: BarGauge;
 }
 
-type Fitted = Pick<TyreSettings, 'axle' | 'front' | 'rear' | 'profile'> & { readonly car: string; readonly size: TyreDims };
+type Fitted = Pick<TyreSettings, 'axle' | 'front' | 'rear' | 'profile'> & { readonly car: BodyCarId; readonly size: TyreDims };
 
 const widthOn = (axle: Axle, change: Millimetres): Pick<TyreSettings, 'front' | 'rear'> =>
   axle === 0 ? { front: change, rear: DEFAULT_SETTINGS.rear } : { front: DEFAULT_SETTINGS.front, rear: change };
@@ -66,9 +67,10 @@ export function nearestWheel(size: TyreDims): Fitted {
 }
 
 const ownWheel = ({ car, axle }: Wheel): Fitted | null => {
-  if (!COMPARE_CARS.some(({ id }) => id === car)) return null;
+  const own = COMPARE_CARS.find(({ id }) => id === car)?.id;
+  if (!own) return null;
   const { front, rear, profile } = DEFAULT_SETTINGS;
-  return { car: car!, axle, front, rear, profile, size: factorySizes(car!)[axle] };
+  return { car: own, axle, front, rear, profile, size: factorySizes(own)[axle] };
 };
 
 const same = (a: TyreDims, b: TyreDims): boolean => a.widthMm === b.widthMm && a.aspect === b.aspect && a.rimIn === b.rimIn;
@@ -92,7 +94,7 @@ export function wheelLink(wheel: Wheel): WheelLink {
   const { y } = queryOf({ ...DEFAULT_STATE, ...set, car, pressure });
   return {
     // The car by name, also the first: the visitor's own (`car=`) would take the place of one left out.
-    href: formatRoute({ section: 'tyres', page: 'catalogue', path: [tyrePage(type) ? type : 'street'], query: { s: 'patch', c: car, ...(y === undefined ? {} : { y }) } }),
+    href: addressOf({ section: 'tyres', page: 'catalogue', path: [tyrePage(type) ? type : 'street'], query: { s: 'patch', c: car, ...(y === undefined ? {} : { y }) } }),
     instead: same(shown, size) ? null : shown,
     pressedTo: Math.abs(opened - wheel.pressure) > PRESSURE.step / 2 ? opened : null,
   };

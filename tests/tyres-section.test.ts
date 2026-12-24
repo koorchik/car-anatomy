@@ -62,7 +62,7 @@ function context(): SectionContext {
     status: { card: () => ({ el: element(), set: () => undefined, show: () => undefined }) },
     demos: { current: null, offer: () => undefined },
     title: { set: (model: { title: string; sub: string }) => Object.assign(shell, { title: model.title, sub: model.sub }) },
-    router: { current: parseRoute('#/tyres'), replace: () => undefined, push: () => undefined },
+    router: { current: parseRoute('#/tyres'), replace: () => undefined, amend: () => undefined, push: () => undefined },
   } as unknown as SectionContext;
 }
 

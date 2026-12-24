@@ -7,9 +7,10 @@
 // DemoCard (demo-card.ts).
 
 import { t } from '../../i18n/t.ts';
-import { CONTEXT_KEYS, formatRoute, type Route } from '../../shell/routes.ts';
+import { CONTEXT_KEYS, formatRoute, type Route, type QueryKey, type QueryOf } from '../../shell/routes.ts';
 import type { PanelControl, PanelFrameSpec } from '../../shell/section.ts';
 import type { PageAction, PageMode } from '../../shell/title-block.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -44,10 +45,10 @@ export function modeHref(route: Route, mode: GearboxMode): string {
  * The address of a page's mode kept in its own key of the query (the differential's bench, ?v=cardan): the key set to
  * `value`, or dropped for the page's first mode; a demonstration open is left behind.
  */
-export function queryModeHref(route: Route, name: string, value: string | null): string {
+export function queryModeHref<K extends QueryKey & keyof QueryOf<'gearboxes'>>(route: Route, name: K, value: NonNullable<QueryOf<'gearboxes'>[K]> | null): string {
   const query: Record<string, string> = {};
   // The visitor's context (car=, ret=) is the router's to add, as for every link of a page.
-  for (const [key, v] of Object.entries(route.query)) if (key !== name && key !== 'demo' && !(CONTEXT_KEYS as readonly string[]).includes(key)) query[key] = v;
+  for (const [key, v] of Object.entries(route.query)) if (key !== name && key !== 'demo' && oneOf(CONTEXT_KEYS, key) === null) query[key] = v;
   if (value !== null) query[name] = value;
   return formatRoute({ ...route, query });
 }

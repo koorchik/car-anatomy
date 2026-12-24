@@ -5,7 +5,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const DRIVELINE_PARTS: Record<string, PartInfo> = {
+export const DRIVELINE_PARTS = {
   'drv.engine': {
     name: t('Двигун'),
     text: t('Спрощений блок: картер, головки й піддон у пропорціях 3D-моделі цього двигуна, поставлені там, де він стоїть в авто. Уся будова на сторінці двигуна.'),
@@ -366,4 +366,4 @@ export const DRIVELINE_PARTS: Record<string, PartInfo> = {
     name: t('Передня перегородка'),
     text: t('Відділяє передній багажник від салону.'),
   },
-};
+} satisfies Record<string, PartInfo>;

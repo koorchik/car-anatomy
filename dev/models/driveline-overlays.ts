@@ -18,6 +18,7 @@ import { cgHeightM, drivingMassKg, tyreRadiiM } from '../../src/vehicle/car.ts';
 import { tubeTorsion } from '../../src/drivetrain/final-drive.ts';
 import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreFor } from '../../src/vehicle/tyre.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const CAR = 'subaru-wrx-sti-va';
 /** Share of dry friction of the ice under a wheel, and the speed the heat and the turning wheels are drawn at, m/s. */
@@ -192,7 +193,7 @@ export default defineModel({
       },
       set: (_key, next) => apply(next),
       setView: (view) => model.setView(view),
-      part: (key) => AWD_PARTS[key],
+      part: (key) => partIn(AWD_PARTS, key),
       dispose: () => {
         overlays.dispose();
         label.dispose();

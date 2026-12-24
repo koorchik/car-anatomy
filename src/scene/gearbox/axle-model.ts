@@ -38,6 +38,7 @@ import { CASE_HALF, CASE_R, DiffGears } from './diff-gears.ts';
 import type { MeshQuality } from './gear-mesh.ts';
 import { GearboxSceneBase, lathe } from './scene-base.ts';
 import { crossGeometry, flangeArms, flexDiscBolts, flexDiscGeometry, yokeGeometry } from './shaft-parts.ts';
+import type { PartKey } from '../part-keys.ts';
 
 export { SIDE_TO_SPIDER } from './diff-gears.ts';
 
@@ -157,7 +158,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     return g;
   }
 
-  private mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: string): THREE.Mesh {
+  private mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: PartKey): THREE.Mesh {
     const m = tag(new THREE.Mesh(geometry, material), part);
     m.castShadow = true;
     return m;
@@ -295,7 +296,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
   private buildDevices(steel: THREE.Material, gearSteel: THREE.Material, darkSteel: THREE.Material, only: DiffDevice | null): DiffGears {
     const axle = this.caseSpin.parent!;
     for (const spin of this.sideSpins) axle.add(spin);
-    return new DiffGears({
+    return new DiffGears<PartKey>({
       maker: {
         mesh: (geometry, material, part) => this.mesh(geometry, material, part),
         keep: (geometry) => {

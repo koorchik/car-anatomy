@@ -17,6 +17,7 @@ import type { ViewMode } from '../../scene/model-types.ts';
 import type { Stage } from '../../scene/stage.ts';
 import { RAD_PER_DEG, type Degrees } from '../../shared/units.ts';
 import type { TurnedAngles } from '../car/lift-drive.ts';
+import type { CarId } from '../../data/ids.ts';
 
 /** The gear the cars stand in: every pair of a gearbox's way has work in it, and the wheels turn slowly enough to follow. */
 export const GEAR = '3';
@@ -119,7 +120,7 @@ export const nextFrame = (): Promise<void> => new Promise((done) => requestAnima
  * Builds a car in the view the page shows while the `present` one goes on turning. Null when `stale` says that the
  * visitor has gone or has asked for another car meanwhile: nothing of it is left then.
  */
-export async function buildGuest(carId: string, stage: Stage, present: () => CarAssembly, view: () => ViewMode, stale: () => boolean): Promise<Guest | null> {
+export async function buildGuest(carId: CarId, stage: Stage, present: () => CarAssembly, view: () => ViewMode, stale: () => boolean): Promise<Guest | null> {
   const steps = assemblySteps(carId);
   let model: CarAssembly;
   for (;;) {

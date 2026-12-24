@@ -8,6 +8,7 @@ import { buildGearbox } from '../../src/drivetrain/topology.ts';
 import { PLANETARY_PARTS } from '../../src/scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel } from '../../src/scene/gearbox/planetary-model.ts';
 import { defineModel } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const box = buildGearbox(gearboxSpec(gearboxById('automatic')!));
 
@@ -61,7 +62,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => PLANETARY_PARTS[key],
+      part: (key) => partIn(PLANETARY_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

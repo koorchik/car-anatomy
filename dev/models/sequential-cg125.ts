@@ -7,6 +7,7 @@ import { buildGearbox } from '../../src/drivetrain/topology.ts';
 import { SEQUENTIAL_PARTS } from '../../src/scene/gearbox/sequential-parts.ts';
 import { SequentialModel } from '../../src/scene/gearbox/sequential-model.ts';
 import { defineModel } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const record = gearboxById('sequential')!;
 if (record.layout.kind !== 'sequential') throw new Error('sequential: not a sequential box');
@@ -66,7 +67,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => SEQUENTIAL_PARTS[key],
+      part: (key) => partIn(SEQUENTIAL_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

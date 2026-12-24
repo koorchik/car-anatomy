@@ -15,15 +15,18 @@ import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import { hasAttack } from './attack-target.ts';
 import { factorySizes } from './state.ts';
 import { AIR, onStep, PRESSURE, TEMPERATURE } from './state-code.ts';
+import type { CarId } from '../../data/ids.ts';
+import type { QueryText, QueryOf } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export const LAPS = { min: 1, max: 15, step: 1 } as const;
 
-const FIRST_CAR = 'porsche-718-cayman-gt4';
+const FIRST_CAR: CarId = 'porsche-718-cayman-gt4';
 /** The cars that lap here, the 718 Cayman GT4 first, the others by name. */
 export const ATTACK_CARS: readonly CarRecord[] = CAR_LIST.filter(({ id }) => hasAttack(id)).sort(
   (a, b) => Number(b.id === FIRST_CAR) - Number(a.id === FIRST_CAR) || a.name.localeCompare(b.name, 'en'),
 );
-export const carOf = ({ car }: Pick<AttackSettings, 'car'>): CarRecord => CARS[car]!;
+export const carOf = ({ car }: Pick<AttackSettings, 'car'>): CarRecord => CARS[car];
 
 /** As many other types beside the visitor's own: one line of the strip and one lane of the road each. */
 export const MOST_GHOSTS = 3;
@@ -31,7 +34,7 @@ export const MOST_GHOSTS = 3;
 /** What a run is worked out from. */
 export interface AttackSettings {
   /** Id of its record. */
-  readonly car: string;
+  readonly car: CarId;
   readonly tyre: TyreId;
   /** Width over the factory tyre's, on the front and on the rear axle. */
   readonly wideFront: Millimetres;
@@ -122,17 +125,17 @@ function decode(code: string | undefined): Coded {
   return { ...(numbers as unknown as Omit<Coded, 'pace'>), pace: read.pace === 'warm' ? 'warm' : 'flat-out' };
 }
 
-const isType = (id: string): id is TyreId => (TYRE_IDS as readonly string[]).includes(id);
+const isType = (id: string): id is TyreId => oneOf(TYRE_IDS, id) !== null;
 const listOf = ({ tyre, ghosts }: Pick<AttackState, 'tyre' | 'ghosts'>): string => [tyre, ...ghosts].join();
 
-export function stateOf(query: Readonly<Record<string, string | undefined>>): AttackState {
+export function stateOf(query: QueryText): AttackState {
   // A list says who drives: one type alone has no ghosts.
   const [tyre, ...ghosts] = (query.t ?? '').split(',').filter(isType);
   return allowed({ ...decode(query.y), ...(tyre ? { tyre, ghosts } : { tyre: DEFAULT_ATTACK.tyre, ghosts: DEFAULT_ATTACK.ghosts }), car: hasAttack(query.c) ? query.c : FIRST_CAR });
 }
 
 /** The page's own keys of the address but the place on the lap; undefined takes a key out. */
-export const queryOf = (state: AttackState): Record<'c' | 't' | 'y', string | undefined> => ({
+export const queryOf = (state: AttackState): Pick<QueryOf<'tyres'>, 'c' | 't' | 'y'> => ({
   c: state.car === FIRST_CAR ? undefined : state.car,
   t: listOf(state) === listOf(DEFAULT_ATTACK) ? undefined : listOf(state),
   y: encode(state) ?? undefined,

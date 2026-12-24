@@ -6,7 +6,8 @@
 import { t } from '../../i18n/t.ts';
 import { howReturn, type HowStepId } from '../../shell/how-steps.ts';
 import { SECTIONS, type SectionEntry } from '../../shell/registry.ts';
-import { formatRoute, parseRoute, type SectionId } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
+import { formatRoute, parseRoute, SECTION_IDS, type SectionId } from '../../shell/routes.ts';
 import type { HowOther, HowStep } from './steps.ts';
 
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[c]};`);
@@ -40,7 +41,7 @@ export function fromStep(hash: string, id: HowStepId): string {
  */
 export function allSection(step: HowStep, open?: (hash: string) => boolean): SectionId {
   const [first] = shownOthers(step, open);
-  return first ? (parseRoute(first.href).section as SectionId) : 'car';
+  return (first && oneOf(SECTION_IDS, parseRoute(first.href).section)) ?? 'car';
 }
 
 /** Where 'All engines: 132' leads: the section's first page, over which the shell opens the table (data-table). */

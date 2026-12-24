@@ -5,7 +5,7 @@ import { t } from '../../i18n/t.ts';
 import type { AxleSpec, Vec3 } from '../../suspension/spec.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const SUSPENSION_PARTS: Record<string, PartInfo> = {
+export const SUSPENSION_PARTS = {
   'susp.knuckle': {
     name: t('Поворотний кулак'),
     text: t('Литий кулак, на якому обертається маточина колеса. До нього сходяться всі ланки: стійка, кульова опора важеля й рульова тяга, тож саме він визначає, як колесо ходить і повертається.'),
@@ -154,10 +154,10 @@ export const SUSPENSION_PARTS: Record<string, PartInfo> = {
     name: t('Амортизатор'),
     text: t('Корпус з оливою й поршнем, на який навито пружину. Нижнім вушком стоїть на важелі чи тязі, верхнім кінцем кріпиться до кузова. Ланкою він не працює: кулак тримають важелі чи тяги, тож бічні сили шток не згинають.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** Cards that read differently on a corner without a plain strut. */
-const ON_WISHBONES: Record<string, PartInfo> = {
+const ON_WISHBONES = {
   'susp.knuckle': {
     name: t('Поворотний кулак'),
     text: t('Литий кулак з маточиною. Його тримають дві кульові опори, верхня й нижня, і рульова тяга. Лінія через дві кульові опори і є віссю повороту колеса.'),
@@ -166,17 +166,17 @@ const ON_WISHBONES: Record<string, PartInfo> = {
     name: t('Кульова опора'),
     text: t('Шарнір між важелем і кулаком: кулька в обоймі дає кулаку і хитатися разом із важелем, і повертатися з кермом. Верхня й нижня кульові опори разом задають вісь повороту колеса.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
-const ON_LINKS: Record<string, PartInfo> = {
+const ON_LINKS = {
   'susp.knuckle': {
     name: t('Поворотний кулак'),
     text: t('Литий кулак з маточиною. Його тримають п’ять тяг, кожна на своєму шарнірі. Кульових опор, через які йде вісь повороту, тут немає: вісь проходить через точки, де сходяться лінії пар тяг.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** The same layouts on a wheel that does not steer: its knuckle is not a steering knuckle, and the toe link holds it. */
-const ON_WISHBONES_UNSTEERED: Record<string, PartInfo> = {
+const ON_WISHBONES_UNSTEERED = {
   'susp.knuckle': {
     name: t('Кулак'),
     text: t('Литий кулак з маточиною. Його тримають дві кульові опори, верхня й нижня, і тяга сходження: без неї кулак повертався б навколо лінії через кульові опори, а так колесо лише ходить угору й униз.'),
@@ -185,9 +185,9 @@ const ON_WISHBONES_UNSTEERED: Record<string, PartInfo> = {
     name: t('Кульова опора'),
     text: t('Шарнір між важелем і кулаком: кулька в обоймі дає кулаку хитатися разом із важелем. Повертатися навколо лінії через обидві кульові опори кулаку не дає тяга сходження.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
-const ON_LINKS_UNSTEERED: Record<string, PartInfo> = {
+const ON_LINKS_UNSTEERED = {
   'susp.knuckle': {
     name: t('Кулак'),
     text: t('Литий кулак з маточиною. Його тримають п’ять тяг, кожна на своєму шарнірі, і кожна забирає в нього одну можливість рухатися. Лишається одна, хід колеса, тож колесо ходить угору й униз і не повертається.'),
@@ -196,18 +196,18 @@ const ON_LINKS_UNSTEERED: Record<string, PartInfo> = {
     name: t('Нижня тяга'),
     text: t('Одна з двох нижніх тяг. Кожна тримає кулак лише вздовж себе, а пара разом працює як нижній важіль з уявною кульовою опорою там, де сходяться їхні лінії. Ця уявна опора рухається на ходу, тож довжини й кути тяг задають, як колесо змінює розвал і сходження.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** A single pivot arm (trailing, semi-trailing, swing axle): the hub sits on the arm, and the arm turns on two bushes. */
-const ON_PIVOT_ARM: Record<string, PartInfo> = {
+const ON_PIVOT_ARM = {
   'susp.knuckle': {
     name: t('Маточина на важелі'),
     text: t('Корпус підшипника маточини, жорстко прикручений до важеля або відлитий разом із ним. Окремих шарнірів між ними немає, тож колесо разом із важелем лише хитається навколо осі через два сайлентблоки.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** A swing axle's shaft is its arm: one joint by the differential and none at the wheel. */
-const ON_SWING_AXLE: Record<string, PartInfo> = {
+const ON_SWING_AXLE = {
   'susp.knuckle': {
     name: t('Маточина на трубі'),
     text: t('Корпус підшипника маточини на кінці труби хитного моста. Окремих шарнірів між ними немає, тож колесо разом із трубою хитається навколо осі, що йде через шарнір біля диференціала й сайлентблок поздовжньої тяги.'),
@@ -216,10 +216,10 @@ const ON_SWING_AXLE: Record<string, PartInfo> = {
     name: t('Маточина'),
     text: t('Сидить на кінці піввісі в трубі хитного моста. Шарніра біля колеса немає, тому колесо завжди перпендикулярне до піввісі й нахиляється разом із нею.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** Parts of an axle as a whole (axle-model.ts): the anti-roll bar with its links and the whole steering rack. */
-export const AXLE_PARTS: Record<string, PartInfo> = {
+export const AXLE_PARTS = {
   'susp.anti-roll-bar': {
     name: t('Стабілізатор'),
     text: t('Пружний сталевий пруток поперек авто, кінцями з’єднаний з обома колесами осі. Коли кузов нахиляється в повороті, одне колесо йде вгору, а друге вниз, пруток закручується й опирається крену. Коли обидва колеса йдуть разом, він не працює.'),
@@ -232,10 +232,10 @@ export const AXLE_PARTS: Record<string, PartInfo> = {
     name: t('Рульова рейка'),
     text: t('Зубчаста рейка в картері, закріпленому на підрамнику. Шестерня на кінці рульового вала рухає її вбік, і рейка тягне за собою обидві рульові тяги. Гофровані пильники захищають внутрішні шарніри тяг.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** A steering box with its linkage (relay-linkage.ts; the box and its arm on a steered solid axle too). */
-export const RELAY_PARTS: Record<string, PartInfo> = {
+export const RELAY_PARTS = {
   'susp.box-ball': {
     name: t('Механізм з кульовою гайкою'),
     text: t('Гвинт на рульовому валу крутиться в гайці, а між ними по канавках біжать кульки й повертаються трубкою назад. Гайка має зубці й повертає сектор вала сошки. Кульки замінюють тертя ковзання тертям кочення, тож механізм легкий і міцний.'),
@@ -256,10 +256,10 @@ export const RELAY_PARTS: Record<string, PartInfo> = {
     name: t('Маятниковий важіль'),
     text: t('Такий самий завдовжки, як сошка, але його нічого не крутить: він лише тримає другий кінець середньої тяги й гойдається на втулці. Коли втулка зношена, у кермі з’являється люфт.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** A pushrod corner's own parts (stage P14): the rod, the rocker and the third spring. */
-const ROCKER_PARTS: Record<string, PartInfo> = {
+export const ROCKER_PARTS = {
   'susp.pushrod': {
     name: t('Штовхач'),
     text: t('Тонка тяга від нижнього важеля до коромисла на кузові. Коли колесо йде вгору, вона штовхає коромисло й працює на стиск, тому мусить бути товстішою, ніж тяга, що тягне (pullrod).'),
@@ -272,7 +272,7 @@ const ROCKER_PARTS: Record<string, PartInfo> = {
     name: t('Третя пружина'),
     text: t('Пружина поперек авто між коромислами лівого й правого колеса. Коли обидва колеса йдуть угору, коромисла повертаються в один бік і стискають її; на крені вони повертаються назустріч, і її довжина майже не змінюється. Тож вона тримає кузов на підйомі, а крену майже не помічає.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /**
  * What the suspensions section registers (parts-registry.ts), as one dictionary: a corner's cards with the axle's own
@@ -280,7 +280,7 @@ const ROCKER_PARTS: Record<string, PartInfo> = {
  * registry refuses one key from two dictionaries; the corner's text wins here, and an axle hands its own through its
  * model's `parts`, which the stage reads first. tests/parts-registry.test.ts registers this very object.
  */
-export const SUSPENSION_REGISTERED: Readonly<Record<string, PartInfo>> = { ...AXLE_PARTS, ...RELAY_PARTS, ...SUSPENSION_PARTS, ...ROCKER_PARTS };
+export const SUSPENSION_REGISTERED = { ...AXLE_PARTS, ...RELAY_PARTS, ...SUSPENSION_PARTS, ...ROCKER_PARTS } satisfies Record<string, PartInfo>;
 
 /** A coilover (or a lone coil) on an arm, on a link or on the knuckle. */
 const SPRING_ON_ARM: PartInfo = {
@@ -298,7 +298,7 @@ const SPRING_ON_KNUCKLE: PartInfo = {
   text: t('Тримає вагу авто й приймає удари від дороги. Від її жорсткості залежать висота кузова й частота його коливань. Тут вона стоїть просто на кулаці, тож стискається майже на стільки ж, на скільки піднімається колесо.'),
 };
 
-const ON_COILOVER: Record<string, PartInfo> = {
+const ON_COILOVER = {
   'susp.top-mount': {
     name: t('Верхня опора'),
     text: t('Кріпить шток амортизатора до кузова через гуму, яка гасить шум і дає амортизатору трохи хитатися, коли колесо ходить.'),
@@ -307,10 +307,10 @@ const ON_COILOVER: Record<string, PartInfo> = {
     name: t('Кузов'),
     text: t('Опора амортизатора, лонжерон і кронштейн, на якому хитаються верхні ланки. Сюди приходять сили від колеса, а вагу авто пружина передає через верхню опору амортизатора.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** A damper with the coil spring apart from it, on its own seats. */
-const SPRING_APART: Record<string, PartInfo> = {
+const SPRING_APART = {
   'susp.damper': {
     name: t('Амортизатор'),
     text: t('Корпус з оливою й поршнем. Нижнім вушком стоїть на важелі, тязі чи кулаці, верхнім кінцем кріпиться до кузова. Пружина стоїть окремо від нього, а ланкою він не працює: кулак тримають важелі чи тяги, тож бічні сили шток не згинають.'),
@@ -323,9 +323,9 @@ const SPRING_APART: Record<string, PartInfo> = {
     name: t('Кузов'),
     text: t('Опора амортизатора, лонжерон і кронштейн, на якому хитаються верхні ланки. Сюди приходять сили від колеса, а вагу авто пружина передає через свою верхню чашку.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
-const ON_SPLIT_STRUT: Record<string, PartInfo> = {
+const ON_SPLIT_STRUT = {
   'susp.strut': {
     name: t('Стійка'),
     text: t('Корпус амортизатора, жорстко з’єднаний з носієм. Як у звичайній стійці Макферсона, він працює ланкою: його вісь тримає верх носія, тому шток згинають бічні сили від колеса.'),
@@ -342,10 +342,10 @@ const ON_SPLIT_STRUT: Record<string, PartInfo> = {
     name: t('Нижній важіль'),
     text: t('Тримає низ носія стійки й передає на кузов поздовжні й бічні сили від колеса. Хитається на двох сайлентблоках.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** An inverted strut: its body hangs in the top mount, and the bump stop sits on the inner tube. */
-const ON_INVERTED_STRUT: Record<string, PartInfo> = {
+const ON_INVERTED_STRUT = {
   'susp.top-mount': {
     name: t('Верхня опора'),
     text: t('Тримає корпус перевернутої стійки в чашці кузова через гуму, яка гасить шум. Корпус проходить крізь опору, тож над нею видно його кришку. Зсув опори вбік змінює розвал.'),
@@ -354,17 +354,17 @@ const ON_INVERTED_STRUT: Record<string, PartInfo> = {
     name: t('Відбійник'),
     text: t('Пружний упор на внутрішній трубі під корпусом. Наприкінці ходу стиску корпус сідає на нього, упор різко твердне й не дає металу вдаритися в метал. Червоніє, коли стиснутий більш ніж на п’яту частину.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
-const UNDRIVEN: Record<string, PartInfo> = {
+const UNDRIVEN = {
   'susp.hub': {
     name: t('Маточина'),
     text: t('Обертається на підшипнику в кулаці. До її фланця кріпляться гальмівний диск і колесо. Це колесо не ведуче, тож піввісі до маточини немає.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** A driven wheel that does not steer: its shaft comes from a differential, and the outer joint never sees the lock. */
-const DRIVEN_UNSTEERED: Record<string, PartInfo> = {
+const DRIVEN_UNSTEERED = {
   'susp.halfshaft': {
     name: t('Піввісь'),
     text: t('Передає момент від диференціала до колеса. На її кінцях стоять шарніри рівних кутових швидкостей, тож колесо крутиться рівномірно, хоч піввісь нахиляється з ходом підвіски. Біля диференціала її обрізано.'),
@@ -373,16 +373,16 @@ const DRIVEN_UNSTEERED: Record<string, PartInfo> = {
     name: t('Зовнішній ШРУС'),
     text: t('Кульковий шарнір рівних кутових швидкостей біля маточини. Кермом це колесо не повертається, тож кути в шарнірі невеликі, а довжини він не змінює.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** A pushrod corner's cards: its own parts and the coilover inside the body. */
-const ON_ROCKER: Record<string, PartInfo> = {
+const ON_ROCKER = {
   ...ROCKER_PARTS,
   'susp.spring': {
     name: t('Пружина'),
     text: t('Тримає вагу авто й приймає удари від дороги. Стоїть усередині кузова разом з амортизатором, а стискає її коромисло, тож вона не важить на колесі й не заважає повітрю.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** The spring's card for where it sits: on a wishbone, on a rod, or on the knuckle. */
 function springCard(spec: AxleSpec): PartInfo | null {

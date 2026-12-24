@@ -65,10 +65,14 @@ const HOME_INTERFACE = [...SHELL_INTERFACE, ...['key-help', 'keys', 'menu', 'men
 /** Chunks that load the first time they are used: a static import would put them into their importer's. */
 const LAZY = ['src/scene/systems/index.ts'];
 
+/** The ids of the site's closed sets: a core that keeps an id takes its type, and never the list. */
+const IDS = 'src/data/ids.ts';
+
 /** The arrow a reference breaks, or null. */
 function broken(from: string, { to, kind }: Reference): string | null {
   const a = layerOf(from);
   const b = layerOf(to);
+  if (to === IDS && kind === 'type') return null;
   if (FORBIDDEN[a]?.includes(b)) return `${a} imports ${b}`;
   if (kind === 'value' && LAZY.includes(to)) return 'a lazy chunk imported statically';
   if (a === 'ui' && b === 'shell' && kind === 'value' && !SHELL_INTERFACE.includes(to)) return 'a section reaches past the interfaces of the shell';

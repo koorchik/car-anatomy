@@ -13,6 +13,8 @@ import { drivingMassKg, type CarBody, type CarDimensions } from '../vehicle/car.
 import type { CgKnown } from '../vehicle/cg-height.ts';
 import { drivelineById } from './drivelines.ts';
 import type { Source } from '../shared/stated.ts';
+import type { BodyCarId } from './ids.ts';
+import { keysOf } from '../shared/keys.ts';
 
 /** A height of the centre of mass with how it is known. */
 export type CgHeight = { readonly m: number } & CgKnown;
@@ -38,7 +40,7 @@ export interface LayoutCar {
   readonly weighedBy?: string;
 }
 
-export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
+const CARS_HERE = {
   'civic-type-r-fk8': { powerHp: 320, compared: true },
   'bmw-m3-e30': { powerHp: 200, compared: true },
   'porsche-718-cayman-gt4': { powerHp: 420, compared: true },
@@ -58,7 +60,11 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
   'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true, rti: 320 },
   'audi-q5-fy': { powerHp: 265, compared: false, standInChassis: true, rti: 297 },
   'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true, weighedBy: 'auto motor und sport' },
-};
+} as const satisfies Partial<Record<BodyCarId, LayoutCar>>;
+/** The cars the section has. */
+export type LayoutCarId = keyof typeof CARS_HERE;
+export const LAYOUT_CARS: Readonly<Partial<Record<BodyCarId, LayoutCar>>> = CARS_HERE;
+export const LAYOUT_CAR_IDS: readonly LayoutCarId[] = keysOf(CARS_HERE);
 
 export type DriveLayoutId =
   | 'fwd' | 'fr' | 'mr' | 'rr'
@@ -98,7 +104,7 @@ export interface LayoutArticle extends LayoutCarText {
   /** Neighbouring layouts, for the article's last section. */
   readonly seeAlso: readonly DriveLayoutId[];
   /** What each of the page's other cars says of itself, by its id; the text of the layout stays the one above. */
-  readonly variants?: Readonly<Record<string, LayoutCarText>>;
+  readonly variants?: Readonly<Partial<Record<BodyCarId, LayoutCarText>>>;
 }
 
 export interface DriveLayoutPage {
@@ -107,9 +113,9 @@ export interface DriveLayoutPage {
   /** Null with one driven axle, which the standard does not class. */
   readonly j1952: J1952 | null;
   /** The car that stands for the layout: a record's id (src/data/cars.ts), or an electric car's. */
-  readonly car: string;
+  readonly car: LayoutCarId;
   /** Other cars the page can show (#/drivetrains/<page>/<car>). */
-  readonly variants: readonly string[];
+  readonly variants: readonly LayoutCarId[];
   /** The car's record is still to come: such a page has nothing to show and stays closed. */
   readonly pending?: true;
 }
@@ -138,7 +144,7 @@ export interface DriveScene {
   /** Those of them that show it already: a stage that makes a scene, or a page, adds what it turned on. */
   readonly shown: readonly DriveLayoutId[];
   /** The variants of those pages it has nothing to show with, by the car, and why: the page keeps the scene's tab inactive. */
-  readonly off?: Readonly<Record<string, () => string>>;
+  readonly off?: Readonly<Partial<Record<BodyCarId, () => string>>>;
 }
 
 const EVERY_PAGE = LAYOUT_PAGES.map((p) => p.id);
@@ -164,13 +170,13 @@ export const DRIVE_SCENES: readonly DriveScene[] = [
 export const scenesOf = (page: DriveLayoutId): readonly SceneId[] => DRIVE_SCENES.filter((s) => s.shown.includes(page)).map((s) => s.id);
 
 /** Why a scene of a page is inactive on one of its cars; null where it plays. */
-export const sceneOff = (scene: SceneId, car: string): string | null => DRIVE_SCENES.find((s) => s.id === scene)?.off?.[car]?.() ?? null;
+export const sceneOff = (scene: SceneId, car: BodyCarId): string | null => DRIVE_SCENES.find((s) => s.id === scene)?.off?.[car]?.() ?? null;
 
 /** The cars another generation of which stands in another layout of the section. */
-export const OTHER_GENERATION: Readonly<Record<string, string>> = { 'audi-q5-8r': 'audi-q5-fy', 'audi-q5-fy': 'audi-q5-8r' };
+export const OTHER_GENERATION: Readonly<Partial<Record<BodyCarId, LayoutCarId>>> = { 'audi-q5-8r': 'audi-q5-fy', 'audi-q5-fy': 'audi-q5-8r' };
 
 /** The cars a two-axle car is set against on the page of two (`#/drivetrains/pair`), the nearest first: those that differ from it by one thing. */
-const SET_AGAINST: Readonly<Record<string, readonly string[]>> = {
+const SET_AGAINST: Readonly<Partial<Record<BodyCarId, readonly LayoutCarId[]>>> = {
   'audi-q5-8r': ['audi-q5-fy', 'subaru-wrx-sti-va'],
   'audi-q5-fy': ['porsche-macan-95b', 'audi-q5-8r', 'toyota-gr-yaris'],
   'porsche-macan-95b': ['audi-q5-fy', 'porsche-911-carrera-4-992'],
@@ -179,20 +185,20 @@ const SET_AGAINST: Readonly<Record<string, readonly string[]>> = {
   'porsche-911-carrera-4-992': ['porsche-macan-95b'],
 };
 /** A car without a row stands beside the second Q5: only its rear axle comes and goes, which every other two-axle car can be read against. */
-export const setAgainst = (car: string): readonly string[] => SET_AGAINST[car] ?? ['audi-q5-fy'];
+export const setAgainst = (car: BodyCarId): readonly LayoutCarId[] => SET_AGAINST[car] ?? ['audi-q5-fy'];
 
 export const layoutPage = (id: string): DriveLayoutPage | undefined => LAYOUT_PAGES.find((p) => p.id === id);
 /** The page that shows a car, as its own or as a variant. */
-export const pageOfCar = (car: string): DriveLayoutPage | undefined => LAYOUT_PAGES.find((p) => p.car === car || p.variants.includes(car));
+export const pageOfCar = (car: BodyCarId): DriveLayoutPage | undefined => LAYOUT_PAGES.find((p) => p.car === car || p.variants.some((id) => id === car));
 
 /** A layout of the comparison page with its car's figures. */
 export interface DriveLayoutRow extends LayoutCar {
   readonly id: DriveLayoutId;
-  readonly car: string;
+  readonly car: LayoutCarId;
 }
 
 /** The layouts the comparison page races, in the order of the pages. */
-export const DRIVE_LAYOUTS: readonly DriveLayoutRow[] = LAYOUT_PAGES.flatMap(({ id, car }) => (LAYOUT_CARS[car]?.compared ? [{ id, car, ...LAYOUT_CARS[car] }] : []));
+export const DRIVE_LAYOUTS: readonly DriveLayoutRow[] = LAYOUT_PAGES.flatMap(({ id, car }) => (LAYOUT_CARS[car]!.compared ? [{ id, car, ...LAYOUT_CARS[car]! }] : []));
 
 const LAYOUT_LABELS: Readonly<Record<DriveLayoutId, () => string>> = {
   fwd: () => t('Передній привід'),
@@ -211,7 +217,7 @@ const LAYOUT_LABELS: Readonly<Record<DriveLayoutId, () => string>> = {
 export const layoutLabel = (id: DriveLayoutId): string => LAYOUT_LABELS[id]();
 
 export const layoutById = (id: string): DriveLayoutRow | undefined => DRIVE_LAYOUTS.find((r) => r.id === id);
-export const layoutOfCar = (car: string): DriveLayoutRow | undefined => DRIVE_LAYOUTS.find((r) => r.car === car);
+export const layoutOfCar = (car: BodyCarId): DriveLayoutRow | undefined => DRIVE_LAYOUTS.find((r) => r.car === car);
 
 /** The height of a car's centre of mass, with how it is known: the record's own. */
 export const cgHeightOf = (car: CarBody): CgHeight => ({ m: car.body.cgHeightM, ...(car.body.cgKnown ?? { method: 'class' }) });
@@ -226,7 +232,7 @@ export const outlineOf = (car: CarBody): CarOutline => car.dimensions!;
  * Front share of the torque the car's own link gives while it slips freely: the centre gears' share, or all of it to the
  * axle driven directly ahead of a coupling or a dog. Null for a car with one driven axle or without a link.
  */
-export function factorySplitOf(carId: string): number | null {
+export function factorySplitOf(carId: BodyCarId): number | null {
   const link = drivelineById(carId)?.link;
   if (!link || link.kind === 'none') return null;
   if (link.kind === 'centre') return link.centre.frontShare;
@@ -234,7 +240,7 @@ export function factorySplitOf(carId: string): number | null {
 }
 
 /** The axle a part-time drive goes on alone on a road, its dog open; null for every other drive. */
-export function roadAxleOf(carId: string): 'front' | 'rear' | null {
+export function roadAxleOf(carId: BodyCarId): 'front' | 'rear' | null {
   const link = drivelineById(carId)?.link;
   return link?.kind === 'dog' ? link.primary : null;
 }

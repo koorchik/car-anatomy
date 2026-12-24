@@ -14,11 +14,12 @@ import { EngineSynth as Synth, synthConfig } from '../src/audio/synth.ts';
 import { carById } from '../src/data/cars.ts';
 import { engineById } from '../src/data/engines.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
-import { hasDrive, OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { hasDrive } from '../src/ui/car/overview-cars.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { VehicleLoad as Load } from '../src/vehicle/vehicle-load.ts';
 import { renderDrive, rmsDb, type DriveRender } from './render-audio.ts';
+import { isCarId, type BodyCarId } from '../src/data/ids.ts';
 
 const FS = 48000;
 
@@ -27,7 +28,7 @@ const FS = 48000;
 export const WHINING_CARS = Object.values(DRIVE_CARS)
   .filter((d) => d.dynamics)
   .map((d) => d.car)
-  .concat(AWD_CARS.filter((a) => hasDrive(a.car) && OVERVIEW_CARS.includes(a.car)).map((a) => a.car))
+  .concat(AWD_CARS.filter((a) => isCarId(a.car) && hasDrive(a.car)).map((a) => a.car))
   .sort();
 
 /** What to hear: the engine alone, the gears alone at their own level, or both, and from where. */
@@ -46,7 +47,7 @@ export interface Pull {
 }
 
 /** The scripted drive up to the shift into third, heard as asked. */
-export function secondGearPull(carId: string, hear: PullHearing): Pull {
+export function secondGearPull(carId: BodyCarId, hear: PullHearing): Pull {
   const prepare = (synth: EngineSynth, load: VehicleLoad): void => {
     if (hear.listen) synth.setListen(hear.listen);
     if (hear.part === 'engine') synth.whineLevel = 0;
@@ -67,12 +68,12 @@ export const dbA = (x: Float32Array, from = 0, to = x.length): number => rmsDb(a
 export const pullDb = (p: Pull): number => (dbA(p.render.l, p.from, p.to) + dbA(p.render.r, p.from, p.to)) / 2;
 
 /** The gears against the engine by the exhaust on the pull in second, dBA (negative: quieter). */
-export function gearMarginDb(carId: string, listen: ListenPosition = 'exhaust'): number {
+export function gearMarginDb(carId: BodyCarId, listen: ListenPosition = 'exhaust'): number {
   return pullDb(secondGearPull(carId, { part: 'gears', listen })) - pullDb(secondGearPull(carId, { part: 'engine', listen }));
 }
 
 /** A gear's pull of the scripted drive, heard as asked: second's by default, or the top gear's full-throttle run. */
-export function gearPull(carId: string, gear: number, hear: PullHearing): Pull {
+export function gearPull(carId: BodyCarId, gear: number, hear: PullHearing): Pull {
   if (gear === 2) return secondGearPull(carId, hear);
   const prepare = (synth: EngineSynth, load: VehicleLoad): void => {
     if (hear.listen) synth.setListen(hear.listen);
@@ -161,7 +162,7 @@ export interface MeshOrder {
 }
 
 /** Every mesh's tooth order in a gear of the car's box, from the shift matrix (the clutch locked: input = crank). */
-export function meshOrders(carId: string, gear: string): MeshOrder[] {
+export function meshOrders(carId: BodyCarId, gear: string): MeshOrder[] {
   const { box } = buildCarDrive(carId);
   const state = box.states.find((s) => s.name === gear);
   if (!state?.speeds || !state.meshLoads) throw new Error(`${carId}: no gear ${gear}`);
@@ -174,7 +175,7 @@ export function meshOrders(carId: string, gear: string): MeshOrder[] {
 }
 
 /** The gear lines of a pull round an engine speed: each mesh's three harmonics and the first one's two sidebands. */
-export function gearOrderLines(carId: string, gear: number, rpm: number, spur = false): OrderLine[] {
+export function gearOrderLines(carId: BodyCarId, gear: number, rpm: number, spur = false): OrderLine[] {
   const pull = gearPull(carId, gear, { part: 'gears', spur });
   const spectrum = orderSpectrum(pull.render, pull.from, pull.to, rpm);
   const lines: Array<Omit<OrderLine, 'db'> & { amp: number }> = [];
@@ -204,7 +205,7 @@ export interface LaunchRun {
  * A pull-away in a gear, reverse by default, heard as asked: the engine idles in neutral, the lever goes to the gear,
  * the auto clutch moves the car off and the pedal holds `pedal` for `seconds`.
  */
-export function launchRun(carId: string, hear: PullHearing, gear = 'R', pedal = 0.35, seconds = 3): LaunchRun {
+export function launchRun(carId: BodyCarId, hear: PullHearing, gear = 'R', pedal = 0.35, seconds = 3): LaunchRun {
   const car = carById(carId);
   const spec = car && engineById(car.engine);
   if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);

@@ -1,8 +1,9 @@
 // Written by «node scripts/sources.ts write» from sources/: do not edit (docs/sources.md).
 
 import type { Stated } from '../../shared/stated.ts';
+import type { BodyCarId } from '../ids.ts';
 
-export const STATED: Readonly<Record<string, Stated>> = {
+export const STATED: Readonly<Partial<Record<BodyCarId, Stated>>> = {
   'audi-q5-8r': {
     sources: [
       'https://manualesaudi.com/AudiQ5/AudiQ52008/en_GB/onboard/o_m00560.htm',

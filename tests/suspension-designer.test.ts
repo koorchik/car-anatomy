@@ -242,7 +242,7 @@ describe('the catalogue', () => {
   });
 
   it.each(CHASSIS_CATALOGUE.map((e) => [e.id, e] as const))('%s keeps the record and the 3D chassis: layouts, tracks, mass, wheels, half-shafts', (id, entry) => {
-    const car = CARS[id]!;
+    const car = CARS[id];
     const spec = catalogueChassis(entry);
     expect(car.suspension).toEqual({ front: spec.front.axle.layout, rear: spec.rear.axle.layout });
     const c = buildChassis(spec);

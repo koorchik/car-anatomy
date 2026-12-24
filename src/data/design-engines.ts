@@ -13,13 +13,14 @@ import { t } from '../i18n/t.ts';
 import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 import { allSources, statedOf } from '../shared/stated.ts';
 import { STATED } from './stated/design-engines.ts';
+import type { DesignEngineId } from './ids.ts';
 
 /** How an engine id names a design; engine-source.ts reads the same prefix. */
 export const DESIGN_ENGINE_PREFIX = 'design:';
 
 export interface DesignEngine {
   /** `design:<code>`: what CarRecord.engine holds. */
-  id: string;
+  id: DesignEngineId;
   /** The same design, readable: only what differs from the designer's default; the crank follows the firing order. */
   design: Partial<Design>;
   firing: number[];

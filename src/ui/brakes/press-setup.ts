@@ -7,6 +7,8 @@ import type { HydraulicFaults } from '../../brakes/hydraulics.ts';
 import { M3 } from '../../brakes/units.ts';
 import { brakesOn, editOnPage, pageBase, type Query } from './page-brakes.ts';
 import { readChanges, writeChanges } from './changes.ts';
+import type { BodyCarId } from '../../data/ids.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export const BREAKS = ['none', 'first', 'second'] as const;
 export type CircuitBreak = (typeof BREAKS)[number];
@@ -24,7 +26,7 @@ export const AIR_CM3 = { min: 0, max: 12, step: 0.5 } as const;
 const FIELDS = ['boosterFailed', 'broken', 'airCm3'] as const satisfies ReadonlyArray<keyof PressSetup>;
 
 /** The page's car as made. */
-export const factoryPress = (car: string): PressSetup => ({ brakes: pageBase(car), boosterFailed: false, broken: 'none', airCm3: 0 });
+export const factoryPress = (car: BodyCarId): PressSetup => ({ brakes: pageBase(car), boosterFailed: false, broken: 'none', airCm3: 0 });
 
 /** The sound brakes a foot is measured on: the car's own, and with a pedal by wire those with such a pedal, for the foot on its spring is another one. */
 export function measureOf(d: BrakeDesign): BrakeDesign {
@@ -40,7 +42,7 @@ export function clampPress(asked: Readonly<Record<string, unknown>>, factory: Pr
     brakes,
     // What is not there cannot fail.
     boosterFailed: asked.boosterFailed === true && brakes.booster !== 'none',
-    broken: BREAKS.includes(broken as CircuitBreak) ? (broken as CircuitBreak) : factory.broken,
+    broken: oneOf(BREAKS, broken) ?? factory.broken,
     airCm3: typeof airCm3 === 'number' && Number.isFinite(airCm3) ? Math.min(AIR_CM3.max, Math.max(AIR_CM3.min, airCm3)) : factory.airCm3,
   };
 }

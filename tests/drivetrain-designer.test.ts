@@ -37,6 +37,7 @@ import { FINDINGS } from '../src/ui/drivetrains/designer/words.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { cgHeightM } from '../src/vehicle/car.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const LC100 = 'toyota-land-cruiser-100';
 const STI = 'subaru-wrx-sti-va';
@@ -117,12 +118,12 @@ describe('a design', () => {
 
   it('never moves the engine: across the car its front wheels are driven and come first', () => {
     const across = DONOR_IDS.map(donorOf).filter((x) => x.kind === 'engine' && x.transverse);
-    expect(across.map((x) => x.id)).toEqual(expect.arrayContaining(['civic-type-r-fk8', 'toyota-gr-yaris', 'ford-focus-rs-mk3']));
+    expect(across.map((x) => x.id)).toEqual(expect.arrayContaining(['civic-type-r-fk8', 'toyota-gr-yaris', 'ford-focus-rs-mk3'] as const));
     for (const { id } of across) {
       expect(design(id, { driven: 'rear' }).driven).not.toBe('rear');
       expect(design(id, { driven: 'both', cls: 'coupling', primary: 'rear' }).primary).toBe('front');
     }
-    for (const id of ['bmw-m3-e30', 'porsche-718-cayman-gt4', STI]) expect(design(id, { driven: 'rear' }).driven).toBe('rear');
+    for (const id of ['bmw-m3-e30', 'porsche-718-cayman-gt4', STI] as const) expect(design(id, { driven: 'rear' }).driven).toBe('rear');
   });
 
   it('of an electric donor has motors and nothing between the axles', () => {
@@ -287,7 +288,7 @@ describe('the engine turned', () => {
   }, 60_000);
 
   it('finds the car whose drive is the nearest', () => {
-    const to = (id: string, axis: (typeof ENGINE_AXES)[number]): string => turnEngine(factoryDesign(id), axis).donor;
+    const to = (id: BodyCarId, axis: (typeof ENGINE_AXES)[number]): string => turnEngine(factoryDesign(id), axis).donor;
     expect(to('audi-q5-fy', 'transverse')).toBe('toyota-gr-yaris');
     expect(to('toyota-gr-yaris', 'longitudinal')).toBe('audi-q5-fy');
     expect(to('bmw-m3-e30', 'transverse')).toBe('civic-type-r-fk8');
@@ -312,7 +313,7 @@ describe('the engine turned', () => {
 
 describe('the quick figures', () => {
   /** The run that answers for a car: on four wheels where it has a chassis there, else on the longitudinal one. */
-  const runOf = (id: string, surface: SurfaceId): number | null =>
+  const runOf = (id: BodyCarId, surface: SurfaceId): number | null =>
     hasK2Run(id) ? anyK2RunOf({ car: id, lane: 'own', surfaceMu: wheels(surface) }).finish().to100KmhS : awdDynamicRun(fourWheelDrive(id)!, { surfaceMu: SURFACE_MU[surface] }).zeroTo100S;
 
   it('launch every car as made within 5 % of its run', () => {
@@ -326,7 +327,7 @@ describe('the quick figures', () => {
 
   it('are the gearbox section\'s own quasi-static run on one driven axle', () => {
     // The two differ in the step and the tyre's table, and by the height of the centre of mass each section takes.
-    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992']) {
+    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992'] as const) {
       expect(share(evaluateDriveline(factoryDesign(id)).dry.toHundredS!, siteZeroTo100(id)!), id).toBeLessThan(0.02);
     }
   }, 60_000);
@@ -359,7 +360,7 @@ describe('the quick figures', () => {
   }, 120_000);
 
   it('show a car as made with exactly the figure of the site, and scale a change from it', () => {
-    for (const id of ['civic-type-r-fk8', STI, 'tesla-model-3-lr-awd']) {
+    for (const id of ['civic-type-r-fk8', STI, 'tesla-model-3-lr-awd'] as const) {
       const site = siteZeroTo100(id)!;
       const own = evaluateDriveline(factoryDesign(id), { siteTo100S: site });
       expect(own.dry.toHundredS).toBeCloseTo(site, 9);
@@ -374,7 +375,7 @@ describe('the quick figures', () => {
   }, 60_000);
 
   it('wind tied axles up at 6 m as the tight-turn run does', () => {
-    const cars = [LC100, STI];
+    const cars = [LC100, STI] as const;
     for (const id of cars) {
       const run = k2RunOf({ car: id, lane: 'own', lockCentre: true, surfaceMu: wheels('dry'), figures: { cgHeightM: factoryDesign(id).cgHeightM }, run: { kind: 'tight-turn', maxS: 11 } }).finish();
       const m = newK2Moment();
@@ -390,7 +391,7 @@ describe('the quick figures', () => {
   }, 60_000);
 
   it('wind clutches up at 6 m as the run does: a parked coupling hardly, a fluid by the part of the gap it takes from the tyres', () => {
-    const steady = (car: string, centre: Partial<CentreDef>): number => {
+    const steady = (car: BodyCarId, centre: Partial<CentreDef>): number => {
       const run = k2RunOf({ car, lane: 'own', devices: { centre }, surfaceMu: wheels('dry'), figures: { cgHeightM: factoryDesign(car).cgHeightM }, run: { kind: 'tight-turn', maxS: 11 } }).finish();
       const m = newK2Moment();
       let sum = 0;
@@ -406,7 +407,7 @@ describe('the quick figures', () => {
     ];
     for (const [car, patch, centre] of cases) {
       const { windup } = evaluateDriveline(design(car, patch));
-      expect(share(windup.shaftNm, steady(car, centre)), `${car} ${JSON.stringify(patch)}`).toBeLessThan(0.08);
+      expect(share(windup.shaftNm, steady(car as BodyCarId, centre)), `${car} ${JSON.stringify(patch)}`).toBeLessThan(0.08);
       expect(windup.by).toBe('clutch');
     }
     // The electronics let go what tied axles would hold; a fluid cannot.
@@ -426,7 +427,7 @@ describe('the quick figures', () => {
       // Geared a tenth ahead, the front shaft lags the rear one even in the turn: there is no lead of the turn's to take off.
       [STI, { cls: 'coupling', primary: 'rear', couplingMode: 'slip', couplingNm: 1500, overspeed: 0.1 }],
     ];
-    const both = (car: string, patch: Partial<DrivelineDesign>): [number, number] => {
+    const both = (car: BodyCarId, patch: Partial<DrivelineDesign>): [number, number] => {
       const d = design(car, patch);
       const { centre } = awdCarOf(designToDriveline(d));
       // Said also when it is 0: the record would put its own back.
@@ -436,7 +437,7 @@ describe('the quick figures', () => {
       for (let i = 0; i < 100; i++) sum += Math.abs(sampleK2(run, 9 + i / 50, m).windupNm) / 100;
       return [evaluateDriveline(d).windup.shaftNm, sum];
     };
-    for (const [car, patch] of cases) expect(share(...both(car, patch)), `${car} ${JSON.stringify(patch)}`).toBeLessThan(0.1);
+    for (const [car, patch] of cases) expect(share(...both(car as BodyCarId, patch)), `${car} ${JSON.stringify(patch)}`).toBeLessThan(0.1);
     // A coupling that only answers to slip finds none in the turn and lets the axles go.
     for (const nm of both(YARIS, { couplingMode: 'slip', overspeed: 0 })) expect(nm).toBeLessThan(1);
   }, 60_000);
@@ -449,7 +450,7 @@ describe('the quick figures', () => {
     };
     let off = 0;
     let n = 0;
-    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992', LC100, STI]) {
+    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992', LC100, STI] as const) {
       for (const [lane, patch] of [['fwd', { driven: 'front' }], ['rwd', { driven: 'rear' }], ['split', { driven: 'both', cls: 'permanent' }]] as const) {
         const d = design(id, patch);
         if (d.driven !== patch.driven) continue;
@@ -466,7 +467,7 @@ describe('the quick figures', () => {
   }, 300_000);
 
   it('climb with a wheel on ice by what the axles and the link can do', () => {
-    const grade = (id: string, patch: Partial<DrivelineDesign> = {}): number => evaluateDriveline(design(id, patch)).ice.grade;
+    const grade = (id: BodyCarId, patch: Partial<DrivelineDesign> = {}): number => evaluateDriveline(design(id, patch)).ice.grade;
     // Open differentials all round leave the car with four times what the ice holds; each lock adds to it.
     const open = grade(STI, { centreLock: false, deviceF: 'open', deviceR: 'open' });
     const helical = grade(STI, { centreLock: false });
@@ -478,7 +479,7 @@ describe('the quick figures', () => {
   });
 
   it('climb with a wheel on ice as the core\'s own limit grades say', () => {
-    const at = (id: string, patch: Partial<DrivelineDesign>) => evaluateDriveline(design(id, { cgHeightM: cgHeightM(carById(id)!), ...patch })).ice;
+    const at = (id: BodyCarId, patch: Partial<DrivelineDesign>) => evaluateDriveline(design(id, { cgHeightM: cgHeightM(carById(id)!), ...patch })).ice;
     for (const [id, axle] of [['bmw-m3-e30', 'R'], ['civic-type-r-fk8', 'F']] as const) {
       const drive = buildCarDrive(id);
       expect(share(at(id, { [`device${axle}`]: 'open' }).grade, limitGrade(drive).grade), `${id} open`).toBeLessThan(0.01);
@@ -564,13 +565,13 @@ describe('the quick figures', () => {
     const ad = buildAwdDrive(YARIS, { centre: { ...own, device: { ...own.device, maxNm }, overspeed } });
     const veh = awdVehicle(ad);
     const { solver: s, bus } = veh;
-    const [crank, front, rear] = [CRANK, CENTRE_FRONT, CENTRE_REAR].map((id) => memberIndex(s.core, id)) as [number, number, number];
+    const [crank, front, rear] = ([CRANK, CENTRE_FRONT, CENTRE_REAR] as const).map((id) => memberIndex(s.core, id)) as [number, number, number];
     const control = new CouplingControl(s, { ...own.device, maxNm }, couplingIds(ad));
     const gear = ad.gears.at(-1)!;
     const omega = (130 / 3.6 / ad.radius[0]!) * gear.ratio * ad.front.ratio;
     s.command[elementIndex(s.core, gear.element)] = 600;
     s.command[elementIndex(s.core, CLUTCH)] = 1;
-    const shafts = [FRONT_SHAFT, REAR_SHAFT].map((id) => s.core.springs.ids.indexOf(id));
+    const shafts = ([FRONT_SHAFT, REAR_SHAFT] as const).map((id) => s.core.springs.ids.indexOf(id));
     const h = 1 / 3000;
     const full = fullLoadTorque(ad.map, omega) * gear.ratio;
     let pedal = 0.2;
@@ -605,7 +606,7 @@ describe('the quick figures', () => {
   }, 120_000);
 
   it('rank the losses: one driven axle loses the least, two axles for good the most', () => {
-    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30', STI]) {
+    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30', STI] as const) {
       const own = evaluateDriveline(design(id, { driven: 'front', deviceF: 'open' }));
       const both = evaluateDriveline(design(id, { driven: 'both', cls: 'permanent', centreSplit: 0.5 }));
       expect(both.efficiency).toBeLessThan(own.efficiency);
@@ -680,7 +681,7 @@ describe('the findings', () => {
 
   it('name a split far from the share the tyres would like', () => {
     // The 911 has the most of its weight behind; on semi-slicks the 718 GT4 starts on its engine and loses less.
-    const [gt4, carrera] = ['porsche-718-cayman-gt4', 'porsche-911-carrera-t-992'];
+    const [gt4, carrera] = ['porsche-718-cayman-gt4', 'porsche-911-carrera-t-992'] as const;
     expect(severity(design(carrera, { driven: 'both', cls: 'permanent', centreSplit: 0.6 }), 'split-far')).toBe('warning');
     expect(codes(design(gt4, { driven: 'both', cls: 'permanent', centreSplit: 0.3 }))).not.toContain('split-far');
   });

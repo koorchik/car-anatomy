@@ -10,6 +10,7 @@ import { lathe } from '../gearbox/scene-base.ts';
 import { crossGeometry, flangeArms, flexDiscBolts, flexDiscGeometry, yokeGeometry } from '../gearbox/shaft-parts.ts';
 import { MM, zCylinder } from '../geometry.ts';
 import { sceneDir, wrap, type TrainKit } from './train.ts';
+import type { TrainPart } from '../part-keys.ts';
 
 /** The yoke's base stands this far from its joint, and a tube's neck takes this much more, mm. */
 const YOKE = 40;
@@ -33,7 +34,7 @@ export class ShaftUnit {
   private readonly basis = new THREE.Matrix4();
 
   /** `part` is 'prop-front' or 'prop-rear'; `tube` glows with the torque; `stripe` is the paint that shows the turning. */
-  constructor(kit: TrainKit, on: THREE.Object3D, chain: ShaftChain, radiusMm: number, part: string, tube: THREE.Material, stripe: THREE.Material) {
+  constructor(kit: TrainKit, on: THREE.Object3D, chain: ShaftChain, radiusMm: number, part: TrainPart, tube: THREE.Material, stripe: THREE.Material) {
     this.kit = kit;
     this.chain = chain;
     const { joints } = chain;

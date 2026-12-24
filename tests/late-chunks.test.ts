@@ -155,6 +155,9 @@ function section(hash: string) {
         replace: (patch: { query: Record<string, string | null> }) => {
           route = parseRoute(formatRoute({ ...route, query: Object.fromEntries(Object.entries(patch.query).filter(([, v]) => v !== null)) as Record<string, string> }));
         },
+        amend(_section: string, change: Record<string, string | null>) {
+          this.replace({ query: { ...route.query, ...change } });
+        },
       },
     },
     features: null as unknown as InstanceType<typeof EngineFeatures>,

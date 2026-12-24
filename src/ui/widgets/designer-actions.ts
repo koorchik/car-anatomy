@@ -63,7 +63,7 @@ export function designerActionsRow(handlers: DesignerActionHandlers): HTMLElemen
       await navigator.clipboard.writeText(router.shareUrl(target));
       copy.textContent = DESIGNER_WORDS.linkCopied();
     } catch {
-      router.replace({ ...target, query: { ...target.query, car: null, ret: null } });
+      router.replaceShared(target);
       copy.textContent = DESIGNER_WORDS.copyFromBar();
     }
     window.clearTimeout(timer);

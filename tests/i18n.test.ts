@@ -126,10 +126,10 @@ describe('English', () => {
     const text = ENGINE_TEXT_EN[id];
     expect(text, id).toBeDefined();
     const source = CATALOGUE.find((e) => e.id === id)!;
-    expect(text!.article.pros).toHaveLength(source.article.pros.length);
-    expect(text!.article.cons).toHaveLength(source.article.cons.length);
-    expect(text!.article.cars).toHaveLength(source.article.cars.length);
-    expect(!!text!.verifyNote).toBe(!!source.verifyNote);
+    expect(text.article.pros).toHaveLength(source.article.pros.length);
+    expect(text.article.cons).toHaveLength(source.article.cons.length);
+    expect(text.article.cars).toHaveLength(source.article.cars.length);
+    expect(!!text.verifyNote).toBe(!!source.verifyNote);
     if (ENGINE_VARIANTS[id]) expect(VARIANT_TEXT_EN[id], `${id} facts`).toBeDefined();
   });
 

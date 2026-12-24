@@ -44,6 +44,7 @@ import { powerOf } from './power.ts';
 import { gearedForceN, quasiLaunch, tyreTable, type GearedPower, type MotorPower, type QuasiLaunch, type TyreTable } from './quasi-launch.ts';
 import { tightTurn } from './tight-turn.ts';
 import { designToDriveline } from './to-driveline.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 const RPM = 30 / Math.PI;
 const AXLES: readonly AxleName[] = ['front', 'rear'];
@@ -669,7 +670,7 @@ const partsOf = (d: DrivelineDesign, driveline: Driveline, radii: Record<AxleNam
 const factoryRuns = new Map<string, QuasiLaunch>();
 
 /** The model's own dry launch of the donor as made: what the site's figure is scaled from. */
-function factoryRun(donor: string): QuasiLaunch {
+function factoryRun(donor: BodyCarId): QuasiLaunch {
   let run = factoryRuns.get(donor);
   if (!run) {
     const d = factoryDesign(donor);

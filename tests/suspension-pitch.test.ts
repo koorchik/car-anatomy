@@ -14,11 +14,11 @@ import {
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { hasPropshaft, ownInboardRear, pitchCamaro, withRearBrakes } from '../src/suspension-designer/pitch-cars.ts';
 import { enginePosition } from '../src/suspension-designer/page-cars.ts';
-import { CARS } from '../src/data/cars.ts';
 import { rollBaseDesign, rollChassis, rollDesignOf, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { antiCaption, shaftCaption } from '../src/ui/suspensions/pitch-text.ts';
 import { sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
 import { sceneAxles } from '../src/ui/suspensions/roll-scene.ts';
+import { isCarId } from '../src/data/ids.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -134,7 +134,7 @@ describe('the pitch scene', () => {
     for (const c of rearDriven) {
       const id = c.link.car;
       expect(enginePosition(c), `${id}: give it a record in src/data/cars, or engineAt on its page`).not.toBeNull();
-      if (CARS[id]) expect(c.engineAt, `${id}: its record already says where the engine is`).toBeUndefined();
+      if (isCarId(id)) expect(c.engineAt, `${id}: its record already says where the engine is`).toBeUndefined();
     }
     const shaft = (on: boolean) => new Set(rearDriven.filter((c) => hasPropshaft(c.design, c, null) === on).map((c) => c.link.car));
     // The 718 Cayman was the one answered wrong while the list was kept by hand.

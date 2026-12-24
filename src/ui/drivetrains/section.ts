@@ -10,7 +10,7 @@
 // The lane with the car's own axles carries the site's one 0–100 of this car, the gearbox section's run; the others say
 // only how much sooner or later than it they are. The race is a 2D picture: the 3D stage stands empty under it.
 
-import { LAYOUT_CARS, layoutLabel, layoutOfCar, factorySplitOf } from '../../data/drive-layouts.ts';
+import { LAYOUT_CARS, layoutLabel, layoutOfCar, factorySplitOf, type LayoutCarId } from '../../data/drive-layouts.ts';
 import { LAUNCH_LANES, type LaunchLane } from '../../drive-layout/launch-bound.ts';
 import type { LaunchNumber, LaunchSetup } from '../../drive-layout/launch-car.ts';
 import type { RaceRuns } from '../../drive-layout/launch-replay.ts';
@@ -18,7 +18,8 @@ import { t } from '../../i18n/t.ts';
 import { leftLabel } from '../../shell/panels.ts';
 import { phoneLayout } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import { formatRoute, parseRoute } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
+import { addressOf, parseRoute, sectionQuery } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
 import { shoeOf, type Shoe } from '../../tyres/shoes.ts';
 import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
@@ -45,6 +46,7 @@ import { siteTimes } from './site-time.ts';
 import { brokenOff, deltaText, esc, laneName, limitWord, num, ownShortText, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
 import './lanes.css';
 import './drivetrains.css';
+import type { BodyCarId } from '../../data/ids.ts';
 
 const BODY_CLASS = 'section-drivetrains';
 const PANEL_CLOSED = 'panel-closed';
@@ -64,7 +66,8 @@ export class DrivetrainsSection implements Section {
   readonly id = 'drivetrains' as const;
   readonly solidLabel = t('Ціле авто');
   private ctx!: SectionContext;
-  private carId = '';
+  /** The car raced; null before the first address. */
+  private shownCar: LayoutCarId | null = null;
   /** What the visitor moved off the car's own figures. */
   private change: Partial<LaunchSetup> = {};
   private race!: Race;
@@ -137,17 +140,21 @@ export class DrivetrainsSection implements Section {
     }).observe(this.el('dl-chart'));
   }
 
+  private get carId(): LayoutCarId {
+    return this.shownCar!;
+  }
+
   enter(route: Route, _from: Route | null): void {
     // Coming from another section or the home page the shell gives that address as `from`: what the page takes of the
     // shell's shared places is taken again after every leave(), not on the first enter alone.
     const arriving = !this.present;
     if (arriving) this.takePlaces();
     const car = compareCarOf(route.query);
-    const asked = route.query.g as RoadSurfaceId | undefined;
-    const surface = asked !== undefined && ROAD_SURFACE_IDS.includes(asked) ? asked : 'dry';
-    const tyre = shoeOf(route.query.t);
-    if (car !== this.carId) {
-      this.carId = car;
+    const { g, t } = sectionQuery('drivetrains', route.query);
+    const surface = oneOf(ROAD_SURFACE_IDS, g) ?? 'dry';
+    const tyre = shoeOf(t);
+    if (car !== this.shownCar) {
+      this.shownCar = car;
       this.change = { ...(surface === 'dry' ? {} : { surface }), ...(tyre === 'weather' ? {} : { tyre }) };
       this.siteS = undefined;
       this.recompute();
@@ -194,7 +201,7 @@ export class DrivetrainsSection implements Section {
     this.chart.resize();
     this.dirty = true;
     // The first layout comes before the first race.
-    if (this.carId && this.figuresShown !== this.wantsFigures()) this.showTitle();
+    if (this.shownCar && this.figuresShown !== this.wantsFigures()) this.showTitle();
   }
 
   time(): TimeCapabilities {
@@ -271,9 +278,8 @@ export class DrivetrainsSection implements Section {
 
   /** The road and the tyres into the address: a plain one is dry and shod for the weather. */
   private writeRoad(): void {
-    const { g: _g, t: _t, ...query } = this.ctx.router.current.query;
     const { surface = 'dry' } = this.change;
-    this.ctx.router.replace({ query: { ...query, ...(surface === 'dry' ? {} : { g: surface }), ...(this.tyre === 'weather' ? {} : { t: this.tyre }) } });
+    this.ctx.router.amend('drivetrains', { g: surface === 'dry' ? null : surface, t: this.tyre === 'weather' ? null : this.tyre });
   }
 
   /** The two cars of the summer and winter table, on the road shown when it is ice and on snow otherwise. */
@@ -359,7 +365,7 @@ export class DrivetrainsSection implements Section {
     );
   }
 
-  private setSiteTime(car: string, seconds: number | null): void {
+  private setSiteTime(car: BodyCarId, seconds: number | null): void {
     if (car !== this.carId) return;
     this.siteS = seconds;
     this.writeWords();
@@ -556,11 +562,11 @@ export class DrivetrainsSection implements Section {
 
   /** ← → go through the cars raced here, on the same road and tyres; the catalogue's own items lead to the layouts' pages. */
   private walk(): NonNullable<TitleState['walk']> {
-    const { g, t: tyre } = this.ctx.router.current.query;
+    const { g, t: tyre } = sectionQuery('drivetrains', this.ctx.router.current.query);
     const at = COMPARE_CARS.indexOf(this.carId);
     const link = (step: number) => {
       const car = COMPARE_CARS[(at + step + COMPARE_CARS.length) % COMPARE_CARS.length]!;
-      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}), ...(tyre ? { t: tyre } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id), short: layoutShort(layoutOfCar(car)!.id) };
+      return { href: addressOf({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}), ...(tyre ? { t: tyre } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id), short: layoutShort(layoutOfCar(car)!.id) };
     };
     return { prev: link(-1), next: link(1) };
   }

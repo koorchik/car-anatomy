@@ -95,7 +95,7 @@ describe('mountMatrix', () => {
 
 describe('the car as the overview assembles it', () => {
   for (const [id, assembly] of built) {
-    const car = CARS[id]!;
+    const car = CARS[id];
 
     it(`${id}: bolts the gearbox's bellhousing to the engine's flywheel plane within 1 mm`, () => {
       const a = assembly.anchors();
@@ -732,7 +732,7 @@ describe('the overview\'s framing', () => {
 });
 
 describe('the bonnet against an engine too tall for the bay', () => {
-  const car = CARS['civic-type-r-fk8']!;
+  const car = CARS['civic-type-r-fk8'];
   const overflow = bayOverflow(car, oversize.engine);
   const shape = oversize.chassisModel.shell!.shape;
 

@@ -25,12 +25,13 @@ import { LAP_TRACK_WIDTH_M, TrackPath } from '../src/vehicle/track-path.ts';
 import { Celsius, MetresPerS2, Radians } from '../src/shared/units.ts';
 import { vehicleFrame } from '../src/vehicle/vehicle-frame.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const DT = 1 / 1000;
 /** Two laps of a four-wheel-drive car are some 500 thousand steps of a bigger core: more than the default five seconds. */
-const LAP_TIMEOUT = (id: string): number | undefined => (awdCarById(id) ? 300_000 : undefined);
+const LAP_TIMEOUT = (id: CarId): number | undefined => (awdCarById(id) ? 300_000 : undefined);
 const drives = new Map<string, DriveBuild>();
-const driveFor = (id: string): DriveBuild => {
+const driveFor = (id: CarId): DriveBuild => {
   let d = drives.get(id);
   if (!d) drives.set(id, (d = driveOf(factoryBuild(id))));
   return d;

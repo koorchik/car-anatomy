@@ -5,6 +5,7 @@
 import { stopRunOf, type StopRequest } from './brake-stops.ts';
 import type { StopRun } from '../brakes/runs/stop.ts';
 import type { StopRecord } from '../brakes/runs/stop-record.ts';
+import { workerPort } from '../shared/worker-serve.ts';
 
 export type StopWorkerRequest = { id: number; request: StopRequest } | { drop: number };
 export type StopWorkerAnswer = { id: number; record: StopRecord } | { id: number; error: string };
@@ -12,10 +13,7 @@ export type StopWorkerAnswer = { id: number; record: StopRecord } | { id: number
 /** The longest the worker works without hearing its messages, ms. */
 const PORTION_MS = 40;
 
-const scope = self as unknown as {
-  onmessage: ((e: MessageEvent<StopWorkerRequest>) => void) | null;
-  postMessage(message: StopWorkerAnswer, transfer?: Transferable[]): void;
-};
+const scope = workerPort<StopWorkerRequest, StopWorkerAnswer>();
 
 /** Waiting stops, first come first served. */
 const waiting: Array<{ id: number; request: StopRequest; run?: StopRun }> = [];

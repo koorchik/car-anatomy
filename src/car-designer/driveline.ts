@@ -24,6 +24,7 @@ import type { GearboxSpec } from '../drivetrain/spec.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { linkGripOf } from './link-grip.ts';
 import type { CarBuild, DrivelineChoice } from './build.ts';
+import type { BodyCarId } from '../data/ids.ts';
 
 /** A car record's word for the axles a drive turns. */
 export const DRIVE = { front: 'fwd', rear: 'rwd', both: 'awd' } as const;
@@ -59,7 +60,7 @@ export const axleBringsDiff = ({ gearbox, driveline }: Pick<CarBuild, 'gearbox' 
   !(gearbox && 'design' in gearbox) || (driveline !== null && 'design' in driveline);
 
 /** Whether the drivetrain designer takes this donor. */
-export const designable = (donorId: string): boolean => DONOR_IDS.includes(donorId);
+export const designable = (donorId: BodyCarId): boolean => DONOR_IDS.includes(donorId);
 
 /** The donor on these axles, as the drivetrain designer first has it: both of them behind free centre gears. */
 export const plainDesign = (donorId: string, driven: DrivenAxles, centreSplit = 0.5): DrivelineDesign =>

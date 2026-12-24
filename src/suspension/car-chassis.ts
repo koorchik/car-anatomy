@@ -29,6 +29,7 @@ import { lockForCircle, middleDiameterM, type PublishedTurning } from './turning
 import { PIVOT_TYPICAL, pivotAxle } from './templates/pivot.ts';
 import { typicalCorner } from './templates/typical-corner.ts';
 import type { Stated } from '../shared/stated.ts';
+import type { CarId } from '../data/ids.ts';
 
 /** An anti-roll bar's section, mm: the outer diameter and, for a tube, its wall. */
 export interface BarSize {
@@ -43,7 +44,7 @@ export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind; damper?: 
  *  sources comes from the register (src/data/stated/chassis.ts). */
 export interface ChassisCar extends Stated {
   /** Shared car id. */
-  car: string;
+  car: CarId;
   front: AxleChoice;
   rear: AxleChoice;
   /**

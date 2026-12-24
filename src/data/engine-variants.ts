@@ -2,6 +2,7 @@ import type { EngineFacts, EngineVariant, PageVariants } from '../designer/catal
 import type { Design } from '../designer/design.ts';
 import { allSources, statedOf } from '../shared/stated.ts';
 import { STATED } from './stated/engines.ts';
+import type { EnginePageId } from './ids.ts';
 
 /** An engine as written here: where its figures come from is told by the register of sources. */
 type WrittenFacts = Omit<EngineFacts, 'sources' | 'unverified'>;
@@ -52,7 +53,7 @@ const GT4_DESIGN: Partial<Design> = {
 // Real engines per layout, as configuration of the designer: only what differs from the page's own engine.
 // Bore, stroke, compression, redline, power and torque come from the documents that sources/facts/engines/ names.
 // Exhaust voice, cams, valves and runners are estimates that follow from those figures and the published character.
-const WRITTEN: Record<string, WrittenPage> = {
+const WRITTEN: Partial<Record<EnginePageId, WrittenPage>> = {
   i1: {
     base: {
       name: 'Royal Enfield Bullet 500',

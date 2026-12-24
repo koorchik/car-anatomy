@@ -48,7 +48,7 @@ describe('the steps between the types', () => {
 
 describe('the 718 Cayman GT4 on semi-slicks', () => {
   it('is what its record, and every page that asks it, puts it on', () => {
-    expect(CARS[GT4]!.tyre.id).toBe('semi');
+    expect(CARS[GT4].tyre.id).toBe('semi');
     expect(lapTyreOf(GT4)).toBe('semi');
     // An old car has no lap tyres of its own, nor has the generic car of a visitor's engine.
     expect(lapTyreOf('bmw-m3-e30')).toBe('street');

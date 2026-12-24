@@ -13,7 +13,7 @@ import { asLinksCorner } from '../suspension/pivot-links.ts';
 import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
-import { CARS } from '../data/cars.ts';
+import { carById } from '../data/cars.ts';
 import { BAR_TYPICAL_MM } from '../suspension/car-chassis.ts';
 import { catalogueChassis } from './catalogue.ts';
 import { heaveTwin } from './beam-page.ts';
@@ -22,9 +22,10 @@ import { carParams, DEFAULT_CAR, typicalAxle } from './defaults.ts';
 import { typicalCamberDeg } from '../suspension/templates/static-camber.ts';
 import type { TyreChoice } from '../vehicle/tyre-data.ts';
 import { onTyre } from './tyre-fit.ts';
-import type { SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
+import type { SuspensionCarId, SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
 import { axleOf, designOf, isDriven, isSolid, withAxle, type AxleEnd, type AxleParams, type ChassisDesign, type DesignLayout, type Drive } from './design.ts';
 import type { Stated } from '../shared/stated.ts';
+import { isCarId } from '../data/ids.ts';
 
 /** A car whose first year is before this one wears the site's tyre of the 1980s ('classic'), a later one a modern
  *  summer tyre: 'street', the sports one, or 'touring' where the car is an ordinary one [our rule].
@@ -34,7 +35,7 @@ export const CLASSIC_UNTIL = 1995;
 /** A real car as the suspension pages know it: what its maker or a measurement gives, and what is typical. */
 export interface CarFigures {
   /** The shared car id (src/data/cars.ts when the car has a record there). */
-  car: string;
+  car: SuspensionCarId;
   /** Mass on the road with a driver, kg; share of it on the front axle; centre of mass above the road, mm. One
    *  nobody measured is its class's (CG_CLASS_M) or NHTSA's stability factor's (ssfHeightM), as sources/ says. */
   massKg: number;
@@ -84,7 +85,7 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
 export function figuresDesign(f: CarFigures): ChassisDesign {
   // Resolved here, so the design the page holds is the one the designer opens (a small wheel moves the ball joints).
   return resolveChassis(designOf(
-    carParams({ car: Object.hasOwn(CARS, f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.finalDrive ? { finalDrive: f.finalDrive } : {}), ...(f.tyre ? { tyre: f.tyre } : {}) }),
+    carParams({ car: isCarId(f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.finalDrive ? { finalDrive: f.finalDrive } : {}), ...(f.tyre ? { tyre: f.tyre } : {}) }),
     figureAxle(f, 'F'),
     figureAxle(f, 'R'),
   ));
@@ -165,7 +166,7 @@ export function pageCar({ design, ...car }: Omit<PageCar, 'design'> & { design: 
 }
 
 /** Where a page car's engine sits: its record's mount, else what its page says; null when neither says. */
-export const enginePosition = (car: Pick<PageCar, 'link' | 'engineAt'>): EngineMount['position'] | null => CARS[car.link.car]?.mount.position ?? car.engineAt ?? null;
+export const enginePosition = (car: Pick<PageCar, 'link' | 'engineAt'>): EngineMount['position'] | null => carById(car.link.car)?.mount.position ?? car.engineAt ?? null;
 
 /** A suspension page: its own corner (typical geometry, or the JTEKT's measured one) and its real cars. */
 export interface SuspensionPage {

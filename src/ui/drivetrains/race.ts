@@ -3,19 +3,21 @@
 
 import { carBodyById } from '../../data/car-bodies.ts';
 import { drivelineById } from '../../data/drivelines.ts';
-import { DRIVE_LAYOUTS, factorySetup, LAYOUT_CARS, layoutOfCar, roadAxleOf } from '../../data/drive-layouts.ts';
+import { DRIVE_LAYOUTS, factorySetup, LAYOUT_CARS, roadAxleOf, type LayoutCarId } from '../../data/drive-layouts.ts';
 import { electricLanes } from '../../drive-layout/electric-lanes.ts';
 import { idealFrontShare, LAUNCH_LANES, launch, laneDrive, limitG, powerCrossover, type LaunchCar, type LaunchLane, type LaunchTrace, type LimitedBy } from '../../drive-layout/launch-bound.ts';
 import { clampSetup, launchCarOf, ownLane, type LaunchSetup } from '../../drive-layout/launch-car.ts';
 import type { CarBody } from '../../vehicle/car.ts';
+import type { BodyCarId } from '../../data/ids.ts';
+import { oneOf } from '../../shared/parse.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 /** The car the page opens on: its rear drive and the ideal split differ the most of the cars with a run of their own. */
-export const DEFAULT_COMPARE_CAR = 'porsche-718-cayman-gt4';
+export const DEFAULT_COMPARE_CAR: LayoutCarId = 'porsche-718-cayman-gt4';
 
 /** The car an address asks for: its own key, then the car the visitor came from, else the page's own. */
-export function compareCarOf(query: Readonly<Record<string, string>>): string {
-  for (const id of [query.c, query.car]) if (id !== undefined && layoutOfCar(id)) return id;
-  return DEFAULT_COMPARE_CAR;
+export function compareCarOf(query: QueryText): LayoutCarId {
+  return oneOf(COMPARE_CARS, query.c) ?? oneOf(COMPARE_CARS, query.car) ?? DEFAULT_COMPARE_CAR;
 }
 
 export interface LaneResult {
@@ -47,11 +49,11 @@ export interface Race {
   lastS: number;
 }
 
-export const COMPARE_CARS: readonly string[] = DRIVE_LAYOUTS.map((r) => r.car);
+export const COMPARE_CARS: readonly LayoutCarId[] = DRIVE_LAYOUTS.map((r) => r.car);
 
 const endOf = (trace: LaunchTrace): number => trace.toDistanceS ?? (trace.x.length - 1) * trace.dt;
 
-export function raceOf(carId: string, change: Partial<LaunchSetup> = {}): Race {
+export function raceOf(carId: BodyCarId, change: Partial<LaunchSetup> = {}): Race {
   const record = carBodyById(carId)!;
   const factory = factorySetup(record);
   const setup = clampSetup({ ...factory, ...change }, factory);

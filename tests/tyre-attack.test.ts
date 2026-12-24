@@ -27,7 +27,7 @@ const powertrain = lapPowertrain(design, published, scene.vehicle);
 const COLD = BarGauge(2.3);
 
 const spec = (tyre: TyreId, change: Partial<AttackChoice> = {}): AttackSpec =>
-  attackSpec(CARS[GT4]!, scene.vehicle, powertrain, {
+  attackSpec(CARS[GT4], scene.vehicle, powertrain, {
     tyre, sizes: null, pressures: [COLD, COLD], air: Celsius(20), road: Celsius(30), laps: 1, pace: 'flat-out', resetAfter: null, ...change,
   });
 const COLD_DAY = { air: Celsius(5), road: Celsius(5) };

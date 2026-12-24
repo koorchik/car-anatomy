@@ -17,9 +17,11 @@ import { DRUM_BRAKE_PARTS } from '../../src/scene/brakes/drum-parts.ts';
 import { HydraulicsModel, type HydraulicsFrame } from '../../src/scene/brakes/hydraulics.ts';
 import { carPlacement, pressPlacement } from '../../src/scene/brakes/hydraulics-layout.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import type { BodyCarId } from '../../src/data/ids.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const BY_WIRE: Booster = { kind: 'by-wire', paPerN: 3e4 as Pa, maxPa: Pa(1.6e7), simulatorNPerM: 2500 };
-const SYSTEMS: Record<string, { title: string; car: string; booster?: Booster }> = {
+const SYSTEMS: Record<string, { title: string; car: BodyCarId; booster?: Booster }> = {
   gt4: { title: '718 GT4, вакуумний', car: 'porsche-718-cayman-gt4' },
   e30: { title: 'BMW M3 E30, вакуумний', car: 'bmw-m3-e30' },
   luaz: { title: 'ЛуАЗ-969М, лише в передньому контурі', car: 'luaz-969m' },
@@ -137,7 +139,7 @@ export default defineModel({
         model.setGhost(alpha);
         for (const b of brakes) b.model.setGhost(alpha);
       },
-      part: (key) => model.parts[key] ?? CORNER_BRAKE_PARTS[key] ?? DRUM_BRAKE_PARTS[key],
+      part: (key) => model.parts[key] ?? partIn(CORNER_BRAKE_PARTS, key) ?? partIn(DRUM_BRAKE_PARTS, key),
       dispose() {
         for (const b of brakes) {
           model.group.remove(b.model.group);

@@ -66,9 +66,10 @@ import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
 import { linksIn } from './source-links-in.ts';
+import type { BodyCarId, CarId } from '../src/data/ids.ts';
 
 /** The gearbox a car's own Driveline names (src/data/drivelines.ts). */
-const drivelineGearbox = (id: string): string | undefined => {
+const drivelineGearbox = (id: BodyCarId): string | undefined => {
   const power = drivelineById(id)?.power;
   return power && 'gearbox' in power ? power.gearbox : undefined;
 };
@@ -88,7 +89,7 @@ describe('car records', () => {
   it('find no car for an address naming a property of Object.prototype', () => {
     for (const id of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
       expect(carById(id), id).toBeUndefined();
-      expect(CARS[id], id).toBeUndefined();
+      expect(CARS[id as CarId], id).toBeUndefined();
     }
     for (const car of CAR_LIST) expect(carById(car.id)).toBe(car);
   });
@@ -185,7 +186,7 @@ describe('derived models', () => {
   it('give the oil page its cars from their records: the same six and those added since, now with driver, road load and tyre radius', () => {
     expect(SUMP_CARS.map((c) => c.engineId)).toEqual(Object.keys(BEFORE));
     for (const sump of SUMP_CARS) {
-      const car = CARS[sump.car!]!;
+      const car = CARS[sump.car!];
       expect(sump.engineId).toBe(car.engine);
       expect(sump.vehicle).toEqual(vehicleSpec(car));
       expect(sump.vehicle).toEqual({
@@ -286,14 +287,14 @@ describe('road load', () => {
   it('has an EPA row for exactly the cars listed here, and names it', () => {
     expect(CAR_LIST.filter((c) => c.roadLoad).map((c) => c.id).sort()).toEqual(Object.keys(EPA).sort());
     for (const [id, row] of Object.entries(EPA)) {
-      expect(CARS[id]!.roadLoad!.source).toContain(row.vehicle);
-      expect(CARS[id]!.roadLoad!.source).toContain(row.list);
+      expect(CARS[id as CarId].roadLoad!.source).toContain(row.vehicle);
+      expect(CARS[id as CarId].roadLoad!.source).toContain(row.list);
     }
   });
 
   it.each(Object.entries(EPA))('%s: reproduces its EPA row within 1 N', (id, row) => {
-    const rl = roadLoadCoeffs(CARS[id]!);
-    expect(roadLoadRule(CARS[id]!)).toBe('epa');
+    const rl = roadLoadCoeffs(CARS[id as CarId]);
+    expect(roadLoadRule(CARS[id as CarId])).toBe('epa');
     for (const kmh of [30, 100, 150]) expect(Math.abs(roadLoadN(rl, kmh / 3.6, 0) - epaForceN(row, kmh / 3.6)), `${kmh} km/h`).toBeLessThan(1);
   });
 
@@ -350,12 +351,12 @@ describe('road load', () => {
       expect(car.published.vmaxKmh, car.id).not.toBe(250);
     }
     // The Supra stops at 250 km/h by its electronics, and the same sum sees it.
-    expect(used(CARS['toyota-gr-supra-a90']!)).toBeLessThan(0.7);
+    expect(used(CARS['toyota-gr-supra-a90'])).toBeLessThan(0.7);
   });
 
   it('refuses a car nobody calibrated instead of guessing its drag', () => {
-    const e30 = CARS['bmw-m3-e30']!;
-    expect(() => roadLoadCoeffs({ ...e30, id: 'uncalibrated' })).toThrow(/calibrate-road-load/);
+    const e30 = CARS['bmw-m3-e30'];
+    expect(() => roadLoadCoeffs({ ...e30, id: 'uncalibrated' as BodyCarId })).toThrow(/calibrate-road-load/);
     // The record's rule changed (its top speed no longer checked) but the trim was not rerun.
     expect(() => roadLoadCoeffs({ ...e30, unverified: [...e30.unverified, 'published.vmaxKmh'] })).toThrow(/calibrate-road-load/);
   });
@@ -407,14 +408,14 @@ describe('dimensions and packaging', () => {
   const middleX = (box: Box3): number => (box.min[0] + box.max[0]) / 2;
 
   it('are given for the cars of the overview, a packaging never without the dimensions', () => {
-    expect(packed.map((c) => c.id)).toEqual(expect.arrayContaining(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992']));
+    expect(packed.map((c) => c.id)).toEqual(expect.arrayContaining(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const));
     for (const car of packed) expect(car.dimensions, car.id).toBeDefined();
     // The drivetrains section draws its cars' bodies, which needs no packaging.
-    for (const id of ['toyota-land-cruiser-100', 'toyota-gr-yaris']) expect(CARS[id]!.dimensions, id).toBeDefined();
+    for (const id of ['toyota-land-cruiser-100', 'toyota-gr-yaris'] as const) expect(CARS[id].dimensions, id).toBeDefined();
   });
 
   it('give the 911 its staggered tyres, a larger radius at the rear', () => {
-    const car = CARS['porsche-911-carrera-t-992']!;
+    const car = CARS['porsche-911-carrera-t-992'];
     expect(car.tyre).toMatchObject({ size: '245/35 ZR20', sizeRear: '305/30 ZR21' });
     expect(tyreRadiiM(car).rear).toBeGreaterThan(tyreRadiiM(car).front);
     expect(vehicleSpec(car).tyreRadiusM).toBe(tyreRadiiM(car).rear);
@@ -546,7 +547,7 @@ describe('dimensions and packaging', () => {
   });
 
   it('sets each wheel on its axle, half a track out, at its rolling radius', () => {
-    const car = CARS['porsche-911-carrera-t-992']!;
+    const car = CARS['porsche-911-carrera-t-992'];
     expect(wheelCentre(car, 'front', 'left')).toEqual([0, car.body.trackFrontM / 2, tyreRadiiM(car).front]);
     expect(wheelCentre(car, 'rear', 'right')).toEqual([-car.body.wheelbaseM, -car.body.trackRearM / 2, tyreRadiiM(car).rear]);
   });
@@ -577,7 +578,7 @@ describe('tyre sizes', () => {
 });
 
 describe('links between sections', () => {
-  const e30 = CARS['bmw-m3-e30']!;
+  const e30 = CARS['bmw-m3-e30'];
 
   it('finds the cars of an engine', () => {
     expect(carsWithEngine('i4/bmw-m3-e30-s14', CAR_LIST)).toEqual([e30]);
@@ -593,12 +594,12 @@ describe('links between sections', () => {
     // The semi-trailing page lists the 325i (E30), not the M3: the M3 is linked to the page of its type, since an id
     // the page does not list would open its typical axle under the M3's name.
     const linked: CarRecord = { ...e30, gearbox: 'manual-rwd', suspension: { front: 'macpherson', rear: 'semi-trailing' } };
-    const lists = { suspensions: (page: string, carId: string) => suspensionCarLink(page, carId) !== undefined };
+    const lists = { suspensions: (page: string, carId: BodyCarId) => suspensionCarLink(page, carId) !== undefined };
     expect(carLinks(linked, pageIndex({ gearboxes: () => true, suspensions: (type) => type === 'semi-trailing' }, lists)).map((l) => l.href)).toEqual([
       '#/gearboxes/manual-rwd',
       '#/suspensions/semi-trailing',
     ]);
-    const listed: CarRecord = { ...linked, id: 'bmw-325i-e30' };
+    const listed: CarRecord = { ...linked, id: 'bmw-325i-e30' as CarId };
     expect(carLinks(listed, pageIndex({ suspensions: (type) => type === 'semi-trailing' }, lists)).map((l) => l.href)).toEqual(['#/suspensions/semi-trailing/bmw-325i-e30']);
   });
 
@@ -621,14 +622,14 @@ describe('links between sections', () => {
 
   it('links every car of the oil page to its engine and its oil', () => {
     const pages = pageIndex({ engines: (id) => !!engineById(id), sump: (id) => SUMP_CARS.some((c) => c.engineId === id) });
-    for (const sump of SUMP_CARS) expect(carLinks(CARS[sump.car!]!, pages).map((l) => l.section)).toEqual(['engines', 'sump']);
+    for (const sump of SUMP_CARS) expect(carLinks(CARS[sump.car!], pages).map((l) => l.section)).toEqual(['engines', 'sump']);
   });
 });
 
 describe('gearbox links', () => {
   it('the Civic and the 911 drive the two gearboxes of the manual-transaxle page', () => {
-    expect(CARS['civic-type-r-fk8']!.gearbox).toBe('manual-transaxle');
-    expect(CARS['porsche-911-carrera-t-992']!.gearbox).toBe('manual-transaxle/porsche-911-carrera-t-992');
+    expect(CARS['civic-type-r-fk8'].gearbox).toBe('manual-transaxle');
+    expect(CARS['porsche-911-carrera-t-992'].gearbox).toBe('manual-transaxle/porsche-911-carrera-t-992');
   });
 
   it.each(CAR_LIST.filter((c) => c.gearbox !== null).map((c) => [c.id, c] as const))(
@@ -660,8 +661,8 @@ describe('gearbox links', () => {
   });
 
   it('a transaxle car keeps the inner joint its gearbox gives, bolted to the engine at crankFront (to 1 mm)', () => {
-    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992', 'subaru-wrx-sti-va']) {
-      const car = CARS[id]!;
+    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992', 'subaru-wrx-sti-va'] as const) {
+      const car = CARS[id];
       const axle = car.drive === 'rwd' ? 'rear' : 'front';
       const joint = transaxleDiffOutput(car, buildEngine(engineById(car.engine)!), gearboxSpec(gearboxById(car.gearbox!)!));
       const stored = (DRIVE_CARS[id] ?? awdCarById(id)!).driveline.diffOutputs[axle]!;
@@ -678,7 +679,7 @@ describe('gearbox links', () => {
 });
 
 describe('the M3 E30 behind its propshaft (stage C8a)', () => {
-  const car = CARS['bmw-m3-e30']!;
+  const car = CARS['bmw-m3-e30'];
   const drive = DRIVE_CARS['bmw-m3-e30']!;
 
   it('runs its propshaft from behind the engine to just ahead of the rear axle, the pinion at the joints\' height', () => {
@@ -741,29 +742,30 @@ describe('names of the vehicle core', () => {
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
       const imports = [...readFileSync(join(dir, file), 'utf8').matchAll(/from '([^']+)'/g)].map((m) => m[1]!);
       expect(imports.filter((i) => i.includes('/i18n/')), file).toEqual([]);
-      expect(imports.filter((i) => i.includes('/data/')), file).toEqual([]);
+      // The types of the ids are no text, and tests/layers.test.ts lets no more than the types through.
+      expect(imports.filter((i) => i.includes('/data/') && i !== '../data/ids.ts'), file).toEqual([]);
     }
   });
 });
 
 describe("the four-wheel drives' outside sizes (stage V4a)", () => {
-  const unverified = (id: string) => CARS[id]!.unverified.filter((p) => p.startsWith('dimensions.'));
+  const unverified = (id: CarId) => CARS[id].unverified.filter((p) => p.startsWith('dimensions.'));
 
   it('are, on the Land Cruiser 100, the column of its own version in Toyota NCF147E', () => {
-    const car = CARS['toyota-land-cruiser-100']!;
+    const car = CARS['toyota-land-cruiser-100'];
     expect(car.dimensions).toMatchObject({ lengthM: 4.89, widthM: 1.94, heightM: 1.88, frontOverhangM: 0.895, rearOverhangM: 1.145 });
     expect(unverified(car.id)).toEqual(['dimensions.groundClearanceM', 'dimensions.profile']);
   });
 
   it("are, on the GR Yaris, Toyota (GB)'s brochure of the 2020 car", () => {
-    const car = CARS['toyota-gr-yaris']!;
+    const car = CARS['toyota-gr-yaris'];
     expect(car.dimensions).toMatchObject({ lengthM: 3.995, widthM: 1.805, heightM: 1.455, frontOverhangM: 0.83, rearOverhangM: 0.605, groundClearanceM: 0.124 });
     expect(unverified(car.id)).toEqual(['dimensions.profile']);
   });
 });
 
 describe('the WRX STI with its four-wheel drive (stage C8b)', () => {
-  const car = CARS['subaru-wrx-sti-va']!;
+  const car = CARS['subaru-wrx-sti-va'];
   const awd = awdCarById('subaru-wrx-sti-va')!;
 
   it("takes its sizes and its axles from Subaru's 2015 specifications", () => {

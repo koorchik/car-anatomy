@@ -16,6 +16,7 @@ import { BODY_PARTS } from '../../src/scene/car/parts.ts';
 import { ELECTRIC_DEMO } from '../electric-demo.ts';
 import { LUAZ_HUB_RATIO, sampleInputs, withHubs } from '../driveline-samples.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const CARS = [
   { value: 'civic-type-r-fk8', label: 'Honda Civic Type R FK8 (передній)' },
@@ -140,7 +141,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => DRIVELINE_PARTS[key] ?? BODY_PARTS[key],
+      part: (key) => partIn(DRIVELINE_PARTS, key) ?? partIn(BODY_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

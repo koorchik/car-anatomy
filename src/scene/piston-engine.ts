@@ -46,6 +46,7 @@ import { liveScratch, liveTiming, type ValveState } from '../engine/valve-contro
 import { VariableValveGear } from './variable-valves.ts';
 import { blockBackZMm } from '../vehicle/gearbox-place.ts';
 import { crankFrontZMm } from '../vehicle/packaging.ts';
+import type { PartKey } from './part-keys.ts';
 
 /** No cylinder resting. */
 const NONE_RESTING: readonly number[] = [];
@@ -1089,7 +1090,7 @@ export class PistonEngineModel implements EngineModel {
       const glass = (solid: THREE.InstancedMesh, exhaust: boolean): THREE.InstancedMesh => {
         const count = this.valves.filter((v) => v.cyl.n === n && v.exhaust === exhaust).length;
         const material = glassMaterial((solid.material as THREE.MeshStandardMaterial).color, 0.16, 0.9);
-        const mesh = tag(new THREE.InstancedMesh(solid.geometry, material, count), solid.userData.part as string);
+        const mesh = tag(new THREE.InstancedMesh(solid.geometry, material, count), solid.userData.part as PartKey);
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.frustumCulled = false;
         // Under the gas, which is drawn from 2 on.

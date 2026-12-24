@@ -11,6 +11,7 @@ import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
 import { SHOD_ROAD, SHOES, type Shoe } from '../../tyres/shoes.ts';
 import { TYRE_TYPES } from '../../tyres/types.ts';
 import { SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 
@@ -35,13 +36,13 @@ export function shoeNote(shoe: Shoe, surface: SurfaceId, road: Celsius = SHOD_RO
 }
 
 /** The comparison of tyres on this type, road and car; null while the site has no such page. */
-export function tyresHref(shoe: Shoe, surface: SurfaceId, car: string): string | null {
+export function tyresHref(shoe: Shoe, surface: SurfaceId, car: BodyCarId): string | null {
   const href = `#/tyres?${shoe === 'weather' ? '' : `t=${shoe}&`}g=${surface}&c=${car}`;
   return (parseRoute(href).section as string) === 'tyres' ? href : null;
 }
 
 /** The stopping distance on it; null while the site has no such page. */
-export function stopHref(shoe: Shoe, surface: SurfaceId, car: string): string | null {
+export function stopHref(shoe: Shoe, surface: SurfaceId, car: BodyCarId): string | null {
   const href = `#/brakes/stop?${shoe === 'weather' ? '' : `t=${shoe}&`}g=${surface}&c=${car}`;
   return parseRoute(href).page === 'stop' ? href : null;
 }

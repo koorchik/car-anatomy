@@ -23,6 +23,7 @@ import { EngineSim } from '../src/engine/sim.ts';
 import type { EngineSpec } from '../src/engine/spec.ts';
 import type { EngineTorqueMap } from '../src/engine/torque-map.ts';
 import { lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const H = 1 / 3000;
 
@@ -71,7 +72,7 @@ const resting = Object.entries(ENGINE_VARIANTS)
 const civic = buildAnyDrive('civic-type-r-fk8');
 const m3 = buildAnyDrive('bmw-m3-e46');
 /** Cars of the overview's drive, whose load has a driver of its own: the straight's run or the lap. */
-const straight = (id: string): Pick<Case, 'engine' | 'load' | 'map'> => {
+const straight = (id: CarId): Pick<Case, 'engine' | 'load' | 'map'> => {
   const d = driveOf(factoryBuild(id));
   return { engine: d.engine.spec, load: d.spec, map: d.map };
 };

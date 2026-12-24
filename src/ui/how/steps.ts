@@ -8,11 +8,12 @@
 
 import { t } from '../../i18n/t.ts';
 import { HOW_STEP_IDS, HOW_STEP_TITLES, type HowStepId } from '../../shell/how-steps.ts';
-import { formatRoute, type Route } from '../../shell/routes.ts';
+import { addressOf, type RouteTarget } from '../../shell/routes.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
+import type { CarId } from '../../data/ids.ts';
 
 /** The car of the whole route: engine, gearbox, propshaft and final drive one behind another, and a clutch pedal. */
-export const HOW_CAR = 'bmw-m3-e30';
+export const HOW_CAR: CarId = 'bmw-m3-e30';
 
 export { HOW_STEP_IDS, type HowStepId };
 
@@ -210,7 +211,7 @@ export function howStepAt(path: readonly string[]): number {
 }
 
 /** The route of a step, for the router. */
-export const howRoute = (id: HowStepId): Route => ({ section: 'car', page: 'how', path: [id], query: {} });
+export const howRoute = (id: HowStepId) => ({ section: 'car', page: 'how', path: [id], query: {} }) satisfies RouteTarget<'car'>;
 
 /** `#/how/<step>`. */
-export const howHref = (id: HowStepId): string => formatRoute(howRoute(id));
+export const howHref = (id: HowStepId): string => addressOf(howRoute(id));

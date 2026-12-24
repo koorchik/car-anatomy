@@ -32,6 +32,7 @@ import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { longitudinalPeakN, mfEval, newMfForces } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf, ROOT } from './import-graph.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
@@ -205,7 +206,7 @@ describe('the anti-lock', () => {
 
   // From a town's speed the tyre's relaxation length and the error of the estimated speed weigh the most: an anti-lock
   // that lets go before the tyre has taken up its slip, or believes a wheel that springs forward, all but coasts there.
-  for (const car of [E30, GT4, TESLA]) {
+  for (const car of [E30, GT4, TESLA] as const) {
     for (const surface of ROAD_SURFACE_IDS) {
       it(`${car}, ${surface}: from 30 and 50 km/h too it needs no longer way than locked wheels`, () => {
         const tyre = car === GT4 ? 'semi' : 'street';
@@ -221,7 +222,7 @@ describe('the anti-lock', () => {
   // hard road are the one exception (docs/brake-model.md): a wheel let go there flies past the car's speed and breaks away
   // again, for some tenths of a metre.
   it('needs no longer way from 30 km/h on any tyre but slicks, and on those a little longer at the most', () => {
-    for (const car of [E30, GT4, TESLA]) for (const tyre of ['nordic', 'street', 'semi', 'classic', 'slick'] as const) for (const surface of ROAD_SURFACE_IDS) {
+    for (const car of [E30, GT4, TESLA] as const) for (const tyre of ['nordic', 'street', 'semi', 'classic', 'slick'] as const) for (const surface of ROAD_SURFACE_IDS) {
       const [abs, locked] = [true, false].map((electronics) => stop({ car, tyre, surface, fromKmh: 30, electronics }).result.brakingM);
       expect(abs! / locked!, `${car}, ${tyre}, ${surface}`).toBeLessThan(tyre === 'slick' && (surface === 'dry' || surface === 'wet') ? 1.08 : 1);
     }
@@ -229,7 +230,7 @@ describe('the anti-lock', () => {
 
   // The suspension designer, which the chassis comes from, knows four types and takes the rest for the street tyre.
   it('stops every type of tyre by its own friction, the electric car too', () => {
-    for (const car of [E30, TESLA]) {
+    for (const car of [E30, TESLA] as const) {
       for (const tyre of TYRE_IDS) expect(brakeChassis(car, tyre).spec.tyre, `${car}, ${tyre}`).toBe(tyre);
       const types = (['winter', 'touring', 'street', 'track200', 'semi'] as const).map((tyre) => stop({ car, tyre, fromKmh: 100 }).result.brakingM);
       for (let i = 1; i < types.length; i++) expect(types[i]!, car).toBeLessThan(types[i - 1]!);
@@ -240,7 +241,7 @@ describe('the anti-lock', () => {
 
   // The wedge of stones before a sliding wheel (SURFACE_PLOUGH): an anti-lock that keeps the wheels turning goes without it.
   it('on gravel alone it needs the longer way', () => {
-    for (const car of [E30, GT4, TESLA]) for (const fromKmh of [50, 80]) {
+    for (const car of [E30, GT4, TESLA] as const) for (const fromKmh of [50, 80]) {
       const locked = stop({ car, surface: 'gravel', fromKmh, electronics: false }).result.brakingM;
       expect(stop({ car, surface: 'gravel', fromKmh }).result.brakingM, `${car} from ${fromKmh}`).toBeGreaterThan(locked);
     }
@@ -307,7 +308,7 @@ describe('the anti-lock', () => {
 });
 
 describe('stops against road tests', () => {
-  const published = (car: string, from = 0): number => brakesOf(car)!.measured[from]!.metres;
+  const published = (car: BodyCarId, from = 0): number => brakesOf(car)!.measured[from]!.metres;
 
   it('GT4 100–0 within 10 % of 34.4 m', () => {
     expect(published(GT4)).toBe(34.4);
@@ -602,7 +603,7 @@ describe('the frame', () => {
   }
 
   it('a controller can brake one wheel without a pedal: it alone, the car turns to its side, and the anti-lock caps last', () => {
-    for (const wheel of [FL, FR]) {
+    for (const wheel of [FL, FR] as const) {
       const { car, torque, worst } = pulled(wheel, true);
       torque.forEach((t, w) => (w === wheel ? expect(t).toBeGreaterThan(500) : expect(t).toBe(0)));
       expect(Math.sign(car.yaw)).toBe(wheel === FL ? 1 : -1);
@@ -707,7 +708,7 @@ describe('the worker', () => {
       const send = (data: StopWorkerRequest): void => scope.onmessage!({ data });
       send({ id: 1, request });
       send({ id: 2, request });
-      send({ id: 3, request: { ...request, car: 'no-such-car' } });
+      send({ id: 3, request: { ...request, car: 'no-such-car' as BodyCarId } });
       send({ id: 4, request });
       send({ drop: 2 });
       await finished;

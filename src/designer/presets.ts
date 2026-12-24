@@ -2,12 +2,13 @@
 
 import { DESIGN_ENGINES } from '../data/design-engines.ts';
 import { ENGINE_VARIANTS } from '../data/engine-variants.ts';
-import { CATALOGUE, ENGINES } from '../data/engines.ts';
+import { CATALOGUE, engineById } from '../data/engines.ts';
 import { t } from '../i18n/t.ts';
 import { resolveDesign } from './constraints.ts';
 import { DEFAULT_DESIGN, isRotary, type ChargerKind, type Design, type DesignLayout, type Muffler } from './design.ts';
 import { FUELS, type FuelId } from './fuels.ts';
 import { SYSTEM_KEYS } from './systems.ts';
+import type { CatalogueEngineId } from '../data/ids.ts';
 
 export { designFromSpec } from './from-spec.ts';
 
@@ -194,10 +195,13 @@ export const ODD_PRESETS: DesignPreset[] = [
 ];
 
 /** Everything in the catalogue, variants included, for the designer's starting list. */
-export const CATALOGUE_CHOICES = ENGINES.flatMap((e) => [
-  { id: e.id, name: `${e.badge}: ${e.example}` },
-  ...(ENGINE_VARIANTS[e.id]?.variants ?? []).map((v) => ({ id: `${e.id}/${v.id}`, name: `${e.badge}: ${v.name}` })),
-]);
+export const CATALOGUE_CHOICES = CATALOGUE.flatMap(({ id, example }): Array<{ id: CatalogueEngineId; name: string }> => {
+  const { badge } = engineById(id)!;
+  return [
+    { id, name: `${badge}: ${example}` },
+    ...(ENGINE_VARIANTS[id]?.variants ?? []).map((v) => ({ id: `${id}/${v.id}` as const, name: `${badge}: ${v.name}` })),
+  ];
+});
 
 /** A plausible-to-weird random engine. `random` returns 0..1, so tests can seed it. @source engines/presets */
 export function randomDesign(random: () => number = Math.random): Design {

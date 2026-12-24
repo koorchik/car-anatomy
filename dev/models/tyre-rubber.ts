@@ -7,6 +7,7 @@ import { Celsius, Millimetres } from '../../src/shared/units.ts';
 import { surfaceGrip } from '../../src/tyres/grip.ts';
 import { TYRE_IDS, type TyreId } from '../../src/vehicle/vehicle.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 export default defineModel({
   title: 'Гума: блок протектора на камінцях',
@@ -36,7 +37,7 @@ export default defineModel({
       set: (_key, next) => draw(next),
       setView: (view) => model.setView(view),
       setExplode: (amount) => model.setExplode(amount),
-      part: (key) => RUBBER_PARTS[key],
+      part: (key) => partIn(RUBBER_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

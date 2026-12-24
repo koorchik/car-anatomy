@@ -4,9 +4,12 @@
 
 import { tyrePage } from '../data/tyres.ts';
 import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
-import { HOW_STEP_IDS, howReturn } from './how-steps.ts';
+import type { QueryKey, QueryText, QueryTo } from './query.ts';
 
-export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'tyres' | 'brakes';
+export { QUERY_KEYS, sectionQuery, type QueryKey, type QueryKeyRow, type QueryOf, type QueryPatch, type QueryText, type QueryTo } from './query.ts';
+
+export const SECTION_IDS = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'] as const;
+export type SectionId = (typeof SECTION_IDS)[number];
 
 export interface Route {
   /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */
@@ -15,9 +18,26 @@ export interface Route {
   page: string;
   /** What follows the page's own words, split at the slashes: an engine and its variant, a design's code. */
   path: string[];
-  /** The keys after `?` inside the hash. The language stays in the real query before `#` and is not here. */
-  query: Record<string, string>;
+  /** The keys after `?` inside the hash, a stranger's too. The language stays in the real query before `#` and is not here. */
+  query: QueryText | Readonly<Record<string, string>>;
 }
+
+declare const PARSED: unique symbol;
+
+/** A route read from an address. Only parseRoute() makes one, so its keys are whatever that address says, a link's included. */
+export interface ParsedRoute extends Route {
+  query: QueryText;
+  readonly [PARSED]: true;
+}
+
+/**
+ * An address as a page writes it: the keys of its section and the values of the table (query.ts). A value of null drops
+ * that key, the context keys included.
+ */
+export type RouteTarget<S extends SectionId = SectionId> = S extends SectionId ? { section: S; page: string; path: string[]; query?: QueryTo<S> } : never;
+
+/** Where the router can go: an address a page writes, or one it has read from a link. */
+export type Destination = RouteTarget | ParsedRoute;
 
 interface Pattern {
   section: SectionId;
@@ -97,59 +117,8 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   car: ['designer'],
 };
 
-export interface QueryKey {
-  key: string;
-  /** Sections whose addresses carry it. */
-  sections: readonly SectionId[];
-  meaning: string;
-  /** The values it takes, where they are a fixed set. */
-  values?: Partial<Record<SectionId, readonly string[]>>;
-}
-
-/** The values of ret= that lead back to a step of «How a car works». */
-const HOW_RETURNS: readonly string[] = HOW_STEP_IDS.map(howReturn);
-
-/** One table for the keys of every section, so that one key never means two things. */
-export const QUERY_KEYS: readonly QueryKey[] = [
-  { key: 'm', sections: ['engines', 'gearboxes', 'car'], meaning: 'mode of the page', values: { engines: ['dyno', 'overview'], gearboxes: ['table', 'drive'], car: ['lift', 'lap', 'drive'] } },
-  {
-    key: 's',
-    sections: ['suspensions', 'drivetrains', 'tyres', 'brakes'],
-    meaning: 'scene of the page',
-    values: {
-      suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'handling', 'steering', 'springs', 'active', 'axle'],
-      drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
-      tyres: ['patch', 'rubber', 'water'],
-      brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp', 'stop'],
-    },
-  },
-  { key: 'axle', sections: ['suspensions'], meaning: "axle a page shows of a car whose both axles are of the page's layout", values: { suspensions: ['front', 'rear'] } },
-  { key: 'demo', sections: ['engines', 'gearboxes', 'drivetrains', 'tyres', 'brakes'], meaning: 'demonstration of the page' },
-  { key: 'ls', sections: ['engines', 'suspensions', 'tyres', 'car', 'brakes'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
-  { key: 'lt', sections: ['engines'], meaning: "seconds into the oil page's own lap, only within that page" },
-  { key: 'k', sections: ['engines'], meaning: 'sump of the oil page' },
-  { key: 't', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'car', 'brakes'], meaning: 'tyres: one type, or a comma-separated list where cars on several stand side by side' },
-  { key: 'o', sections: ['engines'], meaning: 'oil level of the oil page, litres from full' },
-  { key: 'a', sections: ['engines'], meaning: 'oil accumulator of the oil page', values: { engines: ['0', '1'] } },
-  { key: 'w', sections: ['engines'], meaning: "where the oil page's sump has its well", values: { engines: ['front', 'middle', 'rear'] } },
-  { key: 'focus', sections: ['car'], meaning: 'system in focus on the overview' },
-  { key: 'l', sections: ['engines'], meaning: 'systems layers and the arrows of the inertia forces (forces) shown, comma-separated' },
-  { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code; what the four lanes of the stopping distance share' },
-  { key: 'c', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'car of the comparison of drives or of tyres, or the cars in the lanes of the stopping distance' },
-  { key: 'g', sections: ['drivetrains', 'tyres', 'brakes', 'car'], meaning: "road under the comparison of drives, under the tyres, under the brakes, or under a car's drive", values: { car: ['dry', 'wet', 'snow', 'ice'], drivetrains: ['dry', 'wet', 'snow', 'ice'], tyres: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice', 'gravel'] } },
-  { key: 'x', sections: ['tyres'], meaning: 'what differs between the five cars of the comparison of tyres', values: { tyres: ['type', 'width', 'pressure', 'tread'] } },
-  { key: 'y', sections: ['tyres', 'car'], meaning: "a tyre page's settings (temperatures, speed, water, widths, profile, pressures, tread, what presses the one wheel of a type's page, laps, pace and the lap shown) as one code; on a car's drive whether its tyres warm, the weather and their cold pressures" },
-  { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'], meaning: 'the car the visitor came from: context and the way back' },
-  {
-    key: 'ret',
-    sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes', 'car'],
-    meaning: "came from the car designer (car), or from a step of «How a car works» (how-<step>), which the car's own pages carry too",
-    values: { engines: ['car', ...HOW_RETURNS], gearboxes: ['car', ...HOW_RETURNS], drivetrains: ['car', ...HOW_RETURNS], suspensions: ['car', ...HOW_RETURNS], tyres: ['car', ...HOW_RETURNS], brakes: ['car', ...HOW_RETURNS], car: HOW_RETURNS },
-  },
-];
-
 /** The visitor's context: it rides along every address the router writes, unless a call drops it. */
-export const CONTEXT_KEYS = ['car', 'ret'] as const;
+export const CONTEXT_KEYS = ['car', 'ret'] as const satisfies readonly QueryKey[];
 
 const decodeWord = (word: string): string => {
   try {
@@ -196,7 +165,11 @@ function movedTyre({ t: types = '', car, ret }: Record<string, string>): Route {
  * Reads `location.hash`, with or without its `#`. An address nobody knows gives section 'not-found'. `home` is what the
  * empty address opens; tests pass the other one.
  */
-export function parseRoute(hash: string, home: Home = HOME): Route {
+export function parseRoute(hash: string, home: Home = HOME): ParsedRoute {
+  return readRoute(hash, home) as ParsedRoute;
+}
+
+function readRoute(hash: string, home: Home): Route {
   const text = hash.startsWith('#') ? hash.slice(1) : hash;
   const at = text.indexOf('?');
   const words = (at < 0 ? text : text.slice(0, at))
@@ -222,3 +195,7 @@ export function formatRoute(route: Route): string {
   const query = new URLSearchParams(Object.entries(route.query)).toString().replace(/%2C/gi, ',');
   return `#/${words.join('/')}${query ? `?${query}` : ''}`;
 }
+
+/** The hash of an address a page leads to, without the visitor's context (router.href() adds it). */
+export const addressOf = (target: Destination): string =>
+  formatRoute({ section: target.section, page: target.page, path: target.path, query: Object.fromEntries(Object.entries(target.query ?? {}).filter((entry): entry is [string, string] => entry[1] != null)) });

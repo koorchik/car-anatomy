@@ -11,12 +11,13 @@ import { GEARBOX_MANUAL_RWD_ARTICLE_EN, GEARBOX_MANUAL_RWD_EN } from './gearbox-
 import { GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN, GEARBOX_MANUAL_TRANSAXLE_EN } from './gearbox-manual-transaxle.ts';
 import { GEARBOX_POWER_SPLIT_ARTICLE_EN, GEARBOX_POWER_SPLIT_EN } from './gearbox-power-split.ts';
 import { GEARBOX_SEQUENTIAL_ARTICLE_EN, GEARBOX_SEQUENTIAL_EN } from './gearbox-sequential.ts';
+import type { GearboxPageId, GearboxRecordId } from '../../data/ids.ts';
 
 export interface GearboxRecordsEn {
   /** By record id. */
-  notes: Record<string, GearboxTextEn>;
+  notes: Readonly<Partial<Record<GearboxRecordId, GearboxTextEn>>>;
   /** A page's article, by page id. */
-  articles: Record<string, GearboxArticle>;
+  articles: Readonly<Record<GearboxPageId, GearboxArticle>>;
 }
 
 export const GEARBOX_RECORDS_EN: GearboxRecordsEn = {

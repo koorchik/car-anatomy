@@ -14,6 +14,7 @@ import type { CarPerformance } from './evaluate.ts';
 import { donorGearboxType, drivenTyreSize, resolveBuild, withDesignTyres, withTyresKept } from './resolve.ts';
 import { gearboxEngine } from './routes.ts';
 import { withUnit, type CarUnit, type CarUnitKind } from './store.ts';
+import type { CarId } from '../data/ids.ts';
 
 /** 'gearbox-car': the box started a build of its own car; 'gearbox-refused': no car took it. */
 export type PutOutcome = CarUnitKind | 'gearbox-car' | 'gearbox-refused';
@@ -97,4 +98,4 @@ export function leftOut(p: PutPerformance, unit: CarUnit): LeftOut[] {
 }
 
 /** The build the one opened is compared with: the one before the part came, or its donor as made where there was none. */
-export const comparedWith = (before: unknown, donor: string): CarBuild => (before ? resolveBuild(before) : factoryBuild(donor));
+export const comparedWith = (before: unknown, donor: CarId): CarBuild => (before ? resolveBuild(before) : factoryBuild(donor));

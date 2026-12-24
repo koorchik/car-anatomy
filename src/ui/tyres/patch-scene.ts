@@ -22,6 +22,7 @@ import { DEFAULT_SETTINGS, LOAD, type WheelSettings } from './state-code.ts';
 import type { CompareState } from './state.ts';
 import type { TypeHost, TypeScene } from './type-scene.ts';
 import { degrees, num, signed } from './words.ts';
+import { carNamed } from './state.ts';
 
 /** From below the glass, a little ahead of the wheel: the patch looks at the visitor. */
 const HOME: readonly [number, number, number] = [0.4, -0.86, 0.42];
@@ -96,7 +97,7 @@ export class PatchScene implements TypeScene {
       // The layers open at the wheel's top, which the look from below the road does not show.
       if (this.model) host.ctx.stage.focus(this.model.whole(), { direction: CUT_FROM });
     });
-    host.el('typ-car').addEventListener('change', (event) => host.edit({ car: (event.target as HTMLSelectElement).value }, null));
+    host.el('typ-car').addEventListener('change', (event) => host.edit({ car: carNamed((event.target as HTMLSelectElement).value) }, null));
     host.el('typ-reset').addEventListener('click', () => {
       this.sweep = null;
       host.edit(DEFAULT_SETTINGS, null);

@@ -23,6 +23,7 @@ import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { BRAKING_OVER_CORNERING } from '../src/vehicle/tyre-data.ts';
 import { longitudinalPeakN } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
@@ -39,7 +40,7 @@ function split(sides: Partial<SplitChoice>, hands?: HandsParams, car = E30): Sto
   const key = JSON.stringify([sides, hands, car]);
   let record = made.get(key);
   if (!record) {
-    const run = stopRunOf({ car, tyre: car === GT4 ? 'semi' : 'street', fromKmh: Kmh(100), surface: ['ice', 'dry', 'ice', 'dry'], sides, hands });
+    const run = stopRunOf({ car: car as BodyCarId, tyre: car === GT4 ? 'semi' : 'street', fromKmh: Kmh(100), surface: ['ice', 'dry', 'ice', 'dry'], sides, hands });
     made.set(key, (record = run.finish()));
   }
   return record;
@@ -91,7 +92,7 @@ describe('the moment of a split road', () => {
 });
 
 describe('the hands decide', () => {
-  for (const yawDelayS of [NONE, DELAY_DEFAULT, DELAY_SLOWEST]) {
+  for (const yawDelayS of [NONE, DELAY_DEFAULT, DELAY_SLOWEST] as const) {
     for (const selectLow of [false, true]) {
       it(`steering held straight, delay ${yawDelayS} s, select-low ${selectLow}: the car turns more than 45°`, () => {
         expect(yawOf(split({ yawDelayS, selectLow }))).toBeGreaterThan(45);
@@ -111,7 +112,7 @@ describe('the hands decide', () => {
     expect(yawOf(split({ selectLow: true, yawDelayS: DELAY_DEFAULT }, later))).toBeLessThan(15);
   });
 
-  for (const car of [GT4, TESLA]) {
+  for (const car of [GT4, TESLA] as const) {
     it(`${car}: the same, with what a road car usually has`, () => {
       expect(yawOf(split(USUAL_SPLIT_CONTROL, undefined, car))).toBeGreaterThan(45);
       expect(yawOf(split(USUAL_SPLIT_CONTROL, DEFAULT_HANDS, car))).toBeLessThan(15);

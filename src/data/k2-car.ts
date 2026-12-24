@@ -30,6 +30,7 @@ import { carEngineMap } from './driveline-drive.ts';
 import { drivelineById } from './drivelines.ts';
 import { gearboxById } from './gearboxes.ts';
 import { k2ChassisDesign } from './k2-chassis.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** A car's figures the visitor may move; what is absent stays the car's own. SI, the mass with the driver. */
 export interface K2Figures {
@@ -48,7 +49,7 @@ export interface K2Devices {
 
 export interface K2Request {
   /** Shared car id: a car with a chassis (hasK2Car). */
-  car: string;
+  car: BodyCarId;
   lane: K2Lane;
   /** A design of the drivetrain designer by its code (design-run.ts), in place of the lane and the figures. */
   design?: string;
@@ -179,7 +180,7 @@ export function k2Build(r: Pick<K2Request, 'car' | 'lane' | 'figures' | 'splitFr
 }
 
 /** How far a car as made climbs a ramp under one front wheel before a wheel leaves the ground, the centre of mass `cgHeightM` up. */
-export function k2RampIndex(carId: string, cgHeightM: number): RampIndex {
+export function k2RampIndex(carId: BodyCarId, cgHeightM: number): RampIndex {
   const design = k2ChassisDesign(carId);
   if (!design) throw new Error(`${carId} has no chassis`);
   return rampIndex(buildChassis(catalogueChassis({ ...design, cgHeightMm: cgHeightM * 1000 })));

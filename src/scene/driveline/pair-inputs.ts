@@ -8,8 +8,9 @@ import { electricCarById } from '../../data/electric-cars.ts';
 import { gearboxSpec } from '../../drivetrain/catalogue.ts';
 import { buildEngine } from '../../engine/kinematics.ts';
 import type { PairInputs } from './pair-model.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
-export function pairInputs(id: string): PairInputs {
+export function pairInputs(id: BodyCarId): PairInputs {
   const electric = electricCarById(id);
   if (electric) return { car: electric, driveline: drivelineById(id)! };
   const { car, driveline, gearbox } = drivelineRecords(id);

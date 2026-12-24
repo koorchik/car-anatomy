@@ -13,13 +13,14 @@ import { shiftWords } from '../src/ui/car/mode-dash.ts';
 import { modePair, pedalRequest } from '../src/ui/drive-modes/pedal-pair.ts';
 import { estimateSentence, modeButtonsHtml, modeEstimates, modeSentence } from '../src/ui/drive-modes/words.ts';
 import { comparedSide } from '../src/ui/drivetrains/pair/modes.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const [Q5, MACAN] = DEFAULT_PAIR;
 const macan = driveModesOfCar(MACAN)!;
 const q5 = driveModesOfCar(Q5)!;
 
 /** A car of the pair in a mode, a few seconds on its way. */
-function going(car: string, mode: string | null, throttle: number): PairReadings {
+function going(car: BodyCarId, mode: string | null, throttle: number): PairReadings {
   const rig = pairCar(car);
   rig.setMode(mode === null ? null : driveModesOfCar(car)!.modes.find((m) => m.id === mode)!);
   rig.apply({ ...PAIR_START, throttle });

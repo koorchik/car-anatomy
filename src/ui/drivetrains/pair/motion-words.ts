@@ -18,10 +18,11 @@ import { drivingMassKg } from '../../../vehicle/car.ts';
 import { esc, num, pct, signed, surfaceName, weightPct } from '../words.ts';
 import { gasOf, playedRuns, recordOf, startOf, tyreSwap, type MotionRuns, type MotionScene, type MotionSetup, type PairIds, type StartSurface } from './motion-race.ts';
 import { shortName } from './words.ts';
+import type { CarId } from '../../../data/ids.ts';
 
 const waiting = (): string => t('Рахую обидва авто…');
 
-export const carName = (id: string): string => shortName(recordOf(id).name);
+export const carName = (id: CarId): string => shortName(recordOf(id).name);
 
 /** A difference that hundredths would call nothing, s. */
 const READS_S = 0.005;
@@ -30,7 +31,7 @@ const READS_S = 0.005;
 const seconds = (s: number): string => (s < READS_S ? t('менше за 0,01 с') : t('{n} с', { n: num(s, 2) }));
 
 /** The axle a car always drives, when the other one only joins it; null for a car that always drives both or only ever one. */
-function alwaysDriven(id: string): AxleName | null {
+function alwaysDriven(id: CarId): AxleName | null {
   const { link } = drivelineById(id)!;
   return link?.kind === 'coupling' || link?.kind === 'dog' ? link.primary : null;
 }
@@ -41,7 +42,7 @@ function alwaysDriven(id: string): AxleName | null {
 const BRIEF_S = 0.2;
 
 /** Which axle of a car lets go first, whether for a moment only, and when the other one does. */
-export function slipLine(id: string, { slips, lasts, first }: StartResult): string {
+export function slipLine(id: CarId, { slips, lasts, first }: StartResult): string {
   const car = carName(id);
   const at = (s: number): string => num(s, 2);
   if (first === 'none') return t('{car}: жодна вісь не зривається.', { car });
@@ -57,7 +58,7 @@ export function slipLine(id: string, { slips, lasts, first }: StartResult): stri
 }
 
 /** When a car's second axle is really joined to the first, counted from the start or from the gas. */
-export function clampLine(id: string, halfS: StartResult['halfS'], from: 'start' | 'gas' = 'start'): string {
+export function clampLine(id: CarId, halfS: StartResult['halfS'], from: 'start' | 'gas' = 'start'): string {
   const car = carName(id);
   const { link } = drivelineById(id)!;
   if (halfS === undefined) return link?.kind === 'centre' && link.centre.device.kind !== 'locked' ? t('{car}: муфти немає, обидві осі завжди з’єднує міжосьовий диференціал.', { car }) : t('{car}: муфти між осями немає.', { car });
@@ -86,14 +87,14 @@ export function startVerdictLine(ids: PairIds, runs: readonly [K2Record, K2Recor
 }
 
 /** A car whose plain gears between the axles have a lock that the run leaves off: a self-locking one works by itself. */
-const lockIsOff = (id: string): boolean => {
+const lockIsOff = (id: CarId): boolean => {
   const { link } = drivelineById(id)!;
   return link?.kind === 'centre' && link.centre.device.kind === 'open' && link.centre.lock;
 };
 const lockOffLine = (cars: readonly string[]): string => t('Блокування між осями {cars} у заїзді вимкнено, працюють самі шестерні. З блокуванням справжнє авто на слизькому тягло б краще.', { cars: cars.join(', ') });
 
 /** A car that leaves grip unused on one axle while the other is at its limit: that is what holds it back. */
-export function idleLine(id: string, result: StartResult): string | null {
+export function idleLine(id: CarId, result: StartResult): string | null {
   const idle = idleAxle(result);
   if (!idle || !bothPull(result)) return null;
   const said = { car: carName(id), n: pct(result.use[idle === 'front' ? 0 : 1]) };
@@ -111,7 +112,7 @@ export function startWhyLine(ids: PairIds, runs: readonly [K2Record, K2Record], 
 // ---- The gas in a turn ----
 
 /** Why a car's run says nothing about the gas; null for one that went round steadily. */
-export function unsteadyLine(id: string, record: K2Record): string | null {
+export function unsteadyLine(id: CarId, record: K2Record): string | null {
   const car = carName(id);
   return {
     steady: () => null,
@@ -120,7 +121,7 @@ export function unsteadyLine(id: string, record: K2Record): string | null {
   }[circleStart(record)]();
 }
 
-export function answerLine(id: string, record: K2Record, { changeDeg }: GasResult): string {
+export function answerLine(id: CarId, record: K2Record, { changeDeg }: GasResult): string {
   const unsteady = unsteadyLine(id, record);
   if (unsteady) return unsteady;
   const said = { car: carName(id), n: num(Math.abs(changeDeg), 1) };
@@ -136,7 +137,7 @@ export function gasVerdictLine(ids: PairIds, runs: readonly [K2Record, K2Record]
 }
 
 /** Which axle carried a car round before the gas, where one of them only joins the other; null where both pull or neither has a say. */
-export function beforeLine(id: string, { before: { frontShare, apart } }: Pick<GasResult, 'before'>): string | null {
+export function beforeLine(id: CarId, { before: { frontShare, apart } }: Pick<GasResult, 'before'>): string | null {
   if (alwaysDriven(id) === null || (frontShare > HARDLY_PULLS && frontShare < 1 - HARDLY_PULLS)) return null;
   const car = carName(id);
   const said = frontShare > 0.5 ? t('{car}: до газу везе лише передня вісь.', { car }) : t('{car}: до газу везе лише задня вісь.', { car });
@@ -208,7 +209,7 @@ export function tyresLine(scene: MotionScene, ids: PairIds, runs: MotionRuns): s
 
 // ---- What else sets them apart ----
 
-const tyresOf = (id: string): string => {
+const tyresOf = (id: CarId): string => {
   const { size, sizeRear } = recordOf(id).tyre;
   return sizeRear && sizeRear !== size ? t('{car} спереду {front}, ззаду {rear}', { car: carName(id), front: size, rear: sizeRear }) : t('{car} {size} на всіх колесах', { car: carName(id), size });
 };

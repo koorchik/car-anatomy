@@ -10,6 +10,7 @@ import { DOMAINS, domainOfRecord, kindOf } from './domains.ts';
 import { commonOf, covers, factsFor, originsOf, type Figure, type Origin } from './figures.ts';
 import { ROOT, TRUST, factRecords, fieldsOf, isBasis, isFinding, isSearch, type Doc, type Finding, type Trust } from './register.ts';
 import { recordNames } from './records.ts';
+import { isBodyCarId } from '../../src/data/ids.ts';
 
 const PRIMARY: readonly Trust[] = ['maker', 'official', 'measured', 'study'];
 const RANK = Object.keys(TRUST) as Trust[];
@@ -110,14 +111,17 @@ export function statedFiles(docs: ReadonlyMap<string, Doc>): Map<string, string>
   for (const domain of DOMAINS) {
     for (const [kind, { stated }] of Object.entries(domain.records)) {
       if (!stated) continue;
-      const rows = recordsOfKind(kind).map(({ record, id }) => {
+      const records = recordsOfKind(kind);
+      // A table by cars says so in its type, so that a car renamed is a fault of the file as well.
+      const byCar = records.every(({ id }) => isBodyCarId(id));
+      const rows = records.map(({ record, id }) => {
         const s = statedFor(record, docs);
         const line = (key: 'sources' | 'secondary' | 'unverified'): string => (s[key].length ? `    ${key}: [\n${s[key].map((x) => `      ${quoted(x)},\n`).join('')}    ],\n` : `    ${key}: [],\n`);
         return `  '${id}': {\n${line('sources')}${line('secondary')}${line('unverified')}${s.beside ? `    beside: {\n${Object.entries(s.beside).map(([part, x]) => `      '${part}': ${quoted(x)},\n`).join('')}    },\n` : ''}  },\n`;
       });
       files.set(
         `src/data/stated/${kind.split('/').at(-1)!}.ts`,
-        `// Written by «node scripts/sources.ts write» from sources/: do not edit (docs/sources.md).\n\nimport type { Stated } from '../../shared/stated.ts';\n\nexport const STATED: Readonly<Record<string, Stated>> = {\n${rows.join('')}};\n`,
+        `// Written by «node scripts/sources.ts write» from sources/: do not edit (docs/sources.md).\n\nimport type { Stated } from '../../shared/stated.ts';\n${byCar ? "import type { BodyCarId } from '../ids.ts';\n" : ''}\nexport const STATED: Readonly<${byCar ? 'Partial<Record<BodyCarId, Stated>>' : 'Record<string, Stated>'}> = {\n${rows.join('')}};\n`,
       );
     }
   }

@@ -18,6 +18,7 @@ import { dogId, primaryRatio, type SequentialDesc } from './layouts/sequential.t
 import type { FrictionDef } from './spec.ts';
 import type { Gearbox } from './topology.ts';
 import type { Source } from '../shared/stated.ts';
+import type { CatalogueEngineId, GearboxId } from '../data/ids.ts';
 
 /** A motorcycle as the gearbox pages drive it. */
 export interface BikeRecord {
@@ -25,9 +26,9 @@ export interface BikeRecord {
   name: string;
   years: string;
   /** Engine catalogue id. */
-  engine: string;
+  engine: CatalogueEngineId;
   /** Gearbox record id. */
-  gearbox: string;
+  gearbox: GearboxId;
   /** Ready to ride (with oil and fuel), kg, and a rider on it, kg. */
   massKg: number;
   riderKg: number;

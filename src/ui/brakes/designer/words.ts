@@ -15,6 +15,7 @@ import { IDEAS } from '../../../data/brake-finding-words.ts';
 import { brakesOf } from '../../../data/brake-records.ts';
 import { t } from '../../../i18n/t.ts';
 import { num } from '../words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 export { donorName, FINDINGS, presetName } from '../../../data/brake-finding-words.ts';
 
@@ -27,7 +28,7 @@ export function presetNote({ id, car, kind }: BrakePreset): string {
 }
 
 /** What the brakes of a donor as it comes are known from. */
-export const madeNote = (car: string): string =>
+export const madeNote = (car: BodyCarId): string =>
   brakesOf(car)
     ? t('Гальма цього авто за даними сайту. Розміри, яких виробник не публікує, — оцінки.')
     : t('Записаних гальм цього авто в нас немає, тож тут типові для його коліс: чавунні диски, плаваючі скоби, вакуумний підсилювач. Це оцінка.');

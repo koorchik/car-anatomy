@@ -16,6 +16,8 @@ import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { CornerSolver } from '../src/suspension/solve.ts';
 import type { LayoutId, Vec3 } from '../src/suspension/spec.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
+import type { CarId } from '../src/data/ids.ts';
+import { keysOf } from '../src/shared/keys.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -23,8 +25,8 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const { ChassisModel, chassisFrame } = await import('../src/scene/suspension/chassis-model.ts');
 const { bodyShape } = await import('../src/scene/car/body-shell.ts');
 
-const IDS = Object.keys(CHASSIS_CARS);
-const chassisOf = (id: string): CarChassis => carChassis(CARS[id]!, CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
+const IDS = keysOf(CHASSIS_CARS);
+const chassisOf = (id: CarId): CarChassis => carChassis(CARS[id], CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
 const built = new Map(IDS.map((id) => [id, chassisOf(id)]));
 const models = new Map(IDS.map((id) => [id, new ChassisModel(built.get(id)!)]));
 
@@ -72,7 +74,7 @@ describe('chassis records', () => {
   });
 
   it.each(IDS)('%s: the car record names the layouts its chassis builds', (id) => {
-    const car = CARS[id]!;
+    const car = CARS[id];
     const c = CHASSIS_CARS[id]!;
     expect(c.car).toBe(id);
     expect(car.suspension).toEqual({ front: c.front.layout, rear: c.rear.layout });
@@ -83,7 +85,7 @@ describe('chassis records', () => {
   it('gives the Civic a dual-axis strut and the 911 a plain one, both with a five-link rear', () => {
     expect(CHASSIS_CARS['civic-type-r-fk8']!.front).toEqual({ layout: 'macpherson', knuckle: 'dual-axis' });
     expect(CHASSIS_CARS['porsche-911-carrera-t-992']!.front).toEqual({ layout: 'macpherson', knuckle: 'plain' });
-    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992']) expect(built.get(id)!.rear.corner.axle.linkage.rods).toHaveLength(5);
+    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const) expect(built.get(id)!.rear.corner.axle.linkage.rods).toHaveLength(5);
   });
 
   it('gives the 718 Cayman GT4 struts at all four corners, the rear ones held by a toe link and driven', () => {
@@ -102,7 +104,7 @@ describe('chassis records', () => {
 });
 
 describe.each(IDS)('%s', (id) => {
-  const car = CARS[id]!;
+  const car = CARS[id];
   const chassis = built.get(id)!;
   const model = models.get(id)!;
   const anchors = model.anchors();
@@ -394,10 +396,10 @@ describe.each(IDS)('%s', (id) => {
 
 describe('the body’s shape', () => {
   it('needs the record’s dimensions and packaging', () => {
-    const e30 = CARS['bmw-m3-e30']!;
+    const e30 = CARS['bmw-m3-e30'];
     const bare: CarRecord = { ...e30, dimensions: undefined, packaging: undefined };
     expect(() => bodyShape(bare, [])).toThrow(/dimensions/);
     // And the arches it is shaped round, which the chassis gives.
-    expect(() => bodyShape(CARS['civic-type-r-fk8']!, [])).toThrow(/arches/);
+    expect(() => bodyShape(CARS['civic-type-r-fk8'], [])).toThrow(/arches/);
   });
 });

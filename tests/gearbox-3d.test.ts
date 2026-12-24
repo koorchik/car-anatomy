@@ -14,6 +14,7 @@ import { GearboxModel, type GearboxFrame } from '../src/scene/gearbox/gearbox-mo
 import { acquireGeometry, geometryCacheStats, releaseGeometry } from '../src/scene/gearbox/geometry-cache.ts';
 import { GEARBOX_PARTS } from '../src/scene/gearbox/parts.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -361,7 +362,7 @@ describe('the model', () => {
     });
     for (const key of keys) {
       expect(key).toMatch(/^gbx-/);
-      expect(GEARBOX_PARTS[key], key).toBeDefined();
+      expect(partIn(GEARBOX_PARTS, key), key).toBeDefined();
     }
     model.dispose();
   });

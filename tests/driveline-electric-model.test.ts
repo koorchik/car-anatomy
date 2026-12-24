@@ -22,6 +22,7 @@ import { geometryCacheStats } from '../src/scene/gearbox/geometry-cache.ts';
 import { MOTOR_POWER } from '../src/scene/palette.ts';
 import type { Vec3 } from '../src/vehicle/car.ts';
 import { insideShare } from './gear-inside.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -95,7 +96,7 @@ describe('a car with a motor on each axle', () => {
 
   it('has a card for every part, and one motor with an inverter at each axle', () => {
     const cards = { ...DRIVELINE_PARTS, ...BODY_PARTS };
-    for (const mesh of meshesOf(model)) expect(cards[String(mesh.userData.part)], String(mesh.userData.part)).toBeDefined();
+    for (const mesh of meshesOf(model)) expect(partIn(cards, String(mesh.userData.part)), String(mesh.userData.part)).toBeDefined();
     for (const axle of AXLES) {
       for (const part of ['drv.stator', 'drv.inverter', 'drv.motor-case', 'drv.hv-cable']) expect(on(model, part, axle), `${axle} ${part}`).toHaveLength(1);
       expect(on(model, 'drv.motor-gears', axle)).toHaveLength(2);

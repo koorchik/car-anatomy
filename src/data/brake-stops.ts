@@ -34,10 +34,11 @@ import { CAR_LIST, carById } from './cars.ts';
 import { cgHeightOf } from './drive-layouts.ts';
 import { ELECTRIC_CARS, electricCarById } from './electric-cars.ts';
 import { electricChassis } from './electric-chassis.ts';
+import type { BodyCarId } from './ids.ts';
 
 export interface StopRequest {
   /** Shared car id, of a car with a brake record. */
-  car: string;
+  car: BodyCarId;
   /** Another of the record's brakes (BrakeOption.id). */
   option?: string;
   /** Brakes of a panel in place of the car's: `option` is then not read. */

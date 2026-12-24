@@ -57,6 +57,8 @@ import { CarLapRunner } from './lap-runner.ts';
 // The tachometer and the start button are styled by the engine pages' file, as on the gearbox pages.
 import '../engines/engines.css';
 import './lap.css';
+import type { CarId } from '../../data/ids.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 registerLoad('lap-trace', LapTraceLoad);
 
@@ -273,7 +275,7 @@ export class CarLapMode {
 
   /** For checks in the browser console. */
   get debug(): {
-    car: string | null; ready: boolean; time: number; playing: boolean; speed: number; sound: boolean; s: number; rpm: number; data: CarLapData | null;
+    car: CarId | null; ready: boolean; time: number; playing: boolean; speed: number; sound: boolean; s: number; rpm: number; data: CarLapData | null;
     engine: { state: string; rpm: number; boost: number } | null;
   } {
     const snap = this.ctx.audio.snapshot;
@@ -282,7 +284,7 @@ export class CarLapMode {
   }
 
   /** Into the mode with this car and its model, or another car while in it; `query` may carry a place to land on (ls=). */
-  enter(car: CarRecord, model: CarAssembly, query: Readonly<Record<string, string>>): void {
+  enter(car: CarRecord, model: CarAssembly, query: QueryText): void {
     const s = lapDistanceOf(query);
     const first = !this.active;
     this.active = true;

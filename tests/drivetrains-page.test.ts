@@ -27,6 +27,7 @@ import { brokenOff, closedFormNote, deltaText, num, ownShortText, signedGap, spl
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { reachable } from './import-graph.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 /** The figures as the page prints them: a change nobody can read does not count. */
 const shown = (race: Race): string[] => [
@@ -94,9 +95,9 @@ describe('the race', () => {
   });
 
   it('takes only a drive with a dog for one-axle on the road: a car whose coupling closes at the start is all-wheel drive', () => {
-    const own = (car: string) => raceOf(car).own;
+    const own = (car: BodyCarId) => raceOf(car).own;
     expect(own('luaz-969m')).toBe('fwd');
-    for (const car of ['toyota-gr-yaris', 'porsche-911-carrera-4-992', 'toyota-land-cruiser-100', 'subaru-wrx-sti-va']) expect(own(car), car).toBe('split');
+    for (const car of ['toyota-gr-yaris', 'porsche-911-carrera-4-992', 'toyota-land-cruiser-100', 'subaru-wrx-sti-va'] as const) expect(own(car), car).toBe('split');
     expect(own('porsche-718-cayman-gt4')).toBe('rwd');
   });
 
@@ -134,8 +135,8 @@ describe("the site's 0–100 of the own lane", () => {
 
 describe('the maker’s own time beside it', () => {
   it('names the figure and why the model is slower, by the protocol the runs keep', () => {
-    expect([DRIVER_GRIP, HAND_SHIFT_S]).toEqual([RUN.gripTarget, RUN.shiftS]);
-    const text = (id: string, modelS: number): string => makerTimeText(carById(id)!, modelS);
+    expect([DRIVER_GRIP, HAND_SHIFT_S] as const).toEqual([RUN.gripTarget, RUN.shiftS]);
+    const text = (id: BodyCarId, modelS: number): string => makerTimeText(carById(id)!, modelS);
     // Honda: 5.7 s, by hand; Porsche: 3.9 s with two clutches, which pause for nothing; BMW: 6.7 s on tyres of its time.
     expect(text('civic-type-r-fk8', 6.9)).toMatch(/^Виробник називає 5,7 с\. .*98 %.*перемикання.*0,25 с/);
     expect(text(DEFAULT_COMPARE_CAR, 4.7)).toMatch(/^Виробник називає 3,9 с\. .*98 %/);
@@ -143,7 +144,7 @@ describe('the maker’s own time beside it', () => {
     expect(text('bmw-m3-e30', 8.2)).toContain('1980-х');
     // Launch control is what the two-clutch Porsche was timed with; the hand-shifted cars were made without it.
     expect(text(DEFAULT_COMPARE_CAR, 4.7)).toContain('системи старту');
-    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30']) expect(text(id, 9), id).not.toContain('системи старту');
+    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30'] as const) expect(text(id, 9), id).not.toContain('системи старту');
   });
 
   it('says nothing where the maker’s figure is missing or not verified, and gives no reasons where the model is not slower', () => {
@@ -226,7 +227,7 @@ describe('the limit in the table', () => {
 
 
 describe('the cars of one layout', () => {
-  const [own, other] = ['porsche-718-cayman-gt4', 'bmw-m3-e30'];
+  const [own, other] = ['porsche-718-cayman-gt4', 'bmw-m3-e30'] as const;
   /** The registry with a second car on one more layout; which car it is does not matter here. */
   const pages = LAYOUT_PAGES.map((p) => (p.id === 'mr' ? { ...p, variants: [other] } : p));
   const catalogue = drivetrainCatalogue(pages);

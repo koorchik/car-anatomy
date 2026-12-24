@@ -20,9 +20,10 @@ import type { LapTrace } from '../../vehicle/lap.ts';
 import { parseTyreSize } from '../../vehicle/tyre-size.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { hasCarLap } from '../car/lap-cars.ts';
+import type { CarId } from '../../data/ids.ts';
 
 export interface AttackRequest {
-  readonly car: string;
+  readonly car: CarId;
   readonly tyre: TyreId;
   /** Width over the factory tyre's. */
   readonly wideFront: Millimetres;
@@ -59,8 +60,8 @@ export type AttackAnswer =
 type Powertrain = AttackSpec['car']['powertrain'];
 const powertrains = new Map<string, Powertrain>();
 
-function partsOf(car: string) {
-  const record = CARS[car]!;
+function partsOf(car: CarId) {
+  const record = CARS[car];
   const vehicle = vehicleSpec(record);
   const design = designFromSpec(engineById(record.engine)!);
   const published = engineFacts(record.engine) ?? null;
@@ -92,7 +93,7 @@ export function canonicalTime(request: AttackRequest): Seconds {
   return lapFor(design, published, vehicle, request.tyre).lapTime as Seconds;
 }
 
-export const factsOf = (car: string): AttackFacts => ({
+export const factsOf = (car: CarId): AttackFacts => ({
   ownGearbox: !!(lapCarDrive(car) ?? lapAwdDrive(car)), carLap: hasCarLap(car), oilPage: SUMP_CARS.some((one) => one.car === car),
 });
 

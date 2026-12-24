@@ -9,6 +9,7 @@ import { tyreVertical, verticalStiffness } from '../../src/vehicle/tyre-data.ts'
 import { contactPatch } from '../../src/vehicle/tyre-patch.ts';
 import { decodeSidewall } from '../../src/vehicle/tyre-sidewall.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const CODES = ['245/40 R18 97Y', '185/80 R14', '205/55 R16 91V', '315/30 R21 105Y'];
 
@@ -48,7 +49,7 @@ export default defineModel({
       set: (_key, next) => draw(next),
       setView: (view) => model.setView(view),
       setExplode: (amount) => model.setExplode(amount),
-      part: (key) => TYRE_PARTS[key],
+      part: (key) => partIn(TYRE_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

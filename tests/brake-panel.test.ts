@@ -111,7 +111,7 @@ function moved(d: BrakeDesign, key: DesignKey): BrakeDesign[DesignKey] {
     const { min, max } = paramRange(d, key);
     return d[key] - min > max - d[key] ? min : max;
   }
-  return typeof d[key] === 'boolean' ? !d[key] : choicesOf(d, key).find((v) => v !== d[key])!;
+  return typeof d[key] === 'boolean' ? !d[key] : choicesOf(d, key).find((v) => v !== d[key])! as BrakeDesign[DesignKey];
 }
 
 const SCENES = BRAKE_PAGE_IDS.flatMap((id) => scenesHere(id).map((scene) => [id, scene] as const));

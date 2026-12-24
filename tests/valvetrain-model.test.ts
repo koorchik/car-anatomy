@@ -24,7 +24,7 @@ const real = (id: string, over: Partial<Design> = {}): Design => {
 
 /** A design with a given firing order, built the way the catalogue builds one. */
 const withFiring = (order: number[], design: Partial<Design>): Design =>
-  catalogueDesign({ id: 'test', title: '', example: 'test', firing: { order }, factory: { idleRpm: 800, revTimeS: 1, rough: 0.3 }, design, article: { lead: '', how: '', sound: '', pros: [], cons: [], cars: [] } } as CatalogueEntry);
+  catalogueDesign({ id: 'test', title: '', example: 'test', firing: { order }, factory: { idleRpm: 800, revTimeS: 1, rough: 0.3 }, design, article: { lead: '', how: '', sound: '', pros: [], cons: [], cars: [] } } as unknown as CatalogueEntry);
 
 const seeded = (seed: number): (() => number) => () => {
   seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -316,8 +316,8 @@ describe('residual gas', () => {
     const most = (id: string): number => Math.max(...pulling(id).map((p) => p.residual));
     const least = (id: string): number => Math.min(...evaluate(real(id)).points.map((p) => p.residual));
     // So a diesel at 17–19 : 1 keeps 2–4 %, a petrol engine at 10–13 : 1 3–6 %, and a 1920s eight at 5.2 : 1 7–9 %.
-    for (const id of ['i4d', 'i6d']) expect(most(id), id).toBeLessThan(0.04);
-    for (const id of ['i4', 'v8-cross', 'b6', 'v10', 'v12']) {
+    for (const id of ['i4d', 'i6d'] as const) expect(most(id), id).toBeLessThan(0.04);
+    for (const id of ['i4', 'v8-cross', 'b6', 'v10', 'v12'] as const) {
       expect(least(id), id).toBeGreaterThan(0.03);
       expect(most(id), id).toBeLessThan(0.0625);
     }

@@ -5,7 +5,7 @@
 // canonical one (L2); an address opens it at ls= (metres from the start, from another page) or lt= (seconds into this
 // page's own lap), and the sound follows it with the engine under load (src/vehicle/lap-trace-load.ts), boost and all.
 
-import { engineById, engineFacts } from '../../data/engines.ts';
+import { engineById, engineFacts, isCatalogueEngineId } from '../../data/engines.ts';
 import { oilMark } from '../../data/stated-systems.ts';
 import { DEFAULT_SUMP_CAR, genericCar, SUMP_CARS, sumpCarFor, type SumpCar } from '../../data/sump-cars.ts';
 import { sectorName, TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -32,7 +32,7 @@ import { catalogueTorqueMap, torqueMapFor } from '../../designer/torque-map.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { EngineModel } from '../../scene/model-types.ts';
 import { router } from '../../shell/router.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import type { Route } from '../../shell/routes.ts';
 import { SumpScene, type SumpSceneFrame } from '../../scene/lubrication/sump-scene.ts';
 import { RELIEF_BAR, reliefBarOf } from '../../systems/oil.ts';
@@ -392,7 +392,7 @@ export class SumpPage {
     if (car) return { source: { kind: 'car', car }, params };
     // A catalogue engine outside the selection rides in the generic car.
     const spec = engineById(path);
-    if (spec && spec.layout.kind !== 'wankel') {
+    if (spec && isCatalogueEngineId(path) && spec.layout.kind !== 'wankel') {
       const facts = engineFacts(path);
       return { source: { kind: 'car', car: { engineId: path, vehicle: genericCar(spec.example, facts?.powerHp ?? 300), well: 'middle', note: '', sources: [], secondary: [], unverified: ['massKg'] } }, params };
     }
@@ -595,8 +595,8 @@ export class SumpPage {
     // A car with both axles driven stands with its gearbox on its page of the drivetrains.
     const layout = lapAwdDrive(this.car.carId!) ? layoutPathOf(this.car.carId!) : null;
     const href = layout
-      ? formatRoute({ section: 'drivetrains', page: 'catalogue', path: layout, query: {} })
-      : formatRoute({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
+      ? addressOf({ section: 'drivetrains', page: 'catalogue', path: layout, query: {} })
+      : addressOf({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
     const car = this.car;
     const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
     // The model's figures beside the maker's, with why they differ (widgets/factory-model.ts).

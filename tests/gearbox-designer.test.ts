@@ -40,6 +40,7 @@ import {
 import { designClutches, designDifferential } from '../src/gearbox-designer/vehicle.ts';
 import { staticCapacity } from '../src/drivetrain/elements.ts';
 import { DEG_PER_RAD } from '../src/shared/units.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const seeded = (seed: number) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -363,7 +364,7 @@ describe('catalogue copies and presets', () => {
   const copies = catalogueGearboxPresets();
 
   it('copies every gearbox that sits in a car of the site', () => {
-    expect(copies.map((c) => c.id).sort()).toEqual(ALL_GEARBOXES.filter((g) => g.car && DRIVE_CARS[g.car]).map((g) => g.id).sort());
+    expect(copies.map((c) => c.id).sort()).toEqual(ALL_GEARBOXES.filter((g) => g.car && DRIVE_CARS[g.car as CarId]).map((g) => g.id).sort());
     expect(copies.map((c) => c.id)).toEqual(expect.arrayContaining(['manual-rwd', 'manual-transaxle', 'manual-transaxle/porsche-911-carrera-t-992']));
   });
 
@@ -415,7 +416,7 @@ describe('catalogue copies and presets', () => {
 
   it('the copy of a car that drives gives the standing start of the quasi-static run of runs.ts to half a per cent', () => {
     for (const id of Object.values(DRIVE_CARS).filter((c) => c.dynamics).map((c) => c.car)) {
-      const ours = evaluateGearbox(designFromRecord(gearboxById(DRIVE_CARS[id]!.gearbox)!));
+      const ours = evaluateGearbox(designFromRecord(gearboxById(DRIVE_CARS[id as CarId]!.gearbox)!));
       const theirs = quasiStaticRun(buildCarDrive(id));
       // Both wait for the synchroniser where it takes longer than the driver's RUN.shiftS (the M3 E46's 1→2 from 8000 rpm
       // on the single cone it assumes). A dual-clutch box pauses in neither model.

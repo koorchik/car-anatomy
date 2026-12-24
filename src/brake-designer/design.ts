@@ -13,6 +13,7 @@
 import type {
   BrakeFluid, BrakeSpec, Calliper, CircuitIndex, CircuitLayout, DiscFace, DiscMaterial, PadCompound, ParkingPull, ShoeLayout, WheelBrake,
 } from '../brakes/spec.ts';
+import type { BodyCarId } from '../data/ids.ts';
 
 export type AxleEnd = 'F' | 'R';
 export const ENDS = ['F', 'R'] as const satisfies readonly AxleEnd[];
@@ -78,7 +79,7 @@ export interface AxleParams extends ShoeParams {
 /** What the whole car has once. */
 export interface CarParams {
   /** The donor, by the shared id: its mass, its axles, its rims and its engine. No control: the page picks it apart. */
-  car: string;
+  car: BodyCarId;
   circuits: CircuitLayout;
   booster: BoosterKind;
   /** Of every booster but by wire. */

@@ -4,6 +4,7 @@
 
 import { statedOf, type Stated } from '../shared/stated.ts';
 import { STATED } from './stated/pair-extras.ts';
+import type { BodyCarId } from './ids.ts';
 
 export interface PairExtras {
   /** Turns of the steering wheel per turn of the road wheels about their kingpins, near straight ahead. */
@@ -12,7 +13,7 @@ export interface PairExtras {
   readonly rearLockOption?: string;
 }
 
-const RECORDS: Readonly<Record<string, PairExtras>> = {
+const RECORDS: Readonly<Partial<Record<BodyCarId, PairExtras>>> = {
   'audi-q5-8r': { steeringRatio: 16.3 },
   'audi-q5-fy': { steeringRatio: 15.9 },
   'porsche-macan-95b': { steeringRatio: 14.3, rearLockOption: 'PTV Plus' },

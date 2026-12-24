@@ -25,6 +25,7 @@ import { acquireBevelGeometry, bevelSize } from './bevel-mesh.ts';
 import { acquireGearGeometry, drawnGear, type MeshQuality } from './gear-mesh.ts';
 import type { GearboxFrame } from './gearbox-model.ts';
 import { GearboxSceneBase, lathe, ring } from './scene-base.ts';
+import type { PartKey } from '../part-keys.ts';
 
 export interface TransaxleModelOptions {
   /** Points per tooth and layers: 'low' for phones and slow machines. */
@@ -192,7 +193,7 @@ export class TransaxleModel extends GearboxSceneBase implements SceneModel<Gearb
     return Math.min(shaft + NEEDLE * this.a, shaft + 0.5 * (rf - shaft));
   }
 
-  private partOfGear(m: MemberView, def: GearDef): string {
+  private partOfGear(m: MemberView, def: GearDef): PartKey {
     const spec = this.box.spec;
     const fd = spec.finalDrive!;
     if (def.id === fd.pinion || def.id === fd.ring) return 'gbx-final-drive';
@@ -506,7 +507,7 @@ export class TransaxleModel extends GearboxSceneBase implements SceneModel<Gearb
     const segments = this.quality === 'low' ? 32 : 56;
     const solid = this.own(castAluminiumMaterial());
     const glass = this.glass('#bcd9e4', 0.025, 0.34);
-    const shell = (geometry: THREE.BufferGeometry, part: string, order: number): THREE.Mesh => {
+    const shell = (geometry: THREE.BufferGeometry, part: PartKey, order: number): THREE.Mesh => {
       const mesh = tag(new THREE.Mesh(geometry, solid), part);
       mesh.userData.ownOrder = order;
       mesh.renderOrder = order;

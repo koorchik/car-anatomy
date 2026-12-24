@@ -13,9 +13,10 @@ import { G } from '../../../shared/units.ts';
 import type { SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 /** What the tyres of the page hold in its scenes: as much as in its table and its findings, and a locked wheel its own share of that. */
-export function gripOf(donor: BrakeDonor, car: string, tyre: TyreId, surface: SurfaceId): TyreGrip {
+export function gripOf(donor: BrakeDonor, car: BodyCarId, tyre: TyreId, surface: SurfaceId): TyreGrip {
   const { mu, slideMu } = tyreGrip(carBodyById(car)!, tyre, surface);
   return { mu: donor.tyreG, slideMu: (donor.tyreG * slideMu) / mu };
 }

@@ -10,6 +10,7 @@ import { HOLES } from '../src/combustion/injector.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { CrankDegrees } from '../src/shared/units.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 const context = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, style: {}, setAttribute: () => {}, getContext: () => context }) });
@@ -237,7 +238,7 @@ describe('a diesel drawn', () => {
       expect(parts).toContain('cyl.bowl');
       expect(parts).toContain('cyl.spray');
       expect(parts).not.toContain('cyl.plug');
-      for (const key of ['cyl.injector', 'cyl.bowl', 'cyl.spray']) expect(CYLINDER_PARTS[key]?.text.length).toBeGreaterThan(20);
+      for (const key of ['cyl.injector', 'cyl.bowl', 'cyl.spray']) expect(partIn(CYLINDER_PARTS, key)?.text.length).toBeGreaterThan(20);
       expect(meshes).toBeLessThan(60);
       expect(triangles).toBeLessThan(80_000);
 

@@ -35,6 +35,7 @@ import { raceOf, shortOf100, type Race } from '../src/ui/drivetrains/race.ts';
 import { num, pct } from '../src/ui/drivetrains/words.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
 const STI = 'subaru-wrx-sti-va';
@@ -53,7 +54,7 @@ function recordOf(request: K2Request): K2Record {
   }
   return record;
 }
-const raceIn = (id: string, surface: LaunchSurface): Race => launchRaceOf(id, surface, stockFigures(carBodyById(id)!));
+const raceIn = (id: BodyCarId, surface: LaunchSurface): Race => launchRaceOf(id, surface, stockFigures(carBodyById(id)!));
 const runsOf = (race: Race) => k2RaceRuns(race, k2RaceRequests(race).map(recordOf));
 const sceneRunsOf = (race: Race) => k2RaceRuns(race, k2RaceRequests(race, variantsToM(race)).map(recordOf));
 
@@ -72,8 +73,8 @@ describe('the lanes of the scene', () => {
 
   it('is open on every page the section has open whose car has a chassis to drive and gears between its axles, or motors', () => {
     // A coupling holds no split of its own for the race to keep: the bound would run the car on its front axle alone.
-    const coupled = (id: string): boolean => awdCarById(id)?.centre.device.kind === 'coupling';
-    const drives = (car: string): boolean => (!!k2ChassisDesign(car) && !coupled(car)) || !!electricCarById(car);
+    const coupled = (id: BodyCarId): boolean => awdCarById(id)?.centre.device.kind === 'coupling';
+    const drives = (car: BodyCarId): boolean => (!!k2ChassisDesign(car) && !coupled(car)) || !!electricCarById(car);
     const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => drives(layoutPage(id)!.car));
     expect(open).toContain('centre-lsd');
     expect(DRIVE_SCENES.find((s) => s.id === 'launch')!.shown).toEqual(open);
@@ -253,11 +254,11 @@ describe('up to what speed all-wheel drive leads', () => {
     for (const id of Object.keys(LAYOUT_CARS)) {
       // A car with motors has words of its own: less power, not a crossover, sets the other lanes back.
       if (electricCarById(id)) continue;
-      const race = raceIn(id, 'dry');
+      const race = raceIn(id as BodyCarId, 'dry');
       const car = carById(id)!;
       const { frontShare } = car.body;
       const own = race.own;
-      const bound = launchCarOf(car, LAYOUT_CARS[id]!.powerHp, { surface: 'dry', massKg: drivingMassKg(car), frontShare, cgHeightM: cgHeightOf(car).m, splitFront: race.factory.splitFront });
+      const bound = launchCarOf(car, LAYOUT_CARS[id as BodyCarId]!.powerHp, { surface: 'dry', massKg: drivingMassKg(car), frontShare, cgHeightM: cgHeightOf(car).m, splitFront: race.factory.splitFront });
       const kmh = (lane: typeof own): string => num(3.6 * powerCrossover(bound, laneLimit(bound, lane, race.factory.splitFront).thrustN));
       const text = crossoverText(race);
       expect(text, id).toContain(`від ${kmh(own)} км/год`);
@@ -282,7 +283,7 @@ describe('the race of the comparison page on the whole car', () => {
   });
 
   // The slider goes to both ends, and no differential divides 100:0: the race must play there all the same.
-  it.each([GT4, 'civic-type-r-fk8', STI])('at the ends of the slider %s races a fixed split as the one axle it leaves', (car) => {
+  it.each([GT4, 'civic-type-r-fk8', STI] as const)('at the ends of the slider %s races a fixed split as the one axle it leaves', (car) => {
     for (const [splitFront, axle] of [[0, 'rwd'], [1, 'fwd']] as const) {
       const race = raceOf(car, { splitFront });
       const requests = k2RaceRequests(race);

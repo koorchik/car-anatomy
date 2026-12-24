@@ -4,7 +4,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartDictionary } from '../parts-registry.ts';
 
-export const TOOTH_PARTS: PartDictionary = {
+export const TOOTH_PARTS = {
   'gbx-lab-pinion': {
     name: t('Шестірня'),
     text: t('Менша шестерня пари, з кількістю зубців, зміщенням і нахилом, які ви задали. Її зубці нарізала рейка, тож якщо зубців замало, рейка підрізала їх біля основи.'),
@@ -26,4 +26,4 @@ export const TOOTH_PARTS: PartDictionary = {
     name: t('Лінія контакту'),
     text: t('Де зараз торкаються зубці. У прямозубої пари це відрізок уздовж усього зубця, у косозубої він іде навскіс, і пар у контакті більше.'),
   },
-};
+} satisfies PartDictionary;

@@ -67,6 +67,7 @@ import { RoadModel } from '../../scene/car/road-model.ts';
 import { TrackModel } from '../../scene/car/track-model.ts';
 import { dashKeys, keyMark } from '../../shell/key-words.ts';
 import type { RouteTarget } from '../../shell/router.ts';
+import { sectionQuery } from '../../shell/routes.ts';
 import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../../vehicle/lap-driver.ts';
 import type { LaunchPhase } from '../../vehicle/launch-driver.ts';
@@ -94,6 +95,7 @@ import { DriveOil } from './drive-oil.ts';
 import { focusQuery } from './modes.ts';
 import '../engines/engines.css';
 import { registerLoad } from '../../engine/load-registry.ts';
+import type { CarId } from '../../data/ids.ts';
 
 registerLoad('vehicle', VehicleLoad);
 
@@ -148,10 +150,10 @@ const levelsOf = (d: DriveBuild): CentreLevels | null => ('awd' in d.cd && !d.bu
 export type DriveRoad = 'straight' | 'lap';
 
 /** What the drive shows: a ready car of the overview, or the visitor's build from a link or from memory. */
-export type DriveChoice = { kind: 'car'; id: string } | { kind: 'build'; build: CarBuild };
+export type DriveChoice = { kind: 'car'; id: CarId } | { kind: 'build'; build: CarBuild };
 
 /** A ready car's choice. */
-export const carChoice = (id: string): DriveChoice => ({ kind: 'car', id });
+export const carChoice = (id: CarId): DriveChoice => ({ kind: 'car', id });
 
 /** The choice of a link's code; null when it is no build, or a build on a donor the drive cannot show (`donors`). */
 export function linkChoice(code: string, donors: readonly string[]): DriveChoice | null {
@@ -172,8 +174,8 @@ export function storedBuild(): CarBuild | null {
 }
 
 /** The route of a choice's drive, on `road`. */
-export function driveTarget(c: DriveChoice, road: DriveRoad = 'straight'): RouteTarget {
-  const target: RouteTarget = c.kind === 'car' ? { section: 'car', page: 'overview', path: [c.id], query: { m: 'drive' } } : driveRoute(c.build);
+export function driveTarget(c: DriveChoice, road: DriveRoad = 'straight'): RouteTarget<'car'> {
+  const target: RouteTarget<'car'> = c.kind === 'car' ? { section: 'car', page: 'overview', path: [c.id], query: { m: 'drive' } } : driveRoute(c.build);
   return { ...target, query: { ...target.query, road: road === 'lap' ? 'lap' : null } };
 }
 
@@ -426,7 +428,7 @@ export class DriveMode {
       const target = driveTarget(this.choice, button.dataset.road === 'lap' ? 'lap' : 'straight');
       // The other road is the same car in the same mode: a system in focus stays so.
       // So do the tyres on it.
-      const { focus, t: type = null, y = null, g = null } = this.ctx.router.current.query;
+      const { focus, t: type = null, y = null, g = null } = sectionQuery('car', this.ctx.router.current.query);
       this.ctx.router.push({ ...target, query: focusQuery({ ...target.query, t: type, y, g }, focus ?? null) });
     });
     this.$('drive-surface').addEventListener('click', (event) => {
@@ -586,7 +588,7 @@ export class DriveMode {
     const { router } = this.ctx;
     const { query } = router.current;
     const g = this.surface === 'dry' ? null : this.surface;
-    if ((query.g ?? null) !== g) router.replace({ query: { ...query, g } });
+    if ((query.g ?? null) !== g) router.amend('car', { g });
   }
 
   /** Why the published figures and the visitor's own do not compare now. */

@@ -31,6 +31,7 @@ import { sizedVertical } from '../src/vehicle/tyre-rating.ts';
 import { outerDiameterM, parseTyreSize } from '../src/vehicle/tyre-size.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
 import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 /** The hot hatch of the lap stands in for the cars of the lap tests: a lap answers friction alike in every car. */
 const LAP_CAR = SUMP_CARS.find((c) => c.vehicle.carId === 'civic-type-r-fk8')!;
@@ -101,8 +102,8 @@ const DEEP_WATER = Millimetres(8);
 const signed = (x: number, digits = 1): string => `${x >= 0 ? '+' : ''}${x.toFixed(digits)}`;
 
 /** Other tyres on the front axle, each next to the factory one under the same static load. */
-function frontTyres(carId: string, type: TyreId): void {
-  const car = CARS[carId]!;
+function frontTyres(carId: CarId, type: TyreId): void {
+  const car = CARS[carId];
   const factory = parseTyreSize(car.tyre.size);
   const vertical = sizedVertical(type, factory);
   const bar = BarGauge(tyreVertical(type).nominalBar);
@@ -130,7 +131,7 @@ function frontTyres(carId: string, type: TyreId): void {
 
 console.log('\nWidth and pressure: the factory tyre of the car is the zero, for its width is in the friction of the lap already');
 const GT4 = 'porsche-718-cayman-gt4';
-for (const type of new Set<TyreId>([CARS[GT4]!.tyre.id, 'semi'])) frontTyres(GT4, type);
+for (const type of new Set<TyreId>([CARS[GT4].tyre.id, 'semi'])) frontTyres(GT4, type);
 
 console.log('\nSources');
 for (const [id, s] of Object.entries(TYRE_SOURCES)) console.log(`${id.padEnd(22)} ${s.title}${s.url ? `, ${s.url}` : ''}`);

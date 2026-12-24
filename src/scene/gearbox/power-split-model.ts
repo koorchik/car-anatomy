@@ -29,6 +29,7 @@ import { acquireGearGeometry, drawnGear, type MeshQuality } from './gear-mesh.ts
 import { POWER_SPLIT_COLORS } from './power-split-colors.ts';
 import { acquireRingGeometry } from './ring-mesh.ts';
 import { GearboxSceneBase, lathe, ring } from './scene-base.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** What the model draws in a frame. */
 export interface PowerSplitFrame {
@@ -330,7 +331,7 @@ export class PowerSplitModel extends GearboxSceneBase implements SceneModel<Powe
   private buildMotors(): void {
     const segments = this.segments();
     const [split, reduction] = this.sets as [SetView, SetView];
-    const motor = (id: string, set: SetView, d: MotorDraw, side: 1 | -1, part: string): number => {
+    const motor = (id: string, set: SetView, d: MotorDraw, side: 1 | -1, part: 'gbx-mg1' | 'gbx-mg2'): number => {
       // Middle of the stack, scene-side mm: past the set's carrier plate and the end turns.
       const z = set.z + side * (set.width / 2 + 2 + PLATE + MOTOR_GAP + END_TURN + d.length / 2);
       const view = this.member(id);
@@ -393,7 +394,7 @@ export class PowerSplitModel extends GearboxSceneBase implements SceneModel<Powe
     const fd = box.spec.finalDrive!;
     const counter = this.member(COUNTER);
     const diff = this.member(DIFF);
-    const place = (def: GearDef, view: MemberView, bore: number, part: string): void => {
+    const place = (def: GearDef, view: MemberView, bore: number, part: PartKey): void => {
       const geo = acquireGearGeometry({ ...def, boreRadius: bore }, this.quality);
       this.acquired.push(geo);
       const mesh = tag(new THREE.Mesh(geo, this.gearMaterial(def, view.material)), part);

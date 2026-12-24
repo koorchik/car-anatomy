@@ -25,6 +25,7 @@ import type { GearboxDesign } from './design.ts';
 import { mainAxle } from './line-car.ts';
 import { designLayout } from './to-spec.ts';
 import { designDiff, designDifferential, designLaunch, designVehicle, type DesignEngine, type DesignVehicle, type LinkGrip } from './vehicle.ts';
+import type { GearboxRecordId } from '../data/ids.ts';
 
 export type LineDrive = OneAxleDrive | TwoAxleDrive;
 
@@ -51,7 +52,7 @@ const sameDevice = (d: GearboxDesign, device: AxleDevice): boolean => {
  * of that proportion. The differential is the main axle's, and stays that axle's own device until the design's fields
  * say otherwise.
  */
-export function designDriveline(d: GearboxDesign, base: Driveline, gearboxId: string): Driveline {
+export function designDriveline(d: GearboxDesign, base: Driveline, gearboxId: GearboxRecordId): Driveline {
   const main = mainAxle(base);
   const own = base[main]!;
   const scale = (d.type === 'dct' ? 1 : d.finalDrive) / own.finalDrive.ratio;
@@ -87,7 +88,7 @@ function lineCar(d: GearboxDesign, line: Driveline, v: DesignVehicle, sizes?: De
 
 /** The tyres of a car's two axles, each the drivetrain's tyre `stock` in the size that stands there now (src/tyres/refit.ts). */
 function axleTyres(stock: Tyre, d: GearboxDesign, { tyre: now }: CarRecord): AxleTyres {
-  const made = CARS[d.car]!.tyre;
+  const made = CARS[d.car].tyre;
   const at = (size: string, own: string): Tyre => refit(stock, { size: parseTyreSize(size), made: parseTyreSize(own) });
   return [at(now.size, made.size), at(now.sizeRear ?? now.size, made.sizeRear ?? made.size)];
 }

@@ -34,6 +34,7 @@ import { shoeNote } from '../src/ui/widgets/shoe.ts';
 import { ROAD_SURFACE_IDS, SURFACE_IDS, SURFACE_MU, type RoadSurfaceId } from '../src/vehicle/surface.ts';
 import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const CIVIC = 'civic-type-r-fk8';
 const SNOW_ORDER = ['touring', 'offroad', 'allseason', 'winter', 'nordic', 'studded'] as const;
@@ -168,7 +169,7 @@ describe('one wheel on ice of the front-driven car on studs, whose two limits st
 });
 
 describe('the steps on ice of a car with both axles driven', () => {
-  const build = (id: string) => buildTwoAxleDrive(id);
+  const build = (id: BodyCarId) => buildTwoAxleDrive(id);
   const pages = LAYOUT_PAGES.filter((p) => stepsOf(p.id, 'ice', build).length > 0).map((p) => p.id);
 
   it('put each type on the hill worked out for it, and leave the low range on the car’s own tyres', () => {

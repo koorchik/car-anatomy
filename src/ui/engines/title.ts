@@ -3,7 +3,7 @@
 // Pure, so the tests check the modes' addresses in Node.
 
 import { t } from '../../i18n/t.ts';
-import { formatRoute, type Route } from '../../shell/routes.ts';
+import { formatRoute, type Route, type QueryOf } from '../../shell/routes.ts';
 import type { PageMode } from '../../shell/title-block.ts';
 
 /**
@@ -13,7 +13,7 @@ import type { PageMode } from '../../shell/title-block.ts';
 export const OVERVIEW_MODE = 'overview';
 
 /** The route with `m` set to `mode`, or without it. Every other key stays: the layers, the way back to the car. */
-function withMode(route: Route, mode: string | null): string {
+function withMode(route: Route, mode: QueryOf<'engines'>['m'] | null): string {
   const query: Record<string, string> = {};
   for (const [key, value] of Object.entries(route.query)) if (key !== 'm') query[key] = value;
   if (mode) query.m = mode;

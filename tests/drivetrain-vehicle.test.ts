@@ -31,15 +31,16 @@ import { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, newWheelBus, RL, RR, WHEELS, type WheelBus } from '../src/vehicle/wheel-bus.ts';
 import { stepWheels } from '../src/vehicle/wheel.ts';
 import { gripBoundS } from './grip-bound.ts';
+import type { BodyCarId, CarId } from '../src/data/ids.ts';
 
 const H = 1 / 3000;
-const driven = Object.values(DRIVE_CARS).filter((d) => d.dynamics).map((d) => CARS[d.car]!);
+const driven = Object.values(DRIVE_CARS).filter((d) => d.dynamics).map((d) => CARS[d.car as CarId]);
 const models = Object.fromEntries(driven.map((car) => [car.id, buildCarDrive(car.id)])) as Record<string, CarDrive>;
 const ids = driven.map((c) => c.id);
 const chassisOf = (veh: VehicleStep) => veh.chassis as LongitudinalChassis;
 
 it('drives at least the BMW M3 E30, the Civic Type R FK8 and the 911 Carrera T (stage K6a: the transaxles)', () => {
-  expect(ids).toEqual(expect.arrayContaining(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992']));
+  expect(ids).toEqual(expect.arrayContaining(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const));
 });
 
 describe('1. calibration of v_max', () => {
@@ -76,7 +77,7 @@ describe('3. independent checks', () => {
   // Decision 13: with an EPA coast-down the road load is the EPA's, and v_max is a check of the model, not a fit.
   const epa = driven.filter((c) => c.roadLoad && !c.published.vmaxLimited);
   it('has driven cars with an EPA row and no limiter: the Civic Type R and the 911 Carrera T', () => {
-    expect(epa.map((c) => c.id)).toEqual(expect.arrayContaining(['civic-type-r-fk8', 'porsche-911-carrera-t-992']));
+    expect(epa.map((c) => c.id)).toEqual(expect.arrayContaining(['civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const));
   });
   it.each(epa.map((c) => [c.id, c] as const))('%s: with the EPA road load the whole model settles within ±7 % of the published v_max', (id, car) => {
     const cd = models[id]!;
@@ -91,7 +92,7 @@ describe('3. independent checks', () => {
 
 describe('4. road load', () => {
   it.each(ids)('%s: the chassis pushes against the site\'s one road load, the lap\'s at every speed', (id) => {
-    const car = CARS[id]!;
+    const car = CARS[id];
     expect(longitudinalSpec(car).roadLoad).toEqual(roadLoadCoeffs(car));
     for (const kmh of [50, 100, 200]) expect(roadLoadN(longitudinalSpec(car).roadLoad, kmh / KMH_PER_MPS, 0)).toBeCloseTo(roadLoadN(vehicleSpec(car).roadLoad, kmh / KMH_PER_MPS, 0), 9);
   });
@@ -143,7 +144,7 @@ describe('5. the tyre at zero', () => {
 });
 
 describe('6. weight transfer', () => {
-  it.each(ids.filter((id) => CARS[id]!.drive === 'rwd'))('%s: accelerating at 0.3 g, the rear axle carries m·g·l_f/L + m·a·h/L', (id) => {
+  it.each(ids.filter((id) => CARS[id].drive === 'rwd'))('%s: accelerating at 0.3 g, the rear axle carries m·g·l_f/L + m·a·h/L', (id) => {
     const cd = models[id]!;
     const car = cd.car;
     const veh = carVehicle(cd);
@@ -173,7 +174,7 @@ describe('6. weight transfer', () => {
 
 describe('7. quasi-static against the whole model', () => {
   const whole = new Map<string, ReturnType<typeof dynamicRun>>();
-  const dynamic = (id: string) => whole.get(id) ?? whole.set(id, dynamicRun(models[id]!)).get(id)!;
+  const dynamic = (id: BodyCarId) => whole.get(id) ?? whole.set(id, dynamicRun(models[id]!)).get(id)!;
 
   it.each(ids)('%s: 0–100 km/h and 0–400 m agree to 3 per cent', (id) => {
     const q = quasiStaticRun(models[id]!);
@@ -284,7 +285,7 @@ describe('8. the chassis port', () => {
 
 // Whole runs with the real engine at 1 ms: two minutes of road in test 2 take several seconds on a busy machine.
 describe('2–4. the Prius on its power-split box', () => {
-  const car = CARS['toyota-prius-xw30']!;
+  const car = CARS['toyota-prius-xw30'];
   const pd = buildPowerSplitDrive(car.id);
 
   it('2. limited: without the cap it passes the published 180 km/h, with it it stands there (±1 km/h); C_dA is not solved from it', () => {
@@ -315,7 +316,7 @@ describe('2–4. the Prius on its power-split box', () => {
 // Stage K14: the Forester SJ 2.5i on its Lineartronic TR580, the real engine at 1 ms. Two minutes of road take several
 // seconds on a busy machine.
 describe('1–3. the Forester on its CVT', () => {
-  const car = CARS['subaru-forester-sj']!;
+  const car = CARS['subaru-forester-sj'];
   const cd = buildCvtDrive(car.id);
 
   it('1. takes the EPA row (decision 13, the first rule): C_dA is never solved from its top speed', () => {
@@ -347,19 +348,19 @@ describe('1–3. the Forester on its CVT', () => {
 // Stage K16b: the cars of the four-wheel-drive page on their AWD drive (awd-runs.ts), the whole core at its stable
 // step. Two minutes of road take several seconds on a busy machine.
 describe('1–3. the four-wheel-drive cars', () => {
-  const awdCars = AWD_CARS.map((a) => CARS[a.car]!);
+  const awdCars = AWD_CARS.map((a) => CARS[a.car as CarId]);
 
   it('drives the WRX STI, the GR Yaris and the Land Cruiser 100', () => {
-    expect(awdCars.map((c) => c.id)).toEqual(expect.arrayContaining(['subaru-wrx-sti-va', 'toyota-gr-yaris', 'toyota-land-cruiser-100']));
+    expect(awdCars.map((c) => c.id)).toEqual(expect.arrayContaining(['subaru-wrx-sti-va', 'toyota-gr-yaris', 'toyota-land-cruiser-100'] as const));
   });
 
   it('1. none is calibrated on its top speed: the STI and the Land Cruiser have EPA rows, the GR Yaris is limited', () => {
     for (const car of awdCars) expect(roadLoadRule(car), car.id).not.toBe('vmax');
-    expect(roadLoadRule(CARS['toyota-gr-yaris']!)).toBe('brochure');
+    expect(roadLoadRule(CARS['toyota-gr-yaris'])).toBe('brochure');
   });
 
   it('2. the GR Yaris, limited: without the cap it passes the published 230 km/h, with it it stands there (±1 km/h)', () => {
-    const car = CARS['toyota-gr-yaris']!;
+    const car = CARS['toyota-gr-yaris'];
     expect(car.published.vmaxLimited).toBe(true);
     expect(nonEpaRule(car)).not.toBe('vmax');
     const ad = buildAwdDrive(car.id);
@@ -378,7 +379,7 @@ describe('1–3. the four-wheel-drive cars', () => {
   }, 60_000);
 
   it('3. the WRX STI, EPA row and no limiter: the whole model settles within ±7 % of the published 255 km/h', () => {
-    const car = CARS['subaru-wrx-sti-va']!;
+    const car = CARS['subaru-wrx-sti-va'];
     const run = awdDynamicRun(buildAwdDrive(car.id), { maxS: 120, sampleS: 1 });
     expect(Math.abs(run.driftKmh)).toBeLessThan(0.5);
     expect(Math.abs(run.endKmh / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
@@ -387,7 +388,7 @@ describe('1–3. the four-wheel-drive cars', () => {
   it('3. the Land Cruiser 100, the documented exception: its EPA row is the V8\'s, and the model is held by the rev limit in fifth', () => {
     // docs/vehicle-model.md: the coast-down of the same body with the 2UZ-FE, since the diesel manual was not sold in
     // the US; solved from 160 km/h instead the drag would be no car's. The model ends at the rev cut, about +10 %.
-    const car = CARS['toyota-land-cruiser-100']!;
+    const car = CARS['toyota-land-cruiser-100'];
     const ad = buildAwdDrive(car.id);
     const run = awdDynamicRun(ad, { maxS: 120, sampleS: 1 });
     expect(run.gear).toBe('5');

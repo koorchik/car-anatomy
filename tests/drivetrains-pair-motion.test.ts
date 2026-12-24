@@ -28,6 +28,7 @@ import { motionCar } from '../src/ui/drivetrains/pair/motion-cars.ts';
 import { canMove, gasOf, MOTION_SCENES, MOTION_START, motionRequests, motionRuns, playedRuns, recordOf, startOf, tyreSwap, type MotionRuns, type PairIds } from '../src/ui/drivetrains/pair/motion-race.ts';
 import { answerLine, beforeLine, clampLine, estimateLines, gasVerdictLine, gasWhyLine, idleLine, motionSteps, otherLines, resultLines, slipLine, startVerdictLine, trailLine, tyresLine, verdictLine } from '../src/ui/drivetrains/pair/motion-words.ts';
 import { pairWalk } from '../src/ui/drivetrains/pair/words.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -37,8 +38,8 @@ const RIVALS = DEFAULT_PAIR;
 const [Q5, MACAN] = RIVALS;
 const Q5_2008 = 'audi-q5-8r';
 const STI = 'subaru-wrx-sti-va';
-const Q5S: PairIds = [Q5_2008, Q5];
-const FAR: PairIds = [STI, Q5_2008];
+const Q5S: PairIds = [Q5_2008, Q5] as const;
+const FAR: PairIds = [STI, Q5_2008] as const;
 
 const race = (scene: 'launch' | 'corner', ids: PairIds, stepS?: number): MotionRuns => motionRuns(motionRequests(scene, ids, MOTION_START).map((r) => k2RunOf(r, stepS).finish()));
 const at = (r: K2Record, t: number) => sampleK2(r, t, newK2Moment());
@@ -76,7 +77,7 @@ describe('the address of a pair on the move', () => {
     expect(canMove([Q5, none])).toBe(false);
     const tabs = (ids: PairIds) => compareModes('pair', { ids, moves: canMove(ids) }).slice(2);
     for (const tab of tabs(RIVALS)) expect(tab.disabled).toBeUndefined();
-    for (const tab of tabs([Q5, none])) expect(tab.disabled).toMatch(/Повної моделі/);
+    for (const tab of tabs([Q5, none as CarId])) expect(tab.disabled).toMatch(/Повної моделі/);
   });
 });
 
@@ -107,9 +108,9 @@ describe('what the two cars are asked', () => {
 
   it('swaps the tyres of the car with two sizes only, and only for ones that fit it', () => {
     expect(tyreSwap(RIVALS)).toEqual({ side: 1, from: Q5 });
-    expect(tyreSwap([MACAN, Q5])).toEqual({ side: 0, from: Q5 });
+    expect(tyreSwap([MACAN, Q5] as const)).toEqual({ side: 0, from: Q5 });
     expect(tyreSwap(Q5S)).toBeNull();
-    expect(tyreSwap(['porsche-718-cayman-gt4', 'luaz-969m'])).toBeNull();
+    expect(tyreSwap(['porsche-718-cayman-gt4', 'luaz-969m'] as const)).toBeNull();
     const on = onTyresOf(recordOf(MACAN), Q5);
     expect(on.tyre).toEqual(recordOf(Q5).tyre);
     expect({ ...on, tyre: 0 }).toEqual({ ...recordOf(MACAN), tyre: 0 });

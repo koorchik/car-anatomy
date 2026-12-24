@@ -19,10 +19,11 @@ import type { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { brakesOf } from './brake-records.ts';
 import { carById } from './cars.ts';
 import { k2Build, ownDriveline } from './k2-car.ts';
+import type { BodyCarId } from './ids.ts';
 
 export interface TractionRequest {
   /** Shared car id, of a car with a brake record and a driveline. */
-  car: string;
+  car: BodyCarId;
   /** What lies under all four wheels, or under each, FL, FR, RL, RR, wherever the car goes. */
   surface: SurfaceId | readonly [SurfaceId, SurfaceId, SurfaceId, SurfaceId];
   /** Whether traction control is on the car. */
@@ -35,7 +36,7 @@ export const TRACTION_START: PedalRun = Object.freeze({ kind: 'pedal', pedal: 1,
 export const TRACTION_BEND: CircleRun = Object.freeze({ kind: 'circle', radiusM: 40, speedKmh: 40, step: Object.freeze({ atS: 0.5, pedal: 1, hands: 'held' as const }), maxS: 4 });
 
 /** A car of the drivetrains' on these brakes, ready to run: each axle on tyres of its own size, as the brakes section has the car. */
-export function carOnBrakes(id: string, spec: BrakeSpec, traction: boolean): K2Car {
+export function carOnBrakes(id: BodyCarId, spec: BrakeSpec, traction: boolean): K2Car {
   const record = carById(id);
   const driveline = ownDriveline(id);
   if (!record || !driveline) throw new Error(`${id}: no driveline to spin a wheel with`);
@@ -46,7 +47,7 @@ export function carOnBrakes(id: string, spec: BrakeSpec, traction: boolean): K2C
 }
 
 /** The same on the car's own brakes. Throws for a car without an anti-lock: there is no pump to press with. */
-export function tractionCarOf(id: string, traction: boolean): K2Car {
+export function tractionCarOf(id: BodyCarId, traction: boolean): K2Car {
   const spec = brakesOf(id)?.spec;
   if (!spec?.abs) throw new Error(`${id}: no anti-lock to build traction control on`);
   return carOnBrakes(id, spec, traction);

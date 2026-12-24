@@ -6,6 +6,7 @@
 import type { BatteryDef } from './battery.ts';
 import type { DamperDef, DifferentialDef } from './spec.ts';
 import type { Source } from '../shared/stated.ts';
+import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
 
 /** The control's figures that belong to the car, not to the code (control/ths.ts). */
 export interface ThsFigures {
@@ -19,9 +20,9 @@ export interface ThsFigures {
 
 export interface HybridCar {
   /** Shared car id. */
-  car: string;
+  car: BodyCarId;
   /** Gearbox record of the power-split box. */
-  gearbox: string;
+  gearbox: GearboxRecordId;
   differential: DifferentialDef;
   /** Spring and mass between the crank and the box's input (the transaxle damper). */
   damper: DamperDef;

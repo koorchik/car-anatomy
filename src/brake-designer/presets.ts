@@ -14,6 +14,7 @@ import { factoryBrakes } from './defaults.ts';
 import { axleOf, DISC_KEYS, suffixed, type AxleEnd, type AxleParams, type BrakeDesign } from './design.ts';
 import { editBrakes, onDonor } from './edit.ts';
 import { brakesToSpec, designFromSpec } from './to-spec.ts';
+import type { BodyCarId } from '../data/ids.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
 const LUAZ = 'luaz-969m';
@@ -25,14 +26,14 @@ export interface BrakePreset {
   readonly id: string;
   /** 'factory' for the brakes of a record; 'idea' for one nobody built. */
   readonly kind: 'factory' | 'idea';
-  readonly car: string;
+  readonly car: BodyCarId;
   /** The record's option (BrakeOption.id), null for the brakes its car wears here. */
   readonly option: string | null;
   readonly design: BrakeDesign;
 }
 
 /** The brakes of a record's option as a design. */
-export const optionBrakes = (car: string, option: string): BrakeDesign => {
+export const optionBrakes = (car: BodyCarId, option: string): BrakeDesign => {
   const spec = brakesOf(car)?.options.find((o) => o.id === option)?.spec;
   if (!spec) throw new Error(`${car} has no brakes ${option}`);
   return resolveBrakes(designFromSpec(spec, factoryBrakes(car)));

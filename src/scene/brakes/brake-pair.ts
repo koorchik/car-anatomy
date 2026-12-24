@@ -21,6 +21,7 @@ import { DrumBrakeModel } from './drum-brake.ts';
 import { axialOf } from './drum-geometry.ts';
 import { drumSetup, pressAt } from './drum-layout.ts';
 import { glowOf, scaleColour, type HeatMode } from './heat-material.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** Between the two tyres, scene units. */
 const APART = 0.7;
@@ -84,7 +85,7 @@ class DrumCorner implements Corner {
     });
     const [freeR, rimR, width] = [(outerDiameterM(tyre) / 2) * 10, ((tyre.rimIn * 25.4) / 2) * MM, tyre.widthMm * MM];
     const face = axialOf(this.model.layout).outside;
-    const shell = (geometry: THREE.BufferGeometry, material: THREE.Material, part: string, order: number): void => {
+    const shell = (geometry: THREE.BufferGeometry, material: THREE.Material, part: PartKey, order: number): void => {
       const mesh = tag(new THREE.Mesh(geometry, material), part);
       mesh.renderOrder = order;
       this.wheel.add(mesh);
@@ -171,7 +172,7 @@ class DiscCorner implements Corner {
   setCut = (on: boolean): void => this.model.setCut(on);
   setHeatMode = (mode: HeatMode): void => this.model.setHeatMode(mode);
   resetPaint = (): void => this.model.resetPaint();
-  setFailure = (part: string | null): void => this.model.setFailure(part);
+  setFailure = (part: PartKey | null): void => this.model.setFailure(part);
   dispose = (): void => this.model.dispose();
 }
 

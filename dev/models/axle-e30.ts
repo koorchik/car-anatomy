@@ -8,6 +8,7 @@ import { DIFF_AXLE_PARTS } from '../../src/scene/gearbox/axle-parts.ts';
 import { AxleModel } from '../../src/scene/gearbox/axle-model.ts';
 import { RAD_S_PER_RPM } from '../../src/shared/units.ts';
 import { defineModel } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 export default defineModel({
   title: 'Задній міст BMW M3 E30 з карданом',
@@ -84,7 +85,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => DIFF_AXLE_PARTS[key],
+      part: (key) => partIn(DIFF_AXLE_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

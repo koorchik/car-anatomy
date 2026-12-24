@@ -36,6 +36,7 @@ import type { TorqueStep, UnitName } from './torque-path.ts';
 import { ShaftUnit } from './shaft-unit.ts';
 import { SideGears } from './side-gears.ts';
 import { CENTRE_AHEAD_MM, DrivelineTrain, TRANSFER_AHEAD_MM, type TrainKit } from './train.ts';
+import type { PartKey, TrainPart } from '../part-keys.ts';
 
 export interface DrivelineModelOptions {
   quality?: MeshQuality;
@@ -433,11 +434,11 @@ export class DrivelineModel extends DrivelineTrain implements SceneModel<Driveli
   stepMeshes({ unit, parts, side }: TorqueStep): THREE.Mesh[] {
     const found: THREE.Mesh[] = [];
     this.group.updateWorldMatrix(true, true);
-    const keys = new Set(parts.map((part) => this.key(part)));
+    const keys = new Set(parts.map((part) => this.key(part as TrainPart)));
     const box = new THREE.Box3();
     this.units.get(unit)?.group.traverseVisible((o) => {
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || !keys.has(String(mesh.userData.part))) return;
+      if (!mesh.isMesh || !keys.has(mesh.userData.part as PartKey)) return;
       // The car's right is +X of its own frame: the car may stand beside another one.
       if (side && this.group.worldToLocal(box.setFromObject(mesh).getCenter(new THREE.Vector3())).x > 0 !== (side === 'right')) return;
       found.push(mesh);

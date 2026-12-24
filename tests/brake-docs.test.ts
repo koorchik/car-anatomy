@@ -13,6 +13,7 @@ import { blendRunOf } from '../src/data/brake-blend.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 // Whole stops on ice at 3000 steps a second.
 vi.setConfig({ testTimeout: 60_000 });
@@ -47,7 +48,7 @@ describe('the tables of docs/brake-model.md', () => {
     for (const [name, car, tyre] of CARS) {
       for (const [word, surface] of roads) {
         const row = rows.find((r) => r[0]!.startsWith(name) && r[1] === word)!;
-        const request = { car, tyre, surface, fromKmh: Kmh(100) };
+        const request = { car: car as BodyCarId, tyre, surface, fromKmh: Kmh(100) };
         within(row[2]!, stopRunOf(request).finish().result.brakingM, `${name}, ${word}`);
         const mu = new Float64Array(4).fill(roadShare(tyre, surface));
         within(row[3]!, idealStopM({ chassis: brakeChassis(car, tyre), fromMs: Ms(100 / 3.6), surfaceMu: mu })!, `${name}, ${word}, ideal`);
@@ -60,7 +61,7 @@ describe('the tables of docs/brake-model.md', () => {
     for (const [name, car, tyre] of CARS) {
       const row = rows.find((r) => r[0]!.startsWith(name) && r[1] === 'водій' && r[2] === 'так')!;
       const [metres, yaw] = row[4]!.split(/ м, /) as [string, string];
-      const run = stopRunOf({ car, tyre, fromKmh: Kmh(100), surface: ['ice', 'dry', 'ice', 'dry'], sides: { selectLow: true, yawDelayS: S(1) }, hands: DEFAULT_HANDS });
+      const run = stopRunOf({ car: car as BodyCarId, tyre, fromKmh: Kmh(100), surface: ['ice', 'dry', 'ice', 'dry'], sides: { selectLow: true, yawDelayS: S(1) }, hands: DEFAULT_HANDS });
       const { brakingM, maxYaw } = run.finish().result;
       within(metres, brakingM, name);
       expect(Math.abs(number(yaw) - (maxYaw * 180) / Math.PI), name).toBeLessThan(0.3);

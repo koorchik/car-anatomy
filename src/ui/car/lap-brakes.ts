@@ -12,6 +12,7 @@ import { brakesOf } from '../../data/brake-records.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { HeatRunner } from '../brakes/heat-runner.ts';
 import { discAt, HOT_LAP, lapDiscs, lapDiscsRequest, type LapDiscs } from './lap-discs.ts';
+import type { CarId } from '../../data/ids.ts';
 
 const DIM = 'rgba(236, 230, 214, 0.6)';
 const RULE = 'rgba(236, 230, 214, 0.16)';
@@ -63,7 +64,7 @@ export class LapBrakes {
   }
 
   /** The car whose lap is shown, its tyres and the circuit's length; null puts the strip away. */
-  setLap(lap: { car: string; tyre: TyreId; lengthM: number } | null): void {
+  setLap(lap: { car: CarId; tyre: TyreId; lengthM: number } | null): void {
     const request = lap && lapDiscsRequest(lap.car, lap.tyre);
     this.column.hidden = !request;
     const key = request ? JSON.stringify(request) : '';

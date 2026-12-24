@@ -8,8 +8,9 @@ import { Kmh, S } from '../src/brakes/units.ts';
 import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
 import { DEG_PER_RAD } from '../src/shared/units.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
-const CARS: ReadonlyArray<readonly [string, TyreId]> = [
+const CARS: ReadonlyArray<readonly [BodyCarId, TyreId]> = [
   ['bmw-m3-e30', 'street'],
   ['porsche-718-cayman-gt4', 'semi'],
   ['tesla-model-3-lr-awd', 'street'],
@@ -18,7 +19,7 @@ const CARS: ReadonlyArray<readonly [string, TyreId]> = [
 const DELAYS = [S(0), DELAY_DEFAULT, S(2), DELAY_SLOWEST];
 const pad = (x: number, digits: number, n: number): string => x.toFixed(digits).padStart(n);
 
-const run = (car: string, tyre: TyreId, more: Partial<StopRequest>): StopRecord =>
+const run = (car: BodyCarId, tyre: TyreId, more: Partial<StopRequest>): StopRecord =>
   stopRunOf({ car, tyre, fromKmh: Kmh(100), surface: ['ice', 'dry', 'ice', 'dry'], ...more }).finish();
 
 function most(r: StopRecord, channel: 'steer' | 'y'): number {
@@ -28,7 +29,7 @@ function most(r: StopRecord, channel: 'steer' | 'y'): number {
 }
 
 /** The largest moment of the forces along the wheels before the hands move, kN·m. */
-function firstMoment(car: string, tyre: TyreId, r: StopRecord): number {
+function firstMoment(car: BodyCarId, tyre: TyreId, r: StopRecord): number {
   const { corners } = brakeChassis(car, tyre);
   const places = { x: corners.map((c) => c.x), y: corners.map((c) => c.y) };
   const out = yawMoments({ fx: new Float64Array(4), fy: new Float64Array(4), steer: 0 }, places, { along: 0, aside: 0 } as ReturnType<typeof yawMoments>);

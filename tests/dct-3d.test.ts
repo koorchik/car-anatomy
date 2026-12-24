@@ -14,6 +14,7 @@ import { DctModel, type DctFrame } from '../src/scene/gearbox/dct-model.ts';
 import type { GearLayer } from '../src/scene/gearbox/gear-mesh.ts';
 import { GEARBOX_PARTS } from '../src/scene/gearbox/parts.ts';
 import { SCENE_PER_MM } from '../src/shared/units.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -171,7 +172,7 @@ describe.each(records.map((r) => ({ id: r.id, record: r })))('$id', ({ record })
       expect(o.userData.part, o.type).toBeDefined();
       keys.add(o.userData.part as string);
     });
-    for (const key of keys) expect(GEARBOX_PARTS[key] ?? DCT_PARTS[key], key).toBeDefined();
+    for (const key of keys) expect(partIn(GEARBOX_PARTS, key) ?? partIn(DCT_PARTS, key), key).toBeDefined();
     for (const key of ['gbx-dct-k1', 'gbx-dct-k2', 'gbx-dct-basket', 'gbx-dct-odd-shaft', 'gbx-dct-even-shaft', 'gbx-dct-reverse-shaft', 'gbx-final-drive']) expect(keys.has(key), key).toBe(true);
   });
 

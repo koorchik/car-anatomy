@@ -30,6 +30,9 @@ function bare(proto: object, hash: string, own: Record<string, unknown>) {
         const query = Object.fromEntries(Object.entries(patch.query ?? route.query).filter(([, v]) => v !== null)) as Record<string, string>;
         route = parseRoute(formatRoute({ ...route, query }));
       },
+      amend(_section: string, change: Record<string, string | null>) {
+        this.replace({ query: { ...route.query, ...change } });
+      },
     },
     tools: { explode: nothing },
     time: { mode: 'readable', refresh: nothing, restore: nothing },

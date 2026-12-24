@@ -20,6 +20,7 @@ import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
 import type { PlanetaryDesc, PlanetarySetDesc } from '../../drivetrain/layouts/planetary.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
+import type { GearboxId } from '../ids.ts';
 
 /** Sun and ring teeth of sets 1–4, and the planets per set. */
 export type Zf8hpTeeth = [[number, number, number], [number, number, number], [number, number, number], [number, number, number]];
@@ -74,7 +75,7 @@ export function zf8hpDesc(id: string, teeth: Zf8hpTeeth): PlanetaryDesc {
   };
 }
 
-const record = (id: string, name: string, teeth: Zf8hpTeeth, ratios: number[], reverse: number, ratedTorqueNm: number | null): GearboxRecord => ({
+const record = (id: GearboxId, name: string, teeth: Zf8hpTeeth, ratios: number[], reverse: number, ratedTorqueNm: number | null): GearboxRecord => ({
   id,
   name,
   car: null,

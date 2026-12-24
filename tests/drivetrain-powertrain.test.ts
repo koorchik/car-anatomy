@@ -15,6 +15,7 @@ import { drivetrainPowertrain, type DrivetrainPowertrain } from '../src/drivetra
 import { driveStep, setRolling } from '../src/drivetrain/runs.ts';
 import { RPM_PER_RAD_S } from '../src/shared/units.ts';
 import type { DriveSample } from '../src/vehicle/powertrain.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const CARS = Object.keys(DRIVE_CARS);
 
@@ -54,7 +55,7 @@ function coreSteadyForce(cd: CarDrive, k: number, v: number): number {
 
 describe('the lap\'s real gearbox', () => {
   it.each(CARS)('%s: maxDrive is the core\'s steady force in the same gear within 1 %', (id) => {
-    const cd = buildCarDrive(id);
+    const cd = buildCarDrive(id as BodyCarId);
     const pt = powertrainOf(cd);
     const out: DriveSample = { forceN: 0, rpm: 0, gear: 0 };
     // From just above the launch speed in first to near the top speed.

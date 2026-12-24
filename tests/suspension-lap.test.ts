@@ -23,11 +23,7 @@ import { lateralPeakN } from '../src/vehicle/tyre.ts';
 import { G, Metres } from '../src/shared/units.ts';
 import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
-const recordOf = (c: SumpCar) => {
-  const r = CARS[c.car!];
-  if (!r) throw new Error(`${c.engineId} has no car record`);
-  return r;
-};
+const recordOf = (c: SumpCar) => CARS[c.car!];
 const designOf = (c: SumpCar) => designFromSpec(engineById(c.engineId)!);
 const publishedOf = (c: SumpCar) => engineFacts(c.engineId) ?? null;
 

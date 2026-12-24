@@ -14,9 +14,10 @@ import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { catalogueGearboxPresets } from '../src/gearbox-designer/presets.ts';
 import { assessGearbox } from '../src/gearbox-designer/reliability.ts';
 import { vmaxCure } from '../src/gearbox-designer/vmax-cure.ts';
+import type { CarId } from '../src/data/ids.ts';
 
-const DONORS = ['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992', 'subaru-wrx-sti-va'];
-const build = (donor: string, finalDrive: number): CarPerformance => evaluateBuild(resolveBuild({ ...factoryBuild(donor), finalDrive }));
+const DONORS = ['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992', 'subaru-wrx-sti-va'] as const;
+const build = (donor: CarId, finalDrive: number): CarPerformance => evaluateBuild(resolveBuild({ ...factoryBuild(donor), finalDrive }));
 
 describe('the advice of the car builder', () => {
   it('names the gear the car is held in, and a final drive that gives the speed it promises', () => {

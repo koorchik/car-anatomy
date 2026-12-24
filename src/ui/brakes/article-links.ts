@@ -17,7 +17,7 @@ export interface ArticleLink {
 
 const PAGES = pageIndex(
   {
-    car: (id) => OVERVIEW_CARS.includes(id),
+    car: (id) => OVERVIEW_CARS.some((car) => car === id),
     engines: (id) => !id.startsWith(DESIGN_ENGINE_PREFIX),
     suspensions: (page) => pageShown('suspensions', page),
   },

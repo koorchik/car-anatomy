@@ -44,6 +44,7 @@ import { Rebuild } from './rebuild.ts';
 import { BOOT_KG, factorySetup, loadedCar, pageShare, setupFromQuery, setupQuery, splitOf, type BrakeSetup } from './setup.ts';
 import { tyresOf } from './tyre-list.ts';
 import { axleName, inG, num, pct, surfaceName, tyreNote } from './words.ts';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
 
 /** The pedal at the floor asks for this, g: past what any road tyre holds, as a car without ABS would lock its wheels [illustration]. */
 export const FULL_PEDAL_G = 1.8;
@@ -207,7 +208,7 @@ export class BalanceScene implements BrakeScene {
     onSegment(host.el('brk-tyre'), (v) => this.edit({ tyre: v as TyreId }));
   }
 
-  enter(query: Readonly<Record<string, string>>): void {
+  enter(query: QueryText): void {
     const { host } = this;
     const { balance } = host.page;
     if (!balance) throw new Error(`${host.page.id}: the page has no split between its axles`);
@@ -228,7 +229,7 @@ export class BalanceScene implements BrakeScene {
     this.open(query);
   }
 
-  address(): Record<string, string | null> {
+  address(): QueryTo<'brakes'> {
     return setupQuery(this.setup, this.factory, flatB(this.flatSetup, this.host.query.b) ?? undefined);
   }
 
@@ -251,7 +252,7 @@ export class BalanceScene implements BrakeScene {
     this.model!.setLoad(setup.bootKg, rest.front, rest.rear);
   }
 
-  open(query: Readonly<Record<string, string>>): void {
+  open(query: QueryText): void {
     this.setup = setupFromQuery(query, this.factory);
     this.flatSetup = flatFromQuery(query);
     this.apply();

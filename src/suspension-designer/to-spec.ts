@@ -27,6 +27,7 @@ import { axleGeometry, axleStiffnessNm, freeRadiusM, tyreSizeOf, type AxleGeomet
 import { cornerSprungKg, springForRideHz } from './constraints.ts';
 import { publishedLockRad } from './car-steering.ts';
 import { thirdSpringRate } from '../suspension/templates/pushrod.ts';
+import type { CarId } from '../data/ids.ts';
 
 /** Twisting section of a bar: the track less 0.5 m for the bushes and the frame rails (typical-chassis.ts).
  *  @source suspension/typical-bars */
@@ -152,9 +153,9 @@ function axleSpec(d: ChassisDesign, end: AxleEnd): ChassisAxleSpec {
 
 /** The size the maker of the design's car put on this axle, where the design stands on another; a design that started
  *  from no car has none to be told against, and its own size is what it was made with. */
-function tyreMadeOf(car: string | null, end: AxleEnd, size: TyreDims): { tyreMade?: TyreDims } {
+function tyreMadeOf(car: CarId | null, end: AxleEnd, size: TyreDims): { tyreMade?: TyreDims } {
   if (car === null || !Object.hasOwn(CARS, car)) return {};
-  const { tyre } = CARS[car]!;
+  const { tyre } = CARS[car];
   const { widthMm, aspect, rimIn } = parseTyreSize(end === 'F' ? tyre.size : (tyre.sizeRear ?? tyre.size));
   const made: TyreDims = { widthMm, aspect, rimIn };
   return sameDims(size, made) ? {} : { tyreMade: made };
@@ -163,7 +164,7 @@ function tyreMadeOf(car: string | null, end: AxleEnd, size: TyreDims): { tyreMad
 /** Brakes, drive and road load of a design. */
 export function designLongitudinal(d: ChassisDesign): ChassisLongitudinal {
   const typical = typicalLongitudinal(d.massKg, { frontShare: d.frontShare, cgHeightM: d.cgHeightMm / 1000, wheelbaseM: d.wheelbaseMm / 1000 });
-  const car = d.car !== null && Object.hasOwn(CARS, d.car) ? CARS[d.car]! : null;
+  const car = d.car === null ? null : CARS[d.car];
   let roadLoad = typical.roadLoad;
   if (car) {
     const own = roadLoadCoeffs(car);
@@ -189,7 +190,7 @@ export function chassisToSpec(d: ChassisDesign): ChassisSpec {
   const trackF = front.axle.track;
   const trackR = rear.axle.track;
   const L = d.wheelbaseMm / 1000;
-  const car = d.car !== null && Object.hasOwn(CARS, d.car) ? CARS[d.car]! : null;
+  const car = d.car === null ? null : CARS[d.car];
   const measured = car?.body.inertia ?? null;
   const k = car ? d.massKg / drivingMassKg(car) : 1;
   const inertia = measured

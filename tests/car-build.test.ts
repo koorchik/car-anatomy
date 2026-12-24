@@ -39,6 +39,8 @@ import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
 import { cgHeightM, drivingMassKg, vehicleSpec } from '../src/vehicle/car.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
+import type { CarId } from '../src/data/ids.ts';
+import { keysOf } from '../src/shared/keys.ts';
 
 // The rotary model draws its glow sprites on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -67,7 +69,7 @@ describe('a donor as made', () => {
   });
 
   it('takes an exception to ±15 % on 0–100 only where the run really is outside it', () => {
-    for (const id of Object.keys(ZERO_TO_100_EXCEPTIONS)) {
+    for (const id of keysOf(ZERO_TO_100_EXCEPTIONS)) {
       const row = publishedRows(evaluateBuild(factoryBuild(id))).find((r) => r.figure === 'zeroTo100')!;
       expect(Math.abs(row.error), id).toBeGreaterThan(ZERO_TO_100);
     }
@@ -174,7 +176,7 @@ describe('a drive of the drivetrain designer', () => {
   });
 
   it('leaves the chassis its own split where a closed dog has none, or where the design joins the axles as the donor does', () => {
-    const own = (id: string): number => of(designedDrive(id)).chassisDesign!.driveFront;
+    const own = (id: CarId): number => of(designedDrive(id)).chassisDesign!.driveFront;
     const dog = { driven: 'both', cls: 'part-time' } as const;
     expect(of(designedDrive(CIVIC, { ...dog, dogEngaged: true })).chassisDesign!.driveFront).toBe(own(CIVIC));
     expect(of(designedDrive(CIVIC, { ...dog, dogEngaged: false })).chassisDesign!.driveFront).toBe(0.9);
@@ -205,7 +207,7 @@ describe('a drive of the drivetrain designer', () => {
     }
   });
 
-  it.each([CIVIC, 'bmw-m3-e30', 'subaru-wrx-sti-va'])('%s: the differential chosen here goes to the drivetrain designer and comes back', (id) => {
+  it.each([CIVIC, 'bmw-m3-e30', 'subaru-wrx-sti-va'] as const)('%s: the differential chosen here goes to the drivetrain designer and comes back', (id) => {
     resetBuildStore(() => null);
     const there = (p: CarPerformance): DrivelineDesign => designFromPath(drivelineJump(p)!.path)!;
     try {
@@ -293,7 +295,7 @@ describe('fuel at a steady speed', () => {
 
 describe('80–120 km/h in one gear', () => {
   it('spins the engine up with the car, as the standing start does', () => {
-    for (const donor of ['bmw-m3-e30', 'porsche-911-carrera-t-992']) {
+    for (const donor of ['bmw-m3-e30', 'porsche-911-carrera-t-992'] as const) {
       const p = evaluateBuild(factoryBuild(donor));
       const g = p.gearbox.gears[p.elasticGear - 1]!;
       const v = designVehicle(p.gearboxDesign);
@@ -436,7 +438,7 @@ describe('links', () => {
   });
 
   it('give a reason for a refused gearbox that is true of the box and the car', () => {
-    const text = (donor: string, type: GearboxType): string => {
+    const text = (donor: CarId, type: GearboxType): string => {
       const own = designFromRecord(gearboxById(DONORS.find((c) => c.id === donor)!.gearbox!)!);
       const { build, notes } = resolveBuildWithNotes({ ...factoryBuild(donor), gearbox: { design: withGearboxType(own, type) } });
       expect(build.gearbox).toBeNull();
@@ -621,7 +623,7 @@ describe('engineEnvelope', () => {
   /** Extrusions carry a bevel of up to 2 mm beyond their outline (geometry.ts), which the box leaves out. */
   const BEVEL_M = 0.005;
 
-  it.each(['r2', 'r4'])('%s: holds what the rotary model draws of its core', async (id) => {
+  it.each(['r2', 'r4'] as const)('%s: holds what the rotary model draws of its core', async (id) => {
     const { RotaryEngineModel } = await import('../src/scene/rotary-engine.ts');
     const engine = buildEngine(engineById(id)!);
     const model = new RotaryEngineModel(engine);

@@ -10,7 +10,7 @@
 // typical geometry, then the typical tyre and track, then the typical axle of its end. No text here: a limit names its
 // reason with a code (LimitReason), and the page words it.
 
-import { CARS } from '../data/cars.ts';
+import { isCarId } from '../data/ids.ts';
 import { CROSS_PLY_ASPECT } from '../vehicle/tyre-size.ts';
 import { RIM_CLEARANCE_M } from '../suspension/templates/tyre-height.ts';
 import {
@@ -22,6 +22,7 @@ import {
 import { DEFAULT_CHASSIS, typicalAxle } from './defaults.ts';
 import { axleGeometryOf, axleStiffnessNm, rimRadiusM, wheelCentreZM, type AxleGeometry } from './geometry.ts';
 import { typicalGeometryOn, type TyreFields } from './tyre-fit.ts';
+import { oneOf } from '../shared/parse.ts';
 
 /** Why a limit sits where it does when another parameter (or the model) sets it. */
 export type LimitReason =
@@ -300,7 +301,6 @@ const CLAMP_ORDER = [
 
 const clamp = (v: number, r: Range): number => Math.min(r.max, Math.max(r.min, v));
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 
 /** A field of the input, read only from its own properties. */
 const own = (input: object, key: string): unknown => (Object.hasOwn(input, key) ? (input as Record<string, unknown>)[key] : undefined);
@@ -316,29 +316,29 @@ function typed(input: unknown): ChassisDesign {
     if (typeof d === 'number') out[key] = isNumber(v) ? v : d;
     else if (typeof d === 'boolean') out[key] = typeof v === 'boolean' ? v : d;
   }
-  out.car = typeof own(src, 'car') === 'string' && Object.hasOwn(CARS, own(src, 'car') as string) ? own(src, 'car') : null;
-  out.drive = oneOf(DRIVES, own(src, 'drive'), DEFAULT_CHASSIS.drive);
-  out.tyre = oneOf(TYRES, own(src, 'tyre'), DEFAULT_CHASSIS.tyre);
-  out.dampers = oneOf(DAMPER_KINDS, own(src, 'dampers'), DEFAULT_CHASSIS.dampers);
+  out.car = isCarId(own(src, 'car')) ? own(src, 'car') : null;
+  out.drive = oneOf(DRIVES, own(src, 'drive')) ?? DEFAULT_CHASSIS.drive;
+  out.tyre = oneOf(TYRES, own(src, 'tyre')) ?? DEFAULT_CHASSIS.tyre;
+  out.dampers = oneOf(DAMPER_KINDS, own(src, 'dampers')) ?? DEFAULT_CHASSIS.dampers;
   for (const end of ['F', 'R'] as const) {
     const k = (key: AxleKey): string => `${key}${end}`;
     const layouts: readonly DesignLayout[] = end === 'F' ? FRONT_LAYOUTS : REAR_LAYOUTS;
-    out[k('layout')] = oneOf(layouts, own(src, k('layout')), base[k('layout')] as DesignLayout);
+    out[k('layout')] = oneOf(layouts, own(src, k('layout'))) ?? base[k('layout')];
     // A split steering axis steers; the rear strut's knuckle is plain.
-    out[k('knuckle')] = end === 'R' ? 'plain' : oneOf(KNUCKLES, own(src, k('knuckle')), 'plain');
-    out[k('strutDamper')] = oneOf(STRUT_DAMPERS, own(src, k('strutDamper')), 'conventional');
+    out[k('knuckle')] = end === 'R' ? 'plain' : oneOf(KNUCKLES, own(src, k('knuckle'))) ?? 'plain';
+    out[k('strutDamper')] = oneOf(STRUT_DAMPERS, own(src, k('strutDamper'))) ?? 'conventional';
     // Only a front axle steers, and only the wishbone templates place their steering arm by a number.
     if (end === 'R' || !isWishbone(out[k('layout')] as DesignLayout)) out[k('steerArmAhead')] = false;
-    out[k('solidLateral')] = oneOf(SOLID_LATERALS, own(src, k('solidLateral')), 'panhard');
-    out[k('solidLinks')] = oneOf(SOLID_LINKS, own(src, k('solidLinks')), 'four');
-    out[k('damper')] = oneOf(DAMPER_CHOICES, own(src, k('damper')), 'comfort');
-    out[k('springKind')] = oneOf(SPRING_KINDS, own(src, k('springKind')), 'coil');
+    out[k('solidLateral')] = oneOf(SOLID_LATERALS, own(src, k('solidLateral'))) ?? 'panhard';
+    out[k('solidLinks')] = oneOf(SOLID_LINKS, own(src, k('solidLinks'))) ?? 'four';
+    out[k('damper')] = oneOf(DAMPER_CHOICES, own(src, k('damper'))) ?? 'comfort';
+    out[k('springKind')] = oneOf(SPRING_KINDS, own(src, k('springKind'))) ?? 'coil';
     const spring = own(src, k('springNmm'));
     out[k('springNmm')] = isNumber(spring) ? spring : null;
     // A solid axle is steered by a box and a drag link, never a rack.
     const gears = out[k('layout')] === 'live-axle' ? BOX_GEARS : STEERING_GEARS;
-    out[k('steeringGear')] = oneOf(gears, own(src, k('steeringGear')), gears === BOX_GEARS ? 'recirculating-ball' : 'rack');
-    out[k('assist')] = oneOf(STEERING_ASSISTS, own(src, k('assist')), DEFAULT_CHASSIS.assistF);
+    out[k('steeringGear')] = oneOf(gears, own(src, k('steeringGear'))) ?? (gears === BOX_GEARS ? 'recirculating-ball' : 'rack');
+    out[k('assist')] = oneOf(STEERING_ASSISTS, own(src, k('assist'))) ?? DEFAULT_CHASSIS.assistF;
     const ackermann = own(src, k('ackermann'));
     out[k('ackermann')] = isNumber(ackermann) ? ackermann : null;
     const lock = own(src, k('lockDeg'));

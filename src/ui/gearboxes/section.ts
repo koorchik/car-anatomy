@@ -21,7 +21,7 @@
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
-import { CARS } from '../../data/cars.ts';
+import { carById } from '../../data/cars.ts';
 import { carEngineSpec } from '../../data/car-engine.ts';
 import { engineHref } from '../../data/design-engines.ts';
 import { driveCarById } from '../../data/drive-cars.ts';
@@ -74,6 +74,8 @@ import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
 import './gearboxes.css';
 import { pageLookup, type PageLookup } from './page-scope.ts';
+import { sectionQuery } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 /** The designer in the shared panels: its parameters on the right, its figures on the left, 'Performance'. */
 const DESIGNER_FRAME: PanelFrameSpec = { kind: 'designer', left: true };
@@ -333,14 +335,15 @@ export class GearboxSection implements Section {
       this.showPage();
       this.present();
     }
+    const asked = sectionQuery('gearboxes', route.query);
     // The tyres an address names; one without them leaves the car on those it has.
-    if (route.query.t !== undefined) {
-      if (this.car?.on && !otherPage) this.car.panel.set({ tyre: shoeOf(route.query.t) });
-      else this.askedTyre = shoeOf(route.query.t);
+    if (asked.t !== undefined) {
+      if (this.car?.on && !otherPage) this.car.panel.set({ tyre: shoeOf(asked.t) });
+      else this.askedTyre = shoeOf(asked.t);
     }
-    const carDemo = (CAR_DEMO_IDS as readonly string[]).includes(route.query.demo ?? '') ? (route.query.demo as CarDemoId) : null;
+    const carDemo = oneOf(CAR_DEMO_IDS, asked.demo);
     // A demonstration in the car takes the page into the car.
-    const mode: GearboxMode = route.query.m === 'drive' || carDemo ? 'drive' : 'table';
+    const mode: GearboxMode = asked.m === 'drive' || carDemo ? 'drive' : 'table';
     // Another page or variant in the car puts its own car on the crank (or goes to the table if it has none to drive):
     // the old one would drive on under the new page's engine, box and gate.
     if (mode !== this.mode || (mode === 'drive' && (!this.car?.on || otherPage))) void this.setMode(mode);
@@ -436,9 +439,7 @@ export class GearboxSection implements Section {
     if (route.page !== 'catalogue') return null;
     const id = route.path[0] ?? GEARBOX_PAGES_SHOWN[0]!;
     // The planetary automatic has a page of its own (pages.ts).
-    const page = GEARBOX_PAGES_SHOWN.includes(id)
-      ? GEARBOX_PAGES.find((p) => p.id === id && p.base.layout.kind !== 'planetary')
-      : undefined;
+    const page = GEARBOX_PAGES.find((p) => p.id === id && GEARBOX_PAGES_SHOWN.includes(p.id) && p.base.layout.kind !== 'planetary');
     if (!page) return null;
     const variant = route.path[1];
     if (variant === undefined) return page.id;
@@ -448,7 +449,7 @@ export class GearboxSection implements Section {
   private pageData(id: string): PageData {
     const page = GEARBOX_PAGES.find((p) => p.id === id.split('/')[0])!;
     const record = [page.base, ...page.variants].find((r) => r.id === id)!;
-    const car = record.car ? CARS[record.car] : undefined;
+    const car = record.car ? carById(record.car) : undefined;
     const spec = car ? carEngineSpec(car.engine) : undefined;
     if (!car || !spec) throw new Error(`${id}: the page needs its car and the car's engine`);
     // A layshaft box needs its car's final drive; a transaxle has its own, in a car without a DriveCar too.
@@ -470,7 +471,7 @@ export class GearboxSection implements Section {
   private showPage(): void {
     const d = this.data;
     const { record, layout } = d;
-    const car = record.car ? CARS[record.car]! : null;
+    const car = record.car ? carById(record.car)! : null;
     const facts = car ? engineFacts(car.engine) : undefined;
     const engineName = facts?.engineCode ? facts.engineCode : d.engine.spec.example;
     this.sub = gearboxSubHtml(record.name, car?.name ?? null, car ? { href: engineHref(car.engine), name: engineName, powerHp: facts?.powerHp ?? 0 } : null, (v) => num(v));
@@ -566,7 +567,7 @@ export class GearboxSection implements Section {
         close: () => this.closeCarDemo(),
       });
       const { record } = this.data;
-      return carDemoIds({ fourWheelDrive: !!record.car && CARS[record.car]?.drive === 'awd', amt: !!record.amt }).map(car);
+      return carDemoIds({ fourWheelDrive: !!record.car && carById(record.car)?.drive === 'awd', amt: !!record.amt }).map(car);
     }
     if (!this.data.layout.demo) return [];
     const lab = (id: string): DemoEntry => ({
@@ -604,16 +605,16 @@ export class GearboxSection implements Section {
       this.ctx.demos.open(id);
       return;
     }
-    this.ctx.router.replace({ query: { ...this.ctx.router.current.query, m: null, demo: id } });
+    this.ctx.router.amend('gearboxes', { m: null, demo: id });
     void this.setMode('table');
   }
 
   /** A table's demonstration while the car is still on its way: the page stays on the table, and the address says so. */
   private stayOnTable(): void {
     const { router } = this.ctx;
-    if (this.mode !== 'table' || router.current.query.m !== 'drive') return;
+    if (this.mode !== 'table' || sectionQuery('gearboxes', router.current.query).m !== 'drive') return;
     this.modeTicket++;
-    router.replace({ query: { ...router.current.query, m: null } });
+    router.amend('gearboxes', { m: null });
   }
 
   /** The line at the top of 'Performance' that says what the mode shown does; none in the designer. */
@@ -796,7 +797,7 @@ export class GearboxSection implements Section {
       if (!module) return;
       const { record } = this.data;
       if (ticket !== this.modeTicket || this.away || !record.car || !this.carModeOffered()) return;
-      this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${CARS[record.car!]!.engine}?m=dyno`, (tyre) => this.writeTyre(tyre));
+      this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${carById(record.car!)!.engine}?m=dyno`, (tyre) => this.writeTyre(tyre));
       this.mode = 'drive';
       if (this.askedTyre) this.car.panel.settings.tyre = this.askedTyre;
       this.askedTyre = null;
@@ -836,9 +837,8 @@ export class GearboxSection implements Section {
   /** The tyres of the car into the address; shod for the weather, as a car starts, goes unsaid. */
   private writeTyre(tyre: Shoe): void {
     const { router } = this.ctx;
-    const { t: was, ...query } = router.current.query;
-    if (this.away || shoeOf(was) === tyre) return;
-    router.replace({ query: tyre === 'weather' ? query : { ...query, t: tyre } });
+    if (this.away || shoeOf(router.current.query.t) === tyre) return;
+    router.amend('gearboxes', { t: tyre === 'weather' ? null : tyre });
     // The way to the table and back carries the tyres: with the last ones in it, it would put them on again.
     this.setTitle();
   }

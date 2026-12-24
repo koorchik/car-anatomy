@@ -23,6 +23,7 @@ import type { SceneModel } from '../src/scene/model-types.ts';
 import { SCENE_PER_MM } from '../src/shared/units.ts';
 import { blockBackZMm, gearboxToCar, transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { crankFrontZMm, engineToCar } from '../src/vehicle/packaging.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -189,13 +190,13 @@ describe.each(BOXES)('$id', ({ id, car: carId }) => {
       expect(o.userData.part, o.type).toBeDefined();
       keys.add(o.userData.part as string);
     });
-    for (const key of keys) expect(GEARBOX_PARTS[key], key).toBeDefined();
+    for (const key of keys) expect(partIn(GEARBOX_PARTS, key), key).toBeDefined();
     for (const key of ['gbx-final-drive', 'gbx-diff-case', 'gbx-halfshaft', 'gbx-cv-joint', 'gbx-bellhousing', 'gbx-case']) expect(keys.has(key), key).toBe(true);
   });
 
   it('turns the wheels forward in the forward gears and back in reverse', () => {
     // The differential's spin axis in the car: d(angle) > 0 turns its group by −angle about its own Z.
-    const car = CARS[carId]!;
+    const car = CARS[carId];
     const spin = model.memberFrame('diff')!;
     spin.updateMatrixWorld(true);
     const axis = new THREE.Vector3(0, 0, -1).transformDirection(model.mounted.matrixWorld.clone().invert().multiply(spin.matrixWorld));
@@ -377,7 +378,7 @@ describe('in the car', () => {
   };
 
   it.each(PLACED)('$id: the stub ends sit on the car’s inner joints, DriveCar.diffOutputs and its mirror', ({ id, car: carId }) => {
-    const car = CARS[carId]!;
+    const car = CARS[carId];
     const engine = buildEngine(engineById(car.engine)!);
     const box = boxOf(id);
     const axle = car.drive === 'fwd' ? 'front' : 'rear';
@@ -398,7 +399,7 @@ describe('in the car', () => {
   it.each(PLACED)('$id: stays in the engine bay (a rear engine\'s box only across the car and in height)', ({ id, car: carId }) => {
     // A transverse box ends in the bay, short of the left wheel's inner side as it steers; the 911's reaches forward
     // past its bay under the rear seats, so only its width and height are held.
-    const car = CARS[carId]!;
+    const car = CARS[carId];
     const engine = buildEngine(engineById(car.engine)!);
     const box = boxOf(id);
     const model = new TransaxleModel(box, { quality: 'low' });
@@ -428,7 +429,7 @@ describe('in the car', () => {
   });
 
   it.each(PLACED)('$id: the bellhousing meets the back of the engine block on the crank axis', ({ id, car: carId }) => {
-    const car = CARS[carId]!;
+    const car = CARS[carId];
     const engine = buildEngine(engineById(car.engine)!);
     const box = boxOf(id);
     const model = new TransaxleModel(box, { quality: 'low' });

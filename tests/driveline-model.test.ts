@@ -26,6 +26,7 @@ import { drawnTeeth, planDriveline, type DrivelineInputs } from '../src/scene/dr
 import { RAMP_M } from '../src/scene/driveline/train.ts';
 import type { Vec3 } from '../src/vehicle/car.ts';
 import { insideShare } from './gear-inside.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -178,7 +179,7 @@ describe.each(CARS)('%s', (id) => {
 
   it('has a card for every part', () => {
     const cards = { ...DRIVELINE_PARTS, ...BODY_PARTS };
-    for (const mesh of meshesOf(model)) expect(cards[String(mesh.userData.part)], String(mesh.userData.part)).toBeDefined();
+    for (const mesh of meshesOf(model)) expect(partIn(cards, String(mesh.userData.part)), String(mesh.userData.part)).toBeDefined();
   });
 
   it('turns the case with the wheels and shows the axle’s own device', () => {

@@ -1,7 +1,7 @@
 // The worker of the route's runs: builds the car once and works out the runs asked for (road-job.ts), away from the
-// page's frames. One request at a time; the answer carries the request's id, and a record's samples are handed over, not
-// copied.
+// page's frames. A record's samples are handed over, not copied.
 
+import { serveJobs } from '../../shared/worker-serve.ts';
 import { RoadRecorder, type RoadRecord } from '../../vehicle/road-record.ts';
 import { routeCarSteps, type RouteCar } from './road-job.ts';
 import { runOf } from './road-readings.ts';
@@ -13,11 +13,6 @@ export interface RoadRequest {
 }
 export type RoadAnswer = RouteCar | RoadRecord;
 
-const scope = self as unknown as {
-  onmessage: ((e: MessageEvent<RoadRequest & { id: number }>) => void) | null;
-  postMessage(message: { id: number; data: RoadAnswer } | { id: number; error: string }, transfer?: Transferable[]): void;
-};
-
 let car: RouteCar | null = null;
 
 function built(): RouteCar {
@@ -28,12 +23,7 @@ function built(): RouteCar {
   return car;
 }
 
-scope.onmessage = ({ data: { id, run } }) => {
-  try {
-    if (run === null) return scope.postMessage({ id, data: built() });
-    const record = new RoadRecorder(built(), runOf(run)).finish();
-    scope.postMessage({ id, data: record }, [record.data.buffer as ArrayBuffer]);
-  } catch (error) {
-    scope.postMessage({ id, error: String(error) });
-  }
-};
+serveJobs<RoadRequest, RoadAnswer>(
+  ({ run }) => (run === null ? built() : new RoadRecorder(built(), runOf(run)).finish()),
+  (answer) => ('data' in answer ? [answer.data.buffer as ArrayBuffer] : []),
+);

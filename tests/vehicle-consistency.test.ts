@@ -58,6 +58,7 @@ import { DONOR_IDS, donorOf } from '../src/drive-layout/designer/donors.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { gripChassisFor } from '../src/suspension/lap.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 describe('the car builder against the sections', () => {
   it.each(DONORS.map((c) => c.id))('%s as made: the gearbox section\'s 0–100 and v_max, the oil page\'s lap', (id) => {
@@ -98,7 +99,7 @@ describe('the car builder against the sections', () => {
     expect(Math.abs(p.zeroTo100S! / run.zeroTo100S! - 1)).toBeLessThan(0.03);
   });
 
-  it.each(['civic-type-r-fk8', 'bmw-m3-e30', 'subaru-wrx-sti-va'])('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {
+  it.each(['civic-type-r-fk8', 'bmw-m3-e30', 'subaru-wrx-sti-va'] as const)('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {
     const base = evaluateBuild(factoryBuild(id));
     const own = base.gearboxDesign.finalDrive;
     // The panel rounds to 0.01: the donor's own figure typed in is still the donor's box.
@@ -146,7 +147,7 @@ describe('the car builder against the sections', () => {
 });
 
 describe('the oil page and the gearbox page', () => {
-  const page = (id: string) => {
+  const page = (id: BodyCarId) => {
     const c = SUMP_CARS.find((x) => x.car === id)!;
     const design = designFromSpec(engineById(c.engineId)!);
     const published = engineFacts(c.engineId) ?? null;
@@ -319,7 +320,7 @@ describe('the canonical lap (L2) across the pages', () => {
 
 describe('the height of the centre of mass', () => {
   /** What each section works with for this car, m; a section that does not have the car says nothing. */
-  function heights(id: string): Record<string, number> {
+  function heights(id: BodyCarId): Record<string, number> {
     const body = carBodyById(id)!;
     const car = CAR_LIST.find((c) => c.id === id);
     const out: Record<string, number> = {
@@ -335,7 +336,7 @@ describe('the height of the centre of mass', () => {
     const run = k2ChassisDesign(id);
     if (run) out['the drivetrains\' runs'] = run.cgHeightMm / 1000;
     for (const page of SUSPENSION_PAGES) for (const c of page.cars) if (c.design.car === id) out[`the suspension page ${page.id}`] = c.design.cgHeightMm / 1000;
-    if (car && DONORS.includes(car)) out['the car builder'] = evaluateBuild(factoryBuild(id)).cgHeightM;
+    if (car && DONORS.includes(car)) out['the car builder'] = evaluateBuild(factoryBuild(car.id)).cgHeightM;
     const box = car?.gearbox ? gearboxById(car.gearbox) : undefined;
     if (box && car && lapCarDrive(id)) out['the gearbox designer'] = designVehicle(designFromRecord(box)).cgHeightM;
     return out;

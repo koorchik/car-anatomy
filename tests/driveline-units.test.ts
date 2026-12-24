@@ -15,6 +15,7 @@ import { centreClutches, drivelineKey } from '../src/scene/driveline/plan-key.ts
 import { planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan.ts';
 import { RAMP_M } from '../src/scene/driveline/train.ts';
 import { insideShare } from './mesh-inside.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -100,7 +101,7 @@ describe.each(CASES)('%s', (name, make) => {
     const roads = new Set(['drv.road', 'drv.wheel']);
     for (const mesh of meshesOf(model, undefined, true)) {
       const part = String(mesh.userData.part);
-      expect(DRIVELINE_PARTS[part], part).toBeDefined();
+      expect(partIn(DRIVELINE_PARTS, part), part).toBeDefined();
       if (!roads.has(part) && mesh.visible) expect(boxOf(mesh).min.y, part).toBeGreaterThan(0.5);
     }
   });

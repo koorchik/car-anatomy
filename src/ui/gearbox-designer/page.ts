@@ -44,7 +44,7 @@ export { designFromTable, designTableLayout, designTableRecord, engineSource };
 export { GearboxDesignerDash } from './dash.ts';
 
 /** The designer's address for a design: #/gearboxes/designer/<code>; the router keeps the visitor's context. */
-export const gearboxDesignerRoute = (d: GearboxDesign): RouteTarget => ({ section: 'gearboxes', page: 'designer', path: [encodeGearboxDesign(d)], query: {} });
+export const gearboxDesignerRoute = (d: GearboxDesign): RouteTarget<'gearboxes'> => ({ section: 'gearboxes', page: 'designer', path: [encodeGearboxDesign(d)], query: {} });
 
 export interface GearboxDesignerHost {
   /** The box's geometry changed: rebuild the 3D from this design. */

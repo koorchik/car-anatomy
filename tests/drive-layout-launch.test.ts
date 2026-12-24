@@ -25,6 +25,7 @@ import { SURFACE_MU, type RoadSurfaceId } from '../src/vehicle/surface.ts';
 import { k2RaceRequests } from '../src/ui/drivetrains/k2-race.ts';
 import { k2Key, K2Runner } from '../src/ui/drivetrains/k2-runner.ts';
 import { COMPARE_CARS, raceOf } from '../src/ui/drivetrains/race.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const CIVIC = 'civic-type-r-fk8';
 const E30 = 'bmw-m3-e30';
@@ -33,7 +34,7 @@ const CARRERA = 'porsche-911-carrera-t-992';
 const STI = 'subaru-wrx-sti-va';
 /** Tall, heavy and soft, so a wheel of its open axles goes light first: the hardest car for the driver's foot. */
 const LC = 'toyota-land-cruiser-100';
-const ONE_AXLE = [CIVIC, E30, GT4, CARRERA];
+const ONE_AXLE = [CIVIC, E30, GT4, CARRERA] as const;
 const CARS = [...ONE_AXLE, STI];
 const DRIVEN: Record<'fwd' | 'rwd' | 'split' | 'ideal', number[]> = { fwd: [0, 1], rwd: [2, 3], split: [0, 1, 2, 3], ideal: [0, 1, 2, 3] };
 
@@ -41,12 +42,12 @@ const all = (surface: RoadSurfaceId): [number, number, number, number] => {
   const mu = SURFACE_MU[surface];
   return [mu, mu, mu, mu];
 };
-const request = (car: string, lane: K2Lane, surface: RoadSurfaceId = 'dry', run: K2Request['run'] = {}): K2Request => ({ car, lane, surfaceMu: all(surface), run });
+const request = (car: string, lane: K2Lane, surface: RoadSurfaceId = 'dry', run: K2Request['run'] = {}): K2Request => ({ car: car as BodyCarId, lane, surfaceMu: all(surface), run });
 
 /** The bound's car with the mass, the weight split and the height of the centre of mass its chassis has. */
 const boundCar = (id: string, surface: RoadSurfaceId): LaunchCar => {
   const car = carById(id)!;
-  return launchCarOf(car, layoutOfCar(id)!.powerHp, { surface, massKg: drivingMassKg(car), frontShare: car.body.frontShare, cgHeightM: cgHeightM(car), splitFront: 0.5 });
+  return launchCarOf(car, layoutOfCar(id as BodyCarId)!.powerHp, { surface, massKg: drivingMassKg(car), frontShare: car.body.frontShare, cgHeightM: cgHeightM(car), splitFront: 0.5 });
 };
 
 /** Seconds after which the shock of the clutch taking up has died away and the car sits on its loads. */
@@ -102,7 +103,7 @@ describe('the traction limit', () => {
   });
 
   it('puts the lanes in the order of the bound', () => {
-    const strip = (car: string, lane: K2Lane, surface: RoadSurfaceId): number => k2RunOf(request(car, lane, surface, { toKmh: 0, toM: 12 })).finish().samples;
+    const strip = (car: BodyCarId, lane: K2Lane, surface: RoadSurfaceId): number => k2RunOf(request(car, lane, surface, { toKmh: 0, toM: 12 })).finish().samples;
     for (const surface of ['dry', 'snow'] as const) {
       expect(strip(GT4, 'ideal', surface)).toBeLessThan(strip(GT4, 'rwd', surface));
       expect(strip(GT4, 'rwd', surface)).toBeLessThan(strip(GT4, 'fwd', surface));
@@ -178,7 +179,7 @@ describe('a race on snow', () => {
 
 describe('0–100 km/h', () => {
   const known = new Map<string, number>();
-  const to100 = (car: string, stepS = 0): number => {
+  const to100 = (car: BodyCarId, stepS = 0): number => {
     const key = `${car} ${stepS}`;
     if (!known.has(key)) known.set(key, k2RunOf(request(car, 'own', 'dry', { toM: 0 }), stepS || undefined).finish().to100KmhS!);
     return known.get(key)!;
@@ -226,7 +227,7 @@ describe('0–100 km/h', () => {
   });
 
   it('a step three times longer moves it by less than 1 %', () => {
-    for (const car of [CIVIC, E30]) expect(Math.abs(to100(car, 1 / 1000) / to100(car, 1 / 3000) - 1)).toBeLessThan(0.01);
+    for (const car of [CIVIC, E30] as const) expect(Math.abs(to100(car, 1 / 1000) / to100(car, 1 / 3000) - 1)).toBeLessThan(0.01);
   });
 });
 
@@ -304,7 +305,7 @@ describe('the lanes', () => {
   it('keep the car’s road speed per engine speed, but for a final drive that moves in the gearbox’s case', () => {
     for (const id of CARS) {
       const kmh = (lane: K2Lane): number => {
-        const { drive, car } = k2Build({ car: id, lane });
+        const { drive, car } = k2Build({ car: id as BodyCarId, lane });
         const { driven, axleRatio } = car.load.launch!;
         return drive.radius[driven[0]!]! / (drive.gears[0]!.ratio * axleRatio);
       };
@@ -406,7 +407,7 @@ describe('the runner', () => {
 
   it('keys a run by all that changes it', () => {
     const r = request(GT4, 'split');
-    const keys = [r, { ...r, splitFront: 0.4 }, { ...r, car: E30 }, { ...r, lane: 'ideal' as const }, { ...r, surfaceMu: all('snow') }, { ...r, figures: { cgHeightM: 0.5 } }, { ...r, figures: { massKg: 0.5 } }, { ...r, run: { toM: 5 } }].map(k2Key);
+    const keys = ([r, { ...r, splitFront: 0.4 }, { ...r, car: E30 }, { ...r, lane: 'ideal' as const }, { ...r, surfaceMu: all('snow') }, { ...r, figures: { cgHeightM: 0.5 } }, { ...r, figures: { massKg: 0.5 } }, { ...r, run: { toM: 5 } }] as const).map(k2Key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(k2Key({ ...r, lane: 'ideal', splitFront: 0.4 })).toBe(k2Key({ ...r, lane: 'ideal' }));
   });

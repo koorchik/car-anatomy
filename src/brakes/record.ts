@@ -8,6 +8,7 @@ import type { Source, Stated } from '../shared/stated.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import type { BrakeSpec } from './spec.ts';
 import type { Kmh, M, Plain } from './units.ts';
+import type { BodyCarId } from '../data/ids.ts';
 
 /** The section's page a car stands on. */
 export type BrakePageId = 'fixed' | 'floating' | 'drum' | 'blended';
@@ -42,7 +43,7 @@ export interface BrakeOption {
 
 export interface BrakeRecord extends Omit<BrakeOption, 'id'> {
   /** The car's shared id. */
-  car: string;
+  car: BodyCarId;
   page: BrakePageId;
   /** Other brakes the same car came with. The record's own spec is what the site's car wears, which may be an extra. */
   options: readonly BrakeOption[];

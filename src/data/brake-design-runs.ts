@@ -25,6 +25,7 @@ import { replanOf } from './brake-heat.ts';
 import { brakesOf } from './brake-records.ts';
 import { brakeChassis } from './brake-stops.ts';
 import { carById } from './cars.ts';
+import type { BodyCarId } from './ids.ts';
 
 export const HEAT_RUNS = ['stops', 'descent', 'laps'] as const;
 export type HeatRunKind = (typeof HEAT_RUNS)[number];
@@ -45,10 +46,10 @@ export type RecordOf<K extends DesignRunKind> = K extends 'stop' ? StopRecord : 
 const STAND = S(600);
 
 /** The site drives a car round its canonical lap with the engine it knows. */
-export const canLap = (car: string): boolean => carById(car) !== undefined;
+export const canLap = (car: BodyCarId): boolean => carById(car) !== undefined;
 
 /** The whole car needs a chassis: the suspension section's own, or the stand-in of a car with a brake record (brakeChassis). */
-export const canStop = (car: string): boolean => catalogueEntry(car) !== undefined || brakesOf(car) !== undefined;
+export const canStop = (car: BodyCarId): boolean => catalogueEntry(car) !== undefined || brakesOf(car) !== undefined;
 
 /** The run of a request, to be advanced; throws for a code nobody can read and for a run its car cannot make. */
 export function designRunOf<K extends DesignRunKind>(request: DesignRunRequest & { run: K }): PortionedRun<RecordOf<K>>;

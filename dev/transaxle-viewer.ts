@@ -3,7 +3,7 @@
 // power path glows in proportion to the power each mesh rolls: the speed's pair and the final drive in every gear.
 // The car toggle reaches the stubs to the car's inner joints (DriveCar.diffOutputs and its mirror), as the overview will.
 
-import { CARS } from '../src/data/cars.ts';
+import { carById } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { carEngineSpec } from '../src/data/car-engine.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
@@ -16,12 +16,14 @@ import { TransaxleModel } from '../src/scene/gearbox/transaxle-model.ts';
 import { transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { flywheelRadiusMm } from '../src/vehicle/packaging.ts';
 import type { ModelDef } from './model-api.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
+import { oneOf } from '../src/shared/parse.ts';
 
 export function transaxleViewer(recordId: string, title: string): ModelDef {
   const record = gearboxById(recordId)!;
   const spec = gearboxSpec(record);
   const box = buildGearbox(spec);
-  const car = record.car ? CARS[record.car] : undefined;
+  const car = record.car ? carById(record.car) : undefined;
   const drive = car ? DRIVE_CARS[car.id] : undefined;
   const joint = drive ? (drive.driveline.diffOutputs.front ?? drive.driveline.diffOutputs.rear) : undefined;
   const engine = car ? buildEngine(carEngineSpec(car.engine)!) : undefined;
@@ -55,7 +57,7 @@ export function transaxleViewer(recordId: string, title: string): ModelDef {
         ...(flywheel ? { flywheelRadiusMm: flywheel } : {}),
         ...(values.car && stubs ? { stubs } : {}),
       });
-      const table = new TableDrive(box, gears.includes(values.gear as string) ? (values.gear as string) : 'N');
+      const table = new TableDrive(box, oneOf(gears, values.gear) ?? 'N');
       const pose = table.frame();
       const unlit = { angles: pose.angles, sleeves: pose.sleeves, meshPower: box.meshes.map(() => 0) };
       const draw = () => model.update(values.glow ? pose : unlit);
@@ -78,7 +80,7 @@ export function transaxleViewer(recordId: string, title: string): ModelDef {
         setExplode: (amount) => model.setExplode(amount),
         setHighlight: (on) => model.setHighlight(on),
         setGhost: (alpha) => model.setGhost(alpha),
-        part: (key) => GEARBOX_PARTS[key],
+        part: (key) => partIn(GEARBOX_PARTS, key),
         dispose: () => model.dispose(),
       };
     },

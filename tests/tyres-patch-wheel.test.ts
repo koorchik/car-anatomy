@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -102,7 +103,7 @@ describe('the wheel of the patch', () => {
     const xray = shown();
     for (const key of ['susp.tyre-tread', 'susp.tyre-belt', 'susp.tyre-carcass', 'susp.tyre-bead', 'susp.tyre-sidewall', 'susp.tyre-liner', 'susp.contact-patch']) {
       expect(xray.has(key), key).toBe(true);
-      expect(TYRE_PARTS[key], key).toBeTruthy();
+      expect(partIn(TYRE_PARTS, key), key).toBeTruthy();
     }
     expect(xray.has('susp.tyre')).toBe(false);
     model.setView('mechanism');

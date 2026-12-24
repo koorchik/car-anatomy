@@ -27,6 +27,7 @@ import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { drivelineKey } from '../src/scene/driveline/plan-key.ts';
 import { planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan.ts';
 import { PACKS, STAGE_ROWS, stageLead, stagePlan, vectoringClutches } from '../src/scene/driveline/vectoring-plan.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -126,7 +127,7 @@ describe.each(CASES)('%s on %s', (unit, id) => {
 
   it('has a card for every part, and shows its own unit', () => {
     const cards = { ...DRIVELINE_PARTS, ...BODY_PARTS };
-    for (const mesh of meshesOf(model)) expect(cards[String(mesh.userData.part)], String(mesh.userData.part)).toBeDefined();
+    for (const mesh of meshesOf(model)) expect(partIn(cards, String(mesh.userData.part)), String(mesh.userData.part)).toBeDefined();
     expect(model.axleDevices()[1]).toBe(DEVICES[unit].kind);
     expect(meshesOf(model, 'side-clutch')).toHaveLength(4);
     const parts = unit === 'twin' ? ['overdrive-crown', 'overdrive-pinion', 'twin-drum', 'twin-unit', 'clutch-piston'] : ['stage-sun', 'stage-ring', 'stage-drum', 'sport-diff', 'clutch-piston'];

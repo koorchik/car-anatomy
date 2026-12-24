@@ -27,6 +27,7 @@ import { acquireBevelGeometry, bevelSize } from './bevel-mesh.ts';
 import { acquireGearGeometry, drawnGear, type MeshQuality } from './gear-mesh.ts';
 import type { GearboxFrame } from './gearbox-model.ts';
 import { GearboxSceneBase, lathe, ring } from './scene-base.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /**
  * What the page turns the model by: the gearbox frame and how hard each clutch works, 0–1 (K1, K2). In a car whose
@@ -163,7 +164,7 @@ export class DctModel extends GearboxSceneBase implements SceneModel<DctFrame> {
     return m[1] === 'R' ? sideOf(this.desc.reverse.shares) : sideOf(Number(m[1]));
   }
 
-  private partOf(def: GearDef): string {
+  private partOf(def: GearDef): PartKey {
     if (def.id === RING || def.id.startsWith('final-pinion')) return 'gbx-final-drive';
     if (def.id === TRANSFER || def.id.startsWith('constant-')) return 'gbx-dct-transfer';
     if (def.member === REVERSE_SHAFT) return 'gbx-dct-reverse-shaft';
@@ -228,7 +229,7 @@ export class DctModel extends GearboxSceneBase implements SceneModel<DctFrame> {
     const packW = FACE_MM * Math.max(c.odd.faces, c.even.faces);
     this.packBack = -10;
     this.packFront = this.packBack - packW;
-    const add = (member: string, geometry: THREE.BufferGeometry, part: string, material: THREE.Material = this.steel) => {
+    const add = (member: string, geometry: THREE.BufferGeometry, part: PartKey, material: THREE.Material = this.steel) => {
       const mesh = tag(new THREE.Mesh(geometry, material), part);
       mesh.castShadow = true;
       this.member(member).spin.add(mesh);
@@ -383,7 +384,7 @@ export class DctModel extends GearboxSceneBase implements SceneModel<DctFrame> {
     const spec = this.box.spec;
     const solid = this.own(castAluminiumMaterial());
     const glass = this.glass('#bcd9e4', 0.025, 0.34);
-    const shell = (geometry: THREE.BufferGeometry, part: string, order: number): THREE.Mesh => {
+    const shell = (geometry: THREE.BufferGeometry, part: PartKey, order: number): THREE.Mesh => {
       const mesh = tag(new THREE.Mesh(geometry, solid), part);
       mesh.userData.ownOrder = order;
       mesh.renderOrder = order;

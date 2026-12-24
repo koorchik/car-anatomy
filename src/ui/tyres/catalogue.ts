@@ -6,7 +6,7 @@ import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { TYRE_PAGES, tyrePage } from '../../data/tyres.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
-import { formatRoute, type Route } from '../../shell/routes.ts';
+import { addressOf, sectionQuery, type QueryText, type Route } from '../../shell/routes.ts';
 import type { WalkLink } from '../../shell/title-block.ts';
 import { Celsius } from '../../shared/units.ts';
 import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
@@ -16,16 +16,16 @@ import { treadGlyph } from './glyph.ts';
 import { typesOf } from './state.ts';
 import { num } from './words.ts';
 
-export const compareHref = (id: TyreId, query: Readonly<Record<string, string>> = {}): string => formatRoute({ section: 'tyres', page: 'compare', path: [], query: { ...query, t: id } });
+export const compareHref = (id: TyreId, query: QueryText = {}): string => addressOf({ section: 'tyres', page: 'compare', path: [], query: { ...sectionQuery('tyres', query), t: id } });
 
 /** The type's own page. */
-export const typeHref = (id: TyreId): string => formatRoute({ section: 'tyres', page: 'catalogue', path: [id], query: {} });
+export const typeHref = (id: TyreId): string => addressOf({ section: 'tyres', page: 'catalogue', path: [id], query: {} });
 
 /** The type whose page an address asks for; undefined where the site has no such page. */
 export const typeOfRoute = (route: Pick<Route, 'path'>): TyreId | undefined => tyrePage(route.path[0])?.id;
 
 /** The comparison's own walk: the type before and after the one in its first lane, with everything else of the address. */
-export function compareWalk(first: TyreId, query: Readonly<Record<string, string>>): { prev: WalkLink; next: WalkLink } {
+export function compareWalk(first: TyreId, query: QueryText): { prev: WalkLink; next: WalkLink } {
   const at = TYRE_IDS.indexOf(first);
   const link = (step: number): WalkLink => {
     const id = TYRE_IDS[(at + step + TYRE_IDS.length) % TYRE_IDS.length]!;

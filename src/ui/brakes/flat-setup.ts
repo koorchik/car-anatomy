@@ -8,6 +8,9 @@ import { kmhMax, KMH_MIN, KMH_STEP } from './abs-setup.ts';
 import type { PageBalance } from '../../data/brakes.ts';
 import { readChanges, writeChanges } from './changes.ts';
 import { splitOf, type BrakeSetup } from './setup.ts';
+import type { BodyCarId } from '../../data/ids.ts';
+import type { QueryText } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export const FEET = ['to-lock', 'floor'] as const;
 export type Foot = (typeof FEET)[number];
@@ -30,18 +33,18 @@ export const flatMax = (surface: BrakeSetup['surface'], vmaxKmh: number): number
 
 export const flatKmh = (flat: FlatSetup, surface: BrakeSetup['surface'], vmaxKmh: number): number => Math.min(flat.flatKmh, flatMax(surface, vmaxKmh));
 
-export function flatFromQuery(query: Readonly<Record<string, string>>): FlatSetup {
+export function flatFromQuery(query: QueryText): FlatSetup {
   const { flatKmh: kmh, flatFoot: foot } = readChanges(query.b);
   return {
     flatKmh: typeof kmh === 'number' && Number.isFinite(kmh) ? Math.min(kmhMax('dry'), Math.max(KMH_MIN, Math.round(kmh / KMH_STEP) * KMH_STEP)) : FLAT_FACTORY.flatKmh,
-    flatFoot: FEET.includes(foot as Foot) ? (foot as Foot) : FLAT_FACTORY.flatFoot,
+    flatFoot: oneOf(FEET, foot) ?? FLAT_FACTORY.flatFoot,
   };
 }
 
 export const flatB = (flat: FlatSetup, b?: string): string | null => writeChanges(b, flat, FLAT_FACTORY, ['flatKmh', 'flatFoot']);
 
 /** The stop of the panel's car without any electronics; `fullG` is what its pedal at the floor asks. */
-export function flatRequest(car: string, page: PageBalance, setup: BrakeSetup, flat: FlatSetup, vmaxKmh: number, fullG: number): StopRequest {
+export function flatRequest(car: BodyCarId, page: PageBalance, setup: BrakeSetup, flat: FlatSetup, vmaxKmh: number, fullG: number): StopRequest {
   return {
     car, fromKmh: Kmh(flatKmh(flat, setup.surface, vmaxKmh)), tyre: setup.tyre, surface: setup.surface, electronics: false, reactionS: ROLLS_S, yawRate: NUDGE,
     panel: { split: splitOf(setup, page), decelG: fullG, loadKg: setup.bootKg, foot: flat.flatFoot },

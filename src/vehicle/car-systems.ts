@@ -17,6 +17,9 @@
 // one back (returnFocus).
 
 import type { CarRecord } from './car.ts';
+import type { BodyCarId } from '../data/ids.ts';
+import { keysOf } from '../shared/keys.ts';
+import { oneOf } from '../shared/parse.ts';
 
 /** What of a car's record says where its systems lead: enough for the menu, which has no records (overview-cars.ts). */
 export type CarLink = Pick<CarRecord, 'id' | 'engine' | 'gearbox' | 'suspension' | 'drive'> & { tyre: Pick<CarRecord['tyre'], 'id'> };
@@ -32,7 +35,7 @@ export const DIFFERENTIAL_PAGE_CAR = 'bmw-m3-e30';
  * what the shell reads before that section's data: the way there from every car, and the old addresses of the gearboxes'
  * page of the four-wheel drives (routes.ts). tests/drive-layout-pages.test.ts holds it to the registry.
  */
-export const LAYOUT_PAGE_OF_CAR: Readonly<Record<string, string>> = {
+export const LAYOUT_PAGE_OF_CAR: Readonly<Partial<Record<BodyCarId, string>>> = {
   'civic-type-r-fk8': 'fwd',
   'bmw-m3-e30': 'fr',
   'porsche-718-cayman-gt4': 'mr',
@@ -50,7 +53,7 @@ export const LAYOUT_PAGE_OF_CAR: Readonly<Record<string, string>> = {
  * The brakes' page that stands on each of these cars (`#/brakes/<page>`), the other way round of BRAKE_PAGE_CAR
  * (src/data/brake-links.ts), which this core may not read. tests/car-systems.test.ts holds the two together.
  */
-export const BRAKE_PAGE_OF_CAR: Readonly<Record<string, string>> = {
+export const BRAKE_PAGE_OF_CAR: Readonly<Partial<Record<BodyCarId, string>>> = {
   'porsche-718-cayman-gt4': 'fixed',
   'bmw-m3-e30': 'floating',
   'luaz-969m': 'drum',
@@ -58,23 +61,26 @@ export const BRAKE_PAGE_OF_CAR: Readonly<Record<string, string>> = {
 };
 
 /** The pages that show one of these cars beside their own, at an address of its own: `#/drivetrains/<page>/<car>` (held to the registry like the map above). */
-export const LAYOUT_PAGE_OF_VARIANT: Readonly<Record<string, string>> = {
+export const LAYOUT_PAGE_OF_VARIANT: Readonly<Partial<Record<BodyCarId, string>>> = {
   'audi-q5-8r': 'centre-lsd',
   'audi-q5-fy': 'hang-on',
   'porsche-macan-95b': 'hang-on-rear',
 };
 
 /** The car an address of the layout pages (`Route.path`) shows: the variant it names, else the page's own; undefined for an unknown page. */
-export function carOfLayoutPath([page, car]: readonly string[]): string | undefined {
-  if (car !== undefined && LAYOUT_PAGE_OF_VARIANT[car] === page) return car;
-  return Object.keys(LAYOUT_PAGE_OF_CAR).find((id) => LAYOUT_PAGE_OF_CAR[id] === page);
+export function carOfLayoutPath([page, car]: readonly string[]): BodyCarId | undefined {
+  const variant = keysOf(LAYOUT_PAGE_OF_VARIANT).find((id) => id === car && LAYOUT_PAGE_OF_VARIANT[id] === page);
+  return variant ?? keysOf(LAYOUT_PAGE_OF_CAR).find((id) => LAYOUT_PAGE_OF_CAR[id] === page);
 }
+
+/** The page of a car, whose id may be any text of an address: to check it first would bring the list of ids into the loader. */
+export const pageIn = (table: Readonly<Partial<Record<string, string>>>, car: string): string | undefined => table[car];
 
 /** The way to a car on the page of its layout, `Route.path` of the drivetrains' section; null for a car none shows. */
 export function layoutPathOf(car: string): string[] | null {
-  const own = LAYOUT_PAGE_OF_CAR[car];
+  const own = pageIn(LAYOUT_PAGE_OF_CAR, car);
   if (own) return [own];
-  const page = LAYOUT_PAGE_OF_VARIANT[car];
+  const page = pageIn(LAYOUT_PAGE_OF_VARIANT, car);
   return page ? [page, car] : null;
 }
 
@@ -114,14 +120,23 @@ export const CAR_SYSTEMS: readonly CarSystem[] = [
   'body',
 ];
 
-export const isCarSystem = (value: string | undefined | null): value is CarSystem => !!value && (CAR_SYSTEMS as readonly string[]).includes(value);
+export const isCarSystem = (value: string | undefined | null): value is CarSystem => !!value && oneOf(CAR_SYSTEMS, value) !== null;
 
 /** A route as the router takes it (router.ts RouteTarget), without importing the shell. */
-export interface SystemTarget {
-  section: 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'tyres' | 'brakes';
+export type SystemTarget =
+  | Target<'engines', { l?: Layer }>
+  | Target<'gearboxes'>
+  | Target<'drivetrains'>
+  | Target<'brakes'>
+  | Target<'suspensions', { s?: typeof STEERING_SCENE; axle?: 'front' | 'rear' }>
+  | Target<'tyres', { s: 'patch'; c: BodyCarId }>;
+/** The keys some section's address takes beside the car, which the others do without. */
+type OwnKey = 'l' | 's' | 'axle' | 'c';
+interface Target<S extends string, Own = unknown> {
+  section: S;
   page: string;
   path: string[];
-  query: Record<string, string>;
+  query: { car: BodyCarId } & Own & { [K in Exclude<OwnKey, keyof Own>]?: undefined };
 }
 
 /**
@@ -129,10 +144,11 @@ export interface SystemTarget {
  * that page also lists the car among its own: a suspension page shows only its real cars, and an address with another
  * car's id opens the page's typical axle under that id; a layout's page has the cars of its row, a brakes' page the car it stands on.
  */
-export type PageShown = (section: 'gearboxes' | 'drivetrains' | 'suspensions' | 'tyres' | 'brakes', page: string, car?: string) => boolean;
+export type PageShown = (section: 'gearboxes' | 'drivetrains' | 'suspensions' | 'tyres' | 'brakes', page: string, car?: BodyCarId) => boolean;
 
 /** The engines' systems layer each system of the engine bay opens (`l=`). */
-const LAYER: Partial<Record<CarSystem, string>> = { cooling: 'coolant', fuel: 'fuel', air: 'air' };
+type Layer = 'coolant' | 'fuel' | 'air';
+const LAYER = { cooling: 'coolant', fuel: 'fuel', air: 'air' } as const satisfies Partial<Record<CarSystem, Layer>>;
 
 /**
  * The scene of the front suspension's page the steering opens (`s=`, src/ui/suspensions/scenes.ts, stage P13). A page
@@ -159,7 +175,7 @@ export function drillTarget(car: CarLink, system: CarSystem, shown: PageShown): 
     // The page with this car when it lists the car, else the layout's own page; `car=` keeps the way back either way.
     const listed = shown('suspensions', page, car.id);
     // A car with the page's layout at both ends has both axles on it (the Cayman's struts): the address says which.
-    const axle: Record<string, string> = listed && bothAxlesOn(car, page) ? { axle: end } : {};
+    const axle = listed && bothAxlesOn(car, page) ? { axle: end } : {};
     return { section: 'suspensions', page: 'catalogue', path: listed ? [page, car.id] : [page], query: { ...(scene ? { s: scene } : {}), ...axle, ...query } };
   };
   const gearbox = (): SystemTarget | null => {
@@ -181,7 +197,7 @@ export function drillTarget(car: CarLink, system: CarSystem, shown: PageShown): 
     case 'cooling':
     case 'fuel':
     case 'air':
-      return { section: 'engines', page: 'catalogue', path: engine, query: { l: LAYER[system]!, ...query } };
+      return { section: 'engines', page: 'catalogue', path: engine, query: { l: LAYER[system], ...query } };
     case 'gearbox':
       return gearbox() ?? layout();
     case 'final-drive':
@@ -211,7 +227,7 @@ export interface RouteLike {
   section: string;
   page: string;
   path: readonly string[];
-  query: Readonly<Record<string, string>>;
+  query: { readonly [K in OwnKey | 'car']?: string };
 }
 
 /** The engines' layer of a route, when exactly one is on: the system of the bay it belongs to. */

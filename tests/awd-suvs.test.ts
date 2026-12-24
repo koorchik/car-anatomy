@@ -34,15 +34,16 @@ import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
 import { linksIn } from './source-links-in.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const Q5_8R = 'audi-q5-8r';
 const Q5_FY = 'audi-q5-fy';
 const MACAN = 'porsche-macan-95b';
 const IDS = [Q5_8R, Q5_FY, MACAN] as const;
 
-const lineOf = (id: string) => drivelineById(id)!;
-const boxOf = (id: string): GearboxRecord => gearboxById((lineOf(id).power as { gearbox: string }).gearbox)!;
-const descOf = (id: string): DctDesc => {
+const lineOf = (id: BodyCarId) => drivelineById(id)!;
+const boxOf = (id: BodyCarId): GearboxRecord => gearboxById((lineOf(id).power as { gearbox: string }).gearbox)!;
+const descOf = (id: BodyCarId): DctDesc => {
   const { layout } = boxOf(id);
   if (layout.kind !== 'dct') throw new Error('a dual-clutch box');
   return layout.desc;
@@ -107,7 +108,7 @@ describe('the records', () => {
   });
 
   it('what no maker publishes stays marked', () => {
-    for (const id of [Q5_FY, MACAN]) expect(lineOf(id).unverified).toEqual(expect.arrayContaining(['link.coupling.lagS', 'driveline.frontShaft']));
+    for (const id of [Q5_FY, MACAN] as const) expect(lineOf(id).unverified).toEqual(expect.arrayContaining(['link.coupling.lagS', 'driveline.frontShaft']));
     expect(lineOf(MACAN).unverified).toEqual(expect.arrayContaining(['front.finalDrive', 'link.coupling.maxNm']));
     // Audi's service programme gives the Q5's: "VTK080 = Coupling with 800 Nm coupling torque".
     expect(lineOf(Q5_FY).link).toMatchObject({ coupling: { maxNm: 800 } });
@@ -136,7 +137,7 @@ describe('the records', () => {
   });
 
   it('the side shafts beside the box run at 7.2° to it', () => {
-    for (const id of [Q5_8R, MACAN]) {
+    for (const id of [Q5_8R, MACAN] as const) {
       const way = lineOf(id).driveline.frontShaft;
       if (!way || way === 'inside') throw new Error('a shaft beside the box');
       const [a, b] = way.points;
@@ -176,7 +177,7 @@ const H = 1 / 3000;
 const at = (s: DrivetrainSolver, id: string): number => s.memberSpeed(memberIndex(s.core, id));
 
 /** The drivetrain in third gear with the wheels turned at set speeds, rad/s, and the crank's torque: each shaft's mean torque over the last second, N·m. */
-function bench(id: string, crankNm: number, front: number, rear: number) {
+function bench(id: BodyCarId, crankNm: number, front: number, rear: number) {
   const ad = fourWheelDrive(id)!;
   const s = new DrivetrainSolver(ad.core);
   s.command[elementIndex(s.core, ad.gears[2]!.element)] = 600;
@@ -263,7 +264,7 @@ describe('at a low steady load', () => {
     expect(c.control!.phase).toBe('apart');
     expect(Math.abs(c.rear)).toBeLessThan(0.01);
     expect(c.front).toBeGreaterThan(20);
-    for (const id of [PINION, DIFF_CASE, PROP_FRONT]) expect(Math.abs(at(c.s, REAR + id)), id).toBeLessThan(1e-6);
+    for (const id of [PINION, DIFF_CASE, PROP_FRONT] as const) expect(Math.abs(at(c.s, REAR + id)), id).toBeLessThan(1e-6);
     // The halfshaft that is cut is the right one.
     expect(lineOf(Q5_FY).link).toMatchObject({ primary: 'front', place: 'gearbox', decoupler: 'right' });
   }, 60_000);
@@ -279,7 +280,7 @@ describe('at a low steady load', () => {
   }, 60_000);
 
   it('more of the pedal brings the other axle in, on both alike', () => {
-    for (const id of [Q5_FY, MACAN]) {
+    for (const id of [Q5_FY, MACAN] as const) {
       const c = cruise(fourWheelDrive(id)!, 0.6, 200);
       const [own, other] = id === MACAN ? [c.rear, c.front] : [c.front, c.rear];
       expect(other, id).toBeGreaterThan(0.25 * own);

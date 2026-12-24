@@ -2,6 +2,8 @@
 // the page no longer wants, a slider that has moved on, is dropped and not finished. An answer carries its request's id,
 // and its samples are handed over, not copied.
 
+import { workerPort } from '../../shared/worker-serve.ts';
+
 /** A run as the queue sees it: worked at for about so long, ms, until it is done, and then its record. */
 export interface PortionedRun<R> {
   advance(budgetMs: number): boolean;
@@ -19,10 +21,7 @@ export const PORTION_MS = 40;
 
 /** Makes this worker's thread answer requests with the records of their runs. */
 export function serveRuns<Q, R extends { data: Float32Array }>(runOf: (request: Q) => PortionedRun<R>): void {
-  const scope = self as unknown as {
-    onmessage: ((e: MessageEvent<RunMessage<Q>>) => void) | null;
-    postMessage(message: RunAnswer<R>, transfer?: Transferable[]): void;
-  };
+  const scope = workerPort<RunMessage<Q>, RunAnswer<R>>();
   const waiting: Array<{ id: number; request: Q; run?: PortionedRun<R>; parted?: boolean }> = [];
   let working = false;
 

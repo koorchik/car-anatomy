@@ -12,7 +12,9 @@ import { drivingMassKg } from './mass.ts';
 import { roadLoadCoeffs, type RoadLoad } from './road-load.ts';
 import { parseTyreSize, rollingRadiusM } from './tyre-size.ts';
 import type { EngineMount, TyreId, VehicleSpec } from './vehicle.ts';
+import type { BodyCarId, CarId, ElectricCarId, EngineId, GearboxId } from '../data/ids.ts';
 import type { Source } from '../shared/stated.ts';
+import type { LayoutId } from '../suspension/spec.ts';
 
 export { DRIVER_KG, drivingMassKg } from './mass.ts';
 
@@ -86,7 +88,7 @@ export interface CarPackaging {
  */
 export interface CarBody {
   /** Shared by every section: 'civic-type-r-fk8', 'bmw-m3-e30'. Never 'designer'. */
-  id: string;
+  id: BodyCarId;
   /** Make and model as the maker writes them, the same in both languages. */
   name: string;
   years: string;
@@ -117,12 +119,13 @@ export interface CarBody {
 }
 
 export interface CarRecord extends CarBody {
+  id: CarId;
   /** Catalogue engine: page or page/variant. */
-  engine: string;
+  engine: EngineId;
   /** Gearbox page or page/variant; null until the gearbox section has this car's gearbox. */
-  gearbox: string | null;
+  gearbox: GearboxId | null;
   /** Suspension layouts of the two axles; null until the suspension section has this car. */
-  suspension: { front: string; rear: string } | null;
+  suspension: { front: LayoutId; rear: LayoutId } | null;
   mount: EngineMount;
   /** Filled for the cars of the overview, always with the dimensions; checks in packaging.ts. */
   packaging?: CarPackaging;
@@ -133,6 +136,7 @@ export interface CarRecord extends CarBody {
  * Driveline (src/data/drivelines/). It is no CarRecord, so the overview, the lap and the designers never see it.
  */
 export interface ElectricCar extends CarBody {
+  id: ElectricCarId;
   dimensions: CarDimensions;
   /** The maker's own names of the motors, null on an axle without one. */
   motorCodes: { front: string | null; rear: string | null };

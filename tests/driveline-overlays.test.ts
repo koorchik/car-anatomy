@@ -19,7 +19,7 @@ import { TYRE_SETS } from '../src/vehicle/tyre-data.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 import { newWheelBus } from '../src/vehicle/wheel-bus.ts';
 
-const STI = CARS['subaru-wrx-sti-va']!;
+const STI = CARS['subaru-wrx-sti-va'];
 const PROP: Vec3[] = [[-0.6, 0, 0.32], [-1.6, 0, 0.3], [-2.45, 0, 0.32]];
 const CAR: OverlayCar = overlayCarOf(
   STI,
@@ -305,7 +305,7 @@ describe('the phone’s budget', () => {
     const car = new assembly.CarAssembly(assembly.carInputs(id));
     car.setView('xray');
     const calls = drawCalls(car.group);
-    const o = new DrivelineOverlays(overlayCarOf(CARS[id]!));
+    const o = new DrivelineOverlays(overlayCarOf(CARS[id]));
     o.fit(overlayRoom(calls));
     o.update({ ...busy(), shaftNm: new Float64Array(0), shaftJ: new Float64Array(0), clutchW: new Float64Array(0) });
     expect(calls + drawCalls(o.group) + PHONE_DRAWS.reserve).toBeLessThanOrEqual(PHONE_DRAWS.budget);

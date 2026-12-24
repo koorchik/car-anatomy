@@ -14,6 +14,7 @@ import { buildGearbox } from '../../src/drivetrain/topology.ts';
 import { GearboxModel } from '../../src/scene/gearbox/gearbox-model.ts';
 import { GEARBOX_PARTS } from '../../src/scene/gearbox/parts.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const record = gearboxById('manual-rwd')!;
 const factory = record.layout.desc as LayshaftDesc;
@@ -92,7 +93,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => GEARBOX_PARTS[key],
+      part: (key) => partIn(GEARBOX_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

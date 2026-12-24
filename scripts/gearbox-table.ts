@@ -67,6 +67,7 @@ import { designBuild } from '../src/gearbox-designer/to-spec.ts';
 import {
   BENDING_LIMIT_MPA, CALIBRATION_CONTACT_LOAD, CALIBRATION_TORQUE_NM, CONTACT_LIMIT_MPA, FLANK_LIMIT_MPA, gearboxStrength,
 } from '../src/gearbox-designer/strength.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const helix = (beta: number): string => (beta === 0 ? 'spur' : `${(Math.abs(beta) * DEG_PER_RAD).toFixed(2)}° ${beta > 0 ? 'R' : 'L'}`);
 
@@ -429,7 +430,7 @@ for (const [record, car] of targets) print(record, car);
 // Four-wheel-drive cars (stage K16a): the transfer case and the centre device, the overall ratios, and the grade the
 // car still climbs with its front axle on ice behind the open centre, as tests/drivetrain-awd.test.ts holds the
 // dynamics to it.
-function printAwd(id: string): void {
+function printAwd(id: BodyCarId): void {
   const ad = buildAwdDrive(id);
   const { awd, centre } = ad;
   const device = centre.device.kind === 'coupling' ? `${centre.device.kind} ${centre.device.maxNm} N·m, lag ${centre.device.lagS} s` : centre.device.kind;

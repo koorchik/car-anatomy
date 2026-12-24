@@ -37,6 +37,7 @@ import { StopClock } from './stop-clock.ts';
 import { StopRunner } from './stop-runner.ts';
 import { num, pct, surfaceName, tyreNote } from './words.ts';
 import './split.css';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
 
 /** 'Readable': the hands' first moves can be followed. */
 export const READABLE = 0.5;
@@ -161,7 +162,7 @@ export class SplitScene implements SceneBody {
 
   // ---- The scene and its address ----
 
-  enter(query: Readonly<Record<string, string>>): void {
+  enter(query: QueryText): void {
     const { host } = this;
     this.steeringRatio = steeringRatioOf(host.car.id);
     this.factory = splitFactory(host.car.id, host.page.balance?.tyre ?? host.car.tyre.id);
@@ -174,7 +175,7 @@ export class SplitScene implements SceneBody {
     this.take(this.setup, true);
   }
 
-  open(query: Readonly<Record<string, string>>): void {
+  open(query: QueryText): void {
     this.take(splitFromQuery(query, this.factory), false);
   }
 
@@ -226,7 +227,7 @@ export class SplitScene implements SceneBody {
     this.host.record(this.address());
   }
 
-  address(): Record<string, string | null> {
+  address(): QueryTo<'brakes'> {
     return splitQuery(this.setup, this.factory, this.host.query.b);
   }
 

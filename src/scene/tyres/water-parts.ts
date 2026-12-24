@@ -3,7 +3,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const WATER_PARTS: Record<string, PartInfo> = {
+export const WATER_PARTS = {
   'tyr.water': {
     name: t('Вода й водяний клин'),
     text: t('Плівка води на дорозі. Перед шиною вона збирається в клин, і що швидше котиться колесо, то далі клин заходить під пляму й підіймає її. Наскільки далеко, рахує модель, а висоту клина й бризки намальовано.'),
@@ -24,4 +24,4 @@ export const WATER_PARTS: Record<string, PartInfo> = {
     name: t('Колесо'),
     text: t('Диск, на якому сидить шина. Його діаметр тут як в авто, а ширину взято частиною ширини шини, це оцінка для малюнка.'),
   },
-};
+} satisfies Record<string, PartInfo>;

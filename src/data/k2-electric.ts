@@ -17,6 +17,7 @@ import { drivelineById } from './drivelines.ts';
 import { carWith, electricChassis } from './electric-chassis.ts';
 import { electricCarById } from './electric-cars.ts';
 import { hasK2Car, k2RunOf, type K2Figures, type K2Request } from './k2-car.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** A K2 run being worked out, whatever turns the wheels. */
 export interface K2Runnable {
@@ -26,7 +27,7 @@ export interface K2Runnable {
 }
 
 /** An electric car ready to drive on its own driveline, or on the motor of one axle ('fwd', 'rwd'). The tyre stays fitted to the car as made, as k2Build keeps it. */
-export function electricDriveById(id: string, figures?: K2Figures, lane: K2Request['lane'] = 'own'): ElectricDrive {
+export function electricDriveById(id: BodyCarId, figures?: K2Figures, lane: K2Request['lane'] = 'own'): ElectricDrive {
   const car = electricCarById(id);
   const driveline = drivelineById(id);
   if (!car || !driveline) throw new Error(`${id}: no electric car with a driveline`);

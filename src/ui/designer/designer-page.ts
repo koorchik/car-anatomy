@@ -33,10 +33,10 @@ const SOUND_DELAY_MS = 240;
 const TRIM_DELAY_MS = 700;
 
 /** The designer's address for a design: #/designer/<code>, with no keys of its own; the router keeps the context. */
-export const designerRoute = (design: Design): RouteTarget => ({ section: 'engines', page: 'designer', path: [encodeDesign(design)], query: {} });
+export const designerRoute = (design: Design): RouteTarget<'engines'> => ({ section: 'engines', page: 'designer', path: [encodeDesign(design)], query: {} });
 
 /** The address the designer writes after a change: its design, with the dyno and the layers the page shows kept. */
-export const designerAddress = (design: Design, current: Route): RouteTarget => ({ ...designerRoute(design), query: keptFeatures(current) });
+export const designerAddress = (design: Design, current: Route): RouteTarget<'engines'> => ({ ...designerRoute(design), query: keptFeatures(current) });
 
 export interface DesignerHost {
   /** Rebuild the 3D model and everything drawn from the engine's geometry. */
@@ -269,7 +269,7 @@ export class DesignerPage {
       this.copyButton.textContent = DESIGNER_ACTIONS.linkCopied();
     } catch {
       // Without clipboard access the address bar holds the link, as it would be shared: without the visitor's context.
-      router.replace({ ...target, query: { car: null, ret: null } });
+      router.replaceShared(target);
       this.copyButton.textContent = DESIGNER_ACTIONS.copyFromBar();
     }
     window.setTimeout(() => {

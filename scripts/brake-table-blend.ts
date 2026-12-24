@@ -6,6 +6,7 @@ import { Celsius, Kmh } from '../src/brakes/units.ts';
 import { blendRunOf, type BlendRequest } from '../src/data/brake-blend.ts';
 import { REGEN } from '../src/data/brake-regen.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
+import { keysOf } from '../src/shared/keys.ts';
 
 const pad = (x: number, digits: number, n: number): string => x.toFixed(digits).padStart(n);
 
@@ -22,7 +23,7 @@ export function blendTables(): void {
     ...(['snow', 'ice'] as SurfaceId[]).map((surface): [string, Partial<BlendRequest>] => [surface, { surface }]),
   ];
   const cases: Array<[BlendScheme, BlendMode]> = [['accelerator', 'blend'], ['by-wire', 'blend'], ['accelerator', 'friction']];
-  for (const car of Object.keys(REGEN)) {
+  for (const car of keysOf(REGEN)) {
     console.log(`\n${car}: motors and pads, 0.2 g from 100 km/h unless said; the motors up to ${REGEN_LEVEL_G.accelerator} g on the accelerator, ${REGEN_LEVEL_G['by-wire']} g by wire`);
     console.log('                       pedal        stop, m   s      motors, kJ  pads, kJ  battery, kJ  most at the wheels, kW  into the battery, kW  disc front/rear, °C');
     for (const [name, more] of rows) {

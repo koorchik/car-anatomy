@@ -6,7 +6,7 @@ import type { BrakeSpec } from '../../brakes/spec.ts';
 import { t } from '../../i18n/t.ts';
 import type { PartDictionary } from '../parts-registry.ts';
 
-export const HYDRAULIC_PARTS: PartDictionary = {
+export const HYDRAULIC_PARTS = {
   'brk.pedal-box': {
     name: t('Щит моторного відсіку з кронштейном педалі'),
     text: t('Стінка між салоном і моторним відсіком. На ній висить педаль, а з другого боку прикручено підсилювач або головний циліндр. Уся сила ноги впирається сюди.'),
@@ -135,7 +135,7 @@ export const HYDRAULIC_PARTS: PartDictionary = {
     name: t('Гідроакумулятор'),
     text: t('Насос наперед накачує сюди рідину проти стиснутого газу, тож тиск для гальм готовий ще до того, як нога торкнулася педалі.'),
   },
-};
+} satisfies PartDictionary;
 
 /** The cards of one car's system. */
 export function hydraulicParts(spec: BrakeSpec): PartDictionary {
@@ -143,7 +143,7 @@ export function hydraulicParts(spec: BrakeSpec): PartDictionary {
   return {
     ...HYDRAULIC_PARTS,
     'brk.master-cylinder': {
-      name: HYDRAULIC_PARTS['brk.master-cylinder']!.name,
+      name: HYDRAULIC_PARTS['brk.master-cylinder'].name,
       text: t('У гальмах за проводом він лише слухає ногу: рідина йде в симулятор, а тиск для коліс робить насос. Коли система відмовляє, клапани відкривають прямий шлях, і тоді це звичайний головний циліндр без підсилювача.'),
     },
     'brk.modulator': {

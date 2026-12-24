@@ -26,7 +26,7 @@ export interface Stated {
 const NOTHING: Stated = { sources: [], secondary: [], unverified: [] };
 
 /** A record's own lists. A record the program has not seen yet has none; «write» gives them (docs/sources.md). */
-export const statedOf = (all: Readonly<Record<string, Stated>>, id: string): Stated => all[id] ?? NOTHING;
+export const statedOf = (all: Readonly<Partial<Record<string, Stated>>>, id: string): Stated => all[id] ?? NOTHING;
 
 /** The sources in one row, for a page that does not tell the two kinds apart. */
 export const allSources = ({ sources, secondary }: Pick<Stated, 'sources' | 'secondary'>): readonly Source[] => [...sources, ...secondary];

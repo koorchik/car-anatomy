@@ -9,6 +9,7 @@
 
 import type { AxleName, CouplingPlace } from '../../drivetrain/awd-car.ts';
 import type { DrivenAxles } from '../../drivetrain/driveline-record.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 /**
  * How the two axles are joined: by a dog the driver closes, by centre gears, by a clutch that hangs the second axle on
@@ -36,7 +37,7 @@ export const AXLE_DEVICE_IDS: readonly AxleDeviceId[] = ['open', 'plate', 'helic
 
 export interface DrivelineDesign {
   /** Shared id of a car of the section. */
-  donor: string;
+  donor: BodyCarId;
   driven: DrivenAxles;
   cls: DriveClass;
   /** The axle driven directly ahead of a coupling or a dog. */

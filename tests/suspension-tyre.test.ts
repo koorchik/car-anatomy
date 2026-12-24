@@ -73,7 +73,7 @@ const meanPeakMuY = (p: MfSet, fz: number): number => (Math.abs(peakFy(p, fz, 0,
 const meanPeakMuX = (p: MfSet, fz: number): number => (Math.abs(peakFx(p, fz, 1)) + Math.abs(peakFx(p, fz, -1))) / 2 / fz;
 
 /** The cars of the oil-on-track page, whose lap the fitted tyre must agree with. */
-const LAP_CARS: CarRecord[] = SUMP_CARS.map((c) => CARS[c.car!]!);
+const LAP_CARS: CarRecord[] = SUMP_CARS.map((c) => CARS[c.car!]);
 
 describe('MF sets against the Chrono files', () => {
   const sedan = readTir('Sedan_Pac02Tire.tir');
@@ -243,7 +243,7 @@ describe('the tyre fitted to a car', () => {
   });
 
   it('puts the M3 E30 on the classic tyre at μ 0.8', () => {
-    const e30 = CARS['bmw-m3-e30']!;
+    const e30 = CARS['bmw-m3-e30'];
     const tyre = tyreFor(e30);
     expect(tyre.id).toBe('classic');
     expect(meanPeakMuY(tyre.set, tyre.wheelLoadN)).toBeCloseTo(0.8, 3);

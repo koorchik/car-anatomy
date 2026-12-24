@@ -84,6 +84,7 @@ import { buildLap, buildLapPowertrain, type LapBox } from './lap.ts';
 import { gearboxCopy } from './own.ts';
 import { donorGearboxType, resolveBuildWithNotes, type ResolveNote } from './resolve.ts';
 import { tyreRecord, tyresOf } from './tyres.ts';
+import type { EngineId } from '../data/ids.ts';
 
 /** Steps of the 80–120 km/h integration. @source vehicle/elasticity */
 const ELASTIC_STEPS = 40;
@@ -126,7 +127,7 @@ const gearboxMassKg = (d: GearboxDesign): number => remember(masses, JSON.string
 /** The engine of a build with everything the models read of it. */
 export interface BuildEngineParts {
   /** The catalogue id, or null for a design of the engine designer. */
-  catalogueId: string | null;
+  catalogueId: EngineId | null;
   name: string;
   /** With the build's sump and oil. */
   design: Design;
@@ -326,7 +327,7 @@ export function buildRoadLoad(donor: CarRecord, car: CarRecord): RoadLoadCoeffs 
  * is how the box is laid out, the donor's way, whatever axles the build puts it on; the differential of a car with a
  * driveline of its own sits in the axle, so another car's box does not bring one.
  */
-function rebaseGearbox(g: GearboxDesign, donor: CarRecord, car: CarRecord, rl: RoadLoadCoeffs, build: CarBuild, engineId: string, tyre: { id: TyreId; size: string }, line: DesignLine | null): GearboxDesign {
+function rebaseGearbox(g: GearboxDesign, donor: CarRecord, car: CarRecord, rl: RoadLoadCoeffs, build: CarBuild, engineId: EngineId, tyre: { id: TyreId; size: string }, line: DesignLine | null): GearboxDesign {
   const m = drivingMassKg(car);
   const patch: Partial<GearboxDesign> = {
     car: car.id,

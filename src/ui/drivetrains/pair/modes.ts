@@ -9,9 +9,10 @@ import type { PairSide } from '../../../scene/driveline/pair-model.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import { PedalPair } from '../../drive-modes/pedal-pair.ts';
 import { modeButtonsHtml } from '../../drive-modes/words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 export interface ModeCar {
-  readonly id: string;
+  readonly id: BodyCarId;
   readonly name: string;
 }
 

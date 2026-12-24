@@ -32,6 +32,7 @@ import { num, signed } from '../words.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 import { TimeChart } from './time-chart.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 const READABLE = 0.15;
 /** The longest step of a slow frame, s. */
@@ -81,7 +82,7 @@ export class SteerScene implements LayoutScene {
   private rackChart!: TimeChart;
   private shaftChart!: TimeChart;
   private present = false;
-  private carId = '';
+  private carId: BodyCarId | null = null;
   /** The page's own car as made: another object is another visit, which starts from that car. */
   private visit: DrivelineSetup | null = null;
   private axle: SteerAxle | null = null;
@@ -335,7 +336,7 @@ export class SteerScene implements LayoutScene {
   }
 
   private request(cgHeightM: number, frontShare: number): K2Request {
-    return { car: this.carId, lane: 'own', figures: { cgHeightM, frontShare }, surfaceMu: [1, 1, 1, 1], run: STEER_LAUNCH };
+    return { car: this.host.records.car.id, lane: 'own', figures: { cgHeightM, frontShare }, surfaceMu: [1, 1, 1, 1], run: STEER_LAUNCH };
   }
 
   /** The axle's figures the first time, and the launch of the car as the page has it; the car as made beside it. */

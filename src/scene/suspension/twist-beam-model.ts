@@ -35,6 +35,7 @@ import { boss, CoilSpring, lathe, latheAlong, ringProfile, rodBetween, slab, toS
 import { SPRING_COLOR } from './materials.ts';
 import { twistBeamParts } from './twist-beam-parts.ts';
 import { caliperGeometry, discGeometry, wheelGeometry } from './wheel-geometry.ts';
+import type { AxleSpace, PartKey } from '../part-keys.ts';
 
 export interface TwistBeamModelOptions {
   which: 'front' | 'rear';
@@ -45,7 +46,7 @@ export interface TwistBeamModelOptions {
   /** Outside diameter of the anti-roll bar inside the beam, mm (the axle's swayBar); 0 where it carries none. */
   barMm: number;
   /** A space put into every part key (corner-model.ts' partSpace), or none on a page of its own. */
-  partSpace?: string;
+  partSpace?: AxleSpace;
   /** Each arm's roll axis and the roll centre (the travel scene). */
   construction?: boolean;
   /** The glass floor over the axle with its brackets and cups; off where a body section stands (the roll scene). */
@@ -265,12 +266,12 @@ export class TwistBeamModel implements AxleModel {
   private readonly d = new THREE.Vector3();
   private readonly c0Scene: THREE.Vector3;
   private readonly place: (x: number, y: number, z: number, out: THREE.Vector3) => void;
-  private readonly key: (k: string) => string;
+  private readonly key: (k: PartKey) => PartKey;
 
   constructor(options: TwistBeamModelOptions) {
     this.which = options.which;
     this.spec = options.spec;
-    const key = (k: string): string => spacedKey(k, options.partSpace);
+    const key = (k: PartKey): PartKey => spacedKey(k, options.partSpace);
     this.key = key;
     const spec = options.spec;
     const link = spec.linkage;
@@ -324,8 +325,8 @@ export class TwistBeamModel implements AxleModel {
 
     const makeSide = (): ArmSide => {
       const group = new THREE.Group();
-      const arm = tag(new THREE.Mesh(armGeo, m.arm), key(link.armPart));
-      const pad = tag(new THREE.Mesh(padGeo, m.arm), key(link.armPart));
+      const arm = tag(new THREE.Mesh(armGeo, m.arm), key(link.armPart as PartKey));
+      const pad = tag(new THREE.Mesh(padGeo, m.arm), key(link.armPart as PartKey));
       const bush = tag(new THREE.Mesh(bushGeo, m.bush), key('susp.bush'));
       arm.castShadow = true;
       pad.castShadow = true;
@@ -378,10 +379,10 @@ export class TwistBeamModel implements AxleModel {
       stripe.push({ outline: tick, y0: y - BEAM_SIZE.tickM / 2, y1: y + BEAM_SIZE.tickM / 2, sections: 1 });
     }
     this.stripe = new Sweep(stripe, joint[0], joint[2]);
-    const beamMesh = tag(new THREE.Mesh(this.beam.geometry, m.beam), key(link.beamPart));
+    const beamMesh = tag(new THREE.Mesh(this.beam.geometry, m.beam), key(link.beamPart as PartKey));
     beamMesh.castShadow = true;
     this.shells.push({ mesh: beamMesh, solid: m.beam, glass: m.beamGlass });
-    this.beamMeshes.push(beamMesh, tag(new THREE.Mesh(this.stripe.geometry, m.stripe), key(link.beamPart)));
+    this.beamMeshes.push(beamMesh, tag(new THREE.Mesh(this.stripe.geometry, m.stripe), key(link.beamPart as PartKey)));
     if (options.barMm > 0) {
       const r = options.barMm / 2000;
       const ring: Array<[number, number]> = [];

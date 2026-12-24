@@ -21,6 +21,7 @@ import { buildChassis } from '../src/suspension/chassis.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 import { longitudinalOf } from '../src/vehicle/tyre.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const LC100 = 'toyota-land-cruiser-100';
 const CIVIC = 'civic-type-r-fk8';
@@ -38,7 +39,7 @@ const all = (surface: SurfaceId): [number, number, number, number] => {
 const tight = (surface: SurfaceId, lockCentre: boolean, run: Partial<Record<'coastAtS' | 'maxS', number>> = {}): K2Request => ({
   car: LC100, lane: 'own', surfaceMu: all(surface), lockCentre, run: { kind: 'tight-turn', radiusM: RADIUS_M, maxS: END_S, ...run },
 });
-const circle = (car: string, lane: K2Request['lane'], run: object = {}): K2Request => ({ car, lane, surfaceMu: all('dry'), run: { kind: 'circle', ...run } });
+const circle = (car: BodyCarId, lane: K2Request['lane'], run: object = {}): K2Request => ({ car, lane, surfaceMu: all('dry'), run: { kind: 'circle', ...run } });
 
 const known = new Map<string, K2Record>();
 const recordOf = (r: K2Request): K2Record => {
@@ -220,7 +221,7 @@ describe('a step of gas on the circle', { timeout: 120_000 }, () => {
     }
   });
 
-  it.each([CIVIC, GT4])('pushes the front-driven %s wide and swings the rear-driven one in, with the steering where it was', (car) => {
+  it.each([CIVIC, GT4] as const)('pushes the front-driven %s wide and swings the rear-driven one in, with the steering where it was', (car) => {
     const [front, rear, both] = (['fwd', 'rwd', 'split'] as const).map((lane) => recordOf(circle(car, lane))) as [K2Record, K2Record, K2Record];
     // The Cayman's semi-slicks give way to the gas a little less than the Civic's street tyres.
     expect(change(front)).toBeGreaterThan((car === GT4 ? 0.8 : 1) * RAD_PER_DEG);

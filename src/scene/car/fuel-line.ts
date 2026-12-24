@@ -19,6 +19,7 @@ import type { LayerPlan } from '../systems/route.ts';
 import { LAYER_STYLES } from '../systems/styles.ts';
 import { ANCILLARY, FuelTankModel, type HoseEnd, type TankTunnel } from './ancillaries.ts';
 import { toScene } from './car-frame.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** The line's outer radius, m: a 10 mm line, a little thicker than the bare 8 mm pipe, so a phone shows it. */
 export const FUEL_LINE_R = 0.005;
@@ -200,7 +201,7 @@ export class FuelSystemModel extends FuelTankModel {
   private readonly flow: FlowMaterial;
   private flowing = false;
 
-  constructor(at: Vec3, highlight: THREE.ColorRepresentation, tunnels: readonly TankTunnel[], part: string, route: Vec3[]) {
+  constructor(at: Vec3, highlight: THREE.ColorRepresentation, tunnels: readonly TankTunnel[], part: PartKey, route: Vec3[]) {
     super(at, highlight, tunnels, part);
     this.route = route;
     const points = roundedPath(route).map((p) => toScene(p));

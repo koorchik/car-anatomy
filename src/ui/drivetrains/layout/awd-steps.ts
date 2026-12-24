@@ -26,6 +26,7 @@ import { G } from '../../../vehicle/constants.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';
 import { splitLabel } from '../words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 /** A live reading: a value that rounds to zero shows as 0, not as "-0,00" from a car settling back and forth. */
 const num = (v: number, digits = 0): string =>
@@ -58,7 +59,7 @@ export const LEVEL_SPUN_MS = 1;
 export const FRONT_SPIN_MS = 0.1;
 
 export interface AwdDemoScene {
-  car: string;
+  car: BodyCarId;
   mode: CentreMode;
   openAxles?: boolean;
   grounds: [AwdGround, AwdGround, AwdGround, AwdGround];
@@ -546,7 +547,7 @@ export function grYarisFacts(gr: AwdDrive, tyre: Shoe = 'weather'): GrYarisFacts
 
 /** How the captions name a car whose rear axle hangs on a coupling, and whose axles they mean. */
 interface CouplingCar {
-  readonly car: string;
+  readonly car: BodyCarId;
   readonly name: string;
   readonly maker: string;
   readonly whose: () => string;
@@ -680,10 +681,10 @@ export function luazSteps(f: LuazFacts): AwdDemoStep[] {
 }
 
 /** Builds a car's drive as made, by its id. */
-type Build = (car: string) => AwdDrive;
+type Build = (car: BodyCarId) => AwdDrive;
 
 /** The steps of a page's scene on the car it shows, its own unless a variant is named, 'On ice' on tyres of a type or shod for the weather; empty for a page or a scene that has none. */
-export function stepsOf(page: DriveLayoutId, scene: SceneId, build: Build, tyre: Shoe = 'weather', car?: string): AwdDemoStep[] {
+export function stepsOf(page: DriveLayoutId, scene: SceneId, build: Build, tyre: Shoe = 'weather', car?: BodyCarId): AwdDemoStep[] {
   if (car === Q5_8R && scene === 'ice') return q5Steps(selfLockingFacts(build(Q5_8R), tyre));
   if (car === Q5_FY && scene === 'ice') return grYarisSteps(grYarisFacts(build(Q5_FY), tyre), Q5_FY);
   const demo = (): AwdDemoStep[] => awdDemo(awdDemoFacts(build(STI), build(LAND_CRUISER), scene === 'ice' ? tyre : 'weather'));

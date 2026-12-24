@@ -31,6 +31,7 @@ import { chassisToSpec } from '../../suspension-designer/to-spec.ts';
 import type { PageChoice } from './pages.ts';
 import { LineChart, PlanView, WHEEL_COLORS, type ChartSpec } from './steering-charts.ts';
 import './steering-scene.css';
+import { oneOf } from '../../shared/parse.ts';
 
 /** The panel's reach, as the designer's (constraints.ts): rack travel per turn, mm; box ratio; variable gain; drag link,
  *  degrees; scrub radius, mm. */
@@ -440,7 +441,7 @@ export class SteeringScene {
     });
     // The assists a box can have; on a box shown with another, its own stays pressed.
     const assists = this.$('susp-steer-assist');
-    assists.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => (btn.hidden = box && !BOX_ASSISTS.includes(btn.dataset.v as SteeringAssist)));
+    assists.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => (btn.hidden = box && oneOf(BOX_ASSISTS, btn.dataset.v) === null));
     setSegment(assists, a.assist);
     const rows = this.knuckleRowsOf(design);
     $('susp-steer-knuckle-ctl').hidden = !rows;

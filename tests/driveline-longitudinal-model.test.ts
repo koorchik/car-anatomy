@@ -30,6 +30,7 @@ import { planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan
 import { torquePath, type TorqueStep } from '../src/scene/driveline/torque-path.ts';
 import { records, ultra, coupling, SELF_LOCKING } from './longitudinal-car.ts';
 import { insideShare } from './mesh-inside.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -237,7 +238,7 @@ describe.each(PROBES)('%s', (id) => {
     whole.update(newDrivelineFrame());
     const cards = { ...DRIVELINE_PARTS, ...BODY_PARTS };
     whole.group.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) expect(cards[String(o.userData.part)], String(o.userData.part)).toBeDefined();
+      if ((o as THREE.Mesh).isMesh) expect(partIn(cards, String(o.userData.part)), String(o.userData.part)).toBeDefined();
     });
     expect(drawCalls(whole.group)).toBeLessThan(170);
     expect(whole.simplifiedBody).toBe(false);

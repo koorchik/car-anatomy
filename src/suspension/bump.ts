@@ -12,6 +12,7 @@ import { QUARTER_STEP_S, QuarterSim } from './quarter.ts';
 import { EventRoad, RoadBuffer, type RoadEvent } from './road.ts';
 import { resolveCorner, type CornerSetup, type ResolvedCorner } from './setup.ts';
 import type { CornerSpec } from './spec.ts';
+import { oneOf } from '../shared/parse.ts';
 
 /** The obstacles of the scene (suspensions plan, the bump scene, steps 1, 6 and 8). Sizes are the plan's choices. */
 export type ObstacleId = 'bump' | 'hump' | 'pothole' | 'kerb' | 'kerb-hard';
@@ -63,9 +64,9 @@ export const BUMP_PUNCH: BumpScene = { obstacle: 'kerb-hard', speedKmh: 40, whee
 export function clampScene(s: Partial<BumpScene>): BumpScene {
   const speed = Number(s.speedKmh);
   return {
-    obstacle: OBSTACLE_IDS.includes(s.obstacle as ObstacleId) ? (s.obstacle as ObstacleId) : BUMP_DEFAULT.obstacle,
+    obstacle: oneOf(OBSTACLE_IDS, s.obstacle) ?? BUMP_DEFAULT.obstacle,
     speedKmh: Number.isFinite(speed) ? Math.min(BUMP_SPEED_KMH[1], Math.max(BUMP_SPEED_KMH[0], speed)) : BUMP_DEFAULT.speedKmh,
-    wheel: WHEEL_IDS.includes(s.wheel as WheelId) ? (s.wheel as WheelId) : BUMP_DEFAULT.wheel,
+    wheel: oneOf(WHEEL_IDS, s.wheel) ?? BUMP_DEFAULT.wheel,
   };
 }
 

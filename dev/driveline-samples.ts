@@ -20,6 +20,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import type { DrivelineInputs } from '../src/scene/driveline/plan.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
 import { lineOf, oneShaftDesc } from '../tests/longitudinal-car.ts';
+import type { CarId, EngineId } from '../src/data/ids.ts';
 
 /** The Land Cruiser's rear axle is a beam; its record says so in words only. */
 const SOLID: Record<string, readonly AxleName[]> = { 'toyota-land-cruiser-100': ['rear'] };
@@ -77,7 +78,7 @@ const roomyBox = () => {
 
 interface Probe {
   name: string;
-  engine: string;
+  engine: EngineId;
   body: Pick<CarRecord['body'], 'wheelbaseM' | 'trackFrontM' | 'trackRearM'>;
   tyre: CarRecord['tyre'];
   dimensions: NonNullable<CarRecord['dimensions']>;
@@ -92,12 +93,12 @@ function probe({ name, engine, body, tyre, dimensions, link, frontShaft, joints:
   const back = -body.wheelbaseM;
   const line = lineOf(link);
   return {
-    car: { ...base, id: name, name, engine, body: { ...base.body, ...body }, tyre, dimensions },
+    car: { ...base, id: name as CarId, name, engine, body: { ...base.body, ...body }, tyre, dimensions },
     engine: buildEngine(engineById(engine)!),
     gearbox: roomyBox(),
     driveline: {
       ...line,
-      car: name,
+      car: name as CarId,
       driveline: {
         diffOutputs: { front: [0, front, z], rear: [back, rear, z] },
         propshaft: { points: [[-0.6, 0, z], [(back - 0.36) / 2, 0, z - 0.03], [back + 0.24, 0, z]] },

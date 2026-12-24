@@ -13,6 +13,7 @@ import { BalanceModel } from '../src/scene/brakes/balance-model.ts';
 import { carBrakeShape } from '../src/scene/brakes/car-brake.ts';
 import { MM } from '../src/scene/geometry.ts';
 import { parseTyreSize } from '../src/vehicle/tyre-size.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -59,7 +60,7 @@ describe('the brakes of the whole car', () => {
       const { part } = o.userData;
       if (typeof part === 'string') keys.add(part);
     });
-    for (const key of keys) expect(model.parts[key] ?? BODY_PARTS[key], key).toBeDefined();
+    for (const key of keys) expect(model.parts[key] ?? partIn(BODY_PARTS, key), key).toBeDefined();
     expect(keys.has('brk.drum')).toBe(spec.front.kind === 'drum');
     expect(keys.has('brk.disc')).toBe(spec.front.kind === 'disc');
     model.setView('xray');

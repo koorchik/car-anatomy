@@ -10,6 +10,7 @@ import { brakesOf } from '../src/data/brake-records.ts';
 import { carById } from '../src/data/cars.ts';
 import { SCENE_PER_MM } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import type { CarId, BodyCarId } from '../src/data/ids.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -30,7 +31,7 @@ const WITHOUT = OVERVIEW_CARS.filter((id) => !brakesOf(id));
 const built = new Map(OVERVIEW_CARS.map((id) => [id, new CarAssembly(carInputs(id))]));
 
 type Axle = 'front' | 'rear';
-const discOf = (id: string, at: Axle): DiscBrake => brakesOf(id)!.spec[at] as DiscBrake;
+const discOf = (id: BodyCarId, at: Axle): DiscBrake => brakesOf(id)!.spec[at] as DiscBrake;
 const axles = WITH.flatMap((id) => (['front', 'rear'] as const).map((at) => [id, at] as const));
 
 interface Corner {
@@ -39,7 +40,7 @@ interface Corner {
 }
 
 /** The meshes of the left corner by their part, and the way into its hub's frame. */
-function corner(id: string, at: Axle): Corner {
+function corner(id: CarId, at: Axle): Corner {
   const model = built.get(id)!.chassisModel[at] as unknown as { left: { group: THREE.Group; hubFrame: THREE.Object3D } };
   built.get(id)!.group.updateMatrixWorld(true);
   const meshes = new Map<string, THREE.Mesh[]>();
@@ -237,8 +238,8 @@ describe('a car without a record', () => {
 });
 
 describe('the words about a car’s brakes', () => {
-  const cardOf = (id: string) => systemCards(carById(id)!, built.get(id)!).brakes;
-  const texts = (id: string, at: Axle): [disc: string, calliper: string] => {
+  const cardOf = (id: CarId) => systemCards(carById(id)!, built.get(id)!).brakes;
+  const texts = (id: CarId, at: Axle): [disc: string, calliper: string] => {
     const car = built.get(id)!;
     car.setCards({}, 'brakes');
     return [car.parts[`susp.${at}.brake-disc`]!.text, car.parts[`susp.${at}.caliper`]!.text];

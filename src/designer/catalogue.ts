@@ -11,9 +11,10 @@ import type { SYSTEM_KEYS } from './systems.ts';
 import { factoryInputs, designToSpec } from './to-spec.ts';
 import { NO_MECHANISMS } from './valvetrain.ts';
 import type { Source } from '../shared/stated.ts';
+import type { EnginePageId } from '../data/ids.ts';
 
 export interface CatalogueEntry {
-  id: string;
+  id: EnginePageId;
   title: string;
   /** Real engine used for all figures. Also the design's name. */
   example: string;

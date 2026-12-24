@@ -33,13 +33,14 @@ import { designFromPath, stateFromQuery } from '../src/ui/brakes/designer/route.
 import { heatScene } from '../src/ui/car/drive-brakes.ts';
 import { putCard, putText } from '../src/ui/car-designer/put-note.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const CIVIC = 'civic-type-r-fk8';
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
 const LUAZ = 'luaz-969m';
 
-const withBrakes = (donor: string, design: BrakeDesign): CarBuild => resolveBuild({ ...factoryBuild(donor), brakes: { design } });
+const withBrakes = (donor: CarId, design: BrakeDesign): CarBuild => resolveBuild({ ...factoryBuild(donor), brakes: { design } });
 const metric = (b: CarBuild, id: string): number => carMetrics(evaluateBuild(b)).find((m) => m.id === id)!.value;
 
 let items: Map<string, string>;

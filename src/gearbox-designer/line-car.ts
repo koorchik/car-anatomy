@@ -2,10 +2,10 @@
 // section): data lookups alone, apart from line.ts, which builds the drive.
 
 import { awdCarById } from '../data/awd-cars.ts';
-import { CARS } from '../data/cars.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import { drivelineById } from '../data/drivelines.ts';
 import type { AxleName, Driveline } from '../drivetrain/driveline-record.ts';
+import type { CarId } from '../data/ids.ts';
 
 /** The axle whose final drive, differential and tyre size the design's own fields set: the one always driven, the rear one behind centre gears. */
 export function mainAxle({ driven, link }: Pick<Driveline, 'driven' | 'link'>): AxleName {
@@ -14,9 +14,9 @@ export function mainAxle({ driven, link }: Pick<Driveline, 'driven' | 'link'>): 
 }
 
 /** The driveline of a car whose engine turns both axles and that has no DriveCar; null for any other car. */
-export function ownLine(carId: string): Driveline | null {
+export function ownLine(carId: CarId): Driveline | null {
   return awdCarById(carId) && !driveCarById(carId) ? (drivelineById(carId) ?? null) : null;
 }
 
 /** Whether a design may ride on this car: one with a DriveCar, or one whose engine turns both axles. */
-export const rideable = (carId: string): boolean => Object.hasOwn(CARS, carId) && (!!driveCarById(carId) || ownLine(carId) !== null);
+export const rideable = (carId: CarId): boolean => !!driveCarById(carId) || ownLine(carId) !== null;

@@ -10,6 +10,7 @@ import { PlanetaryTable } from '../src/drivetrain/planetary-table.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { PLANETARY_PARTS } from '../src/scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel } from '../src/scene/gearbox/planetary-model.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -68,7 +69,7 @@ describe('the converter model', () => {
     });
     for (const key of ['gbx-impeller', 'gbx-turbine', 'gbx-stator', 'gbx-lockup']) {
       expect(keys.has(key), key).toBe(true);
-      expect(PLANETARY_PARTS[key], key).toBeDefined();
+      expect(partIn(PLANETARY_PARTS, key), key).toBeDefined();
     }
     model.setView('xray');
     model.update({ ...table.frame(), converter: { pump: 1, turbine: 0.4, stator: 0, flow: 0.3, strength: 1 } });

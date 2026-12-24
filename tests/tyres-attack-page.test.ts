@@ -26,6 +26,7 @@ import { timeAtDistance } from '../src/vehicle/lap.ts';
 import { TRACK_TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 import { CAR_LIST } from '../src/data/cars.ts';
 import { engineById } from '../src/data/engines.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const requestOf = ({ tyre, front, rear, ...rest }: AttackSettings): AttackRequest => ({ ...rest, tyre, front: coldBar(tyre, front), rear: coldBar(tyre, rear) });
 const ATTACK_CAR = ATTACK_CARS[0]!;
@@ -362,7 +363,7 @@ describe('the ghosts and the run set aside', () => {
   });
 
   it('say which axle overheats first, and whether it is the driven one', () => {
-    const says = (car: string, tyre: TyreId): string => {
+    const says = (car: CarId, tyre: TyreId): string => {
       // The laps alone: the canonical one of four cars would take as long again.
       const settings = settingsOf(state({ car, tyre, laps: 8 }));
       return overheatText(overheatsFirst(runAttack(specOf(requestOf(settings))).laps, tyre), carOf(settings));
@@ -478,7 +479,7 @@ describe('coming to the laps and leaving them', () => {
         fitScale: 0.68, get orbit() { return shell.orbit; }, setOrbit: (on: boolean) => (shell.orbit = on), get shadows() { return shell.shadows; }, setShadows: (on: boolean) => (shell.shadows = on),
         setModel: (model: unknown) => (shell.model = model), release: () => (shell.model = null), focusWhole: () => shell.moves++,
       },
-      router: { current: parseRoute('#/tyres/attack'), link: (hash: string) => hash, replace: ({ query }: { query: Record<string, string> }) => (shell.address = JSON.stringify(query)) },
+      router: { current: parseRoute('#/tyres/attack'), link: (hash: string) => hash, amend: (_section: string, change: Record<string, string | null | undefined>) => (shell.address = JSON.stringify(change)) },
     } as unknown as SectionContext;
   }
 

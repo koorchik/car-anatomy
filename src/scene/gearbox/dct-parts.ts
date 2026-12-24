@@ -4,7 +4,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const DCT_PARTS: Record<string, PartInfo> = {
+export const DCT_PARTS = {
   'gbx-dct-basket': {
     name: t('Кошик зчеплень'),
     text: t('Його крутить двигун через двомасовий маховик. У кошику сидять сталеві диски обох зчеплень, тож він завжди крутиться з обертами двигуна.'),
@@ -45,4 +45,4 @@ export const DCT_PARTS: Record<string, PartInfo> = {
     name: t('Стала пара'),
     text: t('Шестерні обох вторинних валів крутять одне колесо на валу конічної шестерні. Porsche публікує число цієї пари окремо від головної передачі.'),
   },
-};
+} satisfies Record<string, PartInfo>;

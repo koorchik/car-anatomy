@@ -26,19 +26,20 @@ import { ownTyre } from '../src/ui/brakes/stop/comparison.ts';
 import { figuresHtml } from '../src/shell/title-block.ts';
 import { headlineFigures } from '../src/ui/car-designer/title.ts';
 import { factoryModelHtml, figureRowHtml, publishedOf, publishedText } from '../src/ui/widgets/factory-model.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const CIVIC = carById('civic-type-r-fk8')!;
 const GT4 = carById('porsche-718-cayman-gt4')!;
 
-const modelOf = (car: string, p: PublishedFigure): number | null => siteFigure(p.figure === 'stop' ? { car, figure: 'stop', fromKmh: p.fromKmh! } : { car, figure: p.figure });
+const modelOf = (car: BodyCarId, p: PublishedFigure): number | null => siteFigure(p.figure === 'stop' ? { car, figure: 'stop', fromKmh: p.fromKmh! } : { car, figure: p.figure });
 
 describe('the reasons', () => {
   const cars = [...new Set([...DONORS.map((c) => c.id), ...BRAKE_RECORDS.map((r) => r.car)])];
   const brakes = (id: string) => BRAKE_RECORDS.some((r) => r.car === id);
   const donor = (id: string) => DONORS.some((c) => c.id === id);
-  const cases = cars.flatMap((id) => publishedFigures(carBodyById(id)!).filter((p) => (p.figure === 'stop' ? brakes(id) : donor(id))).map((p): [string, PublishedFigure] => [id, p]));
+  const cases = cars.flatMap((id) => publishedFigures(carBodyById(id)!).filter((p) => (p.figure === 'stop' ? brakes(id) : donor(id))).map((p): [BodyCarId, PublishedFigure] => [id, p]));
 
-  it.each(cases.map(([id, p]): [string, string, PublishedFigure] => [id, p.figure, p]))('%s, %s: the reason shown says what the figures do', (id, _figure, p) => {
+  it.each(cases.map(([id, p]): [BodyCarId, string, PublishedFigure] => [id, p.figure, p]))('%s, %s: the reason shown says what the figures do', (id, _figure, p) => {
     const model = modelOf(id, p)!;
     const [lo, hi] = p.range;
     const holds: Record<ReasonId, () => boolean> = {
@@ -59,7 +60,7 @@ describe('the reasons', () => {
   });
 
   // On its own semi-slicks the GT4 stops in the drive within 2 % of what the magazines measured, so nothing is left to explain.
-  it.each([['porsche-718-cayman-gt4', 'close'], ['bmw-m3-e30', 'careful-stop']])('%s: the drive stops longest, the car builder’s ideal braking shortest, and each says so', (id, reason) => {
+  it.each([['porsche-718-cayman-gt4', 'close'], ['bmw-m3-e30', 'careful-stop']] as const)('%s: the drive stops longest, the car builder’s ideal braking shortest, and each says so', (id, reason) => {
     const published = publishedOf(carById(id)!, 'stop')!;
     const drive = driveOf(factoryBuild(id));
     const sim = new EngineSim(synthConfig(drive.engine).sim);

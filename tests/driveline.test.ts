@@ -25,19 +25,20 @@ import { OWN_DRIVELINES } from '../src/data/drivelines.ts';
 import { LINK_UNVERIFIED } from '../src/data/drivelines/link-stated.ts';
 import { stateOf } from '../src/shared/state.ts';
 import { reachable } from './import-graph.ts';
+import type { BodyCarId, CarId } from '../src/data/ids.ts';
 
 const H = 1 / 3000;
 const LAUNCH_S = 3;
 const CLUTCH_S = 1.5;
-const ONE_AXLE = Object.keys(DRIVE_CARS).filter((id) => DRIVE_CARS[id]!.dynamics);
+const ONE_AXLE = Object.keys(DRIVE_CARS).filter((id) => DRIVE_CARS[id as CarId]!.dynamics);
 const TWO_AXLES = AWD_CARS.map((a) => a.car);
 
 /** The same records the car's own builder takes, with its driveline in place of its DriveCar. */
 const oneAxleRecords = (carId: string): DrivelineRecords => {
-  const { car, drive, gearbox, map } = buildCarDrive(carId);
+  const { car, drive, gearbox, map } = buildCarDrive(carId as BodyCarId);
   return { car, driveline: drivelineOfDriveCar(drive), gearbox, map };
 };
-const twoAxleRecords = (carId: string): DrivelineRecords => {
+const twoAxleRecords = (carId: BodyCarId): DrivelineRecords => {
   const { car, awd, gearbox, map } = buildAwdDrive(carId);
   return { car, driveline: drivelineOfAwdCar(awd), gearbox, map };
 };
@@ -90,11 +91,11 @@ function expectSameLaunch(now: CarDrive, line: CarDrive): void {
 
 describe('one driven axle: the driveline of a DriveCar steps like carDriveOf', () => {
   it('covers the four cars of the section', () => {
-    expect(ONE_AXLE).toEqual(expect.arrayContaining(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992', 'porsche-718-cayman-gt4']));
+    expect(ONE_AXLE).toEqual(expect.arrayContaining(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992', 'porsche-718-cayman-gt4'] as const));
   });
 
   it.each(ONE_AXLE)('%s: the same car and the same launch, bit for bit', (carId) => {
-    const now = buildCarDrive(carId);
+    const now = buildCarDrive(carId as BodyCarId);
     const line = drivelineDrive(oneAxleRecords(carId));
     if ('awd' in line) throw new Error('one driven axle');
     // Everything a CarDrive says, the record it reads the axle from included, and the description on top.
@@ -106,7 +107,7 @@ describe('one driven axle: the driveline of a DriveCar steps like carDriveOf', (
 
   it.each(ONE_AXLE)('%s: the run protocol of the site gives the same first seconds', (carId) => {
     const o = { maxS: LAUNCH_S, sampleS: 0.01 };
-    expect(dynamicRun(oneAxleDrive(oneAxleRecords(carId)), o)).toEqual(dynamicRun(buildCarDrive(carId), o));
+    expect(dynamicRun(oneAxleDrive(oneAxleRecords(carId)), o)).toEqual(dynamicRun(buildCarDrive(carId as BodyCarId), o));
   });
 
   it.each<[string, CarDriveOptions]>([
@@ -135,13 +136,13 @@ describe('one driven axle: the driveline of a DriveCar steps like carDriveOf', (
   });
 
   // The section's comparisons put another car's layout under a body: here a car's own axle carried to its other wheels.
-  const carried = (carId: string): CarDrive => {
+  const carried = (carId: BodyCarId): CarDrive => {
     const records = oneAxleRecords(carId);
     const { driven, front, rear } = records.driveline;
     return oneAxleDrive({ ...records, driveline: { ...records.driveline, driven: driven === 'front' ? 'rear' : 'front', front: rear, rear: front } });
   };
 
-  it.each(['civic-type-r-fk8', 'porsche-718-cayman-gt4'])('%s on its other axle: the drive says so to all its readers, the catalogue record stays', (carId) => {
+  it.each(['civic-type-r-fk8', 'porsche-718-cayman-gt4'] as const)('%s on its other axle: the drive says so to all its readers, the catalogue record stays', (carId) => {
     const own = buildCarDrive(carId);
     const other = carried(carId);
     const front = own.car.drive === 'fwd';
@@ -196,8 +197,8 @@ describe('both axles driven: the driveline of an AwdCar steps like awdDriveOf', 
   });
 
   it.each(RIG_LAUNCHES)('%s with its centre %s, %s range: the same launch on the rig, bit for bit', (carId, mode, range) => {
-    const records = twoAxleRecords(carId);
-    const a = new AwdRig({ build: (o) => buildAwdDrive(carId, o) });
+    const records = twoAxleRecords(carId as BodyCarId);
+    const a = new AwdRig({ build: (o) => buildAwdDrive(carId as BodyCarId, o) });
     const b = new AwdRig({ build: (o) => twoAxleDrive(records, o) });
     for (const rig of [a, b]) {
       rig.setMode(mode);
@@ -229,13 +230,13 @@ describe('the adapters', () => {
   });
 
   it('lose no fact: read back, a driveline is the record it came from', () => {
-    for (const id of ONE_AXLE) expect(driveCarOf(drivelineOfDriveCar(DRIVE_CARS[id]!)), id).toEqual(DRIVE_CARS[id]);
+    for (const id of ONE_AXLE) expect(driveCarOf(drivelineOfDriveCar(DRIVE_CARS[id as CarId]!)), id).toEqual(DRIVE_CARS[id as CarId]);
     for (const awd of AWD_CARS) expect(awdCarOf(drivelineOfAwdCar(awd)), awd.car).toEqual(awd);
   });
 
   it('name the unverified fields by their places in the driveline', () => {
     // The field itself may be absent (a bias ratio nobody publishes); what holds it must be there.
-    for (const d of [...ONE_AXLE.map((id) => drivelineOfDriveCar(DRIVE_CARS[id]!)), ...AWD_CARS.map(drivelineOfAwdCar)]) {
+    for (const d of [...ONE_AXLE.map((id) => drivelineOfDriveCar(DRIVE_CARS[id as CarId]!)), ...AWD_CARS.map(drivelineOfAwdCar)]) {
       for (const path of d.unverified) {
         expect(d, `${d.car}: ${path}`).toHaveProperty(path.split('.')[0]!);
         const holder = path.split('.').slice(0, -1).reduce<unknown>((o, key) => (o as Record<string, unknown> | null)?.[key], d);

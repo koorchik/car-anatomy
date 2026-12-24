@@ -42,6 +42,7 @@ import { StopClock } from './stop-clock.ts';
 import { StopRunner } from './stop-runner.ts';
 import { num, pct, surfaceName, tyreNote } from './words.ts';
 import './abs.css';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
 
 /** 'Readable': a cycle of the anti-lock in about a second. */
 export const READABLE = 0.2;
@@ -190,7 +191,7 @@ export class AbsScene implements SceneBody {
 
   // ---- The scene and its address ----
 
-  enter(query: Readonly<Record<string, string>>): void {
+  enter(query: QueryText): void {
     const { host } = this;
     this.factory = absFactory(host.car.id, host.page.balance?.tyre ?? host.car.tyre.id);
     host.el('brk-a-tyre').innerHTML = buttons(tyresOf(this.factory.tyre), (id) => TYRE_NAMES[id]);
@@ -201,7 +202,7 @@ export class AbsScene implements SceneBody {
     this.take(absFromQuery(query, this.factory), true);
   }
 
-  open(query: Readonly<Record<string, string>>): void {
+  open(query: QueryText): void {
     this.then = null;
     this.take(absFromQuery(query, this.factory), false);
   }
@@ -312,7 +313,7 @@ export class AbsScene implements SceneBody {
     this.host.record(this.address());
   }
 
-  address(): Record<string, string | null> {
+  address(): QueryTo<'brakes'> {
     return absQuery(this.setup, this.factory, this.host.query.b);
   }
 

@@ -48,6 +48,7 @@ import { WheelRoad, wheelSlip } from './wheel-road.ts';
 import type { PageLookup } from './page-scope.ts';
 import { registerLoad } from '../../engine/load-registry.ts';
 import { VehicleLoad } from '../../vehicle/vehicle-load.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 registerLoad('vehicle', VehicleLoad);
 
@@ -79,7 +80,7 @@ const CLUTCH_TEXT: Record<ClutchState, () => string> = {
  * on the table. The engine's torque map is the catalogue's, as on the dyno. A transaxle (stage K6a) holds its final
  * drive in its own description, so the axle's figure is the layshaft box's only.
  */
-export function pageCarRecords(carId: string, gearbox: GearboxRecord, desc: TableDesc, finalDrive: number): CarDriveRecords {
+export function pageCarRecords(carId: BodyCarId, gearbox: GearboxRecord, desc: TableDesc, finalDrive: number): CarDriveRecords {
   const car = carById(carId);
   const drive = driveCarById(carId);
   const engine = car && engineById(car.engine);

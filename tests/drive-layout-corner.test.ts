@@ -26,6 +26,7 @@ import { answerText, cornerRace, cornerSteps, deviceText, gripText, yawOf, type 
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import { num, pct } from '../src/ui/drivetrains/words.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
 const E30 = 'bmw-m3-e30';
@@ -40,7 +41,7 @@ const recordOf = (r: K2Request): K2Record => {
   if (!kept.has(key)) kept.set(key, k2RunOf(r).finish());
   return kept.get(key)!;
 };
-const raceIn = (id: string, compare: CornerCompare = 'drives', pedal = 1, change: (stock: DrivelineSetup) => Partial<DrivelineSetup> = () => ({})): CornerRace => {
+const raceIn = (id: BodyCarId, compare: CornerCompare = 'drives', pedal = 1, change: (stock: DrivelineSetup) => Partial<DrivelineSetup> = () => ({})): CornerRace => {
   const records = drivelineRecords(id);
   const cg = cgHeightOf(records.car).m;
   const stock = records.driveline.driven === 'both' ? fourStockOf(records, cg, centreLevelsOf(id)) : stockOf(records, cg);
@@ -50,7 +51,7 @@ const runsOf = (race: CornerRace): K2Record[] => race.lanes.map((l) => recordOf(
 
 describe('the gas in a turn', () => {
   it('runs one body wide with front drive, turns it in with rear drive, and leaves 41:59 between them', RUNS, () => {
-    for (const id of [GT4, CIVIC, STI]) {
+    for (const id of [GT4, CIVIC, STI] as const) {
       const race = raceIn(id);
       const runs = Object.fromEntries(runsOf(race).map((r, k) => [race.lanes[k]!.drive, r]));
       const change = Object.fromEntries(Object.entries(runs).map(([drive, r]) => [drive, understeerChange(r) * DEG_PER_RAD]));
@@ -142,7 +143,7 @@ describe('the lanes', () => {
   });
 
   it('are open on every page the section has open whose car has a chassis to drive and gears between its axles', () => {
-    const geared = (car: string): boolean => {
+    const geared = (car: BodyCarId): boolean => {
       const link = drivelineById(car)?.link;
       return link?.kind !== 'coupling' && link?.kind !== 'dog';
     };
@@ -153,7 +154,7 @@ describe('the lanes', () => {
 
 describe('the steps', () => {
   it('say what the runs say', RUNS, () => {
-    for (const id of [GT4, STI]) {
+    for (const id of [GT4, STI] as const) {
       const steps = cornerSteps(drivelineRecords(id));
       expect(steps.map((s) => s.id)).toEqual(id === GT4 ? ['fwd', 'rwd', 'awd', 'grip', 'device', 'light'] : ['fwd', 'rwd', 'awd', 'grip']);
       for (const step of steps) {

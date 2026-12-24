@@ -4,7 +4,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const DIFF_AXLE_PARTS: Record<string, PartInfo> = {
+export const DIFF_AXLE_PARTS = {
   'gbx-axle-gearbox': {
     name: t('Вихідний фланець коробки'),
     text: t('Кінець вторинного вала коробки Getrag 265 з трипроменевим фланцем. До нього болтами кріпиться еластична муфта кардана.'),
@@ -101,4 +101,4 @@ export const DIFF_AXLE_PARTS: Record<string, PartInfo> = {
     name: t('Рівна стрілка'),
     text: t('Крутиться рівно з кутом вхідного вала. Показує, де була б мітка виходу, якби шарнір не мав нерівномірності.'),
   },
-};
+} satisfies Record<string, PartInfo>;

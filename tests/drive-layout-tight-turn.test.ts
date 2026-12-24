@@ -20,13 +20,14 @@ import { twoAxleDrive } from '../src/drivetrain/driveline.ts';
 import { G } from '../src/shared/units.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 import { PEAK_OVER_MU, TYRE_MU } from '../src/vehicle/tyre-data.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const LUAZ = 'luaz-969m';
 const LC100 = 'toyota-land-cruiser-100';
 /** Under gas, everything steady. */
 const STEADY_S = 4.5;
 
-const carOf = (id: string) => {
+const carOf = (id: BodyCarId) => {
   const records = drivelineRecords(id);
   const drive = twoAxleDrive(records);
   const weight = drivingMassKg(records.car) * G;
@@ -34,7 +35,7 @@ const carOf = (id: string) => {
   return { records, drive, turn: tightTurnOf(id), car: turnCarOf(drive, ['front', 'rear'], [weight * frontShare, weight * (1 - frontShare)]) };
 };
 const known = new Map<string, TurnRun>();
-function runOf(id: string, surface: TurnSurface, tied: boolean): TurnRun {
+function runOf(id: BodyCarId, surface: TurnSurface, tied: boolean): TurnRun {
   const key = `${id} ${surface} ${tied}`;
   if (!known.has(key)) {
     const { records, drive, turn } = carOf(id);
@@ -49,7 +50,7 @@ function runOf(id: string, surface: TurnSurface, tied: boolean): TurnRun {
 }
 const at = (run: TurnRun, t: number): K2Moment => sampleK2(run.record, t, newK2Moment());
 const axleN = (m: K2Moment, a: 0 | 1): number => m.fx[2 * a]! + m.fx[2 * a + 1]!;
-const ratioOf = (id: string): number => axleSpeedRatio(carOf(id).records.car.body.wheelbaseM, tightTurnOf(id).radiusM);
+const ratioOf = (id: BodyCarId): number => axleSpeedRatio(carOf(id).records.car.body.wheelbaseM, tightTurnOf(id).radiusM);
 const overlayOf = (n: number): OverlayFrame => {
   const four = () => new Float64Array(4);
   return { fz: four(), fx: four(), fy: four(), dx: four(), dy: four(), kappa: four(), kappaPeak: four(), steer: four(), shaftNm: new Float64Array(n), shaftJ: new Float64Array(n), clutchW: new Float64Array(0), clutchJ: new Float64Array(0) } as unknown as OverlayFrame;
@@ -78,7 +79,7 @@ describe('the circle each car goes round', () => {
   });
 });
 
-describe.each([LUAZ, LC100])('%s round its circle', (id) => {
+describe.each([LUAZ, LC100] as const)('%s round its circle', (id) => {
   it('untied, lets its axle shafts part by the formula’s ratio, with no wind-up', () => {
     const run = runOf(id, 'dry', false);
     expect(run.steady.ratio).toBeCloseTo(ratioOf(id), 1);

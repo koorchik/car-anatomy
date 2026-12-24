@@ -13,25 +13,26 @@ import { ELECTRIC_CARS, electricCarById } from '../data/electric-cars.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { suffixed, type AxleEnd, type AxleParams, type BoosterKind, type BrakeDesign, type CarParams, type ShoeParams } from './design.ts';
 import { designFromSpec, parkParams } from './to-spec.ts';
+import { isBodyCarId, type BodyCarId } from '../data/ids.ts';
 
 /** The car of a design that names none the site has. */
-export const DEFAULT_DONOR = 'porsche-718-cayman-gt4';
+export const DEFAULT_DONOR: BodyCarId = 'porsche-718-cayman-gt4';
 
 /** Whether the heat runs know what speeds the car up between two stops (heatCarOf in src/data/brake-heat.ts): its gears, or its motors. */
-function runs(car: string): boolean {
+function runs(car: BodyCarId): boolean {
   const line = drivelineById(car);
   return hasMotors(car) || awdCarById(car) !== undefined || Boolean(driveCarById(car)?.dynamics) || (line?.driven === 'both' && 'gearbox' in line.power);
 }
 
 /** The cars that brakes can be designed for. */
-export const isDonor = (car: unknown): car is string => typeof car === 'string' && carBodyById(car) !== undefined && runs(car);
-export const donorIds = (): readonly string[] => [...CAR_LIST, ...ELECTRIC_CARS].map(({ id }) => id).filter(isDonor);
+export const isDonor = (car: unknown): car is BodyCarId => isBodyCarId(car) && runs(car);
+export const donorIds = (): readonly BodyCarId[] => [...CAR_LIST, ...ELECTRIC_CARS].map(({ id }) => id).filter(isDonor);
 
 /** Whether the donor has motors to brake with. */
-export const hasMotors = (car: string): boolean => electricCarById(car) !== undefined;
+export const hasMotors = (car: BodyCarId): boolean => electricCarById(car) !== undefined;
 
 /** The rim of each axle across, mm: its seat, by the size of the tyre. */
-export const rimMm = (car: string, end: AxleEnd): number => rimOfTyre(carBodyById(car)!.tyre, end);
+export const rimMm = (car: BodyCarId, end: AxleEnd): number => rimOfTyre(carBodyById(car)!.tyre, end);
 export const rimOfTyre = (tyre: { readonly size: string; readonly sizeRear?: string | null }, end: AxleEnd): number =>
   parseTyreSize(end === 'F' ? tyre.size : (tyre.sizeRear ?? tyre.size)).rimIn * 25.4;
 
@@ -81,7 +82,7 @@ export const TYPICAL_PULL = {
 export const typicalParkingShoes = (innerMm: number): ShoeParams => ({ ...shoesIn(Math.floor(Math.min(90, innerMm / 2 - 10))), widthMm: 25, shoes: 'duo-servo' });
 
 /** Typical brakes on a donor's rims: iron discs, a vacuum servo and an anti-lock. */
-function typicalBrakes(car: string): BrakeDesign {
+function typicalBrakes(car: BodyCarId): BrakeDesign {
   const axle = (end: AxleEnd): Partial<BrakeDesign> => {
     const rim = rimMm(car, end);
     return suffixed({ brake: 'disc', ...typicalDrum(rim, end), ...typicalDisc(rim, end) }, end);
@@ -122,7 +123,7 @@ function typicalBrakes(car: string): BrakeDesign {
 const factory = new Map<string, BrakeDesign>();
 
 /** The brakes a donor came with, by its record; typical ones for a car without. */
-export function factoryBrakes(car: string): BrakeDesign {
+export function factoryBrakes(car: BodyCarId): BrakeDesign {
   let made = factory.get(car);
   if (!made) {
     const typical = typicalBrakes(car);

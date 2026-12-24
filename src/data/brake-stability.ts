@@ -20,10 +20,11 @@ import type { TyreId } from '../vehicle/vehicle.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { brakesOf } from './brake-records.ts';
 import { brakeChassis } from './brake-stops.ts';
+import type { BodyCarId } from './ids.ts';
 
 export interface StabilityRequest {
   /** Shared car id, of a car with a brake record. */
-  car: string;
+  car: BodyCarId;
   /** The car's own tyres by default. */
   tyre?: TyreId;
   /** Dry by default. */
@@ -53,7 +54,7 @@ export function steadyCornering(chassis: Chassis): SteadyCornering {
 }
 
 /** The brakes of a car with stability control over its anti-lock; throws for a car without an anti-lock. */
-export function espFit(id: string, chassis: Chassis, spec: BrakeSpec | undefined = brakesOf(id)?.spec, late = false): UnitFit {
+export function espFit(id: BodyCarId, chassis: Chassis, spec: BrakeSpec | undefined = brakesOf(id)?.spec, late = false): UnitFit {
   if (!spec?.abs) throw new Error(`${id}: no anti-lock to build stability control on`);
   const { characteristicMs } = steadyCornering(chassis);
   return { brakes: new ColdBrakes(spec), electronics: (car) => espElectronicsOf(spec, car, characteristicMs, late ? LATE_S : S(0)) };

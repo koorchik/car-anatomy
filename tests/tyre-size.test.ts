@@ -3,7 +3,7 @@
 // next to the car's factory tyre (stage T1b of the tyres section): src/tyres/size.ts, the lap's grip on such tyres.
 
 import { describe, expect, it } from 'vitest';
-import { CARS } from '../src/data/cars.ts';
+import { carById, CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { brakeTorques } from '../src/drivetrain/car-load.ts';
@@ -173,7 +173,7 @@ describe('the kind of a tyre', () => {
     // Braking over cornering of five cars tested by one magazine each: 1.02–1.15 (docs/suspension-model.md). The street
     // tyre's friction comes from laps, which brake and turn, so it is one along and across (BRAKING_OVER_CORNERING), and a
     // car whose suspension keeps its tyres upright corners a little harder than it brakes: the model stands lower here.
-    for (const id of ['civic-type-r-fk8', 'porsche-718-cayman-gt4', 'subaru-wrx-sti-va']) {
+    for (const id of ['civic-type-r-fk8', 'porsche-718-cayman-gt4', 'subaru-wrx-sti-va'] as const) {
       const p = estimate(CHASSIS_CATALOGUE.find((e) => e.id === id)!.design);
       expect(p.brakingAcc / p.skidpadAcc, id).toBeGreaterThan(0.95);
       expect(p.brakingAcc / p.skidpadAcc, id).toBeLessThan(1.2);
@@ -188,7 +188,7 @@ describe('a car’s tyres are of its time', () => {
     for (const c of PAGE_CARS) {
       if (c.design.tyre === 'slick') continue;
       const first = Number(/\d{4}/.exec(c.link.years)![0]);
-      const record = CARS[c.link.car];
+      const record = carById(c.link.car);
       expect(c.design.tyre, `${c.link.car} ${c.link.years}`).toBe(record ? record.tyre.id : first < CLASSIC_UNTIL ? 'classic' : everyday.includes(c.link.car) ? 'touring' : 'street');
     }
   });
@@ -236,7 +236,7 @@ describe('the brakes', () => {
 
   it('a car has one share in the designer and at the gearbox pages’ pedal', () => {
     for (const { id, design } of CHASSIS_CATALOGUE) {
-      const car = CARS[id]!;
+      const car = CARS[id];
       const share = brakeFrontShare(car.body.frontShare, cgHeightM(car), car.body.wheelbaseM);
       expect(design.brakeFront, id).toBeCloseTo(share, 3);
       if (!DRIVE_CARS[id]) continue;
@@ -371,7 +371,7 @@ describe('another size or pressure next to the factory tyre', () => {
 });
 
 describe('the lap on tyres of another size', () => {
-  const car = CARS['porsche-718-cayman-gt4']!;
+  const car = CARS['porsche-718-cayman-gt4'];
   const front = parseTyreSize(car.tyre.size);
   const rear = parseTyreSize(car.tyre.sizeRear!);
   const wide = (s: TyreDims, by: number): TyreDims => ({ ...s, widthMm: s.widthMm + by });

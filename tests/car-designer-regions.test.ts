@@ -116,7 +116,7 @@ describe('the way into the unit designers and back', () => {
   ] as const;
 
   it.each(builds)('%s: every jump carries ret=car and the donor, and the page it opens leads back to the builder', (_name, p) => {
-    const jumps = [engineJump(p), gearboxJump(p), drivelineJump(p), suspensionJump(p)].filter((j): j is RouteTarget => j !== null);
+    const jumps = [engineJump(p), gearboxJump(p), drivelineJump(p), suspensionJump(p)].filter((j) => j !== null);
     expect(jumps.length).toBeGreaterThanOrEqual(3);
     for (const jump of jumps) {
       const route = parseRoute(hashOf(jump));

@@ -53,6 +53,7 @@ import '../gearboxes.css';
 import '../automatic/automatic.css';
 import './power-split.css';
 import { pageLookup, type PageLookup } from '../page-scope.ts';
+import { sectionQuery } from '../../../shell/routes.ts';
 
 registerLoad('hybrid', HybridLoad);
 
@@ -192,7 +193,7 @@ export class PowerSplitSection implements Section {
     });
     if (this.away) this.resume();
     const demo = route.query.demo === DEMO_ID;
-    const mode: Mode = route.query.m === 'drive' || demo ? 'drive' : 'table';
+    const mode: Mode = sectionQuery('gearboxes', route.query).m === 'drive' || demo ? 'drive' : 'table';
     if (mode !== this.mode) this.setMode(mode);
     // The shell's card opens the demonstration the address names (demo-card.ts) and closes it when it names none.
     if (!demo) this.closeDemo();
@@ -519,7 +520,7 @@ export class PowerSplitSection implements Section {
   }
 
   private startDemo(): void {
-    if (this.ctx.router.current.query.m !== 'drive') this.ctx.router.replace({ query: { ...this.ctx.router.current.query, m: 'drive' } });
+    if (sectionQuery('gearboxes', this.ctx.router.current.query).m !== 'drive') this.ctx.router.amend('gearboxes', { m: 'drive' });
     if (this.mode !== 'drive') this.setMode('drive');
     this.demo = { steps: this.demoSteps(), at: 0, done: false };
     // The nomogram is half of the demonstration: open it where there is room.

@@ -14,9 +14,10 @@ import type { GearboxLayout, GearboxRecord } from '../../drivetrain/catalogue.ts
 import type { CatalogueCardData, CatalogueTableData } from '../../shell/catalogue.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import { DIFFERENTIAL_PAGE_CAR, LAYOUT_PAGE_OF_CAR, LAYOUT_PAGE_OF_VARIANT, layoutPathOf } from '../../vehicle/car-systems.ts';
-import { GEARBOX_PAGES_SHOWN } from './load.ts';
+import { GEARBOX_PAGES_SHOWN, type ShownGearboxPageId } from './load.ts';
+import { keysOf } from '../../shared/keys.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -136,16 +137,16 @@ function pageCard(id: string, title: string, rows: readonly GearboxRow[]): Catal
 /** Where the four-wheel drives went: they were a page of this section until the drivetrains had one of their own. */
 const drivetrainsCard = (): CatalogueCardData => ({
   id: 'drivetrains',
-  href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: [LAYOUT_PAGE_OF_CAR['subaru-wrx-sti-va']!], query: {} }),
+  href: addressOf({ section: 'drivetrains', page: 'catalogue', path: [LAYOUT_PAGE_OF_CAR['subaru-wrx-sti-va']!], query: {} }),
   title: t('Повний привід → розділ «Приводи»'),
   sub: t('Міжосьові диференціали, муфти й роздавальна коробка'),
   group: afterTheBox(),
   // A car with motors never was on the page that moved.
-  links: Object.keys({ ...LAYOUT_PAGE_OF_CAR, ...LAYOUT_PAGE_OF_VARIANT }).filter((car) => carById(car)?.drive === 'awd').map((car) => ({ href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: layoutPathOf(car)!, query: {} }), title: carById(car)!.name })),
+  links: keysOf({ ...LAYOUT_PAGE_OF_CAR, ...LAYOUT_PAGE_OF_VARIANT }).filter((car) => carById(car)?.drive === 'awd').map((car) => ({ href: addressOf({ section: 'drivetrains', page: 'catalogue', path: layoutPathOf(car)!, query: {} }), title: carById(car)!.name })),
 });
 
 /** The table: a card for every page shown, each with every gearbox of it. `titleOf` names a page as its item does. */
-export function allGearboxesTable(titleOf: (page: string) => string): CatalogueTableData {
+export function allGearboxesTable(titleOf: (page: ShownGearboxPageId) => string): CatalogueTableData {
   const rows = gearboxRows();
   return {
     intro: t('Кожна коробка передач сайту з її типом, передачами й авто. Діапазон чисел — число першої передачі, поділене на число найвищої: що він ширший, то легше рушати й тихіше їхати на трасі.'),

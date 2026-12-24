@@ -84,7 +84,7 @@ function context(): SectionContext {
     stage: { fitScale: 1, orbit: false, shadows: true, setOrbit: () => undefined, setShadows: () => undefined },
     tools: { explode: () => undefined, add: () => undefined },
     title: { set: (state: { sub: string; modes?: { key: string; current: boolean }[] }) => Object.assign(shell, { sub: state.sub, mode: state.modes?.find((m) => m.current)?.key }) },
-    router: { current: parseRoute('#/drivetrains/fwd'), href: () => '', swap: () => undefined, replace: () => undefined, push: () => undefined },
+    router: { current: parseRoute('#/drivetrains/fwd'), href: () => '', swap: () => undefined, replace: () => undefined, amend: () => undefined, push: () => undefined },
   } as unknown as SectionContext;
 }
 

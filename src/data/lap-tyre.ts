@@ -2,9 +2,10 @@
 // that type, and the street ones for the rest (an old car, or the generic car of a visitor's engine).
 
 import { TRACK_TYRE_IDS, type TyreId } from '../vehicle/vehicle.ts';
-import { CARS } from './cars.ts';
+import { carById } from './cars.ts';
+import type { BodyCarId } from './ids.ts';
 
-export function lapTyreOf(carId: string | undefined): TyreId {
-  const own = carId ? CARS[carId]?.tyre.id : undefined;
+export function lapTyreOf(carId: BodyCarId | undefined): TyreId {
+  const own = carId ? carById(carId)?.tyre.id : undefined;
   return own && TRACK_TYRE_IDS.includes(own) ? own : 'street';
 }

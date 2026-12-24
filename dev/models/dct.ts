@@ -10,6 +10,7 @@ import { DCT_PARTS } from '../../src/scene/gearbox/dct-parts.ts';
 import { DctModel, type DctFrame } from '../../src/scene/gearbox/dct-model.ts';
 import { GEARBOX_PARTS } from '../../src/scene/gearbox/parts.ts';
 import { defineModel } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const records = [DCT.base, ...DCT.variants];
 
@@ -53,7 +54,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => GEARBOX_PARTS[key] ?? DCT_PARTS[key],
+      part: (key) => partIn(GEARBOX_PARTS, key) ?? partIn(DCT_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

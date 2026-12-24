@@ -22,6 +22,7 @@ import { AWD_PARTS } from '../src/scene/gearbox/awd-parts.ts';
 import {
   applyAwdScene, awdDemo, awdDemoFacts, demoGrade, EDL, GR_YARIS, HILL_PHASE_S, ICE_READ_S, LAND_CRUISER, LEVEL_PHASE_S, LUAZ, luazFacts, STI, stepsOf, type AwdDemoControls, type AwdDemoStep,
 } from '../src/ui/drivetrains/layout/awd-steps.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -29,7 +30,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 
 const TAU = Math.PI * 2;
 const unwrap = (a: number) => a - TAU * Math.round(a / TAU);
-const rigOf = (id: string) => new AwdRig({ build: (o) => buildTwoAxleDrive(id, o) });
+const rigOf = (id: BodyCarId) => new AwdRig({ build: (o) => buildTwoAxleDrive(id, o) });
 const facts = awdDemoFacts(buildAwdDrive(STI), buildAwdDrive(LAND_CRUISER));
 const numbers = (line: string) => (line.match(/-?\d[\d\s]*(?:,\d+)?/g) ?? []).length;
 
@@ -224,14 +225,14 @@ describe('demonstration 14 after the move', () => {
     const forces = rangeForces(buildAwdDrive(LAND_CRUISER));
     near(forces.high, 16782.939562178803);
     near(forces.low!, 41755.95363070086);
-    const limits = (id: string) => (['open', 'locked', 'torsen'] as const).map((mode) => iceLimitGrade(buildAwdDrive(id), mode)!);
+    const limits = (id: BodyCarId) => (['open', 'locked', 'torsen'] as const).map((mode) => iceLimitGrade(buildAwdDrive(id), mode)!);
     [0.059453034258793634, 0.7010510956053537, 0.24993997647548608].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
     [0.09451840427044722, 0.5801003032153275, 0.18785979744018003].forEach((v, i) => near(limits(LAND_CRUISER)[i]!, v));
   });
 
   it('gives the Torsen of the comparison one bias in the step and on its part card', () => {
     const share = `${Math.round((100 * TORSEN_TBR) / (1 + TORSEN_TBR))} %`;
-    for (const text of [awdDemo(facts)[2]!.text, AWD_PARTS['gbx-awd-torsen']!.text]) {
+    for (const text of [awdDemo(facts)[2]!.text, AWD_PARTS['gbx-awd-torsen'].text]) {
       expect(text).toContain(`TBR ${TORSEN_TBR}`);
       expect(text).toContain(share);
     }
@@ -256,7 +257,7 @@ describe('demonstration 14 after the move', () => {
 });
 
 describe('the steps of the pages', () => {
-  const build = (id: string) => buildAwdDrive(id);
+  const build = (id: BodyCarId) => buildAwdDrive(id);
   const n = (text: string): number => Number(text.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'));
 
   it('are the demonstration’s on the STI and in low range, and the section’s own after them', () => {

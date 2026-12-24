@@ -17,6 +17,7 @@ import { tyreProfile } from './geometry.ts';
 import { paintPatch } from './patch-paint.ts';
 import { TYRE_PARTS } from './tyre-parts.ts';
 import { wheelGeometry } from './wheel-geometry.ts';
+import type { PartKey } from '../part-keys.ts';
 
 export type Carcass = 'radial' | 'bias';
 
@@ -205,7 +206,7 @@ function cords(path: Pt[], nrm: Pt[], offset: number, i0: number, i1: number, an
 }
 
 interface Layer {
-  key: string;
+  key: PartKey;
   /** The layer cut open, or its cords: shown in the X-ray (and the mechanism view for cords, wires and beads). */
   cut: THREE.Object3D;
   /** Where it goes when the tyre is taken apart, along the spin axis, scene units. */
@@ -371,7 +372,7 @@ export class TyreModel implements SceneModel<TyreFrame> {
     const nrm = normals(path);
     const phiStart = CUT / 2;
     const phiLength = Math.PI * 2 - CUT;
-    const layer = (key: string, section: Pt[], material: THREE.Material, explode: number): void => {
+    const layer = (key: PartKey, section: Pt[], material: THREE.Material, explode: number): void => {
       const mesh = tag(new THREE.Mesh(turned(section, phiStart, phiLength), material), key);
       add(mesh);
       this.layers.push({ key, cut: mesh, explode });

@@ -81,6 +81,7 @@ import { EXHAUST, ExhaustModel, exhaustRoute, mufflerTopZ } from './exhaust.ts';
 import { FuelSystemModel, fuelInlet, fuelLineRoute } from './fuel-line.ts';
 import { HighlightOverlay, isTinted } from './highlight-overlay.ts';
 import { SYSTEM_CARDS, type CarSystem } from './parts.ts';
+import type { CarId } from '../../data/ids.ts';
 
 export type { CarSystem } from './parts.ts';
 
@@ -253,7 +254,7 @@ export function missingForAssembly(car: CarRecord): string | null {
 }
 
 /** Resolves a car's data from the catalogues. `engine` replaces its own, for the builder's swaps and the bay check. */
-export function carInputs(carId: string, engine?: Engine): CarInputs {
+export function carInputs(carId: CarId, engine?: Engine): CarInputs {
   const car = carById(carId);
   if (!car) throw new Error(`No car ${carId}`);
   const missing = missingForAssembly(car);
@@ -296,7 +297,7 @@ function chassisModelOf(inputs: CarInputs): ChassisModel {
  * Builds a car as `new CarAssembly(carInputs(id))` does, a model at a time, so that a page may draw a frame of what it
  * shows meanwhile between any two. A caller that stops halfway calls return(), which frees what was built.
  */
-export function* assemblySteps(carId: string): Generator<void, CarAssembly, void> {
+export function* assemblySteps(carId: CarId): Generator<void, CarAssembly, void> {
   const inputs = carInputs(carId);
   const models: Partial<CarModels> = {};
   let done = false;

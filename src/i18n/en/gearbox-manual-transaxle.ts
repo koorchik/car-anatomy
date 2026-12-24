@@ -1,8 +1,9 @@
 import type { GearboxArticle } from '../../drivetrain/catalogue.ts';
 import type { GearboxTextEn } from './apply-gearbox.ts';
+import type { GearboxId } from '../../data/ids.ts';
 
 /** English for the manual-transaxle gearbox page, by record id. */
-export const GEARBOX_MANUAL_TRANSAXLE_EN: Record<string, GearboxTextEn> = {
+export const GEARBOX_MANUAL_TRANSAXLE_EN: Readonly<Partial<Record<GearboxId, GearboxTextEn>>> = {
   'manual-transaxle': {
     verifyNote:
       'The gear ratios 3.625 / 2.115 / 1.529 / 1.125 / 0.911 / 0.734, the 3.757 reverse and the 4.111 final drive come from the Honda Europe specifications of the 2017 Civic Type R. ' +

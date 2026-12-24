@@ -13,6 +13,7 @@ import { BODY_PARTS } from '../../src/scene/car/body-parts.ts';
 import { RegenModel, type RegenFrame } from '../../src/scene/brakes/regen-model.ts';
 import { tyreRadiiM } from '../../src/vehicle/car.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const CAR = 'tesla-model-3-lr-awd';
 
@@ -55,7 +56,7 @@ export default defineModel({
       set: (_key, v) => show(v),
       setView: (view) => model.setView(view),
       setExplode: (amount) => model.setExplode(amount),
-      part: (key) => model.parts[key] ?? BODY_PARTS[key],
+      part: (key) => model.parts[key] ?? partIn(BODY_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

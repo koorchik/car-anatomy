@@ -8,6 +8,7 @@ import { catalogueChassis, catalogueEntry } from '../src/suspension-designer/cat
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { chassisCore } from '../src/suspension/chassis-core.ts';
 import type { VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 export const STI = 'subaru-wrx-sti-va';
 export const YARIS = 'toyota-gr-yaris';
@@ -16,7 +17,7 @@ export const LC100 = 'toyota-land-cruiser-100';
 export const DCCD_NM = 500;
 
 /** The car's drive built through its Driveline. */
-export function awdDrive(carId: string, o: AwdDriveOptions = {}): TwoAxleDrive {
+export function awdDrive(carId: BodyCarId, o: AwdDriveOptions = {}): TwoAxleDrive {
   const { car, awd, gearbox, map } = buildAwdDrive(carId);
   return twoAxleDrive({ car, driveline: drivelineOfAwdCar(awd), gearbox, map }, o);
 }

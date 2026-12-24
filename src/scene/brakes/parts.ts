@@ -3,7 +3,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartDictionary } from '../parts-registry.ts';
 
-export const BRAKE_PARTS: PartDictionary = {
+export const BRAKE_PARTS = {
   'brk.tyre': {
     name: t('Шина'),
     text: t('Саме вона зупиняє авто: гальмо лише гальмує колесо, а дорога гальмує шину. Більше, ніж μ, помножене на навантаження, шина не дасть, хоч би які були гальма. Коло під нею показує цю межу зараз.'),
@@ -20,21 +20,21 @@ export const BRAKE_PARTS: PartDictionary = {
     name: t('Вантаж над задньою віссю'),
     text: t('Додає ваги на задні колеса, і вони тримають сильніше. Тому завантаженому авто потрібна інша частка гальмівної сили ззаду, ніж порожньому.'),
   },
-};
+} satisfies PartDictionary;
 
 /**
  * The balance scene's own words for parts that another scene or section calls by the same key: a drum in one piece, and the
  * bonnet of a car without an engine.
  */
-const DRUM_WHOLE: PartDictionary = {
+const DRUM_WHOLE = {
   'brk.drum': {
     name: t('Гальмівний барабан'),
     text: t('Крутиться разом із колесом, а всередині стоять дві колодки. Педаль розводить їх, і вони труться об барабан ізсередини. На сцені він світиться від потужності, яку приймає. Як саме він притискає колодку, розказано на вкладці «Про гальма».'),
   },
-};
-const NO_ENGINE: PartDictionary = {
+} satisfies PartDictionary;
+const NO_ENGINE = {
   'car.bonnet': { name: t('Капот'), text: t('Двигуна під ним немає: мотор стоїть низько біля своєї осі, тож спереду лишається місце для багажника.') },
   'car.bulkhead': { name: t('Передня перегородка'), text: t('Відділяє передній багажник від салону.') },
-};
+} satisfies PartDictionary;
 
 export const balanceParts = (engine: boolean): PartDictionary => ({ ...BRAKE_PARTS, ...DRUM_WHOLE, ...(engine ? {} : NO_ENGINE) });

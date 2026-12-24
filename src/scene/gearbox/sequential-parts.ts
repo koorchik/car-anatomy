@@ -4,7 +4,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const SEQUENTIAL_PARTS: Record<string, PartInfo> = {
+export const SEQUENTIAL_PARTS = {
   'gbx-seq-mainshaft': {
     name: t('Первинний вал'),
     text: t('Вал за зчепленням. Шестерні на ньому нерухомі й завжди зачеплені з шестернями вторинного вала.'),
@@ -66,4 +66,4 @@ export const SEQUENTIAL_PARTS: Record<string, PartInfo> = {
     name: t('Картер коробки'),
     text: t('В авто кулачкова коробка стоїть за зчепленням у власному картері й має свою оливу, а не ділить оливу з двигуном, як у мотоцикла.'),
   },
-};
+} satisfies Record<string, PartInfo>;

@@ -13,6 +13,9 @@ import type { TyreId } from '../../vehicle/vehicle.ts';
 import { brakesOn, pageBase } from './page-brakes.ts';
 import { readChanges, writeChanges } from './changes.ts';
 import { tyresOf } from './tyre-list.ts';
+import type { BodyCarId } from '../../data/ids.ts';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export const ABS_WHEELS = ['front', 'rear'] as const;
 export type AbsWheel = (typeof ABS_WHEELS)[number];
@@ -33,11 +36,11 @@ export const KMH_STEP = 10;
 const KMH_MAX: Readonly<Record<SurfaceId, number>> = { dry: 200, wet: 160, snow: 100, ice: 60, gravel: 120 };
 export const kmhMax = (surface: SurfaceId): number => KMH_MAX[surface];
 
-export const absFactory = (car: string, tyre: TyreId): AbsSetup => ({ brakes: pageBase(car), absWheel: 'front', absKmh: 100, tyre, surface: 'dry' });
+export const absFactory = (car: BodyCarId, tyre: TyreId): AbsSetup => ({ brakes: pageBase(car), absWheel: 'front', absKmh: 100, tyre, surface: 'dry' });
 
 /** A setup from anywhere, a link included, with only what the scene can show. */
 export function clampAbs(asked: Readonly<Record<string, unknown>>, factory: AbsSetup): AbsSetup {
-  const one = <T>(list: readonly T[], value: unknown, or: T): T => (list.includes(value as T) ? (value as T) : or);
+  const one = <T extends string | number>(list: readonly T[], value: unknown, or: T): T => (oneOf(list, value) ?? or);
   const surface = one(SURFACE_IDS, asked.surface, factory.surface);
   const kmh = typeof asked.absKmh === 'number' && Number.isFinite(asked.absKmh) ? asked.absKmh : factory.absKmh;
   return {
@@ -49,11 +52,11 @@ export function clampAbs(asked: Readonly<Record<string, unknown>>, factory: AbsS
   };
 }
 
-export const absFromQuery = (query: Readonly<Record<string, string>>, factory: AbsSetup): AbsSetup =>
+export const absFromQuery = (query: QueryText, factory: AbsSetup): AbsSetup =>
   clampAbs({ ...readChanges(query.b), tyre: query.t, surface: query.g }, factory);
 
 /** The keys of the address: null for what is as the scene opens. `b` is the address's now. */
-export function absQuery(setup: AbsSetup, factory: AbsSetup, b?: string): Record<'b' | 't' | 'g', string | null> {
+export function absQuery(setup: AbsSetup, factory: AbsSetup, b?: string): Pick<QueryTo<'brakes'>, 'b' | 't' | 'g'> {
   return {
     b: writeChanges(b, setup, factory, ['absWheel', 'absKmh']),
     t: setup.tyre === factory.tyre ? null : setup.tyre,

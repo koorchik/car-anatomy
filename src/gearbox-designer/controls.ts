@@ -10,6 +10,7 @@ import type { NumericKey } from './constraints.ts';
 import type { GearboxDesign } from './design.ts';
 import { engineSource } from './engine-source.ts';
 import { ownLine } from './line-car.ts';
+import { keysOf } from '../shared/keys.ts';
 
 export type ControlGroup = 'type' | 'ratios' | 'teeth' | 'synchro' | 'clutch' | 'diff' | 'car';
 
@@ -83,9 +84,9 @@ const CHOICES = {
 const fixed = (list: Array<[string, string]>) => (): Array<[string, string]> => list;
 
 /** The cars a design may ride on (the design's own too: the car builder brings a four-wheel-drive one) and their engines, as the data names them. */
-const carOptions = (d: GearboxDesign): Array<[string, string]> => [...new Set([...Object.keys(DRIVE_CARS), d.car])].flatMap((id) => (CARS[id] ? [[id, CARS[id]!.name] as [string, string]] : []));
+const carOptions = (d: GearboxDesign): Array<[string, string]> => [...new Set([...keysOf(DRIVE_CARS), d.car])].map((id) => [id, CARS[id].name]);
 const engineOptions = (d: GearboxDesign): Array<[string, string]> => {
-  const ids = [...new Set([d.engine, ...Object.keys(DRIVE_CARS).flatMap((id) => (CARS[id] ? [CARS[id]!.engine] : []))])];
+  const ids = [...new Set([d.engine, ...keysOf(DRIVE_CARS).map((id) => CARS[id].engine)])];
   // The engine's own name (BMW M3 E30 (S14)), not its layout's page title, which two fours share; an engine built in
   // the engine designer by its design's name.
   return ids.flatMap((id) => {

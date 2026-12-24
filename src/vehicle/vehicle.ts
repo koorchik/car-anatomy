@@ -6,6 +6,7 @@
 import { AIR_DENSITY } from './constants.ts';
 import { roadLoadN, type RoadLoadCoeffs } from './road-load.ts';
 import { TYRE_MU } from './tyre-data.ts';
+import type { BodyCarId } from '../data/ids.ts';
 
 export { AIR_DENSITY };
 
@@ -71,7 +72,7 @@ export interface EngineMount {
 export interface VehicleSpec {
   name: string;
   /** Id of the car's record in CARS; absent for a generic car. The canonical lap drives its real gearbox, if it has one. */
-  carId?: string;
+  carId?: BodyCarId;
   /** With the driver: roadLoad.massKg is the same number. */
   massKg: number;
   /** Rolling resistance and drag: the one road load of the site (road-load.ts), derived from the car's record. */

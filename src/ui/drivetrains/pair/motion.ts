@@ -52,6 +52,8 @@ import { pairWalk } from './words.ts';
 import '../lanes.css';
 import './pair.css';
 import './motion.css';
+import { isCarId, type CarId } from '../../../data/ids.ts';
+import { oneOf } from '../../../shared/parse.ts';
 
 /** From behind and above: both cars look the way they go, and the one that gets ahead goes up the picture. */
 const HOME: readonly [number, number, number] = [0.16, 0.62, 1];
@@ -104,7 +106,8 @@ export class PairMotionPage {
   private places!: PairPlaces;
   private present = false;
   private scene: MotionScene = 'launch';
-  private ids: PairIds = ['', ''];
+  /** The pair shown; null before the first. */
+  private shownIds: PairIds | null = null;
   private setup: MotionSetup = MOTION_START;
   private cars: Record<PairSide, MotionCar> | null = null;
   private model: PairMotionModel | null = null;
@@ -165,8 +168,8 @@ export class PairMotionPage {
     }
     PAIR_SIDES.forEach((side, i) =>
       this.el<HTMLSelectElement>(`dly-car-${side}`).addEventListener('change', (event) => {
-        const ids: [string, string] = [...this.ids];
-        ids[i] = (event.target as HTMLSelectElement).value;
+        const ids: [CarId, CarId] = [...this.ids];
+        ids[i] = oneOf(PAIR_CARS.filter(isCarId), (event.target as HTMLSelectElement).value) ?? ids[i]!;
         ctx.router.push(parseRoute(pairHref(...ids, this.scene)));
       }),
     );
@@ -190,7 +193,7 @@ export class PairMotionPage {
     }
     const arriving = !this.present;
     if (arriving) this.takePlaces();
-    if (arriving || scene !== this.scene || pair[0] !== this.ids[0] || pair[1] !== this.ids[1]) this.open(scene, pair, arriving);
+    if (arriving || scene !== this.scene || pair[0] !== this.shownIds?.[0] || pair[1] !== this.shownIds[1]) this.open(scene, pair, arriving);
     this.showTitle();
     if (!arriving) return;
     this.ctx.time.refresh();
@@ -273,7 +276,7 @@ export class PairMotionPage {
     this.step = null;
     this.kept = null;
     this.scene = scene;
-    this.ids = ids;
+    this.shownIds = ids;
     if (!tyreSwap(ids)) this.setup = { ...this.setup, alike: false };
     for (const el of slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== scene;
     if (another || arriving) {
@@ -787,6 +790,10 @@ export class PairMotionPage {
   }
 
   // ---- The page's elements and the shell's places ----
+
+  private get ids(): PairIds {
+    return this.shownIds!;
+  }
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     let el = this.found.get(id);

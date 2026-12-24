@@ -13,6 +13,7 @@ import { tag } from '../model-types.ts';
 import { merge } from '../geometry.ts';
 import type { SteeringGear, SteeringGearKind } from '../../suspension/steering.ts';
 import { boss, rodBetween, slab } from './geometry.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** A box on an independent axle: its kind and the length of its pitman and idler arms, m. */
 export interface RelayGear {
@@ -73,7 +74,7 @@ export class RelayLinkage {
 
   /** `joint`: the left tie rod's inner joint at design; `frame`: the subframe's point the left mount stands on. Both
    *  scene units. */
-  constructor(gear: RelayGear, joint: THREE.Vector3, frame: THREE.Vector3, looks: RelayLooks, key: (k: string) => string) {
+  constructor(gear: RelayGear, joint: THREE.Vector3, frame: THREE.Vector3, looks: RelayLooks, key: (k: PartKey) => PartKey) {
     const side = Math.sign(joint.z) || 1;
     const end = joint.clone().add(new THREE.Vector3(SIZE.endOutM * 10, -SIZE.endDownM * 10, side * SIZE.endAwayM * 10));
     const r = gear.armM * 10;
@@ -95,7 +96,7 @@ export class RelayLinkage {
       slab(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -r), UP, SIZE.armW * 10, SIZE.armT * 10),
       boss(new THREE.Vector3(0, 0, -r), UP, SIZE.eyeR * 9, 0.22, 16),
     ]);
-    const armAt = (at: THREE.Vector3, part: string): THREE.Mesh => {
+    const armAt = (at: THREE.Vector3, part: PartKey): THREE.Mesh => {
       const mesh = tag(new THREE.Mesh(arm, looks.arm), key(part));
       mesh.position.copy(at);
       return mesh;

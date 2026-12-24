@@ -57,6 +57,8 @@ import { ManoeuvreChart } from './manoeuvre-chart.ts';
 import type { PageChoice } from './pages.ts';
 import { barSeat, frontRelay } from './roll-scene.ts';
 import { inertiaNote } from './roll-text.ts';
+import type { SuspensionCarId } from '../../data/suspension-links.ts';
+import { isCarId } from '../../data/ids.ts';
 
 /** Wall time a frame may spend running ahead, ms. */
 const RUN_BUDGET_MS = 6;
@@ -219,7 +221,7 @@ interface Built {
   key: string;
   design: ChassisDesign;
   chassis: Chassis;
-  carId: string | null;
+  carId: SuspensionCarId | null;
   rearSteer: number;
   runs: Map<string, SceneRun>;
   /** The moose test's ghost runs, by the run's key (its driver) and entry speed. */
@@ -413,7 +415,7 @@ export class HandlingScene {
   }
 
   /** The design a choice and its edits give, and the car's id. */
-  private designOf(edits: Edits): { design: ChassisDesign; carId: string | null } {
+  private designOf(edits: Edits): { design: ChassisDesign; carId: SuspensionCarId | null } {
     const shown = this.shownCar();
     const carId = shown.car ? shown.car.link.car : null;
     let design = withBars(shown.design, edits.bars[0], edits.bars[1]);
@@ -442,7 +444,7 @@ export class HandlingScene {
   }
 
   /** Builds (or finds) the car of a design. */
-  private build(design: ChassisDesign, carId: string | null, rearSteer: number): Built {
+  private build(design: ChassisDesign, carId: SuspensionCarId | null, rearSteer: number): Built {
     const key = JSON.stringify([carId, design, rearSteer]);
     const hit = this.cache.get(key);
     if (hit) {
@@ -603,7 +605,7 @@ export class HandlingScene {
   }
 
   /** The chassis model of a design, and the rack that gives the driver's road-wheel angle, on centre. */
-  private rollOptions(design: ChassisDesign, carId: string | null, chassis: Chassis): {
+  private rollOptions(design: ChassisDesign, carId: SuspensionCarId | null, chassis: Chassis): {
     roll: Omit<RollModelOptions, 'view' | 'road'>;
     steering: { sign: number; ratePerM: number } | null;
   } {
@@ -614,8 +616,9 @@ export class HandlingScene {
     const front = corner('F');
     const rear = corner('R');
     let shell: CarChassis | null = null;
-    if (carId && Object.hasOwn(CHASSIS_CARS, carId) && Object.hasOwn(CARS, carId)) {
-      shell = carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
+    const maker = isCarId(carId) ? CHASSIS_CARS[carId] : undefined;
+    if (isCarId(carId) && maker) {
+      shell = carChassis(CARS[carId], maker, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
     }
     let steering: { sign: number; ratePerM: number } | null = null;
     try {

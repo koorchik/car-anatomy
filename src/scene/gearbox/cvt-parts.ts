@@ -4,7 +4,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const CVT_PARTS: Record<string, PartInfo> = {
+export const CVT_PARTS = {
   'gbx-cvt-primary': {
     name: t('Первинний шків'),
     text: t('Шків на вході варіатора: його крутить двигун через гідротрансформатор і муфту переднього ходу. Коли його щоки сходяться, ланцюг піднімається на більший радіус і число зменшується.'),
@@ -37,4 +37,4 @@ export const CVT_PARTS: Record<string, PartInfo> = {
     name: t('Картер варіатора'),
     text: t('Литий алюміній. Всередині олива: вона змащує ланцюг і тисне на поршні щік, тож насос варіатора працює під великим тиском і забирає помітну частку потужності.'),
   },
-};
+} satisfies Record<string, PartInfo>;

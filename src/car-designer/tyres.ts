@@ -22,6 +22,7 @@ import { outerDiameterM, parseTyreSize } from '../vehicle/tyre-size.ts';
 import { TYRE_IDS, type TyreId } from '../vehicle/vehicle.ts';
 import type { BuildTyre, CarBuild } from './build.ts';
 import type { ResolveNote } from './resolve.ts';
+import { oneOf } from '../shared/parse.ts';
 
 /** @source vehicle/build-tyre-pressure */
 const PRESSURE_CHANGE = 0.6;
@@ -147,12 +148,12 @@ export function resolveTyre(raw: unknown, car: CarRecord, bound: DiameterBound |
   if (!isObject(raw)) return null;
   const id = own(raw, 'id');
   const size = own(raw, 'size');
-  const known = TYRE_IDS.includes(id as TyreId);
+  const known = oneOf(TYRE_IDS, id);
   const fits = typeof size === 'string' && validSize(size);
   // What cannot be read of a tyre is the donor's; what can, stays.
   if (!known || !fits) notes.push({ id: 'tyre' });
   const made = drivenTyreSize(car);
-  const type = known ? (id as TyreId) : car.tyre.id;
+  const type = known ?? car.tyre.id;
   let main = fits && !sameSize(size, made) ? size.trim() : made;
   const asked = own(raw, 'other');
   const usual = otherOf(car, main);

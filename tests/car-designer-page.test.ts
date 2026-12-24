@@ -12,6 +12,7 @@ import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { evaluateBuild, oilAndWear, oilAndWearSteps } from '../src/car-designer/evaluate.ts';
 import { factoryPresets, oddPresets } from '../src/car-designer/presets.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -67,7 +68,7 @@ describe('a designed drive in 3D (stage V9c)', () => {
   };
 
   const own = new Map<string, number>();
-  const ownCalls = (id: string): number => own.get(id) ?? own.set(id, drawCalls(new CarAssembly(carInputs(id)).group)).get(id)!;
+  const ownCalls = (id: CarId): number => own.get(id) ?? own.set(id, drawCalls(new CarAssembly(carInputs(id)).group)).get(id)!;
 
   it('has a transverse car driven from behind among them', () => expect(DESIGNED.map(([name]) => name)).toContain('civic-type-r-fk8: simply rear'));
 
@@ -108,7 +109,7 @@ describe('a designed drive in 3D (stage V9c)', () => {
   });
 
   it('says in its cards which axles the build drives', () => {
-    const cards = (id: string, patch: Partial<DrivelineDesign>) => {
+    const cards = (id: CarId, patch: Partial<DrivelineDesign>) => {
       const p = evaluateBuild(resolveBuild({ donor: id, driveline: { design: resolveDriveline({ ...factoryDesign(id), ...patch }) } }));
       const { inputs, driveline } = driveAssembly(p);
       const model = new CarAssembly(inputs());
