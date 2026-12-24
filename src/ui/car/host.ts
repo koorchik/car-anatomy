@@ -15,13 +15,13 @@ import { isDriveRoute } from './overview-cars.ts';
 
 /** The builder's page, fetched with its dictionaries the first time it is opened. */
 export const loadBuilderPage = (): Promise<typeof import('../car-designer/page.ts')> =>
-  withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension', 'car-designer', 'designer', 'presets', 'systems', 'lubrication', 'gearboxes', 'gearbox-designer', 'suspension-designer', 'drivetrains', 'brakes', 'brakes-designer', 'tyres', 'engine-records', 'gearbox-records'], () =>
+  withDictionaries(['car', 'car-common', 'engine-common', 'suspension-common', 'car-designer', 'designer', 'presets', 'lubrication-common', 'gearboxes', 'gearbox-designer', 'suspension-designer', 'drivetrains', 'brakes', 'brakes-designer', 'tyres', 'engine-records', 'gearbox-records', 'driving'], () =>
     import('../car-designer/page.ts'),
   );
 
-const loadOverviewPage = (): Promise<typeof import('./section.ts')> => withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension', 'engine-records', 'gearbox-records'], () => import('./section.ts'));
+const loadOverviewPage = (): Promise<typeof import('./section.ts')> => withDictionaries(['car', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records', 'driving'], () => import('./section.ts'));
 
-const loadHowPage = (): Promise<typeof import('../how/page.ts')> => withDictionaries(['how'], () => import('../how/page.ts'));
+const loadHowPage = (): Promise<typeof import('../how/page.ts')> => withDictionaries(['how', 'driving'], () => import('../how/page.ts'));
 
 /** The pages' code, as much of it as has come: load.ts brings the first page's, the host fetches the others'. */
 export interface CarPageModules {

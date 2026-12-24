@@ -120,7 +120,7 @@ export class HeatRunner {
   private async here(job: Job): Promise<void> {
     const request = this.requests.get(job.key)!;
     try {
-      const { heatRunOf } = await withDictionaries(['engines', 'presets', 'systems', 'engine-records', 'gearbox-records'], () => import('../../data/brake-heat.ts'));
+      const { heatRunOf } = await withDictionaries(['engine-common', 'engine-records', 'gearbox-records'], () => import('../../data/brake-heat.ts'));
       if (this.jobs.get(job.key) !== job) return;
       const run: HeatRun = heatRunOf(request);
       while (!run.advance(HERE_MS)) {

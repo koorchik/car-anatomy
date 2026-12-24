@@ -14,7 +14,7 @@ import type { ChargeState, Cylinder, Operating } from '../../combustion/cylinder
 import { knockOf } from '../../combustion/knock.ts';
 import { knockSearch, mbtSearch } from '../../combustion/mbt.ts';
 import { evaluate, valveClearance } from '../../designer/physics.ts';
-import { designFromSpec } from '../../designer/presets.ts';
+import { designFromSpec } from '../../designer/from-spec.ts';
 import { isTurbo, type Design } from '../../designer/design.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';

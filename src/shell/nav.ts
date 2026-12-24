@@ -238,6 +238,11 @@ export class ShellNav {
     );
   }
 
+  /** A section's catalogue the loader has already brought, so that its first page is drawn once and whole. */
+  bring(section: SectionId, catalogue: SectionCatalogue): void {
+    this.catalogues.set(section, catalogue);
+  }
+
   /** Whether the page shown keeps the visitor who takes the way back over its name, to ask first (TitleState.wayBack). */
   holdsBack(): boolean {
     return (this.entry && this.states.get(this.entry.id)?.wayBack?.()) ?? false;

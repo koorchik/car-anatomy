@@ -1,45 +1,7 @@
 // English for the engine systems layers and their designer controls: Ukrainian source text to English.
 export const SYSTEMS_EN: Record<string, string> = {
   // Designer controls
-  'Яке саме обладнання подає паливо: карбюратор, форсунки в каналах чи в циліндрах, насос-форсунки дизеля. Видно в шарі палива в рентгені. Модель потужності знає лише, чи упорскування безпосереднє.':
-    'Which hardware delivers the fuel: a carburetor, injectors in the ports or in the cylinders, diesel unit injectors. Shown in the fuel layer of the X-ray. The power model only knows whether injection is direct.',
-  'Запалювання': 'Ignition',
-  'Котушка на свічці': 'Coil-on-plug',
-  'Холоста іскра': 'Wasted spark',
-  'Розподільник': 'Distributor',
-  'Окрема котушка над кожною свічкою, одна котушка на пару циліндрів, яка іскрить в обох щоразу, або одна котушка з розподільником, що роздає іскру дротами. Видно в шарі палива. У моделі потужності не враховано.':
-    'A coil over every plug, one coil per pair of cylinders that sparks in both every time, or one coil with a distributor that hands the spark out through leads. Shown in the fuel layer. Not part of the power model.',
-  'Свічок на циліндр': 'Spark plugs per cylinder',
-  "Дві свічки підпалюють суміш з двох боків, і полум'я швидше проходить велику камеру. Так роблять у великих циліндрах і на старих авіаційних та гоночних двигунах. Видно в шарі палива. У моделі потужності не враховано.":
-    'Two plugs light the mixture from two sides, so the flame crosses a large chamber sooner. Large cylinders and old aircraft and racing engines do this. Shown in the fuel layer. Not part of the power model.',
-  'Свічки розжарювання': 'Glow plugs',
-  'Розжарені стрижні в камерах допомагають холодному дизелю запуститися, поки стиснення ще не гріє повітря досить. Видно в шарі палива. У моделі потужності не враховано.':
-    'Glowing rods in the chambers help a cold diesel start while compression does not yet heat the air enough. Shown in the fuel layer. Not part of the power model.',
-  'Охолодження і мащення': 'Cooling and lubrication',
-  'Як двигун позбувається тепла і як олива доходить до підшипників. Усе це видно в шарах оливи й охолодження в рентгені. На цифри двигуна впливає лише картер, а кількість оливи змінює глибину піддона й те, як він тримає оливу на треку.':
-    'How the engine gets rid of its heat and how oil reaches the bearings. All of it shows in the oil and cooling layers of the X-ray. Only the sump changes the engine’s figures; the amount of oil changes how deep the pan is and how well it keeps oil at the pickup on track.',
-  'Рідина': 'Liquid',
-  'Вентилятор': 'Fan',
-  'Набігаючий потік': 'Ram air',
-  'Рідина відводить тепло від сорочки в радіатор. Повітряний двигун має ребра на циліндрах і головках, і їх обдуває вентилятор або, як на мотоциклі, зустрічний потік. Видно в шарі охолодження.':
-    'Coolant carries the heat from the water jacket to the radiator. An air-cooled engine has fins on its cylinders and heads, blown by a fan or, as on a motorcycle, by the oncoming air. Shown in the cooling layer.',
   'Оливний радіатор': 'Oil cooler',
-  'У рідину': 'Into coolant',
-  'У повітря': 'Into air',
-  'Теплообмінник віддає тепло оливи охолоджувальній рідині, а радіатор у потоці повітря віддає його прямо повітрю. Двигунам з турбіною, дизелям і повітряним він потрібен найбільше. Видно в шарі оливи.':
-    'A heat exchanger passes the oil’s heat to the coolant, and a cooler in the airflow gives it straight to the air. Turbocharged, diesel and air-cooled engines need one most. Shown in the oil layer.',
-  'Охолодження поршнів оливою': 'Piston cooling jets',
-  'Форсунки знизу циліндрів бризкають оливою на днище поршня і забирають тепло. Потрібні двигунам з наддувом і дизелям. Видно в шарі оливи: тиск після їх відкриття росте повільніше. У моделі потужності не враховано.':
-    'Jets under the cylinders spray oil at the underside of the piston crown and carry heat away. Boosted engines and diesels need them. Shown in the oil layer: once they open, the pressure rises more slowly. Not part of the power model.',
-  'Привід оливного насоса': 'Oil pump drive',
-  'Від колінвала': 'From the crank',
-  'Ланцюгом': 'By chain',
-  'Валиком': 'By shaft',
-  'Насос на носку колінвала крутиться з ним разом. Насос у піддоні приводить окремий ланцюг або валик від розподільчого чи допоміжного вала. Видно в шарі оливи.':
-    'A pump on the crank nose turns with the crank. A pump in the pan is driven by its own chain, or by a shaft from the camshaft or an auxiliary shaft. Shown in the oil layer.',
-  'Повнопотоковий оливний фільтр': 'Full-flow oil filter',
-  'Уся олива від насоса проходить крізь паперовий фільтр. Старі двигуни, як Beetle, мали лише сітку на забірнику. Видно в шарі оливи.':
-    'All the oil from the pump passes through a paper filter. Old engines like the Beetle had only a screen on the pickup. Shown in the oil layer.',
   // Oil layer parts (src/scene/systems/parts.ts)
   'Оливоприймач': 'Oil pickup',
   'Трубка із сіткою на кінці, опущена під рівень оливи в піддоні. Через неї насос засмоктує оливу. Якщо олива відхлюпне від сітки в повороті, насос хапне повітря, і тиск упаде.':
@@ -104,7 +66,6 @@ export const SYSTEMS_EN: Record<string, string> = {
   'Обвідний шланг': 'Bypass hose',
   'Мале коло: поки термостат закритий, рідина з головки одразу повертається в насос, минаючи радіатор. Тепло лишається в двигуні, і він швидше доходить до робочої температури.':
     'The bypass circuit: while the thermostat is shut, coolant from the head goes straight back to the pump, past the radiator. The heat stays in the engine and it reaches its working temperature sooner.',
-  'Патрубок радіатора': 'Radiator hose',
   'Товстий шланг до радіатора: верхній несе гарячу рідину від термостата, нижній повертає охолоджену до насоса. Сам радіатор стоїть перед двигуном і тут не намальований.':
     'A fat hose to the radiator: the upper one carries hot coolant from the thermostat, the lower one brings it back cooled to the pump. The radiator itself sits ahead of the engine and is not drawn here.',
   'Патрубок пічки': 'Heater hose',
@@ -123,7 +84,6 @@ export const SYSTEMS_EN: Record<string, string> = {
   'У роторного двигуна рідина йде каналами в стінках корпусів роторів і бічних корпусів уздовж усього двигуна. Найгарячіше місце біля свічок, де відбуваються спалахи.':
     'In a rotary engine the coolant runs through passages in the walls of the rotor housings and side housings along the whole engine. The hottest spot is by the plugs, where combustion happens.',
   // Fuel and ignition layer
-  'Паливна магістраль': 'Fuel line',
   'Трубка від бака. Електричний насос у баку гонить паливо до двигуна, а надлишок повертається назад. Бака тут не намальовано.':
     'The line from the tank. An electric pump in the tank sends fuel to the engine, and what is not used goes back. The tank is not drawn.',
   'Паливна рампа': 'Fuel rail',

@@ -86,7 +86,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     slots.panel.add(settingsHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
-    withDictionaries(['tyres-article'], () => import('./article.ts')).then(
+    withDictionaries(['tyres-article', 'driving'], () => import('./article.ts')).then(
       (m) => (this.el('ty-article').innerHTML = m.articleHtml()),
       (error: unknown) => console.error(error),
     );

@@ -39,7 +39,7 @@ import { gearboxById } from '../data/gearboxes.ts';
 import type { Design, PublishedFigures } from '../designer/design.ts';
 import { FUELS } from '../designer/fuels.ts';
 import { evaluate, Model, type Performance, type RpmPoint } from '../designer/physics.ts';
-import { designFromSpec } from '../designer/presets.ts';
+import { designFromSpec } from '../designer/from-spec.ts';
 import { assessReliability, wearNow, type Reliability } from '../designer/reliability.ts';
 import { designToSpec, factoryInputs } from '../designer/to-spec.ts';
 import { torqueMapFor } from '../designer/torque-map.ts';

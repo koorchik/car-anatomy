@@ -55,7 +55,8 @@ export function importsOf(file: string): ImportEdge[] {
   const named = new Map<number, string[]>();
   for (const m of text.matchAll(WITH_DICTIONARIES)) {
     const at = m.index! + m[0].lastIndexOf('import(');
-    named.set(at, [...m[1]!.matchAll(/['"]([^'"]+)['"]/g)].map((n) => n[1]!));
+    // UI_EN comes before every chunk without being named (src/i18n/dictionaries.ts).
+    named.set(at, ['ui', ...[...m[1]!.matchAll(/['"]([^'"]+)['"]/g)].map((n) => n[1]!)]);
   }
   for (const m of text.matchAll(DYNAMIC)) {
     const to = resolveFrom(file, m[1]!);
@@ -94,10 +95,10 @@ export function referencesOf(file: string): Reference[] {
 }
 
 /** Every TypeScript file under a repo-relative folder. */
-export const filesUnder = (dir: string): string[] =>
+export const filesUnder = (dir: string, ending = '.ts'): string[] =>
   readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
     const path = `${dir}/${entry.name}`;
-    return entry.isDirectory() ? filesUnder(path) : path.endsWith('.ts') ? [path] : [];
+    return entry.isDirectory() ? filesUnder(path, ending) : path.endsWith(ending) ? [path] : [];
   });
 
 /** Every file reachable from `start` by imports that load code, static ones only unless `dynamic` is set. */

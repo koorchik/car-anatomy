@@ -5,7 +5,7 @@
 
 import { CARS } from '../../data/cars.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
-import { designFromSpec } from '../../designer/presets.ts';
+import { designFromSpec } from '../../designer/from-spec.ts';
 import { attackSpec } from '../../lubrication/attack-scenario.ts';
 import { lapFor, lapPowertrain } from '../../lubrication/scenario.ts';
 import type { BarGauge, Celsius, Seconds } from '../../shared/units.ts';

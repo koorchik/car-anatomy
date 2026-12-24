@@ -345,7 +345,7 @@ export class SteerScene implements LayoutScene {
     this.waiting = true;
     try {
       const [axle, record, stockRecord] = await Promise.all([
-        this.axle ?? withDictionaries(['engines', 'presets', 'systems', 'suspension', 'engine-records'], () => import('../../../data/torque-steer-car.ts')).then((m) => m.steerAxleOf(records)),
+        this.axle ?? withDictionaries(['engine-common', 'suspension-common', 'engine-records'], () => import('../../../data/torque-steer-car.ts')).then((m) => m.steerAxleOf(records)),
         k2Singles.get(this.request(setup.cgHeightM, setup.frontShare)),
         k2Singles.get(this.request(stock.cgHeightM, stock.frontShare)),
       ]);

@@ -55,12 +55,12 @@ const LANDED_MS = 900;
 /** A swipe over the card: this far, and at least twice as far across as along. */
 const SWIPE_PX = 50;
 
-/** The 3D and what the panel says about the numbers, each after its English: the cards of the car's parts come with it. */
-const loadScene = () =>
+/** The 3D and what the panel says about the numbers, each after its English: the cards of the car's parts come with it. The loader starts it (car/load.ts). */
+export const loadScene = () =>
   Promise.all([
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension', 'engine-records', 'gearbox-records'], () => import('./scene.ts')),
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension', 'engine-records', 'gearbox-records'], () => import('./about.ts')),
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension', 'engine-records', 'gearbox-records'], () => import('./figures.ts')),
+    withDictionaries(['how', 'car', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records', 'driving'], () => import('./scene.ts')),
+    withDictionaries(['how', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records'], () => import('./about.ts')),
+    withDictionaries(['how', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records'], () => import('./figures.ts')),
   ]);
 
 /** The steps whose part a closed engine or gearbox hides. */
@@ -69,7 +69,7 @@ const INSIDE: ReadonlySet<HowStepId> = new Set(['fuel', 'piston', 'crank', 'clut
 /** Steps 7 to 9 on the road: the car builder's evaluation comes with it, and so do its words. */
 const loadRoad = () =>
   withDictionaries(
-    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains', 'engine-records', 'gearbox-records'],
+    ['car-common', 'engine-common', 'suspension-common', 'presets', 'designer', 'lubrication-common', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains', 'engine-records', 'gearbox-records'],
     () => import('./road.ts'),
   );
 

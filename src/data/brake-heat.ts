@@ -13,7 +13,7 @@ import type { BrakeSpec } from '../brakes/spec.ts';
 import { Kg, M, Ms, N } from '../brakes/units.ts';
 import { decodeDesign } from '../designer/codec.ts';
 import type { Design } from '../designer/design.ts';
-import { designFromSpec } from '../designer/presets.ts';
+import { designFromSpec } from '../designer/from-spec.ts';
 import { overallRatio, primaryRadius } from '../drivetrain/awd.ts';
 import { primaryAxle } from '../drivetrain/awd-car.ts';
 import { lapFor } from '../lubrication/scenario.ts';

@@ -91,7 +91,9 @@ describe('in English', () => {
   it('the link opens the designer on the same design under its Latin name', async () => {
     vi.resetModules();
     vi.stubGlobal('location', { search: '?lang=en' });
-    const en = await import('../src/data/design-engines.ts');
+    // As the site loads it: behind a chunk, before which the shell's words are registered.
+    const { withDictionaries } = await import('../src/i18n/dictionaries.ts');
+    const en = await withDictionaries([], () => import('../src/data/design-engines.ts'));
     const href = en.engineHref(MEMZ_969A.id);
     const d = decodeDesign(href.slice('#/designer/'.length))!;
     expect(d.name).toBe('MeMZ-969A');

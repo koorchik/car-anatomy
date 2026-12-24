@@ -22,7 +22,9 @@ const REPO = resolve(import.meta.dirname, '..');
 
 /** Limits, kB gzip. */
 const LIMITS = {
-  loader: 10,
+  // 10.6: since the loader draws the page on its way (src/shell/boot-frame.ts) its styles and words are here and not in
+  // the shell and the home page, whose paths got lighter by more than that.
+  loader: 10.9,
   // Three.js and the shell alone are about 240 (docs/superpowers/plans/2026-12-23-architecture.md, the owner's decision 1).
   main: 250,
   workletRaw: 250,
@@ -54,46 +56,46 @@ const LAYERS = 'src/scene/systems/index.ts';
 // and the oil on track switches the oil layer on.
 // A chunk of a page that no path names fails the report (PAGE_CHUNK), so a new page comes with its limits.
 const PAGES: PagePath[] = [
-  // The empty address: the loader with what it imports (registry, t() with UI_EN) and the home page's chunk, without the shell and Three.js (src/main.ts).
-  { id: 'home', label: 'головна', exists: 'src/home/home.ts', modules: ['src/home/home.ts'], limit: { uk: 80.1, en: 86.8 }, shell: false },
-  { id: 'catalogue', label: 'каталог двигуна', exists: ENGINES, modules: [ENGINES, VALVES], limit: { uk: 498.5, en: 543.8 } },
-  { id: 'designer', label: 'конструктор', exists: ENGINES, modules: [ENGINES, 'src/ui/engines/designer-host.ts'], limit: { uk: 546.4, en: 642.7 } },
-  { id: 'dyno', label: 'стенд', exists: ENGINES, modules: [ENGINES, 'src/ui/dyno/dyno-panel.ts'], limit: { uk: 522.2, en: 576.5 } },
-  { id: 'systems', label: 'шари систем', exists: ENGINES, modules: [ENGINES, LAYERS], limit: { uk: 526.1, en: 584.3 } },
-  { id: 'forces', label: 'сили й фази', exists: ENGINES, modules: [ENGINES, 'src/ui/balance-panel.ts', VALVES], limit: { uk: 512.7, en: 558 } },
+  // The empty address: the loader with what it imports (registry, t() with LOADER_EN) and the home page's chunk, without the shell and Three.js (src/main.ts).
+  { id: 'home', label: 'головна', exists: 'src/home/home.ts', modules: ['src/home/home.ts'], limit: { uk: 72.6, en: 84.6 }, shell: false },
+  { id: 'catalogue', label: 'каталог двигуна', exists: ENGINES, modules: ['src/ui/engines/first-text.ts', ENGINES, VALVES], limit: { uk: 492.5, en: 543.8 } },
+  { id: 'designer', label: 'конструктор', exists: ENGINES, modules: [ENGINES, 'src/ui/engines/designer-host.ts'], limit: { uk: 546.4, en: 638.3 } },
+  { id: 'dyno', label: 'стенд', exists: ENGINES, modules: [ENGINES, 'src/ui/dyno/dyno-panel.ts'], limit: { uk: 512.2, en: 573.6 } },
+  { id: 'systems', label: 'шари систем', exists: ENGINES, modules: [ENGINES, LAYERS], limit: { uk: 519.9, en: 584.3 } },
+  { id: 'forces', label: 'сили й фази', exists: ENGINES, modules: [ENGINES, 'src/ui/balance-panel.ts', VALVES], limit: { uk: 506.6, en: 558 } },
   { id: 'sump', label: 'олива на треку', exists: ENGINES, modules: [ENGINES, 'src/ui/sump/sump-page.ts', LAYERS], limit: { uk: 733.3, en: 817.2 } },
   { id: 'cylinder', label: 'усередині циліндра', exists: 'src/ui/cylinder/cylinder-page.ts', modules: [ENGINES, 'src/ui/cylinder/cylinder-page.ts'], limit: { uk: 562.1, en: 626.4 } },
-  { id: 'gearbox', label: 'коробка', exists: 'src/ui/gearboxes/pages.ts', modules: ['src/ui/gearboxes/pages.ts'], limit: { uk: 536.3, en: 617.5 } },
-  { id: 'gearbox-car', label: 'коробка в авто', exists: 'src/ui/gearboxes/car-mode.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/car-mode.ts'], limit: { uk: 657.7, en: 740.3 } },
+  { id: 'gearbox', label: 'коробка', exists: 'src/ui/gearboxes/pages.ts', modules: ['src/ui/gearboxes/pages.ts'], limit: { uk: 528.9, en: 607.9 } },
+  { id: 'gearbox-car', label: 'коробка в авто', exists: 'src/ui/gearboxes/car-mode.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/car-mode.ts'], limit: { uk: 657.7, en: 738.6 } },
   // A gearbox page with a section of its own (src/ui/gearboxes/own-pages.ts) comes after the gearboxes' host, which holds the manual pages.
   { id: 'automatic', label: 'автомат', exists: 'src/ui/gearboxes/automatic/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/automatic/section.ts'], limit: { uk: 668.9, en: 761.3 } },
-  { id: 'cvt', label: 'варіатор', exists: 'src/ui/gearboxes/cvt/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/cvt/section.ts'], limit: { uk: 659.5, en: 747 } },
-  { id: 'dct', label: 'два зчеплення', exists: 'src/ui/gearboxes/dct/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/dct/section.ts'], limit: { uk: 663.8, en: 754.1 } },
-  { id: 'power-split', label: 'гібрид', exists: 'src/ui/gearboxes/power-split/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/power-split/section.ts'], limit: { uk: 666.6, en: 756.8 } },
-  { id: 'sequential', label: 'кулачкова коробка', exists: 'src/ui/gearboxes/sequential/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/sequential/section.ts'], limit: { uk: 564, en: 652 } },
-  { id: 'differential', label: 'диференціал', exists: 'src/ui/gearboxes/differential/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/differential/section.ts'], limit: { uk: 685.7, en: 781.7 } },
+  { id: 'cvt', label: 'варіатор', exists: 'src/ui/gearboxes/cvt/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/cvt/section.ts'], limit: { uk: 659.5, en: 744.8 } },
+  { id: 'dct', label: 'два зчеплення', exists: 'src/ui/gearboxes/dct/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/dct/section.ts'], limit: { uk: 663.8, en: 751.9 } },
+  { id: 'power-split', label: 'гібрид', exists: 'src/ui/gearboxes/power-split/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/power-split/section.ts'], limit: { uk: 666.6, en: 754.6 } },
+  { id: 'sequential', label: 'кулачкова коробка', exists: 'src/ui/gearboxes/sequential/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/sequential/section.ts'], limit: { uk: 564, en: 648.3 } },
+  { id: 'differential', label: 'диференціал', exists: 'src/ui/gearboxes/differential/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/differential/section.ts'], limit: { uk: 674.5, en: 766.4 } },
   { id: 'gearbox-designer', label: 'конструктор коробки', exists: 'src/ui/gearbox-designer/page.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearbox-designer/page.ts'], limit: { uk: 653.1, en: 761.4 } },
-  { id: 'drivetrains', label: 'приводи', exists: 'src/ui/drivetrains/section.ts', modules: ['src/ui/drivetrains/section.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 369.5, en: 379.2 } },
-  { id: 'layout', label: 'компоновка приводу', exists: 'src/ui/drivetrains/layout/page.ts', modules: ['src/ui/drivetrains/layout/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 842.5, en: 1065.2 } },
-  { id: 'drive-designer', label: 'конструктор приводу', exists: 'src/ui/drivetrains/designer/page.ts', modules: ['src/ui/drivetrains/designer/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 736.4, en: 928.6 } },
-  { id: 'pair', label: 'дві схеми поруч', exists: 'src/ui/drivetrains/pair/page.ts', modules: ['src/ui/drivetrains/pair/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 758.6, en: 946.6 } },
-  { id: 'pair-motion', label: 'дві схеми в русі', exists: 'src/ui/drivetrains/pair/motion.ts', modules: ['src/ui/drivetrains/pair/motion.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 784.2, en: 972.3 } },
-  { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: { uk: 645.6, en: 813.1 } },
-  { id: 'suspension-designer', label: 'конструктор підвіски', exists: 'src/ui/suspension-designer/page.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts', 'src/ui/suspension-designer/page.ts'], limit: { uk: 690.2, en: 876.3 } },
-  { id: 'tyres', label: 'шини', exists: 'src/ui/tyres/section.ts', modules: ['src/ui/tyres/section.ts', 'src/ui/tyres/host.ts'], limit: { uk: 360.5, en: 368.6 } },
-  { id: 'tyres-attack', label: 'шини на час', exists: 'src/ui/tyres/attack-page.ts', modules: ['src/ui/tyres/attack-page.ts', 'src/ui/tyres/host.ts'], limit: { uk: 377.6, en: 391.5 } },
-  { id: 'tyre-type', label: 'шина зблизька', exists: 'src/ui/tyres/type-page.ts', modules: ['src/ui/tyres/type-page.ts', 'src/ui/tyres/host.ts'], limit: { uk: 380.2, en: 404.8 } },
-  { id: 'brake-designer', label: 'конструктор гальм', exists: 'src/ui/brakes/designer/page.ts', modules: ['src/ui/brakes/designer/page.ts', 'src/ui/brakes/host.ts'], limit: { uk: 827.7, en: 945.3 } },
+  { id: 'drivetrains', label: 'приводи', exists: 'src/ui/drivetrains/section.ts', modules: ['src/ui/drivetrains/section.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 362.2, en: 379.2 } },
+  { id: 'layout', label: 'компоновка приводу', exists: 'src/ui/drivetrains/layout/page.ts', modules: ['src/ui/drivetrains/layout/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 842.5, en: 989.1 } },
+  { id: 'drive-designer', label: 'конструктор приводу', exists: 'src/ui/drivetrains/designer/page.ts', modules: ['src/ui/drivetrains/designer/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 736.4, en: 850.2 } },
+  { id: 'pair', label: 'дві схеми поруч', exists: 'src/ui/drivetrains/pair/page.ts', modules: ['src/ui/drivetrains/pair/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 758.6, en: 870.4 } },
+  { id: 'pair-motion', label: 'дві схеми в русі', exists: 'src/ui/drivetrains/pair/motion.ts', modules: ['src/ui/drivetrains/pair/motion.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 784.2, en: 896.1 } },
+  { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/first-text.ts', 'src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: { uk: 645.6, en: 793.5 } },
+  { id: 'suspension-designer', label: 'конструктор підвіски', exists: 'src/ui/suspension-designer/page.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts', 'src/ui/suspension-designer/page.ts'], limit: { uk: 690.2, en: 856.2 } },
+  { id: 'tyres', label: 'шини', exists: 'src/ui/tyres/section.ts', modules: ['src/ui/tyres/section.ts', 'src/ui/tyres/host.ts'], limit: { uk: 353.2, en: 368.6 } },
+  { id: 'tyres-attack', label: 'шини на час', exists: 'src/ui/tyres/attack-page.ts', modules: ['src/ui/tyres/attack-page.ts', 'src/ui/tyres/host.ts'], limit: { uk: 370.2, en: 391.5 } },
+  { id: 'tyre-type', label: 'шина зблизька', exists: 'src/ui/tyres/type-page.ts', modules: ['src/ui/tyres/type-page.ts', 'src/ui/tyres/host.ts'], limit: { uk: 372.9, en: 404.8 } },
+  { id: 'brake-designer', label: 'конструктор гальм', exists: 'src/ui/brakes/designer/page.ts', modules: ['src/ui/brakes/designer/page.ts', 'src/ui/brakes/host.ts'], limit: { uk: 816.5, en: 927.5 } },
   { id: 'brakes', label: 'гальма', exists: 'src/ui/brakes/section.ts', modules: ['src/ui/brakes/section.ts', 'src/ui/brakes/host.ts'], limit: { uk: 448, en: 487.8 } },
-  { id: 'brake-stop', label: 'гальмівний шлях', exists: 'src/ui/brakes/stop/page.ts', modules: ['src/ui/brakes/stop/page.ts', 'src/ui/brakes/host.ts'], limit: { uk: 356.9, en: 396.8 } },
+  { id: 'brake-stop', label: 'гальмівний шлях', exists: 'src/ui/brakes/stop/page.ts', modules: ['src/ui/brakes/stop/page.ts', 'src/ui/brakes/host.ts'], limit: { uk: 349.6, en: 388.2 } },
   // The loaders of the suspensions and the car fetch the host of their two pages alongside the page (load.ts of each).
-  { id: 'overview', label: 'огляд авто', exists: 'src/ui/car/section.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts'], limit: { uk: 698.3, en: 859.3 } },
-  { id: 'lift', label: 'авто на підйомнику', exists: 'src/ui/car/lift-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lift-mode.ts'], limit: { uk: 816.3, en: 979.2 } },
-  { id: 'drive', label: 'їзда', exists: 'src/ui/car/drive-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/drive-mode.ts'], limit: { uk: 1020.1, en: 1294 } },
-  { id: 'car-lap', label: 'коло авто', exists: 'src/ui/car/lap-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lap-mode.ts'], limit: { uk: 748.3, en: 935.9 } },
-  { id: 'car-designer', label: 'конструктор авто', exists: 'src/ui/car-designer/page.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car-designer/page.ts'], limit: { uk: 1006.8, en: 1333 } },
+  { id: 'overview', label: 'огляд авто', exists: 'src/ui/car/section.ts', modules: ['src/ui/car/first-text.ts', 'src/ui/car/section.ts', 'src/ui/car/host.ts'], limit: { uk: 698.3, en: 807 } },
+  { id: 'lift', label: 'авто на підйомнику', exists: 'src/ui/car/lift-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lift-mode.ts'], limit: { uk: 816.3, en: 921.4 } },
+  { id: 'drive', label: 'їзда', exists: 'src/ui/car/drive-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/drive-mode.ts'], limit: { uk: 1012.5, en: 1205 } },
+  { id: 'car-lap', label: 'коло авто', exists: 'src/ui/car/lap-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lap-mode.ts'], limit: { uk: 748.3, en: 856.3 } },
+  { id: 'car-designer', label: 'конструктор авто', exists: 'src/ui/car-designer/page.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car-designer/page.ts'], limit: { uk: 999.1, en: 1244 } },
   // «How a car works» opens on its card, then takes the overview's models without the overview's page.
-  { id: 'how', label: 'як працює авто', exists: 'src/ui/how/page.ts', modules: ['src/ui/car/host.ts', 'src/ui/how/page.ts', 'src/ui/how/scene.ts', 'src/ui/how/about.ts', 'src/ui/how/figures.ts'], limit: { uk: 731.3, en: 895.1 } },
+  { id: 'how', label: 'як працює авто', exists: 'src/ui/how/page.ts', modules: ['src/ui/how/first-text.ts', 'src/ui/car/host.ts', 'src/ui/how/page.ts', 'src/ui/how/scene.ts', 'src/ui/how/about.ts', 'src/ui/how/figures.ts'], limit: { uk: 724.5, en: 837.8 } },
 ];
 
 /** By the names of their files, the lazy chunks that are pages: a section, or a page a section's host shows. */
@@ -164,7 +166,8 @@ async function buildSite(root: string, outDir: string): Promise<Manifest> {
 
 /**
  * The English dictionaries each lazy module waits for, read from the sources: withDictionaries([...], () =>
- * import('...')) calls, and the modules of src/i18n/dictionaries.ts. Empty for code from before the dictionaries.
+ * import('...')) calls, and the modules of src/i18n/dictionaries.ts. Every such call brings the shell's words, 'ui', as
+ * well (withDictionaries does), where the code has them apart from the loader's. Empty for code from before the dictionaries.
  */
 function dictionariesOf(root: string): Map<string, string[]> {
   const list = join(root, 'src/i18n/dictionaries.ts');
@@ -176,7 +179,11 @@ function dictionariesOf(root: string): Map<string, string[]> {
     for (const m of readFileSync(file, 'utf8').matchAll(/withDictionaries\(\s*\[([^\]]*)\]\s*,\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]\s*\)/g)) {
       const target = relative(root, join(dirname(file), m[2]!)).split('\\').join('/');
       const names = [...m[1]!.matchAll(/['"]([^'"]+)['"]/g)].map((n) => n[1]!);
-      out.set(target, [...(out.get(target) ?? []), ...names.map((n) => moduleOf.get(n)!).filter(Boolean)]);
+      const modules = ['ui', ...names].map((n) => moduleOf.get(n)!).filter(Boolean);
+      const before = out.get(target);
+      // A chunk that several pages share (src/ui/car/host.ts) is asked for with each page's own words: only what every call
+      // names comes with the chunk itself. The rest is named by that page's own chunk, which is on its path too.
+      out.set(target, before ? before.filter((m) => modules.includes(m)) : modules);
     }
   }
   return out;
@@ -227,7 +234,7 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
   const pages = PAGES.map((page) => {
     if (!existsSync(join(root, page.exists))) return { ...page, built: false, uk: 0, en: 0, lost: [] };
     const keys = [entry, ...(page.shell === false ? [] : [shellKey]), ...page.modules.filter((m) => manifest[m])];
-    const english = page.modules.flatMap((m) => dictionaries.get(m) ?? []).filter((m) => manifest[m]);
+    const english = [...(page.shell === false ? [] : [SHELL]), ...page.modules].flatMap((m) => dictionaries.get(m) ?? []).filter((m) => manifest[m]);
     // A chunk that was renamed or folded into another would leave the path short, and the page within its limit for nothing.
     const lost = page.modules.filter((m) => !manifest[m]);
     const uk = closure(keys);
@@ -275,7 +282,7 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
   for (const f of files.sort((a, b) => sizeOf(b) - sizeOf(a))) console.log(`  ${kb(sizeOf(f)).toFixed(2).padStart(8)}  ${kb(raw.get(f)!).toFixed(2).padStart(9)} raw  ${f}`);
   console.log('');
   console.log(`Loader (main.ts): ${kb(loader).toFixed(2)} kB, limit ${LIMITS.loader}`);
-  console.log(`Main chunk (shell, Stage, Three.js, UI_EN): ${kb(mainSize).toFixed(2)} kB, limit ${LIMITS.main}`);
+  console.log(`Main chunk (shell, Stage, Three.js): ${kb(mainSize).toFixed(2)} kB, limit ${LIMITS.main}`);
   console.log('');
   console.log('Paths (loader + main + section + feature; the home page without main):');
   for (const p of pages) {

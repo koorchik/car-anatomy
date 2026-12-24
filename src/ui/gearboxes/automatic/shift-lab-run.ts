@@ -1,6 +1,5 @@
 // The shift-quality lab's runs for the automatic page, a chunk of its own: the engine's torque map comes from the
-// designer's model (designer/torque-map.ts), whose words load with it (the 'presets' dictionary), as for the converter
-// lab. Each case is computed the first time the page asks for it.
+// designer's model (designer/torque-map.ts), as for the converter lab. Each case is computed the first time the page asks for it.
 
 import { shiftLabInput } from '../../../data/converter-lab-input.ts';
 import { runShiftLab, SHIFT_LAB_CASES, type ShiftLabInput, type ShiftLabRun } from '../../../drivetrain/lab/shift-quality.ts';

@@ -10,7 +10,7 @@ import type { ChargeState, Cylinder, Injection, Operating } from '../../combusti
 import { DIESEL, holeOf, injectionOf } from '../../combustion/injector.ts';
 import type { Design } from '../../designer/design.ts';
 import { evaluate } from '../../designer/physics.ts';
-import { designFromSpec } from '../../designer/presets.ts';
+import { designFromSpec } from '../../designer/from-spec.ts';
 import { shownSystems } from '../../designer/systems.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';

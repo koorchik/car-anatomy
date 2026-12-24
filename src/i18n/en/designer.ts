@@ -499,4 +499,63 @@ export const DESIGNER_EN: Record<string, string> = {
   'Цифри вище рахує модель, тому кожна зміна дає фізичну різницю.': 'The figures above come from the model, so every change makes a physical difference.',
   // The way to the gearbox designer with this engine (stage K10).
   'Підібрати коробку': 'Match a transmission',
+  // The systems' controls and what the oil on track says in the results, as their own pages say it (systems.ts, lubrication.ts)
+  'Яке саме обладнання подає паливо: карбюратор, форсунки в каналах чи в циліндрах, насос-форсунки дизеля. Видно в шарі палива в рентгені. Модель потужності знає лише, чи упорскування безпосереднє.':
+    'Which hardware delivers the fuel: a carburetor, injectors in the ports or in the cylinders, diesel unit injectors. Shown in the fuel layer of the X-ray. The power model only knows whether injection is direct.',
+  'Запалювання': 'Ignition',
+  'Котушка на свічці': 'Coil-on-plug',
+  'Холоста іскра': 'Wasted spark',
+  'Розподільник': 'Distributor',
+  'Окрема котушка над кожною свічкою, одна котушка на пару циліндрів, яка іскрить в обох щоразу, або одна котушка з розподільником, що роздає іскру дротами. Видно в шарі палива. У моделі потужності не враховано.':
+    'A coil over every plug, one coil per pair of cylinders that sparks in both every time, or one coil with a distributor that hands the spark out through leads. Shown in the fuel layer. Not part of the power model.',
+  'Свічок на циліндр': 'Spark plugs per cylinder',
+  "Дві свічки підпалюють суміш з двох боків, і полум'я швидше проходить велику камеру. Так роблять у великих циліндрах і на старих авіаційних та гоночних двигунах. Видно в шарі палива. У моделі потужності не враховано.":
+    'Two plugs light the mixture from two sides, so the flame crosses a large chamber sooner. Large cylinders and old aircraft and racing engines do this. Shown in the fuel layer. Not part of the power model.',
+  'Свічки розжарювання': 'Glow plugs',
+  'Розжарені стрижні в камерах допомагають холодному дизелю запуститися, поки стиснення ще не гріє повітря досить. Видно в шарі палива. У моделі потужності не враховано.':
+    'Glowing rods in the chambers help a cold diesel start while compression does not yet heat the air enough. Shown in the fuel layer. Not part of the power model.',
+  'Охолодження і мащення': 'Cooling and lubrication',
+  'Як двигун позбувається тепла і як олива доходить до підшипників. Усе це видно в шарах оливи й охолодження в рентгені. На цифри двигуна впливає лише картер, а кількість оливи змінює глибину піддона й те, як він тримає оливу на треку.':
+    'How the engine gets rid of its heat and how oil reaches the bearings. All of it shows in the oil and cooling layers of the X-ray. Only the sump changes the engine’s figures; the amount of oil changes how deep the pan is and how well it keeps oil at the pickup on track.',
+  'Рідина': 'Liquid',
+  'Вентилятор': 'Fan',
+  'Набігаючий потік': 'Ram air',
+  'Рідина відводить тепло від сорочки в радіатор. Повітряний двигун має ребра на циліндрах і головках, і їх обдуває вентилятор або, як на мотоциклі, зустрічний потік. Видно в шарі охолодження.':
+    'Coolant carries the heat from the water jacket to the radiator. An air-cooled engine has fins on its cylinders and heads, blown by a fan or, as on a motorcycle, by the oncoming air. Shown in the cooling layer.',
+  'Оливний радіатор': 'Oil cooler',
+  'У рідину': 'Into coolant',
+  'У повітря': 'Into air',
+  'Теплообмінник віддає тепло оливи охолоджувальній рідині, а радіатор у потоці повітря віддає його прямо повітрю. Двигунам з турбіною, дизелям і повітряним він потрібен найбільше. Видно в шарі оливи.':
+    'A heat exchanger passes the oil’s heat to the coolant, and a cooler in the airflow gives it straight to the air. Turbocharged, diesel and air-cooled engines need one most. Shown in the oil layer.',
+  'Охолодження поршнів оливою': 'Piston cooling jets',
+  'Форсунки знизу циліндрів бризкають оливою на днище поршня і забирають тепло. Потрібні двигунам з наддувом і дизелям. Видно в шарі оливи: тиск після їх відкриття росте повільніше. У моделі потужності не враховано.':
+    'Jets under the cylinders spray oil at the underside of the piston crown and carry heat away. Boosted engines and diesels need them. Shown in the oil layer: once they open, the pressure rises more slowly. Not part of the power model.',
+  'Привід оливного насоса': 'Oil pump drive',
+  'Від колінвала': 'From the crank',
+  'Ланцюгом': 'By chain',
+  'Валиком': 'By shaft',
+  'Насос на носку колінвала крутиться з ним разом. Насос у піддоні приводить окремий ланцюг або валик від розподільчого чи допоміжного вала. Видно в шарі оливи.':
+    'A pump on the crank nose turns with the crank. A pump in the pan is driven by its own chain, or by a shaft from the camshaft or an auxiliary shaft. Shown in the oil layer.',
+  'Повнопотоковий оливний фільтр': 'Full-flow oil filter',
+  'Уся олива від насоса проходить крізь паперовий фільтр. Старі двигуни, як Beetle, мали лише сітку на забірнику. Видно в шарі оливи.':
+    'All the oil from the pump passes through a paper filter. Old engines like the Beetle had only a screen on the pickup. Shown in the oil layer.',
+  'З перегородками': 'Baffled',
+  'Інтегрований сухий': 'Integrated dry',
+  'Сухий': 'Dry',
+  'Як олива повертається до насоса. Сухий картер дає мілкий піддон і нижчий колінвал, менше втрат на розбризкування оливи, але важчий. Мокрий найпростіший, але на треку забірник може опинитися над оливою. Перегородки й відкачування головок тримають оливу біля забірника.':
+    'How the oil gets back to the pump. A dry sump gives a shallow pan and a lower crank and loses less to oil churned by the crank, but weighs more. A wet sump is simplest, but on track its pickup can end up above the oil. Baffles and head scavenging keep the oil at the pickup.',
+  'Більше оливи дає глибший піддон: колінвал стоїть вище, зате на виражах забірнику є з чого брати. У сухого картера олива живе в баку, тому висота від неї не залежить.':
+    'More oil needs a deeper pan, so the crank sits higher, but the pickup has more to draw from in long corners. A dry sump keeps its oil in the tank, so its height does not depend on it.',
+  'Колінвал над дном піддона': 'Crank over the pan floor',
+  'Бак оливи': 'Oil tank',
+  'Оливи в піддоні': 'Oil in the pan',
+  'Маса мащення': 'Lubrication mass',
+  '+{kg} кг': '+{kg} kg',
+  'Висота колінвала над дном піддона': 'Crank height over the pan floor',
+  'Об’єм оливи': 'Oil capacity',
+  'На треку': 'On track',
+  'Перевірити на треку': 'Try it on track',
+  'тиск тримається': 'pressure holds',
+  'короткі провали до {s} с': 'short dips up to {s} s',
+  'голодування: вкладиші витримають {band}': 'starving: the bearings last {band}',
 };

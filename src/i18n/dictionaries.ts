@@ -1,4 +1,4 @@
-// Every English dictionary but UI_EN, which t.ts carries itself: its name and its module. The loader of a lazy chunk
+// Every English dictionary but LOADER_EN, which t.ts carries itself: its name and its module. The loader of a lazy chunk
 // registers the dictionaries the chunk's code needs before the chunk itself loads (withDictionaries), and only in
 // English: t() at the chunk's module level then finds its text, and a Ukrainian visitor downloads none of it.
 // tests/i18n.test.ts reads this list and checks, for every file the site loads, that the dictionaries registered
@@ -14,19 +14,33 @@ export interface DictionaryModule {
 }
 
 export const DICTIONARIES = {
+  /** The shell and what every page shares. withDictionaries() registers it before every chunk, whatever the call names. */
+  ui: { module: 'src/i18n/en/ui.ts', load: () => import('./en/ui.ts').then((m) => m.UI_EN) },
   /** The home page: its lead, cards, cars and demonstrations (src/home/). */
   home: { module: 'src/i18n/en/home.ts', load: () => import('./en/home.ts').then((m) => m.HOME_EN) },
+  /** What every section with a car on the road shares: the gear selector, the types of tyres, the body shell's cards. */
+  driving: { module: 'src/i18n/en/driving.ts', load: () => import('./en/driving.ts').then((m) => m.DRIVING_EN) },
   /** The engine pages: catalogue, article, dash, systems card, and what the lazy features show before they load. */
   engines: { module: 'src/i18n/en/engine-ui.ts', load: () => import('./en/engine-ui.ts').then((m) => m.ENGINE_UI_EN) },
+  /** What the rest of the site says of an engine: the cards of its model's parts and its names. The engine pages name it too. */
+  'engine-common': { module: 'src/i18n/en/engine-common.ts', load: () => import('./en/engine-common.ts').then((m) => m.ENGINE_COMMON_EN) },
+  /** The card of the inertia forces, which loads when they are first asked for. */
+  'engine-forces': { module: 'src/i18n/en/engine-forces.ts', load: () => import('./en/engine-forces.ts').then((m) => m.ENGINE_FORCES_EN) },
+  /** The labels of variable valves, which only an engine with them loads. */
+  'valve-readout': { module: 'src/i18n/en/valve-readout.ts', load: () => import('./en/valve-readout.ts').then((m) => m.VALVE_READOUT_EN) },
   designer: { module: 'src/i18n/en/designer.ts', load: () => import('./en/designer.ts').then((m) => m.DESIGNER_EN) },
   presets: { module: 'src/i18n/en/presets.ts', load: () => import('./en/presets.ts').then((m) => m.PRESETS_EN) },
   dyno: { module: 'src/i18n/en/dyno.ts', load: () => import('./en/dyno.ts').then((m) => m.DYNO_EN) },
   systems: { module: 'src/i18n/en/systems.ts', load: () => import('./en/systems.ts').then((m) => m.SYSTEMS_EN) },
   lubrication: { module: 'src/i18n/en/lubrication.ts', load: () => import('./en/lubrication.ts').then((m) => m.LUBRICATION_EN) },
+  /** What the rest of the site says of the oil on track. Its page names it too. */
+  'lubrication-common': { module: 'src/i18n/en/lubrication-common.ts', load: () => import('./en/lubrication-common.ts').then((m) => m.LUBRICATION_COMMON_EN) },
   /** Inside the cylinder: the page, its charts and article, and the cards of its gas and flame. */
   cylinder: { module: 'src/i18n/en/cylinder.ts', load: () => import('./en/cylinder.ts').then((m) => m.CYLINDER_EN) },
   'gearbox-parts': { module: 'src/i18n/en/gearbox-parts.ts', load: () => import('./en/gearbox-parts.ts').then((m) => m.GEARBOX_PARTS_EN) },
   suspension: { module: 'src/i18n/en/suspension.ts', load: () => import('./en/suspension.ts').then((m) => m.SUSPENSION_EN) },
+  /** What the rest of the site says of a suspension: the cards of its parts and its names. The suspension pages name it too. */
+  'suspension-common': { module: 'src/i18n/en/suspension-common.ts', load: () => import('./en/suspension-common.ts').then((m) => m.SUSPENSION_COMMON_EN) },
   'suspension-macpherson': { module: 'src/i18n/en/suspension-macpherson.ts', load: () => import('./en/suspension-macpherson.ts').then((m) => m.SUSPENSION_MACPHERSON_EN) },
   'suspension-double-wishbone': { module: 'src/i18n/en/suspension-double-wishbone.ts', load: () => import('./en/suspension-double-wishbone.ts').then((m) => m.SUSPENSION_DOUBLE_WISHBONE_EN) },
   'suspension-multilink': { module: 'src/i18n/en/suspension-multilink.ts', load: () => import('./en/suspension-multilink.ts').then((m) => m.SUSPENSION_MULTILINK_EN) },
@@ -111,6 +125,8 @@ export const DICTIONARIES = {
   /** The brakes' scene 'Regeneration' with its model's part cards, for the chunk of the brakes' pages. */
   'brakes-regen': { module: 'src/i18n/en/brakes-regen.ts', load: () => import('./en/brakes-regen.ts').then((m) => m.BRAKES_REGEN_EN) },
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
+  /** What the rest of the site shares with the car's pages. They name it too. */
+  'car-common': { module: 'src/i18n/en/car-common.ts', load: () => import('./en/car-common.ts').then((m) => m.CAR_COMMON_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },
   /** The tyre scene of the suspension page and the cards of the cut tyre. */
@@ -157,13 +173,13 @@ async function fetchRecordText<K extends RecordTextName>(name: K): Promise<() =>
 
 /**
  * Loads a chunk after its dictionaries. Name every dictionary the chunk's code needs, those of the section around it
- * included: the loader may start the chunk alongside its section. `load` must be `() => import('…')` written out, so
- * that the test of the dictionaries can follow it.
+ * included: the loader may start the chunk alongside its section. UI_EN comes before every chunk and is not named.
+ * `load` must be `() => import('…')` written out, so that the test of the dictionaries can follow it.
  */
 export async function withDictionaries<T>(names: readonly (DictionaryName | RecordTextName)[], load: () => Promise<T>): Promise<T> {
   if (locale === 'en') {
     const register = await Promise.all(
-      names.map(async (name) => {
+      (['ui', ...names] as const).map(async (name) => {
         if (isRecordText(name)) return fetchRecordText(name);
         const dict = await DICTIONARIES[name].load();
         return () => registerDictionary(name, dict);

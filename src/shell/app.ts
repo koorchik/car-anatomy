@@ -14,6 +14,7 @@ import { CodeOnTheWay } from './code-on-the-way.ts';
 import { ShellAudio } from './audio-host.ts';
 import { DashEdges, dashPage } from './dash-edges.ts';
 import { ShellDemos } from './demos.ts';
+import type { SectionCatalogue } from './catalogue.ts';
 import type { FreezeOptions } from './freeze.ts';
 import { ShellIdle } from './idle.ts';
 import { helpHtml, keyHelp } from './key-help.ts';
@@ -384,10 +385,12 @@ export class Shell {
 
   /**
    * Shows the section of the current address and starts the frame loop. The loader has brought that section
-   * alongside the shell's own code.
+   * alongside the shell's own code, and its catalogue: without it the first picture would stand without the page's
+   * neighbours and tabs and jump a moment later, when nav.ts has fetched them. Null: that one did not come.
    */
-  start(section: Section): void {
+  start(section: Section, catalogue: SectionCatalogue | null): void {
     const route = router.current;
+    if (catalogue) this.nav.bring(section.id, catalogue);
     this.loaded.set(section.id, Promise.resolve(section));
     router.owner = section.id;
     this.show(section);
