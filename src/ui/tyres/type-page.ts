@@ -118,6 +118,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     const another = this.type !== type;
     this.type = type;
     const scene = this.sceneOf(route.query.s);
+    const anotherScene = scene !== this.scene;
     this.state = scene.stateOf?.(type, route.query) ?? patchStateOf(type, route.query);
     if (arriving) this.touched = null;
     if (another) {
@@ -129,6 +130,10 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     if (arriving) {
       this.ctx.time.refresh();
       this.ctx.time.open(this.scene!.opens);
+    } else if (anotherScene) {
+      // Its canvases were hidden, maybe through a change of the window, and it keeps other parts of the stage free. The
+      // host lays the page out only when the page itself arrives.
+      this.ctx.panels.relayout();
     }
   }
 
