@@ -46,7 +46,7 @@ const CP_AIR = 1005;
 /** @source engines/gas-at-room */
 const CP_EXH = 1150;
 /** @source engines/gas-at-room */
-const COMPRESSOR_EXP = 0.286; // (gamma - 1) / gamma for air
+export const COMPRESSOR_EXP = 0.286; // (gamma - 1) / gamma for air
 /** @source engines/gas-at-room */
 const TURBINE_EXP = 0.248; // the same for exhaust gas
 
@@ -181,6 +181,8 @@ export interface RpmPoint {
   volumetricEfficiency: number;
   /** Manifold pressure above atmospheric. */
   boostBar: number;
+  /** Air behind the charger and its cooler, K, before the fuel cools it; the outside's without a charger. */
+  chargeAirK: number;
   /** Exhaust pressure above atmospheric, seen by the cylinder. */
   backpressureBar: number;
   /** The part of it caused by the pipe, catalyst and muffler. */
@@ -771,7 +773,7 @@ export class Model {
     /** Share of the turbine's rated flow that goes through the wheel. Kept between passes, which settle it with the rest. */
     let through = 0.5;
     let state = {} as {
-      airKgs: number; fuelKgs: number; pIm: number; tIm: number; ve: number; z: number;
+      airKgs: number; fuelKgs: number; pIm: number; tIm: number; airK: number; ve: number; z: number;
       pmepBar: number; imepBar: number; peakBar: number; retard: number; severity: number;
       releasedW: number; coolantW: number; pipeBackBar: number; runnerMach: number; residual: number;
     };
@@ -908,7 +910,7 @@ export class Model {
       const valveThrottling = cam.throttling ? (pIm * Math.max(0, 1 - choked(z) / choked(this.machIndex(rpm, sound, this.baseCam))) * openShare) / 1e5 : 0;
       const pumpingActive = (pExhaust - pIm) / 1e5 + valveThrottling;
       const pmepBar = valvesShut ? active * pumpingActive + (1 - active) * GAS_SPRING_BAR : pumpingActive;
-      state = { airKgs, fuelKgs, pIm, tIm, ve, z, pmepBar, imepBar, peakBar, retard, severity, releasedW, coolantW, pipeBackBar: pipeDrop / 1e5, runnerMach: this.runnerMach(rpm, sound), residual };
+      state = { airKgs, fuelKgs, pIm, tIm, airK: cooled, ve, z, pmepBar, imepBar, peakBar, retard, severity, releasedW, coolantW, pipeBackBar: pipeDrop / 1e5, runnerMach: this.runnerMach(rpm, sound), residual };
       if (turbo && pass > 3 && Math.abs(pressureRatio - lastRatio) < 2e-4 && Math.abs(pExhaust - lastExhaust) / lastExhaust < 2e-4) break;
     }
 
@@ -940,6 +942,7 @@ export class Model {
       fillRatio: (airKgs / (this.vdM3 * cycles)) / (P_ATM / (R_AIR * T_ATM)),
       volumetricEfficiency: ve,
       boostBar: (pIm - P_ATM) / 1e5,
+      chargeAirK: state.airK,
       backpressureBar: (pExhaust - P_ATM) / 1e5,
       pipeBackBar: state.pipeBackBar,
       runnerMach: state.runnerMach,

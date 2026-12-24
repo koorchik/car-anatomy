@@ -76,7 +76,7 @@ export interface PageControl<S extends PageSetup = PageSetup, R extends PageRun<
   /** Pointed at over the slider: the page's own choice, or the value the engine left the factory with. */
   mark(run: R): number | null;
   text(value: number, run: R): string;
-  with(setup: S, value: number): S;
+  with(setup: S, value: number, run: R): S;
   /** What the control has to say at this setup: a limit of the model, or why it changes nothing. */
   note(run: R): string | null;
 }

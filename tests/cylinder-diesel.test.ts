@@ -135,7 +135,7 @@ describe('the controls of a diesel', () => {
         for (const value of [own - by, own + by].filter((v) => v >= from && v <= to)) {
           finish(run.compare(run.factory, null));
           const before = dieselFigures(run);
-          finish(run.change(spec.with(run.setup, value), true));
+          finish(run.change(spec.with(run.setup, value, run), true));
           const after = dieselFigures(run);
           expect((Object.keys(after) as Array<keyof typeof after>).some((k) => Math.abs(after[k] / before[k] - 1) > 1e-3), `${id} ${spec.key} ${value}`).toBe(true);
           expect(run.before, id).not.toBeNull();

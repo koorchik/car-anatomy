@@ -4,7 +4,7 @@ import type { Petrol } from '../../combustion/cylinder.ts';
 import { EVAPORATES, type Evaporation } from '../../combustion/evaporation.ts';
 import { freshMixture, heatCapacity, PETROL_VAPOUR_R } from '../../combustion/gas.ts';
 import { FUELS, type FuelId } from '../../designer/fuels.ts';
-import { DIRECT_COOLER } from '../../designer/physics.ts';
+import { DIRECT_COOLER, T_ATM } from '../../designer/physics.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { BarGauge, CrankDegrees, CrankRpm, JoulesPerKg, KelvinAbsolute, Millimetres } from '../../shared/units.ts';
 
@@ -133,8 +133,12 @@ export function petrolOf(id: PetrolId): Petrol {
   return { airPerFuel: afr, heat: (lhv * 1e6) as JoulesPerKg, octane };
 }
 
-/** The charge in front of the valves: an alcohol's vapour cools it further than petrol's (FuelData.chargeCooling). */
-export const chargeTemperature = (id: PetrolId): KelvinAbsolute => (INTAKE_AIR - (FUELS[id].chargeCooling - FUELS.ai95.chargeCooling)) as KelvinAbsolute;
+/**
+ * The charge in front of the valves: an alcohol's vapour cools it further than petrol's (FuelData.chargeCooling). What a
+ * charger's cooler leaves of its heat counts where it is more than the bonnet gives an engine without one.
+ */
+export const chargeTemperature = (id: PetrolId, behindCooler: number = T_ATM): KelvinAbsolute =>
+  (Math.max(INTAKE_AIR, behindCooler - FUELS.ai95.chargeCooling) - (FUELS[id].chargeCooling - FUELS.ai95.chargeCooling)) as KelvinAbsolute;
 
 /** About what the charge has while it comes in: for the heat capacity alone. */
 const DRAWN_IN = 330;
