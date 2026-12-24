@@ -5,8 +5,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   '{car}, змінено': '{car}, changed',
   '{car} зі сторінки підвіски. Чого виробник не публікує, те типове: точки кріплення, пружини, амортизатори.': '{car} from its suspension page. What the maker does not publish is typical: the hardpoints, springs and dampers.',
   'Типове авто сторінки «{page}».': 'The typical car of the page “{page}”.',
-  'Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число керма теж, де воно відоме, а решта керма типова.':
-    'A real car of the catalog: layout, masses and dimensions from the maker, but typical hardpoints, springs and dampers. The turning circle is the published one, so is the steering ratio where it is known, and the rest of the steering is typical.',
+  'Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число й підсилювач керма та діаметри стабілізаторів теж, де їх називає документ, а решта керма типова.':
+    'A real car of the catalog: layout, masses and dimensions from the maker, but typical hardpoints, springs and dampers. The turning circle is the published one, so are the steering ratio, the power assistance and the anti-roll bar diameters where a document gives them, and the rest of the steering is typical.',
   'Комфортний седан': 'Comfortable sedan',
   "Задній привід, подвійні важелі спереду й багаторичажна ззаду, м'які амортизатори.":
     'Rear-wheel drive, double wishbones in front and a multilink at the rear, soft shock absorbers.',

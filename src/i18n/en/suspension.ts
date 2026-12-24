@@ -601,6 +601,7 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Різко повернути': 'Turn sharply',
   'Скідпед': 'Skidpad',
   'Розвал зовнішнього колеса до дороги залежно від бокового прискорення, або перенесення ваги в часі під час різкого повороту': 'Camber of the outer wheel to the road against lateral acceleration, or load transfer over time in a sharp turn',
+  '{car}: маса, розподіл ваги, колії й стабілізатори з даних авто, пружини типові.': '{car}: mass, weight distribution, tracks and anti-roll bars from the car’s data; springs are typical.',
   '{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.': '{car}: mass, weight distribution and tracks from the car’s data; springs and anti-roll bars are typical.',
   'Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT, ззаду типова скручувана балка без окремого стабілізатора.': 'A typical hot hatch (estimate): 1250 kg, 62 % of the weight in front, center of mass at 0.55 m, this JTEKT strut in front and a typical twist beam at the rear with no separate anti-roll bar.',
   'Типове компактне передньопривідне авто (оцінка): 1400 кг, 60 % ваги спереду, стійки спереду й ця балка ззаду, зі стабілізатором у балці.': 'A typical compact front-drive car (estimate): 1400 kg, 60 % of the weight in front, struts in front and this beam at the rear, with an anti-roll bar inside the beam.',

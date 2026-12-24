@@ -29,6 +29,9 @@ const TESLA = 'tesla-model-3-lr-awd';
 const DEG = Math.PI / 180;
 const BAR = PA_PER_BAR;
 const NONE = S(0);
+/** The E30 on its own thin bars (19 and 14.5 mm, the FIA form) is at the edge: without the delay it needs the hands a
+ *  twentieth of a second before the default ones. */
+const READY: HandsParams = { ...DEFAULT_HANDS, delayS: S(0.25) };
 const FAST: HandsParams = { rate: RadS(50 * DEG), delayS: S(0) };
 
 const made = new Map<string, StopRecord>();
@@ -95,12 +98,18 @@ describe('the hands decide', () => {
         expect(yawOf(split({ yawDelayS, selectLow }))).toBeGreaterThan(45);
       });
     }
-    it(`a countersteering driver, delay ${yawDelayS} s: under 15° with select-low`, () => {
-      const r = split({ yawDelayS, selectLow: true }, DEFAULT_HANDS);
+    const hands = yawDelayS === NONE ? READY : DEFAULT_HANDS;
+    it(`a countersteering driver, delay ${yawDelayS} s, hands after ${hands.delayS} s: under 15° with select-low`, () => {
+      const r = split({ yawDelayS, selectLow: true }, hands);
       expect(r.result.end).toBe('stopped');
       expect(yawOf(r)).toBeLessThan(15);
     });
   }
+
+  it('the default hands are a moment too late for the E30, unless the delay gives them that moment', () => {
+    expect(yawOf(split({ selectLow: true }, DEFAULT_HANDS))).toBeGreaterThan(15);
+    expect(yawOf(split({ selectLow: true, yawDelayS: DELAY_DEFAULT }, DEFAULT_HANDS))).toBeLessThan(15);
+  });
 
   for (const car of [GT4, TESLA]) {
     it(`${car}: the same, with what a road car usually has`, () => {
@@ -114,7 +123,7 @@ describe('the hands decide', () => {
     // it is looked for and not written down.
     const STEP_S = 0.05;
     const latest = (yawDelayS: S): number => {
-      let delayS = DEFAULT_HANDS.delayS as number;
+      let delayS = READY.delayS as number;
       while (delayS < 1 && yawOf(split({ selectLow: true, yawDelayS }, { ...DEFAULT_HANDS, delayS: S(delayS + STEP_S) })) < 15) delayS += STEP_S;
       return delayS;
     };
@@ -180,8 +189,8 @@ describe('the side the ice is on', () => {
 
 describe('select-low', () => {
   it('keeps both rear wheels under the pressure of the worse one, and the car straighter', () => {
-    const own = split({}, DEFAULT_HANDS);
-    const low = split({ selectLow: true }, DEFAULT_HANDS);
+    const own = split({}, READY);
+    const low = split({ selectLow: true }, READY);
     let apart = 0;
     for (const m of moments(low)) if (m.u > 3 && m.valve[RL] !== 0) apart = Math.max(apart, Math.abs(m.pressure[RL]! - m.pressure[RR]!));
     expect(apart).toBeLessThan(1 * BAR);

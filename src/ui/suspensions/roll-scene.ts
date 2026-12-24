@@ -32,7 +32,7 @@ import { brakeInboardAt, carName, designCorner, solidSpec, TYPICAL_RWD, type Sus
 import { beamSpec } from '../../suspension-designer/beam-page.ts';
 import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
 import {
-  BAR_RANGE_MM, barMmOf, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice,
+  BAR_RANGE_MM, barMmOf, barsStated, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice,
   type InertiaSource,
 } from '../../suspension-designer/roll-cars.ts';
 import { pageName, type PageChoice } from './pages.ts';
@@ -420,7 +420,7 @@ export class RollScene {
       const mm = barMmOf(base, end, choiceI);
       const field = this.$<HTMLInputElement>(`susp-bar-${end}-mm`);
       if (document.activeElement !== field) field.value = String(mm);
-      this.$(`susp-bar-${end}-value`).textContent = mm > 0 ? t('{value} мм', { value: fmt(mm, 0) }) : t('немає');
+      this.$(`susp-bar-${end}-value`).textContent = mm > 0 ? t('{value} мм', { value: fmt(mm, Number.isInteger(mm) ? 0 : 1) }) : t('немає');
     }
     this.$('susp-roll-lower').setAttribute('aria-pressed', String(this.lowered));
     const left = shown.substituted
@@ -449,7 +449,9 @@ export class RollScene {
   /** What car this is, in one line: a page's own corner stands on a typical car. */
   private carLine(choice: PageChoice, b: Built): string {
     const who = choice.car
-      ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: carName(choice.car) })
+      ? barsStated(choice.car)
+        ? t('{car}: маса, розподіл ваги, колії й стабілізатори з даних авто, пружини типові.', { car: carName(choice.car) })
+        : t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: carName(choice.car) })
       : choice.page.solid
         ? t('Типове задньопривідне авто (оцінка): 1400 кг, стійки спереду й цей міст ззаду на типовій геометрії сторінки.')
         : choice.page.beam

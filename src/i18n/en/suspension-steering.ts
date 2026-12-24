@@ -64,6 +64,13 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Підсилювач гідравлічний: електричних тоді ще не було, а чи стояв гідравлічний на цьому авто, не звірено.':
     'Hydraulic power steering: electric assist did not exist yet, and whether this car had hydraulic assist is not checked.',
   'Механізм і підсилювач для цього авто не звірено: стоять типові.': 'The steering gear and assist of this car are not checked: typical ones are shown.',
+  'Який саме підсилювач у цього авто, не звірено: стоїть типовий.': 'Which kind of assist this car has is not checked: a typical one is shown.',
+  'За документами, підсилювача керма це авто не має.': 'This car has no power steering, by its documents.',
+  'Підсилювач такий, як у документах на це авто.': 'The assist is the one in the documents of this car.',
+  'Справжнє кермо цього авто має кулькову передачу із сошкою. На незалежній осі сцена вміє показати лише рейку, тож показує її.':
+    'The real car has a recirculating-ball box with a pitman arm. On an independent axle the scene can only show a rack, so it shows one.',
+  'Справжнє кермо цього авто має черв’як з роликом і сошку. На незалежній осі сцена вміє показати лише рейку, тож показує її.':
+    'The real car has a worm and roller with a pitman arm. On an independent axle the scene can only show a rack, so it shows one.',
   'Передатне число керма й діаметр розвороту цього авто опубліковані.': 'This car’s steering ratio and turning circle are published figures.',
   'Оберти керма від упору до упору й діаметр розвороту цього авто опубліковані, а передатне число виходить із моделі.':
     'This car’s turns from lock to lock and its turning circle are published figures; the steering ratio comes from the model.',

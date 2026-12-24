@@ -42,6 +42,8 @@ export interface CarFigures {
   wheelbaseMm: number;
   trackMm: readonly [number, number];
   drive: Drive;
+  /** Final drive ratio where the maker gives it; the typical one when left out. */
+  finalDrive?: number;
   /** Tyre sizes front and rear, '225/45 R17'. */
   tyres: readonly [string, string];
   /** What kind of tyre the car wore: 'classic' for a car designed before CLASSIC_UNTIL, 'street' when left out. The
@@ -81,7 +83,7 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
 export function figuresDesign(f: CarFigures): ChassisDesign {
   // Resolved here, so the design the page holds is the one the designer opens (a small wheel moves the ball joints).
   return resolveChassis(designOf(
-    carParams({ car: Object.hasOwn(CARS, f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.tyre ? { tyre: f.tyre } : {}) }),
+    carParams({ car: Object.hasOwn(CARS, f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.finalDrive ? { finalDrive: f.finalDrive } : {}), ...(f.tyre ? { tyre: f.tyre } : {}) }),
     figureAxle(f, 'F'),
     figureAxle(f, 'R'),
   ));

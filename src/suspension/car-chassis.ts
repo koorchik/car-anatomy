@@ -24,11 +24,17 @@ import { multilink, multilinkDefaults } from './templates/multilink.ts';
 import { aligned, hubTrackM, typicalCamberDeg } from './templates/static-camber.ts';
 import { typicalHeightsOn } from './templates/tyre-height.ts';
 import { asLinksCorner } from './pivot-links.ts';
-import { CornerSteering } from './steering.ts';
+import { CornerSteering, type SteeringAssist } from './steering.ts';
 import { lockForCircle, middleDiameterM, type PublishedTurning } from './turning-circle.ts';
 import { PIVOT_TYPICAL, pivotAxle } from './templates/pivot.ts';
 import { typicalCorner } from './templates/typical-corner.ts';
 import type { Stated } from '../shared/stated.ts';
+
+/** An anti-roll bar's section, mm: the outer diameter and, for a tube, its wall. */
+export interface BarSize {
+  mm: number;
+  wallMm?: number;
+}
 
 /** How one axle of a real car is built: the layouts this stage has. */
 export type AxleChoice = { layout: 'macpherson'; knuckle: KnuckleKind; damper?: StrutDamper } | { layout: 'multilink' } | { layout: 'semi-trailing' } | { layout: 'double-wishbone' };
@@ -51,8 +57,12 @@ export interface ChassisCar extends Stated {
    * and where it varies at the lock; or, where only that is given, the turns from lock to lock.
    */
   steering?: { ratioCentre: number; ratioLock?: number } | { turns: number };
+  /** What helps the driver turn the wheel, where a document says it; the designer's typical assist when left out. */
+  assist?: SteeringAssist;
   /** Anti-roll bars as the maker lists them. */
   antiRollBars: { front: boolean; rear: boolean };
+  /** Their sizes, where a document gives them; the typical ones (BAR_TYPICAL_MM of the designer) when left out. */
+  barSizes?: { front: BarSize; rear: BarSize };
 }
 
 /** Unsprung mass of a corner, kg: the reference quarter car of the research (typical-corner.ts), not the car's.

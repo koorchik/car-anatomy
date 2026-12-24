@@ -20,12 +20,15 @@ import { typicalAxleWith } from './tyre-fit.ts';
 import { axleOf, designOf, isSolid, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
 import { designCorner, TYPICAL_RWD, type PageCar, type SuspensionPage } from './page-cars.ts';
 
-/** A bar as the scene offers it: none, the car's own, a thick one (THICK_BAR_MM), or a diameter in mm. */
+/** A bar as the scene offers it: none, the car's own, a thick one (THICK_BAR_MM or more), or a diameter in mm. */
 export type BarChoice = 'none' | 'factory' | 'thick' | number;
 
-/** The thick bar: 26 mm, the size the chassis tests and the research's hot hatch use (docs/suspension-model.md).
+/** The thick bar: 26 mm, the size the chassis tests and the research's hot hatch use (docs/suspension-model.md). A car
+ *  whose own bar comes near it or passes it (Mustang GT 34 mm, Civic Type R 29) gets one THICKER_MM over its own.
  *  @source suspension/typical-bars */
 export const THICK_BAR_MM = 26;
+/** @source suspension/typical-bars */
+const THICKER_MM = 4;
 /** Diameters the number field takes, mm: the designer's range (constraints.ts), 0 for none.
  *  @source suspension/typical-bars */
 export const BAR_RANGE_MM: readonly [number, number] = [10, 40];
@@ -111,9 +114,12 @@ export function sceneCarOf(
 export function barMmOf(design: ChassisDesign, end: AxleEnd, choice: BarChoice): number {
   if (choice === 'factory') return axleOf(design, end).barMm;
   if (choice === 'none') return 0;
-  if (choice === 'thick') return THICK_BAR_MM;
+  if (choice === 'thick') return Math.min(BAR_RANGE_MM[1], Math.max(THICK_BAR_MM, axleOf(design, end).barMm + THICKER_MM));
   return choice < BAR_RANGE_MM[0] / 2 ? 0 : Math.min(BAR_RANGE_MM[1], Math.max(BAR_RANGE_MM[0], Math.round(choice)));
 }
+
+/** Whether both bars of a page's car are its own by a document, and not typical ones. */
+export const barsStated = (car: PageCar): boolean => !car.unverified.some((p) => p === 'design.barMmF' || p === 'design.barMmR');
 
 /** The design with the bars the scene chose. */
 export function withBars(design: ChassisDesign, front: BarChoice, rear: BarChoice): ChassisDesign {
