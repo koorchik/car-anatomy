@@ -14,7 +14,7 @@ import { controlRow, make, type ControlRow, type RowHost } from './designer/cont
 import { brakeDesignerRoute, stateFromQuery } from './designer/route.ts';
 import { fullName, GROUP_NAMES, groupOf, GROUPS, madeNote, numberText, optionName, type ControlGroup } from './designer/words.ts';
 import { aQuery, brakesFromQuery, brakesPatch, elsewhere, isAsMade, optionOf, pageBase, pageOptions, rememberedIn, sceneControls, withOption, type PageOption, type Query } from './page-brakes.ts';
-import { editPage, pageShare, SHARE_RANGE, shareRange, splitOf, withPageShare } from './setup.ts';
+import { editPage, pageShare, readChanges, SHARE_RANGE, shareRange, splitOf, withPageShare } from './setup.ts';
 import { esc, inG, pct } from './words.ts';
 
 export interface PanelHost {
@@ -52,6 +52,9 @@ export function optionText({ patch }: PageOption): string {
   return patch.materialF === 'carbon-ceramic' ? t('Кераміка PCCB') : t('Чавун');
 }
 
+/** What the row of the options is called: the sets of one car, or two pedals, of which the car came with one. */
+export const optionsName = (options: readonly PageOption[]): string => (options.some(({ patch }) => patch.booster) ? t('Педаль') : t('Комплектація'));
+
 /** What there is to say of the option worn; '' once something of it was changed. */
 export function optionNote(option: PageOption | undefined): string {
   if (!option) return '';
@@ -64,10 +67,17 @@ export function optionNote(option: PageOption | undefined): string {
 export const valueText = (d: BrakeDesign, key: DesignKey): string =>
   isNumericKey(key) ? numberText(d, key) : typeof d[key] === 'boolean' ? (d[key] ? t('так') : t('ні')) : optionName(d, key, d[key] as string | number);
 
+/** The set worn in place of the car's own: its name says all its sizes at once. */
+const wornOption = (d: BrakeDesign): PageOption | undefined => {
+  const option = optionOf(d);
+  return option?.id == null ? undefined : option;
+};
+
 /** What these brakes have that the car's own have not; '' for the car as made. */
 export function changesText(d: BrakeDesign): string {
-  const keys = Object.keys(brakesPatch(d)) as DesignKey[];
-  const named = keys.slice(0, NAMED).map((key) => `${fullName(key)}: ${valueText(d, key)}`);
+  const option = wornOption(d);
+  const keys = (Object.keys(brakesPatch(d)) as DesignKey[]).filter((key) => !option || !(key in option.patch));
+  const named = [...(option ? [optionText(option)] : []), ...keys.slice(0, NAMED).map((key) => `${fullName(key)}: ${valueText(d, key)}`)];
   return [...named, ...(keys.length > NAMED ? [t('і ще змін: {n}', { n: keys.length - NAMED })] : [])].join('; ');
 }
 
@@ -106,7 +116,7 @@ export class BrakesPanel {
       <button type="button" class="btn" id="brk-compare">${t('Порівняти')}</button>
     </div>
     <p class="brk-note" id="brk-a-note"></p>
-    <div class="brk-ctl" id="brk-options"><span class="brk-ctl-head"><span id="brk-options-name">${t('Комплектація')}</span></span><div class="segmented" id="brk-option" role="group" aria-labelledby="brk-options-name"></div><p class="brk-note" id="brk-option-note"></p></div>
+    <div class="brk-ctl" id="brk-options"><span class="brk-ctl-head"><span id="brk-options-name"></span></span><div class="segmented" id="brk-option" role="group" aria-labelledby="brk-options-name"></div><p class="brk-note" id="brk-option-note"></p></div>
     <div class="brk-ctl" id="brk-share">
       <label class="brk-ctl-head" for="brk-share-range"><span>${t('Частка сили на передній осі')}</span><output id="brk-share-value" for="brk-share-range"></output></label>
       <input type="range" id="brk-share-range" min="${SHARE_RANGE.min}" max="${SHARE_RANGE.max}" step="${SHARE_RANGE.step}" />
@@ -150,6 +160,7 @@ export class BrakesPanel {
       this.made.textContent = madeNote(design.car);
       const options = pageOptions(design.car);
       this.options.hidden = options.length === 0;
+      this.options.querySelector('#brk-options-name')!.textContent = optionsName(options);
       this.options.querySelector('#brk-option')!.innerHTML = options.map((o) => `<button type="button" data-v="${o.id ?? OWN}" aria-pressed="false">${esc(optionText(o))}</button>`).join('');
     }
     this.writeActions(query, design);
@@ -188,9 +199,11 @@ export class BrakesPanel {
     range.value = String(share);
     el('brk-share-value').textContent = t('{n} %', { n: pct(share) });
     const own = pageShare(pageBase(design.car), balance);
-    el('brk-share-note').textContent = `${share === own ? balance.how() : t('у цього авто {n} %', { n: pct(own) })}. ${t('Повзунок міняє поршні задніх гальм')}`;
+    el('brk-share-note').textContent = `${share === own ? balance.how() : t('у цього авто {n} %', { n: pct(own) })}. ${design.brakeR === 'drum' ? t('Повзунок міняє колісні циліндри задніх гальм') : t('Повзунок міняє поршні задніх гальм')}`;
     const { valve } = splitOf({ brakes: design }, balance);
-    el('brk-valve-note').textContent = valve.kind === 'limiter' ? t('Регулятор стримує задні гальма від {g}.', { g: inG(valve.kneeG) }) : design.limiter ? t('Задні гальма стримує пружина біля педалі: вона діє від найлегшого натиску, тож уже врахована в частці.') : '';
+    // The electronics are the scene's own switch under this panel, and a valve has nothing left to do beside them.
+    const ebd = !this.state.demo && readChanges(this.state.query.b).ebd === true;
+    el('brk-valve-note').textContent = ebd && design.limiter ? t('Силу ззаду ділить EBD, тож регулятор тут нічого не міняє.') : valve.kind === 'limiter' ? t('Регулятор стримує задні гальма від {g}.', { g: inG(valve.kneeG) }) : design.limiter ? t('Задні гальма стримує пружина біля педалі: вона діє від найлегшого натиску, тож уже врахована в частці.') : '';
   }
 
   /** The rows by groups, laid out anew only when other controls apply. */
@@ -204,6 +217,8 @@ export class BrakesPanel {
       return row;
     });
     const few = controls.length <= FEW;
+    // The rows move to new groups, and a row that is moved lets go of the keyboard.
+    const held = this.groups.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
     this.groups.replaceChildren(
       ...GROUPS.flatMap((group) => {
         const rows = this.shown.filter((row) => groupOf(row.control.key) === group);
@@ -216,15 +231,15 @@ export class BrakesPanel {
         return [box];
       }),
     );
+    if (held?.isConnected) held.focus({ preventScroll: true });
   }
-    // The rows move to new groups, and a row that is moved lets go of the keyboard.
-    const held = this.groups.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
 
   /** What was changed in another scene stays on the car, and has no row in this one. */
   private writeOthers(): void {
     const { design, scene, scenes, sceneName } = this.state;
-    const list = elsewhere(design, scene, scenes);
+    // The set worn stands on its button above, whatever the scene.
+    const option = wornOption(design);
+    const list = elsewhere(design, scene, scenes).filter(({ key }) => !option || !(key in option.patch));
     this.others.textContent = list.length ? t('Змінено також: {list}. У дужках сцена, де це міняють.', { list: list.map(({ key, scene: at }) => `${fullName(key)} (${sceneName(at)})`).join(', ') }) : '';
   }
 }
-    if (held?.isConnected) held.focus({ preventScroll: true });

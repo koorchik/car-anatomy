@@ -129,9 +129,9 @@ describe.each(SCENES)('the brakes in the panel of %s, the scene %s', (id, scene)
     const kinds = sceneControls(scene, base).map((c) => c.key);
     expect(kinds).not.toContain('brakeF');
     expect(kinds).not.toContain('brakeR');
-    if (base.brakeF === 'disc') expect(kinds.filter((key) => /^(drumMm|shoes|lining|cylinderMm|pivotMm)F$/.test(key))).toEqual([]);
     // Ducts blow on a disc: a closed drum has nothing for them.
     if (base.brakeF === 'drum' && base.brakeR === 'drum') expect(kinds).not.toContain('ducts');
+    if (base.brakeF === 'disc') expect(kinds.filter((key) => /^(drumMm|shoes|lining|cylinderMm|pivotMm)F$/.test(key))).toEqual([]);
     if (base.brakeR === 'drum') expect(kinds.filter((key) => /^(outerMm|calliper|pad|vanes|face|material|thicknessMm)R$/.test(key))).toEqual([]);
   });
 });
@@ -266,6 +266,15 @@ describe('the sets a car came with', () => {
     expect(optionOf(editOnPage(base, 'outerMmF', base.outerMmF - 20))).toBeUndefined();
   });
 
+  it('are told by their name, and what was changed besides by its own', () => {
+    const { car } = pageOf('fixed').page;
+    const worn = withOption(pageBase(car), pageOptions(car).find((o) => o.id === 'iron')!);
+    expect(changesText(worn)).toBe('Чавун');
+    expect(changesText(editOnPage(worn, 'waterPct', 3))).toMatch(/^Чавун; Води в рідині: 3,0/);
+    // Once one of its own fields is another, it is that set no more.
+    expect(changesText(editOnPage(worn, 'thicknessMmF', 30))).not.toMatch(/Чавун;/);
+  });
+
   it('by wire ask with the pressure the page of the motors tells of', () => {
     const { car } = pageOf('blended').page;
     const wire = withOption(pageBase(car), pageOptions(car).find((o) => o.id === BY_WIRE_OPTION)!);
@@ -301,18 +310,6 @@ describe('what another scene says nothing of', () => {
   });
 });
 
-describe('the frame of the panel', () => {
-  const source = readFileSync(new URL('../src/ui/brakes/section.ts', import.meta.url), 'utf8');
-
-  it('has the brakes once, under the tab of the settings and above what the scenes add', () => {
-    const body = /<div class="panel-scroll" id="brk-setup" data-panel-tab="settings"[^>]*>(.*)/.exec(source)?.[1] ?? '';
-    expect(body.startsWith('<div id="brk-brakes"></div>')).toBe(true);
-    expect(source.match(/id="brk-brakes"/g)).toHaveLength(1);
-    expect(source).toContain('id="brk-about" data-panel-tab="about"');
-  });
-
-  it('gets from the scenes no control of the brakes a second time', () => {
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
 describe('the model under a slider', () => {
   it('waits for the slider to rest, and is not built for a step already left', () => {
     vi.useFakeTimers();
@@ -348,6 +345,18 @@ describe('the model under a slider', () => {
   });
 });
 
+describe('the frame of the panel', () => {
+  const source = readFileSync(new URL('../src/ui/brakes/section.ts', import.meta.url), 'utf8');
+
+  it('has the brakes once, under the tab of the settings and above what the scenes add', () => {
+    const body = /<div class="panel-scroll" id="brk-setup" data-panel-tab="settings"[^>]*>(.*)/.exec(source)?.[1] ?? '';
+    expect(body.startsWith('<div id="brk-brakes"></div>')).toBe(true);
+    expect(source.match(/id="brk-brakes"/g)).toHaveLength(1);
+    expect(source).toContain('id="brk-about" data-panel-tab="about"');
+  });
+
+  it('gets from the scenes no control of the brakes a second time', () => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
     const scenes = [new BalanceScene(), new PressScene(), new ServoScene(), new HeatScene(), new AbsScene(), new SplitScene(), new RegenScene()];
     vi.unstubAllGlobals();
     const rows = new Set(BRAKE_PAGE_IDS.flatMap((id) => controlsFor(pageBase(pageOf(id).page.car)).map((c) => fieldName(c.key))));

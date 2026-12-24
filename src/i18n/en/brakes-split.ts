@@ -126,9 +126,9 @@ export const BRAKES_SPLIT_EN: Dictionary = {
   '«Відпустив» тут означає, що кермо стоїть прямо. Справжнє почало б крутитися саме.': '“Let go” here means that the wheel stays straight. A real one would start to turn by itself.',
   'Початковий стрибок тиску, 20 бар, узято з патенту US 5388896, а темп, 50 бар за секунду, — наша оцінка: патент не каже, скільки триває його цикл. Намальоване кермо крутиться так, як у цього авто біля прямої: {n} : 1.':
     'The first step of the pressure, 20 bar, comes from patent US 5388896; the pace, 50 bar a second, is our estimate, as the patent does not say how long its cycle lasts. The wheel drawn turns as this car’s does about the straight: {n} : 1.',
-  'A — авто, яке ви запам’ятали: {what}': 'A is the car you remembered: {what}',
-  'Поки ви нічого не запам’ятали, A — той самий заїзд, але водій відпустив кермо': 'Until you remember one, A is the same run with the driver’s hands off the wheel',
-  'Поки ви нічого не запам’ятали, A — той самий заїзд, але водій тримає кермо': 'Until you remember one, A is the same run with the driver’s hands on the wheel',
+  'A — авто, з яким порівнюєте: {what}': 'A is the car you compare with: {what}',
+  'Поки ви не порівнюєте з іншим авто, A — той самий заїзд, але водій відпустив кермо': 'While you compare with no other car, A is the same run with the driver’s hands off the wheel',
+  'Поки ви не порівнюєте з іншим авто, A — той самий заїзд, але водій тримає кермо': 'While you compare with no other car, A is the same run with the driver’s hands on the wheel',
   'Увімкніть ABS: вона ділить тиск між лівими й правими колесами.': 'Switch the ABS on: it is what shares the pressure between the left and the right wheels.',
   'Спробуйте той самий заїзд із затримкою сили на одному боці.': 'Try the same run with the force of one side delayed.',
   'Один заїзд лишився в смузі, а другий виїхав. Шини в них різні, тож шлях не порівнюємо.': 'One run stayed in its lane and the other left it. Their tyres differ, so the distances are not compared.',

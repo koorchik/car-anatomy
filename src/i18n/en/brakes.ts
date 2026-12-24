@@ -339,6 +339,8 @@ export const BRAKES_EN: Record<string, string> = {
   'гальма як із заводу': 'the brakes as made',
   'A чекає: «Порівняти» знову покаже її поруч.': 'A is waiting: “Compare” shows it again.',
   'Повзунок міняє поршні задніх гальм': 'The slider changes the pistons of the rear brakes',
+  'Повзунок міняє колісні циліндри задніх гальм': 'The slider changes the wheel cylinders of the rear brakes',
+  'Силу ззаду ділить EBD, тож регулятор тут нічого не міняє.': 'EBD shares out the force at the rear, so the valve changes nothing here.',
   'Регулятор стримує задні гальма від {g}.': 'The valve holds the rear brakes back from {g}.',
   'Задні гальма стримує пружина біля педалі: вона діє від найлегшого натиску, тож уже врахована в частці.': 'A spring by the pedal holds the rear brakes back: it acts from the lightest press, so the share already has it in.',
   'Змінено також: {list}. У дужках сцена, де це міняють.': 'Also changed: {list}. In brackets is the scene where it is set.',
