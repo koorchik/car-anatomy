@@ -6,7 +6,7 @@ import type { Route } from '../../shell/routes.ts';
 import type { Section } from '../../shell/section.ts';
 
 export async function loadBrakes(route: Route): Promise<Section> {
-  const { BrakesHost } = await withDictionaries(['brakes'], () => import('./host.ts'));
+  const { BrakesHost } = await withDictionaries([], () => import('./host.ts'));
   const host = new BrakesHost();
   await host.prepare(route);
   return host;

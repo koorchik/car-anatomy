@@ -1,6 +1,5 @@
 // The automatic page's car, a chunk of its own: the GR Supra on its 8HP51 as AutomaticLoad's plain data. The engine's
-// torque map comes from the designer's model (designer/torque-map.ts), whose words load with it (the 'presets'
-// dictionary), as for the labs.
+// torque map comes from the designer's model (designer/torque-map.ts), as for the labs.
 
 import { buildAutomaticDrive } from '../../../data/car-drive.ts';
 import { AUTOMATIC_CAR_ID } from '../../../data/converter-lab-input.ts';

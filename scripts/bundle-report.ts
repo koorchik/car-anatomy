@@ -22,7 +22,9 @@ const REPO = resolve(import.meta.dirname, '..');
 
 /** Limits, kB gzip. */
 const LIMITS = {
-  loader: 10,
+  // 10.6: since the loader draws the page on its way (src/shell/boot-frame.ts) its styles and words are here and not in
+  // the shell and the home page, whose paths got lighter by more than that.
+  loader: 10.9,
   // Three.js and the shell alone are about 240 (docs/superpowers/plans/2026-12-23-architecture.md, the owner's decision 1).
   main: 250,
   workletRaw: 250,
@@ -54,9 +56,9 @@ const LAYERS = 'src/scene/systems/index.ts';
 // and the oil on track switches the oil layer on.
 // A chunk of a page that no path names fails the report (PAGE_CHUNK), so a new page comes with its limits.
 const PAGES: PagePath[] = [
-  // The empty address: the loader with what it imports (registry, t() with UI_EN) and the home page's chunk, without the shell and Three.js (src/main.ts).
+  // The empty address: the loader with what it imports (registry, t() with LOADER_EN) and the home page's chunk, without the shell and Three.js (src/main.ts).
   { id: 'home', label: 'головна', exists: 'src/home/home.ts', modules: ['src/home/home.ts'], limit: { uk: 80.6, en: 87.3 }, shell: false },
-  { id: 'catalogue', label: 'каталог двигуна', exists: ENGINES, modules: [ENGINES, VALVES], limit: { uk: 496, en: 541.5 } },
+  { id: 'catalogue', label: 'каталог двигуна', exists: ENGINES, modules: ['src/ui/engines/first-text.ts', ENGINES, VALVES], limit: { uk: 496, en: 541.5 } },
   { id: 'designer', label: 'конструктор', exists: ENGINES, modules: [ENGINES, 'src/ui/engines/designer-host.ts'], limit: { uk: 554, en: 650.9 } },
   { id: 'dyno', label: 'стенд', exists: ENGINES, modules: [ENGINES, 'src/ui/dyno/dyno-panel.ts'], limit: { uk: 519.6, en: 574 } },
   { id: 'systems', label: 'шари систем', exists: ENGINES, modules: [ENGINES, LAYERS], limit: { uk: 523.6, en: 581.9 } },
@@ -78,7 +80,7 @@ const PAGES: PagePath[] = [
   { id: 'drive-designer', label: 'конструктор приводу', exists: 'src/ui/drivetrains/designer/page.ts', modules: ['src/ui/drivetrains/designer/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 743.8, en: 940.2 } },
   { id: 'pair', label: 'дві схеми поруч', exists: 'src/ui/drivetrains/pair/page.ts', modules: ['src/ui/drivetrains/pair/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 759.8, en: 952 } },
   { id: 'pair-motion', label: 'дві схеми в русі', exists: 'src/ui/drivetrains/pair/motion.ts', modules: ['src/ui/drivetrains/pair/motion.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 785.5, en: 977.8 } },
-  { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: { uk: 658.2, en: 821 } },
+  { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/first-text.ts', 'src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: { uk: 658.2, en: 821 } },
   { id: 'suspension-designer', label: 'конструктор підвіски', exists: 'src/ui/suspension-designer/page.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts', 'src/ui/suspension-designer/page.ts'], limit: { uk: 702.9, en: 884.5 } },
   { id: 'tyres', label: 'шини', exists: 'src/ui/tyres/section.ts', modules: ['src/ui/tyres/section.ts', 'src/ui/tyres/host.ts'], limit: { uk: 368, en: 376.5 } },
   { id: 'tyres-attack', label: 'шини на час', exists: 'src/ui/tyres/attack-page.ts', modules: ['src/ui/tyres/attack-page.ts', 'src/ui/tyres/host.ts'], limit: { uk: 394.4, en: 410.3 } },
@@ -87,13 +89,13 @@ const PAGES: PagePath[] = [
   { id: 'brakes', label: 'гальма', exists: 'src/ui/brakes/section.ts', modules: ['src/ui/brakes/section.ts', 'src/ui/brakes/host.ts'], limit: { uk: 482.1, en: 522.6 } },
   { id: 'brake-stop', label: 'гальмівний шлях', exists: 'src/ui/brakes/stop/page.ts', modules: ['src/ui/brakes/stop/page.ts', 'src/ui/brakes/host.ts'], limit: { uk: 362, en: 402.6 } },
   // The loaders of the suspensions and the car fetch the host of their two pages alongside the page (load.ts of each).
-  { id: 'overview', label: 'огляд авто', exists: 'src/ui/car/section.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts'], limit: { uk: 713.8, en: 885.5 } },
+  { id: 'overview', label: 'огляд авто', exists: 'src/ui/car/section.ts', modules: ['src/ui/car/first-text.ts', 'src/ui/car/section.ts', 'src/ui/car/host.ts'], limit: { uk: 713.8, en: 885.5 } },
   { id: 'lift', label: 'авто на підйомнику', exists: 'src/ui/car/lift-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lift-mode.ts'], limit: { uk: 829.1, en: 1002.7 } },
   { id: 'drive', label: 'їзда', exists: 'src/ui/car/drive-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/drive-mode.ts'], limit: { uk: 1036.1, en: 1318.2 } },
   { id: 'car-lap', label: 'коло авто', exists: 'src/ui/car/lap-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lap-mode.ts'], limit: { uk: 771.7, en: 970.1 } },
   { id: 'car-designer', label: 'конструктор авто', exists: 'src/ui/car-designer/page.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car-designer/page.ts'], limit: { uk: 1014.4, en: 1349.9 } },
   // «How a car works» opens on its card, then takes the overview's models without the overview's page.
-  { id: 'how', label: 'як працює авто', exists: 'src/ui/how/page.ts', modules: ['src/ui/car/host.ts', 'src/ui/how/page.ts', 'src/ui/how/scene.ts', 'src/ui/how/about.ts', 'src/ui/how/figures.ts'], limit: { uk: 726.3, en: 898 } },
+  { id: 'how', label: 'як працює авто', exists: 'src/ui/how/page.ts', modules: ['src/ui/how/first-text.ts', 'src/ui/car/host.ts', 'src/ui/how/page.ts', 'src/ui/how/scene.ts', 'src/ui/how/about.ts', 'src/ui/how/figures.ts'], limit: { uk: 726.3, en: 898 } },
 ];
 
 /** By the names of their files, the lazy chunks that are pages: a section, or a page a section's host shows. */
@@ -164,7 +166,8 @@ async function buildSite(root: string, outDir: string): Promise<Manifest> {
 
 /**
  * The English dictionaries each lazy module waits for, read from the sources: withDictionaries([...], () =>
- * import('...')) calls, and the modules of src/i18n/dictionaries.ts. Empty for code from before the dictionaries.
+ * import('...')) calls, and the modules of src/i18n/dictionaries.ts. Every such call brings the shell's words, 'ui', as
+ * well (withDictionaries does), where the code has them apart from the loader's. Empty for code from before the dictionaries.
  */
 function dictionariesOf(root: string): Map<string, string[]> {
   const list = join(root, 'src/i18n/dictionaries.ts');
@@ -176,7 +179,11 @@ function dictionariesOf(root: string): Map<string, string[]> {
     for (const m of readFileSync(file, 'utf8').matchAll(/withDictionaries\(\s*\[([^\]]*)\]\s*,\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]\s*\)/g)) {
       const target = relative(root, join(dirname(file), m[2]!)).split('\\').join('/');
       const names = [...m[1]!.matchAll(/['"]([^'"]+)['"]/g)].map((n) => n[1]!);
-      out.set(target, [...(out.get(target) ?? []), ...names.map((n) => moduleOf.get(n)!).filter(Boolean)]);
+      const modules = ['ui', ...names].map((n) => moduleOf.get(n)!).filter(Boolean);
+      const before = out.get(target);
+      // A chunk that several pages share (src/ui/car/host.ts) is asked for with each page's own words: only what every call
+      // names comes with the chunk itself. The rest is named by that page's own chunk, which is on its path too.
+      out.set(target, before ? before.filter((m) => modules.includes(m)) : modules);
     }
   }
   return out;
@@ -227,7 +234,7 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
   const pages = PAGES.map((page) => {
     if (!existsSync(join(root, page.exists))) return { ...page, built: false, uk: 0, en: 0, lost: [] };
     const keys = [entry, ...(page.shell === false ? [] : [shellKey]), ...page.modules.filter((m) => manifest[m])];
-    const english = page.modules.flatMap((m) => dictionaries.get(m) ?? []).filter((m) => manifest[m]);
+    const english = [...(page.shell === false ? [] : [SHELL]), ...page.modules].flatMap((m) => dictionaries.get(m) ?? []).filter((m) => manifest[m]);
     // A chunk that was renamed or folded into another would leave the path short, and the page within its limit for nothing.
     const lost = page.modules.filter((m) => !manifest[m]);
     const uk = closure(keys);
@@ -275,7 +282,7 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
   for (const f of files.sort((a, b) => sizeOf(b) - sizeOf(a))) console.log(`  ${kb(sizeOf(f)).toFixed(2).padStart(8)}  ${kb(raw.get(f)!).toFixed(2).padStart(9)} raw  ${f}`);
   console.log('');
   console.log(`Loader (main.ts): ${kb(loader).toFixed(2)} kB, limit ${LIMITS.loader}`);
-  console.log(`Main chunk (shell, Stage, Three.js, UI_EN): ${kb(mainSize).toFixed(2)} kB, limit ${LIMITS.main}`);
+  console.log(`Main chunk (shell, Stage, Three.js): ${kb(mainSize).toFixed(2)} kB, limit ${LIMITS.main}`);
   console.log('');
   console.log('Paths (loader + main + section + feature; the home page without main):');
   for (const p of pages) {

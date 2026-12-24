@@ -5,7 +5,7 @@ import { CATALOGUE } from '../src/data/engines.ts';
 import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
 import { DICTIONARIES, RECORD_TEXTS, type DictionaryName, type RecordTextName } from '../src/i18n/dictionaries.ts';
 import { ENGINE_TEXT_EN } from '../src/i18n/en/engines.ts';
-import { UI_EN } from '../src/i18n/en/ui.ts';
+import { LOADER_EN } from '../src/i18n/en/loader.ts';
 import { VARIANT_TEXT_EN } from '../src/i18n/en/variants.ts';
 import { dictionariesBefore, filesUnder, importsOf } from './import-graph.ts';
 
@@ -27,11 +27,11 @@ const CALL = /\bt\(\s*(['"])((?:\\.|(?!\1).)*)\1/gs;
 const unescape = (text: string): string => text.replace(/\\(['"\\])/g, '$1').replace(/\\n/g, '\n');
 const placeholders = (text: string): string[] => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();
 
-// Every dictionary of src/i18n/dictionaries.ts, by name. UI_EN comes with t() itself and is always there.
+// Every dictionary of src/i18n/dictionaries.ts, by name. LOADER_EN comes with t() itself and is always there.
 const NAMES = Object.keys(DICTIONARIES) as DictionaryName[];
 const DICTS = Object.fromEntries(await Promise.all(NAMES.map(async (name) => [name, await DICTIONARIES[name].load()] as const))) as Record<DictionaryName, Readonly<Record<string, string>>>;
-const ENGLISH: Record<string, string> = Object.assign({}, UI_EN, ...NAMES.map((name) => DICTS[name]));
-const homeOf = (key: string): string => [...(key in UI_EN ? ['ui'] : []), ...NAMES.filter((name) => key in DICTS[name])].join(', ') || 'none';
+const ENGLISH: Record<string, string> = Object.assign({}, LOADER_EN, ...NAMES.map((name) => DICTS[name]));
+const homeOf = (key: string): string => [...(key in LOADER_EN ? ['loader'] : []), ...NAMES.filter((name) => key in DICTS[name])].join(', ') || 'none';
 // What the site registers before each file it loads can run. A file the site does not load (the model viewer's,
 // the tests') may count on every dictionary.
 const BEFORE = dictionariesBefore('src/main.ts');
@@ -45,7 +45,7 @@ describe('dictionaries', () => {
   it('give no source text two different translations', () => {
     const seen = new Map<string, { english: string; where: string }>();
     const clashes: string[] = [];
-    for (const [where, dict] of [['ui', UI_EN] as const, ...NAMES.map((name) => [name, DICTS[name]] as const)]) {
+    for (const [where, dict] of [['loader', LOADER_EN] as const, ...NAMES.map((name) => [name, DICTS[name]] as const)]) {
       for (const [key, english] of Object.entries(dict)) {
         const before = seen.get(key);
         if (before && before.english !== english) clashes.push(`${key}: ${before.where} and ${where}`);
@@ -105,8 +105,8 @@ describe.each(files)('%s', (file) => {
   it('finds its English among the dictionaries registered before it runs', () => {
     const before = BEFORE.get(file);
     if (!before) return;
-    const english = Object.assign({}, UI_EN, ...[...before].map((name) => DICTS[name as DictionaryName]));
-    const missing = keys.filter((key) => key in ENGLISH && !(key in english)).map((key) => `${key} (in ${homeOf(key)}; here: ui${[...before].map((n) => `, ${n}`).join('')})`);
+    const english = Object.assign({}, LOADER_EN, ...[...before].map((name) => DICTS[name as DictionaryName]));
+    const missing = keys.filter((key) => key in ENGLISH && !(key in english)).map((key) => `${key} (in ${homeOf(key)}; here: loader${[...before].map((n) => `, ${n}`).join('')})`);
     expect(missing).toEqual([]);
   });
 });

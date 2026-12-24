@@ -22,6 +22,7 @@ import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
+import type { FirstText } from './boot-frame.ts';
 import type { PageKind, SectionCatalogue } from './catalogue.ts';
 import type { Route, SectionId } from './routes.ts';
 import type { Section } from './section.ts';
@@ -65,6 +66,13 @@ export interface SectionEntry {
   tab?(route: Route): string;
   /** The section's catalogue, fetched with its words the first time the shell needs it (it is the section's chunk). */
   catalogue(): Promise<SectionCatalogue>;
+  /**
+   * What the route's page says without its 3D, for the page on its way (boot-frame.ts): its name and its text. A chunk of
+   * what the page needs anyway, so it only comes first; without styles of its own, which would stand before the shell's
+   * in the cascade (tests/boot-frame.test.ts). Left out, the frame takes the name from the catalogue. Null: the page has
+   * no text to give before it is here.
+   */
+  text?(route: Route): Promise<FirstText | null>;
   /** What kind a page of the section is: a catalogue page has the whole ItemNav, a designer and a tool 'All …' only. */
   kind(route: Route): PageKind;
 }
@@ -77,7 +85,8 @@ export const SECTIONS: readonly SectionEntry[] = [
   {
     id: 'engines',
     load: loadEngines,
-    catalogue: () => withDictionaries(['engines', 'engine-records'], () => import('../ui/engines/catalogue.ts')).then((m) => m.ENGINE_CATALOGUE),
+    catalogue: () => withDictionaries(['engines', 'engine-common', 'engine-records'], () => import('../ui/engines/catalogue.ts')).then((m) => m.ENGINE_CATALOGUE),
+    text: (route) => withDictionaries(['engines', 'engine-common', 'engine-records'], () => import('../ui/engines/first-text.ts')).then((m) => m.firstText(route)),
     // The oil on track and the cylinder walk lists of their own.
     kind: (route) => (route.page === 'sump' || route.page === 'cylinder' ? 'tool' : designerOr(route)),
     pages: [
@@ -91,7 +100,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'gearboxes',
     load: loadGearboxes,
     openPages: GEARBOX_PAGES_SHOWN,
-    catalogue: () => withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-records'], () => import('../ui/gearboxes/catalogue.ts')).then((m) => m.GEARBOX_CATALOGUE),
+    catalogue: () => withDictionaries(['engine-common', 'gearboxes', 'gearbox-records'], () => import('../ui/gearboxes/catalogue.ts')).then((m) => m.GEARBOX_CATALOGUE),
     kind: designerOr,
     pages: [
       { key: 'catalogue', href: `#/gearboxes/${GEARBOX_PAGES_SHOWN[0]!}` },
@@ -104,7 +113,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'drivetrains',
     load: loadDrivetrains,
     openPages: OPEN_LAYOUTS,
-    catalogue: () => withDictionaries(['drivetrains'], () => import('../ui/drivetrains/catalogue.ts')).then((m) => m.DRIVETRAIN_CATALOGUE),
+    catalogue: () => withDictionaries(['drivetrains', 'driving'], () => import('../ui/drivetrains/catalogue.ts')).then((m) => m.DRIVETRAIN_CATALOGUE),
     kind: designerOr,
     // Two cars side by side are the other half of the comparison.
     tab: (route) => (route.page === 'pair' ? 'compare' : route.page),
@@ -120,9 +129,14 @@ export const SECTIONS: readonly SectionEntry[] = [
     openPages: SUSPENSION_PAGE_IDS,
     catalogue: () =>
       withDictionaries(
-        ['suspension', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car', 'suspension-steering', 'lubrication'],
+        ['suspension', 'suspension-common', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car-common', 'suspension-steering', 'lubrication-common'],
         () => import('../ui/suspensions/catalogue.ts'),
       ).then((m) => m.SUSPENSION_CATALOGUE),
+    text: (route) =>
+      withDictionaries(
+        ['suspension', 'suspension-common', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod'],
+        () => import('../ui/suspensions/first-text.ts'),
+      ).then((m) => m.firstText(route)),
     kind: designerOr,
     pages: [
       { key: 'catalogue', href: '#/suspensions' },
@@ -135,7 +149,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'tyres',
     load: loadTyres,
     openPages: OPEN_TYRE_PAGES,
-    catalogue: () => withDictionaries(['tyres'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
+    catalogue: () => withDictionaries(['tyres', 'driving'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
     kind: (route) => (route.page === 'catalogue' ? 'catalogue' : 'tool'),
     pages: [
       { key: 'compare', href: '#/tyres' },
@@ -163,7 +177,11 @@ export const SECTIONS: readonly SectionEntry[] = [
   {
     id: 'car',
     load: loadCar,
-    catalogue: () => withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension', 'engine-records'], () => import('../ui/car/catalogue.ts')).then((m) => m.CAR_CATALOGUE),
+    catalogue: () => withDictionaries(['car', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'driving'], () => import('../ui/car/catalogue.ts')).then((m) => m.CAR_CATALOGUE),
+    text: (route) =>
+      route.page === 'how'
+        ? withDictionaries(['how'], () => import('../ui/how/first-text.ts')).then((m) => m.firstText(route))
+        : withDictionaries(['car', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'driving'], () => import('../ui/car/first-text.ts')).then((m) => m.firstText(route)),
     // A build's drive (#/car/designer/<code>?m=drive) is the builder's, though the overview's page shows it. «How a car
     // works» (#/how/<step>) walks its own ten steps.
     kind: (route) => (route.page === 'how' ? 'tool' : designerOr(route)),

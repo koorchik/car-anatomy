@@ -28,7 +28,7 @@ import { designFromObject } from '../designer/codec.ts';
 import { paramRange } from '../designer/constraints.ts';
 import type { Design } from '../designer/design.ts';
 import { effectiveOilL, effectiveSump } from '../designer/lubrication.ts';
-import { designFromSpec } from '../designer/presets.ts';
+import { designFromSpec } from '../designer/from-spec.ts';
 import { SUMP_KINDS, type SumpKind } from '../engine/systems-spec.ts';
 import { resolveGearboxDesign } from '../gearbox-designer/constraints.ts';
 import { DIFF_CHOICES, type DiffChoice, type GearboxDesign, type GearboxType } from '../gearbox-designer/design.ts';

@@ -1,7 +1,7 @@
 // English for «How a car works», the beginner's route (src/ui/how/): the words of its ten steps, the page around them
 // and «About the route». The page's chunk registers it (src/ui/car/load.ts and host.ts), before the 3D's own.
 export const HOW_EN: Record<string, string> = {
-  // The steps (steps.ts); their names are the shell's too and stand in UI_EN (src/shell/how-steps.ts)
+  // The steps (steps.ts); their names are the shell's too and stand in LOADER_EN (src/shell/how-steps.ts)
   'У циліндр, металеву трубу всередині двигуна, заходить повітря, а крихітний розпилювач додає до нього бензин: на повному газі лише одну краплю. Свічка підпалює цю суміш іскрою. За дві тисячні секунди все згоряє, і розжарений газ шукає, куди розширитися.':
     'Air enters the cylinder, a metal tube inside the engine, and a tiny nozzle adds gasoline to it: at full throttle just one drop. A spark plug lights the mixture. In two thousandths of a second it has all burned, and the red-hot gas looks for a way to expand.',
   'зменш краплю і подивись, як слабшає спалах.': 'make the drop smaller and watch the flash get weaker.',

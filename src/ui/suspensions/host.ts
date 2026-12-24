@@ -13,7 +13,7 @@ import type { SuspensionSection } from './section.ts';
 
 /** The designer's page, fetched with its dictionary the first time it is opened. */
 export const loadDesignerPage = (): Promise<typeof import('../suspension-designer/page.ts')> =>
-  withDictionaries(['suspension', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'suspension-designer'], () => import('../suspension-designer/page.ts'));
+  withDictionaries(['suspension', 'suspension-common', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'suspension-designer', 'driving', 'car-common'], () => import('../suspension-designer/page.ts'));
 
 type DesignerModule = Awaited<ReturnType<typeof loadDesignerPage>>;
 type DesignerPage = InstanceType<DesignerModule['SuspensionDesignerPage']>;

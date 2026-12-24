@@ -1,5 +1,5 @@
 // English of the tyres section (src/ui/tyres/): the comparison of five tyres in one bend, its panels, charts and chain of effects, and the
-// table of the types. The types' names (src/data/tyre-names.ts) are in UI_EN, the article in tyres-article.ts.
+// table of the types. The types' names (src/data/tyre-names.ts) are in driving.ts, the article in tyres-article.ts.
 export const TYRES_EN: Record<string, string> = {
   'Тип {n} з {of}': 'Type {n} of {of}',
   'П’ять шин, один поворот': 'Five tires, one bend',

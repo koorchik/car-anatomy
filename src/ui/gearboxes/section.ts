@@ -93,29 +93,29 @@ const MARK = '#ffd27a';
 const ENGINE_SHAKE = 0.45;
 
 /** The view with the engine, fetched the first time a visitor turns it on: the engine model is the engine pages'. */
-const loadEngineView = (): Promise<typeof import('./engine-view.ts')> => withDictionaries(['engines'], () => import('./engine-view.ts'));
+const loadEngineView = (): Promise<typeof import('./engine-view.ts')> => withDictionaries(['engine-common'], () => import('./engine-view.ts'));
 
 /**
  * The designer (#/gearboxes/designer, stage K10): its page, model and presets, fetched the first time it is opened or a
  * panel "Set up" carries its box there. The loader starts it alongside the section for a designer address.
  */
 export const loadDesigner = (): Promise<typeof import('../gearbox-designer/page.ts')> =>
-  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'gearbox-dct', 'gearbox-sequential', 'presets', 'engine-records', 'gearbox-records'], () => import('../gearbox-designer/page.ts'));
+  withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'gearbox-dct', 'gearbox-sequential', 'engine-records', 'gearbox-records', 'driving', 'car-common'], () => import('../gearbox-designer/page.ts'));
 type DesignerModule = Awaited<ReturnType<typeof loadDesigner>>;
 
 /** The synchroniser's lab (stage K4, demonstration 4), fetched the first time it is opened. */
 const loadSynchroLab = (): Promise<typeof import('./synchro-lab.ts')> =>
-  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-synchro'], () => import('./synchro-lab.ts'));
+  withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-synchro'], () => import('./synchro-lab.ts'));
 /** The tooth lab (stage K8, demonstration 7), fetched the first time it is opened. */
 const loadTeethLab = (): Promise<typeof import('./teeth-lab.ts')> =>
-  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-teeth'], () => import('./teeth-lab.ts'));
+  withDictionaries(['engine-common', 'gearboxes', 'gearbox-teeth'], () => import('./teeth-lab.ts'));
 /** The labs that take the stage, by their address (`?demo=`). */
 const LABS: Record<string, () => Promise<PageLabModule>> = { synchro: loadSynchroLab, teeth: loadTeethLab };
 /** The article's figures of the tooth (stage K8), fetched when an article has them. */
-const loadTeethFigures = (): Promise<typeof import('./teeth-figures.ts')> => withDictionaries(['gearboxes', 'gearbox-teeth'], () => import('./teeth-figures.ts'));
+const loadTeethFigures = (): Promise<typeof import('./teeth-figures.ts')> => withDictionaries(['gearbox-teeth'], () => import('./teeth-figures.ts'));
 
 /** The car mode, fetched with the catalogue's torque maps the first time a visitor gets in. */
-const loadCarMode = (): Promise<typeof import('./car-mode.ts')> => withDictionaries(['engines', 'gearboxes', 'presets', 'engine-records'], () => import('./car-mode.ts'));
+const loadCarMode = (): Promise<typeof import('./car-mode.ts')> => withDictionaries(['engine-common', 'gearboxes', 'engine-records', 'driving'], () => import('./car-mode.ts'));
 
 export type { GearboxMode };
 

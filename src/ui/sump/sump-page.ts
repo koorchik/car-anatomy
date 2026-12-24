@@ -13,7 +13,7 @@ import { decodeDesign, encodeDesign } from '../../designer/codec.ts';
 import { isRotary, type Design, type PublishedFigures } from '../../designer/design.ts';
 import { SUMP_NAMES } from '../../designer/lubrication.ts';
 import { evaluate } from '../../designer/physics.ts';
-import { designFromSpec } from '../../designer/presets.ts';
+import { designFromSpec } from '../../designer/from-spec.ts';
 import { designToSpec } from '../../designer/to-spec.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { SUMP_KINDS, systemsOf, type SumpKind, type SystemsSpec } from '../../engine/systems-spec.ts';
