@@ -535,11 +535,13 @@ export interface GrYarisFacts {
   limit: number;
   maxNm: number;
   lagS: number;
+  /** Whether the car is on tyres of a chosen type: on ice as cold as theirs the rear ones let go before the plates reach their torque again. */
+  ofType: boolean;
 }
 export function grYarisFacts(gr: AwdDrive, tyre: Shoe = 'weather'): GrYarisFacts {
   const { device } = gr.centre;
   if (device.kind !== 'coupling') throw new Error(`${gr.car.id} has no coupling`);
-  return { limit: iceLimit(gr, 'open', tyre), maxNm: device.maxNm, lagS: device.lagS };
+  return { limit: iceLimit(gr, 'open', tyre), maxNm: device.maxNm, lagS: device.lagS, ofType: tyre !== 'weather' };
 }
 
 /** How the captions name a car whose rear axle hangs on a coupling, and whose axles they mean. */
@@ -560,11 +562,17 @@ const COUPLING_CARS: readonly CouplingCar[] = [
 export function grYarisSteps(f: GrYarisFacts, id = GR_YARIS): AwdDemoStep[] {
   const { car, name, maker, whose, rated } = COUPLING_CARS.find((c) => c.car === id)!;
   const grade = f.limit + PAST_LIMIT;
+  const most = { max: num(f.maxNm), maker };
+  const passes = !rated
+    ? t('Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).', most)
+    : f.ofType
+      ? t('{maker} розрахувала її на {max} Н·м, і поки гальма ще тримають авто, диски ковзають саме на цій межі. Далі скільки піде назад, вирішують задні шини.', most)
+      : t('{maker} розрахувала її на {max} Н·м, і поки авто рушає, диски ковзають саме на цій межі. Коли вони схоплюються, вал гойдається й на мить показує трохи більше.', most);
   return [
     centreStep(
       t('Муфта передає назад'),
       t('{car} на ухилі {grade} %, обидва передні колеса на льоду. Спершу муфту розімкнено, і авто передньопривідне: лід тримає його лише до ухилу {limit} %. Потім муфта працює: вона стискається від газу, передній вал крутиться швидше за задній, і момент іде назад.', { car: name, grade: pct(grade), limit: pct(f.limit) }) +
-        ` ${rated ? t('{maker} розрахувала її на {max} Н·м, і поки авто рушає, диски ковзають саме на цій межі. Коли вони схоплюються, вал гойдається й на мить показує трохи більше.', { max: num(f.maxNm), maker }) : t('Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).', { max: num(f.maxNm), maker })}`,
+        ` ${passes}`,
       { car, mode: 'open', grounds: ICE_FRONT, grade },
       ['open', 'coupling'],
       { open: () => t('муфта розімкнена'), coupling: () => t('муфта працює') },
