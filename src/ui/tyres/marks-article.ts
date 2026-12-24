@@ -3,7 +3,7 @@
 // (src/data/tyre-marks.ts), the code is read by the same decoder the 3D wheel is built from (decodeSidewall), and the
 // tyre is nobody's: no brand stands on it.
 
-import { EU_LABEL, MARKED_TYRE, MARK_SOURCES, UTQG_WET_ASPHALT, type ClassLimits } from '../../data/tyre-marks.ts';
+import { EU_LABEL, MARKED_TYRE, MARK_SOURCES, UTQG_TRACTION, type ClassLimits } from '../../data/tyre-marks.ts';
 import { plural, t } from '../../i18n/t.ts';
 import { TYRE_TYPES } from '../../tyres/types.ts';
 import { decodeSidewall, isInchSize, type Construction, type SidewallCode } from '../../vehicle/tyre-sidewall.ts';
@@ -20,10 +20,10 @@ const sources = (...ids: (keyof typeof MARK_SOURCES)[]): string => `<p class="ty
 const DATE_CODE = `${String(MARKED_TYRE.week).padStart(2, '0')}${String(MARKED_TYRE.year).slice(-2)}`;
 const GRADES = `TREADWEAR ${MARKED_TYRE.treadwear} TRACTION ${MARKED_TYRE.traction} TEMPERATURE ${MARKED_TYRE.temperature}`;
 
-/** The code parted where the size ends and the load begins: '235/55 R19' and '105V XL'. */
+/** The code parted where the size ends and the load begins, with a space there or without: '235/55 R19' and '105V XL'. */
 export function codeParts(code: string): readonly [size: string, service: string] {
-  const m = /^(.*?[RDB-]\s*-?\s*\d{2}(?:\.\d)?\s*C?)(?:\s+(.*))?$/.exec(code.trim().toUpperCase());
-  return m ? [m[1]!, m[2] ?? ''] : [code.trim(), ''];
+  const m = /^(.*?[RDB-]\s*-?\s*\d{2}(?:\.\d)?(?:\s*C(?![A-Z]))?)\s*(.*)$/.exec(code.trim().toUpperCase());
+  return m ? [m[1]!, m[2]!] : [code.trim(), ''];
 }
 
 // ---- The drawing: the upper part of a sidewall, its marks along two arcs round the hub
@@ -53,7 +53,7 @@ export function sidewallSvg(code: string): string {
       ${standing('maker', -44, VIEW.big, '<text text-anchor="middle">N0</text>')}
       ${standing('ms', 40, VIEW.big, '<text text-anchor="middle">M+S</text>')}
       ${standing('snow', 51, VIEW.big, SNOW)}
-      <text class="ty-mark-small"><textPath href="#typ-arc-small" startOffset="50%" text-anchor="middle"><tspan class="ty-mark" data-mark="dot">DOT ···· ···· ${DATE_CODE}</tspan><tspan dx="12" class="ty-mark" data-mark="grades">${GRADES}</tspan></textPath></text>
+      <text class="ty-mark-small"><textPath href="#typ-arc-small" startOffset="50%" text-anchor="middle"><tspan class="ty-mark" data-mark="dot">DOT ··· ······ ${DATE_CODE}</tspan><tspan dx="12" class="ty-mark" data-mark="grades">${GRADES}</tspan></textPath></text>
     </svg>`;
 }
 
@@ -103,19 +103,30 @@ const ENTRIES: Readonly<Record<Mark, { title(): string; body(): string }>> = {
   maker: {
     title: () => t('N0, N1…: версія для Porsche'),
     body: () => `<p>${t('Літеру N отримує шина, яку зробили за вимогами Porsche, підігнали під модель авто й перевірили на ній.')}</p>
-      <p>${t('Цифра розрізняє версії: 718 Cayman GT4 отримав шини специфікації N1, і Porsche писала, що в неї нова суміш протектора, краща на сухому.')}</p>${sources('porsche', 'gt4')}`,
+      <p>${t('Цифра, як видно з прикладу, розрізняє версії: 718 Cayman GT4 отримав шини нової специфікації N1, і Porsche писала, що в неї нова суміш протектора, краща на сухому.')}</p>${sources('porsche', 'gt4')}`,
   },
   dot: {
     title: () => t('DOT: коли зроблено'),
-    body: () => `<p>${t('Останні чотири цифри — тиждень і рік. {code}: {week} {year} року. Перед ними стоять коди заводу й розміру.', { code: DATE_CODE, week: weekText(MARKED_TYRE.week), year: MARKED_TYRE.year })}</p>${sources('dot')}`,
+    body: () => `<p>${t('Останні чотири цифри — тиждень і рік. {code}: {week} {year} року. Перед ними стоять код заводу й код, яким виробник позначає шину, а на старіших шинах замість другого код розміру.', { code: DATE_CODE, week: weekText(MARKED_TYRE.week), year: MARKED_TYRE.year })}</p>${sources('dot')}`,
   },
   grades: {
     title: () => t('TREADWEAR, TRACTION, TEMPERATURE'),
     body: () => `<p>${t('Американські оцінки (UTQG). TREADWEAR {n}: на випробувальному маршруті шина зношується в {times} повільніше за шину з числом 100.', { n: MARKED_TYRE.treadwear, times: timesText(MARKED_TYRE.treadwear / 100) })}</p>
-      <p>${t('TRACTION — гальмування заблокованим колесом на мокрому асфальті: AA понад {aa}, A понад {a}, B понад {b}, інакше C. TEMPERATURE — чи витримує шина нагрів на стенді, від A до C.', { aa: num(UTQG_WET_ASPHALT.AA, 2), a: num(UTQG_WET_ASPHALT.A, 2), b: num(UTQG_WET_ASPHALT.B, 2) })}</p>
+      <p>${t('TRACTION — тертя заблокованого колеса на мокрому асфальті й мокрому бетоні: AA понад {aa} і {aaConcrete}, A понад {a} і {aConcrete}, B понад {b} і {bConcrete}, інакше C. TEMPERATURE — чи витримує шина нагрів на стенді, від A до C.', tractionLimits())}</p>
+      <p>${t('Оцінки ставить сам виробник, а закон вимагає, щоб шина до них дотягувала. Тож число може бути й нижчим за те, на що вона здатна.')}</p>
       <p>${t('Чого тут немає: поворотів, розгону, спливання на воді й найбільшого зчеплення перед блокуванням. Тож за літерою A не видно, як шина поводиться з ABS. А зимові з глибоким протектором цих оцінок не мають зовсім.')}</p>${sources('utqg')}`,
   },
 };
+
+/** What each traction grade must be over, on asphalt and on concrete. */
+function tractionLimits(): Record<string, string> {
+  const { AA, A, B } = UTQG_TRACTION;
+  return {
+    aa: num(AA.asphalt, 2), aaConcrete: num(AA.concrete, 2),
+    a: num(A.asphalt, 2), aConcrete: num(A.concrete, 2),
+    b: num(B.asphalt, 2), bConcrete: num(B.concrete, 2),
+  };
+}
 
 function timesText(n: number): string {
   return plural(n, { one: t('{n} раз', { n }), few: t('{n} рази', { n }), many: t('{n} разів', { n }) });
@@ -184,10 +195,10 @@ export class MarksArticle {
     return this.root.querySelectorAll<HTMLDetailsElement>('details[data-mark]');
   }
 
-  /** The visitor's code; one that is no size leaves the last good one on the drawing and says so. */
+  /** The visitor's code, beside the example's other marks; one that is no size leaves the last good one on the drawing and says so. */
   private read(code: string): void {
     const read = decodeSidewall(code);
-    this.find('#typ-code-note').textContent = read ? '' : isInchSize(code) ? t('Це розмір у дюймах, а тут розбираємо метричний.') : t('Не схоже на розмір шини. Приклад: {code}', { code: MARKED_TYRE.code });
+    this.find('#typ-code-note').textContent = read ? (code.trim().toUpperCase() === MARKED_TYRE.code ? '' : t('Решта позначок на малюнку — з прикладу.')) : isInchSize(code) ? t('Це розмір у дюймах, а тут розбираємо метричний.') : t('Не схоже на розмір шини. Приклад: {code}', { code: MARKED_TYRE.code });
     if (read) this.draw(code.trim().toUpperCase(), read);
   }
 

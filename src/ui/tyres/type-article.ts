@@ -9,10 +9,10 @@ import { surfaceGrip } from '../../tyres/grip.ts';
 import { REFERENCE, TYRE_TYPES, type Figure, type FigureStatus } from '../../tyres/types.ts';
 import { treadMarks } from '../../tyres/warmth.ts';
 import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
-import type { TyreId } from '../../vehicle/vehicle.ts';
+import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import { sourceHtml } from './evidence.ts';
 import { testOf, TYPE_FACTS } from './type-facts.ts';
-import { esc, mm, num, surfaceName } from './words.ts';
+import { degrees, esc, inSentence, mm, num, surfaceName } from './words.ts';
 
 export { MarksArticle, marksHtml } from './marks-article.ts';
 
@@ -43,7 +43,7 @@ const ARTICLES: Readonly<Partial<Record<TyreId, TypeArticle>>> = {
     loses: () => t('Холод і сніг, як у кожної літньої. А на треку вона перегрівається: гума м’якшає, і зчеплення падає.'),
   },
   track200: {
-    what: () => t('Дорожня шина, зроблена для треку: великі блоки й менше канавок. Число 200 — це TREADWEAR з боковини, зносостійкість на американському випробуванні, і шина з ним зношується вдвічі повільніше за шину з числом 100.'),
+    what: () => t('Дорожня шина, зроблена для треку: великі блоки й менше канавок. Число 200 — це TREADWEAR з боковини: за американським випробуванням така шина зношується вдвічі повільніше за шину з числом 100. Але число ставить сам виробник, тож це радше назва класу, ніж вимір.'),
     wins: () => t('Сухий трек: великі блоки менше гнуться, а гума спокійно працює теплішою за дорожню.'),
     loses: () => t('Холод і вода. Поки гума не прогрілась, шина тримає гірше, ніж уміє, а менше канавок означає, що в калюжі вона спливе раніше за дорожню.'),
   },
@@ -74,7 +74,7 @@ const ARTICLES: Readonly<Partial<Record<TyreId, TypeArticle>>> = {
     loses: () => t('Лід біля нуля: між гумою й льодом стоїть плівка води. А на асфальті такий м’який протектор слабший і за звичайну зимову (це оцінка).'),
   },
   studded: {
-    what: () => t('Фрикційна шина з твердими шипами в блоках. Шип дряпає лід там, де гумі вже нема за що триматися.'),
+    what: () => t('Зимова шина з твердими шипами в блоках. Шип дряпає лід там, де гумі вже нема за що триматися.'),
     wins: () => t('Мокрий лід біля нуля: тут шипи дають найбільше.'),
     loses: () => t('На сильному морозі виграш від шипів майже зникає, бо й гума вже тримає. На асфальті вона не краща за фрикційну (це оцінка).'),
   },
@@ -103,28 +103,49 @@ function factsHtml(id: TyreId): string {
   return `<ul class="ty-measured">${items.join('')}</ul>${facts.length < 2 ? `<p class="ty-note">${t('Інших тестів цього типу, які ми змогли прочитати, немає.')}</p>` : ''}`;
 }
 
-/** The model's friction on a road at the temperature its figure belongs to, and how far the brands spread around it. */
+/**
+ * The model's friction on a road at the temperature its figure belongs to, and how far the brands spread around it. On ice
+ * that is an estimate for every type: the measured ends of the line are 0 and −14 °C, and nobody measured what lies between.
+ */
 export function spreadOf(id: TyreId, surface: RoadSurfaceId): { mu: Figure<number>; band: Figure<number> } {
   const type = TYRE_TYPES[id];
-  if (surface === 'ice') return { mu: { value: surfaceGrip(id, 'ice', REFERENCE.ice), status: type.ice.ofNordic.status }, band: type.ice.band };
+  if (surface === 'ice') return { mu: { value: surfaceGrip(id, 'ice', REFERENCE.ice), status: 'estimate' }, band: type.ice.band };
   return { mu: type[surface].mu, band: type[surface].band };
 }
 
 /** The best brand of the type over the worst one, per cent. */
 export const bestOverWorst = (band: number): number => 100 * ((1 + band) / (1 - band) - 1);
 
+/**
+ * The other types whose own friction in the wet lies between this one's best and worst brand: for them the brand matters
+ * as much as the type. Only where tests measured both the spread and the other type; an estimate against an estimate proves nothing.
+ */
+export function withinSpread(id: TyreId): TyreId[] {
+  const { mu, band } = TYRE_TYPES[id].wet;
+  if (band.status !== 'measured') return [];
+  return TYRE_IDS.filter((other) => {
+    const { mu: its } = TYRE_TYPES[other].wet;
+    return other !== id && its.status === 'measured' && Math.abs(its.value / mu.value - 1) < band.value;
+  });
+}
+
+/** What the friction belongs to: on a dry road the tread's own temperature, elsewhere the road's. */
+const conditionsOf = (id: TyreId, surface: RoadSurfaceId): string =>
+  surface === 'dry' ? t('протектор {n} °C', { n: num(TYRE_TYPES[id].dry.reference) }) : degrees(REFERENCE[surface]);
+
 function spreadHtml(id: TyreId): string {
   const figureCell = (text: string, status: FigureStatus): string => `<td>${text}<small>${statusWords(status)}</small></td>`;
   const rows = ROAD_SURFACE_IDS.map((surface) => {
     const { mu, band } = spreadOf(id, surface);
-    return `<tr><th scope="row">${surfaceName(surface)}</th>${figureCell(num(mu.value, 2), mu.status)}${figureCell(t('±{n} %', { n: num(100 * band.value) }), band.status)}</tr>`;
+    return `<tr><th scope="row">${surfaceName(surface)}<small>${conditionsOf(id, surface)}</small></th>${figureCell(num(mu.value, 2), mu.status)}${figureCell(t('±{n} %', { n: num(100 * band.value) }), band.status)}</tr>`;
   });
   const { wet } = TYRE_TYPES[id];
+  const inside = withinSpread(id);
   return `<table class="ty-table ty-spread">
       <thead><tr><th scope="col"></th><th scope="col">${t('Тертя')}</th><th scope="col">${t('Марки')}</th></tr></thead>
       <tbody>${rows.join('')}</tbody>
     </table>
-    <p>${t('На мокрій дорозі найкраща марка цього типу тримає на {n} % більше за найгіршу ({status}). Тож вибір марки важить не менше, ніж вибір між сусідніми типами.', { n: num(bestOverWorst(wet.band.value)), status: statusWords(wet.band.status) })}</p>`;
+    <p>${t('На мокрій дорозі найкраща марка цього типу тримає на {n} % більше за найгіршу ({status}).', { n: num(bestOverWorst(wet.band.value)), status: statusWords(wet.band.status) })}${inside.length ? ` ${t('У цей розкид вміщається й середнє тертя інших типів: {types}. Тож вибір марки тут важить не менше, ніж вибір між ними.', { types: inside.map(inSentence).join(', ') })}` : ''}</p>`;
 }
 
 function factoryHtml(id: TyreId): string {

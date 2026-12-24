@@ -12,7 +12,7 @@ import { decodeSidewall } from '../src/vehicle/tyre-sidewall.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
 import { treadGlyph } from '../src/ui/tyres/glyph.ts';
 import { codeParts, marksHtml, serviceWords, sidewallSvg, sizeWords } from '../src/ui/tyres/marks-article.ts';
-import { bestOverWorst, spreadOf, typeArticleHtml } from '../src/ui/tyres/type-article.ts';
+import { bestOverWorst, spreadOf, typeArticleHtml, withinSpread } from '../src/ui/tyres/type-article.ts';
 import { TYPE_FACTS } from '../src/ui/tyres/type-facts.ts';
 import { TYPE_SCENES } from '../src/ui/tyres/type-scenes.ts';
 import { reachable } from './import-graph.ts';
@@ -56,6 +56,13 @@ describe('the types’ pages', () => {
     }
   });
 
+  it('name the speed of every stop they quote', () => {
+    for (const id of TYRE_IDS) for (const fact of TYPE_FACTS[id]) for (const test of fact.tests) {
+      const { figure } = TYRE_TESTS.find((row) => row.id === test)!;
+      if ('fromKmh' in figure) expect(fact.text(), test).toMatch(new RegExp(`(^|\\D)${figure.fromKmh} км/год`));
+    }
+  });
+
   it('quote two or three tests, or say why there are fewer', () => {
     for (const id of TYRE_IDS) {
       const facts = TYPE_FACTS[id].length;
@@ -83,9 +90,22 @@ describe('the types’ pages', () => {
       expect(mu.value, `${id} ${surface}`).toBeGreaterThan(0);
       expect(band.value).toBeGreaterThan(0);
       expect(band.value).toBeLessThan(0.3);
+      // The VTI measured ice at 0 and at −14 °C; the friction at −5 °C lies on a line drawn between.
+      if (surface === 'ice') expect(mu.status, id).toBe('estimate');
     }
     // ±12 % is 1.12 against 0.88.
     expect(bestOverWorst(0.12)).toBeCloseTo(27.27, 2);
+  });
+
+  it('call the brand as weighty as the type only where the tests’ stops overlap', () => {
+    // From 80 km/h in the wet the winter tyres of one test took 33.5 to 51.4 m, and the summer one stops in 37.6 m.
+    expect(withinSpread('winter')).toContain('touring');
+    // The best of the sporty road tyres took 29 m and the semi-slicks 38 to 43 m: no brand makes up for that, nor for a slick.
+    expect(withinSpread('semi')).not.toContain('street');
+    for (const id of ['street', 'slick', 'classic'] as const) {
+      expect(withinSpread(id), id).toEqual([]);
+      expect(typeArticleHtml(id), id).not.toContain('вибір марки');
+    }
   });
 });
 
@@ -106,6 +126,9 @@ describe('«What is written on a tyre»', () => {
     expect(codeParts('235/55 R19 105V XL')).toEqual(['235/55 R19', '105V XL']);
     expect(codeParts('245/35 zr20 (95y) xl n1')).toEqual(['245/35 ZR20', '(95Y) XL N1']);
     expect(codeParts('165 R13')).toEqual(['165 R13', '']);
+    expect(codeParts('205/55R16(91V)')).toEqual(['205/55R16', '(91V)']);
+    expect(codeParts('195/70R15C104/102R')).toEqual(['195/70R15C', '104/102R']);
+    expect(codeParts('175/70-13 82S')).toEqual(['175/70-13', '82S']);
     expect(codeParts('195/65R15 91H')).toEqual(['195/65R15', '91H']);
     expect(sidewallSvg('165 R13')).not.toContain('data-mark="service"');
     // What a visitor types never becomes markup.
