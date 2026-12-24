@@ -5,8 +5,9 @@
 
 import { CHASSIS_CARS } from '../data/chassis.ts';
 import { Metres, Millimetres, mToMm } from '../shared/units.ts';
-import { ARCH_CLEARANCE_M, carChassis } from '../suspension/car-chassis.ts';
+import { carChassis } from '../suspension/car-chassis.ts';
 import type { CarRecord } from '../vehicle/car.ts';
+import { ARCH_CLEARANCE_M } from '../vehicle/wheel-arch.ts';
 
 export interface ArchTrouble {
   readonly axle: 'front' | 'rear';
