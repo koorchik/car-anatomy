@@ -823,7 +823,7 @@ export class Shell {
     body.innerHTML = `<p role="status">${t('Завантажую…')}</p>`;
     try {
       const { modelsAboutHtml } = await withDictionaries(['home'], () => import('./models-about.ts'));
-      body.innerHTML = modelsAboutHtml();
+      body.innerHTML = `${modelsAboutHtml()}\n      `;
       this.aboutFilled = true;
     } catch (error) {
       console.error(error);
