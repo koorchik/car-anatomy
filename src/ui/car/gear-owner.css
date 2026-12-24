@@ -1,0 +1,23 @@
+/* «Gears» of «The drive» (gear-owner.ts): who shifts, in the mode's own column. */
+
+.gear-owner[hidden] {
+  display: none;
+}
+
+/* A dual-clutch box has no auto clutch to offer: nothing is left in the row under the control. */
+.gear-owner + .lift-buttons:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.gear-owner h3 {
+  margin: 0 0 var(--s-1);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.gear-owner .segmented button {
+  padding: 5px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}

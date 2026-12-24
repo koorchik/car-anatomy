@@ -1,0 +1,43 @@
+/* The drive's status card on the move (card-fold.ts): one line in place of its words. */
+
+.card-fold-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  width: 100%;
+  margin: 0 0 var(--s-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bone);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card-fold-line[hidden] {
+  display: none;
+}
+
+.card-fold-line i::after {
+  content: '▾';
+  font-style: normal;
+}
+
+.card-fold-line[aria-expanded='true'] i::after {
+  content: '▴';
+}
+
+/* What the driver works on the move stays: the road under the car and the pace. */
+@media (min-width: 861px) and (min-height: 501px) {
+  .drive-card.folded > :not(.card-fold-line, .drive-surface, .drive-pace) {
+    display: none;
+  }
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .card-fold-line {
+    display: none;
+  }
+}

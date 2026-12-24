@@ -27,6 +27,7 @@ export const DRIVING_EN: Record<string, string> = {
   // The widget «factory · model» (src/ui/widgets/factory-model.ts)
   'завод': 'factory',
   'модель': 'model',
+  'заїзд': 'run',
   '{value} с': '{value} s',
   '{value} м': '{value} m',
   '{value} км/год': '{value} km/h',
@@ -45,7 +46,15 @@ export const DRIVING_EN: Record<string, string> = {
   'Опір руху підібрано саме під заводську швидкість, тож вони сходяться.': 'The road load was fitted to the factory speed itself, so the two agree.',
   'Опір руху пораховано за Cd і площею авто з брошури, а не за заїздами.': 'The road load is worked out from the Cd and frontal area in the brochure, not from test runs.',
   'Заводську швидкість обмежує електроніка, а в моделі цього обмеження немає.': 'Electronics limit the factory speed; the model has no limiter.',
-  'Модель сходиться з опублікованою цифрою.': 'The model agrees with the published figure.',
+  'Дорога в моделі рівна й суха, вітру немає, а водій не помиляється на старті.': 'The model’s road is flat and dry, there is no wind, and its driver makes no mistakes at the start.',
+  'Модель сходиться з опублікованою цифрою: різниця не більша за {n} %.': 'The model agrees with the published figure to within {n}%.',
+  'Модель потрапляє в межі виміряного.': 'The model is within the measured range.',
+  'Модель повільніша на {by}.': 'The model is slower by {by}.',
+  'Модель швидша на {by}.': 'The model is faster by {by}.',
+  'У моделі шлях довший на {by}.': 'The model’s stop is longer by {by}.',
+  'У моделі шлях коротший на {by}.': 'The model’s stop is shorter by {by}.',
+  'У моделі шлях на {by} довший за найдовший виміряний.': 'The model’s stop is {by} longer than the longest measured.',
+  'У моделі шлях на {by} коротший за найкоротший виміряний.': 'The model’s stop is {by} shorter than the shortest measured.',
   // The gearbox's random design, feminine (src/ui/gearbox-designer, src/ui/widgets/designer-actions.ts)
   'Випадкова': 'Random',
   // The types of tyre (src/data/tyre-names.ts), which the tyres, the brakes, the laps and the designers name
