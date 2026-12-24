@@ -38,5 +38,12 @@ export function onTread(tyre: Tyre, state: TreadState): Tyre {
   return out;
 }
 
+/**
+ * The tyre without the side force its measured sample makes running straight (ply steer, conicity): on a car the right
+ * wheel is the left one's mirror and the two cancel. So its peak is the same to either side, the mean of the sample's
+ * two, which is the friction the lap and the comparison give the type (tyreAt fits it so).
+ */
+export const evenSided = (tyre: Tyre): Tyre => ({ ...tyre, set: { ...tyre.set, PHY1: 0, PHY2: 0, PVY1: 0, PVY2: 0 } });
+
 /** The most the tyre holds to its side under a load, over that load. */
 export const frictionAt = ({ set }: Pick<Tyre, 'set'>, load: Newtons, camber = 0): FrictionCoefficient => FrictionCoefficient(lateralPeak(set, load, camber).fy / load);
