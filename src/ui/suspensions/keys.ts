@@ -15,7 +15,7 @@ export interface SuspensionKeyActions {
 
 /**
  * What Space does in a scene, as the help and the hint name it: the scene's own button. Null where the scene has no
- * event (the travel rig, the tyre, the shaker), so the help does not offer a key that does nothing there.
+ * event (the travel rig, the shaker), so the help does not offer a key that does nothing there.
  */
 export function sceneEventLabel(scene: SceneId): string | null {
   switch (scene) {

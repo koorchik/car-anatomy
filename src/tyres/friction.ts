@@ -25,7 +25,8 @@ const ICE_AT_MELTING = 0.1;
 const ICE_WHEN_COLD = 0.25;
 /** What studs add at 0 °C: 0.14–0.21 with them against 0.09–0.11 without. */
 const STUDS_AT_MELTING = 0.075;
-const COLD_ICE = Celsius(-14);
+/** Ice is dry from here down. */
+export const COLD_ICE = Celsius(-14);
 
 export function iceFriction({ ofNordic, studs }: IceFriction, iceTemperature: Celsius): number {
   const cold = Math.min(1, Math.max(0, iceTemperature / COLD_ICE));

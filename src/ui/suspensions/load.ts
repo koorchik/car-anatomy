@@ -17,7 +17,7 @@ export async function loadSuspensions(route: Route): Promise<Section> {
       : null;
   const [{ SuspensionSection }, { SuspensionsHost }, designerModule] = await Promise.all([
     withDictionaries(
-      ['suspension', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car', 'suspension-tyre', 'suspension-steering', 'lubrication'],
+      ['suspension', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car', 'suspension-steering', 'lubrication'],
       () => import('./section.ts'),
     ),
     withDictionaries(['suspension'], () => import('./host.ts')),

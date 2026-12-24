@@ -1,6 +1,6 @@
 // The contact patch seen from above, as the brush model has it (src/vehicle/tyre-patch.ts): the tread line enters
 // at the leading edge, is dragged sideways while it sticks (green) and slides back under the friction parabola (red)
-// towards the trailing edge. Drawn on a 2D canvas, for the tyre scene's dash and for the texture of the patch under the
+// towards the trailing edge. Drawn on a 2D canvas, for the dash of the tyres' scene «Patch» and for the texture of the patch under the
 // 3D wheel, so both show the same picture.
 
 import { adhesionShare, shearAt } from '../../vehicle/tyre-patch.ts';

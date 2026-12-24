@@ -80,6 +80,12 @@ export function readPatch(state: CompareState, load: Newtons = state.load): Read
   };
 }
 
+/** The parts of the patch that stick and that slide, %, rounded so that the two make a hundred. */
+export function patchShares({ contact }: Pick<Reading, 'contact'>): { stick: number; slide: number } {
+  const stick = Math.round(100 * contact.adhesion);
+  return { stick, slide: 100 - stick };
+}
+
 /** The factory tyre as the car left with it, upright under the same load: the ghost under the live patch. */
 export function factoryPrint(state: CompareState, load: Newtons = state.load): Print {
   const { types: [type], axle } = state;

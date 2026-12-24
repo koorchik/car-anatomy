@@ -119,7 +119,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     openPages: SUSPENSION_PAGE_IDS,
     catalogue: () =>
       withDictionaries(
-        ['suspension', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car', 'suspension-tyre', 'suspension-steering', 'lubrication'],
+        ['suspension', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car', 'suspension-steering', 'lubrication'],
         () => import('../ui/suspensions/catalogue.ts'),
       ).then((m) => m.SUSPENSION_CATALOGUE),
     kind: designerOr,

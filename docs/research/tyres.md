@@ -346,3 +346,5 @@ TCS, 175/65 R14 T, 80–0 на мокрому [П, 1]:
 45. Porsche, шини, <https://www.porsche.com/canada/en/accessoriesandservice/porscheservice/parts/tires/> (витяг)
 46. <https://e-catalog.com/ROSAVA-BC-48-175-70-R13-88T.htm> (витяг)
 47. Правила дорожнього руху України (постанова КМУ № 1306), п. 31.4.5 а, <https://zakon.rada.gov.ua/laws/show/1306-2001-%D0%BF#Text>
+48. Pirelli, про грейнінг, <https://pirelli.com/global/en-ww/race/racingspot/formula-1/it-s-graining-men--124082> (прочитано 2026-12-24)
+49. RacingNews365, словник про шини, <https://racingnews365.com/a-guide-to-f1-tyre-terminology> (прочитано 2026-12-24: блістеринг)

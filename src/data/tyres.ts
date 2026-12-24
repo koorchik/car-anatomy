@@ -14,17 +14,17 @@ export interface TyrePageEntry {
 }
 
 export const TYRE_PAGES: readonly TyrePageEntry[] = [
-  { id: 'touring', scenes: ['patch'] },
-  { id: 'street', scenes: ['patch'] },
-  { id: 'track200', scenes: ['patch'] },
-  { id: 'semi', scenes: ['patch'] },
-  { id: 'slick', scenes: ['patch'] },
-  { id: 'allseason', scenes: ['patch'] },
-  { id: 'winter', scenes: ['patch'] },
-  { id: 'nordic', scenes: ['patch'] },
-  { id: 'studded', scenes: ['patch'] },
-  { id: 'offroad', scenes: ['patch'] },
-  { id: 'classic', scenes: ['patch'] },
+  { id: 'touring', scenes: ['patch', 'rubber'] },
+  { id: 'street', scenes: ['patch', 'rubber'] },
+  { id: 'track200', scenes: ['patch', 'rubber'] },
+  { id: 'semi', scenes: ['patch', 'rubber'] },
+  { id: 'slick', scenes: ['patch', 'rubber'] },
+  { id: 'allseason', scenes: ['patch', 'rubber'] },
+  { id: 'winter', scenes: ['patch', 'rubber'] },
+  { id: 'nordic', scenes: ['patch', 'rubber'] },
+  { id: 'studded', scenes: ['patch', 'rubber'] },
+  { id: 'offroad', scenes: ['patch', 'rubber'] },
+  { id: 'classic', scenes: ['patch', 'rubber'] },
 ];
 
 export const OPEN_TYRE_PAGES: readonly TyreId[] = TYRE_PAGES.map((page) => page.id);

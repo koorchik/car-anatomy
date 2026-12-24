@@ -98,7 +98,7 @@ describe('the address', () => {
 
 describe('the code of the settings', () => {
   const built: TyreSettings = {
-    axle: 1, load: Newtons(5200), slip: Degrees(7.5), along: -12, camber: Degrees(-3),
+    axle: 1, load: Newtons(5200), slip: Degrees(7.5), along: -12, camber: Degrees(-3), rubber: Celsius(95),
     temperature: Celsius(4), speed: KmPerH(71), water: Millimetres(6.5), front: Millimetres(20), rear: Millimetres(-10), profile: 1, pressure: BarDifference(-0.4), tread: Millimetres(3.4),
   };
   const bounds = { factory: factorySizes('porsche-718-cayman-gt4'), deepest: Millimetres(8), surface: 'wet' as const };

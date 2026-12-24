@@ -1,0 +1,53 @@
+/* The scene «Rubber» of a type's page (rubber-scene.ts). Only tokens here. */
+
+/* The ruler counts a unit of the stage as 10 cm, and here one is a millimetre. */
+body.section-tyre.ty-rubber .scale-bar {
+  display: none;
+}
+
+#typ-rubber-figures td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.typ-rubber-key {
+  flex-direction: column;
+}
+
+.dash > .typ-rubber-now {
+  flex: 0 0 200px;
+}
+
+.typ-rubber-mu {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash > .action-col#typ-rubber-action {
+  flex: 0 0 200px;
+}
+
+#typ-rubber-chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .dash > .action-col#typ-rubber-action {
+    flex: 0 0 128px;
+  }
+
+  .dash > .typ-rubber-now {
+    flex: 0 0 150px;
+  }
+
+  /* One class more than the section's own rule for a chart: tyres.css is a shared chunk and may come after this file. */
+  .dash > .dash-col.ty-chart-col.typ-rubber-chart-col {
+    flex: 0 0 240px;
+  }
+}

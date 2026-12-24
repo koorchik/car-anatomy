@@ -8,9 +8,12 @@ import { TYRE_TESTS } from '../src/data/tyre-tests.ts';
 import { TYRE_PAGES } from '../src/data/tyres.ts';
 import { ROLLING_RESISTANCE, TYRE_TYPES } from '../src/tyres/types.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { tyreAt } from '../src/vehicle/tyre.ts';
+import { camberNumbers, toeNumbers } from '../src/vehicle/tyre-curves.ts';
 import { decodeSidewall } from '../src/vehicle/tyre-sidewall.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
 import { treadGlyph } from '../src/ui/tyres/glyph.ts';
+import { alignmentHtml, ALIGNMENT_LOAD } from '../src/ui/tyres/alignment-article.ts';
 import { codeParts, marksHtml, serviceWords, sidewallSvg, sizeWords } from '../src/ui/tyres/marks-article.ts';
 import { bestOverWorst, spreadOf, typeArticleHtml, withinSpread } from '../src/ui/tyres/type-article.ts';
 import { TYPE_FACTS } from '../src/ui/tyres/type-facts.ts';
@@ -109,10 +112,37 @@ describe('the types’ pages', () => {
   });
 });
 
+describe('«Is there any point to camber and toe»', () => {
+  it('stands under every type with the type’s own numbers', () => {
+    for (const id of TYRE_IDS) {
+      const html = alignmentHtml(id);
+      expect(html, id).not.toMatch(/NaN|undefined|\{\w+\}/);
+      const said = numbersIn(html);
+      const { set } = tyreAt(id, ALIGNMENT_LOAD);
+      const { slipPerCamber, gainPct, lossPct } = camberNumbers(set, ALIGNMENT_LOAD, 2);
+      const drags = [1, 5, 10].map((mm) => toeNumbers(set, ALIGNMENT_LOAD, mm, 0.653).dragN);
+      for (const n of [slipPerCamber, gainPct, -lossPct, ...drags]) expect(said.some((v) => Math.abs(v - n) < 0.051), `${id} ${n}`).toBe(true);
+      // The signs it leans on: a lean into the force helps, one away from it costs, and the drag goes with the square of the toe.
+      expect(gainPct, id).toBeGreaterThan(0);
+      expect(lossPct, id).toBeLessThan(0);
+      expect(drags[2]! / drags[1]!, id).toBeCloseTo(4, 0);
+    }
+  });
+
+  it('calls its own numbers a calculation and links what it quotes', () => {
+    const html = alignmentHtml('street');
+    expect(html).toContain('Це наш розрахунок');
+    expect(html).toContain('(оцінка)');
+    expect([...html.matchAll(/<a href="(https:[^"]+)"/g)].map((m) => new URL(m[1]!).hostname)).toEqual(['research.chalmers.se', 'www.fast.kit.edu', 'saemobilus.sae.org', 'www.volvogroup.com']);
+  });
+});
+
 describe('«What is written on a tyre»', () => {
   it('reads its own example, whose every mark stands on the drawing and in the list', () => {
     const read = decodeSidewall(MARKED_TYRE.code)!;
     expect(sizeWords(read)).toContain('129 мм');
+    // 19 inches of 25.4 mm.
+    expect(sizeWords(read)).toContain('19″, тобто 483 мм');
     expect(serviceWords(read)).toMatch(/925 кг.*до 240/);
     const svg = sidewallSvg(MARKED_TYRE.code);
     const drawn = new Set([...svg.matchAll(/data-mark="(\w+)"/g)].map((m) => m[1]));

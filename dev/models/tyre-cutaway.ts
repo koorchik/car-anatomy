@@ -1,4 +1,4 @@
-// The tyre scene's wheel (stage P11): built from a sidewall code, cut open in the X-ray to show its layers, on a glass
+// The wheel of the tyres' scene «Patch» (stage P11): built from a sidewall code, cut open in the X-ray to show its layers, on a glass
 // road with the contact patch the brush model paints for the load, the slip angle and the camber.
 
 import { TyreModel, type Carcass } from '../../src/scene/suspension/tyre-model.ts';
