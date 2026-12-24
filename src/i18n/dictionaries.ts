@@ -143,6 +143,19 @@ export const DICTIONARIES = {
   'car-body': { module: 'src/i18n/en/car-body.ts', load: () => import('./en/car-body.ts').then((m) => m.CAR_BODY_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },
+  /** The scenes of the suspension pages, each with its code (src/ui/suspensions/scene-chunks.ts); the obstacle's words are in `suspension`. */
+  'suspension-travel': { module: 'src/i18n/en/suspension-travel.ts', load: () => import('./en/suspension-travel.ts').then((m) => m.SUSPENSION_TRAVEL_EN) },
+  'suspension-ride': { module: 'src/i18n/en/suspension-ride.ts', load: () => import('./en/suspension-ride.ts').then((m) => m.SUSPENSION_RIDE_EN) },
+  'suspension-stands': { module: 'src/i18n/en/suspension-stands.ts', load: () => import('./en/suspension-stands.ts').then((m) => m.SUSPENSION_STANDS_EN) },
+  'suspension-beam': { module: 'src/i18n/en/suspension-beam.ts', load: () => import('./en/suspension-beam.ts').then((m) => m.SUSPENSION_BEAM_EN) },
+  'suspension-roll': { module: 'src/i18n/en/suspension-roll.ts', load: () => import('./en/suspension-roll.ts').then((m) => m.SUSPENSION_ROLL_EN) },
+  'suspension-pitch': { module: 'src/i18n/en/suspension-pitch.ts', load: () => import('./en/suspension-pitch.ts').then((m) => m.SUSPENSION_PITCH_EN) },
+  'suspension-lap': { module: 'src/i18n/en/suspension-lap.ts', load: () => import('./en/suspension-lap.ts').then((m) => m.SUSPENSION_LAP_EN) },
+  'suspension-axle': { module: 'src/i18n/en/suspension-axle.ts', load: () => import('./en/suspension-axle.ts').then((m) => m.SUSPENSION_AXLE_EN) },
+  'suspension-handling': { module: 'src/i18n/en/suspension-handling.ts', load: () => import('./en/suspension-handling.ts').then((m) => m.SUSPENSION_HANDLING_EN) },
+  /** What several of them write, held whole by the dictionaries of those that do. */
+  'suspension-cars': { module: 'src/i18n/en/suspension-cars.ts', load: () => import('./en/suspension-cars.ts').then((m) => m.SUSPENSION_CARS_EN) },
+  'suspension-frf': { module: 'src/i18n/en/suspension-frf.ts', load: () => import('./en/suspension-frf.ts').then((m) => m.SUSPENSION_FRF_EN) },
   /** The steering scene of the suspension page and the cards of the steering's parts. */
   'suspension-steering': { module: 'src/i18n/en/suspension-steering.ts', load: () => import('./en/suspension-steering.ts').then((m) => m.SUSPENSION_STEERING_EN) },
   /** The legend of the drivetrain section's overlays (src/scene/driveline/overlay-legend.ts), for every chunk that shows them. */

@@ -195,4 +195,7 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Кулак моста': 'Axle knuckle',
   'Повертається на двох кульових опорах у вилці на кінці балки моста. Від кожного кулака йде рульовий важіль до поперечної тяги, а від правого ще й важіль до поздовжньої.':
     'It turns on two ball joints in the yoke at the end of the axle housing. Each carries a steering arm to the tie rod, and the right one another arm to the drag link.',
+  // Words of the other scenes the steering scene writes too
+  'Як у цього авто': 'As on this car',
+  'типова геометрія': 'typical geometry',
 };

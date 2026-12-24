@@ -55,8 +55,8 @@ import {
 } from './handling-manoeuvres.ts';
 import { ManoeuvreChart } from './manoeuvre-chart.ts';
 import type { PageChoice } from './pages.ts';
-import { barSeat, frontRelay } from './roll-scene.ts';
-import { inertiaNote } from './roll-text.ts';
+import { barSeat, frontRelay } from './scene-axles.ts';
+import { inertiaNote } from './inertia-note.ts';
 
 /** Wall time a frame may spend running ahead, ms. */
 const RUN_BUDGET_MS = 6;

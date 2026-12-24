@@ -18,7 +18,7 @@ import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
 import { brakeText, loadBrakes } from '../ui/brakes/load.ts';
 import { OPEN_TYRE_PAGES } from '../data/tyres.ts';
 import { loadTyres, tyreText } from '../ui/tyres/load.ts';
-import { loadSuspensions } from '../ui/suspensions/load.ts';
+import { loadSuspensions, suspensionText } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
@@ -131,14 +131,10 @@ export const SECTIONS: readonly SectionEntry[] = [
     openPages: SUSPENSION_PAGE_IDS,
     catalogue: () =>
       withDictionaries(
-        ['suspension', 'suspension-common', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car-common', 'suspension-steering', 'lubrication-common'],
+        ['suspension', 'suspension-common', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car-common'],
         () => import('../ui/suspensions/catalogue.ts'),
       ).then((m) => m.SUSPENSION_CATALOGUE),
-    text: (route) =>
-      withDictionaries(
-        ['suspension', 'suspension-common', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod'],
-        () => import('../ui/suspensions/first-text.ts'),
-      ).then((m) => m.firstText(route)),
+    text: suspensionText,
     kind: designerOr,
     pages: [
       { key: 'catalogue', href: '#/suspensions' },

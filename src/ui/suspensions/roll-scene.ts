@@ -11,38 +11,31 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
-import { CARS } from '../../data/cars.ts';
-import { CHASSIS_CARS } from '../../data/chassis.ts';
-import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
-import { RollModel, type RollAxle, type RollBeamAxle, type RollSolidAxle, type RollView } from '../../scene/suspension/roll-model.ts';
-import { relayGear, type RelayGear } from '../../scene/suspension/relay-linkage.ts';
+import { RollModel, type RollView } from '../../scene/suspension/roll-model.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import { G } from '../../suspension/forces.ts';
 import {
   copyRollState, frontTransferShare, lowerChassis, newRollState, rigidRollGradient, ROLL_LOWER_M, RollSweep, runSwerve,
   steadyRoll, swerveAt, swerveSeconds, SWERVE_EVERY_S, type RollState, type SwerveTrace,
 } from '../../suspension/roll.ts';
-import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
 import { rollModel, understeerGradient } from '../../suspension/statics.ts';
-import { axleOf, isDriven, isSolid, type ChassisDesign } from '../../suspension-designer/design.ts';
-import { brakeInboardAt, carName, designCorner, solidSpec, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
-import { beamSpec } from '../../suspension-designer/beam-page.ts';
-import { solidBar, solidWheel } from '../../scene/suspension/solid-rig-model.ts';
+import { axleOf, isDriven, type ChassisDesign } from '../../suspension-designer/design.ts';
+import { carName, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import {
   BAR_RANGE_MM, barMmOf, barsStated, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice,
   type InertiaSource,
 } from '../../suspension-designer/roll-cars.ts';
-import { chassisToSpec } from '../../suspension-designer/to-spec.ts';
+import { inertiaNote } from './inertia-note.ts';
 import { pageName, type PageChoice } from './pages.ts';
 import { RollChart, type CamberSeries } from './roll-chart.ts';
 import {
-  chryslerHtml, inertiaNote, loadLegendHtml, rollRows, understeerCaption, wheelsCaption, type RollFacts,
+  chryslerHtml, loadLegendHtml, rollRows, understeerCaption, wheelsCaption, type RollFacts,
 } from './roll-text.ts';
-import { PAGE_COLORS } from './travel-scene.ts';
+import { PAGE_COLORS } from './page-colors.ts';
+import { sceneAxles, sceneShell } from './scene-axles.ts';
 
 /** Where the scene opens: the lateral acceleration, g. */
 const OPENING_G = 0.6;
@@ -59,24 +52,6 @@ const REFERENCES: ReadonlyArray<{ id: 'macpherson' | 'double-wishbone'; design: 
   { id: 'macpherson', design: ROLL_HOT_HATCH },
   { id: 'double-wishbone', design: TYPICAL_RWD },
 ];
-
-/**
- * Whether the axle's 3D has a place for the bar's link (axle-model.ts, barLayout): a strut, a link the spring sits on
- * or that does not steer, or a wishbone. An axle with none of them turns with its bar in the numbers only.
- */
-export function barSeat(corner: ReturnType<typeof resolveCorner>): boolean {
-  const spec = corner.axle.spec;
-  const link = spec.linkage;
-  if (link.strut || link.wishbones.length > 0) return true;
-  const onId = spec.spring.on ?? link.rods.find((r) => !r.steer)?.id;
-  return link.rods.some((r) => r.id === onId);
-}
-
-/** A solid axle's tyre as the body slice takes it: the free radius from the size and the section width, m. */
-const solidTyre = (a: { rimIn: number; tyreWidthMm: number; tyreAspect: number }): { freeRadiusM: number; widthM: number } => ({
-  freeRadiusM: (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 100 / 1000,
-  widthM: a.tyreWidthMm / 1000,
-});
 
 // A typographic minus, as the rest of the page writes it.
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
@@ -95,46 +70,6 @@ const barControlHtml = (end: 'F' | 'R'): string => `<div class="susp-ctl">
         <label class="susp-bar-mm"><input type="number" id="susp-bar-${end}-mm" min="0" max="${BAR_RANGE_MM[1]}" step="1" inputmode="numeric" aria-label="${t('Діаметр, мм')}" /> ${t('мм')}</label>
       </div>
     </div>`;
-
-/** One axle of a whole-car model: its two corners, a twist beam or a solid axle. */
-export type SceneAxle = RollAxle | RollBeamAxle | RollSolidAxle;
-
-/** The box and its relay linkage an independent front axle is drawn with, null for a rack. A page car whose front stands
- *  in for one the designer cannot build keeps the rack: the linkage of its own box is not the relay one
- *  (src/suspension-designer/steering-cars.ts, the Beetle). */
-export function frontRelay(design: ChassisDesign, carId: string | null): RelayGear | null {
-  if (carId !== null && SUSPENSION_PAGES.some((p) => p.cars.some((c) => c.link.car === carId && c.frontStandIn))) return null;
-  const steering = chassisToSpec(design).steering;
-  return steering && !steering.beam ? relayGear(steering.gear) : null;
-}
-
-/** The two axles of a design as the whole-car models draw them (the roll and the pitch scenes): a twist beam (stage
- *  P6a) or a solid axle (stage P6b) whole, an independent one as its two corners, with
- *  the steering gear of the page car `carId` (frontRelay). */
-export function sceneAxles(design: ChassisDesign, carId: string | null = null): [SceneAxle, SceneAxle] {
-  const axle = (end: 'F' | 'R', which: 'front' | 'rear'): SceneAxle => {
-    const a = axleOf(design, end);
-    if (isSolid(a.layout)) {
-      return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end), bar: solidBar(a) }, tyre: solidTyre(a) };
-    }
-    if (a.layout === 'twist-beam') {
-      const { axle: spec, barMm } = beamSpec(design, end);
-      const widthM = a.tyreWidthMm / 1000;
-      const freeRadiusM = (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 1e5;
-      return { which, beam: { spec, barMm, body: false, wheel: { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: widthM * 0.85, tyreWidthM: widthM } }, tyre: { freeRadiusM, widthM } };
-    }
-    const c = designCorner(design, end);
-    const corner = resolveCorner(c, factorySetup(c));
-    return { which, corner, barMm: barSeat(corner) ? a.barMm : 0, relay: end === 'F' ? frontRelay(design, carId) : null };
-  };
-  return [axle('F', 'front'), axle('R', 'rear')];
-}
-
-/** A real car's glass shell from P7-geom for the whole-car view, where the car has one. */
-export function sceneShell(carId: string | null): CarChassis | null {
-  if (!carId || !Object.hasOwn(CHASSIS_CARS, carId) || !Object.hasOwn(CARS, carId)) return null;
-  return carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
-}
 
 /** The scene's tools under the stage: the lateral acceleration, the view, the construction. */
 export const rollToolsHtml = (): string => `<label class="tool susp-ay-tool susp-only-roll" for="susp-ay">

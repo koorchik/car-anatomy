@@ -8,6 +8,9 @@ import type { Route } from '../../shell/routes.ts';
 import { pageArticleHtml } from './article.ts';
 import { choiceOf, escapeHtml, titleOf } from './pages.ts';
 
+// load.ts asks for the scene of the address beside the section.
+export { prepareScene } from './scene-chunks.ts';
+
 export function firstText(route: Route): FirstText | null {
   if (route.page !== 'catalogue') return null;
   const choice = choiceOf(route.path, route.query);

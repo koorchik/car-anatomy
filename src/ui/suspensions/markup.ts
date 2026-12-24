@@ -1,30 +1,20 @@
 // What the suspension page puts into the shell's slots (its name, cars, neighbours and scenes are the shell's
-// TitleBlock, page-title.ts): the travel slider, the roll scene's tools and the switches under the stage; the bump scene's dash (its
-// event, strip chart and numbers), the travel scene's (travel-scene.ts), the rough road's and the shaker's
-// (road-scene.ts, shaker-scene.ts) and the roll scene's (roll-scene.ts); and the panel in two tabs: the scene's controls
-// and the setup under 'Setup', the scenes' articles and the page's, which the section fills for the page shown, under
-// 'About the suspension'.
+// TitleBlock, page-title.ts): the travel slider and the switches under the stage; the bump scene's dash (its event, strip
+// chart and numbers); and the panel in two tabs: the scene's controls and the setup under 'Setup', the scenes' articles
+// and the page's, which the section fills for the page shown, under 'About the suspension'. Every other scene brings its
+// own with its code (scene-parts.ts) into the places kept here.
 
 import { t } from '../../i18n/t.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { BUMP_SPEED_KMH, OBSTACLE_IDS, WHEEL_IDS, type ObstacleId, type WheelId } from '../../suspension/bump.ts';
-import { rideArticleHtml } from './ride-article.ts';
-import { roadDashHtml, roadPanelHtml, rideWheelHtml } from './road-scene.ts';
-import { shakerDashHtml, shakerPanelHtml } from './shaker-scene.ts';
-import { springsDashHtml, springsPanelHtml } from './springs-scene.ts';
-import { activeDashHtml, activePanelHtml } from './active-scene.ts';
-import { springsArticleHtml } from './springs-article.ts';
+import type { SceneChunkId } from './scene-chunks.ts';
+import { SCENE_DASHES, type SceneDash, type ScenePart } from './scene-parts.ts';
 import { setupPanelHtml } from './setup-panel.ts';
 import { stripLegendHtml } from './strip-chart.ts';
 import { thirdSpringHtml } from './third-spring-panel.ts';
-import { travelControlsHtml } from './travel-scene.ts';
-import { rollAboutHtml, rollPanelHtml, rollToolsHtml } from './roll-scene.ts';
-import { pitchPanelHtml, pitchToolsHtml } from './pitch-scene.ts';
-import { beamPanelHtml } from './beam-scene.ts';
-import { lapAboutHtml, lapPanelHtml } from './lap-scene.ts';
-import { solidPanelHtml, solidToolsHtml } from './solid-scene.ts';
-import { handlingAboutHtml, handlingPanelHtml, handlingToolsHtml } from './handling-scene.ts';
-import { steeringAboutHtml, steeringPanelHtml, steeringToolsHtml } from './steering-scene.ts';
+
+/** Where a scene's own markup goes when its code comes (placeScene). */
+const place = (scene: SceneChunkId, part: ScenePart): string => `<template data-susp-place="${scene}-${part}"></template>`;
 
 /** The scenes' own switches for the shell's ToolRow, after its 'Take apart' (ctx.tools.add): the travel slider (the
  *  travel scene's), the whole car's sliders and cameras, and the corner's overlays. Each shows in its scene only
@@ -34,19 +24,21 @@ export const toolsHtml = (minMm: number, maxMm: number): string => `<div class="
       <span class="tool-label">${t('Хід колеса')}: <output id="susp-travel-value" for="susp-travel">0</output></span>
       <input type="range" id="susp-travel" min="${minMm}" max="${maxMm}" step="1" value="0" />
     </label>
-    ${rollToolsHtml()}
-    ${pitchToolsHtml()}
-    ${solidToolsHtml()}
-    ${handlingToolsHtml()}
-    ${steeringToolsHtml()}
+    ${place('roll', 'tools')}
+    ${place('pitch', 'tools')}
+    ${place('axle', 'tools')}
+    ${place('handling', 'tools')}
+    ${place('steering', 'tools')}
     <div class="susp-checks">
       <label class="check"><input type="checkbox" id="susp-forces" checked /> ${t('Сили')}</label>
       <label class="check"><input type="checkbox" id="susp-laser" checked /> ${t('Лазери')}</label>
     </div>
     </div>`;
 
-/** The bump scene's dash: drive again or pause, the strip chart, the numbers of the last run; then the dashes of the
- *  rough road and the shaker. */
+/** The footer of another scene's dash, empty until its code comes. */
+export const dashPlaceHtml = ({ id, className }: SceneDash): string => `<footer class="${className}" id="${id}" hidden></footer>`;
+
+/** The bump scene's dash: drive again or pause, the strip chart, the numbers of the last run; then the others' places. */
 export const dashHtml = (): string => `<footer class="susp-dash" id="susp-dash" hidden>
       ${actionColumnHtml({ id: 'susp-bump-action', label: t('Наїхати'), primaryId: 'susp-go', more: [{ id: 'susp-pause', label: t('Пауза'), pressed: false }] })}
       <p class="susp-dash-what" id="susp-what" hidden></p>
@@ -59,10 +51,7 @@ export const dashHtml = (): string => `<footer class="susp-dash" id="susp-dash" 
       </section>
       <p class="visually-hidden" id="susp-live" aria-live="polite"></p>
     </footer>
-    ${roadDashHtml()}
-    ${shakerDashHtml()}
-    ${springsDashHtml()}
-    ${activeDashHtml()}`;
+    ${SCENE_DASHES.map(dashPlaceHtml).join('\n    ')}`;
 
 export const obstacleLabel = (id: ObstacleId): string =>
   ({
@@ -120,30 +109,27 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
           ${row('susp-r-spring', t('Зусилля пружини'))}
         </dl>
         <p class="susp-note">${t('Хід рахується від проєктної висоти кузова, плюс — колесо вгору. Розвал від’ємний, коли верх колеса нахилений до кузова; сходження додатне, коли перед колеса повернутий до середини авто.')}</p>
-        ${travelControlsHtml()}
+        ${place('travel', 'settings')}
       </section>
-      ${beamPanelHtml()}
-      ${roadPanelHtml()}
-      ${shakerPanelHtml()}
-      ${springsPanelHtml()}
-      ${activePanelHtml()}
-      ${rideWheelHtml()}
+      ${place('beam', 'settings')}
+      ${place('ride', 'settings')}
+      ${place('stands', 'settings')}
       ${thirdSpringHtml()}
-      ${rollPanelHtml()}
-      ${pitchPanelHtml()}
-      ${lapPanelHtml()}
-      ${solidPanelHtml()}
-      ${handlingPanelHtml()}
-      ${steeringPanelHtml()}
+      ${place('roll', 'settings')}
+      ${place('pitch', 'settings')}
+      ${place('lap', 'settings')}
+      ${place('axle', 'settings')}
+      ${place('handling', 'settings')}
+      ${place('steering', 'settings')}
       ${setupPanelHtml()}
       </div>
       <div class="susp-about" data-panel-tab="about">
-      ${rollAboutHtml()}
-      ${handlingAboutHtml()}
-      ${lapAboutHtml()}
-      ${steeringAboutHtml()}
-      ${rideArticleHtml()}
-      ${springsArticleHtml()}
+      ${place('roll', 'about')}
+      ${place('handling', 'about')}
+      ${place('lap', 'about')}
+      ${place('steering', 'about')}
+      ${place('ride', 'about')}
+      ${place('stands', 'about')}
       <div id="susp-article"></div>
       <p class="susp-note">${t('«Рентген» робить шину, диск і корпус амортизатора скляними, «Механізм» лишає самі ланки й шарніри. Клацни будь-яку деталь, щоб дізнатися, що вона робить.')}</p>
       </div>
