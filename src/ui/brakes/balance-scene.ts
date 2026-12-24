@@ -40,6 +40,7 @@ import { balanceNotesHtml } from './balance-notes.ts';
 import { comparePlace, showCompared } from './compare.ts';
 import { cardReachPx, type BrakeScene, type SceneDemo, type SceneHost } from './scene.ts';
 import { narrowStage } from '../../shell/phone.ts';
+import { Rebuild } from './rebuild.ts';
 import { BOOT_KG, factorySetup, loadedCar, pageShare, setupFromQuery, setupQuery, splitOf, type BrakeSetup } from './setup.ts';
 import { tyresOf } from './tyre-list.ts';
 import { axleName, inG, num, pct, surfaceName } from './words.ts';
@@ -94,7 +95,7 @@ export class BalanceScene implements BrakeScene {
   private cardPx = 0;
   private measured = false;
   private model: BalanceModel | null = null;
-  private modelKey = '';
+  private readonly rebuild = new Rebuild();
   private page!: PageBalance;
   private brakes!: BrakeSpec;
   private factory!: BrakeSetup;
@@ -216,7 +217,8 @@ export class BalanceScene implements BrakeScene {
     this.twin = balance.twin ? brakeCarOf(carBodyById(balance.twin.car)!) : null;
     const radii = tyreRadiiM(host.car);
     this.wheelRadiusM = (radii.front + radii.rear) / 2;
-    this.modelKey = '';
+    this.rebuild.forget();
+    this.model = null;
     this.demandG = 0;
     this.pitch = 0;
     // Of its own car, and the shared ones.
@@ -231,16 +233,22 @@ export class BalanceScene implements BrakeScene {
   }
 
   /** The car with the brakes set, built anew when something drawn of them changes. */
-  private showModel(): void {
-    const { host, setup } = this;
-    const key = modelKey(setup.brakes);
-    if (key === this.modelKey) return;
-    const first = this.modelKey === '';
-    this.modelKey = key;
+  private build(): void {
+    const { host } = this;
+    const first = this.model === null;
     this.model = new BalanceModel(host.car, this.brakes, { phone: host.phone });
     this.flat.redraw(this.model);
+    this.dressModel();
     // From the right side, a little above: both axles with their arrows, the nose to the right.
     host.show(this.model, { home: [0.94, 0.36, -0.2], keepCamera: !first, fitScale: narrowStage() ? 0.98 : 0.8 });
+  }
+
+  /** The road and the load of the setup, on the model that stands. */
+  private dressModel(): void {
+    const { setup } = this;
+    const rest = axleLoads(this.car, 0);
+    this.model!.setSurface(setup.surface);
+    this.model!.setLoad(setup.bootKg, rest.front, rest.rear);
   }
 
   open(query: Readonly<Record<string, string>>): void {
@@ -259,6 +267,7 @@ export class BalanceScene implements BrakeScene {
     this.pedal.reset();
     this.card.show(false);
     this.cardPx = 0;
+    this.rebuild.forget();
     this.model = null;
   }
 
@@ -276,7 +285,7 @@ export class BalanceScene implements BrakeScene {
       if (act.scene !== 'balance') return;
       this.setup = { ...this.factory, brakes: this.host.brakes, ...act.setup };
       this.flatSetup = FLAT_FACTORY;
-      this.apply();
+      this.apply(true);
       if (act.does === 'flat-out') {
         window.clearTimeout(this.asking);
         this.startFlat();
@@ -406,12 +415,11 @@ export class BalanceScene implements BrakeScene {
     this.flatAgain();
   }
 
-  /** Works out what follows from the setup alone, and writes it. */
-  private apply(): void {
+  /** Works out what follows from the setup alone, and writes it. Other brakes are drawn at once or, under a moving slider, in a moment. */
+  private apply(atOnce = false): void {
     const { setup, host } = this;
     const { car: record } = host;
     this.brakes = brakesToSpec(setup.brakes);
-    this.showModel();
     this.car = loadedCar(this.made, setup);
     this.split = splitOf(setup, this.page);
     this.grip = tyreGrip(record, setup.tyre, setup.surface);
@@ -419,9 +427,8 @@ export class BalanceScene implements BrakeScene {
     this.points = lockPoints(this.car, this.split, this.grip, FULL_PEDAL_G);
     this.tyres = brakeTyresOf(record, setup.tyre);
     this.peaks = [new PeakSlip(this.tyres[0].set), new PeakSlip(this.tyres[1].set)];
-    this.model!.setSurface(setup.surface);
-    const rest = axleLoads(this.car, 0);
-    this.model!.setLoad(setup.bootKg, rest.front, rest.rear);
+    this.rebuild.want(modelKey(setup.brakes), () => this.build(), atOnce);
+    this.dressModel();
     const { a } = host;
     const then = a && setupFromQuery(a, this.factory);
     const lines = chartLines(this.car, this.split, this.grip.mu, this.twin, FULL_PEDAL_G);

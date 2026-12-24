@@ -26,6 +26,7 @@ import { PressLabels } from './press-labels.ts';
 import { pressLegendHtml } from './press-legend.ts';
 import { AIR_CM3, BREAKS, factoryPress, measureOf, pressFromQuery, pressQuery, writeFaults, type CircuitBreak, type PressSetup } from './press-setup.ts';
 import { comparePlace, showCompared } from './compare.ts';
+import { Rebuild } from './rebuild.ts';
 import { pressEstimates } from './record-facts.ts';
 import type { SceneBody } from './lazy-scene.ts';
 import { demoCardRect } from '../widgets/demo-cover.ts';
@@ -40,8 +41,6 @@ const RELEASE_N_S = 1800;
 /** The step of the foot's slider, N. */
 const FOOT_STEP = 5;
 const WRITE_EVERY_S = 0.06;
-/** A new model for a moving slider waits this long, ms; the figures and labels do not. */
-const REBUILD_AFTER_MS = 180;
 
 /** Height of a wheel's label, on a phone with the strip of the status cards under it, and the least the model keeps of the stage's, px. */
 const LABEL_PX = { desktop: 104, phone: 112 } as const;
@@ -101,8 +100,7 @@ export class PressScene implements SceneBody {
   /** The sound brakes the foot is measured on (measureOf). */
   private measure!: PedalChain;
   private model: PressModel | null = null;
-  private built = '';
-  private rebuildAt: number | null = null;
+  private readonly rebuild = new Rebuild();
   private readonly faults = noFaults();
   private readonly state = newPedalState();
   private readonly judged = newPedalState();
@@ -210,7 +208,7 @@ export class PressScene implements SceneBody {
     const radii = tyreRadiiM(host.car);
     this.factory = factoryPress(host.car.id);
     this.car = { ...brakeCarOf(host.car), radii: { front: M(radii.front), rear: M(radii.rear) }, mu: 1 };
-    this.built = '';
+    this.rebuild.forget();
     this.model = null;
     this.place = 'all';
     this.cardPx = 0;
@@ -248,8 +246,7 @@ export class PressScene implements SceneBody {
     this.key = false;
     this.pedal.reset();
     this.card.show(false);
-    if (this.rebuildAt !== null) window.clearTimeout(this.rebuildAt);
-    this.rebuildAt = null;
+    this.rebuild.forget();
     this.model = null;
   }
 
@@ -330,26 +327,16 @@ export class PressScene implements SceneBody {
     this.measure = new PedalChain(brakesToSpec(measureOf(setup.brakes)), this.car);
     this.fullStop = this.measure.footAsking(1);
     if (stood) this.held = this.fullStop;
-    const key = modelKey(setup.brakes);
-    // Whatever waits was for the setup before this one, even where the slider has come back to what stands.
-    if (this.rebuildAt !== null) window.clearTimeout(this.rebuildAt);
-    this.rebuildAt = null;
-    if (key !== this.built) {
-      this.rebuildAt = null;
-      if (atOnce) this.build(key);
-      else this.rebuildAt = window.setTimeout(() => this.build(key), REBUILD_AFTER_MS);
-    }
+    this.rebuild.want(modelKey(setup.brakes), () => this.build(), atOnce);
     this.written = NaN;
     this.writePanel();
     this.writeFigures();
     this.writeCard();
   }
 
-  private build(key: string): void {
+  private build(): void {
     const { host } = this;
     const first = this.model === null;
-    this.rebuildAt = null;
-    this.built = key;
     this.model = new PressModel(this.spec);
     this.model.update(this.frameOf);
     host.show(this.model, { home: HOMES[host.phone ? 'phone' : 'desktop'], fitScale: FIT[host.phone ? 'phone' : 'desktop'], keepCamera: !first });

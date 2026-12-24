@@ -7,7 +7,7 @@
 // their curves lie under both on every screen.
 
 import { boilingPoint } from '../../brakes/fluid.ts';
-import { discPulse, type DiscPulse } from '../../brakes/pedal-pulse.ts';
+import { discPulse, type DiscPulse, type DiscShape } from '../../brakes/pedal-pulse.ts';
 import { HEAT_CAR, HEAT_STRIDE, heatCarChannel, newHeatMoment, sampleHeat, type HeatMoment, type HeatRecord } from '../../brakes/runs/heat-record.ts';
 import { TEN_STOPS_RUN } from '../../brakes/runs/protocols.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
@@ -38,6 +38,7 @@ import { endName, failureCard, fluidPeak, gearName, heatFigures, heatNotesHtml, 
 import type { SceneBody } from './lazy-scene.ts';
 import type { PedalCurve, SceneDemo, SceneHost } from './scene.ts';
 import { brakesOn } from './page-brakes.ts';
+import { Rebuild } from './rebuild.ts';
 import { tyresOf } from './tyre-list.ts';
 import { esc, inG, num } from './words.ts';
 import './heat.css';
@@ -114,7 +115,9 @@ export class HeatScene implements SceneBody {
   private toldPace = NaN;
   private failures!: HeatFailures;
   private model: HeatModel | null = null;
-  private modelKey = '';
+  /** The axle whose brake the model is. */
+  private axleShown: HeatSetup['axle'] = 'front';
+  private readonly rebuild = new Rebuild();
   private readonly moment = newHeatMoment();
   private readonly momentA = newHeatMoment();
   private mode: HeatMode = 'scale';
@@ -247,7 +250,8 @@ export class HeatScene implements SceneBody {
     for (const key of ['gear', 'runoutMm', 'depositMm'] as const) host.el(`brk-h-${key}-ctl`).hidden = !has.has(key);
     const runs = runsOf(this.page);
     for (const button of host.el('brk-h-run').querySelectorAll('button')) button.hidden = !runs.includes(button.dataset.v as HeatRunKind);
-    this.modelKey = '';
+    this.rebuild.forget();
+    this.model = null;
     this.take(heatFromQuery(query, this.page), true);
   }
 
@@ -264,6 +268,7 @@ export class HeatScene implements SceneBody {
     this.runner.forget('a');
     for (const later of LATER) this.runner.forget(later);
     this.card.show(false);
+    this.rebuild.forget();
     this.model = null;
     this.record = this.recordA = this.warm = this.cool = null;
   }
@@ -514,24 +519,32 @@ export class HeatScene implements SceneBody {
 
   /** The brakes on the stage, rebuilt when what is drawn of them changes. */
   private showModel(): void {
+    const { setup, model } = this;
+    const { specs, shapes } = this.shown();
+    // Another brake, or one more beside it, is not a slider's step; a demonstration has waited long enough for its words.
+    const atOnce = this.then !== null || model === null || model.units.length !== specs.length || this.axleShown !== setup.axle;
+    this.rebuild.want(JSON.stringify([setup.axle, specs]), () => this.build(), atOnce);
+    this.model!.setShapes(shapes);
+  }
+
+  /** What stands on the stage: on a desktop A and the brakes set now, on a phone these alone. */
+  private shown(): { specs: readonly BrakeSpec[]; shapes: readonly DiscShape[]; pair: boolean } {
     const { setup, a, host } = this;
     const pair = a !== null && !host.phone;
-    const specs: BrakeSpec[] = pair ? [heatSpec(a), heatSpec(setup)] : [heatSpec(setup)];
-    const shapes = pair ? [shapeOf(a), shapeOf(setup)] : [shapeOf(setup)];
-    const key = JSON.stringify([setup.axle, specs]);
-    if (key === this.modelKey) {
-      this.model?.setShapes(shapes);
-      return;
-    }
-    const { model: before } = this;
-    const kept = before !== null && before.units.length === specs.length;
-    this.modelKey = key;
+    const setups = pair ? [a, setup] : [setup];
+    return { specs: setups.map(heatSpec), shapes: setups.map(shapeOf), pair };
+  }
+
+  private build(): void {
+    const { setup, host, model: before } = this;
+    const { specs, shapes, pair } = this.shown();
+    this.axleShown = setup.axle;
     this.model = new HeatModel({ specs, axle: setup.axle, detail: host.phone ? 'low' : 'high', ...(pair ? { names: ['A', t('Зараз')] } : {}) });
     this.model.setHeatMode(this.mode);
     this.model.setCut(this.cut);
     this.model.setShapes(shapes);
     this.draw(0, 0);
-    host.show(this.model, { home: [...HEAT_HOME], keepCamera: kept, fitScale: host.phone ? 1 : pair ? 0.64 : 0.8 });
+    host.show(this.model, { home: [...HEAT_HOME], keepCamera: before !== null && before.units.length === specs.length, fitScale: host.phone ? 1 : pair ? 0.64 : 0.8 });
   }
 
   // ---- The frame ----

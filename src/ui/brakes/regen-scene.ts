@@ -28,6 +28,7 @@ import { RegenChart, regenChartHtml, regenGaugeHtml } from './regen-chart.ts';
 import { footN, handoverOf, regenCurves, type Handover } from './regen-figures.ts';
 import { batteryShort, handoverHtml, limitText, modeName, regenFiguresHtml, regenLegendHtml, regenNotesHtml, schemeNote } from './regen-notes.ts';
 import { RegenRuns } from './regen-runner.ts';
+import { Rebuild } from './rebuild.ts';
 import { factoryRegen, onStopOf, padsRequest, REGEN_RANGES, regenFromQuery, regenQuery, regenRequest, type RegenNumber, type RegenSetup } from './regen-setup.ts';
 import type { SceneHost } from './scene.ts';
 import { inG, num, surfaceName } from './words.ts';
@@ -63,7 +64,7 @@ export class RegenScene implements SceneBody {
   private card!: StatusCard;
   private readonly runs = new RegenRuns(() => this.arrived());
   private model: RegenModel | null = null;
-  private modelKey = '';
+  private readonly rebuild = new Rebuild();
   private factory!: RegenSetup;
   private setup!: RegenSetup;
   private record: BlendRecord | null = null;
@@ -147,7 +148,8 @@ export class RegenScene implements SceneBody {
     const { host } = this;
     const { car, ctx } = host;
     this.factory = factoryRegen(car.id);
-    this.modelKey = '';
+    this.rebuild.forget();
+    this.model = null;
     this.wheelRadiusM = tyreRadiiM(car).front;
     this.at = null;
     this.playing = this.eager = false;
@@ -164,17 +166,20 @@ export class RegenScene implements SceneBody {
 
   open(query: Readonly<Record<string, string>>): void {
     this.setup = regenFromQuery(query, this.factory);
+    // A slider of the page's panel may be moving: only the first stop is asked for at once.
+    const first = !this.rebuild.standing;
     this.showModel();
-    this.apply(0);
+    this.apply(first ? 0 : ASK_AFTER_MS);
   }
 
   /** The car with the brakes it has, built anew when something drawn of them changes. */
   private showModel(): void {
+    this.rebuild.want(modelKey(this.setup.brakes), () => this.build(), false);
+  }
+
+  private build(): void {
     const { host, setup } = this;
-    const key = modelKey(setup.brakes);
-    if (key === this.modelKey) return;
-    const first = this.modelKey === '';
-    this.modelKey = key;
+    const first = this.model === null;
     this.model = new RegenModel({ car: electricCarById(host.car.id)!, driveline: drivelineById(host.car.id)! }, brakesToSpec(setup.brakes), { phone: host.phone });
     this.model.update(this.shown);
     // From the front right and well above, over the battery in the floor.
@@ -186,6 +191,7 @@ export class RegenScene implements SceneBody {
     this.runs.want([]);
     this.playing = false;
     this.card.show(false);
+    this.rebuild.forget();
     this.model = null;
     const { view } = this.host.ctx;
     if (this.viewBefore && view.mode === 'xray') view.set(this.viewBefore);

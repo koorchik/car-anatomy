@@ -33,6 +33,7 @@ import { absNotesHtml, compareText, kJ, leftKmh, nowCard } from './abs-words.ts'
 import { comparePlace, showCompared } from './compare.ts';
 import type { SceneBody } from './lazy-scene.ts';
 import { cardReachPx, SCENE_ATTR, type PedalCurve, type SceneDemo, type SceneHost } from './scene.ts';
+import { Rebuild } from './rebuild.ts';
 import { tyresOf } from './tyre-list.ts';
 import { StopClock } from './stop-clock.ts';
 import { StopRunner } from './stop-runner.ts';
@@ -81,7 +82,9 @@ export class AbsScene implements SceneBody {
   private playA: StopRecord | null = null;
   private compared = false;
   private model: AbsCornerModel | null = null;
-  private modelKey = '';
+  private readonly rebuild = new Rebuild();
+  /** The wheel the model is. */
+  private wheelShown: AbsWheel | null = null;
   private tyre!: Tyre;
   private size = { freeRadiusM: 0.33, widthM: 0.22 };
   private asking = 0;
@@ -170,7 +173,8 @@ export class AbsScene implements SceneBody {
     this.factory = absFactory(host.car.id, host.page.balance?.tyre ?? host.car.tyre.id);
     host.el('brk-a-tyre').innerHTML = buttons(tyresOf(this.factory.tyre), (id) => TYRE_NAMES[id]);
     host.el('brk-a-notes').innerHTML = absNotesHtml(host.page.id === 'blended');
-    this.modelKey = '';
+    this.rebuild.forget();
+    this.model = null;
     this.clock.state = 'ready';
     this.take(absFromQuery(query, this.factory), true);
   }
@@ -191,6 +195,7 @@ export class AbsScene implements SceneBody {
     this.plays.with = this.plays.without = null;
     this.card.show(false);
     this.host.ctx.time.clock(null);
+    this.rebuild.forget();
     this.model = null;
   }
 
@@ -300,7 +305,6 @@ export class AbsScene implements SceneBody {
     this.setup = setup;
     this.tyre = brakeTyresOf(this.host.car, setup.tyre)[setup.absWheel === 'front' ? 0 : 1];
     this.showModel();
-    this.model!.setSurface(setup.surface);
     this.slip.show(this.tyre, SURFACE_MU[setup.surface], staticWheelLoadN(this.host.car), SURFACE_PLOUGH[setup.surface]);
     const stops = (of: AbsSetup): string => JSON.stringify(absRequests(of));
     const same = before && stops(before) === stops(setup);
@@ -363,16 +367,22 @@ export class AbsScene implements SceneBody {
   }
 
   private showModel(): void {
+    const { setup } = this;
+    // The other wheel and a demonstration's brakes at once; under a slider the wheel stands until it rests.
+    this.rebuild.want(`${setup.absWheel}|${modelKey(setup.brakes)}`, () => this.build(), this.then !== null || this.wheelShown !== setup.absWheel);
+    this.model!.setSurface(setup.surface);
+  }
+
+  private build(): void {
     const { host, setup } = this;
-    const key = `${host.car.id}|${setup.absWheel}|${modelKey(setup.brakes)}`;
-    if (key === this.modelKey) return;
-    const kept = this.modelKey !== '';
-    this.modelKey = key;
+    const kept = this.model !== null;
+    this.wheelShown = setup.absWheel;
     const spec = brakesToSpec(setup.brakes);
     const tyre = wheelSizeOf(host.car.id, setup.absWheel);
     this.size = { freeRadiusM: outerDiameterM(tyre) / 2, widthM: tyre.widthMm / 1000 };
     this.model = new AbsCornerModel({ spec, axle: setup.absWheel, tyre, phone: host.phone });
     this.model.setSurface(setup.surface);
+    if (this.play) this.model.setRolling(this.play.rollingM[WHEEL[setup.absWheel]]!);
     host.show(this.model, { home: [-0.94, 0.26, 0.1], keepCamera: kept, fitScale: host.phone ? 0.8 : 0.62 });
   }
 

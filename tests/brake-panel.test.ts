@@ -35,6 +35,7 @@ import {
 } from '../src/ui/brakes/page-brakes.ts';
 import { PressScene } from '../src/ui/brakes/press-scene.ts';
 import { factoryPress, writeFaults } from '../src/ui/brakes/press-setup.ts';
+import { Rebuild } from '../src/ui/brakes/rebuild.ts';
 import { RegenScene } from '../src/ui/brakes/regen-scene.ts';
 import { factoryRegen, regenRequest } from '../src/ui/brakes/regen-setup.ts';
 import { scenesHere } from '../src/ui/brakes/section.ts';
@@ -309,6 +310,41 @@ describe('the frame of the panel', () => {
 
   it('gets from the scenes no control of the brakes a second time', () => {
     vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+describe('the model under a slider', () => {
+  it('waits for the slider to rest, and is not built for a step already left', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', globalThis);
+    try {
+      const rebuild = new Rebuild();
+      const built: string[] = [];
+      const want = (key: string, atOnce = false): void => rebuild.want(key, () => built.push(key), atOnce);
+      // The first has nothing to stand in for it.
+      want('a');
+      expect(built).toEqual(['a']);
+      for (const key of ['b', 'c', 'd']) {
+        want(key);
+        vi.advanceTimersByTime(50);
+      }
+      expect(built).toEqual(['a']);
+      vi.advanceTimersByTime(1000);
+      expect(built).toEqual(['a', 'd']);
+      // Back to what stands: nothing is built for the step between.
+      want('e');
+      want('d');
+      vi.advanceTimersByTime(1000);
+      expect(built).toEqual(['a', 'd']);
+      want('f', true);
+      want('g');
+      rebuild.forget();
+      vi.advanceTimersByTime(1000);
+      expect(built).toEqual(['a', 'd', 'f']);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+});
+
     const scenes = [new BalanceScene(), new PressScene(), new ServoScene(), new HeatScene(), new AbsScene(), new SplitScene(), new RegenScene()];
     vi.unstubAllGlobals();
     const rows = new Set(BRAKE_PAGE_IDS.flatMap((id) => controlsFor(pageBase(pageOf(id).page.car)).map((c) => fieldName(c.key))));
