@@ -12,8 +12,8 @@ import { LIFT } from '../src/vehicle/lift.ts';
 import { FL, RL, RR } from '../src/vehicle/wheel-bus.ts';
 import { lockedAt, runOf, startDistance, stopOf, timeAt } from '../src/ui/how/road-readings.ts';
 import type { RouteCar } from '../src/ui/how/road-job.ts';
-import { roadControlsHtml, roadFigures } from '../src/ui/how/road-controls.ts';
-import { newRoadChoice, newRoadReading, PEDAL, ROAD_READY_FROM, runKey, runsFor, type RoadStepId, type RunKey } from '../src/ui/how/road-steps.ts';
+import { roadControlsHtml, roadFigures, swingPath } from '../src/ui/how/road-controls.ts';
+import { HUMP_FACTOR, newRoadChoice, newRoadReading, PEDAL, ROAD_READY_FROM, runKey, runsFor, type RoadStepId, type RunKey } from '../src/ui/how/road-steps.ts';
 import { HOW_STEP_IDS, HOW_STEPS } from '../src/ui/how/steps.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -32,7 +32,7 @@ const { HowLive } = await import('../src/ui/how/live.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
 
 const idle = new ShellIdle();
-const time = { mode: 'real', factor: 1, frozen: null, seconds: null as number | null, clock: (s: number | null) => void (time.seconds = s) };
+const time = { mode: 'real', factor: 1, frozen: null, seconds: null as number | null, clock: (s: number | null) => void (time.seconds = s), open: (mode: string, factor = 1) => (Object.assign(time, { mode, factor }), true) };
 const view = { mode: 'xray' as 'xray' | 'solid' | 'mechanism' };
 const world = new THREE.Scene();
 /** What the shaders are asked for of: what of the car is lit and drawn at that moment. */
@@ -271,6 +271,13 @@ describe('the hump', () => {
     };
     expect(drawnEnd(true)).toBeLessThan(0.002);
     expect(drawnEnd(false)).toBeGreaterThan(0.02);
+    // The picture has room for all of both ways.
+    const [, top, , height] = /viewBox="([^"]+)"/.exec(roadControlsHtml('spring', choice, false))![1]!.split(' ').map(Number);
+    for (const way of Object.values(road.reading.swing!)) {
+      const ys = swingPath(way).slice(1).split('L').map((point) => Number(point.split(' ')[1]));
+      expect(Math.min(...ys)).toBeGreaterThan(top!);
+      expect(Math.max(...ys)).toBeLessThan(top! + height!);
+    }
     expect(road.reading.played).toBe(0);
     playTo();
     expect(road.reading.played).toBeGreaterThan(0.99);
@@ -288,6 +295,40 @@ describe('the hump', () => {
     expect(rods()).toEqual([false, false]);
     show('brakes');
     expect(rods()).toEqual([true, true]);
+  }, 60_000);
+
+  it('is shown slowly and the swinging after it in real time, unless the visitor has a speed of their own', () => {
+    const onHump = Seconds(0.9);
+    const afterIt = Seconds(1.3);
+    time.open('slowdown', HUMP_FACTOR);
+    start('spring', { dampers: false });
+    playTo(onHump);
+    expect(road.playing!.t).toBeLessThan(road.playing!.past!);
+    expect(time.mode).toBe('slowdown');
+    playTo(afterIt);
+    expect(time.mode).toBe('real');
+    // The whole swinging is over in as many seconds as the record has it.
+    const from = road.playing!.t;
+    let seconds = 0;
+    for (; !road.playing!.done; seconds += 1 / 60) scene.frame(1 / 60);
+    expect(seconds).toBeLessThan(1.5 * (roadDuration(road.playing!.record) - from));
+    // Another press shows the hump slowly again; a speed chosen by hand after it stays.
+    road.press();
+    expect([time.mode, time.factor]).toEqual(['slowdown', HUMP_FACTOR]);
+    playTo(afterIt);
+    expect(time.mode).toBe('real');
+    time.open('slowdown', HUMP_FACTOR);
+    playTo(Seconds(1.6));
+    road.press();
+    playTo(afterIt);
+    expect(time.mode).toBe('slowdown');
+    // As one chosen before it does.
+    show('brakes');
+    time.open('slowdown', 1 / 2);
+    start('spring');
+    playTo(afterIt);
+    expect(time.factor).toBe(1 / 2);
+    time.open('real');
   }, 60_000);
 });
 

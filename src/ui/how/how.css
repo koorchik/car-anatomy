@@ -929,7 +929,7 @@ body.section-how .engine-name::after {
 /* The whole run of the hump, faint, and bright up to the moment shown. A level line before it. */
 .how-swing {
   position: relative;
-  height: 60px;
+  height: 96px;
   border-radius: var(--r-1);
   background: var(--petrol-deep);
   overflow: hidden;
@@ -948,8 +948,19 @@ body.section-how .engine-name::after {
   vector-effect: non-scaling-stroke;
 }
 
+/* What the step speaks of: over the wheel's. */
+.how-swing [data-way='body'] {
+  stroke-width: 3;
+}
+
+.how-swing .how-rest {
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
 .how-swing [data-part='all'] {
-  opacity: 0.4;
+  opacity: 0.45;
 }
 
 .how-swing [data-part='made'] {
@@ -1091,7 +1102,7 @@ body.section-how .engine-name::after {
   }
 
   .how-swing {
-    height: 48px;
+    height: 72px;
   }
 
   .how-road .how-note,
@@ -1122,7 +1133,7 @@ body.section-how .engine-name::after {
   }
 
   .how-swing {
-    height: 36px;
+    height: 50px;
   }
 
   .how-road[data-step='brakes'] .how-note {

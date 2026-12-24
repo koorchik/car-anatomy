@@ -21,15 +21,17 @@ import type { SectionContext } from '../../shell/section.ts';
 import { type Joules, KmPerH, Metres, SceneUnits, Seconds } from '../../shared/units.ts';
 import { pathRoads } from '../../suspension/road.ts';
 import { newRoadMoment, roadDuration, sampleRoad, type RoadMoment, type RoadRecord } from '../../vehicle/road-record.ts';
+import { HUMP_AT, HUMP_LENGTH } from '../../vehicle/route-runs.ts';
 import { FL, RL } from '../../vehicle/wheel-bus.ts';
 import * as THREE from 'three';
 import { partsOf } from './places.ts';
 import type { RouteCar } from './road-job.ts';
 import type { RoadRuns } from './road-queue.ts';
+import { Pace } from './live.ts';
 import { carKmh, drivenKmh, lockedAt, runOf, startDistance, stopOf, stopShown, swingOf, timeAt, type StopRecord } from './road-readings.ts';
 import { routeRuns } from './road-runner.ts';
 import { RoadSound } from './road-sound.ts';
-import { newRoadReading, runKey, runsFor, type RoadChoice, type RoadReading, type RoadStepId, type RoadSurface, type RunKey } from './road-steps.ts';
+import { HUMP_FACTOR, newRoadReading, runKey, runsFor, type RoadChoice, type RoadReading, type RoadStepId, type RoadSurface, type RunKey } from './road-steps.ts';
 import type { HowStepId } from './steps.ts';
 
 /** Seconds the road takes to come out of the background under the car, and the last of a run it slows down in [our choice]. */
@@ -55,6 +57,8 @@ interface Playing {
   /** The moment shown, and the one the playing began with. */
   t: Seconds;
   from: Seconds;
+  /** The moment the whole car is over the hump, which slow motion has shown by then (HowRoad.hurry); null without one. */
+  past: Seconds | null;
   stop: StopRecord | null;
   done: boolean;
 }
@@ -86,6 +90,10 @@ export class HowRoad {
   private heat: HighlightOverlay | null = null;
   private damperLight: HighlightOverlay | null = null;
   private shown = 0;
+  /** The speed of the picture, a share of the real one, on its way to the one chosen. */
+  private readonly pace = new Pace();
+  /** Whose the speed over the hump is: the step's own, slow over it and real after it, or the visitor's. */
+  private speed: 'slow' | 'real' | 'visitor' = 'slow';
   private readonly roadRoom = new RoadRoom();
   /** The run whose pose the idle picture has. */
   private posed = '';
@@ -135,6 +143,7 @@ export class HowRoad {
       return;
     }
     this.reading = newRoadReading(step);
+    this.speed = 'slow';
     if (!last) {
       this.shown = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
       this.ctx.stage.scene.add(this.onRoad);
@@ -166,6 +175,10 @@ export class HowRoad {
     if (!this.step) return;
     const key = runKey(this.step, this.choice);
     this.waited = key;
+    if (this.step === 'spring' && this.speed === 'real' && this.ctx.time.mode === 'real') {
+      this.ctx.time.open('slowdown', HUMP_FACTOR);
+      this.speed = 'slow';
+    }
     this.stand();
     if (this.runs.failed) {
       this.reading.state = 'failed';
@@ -203,13 +216,27 @@ export class HowRoad {
     const end = roadDuration(play.record);
     // Out of the run gently: a car that is still going is not cut off at a stroke.
     const rate = Math.min(1, Math.max(0.08, (end - play.t) / SETTLE_S));
-    const shown = dt * this.ctx.time.factor * rate;
+    this.hurry(play);
+    const shown = dt * this.pace.toward(this.ctx.time.factor, dt) * rate;
     play.t = Seconds(Math.min(end, play.t + shown));
     play.done = end - play.t < 0.005;
     this.draw(play, shown);
     this.read(play);
     this.sound.frame(this.runs.car, play.done ? null : play.record, play.m, this.realTime);
     return true;
+  }
+
+  /**
+   * The hump is over in half a second, and an eighth of its speed shows how the wheel climbs it. The body then rocks for
+   * seconds, and so slowed down it would seem to stand still: past the hump the run goes on in real time. A visitor who
+   * has chosen a speed of their own keeps it.
+   */
+  private hurry({ t, past }: Playing): void {
+    const { time } = this.ctx;
+    if (this.step !== 'spring' || past === null) return;
+    if (this.speed === 'real' && time.mode !== 'real') this.speed = 'visitor';
+    if (this.speed !== 'slow' || t < past || time.mode !== 'slowdown' || time.factor !== HUMP_FACTOR) return;
+    if (time.open('real')) this.speed = 'real';
   }
 
   /** The step's own lights and ghosts have just been laid on again (scene.ts): the road's own over them. */
@@ -282,7 +309,10 @@ export class HowRoad {
     const m = newRoadMoment(record);
     const from = timeAt(record, startDistance(run, this.roadPose.frontAxle), m);
     const stop = this.step === 'brakes' ? stopOf(record) : null;
-    this.play = { key, record, m, t: from, from, stop, done: false };
+    const rearAxle = Metres(this.roadPose.frontAxle - this.model.car.body.wheelbaseM);
+    const past = this.step === 'spring' ? timeAt(record, Metres(HUMP_AT + HUMP_LENGTH - rearAxle), m) : null;
+    this.play = { key, record, m, t: from, from, past, stop, done: false };
+    this.pace.value = this.ctx.time.factor;
     this.dropTraces();
     if (this.step === 'spring') {
       const p = this.roadPose.patches[FL]!;
@@ -343,7 +373,7 @@ export class HowRoad {
     this.moveRoad(m.distance, m.y);
     this.arrows?.update(m, shown || 1);
     // A picture slowed down is taken as much sooner: the mark is as long as what the eye sees turn.
-    this.chalk?.turn(m.omega[this.step === 'tyre' ? RL : FL]! * this.ctx.time.factor);
+    this.chalk?.turn(m.omega[this.step === 'tyre' ? RL : FL]! * this.pace.value);
     for (const trace of this.traces) trace.show(play.t);
     this.glow(m.brakeJ[FL]! as Joules);
   }
