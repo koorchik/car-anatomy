@@ -22,6 +22,9 @@
 import type { AxleSpec, Vec3 } from './spec.ts';
 import { cross, dist, dot, nullSpace, perpendicular, rotateQuatBy, solveLinear, sub, unit } from './vec.ts';
 
+/** Three numbers in a typed array that are taken apart as a tuple: `const [x, y, z] = this.axis`. */
+type Triple = Float64Array & Vec3;
+
 /** Pose layout: [tx, ty, tz, qx, qy, qz, qw, ψ]. ψ is 0 on every corner without a split knuckle.
  *  @source suspension/numerics */
 export const POSE_SIZE = 8;
@@ -67,16 +70,16 @@ export class CornerSolver {
   private readonly e1 = new Float64Array(3);
   private readonly e2 = new Float64Array(3);
   /** Split knuckle: the axis point relative to c0, the axis direction, the hold directions (design frame). */
-  private readonly a0 = new Float64Array(3);
-  private readonly axis = new Float64Array(3);
-  private readonly holdBody = new Float64Array(3);
-  private readonly holdCarrier = new Float64Array(3);
+  private readonly a0 = new Float64Array(3) as Triple;
+  private readonly axis = new Float64Array(3) as Triple;
+  private readonly holdBody = new Float64Array(3) as Triple;
+  private readonly holdCarrier = new Float64Array(3) as Triple;
   // Scratch, so a solve allocates nothing.
   private readonly R = new Float64Array(9);
   /** Carrier rotation R·Rot(â, −ψ), and the world axis point A and direction. */
   private readonly Rc = new Float64Array(9);
-  private readonly A = new Float64Array(3);
-  private readonly aw = new Float64Array(3);
+  private readonly A = new Float64Array(3) as Triple;
+  private readonly aw = new Float64Array(3) as Triple;
   private readonly r = new Float64Array(MAX_N);
   private readonly J = new Float64Array(MAX_N * MAX_N);
   private readonly M = new Float64Array(MAX_N * MAX_N);
@@ -110,10 +113,10 @@ export class CornerSolver {
       const hc = unit(split.hold.carrier);
       if (Math.abs(dot(hb, hc)) > 1e-9) throw new Error('The hold directions of a split knuckle must be square at design');
       for (let a = 0; a < 3; a++) {
-        this.a0[a] = split.axisLower[a] - this.c0[a];
-        this.axis[a] = axis[a];
-        this.holdBody[a] = hb[a];
-        this.holdCarrier[a] = hc[a];
+        this.a0[a] = split.axisLower[a]! - this.c0[a]!;
+        this.axis[a] = axis[a]!;
+        this.holdBody[a] = hb[a]!;
+        this.holdCarrier[a] = hc[a]!;
       }
     }
     this.nDist = dists.length;
@@ -124,8 +127,8 @@ export class CornerSolver {
     this.steer = new Uint8Array(this.nDist);
     dists.forEach((d, i) => {
       for (let a = 0; a < 3; a++) {
-        this.body[3 * i + a] = d.body[a];
-        this.knuckle[3 * i + a] = d.knuckle[a] - this.c0[a] - (d.carrier ? this.a0[a] : 0);
+        this.body[3 * i + a] = d.body[a]!;
+        this.knuckle[3 * i + a] = d.knuckle[a]! - this.c0[a]! - (d.carrier ? this.a0[a]! : 0);
       }
       this.onCarrier[i] = d.carrier ? 1 : 0;
       this.len[i] = d.len;
@@ -139,10 +142,10 @@ export class CornerSolver {
       const e2 = cross(axis, e1);
       const shift = s.topShift ?? [0, 0, 0];
       for (let a = 0; a < 3; a++) {
-        this.lower[a] = s.lower[a] - this.c0[a] - this.a0[a];
-        this.top[a] = s.top[a] + shift[a];
-        this.e1[a] = e1[a];
-        this.e2[a] = e2[a];
+        this.lower[a] = s.lower[a]! - this.c0[a]! - this.a0[a]!;
+        this.top[a] = s.top[a]! + shift[a]!;
+        this.e1[a] = e1[a]!;
+        this.e2[a] = e2[a]!;
       }
       this.rows.push('strut', 'strut');
     }
@@ -156,7 +159,7 @@ export class CornerSolver {
   }
 
   lengthOf(i: number): number {
-    return this.len[i];
+    return this.len[i]!;
   }
 
   /**
@@ -185,7 +188,7 @@ export class CornerSolver {
 
   /** Moves the strut top mount on the body to `top + shift`. */
   setTopShift(top: Vec3, shift: Vec3): void {
-    for (let a = 0; a < 3; a++) this.top[a] = top[a] + shift[a];
+    for (let a = 0; a < 3; a++) this.top[a] = top[a]! + shift[a]!;
   }
 
   /** Number of distance rows (two per wishbone, then one per rod); the strut's two rows follow, the travel row is last. */
@@ -229,10 +232,10 @@ export class CornerSolver {
 
   /** Rotation matrix of the pose into this.R; with a split knuckle also the carrier rotation, axis point and direction. */
   private matrix(pose: ArrayLike<number>): void {
-    const x = pose[3];
-    const y = pose[4];
-    const z = pose[5];
-    const w = pose[6];
+    const x = pose[3]!;
+    const y = pose[4]!;
+    const z = pose[5]!;
+    const w = pose[6]!;
     const R = this.R;
     R[0] = 1 - 2 * (y * y + z * z);
     R[1] = 2 * (x * y - z * w);
@@ -246,8 +249,8 @@ export class CornerSolver {
     if (!this.split) return;
     // Rot(â, −ψ) by Rodrigues, then Rc = R·Rot.
     const [ax, ay, az] = this.axis;
-    const c = Math.cos(pose[7]);
-    const s = -Math.sin(pose[7]);
+    const c = Math.cos(pose[7]!);
+    const s = -Math.sin(pose[7]!);
     const k = 1 - c;
     const r0 = c + ax * ax * k;
     const r1 = ax * ay * k - az * s;
@@ -260,17 +263,17 @@ export class CornerSolver {
     const r8 = c + az * az * k;
     const Rc = this.Rc;
     for (let i = 0; i < 3; i++) {
-      const a = R[3 * i];
-      const b = R[3 * i + 1];
-      const d = R[3 * i + 2];
+      const a = R[3 * i]!;
+      const b = R[3 * i + 1]!;
+      const d = R[3 * i + 2]!;
       Rc[3 * i] = a * r0 + b * r3 + d * r6;
       Rc[3 * i + 1] = a * r1 + b * r4 + d * r7;
       Rc[3 * i + 2] = a * r2 + b * r5 + d * r8;
     }
     const [px, py, pz] = this.a0;
     for (let i = 0; i < 3; i++) {
-      this.A[i] = this.c0[i] + pose[i] + R[3 * i] * px + R[3 * i + 1] * py + R[3 * i + 2] * pz;
-      this.aw[i] = R[3 * i] * ax + R[3 * i + 1] * ay + R[3 * i + 2] * az;
+      this.A[i] = this.c0[i]! + pose[i]! + R[3 * i]! * px + R[3 * i + 1]! * py + R[3 * i + 2]! * pz;
+      this.aw[i] = R[3 * i]! * ax + R[3 * i + 1]! * ay + R[3 * i + 2]! * az;
     }
   }
 
@@ -281,9 +284,9 @@ export class CornerSolver {
     const kx = k[0] - this.c0[0];
     const ky = k[1] - this.c0[1];
     const kz = k[2] - this.c0[2];
-    out[o] = this.c0[0] + pose[0] + R[0] * kx + R[1] * ky + R[2] * kz;
-    out[o + 1] = this.c0[1] + pose[1] + R[3] * kx + R[4] * ky + R[5] * kz;
-    out[o + 2] = this.c0[2] + pose[2] + R[6] * kx + R[7] * ky + R[8] * kz;
+    out[o] = this.c0[0] + pose[0]! + R[0]! * kx + R[1]! * ky + R[2]! * kz;
+    out[o + 1] = this.c0[1] + pose[1]! + R[3]! * kx + R[4]! * ky + R[5]! * kz;
+    out[o + 2] = this.c0[2] + pose[2]! + R[6]! * kx + R[7]! * ky + R[8]! * kz;
   }
 
   /** World position of a point of the strut carrier (given at design): the knuckle's own point without a split. */
@@ -294,9 +297,9 @@ export class CornerSolver {
     const kx = k[0] - this.c0[0] - this.a0[0];
     const ky = k[1] - this.c0[1] - this.a0[1];
     const kz = k[2] - this.c0[2] - this.a0[2];
-    out[o] = this.A[0] + Rc[0] * kx + Rc[1] * ky + Rc[2] * kz;
-    out[o + 1] = this.A[1] + Rc[3] * kx + Rc[4] * ky + Rc[5] * kz;
-    out[o + 2] = this.A[2] + Rc[6] * kx + Rc[7] * ky + Rc[8] * kz;
+    out[o] = this.A[0] + Rc[0]! * kx + Rc[1]! * ky + Rc[2]! * kz;
+    out[o + 1] = this.A[1] + Rc[3]! * kx + Rc[4]! * ky + Rc[5]! * kz;
+    out[o + 2] = this.A[2] + Rc[6]! * kx + Rc[7]! * ky + Rc[8]! * kz;
   }
 
   /**
@@ -307,21 +310,21 @@ export class CornerSolver {
     const p = this.p;
     if (onKnuckle) this.point(pose, k, p);
     else this.carrierPoint(pose, k, p);
-    const rx = p[0] - this.c0[0] - pose[0];
-    const ry = p[1] - this.c0[1] - pose[1];
-    const rz = p[2] - this.c0[2] - pose[2];
-    out[0] = dq[0] + dq[4] * rz - dq[5] * ry;
-    out[1] = dq[1] + dq[5] * rx - dq[3] * rz;
-    out[2] = dq[2] + dq[3] * ry - dq[4] * rx;
+    const rx = p[0]! - this.c0[0] - pose[0]!;
+    const ry = p[1]! - this.c0[1] - pose[1]!;
+    const rz = p[2]! - this.c0[2] - pose[2]!;
+    out[0] = dq[0]! + dq[4]! * rz - dq[5]! * ry;
+    out[1] = dq[1]! + dq[5]! * rx - dq[3]! * rz;
+    out[2] = dq[2]! + dq[3]! * ry - dq[4]! * rx;
     if (this.split && !onKnuckle) {
       // −δψ·(â_w × (p − A))
-      const sx = p[0] - this.A[0];
-      const sy = p[1] - this.A[1];
-      const sz = p[2] - this.A[2];
+      const sx = p[0]! - this.A[0];
+      const sy = p[1]! - this.A[1];
+      const sz = p[2]! - this.A[2];
       const [ax, ay, az] = this.aw;
-      out[0] -= dq[6] * (ay * sz - az * sy);
-      out[1] -= dq[6] * (az * sx - ax * sz);
-      out[2] -= dq[6] * (ax * sy - ay * sx);
+      out[0] -= dq[6]! * (ay * sz - az * sy);
+      out[1] -= dq[6]! * (az * sx - ax * sz);
+      out[2] -= dq[6]! * (ax * sy - ay * sx);
     }
   }
 
@@ -329,9 +332,9 @@ export class CornerSolver {
   direction(pose: ArrayLike<number>, v: Vec3, out: Float64Array | number[], o = 0): void {
     this.matrix(pose);
     const R = this.R;
-    out[o] = R[0] * v[0] + R[1] * v[1] + R[2] * v[2];
-    out[o + 1] = R[3] * v[0] + R[4] * v[1] + R[5] * v[2];
-    out[o + 2] = R[6] * v[0] + R[7] * v[1] + R[8] * v[2];
+    out[o] = R[0]! * v[0] + R[1]! * v[1] + R[2]! * v[2];
+    out[o + 1] = R[3]! * v[0] + R[4]! * v[1] + R[5]! * v[2];
+    out[o + 2] = R[6]! * v[0] + R[7]! * v[1] + R[8]! * v[2];
   }
 
   /** World direction of carrier vector `v` for `pose`: the knuckle's without a split. */
@@ -339,9 +342,9 @@ export class CornerSolver {
     if (!this.split) return this.direction(pose, v, out, o);
     this.matrix(pose);
     const Rc = this.Rc;
-    out[o] = Rc[0] * v[0] + Rc[1] * v[1] + Rc[2] * v[2];
-    out[o + 1] = Rc[3] * v[0] + Rc[4] * v[1] + Rc[5] * v[2];
-    out[o + 2] = Rc[6] * v[0] + Rc[7] * v[1] + Rc[8] * v[2];
+    out[o] = Rc[0]! * v[0] + Rc[1]! * v[1] + Rc[2]! * v[2];
+    out[o + 1] = Rc[3]! * v[0] + Rc[4]! * v[1] + Rc[5]! * v[2];
+    out[o + 2] = Rc[6]! * v[0] + Rc[7]! * v[1] + Rc[8]! * v[2];
   }
 
   /** Residuals and Jacobian at `pose` into this.r and this.J (n columns). */
@@ -353,33 +356,33 @@ export class CornerSolver {
     const Rc = this.Rc;
     const r = this.r;
     const J = this.J;
-    const Wx = this.c0[0] + pose[0];
-    const Wy = this.c0[1] + pose[1];
-    const Wz = this.c0[2] + pose[2];
+    const Wx = this.c0[0] + pose[0]!;
+    const Wy = this.c0[1] + pose[1]!;
+    const Wz = this.c0[2] + pose[2]!;
     const [Ax, Ay, Az] = this.A;
     const [ux, uy, uz] = this.aw;
     const rackX = this.rackX(rack);
     let row = 0;
     for (let i = 0; i < this.nDist; i++, row++) {
-      const kx = this.knuckle[3 * i];
-      const ky = this.knuckle[3 * i + 1];
-      const kz = this.knuckle[3 * i + 2];
+      const kx = this.knuckle[3 * i]!;
+      const ky = this.knuckle[3 * i + 1]!;
+      const kz = this.knuckle[3 * i + 2]!;
       const carrier = this.onCarrier[i] === 1;
       const M = carrier ? Rc : R;
       const ox = carrier ? Ax : Wx;
       const oy = carrier ? Ay : Wy;
       const oz = carrier ? Az : Wz;
       // p = o + M·k; a = p − W
-      const px = ox + M[0] * kx + M[1] * ky + M[2] * kz;
-      const py = oy + M[3] * kx + M[4] * ky + M[5] * kz;
-      const pz = oz + M[6] * kx + M[7] * ky + M[8] * kz;
+      const px = ox + M[0]! * kx + M[1]! * ky + M[2]! * kz;
+      const py = oy + M[3]! * kx + M[4]! * ky + M[5]! * kz;
+      const pz = oz + M[6]! * kx + M[7]! * ky + M[8]! * kz;
       const ax = px - Wx;
       const ay = py - Wy;
       const az = pz - Wz;
-      const dx = px - this.body[3 * i] - (this.steer[i] ? rackX : 0);
-      const dy = py - this.body[3 * i + 1] - (this.steer[i] ? rack : 0);
-      const dz = pz - this.body[3 * i + 2];
-      const L = this.len[i];
+      const dx = px - this.body[3 * i]! - (this.steer[i] ? rackX : 0);
+      const dy = py - this.body[3 * i + 1]! - (this.steer[i] ? rack : 0);
+      const dz = pz - this.body[3 * i + 2]!;
+      const L = this.len[i]!;
       r[row] = (dx * dx + dy * dy + dz * dz - L * L) / (2 * L);
       const o = n * row;
       J[o] = dx / L;
@@ -406,23 +409,23 @@ export class CornerSolver {
       const ox = split ? Ax : Wx;
       const oy = split ? Ay : Wy;
       const oz = split ? Az : Wz;
-      const lx = this.lower[0];
-      const ly = this.lower[1];
-      const lz = this.lower[2];
-      const px = ox + M[0] * lx + M[1] * ly + M[2] * lz;
-      const py = oy + M[3] * lx + M[4] * ly + M[5] * lz;
-      const pz = oz + M[6] * lx + M[7] * ly + M[8] * lz;
-      const tx = this.top[0] - px;
-      const ty = this.top[1] - py;
-      const tz = this.top[2] - pz;
-      const hx = this.top[0] - Wx;
-      const hy = this.top[1] - Wy;
-      const hz = this.top[2] - Wz;
+      const lx = this.lower[0]!;
+      const ly = this.lower[1]!;
+      const lz = this.lower[2]!;
+      const px = ox + M[0]! * lx + M[1]! * ly + M[2]! * lz;
+      const py = oy + M[3]! * lx + M[4]! * ly + M[5]! * lz;
+      const pz = oz + M[6]! * lx + M[7]! * ly + M[8]! * lz;
+      const tx = this.top[0]! - px;
+      const ty = this.top[1]! - py;
+      const tz = this.top[2]! - pz;
+      const hx = this.top[0]! - Wx;
+      const hy = this.top[1]! - Wy;
+      const hz = this.top[2]! - Wz;
       for (let side = 0; side < 2; side++) {
         const e = side === 0 ? this.e1 : this.e2;
-        const ex = M[0] * e[0] + M[1] * e[1] + M[2] * e[2];
-        const ey = M[3] * e[0] + M[4] * e[1] + M[5] * e[2];
-        const ez = M[6] * e[0] + M[7] * e[1] + M[8] * e[2];
+        const ex = M[0]! * e[0]! + M[1]! * e[1]! + M[2]! * e[2]!;
+        const ey = M[3]! * e[0]! + M[4]! * e[1]! + M[5]! * e[2]!;
+        const ez = M[6]! * e[0]! + M[7]! * e[1]! + M[8]! * e[2]!;
         r[row] = tx * ex + ty * ey + tz * ez;
         const o = n * row;
         J[o] = -ex;
@@ -452,9 +455,9 @@ export class CornerSolver {
       // b̂·(Rc·ĉ) = 0: ∂/∂δθ = ĉ_w × b̂, ∂/∂ψ = b̂·(−â_w × ĉ_w)
       const [bx, by, bz] = this.holdBody;
       const [cx0, cy0, cz0] = this.holdCarrier;
-      const cx = Rc[0] * cx0 + Rc[1] * cy0 + Rc[2] * cz0;
-      const cy = Rc[3] * cx0 + Rc[4] * cy0 + Rc[5] * cz0;
-      const cz = Rc[6] * cx0 + Rc[7] * cy0 + Rc[8] * cz0;
+      const cx = Rc[0]! * cx0 + Rc[1]! * cy0 + Rc[2]! * cz0;
+      const cy = Rc[3]! * cx0 + Rc[4]! * cy0 + Rc[5]! * cz0;
+      const cz = Rc[6]! * cx0 + Rc[7]! * cy0 + Rc[8]! * cz0;
       r[row] = bx * cx + by * cy + bz * cz;
       const o = n * row;
       J[o] = 0;
@@ -466,7 +469,7 @@ export class CornerSolver {
       J[o + 6] = -(bx * (uy * cz - uz * cy) + by * (uz * cx - ux * cz) + bz * (ux * cy - uy * cx));
       row++;
     }
-    r[row] = pose[2] - travel;
+    r[row] = pose[2]! - travel;
     const o = n * row;
     for (let c = 0; c < n; c++) J[o + c] = 0;
     J[o + 2] = 1;
@@ -485,7 +488,7 @@ export class CornerSolver {
       let worst = 0;
       let worstRow = 0;
       for (let i = 0; i < n; i++) {
-        const a = Math.abs(this.r[i]);
+        const a = Math.abs(this.r[i]!);
         if (a > worst) {
           worst = a;
           worstRow = i;
@@ -498,21 +501,21 @@ export class CornerSolver {
           detSign = solveLinear(this.M, this.b, n);
         }
         const ok = worst < SOLVE_TOLERANCE_M;
-        return { ok, iterations, residual: worst, detSign, worst: this.rows[worstRow] };
+        return { ok, iterations, residual: worst, detSign, worst: this.rows[worstRow]! };
       }
       this.M.set(this.J);
-      for (let i = 0; i < n; i++) this.b[i] = -this.r[i];
+      for (let i = 0; i < n; i++) this.b[i] = -this.r[i]!;
       detSign = solveLinear(this.M, this.b, n);
-      if (detSign === 0) return { ok: false, iterations, residual: worst, detSign, worst: this.rows[worstRow] };
+      if (detSign === 0) return { ok: false, iterations, residual: worst, detSign, worst: this.rows[worstRow]! };
       // Damped step: never move more than 20 mm or 0.2 rad at once, so a bad start cannot fling the knuckle away.
       const b = this.b;
-      const turn = n > 6 ? Math.abs(b[6]) / 0.2 : 0;
-      const big = Math.max(Math.hypot(b[0], b[1], b[2]) / 0.02, Math.hypot(b[3], b[4], b[5]) / 0.2, turn, 1);
-      pose[0] += b[0] / big;
-      pose[1] += b[1] / big;
-      pose[2] += b[2] / big;
-      rotateQuatBy(pose, 3, b[3] / big, b[4] / big, b[5] / big);
-      if (n > 6) pose[7] += b[6] / big;
+      const turn = n > 6 ? Math.abs(b[6]!) / 0.2 : 0;
+      const big = Math.max(Math.hypot(b[0]!, b[1]!, b[2]!) / 0.02, Math.hypot(b[3]!, b[4]!, b[5]!) / 0.2, turn, 1);
+      pose[0]! += b[0]! / big;
+      pose[1]! += b[1]! / big;
+      pose[2]! += b[2]! / big;
+      rotateQuatBy(pose, 3, b[3]! / big, b[4]! / big, b[5]! / big);
+      if (n > 6) pose[7]! += b[6]! / big;
       iterations++;
     }
   }
@@ -542,7 +545,7 @@ export class CornerSolver {
       this.M.set(this.J);
       dRack.fill(0);
       const xRate = this.rackXRate(rack);
-      for (let i = 0; i < this.nDist; i++) if (this.steer[i]) dRack[i] = this.J[n * i] * xRate + this.J[n * i + 1];
+      for (let i = 0; i < this.nDist; i++) if (this.steer[i]) dRack[i] = this.J[n * i]! * xRate + this.J[n * i + 1]!;
       sign = solveLinear(this.M, dRack, n);
     }
     return sign;
@@ -567,7 +570,7 @@ export class CornerSolver {
     const n = this.n;
     const J = this.constraintJacobian(pose, rack);
     const keep: number[] = [];
-    for (let i = 0; i < n - 1; i++) if (!without.includes(this.rows[i])) keep.push(i);
+    for (let i = 0; i < n - 1; i++) if (!without.includes(this.rows[i]!)) keep.push(i);
     const a = new Float64Array(keep.length * n);
     keep.forEach((i, k) => a.set(J.subarray(n * i, n * (i + 1)), n * k));
     return nullSpace(a, keep.length, n);

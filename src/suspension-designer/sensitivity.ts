@@ -197,7 +197,7 @@ function pass(d: ChassisDesign): ControlEffects[] {
   for (const control of controlsFor(d)) {
     const attempt = controlTries(d, control)[0];
     if (!attempt) continue;
-    const after = chassisSnapshot(MODEL.edit(d, { [control.key]: attempt.value } as Partial<ChassisDesign>));
+    const after = chassisSnapshot(MODEL.edit(d, { [control.key]: attempt.value }));
     out.push({ key: control.key, value: attempt.value, label: attempt.label, effects: compareMetrics(before, after) });
   }
   return out;

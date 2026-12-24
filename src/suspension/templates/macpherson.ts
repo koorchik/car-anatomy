@@ -246,7 +246,7 @@ export function strutLengthAt(spec: AxleSpec, travel: number): number {
   const p = [0, 0, 0];
   solver.carrierPoint(pose, strut.lower, p);
   const shift = strut.topShift ?? [0, 0, 0];
-  return dist(add(strut.top, shift), [p[0], p[1], p[2]]);
+  return dist(add(strut.top, shift), [p[0]!, p[1]!, p[2]!]);
 }
 
 /** The point on line (p, d) nearest to line (q, e). */

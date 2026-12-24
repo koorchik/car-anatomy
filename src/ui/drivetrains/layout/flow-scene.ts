@@ -94,12 +94,12 @@ export class FlowScene implements LayoutScene {
     <table class="dl-table dlp-wheel-table">
       <thead><tr><th scope="col"></th><th scope="col" id="dlp-head-0"></th><th scope="col" id="dlp-head-1"></th></tr></thead>
       <tbody>
-        ${[
+        ${([
           ['nm', t('Момент піввісі, Н·м')],
           ['fx', t('Тяга, Н')],
           ['use', t('Від межі шини, %')],
           ['slip', t('Ковзання, м/с')],
-        ]
+        ] as const)
           .map(([key, label]) => `<tr><th scope="row">${unitWhole(label)}</th><td id="dlp-${key}-0"></td><td id="dlp-${key}-1"></td></tr>`)
           .join('')}
       </tbody>

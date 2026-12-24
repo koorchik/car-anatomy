@@ -273,7 +273,7 @@ export class FuelTankModel extends SimpleModel {
       const z = notches.reduce((top, n) => (n.lo < b && n.hi > a ? Math.max(top, n.z) : top), -h);
       bottom.push([a, z], [b, z]);
     }
-    const outline = [...bottom, [w, h], [-w, h]].filter((p, i, all) => i === 0 || p[0] !== all[i - 1]![0] || p[1] !== all[i - 1]![1]);
+    const outline = ([...bottom, [w, h], [-w, h]] as Array<[number, number]>).filter((p, i, all) => i === 0 || p[0] !== all[i - 1]![0] || p[1] !== all[i - 1]![1]);
     const shape = new THREE.Shape().moveTo(outline[0]![0] * 10, outline[0]![1] * 10);
     for (const [py, pz] of outline.slice(1)) shape.lineTo(py * 10, pz * 10);
     shape.closePath();

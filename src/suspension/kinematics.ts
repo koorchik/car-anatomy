@@ -253,21 +253,21 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     const c0 = solver.c0;
     const v = this.v;
     solver.derivatives(pose, travel, rack, v, null);
-    const Wx = c0[0] + pose[0];
-    const Wy = c0[1] + pose[1];
-    const Wz = c0[2] + pose[2];
+    const Wx = c0[0] + pose[0]!;
+    const Wy = c0[1] + pose[1]!;
+    const Wz = c0[2] + pose[2]!;
     out.travel = travel;
     out.wheelX = Wx;
     out.wheelY = Wy;
     out.wheelZ = Wz;
-    out.tanThetaWC = v[0];
+    out.tanThetaWC = v[0]!;
 
     // Wheel plane: spin axis s, in-plane up direction u = ẑ − s·s_z.
     const s = this.s;
     solver.direction(pose, this.spec.spinAxis, s);
-    const sx = s[0];
-    const sy = s[1];
-    const sz = s[2];
+    const sx = s[0]!;
+    const sy = s[1]!;
+    const sz = s[2]!;
     out.camber = -Math.atan2(sz, Math.hypot(sx, sy));
     out.toe = Math.atan2(sx, sy);
     let ux = -sx * sz;
@@ -282,44 +282,44 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     out.contactY = Wy - r * uy;
     out.contactZ = Wz - r * uz;
     // d(contact)/dq = dW − r·du_unit, ds = dθ × s
-    const dsx = v[4] * sz - v[5] * sy;
-    const dsy = v[5] * sx - v[3] * sz;
-    const dsz = v[3] * sy - v[4] * sx;
+    const dsx = v[4]! * sz - v[5]! * sy;
+    const dsy = v[5]! * sx - v[3]! * sz;
+    const dsz = v[3]! * sy - v[4]! * sx;
     const dux0 = -dsx * sz - sx * dsz;
     const duy0 = -dsy * sz - sy * dsz;
     const duz0 = -2 * sz * dsz;
     const along = ux * dux0 + uy * duy0 + uz * duz0;
     const dux = (dux0 - ux * along) / un;
     const duy = (duy0 - uy * along) / un;
-    out.tanBeta = v[1] - r * duy;
-    out.tanThetaCP = v[0] - r * dux;
+    out.tanBeta = v[1]! - r * duy;
+    out.tanThetaCP = v[0]! - r * dux;
     // The knuckle's point at the contact patch, W − r·u: its velocity is v_W + ω × (−r·u).
-    out.tanThetaKP = v[0] - r * (v[4] * uz - v[5] * uy);
+    out.tanThetaKP = v[0]! - r * (v[4]! * uz - v[5]! * uy);
     // γ = −asin(s_z), τ = atan2(s_x, s_y)
     out.camberGain = -dsz / Math.sqrt(Math.max(1e-300, 1 - sz * sz));
     out.bumpSteer = (sy * dsx - sx * dsy) / (sx * sx + sy * sy);
     out.rcHeight = out.contactY * out.tanBeta;
     // Instant centres: where the velocity field of the knuckle vanishes in the plane x = W_x (front) and y = W_y (side).
-    const fvsa = v[2] / v[3];
-    const svsa = v[2] / v[4];
+    const fvsa = v[2]! / v[3]!;
+    const svsa = v[2]! / v[4]!;
     const near = (d: number): boolean => Number.isFinite(d) && Math.abs(d) <= IC_FAR_M;
     out.icFrontY = near(fvsa) ? Wy - fvsa : NaN;
-    out.icFrontZ = near(fvsa) ? Wz + v[1] / v[3] : NaN;
+    out.icFrontZ = near(fvsa) ? Wz + v[1]! / v[3]! : NaN;
     out.icSideX = near(svsa) ? Wx + svsa : NaN;
-    out.icSideZ = near(svsa) ? Wz - v[0] / v[4] : NaN;
+    out.icSideZ = near(svsa) ? Wz - v[0]! / v[4]! : NaN;
 
     // Strut and spring.
     if (this.strutLower && this.strutTop) {
       const T = this.strutTop;
       const p = this.p;
       solver.carrierPoint(pose, this.strutLower, p);
-      const lx = p[0] - T[0];
-      const ly = p[1] - T[1];
-      const lz = p[2] - T[2];
+      const lx = p[0]! - T[0];
+      const ly = p[1]! - T[1];
+      const lz = p[2]! - T[2];
       const L = Math.hypot(lx, ly, lz);
       const pv = this.pv;
       solver.pointVelocity(pose, v, this.strutLower, false, pv);
-      const mr = -(lx * pv[0] + ly * pv[1] + lz * pv[2]) / L;
+      const mr = -(lx * pv[0]! + ly * pv[1]! + lz * pv[2]!) / L;
       out.damperLen = L;
       out.mrDamper = mr;
       if (this.spec.spring.wheel === 'strut') {
@@ -334,15 +334,15 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     const k = this.k;
     const a = this.u;
     if (this.axis && this.steeringAxis(pose, rack, k, a)) {
-      const ax = a[0];
-      const ay = a[1];
-      const az = a[2];
+      const ax = a[0]!;
+      const ay = a[1]!;
+      const az = a[2]!;
       out.kpi = Math.atan2(-ay, az);
       out.caster = Math.atan2(-ax, az);
-      const lambda = (out.contactZ - k[2]) / az;
-      out.scrub = out.contactY - (k[1] + ay * lambda);
-      out.trail = k[0] + ax * lambda - out.contactX;
-      out.kingpinOffset = Wy - (k[1] + (ay * (Wz - k[2])) / az);
+      const lambda = (out.contactZ - k[2]!) / az;
+      out.scrub = out.contactY - (k[1]! + ay * lambda);
+      out.trail = k[0]! + ax * lambda - out.contactX;
+      out.kingpinOffset = Wy - (k[1]! + (ay * (Wz - k[2]!)) / az);
     } else {
       out.kpi = NaN;
       out.caster = NaN;
@@ -356,9 +356,9 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     if (shaft) {
       const o = this.p;
       solver.point(pose, shaft.outerJoint, o);
-      const dx = o[0] - shaft.diffOutput[0];
-      const dy = o[1] - shaft.diffOutput[1];
-      const dz = o[2] - shaft.diffOutput[2];
+      const dx = o[0]! - shaft.diffOutput[0];
+      const dy = o[1]! - shaft.diffOutput[1];
+      const dz = o[2]! - shaft.diffOutput[2];
       const len = Math.hypot(dx, dy, dz);
       out.plunge = this.shaftLength - len;
       out.cvInner = Math.acos(Math.min(1, dy / len));
@@ -384,24 +384,24 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
       solver.point(pose, axis.upper, up);
     } else if (axis.kind === 'strut') {
       solver.point(pose, axis.lower, point);
-      for (let i = 0; i < 3; i++) up[i] = axis.top[i];
+      for (let i = 0; i < 3; i++) up[i] = axis.top[i]!;
     } else if (!this.virtualPivot(pose, rack, axis.lower, point) || !this.virtualPivot(pose, rack, axis.upper, up)) {
       return false;
     }
     let n = 0;
     for (let i = 0; i < 3; i++) {
-      dir[i] = up[i] - point[i];
-      n += dir[i] * dir[i];
+      dir[i] = up[i]! - point[i]!;
+      n += dir[i]! * dir[i]!;
     }
-    n = (dir[2] < 0 ? -1 : 1) / Math.sqrt(n);
-    for (let i = 0; i < 3; i++) dir[i] *= n;
+    n = (dir[2]! < 0 ? -1 : 1) / Math.sqrt(n);
+    for (let i = 0; i < 3; i++) dir[i]! *= n;
     return true;
   }
 
   /** Midpoint of the shortest segment between the lines of two rods for a solved pose. */
   private virtualPivot(pose: Float64Array, rack: number, [i, j]: [number, number], out: Float64Array): boolean {
-    const a = this.rods[i];
-    const b = this.rods[j];
+    const a = this.rods[i]!;
+    const b = this.rods[j]!;
     const p = this.p;
     const q = this.pv;
     this.solver.point(pose, a.knuckle, p);
@@ -413,15 +413,15 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     const bx = b.steer ? rackX : 0;
     // Lines P + s·d (from the rod's knuckle end to its body end) and Q + t·e, w = P − Q. Scalars: the 3D may call this
     // every frame.
-    const dx = a.body[0] + ax - p[0];
-    const dy = a.body[1] + ay - p[1];
-    const dz = a.body[2] - p[2];
-    const ex = b.body[0] + bx - q[0];
-    const ey = b.body[1] + by - q[1];
-    const ez = b.body[2] - q[2];
-    const wx = p[0] - q[0];
-    const wy = p[1] - q[1];
-    const wz = p[2] - q[2];
+    const dx = a.body[0] + ax - p[0]!;
+    const dy = a.body[1] + ay - p[1]!;
+    const dz = a.body[2] - p[2]!;
+    const ex = b.body[0] + bx - q[0]!;
+    const ey = b.body[1] + by - q[1]!;
+    const ez = b.body[2] - q[2]!;
+    const wx = p[0]! - q[0]!;
+    const wy = p[1]! - q[1]!;
+    const wz = p[2]! - q[2]!;
     const A = dx * dx + dy * dy + dz * dz;
     const B = dx * ex + dy * ey + dz * ez;
     const C = ex * ex + ey * ey + ez * ez;
@@ -431,9 +431,9 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     if (den < 1e-12 * A * C) return false;
     const s = (B * ew - C * dw) / den;
     const t = (A * ew - B * dw) / den;
-    out[0] = (p[0] + s * dx + q[0] + t * ex) / 2;
-    out[1] = (p[1] + s * dy + q[1] + t * ey) / 2;
-    out[2] = (p[2] + s * dz + q[2] + t * ez) / 2;
+    out[0] = (p[0]! + s * dx + q[0]! + t * ex) / 2;
+    out[1] = (p[1]! + s * dy + q[1]! + t * ey) / 2;
+    out[2] = (p[2]! + s * dz + q[2]! + t * ez) / 2;
     return true;
   }
 
@@ -452,8 +452,8 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
       solver.point(pose, m.rodKnuckle, k);
       solver.pointVelocity(pose, v, m.rodKnuckle, true, pv);
       for (let i = 0; i < 3; i++) {
-        p[i] = m.rodBody[i] + m.along * (k[i] - m.rodBody[i]);
-        pv[i] *= m.along;
+        p[i] = m.rodBody[i]! + m.along * (k[i]! - m.rodBody[i]!);
+        pv[i]! *= m.along;
       }
     } else {
       // Rigid with the arm: the arm turns about its pivot axis by the angle its ball joint has turned.
@@ -464,9 +464,9 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
       const [ax, ay, az] = m.axis;
       const [r0x, r0y, r0z] = m.r0;
       // r1: the ball's arm now, square to the axis.
-      let r1x = B[0] - m.front[0];
-      let r1y = B[1] - m.front[1];
-      let r1z = B[2] - m.front[2];
+      let r1x = B[0]! - m.front[0];
+      let r1y = B[1]! - m.front[1];
+      let r1z = B[2]! - m.front[2];
       const along = r1x * ax + r1y * ay + r1z * az;
       r1x -= along * ax;
       r1y -= along * ay;
@@ -477,7 +477,7 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
       const urx = ay * r1z - az * r1y;
       const ury = az * r1x - ax * r1z;
       const urz = ax * r1y - ay * r1x;
-      const rate = (vB[0] * urx + vB[1] * ury + vB[2] * urz) / (r1x * r1x + r1y * r1y + r1z * r1z);
+      const rate = (vB[0]! * urx + vB[1]! * ury + vB[2]! * urz) / (r1x * r1x + r1y * r1y + r1z * r1z);
       // P = F + Rot(axis, φ)·q by Rodrigues; v_P = φ̇·axis × (P − F).
       const c = Math.cos(phi);
       const sn = Math.sin(phi);
@@ -498,11 +498,11 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     const end = m.rocker ? this.e : p;
     const endV = m.rocker ? this.ev : pv;
     if (m.rocker) m.rocker.element(p, pv, this.e, this.ev);
-    const lx = end[0] - m.body[0];
-    const ly = end[1] - m.body[1];
-    const lz = end[2] - m.body[2];
+    const lx = end[0]! - m.body[0];
+    const ly = end[1]! - m.body[1];
+    const lz = end[2]! - m.body[2];
     const L = Math.hypot(lx, ly, lz);
-    const mr = -(lx * endV[0] + ly * endV[1] + lz * endV[2]) / L;
+    const mr = -(lx * endV[0]! + ly * endV[1]! + lz * endV[2]!) / L;
     if (which === 'spring') {
       out.springLen = L;
       out.mrSpring = mr;
@@ -539,11 +539,11 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
       // Predictor: q + dq/dz·Δz.
       this.solver.derivatives(cur, fromTravel, 0, this.v, null);
       const dz = travel - fromTravel;
-      cur[0] += this.v[0] * dz;
-      cur[1] += this.v[1] * dz;
-      cur[2] += this.v[2] * dz;
-      rotateQuatBy(cur, 3, this.v[3] * dz, this.v[4] * dz, this.v[5] * dz);
-      if (this.solver.split) cur[7] += this.v[6] * dz;
+      cur[0]! += this.v[0]! * dz;
+      cur[1]! += this.v[1]! * dz;
+      cur[2]! += this.v[2]! * dz;
+      rotateQuatBy(cur, 3, this.v[3]! * dz, this.v[4]! * dz, this.v[5]! * dz);
+      if (this.solver.split) cur[7]! += this.v[6]! * dz;
       const res = this.solver.solve(cur, travel, 0);
       this.check(res, travel, detSign);
       iterations[i] = res.iterations;
@@ -574,7 +574,7 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     else if (i > t.n - 2) i = t.n - 2;
     x -= i;
     const a = t.fields[field];
-    return a[i] + (a[i + 1] - a[i]) * x;
+    return a[i]! + (a[i + 1]! - a[i]!) * x;
   }
 
   /**
@@ -591,7 +591,7 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     out.travel = travel;
     for (const f of FIELDS) {
       const a = t.fields[f];
-      const value = a[i] + (a[i + 1] - a[i]) * x;
+      const value = a[i]! + (a[i + 1]! - a[i]!) * x;
       out[f] = side === 'right' && MIRRORED.has(f) ? -value : value;
     }
   }
@@ -616,9 +616,9 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     x -= i;
     const a = POSE_SIZE * i;
     const b = a + POSE_SIZE;
-    for (let k = 0; k < 3; k++) out[k] = t.pose[a + k] + (t.pose[b + k] - t.pose[a + k]) * x;
+    for (let k = 0; k < 3; k++) out[k] = t.pose[a + k]! + (t.pose[b + k]! - t.pose[a + k]!) * x;
     nlerpInto(t.pose, a + 3, t.pose, b + 3, x, out, 3);
-    out[7] = t.pose[a + 7] + (t.pose[b + 7] - t.pose[a + 7]) * x;
+    out[7] = t.pose[a + 7]! + (t.pose[b + 7]! - t.pose[a + 7]!) * x;
   }
 
   /** World point of a knuckle point (given at design) for a left-corner pose. */
@@ -642,14 +642,14 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
  * @source suspension/corner-kinematics
  */
 export function mirrorPose(left: Float64Array, out: Float64Array): void {
-  out[0] = left[0];
-  out[1] = -left[1];
-  out[2] = left[2];
-  out[3] = -left[3];
-  out[4] = left[4];
-  out[5] = -left[5];
-  out[6] = left[6];
-  out[7] = -left[7];
+  out[0] = left[0]!;
+  out[1] = -left[1]!;
+  out[2] = left[2]!;
+  out[3] = -left[3]!;
+  out[4] = left[4]!;
+  out[5] = -left[5]!;
+  out[6] = left[6]!;
+  out[7] = -left[7]!;
 }
 
 export function buildAxle<L extends AnyCornerLinkage = CornerLinkage>(spec: AxleSpec<L>): Axle<L> {

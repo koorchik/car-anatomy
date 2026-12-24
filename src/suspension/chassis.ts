@@ -141,19 +141,19 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
     const bump = as.axle.bumpStop;
     const droop = -as.axle.travel.droopM;
     const top = [newWheelSample(), newWheelSample()];
-    ax.sample(droop, droop, top[0], top[1]);
-    const stops = [sL, sR].map((s, i) => ({ contactM: s.damperLen - bump.gapM, topOutM: top[i].damperLen }));
+    ax.sample(droop, droop, top[0]!, top[1]!);
+    const stops = [sL, sR].map((s, i) => ({ contactM: s.damperLen - bump.gapM, topOutM: top[i]!.damperLen }));
     // Stop forces at rest along each damper (none on a sane design), then the springs carry the rest: per side
     // F_L·mr_L + F_R·mrX_R = load_L and F_L·mrX_L + F_R·mr_R = load_R.
     const stopAt = (s: WheelSample, i: number): number => {
-      const st = stops[i];
+      const st = stops[i]!;
       if (s.damperLen < st.contactM) return bumpStopForce(st.contactM - s.damperLen, bump.rate, bump.lengthM);
       if (s.damperLen > st.topOutM) return -bumpStopForce(s.damperLen - st.topOutM, bump.rate, bump.lengthM);
       return 0;
     };
     const fStop = [stopAt(sL, 0), stopAt(sR, 1)];
-    const loadL = sprungN - fStop[0] * sL.mrDamper - fStop[1] * sR.mrDamperCross;
-    const loadR = sprungN - fStop[0] * sL.mrDamperCross - fStop[1] * sR.mrDamper;
+    const loadL = sprungN - fStop[0]! * sL.mrDamper - fStop[1]! * sR.mrDamperCross;
+    const loadR = sprungN - fStop[0]! * sL.mrDamperCross - fStop[1]! * sR.mrDamper;
     const det = sL.mrSpring * sR.mrSpring - sR.mrSpringCross * sL.mrSpringCross;
     const fL = (loadL * sR.mrSpring - sR.mrSpringCross * loadR) / det;
     const fR = (sL.mrSpring * loadR - sL.mrSpringCross * loadL) / det;
@@ -182,8 +182,8 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
           gas: spring.kind === 'air' || spring.kind === 'hydro' ? gasSpringFor(spring.kind, f, rate, s.springLen) : null,
         },
         damper: damperOf(as),
-        bumpStop: { contactM: stops[i].contactM, lengthM: bump.lengthM, rate: bump.rate },
-        topOutM: stops[i].topOutM,
+        bumpStop: { contactM: stops[i]!.contactM, lengthM: bump.lengthM, rate: bump.rate },
+        topOutM: stops[i]!.topOutM,
         tyre: { kt, ct: tyreData.ctNsm, freeRadiusM },
       });
       restSupport.push(sprungN);
@@ -210,8 +210,8 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
 
   // At rest every corner sits at travel 0: the body over each corner is where its wheel centre's rest height puts it.
   const zc = corners.map((c) => c.restWheelZM - c.designWheelZM);
-  const zf = (zc[0] + zc[1]) / 2;
-  const zr = (zc[2] + zc[3]) / 2;
+  const zf = (zc[0]! + zc[1]!) / 2;
+  const zr = (zc[2]! + zc[3]!) / 2;
   const pitch = (zr - zf) / L;
   const z = zf + (a - cgX) * pitch;
 
@@ -237,14 +237,14 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
     b,
     wheelbaseM: L,
     axleX,
-    tracks: [tracks[0], tracks[1]],
+    tracks: [tracks[0]!, tracks[1]!],
     inertia,
     sprung,
     bars: [bar(spec.front), bar(spec.rear)],
     beamTorsion: [torsion(spec.front), torsion(spec.rear)],
     thirdRates: [third(spec.front, 0), third(spec.rear, 1)],
     lateralShare: [fs, 1 - fs],
-    rest: { z, pitch, wheelZ: [corners[0].restWheelZM, corners[1].restWheelZM, corners[2].restWheelZM, corners[3].restWheelZM] },
-    restSupportN: [restSupport[0], restSupport[1], restSupport[2], restSupport[3]],
+    rest: { z, pitch, wheelZ: [corners[0]!.restWheelZM, corners[1]!.restWheelZM, corners[2]!.restWheelZM, corners[3]!.restWheelZM] },
+    restSupportN: [restSupport[0]!, restSupport[1]!, restSupport[2]!, restSupport[3]!],
   };
 }

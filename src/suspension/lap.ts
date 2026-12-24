@@ -477,7 +477,7 @@ function usageOfGrip(gc: GripChassis, g: AxleGrip, v: number, ax: number, ay: nu
     const takes = k === 0 ? takes0 : takes1;
     const part = need > 0 && takes && u > lat ? g.longitudinalN[k]! * Math.sqrt(u * u - lat * lat) : 0;
     out.fx[k] = (Math.sign(force) * part * need) / total;
-    out.usage[k] = part > 0 ? Math.sqrt((out.fx[k] / g.longitudinalN[k]!) ** 2 + lat * lat) : lat;
+    out.usage[k] = part > 0 ? Math.sqrt((out.fx[k]! / g.longitudinalN[k]!) ** 2 + lat * lat) : lat;
   }
   out.worst = Math.max(out.usage[0], out.usage[1]);
   return out;

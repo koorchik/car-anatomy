@@ -93,7 +93,8 @@ describe('the nomogram', () => {
       expect(svg).not.toContain('NaN');
       const n = nodes(svg);
       expect(n.size).toBe(5);
-      const [a, b, c, d, e] = ['MG1', 'Двигун', 'Коронна', 'Водило 2', 'MG2'].map((k) => n.get(k)!) as [number, number][];
+      type Point = [number, number];
+      const [a, b, c, d, e] = ['MG1', 'Двигун', 'Коронна', 'Водило 2', 'MG2'].map((k) => n.get(k)!) as [Point, Point, Point, Point, Point];
       // How far the middle point lies off the line through the outer two, px (the drawing rounds to 0.1 px).
       const bend = (p: [number, number], q: [number, number], r: [number, number]) => ((q[1] - p[1]) * (r[0] - p[0]) - (r[1] - p[1]) * (q[0] - p[0])) / Math.hypot(r[0] - p[0], r[1] - p[1]);
       expect(Math.abs(bend(a, b, c)), `${rpm} ${kmh}`).toBeLessThan(0.2);

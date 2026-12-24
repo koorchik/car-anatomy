@@ -186,8 +186,8 @@ export function zeroBumpSteerInner(
     solver.derivatives(pose, travel, 0, d, null);
     const s = [0, 0, 0];
     solver.direction(pose, spec.spinAxis, s);
-    const ds = cross([d[3], d[4], d[5]], [s[0], s[1], s[2]]);
-    return (s[1] * ds[0] - s[0] * ds[1]) / (s[0] * s[0] + s[1] * s[1]);
+    const ds = cross([d[3]!, d[4]!, d[5]!], [s[0]!, s[1]!, s[2]!]);
+    return (s[1]! * ds[0] - s[0]! * ds[1]) / (s[0]! * s[0]! + s[1]! * s[1]!);
   };
   const h = 0.01;
   const residual = (y: number, z: number): [number, number] => {

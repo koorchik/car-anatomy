@@ -169,7 +169,7 @@ export class AntiLockControl implements BrakeController {
     const deep = slip > RELEASE_OVER_PEAK * peak;
     // A wheel that already stands slows no more, and has to be let go all the same.
     const falling = accel < -RELEASE_DECEL_G * G || sense.wheel[w]! <= 0;
-    switch (this.phase[w]) {
+    switch (this.phase[w]!) {
       case PHASE.off:
       case PHASE.build:
         if (deep && falling && this.taken[w]! > TAKEN_SHARE * peak) {

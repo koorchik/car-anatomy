@@ -110,7 +110,7 @@ export class RideChart {
       ctx.lineWidth = width;
       ctx.setLineDash(dash);
       ctx.beginPath();
-      zetas.forEach((z, i) => (i === 0 ? ctx.moveTo(xOf(z), y(values[i])) : ctx.lineTo(xOf(z), y(values[i]))));
+      zetas.forEach((z, i) => (i === 0 ? ctx.moveTo(xOf(z), y(values[i]!)) : ctx.lineTo(xOf(z), y(values[i]!))));
       ctx.stroke();
       ctx.setLineDash([]);
     };

@@ -461,7 +461,7 @@ export class DrivetrainSolver {
       const dw = this.dotRow(this.elRows, e, this.phiDot);
       const was = this.state[e]!;
       let c: number;
-      switch (E.kind[e]) {
+      switch (E.kind[e]!) {
         case FRICTION:
         case VARIATOR:
           c = cmd <= 0 ? OPEN : was === LOCKED || Math.abs(dw) < LOCK_SLIP || crossed[e] ? LOCKED : SLIP;
@@ -808,7 +808,7 @@ export class DrivetrainSolver {
       if (e >= 0 && this.state[e] !== LOCKED) {
         for (let k = 0; k < n; k++) s -= G[j * n + k]! * this.phiDot[k]!;
         impact[e] = (this.slipInertia[e]! * s * s) / 2;
-        share += impact[e]!;
+        share += impact[e];
       }
       impulse[j] = s;
     }

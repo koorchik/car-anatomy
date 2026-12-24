@@ -187,8 +187,8 @@ export class SolidAxle {
     const solver = this.solver;
     const from = this.dz;
     solver.travels(state, from);
-    const zL0 = from[0];
-    const zR0 = from[1];
+    const zL0 = from[0]!;
+    const zR0 = from[1]!;
     const span = Math.max(Math.abs(zL - zL0), Math.abs(zR - zR0));
     // The walk in shares of the way: done, and the next step.
     const full = span > STEP_M ? STEP_M / span : 1;
@@ -226,10 +226,10 @@ export class SolidAxle {
 
   /** Whether the corrector moved from the prediction `a` to the solution `b` farther than one branch allows. */
   private jumped(a: Float64Array, b: Float64Array): boolean {
-    if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > JUMP_M) return true;
-    const cos = Math.abs(a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6]);
+    if (Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) > JUMP_M) return true;
+    const cos = Math.abs(a[3]! * b[3]! + a[4]! * b[4]! + a[5]! * b[5]! + a[6]! * b[6]!);
     if (2 * Math.acos(Math.min(1, cos)) > JUMP_RAD) return true;
-    for (let e = 6; e < this.solver.n; e++) if (Math.abs(a[7 + e - 6] - b[7 + e - 6]) > JUMP_RAD) return true;
+    for (let e = 6; e < this.solver.n; e++) if (Math.abs(a[7 + e - 6]! - b[7 + e - 6]!) > JUMP_RAD) return true;
     return false;
   }
 
@@ -237,12 +237,12 @@ export class SolidAxle {
   private predict(state: Float64Array, zL: number, zR: number, dzL: number, dzR: number): void {
     const { dL, dR } = this;
     this.solver.derivatives(state, zL, zR, dL, dR);
-    const v = (i: number): number => dL[i] * dzL + dR[i] * dzR;
-    state[0] += v(0);
-    state[1] += v(1);
-    state[2] += v(2);
+    const v = (i: number): number => dL[i]! * dzL + dR[i]! * dzR;
+    state[0]! += v(0);
+    state[1]! += v(1);
+    state[2]! += v(2);
     rotateQuatBy(state, 3, v(3), v(4), v(5));
-    for (let e = 6; e < this.solver.n; e++) state[7 + e - 6] += v(e);
+    for (let e = 6; e < this.solver.n; e++) state[7 + e - 6]! += v(e);
   }
 
   /** Solves from rest and measures `side`; returns the state. */
@@ -259,46 +259,46 @@ export class SolidAxle {
     const { dL, dR, p, q, s } = this;
     const tr = this.dz;
     solver.travels(state, tr);
-    solver.derivatives(state, tr[0], tr[1], dL, dR);
+    solver.derivatives(state, tr[0]!, tr[1]!, dL, dR);
     const left = side === 'left';
     const own = left ? dL : dR;
     const cross = left ? dR : dL;
     // The mirror of the car, for the right wheel: points and velocities y → −y, angular velocities (−x, y, −z).
     const my = left ? 1 : -1;
     const c0 = solver.c0;
-    const Cx = c0[0] + state[0];
-    const Cy = c0[1] + state[1];
-    const Cz = c0[2] + state[2];
+    const Cx = c0[0] + state[0]!;
+    const Cy = c0[1] + state[1]!;
+    const Cz = c0[2] + state[2]!;
 
     // Axle-wide numbers, from both wheel centres in the car's frame.
     solver.point(state, solver.wheelL, p);
     solver.point(state, solver.wheelR, q);
-    out.axleRoll = Math.atan2(p[2] - q[2], p[1] - q[1]);
-    out.axleSteer = Math.atan2(q[0] - p[0], p[1] - q[1]);
-    out.axleShiftY = (p[1] + q[1]) / 2;
+    out.axleRoll = Math.atan2(p[2]! - q[2]!, p[1]! - q[1]!);
+    out.axleSteer = Math.atan2(q[0]! - p[0]!, p[1]! - q[1]!);
+    out.axleShiftY = (p[1]! + q[1]!) / 2;
     solver.direction(state, X_AXIS, s);
-    out.axlePitch = -Math.atan2(s[2], s[0]);
+    out.axlePitch = -Math.atan2(s[2]!, s[0]!);
     out.bind = solver.bind(state);
 
     // This wheel, seen as a left one.
     const W = left ? p : q;
-    const Wx = W[0];
-    const Wy = my * W[1];
-    const Wz = W[2];
+    const Wx = W[0]!;
+    const Wy = my * W[1]!;
+    const Wz = W[2]!;
     // W − C in the car's frame, for the wheel's velocity.
     const armX = Wx - Cx;
-    const armY = W[1] - Cy;
+    const armY = W[1]! - Cy;
     const armZ = Wz - Cz;
-    out.travel = left ? tr[0] : tr[1];
-    out.otherTravel = left ? tr[1] : tr[0];
+    out.travel = left ? tr[0]! : tr[1]!;
+    out.otherTravel = left ? tr[1]! : tr[0]!;
     out.wheelX = Wx;
     out.wheelY = Wy;
     out.wheelZ = Wz;
     const at = left ? 0 : 1;
     solver.direction(state, this.spin[at], s);
-    const sx = s[0];
-    const sy = my * s[1];
-    const sz = s[2];
+    const sx = s[0]!;
+    const sy = my * s[1]!;
+    const sz = s[2]!;
     out.camber = -Math.atan2(sz, Math.hypot(sx, sy));
     out.toe = Math.atan2(sx, sy);
     let ux = -sx * sz;
@@ -340,9 +340,9 @@ export class SolidAxle {
     const shaft = this.spec.halfshaft;
     if (shaft && this.outerJoint) {
       solver.point(state, this.outerJoint[at], p);
-      const dx = p[0] - shaft.diffOutput[0];
-      const dy = my * p[1] - shaft.diffOutput[1];
-      const dz = p[2] - shaft.diffOutput[2];
+      const dx = p[0]! - shaft.diffOutput[0];
+      const dy = my * p[1]! - shaft.diffOutput[1];
+      const dz = p[2]! - shaft.diffOutput[2];
       const len = Math.hypot(dx, dy, dz);
       out.plunge = this.shaftLength - len;
       out.cvInner = Math.acos(Math.min(1, dy / len));
@@ -360,7 +360,7 @@ export class SolidAxle {
   private length(state: Float64Array, body: Vec3, wheel: Vec3): number {
     const p = this.p;
     this.solver.point(state, wheel, p);
-    return Math.hypot(p[0] - body[0], p[1] - body[1], p[2] - body[2]);
+    return Math.hypot(p[0]! - body[0], p[1]! - body[1], p[2]! - body[2]);
   }
 
   /**
@@ -383,11 +383,11 @@ export class SolidAxle {
     out: Slopes,
   ): void {
     // Wheel-centre velocity in the car's frame, then mirrored; angular velocity mirrored as a pseudo-vector.
-    const vx = v[0] + v[4] * az - v[5] * ay;
-    const vy = my * (v[1] + v[5] * ax - v[3] * az);
-    const wx = my * v[3];
-    const wy = v[4];
-    const wz = my * v[5];
+    const vx = v[0]! + v[4]! * az - v[5]! * ay;
+    const vy = my * (v[1]! + v[5]! * ax - v[3]! * az);
+    const wx = my * v[3]!;
+    const wy = v[4]!;
+    const wz = my * v[5]!;
     const ux = (-sx * sz) / un;
     const uy = (-sy * sz) / un;
     const uz = (1 - sz * sz) / un;
@@ -418,16 +418,16 @@ export class SolidAxle {
     const c0 = this.solver.c0;
     const p = this.q;
     this.solver.point(state, wheel, p);
-    const lx = p[0] - body[0];
-    const ly = p[1] - body[1];
-    const lz = p[2] - body[2];
+    const lx = p[0]! - body[0];
+    const ly = p[1]! - body[1];
+    const lz = p[2]! - body[2];
     const L = Math.hypot(lx, ly, lz);
-    const px = p[0] - c0[0] - state[0];
-    const py = p[1] - c0[1] - state[1];
-    const pz = p[2] - c0[2] - state[2];
-    const vx = v[0] + v[4] * pz - v[5] * py;
-    const vy = v[1] + v[5] * px - v[3] * pz;
-    const vz = v[2] + v[3] * py - v[4] * px;
+    const px = p[0]! - c0[0] - state[0]!;
+    const py = p[1]! - c0[1] - state[1]!;
+    const pz = p[2]! - c0[2] - state[2]!;
+    const vx = v[0]! + v[4]! * pz - v[5]! * py;
+    const vy = v[1]! + v[5]! * px - v[3]! * pz;
+    const vz = v[2]! + v[3]! * py - v[4]! * px;
     return -(lx * vx + ly * vy + lz * vz) / L;
   }
 

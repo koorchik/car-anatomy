@@ -178,6 +178,8 @@ export const PLATE_UNIT: FrictionDef = { faces: 1, rIn: 1000, rOut: 1000, muStat
 
 /** Every id an axle draft makes, in the order axleDraft prefixes them. */
 const AXLE_IDS = [PINION, DIFF_CASE, SIDE_LEFT, SIDE_RIGHT, PROP_FRONT, PROPSHAFT, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, LSD, VISCOUS] as const;
+/** As many strings as the tuple has: map() alone forgets the count. */
+type Prefixed<T extends readonly string[]> = { -readonly [K in keyof T]: string };
 
 /** What an axle's record says of its reductions: DriveCar's and AwdCar's fields alike. */
 interface AxleRatios {
@@ -229,7 +231,7 @@ function hubDraft(d: CoreDraft, parts: AxleParts, prefix: string): [string, stri
  * @source gearboxes/differential
  */
 export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDraft {
-  const [PINION, DIFF_CASE, SIDE_LEFT, SIDE_RIGHT, PROP_FRONT, PROPSHAFT, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, LSD, VISCOUS] = AXLE_IDS.map((id) => prefix + id);
+  const [PINION, DIFF_CASE, SIDE_LEFT, SIDE_RIGHT, PROP_FRONT, PROPSHAFT, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, LSD, VISCOUS] = AXLE_IDS.map((id) => prefix + id) as Prefixed<typeof AXLE_IDS>;
   const d: CoreDraft = { members: [], links: [], springs: [], elements: [], prefer: [], drag: null, meshes: [], diffs: [], losses: [] };
   const sideShare = (parts.propshaft?.inertia ?? 0) / 2;
   const hub = parts.hubRatio ?? 1;

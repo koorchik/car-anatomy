@@ -187,5 +187,5 @@ export function damperLengthAt(spec: AxleSpec<TwistBeamLinkage>, travel: number)
   solver.pose(state, 'left', pose);
   const p = [0, 0, 0];
   solver.point(pose, d.wheel, p);
-  return dist(d.body, [p[0], p[1], p[2]]);
+  return dist(d.body, [p[0]!, p[1]!, p[2]!]);
 }

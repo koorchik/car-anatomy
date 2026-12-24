@@ -213,5 +213,5 @@ export function damperLengthAt(spec: AxleSpec<PivotLinkage>, travel: number): nu
   if (!res.ok) throw new Error(`The arm does not reach ${travel} m of travel`);
   const p = [0, 0, 0];
   solver.point(pose, d.wheel, p);
-  return dist(d.body, [p[0], p[1], p[2]]);
+  return dist(d.body, [p[0]!, p[1]!, p[2]!]);
 }

@@ -156,8 +156,8 @@ describe('ISO 8608 road', () => {
       for (; j & bit; bit >>= 1) j ^= bit;
       j ^= bit;
       if (i < j) {
-        [re[i], re[j]] = [re[j], re[i]];
-        [im[i], im[j]] = [im[j], im[i]];
+        [re[i], re[j]] = [re[j]!, re[i]!];
+        [im[i], im[j]] = [im[j]!, im[i]!];
       }
     }
     for (let len = 2; len <= n; len <<= 1) {
@@ -168,12 +168,12 @@ describe('ISO 8608 road', () => {
           const wi = Math.sin(ang * k);
           const a = i + k;
           const b = a + len / 2;
-          const xr = re[b] * wr - im[b] * wi;
-          const xi = re[b] * wi + im[b] * wr;
-          re[b] = re[a] - xr;
-          im[b] = im[a] - xi;
-          re[a] += xr;
-          im[a] += xi;
+          const xr = re[b]! * wr - im[b]! * wi;
+          const xi = re[b]! * wi + im[b]! * wr;
+          re[b] = re[a]! - xr;
+          im[b] = im[a]! - xi;
+          re[a]! += xr;
+          im[a]! += xi;
         }
       }
     }
@@ -188,9 +188,9 @@ describe('ISO 8608 road', () => {
     for (let start = 0; start + seg <= y.length; start += seg / 2) {
       const re = new Float64Array(seg);
       const im = new Float64Array(seg);
-      for (let i = 0; i < seg; i++) re[i] = y[start + i] * w[i];
+      for (let i = 0; i < seg; i++) re[i] = y[start + i]! * w[i]!;
       fft(re, im);
-      for (let k = 1; k < seg / 2; k++) p[k] += (2 * (re[k] ** 2 + im[k] ** 2) * dx) / w2;
+      for (let k = 1; k < seg / 2; k++) p[k]! += (2 * (re[k]! ** 2 + im[k]! ** 2) * dx) / w2;
       count++;
     }
     return { n: Float64Array.from({ length: seg / 2 }, (_, k) => k / (seg * dx)), p: p.map((v) => v / count) };
@@ -216,19 +216,19 @@ describe('ISO 8608 road', () => {
         let s = 0;
         let c = 0;
         for (let k = 1; k < n.length; k++) {
-          if (n[k] >= edges[b] && n[k] < edges[b + 1]) {
-            s += p[k];
+          if (n[k]! >= edges[b]! && n[k]! < edges[b + 1]!) {
+            s += p[k]!;
             c++;
           }
         }
         if (c > 0) {
-          xs.push(Math.log(Math.sqrt(edges[b] * edges[b + 1])));
+          xs.push(Math.log(Math.sqrt(edges[b]! * edges[b + 1]!)));
           ys.push(Math.log(s / c));
         }
       }
       const mx = xs.reduce((a, b) => a + b) / xs.length;
       const my = ys.reduce((a, b) => a + b) / ys.length;
-      const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+      const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i]! - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
       sum += slope;
     }
     expect(Math.abs(sum / 20 + 2)).toBeLessThan(0.1);
@@ -295,17 +295,17 @@ describe('ISO 8608 road', () => {
         for (let i = 0; i < SAMPLES; i++) v += (f(i) - mean) ** 2 / SAMPLES;
         return v;
       };
-      rollVar += variance((i) => l[i] - r[i]) / 20;
-      heaveVar += variance((i) => (l[i] + r[i]) / 2) / 20;
-      rightVar += variance((i) => r[i]) / 20;
+      rollVar += variance((i) => l[i]! - r[i]!) / 20;
+      heaveVar += variance((i) => (l[i]! + r[i]!) / 2) / 20;
+      rightVar += variance((i) => r[i]!) / 20;
       for (let start = 0; start + seg <= SAMPLES; start += seg / 2) {
         const lRe = new Float64Array(seg);
         const lIm = new Float64Array(seg);
         const rRe = new Float64Array(seg);
         const rIm = new Float64Array(seg);
         for (let i = 0; i < seg; i++) {
-          lRe[i] = l[start + i] * w[i];
-          rRe[i] = r[start + i] * w[i];
+          lRe[i] = l[start + i]! * w[i]!;
+          rRe[i] = r[start + i]! * w[i]!;
         }
         fft(lRe, lIm);
         fft(rRe, rIm);
@@ -313,10 +313,10 @@ describe('ISO 8608 road', () => {
           const n = k / (seg * DX);
           const b = Math.floor((bins * Math.log(n / 0.02)) / Math.log(25));
           if (b < 0 || b >= bins) continue;
-          ll[b] += lRe[k] ** 2 + lIm[k] ** 2;
-          rr[b] += rRe[k] ** 2 + rIm[k] ** 2;
-          lrRe[b] += lRe[k] * rRe[k] + lIm[k] * rIm[k];
-          lrIm[b] += lIm[k] * rRe[k] - lRe[k] * rIm[k];
+          ll[b]! += lRe[k]! ** 2 + lIm[k]! ** 2;
+          rr[b]! += rRe[k]! ** 2 + rIm[k]! ** 2;
+          lrRe[b]! += lRe[k]! * rRe[k]! + lIm[k]! * rIm[k]!;
+          lrIm[b]! += lIm[k]! * rRe[k]! - lRe[k]! * rIm[k]!;
         }
       }
     }
@@ -325,14 +325,14 @@ describe('ISO 8608 road', () => {
       let num = 0;
       let den = 0;
       for (let j = 0; j < 200; j++) {
-        const n = edges[b] * (edges[b + 1] / edges[b]) ** ((j + 0.5) / 200);
+        const n = edges[b]! * (edges[b + 1]! / edges[b]!) ** ((j + 0.5) / 200);
         num += trackCoherence(n, track) / n;
         den += 1 / n;
       }
-      const measured = Math.hypot(lrRe[b], lrIm[b]) / Math.sqrt(ll[b] * rr[b]);
-      expect(Math.abs(measured - num / den), `bin from ${edges[b].toFixed(3)} cycle/m`).toBeLessThan(0.03);
+      const measured = Math.hypot(lrRe[b]!, lrIm[b]!) / Math.sqrt(ll[b]! * rr[b]!);
+      expect(Math.abs(measured - num / den), `bin from ${edges[b]!.toFixed(3)} cycle/m`).toBeLessThan(0.03);
       // The cross-spectrum is real, as Bogsjö's: the imaginary part is noise.
-      expect(Math.abs(lrIm[b]) / Math.sqrt(ll[b] * rr[b])).toBeLessThan(0.03);
+      expect(Math.abs(lrIm[b]!) / Math.sqrt(ll[b]! * rr[b]!)).toBeLessThan(0.03);
     }
     // Heave and roll the pair gives a car: ∫G·(1 + γ)/2 dn and 2·∫G·(1 − γ) dn over the band, by the spectrum of the
     // standard and the coherence of the model, not by the generator's own amplitudes (5 %).
@@ -361,7 +361,7 @@ describe('ISO 8608 road', () => {
     const y = new Float64Array(5000);
     road.fill(123.4, ROAD_STEP_M, y.length, y);
     let fillErr = 0;
-    for (let i = 0; i < y.length; i += 37) fillErr = Math.max(fillErr, Math.abs(y[i] - road.heightAt(123.4 + i * ROAD_STEP_M)));
+    for (let i = 0; i < y.length; i += 37) fillErr = Math.max(fillErr, Math.abs(y[i]! - road.heightAt(123.4 + i * ROAD_STEP_M)));
     expect(fillErr).toBeLessThan(1e-9);
 
     const buffer = new RoadBuffer(road, R, PATCH);
@@ -404,7 +404,7 @@ describe('ISO 8608 road', () => {
       f.push(front.heightAt(wheelbase + i * 0.001 * v));
       r.push(rear.heightAt(i * 0.001 * v));
     }
-    for (let i = delay; i < 2000; i += 7) expect(Math.abs(r[i] - f[i - delay])).toBeLessThan(1e-9);
+    for (let i = delay; i < 2000; i += 7) expect(Math.abs(r[i]! - f[i - delay]!)).toBeLessThan(1e-9);
   });
 
   it('prepares a 20 m segment of a random road in under 2 ms and reads it in under 0.1 µs', () => {

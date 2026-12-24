@@ -383,7 +383,7 @@ describe('evaluateChassis', () => {
     ];
     for (const [id, d] of designs) {
       const specs = Array.from({ length: 8 }, (_, i) => chassisToSpec(nudged(d, i + 1)));
-      expect(bestOf(8, (i) => evaluateChassis(specs[i - 1])), id).toBeLessThan(5);
+      expect(bestOf(8, (i) => evaluateChassis(specs[i - 1]!)), id).toBeLessThan(5);
     }
   }, 60_000);
 
@@ -411,7 +411,7 @@ describe('evaluateChassis', () => {
       const lite = figures(evaluateChassis(spec));
       const full = figures(evaluateChassis(spec, { full: true }));
       lite.forEach(([name, v], i) => {
-        const [, w, floor] = full[i];
+        const [, w, floor] = full[i]!;
         expect(Math.abs(v - w), `${p.id}: ${name} ${v} against ${w}`).toBeLessThanOrEqual(Math.max(0.005 * Math.abs(w), floor));
       });
     }
@@ -724,7 +724,7 @@ describe('no control is dead', () => {
         if (control.only === 'looks') continue;
         const tries = controlTries(d, control);
         if (!tries.length) continue; // A single available option leaves nothing to move.
-        if (!tries.some((t) => figures(editChassis(d, { [control.key]: t.value } as Partial<ChassisDesign>)) !== before)) dead.push(control.key);
+        if (!tries.some((t) => figures(editChassis(d, { [control.key]: t.value })) !== before)) dead.push(control.key);
       }
       expect(dead).toEqual([]);
     }, 60_000);

@@ -407,7 +407,7 @@ export class TwistBeamModel implements AxleModel {
       this.group.add(mesh);
       this.coils.push({ side, coil, mesh, seat, top, wire });
       this.notMechanism.push(mesh);
-      const dTop = toScene(side === 0 ? (spec.damper.body as Vec3) : mirrorY(spec.damper.body as Vec3));
+      const dTop = toScene(side === 0 ? spec.damper.body : mirrorY(spec.damper.body));
       const tube = tag(new THREE.Mesh(new THREE.CylinderGeometry(BEAM_SIZE.damperR * 10, BEAM_SIZE.damperR * 10, 1, 16).translate(0, 0.5, 0), m.damper), key('susp.damper'));
       const rod = tag(new THREE.Mesh(new THREE.CylinderGeometry(BEAM_SIZE.damperRodR * 10, BEAM_SIZE.damperRodR * 10, 1, 10).translate(0, 0.5, 0), m.chrome), key('susp.damper'));
       tube.castShadow = true;
@@ -452,7 +452,7 @@ export class TwistBeamModel implements AxleModel {
     const m = this.m;
     const key = this.key;
     const bushes: Vec3[] = [B, mirrorY(B)];
-    const tops: Vec3[] = [spec.spring.body, mirrorY(spec.spring.body), spec.damper.body as Vec3, mirrorY(spec.damper.body as Vec3)];
+    const tops: Vec3[] = [spec.spring.body, mirrorY(spec.spring.body), spec.damper.body, mirrorY(spec.damper.body)];
     const all = [...bushes, ...tops];
     const floorZ = Math.max(...all.map((p) => p[2])) + BEAM_SIZE.floorGapM;
     const xs = all.map((p) => p[0]);
@@ -480,7 +480,7 @@ export class TwistBeamModel implements AxleModel {
   /** The design point `k` of the left arm carried by `side`'s arm, scene units (the right one mirrored). */
   private armPoint(side: 0 | 1, k: Vec3, out: THREE.Vector3): THREE.Vector3 {
     this.solver.point(this.sides[side].pose, k, this.p);
-    return out.set((side === 0 ? 1 : -1) * this.p[1] * 10, this.p[2] * 10, this.p[0] * 10);
+    return out.set((side === 0 ? 1 : -1) * this.p[1]! * 10, this.p[2]! * 10, this.p[0]! * 10);
   }
 
   /** A scene point of the beam at design carried by one arm's rigid turn: the left's, or the right's mirrored. */

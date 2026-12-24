@@ -84,7 +84,7 @@ function axleSlip(car: TurnCar, k: 0 | 1, a: number, f: number, terms: TurnTerms
   // Positive compliance is toward understeer: out of the turn in front, into it at the rear.
   const c = cm ? (k === 0 ? 1 : -1) * cm.steerPerN[k] : 0;
   const cap = cm ? cm.limitG * car.staticN[k] : 0;
-  const slip = slips[k];
+  const slip = slips[k]!;
   const set = car.tyres[k].set;
   if (fresh) slip[0] = slip[1] = 0;
   for (let n = 0; n < NEWTON_STEPS; n++) {
@@ -104,11 +104,11 @@ function axleSlip(car: TurnCar, k: 0 | 1, a: number, f: number, terms: TurnTerms
       slope[i] = (ahead - o.fy) / DS;
       mz += o.mz;
       const free = Math.abs(o.fy) < cap;
-      const give = 1 + (free ? c * slope[i]! : 0);
+      const give = 1 + (free ? c * slope[i] : 0);
       const steer = c * Math.max(-cap, Math.min(cap, o.fy));
       sum += o.fy;
-      stiffness += slope[i]! / give;
-      bias += (slope[i]! / give) * (slip[i]! + steer);
+      stiffness += slope[i] / give;
+      bias += (slope[i] / give) * (slip[i]! + steer);
     }
     moment[k] = mz;
     // A wheel's share of the axle's stiffness may be negative past its own peak; the axle's may not.
