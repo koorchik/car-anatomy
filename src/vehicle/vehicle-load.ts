@@ -7,7 +7,8 @@
 //      automated manual's shift, or control/dct-car.ts, a dual-clutch box's unit over the manual control), and on a car
 //      with both axles driven what sits between them (control/driveline.ts: the coupling, the range, the locks);
 //      The car's own brakes (src/brakes/live.ts), where the spec has them, turn the pedal into torque by their heat, and
-//      their traction control (LiveBrakesSpec.traction) brakes a spinning wheel and bounds the engine's torque;
+//      their traction control (LiveBrakesSpec.traction) brakes a spinning wheel and bounds the engine's torque, and
+//      their stability control (LiveBrakesSpec.stability) brakes one wheel of a car that turns off its steering;
 //   3. VehicleStep steps the chassis, the tyres, the drivetrain and the wheels against that angle and speed;
 //   4. the torque the damper passed to the crank goes back, with its slope c + k·dt for the semi-implicit crank.
 // active() is always true: the pedal asks the engine for torque, as an electronic throttle does, so in neutral a
@@ -130,6 +131,8 @@ export type VehicleCommand =
   | { kind: 'vehicle'; action: 'sideSplit'; split: VectoringSplit | null }
   /** The car's own brakes keep the temperature they started with (on), or heat from there (off). Ignored on a car without them. */
   | { kind: 'vehicle'; action: 'brakesCold'; on: boolean }
+  /** The stability and the traction control (src/brakes/aids.ts) on or off. Ignored on a car without them. */
+  | { kind: 'vehicle'; action: 'esp'; on: boolean }
   /** The tyres warm and cool in this weather (on), or keep one friction (off): CarHeat.weather. Ignored on a car without VehicleLoadSpec.heat. */
   | { kind: 'vehicle'; action: 'tyreHeat'; on: boolean; air: Celsius; road: Celsius }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
@@ -341,6 +344,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (this.brakes) {
       // One of the two brakes a spinning wheel: the car's own EDL, where it has it switched on, or the traction control.
       if (this.traction) this.traction.locks = !this.driveline?.brakes?.edl;
+      // The straight's run holds the tyres at their limit itself, and its figures are the car's without electronics.
+      if (this.brakes.aids) this.brakes.aids.asleep = !!this.launch?.on;
       this.brakes.step(this.control.brake, bus, dt as Seconds, input.engineNm as NewtonMetres, passedNm as NewtonMetres);
     }
     const floored = this.control.spec.brakeNm;
@@ -538,6 +543,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
         break;
       case 'brakesCold':
         if (this.brakes) this.brakes.coldOnly = cmd.on;
+        break;
+      case 'esp':
+        if (this.brakes?.aids) this.brakes.aids.on = cmd.on;
         break;
       case 'tyreHeat':
         this.heat?.weather(cmd.on, cmd.air, cmd.road);
