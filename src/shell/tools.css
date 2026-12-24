@@ -227,7 +227,7 @@
   /* Under the TitleBlock, down to the tool row. A TitleBlock that reaches far down (a long list of variants) lifts the
    * card over its foot, so that at least 180 px of it stay above the row rather than slide under the dash. */
   top: min(calc(var(--title-bottom, 200px) + var(--s-3)), calc(100vh - var(--dash-h) - var(--tool-row-h, 60px) - 180px - var(--s-6)));
-  width: min(360px, calc(100vw - var(--panel-w) - var(--left-w, 0px) - 36px));
+  width: min(var(--demo-card-w, 360px), calc(100vw - var(--panel-w) - var(--left-w, 0px) - 36px));
   max-height: max(180px, calc(100vh - var(--title-bottom, 200px) - var(--dash-h) - var(--tool-row-h, 60px) - var(--s-6)));
   overflow-y: auto;
   padding: var(--s-3);
@@ -235,6 +235,13 @@
   color: var(--petrol-deep);
   border-radius: var(--r-2);
   box-shadow: var(--card-shadow);
+}
+
+/* A laptop's low window has width to spare: a wider card holds the step's words in fewer lines. */
+@media (min-width: 1280px) and (max-height: 820px) {
+  body {
+    --demo-card-w: 460px;
+  }
 }
 
 /* While the card is open the page keeps its name and gives the rest of the room to the step (demo-room.ts): the crumbs

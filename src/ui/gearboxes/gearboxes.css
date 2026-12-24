@@ -238,7 +238,7 @@ body.gbx-car .gbx-pedal .latch {
 /* Beside the card of a demonstration, not from under it. */
 @media (min-width: 861px) {
   body.demo-open .gbx-wheel-road {
-    left: calc(var(--left-w, 0px) + 18px + 360px + 12px);
+    left: calc(var(--left-w, 0px) + 18px + var(--demo-card-w, 360px) + 12px);
   }
 }
 
