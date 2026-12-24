@@ -468,6 +468,7 @@ describe('coming to the laps and leaving them', () => {
       time: { refresh: () => undefined, frozen: null, factor: 1 },
       view: { onChange: () => undefined, mode: 'solid' },
       status: { card: () => ({ el: element(), set: () => undefined, show: (on: boolean) => (shell.card = on) }) },
+      demos: { current: null, offer: () => undefined },
       title: { set: (model: { title: string }) => (shell.title = model.title) },
       tools: { explode: () => undefined, add: () => undefined },
       stage: {

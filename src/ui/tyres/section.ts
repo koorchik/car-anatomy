@@ -23,6 +23,9 @@ import { pickChain, tellingLane, typeOfChain, type Control } from './chain-pick.
 import { compareWalk } from './catalogue.ts';
 import { ChainStrip } from './chain-strip.ts';
 import { BEND, compare, type Comparison } from './compare.ts';
+import { demosOfPage } from './demo-list.ts';
+import { TyreDemoPlayer, type DemoStage } from './demo-player.ts';
+import { measureDemo } from './demo-room.ts';
 import { BendView, outlineOf } from './compare-view.ts';
 import { pointCardHtml, testsHtml } from './evidence.ts';
 import { curveOf, isMeasured, type ChartPoint, type FrictionCurve } from './friction-chart.ts';
@@ -50,15 +53,16 @@ const ADDRESS_MS = 300;
 /** What the page pours on a road without puddles when the pressure or the tread is to differ: they show in water alone. */
 const POURED = PUDDLE;
 
-export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
-  private ctx!: SectionContext;
+export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoStage<CompareState> {
+  ctx!: SectionContext;
   private state!: CompareState;
   private comparison!: Comparison;
   private curves!: readonly FrictionCurve[];
   private chosen: ChartPoint | null = null;
   private clock = Seconds(0);
   private playing = false;
-  private present = false;
+  present = false;
+  private readonly demos = new TyreDemoPlayer<CompareState>(this, () => withDictionaries(['tyres-demos'], () => import('./demo-steps-compare.ts')));
   /** The control touched last and the lane chosen, which the strip of effects tells of. */
   private touched: Control | null = null;
   private lane = 0;
@@ -150,6 +154,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   enter(route: Route, _from: Route | null): void {
+    this.demos.moveOn();
     const arriving = !this.present;
     if (arriving) this.takePlaces();
     clearTimeout(this.addressTimer);
@@ -165,13 +170,15 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
       this.dropFitting = this.ctx.idle.add(fitAhead(this.state.types));
       this.go(!this.reducedMotion);
       if (this.reducedMotion) this.clock = this.last;
-    }
+      this.demos.offer(demosOfPage('compare'));
+    } else this.demos.resume(route.query.demo);
   }
 
   leave(): void {
     // A slider let go of a moment ago still belongs in the address the visitor comes back to; the shell has already
     // written the next one, so it is dropped.
     clearTimeout(this.addressTimer);
+    this.demos.moveOn();
     this.dropFitting();
     this.present = false;
     this.playing = false;
@@ -185,6 +192,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   layout({ width, height, small }: Viewport): PanelSizes {
+    measureDemo(this.ctx);
     // Both panels at once leave the bend of a narrow or a low desktop no room: the left one gives way.
     const { panels } = this.ctx;
     if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
@@ -212,6 +220,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   frame(dt: number): void {
+    this.demos.frame();
     if (this.playing) {
       this.clock = (this.clock + dt * this.ctx.time.factor) as Seconds;
       if (this.clock >= this.last) {
@@ -244,10 +253,34 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     this.bendDirty = true;
   }
 
+  // ---- The demonstrations (demo-player.ts)
+
+  keep(): () => void {
+    this.writeAddress();
+    const { state, touched, lane, poured, chosen, clock, playing } = this;
+    // The first step drives at the true speed. After it the speed is the visitor's: he may slow a step down and play it again.
+    this.ctx.time.open('real');
+    return () => {
+      Object.assign(this, { touched, lane, poured });
+      this.set(state);
+      this.choose(chosen);
+      Object.assign(this, { clock, playing });
+    };
+  }
+
+  perform(state: CompareState): void {
+    this.touched = null;
+    this.lane = tellingLane(state);
+    this.set(state);
+    this.go(!this.reducedMotion);
+    if (this.reducedMotion) this.clock = this.last;
+  }
+
   // ---- The state
 
   /** Something of the panel or the chart moved; `control` is what the strip of effects follows from now on. */
   private edit(change: Partial<CompareState>, control: Control | null = this.touched): void {
+    this.demos.touched();
     this.touched = control;
     const { surface, water } = change;
     if (water !== undefined || surface !== undefined) this.poured = false;
@@ -394,6 +427,11 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   private writeChain(): void {
+    // The card of a demonstration tells it, and there is no room for both.
+    if (this.demos.playing) {
+      this.chain.show(null);
+      return;
+    }
     const chain = pickChain(this.comparison, this.touched, this.lane);
     const type = typeOfChain(this.comparison, chain);
     this.chain.show(chain, type ? TYRE_NAMES[type] : '');

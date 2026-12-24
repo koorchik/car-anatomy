@@ -167,6 +167,10 @@ export class WaterScene implements TypeScene {
     this.dirty = true;
   }
 
+  rest(): void {
+    this.run = null;
+  }
+
   laidOut(): void {
     this.unsized = true;
     this.placeWay();
