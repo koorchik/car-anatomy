@@ -21,6 +21,7 @@ import { GearboxModel, type GearboxFrame } from '../../scene/gearbox/gearbox-mod
 import { TransaxleModel } from '../../scene/gearbox/transaxle-model.ts';
 import type { SceneModel } from '../../scene/model-types.ts';
 import type { SetupLabels } from './setup-panel.ts';
+import { layshaftReverse, layshaftTitle, transaxleCrawler, transaxleReverse, transaxleTitle } from './table-facts.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
@@ -64,23 +65,11 @@ export interface TableLayout {
   note(box: Gearbox, state: StateInfo | undefined): string;
 }
 
-/** Overall reverse of a layshaft description, the magnitude. */
-function layshaftReverse(desc: LayshaftDesc): number | null {
-  const r = desc.reverse;
-  return r ? (desc.main.teeth[1] / desc.main.teeth[0]) * (r.teeth[2] / r.teeth[0]) : null;
-}
-
-/** Reverse of a transaxle, the final drive left out: through one idler or a compound one. */
-function transaxleReverse(desc: TransaxleDesc): number {
-  const z = desc.reverse.teeth;
-  return z.length === 3 ? z[2] / z[0] : (z[1] / z[0]) * (z[3] / z[2]);
-}
-
 function layshaftLayout(desc: LayshaftDesc, finalDrive: number): TableLayout {
   const main = desc.main.teeth;
   return {
     kind: 'layshaft',
-    title: t('Механічна коробка з проміжним валом'),
+    title: layshaftTitle(),
     factory: desc,
     finalDrive,
     demo: true,
@@ -110,7 +99,7 @@ function layshaftLayout(desc: LayshaftDesc, finalDrive: number): TableLayout {
 function transaxleLayout(desc: TransaxleDesc): TableLayout {
   return {
     kind: 'transaxle',
-    title: t('Двовальна механічна коробка'),
+    title: transaxleTitle(),
     factory: desc,
     finalDrive: transaxleFinal(desc),
     demo: false,
@@ -131,10 +120,7 @@ function transaxleLayout(desc: TransaxleDesc): TableLayout {
     },
     ratios: (d) => transaxleRatios(d as TransaxleDesc),
     reverse: (d) => transaxleReverse(d as TransaxleDesc),
-    crawler: (d) => {
-      const teeth = (d as TransaxleDesc).crawler?.teeth;
-      return teeth ? teeth[1] / teeth[0] : null;
-    },
+    crawler: (d) => transaxleCrawler(d as TransaxleDesc),
     shafts: (box, state) => {
       if (state?.kind !== 'gear' || state.ratio === null) return { output: null, diff: null };
       const own = speedRatio(box, state);

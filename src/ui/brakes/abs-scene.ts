@@ -11,7 +11,7 @@ import { PedalStand } from '../../brakes/pedal-pulse.ts';
 import { brakeTyresOf } from '../../data/brake-cars.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { wheelSizeOf } from '../../data/brake-wheels.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import { AbsCornerModel, type AbsFrame } from '../../scene/brakes/abs-corner.ts';
 import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';

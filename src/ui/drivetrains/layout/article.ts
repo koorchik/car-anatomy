@@ -17,12 +17,11 @@ import { layoutItemHref, layoutShown } from '../catalogue.ts';
 import { layoutHref, pairHref } from '../pages.ts';
 import { cgHeightNote, frontShareNote } from '../figure-notes.ts';
 import { esc, num, pct, splitLabel, weightPct } from '../words.ts';
+import { carOpening, layoutOpening, list } from './article-opening.ts';
 import { centreName } from './awd-panel.ts';
 import type { PageLink } from './links.ts';
 import { deviceName } from './setup-panel.ts';
 import { numberedSources } from '../../source-links.ts';
-
-const list = (items: ReadonlyArray<() => string>): string => items.map((item) => `<li>${item()}</li>`).join('');
 
 /** What stands in the way of the torque: with one driven axle its final drive and device, with both the case, the centre and each axle's. */
 function driveRows({ driveline, gearbox }: DrivelineRecords, stock: DrivelineSetup): Array<[string, string]> {
@@ -107,13 +106,10 @@ export interface ArticleParts {
 
 export function layoutArticleHtml({ article, records, stock, links, compareHref }: ArticleParts): string {
   const { car } = records;
-  const { note } = LAYOUT_CARS[car.id]!;
   const page = pageOfCar(car.id)!;
   // A variant speaks for itself first; the text of the layout, told on the page's own car, comes after it as it is.
   const variant = article.variants?.[car.id];
-  const own = `<h3>${esc(car.name)}</h3>
-    <p>${(variant ?? article).car()}</p>
-    ${note ? `<p class="note">${note()}</p>` : ''}
+  const own = `${carOpening(article, car)}
     ${facts(records, stock)}
     <p class="verify">${(variant ?? article).verify()}</p>
     ${besideRows(car)}
@@ -123,16 +119,7 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
     <p class="note">${t('Нижче її показано на іншому авто: {link}.', { link: `<a href="${esc(layoutHref(page.id))}">${esc(carBodyById(page.car)!.name)}</a>` })}</p>`;
   const sources = [...new Set([...(variant?.sources ?? []), ...article.sources])];
   return `${variant ? `${own}
-    ${general}` : ''}
-    <p class="lead">${article.lead()}</p>
-    <h3>${t('Як це влаштовано')}</h3>
-    <p>${article.how()}</p>
-    <h3>${t('Чому саме так')}</h3>
-    <p>${article.why()}</p>
-    <div class="pros-cons">
-      <div><h3>${t('Сильні сторони')}</h3><ul>${list(article.pros)}</ul></div>
-      <div><h3>${t('Слабкі сторони')}</h3><ul>${list(article.cons)}</ul></div>
-    </div>
+    ${general}` : ''}${layoutOpening(article)}
     ${variant ? '' : own}
     ${article.timeline ? `<h3>${article.timeline.title()}</h3>\n    <dl class="dlp-timeline">${article.timeline.steps.map(({ year, text }) => `<div><dt>${year}</dt><dd>${text()}</dd></div>`).join('')}</dl>
     <p>${article.timeline.note()}</p>` : ''}

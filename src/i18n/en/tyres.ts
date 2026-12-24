@@ -1,5 +1,5 @@
 // English of the tyres section (src/ui/tyres/): the comparison of five tyres in one bend, its panels, charts and chain of effects, and the
-// table of the types. The types' names (src/data/tyre-names.ts) are in driving.ts, the article in tyres-article.ts.
+// table of the types. The types' names (src/data/tyre-names.ts) are in tyre-names.ts, the article in tyres-article.ts.
 export const TYRES_EN: Record<string, string> = {
   'Тип {n} з {of}': 'Type {n} of {of}',
   'П’ять шин, один поворот': 'Five tires, one bend',
@@ -87,7 +87,6 @@ export const TYRES_EN: Record<string, string> = {
   'суцільна лінія — виміряно,': 'solid line: measured,',
   'пунктир — оцінка': 'dashed: an estimate',
   'Тертя п’яти типів шин залежно від температури дороги. Зараз {at}: {list}': 'Friction of the five types of tires against the road temperature. Now {at}: {list}',
-  'зараз {at}': 'now {at}',
   'тут уже лід': 'ice from here on',
   'теплішим не буває': 'never any warmer',
   'без t°': 'no t°',
@@ -266,16 +265,11 @@ export const TYRES_EN: Record<string, string> = {
   'Швидкість від глибини води, км/год': 'Speed against the depth of the water, km/h',
   'суцільна лінія — межа повороту,': 'solid line: the limit in the bend,',
   'пунктир — шина спливає': 'dashed: the tire floats',
-  'Найбільша швидкість у повороті й швидкість спливання залежно від глибини води: {list}':
-    'The highest speed in the bend and the floating speed against the depth of the water: {list}',
-  'спливає і їде прямо': 'floats and goes straight on',
-  'тримає поворот': 'holds the bend',
-  'тест шини {size}: {a}–{b}': 'test of a {size}: {a}–{b}',
-  'зараз без води': 'no water now',
-  'зараз без води, а лінії для мокрої дороги': 'no water now; the lines are for a wet road',
-  'зараз тонка плівка': 'a thin film now',
 
   // About the tyres.
   'А як вони гальмують?': 'And how do they brake?',
   'Тести на цій дорозі': 'Tests on this road',
+  // What the comparison and the laps show (host.ts)
+  'Ціле авто': 'Whole car',
+  'зараз {at}': 'now {at}',
 };

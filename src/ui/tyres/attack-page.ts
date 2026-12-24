@@ -30,6 +30,7 @@ import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { articleHtml } from './attack-article.ts';
 import { attackChain, type SetRun } from './attack-chain.ts';
+import { attackHeading } from './attack-first-text.ts';
 import { WheelGauges } from './attack-gauges.ts';
 import type { AttackRequest } from './attack-job.ts';
 import { ATTACK_KEY_CONTEXTS, attackKeys } from './attack-keys.ts';
@@ -44,7 +45,7 @@ import { allowed, ATTACK_CAR, coldBar, DEFAULT_ATTACK, lapsDriven, queryOf, same
 import { stripOf } from './attack-strip.ts';
 import { StripView } from './attack-strip-view.ts';
 import { ChainStrip } from './chain-strip.ts';
-import { bar, degrees, esc, inSentence, mm, num, speedText } from './words.ts';
+import { bar, degrees, mm, num, speedText } from './words.ts';
 
 const BODY_CLASS = 'tyres-attack';
 const PANEL_CLOSED = 'panel-closed';
@@ -527,13 +528,13 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   private showTitle(): void {
     const { state } = this;
     this.figuresShown = this.wantsFigures();
+    const heading = attackHeading(state);
     this.ctx.title.set({
-      title: t('На час'),
-      sub: [esc(ATTACK_CAR.name), esc(inSentence(state.tyre)), t('дорога {at}', { at: degrees(state.road) })].join(' · '),
+      ...heading,
       walk: { prev: this.neighbour(-1), next: this.neighbour(1) },
       actions: this.figuresShown ? [{ key: 'tya-figures', label: leftLabel(), run: () => this.toggleFigures() }] : [],
     });
-    document.title = t('{title}. Анатомія авто', { title: t('На час') });
+    document.title = t('{title}. Анатомія авто', { title: heading.title });
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */

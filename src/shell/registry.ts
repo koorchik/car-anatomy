@@ -9,15 +9,15 @@
 
 import { withDictionaries } from '../i18n/dictionaries.ts';
 import { cylinderAt, DEFAULT_ENGINE, engineCatalogueAt, sumpAt } from '../ui/engines/routes.ts';
-import { loadEngines } from '../ui/engines/load.ts';
-import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
+import { engineText, loadEngines } from '../ui/engines/load.ts';
+import { GEARBOX_PAGES_SHOWN, gearboxText, loadGearboxes } from '../ui/gearboxes/load.ts';
 import { SUSPENSION_PAGE_IDS } from '../data/suspension-links.ts';
-import { loadDrivetrains } from '../ui/drivetrains/load.ts';
+import { drivetrainText, loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
 import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
-import { loadBrakes } from '../ui/brakes/load.ts';
+import { brakeText, loadBrakes } from '../ui/brakes/load.ts';
 import { OPEN_TYRE_PAGES } from '../data/tyres.ts';
-import { loadTyres } from '../ui/tyres/load.ts';
+import { loadTyres, tyreText } from '../ui/tyres/load.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
@@ -86,7 +86,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'engines',
     load: loadEngines,
     catalogue: () => withDictionaries(['engines', 'engine-common', 'engine-records'], () => import('../ui/engines/catalogue.ts')).then((m) => m.ENGINE_CATALOGUE),
-    text: (route) => withDictionaries(['engines', 'engine-common', 'engine-records'], () => import('../ui/engines/first-text.ts')).then((m) => m.firstText(route)),
+    text: engineText,
     // The oil on track and the cylinder walk lists of their own.
     kind: (route) => (route.page === 'sump' || route.page === 'cylinder' ? 'tool' : designerOr(route)),
     pages: [
@@ -101,6 +101,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     load: loadGearboxes,
     openPages: GEARBOX_PAGES_SHOWN,
     catalogue: () => withDictionaries(['engine-common', 'gearboxes', 'gearbox-records'], () => import('../ui/gearboxes/catalogue.ts')).then((m) => m.GEARBOX_CATALOGUE),
+    text: gearboxText,
     kind: designerOr,
     pages: [
       { key: 'catalogue', href: `#/gearboxes/${GEARBOX_PAGES_SHOWN[0]!}` },
@@ -114,6 +115,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     load: loadDrivetrains,
     openPages: OPEN_LAYOUTS,
     catalogue: () => withDictionaries(['drivetrains', 'driving'], () => import('../ui/drivetrains/catalogue.ts')).then((m) => m.DRIVETRAIN_CATALOGUE),
+    text: drivetrainText,
     kind: designerOr,
     // Two cars side by side are the other half of the comparison.
     tab: (route) => (route.page === 'pair' ? 'compare' : route.page),
@@ -149,7 +151,8 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'tyres',
     load: loadTyres,
     openPages: OPEN_TYRE_PAGES,
-    catalogue: () => withDictionaries(['tyres', 'driving'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
+    catalogue: () => withDictionaries(['tyres', 'tyre-names'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
+    text: tyreText,
     kind: (route) => (route.page === 'catalogue' ? 'catalogue' : 'tool'),
     pages: [
       { key: 'compare', href: '#/tyres' },
@@ -163,7 +166,8 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'brakes',
     load: loadBrakes,
     openPages: OPEN_BRAKE_PAGES,
-    catalogue: () => withDictionaries(['brakes', 'drivetrains'], () => import('../ui/brakes/catalogue.ts')).then((m) => m.BRAKE_CATALOGUE),
+    catalogue: () => withDictionaries(['brakes', 'drive-names'], () => import('../ui/brakes/catalogue.ts')).then((m) => m.BRAKE_CATALOGUE),
+    text: brakeText,
     kind: (route) => (route.page === 'stop' ? 'tool' : designerOr(route)),
     pages: [
       { key: 'catalogue', href: '#/brakes' },

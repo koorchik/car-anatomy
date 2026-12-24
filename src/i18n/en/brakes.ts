@@ -332,4 +332,10 @@ export const BRAKES_EN: Record<string, string> = {
   'Чому педаль дрижить': 'Why the pedal trembles',
   'Рідина закипає після фінішу': 'The fluid boils after the finish',
   '«Поведений» диск': 'The “warped” rotor',
+  // The dash (balance-scene.ts, stop/markup.ts)
+  'Пауза': 'Pause',
+  // Which axle, and the figures of the moment
+  'Зараз': 'Now',
+  'Передній': 'Front',
+  'Задній': 'Rear',
 };

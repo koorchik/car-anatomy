@@ -5,7 +5,6 @@
 
 import './tyres.css';
 import './type.css';
-import { carBodyById } from '../../data/car-bodies.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { tyrePage, type TyreSceneId } from '../../data/tyres.ts';
 import { t } from '../../i18n/t.ts';
@@ -22,14 +21,13 @@ import { compareHref, typeOfRoute } from './catalogue.ts';
 import { controlChain, type Control } from './chain-pick.ts';
 import { ChainStrip } from './chain-strip.ts';
 import { TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
-import { patchStateOf } from './patch-reading.ts';
+import { patchStateOf } from './patch-state.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { allowed, queryOf, TELLING_KMH, type CompareState } from './state.ts';
 import { typeArticleHtml, typeModelHtml } from './type-article.ts';
+import { typeHeading } from './type-first-text.ts';
 import { SCENE_ATTR, type TypeHost, type TypeScene } from './type-scene.ts';
 import { TYPE_SCENES, typeSceneModule } from './type-scenes.ts';
-import { esc, sizeText } from './words.ts';
-import { carOn } from './lanes.ts';
 
 const BODY_CLASS = 'section-tyre';
 const PANEL_CLOSED = 'panel-closed';
@@ -239,14 +237,12 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     const { state, type, ctx: { router } } = this;
     this.figuresShown = this.wantsFigures();
     const { scenes } = tyrePage(type)!;
-    const size = carOn(state, type).set.sizes[state.axle];
     const sceneHref = (id: TyreSceneId): string => {
       const { s: _s, demo: _demo, ...query } = router.current.query;
       return router.href({ ...router.current, query: id === scenes[0] ? query : { ...query, s: id } });
     };
     this.ctx.title.set({
-      title: TYRE_NAMES[type],
-      sub: [esc(carBodyById(state.car)!.name), state.axle === 0 ? t('переднє колесо') : t('заднє колесо'), sizeText(size)].join(' · '),
+      ...typeHeading(type, state),
       ...(scenes.length > 1 ? { modes: scenes.map((id) => ({ key: id, label: typeSceneModule(id)!.label(), href: sceneHref(id), current: id === this.scene!.id })), modeLabel: t('Сцена') } : {}),
       actions: this.figuresShown ? [{ key: 'typ-figures-open', label: leftLabel(), run: () => this.toggleFigures() }] : [],
     });

@@ -71,7 +71,7 @@ export function titleOf(c: PageChoice): { title: string; sub: string } {
   return { title: carName(c.car), sub: `${pageName(c.page.id)} · ${endLabel(end)} · ${years}` };
 }
 
-const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+export const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 
 /** What an unverified key of a car names, for the article. */
 const unverifiedName = (key: string): string =>

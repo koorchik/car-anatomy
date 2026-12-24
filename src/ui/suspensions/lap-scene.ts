@@ -13,7 +13,7 @@ import { t } from '../../i18n/t.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
 import { SUMP_CARS } from '../../data/sump-cars.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { LapModel, newLapFrame, type LapFrame } from '../../scene/suspension/lap-model.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';

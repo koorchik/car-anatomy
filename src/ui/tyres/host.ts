@@ -18,9 +18,9 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.tyres;
 
 /** The section's pages by their name in the address table (src/shell/routes.ts). */
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
-  compare: () => withDictionaries(['tyres', 'driving'], () => import('./section.ts')).then((m) => new m.CompareTyres()),
-  catalogue: () => withDictionaries(['tyres', 'tyres-patch', 'suspension-tyre', 'driving'], () => import('./type-page.ts')).then((m) => new m.TypePage()),
-  attack: () => withDictionaries(['tyres', 'tyres-attack', 'driving', 'car-common'], () => import('./attack-page.ts')).then((m) => new m.AttackPage()),
+  compare: () => withDictionaries(['tyres', 'tyre-names'], () => import('./section.ts')).then((m) => new m.CompareTyres()),
+  catalogue: () => withDictionaries(['tyres', 'tyres-patch', 'suspension-tyre', 'tyre-names'], () => import('./type-page.ts')).then((m) => new m.TypePage()),
+  attack: () => withDictionaries(['tyres', 'tyres-attack', 'tyre-names', 'car-body'], () => import('./attack-page.ts')).then((m) => new m.AttackPage()),
 };
 const FIRST = 'compare';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);

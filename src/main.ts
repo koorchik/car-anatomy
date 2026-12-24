@@ -148,7 +148,7 @@ stopWatching();
 watching.abort();
 const [{ Shell }, first, catalogue] = made;
 const shell = new Shell(document.getElementById('app')!, SECTIONS, loadHome);
-shell.start(first, catalogue);
+shell.start(first, catalogue, frame.reading);
 frame.remove();
 // The home page the visit began on gives way to the page, unless the visitor has gone back to it meanwhile.
 if (beganHome && address().section !== 'home') beganHome.show(false);
@@ -201,5 +201,7 @@ if (first.id === 'engines' || first.id === 'gearboxes') window.__engine = {
     return shown?.id === 'gearboxes' ? ((shown as GearboxPages).page as GearboxSection | AutomaticSection | CvtSection | null) : null;
   },
   freeze: (options) => shell.freeze(options),
-  loadAll: () => (first.id === 'engines' ? engines.loadAll() : Promise.resolve()),
+  loadAll: async () => {
+    await Promise.all([shell.fillAbout(), first.id === 'engines' ? engines.loadAll() : null]);
+  },
 };

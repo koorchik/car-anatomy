@@ -18,7 +18,7 @@ import { BrakeControl, brakeControlSpec, type BrakeControlSpec } from './control
 import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
 import type { BrakeControlDef } from './driveline-record.ts';
 import {
-  DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT,
+  DIFF_CASE, LSD, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT,
 } from './final-drive.ts';
 import { handOverNm } from './held-engine.ts';
 import { LOCKED, SLIP } from './solver.ts';
@@ -29,12 +29,10 @@ import { roadLoadN } from '../vehicle/road-load.ts';
 import { SURFACE_MU, type RoadSurfaceId, type SurfaceId } from '../vehicle/surface.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR, type WheelBus } from '../vehicle/wheel-bus.ts';
+import { deviceDef, type DiffDevice } from './diff-device.ts';
 
+export { DIFF_DEVICES, deviceDef, type DiffDevice } from './diff-device.ts';
 export { biasRatio, limitGrade, type LimitGrade, type RigMass } from './limit-grade.ts';
-
-/** The devices the page's switch offers on the same axle. */
-export type DiffDevice = 'open' | 'plate' | 'helical' | 'locked';
-export const DIFF_DEVICES: readonly DiffDevice[] = ['open', 'plate', 'helical', 'locked'];
 
 /** What a wheel stands on; the differential page offers dry, ice and air, the drivetrains' pages all of them. */
 export type WheelGround = RoadSurfaceId | 'air';
@@ -54,24 +52,6 @@ const HOLD_NM = 3000;
 /** Clamping of the sleeve in first, N; a dual-clutch box's waiting sleeve too. */
 const SLEEVE_N = 600;
 const RAD = Math.PI / 30;
-
-/**
- * The device as the core builds it. The plate pack is the car's own (its published locking value; a preload only
- * where a demonstration asks for one, as an example); the helical one is a generic one at the estimated bias ratio.
- */
-export function deviceDef(device: DiffDevice, factory: DifferentialDef, preloadNm?: number): DifferentialDef {
-  switch (device) {
-    case 'open':
-      return { kind: 'open' };
-    case 'locked':
-      return { kind: 'locked' };
-    case 'helical':
-      return { kind: 'helical', tbr: HELICAL_TBR_ESTIMATE, ...(preloadNm ? { preloadNm } : {}) };
-    case 'plate':
-      if (factory.kind !== 'plate') throw new Error(`diff rig: the car's own differential is ${factory.kind}, not a plate pack`);
-      return preloadNm === undefined ? factory : { ...factory, preloadNm };
-  }
-}
 
 /** The body going round a circle as well as along the road: the driven wheels' centres move at their own speeds. */
 export class TurningChassis extends LongitudinalChassis {

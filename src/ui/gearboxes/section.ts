@@ -23,11 +23,7 @@ import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
 import { CARS } from '../../data/cars.ts';
 import { carEngineSpec } from '../../data/car-engine.ts';
-import { engineHref } from '../../data/design-engines.ts';
 import { driveCarById } from '../../data/drive-cars.ts';
-import { drivelineById } from '../../data/drivelines.ts';
-import { engineById, engineFacts } from '../../data/engines.ts';
-import { GEARBOX_PAGES } from '../../data/gearboxes.ts';
 import type { GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { TableDrive } from '../../drivetrain/table-drive.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
@@ -43,7 +39,6 @@ import { narrowStage, phoneLayout } from '../../shell/phone.ts';
 import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { beforeStartWords } from '../../shell/time.ts';
 import { shoeOf, type Shoe } from '../../tyres/shoes.ts';
-import { drivenTyreRadiusM } from '../../vehicle/car.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
 import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
 import type { GearboxDesign } from '../../gearbox-designer/design.ts';
@@ -54,7 +49,7 @@ import { dashHeight } from '../widgets/dash-size.ts';
 import { Ignition } from '../widgets/ignition.ts';
 import { Pedal } from '../widgets/pedal.ts';
 import { Tacho } from '../widgets/tacho.ts';
-import { gearboxArticleHtml } from './article.ts';
+import { tablePageId, tableRecords, tableWords, type TableRecords } from './first-text.ts';
 import type { EngineWithGearbox } from '../../scene/gearbox/engine-with-gearbox.ts';
 import type { FrameState } from '../../scene/model-types.ts';
 import { CAR_DEMO_IDS, carDemoIds, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId } from './car-demos.ts';
@@ -65,7 +60,7 @@ import { alwaysTurningSteps, type DemoStep } from './demo.ts';
 import { designerDogKeys, GEARBOX_KEY_CONTEXTS, gearboxKeys } from './keys.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
 import { dashHtml, panelHtml, resultsHtml, slowToolHtml, SLOW_RPM_DEFAULT, statusHtml, SVG_SOUND_OFF, SVG_SOUND_ON, toolsHtml } from './markup.ts';
-import { GEARBOX_FRAME, gearboxSubHtml, modeText, tableDriveModes, type GearboxMode } from './page-frame.ts';
+import { GEARBOX_FRAME, modeText, tableDriveModes, type GearboxMode } from './page-frame.ts';
 import { CardBody, demoCardRect, demoTitle, failedStep, loadingStep, resultLine, showResult } from './demo-card.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { ShowNote, tableRevs } from './table-show.ts';
@@ -134,6 +129,8 @@ interface PageData {
   radiusM: number;
   hubRatio: number;
   tyre: string;
+  /** What the page's words are written from (first-text.ts). */
+  records: TableRecords;
 }
 
 export class GearboxSection implements Section {
@@ -250,7 +247,7 @@ export class GearboxSection implements Section {
     slots.panel.add(panelHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
-    this.data = this.pageData(this.pageId(ctx.router.current) ?? GEARBOX_PAGES_SHOWN[0]!);
+    this.data = this.pageData(tablePageId(ctx.router.current) ?? GEARBOX_PAGES_SHOWN[0]!);
 
     const drive = ctx.audio.drive(this.data.engine);
     drive.setEngine(this.data.engine);
@@ -316,11 +313,11 @@ export class GearboxSection implements Section {
     }
     this.designerTicket++;
     if (this.onDesigner) this.leaveDesigner();
-    let id = this.pageId(route);
+    let id = tablePageId(route);
     if (!id) {
       // An address of a page not built yet, or of none: the first page, with the address saying so; an unknown
       // variant of a page shown: that page. The address is only rewritten, so the page shown follows here.
-      const page = route.page === 'catalogue' && route.path[0] ? this.pageId({ ...route, path: [route.path[0]] }) : null;
+      const page = route.page === 'catalogue' && route.path[0] ? tablePageId({ ...route, path: [route.path[0]] }) : null;
       id = page ?? GEARBOX_PAGES_SHOWN[0]!;
       this.ctx.router.replace({ section: 'gearboxes', page: 'catalogue', path: [id] });
     }
@@ -434,50 +431,20 @@ export class GearboxSection implements Section {
 
   // ---- The page ----
 
-  /** The gearbox record an address asks for (page or page/variant), if its page is one built so far. */
-  private pageId(route: Route): string | null {
-    // The gearbox designer's address (#/gearboxes/designer) comes with its own stage.
-    if (route.page !== 'catalogue') return null;
-    const id = route.path[0] ?? GEARBOX_PAGES_SHOWN[0]!;
-    // The planetary automatic has a page of its own (pages.ts).
-    const page = GEARBOX_PAGES_SHOWN.includes(id)
-      ? GEARBOX_PAGES.find((p) => p.id === id && p.base.layout.kind !== 'planetary')
-      : undefined;
-    if (!page) return null;
-    const variant = route.path[1];
-    if (variant === undefined) return page.id;
-    return page.variants.some((v) => v.id === `${page.id}/${variant}`) ? `${page.id}/${variant}` : null;
-  }
-
   private pageData(id: string): PageData {
-    const page = GEARBOX_PAGES.find((p) => p.id === id.split('/')[0])!;
-    const record = [page.base, ...page.variants].find((r) => r.id === id)!;
-    const car = record.car ? CARS[record.car] : undefined;
-    const spec = car ? carEngineSpec(car.engine) : undefined;
-    if (!car || !spec) throw new Error(`${id}: the page needs its car and the car's engine`);
-    // A layshaft box needs its car's final drive; a transaxle has its own, in a car without a DriveCar too.
-    const driveCar = driveCarById(car.id);
-    // The driven wheels' tyre: the 911's rear ones are bigger than its front ones.
-    const tyre = car.drive === 'fwd' ? car.tyre.size : (car.tyre.sizeRear ?? car.tyre.size);
-    return {
-      page,
-      record,
-      layout: tableLayout(record, driveCar?.finalDrive.ratio ?? null),
-      engine: buildEngine(spec),
-      radiusM: drivenTyreRadiusM(car),
-      hubRatio: driveCar ? 1 : (drivelineById(car.id)?.front?.hubRatio ?? 1),
-      tyre,
-    };
+    const records = tableRecords(id);
+    const spec = carEngineSpec(records.car.engine);
+    if (!spec) throw new Error(`${id}: the page needs its car's engine`);
+    const { page, record, radiusM, hubRatio, tyre } = records;
+    return { page, record, layout: tableLayout(record, records.axleFinalDrive), engine: buildEngine(spec), radiusM, hubRatio, tyre, records };
   }
 
   /** What a page shows that the panel does not change: its title, article and settings, and the factory box. */
   private showPage(): void {
     const d = this.data;
     const { record, layout } = d;
-    const car = record.car ? CARS[record.car]! : null;
-    const facts = car ? engineFacts(car.engine) : undefined;
-    const engineName = facts?.engineCode ? facts.engineCode : d.engine.spec.example;
-    this.sub = gearboxSubHtml(record.name, car?.name ?? null, car ? { href: engineHref(car.engine), name: engineName, powerHp: facts?.powerHp ?? 0 } : null, (v) => num(v));
+    const words = tableWords(d.records);
+    this.sub = words.sub;
     // A new panel in a fresh element inside its host: the last page's panel leaves with its listeners, and the host,
     // one of the page's own elements (page-scope.ts), stays.
     const fresh = document.createElement('div');
@@ -499,20 +466,7 @@ export class GearboxSection implements Section {
       (desc) => this.boxChanged(desc),
       this.el('gbx-figures'),
     );
-    this.el('gbx-article').innerHTML = gearboxArticleHtml({
-      page: d.page,
-      record,
-      car,
-      ratios: layout.ratios(layout.factory),
-      reverse: layout.reverse(layout.factory),
-      crawler: layout.crawler?.(layout.factory) ?? null,
-      finalDrive: layout.finalDrive,
-      hubRatio: d.hubRatio,
-      engine: car ? { href: engineHref(car.engine), name: engineName, powerHp: facts?.powerHp ?? null, own: !engineById(car.engine) } : null,
-      tyre: d.tyre,
-      rollingRadiusMm: d.radiusM * 1000,
-      demo: layout.demo,
-    });
+    this.el('gbx-article').innerHTML = words.html;
     const article = this.el('gbx-article');
     if (article.querySelector('[data-teeth-fig]')) void loadTeethFigures().then((m) => m.mountTeethFigures(article));
     this.desc = layout.factory;

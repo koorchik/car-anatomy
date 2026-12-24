@@ -8,6 +8,7 @@ import './regions.css';
 import './tools.css';
 import './phone.css';
 import { locale } from '../i18n/locale.ts';
+import { withDictionaries } from '../i18n/dictionaries.ts';
 import { t } from '../i18n/t.ts';
 import { Stage } from '../scene/stage.ts';
 import { CodeOnTheWay } from './code-on-the-way.ts';
@@ -87,6 +88,7 @@ export class Shell {
   private readonly elements: SkeletonElements;
   private readonly audio = new ShellAudio();
   private readonly idle = new ShellIdle();
+  private aboutFilled = false;
   private readonly time: ShellTime;
   private readonly view: ShellView;
   /** The row of tools under the stage, the cards over it and the page's demonstrations (the plan of one layout). */
@@ -387,8 +389,11 @@ export class Shell {
    * Shows the section of the current address and starts the frame loop. The loader has brought that section
    * alongside the shell's own code, and its catalogue: without it the first picture would stand without the page's
    * neighbours and tabs and jump a moment later, when nav.ts has fetched them. Null: that one did not come.
+   * `reading`: the visitor has had the page's article before them meanwhile (boot-frame.ts), so the panel stays on it
+   * even where the page would open on its settings.
    */
-  start(section: Section, catalogue: SectionCatalogue | null): void {
+  start(section: Section, catalogue: SectionCatalogue | null, reading = false): void {
+    if (reading) this.panelTab.set(section.id, 'about');
     const route = router.current;
     if (catalogue) this.nav.bring(section.id, catalogue);
     this.loaded.set(section.id, Promise.resolve(section));
@@ -728,14 +733,31 @@ export class Shell {
     else this.focusBeforeHelp?.focus?.();
   }
 
-  /** The card about the models (model-note.ts): what is computed, what is simplified, where the numbers come from. */
+  /** The card about the models (models-about.ts): what is computed, what is simplified, where the numbers come from. */
   private showAbout(on: boolean): void {
     const { modelsAbout, modelsAboutClose } = this.elements;
     if (on === !modelsAbout.hidden) return;
+    if (on) void this.fillAbout();
     if (on) this.focusBeforeHelp = document.activeElement as HTMLElement | null;
     modelsAbout.hidden = !on;
     if (on) modelsAboutClose.focus();
     else this.focusBeforeHelp?.focus?.();
+  }
+
+  /** Fetches the card's text the first time it is asked for. */
+  async fillAbout(): Promise<void> {
+    if (this.aboutFilled) return;
+    const { modelsAboutBody: body } = this.elements;
+    body.innerHTML = `<p role="status">${t('Завантажую…')}</p>`;
+    try {
+      const { modelsAboutHtml } = await withDictionaries(['home'], () => import('./models-about.ts'));
+      body.innerHTML = modelsAboutHtml();
+      this.aboutFilled = true;
+    } catch (error) {
+      console.error(error);
+      body.innerHTML = `<p role="alert">${t('Не вдалося завантажити цю частину сторінки')}</p><button class="btn" type="button">${t('Спробувати ще раз')}</button>`;
+      body.querySelector('button')!.addEventListener('click', () => void this.fillAbout());
+    }
   }
 
   /** The panels from the section's sizes, the stage's insets, then the section's charts. */

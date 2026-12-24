@@ -10,7 +10,7 @@ import { donorIds } from '../../../brake-designer/defaults.ts';
 import { axleKeyOf, type BrakeDesign, type DesignKey } from '../../../brake-designer/design.ts';
 import { brakePresets } from '../../../brake-designer/presets.ts';
 import type { ControlEffects } from '../../../brake-designer/sensitivity.ts';
-import { TYRE_NAMES } from '../../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../../data/tyre-names.ts';
 import { DESIGNER_ACTIONS } from '../../../i18n/designer-actions.ts';
 import { t } from '../../../i18n/t.ts';
 import type { RouteTarget } from '../../../shell/router.ts';

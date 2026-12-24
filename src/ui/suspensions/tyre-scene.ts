@@ -8,7 +8,7 @@
 // The pressure is the corner's: the scene writes it through the Setup panel, so the bump scene uses the same tyre
 // stiffness (the build order, P1a moved the pressure law there).
 
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { paintPatch, SLIDE_COLOR, STICK_COLOR } from '../../scene/suspension/patch-paint.ts';

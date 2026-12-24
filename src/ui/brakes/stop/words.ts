@@ -2,7 +2,7 @@
 // own, the prepared comparisons, the marks of the reaction.
 
 import { carBodyById } from '../../../data/car-bodies.ts';
-import { TYRE_NAMES } from '../../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../../data/tyre-names.ts';
 import { t } from '../../../i18n/t.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
 import { num, surfaceName } from '../words.ts';

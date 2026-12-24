@@ -22,7 +22,7 @@ import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { HandlingModel, newHandlingFrame, type HandlingFrame } from '../../scene/suspension/handling-model.ts';
 import type { RollModelOptions } from '../../scene/suspension/roll-model.ts';

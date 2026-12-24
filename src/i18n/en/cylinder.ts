@@ -339,4 +339,6 @@ export const CYLINDER_EN: Dictionary = {
   'у НМТ': 'at BDC',
   '{n}° до НМТ': '{n}° before BDC',
   '{n}° після НМТ': '{n}° after BDC',
+  // As the card about the models calls it (article.ts)
+  'Що рахується': 'What is computed',
 };

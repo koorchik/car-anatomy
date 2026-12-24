@@ -28,15 +28,15 @@ import { pointCardHtml, testsHtml } from './evidence.ts';
 import { curveOf, isMeasured, type ChartPoint, type FrictionCurve } from './friction-chart.ts';
 import { FrictionView } from './friction-view.ts';
 import { TYRE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
-import { fitAhead, laneWidths, roadOf, usualLane, widthsAlike } from './lanes.ts';
+import { fitAhead, laneWidths, usualLane, widthsAlike } from './lanes.ts';
 import { bendHtml, dashHtml, resultsHtml, settingsHtml } from './markup.ts';
 import { stopHref } from './pages.ts';
 import { holdsTo, laneName, limitText, reason, verdict } from './says.ts';
 import { boundNote, SetupPanel } from './setup-panel.ts';
+import { compareHeading } from './compare-heading.ts';
 import { allowed, DEFAULT_STATE, factorySizes, queryOf, stateOf, withType, type CompareState, type Differ } from './state.ts';
-import { floatTests, waterCurves, waterKey, type WaterCurve } from './water-chart.ts';
-import { WaterView } from './water-view.ts';
-import { degrees, esc, inSentence, mm, num, signed, sizeText, speedText, surfaceName } from './words.ts';
+import type { WaterPanel } from './water-panel.ts';
+import { degrees, mm, num, signed, sizeText, speedText, surfaceName } from './words.ts';
 
 const BODY_CLASS = 'section-tyres';
 const PANEL_CLOSED = 'panel-closed';
@@ -65,10 +65,11 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   private lane = 0;
   /** The page itself put the water there and takes it away again. */
   private poured = false;
-  private waterCurves: { key: string; curves: readonly WaterCurve[] } | null = null;
   private bend!: BendView;
   private chart!: FrictionView;
-  private water!: WaterView;
+  /** The chart in place of the friction's where the lanes differ in anything but the type: fetched the first time. */
+  private water: WaterPanel | null = null;
+  private waterComing = false;
   private setup!: SetupPanel;
   private chain!: ChainStrip;
   private bendDirty = true;
@@ -86,7 +87,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     slots.panel.add(settingsHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
-    withDictionaries(['tyres-article', 'driving'], () => import('./article.ts')).then(
+    withDictionaries(['tyres-article', 'tyre-names'], () => import('./article.ts')).then(
       (m) => (this.el('ty-article').innerHTML = m.articleHtml()),
       (error: unknown) => console.error(error),
     );
@@ -95,7 +96,6 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
       temperature: (temperature) => this.edit({ temperature }, 'temperature'),
       point: (point) => this.choose(point === this.chosen ? null : point),
     });
-    this.water = new WaterView(this.el<HTMLCanvasElement>('ty-water'), (water) => this.edit({ water }, 'water'));
     this.chain = new ChainStrip(ctx.status.card('tyre-chain'));
     this.setup = new SetupPanel(this.el('ty-settings'), {
       change: (change, control) => this.edit(change.types ? { types: withType(this.state.types, 0, change.types[0]!) } : change, control),
@@ -137,7 +137,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
       this.chartDirty = true;
     });
     this.follow('ty-water', () => {
-      this.water.resize();
+      this.water?.resize();
       this.chartDirty = true;
     });
   }
@@ -195,7 +195,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   laidOut(): void {
     this.bend.resize();
     this.chart.resize();
-    this.water.resize();
+    this.water?.resize();
     this.bendDirty = this.chartDirty = true;
     // The first layout comes before the first address.
     if (this.state && this.figuresShown !== this.wantsFigures()) this.showTitle();
@@ -434,9 +434,6 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     const says = verdict(comparison);
     this.put('ty-verdict', says);
     this.put('ty-reason', reason(comparison));
-    this.el('ty-water').setAttribute('aria-label', t('Найбільша швидкість у повороті й швидкість спливання залежно від глибини води: {list}', {
-      list: comparison.lanes.map((lane) => `${laneName(lane, state.differ)} ${limitText(lane, state.differ)}`).join(', '),
-    }));
     this.el('ty-canvas').setAttribute('aria-label', t('П’ять доріжок одного повороту згори: {car}, {road}, {at}, {speed}. {says}', {
       car: carBodyById(state.car)!.name, road: surfaceName(state.surface).toLowerCase(), at: degrees(comparison.road), speed: speedText(comparison.speed), says,
     }));
@@ -449,18 +446,13 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   private showTitle(): void {
     const { state, comparison } = this;
     this.figuresShown = this.wantsFigures();
+    const heading = compareHeading(comparison, (id) => carBodyById(id)!.name);
     this.ctx.title.set({
-      title: t('П’ять шин, один поворот'),
-      sub: [
-        esc(carBodyById(state.car)!.name),
-        ...(state.differ === 'type' ? [] : [esc(inSentence(state.types[0]!))]),
-        `${esc(surfaceName(state.surface).toLowerCase())}, ${state.water > 0 ? `${t('вода {n}', { n: mm(state.water, state.water % 1 ? 1 : 0) })}, ` : ''}${degrees(comparison.road)}`,
-        speedText(comparison.speed),
-      ].join(' · '),
+      ...heading,
       walk: compareWalk(state.types[0]!, this.kept()),
       actions: this.figuresShown ? [{ key: 'ty-figures', label: leftLabel(), run: () => this.toggleFigures() }] : [],
     });
-    document.title = t('{title}. Анатомія авто', { title: t('П’ять шин, один поворот') });
+    document.title = t('{title}. Анатомія авто', { title: heading.title });
   }
 
   /** What the neighbours keep of the comparison: its car, its road and its settings, but not the other lanes. */
@@ -501,17 +493,25 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   private drawWater(): void {
-    const { state, comparison } = this;
-    const key = waterKey(state);
-    if (this.waterCurves?.key !== key) this.waterCurves = { key, curves: waterCurves(state) };
-    this.water.draw({
-      curves: this.waterCurves.curves,
-      names: comparison.lanes.map((lane) => laneName(lane, state.differ)),
-      water: state.surface === 'wet' ? roadOf(state).water : null,
-      speed: comparison.speed,
-      tests: floatTests(state.types[0]!),
-    });
+    if (this.water) this.water.draw(this.state, this.comparison);
+    else this.fetchWater();
   }
+
+  private readonly fetchWater = (): void => {
+    if (this.waterComing) return;
+    this.waterComing = true;
+    const code = withDictionaries(['tyres', 'tyres-water', 'tyre-names'], () => import('./water-panel.ts'));
+    this.ctx.loading.part(code, this.fetchWater);
+    code.then(
+      ({ WaterPanel: Made }) => {
+        this.water = new Made(this.el<HTMLCanvasElement>('ty-water'), (water) => this.edit({ water }, 'water'));
+        this.water.resize();
+        this.chartDirty = true;
+      },
+      // The shell has said so, and asks for it again (ctx.loading).
+      () => (this.waterComing = false),
+    );
+  };
 
   // ---- The shell's shared places
 

@@ -1,7 +1,7 @@
 // What the scene 'A split road' says: of the car at this moment, of how the stop ended, of the two stops side by side,
 // and of who really holds the car. The figures are the records' own.
 
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { plural, t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY, SPLIT_TRACE } from '../../scene/palette.ts';
 import type { StatusCardContent } from '../../shell/section.ts';

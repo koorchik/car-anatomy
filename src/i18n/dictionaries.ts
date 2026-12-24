@@ -20,6 +20,8 @@ export const DICTIONARIES = {
   home: { module: 'src/i18n/en/home.ts', load: () => import('./en/home.ts').then((m) => m.HOME_EN) },
   /** What every section with a car on the road shares: the gear selector, the types of tyres, the body shell's cards. */
   driving: { module: 'src/i18n/en/driving.ts', load: () => import('./en/driving.ts').then((m) => m.DRIVING_EN) },
+  /** The types of tires alone, for the tires' own pages. */
+  'tyre-names': { module: 'src/i18n/en/tyre-names.ts', load: () => import('./en/tyre-names.ts').then((m) => m.TYRE_NAMES_EN) },
   /** The engine pages: catalogue, article, dash, systems card, and what the lazy features show before they load. */
   engines: { module: 'src/i18n/en/engine-ui.ts', load: () => import('./en/engine-ui.ts').then((m) => m.ENGINE_UI_EN) },
   /** What the rest of the site says of an engine: the cards of its model's parts and its names. The engine pages name it too. */
@@ -78,6 +80,8 @@ export const DICTIONARIES = {
   how: { module: 'src/i18n/en/how.ts', load: () => import('./en/how.ts').then((m) => m.HOW_EN) },
   /** The drivetrains section: the comparison of drives, its race, panel, chart, article and table. */
   drivetrains: { module: 'src/i18n/en/drivetrains.ts', load: () => import('./en/drivetrains.ts').then((m) => m.DRIVETRAINS_EN) },
+  /** The layouts' names alone, for the sections that only name them. */
+  'drive-names': { module: 'src/i18n/en/drive-names.ts', load: () => import('./en/drive-names.ts').then((m) => m.DRIVE_NAMES_EN) },
   /** The layouts' own pages (src/ui/drivetrains/layout/): their scenes, panels and the frame of the article. */
   'drivetrains-pages': { module: 'src/i18n/en/drivetrains-pages.ts', load: () => import('./en/drivetrains-pages.ts').then((m) => m.DRIVETRAINS_PAGES_EN) },
   /** The drivetrain designer's page (src/ui/drivetrains/designer/): its parameters, figures, findings and runs. */
@@ -100,6 +104,8 @@ export const DICTIONARIES = {
   tyres: { module: 'src/i18n/en/tyres.ts', load: () => import('./en/tyres.ts').then((m) => m.TYRES_EN) },
   /** A type of tyre close by: its page, the scene of the patch and the short articles (src/ui/tyres/type-page.ts). */
   'tyres-patch': { module: 'src/i18n/en/tyres-patch.ts', load: () => import('./en/tyres-patch.ts').then((m) => m.TYRES_PATCH_EN) },
+  /** The comparison's chart of the water (src/ui/tyres/water-panel.ts). */
+  'tyres-water': { module: 'src/i18n/en/tyres-water.ts', load: () => import('./en/tyres-water.ts').then((m) => m.TYRES_WATER_EN) },
   /** Its article (src/ui/tyres/article.ts), which comes after the page. */
   'tyres-article': { module: 'src/i18n/en/tyres-article.ts', load: () => import('./en/tyres-article.ts').then((m) => m.TYRES_ARTICLE_EN) },
   /** The brakes section: its types of brake, the scenes that work in the frame, their panels, charts and article. */
@@ -127,6 +133,8 @@ export const DICTIONARIES = {
   car: { module: 'src/i18n/en/car.ts', load: () => import('./en/car.ts').then((m) => m.CAR_EN) },
   /** What the rest of the site shares with the car's pages. They name it too. */
   'car-common': { module: 'src/i18n/en/car-common.ts', load: () => import('./en/car-common.ts').then((m) => m.CAR_COMMON_EN) },
+  /** The parts of a car's body alone, for the pages that draw no more of it. */
+  'car-body': { module: 'src/i18n/en/car-body.ts', load: () => import('./en/car-body.ts').then((m) => m.CAR_BODY_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },
   /** The tyre scene of the suspension page and the cards of the cut tyre. */

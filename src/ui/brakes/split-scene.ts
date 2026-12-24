@@ -9,7 +9,7 @@ import { Box3, Vector3 } from 'three';
 import type { StopRecord } from '../../brakes/runs/stop-record.ts';
 import { M } from '../../brakes/units.ts';
 import { brakesOf } from '../../data/brake-records.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import { t } from '../../i18n/t.ts';
 import { SplitModel } from '../../scene/brakes/split-model.ts';

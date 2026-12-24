@@ -7,7 +7,8 @@ import { OPEN_TYRE_PAGES, TYRE_PAGES } from '../src/data/tyres.ts';
 import { degToRad, Degrees, Metres, Millimetres, Newtons, Radians, Seconds } from '../src/shared/units.ts';
 import { areaOf, printEdges } from '../src/tyres/patch.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
-import { asMade, factoryPrint, forceCamber, loadCurves, loadCurvesKey, measuredTo, patchStateOf, readPatch, SWEPT_LOADS } from '../src/ui/tyres/patch-reading.ts';
+import { asMade, factoryPrint, forceCamber, loadCurves, loadCurvesKey, measuredTo, readPatch, SWEPT_LOADS } from '../src/ui/tyres/patch-reading.ts';
+import { patchStateOf } from '../src/ui/tyres/patch-state.ts';
 import { allowed, COMPARE_CARS, type CompareState } from '../src/ui/tyres/state.ts';
 import { LOAD } from '../src/ui/tyres/state-code.ts';
 

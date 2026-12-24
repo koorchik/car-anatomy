@@ -40,6 +40,12 @@ const resolveFrom = (file: string, spec: string): string | null => {
   return target.endsWith('.ts') && existsSync(target) ? rel(target) : null;
 };
 
+/** The dictionaries a dictionary holds whole (`...TYRE_NAMES_EN`), by name: registering it registers them. */
+const held = ((): Map<string, string[]> => {
+  const names = new Map([...readFileSync(join(ROOT, 'src/i18n/dictionaries.ts'), 'utf8').matchAll(/^ {2}'?([\w-]+)'?: \{\s*module: '([^']+)'/gm)].map((m) => [m[2]!, m[1]!] as const));
+  return new Map([...names].map(([module, name]) => [name, [...readFileSync(join(ROOT, module), 'utf8').matchAll(/^import \{ \w+ \} from '(\.[^']+)';$/gm)].flatMap((m) => names.get(resolveFrom(module, m[1]!) ?? '') ?? [])] as const));
+})();
+
 const cache = new Map<string, ImportEdge[]>();
 
 /** The imports of a repo-relative TypeScript file that load code. */
@@ -56,7 +62,7 @@ export function importsOf(file: string): ImportEdge[] {
   for (const m of text.matchAll(WITH_DICTIONARIES)) {
     const at = m.index! + m[0].lastIndexOf('import(');
     // UI_EN comes before every chunk without being named (src/i18n/dictionaries.ts).
-    named.set(at, ['ui', ...[...m[1]!.matchAll(/['"]([^'"]+)['"]/g)].map((n) => n[1]!)]);
+    named.set(at, ['ui', ...[...m[1]!.matchAll(/['"]([^'"]+)['"]/g)].flatMap((n) => [n[1]!, ...(held.get(n[1]!) ?? [])])]);
   }
   for (const m of text.matchAll(DYNAMIC)) {
     const to = resolveFrom(file, m[1]!);

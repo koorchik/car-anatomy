@@ -21,7 +21,7 @@ import { intervalPattern, num } from './article-format.ts';
 import { VALVETRAIN_FIELD_NAMES, valvetrainArticleHtml, valvetrainFigures } from './valvetrain-article.ts';
 import { numberedSources } from './source-links.ts';
 
-const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+export const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /** One rotor's chamber: the maker's figure where the facts have it, for makers round it their own way. */
 const chamberCc = (engine: Engine): number => engineFacts(engine.spec.id)?.chamberCc ?? engine.displacementCc / engine.spec.cylinders;
