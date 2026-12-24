@@ -100,6 +100,8 @@ export const DICTIONARIES = {
   'brakes-press': { module: 'src/i18n/en/brakes-press.ts', load: () => import('./en/brakes-press.ts').then((m) => m.BRAKES_PRESS_EN) },
   /** The scene 'ABS' of the brakes' pages (src/ui/brakes/abs-scene.ts) and the stop without the electronics of 'Between the axles'. */
   'brakes-abs': { module: 'src/i18n/en/brakes-abs.ts', load: () => import('./en/brakes-abs.ts').then((m) => m.BRAKES_ABS_EN) },
+  /** The steps of the demonstrations (src/ui/brakes/demo-steps.ts). */
+  'brakes-demos': { module: 'src/i18n/en/brakes-demos.ts', load: () => import('./en/brakes-demos.ts').then((m) => m.BRAKES_DEMOS_EN) },
   /** The scene 'A split road' of the brakes' pages (src/ui/brakes/split-*.ts). */
   'brakes-split': { module: 'src/i18n/en/brakes-split.ts', load: () => import('./en/brakes-split.ts').then((m) => m.BRAKES_SPLIT_EN) },
   /** The brakes' scene 'Regeneration' with its model's part cards, for the chunk of the brakes' pages. */

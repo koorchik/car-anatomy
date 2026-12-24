@@ -23,6 +23,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launchChrome, openTab, sleep } from './cdp.ts';
+import { BRAKE_DEMOS, brakeDemoAddress } from '../src/ui/brakes/demos.ts';
 import { PAIR_SCREENS, walkPairs } from './ux-pairs.ts';
 import { demoAddress, GEARBOX_DEMOS, type GearboxDemoPage } from '../src/ui/gearboxes/demo-card.ts';
 
@@ -174,6 +175,8 @@ const SCREENS: Screen[] = [
   ...(Object.entries(GEARBOX_DEMOS) as Array<[GearboxDemoPage, readonly { id: string }[]]>).flatMap(([page, list]) =>
     list.map((d): Screen => ({ id: `gbx-demo-${page}-${d.id}`, hash: demoAddress(page, d.id), kind: 'catalogue', demo: d.id })),
   ),
+  // The brakes' (stage B6b).
+  ...BRAKE_DEMOS.map((d): Screen => ({ id: `brk-demo-${d.id}`, hash: brakeDemoAddress(d), kind: 'catalogue', demo: d.id })),
 ];
 
 interface Options {

@@ -16,8 +16,10 @@ import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { demoCardCover, demoModelCover } from '../widgets/demo-cover.ts';
 import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { brakeArticleHtml } from './article.ts';
+import { DemoPlayer, type DemoStage } from './demo-player.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
 import { brakesHref, brakesOfRoute, FIRST_BRAKES } from './pages.ts';
 import { SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
@@ -29,6 +31,7 @@ import './brakes.css';
 const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
+const LEFT_PX = 320;
 const BODY_CLASS = 'section-brakes';
 const PANEL_CLOSED = 'panel-closed';
 /** The page writes its address this long after the last change, so that a slider does not write it at every step. */
@@ -45,15 +48,16 @@ const ARTICLES: Readonly<Record<BrakePageId, () => Promise<BrakeArticle>>> = {
 /** The scenes of a page that have what plays them, in the order of its tabs. */
 export const scenesHere = (id: BrakePageId): BrakeSceneId[] => scenesOfPage(id).filter((scene) => sceneModule(scene) !== undefined);
 
-export class BrakePages implements SceneHost {
+export class BrakePages implements SceneHost, DemoStage {
   ctx!: SectionContext;
   page!: BrakePage;
   car!: CarBody;
   phone = false;
   private readonly scenes = new Map<BrakeSceneId, BrakeScene>(SCENE_MODULES.map((m) => [m.id, m.make()]));
-  private scene!: BrakeScene;
+  scene!: BrakeScene;
   private model: BrakeModel | null = null;
-  private present = false;
+  present = false;
+  private readonly demos = new DemoPlayer(this);
   private readonly borrowed: Array<() => void> = [];
   private readonly shown = new Map<string, string>();
   private readonly found = new Map<string, HTMLElement>();
@@ -102,6 +106,7 @@ export class BrakePages implements SceneHost {
       this.ctx.router.swap(parseRoute(brakesHref(FIRST_BRAKES)));
       return;
     }
+    const had = this.demos.moveOn();
     const arriving = !this.present;
     const another = this.page?.id !== id;
     if (another) this.setPage(id);
@@ -115,13 +120,21 @@ export class BrakePages implements SceneHost {
     if (arriving) {
       this.ctx.time.refresh();
       this.ctx.time.open(this.scene.opens);
+    } else if (had) {
+      if (had.scene === asked) this.ctx.time.open(had.mode, had.factor);
+      else this.ctx.time.open(this.scene.opens);
     }
+    const { demos } = this.ctx;
+    if (another || arriving) this.demos.offer(id);
+    // The address has set the scene anew under a demonstration it still names: the step shown sets it again.
+    else if (demos.current && demos.current.id === route.query.demo) demos.open(demos.current.id, demos.current.step);
   }
 
   leave(): void {
     // Only passed through, on the way to where an unknown address leads: nothing was taken.
     if (!this.present) return;
     this.present = false;
+    this.demos.moveOn();
     this.dropRecord();
     this.scene.leave();
     this.sceneOn = false;
@@ -140,7 +153,13 @@ export class BrakePages implements SceneHost {
   }
 
   private coverOf(viewport: Viewport): PanelSizes['cover'] {
-    return this.present ? (this.scene as BrakeScene | undefined)?.cover?.(viewport) : undefined;
+    if (!this.present) return undefined;
+    const own = (this.scene as BrakeScene | undefined)?.cover?.(viewport);
+    const card = viewport.small
+      ? demoModelCover(this.ctx.slots.title.parent.getBoundingClientRect().bottom, viewport.height)
+      : demoCardCover(this.ctx.panels.isOpen('left') ? LEFT_PX : 0, false).cover;
+    // A scene that keeps room of its own over a phone's sheet, for the labels of its wheels, asks for more than the sheet.
+    return own || card ? { ...own, ...card, ...(card && 'bottom' in card ? { bottom: Math.max(card.bottom, own?.bottom ?? 0) } : {}) } : undefined;
   }
 
   layout(viewport: Viewport): PanelSizes {
@@ -149,7 +168,7 @@ export class BrakePages implements SceneHost {
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
     const cover = this.coverOf(viewport);
     this.covered = JSON.stringify(cover);
-    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про гальма'), ...(cover ? { cover } : {}) };
+    return { right: 380, left: LEFT_PX, dash: dashHeight(212, small), rightLabel: t('Про гальма'), ...(cover ? { cover } : {}) };
   }
 
   laidOut(): void {
@@ -167,6 +186,7 @@ export class BrakePages implements SceneHost {
     if (!this.present) return;
     const { stage, time } = this.ctx;
     const { frozen } = time;
+    this.demos.frame();
     this.scene.frame(frozen ? 0 : dt);
     if (!frozen) this.homedFor = null;
     else if (frozen !== this.homedFor) {
@@ -188,18 +208,30 @@ export class BrakePages implements SceneHost {
   }
 
   record(query: Record<string, string | null>): void {
+    this.demos.touched();
     if (this.recording) window.clearTimeout(this.recording.timer);
     this.recording = {
       query: { ...this.recording?.query, ...query },
-      timer: window.setTimeout(() => {
-        const { router } = this.ctx;
-        const { query: changed } = this.recording!;
-        this.recording = null;
-        router.replace({ query: { ...router.current.query, ...changed } });
-        // The scenes' tabs are links that carry the settings: without this the other scene would open as made.
-        this.showTitle();
-      }, RECORD_AFTER_MS),
+      timer: window.setTimeout(() => this.settle(), RECORD_AFTER_MS),
     };
+  }
+
+  settle(): void {
+    if (!this.recording) return;
+    const { router } = this.ctx;
+    const { query } = this.recording;
+    this.dropRecord();
+    router.replace({ query: { ...router.current.query, ...query } });
+    // The scenes' tabs are links that carry the settings: without this the other scene would open as made.
+    this.showTitle();
+  }
+
+  turnTo(id: BrakeSceneId, drop: string | null): void {
+    const { router } = this.ctx;
+    const { demo, ...query } = router.current.query;
+    router.replace({ query: { ...query, ...(demo && demo !== drop ? { demo } : {}), s: id === scenesHere(this.page.id)[0] ? null : id } });
+    this.showScene(id, router.current.query, false);
+    this.showTitle();
   }
 
   /** A change not written yet belongs to the address being left. */

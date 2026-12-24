@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import type { HeatMoment } from '../../brakes/runs/heat-record.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
 import { clampArea } from '../../brakes/friction.ts';
+import { EVEN_DISC, type DiscShape } from '../../brakes/pedal-pulse.ts';
 import type { Celsius, N, Pa, Rad } from '../../brakes/units.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
 import type { SceneModel, ViewMode } from '../model-types.ts';
@@ -25,6 +26,8 @@ export type BrakeAxle = 'front' | 'rear';
 
 /** Direction of the camera at first: over the calliper's side of the wheel, into the section. */
 export const HEAT_HOME = [0.92, 0.32, -0.26] as const;
+/** From behind, along the disc: what wobbles sideways, and the pads that go with it, are seen only from here. */
+export const HEAT_EDGE = [0.18, 0.3, -1] as const;
 /** Along the screen from left to right in that view. */
 const ACROSS = new THREE.Vector3(HEAT_HOME[2], 0, -HEAT_HOME[0]).normalize();
 /** Air between two brakes, scene units: room for the arrows of both. */
@@ -51,6 +54,7 @@ interface Unit {
   readonly reach: number;
   update(m: HeatMoment, wheel: number, spin: number): void;
   setMode(mode: HeatMode): void;
+  setShape(shape: DiscShape): void;
 }
 
 function discUnit(spec: BrakeSpec, axle: BrakeAxle, detail: 'high' | 'low'): Unit {
@@ -84,6 +88,7 @@ function discUnit(spec: BrakeSpec, axle: BrakeAxle, detail: 'high' | 'low'): Uni
       model.update(frame);
     },
     setMode: (mode) => model.setHeatMode(mode),
+    setShape: (shape) => model.setShape(shape),
   };
 }
 
@@ -124,6 +129,8 @@ function drumUnit(spec: BrakeSpec, axle: BrakeAxle, detail: 'high' | 'low'): Uni
       look.uFluid.value = m.fluid[wheel]!;
     },
     setMode: (mode) => (look.uScale.value = mode === 'scale' ? 1 : 0),
+    // A drum has no faces for a pad to print on.
+    setShape: () => undefined,
   };
 }
 
@@ -213,6 +220,17 @@ export class HeatModel implements SceneModel<HeatModelFrame> {
 
   setHeatMode(mode: HeatMode): void {
     for (const unit of this.units) unit.setMode(mode);
+  }
+
+  /** How uneven each disc is, in the order they were given. */
+  setShapes(shapes: readonly DiscShape[]): void {
+    for (const [i, unit] of this.units.entries()) unit.setShape(shapes[i] ?? EVEN_DISC);
+  }
+
+  /** How much of the print on the last disc lies under its pads with the wheel at `spin`, 0 to 1. */
+  printUnder(spin: number): number {
+    const { model } = this.units.at(-1)!;
+    return model instanceof CornerBrakeModel ? model.printUnder(spin) : 0;
   }
 
   setCut(on: boolean): void {
