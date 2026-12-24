@@ -8,13 +8,13 @@ export const HOW_EN: Record<string, string> = {
   'Тікати газу нікуди, тож він штовхає поршень униз, наче на нього стали три таких авто. Потім поршень виганяє відпрацьований газ, набирає свіже повітря, стискає його, і все починається знову.':
     'The gas has nowhere to go, so it pushes the piston down as if three of these cars were standing on it. Then the piston drives out the burned gas, draws in fresh air, squeezes it, and it all starts over.',
   'покрути двигун рукою і знайди мить, коли газ штовхає.': 'turn the engine by hand and find the moment when the gas pushes.',
-  'Поршень рухається вгору й униз, а колесу треба обертання: стрижень і зігнутий вал роблять одне з іншого, як нога й педаль велосипеда. Кожен циліндр штовхає лише раз на два оберти. Тому їх тут чотири, і працюють вони по черзі.':
+  'Поршень рухається вгору й униз, а колесу потрібне обертання: стрижень і зігнутий вал перетворюють перше на друге, як нога й педаль велосипеда. Кожен циліндр штовхає лише раз на два оберти. Тому їх тут чотири, і працюють вони по черзі.':
     'A piston moves up and down, but a wheel needs to turn: a rod and a bent shaft make one out of the other, like a leg and a bicycle pedal. Each cylinder pushes only once in two turns. That is why there are four of them here, taking turns.',
   'заведи двигун і натисни газ.': 'start the engine and press the gas.',
   'Двигун не вміє крутитися дуже повільно: він заглухне. Тому між ним і колесами стоїть зчеплення: диск, який можна притиснути або відсунути. Поки він ковзає, колеса розкручуються плавно; коли притиснеться, двигун і колеса крутяться разом.':
     'An engine cannot turn very slowly: it would stall. So between it and the wheels there is a clutch, a disc that can be pressed on or moved away. While it slips, the wheels gain speed smoothly; once it is pressed tight, the engine and the wheels turn together.',
   'повільно відпусти педаль, і диск притиснеться.': 'let the pedal up slowly, and the disc will press on.',
-  'Мала шестерня крутить велику повільніше, зате сильніше. На першій передачі двигун робить 12 обертів, поки колеса роблять один, тож сили вистачає, щоб рушити. На п\'ятій досить трохи більше ніж трьох, і авто їде швидко.':
+  'Мала шестерня крутить велику повільніше, зате сильніше. На першій передачі двигун робить 12 обертів, поки колеса роблять один, тож сили вистачає, щоб рушити. На п’ятій двигун робить лише трохи більше ніж три оберти, і авто їде швидко.':
     'A small gear turns a big one more slowly but with more force. In first gear the engine makes 12 turns while the wheels make one, so there is enough force to get moving. In fifth a little over three will do, and the car goes fast.',
   'перемкни передачу й порівняй, як крутяться двигун і колеса.': 'shift gears and compare how the engine and the wheels turn.',
   'На повороті зовнішнє колесо їде довшим шляхом: за повне коло різниця майже 9 метрів. Диференціал крутить обидва колеса й водночас дозволяє одному обганяти друге.':
