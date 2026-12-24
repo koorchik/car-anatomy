@@ -142,7 +142,7 @@
  },
  "code": {
   "src/designer/anchor.ts": 6,
-  "src/designer/burn.ts": 16,
+  "src/designer/burn.ts": 13,
   "src/designer/catalogue.ts": 1,
   "src/designer/codec.ts": 1,
   "src/designer/constraints.ts": 16,

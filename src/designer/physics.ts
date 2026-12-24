@@ -60,6 +60,11 @@ const warmed = (from: number, heat: number): number => {
 };
 /** Share of the heat left in the gas that is still there in the manifold: the port and dissociation keep the rest. */
 const EXHAUST_KEPT = 0.95;
+/** Temperature at the exhaust valve of the gas RpmPoint.egtC tells in the manifold, K: the cylinder model's place to look. @source engines/exhaust-at-valve */
+export const valveExhaustK = (egtC: number, intakeK: number): number => {
+  const t = egtC + 273;
+  return warmed(intakeK, ((CP_BASE + CP_SLOPE * t) * (t - intakeK)) / EXHAUST_KEPT);
+};
 /** Hotter gas earlier in the stroke gives the walls more heat, later ignition less, per degree [fitted to the exhaust of the cylinder model: 130 to 190 K hotter at 20° late]. */
 const SPARK_WALL = 0.012;
 /**
@@ -672,6 +677,11 @@ export class Model {
     return (isRotary(d) ? d.rotorR * 0.5 : d.bore) * 0.7 / (1.6 * sp + 5);
   }
 
+  /** Crank degrees the flame takes at this speed: what the peak and the cost of a late spark go by. */
+  burnDegrees(rpm: number): number {
+    return 0.006 * rpm * this.burnMs((2 * this.strokeM() * rpm) / 60);
+  }
+
   /**
    * Degrees the ignition computer retards until the end gas outlasts the flame. from is where the search starts: the answer
    * of the pass before, which the boost loop hardly moves.
@@ -761,7 +771,7 @@ export class Model {
       const ec = this.endOfCompression(rho, tIm, cam, ve, residual, Math.max(calmT3 * 0.75, 400), lambda);
       // Heat of one chamber's burn over p·V at the end of compression, Q/(p·V). The work factor of a mixture is that of its peak as well.
       const clearanceM3 = perCylinder / Math.max(d.compression - 1, 0.5);
-      const burn: Burn = { diesel: fuel.diesel, rotary: isRotary(d), compression: d.compression, degrees: 0.006 * rpm * burnMs, heat: (((rho * ve * perCylinder) / stoich) * fuel.lhv * 1e6 * workFactor) / (ec.p * 101325 * clearanceM3) };
+      const burn: Burn = { diesel: fuel.diesel, rotary: isRotary(d), compression: d.compression, degrees: this.burnDegrees(rpm), heat: (((rho * ve * perCylinder) / stoich) * fuel.lhv * 1e6 * workFactor) / (ec.p * 101325 * clearanceM3) };
       const { retard, severity } = this.knock(ec.p, ec.t, burn, burnMs, state.retard ?? 0);
       const late = retard - d.ignitionOffset;
       const peakBar = ec.p * 1.01325 * peakRatio(burn, late);
@@ -769,7 +779,7 @@ export class Model {
       const heatW = (burntAir / stoich) * fuel.lhv * 1e6 * workFactor;
       const dilution = fuel.diesel ? 1 : 1 + DILUTION_GAIN * Math.max(0, residual - 0.06) - DILUTION_LIMIT_K * Math.max(0, residual - DILUTION_LIMIT) ** 2;
       const bestEfficiency = this.cycleEfficiency(sp, lambda) * Math.max(0.3, dilution) * lateBurn(dieselHaste(d, rpm)) * this.blowdown(sp, cam);
-      const efficiency = bestEfficiency * timingKept(late);
+      const efficiency = bestEfficiency * timingKept(late, burn.degrees);
       const indicated = heatW * efficiency;
       const swept = this.vdM3 * cycles;
       const imepBar = indicated / Math.max(swept, 1e-9) / 1e5;
@@ -782,7 +792,7 @@ export class Model {
       const releasedW = (burntAir / stoich) * fuel.lhv * 1e6 * releasedHeatFactor(lambda, fuel.diesel, smoke);
       const wallUnits = WALL_UNITS[isRotary(d) ? 'rotary' : fuel.diesel ? 'diesel' : 'petrol'] * this.wallLaw(sp);
       const exhaustAt = (late: number): { heatW: number; kelvin: number } => {
-        const spark = timingKept(Math.max(late, 0));
+        const spark = timingKept(Math.max(late, 0), burn.degrees);
         const units = wallUnits * Math.max(0.5, 1 - SPARK_WALL * late);
         const left = EXHAUST_KEPT * Math.max(0, releasedW * Math.exp(-units) - heatW * bestEfficiency * spark);
         return { heatW: left, kelvin: clamp(warmed(tIm, left / Math.max(exhaustKgs, 1e-9)), 400, 1500) };

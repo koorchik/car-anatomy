@@ -24,7 +24,7 @@
   "src/lubrication/setup.ts": 1,
   "src/lubrication/supply.ts": 3,
   "src/systems/air.ts": 6,
-  "src/systems/fuel.ts": 14,
+  "src/systems/fuel.ts": 13,
   "src/systems/oil-capacity.ts": 2,
   "src/systems/oil.ts": 14,
   "src/systems/sim.ts": 1,

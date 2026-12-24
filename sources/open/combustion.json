@@ -20,7 +20,7 @@
   "src/designer/valvetrain.ts": 9,
   "src/engine/cycle-torque.ts": 7,
   "src/engine/cylinder-of.ts": 6,
-  "src/engine/torque-ripple.ts": 10,
+  "src/engine/torque-ripple.ts": 4,
   "src/engine/valve-control.ts": 11
  }
 }

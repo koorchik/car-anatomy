@@ -44,26 +44,29 @@ export interface PressureTable {
   unfired: number[][];
 }
 
+/** @source combustion/pressure-conditions */
 const ATM_BAR = 1.013;
 const STEP = 1 as CrankDegrees;
 /**
  * What an engine is given that nobody described: petrol of 95 octane, or 98 where a charger squeezes it first, a little rich
- * as at full load, and for a diesel air enough to stay clear of smoke [estimates].
+ * as at full load, and for a diesel air enough to stay clear of smoke [estimates]. @source combustion/pressure-conditions
  */
 const RON = { na: 95, charged: 98 };
+/** @source combustion/pressure-conditions */
 const PETROL_LAMBDA = 0.92;
+/** @source combustion/pressure-conditions */
 const DIESEL_LAMBDA = 1.4;
-/** In front of the valves: under a bonnet, or behind the charger's cooler [estimate]. */
+/** In front of the valves: under a bonnet, or behind the charger's cooler [estimate]. @source combustion/pressure-conditions */
 const INTAKE_K = 315 as KelvinAbsolute;
-/** How much petrol sprayed into the cylinder cools the charge there, which the core counts as cooler air [estimate, as the designer's]. */
+/** How much petrol sprayed into the cylinder cools the charge there, which the core counts as cooler air [estimate, as the designer's]. @source combustion/pressure-conditions */
 const SPRAY_COOLS = 20;
-/** The lowest charge of the grid, about a warm engine's idle: with less a petrol flame dies, and a diesel's fuel is a drop. */
+/** The lowest charge of the grid, about a warm engine's idle: with less a petrol flame dies, and a diesel's fuel is a drop. @source combustion/pressure-grid */
 const LOW = 0.3;
-/** Where the search for the best spark starts, at idle; each point goes on from the last one's. */
+/** Where the search for the best spark starts, at idle; each point goes on from the last one's. @source combustion/pressure-grid */
 const FIRST_SPARK = -16 as CrankDegrees;
 /** The injection systems whose injectors open twice, as the fuel layer has them. */
 const WITH_PILOT = ['common-rail', 'unit-injector'];
-/** Slower than this a diesel's delay was never measured (LEAST_RPM of the core), and neither engine idles there. */
+/** Slower than this a diesel's delay was never measured (LEAST_RPM of the core), and neither engine idles there. @source combustion/pressure-grid */
 const SLOWEST = 500;
 
 /** One engine's cylinder, run at one speed and charge after another. */
@@ -134,7 +137,7 @@ class Bench {
   }
 }
 
-/** The cylinder's pressures at these speeds and charges; null for a rotary, which has no such cylinder. */
+/** The cylinder's pressures at these speeds and charges; null for a rotary, which has no such cylinder. @source combustion/pressure-grid */
 export function pressuresAt(engine: Engine, rpm: readonly number[], charge: readonly number[], o: PressureConditions = {}): PressureTable | null {
   if (engine.isRotary || engine.cycle !== 720) return null;
   const diesel = engine.spec.fuel === 'diesel';
@@ -153,7 +156,7 @@ export function pressuresAt(engine: Engine, rpm: readonly number[], charge: read
   };
 }
 
-/** Four speeds from idle to the red line, evenly by their ratio, and three charges from idle's to the highest. */
+/** Four speeds from idle to the red line, evenly by their ratio, and three charges from idle's to the highest. @source combustion/pressure-grid */
 export function pressureTable(engine: Engine, o: PressureConditions = {}): PressureTable | null {
   const { idleRpm, redlineRpm } = engine.spec;
   const first = Math.max(SLOWEST, idleRpm);

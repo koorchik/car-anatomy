@@ -59,7 +59,9 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   ],
   "i2/honda-n360": [],
   "i2/tata-nano": [],
-  "i3": [],
+  "i3": [
+    "warning:knock-limited",
+  ],
   "i3/bmw-i8-15": [],
   "i3/daewoo-matiz-08": [],
   "i3/fiesta-10-ecoboost": [],
@@ -193,7 +195,6 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "v8-flat/ferrari-488-gtb-f154": [],
   "v8-flat/mclaren-720s-m840t": [
     "warning:knock-limited",
-    "warning:egt",
   ],
   "v8-flat/mustang-gt350-voodoo-52": [],
   "vr6": [],
