@@ -38,6 +38,12 @@ const linesOf = (system: BrakeSystem): StopSetup['hydraulics'] => ({
   },
 });
 
+/** One stop on brakes that start cold and warm while it lasts, as those of the first stop of the row do. */
+export const warmingStop = (car: HeatCar, spec: BrakeSpec, setup: HotStopSetup): StopRun => {
+  const { system } = new HeatRun(car, spec, {}, function* () {});
+  return new StopRun({ ...setup, hydraulics: linesOf(system), brakes: system });
+};
+
 export class HotStopRun {
   private readonly heating: HeatRun;
   private readonly setup: HotStopSetup;

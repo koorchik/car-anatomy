@@ -45,6 +45,7 @@ import { changesOf } from './figure-text.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
 import { oneChange } from '../tyres/chain-strip.ts';
 import { tyreChain } from './tyre-chain.ts';
+import { movedBrakesText } from './moved-brakes.ts';
 import { putCard, type PutIn } from './put-note.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
 import { carDesignerTitle } from './title.ts';
@@ -328,7 +329,8 @@ export class CarDesignerPage {
   /** One change from the panel (the control's set, through editBuild), and what it moved once the figures are in. */
   private edit(controlId: string, next: CarBuild): void {
     if (this.perf && this.before?.id !== controlId) this.before = { id: controlId, metrics: carMetrics(this.perf), build: this.perf.build };
-    this.panel.setNote('');
+    const was = this.asked ?? this.build;
+    this.panel.setNote(was ? movedBrakesText(was, next) : '');
     this.dropPut();
     this.evaluate(next, controlId);
     // The models may take a while: the change is in the address and the store before their figures are in.

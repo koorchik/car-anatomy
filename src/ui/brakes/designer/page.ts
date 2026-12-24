@@ -197,7 +197,7 @@ export class BrakeDesignerPage {
   private shownDesign(): Shown {
     const { design, state } = this;
     const compared = this.comparedDesign();
-    return { design, donor: this.donor, tyre: state.tyre, surface: state.surface, compared: compared && { design: compared, name: this.pinned ? t('зафіксовані') : t('заводські') } };
+    return { design, donor: this.donor, tableM: this.perf.first.metres, tyre: state.tyre, surface: state.surface, compared: compared && { design: compared, name: this.pinned ? t('зафіксовані') : t('заводські') } };
   }
 
   private request<K extends DesignRunKind>(d: BrakeDesign, run: K): DesignRunRequest & { run: K } {
