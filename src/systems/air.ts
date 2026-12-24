@@ -1,7 +1,7 @@
 // Air through the engine and the fuel it carries. The supercharger law and the compressor temperature come from the
 // designer's model (physics.ts), so the layer and the results panel show the same boost and the same heat.
 
-import { T_ATM, chargerEfficiency, compressorOutletK, superchargerRatio } from '../designer/physics.ts';
+import { T_ATM, chargerEfficiency, compressorOutletK, coolerEffectiveness, superchargerRatio } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { BreathingCurve, SuperchargerKind, SystemsSpec } from '../engine/systems-spec.ts';
 import { interpolate } from '../engine/valve-control.ts';
@@ -24,7 +24,9 @@ export interface AirParams {
   turbo: boolean;
   supercharger: SuperchargerKind | null;
   boostBar: number;
+  /** Share of the compressor's heat the intercooler takes off at full boost and the rev limit. */
   intercooler: number;
+  limitRpm: number;
   strokeM: number;
   afr: number;
   lhvMJ: number;
@@ -43,6 +45,7 @@ export function airParams(engine: Engine, s: SystemsSpec): AirParams {
     supercharger: s.supercharger,
     boostBar: s.boostBar,
     intercooler: s.intercooler,
+    limitRpm: spec.redlineRpm,
     strokeM: strokeM(spec),
     afr: s.afr,
     lhvMJ: s.lhvMJ,
@@ -95,7 +98,7 @@ export function airStep(p: AirParams, input: AirInput, out: AirState): void {
     pr = 1 + (wot - 1) * clamp((load - 0.3) / 0.55, 0, 1);
   }
   const t2 = pr > 1 ? compressorOutletK(pr, chargerEfficiency(p.supercharger ?? 'turbo', pr)) : T_ATM;
-  const t3 = pr > 1 ? t2 - p.intercooler * (t2 - T_ATM) : T_ATM;
+  const t3 = pr > 1 ? t2 - coolerEffectiveness(p.intercooler, (pr * fill * input.rpm) / ((1 + p.boostBar) * p.limitRpm)) * (t2 - T_ATM) : T_ATM;
   const density = (fill * pr * P_ATM) / (R_AIR * t3);
   const ve = p.breathing ? interpolate(p.breathing.rpm, p.breathing.ve, input.rpm) : VE;
   const airGs = density * ve * (p.litresPerRev / 1000) * (Math.max(0, input.rpm) / 60) * 1000;
