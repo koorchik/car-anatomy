@@ -282,11 +282,11 @@ export function refusedDrivetrain(
   stallTorque(crank, 200);
   roadSpeedKmh(crank, 1.2, 3.2, m);
   sampleK2(run, dt, moment);
-  car = defineDriveCar(car as Plain<DriveCar>);
+  car = defineDriveCar({} as Plain<DriveCar>);
   // @ts-expect-error a car's file gives its record only through defineDriveCar, which checks it
-  car = car as Plain<DriveCar>;
+  car = {} as Plain<DriveCar>;
   // @ts-expect-error nor does a gearbox's past defineGearbox
-  box = box as Plain<GearboxRecord>;
+  box = {} as Plain<GearboxRecord>;
   // @ts-expect-error an angle in radians for the helix
   transverse(module, alphaT, helix);
   // @ts-expect-error a module in metres
@@ -306,7 +306,7 @@ export function refusedDrivetrain(
   moment.crankNm = moment.shaftRearNm;
   // @ts-expect-error a row of the record is plain: whoever reads it names the unit
   held = run.data[0]!;
-  void [box, wheelNm, held];
+  void [car, box, wheelNm, held];
 }
 
 /** What a suspension takes, refused as above. Never called. */
