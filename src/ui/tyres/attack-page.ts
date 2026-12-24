@@ -74,8 +74,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   /** The run the scene plays, and the one before the control was touched. */
   private shown: SetRun | null = null;
   private base: SetRun | null = null;
-  /** A hand is on a slider: the changes until it lets go count as one. */
-  private dragging = false;
+  /** The slider a hand is on: its changes until it lets go count as one. */
+  private dragged: SliderKey | null = null;
   /** Into the lap shown. */
   private clock = Seconds(0);
   /** A place an address asked for, until the lap it is on is here. */
@@ -124,10 +124,9 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     for (const key of SLIDERS) {
       const input = this.el<HTMLInputElement>(`tya-${key}`);
       input.addEventListener('input', () => {
-        this.edit({ [key]: Number(input.value) } as Partial<AttackState>);
-        this.dragging = true;
+        this.edit({ [key]: Number(input.value) } as Partial<AttackState>, key);
       });
-      input.addEventListener('change', () => (this.dragging = false));
+      input.addEventListener('change', () => (this.dragged = null));
     }
     onSegment(this.el('tya-pace'), (pace) => this.edit({ pace: pace as AttackPace }));
     this.el('tya-reset').addEventListener('click', () => this.edit(DEFAULT_ATTACK));
@@ -247,18 +246,27 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   private heard(run: SetRun): void {
     const { result } = run;
     if (result.failed) {
-      this.action.setStatus(t('Кола не вдалося порахувати. Відкрий сторінку ще раз.'));
+      // Beside the button the lap's clock would write over it.
+      this.put('tya-says', t('Кола не вдалося порахувати. Відкрий сторінку ще раз.'));
+      this.put('tya-wear', '');
+      if (!this.lapShown) this.action.setStatus('');
       return;
     }
     if (this.shown?.result.done && this.shown.result !== result && !result.done) return;
-    const before = this.lapShown;
-    const s = this.moment.car.s;
-    this.shown = run;
-    const now = this.lapShown;
-    // The new laps are of another length in time: the car stays at its metre.
-    if (now && before && now !== before && this.landing === null) this.clock = timeAtDistance(now.trace, s);
+    this.keepPlace(() => (this.shown = run));
     this.land();
     this.writeRun();
+  }
+
+  /** Another lap or another run under the car: its laps are of another length in time, so the car stays at its metre. */
+  private keepPlace(change: () => void): void {
+    const before = this.lapShown;
+    // A lap that is not there yet leaves the car where it was last seen.
+    if (before) momentAt(before, this.clock, this.moment);
+    const { s } = this.moment.car;
+    change();
+    const now = this.lapShown;
+    if (now && now !== before && this.landing === null) this.clock = timeAtDistance(now.trace, s);
   }
 
   /** Puts the car at the place an address asked for, once its lap is here. */
@@ -272,10 +280,14 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
 
   // ---- The drive
 
-  private play(on: boolean): void {
+  /** At the very end of the last lap: the button starts the run again. */
+  private get finished(): boolean {
     const { shown } = this;
-    // At the very end the button starts the run again.
-    if (on && shown?.result.done && this.state.lap === shown.result.laps.length - 1 && this.clock >= this.lapShown!.trace.lapTime) this.toLap(0, Metres(0));
+    return !!shown?.result.done && this.state.lap === shown.result.laps.length - 1 && this.clock >= this.lapShown!.trace.lapTime;
+  }
+
+  private play(on: boolean): void {
+    if (on && this.finished) this.toLap(0, Metres(0));
     this.playing = on;
     this.sync();
     if (!on) this.recordLater();
@@ -291,9 +303,9 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
       const { laps, done } = this.shown!.result;
       if (this.state.lap + 1 >= laps.length) {
         // The last lap ends the drive; a lap still being worked out is waited for on the line.
-        clock = lapTime;
+        this.clock = Seconds(lapTime);
         if (done) this.play(false);
-        break;
+        return;
       }
       clock -= lapTime;
       this.state = { ...this.state, lap: this.state.lap + 1 };
@@ -352,6 +364,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     if (on) {
       this.ctx.audio.resume();
       this.ctx.audio.level.setMuted(false);
+      // Under the press itself where the engine is already here: a browser may let no sound start later.
+      this.sound?.wake();
       void this.fetchSound();
     } else this.sound?.stop();
     if (this.action.muted === on) this.action.setMuted(!on);
@@ -372,13 +386,17 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
 
   private hear(): void {
     if (!this.soundOn || this.speed !== 1 || !this.sound) return;
-    this.sound.play(this.lapShown!.trace, this.clock, this.playing, performance.now(), () => this.present && this.soundOn && this.speed === 1);
+    this.sound.play(this.lapShown!.trace, this.clock, this.playing, performance.now(), this.soundWanted);
   }
+
+  private readonly soundWanted = (): boolean => this.present && this.soundOn && this.speed === 1;
 
   // ---- The state
 
-  private edit(change: Partial<AttackState>): void {
-    if (!this.dragging) this.grasp();
+  /** `slider`: the one it comes from. One put back where it stood never says that it was let go, so any other control ends its turn. */
+  private edit(change: Partial<AttackState>, slider: SliderKey | null = null): void {
+    if (slider === null || slider !== this.dragged) this.grasp();
+    this.dragged = slider;
     this.set(allowed({ ...this.state, ...change }));
     clearTimeout(this.askTimer);
     this.askTimer = setTimeout(() => this.ask(), ASK_MS);
@@ -388,7 +406,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   private set(state: AttackState): void {
-    this.state = state;
+    this.keepPlace(() => (this.state = state));
     this.model?.setTyre(state.tyre);
     for (const gauges of this.gauges) gauges.scale(state.tyre);
     this.writePanel();
@@ -405,9 +423,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     clearTimeout(this.addressTimer);
     if (!this.present) return;
     const { s } = this.moment.car;
-    // While the car drives, the address keeps the last place it stood at.
-    const place = this.playing ? {} : { ls: s >= 0.5 ? lapDistanceParam(s) : undefined };
-    const query = { ...this.ctx.router.current.query, ...queryOf(this.state), ...place };
+    // The lap and the metre of one moment, driving or not: an old metre on a later lap would be a place the car never was.
+    const query = { ...this.ctx.router.current.query, ...queryOf(this.state), ls: s >= 0.5 ? lapDistanceParam(s) : undefined };
     this.ctx.router.replace({ query: Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
     this.showTitle();
   }
@@ -477,9 +494,11 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     const lap = this.lapShown;
     if (!lap) return;
     const { state, moment } = this;
-    const cold: readonly [BarGauge, BarGauge] = [coldBar(state.tyre, state.front), coldBar(state.tyre, state.rear)];
+    // Of the run that plays: the panel may already stand on the next one.
+    const { settings } = this.shown!;
+    const cold: readonly [BarGauge, BarGauge] = [coldBar(settings.tyre, settings.front), coldBar(settings.tyre, settings.rear)];
     for (const gauges of this.gauges) gauges.draw(moment, cold);
-    const name = lap.warming ? t('Прогрів {n} з {of}', { n: lap.number, of: lapsDriven(state) - state.laps }) : t('Коло {n} з {of}', { n: lap.number, of: this.shown!.settings.laps });
+    const name = lap.warming ? t('Прогрів {n} з {of}', { n: lap.number, of: lapsDriven(settings) - settings.laps }) : t('Коло {n} з {of}', { n: lap.number, of: settings.laps });
     this.action.setStatus(`${name} · ${clockText(this.clock, 1)}`);
     this.put('tya-pace-now', speedText(moment.car.v));
     const { s } = moment.car;
@@ -491,9 +510,9 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
 
   /** The button, the speeds and the state of the work. */
   private sync(): void {
-    const moved = this.state.lap > 0 || this.clock > 0;
+    const moved = (this.state.lap > 0 || this.clock > 0) && !this.finished;
     this.action.setLabel(this.playing ? t('Пауза') : moved ? t('Продовжити') : t('Поїхали'), this.playing);
-    if (!this.lapShown) this.action.setStatus(t('Рахую перше коло…'));
+    if (!this.lapShown) this.action.setStatus(t('Рахую кола…'));
     this.el('tya-strip').setAttribute('aria-busy', String(!this.shown?.result.done || !sameSettings(this.shown.settings, this.state)));
     const mute = this.el('tya-action').querySelector<HTMLElement>('.action-mute');
     const why = this.speed === 1 ? '' : t('На ×4 звук вимкнено');

@@ -73,7 +73,7 @@ export const TYRES_ATTACK_EN: Dictionary = {
   'Там кола їдуть без тепла й на інших шинах: цього типу вони не мають.': 'The laps there run without heat and on other tires: they do not have this type.',
   'Пауза': 'Pause',
   'Продовжити': 'Resume',
-  'Рахую перше коло…': 'Working out the first lap…',
+  'Рахую кола…': 'Working out the laps…',
   'На ×4 звук вимкнено': 'The sound is off at ×4',
   'дорога {at}': 'road {at}',
   'гріє': 'warming',

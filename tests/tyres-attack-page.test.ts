@@ -15,6 +15,7 @@ import { AttackRunner, attackTrack, type AttackResult } from '../src/ui/tyres/at
 import { chainStrip, clockText, runText } from '../src/ui/tyres/attack-says.ts';
 import { ATTACK_CAR, allowed, coldBar, DEFAULT_ATTACK, lapsDriven, queryOf, settingsOf, stateOf, type AttackSettings, type AttackState } from '../src/ui/tyres/attack-state.ts';
 import { NEAR_S, stripOf } from '../src/ui/tyres/attack-strip.ts';
+import { timeAtDistance } from '../src/vehicle/lap.ts';
 import { TRACK_TYRE_IDS } from '../src/vehicle/vehicle.ts';
 
 const requestOf = ({ tyre, front, rear, ...rest }: AttackSettings): AttackRequest => ({ ...rest, car: ATTACK_CAR.id, tyre, front: coldBar(tyre, front), rear: coldBar(tyre, rear) });
@@ -239,10 +240,11 @@ vi.mock('../src/ui/tyres/attack-sound.ts', () => ({
     stop(): void {
       audio.stopped++;
     }
+    wake(): void {}
   },
 }));
 
-const press: Record<string, () => void> = {};
+const press: { go?(): void; sound?(): void; label?: string } = {};
 vi.mock('../src/ui/widgets/action-column.ts', () => ({
   actionColumnHtml: () => '',
   ActionColumn: class {
@@ -254,7 +256,9 @@ vi.mock('../src/ui/widgets/action-column.ts', () => ({
     setMuted(): void {}
     setVolume(): void {}
     setStatus(): void {}
-    setLabel(): void {}
+    setLabel(label: string): void {
+      press.label = label;
+    }
     toggleMute(): void {}
   },
 }));
@@ -309,6 +313,14 @@ describe('coming to the laps and leaving them', () => {
     page.frame(0);
     // At the metre of the link.
     expect(page.debug.clock).toBeGreaterThan(5);
+    // Another lap is of another length in time, and the car stays at its metre.
+    await vi.waitFor(() => expect(page.debug.shown?.done).toBe(true), 20_000);
+    const [cold, , warm] = page.debug.shown!.laps;
+    page.enter(parseRoute(formatRoute({ section: 'tyres', page: 'attack', path: [], query: { y: queryOf({ ...DEFAULT_ATTACK, lap: 2 }).y! } })), null);
+    expect(page.debug.lap).toBe(2);
+    expect(page.debug.clock).toBeCloseTo(timeAtDistance(warm!.trace, Metres(600)), 2);
+    expect(Math.abs(page.debug.clock - timeAtDistance(cold!.trace, Metres(600)))).toBeGreaterThan(0.1);
+    page.frame(0);
     const from = page.debug.clock;
     press.go!();
     page.frame(0.1);
@@ -323,6 +335,11 @@ describe('coming to the laps and leaving them', () => {
     });
     const [worker] = LocalWorker.all;
     expect(worker!.ended).toBe(false);
+    // The last lap ends the drive, and the button offers a fresh one.
+    page.frame(1000);
+    page.frame(0);
+    expect(page.debug).toMatchObject({ playing: false, lap: DEFAULT_ATTACK.laps - 1 });
+    expect(press.label).toBe('Поїхали');
     page.leave();
     expect(worker!.ended).toBe(true);
     expect(audio).toMatchObject({ suspended: true });

@@ -2,7 +2,7 @@
 // pressure are there. Read from the laps of the core sample by sample; nothing is worked out in a frame. Pure, and
 // momentAt allocates nothing.
 
-import { Metres, PerMetre, type BarGauge, type Celsius, type Millimetres, type Seconds } from '../../shared/units.ts';
+import { Metres, PerMetre, type BarGauge, type Celsius, type Seconds } from '../../shared/units.ts';
 import type { AttackLap } from '../../tyres/attack.ts';
 import { newLapSample, sampleLap, type LapSample } from '../../vehicle/lap.ts';
 import type { Track } from '../../vehicle/track.ts';
@@ -18,12 +18,11 @@ export interface AttackMoment {
   /** Each wheel's: FL, FR, RL, RR. */
   readonly tread: Celsius[];
   readonly pressure: BarGauge[];
-  readonly left: Millimetres[];
   readonly slide: number[];
 }
 
 const four = <T extends number>(): T[] => [0, 0, 0, 0] as T[];
-export const newAttackMoment = (): AttackMoment => ({ car: newLapSample(), curvature: PerMetre(0), tread: four(), pressure: four(), left: four(), slide: four() });
+export const newAttackMoment = (): AttackMoment => ({ car: newLapSample(), curvature: PerMetre(0), tread: four(), pressure: four(), slide: four() });
 
 /** The temperature a tread's grip goes by on a dry road, midway between its skin and the rubber under it (thermal.ts). */
 const treadOf = ({ surface, bulk }: AttackLap, at: number): Celsius => ((surface[at]! + bulk[at]!) / 2) as Celsius;
@@ -53,7 +52,6 @@ export function momentAt(lap: AttackLap, time: Seconds, out: AttackMoment): Atta
     const at = WHEELS * index + w;
     out.tread[w] = treadOf(lap, at);
     out.pressure[w] = lap.pressure[at]! as BarGauge;
-    out.left[w] = lap.tread[at]! as Millimetres;
     out.slide[w] = lap.slide[at]!;
   }
   return out;
