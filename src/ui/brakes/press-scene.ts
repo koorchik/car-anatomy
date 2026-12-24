@@ -6,7 +6,8 @@
 import type { AxleEnd } from '../../brakes/balance.ts';
 import { tyreGrip } from '../../brakes/grip.ts';
 import { noFaults } from '../../brakes/hydraulics.ts';
-import { FMVSS_135, newPedalState, PedalChain, TEST_PEDAL, type PedalCar } from '../../brakes/press.ts';
+import { FMVSS_135, newPedalState, PedalChain, TEST_PEDAL, type HardestStop, type PedalCar } from '../../brakes/press.ts';
+import { isUnverified, type BrakeRecord } from '../../brakes/record.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
 import { M, N, S } from '../../brakes/units.ts';
 import { brakeCarOf } from '../../data/brake-cars.ts';
@@ -23,6 +24,7 @@ import { brief, chainLabels, circuitWheels, force, wheelName, type ChainInput } 
 import { PressLabels } from './press-labels.ts';
 import { pressLegendHtml } from './press-legend.ts';
 import { BREAKS, choosesPedal, CIRCUITS, factoryPress, PEDALS, pistonOf, pressFromQuery, pressQuery, pressRanges, pressSpec, writeFaults, type CircuitBreak, type PedalKind, type PressNumber, type PressRanges, type PressSetup } from './press-setup.ts';
+import { pressEstimates } from './record-facts.ts';
 import type { SceneBody } from './lazy-scene.ts';
 import { cardReachPx, SCENE_ATTR, type SceneHost } from './scene.ts';
 import { factorySetup, setupFromQuery } from './setup.ts';
@@ -47,6 +49,8 @@ const LOW = { labelPx: 36, modelMinPx: 100 } as const;
 const FIT = { desktop: 0.66, phone: 1 } as const;
 
 const HOMES: Readonly<Record<'desktop' | 'phone', readonly [number, number, number]>> = { desktop: [-1, 0.32, 0.12], phone: [-1, 0.32, 0.3] };
+/** Shares of the front axle further apart than this are two answers to one question, not rounding. */
+const SHARE_DIFFERS = 0.02;
 const NUMBERS: readonly PressNumber[] = ['airCm3', 'pistonFrontMm', 'pistonRearMm'];
 const PLACES = ['all', 'pedal', 'brake'] as const;
 type Place = (typeof PLACES)[number];
@@ -83,6 +87,7 @@ export class PressScene implements SceneBody {
   private card!: StatusCard;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  private record!: BrakeRecord;
   private own!: BrakeSpec;
   private car!: PedalCar;
   private factory!: PressSetup;
@@ -136,7 +141,9 @@ export class PressScene implements SceneBody {
     ${figure('test', t('Чи досить 500 Н'))}
     ${figure('need', t('Нога, щоб просити 1 g'))}
     ${figure('travel', t('Хід педалі'))}
-    ${pressLegendHtml()}`;
+    ${pressLegendHtml()}
+    <h3>${t('Що тут оцінка')}</h3>
+    <p class="brk-note" id="brk-p-estimates"></p>`;
   }
 
   dash(): string {
@@ -205,7 +212,8 @@ export class PressScene implements SceneBody {
 
   enter(query: Readonly<Record<string, string>>): void {
     const { host } = this;
-    this.own = brakesOf(host.car.id)!.spec;
+    this.record = brakesOf(host.car.id)!;
+    this.own = this.record.spec;
     const radii = tyreRadiiM(host.car);
     this.factory = factoryPress(this.own);
     this.ranges = pressRanges(this.own);
@@ -241,6 +249,7 @@ export class PressScene implements SceneBody {
     }
     this.setup = pressFromQuery(query, this.factory, this.own);
     this.apply(true);
+    this.writeEstimates();
   }
 
   leave(): void {
@@ -429,7 +438,7 @@ export class PressScene implements SceneBody {
         : t('Рідина витікає, і без тиску лишаються обидва колеса контуру.'),
     );
     setSegment(host.el('brk-p-circuits'), setup.circuits);
-    put('brk-p-circuits-note', setup.circuits === own.circuits ? t('як у цього авто') : t('у цього авто інакше, це для порівняння'));
+    put('brk-p-circuits-note', isUnverified(this.record, 'circuits') ? t('як поділено контури в самого авто, ми не звірили') : setup.circuits === own.circuits ? t('як у цього авто') : t('у цього авто інакше, це для порівняння'));
 
     put('brk-p-airCm3-name', diagonal ? t('Повітря в першому контурі') : t('Повітря в передньому контурі'));
     put('brk-p-airCm3-value', t('{n} см³', { n: brief(setup.airCm3) }));
@@ -438,7 +447,7 @@ export class PressScene implements SceneBody {
       const key = end === 'front' ? ('pistonFrontMm' as const) : ('pistonRearMm' as const);
       const value = brief(pistonOf(spec[end]));
       put(`brk-p-${key}-value`, t('{n} мм', { n: value }));
-      put(`brk-p-${key}-note`, setup[key] === factory[key] ? this.pistonNote(end) : t('у цього авто {n} мм', { n: brief(factory[key]) }));
+      put(`brk-p-${key}-note`, this.pistonNote(end, setup[key] === factory[key], brief(factory[key])));
     }
     const same = (Object.keys(factory) as Array<keyof PressSetup>).every((key) => setup[key] === factory[key]);
     host.el<HTMLButtonElement>('brk-p-factory').disabled = same;
@@ -467,7 +476,15 @@ export class PressScene implements SceneBody {
     return t('Газ стискається: педаль іде далі, а поршень може дійти до упору. Так само діє пара від перегрітої рідини.');
   }
 
-  private pistonNote(end: AxleEnd): string {
+  /** Of the pistons at the end of the slider: how they press, or, once they are moved, what the car has. */
+  private pistonNote(end: AxleEnd, own: boolean, size: string): string {
+    const estimated = isUnverified(this.record, `${end}.${this.own[end].kind === 'drum' ? 'cylinderM' : 'calliper.pistonsM'}`);
+    if (!own) return estimated ? t('у моделі цього авто {n} мм (оцінка)', { n: size }) : t('у цього авто {n} мм', { n: size });
+    const words = this.pistonWords(end);
+    return estimated ? t('{value}; діаметр — оцінка', { value: words }) : words;
+  }
+
+  private pistonWords(end: AxleEnd): string {
     const brake = this.spec[end];
     if (brake.kind === 'drum') return t('циліндр штовхає обидві колодки');
     const { kind, pistonsM } = brake.calliper;
@@ -496,7 +513,9 @@ export class PressScene implements SceneBody {
         : t('Та сама нога {n}, що на справних заводських гальмах просить 1 g.', { n: force(fullStop) }),
     );
 
-    const slows = chain.solve(TEST_PEDAL, faults, judged).slowsG;
+    const best = chain.hardest(TEST_PEDAL, faults);
+    const slows = best.g;
+    chain.solve(TEST_PEDAL, faults, judged);
     const { required } = this;
     const enough = slows >= required;
     const lost = required === FMVSS_135.failedG;
@@ -507,7 +526,7 @@ export class PressScene implements SceneBody {
         lost
           ? t('Американський стандарт FMVSS 135 дає водієві 500 Н і після відмови вимагає зупинки зі 100 км/год за 168 м: це {g}.', { g: inG(required) })
           : t('Американський стандарт FMVSS 135 дає водієві 500 Н і вимагає зупинки зі 100 км/год за 70 м: це {g}.', { g: inG(required) })
-      } ${judged.askedG > slows + 0.005 ? t('Гальма просять {g}, та більше не тримають шини.', { g: inG(judged.askedG) }) : t('Стільки дають гальма, шини ще мають запас.')} ${this.onRoad}`,
+      } ${this.limitNote(best, judged.askedG)} ${this.onRoad}`,
     );
 
     const need = chain.footAsking(1, faults);
@@ -534,6 +553,24 @@ export class PressScene implements SceneBody {
     put('brk-p-line', `${same ? t('Нога {n} просить 1 g.', { n: force(fullStop) }) : t('Нога {n} просила 1 g, тепер {g}.', { n: force(fullStop), g: inG(left) })} ${enough ? t('500 Н досить: {a} за потрібних {b}.', { a: inG(slows), b: inG(required) }) : t('500 Н замало: {a} за потрібних {b}.', { a: inG(slows), b: inG(required) })}`);
     host.el('brk-p-line').classList.toggle('bad', !enough);
     host.el('brk-p-test').classList.toggle('bad', !enough);
+  }
+
+  /** What ends the hardest stop: the tyres under ABS, the first axle to lock without it, or the brakes. */
+  private limitNote({ g, footN, locks }: HardestStop, asked: number): string {
+    if (locks)
+      return t('ABS у цього авто немає, тож тиснути можна лише {n}: далі заблокуються {wheels}.', { n: force(footN), wheels: locks === 'front' ? t('передні колеса') : t('задні колеса') });
+    return asked > g + 0.005 ? t('Гальма просять {g}, та більше не тримають шини.', { g: inG(asked) }) : t('Стільки дають гальма, шини ще мають запас.');
+  }
+
+  /** What of the chain has no source, for a figure made of it is no better than it; and where the pistons split the force otherwise than the page's other scene. */
+  private writeEstimates(): void {
+    const { host, fullStop } = this;
+    const { roadN } = new PedalChain(pressSpec(this.own, { ...this.factory, pedal: this.setup.pedal }), this.car).solve(fullStop, noFaults(), this.judged);
+    const share = (roadN[0]! + roadN[1]!) / roadN.reduce((sum, f) => sum + f, 0);
+    const other = host.page.balance?.frontForceShare;
+    const words = [t('Без джерела, за оцінкою: {list}. Тому сила ноги, тиск, момент і хід педалі тут приблизні.', { list: pressEstimates(this.record).join(', ') })];
+    if (other !== undefined && Math.abs(share - other) > SHARE_DIFFERS) words.push(t('З поршнями моделі передня вісь отримує {a} % сили, а на сцені «Між осями» {b} %, бо там розподіл виведено інакше. Обидва числа — оцінки.', { a: num(100 * share), b: num(100 * other) }));
+    host.put('brk-p-estimates', words.join(' '));
   }
 
   /** The live figures of this foot. */

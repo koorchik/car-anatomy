@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { Chamber } from '../../combustion/chamber.ts';
 import { WALL_HEAT } from '../palette.ts';
+import type { Bowl } from './bowl.ts';
 import type { CylinderMoment } from './moment.ts';
 import { UNITS } from './scale.ts';
 
@@ -51,8 +52,8 @@ export class WallHeat {
   private readonly crownFaces: number;
   private readonly chamber: Chamber;
 
-  /** `wall` is how far into the liner the glow reaches; 0 where the liner is not cut. */
-  constructor(chamber: Chamber, wall: number) {
+  /** `wall` is how far into the liner the glow reaches; 0 where the liner is not cut. A crown with a bowl is cut in half. */
+  constructor(chamber: Chamber, wall: number, bowl: Bowl | null = null) {
     this.chamber = chamber;
     const R = chamber.radius * UNITS;
     const at: number[] = [];
@@ -65,9 +66,12 @@ export class WallHeat {
     };
     const quad = (a: number, b: number, c: number, d: number): void => void index.push(a, b, c, a, c, d);
     // The crown.
-    const middle = point(0, 0.002, 0, 0, 0.45);
-    const rim = Array.from({ length: 2 * AROUND }, (_, i) => point(R * 0.985 * Math.cos((Math.PI * i) / AROUND), 0.002, R * 0.985 * Math.sin((Math.PI * i) / AROUND), 0, 0.45));
-    rim.forEach((p, i) => index.push(middle, rim[(i + 1) % rim.length]!, p));
+    if (bowl) this.halfCrown(R, bowl, point, quad);
+    else {
+      const middle = point(0, 0.002, 0, 0, 0.45);
+      const rim = Array.from({ length: 2 * AROUND }, (_, i) => point(R * 0.985 * Math.cos((Math.PI * i) / AROUND), 0.002, R * 0.985 * Math.sin((Math.PI * i) / AROUND), 0, 0.45));
+      rim.forEach((p, i) => index.push(middle, rim[(i + 1) % rim.length]!, p));
+    }
     this.crownFaces = index.length;
     // The back half of the liner's bore.
     for (let i = 0; i < AROUND; i++) {
@@ -106,6 +110,20 @@ export class WallHeat {
     this.mesh.renderOrder = 2;
     this.mesh.frustumCulled = false;
     this.mesh.raycast = () => {};
+  }
+
+  /** Rings over the back half of the crown and down into its bowl. */
+  private halfCrown(R: number, bowl: Bowl, point: (x: number, y: number, z: number, up: number, into: number) => number, quad: (a: number, b: number, c: number, d: number) => void): void {
+    const radii = [...Array.from({ length: 17 }, (_, i) => (bowl.radius * i) / 16), bowl.radius * 1.001, R * 0.985];
+    let last: number[] = [];
+    radii.forEach((r, k) => {
+      const ring = Array.from({ length: AROUND + 1 }, (_, i) => {
+        const a = Math.PI + (Math.PI * i) / AROUND;
+        return point(r * Math.cos(a), 0.003 - bowl.depthAt(r), r * Math.sin(a), 0, 0.45);
+      });
+      if (k > 0) for (let i = 0; i < AROUND; i++) quad(last[i]!, last[i + 1]!, ring[i + 1]!, ring[i]!);
+      last = ring;
+    });
   }
 
   /** Where the model hides its liner only the crown glows, or the light would stand in the air. */

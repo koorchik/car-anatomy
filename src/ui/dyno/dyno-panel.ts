@@ -19,6 +19,7 @@ import { plural, t } from '../../i18n/t.ts';
 import type { RunStore } from '../../shell/section.ts';
 import { RpmChart, type ChartSeries } from '../designer/chart.ts';
 import { publishedText } from '../published.ts';
+import { dashHeight, PHONE_DASH_HEIGHT } from '../widgets/dash-size.ts';
 import { shortfalls } from '../../designer/anchor.ts';
 import { engineFacts } from '../../data/engines.ts';
 import { RunRecorder, StepTest, peaksOf, shownPoint, turboSag, type Run, type RunKind } from './runs.ts';
@@ -237,6 +238,11 @@ export class DynoPanel {
 
   get isActive(): boolean {
     return this.active;
+  }
+
+  /** The dash with the absorber's panel and its charts, px; a phone stacks them under the instruments. */
+  dashHeight(small: boolean): number {
+    return small ? PHONE_DASH_HEIGHT + 184 : dashHeight(300, small);
   }
 
   private wire(): void {

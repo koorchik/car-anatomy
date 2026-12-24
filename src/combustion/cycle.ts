@@ -14,13 +14,14 @@ import {
   RAD_PER_DEG,
   type CrankDegrees, type CrankRpm, type CubicMetres, type Joules, type KelvinAbsolute, type Kilograms, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type Pascals,
 } from '../shared/units.ts';
-import { burnOutTime, COMBUSTION_EFFICIENCY, feltTurbulence, KERNEL_M, laminarSpeed, releasedShare, turbulence } from './burn.ts';
+import { mixedShare, mixingHaste, smokeLimit } from '../shared/diesel-mixing.ts';
+import { burnOutTime, COMBUSTION_EFFICIENCY, feltTurbulence, FINISHED, KERNEL_M, laminarSpeed, refuseMixture, releasedShare, STEADY_START, turbulence } from './burn.ts';
 import { DIESEL_EFFICIENCY, FIRE_LAMBDA, isFed, newDieselRecord, refuseColdStart, Spray, type DieselRecord } from './diesel.ts';
 import { chamberOf, farthestWall, pistonTravel, RAY_COUNT, volumeAt, wallDistances, type Chamber } from './chamber.ts';
 import type { ChargeState, Cylinder, Operating } from './cylinder.ts';
 import { burntMakeup, newTiedHeat, tiedHeat, type BurntMakeup } from './dissociation.ts';
 import { flameHolding, newFlame, raySolidAngle } from './flame.ts';
-import { AIR, burntGas, enthalpy, freshMixture, gamma, heatCapacity, internalEnergy, type Gas } from './gas.ts';
+import { AIR, burntGas, enthalpy, freshMixture, gamma, heatCapacity, internalEnergy, PETROL_VAPOUR_R, type Gas } from './gas.ts';
 import { COMBUSTION_SPEED, MOTORED_EXPONENT, SWIRL_CLOSED, SWIRL_OPEN, WALL_K, woschni } from './heat-loss.ts';
 import { liftShare, openArea, orificeFlow } from './valve-flow.ts';
 
@@ -56,6 +57,8 @@ export interface CycleSums {
   residual: number;
   /** Share of the charge, a diesel's fuel, that burnt before the exhaust opened. */
   burnt: number;
+  /** false where a petrol flame starts too slowly or does not finish before the exhaust opens: a real engine misfires there, while this cycle is the mean one that burns. */
+  steady: boolean;
   /** The charge the cycle leaves at the next inlet closing: where another run may start (runCycle's from). */
   next: ChargeState;
   /** What the first law of the shut part misses, over the heat released: the step's own error. */
@@ -143,7 +146,7 @@ export function newRecord(cylinder: Cylinder, operating: Operating): CycleRecord
       grossPressure: 0 as Pascals, netPressure: 0 as Pascals, pumpingPressure: 0 as Pascals, netWork: 0 as Joules, efficiency: 0,
       peakPressure: 0 as Pascals, peakAngle: 0 as CrankDegrees, ca10: null, ca50: null, ca90: null, exhaustTemperature: 0 as KelvinAbsolute,
       heatReleased: 0 as Joules, wallLoss: 0 as Joules, wallShare: 0, charge: 0 as Kilograms, air: 0 as Kilograms, fuel: 0 as Kilograms,
-      residual: 0, burnt: 0, next: { pressure: 0 as Pascals, temperature: 0 as KelvinAbsolute, residual: 0 }, energyError: 0, cycles: 0,
+      residual: 0, burnt: 0, steady: true, next: { pressure: 0 as Pascals, temperature: 0 as KelvinAbsolute, residual: 0 }, energyError: 0, cycles: 0,
     },
   };
 }
@@ -674,12 +677,12 @@ function setUp(cylinder: Cylinder, operating: Operating, record: CycleRecord): S
     travel,
     speed: pistonSpeed,
     perDegree,
-    fresh: injection ? AIR : freshMixture(fuelPerAir),
+    fresh: injection ? AIR : freshMixture(fuelPerAir, fuel.vapourR ?? PETROL_VAPOUR_R),
     burnt,
     makeup: burntMakeup(lambda, fuelPerAir, burnt.r),
     fuelPerAir: injection ? 0 : fuelPerAir,
     mixtureHeat: injection
-      ? fuelPerAir * fuel.heat * releasedShare(lambda) * DIESEL_EFFICIENCY
+      ? fuelPerAir * fuel.heat * releasedShare(lambda) * DIESEL_EFFICIENCY * mixedShare(lambda, smokeLimit(mixingHaste(speed, cylinder.bore * 1000)))
       : (fuelPerAir / (1 + fuelPerAir)) * fuel.heat * releasedShare(lambda) * COMBUSTION_EFFICIENCY,
     spray,
     fed: spray ? fuelPerAir : 0,
@@ -715,6 +718,7 @@ export function runCycle(cylinder: Cylinder, operating: Operating, out?: CycleRe
 /** runCycle that stops after so many cycles, settled or not: for a search that compares cycles of one and the same charge. */
 export function simulate(cylinder: Cylinder, operating: Operating, out: CycleRecord | null | undefined, from: ChargeState | null | undefined, most: number): CycleRecord {
   refuseColdStart(operating);
+  refuseMixture(operating);
   const record = out && out.samples === samplesFor(operating.step ?? (0.5 as CrankDegrees)) ? out : newRecord(cylinder, operating);
   record.cylinder = cylinder;
   record.operating = operating;
@@ -758,6 +762,7 @@ export function simulate(cylinder: Cylinder, operating: Operating, out: CycleRec
   sums.netPressure = (sums.netWork / s.chamber.swept) as Pascals;
   sums.pumpingPressure = (sums.grossPressure - sums.netPressure) as Pascals;
   sums.efficiency = s.fire ? sums.netWork / (sums.fuel * operating.fuel.heat) : 0;
+  sums.steady = !s.fire || operating.injection !== undefined || (sums.ca10 !== null && sums.ca10 - s.spark <= STEADY_START && sums.burnt >= FINISHED);
   findPeak(record);
   return record;
 }

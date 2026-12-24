@@ -199,7 +199,7 @@ export class SystemsView {
         }
         const aside = tool.classList.contains('aside');
         root.style.setProperty('--systems-aside-h', `${aside ? tool.offsetHeight : 0}px`);
-        // The row's own --dash-h: the dyno sets a taller one on the body, which the root does not see.
+        // The row's own --dash-h: the shell writes it on the body, which the root does not see.
         const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
         root.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
       };

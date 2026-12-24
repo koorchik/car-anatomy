@@ -770,9 +770,7 @@ export class SuspensionSection implements Section {
     const results = slots.results.parent;
     const attribute = (el: Element | null, name: string, value: string): (() => void) | null =>
       el && this.borrow(() => el.getAttribute(name), (v) => (v === null ? el.removeAttribute(name) : el.setAttribute(name, v)), value);
-    const panelToggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     this.borrowed = [
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про підвіску')),
       this.borrow(() => canvas.getAttribute('aria-label'), (v) => (v === null ? canvas.removeAttribute('aria-label') : canvas.setAttribute('aria-label', v)), t('Тривимірна модель підвіски. Перетягуй, щоб обертати, коліщатком наближай.')),
       // The left panel holds the scenes' numbers on a phone only (layout): hidden until then.
       this.borrow(() => results.hidden, (v) => (results.hidden = v), true),
@@ -780,10 +778,8 @@ export class SuspensionSection implements Section {
       // A corner is studied, not shown off: it stands still unless the visitor turns it.
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
     ];
-    // The skeleton names the right panel and its button after the engine, and the scale bar speaks of engines.
-    if (panelToggle) this.borrowed.push(this.borrow(() => panelToggle.textContent ?? '', (v) => (panelToggle.textContent = v), t('Про підвіску')));
+    // The skeleton's scale bar speaks of engines.
     for (const giveBack of [
-      attribute(slots.root.querySelector('#panel'), 'aria-label', t('Про підвіску')),
       attribute(slots.root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі')),
     ]) {
       if (giveBack) this.borrowed.push(giveBack);
@@ -795,17 +791,13 @@ export class SuspensionSection implements Section {
     // The shared first-visit hint stands above the tools row by --tools-h, which the engine pages measure for theirs.
     const rootStyle = document.documentElement.style;
     this.borrowed.push(this.borrow(() => rootStyle.getPropertyValue('--tools-h'), (v) => (v ? rootStyle.setProperty('--tools-h', v) : rootStyle.removeProperty('--tools-h')), ''));
-    // The dash's height is the scene's, from the shared set (layout writes it).
-    const bodyStyle = body.style;
-    this.borrowed.push(this.borrow(() => bodyStyle.getPropertyValue('--dash-h'), (v) => (v ? bodyStyle.setProperty('--dash-h', v) : bodyStyle.removeProperty('--dash-h')), bodyStyle.getPropertyValue('--dash-h')));
     slots.partCard.hidden = true;
     stage.setModel(this.model, { home: HOME });
     this.onStage = 'corner';
     this.model.setView(view.mode);
     keys.use(SUSPENSION_KEY_CONTEXTS);
     // The right panel in the shared frame: 'About the suspension' and 'Setup' (panels.ts), and on a phone 'Performance'
-    // with the scene's numbers. After the borrows, so the panel's name they give back on leaving is the previous
-    // page's, not the frame's.
+    // with the scene's numbers.
     this.ctx.panels.frame({ kind: 'catalogue', settings: true, left: 'phone' });
     this.setScene(scene, fix);
   }
@@ -1294,10 +1286,7 @@ export class SuspensionSection implements Section {
     this.small = viewport.small;
     // The scene's numbers leave the dash for 'Performance' on a phone, where the dash keeps one low height.
     const left = viewport.small && sceneHasNumbers(this.scene);
-    if (this.shown) {
-      document.body.style.setProperty('--dash-h', `${dash}px`);
-      this.ctx.slots.results.parent.hidden = !left;
-    }
+    if (this.shown) this.ctx.slots.results.parent.hidden = !left;
     this.numbers?.place(viewport.small);
     return { right: 380, left: left ? 320 : 0, dash, rightLabel: t('Про підвіску') };
   }

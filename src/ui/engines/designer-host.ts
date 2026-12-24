@@ -113,9 +113,6 @@ export class DesignerHost {
     this.framed = on;
     this.titleShown = '';
     if (!on) ctx.title.set(null);
-    // The frame names the panel once the section's words are here (the catalogue's chunk); until then it would still
-    // read as the catalogue page left it, 'About this engine'.
-    if (on) ctx.slots.panelTitle.textContent = t('Параметри');
     ctx.panels.frame(on ? { kind: 'designer', left: true } : null);
     if (on) this.syncHeading();
   }

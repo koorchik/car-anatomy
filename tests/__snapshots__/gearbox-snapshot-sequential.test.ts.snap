@@ -11,19 +11,19 @@ exports[`the gearbox page sequential > rides the same flat-shift run: revs, spee
   {
     "gear": "1",
     "kmh": 0,
-    "rpm": 1637,
+    "rpm": 1640,
     "t": 0.5,
   },
   {
     "gear": "1",
     "kmh": 2.5,
-    "rpm": 5735,
+    "rpm": 5736,
     "t": 1,
   },
   {
     "gear": "1",
     "kmh": 11.2,
-    "rpm": 5992,
+    "rpm": 5993,
     "t": 1.5,
   },
   {
@@ -35,49 +35,49 @@ exports[`the gearbox page sequential > rides the same flat-shift run: revs, spee
   {
     "gear": "1",
     "kmh": 26.8,
-    "rpm": 7484,
+    "rpm": 7487,
     "t": 2.5,
   },
   {
     "gear": "2",
     "kmh": 34.9,
-    "rpm": 5472,
+    "rpm": 5478,
     "t": 3,
   },
   {
     "gear": "2",
     "kmh": 38.8,
-    "rpm": 6725,
+    "rpm": 6724,
     "t": 3.5,
   },
   {
     "gear": "2",
     "kmh": 43.2,
-    "rpm": 7464,
+    "rpm": 7465,
     "t": 4,
   },
   {
     "gear": "2",
     "kmh": 47.4,
-    "rpm": 8180,
+    "rpm": 8182,
     "t": 4.5,
   },
   {
     "gear": "3",
     "kmh": 51.9,
-    "rpm": 6469,
+    "rpm": 6471,
     "t": 5,
   },
   {
     "gear": "3",
-    "kmh": 54.7,
+    "kmh": 54.8,
     "rpm": 6995,
     "t": 5.5,
   },
   {
     "gear": "3",
-    "kmh": 57.6,
-    "rpm": 7359,
+    "kmh": 57.7,
+    "rpm": 7360,
     "t": 6,
   },
   {
@@ -95,13 +95,13 @@ exports[`the gearbox page sequential > rides the same flat-shift run: revs, spee
   {
     "gear": "3",
     "kmh": 65.6,
-    "rpm": 8369,
+    "rpm": 8370,
     "t": 7.5,
   },
   {
     "gear": "4",
     "kmh": 68.1,
-    "rpm": 6804,
+    "rpm": 6805,
     "t": 8,
   },
 ]

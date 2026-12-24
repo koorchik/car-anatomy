@@ -11,6 +11,7 @@ import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
 import './host.css';
 
 type Page = Pick<Section, 'mount' | 'enter' | 'leave' | 'frame' | 'layout' | 'laidOut' | 'time'>;
@@ -26,7 +27,7 @@ const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
   designer: () =>
     withDictionaries(['drivetrains', 'drivetrains-designer', 'driveline-parts', 'driveline-overlays', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./designer/page.ts')).then((m) => new m.DrivetrainDesignerPage()),
   pair: () =>
-    withDictionaries(['drivetrains', 'drivetrains-pair', 'driveline-parts', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./pair/page.ts')).then((m) => new m.PairPage()),
+    withDictionaries(['drivetrains', 'drivetrains-pair', 'drive-modes', 'driveline-parts', 'car', 'suspension', 'engines', 'gearbox-parts', 'presets'], () => import('./pair/page.ts')).then((m) => new m.PairPage()),
 };
 const FIRST = 'compare';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);
@@ -149,7 +150,7 @@ export class DrivetrainsHost implements Section {
     const page = this.page;
     // The shell lays the page out before its first enter: a page not entered yet has nothing to size, and enter lays it
     // out again.
-    return page ? page.layout(viewport) : { right: 380, left: 0, dash: 0, rightLabel: '' };
+    return page ? page.layout(viewport) : { right: 380, left: 0, dash: dashHeight(212, viewport.small), rightLabel: '' };
   }
 
   laidOut(): void {

@@ -36,6 +36,7 @@ import { differentialArticleHtml } from './article.ts';
 import { applyAxleScene, cardanDemo, DEMO_TURN_M, demoFacts, differentialDemo, type DemoControls, type DemoScene, type DemoStep, type DiffDemoFacts } from './demo.ts';
 import { dashHtml, panelHtml, resultsHtml } from './markup.ts';
 import { ActionColumn } from '../../widgets/action-column.ts';
+import { dashHeight } from '../../widgets/dash-size.ts';
 import { figuresAction, ownPageFrame, queryModeHref, ToolsHeight } from '../page-frame.ts';
 import { demoCardCover, demoTitle, resultLine, showResult } from '../demo-card.ts';
 import '../../engines/engines.css';
@@ -102,7 +103,7 @@ export class DifferentialSection implements Section {
   private readonly demoControls: DemoControls;
   private homedFor: FreezeOptions | null = null;
   private fitScaleBefore = 0.68;
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private readonly shown: Record<string, string> = {};
   /** The torque scale of the glow: the engine's peak through first and the final drive, split in two. */
   private glowScaleNm = 1;
@@ -229,7 +230,6 @@ export class DifferentialSection implements Section {
     this.axle = null;
     this.bench = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -241,7 +241,7 @@ export class DifferentialSection implements Section {
     const left = narrow ? 330 : 370;
     // On a desktop the model is framed beside the demonstration's card; on a phone the card is a sheet over the dash.
     const cover = this.demo ? demoCardCover(this.ctx.panels.isOpen('left') ? left : 0, small) : {};
-    return { right, left, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про міст'), ...cover };
+    return { right, left, dash: dashHeight(212, small), rightLabel: t('Про міст'), ...cover };
   }
 
   time(): TimeCapabilities {
@@ -284,7 +284,6 @@ export class DifferentialSection implements Section {
     const { stage, panels } = this.ctx;
     // The shared frame names the panels: 'About the axle' on the right, 'Performance' on the left.
     panels.frame(ownPageFrame(t('Про міст')));
-    this.lend('#panel-toggle-closed', t('Про міст'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Диференціал і кардан') });
@@ -626,15 +625,6 @@ export class DifferentialSection implements Section {
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     return this.root.querySelector<T>(`#${id}`)!;
-  }
-
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {

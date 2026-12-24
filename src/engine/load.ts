@@ -46,6 +46,8 @@ export interface EngineRequest {
    * run the engine as before. Unlike cutFuel, false takes the engine out of 'running' for good.
    */
   ignition?: boolean;
+  /** The speed the engine idles at, rpm, in place of its own: a drive mode's (drivetrain/control/drive-mode.ts). */
+  idleRpm?: number;
 }
 
 /** State of the engine when a load takes hold of it, so its controllers can start without a jolt. */

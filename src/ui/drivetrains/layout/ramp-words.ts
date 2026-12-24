@@ -111,7 +111,7 @@ export type RampState = 'level' | 'climbs' | 'spins' | 'scrabbles' | 'stands' | 
 /**
  * What the car is doing: `rim` is the rear left rim's speed over the road, m/s, `footM` the front axle's way to the ramp.
  * `lightRim` is the front right one's: with the shafts tied the wheel in the air cannot spin without it, and where the
- * ramp left it too little load for the whole push (the Land Cruiser) the two slip together and the car crawls on.
+ * ramp left it too little load for the whole push the two slip together and the car crawls on.
  */
 export function rampState(m: K2Moment, rim: number, footM: number, lightRim = 0): RampState {
   if (m.x < footM && m.road[0]! <= 0) return 'level';
