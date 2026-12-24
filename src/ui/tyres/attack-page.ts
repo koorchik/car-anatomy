@@ -54,6 +54,9 @@ import {
 import { stripOf } from './attack-strip.ts';
 import { StripView } from './attack-strip-view.ts';
 import { ChainStrip } from './chain-strip.ts';
+import { demosOfPage } from './demo-list.ts';
+import { TyreDemoPlayer, type DemoStage } from './demo-player.ts';
+import type { Runs } from './demo-steps-attack.ts';
 import { sizeWith } from './lanes.ts';
 import { widthText } from './setup-panel.ts';
 import { factorySizes } from './state.ts';
@@ -90,8 +93,8 @@ function drawnSizes({ car, wideFront, wideRear }: AttackSettings): { front: stri
   return { front: sizeText(sizeWith(front, wideFront, 0)), rear: sizeText(sizeWith(rear, wideRear, 0)) };
 }
 
-export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
-  private ctx!: SectionContext;
+export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage<AttackState, Runs> {
+  ctx!: SectionContext;
   private state: AttackState = DEFAULT_ATTACK;
   private readonly runner = new AttackRunner();
   private readonly filled = new Map<string, string>();
@@ -127,7 +130,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   private soundEngine = '';
   private soundMade: typeof AttackSound | null = null;
   private soundComing: Promise<void> | null = null;
-  private present = false;
+  present = false;
+  private readonly demos = new TyreDemoPlayer<AttackState, Runs>(this, () => withDictionaries(['tyres-demos'], () => import('./demo-steps-attack.ts')));
   private explode = 0;
   private sinceWritten = Infinity;
   private strip!: StripView;
@@ -191,6 +195,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   enter(route: Route, _from: Route | null): void {
+    this.demos.moveOn();
     const arriving = !this.present;
     const state = stateOf(route.query);
     const changed = !sameSettings(state, this.state);
@@ -206,9 +211,12 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     this.set(state);
     this.ask();
     this.land();
+    if (arriving) this.demos.offer(demosOfPage('attack'));
+    else this.demos.resume(route.query.demo);
   }
 
   leave(): void {
+    this.demos.moveOn();
     clearTimeout(this.askTimer);
     clearTimeout(this.addressTimer);
     this.runner.stop();
@@ -227,13 +235,15 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     this.sync();
   }
 
-  layout({ width, height, small }: Viewport): PanelSizes {
+  layout(viewport: Viewport): PanelSizes {
+    const { width, height, small } = viewport;
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
     const low = height <= LOW_PX;
     const dash = dashHeight(low ? 168 : 212, small);
     // In a low window the tool row takes two lines and would lie over the nearest wheel: the car is framed above it.
-    return { right: 380, left: 320, dash, ...(low && !small ? { cover: { bottom: dash + LOW_TOOLS_PX } } : {}), rightLabel: t('Про кола на час') };
+    const cover = low && !small ? { bottom: dash + LOW_TOOLS_PX } : undefined;
+    return { right: 380, left: 320, dash, ...(cover ? { cover } : {}), rightLabel: t('Про кола на час') };
   }
 
   laidOut(): void {
@@ -248,6 +258,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   frame(dt: number): void {
     const { model, moment, frameState } = this;
     if (!this.present || !model) return;
+    this.demos.frame();
     const { frozen } = this.ctx.time;
     this.holdStill(frozen);
     if (this.playing && !frozen) this.advance(Seconds(dt * this.speed));
@@ -286,6 +297,53 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   get debug() {
     const { state, clock, playing, shown, rivals, model } = this;
     return { state, lap: state.lap, clock, playing, shown: shown?.result ?? null, rivals: rivals.map((run) => run?.result ?? null), model };
+  }
+
+  // ---- The demonstrations (demo-player.ts)
+
+  keep(): () => void {
+    // A place the address asked for and the car has not come to yet stays there.
+    if (this.landing === null) this.record();
+    const { state, shown, base, aside, playing, speed, soundOn } = this;
+    const place = this.landing ?? this.moment.car.s;
+    return () => {
+      Object.assign(this, { base, aside, shown });
+      if (shown) {
+        this.runs.set(keyOf(shown.settings), shown);
+        this.dress(shown.settings);
+      }
+      this.set(state);
+      this.ask();
+      this.strip.select(this.state.lap);
+      this.landing = place;
+      this.land();
+      this.setSpeed(speed);
+      this.setSound(soundOn);
+      // The address has had the visitor's place all along.
+      this.playing = playing;
+      this.sync();
+    };
+  }
+
+  /** The car waits on the line for the words, which wait for the runs. */
+  perform(run: AttackState): void {
+    // What the visitor changed last and the run he set aside would be told of beside the step's.
+    this.base = this.aside = null;
+    this.playing = false;
+    this.set(allowed(run));
+    this.ask();
+    this.toLap(this.state.lap, Metres(0));
+  }
+
+  ready(): Runs | null {
+    const { shown, rivals, state } = this;
+    if (!shown || !sameSettings(shown.settings, state)) return null;
+    const runs = [shown, ...rivals];
+    return runs.every((run): run is SetRun => run !== null && run.result.done) ? runs : null;
+  }
+
+  setOff(): void {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) this.play(true);
   }
 
   // ---- The run
@@ -350,6 +408,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
 
   /** The run on the page set aside as A, or A let go. */
   private setAside(): void {
+    // What he keeps under a demonstration is his, and the next step would let it go.
+    this.demos.touched();
     if (this.aside) this.aside = null;
     else if (this.shown?.result.done) this.aside = this.shown;
     this.writeRun();
@@ -545,6 +605,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
 
   /** `slider`: the one it comes from. One put back where it stood never says that it was let go, so any other control ends its turn. */
   private edit(change: Partial<AttackState>, slider: SliderKey | null = null): void {
+    this.demos.touched();
     // Another ghost changes nothing of the run itself: the strip of effects goes on telling of the last change that did.
     if ((slider === null || slider !== this.dragged) && !(Object.keys(change).length === 1 && 'ghosts' in change)) this.grasp();
     this.dragged = slider;
@@ -569,7 +630,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
 
   private recordLater(): void {
     clearTimeout(this.addressTimer);
-    this.addressTimer = setTimeout(() => this.record(), ADDRESS_MS);
+    // A lap looked at in a demonstration is not the visitor's own place.
+    if (!this.demos.playing) this.addressTimer = setTimeout(() => this.record(), ADDRESS_MS);
   }
 
   private record(): void {

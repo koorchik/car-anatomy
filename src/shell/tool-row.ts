@@ -1,7 +1,8 @@
 // The row of tools under the stage (the plan of one layout, ToolRow): 'View', 'Speed', 'Take apart', then the
 // section's own switches (systems, forces, lasers, the power's path, vibrations), always in that order, on a backing of
 // its own so that no label lies on the model. On a phone the three groups are three menu buttons in one row:
-// 'View ▾', 'Speed ▾', '⋯ Tools'. On a page where the model stands still the speed is one line of words instead of its
+// 'View ▾', 'Speed ▾', '⋯ Tools' (.menus), and so they are on a computer beside a demonstration's card that needs the
+// row's height (demo-room.ts). On a page where the model stands still the speed is one line of words instead of its
 // buttons (time.ts), on a phone in the row itself, with no menu to open.
 //
 // The shell owns the first three: the view (view.ts), the time (time.ts) and the explode slider, which a section asks
@@ -109,7 +110,8 @@ export class ShellToolRow implements ToolsControl {
   private shown: string | null = null;
   private readonly explodes = new Map<string, { onChange: (x: number) => void; value: number }>();
 
-  constructor(el: ToolRowElements) {
+  /** `resized`: the row takes another height than it had, a line more or less. */
+  constructor(el: ToolRowElements, resized: () => void = () => undefined) {
     this.el = el;
     el.explode.addEventListener('input', () => {
       const entry = this.shown ? this.explodes.get(this.shown) : undefined;
@@ -132,7 +134,10 @@ export class ShellToolRow implements ToolsControl {
     });
     // What stands over the row (the status strip, a demonstration's sheet) or beside it keeps clear of it.
     if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(() => this.measure()).observe(el.row);
+      new ResizeObserver(() => {
+        this.measure();
+        resized();
+      }).observe(el.row);
     }
     // A tap anywhere else closes the menu, as a menu does.
     el.row.ownerDocument.addEventListener('pointerdown', (event) => {
@@ -194,12 +199,19 @@ export class ShellToolRow implements ToolsControl {
     this.refresh();
   }
 
-  /** The group whose menu is open on a phone, or null. */
+  /** The groups as menu buttons on one line, or spread out in the row. */
+  menus(on: boolean): void {
+    if (this.el.row.classList.contains('menus') === on) return;
+    this.openMenu(null);
+    this.el.row.classList.toggle('menus', on);
+  }
+
+  /** The group whose menu is open, or null. */
   get openGroup(): ToolGroup | null {
     return (this.el.row.querySelector<HTMLElement>('.tool-group.open')?.dataset.group as ToolGroup | undefined) ?? null;
   }
 
-  /** Opens one group's menu on a phone and closes the others; null closes them all. */
+  /** Opens one group's menu and closes the others; null closes them all. */
   openMenu(group: ToolGroup | null): void {
     for (const box of this.el.row.querySelectorAll<HTMLElement>('.tool-group')) {
       const open = box.dataset.group === group;

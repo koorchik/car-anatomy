@@ -33,8 +33,8 @@ export const DEMO_FACTS = {
     share: 0.629,
     /** The deceleration for which that share is the ideal one, g: beyond it the rear is the first to lock. */
     idealGt4G: 1.05, idealGt3G: 1.25,
-    kmh: 160, spinM: 87, spinDeg: 18,
-    more: 0.7, straightM: 102,
+    kmh: 180, spinM: 109, spinDeg: 52,
+    more: 0.7, straightM: 123,
     wetG: 0.52,
   },
   circuit: {
@@ -46,7 +46,7 @@ export const DEMO_FACTS = {
   abs: { riseS: 0.07, topBar: 62, slip: 0.17, heldBar: 40, againBar: 67, cycles: 6, cycleS: 0.18 },
   boiling: { laps: 8, discC: 829, fluidC: 49, boilsOldC: 155, minutes: 11.5, soundMm: 26, sunkMm: 84, boilsFreshC: 230, discCoolC: 632, peakC: 163 },
   warped: { runoutMm: 0.05, depositMm: 0.01, pedalMm: 0.21, kmh: 100, turnsPerS: 15, structureC: 650, discC: 478 },
-  iron: { kmh: 80, leftBare: 0.55, slipBareDeg: 23, bar: 48, left: 0, slipDeg: 6, startBar: 22, seconds: 6, wayM: 42, wayBareM: 13 },
+  iron: { kmh: 80, leftBare: 0.83, slipBareDeg: 72, bar: 47, left: 0, slipDeg: 7, startBar: 22, seconds: 6, wayM: 44, wayBareM: 14 },
 } as const;
 
 const degrees = (v: number): string => t('{n} °C', { n: num(v) });

@@ -20,7 +20,8 @@
 // d(α_f − α_r)/d(a_y/g), positive for understeer.
 
 import type { Chassis } from './chassis.ts';
-import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
+import { type ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
+import { PrescribedSim } from './prescribed-sim.ts';
 import { newWheelSample } from './axle-tables.ts';
 import { G, springForce } from './forces.ts';
 import { solveLinear } from './vec.ts';
@@ -69,7 +70,7 @@ const SETTLE_STEPS = 6;
 const SETTLE_TOLERANCE = 1e-9;
 
 /** Solves the simulation for zero accelerations at `ay` from rest; throws if Newton does not get there. */
-export function settle(chassis: Chassis, ay: number, sim: ChassisSim = new ChassisSim(chassis)): SteadyState {
+export function settle(chassis: Chassis, ay: number, sim: ChassisSim = new PrescribedSim(chassis)): SteadyState {
   return settleAt(chassis, { ay }, sim);
 }
 
@@ -85,7 +86,7 @@ export interface SettleAt {
  * surfaces and with the grip limit `sim` has; throws if Newton does not get there.
  * @source suspension/chassis-dynamics
  */
-export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new ChassisSim(chassis)): SteadyState {
+export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new PrescribedSim(chassis)): SteadyState {
   const ay = at.ay ?? 0;
   const ax = at.ax ?? 0;
   sim.reset();
@@ -418,7 +419,7 @@ export function understeerGradient(chassis: Chassis, ay: number, options: { camb
  * @source suspension/chassis-dynamics
  */
 export function liftOff(chassis: Chassis, maxAy = 1.5 * G): { ay: number; corner: number } | null {
-  const sim = new ChassisSim(chassis);
+  const sim = new PrescribedSim(chassis);
   // The inner wheels: the left ones in a left turn, the right ones in a right turn.
   const [front, rear] = maxAy >= 0 ? [0, 2] : [1, 3];
   const inner = (ay: number): { load: number; corner: number } => {

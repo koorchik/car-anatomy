@@ -100,12 +100,6 @@ body.section-how .hint {
   mask-image: linear-gradient(var(--bone) calc(100% - 1.8em), transparent);
 }
 
-.how-card .demo-card-foot-count {
-  display: none;
-  font-size: 13px;
-  opacity: 0.8;
-}
-
 .how-card .how-try {
   margin: 0 0 var(--s-2);
   font-size: 15px;
@@ -702,14 +696,30 @@ body.section-how .hint {
   }
 }
 
-/* A phone held sideways: the card stands beside the car for the height under the page's row, and scrolls. */
+/* A phone held sideways: the card stands beside the car for the whole height under the top bar (the route has no row of
+ * its own there), and holds at least three lines of the step's words with all under them in sight. */
 @media (max-height: 500px) and (min-width: 560px) {
   #app .how-card {
-    top: calc(var(--top-h) + 48px);
     bottom: 0;
     /* Over the height of the tallest step, which page.ts sets for the other screens. */
     min-height: 0 !important;
     max-height: none;
+  }
+
+  #app .how-card .demo-card-text {
+    min-height: calc(3 * 1.32em);
+  }
+
+  #app .how-whole .segmented button {
+    min-height: 36px;
+  }
+
+  .how-card .demo-card-foot.onward {
+    row-gap: var(--s-1);
+  }
+
+  .how-card .demo-card-foot.onward .btn {
+    padding-block: 5px;
   }
 }
 

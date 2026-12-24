@@ -23,7 +23,8 @@ import { AntiLock } from '../../suspension/brake-turn.ts';
 import { BRAKE_RAMP_S } from '../../suspension/braking-peak.ts';
 import { ROLLOVER_RAD } from '../../suspension/chassis-sim.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
-import { FreeCar } from '../../suspension/free-car.ts';
+import type { FreeCar } from '../../suspension/free-car.ts';
+import { freeCarOf } from '../../suspension/own-tyres.ts';
 import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { Tyre } from '../../vehicle/tyre.ts';
@@ -133,7 +134,7 @@ export class StopRun {
   constructor(setup: StopSetup) {
     this.setup = setup;
     this.dt = setup.stepS ?? STOP_STEP_S;
-    const car = (this.car = new FreeCar(setup.chassis, { tyre: setup.tyre }));
+    const car = (this.car = freeCarOf(setup.chassis, { tyre: setup.tyre }));
     this.hands = setup.hands?.(car) ?? null;
     if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
     if (setup.plough) car.plough.set(setup.plough);
@@ -307,7 +308,7 @@ export class StopRun {
  * @source brakes/ideal-stop
  */
 export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu' | 'plough'>, stepS = STOP_STEP_S as S): M | null {
-  const car = new FreeCar(setup.chassis, { tyre: setup.tyre });
+  const car = freeCarOf(setup.chassis, { tyre: setup.tyre });
   if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
   if (setup.plough) car.plough.set(setup.plough);
   const abs = new AntiLock(car);

@@ -13,7 +13,7 @@ import { Stage } from '../scene/stage.ts';
 import { CodeOnTheWay } from './code-on-the-way.ts';
 import { ShellAudio } from './audio-host.ts';
 import { DashEdges, dashPage } from './dash-edges.ts';
-import { DemoRoom, dashFolds, demoCover, type DemoCover } from './demo-room.ts';
+import { DemoRoom, dashFolds, demoCover, isSheet, takes, type DemoCover } from './demo-room.ts';
 import { ShellDemos } from './demos.ts';
 import type { SectionCatalogue } from './catalogue.ts';
 import type { FreezeOptions } from './freeze.ts';
@@ -75,6 +75,9 @@ export interface HomeView {
   show(on: boolean): void;
 }
 
+/** Under this width of a desktop, px, one side panel is open at a time, as the sections have it. */
+const BOTH_PANELS = 1200;
+
 /** What the time control offers before any section is shown. */
 const NO_SECTION: TimeCapabilities = { modes: ['slow', 'readable', 'real'] };
 
@@ -118,6 +121,13 @@ export class Shell {
   private readonly sheet: ParamsSheet;
   /** The words the frame was last named after on a TitleBlock's drawing (nav.ts). */
   private framedWords: object | null = null;
+  /** Watches the card of a demonstration and what its step has put into it. */
+  private readonly demoSize = new ResizeObserver(() => this.demoSettled());
+  private demoExtra: Element | null = null;
+  /** The demonstration and the window the card took its room for (DemoRoom.taken). */
+  private demoRoomFor = '';
+  /** The tool row's height the model is framed over. */
+  private framedTools = 0;
   /** The panel's bodies the frame's tabs hide now, to be shown again when the tab or the page changes. */
   private readonly frameHidden = new Set<HTMLElement>();
   /** The timer that shows a section's loading, and the address it is loading for. */
@@ -191,7 +201,8 @@ export class Shell {
     const keys = new ShellKeys(window, () => this.away || modalOpen());
     this.keys = keys;
     this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote, what: elements.timeWhat, box: elements.speed.closest<HTMLElement>('.tool-group') });
-    this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection, speedExtra: elements.speedExtra });
+    this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection, speedExtra: elements.speedExtra }, () => this.toolsSettled());
+    this.tools.menus(small);
     this.status = new ShellStatus({ box: elements.statusCards, strip: elements.statusStrip, list: elements.statusList });
     const demos = new ShellDemos(
       { card: elements.demoCard, menu: elements.demoMenu },
@@ -339,6 +350,8 @@ export class Shell {
       const hadFocus = panel.contains(document.activeElement);
       this.open[side] = open;
       this.demoRoom.chosen(side, open);
+      // A small laptop has no room for both once the card is closed: the one just asked for is the one to stay.
+      if (open && !phoneLayout() && window.innerWidth < BOTH_PANELS) this.demoRoom.chosen(side === 'right' ? 'left' : 'right', false);
       this.relayout();
       // A panel closing under the keyboard's focus hands it to the button that brings the panel back.
       if (!open && hadFocus) {
@@ -410,15 +423,20 @@ export class Shell {
   /**
    * Shows the section of the current address and starts the frame loop. The loader has brought that section
    * alongside the shell's own code, and its catalogue: without it the first picture would stand without the page's
-   * neighbours and tabs and jump a moment later, when nav.ts has fetched them. Null: that one did not come.
+   * neighbours and tabs and jump a moment later, when nav.ts has fetched them. It also says whether the address names a
+   * page there is. Null: that one did not come.
    */
   start(section: Section, catalogue: SectionCatalogue | null): void {
     const route = router.current;
-    if (catalogue) this.nav.bring(section.id, catalogue);
     this.loaded.set(section.id, Promise.resolve(section));
+    const entry = routeEntry(route, this.sections);
+    if (catalogue && entry?.id === section.id) this.nav.know(entry, catalogue);
     router.owner = section.id;
     this.show(section);
-    new ResizeObserver(() => this.relayout()).observe(this.root);
+    new ResizeObserver(() => {
+      this.relayout();
+      this.demoSettled();
+    }).observe(this.root);
     watchBar(this.elements.topBar);
     // On a phone the scale bar stands under the page's title block, whose height each page's buttons, cars and chips
     // decide (a variant list, the way back to the car, a row of demonstrations): a fixed place crossed them.
@@ -426,9 +444,8 @@ export class Shell {
     const title = this.root.querySelector<HTMLElement>('.engine-name');
     let keepUnderTitle: (() => void) | null = null;
     if (title) {
-      const css = document.documentElement.style;
       keepUnderTitle = () => {
-        css.setProperty('--title-bottom', `${Math.ceil(title.getBoundingClientRect().bottom)}px`);
+        this.titleBottom();
         this.status.keepClear(title);
       };
       new ResizeObserver(keepUnderTitle).observe(title);
@@ -440,7 +457,7 @@ export class Shell {
     const cards = this.elements.statusCards;
     new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
     // The words of a step, a chart or a lab's controls that came into its card: a phone's sheet grew with them.
-    new ResizeObserver(() => this.demoSettled()).observe(this.elements.demoCard);
+    this.demoSize.observe(this.elements.demoCard);
     this.relayout();
     // The title block measures its words, which a font changes when it comes: some come only with the first page that uses them.
     document.fonts.addEventListener('loadingdone', () => {
@@ -458,10 +475,14 @@ export class Shell {
       // the section waits, mounted but not entered, behind the home page.
       this.away = true;
       this.goHome(route);
+    } else if (entry && this.nav.lacks(entry, route)) {
+      // The section would write its first page over the address: it waits behind the card, not entered.
+      this.away = true;
+      this.lose(route);
     } else {
       section.enter(route, null);
       // The first section came because nobody else claims the address; it waits behind the card, ready for a link.
-      if (!routeEntry(route, this.sections)) this.lose(route);
+      if (!entry) this.lose(route);
     }
     // Before the first picture, not after it: a card that stands under a name of three rows would jump into its place.
     this.tools.measure();
@@ -609,6 +630,10 @@ export class Shell {
       return;
     }
     const entry = this.entryFor(route);
+    if (this.nav.lacks(entry, route)) {
+      this.lose(route);
+      return;
+    }
     if (this.shown?.id === entry.id) {
       this.showLoading(null);
       this.enter(this.shown, route);
@@ -618,11 +643,18 @@ export class Shell {
     this.loadingTimer = setTimeout(() => {
       if (ticket === this.navigation) this.showLoading({ entry, failed: false, retry: () => this.go(route) });
     }, LOADING_DELAY_MS);
-    this.load(entry, route).then(
-      (section) => {
+    // The catalogue says whether the address names a page there is, before the section opens its first one instead.
+    const catalogue = this.nav.knows(entry) ? null : entry.catalogue().catch(() => null);
+    Promise.all([this.load(entry, route), catalogue]).then(
+      ([section, known]) => {
+        if (known) this.nav.know(entry, known);
         // Another address came while this one's section was loading: that one is shown instead.
         if (ticket !== this.navigation) return;
         this.showLoading(null);
+        if (this.nav.lacks(entry, route)) {
+          this.lose(route);
+          return;
+        }
         this.enter(section, route);
       },
       (error: unknown) => {
@@ -779,15 +811,52 @@ export class Shell {
     const { demos } = this;
     const small = phoneLayout();
     const title = this.root.querySelector('.engine-name');
-    const cover = demos.current && title ? demoCover(this.elements.demoCard.getBoundingClientRect(), title.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }) : null;
-    return { step: demos.current ? `${demos.current.id} ${demos.current.step}` : '', folded: dashFolds(demos.isOpen, small, demos.usesDash), cover };
+    const cover = demos.current && title ? demoCover(this.elements.demoCard.getBoundingClientRect(), title.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }, this.elements.tools.offsetHeight + 8) : null;
+    return { step: demos.current ? `${demos.current.id} ${demos.current.step}` : '', folded: dashFolds(demos.isOpen, small, demos.usesDash, this.demoRoom.taken), cover };
   }
 
   /** A demonstration's step is on the page, or its card is gone: the page is laid out again if its room is another one. */
   private demoSettled(): void {
     if (this.away || !this.shown) return;
+    const { current } = this.demos;
+    const card = this.elements.demoCard;
+    // What stands under the step's words comes later than they do, into a card that may be as tall as it can be already.
+    const extra = current && card.querySelector('.demo-card-extra');
+    if (extra !== this.demoExtra) {
+      if (this.demoExtra) this.demoSize.unobserve(this.demoExtra);
+      this.demoExtra = extra;
+      if (extra) this.demoSize.observe(extra);
+    }
+    // Another demonstration, or another window, asks for its own room.
+    const wanted = current ? `${current.id} ${window.innerWidth} ${window.innerHeight}` : '';
+    const given = wanted !== this.demoRoomFor && this.demoRoom.shrink(this.open);
+    this.demoRoomFor = wanted;
+    this.titleBottom();
     const { step, folded, cover } = this.demoNow();
-    if (this.demoRoom.stale(step, folded, cover)) this.relayout();
+    this.demoPlace(cover);
+    if (given || this.demoRoom.stale(step, folded, cover)) this.relayout();
+    if (!current || phoneLayout()) return;
+    while (card.scrollHeight > card.clientHeight + 2 && this.demoRoom.grow(this.open, window.innerWidth, this.elements.resultsPanel.offsetWidth)) this.relayout();
+  }
+
+  /** Where the card stands, for the tool row: on top of a phone's sheet, or beside a card that has taken its line. */
+  private demoPlace(cover: DemoCover | null): void {
+    const css = document.documentElement.style;
+    const card = this.elements.demoCard.getBoundingClientRect();
+    css.setProperty('--demo-sheet-h', `${cover && isSheet(card, window.innerWidth) ? Math.round(card.height) : 0}px`);
+    css.setProperty('--demo-beside', `${cover?.left ?? 0}px`);
+  }
+
+  /** The tool row has taken a line more or given one back: the model is framed over the row as it stands. */
+  private toolsSettled(): void {
+    if (this.away || !this.shown || lowLayout()) return;
+    if (Math.abs(this.elements.tools.offsetHeight - this.framedTools) > 2) this.relayout();
+  }
+
+  /** Where the page's title block ends, for what stands under it. */
+  private titleBottom(): void {
+    const title = this.root.querySelector('.engine-name');
+    if (title) document.documentElement.style.setProperty('--title-bottom', `${Math.ceil(title.getBoundingClientRect().bottom)}px`);
   }
 
   /** The panels from the section's sizes, the stage's insets, then the section's charts. */
@@ -813,7 +882,9 @@ export class Shell {
     const el = this.elements;
     const css = document.documentElement.style;
     el.resultsPanel.classList.toggle('closed', !this.open.left);
-    el.resultsOpen.hidden = !(small && sizes.left > 0);
+    // On a desktop too while a demonstration's card is open: it folds away the page's own button of the closed panel,
+    // whose figures a step may name.
+    el.resultsOpen.hidden = !(sizes.left > 0 && (small || (this.demos.isOpen && !this.open.left)));
     // The right panel's name on every place that says it, written here alone: a section that named the heading itself
     // took the next section's words for its own as it left, and came back under them.
     // A page whose code is still on its way has no words yet: the section's name stands, as while a section loads.
@@ -828,10 +899,14 @@ export class Shell {
     }
     // The one place that sets the dash's height: a page asks for it in its layout, and the next page's replaces it. On
     // the body itself, over any rule a page's class on the body might bring.
-    const folded = dashFolds(this.demos.isOpen, small, this.demos.usesDash);
+    const taken = this.demos.isOpen && !small ? this.demoRoom.taken : 'own';
+    const folded = dashFolds(this.demos.isOpen, small, this.demos.usesDash, taken);
     const dashH = folded ? 0 : sizes.dash;
     document.body.style.setProperty('--dash-h', `${dashH}px`);
     document.body.classList.toggle('dash-folded', folded);
+    document.body.classList.toggle('demo-beside', takes(taken, 'tools'));
+    document.body.classList.toggle('demo-wide', takes(taken, 'wide'));
+    this.tools.menus(small || takes(taken, 'tools'));
     css.setProperty('--left-w', `${leftW}px`);
     const sheetH = this.sheet.layout(small && frame?.kind === 'designer', this.open.right, height);
     const covered = Math.max(sizes.cover?.bottom ?? 0, sheetH);
@@ -854,11 +929,14 @@ export class Shell {
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     // A phone held sideways has the row beside the page's navigation instead (phone.css), and its name in the bar.
     const low = lowLayout(width, height);
-    const toolsH = low ? 0 : el.tools.offsetHeight + 8;
+    this.framedTools = el.tools.offsetHeight;
+    const toolsH = low ? 0 : this.framedTools + 8;
     // On an upright phone a designer's title block carries the design's line and figures too, except over an open sheet.
     const titleH = small ? (frame?.kind === 'designer' && sheetH === 0 && !low ? 130 : 90) : 60;
     // Measured now that the title and the dash stand as the card has them.
+    this.titleBottom();
     const now = this.demoNow();
+    this.demoPlace(now.cover);
     const card = this.demoRoom.frame(now.step, folded, now.cover);
     const topH = Math.max(titleH, sizes.cover?.top ?? 0, card?.top ?? 0);
     const bottomH = Math.max(covered, card?.bottom ?? 0, dashH + (low ? 8 : small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)));

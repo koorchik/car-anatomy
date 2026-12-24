@@ -23,6 +23,7 @@ import { newLapSample, sampleLap } from '../src/vehicle/lap.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { engineFacts } from '../src/data/engines.ts';
+import { lapTyreOf } from '../src/data/lap-tyre.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 
@@ -228,11 +229,11 @@ export interface LapRender {
 }
 
 /**
- * A car's canonical lap on tyres `tyre` with its catalogue engine, as the oil page plays it: idle for two seconds, then
+ * A car's canonical lap on tyres `tyre` (the ones the oil page opens it on) with its catalogue engine, as the oil page plays it: idle for two seconds, then
  * the lap, the lap-trace load taking the trace's revs, their rate and the throttle every 50 ms (`locked`: the old way,
  * the revs held through lockedRpm and the throttle on the pedal, which has no boost). `seconds` cuts the lap short.
  */
-export function renderLap(carId: string, tyre: TyreId = 'street', locked = false, seconds = Infinity): LapRender {
+export function renderLap(carId: string, tyre: TyreId = lapTyreOf(carId), locked = false, seconds = Infinity): LapRender {
   const car = carById(carId);
   const spec = car && engineById(car.engine);
   if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);
@@ -305,7 +306,7 @@ if (process.argv[1]?.endsWith('render-audio.ts') && process.argv.includes('--lap
   const ids = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   for (const id of ids.length ? ids : ['civic-type-r-fk8']) {
     for (const locked of [false, true]) {
-      const out = renderLap(id, 'street', locked);
+      const out = renderLap(id, undefined, locked);
       const file = `${OUT}/${id}-lap${locked ? '-locked' : ''}.wav`;
       writeFileSync(file, floatToWav(out.l, out.r, FS));
       console.log(file, (out.l.length / FS).toFixed(1), 's (2 s idle, then the lap), peak', Math.max(peak(out.l), peak(out.r)).toFixed(2));

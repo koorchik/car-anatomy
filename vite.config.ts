@@ -8,6 +8,9 @@ export default defineConfig({
   base: './',
   plugins: [chunkSizes()],
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
+  // A worker is code for one thread and no page: the bundler drops a module nothing of is used, and the comments that a
+  // dynamic chunk keeps for the next bundler. The audio thread's is read whole before the first sound.
+  worker: { rolldownOptions: { treeshake: { moduleSideEffects: false }, output: { comments: false } } },
   // Scratch output and the headless browser's profile live there: their HTML files would reload the open page.
   server: { watch: { ignored: ['**/.tmp/**', '**/.playwright-mcp/**'] } },
   // A scratch test left in .tmp is not one of the suite's: it would fail `npm test` for everyone with this checkout.

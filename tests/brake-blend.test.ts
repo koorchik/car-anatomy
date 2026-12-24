@@ -151,6 +151,8 @@ describe('the motors and the pads', () => {
       if (m.u > 2 * ABS_MIN_MS && slipOf(m) > 0.9) deep += r.sampleS;
     }
     expect(at).toBeGreaterThan(0);
+    // On a tyre that ice leaves next to nothing, a wheel let go gains speed so slowly that the unit has to tell it from one that rolls.
+    for (const m of moments(run({ surface: 'ice', mode: 'friction', tyre: 'semi' }))) if (m.u > 2 * ABS_MIN_MS) expect(slipOf(m)).toBeLessThan(0.9);
     // It stops where the pads alone do, with no wheel standing for long.
     expect(r.result.metres / run({ surface: 'ice', mode: 'friction' }).result.metres).toBeCloseTo(1, 1);
     expect(deep).toBeLessThan(0.05 * r.result.seconds);

@@ -21,7 +21,8 @@
 
 import type { Chassis } from './chassis.ts';
 import { DEFAULT_DRIVER, PathFollower, SpeedController, type DriverParams, type Path, type PathPoint } from './driver.ts';
-import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import type { FreeCar, FreeCarOptions } from './free-car.ts';
+import { freeCarOf } from './own-tyres.ts';
 import { newSkidpadTrace, recordFreeCar, SAMPLE_EVERY_S, type SkidpadTrace } from './skidpad.ts';
 
 /** ISO 3888-2's sections: their lengths, m (Table 1). @source suspension/moose-track */
@@ -212,7 +213,7 @@ export class MooseRun {
     const r = chassis.corners[0]!.restWheelZM;
     this.path = new MoosePath(this.track, chassis.wheelbaseM + 2 * r + 2 * OVERHANG_M, options.swerveShare);
     const driver = options.driver ?? MOOSE_DRIVER;
-    this.car = new FreeCar(chassis, options.car);
+    this.car = freeCarOf(chassis, options.car);
     this.follower = new PathFollower(chassis.wheelbaseM, chassis.b, driver);
     this.speed = new SpeedController(driver);
     const front = chassis.a + r + OVERHANG_M;

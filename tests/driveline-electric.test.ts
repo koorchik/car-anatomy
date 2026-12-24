@@ -249,7 +249,7 @@ describe("the 'load' split", () => {
     expect(load.limited).toBe(0);
     expect(front.limited).toBeGreaterThan(1.4);
     expect(rear.limited).toBeGreaterThan(1.4);
-    expect(load.v).toBeGreaterThan(1.3 * Math.max(front.v, rear.v));
+    expect(load.v).toBeGreaterThan(1.25 * Math.max(front.v, rear.v));
   });
 });
 

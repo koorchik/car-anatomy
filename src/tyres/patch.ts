@@ -3,7 +3,8 @@
 // both ask here, so the same tyre leaves the same print on both pages.
 
 import { Metres, Millimetres, NewtonsPerMetre, SquareMillimetres, type BarGauge, type Newtons, type Radians } from '../shared/units.ts';
-import { patchLengthM, tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
+import { patchLengthM } from '../vehicle/patch-length.ts';
+import { tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
 import { sizedVertical, type TyreDims } from '../vehicle/tyre-rating.ts';
 import { outerDiameterM } from '../vehicle/tyre-size.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';

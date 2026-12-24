@@ -26,8 +26,8 @@ describe('skidpad against road tests', () => {
       expect((real.diameterFt * 0.3048) / 2).toBeCloseTo(SKIDPAD_RADIUS_M, 6);
     });
 
-    // The plan's band. The street tyre's μ of 1.0 is taken from whole cars on skidpads, so the tyre's peaks are raised
-    // until a typical car holds it (src/vehicle/car-tyre.ts); before that the load transfer counted twice.
+    // The plan's band. The tyre's μ is what a whole car holds, so its peaks are raised until a typical car
+    // holds it (src/vehicle/car-tyre.ts); before that the load transfer counted twice.
     it(`${real.car}: within 10 % of ${real.g} g`, () => {
       const g = models.get(real.car)!;
       expect(Math.abs(g / real.g - 1)).toBeLessThanOrEqual(0.1);
@@ -35,7 +35,7 @@ describe('skidpad against road tests', () => {
 
     it(`${real.car}: below its tyre's μ by the drag of its tyres in the turn and the ramp, and not far below the road test`, () => {
       const g = models.get(real.car)!;
-      expect(g).toBeLessThan(TYRE_MU.street);
+      expect(g).toBeLessThan(TYRE_MU[pageCar(suspensionPage(real.page)!, real.car)!.design.tyre]);
       expect(g / real.g).toBeGreaterThan(0.85);
     });
   }
