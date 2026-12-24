@@ -166,7 +166,7 @@ describe('the scene «ESP and traction»', () => {
     let nearest = Infinity;
     model.group.traverse((o) => {
       if (!(o instanceof THREE.Mesh) || o.renderOrder !== -1 || !o.userData.noFit) return;
-      const at = o.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const at = (o as THREE.Mesh).geometry.getAttribute('position') as THREE.BufferAttribute;
       const v = new THREE.Vector3();
       for (let i = 0; i < at.count; i++) nearest = Math.min(nearest, v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).setY(0).distanceTo(new THREE.Vector3(0, 0, -model.cgAheadM * 10)));
     });

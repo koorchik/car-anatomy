@@ -22,9 +22,9 @@ const r1 = (v: number): string => String(Math.round(v * 10) / 10);
 
 export interface TimePlan {
   /** s to pixels, and the values of the two bands to pixels. */
-  x(s: number): number;
-  up(v: number): number;
-  low(v: number): number;
+  readonly x: (s: number) => number;
+  readonly up: (v: number) => number;
+  readonly low: (v: number) => number;
   /** The values the upper band spans, and the most of the lower one. */
   readonly from: number;
   readonly to: number;
