@@ -7,6 +7,7 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
+import { BarGauge } from '../../shared/units.ts';
 import { wheelLink, type Wheel } from '../tyres/wheel-link.ts';
 import { DAMPER_PRESETS, SETUP_RANGES, springRangeNmm, type CornerSetup, type DamperPreset, type ResolvedCorner } from '../../suspension/setup.ts';
 
@@ -43,7 +44,7 @@ export const setupPanelHtml = (): string => `<section class="susp-setup" aria-la
     ${slider('susp-camber', t('Розвал у статиці'), SETUP_RANGES.camberDeg[0], SETUP_RANGES.camberDeg[1], 0.05)}
     ${slider('susp-toe', t('Сходження в статиці'), SETUP_RANGES.toeDeg[0], SETUP_RANGES.toeDeg[1], 0.01)}
     ${slider('susp-pressure', t('Тиск у шині'), SETUP_RANGES.pressureBar[0], SETUP_RANGES.pressureBar[1], 0.1)}
-    <p class="susp-caption"><a id="susp-tyre-close" href="#/tyres/street?s=patch">${t('Шина зблизька')}</a> <span id="susp-tyre-close-size"></span></p>
+    <p class="susp-caption"><a id="susp-tyre-close" href="#/tyres/street?s=patch">${t('Шина зблизька')}</a>. <span id="susp-tyre-close-note"></span></p>
     <dl class="susp-readout susp-setup-sum" id="susp-setup-sum"></dl>
     <div class="susp-setup-actions">
       <button type="button" class="btn susp-setup-reset" id="susp-setup-reset">${t('Заводські')}</button>
@@ -56,7 +57,7 @@ export class SetupPanel {
   private factory: CornerSetup;
   private readonly onChange: (setup: CornerSetup) => void;
   private setup: CornerSetup;
-  private wheel: Omit<Wheel, 'pressureBar'> | null = null;
+  private wheel: Omit<Wheel, 'pressure'> | null = null;
 
   /** `root` holds setupPanelHtml(); `onChange` hears every setup the visitor makes, and show() puts the resolved one back. */
   constructor(root: HTMLElement, factory: CornerSetup, onChange: (setup: CornerSetup) => void) {
@@ -89,7 +90,7 @@ export class SetupPanel {
   }
 
   /** Whose wheel the corner turns, for the link to its tyre. */
-  setWheel(wheel: Omit<Wheel, 'pressureBar'>): void {
+  setWheel(wheel: Omit<Wheel, 'pressure'>): void {
     this.wheel = wheel;
   }
 
@@ -143,7 +144,7 @@ export class SetupPanel {
     put('susp-camber', camber, `${signed(camber, 2)}°${factoryNote(s.camberDeg === 'factory')}`);
     put('susp-toe', toe, `${signed(toe, 2)}°${factoryNote(s.toeDeg === 'factory')}`);
     put('susp-pressure', s.pressureBar, t('{value} бар', { value: fmt(s.pressureBar, 1) }));
-    this.showWheel(s.pressureBar);
+    this.showWheel(BarGauge(s.pressureBar));
     const zeta = this.$<HTMLInputElement>('susp-zeta');
     if (document.activeElement !== zeta) zeta.value = String(r.zeta);
     this.$('susp-zeta-value').textContent = `ζ = ${fmt(r.zeta, 2)}`;
@@ -158,11 +159,14 @@ export class SetupPanel {
     ].join('');
   }
 
-  /** The way to this tyre at this pressure, and its size there where the cars of the tyres' pages cannot wear the corner's own. */
-  private showWheel(pressureBar: number): void {
+  /** The way to this tyre at this pressure, and what of the two the tyre's page cannot show as they are here. */
+  private showWheel(pressure: BarGauge): void {
     if (!this.wheel) return;
-    const { href, instead } = wheelLink({ ...this.wheel, pressureBar });
+    const { href, instead, pressedTo } = wheelLink({ ...this.wheel, pressure });
     this.$('susp-tyre-close').setAttribute('href', href);
-    this.$('susp-tyre-close-size').textContent = instead ? t('Найближчий розмір там: {size}.', { size: `${Math.round(instead.widthMm)}/${instead.aspect} R${instead.rimIn}` }) : '';
+    this.$('susp-tyre-close-note').textContent = [
+      instead ? t('Найближчий розмір там: {size}.', { size: `${Math.round(instead.widthMm)}/${instead.aspect} R${instead.rimIn}` }) : '',
+      pressedTo === null ? '' : t('Тиск там буде {n} бар: далі повзунок не йде.', { n: fmt(pressedTo, 1) }),
+    ].filter(Boolean).join(' ');
   }
 }

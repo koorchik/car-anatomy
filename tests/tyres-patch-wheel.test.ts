@@ -22,6 +22,7 @@ const { patchStateOf, readPatch } = await import('../src/ui/tyres/patch-reading.
 const { nearestWheel, wheelLink } = await import('../src/ui/tyres/wheel-link.ts');
 const { allowed, COMPARE_CARS } = await import('../src/ui/tyres/state.ts');
 const { PRESSURE } = await import('../src/ui/tyres/state-code.ts');
+const { BarGauge } = await import('../src/shared/units.ts');
 const { nominalPressure } = await import('../src/tyres/shod.ts');
 const { lateralCurve, longitudinalCurve } = await import('../src/vehicle/tyre-curves.ts');
 
@@ -171,7 +172,8 @@ describe('«The tyre close by» of the Setup panel', () => {
 
   it.each(wheels)('$name: opens its type, at the pressure it has, in its own size or in the one it names', ({ corner, wheel }) => {
     const pressureBar = factorySetup(corner).pressureBar + 0.3;
-    const { href, instead } = wheelLink({ ...wheel, pressureBar });
+    const { href, instead, pressedTo } = wheelLink({ ...wheel, pressure: BarGauge(pressureBar) });
+    expect(pressedTo).toBeNull();
     const { type, reading } = opened(href);
     expect(type).toBe(corner.tyre);
     expect(reading.pressure).toBeCloseTo(pressureBar, 6);
@@ -192,13 +194,18 @@ describe('«The tyre close by» of the Setup panel', () => {
     }
   });
 
-  it('keeps a pressure beyond the tyres’ own slider at that slider’s end', () => {
+  it('keeps a pressure beyond the tyres’ own slider at that slider’s end, and says so', () => {
     const { corner, wheel } = wheels[0]!;
     const nominal = factorySetup(corner).pressureBar;
-    const ends = SETUP_RANGES.pressureBar.map((pressureBar) => opened(wheelLink({ ...wheel, pressureBar }).href).reading.pressure);
+    const ends = SETUP_RANGES.pressureBar.map((bar) => {
+      const { href, pressedTo } = wheelLink({ ...wheel, pressure: BarGauge(bar) });
+      const { pressure } = opened(href).reading;
+      expect(pressedTo).toBeCloseTo(pressure, 6);
+      return pressure;
+    });
     expect(ends[0]).toBeCloseTo(nominal + PRESSURE.min, 6);
     expect(ends[1]).toBeCloseTo(nominal + PRESSURE.max, 6);
     // No pressure at all is the type's own.
-    expect(opened(wheelLink({ ...wheel, pressureBar: Number.NaN }).href).reading.pressure).toBeCloseTo(nominal, 6);
+    expect(opened(wheelLink({ ...wheel, pressure: Number.NaN as ReturnType<typeof BarGauge> }).href).reading.pressure).toBeCloseTo(nominal, 6);
   });
 });

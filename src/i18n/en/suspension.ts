@@ -102,6 +102,7 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Сходження в статиці': 'Static toe',
   'Тиск у шині': 'Tire pressure',
   'Найближчий розмір там: {size}.': 'The nearest size there: {size}.',
+  'Тиск там буде {n} бар: далі повзунок не йде.': 'The pressure there will be {n} bar: the slider goes no further.',
   'Заводські': 'Factory',
   '{value} Н/мм': '{value} N/mm',
   '{value} бар': '{value} bar',
