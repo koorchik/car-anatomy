@@ -42,6 +42,7 @@ export function fuelSystemsFor(d: Design): FuelSystem[] {
 /**
  * What each field is when the design leaves it null. Later fields follow the ones before them as the design
  * has them, so a carburettor brings a distributor and air cooling brings an oil cooler in the airflow.
+ * @source lubrication/systems-defaults
  */
 export function systemDefaults(d: Design): SystemChoices {
   const diesel = isDiesel(d);
@@ -110,7 +111,7 @@ export function systemsOfDesign(d: Design): SystemsSpec {
   };
 }
 
-/** Part of resolveDesign: a fuel system that no longer fits the fuel or the injection goes back to derived, and a rail pressure stays only on a petrol rail. */
+/** Part of resolveDesign: a fuel system that no longer fits the fuel or the injection goes back to derived, and a rail pressure stays only on a petrol rail. @source lubrication/rail-limits */
 export function resolveSystems(d: Design): void {
   if (d.fuelSystem !== null && !fuelSystemsFor(d).includes(d.fuelSystem)) d.fuelSystem = null;
   const rail = typeof d.railMaxBar === 'number' && Number.isFinite(d.railMaxBar) && hasPetrolRail(shownSystems(d).fuelSystem);

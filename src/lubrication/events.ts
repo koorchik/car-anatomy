@@ -23,9 +23,10 @@ export interface OilMoment {
   wear: number;
 }
 
-/** Stretches closer than this merge into one moment, s. */
+/** Stretches closer than this merge into one moment, s. @source lubrication/worst-moments */
 const MERGE_S = 0.3;
 
+/** @source lubrication/worst-moments */
 export function worstMoments(run: LubeRun, trace: LapTrace, limit = 3): OilMoment[] {
   const moments: OilMoment[] = [];
   let open: OilMoment | null = null;

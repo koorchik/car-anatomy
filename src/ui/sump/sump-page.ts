@@ -388,7 +388,7 @@ export class SumpPage {
     const spec = engineById(path);
     if (spec && spec.layout.kind !== 'wankel') {
       const facts = engineFacts(path);
-      return { source: { kind: 'car', car: { engineId: path, vehicle: genericCar(spec.example, facts?.powerHp ?? 300), well: 'middle', note: '', sources: [], unverified: ['massKg'] } }, params };
+      return { source: { kind: 'car', car: { engineId: path, vehicle: genericCar(spec.example, facts?.powerHp ?? 300), well: 'middle', note: '', sources: [], secondary: [], unverified: ['massKg'] } }, params };
     }
     return { source: null, params };
   }
