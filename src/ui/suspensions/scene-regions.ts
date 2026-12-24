@@ -22,8 +22,6 @@ function standsReason(scene: SceneId, beam: boolean): string {
   switch (scene) {
     case 'travel':
       return beam ? t('Балку тримає на ході повзунок «Хід колеса»: у часі тут нічого не відбувається') : t('Колесо тримає на ході повзунок «Хід колеса»: у часі тут нічого не відбувається');
-    case 'tyre':
-      return t('Навантаження й кути шини задають налаштування: у часі тут нічого не відбувається');
     case 'springs':
       return t('Вантаж на кут кладуть налаштування: у часі тут нічого не відбувається');
     case 'axle':
@@ -46,11 +44,11 @@ export function sceneTime(scene: SceneId, beam = false): TimeCapabilities {
   return { modes: ['real'], unavailable: { slow: why, readable: why, slowdown: why } };
 }
 
-/** Whether the scene offers the shell's 'Take apart': the corner on its rig, the twist beam and the tyre come apart. */
-export const sceneExplodes = (scene: SceneId): boolean => scene === 'travel' || scene === 'tyre';
+/** Whether the scene offers the shell's 'Take apart': the corner on its rig and the twist beam come apart. */
+export const sceneExplodes = (scene: SceneId): boolean => scene === 'travel';
 
-/** Whether the scene has switches of its own in the ToolRow (overlays, sliders, a camera); the lap and the tyre have none. */
-export const sceneHasTools = (scene: SceneId): boolean => scene !== 'lap' && scene !== 'tyre';
+/** Whether the scene has switches of its own in the ToolRow (overlays, sliders, a camera); the lap has none. */
+export const sceneHasTools = (scene: SceneId): boolean => scene !== 'lap';
 
 /** Whether the scene's dash has a column of numbers, which goes to 'Performance' on a phone. */
 export const sceneHasNumbers = (scene: SceneId): boolean => ['bump', 'travel', 'roll', 'pitch', 'lap', 'handling', 'axle', 'steering'].includes(scene);

@@ -903,10 +903,10 @@ function whereText(target: SystemTarget): string {
   if (target.section === 'drivetrains' && target.page === 'designer') return t('Конструктор приводу з приводом цієї збірки.');
   if (target.section === 'drivetrains') return t('Сторінка приводу цього авто: від коробки до коліс.');
   if (target.section === 'brakes') return t('Сторінка гальм цього авто.');
+  if (target.section === 'tyres') return t('Сторінка шини цього авто: її пляма контакту під склом.');
   if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
   // A suspension page that does not list this car yet shows the layout on its typical axle.
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
   if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');
-  if (target.query.s === 'tyre') return t('Сцена «Шина» на сторінці підвіски цього авто.');
   return t('Сторінка підвіски цього авто.');
 }

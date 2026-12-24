@@ -404,8 +404,8 @@ describe('keys of the site', () => {
     // The page opens on the obstacle, the first scene of a corner page.
     expect(space.label).toBe('Наїхати на перешкоду');
     expect(sceneEventLabel('roll')).toBe('Різко повернути');
-    // The rigs and the tyre wait for the visitor's slider: Space does nothing there, so the help does not offer it.
-    for (const scene of ['travel', 'tyre', 'shaker', 'springs', 'axle', 'steering'] as const) expect(sceneEventLabel(scene), scene).toBeNull();
+    // The rigs wait for the visitor's slider: Space does nothing there, so the help does not offer it.
+    for (const scene of ['travel', 'shaker', 'springs', 'axle', 'steering'] as const) expect(sceneEventLabel(scene), scene).toBeNull();
     const named = SCENES.filter((s) => sceneEventLabel(s) !== null);
     expect(new Set(named.map((s) => sceneEventLabel(s))).size, 'each event its own name but the restarts').toBe(named.length - 1);
   });

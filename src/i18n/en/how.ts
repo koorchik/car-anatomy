@@ -131,8 +131,8 @@ export const HOW_EN: Record<string, string> = {
   'Зовнішнє колесо їде по колу, радіус якого більший на відстань між колесами, тож різниця дорівнює 2π на цю відстань: {m} м. Сам радіус повороту на неї не впливає.':
     'The outer wheel follows a circle whose radius is larger by the distance between the wheels, so the difference is 2π times that distance: {m} m. How tight the turn is does not matter.',
   'листівка': 'a postcard',
-  'На колесо припадає чверть ваги. Якщо в шині {bar} бар, дороги торкається близько {cm} см² гуми, а листівка А6 має 155 см². Обрис плями разом із канавками протектора більший: його показує сцена «Шина». Тиск — оцінка.':
-    'Each wheel carries a quarter of the weight. With {bar} bar in the tire about {cm} cm² of rubber touch the road, and an A6 postcard has 155 cm². The outline of the patch together with the grooves of the tread is larger: the “Tire” scene shows it. The pressure is an estimate.',
+  'На колесо припадає чверть ваги. Якщо в шині {bar} бар, дороги торкається близько {cm} см² гуми, а листівка А6 має 155 см². Обрис плями разом із канавками протектора більший: його показує сцена «Пляма» розділу «Шини». Тиск — оцінка.':
+    'Each wheel carries a quarter of the weight. With {bar} bar in the tire about {cm} cm² of rubber touch the road, and an A6 postcard has 155 cm². The outline of the patch together with the grooves of the tread is larger: the “Patch” scene of the “Tires” section shows it. The pressure is an estimate.',
   'півтора літра води': 'a liter and a half of water',
   'Енергія авто масою {kg} кг на {v} км/год нагріває від 20 до 100 °C {l} л води.': 'The energy of a car of {kg} kg at {v} km/h heats {l} L of water from 20 to 100 °C.',
   'на снігу втричі довша': 'three times as long on snow',

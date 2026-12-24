@@ -3,8 +3,8 @@
 // shell's menu reads it for 'Back to the car', the car section for its chips and cards, the routes' tests in Node.
 //
 // Drill-down. A system leads to the page of its section with this car (`car=`), when that page exists. Some sections
-// are not built yet, so a system leads where the plan says it does until then: the steering and the wheels to the front
-// axle's suspension page. The final drive and the halfshafts (with the propshaft and the centre unit, where the car has
+// are not built yet, so a system leads where the plan says it does until then: the steering to the front axle's
+// suspension page. The wheels lead to the page of the car's own type of tyre (stage T3b). The final drive and the halfshafts (with the propshaft and the centre unit, where the car has
 // them) lead to the page of the car's layout in the drivetrains section, where they stand together (stage V11a); that
 // page leads on to the differential's. A car without a page of its layout falls back to the gearbox's page and the driven
 // axle's suspension. The gearbox leads there too while it has no page of its own (the WRX STI's, stage V7a). The brakes
@@ -115,7 +115,7 @@ export const isCarSystem = (value: string | undefined | null): value is CarSyste
 
 /** A route as the router takes it (router.ts RouteTarget), without importing the shell. */
 export interface SystemTarget {
-  section: 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'brakes';
+  section: 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'tyres' | 'brakes';
   page: string;
   path: string[];
   query: Record<string, string>;
@@ -126,18 +126,16 @@ export interface SystemTarget {
  * that page also lists the car among its own: a suspension page shows only its real cars, and an address with another
  * car's id opens the page's typical axle under that id; a layout's page has the cars of its row, a brakes' page the car it stands on.
  */
-export type PageShown = (section: 'gearboxes' | 'drivetrains' | 'suspensions' | 'brakes', page: string, car?: string) => boolean;
+export type PageShown = (section: 'gearboxes' | 'drivetrains' | 'suspensions' | 'tyres' | 'brakes', page: string, car?: string) => boolean;
 
 /** The engines' systems layer each system of the engine bay opens (`l=`). */
 const LAYER: Partial<Record<CarSystem, string>> = { cooling: 'coolant', fuel: 'fuel', air: 'air' };
 
 /**
- * The scene of the front suspension's page a system opens (`s=`, src/ui/suspensions/scenes.ts): the steering scene
- * (stage P13) for the steering, the tyre scene (stage P11) for the wheels. A page without that scene opens its own first.
+ * The scene of the front suspension's page the steering opens (`s=`, src/ui/suspensions/scenes.ts, stage P13). A page
+ * without it opens its own first.
  */
-type FrontScene = 'steering' | 'tyre';
-const FRONT_SCENE: Record<'steering' | 'wheels', FrontScene> = { steering: 'steering', wheels: 'tyre' };
-const SCENE_SYSTEM: Record<FrontScene, CarSystem> = { steering: 'steering', tyre: 'wheels' };
+const STEERING_SCENE = 'steering';
 
 /** The driven axle's end; the front for an all-wheel-drive car, whose front axle the overview steers too. */
 const drivenEnd = (car: CarRecord): 'front' | 'rear' => (car.drive === 'rwd' ? 'rear' : 'front');
@@ -149,7 +147,7 @@ const drivenEnd = (car: CarRecord): 'front' | 'rear' => (car.drive === 'rwd' ? '
 export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown): SystemTarget | null {
   const query = { car: car.id };
   const engine = car.engine.split('/');
-  const suspension = (end: 'front' | 'rear', scene?: FrontScene): SystemTarget | null => {
+  const suspension = (end: 'front' | 'rear', scene?: typeof STEERING_SCENE): SystemTarget | null => {
     const page = car.suspension?.[end];
     if (!page || !shown('suspensions', page)) return null;
     // The page with this car when it lists the car, else the layout's own page; `car=` keeps the way back either way.
@@ -185,8 +183,10 @@ export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown)
     case 'front-suspension':
       return suspension('front');
     case 'steering':
+      return suspension('front', STEERING_SCENE);
     case 'wheels':
-      return suspension('front', FRONT_SCENE[system]);
+      // The car's own front wheel over its patch: `c` is the car the tyres' page stands on.
+      return shown('tyres', car.tyre.id) ? { section: 'tyres', page: 'catalogue', path: [car.tyre.id], query: { s: 'patch', c: car.id, ...query } } : null;
     case 'rear-suspension':
       return suspension('rear');
     case 'brakes': {
@@ -211,9 +211,9 @@ const LAYER_SYSTEM: Record<string, CarSystem> = { oil: 'oil', coolant: 'cooling'
 
 /**
  * The system of `car` a page is about, for 'Back to the car': the engine for its pages and the designer, the oil for
- * the oil on track, the system of a layer when one alone is on, the gearbox, the steering and the wheels for the front
- * page's steering and tyre scenes, the final drive for the drivetrains, the brakes for their section, and otherwise the front or rear suspension by which end of the car the page's layout
- * is. Null for a page about none of them.
+ * the oil on track, the system of a layer when one alone is on, the gearbox, the steering for the front page's scene of
+ * it, the final drive for the drivetrains, the wheels for the tyres, the brakes for their section, and otherwise the front
+ * or rear suspension by which end of the car the page's layout is. Null for a page about none of them.
  */
 export function focusForRoute(route: RouteLike, car: CarRecord | undefined): CarSystem | null {
   switch (route.section) {
@@ -230,12 +230,12 @@ export function focusForRoute(route: RouteLike, car: CarRecord | undefined): Car
       return 'final-drive';
     case 'brakes':
       return 'brakes';
+    case 'tyres':
+      return 'wheels';
     case 'suspensions': {
       const page = route.path[0];
       if (car?.suspension && page === car.suspension.rear && page !== car.suspension.front) return 'rear-suspension';
-      // The front page's steering and tyre scenes are the steering's and the wheels'.
-      const scene = route.query.s;
-      return scene !== undefined && Object.hasOwn(SCENE_SYSTEM, scene) ? SCENE_SYSTEM[scene as FrontScene] : 'front-suspension';
+      return route.query.s === STEERING_SCENE ? 'steering' : 'front-suspension';
     }
     default:
       return null;
