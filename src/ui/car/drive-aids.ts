@@ -36,7 +36,8 @@ export function aidsText(a: AidsFrame): string {
     if (a.braked[wheel]! >= LAMP_S) return t('ESP стримує двигун');
     return cuts ? t('ESP стримує {wheel} і двигун', { wheel: wheelName(wheel) }) : t('ESP гальмує {wheel}', { wheel: wheelName(wheel) });
   }
-  if (!a.count) return t('ESP чекає');
+  // Said where a phone shows it too: the switch's tooltip does not reach a finger.
+  if (!a.count) return t('Проста ESP моделі чекає');
   const n = String(a.count);
   return plural(a.count, { one: t('ESP спрацювала {n} раз', { n }), few: t('ESP спрацювала {n} рази', { n }), many: t('ESP спрацювала {n} разів', { n }) });
 }

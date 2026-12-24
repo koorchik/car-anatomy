@@ -525,7 +525,7 @@ export const CAR_EN: Record<string, string> = {
   'ESP стримує двигун': 'ESP holds the engine back',
   'ESP стримує {wheel} і двигун': 'ESP holds {wheel} and the engine',
   'ESP гальмує {wheel}': 'ESP is braking {wheel}',
-  'ESP чекає': 'ESP is watching',
+  'Проста ESP моделі чекає': 'The model’s plain ESP waits',
   'ESP спрацювала {n} раз': 'ESP has stepped in {n} time',
   'ESP спрацювала {n} рази': 'ESP has stepped in {n} times',
   'ESP спрацювала {n} разів': 'ESP has stepped in {n} times',
