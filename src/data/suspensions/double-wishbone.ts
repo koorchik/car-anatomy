@@ -38,6 +38,8 @@ const MX5_ND: PageCar = {
     trackMm: [1495, 1505],
     drive: 'rwd',
     tyres: ['195/50 R16', '195/50 R16'],
+    // The road test's 0.90 g and 48 m from 70 mph, 1.04 g on average, are what this type holds, not a sports tyre's 1.14.
+    tyre: 'touring',
     layouts: ['double-wishbone', 'multilink'],
   }),
   engineAt: 'front',

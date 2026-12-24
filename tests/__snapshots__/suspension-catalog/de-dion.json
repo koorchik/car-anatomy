@@ -376,7 +376,7 @@
    },
    "sprungKg": 195.13,
    "unsprungKg": 40,
-   "tyre": "street",
+   "tyre": "touring",
    "tyreRadiusM": 0.2868,
    "curves": {
     "camber": [1.072, 0.629, 0, -0.834, -1.928],

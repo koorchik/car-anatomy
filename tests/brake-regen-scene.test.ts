@@ -105,7 +105,7 @@ describe('the figures of the scene', () => {
     expect(handoverOf(stop({ ...town, mode: 'motor' }))).toBeNull();
     // On ice it is the road that gives way as the pads take over, and the words blame it, not the pump.
     // Just under what the ice holds, so the motors alone still do; the slider's 0.1 g is held to the end.
-    const ice: RegenSetup = { ...town, askG: 0.115, scheme: 'by-wire', surface: 'ice' };
+    const ice: RegenSetup = { ...town, askG: 0.117, scheme: 'by-wire', surface: 'ice' };
     const slid = handoverOf(stop(ice))!;
     expect([own.slipping, wire.slipping, slid.slipping]).toEqual([false, false, true]);
     expect(slid.sag).toBeGreaterThan(wire.sag);

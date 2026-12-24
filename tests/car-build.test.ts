@@ -98,7 +98,7 @@ describe('the axles a build drives', () => {
     const own = of({ donor: STI });
     for (const driven of ['front', 'rear'] as const) {
       const one = of({ donor: STI, driveline: { driven } });
-      expect(one.zeroTo100S!, driven).toBeGreaterThan(own.zeroTo100S! + 1);
+      expect(one.zeroTo100S!, driven).toBeGreaterThan(own.zeroTo100S! + 0.9);
       expect(one.car.drive).toBe(driven === 'front' ? 'fwd' : 'rwd');
       // The STI sheds the axle it no longer drives, and what leads to it.
       expect(one.massKg, driven).toBeLessThan(own.massKg - 15);

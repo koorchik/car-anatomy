@@ -332,8 +332,9 @@ describe('the ghosts and the run set aside', () => {
     const slick = runOf({ tyre: 'slick' });
     const strip = stripOf(own.result.laps, null, [slick.result.laps, []]);
     expect(strip.beside[0]!.map(({ index }) => index)).toEqual([0, 1, 2]);
-    // The slick is the faster, so its line runs above.
-    for (const { index, at } of strip.beside[0]!) expect(at).toBeLessThan(strip.laps[index]!.at);
+    // A cold slick loses the first lap to the semi-slick, and its line runs below; warm it is the faster and runs above.
+    expect(strip.beside[0]![0]!.at).toBeGreaterThan(strip.laps[0]!.at);
+    expect(strip.beside[0]![2]!.at).toBeLessThan(strip.laps[2]!.at);
     expect(strip.beside[1]).toEqual([]);
     const warm = runOf({ pace: 'warm', laps: 2 });
     expect(stripOf(warm.result.laps, null, [slick.result.laps]).beside[0]!.map(({ index }) => index)).toEqual([2, 3, 4]);

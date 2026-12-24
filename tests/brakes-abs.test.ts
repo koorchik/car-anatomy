@@ -201,7 +201,7 @@ const ask = (car: string, setup: BrakeSetup, flat: Partial<FlatSetup> = {}): Sto
 describe('the event «Flat out»', () => {
   it('has the panel’s split, valve, load, tyres and road, and no electronics', () => {
     const base = ask(E30, balance);
-    expect(base).toMatchObject({ electronics: false, fromKmh: 160, panel: { split: { frontShare: balance.frontShare, valve: { kind: 'none' } }, foot: 'to-lock' } });
+    expect(base).toMatchObject({ electronics: false, fromKmh: 180, panel: { split: { frontShare: balance.frontShare, valve: { kind: 'none' } }, foot: 'to-lock' } });
     const changed: StopRequest[] = [
       ask(E30, { ...balance, frontShare: 0.8 }), ask(E30, { ...balance, valve: 'ebd' }), ask(E30, { ...balance, bootKg: 200 }), ask(E30, { ...balance, tyre: 'slick' }),
       ask(E30, { ...balance, surface: 'wet' }), ask(E30, balance, { flatKmh: 100 }), ask(E30, balance, { flatFoot: 'floor' }),

@@ -28,13 +28,11 @@ describe('the types against published tests', () => {
     }
   });
 
-  it('keep every other row that was read inside the band, but for two of one good all-season tyre', () => {
-    // The Golf of the size test wore one brand of all-season tyre, and a good one: 7 % over the type on a dry road.
-    // Its lowest profile, 225/40 R18, floated at 76 km/h, 10 km/h before the model, which knows no profile in water.
-    // The laps of road tyre, semi-slick and slick stand apart: the site's steps between them are the owner's to change
-    // (docs/research/tyres.md, §8), and the table prints them.
+  it('keep every other row that was read inside the band, but for one of a low all-season tyre', () => {
+    // The lowest profile of the Golf's size test, 225/40 R18, floated at 76 km/h, 10 km/h before the model, which knows
+    // no profile in water. The laps of road tyre, semi-slick and slick are held by tests/tyre-spacing.test.ts.
     const out = TYRE_TESTS.filter((test) => test.status === 'measured' && checkTest(test)?.inside === false).map((test) => test.id);
-    expect(out).toEqual(['golf-dry', 'golf-aquaplaning-225']);
+    expect(out).toEqual(['golf-aquaplaning-225']);
   });
 
   it('cross on a wet road between 7 and 15 °C: the winter tyre ahead below, the summer one above', () => {
@@ -143,12 +141,12 @@ describe('the table of types', () => {
     expect(new Set(IDS.map((id) => TYRE_NAMES[id])).size).toBe(IDS.length);
   });
 
-  it('leaves the four tyres there were as they were, and makes the others of the street tyre', () => {
-    expect([TYRE_MU.classic, TYRE_MU.street, TYRE_MU.semi, TYRE_MU.slick]).toEqual([0.8, 1, 1.25, 1.6]);
+  it('stands on four tyres of its own, and makes the others of the street tyre', () => {
+    expect([TYRE_MU.classic, TYRE_MU.street, TYRE_MU.semi, TYRE_MU.slick]).toEqual([0.8, 1.14, 1.25, 1.35]);
     expect([BRUSH_SLIP_STIFFNESS.classic, BRUSH_SLIP_STIFFNESS.street, BRUSH_SLIP_STIFFNESS.semi, BRUSH_SLIP_STIFFNESS.slick]).toEqual([20, 22, 26, 30]);
     const street = TYRE_SETS.street;
     for (const [id, share] of Object.entries(STREET_SHARE) as Array<[TyreId, number]>) {
-      expect(TYRE_MU[id]).toBe(share);
+      expect(TYRE_MU[id] / TYRE_MU.street, id).toBeCloseTo(share, 12);
       expect(TYRE_SETS[id].PKX1 / street.PKX1, id).toBeCloseTo(share, 12);
       expect(TYRE_SETS[id].PKY1 / street.PKY1, id).toBeCloseTo(share, 12);
       // What a type does not claim stays the measured set's.

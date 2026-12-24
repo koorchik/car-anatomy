@@ -2,3 +2,4 @@
 {"searched":["design.frontShare"],"read":"2026-12-23","note":"No first-hand figure opened."}
 {"searched":["design.cgHeightMm"],"read":"2026-12-23","note":"No first-hand figure opened (Porsche is not SSF-rated)."}
 {"searched":["design.strutDamperF"],"read":"2026-12-23","note":"The sentence follows the rear axle; nothing says how the front dampers stand.","near":["porsche/porsche-718-spyder-and-cayman-gt4-my2020-press-kit-us-2019"]}
+{"field":["design.springNmmF","design.springNmmR"],"basis":"estimate","by":"suspension/semi-slick-springs","note":"Porsche publishes no spring rates; solved for a ride frequency of 1.8 and 2.0 Hz."}

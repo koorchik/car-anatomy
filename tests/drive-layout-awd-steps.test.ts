@@ -1,7 +1,8 @@
 // The scenes 'On ice' and 'Low range' of the pages of a car with both axles driven (stage V7a). Demonstration 14 came to
 // them from the gearboxes' page of the four-wheel drives (stage K16b), and its figures are the ones it had there: they
-// were taken on `next` before the move and are pinned here, moved since only by corrected data: the engines' own, and
-// the heights of the centre of mass (the STI's 0.53 m, the Land Cruiser's 0.72 m in place of 0.52 m for every car). Each
+// were taken on `next` before the move and are pinned here, moved since only by corrected data: the engines' own, the
+// heights of the centre of mass (the STI's 0.53 m, the Land Cruiser's 0.72 m in place of 0.52 m for every car), and the
+// street tyre, which since stage T6 of the tyres holds 1.8 % more along the road. Each
 // step's scene runs on the rig the page steps, its result line is read every 1/30 s as the page does, and the physics
 // behind the line is checked: the crawl with the front axle on ice against the formula of the caption, the limit grade
 // the core's test holds, the lock, the Torsen and the coupling climbing that hill, nothing pulling on the diagonal
@@ -214,16 +215,16 @@ describe('demonstration 14 after the move', () => {
   // The Torsen's own figures were taken again when its bias went from 4 to the 3 of Audi's (TORSEN_TBR); the rest stands.
   it('has the limits, the forces and the masses it had', () => {
     near(facts.frontShare, 0.41);
-    near(facts.limits.open, 0.14771857011457887);
-    near(facts.limits.locked, 0.6762693162932066);
-    near(facts.limits.torsen, 0.2428438853637643);
+    near(facts.limits.open, 0.1507652190234475);
+    near(facts.limits.locked, 0.6940338891686045);
+    near(facts.limits.torsen, 0.24758613769199506);
     near(facts.rollN, 182.4);
     near(facts.meqKg, 1672.1933815639804);
     const forces = rangeForces(buildAwdDrive(LAND_CRUISER));
     near(forces.high, 16764.803281632954);
     near(forces.low!, 41710.83056470279);
     const limits = (id: string) => (['open', 'locked', 'torsen'] as const).map((mode) => iceLimitGrade(buildAwdDrive(id), mode)!);
-    [0.05814044298871462, 0.6830870775536186, 0.2452093085038294].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
+    [0.059453034258793634, 0.7010510956053537, 0.24993997647548608].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
     [0.09451840427044722, 0.5801003032153275, 0.18785979744018003].forEach((v, i) => near(limits(LAND_CRUISER)[i]!, v));
   });
 
@@ -238,14 +239,14 @@ describe('demonstration 14 after the move', () => {
   // The seconds each step ran, where the car stood then and the line the page said, with the tyres' peak along the road
   // the whole car's braking has (docs/physics-audit.md).
   it.each<[number, number, string, (r: AwdReadings) => Array<[number, number]>]>([
-    [0, 4, 'Прискорення 0,75 м/с²; за формулою (603 · (1 + 1,44) − 182) / 1 672 = 0,77 м/с². Передні колеса тягнуть 603 Н, задні 816 Н.',
-      (r) => [[r.v, 3.782130123130451], [r.ax, 0.7505323076069104], [r.force[0], 301.29956931031313], [r.force[2], 408.1132621039143]]],
-    [1, 10, 'Авто стоїть: 0,00 км/год. Передні колеса буксують на 344 об/хв, задні тягнуть лише 1 518 Н.',
-      (r) => [[r.v, 0], [r.omega[0], 36.01992827756724], [r.force[0], 506.5095445654775], [r.force[2], 759.2495713760371]]],
-    [2, 17.9, 'блокування (верхній рівень DCCD): їде вгору, 16,8 км/год, задній вал 137 Н·м; Torsen 50:50, TBR 3: їде вгору, 5,1 км/год, задній вал 201 Н·м. Зараз: муфта підключення.',
-      (r) => [[r.v, 4.55695000006664], [r.couplingNm, 154.40036332894184], [r.rearShaftNm, 158.93532391796]]],
+    [0, 4, 'Прискорення 0,77 м/с²; за формулою (619 · (1 + 1,44) − 182) / 1 672 = 0,79 м/с². Передні колеса тягнуть 619 Н, задні 838 Н.',
+      (r) => [[r.v, 3.8482992511422456], [r.ax, 0.7739141971994101], [r.force[0], 309.5127126551435], [r.force[2], 419.0262815157253]]],
+    [1, 10, 'Авто стоїть: 0,00 км/год. Передні колеса буксують на 344 об/хв, задні тягнуть лише 1 547 Н.',
+      (r) => [[r.v, 0], [r.omega[0], 36.01992827756724], [r.force[0], 515.9491530459053], [r.force[2], 773.3993909987375]]],
+    [2, 17.9, 'блокування (верхній рівень DCCD): їде вгору, 16,8 км/год, задній вал 132 Н·м; Torsen 50:50, TBR 3: їде вгору, 5,2 км/год, задній вал 204 Н·м. Зараз: муфта підключення.',
+      (r) => [[r.v, 4.555460252209928], [r.couplingNm, 160.59611569579315], [r.rearShaftNm, 166.16488489870795]]],
     [3, 7.9, 'міжосьовий вільний: колеса на землі тягнуть 0 Н, 0,0 км/год. Зараз: міжосьовий заблокований.', (r) => [[r.v, 0], [r.omega[0], 29.536346848888915]]],
-    [4, 15.9, 'прямий діапазон: 17,8 км/год. Зараз: знижений діапазон.', (r) => [[r.v, 1.9916904139041436], [r.rearShaftNm, 338.26217966851334]]],
+    [4, 15.9, 'прямий діапазон: 17,8 км/год. Зараз: знижений діапазон.', (r) => [[r.v, 1.9908822107366195], [r.rearShaftNm, 345.65398839667864]]],
   ])('step %i runs as it did', (index, seconds, said, figures) => {
     const { rig, line } = run(index, seconds);
     for (const [now, before] of figures(rig.readings())) near(now, before);

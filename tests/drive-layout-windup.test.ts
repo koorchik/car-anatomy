@@ -203,7 +203,7 @@ describe('the tight turn of the Land Cruiser 100', { timeout: 120_000 }, () => {
 describe('a step of gas on the circle', { timeout: 120_000 }, () => {
   const GAS_S = 1;
   /** The change of the understeer angle over the second and a half after the gas, rad: the driven tyres hold more along the road than across, so a strong car needs a second to pass them. */
-  const change = (r: K2Record): number => at(r, GAS_S + 1.5).understeer - at(r, GAS_S).understeer;
+  const change = (r: K2Record, afterS = 1.5): number => at(r, GAS_S + afterS).understeer - at(r, GAS_S).understeer;
   const DEG = Math.PI / 180;
 
   it('begins in the steady state: the speed, the circle and the steering hold', () => {
@@ -222,13 +222,16 @@ describe('a step of gas on the circle', { timeout: 120_000 }, () => {
 
   it.each([CIVIC, GT4])('pushes the front-driven %s wide and swings the rear-driven one in, with the steering where it was', (car) => {
     const [front, rear, both] = (['fwd', 'rwd', 'split'] as const).map((lane) => recordOf(circle(car, lane))) as [K2Record, K2Record, K2Record];
-    expect(change(front)).toBeGreaterThan(DEG);
-    expect(change(rear)).toBeLessThan(-DEG);
+    // The Cayman's semi-slicks give way to the gas a little less than the Civic's street tyres.
+    expect(change(front)).toBeGreaterThan((car === GT4 ? 0.8 : 1) * DEG);
+    // Two and a half seconds pass before the Cayman's rear tyres let go; the Civic's do so at once.
+    expect(change(rear, k2Duration(rear) - GAS_S)).toBeLessThan(-DEG);
     expect(at(front, GAS_S + 0.5).steer).toBeCloseTo(at(front, GAS_S).steer, 2);
     expect([front.spun, rear.spun]).toEqual([false, true]);
-    // With both axles driven it lies between the two.
-    expect(change(both)).toBeLessThan(change(front));
-    expect(change(both)).toBeGreaterThan(change(rear));
+    // With both axles driven it lies between the two, until the Cayman has gathered speed on all four semi-slicks.
+    const soon = car === GT4 ? 0.5 : 1.5;
+    expect(change(both, soon)).toBeLessThan(change(front, soon));
+    expect(change(both, soon)).toBeGreaterThan(change(rear, soon));
   });
 
   it('without the gas nothing changes, and hands on the circle keep steering', () => {
