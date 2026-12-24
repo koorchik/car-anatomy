@@ -6,7 +6,9 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { DISC_AXLE } from '../../scene/palette.ts';
+import type { BrakeRecord } from '../../brakes/record.ts';
 import { PEDAL_MAX } from '../../brakes/pedal.ts';
+import { brakesOf } from '../../data/brake-records.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { HeatRunner } from '../brakes/heat-runner.ts';
 import { discAt, HOT_LAP, lapDiscs, lapDiscsRequest, type LapDiscs } from './lap-discs.ts';
@@ -79,7 +81,7 @@ export class LapBrakes {
     this.runner.ask('now', request, (record, whole) => {
       if (!whole || this.asked !== key) return;
       this.discs = lapDiscs(record, this.lengthM);
-      this.onWords(discsText(this.discs));
+      this.onWords(discsText(this.discs, brakesOf(lap.car)));
       this.draw();
     });
   }
@@ -123,15 +125,19 @@ export class LapBrakes {
     c.moveTo(x, PAD);
     c.lineTo(x, h - PAD);
     c.stroke();
-    for (const [curve, color] of [[discs.hot.rear, REAR], [discs.hot.front, FRONT]] as const) {
-      c.beginPath();
-      c.arc(x, this.y(discAt(curve, discs, s)), 4, 0, 2 * Math.PI);
-      c.fillStyle = color;
-      c.fill();
-      c.strokeStyle = PLATE;
-      c.lineWidth = 1.5;
-      c.stroke();
-    }
+    this.dot(x, discAt(discs.hot.rear, discs, s), REAR);
+    this.dot(x, discAt(discs.hot.front, discs, s), FRONT);
+  }
+
+  private dot(x: number, celsius: number, color: string): void {
+    const { c } = this;
+    c.beginPath();
+    c.arc(x, this.y(celsius), 4, 0, 2 * Math.PI);
+    c.fillStyle = color;
+    c.fill();
+    c.strokeStyle = PLATE;
+    c.lineWidth = 1.5;
+    c.stroke();
   }
 
   private readonly x = (s: number): number => LEFT + (s / this.lengthM) * (this.w - LEFT - RIGHT);
@@ -198,8 +204,8 @@ export class LapBrakes {
   }
 }
 
-/** The strip in a sentence or two, and what the heat costs the lap. */
-export function discsText(discs: LapDiscs): string {
+/** The strip in a sentence or two, which discs they are, and what the heat costs the lap. */
+export function discsText(discs: LapDiscs, record: Pick<BrakeRecord, 'spec' | 'options'> | undefined): string {
   const { cold, hot, pedalN, lostS } = discs;
   const most = (curve: Float32Array): string => num(Math.max(...curve));
   const heat = t('Гальмівні диски: на першому колі передні нагріваються до {a} °C, на {n}-му поспіль до {b} °C, задні до {c} °C.', {
@@ -209,5 +215,8 @@ export function discsText(discs: LapDiscs): string {
     lostS < LOST
       ? t('Нозі вистачає {f} Н із {max}, тож часу кола нагрів не коштує.', { f: num(pedalN), max: num(PEDAL_MAX) })
       : t('Гальма слабшають, і таке коло довше за перше на {s} с. Тут авто їде перше.', { s: formats[1]!.format(lostS) });
-  return `${heat} ${cost} ${t('Це оцінка моделі без повітроводів до гальм: таких вимірів ніхто не опублікував.')}`;
+  const front = record?.spec.front;
+  const optional = front?.kind === 'disc' && front.material === 'carbon-ceramic' && record!.options.some(({ spec }) => spec.front.kind === 'disc' && spec.front.material === 'iron');
+  const which = optional ? `${t('На авто стоять керамічні диски PCCB. Це опція, а стандартні чавунні можна вибрати в сцені «Нагрів» розділу «Гальма».')} ` : '';
+  return `${heat} ${which}${cost} ${t('Це оцінка моделі без повітроводів до гальм: таких вимірів ніхто не опублікував.')}`;
 }

@@ -22,6 +22,7 @@ import { designRunOf } from '../src/data/brake-design-runs.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { cornerLosses, lapsLossHtml, lapsTableHtml, lapTime, lostSeconds } from '../src/ui/brakes/heat-laps.ts';
 import { heatFromQuery, type HeatPage } from '../src/ui/brakes/heat-setup.ts';
+import { heatFigures } from '../src/ui/brakes/heat-words.ts';
 import { discsText } from '../src/ui/car/lap-brakes.ts';
 import { discAt, heatLapTarget, HOT_LAP, lapDiscs, lapDiscsRequest } from '../src/ui/car/lap-discs.ts';
 
@@ -198,6 +199,9 @@ describe('the laps on the page of the scene', () => {
     // Beside each other both sets have a column of losses.
     expect(lapsTableHtml(iron, ceramic, 0).match(/втрата, с/g)).toHaveLength(2);
     expect(lapTime(59.996)).toBe('1:00,00');
+    // On other tyres the first laps differ, and the rows of the run say so.
+    const first = (r: HeatRecord): string => heatFigures(r, 'laps', 'front', 230).find((f) => f.id === 'first')!.value;
+    expect([first(iron), first(ceramic)]).toEqual(['0:59,14', '1:04,46']);
   });
 
   it('say where the seconds went, or that none did and why', () => {
@@ -230,8 +234,12 @@ describe('the discs on the car’s lap', () => {
   it('cost this lap nothing on its own tyres, and the words say so', () => {
     expect(discs.lostS).toBeCloseTo(0, 9);
     expect(discs.pedalN).toBeLessThan(PEDAL_MAX);
-    expect(discsText(discs)).toContain('часу кола нагрів не коштує');
-    expect(discsText({ ...discs, lostS: 0.4 })).toContain('0,40');
+    const text = discsText(discs, brakesOf(GT4));
+    expect(text).toContain('часу кола нагрів не коштує');
+    // The car stands on an option, and the page says so.
+    expect(text).toContain('PCCB. Це опція');
+    expect(discsText(discs, brakesOf('bmw-m3-e30'))).not.toContain('PCCB');
+    expect(discsText({ ...discs, lostS: 0.4 }, brakesOf(GT4))).toContain('0,40');
   });
 
   it('are none for a car whose brakes nobody has written down', () => {

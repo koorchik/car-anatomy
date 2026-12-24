@@ -92,6 +92,7 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'Енергію взяли гальма': 'Energy taken by the brakes',
   'Енергію взяв двигун': 'Energy taken by the engine',
   'Енергію взяли повітря й кочення': 'Energy taken by air and rolling',
+  'Перше коло': 'First lap',
   'Сила на педалі на останньому колі': 'Pedal force on the last lap',
   'Останнє коло довше за перше на': 'The last lap takes longer than the first by',
   '{n} с': '{n} s',
@@ -103,8 +104,8 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'час': 'time',
   'педаль, Н': 'pedal, N',
   'Щоб побачити, чи коштує нагрів часу, треба хоча б два кола.': 'It takes at least two laps to see whether the heat costs time.',
-  'Час не росте. На останньому колі нога тисне щонайбільше {n} Н із {max}, тож сили ще є, і час кола визначають шини, а не гальма.':
-    'The laps do not get slower. On the last one the foot presses with {n} N at most out of {max}, so there is force to spare, and the tires set the lap time, not the brakes.',
+  'Час не росте. На останньому колі нога тисне щонайбільше {n} Н із {max}, тож сили ще є, і час кола визначають шини й темп водія, а не гальма.':
+    'The laps do not get slower. On the last one the foot presses with {n} N at most out of {max}, so there is force to spare, and the tires and the driver’s pace set the lap time, not the brakes.',
   'Час ще не виріс, але на останньому колі нога вже тисне на всі {max} Н: далі водій гальмуватиме раніше.':
     'The laps are not slower yet, but on the last one the foot already presses with all {max} N: from here on the driver has to brake earlier.',
   'Сліки й темп 100 %': 'Slicks and 100 % pace',

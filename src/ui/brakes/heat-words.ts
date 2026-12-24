@@ -12,7 +12,7 @@ import type { StatusCardContent } from '../../shell/section.ts';
 import { G } from '../../vehicle/constants.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
 import type { HeatFailure } from './heat-failure.ts';
-import { lostSeconds } from './heat-laps.ts';
+import { fastLaps, lapTime, lostSeconds } from './heat-laps.ts';
 import { recordSpec, type Ducts, type Gear, type HeatRunKind, type HeatSetup, type PADS } from './heat-setup.ts';
 import { inG, num } from './words.ts';
 
@@ -115,7 +115,10 @@ export function heatFigures(r: HeatRecord, run: HeatRunKind, axle: HeatSetup['ax
     const share = (id: string, label: string, joules: number): HeatFigure => ({ id, label, value: t('{n} %', { n: num((100 * joules) / all) }), raw: joules / all });
     out.push(share('brakes', t('Енергію взяли гальма'), energy.brakes), share('engine', t('Енергію взяв двигун'), energy.engine), share('drag', t('Енергію взяли повітря й кочення'), energy.drag));
   } else if (result.laps.length) {
-    const last = result.laps.filter((lap) => !lap.cool).at(-1)!;
+    const laps = fastLaps(r);
+    const [first, last] = [laps[0]!, laps.at(-1)!];
+    // Another set's tyres may be others, and then its laps are too.
+    out.push({ id: 'first', label: t('Перше коло'), value: lapTime(first.seconds), raw: first.seconds });
     out.push(pedal(last.pedalN, t('Сила на педалі на останньому колі')));
     const lost = lostSeconds(r);
     out.push({ id: 'lost', label: t('Останнє коло довше за перше на'), value: t('{n} с', { n: num(lost, 2) }), raw: lost });

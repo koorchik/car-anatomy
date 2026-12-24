@@ -478,6 +478,8 @@ export const CAR_EN: Record<string, string> = {
   '1-ше': 'lap 1',
   'Гальмівні диски: на першому колі передні нагріваються до {a} °C, на {n}-му поспіль до {b} °C, задні до {c} °C.':
     'Brake rotors: on the first lap the front ones reach {a} °C, on lap {n} in a row {b} °C, the rear ones {c} °C.',
+  'На авто стоять керамічні диски PCCB. Це опція, а стандартні чавунні можна вибрати в сцені «Нагрів» розділу «Гальма».':
+    'The car wears PCCB ceramic rotors. They are an option, and the standard iron ones can be chosen in the scene “Heat” of the brakes section.',
   'Нозі вистачає {f} Н із {max}, тож часу кола нагрів не коштує.': 'The foot needs {f} N out of {max}, so the heat costs the lap no time.',
   'Гальма слабшають, і таке коло довше за перше на {s} с. Тут авто їде перше.': 'The brakes fade, and such a lap takes {s} s longer than the first. The car here drives the first.',
   'Це оцінка моделі без повітроводів до гальм: таких вимірів ніхто не опублікував.': 'This is the model’s estimate without brake ducts: nobody has published such measurements.',

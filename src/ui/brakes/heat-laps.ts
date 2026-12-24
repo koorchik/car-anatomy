@@ -55,7 +55,7 @@ export function lapsTableHtml(now: HeatRecord, a: HeatRecord | null, end: 0 | 1)
     if (!lap) return `<td></td><td></td>${brief ? '' : '<td></td><td></td>'}`;
     const lost = lap.cool ? '' : more(lap.seconds - start(r));
     const disc = `<td>${num(lap.hottest[end])}</td>`;
-    // Beside another set there is no room for the time itself: the first laps are the same.
+    // Beside another set there is no room for the time itself: the first lap's of both stands among the figures of the run (heatFigures).
     return brief ? `<td>${lost}</td>${disc}` : `<td>${lapTime(lap.seconds)}</td><td>${lost}</td>${disc}<td>${num(lap.pedalN)}</td>`;
   };
   const rows = Array.from({ length: Math.max(now.result.laps.length, a?.result.laps.length ?? 0) }, (_, i) => {
@@ -79,7 +79,7 @@ export function lapsLossHtml(r: HeatRecord, sectors: Track['sectors'], setup: Pi
     if (setup.laps < 2) return `<p class="brk-note">${t('Щоб побачити, чи коштує нагрів часу, треба хоча б два кола.')}</p>`;
     const why =
       last.pedalN < PEDAL_MAX - 1
-        ? t('Час не росте. На останньому колі нога тисне щонайбільше {n} Н із {max}, тож сили ще є, і час кола визначають шини, а не гальма.', { n: num(last.pedalN), max: num(PEDAL_MAX) })
+        ? t('Час не росте. На останньому колі нога тисне щонайбільше {n} Н із {max}, тож сили ще є, і час кола визначають шини й темп водія, а не гальма.', { n: num(last.pedalN), max: num(PEDAL_MAX) })
         : t('Час ще не виріс, але на останньому колі нога вже тисне на всі {max} Н: далі водій гальмуватиме раніше.', { max: num(PEDAL_MAX) });
     const harder = setup.tyre === 'slick' && setup.pace >= 1 ? '' : `<button type="button" class="btn" id="brk-h-harder">${t('Сліки й темп 100 %')}</button>`;
     return `<p class="brk-note">${why}</p>${harder}`;
