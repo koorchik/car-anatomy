@@ -15,16 +15,16 @@
 //   approves for the car, so whether it was the standard one is not checked either.
 
 import { t } from '../../i18n/t.ts';
-import { designCorner, figuresDesign, TYPICAL_RWD_SEMI, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { designCorner, figuresDesign, TYPICAL_RWD_SEMI, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/suspensions.ts';
 
-const BMW_325I_E30: PageCar = {
+const BMW_325I_E30 = pageCar({
   link: suspensionCarLink('semi-trailing', 'bmw-325i-e30')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'bmw-325i-e30',
     massKg: 1252,
     frontShare: 0.533,
@@ -43,11 +43,11 @@ const BMW_325I_E30: PageCar = {
     t('NHTSA зважила й виміряла 325i 1986 року: 1252 кг, 53,3 % ваги спереду, центр мас на висоті 0,533 м.'),
   ],
   ...statedOf(STATED, 'semi-trailing/bmw-325i-e30'),
-};
+});
 
-const PORSCHE_944: PageCar = {
+const PORSCHE_944 = pageCar({
   link: suspensionCarLink('semi-trailing', 'porsche-944')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'porsche-944',
     massKg: 1180 + DRIVER_KG,
     frontShare: 0.507,
@@ -66,7 +66,7 @@ const PORSCHE_944: PageCar = {
     t('1180 кг — цифра самої Porsche для авто 1981 року, але чи враховано в ній пальне, документ не каже.'),
   ],
   ...statedOf(STATED, 'semi-trailing/porsche-944'),
-};
+});
 
 export const SEMI_TRAILING_PAGE: SuspensionPage = {
   id: 'semi-trailing',

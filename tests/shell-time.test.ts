@@ -321,13 +321,13 @@ describe('ShellTime', () => {
   });
 
   it('names the slow-down by its factor when the page has only one', () => {
-    expect(timeButtons({ modes: ['real', 'slowdown'], slowdown: [0.1] }, 'real')[3]!.label).toBe('Уповільнення ×0,1');
+    expect(timeButtons({ modes: ['real', 'slowdown'], slowdown: [0.1] }, 'real')[3]!.label).toBe('Уповільнення: у 10 разів повільніше');
     expect(timeButtons({ modes: ['real', 'slowdown'], slowdown: [0.1, 0.25] }, 'real')[3]!.label).toBe('Уповільнення');
     expect(timeButtons({ modes: ['real'] }, 'real')[3]!.label).toBe('Уповільнення');
   });
 
   it('prints the factor and the clock of the slow-down', () => {
-    expect([0.25, 0.5, 0.1, 0.05].map(factorLabel)).toEqual(['×¼', '×½', '×0,1', '×0,05']);
-    expect(clockLabel(0.1, 0.3124)).toBe('×0,1 · 0,312 с');
+    expect([1 / 2, 1 / 4, 1 / 8, 0.05, 0.001].map(factorLabel)).toEqual(['удвічі повільніше', 'у 4 рази повільніше', 'у 8 разів повільніше', 'у 20 разів повільніше', 'у 1000 разів повільніше']);
+    expect(clockLabel(0.3124)).toBe('0,312 с');
   });
 });

@@ -83,7 +83,8 @@
 
 /* Why the mode clicked cannot be chosen: a note over the buttons, so that the row keeps its width, and over what
  * floats above the row (the first visit's hint). */
-.tool-speed {
+.tool-speed,
+.tool-group[data-group='view'] > .tool-group-body {
   position: relative;
 }
 

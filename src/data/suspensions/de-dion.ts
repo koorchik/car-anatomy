@@ -20,16 +20,16 @@
 //   (2·SSF), 0.58 m to a centimetre (cg-height.ts); in what load NHTSA rates the car was not read, and the register says so.
 
 import { t } from '../../i18n/t.ts';
-import { designCorner, figuresDesign, independentTwin, TYPICAL_DE_DION, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { designCorner, figuresDesign, independentTwin, TYPICAL_DE_DION, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { CG_CLASS_M, ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/suspensions.ts';
 
-const ALFA_75: PageCar = {
+const ALFA_75 = pageCar({
   link: suspensionCarLink('de-dion', 'alfa-romeo-75')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'alfa-romeo-75',
     massKg: 1200 + DRIVER_KG,
     frontShare: 0.5,
@@ -50,11 +50,11 @@ const ALFA_75: PageCar = {
     t('База 2510 мм, маса 1100–1300 кг залежно від версії, дизайн бере 1200 кг. Колія 1368/1358 мм у версії 2.0 і 1396/1382 мм у 3.0 V6 за агрегатором cars-data, дизайн бере 2.0. Як труба тримається вздовж авто, сторінка не звірила: у дизайні чотири типові тяги.'),
   ],
   ...statedOf(STATED, 'de-dion/alfa-romeo-75'),
-};
+});
 
-const SMART_FORTWO: PageCar = {
+const SMART_FORTWO = pageCar({
   link: suspensionCarLink('de-dion', 'smart-fortwo-451')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'smart-fortwo-451',
     massKg: 750 + DRIVER_KG,
     frontShare: 0.43,
@@ -73,7 +73,7 @@ const SMART_FORTWO: PageCar = {
     t('NHTSA зважила авто 2008 року: 43 % ваги спереду. Висоту центра мас, близько 0,58 м, виведено з її коефіцієнта статичної стійкості 1,16 і колії, а не виміряно.'),
   ],
   ...statedOf(STATED, 'de-dion/smart-fortwo-451'),
-};
+});
 
 export const DE_DION_PAGE: SuspensionPage = {
   id: 'de-dion',

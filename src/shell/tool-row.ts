@@ -125,9 +125,10 @@ export class ShellToolRow implements ToolsControl {
         this.openMenu(this.openGroup === group ? null : group);
         return;
       }
-      // A choice of view closes its menu. The tools' menu stays open for its sliders, and the speed's for the words
-      // under its buttons, which say what the mode just chosen does or why one cannot be, and for that mode's control.
-      if (this.openGroup === 'view' && target.closest('.segmented button')) this.openMenu(null);
+      // A choice of view closes its menu; one the page refuses leaves it open for the reason under the buttons. The
+      // tools' menu stays open for its sliders, and the speed's for the words under its buttons, which say what the mode
+      // just chosen does or why one cannot be, and for that mode's control.
+      if (this.openGroup === 'view' && target.closest('.segmented button:not([aria-disabled])')) this.openMenu(null);
     });
     // What stands over the row (the status strip, a demonstration's sheet) or beside it keeps clear of it.
     if (typeof ResizeObserver !== 'undefined') {

@@ -11,7 +11,6 @@ export const HOME_EN: Record<string, string> = {
     'A catalog of engines, transmissions, drivetrains, suspensions, tires, brakes and whole cars in 3D: turn them, run them, listen and measure. Go from type to type and compare, then build your own car in the designers.',
   'Як працює авто: 10 кроків': 'How a car works: 10 steps',
   'Відкрити ціле авто': 'Open the whole car',
-  'Зібрати своє авто': 'Build your own car',
   'Двигун': 'Engine',
   'Коробка': 'Transmission',
   'Підвіска': 'Suspension',

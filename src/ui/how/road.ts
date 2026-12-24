@@ -4,11 +4,9 @@
 // slowed eightfold is the same run, and one more press starts it from its beginning.
 //
 // The road appears under the car as step 7 comes and goes as step 9 is left. The car stays under the camera and the road
-// moves, as in «the drive»; the hump and the marks of a stop are moved with it. A chunk of its own with the car
-// builder's evaluation in it, brought while the visitor still reads step 6 (page.ts).
+// moves, as in «the drive»; the hump and the marks of a stop are moved with it. A chunk of its own, brought while the
+// visitor still reads step 6 (page.ts); the runs are worked out beside it, in a worker (road-runner.ts).
 
-import { driveSteps, type DriveBuild } from '../../car-designer/drive.ts';
-import { factoryBuild } from '../../car-designer/build.ts';
 import { DrivePose } from '../../drivetrain/drive-pose.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { focusOnly, LEFT_OUT_LAYER } from '../../scene/car/detail.ts';
@@ -16,21 +14,25 @@ import { HighlightOverlay } from '../../scene/car/highlight-overlay.ts';
 import { ROAD_COLOURS, ROAD_UNIT, RoadRoom, SNOW_COLOURS } from '../../scene/car/road-look.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
 import { RoadPose } from '../../scene/car/road-pose.ts';
-import { ChalkMark, humpGeometry, type LightTrace, PushArrows, stopMarks, wheelTraces } from '../../scene/car/road-show.ts';
-import { DRIVE_OVERLAY, SUSPENSION_FORCE } from '../../scene/palette.ts';
+import { chalkMaterial, ChalkMark, humpGeometry, type LightTrace, PushArrows, stopMarks, traceMaterial, wheelTraces } from '../../scene/car/road-show.ts';
+import { DRIVE_OVERLAY, LIGHT_TRACE, SUSPENSION_FORCE } from '../../scene/palette.ts';
 import { IndependentAxleModel } from '../../scene/suspension/axle-model.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import { type Joules, KmPerH, Metres, SceneUnits, Seconds } from '../../shared/units.ts';
 import { pathRoads } from '../../suspension/road.ts';
 import { newRoadMoment, roadDuration, sampleRoad, type RoadMoment, type RoadRecord } from '../../vehicle/road-record.ts';
+import { HUMP_AT, HUMP_LENGTH } from '../../vehicle/route-runs.ts';
 import { FL, RL } from '../../vehicle/wheel-bus.ts';
 import * as THREE from 'three';
 import { partsOf } from './places.ts';
-import { RoadRuns } from './road-queue.ts';
+import type { RouteCar } from './road-job.ts';
+import type { RoadRuns } from './road-queue.ts';
+import { Pace } from './live.ts';
 import { carKmh, drivenKmh, lockedAt, runOf, startDistance, stopOf, stopShown, swingOf, timeAt, type StopRecord } from './road-readings.ts';
+import { routeRuns } from './road-runner.ts';
 import { RoadSound } from './road-sound.ts';
-import { newRoadReading, runKey, runsFor, type RoadChoice, type RoadReading, type RoadStepId, type RoadSurface, type RunKey } from './road-steps.ts';
-import { HOW_CAR, type HowStepId } from './steps.ts';
+import { HUMP_FACTOR, newRoadReading, runKey, runsFor, type RoadChoice, type RoadReading, type RoadStepId, type RoadSurface, type RunKey } from './road-steps.ts';
+import type { HowStepId } from './steps.ts';
 
 /** Seconds the road takes to come out of the background under the car, and the last of a run it slows down in [our choice]. */
 const APPEAR_S = 0.7;
@@ -55,12 +57,14 @@ interface Playing {
   /** The moment shown, and the one the playing began with. */
   t: Seconds;
   from: Seconds;
+  /** The moment the whole car is over the hump, which slow motion has shown by then (HowRoad.hurry); null without one. */
+  past: Seconds | null;
   stop: StopRecord | null;
   done: boolean;
 }
 
 export class HowRoad {
-  readonly runs: RoadRuns<DriveBuild>;
+  readonly runs: RoadRuns<RouteCar>;
   reading: RoadReading = newRoadReading('tyre');
   private readonly ctx: SectionContext;
   private readonly model: CarAssembly;
@@ -75,6 +79,8 @@ export class HowRoad {
   /** The run the visitor waits for. */
   private waited: RunKey | null = null;
   private readonly roads: Partial<Record<RoadSurface, RoadModel>> = {};
+  /** What the road draws with, never on the stage: its shaders are made before step 7 and kept from step to step. */
+  readonly look = new THREE.Group();
   /** What stands on the road, moved with it: the hump, the marks of a stop and the traces of light. */
   private readonly onRoad = new THREE.Group();
   private fixed: { key: string; mesh: THREE.Mesh } | null = null;
@@ -84,23 +90,32 @@ export class HowRoad {
   private heat: HighlightOverlay | null = null;
   private damperLight: HighlightOverlay | null = null;
   private shown = 0;
+  /** The speed of the picture, a share of the real one, on its way to the one chosen. */
+  private readonly pace = new Pace();
+  /** Whose the speed over the hump is: the step's own, slow over it and real after it, or the visitor's. */
+  private speed: 'slow' | 'real' | 'visitor' = 'slow';
   private readonly roadRoom = new RoadRoom();
   /** The run whose pose the idle picture has. */
   private posed = '';
 
   /**
    * `frameState`: what the scene shows its car by; `standing`: the gearbox of a standing car in it; the choice is the
-   * page's own object and changes under the hand.
+   * page's own object and changes under the hand. `runs`: a test's own.
    */
-  constructor(ctx: SectionContext, model: CarAssembly, frameState: CarFrame, standing: CarFrame['gearbox'], choice: RoadChoice) {
+  constructor(ctx: SectionContext, model: CarAssembly, frameState: CarFrame, standing: CarFrame['gearbox'], choice: RoadChoice, runs?: RoadRuns<RouteCar>) {
     this.ctx = ctx;
     this.model = model;
     this.frameState = frameState;
     this.choice = choice;
     this.standing = standing;
-    this.runs = new RoadRuns(ctx.idle, driveSteps(factoryBuild(HOW_CAR)));
+    this.runs = runs ?? routeRuns(ctx.idle);
     this.sound = new RoadSound(ctx.audio, model.engine);
     this.onRoad.name = 'how-road';
+    const road = (this.roads.dry = new RoadModel(ROAD_COLOURS));
+    road.setView(ctx.view.mode);
+    // A shader depends on what the geometry has too: the road's own, and bare points as a mark's and a trace's.
+    const points = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(9, 3));
+    this.look.add(new THREE.Mesh((road.group.children[0] as THREE.Mesh).geometry, road.look.material), ...[chalkMaterial(), traceMaterial(LIGHT_TRACE.wheel)].map((m) => new THREE.Mesh(points, m)));
   }
 
   /** The runs a step of the route may want, worked out while it is read. */
@@ -128,6 +143,7 @@ export class HowRoad {
       return;
     }
     this.reading = newRoadReading(step);
+    this.speed = 'slow';
     if (!last) {
       this.shown = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
       this.ctx.stage.scene.add(this.onRoad);
@@ -159,6 +175,10 @@ export class HowRoad {
     if (!this.step) return;
     const key = runKey(this.step, this.choice);
     this.waited = key;
+    if (this.step === 'spring' && this.speed === 'real' && this.ctx.time.mode === 'real') {
+      this.ctx.time.open('slowdown', HUMP_FACTOR);
+      this.speed = 'slow';
+    }
     this.stand();
     if (this.runs.failed) {
       this.reading.state = 'failed';
@@ -196,13 +216,27 @@ export class HowRoad {
     const end = roadDuration(play.record);
     // Out of the run gently: a car that is still going is not cut off at a stroke.
     const rate = Math.min(1, Math.max(0.08, (end - play.t) / SETTLE_S));
-    const shown = dt * this.ctx.time.factor * rate;
+    this.hurry(play);
+    const shown = dt * this.pace.toward(this.ctx.time.factor, dt) * rate;
     play.t = Seconds(Math.min(end, play.t + shown));
     play.done = end - play.t < 0.005;
     this.draw(play, shown);
     this.read(play);
     this.sound.frame(this.runs.car, play.done ? null : play.record, play.m, this.realTime);
     return true;
+  }
+
+  /**
+   * The hump is over in half a second, and an eighth of its speed shows how the wheel climbs it. The body then rocks for
+   * seconds, and so slowed down it would seem to stand still: past the hump the run goes on in real time. A visitor who
+   * has chosen a speed of their own keeps it.
+   */
+  private hurry({ t, past }: Playing): void {
+    const { time } = this.ctx;
+    if (this.step !== 'spring' || past === null) return;
+    if (this.speed === 'real' && time.mode !== 'real') this.speed = 'visitor';
+    if (this.speed !== 'slow' || t < past || time.mode !== 'slowdown' || time.factor !== HUMP_FACTOR) return;
+    if (time.open('real')) this.speed = 'real';
   }
 
   /** The step's own lights and ghosts have just been laid on again (scene.ts): the road's own over them. */
@@ -224,6 +258,7 @@ export class HowRoad {
   dispose(): void {
     this.show(null);
     for (const road of Object.values(this.roads)) road.dispose();
+    for (const mesh of this.look.children) ((mesh as THREE.Mesh).material as THREE.Material).dispose();
     this.sound.set(false, false);
   }
 
@@ -246,7 +281,7 @@ export class HowRoad {
     const car = this.runs.car;
     if (car && this.pose?.driven) return this.pose;
     if (!car && this.pose) return this.pose;
-    const driven = car ? new DrivePose(this.model.gearboxModel.box, car.spec.drivetrain, car.cd.box) : null;
+    const driven = car ? new DrivePose(this.model.gearboxModel.box, car.spec.drivetrain, car.box) : null;
     return (this.pose = new RoadPose(this.model, driven));
   }
 
@@ -274,7 +309,10 @@ export class HowRoad {
     const m = newRoadMoment(record);
     const from = timeAt(record, startDistance(run, this.roadPose.frontAxle), m);
     const stop = this.step === 'brakes' ? stopOf(record) : null;
-    this.play = { key, record, m, t: from, from, stop, done: false };
+    const rearAxle = Metres(this.roadPose.frontAxle - this.model.car.body.wheelbaseM);
+    const past = this.step === 'spring' ? timeAt(record, Metres(HUMP_AT + HUMP_LENGTH - rearAxle), m) : null;
+    this.play = { key, record, m, t: from, from, past, stop, done: false };
+    this.pace.value = this.ctx.time.factor;
     this.dropTraces();
     if (this.step === 'spring') {
       const p = this.roadPose.patches[FL]!;
@@ -335,7 +373,7 @@ export class HowRoad {
     this.moveRoad(m.distance, m.y);
     this.arrows?.update(m, shown || 1);
     // A picture slowed down is taken as much sooner: the mark is as long as what the eye sees turn.
-    this.chalk?.turn(m.omega[this.step === 'tyre' ? RL : FL]! * this.ctx.time.factor);
+    this.chalk?.turn(m.omega[this.step === 'tyre' ? RL : FL]! * this.pace.value);
     for (const trace of this.traces) trace.show(play.t);
     this.glow(m.brakeJ[FL]! as Joules);
   }
