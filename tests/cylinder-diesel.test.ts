@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireRise, firstBurnRate } from '../src/combustion/diesel.ts';
 import { injectionOf } from '../src/combustion/injector.ts';
+import { dieselLasts } from '../src/systems/diesel-start.ts';
 import { breakupTime, jetLength } from '../src/combustion/jet.ts';
 import { engineById, ENGINES } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
@@ -39,10 +40,11 @@ describe('the injector and its jets', () => {
   it('spread the fuel over the crank as a pump does: half of it takes half the time, and a pilot is part of it', () => {
     const full = 50e-6 as Kilograms;
     const start = -8 as CrankDegrees;
-    const whole = injectionOf(full, full, start, false);
-    expect(injectionOf(25e-6 as Kilograms, full, start, false).duration).toBeCloseTo(whole.duration / 2, 9);
+    const pump = (share: number): number => dieselLasts(0.5, share, 'diesel-pump');
+    const whole = injectionOf(full, full, start, false, pump);
+    expect(injectionOf(25e-6 as Kilograms, full, start, false, pump).duration).toBeCloseTo(whole.duration / 2, 9);
     for (const fuel of [8e-6, 25e-6, 50e-6] as Kilograms[]) {
-      const { duration, pilot } = injectionOf(fuel, full, start, true);
+      const { duration, pilot } = injectionOf(fuel, full, start, true, pump);
       expect(duration + pilot!.duration).toBeCloseTo((whole.duration * fuel) / full, 9);
       // The pilot is over before the main injection.
       expect(pilot!.start + pilot!.duration).toBeLessThan(start);

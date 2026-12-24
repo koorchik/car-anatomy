@@ -6,7 +6,7 @@ import type { ValveTiming } from '../engine/spec.ts';
 import { hasPetrolRail, hasPortInjectors, isDieselSystem, opensTwice, type SystemsSpec } from '../engine/systems-spec.ts';
 import { interpolate } from '../engine/valve-control.ts';
 import { airParams, airStep, newAirState } from './air.ts';
-import { dieselStart } from './diesel-start.ts';
+import { dieselLasts, dieselStart } from './diesel-start.ts';
 
 /** Injector dead time, s: it opens late by about this much (port injection). @source lubrication/port-injection */
 const DEAD_TIME = 0.0006;
@@ -33,6 +33,8 @@ const BOOST_RETARD = 12;
 const BOOST_BURN = 5;
 /** Load below which the charge is too thin to knock at the speeds the full-throttle retard was computed for (estimate). @source lubrication/spark-map */
 const KNOCK_FREE_LOAD = 0.5;
+/** What a diesel burns at no load, of its full fuel [estimate]. @source lubrication/diesel-injection */
+const IDLE_FUEL = 0.12;
 /** The trailing plug of a rotary fires this much after the leading one (estimate). @source lubrication/rotary-plugs */
 export const TRAILING_LAG = 12;
 
@@ -224,7 +226,7 @@ export class FuelModel {
       st.railBar = hasPetrolRail(system) ? Math.min(railMax, RAIL_IDLE_BAR + (railMax - RAIL_IDLE_BAR) * Math.max(input.load, rpm / spec.redlineRpm)) : system === 'port' ? 3.5 : null;
     } else if (fuelling) {
       const soi = dieselStart(rpm / spec.redlineRpm, input.load, system);
-      const span = 4 + 28 * input.load;
+      const span = dieselLasts(rpm / spec.redlineRpm, IDLE_FUEL + (1 - IDLE_FUEL) * input.load, system);
       st.injectStart = mod(cycle - soi, cycle);
       st.injectEnd = mod(st.injectStart + span, cycle);
       st.pulseMs = (span / degPerSecond) * 1000;

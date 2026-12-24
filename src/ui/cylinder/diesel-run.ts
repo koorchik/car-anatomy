@@ -16,6 +16,7 @@ import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-
 import type { Engine } from '../../engine/kinematics.ts';
 import { opensTwice, type FuelSystem } from '../../engine/systems-spec.ts';
 import type { CrankDegrees, CrankRpm, Degrees, Joules, KgPerS, Kilograms, Metres, Pascals } from '../../shared/units.ts';
+import { dieselLasts } from '../../systems/diesel-start.ts';
 import { clampDiesel, DIESEL_AIR, startOf, type DieselSetup } from './diesel-setup.ts';
 import type { PageCycle, PageRun } from './kind.ts';
 import { atRevs, OUTSIDE, shareOf } from './run.ts';
@@ -119,7 +120,8 @@ export class DieselRun implements PageRun<DieselSetup> {
   }
 
   private injection(setup: DieselSetup, fuel: Kilograms, pilot: boolean): Injection {
-    return injectionOf(fuel, this.full, startOf(this, setup), pilot);
+    const revs = setup.rpm / this.engine.spec.redlineRpm;
+    return injectionOf(fuel, this.full, startOf(this, setup), pilot, (share) => dieselLasts(revs, share, this.fuelSystem));
   }
 
   private operating(setup: DieselSetup, intakePressure: Pascals): Operating {

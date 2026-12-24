@@ -18,7 +18,7 @@ export const FRICTION_BAR = { petrol: 1.4, diesel: 1.8 };
  * the cylinder model and at λ 1, for its fuel, and with it the work, falls as λ grows; less where it burns beside the cylinder.
  * @source combustion/full-load-charge
  */
-export const GROSS_PER_CHARGE = { petrol: 12.5, diesel: 13.3, divided: 11.4 };
+export const GROSS_PER_CHARGE = { petrol: 12.5, diesel: 12.9, divided: 11.4 };
 /** Where an engine gives its greatest torque when nobody published it, of its red line [estimate]. @source combustion/article-torque */
 const TORQUE_SPEED = { petrol: 0.6, diesel: 0.45 };
 

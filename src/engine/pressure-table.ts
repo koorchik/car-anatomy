@@ -17,7 +17,7 @@ import { DIESEL, injectionOf } from '../combustion/injector.ts';
 import { knockOf } from '../combustion/knock.ts';
 import { knockSearch, mbtSearch } from '../combustion/mbt.ts';
 import { PETROL } from '../combustion/reference.ts';
-import { dieselStart } from '../systems/diesel-start.ts';
+import { dieselLasts, dieselStart } from '../systems/diesel-start.ts';
 import { PA_PER_BAR, type BarAbsolute, type CrankDegrees, type CrankRpm, type Degrees, type KelvinAbsolute, type Kilograms, type Metres, type Pascals } from '../shared/units.ts';
 import { runAll } from '../shared/steps.ts';
 import { cylinderOf } from './cylinder-of.ts';
@@ -177,8 +177,10 @@ class Bench {
     const full = ((fuel * this.top) / charge) as Kilograms;
     const system = this.engine.spec.systems?.fuelSystem ?? 'diesel-pump';
     const pilot = opensTwice(system);
-    const start = -dieselStart(speed / this.engine.spec.redlineRpm, charge / this.top, system) as CrankDegrees;
-    return runCycle(this.own, { ...point, lambda, divided: system === 'diesel-idi', injection: injectionOf(fuel, full, start, pilot) }, this.scratch);
+    const revs = speed / this.engine.spec.redlineRpm;
+    const start = -dieselStart(revs, charge / this.top, system) as CrankDegrees;
+    const injection = injectionOf(fuel, full, start, pilot, (share) => dieselLasts(revs, share, system));
+    return runCycle(this.own, { ...point, lambda, divided: system === 'diesel-idi', injection }, this.scratch);
   }
 }
 

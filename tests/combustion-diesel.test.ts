@@ -8,7 +8,7 @@ import {
   AFTER_PILOT_S, BURNING_S, coldStart, firstBurnRate, ignitionDelay, LEAST_AIR_K, LEAST_RPM, peakBurnRate, Spray, steepestRise, VAPORISING_S,
 } from '../src/combustion/diesel.ts';
 import { AIR, enthalpy } from '../src/combustion/gas.ts';
-import { DIESEL, F1A, F1A_PLAIN, F1A_POINTS, F1A_UNSEEN, FULL_THROTTLE, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
+import { DIESEL, F1A, F1A_PLAIN, F1A_POINTS, F1A_UNSEEN, FULL_THROTTLE, PEAK_POINTS, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
 import { CrankRpm, CrankDegrees, KelvinAbsolute, Kilograms, MetresPerS, Pascals } from '../src/shared/units.ts';
 
 const plain = (rest: Partial<Operating> = {}): Operating => ({ ...F1A_PLAIN, ...rest });
@@ -29,6 +29,14 @@ describe('against the F1A (Politecnico di Torino)', () => {
     const r = runCycle(F1A, operating);
     expect(Math.abs(peakBurnRate(r).rate / burnRate - 1)).toBeLessThan(0.3);
     expect(Math.abs(r.sums.peakAngle - peakAngle)).toBeLessThan(1.5);
+  });
+});
+
+describe('against two more engines, which nothing was fitted to', () => {
+  it.each(PEAK_POINTS)('peaks as high as measured: $name', ({ peakBar, half, cylinder, operating }) => {
+    const { sums } = runCycle(cylinder, operating);
+    expect(Math.abs(sums.peakPressure / 1e5 / peakBar - 1)).toBeLessThan(0.07);
+    if (half !== null) expect(Math.abs(sums.ca50! - half)).toBeLessThan(1.5);
   });
 });
 

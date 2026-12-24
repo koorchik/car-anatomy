@@ -1,6 +1,6 @@
 // A diesel's injector as its cycle and its jets need it: when it opens, for how long and through what holes. The catalogue
-// gives none of it, so these are rules, the same for every diesel. When it opens is dieselStart (src/systems/diesel-start.ts).
-// Angles from firing TDC.
+// gives none of it, so these are rules, the same for every diesel. When it opens and shuts are dieselStart and
+// dieselLasts (src/systems/diesel-start.ts). Angles from firing TDC.
 
 import { DIESEL } from './reference.ts';
 import type { Injection } from './cylinder.ts';
@@ -15,23 +15,21 @@ export const INJECTION_PRESSURE = Pascals(700e5);
 export const HOLES = 6;
 /** @source combustion/injector */
 const HOLE_FLOW = 0.8;
-/** An engine's full fuel takes this long, whatever its size: the F1A's main injection at 2500 rpm and high load (Polito). @source combustion/injector */
-const FULL_DEG = 28;
 /** A pilot is this share of the full fuel and starts so long before the main injection [the F1A's: 2 to 14 %, 9 to 17°]. @source combustion/injector */
 const PILOT = { ofFull: 0.05, before: 12 } as const;
 
 /**
- * The injection of `fuel` at a start. A pump driven by the camshaft presses as much into every degree at any revs, so less
- * fuel is a shorter injection; `full` is what the engine takes in FULL_DEG.
+ * The injection of `fuel` at a start; `full` is what the engine takes under its full load, and `lasts` how many degrees a
+ * share of that takes (dieselLasts). A pilot is one short opening, so its time goes with its mass alone.
  */
-export function injectionOf(fuel: Kilograms, full: Kilograms, start: CrankDegrees, pilot: boolean): Injection {
-  const degrees = (mass: number): CrankDegrees => ((FULL_DEG * mass) / full) as CrankDegrees;
+export function injectionOf(fuel: Kilograms, full: Kilograms, start: CrankDegrees, pilot: boolean, lasts: (share: number) => number): Injection {
+  const degrees = (mass: number): CrankDegrees => lasts(mass / full) as CrankDegrees;
   if (!pilot) return { start, duration: degrees(fuel), pilot: null };
   const first = Math.min(0.5 * fuel, PILOT.ofFull * full);
   return {
     start,
     duration: degrees(fuel - first),
-    pilot: { start: (start - PILOT.before) as CrankDegrees, duration: degrees(first), share: first / fuel },
+    pilot: { start: (start - PILOT.before) as CrankDegrees, duration: ((lasts(1) * first) / full) as CrankDegrees, share: first / fuel },
   };
 }
 

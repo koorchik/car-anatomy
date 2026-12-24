@@ -11,7 +11,8 @@ import { runCycle } from '../src/combustion/cycle.ts';
 import { DIESEL, injectionOf } from '../src/combustion/injector.ts';
 import { findMbt, knockLimit } from '../src/combustion/mbt.ts';
 import { FULL_THROTTLE } from '../src/combustion/reference.ts';
-import { ENGINES } from '../src/data/engines.ts';
+import { ENGINES, engineById } from '../src/data/engines.ts';
+import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
 import { timingKept } from '../src/designer/burn.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import type { Design } from '../src/designer/design.ts';
@@ -22,7 +23,7 @@ import { designToSpec } from '../src/designer/to-spec.ts';
 import { airPerCylinder, chargedWith, cylinderOf } from '../src/engine/cylinder-of.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { opensTwice } from '../src/engine/systems-spec.ts';
-import { dieselStart } from '../src/systems/diesel-start.ts';
+import { dieselLasts, dieselStart } from '../src/systems/diesel-start.ts';
 import type { CrankDegrees, CrankRpm, Degrees, KelvinAbsolute, Kilograms, Metres, Pascals } from '../src/shared/units.ts';
 
 /** Of the rev limit: about where the torque and where the power is greatest. */
@@ -60,7 +61,7 @@ function bench(design: Design, share: number) {
 }
 
 function compare(id: string, share: number): Compared {
-  const design = resolveDesign({ ...designFromSpec(ENGINES.find((e) => e.id === id)!), factory: null, camPhaser: 'none' });
+  const design = resolveDesign({ ...designFromSpec(engineById(id)!), factory: null, camPhaser: 'none' });
   const { model, engine, cylinder, rpm, point, intakeK, start, diesel, air } = bench(design, share);
   const against = (sums: { peakPressure: number; exhaustTemperature: number }, late: number | null): Compared => ({
     id, rpm, late, peak: (point.peakPressureBar * 1e5) / sums.peakPressure, exhaust: valveExhaustK(point.egtC, intakeK) - sums.exhaustTemperature,
@@ -68,7 +69,9 @@ function compare(id: string, share: number): Compared {
   if (diesel) {
     const fuel = (air / (DIESEL.airPerFuel * design.lambda)) as Kilograms;
     const system = engine.spec.systems?.fuelSystem ?? 'diesel-pump';
-    const operating = { ...start, fuel: DIESEL, injection: injectionOf(fuel, fuel, -dieselStart(rpm / engine.spec.redlineRpm, 1, system) as CrankDegrees, opensTwice(system)) };
+    const revs = rpm / engine.spec.redlineRpm;
+    const injection = injectionOf(fuel, fuel, -dieselStart(revs, 1, system) as CrankDegrees, opensTwice(system), (part) => dieselLasts(revs, part, system));
+    const operating = { ...start, fuel: DIESEL, injection };
     return against(runCycle(cylinder, chargedWith(cylinder, operating, air)).sums, null);
   }
   const operating = chargedWith(cylinder, start, air);
@@ -101,9 +104,20 @@ describe('the designer beside the cylinder model', () => {
     hold((c) => c.peak, (v) => v > 0.85 && v < 1.15, {
       'v8-cross': 'two valves put the plug beside the middle of a 103 mm bore: the cycle burns a third longer and peaks lower',
       'v6-90': 'the same with 97 mm, at high speed',
-      i4d: 'a common rail starts 11° before TDC at 4100 rpm, as the F1A does, and the designer has every diesel light about TDC',
       b6: '13.3 : 1 on a 102 mm bore leaves a chamber 7 mm high: a flame that flat has little front, and the cycle burns longer',
     });
+  });
+
+  it('has the same of every diesel with injection into the cylinder, the variants of the pages too', () => {
+    const ids = Object.entries(ENGINE_VARIANTS).flatMap(([page, { variants }]) => variants.map((v) => `${page}/${v.id}`));
+    const direct = ids.filter((id) => engineById(id)!.fuel === 'diesel' && engineById(id)!.systems?.fuelSystem !== 'diesel-idi');
+    expect(direct).toContain('i4d/vw-20-tdi-ea288');
+    for (const { id, rpm, peak } of direct.flatMap((id) => SPEEDS.map((share) => compare(id, share)))) {
+      // A lorry's red line is 1800 rpm: by its share of that the fuel starts as early as a car's at 3700, and has twice the time to burn.
+      const least = id === 'i6d/mercedes-actros-om471' ? 0.8 : 0.85;
+      expect(peak, `${id} at ${rpm}`).toBeGreaterThan(least);
+      expect(peak, `${id} at ${rpm}`).toBeLessThan(1.15);
+    }
   });
 
   it('loses as much torque to a spark 10° late, within a factor of 1.5', () => {
