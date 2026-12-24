@@ -22,7 +22,7 @@ export const DRIVETRAINS_RR_EN: Record<string, string> = {
     'The heavy parts lie far from the middle: once the car is spinning, it is hard to stop',
   'Під час розгону передок легшає, і на виході з повороту авто їде ширше': 'During acceleration the front gets lighter, and the car runs wide out of a turn',
   'Рідинному охолодженню потрібні радіатори спереду й довгі труби до них': 'Liquid cooling needs radiators at the front and long pipes to them',
-  'ЗАЗ-968М, український седан із V4 повітряного охолодження за задньою віссю. За заводським посібником з експлуатації (1984), споряджене авто важить 840 кг: 320 кг на передніх колесах і 520 на задніх, тобто 38 % і 62 %. Числа передач 3,8 / 2,12 / 1,409 / 0,964 ті самі, що в ЛуАЗ-969М: один набір шестерень працює в одному авто ззаду, а в іншому спереду':
+  'ЗАЗ-968М, український седан із V4 повітряного охолодження за задньою віссю. За заводським посібником з експлуатації (1984) споряджене авто важить 840 кг: 320 кг на передніх колесах і 520 на задніх, тобто 38 % і 62 %. Передатні числа 3,8 / 2,118 / 1,409 / 0,964 ті самі, що в ЛуАЗ-969М: один набір шестерень працює в одному авто ззаду, а в іншому спереду':
     'ZAZ-968M, a Ukrainian sedan with an air-cooled V4 behind the rear axle. By the factory owner’s manual (1984), the car ready to drive weighs 840 kg: 320 kg on the front wheels and 520 on the rear, that is 38% and 62%. The gear ratios of 3.8 / 2.12 / 1.409 / 0.964 are the same as in the LuAZ-969M: one gearset works at the rear of one car and at the front of another',
   'Volkswagen Beetle: опозитна четвірка повітряного охолодження ззаду, місце для багажу спереду':
     'Volkswagen Beetle: an air-cooled flat four at the rear, room for luggage at the front',
