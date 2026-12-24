@@ -47,6 +47,13 @@ export interface PageAction {
    * behind, 'Systems ▾', with the chip pressed named on it. Every chip of the row carries it.
    */
   fold?: string;
+  /**
+   * The name of the row stands before its chips, 'Open the type:', and the row keeps to its lines with the rest behind
+   * 'N more ▾', as the variants' does (chip-fold.ts). Every chip of the row carries it.
+   */
+  named?: boolean;
+  /** The whole of a label that is short: 'All-wheel drive, coupling to the rear axle' on the chip 'Rear clutch'. */
+  hint?: string;
 }
 
 /** A neighbour on a page's own list (TitleState.walk). */
@@ -192,10 +199,13 @@ export function itemNavHtml(nav: ItemNavModel): string {
   return `<nav class="item-nav${nav.onCard ? ' on-card' : ''}" data-region="item-nav" aria-label="${esc(nav.label)}">${parts.join('')}</nav>`;
 }
 
+/** The name of a row of chips before the first of them; a screen reader has it from the row. */
+const chipLabelHtml = (label: string): string => `<span class="chip-label" aria-hidden="true">${esc(label)}:</span>`;
+
 export function variantsHtml(variants: NonNullable<TitleBlockModel['variants']>): string {
   if (variants.list.length < 2) return '';
   const chips = variants.list.map((v) => `<a class="chip" href="${esc(v.href)}"${v.current ? ' aria-current="true"' : ''}>${esc(v.title)}</a>`).join('');
-  return `<nav class="variant-chips" data-region="variants" aria-label="${esc(`${variants.label}: ${variants.of}`)}"><span class="chip-label" aria-hidden="true">${esc(variants.label)}:</span>${chips}${chipFoldHtml()}</nav>`;
+  return `<nav class="variant-chips" data-region="variants" aria-label="${esc(`${variants.label}: ${variants.of}`)}">${chipLabelHtml(variants.label)}${chips}${chipFoldHtml()}</nav>`;
 }
 
 export function modesHtml(modes: readonly PageMode[], label = t('Режим')): string {
@@ -213,7 +223,7 @@ export function modesHtml(modes: readonly PageMode[], label = t('Режим')): 
 export function actionsHtml(actions: readonly PageAction[]): string {
   if (!actions.length) return '';
   const button = (a: PageAction): string =>
-    `<button class="${a.chips === undefined ? `btn${a.primary ? ' primary' : ''}` : 'chip'}" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}${a.menu ? ` aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(a.menu)}"` : ''}>${esc(a.label)}</button>`;
+    `<button class="${a.chips === undefined ? `btn${a.primary ? ' primary' : ''}` : 'chip'}" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}${a.menu ? ` aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(a.menu)}"` : ''}${a.hint ? ` title="${esc(a.hint)}"` : ''}>${esc(a.label)}</button>`;
   // Chips next to each other under one name go into one row of their own.
   const parts: string[] = [];
   for (let i = 0; i < actions.length; ) {
@@ -224,12 +234,12 @@ export function actionsHtml(actions: readonly PageAction[]): string {
     }
     let j = i;
     while (j < actions.length && actions[j]!.chips === row) j++;
-    const { fold } = actions[i]!;
+    const { fold, named } = actions[i]!;
     if (fold !== undefined) {
       const pressed = actions.slice(i, j).find((a) => a.pressed);
       parts.push(`<button class="btn chips-open" type="button" aria-expanded="false" aria-label="${esc(pressed ? `${row}: ${pressed.label}` : row)}">${esc(pressed ? `${fold}: ${pressed.label}` : fold)} ▾</button>`);
     }
-    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}"${fold === undefined ? '' : ' hidden'}>${actions.slice(i, j).map(button).join('')}</div>`);
+    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}"${fold === undefined ? '' : ' hidden'}>${named ? chipLabelHtml(row) : ''}${actions.slice(i, j).map(button).join('')}${named ? chipFoldHtml() : ''}</div>`);
     i = j;
   }
   return `<div class="page-actions" data-region="actions">${parts.join('')}</div>`;
@@ -485,8 +495,7 @@ export class TitleBlock {
     fitSteps(this.el, this.stepNames);
     fitLine(this.el.querySelector('h1'));
     fitLine(this.el.querySelector('.title-sub'));
-    const chips = this.el.querySelector<HTMLElement>('.variant-chips');
-    if (chips) foldRow(chips);
+    for (const button of this.el.querySelectorAll('[data-chip-more]')) foldRow(button.parentElement!);
   }
 
   /** Runs the action under `key` (D runs the demonstrations'); false when the page has none. */

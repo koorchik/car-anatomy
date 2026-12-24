@@ -175,7 +175,8 @@
 }
 
 /* The whole list, opened: on a ground of its own, as on a low screen it lies over the tool row. */
-.variant-chips:has(.chip-more[aria-expanded='true']) {
+.variant-chips:has(.chip-more[aria-expanded='true']),
+.action-chips:has(.chip-more[aria-expanded='true']) {
   background: var(--petrol);
   border-radius: var(--r-1);
   box-shadow: 0 0 0 var(--s-1) var(--petrol);
@@ -236,7 +237,13 @@
   display: flex;
   flex-wrap: wrap;
   flex-basis: 100%;
+  align-items: center;
   gap: var(--s-1);
+}
+
+/* Opened, it lies over what stands under the title and moves none of it: the block keeps the height it has folded. */
+.action-chips:has(.chip-more[aria-expanded='true']) {
+  margin-bottom: calc(-1 * var(--fold-over, 0px));
 }
 
 /* The right panel's tabs (panels.ts): «Про …» and «Налаштувати», under its head. */
@@ -337,6 +344,9 @@
 
 /* The table «Усі …» (catalogue-table.ts): one grid of cards for every section. */
 .cat-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
   margin-top: var(--s-2);
 }
 
@@ -353,6 +363,11 @@
 
 .cat-group:first-of-type {
   margin-top: 0;
+}
+
+/* The first heading under cards that stand in no group. */
+.cat-grid + .cat-group {
+  margin-top: var(--s-5);
 }
 
 .cat-grid {
