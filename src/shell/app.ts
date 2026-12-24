@@ -99,6 +99,8 @@ export class Shell {
   /** The key of the first view, whose name in the help of the keys follows the section shown. */
   private readonly solidKey: KeyBinding;
   private readonly scaleBar: ScaleBar;
+  /** The height of the tools' row the model was last framed over, px. */
+  private toolsHeight = 0;
   /** The card of the part tapped (part-card.ts). */
   private readonly partCard: PartCard;
   /** Hides what a section put into the shared places while another one is shown. */
@@ -446,6 +448,8 @@ export class Shell {
     document.fonts.addEventListener('loadingdone', () => {
       this.nav.fit();
       this.menu.fit();
+      // The tools wrap into other rows too, and the model is framed over them.
+      if (this.toolsHeight !== this.elements.tools.offsetHeight) this.relayout();
     });
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
@@ -474,6 +478,8 @@ export class Shell {
    * section takes the camera home on its next frame, once the model stands at the frozen angle (TimeControl.frozen).
    */
   freeze(options: FreezeOptions | null): void {
+    // Framed anew: the last layout may have measured the tools before a font or a switch came.
+    if (options) this.relayout();
     this.time.freeze(options);
     if (!options) this.stage.freeze(null);
   }
@@ -854,7 +860,8 @@ export class Shell {
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     // A phone held sideways has the row beside the page's navigation instead (phone.css), and its name in the bar.
     const low = lowLayout(width, height);
-    const toolsH = low ? 0 : el.tools.offsetHeight + 8;
+    this.toolsHeight = el.tools.offsetHeight;
+    const toolsH = low ? 0 : this.toolsHeight + 8;
     // On an upright phone a designer's title block carries the design's line and figures too, except over an open sheet.
     const titleH = small ? (frame?.kind === 'designer' && sheetH === 0 && !low ? 130 : 90) : 60;
     // Measured now that the title and the dash stand as the card has them.
