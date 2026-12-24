@@ -267,6 +267,7 @@ export function articleHtml(engine: Engine): string {
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`)
       .join('')}${gearboxRows(s)}${suspensionRows(s)}</dl>
     ${verify}
+    ${engine.isRotary ? '' : `<p class="note">${t('{link}: як горить паливо і що штовхає поршень.', { link: `<a class="sibling" href="#/cylinder/${s.id}">${t('Усередині циліндра')}</a>` })}</p>`}
     ${engine.isRotary ? '' : `<p class="note">${t('{link}: як олива в піддоні поводиться на треку і чи дістане її насос.', { link: `<a class="sibling" href="#/sump/${s.id}">${t('Мащення на треку')}</a>` })}</p>`}
     ${facts ? factsHtml(facts, voiceText(s), engine.isRotary, assumedSystems(s).map((key) => ASSUMED_NAMES[key]!)) : ''}
     <p>${t('{link} і подивитись, що зміниться.', { link: `<a class="sibling" href="#/designer/from/${s.id}">${t('Відкрити цей двигун у конструкторі')}</a>` })}</p>

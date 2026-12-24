@@ -123,6 +123,8 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'оливний фільтр': 'oil filter',
   'тип мащення': 'the lubrication system',
   'об’єм оливи': 'the oil capacity',
+  '{link}: як горить паливо і що штовхає поршень.': '{link}: how the fuel burns and what pushes the piston.',
+  'Заглянути в циліндр': 'Look inside the cylinder',
   '{link}: як олива в піддоні поводиться на треку і чи дістане її насос.': '{link}: how the oil in the pan behaves on track and whether the pump can still reach it.',
   'Мащення на треку': 'Oil on track',
   'Об’єм': 'Displacement',
