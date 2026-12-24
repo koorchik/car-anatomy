@@ -1205,9 +1205,10 @@ input[type='range']::-moz-range-thumb {
     display: none;
   }
 
-  /* The panels' names are long in English ('About the suspension'): the right one gives way before it leaves the screen. */
+  /* The panels' names are long in English ('About the suspension'): the right one gives way before it leaves the screen.
+   * With these gaps that one still fits 390 px whole. */
   .topbar {
-    gap: 6px;
+    gap: 5px;
   }
 
   .topbar > #results-open,
