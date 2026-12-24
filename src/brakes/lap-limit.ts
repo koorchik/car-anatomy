@@ -25,7 +25,7 @@ export function withBrakeLimit<T extends GripModel>(grip: T, decelAt: BrakeLimit
   return {
     ...grip,
     limit(v: number, ax: number, ay: number, n: number, out: GripLimit): void {
-      grip.limit(v as MetresPerS, ax as MetresPerS2, ay as MetresPerS2, n, out);
+      grip.limit(v as MetresPerS, ax as MetresPerS2, ay as MetresPerS2, n as MetresPerS2, out);
       const most = decelAt(v as Ms);
       if (most < out.brakeMax) out.brakeMax = most;
     },

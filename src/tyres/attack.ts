@@ -165,7 +165,7 @@ export class AttackRun {
     const shares = evenShares(n, 1);
     for (let i = 0; i < n; i++) {
       const v = trace.v[i]! as MetresPerS;
-      wheelLoads(own, v, trace.ax[i]! as MetresPerS2, trace.ay[i]! as MetresPerS2, G + trace.av[i]!, loads);
+      wheelLoads(own, v, trace.ax[i]! as MetresPerS2, trace.ay[i]! as MetresPerS2, (G + trace.av[i]!) as MetresPerS2, loads);
       for (let w = 0; w < WHEELS; w++) {
         held[w] = this.shareOf(w);
         if (!record) continue;

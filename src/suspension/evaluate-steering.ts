@@ -8,7 +8,7 @@
 // wheels' steer per output, which the linkage's exact solves give. Loads are static (the car's weight on its front
 // axle, shared equally by the two wheels): the load transfer in a bend and on the brakes is left out of these moments.
 
-import { G, Metres, NewtonMetres, Radians } from '../shared/units.ts';
+import { FrictionCoefficient, G, Metres, NewtonMetres, Newtons, Radians } from '../shared/units.ts';
 import type { AxleSpec, ChassisSpec, SolidAxleLinkage } from './spec.ts';
 import {
   ackermannShare, CornerSteering, GEAR_EFFICIENCY, gearInputFor, gearOutput, gearOutputRate, LINK_ARMS_AHEAD, linkTravel,
@@ -25,7 +25,7 @@ import { TYRE_MU } from '../vehicle/tyre-data.ts';
  *  tug, m/s² (0.3 g, as the understeer gradient's). @source suspension/steering-torque */
 export const STEER_LEVEL_G = 0.3;
 /** Friction of the low side of the split-μ road: ice, an estimate. @source suspension/steering-torque */
-export const ICE_MU = 0.1;
+export const ICE_MU = FrictionCoefficient(0.1);
 /** Heave of a steered solid axle at which its bump steer is reported, m (the plan's diagnosis: 0.5° per 50 mm).
  *  @source suspension/steering-mechanism */
 export const AXLE_STEER_HEAVE_M = 0.05;
@@ -133,7 +133,7 @@ export function kinematicsOf(spec: ChassisSpec): Kinematics {
       };
     }
     if (link.kind !== 'links') throw new Error(`A ${axle.layout} front axle is not steered`);
-    const steering = new CornerSteering(axle as AxleSpec, linkArcM);
+    const steering = new CornerSteering(axle as AxleSpec, Metres(linkArcM));
     const d = steering.design;
     return {
       steering,
@@ -177,7 +177,7 @@ export function evaluateSteering(spec: ChassisSpec): SteeringPerformance | null 
   const beam = k.steering instanceof SteeredBeam;
   // The linkage's input for a steering-wheel angle: the pitman angle on a solid axle, the rack or centre link otherwise.
   const input = (theta: number): number => (beam ? gearOutput(gear, Radians(theta)) : linkTravel(gear, Radians(theta)));
-  const inputRate = (theta: number): number => (beam ? gearOutputRate(gear, Radians(theta)) : linkTravelRate(gear, theta));
+  const inputRate = (theta: number): number => (beam ? gearOutputRate(gear, Radians(theta)) : linkTravelRate(gear, Radians(theta)));
   const { lock, rateAtLock, liftRate } = lockOf(k, st.lockInnerRad);
   const thetaLock = gearInputFor(input, lock.travel);
   const ratioCentre = 1 / (k.rate * inputRate(0));
@@ -187,25 +187,25 @@ export function evaluateSteering(spec: ChassisSpec): SteeringPerformance | null 
 
   const m = spec.body.massKg;
   const frontN = m * G * spec.body.frontShare;
-  const fz = frontN / 2;
+  const fz = Newtons(frontN / 2);
   const [tyre] = chassisTyres({ spec, massKg: m });
-  const fy = (m * STEER_LEVEL_G * G * spec.body.frontShare) / 2;
+  const fy = Newtons((m * STEER_LEVEL_G * G * spec.body.frontShare) / 2);
   const aligning = tyreAligning(tyre, fz, fy);
   const bendNm = 2 * sideForceMoment(fy, aligning.mz, k.trail, k.caster, k.kpi);
-  const manualTorqueNm = manualTorque(bendNm, ratioCentre, eta);
+  const manualTorqueNm = manualTorque(NewtonMetres(bendNm), ratioCentre, eta);
   const mu = TYRE_MU[spec.tyre];
   const parkingNm = 2 * standstillMoment(mu, fz) + frontN * Math.abs(liftRate);
-  const parkingManualNm = manualTorque(parkingNm, ratioLock, eta);
+  const parkingManualNm = manualTorque(NewtonMetres(parkingNm), ratioLock, eta);
 
   const inboard = spec.longitudinal.brakeInboard[0];
   const split = splitMuSteer({ fz, muLow: ICE_MU, muHigh: mu, leverM: inboard ? k.kingpinOffset : k.scrub });
   const splitManual = manualTorque(split.kingpinNm, ratioCentre, eta);
 
   const front = spec.front.axle;
-  let spindleNm = NaN;
+  let spindleNm = NewtonMetres(NaN);
   if (front.driven) {
     const share = spec.rear.axle.driven ? spec.longitudinal.driveFront : 1;
-    spindleNm = spindleMoment((m * STEER_LEVEL_G * G * share) / 2, k.kingpinOffset);
+    spindleNm = spindleMoment(Newtons((m * STEER_LEVEL_G * G * share) / 2), k.kingpinOffset);
   }
 
   return {
@@ -217,13 +217,13 @@ export function evaluateSteering(spec: ChassisSpec): SteeringPerformance | null 
     ackermann: ackermannShare(lock.left, lock.right, L, k.axisTrackM),
     noseLiftM: Metres((lock.dropLeft + lock.dropRight) / 2),
     outerCamberLock: lock.camberRight,
-    manualTorqueNm: NewtonMetres(manualTorqueNm),
-    torqueNm: NewtonMetres(driverTorque(st.assist, manualTorqueNm)),
-    parkingManualNm: NewtonMetres(parkingManualNm),
-    parkingTorqueNm: NewtonMetres(driverTorque(st.assist, parkingManualNm)),
-    splitMuKingpinNm: NewtonMetres(split.kingpinNm),
-    splitMuTorqueNm: NewtonMetres(driverTorque(st.assist, splitManual)),
-    spindleNm: NewtonMetres(spindleNm),
+    manualTorqueNm,
+    torqueNm: driverTorque(st.assist, manualTorqueNm),
+    parkingManualNm,
+    parkingTorqueNm: driverTorque(st.assist, parkingManualNm),
+    splitMuKingpinNm: split.kingpinNm,
+    splitMuTorqueNm: driverTorque(st.assist, splitManual),
+    spindleNm,
     axleSteer: k.axleSteer,
   };
 }

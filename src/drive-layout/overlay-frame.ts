@@ -9,7 +9,7 @@
 //
 // No DOM, no three.js, no text.
 
-import type { Newtons } from '../shared/units.ts';
+import type { Newtons, Radians } from '../shared/units.ts';
 import { cgBehindFrontAxleM, drivingMassKg, tyreRadiiM, type CarBody, type Vec3 } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -159,7 +159,7 @@ export function wheelsFromBus(bus: WheelBus, set: MfSet, peak: PeakSlip, out: Ov
     const fz = bus.fz[i]!;
     const mu = bus.surfaceMu[i]!;
     // The peaks at the wheel's own camber, as the tyre step takes them: only its square counts, so no sign by side.
-    const camber = bus.camber[i]!;
+    const camber = bus.camber[i]! as Radians;
     const vx = bus.vx[i]!;
     const rim = bus.omega[i]! * bus.rEff[i]!;
     out.fz[i] = Math.max(0, fz);

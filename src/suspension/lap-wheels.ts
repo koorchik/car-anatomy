@@ -61,8 +61,8 @@ const axle = newAxleUsage();
  * The four wheels at speed `v`, accelerations `ax`, `ay` and normal acceleration `n` (m/s², as axleUsage), the axle
  * forces shared by `split`. Allocates nothing.
  */
-export function wheelGrip(gc: GripChassis, v: number, ax: number, ay: number, n: number, split: WheelSplit, out: WheelGrip): WheelGrip {
-  const u = axleUsage(gc, v as MetresPerS, ax as MetresPerS2, ay as MetresPerS2, n, axle);
+export function wheelGrip(gc: GripChassis, v: MetresPerS, ax: MetresPerS2, ay: MetresPerS2, n: MetresPerS2, split: WheelSplit, out: WheelGrip): WheelGrip {
+  const u = axleUsage(gc, v, ax, ay, n, axle);
   out.worst = 0;
   out.worstWheel = 0;
   for (let i = 0; i < 4; i++) {
@@ -97,7 +97,7 @@ export function wheelGrip(gc: GripChassis, v: number, ax: number, ay: number, n:
 
 /** The wheels at sample i of a trace: its own accelerations, the normal one g plus the road's. */
 export const wheelGripAt = (gc: GripChassis, trace: LapTrace, i: number, split: WheelSplit, out: WheelGrip): WheelGrip =>
-  wheelGrip(gc, trace.v[i]!, trace.ax[i]!, trace.ay[i]!, G + trace.av[i]!, split, out);
+  wheelGrip(gc, trace.v[i]! as MetresPerS, trace.ax[i]! as MetresPerS2, trace.ay[i]! as MetresPerS2, (G + trace.av[i]!) as MetresPerS2, split, out);
 
 /** The worst wheel's usage at every sample of a trace, and which wheel it is. */
 export function traceWheelUsage(gc: GripChassis, trace: LapTrace, split: WheelSplit): { worst: Float32Array; wheel: Uint8Array } {
@@ -160,7 +160,7 @@ export function transferMoments(gc: GripChassis, trace: LapTrace, count = 3, gap
   const rest = new Float64Array(4);
   const fz = new Float64Array(4);
   const w = newWheelGrip();
-  wheelGrip(gc, 0, 0, 0, G, 'grip', w);
+  wheelGrip(gc, 0 as MetresPerS, 0 as MetresPerS2, 0 as MetresPerS2, G, 'grip', w);
   rest.set(w.fz);
   const moved = new Float32Array(n);
   for (let i = 0; i < n; i++) {

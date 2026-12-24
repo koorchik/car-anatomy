@@ -11,9 +11,10 @@ import type { Axle, CornerSample } from '../src/suspension/kinematics.ts';
 import type { AxlePoint, BumpStopSpec, Rod } from '../src/suspension/spec.ts';
 import { carFrameToCg, cgToCarFrame, type CarPoint, type CarRecord, type CgPoint } from '../src/vehicle/car.ts';
 import { containsBox, containsPoint, engineBoxInCar, engineCoreBox, engineToCar, wheelCentre } from '../src/vehicle/packaging.ts';
+import { sideForceMoment } from '../src/suspension/steering-forces.ts';
 import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
 import { outerDiameterM } from '../src/vehicle/tyre-size.ts';
-import { mfForces, newMfForces, newTyreForces, stepTyre, type LongitudinalTyre, type Tyre, type TyreLongState, type TyreState } from '../src/vehicle/tyre.ts';
+import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, stepTyre, type LongitudinalTyre, type Tyre, type TyreLongState, type TyreState } from '../src/vehicle/tyre.ts';
 import {
   absoluteToGauge, BarAbsolute, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius, celsiusToKelvin, CrankDegrees, CrankRadPerS, CrankRpm,
   crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, HP_PER_KW, hpToKw, KelvinAbsolute,
@@ -192,6 +193,13 @@ export function refusedTyre(
   along.step(long, engine, m, v, force, 1, dt, out);
   // @ts-expect-error camber in degrees
   stepTyre(tyre, 'left', state, wheel, m, v, v, force, turned, 1, dt, out);
+  // Goes: an inclination in radians, and the 0 of an upright wheel.
+  lateralPeakN(tyre.set, force, angle);
+  longitudinalPeakN(tyre.set, force, 0);
+  // @ts-expect-error the tyre's peak across on a wheel leaning by degrees
+  lateralPeakN(tyre.set, force, turned);
+  // @ts-expect-error and along, by a number that says no unit
+  longitudinalPeakN(tyre.set, force, 1.5);
   // @ts-expect-error the peak friction for the slip it stands at
   mfForces(tyre.set, 'left', mu, angle, angle, force, 1, newMfForces());
   // @ts-expect-error the aligning moment for the load
@@ -205,7 +213,7 @@ export function refusedTyre(
 /** What a suspension takes, refused as above. Never called. */
 export function refusedSuspension(
   axle: Axle, out: CornerSample, design: AxleParams, stop: BumpStopSpec, inAxle: AxlePoint, inCar: CarPoint, inCg: CgPoint,
-  m: Metres, mm: Millimetres, angle: Radians, sweep: Degrees, soft: NewtonsPerMm, hz: Hertz, w: WheelRadPerS, kg: Kilograms,
+  m: Metres, mm: Millimetres, angle: Radians, sweep: Degrees, soft: NewtonsPerMm, hz: Hertz, w: WheelRadPerS, kg: Kilograms, force: Newtons, moment: NewtonMetres,
 ): void {
   const rod = (_: Pick<Rod, 'body'>): void => {};
   // Goes: a hardpoint, a point of the car taken to its axle, travel in metres, a rate converted.
@@ -236,6 +244,10 @@ export function refusedSuspension(
   // @ts-expect-error a sweep in radians
   morphPivot(angle);
   morphPivot(sweep);
+  // @ts-expect-error the caster and the kingpin's inclination in degrees
+  sideForceMoment(force, moment, m, sweep, sweep);
+  // @ts-expect-error the aligning moment and the side force the wrong way round
+  sideForceMoment(moment, force, m, angle, angle);
   // @ts-expect-error a wheel's turning for the body's frequency
   dampingFromZeta(0.3, w, kg, 1);
   dampingFromZeta(0.3, hz, kg, 1);

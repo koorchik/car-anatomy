@@ -19,7 +19,7 @@
 // Compound, tread and construction are the kind's (classic, street, semi, slick) and do not follow from the size.
 // Plain numbers, no text, no DOM: the audio worklet may load it.
 
-import { Inches, KGF_N, Millimetres } from '../shared/units.ts';
+import { Inches, KGF_N, Millimetres, Newtons } from '../shared/units.ts';
 import { outerDiameterM, type TyreSize } from './tyre-size.ts';
 import { TYRE_SETS, tyreVertical, type TyreChoice, type TyreFileId, type TyreVertical } from './tyre-data.ts';
 
@@ -39,9 +39,9 @@ export const loadRatio = (size: TyreDims, than: TyreDims): number =>
   size.widthMm === than.widthMm && size.aspect === than.aspect && size.rimIn === than.rimIn ? 1 : (size.widthMm * outerMm(size)) / (than.widthMm * outerMm(than));
 
 /** The load a tyre of this kind and size has its Magic Formula set centred on, N. */
-export function nominalLoadN(id: TyreChoice, size: TyreDims): number {
+export function nominalLoadN(id: TyreChoice, size: TyreDims): Newtons {
   const set = TYRE_SETS[id];
-  return set.LFZO * set.FNOMIN * loadRatio(size, FILE_SIZE[tyreVertical(id).file]);
+  return Newtons(set.LFZO * set.FNOMIN * loadRatio(size, FILE_SIZE[tyreVertical(id).file]));
 }
 
 /** Rhyne's vertical stiffness of a radial tyre, N/m (see the header). */

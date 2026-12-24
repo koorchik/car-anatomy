@@ -3,7 +3,7 @@
 // typical geometry (src/suspension/templates/), the masses the research's worked examples (docs/research/suspensions.md,
 // 3.3 and 13.2), the bars and unsprung masses the typical chassis' sizes; every number is an estimate.
 
-import { Kilograms, Metres, Millimetres, NewtonsPerMm, type Plain } from '../shared/units.ts';
+import { Kilograms, Metres, Millimetres, mmToM, NewtonsPerMm, type Plain } from '../shared/units.ts';
 import { jtektKingpinOffsetM, SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { multilinkDefaults } from '../suspension/templates/multilink.ts';
 import { wishboneDefaults } from '../suspension/templates/double-wishbone.ts';
@@ -194,7 +194,7 @@ export function typicalAxle(layout: DesignLayout, end: AxleEnd): AxleParams {
 /** The brake share a car of these figures gets when nothing gives its own (src/vehicle/brake-share.ts), to a tenth of a
  *  per cent. */
 const typicalBrakeFront = (c: Pick<CarParams, 'frontShare' | 'cgHeightMm' | 'wheelbaseMm'>): number =>
-  Math.round(brakeFrontShare(c.frontShare, c.cgHeightMm / 1000, c.wheelbaseMm / 1000) * 1000) / 1000;
+  Math.round(brakeFrontShare(c.frontShare, mmToM(c.cgHeightMm), mmToM(c.wheelbaseMm)) * 1000) / 1000;
 
 /** A car of the given figures, written in plain numbers, on the default ones, its brakes shared by its own axle loads. */
 export function carParams(own: Partial<Plain<CarParams>>): CarParams {

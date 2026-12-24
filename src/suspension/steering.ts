@@ -109,10 +109,10 @@ export function linkTravel(gear: SteeringGear, theta: Radians): number {
 }
 
 /** d(linkTravel)/dθ, m/rad. */
-export function linkTravelRate(gear: SteeringGear, theta: number): number {
-  const rate = gearOutputRate(gear, Radians(theta));
+export function linkTravelRate(gear: SteeringGear, theta: Radians): number {
+  const rate = gearOutputRate(gear, theta);
   if (gear.kind === 'rack') return rate;
-  const out = gearOutput(gear, Radians(theta));
+  const out = gearOutput(gear, theta);
   return Math.abs(out) >= Math.PI / 2 ? 0 : gear.pitmanArmM * Math.cos(out) * rate;
 }
 
@@ -240,7 +240,7 @@ export class CornerSteering {
    * `linkArcM`: 0 when a rack moves the tie rods' inner joints, or the pitman and idler arms' length when a centre link
    * does (signed by LINK_ARMS_AHEAD; CornerSolver's `linkArcM`).
    */
-  constructor(spec: AxleSpec, linkArcM = 0) {
+  constructor(spec: AxleSpec, linkArcM: Metres = Metres(0)) {
     if (!spec.linkage.rods.some((r) => r.steer)) throw new Error('The corner has no steered rod');
     this.axle = new Axle(spec, { table: false });
     const solver = this.axle.solver;
@@ -322,7 +322,7 @@ export class CornerSteering {
    * anti-Ackermann) reaches `lockRad`, and both wheels there; the last travel the linkage reaches, when it cannot get
    * that far.
    */
-  lock(lockRad: Radians, maxTravelM = 0.2): SteerSample {
+  lock(lockRad: Radians, maxTravelM: Metres = Metres(0.2)): SteerSample {
     // The first step goes most of the way the centre's rate says (steer grows faster than the travel toward the lock
     // on a typical arm, so this stays short of it).
     const first = Math.min(maxTravelM, (0.8 * lockRad) / this.ratePerM);

@@ -65,8 +65,8 @@ describe('the lap under a limit of the brakes', () => {
       for (const v of [10, 25, 40, 60]) {
         for (const [ax, ay] of [[0, 0], [-8, 3], [3, 8], [-4, 9]] as const) {
           const [own, capped] = [0, 1].map(() => ({ ayMax: Ms2(0), brakeMax: Ms2(0), driveMax: Ms2(0) }));
-          grip.limit(MetresPerS(v), MetresPerS2(ax), MetresPerS2(ay), 9.81, own!);
-          under.limit(MetresPerS(v), MetresPerS2(ax), MetresPerS2(ay), 9.81, capped!);
+          grip.limit(MetresPerS(v), MetresPerS2(ax), MetresPerS2(ay), MetresPerS2(9.81), own!);
+          under.limit(MetresPerS(v), MetresPerS2(ax), MetresPerS2(ay), MetresPerS2(9.81), capped!);
           expect(capped!.ayMax).toBe(own!.ayMax);
           expect(capped!.driveMax).toBe(own!.driveMax);
           expect(capped!.brakeMax).toBe(Math.min(own!.brakeMax, limit(v as never)));

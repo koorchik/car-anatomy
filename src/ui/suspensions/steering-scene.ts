@@ -14,7 +14,7 @@ import { t } from '../../i18n/t.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
 import { SteeringModel } from '../../scene/suspension/steering-model.ts';
-import { Degrees, RAD_PER_DEG } from '../../shared/units.ts';
+import { Degrees, Metres, RAD_PER_DEG } from '../../shared/units.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
 import type { ChassisSpec } from '../../suspension/spec.ts';
@@ -460,7 +460,7 @@ export class SteeringScene {
     const inboard = spec.longitudinal.brakeInboard[0];
     const lever = inboard ? rig.kin.kingpinOffset : rig.kin.scrub;
     const pull = splitMuPull(perf.splitMuKingpinNm);
-    const mirrored = splitMuWith(spec, -lever);
+    const mirrored = splitMuWith(spec, Metres(-lever));
     const sideText = (p: -1 | 0 | 1): string => (p > 0 ? t('вправо') : t('вліво'));
     let splitCaption =
       pull === 0

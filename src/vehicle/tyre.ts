@@ -193,8 +193,9 @@ export function mfForces(p: MfSet, side: TyreSide, kappa: SlipRatio, alpha: Radi
  */
 export const loadChange = (p: MfSet, fz: Newtons): number => (Math.min(fz, p.FZMAX) - p.LFZO * p.FNOMIN) / (p.LFZO * p.FNOMIN);
 
-/** Peak side force D_y, N: the grip available across at this load (friction circles, the lap). */
-export function lateralPeakN(p: MfSet, fz: Newtons, gamma = 0, muScale = 1): Newtons {
+/** Peak side force D_y, N: the grip available across at this load (friction circles, the lap). An upright wheel is a plain 0,
+ *  which is nothing in every unit; any other inclination γ is in radians. */
+export function lateralPeakN(p: MfSet, fz: Newtons, gamma: Radians | 0 = 0, muScale = 1): Newtons {
   if (!(fz > 0)) return 0 as Newtons;
   return ((p.PDY1 + p.PDY2 * loadChange(p, fz)) * (1 - p.PDY3 * gamma * gamma) * p.LMUY * Math.max(MU_MIN, muScale) * fz) as Newtons;
 }
@@ -211,7 +212,7 @@ export function camberThrustN(p: MfSet, fz: Newtons, gamma: Radians, muScale = 1
 }
 
 /** Peak force along the road D_x, N. */
-export function longitudinalPeakN(p: MfSet, fz: Newtons, gamma = 0, muScale = 1): Newtons {
+export function longitudinalPeakN(p: MfSet, fz: Newtons, gamma: Radians | 0 = 0, muScale = 1): Newtons {
   if (!(fz > 0)) return 0 as Newtons;
   return ((p.PDX1 + p.PDX2 * loadChange(p, fz)) * (1 - p.PDX3 * gamma * gamma) * p.LMUX * Math.max(MU_MIN, muScale) * fz) as Newtons;
 }
@@ -226,7 +227,7 @@ export function sigmaKappa(p: MfSet, fz: Newtons): Metres {
 }
 
 /** Lateral relaxation length σ_α, m (PAC2002: PTY1, PTY2). */
-export function sigmaAlpha(p: MfSet, fz: Newtons, gamma = 0): Metres {
+export function sigmaAlpha(p: MfSet, fz: Newtons, gamma: Radians | 0 = 0): Metres {
   const fz0 = p.LFZO * p.FNOMIN;
   return Math.max(SIGMA_MIN_M, p.PTY1 * Math.sin(2 * Math.atan(fz / (p.PTY2 * fz0))) * (1 - p.PKY3 * Math.abs(gamma)) * p.UNLOADED_RADIUS * p.LFZO) as Metres;
 }

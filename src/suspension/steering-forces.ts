@@ -20,41 +20,41 @@
 // The numbers of each kind are choices of the model that order the kinds the way the plan's article describes them (a
 // motor on the column is the weakest, on the rack the strongest); none is a maker's figure.
 
-import { Newtons, Radians, SlipRatio } from '../shared/units.ts';
+import { Metres, NewtonMetres, Newtons, Pascals, Radians, SlipRatio, type FrictionCoefficient } from '../shared/units.ts';
 import type { Tyre } from '../vehicle/tyre.ts';
 import { mfForces, newMfForces } from '../vehicle/tyre.ts';
 import type { SteeringAssist } from './steering.ts';
 
 /** Steering-wheel torque the driver carries alone before the assist starts, N·m (illustrative).
  *  @source suspension/assist-curves */
-export const ASSIST_THRESHOLD_NM = 1;
+export const ASSIST_THRESHOLD_NM = NewtonMetres(1);
 
 /** Each assist: how many times the driver's torque past the threshold it adds, and the most it adds, in N·m at the
  *  steering wheel. Illustrative (see the header). By wire there is no shaft: the feel is the motor's, shaped like the
  *  others, and the road wheels have their own motor with no limit the driver feels. @source suspension/assist-curves */
-export const ASSIST_CURVES: Record<SteeringAssist, { gain: number; capacityNm: number }> = {
-  none: { gain: 0, capacityNm: 0 },
-  hydraulic: { gain: 8, capacityNm: 100 },
-  'electro-hydraulic': { gain: 8, capacityNm: 80 },
-  'electric-column': { gain: 6, capacityNm: 60 },
-  'electric-pinion': { gain: 8, capacityNm: 80 },
-  'electric-rack': { gain: 10, capacityNm: 120 },
-  'by-wire': { gain: 10, capacityNm: Infinity },
+export const ASSIST_CURVES: Record<SteeringAssist, { gain: number; capacityNm: NewtonMetres }> = {
+  none: { gain: 0, capacityNm: NewtonMetres(0) },
+  hydraulic: { gain: 8, capacityNm: NewtonMetres(100) },
+  'electro-hydraulic': { gain: 8, capacityNm: NewtonMetres(80) },
+  'electric-column': { gain: 6, capacityNm: NewtonMetres(60) },
+  'electric-pinion': { gain: 8, capacityNm: NewtonMetres(80) },
+  'electric-rack': { gain: 10, capacityNm: NewtonMetres(120) },
+  'by-wire': { gain: 10, capacityNm: NewtonMetres(Infinity) },
 };
 
 /** The torque the driver feels at the steering wheel when the steering needs `manualNm` without assist (signed).
  *  @source suspension/assist-curves */
-export function driverTorque(assist: SteeringAssist, manualNm: number): number {
+export function driverTorque(assist: SteeringAssist, manualNm: NewtonMetres): NewtonMetres {
   const { gain, capacityNm } = ASSIST_CURVES[assist];
   const m = Math.abs(manualNm);
   if (m <= ASSIST_THRESHOLD_NM || gain === 0) return manualNm;
   const boosted = ASSIST_THRESHOLD_NM + (m - ASSIST_THRESHOLD_NM) / (1 + gain);
-  return Math.sign(manualNm) * Math.max(boosted, m - capacityNm);
+  return NewtonMetres(Math.sign(manualNm) * Math.max(boosted, m - capacityNm));
 }
 
 /** Torque at the steering wheel without assist for a sum of moments about the steering axes (N·m), the overall ratio
  *  there and the gear's efficiency. @source suspension/steering-torque */
-export const manualTorque = (kingpinNm: number, ratio: number, efficiency: number): number => kingpinNm / (ratio * efficiency);
+export const manualTorque = (kingpinNm: NewtonMetres, ratio: number, efficiency: number): NewtonMetres => NewtonMetres(kingpinNm / (ratio * efficiency));
 
 const mf = newMfForces();
 
@@ -63,16 +63,16 @@ const mf = newMfForces();
  * straight wheel: the slip angle found by bisection, then the Magic Formula's M_z. NaN past the tyre's peak.
  * @source suspension/steering-torque
  */
-export function tyreAligning(tyre: Tyre, fz: number, fy: number): { alpha: number; mz: number; pneumaticTrail: number } {
+export function tyreAligning(tyre: Tyre, fz: Newtons, fy: Newtons): { alpha: Radians; mz: NewtonMetres; pneumaticTrail: Metres } {
   const force = (a: number): number => {
-    mfForces(tyre.set, 'left', SlipRatio(0), Radians(-a), Radians(0), Newtons(fz), 1, mf);
+    mfForces(tyre.set, 'left', SlipRatio(0), Radians(-a), Radians(0), fz, 1, mf);
     return mf.fy;
   };
-  if (!(fy > 0)) return { alpha: 0, mz: 0, pneumaticTrail: NaN };
+  if (!(fy > 0)) return { alpha: Radians(0), mz: NewtonMetres(0), pneumaticTrail: Metres(NaN) };
   let lo = 0;
   let hi = 0.02;
   while (force(hi) < fy) {
-    if (hi > 0.5) return { alpha: NaN, mz: NaN, pneumaticTrail: NaN };
+    if (hi > 0.5) return { alpha: Radians(NaN), mz: NewtonMetres(NaN), pneumaticTrail: Metres(NaN) };
     lo = hi;
     hi *= 1.5;
   }
@@ -82,25 +82,25 @@ export function tyreAligning(tyre: Tyre, fz: number, fy: number): { alpha: numbe
     else hi = mid;
   }
   const alpha = (lo + hi) / 2;
-  mfForces(tyre.set, 'left', SlipRatio(0), Radians(-alpha), Radians(0), Newtons(fz), 1, mf);
+  mfForces(tyre.set, 'left', SlipRatio(0), Radians(-alpha), Radians(0), fz, 1, mf);
   // A left-pushing force from a negative α: the aligning moment turns the wheel back to the right, M_z < 0.
-  return { alpha, mz: mf.mz, pneumaticTrail: -mf.mz / mf.fy };
+  return { alpha: Radians(alpha), mz: mf.mz, pneumaticTrail: Metres(-mf.mz / mf.fy) };
 }
 
 /** Moment about a steering axis from a side force on a wheel, aligning positive: (F_y·n − M_z)·u_z (see the header).
  *  @source suspension/steering-torque */
-export function sideForceMoment(fy: number, mz: number, trailM: number, caster: number, kpi: number): number {
+export function sideForceMoment(fy: Newtons, mz: NewtonMetres, trailM: Metres, caster: Radians, kpi: Radians): NewtonMetres {
   const uz = 1 / Math.sqrt(1 + Math.tan(caster) ** 2 + Math.tan(kpi) ** 2);
-  return (fy * trailM - mz) * uz;
+  return NewtonMetres((fy * trailM - mz) * uz);
 }
 
-/** Inflation pressure the standstill rule uses, Pa: a typical 2.3 bar (an estimate).
+/** Inflation pressure the standstill rule uses: a typical 2.3 bar (an estimate).
  *  @source suspension/standstill-torque */
-export const TYRE_PRESSURE_PA = 2.3e5;
+export const TYRE_PRESSURE_PA = Pascals(2.3e5);
 
 /** Moment to twist one tyre on the spot, N·m: (μ/3)·√(F_z³/p) (see the header). @source suspension/standstill-torque */
-export const standstillMoment = (mu: number, fz: number, pressurePa = TYRE_PRESSURE_PA): number =>
-  (mu / 3) * Math.sqrt((fz * fz * fz) / pressurePa);
+export const standstillMoment = (mu: FrictionCoefficient, fz: Newtons, pressurePa: Pascals = TYRE_PRESSURE_PA): NewtonMetres =>
+  NewtonMetres((mu / 3) * Math.sqrt((fz * fz * fz) / pressurePa));
 
 /**
  * Braking on a split-μ road: the left wheels on the low μ, the right ones on the high, each front wheel at its own
@@ -115,18 +115,18 @@ export const standstillMoment = (mu: number, fz: number, pressurePa = TYRE_PRESS
  */
 export function splitMuSteer(input: {
   /** Load on each front wheel, N. */
-  fz: number;
-  muLow: number;
-  muHigh: number;
+  fz: Newtons;
+  muLow: FrictionCoefficient;
+  muHigh: FrictionCoefficient;
   /** Lever of the brake force about the steering axis: the scrub radius, or the kingpin offset at the hub when the
    *  brakes sit inboard, m (positive with the axis inboard). */
-  leverM: number;
-}): { kingpinNm: number; forceDifferenceN: number } {
+  leverM: Metres;
+}): { kingpinNm: NewtonMetres; forceDifferenceN: Newtons } {
   const forceDifferenceN = (input.muHigh - input.muLow) * input.fz;
-  return { kingpinNm: forceDifferenceN * input.leverM, forceDifferenceN };
+  return { kingpinNm: NewtonMetres(forceDifferenceN * input.leverM), forceDifferenceN: Newtons(forceDifferenceN) };
 }
 
 /** Moment about one steering axis from a drive force at the hub on the kingpin offset there, N·m: the tug that each
  *  front wheel puts on the steering under power (it cancels only while both wheels pull alike).
  *  @source suspension/steering-torque */
-export const spindleMoment = (driveForceN: number, kingpinOffsetM: number): number => driveForceN * kingpinOffsetM;
+export const spindleMoment = (driveForceN: Newtons, kingpinOffsetM: Metres): NewtonMetres => NewtonMetres(driveForceN * kingpinOffsetM);

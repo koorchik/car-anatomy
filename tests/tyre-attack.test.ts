@@ -85,7 +85,7 @@ describe('the grip of a warm tyre on the lap', () => {
     const atLimit = { 1: [0, 0], 0.7: [0, 0] };
     for (let i = 0; i < n; i++) {
       const patch = patches[i] as 1 | 0.7;
-      const { worst } = axleUsage(on[patch], MetresPerS(lap.v[i]!), MetresPerS2(lap.ax[i]!), MetresPerS2(lap.ay[i]!), G + lap.av[i]!);
+      const { worst } = axleUsage(on[patch], MetresPerS(lap.v[i]!), MetresPerS2(lap.ax[i]!), MetresPerS2(lap.ay[i]!), MetresPerS2(G + lap.av[i]!));
       expect(worst, `sample ${i}`).toBeLessThan(1.01);
       if (worst > 0.98) atLimit[patch][lap.ax[i]! < -5 ? 1 : 0]!++;
     }

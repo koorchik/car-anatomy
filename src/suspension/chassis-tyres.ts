@@ -1,7 +1,7 @@
 // The tyres a chassis rides on (src/vehicle/car-tyre.ts), front and rear, by the sizes its axles name. One place, so the
 // designer's estimate, the free car, the prescribed forces and the steering all take the same pair. No DOM, no text.
 
-import { G } from '../shared/units.ts';
+import { G, Newtons, type Kilograms } from '../shared/units.ts';
 import type { ChassisAxleSpec, ChassisSpec } from './spec.ts';
 import { refit, type Refit } from '../tyres/refit.ts';
 import { carTyres, type AxleSizes, type AxleTyres } from '../vehicle/car-tyre.ts';
@@ -35,5 +35,5 @@ export function axleVertical(type: TyreId, { tyreSize, tyrePressure }: Pick<Chas
 
 /** The tyres a chassis rides on, front and rear, its peaks a typical car's; an axle without a size takes the mean static
  *  wheel load of the car. One on another size than it was made with takes the factory tyre and what the change does to it. */
-export const chassisTyres = (chassis: { spec: Pick<ChassisSpec, 'front' | 'rear' | 'tyre'>; massKg: number }): AxleTyres =>
-  refitted(carTyres(chassis.spec.tyre, madeSizes(chassis.spec), (chassis.massKg * G) / 4), chassis.spec);
+export const chassisTyres = (chassis: { spec: Pick<ChassisSpec, 'front' | 'rear' | 'tyre'>; massKg: Kilograms }): AxleTyres =>
+  refitted(carTyres(chassis.spec.tyre, madeSizes(chassis.spec), Newtons((chassis.massKg * G) / 4)), chassis.spec);

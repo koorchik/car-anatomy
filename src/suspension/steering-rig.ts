@@ -16,7 +16,7 @@
 // road wheels to the right with positive scrub (where the car already goes) and to the left with negative scrub, against
 // the yaw: the steering wheel pulls toward that side.
 
-import { G, Metres, Radians } from '../shared/units.ts';
+import { G, Metres, NewtonMetres, Newtons, Radians } from '../shared/units.ts';
 import type { ChassisSpec } from './spec.ts';
 import { evaluateSteering, ICE_MU, kinematicsOf, type Kinematics, type SteeringPerformance } from './evaluate-steering.ts';
 import { ackermannInner, GEAR_EFFICIENCY, gearOutput, linkTravel, SteeredBeam, type CornerSteering, type SteerSample } from './steering.ts';
@@ -57,8 +57,8 @@ export const splitMuPull = (kingpinNm: number): -1 | 0 | 1 => (Math.abs(kingpinN
 
 /** The split-μ stop of a chassis with the brake force on the lever `leverM` (the scrub radius, or the kingpin offset at
  *  the hub with inboard brakes): the moment about the steering axes, N·m, and the force difference of the fronts, N. */
-export function splitMuWith(spec: ChassisSpec, leverM: number): { kingpinNm: number; forceDifferenceN: number } {
-  const fz = (spec.body.massKg * G * spec.body.frontShare) / 2;
+export function splitMuWith(spec: ChassisSpec, leverM: Metres): { kingpinNm: NewtonMetres; forceDifferenceN: Newtons } {
+  const fz = Newtons((spec.body.massKg * G * spec.body.frontShare) / 2);
   return splitMuSteer({ fz, muLow: ICE_MU, muHigh: TYRE_MU[spec.tyre], leverM });
 }
 
@@ -168,9 +168,9 @@ export class SteeringRig {
     const spec = this.spec;
     const st = spec.steering!;
     const m = spec.body.massKg;
-    const fz = (m * G * spec.body.frontShare) / 2;
+    const fz = Newtons((m * G * spec.body.frontShare) / 2);
     const [tyre] = chassisTyres({ spec, massKg: m });
-    const fy = (m * ayG * G * spec.body.frontShare) / 2;
+    const fy = Newtons((m * ayG * G * spec.body.frontShare) / 2);
     const k = this.kin;
     const uz = 1 / Math.sqrt(1 + Math.tan(k.caster) ** 2 + Math.tan(k.kpi) ** 2);
     let mz = 0;
@@ -181,7 +181,7 @@ export class SteeringRig {
     }
     const mechanicalNm = 2 * fy * k.trail * uz;
     const pneumaticNm = -2 * mz * uz;
-    const manualNm = manualTorque(mechanicalNm + pneumaticNm, this.perf.ratioCentre, GEAR_EFFICIENCY[st.gear.kind]);
+    const manualNm = manualTorque(NewtonMetres(mechanicalNm + pneumaticNm), this.perf.ratioCentre, GEAR_EFFICIENCY[st.gear.kind]);
     return { ayG, mechanicalNm, pneumaticNm, manualNm, assistedNm: driverTorque(st.assist, manualNm) };
   }
 

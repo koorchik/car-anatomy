@@ -8,7 +8,7 @@
 // rest outward. A point the linkage cannot reach is NaN and the graph leaves a gap there. The turn reads turnAt, the
 // same models as the understeer gradient and the skidpad limit, so a graph and its number never disagree.
 
-import { G, Metres, MetresPerS2 } from '../shared/units.ts';
+import { G, Hertz, Metres, MetresPerS2 } from '../shared/units.ts';
 import { Axle, newCornerSample } from '../suspension/kinematics.ts';
 import { CornerSolver, POSE_SIZE } from '../suspension/solve.ts';
 import { rolledRollCentre } from '../suspension/axle-lite.ts';
@@ -209,7 +209,7 @@ export function rollCentreCurve(spec: AxleSpec<AnyAxleLinkage>, n = ROLL_POINTS)
 
 /** Gains of each axle's quarter car (evaluate-chassis.ts frequencyResponse). @source suspension/linear-quarter */
 export function responseCurves(perf: ChassisPerformance): Array<ReturnType<typeof frequencyResponse>> {
-  return perf.axles.map((a) => frequencyResponse(a.linear, 0.5, 25, 90));
+  return perf.axles.map((a) => frequencyResponse(a.linear, Hertz(0.5), Hertz(25), 90));
 }
 
 /** A steady turn of TURN_RADIUS_M from rest to the skidpad limit. */

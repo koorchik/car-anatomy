@@ -493,7 +493,7 @@ function ladenAxle(c: Chassis, k: 0 | 1, lin: QuarterLinear, payloadKg: number):
 
 /** Gains of an axle's quarter car on a logarithmic grid of frequencies, for the graph of its response.
  *  @source suspension/linear-quarter */
-export function frequencyResponse(lin: QuarterLinear, fromHz = 0.5, toHz = 25, n = 120): { hz: number[]; bodyAcc: number[]; tyreForce: number[] } {
+export function frequencyResponse(lin: QuarterLinear, fromHz: Hertz = Hertz(0.5), toHz: Hertz = Hertz(25), n = 120): { hz: number[]; bodyAcc: number[]; tyreForce: number[] } {
   const g = newQuarterGains();
   const out = { hz: [] as number[], bodyAcc: [] as number[], tyreForce: [] as number[] };
   for (let i = 0; i < n; i++) {

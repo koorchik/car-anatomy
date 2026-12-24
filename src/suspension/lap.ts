@@ -33,7 +33,7 @@ import {
 } from '../shared/units.ts';
 import { onBothAxles, type AxleSizes, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { cgHeightM, type CarBody } from '../vehicle/car.ts';
-import { newGripLimit, simulateLap, type AxleGripModel, type GripLimit, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
+import { newGripLimit, simulateLap, type AxleGripModel, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
 import type { Powertrain } from '../vehicle/powertrain.ts';
 import { aeroDragN, roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
@@ -305,7 +305,7 @@ export function gripChassisOf(chassis: Chassis, tyre: TyreSpec = TYRES[chassis.s
  * whole car's moment holds until both inner wheels are off the ground.
  * @source suspension/lap-transfer
  */
-export function wheelLoads(gc: GripChassis, v: MetresPerS, ax: MetresPerS2, ay: MetresPerS2, n: number, out: number[]): void {
+export function wheelLoads(gc: GripChassis, v: MetresPerS, ax: MetresPerS2, ay: MetresPerS2, n: MetresPerS2, out: number[]): void {
   const m = gc.massKg;
   const off = (m * ax * gc.cgHeightM + aeroDragN(gc.roadLoad, v) * gc.aeroHeightM) / gc.wheelbaseM;
   const half0 = Math.max(0, m * n * gc.frontShare - off) / 2;
@@ -343,7 +343,7 @@ export const newAxleGrip = (): AxleGrip => ({ fz: [0 as Newtons, 0 as Newtons, 0
  * μ·m·g less the tyre's convexity (the front and rear wheels carry other loads than the one the tyre is fitted to).
  * @source suspension/lap-transfer
  */
-export function axleGripLimit(gc: GripChassis, v: MetresPerS, ax: MetresPerS2, ay: MetresPerS2, n: number = G, out: AxleGrip = newAxleGrip()): AxleGrip {
+export function axleGripLimit(gc: GripChassis, v: MetresPerS, ax: MetresPerS2, ay: MetresPerS2, n: MetresPerS2 = G, out: AxleGrip = newAxleGrip()): AxleGrip {
   const fz = out.fz;
   wheelLoads(gc, v, ax, ay, n, fz);
   return peaksAt(gc, out);
@@ -373,8 +373,8 @@ export function gripModel(gc: GripChassis): AxleGripModel {
       friction[0] = front;
       friction[1] = rear;
     },
-    limit(v: number, ax: number, ay: number, n: number, out: GripLimit): void {
-      wheelLoads(gc, v as MetresPerS, ax as MetresPerS2, ay as MetresPerS2, n, g.fz);
+    limit(v, ax, ay, n, out): void {
+      wheelLoads(gc, v, ax, ay, n, g.fz);
       peaksAt(gc, g, friction);
       let ayMax = Infinity;
       let brake = 0;
@@ -432,7 +432,7 @@ const usageGrip = newAxleGrip();
  * take part fill up to one common usage, and an axle already past it across makes nothing along. A point lap asks
  * more than the tyres have in its limit corners; an L2 lap never. Allocates nothing.
  */
-export function axleUsage(gc: GripChassis, v: MetresPerS, ax: MetresPerS2, ay: MetresPerS2, n: number = G, out: AxleUsage = newAxleUsage()): AxleUsage {
+export function axleUsage(gc: GripChassis, v: MetresPerS, ax: MetresPerS2, ay: MetresPerS2, n: MetresPerS2 = G, out: AxleUsage = newAxleUsage()): AxleUsage {
   return usageOfGrip(gc, axleGripLimit(gc, v, ax, ay, n, usageGrip), v, ax, ay, out);
 }
 
@@ -491,7 +491,7 @@ export function traceUsage(gc: GripChassis, trace: LapTrace): Float32Array {
   const out = new Float32Array(n);
   const u = newAxleUsage();
   for (let i = 0; i < n; i++) {
-    axleUsage(gc, trace.v[i]! as MetresPerS, trace.ax[i]! as MetresPerS2, trace.ay[i]! as MetresPerS2, G + trace.av[i]!, u);
+    axleUsage(gc, trace.v[i]! as MetresPerS, trace.ax[i]! as MetresPerS2, trace.ay[i]! as MetresPerS2, (G + trace.av[i]!) as MetresPerS2, u);
     out[i] = u.worst;
   }
   return out;

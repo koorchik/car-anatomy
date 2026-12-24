@@ -139,7 +139,7 @@ describe('the lap with weight transfer', () => {
     const { l2, gc } = pair(SUMP_CARS[0]!, 'street');
     const fz = [0, 0, 0, 0];
     for (let i = 0; i < l2.t.length; i++) {
-      wheelLoads(gc, MetresPerS(l2.v[i]!), MetresPerS2(l2.ax[i]!), MetresPerS2(l2.ay[i]!), G + l2.av[i]!, fz);
+      wheelLoads(gc, MetresPerS(l2.v[i]!), MetresPerS2(l2.ax[i]!), MetresPerS2(l2.ay[i]!), MetresPerS2(G + l2.av[i]!), fz);
       const sum = fz[0]! + fz[1]! + fz[2]! + fz[3]!;
       expect(Math.abs(sum / (gc.massKg * (G + l2.av[i]!)) - 1)).toBeLessThan(0.01);
     }
@@ -154,7 +154,7 @@ describe('the lap with weight transfer', () => {
     let most = 0;
     for (let i = Math.max(0, start - 150); i < start; i++) {
       if (!(l2.brake[i]! > 0.5)) continue;
-      wheelLoads(gc, MetresPerS(l2.v[i]!), MetresPerS2(l2.ax[i]!), MetresPerS2(l2.ay[i]!), G + l2.av[i]!, fz);
+      wheelLoads(gc, MetresPerS(l2.v[i]!), MetresPerS2(l2.ax[i]!), MetresPerS2(l2.ay[i]!), MetresPerS2(G + l2.av[i]!), fz);
       most = Math.max(most, (fz[0]! + fz[1]!) / (gc.massKg * G * gc.frontShare));
     }
     expect(most).toBeGreaterThan(1.15);

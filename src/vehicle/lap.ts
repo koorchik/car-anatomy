@@ -73,7 +73,7 @@ export type LapLevel = 'L0' | 'L1' | 'L2' | 'L3';
 export const CANONICAL_LAP_LEVEL: LapLevel = 'L2';
 
 /** Real tyres and suspension build their forces over 0.1-0.3 s; QSS steps at once (estimate). @source vehicle/chassis-lag */
-export const CHASSIS_LAG_S = 0.15;
+export const CHASSIS_LAG_S = Seconds(0.15);
 /** Speed limit where nothing else limits, m/s. @source vehicle/numerics */
 const V_CAP = 150;
 
@@ -105,7 +105,7 @@ export interface GripModel {
    * before `limit` whenever it asks about another sample. A model without it has one grip all round.
    */
   at?(sample: number): void;
-  limit(v: MetresPerS, ax: MetresPerS2, ay: MetresPerS2, n: number, out: GripLimit): void;
+  limit(v: MetresPerS, ax: MetresPerS2, ay: MetresPerS2, n: MetresPerS2, out: GripLimit): void;
 }
 
 /** A grip model that knows its two axles, so that a wrapper can change their friction before any limit is taken. */
@@ -133,7 +133,7 @@ const GRIP_ROOT_STEPS = 22;
 const driveShare = (car: VehicleSpec): number => (car.drive === 'awd' ? 1 : car.drivenShare);
 
 /** First-order lag over a periodic series sampled at uneven times. `dt[i]` is the time from sample i to i+1. */
-export function lagFilter(x: ArrayLike<number>, dt: ArrayLike<number>, tau: number, out: Float32Array): void {
+export function lagFilter(x: ArrayLike<number>, dt: ArrayLike<number>, tau: Seconds, out: Float32Array): void {
   const n = x.length;
   let y = x[0]!;
   // Two laps, so that the lap's end leads smoothly into its start.
@@ -163,7 +163,7 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
   const kappa = track.kappa;
   const kappaV = track.kappaV;
 
-  const normal = (v: number, i: number): number => G + v * v * kappaV[i]! + aero * v * v;
+  const normal = (v: number, i: number): MetresPerS2 => (G + v * v * kappaV[i]! + aero * v * v) as MetresPerS2;
   const grip = o.grip;
   const lim = newGripLimit();
   /** One curvature at both samples, and a grip that is the same all round: the same answers there. */
@@ -365,7 +365,7 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
  * ayMax and the driven wheels still able to push against the drag (`holdAt`, per kilogram, what the engine can give of
  * it), both at the loads of that very state. Bisection; `normalAt` gives the normal acceleration at a speed.
  */
-function gripCornerSpeed(grip: GripModel, lim: GripLimit, kappa: number, normalAt: (v: number) => number, holdAt: (v: number) => number): number {
+function gripCornerSpeed(grip: GripModel, lim: GripLimit, kappa: number, normalAt: (v: number) => MetresPerS2, holdAt: (v: number) => number): number {
   const fits = (v: number): boolean => {
     const ay = v * v * kappa;
     const nv = normalAt(v);

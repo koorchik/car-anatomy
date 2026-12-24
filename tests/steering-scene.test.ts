@@ -93,7 +93,7 @@ describe('a split-μ stop pulls the steering by the sign of the scrub radius', (
       const rig = rigOf(d);
       const lever = rig.kin.scrub;
       expect(splitMuPull(splitMuWith(rig.spec, lever).kingpinNm)).toBe(splitMuPull(rig.perf.splitMuKingpinNm));
-      expect(splitMuPull(splitMuWith(rig.spec, -lever).kingpinNm)).toBe(-splitMuPull(rig.perf.splitMuKingpinNm));
+      expect(splitMuPull(splitMuWith(rig.spec, Metres(-lever)).kingpinNm)).toBe(-splitMuPull(rig.perf.splitMuKingpinNm));
     }
   });
 });

@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  Degrees, G, Hertz, KGF_N, Kilograms, KilogramSquareMetres, Metres, MetresPerS, MetresPerS2, Millimetres, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre,
-  NewtonsPerMetre, RAD_PER_DEG, Radians,
+  Degrees, FrictionCoefficient, G, Hertz, KGF_N, Kilograms, KilogramSquareMetres, Metres, MetresPerS, MetresPerS2, Millimetres, NewtonMetres, Newtons,
+  NewtonS2PerM2, NewtonSecondsPerMetre, NewtonsPerMetre, RAD_PER_DEG, Radians,
 } from '../src/shared/units.ts';
 import { buildChassis, type Chassis } from '../src/suspension/chassis.ts';
 import { type ChassisSim, ROLLOVER_RAD } from '../src/suspension/chassis-sim.ts';
@@ -1083,8 +1083,8 @@ describe('the steering under braking, drive and in a bend (P13-core)', () => {
   };
 
   it('split μ: the brakes turn the wheels toward the grippy side with positive scrub, away with negative, not at all at zero', () => {
-    expect(splitMuSteer({ fz: 4000, muLow: 0.1, muHigh: 1, leverM: 0.02 }).kingpinNm).toBeCloseTo(3600 * 0.02, 9);
-    expect(splitMuSteer({ fz: 4000, muLow: 0.1, muHigh: 1, leverM: -0.02 }).kingpinNm).toBeCloseTo(-3600 * 0.02, 9);
+    expect(splitMuSteer({ fz: Newtons(4000), muLow: FrictionCoefficient(0.1), muHigh: FrictionCoefficient(1), leverM: Metres(0.02) }).kingpinNm).toBeCloseTo(3600 * 0.02, 9);
+    expect(splitMuSteer({ fz: Newtons(4000), muLow: FrictionCoefficient(0.1), muHigh: FrictionCoefficient(1), leverM: Metres(-0.02) }).kingpinNm).toBeCloseTo(-3600 * 0.02, 9);
     const pos = evaluateSteering(withScrub(30))!;
     const neg = evaluateSteering(withScrub(-20))!;
     const zero = evaluateSteering(withScrub(0))!;
@@ -1121,22 +1121,22 @@ describe('the steering under braking, drive and in a bend (P13-core)', () => {
 
   it('assist: the driver carries the first newton-metre alone and less of every one past it, up to the assist\'s limit', () => {
     for (const assist of STEERING_ASSISTS) {
-      expect(driverTorque(assist, 0.5)).toBe(0.5);
-      expect(driverTorque(assist, -0.5)).toBe(-0.5);
+      expect(driverTorque(assist, NewtonMetres(0.5))).toBe(0.5);
+      expect(driverTorque(assist, NewtonMetres(-0.5))).toBe(-0.5);
       let prev = 0;
       for (const manual of [2, 5, 10, 30, 80, 200]) {
-        const felt = driverTorque(assist, manual);
+        const felt = driverTorque(assist, NewtonMetres(manual));
         expect(felt).toBeLessThanOrEqual(manual);
         expect(felt).toBeGreaterThan(prev - 1e-12);
         expect(manual - felt).toBeLessThanOrEqual(ASSIST_CURVES[assist].capacityNm + 1e-9);
-        expect(driverTorque(assist, -manual)).toBe(-felt);
+        expect(driverTorque(assist, NewtonMetres(-manual))).toBe(-felt);
         prev = felt;
       }
     }
-    expect(driverTorque('none', 30)).toBe(30);
-    expect(driverTorque('hydraulic', 30)).toBeCloseTo(ASSIST_THRESHOLD_NM + 29 / 9, 12);
+    expect(driverTorque('none', NewtonMetres(30))).toBe(30);
+    expect(driverTorque('hydraulic', NewtonMetres(30))).toBeCloseTo(ASSIST_THRESHOLD_NM + 29 / 9, 12);
     // Parking a heavy car: the column motor runs out first.
-    expect(driverTorque('electric-column', 120)).toBeGreaterThan(driverTorque('electric-rack', 120));
+    expect(driverTorque('electric-column', NewtonMetres(120))).toBeGreaterThan(driverTorque('electric-rack', NewtonMetres(120)));
   });
 
   it('a side force and the aligning moment act about the steering axis as the cross product says', () => {
@@ -1153,7 +1153,7 @@ describe('the steering under braking, drive and in a bend (P13-core)', () => {
     // (r × F + M_z·ẑ)·u, aligning positive: a left force behind the axis turns the wheel to the right (−z).
     const torque = [r[1]! * 0 - r[2]! * fy, r[2]! * 0 - r[0]! * 0, r[0]! * fy - r[1]! * 0 + mz];
     const about = (torque[0]! * u[0]! + torque[1]! * u[1]! + torque[2]! * u[2]!) / len;
-    expect(sideForceMoment(fy, mz, n, caster, kpi)).toBeCloseTo(-about, 9);
+    expect(sideForceMoment(Newtons(fy), NewtonMetres(mz), Metres(n), Radians(caster), Radians(kpi))).toBeCloseTo(-about, 9);
   });
 
   it('a bend and a parking turn need more torque without assist, and parking more than a 0.3 g bend', () => {
@@ -1163,6 +1163,6 @@ describe('the steering under braking, drive and in a bend (P13-core)', () => {
     const assisted = evaluateSteering(chassisToSpec(DEFAULT_CHASSIS))!;
     expect(assisted.parkingTorqueNm).toBeLessThan(assisted.parkingManualNm / 3);
     // The standstill rule grows as F_z^1.5.
-    expect(standstillMoment(1, 8000) / standstillMoment(1, 2000)).toBeCloseTo(8, 9);
+    expect(standstillMoment(FrictionCoefficient(1), Newtons(8000)) / standstillMoment(FrictionCoefficient(1), Newtons(2000))).toBeCloseTo(8, 9);
   });
 });

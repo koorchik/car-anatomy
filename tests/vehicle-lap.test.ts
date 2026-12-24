@@ -174,7 +174,7 @@ describe('lap simulation', () => {
     for (let i = 100; i < 300; i++) x[i] = 1;
     const dt = new Float64Array(n).fill(0.01);
     const out = new Float32Array(n);
-    lagFilter(x, dt, 0.15, out);
+    lagFilter(x, dt, Seconds(0.15), out);
     const reached = [...out].findIndex((v, i) => i >= 100 && v >= 1 - Math.exp(-1));
     expect(Math.abs(reached - 100 - 15)).toBeLessThanOrEqual(1);
   });
