@@ -131,11 +131,12 @@ describe('home', () => {
       // A comparison is not one of the items it compares: its link says so instead of naming one.
       const compares = entry.pages![0]!.key === 'compare';
       if (compares) expect(summary.first, entry.id).toBeNull();
-      else expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title());
+      else expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title() ?? null);
       const markup = sectionCardHtml(card, summary);
       // The count is the way to that table: the shell opens it over the section's first page.
       expect(markup).toContain(`<a href="${card.href}" data-table>${summary.all}<`);
-      expect(markup).toContain(compares ? `>${tabLabel(`${entry.id}/compare`)}<` : `Відкрити: ${summary.first!.replace(/&/g, '&amp;')}`);
+      // A section that opens on a comparison or a tool names that by its tab.
+      expect(markup).toContain(summary.first === null ? `>${tabLabel(`${entry.id}/${entry.pages![0]!.key}`)}<` : `Відкрити: ${summary.first.replace(/&/g, '&amp;')}`);
       expect(html).toContain(markup.trim().split('\n')[0]!);
       // Its designer and its other pages, under their tabs' names.
       for (const page of entry.pages!.slice(1)) expect(markup, `${entry.id}/${page.key}`).toContain(`href="${page.href}">${tabLabel(`${entry.id}/${page.key}`)}<`);
@@ -170,6 +171,8 @@ describe('home', () => {
     const sectionLinks = sectionCards().flatMap((card) => [card.first?.href, ...card.links.map((l) => l.href)]);
     for (const entry of SECTIONS) for (const page of entry.pages ?? []) {
       expect(sectionLinks, `${entry.id}/${page.key}`).toContain(page.href);
+      // The page a section opens on has the section's own card: a second one would say the same.
+      if (page === entry.pages![0]) continue;
       if (entry.kind(parseRoute(page.href)) !== 'catalogue') expect(keys, `${entry.id}/${page.key}`).toContain(`${entry.id}/${page.key}`);
     }
     for (const card of pages) {

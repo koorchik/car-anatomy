@@ -26,7 +26,7 @@ export const TYRES_EN: Record<string, string> = {
   'Мокро, 7 °C': 'Wet, 7 °C',
   'Типи шин за тертям на трьох дорогах: яку частку ваги авто шина може втримати вбік чи гальмуванням. Типи, а не марки: цифри з відкритих тестів, а де їх немає, оцінка.':
     'The types of tires by their friction on three roads: how much of the car’s weight a tire can hold sideways or under braking. Types, not brands: the figures come from published tests, and where there are none they are estimates.',
-  'Тертя з моделі сайту. Картка ставить ці шини в першу доріжку порівняння.': 'Friction from the site’s model. A card puts these tires in the first lane of the comparison.',
+  'Тертя з моделі сайту. Картка відкриває сторінку типу, а поки її немає, ставить ці шини в першу доріжку порівняння.': 'Friction from the site’s model. A card opens the type’s page, or, while it has none, puts these tires in the first lane of the comparison.',
 
   // The panel.
   'Температура дороги': 'Road temperature',

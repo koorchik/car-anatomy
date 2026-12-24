@@ -243,6 +243,8 @@ export class Shell {
       router,
       () => {
         this.refreshHint();
+        // Another page of a section may show another thing: the tyres have a page of cars and pages of one tyre.
+        if (this.shown) this.nameView(this.shown);
         this.sheet.figures(figuresHtml(this.nav?.state?.figures ?? []));
         // The frame names the panel after the section's words, which come with its catalogue: once they are here. A
         // TitleBlock drawn again with the same words (a designer's name as it is typed) lays nothing out again.
@@ -469,12 +471,17 @@ export class Shell {
       section.mount(this.context);
     }
     this.shown = section;
-    this.view.name(section.solidLabel);
-    this.solidKey.label = section.solidLabel;
-    this.elements.canvas.setAttribute('aria-label', t('Тривимірна модель: {name}. Перетягуй, щоб обертати, коліщатком наближай.', { name: section.solidLabel.toLocaleLowerCase() }));
+    this.nameView(section);
     this.time.showSection();
     this.refreshHint();
     this.applyFrame();
+  }
+
+  /** The first view in the words of the section shown (Section.solidLabel). */
+  private nameView({ solidLabel }: Section): void {
+    this.view.name(solidLabel);
+    this.solidKey.label = solidLabel;
+    this.elements.canvas.setAttribute('aria-label', t('Тривимірна модель: {name}. Перетягуй, щоб обертати, коліщатком наближай.', { name: solidLabel.toLocaleLowerCase() }));
   }
 
   /**
