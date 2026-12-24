@@ -11,15 +11,16 @@
 // Simplified: the rear wheels get the same water as the front ones, though they roll in the track those have cleared.
 // Pressure moves no peak and tread works in water alone, as nothing else here knows them yet.
 
-import { G, Metres, Millimetres, NewtonsPerMetre, type BarGauge, type Celsius, type FrictionCoefficient, type MetresPerS, type MetresPerS2, type Newtons } from '../shared/units.ts';
+import { G, Metres, Millimetres, type BarGauge, type Celsius, type FrictionCoefficient, type MetresPerS, type MetresPerS2, type Newtons } from '../shared/units.ts';
 import { onSurface, steadyLimits, type GripChassis } from '../suspension/lap.ts';
 import type { RoadSurfaceId } from '../vehicle/surface.ts';
 import { lateralPeakN, type Tyre } from '../vehicle/tyre.ts';
-import { patchLengthM, tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
-import { sizedVertical, type TyreDims } from '../vehicle/tyre-rating.ts';
+import { tyreVertical } from '../vehicle/tyre-data.ts';
+import type { TyreDims } from '../vehicle/tyre-rating.ts';
 import { outerDiameterM } from '../vehicle/tyre-size.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { surfaceGrip, surfaceShare, treadTemperature } from './grip.ts';
+import { printOf, type Print } from './patch.ts';
 import { fitTyre, sizeFactors, type SizeFactors } from './size.ts';
 import { TYRE_TYPES } from './types.ts';
 import { dryShare, shareOfFilm, spinUpSpeed, type WetTyre } from './water.ts';
@@ -154,35 +155,16 @@ export function friction(car: ShodCar, road: TyreRoad, v: MetresPerS): FrictionC
   return (front === rear ? front : car.chassis.frontShare * front + (1 - car.chassis.frontShare) * rear) as FrictionCoefficient;
 }
 
-export interface Patch {
-  readonly length: Millimetres;
-  readonly width: Millimetres;
-  /** How far the wheel sinks: the tyre flattened under the load. */
-  readonly sag: Millimetres;
+export interface Patch extends Print {
   /** The share of it on the road at this speed, the rest on water. */
   readonly dry: number;
 }
 
-/** The patch is some eight tenths of the section wide (research §3) [estimate]. */
-const PATCH_OF_SECTION = 0.8;
-
-/**
- * An axle's contact patch under the standing car. The factory tyre's length comes from its deflection, as in the
- * suspensions' «Tyre» scene, and another size or pressure changes it by the load the patch has to carry, so the area
- * stays what the weight and the pressure make it.
- */
+/** An axle's contact patch under the standing car (patch.ts), and how much of it is on the road at this speed. */
 export function patchOf(car: ShodCar, road: TyreRoad, axle: Axle, v: MetresPerS): Patch {
   const { set, factory } = car;
-  const nominal = nominalPressure(set.type);
-  const factors = factorsOf(car, axle);
-  const load = wheelLoad(car, axle);
-  const stiffness = (size: TyreDims, bar: BarGauge): NewtonsPerMetre => NewtonsPerMetre(verticalStiffness(sizedVertical(set.type, size), bar));
-  const radius = outerDiameterM({ ...factory[axle], speed: '' }) / 2;
-  const own = 1000 * patchLengthM(radius, load / stiffness(factory[axle], nominal));
   return {
-    length: Millimetres(own * factors.patchLength),
-    width: Millimetres(PATCH_OF_SECTION * factory[axle].widthMm * factors.patchWidth),
-    sag: Millimetres((1000 * load) / stiffness(set.sizes[axle], pressureOf(set, axle))),
+    ...printOf({ type: set.type, size: set.sizes[axle], factory: factory[axle], pressure: pressureOf(set, axle), load: wheelLoad(car, axle) }),
     dry: dryShare(v, spinUpSpeed(wetTyre(car, axle), standing(road))),
   };
 }

@@ -18,7 +18,6 @@ export const DYNO_EN: Record<string, string> = {
   'Потужність, к.с.': 'Power, hp',
   'кВт': 'kW',
   'Колектор, бар (модель)': 'Manifold, bar (model)',
-  'Гальмо': 'Absorber',
   'Режим гальма': 'Absorber mode',
   'Вимкнене': 'Off',
   'Утримання': 'Hold speed',

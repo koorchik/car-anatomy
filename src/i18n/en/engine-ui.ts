@@ -525,6 +525,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'Хитний міст': 'Swing axle',
   'Скручувана балка': 'Twist beam',
   'спереду': 'at the front',
+  'спереду й ззаду': 'front and rear',
   'ззаду': 'at the rear',
   'Двигун крутиться разом зі звуком, тому реальну фізику тут не сповільнити. Повільний рух дають «Повільно» і «Наочно».': 'The crankshaft turns together with the sound, so true physics cannot be slowed down here. For slow motion use Slow and Visual.',
 };
