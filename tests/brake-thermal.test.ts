@@ -272,6 +272,15 @@ describe('the drum', () => {
     expect(brake.flows.vanes + brake.flows.inner).toBe(0);
     expect(brake.flows.outer).toBeGreaterThan(0);
   });
+
+  it('is closed, so ducts cool it no faster', () => {
+    const cooled = (options: HeatOptions): number => {
+      const brake = new HeatedBrake(LUAZ.front, { start: Celsius(200), ...options });
+      for (let i = 0; i < 2000; i++) brake.step(W(0), AT_100, DT);
+      return brake.bulk;
+    };
+    expect(cooled({ airflow: DUCT_FACTOR })).toBe(cooled({}));
+  });
 });
 
 describe('the friction of the pads', () => {

@@ -24,13 +24,11 @@ export const BRAKES_ABS_EN: Dictionary = {
   'випускний: закрито': 'outlet: closed',
   'насос качає': 'pump running',
   'насос стоїть': 'pump stopped',
-  'ABS у цього авто': 'This car’s ABS',
   'Працює': 'On',
   'Яке колесо видно зблизька': 'The wheel in close-up',
   'Переднє': 'Front',
   'Заднє': 'Rear',
   'Швидкість на початку': 'Speed at the start',
-  'Як на початку': 'Back to the start',
   'Від дотику до педалі до зупинки': 'From touching the pedal to a standstill',
   'З ABS': 'With ABS',
   'Без ABS': 'Without ABS',
@@ -57,9 +55,6 @@ export const BRAKES_ABS_EN: Dictionary = {
   'Показ зупинено': 'Replay paused',
   '{n} км/год': '{n} km/h',
   'на цій дорозі показуємо щонайбільше {n} км/год': 'on this road we show {n} km/h at most',
-  'смуга над кнопками показує й друге авто, без ABS': 'the strip above the buttons also shows a second car, without ABS',
-  'зблизька видно авто без ABS, а з ABS — у смузі над кнопками':
-    'the close-up is the car without ABS; the one with it is in the strip above the buttons',
   'праве колесо; авто їде праворуч': 'the right wheel; the car goes to the right',
   'на такій дорозі ці шини тримають {n} % від сухого': 'on such a road these tires hold {n}% of what they hold on a dry one',
   'поділка {n} м, від дотику до педалі': '{n} m a division, from touching the pedal',
@@ -170,4 +165,7 @@ export const BRAKES_ABS_EN: Dictionary = {
   // The pedal in the card of a demonstration
   'хід {n} мм': 'travel {n} mm',
   'Педаль за останні {n} с': 'The pedal over the last {n} s',
+  '{n} с': '{n} s',
+  'Час до зупинки': 'Time to a stop',
+  'Тепло в шини': 'Heat into the tyres',
 };
